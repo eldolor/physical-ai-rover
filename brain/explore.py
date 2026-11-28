@@ -1196,7 +1196,7 @@ class ExploreAgent(MissionAgent):
             kwargs["angle"] = turn_for(bearing)
         else:
             action = "FORWARD"
-        out = self._verb(action, **kwargs)
+        out = self._verb(action, gate=False, **kwargs)   # 3.237.E: the target may be listed
         self.close_ins += bool(out[1])
         if out[0] == "WAIT":
             if self._pending and self._pending[0] == action:
@@ -2540,7 +2540,10 @@ class ExploreAgent(MissionAgent):
                 self._pending.insert(0, item)
                 turn = math.copysign(cap, turn)
             action = "RIGHT" if turn > 0 else "LEFT"
-            out = self._verb(action, angle=int(round(abs(turn))))
+            # 3.237.E: a turn to the target (or its glimpse) is not gated: the
+            # floor band may list the target itself, and a refusal here
+            # charges the sighting a retry failure.
+            out = self._verb(action, gate=kind is None, angle=int(round(abs(turn))))
             if out[0] == "WAIT":
                 self._requeue(action, item)      # retry the look itself, not a bare turn
             elif not out[1]:
@@ -2735,7 +2738,7 @@ class ExploreAgent(MissionAgent):
             self.seen.add((round(lx + (kx + c[0] + 0.5) * res, 3),
                            round(ly + (ky + c[1] + 0.5) * res, 3)))
 
-    def _verb(self, action: str, **kwargs):
+    def _verb(self, action: str, gate: bool = True, **kwargs):
         """A camera pan or an escape move, between goals. Any goal still live
         on the server is cancelled first: the agent can think a goal over
         (a reply that briefly showed none) while the robot server still
@@ -2761,7 +2764,7 @@ class ExploreAgent(MissionAgent):
                 self.navigator.cancel_goal()
             except Exception:  # noqa: BLE001 -- best effort; the refusal path covers it
                 pass
-        refused = self._onto_hazard(action, kwargs)
+        refused = self._onto_hazard(action, kwargs) if gate else None
         try:
             if refused:
                 # 3.237.E: refused as the safety layer refuses a move, so the
@@ -2809,6 +2812,8 @@ class ExploreAgent(MissionAgent):
             # HardwareRobot's verb_plan); the safety layer stops them short,
             # but not for a low thing its lidar cannot see.
             speed = max(0.0, min(100.0, float(kwargs.get("speed", 50))))
+            if speed <= 0 or float(kwargs.get("duration", 0.5)) <= 0:
+                return None                    # a verb that plans no move
             steps = max(1, round(speed / 100.0 * 2.0 * float(kwargs.get("duration", 0.5))))
             dist = steps * VERB_STEP_M
             sign = 1.0 if action == "FORWARD" else -1.0

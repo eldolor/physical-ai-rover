@@ -395,7 +395,7 @@ def run(args):
     except Exception as e:  # noqa: BLE001 -- one failed mission must not lose the arm
         arm, house, x, y, heading, job = args[:6]
         return {"arm": arm, "house": house, "x": x, "y": y, "heading": heading, "job": job,
-                "error": f"{type(e).__name__}: {e}"}
+                "gate": args[6] if len(args) > 6 else True, "error": f"{type(e).__name__}: {e}"}
 
 
 def _run(args):

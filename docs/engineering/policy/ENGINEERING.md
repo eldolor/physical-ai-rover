@@ -1033,7 +1033,10 @@ logged once (`hazard_error`). Events: `hazard` (`source`, `label`, `x_m`,
 `y_m`). Hazards steer only; the veto stays `robot/safety.py`'s. Nothing
 carries a hazard to nav2 yet (3.231.C2). Since 3.237.E explore's own wheel
 moves (`_verb`: the escape's REVERSE, CREEP, FORWARD and OPEN turns, FACE
-turns) consult the hazards too (`_onto_hazard()`): the chassis (the
+turns to an unseen patch, and the back-offs a FACE queues) consult the hazards too; never the
+moves toward the target (`_close_in`, a FACE to the target or its glimpse,
+`gate=False`), since the floor band may list the target itself and a refused
+FACE charges its sighting a retry failure (`_onto_hazard()`): the chassis (the
 footprint rectangle centred on the pose, `_chassis()`) is swept along the
 move, every `HAZARD_STEP_DEG` (5 deg) of a turn or `HAZARD_STEP_M` (2 cm) of
 a straight move over its whole plan (whole `VERB_STEP_M`, 0.30 m, steps,
@@ -1048,7 +1051,9 @@ side, smaller angles, 3.85's FORWARD when the front is open); counted in
 `hazard_moves_refused`, event `hazard_move_refused` (`action`, `hazard`,
 `gap_cm`, `now_cm`). A person's zones are not consulted here (see "No-go
 zones": a zone is never a veto). With no hazard list nothing changes. Known
-limit: nav2's own pivots toward a goal are nav2's (3.231.C2). Known limits: each add or
+limits: nav2's own pivots toward a goal are nav2's (3.231.C2); a straight
+move is swept over its whole plan, so a short creep is over-estimated on
+purpose; each add or
 expiry rebuilds the masked map (`_zones_rev`), unmeasured on the board; a
 hazard that is the only way through a door walls it off while it lives
 (no "no other way" fallback: for goal choice a hazard is a wall).

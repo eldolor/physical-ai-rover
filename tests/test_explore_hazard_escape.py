@@ -116,3 +116,24 @@ def test_a_persons_zone_is_not_a_hazard_here():
     agent._pending = ["REVERSE"]
     _run_pending(agent)
     assert sent == [("REVERSE", None)]
+
+
+def test_a_turn_to_the_target_is_not_gated_but_one_to_an_unseen_patch_is():
+    """Review: the floor band may list the target itself, and a refused FACE
+    charges its sighting a retry failure; only moves away from the target's
+    business are gated."""
+    target = _at(90, 1.0)
+    agent, sent = _agent(at=_at(60, 0.32))
+    agent._pending = [("FACE", target, 90, False, True)]
+    agent._do_pending()
+    assert sent == [("RIGHT", 90)] and agent.hazard_moves_refused == 0
+    agent, sent = _agent(at=_at(60, 0.32))
+    agent._pending = [("FACE", target, 90)]
+    agent._do_pending()
+    assert sent == [] and agent.hazard_moves_refused == 1
+
+
+def test_a_move_that_plans_nothing_is_not_refused():
+    agent, _ = _agent(at=_at(180, 0.30))
+    assert agent._onto_hazard("REVERSE", {"speed": 0}) is None
+    assert agent._onto_hazard("REVERSE", {}) is not None
