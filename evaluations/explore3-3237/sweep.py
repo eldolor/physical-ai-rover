@@ -73,12 +73,22 @@ LIMIT_S = 1200.0
 CONTACT_CM, LEAVE_CM = 1.0, 3.0
 LOW_BELOW_M = 0.120              # the lidar's plane: laser_z in the xacro, 12 cm
 TICK_CAP = 5000
-ARMS = ("L", "V", "B1", "BV", "B2", "B3", "B4")
-# B's arms: (floor band published, hazard sources)
-B_ARMS = {"B1": (False, ()), "BV": (True, ()), "B2": (True, ("floor_band",)),
-          "B3": (False, ("camera",)), "B4": (True, ("camera", "floor_band"))}
-B_SCATTER = "8:0"
-B_OUT = Path(__file__).with_name("results") / "B"
+# B's arms: (floor band published, hazard sources, camera tilt in degrees,
+# up-positive). R* are amendment 3's round on fresh seeds, with 3t/4t down-tilted.
+B_ARMS = {"B1": (False, (), 0.0), "BV": (True, (), 0.0), "B2": (True, ("floor_band",), 0.0),
+          "B3": (False, ("camera",), 0.0), "B4": (True, ("camera", "floor_band"), 0.0)}
+R_TILT_DEG = -15.0
+B_ARMS.update({"R" + k[1:]: v for k, v in B_ARMS.items() if k != "BV"})
+B_ARMS.update({"R3t": (False, ("camera",), R_TILT_DEG),
+               "R4t": (True, ("camera", "floor_band"), R_TILT_DEG)})
+ARMS = ("L", "V", *B_ARMS)
+# Per round: (A's scatter, the starts' seed salt, where its rows go).
+ROUNDS = {"B": ("8:0", "", Path(__file__).with_name("results") / "B"),
+          "R": ("8:1", "r2-", Path(__file__).with_name("results") / "R")}
+
+
+def round_of(arm):
+    return ROUNDS[arm[0]] if arm in B_ARMS else None
 AT_TARGET_M = 0.9
 CAM_FOV = math.radians(60.0)     # the sim camera's (renderer.FPV_FOV), stated here
 CAM_RANGE = 14.0                 # cells (renderer.FPV_MAX_DIST)
@@ -130,11 +140,12 @@ def scatter(world, house, start):
 
 def house_world(house, b=False):
     """B0: the harness's own scatter. B: A's (`SIM_LOW_SCATTER`), on every
-    house but the hazard house (which holds every scatter label already)."""
+    house but the hazard house (which holds every scatter label already).
+    `b` is False for B0, or the round's scatter spec (True: B's)."""
     import os
     if b:
         if house.startswith("procthor"):
-            os.environ["SIM_LOW_SCATTER"] = B_SCATTER
+            os.environ["SIM_LOW_SCATTER"] = ROUNDS["B"][0] if b is True else b
         else:
             os.environ.pop("SIM_LOW_SCATTER", None)
         try:
@@ -147,11 +158,12 @@ def house_world(house, b=False):
     return world
 
 
-def starts(house, b=False):
+def starts(house, b=False, salt=""):
     """STARTS seeded (x, y, heading): a free cell's centre with nothing
-    within the chassis' circumscribed circle, at least 1 m from the target."""
+    within the chassis' circumscribed circle, at least 1 m from the target.
+    `salt` picks a round's own starts (amendment 3: "r2-")."""
     world = house_world(house, b)
-    rng = random.Random(f"3237-starts-{house}")
+    rng = random.Random(f"3237-starts-{salt}{house}")
     targets = [c for c, n in world.objects.items() if n == TARGET]
     occupied = set(world.objects)
     low = low_of(world)
@@ -262,6 +274,8 @@ def build_robot(arm, world):
     if arm in B_ARMS:
         os.environ["SIM_FLOOR_BAND"] = "1" if B_ARMS[arm][0] else "0"
     robot = MockRobot(world, render=False)
+    if arm in B_ARMS and B_ARMS[arm][2]:
+        robot.tilt_deg = B_ARMS[arm][2]       # amendment 3: driven tilted (see `checked`)
     if arm == "L":
         grid_fn = robot.get_depth_grid
 
@@ -365,7 +379,7 @@ def _run(args):
     from control.mission_runner import MissionRunner
     from sim.mock_world import MockWorld
     arm, house, x, y, heading, job = args
-    b = arm in B_ARMS
+    b = round_of(arm)[0] if arm in B_ARMS else False
     world = house_world(house, b)
     world.x, world.y = x, y
     world.theta = math.radians(heading - 90)
@@ -387,11 +401,15 @@ def _run(args):
             return out
         setattr(robot, verb, timed)
     step = robot.step
+    tilt = B_ARMS[arm][2] if arm in B_ARMS else 0.0
 
     def checked(dt):
         # The command in effect for this step (review: the veto or the nav
         # loop may zero it within the step that touched).
         judge.cmd = (robot._cmd_left_rad_s, robot._cmd_right_rad_s)
+        # Amendment 3: a tilted arm drives tilted; a look levels it (3.220.C).
+        if tilt and any(judge.cmd):
+            robot.tilt_deg = tilt
         out = step(dt)
         judge.check()
         return out
@@ -464,10 +482,10 @@ def main(*arms):
         if arm not in ARMS:
             raise SystemExit(f"unknown arm {arm!r}: one of {ARMS}")
     for arm in arms or ("L",):
-        b = arm in B_ARMS
-        out_dir = B_OUT if b else OUT
+        rnd = round_of(arm)
+        b, salt, out_dir = rnd if rnd else (False, "", OUT)
         out_dir.mkdir(parents=True, exist_ok=True)
-        jobs = [(h, *s) for h in HOUSES for s in starts(h, b)]
+        jobs = [(h, *s) for h in HOUSES for s in starts(h, b, salt)]
         t = time.time()
         log = out_dir / f"{arm}.jsonl"
         log.write_text("")

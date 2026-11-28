@@ -112,6 +112,20 @@ def test_an_unknown_arm_is_refused():
         raise AssertionError("arm 'l' ran")
 
 
+def test_amendment_3s_round_is_fresh_and_its_tilted_arms_tilt():
+    """R*: fresh starts and scatter (no B start reused), arms 1-4 as B's
+    plus 3t/4t at -15 deg; B's own rows and seeds unchanged."""
+    sw = _sweep()
+    assert sw.round_of("B2")[:2] == ("8:0", "") and sw.round_of("R2")[:2] == ("8:1", "r2-")
+    assert sw.round_of("L") is None and "RV" not in sw.B_ARMS
+    for k in ("1", "2", "3", "4"):
+        assert sw.B_ARMS["R" + k] == sw.B_ARMS["B" + k]
+    assert sw.B_ARMS["R3t"] == (False, ("camera",), -15.0)
+    assert sw.B_ARMS["R4t"] == (True, ("camera", "floor_band"), -15.0)
+    h = "procthor:val:2"
+    assert not set(sw.starts(h, "8:1", "r2-")) & set(sw.starts(h, True))
+
+
 def test_the_recorded_baseline_is_b0s():
     """B0 as recorded in results/ (the plan's B0 table): the gate passed
     (arm 1's median >= 0.5 low contacts a survey) and the veto alone short
