@@ -48,8 +48,11 @@
    "started": "2026-11-28T15:23:17Z",
    "running_secs": null,
    "usd": null,
-   "stage": "SCHEDULING",
-   "job_sha256": "2726cccf377768a8a57d27df640ed72b58c5718b6f27c9546f38d6970b4d481b"
+   "stage": "CANCELED",
+   "job_sha256": "2726cccf377768a8a57d27df640ed72b58c5718b6f27c9546f38d6970b4d481b",
+   "message": "cancelReason NO_CREDITS (the account's prepaid credit ran out, 2026-11-28 ~17:22Z)",
+   "estimate_usd": 4.96,
+   "estimate_note": "the jobs API gives no runningSecs for this job; ~119 min from startedAt 15:23:23Z to the cancel by the job's log; usd stays None, so the worst case stays held"
   }
  ],
  "spent_usd": 8.83

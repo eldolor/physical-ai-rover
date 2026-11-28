@@ -246,3 +246,27 @@ def test_a_start_refuses_a_stale_job_and_a_bad_timeout(launch, bm):
     with pytest.raises(SystemExit):
         launch.check_job_hash({"job_sha256": "0" * 64})
     launch.check_job_hash({"job_sha256": bm.job_sha256()})
+
+
+def test_the_recorded_run_is_pinned(bs):
+    """3.188.B's numbers (2026-11-28), re-scored from the committed answers."""
+    out = bs.scores(bs.mf._jsonl(bs.ANSWERS), json.loads((DIR / "b-spend.json").read_text()))
+    assert all(out["coverage"][m]["whole"] for m in ("stock", *(f"fold-{f}" for f in "123456")))
+    assert out["coverage"]["fold-all"]["missing"] == 441          # never asked: the credit ran out
+    st, fo = out["stock"]["pooled"], out["folds"]["pooled"]
+    assert (st["false_yes"], st["missed"], fo["false_yes"], fo["missed"]) == (7, 154, 26, 38)
+    assert {o: (r["false_yes"], r["missed"]) for o, r in out["folds"]["per_object"].items()} == {
+        "a white phone charger cable": (12, 1), "blue and yellow running shoes": (1, 10),
+        "blue bottle": (7, 0), "grey backpack": (6, 4), "red backpack": (0, 1),
+        "woven laundry basket": (0, 22)}
+    assert (out["folds"]["teal_yes"], out["folds"]["taupe_yes"]) == (5, 0)
+    assert out["criteria_3188"] == {
+        "1 no object worse": False, "2 mistakes <= 0.75 x stock's": True,
+        "3 pooled precision >= 95%": True, "4 grey backpack precision >= 90%": True,
+        "5 teal 0 of 34, taupe 0 of 7": False}
+    s = out["fold_steering"]
+    assert (s["own"]["right"], s["local"]["right"], s["local"]["wrong_side"], s["mirror"]["consistent"]) == (
+        146, 145, 5, 139)
+    assert [k for k, v in out["criteria_3206"].items() if v] == [
+        "4 own box right >= 80% of unflagged", "6 local order wrong side <= A's"]
+    assert out["cost"]["gpu_usd"] == 8.83                          # the cancelled job held at its worst case
