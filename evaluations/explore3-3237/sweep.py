@@ -476,6 +476,26 @@ def summary(all_rows):
                          for o in sorted({str(r["outcome"]) for r in rows})}}
 
 
+def _found(r):
+    return r["outcome"] == "found" or (r["outcome"] == "arrived_unconfirmed"
+                                       and r["end_target_m"] <= AT_TARGET_M)
+
+
+def paired_find_time(rows, base_rows):
+    """Amendment 3's B3 time: over the finds both the arm and arm 1 make
+    (same house, start and heading), (n, arm 1's median s, the arm's
+    median s). Error and capped rows are left out, as in `summary`."""
+    key = lambda r: (r["house"], r["x"], r["y"], r["heading"])  # noqa: E731
+    ok = lambda r: ("error" not in r and not r.get("capped") and r["job"] == "find"  # noqa: E731
+                    and _found(r))
+    base = {key(r): r for r in base_rows if ok(r)}
+    both = [(base[key(r)]["sim_s"], r["sim_s"]) for r in rows if ok(r) and key(r) in base]
+    if not both:
+        return 0, None, None
+    return (len(both), round(statistics.median(b for b, _ in both), 2),
+            round(statistics.median(a for _, a in both), 2))
+
+
 def main(*arms):
     logging.disable(logging.WARNING)
     for arm in arms:

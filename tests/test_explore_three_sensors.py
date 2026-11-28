@@ -126,6 +126,15 @@ def test_amendment_3s_round_is_fresh_and_its_tilted_arms_tilt():
     assert not set(sw.starts(h, "8:1", "r2-")) & set(sw.starts(h, True))
 
 
+def test_b3s_paired_time_on_bs_rows():
+    """Amendment 3's paired rule on B's recorded rows: arm 2's 20 common
+    finds take the same median time as arm 1's (38.7 s each)."""
+    sw = _sweep()
+    rows = lambda a: [json.loads(x) for x in (SWEEP / "results" / "B" / f"{a}.jsonl").open()]  # noqa: E731
+    assert sw.paired_find_time(rows("B2"), rows("B1")) == (20, 38.7, 38.7)
+    assert sw.paired_find_time([], rows("B1")) == (0, None, None)
+
+
 def test_the_recorded_baseline_is_b0s():
     """B0 as recorded in results/ (the plan's B0 table): the gate passed
     (arm 1's median >= 0.5 low contacts a survey) and the veto alone short
