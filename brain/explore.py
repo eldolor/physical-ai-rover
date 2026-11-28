@@ -132,7 +132,7 @@ OPEN_ANGLES = (90, 45, 20, 10, 5)
 # sampled every HAZARD_STEP_DEG of a turn and HAZARD_STEP_M of a straight
 # move, which runs its whole plan: VERB_STEP_M steps, at least one, a creep
 # and a nudge included (both bodies' `verb_plan`).
-HAZARD_MARGIN_M = 0.03
+HAZARD_MARGIN_M = 0.15            # a listed point may sit anywhere in its thing's zone (val:4: 15 cm off)
 HAZARD_STEP_DEG = 5.0
 HAZARD_STEP_M = 0.02
 VERB_STEP_M = 0.30

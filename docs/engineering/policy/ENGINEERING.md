@@ -1040,7 +1040,7 @@ a straight move over its whole plan (whole `VERB_STEP_M`, 0.30 m, steps,
 at least one, 2 a second at full speed, as both bodies' `verb_plan` plans
 them: a creep and a nudge also sweep 0.30 m, since the safety layer that
 stops them short cannot see a low thing), and the move is refused when a hazard
-zone's centre would come within its half-width + `HAZARD_MARGIN_M` (3 cm)
+zone's centre would come within its half-width + `HAZARD_MARGIN_M` (15 cm: a listed point can sit anywhere in the thing's zone, and at 3 cm `val:4`'s red case still reversed onto a sock listed 15 cm off)
 of the outline (`_point_gap()`, negative inside) AND nearer than it is now,
 so a robot touching one may still move away. A refusal is raised as a
 `SafetyViolation`, so the escape's own fallbacks run unchanged (the other
