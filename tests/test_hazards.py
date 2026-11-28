@@ -74,6 +74,21 @@ def test_the_list_merges_refreshes_expires_and_caps():
     assert h.added == {"camera": 1, "floor_band": 4}
 
 
+def test_a_point_outside_every_zone_is_never_dropped():
+    """3.237 (a): a point refreshes a hazard only if it falls inside that
+    hazard's zone. Merging at 0.25 m with zones 0.15 m each way dropped a
+    band point 0.2 m from a camera hazard while no zone covered it: in arm 4
+    the camera's points absorbed the band's (67 band hazards against arm
+    2's 432)."""
+    h = hz.HazardList()
+    assert h.add(0.0, 0.0, 0.0, "camera", "sock") is True
+    assert h.add(0.2, 0.0, 1.0, "floor_band") is True         # outside the camera's zone
+    assert h.add(0.1, -0.1, 2.0, "floor_band") is False       # inside it: a refresh
+    covered = lambda x, y: any(z["x0"] <= x <= z["x1"] and z["y0"] <= y <= z["y1"]  # noqa: E731
+                               for z in h.zones(2.0))
+    assert covered(0.2, 0.0) and h.added == {"camera": 1, "floor_band": 1}
+
+
 def _explore(house="complex_house_hazards"):
     from control.mission_runner import MissionRunner
     from sim.maps import build_world

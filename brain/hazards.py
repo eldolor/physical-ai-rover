@@ -35,7 +35,10 @@ from robot.safety import LIDAR_X_M      # the lidar ahead of the centre (the xac
 HAZARD_CLASSES = ("cable", "sock", "shoe", "toy", "pet bowl", "slippers", "towel", "toy car")
 TTL_S = 300.0              # a hazard not seen again for this long is dropped
 HALF_M = 0.15              # a hazard's zone: a square this far each way (one sim cell)
-MERGE_M = 0.25             # a point this near a live hazard refreshes it
+# A point inside a live hazard's zone refreshes it; any other point is a new
+# hazard (3.237 (a): refreshing within 0.25 m of zones 0.15 m each way dropped
+# points no zone covered). MERGE_M is only how near a second look must land.
+MERGE_M = 0.25
 CAP = 64                   # live hazards at most; the oldest goes first
 # A floor-band point is marked only when a second tick's reading lands within
 # MERGE_M of it within CONFIRM_S: one reading off a pose, a scan and a grid
@@ -151,11 +154,11 @@ class HazardList:
 
     def add(self, x: float, y: float, now: float, source: str, label: str = "",
             confirm: bool = False) -> bool:
-        """Mark (x, y); True if it is a new hazard, False if it refreshed one
-        or (`confirm`) is waiting for a second look within CONFIRM_S."""
+        """Mark (x, y); True if it is a new hazard, False if it fell inside
+        a live hazard's zone (a refresh) or (`confirm`) is waiting for a second look within CONFIRM_S."""
         self._expire(now)
         for h in self._items:
-            if math.hypot(h[1] - x, h[2] - y) <= self.merge_m:
+            if abs(h[1] - x) <= self.half_m and abs(h[2] - y) <= self.half_m:
                 h[3] = now
                 return False
         if confirm:

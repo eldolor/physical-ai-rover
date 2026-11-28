@@ -1018,7 +1018,7 @@ marked only when a later tick's lands within `MERGE_M` of it inside
 different instants can put a door jamb under the lidar. An `unusable` or
 `no_target` zone, or a block whose `cols` disagrees with its zones, marks
 nothing. A camera source on frames with no `detections` (3.227's
-perception frames) marks nothing and says so once (`hazard_camera_blind`). A point within `MERGE_M` (0.25 m) of a live hazard refreshes it;
+perception frames) marks nothing and says so once (`hazard_camera_blind`). A point inside a live hazard's zone refreshes it, and any other point is a new hazard (3.237 (a): refreshing within `MERGE_M`, 0.25 m, of zones 0.15 m each way dropped points no zone covered, and in arm 4 the camera's points absorbed the band's);
 one unseen for `TTL_S` (300 s) expires, with or without a pose; at most
 `CAP` (64). Each is a zone `HALF_M` (0.15 m) each way, id `hazard-<n>`,
 beside a person's in `zones` (`set_zones()` keeps a person's as
