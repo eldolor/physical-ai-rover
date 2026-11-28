@@ -65,7 +65,8 @@ from brain.goal_policy import ROOM_FEATURES, ROOM_RES_M, RoomGoalPolicy, hint_ma
 from brain import hazards as hazards_mod
 from brain.memory import MissionMemory
 from robot.interface import VERB_MAX_TAG, ZONE_UNUSABLE, Preempted, RobotInterface
-from robot.safety import CREEP_MARGIN_CM, FOOTPRINT_LENGTH_M, SafetyViolation, verb_speed_m_s
+from robot.safety import (CREEP_MARGIN_CM, FOOTPRINT_LENGTH_M, FOOTPRINT_WIDTH_M, SafetyViolation,
+                          verb_speed_m_s)
 from world.bridge_faults import fault_from_headers, response_detail, setup_fault_message
 from world import nogo
 from world.interface import CELL_FREE, CELL_OCCUPIED, CELL_UNKNOWN
@@ -122,6 +123,19 @@ MAX_ESCAPES = 3
 # An escape's turn sizes, each tried on the roomier side and then the other,
 # until the pivot guard lets one through (3.43).
 OPEN_ANGLES = (90, 45, 20, 10, 5)
+# 3.237.E: with a hazard list on, a move explore makes itself (an escape's
+# REVERSE, CREEP or turn, a FACE turn) whose swept chassis would come nearer
+# than HAZARD_MARGIN_M to a live hazard's zone (its centre within the zone's
+# half-width + the margin) -- and nearer than it already
+# is, so a robot touching one may still move away -- is refused here as the
+# safety layer refuses one, and the escape's fallbacks run. The sweep is
+# sampled every HAZARD_STEP_DEG of a turn and HAZARD_STEP_M of a straight
+# move, which runs its whole plan: VERB_STEP_M steps, at least one, a creep
+# and a nudge included (both bodies' `verb_plan`).
+HAZARD_MARGIN_M = 0.03
+HAZARD_STEP_DEG = 5.0
+HAZARD_STEP_M = 0.02
+VERB_STEP_M = 0.30
 # 3.44: a verb asked this slowly (0-100; 0.03 m/s = robot.safety.CREEP_M_S)
 # needs only CREEP_MARGIN_CM (3 cm) of room, so a robot wedged at 19 cm can
 # still creep out. The escape creeps only toward an end the full bar
@@ -254,6 +268,31 @@ def _is_hazard(z: dict) -> bool:
     return str(z.get("id", "")).startswith(hazards_mod.ID_PREFIX)
 
 
+def _chassis(x: float, y: float, heading_deg: float) -> tuple:
+    """3.237.E: the chassis outline (robot.safety's footprint) at a pose,
+    in the house frame. Heading 0 faces -y, 90 faces +x (FACE's rule)."""
+    fx, fy = math.sin(math.radians(heading_deg)), -math.cos(math.radians(heading_deg))
+    lx, ly = -fy, fx
+    a, b = FOOTPRINT_LENGTH_M / 2.0, FOOTPRINT_WIDTH_M / 2.0
+    return tuple((x + fx * u + lx * v, y + fy * u + ly * v)
+                 for u, v in ((a, b), (a, -b), (-a, -b), (-a, b)))
+
+
+def _point_gap(c: tuple, poly: tuple) -> float:
+    """3.237.E: a point's distance to a convex polygon's outline, negative
+    inside it (so it still falls as a move goes deeper)."""
+    def seg(a, b):
+        dx, dy = b[0] - a[0], b[1] - a[1]
+        t = max(0.0, min(1.0, ((c[0] - a[0]) * dx + (c[1] - a[1]) * dy) / (dx * dx + dy * dy)))
+        return math.hypot(a[0] + t * dx - c[0], a[1] + t * dy - c[1])
+    n = len(poly)
+    d = min(seg(poly[k], poly[(k + 1) % n]) for k in range(n))
+    sides = [(poly[(k + 1) % n][0] - poly[k][0]) * (c[1] - poly[k][1])
+             - (poly[(k + 1) % n][1] - poly[k][1]) * (c[0] - poly[k][0]) for k in range(n)]
+    inside = all(v >= 0 for v in sides) or all(v <= 0 for v in sides)
+    return -d if inside else d
+
+
 def leave_clearance_m(min_distance_cm: float) -> float:
     """3.45: the room a frontier or view goal keeps from anything occupied on
     the map -- the chassis' half-length plus the safety layer's stopping
@@ -341,6 +380,7 @@ class ExploreAgent(MissionAgent):
         self._hazard_zones: list = []      # the tick thread's last copy (review: set_zones runs elsewhere)
         self._hazard_rev = None
         self.hazard_refusals = 0           # goals refused beside a hazard, apart from zone_refusals
+        self.hazard_moves_refused = 0      # 3.237.E: own moves refused onto a known hazard
         self._hazard_failed = False
         self._hazard_blind = False
         # set_zones runs on MissionRunner's HTTP thread, the hazards' publish
@@ -2721,7 +2761,14 @@ class ExploreAgent(MissionAgent):
                 self.navigator.cancel_goal()
             except Exception:  # noqa: BLE001 -- best effort; the refusal path covers it
                 pass
+        refused = self._onto_hazard(action, kwargs)
         try:
+            if refused:
+                # 3.237.E: refused as the safety layer refuses a move, so the
+                # escape's fallbacks (the other side, smaller turns, ahead
+                # before astern) run unchanged.
+                self.hazard_moves_refused += 1
+                raise SafetyViolation(refused)
             out = action, True, self.safety.check_and_execute(action, **kwargs)
         except SafetyViolation as exc:
             out = action, False, str(exc)
@@ -2733,6 +2780,57 @@ class ExploreAgent(MissionAgent):
         self._event("verb", action=action, **kwargs, executed=out[1],
                     waited=out[0] == "WAIT", detail=str(out[2])[:160])
         return out
+
+    def _onto_hazard(self, action: str, kwargs: dict) -> Optional[str]:
+        """3.237.E: why this move of explore's own would drive the chassis
+        onto a known low thing, or None. Only with a hazard list on, only
+        for wheel moves, and only against hazards' zones (a person's zones
+        are goals' business). The chassis is the URDF rectangle centred on
+        the pose; a move is refused when, somewhere along its sweep, the
+        rectangle comes within a zone's half-width + HAZARD_MARGIN_M of the
+        zone's centre AND nearer than it is now (moving away from a thing it
+        touches is always allowed). A
+        pose it cannot read refuses nothing: the safety layer still vets."""
+        if (self.hazards is None or action not in ("FORWARD", "REVERSE", "LEFT", "RIGHT")
+                or not self._hazard_zones):
+            return None
+        boxes = [z for z in self._hazard_zones if _is_hazard(z)]
+        pose = self._pose()
+        if not boxes or not pose.get("usable"):
+            return None
+        x, y, h = pose["x_m"], pose["y_m"], pose["heading_deg"]
+        if action in ("LEFT", "RIGHT"):
+            turn = float(kwargs.get("angle", 90)) * (1 if action == "RIGHT" else -1)
+            n = max(1, int(math.ceil(abs(turn) / HAZARD_STEP_DEG)))
+            path = [(x, y, h + turn * k / n) for k in range(1, n + 1)]
+        else:
+            # Both bodies' straight verbs plan whole VERB_STEP_M steps, at
+            # least one, at 2 steps a second at full speed (MockRobot's and
+            # HardwareRobot's verb_plan); the safety layer stops them short,
+            # but not for a low thing its lidar cannot see.
+            speed = max(0.0, min(100.0, float(kwargs.get("speed", 50))))
+            steps = max(1, round(speed / 100.0 * 2.0 * float(kwargs.get("duration", 0.5))))
+            dist = steps * VERB_STEP_M
+            sign = 1.0 if action == "FORWARD" else -1.0
+            fx, fy = math.sin(math.radians(h)), -math.cos(math.radians(h))
+            n = max(1, int(math.ceil(dist / HAZARD_STEP_M)))
+            path = [(x + sign * fx * dist * k / n, y + sign * fy * dist * k / n, h)
+                    for k in range(1, n + 1)]
+        here = _chassis(x, y, h)
+        for z in boxes:
+            # The zone's centre is the low thing's place, its half-width its
+            # reach: the chassis may come no nearer than half + margin, nor
+            # nearer than it is.
+            cx, cy = (z["x0"] + z["x1"]) / 2.0, (z["y0"] + z["y1"]) / 2.0
+            reach = (z["x1"] - z["x0"]) / 2.0 + HAZARD_MARGIN_M
+            now = _point_gap((cx, cy), here)
+            worst = min(_point_gap((cx, cy), _chassis(*p)) for p in path)
+            if worst < reach and worst < now - 1e-3:
+                self._event("hazard_move_refused", action=action, hazard=z.get("id"),
+                            gap_cm=round(worst * 100, 1), now_cm=round(now * 100, 1))
+                return (f"{action} refused by explore: it would bring a known low thing "
+                        f"({z.get('id')}) within {worst * 100:.1f} cm of the chassis")
+        return None
 
     # ---------- perception ----------
 

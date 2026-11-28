@@ -1031,7 +1031,24 @@ stands in (the band marks from 20 cm) is left off the mask and never sends
 a `leave_zone` goal. A reading it cannot use marks nothing that tick and is
 logged once (`hazard_error`). Events: `hazard` (`source`, `label`, `x_m`,
 `y_m`). Hazards steer only; the veto stays `robot/safety.py`'s. Nothing
-carries a hazard to nav2 yet (3.231.C2). Known limits: each add or
+carries a hazard to nav2 yet (3.231.C2). Since 3.237.E explore's own wheel
+moves (`_verb`: the escape's REVERSE, CREEP, FORWARD and OPEN turns, FACE
+turns) consult the hazards too (`_onto_hazard()`): the chassis (the
+footprint rectangle centred on the pose, `_chassis()`) is swept along the
+move, every `HAZARD_STEP_DEG` (5 deg) of a turn or `HAZARD_STEP_M` (2 cm) of
+a straight move over its whole plan (whole `VERB_STEP_M`, 0.30 m, steps,
+at least one, 2 a second at full speed, as both bodies' `verb_plan` plans
+them: a creep and a nudge also sweep 0.30 m, since the safety layer that
+stops them short cannot see a low thing), and the move is refused when a hazard
+zone's centre would come within its half-width + `HAZARD_MARGIN_M` (3 cm)
+of the outline (`_point_gap()`, negative inside) AND nearer than it is now,
+so a robot touching one may still move away. A refusal is raised as a
+`SafetyViolation`, so the escape's own fallbacks run unchanged (the other
+side, smaller angles, 3.85's FORWARD when the front is open); counted in
+`hazard_moves_refused`, event `hazard_move_refused` (`action`, `hazard`,
+`gap_cm`, `now_cm`). A person's zones are not consulted here (see "No-go
+zones": a zone is never a veto). With no hazard list nothing changes. Known
+limit: nav2's own pivots toward a goal are nav2's (3.231.C2). Known limits: each add or
 expiry rebuilds the masked map (`_zones_rev`), unmeasured on the board; a
 hazard that is the only way through a door walls it off while it lives
 (no "no other way" fallback: for goal choice a hazard is a wall).

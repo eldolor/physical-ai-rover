@@ -81,10 +81,19 @@ R_TILT_DEG = -15.0
 B_ARMS.update({"R" + k[1:]: v for k, v in B_ARMS.items() if k != "BV"})
 B_ARMS.update({"R3t": (False, ("camera",), R_TILT_DEG),
                "R4t": (True, ("camera", "floor_band"), R_TILT_DEG)})
+# 3.237.E: R2, R4 and R4t again on amendment 3's seeds with explore's own
+# moves consulting the hazard list (`ExploreAgent._onto_hazard`), rows to
+# results/E/. The gate is on whenever a hazard list is; `gate=False` in a
+# task turns it off (today's behaviour) for the red cases' pairs.
+B_ARMS.update({"E" + k[1:]: B_ARMS[k] for k in ("R2", "R4", "R4t")})
 ARMS = ("L", "V", *B_ARMS)
+# E1's red cases: (arm, house, x, y, heading); the arm names the round.
+RED = [("B4", "procthor:val:9", 25.5, 31.5, 240), ("R4", "procthor:val:3", 38.5, 19.5, 30),
+       ("R2", "procthor:val:4", 19.5, 20.5, 225), ("R4t", "procthor:val:4", 20.5, 23.5, 210)]
 # Per round: (A's scatter, the starts' seed salt, where its rows go).
 ROUNDS = {"B": ("8:0", "", Path(__file__).with_name("results") / "B"),
-          "R": ("8:1", "r2-", Path(__file__).with_name("results") / "R")}
+          "R": ("8:1", "r2-", Path(__file__).with_name("results") / "R"),
+          "E": ("8:1", "r2-", Path(__file__).with_name("results") / "E")}
 
 
 def round_of(arm):
@@ -209,6 +218,11 @@ class Judge:
         self.by_motion = {"forward": 0, "astern": 0, "pivot": 0, "still": 0}
         self.touching: dict = {}
         self.low_events = self.other_events = 0
+        # 3.237.E: low contacts while one of explore's own moves drove and the
+        # thing touched lay inside a live hazard zone (set by `_run`).
+        self.verb = False
+        self.zones_fn = None
+        self.low_known_verb = 0
         self.seen: set = set()
         self.seen_at_300 = None
         self.next_seen = 0.0
@@ -230,6 +244,8 @@ class Judge:
                     if is_low:
                         self.low_events += 1
                         self.by_motion[self._motion()] += 1
+                        if self.verb and self._known(c):
+                            self.low_known_verb += 1
                     else:
                         self.other_events += 1
                 elif was and g >= LEAVE_CM:
@@ -240,6 +256,13 @@ class Judge:
         if w.sim_time >= self.next_seen:
             self.next_seen = w.sim_time + SEEN_EVERY_S
             self._look()
+
+    def _known(self, c):
+        """The touched cell's centre inside a live hazard zone (metres)."""
+        x, y = (c[0] + 0.5) * 0.3, (c[1] + 0.5) * 0.3
+        return any(str(z.get("id", "")).startswith("hazard-")
+                   and z["x0"] <= x <= z["x1"] and z["y0"] <= y <= z["y1"]
+                   for z in (self.zones_fn() if self.zones_fn else ()))
 
     def _motion(self):
         """What the wheels were commanded at the contact (the judge reads
@@ -370,7 +393,7 @@ def run(args):
     try:
         return _run(args)
     except Exception as e:  # noqa: BLE001 -- one failed mission must not lose the arm
-        arm, house, x, y, heading, job = args
+        arm, house, x, y, heading, job = args[:6]
         return {"arm": arm, "house": house, "x": x, "y": y, "heading": heading, "job": job,
                 "error": f"{type(e).__name__}: {e}"}
 
@@ -378,7 +401,8 @@ def run(args):
 def _run(args):
     from control.mission_runner import MissionRunner
     from sim.mock_world import MockWorld
-    arm, house, x, y, heading, job = args
+    arm, house, x, y, heading, job = args[:6]
+    gate = args[6] if len(args) > 6 else True
     b = round_of(arm)[0] if arm in B_ARMS else False
     world = house_world(house, b)
     world.x, world.y = x, y
@@ -427,6 +451,19 @@ def _run(args):
         from brain.hazards import HazardList
         runner.agent.hazards = HazardList()
         runner.agent.hazard_sources = B_ARMS[arm][1]
+        agent = runner.agent
+        if not gate:
+            agent._onto_hazard = lambda *a, **k: None
+        judge.zones_fn = lambda: agent._hazard_zones
+        verb = agent._verb
+
+        def driving(*a, **k):
+            judge.verb = True
+            try:
+                return verb(*a, **k)
+            finally:
+                judge.verb = False
+        agent._verb = driving
     ticks = 0
     while runner.tick() and ticks < TICK_CAP:
         ticks += 1
@@ -442,7 +479,8 @@ def _run(args):
             "coverage": round(len(judge.seen & floor) / len(floor), 4),
             "coverage_300": round(len(at300 & floor) / len(floor), 4),
             "ticks": ticks, "capped": ticks >= TICK_CAP,
-            "low_by_motion": judge.by_motion,
+            "low_by_motion": judge.by_motion, "low_known_verb": judge.low_known_verb,
+            "gate": gate, "hazard_moves_refused": getattr(runner.agent, "hazard_moves_refused", None),
             "looks": looks["n"], "look_s": round(looks["s"], 1),
             "hazards": (dict(runner.agent.hazards.added)
                         if getattr(runner.agent, "hazards", None) is not None else None),
@@ -496,7 +534,26 @@ def paired_find_time(rows, base_rows):
             round(statistics.median(a for _, a in both), 2))
 
 
+def red():
+    """E1/E2: each red case's find and survey, the gate off (today) and on,
+    to results/E/red.json."""
+    logging.disable(logging.WARNING)
+    out_dir = ROUNDS["E"][2]
+    out_dir.mkdir(parents=True, exist_ok=True)
+    tasks = [(arm, h, x, y, hd, job, gate) for arm, h, x, y, hd in RED
+             for job in ("find", "survey") for gate in (False, True)]
+    with Pool(4) as pool:
+        rows = list(pool.imap(run, tasks))
+    for r in rows:
+        print(json.dumps({k: r.get(k) for k in ("arm", "house", "x", "job", "gate", "low_contacts",
+                                                 "low_by_motion", "low_known_verb", "outcome",
+                                                 "coverage", "hazard_moves_refused", "error")}))
+    (out_dir / "red.json").write_text(json.dumps(rows, indent=1) + "\n")
+
+
 def main(*arms):
+    if arms == ("red",):
+        return red()
     logging.disable(logging.WARNING)
     for arm in arms:
         if arm not in ARMS:
