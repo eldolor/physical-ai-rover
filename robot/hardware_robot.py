@@ -204,7 +204,7 @@ def _fork_keys(frame: dict):
     return None
 
 
-def open_serial(port: str, baud: int = 115200) -> int:
+def open_serial(port: str, baud: int = 115200, read_only: bool = False) -> int:
     """Open `port` raw at `baud` (8N1, no echo, no flow control) and return
     a blocking fd, without ever waiting on the line (3.238).
 
@@ -218,11 +218,16 @@ def open_serial(port: str, baud: int = 115200) -> int:
     (never waits), then `tcflush` (never waits) discards the echo backlog
     and what arrived at the old baud. The settings are read back (a refused
     one raises), and `O_NONBLOCK` is cleared, so the reader's `select()` + `os.read()` and `_send()`'s
-    `os.write()` behave as they always have."""
+    `os.write()` behave as they always have.
+
+    `read_only` (3.238.C, the D500 lidar's port, `robot/lidar_ld19.py`) opens
+    `O_RDONLY`: echo belongs to the line discipline, not the fd, so a read-only
+    open is no exemption from the drain and gets the same set-up."""
     speed = getattr(termios, f"B{baud}", None)
     if speed is None:
         raise ValueError(f"no termios speed for {baud} baud")
-    fd = os.open(port, os.O_RDWR | os.O_NOCTTY | os.O_NONBLOCK)
+    fd = os.open(port, (os.O_RDONLY if read_only else os.O_RDWR)
+                 | os.O_NOCTTY | os.O_NONBLOCK)
     try:
         iflag, oflag, cflag, lflag, _, _, cc = termios.tcgetattr(fd)
         # cfmakeraw(3), plus no software flow control, which would put

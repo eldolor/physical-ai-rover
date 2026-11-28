@@ -22,7 +22,9 @@ import pytest
 
 import robot.hardware_robot as hw
 from robot.hardware_robot import HardwareRobot, open_serial
+from robot.lidar_ld19 import BAUD as LIDAR_BAUD, Ld19Lidar
 from sim.fake_esp32 import FakeEsp32
+from sim.fake_lidar import Emitter, world_caster
 from sim.maps.starter_house import build_starter_world
 from sim.mock_robot import MockRobot
 
@@ -187,3 +189,60 @@ def test_a_failed_set_up_closes_the_fd(board, monkeypatch):
     with pytest.raises(termios.error):
         open_serial(board.path)
     assert set(os.listdir("/proc/self/fd")) <= before
+
+
+# --- 3.238.C: the D500's port, opened the same way --------------------------
+
+def _lidar_pty():
+    """A pty left as the lidar's tty is after a boot: 9600, cooked, echo on."""
+    master, slave = os.openpty()    # not open_pty(): it calls tty.setraw, which the model hangs
+    path = os.ttyname(slave)
+    _as_after_boot(path)
+    return master, slave, path
+
+
+def test_the_lidar_open_never_waits_on_the_line(never_drains):
+    """Echo is the line discipline's: an O_RDONLY open does not exempt the
+    D500's port from the drain `tty.setraw()` waits on."""
+    master, slave, path = _lidar_pty()
+    t, out, took = _in_thread(lambda: Ld19Lidar(path))
+    lidar = out.get("value")
+    try:
+        assert not t.is_alive(), f"Ld19Lidar still opening after {BOUND_S} s"
+        assert "error" not in out, out.get("error")
+        assert never_drains == []
+        iflag, oflag, cflag, lflag, ispeed, ospeed, cc = termios.tcgetattr(lidar._fd)
+        assert ispeed == ospeed == getattr(termios, f"B{LIDAR_BAUD}")
+        assert not lflag & (termios.ECHO | termios.ICANON | termios.ISIG)
+        assert not oflag & termios.OPOST
+        assert not iflag & (termios.ICRNL | termios.IXON)
+        assert cflag & termios.CSIZE == termios.CS8
+        assert not fcntl.fcntl(lidar._fd, fcntl.F_GETFL) & os.O_NONBLOCK
+        # and the scan still comes through
+        em = Emitter(world_caster(build_starter_world()), t0=0.0)
+        os.write(master, b"".join(em.due(0.31)))
+        end = time.monotonic() + 3.0
+        while lidar.revolutions < 2 and time.monotonic() < end:
+            time.sleep(0.01)
+        assert lidar.revolutions >= 2
+    finally:
+        never_drains.release()
+        t.join(BOUND_S)
+        if lidar is not None:
+            lidar.close()
+        os.close(master)
+        os.close(slave)
+
+
+def test_open_serial_read_only_opens_the_port_read_only():
+    master, slave, path = _lidar_pty()
+    try:
+        fd = open_serial(path, LIDAR_BAUD, read_only=True)
+        try:
+            assert fcntl.fcntl(fd, fcntl.F_GETFL) & os.O_ACCMODE == os.O_RDONLY
+            assert termios.tcgetattr(fd)[4] == getattr(termios, f"B{LIDAR_BAUD}")
+        finally:
+            os.close(fd)
+    finally:
+        os.close(master)
+        os.close(slave)

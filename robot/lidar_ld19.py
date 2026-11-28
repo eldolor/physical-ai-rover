@@ -45,13 +45,12 @@ import math
 import os
 import select
 import struct
-import termios
 import threading
 import time
-import tty
 from dataclasses import dataclass
 from typing import Callable, List, Optional, Sequence, Tuple
 
+from robot.hardware_robot import open_serial
 from robot.interface import unusable_scan
 
 HEADER = 0x54
@@ -453,13 +452,10 @@ class Ld19Lidar(Ld19Scanner):
         super().__init__(yaw_deg=yaw_deg, stale_s=stale_s)
         self.port = port
         self.link_error: Optional[str] = None
-        self._fd = os.open(port, os.O_RDONLY | os.O_NOCTTY)
-        tty.setraw(self._fd)
-        attrs = termios.tcgetattr(self._fd)
-        speed = getattr(termios, f"B{baud}", None)
-        if speed is not None:
-            attrs[4] = attrs[5] = speed
-        termios.tcsetattr(self._fd, termios.TCSANOW, attrs)
+        # 3.238.C: `tty.setraw()` waits for the output to drain (TCSAFLUSH), and a
+        # port left at the wrong baud with echo on never drains: the robot
+        # server would hang at boot. `open_serial` never waits on the line.
+        self._fd = open_serial(port, baud, read_only=True)
         self._running = True
         self._thread = threading.Thread(target=self._reader, name="ld19-reader", daemon=True)
         self._thread.start()
