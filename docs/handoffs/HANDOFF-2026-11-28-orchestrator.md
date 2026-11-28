@@ -84,3 +84,26 @@ CLAUDE.md's top rule, then this file.*
   ~60 claim/* refs: a desktop session deletes them.
 * A suggested task card: "Fix two timing-flaky tests seen under load"
   (test_sim_body_process, test_board_http).
+
+## Added 2026-11-28 18:15 UTC
+
+* **Worker count is the orchestrator's discretion on usage data** (the
+  user, now in the orchestrate skill, 6688a367). `/usage` 17:01 UTC: 5%
+  all models, 4 h into the week (~2x pace): hold at 2 workers.
+* On dev since: 3.238.A serial open fix (64d8ac0d; B = desktop cold-boot
+  check); 3.237.A and B (ab8a57f6; B: arm 2, veto + floor-band hazards,
+  -80% low contacts but B3 time FAILED; nothing ships); 3.188.B (5d3b6f9e:
+  C1, C5 FAILED, C does not start) and 3.206.D's record (1963c5b0: own box
+  89.6%, C5/C7/C8/C9 FAILED). Spend ~$6.71, $8.83 held of $10. **The HF
+  account's credit is exhausted (NO_CREDITS): told the user.**
+* Running: 3.237 (session_01JbXvZpeChrCvzmrqfSt4Wv): HazardList bug fixed
+  (02d817c8), doing amendment 3 (paired B3 time, arms 3t/4t, fresh seeds)
+  then one run; "no reverse escape onto a known hazard" to be its own row
+  (3.237.E). 3.238.C lidar open reuses open_serial (Sonnet,
+  session_01JbXvZscETzAF9sfhw5mDSG, pushes to dev itself).
+* On hold until the user is home: the 3.228.C desktop Rover session. Tell
+  the user to have it update the board's brain to dev with 3.238 and try a
+  cold boot without stty (3.238.B), stty only if it hangs.
+* Archived today: all finished workers. Still blocked: 3.147's push (the
+  user runs the 3.225.B claim).
+* More leftover refs: plan/3.188-qwen-finetune, plan/3.237-explore-three-sensors(-2).
