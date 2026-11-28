@@ -176,6 +176,35 @@ def test_the_recorded_arms_are_bs():
             a["B4"]["find_time_median_s"] > limit) == (True, True, True)
 
 
+def test_amendment_3s_recorded_arms_all_fail_b1():
+    """Amendment 3's run on fresh seeds (results/R/, the plan's (c) table):
+    every arm fails B1; R2 also fails B2's end, R3 and R3t B3's rate, R4 and
+    R4t B3's paired time. Nothing ships."""
+    sweep = _sweep()
+    d = SWEEP / "results" / "R"
+    load = lambda a: json.loads((d / f"{a}.json").read_text())  # noqa: E731
+    rows = lambda a: [json.loads(x) for x in (d / f"{a}.jsonl").read_text().splitlines() if x]  # noqa: E731
+    arms = ("R1", "R2", "R3", "R4", "R3t", "R4t")
+    a = {k: load(k) for k in arms}
+    for r in a.values():
+        assert r["missions"] == 110 and r["left_out_error_or_capped"] == 0
+        assert r["other_contacts"] == 0
+    assert [a[k]["low_contacts"] for k in arms] == [334, 103, 209, 225, 196, 80]
+    one = a["R1"]
+    bar = {"R2": 0.20, "R3": 0.20, "R3t": 0.20, "R4": 0.10, "R4t": 0.10}
+    assert all(a[k]["low_contacts"] / one["low_contacts"] > b for k, b in bar.items())  # B1
+    end_ok = {k: a[k]["coverage_median"] >= one["coverage_median"] - 0.03 for k in bar}
+    assert [k for k, ok in end_ok.items() if not ok] == ["R2"]                          # B2 end
+    assert all(a[k]["coverage_300_median"] >= one["coverage_300_median"] - 0.05 for k in bar)
+    rate_ok = {k: a[k]["find_rate"] >= one["find_rate"] - 0.05 for k in bar}
+    assert sorted(k for k, ok in rate_ok.items() if not ok) == ["R3", "R3t"]            # B3 rate
+    base = rows("R1")
+    paired = {k: sweep.paired_find_time(rows(k), base) for k in bar}
+    assert paired == {"R2": (21, 200.4, 198.0), "R3": (21, 200.4, 217.7), "R3t": (23, 200.4, 208.6),
+                      "R4": (19, 121.5, 154.2), "R4t": (18, 106.05, 164.3)}
+    assert sorted(k for k, (_, b, m) in paired.items() if m > 1.15 * b) == ["R4", "R4t"]  # B3 time
+
+
 # ---------- 3.237.A ----------
 
 def hazard_fingerprint(steps: int = 300, seed: int = 3237) -> str:
