@@ -145,3 +145,58 @@ def test_a_move_the_gate_cannot_read_refuses_nothing():
     agent, sent = _agent(at=_at(180, 0.30))
     agent._verb("REVERSE", speed="fast")
     assert sent == [("REVERSE", None)] and agent.hazard_moves_refused == 0
+
+
+# ---- 3.237.E's measured record (results/E/, the section file's "E measured") ----
+
+import json  # noqa: E402
+from pathlib import Path  # noqa: E402
+
+E_DIR = Path(__file__).resolve().parents[1] / "evaluations" / "explore3-3237" / "results"
+
+
+def _arm(rnd, arm):
+    return json.loads((E_DIR / rnd / f"{arm}.json").read_text())
+
+
+def test_e1_e2_the_red_cases_as_measured():
+    rows = json.loads((E_DIR / "E" / "red.json").read_text())
+    assert len(rows) == 16 and not any("error" in r or r["capped"] for r in rows)
+    on = {(r["house"], r["x"], r["job"]): r for r in rows if r["gate"]}
+    off = {(r["house"], r["x"], r["job"]): r for r in rows if not r["gate"]}
+    for job in ("find", "survey"):
+        assert on[("procthor:val:9", 25.5, job)]["low_by_motion"]["astern"] <= 2
+        assert off[("procthor:val:9", 25.5, job)]["low_by_motion"]["astern"] == 20
+        assert on[("procthor:val:3", 38.5, job)]["low_by_motion"]["pivot"] <= 8
+        assert on[("procthor:val:4", 19.5, job)]["low_contacts"] <= 3
+    assert on[("procthor:val:4", 20.5, "find")]["low_contacts"] <= 6
+    assert all(r["low_known_verb"] == 0 for r in on.values())
+    for k, r in on.items():
+        if k[2] == "survey":
+            assert r["coverage"] >= off[k]["coverage"] - 0.05, k
+        if off[k]["outcome"] == "found":
+            assert r["outcome"] == "found", k
+
+
+def test_e3_e4_the_round_as_measured_arm_2_fails_e4():
+    verdict = {}
+    for e, base in (("E2", "R2"), ("E4", "R4"), ("E4t", "R4t")):
+        a, b = _arm("E", e), _arm("R", base)
+        assert a["missions"] == 110 and a["left_out_error_or_capped"] == 0
+        sp = lambda d: d["low_by_motion"]["astern"] + d["low_by_motion"]["pivot"]  # noqa: E731
+        assert sp(a) <= 0.5 * sp(b) and a["low_contacts"] <= b["low_contacts"]
+        assert a["other_contacts"] <= b["other_contacts"]
+        verdict[e] = a["coverage_median"] >= b["coverage_median"] - 0.03
+        assert a["coverage_300_median"] >= b["coverage_300_median"] - 0.05
+        assert a["find_rate"] >= b["find_rate"] - 0.05
+    assert verdict == {"E2": False, "E4": True, "E4t": True}
+    assert (_arm("E", "E2")["low_contacts"], _arm("E", "E4")["low_contacts"],
+            _arm("E", "E4t")["low_contacts"]) == (74, 26, 18)
+
+
+def test_against_r1_arm_4_meets_b1_and_b2_and_fails_b3_by_one_find():
+    r1, e4 = _arm("R", "R1"), _arm("E", "E4")
+    assert e4["low_contacts"] <= 0.10 * r1["low_contacts"]
+    assert e4["coverage_median"] >= r1["coverage_median"] - 0.03
+    assert e4["find_rate"] < r1["find_rate"] - 0.05          # B3 FAILED: 24 of 55
+    assert e4["outcomes"]["found"] == 24
