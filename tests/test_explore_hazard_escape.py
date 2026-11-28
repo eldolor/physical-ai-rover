@@ -137,3 +137,12 @@ def test_a_move_that_plans_nothing_is_not_refused():
     agent, _ = _agent(at=_at(180, 0.30))
     assert agent._onto_hazard("REVERSE", {"speed": 0}) is None
     assert agent._onto_hazard("REVERSE", {}) is not None
+
+
+def test_a_pose_the_gate_cannot_read_refuses_nothing():
+    """Bug pass: a usable pose with no heading must not kill the tick."""
+    agent, sent = _agent(at=_at(180, 0.30))
+    agent._pose = lambda: {"usable": True, "x_m": 2.0, "y_m": 3.0}
+    agent._pending = ["REVERSE"]
+    _run_pending(agent)
+    assert sent == [("REVERSE", None)]

@@ -2764,7 +2764,10 @@ class ExploreAgent(MissionAgent):
                 self.navigator.cancel_goal()
             except Exception:  # noqa: BLE001 -- best effort; the refusal path covers it
                 pass
-        refused = self._onto_hazard(action, kwargs) if gate else None
+        try:
+            refused = self._onto_hazard(action, kwargs) if gate else None
+        except (KeyError, TypeError, ValueError):  # a reading it cannot use: the safety layer still vets
+            refused = None
         try:
             if refused:
                 # 3.237.E: refused as the safety layer refuses a move, so the
