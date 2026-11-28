@@ -9,6 +9,7 @@ import functools
 import importlib.util
 import json
 import math
+import os
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -128,6 +129,30 @@ def test_the_recorded_baseline_is_b0s():
     assert (lidar["coverage_median"], veto["coverage_median"]) == (0.5953, 0.5621)
 
 
+def test_the_recorded_arms_are_bs():
+    """B as recorded in results/B/ (the plan's B table): no arm meets
+    B1-B4. Arm 2 meets B1 (19.6 % of arm 1's contacts), B2 and B3's rate
+    and fails B3's median time to find as written; arms 3 and 4 fail B1."""
+    load = lambda a: json.loads((SWEEP / "results" / "B" / f"{a}.json").read_text())  # noqa: E731
+    a = {k: load(k) for k in ("B1", "BV", "B2", "B3", "B4")}
+    for r in a.values():
+        assert r["missions"] == 110 and r["left_out_error_or_capped"] == 0
+        assert r["other_contacts"] == 0                                   # B1's tall half
+    assert [a[k]["low_contacts"] for k in ("B1", "BV", "B2", "B3", "B4")] == [363, 180, 71, 260, 124]
+    one = a["B1"]
+    c = {k: a[k]["low_contacts"] / one["low_contacts"] for k in ("B2", "B3", "B4")}
+    assert c["B2"] <= 0.20 and c["B3"] > 0.20 and c["B4"] > 0.10          # B1
+    for k in ("B2", "B3"):                                                # B2 met
+        assert a[k]["coverage_median"] >= one["coverage_median"] - 0.03
+        assert a[k]["coverage_300_median"] >= one["coverage_300_median"] - 0.05
+    assert a["B4"]["coverage_median"] < one["coverage_median"] - 0.03     # B2 failed
+    for k in ("B2", "B3", "B4"):                                          # B3's rate met
+        assert a[k]["find_rate"] >= one["find_rate"] - 0.05
+    limit = 1.15 * one["find_time_median_s"]                              # B3's time
+    assert (a["B2"]["find_time_median_s"] > limit, a["B3"]["find_time_median_s"] <= limit,
+            a["B4"]["find_time_median_s"] > limit) == (True, True, True)
+
+
 # ---------- 3.237.A ----------
 
 def hazard_fingerprint(steps: int = 300, seed: int = 3237) -> str:
@@ -161,7 +186,10 @@ def hazard_fingerprint(steps: int = 300, seed: int = 3237) -> str:
 
 HAZARD_PINNED = "d4be857d0a0f68edcc485b7d8996b1d1be1b12cb2c0f9069b3923f938dd51967"   # dev, before A
 SCATTERED = [f"procthor:val:{i}" for i in (0, 2, 3, 4, 5)]
-POSES = 500
+# A2's recorded run is 500 poses a house (3,000 in all, the plan's table);
+# the fast tier runs 100 a house (~15 s). PICAR_A2_POSES=500 repeats the
+# recorded run. The bar (100 % agreement) is the same at either count.
+POSES = int(os.environ.get("PICAR_A2_POSES", "100"))
 LENS_M, MOUNT_DOWN_DEG = 0.210, 15.0                       # the xacro, read here
 PAN_X_M, LENS_X_M = -0.009, 0.048                          # pan axis, lens ahead of it
 
