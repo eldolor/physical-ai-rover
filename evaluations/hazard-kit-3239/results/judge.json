@@ -1,0 +1,126 @@
+{
+ "Kd": {
+  "S1_low_share": 0.2216,
+  "S1_met": true,
+  "S2_end": [
+   0.4917,
+   0.5626
+  ],
+  "S2_300": [
+   0.4038,
+   0.4087
+  ],
+  "S2_met": false,
+  "S3_finds": [
+   27,
+   27
+  ],
+  "S3_paired": [
+   22,
+   219.5,
+   186.1
+  ],
+  "S3_met": true,
+  "summary": {
+   "missions": 110,
+   "left_out_error_or_capped": 0,
+   "refusals_floor_band": 67714,
+   "low_contacts": 74,
+   "low_contacts_survey_median": 0,
+   "missions_with_low_contact": 31,
+   "other_contacts": 0,
+   "find_rate": 0.4909,
+   "find_time_median_s": 237.9,
+   "look_share_median": null,
+   "low_by_motion": {
+    "forward": 55,
+    "astern": 1,
+    "pivot": 18,
+    "still": 0
+   },
+   "coverage_median": 0.4917,
+   "coverage_300_median": 0.4038,
+   "outcomes": {
+    "exhausted": 81,
+    "found": 27,
+    "out_of_budget": 2
+   }
+  }
+ },
+ "Kb": {
+  "S1_low_share": 0.0539,
+  "S1_met": true,
+  "S2_end": [
+   0.5363,
+   0.5626
+  ],
+  "S2_300": [
+   0.4038,
+   0.4087
+  ],
+  "S2_met": true,
+  "S3_finds": [
+   24,
+   27
+  ],
+  "S3_paired": [
+   18,
+   106.0,
+   147.95
+  ],
+  "S3_met": false,
+  "summary": {
+   "missions": 110,
+   "left_out_error_or_capped": 0,
+   "refusals_floor_band": 61265,
+   "low_contacts": 18,
+   "low_contacts_survey_median": 0,
+   "missions_with_low_contact": 14,
+   "other_contacts": 0,
+   "find_rate": 0.4364,
+   "find_time_median_s": 199.1,
+   "look_share_median": null,
+   "low_by_motion": {
+    "forward": 8,
+    "astern": 0,
+    "pivot": 9,
+    "still": 1
+   },
+   "coverage_median": 0.5363,
+   "coverage_300_median": 0.4038,
+   "outcomes": {
+    "exhausted": 77,
+    "found": 24,
+    "out_of_budget": 9
+   }
+  }
+ },
+ "K0": {
+  "summary": {
+   "missions": 110,
+   "left_out_error_or_capped": 0,
+   "refusals_floor_band": 0,
+   "low_contacts": 334,
+   "low_contacts_survey_median": 2,
+   "missions_with_low_contact": 63,
+   "other_contacts": 0,
+   "find_rate": 0.4909,
+   "find_time_median_s": 275.1,
+   "look_share_median": null,
+   "low_by_motion": {
+    "forward": 192,
+    "astern": 29,
+    "pivot": 113,
+    "still": 0
+   },
+   "coverage_median": 0.5626,
+   "coverage_300_median": 0.4087,
+   "outcomes": {
+    "exhausted": 77,
+    "found": 27,
+    "out_of_budget": 6
+   }
+  },
+  "finds": 27
+ }
+}
