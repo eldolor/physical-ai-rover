@@ -50,8 +50,12 @@ def score_p3(eye, d):
                      "dets": [(x["label"], x["confidence"], x["distance_m"], f) for x, f in zip(dets, flags)]})
     no = [r for r in rows if r["hazard"] is None]
     yes = [r for r in rows if r["hazard"] is not None]
-    # Recall only over hazards inside the eye's reach (1.8 m from the centre).
-    reach = [r for r in yes if r["hazard_m"] <= DEFAULTS["hazard_camera_max_range_m"]]
+    # Recall only over hazards inside the eye's reach: floor_contact's
+    # max range is from the lens, `hazard_camera_ahead_m` ahead of the
+    # centre the truth is measured from, less a margin for the box's
+    # nearest edge (review).
+    lim = DEFAULTS["hazard_camera_max_range_m"] + DEFAULTS["hazard_camera_ahead_m"] - 0.15
+    reach = [r for r in yes if r["hazard_m"] <= lim]
     summ = {"no_hazard_frames": len(no),
             "false_per_no_hazard_frame": round(sum(r["false"] for r in no) / max(1, len(no)), 3),
             "no_hazard_frames_with_false": sum(r["false"] > 0 for r in no),

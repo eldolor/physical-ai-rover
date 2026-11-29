@@ -60,6 +60,10 @@ def depth_right(left8, right8, sgbm):
     r = np.pad(right8[:, ::-1], ((0, 0), (pad, 0)), constant_values=0)
     l = np.pad(left8[:, ::-1], ((0, 0), (pad, 0)), constant_values=0)
     disp = sgbm.compute(r, l)[:, pad:][:, ::-1].astype(np.float32) / 16.0
+    # A match must land inside the left image (u + d < W): one found in the
+    # pad is no return, as on the device (review).
+    u = np.arange(W, dtype=np.float32)[None, :]
+    disp[u + disp >= W] = 0
     with np.errstate(divide="ignore"):
         z_mm = np.where(disp > 0, F * B_CM * 10.0 / disp, 0)
     return np.clip(z_mm, 0, 65535).astype(np.uint16)
@@ -75,7 +79,7 @@ def frames(render_dir):
     for lp in lefts:
         rp = lp.replace("_left.npy", "_right.npy")
         if os.path.exists(rp):
-            yield int(os.path.basename(lp)[5:7]), np.load(lp), np.load(rp)
+            yield int(os.path.basename(lp).split("_")[1]), np.load(lp), np.load(rp)
 
 
 def analyse(render_dir, png=None):
@@ -107,8 +111,10 @@ def analyse(render_dir, png=None):
 
 def summary(rows):
     med = np.median(np.array([r["share"] for r in rows]), axis=0).round(3).tolist()
+    judged = med[:8]           # amendment 2: bands 9-10 are the stereo wedge
     return {"frames": len(rows), "median_share": med,
-            "bands_le_035": sum(v <= 0.35 for v in med), "bands_ge_085": sum(v >= 0.85 for v in med),
+            "bands_1_8_le_035": sum(v <= 0.35 for v in judged),
+            "bands_1_8_ge_085": sum(v >= 0.85 for v in judged),
             "frames_with_edge": sum(r["edges"] > 0 for r in rows),
             "edges_per_frame": round(float(np.mean([r["edges"] for r in rows])), 2)}
 

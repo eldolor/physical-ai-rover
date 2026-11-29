@@ -105,7 +105,12 @@ def truth(rx, ry, x, y):
 
 
 def frame_plan(assets, n_frames, seed=SEED):
-    """Every frame's draws, fixed by the seed before any render."""
+    """Every frame's draws, fixed by the seed before any render.
+
+    KNOWN GAP (review, 2026-11-29; P3 not run): no check that a hazard is
+    inside the field of view, clear of furniture, the column and the walls,
+    or that furniture does not enclose the camera. Add a visibility check
+    (or a hazard-only mask pass) before P3 is ever scored."""
     rng = random.Random(seed)
     furn = [a for a in assets if a["role"] == "furniture"]
     haz = [a for a in assets if a["role"] == "hazard"]
@@ -146,16 +151,17 @@ def main(argv):
                 ry = 1.6 - rng_m - AHEAD
                 pantilt_camera(0.0, ry)
                 name = f"stairs-{a.stairs}-{floor}-{rng_m:.1f}"
-                img = exposed(render_rgb(os.path.join(a.out, "tmp.exr")), 7)
-                cv2.imwrite(os.path.join(a.out, name + ".png"), img[..., ::-1])
+                img = exposed(render_rgb(os.path.join(a.out, f"tmp-{name}.exr")), 7)
                 with open(os.path.join(a.out, name + ".json"), "w") as f:
                     json.dump({"stairs": a.stairs, "floor": floor, "edge_from_lens_m": rng_m,
                                "edge_from_centre_m": round(rng_m + AHEAD, 3)}, f)
+                cv2.imwrite(os.path.join(a.out, name + ".png"), img[..., ::-1])
                 print(name, flush=True)
         return
     assets = json.load(open(a.assets))
     for p in frame_plan(assets, 200)[a.first:a.first + a.count]:
         name = f"p3-{p['i']:03d}"
+        # The PNG is written last, so its presence means the frame is whole.
         if os.path.exists(os.path.join(a.out, name + ".png")):
             continue
         R.build("room", p["floor"] == "glossy")
@@ -169,10 +175,10 @@ def main(argv):
             rec["items"].append({"uid": asst["uid"], "category": asst["category"], "role": asst["role"],
                                  "placed": got is not None, **truth(rx, ry, it["x"], it["y"]),
                                  **(got or {})})
-        img = exposed(render_rgb(os.path.join(a.out, "tmp.exr")), p["i"])
-        cv2.imwrite(os.path.join(a.out, name + ".png"), img[..., ::-1])
+        img = exposed(render_rgb(os.path.join(a.out, f"tmp-{name}.exr")), p["i"])
         with open(os.path.join(a.out, name + ".json"), "w") as f:
             json.dump(rec, f)
+        cv2.imwrite(os.path.join(a.out, name + ".png"), img[..., ::-1])
         print(name, flush=True)
 
 

@@ -169,7 +169,10 @@ def world_daylight():
     sky.sky_type = "MULTIPLE_SCATTERING" if "MULTIPLE_SCATTERING" in [
         e.identifier for e in sky.bl_rna.properties["sky_type"].enum_items] else "NISHITA"
     sky.sun_elevation = math.radians(35)
-    sky.sun_rotation = math.radians(-60)   # from the +x side
+    sky.sun_rotation = math.radians(-60)
+    # The direct sun is the SUN lamp below; no second sun disc in the sky
+    # whose azimuth convention could disagree with it (review).
+    sky.sun_disc = False
     nt.links.new(sky.outputs["Color"], bg.inputs["Color"])
     bg.inputs["Strength"].default_value = 0.3
 
@@ -225,8 +228,11 @@ def build(scene, glossy):
     sun = bpy.context.object
     sun.data.energy = 4.0
     sun.data.angle = math.radians(0.6)
-    # Sunlight in through the right windows, falling on the floor.
-    sun.rotation_euler = (math.radians(55), 0, math.radians(-60))
+    # Sunlight in through the right windows, falling on the floor: the
+    # lamp's light travels along its -Z, here (-0.71, -0.41, -0.57), i.e.
+    # from the +x side (the windows), 35 deg up, toward the camera (review:
+    # Z -60 deg sent it from behind the windowless left wall).
+    sun.rotation_euler = (math.radians(55), 0, math.radians(120))
 
 
 def setup_render(spp, denoise=False):
@@ -289,8 +295,11 @@ def main(argv):
     lo, hi = (int(v) for v in a.poses.split(":"))
     for i in range(lo, hi):
         y = a.y0 + 0.05 * i
-        for side, dx in (("left", -BASELINE / 2), ("right", BASELINE / 2)):
+        for k, (side, dx) in enumerate((("left", -BASELINE / 2), ("right", BASELINE / 2))):
             cam.location = (dx, y, LENS_H)
+            # Each eye and pose its own path-tracing seed: shared render
+            # noise between the eyes would match at zero disparity (review).
+            bpy.context.scene.cycles.seed = 2 * i + k
             t = time.time()
             lum = render_lum(os.path.join(d, "tmp.exr"))
             np.save(os.path.join(d, f"pose_{i:02d}_{side}.npy"), lum)
