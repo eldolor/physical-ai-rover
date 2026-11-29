@@ -12,7 +12,7 @@ import numpy as np
 import pytest
 
 from robot.interface import ZONE_NO_TARGET, ZONE_RANGE, ZONE_UNUSABLE
-from robot.oakd_depth import (COLS, DepthCamera, DepthGeometry, Intrinsics, Mount,
+from robot.oakd_depth import (COLS, DepthCamera, DepthGeometry, Intrinsics, Mount, Tuning,
                               unusable_blocks)
 
 INTR = Intrinsics(width=640, height=480, fx=432.0, fy=432.0, cx=319.5, cy=239.5)
@@ -564,3 +564,151 @@ def test_the_default_mount_is_the_measured_one():
     """The user's tape, 2026-11-26: config/robot.yaml is 3.140.B's, so the
     measured mount is the default, and `hardware.depth_mount` only overrides."""
     assert Mount() == Mount(height_cm=14.0, pitch_deg=0.0, x_cm=9.5, lateral_cm=0.0)
+
+
+# -- amendment 2 (2026-11-29): cheaper per frame, decimated, 15 fps ------------
+
+BOARD_INTR = Intrinsics(width=640, height=480, fx=459.6, fy=459.3, cx=348.5, cy=230.2)
+
+
+def _scenes(intr, mount, n, seed):
+    """Random rooms: boxes, a stair now and then, speckle and dead columns."""
+    rng = np.random.default_rng(seed)
+    for sc in range(n):
+        boxes = []
+        for _ in range(int(rng.integers(0, 4))):
+            x, y = rng.uniform(25, 140), rng.uniform(-40, 20)
+            boxes.append((x, x + rng.uniform(3, 30), y, y + rng.uniform(5, 30), rng.uniform(1, 30)))
+        drop = rng.uniform(40, 120) if sc % 3 == 0 else None
+        f = render(boxes=boxes, drop_at_cm=drop, intr=intr, mount=mount,
+                   max_z_cm=float(rng.choice([300.0, 1000.0]))).copy()
+        f[rng.random(f.shape) < rng.choice([0.0, 0.05, 0.3])] = 0
+        if sc % 4 == 1:
+            f[:, :int(rng.integers(0, 300))] = 0
+        yield f
+
+
+@pytest.mark.parametrize("mount", [
+    Mount(), Mount(pitch_deg=15.0), Mount(lateral_cm=3.0),
+    Mount(height_cm=20.0, pitch_deg=-5.0, lateral_cm=-2.0)])
+def test_the_geometry_gives_the_frozen_references_blocks(mount):
+    """Amendment 2: the integer-bound geometry answers exactly as the one
+    K6/K7 were measured with, zone for zone (tests/oakd_geometry_reference.py)."""
+    from tests.oakd_geometry_reference import ReferenceGeometry
+
+    new, ref = DepthGeometry(BOARD_INTR, mount), ReferenceGeometry(BOARD_INTR, mount)
+    for f in _scenes(BOARD_INTR, mount, 8, seed=int(mount.height_cm * 10 + mount.pitch_deg)):
+        assert new.blocks(f) == ref.blocks(f)
+
+
+def test_the_class_bounds_are_the_float_rules_at_every_millimetre():
+    """Each pixel's integer bounds hold exactly where the float rule does,
+    for every depth the device can report, on a sample of rays."""
+    g = DepthGeometry(BOARD_INTR, Mount(pitch_deg=10.0, lateral_cm=0.0))
+    tn, H = g.tuning, g.mount.height_cm
+    d = np.arange(1, 65536, dtype=np.float64)
+    z = d / 10.0
+    flat_up, flat_rpz, flat_fwd = g._up.ravel(), g._rng_per_z.ravel(), g._fwd.ravel()
+    (flo, fhi), (tlo, thi), (blo, bhi) = g._wb
+    pick = np.random.default_rng(3).choice(g._walk_idx.size, 40, replace=False)
+    for j in pick:
+        i = g._walk_idx[j]
+        u, r, fw = float(flat_up[i]), float(flat_rpz[i]), float(flat_fwd[i])
+        h = H + z * u
+        tol = tn.floor_tol_cm + tn.tol_per_m_cm * 0.01 * z * r
+        want = {"floor": np.abs(h) <= tol,
+                "thing": (h > tol) & (h <= tn.max_height_cm) & (fw > 0),
+                "below": h < -tn.drop_cm}
+        for name, lo, hi in (("floor", flo, fhi), ("thing", tlo, thi), ("below", blo, bhi)):
+            got = (d >= lo[j]) & (d <= hi[j])
+            assert (got == want[name]).all(), (name, i)
+    # And the band's thing bounds over the whole frame, on a few pixels.
+    for i in np.random.default_rng(4).choice(g._thing_lo.size, 40, replace=False):
+        u, r, fw = float(flat_up[i]), float(flat_rpz[i]), float(flat_fwd[i])
+        h = H + z * u
+        tol = tn.floor_tol_cm + tn.tol_per_m_cm * 0.01 * z * r
+        want = (h > tol) & (h <= tn.max_height_cm) & (fw > 0)
+        assert (((d >= g._thing_lo[i]) & (d <= g._thing_hi[i])) == want).all(), i
+
+
+def _best_ms(fn, frame, reps=7, n=15):
+    best = math.inf
+    for _ in range(reps):
+        t0 = time.perf_counter()
+        for _ in range(n):
+            fn(frame)
+        best = min(best, (time.perf_counter() - t0) / n)
+    return best * 1000.0
+
+
+def test_the_geometry_costs_at_most_60_percent_of_the_reference():
+    """Amendment 2's in-code bar, on the same frame in the same process
+    (x86, 2026-11-29: ~0.48). The board's own cost is K6's, measured there."""
+    from tests.oakd_geometry_reference import ReferenceGeometry
+
+    f = render(boxes=[(60, 75, -10, 10, 5), (100, 110, 20, 40, 3)], intr=BOARD_INTR,
+               max_z_cm=400.0).copy()
+    f[np.random.default_rng(0).random(f.shape) < 0.05] = 0
+    new, ref = DepthGeometry(BOARD_INTR, MOUNT), ReferenceGeometry(BOARD_INTR, MOUNT)
+    new.blocks(f), ref.blocks(f)
+    ratio = min(_best_ms(new.blocks, f) / _best_ms(ref.blocks, f) for _ in range(3))
+    assert ratio <= 0.60, ratio
+
+
+def test_a_decimated_frame_reads_as_the_host_strided_one():
+    """The device's pixel skipping (every 2nd pixel from (0, 0)) with the
+    intrinsics halved and the host stride 1 gives the blocks the full
+    frame gives at stride 2."""
+    from robot.oakd_depth import decimated
+
+    small = decimated(BOARD_INTR, 2)
+    assert (small.width, small.height) == (320, 240)
+    assert (small.fx, small.cx) == (BOARD_INTR.fx / 2, BOARD_INTR.cx / 2)
+    full = DepthGeometry(BOARD_INTR, MOUNT)
+    half = DepthGeometry(small, MOUNT, Tuning(stride=1))
+    for f in _scenes(BOARD_INTR, MOUNT, 6, seed=11):
+        assert half.blocks(np.ascontiguousarray(f[::2, ::2])) == full.blocks(f)
+
+
+def test_a_decimating_source_is_strided_once():
+    """DepthCamera takes a source's `decimation` off the host stride."""
+    from robot.oakd_depth import decimated
+
+    class Decimating(FakeSource):
+        decimation = 2
+
+    frame = render(intr=BOARD_INTR)
+    src = Decimating([np.ascontiguousarray(frame[::2, ::2])], intr=decimated(BOARD_INTR, 2))
+    cam = DepthCamera(lambda: src, mount=MOUNT, stale_s=0.5)
+    try:
+        assert _wait(lambda: cam.status()["frames"] == 1)
+        assert cam.status()["failures"] == 0
+        assert cam.blocks() == DepthGeometry(BOARD_INTR, MOUNT).blocks(frame)
+    finally:
+        cam.close()
+
+
+def test_factory_passes_the_rate_and_decimation(monkeypatch):
+    from robot import factory, oakd_depth
+
+    made = {}
+    monkeypatch.setattr(oakd_depth, "DepthCamera",
+                        lambda source, mount: made.setdefault("source", source))
+    monkeypatch.setenv("ROBOT_DEPTH", "oakd")
+    monkeypatch.delenv("ROBOT_DEPTH_FPS", raising=False)
+    monkeypatch.delenv("ROBOT_DEPTH_DECIMATE", raising=False)
+    factory._depth({"hardware": {}})
+    assert made.pop("source").keywords == {"fps": 15.0, "decimation": 2}
+    monkeypatch.setenv("ROBOT_DEPTH_FPS", "12")
+    monkeypatch.setenv("ROBOT_DEPTH_DECIMATE", "1")
+    factory._depth({"hardware": {"depth_fps": 10}})
+    assert made.pop("source").keywords == {"fps": 12.0, "decimation": 1}
+    monkeypatch.delenv("ROBOT_DEPTH_FPS")
+    factory._depth({"hardware": {"depth_fps": 10}})
+    assert made.pop("source").keywords["fps"] == 10.0
+    for env, bad in (("ROBOT_DEPTH_FPS", "0"), ("ROBOT_DEPTH_FPS", "nan"),
+                     ("ROBOT_DEPTH_DECIMATE", "4")):
+        monkeypatch.setenv(env, bad)
+        with pytest.raises(ValueError):
+            factory._depth({"hardware": {}})
+        monkeypatch.delenv(env)

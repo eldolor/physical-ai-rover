@@ -9,6 +9,8 @@ or a future robot.hardware_robot directly. This is what makes the
 Phase 11 hardware swap-in a config change instead of a code change.
 """
 
+import functools
+import math
 import os
 import yaml
 from pathlib import Path
@@ -81,7 +83,16 @@ def _depth(config: dict):
     mount = Mount(**{k: float(os.environ.get(env) or (given.get(k) if given.get(k) is not None
                                                       else getattr(Mount, k)))
                      for k, env in fields.items()})
-    return DepthCamera(OakdSource, mount=mount)
+    # Amendment 2 (3.222): 15 fps, decimated on the device; "" is unset.
+    def setting(env, key, default):
+        got = os.environ.get(env) or hw.get(key)
+        return default if got is None or got == "" else got
+
+    fps = float(setting("ROBOT_DEPTH_FPS", "depth_fps", 15.0))
+    decimation = int(setting("ROBOT_DEPTH_DECIMATE", "depth_decimate", 2))
+    if not (math.isfinite(fps) and 1.0 <= fps <= 30.0) or decimation not in (1, 2):
+        raise ValueError(f"unusable depth rate: fps {fps!r} (1-30), decimation {decimation!r} (1 or 2)")
+    return DepthCamera(functools.partial(OakdSource, fps=fps, decimation=decimation), mount=mount)
 
 
 def _close_all(*devices) -> None:

@@ -32,6 +32,12 @@ it. Per column (96 over the camera's 73 degrees, as the simulator's):
   edge`, 3.159's two past-edge modes). Floor seen to `far_cm` is
   NO_TARGET; a column whose first floor row is unseen is UNUSABLE.
 
+**Cost** (3.222 amendment 2). Floor, thing and below are each an interval
+of depth along a pixel's fixed ray, so their bounds are whole millimetres
+found at build, and a frame is classified by integer compares; floats are
+made only for the things. `tests/oakd_geometry_reference.py` holds the
+answers to the geometry K6/K7 were first measured with.
+
 **Freshness.** A frame older than `STALE_S` gives both blocks with every
 zone UNUSABLE, never no block: a missing `drop` block switches the drop
 guard off (`no_drop_sensor`), an unusable one keeps it on, and its memory
@@ -47,7 +53,7 @@ import logging
 import math
 import threading
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Callable, Optional, Tuple
 
 import numpy as np
@@ -70,6 +76,36 @@ STALL_S = 2.0               # nothing from an open device this long: reopen it
 BAD_FRAMES = 10             # unusable frames in a row: reopen
 
 _FLOOR, _THING, _BELOW, _NONE = 0, 1, 2, 3
+_U16 = 65535
+
+
+def _bounds(conds, keep=None):
+    """Whole-millimetre bounds [lo, hi] of depth d (mm, z = d / 10 cm)
+    where every condition `alpha + beta * z >= 0` (`> 0` when strict)
+    holds, per pixel; an empty interval is (1, 0). `keep` False: empty."""
+    shape = np.broadcast(*[np.asarray(b) for _, b, _ in conds]).shape
+    lo = np.ones(shape)
+    hi = np.full(shape, float(_U16))
+    for alpha, beta, strict in conds:
+        beta = np.broadcast_to(np.asarray(beta, dtype=np.float64), shape)
+        with np.errstate(divide="ignore", invalid="ignore"):
+            edge = -10.0 * alpha / beta                     # mm where it turns
+        up, down, flat = beta > 0, beta < 0, beta == 0
+        if strict:
+            lo = np.where(up, np.maximum(lo, np.floor(edge) + 1), lo)
+            hi = np.where(down, np.minimum(hi, np.ceil(edge) - 1), hi)
+            dead = flat & (alpha <= 0)
+        else:
+            lo = np.where(up, np.maximum(lo, np.ceil(edge)), lo)
+            hi = np.where(down, np.minimum(hi, np.floor(edge)), hi)
+            dead = flat & (alpha < 0)
+        lo = np.where(dead, _U16 + 1.0, lo)
+    if keep is not None:
+        lo = np.where(keep, lo, _U16 + 1.0)
+    empty = ~(lo <= hi) | (lo > _U16) | (hi < 1)
+    lo = np.where(empty, 1, np.clip(lo, 1, _U16)).astype(np.uint16)
+    hi = np.where(empty, 0, np.clip(hi, 0, _U16)).astype(np.uint16)
+    return lo, hi
 
 
 @dataclass(frozen=True)
@@ -126,6 +162,16 @@ def unusable_blocks(mount: Mount, cols: int = COLS, fov_deg: float = FOV_DEG,
                  "origin_x_cm": mount.x_cm, "near_cm": near_cm, "far_cm": far_cm,
                  "zones": zones()},
     }
+
+
+def decimated(intr: Intrinsics, n: int) -> Intrinsics:
+    """The intrinsics of every n-th pixel both ways from (0, 0): pixel i of
+    the decimated frame is pixel n*i of the full one, so the ray through it
+    is (n*i - cx) / fx = (i - cx/n) / (fx/n)."""
+    if n <= 1:
+        return intr
+    return Intrinsics(width=-(-intr.width // n), height=-(-intr.height // n),
+                      fx=intr.fx / n, fy=intr.fy / n, cx=intr.cx / n, cy=intr.cy / n)
 
 
 class DepthGeometry:
@@ -211,6 +257,55 @@ class DepthGeometry:
         self._walk_total = total
         self._order_range = np.take_along_axis(
             np.concatenate([walk_range, np.full((cols, 1), np.nan)], axis=1), self._order, axis=1)
+        self._build_bounds()
+
+    def _build_bounds(self) -> None:
+        """Amendment 2: each class is an interval of depth along a pixel's
+        fixed ray, so its bounds are found once, in whole millimetres (the
+        frame's own unit), and a frame is classified by integer compares.
+        Along a ray at depth z (cm): height h = H + u z; the tolerance
+        a + c z, on the range from the LENS, z * |(fwd, right)| (the
+        2026-11-27 geometry used the range from the centreline beside an
+        offset lens: within 0.01 x `lateral_cm` cm of tolerance)."""
+        tn, m = self.tuning, self.mount
+        H = float(m.height_cm)
+        u = self._up.astype(np.float64)
+        a = float(tn.floor_tol_cm)
+        c = float(tn.tol_per_m_cm) * 0.01 * self._rng_per_z.astype(np.float64)
+        M, D = float(tn.max_height_cm), float(tn.drop_cm)
+        ahead = self._fwd > 0
+        # floor: tol - h >= 0 and tol + h >= 0
+        floor = _bounds([((a - H), (c - u), False), ((H + a), (u + c), False)])
+        # thing: h - tol > 0, M - h >= 0, and ahead of the lens
+        thing = _bounds([((H - a), (u - c), True), ((M - H), -u, False)], ahead)
+        # below: -D - h > 0
+        below = _bounds([(-(H + D), -u, True)])
+        flat = lambda b: (b[0].ravel(), b[1].ravel())  # noqa: E731
+        self._thing_lo, self._thing_hi = flat(thing)
+        w = np.flatnonzero(self._walk.ravel())
+        keymap = np.full(self._walk.size, -1, dtype=np.int64)
+        keymap[w] = self._walk_keys
+        self._walk_idx = w
+        # Counted on the (column, row)s the walk has, compactly, then
+        # scattered back.
+        self._ukeys, cid = np.unique(keymap[w], return_inverse=True)
+        self._walk_cid6 = cid.ravel() * 6
+        self._u_total = self._walk_total.ravel()[self._ukeys]
+        cidmap = np.full(self._walk.size, -1, dtype=np.int64)
+        cidmap[w] = cid.ravel()
+        self._cidmap = cidmap                 # a thing pixel's walk row (-1: none)
+        self._wb = [(lo[w], hi[w]) for lo, hi in map(flat, (floor, thing, below))]
+        self._region_idx = np.flatnonzero(self._region.ravel())
+        self._region_col = self._floor_col.ravel()[self._region_idx]
+        # Off a centred lens a pixel's bearing does not depend on its depth.
+        if m.lateral_cm == 0:
+            bear = np.degrees(np.arctan2(self._xn, self._fwd)).astype(np.float32)
+            self._bear = bear.ravel()
+            self._bear_col = self._col_of(bear).ravel()
+        else:
+            self._bear = self._bear_col = None
+        self._xn_f, self._fwd_f = self._xn.ravel(), self._fwd.ravel()
+        self._rpz_f = self._rng_per_z.ravel()
 
     def _col_of(self, bearing_deg):
         col = np.floor((bearing_deg + self.fov_deg / 2.0) / self.fov_deg * self.cols).astype(np.int32)
@@ -218,39 +313,36 @@ class DepthGeometry:
 
     def blocks(self, depth_mm: np.ndarray) -> dict:
         """One frame's `floor` and `drop` blocks."""
-        tn = self.tuning
         s = self._s
-        z = depth_mm[::s, ::s].astype(np.float32) * np.float32(0.1)   # cm along the axis
-        if z.shape != self._xn.shape:
+        d = depth_mm[::s, ::s]
+        if d.shape != self._xn.shape:
             raise ValueError(f"depth frame {depth_mm.shape} is not {self.intr.height}x{self.intr.width}")
-        valid = z > 0
-        f = z * self._fwd
-        h = self.mount.height_cm + z * self._up
-        if self.mount.lateral_cm == 0:
-            rng = z * self._rng_per_z
+        d = np.ascontiguousarray(d, dtype=np.uint16).ravel()
+        # The things, over the whole frame; floats only for them.
+        t_idx = np.flatnonzero((d >= self._thing_lo) & (d <= self._thing_hi))
+        z = d[t_idx].astype(np.float32) * np.float32(0.1)
+        if self._bear is not None:
+            t_rng = z * self._rpz_f[t_idx]
+            t_bear, t_col = self._bear[t_idx], self._bear_col[t_idx]
         else:
-            rng = np.hypot(f, z * self._xn + self.mount.lateral_cm)
-        tol = tn.floor_tol_cm + tn.tol_per_m_cm * 0.01 * rng
-        floor = valid & (np.abs(h) <= tol)
-        thing = valid & (h > tol) & (h <= tn.max_height_cm) & (f > 0)
-        below = valid & (h < -tn.drop_cm)
-        # Bearing only where a thing stands (most pixels are floor).
-        t_rng = rng[thing]
-        t_bear = np.degrees(np.arctan2(z[thing] * self._xn[thing] + self.mount.lateral_cm,
-                                       f[thing]))
-        return {"floor": self._band(valid, thing, t_rng, t_bear),
-                "drop": self._drop(valid, floor, thing, below, t_rng)}
+            right = z * self._xn_f[t_idx] + np.float32(self.mount.lateral_cm)
+            f = z * self._fwd_f[t_idx]
+            t_rng = np.hypot(f, right)
+            t_bear = np.degrees(np.arctan2(right, f))
+            t_col = self._col_of(t_bear)
+        seen = np.bincount(self._region_col, weights=d[self._region_idx] > 0,
+                           minlength=self.cols)[:self.cols]
+        return {"floor": self._band(seen, t_col, t_rng, t_bear),
+                "drop": self._drop(d, t_idx, t_rng)}
 
     # -- the floor band -------------------------------------------------------
 
-    def _band(self, valid, thing, t_rng, t_bear) -> dict:
+    def _band(self, seen, col, t_rng, t_bear) -> dict:
         tn, cols = self.tuning, self.cols
-        col = self._col_of(t_bear)
         inside = col >= 0
         near_thing = inside & (t_rng < MIN_RANGE_CM)
         in_band = inside & (t_rng >= MIN_RANGE_CM) & (t_rng <= self.max_range_cm)
         too_near = np.bincount(col[near_thing], minlength=cols)[:cols]
-        seen = np.bincount(self._floor_col[self._region & valid], minlength=cols)[:cols]
         c_in, r_in, b_in = col[in_band], t_rng[in_band], t_bear[in_band]
         order = np.lexsort((r_in, c_in))
         c_in, r_in, b_in = c_in[order], r_in[order], b_in[order]
@@ -276,33 +368,47 @@ class DepthGeometry:
 
     # -- the drop block -------------------------------------------------------
 
-    def _drop(self, valid, floor, thing, below, t_rng) -> dict:
+    def _drop(self, d, t_idx, t_rng) -> dict:
         cols, n = self.cols, self._nrows
         size = cols * n
-        walk, keys = self._walk, self._walk_keys
-
-        def count(mask, weights=None):
-            sel = mask[walk]
-            return np.bincount(keys[sel], weights=None if weights is None else weights,
-                               minlength=size)[:size].reshape(cols, n)
-
-        n_valid, n_floor = count(valid), count(floor)
-        n_thing, n_below = count(thing), count(below)
-        # The things' ranges, summed per row (t_rng is over every thing;
-        # take the ones on walk rows).
-        thing_rng = count(thing, t_rng[walk[thing]])
+        dw = d[self._walk_idx]
+        (flo, fhi), (tlo, thi), (blo, bhi) = self._wb
+        # One code a walk pixel, one count. Floor and below can both hold
+        # far out, where the tolerance passes the drop threshold; a thing is
+        # neither. 0 no return, 1 other, 2 floor, 3 thing, 4 below, 5 both.
+        code = (dw > 0).view(np.int8) + ((dw >= flo) & (dw <= fhi)).view(np.int8)
+        code += ((dw >= tlo) & (dw <= thi)).view(np.int8) * np.int8(2)
+        code += ((dw >= blo) & (dw <= bhi)).view(np.int8) * np.int8(3)
+        u = self._ukeys.size
+        c = np.bincount(self._walk_cid6 + code, minlength=u * 6)[:u * 6].reshape(u, 6)
+        n_valid = self._u_total - c[:, 0]
+        n_floor, n_thing, n_below = c[:, 2] + c[:, 5], c[:, 3], c[:, 4] + c[:, 5]
+        # The things' ranges, summed per walk row.
+        cid = self._cidmap[t_idx]
+        on = cid >= 0
+        rng_u = np.bincount(cid[on], weights=t_rng[on], minlength=u)[:u]
         # A row's label: no return over half of it -> none; else the most
         # common of floor, thing, below; a returned row that is none of the
         # three (between the tolerance and the drop threshold) is floor.
-        return self._walk_labels(self._row_labels(n_valid, n_floor, n_thing, n_below),
-                                 n_thing, thing_rng)
+        # A (column, row) the walk lacks is floor, as before.
+        label = np.full(size, _FLOOR, dtype=np.int8)
+        label[self._ukeys] = self._row_labels(n_valid, n_floor, n_thing, n_below, self._u_total)
+        full_thing = np.zeros(size, dtype=np.int64)
+        full_thing[self._ukeys] = n_thing
+        thing_rng = np.zeros(size)
+        thing_rng[self._ukeys] = rng_u
+        return self._walk_labels(label.reshape(cols, n), full_thing.reshape(cols, n),
+                                 thing_rng.reshape(cols, n))
 
-    def _row_labels(self, n_valid, n_floor, n_thing, n_below):
+    @staticmethod
+    def _row_labels(n_valid, n_floor, n_thing, n_below, total):
         """Each (column, row): none, floor, thing or below."""
-        total = self._walk_total
-        stack = np.stack([n_floor, n_thing, n_below])
-        label = np.argmax(stack, axis=0).astype(np.int8)
-        label[stack.max(axis=0) == 0] = _FLOOR
+        # The commonest; a tie goes to the first of floor, thing, below
+        # (argmax's order, as the 2026-11-27 geometry), and no count at all
+        # is floor.
+        label = np.full(n_floor.shape, _FLOOR, dtype=np.int8)
+        label[(n_thing > n_floor) & (n_thing >= n_below)] = _THING
+        label[(n_below > n_floor) & (n_below > n_thing)] = _BELOW
         label[n_valid * 2 < total] = _NONE
         return label
 
@@ -385,7 +491,8 @@ class DepthCamera:
                 if self._source is None:
                     phase = "open"
                     self._source = self._open_source()
-                    geometry = DepthGeometry(self._source.intrinsics(), self.mount, self.tuning)
+                    geometry = DepthGeometry(self._source.intrinsics(), self.mount,
+                                             self._tuning_for(self._source))
                     with self._lock:
                         self._opens += 1
                         self._reach = {"near_cm": geometry.near_cm,
@@ -427,6 +534,14 @@ class DepthCamera:
                 self._close_source()
                 self._sleep(self.reopen_s)
         self._close_source()
+
+    def _tuning_for(self, source) -> Tuning:
+        """A source that decimates on the device (amendment 2) has taken
+        every n-th pixel already: the host strides only what is left."""
+        n = int(getattr(source, "decimation", 1) or 1)
+        if n <= 1:
+            return self.tuning
+        return replace(self.tuning, stride=max(1, int(self.tuning.stride) // n))
 
     def _note_failure(self, why: str) -> None:
         with self._lock:
@@ -501,16 +616,22 @@ class DepthCamera:
 class OakdSource:
     """The OAK-D Lite through depthai 2.x: the mono pair at `resolution`,
     extended disparity (3.74 B4), left-right check, a 7x7 median, depth
-    aligned to the rectified right camera, `fps` frames a second (10: at 15
-    the driver cost 29% of a core on the Jetson, past K6, 3.222 C). The
-    frame's timestamp is the device's, synced by depthai to the host's
-    steady clock (`time.monotonic()` on Linux)."""
+    aligned to the right camera, `fps` frames a second, decimated on the
+    device by `decimation` (pixel skipping: the pixels the host stride took
+    before, a quarter of the bytes; 3.222 amendment 2). 15 fps: at 10 the
+    band's age at the vet failed K7 (p95 155.6 ms), and at 15 the
+    2026-11-27 geometry cost 29% of a core, past K6. The frame's timestamp
+    is the device's, synced by depthai to the host's steady clock
+    (`time.monotonic()` on Linux)."""
 
-    def __init__(self, resolution: str = "THE_480_P", fps: float = 10.0,
-                 device_id: Optional[str] = None):
+    def __init__(self, resolution: str = "THE_480_P", fps: float = 15.0,
+                 device_id: Optional[str] = None, decimation: int = 2):
         import depthai as dai
 
+        if decimation not in (1, 2):
+            raise ValueError(f"depth decimation {decimation!r}: 1 or 2")
         self._dai = dai
+        self.decimation = decimation
         res = getattr(dai.MonoCameraProperties.SensorResolution, resolution)
         p = dai.Pipeline()
         left, right = p.create(dai.node.MonoCamera), p.create(dai.node.MonoCamera)
@@ -525,6 +646,13 @@ class OakdSource:
         stereo.setLeftRightCheck(True)
         stereo.setSubpixel(False)
         stereo.initialConfig.setMedianFilter(dai.MedianFilter.KERNEL_7x7)
+        if decimation > 1:
+            cfg = stereo.initialConfig.get()
+            dec = cfg.postProcessing.decimationFilter
+            dec.decimationFactor = decimation
+            dec.decimationMode = (dai.RawStereoDepthConfig.PostProcessing
+                                  .DecimationFilter.DecimationMode.PIXEL_SKIPPING)
+            stereo.initialConfig.set(cfg)
         stereo.setDepthAlign(dai.CameraBoardSocket.CAM_C)
         left.out.link(stereo.left)
         right.out.link(stereo.right)
@@ -537,8 +665,8 @@ class OakdSource:
             w, h = right.getResolutionWidth(), right.getResolutionHeight()
             calib = self._device.readCalibration()
             m = calib.getCameraIntrinsics(dai.CameraBoardSocket.CAM_C, w, h)
-            self._intr = Intrinsics(width=w, height=h, fx=m[0][0], fy=m[1][1],
-                                    cx=m[0][2], cy=m[1][2])
+            self._intr = decimated(Intrinsics(width=w, height=h, fx=m[0][0], fy=m[1][1],
+                                              cx=m[0][2], cy=m[1][2]), decimation)
             self._queue = self._device.getOutputQueue("depth", maxSize=1, blocking=False)
         except Exception:
             self._device.close()
