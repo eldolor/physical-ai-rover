@@ -2806,8 +2806,11 @@ import { createLastSeen, lastSeenView } from "./js/last_seen.js";
   // good. Whatever it does later is dropped. Requests left unsettled are
   // counted per server, and past BATTERY_ABANDONED_MAX a read is a miss
   // without asking, so a dead host cannot take every connection the page has
-  // to it (review). `restartBatteryPoll()` cancels the read in flight.
+  // to it (review). One is forgotten after BATTERY_ABANDONED_FORGET_MS
+  // whether or not it settles, so a robot that comes back is asked again
+  // (Thermos). `restartBatteryPoll()` cancels the read in flight.
   const BATTERY_ABANDONED_MAX = 2;
+  const BATTERY_ABANDONED_FORGET_MS = 20000;
   const batteryAbandoned = {};      // server URL -> requests left unsettled
   let batteryCancel = null;
 
@@ -2851,6 +2854,9 @@ import { createLastSeen, lastSeenView } from "./js/last_seen.js";
       if (!reqSettled && !abandoned) {
         abandoned = true;
         batteryAbandoned[url] = (batteryAbandoned[url] || 0) + 1;
+        setTimeout(function () {
+          if (abandoned) { abandoned = false; batteryAbandoned[url]--; }
+        }, BATTERY_ABANDONED_FORGET_MS);
       }
       return miss;
     } finally {

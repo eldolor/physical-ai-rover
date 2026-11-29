@@ -317,6 +317,27 @@ def test_a_connected_robot_whose_request_never_settles_is_not_answering(browser,
     page.context.close()
 
 
+def test_a_robot_back_after_requests_that_never_settled_is_heard(browser, twin_server):  # noqa: F811
+    """3.232.B Thermos: requests left unsettled are capped; the cap must lapse,
+    or a robot that comes back is never asked again and reads "Not
+    answering" until a reload."""
+    page, errors, _ = _page(browser, twin_server)
+    sync_api.expect(_robot_status(page)).to_have_text("Connected", timeout=6000)
+    page.evaluate("""() => {
+      window.__realFetch = window.fetch;
+      window.fetch = function (url, opts) {
+        if (String(url).indexOf('/battery') >= 0) return new Promise(function () {});
+        return window.__realFetch.call(this, url, opts);
+      };
+    }""")
+    sync_api.expect(_robot_status(page)).to_have_text("Not answering", timeout=16000)
+    page.wait_for_timeout(9000)                       # past the cap: two left unsettled
+    page.evaluate("() => { window.fetch = window.__realFetch; }")
+    sync_api.expect(_robot_status(page)).to_have_text("Connected", timeout=30000)
+    assert not errors, errors
+    page.context.close()
+
+
 def test_a_failed_power_off_gone_quiet_still_says_it_is_on(browser, twin_server):  # noqa: F811
     """3.232 review: a failed power-off's robot is running; a quiet phone may
     only have lost it, so the card never says "most likely off"."""
