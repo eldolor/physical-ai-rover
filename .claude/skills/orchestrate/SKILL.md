@@ -37,6 +37,13 @@ resets Mon 09:00"), a cap on workers ("2 workers"), or steps to focus on
 
 ## Standing decision: the orchestrator decides (the user, 2026-11-21)
 
+* **The user, 2026-11-29: "You are approved to proceed with your
+  recommended options."** The orchestrator acts on its own recommended
+  option without a pop-up; it asks (one question, recommendation first)
+  only where this block still reserves the call for the user: spending, a
+  Lambda or CloudFormation deploy, and the "still never" list below.
+  Record such decisions as "the orchestrator, approved by the user
+  (2026-11-29)".
 * **Decisions are delegated to the orchestrator.** What it recommends
   counts as approved: send-backs, closing or re-scoping a step on its
   recorded data, opening a free step, narrowing a Touches row, the twin's
