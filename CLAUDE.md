@@ -141,7 +141,7 @@ board` lists open steps. **Whoever merges moves the section's line to
 
 **Waiting on the user**
 
-* **Deploys:** the twin is live from `dev` `dff0ff10` (2026-11-28: 3.232, the robot-quiet header and shutdown card). Cloud
+* **Deploys:** the twin is live from `dev` `d2356e23` (2026-11-29: 3.137.C's shutdown screens). Cloud
   sessions deploy the twin only (IAM `vision-picar-deployer`). The orchestrator does so unasked after
   a twin change lands; others ask (the user, 2026-11-21).
 * **The board's brain is `591d348e`** (2026-11-29, `dev` `889eaa24` plus 3.137.C, by
