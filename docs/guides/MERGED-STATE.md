@@ -90,6 +90,8 @@ section's own file has the numbers, failed criteria and review rounds.
 * 3.213.B: explore replaces a live approach only with a sighting whose place is better supported (strictly more of the mission's sightings within `SUPPORT_M`, 0.5 m; `_keeps_approach`). Broad sweep: found 176 to 180 (rooms) and 173 to 180 (rule), p90 time to find -31%/-33%. In the simulator a false sighting is a true detection the lidar ranged on a wall or furniture. Wrong-found FAILED as a proxy (stand-off) and was accepted. Support counts ticks in sight: 3.213.C re-measures on the Rover.
 * 3.237.A, B, E: low things are honest to each sensor in the sim (the camera's vertical rule at the Rover's 0.210 m and 15 deg mount, `SIM_FLOOR_BAND=0`, `SIM_LOW_SCATTER=<n>:<seed>`; A1-A4 met), and explore's escapes and pivots consult the hazard list (E1-E3, E5 met). Four sensor arms over 110 missions each, twice, on fresh seeds: **nothing ships**. After E, arm 4 (all three sensors) cut contacts to 7.8 % of the lidar-only arm's but missed B3's find rate by one find (24 of 55, bar 24.3); arm 2 fails B1 and B2. C is dropped; D waits on the Rover.
 
+* 3.245 (the test day's finding 3): `GET /world/goal` carries `vetoed` (`robot/veto_run.py`) while the safety stops nav2's twists outright for an active goal; explore ends such a goal `stalled` after `VETO_STALL_S` = 3 s without progress (was only `STALL_S`, 20 s); on the test day's log it would have fired 5-20 s sooner on 7 of 10 stalls; without `vetoed` explore behaves as before.
+
 ## Safety, stops and arbitration
 
 * 3.76: the pre-rule review is done.
