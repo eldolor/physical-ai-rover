@@ -131,7 +131,8 @@ def code_has(rev, path: str, name: str) -> bool:
     working tree) mention `name`? A word match, so ROBOT_CAMERA does not
     count as ROBOT_CAMERA_TILT_DEG."""
     specs = [p if p.endswith(".py") else f"{p}/*.py" for p in path.split()]
-    out = subprocess.run(["git", "grep", "-q", "-w", "-F", name, *([rev] if rev else []), "--", *specs],
+    out = subprocess.run(["git", "grep", "-q", "-w", "-F", name, *([rev] if rev else ["--untracked"]),
+                          "--", *specs],
                          cwd=ROOT, capture_output=True, text=True)
     return out.returncode == 0
 
