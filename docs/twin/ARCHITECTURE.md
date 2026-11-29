@@ -425,6 +425,12 @@ the person's own phone, over the brain's authenticated routes.
   is refused with words that say so. The D-pad is not refused. A zone the
   robot is inside, or one over its dock, is drawn dashed and called
   paused or ignored, because the robot must be able to leave.
+- **Stairs are the exception, and look it** (3.243). A stairs zone is a
+  hard stop in the robot server, the D-pad included. It is drawn in its own
+  colour, hatched, never dashed or paused. When the robot server
+  cannot hold it as drawn (no pose yet, another map, a pose gone stale), a
+  plain line under the map says so with the panel closed: a stairs zone is
+  never off without the page saying it.
 
   **Rejected.** Drawing every stored zone as in force.
 - **What it saw.** After a mission, Home shows the picture the robot

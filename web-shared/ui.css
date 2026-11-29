@@ -47,6 +47,8 @@
   /* 3.161: a person's no-go zones (filled faintly, outlined solid; dashed
      while the robot is inside one and it is paused). */
   --map-nogo: #FF5C7A;
+  /* 3.243: a stairs zone (a hard stop): orange, hatched, never dashed. */
+  --map-stairs: #FF9F1C;
   --door: #3A4250;
   /* Brand/primary (interactive default, active states) is distinct
      from the semantic accents below -- a single green doing double

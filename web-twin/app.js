@@ -474,6 +474,24 @@ import { createLastSeen, lastSeenView } from "./js/last_seen.js";
   // doing work it is not.
   var MAP_FETCH_INTERVAL_MS = 1000;
 
+  // 3.243 D4: a plain line under the map whenever stairs are marked and the
+  // robot server's guard is not holding them as drawn. Hidden when armed or
+  // when no stairs are marked anywhere. Fed by the robot server's /health
+  // (renderWatchdog's poll: every tab, no brain needed).
+  function renderStairsState() {
+    var el = document.getElementById("stairs-state");
+    if (!el) return;
+    var s = state.stairsStatus;
+    var key = null;
+    if (s && s.damaged) key = "stairs.state.damaged";
+    else if (s && ["no_pose", "not_current", "stale", "lost"].indexOf(s.state) >= 0) {
+      key = "stairs.state." + s.state;
+    }
+    el.hidden = !key;
+    el.textContent = key ? t(key, {reach: s.reach_m == null ? "-" : s.reach_m,
+                                   frame: s.frame_id || "-"}) : "";
+  }
+
   async function refreshWorld() {
     if (state.worldUnsupported) return;
     // 3.72: a fetch begun before a house swap must not draw the old house
@@ -1293,10 +1311,12 @@ import { createLastSeen, lastSeenView } from "./js/last_seen.js";
   function nogoHint() {
     if (state.nogoMode === "area") return "Drag a rectangle on the map over the place to keep out of.";
     if (state.nogoMode === "wall") return "Drag a line on the map where the robot must not cross.";
+    if (state.nogoMode === "stairs") return "Drag a rectangle over the stairs. The robot will never drive into it, not even with the arrows.";
     if (state.nogoSel) return "Delete this zone, or tap another.";
     var n = ((state.nogoView && state.nogoView.zones) || []).length;
     return (n ? n + (n === 1 ? " zone" : " zones") + ". Tap one on the map to delete it. "
-              : "No zones yet. ") + "The robot won't plan into a zone; you can still drive it in.";
+              : "No zones yet. ") + "The robot won't plan into a zone; you can still drive it in. "
+           + "Stairs are different: the robot never drives into them.";
   }
 
   function renderNogo() {
@@ -1307,7 +1327,7 @@ import { createLastSeen, lastSeenView } from "./js/last_seen.js";
     closed.hidden = !shut;
     closed.textContent = shut ? v.closed : "";
     document.getElementById("nogo-hint").textContent = v && !shut ? nogoHint() : "";
-    var paused = (state.nogoPaused || []).length;
+    var paused = nogoPausedIds().length;
     var p = document.getElementById("nogo-paused");
     p.hidden = !paused;
     p.textContent = paused ? "The robot is inside a zone: that zone is paused until it is clear." : "";
@@ -1321,13 +1341,16 @@ import { createLastSeen, lastSeenView } from "./js/last_seen.js";
     var full = v && v.zones && v.max && v.zones.length >= v.max;
     var tools = !shut && !!v;
     var draw = document.getElementById("nogo-draw"), wall = document.getElementById("nogo-wall");
+    var stairs = document.getElementById("nogo-stairs");
     // style.display, not [hidden]: the buttons' own display rule beats it.
     var show = function (el, on) { el.hidden = !on; el.style.display = on ? "" : "none"; };
     show(draw, tools && !state.nogoSel);
     show(wall, tools && !state.nogoSel);
-    draw.disabled = wall.disabled = !!full;
+    show(stairs, tools && !state.nogoSel);
+    draw.disabled = wall.disabled = stairs.disabled = !!full;
     draw.classList.toggle("active", state.nogoMode === "area");
     wall.classList.toggle("active", state.nogoMode === "wall");
+    stairs.classList.toggle("active", state.nogoMode === "stairs");
     show(document.getElementById("nogo-delete"), tools && !!state.nogoSel);
     show(document.getElementById("nogo-cancel"), tools && !!(state.nogoSel || state.nogoMode));
     document.getElementById("world-map").classList.toggle("drawing", !!state.nogoMode);
@@ -1363,6 +1386,15 @@ import { createLastSeen, lastSeenView } from "./js/last_seen.js";
     return null;
   }
 
+  // 3.243: the bridge leaves a zone the robot is in out of nav2's mask (D4),
+  // but a stairs zone stays a hard stop in the robot server: never shown paused.
+  function nogoPausedIds() {
+    var v = state.nogoView;
+    var stairs = ((v && v.zones) || []).filter(function (z) { return z.kind === "stairs"; })
+      .map(function (z) { return z.id; });
+    return (state.nogoPaused || []).filter(function (id) { return stairs.indexOf(id) < 0; });
+  }
+
   function nogoDockIds() {
     var v = state.nogoView;
     return ((v && v.dock_conflicts) || []).map(function (d) { return d.id; });
@@ -1374,25 +1406,41 @@ import { createLastSeen, lastSeenView } from "./js/last_seen.js";
     if (!zs.length && !(d && d.x1 !== undefined)) return;
     var css = getComputedStyle(document.documentElement);
     var col = (css.getPropertyValue("--map-nogo") || "#FF5C7A").trim();
-    var paused = (state.nogoPaused || []).concat(nogoDockIds());   // both drawn dashed: not in force
+    var stairsCol = (css.getPropertyValue("--map-stairs") || "#FF9F1C").trim();
+    var paused = nogoPausedIds().concat(nogoDockIds());   // both drawn dashed: not in force
     var k = scale / grid.resolution_m;
     ctx.save();
     zs.forEach(function (z) {
       var x = (z.x0 - grid.origin_x_m) * k, y = (z.y0 - grid.origin_y_m) * k;
       var w = (z.x1 - z.x0) * k, h = (z.y1 - z.y0) * k;
-      var off = paused.indexOf(z.id) >= 0;
-      ctx.globalAlpha = off ? 0.15 : 0.5;
-      ctx.fillStyle = col;
+      var isStairs = z.kind === "stairs";
+      var off = !isStairs && paused.indexOf(z.id) >= 0;
+      var c = isStairs ? stairsCol : col;
+      ctx.globalAlpha = off ? 0.15 : (isStairs ? 0.35 : 0.5);
+      ctx.fillStyle = c;
       ctx.fillRect(x, y, w, h);
       ctx.globalAlpha = 1;
+      if (isStairs) {                   // 3.243: hatched, so it reads as a drop
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(x, y, w, h);
+        ctx.clip();
+        ctx.strokeStyle = c;
+        ctx.lineWidth = Math.max(1.5, scale * 0.2);
+        var step = Math.max(6, scale * 1.2);
+        for (var s = -h; s < w; s += step) {
+          ctx.beginPath(); ctx.moveTo(x + s, y + h); ctx.lineTo(x + s + h, y); ctx.stroke();
+        }
+        ctx.restore();
+      }
       ctx.lineWidth = state.nogoSel === z.id ? Math.max(4, scale * 0.6) : Math.max(2.5, scale * 0.35);
       ctx.setLineDash(off ? [scale, scale * 0.6] : []);
-      ctx.strokeStyle = col;
+      ctx.strokeStyle = c;
       ctx.strokeRect(x, y, w, h);
       ctx.setLineDash([]);
     });
     if (d && d.x1 !== undefined) {
-      ctx.strokeStyle = col;
+      ctx.strokeStyle = d.mode === "stairs" ? stairsCol : col;
       ctx.lineWidth = Math.max(2, scale * 0.3);
       ctx.setLineDash([scale * 0.8, scale * 0.5]);
       if (d.mode === "wall") {
@@ -1460,7 +1508,10 @@ import { createLastSeen, lastSeenView } from "./js/last_seen.js";
       return;
     }
     if (d.mode === "wall") nogoEdit({op: "add", line: [a, b]}, "nogo.saved");
-    else nogoEdit({op: "add", zone: {x0: a[0], y0: a[1], x1: b[0], y1: b[1]}}, "nogo.saved");
+    else if (d.mode === "stairs") {
+      nogoEdit({op: "add", zone: {x0: a[0], y0: a[1], x1: b[0], y1: b[1], kind: "stairs"}},
+               "nogo.stairsSaved");
+    } else nogoEdit({op: "add", zone: {x0: a[0], y0: a[1], x1: b[0], y1: b[1]}}, "nogo.saved");
   }
 
   function renderMap() {
@@ -3632,6 +3683,7 @@ import { createLastSeen, lastSeenView } from "./js/last_seen.js";
   document.getElementById("nogo-done").onclick = closeNogo;
   document.getElementById("nogo-draw").onclick = function () { nogoSetMode("area"); };
   document.getElementById("nogo-wall").onclick = function () { nogoSetMode("wall"); };
+  document.getElementById("nogo-stairs").onclick = function () { nogoSetMode("stairs"); };
   document.getElementById("nogo-delete").onclick = function () {
     if (state.nogoSel) nogoEdit({op: "delete", zone_id: state.nogoSel}, "nogo.deleted");
   };
@@ -4734,6 +4786,9 @@ import { createLastSeen, lastSeenView } from "./js/last_seen.js";
       }
       if (!res.ok) throw new Error("HTTP " + res.status);
       const health = await res.json();
+      // 3.243 D4: the stairs guard's state rides on this poll.
+      state.stairsStatus = health.stairs || null;
+      renderStairsState();
       const age = health.seconds_since_last_command;
       const timeout = health.watchdog_timeout_s;
       if (typeof timeout === "number" && timeout > 0) state.watchdogTimeoutS = timeout;

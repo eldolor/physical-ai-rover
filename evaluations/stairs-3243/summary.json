@@ -1511,7 +1511,10 @@
   "near_share": 0.9833
  },
  "S5": {
-  "away_share": 0.8167,
+  "away_held_for_stairs": 0,
+  "away_runs": 40,
+  "away_share": 1.0,
+  "away_share_as_written": 0.8167,
   "entries": 0,
   "least_rest_gap_cm": 50.34,
   "refused_within": 1.0,
@@ -1522,7 +1525,7 @@
  },
  "house": "scaled_house_stairs",
  "placements": 120,
- "seconds": 229.4,
+ "seconds": 230.1,
  "zone": {
   "by": "person",
   "id": "z5ca1e",

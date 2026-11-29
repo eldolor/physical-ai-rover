@@ -62,7 +62,7 @@ Who depends on it:
 | Motion routes (verbs, stop, standing wheel command) | Entry for anything that moves the robot | Move anything without arbitration and the vet. Three things skip arbitration only: a stop; under ROS drive, the ROS actuator's standing commands, which are still vetted; and a zero standing command, which can only stop the wheels and only for the driver holding them |
 | Body sensing routes | One route per sensor, answering exactly what the body said | Compute a reading of their own |
 | World routes | The house map, pose, goals and (in the sim) ground truth, under their own namespace | Compute world state. They pass through to the world model. The one exception is the sim-only error readout, which compares two of the world model's own answers (estimate against truth) and is never an input to a decision |
-| No-go zones, keepout marks, re-map | A copy of a person's no-go zones for the saved map the robot is on, passed on to the planner; the marks this server makes where its own vet keeps refusing the planner, and their clearing at a mission's end; a person's request to map again | Veto motion. A zone or a mark changes where the planner plans, never what the vet allows: the D-pad is never refused for one (3.161, 3.68, 3.50.D4) |
+| No-go zones, keepout marks, re-map | A copy of a person's no-go zones for the saved map the robot is on, passed on to the planner; the marks this server makes where its own vet keeps refusing the planner, and their clearing at a mission's end; a person's request to map again | Veto motion. A zone or a mark changes where the planner plans, never what the vet allows: the D-pad is never refused for one (3.161, 3.68, 3.50.D4). The one exception is a `stairs` zone (3.243): its copy is kept on this server's disk per saved map and handed to the stairs guard, a veto in `robot/safety.py` |
 | Autonomy routes | The latch a person's Stop sets on autonomy, its lifting at a mission's start and its putting back when that start fails; the mission's start and end as the brain reports them; the brain's heartbeat and the lease it gives the brain's own goal | Move anything, or let autonomy drive: each can only refuse autonomy, record, or end a goal (3.84, 3.145, 3.164, 3.171) |
 | Battery and shutdown | The pack's reading, the level it is at, the refusals each level brings, and the one clean power-off, whether the battery or a person asks for it | Let anyone override a power-off once begun; be open to a caller without the secret wherever a real power-off is possible (3.137, 3.170) |
 | Teleop ingress | Accepting a phone's frame for a teleop body | Accept a frame no body can read |
@@ -238,7 +238,12 @@ secret configured it answers only where nothing can really be powered off.
 The levels are placeholders until the Rover's discharge curve is measured,
 and the real power-off has not been run on the board (3.137.C, 3.137.E).
 
-### No-go zones, keepout marks and a re-map pass through here; none is a veto
+### No-go zones, keepout marks and a re-map pass through here; none is a veto, except stairs
+
+A `stairs` zone (3.243) also passes through here. It is the one zone that
+is a veto: the server writes it to its own disk for that saved map and its
+stairs guard refuses any move toward it ([safety architecture](../safety/ARCHITECTURE.md)).
+`/health`'s `stairs` block says whether it is in force.
 
 A person's no-go zones are kept by the brain and sent here as a whole set
 for the saved map the robot is on; the server keeps a copy, passes it to

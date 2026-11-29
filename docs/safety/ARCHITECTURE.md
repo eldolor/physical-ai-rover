@@ -161,6 +161,28 @@ bumper nothing would ever be clear, or everything would. Whether the
 Rover also needs IR cliff sensors is decided on its own stair edge
 (3.159.C).
 
+### A stairs zone a person marked is a hard stop, judged on the pose (3.243)
+
+There are no cliff sensors, and the depth camera's drop block cannot see
+glossy hardwood in daylight (the user, 2026-11-29). So a person marks the
+stairs once on the saved map, and the robot server refuses any move whose
+swept chassis would cross the zone grown by a margin (0.15 m). It is a
+fifth reading in series, on every path: verbs, the D-pad, the brain and
+nav2's twists. It never replaces the drop guard. The position is the world's
+pose (allocentric, rule 2), carried forward by the wheels between reads.
+**A pose that goes stale or is lost** grows the line to 1.0 m (plus 10% of
+the wheels' travel since the last good pose). Motion toward a stairs zone
+that near is refused, and motion away is not. **No pose since start, or
+another map**, places nothing, so nothing is refused. That is never silent:
+`/health` carries the state and the twin says it plainly. The zones are kept
+on the robot server's own disk, per saved map, so the veto needs neither the
+brain nor a mission after a restart. 3.161's areas and walls stay what they
+were: no veto. **Rejected:** treating every zone as a veto. A person's zone
+round a rug must not trap the D-pad, and 3.161 measured autonomy keeping
+out of them. **Rejected:** refusing all motion with no pose. Every boot
+before localisation would freeze the D-pad, and the twin's plain line is
+the honest answer.
+
 ### On the car the depth camera is read by the robot server, and a dead one is blind, never absent (3.222)
 
 The OAK-D feeds two vetoes, so like the lidar it is read by the robot

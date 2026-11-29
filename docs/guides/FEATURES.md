@@ -1016,6 +1016,18 @@ re-map) is let out first -- the zone shows dashed, "paused", until the robot
 is 0.30 m clear. With no saved map the panel says "Survey first".
 Screenshots: `docs/evaluations/twin-3.161-*.png`.
 
+**Stairs** (3.243). In the same panel, **Stairs**, then drag a rectangle over
+the stairs, then **Done**. A stairs zone is everything a no-go zone is, plus
+a hard stop: the robot server refuses any move (the arrows, the brain, nav2)
+that would bring the chassis within 0.15 m of it, judged on where the map
+says the robot is. It is drawn orange and hatched, and never paused. The
+robot server keeps it on its own disk with the saved map, so it holds after a
+restart or a power cycle as soon as the robot knows where it is on that map.
+If the robot isn't sure where it is, it won't drive toward the stairs within
+1 m. If it doesn't know where it is yet, or is on another map, a line under
+the map says so plainly. It is not a replacement for the depth camera's drop
+check, which still runs. Screenshots: `docs/evaluations/twin-3.243-*.png`.
+
 **Schedules** (3.163.B; Settings, and one line on Home). The robot can find
 something or check the house on its own at set times, from its dock. Add a
 schedule (Find something with what to find, or Check the house; a time, 9:00

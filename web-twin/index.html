@@ -524,6 +524,9 @@
         <canvas id="world-map" role="img"
                 aria-label="Occupancy map of the house as discovered so far"></canvas>
         <div class="depth-readout" id="map-readout">map: not connected</div>
+        <!-- 3.243 D4: stairs zones are never paused silently -- shown with
+             the no-go panel closed, in both voices. -->
+        <p id="stairs-state" class="stairs-state" role="status" hidden></p>
         <!-- 3.72: a random one of the 100 ProcTHOR houses, swapped in on the
              robot server in place -- no restart. Off while a mission runs. -->
         <div class="house-row eng-only" style="display: none">
@@ -569,6 +572,8 @@
             <div class="nogo-tools" id="nogo-tools">
               <button id="nogo-draw" type="button">Draw</button>
               <button id="nogo-wall" type="button">Wall</button>
+              <!-- 3.243: stairs -- a hard stop in the robot server, on every path -->
+              <button id="nogo-stairs" type="button">Stairs</button>
               <button id="nogo-delete" type="button" hidden>Delete zone</button>
               <button id="nogo-cancel" type="button" hidden>Cancel</button>
             </div>
