@@ -123,3 +123,66 @@ class SpotBook:
         return [{"x_m": round(s["x_m"], 3), "y_m": round(s["y_m"], 3), "r_m": s["r_m"],
                  "ttl_s": max(round(s["until"] - now, 1), 0.1)}
                 for s in self.spots if s["until"] > now]
+
+
+# 3.239: the brain's floor hazards, as nav2 keepout discs beside the wedge
+# spots. Bounds on what a post may carry (the route refuses past them).
+HAZARD_MAX_SPOTS = 64       # brain/hazards.py CAP
+HAZARD_MAX_R_M = 0.5
+HAZARD_MAX_TTL_S = 600.0
+
+
+class HazardSpots:
+    """3.239: the brain's live floor hazards ({x_m, y_m, r_m, until}) and the
+    SLAM session they were placed on. Each post replaces the set (the brain
+    sends the whole list on every change). Not thread safe: the server holds
+    its keepout lock around every use, as it does for `SpotBook`."""
+
+    def __init__(self):
+        self.spots = []
+        self.session = None
+
+    def replace(self, now: float, spots: list, session=None) -> None:
+        self.session = session
+        self.spots = [{"x_m": float(s["x_m"]), "y_m": float(s["y_m"]), "r_m": float(s["r_m"]),
+                       "until": now + float(s["ttl_s"])} for s in spots]
+
+    def clear(self) -> int:
+        n, self.spots = len(self.spots), []
+        return n
+
+    def live(self, now: float, session=None, at=None) -> list:
+        """The live discs as the bridge takes them, only on `session` (a disc
+        placed on another map would land in the wrong place), less any over
+        `at` (the robot's centre, if known): nav2 cannot plan from inside a
+        keepout (3.159's drop discs, the same rule)."""
+        if session != self.session:
+            return []
+        return [{"x_m": round(s["x_m"], 3), "y_m": round(s["y_m"], 3), "r_m": s["r_m"],
+                 "ttl_s": max(round(s["until"] - now, 1), 0.1)}
+                for s in self.spots if s["until"] > now
+                and (at is None or math.hypot(s["x_m"] - at[0], s["y_m"] - at[1]) > s["r_m"])]
+
+
+def hazard_spots_from(body) -> tuple:
+    """A `PUT /world/hazards` body -> (spots, map_id); ValueError naming the
+    first thing wrong."""
+    if not isinstance(body, dict) or not isinstance(body.get("spots"), list):
+        raise ValueError("the body is {spots: [{x_m, y_m, r_m, ttl_s}], map_id}")
+    spots, map_id = body["spots"], body.get("map_id")
+    if map_id is not None and not isinstance(map_id, str):
+        raise ValueError("map_id is a string or null")
+    if len(spots) > HAZARD_MAX_SPOTS:
+        raise ValueError(f"at most {HAZARD_MAX_SPOTS} spots")
+    out = []
+    for i, s in enumerate(spots):
+        try:
+            x, y, r, ttl = (float(s[k]) for k in ("x_m", "y_m", "r_m", "ttl_s"))
+        except (TypeError, KeyError, ValueError):
+            raise ValueError(f"spot {i}: needs numbers x_m, y_m, r_m, ttl_s") from None
+        if (not all(math.isfinite(v) for v in (x, y, r, ttl)) or not 0 < r <= HAZARD_MAX_R_M
+                or not 0 < ttl <= HAZARD_MAX_TTL_S):
+            raise ValueError(f"spot {i}: finite, 0 < r_m <= {HAZARD_MAX_R_M:g}, "
+                             f"0 < ttl_s <= {HAZARD_MAX_TTL_S:g}")
+        out.append({"x_m": x, "y_m": y, "r_m": r, "ttl_s": ttl})
+    return out, map_id

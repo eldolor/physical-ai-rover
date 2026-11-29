@@ -123,6 +123,23 @@ def _gimbal(config: dict, default: bool) -> bool:
     raise ValueError(f"ROBOT_GIMBAL / hardware.gimbal must be on or off, got {raw!r}")
 
 
+def _camera_tilt(config: dict):
+    """3.239: the open-loop tilt (degrees, up positive) the robot server points
+    the pan-tilt camera at once, with the gimbal off. ROBOT_CAMERA_TILT_DEG
+    wins over `hardware.camera_tilt_deg`; unset ("" too) is None: no command,
+    frames as before."""
+    raw = os.environ.get("ROBOT_CAMERA_TILT_DEG") or None
+    if raw is None:
+        raw = (config.get("hardware") or {}).get("camera_tilt_deg")
+    if raw is None or (isinstance(raw, str) and not raw.strip()):
+        return None
+    try:
+        return float(raw)
+    except (TypeError, ValueError):
+        raise ValueError(f"ROBOT_CAMERA_TILT_DEG / hardware.camera_tilt_deg must be a number, "
+                         f"got {raw!r}") from None
+
+
 def get_robot(config_path: str | Path = _DEFAULT_CONFIG) -> RobotInterface:
     config = load_config(config_path)
     return _with_drive(_backend(config), config)
@@ -306,8 +323,10 @@ def _backend(config: dict) -> RobotInterface:
         try:
             depth = _depth(config)           # inside: a bad setting closes the others (review)
             # 3.220: off on a real board until its step (criterion 6) is run.
+            tilt = _camera_tilt(config)
             return HardwareRobot(port, track_scrub=_track_scrub(config),
                                  **({"gimbal": True} if _gimbal(config, default=False) else {}),
+                                 **({"camera_tilt_deg": tilt} if tilt is not None else {}),
                                  **({"command_url": command_url} if command_url else {}),
                                  **({"lidar": lidar} if lidar else {}),
                                  **({"camera": camera} if camera else {}),

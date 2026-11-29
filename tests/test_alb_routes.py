@@ -95,6 +95,10 @@ INTENTIONALLY_UNROUTED = {
     # never through these stacks, which were deleted 2026-09-05.
     ("twin.yaml", "/world/keepout"),
     ("teleop-robot.yaml", "/teleop-robot/world/keepout"),
+    # 3.239: the brain's floor hazards for nav2, sent to the robot server
+    # directly (or through service/tunnel/), never through these stacks.
+    ("twin.yaml", "/world/hazards"),
+    ("teleop-robot.yaml", "/teleop-robot/world/hazards"),
     # 3.50.D4: a person's "re-map now" reaches the robot server through
     # service/tunnel/, as every live route has since these stacks went.
     ("twin.yaml", "/world/remap"),

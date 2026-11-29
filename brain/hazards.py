@@ -49,6 +49,11 @@ CONFIRM_S = 3.0
 # by more than this: 5 cm, plus 5 % of the range (stereo depth's error grows
 # with range; the review's grazing wall read a point 15 cm from any beam).
 EXPLAIN_BASE_M, EXPLAIN_PER_M = 0.05, 0.05
+# 3.239: a hazard as a keepout disc for nav2 (the bridge's /nav/keepout): its
+# zone's half-size plus the chassis' half-width (world/nogo.py HALF_WIDTH_M),
+# as the sim's planner stand-in grows a zone, so a planned centre line keeps
+# the chassis off the thing.
+KEEPOUT_R_M = 0.27
 SCAN_HINT_M = 2.0          # explore asks for a scan this far: the band reaches 1.5 m
 ID_PREFIX = "hazard-"
 
@@ -184,6 +189,11 @@ class HazardList:
         r = self.half_m
         return [{"id": h[0], "x0": h[1] - r, "x1": h[1] + r, "y0": h[2] - r, "y1": h[2] + r,
                  "source": h[4], "label": h[5]} for h in self._items]
+
+    def live(self, now: float) -> list:
+        """(x, y, seconds left) for each live hazard (3.239: nav2's keepouts)."""
+        self._expire(now)
+        return [(h[1], h[2], self.ttl_s - (now - h[3])) for h in self._items]
 
     def __len__(self) -> int:
         return len(self._items)
