@@ -237,8 +237,8 @@ Continuing an existing section: work in its worktree
    * Since 3.166:
      * A claim's Touches are its row as it reads now: a row narrowed or
        widened on dev counts at once, with no release and re-claim.
-     * A whole top-level directory in an unclaimed step (`tests/`,
-       `brain/`) fences nothing until someone claims that step.
+     * An unclaimed step's Touches fence nothing until someone claims
+       that step (3.241; a whole top-level directory, 3.166, first).
      * A step marked done only on your own branch (its push not landed)
        can be claimed again.
      * A section with no `## Steps` table is claimed whole (`claim 3.N`).
@@ -248,7 +248,7 @@ Continuing an existing section: work in its worktree
    * Guards: before editing a path inside another session's claim, Claude
      Code asks the user (a `PreToolUse` hook on Edit/Write). In auto or
      bypass mode no one would see that question, so the edit is denied with
-     the reason. Since 3.139 the hooks also refuse unclaimed work (rule 12). Only if the user agrees, `python3 tools/plan_claims.py
+     the reason. Since 3.139 the hooks also refuse unclaimed section work (rule 12). Only if the user agrees, `python3 tools/plan_claims.py
      allow <step> --session <id>` lets the named session edit (and push)
      inside that claim; the claim records it. Every refusal prints the
      command with the holding claim's step and the asking session's id, so
@@ -344,20 +344,32 @@ Continuing an existing section: work in its worktree
      branches have had no commit for 24 h, `board` shows `claimed
      (stale?)`; only the user may free it, with `release --force <step>`.
      A session never runs `--force` without the user's word.
-   * The hooks block unclaimed work (each refusal names the claim command):
+   * The hooks fence what another session holds, and a section's own
+     work (each refusal names the claim or `allow` command). Since 3.241
+     (the user, 2026-11-29) a path in the Touches of an open step that
+     **nobody** holds is a WARNING naming the step, never a refusal: no one
+     is working on it. Before, the shared files (`robot/server.py`,
+     `config/robot.yaml`, ...) sat in so many open steps' Touches that
+     sessions claimed unrelated steps just to push.
      * `pre-commit` refuses a commit on a `plan/3.N-*` branch unless this
-       session holds a claim in 3.N; a merge (from dev) passes.
-     * The edit hook refuses an edit to a section's file, or to a path in
-       an open step's Touches, without a claim in that section (a step of a
-       section you hold that lists the path too is enough). The shared
-       status files (`CLAUDE.md`, `docs/ARCHITECTURE.md`, the index,
-       `PLAN-ros-alignment.md`; rule 3) are never fenced by Touches. Keep
-       Touches narrow: a broad entry (`tests/`) fences it for every session
-       until the step is done.
+       session holds a claim in 3.N; a merge (from dev) passes. It warns on
+       a staged file inside another live claim, or in an unclaimed open
+       step's Touches.
+     * The edit hook refuses an edit to a section's file without a claim
+       in that section, and asks (denies, in auto mode) inside another
+       live session's claim. A path in the Touches of a step held by
+       another session (or its whole section) without a local claim file
+       is refused too.
      * The pre-push gate refuses a push to dev that changes a section's
-       file, or a path in an open step's Touches (as on dev before the
-       push), of a section the pusher holds no claim in -- before any tier
-       runs.
+       file of a section the pusher holds no claim in, or a path in the
+       Touches (as on dev before the push) of a step or whole section
+       another live session holds on origin -- before any tier runs. A
+       released record or a dead holder on this host is free. Unclaimed
+       open steps' Touches print `pre-push: WARNING`.
+     * The shared status files (`CLAUDE.md`, `docs/ARCHITECTURE.md`, the
+       index, `PLAN-ros-alignment.md`; rule 3) are never fenced or warned
+       on by Touches. A step of a section you hold that lists the path is
+       enough to change it.
    * **The person's escape:** `PICAR_CLAIM_BYPASS=1` passes all three
      hooks. Only the user sets it, by hand; **an agent never sets it**, nor
      `PICAR_CLAIM_PID`/`PICAR_CLAIM_SESSION` to pose as another owner.

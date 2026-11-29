@@ -58,10 +58,14 @@ def test_f2_an_unclaimed_top_level_directory_fences_nothing(repo, owners):
     _, a = owners()
     steps = pc.parse_steps(open(os.path.join(repo, pc.DIR, "3.90-test.md")).read(), "3.90")
     assert pc.tracked("sim/x.py", steps) == (set(), "")          # 3.90.A's `sim/`, unclaimed
-    assert pc.tracked("brain/a.py", steps)[1] == "3.90.A"        # a file still fences
-    assert pc.tracked("sim/maps/h.py", steps)[1] == "3.90.E"     # a glob still fences
+    # 3.241: unclaimed, a file, a glob and a deeper directory fence nothing either;
+    # held, each fences.
+    held = {"3.90.A", "3.90.E", "3.90.Q"}
+    assert pc.tracked("brain/a.py", steps) == (set(), "")
+    assert pc.tracked("brain/a.py", steps, held)[1] == "3.90.A"
+    assert pc.tracked("sim/maps/h.py", steps, held)[1] in ("3.90.A", "3.90.E")
     deep = [dict(steps[0], id="3.90.Q", touches=["evaluations/q/"])]
-    assert pc.tracked("evaluations/q/run.py", deep)[1] == "3.90.Q"   # a deeper directory fences
+    assert pc.tracked("evaluations/q/run.py", deep, held)[1] == "3.90.Q"
     assert _edit_hook(repo, "sim/x.py", a["pid"]) is None
     # Held, it fences again: another session's claim covers its whole Touches.
     _, b = owners()

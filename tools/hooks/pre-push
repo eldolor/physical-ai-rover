@@ -7,7 +7,8 @@
 # unless `plan_section.py ready` already recorded a pass for that commit.
 # The full suite is not run on push (user, 2026-10-09) -- `ready --full`.
 # Since 3.139 the gate first refuses a push that changes a plan section's
-# file or an open step's Touches without the pusher's claim in that section.
+# file without the pusher's claim in that section; since 3.241, a path in
+# another live session's claim, while an unclaimed open step's Touches warn.
 # Installed for every worktree by `git config core.hooksPath tools/hooks`.
 # Override (the user's call, never a session's): PICAR_SKIP_GATE=1 git push ...
 root="$(git rev-parse --show-toplevel)"

@@ -747,10 +747,13 @@ def cmd_gate(base: str, sha: str) -> None:
     os.environ.clear()
     os.environ.update(clean)
     warn_reviews(base, sha, root)
-    # 3.139: a section's file or an open step's Touches is pushed only by a
-    # session holding a claim in that section -- checked first, before any
+    # 3.139/3.241: a section's file is pushed only by a session holding a
+    # claim in that section, a held step's Touches only by its holder -- checked first, before any
     # recorded pass or tier (a claim can lapse after a pass).
-    refused = _claims().push_refusals(base, sha, cwd=root) if base else []
+    warned = []
+    refused = _claims().push_refusals(base, sha, cwd=root, warnings=warned) if base else []
+    for w in warned:                     # 3.241: an unclaimed open step's Touches, never refused
+        print(f"pre-push: WARNING {w}", file=sys.stderr, flush=True)
     if refused:
         raise SystemExit(
             "pre-push: REFUSED -- this push changes plan sections this session holds no claim in "

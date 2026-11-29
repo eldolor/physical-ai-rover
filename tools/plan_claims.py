@@ -17,11 +17,13 @@ docs/guides/PARALLEL-SESSIONS.md rules 8 and 12).
                                                    free anyone's claim: THE USER'S WORD ONLY
 
     python tools/plan_claims.py allow <step>       the USER agreed this session may edit inside that claim
-    python tools/plan_claims.py hook-edit          PreToolUse hook: refuse an edit to a section's file or
-                                                   an open step's Touches without a claim there; ask (or
-                                                   deny, in auto mode) inside another session's claim
+    python tools/plan_claims.py hook-edit          PreToolUse hook: refuse an edit to a section's file
+                                                   without a claim there; ask (or deny, in auto mode)
+                                                   inside another session's claim (3.241: an unclaimed
+                                                   step's Touches are not fenced)
     python tools/plan_claims.py hook-commit        pre-commit hook: refuse a commit on plan/3.N-* without
-                                                   a claim in 3.N; warn on another session's claim
+                                                   a claim in 3.N; warn on another session's claim and
+                                                   on an unclaimed open step's Touches
     python tools/plan_claims.py hook-start         SessionStart hook: the board's short form
 
 Steps are rows of a `## Steps` table in their section's file:
@@ -1292,28 +1294,65 @@ def held_steps(common: str, procs: dict, me) -> set:
     return {c["step"] for c in read_claims(common) if held(c, procs, me)}
 
 
+def _claimable(steps: list) -> list:
+    """The steps someone could be working on: open, waiting on no one, their
+    Needs done (review: waiting and blocked steps fenced tests/, control/
+    and web-twin/ while nobody could claim them)."""
+    done = {s["id"] for s in steps if s["state"] == "done"}
+    return [s for s in steps if s["state"] not in CLOSED and not s["waits"]
+            and all(n in done for n in s["needs"])]
+
+
+def _holds(held, s: dict) -> bool:
+    """A step is held by a claim on itself or on its whole section."""
+    return s["id"] in held or s["section"] in held
+
+
+def claim_covers(c: dict, rel: str, steps) -> bool:
+    """rel is inside claim c: its step's Touches, or (a whole-section claim)
+    the Touches of any step of that section."""
+    if any(matches(rel, t) for t in current_touches(c, steps)):
+        return True
+    return (c.get("step") == claim_section(c)
+            and any(matches(rel, t) for s in steps or () if s["section"] == c["step"]
+                    for t in s["touches"]))
+
+
 def tracked(rel: str, steps: list, held=None):
-    """(sections, step to claim) a path belongs to: a section's own file,
-    or a path in an open step's Touches. ({}, "") for any other path, and
-    for the shared status files (SHARED)."""
+    """(sections, step to name) a path is fenced by: a section's own file,
+    or a path in the Touches of an open step someone holds (`held`: step
+    or whole-section ids). ({}, "") for any other path, and for the shared
+    status files (SHARED). 3.241: an unclaimed step's Touches fence
+    nothing -- nobody is working on them (open_steps_on warns instead);
+    3.166 F2 made that true for whole top-level directories first."""
     m = FILE_RE.match(os.path.basename(rel))
     if m and os.path.dirname(rel) == DIR:
         return {m.group(1)}, m.group(1)
     if rel in SHARED:
         return set(), ""
-    done = {s["id"] for s in steps if s["state"] == "done"}
-    # Only a step someone could be working on fences: open, waiting on no
-    # one, its Needs done (review: waiting and blocked steps fenced tests/,
-    # control/ and web-twin/ while nobody could claim them).
-    # 3.166 F2: a whole top-level directory fences only while someone holds
-    # its step (unclaimed, `tests/` or `brain/` fenced every other section).
     held = held or set()
-    hits = [s for s in steps if s["state"] not in CLOSED and not s["waits"]
-            and all(n in done for n in s["needs"])
-            and any(matches(rel, t) for t in s["touches"] if s["id"] in held or not _top_dir(t))]
-    # The step to name: one nobody holds first (a held step is not claimable).
-    free = [s for s in hits if s["id"] not in held]
-    return {s["section"] for s in hits}, ((free or hits)[0]["id"] if hits else "")
+    hits = [s for s in _claimable(steps) if _holds(held, s)
+            and any(matches(rel, t) for t in s["touches"])]
+    return {s["section"] for s in hits}, (hits[0]["id"] if hits else "")
+
+
+def open_steps_on(rel: str, steps: list, held=None) -> list:
+    """3.241: the open, claimable steps nobody holds whose Touches name rel
+    -- a warning, never a refusal. A whole top-level directory entry
+    (`tests/`) is too broad to warn on (3.166 F2); a section's own file and
+    the shared status files are not Touches matters."""
+    m = FILE_RE.match(os.path.basename(rel))
+    if (m and os.path.dirname(rel) == DIR) or rel in SHARED:
+        return []
+    held = held or set()
+    return [s["id"] for s in _claimable(steps) if not _holds(held, s)
+            and any(matches(rel, t) for t in s["touches"] if not _top_dir(t))]
+
+
+def open_step_warning(rel: str, ids: list) -> str:
+    return (f"{rel} is in the Touches of open step {', '.join(ids)}, which no session holds: "
+            "not refused (3.241); if this is that step's work, claim it "
+            f"(`{CLAIM_CMD} {ids[0]}`)")
 
 
 def covered(rel: str, secs: set, mine: list, steps=()) -> bool:
@@ -1385,9 +1424,9 @@ def _decision(decision: str, reason: str) -> str:
 def hook_edit(stdin_text: str) -> str:
     """PreToolUse on Edit/Write/NotebookEdit. Inside another live session's
     claim: ask the user -- or, where no one would see the question, deny
-    with the reason. A section's file, or a path in an open step's Touches,
+    with the reason. A section's file, or a path in a held step's Touches,
     with no claim of this session in that section: deny, naming the claim
-    command (3.139). '' means no opinion; any failure is no opinion."""
+    command (3.139; 3.241: an unclaimed step's Touches pass). '' means no opinion; any failure is no opinion."""
     try:
         data = json.loads(stdin_text)
         ti = data.get("tool_input") or {}
@@ -1433,7 +1472,8 @@ def hook_edit(stdin_text: str) -> str:
 
 def commit_check(cwd=None):
     """pre-commit: (warnings, refusal). A warning for each staged file
-    inside another live claim; a refusal for a commit on a plan/3.N-*
+    inside another live claim, or in an unclaimed open step's Touches
+    (3.241); a refusal for a commit on a plan/3.N-*
     branch when this session holds no claim in 3.N (3.139) -- except a
     merge (MERGE_HEAD), and under the person's PICAR_CLAIM_BYPASS=1."""
     try:
@@ -1443,12 +1483,19 @@ def commit_check(cwd=None):
         procs = processes()
         me = owner(procs)
         out = []
-        if os.path.isdir(os.path.join(rp[1], "plan-claims")):
-            steps = safe_steps(rp[0])
-            for f in git("diff", "--cached", "--name-only", cwd=rp[0], check=False).splitlines():
-                for c in foreign_claims_on(f, rp[1], procs, me, steps):
-                    out.append(f"pre-commit: WARNING {f} is inside step {c['step']}, claimed by "
-                               f"{who(c)}")
+        staged = git("diff", "--cached", "--name-only", cwd=rp[0], check=False).splitlines()
+        steps = safe_steps(rp[0]) if staged else []
+        held_ids = held_steps(rp[1], procs, me)
+        mine = [c for c in read_claims(rp[1]) if same_owner(c, me)]
+        for f in staged:
+            foreign = foreign_claims_on(f, rp[1], procs, me, steps)
+            for c in foreign:
+                out.append(f"pre-commit: WARNING {f} is inside step {c['step']}, claimed by "
+                           f"{who(c)}")
+            # 3.241: an unclaimed open step's Touches warn, never refuse.
+            ids = [] if foreign or covered(f, set(), mine, steps) else open_steps_on(f, steps, held_ids)
+            if ids:
+                out.append("pre-commit: WARNING " + open_step_warning(f, ids))
         if bypassed():
             return out, ""
         branch = git("rev-parse", "--abbrev-ref", "HEAD", cwd=rp[0], check=False)
@@ -1475,11 +1522,13 @@ def hook_commit(cwd=None) -> str:
     return "\n".join(commit_check(cwd)[0])
 
 
-def push_refusals(base: str, sha: str, cwd=None, me=None) -> list:
-    """For the pre-push gate (3.139): each file a push to dev changes that
-    is a section's file, or a path in an open step's Touches (as of
-    `base`), of a section this session holds no claim in. [] under the
-    person's PICAR_CLAIM_BYPASS=1."""
+def push_refusals(base: str, sha: str, cwd=None, me=None, warnings=None) -> list:
+    """For the pre-push gate (3.139, 3.241): each file a push to dev changes
+    that is a section's file of a section this session holds no claim in,
+    or a path in the Touches (as of `base`) of a step another live session
+    holds. A path in an open step's Touches that nobody holds is appended to
+    `warnings` (when given), never refused. [] under the person's
+    PICAR_CLAIM_BYPASS=1."""
     if bypassed():
         return []
     rp = repo(cwd)
@@ -1505,11 +1554,12 @@ def push_refusals(base: str, sha: str, cwd=None, me=None) -> list:
     if err:
         return [f"cannot read the claims on origin ({err}), so this session's claims cannot be "
                 "checked; push again"]
-    holders = {c["step"]: c for c in remote}            # 3.166 F2/F5: who holds what, on origin
+    # 3.166 F2/F5: who holds what, on origin. A dead holder on this host is
+    # free (claim takes it over), as a released record already is (3.241).
+    live = [c for c in remote if held(c, procs, me)]
+    holders = {c["step"]: c for c in live}
     fenced = [(f, *tracked(f, steps, set(holders))) for f in files]
     fenced = [x for x in fenced if x[1]]
-    if not fenced:
-        return []
     on_origin = {(c["step"], c["sha"]) for c in remote}
     claims = read_claims(common)
     local = [c for c in claims if same_owner(c, me)]
@@ -1520,6 +1570,11 @@ def push_refusals(base: str, sha: str, cwd=None, me=None) -> list:
               and held(c, procs, me) and any(same_owner(a, me) for a in c.get("allowed", []))]
     mine_or_let = mine + let_in
     pushed = quick_steps(top, ref=sha, here=False)      # the pusher's own tables, as pushed
+    if warnings is not None:                            # 3.241: unclaimed open steps warn
+        for f in files:
+            ids = [] if covered(f, set(), mine_or_let, pushed) else open_steps_on(f, steps, set(holders))
+            if ids:
+                warnings.append(open_step_warning(f, ids))
     out = []
     for c in local:
         if c not in mine:
@@ -1529,9 +1584,9 @@ def push_refusals(base: str, sha: str, cwd=None, me=None) -> list:
         if not covered(f, secs, mine_or_let, pushed):
             # 3.166 F5: inside another session's held claim -- name that claim, never
             # "claim" a step (claiming another that lists the file would still collide).
-            h = next((c for c in remote if not same_owner(c, me)
+            h = next((c for c in live if not same_owner(c, me)
                       and c["step"] not in {x["step"] for x in let_in}
-                      and any(matches(f, t) for t in current_touches(c, steps))), None)
+                      and claim_covers(c, f, steps)), None)
             if h:
                 out.append(f"{f}: inside step {h['step']}, claimed by {who(h)}. Ask the user; only "
                            f"the user, if they agree, runs `{allow_cmd(h['step'], me)}`")

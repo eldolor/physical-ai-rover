@@ -323,18 +323,19 @@ def _edit_hook(repo, path, owner_pid, mode="auto", extra=None):
 
 def test_criterion_6_the_edit_hook_needs_a_claim_for_tracked_paths(repo, owners):
     _, a = owners()
-    for path in (f"{pc.DIR}/3.90-test.md", "brain/a.py", "sim/maps/h.py"):
-        for mode in ("default", "auto"):
-            d = _edit_hook(repo, path, a["pid"], mode)
-            assert d and d["permissionDecision"] == "deny", (path, mode, d)
-            assert "plan_section.py claim" in d["permissionDecisionReason"]
-    assert _edit_hook(repo, "brain/d.py", a["pid"]) is None       # a done step's Touches
-    assert _edit_hook(repo, "elsewhere/x.py", a["pid"]) is None   # in no step
-    assert _edit_hook(repo, "brain/a.py", a["pid"], extra={"PICAR_CLAIM_BYPASS": "1"}) is None
-    pc.claim("3.90.A", cwd=repo, me=a)
-    for path in (f"{pc.DIR}/3.90-test.md", "brain/a.py", "brain/b.py"):
+    for mode in ("default", "auto"):
+        d = _edit_hook(repo, f"{pc.DIR}/3.90-test.md", a["pid"], mode)
+        assert d and d["permissionDecision"] == "deny", (mode, d)
+        assert "plan_section.py claim" in d["permissionDecisionReason"]
+    # 3.241: an unclaimed open step's Touches fence nothing (tests/test_plan_claims_3241.py).
+    for path in ("brain/a.py", "sim/maps/h.py", "brain/d.py", "elsewhere/x.py"):
         assert _edit_hook(repo, path, a["pid"]) is None, path
-    assert _edit_hook(repo, "control/x.py", a["pid"])["permissionDecision"] == "deny"   # 3.91's
+    assert _edit_hook(repo, f"{pc.DIR}/3.90-test.md", a["pid"],
+                      extra={"PICAR_CLAIM_BYPASS": "1"}) is None
+    pc.claim("3.90.A", cwd=repo, me=a)
+    for path in (f"{pc.DIR}/3.90-test.md", "brain/a.py", "brain/b.py", "control/x.py"):
+        assert _edit_hook(repo, path, a["pid"]) is None, path
+    assert _edit_hook(repo, f"{pc.DIR}/3.91-other.md", a["pid"])["permissionDecision"] == "deny"
 
 
 def test_criterion_6_the_push_gate_needs_the_sections_claim(repo, owners, monkeypatch):
@@ -349,7 +350,8 @@ def test_criterion_6_the_push_gate_needs_the_sections_claim(repo, owners, monkey
     _git(repo, "commit", "-q", "-m", "work")
     sha = _out(repo, "rev-parse", "HEAD")
     out = pc.push_refusals(base, sha, cwd=repo, me=a)
-    assert any("3.90-test.md" in x for x in out) and any("brain/a.py" in x for x in out)
+    assert any("3.90-test.md" in x for x in out)
+    assert not any("brain/a.py" in x for x in out)          # 3.241: unclaimed, a warning only
     assert not any("free.txt" in x for x in out)
     monkeypatch.setenv("PICAR_CLAIM_BYPASS", "1")
     assert pc.push_refusals(base, sha, cwd=repo, me=a) == []
