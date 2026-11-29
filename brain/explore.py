@@ -390,6 +390,7 @@ class ExploreAgent(MissionAgent):
         self.hazard_eye = None
         self._hazard_map = None
         self._nav_hazard_rev = None
+        self._nav_told_at = -math.inf
         self._nav_hazard_warned = False
         self.hazard_nav_sends = 0
         # set_zones runs on MissionRunner's HTTP thread, the hazards' publish
@@ -962,12 +963,14 @@ class ExploreAgent(MissionAgent):
         if pose.get("usable") and pose.get("map_id") != self._hazard_map:
             # 3.239: a new map (a new SLAM session): the old points lie in
             # another frame, so the list starts again.
-            if self._hazard_map is not None and len(self.hazards):
+            if self._hazard_map is not None:
+                old_list = self.hazards
                 self.hazards = hazards_mod.HazardList(
-                    ttl_s=self.hazards.ttl_s, half_m=self.hazards.half_m,
-                    merge_m=self.hazards.merge_m, cap=self.hazards.cap)
-                self._hazard_rev = None
-                self._event("hazards_reset", map_id=pose.get("map_id"))
+                    ttl_s=old_list.ttl_s, half_m=old_list.half_m,
+                    merge_m=old_list.merge_m, cap=old_list.cap)
+                self.hazards.added = dict(old_list.added)     # the report's counts carry on
+                self.hazards.rev = old_list.rev + 1           # the set changed: zones and nav2 follow
+                self._event("hazards_reset", map_id=pose.get("map_id"), dropped=len(old_list))
             self._hazard_map = pose.get("map_id")
         if pose.get("usable"):
             try:
@@ -1013,7 +1016,12 @@ class ExploreAgent(MissionAgent):
             with self._zones_lock:           # a person's zones as they are now (bug pass)
                 self._hazard_zones = zones
                 self._compose_zones()
-        if self._nav_hazard_rev != self.hazards.rev:
+        if (self._nav_hazard_rev != self.hazards.rev
+                or (len(self.hazards) and now - self._nav_told_at >= hazards_mod.NAV_RESEND_S)):
+            # Also again every NAV_RESEND_S while any live (review): a hazard
+            # seen again lives on here but nav2 holds its first post's
+            # expiry, and a disc held back over the robot is drawn once the
+            # robot has moved off it.
             self._tell_nav(now)
 
     def _tell_nav(self, now: float) -> None:
@@ -1028,6 +1036,7 @@ class ExploreAgent(MissionAgent):
             self._nav_hazard_rev = self.hazards.rev
             return
         self._nav_hazard_rev = self.hazards.rev
+        self._nav_told_at = now
         spots = [{"x_m": round(x, 3), "y_m": round(y, 3), "r_m": hazards_mod.KEEPOUT_R_M,
                   "ttl_s": max(round(left, 1), 0.1)} for x, y, left in live]
         try:

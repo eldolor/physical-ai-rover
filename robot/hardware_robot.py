@@ -286,6 +286,7 @@ class HardwareRobot(RobotInterface):
                 raise ValueError(f"camera_tilt_deg must be within {TILT_LIMITS_DEG}, got {camera_tilt_deg!r}")
             camera_tilt_deg = float(round(t))
         self.camera_tilt_deg = camera_tilt_deg
+        self._tilt_sent = False
         self.port = port
         self.sensors = sensors
         # 3.42: the D500, read here rather than by ROS (`robot/lidar_ld19.py`):
@@ -383,11 +384,19 @@ class HardwareRobot(RobotInterface):
             self._send({"T": 4, "cmd": GIMBAL_MODULE})
             self._point(0.0, tilt_deg=LOOK_TILT_DEG)
         elif self.camera_tilt_deg is not None:
-            # 3.239: one goal, no T:4 (the board obeys T:133 in any module
-            # type: sim/fake_esp32.py, from the firmware's source).
-            self.gimbal_commands += 1
-            self._send({"T": 133, "X": 0, "Y": int(TILT_SIGN * self.camera_tilt_deg),
-                        "SPD": 0, "ACC": 0})
+            self._tilt_sent = False      # a reboot forgot it: frames carry no tilt until resent
+            self._point_open_loop()
+
+    def _point_open_loop(self) -> bool:
+        """3.239: one goal, no T:4 (the board obeys T:133 in any module type:
+        sim/fake_esp32.py, from the firmware's source). Until a send has
+        gone out, frames carry no tilt (review: never stamp a tilt the line
+        refused); `get_camera_frame` tries again."""
+        self.gimbal_commands += 1
+        self._tilt_sent = bool(self._send({"T": 133, "X": 0,
+                                           "Y": int(TILT_SIGN * self.camera_tilt_deg),
+                                           "SPD": 0, "ACC": 0}))
+        return self._tilt_sent
 
     # ---------- the wire ----------
 
@@ -1050,8 +1059,9 @@ class HardwareRobot(RobotInterface):
                 raise RuntimeError("the camera's pan is unknown -- "
                                    + (g["fault"] or "the board is not reporting its angle"))
             frame = {**frame, "pan_deg": g["pan_deg"], "tilt_deg": g["tilt_deg"]}
-        elif self.camera_tilt_deg is not None:
-            # 3.239: the open-loop tilt, as commanded (never measured).
+        elif self.camera_tilt_deg is not None and (self._tilt_sent or self._point_open_loop()):
+            # 3.239: the open-loop tilt, as commanded (never measured); a
+            # command the line refused leaves the frame without one.
             frame = {**frame, "pan_deg": 0.0, "tilt_deg": self.camera_tilt_deg,
                      "tilt_source": "commanded"}
         return frame

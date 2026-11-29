@@ -1030,8 +1030,19 @@ apart from `zone_refusals`), goals moved out. A hazard zone the robot
 stands in (the band marks from 20 cm) is left off the mask and never sends
 a `leave_zone` goal. A reading it cannot use marks nothing that tick and is
 logged once (`hazard_error`). Events: `hazard` (`source`, `label`, `x_m`,
-`y_m`). Hazards steer only; the veto stays `robot/safety.py`'s. Nothing
-carries a hazard to nav2 yet (3.231.C2). Since 3.237.E explore's own wheel
+`y_m`). Hazards steer only; the veto stays `robot/safety.py`'s. Since 3.239:
+MissionRunner builds the list from the brain key `explore_hazards` (`off`,
+the default, builds nothing; `depth` = `floor_band`, `camera`, `both`);
+on a real camera `hazard_eye` (`brain/floor_eye.py`) supplies the camera's
+detections (the frame's own `detections` otherwise); a new pose `map_id`
+starts the list again (pending points too; `added` carries on; event
+`hazards_reset`); and `_tell_nav()` posts the whole live set to the
+navigator's `set_hazards()` as keepout discs (`KEEPOUT_R_M` 0.27 m, each
+with its time left) whenever the set changes and every `NAV_RESEND_S`
+(30 s) while any is live, so a refreshed hazard's disc and one held back
+over the robot reach nav2; none is posted for a list never used; a
+refusal or exception is logged once (`hazard_nav_refused`) and changes
+nothing else. The trip home marks no new hazards (explore does not tick). Since 3.237.E explore's own wheel
 moves (`_verb`: the escape's REVERSE, CREEP, FORWARD and OPEN turns, FACE
 turns to an unseen patch, and the back-offs a FACE queues) consult the hazards too; never the
 moves toward the target (`_close_in`, a FACE to the target or its glimpse,

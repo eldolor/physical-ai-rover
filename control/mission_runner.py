@@ -3221,6 +3221,7 @@ class MissionRunner:
             except Exception as e:  # noqa: BLE001
                 logger.warning("closing the vision policy failed: %s", e)
         _close_quietly(self.hazard_eye)      # 3.239: its model goes with the mission
+        self.hazard_eye = self.agent.hazard_eye = None
         self._finish_inventory()
         self._finish_saw(outcome, note)
         # One metrics row per mission, on a daemon thread. Last, and
@@ -3577,6 +3578,7 @@ class MissionRunner:
             except Exception as e:  # noqa: BLE001 -- a discard never raises
                 logger.warning(f"could not close a discarded runner's policy: {e}")
         _close_quietly(self.hazard_eye)      # 3.239
+        self.hazard_eye = None
 
     def _safe_stop(self) -> None:
         try:

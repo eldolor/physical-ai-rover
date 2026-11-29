@@ -54,6 +54,9 @@ def _jpeg():
     return base64.b64encode(b"\xff\xd8not-a-real-jpeg").decode()
 
 
+TILTED = {"image_base64": _jpeg(), "tilt_deg": -15.0}
+
+
 class _Backend:
     def __init__(self, boxes=(), raises=None, gate=None):
         self.boxes, self.raises, self.gate, self.calls = list(boxes), raises, gate, []
@@ -92,12 +95,15 @@ def test_the_eye_places_hazard_boxes_and_leaves_the_rest():
         eye.close()
 
 
-def test_a_failing_detector_or_no_image_marks_nothing():
+def test_a_failing_detector_no_image_or_no_tilt_marks_nothing():
     eye = _eye(_Backend(raises=RuntimeError("CUDA out of memory")))
     try:
-        assert eye.detections({"image_base64": _jpeg()}) == []
+        assert eye.detections({"image_base64": _jpeg(), "tilt_deg": 0.0}) == []
         assert eye.detections({}) == [] and eye.detections({"image_base64": "%%%"}) == []
-        assert eye.failed == 1 and eye.skipped == 2
+        # No tilt in the frame: the pitch would be a guess (review), so nothing.
+        assert eye.detections({"image_base64": _jpeg()}) == []
+        assert eye.detections({"image_base64": _jpeg(), "tilt_deg": None}) == []
+        assert eye.failed == 1 and eye.skipped == 4 and len(eye.backend.calls) == 1
     finally:
         eye.close()
 
@@ -111,13 +117,13 @@ def test_a_hung_detector_is_never_queued_behind():
     eye = _eye(backend, timeout_s=0.1)
     try:
         t0 = time.monotonic()
-        assert eye.detections({"image_base64": _jpeg()}) == []
+        assert eye.detections(TILTED) == []
         assert time.monotonic() - t0 < 0.5
-        assert eye.detections({"image_base64": _jpeg()}) == []
+        assert eye.detections(TILTED) == []
         assert len(backend.calls) == 1 and eye.failed == 1 and eye.skipped == 1
         gate.set()
         time.sleep(0.05)
-        assert eye.detections({"image_base64": _jpeg()}) == []
+        assert eye.detections(TILTED) == []
         assert len(backend.calls) == 2 and eye.frames == 1
     finally:
         gate.set()
@@ -244,7 +250,8 @@ def test_an_eye_is_closed_at_the_end():
     eye = _eye(_Backend())
     r, _, _ = _mission(ticks=2, explore_hazards="both", hazard_eye=eye)
     r.stop()
-    assert eye._pool._shutdown
+    assert eye._pool._shutdown and eye.backend is None      # the model let go (review)
+    assert r.hazard_eye is None and r.agent.hazard_eye is None
 
 
 @pytest.mark.parametrize("floor", ["unusable", "absent"])
@@ -276,8 +283,32 @@ def test_hazards_reach_the_navigator_on_every_change():
     agent._update_hazards({"detections": []}, agent.clock())
     assert len(nav.posts) == n + 1                  # no change, no post
     # Every hazard expired: the empty set is sent once (nav2 forgets them).
-    agent._update_hazards({"detections": []}, agent.clock() + hz.TTL_S + 1)
+    # Seen again: alive here past its first post's expiry, so the set is
+    # posted again every NAV_RESEND_S with its time left (review).
+    t = agent.clock() + hz.NAV_RESEND_S + 1
+    agent.hazards.add(5.0, 5.0, t, "camera", "sock")
+    agent._update_hazards({"detections": []}, t)
+    sock = [sp for sp in nav.posts[-1] if (sp["x_m"], sp["y_m"]) == (5.0, 5.0)]
+    assert len(nav.posts) == n + 2 and sock[0]["ttl_s"] == pytest.approx(hz.TTL_S, abs=0.2)
+    agent._update_hazards({"detections": []}, t + hz.TTL_S + 1)
     assert nav.posts[-1] == [] and len(agent.hazards) == 0
+
+
+def test_a_new_map_starts_the_list_again():
+    """Review: a new SLAM session's frame is another; old points (pending
+    ones included) go, the counts carry on, and nav2 hears the change."""
+    r, nav, _ = _mission(ticks=5, explore_hazards="both")
+    agent = r.agent
+    now = agent.clock()
+    agent.hazards.add(5.0, 5.0, now, "camera", "sock")
+    agent.hazards.add(7.0, 7.0, now, "floor_band", confirm=True)       # pending only
+    agent._update_hazards({"detections": []}, now)
+    added = dict(agent.hazards.added)
+    pose = dict(agent._pose(), map_id="slam-next")
+    agent._pose = lambda: pose
+    agent._update_hazards({"detections": []}, now)
+    assert len(agent.hazards) == 0 and agent.hazards._pending == []
+    assert agent.hazards.added == added and nav.posts[-1] == []
 
 
 def test_a_navigator_that_refuses_changes_nothing_else(caplog):
@@ -378,6 +409,21 @@ def test_the_open_loop_tilt_is_sent_once_and_never_read(board):
         assert (frame["pan_deg"], frame["tilt_deg"], frame["tilt_source"]) == (0.0, -15.0,
                                                                               "commanded")
         assert bot.gimbal_status() is None
+    finally:
+        bot.close()
+
+
+def test_a_tilt_the_line_refused_is_never_stamped(board):
+    from robot.hardware_robot import HardwareRobot
+    b, body = board
+    bot = HardwareRobot(b.path, sensors=body, camera_tilt_deg=-15)
+    try:
+        sent = bot._send
+        bot._send = lambda obj: False
+        bot._tilt_sent = False
+        assert "tilt_deg" not in bot.get_camera_frame()       # refused: no tilt claimed
+        bot._send = sent
+        assert bot.get_camera_frame()["tilt_deg"] == -15.0    # sent again on the next read
     finally:
         bot.close()
 
