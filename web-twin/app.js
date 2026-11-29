@@ -2713,6 +2713,12 @@ import { createLastSeen, lastSeenView } from "./js/last_seen.js";
   const BATTERY_POLL_NEAR_MS = 1000;
   const BATTERY_POLL_UNANSWERED_MS = 15000;
   const BATTERY_FETCH_TIMEOUT_MS = 3000;
+  // 3.232.B: after the stub's shutdown the person is at the power button,
+  // waiting for the card to turn; two misses at 3 s took up to 8 s (2 s,
+  // not 1.5: a phone on a slow tunnel, review). Only the stub: its "stopped
+  // answering" is hedged and an answer turns it back, while quiet after
+  // `powering_off` starts the count to "safe".
+  const BATTERY_FETCH_TIMEOUT_STUB_MS = 2000;
   const BATTERY_STALE_MS = 15000;
   const BATTERY_LEVELS = { ok: true, low: true, reserve: true, poweroff: true };
   let batteryGen = 0, batteryInFlight = false, batteryAnnounced = "ok";
@@ -2737,6 +2743,7 @@ import { createLastSeen, lastSeenView } from "./js/last_seen.js";
   // new server as it lands, so there is only ever one chain.
   function restartBatteryPoll() {
     batteryGen++;
+    if (batteryCancel) batteryCancel();    // 3.232.B: do not wait out a hung read
     clearTimeout(state.batteryTimerId);
     state.batteryTimerId = null;
     const url = state.serverUrl;
@@ -2769,38 +2776,86 @@ import { createLastSeen, lastSeenView } from "./js/last_seen.js";
     if (document.hidden) { scheduleBatteryPoll(batteryInterval()); return; }
     const gen = batteryGen;
     batteryInFlight = true;
-    const ctl = new AbortController();
-    const timer = setTimeout(function () { ctl.abort(); }, BATTERY_FETCH_TIMEOUT_MS);
     try {
-      let body = null, answered = false;
-      try {
-        const res = await fetch(url + "/battery",
-          { headers: authHeaders(), signal: ctl.signal, cache: "no-store" });
-        // 3.232: any reply from the robot server itself is an answer,
-        // whatever its status (a wrong code's 401, an unhandled error's
-        // plain-text 500). Not: a gateway's 502-504, or a tunnel's HTML 404
-        // for a robot that is gone (ngrok's offline page; the robot server's
-        // own 404 is JSON). ngrok's error header is not readable cross-origin.
-        const html = /html/i.test(res.headers.get("content-type") || "");
-        answered = res.status !== 502 && res.status !== 503 && res.status !== 504
-          && !(res.status === 404 && html);
-        if (res.ok) body = await res.json();
-      } catch (e) { /* not answered: below */ }
+      const s = shutdownCurrent();
+      const read = await readBattery(url, s && s.phase === "stub"
+        ? BATTERY_FETCH_TIMEOUT_STUB_MS : BATTERY_FETCH_TIMEOUT_MS);
       if (gen !== batteryGen || url !== state.serverUrl) return;
-      robotHeard(answered);
+      robotHeard(read.answered);
+      const body = read.body;
       // A reading names one of the ladder's levels; anything else (a server
       // before 3.137, a level this page does not know) is no reading.
       if (body && typeof body === "object"
           && Object.prototype.hasOwnProperty.call(BATTERY_LEVELS, body.level)) {
         applyBattery(url, body);
       } else {
-        batteryUnanswered(url, answered);
+        batteryUnanswered(url, read.answered);
       }
     } finally {
-      clearTimeout(timer);
       batteryInFlight = false;
       if (gen !== batteryGen) pollBattery();
       else if (state.serverUrl) scheduleBatteryPoll(batteryInterval());
+    }
+  }
+
+  // One read of `GET /battery`: `{answered, body}`, never a rejection, and
+  // always within `ms` by the page's own timer, not the request's (3.232.B):
+  // a request to a host that went away mid-request may never settle, even
+  // once aborted (seen live on an iPhone), and waiting on it froze the chain
+  // -- no miss counted, no read again, the card and the header stuck for
+  // good. Whatever it does later is dropped. Requests left unsettled are
+  // counted per server, and past BATTERY_ABANDONED_MAX a read is a miss
+  // without asking, so a dead host cannot take every connection the page has
+  // to it (review). `restartBatteryPoll()` cancels the read in flight.
+  const BATTERY_ABANDONED_MAX = 2;
+  const batteryAbandoned = {};      // server URL -> requests left unsettled
+  let batteryCancel = null;
+
+  async function readBattery(url, ms) {
+    const miss = { answered: false, body: null };
+    if ((batteryAbandoned[url] || 0) >= BATTERY_ABANDONED_MAX) return miss;
+    const ctl = new AbortController();
+    let timer = null, cancel = null, reqSettled = false, abandoned = false;
+    const late = new Promise(function (resolve, reject) {
+      cancel = function () { ctl.abort(); reject(new Error("cancelled")); };
+      timer = setTimeout(function () {
+        ctl.abort();
+        reject(new Error("no reply within " + ms + " ms"));
+      }, ms);
+    });
+    late.catch(function () {});
+    batteryCancel = cancel;
+    const req = fetch(url + "/battery",
+      { headers: authHeaders(), signal: ctl.signal, cache: "no-store" });
+    const settle = function () {
+      reqSettled = true;
+      if (abandoned) { abandoned = false; batteryAbandoned[url]--; }
+    };
+    req.then(settle, settle);
+    try {
+      const res = await Promise.race([req, late]);
+      // 3.232: any reply from the robot server itself is an answer,
+      // whatever its status (a wrong code's 401, an unhandled error's
+      // plain-text 500), decided when its headers arrive: a slow body is
+      // still an answer (review). Not: a gateway's 502-504, or a tunnel's
+      // HTML 404 for a robot that is gone (ngrok's offline page; the robot
+      // server's own 404 is JSON). ngrok's error header is not readable
+      // cross-origin.
+      const html = /html/i.test(res.headers.get("content-type") || "");
+      const answered = res.status !== 502 && res.status !== 503 && res.status !== 504
+        && !(res.status === 404 && html);
+      let body = null;     // not JSON, or not in time: an answer with no reading
+      if (res.ok) { try { body = await Promise.race([res.json(), late]); } catch (e) { body = null; } }
+      return { answered: answered, body: body };
+    } catch (e) {
+      if (!reqSettled && !abandoned) {
+        abandoned = true;
+        batteryAbandoned[url] = (batteryAbandoned[url] || 0) + 1;
+      }
+      return miss;
+    } finally {
+      clearTimeout(timer);
+      if (batteryCancel === cancel) batteryCancel = null;
     }
   }
 

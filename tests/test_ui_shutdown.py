@@ -10,6 +10,7 @@ brain connected unless it says so.
 """
 
 import json
+import time
 
 import pytest
 
@@ -241,6 +242,77 @@ def test_one_dropped_request_does_not_flip_the_stub(browser, twin_server):  # no
         page.wait_for_timeout(50)
     assert seen["dropped"] and seen["served_after"] >= 2, seen
     assert all("press the power button" in x for x in titles), set(titles)
+    assert not errors, errors
+    page.context.close()
+
+
+# 3.232.B: the live failure (an iPhone, the board powered off) was a card that
+# never turned. Every test above makes the dead robot's request FAIL; a robot
+# that goes away mid-request may instead leave it hanging.
+QUIET_WITHIN_S = 8.0      # the amended bar after a stub shutdown, written before the run
+HEADER_QUIET_WITHIN_S = 15.0   # a connected robot, no shutdown (review)
+
+NEVER_SETTLES = """() => {
+  const real = window.fetch;
+  window.fetch = function (url, opts) {
+    if (String(url).indexOf('/battery') >= 0) return new Promise(function () {});
+    return real.call(this, url, opts);
+  };
+}"""
+
+
+def _sees_it_go_quiet_within(page, t0):
+    """The stub card and the header both say so within the bar of `t0`."""
+    _banner(page, "stopped answering", timeout=int(QUIET_WITHIN_S * 1000) + 1000)
+    took = time.monotonic() - t0
+    assert took <= QUIET_WITHIN_S, took
+    page.click('.tab-btn[data-tab="home"]')     # Settings hides the header's robot
+    sync_api.expect(page.locator("#header-conn-text")).to_have_text(
+        "Not answering", timeout=500)
+    return took
+
+
+def test_the_stub_turns_when_its_requests_hang(browser, twin_server):  # noqa: F811
+    """3.232.B: the robot gone, its requests answered by nothing at all (the
+    page's own limit ends each); the card and header still turn."""
+    page, errors, _ = _page(browser, twin_server, battery=reply("stub"))
+    _banner(page, "press the power button")
+    t0 = time.monotonic()
+    page.unroute("**/battery")
+    page.route("**/battery", lambda route: None)     # never answered
+    print("quiet after %.1f s" % _sees_it_go_quiet_within(page, t0))
+    assert not errors, errors
+    page.context.close()
+
+
+def test_the_stub_turns_when_a_request_never_settles(browser, twin_server):  # noqa: F811
+    """3.232.B: a phone resumed with a request to a dead host in flight may
+    never settle it, even when it is aborted. The poll must not wait on it:
+    one such request froze the card and the header for good."""
+    page, errors, _ = _page(browser, twin_server, battery=reply("stub"))
+    _banner(page, "press the power button")
+    t0 = time.monotonic()
+    page.evaluate(NEVER_SETTLES)
+    print("quiet after %.1f s" % _sees_it_go_quiet_within(page, t0))
+    _battery_shot(page, "shutdown-gone-hung-390.png")
+    assert not errors, errors
+    page.context.close()
+
+
+def test_a_connected_robot_whose_request_never_settles_is_not_answering(browser, twin_server):  # noqa: F811
+    """3.232.B review: the header's own path (no shutdown, the 3 s limit)
+    must not freeze on a request that never settles either."""
+    page, errors, _ = _page(browser, twin_server)
+    sync_api.expect(_robot_status(page)).to_have_text("Connected", timeout=6000)
+    t0 = time.monotonic()
+    page.evaluate(NEVER_SETTLES)
+    sync_api.expect(_robot_status(page)).to_have_text(
+        "Not answering", timeout=int(HEADER_QUIET_WITHIN_S * 1000) + 1000)
+    took = time.monotonic() - t0
+    assert took <= HEADER_QUIET_WITHIN_S, took
+    print("not answering after %.1f s" % took)
+    page.click('.tab-btn[data-tab="home"]')
+    sync_api.expect(page.locator("#header-conn-text")).to_have_text("Not answering")
     assert not errors, errors
     page.context.close()
 
