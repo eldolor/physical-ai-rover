@@ -52,9 +52,10 @@ def score_p3(eye, d):
     yes = [r for r in rows if r["hazard"] is not None]
     # Recall only over hazards inside the eye's reach: floor_contact's
     # max range is from the lens, `hazard_camera_ahead_m` ahead of the
-    # centre the truth is measured from, less a margin for the box's
-    # nearest edge (review).
-    lim = DEFAULTS["hazard_camera_max_range_m"] + DEFAULTS["hazard_camera_ahead_m"] - 0.15
+    # centre the truth is measured from; the eye ranges the box's nearest
+    # edge, up to half a hazard (~0.14 m) nearer than the centre the truth
+    # gives, so the limit on the centre is that much farther (review).
+    lim = DEFAULTS["hazard_camera_max_range_m"] + DEFAULTS["hazard_camera_ahead_m"] + 0.14
     reach = [r for r in yes if r["hazard_m"] <= lim]
     summ = {"no_hazard_frames": len(no),
             "false_per_no_hazard_frame": round(sum(r["false"] for r in no) / max(1, len(no)), 3),

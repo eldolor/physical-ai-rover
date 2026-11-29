@@ -169,9 +169,12 @@ def world_daylight():
     sky.sky_type = "MULTIPLE_SCATTERING" if "MULTIPLE_SCATTERING" in [
         e.identifier for e in sky.bl_rna.properties["sky_type"].enum_items] else "NISHITA"
     sky.sun_elevation = math.radians(35)
-    sky.sun_rotation = math.radians(-60)
-    # The direct sun is the SUN lamp below; no second sun disc in the sky
-    # whose azimuth convention could disagree with it (review).
+    # The sky's sun where the lamp's is: 60 deg clockwise of +y (toward the
+    # windows, +x), 35 deg up. Convention checked by an equirectangular
+    # render: the sky's brightest azimuth, clockwise of +y, equals
+    # sun_rotation (2026-11-29; -60 had put it behind the left wall).
+    sky.sun_rotation = math.radians(60)
+    # The direct sun is the SUN lamp below; no second sun disc (review).
     sky.sun_disc = False
     nt.links.new(sky.outputs["Color"], bg.inputs["Color"])
     bg.inputs["Strength"].default_value = 0.3

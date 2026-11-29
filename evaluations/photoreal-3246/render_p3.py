@@ -110,7 +110,9 @@ def frame_plan(assets, n_frames, seed=SEED):
     KNOWN GAP (review, 2026-11-29; P3 not run): no check that a hazard is
     inside the field of view, clear of furniture, the column and the walls,
     or that furniture does not enclose the camera. Add a visibility check
-    (or a hazard-only mask pass) before P3 is ever scored."""
+    (or a hazard-only mask pass) before P3 is ever scored. Also owed
+    (review): a Cycles seed per frame (setup_render leaves 0), and the PNG
+    written to a temporary name and renamed after imwrite succeeds."""
     rng = random.Random(seed)
     furn = [a for a in assets if a["role"] == "furniture"]
     haz = [a for a in assets if a["role"] == "hazard"]
