@@ -243,4 +243,5 @@ numbered 3.18 here. New sections: `python tools/plan_section.py new`
 | [3.239](3.239-rover-hazard-kit.md) | Depth and pan-tilt camera hazards steer explore on the Rover |
 | [3.240](3.240-rover-test-day.md) | Rover test day: one script and a rehearsal |
 | [3.241](3.241-claim-gate-open-steps.md) | The claim gate fences only files another session holds |
+| [3.242](3.242-cliff-sensors.md) | Cliff sensors: a hard drop stop at the bumper |
 <!-- /sections -->
