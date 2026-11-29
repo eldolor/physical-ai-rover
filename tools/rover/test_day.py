@@ -89,20 +89,26 @@ class KitKey:
     its floor band instead)."""
     name: str
     value: str
-    probe_path: str
+    probe_path: str          # files or directories (space-separated) that must read `name`
     why: str
     board_only: bool = False
 
 
 # The two builds of 2026-11-29. 3.222 (the OAK-D depth driver) reads
 # ROBOT_DEPTH, on dev since its first half; its K7 fix changes no key.
-# 3.239 (depth and camera hazards into explore and the trip home): its key is
-# wired here when it lands on dev; until then PENDING names it.
+# 3.239 (depth and camera hazards into explore and the trip home): key names
+# from its session via the orchestrator, 2026-11-29; each is skipped until the
+# code reading it is on the revision run.
 KIT = [
     KitKey("ROBOT_DEPTH", "oakd", "robot/factory.py",
            "3.222: the OAK-D Lite's floor band and drop block", board_only=True),
+    KitKey("ROBOT_CAMERA_TILT_DEG", "-15", "robot",
+           "3.239: the pan-tilt camera's tilt for its floor hazards (negative = down)",
+           board_only=True),
+    KitKey("EXPLORE_HAZARDS", "both", "brain control",
+           "3.239: depth and camera hazards into explore and the trip home"),
 ]
-PENDING = ["3.239 (depth and camera hazards into explore and the trip home): not on dev yet"]
+PENDING: list = []
 
 
 # ---------------------------------------------------------------- keys
@@ -121,16 +127,13 @@ def parse_keys(pairs) -> dict:
 
 
 def code_has(rev, path: str, name: str) -> bool:
-    """Does `path` at `rev` (None: the working tree) mention `name`?"""
-    if rev is None:
-        try:
-            with open(os.path.join(ROOT, path)) as f:
-                return name in f.read()
-        except OSError:
-            return False
-    out = subprocess.run(["git", "show", f"{rev}:{path}"], cwd=ROOT,
-                         capture_output=True, text=True)
-    return out.returncode == 0 and name in out.stdout
+    """Does a .py file under `path` (files or directories) at `rev` (None: the
+    working tree) mention `name`? A word match, so ROBOT_CAMERA does not
+    count as ROBOT_CAMERA_TILT_DEG."""
+    specs = [p if p.endswith(".py") else f"{p}/*.py" for p in path.split()]
+    out = subprocess.run(["git", "grep", "-q", "-w", "-F", name, *([rev] if rev else []), "--", *specs],
+                         cwd=ROOT, capture_output=True, text=True)
+    return out.returncode == 0
 
 
 def kit_keys(rev, board: bool) -> tuple:

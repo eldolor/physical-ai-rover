@@ -117,7 +117,8 @@ def test_the_drop_in_quotes_every_key_for_systemd():
 def test_the_kit_sets_only_keys_whose_code_is_in_the_revision(monkeypatch):
     keys, notes = td.kit_keys(None, board=True)
     assert keys.get("ROBOT_DEPTH") == "oakd"          # robot/factory.py reads it today
-    assert any("SKIPPED" in n and "3.239" in n for n in notes) == bool(td.PENDING)
+    for k in td.KIT:          # each kit key is set exactly when its code is here
+        assert (k.name in keys) == td.code_has(None, k.probe_path, k.name), k.name
     monkeypatch.setattr(td, "code_has", lambda rev, path, name: False)
     keys, notes = td.kit_keys("deadbeef", board=True)
     assert keys == {}
@@ -134,6 +135,10 @@ def test_code_has_reads_a_revision_through_git():
     assert td.code_has("HEAD", "robot/factory.py", "ROBOT_DEPTH")
     assert not td.code_has("HEAD", "robot/factory.py", "NO_SUCH_KEY_3240")
     assert not td.code_has("HEAD", "no/such/file.py", "ROBOT_DEPTH")
+    assert td.code_has("HEAD", "robot", "ROBOT_DEPTH")                  # a directory
+    assert not td.code_has("HEAD", "robot", "ROBOT_CAMERA_TILT")         # a word, not a prefix
+    assert td.code_has(None, "robot", "ROBOT_DEPTH")                    # the working tree
+    assert td.code_has("HEAD", "brain robot", "ROBOT_DEPTH")            # several paths
 
 
 def test_the_rehearsal_drops_device_keys_and_forces_the_fakes(tmp_path):
