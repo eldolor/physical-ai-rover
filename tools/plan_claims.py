@@ -1225,7 +1225,7 @@ def foreign_claims_on(rel: str, common: str, procs: dict, me, steps=None) -> lis
     return [c for c in read_claims(common)
             if held(c, procs, me) and not same_owner(c, me)
             and not any(same_owner(a, me) for a in c.get("allowed", []))
-            and any(matches(rel, t) for t in current_touches(c, steps))]
+            and claim_covers(c, rel, steps)]
 
 
 def ident(me) -> str:
@@ -1349,8 +1349,8 @@ def open_steps_on(rel: str, steps: list, held=None) -> list:
             and any(matches(rel, t) for t in s["touches"] if not _top_dir(t))]
 
 
-def open_step_warning(rel: str, ids: list) -> str:
-    return (f"{rel} is in the Touches of open step {', '.join(ids)}, which no session holds: "
+def open_step_warning(rel: str, ids: list, where: str = "") -> str:
+    return (f"{rel} is in the Touches of open step {', '.join(ids)}, which no session{where} holds: "
             "not refused (3.241); if this is that step's work, claim it "
             f"(`{CLAIM_CMD} {ids[0]}`)")
 
@@ -1495,7 +1495,7 @@ def commit_check(cwd=None):
             # 3.241: an unclaimed open step's Touches warn, never refuse.
             ids = [] if foreign or covered(f, set(), mine, steps) else open_steps_on(f, steps, held_ids)
             if ids:
-                out.append("pre-commit: WARNING " + open_step_warning(f, ids))
+                out.append("pre-commit: WARNING " + open_step_warning(f, ids, " on this machine"))
         if bypassed():
             return out, ""
         branch = git("rev-parse", "--abbrev-ref", "HEAD", cwd=rp[0], check=False)
@@ -1556,7 +1556,10 @@ def push_refusals(base: str, sha: str, cwd=None, me=None, warnings=None) -> list
                 "checked; push again"]
     # 3.166 F2/F5: who holds what, on origin. A dead holder on this host is
     # free (claim takes it over), as a released record already is (3.241).
-    live = [c for c in remote if held(c, procs, me)]
+    # Only when the process list can be trusted (it shows this session's own
+    # process): an empty or foreign `ps` would free every claim (review).
+    ps_ok = bool(me) and me.get("pid") in procs
+    live = [c for c in remote if not ps_ok or held(c, procs, me)]
     holders = {c["step"]: c for c in live}
     fenced = [(f, *tracked(f, steps, set(holders))) for f in files]
     fenced = [x for x in fenced if x[1]]

@@ -187,3 +187,26 @@ def test_tracked_fences_a_touches_entry_only_while_held(held):
     secs, hint = pc.tracked("brain/a.py", steps, held)
     assert (hint == "3.90.A") == bool(held)
     assert pc.open_steps_on("brain/a.py", steps, held) == ([] if held else ["3.90.A"])
+
+
+# ---------- review fixes (code-review + Thermos, 2026-11-29) ----------
+
+def test_review_a_whole_section_claim_is_named_by_the_edit_hook(repo, owners):
+    """Both reviewers: foreign_claims_on read only the claim's own row, so a
+    whole-section claim was refused as "claim 3.90.E" instead of named."""
+    _, a = owners()
+    _, b = owners()
+    pc.claim("3.90", cwd=repo, me=a)
+    d = _edit_hook(repo, "sim/maps/h.py", b["pid"], "default")
+    assert d and d["permissionDecision"] == "ask" and "3.90" in d["permissionDecisionReason"]
+
+
+def test_review_an_unreadable_process_list_frees_no_claim(repo, owners, monkeypatch):
+    """Code review: with `ps` empty every claim on this host read as dead,
+    so the gate failed open; now it holds them all."""
+    _, a = owners()
+    _, b = owners()
+    pc.claim("3.90.A", cwd=repo, me=a)
+    monkeypatch.setattr(pc, "processes", lambda: {})
+    out, _ = _push(repo, b)
+    assert any("brain/a.py" in x and "3.90.A" in x for x in out), out
