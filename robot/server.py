@@ -339,6 +339,11 @@ BATTERY_WHEELS_WAIT_S = 2.0
 # before calling the power button safe. A placeholder until 3.137.C measures a
 # real power-off on the board.
 SHUTDOWN_SETTLE_S = 30.0
+# 3.137.C: how long `powering_off` is reported before the command runs. On the
+# board `systemctl poweroff` killed this server ~20 ms after the request, so a
+# phone polling each second never saw the phase and showed "can't tell". Three
+# of its polls; a failed command is still reported after it (the server lives).
+POWEROFF_NOTICE_S = 3.0
 # The refusals a power-off level answers with (3.137): the brain ends its
 # mission on the first two; the third holds it for a reading at rest. 3.170's
 # never reaches the brain.
@@ -1223,6 +1228,7 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
         cmd = battery_cfg["poweroff_cmd"]
         if cmd:
             batt["poweroff_begun"] = True
+            time.sleep(POWEROFF_NOTICE_S)
             run_step("poweroff", cmd, t0)
         else:
             batt["shutdown"].append({"step": "poweroff", "t_s": round(time.monotonic() - t0, 3),

@@ -39,6 +39,12 @@ def ladder(**kw):
     return BatteryLadder(low_v=10.5, reserve_v=10.2, poweroff_v=10.0, reserve_max_s=120.0, **kw)
 
 
+@pytest.fixture(autouse=True)
+def _no_poweroff_notice(monkeypatch):
+    """3.137.C's notice window, zeroed here; one test pins it."""
+    monkeypatch.setattr(server, "POWEROFF_NOTICE_S", 0.0)
+
+
 def test_one_low_sample_never_fires():
     lad = ladder()
     assert lad.observe(10.10, 0.0, at_rest=True) is None

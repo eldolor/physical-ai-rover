@@ -25,6 +25,12 @@ WAIT_S = 10.0
 SECRET = "s" * 20
 
 
+@pytest.fixture(autouse=True)
+def _no_poweroff_notice(monkeypatch):
+    """3.137.C's notice window, zeroed here; one test pins it."""
+    monkeypatch.setattr(server, "POWEROFF_NOTICE_S", 0.0)
+
+
 @pytest.fixture
 def served(_battery_served, monkeypatch):  # noqa: F811
     """3.137's server: its power-off command is set, so the route needs a secret."""
@@ -161,6 +167,22 @@ def test_powering_off_is_marked_before_the_command_returns(monkeypatch):
     assert not any(s["step"] == "poweroff" for s in bat["batt"]["shutdown"])
     assert client.get("/battery", headers=secret).json()["ladder"]["request"]["phase"] == "powering_off"
     assert bat["batt"]["shutdown_done"].wait(WAIT_S)
+
+
+def test_powering_off_is_announced_before_the_command_runs(monkeypatch):
+    """3.137.C on the board: `systemctl poweroff` killed the server ~20 ms
+    after the request, so a phone polling each second never saw
+    `powering_off`. The phase is held for POWEROFF_NOTICE_S first."""
+    monkeypatch.setattr(server, "POWEROFF_NOTICE_S", 0.6)
+    client, bat = app_with(monkeypatch, "true", secret="s" * 20)
+    secret = {"x-app-secret": "s" * 20}
+    t0 = time.monotonic()
+    client.post("/power/shutdown", headers={**PERSON, **secret})
+    time.sleep(0.3)
+    assert client.get("/battery", headers=secret).json()["ladder"]["request"]["phase"] == "powering_off"
+    assert not any(s["step"] == "poweroff" for s in bat["batt"]["shutdown"])
+    assert bat["batt"]["shutdown_done"].wait(WAIT_S)
+    assert time.monotonic() - t0 >= 0.6
 
 
 def test_nothing_is_reported_before_anyone_asks(served):  # noqa: F811
