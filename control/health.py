@@ -147,6 +147,10 @@ def check_robot(url: str, secret=None, timeout=DEFAULT_TIMEOUT_S) -> dict:
             # 3.161: a person's no-go zones held. Description: where autonomy
             # may plan is a person's choice, not a fault.
             "nogo": body.get("nogo"),
+            # 3.222 amendment 8: the drop guard switched off for an attended
+            # test run (ROBOT_DEPTH_DROP=off). Description: a person's test
+            # setting, printed so it is never missed, not a release fault.
+            "depth_drop": (body.get("depth") or {}).get("drop"),
             # 3.34: the motor board's link. Description, not a verdict input:
             # a board goes quiet for reasons no release is to blame for (a
             # cable, a flat battery), and the body already refuses to drive

@@ -554,7 +554,7 @@ def test_factory_reads_the_mount(monkeypatch):
     made = {}
 
     class Cam:
-        def __init__(self, source, mount):
+        def __init__(self, source, mount, drop=True):
             made["mount"] = mount
 
     monkeypatch.setattr(oakd_depth, "DepthCamera", Cam)
@@ -594,7 +594,7 @@ def test_an_empty_yaml_mount_key_is_unset(monkeypatch):
     from robot import factory, oakd_depth
 
     made = {}
-    monkeypatch.setattr(oakd_depth, "DepthCamera", lambda source, mount: made.setdefault("m", mount))
+    monkeypatch.setattr(oakd_depth, "DepthCamera", lambda source, mount, drop=True: made.setdefault("m", mount))
     monkeypatch.setenv("ROBOT_DEPTH", "oakd")
     for env in ("DEPTH_HEIGHT_CM", "DEPTH_PITCH_DEG", "DEPTH_X_CM", "DEPTH_LATERAL_CM"):
         monkeypatch.delenv(env, raising=False)
@@ -748,7 +748,7 @@ def test_factory_passes_the_rate_and_decimation(monkeypatch):
 
     made = {}
     monkeypatch.setattr(oakd_depth, "DepthCamera",
-                        lambda source, mount: made.setdefault("source", source))
+                        lambda source, mount, drop=True: made.setdefault("source", source))
     monkeypatch.setenv("ROBOT_DEPTH", "oakd")
     monkeypatch.delenv("ROBOT_DEPTH_FPS", raising=False)
     monkeypatch.delenv("ROBOT_DEPTH_DECIMATE", raising=False)
@@ -801,7 +801,7 @@ def test_a_stride_the_decimation_does_not_divide_is_refused():
 def test_factory_refuses_a_rate_it_would_have_to_guess(monkeypatch, key, value):
     from robot import factory, oakd_depth
 
-    monkeypatch.setattr(oakd_depth, "DepthCamera", lambda source, mount: source)
+    monkeypatch.setattr(oakd_depth, "DepthCamera", lambda source, mount, drop=True: source)
     monkeypatch.setenv("ROBOT_DEPTH", "oakd")
     monkeypatch.delenv("ROBOT_DEPTH_FPS", raising=False)
     monkeypatch.delenv("ROBOT_DEPTH_DECIMATE", raising=False)
@@ -881,7 +881,7 @@ def test_factory_passes_the_align_and_refuses_an_unknown_one(monkeypatch):
 
     made = {}
     monkeypatch.setattr(oakd_depth, "DepthCamera",
-                        lambda source, mount: made.setdefault("source", source))
+                        lambda source, mount, drop=True: made.setdefault("source", source))
     monkeypatch.setenv("ROBOT_DEPTH", "oakd")
     monkeypatch.delenv("ROBOT_DEPTH_ALIGN", raising=False)
     factory._depth({"hardware": {"depth_align": "rectified_right"}})
@@ -911,7 +911,7 @@ def test_decimation_2_needs_rectified_right_and_is_refused_before_any_device(mon
     check_depth_setting(1, "right")
     made = {}
     monkeypatch.setattr(oakd_depth, "DepthCamera",
-                        lambda source, mount: made.setdefault("source", source))
+                        lambda source, mount, drop=True: made.setdefault("source", source))
     monkeypatch.setenv("ROBOT_DEPTH", "oakd")
     monkeypatch.delenv("ROBOT_DEPTH_FPS", raising=False)
     monkeypatch.setenv("ROBOT_DEPTH_DECIMATE", "2")
@@ -1086,3 +1086,108 @@ def test_a_drop_starting_inside_the_wedge_stops_the_guard():
     room, why = guard.clearance(+1, 17.0)
     gap = K1_MOUNT.x_cm + lip - 12.65
     assert room is not None and room <= max(0.5, gap - 17.0 + 2.5), (room, why)
+
+
+# -- amendment 8: the drop block off for attended K1-K3 runs
+
+def test_drop_off_publishes_the_band_and_no_drop_block_fresh_and_stale():
+    t = [0.0]
+    cam = DepthCamera(lambda: FakeSource([render()] * 3), monotonic=lambda: t[0], drop=False)
+    try:
+        assert _wait(lambda: cam.status()["frames"] >= 1)
+        fresh = cam.blocks()
+        assert set(fresh) == {"floor"} and cam.status()["drop"] == "off"
+        t[0] = 10.0                                   # stale
+        stale = cam.blocks()
+        assert set(stale) == {"floor"}
+        assert all(z["status"] == ZONE_UNUSABLE for z in stale["floor"]["zones"])
+    finally:
+        cam.close()
+
+
+def test_drop_off_switches_the_guard_off():
+    from robot.drop_guard import DropGuard
+
+    cam = DepthCamera(lambda: FakeSource([render()] * 3), drop=False)
+    try:
+        assert _wait(lambda: cam.status()["frames"] >= 1)
+        g = DropGuard(12.65, 11.55, 3.0)
+        assert g.update(object(), cam.blocks()) == "no_drop_sensor"
+        assert g.clearance(+1, 17.0) == (None, "no_drop_sensor")
+    finally:
+        cam.close()
+
+
+@pytest.mark.parametrize("value,drop", [(None, True), ("", True), ("on", True), ("OFF", False)])
+def test_factory_reads_robot_depth_drop_from_the_env_only(monkeypatch, value, drop):
+    from robot import factory, oakd_depth
+
+    made = {}
+
+    class Cam:
+        def __init__(self, source, mount, drop=True):
+            made["drop"] = drop
+
+    monkeypatch.setattr(oakd_depth, "DepthCamera", Cam)
+    monkeypatch.setenv("ROBOT_DEPTH", "oakd")
+    if value is None:
+        monkeypatch.delenv("ROBOT_DEPTH_DROP", raising=False)
+    else:
+        monkeypatch.setenv("ROBOT_DEPTH_DROP", value)
+    factory._depth({"hardware": {"depth_drop": "off"}})          # yaml never switches it
+    assert made["drop"] is drop
+
+
+def test_factory_refuses_an_unknown_robot_depth_drop(monkeypatch):
+    from robot import factory
+
+    monkeypatch.setenv("ROBOT_DEPTH", "oakd")
+    monkeypatch.setenv("ROBOT_DEPTH_DROP", "no")
+    with pytest.raises(ValueError, match="ROBOT_DEPTH_DROP"):
+        factory._depth({})
+
+
+def test_drop_on_is_todays_blocks():
+    cam = DepthCamera(lambda: FakeSource([render()] * 3))
+    try:
+        assert _wait(lambda: cam.status()["frames"] >= 1)
+        assert set(cam.blocks()) == {"floor", "drop"} and cam.status()["drop"] == "on"
+    finally:
+        cam.close()
+
+
+def test_drop_off_removes_a_bodys_own_drop_block():
+    """Review: the split simulator's body has a drop block of its own; off
+    must mean off on the merged grid too."""
+    class Sensors:
+        def get_depth_grid(self):
+            return {"rows": 1, "cols": 1, "zones": [], "drop": {"zones": [1]}}
+
+    class Off:
+        drop = False
+
+        def blocks(self):
+            return {"floor": {"zones": []}}
+
+    car, board = _car()
+    try:
+        car.sensors, car.depth = Sensors(), Off()
+        assert "drop" not in car.get_depth_grid()
+        car.depth.drop = True
+        assert "drop" in car.get_depth_grid()
+    finally:
+        car.depth = None
+        car.close()
+        board.close()
+
+
+def test_drop_off_without_a_depth_driver_is_refused(monkeypatch):
+    from robot import factory
+
+    monkeypatch.delenv("ROBOT_DEPTH", raising=False)
+    monkeypatch.setenv("ROBOT_DEPTH_DROP", "off")
+    with pytest.raises(ValueError, match="does nothing"):
+        factory._depth({})
+    monkeypatch.setenv("ROBOT_DEPTH_DROP", "of")
+    with pytest.raises(ValueError, match="ROBOT_DEPTH_DROP"):
+        factory._depth({})

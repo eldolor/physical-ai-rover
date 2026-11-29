@@ -1077,7 +1077,12 @@ class HardwareRobot(RobotInterface):
             return grid
         # 3.222: the camera's two blocks beside the body's grid. A stale
         # camera's are present with every zone unusable, never absent.
-        return {**grid, **self.depth.blocks()}
+        merged = {**grid, **self.depth.blocks()}
+        if not getattr(self.depth, "drop", True):
+            # Amendment 8: the drop guard off means off -- a body's own drop
+            # block (the split simulator's) must not switch it back on.
+            merged.pop("drop", None)
+        return merged
 
     def get_scan(self, max_range_m=None) -> dict:
         if self.lidar is not None:

@@ -642,8 +642,15 @@ class DepthCamera:
     def __init__(self, open_source: Callable[[], object], mount: Mount = Mount(),
                  tuning: Tuning = Tuning(), stale_s: float = STALE_S,
                  reopen_s: float = REOPEN_S, stall_s: Optional[float] = None,
-                 monotonic: Callable[[], float] = time.monotonic, name: str = "depth"):
+                 monotonic: Callable[[], float] = time.monotonic, name: str = "depth",
+                 drop: bool = True):
         self._open_source = open_source
+        # 3.222 amendment 8: `drop=False` publishes no drop block, so the drop
+        # guard reads `no_drop_sensor` (K1-K3 on glossy floor; env only).
+        self.drop = bool(drop)
+        if not self.drop:
+            logger.warning("%s: the drop block is OFF (ROBOT_DEPTH_DROP=off): no drop guard; "
+                           "attended test runs only (3.222 amendment 8)", name)
         self.mount, self.tuning = mount, tuning
         self.stale_s, self.reopen_s = stale_s, reopen_s
         self.stall_s = STALL_S if stall_s is None else stall_s
@@ -757,10 +764,13 @@ class DepthCamera:
         frame's, or every zone unusable when it is stale (never omitted)."""
         now = self._monotonic()
         with self._lock:
-            if self._fresh(now):
-                return self._blocks
-            reach = dict(self._reach)
-        return unusable_blocks(self.mount, **reach)
+            fresh = self._fresh(now)
+            blocks, reach = self._blocks, dict(self._reach)
+        if not fresh:
+            blocks = unusable_blocks(self.mount, **reach)
+        if not self.drop:
+            blocks = {"floor": blocks["floor"]}
+        return blocks
 
     def sensor_age_s(self) -> Optional[float]:
         """The frame's age, while it is fresh; None when stale -- its blocks
@@ -786,7 +796,8 @@ class DepthCamera:
                                    else round(self._compute_s * 1000.0, 1)),
                     "mount": {"height_cm": self.mount.height_cm, "pitch_deg": self.mount.pitch_deg,
                               "x_cm": self.mount.x_cm, "lateral_cm": self.mount.lateral_cm},
-                    "reader_tid": self._thread.native_id}
+                    "reader_tid": self._thread.native_id,
+                    "drop": "on" if self.drop else "off"}
 
     def close(self) -> None:
         self._running = False

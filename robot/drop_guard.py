@@ -28,7 +28,8 @@ on the dock. Cells are forgotten `FORGET_M` of travel after they were seen
 minute must not lose the strip under its bumper). A backend with no `drop`
 block reads `no_drop_sensor` and the guard is off: a real body without a
 depth driver (3.222's `robot/oakd_depth.py` publishes one, unusable when
-stale, so the guard stays on).
+stale, so the guard stays on), or one whose driver was told
+`ROBOT_DEPTH_DROP=off` for an attended test run (3.222 amendment 8).
 """
 
 from __future__ import annotations

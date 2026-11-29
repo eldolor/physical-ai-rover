@@ -69,7 +69,17 @@ def _depth(config: dict):
     supplies (the sim's, or unusable)."""
     hw = config.get("hardware") or {}
     kind = os.environ.get("ROBOT_DEPTH") or hw.get("depth")
+    # Amendment 8: the drop block off for attended K1-K3 runs; env only, never
+    # yaml, so a config file can never switch the drop guard off. Checked
+    # before anything else, so a typo never passes silently (review).
+    drop_raw = os.environ.get("ROBOT_DEPTH_DROP") or "on"
+    drop_got = drop_raw.strip().lower()
+    if drop_got not in ("on", "off"):
+        raise ValueError(f"ROBOT_DEPTH_DROP {drop_raw!r}: 'on' or 'off' (env only)")
     if not kind:
+        if drop_got == "off":
+            raise ValueError("ROBOT_DEPTH_DROP=off without ROBOT_DEPTH=oakd does nothing: "
+                             "there is no depth driver to switch")
         return None
     if kind != "oakd":
         raise ValueError(f"unknown depth camera {kind!r} (ROBOT_DEPTH / hardware.depth): "
@@ -101,7 +111,7 @@ def _depth(config: dict):
     align = str(setting("ROBOT_DEPTH_ALIGN", "depth_align", "right")).strip()
     check_depth_setting(decimation, align)      # amendment 5; refused, never guessed
     return DepthCamera(functools.partial(OakdSource, fps=fps, decimation=decimation, align=align),
-                       mount=mount)
+                       mount=mount, drop=drop_got == "on")
 
 
 def _close_all(*devices) -> None:
