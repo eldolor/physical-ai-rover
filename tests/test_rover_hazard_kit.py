@@ -327,7 +327,9 @@ def test_a_navigator_that_refuses_changes_nothing_else(caplog):
     agent.hazards.add(6.0, 5.0, agent.clock(), "camera", "sock")
     agent._update_hazards({"detections": []}, agent.clock())
     assert len(calls) == 2 and agent.hazard_nav_sends == 2
-    assert sum("nav2 not told" in m for m in caplog.messages) == 1
+    # Said once: the event (the log line beside it can be routed elsewhere
+    # by other tests' logging set-up under xdist).
+    assert sum(e["event"] == "hazard_nav_refused" for e in agent.events) == 1
 
 
 # ---------- the robot server (F5) ----------
