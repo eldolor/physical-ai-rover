@@ -613,7 +613,7 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
     # `GET /world/goal` reports so explore gives a refused goal up in seconds.
     ros_veto = VetoRun()
 
-    def refuse(reason: str, detail: str, driver: str):
+    def refuse(reason: str, detail: str, driver: str, halted: bool = True):
         """Record a refusal and answer with it.
 
         Every refusal carries a machine-readable `reason` as well as
@@ -633,8 +633,10 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
         state["last_stop_reason"] = state["last_refusal"]    # 3.164
         # R6's criterion 6: how often each collar acted, not only the last time.
         state["refusal_counts"][reason] = state["refusal_counts"].get(reason, 0) + 1
-        if driver == DRIVER_ROS and reason == "safety_distance":
-            ros_veto.note(state["last_refusal"]["at"], detail)    # 3.245
+        if driver == DRIVER_ROS and reason == "safety_distance" and halted:
+            # 3.245: only a twist the vet stopped outright; one it only slowed
+            # or scaled (a pivot near a wall) is still moving (review).
+            ros_veto.note(state["last_refusal"]["at"], detail)
         logger.warning(f"refused ({reason}) for {driver}: {detail}")
         return {"executed": False, "reason": reason, "detail": detail}
 
@@ -1343,7 +1345,8 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
                         last_ref = state["last_refusal"]
                         if not (last_ref and last_ref["reason"] == "safety_distance"
                                 and last_ref["at"] >= state["last_command_at"]):
-                            refuse("safety_distance", reason, state["driver"] or DRIVER_UNKNOWN)
+                            refuse("safety_distance", reason, state["driver"] or DRIVER_UNKNOWN,
+                                   halted=not (new_left or new_right))
                     robot.advance(dt)
             except Exception:  # noqa: BLE001 -- the loop must outlive one bad tick
                 logger.exception("wheel loop tick failed")
@@ -1960,7 +1963,7 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
             wedged = driver == DRIVER_ROS and wedge.wheel(now, req.left_rad_s,
                                                           req.right_rad_s, reason)
         if reason:
-            refuse("safety_distance", reason, driver)
+            refuse("safety_distance", reason, driver, halted=not (left or right))
         if wedged:
             threading.Thread(target=mark_wedge, daemon=True, name="keepout").start()
         return {"executed": True, "driver": driver,
@@ -2520,6 +2523,7 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
             latch = goal_stop["autonomy_stopped"]
         world = _goals()
         now = time.monotonic()
+        ros_veto.reset()        # 3.245: a new goal's refusals are its own
         person = (x_driver or "").strip()
         # 3.84: explore names itself (`brain`); after a person's Stop its
         # goals are refused by name. A goal naming no one keeps 3.23's rank
@@ -2672,7 +2676,8 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
         # 3.245: while the safety is refusing nav2's twists, say for how long
         # (read-only: it vetoes nothing). Absent when it is not.
         vetoed = ros_veto.snapshot(time.monotonic())
-        if vetoed is not None and isinstance(reply, dict):
+        goal = reply.get("goal") if isinstance(reply, dict) else None
+        if vetoed is not None and isinstance(goal, dict) and goal.get("state") == "active":
             reply = {**reply, "vetoed": vetoed}
         return reply
 
@@ -2680,6 +2685,7 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
     def world_goal_cancel():
         # 3.145: a cancel keeps the brain's lease -- one nav2 refused or that
         # failed must not free its goal; the navigator's close releases it.
+        ros_veto.reset()        # 3.245: the next goal's refusals are its own
         return _bridge_call(_goals().cancel_goal)
 
     @app.post(prefix + "/world/remap", dependencies=[Depends(require_secret)])

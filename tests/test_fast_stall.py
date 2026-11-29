@@ -160,6 +160,7 @@ def test_source_tags_read_as_the_server_writes_them():
     assert source_tag("turn left clamped: a corner would come within 1.0cm < 1.3cm "
                       "(scan_footprint)") == "scan_footprint"
     assert source_tag("no tag here") is None
+    assert source_tag("forward clamped: 0.5cm <= 20cm (floor_band); pivot (pivot_guard)") == "floor_band"
 
 
 FWD = 0.1 / WHEEL_RADIUS_M
@@ -175,25 +176,36 @@ def rig(monkeypatch):
         yield client
 
 
-def _hold(client, seconds, driver):
-    end = time.monotonic() + seconds
+def _hold(client, seconds, driver, reach_s=8.0):
+    """Forward at 20 Hz until the first refusal (the wall, at most `reach_s`),
+    then `seconds` more (review: not a fixed span that must include both)."""
+    end, refused = time.monotonic() + reach_s, False
     while time.monotonic() < end:
-        client.post("/wheels", json={"left_rad_s": FWD, "right_rad_s": FWD},
-                    headers={"x-driver": driver})
+        r = client.post("/wheels", json={"left_rad_s": FWD, "right_rad_s": FWD},
+                        headers={"x-driver": driver}).json()
+        if r.get("clamped") and not refused and not any(r["applied"].values()):
+            refused, end = True, time.monotonic() + seconds
         time.sleep(0.05)
+    return refused
 
 
 def _face_the_wall(client):
     # From the start (2.5, 2.5) face north: the wall's face is 1.5 cells away
     # (tests/test_wheels_command.py criterion 1).
     client.post("/action", json={"action": "LEFT", "angle": 90}, headers={"x-driver": "twin-dpad"})
+    # The D-pad's authority lapses on silence (the watchdog's timeout).
+    lapse = client.get("/health").json()["watchdog_timeout_s"]
+    end = time.monotonic() + lapse + 2.0
+    while client.get("/health").json().get("authority_holder") and time.monotonic() < end:
+        time.sleep(0.1)
 
 
 def test_c2_nav2_held_against_a_wall_reads_as_vetoed_on_the_goal_route(rig):
     client = rig
     _face_the_wall(client)
+    assert client.post("/world/goal", json={"x_m": 2.0, "y_m": 1.0}).json()["accepted"]
     assert "vetoed" not in client.get("/world/goal").json()
-    _hold(client, 7.0, "ros")                # drives up to the wall, then refused
+    assert _hold(client, VETO_STALL_S + 0.5, "ros")    # up to the wall, then refused
     reply = client.get("/world/goal").json()
     assert "vetoed" in reply, client.get("/health").json()["last_refusal"]
     assert reply["vetoed"]["for_s"] >= VETO_STALL_S and reply["vetoed"]["n"] >= 20
@@ -201,9 +213,47 @@ def test_c2_nav2_held_against_a_wall_reads_as_vetoed_on_the_goal_route(rig):
     assert "vetoed" not in client.get("/world/goal").json()
 
 
+def test_c2b_a_new_goal_or_a_cancel_drops_the_old_run(rig):
+    client = rig
+    _face_the_wall(client)
+    assert client.post("/world/goal", json={"x_m": 2.0, "y_m": 1.0}).json()["accepted"]
+    assert _hold(client, 1.5, "ros")
+    assert "vetoed" in client.get("/world/goal").json()
+    client.delete("/world/goal")
+    assert client.post("/world/goal", json={"x_m": 2.0, "y_m": 1.5}).json()["accepted"]
+    assert "vetoed" not in client.get("/world/goal").json()
+
+
 def test_c2b_another_drivers_refusals_never_start_a_run(rig):
     client = rig
     _face_the_wall(client)
-    _hold(client, 7.0, "twin-dpad")
-    assert client.get("/health").json()["last_refusal"]["reason"] in ("safety_distance", "watchdog")
+    assert client.post("/world/goal", json={"x_m": 2.0, "y_m": 1.0}).json()["accepted"]
+    assert _hold(client, VETO_STALL_S + 0.5, "twin-dpad")
+    last = client.get("/health").json()["last_refusal"]
+    assert last["reason"] == "safety_distance" and last["driver"] == "twin-dpad", last
     assert "vetoed" not in client.get("/world/goal").json()
+
+
+def test_c2b_no_live_goal_carries_no_vetoed(rig):
+    client = rig
+    _face_the_wall(client)
+    assert _hold(client, 1.5, "ros")
+    assert "vetoed" not in client.get("/world/goal").json()
+
+
+def test_c2b_out_of_order_stamps_stay_one_run():
+    run = VetoRun()
+    run.note(10.001, "a (floor_band)")
+    run.note(10.000, "b (floor_band)")      # the other thread's older stamp, landing second
+    run.note(10.050, "c (floor_band)")
+    snap = run.snapshot(10.06)
+    assert snap["n"] == 3 and snap["for_s"] == pytest.approx(0.05, abs=0.001)
+
+
+def test_c1b_a_new_goal_does_not_inherit_the_last_goals_run():
+    """A run older than the goal (3.5 s at its first poll) counts only from
+    the goal's own send (review)."""
+    grid, nav, agent = _agent(veto_from=-3.5)
+    ended = _run_goal(grid, agent)
+    assert ended[0]["state"] == "stalled"
+    assert ended[0]["seconds"] >= VETO_STALL_S - 0.5, ended[0]

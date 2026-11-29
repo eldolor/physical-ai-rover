@@ -19,15 +19,16 @@ from typing import Optional
 
 VETO_GAP_S = 1.0    # quiet longer than this: the run is over (twists come at ~20 Hz)
 
-_TAG = re.compile(r"\(([a-z_]+)(?: \([a-z_]+\))?\)\s*$")
+_TAG = re.compile(r"\(([a-z_]+)[ )]")
 
 
 def source_tag(detail: str) -> Optional[str]:
-    """The refusal's source tag, the last `(name)` of its prose:
+    """The refusal's source tag, the first `(name)` of its prose (a later
+    clause, a pivot's, is not what stopped the move):
     "forward clamped: 0.5cm <= 20cm (floor_band)" -> "floor_band";
     "rear clearance=0.0cm < min=20cm (scan_footprint (retrace))" ->
     "scan_footprint". None when it has none."""
-    m = _TAG.search(detail or "")
+    m = _TAG.search((detail or "") + " ")
     return m.group(1) if m else None
 
 
@@ -43,11 +44,20 @@ class VetoRun:
     def note(self, t: float, detail: str = "") -> None:
         """One refusal of nav2's motion at monotonic time `t`."""
         with self._lock:
-            if self._last is None or t - self._last > self.gap_s or t < self._last:
+            if self._last is None or t - self._last > self.gap_s:
                 self._start, self._n = t, 0
-            self._last = t
+            # Two threads refuse, each reading the clock before this lock: an
+            # older stamp landing second is the same run (review), not a new one.
+            self._last = t if self._last is None else max(self._last, t)
+            self._start = min(self._start, t)
             self._n += 1
             self._source = source_tag(detail) or self._source
+
+    def reset(self) -> None:
+        """A goal sent or cancelled: refusals before it were not its own."""
+        with self._lock:
+            self._start = self._last = self._source = None
+            self._n = 0
 
     def snapshot(self, now: float) -> Optional[dict]:
         """The live run as `GET /world/goal` reports it, or None when there

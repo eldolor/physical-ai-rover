@@ -121,6 +121,9 @@ STALL_M = 0.15
 # progress meanwhile, is stalled at once -- the 20 s above was the only
 # signal, and the Rover sat against a stair for it (the 2026-11-29 test day).
 VETO_STALL_S = 3.0
+# A run whose start (now - age_s - for_s) moved by more than this is a new
+# one: over the server's 1 s gap plus a poll's jitter (review).
+VETO_RESTART_S = 2.5
 # 3.85: the escape's FORWARD is queued only with this much to gain.
 FORWARD_GAIN_CM = 5.0
 # Escapes tried before a search may conclude, while boxed in.
@@ -2313,28 +2316,34 @@ class ExploreAgent(MissionAgent):
 
     def _vetoed_stall(self, pose: dict, now: float) -> bool:
         """3.245: the robot server has been refusing nav2's twists for
-        VETO_STALL_S (one unbroken run), and the robot has not made STALL_M
-        of progress since this tick first saw that run. A new run (its start
-        moved by more than a second) starts the progress check again; no run,
-        an unusable pose or an unreadable `for_s` decides nothing."""
+        VETO_STALL_S (one unbroken run, counted from no earlier than this
+        goal's send), and the robot has not made STALL_M of progress since
+        the run began or it last moved. A new run (its start moved by more
+        than VETO_RESTART_S) starts the check again; no run, an unusable pose
+        or an unreadable `for_s` decides nothing."""
         g = self._goal
         v = g.get("vetoed")
         try:
             for_s = float(v["for_s"]) if v else None
-        except (KeyError, TypeError, ValueError):
+            age_s = float(v.get("age_s") or 0.0) if v else 0.0
+        except (AttributeError, KeyError, TypeError, ValueError):
             for_s = None
-        if for_s is None or not math.isfinite(for_s) or not pose.get("usable"):
+        if (for_s is None or not math.isfinite(for_s) or not math.isfinite(age_s)
+                or not pose.get("usable")):
             g.pop("veto_anchor", None)
             return False
-        start = now - for_s
-        # (x, y, the run's start, since when it has made no progress)
+        start = now - age_s - for_s
+        # (x, y, the run's start, since when it has made no progress). Never
+        # before this goal was sent: a run older than the goal is not its
+        # own (review: a goal sent within a second of the last one's refusals).
         anchor = g.get("veto_anchor")
-        if anchor is None or abs(anchor[2] - start) > 1.0:
-            anchor = g["veto_anchor"] = (pose["x_m"], pose["y_m"], start, start)
+        if anchor is None or abs(anchor[2] - start) > VETO_RESTART_S:
+            since = max(start, g.get("sent_at", start))
+            anchor = g["veto_anchor"] = (pose["x_m"], pose["y_m"], start, since)
         if math.hypot(pose["x_m"] - anchor[0], pose["y_m"] - anchor[1]) >= STALL_M:
             g["veto_anchor"] = (pose["x_m"], pose["y_m"], anchor[2], now)   # it moved: from here
             return False
-        if for_s < VETO_STALL_S or now - anchor[3] < VETO_STALL_S:
+        if now - anchor[3] < VETO_STALL_S:
             return False
         g["veto_why"] = f"refused {for_s:.1f} s ({v.get('source') or 'safety'})"
         self._event("veto_stall", for_s=round(for_s, 2), source=v.get("source"),
