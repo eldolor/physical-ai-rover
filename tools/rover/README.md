@@ -15,9 +15,31 @@ The day's order and the checks around these tools: `docs/hardware/ROVER-ARRIVAL-
 | L0.4 | `python -m tools.rover.dump_firmware --check`, then `--port /dev/ttyTHS1 [--before no_reset]` | esptool on the board. On the 40-pin UART: hold BOOT, tap EN. Reads only; check `esptool --help` still takes `read_flash`, `--before no_reset` (not tried against a real esptool). The image stays in `~/rover-firmware/` |
 | L0.8 | `python -m tools.rover.camera_check --device /dev/videoN --seconds 620` | Each camera in turn, 10 minutes, beside the running stack with the stack's own camera unset (this tool opens the device itself) |
 
-**Test day (3.240), from the desktop, not the Jetson:** `python -m tools.rover.test_day board --check`, then
-`board [--with-kit]`, and `putback` at the end; `rehearse [--with-kit]` runs the same keys here on the
-fakes first. The user's checklist: `docs/plans/ros-alignment/3.240-rover-test-day.md`.
+## Test day (3.240): `test_day.py`, from the DESKTOP, not the Jetson
+
+`python -m tools.rover.test_day board --check [--with-kit]`, then `board [--with-kit]`, and
+`putback` at the end; `rehearse [--with-kit] [--ros IMAGE]` runs the same keys here on the fakes
+first. The user's checklist: `docs/plans/ros-alignment/3.240-rover-test-day.md`.
+
+It is the hand routine of 3.218.B, 3.229.B and 3.228.C as one command. `board` takes the board
+lock (`tools/jetson/board_lock.py`) for the day (`hold --max` 8 h), writes what it found to
+`~/.picar-testday.json` on the board before its first change, fetches the revision into
+`~/vision-picar` from a git bundle (skipped when the board has it; incremental only from an
+ancestor) under `refs/picar/testday`, never the board's `dev`, checks the service worktree out
+detached, and puts the hardware keys in a `/run` drop-in on `picar-stack` (a reboot drops it, so a
+reboot alone returns sim mode). It starts the ROS container with no restart policy, then requires
+both servers' `/health` at the bundled revision and the robot in the asked mode. Any failure after
+the first change, a Ctrl-C included, runs `putback`, which restores the state file's revision
+(unless `--keep-code`) and units, removes the drop-in and container, and releases the lock, even
+when the put-back itself fails. `putback` run alone takes the lock first. A running ROS container
+other than its own is refused: on host networking it holds :8090. `--check` only reads. A
+`--with-kit` key is sent only when the code that reads it is in that revision (`git grep -w`),
+since a key nothing reads would be ignored without a word. `rehearse` runs under the desktop lock
+(shared), drops the device keys, and has no ROS unless `--ros IMAGE`.
+
+Tests: `tests/test_rover_test_day.py` (24, a fake board and a scratch repository for the bundle:
+the order, the put-back on failure, the refusals, the kit's probe) and
+`tests/test_rover_rehearsal_live.py` (the rehearsal for real, ~30 s, on `SLOW_FILES`).
 
 Dry-run on the fakes by `tests/test_rover_tools.py`. `board_compare` reads
 the fake's real output as its reference, so the two cannot drift apart.
