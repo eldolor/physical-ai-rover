@@ -241,6 +241,18 @@ smoke (2026-11-01, F13 only, not scored) is in `board/smoke/`.
 
 ## Runs
 
+### 2026-11-29, 3.222 C: K4 blind range and K5 dropout, `dev` `9993d8e6` -- K5 met, K4 recorded
+
+The user's hands, no motion; the Rover on bare floor; 15 fps, decimation 1,
+mount 13.7 cm / 2.9 deg down (amendment 3's floor fit, two runs agree);
+the VLM up (the hold ended early). K4, last mark (past the bumper) where
+each still read in the band: 5 cm box 8 in (20.3 cm), folded sock 6 in
+(15.2 cm), flat cable never; bare floor from 24.7 cm. Ranges read 2.3-7
+cm farther than the tape. The band's reach is 40.1 cm under the pitched
+mount (a geometry finding, 3.222 Status). K5: lens covered ~20 s, no
+column `no_target`; USB unplugged, every zone unusable 0.50 s after the
+last frame (bar 0.5), both blocks present; replugged, reopened by itself.
+
 ### 2026-11-29, 3.222 C amendment 2: K6 and K7 at 15 fps, `dev` `9993d8e6` -- both met
 
 Worktree from a git bundle; the board up 8 min; `picar-stack` and
