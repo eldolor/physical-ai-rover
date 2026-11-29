@@ -5,10 +5,10 @@ the instruments for C's criteria, run on the Jetson under the board lock.
 None moves the Rover except `approach` (K1), which drives it.
 
     python evaluations/oakd-3222/oakd_bench.py decim [--fps 15]
-    python evaluations/oakd-3222/oakd_bench.py age   [--fps 15] [--decimate 2] [--seconds 120]
-    python evaluations/oakd-3222/oakd_bench.py cost  [--fps 15] [--decimate 2] [--seconds 600] [--port 11220]
-    python evaluations/oakd-3222/oakd_bench.py plane [--fps 15] [--decimate 2]
-    python evaluations/oakd-3222/oakd_bench.py watch [--fps 15] [--decimate 2]
+    python evaluations/oakd-3222/oakd_bench.py age   [--fps 15] [--decimate 1] [--align right] [--seconds 120]
+    python evaluations/oakd-3222/oakd_bench.py cost  [--fps 15] [--decimate 1] [--align right] [--seconds 600] [--port 11220]
+    python evaluations/oakd-3222/oakd_bench.py plane [--fps 15] [--decimate 1] [--align right]
+    python evaluations/oakd-3222/oakd_bench.py watch [--fps 15] [--decimate 1] [--align right]
     python evaluations/oakd-3222/oakd_bench.py record --name k2-wood [--url http://127.0.0.1:8000]
     python evaluations/oakd-3222/oakd_bench.py approach [--speed 0.2] [--max-m 2.0]   # MOVES
 
@@ -124,8 +124,8 @@ def cmd_decim(args) -> int:
     decimation 1 and at 2, compared with the full frame's (0, 0) and (1, 1)
     pixels of every 2x2 block."""
     import numpy as np
-    full = _median_frame(1, args.fps, align=args.align)
-    half = _median_frame(2, args.fps, align=args.align)
+    full = _median_frame(1, args.fps, align="rectified_right")   # 2 needs it (amendment 5)
+    half = _median_frame(2, args.fps, align="rectified_right")
     out = {"full_shape": list(full.shape), "half_shape": list(half.shape)}
     if half.shape != full[::2, ::2].shape:
         out["verdict"] = "the device ignored the decimation: use --decimate 1 / ROBOT_DEPTH_DECIMATE=1"
@@ -336,7 +336,8 @@ def _arm(args, depth: bool) -> dict:
                SIM_SENSORS_URL=f"http://127.0.0.1:{base + 1},http://127.0.0.1:{base + 2}",
                SIM_BODY_SHM=f"picar_sim_body_oakd_{base}", PYTHONPATH=str(ROOT))
     for k in ("ROBOT_SERIAL", "ROBOT_COMMAND_URL", "ROBOT_LIDAR", "ROBOT_CAMERA",
-              "APP_SHARED_SECRET", "ROBOT_DEPTH", "ROBOT_DEPTH_FPS", "ROBOT_DEPTH_DECIMATE"):
+              "APP_SHARED_SECRET", "ROBOT_DEPTH", "ROBOT_DEPTH_FPS", "ROBOT_DEPTH_DECIMATE",
+              "ROBOT_DEPTH_ALIGN"):
         env.pop(k, None)
     if depth:
         env.update(ROBOT_DEPTH="oakd", ROBOT_DEPTH_FPS=str(args.fps),
@@ -575,7 +576,7 @@ def main(argv=None) -> int:
     ap.add_argument("what", choices=["age", "cost", "plane", "watch", "record", "approach",
                                        "decim"])
     ap.add_argument("--fps", type=float, default=15.0)
-    ap.add_argument("--decimate", type=int, default=2, choices=[1, 2])
+    ap.add_argument("--decimate", type=int, default=1, choices=[1, 2])   # 2 needs --align rectified_right
     ap.add_argument("--align", default="right", choices=["right", "rectified_right"])   # amendment 5
     ap.add_argument("--seconds", type=float, default=None)
     ap.add_argument("--port", type=int, default=11220)

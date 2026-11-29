@@ -71,6 +71,20 @@ MAX_RANGE_CM = 150.0
 DROP_FAR_CM = 100.0
 ALIGNS = ("right", "rectified_right")   # OakdSource(align=): 3.222 amendment 5
 
+
+def check_depth_setting(decimation, align) -> None:
+    """Refuse a decimation or align the driver cannot honour, before any
+    device opens. Decimation 2 with `right` was the default until amendment
+    5's review: depthai sends full-size frames there against halved
+    intrinsics, so every frame was refused and the band never read."""
+    if decimation not in (1, 2):
+        raise ValueError(f"depth decimation {decimation!r}: 1 or 2")
+    if align not in ALIGNS:
+        raise ValueError(f"depth align {align!r}: one of {sorted(ALIGNS)}")
+    if decimation == 2 and align == "right":
+        raise ValueError("depth decimation 2 needs align rectified_right: aligned to the "
+                         "right camera depthai sends full-size frames (3.222 amendment 5)")
+
 STALE_S = 0.5               # K5: unusable within 0.5 s
 REOPEN_S = 2.0
 STALL_S = 2.0               # nothing from an open device this long: reopen it
@@ -649,23 +663,26 @@ class DepthCamera:
 class OakdSource:
     """The OAK-D Lite through depthai 2.x: the mono pair at `resolution`,
     extended disparity (3.74 B4), left-right check, a 7x7 median, depth
-    aligned to the right camera, `fps` frames a second, decimated on the
-    device by `decimation` (pixel skipping: the pixels the host stride took
-    before, a quarter of the bytes; 3.222 amendment 2). 15 fps: at 10 the
+    aligned to the right camera (`align="right"`, `CAM_C`) or to the
+    rectified right frame (`"rectified_right"`, amendment 5), `fps` frames a
+    second. `decimation` 2 asks the device to decimate (pixel skipping,
+    amendment 2); it holds only under `rectified_right` (aligned to a camera
+    socket, depthai scales the depth back to full size), so 2 with `right`
+    is refused. On the board (amendment 5) neither met its bars: the
+    device's decimated pixels agree with the host stride's at 77.5% (bar 90)
+    and the raw intrinsics put the rectified floor 0.56 deg off (bar 0.5),
+    so `right` with 1 is the setting. 15 fps: at 10 the
     band's age at the vet failed K7 (p95 155.6 ms), and at 15 the
     2026-11-27 geometry cost 29% of a core, past K6. The frame's timestamp
     is the device's, synced by depthai to the host's steady clock
     (`time.monotonic()` on Linux)."""
 
     def __init__(self, resolution: str = "THE_480_P", fps: float = 15.0,
-                 device_id: Optional[str] = None, decimation: int = 2,
+                 device_id: Optional[str] = None, decimation: int = 1,
                  align: str = "right"):
+        check_depth_setting(decimation, align)
         import depthai as dai
 
-        if decimation not in (1, 2):
-            raise ValueError(f"depth decimation {decimation!r}: 1 or 2")
-        if align not in ALIGNS:
-            raise ValueError(f"depth align {align!r}: one of {sorted(ALIGNS)}")
         self.align = align
         self._dai = dai
         self.decimation = decimation

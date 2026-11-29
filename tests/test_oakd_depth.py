@@ -705,7 +705,7 @@ def test_factory_passes_the_rate_and_decimation(monkeypatch):
     monkeypatch.delenv("ROBOT_DEPTH_DECIMATE", raising=False)
     monkeypatch.delenv("ROBOT_DEPTH_ALIGN", raising=False)
     factory._depth({"hardware": {}})
-    assert made.pop("source").keywords == {"fps": 15.0, "decimation": 2, "align": "right"}
+    assert made.pop("source").keywords == {"fps": 15.0, "decimation": 1, "align": "right"}
     monkeypatch.setenv("ROBOT_DEPTH_FPS", "12")
     monkeypatch.setenv("ROBOT_DEPTH_DECIMATE", "1")
     factory._depth({"hardware": {"depth_fps": 10}})
@@ -714,7 +714,7 @@ def test_factory_passes_the_rate_and_decimation(monkeypatch):
     factory._depth({"hardware": {"depth_fps": 10}})
     assert made.pop("source").keywords["fps"] == 10.0
     for env, bad in (("ROBOT_DEPTH_FPS", "0"), ("ROBOT_DEPTH_FPS", "nan"),
-                     ("ROBOT_DEPTH_DECIMATE", "4")):
+                     ("ROBOT_DEPTH_DECIMATE", "4"), ("ROBOT_DEPTH_DECIMATE", "2")):
         monkeypatch.setenv(env, bad)
         with pytest.raises(ValueError):
             factory._depth({"hardware": {}})
@@ -844,3 +844,28 @@ def test_factory_passes_the_align_and_refuses_an_unknown_one(monkeypatch):
         monkeypatch.setenv("ROBOT_DEPTH_ALIGN", bad)
         with pytest.raises(ValueError):
             factory._depth({"hardware": {}})
+
+
+def test_decimation_2_needs_rectified_right_and_is_refused_before_any_device(monkeypatch):
+    """Amendment 5's review (both reviewers): decimation 2 with `right` was the
+    default, and depthai sends full-size frames there against halved
+    intrinsics, so every frame was refused. Now refused at build; no depthai
+    needed to refuse it."""
+    from robot import factory, oakd_depth
+    from robot.oakd_depth import OakdSource, check_depth_setting
+
+    with pytest.raises(ValueError, match="rectified_right"):
+        OakdSource(decimation=2, align="right")
+    with pytest.raises(ValueError):
+        OakdSource(align="CAM_C")
+    check_depth_setting(2, "rectified_right")
+    check_depth_setting(1, "right")
+    made = {}
+    monkeypatch.setattr(oakd_depth, "DepthCamera",
+                        lambda source, mount: made.setdefault("source", source))
+    monkeypatch.setenv("ROBOT_DEPTH", "oakd")
+    monkeypatch.delenv("ROBOT_DEPTH_FPS", raising=False)
+    monkeypatch.setenv("ROBOT_DEPTH_DECIMATE", "2")
+    monkeypatch.setenv("ROBOT_DEPTH_ALIGN", "rectified_right")
+    factory._depth({"hardware": {}})
+    assert made["source"].keywords == {"fps": 15.0, "decimation": 2, "align": "rectified_right"}

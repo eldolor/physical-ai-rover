@@ -74,7 +74,7 @@ def _depth(config: dict):
     if kind != "oakd":
         raise ValueError(f"unknown depth camera {kind!r} (ROBOT_DEPTH / hardware.depth): "
                          "the one driver is 'oakd'")
-    from robot.oakd_depth import ALIGNS, DepthCamera, Mount, OakdSource
+    from robot.oakd_depth import DepthCamera, Mount, OakdSource, check_depth_setting
 
     given = hw.get("depth_mount") or {}
     fields = {"height_cm": "DEPTH_HEIGHT_CM", "pitch_deg": "DEPTH_PITCH_DEG",
@@ -89,7 +89,7 @@ def _depth(config: dict):
         return default if got is None or got == "" else got
 
     fps_got = setting("ROBOT_DEPTH_FPS", "depth_fps", 15.0)
-    dec_got = setting("ROBOT_DEPTH_DECIMATE", "depth_decimate", 2)
+    dec_got = setting("ROBOT_DEPTH_DECIMATE", "depth_decimate", 1)   # amendment 5: 2 needs rectified_right
     try:
         fps = float(fps_got)
         decimation = {"1": 1, "2": 2}[str(dec_got).strip()]   # 1.9, 2.0 or true are refused
@@ -99,8 +99,7 @@ def _depth(config: dict):
         raise ValueError(f"unusable depth rate: fps {fps_got!r} (1-30), "
                          f"decimation {dec_got!r} (1 or 2)")
     align = str(setting("ROBOT_DEPTH_ALIGN", "depth_align", "right")).strip()
-    if align not in ALIGNS:                    # amendment 5; refused, never guessed
-        raise ValueError(f"unusable depth align {align!r}: one of {sorted(ALIGNS)}")
+    check_depth_setting(decimation, align)      # amendment 5; refused, never guessed
     return DepthCamera(functools.partial(OakdSource, fps=fps, decimation=decimation, align=align),
                        mount=mount)
 
