@@ -106,7 +106,7 @@ section's own file has the numbers, failed criteria and review rounds.
   `watchdog.trip` (a brain silent for 0.8 x `tick_timeout_s` mid-mission, kept
   until the next Start); live 30/30 hangs, 0 trips in 20 ends. The twin's rows
   are not yet deployed.
-* 3.170: Settings' Shut down (`POST /power/shutdown`: a person's Stop, then 3.137's power-off, once; 403 with no secret wherever it could really power off); stub only so far, 3.137.C owes the polkit rule and `shutdown_steps`; not deployed.
+* 3.170: Settings' Shut down (`POST /power/shutdown`: a person's Stop, then 3.137's power-off, once; 403 with no secret wherever it could really power off); on the board a real power-off since 3.137.C (below).
 * 3.171: a local brain's non-zero `/wheels` obeys the ladder (Power-off, Reserve, a check); the brain closes its mission (`POST /autonomy/mission-closed`), so a lost final `/stop` is no false trip; live 10/10 each, a control with the close lost too trips 3/3.
 * 3.163.B: schedules (`control/scheduler.py`, Settings' Schedules, Home's next run); a start never lifts a Stop (`/autonomy/resume {"lift": false}`); off on a real robot (`schedules_on_robot`); an accelerated week: 15 of 15 on time and docked, 0 contacts, 6 of 6 skips with their reason; the sim charger needed 15 top-ups (the dock drifts, a limit for 3.156 and 3.163.C); not deployed.
 * 3.82, 3.84, 3.86, 3.97, 3.104: a person's Stop latches the brain out
@@ -118,6 +118,7 @@ section's own file has the numbers, failed criteria and review rounds.
   until a start; F6g/F7g met on the desktop and the board (10/10, 0.84-1.08 s; bar 1.1).
 * 3.141.B, E1: `_PivotRows`, `_ScanPoints` (the scan's points once per scan), the corridor in numpy; exactly dev's answers (`tests/vet_reference.py`). 3.144.A: no FORWARD without a usable scan
   (`ahead_not_observed`).
+* 3.137.C: the board's Shut down really powers it off (`BATTERY_POWEROFF_CMD` in `picar-stack.service`, a polkit rule for `picar`, no sim battery there, so only a person reaches it); the server says `powering_off` 3 s before the command (`POWEROFF_NOTICE_S`, a person's Shut down only), so the phone sees it; the twin keeps checking, then says "Now switch off the Rover" (grey "Powering off" / "Shut down" badge). Run 2: 7.1 s to the last journal line, 4.9 s past the last answer (settle 30 s). The board's journal is persistent since.
 * 3.137.A-B: the battery ladder (`robot/battery_ladder.py`; 10.5 / 10.2 /
   10.0 V, placeholders) and the twin's banner. 3.74.A-B: the floor band in series with the cone and
   corridor; gap: a creep or pivot can carry a sock inside its 14 cm blind
