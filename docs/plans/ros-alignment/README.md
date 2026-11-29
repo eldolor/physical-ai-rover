@@ -244,4 +244,5 @@ numbered 3.18 here. New sections: `python tools/plan_section.py new`
 | [3.240](3.240-rover-test-day.md) | Rover test day: one script and a rehearsal |
 | [3.241](3.241-claim-gate-open-steps.md) | The claim gate fences only files another session holds |
 | [3.242](3.242-cliff-sensors.md) | Cliff sensors: a hard drop stop at the bumper |
+| [3.243](3.243-stairs-nogo.md) | Stairs as a permanent no-go: kept with the map, a hard stop on every path |
 <!-- /sections -->
