@@ -61,7 +61,7 @@ def _banner(page, text, timeout=6000):
 
 
 def _not_safe(text):
-    assert "safe to press" not in text.lower(), text
+    assert "now switch off" not in text.lower(), text
 
 
 def test_an_operator_is_asked_first_and_cancel_sends_nothing(browser, twin_server):  # noqa: F811
@@ -133,7 +133,7 @@ def test_while_it_answers_it_is_not_safe(browser, twin_server):  # noqa: F811
     page, errors, posts = _page(browser, twin_server, answer=reply("stopping")["ladder"]["request"])
     _shut_down(page)
     _route_battery(page, reply("stopping"))
-    text = _banner(page, "don't press")
+    text = _banner(page, "don't switch the Rover off")
     _not_safe(text)
     assert not jargon_hits(text), text
     _battery_shot(page, "shutdown-stopping-390.png")
@@ -153,10 +153,16 @@ def test_quiet_after_the_power_off_waits_then_names_the_light(browser, twin_serv
     _route_battery(page, None)
     text = _banner(page, "wait")
     _not_safe(text)
-    text = _banner(page, "Safe to press", timeout=10000)
+    text = _banner(page, "Now switch off the Rover", timeout=10000)
     assert "light" in text and "can't see" in text, text
     assert not jargon_hits(text), text
+    # 3.137.C: after its own power-off, Settings says "Shut down", not an alarm.
+    sync_api.expect(page.locator("#connection-status .conn-status-label")).to_have_text(
+        "Shut down", timeout=3000)
     _battery_shot(page, "shutdown-safe-390.png")
+    page.click('.tab-btn[data-tab="home"]')
+    sync_api.expect(page.locator("#header-conn-text")).to_have_text("Shut down")
+    assert "quiet" not in (page.locator("#header-conn-dot").get_attribute("class") or "")
     assert not errors, errors
     page.context.close()
 
@@ -165,15 +171,15 @@ def test_a_reload_keeps_what_it_knew(browser, twin_server):  # noqa: F811
     page, errors, _ = _page(browser, twin_server, battery=reply("powering_off", settle_s=1.0))
     _banner(page, "Powering off")
     _route_battery(page, None)
-    _banner(page, "Safe to press", timeout=8000)
+    _banner(page, "Now switch off the Rover", timeout=8000)
     page.reload(wait_until="networkidle")
-    _banner(page, "Safe to press", timeout=8000)
+    _banner(page, "Now switch off the Rover", timeout=8000)
     page.context.close()
 
 
 def test_quiet_before_the_power_off_says_it_cannot_know(browser, twin_server):  # noqa: F811
     page, errors, _ = _page(browser, twin_server, battery=reply("stopping", settle_s=1.0))
-    _banner(page, "don't press")
+    _banner(page, "don't switch the Rover off")
     _route_battery(page, None)
     text = _banner(page, "Can't tell")
     assert "light" in text, text

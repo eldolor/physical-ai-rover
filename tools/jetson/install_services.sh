@@ -31,6 +31,22 @@ ngrok config check >/dev/null
 for unit in picar-stack picar-ngrok picar-local-vlm; do
   sudo install -m 644 "$HERE/systemd/$unit.service" "/etc/systemd/system/$unit.service"
 done
+# 3.137.C: the stack's user may run `systemctl poweroff` (approved by the
+# user 2026-11-01). polkit 0.106+ reads JavaScript rules; older (Ubuntu 22.04,
+# JetPack 6) reads .pkla files. Install the one this board reads, and remove
+# the other so a polkit upgrade cannot find two.
+PK_VER="$(pkaction --version 2>/dev/null | awk '{print $NF}')"
+PKLA=/etc/polkit-1/localauthority/50-local.d/50-picar-poweroff.pkla
+RULES=/etc/polkit-1/rules.d/50-picar-poweroff.rules
+if [ -n "$PK_VER" ] && [ "$(printf '%s\n0.106\n' "$PK_VER" | sort -V | head -1)" = "0.106" ]; then
+  sudo install -m 644 "$HERE/systemd/50-picar-poweroff.rules" "$RULES"
+  sudo rm -f "$PKLA"
+else
+  sudo install -d -m 755 "$(dirname "$PKLA")"
+  sudo install -m 644 "$HERE/systemd/50-picar-poweroff.pkla" "$PKLA"
+  sudo rm -f "$RULES"
+fi
+echo "polkit ${PK_VER:-unknown}: the stack's user may power the board off"
 sudo systemctl daemon-reload
 sudo systemctl enable picar-stack.service picar-ngrok.service
 sudo systemctl restart picar-stack.service picar-ngrok.service

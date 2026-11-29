@@ -1,0 +1,11 @@
+// 3.137.C (approved by the user 2026-11-01): the stack's user may power the
+// board off (the person's Shut down, 3.170; the battery ladder's Power-off,
+// 3.137) and nothing else. polkit 0.106 and later read this form from
+// /etc/polkit-1/rules.d/; older polkit (Ubuntu 22.04) reads the .pkla twin.
+polkit.addRule(function (action, subject) {
+  if (subject.user === "picar" &&
+      (action.id === "org.freedesktop.login1.power-off" ||
+       action.id === "org.freedesktop.login1.power-off-multiple-sessions")) {
+    return polkit.Result.YES;
+  }
+});

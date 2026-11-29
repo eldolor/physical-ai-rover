@@ -1,0 +1,13 @@
+# 3.137.C (approved by the user 2026-11-01): the stack's user may power the
+# board off (the person's Shut down, 3.170; the battery ladder's Power-off,
+# 3.137) and nothing else. polkit before 0.106 (Ubuntu 22.04 / JetPack 6)
+# reads this form from /etc/polkit-1/localauthority/50-local.d/;
+# install_services.sh installs it or the .rules twin, whichever the board's
+# polkit reads. The robot server's command is `systemctl poweroff`
+# (BATTERY_POWEROFF_CMD in picar-stack.service).
+[picar may power off]
+Identity=unix-user:picar
+Action=org.freedesktop.login1.power-off;org.freedesktop.login1.power-off-multiple-sessions
+ResultAny=yes
+ResultInactive=yes
+ResultActive=yes

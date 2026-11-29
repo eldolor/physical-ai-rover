@@ -10,6 +10,15 @@ WorkingDirectory=/home/picar/vision-picar-service
 # The stack does not wait for it: a VLM that is loading, down or killed
 # leaves the stack up, and the brain sends those questions to the cloud tier.
 Environment=LOCAL_VLM_URL=http://127.0.0.1:8005
+# 3.137.C (the user, 2026-11-29): the board's stack runs mode: sim, whose
+# power-off is otherwise the logged stub, so Settings' Shut down left the
+# Jetson on. This makes it a real power-off; the polkit rule
+# (50-picar-poweroff.*) lets user picar run it. Nothing else may: a sim
+# battery exists only under SIM_BATTERY_V, which this unit does not set, so
+# only a person's Shut down reaches it. systemd then stops every service in
+# order (the stack, the local VLM, Docker's ROS container), each within its
+# own stop timeout, so no shutdown steps are needed before it.
+Environment="BATTERY_POWEROFF_CMD=systemctl poweroff"
 ExecStart=/bin/bash service/tunnel/run.sh
 Restart=on-failure
 RestartSec=5

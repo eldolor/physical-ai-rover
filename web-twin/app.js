@@ -2347,9 +2347,13 @@ import { createLastSeen, lastSeenView } from "./js/last_seen.js";
       quiet = !!(state.connected && state.robotQuiet && !state.connecting);     // 3.232
       connected = state.connected && !state.robotQuiet;
       connecting = state.connecting && (!state.connected || state.robotQuiet);
-      label = quiet ? t("robot.quietLabel") : connected ? "Connected"
-        : connecting ? "Connecting\u2026" : "Not connected";
-      actionable = !connected && !connecting;
+      // 3.137.C: quiet after its own power-off is the expected end, in grey.
+      const off = shutdownCurrent();
+      const shutDown = quiet && !!off && off.phase === "powering_off";
+      if (shutDown) quiet = false;
+      label = shutDown ? t("robot.shutDownLabel") : quiet ? t("robot.quietLabel")
+        : connected ? "Connected" : connecting ? "Connecting\u2026" : "Not connected";
+      actionable = !connected && !connecting && !shutDown;
     } else {
       // Guide me and Robot view need one thing: somewhere to send the image.
       const hasVisionUrl = !!document.getElementById("cfg-url").value.trim();
@@ -3438,7 +3442,14 @@ import { createLastSeen, lastSeenView } from "./js/last_seen.js";
     // Settings' badge says "Not answering" only of a connected robot: when
     // connect() failed (a reload with the robot off), its own failure stays,
     // and nothing would put it back (Thermos). The stub card still counts.
-    if (state.robotQuiet && state.connected) {
+    const off = shutdownCurrent();
+    if (state.robotQuiet && state.connected && off && off.phase === "powering_off") {
+      // 3.137.C: quiet after its own power-off is the expected end, not an
+      // alarm; the banner says when to switch the Rover off.
+      setVoicedConnStatus(el, function () {
+        setConnStatus(el, "idle", t("robot.shutDownLabel"), t("robot.shutDownDetail"));
+      });
+    } else if (state.robotQuiet && state.connected) {
       const when = robotHeardWhen();
       setVoicedConnStatus(el, function () {
         setConnStatus(el, "err", t("robot.quietLabel"),

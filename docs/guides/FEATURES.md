@@ -1198,12 +1198,17 @@ shutdown, so Settings has a **Shut down** button that needs only the robot, not
 the brain. It asks first, naming any search it would end. Then the banner says
 how far it got, on every tab and across a reload:
 
-* **Don't press the power button yet** -- it is stopping and saving, or
-  powering off.
-* **Powering off: wait N s** -- the robot has gone quiet, as expected.
-* **Safe to press the power button once the light is out** -- it finished and
-  went quiet. The phone cannot see the power, and a lost connection looks the
+* **Don't switch the Rover off yet** -- it is stopping and saving, or its
+  computer is powering off. The page keeps checking (every second).
+* **Almost off: wait N s** -- the robot's computer has stopped answering, as
+  expected; the page gives it `settle_s` more.
+* **The robot's computer is off. Now switch off the Rover** -- it finished and
+  stayed quiet. The phone cannot see the power, and a lost connection looks the
   same, so the light on the robot's computer has the last word.
+
+On the board this needs 3.137.C: its stack runs in simulator mode, whose
+power-off was the stub until `picar-stack.service` set a real `systemctl
+poweroff` (allowed to the stack's user alone by a polkit rule).
 * **Can't tell if the robot has shut down** -- the connection dropped before the
   power-off began.
 * **The robot couldn't power itself off** -- it stopped and saved its work, but
