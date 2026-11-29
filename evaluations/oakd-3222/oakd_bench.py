@@ -76,7 +76,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 
-BUMPER_PAST_LENS_CM = 12.65 - 9.5        # the bumper's x less the lens's (3.222 mounting)
+BUMPER_PAST_LENS_CM = 5.08                # the user, tape, 2026-11-29: 2 in (the CAD shell gave 12.65 - 9.5 = 3.15)
 
 
 def _mount():
