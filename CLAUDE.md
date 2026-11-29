@@ -154,28 +154,24 @@ board` lists open steps. **Whoever merges moves the section's line to
 
 **Open now** (claim first)
 
-* 3.136.B-E, R: the board's steady state, latencies, heat and power; the
-  sudo revert. 3.141.E1's board checks (criteria 3-4) after 3.136.B run 2.
-* 3.144.B: F9 on the board.
-* 3.135.B (faults F2-F18; F2's new record, 3.151), 3.137.C (a real
-  power-off), 3.142.A.
+* 3.136.B-E, R: the board's steady state, latencies, heat, power; the sudo revert.
+* 3.151 (F2's new record), 3.137.C (a real power-off).
 * 3.143: V3's slippers miss; the soak keeps no brain log.
 * 3.105: a nav2 never up holds explore to its limit.
 * 3.150 criterion 6: check the Bash hook live in a new session.
-* The tour's goal 6, the garage exit, fails 0/3 (3.57, 3.67, 3.68).
-* 3.70: the live survey ran out of time; room labels 46 of 90 (bar 95%);
-  S4 and M1-M3 wait on missions on a saved map.
-* 3.175-3.178 (the user, 2026-11-12: features from similar products,
-  bars first): 3.175 a moved target's memory; 3.176 a find in plain words
-  (the model arm asks first); 3.178 a watch list (needs the Rover's frames).
-* 3.190 (the user, 2026-11-19): a cloud room prior for a target the
-  shipped prior lacks (off by default). D FAILED 14, F FAILED: nothing
-  ships. E: the Rover.
+* The tour's goal 6 (garage exit) fails 0/3 (3.57, 3.67, 3.68).
+* 3.70: room labels 46 of 90 (bar 95%); S4 and M1-M3 wait on a saved map.
+* 3.175-3.178 (the user, 2026-11-12): 3.175 a moved target's memory; 3.176
+  a find in plain words (the model arm asks first); 3.178 a watch list.
+* 3.190: a cloud room prior (off by default); D, F FAILED, nothing ships. E: the Rover.
 * 3.202.C soak: waits on the desktop's exclusive lock.
-* ROS image: rebuild `:latest` and the Jetson's from `dev` after 3.211's `scaled_house` check.
-* 3.206 (amendment 4, 2026-11-23): Qwen3-VL-235B's boxes train Qwen's
-  box answer (3.188). A free; B2's check, C: the user; D: 3.188.B.
-* 3.234: B2 next, then C. 3.228.C: the desktop.
+* ROS image: rebuild `:latest` and the Jetson's after 3.211's `scaled_house` check.
+* 3.206 (amendment 4): Qwen3-VL-235B's boxes train Qwen's box answer (3.188); B2's check, C: the user; D: 3.188.B.
+* 3.234: B2 next, then C.
+* 3.237 (explore on lidar, depth and the pan-tilt camera): the sim half is done, nothing
+  ships (arm 4 missed B3 by one find); C dropped; D waits on the Rover.
+* 3.228.C: session 2 recorded on `dev` d7c752e4: C1 not met, C2 FAILED. The user:
+  lidar-only explore is not working; the depth and pan-tilt cameras are needed (3.237).
 * Not built: `brain/planner.py`, a Stage 1 vision re-run on the lit renderer.
 
 **The Rover** (in hand; state: 3.140's log: L0 begun, nothing
