@@ -235,6 +235,7 @@ numbered 3.18 here. New sections: `python tools/plan_section.py new`
 | [3.230](3.230-mat-edge-stuck.md) | The Rover stuck at a mat's edge: traction, not an obstacle |
 | [3.231](3.231-floor-obstacles-camera.md) | Floor obstacles from the pan-tilt camera and local perception, on the Rover |
 | [3.232](3.232-twin-liveness.md) | The twin says when the robot or brain stops answering, and the shutdown card says what to do next |
+| [3.233](3.233-obstacles-3d-gap.md) | What a 3-D house shows that the 2-D sim's obstacle checks miss |
 | [3.234](3.234-mover-prediction.md) | Predicting where people and pets will be: a short-horizon mover tracker in the safety veto |
 | [3.235](3.235-frontier-gain-on-rover-data.md) | Frontier gain: does a frontier's predicted gain hold on the Rover's real maps? |
 | [3.236](3.236-scan-stamp-speed.md) | Speed on the car |
@@ -245,8 +246,7 @@ numbered 3.18 here. New sections: `python tools/plan_section.py new`
 | [3.241](3.241-claim-gate-open-steps.md) | The claim gate fences only files another session holds |
 | [3.242](3.242-cliff-sensors.md) | Cliff sensors: a hard drop stop at the bumper |
 | [3.243](3.243-stairs-nogo.md) | Stairs as a permanent no-go: kept with the map, a hard stop on every path |
+| [3.244](3.244-stairs-perception.md) | Stairs seen by local perception: slow and mark, measured on house frames |
 | [3.245](3.245-fast-stall.md) | Explore gives up on a refused goal in seconds, not a minute |
 | [3.246](3.246-photoreal-sim.md) | A photo-realistic simulator for camera perception: an option, its cost, what it replaces |
-| [3.244](3.244-stairs-perception.md) | Stairs seen by local perception: slow and mark, measured on house frames |
-| [3.233](3.233-obstacles-3d-gap.md) | What a 3-D house shows that the 2-D sim's obstacle checks miss |
 <!-- /sections -->

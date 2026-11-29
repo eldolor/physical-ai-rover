@@ -144,8 +144,8 @@ board` lists open steps. **Whoever merges moves the section's line to
 * **Deploys:** the twin is live from `dev` `dff0ff10` (2026-11-28: 3.232, the robot-quiet header and shutdown card). Cloud
   sessions deploy the twin only (IAM `vision-picar-deployer`). The orchestrator does so unasked after
   a twin change lands; others ask (the user, 2026-11-21).
-* **The board's brain is `591d348e`** (2026-11-29, 3.137.C run 2: `dev` `889eaa24` plus
-  3.137.C, by git bundle, the user's go): update it only when asked (`tools/jetson/README.md`).
+* **The board's brain is `591d348e`** (2026-11-29, `dev` `889eaa24` plus 3.137.C, by
+  bundle, the user's go): update it only when asked (`tools/jetson/README.md`).
 
 **Decided, each waiting on its trigger** (the user, 2026-11-07)
 
@@ -195,7 +195,7 @@ met; this unit's board ignores serial: defective, replaced with the same kit by 
     plug and unplug, and the pack's net current says whether it charges
     while running. The battery ladder is built (3.137.A-B) but its levels
     are placeholders until 3.137.E: finish it before running on battery
-    unattended (3.137.C's real power-off is met).
+    unattended.
   * Measure every `[PLACEHOLDER]` in the xacro, including `track_scrub`.
   * B5: systemd units so everything starts at boot.
   * 3.81.F: `MemAvailable` over a full tiered mission with VE resident and
