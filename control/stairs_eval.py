@@ -35,7 +35,6 @@ from __future__ import annotations
 
 import argparse
 import hashlib
-import io
 import json
 import math
 import platform
@@ -77,10 +76,11 @@ def load_manifest(root: Path) -> dict:
 
 
 def _size(jpeg: bytes) -> tuple:
-    from PIL import Image
+    """The eye's own size reader (PIL, lazily, on the brain side: control/
+    is packaged for the walks Lambda, which carries no PIL)."""
+    from brain.floor_eye import _size as eye_size
 
-    with Image.open(io.BytesIO(jpeg)) as img:
-        return float(img.width), float(img.height)
+    return eye_size(jpeg)
 
 
 def score_frame(backend, jpeg: bytes, tilt_deg: Optional[float], geometry: dict,
