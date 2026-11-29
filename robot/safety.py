@@ -656,6 +656,10 @@ class SafetyController:
         # another thread; plain attribute reads, set before the verb runs.
         self._asked_v_m_s: Optional[float] = None
         self._creep_asked = False
+        # 3.243: the stairs a person marked on the saved map
+        # (`robot/stairs_guard.py`), a hard stop judged on the pose. Set by
+        # the robot server; None (every other controller): no stairs veto.
+        self.stairs = None
 
     def required_clearance_cm(self, v_m_s: Optional[float], creep: bool = False) -> float:
         """The clearance a straight move at `v_m_s` must keep (3.44). `creep`
@@ -1090,7 +1094,8 @@ class SafetyController:
         if cone[1] == "depth_grid_facing_away" and corridor[1] == "no_scan":
             return 0.0, "path_not_observed"
         return self._aged(self._nearer(cone, corridor, self.floor_clearance(grid),
-                                       self.drop_clearance(+1, grid)), +1)
+                                       self.drop_clearance(+1, grid),
+                                       self.stairs_clearance(+1)), +1)
 
     def reverse_clearance(self) -> Tuple[Optional[float], str]:
         """What a reverse is vetted against: the rear cone and the swept
@@ -1122,13 +1127,15 @@ class SafetyController:
             # corridor astern with the mast's own returns masked. The track
             # has no sensor age, so the room is not aged; the corridor is.
             corridor = self._aged(self.footprint_clearance(-1, scan, mask_self_box=True), -1)
-            near, source = self._nearer((room, "retrace"), corridor, self.drop_clearance(-1))
+            near, source = self._nearer((room, "retrace"), corridor, self.drop_clearance(-1),
+                                        self.stairs_clearance(-1))
             # Tagged whichever is nearer: the move is a retrace into the
             # unseen rear either way, and the speed cap keys on the tag.
             return near, source if source == "retrace" else f"{source} (retrace)"
         return self._aged(self._nearer(self.rear_clearance(scan),
                                        self.footprint_clearance(-1, scan),
-                                       self.drop_clearance(-1)), -1)
+                                       self.drop_clearance(-1),
+                                       self.stairs_clearance(-1)), -1)
 
     def _retrace_sample(self) -> None:
         """3.224: one sample of the body's track (signed wheel travel and
@@ -1197,6 +1204,36 @@ class SafetyController:
         guard.probed = guard.probed or isinstance(grid, dict)
         guard.update(self.robot, grid)
         return guard.clearance(direction, self.min_distance_cm - CREEP_MARGIN_CM)
+
+    def stairs_clearance(self, direction: int) -> Tuple[Optional[float], str]:
+        """Room before the line round a stairs zone a person marked -- 3.243
+        (`robot/stairs_guard.py`): the outline's travel to the zone grown by
+        its margin, plus the creep bar, judged on the pose carried forward by
+        the wheels. In series with every other reading; it replaces none (the
+        drop guard included). `(None, "no_stairs")` without a guard. A guard
+        that fails refuses: a veto never fails open."""
+        if self.stairs is None:
+            return None, "no_stairs"
+        try:
+            return self.stairs.clearance(direction, CREEP_MARGIN_CM)
+        except Exception:  # noqa: BLE001 -- see the docstring
+            logger.exception("stairs guard failed")
+            return 0.0, "stairs guard failed"
+
+    def stairs_pivot_blocked(self, omega_rad_s: float, exact: bool = False) -> Optional[str]:
+        """A turn at `omega_rad_s` (CCW positive) that would bring a corner
+        closer than the line round a stairs zone -- 3.243. Turning away is
+        never refused. The look-ahead is `pivot_blocked()`'s."""
+        if self.stairs is None or omega_rad_s == 0:
+            return None
+        d = omega_rad_s * PIVOT_LOOKAHEAD_S
+        if not exact and abs(d) < math.radians(PIVOT_MIN_LOOKAHEAD_DEG):
+            d = math.copysign(math.radians(PIVOT_MIN_LOOKAHEAD_DEG), d)
+        try:
+            return self.stairs.pivot_blocked(d)
+        except Exception:  # noqa: BLE001 -- a veto never fails open
+            logger.exception("stairs guard failed")
+            return "stairs guard failed"
 
     def drop_pivot_blocked(self, omega_rad_s: float, folded: bool = False) -> Optional[str]:
         """A turn that would carry a corner of the chassis off remembered
@@ -1320,6 +1357,11 @@ class SafetyController:
         if drop:
             omega = 0.0
             pivot = f"pivot clamped ({drop})"
+            reason = pivot if reason is None else f"{reason}; {pivot}"
+        stairs = self.stairs_pivot_blocked(omega) if omega else None     # 3.243
+        if stairs:
+            omega = 0.0
+            pivot = f"pivot clamped ({stairs})"
             reason = pivot if reason is None else f"{reason}; {pivot}"
         if reason is None and v == v_asked:
             return left_rad_s, right_rad_s, None
@@ -1475,6 +1517,9 @@ class SafetyController:
             drop = self.drop_pivot_blocked(omega) if scale > 0 else None
             if drop:
                 return 0.0, f"pivot refused ({drop})"
+            stairs = self.stairs_pivot_blocked(omega * scale, exact=True) if scale > 0 else None
+            if stairs:
+                return 0.0, f"pivot refused ({stairs})"
             return amount * scale, why
 
         # 3.29: a backend whose estimate at rest is good enough asks for a

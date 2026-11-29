@@ -147,6 +147,10 @@ def check_robot(url: str, secret=None, timeout=DEFAULT_TIMEOUT_S) -> dict:
             # 3.161: a person's no-go zones held. Description: where autonomy
             # may plan is a person's choice, not a fault.
             "nogo": body.get("nogo"),
+            # 3.243: the stairs guard's state. Description: whether a person
+            # marked stairs, and whether the pose places them, is no release
+            # fault; the twin says it plainly.
+            "stairs": body.get("stairs"),
             # 3.222 amendment 8: the drop guard switched off for an attended
             # test run (ROBOT_DEPTH_DROP=off). Description: a person's test
             # setting, printed so it is never missed, not a release fault.

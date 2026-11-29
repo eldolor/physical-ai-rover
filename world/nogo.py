@@ -9,15 +9,17 @@ A zone (3.161.A D1) is an axis-aligned rectangle in the saved map's frame
 MAX_ZONES a map:
 
     {"id": "z<hex>", "x0": m, "y0": m, "x1": m, "y1": m,
-     "kind": "area" | "wall", "set_at": epoch s, "by": "person"}
+     "kind": "area" | "wall" | "stairs", "set_at": epoch s, "by": "person"}
 
 with x0 < x1 and y0 < y1. A wall is a rectangle WALL_WIDTH_M wide drawn as
 a line (`wall_from_line`), snapped to the line's longer axis.
 
-A zone is NOT a safety veto (CLAUDE.md rule 4): `robot/safety.py` never
-reads this module. It shapes where autonomy plans -- explore's goal choice
-(D3), the robot server's refusal of a goal inside one (D5) and the
-bridge's keepout mask (D2, D4) -- and nothing else.
+An area or a wall is NOT a safety veto (CLAUDE.md rule 4): `robot/safety.py`
+never reads this module. It shapes where autonomy plans -- explore's goal
+choice (D3), the robot server's refusal of a goal inside one (D5) and the
+bridge's keepout mask (D2, D4) -- and nothing else. A `stairs` zone (3.243)
+is all of that and also a hard stop: the robot server hands it to
+`robot/stairs_guard.py`, which `robot/safety.py` asks on every path.
 
 Pure Python, plus numpy where a map is masked (imported there only), so
 the robot server and `control/` can import it without numpy.
@@ -61,7 +63,7 @@ MAX_SIDE_M = 15.0
 # robot/safety.py's footprint by tests/test_no_go_dock.py; not imported, so
 # this module stays free of the robot server).
 DOCK_CLEAR_M = 0.18
-KINDS = ("area", "wall")
+KINDS = ("area", "wall", "stairs")
 # Explore's own masked map only (never a WorldInterface answer): a cell a
 # zone (grown by HALF_WIDTH_M) covers. Neither free (no goal, no path), nor
 # unknown (no frontier beside it), nor occupied (no obstacle clearance grown

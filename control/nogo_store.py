@@ -53,14 +53,22 @@ def dock_leg(dock: dict) -> tuple:
     return staging_point(dock), (float(dock["x_m"]), float(dock["y_m"]))
 
 
+def covers_dock(z: dict, dock: Optional[dict]) -> bool:
+    """E1: the zone comes within DOCK_CLEAR_M of the trip home's last leg."""
+    if not dock:
+        return False
+    a, b = dock_leg(dock)
+    return nogo.segment_distance(z, a, b) <= nogo.DOCK_CLEAR_M + 1e-9
+
+
 def dock_conflicts(zones, dock: Optional[dict]) -> list:
     """E1: the ids of the zones that cover the dock (within DOCK_CLEAR_M of
-    its last leg). No dock known: none."""
-    if not dock:
-        return []
-    a, b = dock_leg(dock)
+    its last leg) and are left out for it (E4). No dock known: none. A
+    stairs zone is never one (3.243 D1): it is a hard stop in the robot
+    server, and a robot that cannot get home is safe where one let into the
+    stairs is not -- so it stays in force, and is refused only at the draw."""
     return [z["id"] for z in zones or ()
-            if nogo.segment_distance(z, a, b) <= nogo.DOCK_CLEAR_M + 1e-9]
+            if z.get("kind") != "stairs" and covers_dock(z, dock)]
 
 
 def split_for_dock(zones, dock: Optional[dict]) -> tuple:
@@ -183,7 +191,7 @@ class NoGoStore:
                                          if k in ("x0", "y0", "x1", "y1", "kind")})
                 except nogo.ZoneRefused as e:
                     raise NoGoRefused(str(e)) from None
-                if dock_conflicts([z], dock):
+                if covers_dock(z, dock):
                     raise NoGoRefused(DOCK_REFUSED)
                 zones.append(z)
             elif op == "delete":

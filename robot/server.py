@@ -131,6 +131,7 @@ from robot.wedge_watch import (HOLD_S, SPOT_R_M, HazardSpots, SpotBook, WedgeWat
 from world.bridge_faults import classify as bridge_fault, headers_for, hold_reason
 from world.factory import get_world
 from world import nogo as nogo_mod
+from robot.stairs_guard import REFRESH_S as STAIRS_REFRESH_S, StairsGuard
 
 logger = logging.getLogger("server")
 
@@ -516,6 +517,14 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
                                         sensor_to_bumper_cm=sensor_to_bumper,
                                         self_box_cm=self_box_cm)
                        if by_velocity else None)
+    # 3.243: the stairs a person marked on the saved map -- a hard stop in
+    # both controllers, judged on the world's pose carried forward by the
+    # wheels, and kept on this server's own disk per saved map
+    # (robot/stairs_guard.py). The refresh thread below feeds it the pose.
+    stairs_guard = StairsGuard(world_model.get_pose, robot.get_wheel_state)
+    safety.stairs = stairs_guard
+    if fallback_safety is not None:
+        fallback_safety.stairs = stairs_guard
     state = {
         # True while a direct-mode verb is being carried out (3.22).
         "verb_active": False,
@@ -1350,6 +1359,10 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
         task = asyncio.create_task(watchdog_loop())
         wheels_task = asyncio.create_task(wheel_loop())
         battery_task = asyncio.create_task(battery_loop())
+        stairs_stop = threading.Event()
+        stairs_thread = threading.Thread(target=stairs_refresh_loop, args=(stairs_stop,),
+                                         daemon=True, name="stairs-pose")
+        stairs_thread.start()
         # 3.37: everything start-up built (the app, the backend, every module
         # imported) out of the collector's reach. On the Jetson a full
         # (generation-2) collection walked it all every ~75 s and paused the
@@ -1364,7 +1377,21 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
             task.cancel()
             wheels_task.cancel()
             battery_task.cancel()
+            stairs_stop.set()
+            stairs_thread.join(timeout=2.0)
             gc.unfreeze()
+
+    def stairs_refresh_loop(stop: threading.Event):
+        """3.243: the pose for the stairs guard, every REFRESH_S, off the
+        event loop (a world's pose may be a request to the ROS bridge). Read
+        only while some saved map has stairs: otherwise there is nothing to
+        place, and the bridge is not asked."""
+        while not stop.wait(STAIRS_REFRESH_S):
+            try:
+                if stairs_guard.stored_frames() or stairs_guard.status()["zones"]:
+                    stairs_guard.refresh()
+            except Exception:  # noqa: BLE001 -- the thread must outlive one bad read
+                logger.exception("stairs pose refresh failed")
 
     app = FastAPI(title="vision-picar robot server", lifespan=lifespan)
 
@@ -2781,6 +2808,16 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
         # Sends one at a time, so the bridge ends on the last set; the copy's
         # own lock is never held across the bridge call (a goal reads it).
         with nogo_send_lock:
+            # 3.243 (D2): the stairs among them kept on this server's disk for
+            # that saved map first. Not written: refused, so the person is
+            # told -- a stairs zone is never held only in memory.
+            try:
+                stairs_guard.set_zones(req.frame_id, zones)
+            except OSError as e:
+                raise HTTPException(status_code=507,
+                                    detail=f"the stairs zones could not be saved: {e}"[:200])
+            if req.frame_id:
+                stairs_guard.refresh()   # this map may be the one the robot is on
             with nogo_lock:
                 nogo_copy.update(frame_id=req.frame_id, zones=zones, sent=None, detail=None)
             if hasattr(world_model, "set_zones"):
@@ -2802,6 +2839,7 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
         (which zones it has left out while the robot is in one, D4)."""
         with nogo_lock:
             out = {k: (list(v) if isinstance(v, list) else v) for k, v in nogo_copy.items()}
+        out["stairs"] = stairs_guard.status()      # 3.243 D4
         bridge = None
         if hasattr(world_model, "zone_status"):
             try:
@@ -3126,6 +3164,8 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
             "env_label": env_label,
             # 3.161: the no-go zones this server holds (description only).
             "nogo": _nogo_health(),
+            # 3.243 (D4): the stairs guard's state -- never paused silently.
+            "stairs": stairs_guard.status(),
         }
 
     def _nogo_health() -> dict:

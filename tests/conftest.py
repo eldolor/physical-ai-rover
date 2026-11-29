@@ -403,9 +403,13 @@ def _inventory_never_leaves_the_suite(tmp_path_factory):
     recordings/, and never to S3 -- even from a shell where run.sh's
     INVENTORY_BUCKET is exported. Live servers the suite spawns inherit it.
     3.99: the same for every mission's intervention line. 3.163.B: and the
-    schedules, so a developer's own schedules never drive a test's brain."""
+    schedules, so a developer's own schedules never drive a test's brain.
+    3.243: and the robot server's stairs files (a test's own stairs use a
+    directory of their own)."""
     saved = {k: os.environ.get(k) for k in ("INVENTORY_DIR", "INVENTORY_BUCKET",
-                                            "INTERVENTION_DIR", "SCHEDULE_DIR")}
+                                            "INTERVENTION_DIR", "SCHEDULE_DIR",
+                                            "ROBOT_STAIRS_DIR")}
+    os.environ["ROBOT_STAIRS_DIR"] = str(tmp_path_factory.mktemp("stairs"))
     os.environ["INVENTORY_DIR"] = str(tmp_path_factory.mktemp("inventory"))
     os.environ["INTERVENTION_DIR"] = str(tmp_path_factory.mktemp("interventions"))
     os.environ["SCHEDULE_DIR"] = str(tmp_path_factory.mktemp("schedules"))
