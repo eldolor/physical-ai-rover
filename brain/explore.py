@@ -1034,6 +1034,7 @@ class ExploreAgent(MissionAgent):
         live = self.hazards.live(now)
         if send is None or (not live and self._nav_hazard_rev is None and not self.hazard_nav_sends):
             self._nav_hazard_rev = self.hazards.rev
+            self._nav_told_at = now
             return
         self._nav_hazard_rev = self.hazards.rev
         self._nav_told_at = now
