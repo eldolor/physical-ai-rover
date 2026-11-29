@@ -249,4 +249,5 @@ numbered 3.18 here. New sections: `python tools/plan_section.py new`
 | [3.244](3.244-stairs-perception.md) | Stairs seen by local perception: slow and mark, measured on house frames |
 | [3.245](3.245-fast-stall.md) | Explore gives up on a refused goal in seconds, not a minute |
 | [3.246](3.246-photoreal-sim.md) | A photo-realistic simulator for camera perception: an option, its cost, what it replaces |
+| [3.247](3.247-tilt-guard.md) | Tilt guard: the IMU stops and backs away when the nose dips over an edge |
 <!-- /sections -->
