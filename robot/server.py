@@ -522,8 +522,11 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
     # wheels, and kept on this server's own disk per saved map
     # (robot/stairs_guard.py). The refresh thread below feeds it the pose.
     # The aged pose where the world has one (RosWorld): placed when it was taken.
-    stairs_guard = StairsGuard(getattr(world_model, "get_pose_aged", world_model.get_pose),
-                               robot.get_wheel_state)
+    # A world with no pose at all (a test's stand-in) places nothing.
+    stairs_guard = StairsGuard(getattr(world_model, "get_pose_aged", None)
+                               or getattr(world_model, "get_pose", None)
+                               or (lambda: {"usable": False}),
+                               getattr(robot, "get_wheel_state", None))
     safety.stairs = stairs_guard
     if fallback_safety is not None:
         fallback_safety.stairs = stairs_guard
