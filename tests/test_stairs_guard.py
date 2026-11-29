@@ -8,6 +8,7 @@ docs/plans/ros-alignment/3.243-stairs-nogo.md."""
 import json
 import math
 import subprocess
+import threading
 import time
 from pathlib import Path
 
@@ -407,7 +408,9 @@ def test_a_wheel_jump_drops_the_estimate_and_long_dead_reckoning_too(tmp_path):
     g.set_zones("map-a", [Z])
     g.refresh()
     body.roll(5.0)                           # an odometer reset between two reads
-    assert g.clearance(+1, 3.0) == (None, "stairs_no_pose")
+    # Dropped, and it refuses (never fails open) until a pose places it again.
+    assert g.clearance(+1, 3.0)[0] == 0.0 and g.status()["state"] == "unplaced"
+    assert g.pivot_blocked(0.1) is None
     body.pose = {"usable": True, "frame_id": "map-a", "x_m": -20.0, "y_m": 0.0, "heading_deg": 270.0}
     g.refresh()
     body.pose = {"usable": False}
@@ -415,7 +418,7 @@ def test_a_wheel_jump_drops_the_estimate_and_long_dead_reckoning_too(tmp_path):
     for _ in range(25):                      # 10.5 m in 0.42 m steps with no pose
         body.roll(0.42)
         g.clearance(+1, 3.0)
-    assert g.status()["state"] == "no_pose"
+    assert g.status()["state"] == "unplaced"
 
 
 def test_stairs_on_a_map_id_no_file_can_name_are_refused(tmp_path):
@@ -425,13 +428,20 @@ def test_stairs_on_a_map_id_no_file_can_name_are_refused(tmp_path):
     assert g.set_zones("map a/b", [{**Z, "kind": "area"}]) == 0
 
 
-def test_following_a_move_is_capped(tmp_path):
-    # Sliding along a long zone 1 mm outside the line: answered within the cap.
+def test_following_a_move_is_capped_and_a_clear_slide_stays_clear(monkeypatch):
+    """Sliding along a long zone 1 mm outside the line: a bounded number of
+    distance evaluations, and the answer is still "never crosses"."""
     z = {"id": "z1", "kind": "stairs", "x0": -5.0, "y0": 0.5, "x1": 5.0, "y1": 1.5}
     y = 0.5 - 0.15 - sg.WIDTH_M / 2 - 0.001
-    t = time.perf_counter()
-    sg.travel_to_line(0.0, y, 90.0, +1, z, 0.15)
-    assert time.perf_counter() - t < 0.02
+    calls = {"n": 0}
+    real = sg.poly_rect_distance
+
+    def counted(*a):
+        calls["n"] += 1
+        return real(*a)
+    monkeypatch.setattr(sg, "poly_rect_distance", counted)
+    assert sg.travel_to_line(0.0, y, 90.0, +1, z, 0.15) is None
+    assert calls["n"] <= sg.MAX_STEPS + 40
 
 
 def test_no_stairs_costs_no_io_per_vet(tmp_path):
@@ -444,3 +454,66 @@ def test_no_stairs_costs_no_io_per_vet(tmp_path):
     for _ in range(20):
         assert g.clearance(+1, 3.0) == (None, "stairs_none")
     assert calls["n"] == 0
+
+
+def test_a_pose_taken_long_ago_while_driving_is_not_a_jump(tmp_path):
+    """Review 2: the catch-up from an old pose to now is one long step."""
+    body, clock = Body(), Clock()
+    aged = {"age": 0.0}
+    g = sg.StairsGuard(lambda: dict(body.get_pose(), age_s=aged["age"]), body.wheels,
+                       directory=tmp_path, clock=clock)
+    g.set_zones("map-a", [Z])
+    g.refresh()
+    for _ in range(18):                      # 0.9 s at 0.6 m/s
+        clock.t += 0.05
+        body.roll(0.03)
+        g.clearance(+1, 3.0)
+    aged["age"] = 0.9
+    g.refresh()
+    assert g.status()["state"] == "armed"
+    assert g.clearance(+1, 3.0)[1] == "stairs zone z1"
+
+
+def test_an_older_wheel_reading_never_moves_the_estimate_back(tmp_path):
+    body, clock = Body(), Clock()
+    g = _guard(tmp_path, body, clock)
+    g.set_zones("map-a", [Z])
+    g.refresh()
+    clock.t = 0.1
+    old = g._wheel_positions()
+    body.roll(0.2)
+    clock.t = 0.2
+    c1 = g.clearance(+1, 3.0)[0]
+    with g._lock:
+        g._integrate(old)                    # a thread that read before, integrating late
+    assert g.clearance(+1, 3.0)[0] == pytest.approx(c1, abs=0.01)
+
+
+def test_a_pose_older_than_the_history_counts_stale(tmp_path):
+    body, clock = Body(), Clock()
+    aged = {"age": 0.0}
+    g = sg.StairsGuard(lambda: dict(body.get_pose(), age_s=aged["age"]), body.wheels,
+                       directory=tmp_path, clock=clock)
+    g.set_zones("map-a", [Z])
+    clock.t = 10.0
+    aged["age"] = 0.5                        # nothing kept from 9.5 s
+    g.refresh()
+    assert g.status()["state"] == "stale"
+
+
+def test_a_put_is_never_undone_by_a_refresh_that_read_the_file_before(tmp_path):
+    body = Body()
+    g = _guard(tmp_path, body)
+    real_load = g._load
+
+    def slow_load(frame):
+        got = real_load(frame)               # the old (empty) file...
+        g2 = threading.Thread(target=g.set_zones, args=("map-a", [Z]))
+        g2.start()                           # ...then a PUT saves the new set
+        g2.join(0.2)
+        return got
+    g._load = slow_load
+    g.refresh()
+    g._load = real_load
+    g.refresh()
+    assert g.status()["zones"] == 1 and g.status()["state"] == "armed"

@@ -485,7 +485,7 @@ import { createLastSeen, lastSeenView } from "./js/last_seen.js";
     var key = null;
     if (state.stairsUnreachable && s && s.stored_maps) key = "stairs.state.unknown";
     else if (s && s.damaged) key = "stairs.state.damaged";
-    else if (s && ["no_pose", "not_current", "stale", "lost"].indexOf(s.state) >= 0) {
+    else if (s && ["no_pose", "not_current", "stale", "lost", "unplaced"].indexOf(s.state) >= 0) {
       key = "stairs.state." + s.state;
     }
     el.hidden = !key;
