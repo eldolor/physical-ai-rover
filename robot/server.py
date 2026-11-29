@@ -1336,6 +1336,11 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
                         # command while it lasts, vetted below like any. It
                         # is this server commanding, so it feeds the watchdog.
                         robot.set_wheel_velocity(*back)
+                        if getattr(robot, "stop_count", 0) != stops0:
+                            # A stop landed meanwhile (/stop takes no lock):
+                            # it wins, as at the write below (3.76 A2).
+                            robot.set_wheel_velocity(0.0, 0.0)
+                            continue
                         state["last_command_at"] = now
                         w = robot.get_wheel_state()
                     left = w["left"]["velocity_rad_s"]
@@ -1875,6 +1880,10 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
             # ROS's actuator posts at 20 Hz: answered, not logged each time.
             detail = "the tilt guard is backing the robot away from an edge"
             if driver == DRIVER_ROS:
+                # Still proof the plugin is alive (ros_up), as for a dead bridge.
+                state["last_command_at"] = now
+                state["wheel_posts"] += 1
+                state["last_ros_post_at"] = now
                 return {"executed": False, "reason": "tilt", "detail": detail}
             return refuse("tilt", detail, driver)
         if by_velocity:

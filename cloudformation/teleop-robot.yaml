@@ -326,6 +326,8 @@ Resources:
             - /teleop-robot/strings.js
             # 3.170: a person's clean shutdown.
             - /teleop-robot/power/shutdown
+            # 3.247: a person clears the tilt guard.
+            - /teleop-robot/safety/tilt/clear
       Actions:
         - Type: forward
           TargetGroupArn: !Ref AlbTargetGroup

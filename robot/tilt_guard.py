@@ -54,8 +54,10 @@ import threading
 import time
 from typing import Optional
 
+from robot.attitude import IMU_AXES_MEASURED
+
 # The Rover's geometry (3.27 CAD; the firmware's track).
-HALF_BASE_M = 0.0855
+HALF_BASE_M = 0.171 / 2         # front and rear axles at +/-0.0855 (the xacro's comment)
 HALF_TRACK_M = 0.086
 # A trip: a leading corner wheel this far below level -- 3.247.A's
 # amendment 1, chosen from the sim's trade-off before the bar run: low
@@ -263,16 +265,18 @@ class TiltGuard:
             return True
 
     def clear(self) -> dict:
-        """A person clears the guard (the twin). The baseline is kept unless
-        the robot now sits level against it, so clearing with the nose still
-        over the edge trips again on the first move."""
+        """A person clears a HOLDING guard (the twin). Not while backing: the
+        back-off is still carrying the nose off the edge (a person's Stop
+        ends it, then Clear). The baseline is kept, so clearing with the
+        nose still over the edge trips again on the first move."""
         with self._lock:
             was = self.state
-            if self.state in (BACKING, HOLDING):
-                self.state = WATCHING
-                self.clears += 1
+            if self.state != HOLDING:
+                return {"cleared": False, "was": was}
+            self.state = WATCHING
+            self.clears += 1
             self._trip_travel = None
-            return {"cleared": was in (BACKING, HOLDING), "was": was}
+            return {"cleared": True, "was": was}
 
     def status(self) -> dict:
         with self._lock:
@@ -282,6 +286,9 @@ class TiltGuard:
             unusable = (self._last_usable_at is not None
                         and self._clock() - self._last_usable_at > UNUSABLE_AFTER_S)
             return {"state": self.state, "unusable": unusable,
+                    # The board's axis map is a placeholder until 3.247.B
+                    # reads it off the Rover: a wrong sign misses a dip.
+                    "imu_axes_measured": IMU_AXES_MEASURED,
                     "trip_drop_cm": round(100 * self.trip_drop_m, 2),
                     "front_drop_cm": round(100 * self.front_drop, 2),
                     "rear_drop_cm": round(100 * self.rear_drop, 2),

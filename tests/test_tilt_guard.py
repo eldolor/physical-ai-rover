@@ -255,6 +255,7 @@ def test_a_persons_stop_ends_the_back_off():
     g.update(1)
     b.att["pitch_deg"] = _dip_deg(0.02)
     g.update(1)
+    assert g.clear()["cleared"] is False and g.state == BACKING       # not while backing
     assert g.stop_backoff("pressed Stop") and g.state == HOLDING
 
 

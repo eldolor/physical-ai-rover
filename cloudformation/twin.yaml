@@ -302,6 +302,8 @@ Resources:
         - Field: path-pattern
           Values:
             - /power/shutdown
+            # 3.247: a person clears the tilt guard.
+            - /safety/tilt/clear
       Actions:
         - Type: forward
           TargetGroupArn: !Ref AlbTargetGroup

@@ -80,6 +80,7 @@ def test_backing_away_is_shown_too_and_watching_is_not(browser, twin_server):
     _rig(page, holder, asked)
     alert = page.locator("#tilt-alert")
     sync_api.expect(alert).to_contain_text("backing away", timeout=5000)
+    sync_api.expect(page.locator("#btn-tilt-clear")).to_be_hidden()   # Stop first, then Clear
     holder["now"] = dict(WATCHING)
     sync_api.expect(alert).to_be_hidden(timeout=5000)
     assert errors == []

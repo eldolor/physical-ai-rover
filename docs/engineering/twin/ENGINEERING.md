@@ -70,7 +70,8 @@ connection readouts: `setConnStatus`, `setVoicedConnStatus`, and since Stage 3B
 of every tab (`twin.css` `.tilt-alert`, `--accent-alert`), filled by
 `renderTiltState()` from `/health`'s `tilt` on the same poll as the stairs
 line: `backing` and `holding` (front or rear) in both voices, with
-`#btn-tilt-clear` (`POST /safety/tilt/clear` as `twin-dpad`); `unusable`
+`#btn-tilt-clear` (`POST /safety/tilt/clear` as `twin-dpad`) shown only
+while `holding` (backing, Stop ends it first); `unusable`
 said without a button; `no_imu` only in Engineer mode. An unanswered poll
 keeps the last state shown. `tests/test_ui_tilt.py` (red first);
 `docs/evaluations/twin-3.247-tilt.png`.

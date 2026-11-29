@@ -1443,7 +1443,10 @@ class SafetyController:
     def _check_and_execute(self, action: str, need: Optional[float], **kwargs) -> dict:
         tilt = self.tilt_refusal(action)           # 3.247
         if tilt:
-            self.robot.stop()
+            if getattr(self.tilt, "state", None) != "backing":
+                # Never while backing: a stop would cut the guard's own
+                # back-off short (the wheel loop owns the wheels then).
+                self.robot.stop()
             msg = f"Blocked {action}: {tilt}"
             logger.warning(msg)
             raise SafetyViolation(msg)

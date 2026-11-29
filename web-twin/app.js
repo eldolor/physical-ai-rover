@@ -513,7 +513,8 @@ import { createLastSeen, lastSeenView } from "./js/last_seen.js";
     el.hidden = !text;
     el.dataset.state = (s && s.state) || "";
     document.getElementById("tilt-alert-text").textContent = text;
-    document.getElementById("btn-tilt-clear").hidden = !(s && (s.state === "holding" || s.state === "backing"));
+    // Clear only once it holds: while backing, Stop ends the back-off first.
+    document.getElementById("btn-tilt-clear").hidden = !(s && s.state === "holding");
   }
 
   async function clearTilt() {

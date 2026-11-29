@@ -151,6 +151,9 @@ def check_robot(url: str, secret=None, timeout=DEFAULT_TIMEOUT_S) -> dict:
             # marked stairs, and whether the pose places them, is no release
             # fault; the twin says it plainly.
             "stairs": body.get("stairs"),
+            # 3.247: the tilt guard. A trip is a person's call (clear it on
+            # the twin), never a release fault: described, not judged.
+            "tilt": body.get("tilt"),
             # 3.222 amendment 8: the drop guard switched off for an attended
             # test run (ROBOT_DEPTH_DROP=off). Description: a person's test
             # setting, printed so it is never missed, not a release fault.

@@ -65,6 +65,7 @@ body.env-flagged .tab-bar { border-top: 2px solid var(--accent-alert); }
 .tilt-alert[data-state="no_imu"] { background: var(--surface); color: var(--text);
   border-left: 4px solid var(--accent-warn); }
 .tilt-clear { min-height: var(--target); min-width: var(--target); flex: none; }
+.tilt-clear[hidden] { display: none; }
 body.env-flagged .battery-banner {
   top: calc(env(safe-area-inset-top, 0px) + var(--env-banner-h, 30px));
 }

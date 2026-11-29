@@ -46,6 +46,9 @@ G_M_S2 = 9.80665
 # Which board axis is each body axis, and its sign: (key suffix, sign).
 # [PLACEHOLDER] until the Rover's board is tilted by hand (step B, item 1).
 IMU_AXES = {"forward": ("x", 1.0), "left": ("y", 1.0), "up": ("z", 1.0)}
+# Flipped to True by the commit that writes IMU_AXES from the board (3.247.B);
+# /health's `tilt.imu_axes_measured` says it until then.
+IMU_AXES_MEASURED = False
 
 # How fast the angle follows the accelerometer: a time constant. Shorter
 # lets bumps and braking in; longer lets the gyro's bias drift further.

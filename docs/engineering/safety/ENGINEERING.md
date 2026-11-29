@@ -230,16 +230,31 @@ motor board's IMU on the car, the sprung chassis in the sim).
   (ROS's posts answered quietly). After `BACKOFF_M` (0.15 m, within
   `BACKOFF_TOL_M` 1 cm), or `BACKOFF_MAX_S` (8 s: a refused reverse), it
   `holding`s: nothing moves. A person's Stop during the back-off holds at
-  once.
+  once; the brain's Stop (a mission's teardown) does not end it, the wheel
+  loop commands it again next tick (the back-off is the server's, not a
+  driver's). A verb refused while backing does not call `stop()`, which
+  would cut the back-off short. The back-off write re-checks `stop_count`
+  (a `/stop` landing between the read and the write wins). Under `drive:
+  ros` a refused nav2 post still stamps `last_ros_post_at`, so ROS does not
+  read as down.
 * **Latch:** `POST /safety/tilt/clear`, a person's rank only (403
-  otherwise), back to `watching`. Never cleared by itself (the lidar and the
+  otherwise; an unnamed driver ranks as a person, as for `/stop`), from
+  `holding` only, back to `watching`, the baseline kept (so a nose still
+  over the edge trips again on the first move); from `backing` it answers
+  `cleared: false` (Stop first). Never cleared by itself (the lidar and the
   brain do not see the edge; an auto-clear would drive back into it).
 * **Unusable:** no IMU ever, `no_imu` and off; an IMU that reported and
   has been quiet `UNUSABLE_AFTER_S` (0.3 s), straight moves refused while
   `watching` (turns not), and a tripped guard stays tripped.
 * **Not judged on the attitude during the back-off:** a chassis coming
   back level rebounds past it, which read as the far end dipping.
-* `/health` carries `tilt` (`status()`): `state`, `unusable`,
+* **Known gaps:** a robot parked on a slope steeper than about 4 deg off
+  its baseline never re-learns level (the baseline follows only within
+  1 deg), so its next move trips and a person clears it. On the car the
+  board's axis map (`IMU_AXES`) is unmeasured until 3.247.B: a wrong sign
+  would miss a dip (no worse than no guard) or stop on a climb (a safe
+  stop); `/health` says `imu_axes_measured: false` until then.
+* `/health` carries `tilt` (`status()`): `state`, `unusable`, `imu_axes_measured`,
   `trip_drop_cm`, `front_drop_cm`, `rear_drop_cm`, the baseline, `trips`,
   `clears`, `backoff_left_cm`, `last_trip`.
 * **What it can do** (3.247's numbers, `evaluations/tilt-3247/`): see the
