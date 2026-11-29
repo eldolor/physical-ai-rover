@@ -124,7 +124,10 @@ class FloorEye:
     def _work(self, image: bytes, tilt_deg: float, classes: tuple) -> list:
         w, h = self._size(image)
         out = []
-        for d in self.backend.detect_text(image, list(classes)) or ():
+        backend = self.backend
+        if backend is None:
+            return []
+        for d in backend.detect_text(image, list(classes)) or ():
             label = getattr(d, "label", None)
             if label not in classes:
                 continue
@@ -155,7 +158,14 @@ class FloorEye:
             self.skipped += 1
             return []
         tilt = frame.get("tilt_deg")
-        tilt = float(tilt) if isinstance(tilt, (int, float)) and math.isfinite(tilt) else 0.0
+        if (isinstance(tilt, bool) or not isinstance(tilt, (int, float))
+                or not math.isfinite(tilt)):
+            # No commanded or measured tilt: the pitch would be a guess
+            # (review), so nothing is placed. ROBOT_CAMERA_TILT_DEG gives one.
+            self.skipped += 1
+            self._warn("the frame carries no tilt_deg (set ROBOT_CAMERA_TILT_DEG)")
+            return []
+        tilt = float(tilt)
         cls = tuple(classes) if classes is not None else self.classes
         with self._lock:
             if self._busy is not None and not self._busy.done():
@@ -186,14 +196,18 @@ class FloorEye:
                 "boxes": self.boxes}
 
     def close(self) -> None:
+        """The worker goes, and the model with it once a running frame ends
+        (review: a runner kept for its status must not hold YOLOE)."""
         self._pool.shutdown(wait=False, cancel_futures=True)
+        self.backend = None
 
 
 def make_floor_eye(config: dict, device: Optional[str] = None) -> FloorEye:
     """The real eye, YOLOE loaded (the perception extras). Raises
     `brain.perceive.PerceptionUnavailable` naming the pip command if absent."""
-    from brain.perceive import YoloE
+    from brain.perceive import YoloE, _free_unused
 
+    _free_unused()             # a model a finished mission let go (as pipeline_for does)
     backend = YoloE(confidence=float(config["hazard_camera_confidence"]), device=device)
     return FloorEye(backend, height_m=config["hazard_camera_height_m"],
                     ahead_m=config["hazard_camera_ahead_m"],

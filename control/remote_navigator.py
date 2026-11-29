@@ -180,7 +180,7 @@ class RemoteNavigator:
         (501) answers `unsupported`. Short: explore's tick waits on it."""
         r = self._client.request("PUT", "/world/hazards", headers=self.headers,
                                  json={"spots": spots, "map_id": map_id},
-                                 **({"timeout": HAZARDS_TIMEOUT_S} if self._owns_client else {}))
+                                 timeout=HAZARDS_TIMEOUT_S)
         if r.status_code in (404, 405, 501):
             return {"accepted": False, "reason": "unsupported"}
         r.raise_for_status()

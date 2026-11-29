@@ -54,6 +54,7 @@ EXPLAIN_BASE_M, EXPLAIN_PER_M = 0.05, 0.05
 # as the sim's planner stand-in grows a zone, so a planned centre line keeps
 # the chassis off the thing.
 KEEPOUT_R_M = 0.27
+NAV_RESEND_S = 30.0        # the live set is posted again this often, changed or not
 SCAN_HINT_M = 2.0          # explore asks for a scan this far: the band reaches 1.5 m
 ID_PREFIX = "hazard-"
 

@@ -529,7 +529,7 @@ def load_brain_config(config_path=None) -> dict:
     if os.environ.get("EXPLORE_SIGHT", "").strip():
         merged["explore_sight"] = os.environ["EXPLORE_SIGHT"].strip()
     if os.environ.get("EXPLORE_HAZARDS", "").strip():
-        merged["explore_hazards"] = os.environ["EXPLORE_HAZARDS"].strip()
+        merged["explore_hazards"] = os.environ["EXPLORE_HAZARDS"].strip().lower()
     if os.environ.get("SIM_ARRIVAL_CONFIRM", "").strip():
         merged["sim_arrival_confirm"] = os.environ["SIM_ARRIVAL_CONFIRM"].strip()
     # 3.80.F: the criterion-2 arms switch these per stack.
@@ -656,6 +656,8 @@ def load_brain_config(config_path=None) -> dict:
                          f"got {merged['explore_sight']!r}")
     if merged["explore_hazards"] is False:
         merged["explore_hazards"] = "off"      # YAML 1.1 reads a bare `off` as false
+    if isinstance(merged["explore_hazards"], str):
+        merged["explore_hazards"] = merged["explore_hazards"].strip().lower()
     if merged["explore_hazards"] not in EXPLORE_HAZARDS:
         raise ValueError(f"brain.explore_hazards must be one of {EXPLORE_HAZARDS}; "
                          f"got {merged['explore_hazards']!r}")
