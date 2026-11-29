@@ -143,7 +143,13 @@ ends a mission `out_of_budget` on `battery_reserve` / `battery_poweroff`
 power-off from `GET /battery` with its floor set. `poweroff_cmd` defaults to
 `systemctl poweroff` only in `mode: hardware` with a real board; the
 simulator and `SIM_MOTOR_BOARD=fake` get the logged stub, so a desktop drain
-test cannot power off the desktop.
+test cannot power off the desktop. The board is the one exception (3.137.C):
+its `picar-stack.service` runs `mode: sim` and sets `BATTERY_POWEROFF_CMD=systemctl
+poweroff`, allowed to user `picar` alone by a polkit rule
+(`tools/jetson/systemd/50-picar-poweroff.{pkla,rules}`, `power-off` and
+`power-off-multiple-sessions` only, no `ignore-inhibit`: a held inhibitor makes
+the command fail, and the phase reads `failed`). The unit sets no sim battery, so
+only a person's Shut down reaches it there (`tests/test_jetson_poweroff_3137c.py`).
 
 ### The mover tracker (3.234.B, revised in 3.234.B2; nothing in the veto reads it yet)
 

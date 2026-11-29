@@ -36,9 +36,12 @@ done
 # JetPack 6) reads .pkla files. Install the one this board reads, and remove
 # the other so a polkit upgrade cannot find two.
 PK_VER="$(pkaction --version 2>/dev/null | awk '{print $NF}')"
+# Unknown is not "old": a rule polkit never reads grants nothing, and Shut
+# down would then fail on the board while this said it worked (review).
+[ -n "$PK_VER" ] || { echo "cannot read polkit's version (pkaction --version) -- not installing the power-off rule"; exit 1; }
 PKLA=/etc/polkit-1/localauthority/50-local.d/50-picar-poweroff.pkla
 RULES=/etc/polkit-1/rules.d/50-picar-poweroff.rules
-if [ -n "$PK_VER" ] && [ "$(printf '%s\n0.106\n' "$PK_VER" | sort -V | head -1)" = "0.106" ]; then
+if [ "$(printf '%s\n0.106\n' "$PK_VER" | sort -V | head -1)" = "0.106" ]; then
   sudo install -m 644 "$HERE/systemd/50-picar-poweroff.rules" "$RULES"
   sudo rm -f "$PKLA"
 else

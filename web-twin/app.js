@@ -2348,12 +2348,11 @@ import { createLastSeen, lastSeenView } from "./js/last_seen.js";
       connected = state.connected && !state.robotQuiet;
       connecting = state.connecting && (!state.connected || state.robotQuiet);
       // 3.137.C: quiet after its own power-off is the expected end, in grey.
-      const off = shutdownCurrent();
-      const shutDown = quiet && !!off && off.phase === "powering_off";
-      if (shutDown) quiet = false;
-      label = shutDown ? t("robot.shutDownLabel") : quiet ? t("robot.quietLabel")
+      const badge = connecting ? null : shutDownBadge();
+      if (badge) quiet = false;
+      label = badge ? t("robot." + badge + "Label") : quiet ? t("robot.quietLabel")
         : connected ? "Connected" : connecting ? "Connecting\u2026" : "Not connected";
-      actionable = !connected && !connecting && !shutDown;
+      actionable = !connected && !connecting && !badge;
     } else {
       // Guide me and Robot view need one thing: somewhere to send the image.
       const hasVisionUrl = !!document.getElementById("cfg-url").value.trim();
@@ -3006,6 +3005,7 @@ import { createLastSeen, lastSeenView } from "./js/last_seen.js";
 
   function renderShutdown(el, s) {
     const v = shutdownView(s);
+    if (shutDownBadge() !== paintedBadge) paintRobotStatus();     // 3.137.C
     el.hidden = false;
     el.dataset.level = v.view === "failed" ? "poweroff" : "reserve";
     el.dataset.shutdown = v.view;
@@ -3416,7 +3416,13 @@ import { createLastSeen, lastSeenView } from "./js/last_seen.js";
     if (answered) {
       state.robotMisses = 0;
       state.robotHeardAt = Date.now();
-      if (state.robotQuiet) { state.robotQuiet = false; renderRobotQuiet(); }
+      if (state.robotQuiet) {
+        state.robotQuiet = false;
+        renderRobotQuiet();
+        // 3.137.C: back after a shutdown and a reload (connect() failed
+        // then): reconnect, as the "Shut down" badge promises.
+        if (!state.connected && !state.connecting) connect({ silent: true });
+      }
       return;
     }
     state.robotMisses = (state.robotMisses || 0) + 1;
@@ -3437,17 +3443,37 @@ import { createLastSeen, lastSeenView } from "./js/last_seen.js";
       : d.toLocaleDateString([], { month: "short", day: "numeric" }) + ", " + time;
   }
 
+  // 3.137.C: quiet after this page's own power-off request is the expected
+  // end, drawn in grey: "Powering off" through the settle, "Shut down" once
+  // the banner says safe. Null otherwise (3.232's "Not answering" stands).
+  // Not tied to state.connected: after a reload with the board off,
+  // connect() has failed and the banner still says to switch off.
+  function shutDownBadge() {
+    const off = shutdownCurrent();
+    if (!state.robotQuiet || !off || off.phase !== "powering_off" || off.quietAt == null) return null;
+    return shutdownView(off).view === "safe" ? "shutDown" : "poweringOff";
+  }
+
   function renderRobotQuiet() {
+    paintRobotStatus();
+    renderBattery();         // the stub card's "gone" follows robotQuiet
+  }
+
+  // Settings' robot badge and the header, from robotQuiet and the shutdown.
+  // renderShutdown() calls it too, when the badge's state changes (the
+  // settle running out turns "Powering off" into "Shut down").
+  var paintedBadge = null;      // `var`: renderShutdown() may run before this line does
+  function paintRobotStatus() {
     const el = document.getElementById("connection-status");
     // Settings' badge says "Not answering" only of a connected robot: when
     // connect() failed (a reload with the robot off), its own failure stays,
     // and nothing would put it back (Thermos). The stub card still counts.
-    const off = shutdownCurrent();
-    if (state.robotQuiet && state.connected && off && off.phase === "powering_off") {
-      // 3.137.C: quiet after its own power-off is the expected end, not an
-      // alarm; the banner says when to switch the Rover off.
+    const badge = shutDownBadge();
+    paintedBadge = badge;
+    if (badge) {
       setVoicedConnStatus(el, function () {
-        setConnStatus(el, "idle", t("robot.shutDownLabel"), t("robot.shutDownDetail"));
+        setConnStatus(el, "idle", t("robot." + badge + "Label"),
+                      badge === "shutDown" ? t("robot.shutDownDetail") : "");
       });
     } else if (state.robotQuiet && state.connected) {
       const when = robotHeardWhen();
@@ -3459,7 +3485,6 @@ import { createLastSeen, lastSeenView } from "./js/last_seen.js";
       setConnStatus(el, "ok", "Connected", state.serverUrl);
     }
     renderHeaderConnStatus();
-    renderBattery();         // the stub card's "gone" follows robotQuiet
   }
 
   // No reading: the robot is off, out of reach, or answered something else

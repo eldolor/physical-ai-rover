@@ -148,12 +148,16 @@ def test_while_it_answers_it_is_not_safe(browser, twin_server):  # noqa: F811
 
 
 def test_quiet_after_the_power_off_waits_then_names_the_light(browser, twin_server):  # noqa: F811
-    page, errors, _ = _page(browser, twin_server, battery=reply("powering_off", settle_s=3.0))
+    page, errors, _ = _page(browser, twin_server, battery=reply("powering_off", settle_s=6.0))
     _banner(page, "Powering off")
     _route_battery(page, None)
     text = _banner(page, "wait")
     _not_safe(text)
-    text = _banner(page, "Now switch off the Rover", timeout=10000)
+    # 3.137.C review: through the settle it is "Powering off", never "Shut down" yet.
+    status = page.locator("#connection-status .conn-status-label")
+    sync_api.expect(status).to_have_text("Powering off", timeout=4000)
+    assert "wait" in page.locator("#battery-title").inner_text()
+    text = _banner(page, "Now switch off the Rover", timeout=12000)
     assert "light" in text and "can't see" in text, text
     assert not jargon_hits(text), text
     # 3.137.C: after its own power-off, Settings says "Shut down", not an alarm.
@@ -168,12 +172,23 @@ def test_quiet_after_the_power_off_waits_then_names_the_light(browser, twin_serv
 
 
 def test_a_reload_keeps_what_it_knew(browser, twin_server):  # noqa: F811
+    """And, 3.137.C review: with the board off its connect() fails, yet the
+    header says "Shut down" (not a red "Not connected"); when the robot is
+    back, the page reconnects by itself."""
     page, errors, _ = _page(browser, twin_server, battery=reply("powering_off", settle_s=1.0))
     _banner(page, "Powering off")
     _route_battery(page, None)
     _banner(page, "Now switch off the Rover", timeout=8000)
+    page.route("**/frame", lambda route: route.abort())
     page.reload(wait_until="networkidle")
     _banner(page, "Now switch off the Rover", timeout=8000)
+    page.click('.tab-btn[data-tab="home"]')
+    sync_api.expect(page.locator("#header-conn-text")).to_have_text("Shut down", timeout=8000)
+    page.unroute("**/frame")
+    _route_battery(page, IDLE)                 # switched back on: a fresh boot
+    sync_api.expect(page.locator("#header-conn-text")).to_have_text("Connected", timeout=20000)
+    sync_api.expect(page.locator("#battery-banner")).to_be_hidden()
+    assert not errors, errors
     page.context.close()
 
 
@@ -195,7 +210,7 @@ def test_quiet_before_the_power_off_says_it_cannot_know(browser, twin_server):  
 def test_a_failed_power_off_says_it_is_still_on(browser, twin_server):  # noqa: F811
     page, errors, _ = _page(browser, twin_server, battery=reply("failed"))
     text = _banner(page, "couldn't power itself off")
-    assert "still on" in text and "hard cut" in text, text
+    assert "still on" in text and "without a clean shutdown" in text, text
     _not_safe(text)
     assert not jargon_hits(text), text
     _battery_shot(page, "shutdown-failed-390.png")
@@ -208,7 +223,7 @@ def test_the_stub_says_to_press_the_power_button_then_sees_it_go_quiet(browser, 
     `mode: sim` and is a real computer), so the card says what to do, then
     changes once the power button has been pressed and the robot is quiet."""
     page, errors, _ = _page(browser, twin_server, battery=reply("stub"))
-    text = _banner(page, "press the power button")
+    text = _banner(page, "switch the Rover off")
     assert "still on" in text and "simulator" not in text.lower(), text
     _not_safe(text)
     assert not jargon_hits(text), text
@@ -224,11 +239,11 @@ def test_the_stub_says_to_press_the_power_button_then_sees_it_go_quiet(browser, 
 
 
 def test_one_dropped_request_does_not_flip_the_stub(browser, twin_server):  # noqa: F811
-    """3.232 review: one miss over a tunnel flipped "press the power button"
+    """3.232 review: one miss over a tunnel flipped "switch the Rover off"
     to "stopped answering" and back; the card counts two, as the header.
     The title is sampled from the drop until a later answer has landed."""
     page, errors, _ = _page(browser, twin_server, battery=reply("stub"))
-    _banner(page, "press the power button")
+    _banner(page, "switch the Rover off")
     seen = {"dropped": False, "served_after": 0}
     page.unroute("**/battery")
 
@@ -247,7 +262,7 @@ def test_one_dropped_request_does_not_flip_the_stub(browser, twin_server):  # no
             break
         page.wait_for_timeout(50)
     assert seen["dropped"] and seen["served_after"] >= 2, seen
-    assert all("press the power button" in x for x in titles), set(titles)
+    assert all("switch the Rover off" in x for x in titles), set(titles)
     assert not errors, errors
     page.context.close()
 
@@ -282,7 +297,7 @@ def test_the_stub_turns_when_its_requests_hang(browser, twin_server):  # noqa: F
     """3.232.B: the robot gone, its requests answered by nothing at all (the
     page's own limit ends each); the card and header still turn."""
     page, errors, _ = _page(browser, twin_server, battery=reply("stub"))
-    _banner(page, "press the power button")
+    _banner(page, "switch the Rover off")
     t0 = time.monotonic()
     page.unroute("**/battery")
     page.route("**/battery", lambda route: None)     # never answered
@@ -296,7 +311,7 @@ def test_the_stub_turns_when_a_request_never_settles(browser, twin_server):  # n
     never settle it, even when it is aborted. The poll must not wait on it:
     one such request froze the card and the header for good."""
     page, errors, _ = _page(browser, twin_server, battery=reply("stub"))
-    _banner(page, "press the power button")
+    _banner(page, "switch the Rover off")
     t0 = time.monotonic()
     page.evaluate(NEVER_SETTLES)
     print("quiet after %.1f s" % _sees_it_go_quiet_within(page, t0))
@@ -361,7 +376,7 @@ def test_a_reload_with_the_robot_off_still_sees_it_go_quiet(browser, twin_server
     """3.232 review: after a reload with the robot off, connect() fails; the
     stub card must still turn to "stopped answering"."""
     page, errors, _ = _page(browser, twin_server, battery=reply("stub"))
-    _banner(page, "press the power button")
+    _banner(page, "switch the Rover off")
     _route_battery(page, None)
     page.route("**/frame", lambda route: route.abort())
     page.reload(wait_until="networkidle")
