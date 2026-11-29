@@ -343,6 +343,7 @@ SHUTDOWN_SETTLE_S = 30.0
 # board `systemctl poweroff` killed this server ~20 ms after the request, so a
 # phone polling each second never saw the phase and showed "can't tell". Three
 # of its polls; a failed command is still reported after it (the server lives).
+# A person's Shut down only: the ladder's own power-off on a spent pack does not wait.
 POWEROFF_NOTICE_S = 3.0
 # The refusals a power-off level answers with (3.137): the brain ends its
 # mission on the first two; the third holds it for a reading at rest. 3.170's
@@ -1228,7 +1229,8 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
         cmd = battery_cfg["poweroff_cmd"]
         if cmd:
             batt["poweroff_begun"] = True
-            time.sleep(POWEROFF_NOTICE_S)
+            if batt["requested"]:      # a phone is waiting; a spent pack is not given 3 s more
+                time.sleep(POWEROFF_NOTICE_S)
             run_step("poweroff", cmd, t0)
         else:
             batt["shutdown"].append({"step": "poweroff", "t_s": round(time.monotonic() - t0, 3),

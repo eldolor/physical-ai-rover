@@ -380,6 +380,18 @@ def test_reserve_held_too_long_powers_off_through_the_server(served):
     assert log.read_text().split()[-1] == "poweroff"
 
 
+def test_the_ladders_own_power_off_gives_no_notice(served, monkeypatch):
+    """3.137.C review: the notice is for a phone waiting on a person's Shut
+    down; a spent pack is not held 3 s more."""
+    monkeypatch.setattr(server, "POWEROFF_NOTICE_S", 30.0)
+    client, bat, body, reading, log = served
+    drive_to(reading, 10.15)
+    body.pass_time(bat["settings"]["reserve_max_s"] + 1)
+    bat["poll"](force=True)
+    assert bat["batt"]["shutdown_done"].wait(10.0)
+    assert log.read_text().split()[-1] == "poweroff"
+
+
 def test_the_power_off_command_is_a_stub_off_the_car(monkeypatch):
     monkeypatch.delenv("BATTERY_POWEROFF_CMD", raising=False)
     monkeypatch.delenv("BATTERY_SHUTDOWN_CMDS", raising=False)

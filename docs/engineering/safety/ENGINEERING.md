@@ -129,7 +129,8 @@ refused `shutting_down`, the brain's by the Stop's latch (so its mission ends
 `/battery`'s `ladder.request` is null or `{by, seconds_ago, phase, settle_s}`:
 `stopping`, `powering_off` (`poweroff_begun` set before the command runs, because
 `systemctl poweroff` may kill the server before its result is read; held for
-`POWEROFF_NOTICE_S` (3 s) before the command runs, because on the board the
+`POWEROFF_NOTICE_S` (3 s) before the command runs on a person's Shut down (the ladder's
+own power-off on a spent pack does not wait), because on the board the
 server died ~20 ms after the request and a phone polling each second never saw
 it, 3.137.C), `failed`
 (non-zero or timed out; the robot stays latched and on until it is restarted) or
