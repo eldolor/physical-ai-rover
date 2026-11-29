@@ -33,6 +33,7 @@ DEFAULT_TIMEOUT_S = 10.0
 # process does. Each beat's own timeout stays under the beat period.
 HEARTBEAT_S = 0.25
 HEARTBEAT_TIMEOUT_S = 0.2
+HAZARDS_TIMEOUT_S = 2.0      # 3.239: explore's tick waits on a hazard post
 
 logger = logging.getLogger(__name__)
 
@@ -168,6 +169,20 @@ class RemoteNavigator:
         r = self._client.request("DELETE", "/world/keepout", headers=self.headers)
         if r.status_code in (404, 405, 501):
             return {"cleared": 0, "reason": "unsupported"}
+        r.raise_for_status()
+        return r.json()
+
+    def set_hazards(self, spots: list, map_id=None) -> dict:
+        """3.239: the whole live set of floor hazards as keepout discs
+        ({x_m, y_m, r_m, ttl_s}, house frame) for nav2's planner, through
+        the robot server, which merges them with its own wedge spots. A
+        server that predates the route (404/405) or a world with no keepout
+        (501) answers `unsupported`. Short: explore's tick waits on it."""
+        r = self._client.request("PUT", "/world/hazards", headers=self.headers,
+                                 json={"spots": spots, "map_id": map_id},
+                                 **({"timeout": HAZARDS_TIMEOUT_S} if self._owns_client else {}))
+        if r.status_code in (404, 405, 501):
+            return {"accepted": False, "reason": "unsupported"}
         r.raise_for_status()
         return r.json()
 

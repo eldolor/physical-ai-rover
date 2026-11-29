@@ -433,6 +433,21 @@ brain:
   # `perception` (on-board perception everywhere). EXPLORE_SIGHT overrides.
   explore_sight: auto
 
+  # 3.239: floor hazards (things under the lidar's plane) steer explore and
+  # nav2. off (default) | depth (the OAK-D floor band, ROBOT_DEPTH=oakd) |
+  # camera (YOLOE on the pan-tilt frames; ROBOT_CAMERA_TILT_DEG tilts it down)
+  # | both. Steers only: the veto stays robot/safety.py's. EXPLORE_HAZARDS
+  # overrides. The camera's geometry for the floor-contact range is
+  # [PLACEHOLDER] (the xacro) until 3.231.A's tape; the run-book is
+  # docs/plans/ros-alignment/3.239-rover-hazard-kit.md.
+  explore_hazards: "off"
+  hazard_camera_height_m: 0.210
+  hazard_camera_ahead_m: 0.039
+  hazard_camera_mount_pitch_deg: 15.0
+  hazard_camera_hfov_deg: 66.0
+  hazard_camera_max_range_m: 1.8
+  hazard_camera_confidence: 0.3
+
   # 3.70 E4: a mission's budget -- a time limit (seconds) and a battery floor
   # (volts, the motor board's `v`). It ends `out_of_budget` at either. The
   # step count is no longer set here: it is a backstop derived from the time

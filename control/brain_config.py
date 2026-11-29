@@ -218,6 +218,23 @@ DEFAULTS = {
     # perception (brain/explore_sight.py) on any other. `perception`: on-board
     # perception everywhere (the simulator's through FrameReportedPipeline).
     "explore_sight": "auto",
+    # 3.239: floor hazards steer explore and nav2 (brain/hazards.py; 3.237's
+    # list and gate). `off` (default) | `depth` (the floor band's points the
+    # lidar sees past) | `camera` (hazard classes in the pan-tilt frames:
+    # YOLOE on a real camera, the frame's detections in the simulator) |
+    # `both`. Steers only: the veto stays robot/safety.py's.
+    "explore_hazards": "off",
+    # 3.239: the pan-tilt camera's geometry for a hazard's floor-contact
+    # range (brain/floor_eye.py). [PLACEHOLDER]s from the xacro until
+    # 3.231.A's tape: the lens height and its place ahead of the centre, the
+    # mount's pitch below level at commanded tilt 0 (`camera_pitch`), the
+    # horizontal field; boxes past max_range_m or under confidence mark nothing.
+    "hazard_camera_height_m": 0.210,
+    "hazard_camera_ahead_m": 0.039,
+    "hazard_camera_mount_pitch_deg": 15.0,
+    "hazard_camera_hfov_deg": 66.0,
+    "hazard_camera_max_range_m": 1.8,
+    "hazard_camera_confidence": 0.3,
     # 3.70 E4 (decided by the user 2026-10-11): a mission's budget is a time
     # limit and a battery floor; the step count is only a backstop derived
     # from the limit (control/mission_runner.py's derived_max_steps()).
@@ -396,6 +413,11 @@ DEFAULTS = {
 # events, and ARRIVAL_CENTRE_DEG brain/arrival.py's (`tests/test_tier_tree.py`
 # checks); kept here, not imported, because the walks Lambda carries only
 # control/.
+# 3.239: what feeds the hazard list (`explore_hazards`); the sources each names.
+EXPLORE_HAZARDS = ("off", "depth", "camera", "both")
+HAZARD_SOURCES = {"off": (), "depth": ("floor_band",), "camera": ("camera",),
+                  "both": ("camera", "floor_band")}
+
 TIER_TREE_RUNGS = ("steer", "located", "reckoned", "candidate", "held", "scan")
 TIER_TREE_REQUIRED_RUNGS = ("steer", "located", "scan")
 TIER_TREE_ABSENT_EVENTS = ("band", "oov", "cold_frames", "cold_metres")
@@ -506,6 +528,8 @@ def load_brain_config(config_path=None) -> dict:
         merged["tier_search"] = os.environ["TIER_SEARCH"].strip()
     if os.environ.get("EXPLORE_SIGHT", "").strip():
         merged["explore_sight"] = os.environ["EXPLORE_SIGHT"].strip()
+    if os.environ.get("EXPLORE_HAZARDS", "").strip():
+        merged["explore_hazards"] = os.environ["EXPLORE_HAZARDS"].strip()
     if os.environ.get("SIM_ARRIVAL_CONFIRM", "").strip():
         merged["sim_arrival_confirm"] = os.environ["SIM_ARRIVAL_CONFIRM"].strip()
     # 3.80.F: the criterion-2 arms switch these per stack.
@@ -630,6 +654,20 @@ def load_brain_config(config_path=None) -> dict:
     if merged["explore_sight"] not in ("auto", "perception"):
         raise ValueError(f"brain.explore_sight must be 'auto' or 'perception'; "
                          f"got {merged['explore_sight']!r}")
+    if merged["explore_hazards"] is False:
+        merged["explore_hazards"] = "off"      # YAML 1.1 reads a bare `off` as false
+    if merged["explore_hazards"] not in EXPLORE_HAZARDS:
+        raise ValueError(f"brain.explore_hazards must be one of {EXPLORE_HAZARDS}; "
+                         f"got {merged['explore_hazards']!r}")
+    for key, lo, hi in (("hazard_camera_height_m", 0.02, 1.0), ("hazard_camera_ahead_m", -0.5, 0.5),
+                        ("hazard_camera_mount_pitch_deg", -45.0, 60.0),
+                        ("hazard_camera_hfov_deg", 20.0, 170.0),
+                        ("hazard_camera_max_range_m", 0.2, 5.0),
+                        ("hazard_camera_confidence", 0.01, 0.99)):
+        v = merged[key]
+        if isinstance(v, bool) or not isinstance(v, (int, float)) or not lo <= float(v) <= hi:
+            raise ValueError(f"brain.{key} must be a number in [{lo:g}, {hi:g}]; got {v!r}")
+        merged[key] = float(v)
     if merged["tier_search"] not in ("cloud", "explore"):
         raise ValueError(f"brain.tier_search must be 'cloud' or 'explore'; "
                          f"got {merged['tier_search']!r}")

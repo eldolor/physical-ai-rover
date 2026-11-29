@@ -633,6 +633,29 @@ def _close_quietly(obj) -> None:
             logger.warning("could not close a policy the start let go: %s", e)
 
 
+def _hazard_eye_for(robot, config: dict):
+    """3.239: the camera's floor hazards on a real camera come from YOLOE on
+    its frames (brain/floor_eye.py); a simulated camera's frames carry their
+    own `detections` (rule 1.12: the sim tests the consumer), so None. A
+    camera that cannot be read at start, or perception not installed,
+    refuses the start (a 400 naming why) before any motor turns."""
+    source = _frame_source(robot)
+    if source is None:
+        raise ValueError("explore_hazards includes the camera, but the camera could not be "
+                         "read at start; try again, or set explore_hazards to 'depth'.")
+    if source == "sim":
+        return None
+    try:
+        from brain.floor_eye import make_floor_eye
+
+        return make_floor_eye(config)
+    except PerceptionUnavailable as e:
+        raise ValueError(f"explore_hazards includes the camera, which needs on-board "
+                         f"perception: {e}") from e
+    except Exception as e:  # noqa: BLE001 -- a bad weights file, a dead download
+        raise ValueError(f"explore_hazards: the floor eye could not load YOLOE: {e}") from e
+
+
 def _new_navigator(config: dict, robot, robot_secret: Optional[str]) -> RemoteNavigator:
     """nav2's goals through the robot server, named as the brain's verbs are
     (3.84) -- one construction for explore's search and the trip home."""
@@ -938,6 +961,7 @@ def create_app(
             navigator = _return_navigator(config, robot, robot_secret)
 
         vision_fn = None
+        hazard_eye = None          # 3.239: a real camera's floor eye, owned by the runner once built
         try:
             if req.policy in CLOUD_POLICIES:
                 # The policy exists (brain/vision_agent.py); what it needs is an
@@ -1023,6 +1047,10 @@ def create_app(
                     vision_fn = _explore_sight_fn(req.target_object, config,
                                                   simulated=source == "sim")
 
+            if ((req.policy == "explore" or tier_search == "explore")
+                    and config["explore_hazards"] in ("camera", "both")):
+                hazard_eye = _hazard_eye_for(robot, config)
+
             # 3.70 S2's car half: a survey's rooms named by the cloud's /room,
             # one paid call an ask, only when the config says so. Its timeout
             # is held to half the tick's, and the runner skips an ask that
@@ -1054,6 +1082,7 @@ def create_app(
             if navigator is not None:
                 navigator.close()      # a refused start keeps no client open
             _close_quietly(vision_fn)  # 3.227: nor perception's models
+            _close_quietly(hazard_eye)  # 3.239
             raise
 
         # 3.190.C: one bounded cloud question at most, for a find's room
@@ -1066,6 +1095,7 @@ def create_app(
             if navigator is not None:
                 navigator.close()      # a refused start keeps no client open
             _close_quietly(vision_fn)  # 3.227: nor perception's models
+            _close_quietly(hazard_eye)  # 3.239
             raise
 
         kwargs = dict(
@@ -1112,6 +1142,9 @@ def create_app(
             inventory_edge_gate=config["inventory_edge_gate"],
             mission_wall_limit_s=config["mission_wall_limit_s"],
             charge_stall_s=config["charge_stall_s"],
+            # 3.239: floor hazards steer explore and nav2 (off: nothing built).
+            explore_hazards=config["explore_hazards"],
+            hazard_eye=hazard_eye,
         )
         # 3.88 A, 3.99: which house each recorded choice and mission end was
         # in -- the simulator's, from the robot server; None on the car.
@@ -1130,6 +1163,7 @@ def create_app(
             # The tiered policy too: its local VLM client and perception
             # models (review of the 3.80 rebase, 2026-10-17).
             _close_quietly(vision_fn)
+            _close_quietly(hazard_eye)  # 3.239
             raise
         if kwargs.get("vision_fn") is not vision_fn:
             # A vision drill swapped the policy for its own function: the one
@@ -1196,7 +1230,7 @@ def create_app(
                 "tier_spin_guard_after", "tier_consecutive_frames", "tier_sighting_span_s", "tier_frame_vote",
                 "perception_floor_mask", "perception_crop_path",
                 "navigate_model_id", "navigate_prompt_variant",
-                "explore_goal_policy",
+                "explore_goal_policy", "explore_hazards",
                 # 3.91.C (review): a no remembered, and the disagreement call.
                 "tier_remember_no", "tier_reject_hold_s", "tier_reject_move_m",
                 "tier_reject_turn_deg", "tier_no_box_range",
