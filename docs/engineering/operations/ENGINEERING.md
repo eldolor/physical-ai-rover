@@ -368,16 +368,17 @@ platform domain's procedure (`tools/jetson/README.md`).
 3.218.B, 3.229.B and 3.228.C as one command. `board` takes the lock above
 for the day (`hold --max` 8 h), writes what it found to
 `~/.picar-testday.json` on the board before its first change, fetches the
-revision into `~/vision-picar` from a git bundle (incremental from the
-service checkout's revision when the desktop has it) under
-`refs/picar/testday`, never the board's `dev`, checks the service worktree
+revision into `~/vision-picar` from a git bundle (skipped when the board
+has it; incremental only from an ancestor) under `refs/picar/testday`, never the board's `dev`, checks the service worktree
 out detached, and puts the hardware keys in a `/run` drop-in on
 `picar-stack` (a reboot drops it, so a reboot alone returns sim mode). It
 starts the ROS container with no restart policy, then requires both servers'
 `/health` at the bundled revision. Any failure after the first change, a
 Ctrl-C included, runs `putback`, which restores the state file's revision
 (unless `--keep-code`) and units, removes the drop-in and container, and
-releases the lock. `--check` only reads. A `--with-kit` key is sent only
+releases the lock (and releases it even when the put-back itself fails).
+`putback` run alone takes the lock first. A running ROS container other
+than its own is refused: on host networking it holds :8090. `--check` only reads. A `--with-kit` key is sent only
 when the code that reads it is in that revision (`git show`), since a key
 nothing reads would be ignored without a word. `rehearse` starts the same
 stack locally on the fake board and lidar, with the device keys dropped and
@@ -390,7 +391,7 @@ no ROS unless `--ros IMAGE`.
 | `tests/test_serverless_routes.py` | Every public route crosses both the CloudFront behaviour and the API Gateway route to the right function; the vision zip's flat layout imports (7 tests) |
 | `tests/test_static_assets.py` | Every file `web-twin/index.html` and `control/lab.html` reference is in `service/static/assets.json` (the Lab page is both consoles since 3.132 Stage 4), plus the PWA manifest's icons, the manifest's keys and cache policies, and that `sync.sh` reads the same manifest |
 | `tests/test_board_lock.py` | 3.93: a second hold is refused with the owner's line, by hand or by the tool; the lock frees on SIGKILL, on a silent heartbeat and at `--max`; the board-side check refuses a missing, wrong or expired token; review fixes: unreachable is not busy, SIGTERM ends the command first, a waiting or abandoned `hold` never takes the board later, a reused pid is not a hold, a bench keeps the board on its own, after its session's hold ends and against a waiting session, an orphan of the bench holds nothing, a Ctrl-C or SIGTERM reaches the command once and the hold outlasts its teardown, `run` never leaves its group, `release` reports a keeper that did not stop (30 tests, ~70 s, a local shell for ssh; on `SLOW_FILES`) |
-| `tests/test_rover_test_day.py` | 3.240: against a fake board, `--check` changes nothing and names a missing device, sudo or image; the routine takes the lock first, writes the state before its first change, and orders bundle, checkout, drop-in, container; a failure or a wrong revision puts the board back and releases; a board already set up or busy is refused before any change; a kit key is sent only when its code is in the revision (16 tests, < 1 s) |
+| `tests/test_rover_test_day.py` | 3.240: against a fake board, `--check` changes nothing and names a missing device, sudo or image; the routine takes the lock first, writes the state before its first change, and orders bundle, checkout, drop-in, container; a failure or a wrong revision puts the board back and releases; a board already set up, busy, or running another ROS container (it holds :8090) is refused before any change; a robot server not in the asked mode fails it; `putback` takes the lock and still releases it when it fails; the bundle carries a bare commit, incremental only from an ancestor; a kit key is sent only when its code is in the revision (24 tests, < 1 s) |
 | `tests/test_rover_rehearsal_live.py` | 3.240: `rehearse --with-kit` for real, six processes, one mission through the brain's HTTP API to its end (~30 s; on `SLOW_FILES`) |
 | `tests/test_alb_routes.py` | The same check against the deleted ECS templates. History, still green |
 | `tests/test_tunnel_proxy.py` | The proxy's prefix routing and header handling, no network (8 tests) |

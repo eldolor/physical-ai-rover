@@ -19,10 +19,11 @@ class FakeBoard(td.Board):
     command containing it fail."""
 
     def __init__(self, dry=False, fail_on=None, devices_missing=(), sudo=True,
-                 dropin=False, state=None, rev="abc1234"):
+                 dropin=False, state=None, rev="abc1234", mode="hardware", containers=""):
         super().__init__(ssh="ssh fake", dry=dry)
         self.fail_on, self.missing, self.sudo = fail_on, devices_missing, sudo
         self.dropin, self.state, self.rev = dropin, state, rev
+        self.mode, self.containers = mode, containers
         self.copied = []
 
     def sh(self, script, change=True, check=True, timeout=300):
@@ -42,6 +43,8 @@ class FakeBoard(td.Board):
             return "yes" if self.state else "no"
         if f"cat {td.STATE}" in script:
             return json.dumps(self.state) if self.state else ""
+        if "docker ps -a" in script:
+            return self.containers
         if "docker images" in script:
             return "vision-picar-ros:plan-3.221"
         if "/dev/picar-board" in script:
@@ -54,7 +57,8 @@ class FakeBoard(td.Board):
         if "&& echo up || echo down" in script:
             return "up"
         if "/health" in script:
-            return json.dumps({"status": "ok", "identity": {"git_revision": self.rev}})
+            return json.dumps({"status": "ok", "mode": self.mode,
+                               "identity": {"git_revision": self.rev}})
         if f"printf %s" in script and td.STATE in script:
             self.state = json.loads(script.split("printf %s ", 1)[1].rsplit(" > ", 1)[0].strip("'"))
         return ""
@@ -86,22 +90,19 @@ def locks(monkeypatch):
 
 @pytest.fixture
 def no_bundle(monkeypatch):
-    """git bundle create is real git; keep the test off it."""
-    real = td.subprocess.run
-
-    def run(args, *a, **k):
-        if args[:3] == ["git", "bundle", "create"]:
-            return td.subprocess.CompletedProcess(args, 0, "", "")
-        return real(args, *a, **k)
-
-    monkeypatch.setattr(td.subprocess, "run", run)
+    """send_bundle runs real git in this checkout; the routine's tests stand
+    a recorder in for it (test_send_bundle_* run it in a scratch repo)."""
+    def fake(b, sha, old):
+        b.scp("x.bundle", td.BUNDLE)
+        b.sh(f"git fetch {td.BUNDLE}")
+    monkeypatch.setattr(td, "send_bundle", fake)
 
 
 # ---------- keys ----------
 
 def test_keys_parse_and_refuse_what_a_drop_in_cannot_hold():
     assert td.parse_keys(["A_B=1", "ROBOT_COMMAND_URL="]) == {"A_B": "1", "ROBOT_COMMAND_URL": ""}
-    for bad in ("lower=1", "NOEQUALS", 'Q=a"b', "N=a\nb", "B=a\\b"):
+    for bad in ("lower=1", "NOEQUALS", 'Q=a"b', "N=a\nb", "B=a\\b", "P=50%"):
         with pytest.raises(SystemExit):
             td.parse_keys([bad])
 
@@ -237,4 +238,108 @@ def test_putback_keeps_the_code_when_asked(locks):
     ch = b.changes()
     assert not any("checkout" in s for s in ch)
     assert any("systemctl start picar-ngrok" in s for s in ch)
-    assert locks == ["release"]
+    assert locks == ["hold", "release"]
+
+
+def test_a_robot_server_not_in_hardware_mode_fails_the_routine(locks, no_bundle):
+    b = FakeBoard(mode="sim")
+    assert td.board_run(b, "origin/dev", "abc1234" + "0" * 33, dict(td.BASE_KEYS),
+                        "vision-picar-ros:plan-3.221") == 1
+    assert locks[-1] == "release"
+
+
+def test_another_running_ros_container_is_refused(locks, no_bundle, capsys):
+    up = "picar-ros-3228c Up 3 hours\npicar-ros-old Exited (0) 2 days ago"
+    b = FakeBoard(dry=True, containers=up)
+    assert td.board_check(b, "origin/dev", dict(td.BASE_KEYS), [], "vision-picar-ros:plan-3.221") == 1
+    out = capsys.readouterr().out
+    assert "picar-ros-3228c is running" in out and "container picar-ros-old" not in out
+    b = FakeBoard(containers=up)
+    assert td.board_run(b, "origin/dev", "a" * 40, dict(td.BASE_KEYS), "img") == 1
+    assert b.changes() == [] and locks[-1] == "release"
+
+
+def test_putback_alone_takes_the_lock_and_a_busy_board_refuses_it(monkeypatch, capsys):
+    calls = []
+
+    class Busy:
+        returncode, stdout, stderr = 75, "held by s-other", ""
+    monkeypatch.setattr(td, "lock", lambda cmd, *e: calls.append(cmd) or Busy())
+    b = FakeBoard(state={"service_head": "1" * 40, "units": {}})
+    assert td.putback(b, keep_code=False) == 75
+    assert calls == ["hold"] and b.log == []
+
+
+def test_a_failing_putback_still_releases_the_lock(locks, no_bundle, monkeypatch, capsys):
+    def broken(*a, **k):
+        raise td.BoardError("ssh dropped")
+    monkeypatch.setattr(td, "putback", broken)
+    b = FakeBoard(fail_on="docker run")
+    assert td.board_run(b, "origin/dev", "a" * 40, dict(td.BASE_KEYS), "img") == 1
+    assert locks[-1] == "release"
+    assert "PUTBACK FAILED" in capsys.readouterr().out
+
+
+def test_the_board_already_holding_the_revision_gets_no_bundle(locks, monkeypatch):
+    sent = []
+    monkeypatch.setattr(td, "send_bundle", lambda *a: sent.append(a))
+
+    class Has(FakeBoard):
+        def sh(self, script, change=True, check=True, timeout=300):
+            if "cat-file -e" in script:
+                self.log.append(("read", script))
+                return "yes"
+            return super().sh(script, change, check, timeout)
+    b = Has()
+    assert td.board_run(b, "origin/dev", "abc1234" + "0" * 33, dict(td.BASE_KEYS),
+                        "vision-picar-ros:plan-3.221") == 0
+    assert sent == []
+
+
+# ---------- the bundle, in a scratch repository ----------
+
+def _repo(tmp_path):
+    import subprocess
+    r = tmp_path / "repo"
+    r.mkdir()
+    run = lambda *a: subprocess.run(["git", *a], cwd=r, check=True, capture_output=True,  # noqa: E731
+                                    text=True).stdout.strip()
+    run("init", "-q")
+    shas = []
+    for i in range(3):
+        (r / "f").write_text(str(i))
+        run("add", "f")
+        run("-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", str(i))
+        shas.append(run("rev-parse", "HEAD"))
+    return r, run, shas
+
+
+class Catcher(td.Board):
+    def __init__(self, dest):
+        super().__init__(ssh="ssh fake")
+        self.dest = dest
+
+    def scp(self, local, remote):
+        import shutil
+        shutil.copy(local, self.dest)
+
+    def sh(self, script, change=True, check=True, timeout=300):
+        self.log.append(script)
+        return ""
+
+
+@pytest.mark.parametrize("old_index, incremental", [(0, True), (2, False), (None, False)])
+def test_send_bundle_carries_a_bare_commit(tmp_path, monkeypatch, old_index, incremental):
+    """A bare commit (not a ref) bundles; incremental only from an ancestor
+    of it: a descendant (the board ahead) or an unknown commit sends it all."""
+    r, run, shas = _repo(tmp_path)
+    monkeypatch.setattr(td, "ROOT", str(r))
+    old = shas[old_index] if old_index is not None else "f" * 40
+    b = Catcher(tmp_path / "out.bundle")
+    td.send_bundle(b, shas[1], old)
+    heads = run("bundle", "list-heads", str(tmp_path / "out.bundle"))
+    assert heads.split()[0] == shas[1] and td.FETCHED_REF in heads
+    needs = run("bundle", "verify", str(tmp_path / "out.bundle"))
+    assert (shas[0] in needs) == incremental
+    assert run("for-each-ref", td.FETCHED_REF) == ""          # the local ref is gone again
+    assert any(f"+{td.FETCHED_REF}:{td.FETCHED_REF}" in s for s in b.log)

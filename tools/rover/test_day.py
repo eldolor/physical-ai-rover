@@ -113,8 +113,9 @@ def parse_keys(pairs) -> dict:
         name, sep, value = p.partition("=")
         if not sep or not re.fullmatch(r"[A-Z][A-Z0-9_]*", name):
             raise SystemExit(f"--key wants NAME=VALUE with an upper-case name, got {p!r}")
-        if "\n" in value or '"' in value or "\\" in value:
-            raise SystemExit(f"--key {name}: no newline, quote or backslash in a value")
+        if any(c in value for c in '\n"\\%'):
+            raise SystemExit(f"--key {name}: no newline, quote, backslash or % in a value "
+                             "(systemd reads % as a specifier)")
         out[name] = value
     return out
 
@@ -193,6 +194,13 @@ def lock(cmd: str, *extra) -> subprocess.CompletedProcess:
                            cmd, *extra], capture_output=True, text=True, timeout=120)
 
 
+def other_ros(found: dict) -> list:
+    """Running ROS containers other than ours: on host networking each holds
+    :8090, so a new bridge could not bind and the old one would answer."""
+    return [line.split()[0] for line in found["containers"].splitlines()
+            if line.split() and line.split()[0] != CONTAINER and " Up " in f" {line} "]
+
+
 def survey(b: Board) -> dict:
     """What the board is now: read-only."""
     units = {u: b.sh(f"systemctl is-active {u} || true", change=False) for u in UNITS}
@@ -252,6 +260,8 @@ def board_check(b: Board, rev: str, keys: dict, notes: list, image: str):
         problems.append("sudo -n is refused: the drop-in and the unit restart need it")
     if found["dropin"] or found["state"]:
         problems.append(f"a test day is already set up here ({DROPIN} / {STATE}): run putback first")
+    for name in other_ros(found):
+        problems.append(f"container {name} is running and holds :8090 (docker rm -f {name})")
     if image not in found["images"].split():
         problems.append(f"no image {image} on the board (--image picks one of the above)")
     for line in found["devices"].splitlines():
@@ -293,6 +303,9 @@ def board_run(b: Board, rev: str, sha: str, keys: dict, image: str) -> int:
             raise BoardError(f"a test day is already set up ({DROPIN} / {STATE}): run putback first")
         if not found["sudo"]:
             raise BoardError("sudo -n is refused on the board")
+        if other_ros(found):
+            raise BoardError(f"ROS container(s) {', '.join(other_ros(found))} running: "
+                             "they hold :8090 (docker rm -f them first)")
     except BoardError as e:
         lock("release")
         print(f"REFUSED: {e}")
@@ -302,29 +315,50 @@ def board_run(b: Board, rev: str, sha: str, keys: dict, image: str) -> int:
         raise
     state = {"service_head": found["service_head"], "units": found["units"], "sha": sha,
              "at": time.strftime("%Y-%m-%dT%H:%M:%S%z")}
-    b.sh(f"printf %s {shlex.quote(json.dumps(state))} > {STATE}")
     try:
+        b.sh(f"printf %s {shlex.quote(json.dumps(state))} > {STATE}")
         _bring_up(b, rev, sha, keys, image, found)
     except BaseException as e:     # noqa: BLE001 -- includes Ctrl-C: the board goes back
         print(f"FAILED: {e}\nputting the board back as found")
-        putback(b, keep_code=False)
+        try:
+            putback(b, keep_code=False, locked=True)
+        except BaseException as e2:  # noqa: BLE001
+            print(f"PUTBACK FAILED: {e2}\n  the board may be half set up; the lock is released. "
+                  "Run `python -m tools.rover.test_day putback` again.")
+            lock("release")
         return 1
     return 0
+
+
+def send_bundle(b: Board, sha: str, old: str):
+    """`sha` to the board's repository under FETCHED_REF. Bundled from a
+    local ref at `sha` (a bundle needs a ref; `--rev` may be a bare commit),
+    incremental from the board's revision only when that is an ancestor
+    (otherwise the bundle could be empty, or need what the board lacks)."""
+    git = lambda *a, **k: subprocess.run(["git", *a], cwd=ROOT, capture_output=True,  # noqa: E731
+                                         text=True, **k)
+    incremental = git("merge-base", "--is-ancestor", old, sha).returncode == 0 and old != sha
+    git("update-ref", FETCHED_REF, sha, check=True)
+    try:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, "testday.bundle")
+            git("bundle", "create", "-q", path, FETCHED_REF, *([f"^{old}"] if incremental else []),
+                check=True)
+            b.scp(path, BUNDLE)
+    finally:
+        git("update-ref", "-d", FETCHED_REF)
+    b.sh(f"git -C {REPO} fetch -q {BUNDLE} +{FETCHED_REF}:{FETCHED_REF} && rm -f {BUNDLE}")
 
 
 def _bring_up(b: Board, rev: str, sha: str, keys: dict, image: str, found: dict):
     old = found["service_head"]
     print(f"== code: {old[:8]} -> {sha[:8]} ({rev}) by git bundle")
-    full = subprocess.run(["git", "rev-parse", "--symbolic-full-name", rev], cwd=ROOT,
-                          capture_output=True, text=True, check=True).stdout.strip() or rev
-    have_old = subprocess.run(["git", "cat-file", "-e", f"{old}^{{commit}}"], cwd=ROOT).returncode == 0
-    with tempfile.TemporaryDirectory() as tmp:
-        path = os.path.join(tmp, "testday.bundle")
-        subprocess.run(["git", "bundle", "create", "-q", path, full,
-                        *([f"^{old}"] if have_old and old != sha else [])],
-                       cwd=ROOT, check=True)
-        b.scp(path, BUNDLE)
-    b.sh(f"git -C {REPO} fetch -q {BUNDLE} +{full}:{FETCHED_REF} && rm -f {BUNDLE}")
+    on_board = b.sh(f"git -C {REPO} cat-file -e {sha}^{{commit}} 2>/dev/null && echo yes || echo no",
+                    change=False, check=False) == "yes"
+    if on_board:
+        print("  the board already has it: no bundle")
+    else:
+        send_bundle(b, sha, old)
     b.sh(f"cd {SERVICE} && git checkout -q --detach {sha} && "
          f"(git diff --quiet {old} {sha} -- requirements.txt || .venv/bin/pip install -q -r requirements.txt)",
          timeout=1200)
@@ -356,15 +390,24 @@ def _bring_up(b: Board, rev: str, sha: str, keys: dict, image: str, found: dict)
             raise BoardError(f"the {name} server's /health is not JSON: {raw[:200]}")
         if not rev_seen or not sha.startswith(rev_seen[:7]):
             raise BoardError(f"the {name} server reports {rev_seen!r}, not {sha[:8]}")
+        mode = json.loads(raw).get("mode")
+        if name == "robot" and mode != keys.get("ROBOT_MODE"):
+            raise BoardError(f"the robot server is in mode {mode!r}, not {keys.get('ROBOT_MODE')!r}")
     domain = found.get("ngrok_domain") or "<the ngrok domain>"
     print(f"""
-OK: the Rover is up at {sha[:8]} in hardware mode.
+OK: the Rover is up at {sha[:8]} in {keys.get("ROBOT_MODE")} mode.
   Twin:     {TWIN_URL}
   Settings: robot https://{domain.removeprefix('https://')}   brain https://{domain.removeprefix('https://')}/brain
   Put back: python -m tools.rover.test_day putback""")
 
 
-def putback(b: Board, keep_code: bool) -> int:
+def putback(b: Board, keep_code: bool, locked: bool = False) -> int:
+    if not locked and not b.dry:
+        held = lock("hold", "--why", "3.240 test day put-back", "--max", "1800")
+        if held.returncode != 0:
+            print((held.stdout + held.stderr).strip())
+            print("REFUSED: another session holds the board; nothing changed")
+            return held.returncode or 1
     raw = b.sh(f"cat {STATE} 2>/dev/null || true", change=False)
     try:
         state = json.loads(raw) if raw else {}
@@ -398,10 +441,16 @@ def putback(b: Board, keep_code: bool) -> int:
 def section_ports() -> dict:
     out = subprocess.run([sys.executable, os.path.join(ROOT, "tools/plan_section.py"), "env"],
                          cwd=ROOT, capture_output=True, text=True)
-    ports = dict(re.findall(r"export (PICAR_\w+_PORT)=(\d+)", out.stdout))
+    found = dict(re.findall(r"export (PICAR_\w+_PORT|PICAR_ROS_CONTAINER|ROS_DOMAIN_ID)=(\S+)", out.stdout))
     base = {"PICAR_ROBOT_PORT": "8000", "PICAR_BRAIN_PORT": "8001", "PICAR_BODY_PORT": "8002",
             "PICAR_SENSOR_PORT": "8003", "PICAR_SENSOR2_PORT": "8004", "PICAR_BRIDGE_PORT": "8090"}
-    return {k: int(os.environ.get(k) or ports.get(k) or v) for k, v in base.items()}
+    ports = {k: int(os.environ.get(k) or found.get(k) or v) for k, v in base.items()}
+    # This section's own container and ROS domain, as for every live run
+    # (CLAUDE.md 3c): never a shared name another session's run would remove.
+    ports["PICAR_ROS_CONTAINER"] = (os.environ.get("PICAR_ROS_CONTAINER") or found.get("PICAR_ROS_CONTAINER")
+                                    or f"picar-ros-rehearse-{os.getpid()}")
+    ports["ROS_DOMAIN_ID"] = os.environ.get("ROS_DOMAIN_ID") or found.get("ROS_DOMAIN_ID") or "0"
+    return ports
 
 
 def rehearsal_env(keys: dict, ports: dict, run_dir: str, secret: str, ros: bool = False) -> dict:
@@ -426,23 +475,34 @@ def rehearsal_env(keys: dict, ports: dict, run_dir: str, secret: str, ros: bool 
 
 
 def rehearse(keys: dict, notes: list, seconds: float, policy: str, ros_image=None) -> int:
+    """Under the desktop lock, shared (CLAUDE.md 3c): six processes, no timing
+    measured. Passes through under a parent that holds it (`ready --full`)."""
+    sys.path.insert(0, os.path.join(ROOT, "tools"))
+    import desktop_lock
+
+    with desktop_lock.held("shared", "3.240 rehearsal"):
+        return _rehearse(keys, notes, seconds, policy, ros_image)
+
+
+def _rehearse(keys: dict, notes: list, seconds: float, policy: str, ros_image=None) -> int:
     import httpx
 
     ports = section_ports()
     run_dir = tempfile.mkdtemp(prefix="picar-rehearse-")
     secret = secrets.token_hex(16)
     env = rehearsal_env(keys, ports, run_dir, secret, ros=bool(ros_image))
-    container = os.environ.get("PICAR_ROS_CONTAINER", "picar-ros-rehearse")
+    container, domain = ports["PICAR_ROS_CONTAINER"], ports["ROS_DOMAIN_ID"]
     print(f"== rehearsal in {run_dir} (ports {ports['PICAR_ROBOT_PORT']}/{ports['PICAR_BRAIN_PORT']})")
     for k in sorted(set(keys) - set(DEVICE_KEYS)):
         note = "" if ros_image or k not in ("ROBOT_DRIVE", "WORLD_MODE") else "  (no --ros: direct, no world)"
         print(f"  {k}={env[k]}{note}")
     for n in notes:
         print(f"  {n}")
-    procs = []
+    procs, logs = [], []
 
     def start(name, args, extra=None):
         log = open(os.path.join(run_dir, f"{name}.log"), "w")
+        logs.append(log)
         procs.append(subprocess.Popen([sys.executable, *args], cwd=ROOT, env=dict(env, **(extra or {})),
                                       stdout=log, stderr=subprocess.STDOUT, start_new_session=True))
         return procs[-1]
@@ -494,7 +554,7 @@ def rehearse(keys: dict, notes: list, seconds: float, policy: str, ros_image=Non
             subprocess.run(["docker", "run", "-d", "--name", container, "--network", "host",
                             "-e", f"BRIDGE_PORT={ports['PICAR_BRIDGE_PORT']}", "-e", "BRIDGE_HOST=127.0.0.1",
                             "-e", f"ROBOT_URL={robot}", "-e", f"BRAIN_URL={brain}",
-                            "-e", f"ROS_DOMAIN_ID={os.environ.get('ROS_DOMAIN_ID', '0')}",
+                            "-e", f"ROS_DOMAIN_ID={domain}",
                             "-e", f"APP_SHARED_SECRET={secret}", ros_image,
                             "ros2", "launch", "picar_bringup", "picar.launch.py"],
                            capture_output=True, check=True)
@@ -552,6 +612,8 @@ def rehearse(keys: dict, notes: list, seconds: float, policy: str, ros_image=Non
                     os.killpg(p.pid, signal.SIGKILL)
                 except ProcessLookupError:
                     pass
+        for log in logs:
+            log.close()
 
 
 # ---------------------------------------------------------------- main
@@ -598,6 +660,8 @@ def main(argv=None) -> int:
         kit, notes = kit_keys(None, board=False) if a.with_kit else ({}, [])
     keys = {k: v for k, v in {**BASE_KEYS, **kit, **extra}.items() if v != ""}
     if a.cmd == "rehearse":
+        if a.ros and a.seconds < 90:
+            raise SystemExit("--ros wants --seconds 90 or more (nav2's start-up, then a mission)")
         policy = a.policy or ("explore" if a.ros else "frontier")
         return rehearse(keys, notes, a.seconds, policy, a.ros)
     b = Board(dry=a.check)
