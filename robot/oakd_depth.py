@@ -317,7 +317,11 @@ class DepthGeometry:
         d = depth_mm[::s, ::s]
         if d.shape != self._xn.shape:
             raise ValueError(f"depth frame {depth_mm.shape} is not {self.intr.height}x{self.intr.width}")
-        d = np.ascontiguousarray(d, dtype=np.uint16).ravel()
+        if d.dtype != np.uint16:
+            # The bounds are whole millimetres of the device's uint16; a cast
+            # would wrap or truncate another source's values (review).
+            raise ValueError(f"depth frame dtype {d.dtype} is not uint16 millimetres")
+        d = np.ascontiguousarray(d).ravel()
         # The things, over the whole frame; floats only for them.
         t_idx = np.flatnonzero((d >= self._thing_lo) & (d <= self._thing_hi))
         z = d[t_idx].astype(np.float32) * np.float32(0.1)
@@ -538,10 +542,14 @@ class DepthCamera:
     def _tuning_for(self, source) -> Tuning:
         """A source that decimates on the device (amendment 2) has taken
         every n-th pixel already: the host strides only what is left."""
-        n = int(getattr(source, "decimation", 1) or 1)
-        if n <= 1:
-            return self.tuning
-        return replace(self.tuning, stride=max(1, int(self.tuning.stride) // n))
+        n = getattr(source, "decimation", 1) or 1
+        stride = int(self.tuning.stride)
+        if not isinstance(n, int) or n < 1 or stride % n:
+            # A stride the decimation does not divide would silently change
+            # the pixels sampled (review).
+            raise ValueError(f"host stride {stride} is not a multiple of the device's "
+                             f"decimation {n!r}")
+        return self.tuning if n == 1 else replace(self.tuning, stride=stride // n)
 
     def _note_failure(self, why: str) -> None:
         with self._lock:

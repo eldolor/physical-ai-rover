@@ -4,6 +4,7 @@
 the instruments for C's criteria, run on the Jetson under the board lock.
 None moves the Rover except `approach` (K1), which drives it.
 
+    python evaluations/oakd-3222/oakd_bench.py decim [--fps 15]
     python evaluations/oakd-3222/oakd_bench.py age   [--fps 15] [--decimate 2] [--seconds 120]
     python evaluations/oakd-3222/oakd_bench.py cost  [--fps 15] [--decimate 2] [--seconds 600] [--port 11220]
     python evaluations/oakd-3222/oakd_bench.py plane [--fps 15] [--decimate 2]
@@ -11,6 +12,14 @@ None moves the Rover except `approach` (K1), which drives it.
     python evaluations/oakd-3222/oakd_bench.py record --name k2-wood [--url http://127.0.0.1:8000]
     python evaluations/oakd-3222/oakd_bench.py approach [--speed 0.2] [--max-m 2.0]   # MOVES
 
+* `decim` (amendment 2 item 5): the median of 15 frames of a static scene
+  at decimation 1 and at 2; the share of pixels where the decimated frame
+  agrees within 2% with the full frame's (0, 0) pixel of each 2x2 block,
+  and with its (1, 1) pixel. Keep decimation 2 only when the (0, 0) share
+  is >= 0.9 and not below the (1, 1) share.
+* The mount for `age`, `watch` and `plane`'s context is read from
+  `DEPTH_HEIGHT_CM`, `DEPTH_PITCH_DEG`, `DEPTH_X_CM`, `DEPTH_LATERAL_CM`, as
+  the robot server reads it.
 * `age` (K7): the driver in this process; `sensor_age_s()` sampled at
   random moments (0-60 ms apart) for `seconds`, as on 2026-11-27. Prints
   p50/p95/p99/max, stale samples, frames, failures, compute. Bar p95 <= 150.
@@ -39,8 +48,9 @@ None moves the Rover except `approach` (K1), which drives it.
   `floor_band` or `drop_` (the band's and the drop guard's vetoes, K2).
 * `approach` (K1; MOVES THE ROVER, the user beside it): straight ahead at
   `--speed` m/s through `/wheels` as the twin's hold drives (vetted, the
-  wheel loop re-vetting) until the robot server refuses or `--max-m` of
-  travel; then a zero. Prints the travel and why it ended.
+  wheel loop re-vetting) until the robot server refuses or clamps it (a
+  veto), or `--max-m` of travel; then a zero. Prints the travel and why it
+  ended. `--speed` at most 0.3 m/s, `--max-m` at most 3 m.
 
 depthai is needed (the board has 2.33); the suite never imports this file.
 Not reviewed as product code: an instrument, like 3.221's `measure.py`.
@@ -69,10 +79,69 @@ sys.path.insert(0, str(ROOT))
 BUMPER_PAST_LENS_CM = 12.65 - 9.5        # the bumper's x less the lens's (3.222 mounting)
 
 
+def _mount():
+    """The mount as `robot/factory.py` reads it from env (`DEPTH_HEIGHT_CM`,
+    ...); default the tape's. Set the same env as the drop-in uses."""
+    from robot.oakd_depth import Mount
+    env = {"height_cm": "DEPTH_HEIGHT_CM", "pitch_deg": "DEPTH_PITCH_DEG",
+           "x_cm": "DEPTH_X_CM", "lateral_cm": "DEPTH_LATERAL_CM"}
+    return Mount(**{k: float(os.environ.get(e) or getattr(Mount, k)) for k, e in env.items()})
+
+
 def _camera(args):
-    from robot.oakd_depth import DepthCamera, Mount, OakdSource
+    from robot.oakd_depth import DepthCamera, OakdSource
     return DepthCamera(functools.partial(OakdSource, fps=args.fps, decimation=args.decimate),
-                       mount=Mount())
+                       mount=_mount())
+
+
+def _median_frame(decimation, fps, n=15):
+    import numpy as np
+
+    from robot.oakd_depth import OakdSource
+    src = OakdSource(fps=fps, decimation=decimation)
+    try:
+        frames, end = [], time.monotonic() + 30
+        while len(frames) < n and time.monotonic() < end:
+            r = src.read()
+            if r is None:
+                time.sleep(0.01)
+                continue
+            frames.append(r[0].astype(np.float64))
+    finally:
+        src.close()
+    if not frames:
+        raise RuntimeError(f"no frames at decimation {decimation}")
+    st = np.stack(frames)
+    st[st == 0] = np.nan
+    with np.errstate(all="ignore"):
+        return np.nan_to_num(np.nanmedian(st, axis=0), nan=0.0)
+
+
+def cmd_decim(args) -> int:
+    """Amendment 2 item 5: does the device's decimation give the host
+    stride's pixels? A static scene, the median of 15 frames at
+    decimation 1 and at 2, compared with the full frame's (0, 0) and (1, 1)
+    pixels of every 2x2 block."""
+    import numpy as np
+    full = _median_frame(1, args.fps)
+    half = _median_frame(2, args.fps)
+    out = {"full_shape": list(full.shape), "half_shape": list(half.shape)}
+    if half.shape != full[::2, ::2].shape:
+        out["verdict"] = "the device ignored the decimation: use --decimate 1 / ROBOT_DEPTH_DECIMATE=1"
+        print(json.dumps(out, indent=1))
+        return 0
+    for name, ref in (("offset_0_0", full[0::2, 0::2]), ("offset_1_1", full[1::2, 1::2])):
+        both = (ref > 0) & (half > 0)
+        agree = both & (np.abs(half - ref) <= 0.02 * ref)
+        out[name] = {"valid_both": int(both.sum()),
+                     "agree_2pct_share": round(float(agree.sum() / max(1, both.sum())), 3)}
+    a, b = out["offset_0_0"]["agree_2pct_share"], out["offset_1_1"]["agree_2pct_share"]
+    out["valid_share_full"] = round(float((full[::2, ::2] > 0).mean()), 3)
+    out["valid_share_half"] = round(float((half > 0).mean()), 3)
+    out["verdict"] = ("keep decimation 2" if a >= 0.9 and a >= b
+                      else "use --decimate 1 / ROBOT_DEPTH_DECIMATE=1")
+    print(json.dumps(out, indent=1))
+    return 0
 
 
 def _wait_frames(cam, timeout=30.0):
@@ -459,6 +528,11 @@ def cmd_approach(args) -> int:
         except urllib.error.HTTPError as e:
             return json.loads(e.read() or b"{}")
 
+    if not (0.0 < args.speed <= 0.3 and 0.0 < args.max_m <= 3.0):
+        print("--speed must be in (0, 0.3] m/s and --max-m in (0, 3] m")
+        return 2
+    # SIGTERM (a closed ssh) ends the run as Ctrl-C does: the zero is sent.
+    signal.signal(signal.SIGTERM, lambda *_: (_ for _ in ()).throw(KeyboardInterrupt()))
     w = args.speed / WHEEL_RADIUS_M
     start = call("/odometry").get("distance_m") or 0.0
     t0, why = time.monotonic(), "max distance"
@@ -466,14 +540,22 @@ def cmd_approach(args) -> int:
         while True:
             r = call("/wheels", {"left_rad_s": w, "right_rad_s": w})
             od = call("/odometry").get("distance_m") or start
+            applied = r.get("applied") or {}
             if not r.get("executed", False):
                 why = f"refused: {r.get('reason')}: {r.get('detail')}"
+                break
+            # A vetoed move is executed with the wheels clamped (robot/server.py
+            # /wheels: `clamped` names the veto): that is the stop K1 measures.
+            if r.get("clamped") or not (applied.get("left_rad_s") or applied.get("right_rad_s")):
+                why = f"vetoed: {r.get('clamped')}"
                 break
             if od - start >= args.max_m:
                 break
             time.sleep(0.25)
     except KeyboardInterrupt:
         why = "Ctrl-C"
+    except Exception as e:  # noqa: BLE001 -- any failure ends the run with a zero
+        why = f"error: {e}"
     finally:
         try:
             call("/wheels", {"left_rad_s": 0.0, "right_rad_s": 0.0})
@@ -489,7 +571,8 @@ def cmd_approach(args) -> int:
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description="3.222's OAK-D board bench (no motion)")
-    ap.add_argument("what", choices=["age", "cost", "plane", "watch", "record", "approach"])
+    ap.add_argument("what", choices=["age", "cost", "plane", "watch", "record", "approach",
+                                       "decim"])
     ap.add_argument("--fps", type=float, default=15.0)
     ap.add_argument("--decimate", type=int, default=2, choices=[1, 2])
     ap.add_argument("--seconds", type=float, default=None)
@@ -502,7 +585,7 @@ def main(argv=None) -> int:
     if args.seconds is None:
         args.seconds = {"age": 120.0, "cost": 600.0}.get(args.what, 0.0)
     return {"age": cmd_age, "cost": cmd_cost, "plane": cmd_plane, "watch": cmd_watch,
-            "record": cmd_record, "approach": cmd_approach}[args.what](args)
+            "record": cmd_record, "approach": cmd_approach, "decim": cmd_decim}[args.what](args)
 
 
 if __name__ == "__main__":

@@ -5,8 +5,9 @@ tests/oakd_geometry_reference.py -- FROZEN: `robot/oakd_depth.py`'s
 `DepthGeometry` as it was on `dev` `f4e417c` (2026-11-29), the geometry
 3.222 K6/K7 were measured with (`19c830e9`, 2026-11-27). Amendment 2 (2026-11-29) replaced it with
 one that classifies on integer millimetre bounds; `tests/test_oakd_depth.py`
-holds the new one to this one's blocks, zone for zone, and to <= 60% of
-its time a frame. Keep the code's exact answers; do not "simplify" it.
+holds the new one to this one's blocks, zone for zone on its scenes (not
+bit-exact at a threshold's float32 rounding), and to <= 60% of its time a
+frame. Keep the code's exact answers; do not "simplify" it.
 """
 
 from __future__ import annotations

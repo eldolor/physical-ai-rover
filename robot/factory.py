@@ -88,10 +88,16 @@ def _depth(config: dict):
         got = os.environ.get(env) or hw.get(key)
         return default if got is None or got == "" else got
 
-    fps = float(setting("ROBOT_DEPTH_FPS", "depth_fps", 15.0))
-    decimation = int(setting("ROBOT_DEPTH_DECIMATE", "depth_decimate", 2))
-    if not (math.isfinite(fps) and 1.0 <= fps <= 30.0) or decimation not in (1, 2):
-        raise ValueError(f"unusable depth rate: fps {fps!r} (1-30), decimation {decimation!r} (1 or 2)")
+    fps_got = setting("ROBOT_DEPTH_FPS", "depth_fps", 15.0)
+    dec_got = setting("ROBOT_DEPTH_DECIMATE", "depth_decimate", 2)
+    try:
+        fps = float(fps_got)
+        decimation = {"1": 1, "2": 2}[str(dec_got).strip()]   # 1.9, 2.0 or true are refused
+    except (TypeError, ValueError, KeyError):
+        fps, decimation = math.nan, None
+    if isinstance(fps_got, bool) or not (math.isfinite(fps) and 1.0 <= fps <= 30.0) or decimation is None:
+        raise ValueError(f"unusable depth rate: fps {fps_got!r} (1-30), "
+                         f"decimation {dec_got!r} (1 or 2)")
     return DepthCamera(functools.partial(OakdSource, fps=fps, decimation=decimation), mount=mount)
 
 

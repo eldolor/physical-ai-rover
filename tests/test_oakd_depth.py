@@ -592,8 +592,12 @@ def _scenes(intr, mount, n, seed):
     Mount(), Mount(pitch_deg=15.0), Mount(lateral_cm=3.0),
     Mount(height_cm=20.0, pitch_deg=-5.0, lateral_cm=-2.0)])
 def test_the_geometry_gives_the_frozen_references_blocks(mount):
-    """Amendment 2: the integer-bound geometry answers exactly as the one
-    K6/K7 were measured with, zone for zone (tests/oakd_geometry_reference.py)."""
+    """Amendment 2: the integer-bound geometry answers as the one K6/K7 were
+    measured with, zone for zone, on these scenes (tests/oakd_geometry_reference.py).
+    Not bit-exact in general (review): the reference compares in float32, so
+    a pixel within float32 rounding of a threshold, or a bearing on a column
+    edge to the last ulp, can fall the other way; and off an offset lens the
+    tolerance's range is the lens's (within 0.01 x lateral_cm cm)."""
     from tests.oakd_geometry_reference import ReferenceGeometry
 
     new, ref = DepthGeometry(BOARD_INTR, mount), ReferenceGeometry(BOARD_INTR, mount)
@@ -712,3 +716,42 @@ def test_factory_passes_the_rate_and_decimation(monkeypatch):
         with pytest.raises(ValueError):
             factory._depth({"hardware": {}})
         monkeypatch.delenv(env)
+
+
+def test_a_frame_that_is_not_uint16_is_refused_not_cast():
+    """Review: a cast would wrap -1 to 65535 mm, or truncate fractions."""
+    f = render(intr=BOARD_INTR)
+    g = DepthGeometry(BOARD_INTR, MOUNT)
+    for bad in (f.astype(np.int32), f.astype(np.float32)):
+        with pytest.raises(ValueError):
+            g.blocks(bad)
+
+
+def test_a_stride_the_decimation_does_not_divide_is_refused():
+    from robot.oakd_depth import decimated
+
+    class Decimating(FakeSource):
+        decimation = 2
+
+    cam = DepthCamera(lambda: Decimating([], intr=decimated(BOARD_INTR, 2)), mount=MOUNT,
+                      tuning=Tuning(stride=3), reopen_s=0.05)
+    try:
+        assert _wait(lambda: cam.status()["failures"] > 0)
+        assert "not a multiple" in cam.status()["last_error"]
+        assert cam.status()["opens"] == 0
+    finally:
+        cam.close()
+
+
+@pytest.mark.parametrize("key,value", [("depth_decimate", 2.5), ("depth_decimate", True),
+                                       ("depth_decimate", 1.9), ("depth_fps", True),
+                                       ("depth_fps", "fast")])
+def test_factory_refuses_a_rate_it_would_have_to_guess(monkeypatch, key, value):
+    from robot import factory, oakd_depth
+
+    monkeypatch.setattr(oakd_depth, "DepthCamera", lambda source, mount: source)
+    monkeypatch.setenv("ROBOT_DEPTH", "oakd")
+    monkeypatch.delenv("ROBOT_DEPTH_FPS", raising=False)
+    monkeypatch.delenv("ROBOT_DEPTH_DECIMATE", raising=False)
+    with pytest.raises(ValueError, match="unusable depth rate"):
+        factory._depth({"hardware": {key: value}})
