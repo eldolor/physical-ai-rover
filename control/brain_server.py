@@ -98,6 +98,7 @@ from brain.navigate import MAX_TARGET_CHARS, room_label_fn_for, vision_fn_for
 from brain.perceive import (DEFAULT_CLIP, DEFAULT_DETECTOR,
                             DEFAULT_MATCH_PROBABILITY, PerceptionUnavailable)
 from brain.tiered import parse_frame_vote, tiered_vision_fn_for
+from brain.stairs import VLM_TARGET, settings_from_config as stairs_settings, vlm_confirmer
 from brain.choice_log import ChoiceLog
 from brain.intervention_log import FILE_NAME as INTERVENTION_FILE, InterventionLog
 from brain import room_labels as room_labels_mod
@@ -641,8 +642,9 @@ def _hazard_eye_for(robot, config: dict):
     refuses the start (a 400 naming why) before any motor turns."""
     source = _frame_source(robot)
     if source is None:
-        raise ValueError("explore_hazards includes the camera, but the camera could not be "
-                         "read at start; try again, or set explore_hazards to 'depth'.")
+        raise ValueError("explore_hazards includes the camera (or stairs_watch is on), but "
+                         "the camera could not be read at start; try again, or set "
+                         "explore_hazards to 'depth' and stairs_watch to 'off'.")
     if source == "sim":
         return None
     try:
@@ -650,8 +652,8 @@ def _hazard_eye_for(robot, config: dict):
 
         return make_floor_eye(config)
     except PerceptionUnavailable as e:
-        raise ValueError(f"explore_hazards includes the camera, which needs on-board "
-                         f"perception: {e}") from e
+        raise ValueError(f"explore_hazards includes the camera (or stairs_watch is on), "
+                         f"which needs on-board perception: {e}") from e
     except Exception as e:  # noqa: BLE001 -- a bad weights file, a dead download
         raise ValueError(f"explore_hazards: the floor eye could not load YOLOE: {e}") from e
 
@@ -1048,7 +1050,9 @@ def create_app(
                                                   simulated=source == "sim")
 
             if ((req.policy == "explore" or tier_search == "explore")
-                    and config["explore_hazards"] in ("camera", "both")):
+                    and (config["explore_hazards"] in ("camera", "both")
+                         or config["stairs_watch"] == "on")):
+                # 3.244: the stairs watch looks through the same eye.
                 hazard_eye = _hazard_eye_for(robot, config)
 
             # 3.70 S2's car half: a survey's rooms named by the cloud's /room,
@@ -1098,6 +1102,16 @@ def create_app(
             _close_quietly(hazard_eye)  # 3.239
             raise
 
+        # 3.244: the stairs watch's settings, and its local VLM confirmer
+        # (never the cloud) when asked for and a local VLM is configured.
+        # Built after every refusal above, so a refused start holds no client.
+        stairs_vlm_fn = None
+        if (config["stairs_watch"] == "on" and config["stairs_vlm_confirm"]
+                and (req.policy == "explore" or tier_search == "explore")):
+            client = _local_identity_fn(VLM_TARGET, config, _local_vlm_secret(config, secret))
+            if client is not None:
+                stairs_vlm_fn = vlm_confirmer(client, no_below=config["tier_local_no_below"])
+
         kwargs = dict(
             target_object=req.target_object,
             target_room=req.target_room,
@@ -1145,6 +1159,10 @@ def create_app(
             # 3.239: floor hazards steer explore and nav2 (off: nothing built).
             explore_hazards=config["explore_hazards"],
             hazard_eye=hazard_eye,
+            # 3.244: stairs seen by the local tier slow and mark (off: nothing built).
+            stairs_watch=config["stairs_watch"],
+            stairs_settings=stairs_settings(config),
+            stairs_vlm_fn=stairs_vlm_fn,
         )
         # 3.88 A, 3.99: which house each recorded choice and mission end was
         # in -- the simulator's, from the robot server; None on the car.
@@ -1164,6 +1182,7 @@ def create_app(
             # models (review of the 3.80 rebase, 2026-10-17).
             _close_quietly(vision_fn)
             _close_quietly(hazard_eye)  # 3.239
+            _close_quietly(stairs_vlm_fn)  # 3.244
             raise
         if kwargs.get("vision_fn") is not vision_fn:
             # A vision drill swapped the policy for its own function: the one
@@ -1230,7 +1249,7 @@ def create_app(
                 "tier_spin_guard_after", "tier_consecutive_frames", "tier_sighting_span_s", "tier_frame_vote",
                 "perception_floor_mask", "perception_crop_path",
                 "navigate_model_id", "navigate_prompt_variant",
-                "explore_goal_policy", "explore_hazards",
+                "explore_goal_policy", "explore_hazards", "stairs_watch",
                 # 3.91.C (review): a no remembered, and the disagreement call.
                 "tier_remember_no", "tier_reject_hold_s", "tier_reject_move_m",
                 "tier_reject_turn_deg", "tier_no_box_range",

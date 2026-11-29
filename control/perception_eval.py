@@ -15,6 +15,7 @@ layout, and the rule that a score is only as good as its reference.
     python -m control.perception_eval score --floor-mask
     python -m control.perception_eval score --walk blue-shoes-20260907-152528
     python -m control.perception_eval compare shipped.json sam.json --fp-budget 3
+    python -m control.perception_eval stairs run --frames DIR --save s.json   # 3.244
 
 ## The reference is `labels.json`, never `walk.jsonl`
 
@@ -863,6 +864,14 @@ def _fail(message: str) -> int:
 
 def main(argv=None) -> int:
     import argparse
+    import sys
+
+    argv = sys.argv[1:] if argv is None else list(argv)
+    if argv[:1] == ["stairs"]:
+        # 3.244: the stairs watch's detector on a pinned frame set
+        # (control/stairs_eval.py), under the project's one scorer's name.
+        from control.stairs_eval import main as stairs_main
+        return stairs_main(argv[1:])
 
     ap = argparse.ArgumentParser(
         prog="python -m control.perception_eval",

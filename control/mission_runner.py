@@ -60,6 +60,7 @@ from brain.arrival import SOURCE_LOCAL
 from brain.explore import OWN_GOAL_TOLERANCE_M, ExploreAgent  # one tolerance for both (3.76)
 from brain.explore_sight import NO_IDENTITY_TIER
 from brain.hazards import HazardList
+from brain.stairs import STAIRS_CLASSES, StairsWatch
 from brain.choice_log import BY_PERSON, GoalAsk
 from brain import dock as docking
 from control import nogo_store
@@ -534,6 +535,23 @@ class _GatedNavigator:
                 self._in_flight -= 1
             self._close_if_done()
 
+    def set_speed_limit(self, cap_m_s: float, ttl_s: float, reason: str = "") -> dict:
+        """3.244: a speed cap on the chassis for `ttl_s`, while the mission
+        runs; a navigator without the call (the sim's) has none."""
+        send = getattr(self._nav, "set_speed_limit", None)
+        if send is None:
+            return {"accepted": False, "reason": "unsupported"}
+        with self._lock:
+            if not self._is_running() or self._ending:
+                return {"accepted": False, "reason": "mission_ended"}
+            self._in_flight += 1
+        try:
+            return send(cap_m_s, ttl_s, reason=reason)
+        finally:
+            with self._lock:
+                self._in_flight -= 1
+            self._close_if_done()
+
     def cancel_goal(self) -> dict:
         # As set_goal: checked and counted in flight under the lock, so the
         # gate's close (and its client's) waits for a cancel already past the
@@ -900,6 +918,9 @@ class MissionRunner:
         explore_ask_timeout_s: Optional[float] = None,
         explore_hazards: str = "off",
         hazard_eye=None,
+        stairs_watch: str = "off",
+        stairs_settings: Optional[dict] = None,
+        stairs_vlm_fn=None,
         house: Optional[str] = None,
         return_to_dock: bool = False,
         return_wait_s: float = docking.RETURN_WAIT_S,
@@ -1318,13 +1339,27 @@ class MissionRunner:
             raise ValueError(f"explore_hazards must be one of {tuple(HAZARD_SOURCES)}; "
                              f"got {explore_hazards!r}")
         self.explore_hazards = explore_hazards if self.explores else "off"
-        self.hazard_eye = hazard_eye if self.explore_hazards in ("camera", "both") else None
+        # 3.244: the stairs watch rides on the same list and eye. `off`
+        # builds nothing (F1); a VLM confirmer it will not use is closed.
+        if stairs_watch not in ("off", "on"):
+            raise ValueError(f"stairs_watch must be 'off' or 'on'; got {stairs_watch!r}")
+        self.stairs_watch = stairs_watch if self.explores else "off"
+        if self.stairs_watch == "off":
+            _close_quietly(stairs_vlm_fn)
+            stairs_vlm_fn = None
+        self.hazard_eye = (hazard_eye if self.explore_hazards in ("camera", "both")
+                           or self.stairs_watch == "on" else None)
         if hazard_eye is not None and self.hazard_eye is None:
             _close_quietly(hazard_eye)
-        if self.explore_hazards != "off":
+        if self.explore_hazards != "off" or self.stairs_watch == "on":
             self.agent.hazards = HazardList()
             self.agent.hazard_sources = HAZARD_SOURCES[self.explore_hazards]
             self.agent.hazard_eye = self.hazard_eye
+        self.stairs = None
+        if self.stairs_watch == "on":
+            self.stairs = StairsWatch(**(stairs_settings or {}), vlm_fn=stairs_vlm_fn)
+            self.agent.stairs = self.stairs
+            self.agent.stairs_classes = STAIRS_CLASSES
         if self.vision_fn is None:
             # The UNGATED agent method is fine here: a scene only reads
             # sensors, and `_HaltGate` exists to stop moves, not reads.
@@ -3222,6 +3257,7 @@ class MissionRunner:
                 logger.warning("closing the vision policy failed: %s", e)
         _close_quietly(self.hazard_eye)      # 3.239: its model goes with the mission
         self.hazard_eye = self.agent.hazard_eye = None
+        _close_quietly(self.stairs)          # 3.244: its VLM worker and client
         self._finish_inventory()
         self._finish_saw(outcome, note)
         # One metrics row per mission, on a daemon thread. Last, and
@@ -3579,6 +3615,7 @@ class MissionRunner:
                 logger.warning(f"could not close a discarded runner's policy: {e}")
         _close_quietly(self.hazard_eye)      # 3.239
         self.hazard_eye = None
+        _close_quietly(getattr(self, "stairs", None))    # 3.244
 
     def _safe_stop(self) -> None:
         try:

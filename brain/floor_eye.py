@@ -19,6 +19,12 @@ only pixels. This turns one into the other on the board, with no cloud call:
   nothing. The focal length comes from the horizontal field and the image's
   width (square pixels assumed: an intrinsic this project has not measured).
 
+**3.244: stairs too.** The same call carries `brain/stairs.py`'s prompts when
+the stairs watch is on (one detector pass a tick), each class set with its
+own confidence gate (`class_confidence`), and each box also reports `edge`:
+its bottom-left and bottom-right corners' floor-contact bearing and range,
+when both cast onto the floor (a flight's lip, or its first riser's foot).
+
 **Steers only** (3.74, rule 4): what this reports becomes a hazard zone that
 explore and nav2 plan around; it never vetoes a move.
 
@@ -104,12 +110,16 @@ class FloorEye:
     def __init__(self, backend, *, height_m: float, ahead_m: float, mount_pitch_deg: float,
                  hfov_deg: float, max_range_m: float,
                  classes: Sequence[str] = HAZARD_CLASSES, timeout_s: float = TIMEOUT_S,
-                 size_fn=_size):
+                 size_fn=_size, class_confidence: Optional[dict] = None):
         self.backend = backend
         self.height_m, self.ahead_m = float(height_m), float(ahead_m)
         self.mount_pitch_deg, self.hfov_deg = float(mount_pitch_deg), float(hfov_deg)
         self.max_range_m = float(max_range_m)
         self.classes = tuple(classes)
+        # 3.244: label -> the least confidence a box of it needs (the
+        # detector's own gate is the lowest of these); a label absent here
+        # passes whatever the detector passed.
+        self.class_confidence = dict(class_confidence or {})
         self.timeout_s = float(timeout_s)
         self._size = size_fn
         self._pool = ThreadPoolExecutor(max_workers=1, thread_name_prefix="floor-eye")
@@ -131,17 +141,26 @@ class FloorEye:
             label = getattr(d, "label", None)
             if label not in classes:
                 continue
+            conf = float(getattr(d, "confidence", 0.0) or 0.0)
+            if conf < self.class_confidence.get(label, 0.0):
+                continue
             b = d.box
-            hit = floor_contact((b.x1, b.y1, b.x2, b.y2), w, h, hfov_deg=self.hfov_deg,
-                                pitch_down_deg=self.mount_pitch_deg - tilt_deg,
-                                height_m=self.height_m, ahead_m=self.ahead_m,
-                                max_range_m=self.max_range_m)
+            cast = dict(hfov_deg=self.hfov_deg, pitch_down_deg=self.mount_pitch_deg - tilt_deg,
+                        height_m=self.height_m, ahead_m=self.ahead_m,
+                        max_range_m=self.max_range_m)
+            hit = floor_contact((b.x1, b.y1, b.x2, b.y2), w, h, **cast)
             if hit is None:
                 continue
-            out.append({"label": label, "bearing_deg": round(hit[0], 2),
-                        "distance_m": round(hit[1], 3),
-                        "confidence": round(float(getattr(d, "confidence", 0.0)), 3),
-                        "range_from": "floor_contact"})
+            det = {"label": label, "bearing_deg": round(hit[0], 2),
+                   "distance_m": round(hit[1], 3), "confidence": round(conf, 3),
+                   "range_from": "floor_contact"}
+            # 3.244: the bottom corners, each cast as a box of no width.
+            left = floor_contact((b.x1, b.y1, b.x1, b.y2), w, h, **cast)
+            right = floor_contact((b.x2, b.y1, b.x2, b.y2), w, h, **cast)
+            if left is not None and right is not None:
+                det["edge"] = [[round(left[0], 2), round(left[1], 3)],
+                               [round(right[0], 2), round(right[1], 3)]]
+            out.append(det)
         return out
 
     def _warn(self, why: str) -> None:
@@ -202,15 +221,31 @@ class FloorEye:
         self.backend = None
 
 
+def eye_gates(config: dict) -> tuple:
+    """(the detector's own confidence, label -> confidence) for the eye
+    `config` asks for: 3.239's hazard classes at `hazard_camera_confidence`
+    and, with `stairs_watch` on (3.244), the stairs prompts at
+    `stairs_confidence`. The detector passes the lowest; each label is then
+    held to its own."""
+    from brain.stairs import STAIRS_CLASSES
+
+    gates = {c: float(config["hazard_camera_confidence"]) for c in HAZARD_CLASSES}
+    if config.get("stairs_watch") == "on":
+        gates.update({c: float(config["stairs_confidence"]) for c in STAIRS_CLASSES})
+    return min(gates.values()), gates
+
+
 def make_floor_eye(config: dict, device: Optional[str] = None) -> FloorEye:
     """The real eye, YOLOE loaded (the perception extras). Raises
     `brain.perceive.PerceptionUnavailable` naming the pip command if absent."""
     from brain.perceive import YoloE, _free_unused
 
     _free_unused()             # a model a finished mission let go (as pipeline_for does)
-    backend = YoloE(confidence=float(config["hazard_camera_confidence"]), device=device)
+    floor, gates = eye_gates(config)
+    backend = YoloE(confidence=floor, device=device)
     return FloorEye(backend, height_m=config["hazard_camera_height_m"],
                     ahead_m=config["hazard_camera_ahead_m"],
                     mount_pitch_deg=config["hazard_camera_mount_pitch_deg"],
                     hfov_deg=config["hazard_camera_hfov_deg"],
-                    max_range_m=config["hazard_camera_max_range_m"])
+                    max_range_m=config["hazard_camera_max_range_m"],
+                    classes=tuple(gates), class_confidence=gates)

@@ -398,6 +398,12 @@ class ExploreAgent(MissionAgent):
         # `detections` (the simulator's). And what nav2 last heard of the
         # hazards (`_tell_nav`), so it is told only when the set changes.
         self.hazard_eye = None
+        # 3.244: stairs seen by the eye (brain/stairs.py `StairsWatch`): None
+        # is off. On, it marks strips in `hazards` and opens a slow window;
+        # `_stairs_react` asks the navigator's speed cap or holds still.
+        self.stairs = None
+        self.stairs_classes: tuple = ()
+        self._stairs_cap_warned = False
         self._hazard_map = None
         self._nav_hazard_rev = None
         self._nav_told_at = -math.inf
@@ -637,6 +643,10 @@ class ExploreAgent(MissionAgent):
         self._note_seen()
         if self.hazards is not None:
             self._update_hazards(frame, now)
+        if self.stairs is not None:
+            held = self._stairs_hold(now)
+            if held is not None:
+                return held
         # 3.70 E3: the room it stands in counts as entered BEFORE it chooses,
         # or its first room goal would be the room it is already in.
         pose = self._pose()
@@ -975,6 +985,7 @@ class ExploreAgent(MissionAgent):
         beside the person's. Steers only: nothing here moves the robot, and
         a reading that cannot be used marks nothing this tick (review)."""
         new = []
+        stairs_seen = []
         pose = self._pose()
         if pose.get("usable") and pose.get("map_id") != self._hazard_map:
             # 3.239: a new map (a new SLAM session): the old points lie in
@@ -990,16 +1001,21 @@ class ExploreAgent(MissionAgent):
             self._hazard_map = pose.get("map_id")
         if pose.get("usable"):
             try:
-                if "camera" in self.hazard_sources:
+                want_stairs = self.stairs is not None
+                if "camera" in self.hazard_sources or want_stairs:
                     # The target is never its own hazard (review: a find for
                     # slippers would wall off what it came for).
                     target = (self.memory.target_object or "").strip().lower()
-                    classes = [c for c in self.hazard_classes if c.lower() != target]
+                    classes = ([c for c in self.hazard_classes if c.lower() != target]
+                               if "camera" in self.hazard_sources else [])
+                    # 3.244: the stairs prompts ride in the same call.
+                    stairs_cls = [c for c in self.stairs_classes if c.lower() != target]
                     seen = frame
                     if self.hazard_eye is not None:
                         # 3.239: a real camera -- YOLOE's boxes, floor-placed;
                         # [] whenever the eye cannot answer (never raises).
-                        seen = {"detections": self.hazard_eye.detections(frame, classes)}
+                        seen = {"detections": self.hazard_eye.detections(
+                            frame, classes + (stairs_cls if want_stairs else []))}
                     elif "detections" not in frame and not self._hazard_blind:
                         # Bug pass: a frame with no detections (3.227's
                         # perception frames) feeds no camera hazard; said once.
@@ -1009,6 +1025,11 @@ class ExploreAgent(MissionAgent):
                                                                     classes):
                         if self.hazards.add(x, y, now, "camera", label):
                             new.append(("camera", label, x, y))
+                    if want_stairs:
+                        stairs_dets = [d for d in seen.get("detections") or ()
+                                       if isinstance(d, dict) and d.get("label") in stairs_cls]
+                        stairs_seen = self.stairs.observe(stairs_dets, pose, self._pan(),
+                                                          now, self.hazards)
                 if "floor_band" in self.hazard_sources:
                     band = self._grid().get("floor")
                     # A hinted scan: the band reaches 1.5 m, and the hint's
@@ -1025,6 +1046,10 @@ class ExploreAgent(MissionAgent):
                     self._event("hazard_error", reason=str(exc)[:120])
         for source, label, x, y in new:
             self._event("hazard", source=source, label=label, x_m=round(x, 3), y_m=round(y, 3))
+        # 3.244: outside the try above, so a Preempted from the cancel is not
+        # read as a sensor reading that could not be used.
+        for kind, strip in stairs_seen:
+            self._stairs_seen(kind, strip, frame, now)
         # Expiry also changes the set, with or without a pose (review).
         zones = self.hazards.zones(now)
         if self.hazards.rev != self._hazard_rev:
@@ -1039,6 +1064,53 @@ class ExploreAgent(MissionAgent):
             # expiry, and a disc held back over the robot is drawn once the
             # robot has moved off it.
             self._tell_nav(now)
+
+    def _stairs_seen(self, kind: str, strip: dict, frame: dict, now: float) -> None:
+        """3.244: a stairs strip marked ("new") or confirmed. A new one opens
+        the slow window: the navigator's speed cap if it serves one, else
+        the mission's own goal is cancelled and explore holds still for a
+        second look (and the local VLM's answer, if configured)."""
+        st = self.stairs
+        self._event("stairs", kind=kind, strip=strip["id"], x_m=round(strip["cx"], 3),
+                    y_m=round(strip["cy"], 3), points=len(strip["points"]),
+                    confirmed=strip["confirmed"])
+        if kind != "new":
+            return
+        st.slow_until = max(st.slow_until, now + st.slow_s)
+        reply = {"accepted": False, "reason": "unsupported"}
+        send = getattr(self.navigator, "set_speed_limit", None)
+        if send is not None:
+            try:
+                reply = send(st.cap_m_s, st.slow_s, reason="stairs") or {}
+            except Exception as exc:  # noqa: BLE001 -- steering only: fall back to a hold
+                reply = {"accepted": False, "reason": str(exc)[:120]}
+        if reply.get("accepted"):
+            st.counts["cap_accepted"] += 1
+            self._event("stairs_slow", how="cap", cap_m_s=st.cap_m_s, for_s=st.slow_s)
+        else:
+            st.counts["cap_refused"] += 1
+            if not self._stairs_cap_warned:
+                self._stairs_cap_warned = True
+                logger.warning("stairs: no speed cap served (%s); stopping and holding "
+                               "instead (said once)", reply.get("reason"))
+            st.hold_until = max(st.hold_until, now + st.hold_s)
+            st.counts["holds"] += 1
+            self._event("stairs_slow", how="hold", for_s=st.hold_s,
+                        reason=str(reply.get("reason"))[:120])
+            if self._goal is not None:
+                self._cancel()          # the mission's own goal only (3.76); raises Preempted otherwise
+        if st.ask_vlm(strip, frame):
+            self._event("stairs_vlm_asked", strip=strip["id"])
+
+    def _stairs_hold(self, now: float):
+        """3.244: the VLM's late answers, then a WAIT while the hold lasts."""
+        st = self.stairs
+        for kind, strip in st.poll_vlm(now, self.hazards):
+            self._event("stairs_vlm", answer=kind, strip=strip["id"],
+                        confirmed=strip["confirmed"])
+        if now < st.hold_until:
+            return "WAIT", True, "stairs ahead: held still for a second look"
+        return None
 
     def _tell_nav(self, now: float) -> None:
         """3.239: nav2 plans around the live hazards as keepout discs, through
@@ -2878,6 +2950,13 @@ class ExploreAgent(MissionAgent):
                 self.navigator.cancel_goal()
             except Exception:  # noqa: BLE001 -- best effort; the refusal path covers it
                 pass
+        if (self.stairs is not None and action in ("FORWARD", "REVERSE")
+                and self.stairs.slowed(self.clock())):
+            # 3.244: stairs seen lately -- explore's own straight moves go no
+            # faster than the watch's verb speed (a cap only ever lowers).
+            asked = float(kwargs.get("speed", 50))
+            if asked > self.stairs.verb_speed:
+                kwargs["speed"] = self.stairs.verb_speed
         try:
             refused = self._onto_hazard(action, kwargs) if gate else None
         except (KeyError, TypeError, ValueError):  # a reading it cannot use: the safety layer still vets

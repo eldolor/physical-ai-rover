@@ -403,6 +403,19 @@ Measurements on the board hold the VLM off for their run and put it back
 as they found it (3.108), because its load is the size of the thing most
 of them measure.
 
+### Stairs: a second layer, never the guard (3.244)
+
+The Rover has no cliff sensor (the user, 2026-11-29), and the OAK-D's drop
+guard cannot see glossy hardwood in daylight. So the local tier also looks
+for stairs: the stairs prompts ride in the floor eye's one YOLOE call on the
+pan-tilt frames, and a sighting's bottom edge is cast onto the floor (a
+flight's lip, or its first riser's foot). The brain then marks a strip of
+no-go zones and slows the Rover. It steers and slows; it never vetoes a
+move, and runs with it on stay attended. It is judged on frames of the
+user's own house from the Rover's own height, never on public photos, which
+are taken from a person's height. Until those frames exist its verdict is
+pending, not met.
+
 ## Contracts
 
 | With | Direction | Category | Ownership |

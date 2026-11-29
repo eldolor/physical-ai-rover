@@ -235,6 +235,23 @@ DEFAULTS = {
     "hazard_camera_hfov_deg": 66.0,
     "hazard_camera_max_range_m": 1.8,
     "hazard_camera_confidence": 0.3,
+    # 3.244: stairs or a drop seen by the local tier (brain/stairs.py): a
+    # second layer, never the guard. `off` (default) | `on`. On, the floor
+    # eye's YOLOE call also carries the stairs prompts (the simulator's
+    # frames, their own detections); a sighting marks a strip of hazard
+    # zones (provisional, then confirmed by a second look or the local VLM)
+    # and slows the Rover: the navigator's speed cap where served, else a
+    # stop and a hold. Explore only (plain, or a tiered search by explore).
+    "stairs_watch": "off",
+    "stairs_confidence": 0.35,
+    "stairs_slow_cap_m_s": 0.10,
+    "stairs_slow_s": 10.0,
+    "stairs_hold_s": 2.0,
+    "stairs_provisional_ttl_s": 60.0,
+    "stairs_confirmed_ttl_s": 3600.0,
+    "stairs_confirm_s": 5.0,
+    "stairs_verb_speed": 20,
+    "stairs_vlm_confirm": False,
     # 3.70 E4 (decided by the user 2026-10-11): a mission's budget is a time
     # limit and a battery floor; the step count is only a backstop derived
     # from the limit (control/mission_runner.py's derived_max_steps()).
@@ -417,6 +434,8 @@ DEFAULTS = {
 EXPLORE_HAZARDS = ("off", "depth", "camera", "both")
 HAZARD_SOURCES = {"off": (), "depth": ("floor_band",), "camera": ("camera",),
                   "both": ("camera", "floor_band")}
+# 3.244: the stairs watch (`stairs_watch`).
+STAIRS_WATCH = ("off", "on")
 
 TIER_TREE_RUNGS = ("steer", "located", "reckoned", "candidate", "held", "scan")
 TIER_TREE_REQUIRED_RUNGS = ("steer", "located", "scan")
@@ -530,6 +549,8 @@ def load_brain_config(config_path=None) -> dict:
         merged["explore_sight"] = os.environ["EXPLORE_SIGHT"].strip()
     if os.environ.get("EXPLORE_HAZARDS", "").strip():
         merged["explore_hazards"] = os.environ["EXPLORE_HAZARDS"].strip().lower()
+    if os.environ.get("STAIRS_WATCH", "").strip():
+        merged["stairs_watch"] = os.environ["STAIRS_WATCH"].strip().lower()
     if os.environ.get("SIM_ARRIVAL_CONFIRM", "").strip():
         merged["sim_arrival_confirm"] = os.environ["SIM_ARRIVAL_CONFIRM"].strip()
     # 3.80.F: the criterion-2 arms switch these per stack.
@@ -670,6 +691,30 @@ def load_brain_config(config_path=None) -> dict:
         if isinstance(v, bool) or not isinstance(v, (int, float)) or not lo <= float(v) <= hi:
             raise ValueError(f"brain.{key} must be a number in [{lo:g}, {hi:g}]; got {v!r}")
         merged[key] = float(v)
+    # 3.244
+    if merged["stairs_watch"] is False:
+        merged["stairs_watch"] = "off"         # YAML 1.1 reads a bare `off` as false
+    if merged["stairs_watch"] is True:
+        merged["stairs_watch"] = "on"          # ... and a bare `on` as true
+    if isinstance(merged["stairs_watch"], str):
+        merged["stairs_watch"] = merged["stairs_watch"].strip().lower()
+    if merged["stairs_watch"] not in STAIRS_WATCH:
+        raise ValueError(f"brain.stairs_watch must be one of {STAIRS_WATCH}; "
+                         f"got {merged['stairs_watch']!r}")
+    for key, lo, hi in (("stairs_confidence", 0.01, 0.99), ("stairs_slow_cap_m_s", 0.01, 0.5),
+                        ("stairs_slow_s", 0.5, 120.0), ("stairs_hold_s", 0.0, 10.0),
+                        ("stairs_provisional_ttl_s", 1.0, 3600.0),
+                        ("stairs_confirmed_ttl_s", 1.0, 86400.0),
+                        ("stairs_confirm_s", 0.1, 60.0), ("stairs_verb_speed", 1, 100)):
+        v = merged[key]
+        if isinstance(v, bool) or not isinstance(v, (int, float)) or not lo <= float(v) <= hi:
+            raise ValueError(f"brain.{key} must be a number in [{lo:g}, {hi:g}]; got {v!r}")
+        merged[key] = int(v) if key == "stairs_verb_speed" else float(v)
+    if merged["stairs_confirmed_ttl_s"] < merged["stairs_provisional_ttl_s"]:
+        raise ValueError("brain.stairs_confirmed_ttl_s must be at least stairs_provisional_ttl_s")
+    if not isinstance(merged["stairs_vlm_confirm"], bool):
+        raise ValueError(f"brain.stairs_vlm_confirm must be true or false; "
+                         f"got {merged['stairs_vlm_confirm']!r}")
     if merged["tier_search"] not in ("cloud", "explore"):
         raise ValueError(f"brain.tier_search must be 'cloud' or 'explore'; "
                          f"got {merged['tier_search']!r}")

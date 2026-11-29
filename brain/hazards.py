@@ -141,30 +141,42 @@ class HazardList:
     """Live hazards in the house frame: added, refreshed when seen again,
     dropped after `ttl_s`, at most `cap`. `zones(now)` gives them as no-go
     zones (`world/nogo.py`'s shape), with a revision that changes only when
-    the set does."""
+    the set does. 3.244: a hazard may carry its own `ttl_s` (a confirmed
+    stairs strip lives far longer than a sock); a refresh never shortens it."""
 
     def __init__(self, ttl_s: float = TTL_S, half_m: float = HALF_M,
                  merge_m: float = MERGE_M, cap: int = CAP):
         self.ttl_s, self.half_m, self.merge_m, self.cap = ttl_s, half_m, merge_m, cap
-        self._items: list = []            # [id, x, y, last_seen, source, label]
+        self._items: list = []            # [id, x, y, last_seen, source, label, ttl_s]
         self._pending: list = []          # [x, y, first_seen] awaiting a second look
         self._next = 0
         self.rev = 0
         self.added = {"camera": 0, "floor_band": 0}
 
     def _expire(self, now: float) -> None:
-        keep = [h for h in self._items if now - h[3] <= self.ttl_s]
+        keep = [h for h in self._items if now - h[3] <= h[6]]
         if len(keep) != len(self._items):
             self._items = keep
             self.rev += 1
 
     def add(self, x: float, y: float, now: float, source: str, label: str = "",
-            confirm: bool = False) -> bool:
+            confirm: bool = False, ttl_s: Optional[float] = None) -> bool:
         """Mark (x, y); True if it is a new hazard, False if it fell inside
-        a live hazard's zone (a refresh) or (`confirm`) is waiting for a second look within CONFIRM_S."""
+        a live hazard's zone (a refresh) or (`confirm`) is waiting for a second look within CONFIRM_S.
+        `ttl_s` (3.244) is this hazard's own life, the list's when None; a
+        refresh keeps the longer of the two."""
         self._expire(now)
+        ttl = self.ttl_s if ttl_s is None else float(ttl_s)
         for h in self._items:
             if abs(h[1] - x) <= self.half_m and abs(h[2] - y) <= self.half_m:
+                # The life left after this refresh is the longer of the two
+                # (a sock seen beside a confirmed strip never shortens it).
+                life = max(h[6] - (now - h[3]), ttl)
+                if life > h[6]:
+                    # A longer life than it had (3.244: a strip confirmed):
+                    # the set changed, so nav2 hears the new expiry now.
+                    self.rev += 1
+                h[6] = life
                 h[3] = now
                 return False
         if confirm:
@@ -176,10 +188,12 @@ class HazardList:
                     self._pending.append([x, y, now])
                 return False
             self._pending = [p for p in self._pending if p not in seen]
-        self._items.append([f"{ID_PREFIX}{self._next}", x, y, now, source, label])
+        self._items.append([f"{ID_PREFIX}{self._next}", x, y, now, source, label, ttl])
         self._next += 1
         if len(self._items) > self.cap:
-            self._items.sort(key=lambda h: h[3])
+            # The one due to lapse first goes (the oldest, while every hazard
+            # has the list's life; 3.244: a confirmed strip outlives socks).
+            self._items.sort(key=lambda h: h[3] + h[6])
             del self._items[0]
         self.added[source] = self.added.get(source, 0) + 1
         self.rev += 1
@@ -194,7 +208,7 @@ class HazardList:
     def live(self, now: float) -> list:
         """(x, y, seconds left) for each live hazard (3.239: nav2's keepouts)."""
         self._expire(now)
-        return [(h[1], h[2], self.ttl_s - (now - h[3])) for h in self._items]
+        return [(h[1], h[2], h[6] - (now - h[3])) for h in self._items]
 
     def __len__(self) -> int:
         return len(self._items)

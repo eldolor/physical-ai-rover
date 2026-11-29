@@ -448,6 +448,26 @@ brain:
   hazard_camera_max_range_m: 1.8
   hazard_camera_confidence: 0.3
 
+  # 3.244: stairs or a drop seen by the local tier: a second layer, never
+  # the guard (runs stay attended). off (default) | on. On, the floor eye's
+  # YOLOE call also asks for stairs (pan-tilt frames at ROBOT_CAMERA_TILT_DEG);
+  # a sighting marks a strip of no-go hazard zones (provisional for
+  # stairs_provisional_ttl_s, confirmed by a second look within
+  # stairs_confirm_s or, with stairs_vlm_confirm, the local VLM) and slows
+  # the Rover (a speed cap where the robot server serves one, else a stop and
+  # a stairs_hold_s hold). STAIRS_WATCH overrides.
+  # docs/plans/ros-alignment/3.244-stairs-perception.md.
+  stairs_watch: "off"
+  stairs_confidence: 0.35
+  stairs_slow_cap_m_s: 0.10
+  stairs_slow_s: 10.0
+  stairs_hold_s: 2.0
+  stairs_provisional_ttl_s: 60.0
+  stairs_confirmed_ttl_s: 3600.0
+  stairs_confirm_s: 5.0
+  stairs_verb_speed: 20
+  stairs_vlm_confirm: false
+
   # 3.70 E4: a mission's budget -- a time limit (seconds) and a battery floor
   # (volts, the motor board's `v`). It ends `out_of_budget` at either. The
   # step count is no longer set here: it is a backstop derived from the time

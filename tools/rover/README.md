@@ -15,6 +15,14 @@ The day's order and the checks around these tools: `docs/hardware/ROVER-ARRIVAL-
 | L0.4 | `python -m tools.rover.dump_firmware --check`, then `--port /dev/ttyTHS1 [--before no_reset]` | esptool on the board. On the 40-pin UART: hold BOOT, tap EN. Reads only; check `esptool --help` still takes `read_flash`, `--before no_reset` (not tried against a real esptool). The image stays in `~/rover-firmware/` |
 | L0.8 | `python -m tools.rover.camera_check --device /dev/videoN --seconds 620` | Each camera in turn, 10 minutes, beside the running stack with the stack's own camera unset (this tool opens the device itself) |
 
+## Stairs frames (3.244): `stairs_capture.py`
+
+`python -m tools.rover.stairs_capture station|approach|drive|pin --out ~/stairs-frames ...` reads the
+robot server's `/frame` only (it never moves the Rover) and writes JPEGs, `captures.jsonl` and, on
+`pin`, the frozen `manifest.json` that `python -m control.perception_eval stairs` scores. The day's
+checklist: `tools/rover/stairs_capture.md`. The frames are a home's inside: never committed or
+uploaded unasked. Tests: `tests/test_stairs_eval.py`.
+
 ## Test day (3.240): `test_day.py`, from the DESKTOP, not the Jetson
 
 `python -m tools.rover.test_day board --check [--with-kit]`, then `board [--with-kit]`, and
