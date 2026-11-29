@@ -15,6 +15,10 @@ The day's order and the checks around these tools: `docs/hardware/ROVER-ARRIVAL-
 | L0.4 | `python -m tools.rover.dump_firmware --check`, then `--port /dev/ttyTHS1 [--before no_reset]` | esptool on the board. On the 40-pin UART: hold BOOT, tap EN. Reads only; check `esptool --help` still takes `read_flash`, `--before no_reset` (not tried against a real esptool). The image stays in `~/rover-firmware/` |
 | L0.8 | `python -m tools.rover.camera_check --device /dev/videoN --seconds 620` | Each camera in turn, 10 minutes, beside the running stack with the stack's own camera unset (this tool opens the device itself) |
 
+**Test day (3.240), from the desktop, not the Jetson:** `python -m tools.rover.test_day board --check`, then
+`board [--with-kit]`, and `putback` at the end; `rehearse [--with-kit]` runs the same keys here on the
+fakes first. The user's checklist: `docs/plans/ros-alignment/3.240-rover-test-day.md`.
+
 Dry-run on the fakes by `tests/test_rover_tools.py`. `board_compare` reads
 the fake's real output as its reference, so the two cannot drift apart.
 What it cannot see read-only: whether the board's INPUT is deaf after a reset

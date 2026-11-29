@@ -1,0 +1,240 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (C) 2026 Anshu Gaind
+"""3.240: tools/rover/test_day.py without a board. The board is a fake that
+answers the survey's reads and records every command, so these pin the
+routine's ORDER (the state written before the first change, the lock taken
+first and released last, a failure putting the board back) and that
+`--check` changes nothing. The live rehearsal is
+tests/test_rover_rehearsal_live.py."""
+
+import json
+
+import pytest
+
+from tools.rover import test_day as td
+
+
+class FakeBoard(td.Board):
+    """Answers the reads a healthy board would; `fail_on` makes the first
+    command containing it fail."""
+
+    def __init__(self, dry=False, fail_on=None, devices_missing=(), sudo=True,
+                 dropin=False, state=None, rev="abc1234"):
+        super().__init__(ssh="ssh fake", dry=dry)
+        self.fail_on, self.missing, self.sudo = fail_on, devices_missing, sudo
+        self.dropin, self.state, self.rev = dropin, state, rev
+        self.copied = []
+
+    def sh(self, script, change=True, check=True, timeout=300):
+        self.log.append(("change" if change else "read", script))
+        if change and self.dry:
+            return ""
+        if self.fail_on and self.fail_on in script:
+            self.fail_on = None
+            raise td.BoardError(f"failed: {script}")
+        if "is-active" in script and not change:
+            return "active"
+        if "rev-parse HEAD" in script:
+            return "1" * 40
+        if f"test -e {td.DROPIN}" in script:
+            return "yes" if self.dropin else "no"
+        if f"test -e {td.STATE}" in script:
+            return "yes" if self.state else "no"
+        if f"cat {td.STATE}" in script:
+            return json.dumps(self.state) if self.state else ""
+        if "docker images" in script:
+            return "vision-picar-ros:plan-3.221"
+        if "/dev/picar-board" in script:
+            return "\n".join(f"{d} {'no' if d in self.missing else 'yes'}"
+                             for d in ("/dev/picar-board", "/dev/picar-lidar", "/dev/video0", "/dev/ttyTHS1"))
+        if "sudo -n true" in script:
+            return "yes" if self.sudo else "no"
+        if "ngrok.yml" in script:
+            return "example.ngrok.app"
+        if "&& echo up || echo down" in script:
+            return "up"
+        if "/health" in script:
+            return json.dumps({"status": "ok", "identity": {"git_revision": self.rev}})
+        if f"printf %s" in script and td.STATE in script:
+            self.state = json.loads(script.split("printf %s ", 1)[1].rsplit(" > ", 1)[0].strip("'"))
+        return ""
+
+    def scp(self, local, remote):
+        self.log.append(("change", f"scp {local} -> {remote}"))
+        self.copied.append(remote)
+
+    def changes(self):
+        return [s for kind, s in self.log if kind == "change"]
+
+
+@pytest.fixture
+def locks(monkeypatch):
+    calls = []
+
+    class Done:
+        def __init__(self, rc=0):
+            self.returncode, self.stdout, self.stderr = rc, "", ""
+
+    def fake_lock(cmd, *extra):
+        calls.append(cmd)
+        return Done(0)
+
+    monkeypatch.setattr(td, "lock", fake_lock)
+    monkeypatch.setattr(td.time, "sleep", lambda s: None)
+    return calls
+
+
+@pytest.fixture
+def no_bundle(monkeypatch):
+    """git bundle create is real git; keep the test off it."""
+    real = td.subprocess.run
+
+    def run(args, *a, **k):
+        if args[:3] == ["git", "bundle", "create"]:
+            return td.subprocess.CompletedProcess(args, 0, "", "")
+        return real(args, *a, **k)
+
+    monkeypatch.setattr(td.subprocess, "run", run)
+
+
+# ---------- keys ----------
+
+def test_keys_parse_and_refuse_what_a_drop_in_cannot_hold():
+    assert td.parse_keys(["A_B=1", "ROBOT_COMMAND_URL="]) == {"A_B": "1", "ROBOT_COMMAND_URL": ""}
+    for bad in ("lower=1", "NOEQUALS", 'Q=a"b', "N=a\nb", "B=a\\b"):
+        with pytest.raises(SystemExit):
+            td.parse_keys([bad])
+
+
+def test_the_drop_in_quotes_every_key_for_systemd():
+    text = td.dropin_text({"ROBOT_MODE": "hardware", "ROBOT_LIDAR_SELF_BOX_CM": "-7.1,3.2"})
+    assert "[Service]" in text
+    assert 'Environment="ROBOT_MODE=hardware"' in text
+    assert 'Environment="ROBOT_LIDAR_SELF_BOX_CM=-7.1,3.2"' in text
+
+
+def test_the_kit_sets_only_keys_whose_code_is_in_the_revision(monkeypatch):
+    keys, notes = td.kit_keys(None, board=True)
+    assert keys.get("ROBOT_DEPTH") == "oakd"          # robot/factory.py reads it today
+    assert any("SKIPPED" in n and "3.239" in n for n in notes) == bool(td.PENDING)
+    monkeypatch.setattr(td, "code_has", lambda rev, path, name: False)
+    keys, notes = td.kit_keys("deadbeef", board=True)
+    assert keys == {}
+    assert any("ROBOT_DEPTH: SKIPPED" in n for n in notes)
+
+
+def test_a_board_only_key_never_reaches_the_rehearsal():
+    keys, notes = td.kit_keys(None, board=False)
+    assert "ROBOT_DEPTH" not in keys
+    assert any("board only" in n for n in notes)
+
+
+def test_code_has_reads_a_revision_through_git():
+    assert td.code_has("HEAD", "robot/factory.py", "ROBOT_DEPTH")
+    assert not td.code_has("HEAD", "robot/factory.py", "NO_SUCH_KEY_3240")
+    assert not td.code_has("HEAD", "no/such/file.py", "ROBOT_DEPTH")
+
+
+def test_the_rehearsal_drops_device_keys_and_forces_the_fakes(tmp_path):
+    ports = {"PICAR_ROBOT_PORT": 1, "PICAR_BRAIN_PORT": 2, "PICAR_BODY_PORT": 3,
+             "PICAR_SENSOR_PORT": 4, "PICAR_SENSOR2_PORT": 5, "PICAR_BRIDGE_PORT": 6}
+    env = td.rehearsal_env(dict(td.BASE_KEYS, EXTRA_KEY="1"), ports, str(tmp_path), "s" * 32)
+    for k in td.DEVICE_KEYS:
+        assert env.get(k) != td.BASE_KEYS[k]
+    assert env["SIM_MOTOR_BOARD"] == "fake" and env["SIM_LIDAR"] == "fake"
+    assert env["ROBOT_MODE"] == "hardware" and env["EXTRA_KEY"] == "1"
+    assert (env["ROBOT_DRIVE"], env["WORLD_MODE"]) == ("direct", "none")
+    ros = td.rehearsal_env(td.BASE_KEYS, ports, str(tmp_path), "s" * 32, ros=True)
+    assert (ros["ROBOT_DRIVE"], ros["WORLD_MODE"]) == ("ros", "ros")
+    assert ros["ROS_BRIDGE_URL"].endswith(":6")
+
+
+def test_health_line_finds_the_nested_revision():
+    line = td.health_line(json.dumps({"status": "ok", "mode": "hardware",
+                                      "identity": {"git_revision": "abc1234"}}))
+    assert "revision=abc1234" in line and "mode=hardware" in line
+    assert td.health_line("not json") == "no answer"
+
+
+# ---------- the board ----------
+
+def test_check_changes_nothing_and_reports_problems(locks, capsys):
+    b = FakeBoard(dry=True, devices_missing=("/dev/picar-lidar",), sudo=False)
+    rc = td.board_check(b, "origin/dev", dict(td.BASE_KEYS), [], "vision-picar-ros:plan-3.221")
+    out = capsys.readouterr().out
+    assert rc == 1
+    assert b.changes() == []
+    assert "missing /dev/picar-lidar" in out and "sudo -n is refused" in out
+    assert locks == ["status"]
+
+
+def test_check_passes_on_a_ready_board(locks, capsys):
+    b = FakeBoard(dry=True)
+    assert td.board_check(b, "origin/dev", dict(td.BASE_KEYS), [], "vision-picar-ros:plan-3.221") == 0
+    assert b.changes() == []
+    assert "OK: nothing changed" in capsys.readouterr().out
+
+
+def test_check_refuses_an_image_the_board_does_not_have(locks, capsys):
+    b = FakeBoard(dry=True)
+    assert td.board_check(b, "origin/dev", dict(td.BASE_KEYS), [], "vision-picar-ros:nope") == 1
+
+
+def test_the_routine_runs_in_order_and_ends_up(locks, no_bundle, capsys):
+    sha = "abc1234" + "0" * 33
+    b = FakeBoard(rev="abc1234")
+    assert td.board_run(b, "origin/dev", sha, dict(td.BASE_KEYS), "vision-picar-ros:plan-3.221") == 0
+    ch = b.changes()
+    first = lambda needle: next(i for i, s in enumerate(ch) if needle in s)   # noqa: E731
+    assert locks[0] == "hold" and "release" not in locks       # held for the day
+    assert first(td.STATE) < first("scp") < first("checkout") < first(td.DROPIN) < first("docker run")
+    assert b.state["service_head"] == "1" * 40 and b.state["units"]["picar-ngrok"] == "active"
+    dropin = ch[first(td.DROPIN)]
+    assert 'Environment="ROBOT_MODE=hardware"' in dropin and "/run/systemd" in dropin
+    out = capsys.readouterr().out
+    assert td.TWIN_URL in out and "example.ngrok.app/brain" in out
+
+
+def test_a_failure_puts_the_board_back_and_releases(locks, no_bundle, capsys):
+    sha = "abc1234" + "0" * 33
+    b = FakeBoard(fail_on="docker run")
+    assert td.board_run(b, "origin/dev", sha, dict(td.BASE_KEYS), "vision-picar-ros:plan-3.221") == 1
+    ch = b.changes()
+    tail = ch[next(i for i, s in enumerate(ch) if "docker run" in s):]
+    assert any(f"rm -f {td.DROPIN}" in s for s in tail)
+    assert any(f"checkout -q --detach {'1' * 40}" in s for s in tail)    # the old revision
+    assert any("systemctl restart picar-stack" in s for s in tail)
+    assert locks[-1] == "release"
+    assert "back as found" in capsys.readouterr().out
+
+
+def test_a_server_at_the_wrong_revision_fails_the_routine(locks, no_bundle):
+    b = FakeBoard(rev="9999999")
+    assert td.board_run(b, "origin/dev", "abc1234" + "0" * 33, dict(td.BASE_KEYS),
+                        "vision-picar-ros:plan-3.221") == 1
+    assert locks[-1] == "release"
+
+
+def test_a_board_already_set_up_is_refused_before_any_change(locks, no_bundle):
+    b = FakeBoard(dropin=True)
+    assert td.board_run(b, "origin/dev", "a" * 40, dict(td.BASE_KEYS), "img") == 1
+    assert b.changes() == [] and locks == ["hold", "release"]
+
+
+def test_a_busy_board_is_refused(monkeypatch, capsys):
+    class Busy:
+        returncode, stdout, stderr = 75, "held by s-other", ""
+    monkeypatch.setattr(td, "lock", lambda cmd, *e: Busy())
+    b = FakeBoard()
+    assert td.board_run(b, "origin/dev", "a" * 40, dict(td.BASE_KEYS), "img") == 75
+    assert b.log == []
+    assert "REFUSED" in capsys.readouterr().out
+
+
+def test_putback_keeps_the_code_when_asked(locks):
+    b = FakeBoard(state={"service_head": "1" * 40, "units": {"picar-ngrok": "active"}})
+    assert td.putback(b, keep_code=True) == 0
+    ch = b.changes()
+    assert not any("checkout" in s for s in ch)
+    assert any("systemctl start picar-ngrok" in s for s in ch)
+    assert locks == ["release"]
