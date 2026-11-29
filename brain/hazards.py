@@ -17,6 +17,12 @@ Two sources, both off by default:
   short of the point (a wall, a tall thing, or something in front) explains
   it. A zone `unusable` or `no_target` marks nothing (M3).
 
+* **the depth camera's drop evidence** (3.249, `explore_drops`): each zone of
+  a `drop` block in evidence mode (`"mode": "evidence"`, zones `below: true`)
+  is a place the floor is missing, put in the house frame by the pose and
+  confirmed from a second spot (`DropConfirm`: a lip stays put, a glossy
+  floor's reflection moves with the camera). It lives `DROP_TTL_S`.
+
 What is found **steers and never vetoes** (3.74, rule 4): explore takes each
 hazard as a small no-go zone beside a person's (`ExploreAgent.hazards`), so
 its goal choice and reach treat it as a wall, and a frontier behind a pile is
@@ -62,6 +68,15 @@ NAV_RESEND_S = 30.0        # the live set is posted again this often, changed or
 NAV_MAX_TTL_S = 600.0
 SCAN_HINT_M = 2.0          # explore asks for a scan this far: the band reaches 1.5 m
 ID_PREFIX = "hazard-"
+# 3.249: a drop is confirmed by evidence within DROP_LINK_M of it from a
+# robot position DROP_BASE_M from where it was first seen (robot/drop_guard.py
+# CONFIRM_*); unconfirmed points are forgotten after DROP_PENDING_S. A
+# confirmed drop lives as long as 3.244's confirmed stairs strip.
+DROP_LINK_M = 0.10
+DROP_BASE_M = 0.15
+DROP_PENDING_S = 10.0
+DROP_TTL_S = 3600.0
+DROP_PENDING_CAP = 512
 
 
 def _point(pose: dict, bearing_deg: float, r_m: float, ahead_m: float = 0.0) -> tuple:
@@ -140,6 +155,72 @@ def band_points(band: Optional[dict], scan: Optional[dict], pose: dict) -> list:
         if _scan_range_at(scan, beta) > rho + EXPLAIN_BASE_M + EXPLAIN_PER_M * rho:
             out.append((x, y))
     return out
+
+
+def drop_points(block: Optional[dict], pose: dict) -> list:
+    """(x, y) in the house frame for each evidence zone of a `drop` block in
+    evidence mode (3.249): `ZONE_RANGE`, `kind: edge`, `below: true`, its
+    `distance_cm` from the lens along the column's bearing. A block in any
+    other mode, or a zone without evidence, marks nothing (M3)."""
+    if not isinstance(block, dict) or block.get("mode") != "evidence":
+        return []
+    zones = block.get("zones") or []
+    try:
+        fov = float(block.get("fov_deg") or 0.0)
+        cols = int(block.get("cols") or len(zones))
+        ahead = float(block.get("origin_x_cm") or 0.0) / 100.0
+        pan = float(block.get("pan_deg") or 0.0)
+    except (TypeError, ValueError):
+        return []
+    if not cols or len(zones) != cols or fov <= 0:
+        return []                         # a block that disagrees with itself marks nothing
+    out = []
+    for i, z in enumerate(zones):
+        if not (isinstance(z, dict) and z.get("status") == "range" and z.get("kind") == "edge"
+                and z.get("below") is True):
+            continue
+        try:
+            d = float(z["distance_cm"])
+        except (TypeError, ValueError, KeyError):
+            continue
+        if not (math.isfinite(d) and d > 0):
+            continue
+        b = -fov / 2.0 + fov * (i + 0.5) / cols
+        out.append(_point(pose, pan + b, d / 100.0, ahead))
+    return out
+
+
+class DropConfirm:
+    """3.249: drop evidence in the house frame, confirmed from a second spot.
+    `see(x, y, robot_xy, now)` returns True once evidence lands within
+    `link_m` of a pending point first seen from `base_m` or more away; a
+    pending point not seen again for `pending_s` is forgotten."""
+
+    def __init__(self, link_m: float = DROP_LINK_M, base_m: float = DROP_BASE_M,
+                 pending_s: float = DROP_PENDING_S, cap: int = DROP_PENDING_CAP):
+        self.link_m, self.base_m, self.pending_s, self.cap = link_m, base_m, pending_s, cap
+        self._pending: list = []          # [x, y, robot_x, robot_y, last_seen]
+
+    def reset(self) -> None:
+        self._pending = []
+
+    def see(self, x: float, y: float, robot_xy: tuple, now: float) -> bool:
+        self._pending = [p for p in self._pending if now - p[4] <= self.pending_s]
+        near = None
+        for p in self._pending:
+            if math.hypot(p[0] - x, p[1] - y) <= self.link_m:
+                if math.hypot(p[2] - robot_xy[0], p[3] - robot_xy[1]) >= self.base_m:
+                    self._pending.remove(p)
+                    return True
+                near = near or p
+        if near is not None:
+            near[4] = now                 # seen again from about the same spot
+        else:
+            self._pending.append([x, y, robot_xy[0], robot_xy[1], now])
+            if len(self._pending) > self.cap:
+                self._pending.sort(key=lambda p: p[4])
+                del self._pending[0]
+        return False
 
 
 class HazardList:

@@ -1,0 +1,55 @@
+{
+ "e1": {
+  "0.0": {
+   "4.0": {
+    "columns": 0,
+    "frames_with_any": 0,
+    "frames": 500
+   },
+   "6.0": {
+    "columns": 0,
+    "frames_with_any": 0,
+    "frames": 500
+   },
+   "8.0": {
+    "columns": 0,
+    "frames_with_any": 0,
+    "frames": 500
+   }
+  },
+  "2.3": {
+   "4.0": {
+    "columns": 0,
+    "frames_with_any": 0,
+    "frames": 500
+   },
+   "6.0": {
+    "columns": 0,
+    "frames_with_any": 0,
+    "frames": 500
+   },
+   "8.0": {
+    "columns": 0,
+    "frames_with_any": 0,
+    "frames": 500
+   }
+  },
+  "5.0": {
+   "4.0": {
+    "columns": 0,
+    "frames_with_any": 0,
+    "frames": 500
+   },
+   "6.0": {
+    "columns": 0,
+    "frames_with_any": 0,
+    "frames": 500
+   },
+   "8.0": {
+    "columns": 0,
+    "frames_with_any": 0,
+    "frames": 500
+   }
+  }
+ }
+}

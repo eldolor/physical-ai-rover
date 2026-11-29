@@ -1104,6 +1104,23 @@ new or confirmed, `strip`, `x_m`, `y_m`, `points`), `stairs_slow`,
 `explore_hazards: off`); `off` builds nothing. Steers and slows; never a
 veto.
 
+**Drop zones (3.249).** With `explore_drops: on` the agent holds a
+`DropConfirm` (`agent.drops`). Each tick with a usable pose
+(`_update_drops`, before `_update_hazards`) it reads this tick's grid's
+`drop` block; `drop_points()` turns each zone of an evidence-mode block
+(`mode: evidence`, `ZONE_RANGE`, `kind: edge`, `below: true`) into a house
+point (`distance_cm` from the lens, `origin_x_cm` ahead of the centre, on
+the column's bearing plus `pan_deg`). A point is confirmed when evidence
+lands within `DROP_LINK_M` (0.10 m) of a pending one first seen from a robot
+position `DROP_BASE_M` (0.15 m) or more away (pending points forgotten after
+`DROP_PENDING_S` 10 s, at most 512); a new `map_id` empties the pending set.
+A confirmed point is added to the hazard list (made here if none yet) as
+source `drop` with `ttl_s` `DROP_TTL_S` (3,600 s), event `hazard`
+(`source: drop`). From there it is an ordinary hazard: a zone explore keeps
+goals and its own moves out of, and a keepout disc `_tell_nav()` posts. A
+block in any other mode marks nothing. Steers only; the veto is the drop
+guard's evidence mode in the robot server.
+
 **A person's room names (3.160).** `brain/room_names.py` keeps the rooms a
 person named on the twin, one file per saved map (`<ROOM_NAMES_DIR>/<frame_id>.json`,
 default `recordings/room-names`, atomic and fsynced; local only), each room

@@ -30,6 +30,19 @@ block reads `no_drop_sensor` and the guard is off: a real body without a
 depth driver (3.222's `robot/oakd_depth.py` publishes one, unusable when
 stale, so the guard stays on), or one whose driver was told
 `ROBOT_DEPTH_DROP=off` for an attended test run (3.222 amendment 8).
+
+**Evidence mode** (3.249, a block with `"mode": "evidence"`:
+`ROBOT_DEPTH_DROP=evidence` on the car, `SIM_DROP=evidence` in the
+simulator). The camera then reports only positive evidence of a drop: points
+seen below the floor plane, placed where their rays crossed it. Floor is not
+remembered and **unseen floor is no veto** (it stays unknown, M3). Each
+evidence point is a *candidate*: it refuses a straight move through it while
+seen (`drop_seen`, `CANDIDATE_FOLDS` updates), never a turn, never sticky. It
+is *confirmed* -- a sticky `EDGE` with its lip, as above -- when evidence lands
+within `CONFIRM_LINK_CM` of it from a robot position `CONFIRM_BASE_CM` from
+where it was first seen: a lip stays put, a glossy floor's reflection moves
+with the camera. A move then stops at a confirmed edge (`drop_edge`) or a live
+candidate; a turn is judged on the confirmed lips as before.
 """
 
 from __future__ import annotations
@@ -80,6 +93,15 @@ WEDGE_CM = 20.0
 # Memory is pruned of cells seen more than FORGET_M of travel ago once it
 # holds this many (10 m^2 of 5 cm cells), and again each time it doubles.
 PRUNE_AT = 4000
+# 3.249: evidence mode. A candidate refuses a straight move while seen in
+# the last CANDIDATE_FOLDS updates (about 1 s at the wheel loop's 20 Hz);
+# it is confirmed (a sticky edge) by evidence within CONFIRM_LINK_CM of it
+# from a robot position CONFIRM_BASE_CM from where it was first seen.
+EVIDENCE = "evidence"
+CANDIDATE_FOLDS = 20
+CONFIRM_LINK_CM = 7.5
+CONFIRM_BASE_CM = 15.0
+MAX_CANDIDATES = 2000
 
 _GUARDS: "weakref.WeakKeyDictionary" = weakref.WeakKeyDictionary()
 _GUARDS_LOCK = threading.Lock()
@@ -127,6 +149,11 @@ class DropGuard:
         self.probed = False             # a grid has been asked for once
         self.ring_seen = False          # the last frame saw floor at MinZ
         self.folds = 0                  # updates that advanced the pose
+        # 3.249: the block's mode ("" for 3.159's), and evidence mode's
+        # candidates: cell -> [(x, y) where seen, (x, y) robot then, last fold].
+        self.mode = ""
+        self._cands: dict = {}
+        self.confirmed = 0              # candidates made edges (evidence mode)
 
     # -- the body's own frame -------------------------------------------------
 
@@ -187,10 +214,18 @@ class DropGuard:
                     return "no_drop_sensor"
                 block = None              # a frame without one: memory only
             self.active = True
+            if block is not None:
+                self.mode = EVIDENCE if block.get("mode") == EVIDENCE else ""
             if self._advance(robot) is None:
                 return "drop_unusable"
             self.folds += 1
             path = self._pose[3]
+            if self.mode == EVIDENCE:
+                # 3.249: no floor is remembered; only evidence is folded.
+                if block is not None:
+                    self._fold_evidence(block, path)
+                self._forget(path)
+                return ""
             # The body stands on what is under it.
             for along in _steps(-self.half_len, self.half_len, CELL_CM):
                 for lat in _steps(-self.half_wid, self.half_wid, CELL_CM):
@@ -332,6 +367,74 @@ class DropGuard:
                                THING, path)
             prev = at if kind == THING else None
 
+    def _fold_evidence(self, block: dict, path: float) -> None:
+        """3.249: each `below` edge zone a candidate where its ray crossed the
+        floor; one seen again from far enough away is an edge."""
+        try:
+            fov = float(block["fov_deg"])
+            cols = len(block["zones"])
+            origin = float(block.get("origin_x_cm") or 0.0)
+            pan = float(block.get("pan_deg") or 0.0)
+        except (TypeError, ValueError, KeyError):
+            return                                   # unreadable: says nothing (M3)
+        if not (cols and fov > 0 and math.isfinite(origin) and math.isfinite(pan)):
+            return
+        self.lens_x = origin
+        here = self._pose[:2]
+        for k, zone in enumerate(block["zones"]):
+            if not (isinstance(zone, dict) and zone.get("status") == ZONE_RANGE
+                    and zone.get("kind") == "edge" and zone.get("below") is True):
+                continue                             # no evidence: says nothing
+            d = _cm(zone.get("distance_cm"))
+            if d is None or d <= 0:
+                continue
+            b = math.radians(-fov / 2.0 + fov * (k + 0.5) / cols + pan)
+            along, lat = origin + d * math.cos(b), -d * math.sin(b)
+            at = self._to_world(along, lat)
+            if self._confirms(at, here):
+                self._mark(along, lat, EDGE, path, lip=True)
+                self.confirmed += 1
+        # Candidates not seen for CANDIDATE_FOLDS updates go; a cap keeps a
+        # noisy camera from growing the dict without bound.
+        if len(self._cands) > MAX_CANDIDATES or self.folds % CANDIDATE_FOLDS == 0:
+            self._cands = {c: v for c, v in self._cands.items()
+                           if self.folds - v[2] <= CANDIDATE_FOLDS}
+            if len(self._cands) > MAX_CANDIDATES:
+                keep = sorted(self._cands.items(), key=lambda kv: kv[1][2])[-MAX_CANDIDATES:]
+                self._cands = dict(keep)
+
+    def _confirms(self, at, here) -> bool:
+        """Record evidence at `at` (memory frame) seen from `here`; True when
+        it confirms a candidate first seen CONFIRM_BASE_CM or more away."""
+        ci, cj = _cell(*at)
+        n = int(math.ceil(CONFIRM_LINK_CM / CELL_CM))
+        near = None
+        for i in range(ci - n, ci + n + 1):
+            for j in range(cj - n, cj + n + 1):
+                got = self._cands.get((i, j))
+                if got is None or self.folds - got[2] > CANDIDATE_FOLDS:
+                    continue
+                if math.dist(got[0], at) > CONFIRM_LINK_CM:
+                    continue
+                if math.dist(got[1], here) >= CONFIRM_BASE_CM:
+                    # Kept: the lip's next samples nearby confirm too, so
+                    # the turn check has the whole lip, not one per cell.
+                    got[2] = self.folds
+                    return True
+                near = near or (i, j)
+        key = (ci, cj)
+        if near is not None:
+            self._cands[near][2] = self.folds            # seen again, same place
+        if key not in self._cands or self.folds - self._cands[key][2] > CANDIDATE_FOLDS:
+            self._cands[key] = [at, here, self.folds]
+        else:
+            self._cands[key][2] = self.folds
+        return False
+
+    def _candidate(self, along: float, lateral: float) -> bool:
+        got = self._cands.get(_cell(*self._to_world(along, lateral)))
+        return got is not None and self.folds - got[2] <= CANDIDATE_FOLDS
+
     @staticmethod
     def _in_wedge(ahead, lat, wedge, fov, cols, pan, pad) -> bool:
         """Whether a point (cm ahead of the lens, lateral LEFT) lies short of
@@ -378,6 +481,8 @@ class DropGuard:
                 return None, "no_drop_sensor"
             if self._pose is None:
                 return 0.0, "drop_unusable"
+            if self.mode == EVIDENCE:
+                return self._evidence_clearance(direction, margin)
             reach = self.half_wid + self.side_margin
             lats = list(_steps(-reach, reach, LATERAL_STEP_CM))
             ended = [False] * len(lats)
@@ -409,6 +514,21 @@ class DropGuard:
                         return self._room(room, margin), ("drop_unseen" if direction > 0
                                                           else "drop_unseen_astern")
             return None, "drop_floor_seen"
+
+    def _evidence_clearance(self, direction: int, margin: float) -> Tuple[Optional[float], str]:
+        """3.249: room along the swept corridor before a confirmed edge
+        (`drop_edge`) or a live candidate (`drop_seen`); floor never seen
+        is passed (it is unknown, never a veto by itself)."""
+        reach = self.half_wid + self.side_margin
+        lats = sorted(_steps(-reach, reach, LATERAL_STEP_CM), key=abs)
+        for room in _steps(0.0, RUN_CM, STEP_CM):
+            along = direction * (self.half_len + room)
+            for lat in lats:
+                if self._state(along, lat) == EDGE:
+                    return self._room(room, margin), "drop_edge"
+                if self._candidate(along, lat):
+                    return self._room(room, margin), "drop_seen"
+        return None, "drop_evidence_clear"
 
     def _shadowed(self, along: float, lat: float) -> bool:
         """Whether the sightline from the lens to this point crosses a

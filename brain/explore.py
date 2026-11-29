@@ -404,6 +404,12 @@ class ExploreAgent(MissionAgent):
         self.stairs = None
         self.stairs_classes: tuple = ()
         self._stairs_cap_warned = False
+        # 3.249: the depth camera's drop evidence (`explore_drops`): None is
+        # off. On, evidence confirmed from a second spot becomes a long-lived
+        # hazard (source "drop"); the hazard list is made at the first one.
+        self.drops: Optional[hazards_mod.DropConfirm] = None
+        self._drop_map = None
+        self._drop_failed = False
         self._hazard_map = None
         self._nav_hazard_rev = None
         self._nav_told_at = -math.inf
@@ -641,6 +647,8 @@ class ExploreAgent(MissionAgent):
                 pass        # 3.76: found is found; a goal that is not ours is not ours to end
             return "STOP", True, "target found"
         self._note_seen()
+        if self.drops is not None:
+            self._update_drops(now)
         if self.hazards is not None:
             self._update_hazards(frame, now)
         if self.stairs is not None:
@@ -1066,6 +1074,34 @@ class ExploreAgent(MissionAgent):
             # expiry, and a disc held back over the robot is drawn once the
             # robot has moved off it.
             self._tell_nav(now)
+
+    def _update_drops(self, now: float) -> None:
+        """3.249: the depth camera's drop evidence, confirmed from a second
+        spot, as hazards (source "drop", `DROP_TTL_S`) that explore and nav2
+        then keep out of, by 3.239's path (`_update_hazards`, `_tell_nav`).
+        Steers only: the veto is the drop guard's in the robot server."""
+        pose = self._pose()
+        if not pose.get("usable"):
+            return
+        if pose.get("map_id") != self._drop_map:
+            self.drops.reset()                # another frame: pending points lie elsewhere
+            self._drop_map = pose.get("map_id")
+        try:
+            points = hazards_mod.drop_points(self._grid().get("drop"), pose)
+        except Exception as exc:  # noqa: BLE001 -- steering only: no mark this tick
+            if not self._drop_failed:
+                self._drop_failed = True
+                logger.warning("drops: a reading could not be used (%s); none marked", exc)
+                self._event("hazard_error", reason=str(exc)[:120])
+            return
+        here = (pose["x_m"], pose["y_m"])
+        for x, y in points:
+            if not self.drops.see(x, y, here, now):
+                continue
+            if self.hazards is None:
+                self.hazards = hazards_mod.HazardList()
+            if self.hazards.add(x, y, now, "drop", ttl_s=hazards_mod.DROP_TTL_S):
+                self._event("hazard", source="drop", label="", x_m=round(x, 3), y_m=round(y, 3))
 
     def _stairs_seen(self, kind: str, strip: dict, frame: dict, now: float) -> None:
         """3.244: a stairs strip marked ("new"), seen again ("seen") or

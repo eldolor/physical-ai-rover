@@ -458,6 +458,12 @@ brain:
   # a stairs_hold_s hold). STAIRS_WATCH overrides.
   # docs/plans/ros-alignment/3.244-stairs-perception.md.
   stairs_watch: "off"
+  # 3.249: the depth camera's drop evidence (a drop block in evidence mode:
+  # ROBOT_DEPTH_DROP=evidence on the car, SIM_DROP=evidence in the simulator)
+  # steers explore and nav2 as hazards, each confirmed from a second spot.
+  # Inert unless that block is published; steers only. EXPLORE_DROPS overrides.
+  # docs/plans/ros-alignment/3.249-depth-drop-zones.md.
+  explore_drops: "on"
   stairs_confidence: 0.15  # 3.244 amendment 1: the public pilot
   stairs_slow_cap_m_s: 0.10
   stairs_slow_s: 10.0

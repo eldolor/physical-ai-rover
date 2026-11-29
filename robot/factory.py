@@ -72,13 +72,14 @@ def _depth(config: dict):
     # Amendment 8: the drop block off for attended K1-K3 runs; env only, never
     # yaml, so a config file can never switch the drop guard off. Checked
     # before anything else, so a typo never passes silently (review).
+    # 3.249: `evidence`, a drop only where points are seen below the floor.
     drop_raw = os.environ.get("ROBOT_DEPTH_DROP") or "on"
     drop_got = drop_raw.strip().lower()
-    if drop_got not in ("on", "off"):
-        raise ValueError(f"ROBOT_DEPTH_DROP {drop_raw!r}: 'on' or 'off' (env only)")
+    if drop_got not in ("on", "off", "evidence"):
+        raise ValueError(f"ROBOT_DEPTH_DROP {drop_raw!r}: 'on', 'off' or 'evidence' (env only)")
     if not kind:
-        if drop_got == "off":
-            raise ValueError("ROBOT_DEPTH_DROP=off without ROBOT_DEPTH=oakd does nothing: "
+        if drop_got != "on":
+            raise ValueError(f"ROBOT_DEPTH_DROP={drop_got} without ROBOT_DEPTH=oakd does nothing: "
                              "there is no depth driver to switch")
         return None
     if kind != "oakd":
@@ -111,7 +112,7 @@ def _depth(config: dict):
     align = str(setting("ROBOT_DEPTH_ALIGN", "depth_align", "right")).strip()
     check_depth_setting(decimation, align)      # amendment 5; refused, never guessed
     return DepthCamera(functools.partial(OakdSource, fps=fps, decimation=decimation, align=align),
-                       mount=mount, drop=drop_got == "on")
+                       mount=mount, drop={"on": True, "off": False}.get(drop_got, drop_got))
 
 
 def _close_all(*devices) -> None:
@@ -199,8 +200,19 @@ def build_fake_body(config: dict):
     from sim.fake_esp32 import FakeEsp32
     from sim.mock_robot import MockRobot
 
-    body = MockRobot(_sim_world(config))
+    body = MockRobot(_sim_world(config), drop_mode=_sim_drop_mode())
     return body, FakeEsp32(body)
+
+
+def _sim_drop_mode() -> str:
+    """3.249: SIM_DROP picks the simulated depth camera's drop block, as
+    ROBOT_DEPTH_DROP does the car's: `on` (unset; 3.159's block), `evidence`
+    (only points seen below the floor), `off` (no block). "" is unset."""
+    raw = os.environ.get("SIM_DROP") or "on"
+    got = raw.strip().lower()
+    if got not in ("on", "off", "evidence"):
+        raise ValueError(f"SIM_DROP {raw!r}: 'on', 'off' or 'evidence'")
+    return got
 
 
 def _sim_world(config: dict):
@@ -276,7 +288,8 @@ def _backend(config: dict) -> RobotInterface:
         # on the simulator's own clock, so the battery ladder runs in process.
         # (Known limit: a house swap, 3.72, restarts the simulator's clock,
         # and with it the drain.)
-        body = MockRobot(world, realtime=realtime, sensor=sensor, encoder_scale=scale)
+        body = MockRobot(world, realtime=realtime, sensor=sensor, encoder_scale=scale,
+                         drop_mode=_sim_drop_mode())
         if os.environ.get("SIM_BATTERY_V"):
             from sim.battery import SimBattery
             body.battery = SimBattery.from_env(clock=lambda: body.world.sim_time)

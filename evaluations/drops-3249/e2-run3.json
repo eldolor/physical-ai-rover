@@ -1,0 +1,76 @@
+{
+ "e2": {
+  "60@0": {
+   "truth_columns": 91,
+   "min_columns_a_frame": 91,
+   "share_within": 1.0,
+   "worst_past_lip_cm": 0.7
+  },
+  "60@30": {
+   "truth_columns": 91,
+   "min_columns_a_frame": 91,
+   "share_within": 0.9998,
+   "worst_past_lip_cm": 3.3
+  },
+  "60@-30": {
+   "truth_columns": 91,
+   "min_columns_a_frame": 91,
+   "share_within": 0.9998,
+   "worst_past_lip_cm": 3.4
+  },
+  "100@0": {
+   "truth_columns": 91,
+   "min_columns_a_frame": 91,
+   "share_within": 1.0,
+   "worst_past_lip_cm": 3.9
+  },
+  "100@30": {
+   "truth_columns": 82,
+   "min_columns_a_frame": 81,
+   "share_within": 0.9983,
+   "worst_past_lip_cm": 9.0
+  },
+  "100@-30": {
+   "truth_columns": 87,
+   "min_columns_a_frame": 86,
+   "share_within": 0.9984,
+   "worst_past_lip_cm": 7.0
+  },
+  "150@0": {
+   "truth_columns": 91,
+   "min_columns_a_frame": 90,
+   "share_within": 0.9985,
+   "worst_past_lip_cm": 5.5
+  },
+  "150@30": {
+   "truth_columns": 58,
+   "min_columns_a_frame": 49,
+   "share_within": 0.8603,
+   "worst_past_lip_cm": 9.6
+  },
+  "150@-30": {
+   "truth_columns": 63,
+   "min_columns_a_frame": 55,
+   "share_within": 0.8844,
+   "worst_past_lip_cm": 9.6
+  },
+  "190@0": {
+   "truth_columns": 48,
+   "min_columns_a_frame": 2,
+   "share_within": 0.0796,
+   "worst_past_lip_cm": 3.4
+  },
+  "190@30": {
+   "truth_columns": 27,
+   "min_columns_a_frame": 7,
+   "share_within": 0.3193,
+   "worst_past_lip_cm": 8.1
+  },
+  "190@-30": {
+   "truth_columns": 32,
+   "min_columns_a_frame": 13,
+   "share_within": 0.4487,
+   "worst_past_lip_cm": 8.3
+  }
+ }
+}

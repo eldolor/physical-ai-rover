@@ -79,6 +79,10 @@ DROP_FAR_CM = 100.0
 # edge read there is remembered (edges are sticky) before it is seen again
 # nearer, where it is seen better.
 DROP_WALK_CM = 70.0
+# 3.249: drop evidence (a point below the floor plane: the floor is missing
+# where its ray crossed the plane) is looked for out to this crossing range.
+EVIDENCE_FAR_CM = 200.0
+DROP_MODES = ("on", "off", "evidence")   # ROBOT_DEPTH_DROP (env only)
 ALIGNS = ("right", "rectified_right")   # OakdSource(align=): 3.222 amendment 5
 
 
@@ -184,13 +188,32 @@ class Tuning:
     end_cm: float = 4.0
     # ... and whose returned pixels read floor no more than this share.
     end_floor: float = 0.2
+    # 3.249: a point this far below the floor plane is drop evidence ...
+    evidence_cm: float = 4.0       # amendment 1: picked by E1's re-run (run 3)
+    # ... once this many such pixels in a column cross the plane within
+    # `max(evidence_span_cm, 2 row steps)` of the nearest of them, and they
+    # are at least `evidence_share` of the returned pixels crossing there
+    # (amendment 1: scattered mismatches never reach half; past a lip almost
+    # every returned pixel reads below).
+    evidence_points: int = 4
+    evidence_span_cm: float = 5.0
+    evidence_share: float = 0.5
 
 
 def unusable_blocks(mount: Mount, cols: int = COLS, fov_deg: float = FOV_DEG,
                     near_cm: float = MIN_RANGE_CM, max_range_cm: float = MAX_RANGE_CM,
-                    far_cm: float = DROP_WALK_CM) -> dict:
-    """Both blocks, every zone unusable: what a stale camera publishes."""
+                    far_cm: float = DROP_WALK_CM, drop: str = "on") -> dict:
+    """Both blocks, every zone unusable: what a stale camera publishes.
+    `drop` "evidence" (3.249): the drop block is the evidence block (its
+    `mode`, its reach); unusable there is no evidence, never a drop."""
     zones = lambda: [{"status": ZONE_UNUSABLE, "distance_cm": None} for _ in range(cols)]  # noqa: E731
+    if drop == "evidence":
+        return {
+            "floor": unusable_blocks(mount, cols, fov_deg, near_cm, max_range_cm, far_cm)["floor"],
+            "drop": {"mode": "evidence", "cols": cols, "fov_deg": fov_deg, "pan_deg": 0.0,
+                     "origin_x_cm": mount.x_cm, "near_cm": near_cm,
+                     "far_cm": EVIDENCE_FAR_CM, "zones": zones()},
+        }
     return {
         "floor": {"cols": cols, "fov_deg": fov_deg, "pan_deg": 0.0,
                   "origin_x_cm": mount.x_cm, "min_range_cm": MIN_RANGE_CM,
@@ -344,6 +367,76 @@ class DepthGeometry:
         inv = np.full(cols * (n + 1), -1, dtype=np.int64)
         inv[(np.arange(cols)[:, None] * (n + 1) + self._order).ravel()] = np.arange(cols * width)
         self._ukey_pos = inv[(self._ukeys // n) * (n + 1) + self._ukeys % n]
+        self._build_evidence()
+
+    def _build_evidence(self) -> None:
+        """3.249: the pixels that can carry drop evidence and their bounds.
+        A point more than `evidence_cm` below the floor plane was reached
+        through the plane, so the floor is missing where the pixel's ray
+        crosses it: `_floor_range`, fixed by the pixel whatever the depth
+        read. Eligible: rays that meet the floor inside the band's field at a
+        crossing in [MIN_RANGE_CM, EVIDENCE_FAR_CM]. A pixel with no return,
+        or one at the floor, says nothing (M3)."""
+        tn, H = self.tuning, float(self.mount.height_cm)
+        fr = self._floor_range
+        ok = (self._floor_col >= 0) & np.isfinite(fr) & (fr >= MIN_RANGE_CM) & (fr <= EVIDENCE_FAR_CM)
+        lo, hi = _bounds([(-(H + float(tn.evidence_cm)), -self._up.astype(np.float64), True)], ok)
+        idx = np.flatnonzero((lo <= hi).ravel())
+        col = self._floor_col.ravel()[idx].astype(np.int64)
+        rng = fr.ravel()[idx].astype(np.float64)
+        # Amendment 1: sorted once by (column, crossing); a frame gathers in
+        # this order, so each candidate's window is a fixed index range.
+        order = np.lexsort((rng, col))
+        idx, col, rng = idx[order], col[order], rng[order]
+        self._ev_idx = idx
+        self._ev_lo, self._ev_hi = lo.ravel()[idx], hi.ravel()[idx]
+        self._ev_col, self._ev_rng = col, rng
+        # A row step at a crossing c (stride s, a lens H up): ~(c^2 + H^2) s / (H fy).
+        step = (rng ** 2 + H * H) * self._s / (H * float(self.intr.fy))
+        span = np.maximum(float(tn.evidence_span_cm), 2.0 * step)
+        # The window's end: the first pixel past c + span, or the column's end.
+        key = col * 10000.0 + rng
+        self._ev_end = np.searchsorted(key, key + span, side="right")
+
+    def evidence(self, depth_mm: np.ndarray) -> dict:
+        """3.249: one frame's drop block in evidence mode. Per column, the
+        nearest crossing c at which `evidence_points` below pixels, and at
+        least `evidence_share` of the returned pixels, cross the floor plane
+        within [c, c + span] (amendment 1): `ZONE_RANGE`,
+        `kind: edge`, `below: true`, `distance_cm` that crossing (the lip, or
+        up to a row step past it). No such cluster: `ZONE_NO_TARGET`, which
+        here means no evidence, never floor seen."""
+        d = self._strided(depth_mm)
+        return self._evidence(d)
+
+    def _evidence(self, d) -> dict:
+        dv = d[self._ev_idx]
+        below = (dv >= self._ev_lo) & (dv <= self._ev_hi)
+        found = {}
+        if below.any():
+            tn = self.tuning
+            cb = np.concatenate([[0], np.cumsum(below)])
+            cr = np.concatenate([[0], np.cumsum(dv > 0)])
+            i = np.flatnonzero(below)
+            e = self._ev_end[i]
+            nb, nr = cb[e] - cb[i], cr[e] - cr[i]
+            good = (nb >= max(1, int(tn.evidence_points))) & (nb >= float(tn.evidence_share) * nr)
+            gi = i[good]
+            if gi.size:
+                # Sorted by (column, crossing): each column's first is its nearest.
+                cols_u, first = np.unique(self._ev_col[gi], return_index=True)
+                for c, j in zip(cols_u.tolist(), gi[first].tolist()):
+                    found[c] = round(float(self._ev_rng[j]), 1)
+        zones = []
+        for c in range(self.cols):
+            if c in found:
+                zones.append({"status": ZONE_RANGE, "distance_cm": found[c], "kind": "edge",
+                              "below": True})
+            else:
+                zones.append({"status": ZONE_NO_TARGET, "distance_cm": None})
+        return {"mode": "evidence", "cols": self.cols, "fov_deg": self.fov_deg, "pan_deg": 0.0,
+                "origin_x_cm": self.mount.x_cm, "near_cm": round(self.near_cm, 1),
+                "far_cm": EVIDENCE_FAR_CM, "zones": zones}
 
     def _build_bounds(self) -> None:
         """Amendment 2: each class is an interval of depth along a pixel's
@@ -409,8 +502,7 @@ class DepthGeometry:
         col = np.floor((bearing_deg + self.fov_deg / 2.0) / self.fov_deg * self.cols).astype(np.int32)
         return np.where((col >= 0) & (col < self.cols), col, -1)
 
-    def blocks(self, depth_mm: np.ndarray) -> dict:
-        """One frame's `floor` and `drop` blocks."""
+    def _strided(self, depth_mm: np.ndarray) -> np.ndarray:
         s = self._s
         d = depth_mm[::s, ::s]
         if d.shape != self._xn.shape:
@@ -419,7 +511,12 @@ class DepthGeometry:
             # The bounds are whole millimetres of the device's uint16; a cast
             # would wrap or truncate another source's values (review).
             raise ValueError(f"depth frame dtype {d.dtype} is not uint16 millimetres")
-        d = np.ascontiguousarray(d).ravel()
+        return np.ascontiguousarray(d).ravel()
+
+    def blocks(self, depth_mm: np.ndarray, drop: str = "on") -> dict:
+        """One frame's `floor` and `drop` blocks. `drop` (3.249): "on" the
+        drop walk (3.159 / 3.222), "evidence" the evidence block, "off" none."""
+        d = self._strided(depth_mm)
         # The things, over the whole frame; floats only for them.
         t_idx = np.flatnonzero((d >= self._thing_lo) & (d <= self._thing_hi))
         z = d[t_idx].astype(np.float32) * np.float32(0.1)
@@ -434,8 +531,12 @@ class DepthGeometry:
             t_col = self._col_of(t_bear)
         seen = np.bincount(self._region_col, weights=d[self._region_idx] > 0,
                            minlength=self.cols)[:self.cols]
-        return {"floor": self._band(seen, t_col, t_rng, t_bear),
-                "drop": self._drop(d, t_idx, t_rng)}
+        out = {"floor": self._band(seen, t_col, t_rng, t_bear)}
+        if drop == "on":
+            out["drop"] = self._drop(d, t_idx, t_rng)
+        elif drop == "evidence":
+            out["drop"] = self._evidence(d)
+        return out
 
     # -- the floor band -------------------------------------------------------
 
@@ -643,14 +744,23 @@ class DepthCamera:
                  tuning: Tuning = Tuning(), stale_s: float = STALE_S,
                  reopen_s: float = REOPEN_S, stall_s: Optional[float] = None,
                  monotonic: Callable[[], float] = time.monotonic, name: str = "depth",
-                 drop: bool = True):
+                 drop="on"):
         self._open_source = open_source
-        # 3.222 amendment 8: `drop=False` publishes no drop block, so the drop
-        # guard reads `no_drop_sensor` (K1-K3 on glossy floor; env only).
-        self.drop = bool(drop)
-        if not self.drop:
+        # 3.222 amendment 8: "off" (or False) publishes no drop block, so the
+        # drop guard reads `no_drop_sensor` (K1-K3 on glossy floor; env only).
+        # 3.249: "evidence" publishes the evidence block (a drop only where
+        # points lie below the floor; unseen floor is no veto).
+        self.drop_mode = {True: "on", False: "off"}.get(drop, drop) if isinstance(drop, bool) else drop
+        if self.drop_mode not in DROP_MODES:
+            raise ValueError(f"drop mode {drop!r}: one of {DROP_MODES}")
+        self.drop = self.drop_mode != "off"
+        if self.drop_mode == "off":
             logger.warning("%s: the drop block is OFF (ROBOT_DEPTH_DROP=off): no drop guard; "
                            "attended test runs only (3.222 amendment 8)", name)
+        elif self.drop_mode == "evidence":
+            logger.warning("%s: the drop block is EVIDENCE only (ROBOT_DEPTH_DROP=evidence): "
+                           "a drop stops the robot only where points are seen below the "
+                           "floor; floor not seen is no veto (3.249)", name)
         self.mount, self.tuning = mount, tuning
         self.stale_s, self.reopen_s = stale_s, reopen_s
         self.stall_s = STALL_S if stall_s is None else stall_s
@@ -696,7 +806,7 @@ class DepthCamera:
                 depth, taken_at = got
                 t0 = time.perf_counter()
                 try:
-                    blocks = geometry.blocks(depth)
+                    blocks = geometry.blocks(depth, drop=self.drop_mode)
                 except Exception as e:  # noqa: BLE001 -- a bad frame says nothing
                     bad += 1
                     if bad >= BAD_FRAMES:
@@ -767,7 +877,7 @@ class DepthCamera:
             fresh = self._fresh(now)
             blocks, reach = self._blocks, dict(self._reach)
         if not fresh:
-            blocks = unusable_blocks(self.mount, **reach)
+            blocks = unusable_blocks(self.mount, drop=self.drop_mode, **reach)
         if not self.drop:
             blocks = {"floor": blocks["floor"]}
         return blocks
@@ -797,7 +907,7 @@ class DepthCamera:
                     "mount": {"height_cm": self.mount.height_cm, "pitch_deg": self.mount.pitch_deg,
                               "x_cm": self.mount.x_cm, "lateral_cm": self.mount.lateral_cm},
                     "reader_tid": self._thread.native_id,
-                    "drop": "on" if self.drop else "off"}
+                    "drop": self.drop_mode}
 
     def close(self) -> None:
         self._running = False

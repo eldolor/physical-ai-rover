@@ -59,7 +59,7 @@ from brain.agent import ObjectSearchAgent, _held_no_route, _takes_local_ok
 from brain.arrival import SOURCE_LOCAL
 from brain.explore import OWN_GOAL_TOLERANCE_M, ExploreAgent  # one tolerance for both (3.76)
 from brain.explore_sight import NO_IDENTITY_TIER
-from brain.hazards import HazardList
+from brain.hazards import DropConfirm, HazardList
 from brain.stairs import STAIRS_CLASSES, StairsWatch
 from brain.choice_log import BY_PERSON, GoalAsk
 from brain import dock as docking
@@ -918,6 +918,7 @@ class MissionRunner:
         explore_ask_timeout_s: Optional[float] = None,
         explore_hazards: str = "off",
         hazard_eye=None,
+        explore_drops: str = "off",
         stairs_watch: str = "off",
         stairs_settings: Optional[dict] = None,
         stairs_vlm_fn=None,
@@ -1355,6 +1356,14 @@ class MissionRunner:
             self.agent.hazards = HazardList()
             self.agent.hazard_sources = HAZARD_SOURCES[self.explore_hazards]
             self.agent.hazard_eye = self.hazard_eye
+        # 3.249: the depth camera's drop evidence as hazards (steering only).
+        # `off` (this constructor's default: an in-process harness reads no
+        # extra grid) builds nothing; the brain's config defaults it `on`.
+        if explore_drops not in ("off", "on"):
+            raise ValueError(f"explore_drops must be 'off' or 'on'; got {explore_drops!r}")
+        self.explore_drops = explore_drops if self.explores else "off"
+        if self.explore_drops == "on":
+            self.agent.drops = DropConfirm()
         self.stairs = None
         if self.stairs_watch == "on":
             self.stairs = StairsWatch(**(stairs_settings or {}), vlm_fn=stairs_vlm_fn)

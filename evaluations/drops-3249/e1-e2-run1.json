@@ -1,0 +1,130 @@
+{
+ "e1": {
+  "0.0": {
+   "4.0": {
+    "columns": 45500,
+    "frames_with_any": 500,
+    "frames": 500
+   },
+   "6.0": {
+    "columns": 473,
+    "frames_with_any": 307,
+    "frames": 500
+   },
+   "8.0": {
+    "columns": 341,
+    "frames_with_any": 260,
+    "frames": 500
+   }
+  },
+  "2.3": {
+   "4.0": {
+    "columns": 46000,
+    "frames_with_any": 500,
+    "frames": 500
+   },
+   "6.0": {
+    "columns": 46000,
+    "frames_with_any": 500,
+    "frames": 500
+   },
+   "8.0": {
+    "columns": 516,
+    "frames_with_any": 335,
+    "frames": 500
+   }
+  },
+  "5.0": {
+   "4.0": {
+    "columns": 46500,
+    "frames_with_any": 500,
+    "frames": 500
+   },
+   "6.0": {
+    "columns": 46500,
+    "frames_with_any": 500,
+    "frames": 500
+   },
+   "8.0": {
+    "columns": 46500,
+    "frames_with_any": 500,
+    "frames": 500
+   }
+  }
+ },
+ "e2": {
+  "60@0": {
+   "truth_columns": 91,
+   "min_columns_a_frame": 91,
+   "share_within": 0.9892,
+   "worst_past_lip_cm": 0.7
+  },
+  "60@30": {
+   "truth_columns": 91,
+   "min_columns_a_frame": 91,
+   "share_within": 0.9851,
+   "worst_past_lip_cm": 3.3
+  },
+  "60@-30": {
+   "truth_columns": 91,
+   "min_columns_a_frame": 91,
+   "share_within": 0.9886,
+   "worst_past_lip_cm": 3.4
+  },
+  "100@0": {
+   "truth_columns": 91,
+   "min_columns_a_frame": 91,
+   "share_within": 0.9886,
+   "worst_past_lip_cm": 3.9
+  },
+  "100@30": {
+   "truth_columns": 82,
+   "min_columns_a_frame": 81,
+   "share_within": 0.9876,
+   "worst_past_lip_cm": 9.0
+  },
+  "100@-30": {
+   "truth_columns": 87,
+   "min_columns_a_frame": 86,
+   "share_within": 0.9871,
+   "worst_past_lip_cm": 7.0
+  },
+  "150@0": {
+   "truth_columns": 91,
+   "min_columns_a_frame": 0,
+   "share_within": 0.0002,
+   "worst_past_lip_cm": -2.3
+  },
+  "150@30": {
+   "truth_columns": 58,
+   "min_columns_a_frame": 0,
+   "share_within": 0.0452,
+   "worst_past_lip_cm": 7.4
+  },
+  "150@-30": {
+   "truth_columns": 63,
+   "min_columns_a_frame": 1,
+   "share_within": 0.0543,
+   "worst_past_lip_cm": 5.3
+  },
+  "190@0": {
+   "truth_columns": 48,
+   "min_columns_a_frame": 0,
+   "share_within": 0.0,
+   "worst_past_lip_cm": -160.0
+  },
+  "190@30": {
+   "truth_columns": 27,
+   "min_columns_a_frame": 0,
+   "share_within": 0.0,
+   "worst_past_lip_cm": -152.1
+  },
+  "190@-30": {
+   "truth_columns": 32,
+   "min_columns_a_frame": 0,
+   "share_within": 0.0,
+   "worst_past_lip_cm": -154.1
+  }
+ },
+ "seconds": 26.0
+}

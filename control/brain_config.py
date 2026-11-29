@@ -243,6 +243,12 @@ DEFAULTS = {
     # and slows the Rover: the navigator's speed cap where served, else a
     # stop and a hold. Explore only (plain, or a tiered search by explore).
     "stairs_watch": "off",
+    # 3.249: the depth camera's drop evidence (a `drop` block in evidence
+    # mode: ROBOT_DEPTH_DROP=evidence on the car, SIM_DROP=evidence in the
+    # simulator) steers explore and nav2 as hazards (source "drop"), each
+    # confirmed from a second spot. `on` (default) | `off`. Inert unless that
+    # block is published; steers only (the veto is the drop guard's).
+    "explore_drops": "on",
     "stairs_confidence": 0.15,
     "stairs_slow_cap_m_s": 0.10,
     "stairs_slow_s": 10.0,
@@ -436,6 +442,8 @@ HAZARD_SOURCES = {"off": (), "depth": ("floor_band",), "camera": ("camera",),
                   "both": ("camera", "floor_band")}
 # 3.244: the stairs watch (`stairs_watch`).
 STAIRS_WATCH = ("off", "on")
+# 3.249: drop evidence as hazards (`explore_drops`).
+EXPLORE_DROPS = ("off", "on")
 
 TIER_TREE_RUNGS = ("steer", "located", "reckoned", "candidate", "held", "scan")
 TIER_TREE_REQUIRED_RUNGS = ("steer", "located", "scan")
@@ -551,6 +559,8 @@ def load_brain_config(config_path=None) -> dict:
         merged["explore_hazards"] = os.environ["EXPLORE_HAZARDS"].strip().lower()
     if os.environ.get("STAIRS_WATCH", "").strip():
         merged["stairs_watch"] = os.environ["STAIRS_WATCH"].strip().lower()
+    if os.environ.get("EXPLORE_DROPS"):
+        merged["explore_drops"] = os.environ["EXPLORE_DROPS"].strip().lower()
     if os.environ.get("SIM_ARRIVAL_CONFIRM", "").strip():
         merged["sim_arrival_confirm"] = os.environ["SIM_ARRIVAL_CONFIRM"].strip()
     # 3.80.F: the criterion-2 arms switch these per stack.
@@ -701,6 +711,14 @@ def load_brain_config(config_path=None) -> dict:
     if merged["stairs_watch"] not in STAIRS_WATCH:
         raise ValueError(f"brain.stairs_watch must be one of {STAIRS_WATCH}; "
                          f"got {merged['stairs_watch']!r}")
+    # 3.249: YAML 1.1 reads a bare on/off as a bool.
+    if isinstance(merged["explore_drops"], bool):
+        merged["explore_drops"] = "on" if merged["explore_drops"] else "off"
+    if isinstance(merged["explore_drops"], str):
+        merged["explore_drops"] = merged["explore_drops"].strip().lower()
+    if merged["explore_drops"] not in EXPLORE_DROPS:
+        raise ValueError(f"brain.explore_drops must be one of {EXPLORE_DROPS}; "
+                         f"got {merged['explore_drops']!r}")
     for key, lo, hi in (("stairs_confidence", 0.01, 0.99), ("stairs_slow_cap_m_s", 0.01, 0.5),
                         ("stairs_slow_s", 0.5, 120.0), ("stairs_hold_s", 0.0, 10.0),
                         ("stairs_provisional_ttl_s", 1.0, 3600.0),

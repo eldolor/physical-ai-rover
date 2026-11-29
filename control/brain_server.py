@@ -1167,6 +1167,7 @@ def create_app(
             hazard_eye=hazard_eye,
             # 3.244: stairs seen by the local tier slow and mark (off: nothing built).
             stairs_watch=config["stairs_watch"],
+            explore_drops=config["explore_drops"],
             stairs_settings=stairs_settings(config),
             stairs_vlm_fn=stairs_vlm_fn,
         )
@@ -1255,7 +1256,7 @@ def create_app(
                 "tier_spin_guard_after", "tier_consecutive_frames", "tier_sighting_span_s", "tier_frame_vote",
                 "perception_floor_mask", "perception_crop_path",
                 "navigate_model_id", "navigate_prompt_variant",
-                "explore_goal_policy", "explore_hazards", "stairs_watch",
+                "explore_goal_policy", "explore_hazards", "stairs_watch", "explore_drops",
                 # 3.91.C (review): a no remembered, and the disagreement call.
                 "tier_remember_no", "tier_reject_hold_s", "tier_reject_move_m",
                 "tier_reject_turn_deg", "tier_no_box_range",

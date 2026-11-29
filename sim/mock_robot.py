@@ -152,6 +152,15 @@ DROP_COLS = FLOOR_BAND_COLS
 DROP_ORIGIN_X_CM = FLOOR_BAND_ORIGIN_X_CM
 DROP_NEAR_CM = FLOOR_BAND_MIN_CM
 DROP_FAR_CM = 100.0
+# 3.249's evidence block: a lip met along a column within this range is seen
+# as points below the floor (3.249 E2: a stairwell seen from its side gives
+# evidence to ~1.5 m, not 2), placed where the grazing ray crosses the floor
+# -- the lip, plus up to a row step: (d^2 + H^2) * stride / (H * fy) with the
+# OAK-D's lens 13.6 cm up, fy 459.3, stride 2.
+DROP_EVIDENCE_REACH_CM = 150.0
+DROP_EVIDENCE_LENS_H_CM = 13.6
+DROP_EVIDENCE_ROW = 2.0 / 459.3
+DROP_MODES = ("on", "off", "evidence")
 
 WHEEL_MAX_RAD_S = (
     CELLS_PER_SECOND_AT_FULL_SPEED * DEFAULT_CELL_M / WHEEL_RADIUS_M
@@ -184,6 +193,7 @@ class MockRobot(RobotInterface):
         battery=None,
         drop_sensor: Optional[bool] = None,
         exact_verbs: bool = False,
+        drop_mode: str = "on",
         imu_noise: Optional[bool] = None,
         imu_seed: int = 0,
         body_params: Optional[BodyParams] = None,
@@ -195,6 +205,14 @@ class MockRobot(RobotInterface):
         # a sweep on flat floor turns it on to cost what it costs there.
         self.drop_sensor = (any(CELL_DROP in row for row in world.layout)
                             if drop_sensor is None else bool(drop_sensor))
+        # 3.249: which drop block that is -- "on" (3.159's: floor seen and
+        # what ended it), "evidence" (only a lip seen as points below the
+        # floor, as `ROBOT_DEPTH_DROP=evidence` on the car) or "off" (none).
+        if drop_mode not in DROP_MODES:
+            raise ValueError(f"drop_mode {drop_mode!r}: one of {DROP_MODES}")
+        self.drop_mode = drop_mode
+        if drop_mode == "off":
+            self.drop_sensor = False
         # 3.137: a `sim/battery.py` pack on the simulator's clock, or None
         # (the default): no battery to report, as before. The factory gives
         # one only when SIM_BATTERY_V is set, so the plain simulator can run
@@ -924,6 +942,49 @@ class MockRobot(RobotInterface):
         return self._drop_model
 
     def _drop_block(self, cell_cm: float) -> dict:
+        if self.drop_mode == "evidence":
+            return self._drop_evidence_block(cell_cm)
+        return self._drop_walk_block(cell_cm)
+
+    def _drop_evidence_block(self, cell_cm: float) -> dict:
+        """3.249: the drop block in evidence mode. Per column, a drop cell
+        (`v`) met along the ray within `DROP_EVIDENCE_REACH_CM`, before a
+        wall or a solid thing, is evidence (`kind: edge`, `below: true`) at
+        the lip; with the S5 noise on, plus up to a row step (where the
+        nearest crossing of a pixel past the lip falls) and the S5 noise and
+        dropout. Anything else is NO_TARGET: no evidence, never floor seen."""
+        fov = math.radians(DROP_FOV_DEG)
+        theta = self.world.theta
+        off = DROP_ORIGIN_X_CM / cell_cm
+        px = self.world.x + off * math.cos(theta)
+        py = self.world.y + off * math.sin(theta)
+        max_cells = DROP_EVIDENCE_REACH_CM / cell_cm + 0.01
+        h = DROP_EVIDENCE_LENS_H_CM
+        zones = []
+        for i in range(DROP_COLS):
+            rel = -fov / 2 + fov * (i + 0.5) / DROP_COLS
+            kind, dist_cells = renderer.cast_ray_drop(self.world.layout, px, py, theta + rel,
+                                                      solid=self.world.solid_cells,
+                                                      max_dist=max_cells)
+            end = dist_cells * cell_cm
+            reading = None
+            if kind == "edge" and DROP_NEAR_CM <= end <= DROP_EVIDENCE_REACH_CM:
+                reading = end
+                if self.sensor is not None or getattr(self, "_drop_model", None) is not None:
+                    model = self._drop_sensor_model()
+                    reading = model.read_zone_cm(end)
+                    if reading is not None:
+                        reading += model.rng.uniform(0.0, (end * end + h * h) * DROP_EVIDENCE_ROW / h)
+            if reading is None or reading < DROP_NEAR_CM:
+                zones.append({"status": interface.ZONE_NO_TARGET, "distance_cm": None})
+            else:
+                zones.append({"status": interface.ZONE_RANGE, "distance_cm": round(reading, 1),
+                              "kind": "edge", "below": True})
+        return {"mode": "evidence", "cols": DROP_COLS, "fov_deg": DROP_FOV_DEG, "pan_deg": 0.0,
+                "origin_x_cm": DROP_ORIGIN_X_CM, "near_cm": DROP_NEAR_CM,
+                "far_cm": DROP_EVIDENCE_REACH_CM, "zones": zones}
+
+    def _drop_walk_block(self, cell_cm: float) -> dict:
         """The depth camera's `drop` block (3.159 D1): per column, how far
         from the lens the floor is seen without a break, and what ended it
         -- `kind: "edge"` (the floor drops away: a `v` cell) or `"thing"` (a

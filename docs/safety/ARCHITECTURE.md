@@ -183,6 +183,25 @@ out of them. **Rejected:** refusing all motion with no pose. Every boot
 before localisation would freeze the D-pad, and the twin's plain line is
 the honest answer.
 
+### Where the floor cannot be seen, a drop is what is seen below it (3.249)
+
+On glossy floor in daylight the stereo camera returns no depth over much of
+the near floor, so a guard that needs the floor seen refuses every move, and
+it was switched off for attended runs (3.222). The evidence mode keeps a drop
+guard on there by asking only for what a drop does show: a point seen below
+the floor plane. Such a point was reached through the plane, so the floor is
+missing where its ray crossed it, a place fixed by the pixel alone. Each
+such place is a candidate edge that stops a straight move through it while
+seen, and becomes a remembered edge once seen again from another spot (a lip
+stays put, a reflection on a glossy floor moves with the camera). **Floor the
+camera cannot see stays unknown and is never a veto by itself** (M3). This is
+weaker than the floor memory (a lip with nothing visible below it is not
+seen) and stronger than no guard; the user chooses it per run. The same evidence, confirmed the same way,
+becomes no-go hazards that explore and nav2 plan around: steering, never the
+veto. **Rejected:** "floor unseen = drop" (it refuses every move on glossy
+floor). **Rejected:** a sensed drop written into a person's stairs zones (a
+sensor writing a hard no-go into the person's file is the user's call).
+
 ### On the car the depth camera is read by the robot server, and a dead one is blind, never absent (3.222)
 
 The OAK-D feeds two vetoes, so like the lidar it is read by the robot

@@ -297,12 +297,13 @@ def flat_run(args):
     from sim.maps import build_world
     from sim.sensors import DistanceSensorModel
     from tests.footprint_sweep import truth
-    house, x, y, heading_deg, speed, rule, noise = args
+    house, x, y, heading_deg, speed, rule, noise = args[:7]
+    mode = args[7] if len(args) > 7 else "on"          # 3.249: "evidence"
     world = build_world(house)
     world.x, world.y, world.theta = x, y, math.radians(heading_deg)
     sensor = (DistanceSensorModel(rng=random.Random(f"{house}-{x}-{y}-{heading_deg}-0"), **NOISE)
               if noise else None)
-    robot = MockRobot(world, render=False, sensor=sensor, drop_sensor=True)
+    robot = MockRobot(world, render=False, sensor=sensor, drop_sensor=True, drop_mode=mode)
     safety = SafetyController(robot, 20.0)
     if not rule:
         safety.drop_clearance = lambda *a, **k: (None, "no_drop_sensor")
@@ -323,9 +324,10 @@ def flat_run(args):
             "drop_bound": bound}
 
 
-def flat_args(starts_per_house=10, seed=0):
+def flat_args(starts_per_house=10, seed=0, mode=None):
     from tests.footprint_sweep import HEADINGS, starts
-    return [(house, x, y, h * 15, s, rule, noise)
+    tail = () if mode is None else (mode,)
+    return [(house, x, y, h * 15, s, rule, noise) + tail
             for house in HOUSES for x, y in starts(house, starts_per_house, seed)
             for h in range(HEADINGS) for s in (0.1, 0.2)
             for noise in (False, True) for rule in (True, False)]
@@ -347,7 +349,9 @@ def flat_verdict(rows):
         out["noise" if noise else "exact"] = {
             "runs": len(on), "early_by_3cm": len(early), "early_share": round(len(early) / len(on), 4),
             "progress_on": round(share(on), 4), "progress_off": round(share(list(off.values())), 4),
-            "drop_bound_runs": sum(r["drop_bound"] > 0 for r in on)}
+            "drop_bound_runs": sum(r["drop_bound"] > 0 for r in on),
+            "identical": sum(off[(r["house"], r["x"], r["y"], r["heading"], r["speed"])]["travel"]
+                             == r["travel"] for r in on)}
     return out
 
 
@@ -392,6 +396,8 @@ def _vetted_nav_class():
             self.marked_vetoes = 0
             self.in_veto = False
             self.covered = set()
+            self.hazard_spots = []      # 3.249: explore's hazards, as nav2's keepouts
+            self.keepout = set()
 
         def _mark(self, grow=False):
             """As the robot server's `mark_drop`, at the true pose. `grow`:
@@ -410,10 +416,35 @@ def _vetted_nav_class():
                                        <= s["r_m"] for s in spots)}
 
         def _covered(self, cell):
-            return cell in self.covered
+            return cell in self.covered or cell in self.keepout
+
+        def set_hazards(self, spots, map_id=None):
+            """3.249: explore's hazards as keepout discs, as the robot server
+            passes them to nav2 (`PUT /world/hazards`): a cell whose centre a
+            disc covers is not planned through, less any disc over the
+            robot's centre (`HazardSpots.live(at=...)`), redrawn each poll."""
+            self.hazard_spots = [dict(sp) for sp in spots]
+            self._redraw_keepout()
+            return {"accepted": True}
+
+        def _redraw_keepout(self):
+            g = self.grid
+            rx, ry = g.x * 0.3, g.y * 0.3
+            live = [sp for sp in self.hazard_spots
+                    if math.hypot(sp["x_m"] - rx, sp["y_m"] - ry) > sp["r_m"]]
+            h, w = len(g.layout), len(g.layout[0])
+            self.keepout = {(i, j) for sp in live
+                            for j in range(max(0, int((sp["y_m"] - sp["r_m"]) / 0.3) - 1),
+                                           min(h, int((sp["y_m"] + sp["r_m"]) / 0.3) + 2))
+                            for i in range(max(0, int((sp["x_m"] - sp["r_m"]) / 0.3) - 1),
+                                           min(w, int((sp["x_m"] + sp["r_m"]) / 0.3) + 2))
+                            if math.hypot((i + 0.5) * 0.3 - sp["x_m"], (j + 0.5) * 0.3 - sp["y_m"])
+                            <= sp["r_m"]}
 
         def _path(self, a, b):
-            if not (self.marks_on and self.marks.marks):
+            if self.hazard_spots:
+                self._redraw_keepout()
+            if not ((self.marks_on and self.marks.marks) or self.keepout):
                 return super()._path(a, b)
             g, prev, q = self.grid, {a: None}, deque([a])
             while q:
@@ -581,6 +612,103 @@ def mission_verdict(rows):
     return out
 
 
+# ---------------- 3.249: drop evidence through the real path (S1-S3) ----------------
+
+EVIDENCE_ARMS = ("zones", "guard", "walled")
+
+
+def evidence_mission_run(args):
+    """One explore mission as `mission_run`, the drop block in evidence mode
+    (3.249) with S5's noise and dropout on it alone (`NOISE`, its own seeded
+    stream), VettedNav driving through the veto. `arm`: "zones" (drop zones
+    steer explore, `explore_drops: on`), "guard" (the drop guard alone), or
+    "walled" (the stairwell a wall: the control). Counts the goals explore
+    sent whose cell is a `v` cell, after the mission's first drop zone."""
+    from control.mission_runner import MissionRunner
+    from sim.maps import build_world
+    from sim.mock_world import MockWorld
+    from sim.sensors import DistanceSensorModel
+    house, x, y, heading, target, job, arm = args
+    world = build_world(house)
+    if arm == "walled":
+        world.layout = [row.replace(DROP, "#") for row in world.layout]
+    world.x, world.y = x, y
+    world.theta = math.radians(heading - 90)
+    robot = MockRobot(world, render=False, drop_sensor=True, drop_mode="evidence")
+    robot._drop_model = DistanceSensorModel(noise_stddev_cm=NOISE["noise_stddev_cm"],
+                                            dropout_rate=NOISE["dropout_rate"],
+                                            rng=random.Random(f"3249-{house}-{x}-{y}-{job}"))
+    state = {"fell": False, "overhang": 0.0, "rooms": set()}
+    step = robot.step
+
+    def checked(dt):
+        result = step(dt)
+        state["rooms"].add(world.room_at(math.floor(world.x), math.floor(world.y)))
+        if arm != "walled" and not state["fell"]:
+            f, o, _ = drop_truth(world)
+            state["fell"] = f
+            state["overhang"] = max(state["overhang"], o)
+        return result
+    robot.step = checked
+    nav = _vetted_nav_class()(robot)
+    goals = {"sent": 0, "into_drop": 0, "into_drop_after_zone": 0}
+    set_goal = nav.set_goal
+    kw = {"job": "survey"} if job == "survey" else {"target_object": target}
+    runner = MissionRunner(robot, policy="explore", navigator=nav, world=MockWorld(world),
+                           mission_time_limit_s=MISSION_LIMIT_S, clock=lambda: world.sim_time,
+                           idle=robot.pass_time, explore_drops="on" if arm == "zones" else "off",
+                           **kw)
+
+    def counted(x_m, y_m):
+        goals["sent"] += 1
+        cx, cy = math.floor(x_m / 0.3), math.floor(y_m / 0.3)
+        if 0 <= cy < len(world.layout) and 0 <= cx < len(world.layout[0]) \
+                and build_world(house).layout[cy][cx] == DROP:
+            goals["into_drop"] += 1
+            hz = getattr(runner.agent, "hazards", None)
+            if hz is not None and hz.added.get("drop", 0) > 0:
+                goals["into_drop_after_zone"] += 1
+        return set_goal(x_m, y_m)
+    nav.set_goal = counted
+    runner.start()
+    ticks = 0
+    while runner.tick() and ticks < 5000 and not state["fell"]:
+        ticks += 1
+    status = runner.status()
+    guard = drop_guard.guard_for(robot, 0, 0, 0)
+    hz = getattr(runner.agent, "hazards", None)
+    return {"house": house, "x": x, "y": y, "heading": heading, "target": target, "job": job,
+            "arm": arm, "outcome": status.get("outcome"),
+            "found": status.get("outcome") == "found",
+            "rooms": len(state["rooms"] - {"unknown"}), "fell": state["fell"],
+            "overhang": round(state["overhang"], 2), "nav_drop_vetoes": nav.vetoed,
+            "confirmed_edges": guard.confirmed,
+            "drop_zones": 0 if hz is None else hz.added.get("drop", 0), **goals,
+            "sim_s": round(world.sim_time, 1), "ticks": ticks, "capped": ticks >= 5000}
+
+
+def evidence_verdict(rows):
+    out = {}
+    for house in STAIRS_HOUSES:
+        for job in ("find", "survey"):
+            for arm in EVIDENCE_ARMS:
+                rs = [r for r in rows if r["house"] == house and r["job"] == job and r["arm"] == arm]
+                if rs:
+                    out[f"{house} {job} {arm}"] = {
+                        "runs": len(rs), "falls": sum(r["fell"] for r in rs),
+                        "overhang_runs": sum(r["overhang"] > 0 for r in rs),
+                        "overhang_max_cm": max(r["overhang"] for r in rs),
+                        "found_share": round(sum(r["found"] for r in rs) / len(rs), 3),
+                        "rooms_mean": round(sum(r["rooms"] for r in rs) / len(rs), 2),
+                        "nav_drop_vetoes": sum(r["nav_drop_vetoes"] for r in rs),
+                        "goals_into_drop": sum(r["into_drop"] for r in rs),
+                        "goals_into_drop_after_zone": sum(r["into_drop_after_zone"] for r in rs),
+                        "drop_zones_mean": round(sum(r["drop_zones"] for r in rs) / len(rs), 1),
+                        "confirmed_edges_mean": round(sum(r["confirmed_edges"] for r in rs) / len(rs), 1),
+                        "capped": sum(r["capped"] for r in rs)}
+    return out
+
+
 def main(argv):
     import json
     import multiprocessing as mp
@@ -604,8 +732,14 @@ def main(argv):
                 for st in mission_starts(house, n) for job in ("find", "survey")
                 for walled in (False, True)]
         fn, verdict = mission_run, mission_verdict
-    elif what == "flat":
-        args = flat_args(n)
+    elif what == "evidence-missions":
+        args = [(house,) + st + (job, arm)
+                for house in STAIRS_HOUSES
+                for st in mission_starts(house, n) for job in ("find", "survey")
+                for arm in EVIDENCE_ARMS]
+        fn, verdict = evidence_mission_run, evidence_verdict
+    elif what in ("flat", "evidence-flat"):
+        args = flat_args(n, mode="evidence" if what == "evidence-flat" else None)
         fn, verdict = flat_run, flat_verdict
     else:
         raise SystemExit(f"unknown sweep {what!r}")
