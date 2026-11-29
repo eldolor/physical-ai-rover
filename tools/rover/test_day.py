@@ -391,11 +391,12 @@ def _bring_up(b: Board, rev: str, sha: str, keys: dict, image: str, found: dict)
         if not rev_seen or not sha.startswith(rev_seen[:7]):
             raise BoardError(f"the {name} server reports {rev_seen!r}, not {sha[:8]}")
         mode = json.loads(raw).get("mode")
-        if name == "robot" and mode != keys.get("ROBOT_MODE"):
-            raise BoardError(f"the robot server is in mode {mode!r}, not {keys.get('ROBOT_MODE')!r}")
+        want = keys.get("ROBOT_MODE", "sim")        # run.sh's own default
+        if name == "robot" and mode != want:
+            raise BoardError(f"the robot server is in mode {mode!r}, not {want!r}")
     domain = found.get("ngrok_domain") or "<the ngrok domain>"
     print(f"""
-OK: the Rover is up at {sha[:8]} in {keys.get("ROBOT_MODE")} mode.
+OK: the Rover is up at {sha[:8]} in {keys.get("ROBOT_MODE", "sim")} mode.
   Twin:     {TWIN_URL}
   Settings: robot https://{domain.removeprefix('https://')}   brain https://{domain.removeprefix('https://')}/brain
   Put back: python -m tools.rover.test_day putback""")
