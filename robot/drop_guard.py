@@ -72,6 +72,10 @@ MARK_TTL_S = 3600.0
 MAX_MARKS = 64
 
 FLOOR, EDGE, THING = 1, 2, 3
+# 3.222 amendment 7: a column whose view of the floor starts up to this far
+# past the block's MinZ ring (the stereo's blind wedge) has the gap filled
+# as blind range when the ring is seen; one blind further out is unseen.
+WEDGE_CM = 20.0
 # Memory is pruned of cells seen more than FORGET_M of travel ago once it
 # holds this many (10 m^2 of 5 cm cells), and again each time it doubles.
 PRUNE_AT = 4000
@@ -211,14 +215,34 @@ class DropGuard:
         reach = self.half_wid + self.side_margin
         ring_seen = True          # every corridor column sees floor from its MinZ ring
         ends = []                 # (point, kind) per column, None where it said nothing
+        wedge = {}                # column -> its blind range's end, past the ring (3.222 a7)
+        floors, forget = [], []   # (bearing, from, to) per column
         for k, zone in enumerate(block["zones"]):
             centre = -fov / 2.0 + fov * (k + 0.5) / cols        # cw+ like the band
             b = math.radians(centre + pan)
-            in_corridor = abs(near * math.sin(b)) <= reach
+            # 3.222 amendment 7: a zone may say where its own view of the
+            # floor starts and ends (the stereo's blind wedge, a column's
+            # own reach); `near_cm` None: it has no floor to see.
+            col_near, col_far = near, far
+            if isinstance(zone, dict) and "near_cm" in zone:
+                seen_from = _cm(zone.get("near_cm"))
+                col_near = math.inf if seen_from is None else max(near, seen_from)
+                col_far = _cm(zone.get("far_cm"))
+                col_far = far if col_far is None else col_far
+            # Where its ray leaves the corridor; a column is judged on the
+            # ring when its view starts inside it (as `near` always was).
+            sin_b = abs(math.sin(b))
+            exit_cm = reach / sin_b if sin_b > 1e-9 else math.inf
+            in_corridor = col_near <= exit_cm
             end, kind = None, None
             status = zone.get("status") if isinstance(zone, dict) else None
+            if not math.isfinite(col_near):
+                status = None                            # no floor to see: says nothing
             if status == ZONE_NO_TARGET:
-                end = far
+                end = col_far
+                unseen_to = _cm(zone.get("unseen_to_cm"))
+                if unseen_to is not None and unseen_to > end:
+                    forget.append((b, end + CELL_CM / 2.0, unseen_to))
             elif status == ZONE_RANGE:
                 try:
                     end = float(zone["distance_cm"])
@@ -228,19 +252,45 @@ class DropGuard:
                     end = None
                 kind = EDGE if zone.get("kind") == "edge" else THING
             # Unusable, or unreadable: says nothing (M3).
-            if in_corridor and (end is None or (kind is not None and end < near + (
-                    0.0 if kind == THING else CELL_CM))):
+            # Floor seen past its own near: a cell of it before an edge or
+            # unseen floor (a zone's own far may now stop short), any before
+            # a thing.
+            sees_floor = end is not None and end >= col_near + (0.0 if kind == THING else CELL_CM)
+            if in_corridor and not sees_floor:
                 ring_seen = False
+            # The part of its ray inside the corridor it cannot see, past the
+            # ring: blind range if short and the column saw floor where its
+            # view starts (review: else something may stand in it); unseen
+            # floor if long (M3), so a block that sees nothing never passes.
+            blind_to = min(col_near, exit_cm)
+            if blind_to > near + 1e-6:
+                if blind_to - near > WEDGE_CM:
+                    ring_seen = False
+                elif sees_floor:
+                    wedge[k] = blind_to
             if end is None:
                 ends.append(None)
                 continue
-            # Floor from the camera's nearest reach to just short of the end.
-            d = near
-            while d < end - CELL_CM / 2.0:
-                self._mark(origin + d * math.cos(b), -d * math.sin(b), FLOOR, path)
-                d += STEP_CM
+            # Floor from the column's nearest reach to just short of the end.
+            floors.append((b, col_near, end - CELL_CM / 2.0))
             ends.append(((origin + end * math.cos(b), -end * math.sin(b)), kind)
                         if kind is not None else None)
+        # Floor remembered across a run this frame saw unreturned is forgotten
+        # (an edge or a thing kept), before this frame's floor is marked:
+        # past a lip that returns nothing, floor once misread is not kept.
+        for b, lo, hi in forget:
+            d = lo
+            while d <= hi:
+                key = _cell(*self._to_world(origin + d * math.cos(b), -d * math.sin(b)))
+                got = self._cells.get(key)
+                if got is not None and got[0] == FLOOR:
+                    del self._cells[key]
+                d += STEP_CM
+        for b, lo, hi in floors:
+            d = lo
+            while d < hi:
+                self._mark(origin + d * math.cos(b), -d * math.sin(b), FLOOR, path)
+                d += STEP_CM
         self.ring_seen = ring_seen
         if ring_seen:
             # The band from the bumper to the MinZ ring, across the
@@ -252,10 +302,19 @@ class DropGuard:
             # amendment 2). An edge already remembered stays. Half a cell
             # wider all round: the corridor search samples on its own
             # lattice, and a cell it clips at a corner must be here.
+            # 3.222 amendment 7: the stereo's blind wedge is blind range too.
+            # A column whose view starts past the MinZ ring (by at most
+            # `WEDGE_CM`) has the band between them filled, inside the
+            # corridor: the ring there is its own near, which it saw as floor
+            # if it is a corridor column, and the corridor's side otherwise,
+            # as the rectangle's sides always were.
             pad = CELL_CM / 2.0
-            for along in _steps(self.half_len - pad, origin + near + pad, pad):
+            top = origin + near + (WEDGE_CM if wedge else 0.0)
+            for along in _steps(self.half_len - pad, top + pad, pad):
                 for lat in _steps(-reach - pad, reach + pad, pad):
-                    self._mark(along, lat, FLOOR, path)
+                    if along <= origin + near + pad or self._in_wedge(
+                            along - origin, lat, wedge, fov, cols, pan, pad):
+                        self._mark(along, lat, FLOOR, path)
         # The ends last, so no column's floor paints over another's end.
         prev = None
         for end in ends:
@@ -271,6 +330,17 @@ class DropGuard:
                     self._mark(prev[0] + (at[0] - prev[0]) * f, prev[1] + (at[1] - prev[1]) * f,
                                THING, path)
             prev = at if kind == THING else None
+
+    @staticmethod
+    def _in_wedge(ahead, lat, wedge, fov, cols, pan, pad) -> bool:
+        """Whether a point (cm ahead of the lens, lateral LEFT) lies short of
+        the near of a wedge column at its bearing (amendment 7)."""
+        if not wedge or ahead <= 0:
+            return False
+        bearing = math.degrees(math.atan2(-lat, ahead)) - pan       # cw+
+        k = math.floor((bearing + fov / 2.0) / fov * cols)
+        col_near = wedge.get(k)
+        return col_near is not None and math.hypot(ahead, lat) < col_near + pad
 
     def _mark(self, along, lateral, state, path, lip=False) -> None:
         """`lip`: an edge's own ray end, kept with its cell (where in the
@@ -593,6 +663,15 @@ def _outline(half_len, half_wid, step=3.0):
     for l in _steps(-half_wid, half_wid, step):
         yield half_len, l
         yield -half_len, l
+
+
+def _cm(value) -> Optional[float]:
+    """A zone's distance field as a finite float, else None."""
+    try:
+        v = float(value)
+    except (TypeError, ValueError):
+        return None
+    return v if math.isfinite(v) else None
 
 
 def _steps(lo, hi, step):

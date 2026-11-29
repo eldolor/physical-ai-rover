@@ -133,7 +133,7 @@ def test_a_half_dropped_column_is_unusable():
     assert all(z["status"] == ZONE_UNUSABLE for z in centre_zones(b["floor"], half=2))
 
 
-@pytest.mark.parametrize("edge", [40.0, 60.0, 90.0])
+@pytest.mark.parametrize("edge", [40.0, 60.0])
 def test_a_stair_edge_reads_edge_within_5cm(edge):
     b = GEOM.blocks(render(drop_at_cm=edge))
     for z in centre_zones(b["drop"]):
@@ -144,10 +144,10 @@ def test_a_stair_edge_reads_edge_within_5cm(edge):
 
 
 def test_a_wall_ends_the_floor_as_a_thing():
-    b = GEOM.blocks(render(boxes=[(70.0, 90.0, -200.0, 200.0, 40.0)]))
+    b = GEOM.blocks(render(boxes=[(50.0, 90.0, -200.0, 200.0, 40.0)]))
     for z in centre_zones(b["drop"]):
         assert z["status"] == ZONE_RANGE and z["kind"] == "thing"
-        assert abs(z["distance_cm"] - 70.0) <= 5.0
+        assert abs(z["distance_cm"] - 50.0) <= 5.0
 
 
 def test_near_cm_is_where_the_floor_is_first_seen_in_the_worst_column():
@@ -187,44 +187,82 @@ def test_a_steep_mount_claims_no_floor_past_its_top_ray():
     assert b["floor"]["max_range_cm"] == pytest.approx(g.max_range_cm, abs=0.1)
 
 
-def _reference_walk(geom, label):
-    """The walk as a plain loop per column (the loop the padded gather
-    replaced): rows outward, floor ends at two non-floor rows in a row, a
-    lone last row does not end it, a first row unseen says nothing."""
+def _reference_walk(geom, label, px, n_thing, thing_rng, end_cm=4.0, end_floor=0.2):
+    """Amendment 7's walk as a plain loop per column: rows outward; floor
+    ends at a run of >= 2 non-floor rows covering >= `end_cm`, whose returned
+    pixels read floor at most `end_floor`; the run judged on its pixels
+    (mostly unreturned: unseen, floor to the row before; else below or
+    thing); short runs are speckle; near / far from the floor rows before
+    the end. `px`: floor, below, returned, all pixels per (column, row)."""
     from robot import oakd_depth as od
 
     out = []
     for k in range(geom.cols):
         rows = np.nonzero(geom._walk_total[k] > 0)[0][::-1]
         if rows.size == 0:
-            out.append(("unusable", None))
+            out.append(("unusable", None, None, geom.col_near[k], geom.col_far[k]))
             continue
-        lab = label[k, rows]
-        e = next((i for i in range(len(lab) - 1)
-                  if lab[i] != od._FLOOR and lab[i + 1] != od._FLOOR), None)
-        if e is None:
-            out.append(("no_target", None))
-        elif e == 0 and lab[0] == od._NONE:
-            out.append(("unusable", None))
+        lab, rng = label[k, rows], geom._order_range[k, :rows.size]
+        fl, be, va, al = (p[k, rows] for p in px)
+        end = None
+        i = 0
+        while i < len(rows) and end is None:
+            if lab[i] == od._FLOOR:
+                i += 1
+                continue
+            j = i
+            while j < len(rows) and lab[j] != od._FLOOR:
+                j += 1
+            f, v = fl[i:j].sum(), va[i:j].sum()
+            if j - i >= 2 and rng[j - 1] - rng[i] >= end_cm - 1e-6:
+                kind = (od._NONE if v * 2 < al[i:j].sum() or f > end_floor * v else
+                        od._BELOW if be[i:j].sum() * 2 >= v - f else od._THING)
+                end = (i, kind, round(float(rng[j - 1]), 1))
+            i = j
+        stop = end[0] if end else len(rows)
+        floors = [m for m in range(stop) if lab[m] == od._FLOOR]
+        near, far = ((round(float(rng[floors[0]]), 1), round(float(rng[floors[-1]]), 1))
+                     if floors else (geom.col_near[k], geom.col_far[k]))
+        if end and end[1] != od._NONE:
+            r = rows[end[0]]
+            thing = end[1] == od._THING
+            d = (thing_rng[k, r] / n_thing[k, r] if thing and n_thing[k, r] > 0
+                 else rng[end[0]])
+            out.append(("range", "thing" if thing else "edge", round(float(d), 1), near, far))
+        elif floors:
+            out.append(("no_target", None, None, near, far, end[2] if end else None))
         else:
-            out.append(("range", "thing" if lab[e] == od._THING else "edge"))
+            out.append(("unusable", None, None, near, far))
     return out
 
 
 def test_the_padded_walk_matches_a_plain_loop():
     """Review: the gather must give the per-column loop's answers on mixed
-    columns -- floor, things, edges, unseen rows, every column length."""
+    columns -- floor, things, edges, unseen rows, every column length, every
+    pixel mix (amendment 7's ends)."""
     rng = np.random.default_rng(3222)
     from robot import oakd_depth as od
 
-    for geom in (GEOM, DepthGeometry(INTR, Mount(height_cm=14.0, pitch_deg=25.0))):
+    for geom in (GEOM, DepthGeometry(INTR, Mount(height_cm=14.0, pitch_deg=25.0)),
+                 DepthGeometry(BOARD_INTR, FITTED, Tuning(stride=1))):
+        shape = geom._walk_total.shape
         for _ in range(20):
-            label = rng.choice([od._FLOOR] * 6 + [od._THING, od._BELOW, od._NONE],
-                               size=geom._walk_total.shape).astype(np.int8)
-            n_thing = np.ones(geom._walk_total.shape)
-            got = geom._walk_labels(label, n_thing, n_thing * 50.0)["zones"]
-            want = _reference_walk(geom, label)
-            assert [(z["status"], z.get("kind")) for z in got] == want
+            label = rng.choice([od._FLOOR] * 4 + [od._THING, od._BELOW, od._NONE],
+                               size=shape).astype(np.int8)
+            total = rng.integers(1, 6, size=shape)
+            valid = rng.integers(0, total + 1)
+            floor = rng.integers(0, valid + 1)
+            below = rng.integers(0, valid - floor + 1)
+            px = np.stack([floor, below, valid, total])
+            n_thing = rng.integers(0, 3, size=shape).astype(float)
+            thing_rng = n_thing * rng.uniform(20, 70, size=shape)
+            got = geom._walk_labels(geom._outward(label, od._FLOOR), geom._outward(n_thing, 0.0),
+                                    geom._outward(thing_rng, 0.0),
+                                    np.stack([geom._outward(p, 0) for p in px]))["zones"]
+            want = _reference_walk(geom, label, px, n_thing, thing_rng)
+            assert [(z["status"], z.get("kind"), z["distance_cm"], z["near_cm"], z["far_cm"])
+                    + ((z.get("unseen_to_cm"),) if z["status"] == "no_target" else ())
+                    for z in got] == want
 
 
 def test_a_walk_of_one_row_is_answered_not_raised():
@@ -269,7 +307,9 @@ def test_blocks_have_the_simulators_shape():
     assert b["floor"]["max_range_cm"] == mock_robot.FLOOR_BAND_MAX_CM
     assert b["floor"]["pan_deg"] == 0.0 and b["drop"]["pan_deg"] == 0.0
     assert b["floor"]["origin_x_cm"] == MOUNT.x_cm
-    assert b["drop"]["far_cm"] == mock_robot.DROP_FAR_CM
+    # Amendment 7: the car's drop columns are walked to 70, not the sim's 100.
+    from robot.oakd_depth import DROP_WALK_CM
+    assert b["drop"]["far_cm"] == DROP_WALK_CM <= mock_robot.DROP_FAR_CM
     assert set(unusable_blocks(MOUNT)) == {"floor", "drop"}
 
 
@@ -604,7 +644,14 @@ def test_the_geometry_gives_the_frozen_references_blocks(mount):
 
     new, ref = DepthGeometry(BOARD_INTR, mount), ReferenceGeometry(BOARD_INTR, mount)
     for f in _scenes(BOARD_INTR, mount, 8, seed=int(mount.height_cm * 10 + mount.pitch_deg)):
-        assert new.blocks(f) == ref.blocks(f)
+        # Amendment 7 changed the drop walk's reach and ends: the band is
+        # held whole, the drop to the reference's labels on its walk rows.
+        assert new.blocks(f)["floor"] == ref.blocks(f)["floor"]
+        # A row the reference's far cuts holds more pixels in the new walk.
+        both = (ref._walk_total > 0) & (new._walk_total > 0)
+        on = both & (new._walk_total == ref._walk_total)
+        assert on.sum() >= 0.9 * both.sum()
+        assert (new.row_labels(f)[on] == ref.row_labels(f)[on]).all()
 
 
 def test_the_class_bounds_are_the_float_rules_at_every_millimetre():
@@ -647,9 +694,11 @@ def _best_ms(fn, frame, reps=7, n=15):
     return best * 1000.0
 
 
-def test_the_geometry_costs_at_most_60_percent_of_the_reference():
-    """Amendment 2's in-code bar, on the same frame in the same process
-    (x86, 2026-11-29: ~0.48). The board's own cost is K6's, measured there."""
+def test_the_geometry_costs_at_most_150_percent_of_the_reference():
+    """Amendment 2's bar was 60% of the reference (x86, 2026-11-29: ~0.48).
+    Amendment 7 walks each drop column to 70 cm, not the worst column's
+    ~32-40 (about 5x the rows): x86 ~1.05 of the reference here; on the
+    board 3.04 ms a frame against amendment 2's 12.3 ms budget (A7.3)."""
     from tests.oakd_geometry_reference import ReferenceGeometry
 
     f = render(boxes=[(60, 75, -10, 10, 5), (100, 110, 20, 40, 3)], intr=BOARD_INTR,
@@ -658,7 +707,7 @@ def test_the_geometry_costs_at_most_60_percent_of_the_reference():
     new, ref = DepthGeometry(BOARD_INTR, MOUNT), ReferenceGeometry(BOARD_INTR, MOUNT)
     new.blocks(f), ref.blocks(f)
     ratio = min(_best_ms(new.blocks, f) / _best_ms(ref.blocks, f) for _ in range(3))
-    assert ratio <= 0.60, ratio
+    assert ratio <= 1.50, ratio
 
 
 def test_a_decimated_frame_reads_as_the_host_strided_one():
@@ -813,7 +862,7 @@ def test_the_drop_still_clears_every_column_it_walks(mount):
 
 def test_a_level_mount_reaches_the_cap_on_every_column_with_floor():
     g = DepthGeometry(BOARD_INTR, Mount())
-    assert g.max_range_cm == 150.0 and g.far_cm == 100.0
+    assert g.max_range_cm == 150.0 and g.far_cm == 70.0     # amendment 7's walk
     assert (g._band_full == (g._region_count > 0)).all()
 
 
@@ -869,3 +918,171 @@ def test_decimation_2_needs_rectified_right_and_is_refused_before_any_device(mon
     monkeypatch.setenv("ROBOT_DEPTH_ALIGN", "rectified_right")
     factory._depth({"hardware": {}})
     assert made["source"].keywords == {"fps": 15.0, "decimation": 2, "align": "rectified_right"}
+
+
+# -- amendment 7: the drop's reach per column, the stereo's wedge, ends need evidence
+
+WEDGE_INTR = Intrinsics(width=640, height=480, fx=459.6, fy=459.3, cx=348.5, cy=230.2,
+                        baseline_cm=7.5)
+K1_MOUNT = Mount(height_cm=13.6, pitch_deg=2.3)      # amendment 6's first spot
+
+
+def _blind_px(intr, depth_mm, slack_px=20.0):
+    """Where the stereo returns nothing: the match in the left image, at
+    u + fx B / z, within `slack_px` of that image's right edge or past it
+    (measured on the board's frames, 2026-11-29: 0.00 returns under 20 px)."""
+    u = np.arange(intr.width, dtype=np.float64)[None, :]
+    with np.errstate(divide="ignore"):
+        disparity = np.where(depth_mm > 0, intr.fx * intr.baseline_cm / (depth_mm / 10.0), 0.0)
+    return (depth_mm > 0) & (u + disparity > intr.width - 1 - slack_px)
+
+
+def stereo(depth_mm, intr=WEDGE_INTR):
+    """A rendered frame as the OAK-D returns it: nothing on the wedge."""
+    out = depth_mm.copy()
+    out[_blind_px(intr, depth_mm)] = 0
+    return out
+
+
+def _bearing(k):
+    return -36.5 + 73.0 * (k + 0.5) / COLS
+
+
+def test_the_wedge_reads_unseen_never_edge_and_the_right_columns_start_past_it():
+    """(b): bare floor with the wedge cut out. Without the baseline the right
+    side's near rows read 'no return where floor should be'; with it no
+    column reads an edge, and the right side's columns start past the wedge."""
+    f = stereo(render(mount=K1_MOUNT, intr=WEDGE_INTR))
+    blind = DepthGeometry(replace_intr(WEDGE_INTR, baseline_cm=0.0), K1_MOUNT)
+    seen = DepthGeometry(WEDGE_INTR, K1_MOUNT)
+    old = blind.blocks(f)["drop"]["zones"]
+    assert sum(z["status"] != ZONE_NO_TARGET for k, z in enumerate(old)
+               if blind._has_rows[k] and _bearing(k) > 10) >= 10
+    zones = seen.blocks(f)["drop"]["zones"]
+    assert not [z for z in zones if z.get("kind") == "edge"]
+    walked = [k for k in range(COLS) if seen._has_rows[k]]
+    assert all(zones[k]["status"] == ZONE_NO_TARGET for k in walked)
+    near = seen.near_cm
+    right = [zones[k]["near_cm"] for k in walked if _bearing(k) > 20]
+    assert right and min(right) > near + 2.0, right
+    assert all(zones[k]["near_cm"] == pytest.approx(near, abs=1.0)
+               for k in walked if _bearing(k) < 0)
+
+
+def replace_intr(intr, **kw):
+    from dataclasses import replace
+    return replace(intr, **kw)
+
+
+def test_every_column_walks_to_its_own_far():
+    """(a): the block keeps the worst column's far (its meaning for the
+    simulator's blocks); each zone carries its own, 70 on the centreline."""
+    from robot.oakd_depth import DROP_WALK_CM
+
+    g = DepthGeometry(BOARD_INTR, FITTED)
+    b = g.blocks(render(mount=FITTED, intr=BOARD_INTR))["drop"]
+    assert b["far_cm"] == pytest.approx(40.1)
+    mid = b["zones"][COLS // 2]
+    assert mid["status"] == ZONE_NO_TARGET
+    assert mid["far_cm"] == pytest.approx(DROP_WALK_CM, abs=1.5)
+    assert all(z["far_cm"] >= b["far_cm"] - 0.1 for k, z in enumerate(b["zones"]) if g._has_rows[k])
+
+
+def test_a_lip_past_the_walk_is_not_claimed_as_floor_to_it():
+    """A lip past `DROP_WALK_CM` is not seen yet: floor to the walk's end,
+    never an edge read on a row or two a centimetre."""
+    b = GEOM.blocks(render(drop_at_cm=90.0))
+    for z in centre_zones(b["drop"]):
+        assert z["status"] == ZONE_NO_TARGET and z["far_cm"] <= 70.0 + 0.5
+
+
+@pytest.mark.parametrize("lip", [50.0, 60.0])
+def test_a_lip_on_the_right_past_the_wedge_reads_edge(lip):
+    f = stereo(render(drop_at_cm=lip, mount=K1_MOUNT, intr=WEDGE_INTR))
+    g = DepthGeometry(WEDGE_INTR, K1_MOUNT)
+    zones = g.blocks(f)["drop"]["zones"]
+    right = [k for k in range(COLS) if 12.0 <= _bearing(k) <= 22.0]
+    for k in right:
+        z, want = zones[k], lip / math.cos(math.radians(_bearing(k)))
+        assert z["status"] == ZONE_RANGE and z["kind"] == "edge", (k, z)
+        assert abs(z["distance_cm"] - want) <= 5.0, (k, z, want)
+
+
+def test_a_lip_that_returns_nothing_ends_the_floor_unseen():
+    """M3: past it nothing returns, so it is unseen floor -- floor to the lip
+    and nothing claimed past it -- not a sticky edge."""
+    lip = 50.0
+    f = render(drop_at_cm=lip)
+    flat = render()
+    f[f != flat] = 0                       # past the lip: no return
+    for z in centre_zones(GEOM.blocks(f)["drop"]):
+        assert z["status"] == ZONE_NO_TARGET, z
+        assert lip - 5.0 <= z["far_cm"] <= lip + 0.5, z
+
+
+def test_a_two_row_dropout_does_not_end_the_floor():
+    depth = render()
+    walk = GEOM._order[COLS // 2]
+    rows = walk[walk < GEOM._nrows]
+    row = GEOM._rows[rows[len(rows) // 2]]
+    depth[row:row + 2 * GEOM._s, :] = 0
+    for z in centre_zones(GEOM.blocks(depth)["drop"]):
+        assert z["status"] == ZONE_NO_TARGET and z["far_cm"] >= 69.0, z
+
+
+def test_a_reflection_beside_the_floor_is_unseen_never_an_edge():
+    """(d)'s half that is fixed: two pixels in three of a mirrored wall
+    ~100 cm below, the third the floor it is seen in. Not a lip (no sticky
+    edge), and not walked through either (review: a lip crossing a column at
+    a slant looks the same): floor to the row before it, then unseen."""
+    g, m = GEOM, MOUNT
+    depth = render()
+    up = -np.sin(np.radians(m.pitch_deg)) - (np.arange(INTR.height)[:, None] - INTR.cy) / INTR.fy
+    t = np.where(up < 0, m.height_cm / np.where(up < 0, -up, 1.0), 0.0) * np.ones((1, INTR.width))
+    band = (t * 10 > 0) & (depth > 0) & (np.abs(depth / 10.0 - t) < 0.5)
+    rngs = t / np.cos(np.arctan((np.arange(INTR.width)[None, :] - INTR.cx) / INTR.fx))
+    sel = band & (rngs > 45) & (rngs < 55) & (np.arange(INTR.width)[None, :] % 3 != 0)
+    depth[sel] = np.round(t[sel] * (m.height_cm + 100.0) / m.height_cm * 10).astype(np.uint16)
+    zones = centre_zones(g.blocks(depth)["drop"])
+    assert all(z["status"] == ZONE_NO_TARGET for z in zones), zones
+    # A column two pixels wide ties one floor, one below: floor, walked on.
+    cut = [z for z in zones if z["far_cm"] <= 46.0]
+    assert len(cut) >= 6 and all(z["unseen_to_cm"] >= 50.0 for z in cut), zones
+    # The same rows all below: a lip's signature, an edge.
+    depth2 = render()
+    sel2 = band & (rngs > 45) & (rngs < 55)
+    depth2[sel2] = np.round(t[sel2] * (m.height_cm + 100.0) / m.height_cm * 10).astype(np.uint16)
+    for z in centre_zones(g.blocks(depth2)["drop"]):
+        assert z["status"] == ZONE_RANGE and z["kind"] == "edge", z
+
+
+def test_the_baseline_survives_decimation():
+    from robot.oakd_depth import decimated
+
+    assert decimated(WEDGE_INTR, 2).baseline_cm == 7.5
+
+
+def test_a_drop_starting_inside_the_wedge_stops_the_guard():
+    """Both reviewers: a lip on the right inside the wedge's band. The
+    lower floor past it may return where the floor would not; the first
+    rows the column can see read it, so the column's own near is no floor
+    and its blind segment is not filled; the guard keeps the robot back."""
+    from robot.drop_guard import DropGuard
+
+    class Body:
+        def get_wheel_state(self):
+            return {"usable": True, "left": {"position_rad": 0.0},
+                    "right": {"position_rad": 0.0}, "wheel_radius_m": 0.04}
+
+        def get_odometry(self):
+            return {"usable": True, "heading_deg": 0.0}
+
+    g = DepthGeometry(WEDGE_INTR, K1_MOUNT)
+    lip = 30.0                                           # cm ahead of the lens
+    f = render(drop_at_cm=lip, mount=K1_MOUNT, intr=WEDGE_INTR)
+    f = stereo(f)
+    guard = DropGuard(12.65, 11.55, 3.0)
+    guard.update(Body(), {"drop": g.blocks(f)["drop"]})
+    room, why = guard.clearance(+1, 17.0)
+    gap = K1_MOUNT.x_cm + lip - 12.65
+    assert room is not None and room <= max(0.5, gap - 17.0 + 2.5), (room, why)

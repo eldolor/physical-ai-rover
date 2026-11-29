@@ -26,11 +26,15 @@ it. Per column (96 over the camera's 73 degrees, as the simulator's):
   where it returns nothing) is UNUSABLE; nothing found over enough seen
   floor is NO_TARGET.
 * **drop block**: the column's pixel rows walked outward along the floor,
-  from the first row that sees floor. Floor runs on while rows read floor;
-  it ends at two rows in a row that do not: a thing (`kind: thing`), or
-  points below the floor or no return where floor should be (`kind:
-  edge`, 3.159's two past-edge modes). Floor seen to `far_cm` is
-  NO_TARGET; a column whose first floor row is unseen is UNUSABLE.
+  from the first row that sees floor to its own farthest (at most
+  `DROP_WALK_CM`), less the stereo's blind wedge (amendment 7: floor whose
+  match in the left image falls past its edge never returns; unseen, never
+  an edge). Floor runs on while rows read floor and through speckle; it
+  ends at a run of non-floor rows covering `end_cm` with few floor pixels
+  in it: a thing (`kind: thing`), points below the floor (`kind: edge`),
+  or mostly no return (unseen floor: NO_TARGET, floor to the row before).
+  Each zone carries its own `near_cm` / `far_cm`; a column with no floor
+  row before its end is UNUSABLE.
 
 **Cost** (3.222 amendment 2). Floor, thing and below are each an interval
 of depth along a pixel's fixed ray, so their bounds are whole millimetres
@@ -69,6 +73,12 @@ FOV_DEG = 73.0              # the OV7251 pair's horizontal field
 MIN_RANGE_CM = 20.0         # MinZ at extended disparity, rounded up
 MAX_RANGE_CM = 150.0
 DROP_FAR_CM = 100.0
+# 3.222 amendment 7: how far out each drop column is walked. The guard
+# follows the corridor RUN_CM (60) past the bumper, 63 cm from the lens and
+# ~65 at its side; past ~70 a column is a row or two a centimetre and an
+# edge read there is remembered (edges are sticky) before it is seen again
+# nearer, where it is seen better.
+DROP_WALK_CM = 70.0
 ALIGNS = ("right", "rectified_right")   # OakdSource(align=): 3.222 amendment 5
 
 
@@ -144,13 +154,17 @@ class Mount:
 
 @dataclass(frozen=True)
 class Intrinsics:
-    """The depth frame's pinhole model, in pixels, at its own resolution."""
+    """The depth frame's pinhole model, in pixels, at its own resolution.
+    `baseline_cm`: the stereo pair's, the other camera to the LEFT of the
+    one the depth is aligned to (3.222 amendment 7); 0 models no blind
+    wedge (a synthetic frame)."""
     width: int
     height: int
     fx: float
     fy: float
     cx: float
     cy: float
+    baseline_cm: float = 0.0
 
 
 @dataclass(frozen=True)
@@ -162,11 +176,19 @@ class Tuning:
     min_points: int = 4             # a thing needs this many points
     min_seen: float = 0.5           # share of a column's floor pixels returned
     stride: int = 2                 # every n-th pixel, both ways
+    # Amendment 7: floor whose match in the left image would fall within
+    # this share of the image's width of its right edge is out of the
+    # stereo's view (fitted on the board's frames, 2026-11-29).
+    wedge_margin: float = 0.05
+    # Amendment 7: floor ends only at non-floor rows covering this much range.
+    end_cm: float = 4.0
+    # ... and whose returned pixels read floor no more than this share.
+    end_floor: float = 0.2
 
 
 def unusable_blocks(mount: Mount, cols: int = COLS, fov_deg: float = FOV_DEG,
                     near_cm: float = MIN_RANGE_CM, max_range_cm: float = MAX_RANGE_CM,
-                    far_cm: float = DROP_FAR_CM) -> dict:
+                    far_cm: float = DROP_WALK_CM) -> dict:
     """Both blocks, every zone unusable: what a stale camera publishes."""
     zones = lambda: [{"status": ZONE_UNUSABLE, "distance_cm": None} for _ in range(cols)]  # noqa: E731
     return {
@@ -215,7 +237,8 @@ def decimated(intr: Intrinsics, n: int) -> Intrinsics:
     if n <= 1:
         return intr
     return Intrinsics(width=-(-intr.width // n), height=-(-intr.height // n),
-                      fx=intr.fx / n, fy=intr.fy / n, cx=intr.cx / n, cy=intr.cy / n)
+                      fx=intr.fx / n, fy=intr.fy / n, cx=intr.cx / n, cy=intr.cy / n,
+                      baseline_cm=intr.baseline_cm)
 
 
 class DepthGeometry:
@@ -252,6 +275,11 @@ class DepthGeometry:
         self._floor_range = np.where(down, np.hypot(ff, fr), np.inf)
         self._floor_col = np.where(down, self._col_of(np.degrees(np.arctan2(fr, ff))), -1)
         down = down & (self._floor_col >= 0)        # inside the band's field
+        # Amendment 7: the stereo's blind wedge. The depth is aligned to the
+        # right camera; floor near on its right has its match in the left
+        # image past that image's right edge (disparity fx * B / z), so it
+        # never returns, on any floor. It is unseen, never an edge.
+        self._blind = self._wedge(uu, t, down)
         # The floor seen nearest: the drop block's `near_cm` and where the
         # band's floor region starts.
         # The worst column's (review): a column at the field's edge first sees
@@ -265,6 +293,9 @@ class DepthGeometry:
         # its top ray, so neither block may claim floor, or clear, past it.
         self.max_range_cm, self.far_cm, self._band_full = \
             column_reach(self._floor_col, self._floor_range, down, cols)
+        # Amendment 7: no column is walked past `DROP_WALK_CM`, the worst
+        # included, so the block's far (the worst column's) is capped there.
+        self.far_cm = min(self.far_cm, DROP_WALK_CM)
         region = down & (self._floor_range >= self.near_cm) & (self._floor_range <= self.max_range_cm)
         self._region = region
         self._region_count = np.bincount(self._floor_col[region].ravel(), minlength=cols)[:cols]
@@ -272,7 +303,12 @@ class DepthGeometry:
         # within [near, far], as one padded matrix of row indices so a frame
         # is walked in a few array operations (3.222 C: a loop per column
         # cost 23 ms a frame on the Jetson).
-        walk = down & (self._floor_range >= self.near_cm - 1e-6) & (self._floor_range <= self.far_cm)
+        # Amendment 7: each column walks out to its own farthest floor (capped
+        # at `DROP_WALK_CM`), not the worst column's, and only where the
+        # stereo can see: its blind rows are left out, so a column on the
+        # wedge starts where its view of the floor does.
+        walk = (down & ~self._blind & (self._floor_range >= self.near_cm - 1e-6)
+                & (self._floor_range <= DROP_WALK_CM))
         self._walk = walk
         self._nrows = n = len(self._rows)
         key = self._floor_col * n + np.arange(n)[:, None]
@@ -293,10 +329,21 @@ class DepthGeometry:
         for k, o in enumerate(outward):
             self._order[k, :len(o)] = o
         self._has_rows = np.array([len(o) > 0 for o in outward])
+        self._walk_rows = np.array([len(o) for o in outward])
+        # Each column's own reach: its first and last walked floor.
+        lo = np.where(total > 0, walk_range, np.inf).min(axis=1)
+        hi = np.where(total > 0, walk_range, -np.inf).max(axis=1)
+        self.col_near = [round(float(v), 1) if np.isfinite(v) else None for v in lo]
+        self.col_far = [round(float(v), 1) if np.isfinite(v) else None for v in hi]
         self._walk_total = total
         self._order_range = np.take_along_axis(
             np.concatenate([walk_range, np.full((cols, 1), np.nan)], axis=1), self._order, axis=1)
         self._build_bounds()
+        # Where each walk row sits in the outward matrix, so a frame's counts
+        # are scattered there once (amendment 7: the walks are longer).
+        inv = np.full(cols * (n + 1), -1, dtype=np.int64)
+        inv[(np.arange(cols)[:, None] * (n + 1) + self._order).ravel()] = np.arange(cols * width)
+        self._ukey_pos = inv[(self._ukeys // n) * (n + 1) + self._ukeys % n]
 
     def _build_bounds(self) -> None:
         """Amendment 2: each class is an interval of depth along a pixel's
@@ -345,6 +392,18 @@ class DepthGeometry:
             self._bear = self._bear_col = None
         self._xn_f, self._fwd_f = self._xn.ravel(), self._fwd.ravel()
         self._rpz_f = self._rng_per_z.ravel()
+
+    def _wedge(self, u, depth_cm, down):
+        """The pixels whose floor the stereo cannot see (amendment 7): its
+        match in the left image, u + fx * B / z, within `wedge_margin` of
+        that image's right edge or past it. None without a baseline."""
+        b = float(self.intr.baseline_cm or 0.0)
+        if b <= 0:
+            return np.zeros(down.shape, dtype=bool)
+        with np.errstate(divide="ignore", invalid="ignore"):
+            disparity = np.where(down, self.intr.fx * b / np.where(down, depth_cm, 1.0), 0.0)
+        edge = (1.0 - float(self.tuning.wedge_margin)) * self.intr.width
+        return down & (u + disparity > edge)
 
     def _col_of(self, bearing_deg):
         col = np.floor((bearing_deg + self.fov_deg / 2.0) / self.fov_deg * self.cols).astype(np.int32)
@@ -411,9 +470,8 @@ class DepthGeometry:
 
     # -- the drop block -------------------------------------------------------
 
-    def _drop(self, d, t_idx, t_rng) -> dict:
-        cols, n = self.cols, self._nrows
-        size = cols * n
+    def _counts(self, d, t_idx, t_rng):
+        """Per walk row (`_ukeys`): its label and its pixel counts."""
         dw = d[self._walk_idx]
         (flo, fhi), (tlo, thi), (blo, bhi) = self._wb
         # One code a walk pixel, one count. Floor and below can both hold
@@ -433,15 +491,33 @@ class DepthGeometry:
         # A row's label: no return over half of it -> none; else the most
         # common of floor, thing, below; a returned row that is none of the
         # three (between the tolerance and the drop threshold) is floor.
-        # A (column, row) the walk lacks is floor, as before.
-        label = np.full(size, _FLOOR, dtype=np.int8)
-        label[self._ukeys] = self._row_labels(n_valid, n_floor, n_thing, n_below, self._u_total)
-        full_thing = np.zeros(size, dtype=np.int64)
-        full_thing[self._ukeys] = n_thing
-        thing_rng = np.zeros(size)
-        thing_rng[self._ukeys] = rng_u
-        return self._walk_labels(label.reshape(cols, n), full_thing.reshape(cols, n),
-                                 thing_rng.reshape(cols, n))
+        label = self._row_labels(n_valid, n_floor, n_thing, n_below, self._u_total)
+        return label, n_floor, n_thing, n_below, n_valid, rng_u
+
+    def row_labels(self, depth_mm: np.ndarray) -> np.ndarray:
+        """Each (column, image row)'s label, floor where the walk has none:
+        the per-pixel classification the frozen reference checks."""
+        d = np.ascontiguousarray(depth_mm[::self._s, ::self._s]).ravel()
+        t_idx = np.flatnonzero((d >= self._thing_lo) & (d <= self._thing_hi))
+        label = np.full(self.cols * self._nrows, _FLOOR, dtype=np.int8)
+        label[self._ukeys] = self._counts(d, t_idx, np.zeros(t_idx.size))[0]
+        return label.reshape(self.cols, self._nrows)
+
+    def _outward(self, per_row: np.ndarray, fill) -> np.ndarray:
+        """A (column, image row) matrix in walk order, `fill` past a walk."""
+        pad = np.full((self.cols, 1), fill, dtype=per_row.dtype)
+        return np.take_along_axis(np.concatenate([per_row, pad], axis=1), self._order, axis=1)
+
+    def _drop(self, d, t_idx, t_rng) -> dict:
+        label, n_floor, n_thing, n_below, n_valid, rng_u = self._counts(d, t_idx, t_rng)
+        shape = self._order.shape
+        pos = self._ukey_pos
+        lab = np.full(shape[0] * shape[1], _FLOOR, dtype=np.int8)
+        lab[pos] = label
+        px = np.zeros((6, shape[0] * shape[1]))   # floor, below, returned, all; things, their range
+        px[:, pos] = (n_floor, n_below, n_valid, self._u_total, n_thing, rng_u)
+        px = px.reshape(6, *shape)
+        return self._walk_labels(lab.reshape(shape), px[4], px[5], px[:4])
 
     @staticmethod
     def _row_labels(n_valid, n_floor, n_thing, n_below, total):
@@ -455,32 +531,94 @@ class DepthGeometry:
         label[n_valid * 2 < total] = _NONE
         return label
 
-    def _walk_labels(self, label, n_thing, thing_rng) -> dict:
-        """The drop block from the row labels: each column walked outward."""
+    def _walk_labels(self, lab, n_thing, thing_rng, px) -> dict:
+        """The drop block from the walk's labels, each column outward (rows
+        in `_order`'s order, padding floor): `n_thing` / `thing_rng` its
+        things and their summed range, `px` its floor, below, returned and
+        all pixels.
+
+        Floor ends at a run of rows that are not floor, at least two of them
+        and covering at least `end_cm` of range (3.222 amendment 7: a column
+        is a few pixels wide, so one pixel flips a row; two thin rows in a
+        row were speckle on a real floor). A shorter run is speckle: the
+        floor runs on through it. A short run first is a column whose view
+        starts at its first floor row (its own `near_cm`); a short run last,
+        one whose floor is seen to the row before it (its own `far_cm`).
+        And over the run's returned pixels at most `end_floor` may read floor:
+        past a real lip none does, while a glossy floor's reflection reads
+        below beside the floor it is seen in. A run is judged on its pixels
+        together: mostly unreturned, it is unseen floor (M3), never a lip;
+        else an edge if more of them read below than a thing, else a thing."""
         cols = self.cols
-        label = np.concatenate([label, np.full((cols, 1), _FLOOR, np.int8)], axis=1)
-        lab = np.take_along_axis(label, self._order, axis=1)          # outward
+        # Cumulative pixel counts outward, so a run's are two lookups each.
+        px = np.asarray(px, dtype=np.float64)
+        cum = np.concatenate([np.zeros((px.shape[0], cols, 1)), np.cumsum(px, axis=2)], axis=2)
+        rng = self._order_range
+        width = lab.shape[1]
         nonfloor = lab != _FLOOR
-        ends = nonfloor[:, :-1] & nonfloor[:, 1:]                     # two in a row
+        pos = np.broadcast_to(np.arange(width), lab.shape)
+        # Per row: the first floor row at or after it (`width`: none).
+        nxt = np.minimum.accumulate(np.where(nonfloor, width, pos)[:, ::-1], axis=1)[:, ::-1]
+        first = nonfloor & np.concatenate([np.ones((cols, 1), bool), ~nonfloor[:, :-1]], axis=1)
+        last = np.clip(nxt - 1, 0, width - 1)
+        span = np.take_along_axis(rng, last, axis=1) - rng
+        run_f, run_b, run_v, run_all = (np.take_along_axis(cum, (last + 1)[None], axis=2)
+                                        - cum[:, :, :-1])
+        clean = run_f <= float(self.tuning.end_floor) * run_v
+        ends = first & (last > pos) & (span >= float(self.tuning.end_cm) - 1e-6)
         found = ends.any(axis=1)
         e = np.argmax(ends, axis=1)
-        rows = self._order[np.arange(cols), e]
-        kind = lab[np.arange(cols), e]
+        at = (np.arange(cols), e)
+        # A run mostly unreturned is unseen (M3), else the commoner of below
+        # (an edge) and thing among its returned pixels that are not floor.
+        # A long run with floor among it (a reflection beside the floor, or a
+        # lip crossing the column at a slant) is not walked through: the
+        # floor is seen to the row before it, the run unseen (review).
+        unseen = (run_v[at] * 2 < run_all[at]) | ~clean[at]
+        unseen_to = np.round(np.take_along_axis(rng, last, axis=1)[at], 1).tolist()
+        kind = np.where(unseen, _NONE, np.where(run_b[at] * 2 >= run_v[at] - run_f[at],
+                                                _BELOW, _THING))
+        # Each column's floor rows before its end: a short run first or last
+        # is speckle its view starts or ends at, so it sees floor from its
+        # first floor row to its last (amendment 7).
+        stop = np.where(found, e, self._walk_rows)
+        seen = ~nonfloor & (pos < stop[:, None])
+        any_floor = seen.any(axis=1)
+        lo = np.argmax(seen, axis=1)
+        hi = width - 1 - np.argmax(seen[:, ::-1], axis=1)
+        near_s = np.round(rng[np.arange(cols), lo], 1).tolist()
+        far_s = np.round(rng[np.arange(cols), hi], 1).tolist()
+        edge_d = np.round(rng[at], 1).tolist()
+        thing_n = n_thing[at]
+        with np.errstate(invalid="ignore", divide="ignore"):
+            thing_d = np.round(thing_rng[at] / thing_n, 1).tolist()
+        has, any_f, fnd = self._has_rows.tolist(), any_floor.tolist(), found.tolist()
+        kinds, thing_n = kind.tolist(), thing_n.tolist()
         zones = []
         for k in range(cols):
-            if not self._has_rows[k]:
-                zones.append({"status": ZONE_UNUSABLE, "distance_cm": None})
-            elif not found[k]:
-                zones.append({"status": ZONE_NO_TARGET, "distance_cm": None})
-            elif e[k] == 0 and kind[k] == _NONE:
-                # The first floor row unseen: it says nothing (M3).
-                zones.append({"status": ZONE_UNUSABLE, "distance_cm": None})
-            elif kind[k] == _THING:
-                d = float(thing_rng[k, rows[k]] / max(1, n_thing[k, rows[k]]))
-                zones.append({"status": ZONE_RANGE, "distance_cm": round(d, 1), "kind": "thing"})
+            # Amendment 7: where this column's view of the floor starts and
+            # ends (None: it has none to see). NO_TARGET is floor to its far.
+            near_k, far_k = (near_s[k], far_s[k]) if any_f[k] else (self.col_near[k],
+                                                                   self.col_far[k])
+            if not has[k]:
+                zone = {"status": ZONE_UNUSABLE, "distance_cm": None}
+            elif fnd[k] and kinds[k] != _NONE:
+                thing = kinds[k] == _THING
+                d = thing_d[k] if thing and thing_n[k] > 0 else edge_d[k]
+                zone = {"status": ZONE_RANGE, "distance_cm": d,
+                        "kind": "thing" if thing else "edge"}
+            elif any_f[k]:
+                # Floor to its far, then nothing, or a run mostly unreturned:
+                # unseen floor, never a lip (M3). `unseen_to_cm`: where that
+                # run ends, so the guard forgets floor it remembers across it.
+                zone = {"status": ZONE_NO_TARGET, "distance_cm": None}
+                if fnd[k]:
+                    zone["unseen_to_cm"] = unseen_to[k]
             else:
-                d = float(self._order_range[k, e[k]])
-                zones.append({"status": ZONE_RANGE, "distance_cm": round(d, 1), "kind": "edge"})
+                # No floor row seen before the end: it says nothing (M3).
+                zone = {"status": ZONE_UNUSABLE, "distance_cm": None}
+            zone["near_cm"], zone["far_cm"] = near_k, far_k
+            zones.append(zone)
         return {"cols": cols, "fov_deg": self.fov_deg, "pan_deg": 0.0,
                 "origin_x_cm": self.mount.x_cm, "near_cm": round(self.near_cm, 1),
                 "far_cm": round(self.far_cm, 1), "zones": zones}
@@ -516,7 +654,7 @@ class DepthCamera:
         self._taken_at: Optional[float] = None       # the device's word, never after arrival
         self._arrived_at: Optional[float] = None     # ours, for staleness
         self._reach = {"near_cm": MIN_RANGE_CM, "max_range_cm": MAX_RANGE_CM,
-                       "far_cm": DROP_FAR_CM}
+                       "far_cm": DROP_WALK_CM}
         self._frames = 0
         self._opens = 0
         self._failures = 0
@@ -728,11 +866,23 @@ class OakdSource:
             calib = self._device.readCalibration()
             m = calib.getCameraIntrinsics(dai.CameraBoardSocket.CAM_C, w, h)
             self._intr = decimated(Intrinsics(width=w, height=h, fx=m[0][0], fy=m[1][1],
-                                              cx=m[0][2], cy=m[1][2]), decimation)
+                                              cx=m[0][2], cy=m[1][2],
+                                              baseline_cm=self._baseline_cm(calib)), decimation)
             self._queue = self._device.getOutputQueue("depth", maxSize=1, blocking=False)
         except Exception:
             self._device.close()
             raise
+
+    def _baseline_cm(self, calib) -> float:
+        """The pair's baseline (amendment 7: the blind wedge), from the
+        calibration; the OAK-D Lite's 7.5 cm if it cannot say."""
+        try:
+            b = abs(float(calib.getBaselineDistance(self._dai.CameraBoardSocket.CAM_C,
+                                                    self._dai.CameraBoardSocket.CAM_B)))
+        except Exception as e:  # noqa: BLE001 -- an old calibration: the spec's
+            logger.warning("depth: no baseline in the calibration (%s); 7.5 cm", e)
+            return 7.5
+        return b if math.isfinite(b) and 2.0 <= b <= 20.0 else 7.5
 
     def intrinsics(self) -> Intrinsics:
         return self._intr

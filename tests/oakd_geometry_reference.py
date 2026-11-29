@@ -9,7 +9,9 @@ holds the new one to this one's blocks, zone for zone on its scenes (not
 bit-exact at a threshold's float32 rounding), and to <= 60% of its time a
 frame. Keep the code's exact answers; do not "simplify" it. Amendment 4
 (2026-11-29) changed the band's reach (its own copy of the rule here): this
-copy still freezes the per-pixel classification.
+copy still freezes the per-pixel classification. Amendment 7 (2026-11-29)
+changed the drop walk's reach and ends: the new geometry is held to this
+one's band and its walk rows' labels (`row_labels`), not its drop block.
 """
 
 from __future__ import annotations
@@ -148,6 +150,30 @@ class ReferenceGeometry:
                                        f[thing]))
         return {"floor": self._band(valid, thing, t_rng, t_bear),
                 "drop": self._drop(valid, floor, thing, below, t_rng)}
+
+    def row_labels(self, depth_mm: np.ndarray) -> np.ndarray:
+        """Each (column, image row)'s label over this copy's walk (3.222
+        amendment 7 gave the walk new ends: the classification is what this
+        copy still freezes). An accessor only; the answers are `blocks()`'s."""
+        tn, s = self.tuning, self._s
+        z = depth_mm[::s, ::s].astype(np.float32) * np.float32(0.1)
+        valid = z > 0
+        f = z * self._fwd
+        h = self.mount.height_cm + z * self._up
+        if self.mount.lateral_cm == 0:
+            rng = z * self._rng_per_z
+        else:
+            rng = np.hypot(f, z * self._xn + self.mount.lateral_cm)
+        tol = tn.floor_tol_cm + tn.tol_per_m_cm * 0.01 * rng
+        cols, n = self.cols, self._nrows
+        walk, keys = self._walk, self._walk_keys
+
+        def count(mask):
+            return np.bincount(keys[mask[walk]], minlength=cols * n)[:cols * n].reshape(cols, n)
+
+        return self._row_labels(count(valid), count(valid & (np.abs(h) <= tol)),
+                                count(valid & (h > tol) & (h <= tn.max_height_cm) & (f > 0)),
+                                count(valid & (h < -tn.drop_cm)))
 
     # -- the floor band -------------------------------------------------------
 
