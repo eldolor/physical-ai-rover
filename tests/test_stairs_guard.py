@@ -376,3 +376,71 @@ def test_a_slice_of_the_approach_sweep_reproduces(tmp_path, i):
         want = s["S1"]["rows"][f"{i}-{speed}"]
         assert not got["entered"]
         assert got["gap"] == pytest.approx(want["gap"], abs=0.05)
+
+
+# ---------------- the reviews (both reviewers, on Sonnet) ----------------
+
+def test_a_pose_is_placed_when_it_was_taken_and_carried_forward(tmp_path):
+    """Review: a pose 0.5 s old (age_s), the robot driving at 0.6 m/s --
+    the travel during its age is not lost."""
+    body, clock = Body(), Clock()
+    aged = {"age": 0.0}
+
+    def pose():
+        return dict(body.get_pose(), age_s=aged["age"])
+    g = sg.StairsGuard(pose, body.wheels, directory=tmp_path, clock=clock)
+    g.set_zones("map-a", [Z])
+    g.refresh()
+    c0 = g.clearance(+1, 3.0)[0]
+    for _ in range(10):                      # 0.5 s at 0.6 m/s, read by the wheel loop
+        clock.t += 0.05
+        body.roll(0.03)
+        g.clearance(+1, 3.0)
+    aged["age"] = 0.5                        # the bridge answers the pose of 0.5 s ago
+    g.refresh()
+    assert c0 - g.clearance(+1, 3.0)[0] == pytest.approx(30.0, abs=1.0)
+
+
+def test_a_wheel_jump_drops_the_estimate_and_long_dead_reckoning_too(tmp_path):
+    body, clock = Body(), Clock()
+    g = _guard(tmp_path, body, clock)
+    g.set_zones("map-a", [Z])
+    g.refresh()
+    body.roll(5.0)                           # an odometer reset between two reads
+    assert g.clearance(+1, 3.0) == (None, "stairs_no_pose")
+    body.pose = {"usable": True, "frame_id": "map-a", "x_m": -20.0, "y_m": 0.0, "heading_deg": 270.0}
+    g.refresh()
+    body.pose = {"usable": False}
+    g.refresh()
+    for _ in range(25):                      # 10.5 m in 0.42 m steps with no pose
+        body.roll(0.42)
+        g.clearance(+1, 3.0)
+    assert g.status()["state"] == "no_pose"
+
+
+def test_stairs_on_a_map_id_no_file_can_name_are_refused(tmp_path):
+    g = _guard(tmp_path, Body())
+    with pytest.raises(ValueError):
+        g.set_zones("map a/b", [Z])
+    assert g.set_zones("map a/b", [{**Z, "kind": "area"}]) == 0
+
+
+def test_following_a_move_is_capped(tmp_path):
+    # Sliding along a long zone 1 mm outside the line: answered within the cap.
+    z = {"id": "z1", "kind": "stairs", "x0": -5.0, "y0": 0.5, "x1": 5.0, "y1": 1.5}
+    y = 0.5 - 0.15 - sg.WIDTH_M / 2 - 0.001
+    t = time.perf_counter()
+    sg.travel_to_line(0.0, y, 90.0, +1, z, 0.15)
+    assert time.perf_counter() - t < 0.02
+
+
+def test_no_stairs_costs_no_io_per_vet(tmp_path):
+    calls = {"n": 0}
+
+    def wheels():
+        calls["n"] += 1
+        return Body().wheels()
+    g = sg.StairsGuard(Body().get_pose, wheels, directory=tmp_path)
+    for _ in range(20):
+        assert g.clearance(+1, 3.0) == (None, "stairs_none")
+    assert calls["n"] == 0

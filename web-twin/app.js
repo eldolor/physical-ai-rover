@@ -483,7 +483,8 @@ import { createLastSeen, lastSeenView } from "./js/last_seen.js";
     if (!el) return;
     var s = state.stairsStatus;
     var key = null;
-    if (s && s.damaged) key = "stairs.state.damaged";
+    if (state.stairsUnreachable && s && s.stored_maps) key = "stairs.state.unknown";
+    else if (s && s.damaged) key = "stairs.state.damaged";
     else if (s && ["no_pose", "not_current", "stale", "lost"].indexOf(s.state) >= 0) {
       key = "stairs.state." + s.state;
     }
@@ -1311,7 +1312,7 @@ import { createLastSeen, lastSeenView } from "./js/last_seen.js";
   function nogoHint() {
     if (state.nogoMode === "area") return "Drag a rectangle on the map over the place to keep out of.";
     if (state.nogoMode === "wall") return "Drag a line on the map where the robot must not cross.";
-    if (state.nogoMode === "stairs") return "Drag a rectangle over the stairs. The robot will never drive into it, not even with the arrows.";
+    if (state.nogoMode === "stairs") return "Drag a rectangle over the stairs. While the robot knows where it is on this map, it won't drive into them, not even with the arrows.";
     if (state.nogoSel) return "Delete this zone, or tap another.";
     var n = ((state.nogoView && state.nogoView.zones) || []).length;
     return (n ? n + (n === 1 ? " zone" : " zones") + ". Tap one on the map to delete it. "
@@ -4786,6 +4787,7 @@ import { createLastSeen, lastSeenView } from "./js/last_seen.js";
       }
       if (!res.ok) throw new Error("HTTP " + res.status);
       const health = await res.json();
+      state.stairsUnreachable = false;
       // 3.243 D4: the stairs guard's state rides on this poll.
       state.stairsStatus = health.stairs || null;
       renderStairsState();
@@ -4837,6 +4839,9 @@ import { createLastSeen, lastSeenView } from "./js/last_seen.js";
       setBrainText("brain-tel-refusal", null);
       state.lastAuthorityHealth = null;   // 3.132: revoice() must not redraw a robot gone quiet
       updateStopBar();
+      // 3.243 review: an unanswered poll is not "the stairs are fine".
+      state.stairsUnreachable = true;
+      renderStairsState();
     } finally {
       watchdogInFlight = false;
     }

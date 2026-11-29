@@ -18,9 +18,12 @@ the drop guard.
   refused (`pivot_blocked()`). Turning away is always allowed.
 
 **The pose.** `refresh()` (a robot-server thread, every `REFRESH_S`) reads
-the world's pose and the wheels together. Between reads, and while the pose
-is stale or lost, the position is that pose dead-reckoned by the wheels'
-travel (`_estimate()`). House frame: x east, y south, heading a compass
+the wheels, then the world's pose. The pose is placed when it was taken (its
+`age_s`, from `RosWorld.get_pose_aged()`, before the read began), and carried
+forward by the wheels' travel since then, from a short wheel history. Between
+reads, and while the pose is stale or lost, the position is that pose
+dead-reckoned by the wheels. After `LOST_TRAVEL_MAX_M` of dead reckoning, or
+a wheel jump, the estimate is dropped (`no_pose`). House frame: x east, y south, heading a compass
 bearing (clockwise from north), as `WorldInterface.get_pose()` answers.
 
 **Stale or lost.** With no usable pose on the zones' map for `POSE_FRESH_S`,
@@ -40,12 +43,15 @@ so the veto needs neither the brain nor a mission after a restart. The
 directory is local only (`recordings/`, which git ignores) and never
 uploaded: a home's floor plan.
 
-Pure Python. `robot/safety.py` imports this lazily (the brain's imports are
-pinned), and it imports nothing of the robot server.
+Pure Python, imported by the robot server only, which builds one guard and
+hands it to its controllers (`SafetyController.stairs`); a controller with
+none (the brain's, a test's) has no stairs veto. It imports nothing of the
+robot server.
 """
 
 from __future__ import annotations
 
+import collections
 import json
 import logging
 import math
@@ -73,6 +79,18 @@ STALE_REACH_M = 1.0
 DRIFT_PER_M = 0.10
 # world/ros_world.py's POSE_STALE_S.
 POSE_FRESH_S = 1.0
+# Review: past this much dead reckoning with no pose the estimate is dropped
+# (state `no_pose`, said plainly): the reach would be 2 m and growing.
+LOST_TRAVEL_MAX_M = 10.0
+# Review: a wheel step this large between two reads is an odometer reset, not travel.
+JUMP_M = 0.5
+JUMP_DEG = 90.0
+# Wheel readings kept to place a pose when it was taken: ~2 s at the wheel loop's 20 Hz.
+HISTORY_N = 64
+# Steps a straight move is followed before the answer is the travel so far
+# (conservative: a line sooner than it is). Sliding along a zone just outside
+# its line is the slow case (review: 30 zones at 5 mm steps outran a tick).
+MAX_STEPS = 48
 REFRESH_S = 0.2
 # How far ahead a straight move is followed. Past this nothing is binding:
 # every bar is under 0.5 m.
@@ -186,8 +204,11 @@ def travel_to_line(x, y, heading_deg, direction: int, z: dict, grow: float,
         return None
     # The outline moves at unit speed, so the distance falls by at most the
     # travel: a step of (distance - grow) can never pass the line.
-    t, prev = 0.0, d0
+    t, prev, steps = 0.0, d0, 0
     while t < horizon:
+        steps += 1
+        if steps > MAX_STEPS:
+            return t
         nxt = min(t + max(prev - grow, MIN_STEP_M), horizon)
         cur = d(nxt)
         if cur <= grow:
@@ -226,13 +247,16 @@ class StairsGuard:
         self.wheels_fn = wheels_fn
         self.dir = Path(directory) if directory else default_dir()
         self.clock = clock
-        self._lock = threading.RLock()
-        self._frame: Optional[str] = None      # the map whose stairs are loaded
+        self._lock = threading.Lock()           # held for arithmetic only, never across I/O
+        self._refresh_lock = threading.Lock()   # one refresh at a time (review: no rewind)
+        self._frame: Optional[str] = None       # the map whose stairs are loaded
         self._zones: list = []
+        self._stored = set(self._glob())        # the maps with a stairs file (no glob per vet)
         self._est = None                        # [x, y, heading] on _est_frame
         self._est_frame: Optional[str] = None
         self._wheels_at = None                  # (left_rad, right_rad) last integrated
-        self._good_at: Optional[float] = None   # the last usable pose on _est_frame
+        self._history = collections.deque(maxlen=HISTORY_N)   # (t, left_rad, right_rad)
+        self._good_at: Optional[float] = None   # when the last usable pose was TAKEN
         self._travel_since_good = 0.0
         self._pose_now: Optional[dict] = None   # the last answer, usable or not
         self._seen_frame = False                # a pose has named a saved map since start
@@ -303,22 +327,33 @@ class StairsGuard:
         except OSError:
             pass
 
-    def stored_frames(self) -> list:
+    def _glob(self) -> list:
         try:
-            return sorted(p.stem for p in self.dir.glob("*.json") if not p.name.startswith("."))
+            return [p.stem for p in self.dir.glob("*.json") if not p.name.startswith(".")]
         except OSError:
             return []
+
+    def stored_frames(self) -> list:
+        with self._lock:
+            return sorted(self._stored)
 
     def set_zones(self, frame_id: Optional[str], zones: list) -> int:
         """A set the robot server was sent (`PUT /world/nogo`): its stairs
         zones are kept for `frame_id`, on disk and, for the loaded map, here.
-        Returns how many. Raises OSError if the file cannot be written: the
-        caller refuses the set, so the person is told."""
+        Returns how many. Raises OSError if the file cannot be written, and
+        ValueError for stairs on a map id no file can be named by: the caller
+        refuses the set, so the person is told -- a stairs zone is never held
+        only in memory."""
         keep = stairs_only(zones)
         if not frame_id:
             return 0
+        if self._path(frame_id) is None:
+            if keep:
+                raise ValueError(f"stairs zones need a saved map id of {FRAME_ID_RE.pattern}")
+            return 0
+        self._save(frame_id, keep)                       # I/O outside the lock
         with self._lock:
-            self._save(frame_id, keep)
+            (self._stored.add if keep else self._stored.discard)(frame_id)
             if frame_id == self._frame or self._frame is None:
                 self._frame, self._zones = frame_id, keep
             return len(keep)
@@ -326,6 +361,7 @@ class StairsGuard:
     # ---- the pose ----
 
     def _wheel_positions(self):
+        """(t, left_rad, right_rad, radius, track) now, or None. No lock held."""
         if self.wheels_fn is None:
             return None
         try:
@@ -335,59 +371,100 @@ class StairsGuard:
         if not w or not w.get("usable"):
             return None
         try:
-            return (float(w["left"]["position_rad"]), float(w["right"]["position_rad"]),
+            return (self.clock(), float(w["left"]["position_rad"]), float(w["right"]["position_rad"]),
                     float(w["wheel_radius_m"]), float(w["track_width_m"]))
         except (KeyError, TypeError, ValueError):
             return None
 
-    def _integrate(self) -> None:
-        """Carry the estimate forward by the wheels' travel since last asked."""
-        wp = self._wheel_positions()
-        if wp is None or self._est is None:
-            if wp is not None:
-                self._wheels_at = wp[:2]
+    def _integrate(self, wp) -> None:
+        """Carry the estimate forward to the wheel reading `wp` (under the lock)."""
+        if wp is None:
             return
-        if self._wheels_at is None:
-            self._wheels_at = wp[:2]
+        self._history.append(wp[:3])
+        if self._est is None or self._wheels_at is None:
+            self._wheels_at = wp[1:3]
             return
-        dl, dr = wp[0] - self._wheels_at[0], wp[1] - self._wheels_at[1]
-        self._wheels_at = wp[:2]
-        r, track = wp[2], wp[3]
+        dl, dr = wp[1] - self._wheels_at[0], wp[2] - self._wheels_at[1]
+        self._wheels_at = wp[1:3]
+        r, track = wp[3], wp[4]
         ds = (dl + dr) / 2.0 * r
         dth = (dr - dl) * r / track          # CCW positive: the compass heading falls
+        if abs(ds) > JUMP_M or abs(dth) > math.radians(JUMP_DEG):
+            # An odometer reset or a board restart (review): no travel to believe.
+            # The estimate is dropped, so nothing is placed until a pose comes.
+            logger.warning("stairs guard: the wheels jumped (%.2f m, %.0f deg); estimate dropped "
+                           "until the next pose", ds, math.degrees(dth))
+            self._est = None
+            return
         x, y, h = self._est
         hm = math.radians(h - math.degrees(dth) / 2.0)
         self._est = [x + ds * math.sin(hm), y - ds * math.cos(hm), h - math.degrees(dth)]
         self._travel_since_good += abs(ds)
+        if self._travel_since_good > LOST_TRAVEL_MAX_M and self._state_locked() in ("stale", "lost"):
+            logger.warning("stairs guard: %.1f m dead-reckoned with no pose; estimate dropped",
+                           self._travel_since_good)
+            self._est = None
+
+    def _wheels_then(self, t: float):
+        """The wheels' (left, right) at time `t`, from the history (the
+        nearest reading at or before it; the oldest kept if none is)."""
+        best = None
+        for ht, l, r in self._history:
+            if ht <= t:
+                best = (l, r)
+            else:
+                break
+        if best is None and self._history:
+            best = self._history[0][1:3]
+        return best
 
     def refresh(self) -> None:
-        """Read the pose and the wheels together (the refresh thread)."""
-        try:
-            pose = self.pose_fn() or {}
-        except Exception:  # noqa: BLE001 -- unreadable is unusable
-            pose = {}
-        with self._lock:
-            self._pose_now = pose
-            self._integrate()
-            frame = pose.get("frame_id") if pose.get("usable") else None
-            if frame is None:
-                return                       # stale, then lost: the estimate carries on
+        """Read the wheels, then the pose (the refresh thread, and a PUT).
+        The pose is placed when it was TAKEN (its `age_s` before the read
+        began) and carried forward by the wheels since (review: a pose read
+        over HTTP is already old)."""
+        with self._refresh_lock:
+            before = self._wheel_positions()
+            t_ask = self.clock()
             try:
-                x, y, h = float(pose["x_m"]), float(pose["y_m"]), float(pose["heading_deg"])
-            except (KeyError, TypeError, ValueError):
-                return
-            if not all(math.isfinite(v) for v in (x, y, h)):
-                return
-            self._seen_frame = True
-            if frame != self._frame:
-                self._frame, self._zones = frame, self._load(frame)
-            self._est, self._est_frame = [x, y, h], frame
-            self._good_at = self.clock()
-            self._travel_since_good = 0.0
-            wp = self._wheel_positions()
-            self._wheels_at = wp[:2] if wp else None
+                pose = self.pose_fn() or {}
+            except Exception:  # noqa: BLE001 -- unreadable is unusable
+                pose = {}
+            now = self._wheel_positions()
+            frame = pose.get("frame_id") if pose.get("usable") else None
+            xyh = None
+            if frame is not None:
+                try:
+                    xyh = [float(pose["x_m"]), float(pose["y_m"]), float(pose["heading_deg"])]
+                except (KeyError, TypeError, ValueError):
+                    xyh = None
+                if xyh is not None and not all(math.isfinite(v) for v in xyh):
+                    xyh = None
+            try:
+                age = max(0.0, float(pose.get("age_s") or 0.0))
+            except (TypeError, ValueError):
+                age = 0.0
+            zones = None
+            if xyh is not None and frame != self._frame:
+                zones = self._load(frame)                 # I/O outside the lock
+            with self._lock:
+                self._integrate(before)
+                self._pose_now = pose
+                if xyh is None:
+                    self._integrate(now)
+                    return                       # stale, then lost: the estimate carries on
+                self._seen_frame = True
+                if zones is not None:
+                    self._frame, self._zones = frame, zones
+                taken = t_ask - age
+                base = self._wheels_then(taken) if self.wheels_fn is not None else None
+                self._est, self._est_frame = xyh, frame
+                self._good_at = taken
+                self._travel_since_good = 0.0
+                self._wheels_at = base
+                self._integrate(now)             # from when it was taken, to now
 
-    def _state(self) -> str:
+    def _state_locked(self) -> str:
         if self._est is not None and self._est_frame == self._frame and self._zones:
             pose = self._pose_now or {}
             if not pose.get("usable") or pose.get("frame_id") is None:
@@ -395,20 +472,23 @@ class StairsGuard:
             if self._good_at is None or self.clock() - self._good_at > POSE_FRESH_S:
                 return "stale"
             return "armed"
-        if self._zones and not self._seen_frame:
-            return "no_pose"
-        if not self.stored_frames() and not self._zones:
+        if not self._stored and not self._zones:
             return "none"
-        if not self._seen_frame:
+        if self._zones or not self._seen_frame:
             return "no_pose"
-        return "not_current" if not self._zones else "no_pose"
+        return "not_current"
 
     def _judge(self):
         """(state, x, y, heading, grow, zones) for a vet, the estimate carried
-        forward first; x is None when nothing can be judged."""
+        forward first; x is None when nothing can be judged. Returns at once,
+        with no I/O, when no stairs are loaded (every house without any)."""
+        if not self._zones:
+            with self._lock:
+                return self._state_locked(), None, None, None, None, []
+        wp = self._wheel_positions()
         with self._lock:
-            self._integrate()
-            state = self._state()
+            self._integrate(wp)
+            state = self._state_locked()
             if state not in ("armed", "stale", "lost"):
                 return state, None, None, None, None, []
             grow = (STAIRS_MARGIN_M if state == "armed"
@@ -460,14 +540,15 @@ class StairsGuard:
 
     def status(self) -> dict:
         """/health's and GET /world/nogo's `stairs` block (D4)."""
+        wp = self._wheel_positions() if self._zones else None
         with self._lock:
-            self._integrate()
-            state = self._state()
+            self._integrate(wp)
+            state = self._state_locked()
             age = None if self._good_at is None else round(self.clock() - self._good_at, 2)
             return {"state": state, "frame_id": self._frame,
                     "zones": len([z for z in self._zones if not z.get("damaged")]),
                     "damaged": any(z.get("damaged") for z in self._zones),
-                    "stored_maps": len(self.stored_frames()), "pose_age_s": age,
+                    "stored_maps": len(self._stored), "pose_age_s": age,
                     "margin_m": STAIRS_MARGIN_M,
                     "reach_m": (round(STALE_REACH_M + DRIFT_PER_M * self._travel_since_good, 3)
                                 if state in ("stale", "lost") else None)}

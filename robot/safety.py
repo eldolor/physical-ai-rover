@@ -1093,9 +1093,11 @@ class SafetyController:
         cone, corridor = self.path_clearance(grid, scan), self.footprint_clearance(+1, scan)
         if cone[1] == "depth_grid_facing_away" and corridor[1] == "no_scan":
             return 0.0, "path_not_observed"
-        return self._aged(self._nearer(cone, corridor, self.floor_clearance(grid),
-                                       self.drop_clearance(+1, grid),
-                                       self.stairs_clearance(+1)), +1)
+        # The stairs reading is not aged: its position is already carried to
+        # now by the wheels (review: aging it again stopped it early).
+        return self._nearer(self._aged(self._nearer(cone, corridor, self.floor_clearance(grid),
+                                                    self.drop_clearance(+1, grid)), +1),
+                            self.stairs_clearance(+1))
 
     def reverse_clearance(self) -> Tuple[Optional[float], str]:
         """What a reverse is vetted against: the rear cone and the swept
@@ -1132,10 +1134,10 @@ class SafetyController:
             # Tagged whichever is nearer: the move is a retrace into the
             # unseen rear either way, and the speed cap keys on the tag.
             return near, source if source == "retrace" else f"{source} (retrace)"
-        return self._aged(self._nearer(self.rear_clearance(scan),
-                                       self.footprint_clearance(-1, scan),
-                                       self.drop_clearance(-1),
-                                       self.stairs_clearance(-1)), -1)
+        return self._nearer(self._aged(self._nearer(self.rear_clearance(scan),
+                                                    self.footprint_clearance(-1, scan),
+                                                    self.drop_clearance(-1)), -1),
+                            self.stairs_clearance(-1))
 
     def _retrace_sample(self) -> None:
         """3.224: one sample of the body's track (signed wheel travel and

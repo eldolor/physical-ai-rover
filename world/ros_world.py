@@ -397,14 +397,25 @@ class RosWorld(WorldInterface):
     # ---------- WorldInterface ----------
 
     def get_pose(self) -> dict:
+        return self._pose_and_age()[0]
+
+    def get_pose_aged(self) -> dict:
+        """3.243: `get_pose()` plus `age_s`, how old the bridge's estimate was
+        when it answered (absent from a bridge that predates it), so the
+        robot server's stairs guard carries the pose forward from when it was
+        taken. Not part of the interface (its pose's keys are pinned)."""
+        pose, age = self._pose_and_age()
+        return dict(pose, age_s=age) if pose.get("usable") and age is not None else pose
+
+    def _pose_and_age(self):
         try:
             reply = self._fetch_pose()
         except httpx.HTTPError:
-            return unusable_pose()
+            return unusable_pose(), None
         anchor = self._ensure_session(reply)
         est = reply.get("map")
         if anchor is None or est is None or _stale(est):
-            return unusable_pose()
+            return unusable_pose(), None
         self._zones_again(anchor)
         x, y, h = self._apply(*_ros_to_ours(est["x_m"], est["y_m"], est["yaw_rad"]), anchor)
         pose = {"usable": True, "map_id": f"slam-{anchor.session}", "frame_id": anchor.frame,
@@ -415,7 +426,12 @@ class RosWorld(WorldInterface):
             # so the two are on one frame. Absent on every other answer.
             dx, dy, dh = self._apply(*_ros_to_ours(*dock), anchor)
             pose["dock"] = {"x_m": dx, "y_m": dy, "heading_deg": round(dh, 4)}
-        return pose
+        age = est.get("age_s")
+        try:
+            age = None if age is None else max(0.0, float(age))
+        except (TypeError, ValueError):
+            age = None
+        return pose, age
 
     def get_odom_pose(self) -> dict:
         """diff_drive_controller's dead reckoning, in the same anchored frame

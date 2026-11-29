@@ -521,7 +521,9 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
     # both controllers, judged on the world's pose carried forward by the
     # wheels, and kept on this server's own disk per saved map
     # (robot/stairs_guard.py). The refresh thread below feeds it the pose.
-    stairs_guard = StairsGuard(world_model.get_pose, robot.get_wheel_state)
+    # The aged pose where the world has one (RosWorld): placed when it was taken.
+    stairs_guard = StairsGuard(getattr(world_model, "get_pose_aged", world_model.get_pose),
+                               robot.get_wheel_state)
     safety.stairs = stairs_guard
     if fallback_safety is not None:
         fallback_safety.stairs = stairs_guard
@@ -2816,6 +2818,8 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
             except OSError as e:
                 raise HTTPException(status_code=507,
                                     detail=f"the stairs zones could not be saved: {e}"[:200])
+            except ValueError as e:
+                raise HTTPException(status_code=422, detail=str(e)[:200])
             if req.frame_id:
                 stairs_guard.refresh()   # this map may be the one the robot is on
             with nogo_lock:
