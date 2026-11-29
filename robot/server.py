@@ -2523,7 +2523,6 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
             latch = goal_stop["autonomy_stopped"]
         world = _goals()
         now = time.monotonic()
-        ros_veto.reset()        # 3.245: a new goal's refusals are its own
         person = (x_driver or "").strip()
         # 3.84: explore names itself (`brain`); after a person's Stop its
         # goals are refused by name. A goal naming no one keeps 3.23's rank
@@ -2651,6 +2650,9 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
                                               "goal; the stop ends it"}
                         if autonomy:
                             reply = {**reply, "leased": armed}     # 3.145
+                        # 3.245: a new goal's refusals are its own; only once
+                        # it is taken (a refused post leaves the live run be).
+                        ros_veto.reset()
                     return reply
         finally:
             if not accepted:

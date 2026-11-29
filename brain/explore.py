@@ -122,8 +122,10 @@ STALL_M = 0.15
 # signal, and the Rover sat against a stair for it (the 2026-11-29 test day).
 VETO_STALL_S = 3.0
 # A run whose start (now - age_s - for_s) moved by more than this is a new
-# one: over the server's 1 s gap plus a poll's jitter (review).
-VETO_RESTART_S = 2.5
+# one. A new run starts over the server's 1 s gap after the last one's last
+# refusal, so at least 1 s after its start; with age_s counted, a poll's
+# jitter is the request's latency (reviews).
+VETO_RESTART_S = 0.75
 # 3.85: the escape's FORWARD is queued only with this much to gain.
 FORWARD_GAIN_CM = 5.0
 # Escapes tried before a search may conclude, while boxed in.
