@@ -241,6 +241,31 @@ smoke (2026-11-01, F13 only, not scored) is in `board/smoke/`.
 
 ## Runs
 
+### 2026-11-29, 3.222 C amendment 2: K6 and K7 at 15 fps, `dev` `9993d8e6` -- both met
+
+Worktree from a git bundle; the board up 8 min; `picar-stack` and
+`picar-ngrok` running; the local VLM held off (`vlm_hold.sh`, put back
+running); no motion; OAK-D 480P, extended disparity, 15 fps. `decim`: the
+device's decimation came back full size (480x640; the driver's
+`setDepthAlign(CAM_C)` undoes it, `RECTIFIED_RIGHT` gives 240x320 in a
+probe), so both ran with decimation 1 (host stride 2).
+
+| | Driver off | Driver on | Delta | Bar |
+|---|---|---|---|---|
+| Robot server CPU, mean (% of one core) | 17.7 | 37.2 | **+19.5** | K6 +<= 25: met |
+| CPU p95 (1 s samples) | 19.3 | 39.9 | | |
+| GPU (GR3D), mean / max | 0.0 / 0 | 0.0 / 0 | 0 | recorded |
+| RSS end (MB) | 74.2 | 211.5 | **+137.3** | K6 +<= 250: met |
+| Late wheel ticks | 0 / 11,347 | **0 / 10,809** (max dt 60.6 ms) | | K6 0: met |
+| Depth frames / failures | | 9,007 / 0, compute 12.0 ms | | |
+| Load (1 min) at arm end | 0.47 | 1.02 | | valid (< 4) |
+
+K7, the band's age at the vet (`sensor_age_s()` at random moments, 120 s,
+the driver alone): **p50 91.7 / p95 121.8 / p99 126.2 / max 129.0 ms**
+(bar p95 <= 150: met); 3,959 samples, 0 stale, 1,801 frames, 0 failures,
+compute 5.1 ms. Against 2026-11-26/27 at 10 fps: CPU +21.8 -> +19.5, RSS
++137.7 -> +137.3, K7 p95 155.6 -> 121.8.
+
 ### 2026-11-27, 3.222 C: the band's age at the vet (K7), `dev` `19c830e9` -- FAILED
 
 Probe worktree; `picar-stack` active; the board up 7 min (rebooted
