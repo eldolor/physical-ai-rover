@@ -240,4 +240,5 @@ numbered 3.18 here. New sections: `python tools/plan_section.py new`
 | [3.236](3.236-scan-stamp-speed.md) | Speed on the car |
 | [3.237](3.237-explore-three-sensors.md) | Explore with lidar, depth and the pan-tilt camera |
 | [3.238](3.238-setraw-hang.md) | Hardware mode hangs at boot in tty.setraw |
+| [3.240](3.240-rover-test-day.md) | Rover test day: one script and a rehearsal |
 <!-- /sections -->
