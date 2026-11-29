@@ -7,7 +7,9 @@ tests/oakd_geometry_reference.py -- FROZEN: `robot/oakd_depth.py`'s
 one that classifies on integer millimetre bounds; `tests/test_oakd_depth.py`
 holds the new one to this one's blocks, zone for zone on its scenes (not
 bit-exact at a threshold's float32 rounding), and to <= 60% of its time a
-frame. Keep the code's exact answers; do not "simplify" it.
+frame. Keep the code's exact answers; do not "simplify" it. Amendment 4
+(2026-11-29) changed the band's reach (its own copy of the rule here): this
+copy still freezes the per-pixel classification.
 """
 
 from __future__ import annotations
@@ -68,13 +70,24 @@ class ReferenceGeometry:
         self.near_cm = float(max(MIN_RANGE_CM, firsts.max())) if firsts.size else MIN_RANGE_CM
         # And the farthest (review): a camera pitched down sees no floor past
         # its top ray, so neither block may claim floor, or clear, past it.
-        # The worst column's again: the column that sees least far.
+        # Amendment 4 (2026-11-29): the band's reach from the top-limited
+        # columns, a column short of it never clear; the drop's unchanged.
+        # Its own copy, not production's (review: a frozen copy must not
+        # track the code it checks).
         lasts = np.full(cols, -np.inf)
         np.maximum.at(lasts, self._floor_col[down], self._floor_range[down])
-        lasts = lasts[np.isfinite(lasts)]
-        reach = float(lasts.min()) if lasts.size else 0.0
+        edge = np.zeros(down.shape, dtype=bool)
+        edge[:, 0] = edge[:, -1] = True
+        edge &= down
+        lasts_edge = np.full(cols, -np.inf)
+        np.maximum.at(lasts_edge, self._floor_col[edge], self._floor_range[edge])
+        seen = np.isfinite(lasts)
+        worst = float(lasts[seen].min()) if seen.any() else 0.0
+        top = seen & (lasts_edge < lasts)
+        reach = float(lasts[top].min()) if top.any() else worst
         self.max_range_cm = min(MAX_RANGE_CM, reach)
-        self.far_cm = min(DROP_FAR_CM, reach)
+        self.far_cm = min(DROP_FAR_CM, worst)
+        self._band_full = lasts >= self.max_range_cm - 1e-6
         region = down & (self._floor_range >= self.near_cm) & (self._floor_range <= self.max_range_cm)
         self._region = region
         self._region_count = np.bincount(self._floor_col[region].ravel(), minlength=cols)[:cols]
@@ -161,7 +174,7 @@ class ReferenceGeometry:
                 j = starts[i] + k - 1
                 zones.append({"status": ZONE_RANGE, "distance_cm": round(float(r_in[j]), 1),
                               "bearing_deg": round(float(b_in[j]), 3) + 0.0})
-            elif self._region_count[i] and enough[i]:
+            elif self._region_count[i] and enough[i] and self._band_full[i]:
                 zones.append({"status": ZONE_NO_TARGET, "distance_cm": None})
             else:
                 zones.append({"status": ZONE_UNUSABLE, "distance_cm": None})

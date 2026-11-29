@@ -178,8 +178,10 @@ def test_a_steep_mount_claims_no_floor_past_its_top_ray():
     g = DepthGeometry(INTR, m)
     # The centre's top ray: 40 - atan(239.5/432) = 11.0 deg below level.
     top = 14.0 / math.tan(math.radians(40.0 - math.degrees(math.atan(239.5 / 432.0))))
-    # The edge columns lose the top rows to the field, so see less far still.
-    assert g.near_cm < g.far_cm <= top + 0.5 and g.max_range_cm == g.far_cm
+    # The edge columns lose the top rows to the field, so see less far still:
+    # the drop's reach is theirs; the band's the top-limited columns'
+    # (amendment 4), which never passes the centre's top ray.
+    assert g.near_cm < g.far_cm <= g.max_range_cm <= top + 0.5
     b = g.blocks(render(mount=m))
     assert b["drop"]["far_cm"] == pytest.approx(g.far_cm, abs=0.1)
     assert b["floor"]["max_range_cm"] == pytest.approx(g.max_range_cm, abs=0.1)
@@ -755,3 +757,68 @@ def test_factory_refuses_a_rate_it_would_have_to_guess(monkeypatch, key, value):
     monkeypatch.delenv("ROBOT_DEPTH_DECIMATE", raising=False)
     with pytest.raises(ValueError, match="unusable depth rate"):
         factory._depth({"hardware": {key: value}})
+
+
+# -- amendment 4: the band's reach under a pitched mount on the board's camera
+
+FITTED = Mount(height_cm=13.7, pitch_deg=2.9)       # amendment 3's floor fit
+SHORT_ON_BOARD = [91, 92, 93, 94, 95]               # past the camera's 32.4 deg right half-field
+
+
+def test_a_pitched_board_camera_keeps_the_bands_full_reach():
+    """K4 (2026-11-29): the board's camera (69.7 deg, off-centre) pitched
+    2.9 deg down gave the band a 40.1 cm reach, set by its outer columns,
+    which meet floor only in the image's bottom corners. The drop's reach
+    is deliberately unchanged (the worst column's: its memory, review)."""
+    g = DepthGeometry(BOARD_INTR, FITTED)
+    assert g.max_range_cm == 150.0
+    assert g.far_cm == pytest.approx(40.13, abs=0.05)
+    b = g.blocks(render(mount=FITTED, intr=BOARD_INTR))
+    assert b["floor"]["max_range_cm"] == 150.0 and b["drop"]["far_cm"] == pytest.approx(40.1)
+    assert all(z["status"] == ZONE_NO_TARGET for z in centre_zones(b["floor"]))
+    assert all(z["status"] == ZONE_NO_TARGET for z in centre_zones(b["drop"]))
+
+
+def test_a_box_at_120cm_reads_under_the_pitched_board_camera():
+    g = DepthGeometry(BOARD_INTR, FITTED)
+    b = g.blocks(render(boxes=[(120.0, 130.0, -5.0, 5.0, 5.0)], mount=FITTED, intr=BOARD_INTR))
+    near = [z["distance_cm"] for z in centre_zones(b["floor"]) if z["status"] == ZONE_RANGE]
+    assert near and abs(min(near) - 120.0) <= 3.0
+
+
+@pytest.mark.parametrize("mount", [FITTED, Mount(pitch_deg=5.0), Mount(pitch_deg=15.0), Mount()])
+def test_only_the_columns_past_the_image_are_short_and_never_clear(mount):
+    """Pinned, not recomputed: on the board's camera the band's reach is 150
+    at every pitch here and the short columns are the five past its right
+    half-field; on bare floor they read unusable, never no_target."""
+    g = DepthGeometry(BOARD_INTR, mount)
+    assert g.max_range_cm == 150.0
+    assert list(np.flatnonzero(~g._band_full)) == SHORT_ON_BOARD
+    zones = g.blocks(render(mount=mount, intr=BOARD_INTR))["floor"]["zones"]
+    assert all(zones[i]["status"] == ZONE_UNUSABLE for i in SHORT_ON_BOARD)
+    assert all(z["status"] == ZONE_NO_TARGET for i, z in enumerate(zones)
+               if i not in SHORT_ON_BOARD and g._region_count[i])
+
+
+@pytest.mark.parametrize("mount", [FITTED, Mount(pitch_deg=5.0), Mount(pitch_deg=15.0)])
+def test_the_drop_still_clears_every_column_it_walks(mount):
+    """Review (both reviewers): the drop guard counts an unusable corridor
+    column as unseen, so the drop block keeps calling every walked column
+    on bare floor clear, as before amendment 4."""
+    g = DepthGeometry(BOARD_INTR, mount)
+    zones = g.blocks(render(mount=mount, intr=BOARD_INTR))["drop"]["zones"]
+    assert all(z["status"] == ZONE_NO_TARGET for k, z in enumerate(zones) if g._has_rows[k])
+
+
+def test_a_level_mount_reaches_the_cap_on_every_column_with_floor():
+    g = DepthGeometry(BOARD_INTR, Mount())
+    assert g.max_range_cm == 150.0 and g.far_cm == 100.0
+    assert (g._band_full == (g._region_count > 0)).all()
+
+
+@pytest.mark.parametrize("intr,stride", [(BOARD_INTR, 1), (BOARD_INTR, 2), (None, 1)])
+def test_the_reach_does_not_depend_on_the_stride(intr, stride):
+    from robot.oakd_depth import decimated
+
+    g = DepthGeometry(intr or decimated(BOARD_INTR, 2), FITTED, Tuning(stride=stride))
+    assert g.max_range_cm == 150.0

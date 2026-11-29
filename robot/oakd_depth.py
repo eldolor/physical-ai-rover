@@ -164,6 +164,35 @@ def unusable_blocks(mount: Mount, cols: int = COLS, fov_deg: float = FOV_DEG,
     }
 
 
+def column_reach(floor_col, floor_range, down, cols):
+    """The floor band's reach, and which columns see floor out to it (3.222
+    amendment 4), plus the drop block's (unchanged). `floor_col` /
+    `floor_range`: each pixel's band column and where its ray meets the
+    floor; `down`: the pixels whose ray does, inside the band's field. A
+    column's farthest floor is side-limited when it lies on the image's left
+    or right edge (the field, not the image's top or the horizon, stops it).
+    The band's reach is the nearest of the top-limited columns' farthest
+    floor (the worst column's if none is), capped at 150; a column short of
+    it may read a thing but never clear. The drop's `far_cm` stays the
+    worst column's farthest floor, capped at 100: its memory marks floor to
+    `far_cm` along every column it calls clear, and a side-limited corridor
+    column read unusable would leave its ring unseen (review).
+    Returns (max_range_cm, far_cm, band_full)."""
+    lasts = np.full(cols, -np.inf)
+    np.maximum.at(lasts, floor_col[down], floor_range[down])
+    edge = np.zeros(down.shape, dtype=bool)
+    edge[:, 0] = edge[:, -1] = True
+    edge &= down
+    lasts_edge = np.full(cols, -np.inf)
+    np.maximum.at(lasts_edge, floor_col[edge], floor_range[edge])
+    seen = np.isfinite(lasts)
+    worst = float(lasts[seen].min()) if seen.any() else 0.0
+    top = seen & (lasts_edge < lasts)
+    reach = float(lasts[top].min()) if top.any() else worst
+    max_range = min(MAX_RANGE_CM, reach)
+    return max_range, min(DROP_FAR_CM, worst), lasts >= max_range - 1e-6
+
+
 def decimated(intr: Intrinsics, n: int) -> Intrinsics:
     """The intrinsics of every n-th pixel both ways from (0, 0): pixel i of
     the decimated frame is pixel n*i of the full one, so the ray through it
@@ -219,13 +248,8 @@ class DepthGeometry:
         self.near_cm = float(max(MIN_RANGE_CM, firsts.max())) if firsts.size else MIN_RANGE_CM
         # And the farthest (review): a camera pitched down sees no floor past
         # its top ray, so neither block may claim floor, or clear, past it.
-        # The worst column's again: the column that sees least far.
-        lasts = np.full(cols, -np.inf)
-        np.maximum.at(lasts, self._floor_col[down], self._floor_range[down])
-        lasts = lasts[np.isfinite(lasts)]
-        reach = float(lasts.min()) if lasts.size else 0.0
-        self.max_range_cm = min(MAX_RANGE_CM, reach)
-        self.far_cm = min(DROP_FAR_CM, reach)
+        self.max_range_cm, self.far_cm, self._band_full = \
+            column_reach(self._floor_col, self._floor_range, down, cols)
         region = down & (self._floor_range >= self.near_cm) & (self._floor_range <= self.max_range_cm)
         self._region = region
         self._region_count = np.bincount(self._floor_col[region].ravel(), minlength=cols)[:cols]
@@ -362,7 +386,7 @@ class DepthGeometry:
                 j = starts[i] + k - 1
                 zones.append({"status": ZONE_RANGE, "distance_cm": round(float(r_in[j]), 1),
                               "bearing_deg": round(float(b_in[j]), 3) + 0.0})
-            elif self._region_count[i] and enough[i]:
+            elif self._region_count[i] and enough[i] and self._band_full[i]:
                 zones.append({"status": ZONE_NO_TARGET, "distance_cm": None})
             else:
                 zones.append({"status": ZONE_UNUSABLE, "distance_cm": None})
