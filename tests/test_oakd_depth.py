@@ -703,12 +703,13 @@ def test_factory_passes_the_rate_and_decimation(monkeypatch):
     monkeypatch.setenv("ROBOT_DEPTH", "oakd")
     monkeypatch.delenv("ROBOT_DEPTH_FPS", raising=False)
     monkeypatch.delenv("ROBOT_DEPTH_DECIMATE", raising=False)
+    monkeypatch.delenv("ROBOT_DEPTH_ALIGN", raising=False)
     factory._depth({"hardware": {}})
-    assert made.pop("source").keywords == {"fps": 15.0, "decimation": 2}
+    assert made.pop("source").keywords == {"fps": 15.0, "decimation": 2, "align": "right"}
     monkeypatch.setenv("ROBOT_DEPTH_FPS", "12")
     monkeypatch.setenv("ROBOT_DEPTH_DECIMATE", "1")
     factory._depth({"hardware": {"depth_fps": 10}})
-    assert made.pop("source").keywords == {"fps": 12.0, "decimation": 1}
+    assert made.pop("source").keywords == {"fps": 12.0, "decimation": 1, "align": "right"}
     monkeypatch.delenv("ROBOT_DEPTH_FPS")
     factory._depth({"hardware": {"depth_fps": 10}})
     assert made.pop("source").keywords["fps"] == 10.0
@@ -822,3 +823,24 @@ def test_the_reach_does_not_depend_on_the_stride(intr, stride):
 
     g = DepthGeometry(intr or decimated(BOARD_INTR, 2), FITTED, Tuning(stride=stride))
     assert g.max_range_cm == 150.0
+
+
+def test_factory_passes_the_align_and_refuses_an_unknown_one(monkeypatch):
+    """Amendment 5: `right` (CAM_C) stays the default; `rectified_right`
+    only when asked; anything else refused at start, never guessed."""
+    from robot import factory, oakd_depth
+
+    made = {}
+    monkeypatch.setattr(oakd_depth, "DepthCamera",
+                        lambda source, mount: made.setdefault("source", source))
+    monkeypatch.setenv("ROBOT_DEPTH", "oakd")
+    monkeypatch.delenv("ROBOT_DEPTH_ALIGN", raising=False)
+    factory._depth({"hardware": {"depth_align": "rectified_right"}})
+    assert made.pop("source").keywords["align"] == "rectified_right"
+    monkeypatch.setenv("ROBOT_DEPTH_ALIGN", "right")
+    factory._depth({"hardware": {"depth_align": "rectified_right"}})
+    assert made.pop("source").keywords["align"] == "right"
+    for bad in ("CAM_C", "rectified", "left"):
+        monkeypatch.setenv("ROBOT_DEPTH_ALIGN", bad)
+        with pytest.raises(ValueError):
+            factory._depth({"hardware": {}})

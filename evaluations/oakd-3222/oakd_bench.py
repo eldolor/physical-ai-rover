@@ -90,15 +90,16 @@ def _mount():
 
 def _camera(args):
     from robot.oakd_depth import DepthCamera, OakdSource
-    return DepthCamera(functools.partial(OakdSource, fps=args.fps, decimation=args.decimate),
+    return DepthCamera(functools.partial(OakdSource, fps=args.fps, decimation=args.decimate,
+                                         align=args.align),
                        mount=_mount())
 
 
-def _median_frame(decimation, fps, n=15):
+def _median_frame(decimation, fps, n=15, align="right"):
     import numpy as np
 
     from robot.oakd_depth import OakdSource
-    src = OakdSource(fps=fps, decimation=decimation)
+    src = OakdSource(fps=fps, decimation=decimation, align=align)
     try:
         frames, end = [], time.monotonic() + 30
         while len(frames) < n and time.monotonic() < end:
@@ -123,8 +124,8 @@ def cmd_decim(args) -> int:
     decimation 1 and at 2, compared with the full frame's (0, 0) and (1, 1)
     pixels of every 2x2 block."""
     import numpy as np
-    full = _median_frame(1, args.fps)
-    half = _median_frame(2, args.fps)
+    full = _median_frame(1, args.fps, align=args.align)
+    half = _median_frame(2, args.fps, align=args.align)
     out = {"full_shape": list(full.shape), "half_shape": list(half.shape)}
     if half.shape != full[::2, ::2].shape:
         out["verdict"] = "the device ignored the decimation: use --decimate 1 / ROBOT_DEPTH_DECIMATE=1"
@@ -197,7 +198,7 @@ def cmd_plane(args) -> int:
     import numpy as np
 
     from robot.oakd_depth import OakdSource
-    src = OakdSource(fps=args.fps, decimation=args.decimate)
+    src = OakdSource(fps=args.fps, decimation=args.decimate, align=args.align)
     try:
         intr, pts, got, end = src.intrinsics(), [], 0, time.monotonic() + 30
         v, u = np.mgrid[0:intr.height, 0:intr.width]
@@ -339,7 +340,7 @@ def _arm(args, depth: bool) -> dict:
         env.pop(k, None)
     if depth:
         env.update(ROBOT_DEPTH="oakd", ROBOT_DEPTH_FPS=str(args.fps),
-                   ROBOT_DEPTH_DECIMATE=str(args.decimate))
+                   ROBOT_DEPTH_DECIMATE=str(args.decimate), ROBOT_DEPTH_ALIGN=args.align)
     uv = [sys.executable, "-m", "uvicorn", "--host", "127.0.0.1", "--log-level", "warning"]
     procs = [subprocess.Popen(uv + ["sim.body_server:app", "--port", str(base)], env=env, cwd=ROOT)]
     tegra = None
@@ -575,6 +576,7 @@ def main(argv=None) -> int:
                                        "decim"])
     ap.add_argument("--fps", type=float, default=15.0)
     ap.add_argument("--decimate", type=int, default=2, choices=[1, 2])
+    ap.add_argument("--align", default="right", choices=["right", "rectified_right"])   # amendment 5
     ap.add_argument("--seconds", type=float, default=None)
     ap.add_argument("--port", type=int, default=11220)
     ap.add_argument("--name", default="run")

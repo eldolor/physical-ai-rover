@@ -69,6 +69,7 @@ FOV_DEG = 73.0              # the OV7251 pair's horizontal field
 MIN_RANGE_CM = 20.0         # MinZ at extended disparity, rounded up
 MAX_RANGE_CM = 150.0
 DROP_FAR_CM = 100.0
+ALIGNS = ("right", "rectified_right")   # OakdSource(align=): 3.222 amendment 5
 
 STALE_S = 0.5               # K5: unusable within 0.5 s
 REOPEN_S = 2.0
@@ -657,11 +658,15 @@ class OakdSource:
     (`time.monotonic()` on Linux)."""
 
     def __init__(self, resolution: str = "THE_480_P", fps: float = 15.0,
-                 device_id: Optional[str] = None, decimation: int = 2):
+                 device_id: Optional[str] = None, decimation: int = 2,
+                 align: str = "right"):
         import depthai as dai
 
         if decimation not in (1, 2):
             raise ValueError(f"depth decimation {decimation!r}: 1 or 2")
+        if align not in ALIGNS:
+            raise ValueError(f"depth align {align!r}: one of {sorted(ALIGNS)}")
+        self.align = align
         self._dai = dai
         self.decimation = decimation
         res = getattr(dai.MonoCameraProperties.SensorResolution, resolution)
@@ -685,7 +690,15 @@ class OakdSource:
             dec.decimationMode = (dai.RawStereoDepthConfig.PostProcessing
                                   .DecimationFilter.DecimationMode.PIXEL_SKIPPING)
             stereo.initialConfig.set(cfg)
-        stereo.setDepthAlign(dai.CameraBoardSocket.CAM_C)
+        # Amendment 5: aligned to the right camera (a socket), depthai scales
+        # the depth to that camera's size, undoing the decimation; aligned to
+        # the rectified right frame it keeps it. The intrinsics are the right
+        # camera's calibrated matrix either way (checked on the board by the
+        # floor plane, amendment 5 item 3).
+        if align == "rectified_right":
+            stereo.setDepthAlign(dai.StereoDepthProperties.DepthAlign.RECTIFIED_RIGHT)
+        else:
+            stereo.setDepthAlign(dai.CameraBoardSocket.CAM_C)
         left.out.link(stereo.left)
         right.out.link(stereo.right)
         out = p.create(dai.node.XLinkOut)
