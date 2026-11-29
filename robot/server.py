@@ -133,6 +133,7 @@ from world.bridge_faults import classify as bridge_fault, headers_for, hold_reas
 from world.factory import get_world
 from world import nogo as nogo_mod
 from robot.stairs_guard import REFRESH_S as STAIRS_REFRESH_S, StairsGuard
+from robot.tilt_guard import BACKING as TILT_BACKING, TiltGuard
 
 logger = logging.getLogger("server")
 
@@ -537,6 +538,14 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
     safety.stairs = stairs_guard
     if fallback_safety is not None:
         fallback_safety.stairs = stairs_guard
+    # 3.247: the chassis' attitude from the board's IMU -- a dip over an edge
+    # stops every motion, the wheel loop below backs the robot away, and it
+    # holds until a person clears it (robot/tilt_guard.py). Both controllers
+    # share the one guard. A body with no IMU: the guard reads `no_imu`.
+    tilt_guard = TiltGuard(robot)
+    safety.tilt = tilt_guard
+    if fallback_safety is not None:
+        fallback_safety.tilt = tilt_guard
     state = {
         # True while a direct-mode verb is being carried out (3.22).
         "verb_active": False,
@@ -1321,9 +1330,19 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
                     w = robot.get_wheel_state()
                     if not w.get("usable"):
                         continue
+                    back = tilt_guard.backoff_command(w)
+                    if back is not None:
+                        # 3.247: the guard's own back-off is the standing
+                        # command while it lasts, vetted below like any. It
+                        # is this server commanding, so it feeds the watchdog.
+                        robot.set_wheel_velocity(*back)
+                        state["last_command_at"] = now
+                        w = robot.get_wheel_state()
                     left = w["left"]["velocity_rad_s"]
                     right = w["right"]["velocity_rad_s"]
                     if left == 0 and right == 0:
+                        # 3.247: standing, the tilt guard learns level.
+                        tilt_guard.observe()
                         # 3.30: a person keeps walking while the robot waits.
                         # Sim bodies only; a real one has no clock to pass.
                         pass_time = getattr(robot, "pass_time", None)
@@ -1850,6 +1869,14 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
         now = time.monotonic()
         driver = (x_driver or "").strip() or DRIVER_UNKNOWN
         route_poll()
+        if tilt_guard.state == TILT_BACKING:
+            # 3.247: the back-off owns the wheels while it runs (the wheel
+            # loop drives it); another writer's command would cut it short.
+            # ROS's actuator posts at 20 Hz: answered, not logged each time.
+            detail = "the tilt guard is backing the robot away from an edge"
+            if driver == DRIVER_ROS:
+                return {"executed": False, "reason": "tilt", "detail": detail}
+            return refuse("tilt", detail, driver)
         if by_velocity:
             # R4, `drive: ros`: this is the ACTUATOR's route, and the ROS
             # container is its only writer. The people and programs that
@@ -2037,6 +2064,9 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
                 # counted after robot.stop(), one in between was accepted (a
                 # brain goal under the latch, a tap the Stop then cancelled).
                 gen = _count_goal_end()
+        if driver_priority(driver) == DRIVER_MANUAL:
+            # 3.247: a person's Stop ends the tilt guard's back-off: it holds.
+            tilt_guard.stop_backoff(f"{driver} pressed Stop during the back-off")
         try:
             result = robot.stop()
         finally:
@@ -2044,6 +2074,19 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
                 # Even if robot.stop() raised (3.76 K1): the goal still ends.
                 _start_goal_end(gen)
         return {"executed": True, "result": result, "driver": driver}
+
+    @app.post(prefix + "/safety/tilt/clear", dependencies=[Depends(require_secret)])
+    def tilt_clear(x_driver: str = Header(default="")):
+        """3.247: a person clears the tilt guard after a trip (the twin's
+        Clear). Only a person: autonomy cannot see the edge it stopped at."""
+        driver = (x_driver or "").strip() or DRIVER_UNKNOWN
+        if driver_priority(driver) != DRIVER_MANUAL:
+            raise HTTPException(status_code=403,
+                                detail="tilt_clear_not_a_person: only a person may clear it")
+        out = tilt_guard.clear()
+        if out["cleared"]:
+            logger.warning(f"tilt guard cleared by {driver} (was {out['was']})")
+        return {**out, "tilt": tilt_guard.status()}
 
     @app.post(prefix + "/power/shutdown", dependencies=[Depends(require_shutdown_secret)])
     def power_shutdown(x_driver: str = Header(default="")):
@@ -3202,6 +3245,8 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
             "nogo": _nogo_health(),
             # 3.243 (D4): the stairs guard's state -- never paused silently.
             "stairs": stairs_guard.status(),
+            # 3.247 (D4): the tilt guard's -- a trip holds until a person clears it.
+            "tilt": tilt_guard.status(),
         }
 
     def _nogo_health() -> dict:
@@ -3210,6 +3255,7 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
                     "sent": nogo_copy["sent"]}
 
     # 3.137: the ladder's internals, for tests to drive and read (no route).
+    app.state.tilt_guard = tilt_guard          # 3.247, for tests and drills
     app.state.battery = {"ladder": ladder, "poll": battery_poll, "batt": batt,
                          "settings": battery_cfg, "robot": robot}
     return app

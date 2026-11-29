@@ -74,7 +74,7 @@ clear: never log its reply.**
 | Key | Type | Meaning |
 |---|---|---|
 | `L`, `R` | float m/s | MEASURED wheel speeds: whole encoder edges per board loop, times `pi x WHEEL_D / pulses`, divided by dt |
-| `ax ay az gx gy gz mx my mz` | int | IMU. Zeros in the fake. |
+| `ax ay az gx gy gz mx my mz` | int | The ICM-20948's RAW readings (no angles: the General Driver's `r`/`p`/`y` are not in this firmware). Accel /8192 per g, gyro /16.4 per deg/s (3.26, Waveshare's ROS node; to confirm on the car). Since 3.247 the host reads `ax..gz` into pitch and roll (`robot/attitude.py`, `get_attitude()`); a frame whose IMU keys are missing or not numbers keeps its wheels and drops its attitude (`imu_dropped`, `last_imu_drop`). The fake writes `MockRobot.imu_raw()`, the simulated chassis' gravity and acceleration in the board's axes; the magnetometer stays zero. The board's axis orientation on the Rover is `IMU_AXES`, a `[PLACEHOLDER]` until 3.247.B |
 | `odl`, `odr` | int, cm | Each wheel's travel since boot, `(long)(en_odom * 100)`, truncated toward zero. So 0 means (-1, 1) cm. |
 | `v` | int, 1/100 V | Pack voltage. Read by `HardwareRobot.get_battery()` (3.70 E4); outside 6-30 V (`BATTERY_PLAUSIBLE_V`: a board on USB, a failed INA219 read) it is no reading, never a battery below the floor (3.76 K1). The fake sends 1200 unless given a drain: `FakeEsp32(battery_v=, drain_v_per_s=)` or `SIM_BATTERY_V` / `SIM_BATTERY_DRAIN_V_PER_S`, a straight line in wall time from power-up (a reboot does not recharge it). Since 3.137 (`sim/battery.py`) also `SIM_BATTERY_REFRESH_S` (the real board's 10 s refresh: the value repeats until then; 0, the default, measures every frame) and `SIM_BATTERY_SAG_V` / `SIM_BATTERY_SAG_S` (a sag for that long after a non-zero `T:1` from rest, while the setpoint is non-zero). |
 | `odlt`, `odrt` | int, 0.1 mm | **Fork only.** `(long)(en_odom * 10000)`. One encoder edge is 0.38 mm. |
@@ -107,6 +107,7 @@ The shapes are owned by the body contract.
   last *commanded* speed, not a measured one. It also gives `counts` (from
   the estimate, at 660/rev), `wheel_radius_m`, `track_width_m` and
   `counts_per_rev`. `usable` turns true at the first frame and goes false again, with `awaiting_feedback: true`, when no frame has arrived for `FEEDBACK_STALE_S` (3.34).
+- **`get_attitude()`** (3.247) gives pitch and roll from the frames' IMU while frames are fresh, `age_s` since the last frame. The IMU's rate is the frame rate (20 Hz at `feedbackFlowExtraDelay` 50 ms): the tilt guard's reaction time starts there. `feedback_status()` adds `imu_frames`, `imu_dropped`, `last_imu_drop`.
 - **`get_odometry()`** gives `distance_m`, the body path: the change in the
   wheels' average, so a pivot adds nothing. Its `heading_deg` comes from
   the wheel difference, clockwise, measured from where the process started.

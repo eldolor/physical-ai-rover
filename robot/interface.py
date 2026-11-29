@@ -260,6 +260,14 @@ def unusable_battery() -> dict:
     return {"usable": False, "v": None}
 
 
+def unusable_attitude() -> dict:
+    """3.247: the honest answer from a body with no IMU, or an IMU not heard
+    from (M3): `usable: False` and no numbers. Zeros would be a claim that the
+    chassis is level."""
+    return {"usable": False, "pitch_deg": None, "roll_deg": None,
+            "pitch_rate_dps": None, "roll_rate_dps": None, "age_s": None}
+
+
 # ---- carrying out a verb (PLAN-ros-alignment.md 3.22) ----
 #
 # The MECHANICS of a verb, shared by the safety layer (which passes a
@@ -625,6 +633,24 @@ class RobotInterface(ABC):
         pattern as `get_odometry()`.
         """
         return unusable_battery()
+
+    def get_attitude(self) -> dict:
+        """The chassis' pitch and roll, from the body's own IMU -- 3.247.
+
+            {"usable": bool,              # False: every other field None
+             "pitch_deg": float|None,     # nose UP positive
+             "roll_deg": float|None,      # LEFT side up positive
+             "pitch_rate_dps": float|None,
+             "roll_rate_dps": float|None,
+             "age_s": float|None}         # since the IMU sample it is from
+
+        **Body state** (rule 2): the body's own reading of how it sits, in
+        its own frame. What `robot/tilt_guard.py` stops the robot on.
+        **Not abstract** -- `unusable_attitude()` for a backend with no IMU,
+        the same pattern as `get_odometry()`. Never zeros: a level reading
+        is a claim (M3).
+        """
+        return unusable_attitude()
 
     def get_wheel_state(self) -> dict:
         """Per-wheel position, velocity and encoder count -- phase R2.

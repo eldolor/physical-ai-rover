@@ -52,6 +52,13 @@
   </div>
   <div class="sr-only" id="battery-announce" role="status" aria-live="polite" aria-atomic="true"></div>
 
+  <!-- 3.247 D4: the tilt guard tripped (the nose dipped over an edge): on
+       every tab, until a person clears it. Filled by renderTiltState(). -->
+  <div class="tilt-alert" id="tilt-alert" role="alert" hidden>
+    <p class="tilt-alert-text" id="tilt-alert-text"></p>
+    <button id="btn-tilt-clear" class="tilt-clear">Clear</button>
+  </div>
+
   <header>
     <div class="header-text">
       <div class="eyebrow" id="header-mode">Digital twin &middot; Not connected</div>

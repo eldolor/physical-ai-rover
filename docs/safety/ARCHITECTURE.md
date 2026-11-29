@@ -451,6 +451,19 @@ written independently of the vet. **Rejected:** judging by sensor readings.
 The "flaky 18.0 cm" of 3.17 was a reading, and the truth under it was a
 camera looking sideways (`PLAN-ros-alignment.md` 3.18).
 
+### A dip over an edge stops the robot, and a person clears it
+
+(3.247) The Rover has no cliff sensor, the depth camera's drop guard is
+blind on glossy floors in daylight, and stairs zones need a pose. The body's
+own attitude is the last line: when a leading wheel drops below level the
+robot server stops every motion, backs the robot straight away a short way,
+and holds until a person clears it. It is not cleared by itself, because
+nothing else on the robot sees the edge, so autonomy would drive back into
+it. It is a last-ditch guard, not a cliff sensor: the simulator shows it
+catching a straight edge only at very low speed, missing an outside corner
+approached on the diagonal, and stopping for door thresholds and doormats
+as well (`docs/plans/ros-alignment/3.247-tilt-guard.md`).
+
 ## Contracts
 
 | Between | Direction | Category | Ownership |

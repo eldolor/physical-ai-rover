@@ -53,6 +53,18 @@ body.env-flagged .tab-bar { border-top: 2px solid var(--accent-alert); }
   box-shadow: var(--shadow-1);
 }
 .battery-banner[hidden] { display: none; }
+/* 3.247 D4: the tilt guard tripped -- on every tab until a person clears it. */
+.tilt-alert {
+  position: sticky; top: env(safe-area-inset-top, 0px); z-index: 19;
+  margin: 0 0 var(--space-3); padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-lg); background: var(--accent-alert);
+  color: var(--accent-alert-ink); display: flex; align-items: center; gap: var(--space-3);
+}
+.tilt-alert[hidden] { display: none; }
+.tilt-alert-text { margin: 0; flex: 1; font-size: var(--fs-body); text-align: left; }
+.tilt-alert[data-state="no_imu"] { background: var(--surface); color: var(--text);
+  border-left: 4px solid var(--accent-warn); }
+.tilt-clear { min-height: var(--target); min-width: var(--target); flex: none; }
 body.env-flagged .battery-banner {
   top: calc(env(safe-area-inset-top, 0px) + var(--env-banner-h, 30px));
 }

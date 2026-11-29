@@ -1,0 +1,171 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (C) 2026 Anshu Gaind
+"""
+robot/attitude.py -- 3.247: the chassis' pitch and roll from the board's IMU.
+
+The Rover's motor board (the ROS Driver firmware, `ugv_base_ros`) puts its
+IMU's RAW readings in every `T:1001` frame: `ax ay az` (accelerometer),
+`gx gy gz` (gyro), `mx my mz` (magnetometer). It sends no angles (the
+General Driver's `r`/`p`/`y` keys are not in this firmware), so the angles
+are made here, on the host.
+
+**A complementary filter.** The gyro is good over a fraction of a second
+and drifts over minutes. Gravity, seen by the accelerometer, is good over
+minutes and is upset by every bump and every change of speed. So each new
+sample moves the angle by the gyro's rate, and pulls it a little toward the
+accelerometer's angle (`FILTER_TAU_S`). The accelerometer's forward reading
+has the wheels' own acceleration taken off first (`a_forward_m_s2`, from the
+measured wheel speeds), so braking does not read as the nose lifting.
+
+**Conventions** (the project's, said once): pitch is positive NOSE UP, roll
+positive LEFT SIDE UP, in degrees; rates in degrees per second. The body
+axes are forward, left, up. How the board's axes map onto them is
+`IMU_AXES`, a `[PLACEHOLDER]` until the Rover's board is read by hand
+(3.247 step B). The simulator's fake board writes its readings through the
+same map, so the sim and this module can never disagree about it.
+
+Pure Python, no I/O: `robot/hardware_robot.py` feeds it from the frames and
+`sim/mock_robot.py` from the simulated chassis.
+"""
+
+from __future__ import annotations
+
+import math
+from collections import deque
+from typing import Optional
+
+from robot.interface import unusable_attitude  # noqa: F401 -- re-exported
+
+# Scales, from Waveshare's own ROS node (3.26: accel /8192 per g, gyro /16.4
+# per deg/s; `[V]` from their code, to confirm against the ICM-20948's
+# configuration on the car).
+ACCEL_LSB_PER_G = 8192.0
+GYRO_LSB_PER_DPS = 16.4
+G_M_S2 = 9.80665
+
+# Which board axis is each body axis, and its sign: (key suffix, sign).
+# [PLACEHOLDER] until the Rover's board is tilted by hand (step B, item 1).
+IMU_AXES = {"forward": ("x", 1.0), "left": ("y", 1.0), "up": ("z", 1.0)}
+
+# How fast the angle follows the accelerometer: a time constant. Shorter
+# lets bumps and braking in; longer lets the gyro's bias drift further.
+FILTER_TAU_S = 0.5
+# A sample whose acceleration is outside this (in g) is no gravity reading:
+# a board on the bench with no IMU (zeros), a hard knock. The gyro alone
+# moves the angle for that sample.
+PLAUSIBLE_G = (0.6, 1.4)
+# A gap longer than this between samples restarts the filter from the
+# accelerometer: the gyro's integral over an unknown gap is no estimate.
+MAX_GAP_S = 0.5
+# The wheels' acceleration is the change in the measured speed over this
+# window: the board's speeds are whole encoder edges per 10 ms loop (3.8 cm/s
+# steps), so a derivative over one 50 ms frame would be mostly that step.
+ACCEL_WINDOW_S = 0.25
+ACCEL_CLAMP_M_S2 = 1.5
+
+
+def _axis(raw: dict, prefix: str, body_axis: str) -> float:
+    key, sign = IMU_AXES[body_axis]
+    return sign * float(raw[prefix + key])
+
+
+def body_reading(raw: dict) -> tuple:
+    """A raw frame's (forward, left, up) specific force in g and (forward,
+    left, up) rotation rate in deg/s. Raises on a missing or non-numeric
+    key (the caller drops that frame's IMU, not the frame)."""
+    f = tuple(_axis(raw, "a", a) / ACCEL_LSB_PER_G for a in ("forward", "left", "up"))
+    w = tuple(_axis(raw, "g", a) / GYRO_LSB_PER_DPS for a in ("forward", "left", "up"))
+    if not all(math.isfinite(v) for v in f + w):
+        raise ValueError("a non-finite IMU reading")
+    return f, w
+
+
+def raw_from_body(f_g: tuple, w_dps: tuple) -> dict:
+    """The inverse of `body_reading()`: body-frame specific force (g) and
+    rates (deg/s) as the board's integer counts. The fake board writes its
+    frames with this."""
+    out = {}
+    for prefix, vals, scale in (("a", f_g, ACCEL_LSB_PER_G), ("g", w_dps, GYRO_LSB_PER_DPS)):
+        for axis, v in zip(("forward", "left", "up"), vals):
+            key, sign = IMU_AXES[axis]
+            out[prefix + key] = int(round(sign * v * scale))
+    return out
+
+
+class AttitudeEstimator:
+    """Pitch and roll from a stream of raw IMU samples. One thread feeds it
+    (`update`), any reads it (`reading`): the caller holds its own lock."""
+
+    def __init__(self, tau_s: float = FILTER_TAU_S):
+        self.tau_s = tau_s
+        self.pitch: Optional[float] = None     # degrees, nose up
+        self.roll: Optional[float] = None      # degrees, left up
+        self.pitch_rate = 0.0
+        self.roll_rate = 0.0
+        self.last_t: Optional[float] = None
+        self.samples = 0
+        self.rejected = 0                      # samples with no plausible gravity
+        self._speeds: deque = deque()          # (t, forward speed m/s)
+
+    def wheel_accel(self, t: float, speed_m_s: Optional[float]) -> float:
+        """The body's forward acceleration from the measured speed, over
+        `ACCEL_WINDOW_S`, clamped. 0 with no speed."""
+        if speed_m_s is None or not math.isfinite(speed_m_s):
+            return 0.0
+        self._speeds.append((t, float(speed_m_s)))
+        while len(self._speeds) > 2 and t - self._speeds[1][0] >= ACCEL_WINDOW_S:
+            self._speeds.popleft()
+        t0, v0 = self._speeds[0]
+        if t - t0 <= 1e-6:
+            return 0.0
+        a = (speed_m_s - v0) / (t - t0)
+        return max(-ACCEL_CLAMP_M_S2, min(ACCEL_CLAMP_M_S2, a))
+
+    def update(self, raw: dict, t: float, speed_m_s: Optional[float] = None) -> bool:
+        """Fold one raw sample taken at `t` (seconds, any monotonic clock).
+        Returns whether the angle is now known."""
+        f, w = body_reading(raw)
+        a_fwd = self.wheel_accel(t, speed_m_s) / G_M_S2
+        fx, fy, fz = f[0] - a_fwd, f[1], f[2]
+        norm = math.sqrt(f[0] * f[0] + f[1] * f[1] + f[2] * f[2])
+        plausible = PLAUSIBLE_G[0] <= norm <= PLAUSIBLE_G[1]
+        # Body rates: nose up is a rotation about LEFT that is negative by
+        # the right-hand rule; left up is positive about FORWARD.
+        self.pitch_rate, self.roll_rate = -w[1], w[0]
+        if not plausible:
+            self.rejected += 1
+        acc_pitch = math.degrees(math.atan2(fx, math.hypot(fy, fz))) if plausible else None
+        acc_roll = math.degrees(math.atan2(fy, fz)) if plausible else None
+        gap = None if self.last_t is None else t - self.last_t
+        if self.pitch is None or gap is None or gap <= 0 or gap > MAX_GAP_S:
+            if acc_pitch is None:
+                self.pitch = self.roll = None      # nothing to start from
+                self.last_t = t
+                return False
+            self.pitch, self.roll = acc_pitch, acc_roll
+        else:
+            pitch = self.pitch + self.pitch_rate * gap
+            roll = self.roll + self.roll_rate * gap
+            if acc_pitch is not None:
+                k = self.tau_s / (self.tau_s + gap)
+                pitch = k * pitch + (1.0 - k) * acc_pitch
+                roll = k * roll + (1.0 - k) * acc_roll
+            self.pitch, self.roll = pitch, roll
+        self.last_t = t
+        self.samples += 1
+        return True
+
+    def reading(self, now: float, stale_after_s: float) -> dict:
+        """The attitude as `RobotInterface.get_attitude()` answers it, with
+        `age_s` the time since the last sample on the same clock as `now`;
+        unusable when none, or older than `stale_after_s`."""
+        if self.pitch is None or self.last_t is None:
+            return unusable_attitude()
+        age = max(0.0, now - self.last_t)
+        if age > stale_after_s:
+            return unusable_attitude()
+        return {"usable": True, "pitch_deg": round(self.pitch, 3),
+                "roll_deg": round(self.roll, 3),
+                "pitch_rate_dps": round(self.pitch_rate, 2),
+                "roll_rate_dps": round(self.roll_rate, 2),
+                "age_s": round(age, 3)}

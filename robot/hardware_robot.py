@@ -82,8 +82,9 @@ from typing import Optional
 
 from robot.board_http import HttpCommandSender
 from robot.interface import (
-    RobotInterface, WheelFeedbackLost, unusable_battery, unusable_grid,
+    RobotInterface, WheelFeedbackLost, unusable_attitude, unusable_battery, unusable_grid,
     unusable_odometry, unusable_scan, unusable_wheels)
+from robot.attitude import AttitudeEstimator
 
 # The Waveshare UGV Rover (PLAN-ros-alignment.md 3.21): the ROS Driver
 # firmware's mainType 2 values, which the sim and the URDF carry too
@@ -349,6 +350,13 @@ class HardwareRobot(RobotInterface):
         # 3.70 E4: the battery, as the board's last frame put it -- the
         # firmware's `v` is `(int)(loadVoltage_V * 100)`, so centivolts.
         self._battery_v: Optional[float] = None
+        # 3.247: the chassis' pitch and roll from the frame's raw IMU keys
+        # (`ax`..`gz`), on the host (robot/attitude.py); `imu_frames` counts
+        # the frames that carried a usable reading.
+        self._attitude = AttitudeEstimator()
+        self.imu_frames = 0
+        self.imu_dropped = 0
+        self.last_imu_drop: Optional[str] = None
         self._last_frame_at: Optional[float] = None
         # The fork's board clock (3.28): the last `ms`, board time unwrapped
         # since this process first heard the board (s), and the smallest
@@ -452,6 +460,9 @@ class HardwareRobot(RobotInterface):
                     "frames_dropped": self.frames_dropped,
                     "last_drop": self.last_drop,
                     "fork_firmware": self._last_ms is not None,
+                    "imu_frames": self.imu_frames,          # 3.247
+                    "imu_dropped": self.imu_dropped,
+                    "last_imu_drop": self.last_imu_drop,
                     "track_scrub": self.track_scrub,
                     "link_error": self.link_error,
                     "command_route": "serial" if self._http is None else "http",
@@ -568,6 +579,14 @@ class HardwareRobot(RobotInterface):
             volts = v / 100.0 if isinstance(v, (int, float)) and not isinstance(v, bool) else None
             self._battery_v = (volts if volts is not None
                                and BATTERY_PLAUSIBLE_V[0] <= volts <= BATTERY_PLAUSIBLE_V[1] else None)
+            # 3.247: a frame without a usable IMU reading still drives the
+            # wheels; only its attitude is dropped (and counted).
+            try:
+                if self._attitude.update(frame, now, (speed[0] + speed[1]) / 2.0):
+                    self.imu_frames += 1
+            except (KeyError, TypeError, ValueError, OverflowError) as e:
+                self.imu_dropped += 1
+                self.last_imu_drop = f"{type(e).__name__}: {e}"[:120]
             if self.gimbal:
                 pan, tilt = frame.get("pan"), frame.get("tilt")
                 if _finite_number(pan) and _finite_number(tilt):
@@ -760,6 +779,15 @@ class HardwareRobot(RobotInterface):
             if not self._fresh() or self._battery_v is None:
                 return unusable_battery()
             return {"usable": True, "v": round(self._battery_v, 2)}
+
+    def get_attitude(self) -> dict:
+        """3.247: pitch and roll from the board's IMU, while its frames are
+        fresh; `age_s` since the frame it is from. A board with no IMU (its
+        accelerometer reads no gravity) answers unusable."""
+        with self._lock:
+            if not self._fresh():
+                return unusable_attitude()
+            return self._attitude.reading(time.monotonic(), FEEDBACK_STALE_S)
 
     def get_odometry(self) -> dict:
         with self._lock:

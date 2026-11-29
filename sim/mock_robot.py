@@ -58,6 +58,8 @@ from sim.sensors import DistanceSensorModel
 from sim import renderer
 from robot.interface import RobotInterface, carry_out_verb
 from robot.safety import LIDAR_X_M
+from robot.attitude import AttitudeEstimator, raw_from_body
+from sim.chassis_tilt import BodyParams, ChassisTilt, Terrain
 
 logger = logging.getLogger("mock_robot")
 
@@ -73,6 +75,11 @@ CELLS_PER_SECOND_AT_FULL_SPEED = 2.0  # at speed=100
 DEFAULT_CELL_CM = 30.0
 DEFAULT_CELL_M = DEFAULT_CELL_CM / 100.0
 CHARGE_PAD_M = 0.30            # 3.156.D: the charge stand-in's pad radius
+# 3.247: the board's IMU arrives in its 1001 frames, every 50 ms (20 Hz).
+IMU_PERIOD_S = 0.05
+# ...and an attitude older than this is no reading (the car's
+# FEEDBACK_STALE_S, robot/hardware_robot.py).
+IMU_STALE_S = 0.5
 
 # ---------- the chassis, phase R0 (PLAN-ros-alignment.md) ----------
 #
@@ -177,6 +184,9 @@ class MockRobot(RobotInterface):
         battery=None,
         drop_sensor: Optional[bool] = None,
         exact_verbs: bool = False,
+        imu_noise: Optional[bool] = None,
+        imu_seed: int = 0,
+        body_params: Optional[BodyParams] = None,
     ):
         self.world = world
         # 3.159: whether the depth grid carries the `drop` block. None (the
@@ -240,6 +250,18 @@ class MockRobot(RobotInterface):
         # see sim/sensors.py's own docstring for why that is a real gap,
         # not just a simplification, and why closing it is opt-in.
         self.sensor = sensor
+        # 3.247: the chassis on six sprung wheels over the floor's height
+        # (`sim/chassis_tilt.py`) and the IMU the board reads off it, through
+        # the same filter the car's host runs (`robot/attitude.py`). Noise is
+        # opt-in (`imu_noise`, or SIM_IMU_NOISE=1), as the distance sensor's is.
+        if imu_noise is None:
+            imu_noise = os.environ.get("SIM_IMU_NOISE", "") == "1"
+        self.chassis = ChassisTilt(body_params, seed=imu_seed, noise=bool(imu_noise))
+        self._terrain = Terrain(world, DEFAULT_CELL_M)
+        self._attitude = AttitudeEstimator()
+        self._imu_next = self.world.sim_time
+        self._speed_m_s = 0.0
+        self._imu_tick(self.world.sim_time)
 
     def load_house(self, world: GridWorld) -> None:
         """Put this body in another house, at its start (3.72's randomizer):
@@ -253,6 +275,44 @@ class MockRobot(RobotInterface):
         self._heading0 = world.heading_deg
         self._cmd_left_rad_s = self._cmd_right_rad_s = 0.0
         self._left_rad = self._right_rad = 0.0
+        self._terrain = Terrain(world, DEFAULT_CELL_M)
+        self.chassis.reset()
+        self._attitude = AttitudeEstimator()
+        self._imu_next = world.sim_time
+        self._speed_m_s = 0.0
+        self._imu_tick(world.sim_time)
+
+    # ---------- the chassis' attitude (3.247) ----------
+
+    def _ride(self, dt: float, speed_m_s: float) -> None:
+        """Let the chassis ride `dt` of motion at `speed_m_s`, then take the
+        IMU samples due by the end of it."""
+        w = self.world
+        self.chassis.step(dt, self._terrain, w.x * DEFAULT_CELL_M, w.y * DEFAULT_CELL_M,
+                          w.theta, speed_m_s)
+        self._speed_m_s = speed_m_s
+        self._imu_tick(w.sim_time + dt)
+
+    def _imu_tick(self, now: float) -> None:
+        while self._imu_next <= now + 1e-9:
+            self._attitude.update(self.imu_raw(), self._imu_next, self._speed_m_s)
+            self._imu_next += IMU_PERIOD_S
+
+    def imu_raw(self) -> dict:
+        """The IMU's reading now, as the board's raw counts (`ax`..`gz`):
+        what the fake board (`sim/fake_esp32.py`) puts in its frames."""
+        return raw_from_body(*self.chassis.imu_sample())
+
+    def get_attitude(self) -> dict:
+        """The chassis' pitch and roll from its IMU, as the car's host
+        computes them (3.247). Age on the simulator's clock."""
+        return self._attitude.reading(self.world.sim_time, IMU_STALE_S)
+
+    def com_xy_m(self) -> tuple:
+        """Ground truth for 3.247's sweeps: the centre of mass over the
+        floor, metres."""
+        w = self.world
+        return self.chassis.com_xy(w.x * DEFAULT_CELL_M, w.y * DEFAULT_CELL_M, w.theta)
 
     # ---------- wheels: the primitive everything else is built on (R0) ----------
     #
@@ -387,6 +447,8 @@ class MockRobot(RobotInterface):
             self._left_rad += (got_m - half) / WHEEL_RADIUS_M
             self._right_rad += (got_m + half) / WHEEL_RADIUS_M
 
+        # 3.247: the chassis rides the motion that happened.
+        self._ride(dt, moved_m / dt)
         # 3.30: the world's clock follows the robot's. AFTER the motion, so a
         # mover that hops lands where the next vet will see it, never under
         # a move that was vetted before it was there.
@@ -411,6 +473,7 @@ class MockRobot(RobotInterface):
         server's wheel loop calls this on idle ticks, so a person keeps
         walking while the robot waits. Moves nothing of the robot's."""
         if dt > 0:
+            self._ride(dt, 0.0)
             self.world.advance_time(dt)
 
     def advance(self, dt: float) -> None:

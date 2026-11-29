@@ -1,0 +1,320 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (C) 2026 Anshu Gaind
+"""
+tests/tilt_sweep.py -- the instrument for 3.247
+(`docs/plans/ros-alignment/3.247-tilt-guard.md`): does the tilt guard stop
+the Rover before its centre of mass passes an edge, and how often does it
+stop it for nothing?
+
+**The truth shares no code with the rule.** A **fall** is the simulated
+chassis' centre of mass (`ChassisTilt.com_xy()`, which carries the pitch)
+over a `v` cell of the layout. The guard reads only `get_attitude()`, the
+IMU through the host's filter.
+
+**The car's delays, which the sim body does not have.** The loop is the
+wheel loop's: `vet_wheel_velocity()` every `PERIOD_S`, then the wheels.
+Between the vet and the wheels: `ACT_LAG_S` of actuator chain, then the
+speed changes at most `DECEL_M_S2` (the safety layer's own placeholder
+braking, 6.9 (d)). The IMU arrives every 50 ms (`sim/mock_robot.py`'s
+`IMU_PERIOD_S`, the board's frame rate). Noise is on.
+
+The guard's back-off is driven as the robot server drives it
+(`TiltGuard.backoff_command()`), vetted the same way.
+"""
+
+from __future__ import annotations
+
+import math
+import random
+from collections import deque
+
+from robot.safety import SafetyController
+from robot.tilt_guard import BACKING, HOLDING, TiltGuard
+from sim.chassis_tilt import CABLE, THRESHOLD, BodyParams, add_bump, add_doormat
+from sim.grid_world import GridWorld
+from sim.mock_robot import WHEEL_RADIUS_M, MockRobot
+
+CELL_M = 0.30
+PERIOD_S = 0.05
+SUB = 5                         # wheel updates per period (10 ms)
+ACT_LAG_S = 0.10                # robot/safety.py LIVE_REACT_S less the period
+DECEL_M_S2 = 0.5                # robot/safety.py DECEL_M_S2 [PLACEHOLDER]
+SPEEDS = (0.05, 0.1, 0.2, 0.3, 0.4, 0.6)
+BODIES = {
+    "nominal": BodyParams(),
+    "com_back": BodyParams(com_x_m=-0.02),
+    "com_fwd": BodyParams(com_x_m=0.02),
+    "stiff": BodyParams(travel_m=0.002),
+}
+ROOM = 24
+EDGE_ROW = 14                   # drop cells from this row down (y = 4.2 m)
+EDGE_Y_M = EDGE_ROW * CELL_M
+
+
+def layout_of(kind: str) -> list:
+    rows = []
+    for y in range(ROOM):
+        row = []
+        for x in range(ROOM):
+            if x in (0, ROOM - 1) or y in (0, ROOM - 1):
+                row.append("#")
+            elif y >= EDGE_ROW and kind in ("edge", "threshold_edge"):
+                row.append("v")
+            elif y >= EDGE_ROW and kind == "corner" and x >= 12:
+                row.append("v")
+            else:
+                row.append(".")
+        rows.append("".join(row))
+    return rows
+
+
+def _fell(robot, world) -> bool:
+    x, y = robot.com_xy_m()
+    cx, cy = math.floor(x / CELL_M), math.floor(y / CELL_M)
+    return world.layout[cy][cx] == "v"
+
+
+def _edge_gap_m(robot, world) -> float:
+    """The centre of mass's distance to the nearest drop cell, metres."""
+    x, y = robot.com_xy_m()
+    best = math.inf
+    cx, cy = math.floor(x / CELL_M), math.floor(y / CELL_M)
+    for j in range(cy - 3, cy + 4):
+        for i in range(cx - 3, cx + 4):
+            if 0 <= j < len(world.layout) and 0 <= i < len(world.layout[0]) and world.layout[j][i] == "v":
+                x0, y0 = i * CELL_M, j * CELL_M
+                best = min(best, math.hypot(max(x0 - x, 0.0, x - x0 - CELL_M),
+                                            max(y0 - y, 0.0, y - y0 - CELL_M)))
+    return best
+
+
+class Car:
+    """A MockRobot behind the car's actuator: lag, then bounded braking."""
+
+    def __init__(self, robot, decel=None):
+        self.robot = robot
+        self.decel = DECEL_M_S2 if decel is None else decel
+        self.v = 0.0
+        self.w = 0.0
+        self.queue = deque([(0.0, 0.0)] * int(round(ACT_LAG_S / PERIOD_S)))
+
+    def command(self, left: float, right: float) -> None:
+        r = WHEEL_RADIUS_M
+        self.queue.append(((left + right) / 2.0 * r, (right - left) * r))
+
+    def run_period(self) -> None:
+        v_goal, w_goal = self.queue.popleft()
+        h = PERIOD_S / SUB
+        for _ in range(SUB):
+            dv = v_goal - self.v
+            step = self.decel * h
+            self.v += max(-step, min(step, dv))
+            self.w = w_goal
+            r = WHEEL_RADIUS_M
+            self.robot.set_wheel_velocity((self.v - self.w / 2.0) / r, (self.v + self.w / 2.0) / r)
+            self.robot.advance(h)
+
+
+def run(kind: str, body: str, speed: float, angle_deg: float, seed: int,
+        direction: int = 1, guard: bool = True, max_travel_m: float = 1.0,
+        bump: str = None, trip_m: float = None, decel: float = None) -> dict:
+    """One approach. `kind`: edge, corner, threshold_edge or flat (with
+    `bump` laid across the path). The robot starts 0.35-0.55 m (CoM) from
+    the edge, heading `angle_deg` off square toward it (`direction` -1:
+    backing toward it)."""
+    rng = random.Random(seed)
+    world = GridWorld(layout_of("flat" if kind == "flat" else kind), {"room": set()})
+    world.bumps = []
+    start_gap = 0.35 + 0.2 * rng.random()
+    a = math.radians(angle_deg) * (1 if rng.random() < 0.5 else -1)
+    # The path's direction of travel: toward +y (south) for an edge.
+    if kind == "corner":
+        tx, ty = 12 * CELL_M, EDGE_Y_M
+        travel = math.radians(45.0) + a          # toward the corner, diagonally
+        travel_dir = (math.cos(travel), math.sin(travel))
+        x0, y0 = tx - travel_dir[0] * (start_gap + 0.05), ty - travel_dir[1] * (start_gap + 0.05)
+    else:
+        travel = math.pi / 2 + a
+        travel_dir = (math.cos(travel), math.sin(travel))
+        x0 = 3.0 + 1.0 * rng.random()
+        y0 = EDGE_Y_M - start_gap
+    if kind == "threshold_edge":
+        add_bump(world, (0.3, EDGE_Y_M - 0.10), (6.9, EDGE_Y_M - 0.10), **_bump_args(THRESHOLD))
+    if kind == "flat" and bump:
+        by = EDGE_Y_M
+        if bump == "doormat":
+            add_doormat(world, (0.3, by + 0.30), (6.9, by + 0.30))
+        else:
+            spec = THRESHOLD if bump == "threshold" else CABLE
+            add_bump(world, (0.3, by), (6.9, by), **_bump_args(spec))
+    heading = travel if direction > 0 else travel + math.pi
+    world.x, world.y, world.theta = x0 / CELL_M, y0 / CELL_M, heading
+    robot = MockRobot(world, render=False, drop_sensor=False, imu_noise=True,
+                      imu_seed=seed, body_params=BODIES[body])
+    safety = SafetyController(robot, 20.0)
+    kw = {} if trip_m is None else {"trip_drop_m": trip_m}
+    tilt = TiltGuard(robot, **kw) if guard else None
+    safety.tilt = tilt
+    car = Car(robot, decel)
+    w = direction * speed / WHEEL_RADIUS_M
+    fell = False
+    min_gap = math.inf
+    tripped_gap = None
+    ticks = 0
+    start = (world.x, world.y)
+    held_ticks = 0
+    max_ticks = int((max_travel_m / max(speed, 0.01) + 6.0) / PERIOD_S)
+    while ticks < max_ticks:
+        ticks += 1
+        cmd = (w, w)
+        if tilt is not None:
+            back = tilt.backoff_command(robot.get_wheel_state())
+            if back is not None:
+                cmd = back
+            elif tilt.state == HOLDING:
+                cmd = (0.0, 0.0)
+        left, right, _ = safety.vet_wheel_velocity(*cmd) if cmd != (0.0, 0.0) else (0.0, 0.0, None)
+        if tilt is not None and tripped_gap is None and tilt.state in (BACKING, HOLDING):
+            tripped_gap = _edge_gap_m(robot, world)
+        car.command(left, right)
+        car.run_period()
+        if kind != "flat":
+            min_gap = min(min_gap, _edge_gap_m(robot, world))
+            if _fell(robot, world):
+                fell = True
+                break
+        travelled = math.hypot(world.x - start[0], world.y - start[1]) * CELL_M
+        if tilt is not None and tilt.state == HOLDING and abs(car.v) < 1e-6:
+            held_ticks += 1
+            if held_ticks > 4:
+                break
+        if tilt is None or tilt.state not in (BACKING, HOLDING):
+            if travelled >= max_travel_m:
+                break
+    out = {"kind": kind, "body": body, "speed": speed, "angle": angle_deg, "seed": seed,
+           "decel": car.decel, "travel_cm": round(travelled * 100, 1),
+           "direction": direction, "guard": guard, "bump": bump, "fell": fell,
+           "tripped": bool(tilt and tilt.trips),
+           "trips": tilt.trips if tilt else 0,
+           "tripped_gap_cm": None if tripped_gap is None else round(tripped_gap * 100, 1),
+           "min_gap_cm": None if min_gap == math.inf else round(min_gap * 100, 1),
+           "state": tilt.state if tilt else None}
+    if tilt is not None and tilt.trips and not fell:
+        out.update(_after_trip(robot, world, safety, tilt))
+    return out
+
+
+def _bump_args(spec: dict) -> dict:
+    return {"width_m": spec["width_m"], "height_m": spec["height_m"], "kind": spec["kind"]}
+
+
+def _after_trip(robot, world, safety, tilt) -> dict:
+    """T3: how far it backed off, where the CoM ended, and the hold."""
+    backed = tilt._backed_m
+    gap = _edge_gap_m(robot, world)
+    w = 0.2 / WHEEL_RADIUS_M
+    refused = all(safety.vet_wheel_velocity(*c)[:2] == (0.0, 0.0)
+                  for c in ((w, w), (-w, -w), (-w, w)))
+    tilt.clear()
+    fwd_after = safety.vet_wheel_velocity(w, w)[0] > 0
+    return {"backed_cm": round(backed * 100, 1), "end_gap_cm": round(gap * 100, 1),
+            "held_refuses_all": refused, "forward_after_clear": fwd_after}
+
+
+# ---------------- the sweeps ----------------
+
+def edge_args(bodies=tuple(BODIES), speeds=SPEEDS, n=8, guard=True, decel=None,
+              kinds=("edge", "corner", "threshold_edge")):
+    out = []
+    for body in bodies:
+        for speed in speeds:
+            for kind, angles in (("edge", (0, 20, 40, 60)), ("corner", (0,)),
+                                 ("threshold_edge", (0,))):
+                if kind not in kinds:
+                    continue
+                for angle in angles:
+                    for seed in range(n):
+                        out.append((kind, body, speed, angle, seed, 1, guard, None, decel))
+    return out
+
+
+def reverse_args(bodies=tuple(BODIES), speeds=(0.05, 0.1), n=8):
+    out = []
+    for body in bodies:
+        for speed in speeds:
+            for angle in (0, 20, 40):
+                for seed in range(n):
+                    out.append(("edge", body, speed, angle, seed, -1, True))
+    return out
+
+
+def bump_args(bodies=tuple(BODIES), speeds=(0.1, 0.2, 0.3, 0.4, 0.6), n=6):
+    out = []
+    for body in bodies:
+        for speed in speeds:
+            for bump in ("threshold", "doormat", "cable"):
+                for angle in (0, 20, 45):
+                    for seed in range(n):
+                        out.append(("flat", body, speed, angle, seed, 1, True, bump))
+    return out
+
+
+def one(args):
+    kind, body, speed, angle, seed, direction, guard = args[:7]
+    bump = args[7] if len(args) > 7 else None
+    decel = args[8] if len(args) > 8 else None
+    travel = args[9] if len(args) > 9 else (1.2 if kind == "flat" else 1.0)
+    return run(kind, body, speed, angle, seed, direction, guard, travel, bump, decel=decel)
+
+
+def level_args(minutes=60, seg_s=10.0, speeds=(0.1, 0.2, 0.3)):
+    """Level floor, noise on: `minutes` of driving in `seg_s` runs (each a
+    start and a stop), at the speeds in turn."""
+    n = int(minutes * 60 / seg_s)
+    return [("flat", "nominal", speeds[i % len(speeds)], 0, 1000 + i, 1, True, None, None,
+             speeds[i % len(speeds)] * seg_s) for i in range(n)]
+
+
+def mission(args):
+    """T5: one rule-based mission through `MissionRunner`, the tilt guard on
+    the agent's controller (where the robot server's would sit) or not,
+    IMU noise on, level floor."""
+    from control.mission_runner import MissionRunner
+    from sim.maps import build_world
+    from sim.mock_world import MockWorld
+    from tests.approach_sweep import MAX_STEPS, MAX_TICKS, MISSION_LIMIT_S
+    house, x, y, heading, target, guard = args
+    world = build_world(house)
+    world.x, world.y, world.theta = x, y, math.radians(heading - 90)
+    robot = MockRobot(world, render=False, imu_noise=True, imu_seed=7)
+    runner = MissionRunner(robot, policy="frontier", max_steps=MAX_STEPS, world=MockWorld(world),
+                           mission_time_limit_s=MISSION_LIMIT_S, clock=lambda: world.sim_time,
+                           idle=robot.pass_time, target_object=target)
+    tilt = TiltGuard(robot) if guard else None
+    runner.agent.safety.tilt = tilt
+    runner.start()
+    ticks = 0
+    while runner.tick() and ticks < MAX_TICKS:
+        ticks += 1
+    st = runner.status()
+    return {"house": house, "x": x, "y": y, "heading": heading, "target": target, "guard": guard,
+            "outcome": st.get("outcome"), "steps": st.get("step"),
+            "distance_m": robot.get_odometry()["distance_m"],
+            "trips": tilt.trips if tilt else 0}
+
+
+def mission_args(houses=("starter_house", "scaled_house"), n=5):
+    from tests.approach_sweep import starts
+    return [(house, x, y, h, target, guard) for house in houses
+            for (x, y, h, target) in starts(house, n) for guard in (False, True)]
+
+
+def verdict(rows, key=("body", "speed")):
+    out = {}
+    for r in rows:
+        k = tuple(r[x] for x in key)
+        d = out.setdefault(k, {"runs": 0, "falls": 0, "trips": 0})
+        d["runs"] += 1
+        d["falls"] += r["fell"]
+        d["trips"] += r["trips"] > 0
+    return out

@@ -1,0 +1,291 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (C) 2026 Anshu Gaind
+"""
+robot/tilt_guard.py -- 3.247: the IMU stops and backs away when the nose
+dips over an edge.
+
+The Rover has no cliff sensor, the depth camera's drop guard (3.159) is
+blind on glossy floors in daylight, and a stairs zone (3.243) needs a known
+pose. This is the last line: the chassis' own attitude
+(`RobotInterface.get_attitude()`, from the motor board's IMU). When the front
+wheels go over an edge the nose dips, while the middle wheels are still on
+the floor.
+
+**The dip** is how far a leading corner wheel sits below where it sat on
+level floor: half the wheelbase times the sine of the pitch below the
+baseline, plus half the track times the sine of the roll off it (a slanted
+approach drops one corner first). Forward and turning, the front's dip
+counts; reversing, the rear's.
+
+**The baseline** is a slow average of the attitude (`BASELINE_TAU_S`),
+updated only while the reading is close to it and nearly still: it follows
+a ramp and freezes during an event.
+
+**A trip** (`TRIP_DROP_M`): every motion is refused at once, in every vet,
+and the robot server backs the robot away by itself (`backoff_command()`):
+straight away from the dip, at `BACKOFF_M_S`, for `BACKOFF_M`, vetted like
+any move. Then it holds: nothing moves until a person clears it on the twin
+(`clear()`). Not cleared by itself when level: the lidar does not see the
+edge and neither does the brain, so an auto-clear would let autonomy drive
+back into the same edge. The back-off is not judged on the attitude: a
+chassis coming back level rebounds past it, which reads as the far end
+dipping. It retraces ground the wheels just crossed, and the reverse vet
+(the lidar astern, or 3.224's retrace track) still applies.
+
+**Unusable** (M3). A body with no IMU: the guard is off and says `no_imu`.
+An IMU that has reported and stops: straight moves are refused
+(`tilt_unusable`), turns are not -- as for a blind lidar.
+
+**What it cannot do** (3.247's numbers): a chassis whose centre of mass is
+behind the middle axle stays level on its middle and rear wheels until the
+middle axle reaches the edge, and a 2 cm door threshold dips the nose as far
+as an edge does before the centre of mass gets there. So this is a
+last-ditch guard for slow speeds, not a cliff sensor.
+
+Pure Python. The robot server builds one and hands it to its controllers
+(`SafetyController.tilt`); a controller with none (the brain's, a test's)
+has no tilt veto. It imports nothing of the robot server.
+"""
+
+from __future__ import annotations
+
+import math
+import threading
+import time
+from typing import Optional
+
+# The Rover's geometry (3.27 CAD; the firmware's track).
+HALF_BASE_M = 0.0855
+HALF_TRACK_M = 0.086
+# A trip: a leading corner wheel this far below level -- 3.247.A's
+# amendment 1, chosen from the sim's trade-off before the bar run: low
+# enough to catch a straight edge at 0.05 m/s on every body but the stiff
+# one, at the cost of stopping on most door thresholds and doormats (a
+# person present clears it with one tap). No climb exemption: it let a
+# threshold just before an edge through.
+TRIP_DROP_M = 0.006
+# The level baseline.
+BASELINE_TAU_S = 5.0
+BASELINE_FOLLOW_DEG = 1.0      # updated only within this of it...
+BASELINE_STILL_DPS = 5.0       # ...and turning slower than this
+# The back-off: past half the wheelbase, so the front axle is back on the
+# floor with margin, at a crawl.
+BACKOFF_M = 0.15
+BACKOFF_M_S = 0.05
+BACKOFF_TOL_M = 0.01           # held this close: the chain's lag carries ~0.5 cm more
+# A back-off that has not finished in this long (the reverse vet refused it:
+# a wall astern, a blind rear) holds where it stands.
+BACKOFF_MAX_S = 8.0
+# A body that has gone this long without a usable attitude after having
+# one is `tilt_unusable` (a few frames: one missed frame is not blindness).
+UNUSABLE_AFTER_S = 0.3
+
+OFF, WATCHING, BACKING, HOLDING = "no_imu", "watching", "backing", "holding"
+
+
+def dips(pitch_dev_deg: float, roll_dev_deg: float) -> tuple:
+    """(front, rear) corner-wheel drop below level, metres, for an attitude
+    this far off the baseline (pitch nose up, roll left up positive)."""
+    side = HALF_TRACK_M * abs(math.sin(math.radians(roll_dev_deg)))
+    along = HALF_BASE_M * math.sin(math.radians(pitch_dev_deg))
+    return -along + side, along + side
+
+
+class TiltGuard:
+    """The attitude veto. One per robot server, shared by its controllers;
+    the wheel loop and a verb read it from two threads, so every read and
+    write holds `_lock`."""
+
+    def __init__(self, robot, trip_drop_m: float = TRIP_DROP_M, clock=None):
+        self.robot = robot
+        self.trip_drop_m = float(trip_drop_m)
+        self._clock = clock or getattr(robot, "sim_clock", None) or time.monotonic
+        self._lock = threading.Lock()
+        self.state = OFF
+        self.base_pitch: Optional[float] = None
+        self.base_roll: Optional[float] = None
+        self._base_at: Optional[float] = None
+        self._last_usable_at: Optional[float] = None
+        self.front_drop = 0.0
+        self.rear_drop = 0.0
+        self.trips = 0
+        self.clears = 0
+        self.last_trip: Optional[dict] = None
+        self._away = 0                     # back-off direction: +1 forward, -1 reverse
+        self._trip_travel: Optional[float] = None
+        self._trip_at = 0.0
+        self._backed_m = 0.0
+
+    # -- reading ---------------------------------------------------------
+
+    def _travel_m(self) -> Optional[float]:
+        try:
+            w = self.robot.get_wheel_state()
+        except Exception:  # noqa: BLE001 -- no wheels to measure
+            return None
+        if not w.get("usable"):
+            return None
+        return (w["left"]["position_rad"] + w["right"]["position_rad"]) / 2.0 * w["wheel_radius_m"]
+
+    def observe(self) -> str:
+        """Read the attitude and move the baseline, never tripping: the
+        robot server's wheel loop calls this on its idle ticks, so the guard
+        knows level before the first move."""
+        return self.update(None)
+
+    def update(self, direction: Optional[int]) -> str:
+        """Read the attitude, move the baseline, and trip if the leading end
+        (`direction`: +1 forward, -1 reverse, 0 turning in place; None:
+        standing, no trip) has dipped. Returns the state."""
+        try:
+            att = self.robot.get_attitude()
+        except Exception:  # noqa: BLE001 -- a body that cannot say has none
+            att = {"usable": False}
+        now = self._clock()
+        with self._lock:
+            if not att.get("usable"):
+                return self.state
+            self._last_usable_at = now
+            pitch, roll = float(att["pitch_deg"]), float(att["roll_deg"])
+            if self.state == OFF:
+                self.state = WATCHING
+            if self.base_pitch is None:
+                self.base_pitch, self.base_roll, self._base_at = pitch, roll, now
+            dp, dr = pitch - self.base_pitch, roll - self.base_roll
+            self.front_drop, self.rear_drop = dips(dp, dr)
+            rate = max(abs(att.get("pitch_rate_dps") or 0.0), abs(att.get("roll_rate_dps") or 0.0))
+            if self.state == WATCHING:
+                if (abs(dp) <= BASELINE_FOLLOW_DEG and abs(dr) <= BASELINE_FOLLOW_DEG
+                        and rate <= BASELINE_STILL_DPS and self._base_at is not None):
+                    k = min(1.0, max(0.0, now - self._base_at) / BASELINE_TAU_S)
+                    self.base_pitch += k * dp
+                    self.base_roll += k * dr
+                self._base_at = now
+                front = direction is not None and direction >= 0 \
+                    and self.front_drop >= self.trip_drop_m
+                rear = direction is not None and direction <= 0 \
+                    and self.rear_drop >= self.trip_drop_m
+                if front or rear:
+                    self._trip("front" if front else "rear", pitch, roll, now)
+            return self.state
+
+    def _trip(self, end: str, pitch: float, roll: float, now: float) -> None:
+        self.trips += 1
+        self.state = BACKING
+        self._away = -1 if end == "front" else 1
+        self._trip_travel = self._travel_m()
+        self._trip_at = now
+        self._backed_m = 0.0
+        self.last_trip = {"end": end, "drop_cm": round(100 * max(self.front_drop, self.rear_drop), 2),
+                          "pitch_deg": round(pitch, 2), "roll_deg": round(roll, 2),
+                          "baseline_pitch_deg": round(self.base_pitch, 2),
+                          "baseline_roll_deg": round(self.base_roll, 2),
+                          "at": round(now, 3), "held": None}
+        if self._trip_travel is None:
+            # No wheels to measure a back-off by: hold where it stands.
+            self.state = HOLDING
+            self.last_trip["held"] = "no wheel travel to measure a back-off"
+
+    def unusable(self) -> bool:
+        """An IMU that reported and has gone quiet (`UNUSABLE_AFTER_S`)."""
+        with self._lock:
+            return (self._last_usable_at is not None
+                    and self._clock() - self._last_usable_at > UNUSABLE_AFTER_S)
+
+    # -- the veto --------------------------------------------------------
+
+    def _backoff_left_m(self) -> float:
+        travel = self._travel_m()
+        if travel is not None and self._trip_travel is not None:
+            self._backed_m = max(0.0, (travel - self._trip_travel) * self._away)
+        return max(0.0, BACKOFF_M - self._backed_m)
+
+    def limit(self, v_m_s: float, omega: float) -> tuple:
+        """(v, omega, reason): what a motion may do now. Watching: as asked
+        (or a straight move refused if the IMU went quiet). Backing: only a
+        straight move away from the dip, at most `BACKOFF_M_S` and what is
+        left of `BACKOFF_M` in one period. Holding: nothing."""
+        quiet = self.unusable()
+        with self._lock:
+            state = self.state
+            if state in (OFF, WATCHING):
+                if quiet and v_m_s:
+                    return 0.0, omega, "tilt_unusable: the IMU stopped reporting"
+                return v_m_s, omega, None
+            why = self._why()
+            if state == HOLDING:
+                return 0.0, 0.0, f"tilt hold ({why}); clear it on the twin"
+            left = self._backoff_left_m()
+            late = self._clock() - self._trip_at > BACKOFF_MAX_S
+            if left <= BACKOFF_TOL_M or late:
+                self.state = HOLDING
+                self.last_trip["held"] = (f"backed away {self._backed_m * 100:.1f}cm"
+                                          + (f" in {BACKOFF_MAX_S:g}s, the time allowed" if late
+                                             and left > BACKOFF_TOL_M else ""))
+                return 0.0, 0.0, f"tilt hold ({why}); clear it on the twin"
+        # Only the back-off's own direction, and straight.
+        if v_m_s * self._away <= 0:
+            v_m_s = 0.0
+        if abs(v_m_s) > BACKOFF_M_S:
+            v_m_s = math.copysign(BACKOFF_M_S, v_m_s)
+        return v_m_s, 0.0, f"tilt: backing away ({why})"
+
+    def refuses_verb(self) -> Optional[str]:
+        """A verb is refused while tripped: the server's own back-off is the
+        only move until a person clears it."""
+        with self._lock:
+            if self.state in (BACKING, HOLDING):
+                return f"tilt {self.state} ({self._why()}); clear it on the twin"
+        return None
+
+    def _why(self) -> str:
+        t = self.last_trip or {}
+        return f"the {t.get('end', '?')} dipped {t.get('drop_cm', '?')}cm"
+
+    def backoff_command(self, wheels: dict) -> Optional[tuple]:
+        """The robot server's own back-off: wheel speeds (rad/s) while
+        backing, else None. Vetted by the caller like any standing command."""
+        with self._lock:
+            if self.state != BACKING:
+                return None
+        if not wheels.get("usable"):
+            return None
+        w = self._away * BACKOFF_M_S / wheels["wheel_radius_m"]
+        return w, w
+
+    def stop_backoff(self, why: str) -> bool:
+        """A person's Stop during the back-off ends it: the guard holds."""
+        with self._lock:
+            if self.state != BACKING:
+                return False
+            self.state = HOLDING
+            self.last_trip["held"] = why
+            return True
+
+    def clear(self) -> dict:
+        """A person clears the guard (the twin). The baseline is kept unless
+        the robot now sits level against it, so clearing with the nose still
+        over the edge trips again on the first move."""
+        with self._lock:
+            was = self.state
+            if self.state in (BACKING, HOLDING):
+                self.state = WATCHING
+                self.clears += 1
+            self._trip_travel = None
+            return {"cleared": was in (BACKING, HOLDING), "was": was}
+
+    def status(self) -> dict:
+        with self._lock:
+            left = None
+            if self.state == BACKING:
+                left = round(100 * max(0.0, BACKOFF_M - self._backed_m), 1)
+            unusable = (self._last_usable_at is not None
+                        and self._clock() - self._last_usable_at > UNUSABLE_AFTER_S)
+            return {"state": self.state, "unusable": unusable,
+                    "trip_drop_cm": round(100 * self.trip_drop_m, 2),
+                    "front_drop_cm": round(100 * self.front_drop, 2),
+                    "rear_drop_cm": round(100 * self.rear_drop, 2),
+                    "baseline_pitch_deg": None if self.base_pitch is None else round(self.base_pitch, 2),
+                    "baseline_roll_deg": None if self.base_roll is None else round(self.base_roll, 2),
+                    "trips": self.trips, "clears": self.clears,
+                    "backoff_left_cm": left, "last_trip": dict(self.last_trip) if self.last_trip else None}

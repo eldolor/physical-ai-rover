@@ -57,6 +57,7 @@ within range, never "unknown".
 | `drop_pivot_blocked(omega)` | `drop_pivot_edge` or None | 3.159 (B2, B3, amendments 3-4): a turn that shrinks the chassis outline's gap to a remembered lip and ends it under `PIVOT_GAP_CM` (8 cm), looked at in 5-degree steps out to the larger of 5 degrees and `PIVOT_HORIZON_S` (0.1 s) of the turn. The gap is measured to the lip's line (each edge cell keeps where its ray ended; samples within `LIP_LINK_CM`, 10 cm, are one lip, joined by segments), lip by lip, so a lip the turn opens, or one already inside the outline, never excuses another it closes; a turn that opens every gap, or keeps it at 8 cm or more, is never refused. `drop_unusable` once on with no pose. Unseen floor does not refuse a turn (a corner swings 5.6 cm at most). Outside `pivot_scale()`, whose answers `tests/pivot_reference.py` freezes; `vet_wheel_velocity()` zeroes omega on it, `run_verb()` refuses the step. Off (None) until the memory is active |
 | `stairs_clearance(direction)` | `stairs zone <id>` (`, pose stale`/`, pose lost`), `stairs_clear`, `stairs_no_pose`, `stairs_not_current`, `stairs_none`, `stairs near, and the robot has lost where it is` (`unplaced`), `stairs file damaged: ...`, `stairs guard failed`, `no_stairs` | 3.243 (`robot/stairs_guard.py`; the robot server sets `safety.stairs` on both controllers, a controller without one answers `no_stairs`). The outline (`FOOTPRINT_*`, copied as `LENGTH_M`/`WIDTH_M`, pinned equal) at the pose is followed straight ahead or astern (steps of `distance - grow`, at least `MIN_STEP_M` 5 mm, out to `HORIZON_M` 1.2 m, the crossing halved 12 times) to where it comes within `grow` of a stairs zone's rectangle: the clearance is that travel + `CREEP_MARGIN_CM`, so a creep may reach the line and a full move stops its bar less 3 cm short. Already within `grow` and the move closing (or, over the zone itself, the centre going in): 0.0. Moving away: None. `grow` is `STAIRS_MARGIN_M` (0.15 m) while `armed`, `STALE_REACH_M` (1.0 m) + `DRIFT_PER_M` (0.10) x the wheels' travel since the last good pose while `stale` (no usable pose on the zones' map for `POSE_FRESH_S`, 1.0 s) or `lost` (the pose unusable or naming no saved map). The pose is `refresh()`'s (the robot server's `stairs-pose` thread, every `REFRESH_S` 0.2 s, only while a saved map has stairs; refreshes and `set_zones` serialised): the wheels are read first, then the pose (`RosWorld.get_pose_aged()` where the world has it), placed at its `age_s` from a `HISTORY_N` wheel history and dead-reckoned by the wheels' positions at every ask (midpoint heading; compass heading falls with CCW yaw). Readings older than the last integrated are ignored; the history is kept by time (`HISTORY_S`), and a pose older than it counts stale. A wheel step over `JUMP_M` (0.5 m) or `JUMP_DEG` (90°) (never the catch-up from a pose's age), or `LOST_TRAVEL_MAX_M` (10 m) dead-reckoned while stale or lost, drops the estimate: `unplaced`, every translation 0.0 until a pose places it again, turns allowed. Past `MAX_STEPS` a golden search finds the convex minimum, so a slide clear of the line stays clear. A straight move is followed at most `MAX_STEPS` (48), then the travel so far is the answer. With no stairs loaded a vet does no I/O. The stairs reading is put beside the others after `_aged()` (its position is already now). `no_pose` / `not_current` refuse nothing (D4: the twin says so). A file that cannot be read refuses every translation on its map (0.0) until a set is sent again. A guard that raises answers 0.0: a veto never fails open |
 | `stairs_pivot_blocked(omega, exact)` | `stairs_pivot: ...` or None | 3.243: a turn whose look-ahead (`pivot_blocked()`'s: `PIVOT_LOOKAHEAD_S`, at least `PIVOT_MIN_LOOKAHEAD_DEG` unless `exact`) ends the outline within `grow` of a stairs zone and closer than now. Turning away, or a turn that keeps the gap, is never refused. Outside `pivot_scale()` (frozen by `tests/pivot_reference.py`): `vet_wheel_velocity()` zeroes omega on it, `run_verb()` refuses the step (`exact`, the step itself) |
+| `_tilt_limit(v, omega)` / `tilt_refusal(action)` | `(v, omega, reason)` / reason or None; reasons `tilt: backing away (...)`, `tilt hold (...); clear it on the twin`, `tilt backing (...)`, `tilt_unusable: the IMU stopped reporting`, `tilt guard failed` | 3.247 (`robot/tilt_guard.py`; the robot server sets `safety.tilt` on both controllers, one shared guard; a controller without one has no tilt veto). Asked FIRST in `vet_wheel_velocity()` (what it allows is vetted by everything after it), at the start of `_check_and_execute()` for a motion verb, and in `run_verb()`'s per-period limit, so a dip mid-verb ends it. See "The tilt guard" below. A guard that raises answers 0: never fails open |
 
 **Aged readings** (`_aged(result, direction)`, `PLAN-ros-alignment.md`
 3.36). The look-ahead (3.24 G2) stops a move AT the line only if the
@@ -207,6 +208,43 @@ the Jetson's figure is B3's, open.
   revolution's last point (`capture_unix + 0.05 s`); feed each revolution
   once (a repeat `capture_unix` is ignored); pass the driver's real period
   as `revolution_s` when it is known.
+
+### The tilt guard (3.247)
+
+`robot/tilt_guard.py`, from the body's attitude (`get_attitude()`: the
+motor board's IMU on the car, the sprung chassis in the sim).
+
+* **The dip:** a leading corner wheel's drop below level, `HALF_BASE_M`
+  (0.0855) x sin(pitch below the baseline) + `HALF_TRACK_M` (0.086) x
+  |sin(roll off it)|; the front's forward and turning, the rear's reversing.
+* **The baseline:** a `BASELINE_TAU_S` (5 s) average, moved only within
+  `BASELINE_FOLLOW_DEG` (1 deg) of it and below `BASELINE_STILL_DPS`
+  (5 deg/s). The wheel loop's idle ticks feed it (`observe()`, never a trip),
+  so it knows level before the first move.
+* **Trip** at `TRIP_DROP_M` (0.6 cm, 3.247.A amendment 1) on the leading
+  end: state `backing`. Every vet then refuses all but a straight move away
+  from the dip at up to `BACKOFF_M_S` (0.05 m/s), turns included; a verb is
+  refused outright. The robot server's wheel loop drives the back-off itself
+  (`backoff_command()`, vetted like any standing command, feeding the
+  watchdog), and `/wheels` from anyone else is refused `tilt` while it runs
+  (ROS's posts answered quietly). After `BACKOFF_M` (0.15 m, within
+  `BACKOFF_TOL_M` 1 cm), or `BACKOFF_MAX_S` (8 s: a refused reverse), it
+  `holding`s: nothing moves. A person's Stop during the back-off holds at
+  once.
+* **Latch:** `POST /safety/tilt/clear`, a person's rank only (403
+  otherwise), back to `watching`. Never cleared by itself (the lidar and the
+  brain do not see the edge; an auto-clear would drive back into it).
+* **Unusable:** no IMU ever, `no_imu` and off; an IMU that reported and
+  has been quiet `UNUSABLE_AFTER_S` (0.3 s), straight moves refused while
+  `watching` (turns not), and a tripped guard stays tripped.
+* **Not judged on the attitude during the back-off:** a chassis coming
+  back level rebounds past it, which read as the far end dipping.
+* `/health` carries `tilt` (`status()`): `state`, `unusable`,
+  `trip_drop_cm`, `front_drop_cm`, `rear_drop_cm`, the baseline, `trips`,
+  `clears`, `backoff_left_cm`, `last_trip`.
+* **What it can do** (3.247's numbers, `evaluations/tilt-3247/`): see the
+  section file. In short, a last-ditch guard at walking-pace-or-less speeds,
+  which stops for most door thresholds and doormats too.
 
 ### Driving without a lidar
 
@@ -651,6 +689,7 @@ recorded as such (3.27 did this for `PIVOT_MARGIN_CM`).
 | `tests/test_speed_clearance.py` (15) | 3.44: today's speeds keep 20 cm; the creep margin only when asked; an unasked 0.02 m/s twist and a look-ahead-slowed verb stop at 20 cm; creep sweep samples (verb instant and lidar-timed, wheel loop) never within 2 cm, and the instrument fails with no margin; 0.4/0.5 m/s sweeps; the scan hint covers the top speed's bar |
 | `tests/test_drop_guard_3159.py` (45) | 3.159: a stairwell ahead stops the robot >= 15 cm short at 0.1-0.6 m/s with the rule and makes it fall without; reverse toward floor never seen is refused, over driven floor allowed; an unusable block is never clear; a pivot carrying a corner onto an edge is refused and the other way is not; a grid with no `drop` block answers exactly as before; the sim's block is the floor seen and what ended it; a pinned sample of the sweeps; the review fixes (no pose refuses, an edge outlives a thing's end, a centre-line thing hides no edge, each controller's own margin, no extra grid astern without a drop, a fast turn looked at over 0.1 s, a first turn switches the guard on, an arc with a blind lidar folds its own frame, a missing first frame does not spend the probe). `tests/drop_sweep.py` is the sweeps' instrument (ground truth: a fall is the centre over a `v` cell) |
 | `tests/test_drop_guard_3222.py` (10) | 3.222 amendment 7: a block without per-zone reach folds the memory a block carrying the block's own reach does; a wedge column is judged at its own near and its gap filled (at rest room past the bar), the same wedge without its own near breaks the ring; a wedge past `WEDGE_CM` inside the corridor fails the ring; a block that sees no floor never passes it; columns past the image beside the corridor do not break it; a real edge at a wedge column's own near does; floor to a zone's own far is all it claims; floor remembered past an unreturned run is forgotten |
+| `tests/test_tilt_guard.py` | 3.247: the attitude from raw counts (round trip, a still tilt within 0.5 deg, braking not read as a lift, the gyro carrying a fast dip, no gravity and stale unusable); the sim chassis (level, a book under the rear, an edge, settled at rest); the guard (the dip, front and rear trips, backing then holding, the time limit, a person's Stop, no IMU and a quiet one, the baseline on a ramp); the safety paths (`vet_wheel_velocity`, verbs refused, a dip mid-verb, no guard no change); the fake board through `HardwareRobot` within 0.5 deg; through the robot server (red first with the guard unhooked) `/action` from the brain and the D-pad, `/wheels` from the D-pad and nav2, and the wheel loop's trip, back-off, hold and clear; the sweep's record. `tests/tilt_sweep.py` is the instrument; `tests/test_ui_tilt.py` the twin's banner |
 | `tests/test_stairs_guard.py` (30) | 3.243: the geometry (travel to the line ahead, astern and away; deeper over the zone refused; a turn closing on the line); the states (`none`, `no_pose`, `armed`, `stale`, `lost`, `not_current`); dead reckoning between reads; a stale pose refuses toward within 1.0 m and lets away; kept per map across a new guard, a set without stairs removing the file, a damaged file refusing; never in git, on no upload path; a stairs zone kept by the brain and never left out for the dock. Through the robot server (red first with the guard unhooked): `/action` from the brain and the D-pad, `/wheels` from the D-pad and nav2, and the 20 Hz loop's re-vet of a standing command, each stopped at the line; a restarted server with no brain arms from its own file; an area is still no veto. The sweep's record (`evaluations/stairs-3243/summary.json`) and a slice re-run. `tests/stairs_sweep.py` is the instrument (ground truth: `scaled_house_stairs`' stairwell and the URDF outline, the drop guard off) |
 | `tests/test_mission_guarded_verbs.py` (3) | 3.32: in-process missions use guarded verbs through `_HaltGate` |
 | `tests/test_wheels_command.py` (8) | R2b's six criteria plus the zero-heartbeat rules |

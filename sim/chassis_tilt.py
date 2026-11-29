@@ -1,0 +1,410 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (C) 2026 Anshu Gaind
+"""
+sim/chassis_tilt.py -- 3.247: how the Rover's chassis sits on the floor.
+
+Until 3.247 the simulated body was a point on a flat plane: it could roll
+its centre over a stairwell (`CELL_DROP`) and stay level. This gives it a
+**rigid chassis on six sprung wheels**, so the nose dips when the front
+wheels lose the floor and lifts when they climb a doormat, and so the IMU
+the Rover carries (on its motor board) has something true to read.
+
+* **Geometry** (`[CAD]`, 3.27; the firmware's track): six wheels of radius
+  0.04 m at x = +0.0855, 0, -0.0855 m (front, middle, rear) and y =
+  +/-0.086 m; the belly plate at `belly_z` over the URDF's 0.253 x 0.231 m
+  outline.
+* **What is integrated:** heave, pitch and roll of the centre of mass, at
+  `SUBSTEP_S`. The horizontal motion is the sim body's own kinematics
+  (`sim/mock_robot.py`), unchanged: this rides on it.
+* **The contacts.** Each wheel is a disc against the floor under it,
+  sampled across the disc, so a wheel rolls over a corner and drops off an
+  edge only when its hub passes it. A wheel pushes up through a spring with
+  `travel_m` of droop and as much bump travel, then a stiff stop; it never
+  pulls. The belly is three lines (both sides and the centre) of points
+  every 1 cm, stiff, frictionless: what the chassis rests on when it
+  high-centres on an edge.
+* **The floor's height** (`terrain_height()`): 0 on floor, `-DROP_DEPTH_M`
+  over a `v` cell (a stair), plus any bump strips laid on the world
+  (`world.bumps`, `add_bump()`): a door threshold, a doormat's lips and top,
+  a cable.
+* **The IMU** (`imu_sample()`): the specific force (gravity and the body's
+  own acceleration) and the rotation rate, in the body's axes, with noise --
+  what the board's ICM-20948 reads. `robot/attitude.py`'s `raw_from_body()`
+  turns it into the frame's integer counts.
+
+**Placeholders** (each `[PLACEHOLDER]` below is a Rover measurement, 3.247
+step B): the mass, the centre of mass, the suspension's travel, the belly
+clearance and the IMU's noise. The centre of mass's x decides most of the
+result: ahead of the middle axle, the nose dips as soon as the front wheels
+lose the floor; behind it, the chassis stays level on the middle and rear
+wheels until the middle axle reaches the edge.
+
+Pure Python, deterministic for a seed. Flat floor takes a fast path (no
+sampling), so a house with no drop and no bump costs almost nothing.
+"""
+
+from __future__ import annotations
+
+import math
+import random
+from dataclasses import dataclass, field
+from typing import Optional
+
+G = 9.80665
+CELL_DROP = "v"
+# A stair's rise and more: deep enough that a wheel over it finds nothing.
+DROP_DEPTH_M = 0.20
+SUBSTEP_S = 0.002
+# The board's PID ramps the wheels; the ideal sim body changes speed in one
+# step. The chassis is driven by the body's acceleration clamped to this
+# [PLACEHOLDER: the board's ramp, with 6.9 (d)'s braking].
+DRIVE_ACCEL_MAX_M_S2 = 1.0
+# How far round the body the floor is looked at to decide it is flat.
+FLAT_REACH_M = 0.25
+K_STOP_N_M = 20000.0
+# Pitched or rolled past this the chassis has gone over: the model (small
+# contact geometry, no wall faces) stops there rather than spin.
+FALLEN_RAD = math.radians(60.0)
+K_BELLY_POINT_N_M = 5000.0
+
+
+@dataclass
+class BodyParams:
+    """The Rover as the chassis model sees it."""
+    mass_kg: float = 4.0                    # [PLACEHOLDER] Rover + Jetson + pack
+    com_x_m: float = 0.0                    # [PLACEHOLDER] ahead of the middle axle
+    com_z_m: float = 0.10                   # [PLACEHOLDER] above the floor
+    travel_m: float = 0.010                 # [PLACEHOLDER] suspension droop = bump travel
+    belly_z_m: float = 0.040                # [PLACEHOLDER] the xacro's deck_height
+    wheel_r_m: float = 0.040                # [BOM] firmware WHEEL_D 0.08
+    axle_x_m: tuple = (0.0855, 0.0, -0.0855)   # [CAD] 3.27
+    wheel_y_m: float = 0.086                # firmware TRACK_WIDTH 0.172 / 2
+    half_len_m: float = 0.1265              # URDF outline 0.253
+    half_wid_m: float = 0.1155              # URDF outline 0.231
+    damping_ratio: float = 0.3              # [PLACEHOLDER]
+    accel_noise_g: float = 0.03             # [PLACEHOLDER] driving; sd per sample
+    gyro_noise_dps: float = 1.5             # [PLACEHOLDER] driving
+    rest_accel_noise_g: float = 0.004       # [PLACEHOLDER] standing
+    rest_gyro_noise_dps: float = 0.1        # [PLACEHOLDER] standing
+
+    def inertia(self) -> tuple:
+        """Pitch and roll moments of a box over the outline, 0.12 m tall."""
+        h2 = 0.12 ** 2
+        L2, W2 = (2 * self.half_len_m) ** 2, (2 * self.half_wid_m) ** 2
+        return self.mass_kg * (L2 + h2) / 12.0, self.mass_kg * (W2 + h2) / 12.0
+
+
+@dataclass
+class Bump:
+    """A strip on the floor: centred on the segment p0-p1 (metres, world),
+    `width_m` across it, `height_m` high, flat topped."""
+    p0: tuple
+    p1: tuple
+    width_m: float
+    height_m: float
+    kind: str = "bump"
+    _ux: float = field(default=0.0, repr=False)
+    _uy: float = field(default=0.0, repr=False)
+    _len: float = field(default=0.0, repr=False)
+
+    def __post_init__(self):
+        dx, dy = self.p1[0] - self.p0[0], self.p1[1] - self.p0[1]
+        self._len = math.hypot(dx, dy)
+        self._ux, self._uy = (dx / self._len, dy / self._len) if self._len else (1.0, 0.0)
+
+    def height(self, x: float, y: float) -> float:
+        rx, ry = x - self.p0[0], y - self.p0[1]
+        along = rx * self._ux + ry * self._uy
+        if along < 0.0 or along > self._len:
+            return 0.0
+        across = abs(-rx * self._uy + ry * self._ux)
+        return self.height_m if across <= self.width_m / 2.0 else 0.0
+
+    def near(self, x: float, y: float, reach: float) -> bool:
+        rx, ry = x - self.p0[0], y - self.p0[1]
+        along = rx * self._ux + ry * self._uy
+        if along < -reach or along > self._len + reach:
+            return False
+        return abs(-rx * self._uy + ry * self._ux) <= self.width_m / 2.0 + reach
+
+
+# The bumps 3.247 measures false stops on (T4).
+THRESHOLD = {"width_m": 0.05, "height_m": 0.020, "kind": "threshold"}
+CABLE = {"width_m": 0.010, "height_m": 0.010, "kind": "cable"}
+MAT_LIP = {"width_m": 0.02, "height_m": 0.015, "kind": "mat"}
+
+
+def add_bump(world, p0, p1, width_m, height_m, kind="bump") -> None:
+    """Lay a strip on `world` (metres in the world's frame)."""
+    if not hasattr(world, "bumps") or world.bumps is None:
+        world.bumps = []
+    world.bumps.append(Bump(tuple(p0), tuple(p1), width_m, height_m, kind))
+
+
+def add_doormat(world, p0, p1, depth_m=0.60, height_m=0.015) -> None:
+    """A doormat whose CENTRE LINE is the segment p0-p1, `depth_m` across
+    it, `height_m` thick: its two lips are a step up and a step down."""
+    add_bump(world, p0, p1, depth_m, height_m, "doormat")
+
+
+class Terrain:
+    """The floor's height over a grid world, metres (x east, y south)."""
+
+    def __init__(self, world, cell_m: float = 0.30):
+        self.world = world
+        self.cell_m = cell_m
+
+    def bumps(self):
+        return getattr(self.world, "bumps", None) or ()
+
+    def height(self, x: float, y: float) -> float:
+        layout = self.world.layout
+        cx, cy = math.floor(x / self.cell_m), math.floor(y / self.cell_m)
+        h = 0.0
+        if 0 <= cy < len(layout) and 0 <= cx < len(layout[cy]) and layout[cy][cx] == CELL_DROP:
+            h = -DROP_DEPTH_M
+        for b in self.bumps():
+            bh = b.height(x, y)
+            if bh:
+                h = max(h, bh) if h >= 0 else h
+        return h
+
+    def flat_near(self, x: float, y: float, reach: float = FLAT_REACH_M) -> bool:
+        """Nothing but floor within `reach` of (x, y)."""
+        layout = self.world.layout
+        c = self.cell_m
+        for cy in range(math.floor((y - reach) / c), math.floor((y + reach) / c) + 1):
+            for cx in range(math.floor((x - reach) / c), math.floor((x + reach) / c) + 1):
+                if 0 <= cy < len(layout) and 0 <= cx < len(layout[cy]) \
+                        and layout[cy][cx] == CELL_DROP:
+                    return False
+        return not any(b.near(x, y, reach) for b in self.bumps())
+
+
+def terrain_height(world, x: float, y: float) -> float:
+    return Terrain(world).height(x, y)
+
+
+class ChassisTilt:
+    """The chassis' heave, pitch and roll over a world's floor."""
+
+    WHEEL_SAMPLES = 17
+    BELLY_STEP_M = 0.01
+
+    def __init__(self, params: Optional[BodyParams] = None, seed: int = 0,
+                 noise: bool = False):
+        self.p = params or BodyParams()
+        p = self.p
+        self.ip, self.ir = p.inertia()
+        # Per wheel: the stiffness that carries a sixth of the weight at
+        # exactly its droop, so the chassis rests at the nominal geometry.
+        self.k = p.mass_kg * G / 6.0 / p.travel_m
+        self.c = 2.0 * p.damping_ratio * math.sqrt(self.k * p.mass_kg / 6.0)
+        # The bump stop (rubber) and the belly (per 1 cm point: a line
+        # across all three rows is ~15 kN/m) -- both kept below what the
+        # 2 ms substep integrates stably (tests/test_chassis_tilt.py).
+        self.k_stop = K_STOP_N_M
+        self.k_belly = K_BELLY_POINT_N_M
+        self.c_belly = 2.0 * 0.5 * math.sqrt(self.k_belly * p.mass_kg / 6.0)
+        self.wheels = [(ax, s * p.wheel_y_m) for ax in p.axle_x_m for s in (1.0, -1.0)]
+        n = int(round(2 * p.half_len_m / self.BELLY_STEP_M))
+        xs = [-p.half_len_m + i * 2 * p.half_len_m / n for i in range(n + 1)]
+        self.belly = [(x, y) for y in (p.half_wid_m, 0.0, -p.half_wid_m) for x in xs]
+        self.noise = noise
+        self.rng = random.Random(seed)
+        self.reset()
+
+    def reset(self) -> None:
+        # At rest on level floor: the springs' static answer (small angles),
+        # so a centre of mass off the middle axle starts settled, not
+        # rocking. Six equal springs at x = +a, 0, -a: the pitch is
+        # -1.5 * com_x * travel / a^2, and the heave com_x times it.
+        self.zc, pitch0 = self._rest()   # centre of mass height (m), pitch
+        self.vz = 0.0
+        self.pitch = pitch0               # rad, nose up
+        self.wp = 0.0
+        self.roll = 0.0                   # rad, left up
+        self.wr = 0.0
+        self.az = 0.0                     # last vertical acceleration of the CoM
+        self.a_fwd = 0.0                  # the drive's acceleration, m/s^2
+        self._v = None                    # last forward speed seen
+        self.belly_load = 0.0
+        self.wheels_down = 6
+        self.fallen = False
+
+    # -- geometry --------------------------------------------------------
+
+    def _z(self, bx: float, by: float, bz: float) -> float:
+        """World height of a body point (bx ahead of, by left of the
+        rotation centre; bz above the floor at rest)."""
+        p = self.p
+        return (self.zc + (bx - p.com_x_m) * math.sin(self.pitch)
+                + by * math.sin(self.roll)
+                + (bz - p.com_z_m) * math.cos(self.pitch) * math.cos(self.roll))
+
+    def _vz_at(self, bx: float, by: float) -> float:
+        """Vertical speed of a body point (rates' small cross terms out)."""
+        return (self.vz + (bx - self.p.com_x_m) * math.cos(self.pitch) * self.wp
+                + by * math.cos(self.roll) * self.wr)
+
+    def com_xy(self, x: float, y: float, theta: float) -> tuple:
+        """The centre of mass over the floor (metres), the base at (x, y)
+        heading `theta` (the grid's: clockwise, y south). Pitched nose down
+        it moves AHEAD by its height times the sine."""
+        p = self.p
+        along = p.com_x_m * math.cos(self.pitch) - p.com_z_m * math.sin(self.pitch)
+        return x + along * math.cos(theta), y + along * math.sin(theta)
+
+    # -- the integration -------------------------------------------------
+
+    def step(self, dt: float, terrain: Terrain, x: float, y: float, theta: float,
+             speed_m_s: float) -> None:
+        """Advance `dt` seconds with the base at (x, y) metres heading
+        `theta`, driving at `speed_m_s` (forward +)."""
+        if dt <= 0:
+            return
+        if self._v is None:
+            self._v = speed_m_s
+        a = (speed_m_s - self._v) / dt
+        self._v = speed_m_s
+        self.a_fwd = max(-DRIVE_ACCEL_MAX_M_S2, min(DRIVE_ACCEL_MAX_M_S2, a))
+        if self.fallen:
+            return                  # past FALLEN_RAD: off the edge, nothing left to model
+        flat = terrain.flat_near(x, y)
+        if flat and self.a_fwd == 0.0 and self._settled():
+            return                  # level floor, at rest on its springs: nothing moves
+        n = max(1, int(math.ceil(dt / SUBSTEP_S - 1e-9)))
+        h = dt / n
+        for _ in range(n):
+            self._substep(h, terrain, x, y, theta, flat)
+
+    def _rest(self) -> tuple:
+        p = self.p
+        a = max(abs(x) for x in p.axle_x_m)
+        pitch0 = -1.5 * p.com_x_m * p.travel_m / (a * a)
+        return p.com_z_m + p.com_x_m * pitch0, pitch0
+
+    def _settled(self) -> bool:
+        """At rest on level floor (within a micron and a micro-radian of the
+        springs' static answer): snapped exactly there, so level floor costs
+        nothing and reads the same every time."""
+        z0, p0 = self._rest()
+        if (abs(self.zc - z0) < 1e-6 and abs(self.vz) < 1e-5
+                and abs(self.pitch - p0) < 1e-6 and abs(self.wp) < 1e-5
+                and abs(self.roll) < 1e-6 and abs(self.wr) < 1e-5):
+            self.zc, self.vz, self.pitch, self.wp, self.roll, self.wr = z0, 0, p0, 0, 0, 0
+            self.az = 0.0
+            return True
+        return False
+
+    def _substep(self, h: float, terrain: Terrain, x: float, y: float, theta: float,
+                 flat: bool) -> None:
+        p = self.p
+        c, s = math.cos(theta), math.sin(theta)
+        lx, ly = s, -c                    # left of the heading (y south)
+        cp = math.cos(self.pitch)
+        fz = 0.0
+        tp = 0.0
+        tr = 0.0
+        down = 0
+        r = p.wheel_r_m
+        for i, (bx, by) in enumerate(self.wheels):
+            hub_z = self._z(bx, by, r)
+            if flat:
+                ground = r
+            else:
+                along = bx * cp - r * math.sin(self.pitch)
+                hx, hy = x + along * c + by * lx, y + along * s + by * ly
+                ground = -1e9
+                for k in range(self.WHEEL_SAMPLES):
+                    u = -r + 2.0 * r * k / (self.WHEEL_SAMPLES - 1)
+                    g = terrain.height(hx + u * c, hy + u * s) + math.sqrt(max(0.0, r * r - u * u))
+                    if g > ground:
+                        ground = g
+            comp = ground - hub_z           # + when the floor pushes the hub up
+            ext = p.travel_m + comp
+            if ext <= 0.0:
+                continue
+            # Damped on the hub's own vertical speed, never on the
+            # compression's change: a step in the floor is not a speed.
+            f = self.k * ext - self.c * self._vz_at(bx, by)
+            if comp > p.travel_m:
+                f += self.k_stop * (comp - p.travel_m)
+            f = max(0.0, f)
+            down += 1
+            fz += f
+            tp += f * (bx - p.com_x_m)
+            tr += f * by
+        belly = 0.0
+        if not flat or self.zc < p.com_z_m - 0.5 * p.travel_m:
+            for j, (bx, by) in enumerate(self.belly):
+                z = self._z(bx, by, p.belly_z_m)
+                if flat:
+                    floor = 0.0
+                else:
+                    along = bx * cp - p.belly_z_m * math.sin(self.pitch)
+                    floor = terrain.height(x + along * c + by * lx, y + along * s + by * ly)
+                pen = floor - z
+                if pen <= 0.0:
+                    continue
+                f = max(0.0, self.k_belly * pen - self.c_belly * self._vz_at(bx, by))
+                belly += f
+                fz += f
+                tp += f * (bx - p.com_x_m)
+                tr += f * by
+        # The drive's acceleration acts at the floor, below the centre of
+        # mass: braking pitches the nose down.
+        tp += p.mass_kg * self.a_fwd * p.com_z_m
+        self.az = fz / p.mass_kg - G
+        self.vz += self.az * h
+        self.zc += self.vz * h
+        self.wp += tp / self.ip * h
+        self.pitch += self.wp * h
+        self.wr += tr / self.ir * h
+        self.roll += self.wr * h
+        self.belly_load = belly
+        self.wheels_down = down
+        if abs(self.pitch) > FALLEN_RAD or abs(self.roll) > FALLEN_RAD:
+            self.fallen = True
+
+    # -- what the IMU reads ----------------------------------------------
+
+    def imu_sample(self) -> tuple:
+        """(specific force in g, rotation rate in deg/s), each (forward,
+        left, up) in the body's axes, with noise when on."""
+        sp, cp = math.sin(self.pitch), math.cos(self.pitch)
+        sr, cr = math.sin(self.roll), math.cos(self.roll)
+        # Gravity's reaction (world up) and the CoM's acceleration, in body
+        # axes (small cross terms of the rates are left out).
+        up_acc = G + self.az
+        f_fwd = (up_acc * sp + self.a_fwd * cp) / G
+        f_left = up_acc * sr * cp / G
+        f_up = (up_acc * cp * cr - self.a_fwd * sp) / G
+        w_fwd = math.degrees(self.wr)          # left up is + about forward
+        w_left = -math.degrees(self.wp)        # nose up is - about left
+        w_up = 0.0
+        if self.noise:
+            moving = abs(self._v or 0.0) > 1e-3
+            an = self.p.accel_noise_g if moving else self.p.rest_accel_noise_g
+            gn = self.p.gyro_noise_dps if moving else self.p.rest_gyro_noise_dps
+            g = self.rng.gauss
+            f_fwd, f_left, f_up = f_fwd + g(0, an), f_left + g(0, an), f_up + g(0, an)
+            w_fwd, w_left, w_up = w_fwd + g(0, gn), w_left + g(0, gn), w_up + g(0, gn)
+        return (f_fwd, f_left, f_up), (w_fwd, w_left, w_up)
+
+    def truth(self) -> dict:
+        return {"pitch_deg": math.degrees(self.pitch), "roll_deg": math.degrees(self.roll),
+                "belly_load_n": self.belly_load, "wheels_down": self.wheels_down}
+
+
+def front_drop_m(pitch_deg: float, roll_deg: float, half_base_m: float = 0.0855,
+                 half_track_m: float = 0.086) -> float:
+    """How far the lower front corner wheel sits below level, metres, for a
+    chassis pitched and rolled by these (nose up, left up positive)."""
+    return (-half_base_m * math.sin(math.radians(pitch_deg))
+            + half_track_m * abs(math.sin(math.radians(roll_deg))))
+
+
+__all__ = ["BodyParams", "Bump", "ChassisTilt", "Terrain", "add_bump", "add_doormat",
+           "THRESHOLD", "CABLE", "MAT_LIP", "DROP_DEPTH_M", "front_drop_m"]
+

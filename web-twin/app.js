@@ -493,6 +493,44 @@ import { createLastSeen, lastSeenView } from "./js/last_seen.js";
                                    frame: s.frame_id || "-"}) : "";
   }
 
+  // 3.247 D4: the tilt guard, from the same /health poll. Tripped (backing
+  // away, then holding) it is shown on every tab with Clear until a person
+  // clears it; a quiet IMU is said; no IMU at all only in Engineer mode.
+  function renderTiltState() {
+    var el = document.getElementById("tilt-alert");
+    if (!el) return;
+    var s = state.tiltStatus;
+    var key = null;
+    if (s && s.state === "backing") key = "tilt.backing";
+    else if (s && s.state === "holding") {
+      key = (s.last_trip && s.last_trip.end === "rear") ? "tilt.holding.rear" : "tilt.holding";
+    } else if (s && s.unusable) key = "tilt.unusable";
+    else if (s && s.state === "no_imu" && strings.engineer()) key = "tilt.no_imu";
+    var trip = (s && s.last_trip) || {};
+    var text = key ? t(key, {end: trip.end || "-", drop: trip.drop_cm == null ? "-" : trip.drop_cm,
+                             left: s.backoff_left_cm == null ? "-" : s.backoff_left_cm,
+                             held: trip.held || "-"}) : "";
+    el.hidden = !text;
+    el.dataset.state = (s && s.state) || "";
+    document.getElementById("tilt-alert-text").textContent = text;
+    document.getElementById("btn-tilt-clear").hidden = !(s && (s.state === "holding" || s.state === "backing"));
+  }
+
+  async function clearTilt() {
+    var btn = document.getElementById("btn-tilt-clear");
+    btn.disabled = true;
+    try {
+      var r = await apiPost("/safety/tilt/clear", {}, {"x-driver": DRIVER_DPAD});
+      state.tiltStatus = r.tilt || null;
+      renderTiltState();
+      if (r.cleared) showToast(t("tilt.cleared"), "ok");
+    } catch (e) {
+      showToast(e.message || String(e), "err");
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
   async function refreshWorld() {
     if (state.worldUnsupported) return;
     // 3.72: a fetch begun before a house swap must not draw the old house
@@ -4827,6 +4865,8 @@ import { createLastSeen, lastSeenView } from "./js/last_seen.js";
       // 3.243 D4: the stairs guard's state rides on this poll.
       state.stairsStatus = health.stairs || null;
       renderStairsState();
+      state.tiltStatus = health.tilt || null;     // 3.247 D4
+      renderTiltState();
       const age = health.seconds_since_last_command;
       const timeout = health.watchdog_timeout_s;
       if (typeof timeout === "number" && timeout > 0) state.watchdogTimeoutS = timeout;
@@ -5425,6 +5465,7 @@ import { createLastSeen, lastSeenView } from "./js/last_seen.js";
     }
   }
   document.getElementById("btn-stop-bar").onclick = stopEverything;
+  document.getElementById("btn-tilt-clear").onclick = clearTilt;      // 3.247
 
   // The two policies that reach the cloud vision service. They differ in
   // how OFTEN they call it, not in whether they can -- so everything that

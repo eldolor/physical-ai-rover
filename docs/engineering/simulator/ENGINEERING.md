@@ -176,6 +176,42 @@ detector.
   program's `/health`) as a serial device, as on the car, and waits up to 30
   s for every program's `/health` before it does.
 
+### The chassis' attitude (3.247)
+
+`sim/chassis_tilt.py`: a rigid chassis on six sprung wheels, so the nose
+dips when the front wheels lose the floor and lifts on a doormat.
+`MockRobot` rides it on every `step()` and `pass_time()` (`_ride()`), and
+reads its IMU into `robot/attitude.py`'s filter every `IMU_PERIOD_S` (0.05 s)
+of simulator time; `get_attitude()` answers from that, `imu_raw()` gives the
+raw counts the fake board sends, `com_xy_m()` the centre of mass over the
+floor (the sweeps' truth).
+
+* **Geometry:** wheels of radius 0.04 m at x = +0.0855, 0, -0.0855 m and
+  y = +/-0.086 m (3.27's CAD, the firmware's track); the belly plate at
+  `belly_z_m` over the URDF outline.
+* **Integrated:** heave, pitch and roll of the centre of mass at
+  `SUBSTEP_S` (2 ms, semi-implicit Euler). Horizontal motion is the body's
+  own kinematics, unchanged. Each wheel is a disc against the floor
+  (`WHEEL_SAMPLES` 17 points across it), on a spring that carries a sixth of
+  the weight at exactly its `travel_m` of droop, with as much bump travel
+  then a `K_STOP_N_M` stop; the belly is three rows of points every 1 cm at
+  `K_BELLY_POINT_N_M`. Damping is on each contact's own vertical speed,
+  never on the compression's change (a step in the floor is no speed). The
+  drive's acceleration, clamped to `DRIVE_ACCEL_MAX_M_S2` (the ideal body
+  changes speed in one step), pitches the chassis about its centre of mass.
+  Past `FALLEN_RAD` (60 deg) it has gone over and integration stops.
+* **The floor's height:** 0, `-DROP_DEPTH_M` (0.20 m) over a `v` cell, plus
+  `world.bumps` strips (`add_bump()`, `add_doormat()`; `THRESHOLD` 2 cm x
+  5 cm, `CABLE` 1 cm, a doormat 1.5 cm thick).
+* **At rest** it starts and snaps to the springs' static answer (a centre
+  of mass off the middle axle pitches it), and level floor at rest takes a
+  fast path that integrates nothing.
+* **The IMU** (`imu_sample()`): gravity's reaction and the centre of mass's
+  acceleration in the body's axes, the rates, and noise when on (driving and
+  standing figures apart).
+* `[PLACEHOLDER]`s, each a Rover measurement (3.247.B): mass, centre of mass,
+  suspension travel and damping, belly clearance, IMU noise.
+
 ## Interfaces
 
 The simulator implements the body contract (`robot/interface.py`). What

@@ -32,7 +32,9 @@ type, the servos' travel and the angle in the feedback); the heartbeat; the 1001
 speeds and the `odl`/`odr` odometers; integer encoder counts; a reboot
 (`reboot()`); a lossy wire (`drop_rate`). What it does not: the PID's
 dynamics (it is ideal: the wheel reaches its setpoint within one board loop)
-including its `THRESHOLD_PWM` deadband, the IMU (zeros), the OLED, the arm's servos.
+including its `THRESHOLD_PWM` deadband, the magnetometer (zeros), the OLED, the arm's servos.
+Since 3.247 the accelerometer and gyro read the simulated chassis
+(`MockRobot.imu_raw()`, `sim/chassis_tilt.py`): a body without one sends zeros.
 Its battery (3.70 E4) holds 12.00 V unless given a drain: a straight line
 in time, not a discharge curve -- enough to cross a mission's floor -- and,
 since 3.137, optionally the board's 10 s refresh and a sag under motor
@@ -480,6 +482,12 @@ class FakeEsp32:
                  "mx": 0, "my": 0, "mz": 0,
                  "odl": odl, "odr": odr,
                  "v": int(self.battery_v() * 100)}   # int v_int = (int)(loadVoltage_V * 100);
+        imu_raw = getattr(self.body, "imu_raw", None)
+        if imu_raw is not None:
+            # 3.247: the ICM-20948's raw counts off the simulated chassis
+            # (gravity, the body's own acceleration, rotation), in the board's
+            # axes; the magnetometer stays zero (nothing reads it).
+            frame.update(imu_raw())
         if self.module_type == MODULE_GIMBAL:
             # baseInfoFeedback(): case 2: pan/tilt from the servos' positions
             pan, tilt = self.gimbal_angles

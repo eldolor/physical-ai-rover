@@ -66,6 +66,15 @@ connection readouts: `setConnStatus`, `setVoicedConnStatus`, and since Stage 3B
 (3.176.C, the Find box's reading: `createFindReader`, `findStartFields`,
 `renderFindReading`; `app.js` makes the reader and hands it `brainApi`) and `last_seen.js` (3.175.C, "Where did you last see it?", under the Find box on Home).
 
+**The tilt guard's banner** (3.247 D4): `#tilt-alert`, sticky at the top
+of every tab (`twin.css` `.tilt-alert`, `--accent-alert`), filled by
+`renderTiltState()` from `/health`'s `tilt` on the same poll as the stairs
+line: `backing` and `holding` (front or rear) in both voices, with
+`#btn-tilt-clear` (`POST /safety/tilt/clear` as `twin-dpad`); `unusable`
+said without a button; `no_imu` only in Engineer mode. An unanswered poll
+keeps the last state shown. `tests/test_ui_tilt.py` (red first);
+`docs/evaluations/twin-3.247-tilt.png`.
+
 ## Interfaces
 
 **Calls to the robot server** (`state.serverUrl`; `x-app-secret` from the

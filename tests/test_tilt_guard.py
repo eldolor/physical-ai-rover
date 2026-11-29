@@ -1,0 +1,505 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (C) 2026 Anshu Gaind
+"""
+3.247: the tilt guard -- the attitude from the board's IMU
+(`robot/attitude.py`), the simulated chassis (`sim/chassis_tilt.py`), the
+veto and its back-off (`robot/tilt_guard.py`) on every path, and the
+recorded sweep's numbers (`evaluations/tilt-3247/summary.json`).
+"""
+
+import json
+import math
+import time
+from pathlib import Path
+
+import pytest
+from fastapi.testclient import TestClient
+
+from robot import server
+from robot.attitude import AttitudeEstimator, body_reading, raw_from_body
+from robot.hardware_robot import HardwareRobot
+from robot.interface import RobotInterface, unusable_attitude
+from robot.safety import SafetyController, SafetyViolation
+from robot.tilt_guard import BACKING, BACKOFF_M, BACKOFF_M_S, HOLDING, OFF, TRIP_DROP_M, WATCHING, \
+    TiltGuard, dips
+from sim.chassis_tilt import BodyParams, ChassisTilt, Terrain, add_bump
+from sim.fake_esp32 import FakeEsp32
+from sim.grid_world import GridWorld
+from sim.maps import build_world
+from sim.mock_robot import MockRobot
+
+SUMMARY = Path(__file__).resolve().parent.parent / "evaluations" / "tilt-3247" / "summary.json"
+G = 9.80665
+
+
+# ---------------- the attitude from raw counts ----------------
+
+def _raw(pitch_deg, roll_deg, a_fwd=0.0, w_pitch_dps=0.0):
+    p, r = math.radians(pitch_deg), math.radians(roll_deg)
+    f = ((G * math.sin(p) + a_fwd * math.cos(p)) / G, math.sin(r) * math.cos(p),
+         (math.cos(p) * math.cos(r) * G - a_fwd * math.sin(p)) / G)
+    return raw_from_body(f, (0.0, -w_pitch_dps, 0.0))
+
+
+def test_raw_counts_round_trip_in_the_firmwares_units():
+    raw = raw_from_body((0.1, -0.2, 0.97), (3.0, -1.5, 0.5))
+    assert set(raw) == {"ax", "ay", "az", "gx", "gy", "gz"}
+    assert all(isinstance(v, int) for v in raw.values())
+    assert raw["az"] == round(0.97 * 8192)                  # /8192 per g (3.26)
+    f, w = body_reading(raw)
+    assert f == pytest.approx((0.1, -0.2, 0.97), abs=2e-4)
+    assert w == pytest.approx((3.0, -1.5, 0.5), abs=0.07)   # /16.4 per deg/s
+
+
+@pytest.mark.parametrize("pitch,roll", [(0, 0), (-10, 0), (0, 8), (-10, 8), (6, -5)])
+def test_a_still_chassis_reads_its_tilt_within_half_a_degree(pitch, roll):
+    est = AttitudeEstimator()
+    for i in range(20):
+        est.update(_raw(pitch, roll), i * 0.05)
+    got = est.reading(0.95, 0.5)
+    assert got["usable"]
+    assert got["pitch_deg"] == pytest.approx(pitch, abs=0.5)
+    assert got["roll_deg"] == pytest.approx(roll, abs=0.5)
+
+
+def test_braking_is_not_read_as_the_nose_lifting():
+    """The wheels' own deceleration comes off the forward reading."""
+    est = AttitudeEstimator()
+    v = 0.6
+    for i in range(40):
+        t = i * 0.05
+        v = max(0.0, 0.6 - 0.5 * t)
+        a = -0.5 if v > 0 else 0.0
+        est.update(_raw(0, 0, a_fwd=a), t, v)
+    assert abs(est.reading(1.95, 0.5)["pitch_deg"]) < 0.5
+
+
+def test_the_gyro_carries_a_fast_dip_the_accelerometer_lags():
+    est = AttitudeEstimator()
+    for i in range(10):
+        est.update(_raw(0, 0), i * 0.05)
+    # 0.1 s of a 100 deg/s nose-down rate, with the accelerometer still level.
+    est.update(_raw(0, 0, w_pitch_dps=-100), 0.55)
+    est.update(_raw(0, 0, w_pitch_dps=-100), 0.60)
+    assert est.reading(0.60, 0.5)["pitch_deg"] < -7.0
+
+
+def test_no_gravity_is_no_attitude_and_stale_is_unusable():
+    est = AttitudeEstimator()
+    zeros = {k: 0 for k in ("ax", "ay", "az", "gx", "gy", "gz")}
+    assert est.update(zeros, 0.0) is False                # a bench board: no IMU
+    assert est.reading(0.0, 0.5) == unusable_attitude()
+    est.update(_raw(0, 0), 1.0)
+    assert est.reading(1.2, 0.5)["usable"]
+    assert est.reading(1.6, 0.5) == unusable_attitude()   # older than stale_after_s
+
+
+def test_the_interface_default_is_honest():
+    class Bare(RobotInterface):
+        def drive_forward(self, *a): ...
+        def reverse(self, *a): ...
+        def turn_left(self, *a): ...
+        def turn_right(self, *a): ...
+        def stop(self): ...
+        def look_left(self): ...
+        def look_right(self): ...
+        def look_center(self): ...
+        def get_distance(self): ...
+        def get_camera_frame(self): ...
+    att = Bare().get_attitude()
+    assert att == unusable_attitude() and att["usable"] is False and att["pitch_deg"] is None
+
+
+# ---------------- the simulated chassis ----------------
+
+def _flat(n=10):
+    w = GridWorld(["." * n for _ in range(5)], {"room": set()})
+    w.bumps = []
+    return w
+
+
+def test_level_floor_reads_level_and_costs_nothing():
+    robot = MockRobot(_flat(), render=False)
+    robot.set_wheel_velocity(5.0, 5.0)
+    for _ in range(60):
+        robot.advance(0.05)        # 3 s: the start's pitch has died away
+    att = robot.get_attitude()
+    assert att["usable"] and abs(att["pitch_deg"]) < 0.5 and abs(att["roll_deg"]) < 0.1
+
+
+def test_a_book_under_the_rear_wheels_tips_the_nose_down():
+    w = _flat()
+    add_bump(w, (1.5, 0.0), (1.5, 1.5), 0.06, 0.03)          # across, under the rear axle only
+    ch = ChassisTilt(BodyParams())
+    t = Terrain(w)
+    x = 1.20
+    while x < 1.5 + 0.0855:                                    # roll on until the rear axle is on it
+        x += 0.001
+        ch.step(0.01, t, x, 0.75, 0.0, 0.1)
+    for _ in range(200):
+        ch.step(0.01, t, x, 0.75, 0.0, 0.0)
+    pitch = math.degrees(ch.pitch)
+    assert -16.0 < pitch < -6.0, pitch                         # nose down, springs taking some
+
+
+def test_the_front_wheels_over_an_edge_dip_the_nose():
+    w = _flat()
+    w.layout = ["....." + "vvvvv" for _ in range(5)]          # the edge at x = 1.5 m
+    ch = ChassisTilt(BodyParams())
+    t = Terrain(w)
+    for _ in range(100):
+        ch.step(0.01, t, 1.40, 0.75, 0.0, 0.0)                # front axle at 1.4855: on the floor
+    assert abs(math.degrees(ch.pitch)) < 0.1
+    for _ in range(100):
+        ch.step(0.01, t, 1.45, 0.75, 0.0, 0.0)                # front axle 3.55 cm past it
+    assert math.degrees(ch.pitch) < -2.0
+
+
+def test_a_centre_of_mass_off_the_middle_axle_starts_settled():
+    for cx in (-0.02, 0.02):
+        ch = ChassisTilt(BodyParams(com_x_m=cx))
+        p0 = ch.pitch
+        for _ in range(200):
+            ch._substep(0.002, Terrain(_flat()), 1.0, 0.75, 0.0, True)
+        assert ch.pitch == pytest.approx(p0, abs=math.radians(0.05))
+
+
+# ---------------- the guard on a stand-in body ----------------
+
+class Body:
+    """Attitude and wheels set by the test."""
+
+    def __init__(self):
+        self.att = {"usable": True, "pitch_deg": 0.0, "roll_deg": 0.0,
+                    "pitch_rate_dps": 0.0, "roll_rate_dps": 0.0, "age_s": 0.0}
+        self.pos = 0.0
+        self.t = 0.0
+
+    def get_attitude(self):
+        return dict(self.att)
+
+    def get_wheel_state(self):
+        r = self.pos / 0.04
+        return {"usable": True, "left": {"position_rad": r, "velocity_rad_s": 0.0},
+                "right": {"position_rad": r, "velocity_rad_s": 0.0},
+                "wheel_radius_m": 0.04, "track_width_m": 0.172}
+
+    def clock(self):
+        return self.t
+
+
+def _dip_deg(drop_m):
+    return -math.degrees(math.asin(drop_m / 0.0855))
+
+
+def _guard():
+    b = Body()
+    return b, TiltGuard(b, clock=b.clock)
+
+
+def test_the_dip_is_a_corner_wheels_drop():
+    front, rear = dips(_dip_deg(0.01), 0.0)
+    assert front == pytest.approx(0.01) and rear == pytest.approx(-0.01)
+    front, rear = dips(0.0, 5.0)                              # one side down: both ends' corners
+    assert front == pytest.approx(rear) and front > 0.007
+
+
+def test_a_front_dip_trips_forward_and_a_rear_dip_does_not():
+    b, g = _guard()
+    assert g.update(1) == WATCHING
+    b.att["pitch_deg"] = -_dip_deg(TRIP_DROP_M * 1.5)        # nose UP: the rear dips
+    assert g.update(1) == WATCHING
+    b.att["pitch_deg"] = _dip_deg(TRIP_DROP_M * 1.5)         # nose down
+    assert g.update(1) == BACKING and g.trips == 1
+
+
+def test_reversing_trips_on_the_tail_dipping():
+    b, g = _guard()
+    g.update(-1)
+    b.att["pitch_deg"] = -_dip_deg(TRIP_DROP_M * 1.5)
+    assert g.update(-1) == BACKING and g.last_trip["end"] == "rear"
+
+
+def test_backing_allows_only_a_slow_straight_retreat_then_holds():
+    b, g = _guard()
+    g.update(1)
+    b.att["pitch_deg"] = _dip_deg(0.02)
+    g.update(1)
+    assert g.limit(0.3, 0.0)[:2] == (0.0, 0.0)                # forward refused
+    assert g.limit(0.0, 1.0)[:2] == (0.0, 0.0)                # turning refused
+    v, w, why = g.limit(-0.4, 0.5)
+    assert v == -BACKOFF_M_S and w == 0.0 and "backing" in why
+    assert g.backoff_command(b.get_wheel_state()) == (-BACKOFF_M_S / 0.04,) * 2
+    b.pos = -(BACKOFF_M - 0.005)
+    assert g.limit(-0.05, 0.0)[:2] == (0.0, 0.0) and g.state == HOLDING
+    assert g.limit(-0.05, 0.0)[:2] == (0.0, 0.0)              # holding: nothing
+    assert g.refuses_verb()
+    assert g.clear()["cleared"] and g.state == WATCHING
+    b.att["pitch_deg"] = 0.0
+    assert g.limit(0.3, 0.0)[0] == 0.3
+
+
+def test_a_back_off_the_reverse_vet_refuses_holds_in_time():
+    b, g = _guard()
+    g.update(1)
+    b.att["pitch_deg"] = _dip_deg(0.02)
+    g.update(1)
+    b.t = 9.0
+    g.update(-1)
+    assert g.limit(-0.05, 0.0)[:2] == (0.0, 0.0) and g.state == HOLDING
+    assert "time allowed" in g.last_trip["held"]
+
+
+def test_a_persons_stop_ends_the_back_off():
+    b, g = _guard()
+    g.update(1)
+    b.att["pitch_deg"] = _dip_deg(0.02)
+    g.update(1)
+    assert g.stop_backoff("pressed Stop") and g.state == HOLDING
+
+
+def test_no_imu_is_off_and_a_quiet_imu_refuses_straight_moves():
+    b, g = _guard()
+    b.att = unusable_attitude()
+    assert g.update(1) == OFF and g.limit(0.3, 0.0) == (0.3, 0.0, None)
+    b.att = {"usable": True, "pitch_deg": 0.0, "roll_deg": 0.0}
+    g.update(1)
+    b.att = unusable_attitude()
+    b.t = 1.0
+    v, w, why = g.limit(0.3, 0.5)
+    assert v == 0.0 and w == 0.5 and why.startswith("tilt_unusable")
+
+
+def test_the_baseline_follows_a_ramp_slowly_and_freezes_on_a_dip():
+    b, g = _guard()
+    g.update(1)
+    for i in range(1, 200):
+        b.t = i * 0.05
+        b.att["pitch_deg"] = min(3.0, i * 0.005)             # a ramp, slowly
+        g.update(1)
+    assert g.state == WATCHING and g.base_pitch == pytest.approx(min(3.0, 199 * 0.005), abs=0.6)
+
+
+# ---------------- the safety layer's paths ----------------
+
+def _sim(drop=False):
+    rows = ["#" * 12] + ["#" + "." * 10 + "#" for _ in range(10)] + ["#" * 12]
+    world = GridWorld(rows, {"room": set()})
+    world.x, world.y, world.theta = 5.5, 5.5, 0.0
+    robot = MockRobot(world, render=False, drop_sensor=False)
+    safety = SafetyController(robot, 20.0)
+    safety.tilt = TiltGuard(robot)
+    safety.tilt.observe()              # level, standing: as the wheel loop's idle ticks
+    return robot, safety
+
+
+def _tip(robot, drop_m=0.02):
+    robot.get_attitude = lambda: {"usable": True, "pitch_deg": _dip_deg(drop_m), "roll_deg": 0.0,
+                                  "pitch_rate_dps": 0.0, "roll_rate_dps": 0.0, "age_s": 0.0}
+
+
+def test_vet_wheel_velocity_clamps_on_a_trip():
+    robot, safety = _sim()
+    w = 0.2 / 0.04
+    assert safety.vet_wheel_velocity(w, w)[2] is None
+    _tip(robot)
+    left, right, why = safety.vet_wheel_velocity(w, w)
+    assert (left, right) == (0.0, 0.0) and "tilt" in why
+    left, right, why = safety.vet_wheel_velocity(-w, -w)
+    assert left == pytest.approx(-BACKOFF_M_S / 0.04) and "tilt" in why
+
+
+def test_a_verb_is_refused_once_tripped():
+    robot, safety = _sim()
+    _tip(robot)
+    safety.vet_wheel_velocity(5.0, 5.0)                       # trips
+    for action in ("FORWARD", "REVERSE", "LEFT", "RIGHT"):
+        with pytest.raises(SafetyViolation, match="tilt"):
+            safety.check_and_execute(action)
+
+
+def test_a_dip_mid_verb_ends_it():
+    robot, safety = _sim()
+    calls = {"n": 0}
+    real = robot.get_attitude
+
+    def later():
+        calls["n"] += 1
+        if calls["n"] > 4:
+            return {"usable": True, "pitch_deg": _dip_deg(0.02), "roll_deg": 0.0}
+        return real()
+    robot.get_attitude = later
+    x0 = robot.world.x
+    try:
+        safety.check_and_execute("FORWARD", speed=50, duration=2.0)
+    except SafetyViolation as e:      # only if it was cut before the verb's minimum
+        assert "tilt" in str(e)
+    assert (robot.world.x - x0) * 30 < 15.0                   # cut short, not 60 cm
+    assert safety.tilt.state in (BACKING, HOLDING) and safety.tilt.trips == 1
+
+
+def test_no_guard_means_no_change():
+    robot, safety = _sim()
+    safety.tilt = None
+    _tip(robot)
+    assert safety.vet_wheel_velocity(5.0, 5.0) == (5.0, 5.0, None)
+
+
+# ---------------- T7: the board ----------------
+
+def test_the_fake_boards_imu_reaches_hardware_robot_within_half_a_degree():
+    world = build_world("scaled_house")
+    world.bumps = []
+    body = MockRobot(world, render=False)
+    x, y = world.x * 0.3, world.y * 0.3
+    th = world.theta
+    # A strip under the rear axle and the left side: nose down and left up.
+    back = (x - 0.0855 * math.cos(th), y - 0.0855 * math.sin(th))
+    left = (math.sin(th), -math.cos(th))
+    add_bump(world, (back[0] - 0.2 * left[0], back[1] - 0.2 * left[1]),
+             (back[0] + 0.2 * left[0], back[1] + 0.2 * left[1]), 0.05, 0.02)
+    board = FakeEsp32(body)
+    robot = HardwareRobot(board.path, sensors=body)
+    try:
+        end = time.monotonic() + 3.0
+        while time.monotonic() < end:
+            time.sleep(0.1)
+        att = robot.get_attitude()
+        truth = body.chassis.truth()
+        assert att["usable"], robot.feedback_status()
+        assert truth["pitch_deg"] < -3.0
+        assert att["pitch_deg"] == pytest.approx(truth["pitch_deg"], abs=0.5)
+        assert att["roll_deg"] == pytest.approx(truth["roll_deg"], abs=0.5)
+        assert 0.0 <= att["age_s"] <= 0.2
+        assert robot.feedback_status()["imu_frames"] > 10
+    finally:
+        robot.close()
+        board.close()
+    time.sleep(0.6)
+    assert robot.get_attitude()["usable"] is False              # stale frames: unusable
+
+
+# ---------------- T6: every path through the robot server ----------------
+
+@pytest.fixture
+def tilt_server(monkeypatch):
+    monkeypatch.delenv("APP_SHARED_SECRET", raising=False)
+    monkeypatch.setenv("SIM_MAP", "scaled_house")
+    real_get_robot, built = server.get_robot, {}
+
+    def placed(*a, **kw):
+        robot = real_get_robot(*a, **kw)
+        built["robot"] = robot
+        return robot
+    monkeypatch.setattr(server, "get_robot", placed)
+
+    def make():
+        app = server.create_app()
+        return app, built["robot"]
+    return make
+
+
+def _inner(robot):
+    return getattr(robot, "inner", robot)
+
+
+def test_every_path_is_refused_after_a_trip_five_of_five(tilt_server):
+    w = 0.2 / 0.04
+    outcomes = {}
+    app, robot = tilt_server()
+    c = TestClient(app)
+    app.state.tilt_guard.observe()     # level, standing (the wheel loop's idle ticks)
+    assert c.get("/health").json()["tilt"]["state"] == "watching"
+    _tip(_inner(robot))
+    r = c.post("/action", json={"action": "FORWARD"}, headers={"x-driver": "brain"}).json()
+    outcomes["action-brain"] = r.get("reason") == "safety_distance" and "tilt" in r["detail"]
+    tilt = c.get("/health").json()["tilt"]
+    outcomes["tripped"] = tilt["state"] in ("backing", "holding") and tilt["trips"] == 1
+    for driver in ("twin-dpad",):
+        r = c.post("/wheels", json={"left_rad_s": w, "right_rad_s": w},
+                   headers={"x-driver": driver}).json()
+        outcomes[f"wheels-{driver}"] = (r.get("reason") == "tilt" or (
+            r.get("applied") == {"left_rad_s": 0.0, "right_rad_s": 0.0}
+            and "tilt" in (r.get("clamped") or ""))) or r
+    r = c.post("/action", json={"action": "FORWARD"}, headers={"x-driver": "twin-dpad"}).json()
+    outcomes["action-dpad"] = r.get("reason") == "safety_distance" and "tilt" in r["detail"]
+    # nav2's actuator, on its own server (one autonomous writer at a time).
+    app2, robot2 = tilt_server()
+    c2 = TestClient(app2)
+    app2.state.tilt_guard.observe()
+    _tip(_inner(robot2))
+    r = c2.post("/wheels", json={"left_rad_s": w, "right_rad_s": w}, headers={"x-driver": "ros"}).json()
+    outcomes["wheels-ros"] = (r.get("applied") == {"left_rad_s": 0.0, "right_rad_s": 0.0}
+                              and "tilt" in (r.get("clamped") or "")) or r
+    assert all(v is True for v in outcomes.values()), outcomes
+
+
+def test_the_wheel_loop_trips_backs_away_and_holds(tilt_server):
+    """The fifth path, on wall-clock time: a standing command the loop
+    re-vets; the trip, the server's own back-off, the hold, the clear."""
+    app, robot = tilt_server()
+    inner = _inner(robot)
+    w = 0.1 / 0.04
+    with TestClient(app) as c:
+        c.post("/wheels", json={"left_rad_s": w, "right_rad_s": w}, headers={"x-driver": "twin-dpad"})
+        time.sleep(0.3)
+        pos0 = inner.get_wheel_state()["left"]["position_rad"]
+        _tip(inner)
+        end = time.monotonic() + 8.0
+        while time.monotonic() < end and c.get("/health").json()["tilt"]["state"] != "holding":
+            c.post("/wheels", json={"left_rad_s": w, "right_rad_s": w},
+                   headers={"x-driver": "twin-dpad"})
+            time.sleep(0.1)
+        tilt = c.get("/health").json()["tilt"]
+        assert tilt["state"] == "holding", tilt
+        backed = (pos0 - inner.get_wheel_state()["left"]["position_rad"]) * 0.04
+        assert 0.10 <= backed <= 0.20, backed
+        r = c.post("/wheels", json={"left_rad_s": w, "right_rad_s": w},
+                   headers={"x-driver": "twin-dpad"}).json()
+        assert r.get("applied") == {"left_rad_s": 0.0, "right_rad_s": 0.0} and "tilt" in r["clamped"]
+        assert c.post("/safety/tilt/clear", headers={"x-driver": "brain"}).status_code == 403
+        inner.get_attitude = type(inner).get_attitude.__get__(inner)
+        r = c.post("/safety/tilt/clear", headers={"x-driver": "twin-dpad"}).json()
+        assert r["cleared"] and r["tilt"]["state"] == "watching"
+        r = c.post("/wheels", json={"left_rad_s": w, "right_rad_s": w},
+                   headers={"x-driver": "twin-dpad"}).json()
+        assert r["applied"]["left_rad_s"] > 0
+        c.post("/stop")
+
+
+def test_a_persons_stop_during_the_back_off_holds(tilt_server):
+    app, robot = tilt_server()
+    inner = _inner(robot)
+    with TestClient(app) as c:
+        time.sleep(0.2)                # the idle ticks learn level
+        _tip(inner)
+        c.post("/wheels", json={"left_rad_s": 2.5, "right_rad_s": 2.5}, headers={"x-driver": "twin-dpad"})
+        assert c.get("/health").json()["tilt"]["state"] == "backing"
+        c.post("/stop", headers={"x-driver": "twin-dpad"})
+        tilt = c.get("/health").json()["tilt"]
+        assert tilt["state"] == "holding" and "Stop" in tilt["last_trip"]["held"]
+
+
+# ---------------- the recorded sweep ----------------
+
+def _summary():
+    return json.loads(SUMMARY.read_text())
+
+
+def test_the_recorded_sweep_is_the_guard_as_shipped():
+    s = _summary()
+    assert s["trip_drop_cm"] == pytest.approx(TRIP_DROP_M * 100)
+    assert not s["quick"]
+
+
+def test_the_recorded_numbers_hold_where_they_were_met():
+    """Pinned as recorded (3.247.A): what was met stays met, and what
+    FAILED is pinned at its number, so a regression either way shows."""
+    s = _summary()
+    t3 = s["T3"]
+    assert t3["backed_13_to_17cm"] == t3["tripped_not_fallen"]
+    assert t3["held_refuses_all"] == t3["tripped_not_fallen"]
+    assert t3["forward_after_clear"][0] == t3["forward_after_clear"][1]
+    assert s["T4"]["level_floor_false_stops"] == 0 and s["T4"]["level_floor_minutes"] >= 59.0
+    assert s["T5"]["identical"] == s["T5"]["missions"] == 10 and s["T5"]["trips"] == 0
+    assert s["T1"]["highest_clean_band_straight_nominal"] == 0.05

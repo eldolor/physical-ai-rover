@@ -660,6 +660,10 @@ class SafetyController:
         # (`robot/stairs_guard.py`), a hard stop judged on the pose. Set by
         # the robot server; None (every other controller): no stairs veto.
         self.stairs = None
+        # 3.247: the chassis' attitude (`robot/tilt_guard.py`): a dip over an
+        # edge stops every motion but the back-off. Set by the robot server;
+        # None (every other controller): no tilt veto.
+        self.tilt = None
 
     def required_clearance_cm(self, v_m_s: Optional[float], creep: bool = False) -> float:
         """The clearance a straight move at `v_m_s` must keep (3.44). `creep`
@@ -1329,6 +1333,10 @@ class SafetyController:
         omega = (right_rad_s - left_rad_s) * radius / track
         reason = None
         v_asked = v
+        omega_asked = omega
+        # 3.247: the tilt guard first -- a dip refuses all but the back-off,
+        # and what it allows is vetted by everything below as any move is.
+        v, omega, reason = self._tilt_limit(v, omega)
         folds = self._drop_guard().folds
         if v != 0:
             clearance, source = self.forward_clearance() if v > 0 else self.reverse_clearance()
@@ -1340,7 +1348,8 @@ class SafetyController:
             # refused, and a refusal is recorded -- slowing to zero is not a
             # silent "slow" (R2b's reverse test caught exactly that).
             if clearance is not None and clearance <= need:
-                v, reason = 0.0, f"{way} clamped: {clearance}cm <= {need:g}cm ({source})"
+                clamp = f"{way} clamped: {clearance}cm <= {need:g}cm ({source})"
+                v, reason = 0.0, clamp if reason is None else f"{reason}; {clamp}"
             elif clearance is not None:
                 room_m_s = (clearance - need) / 100.0 / VERB_PERIOD_S
                 if abs(v) > room_m_s:
@@ -1365,10 +1374,39 @@ class SafetyController:
             omega = 0.0
             pivot = f"pivot clamped ({stairs})"
             reason = pivot if reason is None else f"{reason}; {pivot}"
-        if reason is None and v == v_asked:
+        if reason is None and v == v_asked and omega == omega_asked:
             return left_rad_s, right_rad_s, None
         half = omega * track / 2.0
         return (v - half) / radius, (v + half) / radius, reason
+
+    def _tilt_limit(self, v: float, omega: float) -> tuple:
+        """3.247: the tilt guard's say on a body motion (v m/s, omega
+        rad/s): (v, omega, reason). It reads the attitude, so a dip trips
+        here, on whichever path asks first."""
+        if self.tilt is None or (v == 0 and omega == 0):
+            return v, omega, None
+        try:
+            self.tilt.update(1 if v > 0 else (-1 if v < 0 else 0))
+            return self.tilt.limit(v, omega)
+        except Exception:  # noqa: BLE001 -- a failed guard refuses, never waves through
+            logger.exception("tilt guard failed")
+            return 0.0, 0.0, "tilt guard failed"
+
+    def tilt_refusal(self, action: str) -> Optional[str]:
+        """3.247: why a motion verb may not start (or go on) now: tripped,
+        or the IMU quiet for a straight one. None to go ahead."""
+        if self.tilt is None or action not in _VERBS:
+            return None
+        straight = action in FORWARD_ACTIONS or action in REVERSE_ACTIONS
+        try:
+            self.tilt.update(0 if not straight else (1 if action in FORWARD_ACTIONS else -1))
+            why = self.tilt.refuses_verb()
+            if why is None and straight and self.tilt.unusable():
+                why = "tilt_unusable: the IMU stopped reporting"
+            return why
+        except Exception:  # noqa: BLE001
+            logger.exception("tilt guard failed")
+            return "tilt guard failed"
 
     def check_and_execute(self, action: str, **kwargs) -> dict:
         """
@@ -1403,6 +1441,12 @@ class SafetyController:
             self._asked_v_m_s, self._creep_asked = None, False
 
     def _check_and_execute(self, action: str, need: Optional[float], **kwargs) -> dict:
+        tilt = self.tilt_refusal(action)           # 3.247
+        if tilt:
+            self.robot.stop()
+            msg = f"Blocked {action}: {tilt}"
+            logger.warning(msg)
+            raise SafetyViolation(msg)
         if action in FORWARD_ACTIONS:
             distance, source = self.forward_clearance()
             if distance is not None and distance < need:
@@ -1504,6 +1548,11 @@ class SafetyController:
         ccw = plan["right_rad_s"] > plan["left_rad_s"]
 
         def limit(amount: float):
+            # 3.247: every period; a dip mid-verb ends it here.
+            tilt = self.tilt_refusal(("FORWARD" if forward else "REVERSE") if straight
+                                     else "LEFT")
+            if tilt:
+                return 0.0, tilt
             if straight:
                 clearance, source = (self.forward_clearance() if forward
                                      else self.reverse_clearance())

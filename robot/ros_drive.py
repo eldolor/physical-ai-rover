@@ -480,6 +480,9 @@ class RosDriveRobot(RobotInterface):
     def get_battery(self) -> dict:
         return self.inner.get_battery()
 
+    def get_attitude(self) -> dict:
+        return self.inner.get_attitude()       # 3.247: the board's IMU
+
     def get_scan(self, max_range_m=None) -> dict:
         return self.inner.get_scan(max_range_m=max_range_m)
 

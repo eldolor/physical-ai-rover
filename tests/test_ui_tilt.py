@@ -1,0 +1,86 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (C) 2026 Anshu Gaind
+"""3.247 T8: the tilt guard on the twin at 390 px -- a trip is shown on
+every tab with Clear, and Clear clears it.
+
+The real robot server and page (tests/test_ui.py's rig). The robot server's
+`/health` is the real one with its `tilt` block set by the test (tripping
+the real guard needs a chassis over an edge), and `POST /safety/tilt/clear`
+is answered by the test, which records that it was asked by a person.
+
+`UI_SHOTS=<dir>` keeps the phone-size screenshot.
+"""
+
+import json
+import os
+from pathlib import Path
+
+import pytest
+
+pytest.importorskip("playwright")
+
+from playwright import sync_api  # noqa: E402
+
+from tests.test_ui import browser, open_twin, twin_server  # noqa: F401,E402
+
+HOLDING = {"state": "holding", "unusable": False, "trip_drop_cm": 0.6, "front_drop_cm": 0.1,
+           "rear_drop_cm": -0.1, "baseline_pitch_deg": 0.0, "baseline_roll_deg": 0.0,
+           "trips": 1, "clears": 0, "backoff_left_cm": None,
+           "last_trip": {"end": "front", "drop_cm": 1.4, "pitch_deg": -9.4, "roll_deg": 0.2,
+                         "baseline_pitch_deg": 0.0, "baseline_roll_deg": 0.0, "at": 12.0,
+                         "held": "backed away 14.6cm"}}
+WATCHING = {**HOLDING, "state": "watching", "clears": 1}
+
+
+def _rig(page, holder, asked):
+    def health(route):
+        body = route.fetch().json()
+        body["tilt"] = holder["now"]
+        route.fulfill(status=200, content_type="application/json", body=json.dumps(body))
+    page.route(lambda url: url.endswith("/health") and "brain" not in url, health)
+
+    def clear(route):
+        asked.append(route.request.headers.get("x-driver"))
+        holder["now"] = WATCHING
+        route.fulfill(status=200, content_type="application/json",
+                      body=json.dumps({"cleared": True, "was": "holding", "tilt": WATCHING}))
+    page.route("**/safety/tilt/clear", clear)
+
+
+@pytest.mark.parametrize("tab", ["drive", "home"])
+def test_a_trip_is_shown_with_clear_and_clear_clears_it(browser, twin_server, tab):
+    holder, asked = {"now": dict(HOLDING)}, []
+    page, errors = open_twin(browser, twin_server, engineer=False, tab=tab)
+    _rig(page, holder, asked)
+    alert = page.locator("#tilt-alert")
+    sync_api.expect(alert).to_be_visible(timeout=5000)
+    sync_api.expect(alert).to_contain_text("tipped down")
+    sync_api.expect(alert).to_contain_text("tap Clear")
+    btn = page.locator("#btn-tilt-clear")
+    sync_api.expect(btn).to_be_visible()
+    box = btn.bounding_box()
+    assert box["height"] >= 44 and box["width"] >= 44              # a finger's target
+    assert page.evaluate("document.documentElement.scrollWidth") <= 390
+    d = os.environ.get("UI_SHOTS")
+    if d and tab == "drive":
+        Path(d).mkdir(parents=True, exist_ok=True)
+        page.screenshot(path=str(Path(d) / "twin-3.247-tilt.png"), full_page=False)
+    btn.click()
+    sync_api.expect(alert).to_be_hidden(timeout=5000)
+    assert asked == ["twin-dpad"]                                    # a person's rank
+    page.wait_for_timeout(1200)                                      # the next polls agree
+    sync_api.expect(alert).to_be_hidden()
+    assert errors == []
+    page.close()
+
+
+def test_backing_away_is_shown_too_and_watching_is_not(browser, twin_server):
+    holder, asked = {"now": {**HOLDING, "state": "backing", "backoff_left_cm": 9.5}}, []
+    page, errors = open_twin(browser, twin_server, engineer=False, tab="drive")
+    _rig(page, holder, asked)
+    alert = page.locator("#tilt-alert")
+    sync_api.expect(alert).to_contain_text("backing away", timeout=5000)
+    holder["now"] = dict(WATCHING)
+    sync_api.expect(alert).to_be_hidden(timeout=5000)
+    assert errors == []
+    page.close()
