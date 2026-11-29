@@ -242,4 +242,5 @@ numbered 3.18 here. New sections: `python tools/plan_section.py new`
 | [3.238](3.238-setraw-hang.md) | Hardware mode hangs at boot in tty.setraw |
 | [3.239](3.239-rover-hazard-kit.md) | Depth and pan-tilt camera hazards steer explore on the Rover |
 | [3.240](3.240-rover-test-day.md) | Rover test day: one script and a rehearsal |
+| [3.241](3.241-claim-gate-open-steps.md) | The claim gate fences only files another session holds |
 <!-- /sections -->
