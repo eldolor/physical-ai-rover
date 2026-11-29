@@ -172,6 +172,7 @@ board` lists open steps. **Whoever merges moves the section's line to
   ships (arm 4 missed B3 by one find); C dropped; D waits on the Rover.
 * 3.228.C: session 2 recorded on `dev` d7c752e4: C1 not met, C2 FAILED. The user:
   lidar-only explore is not working; the depth and pan-tilt cameras are needed (3.237).
+* 3.244 stairs watch (off): H1-H5 wait on house frames; no speed-cap route yet.
 * Not built: `brain/planner.py`, a Stage 1 vision re-run on the lit renderer.
 
 **The Rover** (in hand; state: 3.140's log: L0 begun, nothing
