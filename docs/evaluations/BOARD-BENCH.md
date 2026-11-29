@@ -241,6 +241,16 @@ smoke (2026-11-01, F13 only, not scored) is in `board/smoke/`.
 
 ## Runs
 
+### 2026-11-29, 3.137.C run 2: a real power-off from Shut down, `591d348e17` (branch on `dev` `889eaa24`) -- (a)-(e) met
+
+No motion; `mode: sim` stack. Request to the last journal line: 7.1 s
+(bar 60). The server's last answer to the last journal line: 4.9 s (bar
+30, the settle). `powering_off` read 3 times at 1 s (the 3 s notice). Run
+1 (08:07, `50b7a60ad` plus the unit only) powered off ~20 ms after the
+request, and no poll saw `powering_off`; its journal was volatile, so it
+has no timing. After boot: stack active, frontier mission 20 steps.
+Repeat this after a change to the shutdown path.
+
 ### 2026-11-29, 3.222 C: K4 blind range and K5 dropout, `dev` `9993d8e6` -- K5 met, K4 recorded
 
 The user's hands, no motion; the Rover on bare floor; 15 fps, decimation 1,
