@@ -236,7 +236,7 @@ def cmd_plane(args) -> int:
             best = inl
     q = p[best]
     centre = q.mean(axis=0)
-    n = np.linalg.svd(q - centre)[2][2]
+    n = np.linalg.svd(q - centre, full_matrices=False)[2][2]   # 3x3 Vh, not N x N
     if n[1] < 0:
         n = -n                                     # toward the floor (+y is down in the camera)
     height = float(n @ centre)
