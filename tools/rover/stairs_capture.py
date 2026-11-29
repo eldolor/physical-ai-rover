@@ -30,6 +30,7 @@ import argparse
 import base64
 import hashlib
 import json
+import math
 import os
 import sys
 import time
@@ -164,7 +165,8 @@ def main(argv=None) -> int:
     p = sub.add_parser("pin")
     p.add_argument("--out", type=Path, required=True)
     args = ap.parse_args(argv)
-    if getattr(args, "rate_hz", 1.0) <= 0:
+    rate = getattr(args, "rate_hz", 1.0)
+    if not (rate > 0 and math.isfinite(rate)):
         ap.error("--rate-hz must be above 0")
     out = args.out.expanduser()
     if args.cmd == "pin":
@@ -182,10 +184,14 @@ def main(argv=None) -> int:
         meta.update(from_m=args.from_m, angle_deg=args.angle_deg)
     else:
         meta.update(scene=args.scene)
-    with httpx.Client() as client:
-        rows = capture(out, meta, frames=getattr(args, "frames", None),
-                       seconds=getattr(args, "seconds", None), rate_hz=args.rate_hz,
-                       get_frame=lambda: _get_frame(client, args.robot, headers))
+    try:
+        with httpx.Client() as client:
+            rows = capture(out, meta, frames=getattr(args, "frames", None),
+                           seconds=getattr(args, "seconds", None), rate_hz=args.rate_hz,
+                           get_frame=lambda: _get_frame(client, args.robot, headers))
+    except FileExistsError as e:
+        print(f"refused: {e}; run the session again", file=sys.stderr)
+        return 1
     print(f"{meta['session']}: {len(rows)} frames in {out}")
     return 0 if rows else 1
 

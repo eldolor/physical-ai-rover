@@ -17,8 +17,10 @@ prompts, `STAIRS_CLASSES`, in the floor eye's one call), and then:
   (`brain/explore.py`).
 
 A first sighting is **provisional** (a short life); a second within
-`confirm_s` whose edge centre lands within MATCH_M confirms it, and a
-confirmed strip lives for `confirmed_ttl_s`: stairs do not move. The local
+`confirm_s` whose edge centre lands within MATCH_M, seen from a spot
+CONFIRM_MOVE_M away or a heading CONFIRM_TURN_DEG off the first, confirms
+it (the same still view again proves nothing), and a confirmed strip lives
+for `confirmed_ttl_s`: stairs do not move. The local
 VLM may confirm too (`vlm_confirm`, never the cloud).
 
 **Steers only** (rule 4): nothing here moves the robot or vetoes a move.
@@ -135,10 +137,13 @@ class StairsWatch:
         self._next = 0
         self.slow_until = 0.0         # explore's own verbs are capped until then
         self.cap_asked_at = -math.inf
+        self.cap_ok = False           # the navigator's last answer to the cap
+        self.cap_reason = None
+        self.held_at = -math.inf
         self.hold_until = 0.0         # explore holds still until then (no cap served)
         self.counts = {"sightings": 0, "strips": 0, "confirmed": 0, "vlm_yes": 0,
                        "vlm_no": 0, "vlm_none": 0, "cap_accepted": 0, "cap_refused": 0,
-                       "holds": 0}
+                       "cap_renewed": 0, "cap_renew_refused": 0, "holds": 0}
 
     def _alive(self, s: dict, now: float) -> bool:
         ttl = self.confirmed_ttl_s if s["confirmed"] else self.provisional_ttl_s
@@ -251,10 +256,10 @@ class StairsWatch:
 
     def reset(self) -> None:
         """A new map (a new SLAM session): the strips' points lie in another
-        frame, so they go, with any VLM answer still due for them (review).
+        frame, so they go. An ask still out stays counted and its worker
+        busy, but its answer confirms nothing (its strip is gone; review).
         The slow and hold windows stand: they are about now, not a place."""
         self.strips = []
-        self._vlm_asks = []
 
     def unasked(self, now: float) -> list:
         """Provisional strips seen this tick and never put to the VLM (one

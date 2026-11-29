@@ -1113,6 +1113,10 @@ def create_app(
             client = _local_identity_fn(VLM_TARGET, config, _local_vlm_secret(config, secret))
             if client is not None:
                 stairs_vlm_fn = vlm_confirmer(client, no_below=config["tier_local_no_below"])
+        elif (config["stairs_watch"] == "on" and config["stairs_vlm_confirm"]
+              and tier_search == "explore"):
+            logger.warning("stairs_vlm_confirm is for plain explore only; this tiered "
+                           "search confirms stairs by a second look alone")
 
         kwargs = dict(
             target_object=req.target_object,

@@ -1068,42 +1068,53 @@ class ExploreAgent(MissionAgent):
             self._tell_nav(now)
 
     def _stairs_seen(self, kind: str, strip: dict, frame: dict, now: float) -> None:
-        """3.244: a stairs strip marked ("new") or confirmed. A new one opens
-        the slow window: the navigator's speed cap if it serves one, else
-        the mission's own goal is cancelled and explore holds still for a
-        second look (and the local VLM's answer, if configured)."""
+        """3.244: a stairs strip marked ("new"), seen again ("seen") or
+        confirmed. A new one opens the slow window: the navigator's speed cap
+        if it serves one, else the mission's own goal is cancelled and
+        explore holds still for `hold_s` (the local VLM, if configured, asked
+        meanwhile). A confirming look must come from another spot, so the
+        hold itself never confirms. While the flight stays in view the window
+        runs on: the cap renewed, or, with none, the stop and hold again once
+        a window."""
         st = self.stairs
         if kind != "seen":
             self._event("stairs", kind=kind, strip=strip["id"], x_m=round(strip["cx"], 3),
                         y_m=round(strip["cy"], 3), points=len(strip["points"]),
                         confirmed=strip["confirmed"])
-        if kind != "new":
-            # Still in view (bug pass): the slow window runs on, and a served
-            # cap is asked again so it does not lapse beside the flight.
-            st.slow_until = max(st.slow_until, now + st.slow_s)
-            if st.counts["cap_accepted"] and now - st.cap_asked_at >= st.slow_s / 2:
-                self._ask_cap(now)
-            return
         st.slow_until = max(st.slow_until, now + st.slow_s)
-        reply = self._ask_cap(now)
-        if reply.get("accepted"):
-            self._event("stairs_slow", how="cap", cap_m_s=st.cap_m_s, for_s=st.slow_s)
+        if kind != "new":
+            # Still in view (bug pass): the window runs on. A served cap is
+            # asked again before it lapses; with none served (or the renewal
+            # refused) the stop and hold come again, once a window (review).
+            if st.cap_ok:
+                if now - st.cap_asked_at < st.slow_s / 2:
+                    return
+                if self._ask_cap(now, renew=True).get("accepted"):
+                    return
+            elif now - st.held_at < st.slow_s:
+                return
         else:
+            reply = self._ask_cap(now)
+            if reply.get("accepted"):
+                self._event("stairs_slow", how="cap", cap_m_s=st.cap_m_s, for_s=st.slow_s)
+        if not st.cap_ok:
             if not self._stairs_cap_warned:
                 self._stairs_cap_warned = True
                 logger.warning("stairs: no speed cap served (%s); stopping and holding "
-                               "instead (said once)", reply.get("reason"))
+                               "instead (said once)", st.cap_reason)
             st.hold_until = max(st.hold_until, now + st.hold_s)
+            st.held_at = now
             st.counts["holds"] += 1
             self._event("stairs_slow", how="hold", for_s=st.hold_s,
-                        reason=str(reply.get("reason"))[:120])
+                        reason=str(st.cap_reason)[:120])
             if self._goal is not None:
                 self._cancel()          # the mission's own goal only (3.76); raises Preempted otherwise
-        if st.ask_vlm(strip, frame):
+        if kind == "new" and st.ask_vlm(strip, frame):
             self._event("stairs_vlm_asked", strip=strip["id"])
 
-    def _ask_cap(self, now: float) -> dict:
-        """3.244: the navigator's speed cap for the slow window; never raises."""
+    def _ask_cap(self, now: float, renew: bool = False) -> dict:
+        """3.244: the navigator's speed cap for the slow window; never raises.
+        Its answer is kept (`cap_ok`, `cap_reason`): the hold follows a refusal."""
         st = self.stairs
         st.cap_asked_at = now
         reply = {"accepted": False, "reason": "unsupported"}
@@ -1113,7 +1124,12 @@ class ExploreAgent(MissionAgent):
                 reply = send(st.cap_m_s, st.slow_s, reason="stairs") or {}
             except Exception as exc:  # noqa: BLE001 -- steering only: fall back to a hold
                 reply = {"accepted": False, "reason": str(exc)[:120]}
-        st.counts["cap_accepted" if reply.get("accepted") else "cap_refused"] += 1
+        st.cap_ok = bool(reply.get("accepted"))
+        st.cap_reason = reply.get("reason")
+        if renew:
+            st.counts["cap_renewed" if st.cap_ok else "cap_renew_refused"] += 1
+        else:
+            st.counts["cap_accepted" if st.cap_ok else "cap_refused"] += 1
         return reply
 
     def _stairs_hold(self, now: float, frame: Optional[dict] = None):

@@ -1085,7 +1085,11 @@ each later `seen` or `confirmed` keeps the slow window open and asks the cap
 again once half its window has gone, so it never lapses beside the flight.
 Refused, unsupported or raising (said once): the mission's own goal is
 cancelled (`_cancel()`) and `_stairs_hold()` returns WAIT for `hold_s` (event
-`stairs_slow` how `hold`). The VLM is asked once per strip while it is
+`stairs_slow` how `hold`). The hold stops the robot and gives the VLM its
+look; it never confirms (a confirming look comes from another spot). With no
+cap served, or a renewal refused, a strip still in view brings the stop and
+hold again once every `slow_s`; renewals count apart (`cap_renewed`,
+`cap_renew_refused`). The VLM is asked once per strip while it is
 provisional; its answer is read by `poll_vlm()` on later ticks, which also
 asks for a strip refused one while another was out, if it is in this frame.
 A new map resets the strips with the hazard list. nav2's discs carry at most

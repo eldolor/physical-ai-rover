@@ -201,3 +201,14 @@ def test_a_frame_is_never_overwritten_and_the_rate_must_be_positive(tmp_path):
     with pytest.raises(SystemExit):
         sc.main(["drive", "--out", str(tmp_path), "--scene", "rug", "--light", "day",
                  "--seconds", "1", "--rate-hz", "0"])
+
+
+def test_a_collision_or_a_nan_rate_is_refused_cleanly(tmp_path, monkeypatch):
+    def clash(*a, **k):
+        raise FileExistsError("x.jpg exists")
+    monkeypatch.setattr(sc, "capture", clash)
+    assert sc.main(["drive", "--out", str(tmp_path), "--scene", "rug", "--light", "day",
+                    "--seconds", "1"]) == 1
+    with pytest.raises(SystemExit):
+        sc.main(["drive", "--out", str(tmp_path), "--scene", "rug", "--light", "day",
+                 "--seconds", "1", "--rate-hz", "nan"])

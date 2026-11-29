@@ -553,3 +553,47 @@ def test_a_flight_still_in_view_keeps_the_slow_window_and_the_cap():
 def test_an_edge_that_is_not_finite_falls_back_to_the_centre():
     (cx, cy), pts = st.strip_points(_det(edge=[[float("nan"), 1.0], [5.0, 1.0]]), POSE, 0.0)
     assert (round(cx, 3), round(cy, 3)) == (1.0, 0.0) and all(map(math.isfinite, pts[0]))
+
+
+def test_a_refused_renewal_falls_back_to_the_hold():
+    """Second review: a renewal refused (nav2 gone) was silent."""
+    r, agent, cap = _armed(accept=True)
+    now = agent.clock()
+    agent._update_hazards({"detections": [_det()]}, now)
+    assert agent._stairs_hold(now) is None
+    cap.accept = False
+    t = now + agent.stairs.slow_s * 0.6
+    agent._update_hazards({"detections": [_det()]}, t)
+    c = agent.stairs.counts
+    assert c["cap_accepted"] == 1 and c["cap_renew_refused"] == 1 and c["holds"] == 1
+    assert agent._stairs_hold(t) is not None
+
+
+def test_with_no_cap_a_flight_in_view_brings_the_hold_again_once_a_window():
+    r, agent, nav = _armed(accept=None)
+    now = agent.clock()
+    st_ = agent.stairs
+    agent._update_hazards({"detections": [_det()]}, now)
+    agent._update_hazards({"detections": [_det()]}, now + 1)          # within the window: no new hold
+    assert st_.counts["holds"] == 1
+    t = now + st_.slow_s + 0.1
+    agent._update_hazards({"detections": [_det()]}, t)
+    assert st_.counts["holds"] == 2 and agent._stairs_hold(t) is not None
+
+
+def test_a_reset_keeps_the_ask_out_but_its_answer_confirms_nothing():
+    gate = threading.Event()
+    vlm = _VLM({"status": "answered", "score": 0.9}, gate=gate)
+    w, h = st.StairsWatch(vlm_fn=st.vlm_confirmer(vlm)), hz.HazardList()
+    try:
+        (_, s), = w.observe([_det()], POSE, 0.0, 0.0, h)
+        assert w.ask_vlm(s, TILTED)
+        w.reset()
+        (_, s2), = w.observe([_det()], POSE, 0.0, 1.0, h)
+        assert not w.ask_vlm(s2, TILTED)                     # the worker is still busy
+        gate.set()
+        got = _settle(w, h, 1.1)
+        assert got[0][0] == "vlm_yes" and not s["confirmed"] and not s2["confirmed"]
+    finally:
+        gate.set()
+        w.close()
