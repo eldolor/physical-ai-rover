@@ -109,7 +109,7 @@ from contextlib import asynccontextmanager, contextmanager, nullcontext
 from pathlib import Path
 from typing import Annotated, List, Optional
 
-from fastapi import Depends, FastAPI, Header, HTTPException
+from fastapi import Body, Depends, FastAPI, Header, HTTPException
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response
@@ -126,7 +126,8 @@ from robot.interface import (
 # The ROS container's driver name on POST /wheels (R2b, R4).
 DRIVER_ROS = "ros"
 from robot.safety import SafetyController, SafetyViolation, path_zone_indices
-from robot.wedge_watch import HOLD_S, SPOT_R_M, SpotBook, WedgeWatch, spot_ahead
+from robot.wedge_watch import (HOLD_S, SPOT_R_M, HazardSpots, SpotBook, WedgeWatch,
+                               hazard_spots_from, spot_ahead)
 from world.bridge_faults import classify as bridge_fault, headers_for, hold_reason
 from world.factory import get_world
 from world import nogo as nogo_mod
@@ -876,6 +877,9 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
     # thread so the plugin's 20 Hz post never waits on the bridge.
     wedge = WedgeWatch()
     spot_book = SpotBook()
+    # 3.239: the brain's floor hazards ride every keepout post beside the
+    # wedge spots (PUT /world/hazards); under spot_lock, as the book is.
+    hazard_book = HazardSpots()
     spot_lock = threading.Lock()
 
     def mark_wedge():
@@ -902,8 +906,12 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
                 spots = spot_book.add(time.monotonic(), x, y, session=map_id)
                 if spots is None:
                     return          # 3.83: this spot is already marked
+                # 3.239: the bridge replaces its whole set, so the brain's
+                # live hazards on this session go with every mark.
+                hazards = hazard_book.live(time.monotonic(), map_id,
+                                           at=(pose["x_m"], pose["y_m"]))
                 try:
-                    reply = world_model.set_keepout(spots, map_id=map_id)
+                    reply = world_model.set_keepout(spots + hazards, map_id=map_id)
                 except Exception:
                     spot_book.drop_last()
                     raise
@@ -2662,6 +2670,12 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
             live = spot_book.live(time.monotonic())
             session = spot_book.session
             spot_book.spots, spot_book._before = [], None
+            # 3.239: the mission's floor hazards end with it too.
+            hazards = hazard_book.live(time.monotonic(), hazard_book.session)
+            if not live and hazards:
+                session = hazard_book.session
+            hazard_book.clear()
+            live = live + hazards
             if not live or not hasattr(world_model, "set_keepout"):
                 return {"cleared": 0, "sent": False}
             try:
@@ -2675,6 +2689,47 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
         logger.warning(f"keepout: {len(live)} mark(s) cleared at a mission's end"
                     f"{'' if sent else ' (not sent: ' + str(reply.get('reason')) + ')'}")
         return {"cleared": len(live), "sent": sent}
+
+    @app.put(prefix + "/world/hazards", dependencies=[Depends(require_secret)])
+    def world_hazards(body: dict = Body(...)):
+        """3.239: the brain's live floor hazards (things under the lidar's
+        plane, brain/hazards.py), the whole set, as keepout discs nav2 plans
+        around. Steering only: nothing here moves the robot or vetoes a move.
+        Kept with the SLAM session they were placed on and sent with this
+        server's own wedge spots in one post (the bridge replaces its whole
+        set), less any disc over the robot. 501 for a world with no planner
+        (the simulator's); refused when the session has changed."""
+        try:
+            spots, map_id = hazard_spots_from(body)
+        except ValueError as e:
+            raise HTTPException(status_code=422, detail=str(e))
+        if not hasattr(world_model, "set_keepout"):
+            raise HTTPException(status_code=501, detail="this world has no planner to tell")
+        pose = world_model.get_pose()
+        now_map = pose.get("map_id") or getattr(world_model, "map_id", None)
+        at = ((pose["x_m"], pose["y_m"]) if pose.get("usable") and pose.get("x_m") is not None
+              else None)
+        if map_id is not None and now_map is not None and map_id != now_map:
+            return {"accepted": False, "reason": "the SLAM session changed",
+                    "detail": f"the hazards are for {map_id}, the robot is on {now_map}"}
+        session = map_id if map_id is not None else now_map
+        with spot_lock:
+            now = time.monotonic()
+            hazard_book.replace(now, spots, session=session)
+            wedges = spot_book.live(now) if spot_book.session == session else []
+            discs = hazard_book.live(now, session, at=at)
+            try:
+                reply = world_model.set_keepout(wedges + discs, map_id=session)
+            except Exception as e:  # noqa: BLE001 -- a lost post costs a replan, not safety
+                logger.warning(f"hazards: not sent to the planner ({e})")
+                return {"accepted": False, "reason": "ros_unavailable", "detail": str(e)[:200]}
+        if not reply.get("accepted"):
+            logger.warning(f"hazards: not marked ({reply.get('reason')})")
+            return {"accepted": False, "reason": reply.get("reason"),
+                    "detail": reply.get("detail")}
+        logger.info(f"hazards: {len(discs)} disc(s) on the planner's map "
+                    f"({len(spots) - len(discs)} over the robot held back), {len(wedges)} wedge")
+        return {"accepted": True, "hazards": len(discs), "wedges": len(wedges)}
 
     # ---- 3.161: a person's no-go zones (D2, D4, D5) ----
     # The brain keeps them (one file per saved map) and sends the whole set

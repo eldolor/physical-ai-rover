@@ -59,9 +59,11 @@ from brain.agent import ObjectSearchAgent, _held_no_route, _takes_local_ok
 from brain.arrival import SOURCE_LOCAL
 from brain.explore import OWN_GOAL_TOLERANCE_M, ExploreAgent  # one tolerance for both (3.76)
 from brain.explore_sight import NO_IDENTITY_TIER
+from brain.hazards import HazardList
 from brain.choice_log import BY_PERSON, GoalAsk
 from brain import dock as docking
 from control import nogo_store
+from control.brain_config import HAZARD_SOURCES
 from brain.intervention_log import (VIA_BRAIN_STOP, VIA_LOOP_CANCELLED, VIA_PREEMPTED,
                                     VIA_ROBOT_STOP)
 from brain.goal_policy import coarse, goal_policy_for
@@ -410,6 +412,16 @@ class MissionHalted(RuntimeError):
 CANCELS_KEPT = 64
 
 
+def _close_quietly(obj) -> None:
+    """Close what the mission owned; a close that fails never raises (3.55)."""
+    close = getattr(obj, "close", None)
+    if callable(close):
+        try:
+            close()
+        except Exception as e:  # noqa: BLE001
+            logger.warning("could not close %s: %s", type(obj).__name__, e)
+
+
 class _GatedNavigator:
     """3.76 C1/C3/C4: the explore policy's nav2 goals, gated as `_HaltGate`
     gates its moves. No goal is sent once the mission has ended, and one
@@ -504,6 +516,23 @@ class _GatedNavigator:
 
     def get_goal(self) -> dict:
         return self._nav.get_goal()
+
+    def set_hazards(self, spots: list, map_id=None) -> dict:
+        """3.239: explore's floor hazards as nav2's keepout discs, while the
+        mission runs; a navigator without the call (the sim's) has none."""
+        send = getattr(self._nav, "set_hazards", None)
+        if send is None:
+            return {"accepted": False, "reason": "unsupported"}
+        with self._lock:
+            if not self._is_running() or self._ending:
+                return {"accepted": False, "reason": "mission_ended"}
+            self._in_flight += 1
+        try:
+            return send(spots, map_id=map_id)
+        finally:
+            with self._lock:
+                self._in_flight -= 1
+            self._close_if_done()
 
     def cancel_goal(self) -> dict:
         # As set_goal: checked and counted in flight under the lock, so the
@@ -869,6 +898,8 @@ class MissionRunner:
         room_label_timeout_s: Optional[float] = None,
         find_room_labels: bool = False,
         explore_ask_timeout_s: Optional[float] = None,
+        explore_hazards: str = "off",
+        hazard_eye=None,
         house: Optional[str] = None,
         return_to_dock: bool = False,
         return_wait_s: float = docking.RETURN_WAIT_S,
@@ -1279,6 +1310,21 @@ class MissionRunner:
         )
         if hasattr(self.agent, "zone_source"):
             self.agent.zone_source = self._nogo_lookup     # 3.161 review
+        # 3.239: floor hazards steer explore (3.237's list and its escape
+        # gate) and, through the navigator, nav2. `off` builds nothing, so
+        # the mission is exactly what it was. A real camera's eye is owned
+        # here from now on, and closed at the end with the policy.
+        if explore_hazards not in HAZARD_SOURCES:
+            raise ValueError(f"explore_hazards must be one of {tuple(HAZARD_SOURCES)}; "
+                             f"got {explore_hazards!r}")
+        self.explore_hazards = explore_hazards if self.explores else "off"
+        self.hazard_eye = hazard_eye if self.explore_hazards in ("camera", "both") else None
+        if hazard_eye is not None and self.hazard_eye is None:
+            _close_quietly(hazard_eye)
+        if self.explore_hazards != "off":
+            self.agent.hazards = HazardList()
+            self.agent.hazard_sources = HAZARD_SOURCES[self.explore_hazards]
+            self.agent.hazard_eye = self.hazard_eye
         if self.vision_fn is None:
             # The UNGATED agent method is fine here: a scene only reads
             # sensors, and `_HaltGate` exists to stop moves, not reads.
@@ -3174,6 +3220,7 @@ class MissionRunner:
                 closer()
             except Exception as e:  # noqa: BLE001
                 logger.warning("closing the vision policy failed: %s", e)
+        _close_quietly(self.hazard_eye)      # 3.239: its model goes with the mission
         self._finish_inventory()
         self._finish_saw(outcome, note)
         # One metrics row per mission, on a daemon thread. Last, and
@@ -3529,6 +3576,7 @@ class MissionRunner:
                 close()
             except Exception as e:  # noqa: BLE001 -- a discard never raises
                 logger.warning(f"could not close a discarded runner's policy: {e}")
+        _close_quietly(self.hazard_eye)      # 3.239
 
     def _safe_stop(self) -> None:
         try:

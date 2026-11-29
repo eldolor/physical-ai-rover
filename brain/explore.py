@@ -383,6 +383,15 @@ class ExploreAgent(MissionAgent):
         self.hazard_moves_refused = 0      # 3.237.E: own moves refused onto a known hazard
         self._hazard_failed = False
         self._hazard_blind = False
+        # 3.239: a real camera's eye (brain/floor_eye.py), set by MissionRunner
+        # when the frames are pixels only; None reads the frame's own
+        # `detections` (the simulator's). And what nav2 last heard of the
+        # hazards (`_tell_nav`), so it is told only when the set changes.
+        self.hazard_eye = None
+        self._hazard_map = None
+        self._nav_hazard_rev = None
+        self._nav_hazard_warned = False
+        self.hazard_nav_sends = 0
         # set_zones runs on MissionRunner's HTTP thread, the hazards' publish
         # on the tick's: both compose `zones` under this (bug pass).
         self._zones_lock = threading.Lock()
@@ -950,6 +959,16 @@ class ExploreAgent(MissionAgent):
         a reading that cannot be used marks nothing this tick (review)."""
         new = []
         pose = self._pose()
+        if pose.get("usable") and pose.get("map_id") != self._hazard_map:
+            # 3.239: a new map (a new SLAM session): the old points lie in
+            # another frame, so the list starts again.
+            if self._hazard_map is not None and len(self.hazards):
+                self.hazards = hazards_mod.HazardList(
+                    ttl_s=self.hazards.ttl_s, half_m=self.hazards.half_m,
+                    merge_m=self.hazards.merge_m, cap=self.hazards.cap)
+                self._hazard_rev = None
+                self._event("hazards_reset", map_id=pose.get("map_id"))
+            self._hazard_map = pose.get("map_id")
         if pose.get("usable"):
             try:
                 if "camera" in self.hazard_sources:
@@ -957,12 +976,17 @@ class ExploreAgent(MissionAgent):
                     # slippers would wall off what it came for).
                     target = (self.memory.target_object or "").strip().lower()
                     classes = [c for c in self.hazard_classes if c.lower() != target]
-                    if "detections" not in frame and not self._hazard_blind:
+                    seen = frame
+                    if self.hazard_eye is not None:
+                        # 3.239: a real camera -- YOLOE's boxes, floor-placed;
+                        # [] whenever the eye cannot answer (never raises).
+                        seen = {"detections": self.hazard_eye.detections(frame, classes)}
+                    elif "detections" not in frame and not self._hazard_blind:
                         # Bug pass: a frame with no detections (3.227's
                         # perception frames) feeds no camera hazard; said once.
                         self._hazard_blind = True
                         self._event("hazard_camera_blind", sight_from=self.sight_from)
-                    for label, x, y in hazards_mod.detection_points(frame, pose, self._pan(),
+                    for label, x, y in hazards_mod.detection_points(seen, pose, self._pan(),
                                                                     classes):
                         if self.hazards.add(x, y, now, "camera", label):
                             new.append(("camera", label, x, y))
@@ -989,6 +1013,33 @@ class ExploreAgent(MissionAgent):
             with self._zones_lock:           # a person's zones as they are now (bug pass)
                 self._hazard_zones = zones
                 self._compose_zones()
+        if self._nav_hazard_rev != self.hazards.rev:
+            self._tell_nav(now)
+
+    def _tell_nav(self, now: float) -> None:
+        """3.239: nav2 plans around the live hazards as keepout discs, through
+        the robot server (the navigator's `set_hazards`; rule 3). The whole
+        set on every change, each with its time left; a navigator without
+        the call (the sim's) or a refusal changes nothing else (F4). An empty
+        set is sent only once something was (no post for a list never used)."""
+        send = getattr(self.navigator, "set_hazards", None)
+        live = self.hazards.live(now)
+        if send is None or (not live and self._nav_hazard_rev is None and not self.hazard_nav_sends):
+            self._nav_hazard_rev = self.hazards.rev
+            return
+        self._nav_hazard_rev = self.hazards.rev
+        spots = [{"x_m": round(x, 3), "y_m": round(y, 3), "r_m": hazards_mod.KEEPOUT_R_M,
+                  "ttl_s": max(round(left, 1), 0.1)} for x, y, left in live]
+        try:
+            reply = send(spots, map_id=self._hazard_map) or {}
+        except Exception as exc:  # noqa: BLE001 -- steering only: nav2 not told this time
+            reply = {"accepted": False, "reason": str(exc)[:120]}
+        self.hazard_nav_sends += 1
+        if not reply.get("accepted") and not self._nav_hazard_warned:
+            self._nav_hazard_warned = True
+            logger.warning("hazards: nav2 not told (%s); explore still avoids them (said once)",
+                           reply.get("reason"))
+            self._event("hazard_nav_refused", reason=str(reply.get("reason"))[:120])
 
     def _leave_zone(self, m: dict, pose: dict, now: float, leave: float):
         """3.161 D4: the robot stands in a zone (grown by its half-width) --

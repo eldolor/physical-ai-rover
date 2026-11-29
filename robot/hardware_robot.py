@@ -269,9 +269,23 @@ def open_serial(port: str, baud: int = 115200, read_only: bool = False) -> int:
 class HardwareRobot(RobotInterface):
     def __init__(self, port: str, sensors: Optional[RobotInterface] = None,
                  baud: int = 115200, track_scrub: float = 1.0, lidar=None, camera=None,
-                 depth=None, command_url: Optional[str] = None, gimbal: bool = False):
+                 depth=None, command_url: Optional[str] = None, gimbal: bool = False,
+                 camera_tilt_deg: Optional[float] = None):
         if not track_scrub > 0:
             raise ValueError(f"track_scrub must be positive, got {track_scrub!r}")
+        # 3.239 (3.231's decided open-loop tilt): with the gimbal OFF, the
+        # camera is pointed once -- pan 0, this tilt -- at set-up and after a
+        # board reboot, and never read (module type 2's reads stall the
+        # board, 3.223). Frames then carry the COMMANDED angle, said so.
+        if camera_tilt_deg is not None:
+            if gimbal:
+                raise ValueError("camera_tilt_deg is the open-loop tilt for a gimbal that is off; "
+                                 "with the gimbal on the looks point the camera (3.220)")
+            t = float(camera_tilt_deg)
+            if not math.isfinite(t) or not TILT_LIMITS_DEG[0] <= t <= TILT_LIMITS_DEG[1]:
+                raise ValueError(f"camera_tilt_deg must be within {TILT_LIMITS_DEG}, got {camera_tilt_deg!r}")
+            camera_tilt_deg = float(round(t))
+        self.camera_tilt_deg = camera_tilt_deg
         self.port = port
         self.sensors = sensors
         # 3.42: the D500, read here rather than by ROS (`robot/lidar_ld19.py`):
@@ -368,6 +382,12 @@ class HardwareRobot(RobotInterface):
             self._module_sent_at = time.monotonic()
             self._send({"T": 4, "cmd": GIMBAL_MODULE})
             self._point(0.0, tilt_deg=LOOK_TILT_DEG)
+        elif self.camera_tilt_deg is not None:
+            # 3.239: one goal, no T:4 (the board obeys T:133 in any module
+            # type: sim/fake_esp32.py, from the firmware's source).
+            self.gimbal_commands += 1
+            self._send({"T": 133, "X": 0, "Y": int(TILT_SIGN * self.camera_tilt_deg),
+                        "SPD": 0, "ACC": 0})
 
     # ---------- the wire ----------
 
@@ -1030,6 +1050,10 @@ class HardwareRobot(RobotInterface):
                 raise RuntimeError("the camera's pan is unknown -- "
                                    + (g["fault"] or "the board is not reporting its angle"))
             frame = {**frame, "pan_deg": g["pan_deg"], "tilt_deg": g["tilt_deg"]}
+        elif self.camera_tilt_deg is not None:
+            # 3.239: the open-loop tilt, as commanded (never measured).
+            frame = {**frame, "pan_deg": 0.0, "tilt_deg": self.camera_tilt_deg,
+                     "tilt_source": "commanded"}
         return frame
 
     # ---------- the sensors, which are not the board's ----------
