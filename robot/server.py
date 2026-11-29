@@ -126,6 +126,7 @@ from robot.interface import (
 # The ROS container's driver name on POST /wheels (R2b, R4).
 DRIVER_ROS = "ros"
 from robot.safety import SafetyController, SafetyViolation, path_zone_indices
+from robot.veto_run import VetoRun
 from robot.wedge_watch import (HOLD_S, SPOT_R_M, HazardSpots, SpotBook, WedgeWatch,
                                hazard_spots_from, spot_ahead)
 from world.bridge_faults import classify as bridge_fault, headers_for, hold_reason
@@ -608,6 +609,10 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
             return None
         return state["driver"]
 
+    # 3.245: the current run of the safety refusing nav2's twists, which
+    # `GET /world/goal` reports so explore gives a refused goal up in seconds.
+    ros_veto = VetoRun()
+
     def refuse(reason: str, detail: str, driver: str):
         """Record a refusal and answer with it.
 
@@ -628,6 +633,8 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
         state["last_stop_reason"] = state["last_refusal"]    # 3.164
         # R6's criterion 6: how often each collar acted, not only the last time.
         state["refusal_counts"][reason] = state["refusal_counts"].get(reason, 0) + 1
+        if driver == DRIVER_ROS and reason == "safety_distance":
+            ros_veto.note(state["last_refusal"]["at"], detail)    # 3.245
         logger.warning(f"refused ({reason}) for {driver}: {detail}")
         return {"executed": False, "reason": reason, "detail": detail}
 
@@ -2661,7 +2668,13 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
 
     @app.get(prefix + "/world/goal", dependencies=[Depends(require_secret)])
     def world_goal_get():
-        return _bridge_call(_goals().get_goal)
+        reply = _bridge_call(_goals().get_goal)
+        # 3.245: while the safety is refusing nav2's twists, say for how long
+        # (read-only: it vetoes nothing). Absent when it is not.
+        vetoed = ros_veto.snapshot(time.monotonic())
+        if vetoed is not None and isinstance(reply, dict):
+            reply = {**reply, "vetoed": vetoed}
+        return reply
 
     @app.delete(prefix + "/world/goal", dependencies=[Depends(require_secret)])
     def world_goal_cancel():

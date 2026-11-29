@@ -116,6 +116,11 @@ NEAR_ZONE_M = 0.5               # 3.196 D2: an unmoved abort this near a zone is
 # controller keeps pushing forward; backing out can (3.68's record).
 STALL_S = 20.0
 STALL_M = 0.15
+# 3.245: a goal the robot server reports its safety has been refusing nav2's
+# twists for this long (`GET /world/goal` `vetoed`), with no STALL_M of
+# progress meanwhile, is stalled at once -- the 20 s above was the only
+# signal, and the Rover sat against a stair for it (the 2026-11-29 test day).
+VETO_STALL_S = 3.0
 # 3.85: the escape's FORWARD is queued only with this much to gain.
 FORWARD_GAIN_CM = 5.0
 # Escapes tried before a search may conclude, while boxed in.
@@ -647,7 +652,8 @@ class ExploreAgent(MissionAgent):
             if state in TERMINAL_STATES or state is None:
                 self._goal_ended(state or "lost", now)
                 ended = self.last_event
-            elif state != "unreadable" and self._stalled(pose, now):
+            elif state != "unreadable" and (self._vetoed_stall(pose, now)
+                                            or self._stalled(pose, now)):
                 self._goal_ended("stalled", now)
                 try:
                     self.navigator.cancel_goal()
@@ -762,11 +768,16 @@ class ExploreAgent(MissionAgent):
         if self._goal is None:
             return None
         try:
-            g = (self.navigator.get_goal() or {}).get("goal") or {}
+            reply = self.navigator.get_goal() or {}
+            g = reply.get("goal") or {}
         except Exception as exc:  # noqa: BLE001 -- judged by _bridge_blip
             self._bridge_blip(exc)
             return "unreadable"
         self._blips = 0
+        # 3.245: the robot server's word that its safety is refusing nav2's
+        # twists right now (absent when it is not, or from an older server).
+        vetoed = reply.get("vetoed")
+        self._goal["vetoed"] = vetoed if isinstance(vetoed, dict) else None
         # 3.76 round 7: a goal with no house position (RosWorld's
         # `unanchored`) is never the mission's own -- its goals are sent on
         # an anchored session whose anchor never changes -- so it is treated
@@ -2300,6 +2311,36 @@ class ExploreAgent(MissionAgent):
             self._goal["room"] = name
         return out
 
+    def _vetoed_stall(self, pose: dict, now: float) -> bool:
+        """3.245: the robot server has been refusing nav2's twists for
+        VETO_STALL_S (one unbroken run), and the robot has not made STALL_M
+        of progress since this tick first saw that run. A new run (its start
+        moved by more than a second) starts the progress check again; no run,
+        an unusable pose or an unreadable `for_s` decides nothing."""
+        g = self._goal
+        v = g.get("vetoed")
+        try:
+            for_s = float(v["for_s"]) if v else None
+        except (KeyError, TypeError, ValueError):
+            for_s = None
+        if for_s is None or not math.isfinite(for_s) or not pose.get("usable"):
+            g.pop("veto_anchor", None)
+            return False
+        start = now - for_s
+        # (x, y, the run's start, since when it has made no progress)
+        anchor = g.get("veto_anchor")
+        if anchor is None or abs(anchor[2] - start) > 1.0:
+            anchor = g["veto_anchor"] = (pose["x_m"], pose["y_m"], start, start)
+        if math.hypot(pose["x_m"] - anchor[0], pose["y_m"] - anchor[1]) >= STALL_M:
+            g["veto_anchor"] = (pose["x_m"], pose["y_m"], anchor[2], now)   # it moved: from here
+            return False
+        if for_s < VETO_STALL_S or now - anchor[3] < VETO_STALL_S:
+            return False
+        g["veto_why"] = f"refused {for_s:.1f} s ({v.get('source') or 'safety'})"
+        self._event("veto_stall", for_s=round(for_s, 2), source=v.get("source"),
+                    n=v.get("n"), pose=pose)
+        return True
+
     def _stalled(self, pose: dict, now: float) -> bool:
         """3.83: no STALL_M of progress over the last STALL_S of this goal.
         The anchor moves on whenever the robot gets STALL_M from it, so a
@@ -2440,8 +2481,9 @@ class ExploreAgent(MissionAgent):
                 self._room_failed(g)
             self._queue_escape("wedged", charged=state != "stalled",
                                goal=[round(g["x_m"], 2), round(g["y_m"], 2)], again=again)
-            self.last_event = ((f"{g['kind']} goal stalled ({moved} m from its start); backing out"
-                                if moved is not None else f"{g['kind']} goal stalled; backing out")
+            why = f", {g['veto_why']}" if g.get("veto_why") else ""      # 3.245
+            self.last_event = ((f"{g['kind']} goal stalled ({moved} m from its start{why}); backing out"
+                                if moved is not None else f"{g['kind']} goal stalled{why}; backing out")
                                if state == "stalled" else
                                f"{g['kind']} goal {state} without moving; backing out")
             logger.info(self.last_event)
