@@ -284,6 +284,32 @@ class ChassisTilt:
         pitch0 = -1.5 * p.com_x_m * p.travel_m / (a * a)
         return p.com_z_m + p.com_x_m * pitch0, pitch0
 
+    def _support(self, terrain: Terrain, hx: float, hy: float, c: float, s: float,
+                 r: float) -> float:
+        """The lowest a wheel's hub may sit: the floor under the disc, its
+        hub at (hx, hy), rolling along (c, s). Sampled across the disc, and
+        exact at each step corner between two samples (found by bisection),
+        so the support moves continuously as a corner passes: a sampled
+        support jumps, and a stiff spring turned the jump into a launch."""
+        n = self.WHEEL_SAMPLES
+        us = [-r + 2.0 * r * k / (n - 1) for k in range(n)]
+        hs = [terrain.height(hx + u * c, hy + u * s) for u in us]
+        ground = max(h + math.sqrt(max(0.0, r * r - u * u)) for h, u in zip(hs, us))
+        for k in range(n - 1):
+            if hs[k] == hs[k + 1]:
+                continue
+            lo, hi, h_lo = us[k], us[k + 1], hs[k]
+            for _ in range(12):                      # to r/8/4096: well under a micron
+                mid = 0.5 * (lo + hi)
+                if terrain.height(hx + mid * c, hy + mid * s) == h_lo:
+                    lo = mid
+                else:
+                    hi = mid
+            top = max(hs[k], hs[k + 1])
+            u = lo if hs[k] == top else hi           # the corner, on its high side
+            ground = max(ground, top + math.sqrt(max(0.0, r * r - u * u)))
+        return ground
+
     def _settled(self) -> bool:
         """At rest on level floor (within a micron and a micro-radian of the
         springs' static answer): snapped exactly there, so level floor costs
@@ -315,12 +341,7 @@ class ChassisTilt:
             else:
                 along = bx * cp - r * math.sin(self.pitch)
                 hx, hy = x + along * c + by * lx, y + along * s + by * ly
-                ground = -1e9
-                for k in range(self.WHEEL_SAMPLES):
-                    u = -r + 2.0 * r * k / (self.WHEEL_SAMPLES - 1)
-                    g = terrain.height(hx + u * c, hy + u * s) + math.sqrt(max(0.0, r * r - u * u))
-                    if g > ground:
-                        ground = g
+                ground = self._support(terrain, hx, hy, c, s, r)
             comp = ground - hub_z           # + when the floor pushes the hub up
             ext = p.travel_m + comp
             if ext <= 0.0:

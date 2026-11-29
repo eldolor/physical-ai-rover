@@ -180,7 +180,7 @@ def run(kind: str, body: str, speed: float, angle_deg: float, seed: int,
         car.run_period()
         if kind != "flat":
             min_gap = min(min_gap, _edge_gap_m(robot, world))
-            if _fell(robot, world):
+            if _fell(robot, world) or robot.chassis.fallen:     # gone over: a fall too
                 fell = True
                 break
         travelled = math.hypot(world.x - start[0], world.y - start[1]) * CELL_M

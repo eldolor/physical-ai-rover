@@ -1880,10 +1880,11 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
             # ROS's actuator posts at 20 Hz: answered, not logged each time.
             detail = "the tilt guard is backing the robot away from an edge"
             if driver == DRIVER_ROS:
-                # Still proof the plugin is alive (ros_up), as for a dead bridge.
-                state["last_command_at"] = now
-                state["wheel_posts"] += 1
-                state["last_ros_post_at"] = now
+                if by_velocity:
+                    # Still proof the plugin is alive (ros_up), as for a dead bridge.
+                    state["last_command_at"] = now
+                    state["wheel_posts"] += 1
+                    state["last_ros_post_at"] = now
                 return {"executed": False, "reason": "tilt", "detail": detail}
             return refuse("tilt", detail, driver)
         if by_velocity:

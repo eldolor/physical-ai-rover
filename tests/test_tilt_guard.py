@@ -499,8 +499,13 @@ def test_the_recorded_numbers_hold_where_they_were_met():
     s = _summary()
     t3 = s["T3"]
     assert t3["backed_13_to_17cm"] == t3["tripped_not_fallen"]
-    assert t3["held_refuses_all"] == t3["tripped_not_fallen"]
+    assert t3["held_refuses_all"] == t3["tripped_not_fallen"] >= 400
     assert t3["forward_after_clear"][0] == t3["forward_after_clear"][1]
     assert s["T4"]["level_floor_false_stops"] == 0 and s["T4"]["level_floor_minutes"] >= 59.0
     assert s["T5"]["identical"] == s["T5"]["missions"] == 10 and s["T5"]["trips"] == 0
-    assert s["T1"]["highest_clean_band_straight_nominal"] == 0.05
+    # FAILED as recorded: no band clean on the nominal body at 0.5 m/s^2
+    # braking; 0.05 m/s clean from 1.0 m/s^2; the corner never caught.
+    assert s["T1"]["highest_clean_band_straight_nominal"] is None
+    assert s["T1_braking"]["1.0"]["highest_clean_band_nominal"] == 0.05
+    assert all(d["falls"] == d["runs"] for b in s["T1"]["corner"].values() for d in b.values())
+    assert s["T4"]["worst_nominal_up_to_0.3_per_10_min"] == 60.0

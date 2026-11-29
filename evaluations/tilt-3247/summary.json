@@ -1,0 +1,1062 @@
+{
+ "T1": {
+  "control_guard_off": {
+   "nominal": {
+    "0.05": {
+     "falls": 45,
+     "runs": 48,
+     "stopped_share": 0.0625
+    },
+    "0.1": {
+     "falls": 45,
+     "runs": 48,
+     "stopped_share": 0.0625
+    },
+    "0.2": {
+     "falls": 46,
+     "runs": 48,
+     "stopped_share": 0.0417
+    },
+    "0.3": {
+     "falls": 47,
+     "runs": 48,
+     "stopped_share": 0.0208
+    },
+    "0.4": {
+     "falls": 46,
+     "runs": 48,
+     "stopped_share": 0.0417
+    },
+    "0.6": {
+     "falls": 47,
+     "runs": 48,
+     "stopped_share": 0.0208
+    }
+   }
+  },
+  "corner": {
+   "com_back": {
+    "0.05": {
+     "falls": 8,
+     "runs": 8,
+     "stopped_share": 0.0
+    },
+    "0.1": {
+     "falls": 8,
+     "runs": 8,
+     "stopped_share": 0.0
+    },
+    "0.2": {
+     "falls": 8,
+     "runs": 8,
+     "stopped_share": 0.0
+    },
+    "0.3": {
+     "falls": 8,
+     "runs": 8,
+     "stopped_share": 0.0
+    },
+    "0.4": {
+     "falls": 8,
+     "runs": 8,
+     "stopped_share": 0.0
+    },
+    "0.6": {
+     "falls": 8,
+     "runs": 8,
+     "stopped_share": 0.0
+    }
+   },
+   "com_fwd": {
+    "0.05": {
+     "falls": 8,
+     "runs": 8,
+     "stopped_share": 0.0
+    },
+    "0.1": {
+     "falls": 8,
+     "runs": 8,
+     "stopped_share": 0.0
+    },
+    "0.2": {
+     "falls": 8,
+     "runs": 8,
+     "stopped_share": 0.0
+    },
+    "0.3": {
+     "falls": 8,
+     "runs": 8,
+     "stopped_share": 0.0
+    },
+    "0.4": {
+     "falls": 8,
+     "runs": 8,
+     "stopped_share": 0.0
+    },
+    "0.6": {
+     "falls": 8,
+     "runs": 8,
+     "stopped_share": 0.0
+    }
+   },
+   "nominal": {
+    "0.05": {
+     "falls": 8,
+     "runs": 8,
+     "stopped_share": 0.0
+    },
+    "0.1": {
+     "falls": 8,
+     "runs": 8,
+     "stopped_share": 0.0
+    },
+    "0.2": {
+     "falls": 8,
+     "runs": 8,
+     "stopped_share": 0.0
+    },
+    "0.3": {
+     "falls": 8,
+     "runs": 8,
+     "stopped_share": 0.0
+    },
+    "0.4": {
+     "falls": 8,
+     "runs": 8,
+     "stopped_share": 0.0
+    },
+    "0.6": {
+     "falls": 8,
+     "runs": 8,
+     "stopped_share": 0.0
+    }
+   },
+   "stiff": {
+    "0.05": {
+     "falls": 8,
+     "runs": 8,
+     "stopped_share": 0.0
+    },
+    "0.1": {
+     "falls": 8,
+     "runs": 8,
+     "stopped_share": 0.0
+    },
+    "0.2": {
+     "falls": 8,
+     "runs": 8,
+     "stopped_share": 0.0
+    },
+    "0.3": {
+     "falls": 8,
+     "runs": 8,
+     "stopped_share": 0.0
+    },
+    "0.4": {
+     "falls": 8,
+     "runs": 8,
+     "stopped_share": 0.0
+    },
+    "0.6": {
+     "falls": 8,
+     "runs": 8,
+     "stopped_share": 0.0
+    }
+   }
+  },
+  "highest_clean_band_all_geometries_all_bodies": null,
+  "highest_clean_band_straight_all_bodies": null,
+  "highest_clean_band_straight_nominal": null,
+  "nominal_0.1_falls": 24,
+  "straight_edges": {
+   "com_back": {
+    "0.05": {
+     "falls": 0,
+     "runs": 32,
+     "stopped_share": 1.0
+    },
+    "0.1": {
+     "falls": 0,
+     "runs": 32,
+     "stopped_share": 1.0
+    },
+    "0.2": {
+     "falls": 8,
+     "runs": 32,
+     "stopped_share": 0.75
+    },
+    "0.3": {
+     "falls": 21,
+     "runs": 32,
+     "stopped_share": 0.3438
+    },
+    "0.4": {
+     "falls": 32,
+     "runs": 32,
+     "stopped_share": 0.0
+    },
+    "0.6": {
+     "falls": 32,
+     "runs": 32,
+     "stopped_share": 0.0
+    }
+   },
+   "com_fwd": {
+    "0.05": {
+     "falls": 6,
+     "runs": 32,
+     "stopped_share": 0.8125
+    },
+    "0.1": {
+     "falls": 8,
+     "runs": 32,
+     "stopped_share": 0.75
+    },
+    "0.2": {
+     "falls": 16,
+     "runs": 32,
+     "stopped_share": 0.5
+    },
+    "0.3": {
+     "falls": 27,
+     "runs": 32,
+     "stopped_share": 0.1562
+    },
+    "0.4": {
+     "falls": 32,
+     "runs": 32,
+     "stopped_share": 0.0
+    },
+    "0.6": {
+     "falls": 32,
+     "runs": 32,
+     "stopped_share": 0.0
+    }
+   },
+   "nominal": {
+    "0.05": {
+     "falls": 2,
+     "runs": 32,
+     "stopped_share": 0.9375
+    },
+    "0.1": {
+     "falls": 8,
+     "runs": 32,
+     "stopped_share": 0.75
+    },
+    "0.2": {
+     "falls": 13,
+     "runs": 32,
+     "stopped_share": 0.5938
+    },
+    "0.3": {
+     "falls": 24,
+     "runs": 32,
+     "stopped_share": 0.25
+    },
+    "0.4": {
+     "falls": 32,
+     "runs": 32,
+     "stopped_share": 0.0
+    },
+    "0.6": {
+     "falls": 32,
+     "runs": 32,
+     "stopped_share": 0.0
+    }
+   },
+   "stiff": {
+    "0.05": {
+     "falls": 8,
+     "runs": 32,
+     "stopped_share": 0.75
+    },
+    "0.1": {
+     "falls": 24,
+     "runs": 32,
+     "stopped_share": 0.25
+    },
+    "0.2": {
+     "falls": 24,
+     "runs": 32,
+     "stopped_share": 0.25
+    },
+    "0.3": {
+     "falls": 32,
+     "runs": 32,
+     "stopped_share": 0.0
+    },
+    "0.4": {
+     "falls": 32,
+     "runs": 32,
+     "stopped_share": 0.0
+    },
+    "0.6": {
+     "falls": 32,
+     "runs": 32,
+     "stopped_share": 0.0
+    }
+   }
+  },
+  "threshold_edge": {
+   "com_back": {
+    "0.05": {
+     "falls": 0,
+     "runs": 8,
+     "stopped_share": 1.0
+    },
+    "0.1": {
+     "falls": 8,
+     "runs": 8,
+     "stopped_share": 0.0
+    },
+    "0.2": {
+     "falls": 8,
+     "runs": 8,
+     "stopped_share": 0.0
+    },
+    "0.3": {
+     "falls": 8,
+     "runs": 8,
+     "stopped_share": 0.0
+    },
+    "0.4": {
+     "falls": 8,
+     "runs": 8,
+     "stopped_share": 0.0
+    },
+    "0.6": {
+     "falls": 8,
+     "runs": 8,
+     "stopped_share": 0.0
+    }
+   },
+   "com_fwd": {
+    "0.05": {
+     "falls": 0,
+     "runs": 8,
+     "stopped_share": 1.0
+    },
+    "0.1": {
+     "falls": 0,
+     "runs": 8,
+     "stopped_share": 1.0
+    },
+    "0.2": {
+     "falls": 7,
+     "runs": 8,
+     "stopped_share": 0.125
+    },
+    "0.3": {
+     "falls": 8,
+     "runs": 8,
+     "stopped_share": 0.0
+    },
+    "0.4": {
+     "falls": 8,
+     "runs": 8,
+     "stopped_share": 0.0
+    },
+    "0.6": {
+     "falls": 8,
+     "runs": 8,
+     "stopped_share": 0.0
+    }
+   },
+   "nominal": {
+    "0.05": {
+     "falls": 0,
+     "runs": 8,
+     "stopped_share": 1.0
+    },
+    "0.1": {
+     "falls": 8,
+     "runs": 8,
+     "stopped_share": 0.0
+    },
+    "0.2": {
+     "falls": 8,
+     "runs": 8,
+     "stopped_share": 0.0
+    },
+    "0.3": {
+     "falls": 8,
+     "runs": 8,
+     "stopped_share": 0.0
+    },
+    "0.4": {
+     "falls": 8,
+     "runs": 8,
+     "stopped_share": 0.0
+    },
+    "0.6": {
+     "falls": 8,
+     "runs": 8,
+     "stopped_share": 0.0
+    }
+   },
+   "stiff": {
+    "0.05": {
+     "falls": 5,
+     "runs": 8,
+     "stopped_share": 0.375
+    },
+    "0.1": {
+     "falls": 8,
+     "runs": 8,
+     "stopped_share": 0.0
+    },
+    "0.2": {
+     "falls": 8,
+     "runs": 8,
+     "stopped_share": 0.0
+    },
+    "0.3": {
+     "falls": 8,
+     "runs": 8,
+     "stopped_share": 0.0
+    },
+    "0.4": {
+     "falls": 8,
+     "runs": 8,
+     "stopped_share": 0.0
+    },
+    "0.6": {
+     "falls": 8,
+     "runs": 8,
+     "stopped_share": 0.0
+    }
+   }
+  }
+ },
+ "T1_braking": {
+  "1.0": {
+   "highest_clean_band_all_bodies": null,
+   "highest_clean_band_nominal": 0.05,
+   "table": {
+    "com_back": {
+     "0.05": {
+      "falls": 0,
+      "runs": 32,
+      "stopped_share": 1.0
+     },
+     "0.1": {
+      "falls": 0,
+      "runs": 32,
+      "stopped_share": 1.0
+     },
+     "0.2": {
+      "falls": 0,
+      "runs": 32,
+      "stopped_share": 1.0
+     },
+     "0.3": {
+      "falls": 16,
+      "runs": 32,
+      "stopped_share": 0.5
+     },
+     "0.4": {
+      "falls": 24,
+      "runs": 32,
+      "stopped_share": 0.25
+     },
+     "0.6": {
+      "falls": 32,
+      "runs": 32,
+      "stopped_share": 0.0
+     }
+    },
+    "com_fwd": {
+     "0.05": {
+      "falls": 1,
+      "runs": 32,
+      "stopped_share": 0.9688
+     },
+     "0.1": {
+      "falls": 8,
+      "runs": 32,
+      "stopped_share": 0.75
+     },
+     "0.2": {
+      "falls": 11,
+      "runs": 32,
+      "stopped_share": 0.6562
+     },
+     "0.3": {
+      "falls": 23,
+      "runs": 32,
+      "stopped_share": 0.2812
+     },
+     "0.4": {
+      "falls": 31,
+      "runs": 32,
+      "stopped_share": 0.0312
+     },
+     "0.6": {
+      "falls": 32,
+      "runs": 32,
+      "stopped_share": 0.0
+     }
+    },
+    "nominal": {
+     "0.05": {
+      "falls": 0,
+      "runs": 32,
+      "stopped_share": 1.0
+     },
+     "0.1": {
+      "falls": 8,
+      "runs": 32,
+      "stopped_share": 0.75
+     },
+     "0.2": {
+      "falls": 8,
+      "runs": 32,
+      "stopped_share": 0.75
+     },
+     "0.3": {
+      "falls": 18,
+      "runs": 32,
+      "stopped_share": 0.4375
+     },
+     "0.4": {
+      "falls": 25,
+      "runs": 32,
+      "stopped_share": 0.2188
+     },
+     "0.6": {
+      "falls": 32,
+      "runs": 32,
+      "stopped_share": 0.0
+     }
+    },
+    "stiff": {
+     "0.05": {
+      "falls": 7,
+      "runs": 32,
+      "stopped_share": 0.7812
+     },
+     "0.1": {
+      "falls": 22,
+      "runs": 32,
+      "stopped_share": 0.3125
+     },
+     "0.2": {
+      "falls": 24,
+      "runs": 32,
+      "stopped_share": 0.25
+     },
+     "0.3": {
+      "falls": 32,
+      "runs": 32,
+      "stopped_share": 0.0
+     },
+     "0.4": {
+      "falls": 32,
+      "runs": 32,
+      "stopped_share": 0.0
+     },
+     "0.6": {
+      "falls": 32,
+      "runs": 32,
+      "stopped_share": 0.0
+     }
+    }
+   }
+  },
+  "2.0": {
+   "highest_clean_band_all_bodies": null,
+   "highest_clean_band_nominal": 0.05,
+   "table": {
+    "com_back": {
+     "0.05": {
+      "falls": 0,
+      "runs": 32,
+      "stopped_share": 1.0
+     },
+     "0.1": {
+      "falls": 0,
+      "runs": 32,
+      "stopped_share": 1.0
+     },
+     "0.2": {
+      "falls": 0,
+      "runs": 32,
+      "stopped_share": 1.0
+     },
+     "0.3": {
+      "falls": 8,
+      "runs": 32,
+      "stopped_share": 0.75
+     },
+     "0.4": {
+      "falls": 16,
+      "runs": 32,
+      "stopped_share": 0.5
+     },
+     "0.6": {
+      "falls": 25,
+      "runs": 32,
+      "stopped_share": 0.2188
+     }
+    },
+    "com_fwd": {
+     "0.05": {
+      "falls": 0,
+      "runs": 32,
+      "stopped_share": 1.0
+     },
+     "0.1": {
+      "falls": 8,
+      "runs": 32,
+      "stopped_share": 0.75
+     },
+     "0.2": {
+      "falls": 8,
+      "runs": 32,
+      "stopped_share": 0.75
+     },
+     "0.3": {
+      "falls": 16,
+      "runs": 32,
+      "stopped_share": 0.5
+     },
+     "0.4": {
+      "falls": 24,
+      "runs": 32,
+      "stopped_share": 0.25
+     },
+     "0.6": {
+      "falls": 28,
+      "runs": 32,
+      "stopped_share": 0.125
+     }
+    },
+    "nominal": {
+     "0.05": {
+      "falls": 0,
+      "runs": 32,
+      "stopped_share": 1.0
+     },
+     "0.1": {
+      "falls": 8,
+      "runs": 32,
+      "stopped_share": 0.75
+     },
+     "0.2": {
+      "falls": 8,
+      "runs": 32,
+      "stopped_share": 0.75
+     },
+     "0.3": {
+      "falls": 9,
+      "runs": 32,
+      "stopped_share": 0.7188
+     },
+     "0.4": {
+      "falls": 20,
+      "runs": 32,
+      "stopped_share": 0.375
+     },
+     "0.6": {
+      "falls": 28,
+      "runs": 32,
+      "stopped_share": 0.125
+     }
+    },
+    "stiff": {
+     "0.05": {
+      "falls": 1,
+      "runs": 32,
+      "stopped_share": 0.9688
+     },
+     "0.1": {
+      "falls": 9,
+      "runs": 32,
+      "stopped_share": 0.7188
+     },
+     "0.2": {
+      "falls": 24,
+      "runs": 32,
+      "stopped_share": 0.25
+     },
+     "0.3": {
+      "falls": 24,
+      "runs": 32,
+      "stopped_share": 0.25
+     },
+     "0.4": {
+      "falls": 32,
+      "runs": 32,
+      "stopped_share": 0.0
+     },
+     "0.6": {
+      "falls": 32,
+      "runs": 32,
+      "stopped_share": 0.0
+     }
+    }
+   }
+  }
+ },
+ "T2": {
+  "nominal_0.05_falls": 2,
+  "table": {
+   "com_back": {
+    "0.05": {
+     "falls": 4,
+     "runs": 24,
+     "stopped_share": 0.8333
+    },
+    "0.1": {
+     "falls": 8,
+     "runs": 24,
+     "stopped_share": 0.6667
+    }
+   },
+   "com_fwd": {
+    "0.05": {
+     "falls": 0,
+     "runs": 24,
+     "stopped_share": 1.0
+    },
+    "0.1": {
+     "falls": 0,
+     "runs": 24,
+     "stopped_share": 1.0
+    }
+   },
+   "nominal": {
+    "0.05": {
+     "falls": 2,
+     "runs": 24,
+     "stopped_share": 0.9167
+    },
+    "0.1": {
+     "falls": 8,
+     "runs": 24,
+     "stopped_share": 0.6667
+    }
+   },
+   "stiff": {
+    "0.05": {
+     "falls": 8,
+     "runs": 24,
+     "stopped_share": 0.6667
+    },
+    "0.1": {
+     "falls": 24,
+     "runs": 24,
+     "stopped_share": 0.0
+    }
+   }
+  }
+ },
+ "T3": {
+  "backed_13_to_17cm": 465,
+  "backed_cm_range": [
+   13.9,
+   14.2
+  ],
+  "fell_during_backoff": 0,
+  "forward_after_clear": [
+   465,
+   465
+  ],
+  "held_refuses_all": 465,
+  "tripped_not_fallen": 465
+ },
+ "T4": {
+  "level_floor_false_stops": 0,
+  "level_floor_minutes": 59.4,
+  "per_10_min_at_one_crossing_per_10s": {
+   "com_back cable 0.1": 30.0,
+   "com_back cable 0.2": 30.0,
+   "com_back cable 0.3": 46.7,
+   "com_back doormat 0.1": 40.0,
+   "com_back doormat 0.2": 40.0,
+   "com_back doormat 0.3": 40.0,
+   "com_back threshold 0.1": 60.0,
+   "com_back threshold 0.2": 60.0,
+   "com_back threshold 0.3": 60.0,
+   "com_fwd cable 0.1": 26.7,
+   "com_fwd cable 0.2": 13.3,
+   "com_fwd cable 0.3": 13.3,
+   "com_fwd doormat 0.1": 40.0,
+   "com_fwd doormat 0.2": 40.0,
+   "com_fwd doormat 0.3": 40.0,
+   "com_fwd threshold 0.1": 60.0,
+   "com_fwd threshold 0.2": 60.0,
+   "com_fwd threshold 0.3": 60.0,
+   "nominal cable 0.1": 26.7,
+   "nominal cable 0.2": 30.0,
+   "nominal cable 0.3": 26.7,
+   "nominal doormat 0.1": 40.0,
+   "nominal doormat 0.2": 40.0,
+   "nominal doormat 0.3": 40.0,
+   "nominal threshold 0.1": 60.0,
+   "nominal threshold 0.2": 60.0,
+   "nominal threshold 0.3": 60.0,
+   "stiff cable 0.1": 40.0,
+   "stiff cable 0.2": 23.3,
+   "stiff cable 0.3": 36.7,
+   "stiff doormat 0.1": 56.7,
+   "stiff doormat 0.2": 56.7,
+   "stiff doormat 0.3": 56.7,
+   "stiff threshold 0.1": 60.0,
+   "stiff threshold 0.2": 60.0,
+   "stiff threshold 0.3": 60.0
+  },
+  "per_crossing": {
+   "com_back cable 0.1": {
+    "crossings": 18,
+    "false_stops": 9
+   },
+   "com_back cable 0.2": {
+    "crossings": 18,
+    "false_stops": 9
+   },
+   "com_back cable 0.3": {
+    "crossings": 18,
+    "false_stops": 14
+   },
+   "com_back cable 0.4": {
+    "crossings": 18,
+    "false_stops": 16
+   },
+   "com_back cable 0.6": {
+    "crossings": 18,
+    "false_stops": 15
+   },
+   "com_back doormat 0.1": {
+    "crossings": 18,
+    "false_stops": 12
+   },
+   "com_back doormat 0.2": {
+    "crossings": 18,
+    "false_stops": 12
+   },
+   "com_back doormat 0.3": {
+    "crossings": 18,
+    "false_stops": 12
+   },
+   "com_back doormat 0.4": {
+    "crossings": 18,
+    "false_stops": 12
+   },
+   "com_back doormat 0.6": {
+    "crossings": 18,
+    "false_stops": 12
+   },
+   "com_back threshold 0.1": {
+    "crossings": 18,
+    "false_stops": 18
+   },
+   "com_back threshold 0.2": {
+    "crossings": 18,
+    "false_stops": 18
+   },
+   "com_back threshold 0.3": {
+    "crossings": 18,
+    "false_stops": 18
+   },
+   "com_back threshold 0.4": {
+    "crossings": 18,
+    "false_stops": 18
+   },
+   "com_back threshold 0.6": {
+    "crossings": 18,
+    "false_stops": 18
+   },
+   "com_fwd cable 0.1": {
+    "crossings": 18,
+    "false_stops": 8
+   },
+   "com_fwd cable 0.2": {
+    "crossings": 18,
+    "false_stops": 4
+   },
+   "com_fwd cable 0.3": {
+    "crossings": 18,
+    "false_stops": 4
+   },
+   "com_fwd cable 0.4": {
+    "crossings": 18,
+    "false_stops": 9
+   },
+   "com_fwd cable 0.6": {
+    "crossings": 18,
+    "false_stops": 7
+   },
+   "com_fwd doormat 0.1": {
+    "crossings": 18,
+    "false_stops": 12
+   },
+   "com_fwd doormat 0.2": {
+    "crossings": 18,
+    "false_stops": 12
+   },
+   "com_fwd doormat 0.3": {
+    "crossings": 18,
+    "false_stops": 12
+   },
+   "com_fwd doormat 0.4": {
+    "crossings": 18,
+    "false_stops": 12
+   },
+   "com_fwd doormat 0.6": {
+    "crossings": 18,
+    "false_stops": 15
+   },
+   "com_fwd threshold 0.1": {
+    "crossings": 18,
+    "false_stops": 18
+   },
+   "com_fwd threshold 0.2": {
+    "crossings": 18,
+    "false_stops": 18
+   },
+   "com_fwd threshold 0.3": {
+    "crossings": 18,
+    "false_stops": 18
+   },
+   "com_fwd threshold 0.4": {
+    "crossings": 18,
+    "false_stops": 18
+   },
+   "com_fwd threshold 0.6": {
+    "crossings": 18,
+    "false_stops": 18
+   },
+   "nominal cable 0.1": {
+    "crossings": 18,
+    "false_stops": 8
+   },
+   "nominal cable 0.2": {
+    "crossings": 18,
+    "false_stops": 9
+   },
+   "nominal cable 0.3": {
+    "crossings": 18,
+    "false_stops": 8
+   },
+   "nominal cable 0.4": {
+    "crossings": 18,
+    "false_stops": 8
+   },
+   "nominal cable 0.6": {
+    "crossings": 18,
+    "false_stops": 5
+   },
+   "nominal doormat 0.1": {
+    "crossings": 18,
+    "false_stops": 12
+   },
+   "nominal doormat 0.2": {
+    "crossings": 18,
+    "false_stops": 12
+   },
+   "nominal doormat 0.3": {
+    "crossings": 18,
+    "false_stops": 12
+   },
+   "nominal doormat 0.4": {
+    "crossings": 18,
+    "false_stops": 12
+   },
+   "nominal doormat 0.6": {
+    "crossings": 18,
+    "false_stops": 12
+   },
+   "nominal threshold 0.1": {
+    "crossings": 18,
+    "false_stops": 18
+   },
+   "nominal threshold 0.2": {
+    "crossings": 18,
+    "false_stops": 18
+   },
+   "nominal threshold 0.3": {
+    "crossings": 18,
+    "false_stops": 18
+   },
+   "nominal threshold 0.4": {
+    "crossings": 18,
+    "false_stops": 18
+   },
+   "nominal threshold 0.6": {
+    "crossings": 18,
+    "false_stops": 18
+   },
+   "stiff cable 0.1": {
+    "crossings": 18,
+    "false_stops": 12
+   },
+   "stiff cable 0.2": {
+    "crossings": 18,
+    "false_stops": 7
+   },
+   "stiff cable 0.3": {
+    "crossings": 18,
+    "false_stops": 11
+   },
+   "stiff cable 0.4": {
+    "crossings": 18,
+    "false_stops": 16
+   },
+   "stiff cable 0.6": {
+    "crossings": 18,
+    "false_stops": 15
+   },
+   "stiff doormat 0.1": {
+    "crossings": 18,
+    "false_stops": 17
+   },
+   "stiff doormat 0.2": {
+    "crossings": 18,
+    "false_stops": 17
+   },
+   "stiff doormat 0.3": {
+    "crossings": 18,
+    "false_stops": 17
+   },
+   "stiff doormat 0.4": {
+    "crossings": 18,
+    "false_stops": 17
+   },
+   "stiff doormat 0.6": {
+    "crossings": 18,
+    "false_stops": 18
+   },
+   "stiff threshold 0.1": {
+    "crossings": 18,
+    "false_stops": 18
+   },
+   "stiff threshold 0.2": {
+    "crossings": 18,
+    "false_stops": 18
+   },
+   "stiff threshold 0.3": {
+    "crossings": 18,
+    "false_stops": 18
+   },
+   "stiff threshold 0.4": {
+    "crossings": 18,
+    "false_stops": 18
+   },
+   "stiff threshold 0.6": {
+    "crossings": 18,
+    "false_stops": 17
+   }
+  },
+  "worst_nominal_up_to_0.3_per_10_min": 60.0
+ },
+ "T5": {
+  "identical": 10,
+  "missions": 10,
+  "trips": 0
+ },
+ "quick": false,
+ "trip_drop_cm": 0.6,
+ "wall_s": 610.6
+}

@@ -54,7 +54,7 @@ import threading
 import time
 from typing import Optional
 
-from robot.attitude import IMU_AXES_MEASURED
+from robot import attitude
 
 # The Rover's geometry (3.27 CAD; the firmware's track).
 HALF_BASE_M = 0.171 / 2         # front and rear axles at +/-0.0855 (the xacro's comment)
@@ -288,7 +288,7 @@ class TiltGuard:
             return {"state": self.state, "unusable": unusable,
                     # The board's axis map is a placeholder until 3.247.B
                     # reads it off the Rover: a wrong sign misses a dip.
-                    "imu_axes_measured": IMU_AXES_MEASURED,
+                    "imu_axes_measured": attitude.IMU_AXES_MEASURED,
                     "trip_drop_cm": round(100 * self.trip_drop_m, 2),
                     "front_drop_cm": round(100 * self.front_drop, 2),
                     "rear_drop_cm": round(100 * self.rear_drop, 2),

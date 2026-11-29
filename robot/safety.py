@@ -1443,7 +1443,8 @@ class SafetyController:
     def _check_and_execute(self, action: str, need: Optional[float], **kwargs) -> dict:
         tilt = self.tilt_refusal(action)           # 3.247
         if tilt:
-            if getattr(self.tilt, "state", None) != "backing":
+            from robot.tilt_guard import BACKING      # lazy: the brain's imports are pinned
+            if getattr(self.tilt, "state", None) != BACKING:
                 # Never while backing: a stop would cut the guard's own
                 # back-off short (the wheel loop owns the wheels then).
                 self.robot.stop()
