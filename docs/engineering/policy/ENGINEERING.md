@@ -1080,11 +1080,17 @@ confirmed for `confirmed_ttl_s` on a second look within `confirm_s` or the
 local VLM's yes. A new strip (`_stairs_seen()`, outside the hazards' `try`
 so a `Preempted` is not read as a bad reading) opens the slow window
 (`slow_s`) and asks the navigator's `set_speed_limit(cap_m_s, slow_s,
-reason="stairs")`. Accepted: nothing else (event `stairs_slow` how `cap`).
+reason="stairs")`. Accepted: nothing else (event `stairs_slow` how `cap`);
+each later `seen` or `confirmed` keeps the slow window open and asks the cap
+again once half its window has gone, so it never lapses beside the flight.
 Refused, unsupported or raising (said once): the mission's own goal is
 cancelled (`_cancel()`) and `_stairs_hold()` returns WAIT for `hold_s` (event
 `stairs_slow` how `hold`). The VLM is asked once per strip while it is
-provisional; its answer is read by `poll_vlm()` on later ticks. While
+provisional; its answer is read by `poll_vlm()` on later ticks, which also
+asks for a strip refused one while another was out, if it is in this frame.
+A new map resets the strips with the hazard list. nav2's discs carry at most
+`NAV_MAX_TTL_S` (600 s, the robot server's `HAZARD_MAX_TTL_S`, pinned equal by
+a test); a confirmed strip lives on through the 30 s resend. While
 `slowed()`, explore's own FORWARD and REVERSE verbs (`_verb`) go no faster
 than `verb_speed`. The strip's points are ordinary hazards from there on:
 zones, the escape gate, and nav2's keepout discs. Events: `stairs` (`kind`

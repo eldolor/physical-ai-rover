@@ -644,7 +644,7 @@ class ExploreAgent(MissionAgent):
         if self.hazards is not None:
             self._update_hazards(frame, now)
         if self.stairs is not None:
-            held = self._stairs_hold(now)
+            held = self._stairs_hold(now, frame)
             if held is not None:
                 return held
         # 3.70 E3: the room it stands in counts as entered BEFORE it chooses,
@@ -998,6 +998,8 @@ class ExploreAgent(MissionAgent):
                 self.hazards.added = dict(old_list.added)     # the report's counts carry on
                 self.hazards.rev = old_list.rev + 1           # the set changed: zones and nav2 follow
                 self._event("hazards_reset", map_id=pose.get("map_id"), dropped=len(old_list))
+                if self.stairs is not None:
+                    self.stairs.reset()                       # 3.244 (review): same frame rule
             self._hazard_map = pose.get("map_id")
         if pose.get("usable"):
             try:
@@ -1071,24 +1073,22 @@ class ExploreAgent(MissionAgent):
         the mission's own goal is cancelled and explore holds still for a
         second look (and the local VLM's answer, if configured)."""
         st = self.stairs
-        self._event("stairs", kind=kind, strip=strip["id"], x_m=round(strip["cx"], 3),
-                    y_m=round(strip["cy"], 3), points=len(strip["points"]),
-                    confirmed=strip["confirmed"])
+        if kind != "seen":
+            self._event("stairs", kind=kind, strip=strip["id"], x_m=round(strip["cx"], 3),
+                        y_m=round(strip["cy"], 3), points=len(strip["points"]),
+                        confirmed=strip["confirmed"])
         if kind != "new":
+            # Still in view (bug pass): the slow window runs on, and a served
+            # cap is asked again so it does not lapse beside the flight.
+            st.slow_until = max(st.slow_until, now + st.slow_s)
+            if st.counts["cap_accepted"] and now - st.cap_asked_at >= st.slow_s / 2:
+                self._ask_cap(now)
             return
         st.slow_until = max(st.slow_until, now + st.slow_s)
-        reply = {"accepted": False, "reason": "unsupported"}
-        send = getattr(self.navigator, "set_speed_limit", None)
-        if send is not None:
-            try:
-                reply = send(st.cap_m_s, st.slow_s, reason="stairs") or {}
-            except Exception as exc:  # noqa: BLE001 -- steering only: fall back to a hold
-                reply = {"accepted": False, "reason": str(exc)[:120]}
+        reply = self._ask_cap(now)
         if reply.get("accepted"):
-            st.counts["cap_accepted"] += 1
             self._event("stairs_slow", how="cap", cap_m_s=st.cap_m_s, for_s=st.slow_s)
         else:
-            st.counts["cap_refused"] += 1
             if not self._stairs_cap_warned:
                 self._stairs_cap_warned = True
                 logger.warning("stairs: no speed cap served (%s); stopping and holding "
@@ -1102,12 +1102,32 @@ class ExploreAgent(MissionAgent):
         if st.ask_vlm(strip, frame):
             self._event("stairs_vlm_asked", strip=strip["id"])
 
-    def _stairs_hold(self, now: float):
-        """3.244: the VLM's late answers, then a WAIT while the hold lasts."""
+    def _ask_cap(self, now: float) -> dict:
+        """3.244: the navigator's speed cap for the slow window; never raises."""
+        st = self.stairs
+        st.cap_asked_at = now
+        reply = {"accepted": False, "reason": "unsupported"}
+        send = getattr(self.navigator, "set_speed_limit", None)
+        if send is not None:
+            try:
+                reply = send(st.cap_m_s, st.slow_s, reason="stairs") or {}
+            except Exception as exc:  # noqa: BLE001 -- steering only: fall back to a hold
+                reply = {"accepted": False, "reason": str(exc)[:120]}
+        st.counts["cap_accepted" if reply.get("accepted") else "cap_refused"] += 1
+        return reply
+
+    def _stairs_hold(self, now: float, frame: Optional[dict] = None):
+        """3.244: the VLM's late answers (and an ask for a strip refused one
+        while another was out, if it is in this frame), then a WAIT while
+        the hold lasts."""
         st = self.stairs
         for kind, strip in st.poll_vlm(now, self.hazards):
             self._event("stairs_vlm", answer=kind, strip=strip["id"],
                         confirmed=strip["confirmed"])
+        if frame is not None:
+            for strip in st.unasked(now)[:1]:
+                if st.ask_vlm(strip, frame):
+                    self._event("stairs_vlm_asked", strip=strip["id"])
         if now < st.hold_until:
             return "WAIT", True, "stairs ahead: held still for a second look"
         return None
@@ -1127,7 +1147,8 @@ class ExploreAgent(MissionAgent):
         self._nav_hazard_rev = self.hazards.rev
         self._nav_told_at = now
         spots = [{"x_m": round(x, 3), "y_m": round(y, 3), "r_m": hazards_mod.KEEPOUT_R_M,
-                  "ttl_s": max(round(left, 1), 0.1)} for x, y, left in live]
+                  "ttl_s": min(max(round(left, 1), 0.1), hazards_mod.NAV_MAX_TTL_S)}
+                 for x, y, left in live]
         try:
             reply = send(spots, map_id=self._hazard_map) or {}
         except Exception as exc:  # noqa: BLE001 -- steering only: nav2 not told this time

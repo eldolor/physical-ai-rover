@@ -458,13 +458,13 @@ brain:
   # a stairs_hold_s hold). STAIRS_WATCH overrides.
   # docs/plans/ros-alignment/3.244-stairs-perception.md.
   stairs_watch: "off"
-  stairs_confidence: 0.35
+  stairs_confidence: 0.15  # 3.244 amendment 1: the public pilot
   stairs_slow_cap_m_s: 0.10
   stairs_slow_s: 10.0
   stairs_hold_s: 2.0
   stairs_provisional_ttl_s: 60.0
   stairs_confirmed_ttl_s: 3600.0
-  stairs_confirm_s: 5.0
+  stairs_confirm_s: 15.0
   stairs_verb_speed: 20
   stairs_vlm_confirm: false
 

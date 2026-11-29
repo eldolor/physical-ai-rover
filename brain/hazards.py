@@ -55,6 +55,11 @@ EXPLAIN_BASE_M, EXPLAIN_PER_M = 0.05, 0.05
 # the chassis off the thing.
 KEEPOUT_R_M = 0.27
 NAV_RESEND_S = 30.0        # the live set is posted again this often, changed or not
+# 3.244 (review): the robot server refuses a whole post holding a spot that
+# lives longer than this (robot/wedge_watch.py HAZARD_MAX_TTL_S; the two are
+# pinned equal by a test). A longer-lived hazard (a confirmed stairs strip)
+# is posted at this and kept alive by the resend.
+NAV_MAX_TTL_S = 600.0
 SCAN_HINT_M = 2.0          # explore asks for a scan this far: the band reaches 1.5 m
 ID_PREFIX = "hazard-"
 
@@ -188,13 +193,15 @@ class HazardList:
                     self._pending.append([x, y, now])
                 return False
             self._pending = [p for p in self._pending if p not in seen]
-        self._items.append([f"{ID_PREFIX}{self._next}", x, y, now, source, label, ttl])
-        self._next += 1
-        if len(self._items) > self.cap:
+        if len(self._items) >= self.cap:
             # The one due to lapse first goes (the oldest, while every hazard
             # has the list's life; 3.244: a confirmed strip outlives socks).
+            # Never the one being added (review: it was dropped as it was
+            # counted and logged).
             self._items.sort(key=lambda h: h[3] + h[6])
             del self._items[0]
+        self._items.append([f"{ID_PREFIX}{self._next}", x, y, now, source, label, ttl])
+        self._next += 1
         self.added[source] = self.added.get(source, 0) + 1
         self.rev += 1
         return True

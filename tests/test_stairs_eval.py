@@ -178,3 +178,26 @@ def test_a_run_with_errored_frames_is_invalid_not_a_miss():
     rep = se.report({"records": recs}, 0.35)
     assert rep["errors"] == 1 and all(v.startswith("INVALID") for v in rep["bars"].values())
     assert se.report({"records": recs[:3]}, 0.35)["errors"] == 0
+
+
+def test_station_capture_gives_up_when_no_frame_comes(tmp_path):
+    import httpx
+
+    def dead():
+        raise httpx.ConnectError("refused")
+    rows = sc.capture(tmp_path, {"session": "s"}, frames=5, get_frame=dead, sleep=lambda s: None)
+    assert rows == []
+
+
+def test_h5_counts_only_the_bar_distances():
+    recs = [_rec("top", "a", 0, 0.6, 1.13), _rec("top", "b", 0, 0.6, 3.0, d=1.5)]
+    assert se.report({"records": recs}, 0.35)["H5"] == {"frames": 1, "within": 1}
+
+
+def test_a_frame_is_never_overwritten_and_the_rate_must_be_positive(tmp_path):
+    sc.save_frame(tmp_path, _frame(0), {"session": "s"}, 0)
+    with pytest.raises(FileExistsError):
+        sc.save_frame(tmp_path, _frame(1), {"session": "s"}, 0)
+    with pytest.raises(SystemExit):
+        sc.main(["drive", "--out", str(tmp_path), "--scene", "rug", "--light", "day",
+                 "--seconds", "1", "--rate-hz", "0"])

@@ -62,6 +62,8 @@ def save_frame(out: Path, frame: dict, meta: dict, seq: int) -> Optional[dict]:
     sha = hashlib.sha256(jpeg).hexdigest()
     name = f"{meta['session']}-{seq:04d}.jpg"
     (out / "frames").mkdir(parents=True, exist_ok=True)
+    if (out / "frames" / name).exists():
+        raise FileExistsError(f"{name} exists: a frame is never overwritten")
     (out / "frames" / name).write_bytes(jpeg)
     row = {**meta, "file": f"frames/{name}", "sha256": sha, "seq": seq,
            "captured_at": frame.get("captured_at"), "saved_at": time.time(),
@@ -79,11 +81,15 @@ def capture(out: Path, meta: dict, *, frames: Optional[int] = None,
     with no tilt is kept but said: the eye places nothing on it."""
     rows, seq = [], 0
     end = clock() + seconds if seconds is not None else None
+    tries = 3 * frames if frames is not None else None    # review: a dead server never spins forever
     period = 1.0 / rate_hz
     while True:
         if frames is not None and len(rows) >= frames:
             break
         if end is not None and clock() >= end:
+            break
+        if tries is not None and seq >= tries:
+            print(f"  gave up: {len(rows)} of {frames} frames in {tries} tries", file=sys.stderr)
             break
         t0 = clock()
         try:
@@ -124,7 +130,8 @@ def _session(args) -> str:
         bits += [f"from{args.from_m:g}m", f"{args.angle_deg:+g}deg"]
     else:
         bits += [args.scene]
-    bits += [args.light, time.strftime("%Y%m%d-%H%M%S")]
+    now = time.time()      # to the millisecond: a re-run never reuses a session's file names
+    bits += [args.light, time.strftime("%Y%m%d-%H%M%S", time.localtime(now)) + f".{int(now * 1000) % 1000:03d}"]
     return "-".join(bits)
 
 
@@ -157,6 +164,8 @@ def main(argv=None) -> int:
     p = sub.add_parser("pin")
     p.add_argument("--out", type=Path, required=True)
     args = ap.parse_args(argv)
+    if getattr(args, "rate_hz", 1.0) <= 0:
+        ap.error("--rate-hz must be above 0")
     out = args.out.expanduser()
     if args.cmd == "pin":
         body = pin(out)

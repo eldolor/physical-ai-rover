@@ -17,6 +17,7 @@ from brain.perceive import Box, Detection
 from tests.test_rover_hazard_kit import TILTED, _Backend, _eye, _project
 
 POSE = {"usable": True, "x_m": 0.0, "y_m": 0.0, "heading_deg": 90.0, "map_id": "m"}
+POSE2 = {**POSE, "heading_deg": 105.0}       # turned 15 deg: another look (bug pass)
 
 
 def _det(b=0.0, r=1.0, label="stairs", edge=None):
@@ -78,7 +79,9 @@ def test_a_second_look_within_the_window_confirms():
     w.observe([_det()], POSE, 0.0, 0.0, h)
     # The same tick (a second box of the same flight) does not confirm.
     assert w.observe([_det(b=2.0, label="staircase")], POSE, 0.0, 0.0, h) == []
-    (kind, s), = w.observe([_det(r=1.1)], POSE, 0.0, 3.0, h)
+    # The same still view again proves nothing (bug pass): seen, not confirmed.
+    assert [k for k, _ in w.observe([_det(r=1.1)], POSE, 0.0, 2.0, h)] == ["seen"]
+    (kind, s), = w.observe([_det(b=-15.0, r=1.1)], POSE2, 0.0, 3.0, h)
     assert kind == "confirmed" and s["confirmed"] and w.counts["confirmed"] == 1
     assert len(h.zones(3.0 + 3000)) >= 1           # stairs do not move
     assert min(left for _, _, left in h.live(3.0)) > 3000
@@ -87,11 +90,11 @@ def test_a_second_look_within_the_window_confirms():
 def test_a_late_second_look_is_a_fresh_first_and_another_place_is_another_strip():
     w, h = st.StairsWatch(confirm_s=5, provisional_ttl_s=60), hz.HazardList()
     w.observe([_det()], POSE, 0.0, 0.0, h)
-    assert w.observe([_det()], POSE, 0.0, 10.0, h) == []        # 10 s > 5 s: a first look again
-    assert not w.strips[0]["confirmed"]
+    got = w.observe([_det(b=-15.0)], POSE2, 0.0, 10.0, h)       # 10 s > 5 s: a first look again
+    assert [k for k, _ in got] == ["seen"] and not w.strips[0]["confirmed"]
     (kind, _), = w.observe([_det()], POSE, 0.0, 12.0, h)
     assert kind == "confirmed"
-    (kind, s2), = w.observe([_det(b=90.0, r=1.5)], POSE, 0.0, 13.0, h)
+    (kind, s2), = w.observe([_det(b=90.0, r=1.5)], POSE, 0.0, 13.0, h)  # noqa: F841
     assert kind == "new" and len(w.strips) == 2
 
 
@@ -270,6 +273,12 @@ def test_on_with_an_eye_that_raises_is_off():
         eye.close()
 
 
+def _turn(agent, deg):
+    pose = dict(agent._pose())
+    pose["heading_deg"] = pose["heading_deg"] + deg
+    agent._pose = lambda: pose
+
+
 def _armed(accept=None, ticks=10, **kw):
     """A mission ticked a little, then its navigator swapped for one that
     serves the cap (`accept` True/False) or not (None)."""
@@ -302,8 +311,9 @@ def test_a_sighting_without_a_cap_stops_holds_and_marks():
     assert agent._stairs_hold(now + agent.stairs.hold_s + 0.01) is None
     ev = [e for e in agent.events if e["event"] == "stairs_slow"]
     assert ev and ev[-1]["how"] == "hold"
-    # A second look on a later tick confirms; no second hold.
-    agent._update_hazards({"detections": [_det(r=1.05)]}, now + 1.0)
+    # A second look on a later tick, from another heading, confirms; no second hold.
+    _turn(agent, 15.0)
+    agent._update_hazards({"detections": [_det(b=-15.0, r=1.05)]}, now + 1.0)
     assert agent.stairs.strips[0]["confirmed"] and agent.stairs.counts["holds"] == 1
     assert [e["kind"] for e in agent.events if e["event"] == "stairs"] == ["new", "confirmed"]
 
@@ -349,21 +359,32 @@ def test_own_straight_moves_are_capped_while_slowed():
 
 
 def test_a_mission_with_stairs_in_view_ends_and_marks():
-    """The runner end to end: stairs detections in the sim's frames from
-    tick 5; the mission goes on, holds once, marks a confirmed strip."""
+    """The runner end to end: a flight in the sim's frames; the mission goes
+    on, holds, marks a strip and posts it to nav2."""
     from control.mission_runner import MissionRunner
     from sim.maps import build_world
     from sim.mock_robot import MockRobot
     from sim.mock_world import MockWorld
     world = build_world("complex_house_hazards")
     robot = MockRobot(world, render=False)
-    frame_fn, n = robot.get_camera_frame, [0]
+    frame_fn, n, mw = robot.get_camera_frame, [0], MockWorld(world)
+    stair = {}
 
     def frame():
+        # A flight fixed in the house, 1.2 m ahead of where the robot stood
+        # at the first sighting, seen on frames 5-40 while within 1.8 m.
         f = dict(frame_fn())
         n[0] += 1
-        if 5 <= n[0] <= 8:
-            f["detections"] = list(f.get("detections") or []) + [_det(r=1.2)]
+        p = mw.get_pose()
+        if n[0] == 5:
+            h = math.radians(p["heading_deg"])
+            stair.update(x=p["x_m"] + 1.2 * math.sin(h), y=p["y_m"] - 1.2 * math.cos(h))
+        if 5 <= n[0] <= 40:
+            dx, dy = stair["x"] - p["x_m"], stair["y"] - p["y_m"]
+            b = (math.degrees(math.atan2(dx, -dy)) - p["heading_deg"] + 180) % 360 - 180
+            if math.hypot(dx, dy) <= 1.8 and abs(b) <= 33:
+                f["detections"] = list(f.get("detections") or []) + [
+                    _det(b=b, r=math.hypot(dx, dy))]
         return f
     robot.get_camera_frame = frame
     nav = _Nav(robot)
@@ -371,12 +392,14 @@ def test_a_mission_with_stairs_in_view_ends_and_marks():
                            world=MockWorld(world), clock=lambda: world.sim_time,
                            idle=robot.pass_time, mission_time_limit_s=300, stairs_watch="on")
     runner.start()
-    for _ in range(40):
+    for _ in range(60):
         if not runner.tick():
             break
     w = runner.agent.stairs
-    assert w.counts["strips"] >= 1 and w.counts["confirmed"] >= 1 and w.counts["holds"] >= 1
-    assert any(any(sp["ttl_s"] > 600 for sp in post) for post in nav.posts)
+    # (FakeNav moves the robot goal to goal in one jump, so the confirming
+    # look from another spot is the unit tests' to show.)
+    assert w.counts["strips"] >= 1 and w.counts["holds"] >= 1 and w.counts["sightings"] >= 2
+    assert any(any(sp["ttl_s"] <= w.provisional_ttl_s for sp in post) for post in nav.posts if post)
     runner.stop()
 
 
@@ -414,7 +437,7 @@ def test_the_key_is_off_by_default_checked_and_env_overridden(monkeypatch, tmp_p
     monkeypatch.delenv("STAIRS_WATCH", raising=False)
     cfg = load_brain_config()
     assert cfg["stairs_watch"] == "off" and cfg["stairs_vlm_confirm"] is False
-    assert cfg["stairs_verb_speed"] == 20 and cfg["stairs_confidence"] == 0.35
+    assert cfg["stairs_verb_speed"] == 20 and cfg["stairs_confidence"] == 0.15
     assert st.settings_from_config(cfg)["cap_m_s"] == 0.10
     monkeypatch.setenv("STAIRS_WATCH", " ON ")
     assert load_brain_config()["stairs_watch"] == "on"
@@ -449,3 +472,84 @@ def test_the_yaml_and_the_module_agree():
             assert brain[k] == v, k
 
 
+
+
+# ---------- review fixes ----------
+
+def test_nav2_never_gets_a_life_the_robot_server_refuses():
+    """Review: a confirmed strip's 3600 s life made the whole keepout post a 422."""
+    from robot.wedge_watch import HAZARD_MAX_TTL_S
+    assert hz.NAV_MAX_TTL_S == HAZARD_MAX_TTL_S
+    r, agent, nav = _armed(accept=None)
+    now = agent.clock()
+    agent._update_hazards({"detections": [_det()]}, now)
+    _turn(agent, 15.0)
+    agent._update_hazards({"detections": [_det(b=-15.0, r=1.05)]}, now + 1)
+    assert agent.stairs.strips[0]["confirmed"]
+    assert max(sp["ttl_s"] for sp in nav.posts[-1]) == hz.NAV_MAX_TTL_S
+
+
+def test_the_cap_never_drops_the_hazard_being_added():
+    h = hz.HazardList(cap=3)
+    for i in range(3):
+        h.add(float(i), 0.0, 0.0, "stairs", ttl_s=3600)
+    assert h.add(9.0, 0.0, 1.0, "camera", "sock")
+    assert 9.0 in [x for x, _, _ in h.live(1.0)] and len(h) == 3
+
+
+def test_a_new_map_drops_the_strips():
+    r, agent, nav = _armed(accept=None)
+    now = agent.clock()
+    agent._update_hazards({"detections": [_det()]}, now)
+    assert agent.stairs.strips
+    pose = dict(agent._pose(), map_id="slam-next")
+    agent._pose = lambda: pose
+    agent._update_hazards({"detections": []}, now + 1)
+    assert agent.stairs.strips == [] and len(agent.hazards) == 0
+
+
+def test_a_bad_detection_never_loses_the_good_ones_event():
+    w, h = st.StairsWatch(), hz.HazardList()
+    got = w.observe([_det(), {"label": "stairs", "bearing_deg": 1.0, "distance_m": 1.0,
+                              "edge": "garbage"}, None], POSE, 0.0, 0.0, h)
+    assert [k for k, _ in got][0] == "new"
+
+
+def test_a_strip_refused_an_ask_is_asked_once_the_worker_is_free():
+    gate = threading.Event()
+    vlm = _VLM({"status": "answered", "score": 0.9}, gate=gate)
+    w, h = st.StairsWatch(vlm_fn=st.vlm_confirmer(vlm), confirm_s=0.1), hz.HazardList()
+    try:
+        (_, s1), = w.observe([_det()], POSE, 0.0, 0.0, h)
+        assert w.ask_vlm(s1, TILTED)
+        (_, s2), = w.observe([_det(b=90, r=1.5)], POSE, 0.0, 0.5, h)
+        assert not w.ask_vlm(s2, TILTED) and w.unasked(0.5) == []
+        gate.set()
+        assert _settle(w, h, 0.6)
+        w.observe([_det(b=90, r=1.5)], POSE, 0.0, 0.7, h)
+        assert w.unasked(0.7) == [s2] and w.ask_vlm(s2, TILTED)
+    finally:
+        gate.set()
+        w.close()
+
+
+def test_the_status_carries_the_watch_only_when_on():
+    r, _, _ = _mission(ticks=2, stairs_watch="on")
+    assert r.status()["explore"]["stairs"]["holds"] == 0
+    r0, _, _ = _mission(ticks=2)
+    assert "stairs" not in (r0.status()["explore"] or {})
+
+
+def test_a_flight_still_in_view_keeps_the_slow_window_and_the_cap():
+    """Bug pass: the window was opened once and lapsed beside the flight."""
+    r, agent, cap = _armed(accept=True)
+    now = agent.clock()
+    agent._update_hazards({"detections": [_det()]}, now)
+    t = now + agent.stairs.slow_s * 0.9
+    agent._update_hazards({"detections": [_det()]}, t)
+    assert agent.stairs.slowed(t + agent.stairs.slow_s * 0.5) and len(cap.caps) == 2
+
+
+def test_an_edge_that_is_not_finite_falls_back_to_the_centre():
+    (cx, cy), pts = st.strip_points(_det(edge=[[float("nan"), 1.0], [5.0, 1.0]]), POSE, 0.0)
+    assert (round(cx, 3), round(cy, 3)) == (1.0, 0.0) and all(map(math.isfinite, pts[0]))

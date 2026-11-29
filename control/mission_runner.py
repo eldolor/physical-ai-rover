@@ -2405,7 +2405,9 @@ class MissionRunner:
                                           "refused": getattr(self.agent, "zone_refusals", 0),
                                           "leaves": getattr(self.agent, "zone_leaves", 0),
                                           "dock_refused": list(self.nogo_dock_refused)}}
-                                if self.nogo_zones or self.nogo_dock_refused else {})}
+                                if self.nogo_zones or self.nogo_dock_refused else {}),
+                             # 3.244: only with the stairs watch on (review).
+                             **({"stairs": self.stairs.status()} if self.stairs is not None else {})}
                             if self.explores else None),
                 "tier_search": self.tier_search,
                 # 3.46: counts only; the list is GET /mission/inventory.

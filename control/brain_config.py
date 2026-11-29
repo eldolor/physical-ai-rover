@@ -243,13 +243,13 @@ DEFAULTS = {
     # and slows the Rover: the navigator's speed cap where served, else a
     # stop and a hold. Explore only (plain, or a tiered search by explore).
     "stairs_watch": "off",
-    "stairs_confidence": 0.35,
+    "stairs_confidence": 0.15,
     "stairs_slow_cap_m_s": 0.10,
     "stairs_slow_s": 10.0,
     "stairs_hold_s": 2.0,
     "stairs_provisional_ttl_s": 60.0,
     "stairs_confirmed_ttl_s": 3600.0,
-    "stairs_confirm_s": 5.0,
+    "stairs_confirm_s": 15.0,
     "stairs_verb_speed": 20,
     "stairs_vlm_confirm": False,
     # 3.70 E4 (decided by the user 2026-10-11): a mission's budget is a time

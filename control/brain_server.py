@@ -1106,8 +1106,10 @@ def create_app(
         # (never the cloud) when asked for and a local VLM is configured.
         # Built after every refusal above, so a refused start holds no client.
         stairs_vlm_fn = None
+        # Plain explore only (review): under a tiered search the tier's own
+        # local-VLM questions would meet a busy service and fall to the cloud.
         if (config["stairs_watch"] == "on" and config["stairs_vlm_confirm"]
-                and (req.policy == "explore" or tier_search == "explore")):
+                and req.policy == "explore"):
             client = _local_identity_fn(VLM_TARGET, config, _local_vlm_secret(config, secret))
             if client is not None:
                 stairs_vlm_fn = vlm_confirmer(client, no_below=config["tier_local_no_below"])

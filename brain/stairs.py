@@ -42,12 +42,24 @@ BEYOND_M = 0.30             # the second row, this far past the edge, away from 
 MAX_EDGE_M = 1.5            # an edge wider than this is cut about its centre (a wide flight)
 NO_EDGE_HALF_M = 0.375      # a detection with no edge (the sim's): this far either side
 MATCH_M = 0.5               # a sighting whose edge centre is this near a strip's is that strip
-MAX_POINTS = 64             # a strip keeps at most this many of its points (to re-mark them)
+CONFIRM_MOVE_M = 0.15       # a confirming look comes from this far from the first one's spot,
+CONFIRM_TURN_DEG = 10.0     # or turned this far: not the same still view again (bug pass)
+MAX_POINTS = 28             # a strip keeps at most this many points, two sightings' worth, well
+                            # under the hazard list's CAP (review: one strip could fill it)
 VLM_TARGET = "a staircase or a drop-off"
 
 
 def _sub(a, b):
     return a[0] - b[0], a[1] - b[1]
+
+
+def _spot(pose: dict) -> tuple:
+    return float(pose["x_m"]), float(pose["y_m"]), float(pose.get("heading_deg") or 0.0)
+
+
+def _moved(a: tuple, b: tuple) -> bool:
+    turn = abs((b[2] - a[2] + 180.0) % 360.0 - 180.0)
+    return math.hypot(b[0] - a[0], b[1] - a[1]) >= CONFIRM_MOVE_M or turn >= CONFIRM_TURN_DEG
 
 
 def strip_points(det: dict, pose: dict, pan_deg: float) -> Optional[tuple]:
@@ -71,8 +83,10 @@ def strip_points(det: dict, pose: dict, pan_deg: float) -> Optional[tuple]:
     edge = det.get("edge")
     if isinstance(edge, (list, tuple)) and len(edge) == 2:
         try:
-            left = hazards_mod._point(pose, float(pan_deg) + float(edge[0][0]), float(edge[0][1]))
-            right = hazards_mod._point(pose, float(pan_deg) + float(edge[1][0]), float(edge[1][1]))
+            vals = [float(edge[0][0]), float(edge[0][1]), float(edge[1][0]), float(edge[1][1])]
+            if all(math.isfinite(v) for v in vals) and vals[1] > 0 and vals[3] > 0:
+                left = hazards_mod._point(pose, float(pan_deg) + vals[0], vals[1])
+                right = hazards_mod._point(pose, float(pan_deg) + vals[2], vals[3])
         except (TypeError, ValueError, IndexError):
             left = right = None
     if left is None:
@@ -108,7 +122,7 @@ class StairsWatch:
     tick."""
 
     def __init__(self, *, provisional_ttl_s: float = 60.0, confirmed_ttl_s: float = 3600.0,
-                 confirm_s: float = 5.0, slow_s: float = 10.0, hold_s: float = 2.0,
+                 confirm_s: float = 15.0, slow_s: float = 10.0, hold_s: float = 2.0,
                  cap_m_s: float = 0.10, verb_speed: int = 20,
                  vlm_fn: Optional[Callable[[dict], Optional[bool]]] = None):
         self.provisional_ttl_s, self.confirmed_ttl_s = float(provisional_ttl_s), float(confirmed_ttl_s)
@@ -120,6 +134,7 @@ class StairsWatch:
         self.strips: list = []        # dicts: id, cx, cy, points, first, last, confirmed, asked
         self._next = 0
         self.slow_until = 0.0         # explore's own verbs are capped until then
+        self.cap_asked_at = -math.inf
         self.hold_until = 0.0         # explore holds still until then (no cap served)
         self.counts = {"sightings": 0, "strips": 0, "confirmed": 0, "vlm_yes": 0,
                        "vlm_no": 0, "vlm_none": 0, "cap_accepted": 0, "cap_refused": 0,
@@ -147,19 +162,20 @@ class StairsWatch:
         self.strips = [s for s in self.strips if self._alive(s, now)]
         out = []
         for det in detections or ():
-            got = strip_points(det, pose, pan_deg)
+            try:
+                label = str(det.get("label") or "stairs")
+                got = strip_points(det, pose, pan_deg) if label in STAIRS_CLASSES else None
+            except (AttributeError, KeyError, TypeError, ValueError):
+                got = None          # review: one bad detection never loses the others' events
             if got is None:
                 continue
             self.counts["sightings"] += 1
             (cx, cy), pts = got
-            label = str(det.get("label") or "stairs")
-            if label not in STAIRS_CLASSES:
-                continue
             near = [s for s in self.strips if math.hypot(s["cx"] - cx, s["cy"] - cy) <= MATCH_M]
             s = min(near, key=lambda s: math.hypot(s["cx"] - cx, s["cy"] - cy)) if near else None
             if s is None:
                 s = {"id": self._next, "cx": cx, "cy": cy, "points": list(pts), "first": now,
-                     "last": now, "confirmed": False, "asked": False}
+                     "last": now, "confirmed": False, "asked": False, "seen_from": _spot(pose)}
                 self._next += 1
                 self.strips.append(s)
                 self.counts["strips"] += 1
@@ -168,14 +184,20 @@ class StairsWatch:
                 continue
             s["points"] = (s["points"] + list(pts))[-MAX_POINTS:]
             if s["last"] < now and not s["confirmed"]:
-                if now - s["first"] <= self.confirm_s:
-                    # A second look, on another tick: confirmed.
+                if now - s["first"] > self.confirm_s:
+                    # Too late to confirm the first: a fresh first look.
+                    s["first"], s["seen_from"] = now, _spot(pose)
+                elif _moved(s["seen_from"], _spot(pose)):
+                    # A second look, from another spot or heading: confirmed.
+                    # (The same still view seen again proves nothing: bug pass.)
                     self.confirm(s, now, hazards, label)
                     out.append(("confirmed", s))
                     continue
-                s["first"] = now        # too late to confirm the first: a fresh first look
+            new_tick = s["last"] < now
             s["last"] = now
             self._mark(s, pts, now, hazards, label)
+            if new_tick:
+                out.append(("seen", s))
         return out
 
     def ask_vlm(self, s: dict, frame: dict) -> bool:
@@ -226,6 +248,20 @@ class StairsWatch:
                 close()
             except Exception:  # noqa: BLE001 -- a close never raises
                 pass
+
+    def reset(self) -> None:
+        """A new map (a new SLAM session): the strips' points lie in another
+        frame, so they go, with any VLM answer still due for them (review).
+        The slow and hold windows stand: they are about now, not a place."""
+        self.strips = []
+        self._vlm_asks = []
+
+    def unasked(self, now: float) -> list:
+        """Provisional strips seen this tick and never put to the VLM (one
+        refused while another ask was out; review)."""
+        if self.vlm_fn is None or self._vlm_asks:
+            return []
+        return [s for s in self.strips if not s["asked"] and not s["confirmed"] and s["last"] == now]
 
     def slowed(self, now: float) -> bool:
         return now < self.slow_until

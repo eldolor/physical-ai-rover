@@ -232,7 +232,8 @@ def report(saved: dict, gate: float) -> dict:
         out["H3"], out["bars"]["H3"] = None, "pending"
     placed = []
     for r in recs:
-        if r.get("kind") == "top" and r.get("mode") == "station" and r.get("distance_m"):
+        if (r.get("kind") == "top" and r.get("mode") == "station" and r.get("distance_m")
+                and any(abs(r["distance_m"] - d) < 0.05 for d in STATION_DISTANCES_M)):
             got = [b["distance_m"] for b in r.get("boxes", ())
                    if b["confidence"] >= gate and b["distance_m"] is not None]
             if got:
