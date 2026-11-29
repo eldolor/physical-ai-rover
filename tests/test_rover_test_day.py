@@ -19,11 +19,13 @@ class FakeBoard(td.Board):
     command containing it fail."""
 
     def __init__(self, dry=False, fail_on=None, devices_missing=(), sudo=True,
-                 dropin=False, state=None, rev="abc1234", mode="hardware", containers=""):
+                 dropin=False, state=None, rev="abc1234", mode="hardware", containers="",
+                 drop=None):
         super().__init__(ssh="ssh fake", dry=dry)
         self.fail_on, self.missing, self.sudo = fail_on, devices_missing, sudo
         self.dropin, self.state, self.rev = dropin, state, rev
         self.mode, self.containers = mode, containers
+        self.drop = drop                 # the depth driver's drop state in /health (None: no driver)
         self.copied = []
 
     def sh(self, script, change=True, check=True, timeout=300):
@@ -58,7 +60,8 @@ class FakeBoard(td.Board):
             return "up"
         if "/health" in script:
             return json.dumps({"status": "ok", "mode": self.mode,
-                               "identity": {"git_revision": self.rev}})
+                               "identity": {"git_revision": self.rev},
+                               **({"depth": {"drop": self.drop}} if self.drop else {})})
         if f"printf %s" in script and td.STATE in script:
             self.state = json.loads(script.split("printf %s ", 1)[1].rsplit(" > ", 1)[0].strip("'"))
         return ""
@@ -348,3 +351,69 @@ def test_send_bundle_carries_a_bare_commit(tmp_path, monkeypatch, old_index, inc
     assert (shas[0] in needs) == incremental
     assert run("for-each-ref", td.FETCHED_REF) == ""          # the local ref is gone again
     assert any(f"+{td.FETCHED_REF}:{td.FETCHED_REF}" in s for s in b.log)
+
+
+# ---------- --attended (3.222 amendment 8; the user, 2026-11-29) ----------
+
+def test_attended_adds_the_drop_off_key_only_with_the_oakd_kit(monkeypatch):
+    monkeypatch.setattr(td, "code_has", lambda rev, path, name: True)
+    assert td.attended_keys("x", {"ROBOT_DEPTH": "oakd"}, {}, True, True) == {"ROBOT_DEPTH_DROP": "off"}
+    assert td.attended_keys("x", {"ROBOT_DEPTH": "oakd"}, {}, False, True) == {}
+    with pytest.raises(SystemExit, match="--with-kit"):
+        td.attended_keys("x", {}, {}, True, False)
+    with pytest.raises(SystemExit, match="ROBOT_DEPTH=oakd"):
+        td.attended_keys("x", {}, {}, True, True)        # the kit skipped ROBOT_DEPTH
+
+
+def test_attended_is_refused_at_a_revision_without_the_key(monkeypatch):
+    monkeypatch.setattr(td, "code_has", lambda rev, path, name: name != "ROBOT_DEPTH_DROP")
+    with pytest.raises(SystemExit, match="not read at this revision"):
+        td.attended_keys("x", {"ROBOT_DEPTH": "oakd"}, {}, True, True)
+
+
+def test_the_drop_off_key_never_goes_through_key():
+    with pytest.raises(SystemExit, match="only by --attended"):
+        td.attended_keys("x", {"ROBOT_DEPTH": "oakd"}, {"ROBOT_DEPTH_DROP": "off"}, True, True)
+    with pytest.raises(SystemExit, match="only by --attended"):
+        td.main(["rehearse", "--key", "ROBOT_DEPTH_DROP=off"])
+
+
+def test_attended_needs_with_kit_on_the_command_line(monkeypatch):
+    monkeypatch.setattr(td, "resolve", lambda rev: "a" * 40)
+    with pytest.raises(SystemExit, match="--with-kit"):
+        td.main(["board", "--check", "--attended"])
+
+
+def test_the_board_says_loudly_the_run_must_be_attended(locks, no_bundle, capsys):
+    keys = {**td.BASE_KEYS, "ROBOT_DEPTH": "oakd", "ROBOT_DEPTH_DROP": "off"}
+    td.board_check(FakeBoard(dry=True), "origin/dev", keys, [], "vision-picar-ros:plan-3.221")
+    out = capsys.readouterr().out
+    assert out.startswith("!! THE DROP GUARD IS OFF") and "ATTENDED" in out
+    sha = "abc1234" + "0" * 33
+    b = FakeBoard(rev="abc1234", drop="off")
+    assert td.board_run(b, "origin/dev", sha, keys, "vision-picar-ros:plan-3.221") == 0
+    out = capsys.readouterr().out
+    assert out.startswith("!! THE DROP GUARD IS OFF") and out.rstrip().endswith("the guard off.")
+    assert 'Environment="ROBOT_DEPTH_DROP=off"' in b.changes()[[i for i, c in enumerate(b.changes())
+                                                                   if td.DROPIN in c][0]]
+    td.board_check(FakeBoard(dry=True), "origin/dev", dict(td.BASE_KEYS), [],
+                   "vision-picar-ros:plan-3.221")
+    assert "DROP GUARD" not in capsys.readouterr().out
+
+
+def test_a_key_that_drops_the_depth_driver_refuses_attended(monkeypatch):
+    """Review: the depth driver as sent, after --key, not as the kit had it."""
+    monkeypatch.setattr(td, "code_has", lambda rev, path, name: True)
+    with pytest.raises(SystemExit, match="ROBOT_DEPTH=oakd"):
+        td.attended_keys("x", {"ROBOT_DEPTH": "oakd"}, {"ROBOT_DEPTH": ""}, True, True)
+
+
+@pytest.mark.parametrize("sent,reported", [("off", "on"), (None, "off")])
+def test_the_board_must_report_the_drop_guard_as_sent(locks, no_bundle, sent, reported, capsys):
+    """Review: the guard's state as /health reports it, both ways; a
+    mismatch fails the routine and puts the board back."""
+    keys = {**td.BASE_KEYS, "ROBOT_DEPTH": "oakd", **({"ROBOT_DEPTH_DROP": sent} if sent else {})}
+    b = FakeBoard(rev="abc1234", drop=reported)
+    assert td.board_run(b, "origin/dev", "abc1234" + "0" * 33, keys,
+                        "vision-picar-ros:plan-3.221") == 1
+    assert "drop block" in capsys.readouterr().out

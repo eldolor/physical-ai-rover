@@ -7,7 +7,7 @@ tools/rover/test_day.py
 the Jetson over ssh, as `tools/jetson/board_lock.py` does).
 
     python -m tools.rover.test_day board --check            # read-only: what it finds, what it would do
-    python -m tools.rover.test_day board [--with-kit] [--key K=V ...]
+    python -m tools.rover.test_day board [--with-kit [--attended]] [--key K=V ...]
     python -m tools.rover.test_day putback [--keep-code]    # the board back as found
     python -m tools.rover.test_day rehearse [--with-kit]    # the same keys, locally, on the fakes
 
@@ -32,6 +32,13 @@ stack starts and the keys parse together, not a navigation result.
 `--with-kit` adds the test-day keys (`KIT`). A key whose code is not in the
 revision being run (its build has not landed on `dev`) is skipped and said
 so, never sent: an unknown variable would be silently ignored on the board.
+
+`--attended` (the user, 2026-11-29: glossy floor in daylight, where the
+OAK-D cannot see the floor) adds `ROBOT_DEPTH_DROP=off`, the drop guard off
+(3.222 amendment 8). Only on `board`, only with `--with-kit` sending
+`ROBOT_DEPTH=oakd`, only at a revision that reads the key; never through
+`--key`. Every board line then says the run must be attended: the user
+beside the Rover with the STOP bar, stairs out of reach.
 """
 
 import argparse
@@ -153,6 +160,37 @@ def kit_keys(rev, board: bool) -> tuple:
     return keys, notes
 
 
+ATTENDED = "ROBOT_DEPTH_DROP"
+
+
+def attended_keys(rev, kit: dict, extra: dict, attended: bool, with_kit: bool) -> dict:
+    """`--attended`'s one key, or a refusal (3.222 amendment 8): the drop
+    guard goes off only when asked for by name, with the depth driver on,
+    at a revision that reads the key."""
+    if ATTENDED in extra:
+        raise SystemExit(f"{ATTENDED} is set only by --attended, never by --key")
+    if not attended:
+        return {}
+    # The depth driver as it will be sent: a --key after the kit wins (review).
+    if not with_kit or extra.get("ROBOT_DEPTH", kit.get("ROBOT_DEPTH")) != "oakd":
+        raise SystemExit("--attended needs --with-kit sending ROBOT_DEPTH=oakd "
+                         "(the drop guard it switches off is the OAK-D's)")
+    if not (code_has(rev, "robot/factory.py", ATTENDED)
+            and code_has(rev, "robot/oakd_depth.py robot/hardware_robot.py", "drop")):
+        raise SystemExit(f"--attended: {ATTENDED} is not read at this revision "
+                         "(3.222 amendment 8 is not in it)")
+    return {ATTENDED: "off"}
+
+
+def attended_banner(keys: dict) -> str:
+    if keys.get(ATTENDED) != "off":
+        return ""
+    return ("!! THE DROP GUARD IS OFF (ROBOT_DEPTH_DROP=off, --attended): an ATTENDED run only --\n"
+            "!! the user beside the Rover with the STOP bar, stairs gated or out of reach; keep to\n"
+            "!! 0.2 m/s (nothing here caps it). End with putback: until then every restart of\n"
+            "!! picar-stack comes back with the guard off.\n")
+
+
 def dropin_text(keys: dict) -> str:
     lines = ["# 3.240 test day (tools/rover/test_day.py); /run: gone at reboot", "[Service]"]
     lines += [f'Environment="{k}={v}"' for k, v in keys.items()]
@@ -248,6 +286,7 @@ def health_line(raw: str) -> str:
 
 
 def board_check(b: Board, rev: str, keys: dict, notes: list, image: str):
+    print(attended_banner(keys), end="")
     print("== the board now (read-only)")
     try:
         found = survey(b)
@@ -296,6 +335,7 @@ SECRET_ENV = f'set -a; source {SECRETS}; set +a; export APP_SHARED_SECRET="$LOCA
 
 
 def board_run(b: Board, rev: str, sha: str, keys: dict, image: str) -> int:
+    print(attended_banner(keys), end="")
     held = lock("hold", "--why", "3.240 Rover test day", "--max", str(8 * 3600))
     if held.returncode != 0:
         print((held.stdout + held.stderr).strip())
@@ -399,12 +439,20 @@ def _bring_up(b: Board, rev: str, sha: str, keys: dict, image: str, found: dict)
         want = keys.get("ROBOT_MODE", "sim")        # run.sh's own default
         if name == "robot" and mode != want:
             raise BoardError(f"the robot server is in mode {mode!r}, not {want!r}")
+        if name == "robot" and keys.get("ROBOT_DEPTH") == "oakd":
+            # The drop guard as the board reports it, not as sent (review).
+            drop = (json.loads(raw).get("depth") or {}).get("drop", "on")
+            want_drop = "off" if keys.get(ATTENDED) == "off" else "on"
+            if drop != want_drop:
+                raise BoardError(f"the robot server reports the drop block {drop!r}, "
+                                 f"not {want_drop!r}")
     domain = found.get("ngrok_domain") or "<the ngrok domain>"
     print(f"""
 OK: the Rover is up at {sha[:8]} in {keys.get("ROBOT_MODE", "sim")} mode.
   Twin:     {TWIN_URL}
   Settings: robot https://{domain.removeprefix('https://')}   brain https://{domain.removeprefix('https://')}/brain
   Put back: python -m tools.rover.test_day putback""")
+    print(attended_banner(keys), end="")
 
 
 def putback(b: Board, keep_code: bool, locked: bool = False) -> int:
@@ -643,6 +691,9 @@ def main(argv=None) -> int:
                        help="one more key (repeatable); '' as a value drops a base key")
     board = sub.choices["board"]
     board.add_argument("--check", action="store_true", help="read-only: survey and plan, change nothing")
+    board.add_argument("--attended", action="store_true",
+                       help="the drop guard off (ROBOT_DEPTH_DROP=off): glossy floor in daylight, "
+                            "the user present, stairs out of reach; needs --with-kit")
     board.add_argument("--rev", default="origin/dev")
     board.add_argument("--image", default="vision-picar-ros:plan-3.221",
                        help="the ROS image on the board (3.228.C's)")
@@ -662,8 +713,10 @@ def main(argv=None) -> int:
     if a.cmd == "board":
         sha = resolve(a.rev)
         kit, notes = kit_keys(sha, board=True) if a.with_kit else ({}, [])
+        kit.update(attended_keys(sha, kit, extra, a.attended, a.with_kit))
     else:
         kit, notes = kit_keys(None, board=False) if a.with_kit else ({}, [])
+        attended_keys(None, kit, extra, False, a.with_kit)      # refuses it through --key
     keys = {k: v for k, v in {**BASE_KEYS, **kit, **extra}.items() if v != ""}
     if a.cmd == "rehearse":
         if a.ros and a.seconds < 90:
