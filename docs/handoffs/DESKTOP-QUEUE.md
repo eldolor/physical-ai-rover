@@ -189,3 +189,23 @@ met or failed in the section file with its numbers, run `/code-review` if any
 code changes, `ready`, and report to the cloud orchestrator (the id above)
 before pushing to `dev`. About 1-2 h." Can run any time the desktop is free;
 not during D-2.
+
+### D-8: delete old origin branches (the user's per-branch answers, 2026-11-30 ~18:40 UTC; the cloud git proxy refuses ref deletes)
+
+Audit: session_01JbXvZrYGKQ7gjskVLDDMSG (read-only, full history). Delete
+with `git push origin --delete <branch>`; report the list deleted.
+
+* **Now** (all content on `dev`, or the user said delete):
+  `plan/3.255-timing-tests-gate` (landed `93cb6456`),
+  `plan/3.147-verb-outlives-dead-brain-2`, `plan/3.147-verb-outlives-dead-brain-3`,
+  `plan/3.239-rover-hazard-kit`, `plan/3.239-rover-hazard-kit-2`,
+  `claim-test/3179b-probe-1` (an empty probe),
+  `claude/fervent-brown-kzq854` (the user: delete; 3.180.B's failed code, recorded on dev).
+* **After the cloud orchestrator marks the rescue landed here** (files copied to `dev` first):
+  `plan/3.146-ros-death-stop`, `plan/3.226-twin-live-telemetry`,
+  `plan/3.80-tiered-identity` (D9.json kept), `docs/3.207-f-env` (3 rows checked).
+* **Keep** (the user): `plan/3.50-map-persistence` (rescued into a section; code stays there),
+  `plan/3.83-costmap-overlay` (decide later).
+* **Not to touch:** `claude/*` branches of running cloud sessions
+  (`claude/sharp-archimedes-977ssy`, `claude/friendly-tesla-h0oy8j`), `fix-3250-flake-tilt-applied`
+  (live 3.250 worker), `claim/*`.
