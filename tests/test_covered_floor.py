@@ -132,8 +132,9 @@ def test_one_back_out_never_passes_the_cap():
         t += 0.05
         track.update(t, s, 0.0)
     assert track.covered_room_cm(t) <= RETRACE_MAX_CM - 30.0 + 0.5
+@pytest.mark.timing     # 3.255's inventory missed it: 1.88 ms at load 10 in a push gate
 
-
+@pytest.mark.timing     # a wall-clock median; 3.255's inventory missed it (1.88 ms at load 10 in a push gate)
 def test_criterion_6_the_update_is_cheap():
     # CPU time of this thread, not wall clock: a loaded desktop (3.79) stretches
     # wall time with other processes' work and measures the load, not the code.
