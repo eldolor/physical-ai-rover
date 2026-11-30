@@ -23,7 +23,7 @@ from collections import deque
 
 from robot import drop_guard
 from robot.safety import SafetyController
-from robot.veto_run import VETO_GAP_S, VetoRun, counts_as_halt, source_tag
+from robot.veto_run import VETO_GAP_S, VetoRun, counts_as_halt, edge_tag, source_tag
 from sim.grid_world import CELL_WALL, GridWorld
 from sim.mock_robot import WHEEL_RADIUS_M, MockRobot
 from tests.footprint_sweep import CELL_CM, HALF_LENGTH, HALF_WIDTH, PERIOD_S, chassis, gap, penetration, square
@@ -487,13 +487,14 @@ def _vetted_nav_class():
         def _goal_over(self, state):
             if self.goal_log and self.goal_log[-1]["end"] is None:
                 self.goal_log[-1].update(end=state, end_t=round(self.grid.sim_time, 2))
+            self._shadow = None                   # a run never outlives its goal
 
         def set_goal(self, x_m, y_m):
             self.stuck = self.polls = 0
             self.in_veto = False
-            self._goal_over("replaced")
             reply = super().set_goal(x_m, y_m)
             if reply.get("accepted"):
+                self._goal_over("replaced")       # only once the new goal took its place
                 self.veto.reset()                 # the server's POST /world/goal
                 self._shadow = None
                 self.goal_log.append({"sent_t": round(self.grid.sim_time, 2), "end": None,
@@ -510,7 +511,7 @@ def _vetted_nav_class():
             """As robot/server.py's `refuse()` for driver `ros`."""
             g, t = self.grid, self.grid.sim_time
             halted = not (left or right)
-            if source_tag(reason) == "drop_edge":
+            if (edge_tag(reason) or source_tag(reason)) == "drop_edge":
                 self.edge_times.append(round(t, 3))
                 if self.goal_log:
                     self.goal_log[-1]["edge_refusals"] += 1
