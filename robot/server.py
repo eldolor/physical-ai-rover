@@ -399,6 +399,40 @@ def _real(v) -> bool:
     return isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v)
 
 
+def finite_for_json(obj, path: str = "", bad: Optional[list] = None):
+    """3.251: a copy of `obj` (dicts, lists, tuples as lists) with every
+    non-finite float as None, the path of each appended to `bad`. FastAPI
+    encodes with `allow_nan=False`, so one `inf` in a description block made
+    all of /health a 500 (the Rover, 2026-11-30: the twin went dark)."""
+    if isinstance(obj, float):
+        if math.isfinite(obj):
+            return obj
+        if bad is not None:
+            bad.append(path or "$")
+        return None
+    if isinstance(obj, dict):
+        return {k: finite_for_json(v, f"{path}.{k}" if path else str(k), bad)
+                for k, v in obj.items()}
+    if isinstance(obj, (list, tuple)):
+        return [finite_for_json(v, f"{path}[{i}]", bad) for i, v in enumerate(obj)]
+    return obj
+
+
+_NONFINITE_LOGGED: set = set()
+
+
+def finite_answer(route: str, body: dict) -> dict:
+    """`body` with non-finite numbers as null; each path warned once per
+    process (the twin polls /health), so the source is still seen."""
+    bad: list = []
+    out = finite_for_json(body, "", bad)
+    for p in bad:
+        if (route, p) not in _NONFINITE_LOGGED:
+            _NONFINITE_LOGGED.add((route, p))
+            logger.warning(f"{route}: non-finite value at {p} answered as null (3.251)")
+    return out
+
+
 def watchdog_should_stop(last_command_at: float, now: float, timeout_s: float) -> bool:
     """Pure decision logic -- see module docstring for why this is
     tested separately from the async polling loop that calls it."""
@@ -2943,7 +2977,7 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
                 bridge = world_model.zone_status()
             except Exception as e:  # noqa: BLE001 -- the copy still answers
                 bridge = {"error": str(e)[:200]}
-        return JSONResponse({**out, "bridge": bridge})
+        return JSONResponse(finite_answer("/world/nogo", {**out, "bridge": bridge}))
 
     @app.get(prefix + "/world/error", dependencies=[Depends(require_secret)])
     def world_error():
@@ -3154,6 +3188,10 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
 
     @app.get(prefix + "/health")
     def health():
+        # 3.251: never a 500 for a non-finite value in any block (null, logged).
+        return finite_answer("/health", _health_body())
+
+    def _health_body() -> dict:
         age = time.monotonic() - state["last_command_at"]
         return {
             "status": "ok",

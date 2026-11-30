@@ -602,7 +602,11 @@ class StairsGuard:
         with self._lock:
             self._integrate(wp)
             state = self._state_locked()
-            age = None if self._good_at is None else round(self.clock() - self._good_at, 2)
+            # 3.251: null when never placed, and when placed from a pose
+            # older than the wheel history (`_good_at` is -inf: stale) --
+            # /health's encoder refuses inf, and a 500 darkened the twin.
+            age = None if self._good_at is None else self.clock() - self._good_at
+            age = round(age, 2) if age is not None and math.isfinite(age) else None
             return {"state": state, "frame_id": self._frame,
                     "zones": len([z for z in self._zones if not z.get("damaged")]),
                     "damaged": any(z.get("damaged") for z in self._zones),
