@@ -212,8 +212,10 @@ floor (the sweeps' truth).
   `speed_m_s` as the wheels' reported speed, so the accelerometer and the
   speed the host subtracts describe one motion (before 3.261 a step was one
   clamped tick against a whole windowed change: a nose dip the chassis never
-  had). A harness whose car brakes harder sets `accel_max_m_s2` to its own
-  braking (`tests/tilt_sweep.py`). What stays inexact: the body's position,
+  had). A harness whose car already shapes the body's speed
+  (`tests/tilt_sweep.py`'s lag and bounded braking) sets `accel_max_m_s2` to
+  its braking and `lag_s` to 0, so the chassis feels exactly that motion and
+  it is not smoothed twice. What stays inexact: the body's position,
   odometry and encoders still move at the stepped speed (every pinned
   trajectory stands); a body stopped by a wall is felt to brake at the ramp;
   the estimator gets one speed per `step()` (a staircase at coarse ticks);

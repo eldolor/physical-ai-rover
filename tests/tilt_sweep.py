@@ -98,9 +98,12 @@ class Car:
         self.v = 0.0
         self.w = 0.0
         self.queue = deque([(0.0, 0.0)] * int(round(ACT_LAG_S / PERIOD_S)))
-        # 3.261 amendment 2: the chassis is felt to brake as hard as this car
-        # does (at least the board's placeholder ramp).
+        # 3.261 amendment 2: this car already shapes the body's speed (its
+        # lag and bounded braking), so the chassis feels exactly that: braking
+        # as hard as the car's (at least the board's placeholder ramp) and no
+        # second lag on top.
         robot.chassis.accel_max_m_s2 = max(DRIVE_ACCEL_MAX_M_S2, self.decel)
+        robot.chassis.lag_s = 0.0
 
     def command(self, left: float, right: float) -> None:
         r = WHEEL_RADIUS_M

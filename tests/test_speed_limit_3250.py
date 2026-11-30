@@ -233,6 +233,13 @@ def _post(c, left, right, driver="ros"):
                   headers={"x-driver": driver}).json()
 
 
+def _applied(r):
+    """A `/wheels` answer's `applied`; a tilt back-off answer (no `applied`,
+    3.247) fails here by name, not as a KeyError (3.261: the guard is live)."""
+    assert "applied" in r, f"the tilt guard answered instead of the cap: {r}"
+    return r["applied"]
+
+
 def _wheels_for(v, omega):
     half = omega * TRACK_WIDTH_M / 2.0
     return (v - half) / WHEEL_RADIUS_M, (v + half) / WHEEL_RADIUS_M
@@ -255,7 +262,7 @@ def test_c2_ross_wheel_commands_ride_at_or_under_the_cap(served, omega):
     t_put = time.monotonic()
     end = t_put + 3.0
     while time.monotonic() < end:
-        applied.append(_post(c, left, right)["applied"])
+        applied.append(_applied(_post(c, left, right)))
         time.sleep(0.05)
     rides = c.rides.since(t_put)
     over = [e for e in rides if abs(e[2]) > CAP + 1e-9]
@@ -324,7 +331,7 @@ def test_c3_the_cap_lapses_within_one_tick_of_its_ttl(served):
     first_free = None
     while time.monotonic() < t_put + ttl + 0.5:
         t_sent = time.monotonic()
-        a = _post(c, left, right)["applied"]
+        a = _applied(_post(c, left, right))
         t_back = time.monotonic()
         v = (a["left_rad_s"] + a["right_rad_s"]) / 2 * WHEEL_RADIUS_M
         if v > CAP + 1e-9:
@@ -353,7 +360,7 @@ def test_c4_the_mission_end_clear_removes_it(served):
     assert c.get("/world/speed_limit").json()["cap_m_s"] is None
     capped = 0
     for _ in range(20):
-        a = _post(c, left, right)["applied"]
+        a = _applied(_post(c, left, right))
         capped += (a["left_rad_s"] + a["right_rad_s"]) / 2 * WHEEL_RADIUS_M <= CAP + 1e-9
         time.sleep(0.02)
     _post(c, 0.0, 0.0)
@@ -365,14 +372,14 @@ def test_c5_a_cap_above_the_speed_changes_nothing(served):
     applied command and the verbs' ground truth identical to uncapped."""
     c = served
     left, right = _wheels_for(0.30, 0.3)
-    free = [_post(c, left, right)["applied"] for _ in range(5)]
+    free = [_applied(_post(c, left, right)) for _ in range(5)]
     _post(c, 0.0, 0.0)
     time.sleep(LAPSE_S)                              # ros's authority lapses
     free_v, free_d, r0 = _verb_truth(c, "FORWARD", 50)
     _verb_truth(c, "REVERSE", 50)
     c.put("/world/speed_limit", json={"cap_m_s": 0.5, "ttl_s": 60})
     time.sleep(LAPSE_S)                              # the brain's authority lapses
-    capped = [_post(c, left, right)["applied"] for _ in range(5)]
+    capped = [_applied(_post(c, left, right)) for _ in range(5)]
     _post(c, 0.0, 0.0)
     time.sleep(LAPSE_S)
     v, d, r = _verb_truth(c, "FORWARD", 50)
@@ -390,7 +397,7 @@ def test_c7_a_persons_verb_is_not_slowed(served):
     assert v == pytest.approx(0.30) and "speed_cap" not in r
     # A person's standing wheel command is not slowed either.
     left, right = _wheels_for(0.30, 0.0)
-    a = _post(c, left, right, driver="twin-dpad")["applied"]
+    a = _applied(_post(c, left, right, driver="twin-dpad"))
     assert (a["left_rad_s"], a["right_rad_s"]) == pytest.approx((left, right))
     _post(c, 0.0, 0.0, driver="twin-dpad")
     time.sleep(LAPSE_S)                               # the person's authority lapses

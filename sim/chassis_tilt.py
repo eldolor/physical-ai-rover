@@ -66,6 +66,8 @@ DRIVE_ACCEL_MAX_M_S2 = 1.0
 # acceleration rises and falls with this time constant rather than
 # switching at once (3.261 amendment 2: an instant switch rocked the sprung
 # chassis harder than a PID would) [PLACEHOLDER: the board's PID response].
+# Per chassis as `lag_s`: a harness whose car already shapes the body's
+# speed (tests/tilt_sweep.py) sets 0, so it is not smoothed twice.
 DRIVE_LAG_S = 0.10
 # How far round the body the floor is looked at to decide it is flat.
 FLAT_REACH_M = 0.25
@@ -220,6 +222,7 @@ class ChassisTilt:
         self.belly = [(x, y) for y in (p.half_wid_m, 0.0, -p.half_wid_m) for x in xs]
         self.noise = noise
         self.accel_max_m_s2 = DRIVE_ACCEL_MAX_M_S2
+        self.lag_s = DRIVE_LAG_S
         self.rng = random.Random(seed)
         self.reset()
 
@@ -298,8 +301,12 @@ class ChassisTilt:
         for i in range(n):
             if self._v != vr1 or vr0 != vr1:
                 vr = vr0 + (vr1 - vr0) * (i + 1) / n
-                self.a_fwd = (vr - self._v) / DRIVE_LAG_S
-                self._v += self.a_fwd * h
+                if self.lag_s > 0:
+                    self.a_fwd = (vr - self._v) / self.lag_s
+                    self._v += self.a_fwd * h
+                else:
+                    self.a_fwd = (vr - self._v) / h
+                    self._v = vr
             self._substep(h, terrain, x, y, theta, flat)
         if abs(self._v - vr1) < 1e-6:
             self._v = vr1           # settled on the ramp: the next step may rest
