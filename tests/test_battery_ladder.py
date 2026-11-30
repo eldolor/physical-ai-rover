@@ -404,6 +404,34 @@ def test_the_power_off_command_is_a_stub_off_the_car(monkeypatch):
     assert server.battery_settings({}, "hardware")["poweroff_cmd"] is None
 
 
+def test_a_test_day_key_moves_a_level(monkeypatch):
+    """3.137.E: the drain's levels come from `test_day.py --key`; an unset or
+    empty key leaves the config's value."""
+    for env in server.BATTERY_LEVEL_ENV.values():
+        monkeypatch.delenv(env, raising=False)
+    cfg = {"battery": {"reserve_max_s": 120}}
+    assert server.battery_settings(cfg, "sim")["reserve_max_s"] == 120.0
+    monkeypatch.setenv("BATTERY_RESERVE_MAX_S", "3600")
+    monkeypatch.setenv("BATTERY_POWEROFF_V", "9.8")
+    monkeypatch.setenv("BATTERY_LOW_V", "")
+    got = server.battery_settings(cfg, "sim")
+    assert (got["reserve_max_s"], got["poweroff_v"], got["low_v"]) == (3600.0, 9.8, 10.5)
+
+
+@pytest.mark.parametrize("env,value", [("BATTERY_POWEROFF_V", "9.4"),
+                                       ("BATTERY_POWEROFF_V", "1.0"),
+                                       ("BATTERY_RESERVE_MAX_S", "-5"),
+                                       ("BATTERY_RESERVE_MAX_S", "nan"),
+                                       ("BATTERY_LOW_V", "ten")])
+def test_a_bad_test_day_key_is_refused(monkeypatch, env, value):
+    """A typo never disables the power-off: the cells are unprotected."""
+    for e in server.BATTERY_LEVEL_ENV.values():
+        monkeypatch.delenv(e, raising=False)
+    monkeypatch.setenv(env, value)
+    with pytest.raises(ValueError):
+        server.battery_settings({}, "sim")
+
+
 def test_a_body_with_no_battery_never_moves_the_ladder(monkeypatch):
     monkeypatch.delenv("APP_SHARED_SECRET", raising=False)
     monkeypatch.delenv("SIM_BATTERY_V", raising=False)

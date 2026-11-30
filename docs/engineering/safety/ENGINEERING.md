@@ -645,8 +645,8 @@ robot, so `/health` also carries:
 | `WATCHDOG_POLL_INTERVAL_S` | 0.1 | s | `robot/server.py` | Watchdog wake rate; published in `/health` for `control/health.py` |
 | `WHEEL_LOOP_INTERVAL_S` / `VERB_PERIOD_S` / `PIVOT_LOOKAHEAD_S` | 0.05 | s | `robot/server.py`, `robot/interface.py`, `robot/safety.py` | nav2's controller rate. A tick over 0.1 s counts as late |
 | `ROS_SILENCE_S` | 0.5 | s | `robot/server.py` | Ten missed 20 Hz actuator posts = ROS down (3.24 G3) |
-| `battery.low_v` / `reserve_v` / `poweroff_v` | 10.5 / 10.2 / 10.0 | V | `robot/server.py` | 3.137's ladder; placeholders until 3.137.E measures the Rover's discharge curve (the user, 2026-11-01). 10.0 is `HARDWARE-BOM.md` 6's clean-shutdown level, above the Jetson's 9 V input floor |
-| `battery.reserve_max_s` | 120 | s | `robot/server.py` | Reserve held this long powers off, whatever the voltage |
+| `battery.low_v` / `reserve_v` / `poweroff_v` | 10.5 / 10.2 / 10.0 | V | `robot/server.py` | 3.137's ladder; placeholders until 3.137.E measures the Rover's discharge curve (the user, 2026-11-01). 10.0 is `HARDWARE-BOM.md` 6's clean-shutdown level, above the Jetson's 9 V input floor. Env `BATTERY_LOW_V` / `BATTERY_RESERVE_V` / `BATTERY_POWEROFF_V` override (3.137.E, a test day's `--key`); an override under `BATTERY_POWEROFF_FLOOR_V` (9.5 V: the cells are unprotected), a non-number or a level out of order fails the start |
+| `battery.reserve_max_s` | 120 | s | `robot/server.py` | Reserve held this long powers off, whatever the voltage. Env `BATTERY_RESERVE_MAX_S` overrides (3.137.E: a drain raises it so the voltage decides) |
 | `battery.reserve_speed` | 30 | 0-100 | `robot/server.py` | A person's speed cap at Reserve (the user's call: drive slowly to the charger) |
 | `battery.shutdown_steps` / `poweroff_cmd` | `[]` / null | | `robot/server.py` | The power-off's order; env `BATTERY_SHUTDOWN_CMDS` (JSON pairs) and `BATTERY_POWEROFF_CMD` ("" = stub) override. Set on the board by 3.137.C |
 | `BATTERY_POLL_S` / `BATTERY_REST_S` | 0.5 / 0.5 | s | `robot/server.py` | Read rate; how long the wheels must be still for a read to count as at rest |

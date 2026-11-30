@@ -357,6 +357,15 @@ BATTERY_REASONS = (BATTERY_RESERVE, BATTERY_POWEROFF, BATTERY_CHECK, SHUTTING_DO
 REFUSED_UNMOVED = (*BATTERY_REASONS, "safety_distance")
 
 
+# 3.137.E: the ladder's levels from the environment, for a test day's drain.
+BATTERY_LEVEL_ENV = {"low_v": "BATTERY_LOW_V", "reserve_v": "BATTERY_RESERVE_V",
+                     "poweroff_v": "BATTERY_POWEROFF_V",
+                     "reserve_max_s": "BATTERY_RESERVE_MAX_S"}
+# An override may not set Power-off below this: 3x P26A with no protection
+# board, and the Jetson's input floor is 9 V (HARDWARE-BOM.md 6).
+BATTERY_POWEROFF_FLOOR_V = 9.5
+
+
 def battery_settings(config: dict, mode: str) -> dict:
     """The `battery:` block (3.137), with its environment overrides.
 
@@ -378,13 +387,31 @@ def battery_settings(config: dict, mode: str) -> dict:
         cmd = "systemctl poweroff"
     else:
         cmd = None
-    return {"low_v": float(b.get("low_v", 10.5)),
-            "reserve_v": float(b.get("reserve_v", 10.2)),
-            "poweroff_v": float(b.get("poweroff_v", 10.0)),
-            "reserve_max_s": float(b.get("reserve_max_s", 120.0)),
-            "reserve_speed": int(b.get("reserve_speed", 30)),
-            "shutdown_steps": steps,
-            "poweroff_cmd": cmd}
+    out = {"low_v": float(b.get("low_v", 10.5)),
+           "reserve_v": float(b.get("reserve_v", 10.2)),
+           "poweroff_v": float(b.get("poweroff_v", 10.0)),
+           "reserve_max_s": float(b.get("reserve_max_s", 120.0)),
+           "reserve_speed": int(b.get("reserve_speed", 30)),
+           "shutdown_steps": steps,
+           "poweroff_cmd": cmd}
+    # 3.137.E: a test day's levels (`test_day.py --key`), so a measured drain
+    # can move them without a config commit. The ladder checks their order.
+    for key, env in BATTERY_LEVEL_ENV.items():
+        raw = os.environ.get(env, "").strip()
+        if not raw:
+            continue
+        try:
+            value = float(raw)
+        except ValueError:
+            raise ValueError(f"{env}={raw!r} is not a number") from None
+        if not math.isfinite(value) or value <= 0:
+            raise ValueError(f"{env}={raw!r} must be a positive number")
+        out[key] = value
+    if os.environ.get("BATTERY_POWEROFF_V", "").strip() and \
+            out["poweroff_v"] < BATTERY_POWEROFF_FLOOR_V:
+        raise ValueError(f"BATTERY_POWEROFF_V={out['poweroff_v']:g} is under "
+                         f"{BATTERY_POWEROFF_FLOOR_V:g} V: the Rover's cells are unprotected")
+    return out
 
 
 @contextmanager
