@@ -135,7 +135,8 @@ class RetraceTrack:
         with self._lock:
             last_t, self._t = self._t, t
             fresh = self._s is None or not self._poses or abs(travel_m - self._s) > JUMP_M
-            why = "a jump in the wheel travel" if fresh else None
+            why = ("a jump in the wheel travel"
+                   if self._s is not None and abs(travel_m - self._s) > JUMP_M else None)
             if not fresh:
                 ds = travel_m - self._s
                 _, x, y, h0 = self._poses[-1]
@@ -144,7 +145,7 @@ class RetraceTrack:
                 if not moved:
                     return
                 fresh = last_t is None or t - last_t > GAP_S
-                why = f"motion over a gap over {GAP_S:g} s" if fresh else None
+                why = f"unwatched motion (no sample for over {GAP_S:g} s)" if fresh else None
             if fresh:
                 self._drop(why, t)
                 self._t = t

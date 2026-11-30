@@ -57,6 +57,7 @@ class _AgedBody:
 def _controller(body, clock):
     c = SafetyController.__new__(SafetyController)
     c.robot = body
+    c._retrace = None
     c.settle_clock, c.settle_sleep = clock, clock.sleep
     return c
 
@@ -197,7 +198,7 @@ def test_the_best_lane_is_the_most_covered_room_within_the_bound():
 @pytest.mark.parametrize("how, reason", [
     ("unusable", "unusable wheels or odometry"),
     ("jump", "a jump in the wheel travel"),
-    ("gap", "motion over a gap"),
+    ("gap", "unwatched motion"),
 ])
 def test_a_dropped_track_says_why(how, reason):
     track = RetraceTrack()
@@ -248,3 +249,40 @@ def test_criterion_2_every_corner_backs_out_under_the_lidars_real_timing(timed_c
                                          for r in timed_corner if r["back_cm"] < crs.BACK_MIN_CM]
     assert s["gap_min_cm"] >= crs.G_BAR_CM
     assert s["outside_max_cm"] <= crs.OUTSIDE_BAR_CM
+
+
+def test_with_no_heading_the_wait_judges_on_the_readings_age_alone():
+    clock = _Clock()
+    body = _AgedBody(clock, ages=lambda t: 0.0, headings=lambda t: None)
+    body.get_odometry = lambda: {"usable": False}
+    waited = _controller(body, clock)._settle_after_line_up()
+    assert LINE_UP_STILL_S <= waited < LINE_UP_SETTLE_MAX_S
+
+
+def test_a_stop_ends_the_wait_at_once():
+    clock = _Clock()
+    body = _AgedBody(clock, ages=lambda t: 5.0, headings=lambda t: 0.0)
+    body.stop_count = 0
+    real_sleep = clock.sleep
+
+    def sleep(dt):
+        real_sleep(dt)
+        body.stop_count = 1
+    c = _controller(body, clock)
+    c.settle_sleep = sleep
+    assert c._settle_after_line_up() <= 2 * LINE_UP_POLL_S + 1e-9
+
+
+def test_a_reverse_with_no_track_does_not_wait(monkeypatch):
+    world, robot, safety = _turned_in_corner()
+    safety._retrace.reset()
+    robot.get_wheel_state = lambda: {"usable": False}     # and it stays empty
+    calls = _count_waits(safety, monkeypatch)
+    with pytest.raises(SafetyViolation):
+        safety.check_and_execute("REVERSE", speed=50, duration=1.0, line_up=True)
+    assert calls == []
+
+
+def test_a_controller_built_without_init_has_the_wait_clock():
+    c = SafetyController.__new__(SafetyController)
+    assert c.settle_clock is not None and c.settle_sleep is not None

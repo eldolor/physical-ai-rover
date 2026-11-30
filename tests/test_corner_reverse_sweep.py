@@ -7,7 +7,8 @@ PLAN-ros-alignment.md 3.253 criteria 3 and 4 (slow tier, `SLOW_FILES`:
 the fake board runs on the wall clock). Criterion 3 FAILED (16 of 24, bar 24;
 the section file): what is pinned is today's floor, so a regression shows,
 never the bar -- the remaining starts have no covered lane long enough
-(decision D2). Criterion 4: the fork firmware's odometry backs out.
+(decision D2). Criterion 4 FAILED narrowly (fork 23 of 24, one at 14.2 cm):
+the first 6 starts, all backed out in the recorded run, are pinned.
 """
 import logging
 

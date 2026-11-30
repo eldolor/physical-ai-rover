@@ -198,6 +198,8 @@ def verb_speed_m_s(speed) -> float:
 # rounded up -- moved after seeing the data, and recorded as such in 3.27.
 PIVOT_MARGIN_CM = 1.3
 PIVOT_LOOKAHEAD_S = 0.05         # one wheel-loop period; scales with the turn rate
+PIVOT_MIN_LOOKAHEAD_DEG = 1.0
+PIVOT_AGE_SAMPLES = 4           # 3.42: points checked across the turn a scan has missed
 # 3.253: after a line-up turn the REVERSE is judged again only on readings
 # cast wholly after the body stopped turning: the heading still (within
 # LINE_UP_STILL_DEG) for LINE_UP_STILL_S, and `sensor_age_s()` younger than
@@ -210,8 +212,6 @@ LINE_UP_STILL_S = 0.1
 LINE_UP_STILL_DEG = 0.3
 LINE_UP_SETTLE_MAX_S = 0.5
 LINE_UP_POLL_S = 0.02
-PIVOT_MIN_LOOKAHEAD_DEG = 1.0
-PIVOT_AGE_SAMPLES = 4           # 3.42: points checked across the turn a scan has missed
 # 3.141: a return farther than this from the chassis NOW is never looked
 # ahead for (`_PivotRows`, as `pivot_blocked()`'s loop skipped it before).
 PIVOT_NEAR_CM = PIVOT_MARGIN_CM + 20.0
@@ -645,6 +645,12 @@ def _rear_unseen_shortfall(source: str) -> bool:
 
 
 class SafetyController:
+    # 3.253: the clock and sleep the post-line-up wait runs on (class
+    # defaults, so a controller built without __init__ has them); a
+    # simulator whose scan has its own clock replaces both on the instance.
+    settle_clock = staticmethod(time.monotonic)
+    settle_sleep = staticmethod(time.sleep)
+
     def __init__(self, robot: RobotInterface, min_distance_cm: float = 20.0,
                  sensor_to_bumper_cm: float = SENSOR_TO_BUMPER_CM, self_box_cm=None):
         self.robot = robot
@@ -667,10 +673,6 @@ class SafetyController:
             from robot.retrace import RetraceTrack     # lazy: the brain's imports are pinned
             self._retrace = RetraceTrack()
         self._sample_lock = threading.Lock()
-        # 3.253: the clock and sleep the post-line-up wait runs on; a
-        # simulator whose scan has its own clock replaces both.
-        self.settle_clock = time.monotonic
-        self.settle_sleep = time.sleep
         # 3.228.B (3.229 follow-up (d)): a body that vets every move again
         # behind this controller (the robot server over HTTP, `RemoteRobot`)
         # is handed an `astern_occluded` REVERSE instead of having it refused
@@ -1269,12 +1271,22 @@ class SafetyController:
         if not callable(age_of):
             return None
         clock, sleep = self.settle_clock, self.settle_sleep
+        stops0 = getattr(self.robot, "stop_count", 0)
         t0 = clock()
         still_since, h0 = t0, self._heading_now()
         while True:
+            # The track is watched through the wait: a body still settling
+            # after the turn, unsampled for over GAP_S, read as motion nobody
+            # watched and wiped the track (the fake board, criterion 4).
+            self._retrace_sample()
             now = clock()
+            if getattr(self.robot, "stop_count", 0) != stops0:
+                return now - t0             # a stop: the caller reads it (review)
             h = self._heading_now()
-            if h is None or h0 is None or abs((h - h0 + 180.0) % 360.0 - 180.0) > LINE_UP_STILL_DEG:
+            # No heading: stillness is judged on the readings' age alone
+            # (review: an unusable odometry reset it every poll).
+            if h is not None and (h0 is None
+                                  or abs((h - h0 + 180.0) % 360.0 - 180.0) > LINE_UP_STILL_DEG):
                 still_since, h0 = now, h
             try:
                 age = age_of()
@@ -1285,8 +1297,9 @@ class SafetyController:
                 return now - t0
             if now - t0 >= LINE_UP_SETTLE_MAX_S:
                 logger.info("line-up: no reading cast after the turn within %g s "
-                            "(age %s s); the REVERSE is judged on what there is",
-                            LINE_UP_SETTLE_MAX_S, None if age is None else round(age, 3))
+                            "(age %s s, heading %s); the REVERSE is judged on what there is",
+                            LINE_UP_SETTLE_MAX_S, None if age is None else round(age, 3),
+                            "unusable" if h is None else "usable")
                 return now - t0
             sleep(LINE_UP_POLL_S)
 
@@ -1673,9 +1686,11 @@ class SafetyController:
                 # the floor the body covered, then judge the reverse again,
                 # exactly as before.
                 from robot.retrace import LINE_UP_GAIN_CM, LINE_UP_TRIES
+                from robot.interface import verb_stop_baseline
                 notes = []
-                stops0 = getattr(self.robot, "stop_count", 0)
-                if self._settle_after_line_up() is not None:
+                stops0 = verb_stop_baseline(self.robot)      # the request's (review)
+                if self._retrace.describe(time.monotonic())["poses"] and (
+                        self._settle_after_line_up() is not None):
                     # 3.253: first on a scan cast after any turn just made (the
                     # corridor astern, and the line-up's own search, read it):
                     # a REVERSE asked right after a turn read the smear.
