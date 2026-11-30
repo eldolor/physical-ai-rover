@@ -155,6 +155,11 @@ run are information only.
 | 2026-11-04 | 3.141.C window (not run 2), `dev` `ae5cecff` | **no** (6 late ticks; 6 of 53 nav2 goals aborted, amendment 2's rule) | 166 | 150 | **1.99** | **6** / 24,925 (max 113 ms) | 20.05 | 0.32% | 648 | 0 | 64.4 °C |
 | 2026-11-04 | run 2, `dev` `d69abc56` (3.141.E1 in) | **no** (1 late tick; 2 approach goals ABORTED, amendment 5 by id) | 169 | 152 | **1.99** | **1** / 28,807 (max 106.5 ms) | 20.04 | 0.22% | 780 | 0 | 65.2 °C |
 | 2026-11-07 | run 3, `dev` `418ba187` (3.154 in; image `plan-3.145`) | **no** as written (6 `approach` goals ABORTED, each superseded by explore's next goal; valid read under amendment 9) | 170 | 150 | **1.96** | 0 / 28,441 (max 98.8 ms) | 20.08 | 0.34% | 804 | 0 | 64.4 °C |
+| 2026-11-24 | run 4, `14c0137e` (`dev` `c5614b27` + amendment 10's scorer; image `:latest` from `86c56910`) | **no** (2 late ticks; 2 `recall` goals ABORTED, before amendment 11) | 151 | 158 | **1.94** | **2** / 29,116 (max 108.4 ms) | 20.04 | 0.2% | 600 | 0 | 66.8 °C |
+| 2026-11-25 | run 5, `4ba62fa1` (as run 4) | **no**, partial (the lease ended it at 15 min, desktop lost; 2 `recall` aborts) | 149 | -- | -- | not read | -- | -- | 560 | 0 | 65.8 °C |
+| 2026-11-25 | run 6, `dev` `1cb77eec` (image `:latest` from `86c56910`) | **yes** (amendments 5, 9, 11) | 148 | 147 | **1.95** | 0 / 27,495 (max 93.4 ms) | 20.06 | 0.2% | 655 | 0 | 66.8 °C |
+| 2026-11-25 | run 7, `dev` `1cb77eec` (as run 6) | **no** (1 late tick) | 146 | 148 | **1.98** | **1** / 26,211 (max 115.5 ms) | 20.04 | 0.2% | 692 | 0 | 66.9 °C |
+| 2026-11-30 | run 8, `dev` `1cb77eec` (as run 6; wall supply) | **no** (4 late ticks) | 149 | 148 | **1.97** | **4** / 24,914 (max 105.9 ms) | 20.04 | 0.25% | 640 | 0 | 68.7 °C |
 
 Bars: P1, P2 250 ms; P2 memory +100 MB; P8 1.5 s and the same answers as
 3.78; P4 0 late; P11 >= 18 Hz; P12 pause <= 10%.

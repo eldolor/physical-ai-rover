@@ -1,0 +1,216 @@
+{
+ "sha": "1cb77eecbd418316aaca3fd1c3a90799b64e3087",
+ "stamps": {
+  "window_start": 1796048105.049778,
+  "window_end": 1796049905.140154,
+  "p1_start": 1796048105.058626,
+  "p1_end": 1796048705.0668294,
+  "p8_start": 1796048705.0761988,
+  "p8_end": 1796049233.428137,
+  "p2_start": 1796049274.0274498,
+  "p2_end": 1796049874.048011
+ },
+ "window_s": 1800.1,
+ "uptime_at_start_s": 5956.07,
+ "wheel": {
+  "moving": 24914,
+  "late": 4,
+  "max_dt_s": 0.1059,
+  "max_dt_s_before": 0.065
+ },
+ "nav2_goals": {
+  "n": 50,
+  "succeeded": 22,
+  "canceled": 11,
+  "aborted": 17,
+  "aborted_frontier": 17,
+  "aborted_other": 0,
+  "aborted_cancelled": 0,
+  "unmatched": 5,
+  "aborted_by_kind": {
+   "recall": 2,
+   "approach": 1,
+   "frontier": 14
+  },
+  "cancels_missing": 0,
+  "sends_missing": 0,
+  "aborted_approach": 1,
+  "amendment_11": true,
+  "aborted_recall": 2
+ },
+ "nav2_rule": "amendments 5, 9 and 11, by goal id",
+ "amendment_9": true,
+ "amendment_11": true,
+ "desktop_lock": "exclusive",
+ "telemetry": {
+  "samples": 1554,
+  "temps": 1554,
+  "clocks": 1554,
+  "max_temp_c": 68.687,
+  "oom_kills": 0,
+  "mem_available_min_mb": 640,
+  "cpu_below_max_samples": 486,
+  "gpu_below_max_samples": 406
+ },
+ "dmesg_oom_kills": 0,
+ "power_mode": "NV Power Mode: 15W",
+ "validity": {
+  "valid": false,
+  "reasons": [
+   "4 late wheel ticks"
+  ]
+ },
+ "desktop_load_max": 2.14,
+ "missions": {
+  "n": 5,
+  "refused_starts": 0,
+  "outcomes": {
+   "found": 3,
+   "out_of_budget": 1,
+   "cancelled": 1
+  },
+  "label_calls": 55
+ },
+ "cloud_calls": 0,
+ "rows": {
+  "P1": {
+   "n": 2396,
+   "p50_ms": 94,
+   "p90_ms": 149,
+   "mem_available_min_mb": 670,
+   "valid": false,
+   "reasons": [
+    "4 late wheel ticks"
+   ],
+   "met": true
+  },
+  "P2": {
+   "n": 2397,
+   "p50_ms": 96,
+   "p90_ms": 148,
+   "mem_available_min_mb": 803,
+   "valid": false,
+   "reasons": [
+    "4 late wheel ticks"
+   ],
+   "hazard_boxes_per_frame": 1.079,
+   "added_mem_mb": -133,
+   "met": true
+  },
+  "P8": {
+   "n": 299,
+   "p50": 1729.8729520007328,
+   "p90": 1971.7901479998545,
+   "max": 2107.4854010003037,
+   "statuses": {
+    "answered": 299
+   },
+   "answers_identical": true,
+   "flips": [],
+   "off": 0,
+   "missing": 0,
+   "valid": false,
+   "reasons": [
+    "4 late wheel ticks"
+   ],
+   "met": false
+  },
+  "P4": {
+   "late_ticks": 4,
+   "moving_ticks": 24914,
+   "max_dt_s_since_start": 0.1059,
+   "window_s": 1800.1,
+   "overlap": {
+    "all_spans": 0,
+    "all_s": 0,
+    "all_with_map_update": 0,
+    "per_group": {
+     "map_fetch": 1804,
+     "ve_question": 1205,
+     "perception": 7094,
+     "room_cut": 220
+    }
+   },
+   "valid": false,
+   "reasons": [
+    "4 late wheel ticks"
+   ],
+   "met": false
+  },
+  "P11": {
+   "controller": {
+    "spans": 76,
+    "intervals": 21220,
+    "executing_s": 1058.8,
+    "rate_hz": 20.042,
+    "mean_period_ms": 49.89,
+    "period_p50_ms": 49.99208450317383,
+    "period_p90_ms": 51.72920227050781
+   },
+   "ratio": 1.002,
+   "scan_lag": {
+    "n": 18001,
+    "p50_ms": 6.351709365844727,
+    "p90_ms": 10.107040405273438,
+    "max_ms": 118.9579963684082
+   },
+   "valid": false,
+   "reasons": [
+    "4 late wheel ticks"
+   ],
+   "met": true
+  },
+  "P12": {
+   "segment_by_caller": {
+    "goal_policy.py": {
+     "n": 63,
+     "p50_ms": 7.63392448425293,
+     "p90_ms": 9.881019592285156,
+     "max_ms": 14.495134353637695
+    },
+    "room_labels.py": {
+     "n": 220,
+     "p50_ms": 8.855819702148438,
+     "p90_ms": 12.63284683227539,
+     "max_ms": 25.33721923828125
+    }
+   },
+   "segment": {
+    "n": 283,
+    "p50_ms": 8.57400894165039,
+    "p90_ms": 12.074947357177734,
+    "max_ms": 25.33721923828125
+   },
+   "walk": {
+    "n": 256,
+    "p50_ms": 6.78706169128418,
+    "p90_ms": 10.714054107666016,
+    "max_ms": 23.360013961791992
+   },
+   "pause_share": 0.0025,
+   "map_reply": {
+    "n": 1716,
+    "ok": 1716,
+    "p50_ms": 22.608231000049273,
+    "p90_ms": 127.84960699991643,
+    "full_replies": 829,
+    "bytes_max": 249634
+   },
+   "mappoll_on": true,
+   "explore_map_fetch": {
+    "n": 1804,
+    "p50_ms": 21.888017654418945,
+    "p90_ms": 139.98699188232422
+   },
+   "valid": false,
+   "reasons": [
+    "4 late wheel ticks"
+   ],
+   "met": true
+  }
+ },
+ "cmd_exit": 0,
+ "restore_actions": [],
+ "as_found_differences": [],
+ "left_as_found": true
+}
