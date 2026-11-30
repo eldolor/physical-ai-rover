@@ -334,6 +334,30 @@ def test_a_featureless_floor_is_unseen_not_blind():
     assert gd.clearance(+1, MARGIN) == (None, "drop_evidence_clear")
 
 
+@pytest.mark.parametrize("share,blind", [(0.015, True), (0.03, False)])
+def test_the_blind_share_boundary(share, blind):
+    """Fourth review: the 2% rule pinned on both sides."""
+    m = synth.mount_at(2.3)
+    g = DepthGeometry(synth.BOARD, m)
+    d = np.zeros((480, 640), np.uint16)
+    n = int(share * (240 * 320))                          # strided pixels returned
+    d[0:2 * (n // 320 + 1):2, ::2].flat[:n] = 3000
+    zones = g.evidence(d)["zones"]
+    assert all(z["status"] == (ZONE_UNUSABLE if blind else ZONE_NO_TARGET) for z in zones)
+
+
+def test_older_and_frameless_stale_blocks_age_nothing():
+    """Fourth review: an older frame id is not refolded and a stale camera's
+    frameless unusable blocks do not age candidates."""
+    g, body = guard(), Body()
+    g.update(body, {"drop": dict(lip_at(40.0), frame=10)})
+    for _ in range(CANDIDATE_FRAMES * 3):
+        g.update(body, {"drop": dict(NOTHING, frame=9)})
+        g.update(body, {"drop": STALE})
+    g.update(body, {"drop": dict(NOTHING, frame=11)})
+    assert g.clearance(+1, MARGIN)[1] == "drop_seen"
+
+
 def test_a_repeated_frame_after_a_missing_block_is_not_blind():
     g, body = guard(), Body()
     g.update(body, {"drop": dict(NOTHING, frame=5)})

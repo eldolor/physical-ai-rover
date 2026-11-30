@@ -254,7 +254,17 @@ class DropGuard:
                     self.blind = not any(isinstance(z, dict) and z.get("status") != ZONE_UNUSABLE
                                          for z in block["zones"])
                     fid = block.get("frame")
-                    if fid is None or fid != self._frame_id:
+                    seen = any(isinstance(z, dict) and z.get("status") != ZONE_UNUSABLE
+                               for z in block["zones"])
+                    fresh = (fid is None and seen) or (
+                        isinstance(fid, int) and (not isinstance(self._frame_id, int)
+                                                  or fid > self._frame_id
+                                                  or fid < self._frame_id - 1000))
+                    # Fourth review: an older frame is not folded again (it
+                    # counted frames twice), a much older one is a restarted
+                    # counter; a frameless unusable block (a stale camera)
+                    # neither ages candidates nor forgets the last frame id.
+                    if fresh:
                         # Candidates age by the frames that passed, not the
                         # frames folded (third review: a 0.5 s verb is 7 frames).
                         step = 1
