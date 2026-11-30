@@ -14,6 +14,11 @@ refuses connections. Ground truth is `GET /world/pose` (the sim's exact pose,
 R0), polled every 10 ms.
 
     python -m tests.demo_ros_silent_stop [runs]
+    python -m tests.demo_ros_silent_stop --standing [runs]
+
+`--standing`: no mission; the stand-in's plugin posts a 0.30 m/s forward as
+nav2's controller would (a command standing, no verb), and is killed while
+it drives -- the case 3.254's stop is for.
 
 Uses this section's ports (`plan_section.py env`) or PICAR_*_PORT.
 """
@@ -45,6 +50,9 @@ def ros_standin():
     """The ROS container's two faces the robot server sees."""
     from sim.mock_robot import TRACK_WIDTH_M, WHEEL_RADIUS_M
     lock, pending, cmd = threading.Lock(), deque(), [0.0, 0.0]
+    standing = float(os.environ.get("STANDIN_FORWARD_M_S", "0") or 0)
+    if standing:
+        cmd[:] = [standing / WHEEL_RADIUS_M] * 2
     rng = random.Random(7)
 
     class Bridge(BaseHTTPRequestHandler):
@@ -111,7 +119,7 @@ def moving_speed(prev, cur, dt):
     return math.hypot(cur[0] - prev[0], cur[1] - prev[1]) / dt if dt > 0 else 0.0
 
 
-def one_run(i):
+def one_run(i, standing=False):
     os.makedirs(LOGDIR, exist_ok=True)
     env = {**os.environ, "ROBOT_DRIVE": "ros", "SIM_MAP": "scaled_house", "WORLD_MODE": "sim",
            "ROS_BRIDGE_URL": f"http://127.0.0.1:{BRIDGE_PORT}", "ROBOT_URL": ROBOT,
@@ -126,12 +134,15 @@ def one_run(i):
     try:
         wait_up(ROBOT)
         wait_up(BRAIN)
-        ros = subprocess.Popen([py, "-m", "tests.demo_ros_silent_stop", "--ros"], env=env, cwd=REPO, stdout=logs[2], stderr=subprocess.STDOUT)
+        ros_env = {**env, "STANDIN_FORWARD_M_S": "0.30"} if standing else env
+        ros = subprocess.Popen([py, "-m", "tests.demo_ros_silent_stop", "--ros"], env=ros_env, cwd=REPO, stdout=logs[2], stderr=subprocess.STDOUT)
         t0 = time.monotonic()
         while not httpx.get(ROBOT + "/health").json()["drive"].get("ros_up"):
             if time.monotonic() - t0 > 10:
                 raise SystemExit("ROS never came up")
             time.sleep(0.1)
+        if standing:
+            return standing_run(i, ros, t0)
         r = httpx.post(BRAIN + "/mission/start", json={"target_object": "red backpack",
                                                        "policy": "frontier", "max_steps": 400},
                        timeout=30.0)
@@ -187,9 +198,43 @@ def one_run(i):
             f.close()
 
 
+def standing_run(i, ros, t0):
+    prev, tp = pose(), time.monotonic()
+    while True:                                   # until it drives
+        time.sleep(0.02)
+        cur, tc = pose(), time.monotonic()
+        if moving_speed(prev, cur, tc - tp) > 0.05 and tc - t0 > 0.5:
+            break
+        prev, tp = cur, tc
+        if tc - t0 > 10:
+            raise SystemExit("the robot never moved")
+    os.kill(ros.pid, signal.SIGKILL)
+    ros.wait()
+    killed = time.monotonic()
+    age = httpx.get(ROBOT + "/health").json()["drive"]["ros_post_age_s"]
+    p0 = prev = pose()
+    last_move = killed
+    while time.monotonic() - killed < 2.0:
+        time.sleep(0.01)
+        cur = pose()
+        if cur != prev:
+            last_move, prev = time.monotonic(), cur
+    h = httpx.get(ROBOT + "/health").json()
+    print(json.dumps({
+        "run": i, "mode": "standing",
+        "post_age_at_kill_s": age,
+        "last_motion_after_kill_s": round(last_move - killed, 3),
+        "last_motion_after_last_post_s": round(last_move - killed + age, 3),
+        "moved_after_kill_m": round(math.hypot(prev[0] - p0[0], prev[1] - p0[1]), 3),
+        "ros_unavailable_count": h.get("refusal_counts", {}).get("ros_unavailable", 0),
+        "last_stop_reason": (h.get("watchdog") or {}).get("last_stop_reason") or h.get("last_stop_reason"),
+    }), flush=True)
+
+
 if __name__ == "__main__":
     if sys.argv[1:] == ["--ros"]:
         ros_standin()
     else:
-        for i in range(int(sys.argv[1]) if len(sys.argv) > 1 else 1):
-            one_run(i)
+        args = [a for a in sys.argv[1:] if a != "--standing"]
+        for i in range(int(args[0]) if args else 1):
+            one_run(i, standing="--standing" in sys.argv)
