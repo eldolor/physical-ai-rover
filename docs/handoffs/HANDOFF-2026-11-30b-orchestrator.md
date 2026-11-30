@@ -12,7 +12,7 @@ the desktop orchestrator), then this file.*
    with your own session id (the desktop orchestrator,
    session_01JbXvZqm1FfidTCUogP5jLN, reports there; you cannot message it,
    nor any desktop session: write to the queue and ask the user to paste).
-2. send_message the one running cloud worker your id (below).
+2. No cloud worker is running (3.254 landed `1f7d21f9`, 09:13 UTC).
 
 ## Running
 
