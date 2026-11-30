@@ -200,20 +200,26 @@ floor (the sweeps' truth).
   drive's acceleration pitches the chassis about its centre of mass.
   Past `FALLEN_RAD` (60 deg) it has gone over and integration stops.
 * **The drive's ramp (3.261):** the body changes speed in one step; the
-  chassis keeps its own speed (`speed_m_s`) and moves it toward the body's at
-  no more than `DRIVE_ACCEL_MAX_M_S2` (1.0 m/s^2, `[PLACEHOLDER]` for the
-  board's ramp), once per `step()` (one acceleration over its substeps), so a
-  step is felt whole over `|dv| / 1.0` s; a change within the limit in one
-  step lands exactly, its acceleration spread over that step. `MockRobot._ride()` hands the
-  estimator that ramped speed as the wheels' reported speed, so the
-  accelerometer and the speed the host subtracts describe one motion (before
-  3.261 a step was one clamped tick against a whole windowed change: a nose
-  dip the chassis never had, enough to trip the tilt guard on a flat floor).
-  What stays inexact: the body's position, odometry and encoders still move
-  at the stepped speed (every pinned trajectory stands), a body stopped by a
-  wall is felt to brake at the ramp, and under `SIM_MOTOR_BOARD=fake` the
-  frames' `L`/`R` are the fake board's ideal PID (stepped) while the IMU
-  rides the ramp.
+  chassis does not. A ramp moves toward the body's speed at no more than
+  `accel_max_m_s2` (default `DRIVE_ACCEL_MAX_M_S2`, 1.0 m/s^2,
+  `[PLACEHOLDER]` for the board's ramp; a change within it lands that step
+  exactly), and the chassis' own speed (`speed_m_s`) follows the ramp
+  through a first-order lag of `DRIVE_LAG_S` (0.10 s, `[PLACEHOLDER]` for the
+  board's PID response), integrated per substep: the felt acceleration rises
+  and falls with finite jerk and integrates to the whole step. An instant
+  switch at the ramp's ends rocked the sprung chassis and tripped the guard
+  (3.261's amendment 2). `MockRobot._ride()` hands the estimator
+  `speed_m_s` as the wheels' reported speed, so the accelerometer and the
+  speed the host subtracts describe one motion (before 3.261 a step was one
+  clamped tick against a whole windowed change: a nose dip the chassis never
+  had). A harness whose car brakes harder sets `accel_max_m_s2` to its own
+  braking (`tests/tilt_sweep.py`). What stays inexact: the body's position,
+  odometry and encoders still move at the stepped speed (every pinned
+  trajectory stands); a body stopped by a wall is felt to brake at the ramp;
+  the estimator gets one speed per `step()` (a staircase at coarse ticks);
+  and under `SIM_MOTOR_BOARD=fake` the frames' `L`/`R` are the fake board's
+  ideal PID (stepped) while the IMU rides the ramp (measured: no false trip,
+  3.261 S-fake).
 * **The floor's height:** 0, `-DROP_DEPTH_M` (0.20 m) over a `v` cell, plus
   `world.bumps` strips (`add_bump()`, `add_doormat()`; `THRESHOLD` 2 cm x
   5 cm, `CABLE` 1 cm, a doormat 1.5 cm thick).

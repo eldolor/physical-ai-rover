@@ -30,7 +30,8 @@ from collections import deque
 
 from robot.safety import SafetyController
 from robot.tilt_guard import BACKING, HOLDING, TiltGuard
-from sim.chassis_tilt import CABLE, THRESHOLD, BodyParams, add_bump, add_doormat
+from sim.chassis_tilt import (CABLE, DRIVE_ACCEL_MAX_M_S2, THRESHOLD, BodyParams, add_bump,
+                               add_doormat)
 from sim.grid_world import GridWorld
 from sim.mock_robot import WHEEL_RADIUS_M, MockRobot
 
@@ -97,6 +98,9 @@ class Car:
         self.v = 0.0
         self.w = 0.0
         self.queue = deque([(0.0, 0.0)] * int(round(ACT_LAG_S / PERIOD_S)))
+        # 3.261 amendment 2: the chassis is felt to brake as hard as this car
+        # does (at least the board's placeholder ramp).
+        robot.chassis.accel_max_m_s2 = max(DRIVE_ACCEL_MAX_M_S2, self.decel)
 
     def command(self, left: float, right: float) -> None:
         r = WHEEL_RADIUS_M

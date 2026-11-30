@@ -26,34 +26,42 @@ def _flat_chassis():
     return ChassisTilt(), Terrain(world, DEFAULT_CELL_M)
 
 
-def test_a_step_is_felt_whole_at_the_ramp():
-    """0 -> 0.3 m/s in one 50 ms step: the chassis' speed ramps at
-    DRIVE_ACCEL_MAX_M_S2, reaches the body's in |dv| / limit, and its
-    acceleration integrates to the whole step."""
+def test_a_step_is_felt_whole_at_the_ramp_with_finite_jerk():
+    """0 -> 0.3 m/s in one 50 ms step: the chassis' speed follows a ramp at
+    DRIVE_ACCEL_MAX_M_S2 through a DRIVE_LAG_S lag, its acceleration never
+    passes the ramp's and starts from 0 (finite jerk), it integrates to the
+    whole step, and the chassis settles on the body's speed."""
     c, terrain = _flat_chassis()
     dt = 0.05
     c.step(dt, terrain, 3.6, 2.4, math.pi / 2, 0.0)
     felt = 0.0
-    speeds = []
-    for _ in range(10):
+    speeds, accels = [], []
+    for _ in range(40):
         c.step(dt, terrain, 3.6, 2.4, math.pi / 2, 0.3)
         felt += c.a_fwd * dt
         speeds.append(c.speed_m_s)
-        assert abs(c.a_fwd) <= DRIVE_ACCEL_MAX_M_S2 + 1e-12
-    assert speeds[0] == pytest.approx(DRIVE_ACCEL_MAX_M_S2 * dt)
-    assert speeds[5] == 0.3 and speeds[-1] == 0.3
-    assert felt == pytest.approx(0.3)
+        accels.append(c.a_fwd)
+        assert 0.0 <= c.a_fwd <= DRIVE_ACCEL_MAX_M_S2 + 1e-12
+    assert speeds[0] < DRIVE_ACCEL_MAX_M_S2 * dt           # the lag: less than the ramp
+    assert accels[0] < 0.5 * DRIVE_ACCEL_MAX_M_S2          # rising, not switched on
+    assert max(accels) > 0.9 * DRIVE_ACCEL_MAX_M_S2
+    assert speeds[-1] == 0.3
+    assert felt == pytest.approx(0.3, abs=2e-3)
+    c.step(dt, terrain, 3.6, 2.4, math.pi / 2, 0.3)
     assert c.a_fwd == 0.0
 
 
-def test_a_change_within_the_ramp_lands_in_one_step():
-    """The 3.247 sweep's car ramps at 0.5 m/s^2 in 10 ms steps: under the
-    limit, so the chassis feels exactly what it did before 3.261."""
+def test_the_ramp_follows_a_harder_braking_car():
+    """Amendment 2: `accel_max_m_s2` per chassis; a car that brakes at
+    2.0 m/s^2 is felt to (the ramp lands each 10 ms step exactly)."""
     c, terrain = _flat_chassis()
+    c.accel_max_m_s2 = 2.0
     c.step(0.01, terrain, 3.6, 2.4, math.pi / 2, 0.0)
-    c.step(0.01, terrain, 3.6, 2.4, math.pi / 2, 0.005)
-    assert c.speed_m_s == 0.005
-    assert c.a_fwd == pytest.approx(0.5)
+    c.step(0.01, terrain, 3.6, 2.4, math.pi / 2, 0.02)
+    assert c._vr == 0.02
+    c2, _ = _flat_chassis()
+    c2.step(0.01, terrain, 3.6, 2.4, math.pi / 2, 0.02)
+    assert c2._vr == pytest.approx(0.01)                   # the default 1.0 m/s^2
 
 
 @pytest.mark.parametrize("dt", [0.05, 0.10, 0.20])
@@ -90,5 +98,5 @@ def test_the_estimator_is_handed_the_ramped_speed():
     w = 0.3 / WHEEL_RADIUS_M
     robot.set_wheel_velocity(w, w)
     robot.advance(0.05)
-    assert robot._speed_m_s == pytest.approx(DRIVE_ACCEL_MAX_M_S2 * 0.05)
+    assert 0.0 < robot._speed_m_s < DRIVE_ACCEL_MAX_M_S2 * 0.05
     assert robot._speed_m_s == robot.chassis.speed_m_s
