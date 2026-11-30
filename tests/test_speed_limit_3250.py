@@ -170,14 +170,10 @@ def served(monkeypatch):
 
     monkeypatch.setattr(server, "get_robot", placed)
     app = server.create_app()
-    # 3.250 (the 2026-11-30 flake): these tests judge the cap, not the tilt
-    # guard (3.247's own suite does). The sim body steps its speed at once and
-    # the attitude estimator subtracts a windowed acceleration for 0.25 s, so
-    # on a flat floor a 0.3 m/s start reads up to ~4.7 mm of nose dip and the
-    # cap's 0.3 -> 0.1 step adds ~1.6 mm: past the 6 mm trip on a timing
-    # accident under load. A trip answers `/wheels` with the documented
-    # back-off shape (no `applied`), which these loops do not expect.
-    app.state.tilt_guard.trip_drop_m = float("inf")
+    # The tilt guard is live here: 3.250 held it out after a flat-floor false
+    # trip under load (the sim stepped its speed; the estimator read a dip),
+    # and 3.261 made the sim chassis ramp as the board does: 20 of 20 runs of
+    # this module under 8 spinners on 4 cores with the guard live.
     with TestClient(app) as c:
         c.robot = built["robot"]
         c.rides = Rides(c.robot)

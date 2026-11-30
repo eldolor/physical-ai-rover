@@ -1,0 +1,20 @@
+loop 1: 32 passed, 1 warning in 39.91s load 7.99 
+loop 2: 32 passed, 1 warning in 41.07s load 8.29 
+loop 3: 32 passed, 1 warning in 40.80s load 8.45 
+loop 4: 1 failed, 31 passed, 1 warning in 38.47s load 8.59 E           KeyError: 'applied' 
+loop 5: 32 passed, 1 warning in 41.65s load 8.59 
+loop 6: 2 failed, 30 passed, 1 warning in 33.81s load 8.71 E           KeyError: 'applied' E           KeyError: 'applied' 
+loop 7: 32 passed, 1 warning in 39.73s load 8.77 
+loop 8: 32 passed, 1 warning in 38.73s load 8.70 
+loop 9: 32 passed, 1 warning in 39.97s load 8.55 
+loop 10: 32 passed, 1 warning in 38.63s load 8.51 
+loop 11: 32 passed, 1 warning in 38.66s load 8.63 
+loop 12: 32 passed, 1 warning in 37.29s load 8.73 
+loop 13: 32 passed, 1 warning in 38.68s load 8.69 
+loop 14: 32 passed, 1 warning in 38.98s load 8.60 
+loop 15: 2 failed, 30 passed, 1 warning in 32.91s load 8.58 E           KeyError: 'applied' E           KeyError: 'applied' 
+loop 16: 32 passed, 1 warning in 39.70s load 8.69 
+loop 17: 32 passed, 1 warning in 40.15s load 8.71 
+loop 18: 1 failed, 31 passed, 1 warning in 37.04s load 8.63 E           KeyError: 'applied' 
+loop 19: 1 failed, 31 passed, 1 warning in 36.52s load 8.65 E           KeyError: 'applied' 
+loop 20: 32 passed, 1 warning in 39.96s load 8.65 

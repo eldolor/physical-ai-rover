@@ -3,18 +3,20 @@
 """evaluations/sim-drive-ramp-3261/compare.py -- 3.247's bar run before and
 after 3.261, side by side (B1), and the trip gap (B3's second half).
 
-    python evaluations/sim-drive-ramp-3261/compare.py
+    python evaluations/sim-drive-ramp-3261/compare.py [after|after2]
 """
 import json
 import os
 import statistics
+import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 
 
 def load(which):
     d = os.path.join(HERE, which)
-    return json.load(open(os.path.join(d, "summary.json"))), json.load(open(os.path.join(d, "rows.json")))
+    with open(os.path.join(d, "summary.json")) as f, open(os.path.join(d, "rows.json")) as g:
+        return json.load(f), json.load(g)
 
 
 def falls(tab, body, v):
@@ -22,8 +24,8 @@ def falls(tab, body, v):
     return f"{c['falls']}/{c['runs']}" if c else "-"
 
 
-def main():
-    (sb, rb), (sa, ra) = load("before"), load("after")
+def main(after="after"):
+    (sb, rb), (sa, ra) = load("before"), load(after)
     bodies = ("nominal", "com_back", "com_fwd", "stiff")
     speeds = (0.05, 0.1, 0.2, 0.3, 0.4, 0.6)
     print("T1 straight edges, falls before -> after")
@@ -69,4 +71,4 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    main(*sys.argv[1:2])
