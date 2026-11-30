@@ -820,6 +820,10 @@ class DepthCamera:
                     taken = now
                 with self._lock:
                     recovered, self._last_error = self._last_error is not None, None
+                    if self.drop_mode == "evidence":
+                        # 3.249 (review): the guard folds each frame once and
+                        # ages its candidates in frames, not in calls.
+                        blocks["drop"]["frame"] = self._frames + 1
                     self._blocks = blocks
                     self._arrived_at, self._taken_at = now, min(taken, now)
                     self._frames += 1

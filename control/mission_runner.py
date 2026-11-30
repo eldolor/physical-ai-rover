@@ -1344,6 +1344,8 @@ class MissionRunner:
         # builds nothing (F1); a VLM confirmer it will not use is closed.
         if stairs_watch not in ("off", "on"):
             raise ValueError(f"stairs_watch must be 'off' or 'on'; got {stairs_watch!r}")
+        if explore_drops not in ("off", "on"):
+            raise ValueError(f"explore_drops must be 'off' or 'on'; got {explore_drops!r}")
         self.stairs_watch = stairs_watch if self.explores else "off"
         if self.stairs_watch == "off":
             _close_quietly(stairs_vlm_fn)
@@ -1359,8 +1361,6 @@ class MissionRunner:
         # 3.249: the depth camera's drop evidence as hazards (steering only).
         # `off` (this constructor's default: an in-process harness reads no
         # extra grid) builds nothing; the brain's config defaults it `on`.
-        if explore_drops not in ("off", "on"):
-            raise ValueError(f"explore_drops must be 'off' or 'on'; got {explore_drops!r}")
         self.explore_drops = explore_drops if self.explores else "off"
         if self.explore_drops == "on":
             self.agent.drops = DropConfirm()

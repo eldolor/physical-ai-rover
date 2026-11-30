@@ -40,6 +40,7 @@ def require_secret(x_app_secret: str = Header(default="")):
 
 def create_app() -> FastAPI:
     from sim.maps import build_world
+    from robot.factory import _sim_drop_mode
     from sim.mock_robot import MockRobot
 
     reader = StateReader(os.environ.get("SIM_BODY_SHM", DEFAULT_NAME))
@@ -54,7 +55,8 @@ def create_app() -> FastAPI:
         if state is None:
             raise HTTPException(status_code=503, detail="no consistent body state")
         if replica["house"] != state["house"]:
-            replica["body"] = MockRobot(build_world(state["house"]))
+            # 3.249 (review): the drop block follows SIM_DROP here too.
+            replica["body"] = MockRobot(build_world(state["house"]), drop_mode=_sim_drop_mode())
             replica["house"] = state["house"]
         world = replica["body"].world
         world.x, world.y, world.theta = state["x"], state["y"], state["theta"]

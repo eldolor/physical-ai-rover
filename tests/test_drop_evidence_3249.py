@@ -14,7 +14,7 @@ import numpy as np
 import pytest
 
 from robot import drop_guard
-from robot.drop_guard import CANDIDATE_FOLDS, CONFIRM_BASE_CM, EDGE, DropGuard
+from robot.drop_guard import CANDIDATE_FRAMES, CONFIRM_BASE_CM, EDGE, DropGuard
 from robot.interface import ZONE_NO_TARGET, ZONE_RANGE, ZONE_UNUSABLE
 from robot.oakd_depth import EVIDENCE_FAR_CM, DepthCamera, DepthGeometry, Tuning, unusable_blocks
 from tests import drop_evidence_synth as synth
@@ -213,14 +213,49 @@ def test_sim_drop_env(monkeypatch):
 # -- the guard (E3) ---------------------------------------------------------------
 
 
-def test_unseen_floor_is_never_a_veto_in_evidence_mode():
-    for b in (NOTHING, STALE):
-        g, body = guard(), Body()
-        g.update(body, {"drop": b})
-        assert g.mode == drop_guard.EVIDENCE
-        assert g.clearance(+1, MARGIN) == (None, "drop_evidence_clear")
-        assert g.clearance(-1, MARGIN) == (None, "drop_evidence_clear")
-        assert g.pivot_blocked(2.0) is None and g.pivot_blocked(-2.0) is None
+def test_unseen_floor_ahead_is_never_a_veto_in_evidence_mode():
+    g, body = guard(), Body()
+    g.update(body, {"drop": NOTHING})
+    assert g.mode == drop_guard.EVIDENCE
+    assert g.clearance(+1, MARGIN) == (None, "drop_evidence_clear")
+    assert g.pivot_blocked(2.0) is None and g.pivot_blocked(-2.0) is None
+
+
+def test_a_stale_evidence_camera_refuses_forward_until_it_sees_again():
+    """Review (both reviewers): a block with no usable zone is a camera that
+    cannot see, not evidence of nothing (M3)."""
+    g, body = guard(), Body()
+    g.update(body, {"drop": STALE})
+    assert g.clearance(+1, MARGIN) == (0.0, "drop_unusable")
+    assert g.pivot_blocked(2.0) is None
+    g.update(body, {"drop": NOTHING})
+    assert g.clearance(+1, MARGIN) == (None, "drop_evidence_clear")
+
+
+def test_astern_only_over_floor_the_body_stood_on():
+    """Review: the camera never looks astern. A back-out along the track just
+    driven (3.248's) is allowed; past the start, unseen floor is refused."""
+    g, body = guard(), Body()
+    g.update(body, {"drop": NOTHING})
+    room0, why0 = g.clearance(-1, MARGIN)
+    assert why0 == "drop_unseen_astern" and room0 < 5.0      # the dock's 30 cm disc only
+    for _ in range(40):                                        # 80 cm ahead, 2 cm a step
+        body.move_cm(2.0)
+        g.update(body, {"drop": NOTHING})
+    assert g.clearance(-1, MARGIN) == (None, "drop_evidence_clear")   # 60 cm of track behind
+
+
+def test_the_same_frame_folded_twice_ages_nothing():
+    """Review: a candidate's life is counted in frames, not calls."""
+    g, body = guard(), Body()
+    seen = dict(lip_at(40.0), frame=1)
+    g.update(body, {"drop": seen})
+    for _ in range(CANDIDATE_FRAMES * 3):
+        g.update(body, {"drop": dict(NOTHING, frame=2)})      # one frame, many calls
+    assert g.clearance(+1, MARGIN)[1] == "drop_seen"
+    for f in range(3, CANDIDATE_FRAMES + 4):
+        g.update(body, {"drop": dict(NOTHING, frame=f)})
+    assert g.clearance(+1, MARGIN)[1] == "drop_evidence_clear"
 
 
 def test_a_live_candidate_stops_a_straight_move_and_lapses():
@@ -231,7 +266,7 @@ def test_a_live_candidate_stops_a_straight_move_and_lapses():
     # Lens 9.5 + 40 ahead, the bumper at 12.65, less the margin and a step.
     assert room <= 9.5 + 40.0 - 12.65 - MARGIN + 0.1
     assert g.pivot_blocked(2.0) is None                  # never a turn
-    for _ in range(CANDIDATE_FOLDS + 1):
+    for _ in range(CANDIDATE_FRAMES + 1):
         g.update(body, {"drop": NOTHING})
     assert g.clearance(+1, MARGIN) == (None, "drop_evidence_clear")
     assert not any(v[0] == EDGE for v in g._cells.values())
@@ -250,7 +285,7 @@ def test_a_lip_seen_from_two_spots_is_a_sticky_edge():
     body.move_cm(CONFIRM_BASE_CM + 1.0)
     g.update(body, {"drop": lip_at(80.0 - CONFIRM_BASE_CM - 1.0)})
     assert g.confirmed > 40
-    for _ in range(CANDIDATE_FOLDS + 2):
+    for _ in range(CANDIDATE_FRAMES + 2):
         g.update(body, {"drop": NOTHING})              # out of view: still there
     room, why = g.clearance(+1, MARGIN)
     assert why == "drop_edge"

@@ -4,7 +4,7 @@
   "confirmed": 0,
   "refusals": {
    "forward": 0,
-   "astern": 0,
+   "astern": 24,
    "turn": 0
   }
  }

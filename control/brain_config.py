@@ -559,7 +559,7 @@ def load_brain_config(config_path=None) -> dict:
         merged["explore_hazards"] = os.environ["EXPLORE_HAZARDS"].strip().lower()
     if os.environ.get("STAIRS_WATCH", "").strip():
         merged["stairs_watch"] = os.environ["STAIRS_WATCH"].strip().lower()
-    if os.environ.get("EXPLORE_DROPS"):
+    if os.environ.get("EXPLORE_DROPS", "").strip():
         merged["explore_drops"] = os.environ["EXPLORE_DROPS"].strip().lower()
     if os.environ.get("SIM_ARRIVAL_CONFIRM", "").strip():
         merged["sim_arrival_confirm"] = os.environ["SIM_ARRIVAL_CONFIRM"].strip()
