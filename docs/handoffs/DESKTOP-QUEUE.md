@@ -124,6 +124,14 @@ nothing is missing; anything that is: keep it and report. Also delete the
 released claim markers for 3.246, 3.246.B, 3.248, 3.248.A, 3.249 if still
 there. Report to the cloud orchestrator. The cloud cannot delete branches.
 
+**D-5 update (cloud orchestrator, 12:45 UTC):** the six "not provably in dev"
+branches (plan/3.249-depth-drop-zones, -rebased, plan/3.253-corner-reverse,
+plan/3.250-speed-limit-route, -rebased, -r3) were checked line by line
+against their merge commits on dev (92e4a2de, 9f72ee34, 23c29e04): every
+branch-only line is an older wording of a spec row or a refusal message
+that dev's later commits rewrote (3.248/3.250/3.253 landed after); no work is
+missing. Delete all twelve once the user OKs the delete push.
+
 ### D-7: explore over nav2 with depth phantoms (3.252, owed; needs the ROS image)
 
 Any time the desktop is free (not during a Rover session or D-3). Start a
