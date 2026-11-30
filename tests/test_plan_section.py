@@ -141,8 +141,10 @@ def test_the_suite_runs_under_the_desktop_lock(monkeypatch):
                         type("R", (), {"returncode": 0, "stdout": ""})())
     _no_desktop_lock(monkeypatch, held)
     assert ps.run_tests(ROOT, full=False) and ps.run_tests(ROOT, full=True)
-    assert held == ["shared, unqueued", "exclusive"]     # 3.129: a push skips the queue
-    assert [e["PICAR_DESKTOP_LOCK"] for e in envs] == ["shared", "exclusive"]
+    # 3.129: a push's fast tier skips the queue; 3.255: its timing pass then
+    # queues for the lock exclusive, as `ready --full` does.
+    assert held == ["shared, unqueued", "exclusive", "exclusive"]
+    assert [e["PICAR_DESKTOP_LOCK"] for e in envs] == ["shared", "exclusive", "exclusive"]
 
 
 def test_only_the_fast_tier_runs_in_parallel(monkeypatch):
@@ -159,9 +161,12 @@ def test_only_the_fast_tier_runs_in_parallel(monkeypatch):
     _no_desktop_lock(monkeypatch, [])
     assert ps.run_tests(ROOT, full=True)
     assert ps.run_tests(ROOT, full=False)
-    full, fast = [c for c in ran if c[1:3] == ["-m", "pytest"]]
+    full, fast, timing = [c for c in ran if c[1:3] == ["-m", "pytest"]]
     assert "-n" not in full and not any(a.startswith("--ignore") for a in full)
+    assert "-m" not in full[3:]                     # the full suite: every test, timing too
     assert fast[fast.index("-n"):][:4] == ["-n", "4", "--dist", "loadfile"]
+    assert fast[fast.index("-m", 3):][:2] == ["-m", "not timing"]
+    assert "-n" not in timing and timing[timing.index("-m", 3):][:2] == ["-m", "timing"]
 
 
 def test_a_clean_rebase_keeps_the_change_id(tmp_path, monkeypatch):

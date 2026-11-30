@@ -1,0 +1,199 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (C) 2026 Anshu Gaind
+"""3.255: the `timing` tests run apart from the parallel fast tier -- the
+marker, the inventory, and the gate's serial timing pass with its one
+recorded retry (docs/plans/ros-alignment/3.255-timing-tests-gate.md)."""
+
+import contextlib
+import os
+import subprocess
+import sys
+
+import pytest
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+TOOLS = os.path.join(ROOT, "tools")
+sys.path.insert(0, TOOLS)
+import desktop_lock  # noqa: E402
+import plan_section as ps  # noqa: E402
+
+from tests.timing_tests import TIMING_TESTS, is_listed  # noqa: E402
+
+
+def _collect(*args):
+    r = subprocess.run([sys.executable, "-m", "pytest", "--collect-only", "-q",
+                        "-p", "no:cacheprovider", *args], cwd=ROOT, capture_output=True,
+                       text=True, env=ps.scrubbed_env())
+    assert r.returncode in (0, 5), r.stdout[-2000:] + r.stderr[-2000:]
+    return [l for l in r.stdout.splitlines() if "::" in l]
+
+
+# ---- criterion 5: the inventory is collected and marked ----------------------
+
+def test_every_listed_timing_test_is_collected_and_marked():
+    """A rename would drop a listed test back into the parallel fast tier
+    without a word: every entry must match a collected test, and exactly
+    the listed ones (plus any marked inline) carry the marker."""
+    files = sorted({e.split("::")[0] for e in TIMING_TESTS})
+    assert files, "the inventory is empty"
+    collected = _collect(*files)
+    for entry in TIMING_TESTS:
+        assert any(is_listed(n) and (n == entry or n.startswith(entry + "[")
+                                     or n.startswith(entry + "::")) for n in collected), \
+            f"{entry} matches no collected test: renamed? update tests/timing_tests.py"
+    marked = set(_collect(*files, "-m", "timing"))
+    assert {n for n in collected if is_listed(n)} <= marked
+
+
+def test_no_listed_test_is_one_the_fast_tier_never_runs():
+    """SLOW_FILES, the UI and the live tests run only in the nightly's
+    serial run; listing one here would add it to every push."""
+    slow = set(ps.SLOW_FILES) | {"test_frame_source.py"}
+    for entry in TIMING_TESTS:
+        name = entry.split("::")[0].rsplit("/", 1)[-1]
+        assert name not in slow and not name.startswith("test_ui") \
+            and not name.endswith("_live.py"), entry
+    assert len(TIMING_TESTS) == len(set(TIMING_TESTS)), "a duplicate entry"
+
+
+def test_the_marker_is_registered():
+    r = subprocess.run([sys.executable, "-m", "pytest", "--markers", "-p", "no:cacheprovider"],
+                       cwd=ROOT, capture_output=True, text=True, env=ps.scrubbed_env())
+    assert "@pytest.mark.timing:" in r.stdout
+
+
+def test_is_listed_reads_ids_params_classes_and_files(monkeypatch):
+    import tests.timing_tests as tt
+    monkeypatch.setattr(tt, "_IDS", {"tests/a.py::test_x", "tests/a.py::K::test_y"})
+    monkeypatch.setattr(tt, "_FILES", {"tests/b.py"})
+    assert tt.is_listed("tests/a.py::test_x")
+    assert tt.is_listed("tests/a.py::test_x[straight]")
+    assert tt.is_listed("tests/a.py::K::test_y[1-2]")
+    assert tt.is_listed("tests/b.py::anything")
+    assert not tt.is_listed("tests/a.py::test_x2")
+    assert not tt.is_listed("tests/a.py::test_y")
+    assert not tt.is_listed("tests/c.py::test_x")
+
+
+# ---- the plugin that names the failures -------------------------------------
+
+def test_the_plugin_names_failed_tests_and_failed_fixtures(tmp_path):
+    (tmp_path / "test_some.py").write_text(
+        "import pytest\n"
+        "@pytest.fixture\n"
+        "def broken():\n    raise RuntimeError('setup')\n"
+        "def test_ok():\n    pass\n"
+        "def test_bad():\n    assert False\n"
+        "@pytest.mark.parametrize('k', [1, 2])\n"
+        "def test_p(k):\n    assert k == 1\n"
+        "def test_setup(broken):\n    pass\n")
+    out = tmp_path / "failed.txt"
+    env = {**ps.scrubbed_env(), "PICAR_TIMING_FAILED_OUT": str(out), "PYTHONPATH": TOOLS}
+    r = subprocess.run([sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider",
+                        "-p", "timing_failed_ids", "test_some.py"], cwd=tmp_path, env=env,
+                       capture_output=True, text=True)
+    assert r.returncode == 1, r.stdout
+    assert out.read_text().split() == ["test_some.py::test_bad", "test_some.py::test_p[2]",
+                                       "test_some.py::test_setup"]
+
+
+# ---- the timing pass: serial, exclusive, one recorded retry -----------------
+
+@pytest.fixture
+def gate(tmp_path, monkeypatch):
+    """run_tests with pytest and the lock faked: `script` is the exit code of
+    each pytest run in order, and the ids each failing one names."""
+    held, runs, script = [], [], []
+
+    @contextlib.contextmanager
+    def fake(mode, why="", wait=True, queue=True):
+        held.append(mode if queue else f"{mode}, unqueued")
+        yield mode
+
+    def fake_pytest(py, root, args, seen, extra_env=None):
+        rc, ids = script.pop(0)
+        runs.append((list(args), seen))
+        if extra_env and ids:
+            with open(extra_env["PICAR_TIMING_FAILED_OUT"], "w") as f:
+                f.writelines(i + "\n" for i in ids)
+        return rc
+
+    monkeypatch.setattr(desktop_lock, "held", fake)
+    monkeypatch.setattr(ps, "_pytest", fake_pytest)
+    monkeypatch.setattr(ps, "parallel_args", lambda py, root: ["-n", "2", "--dist", "loadfile"])
+    monkeypatch.setattr(ps, "gate_dir", lambda: str(tmp_path))
+    return type("G", (), {"held": held, "runs": runs, "script": script,
+                          "log": tmp_path / ps.TIMING_LOG})
+
+
+def test_the_timing_tests_leave_the_fast_tier_and_run_serially_after_it(gate):
+    gate.script += [(0, []), (0, [])]
+    assert ps.run_tests(ROOT, full=False)
+    (fast, fseen), (timing, tseen) = gate.runs
+    assert gate.held == ["shared, unqueued", "exclusive"]
+    assert (fseen, tseen) == ("shared", "exclusive")
+    assert fast[fast.index("-m"):][:2] == ["-m", "not timing"] and "-n" in fast
+    assert timing[timing.index("-m"):][:2] == ["-m", "timing"] and "-n" not in timing
+    # The same files as the fast tier: the slow, UI and live ones stay out.
+    assert [a for a in timing if a.startswith("--ignore")] == \
+           [a for a in fast if a.startswith("--ignore")]
+    assert not gate.log.exists()
+
+
+def test_a_failed_fast_tier_never_takes_the_exclusive_lock(gate):
+    gate.script += [(1, [])]
+    assert not ps.run_tests(ROOT, full=False)
+    assert gate.held == ["shared, unqueued"] and len(gate.runs) == 1
+
+
+def test_a_failure_is_retried_once_and_a_pass_then_is_recorded(gate, capsys):
+    gate.script += [(0, []), (1, ["tests/t.py::test_a[x]", "tests/t.py::test_b"]), (0, [])]
+    assert ps.run_tests(ROOT, full=False)
+    retry, seen = gate.runs[2]
+    assert retry[:2] == ["tests/t.py::test_a[x]", "tests/t.py::test_b"] and seen == "exclusive"
+    assert gate.held == ["shared, unqueued", "exclusive"]     # the retry: the same hold
+    assert "RETRIED" in capsys.readouterr().out
+    line = gate.log.read_text()
+    assert "passed on its retry" in line and "tests/t.py::test_b" in line and "load" in line
+
+
+def test_a_second_failure_fails_the_gate_and_is_recorded(gate, capsys):
+    gate.script += [(0, []), (1, ["tests/t.py::test_a"]), (1, ["tests/t.py::test_a"])]
+    assert not ps.run_tests(ROOT, full=False)
+    assert len(gate.runs) == 3                              # never a third try
+    assert "FAILED twice" in gate.log.read_text()
+    assert "RETRIED" not in capsys.readouterr().out
+
+
+def test_a_broken_or_interrupted_pass_is_not_retried(gate):
+    gate.script += [(0, []), (2, [])]                       # 2: interrupted, nothing named
+    assert not ps.run_tests(ROOT, full=False)
+    assert len(gate.runs) == 2 and not gate.log.exists()
+
+
+def test_no_timing_test_collected_passes(gate):
+    gate.script += [(0, []), (5, [])]
+    assert ps.run_tests(ROOT, full=False)
+
+
+def test_the_full_suite_is_unchanged(gate):
+    gate.script += [(0, [])]
+    assert ps.run_tests(ROOT, full=True)
+    (args, seen), = gate.runs
+    assert args == ["tests/"] and seen == "exclusive" and gate.held == ["exclusive"]
+
+
+def test_under_a_shared_hold_the_timing_pass_refuses(tmp_path, monkeypatch):
+    """A session that wrapped its push in `desktop_lock.py shared` cannot
+    take the exclusive lock beneath it: the gate says so and records no
+    pass, rather than time the tests beside load."""
+    monkeypatch.setenv("PICAR_DESKTOP_LOCK_DIR", str(tmp_path))
+    monkeypatch.delenv("PICAR_HEAVY_LOCK", raising=False)
+    monkeypatch.setattr(ps, "_pytest", lambda py, root, args, seen, extra_env=None: 0)
+    h = desktop_lock.acquire("shared", "test parent")
+    try:
+        monkeypatch.setenv(desktop_lock.ENV, desktop_lock.token("shared"))
+        with pytest.raises(SystemExit, match="desktop lock"):
+            ps.run_tests(ROOT, full=False)
+    finally:
+        h.release()

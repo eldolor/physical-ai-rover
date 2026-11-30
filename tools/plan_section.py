@@ -8,8 +8,8 @@ sessions never collide (docs/guides/PARALLEL-SESSIONS.md).
     python tools/plan_section.py env [3.N]              this branch's ports, ROS domain, container, image, logs
     python tools/plan_section.py index                  regenerate the section index
     python tools/plan_section.py overlap                files this branch shares with other plan/* branches
-    python tools/plan_section.py ready [--full]         rebase check + fast tier (or the full suite); records a pass
-    python tools/plan_section.py gate <base> <sha>      the pre-push hook's check: docs only -> spec lint, else fast tier
+    python tools/plan_section.py ready [--full]         rebase check + fast tier and timing pass (or the full suite); records a pass
+    python tools/plan_section.py gate <base> <sha>      the pre-push hook's check: docs only -> spec lint, else fast tier + timing pass
     python tools/plan_section.py reviewed [--thermos] [range]   record that the code commits in range
                                                         (default origin/dev..HEAD) were reviewed
     python tools/plan_section.py split                  one-time: PLAN-ros-alignment.md's 3.N sections -> files
@@ -30,6 +30,7 @@ import os
 import re
 import subprocess
 import sys
+import time
 
 PLAN = "docs/plans/PLAN-ros-alignment.md"
 DIR = "docs/plans/ros-alignment"
@@ -551,30 +552,96 @@ def parallel_args(py: str, root: str) -> list:
     return [*load, "-n", str(n), "--dist", "loadfile"]
 
 
-def run_tests(root: str, full: bool) -> bool:
-    """The suite under the desktop lock (3.128): the fast tier shared, so it
-    waits for a live run but not for another session's suite, and not in
-    the queue (3.129); the full suite exclusive, as its live and browser
-    tests are timed."""
+# 3.255: tests whose verdict is a wall-clock number carry this marker
+# (tests/timing_tests.py, or inline). The parallel fast tier leaves them
+# out; the timing pass runs them serially under the exclusive desktop lock.
+TIMING_MARK = "timing"
+TIMING_LOG = "timing-retries.log"
+
+
+def _pytest(py: str, root: str, args: list, seen, extra_env=None) -> int:
+    env = {**scrubbed_env(), **({_desktop_lock().ENV: seen} if seen else {}), **(extra_env or {})}
+    return subprocess.run([py, "-m", "pytest", "-q", "-p", "no:cacheprovider", *args],
+                          cwd=root, env=env).returncode
+
+
+def _desktop_lock():
     here = os.path.dirname(os.path.abspath(__file__))
     if here not in sys.path:
         sys.path.append(here)
     import desktop_lock
-    mode = "exclusive" if full else "shared"
+    return desktop_lock
+
+
+def _load() -> str:
     try:
+        return "%.1f %.1f %.1f" % os.getloadavg()
+    except OSError:
+        return "unknown"
+
+
+def run_timing_pass(py: str, root: str) -> bool:
+    """3.255: the `timing` tests, serially, under the exclusive desktop lock
+    (queued, as `ready --full` is), after the fast tier. A failure is run
+    once more under the same hold; a pass on that try is RETRIED, printed
+    and logged to plan-gate/timing-retries.log, and a second failure fails.
+    No timing test collected (exit 5) is a pass: there is nothing to time."""
+    import tempfile
+    dl = _desktop_lock()
+    here = os.path.dirname(os.path.abspath(__file__))
+    with dl.held("exclusive", f"plan_section timing pass in {root}", queue=True) as seen:
+        before = _load()
+        print(f"timing pass: the `{TIMING_MARK}` tests, serially, the desktop lock exclusive "
+              f"(load {before})", flush=True)
+        fd, out = tempfile.mkstemp(prefix="timing-failed-", suffix=".txt")
+        os.close(fd)
+        try:
+            extra = {"PICAR_TIMING_FAILED_OUT": out,
+                     "PYTHONPATH": os.pathsep.join(
+                         [here, *filter(None, [os.environ.get("PYTHONPATH")])])}
+            plugin = ["-p", "timing_failed_ids"]
+            rc = _pytest(py, root, ["tests/", *SLOW_TESTS, "-m", TIMING_MARK, *plugin], seen, extra)
+            if rc in (0, 5):
+                return True
+            failed = [line.strip() for line in open(out) if line.strip()]
+            if not failed:          # interrupted, or pytest itself broke: no retry
+                return False
+            print(f"timing pass: {len(failed)} failed at load {before} (now {_load()}); "
+                  f"running them once more:\n  " + "\n  ".join(failed), flush=True)
+            again = _load()
+            rc = _pytest(py, root, [*failed, "-m", TIMING_MARK, *plugin], seen, extra)
+            verdict = "passed on its retry" if rc == 0 else "FAILED twice"
+            sha = git("rev-parse", "HEAD", check=False, cwd=root)[:9] or "?"
+            with open(os.path.join(gate_dir(), TIMING_LOG), "a") as f:
+                f.write(f"{time.strftime('%Y-%m-%dT%H:%M:%S')} {sha} {verdict}; load "
+                        f"{before} then {again}: {' '.join(failed)}\n")
+            print(f"timing pass: {'RETRIED -- ' if rc == 0 else ''}{verdict} "
+                  f"(logged in {TIMING_LOG})", flush=True)
+            return rc == 0
+        finally:
+            os.unlink(out)
+
+
+def run_tests(root: str, full: bool) -> bool:
+    """The suite under the desktop lock (3.128). The full suite exclusive,
+    serial, everything: its live and browser tests are timed. The fast tier
+    shared, so it waits for a live run but not for another session's suite,
+    and not in the queue (3.129) -- less its `timing` tests, which then run
+    alone (3.255, `run_timing_pass`)."""
+    dl = _desktop_lock()
+    py = venv_python(root)
+    try:
+        if full:
+            with dl.held("exclusive", f"plan_section full suite in {root}", queue=True) as seen:
+                return _pytest(py, root, ["tests/"], seen) == 0
         # The fast tier skips the queue (3.129): a push never waits behind
         # a queued live run that waits behind someone's training.
-        with desktop_lock.held(mode, f"plan_section {'full suite' if full else 'fast tier'} "
-                                     f"in {root}", queue=full) as seen:
-            py = venv_python(root)
-            # The full suite (`ready --full`, the nightly) stays serial: it
-            # holds the browser and live-stack tests, timed alone.
-            args = [] if full else [*SLOW_TESTS, *parallel_args(py, root)]
-            env = {**scrubbed_env(), **({desktop_lock.ENV: seen} if seen else {})}
-            return subprocess.run([py, "-m", "pytest", "tests/", "-q",
-                                   "-p", "no:cacheprovider", *args], cwd=root,
-                                  env=env).returncode == 0
-    except desktop_lock.Nested as e:      # only acquiring raises it
+        with dl.held("shared", f"plan_section fast tier in {root}", queue=False) as seen:
+            if _pytest(py, root, ["tests/", *SLOW_TESTS, "-m", f"not {TIMING_MARK}",
+                                  *parallel_args(py, root)], seen):
+                return False
+        return run_timing_pass(py, root)
+    except dl.Nested as e:      # only acquiring raises it
         raise SystemExit(f"desktop lock: {e}")
 
 # ---------- review records (CLAUDE.md section 6, "Code review") ----------
@@ -784,12 +851,12 @@ def cmd_gate(base: str, sha: str) -> None:
                           env=scrubbed_env()).returncode:
             raise SystemExit("pre-push: spec lint failed")
         return
-    print(f"pre-push: running the fast tier on {sha[:9]} ...", flush=True)
+    print(f"pre-push: running the fast tier, then the timing pass, on {sha[:9]} ...", flush=True)
     if not run_tests(root, full=False):
-        raise SystemExit("pre-push: fast tier failed")
+        raise SystemExit("pre-push: fast tier or timing pass failed")
     for key in (sha, cid):
         if key:
-            open(os.path.join(gate_dir(), key), "w").write("passed fast\n")
+            open(os.path.join(gate_dir(), key), "w").write("passed fast+timing\n")
 
 
 def cmd_ready(full: bool = False) -> None:
@@ -807,10 +874,10 @@ def cmd_ready(full: bool = False) -> None:
     refuse_uncommitted(root, "uncommitted or untracked files: commit (or remove) them "
                              "first, so the pass names the tree the suite ran on")
     sha = git("rev-parse", "HEAD", cwd=root)
-    print(f"running the {'full suite' if full else 'fast tier'} on {sha[:9]} ...", flush=True)
+    print(f"running the {'full suite' if full else 'fast tier and timing pass'} on {sha[:9]} ...", flush=True)
     if not run_tests(root, full):
         raise SystemExit("suite failed: no pass recorded")
-    open(os.path.join(gate_dir(), sha), "w").write("passed full\n" if full else "passed fast\n")
+    open(os.path.join(gate_dir(), sha), "w").write("passed full\n" if full else "passed fast+timing\n")
     print(f"recorded a pass for {sha[:9]}; a push of this commit to dev may go ahead")
 
 

@@ -264,7 +264,7 @@ merges adds the section's line there, not here.
   * `ready` (rebase check + full suite) before pushing to `dev`; a
     pre-push hook enforces it. Since 3.121 the fast tier runs on
     pytest-xdist workers (half the cores; `pip install -r
-    requirements.txt` once, else it runs serially).
+    requirements.txt` once, else it runs serially), then `timing` tests alone (3.255).
   * **Each session pushes to `dev` on its own judgement; no go-ahead is
     asked** (the user, 2026-10-15): a finished, reviewed step that passes
     the gate. Spending, deploys, force pushes and `PICAR_SKIP_GATE=1` are

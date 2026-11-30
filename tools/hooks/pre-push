@@ -3,7 +3,8 @@
 # Copyright (C) 2026 Anshu Gaind
 # The merge gate (docs/guides/PARALLEL-SESSIONS.md, rule 6). A push to `dev`
 # runs `tools/plan_section.py gate`: a docs-only push runs the spec lint;
-# anything else runs the FAST tier (no real-browser or live-stack tests)
+# anything else runs the FAST tier (no real-browser or live-stack tests),
+# then its `timing` tests serially under the exclusive desktop lock (3.255),
 # unless `plan_section.py ready` already recorded a pass for that commit.
 # The full suite is not run on push (user, 2026-10-09) -- `ready --full`.
 # Since 3.139 the gate first refuses a push that changes a plan section's

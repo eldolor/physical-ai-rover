@@ -420,3 +420,25 @@ def _inventory_never_leaves_the_suite(tmp_path_factory):
             os.environ.pop(k, None)
         else:
             os.environ[k] = v
+
+
+# ---- 3.255: the `timing` marker ---------------------------------------------
+#
+# A test whose verdict is a wall-clock number (a watchdog stops within X s, a
+# median under X ms) is marked `timing`: the push gate's fast tier, parallel
+# and beside other sessions' load, leaves it out, and a serial pass under the
+# exclusive desktop lock runs it after (tools/plan_section.py run_tests).
+# Mark a new one inline (`@pytest.mark.timing`); the existing inventory is
+# tests/timing_tests.py, one file, so marking it touched no test file.
+
+def pytest_configure(config):
+    config.addinivalue_line(
+        "markers", "timing: the verdict is a wall-clock number; run serially, "
+                   "outside the parallel fast tier (3.255)")
+
+
+def pytest_collection_modifyitems(config, items):
+    from tests.timing_tests import is_listed
+    for item in items:
+        if is_listed(item.nodeid):
+            item.add_marker(pytest.mark.timing)

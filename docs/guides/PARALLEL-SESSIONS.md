@@ -106,6 +106,17 @@ Continuing an existing section: work in its worktree
    test file whole on one worker; without xdist in the venv it runs
    serially and says so. `ready --full` and the nightly stay serial. On
    the Jetson beside the stack, `PICAR_TEST_WORKERS=1` (memory).
+   **The timing pass (3.255).** Tests whose verdict is a wall-clock number
+   (a stop within X s, a cost under X ms) carry the `timing` marker
+   (listed in `tests/timing_tests.py`, or `@pytest.mark.timing` inline on a
+   new one). The fast tier leaves them out; after it passes, `ready` and
+   the gate run them **serially under the desktop lock exclusive** (rule
+   7), so they measure the code, not other sessions' load. A test that
+   fails there runs once more in the same hold: a pass then prints
+   `RETRIED` and is logged in `.git/plan-gate/timing-retries.log`; a second
+   failure fails the gate. A push therefore waits for the machine to be
+   free of other heavy jobs for the pass (a few minutes); under a shared
+   hold of your own (`desktop_lock.py shared -- git push`) it refuses.
    Both run on the working tree, so the gate and `ready` refuse one that
    is not the commit: a different HEAD, uncommitted changes, or
    an untracked file that is not ignored (it could be a module the commit
@@ -145,7 +156,7 @@ Continuing an existing section: work in its worktree
      exits), `ready --full`, benches, any run with a wall-clock bar. It
      waits for every holder, then has the machine alone;
    * **shared**, for other heavy work: the fast tier (`ready` and the push
-     gate take it themselves), training, evaluations, sweeps, docker
+     gate take it themselves, then exclusive for their timing pass, rule 6), training, evaluations, sweeps, docker
      builds. Any number together; none while an exclusive holder runs, and
      none jumps an exclusive job already queued.
    ```bash
