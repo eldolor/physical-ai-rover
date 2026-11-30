@@ -262,4 +262,5 @@ numbered 3.18 here. New sections: `python tools/plan_section.py new`
 | [3.255](3.255-timing-tests-gate.md) | Timing tests run apart from the parallel fast tier |
 | [3.258](3.258-microbench-thread-cpu.md) | Micro-benchmarks time thread CPU, not wall clock |
 | [3.259](3.259-lifelong-slam-rescue.md) | The lifelong-SLAM + map-cap trial, rescued from plan/3.50-map-persistence |
+| [3.257](3.257-board-http-setpoint-record.md) | test_board_http's stop test asserts on the fake board's setpoint record |
 <!-- /sections -->
