@@ -256,4 +256,5 @@ numbered 3.18 here. New sections: `python tools/plan_section.py new`
 | [3.251](3.251-health-nonfinite.md) | GET /health never 500s on a non-finite value |
 | [3.252](3.252-near-field-phantoms.md) | Phantom near-field depth hazards on the Rover (inside the chassis) |
 | [3.253](3.253-corner-reverse.md) | Rover stuck in a corner: REVERSE refused and no line-up on the real body |
+| [3.254](3.254-ros-silent-stop.md) | A standing ROS command stops when ROS goes silent, not at the watchdog |
 <!-- /sections -->
