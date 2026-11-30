@@ -17,6 +17,57 @@ Brief: `docs/handoffs/HANDOFF-2026-11-30-desktop-cleanup-brief.md` (paste its
 contents as the new session's first message; its report goes to the cloud
 orchestrator named above, or to you to relay).
 
+### D-4: START NOW -- frontier exploration on the Rover with the new features (the user, 2026-11-30 02:20 UTC: "Jetson is up and running")
+
+The user asked for a frontier exploration session, with every new feature
+that is ready pushed to the Jetson and tried. The user is with the Rover.
+Start a desktop session with this first message:
+
+"Run a supervised frontier-exploration session on the Rover; the user is
+present. Report to the cloud orchestrator (id in
+docs/handoffs/DESKTOP-QUEUE.md's header) by send_message after each part.
+Read CLAUDE.md, then `docs/plans/ros-alignment/3.240-rover-test-day.md`
+'Test session 2' (its 'Always' rules bind: STOP bar in hand, stairs gated,
+0.2 m/s at most). Questions to the user: one AskUserQuestion each,
+recommendation first.
+
+What is new on `dev` since the board's brain `591d348e`: 3.247 tilt guard
+(ARMED by default, axis map a placeholder), 3.248.A covered-floor escape
+(the brain's REVERSE in a tight spot lines up and backs out along its own
+track; a person's D-pad never turns), 3.249.A drop zones from depth
+evidence (`evidence` mode; off by default, and `test_day` only sends
+on/off, so it stays off today; B1 below is its no-motion check). The user
+asked for the board's update, so bundle current `dev`.
+
+1. Item 0 (setup): `python -m tools.rover.test_day board --check --with-kit`,
+   then `board --with-kit --attended` (bundles current dev; drop guard off,
+   said loudly). Any PROBLEM/FAILED: stop and report.
+2. Item 0b (tilt guard frames and axes, nothing moving) BEFORE anything
+   drives. Wrong signs: record, carry on only with a hand on STOP.
+3. 5b's 3.249.B / B1 (no motion; ~15 min; needs `picar-stack` stopped,
+   then restarted). Skip it if the user would rather drive first; record
+   'not run'.
+4. Frontier exploration: from the dock, Home -> Survey (policy `explore`,
+   600 s), at least 2 runs. During one, drive the Rover with the D-pad into a
+   corner or nook (nose in >= 40 cm, turn 10-45 deg), let go, and watch the
+   brain escape: that is 3.248.B (criterion 7: lines up and backs out at
+   least once, no contact; tape how far). Also a D-pad REVERSE once: it must
+   not turn. Record per run: outcome, metres, seconds, rooms/frontiers,
+   every STOP and why, every tilt trip (Clear it), every refusal's reason.
+   Item 3's trip-home bar applies too (docked or an honest named stop;
+   none `nav2_aborted` with every plan failing).
+5. If time and the user allow: the rest of Test session 2 (items 1, 2, 4,
+   5, 6) in order; else they stay for D-2.
+6. Item 7, put back (`test_day putback`, and the 3.80.E leftovers step).
+   The bundled revision may stay on the board as its brain only if every
+   part above passed and the user agrees; else put back as found.
+
+Record each result met or failed in its own section file (3.247, 3.248,
+3.249, 3.228) on a branch; claim each step first
+(`python tools/plan_section.py claim 3.248.B` etc.; refused: report, don't
+work around it). Run `ready` and report to the cloud orchestrator BEFORE
+pushing to `dev`."
+
 ### D-2: test session 2 on the Rover (the user present; approved 2026-11-29)
 
 Fixes 4 (3.248.A `0b0fa1f4`) and 5 (3.249.A `92e4a2de`) are on `dev`. Start a
