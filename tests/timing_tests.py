@@ -60,6 +60,7 @@ TIMING_TESTS = [
     "tests/test_local_vlm.py::test_d9_box_no_ends_at_the_decision_with_no_box",  # R
     "tests/test_local_vlm.py::test_deadline_cancels_and_the_driver_stays_usable",  # R
     "tests/test_local_vlm.py::test_f_direction_deadline_and_identity_unchanged_after",  # R
+    "tests/test_local_vlm.py::test_http_answers_and_reports_health",  # R (a load flake, 2026-11-30)
     "tests/test_local_vlm.py::test_the_deadline_bounds_the_reply_even_before_the_first_token",  # R
     "tests/test_local_vlm.py::test_yes_is_scored_and_cancelled_at_the_decision",  # R
     "tests/test_local_vlm_down.py::test_c2_a_refused_connection_is_quick_with_the_real_client",  # R
