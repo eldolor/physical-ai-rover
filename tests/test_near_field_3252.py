@@ -222,3 +222,53 @@ def test_n3a_a_sock_on_the_way_is_marked(start, phantom, monkeypatch):
     else:
         assert gap == pytest.approx(start, abs=1e-6)        # never moved: the veto
         assert marked is (start < 1.5), (start, gap)
+
+
+# ---------------- N3d: a low thing FIRST seen near (the orchestrator's check) ----------------
+
+@pytest.mark.parametrize("name, height", [("sock", 0.03), ("box", 0.05)])
+@pytest.mark.parametrize("gap0", [0.15, 0.20, 0.25, 0.30, 0.35, 0.40])
+def test_n3d_a_thing_first_seen_near_is_stopped_by_the_veto_and_marked_once_backed_off(
+        gap0, name, height, monkeypatch):
+    """Pinned numbers (3.252 N3d, FAILED as the bar reads): the robot starts
+    with the thing 15-40 cm past the bumper. The veto (unchanged) stops it on
+    ground truth -- never nearer than min(start, 20 cm), no contact -- but the
+    hazard list does not mark it while it is near (the 35 cm cut; from 30-40
+    cm one look before the robot is stopped inside the cut). Backed off, it
+    is marked at once (two REVERSEs, ~80 cm from the lens)."""
+    monkeypatch.delenv("SIM_DEPTH_PHANTOM", raising=False)
+    from robot.safety import FOOTPRINT_LENGTH_M, SafetyViolation
+    cell = (10, 3)
+    agent, world, robot = _agent(objects={cell: name}, heights={name: height}, n=12)
+    face = cell[0] * 0.3
+    world.x = (face - gap0 - FOOTPRINT_LENGTH_M / 2) / 0.3
+    gap = lambda: face - (world.x * 0.3 + FOOTPRINT_LENGTH_M / 2)  # noqa: E731
+    centre = ((cell[0] + 0.5) * 0.3, (cell[1] + 0.5) * 0.3)
+    marked = lambda: any(math.hypot(h[1] - centre[0], h[2] - centre[1]) <= 0.25  # noqa: E731
+                         for h in agent.hazards._items)
+
+    def update():
+        agent._ticks += 1
+        agent._update_hazards({"detections": []}, agent.clock())
+    update()
+    least, refused = gap(), 0
+    for _ in range(30):
+        update()
+        try:
+            agent.safety.check_and_execute("FORWARD", speed=40, duration=0.5)
+        except SafetyViolation:
+            refused += 1
+            robot.pass_time(0.5)
+        least = min(least, gap())
+        if refused >= 3:
+            break
+    assert least == pytest.approx(min(gap0, 0.20), abs=0.005)       # stopped, no contact
+    assert not marked()                                             # the cut's cost
+    for _ in range(2):
+        try:
+            agent.safety.check_and_execute("REVERSE", speed=40, duration=0.5)
+        except SafetyViolation:
+            robot.pass_time(0.5)
+        update()
+        update()
+    assert marked()

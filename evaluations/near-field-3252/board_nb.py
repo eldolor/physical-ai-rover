@@ -12,7 +12,9 @@ them. Per frame, from the device's open:
 * what `brain/hazards.py` `band_points()` would mark with the lidar seeing
   past everything (open floor), at `BAND_NEAR_CM` and at 20 cm (before 3.252);
 * the frame's return share, and (live, `--exposure`) the right mono camera's
-  exposure time and ISO, for the frame-10 step 3.249 B1 saw.
+  exposure time and ISO, for the frame-10 step 3.249 B1 saw; with `--save`,
+  the device's per-pixel stereo confidence map beside each depth frame, so a
+  near-field rule can be fitted on confidence rather than on range.
 
     PYTHONPATH=. python evaluations/near-field-3252/board_nb.py --open-floor [--frames 60] [--preset high_density|high_accuracy] [--exposure] [--save f.npz] [--still f.png]
     PYTHONPATH=. python evaluations/near-field-3252/board_nb.py --sock-cm 60      # a sock taped 60 cm ahead of the lens
@@ -73,7 +75,8 @@ class _MonoSource:
         stereo.setDepthAlign(dai.CameraBoardSocket.CAM_C)
         left.out.link(stereo.left)
         right.out.link(stereo.right)
-        for name, src in (("depth", stereo.depth), ("right", stereo.syncedRight)):
+        for name, src in (("depth", stereo.depth), ("right", stereo.syncedRight),
+                          ("conf", stereo.confidenceMap)):
             x = p.create(dai.node.XLinkOut)
             x.setStreamName(name)
             src.link(x.input)
@@ -84,7 +87,9 @@ class _MonoSource:
                                 cy=m[1][2], baseline_cm=7.5)
         self._qd = self._device.getOutputQueue("depth", maxSize=4, blocking=True)
         self._qr = self._device.getOutputQueue("right", maxSize=4, blocking=True)
+        self._qc = self._device.getOutputQueue("conf", maxSize=4, blocking=True)
         self.last_right = None
+        self.confidence = []          # per frame, saved beside the depth (`--save`)
 
     def intrinsics(self):
         return self._intr
@@ -93,6 +98,7 @@ class _MonoSource:
         d = self._qd.get()
         r = self._qr.get()
         self.last_right = r
+        self.confidence.append(self._qc.get().getFrame().copy())
         return d.getFrame(), {"exposure_us": r.getExposureTime().total_seconds() * 1e6,
                               "iso": r.getSensitivity()}
 
@@ -190,7 +196,9 @@ def main():
             rows.append(row)
             print(json.dumps(row), flush=True)
         if a.save and saved:
-            np.savez_compressed(a.save, depth=np.stack(saved))
+            conf = getattr(src, "confidence", None)
+            extra = {"confidence": np.stack(conf)} if conf else {}
+            np.savez_compressed(a.save, depth=np.stack(saved), **extra)
         if a.still and getattr(src, "last_right", None) is not None:
             import cv2
             cv2.imwrite(a.still, src.last_right.getCvFrame())
