@@ -385,30 +385,85 @@ def test_turn_scrub_neither_uses_up_nor_renews_the_cap():
         s -= 0.01
         t += 0.05
         track2.update(t, s, 0.0)
-    for k in range(20):                     # a slow forward arc: renews only past the peak
+    for k in range(10):                     # a slow forward arc of 4 cm: not yet RENEW_M
         s += 0.004
         t += 0.05
         track2.update(t, s, float(k + 1))
-    assert track2._backed_m == pytest.approx(0.42, abs=1e-6)
+    assert track2._backed_m == pytest.approx(0.46, abs=1e-6)
+    for k in range(10):                     # 4 cm more: past RENEW_M, a new back-out
+        s += 0.004
+        t += 0.05
+        track2.update(t, s, float(k + 11))
+    assert track2._backed_m == 0.0
 
 
-def test_a_clamped_corrective_line_up_is_skipped_and_the_room_kept():
+def test_a_clamped_corrective_line_up_is_skipped_and_the_reverse_runs(monkeypatch):
     world, robot, safety = _turned_in_corner()
+    # The first line-up (25 deg) lands with room above the bar but under the
+    # gain (24 cm); the corrective one (2 deg) would be clamped: skipped, and
+    # the REVERSE runs on the room won.
+    turns = iter([-25.0, -2.0])
+    monkeypatch.setattr(safety, "_line_up_turn", lambda need: next(turns, None))
+    rooms = iter([(5.0, "retrace"), (24.0, "retrace")])
+    real_rc = safety.reverse_clearance
+    monkeypatch.setattr(safety, "reverse_clearance", lambda: next(rooms, None) or (24.0, "retrace"))
+    real_ps = safety.pivot_scale
+
+    def clamp_small(omega, scan=None):
+        if abs(math.degrees(omega * 0.05)) < 5.0:
+            return 0.0, "clamped (test)"
+        return real_ps(omega, scan)
+
+    monkeypatch.setattr(safety, "pivot_scale", clamp_small)
     calls = []
     real = safety._line_up_for_reverse
+    monkeypatch.setattr(safety, "_line_up_for_reverse",
+                        lambda need, corrective=False: (calls.append(corrective), real(need, corrective))[1])
+    x, y = world.x, world.y
+    safety.check_and_execute("REVERSE", speed=50, duration=0.5, line_up=True)
+    assert calls == [False, True]
+    assert math.hypot(world.x - x, world.y - y) * fs.CELL_CM > 1.0
+    del real_rc
 
-    def spy(need, corrective=False):
-        calls.append(corrective)
-        return real(need, corrective=corrective)
 
-    safety._line_up_for_reverse = spy
-    safety.pivot_scale = lambda omega, scan=None: (0.0, "clamped (test)")
-    # With every turn clamped the first line-up is refused, as before; a
-    # corrective one would have been skipped instead (see the next check).
-    with pytest.raises(SafetyViolation, match="line-up"):
-        safety.check_and_execute("REVERSE", speed=50, duration=1.0, line_up=True)
-    assert calls == [False]
-    assert real(20.0, corrective=True) == (None, None)
+@pytest.mark.parametrize("when", ["before", "during"])
+def test_a_stop_around_the_line_up_runs_no_reverse_and_raises_nothing(when):
+    from robot.interface import VERB_STOP_BASELINE
+    world, robot, safety = _turned_in_corner()
+    real = safety._check_and_execute
+
+    def turn(action, need, line_up=False, **kw):
+        if action in ("LEFT", "RIGHT"):
+            if when == "during":
+                robot.stop()
+            return {"turned_deg": 5.0}
+        return real(action, need, line_up=line_up, **kw)
+
+    safety._check_and_execute = turn
+    token = VERB_STOP_BASELINE.set(getattr(robot, "stop_count", 0))
+    try:
+        if when == "before":
+            robot.stop()                    # landed after the server's baseline
+        x, y = world.x, world.y
+        out = safety.check_and_execute("REVERSE", speed=50, duration=1.0, line_up=True)
+    finally:
+        VERB_STOP_BASELINE.reset(token)
+    assert out.get("stopped_short") == "stopped" and (world.x, world.y) == (x, y)
+
+
+def test_the_cap_renews_after_a_real_forward_and_never_wears_down():
+    track = RetraceTrack()
+    t, s = _straight(track, 100)
+    for _ in range(10):                     # back 20, turn, forward 15: ten times
+        for _ in range(20):
+            s -= 0.01
+            t += 0.05
+            track.update(t, s, 0.0)
+        for _ in range(15):
+            s += 0.01
+            t += 0.05
+            track.update(t, s, 0.0)
+    assert track._backed_m == 0.0
 
 
 def test_a_body_with_no_box_does_not_defer_a_seen_wall():

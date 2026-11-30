@@ -38,6 +38,10 @@ JUMP_M = 0.5
 # Samples closer than this along the path add nothing (the wheel loop asks
 # 20 times a second); a heading change of a degree still records one.
 MIN_STEP_M = 0.005
+# 3.248: driving forward this far from the lowest wheel travel of a back-out
+# ends it, and the next back-out gets the full cap again. Far above a
+# turn's scrub, below any real move.
+RENEW_M = 0.05
 MAX_SAMPLES = 2000
 # Motion seen across a gap longer than this was not watched (review: the
 # fallback controller's track across a ROS spell, the brain's sparse asks,
@@ -90,7 +94,8 @@ class RetraceTrack:
         self._cells: dict = {}
         self._stamps = 0
         self._backed_m = 0.0                  # how far back from the most forward travel
-        self._peak_s: Optional[float] = None  # the most forward wheel travel since the track began
+        self._peak_s: Optional[float] = None  # the most forward wheel travel of this back-out
+        self._low_s: Optional[float] = None   # the least since that peak
 
     def reset(self) -> None:
         with self._lock:
@@ -103,6 +108,7 @@ class RetraceTrack:
         self._cells.clear()
         self._backed_m = 0.0
         self._peak_s = None
+        self._low_s = None
 
     def update(self, t: float, travel_m: Optional[float], heading_deg: Optional[float]) -> None:
         """One sample: `travel_m` the signed mean wheel travel since start
@@ -129,18 +135,24 @@ class RetraceTrack:
                 self._t = t
                 self._poses.append((t, 0.0, 0.0, heading_deg))
                 self._s = travel_m
-                self._peak_s = travel_m
+                self._peak_s = self._low_s = travel_m
                 self._stamp(t, 0.0, 0.0, heading_deg)
                 return
             mid = math.radians(h0 + turn / 2.0)
             nx, ny = x + ds * math.cos(mid), y + ds * math.sin(mid)
             self._poses.append((t, nx, ny, heading_deg))
             self._s = travel_m
-            # One back-out is measured from the most forward wheel travel, as
-            # 3.224's cap is from the run's most forward pose: a turn's
-            # samples (ds ~ 0, either sign, scrub) neither renew nor use it
-            # up, and only driving forward past that point renews it (review).
-            self._peak_s = travel_m if self._peak_s is None else max(self._peak_s, travel_m)
+            # One back-out is measured from its most forward wheel travel, as
+            # 3.224's cap is from the run's most forward pose. A turn's
+            # samples (ds ~ 0, scrub either sign) barely move it; driving
+            # forward RENEW_M from the back-out's lowest point ends it, and
+            # the next one starts from there (reviews: turn scrub used the
+            # cap up; a peak kept for the whole track wore it to nothing).
+            if self._peak_s is None or travel_m - self._low_s >= RENEW_M:
+                self._peak_s = self._low_s = travel_m
+            else:
+                self._peak_s = max(self._peak_s, travel_m)
+                self._low_s = min(self._low_s, travel_m)
             self._backed_m = self._peak_s - travel_m
             self._stamp(t, nx, ny, heading_deg)
 
@@ -192,8 +204,9 @@ class RetraceTrack:
         the project's heading sense: a RIGHT turn adds). The area a straight
         reverse newly sweeps is traced by the rear edge, so that edge is walked back in `COVER_STEP_CM`
         steps until a point of it leaves covered cells. Capped at
-        `RETRACE_MAX_CM` less how far the body has backed from its most
-        forward wheel travel (one back-out never covers more than the cap). 0.0 with no
+        `RETRACE_MAX_CM` less how far the body has backed from the most
+        forward wheel travel of this back-out (one back-out never covers more
+        than the cap; driving forward `RENEW_M` ends a back-out). 0.0 with no
         track."""
         with self._lock:
             return self._covered_room(now, turn_deg)

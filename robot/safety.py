@@ -1248,8 +1248,12 @@ class SafetyController:
         verb = "RIGHT" if turn > 0 else "LEFT"
         angle = max(1, int(math.floor(abs(turn) + 0.5)))   # half up: round(30.5) is 30
         if corrective:
+            # Every vet the turn would meet, over its whole angle, without
+            # moving: one that would refuse it skips the correction (a
+            # refusal stops the robot, and the room already won is lost).
             omega = math.radians(angle) / PIVOT_LOOKAHEAD_S * (-1.0 if turn > 0 else 1.0)
-            if self.pivot_scale(omega)[0] < 1.0:
+            if (self.tilt_refusal(verb) or self.pivot_scale(omega)[0] < 1.0
+                    or self.drop_pivot_blocked(omega) or self.stairs_pivot_blocked(omega)):
                 return None, None
         # The baseline the turn itself is ended against (the server's, read
         # when the request began), so a stop that landed before it counts.
@@ -1259,11 +1263,14 @@ class SafetyController:
         except SafetyViolation as e:
             return f"line-up {verb} {angle} deg refused ({e})", None
         stopped = getattr(self.robot, "stop_count", stops0) != stops0
-        if isinstance(result, dict) and (result.get("superseded") or stopped):
-            return f"line-up {verb} {angle} deg cut short", result
+        if isinstance(result, dict) and result.get("superseded"):
+            return f"line-up {verb} {angle} deg superseded", result
         if stopped:
-            return f"line-up {verb} {angle} deg cut short", {"stopped_short": "stopped",
-                                                            "reason": "stop() was called"}
+            # Mid-turn or just after: the REVERSE never runs, and says so.
+            out = dict(result) if isinstance(result, dict) else {}
+            out.update({"stopped_short": "stopped",
+                        "reason": "stop() was called during the REVERSE's line-up turn"})
+            return f"line-up {verb} {angle} deg cut short", out
         logger.info("REVERSE lined up: %s %d deg onto the floor it covered", verb, angle)
         return f"lined up {verb} {angle} deg", None
 
