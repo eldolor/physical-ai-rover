@@ -99,6 +99,10 @@ INTENTIONALLY_UNROUTED = {
     # directly (or through service/tunnel/), never through these stacks.
     ("twin.yaml", "/world/hazards"),
     ("teleop-robot.yaml", "/teleop-robot/world/hazards"),
+    # 3.250: the brain's speed cap (stairs), sent to the robot server
+    # directly (or through service/tunnel/), never through these stacks.
+    ("twin.yaml", "/world/speed_limit"),
+    ("teleop-robot.yaml", "/teleop-robot/world/speed_limit"),
     # 3.50.D4: a person's "re-map now" reaches the robot server through
     # service/tunnel/, as every live route has since these stacks went.
     ("twin.yaml", "/world/remap"),

@@ -699,6 +699,7 @@ class SafetyController:
         # It only ever slows a move, and never changes a bar (see
         # vet_wheel_velocity and check_and_execute).
         self.speed_cap = None
+        self._cap_bar_v: Optional[float] = None
 
     def required_clearance_cm(self, v_m_s: Optional[float], creep: bool = False) -> float:
         """The clearance a straight move at `v_m_s` must keep (3.44). `creep`
@@ -1564,9 +1565,12 @@ class SafetyController:
         # command was sent at: a cap slows a move, it never lowers a bar.
         v_bar = v
         cap = self._speed_cap()
-        if cap is not None:
+        if cap is None or v == 0:
+            self._cap_bar_v = None
+        else:
             from robot.speed_limit import scale_wheels     # lazy: the brain's imports are pinned
             v, omega = scale_wheels(v, omega, cap)
+            v_bar = self._capped_bar_v(v_bar, cap)
         folds = self._drop_guard().folds
         if v != 0:
             clearance, source = self.forward_clearance() if v > 0 else self.reverse_clearance()
@@ -1621,6 +1625,26 @@ class SafetyController:
         except Exception:  # noqa: BLE001 -- a failed guard refuses, never waves through
             logger.exception("tilt guard failed")
             return 0.0, 0.0, "tilt guard failed"
+
+    def _capped_bar_v(self, v: float, cap: float) -> float:
+        """3.250: the speed a move under a live cap is barred at. The
+        wheel loop re-vets the CAPPED command it reads back, and under
+        `drive: ros` a capped verb's twists come back slow too, so the bar
+        is the largest speed asked in this direction since the cap began
+        binding -- this command's, a held verb's (`_asked_v_m_s`), or the one
+        remembered -- never the capped one (code review). Forgotten on a
+        stop, a change of direction, or when no cap applies: a higher bar
+        than needed is the only error it can make."""
+        mem = self._cap_bar_v
+        if mem is not None and (mem > 0) != (v > 0):
+            mem = None
+        asked = abs(v)
+        if self._asked_v_m_s is not None:
+            asked = max(asked, abs(self._asked_v_m_s))
+        if mem is not None:
+            asked = max(asked, abs(mem))
+        self._cap_bar_v = math.copysign(asked, v) if (asked > cap or mem is not None) else None
+        return math.copysign(asked, v)
 
     def _speed_cap(self) -> Optional[float]:
         """3.250: the cap on this move, m/s, or None. A cap that cannot be

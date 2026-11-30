@@ -587,7 +587,8 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
     # 3.250: the brain's speed cap (3.244, stairs), PUT /world/speed_limit.
     # Applied inside `safety` only -- the one speed path -- to autonomy's
     # moves; a person's are never slowed by it (the section's decision).
-    # The fallback controller is left without it: only a person drives there.
+    # The fallback controller (drive: ros with ROS down) takes a verb's cap
+    # as `cap_m_s`, for a local brain; it has no standing wheel commands.
     speed_limit = SpeedLimit()
     person_verbs = {"n": 0}
     person_verbs_lock = threading.Lock()
@@ -1832,7 +1833,8 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
                     state["verb_active"] = True
                     try:
                         result = fallback_safety.check_and_execute(
-                            req.action, speed=req.speed, duration=req.duration, angle=req.angle
+                            req.action, speed=req.speed, duration=req.duration, angle=req.angle,
+                            cap_m_s=cap
                         )
                     finally:
                         state["verb_active"] = False
@@ -1930,10 +1932,11 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
                         state["last_command_at"] = time.monotonic()
             out = {"executed": True, "result": result, "driver": driver}
             if cap is not None and req.action in ("FORWARD", "REVERSE"):
-                ran, _ = cap_verb(req.speed, req.duration, cap)
+                ran, ran_s = cap_verb(req.speed, req.duration, cap)
                 if ran != req.speed:
                     out["speed_cap"] = {"cap_m_s": cap, "asked_speed": req.speed,
-                                        "ran_speed": ran}
+                                        "ran_speed": ran, "ran_duration_s": round(ran_s, 3),
+                                        "shortened": ran * ran_s < req.speed * req.duration - 1e-9}
             return out
         except SafetyViolation as e:
             return refuse("safety_distance", str(e), driver)
@@ -2905,7 +2908,8 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
             raise HTTPException(status_code=422, detail=str(e))
         if cap < MIN_CAP_M_S:
             return {"accepted": False, "reason": "below_min",
-                    "detail": f"no verb moves under {MIN_CAP_M_S:g} m/s"}
+                    "detail": f"the motors and nav2 cannot follow a cap under "
+                              f"{MIN_CAP_M_S:g} m/s"}
         renew = speed_limit.cap() is not None
         speed_limit.set(cap, ttl, why)
         if not renew:

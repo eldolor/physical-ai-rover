@@ -24,11 +24,16 @@ from typing import Callable, Optional, Tuple
 # The longest a cap may be asked for: the hazards' own limit (3.239), so the
 # brain's renewal is what keeps a long one alive.
 MAX_TTL_S = 600.0
-# A straight verb's speed 1 of 100 (`robot.safety.verb_speed_m_s`): no verb
-# can move under a lower cap, so one is refused rather than accepted and
-# left to stop every verb.
-VERB_FULL_SPEED_M_S = 0.60
-MIN_CAP_M_S = VERB_FULL_SPEED_M_S / 100.0
+VERB_FULL_SPEED_M_S = 0.60        # a straight verb's speed 100 (`robot.safety`)
+# The slowest cap accepted: `drive: ros`'s own floor for a verb's twist
+# (`robot.ros_drive.MIN_LINEAR_M_S`), below which motors sit in their
+# deadband and nav2's progress checker aborts a goal instead of slowing it
+# (code review). A lower cap is refused, so the brain falls back to its hold.
+MIN_CAP_M_S = 0.02
+# The longest a capped verb is stretched to: verbs are cut at
+# `robot.interface.VERB_MAX_S` (7 s) on a wall clock and under `drive: ros`,
+# so a stretch past this covers less ground, and says so (code review).
+VERB_STRETCH_MAX_S = 5.0
 REASON_MAX = 80
 
 
@@ -67,14 +72,16 @@ def scale_wheels(v: float, omega: float, cap: Optional[float]) -> Tuple[float, f
 def cap_verb(speed: int, duration: float, cap: Optional[float]) -> Tuple[int, float]:
     """A straight verb's `(speed, duration)` under `cap`: the speed lowered to
     the fastest whole step at or under the cap, the duration stretched so it
-    covers the same ground. Unchanged when already at or under it."""
+    covers the same ground -- up to `VERB_STRETCH_MAX_S`, past which it
+    covers less. Unchanged when already at or under it."""
     asked = max(0, min(100, int(speed)))
     if cap is None or asked == 0 or asked / 100.0 * VERB_FULL_SPEED_M_S <= cap:
         return speed, duration
     capped = max(1, int(math.floor(cap / VERB_FULL_SPEED_M_S * 100.0 + 1e-9)))
     if capped >= asked:
         return speed, duration
-    return capped, duration * asked / capped
+    stretched = duration * asked / capped
+    return capped, max(float(duration), min(stretched, VERB_STRETCH_MAX_S))
 
 
 class SpeedLimit:
@@ -119,9 +126,11 @@ class SpeedLimit:
             return self._cap
 
     def status(self) -> dict:
-        cap = self.cap()
+        """One snapshot, under one hold of the lock (code review)."""
         with self._lock:
-            left = max(0.0, self._until - self._clock()) if cap is not None else None
-            return {"cap_m_s": cap, "left_s": None if left is None else round(left, 3),
-                    "reason": self._reason if cap is not None else None,
+            now = self._clock()
+            live = self._cap is not None and now < self._until
+            return {"cap_m_s": self._cap if live else None,
+                    "left_s": round(self._until - now, 3) if live else None,
+                    "reason": self._reason if live else None,
                     "sets": self.sets, "clears": self.clears}

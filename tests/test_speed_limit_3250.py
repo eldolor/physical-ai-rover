@@ -84,7 +84,11 @@ def test_a_verb_is_slowed_not_shortened():
     assert speed * duration == pytest.approx(50 * 0.5)
     assert cap_verb(10, 0.5, CAP) == (10, 0.5)
     assert cap_verb(50, 0.5, None) == (50, 0.5)
-    assert cap_verb(100, 1.0, MIN_CAP_M_S)[0] == 1
+    assert cap_verb(100, 1.0, MIN_CAP_M_S)[0] == 3
+    # Stretched no further than VERB_STRETCH_MAX_S (verbs are cut at 7 s).
+    from robot.speed_limit import VERB_STRETCH_MAX_S
+    speed, duration = cap_verb(100, 1.67, CAP)
+    assert duration == VERB_STRETCH_MAX_S and speed * duration < 100 * 1.67
 
 
 def test_a_cap_that_raises_is_no_cap_and_no_bar_moves():
@@ -406,6 +410,47 @@ def test_c8_a_cap_never_lowers_the_bar_a_wheel_command_is_vetted_at():
     assert free[:2] == (0.0, 0.0) and capped[:2] == (0.0, 0.0) and capped[2]
 
 
+def _between_bars():
+    from sim.maps import build_world
+    from sim.mock_robot import MockRobot
+    s = SafetyController(MockRobot(build_world("scaled_house"), render=False))
+    low, high = s.required_clearance_cm(CAP), s.required_clearance_cm(0.60)
+    room = {"cm": 500.0}
+    s.forward_clearance = lambda *a, **k: (room["cm"], "test")
+    return s, room, (low + high) / 2
+
+
+def test_c8_the_wheel_loops_revet_of_a_capped_command_keeps_the_asked_bar():
+    """C8 (code review): the loop re-vets the CAPPED command it reads back;
+    the bar stays the 0.60 m/s one it was asked at, so the wall that comes
+    within that bar clamps it."""
+    s, room, between = _between_bars()
+    s.speed_cap = lambda: CAP
+    w = 0.60 / WHEEL_RADIUS_M
+    left, right, _ = s.vet_wheel_velocity(w, w)              # open floor: capped
+    assert (left + right) / 2 * WHEEL_RADIUS_M == pytest.approx(CAP)
+    room["cm"] = between
+    again = s.vet_wheel_velocity(left, right)                # the loop's re-vet
+    assert again[:2] == (0.0, 0.0) and again[2]
+    # Forgotten on a stop: a new slow command keeps its own bar.
+    s.vet_wheel_velocity(0.0, 0.0)
+    slow = CAP / WHEEL_RADIUS_M
+    assert s.vet_wheel_velocity(slow, slow)[2] is None
+
+
+def test_c8_a_capped_verbs_twists_keep_the_verbs_asked_bar():
+    """C8 (code review), `drive: ros`: a capped verb's twists come back slow
+    as `ros` posts while the verb's asked speed is held: barred at that."""
+    s, room, between = _between_bars()
+    s.speed_cap = lambda: CAP
+    room["cm"] = between
+    slow = 0.096 / WHEEL_RADIUS_M
+    with s._asking(0.60):
+        assert s.vet_wheel_velocity(slow, slow)[:2] == (0.0, 0.0)
+    s.vet_wheel_velocity(0.0, 0.0)
+    assert s.vet_wheel_velocity(slow, slow)[:2] == (slow, slow)
+
+
 def test_the_route_needs_the_secret_and_refuses_a_cap_no_verb_can_move_under(monkeypatch):
     monkeypatch.setenv("APP_SHARED_SECRET", "s3cret")
     with TestClient(server.create_app()) as c:
@@ -452,6 +497,25 @@ def test_c2_c7_under_drive_ros_a_brain_verb_is_capped_and_a_persons_is_not(monke
         assert brain and max(brain) <= CAP + 1e-9
         assert max(abs(t) for t in twists) <= CAP + 1e-9
         assert max(person) > 0.2, "a person's verb is not slowed"
+    finally:
+        stack.close()
+
+
+def test_a_local_brain_on_the_ros_down_fallback_is_capped(monkeypatch):
+    """Code review: with ROS down a local brain still drives the fallback;
+    its verb is capped there as everywhere."""
+    from tests.test_ros_fallback import Stack
+    stack = Stack(monkeypatch)
+    try:
+        rides = Rides(stack.inner)
+        time.sleep(server.ROS_SILENCE_S + 0.2)                # ROS never came up
+        stack.client.put("/world/speed_limit", json={"cap_m_s": CAP, "ttl_s": 60})
+        n = rides.mark()
+        r = stack.act("FORWARD", driver="twin-local-brain", speed=100, duration=0.5)
+        assert r.get("executed") and r["result"].get("via") == "direct-fallback", r
+        moving = [abs(e[2]) for e in rides.moving_after(n)]
+        assert moving and max(moving) <= CAP + 1e-9, max(moving)
+        assert r["speed_cap"]["ran_speed"] == 16
     finally:
         stack.close()
 
