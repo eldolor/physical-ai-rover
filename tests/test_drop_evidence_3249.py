@@ -286,9 +286,22 @@ def test_the_sensor_process_follows_sim_drop(monkeypatch):
     monkeypatch.setattr(body_state, "StateReader", Reader)
     monkeypatch.delenv("APP_SHARED_SECRET", raising=False)
     monkeypatch.setenv("SIM_DROP", "evidence")
-    monkeypatch.delitem(sys.modules, "sim.sensor_server", raising=False)
-    sensor_server = importlib.import_module("sim.sensor_server")
-    drop = TestClient(sensor_server.create_app()).get("/depth").json()["drop"]
+    # Third review: the module re-imported under the fake reader must not
+    # outlive the test; whatever stood in sys.modules before is put back.
+    import sim
+    before = sys.modules.get("sim.sensor_server")
+    sys.modules.pop("sim.sensor_server", None)
+    try:
+        sensor_server = importlib.import_module("sim.sensor_server")
+        drop = TestClient(sensor_server.create_app()).get("/depth").json()["drop"]
+    finally:
+        if before is not None:
+            sys.modules["sim.sensor_server"] = before
+            sim.sensor_server = before
+        else:
+            sys.modules.pop("sim.sensor_server", None)
+            if hasattr(sim, "sensor_server"):
+                delattr(sim, "sensor_server")
     assert drop["mode"] == "evidence"
     assert any(z["status"] == ZONE_RANGE for z in drop["zones"])
 
@@ -305,6 +318,37 @@ def test_the_sim_block_carries_a_frame_at_15_fps():
     assert robot.get_depth_grid()["drop"]["frame"] == a      # the same instant: one frame
     robot.world.sim_time += 1.0
     assert robot.get_depth_grid()["drop"]["frame"] == a + 15
+
+
+def test_a_featureless_floor_is_unseen_not_blind():
+    """Third review: the floor returns nothing, the walls and furniture above
+    the horizon do -- no evidence, never blind."""
+    m = synth.mount_at(2.3)
+    g = DepthGeometry(synth.BOARD, m)
+    d = np.zeros((480, 640), np.uint16)
+    d[:200, :] = 3000                                    # the room above the floor, 3 m off
+    zones = g.evidence(d)["zones"]
+    assert all(z["status"] == ZONE_NO_TARGET for z in zones)
+    gd, body = guard(), Body()
+    gd.update(body, {"drop": g.evidence(d)})
+    assert gd.clearance(+1, MARGIN) == (None, "drop_evidence_clear")
+
+
+def test_a_repeated_frame_after_a_missing_block_is_not_blind():
+    g, body = guard(), Body()
+    g.update(body, {"drop": dict(NOTHING, frame=5)})
+    g.update(body, {"zones": []})
+    assert g.clearance(+1, MARGIN)[1] == "drop_unusable"
+    g.update(body, {"drop": dict(NOTHING, frame=5)})
+    assert g.clearance(+1, MARGIN) == (None, "drop_evidence_clear")
+
+
+def test_candidates_age_by_the_frames_that_passed():
+    """Third review: one fold after a 0.5 s verb is 7 frames, not 1."""
+    g, body = guard(), Body()
+    g.update(body, {"drop": dict(lip_at(40.0), frame=10)})
+    g.update(body, {"drop": dict(NOTHING, frame=10 + CANDIDATE_FRAMES + 1)})
+    assert g.clearance(+1, MARGIN) == (None, "drop_evidence_clear")
 
 
 def test_the_same_frame_folded_twice_ages_nothing():

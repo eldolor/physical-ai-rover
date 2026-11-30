@@ -83,6 +83,9 @@ DROP_WALK_CM = 70.0
 # where its ray crossed the plane) is looked for out to this crossing range.
 EVIDENCE_FAR_CM = 200.0
 DROP_MODES = ("on", "off", "evidence")   # ROBOT_DEPTH_DROP (env only)
+# 3.249 (review): an evidence frame with returns on less than this share of
+# its pixels is a camera that cannot see (a covered lens), not "no drop".
+BLIND_SHARE = 0.02
 ALIGNS = ("right", "rectified_right")   # OakdSource(align=): 3.222 amendment 5
 
 
@@ -427,18 +430,20 @@ class DepthGeometry:
                 cols_u, first = np.unique(self._ev_col[gi], return_index=True)
                 for c, j in zip(cols_u.tolist(), gi[first].tolist()):
                     found[c] = round(float(self._ev_rng[j]), 1)
-        # A column that returned fewer eligible pixels than one cluster needs
-        # could not have shown a drop: unusable, not "nothing" (review: a
-        # covered lens delivers fresh frames of zeros; all unusable is blind).
-        returned = np.bincount(self._ev_col[dv > 0], minlength=self.cols)[:self.cols]
-        k = max(1, int(self.tuning.evidence_points))
+        # A frame where almost nothing returned anywhere is a camera that
+        # cannot see (a covered lens: fresh frames of zeros), every zone
+        # unusable, which the guard reads as blind (review). Judged on the
+        # whole frame, not the floor: a featureless floor that returns
+        # nothing, under walls that do, is unseen floor and no veto (third
+        # review: a per-column rule refused every move on plain tile).
+        blind = float(np.count_nonzero(d)) < BLIND_SHARE * d.size
         zones = []
         for c in range(self.cols):
-            if c in found:
+            if blind:
+                zones.append({"status": ZONE_UNUSABLE, "distance_cm": None})
+            elif c in found:
                 zones.append({"status": ZONE_RANGE, "distance_cm": found[c], "kind": "edge",
                               "below": True})
-            elif returned[c] < k:
-                zones.append({"status": ZONE_UNUSABLE, "distance_cm": None})
             else:
                 zones.append({"status": ZONE_NO_TARGET, "distance_cm": None})
         return {"mode": "evidence", "cols": self.cols, "fov_deg": self.fov_deg, "pan_deg": 0.0,

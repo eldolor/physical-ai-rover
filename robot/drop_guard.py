@@ -46,8 +46,9 @@ candidate; a turn is judged on the confirmed lips as before. Astern, where
 the camera never looks, a reverse may go only over floor the body has
 stood on (its outline is marked floor every update, as in 3.159's mode):
 `drop_unseen_astern` beyond it (review). A block with no usable zone (a
-stale or dead camera) refuses forward moves (`drop_unusable`) until a usable
-frame comes (review: M3 -- a camera that cannot see is not evidence of
+stale or dead camera, a covered lens), or a grid without the block once the
+guard is on (the split simulator's stale bundle), refuses forward moves
+(`drop_unusable`) until a usable frame comes (review: M3 -- a camera that cannot see is not evidence of
 nothing).
 """
 
@@ -165,7 +166,8 @@ class DropGuard:
         self.confirmed = 0              # candidates made edges (evidence mode)
         self._frame = 0                 # evidence mode: the frame count candidates age by
         self._frame_id = None           # the last folded block's own `frame`, if it has one
-        self.blind = False              # the last evidence block had no usable zone
+        self._pruned_at = 0             # the frame candidates were last pruned at
+        self.blind = False              # the last evidence block had no usable zone, or a grid came without one
 
     # -- the body's own frame -------------------------------------------------
 
@@ -235,8 +237,9 @@ class DropGuard:
             if self.mode == EVIDENCE:
                 # 3.249: no floor the camera sees is remembered, only what the
                 # body stands on (the astern rule) and the evidence.
-                # Every cell the outline touches, at any heading (review: a
-                # diagonal left cells inside the outline unmarked).
+                # Sampled every half cell (review: at 5 cm a diagonal left
+                # cells inside the outline unmarked; a cell clipped only by a
+                # sliver at the edge may still go unmarked: fail-safe, astern).
                 pad = CELL_CM / 2.0
                 for along in _steps(-self.half_len, self.half_len, pad):
                     for lat in _steps(-self.half_wid, self.half_wid, pad):
@@ -246,12 +249,20 @@ class DropGuard:
                     # bundle): the camera is not seeing (review).
                     self.blind = True
                 if block is not None:
+                    # Whether this block sees at all, on every block (third
+                    # review: a repeated frame after a missing block stayed blind).
+                    self.blind = not any(isinstance(z, dict) and z.get("status") != ZONE_UNUSABLE
+                                         for z in block["zones"])
                     fid = block.get("frame")
                     if fid is None or fid != self._frame_id:
+                        # Candidates age by the frames that passed, not the
+                        # frames folded (third review: a 0.5 s verb is 7 frames).
+                        step = 1
+                        if (isinstance(fid, int) and isinstance(self._frame_id, int)
+                                and fid > self._frame_id):
+                            step = min(fid - self._frame_id, CANDIDATE_FRAMES + 1)
                         self._frame_id = fid
-                        self._frame += 1
-                        self.blind = not any(isinstance(z, dict) and z.get("status") != ZONE_UNUSABLE
-                                             for z in block["zones"])
+                        self._frame += step
                         self._fold_evidence(block, path)
                 self._forget(path)
                 return ""
@@ -425,7 +436,8 @@ class DropGuard:
                 self.confirmed += 1
         # Candidates not seen for CANDIDATE_FRAMES frames go; a cap keeps a
         # noisy camera from growing the dict without bound.
-        if len(self._cands) > MAX_CANDIDATES or self._frame % CANDIDATE_FRAMES == 0:
+        if len(self._cands) > MAX_CANDIDATES or self._frame - self._pruned_at >= CANDIDATE_FRAMES:
+            self._pruned_at = self._frame
             self._cands = {c: v for c, v in self._cands.items()
                            if self._frame - v[2] <= CANDIDATE_FRAMES}
             if len(self._cands) > MAX_CANDIDATES:
