@@ -151,6 +151,7 @@ numbered 3.18 here. New sections: `python tools/plan_section.py new`
 | [3.143](3.143-soak-find-rate.md) | The live find rate on the board, 10/19 against the sweep's 39/40 (3.135.C (d)) |
 | [3.144](3.144-lidar-stale-forward.md) | Forward moves refused on a stale lidar scan (3.135.B F9) |
 | [3.145](3.145-nav2-goal-outlives-brain.md) | A nav2 goal outlives a dead or hung brain (3.135.B F6g, F7g) |
+| [3.146](3.146-ros-death-stop.md) | A dead ROS container: the stop, and ROS named (3.135.B F4) |
 | [3.147](3.147-verb-outlives-dead-brain.md) | A FORWARD verb outlives a dead brain (3.135.B F6) |
 | [3.148](3.148-tiered-wedge-without-cloud.md) | A tiered mission with no cloud wedges at a jamb and ends blocked (3.135.B F11, F12) |
 | [3.149](3.149-claude-md-slim.md) | CLAUDE.md slimmed: section 3b to status lines, history to the archive |
@@ -229,6 +230,7 @@ numbered 3.18 here. New sections: `python tools/plan_section.py new`
 | [3.223](3.223-gimbal-servo-reads.md) | The board drives the pan-tilt servos but never reads them |
 | [3.224](3.224-reverse-retrace.md) | Reverse along the Rover's own track: backing out over ground it just drove |
 | [3.225](3.225-battery-sag-reserve.md) | The home trip's battery prediction reads motor sag as drain |
+| [3.226](3.226-twin-live-telemetry.md) | The twin's Drive page shows live system data: battery, Wi-Fi command loss, refusals, the trip-home estimate, retrace room |
 | [3.227](3.227-explore-real-detections.md) | Explore sees the target on real frames |
 | [3.228](3.228-trip-home-fails.md) | The trip home and frontier goals fail on the Rover: why |
 | [3.229](3.229-brain-self-box.md) | The brain's safety check gets the body's self box |
