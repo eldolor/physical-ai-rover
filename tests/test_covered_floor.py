@@ -21,7 +21,8 @@ import robot.server as server
 from robot import retrace
 from robot.retrace import (COVER_INSET_CM, LINE_UP_MAX_DEG, RETRACE_MAX_CM, RETRACE_WINDOW_S,
                            RetraceTrack)
-from robot.safety import FOOTPRINT_LENGTH_M, FOOTPRINT_WIDTH_M, SafetyController, SafetyViolation
+from robot.safety import (FOOTPRINT_LENGTH_M, FOOTPRINT_WIDTH_M, PIVOT_LOOKAHEAD_S, SafetyController,
+                          SafetyViolation)
 from sim.grid_world import GridWorld
 from sim.mock_robot import MockRobot, WHEEL_RADIUS_M
 from tests import covered_floor_sweep as cs
@@ -385,15 +386,15 @@ def test_turn_scrub_neither_uses_up_nor_renews_the_cap():
         s -= 0.01
         t += 0.05
         track2.update(t, s, 0.0)
-    for k in range(10):                     # a slow forward arc of 4 cm: not yet RENEW_M
+    for k in range(40):                     # a slow forward arc of 16 cm: not yet RENEW_M
         s += 0.004
         t += 0.05
         track2.update(t, s, float(k + 1))
-    assert track2._backed_m == pytest.approx(0.46, abs=1e-6)
-    for k in range(10):                     # 4 cm more: past RENEW_M, a new back-out
+    assert track2._backed_m == pytest.approx(0.34, abs=1e-6)
+    for k in range(20):                     # 8 cm more: past RENEW_M, a new back-out
         s += 0.004
         t += 0.05
-        track2.update(t, s, float(k + 11))
+        track2.update(t, s, float(k + 41))
     assert track2._backed_m == 0.0
 
 
@@ -405,12 +406,11 @@ def test_a_clamped_corrective_line_up_is_skipped_and_the_reverse_runs(monkeypatc
     turns = iter([-25.0, -2.0])
     monkeypatch.setattr(safety, "_line_up_turn", lambda need: next(turns, None))
     rooms = iter([(5.0, "retrace"), (24.0, "retrace")])
-    real_rc = safety.reverse_clearance
     monkeypatch.setattr(safety, "reverse_clearance", lambda: next(rooms, None) or (24.0, "retrace"))
     real_ps = safety.pivot_scale
 
     def clamp_small(omega, scan=None):
-        if abs(math.degrees(omega * 0.05)) < 5.0:
+        if abs(math.degrees(omega * PIVOT_LOOKAHEAD_S)) < 5.0 and len(calls) > 1:
             return 0.0, "clamped (test)"
         return real_ps(omega, scan)
 
@@ -423,7 +423,6 @@ def test_a_clamped_corrective_line_up_is_skipped_and_the_reverse_runs(monkeypatc
     safety.check_and_execute("REVERSE", speed=50, duration=0.5, line_up=True)
     assert calls == [False, True]
     assert math.hypot(world.x - x, world.y - y) * fs.CELL_CM > 1.0
-    del real_rc
 
 
 @pytest.mark.parametrize("when", ["before", "during"])
@@ -448,18 +447,19 @@ def test_a_stop_around_the_line_up_runs_no_reverse_and_raises_nothing(when):
         out = safety.check_and_execute("REVERSE", speed=50, duration=1.0, line_up=True)
     finally:
         VERB_STOP_BASELINE.reset(token)
-    assert out.get("stopped_short") == "stopped" and (world.x, world.y) == (x, y)
+    assert out.get("stopped_short") == "stopped" and out.get("moved_m") == 0.0
+    assert (world.x, world.y) == (x, y)
 
 
 def test_the_cap_renews_after_a_real_forward_and_never_wears_down():
     track = RetraceTrack()
     t, s = _straight(track, 100)
-    for _ in range(10):                     # back 20, turn, forward 15: ten times
+    for _ in range(10):                     # back 20, turn, forward 25: ten times
         for _ in range(20):
             s -= 0.01
             t += 0.05
             track.update(t, s, 0.0)
-        for _ in range(15):
+        for _ in range(25):
             s += 0.01
             t += 0.05
             track.update(t, s, 0.0)
@@ -556,3 +556,19 @@ def test_criterion_5_an_explore_escape_through_the_runner_backs_out(monkeypatch)
     assert seen and seen[0] == ("REVERSE", None), seen
     assert back >= cs.BACK_MIN_CM, (back, seen)
     assert abs(turned) >= 10.0, turned
+
+
+def test_a_stop_before_a_refused_line_up_reads_as_stopped():
+    world, robot, safety = _turned_in_corner()
+    real = safety._check_and_execute
+
+    def turn(action, need, line_up=False, **kw):
+        if action in ("LEFT", "RIGHT"):
+            robot.stop()                    # a person's
+            robot.stop()                    # the refusal's own
+            raise SafetyViolation("Blocked RIGHT: stopped after 0.3deg")
+        return real(action, need, line_up=line_up, **kw)
+
+    safety._check_and_execute = turn
+    out = safety.check_and_execute("REVERSE", speed=50, duration=1.0, line_up=True)
+    assert out.get("stopped_short") == "stopped"

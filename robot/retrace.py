@@ -39,9 +39,11 @@ JUMP_M = 0.5
 # 20 times a second); a heading change of a degree still records one.
 MIN_STEP_M = 0.005
 # 3.248: driving forward this far from the lowest wheel travel of a back-out
-# ends it, and the next back-out gets the full cap again. Far above a
-# turn's scrub, below any real move.
-RENEW_M = 0.05
+# ends it, and the next back-out gets the full cap again. Above explore's
+# escape creep (about 10 cm: CREEP_SPEED for NUDGE_S), so a reverse, creep,
+# reverse cycle stays one back-out (review); far above a turn's scrub;
+# below a goal's drive, so a long mission never wears the cap down.
+RENEW_M = 0.20
 MAX_SAMPLES = 2000
 # Motion seen across a gap longer than this was not watched (review: the
 # fallback controller's track across a ROS spell, the brain's sparse asks,

@@ -1261,15 +1261,21 @@ class SafetyController:
         try:
             result = self._check_and_execute(verb, None, angle=angle)
         except SafetyViolation as e:
-            return f"line-up {verb} {angle} deg refused ({e})", None
+            # The refusal stops the robot itself (one stop). Past that, a
+            # stop landed first -- a person's -- and cut the turn short: it
+            # reads as stopped, never as a veto (review).
+            if getattr(self.robot, "stop_count", stops0) - stops0 <= 1:
+                return f"line-up {verb} {angle} deg refused ({e})", None
+            result = None
         stopped = getattr(self.robot, "stop_count", stops0) != stops0
         if isinstance(result, dict) and result.get("superseded"):
             return f"line-up {verb} {angle} deg superseded", result
         if stopped:
             # Mid-turn or just after: the REVERSE never runs, and says so.
-            out = dict(result) if isinstance(result, dict) else {}
-            out.update({"stopped_short": "stopped",
-                        "reason": "stop() was called during the REVERSE's line-up turn"})
+            turned = result.get("turned_deg") if isinstance(result, dict) else None
+            out = {"action": "reverse", "moved_m": 0.0, "stopped_short": "stopped",
+                   "reason": "stop() was called during the REVERSE's line-up turn",
+                   "line_up_turned_deg": turned}
             return f"line-up {verb} {angle} deg cut short", out
         logger.info("REVERSE lined up: %s %d deg onto the floor it covered", verb, angle)
         return f"lined up {verb} {angle} deg", None
