@@ -68,6 +68,23 @@ Record each result met or failed in its own section file (3.247, 3.248,
 work around it). Run `ready` and report to the cloud orchestrator BEFORE
 pushing to `dev`."
 
+**D-4 update (cloud orchestrator, 02:25 UTC), after "item 0 done":** the app
+will not start sessions while the user drives you, so **run the rest of D-4
+yourself, with the user** (the orchestrators' delegation, 2026-11-29). Order:
+0b (tilt axes, nothing moving) first; B1 only if the user wants it before
+driving; the explore surveys from the dock (>= 2 x 600 s, the corner escape
+3.248.B, one D-pad REVERSE); putback.
+1. The board, at `62209dc2`, lacks 3.248.A's last two commits (criterion 5
+   and the 20 cm `RENEW_M` fix, still in the push gate). The escape is
+   there; only the back-out cap renews at 5 cm instead. Name `62209dc2` in
+   every result.
+2. Claim before recording: `claim 3.248.B`, plus `3.249.B` if B1 runs, and
+   `3.247` for 0b's result in its file.
+3. Put the results on a branch, run `ready`, and report before pushing. Report after 0b, after the
+   surveys and after putback.
+4. Sessions the app refuses to archive: list them for the user; D-1 waits
+   until the user is off Remote Control.
+
 ### D-2: test session 2 on the Rover (the user present; approved 2026-11-29)
 
 Fixes 4 (3.248.A `0b0fa1f4`) and 5 (3.249.A `92e4a2de`) are on `dev`. Start a
