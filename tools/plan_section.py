@@ -608,7 +608,10 @@ def run_timing_pass(py: str, root: str) -> bool:
                 return True
             with open(out) as f:
                 failed = [line.strip() for line in f if line.strip()]
-            if not failed:          # interrupted, or pytest itself broke: no retry
+            # Only exit 1 (tests failed) is retried: an interrupted or broken
+            # run (2-4) may have left most tests unrun after its first failure.
+            if rc != 1 or not failed:
+                print(f"timing pass: pytest exited {rc}; not retried", flush=True)
                 return False
             again = _load()
             print(f"timing pass: {len(failed)} failed (load {before}, now {again}); "
@@ -636,6 +639,15 @@ def run_tests(root: str, full: bool) -> bool:
     dl = _desktop_lock()
     py = venv_python(root)
     try:
+        if not full and os.environ.get("PICAR_HEAVY_LOCK") != "0":
+            # The timing pass needs the lock exclusive: under a shared hold
+            # of a parent's that raises Nested -- say so now, not after the
+            # fast tier has run.
+            d = dl.lock_dir()
+            os.makedirs(d, exist_ok=True)
+            path = os.path.join(d, dl.LOCK)
+            open(path, "a").close()
+            dl.inherited("exclusive", path)
         if full:
             with dl.held("exclusive", f"plan_section full suite in {root}", queue=True) as seen:
                 return _pytest(py, root, ["tests/"], seen) == 0

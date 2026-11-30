@@ -165,8 +165,11 @@ def test_a_second_failure_fails_the_gate_and_is_recorded(gate, capsys):
     assert "RETRIED" not in capsys.readouterr().out
 
 
-def test_a_broken_or_interrupted_pass_is_not_retried(gate):
-    gate.script += [(0, []), (2, [])]                       # 2: interrupted, nothing named
+@pytest.mark.parametrize("rc", [2, 3, 4])
+def test_a_broken_or_interrupted_pass_is_not_retried(gate, rc):
+    """Thermos: a run killed after one failure names that failure but left
+    the rest unrun; retrying the one would pass a gate most tests never saw."""
+    gate.script += [(0, []), (rc, ["tests/t.py::test_a"])]
     assert not ps.run_tests(ROOT, full=False)
     assert len(gate.runs) == 2 and not gate.log.exists()
 
@@ -189,11 +192,13 @@ def test_under_a_shared_hold_the_timing_pass_refuses(tmp_path, monkeypatch):
     pass, rather than time the tests beside load."""
     monkeypatch.setenv("PICAR_DESKTOP_LOCK_DIR", str(tmp_path))
     monkeypatch.delenv("PICAR_HEAVY_LOCK", raising=False)
-    monkeypatch.setattr(ps, "_pytest", lambda py, root, args, seen, extra_env=None: 0)
+    ran = []
+    monkeypatch.setattr(ps, "_pytest", lambda py, root, args, seen, extra_env=None: ran.append(args) or 0)
     h = desktop_lock.acquire("shared", "test parent")
     try:
         monkeypatch.setenv(desktop_lock.ENV, desktop_lock.token("shared"))
         with pytest.raises(SystemExit, match="desktop lock"):
             ps.run_tests(ROOT, full=False)
+        assert ran == [], "refused only after the fast tier had run"
     finally:
         h.release()
