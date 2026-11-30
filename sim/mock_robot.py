@@ -144,6 +144,30 @@ FLOOR_BAND_RAYS_PER_COL = 1
 FLOOR_BAND_ORIGIN_X_CM = 6.5
 FLOOR_BAND_MIN_CM = 20.0
 FLOOR_BAND_MAX_CM = 150.0
+# 3.252: SIM_DEPTH_PHANTOM="<share>[,<near_cm>,<far_cm>]" adds the Rover's
+# near-field garbage (D-4, 2026-11-30: things read 20-23 cm from the OAK-D's
+# lens on open floor): each frame, each band column, with probability
+# `share`, reads a thing at a range drawn in [near, far] (default 20-23.5),
+# riding with the body. A real thing nearer in that column wins. Its own
+# seeded stream, so the rest of the sim repeats with it on. Unset: no change.
+PHANTOM_NEAR_CM, PHANTOM_FAR_CM = 20.0, 23.5
+
+
+def phantom_setting(raw: Optional[str]) -> Optional[tuple]:
+    """(share, near_cm, far_cm) from SIM_DEPTH_PHANTOM, or None when unset
+    or 0. A value it cannot read is refused, never guessed."""
+    if raw is None or not raw.strip():
+        return None
+    try:
+        parts = [float(v) for v in raw.split(",")]
+        share, near, far = (parts + [PHANTOM_NEAR_CM, PHANTOM_FAR_CM])[:3] if len(parts) in (1, 3) \
+            else (math.nan,) * 3
+    except ValueError:
+        share = near = far = math.nan
+    if not (0.0 <= share <= 1.0 and FLOOR_BAND_MIN_CM <= near <= far <= FLOOR_BAND_MAX_CM):
+        raise ValueError(f"SIM_DEPTH_PHANTOM {raw!r}: '<share 0-1>[,<near_cm>,<far_cm>]' "
+                         f"with {FLOOR_BAND_MIN_CM:g} <= near <= far <= {FLOOR_BAND_MAX_CM:g}")
+    return (share, near, far) if share > 0 else None
 # 3.159's drop block: the same camera (lens, field, columns), floor seen
 # from its MinZ out to 1 m -- the grazing floor's reach is step C's to
 # measure on the car (D4).
@@ -930,9 +954,27 @@ class MockRobot(RobotInterface):
             else:
                 zones.append({"status": interface.ZONE_RANGE, "distance_cm": round(reading, 1),
                               "bearing_deg": round(math.degrees(rel), 3) + 0.0})   # never -0.0 (ARM)
+        phantom = phantom_setting(os.environ.get("SIM_DEPTH_PHANTOM"))
+        if phantom is not None:
+            self._add_phantoms(zones, cols, *phantom)
         return {"cols": cols, "fov_deg": FLOOR_BAND_FOV_DEG, "pan_deg": 0.0,
                 "origin_x_cm": FLOOR_BAND_ORIGIN_X_CM, "min_range_cm": FLOOR_BAND_MIN_CM, "max_range_cm": FLOOR_BAND_MAX_CM,
                 "zones": zones}
+
+    def _add_phantoms(self, zones: list, cols: int, share: float, near: float, far: float) -> None:
+        """3.252: the Rover's near-field garbage, on its own seeded stream."""
+        rng = getattr(self, "_phantom_rng", None)
+        if rng is None:
+            import random
+            rng = self._phantom_rng = random.Random(3252)
+        for i in range(cols):
+            hit, d = rng.random() < share, rng.uniform(near, far)
+            z = zones[i]
+            if not hit or (z["status"] == interface.ZONE_RANGE and z["distance_cm"] <= d):
+                continue
+            bearing = -FLOOR_BAND_FOV_DEG / 2 + FLOOR_BAND_FOV_DEG * (i + 0.5) / cols
+            zones[i] = {"status": interface.ZONE_RANGE, "distance_cm": round(d, 1),
+                        "bearing_deg": round(bearing, 3) + 0.0}
 
     def _drop_sensor_model(self):
         """S5's sensor model for the drop block, on its own seeded stream

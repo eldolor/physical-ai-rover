@@ -144,6 +144,14 @@ OPEN_ANGLES = (90, 45, 20, 10, 5)
 # and a nudge included (both bodies' `verb_plan`).
 HAZARD_MARGIN_M = 0.15            # a listed point may sit anywhere in its thing's zone (val:4: 15 cm off)
 HAZARD_STEP_DEG = 5.0
+# 3.252: a body cannot overlap a real obstacle. A low thing whose point lies
+# this far inside the chassis outline is not there (a phantom of the sensor's,
+# or a flat thing the robot is already on): it is never marked, and a live
+# one the chassis covers is dropped. The inset leaves a point at the bumper
+# to the pose's error. The camera's and the band's only: a drop or stairs
+# strip keeps its own rules (`DROP_TTL_S`).
+SELF_INSET_M = 0.03
+SWEPT_SOURCES = ("camera", "floor_band")
 HAZARD_STEP_M = 0.02
 VERB_STEP_M = 0.30
 # 3.44: a verb asked this slowly (0-100; 0.03 m/s = robot.safety.CREEP_M_S)
@@ -391,6 +399,8 @@ class ExploreAgent(MissionAgent):
         self._hazard_rev = None
         self.hazard_refusals = 0           # goals refused beside a hazard, apart from zone_refusals
         self.hazard_moves_refused = 0      # 3.237.E: own moves refused onto a known hazard
+        self.hazards_inside = 0            # 3.252: points refused inside the chassis outline
+        self.hazards_swept = 0             # 3.252: live hazards dropped under the chassis
         self._hazard_failed = False
         self._hazard_blind = False
         # 3.239: a real camera's eye (brain/floor_eye.py), set by MissionRunner
@@ -1011,6 +1021,14 @@ class ExploreAgent(MissionAgent):
             self._hazard_map = pose.get("map_id")
         if pose.get("usable"):
             try:
+                body = _chassis(pose["x_m"], pose["y_m"], pose["heading_deg"])
+                # 3.252: what the chassis now covers was not there to hit.
+                swept = self.hazards.drop_where(
+                    lambda hx, hy, src: (src is None or src in SWEPT_SOURCES)
+                    and self._under_body(hx, hy, body))
+                if swept:
+                    self.hazards_swept += len(swept)
+                    self._event("hazards_swept", ids=swept[:16], n=len(swept))
                 want_stairs = self.stairs is not None
                 if "camera" in self.hazard_sources or want_stairs:
                     # The target is never its own hazard (review: a find for
@@ -1033,6 +1051,9 @@ class ExploreAgent(MissionAgent):
                         self._event("hazard_camera_blind", sight_from=self.sight_from)
                     for label, x, y in hazards_mod.detection_points(seen, pose, self._pan(),
                                                                     classes):
+                        if self._under_body(x, y, body):
+                            self.hazards_inside += 1
+                            continue
                         if self.hazards.add(x, y, now, "camera", label):
                             new.append(("camera", label, x, y))
                     if want_stairs:
@@ -1047,6 +1068,9 @@ class ExploreAgent(MissionAgent):
                     scan = (self.robot.get_scan(max_range_m=hazards_mod.SCAN_HINT_M)
                             if band else None)
                     for x, y in hazards_mod.band_points(band, scan, pose):
+                        if self._under_body(x, y, body):
+                            self.hazards_inside += 1
+                            continue
                         if self.hazards.add(x, y, now, "floor_band", confirm=True):
                             new.append(("floor_band", "", x, y))
             except Exception as exc:  # noqa: BLE001 -- steering only: no mark this tick
@@ -1074,6 +1098,11 @@ class ExploreAgent(MissionAgent):
             # expiry, and a disc held back over the robot is drawn once the
             # robot has moved off it.
             self._tell_nav(now)
+
+    @staticmethod
+    def _under_body(x: float, y: float, body: tuple) -> bool:
+        """3.252: (x, y) lies more than SELF_INSET_M inside the outline."""
+        return _point_gap((x, y), body) < -SELF_INSET_M
 
     def _update_drops(self, now: float) -> None:
         """3.249: the depth camera's drop evidence, confirmed from a second
@@ -3092,6 +3121,9 @@ class ExploreAgent(MissionAgent):
                     for k in range(1, n + 1)]
         here = _chassis(x, y, h)
         for z in boxes:
+            if z.get("source") in SWEPT_SOURCES and self._under_body(
+                    (z["x0"] + z["x1"]) / 2.0, (z["y0"] + z["y1"]) / 2.0, here):
+                continue                       # 3.252: under the body, so not there
             # The zone's centre is the low thing's place, its half-width its
             # reach: the chassis may come no nearer than half + margin, nor
             # nearer than it is.

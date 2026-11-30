@@ -67,6 +67,17 @@ NAV_RESEND_S = 30.0        # the live set is posted again this often, changed or
 # is posted at this and kept alive by the resend.
 NAV_MAX_TTL_S = 600.0
 SCAN_HINT_M = 2.0          # explore asks for a scan this far: the band reaches 1.5 m
+# 3.252: a band zone nearer the lens than this marks no hazard (the veto,
+# `robot/safety.py` `floor_clearance()`, still reads it from 20 cm). On the
+# Rover the OAK-D's bottom image row meets the floor 22.5 cm out on the
+# centre column and 27.8 at the field's edges (`DepthGeometry`, the D-4
+# mount 13.6 cm / 2.3 deg), and that is where it read things on open floor
+# at D-4 (2026-11-30; 3.249 B1's evidence from 22.9 cm in every frame):
+# hazards that rode with the body, were confirmed from one spot, and lay
+# under the chassis once it drove on. 35 leaves out the bottom ~9 deg of
+# the image on the centre column. A real low thing is marked as it is
+# approached, seen past this first.
+BAND_NEAR_CM = 35.0
 ID_PREFIX = "hazard-"
 # 3.249: a drop is confirmed by evidence within DROP_LINK_M of it from a
 # robot position DROP_BASE_M from where it was first seen (robot/drop_guard.py
@@ -125,10 +136,12 @@ def _scan_range_at(scan: dict, bearing_deg: float) -> float:
     return out
 
 
-def band_points(band: Optional[dict], scan: Optional[dict], pose: dict) -> list:
+def band_points(band: Optional[dict], scan: Optional[dict], pose: dict,
+                near_cm: float = BAND_NEAR_CM) -> list:
     """(x, y) for each floor-band zone with a range that the lidar sees past:
     under the lidar's plane. No band, or no usable scan to tell low from
-    tall, marks nothing."""
+    tall, marks nothing; nor does a zone nearer the lens than `near_cm`
+    (3.252)."""
     if not isinstance(band, dict) or not isinstance(scan, dict) or not scan.get("usable"):
         return []
     ahead = float(band.get("origin_x_cm") or 0.0) / 100.0
@@ -143,6 +156,8 @@ def band_points(band: Optional[dict], scan: Optional[dict], pose: dict) -> list:
     for i, z in enumerate(zones):
         if z.get("status") != "range" or z.get("distance_cm") is None:
             continue                      # unusable or nothing in reach: never a mark (M3)
+        if float(z["distance_cm"]) < near_cm:
+            continue                      # 3.252: the near field marks nothing
         b = z.get("bearing_deg")
         if b is None:
             if not cols:
@@ -286,6 +301,17 @@ class HazardList:
         self.added[source] = self.added.get(source, 0) + 1
         self.rev += 1
         return True
+
+    def drop_where(self, keep_out) -> list:
+        """3.252: remove each live hazard for which `keep_out(x, y, source)`
+        is true, and each pending point for which `keep_out(x, y, None)` is;
+        the removed hazards' ids (the set changed: `rev` moves)."""
+        gone = [h for h in self._items if keep_out(h[1], h[2], h[4])]
+        if gone:
+            self._items = [h for h in self._items if h not in gone]
+            self.rev += 1
+        self._pending = [p for p in self._pending if not keep_out(p[0], p[1], None)]
+        return [h[0] for h in gone]
 
     def zones(self, now: float) -> list:
         self._expire(now)
