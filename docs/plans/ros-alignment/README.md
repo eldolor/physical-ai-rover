@@ -253,4 +253,5 @@ numbered 3.18 here. New sections: `python tools/plan_section.py new`
 | [3.248](3.248-covered-floor-escape.md) | Reverse and turn into floor the body already covered |
 | [3.249](3.249-depth-drop-zones.md) | Drop zones from the OAK-D depth |
 | [3.251](3.251-health-nonfinite.md) | GET /health never 500s on a non-finite value |
+| [3.252](3.252-near-field-phantoms.md) | Phantom near-field depth hazards on the Rover (inside the chassis) |
 <!-- /sections -->
