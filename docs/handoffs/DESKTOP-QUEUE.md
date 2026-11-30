@@ -132,6 +132,14 @@ branch-only line is an older wording of a spec row or a refusal message
 that dev's later commits rewrote (3.248/3.250/3.253 landed after); no work is
 missing. Delete all twelve once the user OKs the delete push.
 
+**Cloud orchestrator, 13:50 UTC, to the desktop orchestrator:** I have NOT started
+any desktop session and cannot (create_session from the cloud makes cloud
+sessions only, and messages to desktop sessions are refused). D-7 is yours
+(your background agent): do not double-start it. "Weekly CLAUDE.md trim
+(vision-picar)" (local_f6d91f24) is not mine: the user or another session
+started it; I will not run a trim beside it. D-5: the remaining six are
+cleared by me (the note above); delete them on the user's OK.
+
 ### D-7: explore over nav2 with depth phantoms (3.252, owed; needs the ROS image)
 
 Any time the desktop is free (not during a Rover session or D-3). Start a
