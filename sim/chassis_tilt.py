@@ -56,7 +56,9 @@ CELL_DROP = "v"
 DROP_DEPTH_M = 0.20
 SUBSTEP_S = 0.002
 # The board's PID ramps the wheels; the ideal sim body changes speed in one
-# step. The chassis is driven by the body's acceleration clamped to this
+# step. The chassis' own speed ramps toward the body's at this (3.261), and
+# `MockRobot` reports that ramped speed as the wheels' to the attitude
+# estimator, so the IMU and the wheels describe one motion
 # [PLACEHOLDER: the board's ramp, with 6.9 (d)'s braking].
 DRIVE_ACCEL_MAX_M_S2 = 1.0
 # How far round the body the floor is looked at to decide it is flat.
@@ -227,7 +229,7 @@ class ChassisTilt:
         self.wr = 0.0
         self.az = 0.0                     # last vertical acceleration of the CoM
         self.a_fwd = 0.0                  # the drive's acceleration, m/s^2
-        self._v = None                    # last forward speed seen
+        self._v = 0.0                     # its own forward speed: a body starts at rest
         self.belly_load = 0.0
         self.wheels_down = 6
         self.fallen = False
@@ -263,12 +265,21 @@ class ChassisTilt:
         `theta`, driving at `speed_m_s` (forward +)."""
         if dt <= 0:
             return
-        if self._v is None:
+        # 3.261: the chassis' own speed ramps toward the body's at no more
+        # than DRIVE_ACCEL_MAX_M_S2, as the board's wheels do, so a step is
+        # felt whole (spread over |dv| / limit s), never one clamped tick
+        # with the rest dropped. A change within the limit lands this step
+        # exactly (the 3.247 sweep's car ramps under it: unchanged there).
+        dv = speed_m_s - self._v
+        reach = DRIVE_ACCEL_MAX_M_S2 * dt
+        if abs(dv) <= reach:
+            self.a_fwd = dv / dt
             self._v = speed_m_s
-        a = (speed_m_s - self._v) / dt
-        self._v = speed_m_s
-        self.a_fwd = max(-DRIVE_ACCEL_MAX_M_S2, min(DRIVE_ACCEL_MAX_M_S2, a))
+        else:
+            self.a_fwd = math.copysign(DRIVE_ACCEL_MAX_M_S2, dv)
+            self._v += math.copysign(reach, dv)
         if self.fallen:
+            self._v, self.a_fwd = speed_m_s, 0.0
             return                  # past FALLEN_RAD: off the edge, nothing left to model
         flat = terrain.flat_near(x, y)
         if flat and self.a_fwd == 0.0 and self._settled():
@@ -277,6 +288,12 @@ class ChassisTilt:
         h = dt / n
         for _ in range(n):
             self._substep(h, terrain, x, y, theta, flat)
+
+    @property
+    def speed_m_s(self) -> float:
+        """The chassis' own (ramped) forward speed, m/s: what the board's
+        wheels would report (3.261). A body starts at rest."""
+        return self._v
 
     def _rest(self) -> tuple:
         p = self.p

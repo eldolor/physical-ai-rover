@@ -340,7 +340,9 @@ class MockRobot(RobotInterface):
         w = self.world
         self.chassis.step(dt, self._terrain, w.x * DEFAULT_CELL_M, w.y * DEFAULT_CELL_M,
                           w.theta, speed_m_s)
-        self._speed_m_s = speed_m_s
+        # 3.261: the wheels' reported speed is the chassis' ramped one, so
+        # the estimator subtracts the acceleration the IMU actually felt.
+        self._speed_m_s = self.chassis.speed_m_s
         self._imu_tick(w.sim_time + dt)
 
     def _imu_tick(self, now: float) -> None:

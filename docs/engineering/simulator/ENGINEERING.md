@@ -197,9 +197,22 @@ floor (the sweeps' truth).
   then a `K_STOP_N_M` stop; the belly is three rows of points every 1 cm at
   `K_BELLY_POINT_N_M`. Damping is on each contact's own vertical speed,
   never on the compression's change (a step in the floor is no speed). The
-  drive's acceleration, clamped to `DRIVE_ACCEL_MAX_M_S2` (the ideal body
-  changes speed in one step), pitches the chassis about its centre of mass.
+  drive's acceleration pitches the chassis about its centre of mass.
   Past `FALLEN_RAD` (60 deg) it has gone over and integration stops.
+* **The drive's ramp (3.261):** the body changes speed in one step; the
+  chassis keeps its own speed (`speed_m_s`) and moves it toward the body's at
+  no more than `DRIVE_ACCEL_MAX_M_S2` (1.0 m/s^2, `[PLACEHOLDER]` for the
+  board's ramp), so a step is felt whole over `|dv| / 1.0` s; a change within
+  the limit in one step lands exactly. `MockRobot._ride()` hands the
+  estimator that ramped speed as the wheels' reported speed, so the
+  accelerometer and the speed the host subtracts describe one motion (before
+  3.261 a step was one clamped tick against a whole windowed change: a nose
+  dip the chassis never had, enough to trip the tilt guard on a flat floor).
+  What stays inexact: the body's position, odometry and encoders still move
+  at the stepped speed (every pinned trajectory stands), a body stopped by a
+  wall is felt to brake at the ramp, and under `SIM_MOTOR_BOARD=fake` the
+  frames' `L`/`R` are the fake board's ideal PID (stepped) while the IMU
+  rides the ramp.
 * **The floor's height:** 0, `-DROP_DEPTH_M` (0.20 m) over a `v` cell, plus
   `world.bumps` strips (`add_bump()`, `add_doormat()`; `THRESHOLD` 2 cm x
   5 cm, `CABLE` 1 cm, a doormat 1.5 cm thick).
