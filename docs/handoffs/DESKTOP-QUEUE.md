@@ -204,6 +204,7 @@ with `git push origin --delete <branch>`; report the list deleted.
   Also `fix-3250-flake-tilt-applied` (backup; landed as `07c2f713`, 19:50 UTC).
   Also `plan/3.257-board-http-setpoint-record` (landed as `698fbcee`, 20:06 UTC).
   Also `plan/3.262-load-flakes-five` (landed as `27a5d1de`, 21:46 UTC).
+  Also `plan/3.260-d-wall-clamps` and `plan/3.260-d-wall-clamps-r` (landed as `acebf3ba`, 22:16 UTC).
 * **Rescue landed (`fc0c7670`, 19:31 UTC): delete these now too:**
   `plan/3.146-ros-death-stop`, `plan/3.226-twin-live-telemetry`,
   `plan/3.80-tiered-identity` (D9.json kept), `docs/3.207-f-env` (3 rows checked).
@@ -225,3 +226,13 @@ into `evaluations/nav2-cancel-3260/c6-logs/`, score with `stretches.py`, then
 `veto_stall` for each stretch over 3 s; S5 met; known map cells >= 9,257. Record met or
 FAILED in the section file, push to `dev` on the gate, report to the cloud orchestrator.
 After it lands, `plan/3.260-nav2-cancel-on-drop` on origin may be deleted (D-8).
+
+### D-10: 3.260.D -- D6, 3.252's live P arm re-run with walls counting toward nav2's veto run (needs Docker and the ROS image; no Rover)
+
+3.260.D landed on `dev` `acebf3ba`. From a checkout of current `dev`, claim 3.260.D and follow
+"Run-book: D6 on the desktop" in `docs/plans/ros-alignment/3.260-nav2-cancel-on-drop.md`
+(3.252's `live_p.py` under the EXCLUSIVE desktop lock, `PICAR_ROS_NETWORK=host`, your own
+image tag). Bars (written before): `floor_band` stretches <= 5 s, L1 met, coverage >= 0.517.
+Can share one image build with D-9 (both are 3.260); run them one after the other, never
+together. Record met or FAILED in the section file, push on the gate, report to the cloud
+orchestrator.
