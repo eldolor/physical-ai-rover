@@ -135,9 +135,10 @@ def test_http_answers_and_reports_health(tmp_path, monkeypatch):
         # `served` counts a request when its cancelled tail has drained,
         # behind the reply (3.262): wait for that, not for a clock.
         end = time.monotonic() + 10
-        while c.get("/health").json()["served"] < 1 and time.monotonic() < end:
+        while c.get("/health").json().get("served", 0) < 1 and time.monotonic() < end:
             time.sleep(0.02)
         h = c.get("/health").json()
+        assert h["served"] >= 1, "served never reached 1: the cancelled tail did not drain"
         assert h["alive"] and h["served"] == 1 and h["engines"] == "fake"
     assert deaths == []  # a shutdown we asked for is not a death
 

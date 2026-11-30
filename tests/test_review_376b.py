@@ -134,8 +134,17 @@ def test_the_lidar_reader_ends_on_a_hung_up_line(monkeypatch):
             lidar._running = False                     # end the spin the test is about
         return b""
 
-    monkeypatch.setattr(ld19.select, "select", lambda r, w, x, t=None: (r, [], []))
-    monkeypatch.setattr(ld19.os, "read", read)
+    real_read, real_select = os.read, select.select
+    mine = lidar._fd
+
+    def read_mine(fd, n):                              # other threads pass through (3.262)
+        return read(fd, n) if fd == mine else real_read(fd, n)
+
+    def sel(r, w, x, t=None):
+        return (r, [], []) if mine in r else real_select(r, w, x, t)
+
+    monkeypatch.setattr(ld19.select, "select", sel)
+    monkeypatch.setattr(ld19.os, "read", read_mine)
     lidar._reader()
     assert reads["n"] == 1, f"{reads['n']} empty reads -- the reader spun on a hung-up line"
     assert lidar.link_error
@@ -145,6 +154,7 @@ def test_the_board_reader_ends_on_a_hung_up_line(car, monkeypatch):
     robot, _ = car
     robot._running = False
     robot._reader_thread.join(2.0)
+    assert not robot._reader_thread.is_alive(), "the fixture's reader did not end"
     import robot.hardware_robot as hw
     reads = {"n": 0}
 
