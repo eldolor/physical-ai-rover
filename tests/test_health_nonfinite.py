@@ -107,7 +107,7 @@ def test_any_blocks_non_finite_value_reads_null_never_a_500(aged_app, caplog, mo
     assert sorted(warned) == sorted(
         f"/health: non-finite value at {p} answered as null (3.251)"
         for p in ("battery.v", "tilt.front_drop_cm", "lidar.speed_dps",
-                  "lidar.ranges[1]", "lidar.ranges[2][1]", "camera.age_s"))   # once each
+                  "lidar.ranges[]", "lidar.ranges[][]", "camera.age_s"))   # once each
 
 
 def test_finite_for_json_keeps_everything_else():
@@ -116,3 +116,16 @@ def test_finite_for_json_keeps_everything_else():
     assert server.finite_for_json(body, "", bad) == {**body, "g": [1, 2]}
     assert bad == []
     _strict(server.finite_for_json({"x": [math.inf, -math.inf, math.nan]}))
+    np = pytest.importorskip("numpy")
+    assert server.finite_for_json({"f32": np.float32("nan"), "f16": np.float16("inf"),
+                                   "i": np.int64(3)}) == {"f32": None, "f16": None, "i": 3}
+    ok = server.finite_for_json({"f32": np.float32(1.5)})["f32"]
+    assert ok == 1.5
+
+
+def test_the_tilt_clear_answer_is_never_a_500(aged_app):
+    aged_app.state.tilt_guard.status = lambda: {"state": "ok", "front_drop_cm": math.inf}
+    c = TestClient(aged_app, raise_server_exceptions=False)
+    r = c.post("/safety/tilt/clear", headers={"x-driver": "twin-dpad"})
+    assert r.status_code == 200, r.text[:300]
+    assert r.json()["tilt"]["front_drop_cm"] is None

@@ -125,9 +125,11 @@ a board: `fresh`, `age_s`, `stale_after_s`, `frames`, `board_reboots`,
 `env_label`. **Never a 500 for a non-finite number** (3.251): FastAPI encodes
 with `allow_nan=False`, so `health()` returns `finite_answer("/health", ...)`
 (`robot/server.py` `finite_for_json()`): every `inf`/`nan` in any block is
-answered as null, and the server warns once per process for each path
+answered as null (numpy's float32/float16 too), and the server warns once per
+process for each path, list indices folded to `[]`
 (`/health: non-finite value at <path> answered as null (3.251)`) so the source
-is still seen. `GET /world/nogo` is answered the same way. Found on the Rover
+is still seen. `GET /world/nogo` and `POST /safety/tilt/clear` are answered the
+same way. Found on the Rover
 (2026-11-30): the stairs guard's `pose_age_s: inf` made every `/health` a 500
 and the twin went dark. `sim_map` is `robot.world.map_name`, the name
 `sim/maps/__init__.py`'s `build_world()` stamps on the house it built, read
@@ -277,7 +279,7 @@ body but the plain in-process simulator, whose `POST /sim/house/random`
 | `tests/test_authority.py` (13), `tests/test_wheels_command.py` (8), `tests/test_goal_arbitration.py` (12), `tests/test_ros_fallback.py` (10), `tests/test_stop_cancels_goal.py` (13) | Arbitration, `/wheels`, goals and the ROS fallback through a real app |
 | `tests/test_health.py` (19) | `control/health.py`'s verdict rules over `/health`, including ROS down under `drive: ros` (handoff 4e); `room_label_source` described, never judged (3.70 S2) |
 | `tests/test_health_sim_map.py` (4) | `sim_map` names the house built, for `mode: sim` and `mode: hardware` with the fake board; null for teleop; unchanged by a later `SIM_MAP` |
-| `tests/test_health_nonfinite.py` (4) | 3.251: through the real app, a pose older than the stairs guard's wheel history (red on `dev` `e1eda9a7`: a 500) -- `/health` and `GET /world/nogo` answer 200 with `stairs.state: "stale"` and `pose_age_s: null`; the guard still counts it stale (`_good_at` stays -inf) and reads a finite age once a fresh pose places it; `inf`/`nan` planted in four blocks (battery, tilt, lidar with nested lists, camera) read null through the app's encoder, each path warned once; `finite_for_json()` leaves every other value as it was |
+| `tests/test_health_nonfinite.py` (5) | 3.251: through the real app, a pose older than the stairs guard's wheel history (red on `dev` `e1eda9a7`: a 500) -- `/health` and `GET /world/nogo` answer 200 with `stairs.state: "stale"` and `pose_age_s: null`; the guard still counts it stale (`_good_at` stays -inf) and reads a finite age once a fresh pose places it; `inf`/`nan` planted in four blocks (battery, tilt, lidar with nested lists, camera) read null through the app's encoder, each field warned once (indices folded); numpy float32/float16 non-finite read null; `POST /safety/tilt/clear` never a 500; `finite_for_json()` leaves every other value as it was |
 | `tests/test_ros_drive.py` (28) | Among the ROS wrapper's tests, a stop that returns in under 0.1 s against a hung bridge ([body engineering](../body/ENGINEERING.md)) |
 | `tests/test_r2_routes.py`, `tests/test_ros_goals.py` | `/wheels`, `/scan`, `/world/truth`, goal conversion |
 | `tests/test_bridge_keepalive.py` (7) | The bridge polls this server over kept-open connections (3.24 G1) |

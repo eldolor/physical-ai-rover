@@ -100,6 +100,7 @@ import os
 import subprocess
 import threading
 import math
+import numbers
 import time
 
 import httpx
@@ -404,8 +405,9 @@ def finite_for_json(obj, path: str = "", bad: Optional[list] = None):
     non-finite float as None, the path of each appended to `bad`. FastAPI
     encodes with `allow_nan=False`, so one `inf` in a description block made
     all of /health a 500 (the Rover, 2026-11-30: the twin went dark)."""
-    if isinstance(obj, float):
-        if math.isfinite(obj):
+    if isinstance(obj, numbers.Real) and not isinstance(obj, int):
+        # float, and numpy's float32/float16 (not float subclasses; review)
+        if math.isfinite(float(obj)):
             return obj
         if bad is not None:
             bad.append(path or "$")
@@ -423,10 +425,11 @@ _NONFINITE_LOGGED: set = set()
 
 def finite_answer(route: str, body: dict) -> dict:
     """`body` with non-finite numbers as null; each path warned once per
-    process (the twin polls /health), so the source is still seen."""
+    process (the twin polls /health), so the source is still seen. List
+    indices are folded to `[]`: one warning per field, not per element."""
     bad: list = []
     out = finite_for_json(body, "", bad)
-    for p in bad:
+    for p in dict.fromkeys(re.sub(r"\[\d+\]", "[]", b) for b in bad):
         if (route, p) not in _NONFINITE_LOGGED:
             _NONFINITE_LOGGED.add((route, p))
             logger.warning(f"{route}: non-finite value at {p} answered as null (3.251)")
@@ -2138,7 +2141,7 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
         out = tilt_guard.clear()
         if out["cleared"]:
             logger.warning(f"tilt guard cleared by {driver} (was {out['was']})")
-        return {**out, "tilt": tilt_guard.status()}
+        return finite_answer("/safety/tilt/clear", {**out, "tilt": tilt_guard.status()})
 
     @app.post(prefix + "/power/shutdown", dependencies=[Depends(require_shutdown_secret)])
     def power_shutdown(x_driver: str = Header(default="")):
