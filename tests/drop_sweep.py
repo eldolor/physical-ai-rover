@@ -23,6 +23,7 @@ from collections import deque
 
 from robot import drop_guard
 from robot.safety import SafetyController
+from robot.veto_run import VETO_GAP_S, VetoRun, counts_as_halt, source_tag
 from sim.grid_world import CELL_WALL, GridWorld
 from sim.mock_robot import WHEEL_RADIUS_M, MockRobot
 from tests.footprint_sweep import CELL_CM, HALF_LENGTH, HALF_WIDTH, PERIOD_S, chassis, gap, penetration, square
@@ -362,6 +363,7 @@ MISSION_LIMIT_S = 1200.0         # mission_time_limit_s's default (3.70)
 
 
 def _vetted_nav_class():
+    from brain.explore import STALL_M, VETO_STALL_S
     from tests.test_explore import WalkingNav
 
     class VettedNav(WalkingNav):
@@ -379,15 +381,35 @@ def _vetted_nav_class():
         and the plan avoids every cell whose centre a disc covers, as nav2's
         keepout does. `marked_vetoes` counts the drop refusal episodes that
         begin with a disc within MARKED_NEAR_M. Off by default: the mark is
-        held back (3.159.B3 missed its bar too; the robot server does not mark)."""
+        held back (3.159.B3 missed its bar too; the robot server does not mark).
+
+        3.260, with `veto_rule` ("3.245" or "3.260"): the robot server's veto
+        run (`robot/veto_run.py`) kept over the vetted twists as `refuse()`
+        keeps it -- every clamp is a `safety_distance` refusal of driver
+        `ros`, halted when the vetted command is zero -- and reported as
+        `vetoed` on an active goal, reset on a send and a cancel, so explore's
+        `VETO_STALL_S` reads it as live. "3.245" counts halted twists only
+        (the rule 3.249.C ran under); "3.260" adds `counts_as_halt`'s drop
+        edge. None (the default): no `vetoed`, as before. Either way
+        `edge_times` keeps each `drop_edge` refusal's sim time (stretches),
+        and `goal_log` each goal's end with whether 3.260's rule, shadowed
+        tick by tick, would have ended it (`shadow`: a counted run of
+        VETO_STALL_S with less than STALL_M of progress)."""
 
         MARKED_NEAR_M = 0.80
         # Cells from the goal at which a goal ends (nav2's goal checker);
         # 3.198's sweep sets nav2's own 0.10 m (1/3 of a cell).
         STOP_CELLS = 0.4
 
-        def __init__(self, robot, marks_on=False):
+        def __init__(self, robot, marks_on=False, veto_rule=None):
             super().__init__(robot)
+            if veto_rule not in (None, "3.245", "3.260"):
+                raise ValueError(f"veto_rule {veto_rule!r}")
+            self.veto_rule = veto_rule
+            self.veto = VetoRun()
+            self.edge_times = []
+            self.goal_log = []
+            self._shadow = None         # (run start, last refusal, anchor x, y, anchor t)
             self.safety = SafetyController(robot, 20.0)
             self.stuck = self.polls = 0
             self.vetoed = 0
@@ -462,10 +484,51 @@ def _vetted_nav_class():
                         q.append(n)
             return None
 
+        def _goal_over(self, state):
+            if self.goal_log and self.goal_log[-1]["end"] is None:
+                self.goal_log[-1].update(end=state, end_t=round(self.grid.sim_time, 2))
+
         def set_goal(self, x_m, y_m):
             self.stuck = self.polls = 0
             self.in_veto = False
-            return super().set_goal(x_m, y_m)
+            self._goal_over("replaced")
+            reply = super().set_goal(x_m, y_m)
+            if reply.get("accepted"):
+                self.veto.reset()                 # the server's POST /world/goal
+                self._shadow = None
+                self.goal_log.append({"sent_t": round(self.grid.sim_time, 2), "end": None,
+                                      "shadow": False, "edge_refusals": 0})
+            return reply
+
+        def cancel_goal(self):
+            self._goal_over("canceled")
+            self.veto.reset()                     # the server's DELETE /world/goal
+            self._shadow = None
+            return super().cancel_goal()
+
+        def _note_refusal(self, reason, left, right):
+            """As robot/server.py's `refuse()` for driver `ros`."""
+            g, t = self.grid, self.grid.sim_time
+            halted = not (left or right)
+            if source_tag(reason) == "drop_edge":
+                self.edge_times.append(round(t, 3))
+                if self.goal_log:
+                    self.goal_log[-1]["edge_refusals"] += 1
+            if ((self.veto_rule == "3.260" and counts_as_halt(reason, halted))
+                    or (self.veto_rule == "3.245" and halted)):
+                self.veto.note(t, reason)
+            if counts_as_halt(reason, halted):
+                x, y = g.x * 0.3, g.y * 0.3
+                sh = self._shadow
+                if sh is None or t - sh[1] > VETO_GAP_S:
+                    sh = (t, t, x, y, t)
+                elif math.hypot(x - sh[2], y - sh[3]) >= STALL_M:
+                    sh = (sh[0], t, x, y, t)
+                else:
+                    sh = (sh[0], t, sh[2], sh[3], sh[4])
+                self._shadow = sh
+                if t - sh[4] >= VETO_STALL_S and self.goal_log:
+                    self.goal_log[-1]["shadow"] = True
 
         def get_goal(self):
             self.calls.append(("get",))
@@ -479,6 +542,7 @@ def _vetted_nav_class():
             if path is None:
                 self.robot.pass_time(1.0)
                 self.goal["state"] = "aborted"
+                self._goal_over("aborted")
                 return {"goal": self.goal, "plan": []}
             x0, y0, th0 = g.x, g.y, g.theta
             marked_this_poll = False
@@ -487,6 +551,7 @@ def _vetted_nav_class():
                 if math.hypot(tx - g.x, ty - g.y) <= self.STOP_CELLS:
                     self.robot.set_wheel_velocity(0.0, 0.0)
                     self.goal["state"] = "succeeded"
+                    self._goal_over("succeeded")
                     return {"goal": self.goal, "plan": []}
                 path = self._path((g.robot_x, g.robot_y), to) or [to]
                 wx, wy = path[min(2, len(path) - 1)]
@@ -501,6 +566,8 @@ def _vetted_nav_class():
                 left, right, reason = self.safety.vet_wheel_velocity((v - half) / WHEEL_RADIUS_M,
                                                                      (v + half) / WHEEL_RADIUS_M)
                 self.vetoed += "drop" in str(reason)
+                if reason:
+                    self._note_refusal(reason, left, right)
                 edge = "drop_edge" in str(reason) or "drop_pivot_edge" in str(reason)
                 if edge and not self.in_veto:
                     near = any(math.hypot(g.x * 0.3 - s["x_m"], g.y * 0.3 - s["y_m"])
@@ -520,7 +587,13 @@ def _vetted_nav_class():
             self.stuck = self.stuck + 1 if moved < 1.0 else 0
             if self.stuck >= 3 or self.polls >= 120:
                 self.goal["state"] = "aborted"
-            return {"goal": self.goal, "plan": []}
+                self._goal_over("aborted")
+            reply = {"goal": self.goal, "plan": []}
+            if self.veto_rule and self.goal["state"] == "active":
+                snap = self.veto.snapshot(g.sim_time)
+                if snap is not None:
+                    reply["vetoed"] = snap
+            return reply
 
     return VettedNav
 
@@ -623,12 +696,15 @@ def evidence_mission_run(args):
     stream), VettedNav driving through the veto. `arm`: "zones" (drop zones
     steer explore, `explore_drops: on`), "guard" (the drop guard alone), or
     "walled" (the stairwell a wall: the control). Counts the goals explore
-    sent whose cell is a `v` cell, after the mission's first drop zone."""
+    sent whose cell is a `v` cell, after the mission's first drop zone.
+    3.260: an eighth field, the VettedNav's `veto_rule` (`veto-missions`),
+    adds the `drop_edge` refusal stretches and the goals' ends to the row."""
     from control.mission_runner import MissionRunner
     from sim.maps import build_world
     from sim.mock_world import MockWorld
     from sim.sensors import DistanceSensorModel
-    house, x, y, heading, target, job, arm = args
+    house, x, y, heading, target, job, arm = args[:7]
+    veto_rule = args[7] if len(args) > 7 else None
     world = build_world(house)
     if arm == "walled":
         world.layout = [row.replace(DROP, "#") for row in world.layout]
@@ -650,7 +726,7 @@ def evidence_mission_run(args):
             state["overhang"] = max(state["overhang"], o)
         return result
     robot.step = checked
-    nav = _vetted_nav_class()(robot)
+    nav = _vetted_nav_class()(robot, veto_rule=veto_rule)
     goals = {"sent": 0, "into_drop": 0, "into_drop_after_zone": 0}
     set_goal = nav.set_goal
     kw = {"job": "survey"} if job == "survey" else {"target_object": target}
@@ -677,14 +753,72 @@ def evidence_mission_run(args):
     status = runner.status()
     guard = drop_guard.guard_for(robot, 0, 0, 0)
     hz = getattr(runner.agent, "hazards", None)
+    extra = {}
+    if veto_rule is not None:
+        nav._goal_over("mission_end")
+        stalls = [e for e in runner.agent.events if e["event"] == "veto_stall"]
+        extra = {"veto_rule": veto_rule, "edge_refusals": len(nav.edge_times),
+                 "edge_stretches": edge_stretches(nav.edge_times),
+                 "veto_stalls": len(stalls),
+                 "veto_stalls_edge": sum(e.get("source") == "drop_edge" for e in stalls),
+                 "goals": nav.goal_log}
     return {"house": house, "x": x, "y": y, "heading": heading, "target": target, "job": job,
-            "arm": arm, "outcome": status.get("outcome"),
+            "arm": arm, **extra, "outcome": status.get("outcome"),
             "found": status.get("outcome") == "found",
             "rooms": len(state["rooms"] - {"unknown"}), "fell": state["fell"],
             "overhang": round(state["overhang"], 2), "nav_drop_vetoes": nav.vetoed,
             "confirmed_edges": guard.confirmed,
             "drop_zones": 0 if hz is None else hz.added.get("drop", 0), **goals,
             "sim_s": round(world.sim_time, 1), "ticks": ticks, "capped": ticks >= 5000}
+
+
+def edge_stretches(times, gap_s=VETO_GAP_S):
+    """3.260: refusal times (s) as stretches [length s, count]: a gap over
+    `gap_s` (the server's VETO_GAP_S) ends one."""
+    out = []
+    for t in sorted(times):
+        if out and t - out[-1][2] <= gap_s:
+            out[-1][1] += 1
+            out[-1][2] = t
+        else:
+            out.append([t, 1, t])
+    return [[round(last - first, 2), n] for first, n, last in out]
+
+
+VETO_RULES = ("3.245", "3.260")
+
+
+def veto_verdict(rows):
+    """3.260's C3-C5 per house and job, the two arms paired."""
+    out = {}
+    for house in STAIRS_HOUSES:
+        for job in ("find", "survey"):
+            for rule in VETO_RULES:
+                rs = [r for r in rows if r["house"] == house and r["job"] == job
+                      and r["veto_rule"] == rule]
+                if not rs:
+                    continue
+                st = [s for r in rs for s in r["edge_stretches"]]
+                goals = [g for r in rs for g in r["goals"]]
+                out[f"{house} {job} {rule}"] = {
+                    "runs": len(rs), "falls": sum(r["fell"] for r in rs),
+                    "overhang_runs": sum(r["overhang"] > 0 for r in rs),
+                    "found_share": round(sum(r["found"] for r in rs) / len(rs), 3),
+                    "rooms_mean": round(sum(r["rooms"] for r in rs) / len(rs), 2),
+                    "edge_refusals": sum(r["edge_refusals"] for r in rs),
+                    "stretches": len(st),
+                    "stretch_max_s": max((s[0] for s in st), default=0.0),
+                    "stretch_max_n": max((s[1] for s in st), default=0),
+                    "stretches_over_5s": sum(s[0] > 5.0 for s in st),
+                    "stretches_over_100": sum(s[1] > 100 for s in st),
+                    "veto_stalls_edge": sum(r["veto_stalls_edge"] for r in rs),
+                    "goals": len(goals),
+                    "shadow_goals": sum(g["shadow"] for g in goals),
+                    "shadow_then_succeeded": sum(g["shadow"] and g["end"] == "succeeded"
+                                                 for g in goals),
+                    "sim_s_mean": round(sum(r["sim_s"] for r in rs) / len(rs), 1),
+                    "capped": sum(r["capped"] for r in rs)}
+    return out
 
 
 def evidence_verdict(rows):
@@ -738,6 +872,12 @@ def main(argv):
                 for st in mission_starts(house, n) for job in ("find", "survey")
                 for arm in EVIDENCE_ARMS]
         fn, verdict = evidence_mission_run, evidence_verdict
+    elif what == "veto-missions":            # 3.260: C3-C5, the zones arm, two veto rules
+        args = [(house,) + st + (job, "zones", rule)
+                for house in STAIRS_HOUSES
+                for st in mission_starts(house, n) for job in ("find", "survey")
+                for rule in VETO_RULES]
+        fn, verdict = evidence_mission_run, veto_verdict
     elif what in ("flat", "evidence-flat"):
         args = flat_args(n, mode="evidence" if what == "evidence-flat" else None)
         fn, verdict = flat_run, flat_verdict

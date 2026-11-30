@@ -12,6 +12,11 @@ can say "refused for N s" and explore can give the goal up in seconds.
 
 Read-only bookkeeping: it vetoes nothing and moves nothing (rule 4). Pure
 and thread-safe: the wheel loop and request threads both refuse.
+
+3.260: which refusals extend the run is `counts_as_halt()`'s: a twist the
+vet stopped outright (3.245), or one whose translation was zeroed at a
+confirmed drop edge while its turn passed -- nav2 kept pressing a lip for
+20 s that way in 3.249.C's S5 and no refusal reached the run.
 """
 import re
 import threading
@@ -30,6 +35,27 @@ def source_tag(detail: str) -> Optional[str]:
     "scan_footprint". None when it has none."""
     m = _TAG.search((detail or "") + " ")
     return m.group(1) if m else None
+
+
+# 3.260: a translation refused at one of these counts as a halt even when the
+# twist's turn passes. Only a CONFIRMED edge: it is sticky, so the move stays
+# refused however the robot turns; `drop_seen` lapses and `drop_unseen` is
+# floor a turn may show, and walls keep 3.245's rule.
+EDGE_TAGS = ("drop_edge",)
+_TRANSLATION = re.compile(r"^\s*(forward|reverse) clamped:")
+
+
+def counts_as_halt(detail: str, halted: bool) -> bool:
+    """Does a `safety_distance` refusal of nav2's twist extend the veto run?
+    `halted`: the vetted command was zero (3.245). Otherwise only a clause
+    "forward|reverse clamped: ... (drop_edge)" -- the translation zeroed at a
+    confirmed edge, the turn let through (3.260)."""
+    if halted:
+        return True
+    for clause in (detail or "").split(";"):
+        if _TRANSLATION.match(clause) and source_tag(clause) in EDGE_TAGS:
+            return True
+    return False
 
 
 class VetoRun:
