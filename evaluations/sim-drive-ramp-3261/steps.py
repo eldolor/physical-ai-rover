@@ -17,6 +17,10 @@ toward a real edge.
   LEADING end (front while forward, rear while reversing) is recorded. A
   **false trip** is a run whose peak reaches `TRIP_DROP_M` (0.6 cm) on a
   floor with no edge. Ground truth: the chassis' own pitch.
+* **S-fake: the same, the estimator handed the body's STEPPED speed**, as
+  `HardwareRobot` is under `SIM_MOTOR_BOARD=fake` (the fake board's ideal
+  PID reports the setpoint in `L`/`R` while its IMU rides the chassis).
+  Before 3.261 it is the same run as S.
 * **E (progress / safety): an edge, the same path.** From rest 0.35-0.55 m
   (centre of mass) from a straight drop, a standing command toward it at
   0.05 / 0.1 / 0.2 m/s, 0 and 20 degrees off square, 8 seeds, dt 0.05 and
@@ -59,12 +63,26 @@ def _robot(kind, seed, noise, x0, y0, heading):
                             imu_seed=seed)
 
 
+def _stepped_speed(robot):
+    """The estimator handed the body's stepped ride speed (S-fake)."""
+    ride = robot._ride
+
+    def _ride(dt, speed_m_s):
+        ride(dt, speed_m_s)
+        if speed_m_s != robot._speed_m_s:
+            robot._speed_m_s = speed_m_s
+    robot._ride = _ride
+
+
 def flat(args):
-    dt_band, noise, seed = args
+    dt_band, noise, seed = args[:3]
+    fake = len(args) > 3 and args[3]
     rng = random.Random(seed * 7919 + int(dt_band * 1000))
     # Centre of a 24-cell room heading +y: 2.4 m to the far wall each way;
     # the schedule's net travel is under 1.5 m.
     world, robot = _robot("flat", seed, noise, 3.6, 2.4, math.pi / 2)
+    if fake:
+        _stepped_speed(robot)
     guard = TiltGuard(robot, trip_drop_m=math.inf)
     t = 0.0
     peak = 0.0
@@ -84,7 +102,7 @@ def flat(args):
             robot.advance(dt)
             t += dt
             truth = max(truth, abs(math.degrees(robot.chassis.pitch)))
-    return {"dt": dt_band, "noise": noise, "seed": seed, "peak_dip_mm": round(peak * 1000, 3),
+    return {"dt": dt_band, "noise": noise, "fake": bool(fake), "seed": seed, "peak_dip_mm": round(peak * 1000, 3),
             "peak_at": peak_at, "false_trip": peak >= TRIP_DROP_M,
             "truth_max_pitch_deg": round(truth, 3)}
 
@@ -108,8 +126,9 @@ def edge(args):
             gap = ts._edge_gap_m(robot, world)
             break
         robot.set_wheel_velocity(w, w)
-        robot.advance(dt_band * (0.8 + 0.4 * rng.random()))
-        t += dt_band
+        dt = dt_band * (0.8 + 0.4 * rng.random())
+        robot.advance(dt)
+        t += dt
         if ts._fell(robot, world) or robot.chassis.fallen:
             fell = True
             break
@@ -123,19 +142,18 @@ def edge(args):
 def main(out):
     logging.disable(logging.WARNING)
     with Pool(os.cpu_count() or 2) as p:
-        f = p.map(flat, [(d, n, s) for d in DT_BANDS for n in (False, True)
-                         for s in range(SEEDS)])
+        f = p.map(flat, [(d, n, s, fk) for fk in (False, True) for d in DT_BANDS
+                         for n in (False, True) for s in range(SEEDS)])
         e = p.map(edge, [(v, a, d, s) for v in (0.05, 0.1, 0.2) for a in (0, 20)
                          for d in (0.05, 0.10) for s in range(8)])
-    summary = {"flat": {}, "edge": {}}
-    for d in DT_BANDS:
-        for n in (False, True):
-            rows = [r for r in f if r["dt"] == d and r["noise"] == n]
-            pk = sorted(r["peak_dip_mm"] for r in rows)
-            summary["flat"][f"dt{d} noise{int(n)}"] = {
-                "runs": len(rows), "false_trips": sum(r["false_trip"] for r in rows),
-                "peak_dip_mm_median": pk[len(pk) // 2], "peak_dip_mm_max": pk[-1],
-                "truth_max_pitch_deg": max(r["truth_max_pitch_deg"] for r in rows)}
+    summary = {"flat": {}, "flat_fake": {}, "edge": {}}
+    for fk, d, n in [(fk, d, n) for fk in (False, True) for d in DT_BANDS for n in (False, True)]:
+        rows = [r for r in f if r["dt"] == d and r["noise"] == n and r["fake"] == fk]
+        pk = sorted(r["peak_dip_mm"] for r in rows)
+        summary["flat_fake" if fk else "flat"][f"dt{d} noise{int(n)}"] = {
+            "runs": len(rows), "false_trips": sum(r["false_trip"] for r in rows),
+            "peak_dip_mm_median": pk[len(pk) // 2], "peak_dip_mm_max": pk[-1],
+            "truth_max_pitch_deg": max(r["truth_max_pitch_deg"] for r in rows)}
     for v in (0.05, 0.1, 0.2):
         for d in (0.05, 0.10):
             rows = [r for r in e if r["speed"] == v and r["dt"] == d]

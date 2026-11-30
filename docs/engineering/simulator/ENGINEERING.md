@@ -202,8 +202,9 @@ floor (the sweeps' truth).
 * **The drive's ramp (3.261):** the body changes speed in one step; the
   chassis keeps its own speed (`speed_m_s`) and moves it toward the body's at
   no more than `DRIVE_ACCEL_MAX_M_S2` (1.0 m/s^2, `[PLACEHOLDER]` for the
-  board's ramp), so a step is felt whole over `|dv| / 1.0` s; a change within
-  the limit in one step lands exactly. `MockRobot._ride()` hands the
+  board's ramp), once per `step()` (one acceleration over its substeps), so a
+  step is felt whole over `|dv| / 1.0` s; a change within the limit in one
+  step lands exactly, its acceleration spread over that step. `MockRobot._ride()` hands the
   estimator that ramped speed as the wheels' reported speed, so the
   accelerometer and the speed the host subtracts describe one motion (before
   3.261 a step was one clamped tick against a whole windowed change: a nose
