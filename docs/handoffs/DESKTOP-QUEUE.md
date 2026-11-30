@@ -85,6 +85,16 @@ driving; the explore surveys from the dock (>= 2 x 600 s, the corner escape
 4. Sessions the app refuses to archive: list them for the user; D-1 waits
    until the user is off Remote Control.
 
+### D-5: delete five stale origin branches (all content on `dev`; rule 11)
+
+After D-4 ends (no rush): `git push origin --delete plan/3.246-photoreal-sim
+plan/3.249-depth-drop-zones plan/3.249-depth-drop-zones-rebased
+plan/3.248-covered-floor-escape plan/3.248-criterion-5`, after checking
+each with `git log origin/dev..origin/<branch>` (and `git cherry`) that
+nothing is missing; anything that is: keep it and report. Also delete the
+released claim markers for 3.246, 3.246.B, 3.248, 3.248.A, 3.249 if still
+there. Report to the cloud orchestrator. The cloud cannot delete branches.
+
 ### D-2: test session 2 on the Rover (the user present; approved 2026-11-29)
 
 Fixes 4 (3.248.A `0b0fa1f4`) and 5 (3.249.A `92e4a2de`) are on `dev`. Start a

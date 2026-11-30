@@ -173,7 +173,7 @@ board` lists open steps. **Whoever merges moves the section's line to
 * 3.228.C: session 2 recorded on `dev` d7c752e4: C1 not met, C2 FAILED. The user:
   lidar-only explore is not working; the depth and pan-tilt cameras are needed (3.237).
 * 3.244 stairs watch (off): H1-H5 wait on house frames; the speed-cap route is 3.250 (cloud worker).
-* 3.249.C: S5 over nav2 (desktop request D-3); 3.248.A criterion 5's MissionRunner half (its worker).
+* 3.249.C: S5 over nav2 (desktop request D-3).
 * Not built: `brain/planner.py`, a Stage 1 vision re-run on the lit renderer.
 
 **The Rover** (in hand; state: 3.140's log: L0 begun, nothing
