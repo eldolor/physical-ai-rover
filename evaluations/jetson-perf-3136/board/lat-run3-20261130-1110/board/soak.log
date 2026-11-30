@@ -1,0 +1,55 @@
+11:11:48 setup done; MemAvailable 1734 MB
+11:12:02 stack s001 up in procthor:val:0; MemAvailable 972 MB
+11:14:08 P7 s001 procthor:val:0/red backpack -> found, 1 verdict(s); 1/20
+11:14:24 stack s002 up in procthor:val:0; MemAvailable 1149 MB
+11:24:25 P7 s002 procthor:val:0/box -> found, 1 verdict(s); 2/20
+11:24:40 stack s003 up in procthor:val:3; MemAvailable 1585 MB
+11:25:46 P7 s003 procthor:val:3/box -> found, 1 verdict(s); 3/20
+11:26:00 stack s004 up in home_first_floor; MemAvailable 1665 MB
+11:29:11 P7 s004 home_first_floor/dining table -> found, 1 verdict(s); 4/20
+11:29:26 stack s005 up in procthor:val:0; MemAvailable 1545 MB
+11:31:58 P7 s005 procthor:val:0/dog bed -> found, 1 verdict(s); 5/20
+11:32:14 stack s006 up in procthor:val:3; MemAvailable 1492 MB
+11:42:14 P7 s006 procthor:val:3/red backpack -> found, 1 verdict(s); 6/20
+11:42:29 stack s007 up in procthor:val:0; MemAvailable 1575 MB
+11:44:29 P7 s007 procthor:val:0/red backpack -> found, 1 verdict(s); 7/20
+11:44:44 stack s008 up in procthor:val:0; MemAvailable 1568 MB
+11:46:54 P7 s008 procthor:val:0/box -> found, 1 verdict(s); 8/20
+11:47:09 stack s009 up in procthor:val:3; MemAvailable 1600 MB
+11:48:18 P7 s009 procthor:val:3/box -> found, 1 verdict(s); 9/20
+11:48:32 stack s010 up in home_first_floor; MemAvailable 1680 MB
+11:50:21 P7 s010 home_first_floor/dining table -> found, 1 verdict(s); 10/20
+11:50:36 stack s011 up in procthor:val:0; MemAvailable 1576 MB
+11:57:03 P7 s011 procthor:val:0/dog bed -> found, 1 verdict(s); 11/20
+11:57:18 stack s012 up in procthor:val:3; MemAvailable 1571 MB
+12:07:20 P7 s012 procthor:val:3/red backpack -> cancelled, 0 verdict(s); 11/20
+12:07:35 stack s013 up in procthor:val:0; MemAvailable 1568 MB
+12:11:27 P7 s013 procthor:val:0/red backpack -> found, 1 verdict(s); 12/20
+12:11:42 stack s014 up in procthor:val:0; MemAvailable 1586 MB
+12:21:12 P7 s014 procthor:val:0/box -> found, 1 verdict(s); 13/20
+12:21:28 stack s015 up in procthor:val:3; MemAvailable 1602 MB
+12:22:31 P7 s015 procthor:val:3/box -> found, 1 verdict(s); 14/20
+12:22:45 stack s016 up in home_first_floor; MemAvailable 1690 MB
+12:32:47 P7 s016 home_first_floor/dining table -> cancelled, 0 verdict(s); 14/20
+12:33:02 stack s017 up in procthor:val:0; MemAvailable 1593 MB
+12:43:04 P7 s017 procthor:val:0/dog bed -> cancelled, 0 verdict(s); 14/20
+12:43:19 stack s018 up in procthor:val:3; MemAvailable 1578 MB
+12:50:57 P7 s018 procthor:val:3/red backpack -> found, 1 verdict(s); 15/20
+12:51:12 stack s019 up in procthor:val:0; MemAvailable 1591 MB
+12:53:17 P7 s019 procthor:val:0/red backpack -> found, 1 verdict(s); 16/20
+12:53:32 stack s020 up in procthor:val:0; MemAvailable 1581 MB
+12:55:13 P7 s020 procthor:val:0/box -> found, 1 verdict(s); 17/20
+12:55:28 stack s021 up in procthor:val:3; MemAvailable 1595 MB
+12:56:35 P7 s021 procthor:val:3/box -> found, 1 verdict(s); 18/20
+12:56:49 stack s022 up in home_first_floor; MemAvailable 1669 MB
+13:06:51 P7 s022 home_first_floor/dining table -> cancelled, 0 verdict(s); 18/20
+13:07:06 stack s023 up in procthor:val:0; MemAvailable 1583 MB
+13:09:47 P7 s023 procthor:val:0/dog bed -> found, 1 verdict(s); 19/20
+13:10:03 stack s024 up in procthor:val:3; MemAvailable 1518 MB
+13:16:31 P7 s024 procthor:val:3/red backpack -> found, 1 verdict(s); 20/20
+13:16:33 P7 base: 20 verdicts
+13:16:45 stack s025 up in home_first_floor; MemAvailable 1696 MB
+13:18:24 P6 goal base: 20
+13:23:05 P6 verb base: 20
+13:30:36 P5 base: 40
+13:30:43 torn down

@@ -175,6 +175,7 @@ drops counted neither way). Numbers from an invalid run are information only.
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
 | 2026-11-07 | run 1, `b5ccce0a` (`dev` `f31ad372` + the harness) | **no** (19 `approach` goals ABORTED by nav2: 3.154's race, the build predates its fix) | 837 (20) | 51 / 149.1 | 34 | 27 (25 of 40 stopped before the scan) | 162 | 0 | 0 / 121,231 (max 88.9 ms) | 474 | 0 | 59.2 °C |
 | 2026-11-07 | run 2, `f2baec29` (`dev` with 3.154; image built from `dev` `548e2545`) | **no** (11 `approach` goals ABORTED by nav2 after 0.7-6.7 s) | **2,784** (20) | 38 / 149.1 | 31 | 39 (29 of 40 stopped before the scan; sim: information) | 1,181 | 0 | 0 / 78,483 (max 83.6 ms) | 659 | 0 | 61.2 °C |
+| 2026-11-30 | run 3, `dev` `d64a25ce` (image `plan-3.221` from `dev` `7c2b270b`, same `service/slam`) | **yes** (amendments 5, 9, 11) | **2,140** (20) FAILED | 48 / 177.5 | 41 | 40 (27 of 40 stopped before the scan; sim: information) | 175 | 0 | 0 / 100,245 (max 89.6 ms) | 463 | 0 | 65.5 °C |
 
 Bars: P7 2.0 s (20 samples, amendment 8); P6 wheels 150 ms, goal 250 ms;
 P5 100 ms and 0 contacts, judged on the Rover (amendment 8: the sim's
@@ -245,6 +246,22 @@ smoke (2026-11-01, F13 only, not scored) is in `board/smoke/`.
 | 2026-11-05 | `fb12ba7f` | F14 board rebooted mid-mission (`sudo systemctl reboot`, the production units) | 3/3 | met | robot and brain back 43.9-48.5 s (90; an upper bound: ssh and the services answered at the same first poll); VE ready 48.6-51.6 s; 0 files unparseable, lost or shortened (17-20 files, 2-5 JSONL lines); the next mission drove 3/3; units as found. A first batch at `27d14d6c` was 6/6 invalid, no reboot sent (amendment 20) | -- | -- | -- | -- | -- | 43.9-48.5 s | yes |
 
 ## Runs
+
+### 2026-11-30, 3.136.C run 3, `dev` `d64a25ce` (VALID; P7 FAILED)
+
+The ROS image `vision-picar-ros:plan-3.221` (built from `dev` `7c2b270b`,
+`service/slam` identical to `d64a25ce`'s; `:latest` untouched). The board in
+sim mode on its wall supply (the Rover's motor board never opened), up 4 h
+38 min, 15 W, max 65.5 °C, 0 OOM kills, `MemAvailable` minimum 463 MB,
+desktop load <= 5.33; 11:11-13:31 (25 stacks), left as found.
+* **Valid** under amendments 5, 9 and 11: 0 late wheel ticks in 100,245
+  moving; nav2 355 goals, 239 succeeded, 24 aborted all excused (21
+  frontier, 2 `recall`, 1 `approach`), 0 other.
+* P7 p90 **2,140 ms** of 20: **FAILED** 2.0 s (four local-tier verdicts at
+  2.08-2.78 s, all in `procthor:val:0`). P6 met: wheels zero p99 48 ms
+  (goal) and 41 ms (verb), the goal ended p99 177.5 ms. P5 (information):
+  scan to forward zero p99 40 ms, drop to zero p99 175 ms, 0 contacts.
+* Records: `evaluations/jetson-perf-3136/board/lat-run3-20261130-1110/`.
 
 ### 2026-11-29, 3.137.C run 2: a real power-off from Shut down, `591d348e17` (branch on `dev` `889eaa24`) -- (a)-(e) met
 

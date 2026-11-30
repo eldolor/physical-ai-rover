@@ -1,0 +1,46 @@
+robot server memory lock: {"locked": true, "errno": null, "error": null, "limit_soft_kb": "unlimited", "limit_hard_kb": "unlimited", "vm_lck_kb": 20720, "vm_rss_kb": 9976}
+1796064664.409 WARNING identity vision-picar robot server starting -- git=d64a25cea executable=/home/picar/bench-3136/.venv/bin/python config=(default)
+1796064666.179 WARNING ros_drive a send to the bridge failed -- ROS marked down until it answers
+1796064672.766 WARNING server nogo: 0 zone(s) for map-7ec28d0f
+1796064673.350 WARNING server refused (preempted) for ros: brain is driving -- one autonomous driver at a time, so ros was refused until it lapses
+1796064683.926 WARNING server refused (preempted) for ros: brain is driving -- one autonomous driver at a time, so ros was refused until it lapses
+1796064704.680 WARNING server refused (preempted) for ros: brain is driving -- one autonomous driver at a time, so ros was refused until it lapses
+1796064719.791 WARNING server refused (preempted) for ros: brain is driving -- one autonomous driver at a time, so ros was refused until it lapses
+1796064736.219 WARNING server refused (preempted) for ros: brain is driving -- one autonomous driver at a time, so ros was refused until it lapses
+1796064740.503 WARNING server refused (safety_distance) for brain: forward clamped: 18.0cm <= 20cm (depth_grid, aged 190 ms)
+1796064740.557 WARNING server refused (safety_distance) for brain: forward clamped: 18.7cm <= 20cm (depth_grid, aged 144 ms)
+1796064740.611 WARNING server refused (safety_distance) for brain: forward clamped: 18.2cm <= 20cm (depth_grid, aged 199 ms)
+1796064740.635 WARNING server refused (safety_distance) for ros: forward clamped: 19.5cm <= 20cm (depth_grid)
+1796064740.682 WARNING server refused (safety_distance) for ros: forward clamped: 19.5cm <= 20cm (depth_grid)
+1796064740.732 WARNING server refused (safety_distance) for ros: forward clamped: 19.5cm <= 20cm (depth_grid)
+1796064740.780 WARNING server refused (safety_distance) for ros: forward clamped: 19.5cm <= 20cm (depth_grid)
+1796064740.836 WARNING server refused (safety_distance) for ros: forward clamped: 19.5cm <= 20cm (depth_grid)
+1796064740.886 WARNING server refused (safety_distance) for ros: forward clamped: 19.5cm <= 20cm (depth_grid)
+1796064740.933 WARNING server refused (safety_distance) for ros: forward clamped: 19.5cm <= 20cm (depth_grid)
+1796064740.979 WARNING server refused (safety_distance) for ros: forward clamped: 19.5cm <= 20cm (depth_grid)
+1796064741.036 WARNING server refused (safety_distance) for ros: forward clamped: 19.5cm <= 20cm (depth_grid)
+1796064741.079 WARNING server refused (safety_distance) for ros: forward clamped: 19.5cm <= 20cm (depth_grid)
+1796064741.139 WARNING server refused (safety_distance) for ros: forward clamped: 19.5cm <= 20cm (depth_grid)
+1796064741.186 WARNING server refused (safety_distance) for ros: forward clamped: 19.5cm <= 20cm (depth_grid)
+1796064741.234 WARNING server refused (safety_distance) for ros: forward clamped: 19.5cm <= 20cm (depth_grid)
+1796064741.278 WARNING server refused (safety_distance) for ros: forward clamped: 19.5cm <= 20cm (depth_grid)
+1796064741.329 WARNING server refused (safety_distance) for ros: forward clamped: 19.5cm <= 20cm (depth_grid)
+1796064741.378 WARNING server refused (safety_distance) for ros: forward clamped: 19.5cm <= 20cm (depth_grid)
+1796064744.370 WARNING server refused (safety_distance) for brain: forward clamped: 18.7cm <= 20cm (scan_footprint, aged 157 ms)
+1796064744.430 WARNING server refused (safety_distance) for brain: forward clamped: 18.9cm <= 20cm (scan_footprint, aged 117 ms)
+1796064744.479 WARNING server refused (safety_distance) for ros: forward clamped: 18.5cm <= 20cm (depth_grid, aged 167 ms)
+1796064744.530 WARNING server refused (safety_distance) for ros: forward clamped: 19.4cm <= 20cm (floor_band)
+1796064744.579 WARNING server refused (safety_distance) for ros: forward clamped: 19.3cm <= 20cm (floor_band)
+1796064744.632 WARNING server refused (safety_distance) for ros: forward clamped: 19.1cm <= 20cm (scan_footprint)
+1796064744.680 WARNING server refused (safety_distance) for ros: forward clamped: 19.1cm <= 20cm (scan_footprint)
+1796064744.732 WARNING server refused (safety_distance) for ros: forward clamped: 19.1cm <= 20cm (scan_footprint)
+1796064744.783 WARNING server refused (safety_distance) for ros: forward clamped: 19.1cm <= 20cm (scan_footprint)
+1796064744.834 WARNING server refused (safety_distance) for ros: forward clamped: 19.1cm <= 20cm (scan_footprint)
+1796064744.881 WARNING server refused (safety_distance) for ros: forward clamped: 19.1cm <= 20cm (scan_footprint)
+1796064744.936 WARNING server refused (safety_distance) for ros: forward clamped: 19.1cm <= 20cm (scan_footprint)
+1796064744.985 WARNING server refused (safety_distance) for ros: forward clamped: 19.1cm <= 20cm (scan_footprint)
+1796064745.031 WARNING server refused (safety_distance) for ros: forward clamped: 19.1cm <= 20cm (scan_footprint)
+1796064745.082 WARNING server refused (safety_distance) for ros: forward clamped: 19.1cm <= 20cm (scan_footprint)
+1796064745.139 WARNING server refused (safety_distance) for ros: forward clamped: 19.1cm <= 20cm (scan_footprint)
+1796064746.984 WARNING server refused (preempted) for ros: brain is driving -- one autonomous driver at a time, so ros was refused until it lapses
+1796064790.620 WARNING server refused (preempted) for ros: brain is driving -- one autonomous driver at a time, so ros was refused until it lapses
