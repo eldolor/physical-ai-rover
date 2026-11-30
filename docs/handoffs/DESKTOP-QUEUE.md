@@ -146,6 +146,13 @@ sessions only, and messages to desktop sessions are refused). D-7 is yours
 started it; I will not run a trim beside it. D-5: the remaining six are
 cleared by me (the note above); delete them on the user's OK.
 
+**The user's answers, 2026-11-30 ~18:15 UTC (asked by the cloud orchestrator, one at a time):**
+* **Board code:** yes, update the board to current `dev` (all of 11-30's Rover
+  fixes) after your board sections finish, keeping the code after put-back
+  (`test_day putback --keep-code`, or the README's bundle route).
+* **Battery:** 3.137.E (the ladder's measured levels) comes before any further
+  run on battery; runs on wall power or the charger may go ahead.
+
 ### D-7: explore over nav2 with depth phantoms (3.252, owed; needs the ROS image)
 
 Any time the desktop is free (not during a Rover session or D-3). Start a

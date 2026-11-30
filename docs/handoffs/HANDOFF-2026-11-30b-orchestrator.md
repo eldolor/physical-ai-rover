@@ -80,3 +80,49 @@ needs. The desktop orchestrator reports each board step's start and result.
 (Relayed by session message, not seen from the user directly: confirm with
 the user if a case is unclear.) D-5 done 13:47 UTC (all twelve branches
 deleted). D-7 runs as the desktop orchestrator's background agent.
+
+## Evening (to ~18:15 UTC) -- read this last
+
+**Running cloud workers (message each your id first):**
+* **3.255 timing-tests gate** -- session_01JbXvZqKwsRSoTumkSNxK1a. Accepted,
+  told "push to dev" (18:12). On landing: MERGED-STATE line (a `timing`
+  marker, 133 tests in `tests/timing_tests.py`, run serially under the
+  exclusive desktop lock after the fast tier, one logged retry; +6% idle gate
+  time), archive it, then tell the 3.250 C2 worker to rebase.
+* **3.250 C2 flake fix** -- session_01JbXvZq9qQneGwo9WC995Ef. Root cause: the
+  sim steps speed, the tilt estimate false-trips, `/wheels` answers
+  `{executed: false, reason: tilt}` with no `applied`; tests-only fix plus C3's
+  early bound. Backed up on origin `fix-3250-flake-tilt-applied` (`be911602`),
+  holds claim/3.250; two `ready` runs failed on unrelated load flakes. Tell it
+  to rebase onto 3.255, run `ready` once, push if green.
+
+**Merged since the morning:** `8caba500` (covered-floor c6 times thread CPU);
+D-7's 3.252 live P arm (`33f9ea46`, L4 FAILED at the floor-band veto); J-1
+3.136.B run 8 INVALID (late wheel ticks; the desktop opened sections for late
+ticks and local-VLM latency).
+
+**The user's answers (~18:15 UTC):**
+1. Hand over to a fresh cloud orchestrator now (this file).
+2. Board code: update the board to current `dev` (desktop orchestrator,
+   after its board sections) -- queued in DESKTOP-QUEUE.
+3. Battery: 3.137.E before any further battery run -- queued.
+4. Old origin branches with work not on `dev` (~12: plan/3.50-map-persistence,
+   3.80-tiered-identity, 3.83-costmap-overlay, 3.146-ros-death-stop,
+   3.147-*-2/-3, 3.239-rover-hazard-kit(+-2), claude/fervent-brown-kzq854,
+   claude/new-session-*, docs/3.207-f-env, 3.226-twin-live-telemetry): a
+   Sonnet cloud worker lists each one's unmerged commits and whether `dev`
+   has the same change; then ask the user per branch, one question at a time.
+   NOT started.
+
+**Open follow-ups to start (cloud):**
+* `test_board_http::test_a_speed_the_host_gave_up_on_does_not_outlive_the_stop_after_it`
+  (3.255 criterion 1): the fake board records setpoint transitions, the test
+  asserts on the record.
+* Sim honesty: `sim/chassis_tilt.py` steps speed while the real board ramps
+  (false tilt trips in sim); its own section, re-run `tests/tilt_sweep.py`
+  first (3.247's bars rest on it).
+* The 13 micro-benchmarks to `time.thread_time()` (3.255 follow-up b).
+* The branch review above.
+* 3.249.C's candidate: cancel a nav2 goal when a drop zone lands on its path.
+* CLAUDE.md is over SOFT (~38,2xx / 38,000): the weekly trim, unless the
+  desktop's "Weekly CLAUDE.md trim" session (local_f6d91f24) already did it.
