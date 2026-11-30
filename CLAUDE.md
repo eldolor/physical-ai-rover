@@ -202,7 +202,7 @@ met; this unit's board ignores serial: defective, replaced with the same kit by 
   * 3.81.F: `MemAvailable` over a full tiered mission with VE resident and
     one change of target; below 500 MB (or trending there inside 1,200 s)
     reopens 3.81.D, in amendment 4's order.
-* Test session 2 (D-2, the user present) adds 3.248.B and 3.249.B (B1).
+* Next Rover session (the user present): 3.248.B with 3.253.B (corner, real lidar timing), 3.252.B (N-B, no motion), then D-2's items; 3.249.B (B1) FAILED 11-30, D6 off.
 * 3.204.C: `inventory_edge_gate` on the Rover's scans.
 * 3.223: the board drives the pan-tilt but never reads it (3.220 criterion 6 not met: signs, clearance, self box met; frame rate and settle failed); `ROBOT_GIMBAL` stays off.
 * Then, on its data: 3.247.B, 3.140.B-J, 3.80.U (`evaluations/tiered-380/U/`),

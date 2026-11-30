@@ -114,15 +114,27 @@ putback` (ends "OK: the board is back as found"). Then do the 3.80.E leftovers
 step from test session 2's item 7. Any surprise: report and stop. Do not
 `release --force` another session's lock: ask the user.
 
-### D-5: delete six stale origin branches (all content on `dev`; rule 11)
+### D-5: delete seven stale origin branches (all content on `dev`; rule 11)
 
 After D-4 ends (no rush): `git push origin --delete plan/3.246-photoreal-sim
 plan/3.249-depth-drop-zones plan/3.249-depth-drop-zones-rebased
-plan/3.248-covered-floor-escape plan/3.248-criterion-5 plan/3.251-health-nonfinite`, after checking
+plan/3.248-covered-floor-escape plan/3.248-criterion-5 plan/3.251-health-nonfinite plan/3.252-near-field-phantoms`, after checking
 each with `git log origin/dev..origin/<branch>` (and `git cherry`) that
 nothing is missing; anything that is: keep it and report. Also delete the
 released claim markers for 3.246, 3.246.B, 3.248, 3.248.A, 3.249 if still
 there. Report to the cloud orchestrator. The cloud cannot delete branches.
+
+### D-7: explore over nav2 with depth phantoms (3.252, owed; needs the ROS image)
+
+Any time the desktop is free (not during a Rover session or D-3). Start a
+desktop session with: "Claim 3.252 (whole section; refused: stop and report).
+Read CLAUDE.md and `docs/plans/ros-alignment/3.252-near-field-phantoms.md`.
+Run explore over nav2 on `scaled_house` with `SIM_DEPTH_PHANTOM` as the
+section's P arm, per `service/slam/README.md`, under your own image tag,
+holding the desktop's exclusive lock. Record the result against the
+section's bars (hazards inside the outline, turn refusals, coverage) met or
+failed, `ready`, and report to the cloud orchestrator before pushing to
+`dev`. About 1 h."
 
 ### D-2: test session 2 on the Rover (the user present; approved 2026-11-29)
 
