@@ -41,6 +41,8 @@ import numpy as np
 from robot.interface import (
     DEPTH_COLS_DEFAULT,
     RobotInterface,
+    VERB_MAX_REASON,
+    VERB_MAX_S,
     VERB_PERIOD_S,
     WheelFeedbackLost,
     carry_out_verb,
@@ -212,6 +214,14 @@ LINE_UP_STILL_S = 0.1
 LINE_UP_STILL_DEG = 0.3
 LINE_UP_SETTLE_MAX_S = 0.5
 LINE_UP_POLL_S = 0.02
+# 3.256: the legs of one REVERSE (D2) share one verb's time, VERB_MAX_S (7 s,
+# set so a creep stays inside the brain's 10 s RemoteRobot request, 3.89): a
+# later leg starts only with at least LEG_OVERHEAD_S (its wait and turns) to
+# spare, and goes no farther than the asked speed covers in the rest. One cut
+# by this ends `stopped_short: "timeout"` with VERB_MAX_REASON, as a verb cut
+# at VERB_MAX_S does, so explore follows it with another piece.
+LEGS_MAX_S = VERB_MAX_S
+LEG_OVERHEAD_S = 2.0
 # 3.141: a return farther than this from the chassis NOW is never looked
 # ahead for (`_PivotRows`, as `pivot_blocked()`'s loop skipped it before).
 PIVOT_NEAR_CM = PIVOT_MARGIN_CM + 20.0
@@ -650,6 +660,9 @@ class SafetyController:
     # simulator whose scan has its own clock replaces both on the instance.
     settle_clock = staticmethod(lambda: time.monotonic())     # looked up at call time
     settle_sleep = staticmethod(lambda dt: time.sleep(dt))
+    # 3.256: the clock the legs' time budget (LEGS_MAX_S) runs on -- the
+    # request's real time, which RemoteRobot's timeout counts.
+    legs_clock = staticmethod(lambda: time.monotonic())
 
     def __init__(self, robot: RobotInterface, min_distance_cm: float = 20.0,
                  sensor_to_bumper_cm: float = SENSOR_TO_BUMPER_CM, self_box_cm=None):
@@ -1227,13 +1240,15 @@ class SafetyController:
         now = time.monotonic()
         return max(self._retrace.room_cm(now), self._retrace.covered_room_cm(now))
 
-    def _line_up_turn(self, need: float) -> Optional[float]:
+    def _line_up_turn(self, need: float, gains: Tuple[float, ...] = ()) -> Optional[float]:
         """3.248 (design A): a turn in place, degrees clockwise (RIGHT
         positive) -- the middle of the nearest band of such turns
         (`RetraceTrack.line_up_deg()`) -- after which a straight reverse would have room
-        above `need` both on the floor the outline covered and in the
+        above `need` plus a gain both on the floor the outline covered and in the
         corridor astern the lidar does see (its own mast masked); None if
-        there is none within `LINE_UP_MAX_DEG`. Only with a track."""
+        there is none within `LINE_UP_MAX_DEG`. Only with a track. The gain
+        is `LINE_UP_GAIN_CM`; 3.256: then each of `gains` in turn (a leg's
+        smaller `LEG_GAIN_CM`), the first that finds a turn answering."""
         if self._retrace is None:
             return None
         from robot.retrace import LINE_UP_GAIN_CM
@@ -1245,19 +1260,28 @@ class SafetyController:
         if self.self_box_cm is not None:
             outside = ~self._in_self_box(xs, ys)
             xs, ys = xs[outside], ys[outside]
-        want = need + LINE_UP_GAIN_CM
+        rooms = {}
 
-        def seen_clear(turn_deg: float) -> bool:
+        def seen_room(turn_deg: float) -> float:
             # A clockwise turn by t carries a world-fixed point to R(+t) p in
             # the new body frame (x ahead, y left): ahead becomes left.
-            if not len(xs):
-                return True
-            t = math.radians(turn_deg)
-            c, s_ = math.cos(t), math.sin(t)
-            rx, ry = c * xs - s_ * ys, s_ * xs + c * ys
-            return float(_corridor_rooms(-rx, np.abs(ry)).min()) > want
+            if turn_deg not in rooms:
+                if not len(xs):
+                    rooms[turn_deg] = math.inf
+                else:
+                    t = math.radians(turn_deg)
+                    c, s_ = math.cos(t), math.sin(t)
+                    rx, ry = c * xs - s_ * ys, s_ * xs + c * ys
+                    rooms[turn_deg] = float(_corridor_rooms(-rx, np.abs(ry)).min())
+            return rooms[turn_deg]
 
-        return self._retrace.line_up_deg(time.monotonic(), want, also=seen_clear)
+        for gain in (LINE_UP_GAIN_CM,) + tuple(g for g in gains if g < LINE_UP_GAIN_CM):
+            want = need + gain
+            turn = self._retrace.line_up_deg(time.monotonic(), want, on_cover=True,
+                                             also=lambda t, w=want: seen_room(t) > w)
+            if turn is not None:
+                return turn
+        return None
 
     def _heading_now(self) -> Optional[float]:
         try:
@@ -1342,7 +1366,8 @@ class SafetyController:
                          + (f" {ago:g}s ago" if ago is not None else ""))
         return " [" + "; ".join(parts) + "]"
 
-    def _line_up_for_reverse(self, need: float, corrective: bool = False
+    def _line_up_for_reverse(self, need: float, corrective: bool = False,
+                             gains: Tuple[float, ...] = ()
                              ) -> Tuple[Optional[str], Optional[dict]]:
         """3.248: turn to `_line_up_turn()`'s heading with an ordinary turn
         verb, vetted as every turn is. Returns `(note, cut)`: `note` says
@@ -1354,7 +1379,7 @@ class SafetyController:
         or another driver's verb superseded it (drive: ros): no REVERSE
         follows. Never raises a refusal: the caller decides."""
         from robot.interface import verb_stop_baseline
-        turn = self._line_up_turn(need)
+        turn = self._line_up_turn(need, gains)
         if turn is None or turn == 0.0:
             return None, None
         verb = "RIGHT" if turn > 0 else "LEFT"
@@ -1699,9 +1724,11 @@ class SafetyController:
         whole run, so the wheel loop vets the ROS path's twists against the
         same bar -- and cleared after, so nothing else inherits it.
         """
-        # 3.248: the robot server asks for the line-up on driver `brain`'s
-        # REVERSE only; it is never passed on to the body.
+        # 3.248: the robot server asks for the line-up on a REVERSE (3.256,
+        # D1: any driver's), and (3.256, D2) for the legs on driver `brain`'s;
+        # neither is ever passed on to the body.
         line_up = bool(kwargs.pop("line_up", False))
+        legs = max(1, int(kwargs.pop("legs", 1) or 1))
         # 3.250: the robot server's speed cap for THIS verb's driver (None for
         # a person's); never passed on to the body.
         cap_m_s = kwargs.pop("cap_m_s", None)
@@ -1716,7 +1743,7 @@ class SafetyController:
                 kwargs.get("speed", 50), kwargs.get("duration", 0.5), cap_m_s)
         with self._asking(v):
             return self._check_and_execute(action, self.required_clearance_cm(v, v <= CREEP_M_S),
-                                           line_up=line_up, **kwargs)
+                                           line_up=line_up, legs=legs, **kwargs)
 
     @contextlib.contextmanager
     def _asking(self, v_m_s: float):
@@ -1730,7 +1757,114 @@ class SafetyController:
             self._asked_v_m_s, self._creep_asked = None, False
 
     def _check_and_execute(self, action: str, need: Optional[float], line_up: bool = False,
-                           **kwargs) -> dict:
+                           legs: int = 1, **kwargs) -> dict:
+        if (line_up and legs > 1 and action in REVERSE_ACTIONS and need is not None
+                and self._retrace is not None):
+            return self._reverse_in_legs(action, need, legs, **kwargs)
+        return self._check_and_execute_leg(action, need, line_up=line_up, **kwargs)
+
+    def _wheel_travel_m(self) -> Optional[float]:
+        """The signed mean wheel travel since start, m; None when the wheels
+        are not measured (or cannot be read)."""
+        try:
+            w = self.robot.get_wheel_state() or {}
+            if not (w.get("usable") and w.get("left") and w.get("right")):
+                return None
+            return ((float(w["left"]["position_rad"]) + float(w["right"]["position_rad"]))
+                    / 2.0 * float(w["wheel_radius_m"]))
+        except Exception:  # noqa: BLE001 -- unmeasured: no further leg
+            return None
+
+    def _asked_reverse_m(self, action: str, kwargs: dict) -> Optional[float]:
+        """How far a straight verb asks to go, m: its plan's target, or (a
+        body without plans, the ROS path) speed times duration."""
+        speed, duration = kwargs.get("speed", 50), kwargs.get("duration", 0.5)
+        plan_for = getattr(self.robot, "verb_plan", None)
+        if plan_for is not None:
+            try:
+                plan = plan_for(action, speed=speed, duration=duration,
+                                angle=kwargs.get("angle", 90))
+            except Exception:  # noqa: BLE001 -- no plan: the speed and duration
+                plan = None
+            if plan is not None:
+                return float(plan["target"])
+        try:
+            return verb_speed_m_s(speed) * float(duration)
+        except (TypeError, ValueError):
+            return None
+
+    def _reverse_in_legs(self, action: str, need: float, legs: int, **kwargs) -> dict:
+        """3.256 (D2, the user's "back out in legs"): a lined-up REVERSE whose
+        covered lane ends before the distance it asked for lines up again
+        with the next part of the track and backs out again -- each leg the
+        same REVERSE, through `_check_and_execute_leg()` with every vet and
+        the same bar, for only the distance left -- at most `legs` legs. The
+        first leg refuses as any REVERSE does; a later one that is refused
+        (no lane worth a turn, a turn or reverse vetoed) ends the escape with
+        what was won, and never raises. A stop, a superseding verb, unmeasured
+        wheels, or a leg that did not end at its lane's end (room above the
+        bar plus `LEG_GAIN_CM`, or a seen obstacle / drop / stairs) ends them.
+        The result is the last leg's, with `legs` (how many ran) and
+        `backed_m` (the wheels' travel back over all of them)."""
+        from robot.interface import verb_stop_baseline
+        from robot.retrace import LEG_GAIN_CM
+        stops0 = verb_stop_baseline(self.robot)
+        t0 = self.legs_clock()
+        asked = self._asked_reverse_m(action, kwargs)
+        v_m_s = verb_speed_m_s(kwargs.get("speed", 50))
+        s0 = self._wheel_travel_m()
+        timed_out = False
+        result = self._check_and_execute_leg(action, need, line_up=True,
+                                             gains=(LEG_GAIN_CM,), **kwargs)
+        ran = 1
+        while ran < legs:
+            if (not isinstance(result, dict) or result.get("superseded")
+                    or getattr(self.robot, "stop_count", 0) != stops0):
+                break
+            s = self._wheel_travel_m()
+            if s is None or s0 is None or asked is None:
+                break
+            left_m = asked - (s0 - s)
+            if left_m * 100.0 < LEG_GAIN_CM:
+                break                       # (almost) all it asked for: done
+            spare_s = LEGS_MAX_S - LEG_OVERHEAD_S - (self.legs_clock() - t0)
+            if spare_s * v_m_s * 100.0 < LEG_GAIN_CM:
+                timed_out = True            # no time for a leg worth its turn
+                break
+            left_m = min(left_m, spare_s * v_m_s)
+            distance, source = self.reverse_clearance()
+            if (distance is None or distance >= need + LEG_GAIN_CM
+                    or not _rear_unseen_shortfall(source)):
+                break                       # not the lane's end that stopped it
+            try:
+                nxt = self._check_and_execute_leg(
+                    action, need, line_up=True, gains=(LEG_GAIN_CM,), leg_trigger_cm=LEG_GAIN_CM,
+                    leg_target_m=left_m, **kwargs)
+            except SafetyViolation as e:
+                logger.info("REVERSE leg %d refused; the escape keeps the %.1f cm backed out (%s)",
+                            ran + 1, (s0 - s) * 100.0, e)
+                break
+            ran += 1
+            result = nxt
+            logger.info("REVERSE leg %d: %.1f cm left of %.1f cm asked, at the bar %g cm",
+                        ran, left_m * 100.0, asked * 100.0, need)
+        if isinstance(result, dict):
+            result = dict(result, legs=ran)
+            if timed_out:
+                result.update(stopped_short="timeout", reason=VERB_MAX_REASON)
+            s = self._wheel_travel_m()
+            if s is not None and s0 is not None:
+                result["backed_m"] = round(s0 - s, 4)
+        return result
+
+    def _check_and_execute_leg(self, action: str, need: Optional[float], line_up: bool = False,
+                               gains: Tuple[float, ...] = (), leg_trigger_cm: float = 0.0,
+                               leg_target_m: Optional[float] = None, **kwargs) -> dict:
+        """One vetted verb (for a REVERSE, one leg of `_reverse_in_legs()`).
+        `gains`: the line-up's smaller gains after `LINE_UP_GAIN_CM`.
+        `leg_trigger_cm` (a later leg): line up while the room is short of
+        the bar by less than this too. `leg_target_m`: a later leg backs out
+        at most this far."""
         tilt = self.tilt_refusal(action)           # 3.247
         if tilt:
             from robot.tilt_guard import BACKING      # lazy: the brain's imports are pinned
@@ -1755,7 +1889,7 @@ class SafetyController:
         if action in REVERSE_ACTIONS:
             distance, source = self.reverse_clearance()
             lined = None
-            if (line_up and distance is not None and distance < need
+            if (line_up and distance is not None and distance < need + leg_trigger_cm
                     and self._retrace is not None and _rear_unseen_shortfall(source)):
                 # 3.248: short of room because the rear is unseen: turn onto
                 # the floor the body covered, then judge the reverse again,
@@ -1774,11 +1908,12 @@ class SafetyController:
                                 "reason": "stop() was called before the REVERSE's line-up"}
                     distance, source = self.reverse_clearance()
                 for attempt in range(LINE_UP_TRIES):
-                    if attempt == 0 and (distance is None or distance >= need
+                    if attempt == 0 and (distance is None or distance >= need + leg_trigger_cm
                                          or not _rear_unseen_shortfall(source)):
                         break           # the fresh scan gave it room: no turn
                     done, cut = self._line_up_for_reverse(
-                        need, corrective=attempt > 0 and distance is not None and distance >= need)
+                        need, corrective=attempt > 0 and distance is not None and distance >= need,
+                        gains=gains)
                     if done is None:
                         break
                     notes.append(done)
@@ -1823,7 +1958,16 @@ class SafetyController:
             plan = plan_for(action, speed=kwargs.get("speed", 50),
                             duration=kwargs.get("duration", 0.5), angle=kwargs.get("angle", 90))
             if plan is not None:
+                if leg_target_m is not None and plan["kind"] == "straight":
+                    # 3.256: a later leg goes only the distance left.
+                    plan = dict(plan, target=min(float(plan["target"]), leg_target_m))
                 return self._guarded(action, plan, **kwargs)
+        if leg_target_m is not None and action in REVERSE_ACTIONS:
+            # 3.256: no plan (the ROS path): the distance left as a duration.
+            asked = self._asked_reverse_m(action, kwargs)
+            if asked:
+                kwargs = dict(kwargs, duration=float(kwargs.get("duration", 0.5))
+                              * min(1.0, leg_target_m / asked))
         result = self._dispatch(action, **kwargs)
         if action in _VERBS and getattr(self.robot, "drives_by_velocity", False):
             self._refuse_if_nothing_achieved(action, result)

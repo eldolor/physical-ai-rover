@@ -70,7 +70,8 @@ COVER_EDGE_STEP_CM = 1.0     # spacing of the tested points along the rear edge
 # Old cells are dropped every this many stamps (they are ignored once older
 # than RETRACE_WINDOW_S either way; this only bounds the memory).
 COVER_PRUNE_EVERY = 200
-# The line-up (3.248 design A): a refused autonomous REVERSE may first turn
+# The line-up (3.248 design A; since 3.256 a person's REVERSE too, the
+# user's D1): a REVERSE refused for want of room astern may first turn
 # in place by at most this much, to a heading from which the covered room
 # clears the bar by at least this much more (a back-out worth the turn).
 LINE_UP_MAX_DEG = 60.0
@@ -78,6 +79,22 @@ LINE_UP_GAIN_CM = 10.0
 # A line-up that lands short of that (a real turn ends a degree or so off)
 # may be corrected by one more, smaller, line-up: this many in all.
 LINE_UP_TRIES = 2
+# 3.256 (D2, the user's "back out in legs"): autonomy's REVERSE whose lane
+# ends before the distance it asked for lines up again with the next part of
+# the track and backs out again, at most this many legs in one REVERSE. A
+# leg is worth its turn when the covered room clears the bar by at least
+# LEG_GAIN_CM: the line-up first looks for LINE_UP_GAIN_CM, then this. The
+# bar at each leg's end is the REVERSE's own (20 cm, or 3 cm at creep).
+LINE_UP_LEGS = 4
+# 3.256: a line-up turn keeps the outline, inset by this on every side, on
+# covered floor at every degree it passes -- the same tolerance a back-out
+# has (COVER_INSET_CM). Without it a leg's line-up swept a corner 2.99 cm
+# outside floor truly covered (criterion 2's bar 2.5); with it the most was
+# 2.3 cm. Tighter cost legs (1.5 cm: 16 of 24 backed out; 1.75: 21; 2.0: 24;
+# 3.256 amendment 1). A turn is still allowed blind (3.218): this binds only
+# the turns the line-up chooses.
+PIVOT_COVER_INSET_CM = COVER_INSET_CM
+LEG_GAIN_CM = 4.0
 
 
 def _wrap_deg(a: float) -> float:
@@ -228,7 +245,8 @@ class RetraceTrack:
             return self._covered_room(now, turn_deg)
 
     def line_up_deg(self, now: float, need_cm: float, max_deg: float = LINE_UP_MAX_DEG,
-                    step_deg: float = 1.0, also=None) -> Optional[float]:
+                    step_deg: float = 1.0, also=None, on_cover: bool = False
+                    ) -> Optional[float]:
         """3.248: a turn in place (clockwise positive, at most `max_deg`
         either way, in `step_deg` steps) after which `covered_room_cm()`
         exceeds `need_cm` and `also(turn)`, when given, is true; None if
@@ -237,13 +255,29 @@ class RetraceTrack:
         MIDDLE is answered: a real turn lands a degree or two off, and the
         band's edge would then fall short. 0.0 when the heading already
         has the room. The search runs on a snapshot, outside the lock, so
-        the wheel loop's samples never wait on it (review)."""
+        the wheel loop's samples never wait on it (review). `on_cover`
+        (3.256): the turn itself must also keep the outline on covered floor
+        at every step it passes (`_pivot_pose_covered`)."""
         snap = self._snapshot()
         if snap is None:
             return None
+        swept = {}
+
+        def pivot_on_cover(turn):
+            # 3.256: every heading the turn passes keeps the outline on
+            # covered floor (see `_pivot_pose_covered`), memoised per step.
+            k = int(round(turn / step_deg))
+            sign = 1 if k >= 0 else -1
+            for j in range(0, k + sign, sign):
+                if j not in swept:
+                    swept[j] = snap._pivot_pose_covered(now, j * step_deg)
+                if not swept[j]:
+                    return False
+            return True
 
         def ok(turn):
             return (snap._covered_room(now, turn) > need_cm
+                    and (not on_cover or pivot_on_cover(turn))
                     and (also is None or also(turn)))
 
         n = int(max_deg / step_deg + 1e-9)
@@ -271,6 +305,29 @@ class RetraceTrack:
             snap._cells = dict(self._cells)
             snap._backed_m = self._backed_m
             return snap
+
+    def _pivot_pose_covered(self, now: float, turn_deg: float) -> bool:
+        """3.256: whether the outline, turned in place by `turn_deg` and
+        inset by `PIVOT_COVER_INSET_CM`, lies on covered cells all round
+        (its perimeter tested every `COVER_EDGE_STEP_CM`). Lock held or a
+        snapshot. A corner inset by the inset on both axes lies that times
+        sqrt(2) inside the real corner, so a pivot passing it sweeps at most
+        about that outside floor truly covered."""
+        if not self._poses:
+            return False
+        _, x, y, h = self._poses[-1]
+        h = math.radians(h + turn_deg)
+        ux, uy = math.cos(h), math.sin(h)
+        nx, ny = -uy, ux
+        hl = OUTLINE_HALF_LENGTH_CM - PIVOT_COVER_INSET_CM
+        hw = OUTLINE_HALF_WIDTH_CM - PIVOT_COVER_INSET_CM
+        cx, cy = x * 100.0, y * 100.0
+        na = max(1, math.ceil(2.0 * hl / COVER_EDGE_STEP_CM))
+        nb = max(1, math.ceil(2.0 * hw / COVER_EDGE_STEP_CM))
+        pts = ([(-hl + 2.0 * hl * k / na, s * hw) for k in range(na + 1) for s in (-1, 1)]
+               + [(s * hl, -hw + 2.0 * hw * k / nb) for k in range(1, nb) for s in (-1, 1)])
+        return all(self._covered(cx + a * ux + b * nx, cy + a * uy + b * ny, now)
+                   for a, b in pts)
 
     def _covered_room(self, now: float, turn_deg: float) -> float:
         """`covered_room_cm()` with the lock held."""

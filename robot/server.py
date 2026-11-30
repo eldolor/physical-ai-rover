@@ -1839,10 +1839,21 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
                 goal_stop["hold"] = True
 
     def line_up_for(action: str, driver: str) -> bool:
-        """3.248 (option A, the user's choice): the brain's REVERSE short of
-        room astern may first turn onto the floor the body covered; any other
-        driver's (a person's above all) never turns."""
-        return action == "REVERSE" and driver == "brain"
+        """3.248 (option A, the user's choice): a REVERSE short of room astern
+        may first turn onto the floor the body covered. 3.256 (D1, the user,
+        2026-11-30: "Let it line up first"): any driver's -- a person's D-pad
+        REVERSE too, which before this never turned (the user's 2026-11-29
+        rule, reversed)."""
+        return action == "REVERSE"
+
+    def legs_for(action: str, driver: str) -> int:
+        """3.256 (D2, the user, 2026-11-30: "Back out in legs"): the brain's
+        REVERSE may back out in up to `LINE_UP_LEGS` legs along the track; a
+        person's REVERSE runs one leg (one line-up, one back-out)."""
+        if action == "REVERSE" and driver == "brain":
+            from robot.retrace import LINE_UP_LEGS
+            return LINE_UP_LEGS
+        return 1
 
     def _carry_out(req: ActionRequest, driver: str, now: float, stops: int):
         # 3.250: the speed cap binds autonomy's verbs, read as the verb starts
@@ -1908,7 +1919,8 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
                     with robot.driving_as(driver):
                         result = safety.check_and_execute(
                             req.action, speed=req.speed, duration=req.duration, angle=req.angle,
-                            line_up=line_up_for(req.action, driver), cap_m_s=cap
+                            line_up=line_up_for(req.action, driver),
+                            legs=legs_for(req.action, driver), cap_m_s=cap
                         )
                     if (isinstance(result, dict) and result.get("superseded")
                             and state["driver"] != driver):
@@ -1953,7 +1965,8 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
                             return refused
                         result = safety.check_and_execute(
                             req.action, speed=req.speed, duration=req.duration, angle=req.angle,
-                            line_up=line_up_for(req.action, driver), cap_m_s=cap
+                            line_up=line_up_for(req.action, driver),
+                            legs=legs_for(req.action, driver), cap_m_s=cap
                         )
                     finally:
                         VERB_STOP_BASELINE.reset(baseline)

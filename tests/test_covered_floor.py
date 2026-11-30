@@ -174,9 +174,10 @@ def test_criterion_2_never_outside_the_floor_it_truly_covered(corner):
     assert cs.OUTSIDE_BAR_CM >= COVER_INSET_CM + 0.5    # the design's own bound
 
 
-def test_criterion_4_a_persons_reverse_never_turns():
-    # The same corner, the REVERSE asked as a person asks it: refused, and
-    # the heading is where the turn left it.
+def test_criterion_4_a_reverse_without_line_up_never_turns():
+    # The same corner, the REVERSE asked without `line_up` (a person's, until
+    # 3.256's D1 had the server ask it for every driver): refused, and the
+    # heading is where the turn left it.
     r = cs.run_corner(cs.corner_start(0), line_up=False)
     assert r["refused"] is not None and r["back_cm"] < cs.TODAY_MAX_CM
     assert r["line_up_deg"] == pytest.approx(0.0, abs=0.01)
@@ -249,7 +250,11 @@ def test_criterion_5_the_brains_reverse_reaches_the_server_and_backs_out(monkeyp
     assert abs(turned) >= 10.0, turned
 
 
-def test_criterion_4_over_http_a_persons_reverse_never_turns(monkeypatch):
+def test_3256_criterion_6_over_http_a_persons_reverse_lines_up_and_backs_out(monkeypatch):
+    # 3.248 pinned that a person's REVERSE never turns (the user's 2026-11-29
+    # rule). 3.256 (D1, the user, 2026-11-30: "Let it line up first")
+    # reversed it: the twin's tap (speed 50, duration 0.5) after a D-pad turn
+    # lines up and backs out, one leg.
     start = cs.corner_start(3)
     world = GridWorld(list(cs.LAYOUT), {}, x=start["x"], y=start["y"],
                       theta=math.radians(start["yaw0_deg"]))
@@ -264,10 +269,12 @@ def test_criterion_4_over_http_a_persons_reverse_never_turns(monkeypatch):
         client.post("/action", json={"action": "RIGHT", "angle": 25},
                     headers={"x-driver": "twin-dpad"})
         th, x, y = world.theta, world.x, world.y
-        out = client.post("/action", json={"action": "REVERSE", "speed": 50, "duration": 1.0},
+        out = client.post("/action", json={"action": "REVERSE", "speed": 50, "duration": 0.5},
                           headers={"x-driver": "twin-dpad"}).json()
-    assert out.get("executed") is not True
-    assert (world.theta, world.x, world.y) == (th, x, y)
+    assert out.get("executed") is True, out
+    assert out["result"].get("legs") is None                 # one leg: not the brain's legs
+    assert abs(world.theta - th) > math.radians(5)              # it lined up
+    assert math.hypot(world.x - x, world.y - y) * cs.CELL_CM >= 10.0
 
 
 # ---- review fixes (/code-review on 7bb7774c) ---------------------------------
@@ -407,7 +414,7 @@ def test_a_clamped_corrective_line_up_is_skipped_and_the_reverse_runs(monkeypatc
     # gain (24 cm); the corrective one (2 deg) would be clamped: skipped, and
     # the REVERSE runs on the room won.
     turns = iter([-25.0, -2.0])
-    monkeypatch.setattr(safety, "_line_up_turn", lambda need: next(turns, None))
+    monkeypatch.setattr(safety, "_line_up_turn", lambda need, gains=(): next(turns, None))
     rooms = iter([(5.0, "retrace"), (24.0, "retrace")])
     monkeypatch.setattr(safety, "reverse_clearance", lambda: next(rooms, None) or (24.0, "retrace"))
     real_ps = safety.pivot_scale
@@ -421,7 +428,8 @@ def test_a_clamped_corrective_line_up_is_skipped_and_the_reverse_runs(monkeypatc
     calls = []
     real = safety._line_up_for_reverse
     monkeypatch.setattr(safety, "_line_up_for_reverse",
-                        lambda need, corrective=False: (calls.append(corrective), real(need, corrective))[1])
+                        lambda need, corrective=False, gains=(): (calls.append(corrective),
+                                                               real(need, corrective, gains))[1])
     x, y = world.x, world.y
     safety.check_and_execute("REVERSE", speed=50, duration=0.5, line_up=True)
     assert calls == [False, True]

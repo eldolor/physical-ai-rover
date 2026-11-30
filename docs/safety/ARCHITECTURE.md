@@ -292,7 +292,8 @@ astern both give room: in practice it undoes the turn that brought it in.
 The turn is vetted like any turn, then the reverse is vetted as before;
 a refused or stopped turn refuses the reverse, and a drop or a stairs zone
 astern never starts one. A
-person's REVERSE never turns; the server keeps the last word, and the
+person's REVERSE never turned (the user, 2026-11-29) until 3.256, below;
+the server keeps the last word, and the
 brain's own check hands such a reverse to it rather than refusing first.
 **Since 3.253 (the Rover, 2026-11-30), that judgement waits for a scan
 taken after the turn.** On the car a scan is up to a tenth of a second old
@@ -307,6 +308,26 @@ half a second, moving nothing; past that it judges what it has, which
 refuses. A refused unseen-rear reverse now says what the track held (its
 size, the best covered lane and its heading, the scan's age, the last time
 it was dropped and why), so a run on the car shows which limit it met.
+**Since 3.256 (the user's decisions D1 and D2, 2026-11-30), a person's
+REVERSE lines up too, and autonomy's backs out in legs.** D1, "let it line
+up first", reverses the 2026-11-29 rule: a person's D-pad REVERSE (a tap;
+a held press is a standing wheel command and stays straight) short of room
+astern turns onto the covered track exactly as the brain's does -- the same
+fresh-scan wait, search and vets -- then backs out, one leg. D2, "back out
+in legs": a D-pad run-in leaves short lanes with turns between, and in 8 of
+24 simulated corners no lane cleared the bar by enough to be worth a turn.
+The brain's REVERSE now backs out along the track in up to four legs: when
+a leg stops at the end of its lane before the distance it asked for, it
+lines up with the next part of the track and backs out again, each leg the
+same REVERSE with every vet and the same bar at its end (20 cm, or the
+creep's 3 cm). A leg may line up for less room than the first (4 cm above
+the bar rather than 10). Every turn a line-up chooses keeps the outline,
+less the same 2 cm tolerance, on covered floor at every degree it passes
+(unchosen turns stay allowed blind, as above): without that a leg's turn
+swung a corner 3 cm outside floor the body had covered. The legs share one
+verb's time (7 s), so the brain's request still ends inside its 10 s; a
+later leg refused ends the escape with what was won. Nothing unseen
+becomes clear: each leg only chains moves each of which was allowed before.
 The brain's own safety check judges the scan with the same box,
 read from the robot server; when it cannot read one it uses none, which
 refuses more, never less. Turns are judged on what the lidar sees: the mast never

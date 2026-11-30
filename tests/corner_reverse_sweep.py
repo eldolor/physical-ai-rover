@@ -14,6 +14,11 @@ corner escape (`tests/covered_floor_sweep.py`) under what the Rover has and
   fresh track, as after the stack restart of 2026-11-30;
 * the motor board's odometry (`HardwareRobot` over `sim/fake_esp32.py`).
 
+3.256 (`docs/plans/ros-alignment/3.256-corner-legs.md`): `driver="brain"`
+asks the REVERSE as the robot server does for the brain (up to
+`LINE_UP_LEGS` legs, the user's D2); `driver="person"` as for the twin's
+D-pad tap (speed 50, duration 0.5, one leg, the user's D1).
+
 **Judged on ground truth** (CLAUDE.md section 6): the gap is
 `tests/footprint_sweep.py`'s, off the house's cells; "outside" is against the
 outlines the body truly occupied (`covered_floor_sweep.outside_cm`).
@@ -22,6 +27,7 @@ import math
 import random
 import time
 
+from robot.retrace import LINE_UP_LEGS
 from robot.safety import SafetyController, SafetyViolation
 from sim.grid_world import GridWorld
 from sim.mock_robot import MockRobot, WHEEL_RADIUS_M
@@ -35,6 +41,8 @@ G_BAR_CM = fs.G_BAR_CM          # 2, 3: no contact
 BACK_MIN_CM = 15.0              # 2, 3, 4: the back-out moves at least this
 OUTSIDE_BAR_CM = 2.5            # 2: never farther outside floor it truly covered
 CREEP_SPEED = 5                 # brain/explore.py's CREEP_SPEED: its escape's second try
+PERSON_BACK_MIN_CM = 10.0       # 3.256 criterion 3: a person's REVERSE after one turn
+PERSON_ASK = {"speed": 50, "duration": 0.5}    # the twin's tap (robot/server.py's ActionRequest)
 # A room 2.4 m x 1.5 m for the D-pad run-in, aimed at a corner.
 ROOM = ["##########",
         "#........#",
@@ -94,7 +102,7 @@ def _turn(safety, robot, world, clock, deg):
 
 
 def run(seed: int, approach: str = "straight", lidar: bool = False,
-        firmware: str = None, creep: bool = False) -> dict:
+        firmware: str = None, creep: bool = False, driver: str = "brain") -> dict:
     """One corner. `approach` "straight" is 3.248's start (`corner_start`);
     "dpad" a person's nudged run-in toward a corner of `ROOM`. `lidar`: the
     D500's timing. `firmware` "stock" or "fork": the body is `HardwareRobot`
@@ -150,19 +158,28 @@ def run(seed: int, approach: str = "straight", lidar: bool = False,
         mark = len(truth.poses)
         gap_before, truth.min_gap = truth.min_gap, math.inf
         xr, yr = world.x, world.y
-        refusals = []
-        for speed in ((50, CREEP_SPEED) if creep else (50,)):
+        refusals, legs = [], []
+        asks = ([dict(PERSON_ASK, legs=1)] if driver == "person" else
+                [{"speed": sp, "duration": 1.0, "legs": LINE_UP_LEGS}
+                 for sp in ((50, CREEP_SPEED) if creep else (50,))])
+        for ask in asks:
             try:
-                safety.check_and_execute("REVERSE", speed=speed, duration=1.0, line_up=True)
+                out = safety.check_and_execute("REVERSE", line_up=True, **ask)
+                legs.append(out.get("legs", 1) if isinstance(out, dict) else 1)
             except SafetyViolation as e:
                 refusals.append(str(e))
+                legs.append(0)
             if math.hypot(world.x - xr, world.y - yr) * CELL_CM >= BACK_MIN_CM:
                 break
         back = math.hypot(world.x - xr, world.y - yr) * CELL_CM
+        esc = truth.poses[mark:]
+        turned_esc = sum(abs((b[2] - a[2] + math.pi) % (2 * math.pi) - math.pi)
+                         for a, b in zip(esc, esc[1:]))
         return {"seed": seed, "in_cm": in_cm, "turned_deg": turned, "back_cm": back,
                 "min_gap_cm": min(gap_before, truth.min_gap),
                 "escape_gap_cm": truth.min_gap if truth.min_gap != math.inf else None,
                 "outside_cm": cfs.outside_cm(truth.poses[:mark], truth.poses[mark:]),
+                "legs": legs, "escape_turned_deg": math.degrees(turned_esc),
                 "refusals": refusals}
     finally:
         if board is not None:
@@ -185,12 +202,14 @@ def sweep(n: int = N_STARTS, max_seeds: int = 200, **kw) -> list:
     return runs
 
 
-def summary(runs: list) -> dict:
+def summary(runs: list, back_min_cm: float = BACK_MIN_CM) -> dict:
     gaps = [r["escape_gap_cm"] for r in runs if r["escape_gap_cm"] is not None]
-    return {"n": len(runs), "backed": sum(r["back_cm"] >= BACK_MIN_CM for r in runs),
+    return {"n": len(runs), "backed": sum(r["back_cm"] >= back_min_cm for r in runs),
             "back_min_cm": round(min(r["back_cm"] for r in runs), 1),
             "gap_min_cm": round(min(gaps), 2) if gaps else None,
-            "outside_max_cm": round(max(r["outside_cm"] for r in runs), 2)}
+            "outside_max_cm": round(max(r["outside_cm"] for r in runs), 2),
+            "legs_max": max((sum(r.get("legs", [])) for r in runs), default=0),
+            "turned_max_deg": round(max(r.get("escape_turned_deg", 0.0) for r in runs), 1)}
 
 
 if __name__ == "__main__":       # pragma: no cover - printed by hand

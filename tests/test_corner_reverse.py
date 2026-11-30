@@ -120,7 +120,7 @@ def test_a_persons_reverse_and_a_reverse_with_room_do_not_wait(monkeypatch):
     world, robot, safety = _turned_in_corner()
     calls = _count_waits(safety, monkeypatch)
     with pytest.raises(SafetyViolation):
-        safety.check_and_execute("REVERSE", speed=50, duration=1.0)   # a person's: no line-up
+        safety.check_and_execute("REVERSE", speed=50, duration=1.0)   # no line-up asked
     assert calls == []
     world, robot, safety = _turned_in_corner()
     safety.check_and_execute("LEFT", angle=25)                        # back onto its lane
