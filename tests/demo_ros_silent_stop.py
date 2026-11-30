@@ -13,7 +13,7 @@ process (SIGKILL) is the container dying: the posts stop and the bridge
 refuses connections. Ground truth is `GET /world/pose` (the sim's exact pose,
 R0), polled every 10 ms.
 
-    python tests/demo_ros_silent_stop.py [runs]
+    python -m tests.demo_ros_silent_stop [runs]
 
 Uses this section's ports (`plan_section.py env`) or PICAR_*_PORT.
 """
@@ -37,6 +37,7 @@ BRAIN_PORT = int(os.environ.get("PICAR_BRAIN_PORT", 11541))
 BRIDGE_PORT = int(os.environ.get("PICAR_BRIDGE_PORT", 11545))
 ROBOT = f"http://127.0.0.1:{ROBOT_PORT}"
 BRAIN = f"http://127.0.0.1:{BRAIN_PORT}"
+REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 LOGDIR = os.environ.get("EXPLORE_LOGDIR", "/tmp/vision-picar-3.254")
 
 
@@ -118,14 +119,14 @@ def one_run(i):
     py = sys.executable
     logs = [open(os.path.join(LOGDIR, f"silent-{n}-{i}.log"), "w") for n in ("robot", "brain", "ros")]
     robot = subprocess.Popen([py, "-m", "uvicorn", "robot.server:app", "--port", str(ROBOT_PORT)],
-                             env=env, stdout=logs[0], stderr=subprocess.STDOUT)
+                             env=env, cwd=REPO, stdout=logs[0], stderr=subprocess.STDOUT)
     brain = subprocess.Popen([py, "-m", "uvicorn", "control.brain_server:app", "--port", str(BRAIN_PORT)],
-                             env=env, stdout=logs[1], stderr=subprocess.STDOUT)
+                             env=env, cwd=REPO, stdout=logs[1], stderr=subprocess.STDOUT)
     ros = None
     try:
         wait_up(ROBOT)
         wait_up(BRAIN)
-        ros = subprocess.Popen([py, __file__, "--ros"], env=env, stdout=logs[2], stderr=subprocess.STDOUT)
+        ros = subprocess.Popen([py, "-m", "tests.demo_ros_silent_stop", "--ros"], env=env, cwd=REPO, stdout=logs[2], stderr=subprocess.STDOUT)
         t0 = time.monotonic()
         while not httpx.get(ROBOT + "/health").json()["drive"].get("ros_up"):
             if time.monotonic() - t0 > 10:

@@ -84,8 +84,11 @@ def test_a_standing_ros_command_stops_at_ros_silence(stack):
     time.sleep(0.4)
     assert _metres(before, stack.pose()) >= 0.10, "the command was not driving"
     _kill(stack)
+    # The silence began at the last post, not at the join: count from there.
+    age = stack.client.get("/health").json()["drive"]["ros_post_age_s"]
     after_s, metres = _last_motion(stack)
-    assert after_s <= STOP_BAR_S, f"drove on for {after_s:.3f} s after ROS died"
+    after_s += age
+    assert after_s <= STOP_BAR_S, f"drove on for {after_s:.3f} s after the last post"
     assert metres <= STOP_BAR_M, f"drove {metres:.3f} m after ROS died"
     # Recorded, once for the silence. (The watchdog, unchanged, still fires
     # at 1.0 s and records its own stop on top: B3.1 is not replaced.)
@@ -94,7 +97,9 @@ def test_a_standing_ros_command_stops_at_ros_silence(stack):
 
 
 def test_a_hiccup_under_ros_silence_changes_nothing(stack):
-    """Criterion 2: the heartbeat pauses 0.35 s and resumes."""
+    """Criterion 2: the heartbeat pauses and resumes. The gap is the pause
+    plus up to a heartbeat period before it and the first post's latency
+    after, so the pause is 0.30 s, not nearer 0.5 s (review)."""
     _drive(stack)
     time.sleep(0.2)
     stops = stack.robot.stop_count
@@ -102,12 +107,12 @@ def test_a_hiccup_under_ros_silence_changes_nothing(stack):
     stack.alive.clear()
     stack._beat.join()
     before = stack.pose()
-    time.sleep(0.35)
+    time.sleep(0.30)
     stack.ros_up()                                     # the posts resume, same command
     time.sleep(0.25)
     assert stack.robot.stop_count == stops, "a hiccup under ROS_SILENCE_S stopped the robot"
     assert stack.client.get("/health").json().get("refusal_counts", {}).get("ros_unavailable", 0) == refusals
-    assert _metres(before, stack.pose()) >= 0.15, "the robot did not keep moving through it"
+    assert _metres(before, stack.pose()) >= 0.13, "the robot did not keep moving through it"
 
 
 def test_the_fallback_drives_after_the_silent_stop(stack):

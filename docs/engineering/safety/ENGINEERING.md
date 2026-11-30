@@ -554,7 +554,12 @@ so a person's fallback verb later in the same outage is never cut by it. So
 a command ROS left standing stops within `ROS_SILENCE_S` plus a wheel tick
 of the last post (0.51-0.56 s measured, from 0.95-0.97 s at the watchdog),
 not at the watchdog; a silence shorter than `ROS_SILENCE_S` changes nothing.
-It is an earlier stop for one cause, not a fourth failsafe: the watchdog
+It is the watchdog's `robot.stop()`, so what follows a stop follows it:
+under ROS drive the 0.6 s stop hold (`STOP_HOLD_S`) and the zeroing of every
+`twist_mux` input, so a silence of 0.5-1.0 s that then ends stops the robot
+and holds ROS's resumed posts at zero for 0.6 s, where before it drove
+through anything under the watchdog's 1.0 s. It is an earlier stop for one
+cause, not a fourth failsafe: the watchdog
 below is unchanged and still stops every silence. Not under direct drive,
 where `/wheels` is arbitrated and silence is the watchdog's alone.
 
