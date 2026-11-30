@@ -135,14 +135,17 @@ def test_one_back_out_never_passes_the_cap():
 
 
 def test_criterion_6_the_update_is_cheap():
+    # CPU time of this thread, not wall clock: a loaded desktop (3.79) stretches
+    # wall time with other processes' work and measures the load, not the code.
+    # The 1 ms bar is unchanged (3.248 note, 2026-11-30).
     track = RetraceTrack()
     t, s, times = 0.0, 0.0, []
     for k in range(400):
         s += 0.01
         t += 0.05
-        a = time.perf_counter()
+        a = time.thread_time()
         track.update(t, s, (k * 0.5) % 360.0)
-        times.append(time.perf_counter() - a)
+        times.append(time.thread_time() - a)
     assert statistics.median(times) * 1000.0 < 1.0, statistics.median(times)
 
 
