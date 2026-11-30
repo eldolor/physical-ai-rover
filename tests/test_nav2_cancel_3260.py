@@ -39,6 +39,12 @@ def test_c1_a_translation_zeroed_at_a_confirmed_edge_counts_though_the_turn_pass
     # A later clause, a pivot's or the tilt guard's before it, changes nothing.
     assert counts_as_halt(EDGE + "; pivot clamped (pivot_guard)", halted=False)
     assert counts_as_halt("tilt: slowed (pitch 4.1); " + EDGE, halted=False)
+    # ...and the run names the edge, not the first clause's tag (review).
+    from robot.veto_run import VetoRun
+    run = VetoRun()
+    run.note(1.0, "tilt: backing away (the front dipped 2cm); reverse clamped: 4.0cm <= 20cm "
+                  "(drop_edge)")
+    assert run.snapshot(1.0)["source"] == "drop_edge"
 
 
 def test_c1b_every_other_clamp_with_the_turn_passing_keeps_3245s_rule():
@@ -122,6 +128,7 @@ def _press(client, seconds, driver="ros"):
     return applied
 
 
+@pytest.mark.timing
 def test_c1_nav2_pressing_a_confirmed_edge_while_turning_reads_as_vetoed(rig):
     client = rig
     assert client.post("/world/goal", json={"x_m": 2.0, "y_m": 1.0}).json()["accepted"]

@@ -45,17 +45,21 @@ EDGE_TAGS = ("drop_edge",)
 _TRANSLATION = re.compile(r"^\s*(forward|reverse) clamped:")
 
 
-def counts_as_halt(detail: str, halted: bool) -> bool:
-    """Does a `safety_distance` refusal of nav2's twist extend the veto run?
-    `halted`: the vetted command was zero (3.245). Otherwise only a clause
-    "forward|reverse clamped: ... (drop_edge)" -- the translation zeroed at a
-    confirmed edge, the turn let through (3.260)."""
-    if halted:
-        return True
+def edge_tag(detail: str) -> Optional[str]:
+    """3.260: the tag of a clause "forward|reverse clamped: ... (drop_edge)"
+    -- the translation zeroed at a confirmed edge -- in any position (a tilt
+    or pivot clause may come first), else None."""
     for clause in (detail or "").split(";"):
         if _TRANSLATION.match(clause) and source_tag(clause) in EDGE_TAGS:
-            return True
-    return False
+            return source_tag(clause)
+    return None
+
+
+def counts_as_halt(detail: str, halted: bool) -> bool:
+    """Does a `safety_distance` refusal of nav2's twist extend the veto run?
+    `halted`: the vetted command was zero (3.245). Otherwise only a
+    translation zeroed at a confirmed edge, the turn let through (3.260)."""
+    return bool(halted or edge_tag(detail))
 
 
 class VetoRun:
@@ -68,7 +72,9 @@ class VetoRun:
         self._source: Optional[str] = None
 
     def note(self, t: float, detail: str = "") -> None:
-        """One refusal of nav2's motion at monotonic time `t`."""
+        """One refusal of nav2's motion at monotonic time `t`. Its source is
+        the edge's tag when a drop-edge clause made it count (3.260), else
+        the detail's first tag."""
         with self._lock:
             if self._last is None or t - self._last > self.gap_s:
                 self._start, self._n = t, 0
@@ -77,7 +83,7 @@ class VetoRun:
             self._last = t if self._last is None else max(self._last, t)
             self._start = min(self._start, t)
             self._n += 1
-            self._source = source_tag(detail) or self._source
+            self._source = edge_tag(detail) or source_tag(detail) or self._source
 
     def reset(self) -> None:
         """A goal sent or cancelled: refusals before it were not its own."""

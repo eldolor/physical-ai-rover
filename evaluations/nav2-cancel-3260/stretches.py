@@ -25,7 +25,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 sys.path.insert(0, ROOT)
 
 from brain.explore import VETO_STALL_S  # noqa: E402
-from robot.veto_run import VETO_GAP_S, VetoRun, counts_as_halt, source_tag  # noqa: E402
+from robot.veto_run import VETO_GAP_S, VetoRun, counts_as_halt, edge_tag, source_tag  # noqa: E402
 
 REFUSED = re.compile(r"^(\d+\.\d+) WARNING server refused \(safety_distance\) for ros: (.*)$")
 EVENT = re.compile(r"^(\d+\.\d+) INFO explore explore (\{.*\})\s*$")
@@ -49,16 +49,24 @@ def refusals(log_dir):
     return out
 
 
+def tag_of(detail):
+    return edge_tag(detail) or source_tag(detail)
+
+
 def stretches(rows):
-    """[(source, [(t, detail), ...]), ...]: a gap over VETO_GAP_S or another
-    source tag ends a stretch."""
-    out = []
+    """[(source, [(t, detail), ...]), ...], one source's refusals at a time:
+    a gap over VETO_GAP_S between two of the same source ends a stretch. A
+    refusal of another source in between does not (review: as the server's
+    run and C6's bar, a press broken by one `drop_seen` is one press)."""
+    out, open_ = [], {}
     for t, detail in rows:
-        tag = source_tag(detail)
-        if out and out[-1][0] == tag and t - out[-1][1][-1][0] <= VETO_GAP_S:
-            out[-1][1].append((t, detail))
+        tag = tag_of(detail)
+        cur = open_.get(tag)
+        if cur is not None and t - cur[1][-1][0] <= VETO_GAP_S:
+            cur[1].append((t, detail))
         else:
-            out.append((tag, [(t, detail)]))
+            open_[tag] = (tag, [(t, detail)])
+            out.append(open_[tag])
     return out
 
 
