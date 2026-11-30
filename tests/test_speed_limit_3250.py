@@ -169,7 +169,16 @@ def served(monkeypatch):
         return robot
 
     monkeypatch.setattr(server, "get_robot", placed)
-    with TestClient(server.create_app()) as c:
+    app = server.create_app()
+    # 3.250 (the 2026-11-30 flake): these tests judge the cap, not the tilt
+    # guard (3.247's own suite does). The sim body steps its speed at once and
+    # the attitude estimator subtracts a windowed acceleration for 0.25 s, so
+    # on a flat floor a 0.3 m/s start reads up to ~4.7 mm of nose dip and the
+    # cap's 0.3 -> 0.1 step adds ~1.6 mm: past the 6 mm trip on a timing
+    # accident under load. A trip answers `/wheels` with the documented
+    # back-off shape (no `applied`), which these loops do not expect.
+    app.state.tilt_guard.trip_drop_m = float("inf")
+    with TestClient(app) as c:
         c.robot = built["robot"]
         c.rides = Rides(c.robot)
         yield c
@@ -278,29 +287,63 @@ def test_c2_ross_wheel_commands_ride_at_or_under_the_cap(served, omega):
     _post(c, 0.0, 0.0)
 
 
+def test_a_tilt_backoff_answers_a_ros_post_without_applied(monkeypatch):
+    """Pins the shape C2's loops rely on being absent from the fixture: while
+    the tilt guard backs the robot away, a `ros` wheel post is answered
+    `executed: false, reason: tilt` and no `applied` (server.py's set_wheels),
+    and a person's post is refused the same way."""
+    monkeypatch.setenv("SIM_MAP", "scaled_house")
+    app = server.create_app()
+    with TestClient(app) as c:
+        tg = app.state.tilt_guard
+        tg.observe()
+        with tg._lock:
+            tg._trip("front", -4.2, 0.0, 0.0)
+        assert tg.state == "backing"
+        r = _post(c, 5.0, 5.0)
+        assert r["executed"] is False and r["reason"] == "tilt" and "applied" not in r, r
+        r = c.post("/wheels", json={"left_rad_s": 5.0, "right_rad_s": 5.0},
+                   headers={"x-driver": "twin-dpad"}).json()
+        assert r["executed"] is False and r["reason"] == "tilt", r
+
+
 def test_c3_the_cap_lapses_within_one_tick_of_its_ttl(served):
-    """C3: ttl 0.5 s, posts every 20 ms: the first uncapped post comes no
-    later than ttl + 0.05 s after the PUT, and none before ttl."""
+    """C3: ttl 0.5 s, posts every 20 ms: no post is answered uncapped before
+    the ttl (judged by when its answer CAME BACK, against the earliest the
+    cap's clock could have started), and no post sent more than a tick after
+    the ttl (from the latest it could have started) is still capped.
+
+    Both bounds are on the side of a client the load may stall: a post's
+    send time is read before its thread hop into the app, which under load
+    takes tens of ms (the 2026-11-30 flake: an answer 48 ms "early" by its
+    send time), so the early bound uses the response and the late one the
+    send."""
     c = served
     left, right = _wheels_for(0.30, 0.0)
     ttl = 0.5
     _post(c, left, right)
+    t_before = time.monotonic()          # the cap's clock starts inside the PUT: >= this
     c.put("/world/speed_limit", json={"cap_m_s": CAP, "ttl_s": ttl})
-    t_put = time.monotonic()             # the cap's clock starts inside the PUT: <= this
+    t_put = time.monotonic()             # ...and <= this
     first_free = None
     while time.monotonic() < t_put + ttl + 0.5:
-        t = time.monotonic()
+        t_sent = time.monotonic()
         a = _post(c, left, right)["applied"]
+        t_back = time.monotonic()
         v = (a["left_rad_s"] + a["right_rad_s"]) / 2 * WHEEL_RADIUS_M
         if v > CAP + 1e-9:
             if first_free is None:
-                first_free = t - t_put
+                first_free = t_sent - t_put
+            assert t_back - t_before >= ttl, \
+                f"uncapped answer back {t_back - t_before:.3f} s after the PUT began (ttl {ttl})"
         else:
             assert first_free is None, "capped again after it lapsed"
+            assert t_sent - t_put <= ttl + TICK_S, \
+                f"still capped on a post sent {t_sent - t_put:.3f} s after the PUT (ttl {ttl})"
         time.sleep(0.02)
     _post(c, 0.0, 0.0)
-    print(f"C3: first uncapped post {first_free:.3f} s after the PUT (ttl {ttl})")
-    assert first_free is not None and ttl - 0.02 <= first_free <= ttl + TICK_S
+    assert first_free is not None, "the cap never lapsed"
+    print(f"C3: first uncapped post sent {first_free:.3f} s after the PUT (ttl {ttl})")
 
 
 def test_c4_the_mission_end_clear_removes_it(served):
