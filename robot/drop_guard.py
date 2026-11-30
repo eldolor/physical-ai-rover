@@ -253,25 +253,22 @@ class DropGuard:
                     # review: a repeated frame after a missing block stayed blind).
                     self.blind = not any(isinstance(z, dict) and z.get("status") != ZONE_UNUSABLE
                                          for z in block["zones"])
-                    fid = block.get("frame")
+                    fid = _frame_no(block.get("frame"))
                     seen = any(isinstance(z, dict) and z.get("status") != ZONE_UNUSABLE
                                for z in block["zones"])
-                    fresh = (fid is None and seen) or (
-                        isinstance(fid, int) and (not isinstance(self._frame_id, int)
-                                                  or fid > self._frame_id
-                                                  or fid < self._frame_id - 1000))
-                    # Fourth review: an older frame is not folded again (it
-                    # counted frames twice), a much older one is a restarted
-                    # counter; a frameless unusable block (a stale camera)
-                    # neither ages candidates nor forgets the last frame id.
+                    # A block is a new frame when its number changed (going
+                    # back is a restarted counter: folded, aged one); a
+                    # frameless block is folded when it sees anything, and a
+                    # frameless unusable one (a stale camera) ages nothing
+                    # (fourth and fifth reviews). The last number is kept
+                    # across frameless blocks.
+                    fresh = seen if fid is None else fid != self._frame_id
                     if fresh:
-                        # Candidates age by the frames that passed, not the
-                        # frames folded (third review: a 0.5 s verb is 7 frames).
                         step = 1
-                        if (isinstance(fid, int) and isinstance(self._frame_id, int)
-                                and fid > self._frame_id):
+                        if fid is not None and self._frame_id is not None and fid > self._frame_id:
                             step = min(fid - self._frame_id, CANDIDATE_FRAMES + 1)
-                        self._frame_id = fid
+                        if fid is not None:
+                            self._frame_id = fid
                         self._frame += step
                         self._fold_evidence(block, path)
                 self._forget(path)
@@ -843,6 +840,18 @@ def _outline(half_len, half_wid, step=3.0):
     for l in _steps(-half_wid, half_wid, step):
         yield half_len, l
         yield -half_len, l
+
+
+def _frame_no(value) -> Optional[int]:
+    """A block's `frame` as an int (an int-valued float or numpy integer
+    too), else None: frameless (fifth review: a non-int id was never folded)."""
+    if isinstance(value, bool) or value is None:
+        return None
+    try:
+        f = float(value)
+    except (TypeError, ValueError):
+        return None
+    return int(f) if math.isfinite(f) and f == int(f) else None
 
 
 def _cm(value) -> Optional[float]:

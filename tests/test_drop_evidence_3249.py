@@ -334,14 +334,20 @@ def test_a_featureless_floor_is_unseen_not_blind():
     assert gd.clearance(+1, MARGIN) == (None, "drop_evidence_clear")
 
 
-@pytest.mark.parametrize("share,blind", [(0.015, True), (0.03, False)])
-def test_the_blind_share_boundary(share, blind):
-    """Fourth review: the 2% rule pinned on both sides."""
+@pytest.mark.parametrize("below,blind", [(True, True), (False, False)])
+def test_the_blind_share_boundary(below, blind):
+    """Fourth and fifth reviews: BLIND_SHARE pinned one pixel either side."""
+    from robot.oakd_depth import BLIND_SHARE
     m = synth.mount_at(2.3)
     g = DepthGeometry(synth.BOARD, m)
+    s = g._s
+    h, w = -(-480 // s), -(-640 // s)
+    edge = BLIND_SHARE * h * w
+    n = math.ceil(edge) - 1 if below else math.ceil(edge)
+    strided = np.zeros(h * w, np.uint16)
+    strided[:n] = 3000
     d = np.zeros((480, 640), np.uint16)
-    n = int(share * (240 * 320))                          # strided pixels returned
-    d[0:2 * (n // 320 + 1):2, ::2].flat[:n] = 3000
+    d[::s, ::s] = strided.reshape(h, w)
     zones = g.evidence(d)["zones"]
     assert all(z["status"] == (ZONE_UNUSABLE if blind else ZONE_NO_TARGET) for z in zones)
 
@@ -356,6 +362,21 @@ def test_older_and_frameless_stale_blocks_age_nothing():
         g.update(body, {"drop": STALE})
     g.update(body, {"drop": dict(NOTHING, frame=11)})
     assert g.clearance(+1, MARGIN)[1] == "drop_seen"
+
+
+def test_a_restarted_counter_is_folded_and_a_float_id_is_a_frame():
+    """Fifth review: a frame number that goes back (a restarted body) is a
+    new frame, and an int-valued float or numpy id is not skipped."""
+    g, body = guard(), Body()
+    g.update(body, {"drop": dict(NOTHING, frame=450)})
+    g.update(body, {"drop": dict(lip_at(40.0), frame=0)})
+    assert g.clearance(+1, MARGIN)[1] == "drop_seen"
+    g2 = guard()
+    g2.update(body, {"drop": dict(lip_at(40.0), frame=np.int64(12))})
+    assert g2.clearance(+1, MARGIN)[1] == "drop_seen"
+    g3 = guard()
+    g3.update(body, {"drop": dict(lip_at(40.0), frame=12.0)})
+    assert g3.clearance(+1, MARGIN)[1] == "drop_seen"
 
 
 def test_a_repeated_frame_after_a_missing_block_is_not_blind():
