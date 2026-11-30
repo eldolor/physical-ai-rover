@@ -60,3 +60,9 @@ D-4 Rover run recorded (`b935620c`, `evaluations/rover-2026-11-30/`).
 * 3.252.C waits on 3.252.B's board data; 3.249's S2 shortfall (unscoped).
 * CLAUDE.md is over SOFT (38,2xx / 38,000): the weekly trim is due
   (`tools/claude_md_budget.py` docstring).
+
+## Since (12:00-13:05 UTC)
+
+* D-6 done: the board is back at `591d348e`, sim mode (NOT today's dev; a code update is the user's call). 3.80.E leftovers and D-4's board logs copied to the desktop (uncommitted).
+* D-5: 6 merged branches deleted; the six pre-rebase copies (3.249, 3.253, 3.250) were checked line by line and are safe to delete (queue note `6275ab42`); waiting on the desktop to act.
+* D-3 done: 3.249.C S5 MET (`62cf0e12`). Follow-up candidate: cancel a nav2 goal when a drop zone lands on its path. D-7 next on the desktop.
