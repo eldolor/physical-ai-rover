@@ -161,6 +161,9 @@ DROP_EVIDENCE_REACH_CM = 150.0
 DROP_EVIDENCE_LENS_H_CM = 13.6
 DROP_EVIDENCE_ROW = 2.0 / 459.3
 DROP_MODES = ("on", "off", "evidence")
+# 3.249 (review): the evidence block's `frame`, the OAK-D's 15 fps on the
+# simulator's clock, so the drop guard ages its candidates as on the car.
+DROP_EVIDENCE_FPS = 15.0
 
 WHEEL_MAX_RAD_S = (
     CELLS_PER_SECOND_AT_FULL_SPEED * DEFAULT_CELL_M / WHEEL_RADIUS_M
@@ -982,7 +985,8 @@ class MockRobot(RobotInterface):
                               "kind": "edge", "below": True})
         return {"mode": "evidence", "cols": DROP_COLS, "fov_deg": DROP_FOV_DEG, "pan_deg": 0.0,
                 "origin_x_cm": DROP_ORIGIN_X_CM, "near_cm": DROP_NEAR_CM,
-                "far_cm": DROP_EVIDENCE_REACH_CM, "zones": zones}
+                "far_cm": DROP_EVIDENCE_REACH_CM, "zones": zones,
+                "frame": int(self.world.sim_time * DROP_EVIDENCE_FPS)}
 
     def _drop_walk_block(self, cell_cm: float) -> dict:
         """The depth camera's `drop` block (3.159 D1): per column, how far

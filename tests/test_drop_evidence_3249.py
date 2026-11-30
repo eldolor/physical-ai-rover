@@ -26,10 +26,11 @@ MARGIN = 17.0
 
 
 class Body:
-    """A body that drives straight ahead (+x of the memory) when moved."""
+    """A body that drives straight ahead along its compass heading."""
 
-    def __init__(self):
+    def __init__(self, heading_deg=0.0):
         self.pos = 0.0            # wheel angle, rad (radius 0.04 m)
+        self.heading = heading_deg
 
     def move_cm(self, cm):
         self.pos += cm / 100.0 / 0.04
@@ -39,7 +40,7 @@ class Body:
                 "right": {"position_rad": self.pos}, "wheel_radius_m": 0.04}
 
     def get_odometry(self):
-        return {"usable": True, "heading_deg": 0.0}
+        return {"usable": True, "heading_deg": self.heading}
 
 
 def bearing(k):
@@ -83,7 +84,8 @@ def test_flat_floor_has_no_evidence_and_says_no_target_not_floor():
     m = synth.mount_at(2.3)
     b = DepthGeometry(synth.BOARD, m).evidence(_frame(synth.depth_cm(m)))
     assert b["mode"] == "evidence" and b["far_cm"] == EVIDENCE_FAR_CM
-    assert all(z["status"] == ZONE_NO_TARGET for z in b["zones"])
+    assert not any(z["status"] == ZONE_RANGE for z in b["zones"])
+    assert sum(z["status"] == ZONE_NO_TARGET for z in b["zones"]) > 80   # columns with floor
 
 
 @pytest.mark.parametrize("lip", [60.0, 100.0, 150.0])
@@ -122,11 +124,16 @@ def test_the_count_rule_alone_fires_on_mismatches():
     assert hits > 0
 
 
-def test_unreturned_pixels_are_no_evidence():
+def test_a_covered_lens_is_unusable_not_nothing():
+    """Review: fresh frames of zeros are a camera that cannot see; every
+    column unusable, which the guard reads as blind."""
     m = synth.mount_at(2.3)
     g = DepthGeometry(synth.BOARD, m)
     zones = g.evidence(np.zeros((480, 640), np.uint16))["zones"]
-    assert all(z["status"] == ZONE_NO_TARGET for z in zones)
+    assert all(z["status"] == ZONE_UNUSABLE for z in zones)
+    gd, body = guard(), Body()
+    gd.update(body, {"drop": g.evidence(np.zeros((480, 640), np.uint16))})
+    assert gd.clearance(+1, MARGIN) == (0.0, "drop_unusable")
 
 
 def test_blocks_by_mode():
@@ -232,10 +239,12 @@ def test_a_stale_evidence_camera_refuses_forward_until_it_sees_again():
     assert g.clearance(+1, MARGIN) == (None, "drop_evidence_clear")
 
 
-def test_astern_only_over_floor_the_body_stood_on():
+@pytest.mark.parametrize("heading", [0.0, 10.0, 30.0, 45.0, 90.0, 137.0])
+def test_astern_only_over_floor_the_body_stood_on(heading):
     """Review: the camera never looks astern. A back-out along the track just
-    driven (3.248's) is allowed; past the start, unseen floor is refused."""
-    g, body = guard(), Body()
+    driven (3.248's) is allowed at any heading (second review: diagonals
+    left cells unmarked); past the start, unseen floor is refused."""
+    g, body = guard(), Body(heading)
     g.update(body, {"drop": NOTHING})
     room0, why0 = g.clearance(-1, MARGIN)
     assert why0 == "drop_unseen_astern" and room0 < 5.0      # the dock's 30 cm disc only
@@ -243,6 +252,59 @@ def test_astern_only_over_floor_the_body_stood_on():
         body.move_cm(2.0)
         g.update(body, {"drop": NOTHING})
     assert g.clearance(-1, MARGIN) == (None, "drop_evidence_clear")   # 60 cm of track behind
+
+
+def test_a_grid_without_the_block_is_blind_in_evidence_mode():
+    """Second review: the split simulator's stale bundle has no `drop`."""
+    g, body = guard(), Body()
+    g.update(body, {"drop": NOTHING})
+    g.update(body, {"zones": []})
+    assert g.clearance(+1, MARGIN) == (0.0, "drop_unusable")
+    g.update(body, None)                                  # no frame at all: says nothing new
+    g.update(body, {"drop": NOTHING})
+    assert g.clearance(+1, MARGIN) == (None, "drop_evidence_clear")
+
+
+def test_the_sensor_process_follows_sim_drop(monkeypatch):
+    """Both reviewers: the split simulator's depth came from a replica in
+    mode `on`."""
+    import importlib
+    import sys
+
+    from fastapi.testclient import TestClient
+    from sim import body_state
+
+    class Reader:
+        def __init__(self, name):
+            pass
+
+        def read(self):
+            return {"house": "scaled_house_stairs", "x": 3.5, "y": 11.5, "theta": 0.0, "pan": 0.0,
+                    "sim_time": 0.0, "objects": {}, "seq": 2}
+
+    # The module builds its app at import, so the reader is patched first.
+    monkeypatch.setattr(body_state, "StateReader", Reader)
+    monkeypatch.delenv("APP_SHARED_SECRET", raising=False)
+    monkeypatch.setenv("SIM_DROP", "evidence")
+    monkeypatch.delitem(sys.modules, "sim.sensor_server", raising=False)
+    sensor_server = importlib.import_module("sim.sensor_server")
+    drop = TestClient(sensor_server.create_app()).get("/depth").json()["drop"]
+    assert drop["mode"] == "evidence"
+    assert any(z["status"] == ZONE_RANGE for z in drop["zones"])
+
+
+def test_sim_drop_blank_is_unset(monkeypatch):
+    from robot import factory
+    monkeypatch.setenv("SIM_DROP", "  ")
+    assert factory._sim_drop_mode() == "on"
+
+
+def test_the_sim_block_carries_a_frame_at_15_fps():
+    robot = _sim("evidence")
+    a = robot.get_depth_grid()["drop"]["frame"]
+    assert robot.get_depth_grid()["drop"]["frame"] == a      # the same instant: one frame
+    robot.world.sim_time += 1.0
+    assert robot.get_depth_grid()["drop"]["frame"] == a + 15
 
 
 def test_the_same_frame_folded_twice_ages_nothing():

@@ -235,9 +235,16 @@ class DropGuard:
             if self.mode == EVIDENCE:
                 # 3.249: no floor the camera sees is remembered, only what the
                 # body stands on (the astern rule) and the evidence.
-                for along in _steps(-self.half_len, self.half_len, CELL_CM):
-                    for lat in _steps(-self.half_wid, self.half_wid, CELL_CM):
+                # Every cell the outline touches, at any heading (review: a
+                # diagonal left cells inside the outline unmarked).
+                pad = CELL_CM / 2.0
+                for along in _steps(-self.half_len, self.half_len, pad):
+                    for lat in _steps(-self.half_wid, self.half_wid, pad):
                         self._mark(along, lat, FLOOR, path)
+                if block is None and isinstance(grid, dict):
+                    # A grid without the block (the split simulator's stale
+                    # bundle): the camera is not seeing (review).
+                    self.blind = True
                 if block is not None:
                     fid = block.get("frame")
                     if fid is None or fid != self._frame_id:
@@ -553,9 +560,10 @@ class DropGuard:
                     return self._room(room, margin), "drop_edge"
                 if self._candidate(along, lat):
                     return self._room(room, margin), "drop_seen"
-                if direction < 0 and st is None:
+                if direction < 0 and st is None and abs(lat) <= self.half_wid:
                     # Astern the camera never looks: only floor the body
-                    # has stood on (review; 3.159's astern rule).
+                    # has stood on, across its own width (review; 3.159's
+                    # astern rule; the side margin is the lidar's business).
                     return self._room(room, margin), "drop_unseen_astern"
         return None, "drop_evidence_clear"
 

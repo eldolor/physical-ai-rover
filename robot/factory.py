@@ -208,8 +208,8 @@ def _sim_drop_mode() -> str:
     """3.249: SIM_DROP picks the simulated depth camera's drop block, as
     ROBOT_DEPTH_DROP does the car's: `on` (unset; 3.159's block), `evidence`
     (only points seen below the floor), `off` (no block). "" is unset."""
-    raw = os.environ.get("SIM_DROP") or "on"
-    got = raw.strip().lower()
+    raw = os.environ.get("SIM_DROP") or ""
+    got = raw.strip().lower() or "on"
     if got not in ("on", "off", "evidence"):
         raise ValueError(f"SIM_DROP {raw!r}: 'on', 'off' or 'evidence'")
     return got
