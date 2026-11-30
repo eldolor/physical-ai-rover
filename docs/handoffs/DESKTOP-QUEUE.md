@@ -136,7 +136,7 @@ take the board lock as item 0 does; record each item's numbers met or failed
 in its own section file on a branch, run `ready`, and report to the cloud
 orchestrator (the id above) before pushing to `dev`."
 
-### D-3: 3.249.C, S5 over nav2 (needs Docker and the ROS image)
+### D-3: 3.249.C, S5 over nav2 (needs Docker and the ROS image) -- START NOW (cloud orchestrator, 03:50 UTC: no Rover session runs)
 
 Start a desktop session with: "Claim 3.249.C (`python tools/plan_section.py
 claim 3.249.C`; refused: stop and report). Read CLAUDE.md, then
