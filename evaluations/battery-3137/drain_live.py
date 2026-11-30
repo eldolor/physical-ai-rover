@@ -46,6 +46,7 @@ import re
 import signal
 import subprocess
 import sys
+import tempfile
 import time
 import urllib.parse
 import urllib.request
@@ -56,6 +57,8 @@ SSH_OPTS = ["-o", "BatchMode=yes", "-o", "ConnectTimeout=5",
             "-o", "ServerAliveInterval=2", "-o", "ServerAliveCountMax=3"]
 SECRETS = "~/.vision-picar-local-secrets"
 OFFLINE_POLL_S = 5.0
+# A burst's sag is measured against a rest read at most this much older.
+SAG_REST_S = 10.0
 
 # The reader that runs on the board, from stdin, under its system python3.
 REMOTE = r'''
@@ -85,12 +88,21 @@ def get(path):
         return e.code, b""
 
 def on_term(signum, frame):
+    # Never takes out_lock (the main thread may hold it, blocked on a
+    # stalled pipe), and never outlives 2 s: a reader must not delay a
+    # power-off.
+    signal.alarm(2)
     try:
         state = subprocess.run(["systemctl", "is-system-running"], capture_output=True,
                                text=True, timeout=1.0).stdout.strip()
     except Exception as e:
         state = "unknown: %s" % e
-    emit({"kind": "sigterm", "signal": signum, "system_state": state})
+    line = json.dumps({"kind": "sigterm", "signal": signum, "system_state": state,
+                       "tb": round(time.time(), 3)}, separators=(",", ":"))
+    try:
+        os.write(1, ("\n" + line + "\n").encode())
+    except OSError:
+        pass
     os._exit(0)
 
 signal.signal(signal.SIGTERM, on_term)
@@ -129,14 +141,16 @@ def rail_loop():
         while time.monotonic() - t0 < 1.0:
             try:
                 with open(hw + "/in1_input") as f:
-                    mv.append(int(f.read()))
+                    v = int(f.read())
                 with open(hw + "/curr1_input") as f:
-                    ma.append(int(f.read()))
+                    a = int(f.read())
+                mv.append(v)
+                ma.append(a)
             except Exception:
                 pass
             time.sleep(period)
-        if mv and ma:
-            n = min(len(mv), len(ma))
+        if mv:
+            n = len(mv)
             mw = sum(mv[i] * ma[i] for i in range(n)) / n / 1000.0
             emit({"kind": "rail", "n": n, "mv_min": min(mv), "mv_max": max(mv),
                   "ma_mean": round(sum(ma) / len(ma)), "mw_mean": round(mw)})
@@ -201,69 +215,79 @@ def esp32_v(url: str):
     return {"v": v / 100.0 if isinstance(v, (int, float)) else None}
 
 
-def stream(args, log: Log, deadline):
+def stream(args, log: Log, deadline, stop: dict):
     """One ssh session: the reader's lines into the log until it ends."""
     remote = (f"set -a; . {SECRETS}; set +a; DRAIN_HZ={args.hz} "
               f"DRAIN_RAIL_HZ={args.rail_hz} exec python3 -u -")
-    proc = subprocess.Popen(["ssh", *SSH_OPTS, args.host, remote], stdin=subprocess.PIPE,
-                            stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
-    proc.stdin.write(REMOTE)
-    proc.stdin.close()
-    log.write({"kind": "stream_start", "pid": proc.pid})
-    try:
-        for line in proc.stdout:
-            try:
-                d = json.loads(line)
-            except ValueError:
-                d = {"kind": "raw", "line": line.strip()[:200]}
-            log.write(d)
-            if deadline and time.time() >= deadline:
-                break
-    finally:
-        if proc.poll() is None:
-            proc.terminate()
+    # stderr to a file, never a pipe nobody reads (a full pipe stalls ssh).
+    with tempfile.TemporaryFile("w+") as err_f:
+        proc = subprocess.Popen(["ssh", *SSH_OPTS, args.host, remote], stdin=subprocess.PIPE,
+                                stdout=subprocess.PIPE, stderr=err_f, text=True)
+        stop["proc"] = proc
+        proc.stdin.write(REMOTE)
+        proc.stdin.close()
+        log.write({"kind": "stream_start", "pid": proc.pid})
         try:
-            proc.wait(5)
-        except subprocess.TimeoutExpired:
-            proc.kill()
-        err = proc.stderr.read().strip()[-300:] if proc.stderr else ""
-        log.write({"kind": "stream_end", "rc": proc.returncode, "stderr": err})
+            for line in proc.stdout:
+                line = line.strip()
+                if not line:
+                    continue
+                try:
+                    d = json.loads(line)
+                except ValueError:
+                    d = {"kind": "raw", "line": line[:200]}
+                log.write(d)
+                if stop["now"] or (deadline and time.time() >= deadline):
+                    break
+        finally:
+            stop["proc"] = None
+            if proc.poll() is None:
+                proc.terminate()
+            try:
+                proc.wait(5)
+            except subprocess.TimeoutExpired:
+                proc.kill()
+                proc.wait()
+            err_f.seek(0)
+            err = err_f.read().strip()[-300:]
+            log.write({"kind": "stream_end", "rc": proc.returncode, "stderr": err})
 
 
 def cmd_log(args) -> None:
     log = Log(args.out)
     ip = ssh_ip(args.host)
     deadline = time.time() + args.duration if args.duration else None
-    stop = {"now": False}
+    stop = {"now": False, "proc": None}
 
     def on_int(signum, frame):
+        # No raise: a stream's cleanup is never cut short. Ending the ssh
+        # child ends the stream's read loop.
         stop["now"] = True
-        raise KeyboardInterrupt
+        proc = stop["proc"]
+        if proc is not None and proc.poll() is None:
+            proc.terminate()
 
     signal.signal(signal.SIGINT, on_int)
     signal.signal(signal.SIGTERM, on_int)
     log.write({"kind": "start", "host": args.host, "ip": ip, "hz": args.hz,
                "rail_hz": args.rail_hz, "esp32": args.esp32})
-    try:
+    while not stop["now"] and not (deadline and time.time() >= deadline):
+        stream(args, log, deadline, stop)
+        if deadline and time.time() >= deadline:
+            break
+        online = None
         while not stop["now"] and not (deadline and time.time() >= deadline):
-            stream(args, log, deadline)
-            if deadline and time.time() >= deadline:
+            up = pings(ip)
+            if up != online:
+                log.write({"kind": "online" if up else "offline"})
+                online = up
+            if up:
                 break
-            online = None
-            while not stop["now"] and not (deadline and time.time() >= deadline):
-                up = pings(ip)
-                if up != online:
-                    log.write({"kind": "online" if up else "offline"})
-                    online = up
-                if up:
-                    break
-                if args.esp32:
-                    log.write({"kind": "esp32", **esp32_v(args.esp32)})
-                time.sleep(OFFLINE_POLL_S)
-            if online:
-                time.sleep(OFFLINE_POLL_S)   # ping answers before sshd: try once it may
-    except KeyboardInterrupt:
-        pass
+            if args.esp32:
+                log.write({"kind": "esp32", **esp32_v(args.esp32)})
+            time.sleep(OFFLINE_POLL_S)
+        if online and not stop["now"]:
+            time.sleep(OFFLINE_POLL_S)   # ping answers before sshd: try once it may
     log.write({"kind": "stop"})
 
 
@@ -291,10 +315,14 @@ def summarize(rows: list) -> dict:
     out["v_min_loaded"] = min((r["v"] for r in loaded), default=None)
     # The deepest sag: a loaded read against the last rest read before it.
     sag, last_rest = None, None
+    hellos = [r["t"] for r in rows if r.get("kind") == "hello"]
     for r in bat:
+        if last_rest is not None and any(last_rest["t"] < h <= r["t"] for h in hellos):
+            last_rest = None                 # a new connection or boot between them
         if r.get("at_rest"):
             last_rest = r
-        elif r.get("at_rest") is False and last_rest is not None:
+        elif (r.get("at_rest") is False and last_rest is not None
+              and r["t"] - last_rest["t"] <= SAG_REST_S):
             d = round(last_rest["v"] - r["v"], 2)
             if sag is None or d > sag["sag_v"]:
                 sag = {"sag_v": d, "rest_v": last_rest["v"], "loaded_v": r["v"],
@@ -321,19 +349,22 @@ def summarize(rows: list) -> dict:
     ends = [r for r in rows if r.get("kind") == "stream_end" and r["t"] >= last["t"]]
     sigterm = next((r for r in rows if r.get("kind") == "sigterm" and r["t"] >= last["t"] - 60),
                    None)
+    orderly = sigterm is not None and sigterm.get("system_state") == "stopping"
     steps = next((r.get("shutdown") for r in reversed(bat) if r.get("shutdown")), None)
     stopped = ends and any(r.get("kind") == "stop" and 0 <= r["t"] - ends[0]["t"] < 1
                            for r in rows)
     # The reader's SIGTERM is a hint (sshd may die first); the verdict is the
     # board's journal after the next boot (the run-book's step).
-    judged = ("orderly: systemd stopped the reader" if sigterm else
+    judged = ("orderly: systemd stopped the reader" if orderly else
+              "a signal while the system ran: read the journal" if sigterm else
               "the logger was stopped" if stopped else
               "no SIGTERM seen: read the journal" if ends else "running")
     out["end"] = {"last_v": last["v"], "last_level": last.get("level"),
                   "last_at_rest": last.get("at_rest"),
                   "min_from_start": round((last["t"] - t0) / 60, 1),
                   "stream_end_after_s": round(ends[0]["t"] - last["t"], 1) if ends else None,
-                  "sigterm": sigterm and {"system_state": sigterm.get("system_state")},
+                  "sigterm": sigterm and {"signal": sigterm.get("signal"),
+                                          "system_state": sigterm.get("system_state")},
                   "shutdown_steps": steps,
                   "judged": judged}
     if rail:
