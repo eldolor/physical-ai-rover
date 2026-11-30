@@ -252,4 +252,5 @@ numbered 3.18 here. New sections: `python tools/plan_section.py new`
 | [3.247](3.247-tilt-guard.md) | Tilt guard: the IMU stops and backs away when the nose dips over an edge |
 | [3.248](3.248-covered-floor-escape.md) | Reverse and turn into floor the body already covered |
 | [3.249](3.249-depth-drop-zones.md) | Drop zones from the OAK-D depth |
+| [3.251](3.251-health-nonfinite.md) | GET /health never 500s on a non-finite value |
 <!-- /sections -->
