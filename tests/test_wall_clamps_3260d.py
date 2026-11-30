@@ -23,6 +23,9 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 RECORD = os.path.join(HERE, "..", "evaluations", "nav2-cancel-3260")
 LIVE = {"3249c": os.path.join(HERE, "..", "evaluations", "drops-3249", "s5-logs"),
         "3252p": os.path.join(HERE, "..", "evaluations", "near-field-3252", "live-logs")}
+# D1's pick (the plan's candidates): the wall press counts at once, so its
+# delay before explore's VETO_STALL_S is 0 s.
+PICKED, PICKED_DELAY_S = "G0", 0.0
 # The live robot logs' wall lines, verbatim (3.249.C, 3.252 P).
 DEPTH = "forward clamped: 19.5cm <= 20cm (depth_grid)"
 BAND = "forward clamped: 10.8cm <= 20cm (floor_band)"
@@ -148,9 +151,11 @@ def _record(name):
 @pytest.mark.parametrize("arm", ["C", "P"])
 def test_d1_d3_d4_record(arm):
     before, after = _record(f"3.260-{arm}.json"), _record(f"3.260.D-{arm}.json")
-    g0 = before["shadows"]["G0"]
-    assert g0["false_cancels"] <= 0.05 * g0["fires"]                     # D1
-    assert after["wall_stretch_max_s"] <= 0.0 + 5.0                      # D3: G0's delay is 0
+    pick = before["shadows"][PICKED]
+    assert pick["false_cancels"] <= 0.05 * pick["fires"]                 # D1
+    assert all(pick["saved_s"] >= v["saved_s"] for k, v in before["shadows"].items()
+               if isinstance(v, dict) and v.get("eligible"))           # D1: the most saved
+    assert after["wall_stretch_max_s"] <= PICKED_DELAY_S + 5.0           # D3
     assert after["coverage_mean"] >= before["coverage_mean"] - 0.01      # D4
     assert (after["low_contacts"] + after["other_contacts"]
             <= before["low_contacts"] + before["other_contacts"])
