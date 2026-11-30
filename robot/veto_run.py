@@ -17,6 +17,13 @@ and thread-safe: the wheel loop and request threads both refuse.
 vet stopped outright (3.245), or one whose translation was zeroed at a
 confirmed drop edge while its turn passed -- nav2 kept pressing a lip for
 20 s that way in 3.249.C's S5 and no refusal reached the run.
+
+3.260.D: walls too. A translation zeroed at `depth_grid`, `scan_footprint`
+or `floor_band` with the turn passing counts as the edge's does: in the live
+logs 40 such presses of over 3 s under a nav2 goal (3.249.C, 3.252 P) all
+ended `stalled` or `aborted`, the heading sweeping 50-130 degrees through
+them, and in process no goal that went on to succeed pressed a wall for
+more than 1.85 s (`evaluations/nav2-cancel-3260/walls_sweep.py`).
 """
 import re
 import threading
@@ -40,26 +47,43 @@ def source_tag(detail: str) -> Optional[str]:
 # 3.260: a translation refused at one of these counts as a halt even when the
 # twist's turn passes. Only a CONFIRMED edge: it is sticky, so the move stays
 # refused however the robot turns; `drop_seen` lapses and `drop_unseen` is
-# floor a turn may show, and walls keep 3.245's rule.
+# floor a turn may show, so those keep 3.245's rule.
 EDGE_TAGS = ("drop_edge",)
+# 3.260.D: and the walls, on the data (module docstring): nav2's arcs that
+# press one go nowhere, and nav2 turns more than 34 degrees by a pure
+# rotation, which is never clamped and so breaks the run.
+WALL_TAGS = ("depth_grid", "scan_footprint", "floor_band")
+COUNTED_TAGS = EDGE_TAGS + WALL_TAGS
 _TRANSLATION = re.compile(r"^\s*(forward|reverse) clamped:")
+
+
+def _translation_tag(detail: str, tags) -> Optional[str]:
+    for clause in (detail or "").split(";"):
+        if _TRANSLATION.match(clause) and source_tag(clause) in tags:
+            return source_tag(clause)
+    return None
 
 
 def edge_tag(detail: str) -> Optional[str]:
     """3.260: the tag of a clause "forward|reverse clamped: ... (drop_edge)"
     -- the translation zeroed at a confirmed edge -- in any position (a tilt
     or pivot clause may come first), else None."""
-    for clause in (detail or "").split(";"):
-        if _TRANSLATION.match(clause) and source_tag(clause) in EDGE_TAGS:
-            return source_tag(clause)
-    return None
+    return _translation_tag(detail, EDGE_TAGS)
+
+
+def counted_tag(detail: str) -> Optional[str]:
+    """3.260.D: the tag of the first translation clause zeroed at a confirmed
+    edge, else at a wall (`COUNTED_TAGS`), else None."""
+    return edge_tag(detail) or _translation_tag(detail, WALL_TAGS)
 
 
 def counts_as_halt(detail: str, halted: bool) -> bool:
     """Does a `safety_distance` refusal of nav2's twist extend the veto run?
     `halted`: the vetted command was zero (3.245). Otherwise only a
-    translation zeroed at a confirmed edge, the turn let through (3.260)."""
-    return bool(halted or edge_tag(detail))
+    translation zeroed at a confirmed edge (3.260) or a wall (3.260.D), the
+    turn let through; a turn clamp alone, `drop_seen` and `drop_unseen` are
+    still moving."""
+    return bool(halted or counted_tag(detail))
 
 
 class VetoRun:
@@ -73,8 +97,8 @@ class VetoRun:
 
     def note(self, t: float, detail: str = "") -> None:
         """One refusal of nav2's motion at monotonic time `t`. Its source is
-        the edge's tag when a drop-edge clause made it count (3.260), else
-        the detail's first tag."""
+        the tag of the translation clause that made it count (3.260, edge
+        first), else the detail's first tag."""
         with self._lock:
             if self._last is None or t - self._last > self.gap_s:
                 self._start, self._n = t, 0
@@ -83,7 +107,15 @@ class VetoRun:
             self._last = t if self._last is None else max(self._last, t)
             self._start = min(self._start, t)
             self._n += 1
-            self._source = edge_tag(detail) or source_tag(detail) or self._source
+            self._source = counted_tag(detail) or source_tag(detail) or self._source
+
+    def refused(self, t: float, detail: str, halted: bool) -> bool:
+        """A `safety_distance` refusal of nav2's twist: noted when
+        `counts_as_halt` says so. True when it counted."""
+        if not counts_as_halt(detail, halted):
+            return False
+        self.note(t, detail)
+        return True
 
     def reset(self) -> None:
         """A goal sent or cancelled: refusals before it were not its own."""

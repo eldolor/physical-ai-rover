@@ -127,7 +127,7 @@ from robot.interface import (
 # The ROS container's driver name on POST /wheels (R2b, R4).
 DRIVER_ROS = "ros"
 from robot.safety import SafetyController, SafetyViolation, path_zone_indices
-from robot.veto_run import VetoRun, counts_as_halt
+from robot.veto_run import VetoRun
 from robot.wedge_watch import (HOLD_S, SPOT_R_M, HazardSpots, SpotBook, WedgeWatch,
                                hazard_spots_from, spot_ahead)
 from world.bridge_faults import classify as bridge_fault, headers_for, hold_reason
@@ -712,12 +712,13 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
         state["last_stop_reason"] = state["last_refusal"]    # 3.164
         # R6's criterion 6: how often each collar acted, not only the last time.
         state["refusal_counts"][reason] = state["refusal_counts"].get(reason, 0) + 1
-        if driver == DRIVER_ROS and reason == "safety_distance" and counts_as_halt(detail, halted):
+        if driver == DRIVER_ROS and reason == "safety_distance":
             # 3.245: only a twist the vet stopped outright; one it only slowed
             # or scaled (a pivot near a wall) is still moving (review). 3.260:
             # or one whose translation a confirmed drop edge zeroed, its turn
-            # let through -- nav2 pressing a lip while it turns goes nowhere.
-            ros_veto.note(state["last_refusal"]["at"], detail)
+            # let through -- nav2 pressing a lip while it turns goes nowhere;
+            # 3.260.D: or a wall did (`counts_as_halt`).
+            ros_veto.refused(state["last_refusal"]["at"], detail, halted)
         logger.warning(f"refused ({reason}) for {driver}: {detail}")
         return {"executed": False, "reason": reason, "detail": detail}
 

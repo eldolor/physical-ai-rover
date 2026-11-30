@@ -158,7 +158,7 @@ def instrument(nav, rule):
             if counts_as_halt(reason, halted):
                 nav.veto.note(t, reason)
         else:
-            nav.veto.refused(t, reason, halted, math.degrees(g.theta))
+            nav.veto.refused(t, reason, halted)
         if not mine or mine[-1]["end"] is not None:
             return
         row = mine[-1]

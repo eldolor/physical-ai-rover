@@ -48,8 +48,9 @@ def test_c1_a_translation_zeroed_at_a_confirmed_edge_counts_though_the_turn_pass
 
 
 def test_c1b_every_other_clamp_with_the_turn_passing_keeps_3245s_rule():
-    for tag in ("depth_grid", "floor_band", "scan_footprint", "drop_seen", "drop_unseen",
-                "drop_unseen_astern", "drop_unusable"):
+    # 3.260.D took the walls (`depth_grid`, `floor_band`, `scan_footprint`)
+    # out of this list: tests/test_wall_clamps_3260d.py.
+    for tag in ("drop_seen", "drop_unseen", "drop_unseen_astern", "drop_unusable"):
         assert not counts_as_halt(f"forward clamped: 18.0cm <= 20cm ({tag})", halted=False), tag
         assert counts_as_halt(f"forward clamped: 18.0cm <= 20cm ({tag})", halted=True), tag
     # A pivot only scaled or clamped at the edge is a turn, not a translation.
@@ -141,7 +142,7 @@ def test_c1_nav2_pressing_a_confirmed_edge_while_turning_reads_as_vetoed(rig):
     assert applied and all(a == {"left_rad_s": ARC[0], "right_rad_s": ARC[1]} for a in applied)
 
 
-@pytest.mark.parametrize("tag", ["depth_grid", "floor_band", "drop_seen", "drop_unseen"])
+@pytest.mark.parametrize("tag", ["drop_seen", "drop_unseen"])
 def test_c1b_another_source_with_the_turn_passing_starts_no_run(rig, tag):
     client = rig
     client.box["tag"] = tag

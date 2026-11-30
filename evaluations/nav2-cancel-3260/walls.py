@@ -11,7 +11,7 @@ source tag, no gap over `VETO_GAP_S`: `stretches.py`), each wall stretch
 fell in (`goal_sent` .. `goal_ended` in the brain log) with that goal's end,
 moved metres and the heading at its send and end. D5: each wall stretch is
 replayed offline through the server's `VetoRun.refused` (the log has no
-heading and no `halted`, so heading None and halted False: the replay can
+heading and no `halted`, so halted False: the replay can
 under-count, never over-count), with when its run first read
 `for_s >= VETO_STALL_S`.
 """
@@ -70,11 +70,9 @@ def replay(items):
     """(refusal index, seconds in) at which `VetoRun.refused` first reads
     `for_s >= VETO_STALL_S` over one stretch, or None."""
     run = VetoRun()
-    if not hasattr(run, "refused"):
-        return None
     t0 = items[0][0]
     for i, (t, detail) in enumerate(items, 1):
-        run.refused(t, detail, False, None)
+        run.refused(t, detail, False)
         snap = run.snapshot(t)
         if snap and snap["for_s"] >= VETO_STALL_S:
             return i, round(t - t0, 2)

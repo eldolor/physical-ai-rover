@@ -25,7 +25,8 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 sys.path.insert(0, ROOT)
 
 from brain.explore import VETO_STALL_S  # noqa: E402
-from robot.veto_run import VETO_GAP_S, VetoRun, counts_as_halt, edge_tag, source_tag  # noqa: E402
+from robot.veto_run import (VETO_GAP_S, WALL_TAGS, VetoRun, counts_as_halt,  # noqa: E402
+                            edge_tag, source_tag)
 
 REFUSED = re.compile(r"^(\d+\.\d+) WARNING server refused \(safety_distance\) for ros: (.*)$")
 EVENT = re.compile(r"^(\d+\.\d+) INFO explore explore (\{.*\})\s*$")
@@ -120,7 +121,8 @@ def score(log_dir):
     long_edges = [s for s in edges if s["length_s"] > VETO_STALL_S]
     c2 = bool(long_edges) and all(
         s["replay_fires_at"] is not None and s["replay_fires_at"][0] <= C2_BY_N
-        for s in long_edges) and all(o["counted_by_detail"] == 0 for o in others.values())
+        for s in long_edges) and all(o["counted_by_detail"] == 0 for k, o in others.items()
+                                     if k not in WALL_TAGS)   # 3.260.D counts walls on purpose
     c6 = all(s["length_s"] <= MAX_S and s["n"] <= MAX_N for s in edges)
     edge_stalls = [v for v in stalls if v["source"] == "drop_edge"]
     return {"log_dir": log_dir, "edge_refusals": sum(s["n"] for s in edges),
