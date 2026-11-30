@@ -127,6 +127,11 @@ def _no_desktop_lock(monkeypatch, held):
         held.append(mode if queue else f"{mode}, unqueued")
         yield mode
     monkeypatch.setattr(desktop_lock, "held", fake)
+    # 3.255's up-front exclusive check reads the real lock: a file of its
+    # own, so `ready`'s shared hold over this suite is not a parent's.
+    import tempfile
+    monkeypatch.setenv("PICAR_DESKTOP_LOCK_DIR", tempfile.mkdtemp(prefix="picar-lock-"))
+    monkeypatch.delenv(desktop_lock.ENV, raising=False)
 
 
 def test_the_suite_runs_under_the_desktop_lock(monkeypatch):

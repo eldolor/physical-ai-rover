@@ -119,6 +119,11 @@ def gate(tmp_path, monkeypatch):
         return rc
 
     monkeypatch.setattr(desktop_lock, "held", fake)
+    # The suite itself may run under `ready`'s shared hold: its own lock
+    # file, so the up-front exclusive check sees no parent's hold.
+    monkeypatch.setenv("PICAR_DESKTOP_LOCK_DIR", str(tmp_path))
+    monkeypatch.delenv(desktop_lock.ENV, raising=False)
+    monkeypatch.delenv("PICAR_HEAVY_LOCK", raising=False)
     monkeypatch.setattr(ps, "_pytest", fake_pytest)
     monkeypatch.setattr(ps, "parallel_args", lambda py, root: ["-n", "2", "--dist", "loadfile"])
     monkeypatch.setattr(ps, "gate_dir", lambda: str(tmp_path))
