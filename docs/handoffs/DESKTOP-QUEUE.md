@@ -210,3 +210,17 @@ with `git push origin --delete <branch>`; report the list deleted.
   `plan/3.83-costmap-overlay` (decide later).
 * **Not to touch:** `claude/*` branches of running cloud sessions
   (`claude/sharp-archimedes-977ssy`, `claude/friendly-tesla-h0oy8j`), `claim/*`.
+
+### D-9: 3.260.C -- C6, 3.249.C's S5 re-run live with the nav2 drop-edge cancel (needs Docker and the ROS image; no Rover)
+
+3.260 landed on `dev` `6de7db97`. Run from a checkout of current `dev` (not the
+old branch): the run-book is in `docs/plans/ros-alignment/3.260-nav2-cancel-on-drop.md`
+(section "Run-book"; claim 3.260.C first). In short: build `vision-picar-ros:plan-3.260`
+under your own tag, run `evaluations/drops-3249/live_s5.py evaluations/nav2-cancel-3260/live-c6.json`
+under the EXCLUSIVE desktop lock with `PICAR_ROS_NETWORK=host`, gzip the two logs
+into `evaluations/nav2-cancel-3260/c6-logs/`, score with `stretches.py`, then
+`pytest tests/test_nav2_cancel_3260.py -k c6`. Bars (written before the run): every
+`drop_edge` stretch <= 5 s and <= 100 refusals (was 20.6 s / 412); a `drop_edge`
+`veto_stall` for each stretch over 3 s; S5 met; known map cells >= 9,257. Record met or
+FAILED in the section file, push to `dev` on the gate, report to the cloud orchestrator.
+After it lands, `plan/3.260-nav2-cancel-on-drop` on origin may be deleted (D-8).
