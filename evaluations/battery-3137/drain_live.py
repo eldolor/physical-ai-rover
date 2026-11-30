@@ -224,10 +224,13 @@ def stream(args, log: Log, deadline, stop: dict):
         proc = subprocess.Popen(["ssh", *SSH_OPTS, args.host, remote], stdin=subprocess.PIPE,
                                 stdout=subprocess.PIPE, stderr=err_f, text=True)
         stop["proc"] = proc
-        proc.stdin.write(REMOTE)
-        proc.stdin.close()
         log.write({"kind": "stream_start", "pid": proc.pid})
         try:
+            try:
+                proc.stdin.write(REMOTE)
+                proc.stdin.close()
+            except (BrokenPipeError, OSError):
+                pass        # ssh already gone (sshd not up yet): the finally logs it
             for line in proc.stdout:
                 line = line.strip()
                 if not line:
@@ -351,8 +354,12 @@ def summarize(rows: list) -> dict:
                    None)
     orderly = sigterm is not None and sigterm.get("system_state") == "stopping"
     steps = next((r.get("shutdown") for r in reversed(bat) if r.get("shutdown")), None)
-    stopped = ends and any(r.get("kind") == "stop" and 0 <= r["t"] - ends[0]["t"] < 1
-                           for r in rows)
+    # Stopped by hand: a `stop` after the last stream ended, with nothing
+    # but online or mark lines between (a Ctrl-C in the reconnect sleep
+    # lands up to 5 s late). Once the board went offline, it is the journal's call.
+    after = [r for r in rows if ends and r["t"] >= ends[0]["t"]
+             and r.get("kind") not in ("stream_end", "online", "mark")]
+    stopped = bool(after) and after[0].get("kind") == "stop"
     # The reader's SIGTERM is a hint (sshd may die first); the verdict is the
     # board's journal after the next boot (the run-book's step).
     judged = ("orderly: systemd stopped the reader" if orderly else
