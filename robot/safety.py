@@ -693,6 +693,12 @@ class SafetyController:
         # edge stops every motion but the back-off. Set by the robot server;
         # None (every other controller): no tilt veto.
         self.tilt = None
+        # 3.250: the live speed cap, a callable answering m/s or None (no cap
+        # for the move being vetted: none set, lapsed, or a person driving).
+        # Set by the robot server; None (every other controller): no cap.
+        # It only ever slows a move, and never changes a bar (see
+        # vet_wheel_velocity and check_and_execute).
+        self.speed_cap = None
 
     def required_clearance_cm(self, v_m_s: Optional[float], creep: bool = False) -> float:
         """The clearance a straight move at `v_m_s` must keep (3.44). `creep`
@@ -1553,13 +1559,21 @@ class SafetyController:
         # 3.247: the tilt guard first -- a dip refuses all but the back-off,
         # and what it allows is vetted by everything below as any move is.
         v, omega, reason = self._tilt_limit(v, omega)
+        # 3.250: a speed cap scales the motion whole (an arc keeps its
+        # curvature, a pivot is untouched). The bar below stays the one the
+        # command was sent at: a cap slows a move, it never lowers a bar.
+        v_bar = v
+        cap = self._speed_cap()
+        if cap is not None:
+            from robot.speed_limit import scale_wheels     # lazy: the brain's imports are pinned
+            v, omega = scale_wheels(v, omega, cap)
         folds = self._drop_guard().folds
         if v != 0:
             clearance, source = self.forward_clearance() if v > 0 else self.reverse_clearance()
             way = "forward" if v > 0 else "reverse"
             # 3.44: the bar follows the commanded speed; the creep margin
             # only while a verb ASKED at creep speed is the one driving.
-            need = self.required_clearance_cm(v, creep=self._creep_asked)
+            need = self.required_clearance_cm(v_bar, creep=self._creep_asked)
             # AT the line is clamped too: no room left means the command is
             # refused, and a refusal is recorded -- slowing to zero is not a
             # silent "slow" (R2b's reverse test caught exactly that).
@@ -1608,6 +1622,19 @@ class SafetyController:
             logger.exception("tilt guard failed")
             return 0.0, 0.0, "tilt guard failed"
 
+    def _speed_cap(self) -> Optional[float]:
+        """3.250: the cap on this move, m/s, or None. A cap that cannot be
+        read is no cap: it only ever slows a move, so losing it costs speed
+        control, never a veto (every bar is computed without it)."""
+        if self.speed_cap is None:
+            return None
+        try:
+            cap = self.speed_cap()
+        except Exception:  # noqa: BLE001 -- see the docstring
+            logger.exception("speed cap failed")
+            return None
+        return float(cap) if cap is not None and cap > 0 else None
+
     def tilt_refusal(self, action: str) -> Optional[str]:
         """3.247: why a motion verb may not start (or go on) now: tripped,
         or the IMU quiet for a straight one. None to go ahead."""
@@ -1640,10 +1667,18 @@ class SafetyController:
         # 3.248: the robot server asks for the line-up on driver `brain`'s
         # REVERSE only; it is never passed on to the body.
         line_up = bool(kwargs.pop("line_up", False))
+        # 3.250: the robot server's speed cap for THIS verb's driver (None for
+        # a person's); never passed on to the body.
+        cap_m_s = kwargs.pop("cap_m_s", None)
         straight = action in FORWARD_ACTIONS or action in REVERSE_ACTIONS
         if not straight:
             return self._check_and_execute(action, None, **kwargs)
         v = verb_speed_m_s(kwargs.get("speed", 50))
+        if cap_m_s is not None:
+            # Slower for longer, the same ground; the bar stays the asked v's.
+            from robot.speed_limit import cap_verb         # lazy: the brain's imports are pinned
+            kwargs["speed"], kwargs["duration"] = cap_verb(
+                kwargs.get("speed", 50), kwargs.get("duration", 0.5), cap_m_s)
         with self._asking(v):
             return self._check_and_execute(action, self.required_clearance_cm(v, v <= CREEP_M_S),
                                            line_up=line_up, **kwargs)

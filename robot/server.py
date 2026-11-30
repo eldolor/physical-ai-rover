@@ -135,6 +135,7 @@ from world.factory import get_world
 from world import nogo as nogo_mod
 from robot.stairs_guard import REFRESH_S as STAIRS_REFRESH_S, StairsGuard
 from robot.tilt_guard import BACKING as TILT_BACKING, TiltGuard
+from robot.speed_limit import SpeedLimit, cap_verb, parse as parse_speed_limit, MIN_CAP_M_S
 
 logger = logging.getLogger("server")
 
@@ -583,6 +584,29 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
     safety.tilt = tilt_guard
     if fallback_safety is not None:
         fallback_safety.tilt = tilt_guard
+    # 3.250: the brain's speed cap (3.244, stairs), PUT /world/speed_limit.
+    # Applied inside `safety` only -- the one speed path -- to autonomy's
+    # moves; a person's are never slowed by it (the section's decision).
+    # The fallback controller is left without it: only a person drives there.
+    speed_limit = SpeedLimit()
+    person_verbs = {"n": 0}
+    person_verbs_lock = threading.Lock()
+
+    def wheel_speed_cap():
+        """3.250: the cap on the wheel command being vetted now, or None.
+        Under `drive: ros` every wheel post is ROS's, a person's verb's
+        twists included: uncapped while a person's verb is in flight. Under
+        `drive: direct` the standing command's driver decides. The tilt
+        guard's own back-off is never slowed."""
+        cap = speed_limit.cap()
+        if cap is None or tilt_guard.state == TILT_BACKING:
+            return None
+        if by_velocity:
+            return None if person_verbs["n"] else cap
+        holder = state["driver"] or DRIVER_UNKNOWN
+        return cap if driver_priority(holder) < DRIVER_MANUAL else None
+
+    safety.speed_cap = wheel_speed_cap
     state = {
         # True while a direct-mode verb is being carried out (3.22).
         "verb_active": False,
@@ -1790,6 +1814,9 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
         return action == "REVERSE" and driver == "brain"
 
     def _carry_out(req: ActionRequest, driver: str, now: float, stops: int):
+        # 3.250: the speed cap binds autonomy's verbs, read as the verb starts
+        # (a direct verb already running keeps the speed it began at).
+        cap = speed_limit.cap() if driver_priority(driver) < DRIVER_MANUAL else None
         try:
             if by_velocity and not ros_up(now):
                 # 3.24 G3: the ROS stack is down. A PERSON drives on through
@@ -1841,11 +1868,15 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
                         return person_stop_refusal(driver, latch)
                     return refuse(STOPPED, f"a stop was pressed after this {req.action} "
                                   "was sent; it was not carried out", driver)
+                person = driver_priority(driver) >= DRIVER_MANUAL
+                if person:
+                    with person_verbs_lock:
+                        person_verbs["n"] += 1      # 3.250: its twists go uncapped
                 try:
                     with robot.driving_as(driver):
                         result = safety.check_and_execute(
                             req.action, speed=req.speed, duration=req.duration, angle=req.angle,
-                            line_up=line_up_for(req.action, driver)
+                            line_up=line_up_for(req.action, driver), cap_m_s=cap
                         )
                     if (isinstance(result, dict) and result.get("superseded")
                             and state["driver"] != driver):
@@ -1868,6 +1899,9 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
                     robot.stop()
                     return refuse("ros_unavailable", f"drive: ros, and the bridge failed: {e}", driver)
                 finally:
+                    if person:
+                        with person_verbs_lock:
+                            person_verbs["n"] -= 1
                     VERB_STOP_BASELINE.reset(baseline)
                     rehold_after_verb(stops)
             else:
@@ -1887,14 +1921,20 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
                             return refused
                         result = safety.check_and_execute(
                             req.action, speed=req.speed, duration=req.duration, angle=req.angle,
-                            line_up=line_up_for(req.action, driver)
+                            line_up=line_up_for(req.action, driver), cap_m_s=cap
                         )
                     finally:
                         VERB_STOP_BASELINE.reset(baseline)
                         state["verb_active"] = False
                         # The verb's end is the brain's last word, not its start.
                         state["last_command_at"] = time.monotonic()
-            return {"executed": True, "result": result, "driver": driver}
+            out = {"executed": True, "result": result, "driver": driver}
+            if cap is not None and req.action in ("FORWARD", "REVERSE"):
+                ran, _ = cap_verb(req.speed, req.duration, cap)
+                if ran != req.speed:
+                    out["speed_cap"] = {"cap_m_s": cap, "asked_speed": req.speed,
+                                        "ran_speed": ran}
+            return out
         except SafetyViolation as e:
             return refuse("safety_distance", str(e), driver)
         except WheelFeedbackLost as e:
@@ -2825,6 +2865,9 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
         bridge answers: the bridge replaces its whole set on every post, so
         a send lost here is mended by the next mark, if there is one; if not,
         the bridge keeps the old set until its 300 s expiry, as before K5.3. A world with no keepout has nothing to clear."""
+        # 3.250: the mission's speed cap ends with it, whatever is marked.
+        if speed_limit.clear():
+            logger.warning("speed limit: cleared at a mission's end")
         with spot_lock:
             live = spot_book.live(time.monotonic())
             session = spot_book.session
@@ -2848,6 +2891,31 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
         logger.warning(f"keepout: {len(live)} mark(s) cleared at a mission's end"
                     f"{'' if sent else ' (not sent: ' + str(reply.get('reason')) + ')'}")
         return {"cleared": len(live), "sent": sent}
+
+    @app.put(prefix + "/world/speed_limit", dependencies=[Depends(require_secret)])
+    def world_speed_limit(body: dict = Body(...)):
+        """3.250 (3.244's interface): hold autonomy's chassis speed at or
+        under `cap_m_s` for `ttl_s`. It moves nothing, so it is not
+        arbitrated; it only slows moves, inside `robot/safety.py`, and never
+        a person's. A re-send replaces it; it lapses on silence; the
+        mission-end clear (`DELETE /world/keepout`) ends it."""
+        try:
+            cap, ttl, why = parse_speed_limit(body)
+        except ValueError as e:
+            raise HTTPException(status_code=422, detail=str(e))
+        if cap < MIN_CAP_M_S:
+            return {"accepted": False, "reason": "below_min",
+                    "detail": f"no verb moves under {MIN_CAP_M_S:g} m/s"}
+        renew = speed_limit.cap() is not None
+        speed_limit.set(cap, ttl, why)
+        if not renew:
+            logger.warning(f"speed limit: {cap:g} m/s for {ttl:g} s ({why or 'no reason given'})")
+        return {"accepted": True, "cap_m_s": cap, "ttl_s": ttl}
+
+    @app.get(prefix + "/world/speed_limit", dependencies=[Depends(require_secret)])
+    def world_speed_limit_read():
+        """3.250: the live cap (`cap_m_s` null when none) and its time left."""
+        return speed_limit.status()
 
     @app.put(prefix + "/world/hazards", dependencies=[Depends(require_secret)])
     def world_hazards(body: dict = Body(...)):
@@ -3315,6 +3383,7 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
 
     # 3.137: the ladder's internals, for tests to drive and read (no route).
     app.state.tilt_guard = tilt_guard          # 3.247, for tests and drills
+    app.state.speed_limit = speed_limit        # 3.250, for tests
     app.state.battery = {"ladder": ladder, "poll": battery_poll, "batt": batt,
                          "settings": battery_cfg, "robot": robot}
     return app

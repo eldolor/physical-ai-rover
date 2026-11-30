@@ -188,10 +188,9 @@ class RemoteNavigator:
 
     def set_speed_limit(self, cap_m_s: float, ttl_s: float, reason: str = "") -> dict:
         """3.244: ask the robot server to hold the chassis at or under
-        `cap_m_s` for `ttl_s` (`PUT /world/speed_limit`). No robot server
-        serves it yet (the interface is proposed in 3.244's plan): a 404,
-        405 or 501 answers `unsupported`, and the brain stops and holds
-        instead. Short: explore's tick waits on it."""
+        `cap_m_s` for `ttl_s` (`PUT /world/speed_limit`, served since
+        3.250). A robot server older than that answers 404, 405 or 501:
+        `unsupported`, and the brain stops and holds instead. Short: explore's tick waits on it."""
         r = self._client.request("PUT", "/world/speed_limit", headers=self.headers,
                                  json={"cap_m_s": cap_m_s, "ttl_s": ttl_s, "reason": reason},
                                  timeout=HAZARDS_TIMEOUT_S)

@@ -521,6 +521,20 @@ catching a straight edge only at very low speed, missing an outside corner
 approached on the diagonal, and stopping for door thresholds and doormats
 as well (`docs/plans/ros-alignment/3.247-tilt-guard.md`).
 
+### The brain may slow autonomy, never a person, and never past a bar
+
+(3.250) The brain can ask the robot server to hold the chassis under a
+speed for a while (3.244: stairs ahead). It is applied inside the safety
+layer, on the one speed path, so it adds no way to move; it only lowers a
+speed, and every clearance bar stays the one the move was asked at, so a
+slowed move never gets a smaller margin. It lapses on silence and ends with
+the mission. It binds the brain and ROS's planner; **a person's D-pad does
+not obey it**: a person outranks the brain, is watching, and may need to
+drive away from the very edge the cap is about (the same line as 3.248's
+line-up, which a person's reverse never makes). **Rejected:** a cap kept by
+the brain alone (nav2 drives its goals at its own speed, out of the brain's
+reach), and a second speed path beside the vet.
+
 ## Contracts
 
 | Between | Direction | Category | Ownership |
