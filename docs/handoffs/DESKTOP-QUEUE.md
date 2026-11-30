@@ -203,6 +203,7 @@ with `git push origin --delete <branch>`; report the list deleted.
   `claude/fervent-brown-kzq854` (the user: delete; 3.180.B's failed code, recorded on dev).
   Also `fix-3250-flake-tilt-applied` (backup; landed as `07c2f713`, 19:50 UTC).
   Also `plan/3.257-board-http-setpoint-record` (landed as `698fbcee`, 20:06 UTC).
+  Also `plan/3.262-load-flakes-five` (landed as `27a5d1de`, 21:46 UTC).
 * **Rescue landed (`fc0c7670`, 19:31 UTC): delete these now too:**
   `plan/3.146-ros-death-stop`, `plan/3.226-twin-live-telemetry`,
   `plan/3.80-tiered-identity` (D9.json kept), `docs/3.207-f-env` (3 rows checked).
