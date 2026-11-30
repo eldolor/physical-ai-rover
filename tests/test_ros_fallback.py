@@ -167,7 +167,13 @@ def test_criterion_1_the_mission_ends_when_ros_dies(stack):
     status = runner.status()
     assert status["outcome"] == "failed", status
     assert "ros" in (status.get("error") or "").lower(), status
-    time.sleep(0.2)
+    # 3.254: sampled no sooner than the server's own ROS-down stop of a
+    # command ROS left standing (ROS_SILENCE_S plus a wheel tick after the
+    # last post, with a tick's margin), as well as 0.2 s after the end. The
+    # mission can end before that stop (3.250 saw the robot move inside the
+    # window), and G3.1's bar is that the robot comes to rest and stays.
+    time.sleep(max(0.2, killed + ROS_SILENCE + 2 * server.WHEEL_LOOP_INTERVAL_S
+                   - time.monotonic()))
     at_end = stack.pose()
     time.sleep(2.0)
     assert stack.pose() == at_end, "the robot moved after the mission ended"
