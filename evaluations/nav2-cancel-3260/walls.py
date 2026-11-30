@@ -28,9 +28,7 @@ sys.path.insert(0, HERE)
 
 import stretches as S  # noqa: E402
 from brain.explore import VETO_STALL_S  # noqa: E402
-from robot.veto_run import VetoRun  # noqa: E402
-
-WALL_TAGS = ("depth_grid", "scan_footprint", "floor_band")
+from robot.veto_run import WALL_TAGS, VetoRun  # noqa: E402
 EVENT = re.compile(r"^(\d+\.\d+) INFO explore explore (\{.*\})\s*$")
 
 
@@ -82,10 +80,20 @@ def replay(items):
 def score(log_dir):
     gs = goals(log_dir)
     rows = []
-    walls = [(t, d) for t, d in S.refusals(log_dir) if wall_tag(d)]
-    for tag, items in S.stretches(walls):
-        if tag not in WALL_TAGS:
+    # Grouped by the wall clause's own tag, not the detail's first (review:
+    # a tilt clause first would key it otherwise and drop it).
+    groups, open_ = [], {}
+    for t, d in S.refusals(log_dir):
+        tag = wall_tag(d)
+        if not tag:
             continue
+        cur = open_.get(tag)
+        if cur is not None and t - cur[1][-1][0] <= S.VETO_GAP_S:
+            cur[1].append((t, d))
+        else:
+            open_[tag] = (tag, [(t, d)])
+            groups.append(open_[tag])
+    for tag, items in groups:
         t0, t1 = items[0][0], items[-1][0]
         g = next((g for g in gs if g["sent"] <= t0 <= g["ended"]), None)
         rows.append({"tag": tag, "start": t0, "length_s": round(t1 - t0, 2), "n": len(items),

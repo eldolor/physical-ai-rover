@@ -13,8 +13,8 @@ planning over what the lidar sees) through MissionRunner -> explore ->
 (`SIM_DEPTH_PHANTOM=0.6`). The nav keeps the robot server's veto run as
 `refuse()` keeps it, under `rule`:
 
-* "3.260": `counts_as_halt` (a halted twist, or a translation zeroed at a
-  confirmed drop edge) -- the code before 3.260.D;
+* "3.260": `counts_3260` (a halted twist, or a translation zeroed at a
+  confirmed drop edge) -- the code before 3.260.D, frozen here;
 * "3.260.D": the server's `VetoRun.refused` -- the picked wall rule.
 
 Per goal, every candidate of the plan's D1 is shadowed tick by tick as
@@ -41,10 +41,15 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from brain.explore import STALL_M, VETO_STALL_S  # noqa: E402
-from robot.veto_run import (VETO_GAP_S, counts_as_halt, edge_tag,  # noqa: E402
+from robot.veto_run import (VETO_GAP_S, WALL_TAGS, edge_tag,  # noqa: E402
                             source_tag)
 
-WALL_TAGS = ("depth_grid", "scan_footprint", "floor_band")
+
+def counts_3260(detail, halted):
+    """The server's rule before 3.260.D, frozen (review): a halted twist, or
+    a translation zeroed at a confirmed drop edge. The before arm and every
+    shadow's base; the server's predicate now counts walls too."""
+    return bool(halted or edge_tag(detail))
 CANDIDATES = {"G0": ("t", 0.0), "G3": ("t", 3.0), "G7": ("t", 7.0),
               "H30": ("h", 30.0), "H60": ("h", 60.0)}
 ARMS = {"C": None, "P": "0.6"}
@@ -81,7 +86,7 @@ class Shadow:
         if self.last is not None and t - self.last > VETO_GAP_S:
             self.press = None
         self.last = t
-        counts = counts_as_halt(detail, halted)
+        counts = counts_3260(detail, halted)
         if not counts and wall_tag(detail):
             if self.press is None:
                 self.press = [t, heading, 0.0]
@@ -155,7 +160,7 @@ def instrument(nav, rule):
         t = g.sim_time
         halted = not (left or right)
         if rule == "3.260":
-            if counts_as_halt(reason, halted):
+            if counts_3260(reason, halted):
                 nav.veto.note(t, reason)
         else:
             nav.veto.refused(t, reason, halted)

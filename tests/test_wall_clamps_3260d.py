@@ -103,10 +103,8 @@ def test_d2_nav2_pressing_a_wall_while_turning_reads_as_vetoed(rig, tag):  # noq
 
 
 def test_d2_another_drivers_wall_refusals_start_no_run(rig):  # noqa: F811
-    from tests.test_fast_stall import _face_the_wall
     client = rig
     client.box["tag"] = "floor_band"
-    _face_the_wall(client)
     assert client.post("/world/goal", json={"x_m": 2.0, "y_m": 1.0}).json()["accepted"]
     _press(client, 1.2, driver="twin-dpad")
     last = client.get("/health").json()["last_refusal"]

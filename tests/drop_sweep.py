@@ -23,7 +23,14 @@ from collections import deque
 
 from robot import drop_guard
 from robot.safety import SafetyController
-from robot.veto_run import VETO_GAP_S, VetoRun, counts_as_halt, edge_tag, source_tag
+from robot.veto_run import VETO_GAP_S, VetoRun, edge_tag, source_tag
+
+
+def counts_3260(detail, halted):
+    """3.260's rule, frozen when 3.260.D widened the server's to walls
+    (review): a halted twist, or a translation zeroed at a confirmed drop
+    edge. Keeps 3.260's "3.260" arm and shadow reproducible."""
+    return bool(halted or edge_tag(detail))
 from sim.grid_world import CELL_WALL, GridWorld
 from sim.mock_robot import WHEEL_RADIUS_M, MockRobot
 from tests.footprint_sweep import CELL_CM, HALF_LENGTH, HALF_WIDTH, PERIOD_S, chassis, gap, penetration, square
@@ -389,8 +396,9 @@ def _vetted_nav_class():
         `ros`, halted when the vetted command is zero -- and reported as
         `vetoed` on an active goal, reset on a send and a cancel, so explore's
         `VETO_STALL_S` reads it as live. "3.245" counts halted twists only
-        (the rule 3.249.C ran under); "3.260" adds `counts_as_halt`'s drop
-        edge. None (the default): no `vetoed`, as before. Either way
+        (the rule 3.249.C ran under); "3.260" adds the drop edge
+        (`counts_3260`, frozen); "3.260.D" is the server's `VetoRun.refused`
+        (walls too). None (the default): no `vetoed`, as before. Either way
         `edge_times` keeps each `drop_edge` refusal's sim time (stretches),
         and `goal_log` each goal's end with whether 3.260's rule, shadowed
         tick by tick, would have ended it (`shadow`: a counted run of
@@ -403,7 +411,7 @@ def _vetted_nav_class():
 
         def __init__(self, robot, marks_on=False, veto_rule=None):
             super().__init__(robot)
-            if veto_rule not in (None, "3.245", "3.260"):
+            if veto_rule not in (None, "3.245", "3.260", "3.260.D"):
                 raise ValueError(f"veto_rule {veto_rule!r}")
             self.veto_rule = veto_rule
             self.veto = VetoRun()
@@ -515,10 +523,12 @@ def _vetted_nav_class():
                 self.edge_times.append(round(t, 3))
                 if self.goal_log:
                     self.goal_log[-1]["edge_refusals"] += 1
-            if ((self.veto_rule == "3.260" and counts_as_halt(reason, halted))
+            if self.veto_rule == "3.260.D":
+                self.veto.refused(t, reason, halted)      # the server's rule now
+            elif ((self.veto_rule == "3.260" and counts_3260(reason, halted))
                     or (self.veto_rule == "3.245" and halted)):
                 self.veto.note(t, reason)
-            if counts_as_halt(reason, halted):
+            if counts_3260(reason, halted):
                 x, y = g.x * 0.3, g.y * 0.3
                 sh = self._shadow
                 if sh is None or t - sh[1] > VETO_GAP_S:
