@@ -94,9 +94,18 @@ def test_a_body_the_server_revets_gets_the_astern_occluded_reverse():
 
 
 def test_other_refusals_stay_in_the_brain():
-    # A measured retrace room under the bar is refused here as before.
+    # 3.248 widened (d): a measured retrace room under the bar is passed on
+    # too (the server's track is denser, and it may line up first); it is
+    # still refused here for an in-process body.
     body = _Server()
     safety = SafetyController(body, 20.0)
+    safety._retrace_room = lambda: 10.0
+    safety.footprint_clearance = lambda *a, **k: (None, "scan_footprint_no_target")
+    safety.check_and_execute("REVERSE", speed=50, duration=1.0)
+    assert body.done == [("REVERSE", 50, 1.0)]
+    body.done.clear()
+    local = _Body()
+    safety = SafetyController(local, 20.0)
     safety._retrace_room = lambda: 10.0
     safety.footprint_clearance = lambda *a, **k: (None, "scan_footprint_no_target")
     with pytest.raises(SafetyViolation, match="retrace"):
@@ -105,7 +114,7 @@ def test_other_refusals_stay_in_the_brain():
     near = _Server(near_m=0.05)
     with pytest.raises(SafetyViolation):
         SafetyController(near, 20.0).check_and_execute("FORWARD", speed=50, duration=1.0)
-    assert body.done == [] and near.done == []
+    assert body.done == [] and local.done == [] and near.done == []
 
 
 @pytest.mark.parametrize("answer", [False, None, "yes", OSError("down")])

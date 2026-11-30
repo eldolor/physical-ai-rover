@@ -1171,11 +1171,63 @@ class SafetyController:
         self._retrace.update(time.monotonic(), travel, heading)
 
     def _retrace_room(self) -> float:
-        """3.224: how far back the body may go on its own track, cm."""
+        """3.224: how far back the body may go on its own track, cm -- since
+        3.248 the larger of that and the floor its outline covered
+        (`RetraceTrack.covered_room_cm()`), so never less than 3.224's."""
         if self._retrace is None:
             return 0.0
         self._retrace_sample()
-        return self._retrace.room_cm(time.monotonic())
+        now = time.monotonic()
+        return max(self._retrace.room_cm(now), self._retrace.covered_room_cm(now))
+
+    def _line_up_turn(self, need: float) -> Optional[float]:
+        """3.248 (design A): the smallest turn in place, degrees clockwise
+        (RIGHT positive), after which a straight reverse would have room
+        above `need` both on the floor the outline covered and in the
+        corridor astern the lidar does see (its own mast masked); None if
+        there is none within `LINE_UP_MAX_DEG`. Only with a track."""
+        if self._retrace is None:
+            return None
+        from robot.retrace import LINE_UP_GAIN_CM
+        self._retrace_sample()
+        scan = self._scan()
+        if not scan or not scan.get("usable"):
+            return None
+        xs, ys = _ScanPoints.of(scan)
+        if self.self_box_cm is not None:
+            outside = ~self._in_self_box(xs, ys)
+            xs, ys = xs[outside], ys[outside]
+        want = need + LINE_UP_GAIN_CM
+
+        def seen_clear(turn_deg: float) -> bool:
+            # A clockwise turn by t carries a world-fixed point to R(+t) p in
+            # the new body frame (x ahead, y left): ahead becomes left.
+            if not len(xs):
+                return True
+            t = math.radians(turn_deg)
+            c, s_ = math.cos(t), math.sin(t)
+            rx, ry = c * xs - s_ * ys, s_ * xs + c * ys
+            return float(_corridor_rooms(-rx, np.abs(ry)).min()) > want
+
+        return self._retrace.line_up_deg(time.monotonic(), want, also=seen_clear)
+
+    def _line_up_for_reverse(self, need: float) -> Optional[str]:
+        """3.248: turn to `_line_up_turn()`'s heading with an ordinary turn
+        verb, vetted as every turn is. Returns what was done, for the log
+        and a later refusal's message, or None if no turn was found or
+        needed. A refused turn is reported, never raised: the reverse that
+        asked is then refused as it would have been."""
+        turn = self._line_up_turn(need)
+        if turn is None or turn == 0.0:
+            return None
+        verb = "RIGHT" if turn > 0 else "LEFT"
+        try:
+            # Half up (round() goes to even: 30.5 -> 30, a band's edge).
+            self._check_and_execute(verb, None, angle=max(1, int(math.floor(abs(turn) + 0.5))))
+        except SafetyViolation as e:
+            return f"line-up {verb} {abs(turn):.0f} deg refused ({e})"
+        logger.info("REVERSE lined up: %s %.0f deg onto the floor it covered", verb, abs(turn))
+        return f"lined up {verb} {abs(turn):.0f} deg"
 
     def _drop_guard(self):
         # Imported here: the brain process imports this module, and its
@@ -1328,6 +1380,10 @@ class SafetyController:
         wheels = self.robot.get_wheel_state()
         if not wheels.get("usable"):
             return left_rad_s, right_rad_s, None
+        # 3.248: every tick, turns included: a pivot asks no straight
+        # clearance, and a turn longer than GAP_S unsampled read as motion
+        # nobody watched and wiped the track (and the floor it covered).
+        self._retrace_sample()
         radius, track = wheels["wheel_radius_m"], wheels["track_width_m"]
         v = (left_rad_s + right_rad_s) / 2.0 * radius
         omega = (right_rad_s - left_rad_s) * radius / track
@@ -1421,13 +1477,16 @@ class SafetyController:
         whole run, so the wheel loop vets the ROS path's twists against the
         same bar -- and cleared after, so nothing else inherits it.
         """
+        # 3.248: the robot server asks for the line-up on an autonomous
+        # driver's REVERSE only; it is never passed on to the body.
+        line_up = bool(kwargs.pop("line_up", False))
         straight = action in FORWARD_ACTIONS or action in REVERSE_ACTIONS
         if not straight:
             return self._check_and_execute(action, None, **kwargs)
         v = verb_speed_m_s(kwargs.get("speed", 50))
         with self._asking(v):
             return self._check_and_execute(action, self.required_clearance_cm(v, v <= CREEP_M_S),
-                                           **kwargs)
+                                           line_up=line_up, **kwargs)
 
     @contextlib.contextmanager
     def _asking(self, v_m_s: float):
@@ -1440,7 +1499,8 @@ class SafetyController:
         finally:
             self._asked_v_m_s, self._creep_asked = None, False
 
-    def _check_and_execute(self, action: str, need: Optional[float], **kwargs) -> dict:
+    def _check_and_execute(self, action: str, need: Optional[float], line_up: bool = False,
+                           **kwargs) -> dict:
         tilt = self.tilt_refusal(action)           # 3.247
         if tilt:
             from robot.tilt_guard import BACKING      # lazy: the brain's imports are pinned
@@ -1464,13 +1524,36 @@ class SafetyController:
 
         if action in REVERSE_ACTIONS:
             distance, source = self.reverse_clearance()
-            if source == "astern_occluded" and self.defer_astern_occluded:
-                logger.info("%s astern_occluded here: passed to the robot server, "
-                            "which vets it against its own retrace track", action)
+            lined = None
+            if (line_up and distance is not None and distance < need
+                    and (source == "astern_occluded" or "retrace" in source)):
+                # 3.248: short of room only because the rear is unseen: turn
+                # onto the floor the body covered, then judge the reverse
+                # again, exactly as before.
+                from robot.retrace import LINE_UP_GAIN_CM, LINE_UP_TRIES
+                notes = []
+                for _ in range(LINE_UP_TRIES):
+                    done = self._line_up_for_reverse(need)
+                    if done is None:
+                        break
+                    notes.append(done)
+                    if done.startswith("line-up"):      # the turn was refused
+                        break
+                    distance, source = self.reverse_clearance()
+                    if (distance is None or distance >= need + LINE_UP_GAIN_CM
+                            or not (source == "astern_occluded" or "retrace" in source)):
+                        break
+                lined = "; ".join(notes) or None
+            if (self.defer_astern_occluded and distance is not None and distance < need
+                    and (source == "astern_occluded" or "retrace" in source)):
+                # 3.248: a `(retrace)` shortfall too -- the server's track is
+                # sampled at 20 Hz and it may line up; it re-vets either way.
+                logger.info("%s %s here: passed to the robot server, "
+                            "which vets it against its own retrace track", action, source)
             elif distance is not None and distance < need:
                 self.robot.stop()
                 msg = (f"Blocked {action}: rear clearance={distance}cm < "
-                       f"min={need:g}cm ({source})")
+                       f"min={need:g}cm ({source})" + (f"; {lined}" if lined else ""))
                 logger.warning(msg)
                 raise SafetyViolation(msg)
 
@@ -1567,6 +1650,7 @@ class SafetyController:
                 return max(0.0, room_m), (
                     f"{'forward' if forward else 'rear'} clearance {clearance}cm "
                     f"reached min={float(need)}cm ({source})")
+            self._retrace_sample()      # 3.248: a turn keeps the track (see vet_wheel_velocity)
             omega = math.copysign(math.radians(amount) / PIVOT_LOOKAHEAD_S, 1.0 if ccw else -1.0)
             scale, why = self.pivot_scale(omega)
             drop = self.drop_pivot_blocked(omega) if scale > 0 else None

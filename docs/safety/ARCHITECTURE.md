@@ -256,11 +256,32 @@ so a reverse may go back along its own recent track -- straight, within
 3 cm of the line and 10 deg of the heading, no older than 120 s, at most
 50 cm of track a back-out, slowly on the ROS path -- with the end of the
 track treated as a wall. The accepted risk is something that moved in
-behind since (a person, a pet). The brain's own safety check judges the scan with the same box,
+behind since (a person, a pet). **Since 3.248 (the test day's corner,
+2026-11-29), floor the chassis outline covered counts too**, and an
+autonomous driver's REVERSE may line up on it first. A straight track is
+not enough after a turn: a rear corner leaves the lane the body came in
+by, so a robot that turned in a corner had no way out. The body's recent
+track now also records the floor its outline lay wholly over (aged and
+cleared like the track). A reverse may go straight back while its outline,
+less a 2 cm tolerance, stays on that floor; 3.224's room still applies
+wherever it is larger. When the brain's REVERSE is short of room only
+because the rear is unseen, the robot server first turns the body to the
+nearest heading (at most 60 deg) whose covered floor and visible corridor
+astern both give room: in practice it undoes the turn that brought it in.
+The turn is vetted like any turn, then the reverse is vetted as before. A
+person's REVERSE never turns; the server keeps the last word, and the
+brain's own check hands such a reverse to it rather than refusing first.
+The brain's own safety check judges the scan with the same box,
 read from the robot server; when it cannot read one it uses none, which
 refuses more, never less. Turns are judged on what the lidar sees: the mast never
 blocked one (a return inside the outline does not close under rotation),
 and the blind arc behind it counts as clear beyond the mast.
+
+**Rejected (3.248):** backing out along any covered floor in a straight
+line only (the brief's first form). Measured, it frees nothing after a turn
+of more than about 5 deg. Also rejected: the server following the recorded
+path backwards arc by arc (more motion of its own than one turn needs), and
+changing explore's escape (its rule is 3.245's).
 
 **Rejected:** removing the mast's returns from the scan. The scan format
 reads a missing return as clear, so the rear would read clear where it is

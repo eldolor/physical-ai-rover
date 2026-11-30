@@ -1746,6 +1746,11 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
                     and goal_stop["ending"] == goal_stop["gen"]):
                 goal_stop["hold"] = True
 
+    def line_up_for(action: str, driver: str) -> bool:
+        """3.248: an autonomous driver's REVERSE short of room astern may
+        first turn onto the floor the body covered; a person's never turns."""
+        return action == "REVERSE" and driver_priority(driver) == DRIVER_AUTONOMOUS
+
     def _carry_out(req: ActionRequest, driver: str, now: float, stops: int):
         try:
             if by_velocity and not ros_up(now):
@@ -1801,7 +1806,8 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
                 try:
                     with robot.driving_as(driver):
                         result = safety.check_and_execute(
-                            req.action, speed=req.speed, duration=req.duration, angle=req.angle
+                            req.action, speed=req.speed, duration=req.duration, angle=req.angle,
+                            line_up=line_up_for(req.action, driver)
                         )
                     if (isinstance(result, dict) and result.get("superseded")
                             and state["driver"] != driver):
@@ -1842,7 +1848,8 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
                         if refused:
                             return refused
                         result = safety.check_and_execute(
-                            req.action, speed=req.speed, duration=req.duration, angle=req.angle
+                            req.action, speed=req.speed, duration=req.duration, angle=req.angle,
+                            line_up=line_up_for(req.action, driver)
                         )
                     finally:
                         VERB_STOP_BASELINE.reset(baseline)
