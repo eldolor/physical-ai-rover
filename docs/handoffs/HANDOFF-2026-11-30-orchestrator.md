@@ -21,6 +21,17 @@ orchestrate skill, CLAUDE.md's top rule, then this file.*
   23:28 UTC); orchestrator -> cloud works; orchestrator -> desktop is
   refused. A desktop brief must be complete when the user starts it.
 
+## The desktop orchestrator (the user, 2026-11-30)
+
+session_01JbXvZqm1FfidTCUogP5jLN runs on the user's desktop and starts and
+archives desktop sessions for you. You cannot message it; it can message
+you. Send it work by appending a request to `docs/handoffs/DESKTOP-QUEUE.md`
+on `dev` (id `D-<n>`, title, complete brief); it reads the queue and replies
+by message. **First thing: replace the queue's "Cloud orchestrator now" line
+with your own session id**, so its reports reach you. Its role:
+`docs/handoffs/HANDOFF-2026-11-30-desktop-orchestrator.md`. D-1 (desktop
+cleanup) is queued; test session 2 becomes D-2 once fixes 4-5 land.
+
 ## Running workers (cloud) -- message each with your session id first
 
 * **3.246.B photoreal stage 1** -- session_01JbXvZtzVCi7ixEvpJkMiJb. First
