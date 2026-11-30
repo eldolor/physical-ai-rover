@@ -264,4 +264,5 @@ numbered 3.18 here. New sections: `python tools/plan_section.py new`
 | [3.259](3.259-lifelong-slam-rescue.md) | The lifelong-SLAM + map-cap trial, rescued from plan/3.50-map-persistence |
 | [3.257](3.257-board-http-setpoint-record.md) | test_board_http's stop test asserts on the fake board's setpoint record |
 | [3.260](3.260-nav2-cancel-on-drop.md) | A nav2 goal is cancelled when a drop zone lands on its path |
+| [3.256](3.256-corner-legs.md) | D-pad REVERSE lines up; back out in legs along the track |
 <!-- /sections -->
