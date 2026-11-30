@@ -84,7 +84,7 @@ def test_a_verb_is_slowed_not_shortened():
     assert speed * duration == pytest.approx(50 * 0.5)
     assert cap_verb(10, 0.5, CAP) == (10, 0.5)
     assert cap_verb(50, 0.5, None) == (50, 0.5)
-    assert cap_verb(100, 1.0, MIN_CAP_M_S)[0] == 3
+    assert verb_speed_m_s(cap_verb(100, 1.0, MIN_CAP_M_S)[0]) >= 0.02
     # Stretched no further than VERB_STRETCH_MAX_S (verbs are cut at 7 s).
     from robot.speed_limit import VERB_STRETCH_MAX_S
     speed, duration = cap_verb(100, 1.67, CAP)
@@ -430,12 +430,13 @@ def test_c8_the_wheel_loops_revet_of_a_capped_command_keeps_the_asked_bar():
     left, right, _ = s.vet_wheel_velocity(w, w)              # open floor: capped
     assert (left + right) / 2 * WHEEL_RADIUS_M == pytest.approx(CAP)
     room["cm"] = between
-    again = s.vet_wheel_velocity(left, right)                # the loop's re-vet
+    again = s.vet_wheel_velocity(left, right, revet=True)    # the loop's re-vet
     assert again[:2] == (0.0, 0.0) and again[2]
-    # Forgotten on a stop: a new slow command keeps its own bar.
-    s.vet_wheel_velocity(0.0, 0.0)
-    slow = CAP / WHEEL_RADIUS_M
-    assert s.vet_wheel_velocity(slow, slow)[2] is None
+    # A NEW command under the cap (a planner slowing near its goal) keeps its
+    # own bar, as uncapped (bug pass), and so does the loop's re-vet of it.
+    slow = 0.05 / WHEEL_RADIUS_M
+    assert s.vet_wheel_velocity(slow, slow)[:2] == (slow, slow)
+    assert s.vet_wheel_velocity(slow, slow, revet=True)[:2] == (slow, slow)
 
 
 def test_c8_a_capped_verbs_twists_keep_the_verbs_asked_bar():

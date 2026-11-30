@@ -280,6 +280,11 @@ on the speed path every move already takes (rule 4). It only ever lowers a speed
   (`required_clearance_cm()`) is computed from the speed the move was asked
   at, before the cap, in both places; a capped verb keeps its asked speed in
   `_asking()`, so the creep margin applies only to a verb asked at creep.
+  `_capped_bar_v()`: a new command is barred at its own speed, remembered
+  (`_cap_bar_v`) when the cap binds it; the wheel loop's re-vet
+  (`vet_wheel_velocity(..., revet=True)`) of the capped command it reads back
+  keeps that speed while the direction holds; a held verb's asked speed bars
+  its twists under `drive: ros`. A new command under the cap forgets it.
 * **Who:** the robot server's callable answers the cap for autonomy
   (`driver_priority < DRIVER_MANUAL`: the brain, `teleop`, a local brain, and
   `ros`), None for a person (3.250's decision), for the tilt guard's back-off,

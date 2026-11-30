@@ -1522,7 +1522,7 @@ class SafetyController:
             return False
 
 
-    def vet_wheel_velocity(self, left_rad_s: float, right_rad_s: float):
+    def vet_wheel_velocity(self, left_rad_s: float, right_rad_s: float, revet: bool = False):
         """Clamp a wheel-velocity command the way `check_and_execute()` vets
         a verb -- phase R2b.
 
@@ -1570,7 +1570,7 @@ class SafetyController:
         else:
             from robot.speed_limit import scale_wheels     # lazy: the brain's imports are pinned
             v, omega = scale_wheels(v, omega, cap)
-            v_bar = self._capped_bar_v(v_bar, cap)
+            v_bar = self._capped_bar_v(v_bar, cap, revet)
         folds = self._drop_guard().folds
         if v != 0:
             clearance, source = self.forward_clearance() if v > 0 else self.reverse_clearance()
@@ -1626,24 +1626,23 @@ class SafetyController:
             logger.exception("tilt guard failed")
             return 0.0, 0.0, "tilt guard failed"
 
-    def _capped_bar_v(self, v: float, cap: float) -> float:
-        """3.250: the speed a move under a live cap is barred at. The
-        wheel loop re-vets the CAPPED command it reads back, and under
-        `drive: ros` a capped verb's twists come back slow too, so the bar
-        is the largest speed asked in this direction since the cap began
-        binding -- this command's, a held verb's (`_asked_v_m_s`), or the one
-        remembered -- never the capped one (code review). Forgotten on a
-        stop, a change of direction, or when no cap applies: a higher bar
-        than needed is the only error it can make."""
-        mem = self._cap_bar_v
+    def _capped_bar_v(self, v: float, cap: float, revet: bool) -> float:
+        """3.250: the speed a move under a live cap is barred at -- never the
+        capped one (code review). A NEW command is barred at its own asked
+        speed, which is remembered when the cap binds it; the wheel loop's
+        re-vet (`revet`) of the capped command it reads back keeps that
+        remembered speed while the direction holds. A held verb's asked
+        speed (`_asked_v_m_s`: under `drive: ros` a capped verb's twists come
+        back slow) bars it too. A new command under the cap forgets the
+        memory, so a planner slowing near its goal gets its own, lower bar
+        (bug pass: a memory that only rose clamped it and marked wedges)."""
+        mem = self._cap_bar_v if revet else None
         if mem is not None and (mem > 0) != (v > 0):
             mem = None
-        asked = abs(v)
+        asked = abs(v) if mem is None else max(abs(v), abs(mem))
+        self._cap_bar_v = math.copysign(asked, v) if asked > cap else None
         if self._asked_v_m_s is not None:
             asked = max(asked, abs(self._asked_v_m_s))
-        if mem is not None:
-            asked = max(asked, abs(mem))
-        self._cap_bar_v = math.copysign(asked, v) if (asked > cap or mem is not None) else None
         return math.copysign(asked, v)
 
     def _speed_cap(self) -> Optional[float]:

@@ -1421,7 +1421,8 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
                     mark_moving()
                     wl["late_ticks"] += dt > 2 * WHEEL_LOOP_INTERVAL_S
                     wl["max_dt_s"] = round(max(wl["max_dt_s"], dt), 4)
-                    new_left, new_right, reason = safety.vet_wheel_velocity(left, right)
+                    new_left, new_right, reason = safety.vet_wheel_velocity(left, right,
+                                                                            revet=True)
                     if getattr(robot, "stop_count", 0) != stops0:
                         # 3.76 A2: /stop does not take motion_lock, so one can
                         # land during the vet; writing the vetted command back

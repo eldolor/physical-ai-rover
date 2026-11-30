@@ -29,7 +29,9 @@ VERB_FULL_SPEED_M_S = 0.60        # a straight verb's speed 100 (`robot.safety`)
 # (`robot.ros_drive.MIN_LINEAR_M_S`), below which motors sit in their
 # deadband and nav2's progress checker aborts a goal instead of slowing it
 # (code review). A lower cap is refused, so the brain falls back to its hold.
-MIN_CAP_M_S = 0.02
+# 0.024: the slowest whole verb step (4 of 100) at or over that floor, so a
+# capped verb is never slower than it either (bug pass: 0.02 gave step 3).
+MIN_CAP_M_S = 0.024
 # The longest a capped verb is stretched to: verbs are cut at
 # `robot.interface.VERB_MAX_S` (7 s) on a wall clock and under `drive: ros`,
 # so a stretch past this covers less ground, and says so (code review).
