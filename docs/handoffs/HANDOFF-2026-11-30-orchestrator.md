@@ -108,3 +108,18 @@ cleanup) is queued; test session 2 becomes D-2 once fixes 4-5 land.
 * 3.246.B told to stop P3/P4 (the user), then to fix and re-run P1/P2.
 * Archived: 9 desktop and 11 cloud sessions that reported READY.
 * Home-photo artifacts (Steering Spot-Check, Box Label Audit): already gone.
+
+## Received after the handoff was written (00:06 UTC)
+
+* **Desktop orchestrator:** ready (00:05). D-1 NOT started: the app refuses
+  `start_session` while the user drives it over Remote Control; it asked the
+  user to start D-1 from the desktop app. Expect "D-1 started: <id>".
+* **3.249 (fix 5):** code + specs committed e647dcc6 on its plan branch (not
+  pushed); safety.py/retrace.py untouched. E1 met after amendment 1 (share of
+  returns, written before the re-run): 0 false columns in 1,500 noisy
+  frames; E2 met at 60/100/150 cm, FAILED at 190 cm (geometry); E3 met.
+  S1-S3 sweep (240 missions, ~1 h) running. S5 (live nav2) cannot run in the
+  cloud (no Docker) -> amendment 2: S5b frontier mission through both servers;
+  S5 owed (a desktop request later). /code-review found 3 important bugs
+  (sensor_server ignores SIM_DROP; a stale camera fails open in evidence mode;
+  candidate life counted in calls, not frames); fixing after Thermos.
