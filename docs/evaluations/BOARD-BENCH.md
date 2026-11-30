@@ -253,7 +253,9 @@ The ROS image `vision-picar-ros:plan-3.221` (built from `dev` `7c2b270b`,
 `service/slam` identical to `d64a25ce`'s; `:latest` untouched). The board in
 sim mode on its wall supply (the Rover's motor board never opened), up 4 h
 38 min, 15 W, max 65.5 °C, 0 OOM kills, `MemAvailable` minimum 463 MB,
-desktop load <= 5.33; 11:11-13:31 (25 stacks), left as found.
+desktop load <= 5.33 (the max inside 12:25-12:50, when another session's
+sweeps ran on the desktop without the lock; board-side timings, one P7
+verdict in it, 0.59 s); 11:11-13:31 (25 stacks), left as found.
 * **Valid** under amendments 5, 9 and 11: 0 late wheel ticks in 100,245
   moving; nav2 355 goals, 239 succeeded, 24 aborted all excused (21
   frontier, 2 `recall`, 1 `approach`), 0 other.
