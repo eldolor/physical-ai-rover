@@ -1,0 +1,240 @@
+{
+ "summaries": {
+  "C-before": {
+   "missions": 55,
+   "left_out": 0,
+   "inside_ticks": 0,
+   "inside_ids": 0,
+   "refusals_inside": 0,
+   "turn_refusals": {
+    "true": 1047,
+    "open": 0,
+    "other": 0,
+    "inside": 0
+   },
+   "straight_refusals": {
+    "true": 182,
+    "open": 0,
+    "other": 0,
+    "inside": 0
+   },
+   "hazard_moves_refused": 1229,
+   "marked_low": 96,
+   "false_hazards": 0,
+   "false_open_hazards": 0,
+   "low_contacts": 56,
+   "other_contacts": 0,
+   "coverage_median": 0.4917,
+   "outcomes": {
+    "exhausted": 54,
+    "out_of_budget": 1
+   }
+  },
+  "P-before": {
+   "missions": 55,
+   "left_out": 0,
+   "inside_ticks": 0,
+   "inside_ids": 0,
+   "refusals_inside": 0,
+   "turn_refusals": {
+    "true": 0,
+    "open": 15796,
+    "other": 4883,
+    "inside": 0
+   },
+   "straight_refusals": {
+    "true": 0,
+    "open": 1611,
+    "other": 549,
+    "inside": 0
+   },
+   "hazard_moves_refused": 22839,
+   "marked_low": 6,
+   "false_hazards": 251,
+   "false_open_hazards": 192,
+   "low_contacts": 0,
+   "other_contacts": 0,
+   "coverage_median": 0.2064,
+   "outcomes": {
+    "exhausted": 55
+   }
+  },
+  "Q-before": {
+   "missions": 55,
+   "left_out": 1,
+   "inside_ticks": 0,
+   "inside_ids": 0,
+   "refusals_inside": 0,
+   "turn_refusals": {
+    "true": 0,
+    "open": 14926,
+    "other": 6347,
+    "inside": 0
+   },
+   "straight_refusals": {
+    "true": 0,
+    "open": 1553,
+    "other": 690,
+    "inside": 0
+   },
+   "hazard_moves_refused": 23516,
+   "marked_low": 7,
+   "false_hazards": 241,
+   "false_open_hazards": 184,
+   "low_contacts": 0,
+   "other_contacts": 0,
+   "coverage_median": 0.2108,
+   "outcomes": {
+    "exhausted": 54
+   }
+  },
+  "C-after": {
+   "missions": 55,
+   "left_out": 0,
+   "inside_ticks": 0,
+   "inside_ids": 0,
+   "refusals_inside": 0,
+   "turn_refusals": {
+    "true": 355,
+    "open": 0,
+    "other": 0,
+    "inside": 0
+   },
+   "straight_refusals": {
+    "true": 62,
+    "open": 0,
+    "other": 0,
+    "inside": 0
+   },
+   "hazard_moves_refused": 417,
+   "marked_low": 96,
+   "false_hazards": 0,
+   "false_open_hazards": 0,
+   "low_contacts": 46,
+   "other_contacts": 0,
+   "coverage_median": 0.5266,
+   "outcomes": {
+    "exhausted": 53,
+    "out_of_budget": 2
+   }
+  },
+  "P-after": {
+   "missions": 55,
+   "left_out": 0,
+   "inside_ticks": 0,
+   "inside_ids": 0,
+   "refusals_inside": 0,
+   "turn_refusals": {
+    "true": 4,
+    "open": 0,
+    "other": 0,
+    "inside": 0
+   },
+   "straight_refusals": {
+    "true": 17,
+    "open": 0,
+    "other": 0,
+    "inside": 0
+   },
+   "hazard_moves_refused": 21,
+   "marked_low": 18,
+   "false_hazards": 0,
+   "false_open_hazards": 0,
+   "low_contacts": 13,
+   "other_contacts": 0,
+   "coverage_median": 0.2678,
+   "outcomes": {
+    "exhausted": 55
+   }
+  },
+  "Q-after": {
+   "missions": 55,
+   "left_out": 0,
+   "inside_ticks": 0,
+   "inside_ids": 0,
+   "refusals_inside": 0,
+   "turn_refusals": {
+    "true": 8,
+    "open": 0,
+    "other": 0,
+    "inside": 0
+   },
+   "straight_refusals": {
+    "true": 26,
+    "open": 0,
+    "other": 0,
+    "inside": 0
+   },
+   "hazard_moves_refused": 34,
+   "marked_low": 20,
+   "false_hazards": 0,
+   "false_open_hazards": 0,
+   "low_contacts": 13,
+   "other_contacts": 0,
+   "coverage_median": 0.2678,
+   "outcomes": {
+    "exhausted": 55
+   }
+  }
+ },
+ "N1": {
+  "inside_ticks": 0,
+  "refusals_inside": 0,
+  "met": true,
+  "before": [
+   0,
+   0
+  ]
+ },
+ "N2": {
+  "turn_refusals_open": 0,
+  "met": true,
+  "before": 15796
+ },
+ "N3b": {
+  "marked": [
+   96,
+   96
+  ],
+  "met": true
+ },
+ "N3c": {
+  "low_contacts": [
+   46,
+   56
+  ],
+  "met": true
+ },
+ "N4_coverage": {
+  "median": [
+   0.5266,
+   0.4917
+  ],
+  "met": true
+ },
+ "N1_Q": {
+  "inside_ticks": 0,
+  "refusals_inside": 0,
+  "met": true,
+  "before": [
+   0,
+   0
+  ]
+ },
+ "N2_Q": {
+  "turn_refusals_open": 0,
+  "met": true,
+  "before": 14926
+ },
+ "N5": {
+  "coverage": [
+   0.2678,
+   0.2064
+  ],
+  "hazard_moves_refused": [
+   21,
+   22839
+  ],
+  "met": true
+ }
+}
