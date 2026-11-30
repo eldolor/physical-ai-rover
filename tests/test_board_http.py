@@ -161,14 +161,15 @@ def test_a_speed_the_host_gave_up_on_does_not_outlive_the_stop_after_it(car):
     # before the stop is issued (else the stop would replace it unsent).
     assert _wait(lambda: len(face.received) >= 2)
     face.late_next(n=1, behind=is_stop)
-    start = board.setpoint_log[-1][0] if board.setpoint_log else 0
-    asked = face.requests
+    log = board.setpoint_history()
+    start = log[-1][0] if log else 0
+    asked, before = face.requests, len(face.wheel_commands())
     robot.set_wheel_velocity(SPEED, SPEED)
     assert _wait(lambda: face.requests > asked)
     robot.stop()
 
     def after():
-        return [e for e in board.setpoint_log if e[0] > start]
+        return [e for e in board.setpoint_history() if e[0] > start]
     # Generous: only a broken sender takes this long; nothing is timed.
     assert _wait(lambda: any(e[2] != (0.0, 0.0) for e in after())
                  and after()[-1][2] == (0.0, 0.0), timeout=5.0), after()
@@ -180,7 +181,7 @@ def test_a_speed_the_host_gave_up_on_does_not_outlive_the_stop_after_it(car):
     # Not `heartbeat_stopped`: it turns True 200 ms after the last repeat,
     # wheels already at zero, so reading it would be a race again.
     # The board's own order agrees: the stop was handled before A was.
-    kinds = ["stop" if is_stop(c) else "speed" for _, c in face.wheel_commands()]
+    kinds = ["stop" if is_stop(c) else "speed" for _, c in face.wheel_commands()[before:]]
     assert kinds[:3] == ["stop", "speed", "stop"], kinds
 
 

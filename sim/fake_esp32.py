@@ -476,6 +476,12 @@ class FakeEsp32:
         self.setpoint_log.append((self._setpoint_seq, time.monotonic(),
                                   (left, right), cause))
 
+    def setpoint_history(self):
+        """A copy of `setpoint_log`, taken under the board's lock: other
+        threads append to it while a test reads."""
+        with self.lock:
+            return list(self.setpoint_log)
+
     def _heartbeat(self):
         """movtion_module.h heartBeatCtrl()."""
         if (time.monotonic() - self.last_cmd_at) * 1000 > self.heartbeat_ms:
@@ -483,6 +489,7 @@ class FakeEsp32:
                 self.heartbeat_stopped = True
                 self._cause = "heartbeat"
                 self._set_goal_speed(0.0, 0.0)
+                self._cause = None
 
     def _wheel_speeds(self):
         """What the wheels actually do this loop, m/s."""
@@ -627,13 +634,20 @@ class FakeEsp32Http:
                     if late:
                         face._late -= 1
                     late_s = face._late_s
-                    held = late and face._behind is not None
+                    held = late and not lost and face._behind is not None
                     if held:
                         face._held += 1
                 if held:
                     with face._cond:
                         face._cond.wait_for(lambda: face._released or not face._open,
                                             timeout=face.HOLD_MAX_S)
+                        if not face._open:
+                            # The port closed while it waited: it never lands.
+                            face._held -= 1
+                            face._released = face._released and face._held > 0
+                            face._cond.notify_all()
+                            self.close_connection = True
+                            return
                 elif late:
                     time.sleep(late_s)
                 if lost:
@@ -699,6 +713,8 @@ class FakeEsp32Http:
 
     def late_next(self, n: int = 1, late_s: float = 0.15, behind=None) -> None:
         with self._lock:
+            if self._held:
+                raise RuntimeError("a held request is still waiting on the last `behind`")
             self._late, self._late_s, self._behind = n, late_s, behind
 
     def wheel_commands(self):
