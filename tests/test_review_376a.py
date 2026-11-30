@@ -93,13 +93,13 @@ def test_a_stop_during_the_wheel_loops_vet_is_not_overwritten(monkeypatch):
     real_vet = SafetyController.vet_wheel_velocity
     armed = {"on": False, "fired": 0}
 
-    def vet_with_a_stop_landing(self, left, right):
+    def vet_with_a_stop_landing(self, left, right, **kw):     # 3.250: revet=
         if armed["on"]:
             armed["on"] = False
             armed["fired"] += 1
             self.robot.stop()                          # Stop pressed mid-vet
             return left * 0.5, right * 0.5, None       # slowed, not clamped
-        return real_vet(self, left, right)
+        return real_vet(self, left, right, **kw)
 
     monkeypatch.setattr(SafetyController, "vet_wheel_velocity", vet_with_a_stop_landing)
     with client:

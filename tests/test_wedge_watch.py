@@ -288,7 +288,7 @@ def wedged_server(monkeypatch):
     monkeypatch.setattr(server, "get_world", lambda *a, **kw: world)
     monkeypatch.setattr(server, "WedgeWatch", lambda: ww.WedgeWatch(hold_s=0.2))
     monkeypatch.setattr(SafetyController, "vet_wheel_velocity",
-                        lambda self, l, r: (0.0, 0.0, CLAMP) if l + r > 0 else (l, r, None))
+                        lambda self, l, r, **kw: (0.0, 0.0, CLAMP) if l + r > 0 else (l, r, None))
     return TestClient(server.create_app()), bridge
 
 
