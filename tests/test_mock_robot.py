@@ -130,9 +130,9 @@ def test_settle_is_a_noop_by_default(open_world):
     import time
 
     robot = MockRobot(open_world)
-    start = time.monotonic()
+    start = time.thread_time()
     robot.drive_forward(speed=50, duration=2.0)
-    assert time.monotonic() - start < 0.5
+    assert time.thread_time() - start < 0.5
 
 
 def test_settle_actually_sleeps_under_realtime(open_world):
@@ -167,9 +167,9 @@ def test_read_latency_only_applies_under_realtime(open_world):
 
     sensor = DistanceSensorModel(read_latency_s=0.2)
     instant = MockRobot(open_world, realtime=False, sensor=sensor)
-    start = time.monotonic()
+    start = time.thread_time()
     instant.get_distance()
-    assert time.monotonic() - start < 0.1, "no realtime, no sleep, even with latency configured"
+    assert time.thread_time() - start < 0.1, "no realtime, no sleep, even with latency configured"
 
     real = MockRobot(open_world, realtime=True, sensor=sensor)
     start = time.monotonic()

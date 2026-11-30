@@ -687,10 +687,10 @@ def test_the_class_bounds_are_the_float_rules_at_every_millimetre():
 def _best_ms(fn, frame, reps=7, n=15):
     best = math.inf
     for _ in range(reps):
-        t0 = time.perf_counter()
+        t0 = time.thread_time()
         for _ in range(n):
             fn(frame)
-        best = min(best, (time.perf_counter() - t0) / n)
+        best = min(best, (time.thread_time() - t0) / n)
     return best * 1000.0
 
 

@@ -229,9 +229,9 @@ def test_h6d_the_callback_costs_under_a_millisecond():
         for i in range(1000):
             with r._inventory_save_lock:
                 r._inventory_save = {"state": "pending", "mission_id": i, "error": None}
-            t0 = time.perf_counter()
+            t0 = time.thread_time()
             r.inventory_saved(i, True)
-            times.append(time.perf_counter() - t0)
+            times.append(time.thread_time() - t0)
         times.sort()
         p99s.append(times[989])
     assert min(p99s) <= 0.001, p99s

@@ -24,7 +24,6 @@ New tests: mark them inline with `@pytest.mark.timing` instead.
 """
 
 TIMING_TESTS = [
-    "tests/test_bash_guard.py::test_nested_substitutions_take_linear_time",  # B
     "tests/test_board_http.py::test_a_connection_the_board_closed_while_idle_is_not_a_failure",  # R
     "tests/test_board_http.py::test_a_dead_route_refuses_motion_and_the_heartbeat_stops_the_wheels",  # R
     "tests/test_board_http.py::test_a_speed_the_host_gave_up_on_does_not_outlive_the_stop_after_it",  # R
@@ -44,7 +43,6 @@ TIMING_TESTS = [
     "tests/test_cloud_health.py::test_4_during_the_late_wait_only_the_late_check_probes",  # R
     "tests/test_cloud_health.py::test_7_and_9_a_hanging_cloud_parks_sooner_with_one_call_in_flight",  # R
     "tests/test_cloud_health.py::test_review_a_spent_cap_refuses_without_waiting_for_a_call_still_out",  # R
-    "tests/test_covered_floor.py::test_criterion_6_the_update_is_cheap",  # B
     "tests/test_failsafes.py::test_the_tick_hang_drill_runs_a_step_before_freezing",  # R
     "tests/test_fake_esp32.py::test_a_severed_host_stops_on_the_boards_own_heartbeat",  # R
     "tests/test_fake_esp32.py::test_t130_sends_one_base_frame",  # R
@@ -55,7 +53,6 @@ TIMING_TESTS = [
     "tests/test_goal_lease.py::test_another_navigator_beating_as_brain_does_not_keep_a_dead_ones_lease",  # R
     "tests/test_intervention_log.py::test_a_hung_pose_read_holds_the_writer_only_its_own_deadline",  # R
     "tests/test_intervention_log.py::test_the_stop_does_not_wait_on_the_pose_read",  # R
-    "tests/test_keepout_edge.py::test_a_largest_zone_draws_quickly",  # B
     "tests/test_local_vlm.py::test_d9_a_deadline_after_the_decision_keeps_the_score_without_a_box",  # R
     "tests/test_local_vlm.py::test_d9_box_no_ends_at_the_decision_with_no_box",  # R
     "tests/test_local_vlm.py::test_deadline_cancels_and_the_driver_stays_usable",  # R
@@ -73,11 +70,8 @@ TIMING_TESTS = [
     "tests/test_mission_ends.py::test_stop_ends_cancelled_by_stop_with_the_wheels_at_zero",  # R
     "tests/test_mission_ends.py::test_stop_never_waits_on_the_report_s_map_read",  # R
     "tests/test_mission_ends.py::test_the_fake_board_drains_its_battery_and_the_host_reads_it",  # R
-    "tests/test_mock_robot.py::test_read_latency_only_applies_under_realtime",  # B
-    "tests/test_mock_robot.py::test_settle_is_a_noop_by_default",  # B
     "tests/test_oakd_depth.py::test_fresh_frames_are_published_and_aged",  # R
     "tests/test_oakd_depth.py::test_freshness_is_arrival_and_age_is_capped",  # R
-    "tests/test_oakd_depth.py::test_the_geometry_costs_at_most_150_percent_of_the_reference",  # B
     "tests/test_offline_mode.py::test_4_a_hanging_cloud_parks_for_a_bounded_time",  # R
     "tests/test_pan_tilt.py::test_a_look_while_the_wheels_turn_does_not_wait",  # R
     "tests/test_pan_tilt.py::test_a_lost_command_is_never_reported_reached_and_raises_a_fault",  # R
@@ -93,7 +87,6 @@ TIMING_TESTS = [
     "tests/test_person_stop.py::test_a_persons_second_press_is_not_muted_by_the_first_ones_end",  # R
     "tests/test_person_stop.py::test_a_persons_verb_during_the_stops_loop_drives_then_the_hold_returns",  # R
     "tests/test_person_verb_ends_goal.py::test_under_ros_drive_a_persons_move_runs_and_nav2_stays_held",  # R
-    "tests/test_procthor_houses.py::test_a_house_builds_quickly",  # B
     "tests/test_refused_goal_hold.py::test_a_stop_during_a_goal_in_flight_ends_whichever_goal_nav2_holds",  # R
     "tests/test_refused_goal_hold.py::test_an_accepted_goal_after_a_stop_drives_and_is_never_cancelled_by_it",  # R
     "tests/test_refused_goal_hold.py::test_of_two_taps_around_a_stop_only_the_later_one_is_sent",  # R
@@ -108,7 +101,6 @@ TIMING_TESTS = [
     "tests/test_review_376h1.py::test_r4_r5_mid_turn_with_no_new_odometry_the_anchor_still_holds",  # R
     "tests/test_review_376k1.py::test_a_reading_no_pack_gives_is_no_reading",  # R
     "tests/test_review_376m2.py::test_a_slow_reply_is_aged_from_its_snapshot_when_the_program_says",  # R
-    "tests/test_room_names.py::test_review_the_layer_with_names_is_the_slow_one_vectorised",  # B
     "tests/test_room_prior.py::test_a_late_reply_misses_the_start_and_is_cached_for_the_next",  # R
     "tests/test_room_prior_start.py::test_a_failed_call_starts_the_mission_with_no_prior",  # R
     "tests/test_ros_drive.py::test_a_hung_bridge_does_not_delay_the_stop",  # R
@@ -119,7 +111,6 @@ TIMING_TESTS = [
     "tests/test_ros_silent_stop.py::test_the_fallback_drives_after_the_silent_stop",  # R
     "tests/test_rover_hazard_kit.py::test_a_hung_detector_is_never_queued_behind",  # R
     "tests/test_rover_tools.py::test_the_camera_check_reads_the_fake_camera_through_the_stream",  # R
-    "tests/test_save_state_3175h.py::test_h6d_the_callback_costs_under_a_millisecond",  # B
     "tests/test_serial_open.py::test_a_port_that_never_drains_configures_within_the_bound",  # R
     "tests/test_serial_open.py::test_open_serial_leaves_a_blocking_raw_port",  # R
     "tests/test_serial_open.py::test_the_lidar_open_never_waits_on_the_line",  # R
@@ -140,8 +131,6 @@ TIMING_TESTS = [
     "tests/test_stop_cancels_goal.py::test_a_stop_never_waits_on_the_bridge",  # R
     "tests/test_teleop_robot.py::test_get_camera_frame_is_a_repeatable_read_not_a_single_use_cursor",  # R
     "tests/test_teleop_robot.py::test_get_camera_frame_stalls_immediately_once_past_the_deadline",  # R
-    "tests/test_tier_tree.py::test_criterion_4_the_tree_costs_under_a_millisecond_a_frame",  # B
-    "tests/test_tier_tree.py::test_criterion_4_when_to_ask_costs_under_a_millisecond_a_frame",  # B
     "tests/test_tiered_frames.py::test_review2_on_the_clouds_turn_the_arrival_does_not_wait_for_a_frame_question",  # R
     "tests/test_tiered_frames.py::test_review2_the_arrival_does_not_wait_out_a_frame_questions_cloud_call",  # R
     "tests/test_tilt_guard.py::test_the_fake_boards_imu_reaches_hardware_robot_within_half_a_degree",  # R

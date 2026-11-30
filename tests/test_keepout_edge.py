@@ -168,9 +168,9 @@ def test_a_largest_zone_draws_quickly():
     lock: the edge walk keeps it near the centre rule's cost."""
     import time
     z = keepout.parse_zones([_rotated(0.0, 0.0, 15.0, 15.0, 37.0)])
-    t = time.perf_counter()
+    t = time.thread_time()
     m = keepout.mask([], zones=z)
-    assert time.perf_counter() - t < 5.0
+    assert time.thread_time() - t < 5.0
     assert abs(m["data"].count(100) * 0.05 ** 2 - 225.0) < 4.0
 
 

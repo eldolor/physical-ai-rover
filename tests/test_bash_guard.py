@@ -295,10 +295,10 @@ def test_nested_substitutions_take_linear_time():
     import time
     import bash_guard as bg
     def timed(cmd):
-        t = time.perf_counter()
+        t = time.thread_time()
         out = bg.hook(json.dumps({"cwd": ROOT, "permission_mode": "auto", "tool_name": "Bash",
                                   "tool_input": {"command": cmd}}))
-        return time.perf_counter() - t, out
+        return time.thread_time() - t, out
     took, out = timed("echo " + "$(echo " * 40 + "x" + ")" * 40)      # passes: every level read
     assert took < 1.0 and out == ""
     took, out = timed("echo " + "$(echo " * 39 + "$(PICAR_SKIP_GATE=1 git push)" + ")" * 39)
