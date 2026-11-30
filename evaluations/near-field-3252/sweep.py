@@ -13,6 +13,7 @@ this file and `sim/mock_robot.py`'s phantom knob copied in) and after it.
 Arms (rows to results/<tag>/):
   C  clean depth
   P  SIM_DEPTH_PHANTOM=0.6 (3.249 B1's frames 10 on)
+  Q  SIM_DEPTH_PHANTOM=0.2 (B1's frames 1-9: flicker, so the robot creeps; amendment 2)
 
     python evaluations/near-field-3252/sweep.py <tag> C P     # tag: before | after
     python evaluations/near-field-3252/sweep.py judge          # N1-N5 from results/
@@ -43,7 +44,7 @@ CELL_M = 0.3
 INSET_M = 0.03
 TRUE_M = 0.25
 SWEPT = ("camera", "floor_band")
-ARMS = {"C": None, "P": "0.6"}
+ARMS = {"C": None, "P": "0.6", "Q": "0.2"}   # Q: amendment 2
 OUT = Path(__file__).with_name("results")
 
 
@@ -258,6 +259,14 @@ def judge():
                       "met": ca["low_contacts"] <= 1.1 * cb["low_contacts"] + 2}
         out["N4_coverage"] = {"median": (ca["coverage_median"], cb["coverage_median"]),
                               "met": ca["coverage_median"] >= cb["coverage_median"] - 0.02}
+    qa, qb = s.get("Q-after"), s.get("Q-before")
+    if qa:
+        out["N1_Q"] = {"inside_ticks": qa["inside_ticks"], "refusals_inside": qa["refusals_inside"],
+                       "met": qa["inside_ticks"] == 0 and qa["refusals_inside"] == 0,
+                       "before": qb and (qb["inside_ticks"], qb["refusals_inside"])}
+        out["N2_Q"] = {"turn_refusals_open": qa["turn_refusals"]["open"],
+                       "met": qa["turn_refusals"]["open"] == 0,
+                       "before": qb and qb["turn_refusals"]["open"]}
     if pa and pb:
         out["N5"] = {"coverage": (pa["coverage_median"], pb["coverage_median"]),
                      "hazard_moves_refused": (pa["hazard_moves_refused"], pb["hazard_moves_refused"]),
