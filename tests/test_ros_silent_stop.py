@@ -44,7 +44,12 @@ def _drive(stack):
     stack.ros_up()
     time.sleep(0.3)
     r = stack.inner.get_wheel_state()["wheel_radius_m"]
+    p0 = stack.pose()
     stack.chain.command = (SPEED_M_S / r, SPEED_M_S / r)
+    t0 = time.monotonic()
+    while stack.pose() == p0:                         # until a post has reached the wheels
+        assert time.monotonic() - t0 < 1.0, "the command never reached the wheels"
+        time.sleep(0.005)
 
 
 def _metres(a, b):
@@ -82,8 +87,10 @@ def test_a_standing_ros_command_stops_at_ros_silence(stack):
     after_s, metres = _last_motion(stack)
     assert after_s <= STOP_BAR_S, f"drove on for {after_s:.3f} s after ROS died"
     assert metres <= STOP_BAR_M, f"drove {metres:.3f} m after ROS died"
-    health = stack.client.get("/health").json()
-    assert health["last_refusal"]["reason"] == "ros_unavailable", health["last_refusal"]
+    # Recorded, once for the silence. (The watchdog, unchanged, still fires
+    # at 1.0 s and records its own stop on top: B3.1 is not replaced.)
+    counts = stack.client.get("/health").json()["refusal_counts"]
+    assert counts.get("ros_unavailable") == 1, counts
 
 
 def test_a_hiccup_under_ros_silence_changes_nothing(stack):
