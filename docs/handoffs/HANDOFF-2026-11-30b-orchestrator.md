@@ -66,3 +66,17 @@ D-4 Rover run recorded (`b935620c`, `evaluations/rover-2026-11-30/`).
 * D-6 done: the board is back at `591d348e`, sim mode (NOT today's dev; a code update is the user's call). 3.80.E leftovers and D-4's board logs copied to the desktop (uncommitted).
 * D-5: 6 merged branches deleted; the six pre-rebase copies (3.249, 3.253, 3.250) were checked line by line and are safe to delete (queue note `6275ab42`); waiting on the desktop to act.
 * D-3 done: 3.249.C S5 MET (`62cf0e12`). Follow-up candidate: cancel a nav2 goal when a drop zone lands on its path. D-7 next on the desktop.
+
+## Division of work (the user to the desktop orchestrator, ~13:50 UTC; relayed by it)
+
+"I want you to manage all jetson/rover related work." The desktop
+orchestrator now chooses, briefs, runs and closes every step that needs the
+Jetson or the Rover (3.136.*, 3.137.*, 3.140.*, 3.135.E, 3.116.D, 3.80.U,
+3.81.D/F, 3.90.C-D, 3.112.2, 3.50.D4b, the 3.248.B/3.249.B/3.252.B/3.253.B
+Rover steps, D-2, put-backs, board image and brain updates). The cloud
+orchestrator stops queuing board or Rover work; it keeps code fixes and
+non-board steps, and leaves a queue note when a fix lands that a board step
+needs. The desktop orchestrator reports each board step's start and result.
+(Relayed by session message, not seen from the user directly: confirm with
+the user if a case is unclear.) D-5 done 13:47 UTC (all twelve branches
+deleted). D-7 runs as the desktop orchestrator's background agent.
