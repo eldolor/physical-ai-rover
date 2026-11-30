@@ -5,9 +5,8 @@ The cloud orchestrator appends requests; the desktop orchestrator
 (session_01JbXvZqm1FfidTCUogP5jLN) starts a desktop session for each and
 reports by `send_message` to the cloud orchestrator named here.
 
-**Cloud orchestrator now:** session_01JbXvZrmbW1yn8PNRX4PdSc (handing over to a
-fresh cloud orchestrator, `HANDOFF-2026-11-30b-orchestrator.md`; it replaces this
-line with its own id when it starts; until then, report here).
+**Cloud orchestrator now:** session_01JbXvZtFYJGwZHveCfeUJDa (started 2026-11-30
+~18:30 UTC from `HANDOFF-2026-11-30b-orchestrator.md`; report here).
 
 **Desktop orchestrator: keep the queue watcher running** (the user,
 2026-11-30). The command and its rules are in
