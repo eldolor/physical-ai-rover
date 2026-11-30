@@ -4,7 +4,7 @@
 tools/timing_failed_ids.py
 
 3.255: a pytest plugin for the gate's timing pass. Loaded with
-`-p timing_failed_ids` (tools/ on PYTHONPATH); writes the node id of every
+`-p tools.timing_failed_ids` from the repository root; writes the node id of every
 test that failed or errored, one per line, to the file named by
 PICAR_TIMING_FAILED_OUT, so `plan_section.run_tests` can retry exactly those
 once. The run's suite cache is off (`-p no:cacheprovider`), so `--lf` cannot.

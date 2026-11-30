@@ -88,9 +88,9 @@ def test_the_plugin_names_failed_tests_and_failed_fixtures(tmp_path):
         "def test_p(k):\n    assert k == 1\n"
         "def test_setup(broken):\n    pass\n")
     out = tmp_path / "failed.txt"
-    env = {**ps.scrubbed_env(), "PICAR_TIMING_FAILED_OUT": str(out), "PYTHONPATH": TOOLS}
+    env = {**ps.scrubbed_env(), "PICAR_TIMING_FAILED_OUT": str(out), "PYTHONPATH": ROOT}
     r = subprocess.run([sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider",
-                        "-p", "timing_failed_ids", "test_some.py"], cwd=tmp_path, env=env,
+                        "-p", "tools.timing_failed_ids", "test_some.py"], cwd=tmp_path, env=env,
                        capture_output=True, text=True)
     assert r.returncode == 1, r.stdout
     assert out.read_text().split() == ["test_some.py::test_bad", "test_some.py::test_p[2]",

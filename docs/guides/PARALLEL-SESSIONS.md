@@ -114,8 +114,9 @@ Continuing an existing section: work in its worktree
    7), so they measure the code, not other sessions' load. A test that
    fails there runs once more in the same hold: a pass then prints
    `RETRIED` and is logged in `.git/plan-gate/timing-retries.log`; a second
-   failure fails the gate. A push therefore waits for the machine to be
-   free of other heavy jobs for the pass (a few minutes); under a shared
+   failure fails the gate. A push therefore waits until no other heavy job
+   holds the lock -- behind a queued live run, for as long as that run
+   takes -- then holds it for the pass (about 4 minutes); under a shared
    hold of your own (`desktop_lock.py shared -- git push`) it refuses.
    Both run on the working tree, so the gate and `ready` refuse one that
    is not the commit: a different HEAD, uncommitted changes, or

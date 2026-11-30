@@ -582,13 +582,15 @@ def _load() -> str:
 
 def run_timing_pass(py: str, root: str) -> bool:
     """3.255: the `timing` tests, serially, under the exclusive desktop lock
-    (queued, as `ready --full` is), after the fast tier. A failure is run
-    once more under the same hold; a pass on that try is RETRIED, printed
-    and logged to plan-gate/timing-retries.log, and a second failure fails.
-    No timing test collected (exit 5) is a pass: there is nothing to time."""
+    (queued, as `ready --full` is), after the fast tier. The failures are
+    run once more, together, under the same hold; a pass on that try is
+    RETRIED, printed and logged to plan-gate/timing-retries.log, and a
+    second failure fails. No timing test collected (exit 5) is a pass:
+    there is nothing to time. The lock waits for every other heavy job, and
+    behind a queued exclusive one (a live run) for as long as it runs: the
+    price of a quiet machine, printed while it waits (WAIT_LINE)."""
     import tempfile
     dl = _desktop_lock()
-    here = os.path.dirname(os.path.abspath(__file__))
     with dl.held("exclusive", f"plan_section timing pass in {root}", queue=True) as seen:
         before = _load()
         print(f"timing pass: the `{TIMING_MARK}` tests, serially, the desktop lock exclusive "
@@ -596,27 +598,30 @@ def run_timing_pass(py: str, root: str) -> bool:
         fd, out = tempfile.mkstemp(prefix="timing-failed-", suffix=".txt")
         os.close(fd)
         try:
-            extra = {"PICAR_TIMING_FAILED_OUT": out,
-                     "PYTHONPATH": os.pathsep.join(
-                         [here, *filter(None, [os.environ.get("PYTHONPATH")])])}
-            plugin = ["-p", "timing_failed_ids"]
+            # `tools` is a package and pytest runs from the root: no
+            # PYTHONPATH change, which the tests' own subprocesses would inherit.
+            extra = {"PICAR_TIMING_FAILED_OUT": out}
+            plugin = ["-p", "tools.timing_failed_ids"]
             rc = _pytest(py, root, ["tests/", *SLOW_TESTS, "-m", TIMING_MARK, *plugin], seen, extra)
             if rc in (0, 5):
+                print(f"timing pass: passed (load after {_load()})", flush=True)
                 return True
-            failed = [line.strip() for line in open(out) if line.strip()]
+            with open(out) as f:
+                failed = [line.strip() for line in f if line.strip()]
             if not failed:          # interrupted, or pytest itself broke: no retry
                 return False
-            print(f"timing pass: {len(failed)} failed at load {before} (now {_load()}); "
-                  f"running them once more:\n  " + "\n  ".join(failed), flush=True)
             again = _load()
+            print(f"timing pass: {len(failed)} failed (load {before}, now {again}); "
+                  f"running them once more:\n  " + "\n  ".join(failed), flush=True)
             rc = _pytest(py, root, [*failed, "-m", TIMING_MARK, *plugin], seen, extra)
-            verdict = "passed on its retry" if rc == 0 else "FAILED twice"
+            verdict = {0: "passed on its retry", 4: "FAILED; the retry could not name them (exit 4)",
+                       5: "FAILED; the retry collected nothing (exit 5)"}.get(rc, "FAILED twice")
             sha = git("rev-parse", "HEAD", check=False, cwd=root)[:9] or "?"
             with open(os.path.join(gate_dir(), TIMING_LOG), "a") as f:
                 f.write(f"{time.strftime('%Y-%m-%dT%H:%M:%S')} {sha} {verdict}; load "
                         f"{before} then {again}: {' '.join(failed)}\n")
             print(f"timing pass: {'RETRIED -- ' if rc == 0 else ''}{verdict} "
-                  f"(logged in {TIMING_LOG})", flush=True)
+                  f"(load after {_load()}; logged in {TIMING_LOG})", flush=True)
             return rc == 0
         finally:
             os.unlink(out)
@@ -634,8 +639,8 @@ def run_tests(root: str, full: bool) -> bool:
         if full:
             with dl.held("exclusive", f"plan_section full suite in {root}", queue=True) as seen:
                 return _pytest(py, root, ["tests/"], seen) == 0
-        # The fast tier skips the queue (3.129): a push never waits behind
-        # a queued live run that waits behind someone's training.
+        # The fast tier skips the queue (3.129); its timing pass does not
+        # (3.255): a quiet machine is what it is for.
         with dl.held("shared", f"plan_section fast tier in {root}", queue=False) as seen:
             if _pytest(py, root, ["tests/", *SLOW_TESTS, "-m", f"not {TIMING_MARK}",
                                   *parallel_args(py, root)], seen):
