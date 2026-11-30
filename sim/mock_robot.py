@@ -148,7 +148,8 @@ FLOOR_BAND_MAX_CM = 150.0
 # near-field garbage (D-4, 2026-11-30: things read 20-23 cm from the OAK-D's
 # lens on open floor): each frame, each band column, with probability
 # `share`, reads a thing at a range drawn in [near, far] (default 20-23.5),
-# riding with the body. A real thing nearer in that column wins. Its own
+# riding with the body. A real thing nearer in that column wins, and an
+# unusable zone stays unusable. Its own
 # seeded stream, so the rest of the sim repeats with it on. Unset: no change.
 PHANTOM_NEAR_CM, PHANTOM_FAR_CM = 20.0, 23.5
 
@@ -240,6 +241,10 @@ class MockRobot(RobotInterface):
         self.drop_mode = drop_mode
         if drop_mode == "off":
             self.drop_sensor = False
+        # 3.252 (bug pass): a SIM_DEPTH_PHANTOM it cannot read fails here, at
+        # start, not on every band read (where explore's hazard path would
+        # swallow it). The band still reads the env per call.
+        phantom_setting(os.environ.get("SIM_DEPTH_PHANTOM"))
         # 3.137: a `sim/battery.py` pack on the simulator's clock, or None
         # (the default): no battery to report, as before. The factory gives
         # one only when SIM_BATTERY_V is set, so the plain simulator can run
@@ -970,7 +975,10 @@ class MockRobot(RobotInterface):
         for i in range(cols):
             hit, d = rng.random() < share, rng.uniform(near, far)
             z = zones[i]
-            if not hit or (z["status"] == interface.ZONE_RANGE and z["distance_cm"] <= d):
+            # A real thing nearer wins, and an unusable zone stays unusable:
+            # a thing inside MinZ or a dropout is not a range (code review).
+            if (not hit or z["status"] == interface.ZONE_UNUSABLE
+                    or (z["status"] == interface.ZONE_RANGE and z["distance_cm"] <= d)):
                 continue
             bearing = -FLOOR_BAND_FOV_DEG / 2 + FLOOR_BAND_FOV_DEG * (i + 0.5) / cols
             zones[i] = {"status": interface.ZONE_RANGE, "distance_cm": round(d, 1),

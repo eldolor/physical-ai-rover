@@ -127,6 +127,14 @@ def test_phantom_setting_parses_and_refuses():
             phantom_setting(bad)
 
 
+def test_a_bad_phantom_setting_fails_at_start(monkeypatch):
+    from sim.mock_robot import MockRobot
+    from sim.maps import build_world
+    monkeypatch.setenv("SIM_DEPTH_PHANTOM", "0.3,20")
+    with pytest.raises(ValueError):
+        MockRobot(build_world("scaled_house"), render=False)
+
+
 def test_unset_phantoms_leave_the_band_as_it_was(monkeypatch):
     """N4: with SIM_DEPTH_PHANTOM unset (or 0) the injection never runs."""
     from sim.mock_robot import MockRobot

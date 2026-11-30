@@ -18,6 +18,12 @@ them. Per frame, from the device's open:
     PYTHONPATH=. python evaluations/near-field-3252/board_nb.py --sock-cm 60      # a sock taped 60 cm ahead of the lens
     PYTHONPATH=. python evaluations/near-field-3252/board_nb.py --replay ~/b1-open.npz   # 3.249 B1's frames, intrinsics from the device
 
+Before it (CLAUDE.md 3c, 6): `python tools/jetson/board_lock.py hold --why
+"3.252 N-B"`, `sudo systemctl stop picar-stack picar-ngrok` (the stack holds
+the OAK-D), the local VLM held with `tools/jetson/vlm_hold.sh`; after, all
+put back as found and the lock released. The section file's run-book has the
+order.
+
 The mount defaults are D-4's (13.6 cm, 2.3 deg, 9.5 cm ahead): pass the
 plane fit's. Frames stay on the board (a home's floor). `--exposure`,
 `--preset` and `--still` build their own pipeline (OakdSource's settings plus
