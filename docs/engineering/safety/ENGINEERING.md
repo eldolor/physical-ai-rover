@@ -552,7 +552,7 @@ running (`verb_active`), the tilt guard is not backing off, and the last
 silence (`state["ros_silent_stop_for"]` holds the post stamp it stopped for),
 so a person's fallback verb later in the same outage is never cut by it. So
 a command ROS left standing stops within `ROS_SILENCE_S` plus a wheel tick
-of the last post (0.51-0.56 s measured, from 0.95-0.97 s at the watchdog),
+of the last post (0.47-0.54 s after the last post measured, in process and over real processes; 0.95-0.97 s after the kill at the watchdog before),
 not at the watchdog; a silence shorter than `ROS_SILENCE_S` changes nothing.
 It is the watchdog's `robot.stop()`, so what follows a stop follows it:
 under ROS drive the 0.6 s stop hold (`STOP_HOLD_S`) and the zeroing of every
