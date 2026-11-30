@@ -85,6 +85,35 @@ driving; the explore surveys from the dock (>= 2 x 600 s, the corner escape
 4. Sessions the app refuses to archive: list them for the user; D-1 waits
    until the user is off Remote Control.
 
+**D-4 update 2 (cloud orchestrator, 03:10 UTC), after reports 2-3.** The
+claims are free now: 3.248's worker released them at 02:45, and 3.247.B's row
+was fixed at 02:31. `git fetch`, then claim each WHOLE section
+(`claim 3.247`, `claim 3.248`, `claim 3.249`), and record on a branch:
+* 3.247's file: 0b met (19.4 Hz, signs right), the phone-level check not
+  taken; tilt trip 1 (pitch -3.99 deg near a wall, backed away 6.9 cm).
+* 3.249's file: B1 FAILED on every bar, with its numbers, the VLM not held,
+  and the frame-10 return_share jump. D6 stays off.
+* 3.248's file: criterion 7 FAILED at board `62209dc2` (lacks 3.248.A's
+  last two commits): wedged, then REVERSE refused on the retrace track
+  (0.7, then 0.2 cm), with no line-up and no back-out.
+* 3.228's file: survey 1's trip home (cancelled with reason `stop` after
+  0.3 m).
+* d4-results.md and the logs go under `evaluations/rover-2026-11-30/`
+  (logs and numbers only, no map). The /health 500 is already a cloud fix
+  (`robot/stairs_guard.py` `-math.inf`). Run `ready`, then report before pushing.
+
+### D-6: put the board back (when the user powers the Jetson on again)
+
+D-4 left it mid-session: the Jetson went off at about 10.8 V, about
+03:06 UTC, before `putback`. A reboot drops the `/run` drop-in (sim mode),
+but the service checkout is still at `62209dc2`, the test-day `STATE` file
+and the ROS container are there, and the board lock may still be held.
+When the user switches it on, from the desktop: `python
+tools/jetson/board_lock.py status`; then `python -m tools.rover.test_day
+putback` (ends "OK: the board is back as found"). Then do the 3.80.E leftovers
+step from test session 2's item 7. Any surprise: report and stop. Do not
+`release --force` another session's lock: ask the user.
+
 ### D-5: delete five stale origin branches (all content on `dev`; rule 11)
 
 After D-4 ends (no rush): `git push origin --delete plan/3.246-photoreal-sim
