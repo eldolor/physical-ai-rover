@@ -252,10 +252,8 @@ numbered 3.18 here. New sections: `python tools/plan_section.py new`
 | [3.247](3.247-tilt-guard.md) | Tilt guard: the IMU stops and backs away when the nose dips over an edge |
 | [3.248](3.248-covered-floor-escape.md) | Reverse and turn into floor the body already covered |
 | [3.249](3.249-depth-drop-zones.md) | Drop zones from the OAK-D depth |
-| [3.251](3.251-health-nonfinite.md) | GET /health never 500s on a non-finite value |
-| [3.252](3.252-near-field-phantoms.md) | Phantom near-field depth hazards on the Rover (inside the chassis) |
-| [3.253](3.253-corner-reverse.md) | Rover stuck in a corner: REVERSE refused and no line-up on the real body |
 | [3.250](3.250-speed-limit-route.md) | Speed-cap route: PUT /world/speed_limit on the robot server |
 | [3.251](3.251-health-nonfinite.md) | GET /health never 500s on a non-finite value |
 | [3.252](3.252-near-field-phantoms.md) | Phantom near-field depth hazards on the Rover (inside the chassis) |
+| [3.253](3.253-corner-reverse.md) | Rover stuck in a corner: REVERSE refused and no line-up on the real body |
 <!-- /sections -->
