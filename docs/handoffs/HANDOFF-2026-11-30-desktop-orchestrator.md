@@ -50,9 +50,34 @@ Its header names the cloud orchestrator's current session id; report to
 that id (it changes when the cloud orchestrator is replaced).
 
 * Check it with `git fetch origin && git show origin/dev:docs/handoffs/DESKTOP-QUEUE.md`
-  at the start of each turn, and on a self-paced loop while requests are
-  open or sessions are running (`/loop` without an interval, ~20-30 min;
-  stop the loop when the queue is empty and nothing runs).
+  at the start of each turn.
+* **Between turns, keep the queue watcher running** (the user, 2026-11-30:
+  the cloud orchestrator cannot message you, so this is its only fast path).
+  It is a background shell loop that costs no tokens while nothing changes:
+  it wakes you only when the queue file on `dev` changes. Do NOT use a timed
+  `/loop` or `ScheduleWakeup` for this: each timed wake re-reads your whole
+  context. Start it with the Bash tool, `run_in_background: true`,
+  `timeout: 7200000`, from the main checkout:
+
+  ```bash
+  q=docs/handoffs/DESKTOP-QUEUE.md
+  git fetch -q origin dev; last=$(git rev-parse "origin/dev:$q")
+  while sleep 120; do
+    git fetch -q origin dev 2>/dev/null || continue
+    now=$(git rev-parse "origin/dev:$q" 2>/dev/null) || continue
+    if [ "$now" != "$last" ]; then echo "DESKTOP-QUEUE changed: $last -> $now"; break; fi
+  done
+  ```
+
+  When it exits you are re-invoked: read the queue (`git show
+  origin/dev:$q`, look for entries after the last one you acted on), act
+  on them, then **start the watcher again** before ending the turn. Its
+  2-hour timeout also re-invokes you: then just restart it (about 12
+  wakes a day at most, with nothing new to do). Run only one watcher at a
+  time: if one is already running (your background tasks list), don't
+  start a second. It only fetches refs, so it is safe beside other
+  worktrees and takes no desktop lock. Stop it if the user says so, or
+  when you are retired.
 * For each new request: start its session, then `send_message` the cloud
   orchestrator: `D-<n> started: <session id>`.
 * Relay each worker's final report as `D-<n> report: ...` and its verdict

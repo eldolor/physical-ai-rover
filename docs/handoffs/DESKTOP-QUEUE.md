@@ -9,6 +9,12 @@ reports by `send_message` to the cloud orchestrator named here.
 fresh cloud orchestrator, `HANDOFF-2026-11-30b-orchestrator.md`; it replaces this
 line with its own id when it starts; until then, report here).
 
+**Desktop orchestrator: keep the queue watcher running** (the user,
+2026-11-30). The command and its rules are in
+`HANDOFF-2026-11-30-desktop-orchestrator.md`, "The queue". It is a background
+shell loop that wakes you only when this file changes on `dev`: no timed
+`/loop`. Start it now if it is not running, and restart it after each wake.
+
 ## Open requests
 
 ### D-1: desktop cleanup (approved by the user, 2026-11-29)
