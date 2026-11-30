@@ -497,3 +497,62 @@ def test_a_body_with_no_box_does_not_defer_a_seen_wall():
     assert safety.defer_astern_occluded and safety.self_box_cm is None
     with pytest.raises(SafetyViolation):
         safety.check_and_execute("REVERSE", speed=50, duration=1.0)
+
+
+# ---- criterion 5's second half: an explore escape through MissionRunner ------
+
+def test_criterion_5_an_explore_escape_through_the_runner_backs_out(monkeypatch):
+    """The brain as it runs: `MissionRunner` with the `explore` policy over
+    `RemoteRobot` to a real robot server app, wedged in criterion 1's corner
+    after a turn. Explore's escape (3.245's rule, untouched) queues its
+    REVERSE first; the brain's controller passes it to the server, which
+    lines up and backs out."""
+    from control.mission_runner import MissionRunner
+    from control.remote_robot import RemoteRobot
+    from sim.mock_world import MockWorld
+    from tests.conftest import ASGI_BASE_URL
+    from tests.test_explore import FakeNav
+    start = cs.corner_start(3)
+    world = GridWorld(list(cs.LAYOUT), {}, x=start["x"], y=start["y"],
+                      theta=math.radians(start["yaw0_deg"]))
+    body = MockRobot(world, render=False)
+    monkeypatch.setattr(server, "get_robot", lambda *a, **kw: body)
+    monkeypatch.setenv("ROBOT_LIDAR_SELF_BOX_CM", ",".join(str(v) for v in cs.ROVER_BOX))
+    with TestClient(server.create_app(), base_url=ASGI_BASE_URL) as client:
+        def act(action, **kw):
+            return client.post("/action", json={"action": action, **kw},
+                               headers={"x-driver": "brain"}).json()
+
+        x0 = world.x
+        for _ in range(12):                                # in, as the brain drives
+            if act("FORWARD", speed=50, duration=1.0).get("executed") is not True:
+                break
+        assert (world.x - x0) * fs.CELL_CM >= cs.IN_MIN_CM
+        assert act("RIGHT", angle=25).get("executed") is True
+        runner = MissionRunner(RemoteRobot(ASGI_BASE_URL, client=client), target_object="x",
+                               policy="explore", navigator=FakeNav(body), world=MockWorld(world),
+                               mission_time_limit_s=1200)
+        runner.start()
+        agent = runner.agent
+        assert agent.safety.defer_astern_occluded and agent.safety.self_box_cm == cs.ROVER_BOX
+        seen, real = [], agent.safety.check_and_execute
+
+        def spy(action, **kw):
+            try:
+                out = real(action, **kw)
+                seen.append((action, None))
+                return out
+            except SafetyViolation as e:
+                seen.append((action, str(e)))
+                raise
+
+        agent.safety.check_and_execute = spy
+        th, xr, yr = world.theta, world.x, world.y
+        agent._queue_escape("wedged")
+        agent._do_pending()                                # the escape's REVERSE
+        back = math.hypot(world.x - xr, world.y - yr) * fs.CELL_CM
+        turned = math.degrees((world.theta - th + math.pi) % (2 * math.pi) - math.pi)
+        runner.stop("test over")
+    assert seen and seen[0] == ("REVERSE", None), seen
+    assert back >= cs.BACK_MIN_CM, (back, seen)
+    assert abs(turned) >= 10.0, turned
