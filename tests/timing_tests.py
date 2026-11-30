@@ -26,7 +26,6 @@ New tests: mark them inline with `@pytest.mark.timing` instead.
 TIMING_TESTS = [
     "tests/test_board_http.py::test_a_connection_the_board_closed_while_idle_is_not_a_failure",  # R
     "tests/test_board_http.py::test_a_dead_route_refuses_motion_and_the_heartbeat_stops_the_wheels",  # R
-    "tests/test_board_http.py::test_a_speed_the_host_gave_up_on_does_not_outlive_the_stop_after_it",  # R
     "tests/test_board_http.py::test_a_stop_returns_at_once_and_lands_within_150_ms",  # R
     "tests/test_board_http.py::test_a_wheel_command_never_waits_on_the_network",  # B
     "tests/test_board_http.py::test_it_drives_a_metre_and_the_serial_line_carries_no_command",  # R
