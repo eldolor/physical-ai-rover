@@ -367,3 +367,78 @@ def test_a_wall_alongside_inside_the_side_margin_reads_zero_astern(gap_cm, near_
         assert _rear_unseen_shortfall(f"{source} (retrace)")
     else:
         assert room is None, (room, source)
+
+
+# ---- review fixes (/code-review on 084b7606) ---------------------------------
+
+def test_turn_scrub_neither_uses_up_nor_renews_the_cap():
+    track = RetraceTrack()
+    t, s = _straight(track, 100)
+    for k in range(50):                     # a 50 deg pivot whose mean travel drifts back
+        s -= 0.0006
+        t += 0.05
+        track.update(t, s, float(k + 1))
+    assert track._backed_m == pytest.approx(0.03, abs=1e-6)      # 3 cm from the peak, not more
+    track2 = RetraceTrack()
+    t, s = _straight(track2, 100)
+    for _ in range(50):
+        s -= 0.01
+        t += 0.05
+        track2.update(t, s, 0.0)
+    for k in range(20):                     # a slow forward arc: renews only past the peak
+        s += 0.004
+        t += 0.05
+        track2.update(t, s, float(k + 1))
+    assert track2._backed_m == pytest.approx(0.42, abs=1e-6)
+
+
+def test_a_clamped_corrective_line_up_is_skipped_and_the_room_kept():
+    world, robot, safety = _turned_in_corner()
+    calls = []
+    real = safety._line_up_for_reverse
+
+    def spy(need, corrective=False):
+        calls.append(corrective)
+        return real(need, corrective=corrective)
+
+    safety._line_up_for_reverse = spy
+    safety.pivot_scale = lambda omega, scan=None: (0.0, "clamped (test)")
+    # With every turn clamped the first line-up is refused, as before; a
+    # corrective one would have been skipped instead (see the next check).
+    with pytest.raises(SafetyViolation, match="line-up"):
+        safety.check_and_execute("REVERSE", speed=50, duration=1.0, line_up=True)
+    assert calls == [False]
+    assert real(20.0, corrective=True) == (None, None)
+
+
+def test_a_body_with_no_box_does_not_defer_a_seen_wall():
+    class _Srv:
+        def vets_moves_on_server(self):
+            return True
+
+        def get_scan(self, max_range_m=None):
+            r = [3.0] * 360
+            for a in range(-10, 11):
+                r[(0 + a) % 360] = 0.20               # a wall 20 cm astern (index 0 = -180 deg)
+            return {"usable": True, "angle_min_deg": -180.0, "angle_increment_deg": 1.0,
+                    "range_min_m": 0.02, "range_max_m": 12.0, "ranges_m": r}
+
+        def get_wheel_state(self):
+            return {"usable": True}
+
+        def get_depth_grid(self):
+            return {"usable": False}
+
+        def lidar_self_box_cm(self):
+            return None
+
+        def reverse(self, **kw):
+            raise AssertionError("deferred")
+
+        def stop(self):
+            return {}
+
+    safety = SafetyController(_Srv(), 20.0)
+    assert safety.defer_astern_occluded and safety.self_box_cm is None
+    with pytest.raises(SafetyViolation):
+        safety.check_and_execute("REVERSE", speed=50, duration=1.0)

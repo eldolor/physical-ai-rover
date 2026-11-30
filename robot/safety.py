@@ -1230,27 +1230,40 @@ class SafetyController:
 
         return self._retrace.line_up_deg(time.monotonic(), want, also=seen_clear)
 
-    def _line_up_for_reverse(self, need: float) -> Tuple[Optional[str], Optional[dict]]:
+    def _line_up_for_reverse(self, need: float, corrective: bool = False
+                             ) -> Tuple[Optional[str], Optional[dict]]:
         """3.248: turn to `_line_up_turn()`'s heading with an ordinary turn
         verb, vetted as every turn is. Returns `(note, cut)`: `note` says
-        what was done (None if no turn was found or needed); it starts
-        "line-up" when the turn was refused or a stop cut it short. `cut` is
-        the turn's own result when another driver's verb superseded it
-        (drive: ros), else None. Never raises a refusal: the caller decides."""
+        what was done (None if no turn was found, needed, or -- for a
+        `corrective` one, after a line-up already gave the reverse room --
+        would be clamped: it is then skipped, never refused, so the room
+        already won is kept; review). `note` starts "line-up" when the turn
+        was refused. `cut` is the turn's own result when a stop cut it short
+        or another driver's verb superseded it (drive: ros): no REVERSE
+        follows. Never raises a refusal: the caller decides."""
+        from robot.interface import verb_stop_baseline
         turn = self._line_up_turn(need)
         if turn is None or turn == 0.0:
             return None, None
         verb = "RIGHT" if turn > 0 else "LEFT"
         angle = max(1, int(math.floor(abs(turn) + 0.5)))   # half up: round(30.5) is 30
-        stops0 = getattr(self.robot, "stop_count", None)
+        if corrective:
+            omega = math.radians(angle) / PIVOT_LOOKAHEAD_S * (-1.0 if turn > 0 else 1.0)
+            if self.pivot_scale(omega)[0] < 1.0:
+                return None, None
+        # The baseline the turn itself is ended against (the server's, read
+        # when the request began), so a stop that landed before it counts.
+        stops0 = verb_stop_baseline(self.robot)
         try:
             result = self._check_and_execute(verb, None, angle=angle)
         except SafetyViolation as e:
             return f"line-up {verb} {angle} deg refused ({e})", None
-        if isinstance(result, dict) and result.get("superseded"):
-            return f"line-up {verb} {angle} deg superseded", result
-        if stops0 is not None and getattr(self.robot, "stop_count", None) != stops0:
-            return f"line-up {verb} {angle} deg stopped", None
+        stopped = getattr(self.robot, "stop_count", stops0) != stops0
+        if isinstance(result, dict) and (result.get("superseded") or stopped):
+            return f"line-up {verb} {angle} deg cut short", result
+        if stopped:
+            return f"line-up {verb} {angle} deg cut short", {"stopped_short": "stopped",
+                                                            "reason": "stop() was called"}
         logger.info("REVERSE lined up: %s %d deg onto the floor it covered", verb, angle)
         return f"lined up {verb} {angle} deg", None
 
@@ -1557,19 +1570,21 @@ class SafetyController:
                 # exactly as before.
                 from robot.retrace import LINE_UP_GAIN_CM, LINE_UP_TRIES
                 notes = []
-                for _ in range(LINE_UP_TRIES):
-                    done, cut = self._line_up_for_reverse(need)
+                for attempt in range(LINE_UP_TRIES):
+                    done, cut = self._line_up_for_reverse(
+                        need, corrective=attempt > 0 and distance is not None and distance >= need)
                     if done is None:
                         break
                     notes.append(done)
                     if cut is not None:
-                        # Superseded by another driver's verb (drive: ros): it
-                        # is theirs now, and this REVERSE is not run (review).
+                        # Superseded by another driver's verb (drive: ros), or
+                        # stopped mid-turn: the turn's own result is this
+                        # REVERSE's, and no REVERSE runs (reviews).
                         return cut
                     if done.startswith("line-up"):
-                        # Refused or stopped: whatever stopped it may have
-                        # stopped the robot, and a REVERSE dispatched after
-                        # that would end at once yet read as done (review).
+                        # Refused: the refusal stopped the robot, and a REVERSE
+                        # dispatched after that would end at once yet read as
+                        # done (review).
                         self.robot.stop()
                         msg = f"Blocked {action}: {'; '.join(notes)}"
                         logger.warning(msg)
@@ -1579,7 +1594,8 @@ class SafetyController:
                             or not _rear_unseen_shortfall(source)):
                         break
                 lined = "; ".join(notes) or None
-            if (self.defer_astern_occluded and distance is not None and distance < need
+            if (self.defer_astern_occluded and self.self_box_cm is not None
+                    and distance is not None and distance < need
                     and _rear_unseen_shortfall(source)):
                 # 3.248: a `retrace` or seen-corridor shortfall too -- the
                 # server's track is sampled at 20 Hz and it may line up; it

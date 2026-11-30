@@ -89,7 +89,8 @@ class RetraceTrack:
         # 3.248: (i, j) -> when the outline last lay wholly over that cell.
         self._cells: dict = {}
         self._stamps = 0
-        self._backed_m = 0.0                  # reverse travel since the last forward
+        self._backed_m = 0.0                  # how far back from the most forward travel
+        self._peak_s: Optional[float] = None  # the most forward wheel travel since the track began
 
     def reset(self) -> None:
         with self._lock:
@@ -101,6 +102,7 @@ class RetraceTrack:
         self._t = None
         self._cells.clear()
         self._backed_m = 0.0
+        self._peak_s = None
 
     def update(self, t: float, travel_m: Optional[float], heading_deg: Optional[float]) -> None:
         """One sample: `travel_m` the signed mean wheel travel since start
@@ -127,18 +129,19 @@ class RetraceTrack:
                 self._t = t
                 self._poses.append((t, 0.0, 0.0, heading_deg))
                 self._s = travel_m
+                self._peak_s = travel_m
                 self._stamp(t, 0.0, 0.0, heading_deg)
                 return
             mid = math.radians(h0 + turn / 2.0)
             nx, ny = x + ds * math.cos(mid), y + ds * math.sin(mid)
             self._poses.append((t, nx, ny, heading_deg))
             self._s = travel_m
-            # Reverse travel adds up; only real forward travel ends a back-out
-            # (a turn's sample, ds ~ 0 either sign, must not: review).
-            if ds < 0:
-                self._backed_m -= ds
-            elif ds >= MIN_STEP_M:
-                self._backed_m = 0.0
+            # One back-out is measured from the most forward wheel travel, as
+            # 3.224's cap is from the run's most forward pose: a turn's
+            # samples (ds ~ 0, either sign, scrub) neither renew nor use it
+            # up, and only driving forward past that point renews it (review).
+            self._peak_s = travel_m if self._peak_s is None else max(self._peak_s, travel_m)
+            self._backed_m = self._peak_s - travel_m
             self._stamp(t, nx, ny, heading_deg)
 
     def _stamp(self, t: float, x_m: float, y_m: float, heading_deg: float) -> None:
@@ -189,8 +192,8 @@ class RetraceTrack:
         the project's heading sense: a RIGHT turn adds). The area a straight
         reverse newly sweeps is traced by the rear edge, so that edge is walked back in `COVER_STEP_CM`
         steps until a point of it leaves covered cells. Capped at
-        `RETRACE_MAX_CM` less the reverse travel since the last forward
-        motion (one back-out never covers more than the cap). 0.0 with no
+        `RETRACE_MAX_CM` less how far the body has backed from its most
+        forward wheel travel (one back-out never covers more than the cap). 0.0 with no
         track."""
         with self._lock:
             return self._covered_room(now, turn_deg)
