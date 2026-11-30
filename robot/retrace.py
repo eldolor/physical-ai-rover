@@ -133,7 +133,12 @@ class RetraceTrack:
             nx, ny = x + ds * math.cos(mid), y + ds * math.sin(mid)
             self._poses.append((t, nx, ny, heading_deg))
             self._s = travel_m
-            self._backed_m = self._backed_m - ds if ds < 0 else 0.0
+            # Reverse travel adds up; only real forward travel ends a back-out
+            # (a turn's sample, ds ~ 0 either sign, must not: review).
+            if ds < 0:
+                self._backed_m -= ds
+            elif ds >= MIN_STEP_M:
+                self._backed_m = 0.0
             self._stamp(t, nx, ny, heading_deg)
 
     def _stamp(self, t: float, x_m: float, y_m: float, heading_deg: float) -> None:
@@ -181,8 +186,8 @@ class RetraceTrack:
         (inset by `COVER_INSET_CM` at its sides, the room counted from the
         bumper) staying on covered floor, in cm -- at its
         heading, or after turning in place by `turn_deg` (clockwise positive,
-        the project's heading sense: a RIGHT turn adds). The area a straight reverse newly sweeps is traced
-        by the rear edge, so that edge is walked back in `COVER_STEP_CM`
+        the project's heading sense: a RIGHT turn adds). The area a straight
+        reverse newly sweeps is traced by the rear edge, so that edge is walked back in `COVER_STEP_CM`
         steps until a point of it leaves covered cells. Capped at
         `RETRACE_MAX_CM` less the reverse travel since the last forward
         motion (one back-out never covers more than the cap). 0.0 with no
@@ -199,28 +204,41 @@ class RetraceTrack:
         (clockwise first between two of the same size) is found, and its
         MIDDLE is answered: a real turn lands a degree or two off, and the
         band's edge would then fall short. 0.0 when the heading already
-        has the room. `also` is called with the lock held: it must not call
-        back."""
+        has the room. The search runs on a snapshot, outside the lock, so
+        the wheel loop's samples never wait on it (review)."""
+        snap = self._snapshot()
+        if snap is None:
+            return None
+
+        def ok(turn):
+            return (snap._covered_room(now, turn) > need_cm
+                    and (also is None or also(turn)))
+
+        n = int(max_deg / step_deg + 1e-9)
+        for k in range(n + 1):
+            for sign in ((1.0,) if k == 0 else (1.0, -1.0)):
+                if not ok(sign * k * step_deg):
+                    continue
+                if k == 0:
+                    return 0.0
+                far = k
+                while far + 1 <= n and ok(sign * (far + 1) * step_deg):
+                    far += 1
+                return sign * (k + far) / 2.0 * step_deg
+        return None
+
+    def _snapshot(self) -> Optional["RetraceTrack"]:
+        """A copy of what the covered room reads (the newest pose, the
+        cells, the reverse travel), taken under the lock; None with no
+        track."""
         with self._lock:
             if not self._poses:
                 return None
-
-            def ok(turn):
-                return (self._covered_room(now, turn) > need_cm
-                        and (also is None or also(turn)))
-
-            n = int(max_deg / step_deg + 1e-9)
-            for k in range(n + 1):
-                for sign in ((1.0,) if k == 0 else (1.0, -1.0)):
-                    if not ok(sign * k * step_deg):
-                        continue
-                    if k == 0:
-                        return 0.0
-                    far = k
-                    while far + 1 <= n and ok(sign * (far + 1) * step_deg):
-                        far += 1
-                    return sign * (k + far) / 2.0 * step_deg
-            return None
+            snap = RetraceTrack()
+            snap._poses.append(self._poses[-1])
+            snap._cells = dict(self._cells)
+            snap._backed_m = self._backed_m
+            return snap
 
     def _covered_room(self, now: float, turn_deg: float) -> float:
         """`covered_room_cm()` with the lock held."""

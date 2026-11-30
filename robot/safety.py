@@ -32,6 +32,7 @@ against a threshold rather than anything cleverer.
 import contextlib
 import logging
 import math
+import threading
 import time
 from typing import Optional, Tuple
 
@@ -622,6 +623,15 @@ def self_box(value) -> Optional[Tuple[float, float, float, float]]:
     return (x0, x1, y0, y1)
 
 
+def _rear_unseen_shortfall(source: str) -> bool:
+    """3.248: a reverse short of room because of what the lidar cannot see
+    astern -- no track (`astern_occluded`), the track's own end (`retrace`)
+    -- or a return it does see in the corridor astern (`scan_footprint
+    (retrace)`), which the line-up re-judges at the new heading. Never a
+    drop or a stairs zone: those are not the unseen rear."""
+    return source in ("astern_occluded", "retrace") or source.startswith("scan_footprint")
+
+
 class SafetyController:
     def __init__(self, robot: RobotInterface, min_distance_cm: float = 20.0,
                  sensor_to_bumper_cm: float = SENSOR_TO_BUMPER_CM, self_box_cm=None):
@@ -644,6 +654,7 @@ class SafetyController:
         if self.self_box_cm is not None:
             from robot.retrace import RetraceTrack     # lazy: the brain's imports are pinned
             self._retrace = RetraceTrack()
+        self._sample_lock = threading.Lock()
         # 3.228.B (3.229 follow-up (d)): a body that vets every move again
         # behind this controller (the robot server over HTTP, `RemoteRobot`)
         # is handed an `astern_occluded` REVERSE instead of having it refused
@@ -1149,6 +1160,13 @@ class SafetyController:
         the track: an unknown motion cannot be retraced."""
         if self._retrace is None:
             return
+        # One sample at a time (Thermos review): the wheel loop and a verb's
+        # thread both sample now, and a reading taken first but applied
+        # second would read as a step backwards.
+        with self._sample_lock:
+            self._retrace_sample_locked()
+
+    def _retrace_sample_locked(self) -> None:
         # Duck-typed bodies (test doubles) may lack either: unusable, as the
         # interface's defaults answer. Any failure to read them (a remote
         # body's lost request, a malformed reading) is an unknown motion:
@@ -1181,8 +1199,9 @@ class SafetyController:
         return max(self._retrace.room_cm(now), self._retrace.covered_room_cm(now))
 
     def _line_up_turn(self, need: float) -> Optional[float]:
-        """3.248 (design A): the smallest turn in place, degrees clockwise
-        (RIGHT positive), after which a straight reverse would have room
+        """3.248 (design A): a turn in place, degrees clockwise (RIGHT
+        positive) -- the middle of the nearest band of such turns
+        (`RetraceTrack.line_up_deg()`) -- after which a straight reverse would have room
         above `need` both on the floor the outline covered and in the
         corridor astern the lidar does see (its own mast masked); None if
         there is none within `LINE_UP_MAX_DEG`. Only with a track."""
@@ -1211,23 +1230,29 @@ class SafetyController:
 
         return self._retrace.line_up_deg(time.monotonic(), want, also=seen_clear)
 
-    def _line_up_for_reverse(self, need: float) -> Optional[str]:
+    def _line_up_for_reverse(self, need: float) -> Tuple[Optional[str], Optional[dict]]:
         """3.248: turn to `_line_up_turn()`'s heading with an ordinary turn
-        verb, vetted as every turn is. Returns what was done, for the log
-        and a later refusal's message, or None if no turn was found or
-        needed. A refused turn is reported, never raised: the reverse that
-        asked is then refused as it would have been."""
+        verb, vetted as every turn is. Returns `(note, cut)`: `note` says
+        what was done (None if no turn was found or needed); it starts
+        "line-up" when the turn was refused or a stop cut it short. `cut` is
+        the turn's own result when another driver's verb superseded it
+        (drive: ros), else None. Never raises a refusal: the caller decides."""
         turn = self._line_up_turn(need)
         if turn is None or turn == 0.0:
-            return None
+            return None, None
         verb = "RIGHT" if turn > 0 else "LEFT"
+        angle = max(1, int(math.floor(abs(turn) + 0.5)))   # half up: round(30.5) is 30
+        stops0 = getattr(self.robot, "stop_count", None)
         try:
-            # Half up (round() goes to even: 30.5 -> 30, a band's edge).
-            self._check_and_execute(verb, None, angle=max(1, int(math.floor(abs(turn) + 0.5))))
+            result = self._check_and_execute(verb, None, angle=angle)
         except SafetyViolation as e:
-            return f"line-up {verb} {abs(turn):.0f} deg refused ({e})"
-        logger.info("REVERSE lined up: %s %.0f deg onto the floor it covered", verb, abs(turn))
-        return f"lined up {verb} {abs(turn):.0f} deg"
+            return f"line-up {verb} {angle} deg refused ({e})", None
+        if isinstance(result, dict) and result.get("superseded"):
+            return f"line-up {verb} {angle} deg superseded", result
+        if stops0 is not None and getattr(self.robot, "stop_count", None) != stops0:
+            return f"line-up {verb} {angle} deg stopped", None
+        logger.info("REVERSE lined up: %s %d deg onto the floor it covered", verb, angle)
+        return f"lined up {verb} {angle} deg", None
 
     def _drop_guard(self):
         # Imported here: the brain process imports this module, and its
@@ -1477,8 +1502,8 @@ class SafetyController:
         whole run, so the wheel loop vets the ROS path's twists against the
         same bar -- and cleared after, so nothing else inherits it.
         """
-        # 3.248: the robot server asks for the line-up on an autonomous
-        # driver's REVERSE only; it is never passed on to the body.
+        # 3.248: the robot server asks for the line-up on driver `brain`'s
+        # REVERSE only; it is never passed on to the body.
         line_up = bool(kwargs.pop("line_up", False))
         straight = action in FORWARD_ACTIONS or action in REVERSE_ACTIONS
         if not straight:
@@ -1526,28 +1551,39 @@ class SafetyController:
             distance, source = self.reverse_clearance()
             lined = None
             if (line_up and distance is not None and distance < need
-                    and (source == "astern_occluded" or "retrace" in source)):
-                # 3.248: short of room only because the rear is unseen: turn
-                # onto the floor the body covered, then judge the reverse
-                # again, exactly as before.
+                    and self._retrace is not None and _rear_unseen_shortfall(source)):
+                # 3.248: short of room because the rear is unseen: turn onto
+                # the floor the body covered, then judge the reverse again,
+                # exactly as before.
                 from robot.retrace import LINE_UP_GAIN_CM, LINE_UP_TRIES
                 notes = []
                 for _ in range(LINE_UP_TRIES):
-                    done = self._line_up_for_reverse(need)
+                    done, cut = self._line_up_for_reverse(need)
                     if done is None:
                         break
                     notes.append(done)
-                    if done.startswith("line-up"):      # the turn was refused
-                        break
+                    if cut is not None:
+                        # Superseded by another driver's verb (drive: ros): it
+                        # is theirs now, and this REVERSE is not run (review).
+                        return cut
+                    if done.startswith("line-up"):
+                        # Refused or stopped: whatever stopped it may have
+                        # stopped the robot, and a REVERSE dispatched after
+                        # that would end at once yet read as done (review).
+                        self.robot.stop()
+                        msg = f"Blocked {action}: {'; '.join(notes)}"
+                        logger.warning(msg)
+                        raise SafetyViolation(msg)
                     distance, source = self.reverse_clearance()
                     if (distance is None or distance >= need + LINE_UP_GAIN_CM
-                            or not (source == "astern_occluded" or "retrace" in source)):
+                            or not _rear_unseen_shortfall(source)):
                         break
                 lined = "; ".join(notes) or None
             if (self.defer_astern_occluded and distance is not None and distance < need
-                    and (source == "astern_occluded" or "retrace" in source)):
-                # 3.248: a `(retrace)` shortfall too -- the server's track is
-                # sampled at 20 Hz and it may line up; it re-vets either way.
+                    and _rear_unseen_shortfall(source)):
+                # 3.248: a `retrace` or seen-corridor shortfall too -- the
+                # server's track is sampled at 20 Hz and it may line up; it
+                # re-vets either way (rule 4).
                 logger.info("%s %s here: passed to the robot server, "
                             "which vets it against its own retrace track", action, source)
             elif distance is not None and distance < need:

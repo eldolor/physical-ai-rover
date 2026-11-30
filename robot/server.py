@@ -1747,9 +1747,10 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
                 goal_stop["hold"] = True
 
     def line_up_for(action: str, driver: str) -> bool:
-        """3.248: an autonomous driver's REVERSE short of room astern may
-        first turn onto the floor the body covered; a person's never turns."""
-        return action == "REVERSE" and driver_priority(driver) == DRIVER_AUTONOMOUS
+        """3.248 (option A, the user's choice): the brain's REVERSE short of
+        room astern may first turn onto the floor the body covered; any other
+        driver's (a person's above all) never turns."""
+        return action == "REVERSE" and driver == "brain"
 
     def _carry_out(req: ActionRequest, driver: str, now: float, stops: int):
         try:

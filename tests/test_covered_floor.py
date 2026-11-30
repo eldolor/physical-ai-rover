@@ -23,7 +23,7 @@ from robot.retrace import (COVER_INSET_CM, LINE_UP_MAX_DEG, RETRACE_MAX_CM, RETR
                            RetraceTrack)
 from robot.safety import FOOTPRINT_LENGTH_M, FOOTPRINT_WIDTH_M, SafetyController, SafetyViolation
 from sim.grid_world import GridWorld
-from sim.mock_robot import MockRobot
+from sim.mock_robot import MockRobot, WHEEL_RADIUS_M
 from tests import covered_floor_sweep as cs
 from tests import footprint_sweep as fs
 
@@ -264,3 +264,106 @@ def test_criterion_4_over_http_a_persons_reverse_never_turns(monkeypatch):
                           headers={"x-driver": "twin-dpad"}).json()
     assert out.get("executed") is not True
     assert (world.theta, world.x, world.y) == (th, x, y)
+
+
+# ---- review fixes (/code-review on 7bb7774c) ---------------------------------
+
+def test_a_turn_does_not_reset_the_back_out_cap():
+    track = RetraceTrack()
+    t, s = _straight(track, 100)
+    for _ in range(50):                                       # backed the full cap
+        s -= 0.01
+        t += 0.05
+        track.update(t, s, 0.0)
+    assert track.covered_room_cm(t) == 0.0
+    t += 0.05
+    track.update(t, s, 2.0)                                   # a 2 deg turn sample
+    assert track.covered_room_cm(t) == 0.0
+    assert track.covered_room_cm(t, -2.0) == 0.0
+
+
+def _turned_in_corner(seed=3):
+    start = cs.corner_start(seed)
+    world = GridWorld(list(cs.LAYOUT), {}, x=start["x"], y=start["y"],
+                      theta=math.radians(start["yaw0_deg"]))
+    robot = MockRobot(world, render=False)
+    safety = SafetyController(robot, 20.0, self_box_cm=cs.ROVER_BOX)
+    w = fs.SPEED_M_S / WHEEL_RADIUS_M
+    for _ in range(int(12.0 / fs.PERIOD_S)):
+        l, r, _ = safety.vet_wheel_velocity(w, w)
+        robot.set_wheel_velocity(l, r)
+        robot.advance(fs.PERIOD_S)
+    robot.set_wheel_velocity(0.0, 0.0)
+    safety.check_and_execute("RIGHT", angle=25)
+    return world, robot, safety
+
+
+def test_a_refused_line_up_refuses_the_reverse():
+    world, robot, safety = _turned_in_corner()
+    safety.pivot_scale = lambda omega, scan=None: (0.0, "turn clamped (test)")
+    x, y = world.x, world.y
+    with pytest.raises(SafetyViolation, match="line-up .* refused"):
+        safety.check_and_execute("REVERSE", speed=50, duration=1.0, line_up=True)
+    assert (world.x, world.y) == (x, y)
+
+
+def test_a_superseded_line_up_runs_no_reverse():
+    world, robot, safety = _turned_in_corner()
+    real = safety._check_and_execute
+
+    def turn_superseded(action, need, line_up=False, **kw):
+        if action in ("LEFT", "RIGHT"):
+            return {"superseded": True}
+        return real(action, need, line_up=line_up, **kw)
+
+    safety._check_and_execute = turn_superseded
+    x, y = world.x, world.y
+    out = safety.check_and_execute("REVERSE", speed=50, duration=1.0, line_up=True)
+    assert out == {"superseded": True} and (world.x, world.y) == (x, y)
+
+
+@pytest.mark.parametrize("source, lines_up", [
+    ("astern_occluded", True), ("retrace", True), ("scan_footprint (retrace)", True),
+    ("scan_footprint, aged 80 ms (retrace)", True),
+    ("drop (retrace)", False), ("stairs zone (retrace)", False)])
+def test_only_the_unseen_rear_lines_up_or_defers(source, lines_up):
+    from robot.safety import _rear_unseen_shortfall
+    assert _rear_unseen_shortfall(source) is lines_up
+
+
+# ---- root cause 4: a wall alongside reads ~0 cm astern -----------------------
+
+@pytest.mark.parametrize("gap_cm, near_zero", [(1.5, True), (2.5, True), (4.0, False)])
+def test_a_wall_alongside_inside_the_side_margin_reads_zero_astern(gap_cm, near_zero):
+    """The test day's `rear clearance=0.0cm (scan_footprint (retrace))`: a
+    wall parallel to the flank, inside the corridor's 3 cm side margin, has a
+    return just past the rear edge, so the corridor astern reads ~0 although
+    a straight reverse never closes on it. It is a source the line-up
+    answers (it turns away, and `seen_clear` re-judges the corridor there)."""
+    from robot.safety import FOOTPRINT_SIDE_MARGIN_CM, LIDAR_X_M, _rear_unseen_shortfall
+    side_y = -(retrace.OUTLINE_HALF_WIDTH_CM + gap_cm)          # the right flank
+    ranges = [None] * 720
+    for i in range(720):
+        a = math.radians(-180.0 + i * 0.5)                      # clockwise-positive, 0 ahead
+        dx, dy = math.cos(a), -math.sin(a)                      # body frame, y left
+        if dy < -1e-6:
+            t = (side_y) / dy                                   # cm from the lidar
+            if t > 0 and abs(LIDAR_X_M * 100.0 + t * dx) <= 80.0:
+                ranges[i] = t / 100.0
+
+    class _Wall:
+        def get_scan(self, max_range_m=None):
+            return {"usable": True, "angle_min_deg": -180.0, "angle_increment_deg": 0.5,
+                    "range_min_m": 0.02, "range_max_m": 12.0, "ranges_m": list(ranges)}
+
+        def get_wheel_state(self):
+            return {"usable": False}
+
+    safety = SafetyController(_Wall(), 20.0, self_box_cm=cs.ROVER_BOX)
+    room, source = safety.footprint_clearance(-1, mask_self_box=True)
+    assert gap_cm < FOOTPRINT_SIDE_MARGIN_CM or not near_zero
+    if near_zero:
+        assert source == "scan_footprint" and room < 1.0, (room, source)
+        assert _rear_unseen_shortfall(f"{source} (retrace)")
+    else:
+        assert room is None, (room, source)

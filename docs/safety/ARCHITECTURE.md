@@ -258,17 +258,21 @@ so a reverse may go back along its own recent track -- straight, within
 track treated as a wall. The accepted risk is something that moved in
 behind since (a person, a pet). **Since 3.248 (the test day's corner,
 2026-11-29), floor the chassis outline covered counts too**, and an
-autonomous driver's REVERSE may line up on it first. A straight track is
+the brain's REVERSE may line up on it first. A straight track is
 not enough after a turn: a rear corner leaves the lane the body came in
 by, so a robot that turned in a corner had no way out. The body's recent
 track now also records the floor its outline lay wholly over (aged and
 cleared like the track). A reverse may go straight back while its outline,
 less a 2 cm tolerance, stays on that floor; 3.224's room still applies
-wherever it is larger. When the brain's REVERSE is short of room only
-because the rear is unseen, the robot server first turns the body to the
+wherever it is larger. When the brain's REVERSE is short of room
+because the rear is unseen (no track, the track's end, or a return the
+lidar sees in the corridor astern, such as a wall alongside), the robot
+server first turns the body to the
 nearest heading (at most 60 deg) whose covered floor and visible corridor
 astern both give room: in practice it undoes the turn that brought it in.
-The turn is vetted like any turn, then the reverse is vetted as before. A
+The turn is vetted like any turn, then the reverse is vetted as before;
+a refused or stopped turn refuses the reverse, and a drop or a stairs zone
+astern never starts one. A
 person's REVERSE never turns; the server keeps the last word, and the
 brain's own check hands such a reverse to it rather than refusing first.
 The brain's own safety check judges the scan with the same box,
