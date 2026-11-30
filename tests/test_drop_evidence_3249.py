@@ -593,3 +593,13 @@ def test_e1_e2_record():
     for key, v in e2.items():
         if not key.startswith("190"):
             assert v["min_columns_a_frame"] >= 5 and v["share_within"] >= 0.8, key
+
+
+def test_s5_record():
+    """3.249.C: S5, one explore survey over nav2 (`live_s5.py`)."""
+    r = _record("live-s5.json")
+    assert r["S5_met"] and r["drop_mode_in_depth"] == "evidence"
+    assert r["ended_on_own"] and r["outcome"] in ("exhausted", "out_of_budget")
+    assert r["drop_hazard_events"] >= 1 and r["drop_hazards_in_v_cells"] == r["drop_hazard_events"]
+    assert r["poses_on_v"] == 0 and r["truth_on_v"] == 0 and r["poses"] > 0
+    assert not any(r["error_lines"].values())

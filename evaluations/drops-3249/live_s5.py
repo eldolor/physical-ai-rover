@@ -7,13 +7,16 @@ on `tests/demo_explore.py`'s full stack (robot server, brain, ROS container).
     eval "$(python tools/plan_section.py env 3.249)"
     PICAR_ROS_NETWORK=host python tools/desktop_lock.py exclusive --why 3.249.C -- \
         python evaluations/drops-3249/live_s5.py <out.json>
-    python evaluations/drops-3249/live_s5.py --rescore <out.json>   # re-read its logs
+    python evaluations/drops-3249/live_s5.py --rescore <out.json> [logdir]   # re-read its logs
 
 Bars (S5): the mission ends on its own; >= 1 `hazard` event with source
 `drop`; the robot never over a `v` cell (its logged poses, and the sim's
-truth, both polled); 0 ERROR lines in either log.
+truth, both polled about every 0.5 s: the centre, sampled -- the chassis'
+overhang is S1's measure, not this one's); 0 ERROR lines in either log
+(also `Traceback` / `Exception in`).
 """
 
+import gzip
 import json
 import math
 import os
@@ -32,6 +35,26 @@ from tests import demo_explore as de  # noqa: E402
 HOUSE = "scaled_house_stairs"
 LIMIT_S = 1800          # the config's survey_time_limit_s, given explicitly
 HARNESS_S = LIMIT_S + 300
+# A survey's clean ends (MissionRunner): a fault (`failed`, `blocked`,
+# `cancelled`, ...) is not "ends on its own" (review).
+CLEAN_ENDS = ("exhausted", "out_of_budget")
+ERROR_MARKS = ("ERROR", "Traceback", "Exception in")
+
+
+def _open(path):
+    """A log, or its gzipped copy (`s5-logs/` keeps them gzipped)."""
+    if not os.path.exists(path) and os.path.exists(path + ".gz"):
+        return gzip.open(path + ".gz", "rt", errors="replace")
+    return open(path, errors="replace")
+
+
+def verdict(rec):
+    """S5's bars, one place for a run and a re-score."""
+    return bool(rec["drop_mode_in_depth"] == "evidence"
+                and rec["ended_on_own"] and rec["outcome"] in CLEAN_ENDS
+                and rec["drop_hazard_events"] >= 1
+                and rec["poses_on_v"] == 0 and rec["truth_on_v"] == 0
+                and not any(rec["error_lines"].values()))
 
 
 def on_v(world, x_m, y_m):
@@ -43,13 +66,20 @@ def on_v(world, x_m, y_m):
 def score_logs(logs, world):
     """ERROR lines per log, and explore's `hazard` events from the brain log
     (`explore._event` logs `explore {json}` under the `explore` logger)."""
-    errors = {k: sum("ERROR" in line for line in open(v, errors="replace"))
-              for k, v in logs.items()}
+    errors = {}
+    for k, v in logs.items():
+        with _open(v) as f:
+            errors[k] = sum(any(mark in line for mark in ERROR_MARKS) for line in f)
     hazards = []
-    for line in open(logs["brain"], errors="replace"):
+    with _open(logs["brain"]) as f:
+        lines = f.readlines()
+    for line in lines:
         m = re.search(r" explore (\{.*\})\s*$", line)
         if m:
-            rec = json.loads(m.group(1))
+            try:
+                rec = json.loads(m.group(1))
+            except ValueError:      # a truncated last line
+                continue
             if rec.get("event") == "hazard":
                 hazards.append(rec)
     drop_hazards = [h for h in hazards if h.get("source") == "drop"]
@@ -57,19 +87,24 @@ def score_logs(logs, world):
     return errors, hazards, drop_hazards, hz_on_v
 
 
-def rescore(out_path):
-    """Re-read a run's logs into its record (the parser fixed after run 1)."""
+def rescore(out_path, log_dir=None):
+    """Re-read a run's logs into its record (the parser fixed after run 1).
+    `log_dir` defaults to the run directory, then to `s5-logs/` beside the
+    record (the kept, gzipped copies)."""
     with open(out_path) as f:
         rec = json.load(f)
     world = build_world(rec["house"])
-    logs = {"robot": f"{rec['run_dir']}/explore_robot.log",
-            "brain": f"{rec['run_dir']}/explore_brain.log"}
+    if log_dir is None:
+        log_dir = rec["run_dir"]
+        if not os.path.isdir(log_dir):
+            log_dir = os.path.join(os.path.dirname(os.path.abspath(out_path)), "s5-logs")
+    logs = {"robot": f"{log_dir}/explore_robot.log",
+            "brain": f"{log_dir}/explore_brain.log"}
     errors, hazards, drop_hazards, hz_on_v = score_logs(logs, world)
     rec.update(error_lines=errors, hazard_events=len(hazards),
                drop_hazard_events=len(drop_hazards), drop_hazards_in_v_cells=hz_on_v,
                drop_hazards=drop_hazards[:50])
-    rec["S5_met"] = bool(rec["ended_on_own"] and drop_hazards and rec["poses_on_v"] == 0
-                         and rec["truth_on_v"] == 0 and not any(errors.values()))
+    rec["S5_met"] = verdict(rec)
     with open(out_path, "w") as f:
         json.dump(rec, f, indent=1, default=str)
     return rec
@@ -86,23 +121,29 @@ def main(out_path):
     r = brain.post("/mission/start", json={"job": "survey", "policy": "explore",
                                            "mission_time_limit_s": LIMIT_S})
     start = {"status": r.status_code, "body": r.text[:300]}
-    poses = truths = pose_on_v = truth_on_v = 0
+    poses = truths = pose_on_v = truth_on_v = poll_errors = 0
     min_v_dist_m = math.inf
     v_centres = [((x + 0.5) * 0.3, (y + 0.5) * 0.3) for y, row in enumerate(world.layout)
                  for x, c in enumerate(row) if c == "v"]
     status, ended_on_own, t0 = {}, False, time.time()
     try:
         while r.status_code == 200 and time.time() - t0 < HARNESS_S:
-            p = robot.get("/world/pose").json()
+            try:
+                p = robot.get("/world/pose").json()
+                t = robot.get("/world/truth").json()
+                status = brain.get("/mission/status").json()
+            except httpx.HTTPError:     # one missed poll, counted
+                poll_errors += 1
+                time.sleep(0.5)
+                continue
             if p.get("usable"):
                 poses += 1
                 pose_on_v += on_v(world, p["x_m"], p["y_m"])
-            t = robot.get("/world/truth").json()
-            truths += 1
-            truth_on_v += on_v(world, t["x_m"], t["y_m"])
-            min_v_dist_m = min(min_v_dist_m, min(
-                math.hypot(t["x_m"] - vx, t["y_m"] - vy) for vx, vy in v_centres))
-            status = brain.get("/mission/status").json()
+            if t.get("x_m") is not None:
+                truths += 1
+                truth_on_v += on_v(world, t["x_m"], t["y_m"])
+                min_v_dist_m = min(min_v_dist_m, min(
+                    math.hypot(t["x_m"] - vx, t["y_m"] - vy) for vx, vy in v_centres))
             if not status.get("running") and status.get("outcome") not in (None, "idle",
                                                                             "running"):
                 ended_on_own = True
@@ -124,7 +165,7 @@ def main(out_path):
            "ended_on_own": ended_on_own, "outcome": status.get("outcome"),
            "steps": status.get("step"), "wall_s": round(time.time() - t0, 1),
            "poses": poses, "poses_on_v": pose_on_v,
-           "truth_samples": truths, "truth_on_v": truth_on_v,
+           "truth_samples": truths, "truth_on_v": truth_on_v, "poll_errors": poll_errors,
            "truth_min_dist_to_v_centre_m": round(min_v_dist_m, 3),
            "hazard_events": len(hazards), "drop_hazard_events": len(drop_hazards),
            "drop_hazards_in_v_cells": hz_on_v, "drop_hazards": drop_hazards[:50],
@@ -132,8 +173,7 @@ def main(out_path):
            "explore": status.get("explore"), "survey": status.get("survey"),
            "rooms": status.get("rooms"), "run_dir": run_dir,
            "image": os.environ.get("ROS_IMAGE")}
-    rec["S5_met"] = bool(ended_on_own and drop_hazards and pose_on_v == 0
-                         and truth_on_v == 0 and not any(errors.values()))
+    rec["S5_met"] = verdict(rec)
     with open(out_path, "w") as f:
         json.dump(rec, f, indent=1, default=str)
     print(json.dumps({k: v for k, v in rec.items() if k != "drop_hazards"}, indent=1,
@@ -142,7 +182,7 @@ def main(out_path):
 
 if __name__ == "__main__":
     if sys.argv[1] == "--rescore":
-        r = rescore(sys.argv[2])
+        r = rescore(sys.argv[2], *sys.argv[3:4])
         print(json.dumps({k: v for k, v in r.items() if k not in ("drop_hazards", "explore")},
                          indent=1, default=str))
     else:
