@@ -1408,6 +1408,7 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
                     left = w["left"]["velocity_rad_s"]
                     right = w["right"]["velocity_rad_s"]
                     if left == 0 and right == 0:
+                        safety.forget_cap_bar()          # 3.250: the next move is new
                         # 3.247: standing, the tilt guard learns level.
                         tilt_guard.observe()
                         # 3.30: a person keeps walking while the robot waits.

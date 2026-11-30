@@ -719,7 +719,7 @@ def load_brain_config(config_path=None) -> dict:
     if merged["explore_drops"] not in EXPLORE_DROPS:
         raise ValueError(f"brain.explore_drops must be one of {EXPLORE_DROPS}; "
                          f"got {merged['explore_drops']!r}")
-    for key, lo, hi in (("stairs_confidence", 0.01, 0.99), ("stairs_slow_cap_m_s", 0.01, 0.5),
+    for key, lo, hi in (("stairs_confidence", 0.01, 0.99), ("stairs_slow_cap_m_s", 0.024, 0.5),
                         ("stairs_slow_s", 0.5, 120.0), ("stairs_hold_s", 0.0, 10.0),
                         ("stairs_provisional_ttl_s", 1.0, 3600.0),
                         ("stairs_confirmed_ttl_s", 1.0, 86400.0),

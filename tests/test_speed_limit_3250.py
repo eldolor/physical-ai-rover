@@ -439,6 +439,39 @@ def test_c8_the_wheel_loops_revet_of_a_capped_command_keeps_the_asked_bar():
     assert s.vet_wheel_velocity(slow, slow, revet=True)[:2] == (slow, slow)
 
 
+def test_c8_a_slower_new_command_above_the_cap_keeps_its_own_bar():
+    """Bug pass and review: 0.6 m/s capped, then a NEW 0.3 m/s command (a
+    planner slowing) at clearance between the 0.3 and 0.6 bars: not clamped,
+    and its re-vet keeps 0.3's bar, not 0.6's."""
+    s, room, _ = _between_bars()
+    s.speed_cap = lambda: CAP
+    mid = (s.required_clearance_cm(0.30) + s.required_clearance_cm(0.60)) / 2
+    fast, slower = 0.60 / WHEEL_RADIUS_M, 0.30 / WHEEL_RADIUS_M
+    s.vet_wheel_velocity(fast, fast)
+    room["cm"] = mid
+    l2, r2, why = s.vet_wheel_velocity(slower, slower)
+    assert why is None and (l2 + r2) / 2 * WHEEL_RADIUS_M == pytest.approx(CAP)
+    assert s.vet_wheel_velocity(l2, r2, revet=True)[2] is None
+
+
+def test_c8_a_cap_raised_or_lapsed_mid_move_keeps_the_asked_bar_until_a_new_command():
+    """Review: the standing capped command's re-vets keep the asked bar
+    after the cap is raised past it or lapses; a stop forgets it."""
+    for after in (0.60, None):
+        s, room, between = _between_bars()
+        cap = {"v": CAP}
+        s.speed_cap = lambda: cap["v"]
+        w = 0.60 / WHEEL_RADIUS_M
+        left, right, _ = s.vet_wheel_velocity(w, w)
+        s.vet_wheel_velocity(left, right, revet=True)
+        cap["v"] = after
+        s.vet_wheel_velocity(left, right, revet=True)        # the first tick after
+        room["cm"] = between
+        assert s.vet_wheel_velocity(left, right, revet=True)[:2] == (0.0, 0.0), after
+        s.forget_cap_bar()                                   # the wheels came to rest
+        assert s.vet_wheel_velocity(left, right, revet=True)[2] is None, after
+
+
 def test_c8_a_capped_verbs_twists_keep_the_verbs_asked_bar():
     """C8 (code review), `drive: ros`: a capped verb's twists come back slow
     as `ros` posts while the verb's asked speed is held: barred at that."""

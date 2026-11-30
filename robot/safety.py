@@ -1565,12 +1565,16 @@ class SafetyController:
         # command was sent at: a cap slows a move, it never lowers a bar.
         v_bar = v
         cap = self._speed_cap()
-        if cap is None or v == 0:
+        if v == 0 or (cap is None and not revet):
             self._cap_bar_v = None
-        else:
+        if cap is not None and v != 0:
             from robot.speed_limit import scale_wheels     # lazy: the brain's imports are pinned
             v, omega = scale_wheels(v, omega, cap)
             v_bar = self._capped_bar_v(v_bar, cap, revet)
+        elif revet and self._cap_bar_v is not None:
+            # The cap lapsed or was cleared under a standing capped command:
+            # its re-vets keep the asked bar until a new command (review).
+            v_bar = self._capped_bar_v(v_bar, math.inf, True)
         folds = self._drop_guard().folds
         if v != 0:
             clearance, source = self.forward_clearance() if v > 0 else self.reverse_clearance()
@@ -1640,10 +1644,18 @@ class SafetyController:
         if mem is not None and (mem > 0) != (v > 0):
             mem = None
         asked = abs(v) if mem is None else max(abs(v), abs(mem))
-        self._cap_bar_v = math.copysign(asked, v) if asked > cap else None
+        # Kept by a re-vet while the direction holds, even under a cap raised
+        # past it (review); a new command keeps it only when the cap binds.
+        self._cap_bar_v = (math.copysign(asked, v) if (asked > cap or mem is not None)
+                           else None)
         if self._asked_v_m_s is not None:
             asked = max(asked, abs(self._asked_v_m_s))
         return math.copysign(asked, v)
+
+    def forget_cap_bar(self) -> None:
+        """3.250: the wheels are at rest (a stop, a verb's end): the next
+        move is a new one, barred at its own speed."""
+        self._cap_bar_v = None
 
     def _speed_cap(self) -> Optional[float]:
         """3.250: the cap on this move, m/s, or None. A cap that cannot be
