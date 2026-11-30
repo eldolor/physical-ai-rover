@@ -47,6 +47,7 @@ model: `GET /js?json=<command>` runs the command handler the serial line
 does (`http_server.h` hands the query to `jsonCmdReceiveHandler()`).
 """
 
+import collections
 import http.server
 import json
 import math
@@ -63,6 +64,7 @@ from typing import Optional
 from sim.battery import SimBattery
 
 BOARD_LOOP_S = 0.01            # the firmware's loop() runs at ~100 Hz and above
+SETPOINT_LOG_MAX = 10000       # setpoint transitions kept (3.257)
 # Motor model for T:11 (raw PWM, the one open-loop command left): the UGV
 # Rover's rated top speed, 1.3 m/s (Waveshare product page [V]), taken as the
 # surface speed at full PWM [I] -- the motor's own rpm is not published.
@@ -184,6 +186,14 @@ class FakeEsp32:
         # What the board's encoders were at the frames it actually sent:
         # (left_m, right_m) of the body's wheels, for tests to judge against.
         self.sent_truth = []
+        # 3.257: every setpoint transition, (seq, monotonic time, (left,
+        # right), cause), so a test judges the order of what the board did
+        # rather than sampling `setpoint` at wall-clock moments. Bounded: a
+        # body-server board lives for a whole mission.
+        self.setpoint_log = collections.deque(maxlen=SETPOINT_LOG_MAX)
+        self._setpoint_seq = 0
+        self._cause = "boot"            # what is setting the setpoint now
+        self.setpoint = [0.0, 0.0]
         self.lock = threading.Lock()
         self._raw_counts_at_boot = [0, 0]
         self._load_main_type(main_type)
@@ -231,6 +241,7 @@ class FakeEsp32:
         self.feedback_continuous = True           # bool baseFeedbackFlow = 1;
         self.feedback_interval_ms = DEFAULT_FEEDBACK_INTERVAL_MS
         self._last_feedback_at = -math.inf
+        self._note_setpoint(0.0, 0.0, "boot")
         self.setpoint = [0.0, 0.0]                # m/s, the PID's targets
         self.battery.driving(False)
         self.pwm = [0, 0]
@@ -354,6 +365,7 @@ class FakeEsp32:
         self.lines_in += 1
         t = cmd.get("T")
         with self.lock:
+            self._cause = f"T:{t}"
             if t == 0:
                 # CMD_EMERGENCY_STOP: ... setGoalSpeed(0, 0);
                 self._set_goal_speed(0.0, 0.0)
@@ -451,14 +463,25 @@ class FakeEsp32:
         # if(inputLeft < -2.0 || inputLeft > 2.0) return;  (and right)
         if not (-2.0 <= left <= 2.0) or not (-2.0 <= right <= 2.0):
             return
+        self._note_setpoint(left, right, self._cause)
         self.setpoint = [left, right]
         self.battery.driving(left != 0 or right != 0)
+
+    def _note_setpoint(self, left: float, right: float, cause: str):
+        """Append a transition to `setpoint_log` (3.257); a setpoint set to
+        what it already is is not one."""
+        if [left, right] == self.setpoint:
+            return
+        self._setpoint_seq += 1
+        self.setpoint_log.append((self._setpoint_seq, time.monotonic(),
+                                  (left, right), cause))
 
     def _heartbeat(self):
         """movtion_module.h heartBeatCtrl()."""
         if (time.monotonic() - self.last_cmd_at) * 1000 > self.heartbeat_ms:
             if not self.heartbeat_stopped:
                 self.heartbeat_stopped = True
+                self._cause = "heartbeat"
                 self._set_goal_speed(0.0, 0.0)
 
     def _wheel_speeds(self):
@@ -547,10 +570,16 @@ class FakeEsp32Http:
     board's lost requests ARE lost on the way, not a busy board, is not
     known (3.217 step B measures it). `late_next(n, late_s)` is the other
     way a request goes wrong: the board acts on it, `late_s` late, after the
-    host has given up. `refuse()` closes the port.
+    host has given up. With `behind` (a predicate on a command, 3.257) the
+    late request is instead held until the board has handled a command
+    `behind` accepts, then applied before any request after that one: an
+    order, not a race against the host's timeout (at most `HOLD_MAX_S`).
+    `refuse()` closes the port.
 
     `received` is (monotonic time, command) for every command handled.
     """
+
+    HOLD_MAX_S = 5.0
 
     def __init__(self, board: FakeEsp32, delay_s=0.0):
         self.board = board
@@ -561,8 +590,12 @@ class FakeEsp32Http:
         self._hang_s = 0.0
         self._late = 0
         self._late_s = 0.0
+        self._behind = None
+        self._held = 0              # late requests waiting on `_behind`
+        self._released = False      # ...and a command `_behind` accepts was handled
         self._conns = set()
         self._lock = threading.Lock()
+        self._cond = threading.Condition(self._lock)
         face = self
 
         class Handler(http.server.BaseHTTPRequestHandler):
@@ -594,7 +627,14 @@ class FakeEsp32Http:
                     if late:
                         face._late -= 1
                     late_s = face._late_s
-                if late:
+                    held = late and face._behind is not None
+                    if held:
+                        face._held += 1
+                if held:
+                    with face._cond:
+                        face._cond.wait_for(lambda: face._released or not face._open,
+                                            timeout=face.HOLD_MAX_S)
+                elif late:
                     time.sleep(late_s)
                 if lost:
                     time.sleep(hang)
@@ -604,16 +644,33 @@ class FakeEsp32Http:
                 if delay:
                     time.sleep(delay)
                 if url.path != "/js":
+                    if held:
+                        with face._cond:
+                            face._held -= 1
+                            face._released = face._released and face._held > 0
+                            face._cond.notify_all()
                     self.send_error(404)
                     return
                 try:
                     cmd = json.loads(line)
                 except ValueError:
                     cmd = None
-                with face._lock:
+                with face._cond:
+                    if not held:
+                        # A held request, once released, goes before this one.
+                        face._cond.wait_for(lambda: not (face._released and face._held),
+                                            timeout=face.HOLD_MAX_S)
                     # One at a time, as the board's single web task.
                     face.board._handle(line.encode())
                     face.received.append((time.monotonic(), cmd))
+                    if held:
+                        face._held -= 1
+                        if not face._held:
+                            face._released = False
+                    elif (face._held and face._behind is not None and isinstance(cmd, dict)
+                          and face._behind(cmd)):
+                        face._released = True
+                    face._cond.notify_all()
                 body = b"{}"
                 self.send_response(200)
                 self.send_header("Content-Type", "application/json")
@@ -630,19 +687,19 @@ class FakeEsp32Http:
 
         self._server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler)
         self._server.daemon_threads = True
+        self._open = True
         self.url = f"http://127.0.0.1:{self._server.server_address[1]}"
         self._thread = threading.Thread(target=self._server.serve_forever,
                                         kwargs={"poll_interval": 0.05}, daemon=True)
         self._thread.start()
-        self._open = True
 
     def lose_next(self, n: int = 1, hang_s: float = 1.0) -> None:
         with self._lock:
             self._lose, self._hang_s = n, hang_s
 
-    def late_next(self, n: int = 1, late_s: float = 0.15) -> None:
+    def late_next(self, n: int = 1, late_s: float = 0.15, behind=None) -> None:
         with self._lock:
-            self._late, self._late_s = n, late_s
+            self._late, self._late_s, self._behind = n, late_s, behind
 
     def wheel_commands(self):
         with self._lock:
@@ -653,7 +710,9 @@ class FakeEsp32Http:
         """Close the port and every open connection: a kept-alive one dies
         and a new one is refused from here on."""
         if self._open:
-            self._open = False
+            with self._cond:
+                self._open = False
+                self._cond.notify_all()         # a held request is let go
             self._server.shutdown()
             self._server.server_close()
             self._thread.join(timeout=1.0)

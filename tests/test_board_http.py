@@ -149,19 +149,39 @@ def test_the_board_ends_on_the_last_command_issued():
 
 
 def test_a_speed_the_host_gave_up_on_does_not_outlive_the_stop_after_it(car):
-    # Review: the board acts on request A 150 ms late, after the host timed
-    # out and delivered the stop. The stop is said again, so A runs for one
-    # repeat period, not until the heartbeat.
+    # Review: the board acts on request A late, after the host timed out and
+    # delivered the stop. The stop is said again, so A runs until that
+    # repeat, not until the heartbeat. 3.257: the fake holds A until the
+    # board has handled the stop (an order, not a race against the host's
+    # timeout), and the test reads the board's setpoint record, not samples.
     robot, board, face, _ = car
-    face.late_next(n=1, late_s=0.15)
+    def is_stop(cmd):
+        return cmd.get("T") == 1 and not cmd.get("L") and not cmd.get("R")
+    # The set-up is in, so the next request is A, and A is at the board
+    # before the stop is issued (else the stop would replace it unsent).
+    assert _wait(lambda: len(face.received) >= 2)
+    face.late_next(n=1, behind=is_stop)
+    start = board.setpoint_log[-1][0] if board.setpoint_log else 0
+    asked = face.requests
     robot.set_wheel_velocity(SPEED, SPEED)
-    time.sleep(0.02)
+    assert _wait(lambda: face.requests > asked)
     robot.stop()
-    assert _wait(lambda: board.setpoint != [0.0, 0.0], timeout=0.5), "A never landed late"
-    landed = time.monotonic()
-    assert _wait(lambda: board.setpoint == [0.0, 0.0], timeout=0.5, step=0.002)
-    assert time.monotonic() - landed < 0.12
-    assert not board.heartbeat_stopped, "the heartbeat, not the repeat, stopped it"
+
+    def after():
+        return [e for e in board.setpoint_log if e[0] > start]
+    # Generous: only a broken sender takes this long; nothing is timed.
+    assert _wait(lambda: any(e[2] != (0.0, 0.0) for e in after())
+                 and after()[-1][2] == (0.0, 0.0), timeout=5.0), after()
+    late = next(i for i, e in enumerate(after()) if e[2] != (0.0, 0.0))
+    landed, ended = after()[late], after()[late + 1]
+    assert landed[3] == "T:1", landed
+    assert ended[2] == (0.0, 0.0) and ended[3] == "T:1", \
+        f"the heartbeat, not the repeat, ended the late speed: {after()}"
+    # Not `heartbeat_stopped`: it turns True 200 ms after the last repeat,
+    # wheels already at zero, so reading it would be a race again.
+    # The board's own order agrees: the stop was handled before A was.
+    kinds = ["stop" if is_stop(c) else "speed" for _, c in face.wheel_commands()]
+    assert kinds[:3] == ["stop", "speed", "stop"], kinds
 
 
 def test_a_set_up_command_never_answered_cannot_hold_a_stop_or_let_a_speed_past():
