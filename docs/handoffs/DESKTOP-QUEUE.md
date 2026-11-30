@@ -201,7 +201,7 @@ with `git push origin --delete <branch>`; report the list deleted.
   `plan/3.239-rover-hazard-kit`, `plan/3.239-rover-hazard-kit-2`,
   `claim-test/3179b-probe-1` (an empty probe),
   `claude/fervent-brown-kzq854` (the user: delete; 3.180.B's failed code, recorded on dev).
-* **After the cloud orchestrator marks the rescue landed here** (files copied to `dev` first):
+* **Rescue landed (`fc0c7670`, 19:31 UTC): delete these now too:**
   `plan/3.146-ros-death-stop`, `plan/3.226-twin-live-telemetry`,
   `plan/3.80-tiered-identity` (D9.json kept), `docs/3.207-f-env` (3 rows checked).
 * **Keep** (the user): `plan/3.50-map-persistence` (rescued into a section; code stays there),
