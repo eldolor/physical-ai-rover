@@ -648,8 +648,8 @@ class SafetyController:
     # 3.253: the clock and sleep the post-line-up wait runs on (class
     # defaults, so a controller built without __init__ has them); a
     # simulator whose scan has its own clock replaces both on the instance.
-    settle_clock = staticmethod(time.monotonic)
-    settle_sleep = staticmethod(time.sleep)
+    settle_clock = staticmethod(lambda: time.monotonic())     # looked up at call time
+    settle_sleep = staticmethod(lambda dt: time.sleep(dt))
 
     def __init__(self, robot: RobotInterface, min_distance_cm: float = 20.0,
                  sensor_to_bumper_cm: float = SENSOR_TO_BUMPER_CM, self_box_cm=None):
@@ -1270,9 +1270,11 @@ class SafetyController:
         age_of = getattr(self.robot, "sensor_age_s", None)
         if not callable(age_of):
             return None
+        from robot.interface import verb_stop_baseline
         clock, sleep = self.settle_clock, self.settle_sleep
-        stops0 = getattr(self.robot, "stop_count", 0)
+        stops0 = verb_stop_baseline(self.robot)     # the request's: an earlier stop ends it too
         t0 = clock()
+        ever_heading = False
         still_since, h0 = t0, self._heading_now()
         while True:
             # The track is watched through the wait: a body still settling
@@ -1283,6 +1285,7 @@ class SafetyController:
             if getattr(self.robot, "stop_count", 0) != stops0:
                 return now - t0             # a stop: the caller reads it (review)
             h = self._heading_now()
+            ever_heading = ever_heading or h is not None
             # No heading: stillness is judged on the readings' age alone
             # (review: an unusable odometry reset it every poll).
             if h is not None and (h0 is None
@@ -1297,9 +1300,11 @@ class SafetyController:
                 return now - t0
             if now - t0 >= LINE_UP_SETTLE_MAX_S:
                 logger.info("line-up: no reading cast after the turn within %g s "
-                            "(age %s s, heading %s); the REVERSE is judged on what there is",
-                            LINE_UP_SETTLE_MAX_S, None if age is None else round(age, 3),
-                            "unusable" if h is None else "usable")
+                            "(age %s s, still %.2f s, heading %s); the REVERSE is judged on "
+                            "what there is", LINE_UP_SETTLE_MAX_S,
+                            None if age is None else round(age, 3), still,
+                            "never usable" if not ever_heading else
+                            ("unusable at the end" if h is None else "usable"))
                 return now - t0
             sleep(LINE_UP_POLL_S)
 
