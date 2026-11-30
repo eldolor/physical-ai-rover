@@ -1843,7 +1843,8 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
         may first turn onto the floor the body covered. 3.256 (D1, the user,
         2026-11-30: "Let it line up first"): any driver's -- a person's D-pad
         REVERSE too, which before this never turned (the user's 2026-11-29
-        rule, reversed)."""
+        rule, reversed). `driver` is kept for the signature `legs_for()`
+        shares; the line-up no longer depends on it."""
         return action == "REVERSE"
 
     def legs_for(action: str, driver: str) -> int:

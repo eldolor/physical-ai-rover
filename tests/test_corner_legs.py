@@ -182,3 +182,50 @@ def test_the_legs_share_one_verbs_time():
                                    line_up=True, legs=4)
     assert out["legs"] == 1
     assert out["stopped_short"] == "timeout" and out["reason"] == VERB_MAX_REASON
+
+
+def test_a_later_legs_back_out_is_cut_to_the_deadline_after_its_line_up():
+    # Review (/code-review on 07040678): a line-up's turns and waits can
+    # outlast LEG_OVERHEAD_S, so the leg's distance is judged after them.
+    from robot.safety import LEGS_MAX_S
+    world, robot, safety = _nudged()
+    now = {"t": 0.0}
+    safety.legs_clock = lambda: now["t"]
+    real = safety._line_up_for_reverse
+    calls = []
+
+    def slow_line_up(need, corrective=False, gains=()):
+        calls.append(1)
+        out = real(need, corrective=corrective, gains=gains)
+        if len(seen) >= 1:
+            now["t"] = LEGS_MAX_S + 1.0     # a later leg's line-up ran past the deadline
+        return out
+    safety._line_up_for_reverse = slow_line_up
+    seen = []
+    leg_real = safety._check_and_execute_leg
+
+    def leg(*a, **kw):
+        before = safety._wheel_travel_m()
+        try:
+            return leg_real(*a, **kw)
+        finally:
+            if a and a[0] == "REVERSE":
+                seen.append(abs(safety._wheel_travel_m() - before))
+    safety._check_and_execute_leg = leg
+    out = safety.check_and_execute("REVERSE", speed=crs.CREEP_SPEED, duration=1.0,
+                                   line_up=True, legs=4)
+    assert len(seen) >= 2 and seen[1] < 1e-6, seen     # the late leg backed out nothing
+    assert seen[0] > 0.0 and out["backed_m"] > 0.0
+
+
+def test_a_line_up_is_not_silenced_by_its_own_starting_cells():
+    # Review: the starting heading's own cells are not tested.
+    track = retrace.RetraceTrack()
+    t, s = 0.0, 0.0
+    for _ in range(60):
+        track.update(t, s, 0.0)
+        t, s = t + 0.05, s + 0.005
+    snap = track._snapshot()
+    snap._pivot_pose_covered = lambda now, turn: turn != 0.0
+    track._snapshot = lambda: snap
+    assert track.line_up_deg(t, 5.0, on_cover=True) == 0.0

@@ -266,9 +266,11 @@ class RetraceTrack:
         def pivot_on_cover(turn):
             # 3.256: every heading the turn passes keeps the outline on
             # covered floor (see `_pivot_pose_covered`), memoised per step.
+            # Not the heading it starts at (review): the body is there, and
+            # a doubt about its own cells must not silence every line-up.
             k = int(round(turn / step_deg))
             sign = 1 if k >= 0 else -1
-            for j in range(0, k + sign, sign):
+            for j in range(sign, k + sign, sign):
                 if j not in swept:
                     swept[j] = snap._pivot_pose_covered(now, j * step_deg)
                 if not swept[j]:

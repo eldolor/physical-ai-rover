@@ -1798,14 +1798,22 @@ class SafetyController:
         covered lane ends before the distance it asked for lines up again
         with the next part of the track and backs out again -- each leg the
         same REVERSE, through `_check_and_execute_leg()` with every vet and
-        the same bar, for only the distance left -- at most `legs` legs. The
-        first leg refuses as any REVERSE does; a later one that is refused
-        (no lane worth a turn, a turn or reverse vetoed) ends the escape with
-        what was won, and never raises. A stop, a superseding verb, unmeasured
+        the same bar, for only the distance left -- at most `legs` legs. Every
+        leg's line-up, the first's too, may settle for `LEG_GAIN_CM` above the
+        bar when `LINE_UP_GAIN_CM` finds no turn (short lanes are what legs
+        are for). The first leg refuses as any REVERSE does; a later one that
+        is refused (no lane worth a turn, a turn or reverse vetoed) ends the
+        escape with what was won and raises no refusal. `WheelFeedbackLost`
+        from any leg propagates: the next move cannot be closed either (3.34),
+        and the caller must hear it. A stop, a superseding verb, unmeasured
         wheels, or a leg that did not end at its lane's end (room above the
         bar plus `LEG_GAIN_CM`, or a seen obstacle / drop / stairs) ends them.
         The result is the last leg's, with `legs` (how many ran) and
-        `backed_m` (the wheels' travel back over all of them)."""
+        `backed_m` (the wheels' travel back over all of them). All legs share
+        `LEGS_MAX_S` from the request's start: a later leg starts only with
+        `LEG_OVERHEAD_S` to spare, and its back-out is cut to what the asked
+        speed covers before that deadline, measured after its own line-up
+        (review: the line-up's turns and waits can outlast the overhead)."""
         from robot.interface import verb_stop_baseline
         from robot.retrace import LEG_GAIN_CM
         stops0 = verb_stop_baseline(self.robot)
@@ -1839,7 +1847,7 @@ class SafetyController:
             try:
                 nxt = self._check_and_execute_leg(
                     action, need, line_up=True, gains=(LEG_GAIN_CM,), leg_trigger_cm=LEG_GAIN_CM,
-                    leg_target_m=left_m, **kwargs)
+                    leg_target_m=left_m, leg_deadline=t0 + LEGS_MAX_S, **kwargs)
             except SafetyViolation as e:
                 logger.info("REVERSE leg %d refused; the escape keeps the %.1f cm backed out (%s)",
                             ran + 1, (s0 - s) * 100.0, e)
@@ -1859,12 +1867,14 @@ class SafetyController:
 
     def _check_and_execute_leg(self, action: str, need: Optional[float], line_up: bool = False,
                                gains: Tuple[float, ...] = (), leg_trigger_cm: float = 0.0,
-                               leg_target_m: Optional[float] = None, **kwargs) -> dict:
+                               leg_target_m: Optional[float] = None,
+                               leg_deadline: Optional[float] = None, **kwargs) -> dict:
         """One vetted verb (for a REVERSE, one leg of `_reverse_in_legs()`).
         `gains`: the line-up's smaller gains after `LINE_UP_GAIN_CM`.
         `leg_trigger_cm` (a later leg): line up while the room is short of
         the bar by less than this too. `leg_target_m`: a later leg backs out
-        at most this far."""
+        at most this far, and (`leg_deadline`, on `legs_clock`) no farther
+        than its asked speed covers before then, judged after its line-up."""
         tilt = self.tilt_refusal(action)           # 3.247
         if tilt:
             from robot.tilt_guard import BACKING      # lazy: the brain's imports are pinned
@@ -1953,6 +1963,9 @@ class SafetyController:
 
         # Duck-typed test robots have no `verb_plan` at all; that means no
         # plan, exactly as the interface's default does.
+        if leg_target_m is not None and leg_deadline is not None:
+            spare_s = max(0.0, leg_deadline - self.legs_clock())
+            leg_target_m = min(leg_target_m, spare_s * verb_speed_m_s(kwargs.get("speed", 50)))
         plan_for = getattr(self.robot, "verb_plan", None) if action in _VERBS else None
         if plan_for is not None:
             plan = plan_for(action, speed=kwargs.get("speed", 50),
