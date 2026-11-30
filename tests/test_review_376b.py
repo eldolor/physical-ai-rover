@@ -10,6 +10,8 @@ seen to fail on `dev` for the reason it names.
 """
 
 import json
+import os
+import select
 import threading
 import time
 
@@ -146,13 +148,25 @@ def test_the_board_reader_ends_on_a_hung_up_line(car, monkeypatch):
     import robot.hardware_robot as hw
     reads = {"n": 0}
 
+    real_read, real_select = os.read, select.select
+    mine = robot._fd
+
+    # `hw.os` and `hw.select` are the modules every thread shares, and the
+    # fake board's own reader (sim/fake_esp32.py) calls them too. Only the
+    # robot's line is hung up here; the board's thread is passed through,
+    # or a loaded run counts its reads as the robot's (3.262).
     def read(fd, n):
+        if fd != mine:
+            return real_read(fd, n)
         reads["n"] += 1
         if reads["n"] > 1000:
             robot._running = False
         return b""
 
-    monkeypatch.setattr(hw.select, "select", lambda r, w, x, t=None: (r, [], []))
+    def sel(r, w, x, t=None):
+        return (r, [], []) if mine in r else real_select(r, w, x, t)
+
+    monkeypatch.setattr(hw.select, "select", sel)
     monkeypatch.setattr(hw.os, "read", read)
     robot._running = True
     robot._reader()

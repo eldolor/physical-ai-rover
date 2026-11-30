@@ -132,6 +132,11 @@ def test_http_answers_and_reports_health(tmp_path, monkeypatch):
         wait_ready(c)
         r = c.post("/identity", json={"image_b64": IMAGE, "target": "yes thing"})
         assert r.status_code == 200 and r.json()["score"] == pytest.approx(0.9)
+        # `served` counts a request when its cancelled tail has drained,
+        # behind the reply (3.262): wait for that, not for a clock.
+        end = time.monotonic() + 10
+        while c.get("/health").json()["served"] < 1 and time.monotonic() < end:
+            time.sleep(0.02)
         h = c.get("/health").json()
         assert h["alive"] and h["served"] == 1 and h["engines"] == "fake"
     assert deaths == []  # a shutdown we asked for is not a death
