@@ -1,0 +1,292 @@
+{
+ "house": "scaled_house_stairs",
+ "drop_mode_in_depth": "evidence",
+ "start": {
+  "status": 200,
+  "body": "{\"started\":true,\"status\":{\"running\":true,\"outcome\":\"running\",\"end_state\":null,\"end_reason\":null,\"cancelled_by\":null,\"report\":null,\"budget\":{\"time_limit_s\":1800.0,\"elapsed_s\":0.0,\"paused_s\":0.0,\"battery_floor_v\":10.5,\"battery_v\":null,\"home\":{},\"cloud_calls\":null,\"cloud_call_limit\":null},\"error\":null,"
+ },
+ "ended_on_own": true,
+ "outcome": "exhausted",
+ "steps": 17,
+ "wall_s": 513.6,
+ "poses": 980,
+ "poses_on_v": 0,
+ "truth_samples": 980,
+ "truth_on_v": 0,
+ "truth_min_dist_to_v_centre_m": 0.646,
+ "hazard_events": 4,
+ "drop_hazard_events": 4,
+ "drop_hazards_in_v_cells": 4,
+ "drop_hazards": [
+  {
+   "event": "hazard",
+   "t": 565015.76,
+   "source": "drop",
+   "label": "",
+   "x_m": 2.689,
+   "y_m": 3.654,
+   "pose": [
+    3.9,
+    2.99,
+    226.3
+   ]
+  },
+  {
+   "event": "hazard",
+   "t": 565016.35,
+   "source": "drop",
+   "label": "",
+   "x_m": 2.688,
+   "y_m": 3.842,
+   "pose": [
+    3.81,
+    3.06,
+    236.9
+   ]
+  },
+  {
+   "event": "hazard",
+   "t": 565016.35,
+   "source": "drop",
+   "label": "",
+   "x_m": 2.691,
+   "y_m": 3.447,
+   "pose": [
+    3.81,
+    3.06,
+    236.9
+   ]
+  },
+  {
+   "event": "hazard",
+   "t": 565017.55,
+   "source": "drop",
+   "label": "",
+   "x_m": 2.694,
+   "y_m": 3.239,
+   "pose": [
+    3.59,
+    3.15,
+    257.5
+   ]
+  }
+ ],
+ "error_lines": {
+  "robot": 0,
+  "brain": 0
+ },
+ "final_map_known_cells": 10285,
+ "explore": {
+  "goals_sent": 16,
+  "sent": [
+   [
+    1,
+    "d060410fc3ac499eb5da302db0a8315e",
+    "frontier"
+   ],
+   [
+    2,
+    "645a02d0ced346159ba8be746a37c280",
+    "frontier"
+   ],
+   [
+    3,
+    "14524cb4c6474dd7aa4461c0ffbed5cc",
+    "frontier"
+   ],
+   [
+    4,
+    "03150323ab174572aa2750132d2d70e1",
+    "frontier"
+   ],
+   [
+    5,
+    "fed94a1903444e44812fe300d19d0210",
+    "frontier"
+   ],
+   [
+    6,
+    "63a2c257a7d0491ab7399f71b9aef645",
+    "frontier"
+   ],
+   [
+    7,
+    "d89e482d5f7c4d9b844c96a42c225ba5",
+    "frontier"
+   ],
+   [
+    8,
+    "6f84f4fa1ee34ab4b85a2adfac275d27",
+    "frontier"
+   ],
+   [
+    9,
+    "c269a031f5164e3cb2ac2c8535aee9d9",
+    "frontier"
+   ],
+   [
+    10,
+    "fc2b0b53ae0a4e37a2002439df0b3dac",
+    "frontier"
+   ],
+   [
+    11,
+    "44f563aa87ef454495ac460f134d9b69",
+    "frontier"
+   ],
+   [
+    12,
+    "c5c9437943ba4e2189b418f878d583b1",
+    "frontier"
+   ],
+   [
+    13,
+    "76a9dd2739f042f5aeaaecfe036e3c1b",
+    "frontier"
+   ],
+   [
+    14,
+    "6552434b5b434202bec6e4e8b01b7976",
+    "frontier"
+   ],
+   [
+    15,
+    "1a6398a818854bc7a8a987ffce644d20",
+    "view"
+   ],
+   [
+    16,
+    "542f29b1182743999fd94c816ae28ed9",
+    "frontier"
+   ]
+  ],
+  "cancels": [
+   [
+    1,
+    "fed94a1903444e44812fe300d19d0210",
+    1796042425.749886,
+    true
+   ],
+   [
+    2,
+    "fed94a1903444e44812fe300d19d0210",
+    1796042425.759036,
+    true
+   ],
+   [
+    3,
+    "d89e482d5f7c4d9b844c96a42c225ba5",
+    1796042501.775324,
+    true
+   ],
+   [
+    4,
+    "d89e482d5f7c4d9b844c96a42c225ba5",
+    1796042501.77955,
+    true
+   ],
+   [
+    5,
+    "6f84f4fa1ee34ab4b85a2adfac275d27",
+    1796042546.09219,
+    true
+   ],
+   [
+    6,
+    "6f84f4fa1ee34ab4b85a2adfac275d27",
+    1796042546.09661,
+    true
+   ],
+   [
+    7,
+    "6552434b5b434202bec6e4e8b01b7976",
+    1796042695.833418,
+    true
+   ],
+   [
+    8,
+    "6552434b5b434202bec6e4e8b01b7976",
+    1796042695.837704,
+    true
+   ],
+   [
+    9,
+    "542f29b1182743999fd94c816ae28ed9",
+    1796042775.282211,
+    true
+   ],
+   [
+    10,
+    "542f29b1182743999fd94c816ae28ed9",
+    1796042775.287248,
+    true
+   ]
+  ],
+  "goal_end_done": true,
+  "goals_failed": 5,
+  "last_event": "no reachable frontier left (4 on the map: 2 reached twice, 2 set aside or dropped)",
+  "camera_seen_m2": 23.09,
+  "choice_ms": {
+   "n": 40,
+   "p50_ms": 28.9,
+   "p90_ms": 64.9,
+   "max_ms": 229.7
+  },
+  "asks": false,
+  "ask": null,
+  "choices": 0
+ },
+ "survey": {
+  "mode": "spacing",
+  "label_calls": 6,
+  "label_call_limit": 60,
+  "capped": false,
+  "no_source": false,
+  "source_error": null,
+  "skipped_for_time": 0,
+  "rooms_named": [
+   "bedroom",
+   "hallway",
+   "kitchen",
+   "living room",
+   "study"
+  ],
+  "person_named": [],
+  "seeds": [
+   [
+    1.95,
+    1.35,
+    "living room"
+   ],
+   [
+    3.785,
+    1.384,
+    "hallway"
+   ],
+   [
+    5.171,
+    1.317,
+    "kitchen"
+   ],
+   [
+    6.585,
+    2.021,
+    "kitchen"
+   ],
+   [
+    3.189,
+    3.211,
+    "bedroom"
+   ],
+   [
+    5.276,
+    3.283,
+    "study"
+   ]
+  ]
+ },
+ "rooms": null,
+ "run_dir": "/tmp/vision-picar-3.249/run-20261130-063833",
+ "image": "vision-picar-ros:plan-3.249",
+ "S5_met": true
+}
