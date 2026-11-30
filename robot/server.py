@@ -624,6 +624,8 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
         "wheel_posts": 0,
         # 3.24 G3: when the actuator plugin last posted /wheels -- ROS's pulse.
         "last_ros_post_at": None,
+        # 3.254: the `last_ros_post_at` a silent-ROS stop was made for.
+        "ros_silent_stop_for": None,
         "refusal_counts": {},
         # Phase M4. Who last drove, when, and what was last refused. The
         # server has never had a notion of a driver at all: the D-pad and a
@@ -872,6 +874,28 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
             return False
         bridge_up = getattr(robot, "bridge_up", None)
         return bridge_up() if bridge_up is not None else True
+
+    def ros_silent_stop(now: float) -> bool:
+        """3.254: under `drive: ros`, the wheels turning on a command ROS's
+        actuator left standing, and that actuator silent for `ROS_SILENCE_S`
+        -- the point ROS counts as down -- stop now, not at the watchdog
+        (B3.1, which stays the stop for every silence). The watchdog's own
+        `robot.stop()`, earlier, ONCE per silence (keyed by the last post's
+        stamp), so a person's fallback verb later in the outage is never cut
+        by it. A verb running (a fallback verb also holds `motion_lock`, so
+        the wheel loop skips its ticks) and the tilt guard's back-off are not
+        ROS's command; the caller leaves those out. True if it stopped."""
+        if not by_velocity or state["verb_active"]:
+            return False
+        last = state["last_ros_post_at"]
+        if last is None or now - last < ROS_SILENCE_S or state["ros_silent_stop_for"] == last:
+            return False
+        state["ros_silent_stop_for"] = last
+        robot.stop()
+        refuse("ros_unavailable",
+               f"the ROS actuator has been silent for over {ROS_SILENCE_S} s -- "
+               "the command it left standing was stopped", DRIVER_ROS)
+        return True
 
     def arbitrate(driver: str, now: float):
         """Refusal dict if `driver` may not drive right now, else None.
@@ -1407,6 +1431,8 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
                         w = robot.get_wheel_state()
                     left = w["left"]["velocity_rad_s"]
                     right = w["right"]["velocity_rad_s"]
+                    if (left or right) and back is None and ros_silent_stop(now):
+                        continue
                     if left == 0 and right == 0:
                         safety.forget_cap_bar()          # 3.250: the next move is new
                         # 3.247: standing, the tilt guard learns level.

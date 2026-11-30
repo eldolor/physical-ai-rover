@@ -544,6 +544,20 @@ actuator `/wheels` post still stamps `last_ros_post_at` but is answered
 the fallback is the only writer. `/health` publishes `drive.bridge_up` and
 `drive.ros_post_age_s` beside `drive.ros_up`.
 
+**A silent actuator's standing command** (3.254). Under ROS drive, each
+`wheel_loop()` tick in which the wheels are commanded to turn, no verb is
+running (`verb_active`), the tilt guard is not backing off, and the last
+`/wheels` post is `ROS_SILENCE_S` old or older, `ros_silent_stop()` calls
+`robot.stop()` and records `ros_unavailable` for driver `ros` -- once per
+silence (`state["ros_silent_stop_for"]` holds the post stamp it stopped for),
+so a person's fallback verb later in the same outage is never cut by it. So
+a command ROS left standing stops within `ROS_SILENCE_S` plus a wheel tick
+of the last post (0.51-0.56 s measured, from 0.95-0.97 s at the watchdog),
+not at the watchdog; a silence shorter than `ROS_SILENCE_S` changes nothing.
+It is an earlier stop for one cause, not a fourth failsafe: the watchdog
+below is unchanged and still stops every silence. Not under direct drive,
+where `/wheels` is arbitrated and silence is the watchdog's alone.
+
 **The watchdog** (`watchdog_loop()`): every `WATCHDOG_POLL_INTERVAL_S` it
 judges the goal lease and a hung brain (above and below; a running verb
 does not skip those), then skips while `verb_active`, else calls `robot.stop()` once
@@ -910,7 +924,9 @@ order; record the table in the plan entry.
   `ros_up()` is still true, so a person's verb goes to the dead bridge and
   is refused `ros_unavailable`. That window is inside G3's 2 s bar. The
   bridge-failure rule (built 2026-10-02) shortens it: the first failed send
-  marks ROS down, so only that one verb is refused.
+  marks ROS down, so only that one verb is refused. A command ROS left
+  standing drives on through that window (at 0.30 m/s, up to 0.17 m) and
+  stops at its end (3.254), no longer at the watchdog.
 - **`DECEL_M_S2` is a placeholder** (3.44). Above about 0.34 m/s the bar
   is set by it, unmeasured; raising nav2's speed also waits on 3.42's
   relayed-scan time stamp (6.9).
