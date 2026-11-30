@@ -98,10 +98,21 @@ class RetraceTrack:
         self._backed_m = 0.0                  # how far back from the most forward travel
         self._peak_s: Optional[float] = None  # the most forward wheel travel of this back-out
         self._low_s: Optional[float] = None   # the least since that peak
+        # 3.253: the last time a track that held poses was dropped, and why
+        # (`DROP_REASONS`), for the refusal's diagnosis; `drops` counts them.
+        self.last_drop: Optional[tuple] = None
+        self.drops = 0
 
-    def reset(self) -> None:
+    def reset(self, reason: str = "reset", t: Optional[float] = None) -> None:
         with self._lock:
-            self._clear()
+            self._drop(reason, t)
+
+    def _drop(self, reason: str, t: Optional[float]) -> None:
+        """Clear the track, noting why when it held anything. Lock held."""
+        if self._poses:
+            self.drops += 1
+            self.last_drop = (t if t is not None else self._t, reason)
+        self._clear()
 
     def _clear(self) -> None:
         self._poses.clear()
@@ -119,11 +130,12 @@ class RetraceTrack:
         cannot be retraced."""
         if (travel_m is None or heading_deg is None
                 or not math.isfinite(travel_m) or not math.isfinite(heading_deg)):
-            self.reset()
+            self.reset("unusable wheels or odometry", t)
             return
         with self._lock:
             last_t, self._t = self._t, t
             fresh = self._s is None or not self._poses or abs(travel_m - self._s) > JUMP_M
+            why = "a jump in the wheel travel" if fresh else None
             if not fresh:
                 ds = travel_m - self._s
                 _, x, y, h0 = self._poses[-1]
@@ -132,8 +144,9 @@ class RetraceTrack:
                 if not moved:
                     return
                 fresh = last_t is None or t - last_t > GAP_S
+                why = f"motion over a gap over {GAP_S:g} s" if fresh else None
             if fresh:
-                self._clear()
+                self._drop(why, t)
                 self._t = t
                 self._poses.append((t, 0.0, 0.0, heading_deg))
                 self._s = travel_m
@@ -286,6 +299,37 @@ class RetraceTrack:
         # does (the inset is lateral slack only), and a body that has been
         # nowhere has none (its inset edge can slide over its own footprint).
         return round(max(0.0, min(room - COVER_INSET_CM, cap)), 1)
+
+    def best_lane(self, now: float, max_deg: float = LINE_UP_MAX_DEG,
+                  step_deg: float = 2.0) -> tuple:
+        """3.253: the most covered room within `max_deg` of the heading, as
+        `(room_cm, turn_deg)` (clockwise positive); `(0.0, 0.0)` with no
+        track. A diagnosis for a refusal, not a vet: it ignores the lidar."""
+        snap = self._snapshot()
+        if snap is None:
+            return 0.0, 0.0
+        n = int(max_deg / step_deg + 1e-9)
+        best = (snap._covered_room(now, 0.0), 0.0)
+        for k in range(1, n + 1):
+            for sign in (1.0, -1.0):
+                turn = sign * k * step_deg
+                room = snap._covered_room(now, turn)
+                if room > best[0]:
+                    best = (room, turn)
+        return best
+
+    def describe(self, now: float) -> dict:
+        """3.253: what the track holds now, for a refusal's diagnosis: its
+        poses, the covered cells still inside `RETRACE_WINDOW_S`, the oldest
+        such cell's age, and the last drop (`last_drop`) and how long ago."""
+        with self._lock:
+            ages = [now - v for v in self._cells.values() if now - v <= RETRACE_WINDOW_S]
+            drop = self.last_drop
+            return {"poses": len(self._poses), "cells": len(ages),
+                    "oldest_s": round(max(ages), 1) if ages else None,
+                    "last_drop": drop[1] if drop else None,
+                    "last_drop_ago_s": (round(now - drop[0], 1)
+                                        if drop and drop[0] is not None else None)}
 
     def room_cm(self, now: float) -> float:
         """How far straight back the body may go on its own track, in cm:

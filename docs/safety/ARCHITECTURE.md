@@ -276,7 +276,7 @@ so a reverse may go back along its own recent track -- straight, within
 50 cm of track a back-out, slowly on the ROS path -- with the end of the
 track treated as a wall. The accepted risk is something that moved in
 behind since (a person, a pet). **Since 3.248 (the test day's corner,
-2026-11-29), floor the chassis outline covered counts too**, and an
+2026-11-29), floor the chassis outline covered counts too**, and
 the brain's REVERSE may line up on it first. A straight track is
 not enough after a turn: a rear corner leaves the lane the body came in
 by, so a robot that turned in a corner had no way out. The body's recent
@@ -294,6 +294,19 @@ a refused or stopped turn refuses the reverse, and a drop or a stairs zone
 astern never starts one. A
 person's REVERSE never turns; the server keeps the last word, and the
 brain's own check hands such a reverse to it rather than refusing first.
+**Since 3.253 (the Rover, 2026-11-30), that judgement waits for a scan
+taken after the turn.** On the car a scan is up to a tenth of a second old
+and part of it is taken while the body turns, so a wall beside the body,
+seen from headings it has just left, showed up in the corridor astern and
+refused the reverse the line-up had just made room for (in the simulator
+with the lidar's real timing, 6 of 24 corner escapes backed out, against
+24 of 24 with an instant scan). Before the line-up looks for a heading,
+and after each line-up turn, the server waits until the body has been
+still briefly and its readings are younger than that stillness, at most
+half a second, moving nothing; past that it judges what it has, which
+refuses. A refused unseen-rear reverse now says what the track held (its
+size, the best covered lane and its heading, the scan's age, the last time
+it was dropped and why), so a run on the car shows which limit it met.
 The brain's own safety check judges the scan with the same box,
 read from the robot server; when it cannot read one it uses none, which
 refuses more, never less. Turns are judged on what the lidar sees: the mast never

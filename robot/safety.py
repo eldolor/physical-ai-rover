@@ -198,6 +198,18 @@ def verb_speed_m_s(speed) -> float:
 # rounded up -- moved after seeing the data, and recorded as such in 3.27.
 PIVOT_MARGIN_CM = 1.3
 PIVOT_LOOKAHEAD_S = 0.05         # one wheel-loop period; scales with the turn rate
+# 3.253: after a line-up turn the REVERSE is judged again only on readings
+# cast wholly after the body stopped turning: the heading still (within
+# LINE_UP_STILL_DEG) for LINE_UP_STILL_S, and `sensor_age_s()` younger than
+# that stillness. On the car a scan is 0-100 ms old and part of it is cast
+# during the turn; the side wall, seen from headings just left, lands in the
+# corridor astern and refused the REVERSE (D-4, 2026-11-30). Waited for at
+# most LINE_UP_SETTLE_MAX_S (a D500 revolution is 0.1 s), polling every
+# LINE_UP_POLL_S; past it the vet judges what it has.
+LINE_UP_STILL_S = 0.1
+LINE_UP_STILL_DEG = 0.3
+LINE_UP_SETTLE_MAX_S = 0.5
+LINE_UP_POLL_S = 0.02
 PIVOT_MIN_LOOKAHEAD_DEG = 1.0
 PIVOT_AGE_SAMPLES = 4           # 3.42: points checked across the turn a scan has missed
 # 3.141: a return farther than this from the chassis NOW is never looked
@@ -655,6 +667,10 @@ class SafetyController:
             from robot.retrace import RetraceTrack     # lazy: the brain's imports are pinned
             self._retrace = RetraceTrack()
         self._sample_lock = threading.Lock()
+        # 3.253: the clock and sleep the post-line-up wait runs on; a
+        # simulator whose scan has its own clock replaces both.
+        self.settle_clock = time.monotonic
+        self.settle_sleep = time.sleep
         # 3.228.B (3.229 follow-up (d)): a body that vets every move again
         # behind this controller (the robot server over HTTP, `RemoteRobot`)
         # is handed an `astern_occluded` REVERSE instead of having it refused
@@ -1186,7 +1202,11 @@ class SafetyController:
                 heading = float(odo["heading_deg"])
         except Exception:
             travel = heading = None
+        drops = self._retrace.drops
         self._retrace.update(time.monotonic(), travel, heading)
+        if self._retrace.drops != drops:
+            # 3.253: a silent drop empties the floor a REVERSE may use; say so.
+            logger.info("retrace track dropped: %s", self._retrace.last_drop[1])
 
     def _retrace_room(self) -> float:
         """3.224: how far back the body may go on its own track, cm -- since
@@ -1230,6 +1250,73 @@ class SafetyController:
 
         return self._retrace.line_up_deg(time.monotonic(), want, also=seen_clear)
 
+    def _heading_now(self) -> Optional[float]:
+        try:
+            odo = self.robot.get_odometry() or {}
+        except Exception:  # noqa: BLE001 -- no heading: never still
+            return None
+        if not odo.get("usable") or odo.get("heading_deg") is None:
+            return None
+        return float(odo["heading_deg"])
+
+    def _settle_after_line_up(self) -> Optional[float]:
+        """3.253: wait, moving nothing, until the heading has been still for
+        `LINE_UP_STILL_S` and the readings (`sensor_age_s()`) are younger than
+        that stillness -- a scan cast wholly after the line-up turn -- for at
+        most `LINE_UP_SETTLE_MAX_S`. Seconds waited; None for a body whose
+        readings have no age (every in-process one: nothing to wait for)."""
+        age_of = getattr(self.robot, "sensor_age_s", None)
+        if not callable(age_of):
+            return None
+        clock, sleep = self.settle_clock, self.settle_sleep
+        t0 = clock()
+        still_since, h0 = t0, self._heading_now()
+        while True:
+            now = clock()
+            h = self._heading_now()
+            if h is None or h0 is None or abs((h - h0 + 180.0) % 360.0 - 180.0) > LINE_UP_STILL_DEG:
+                still_since, h0 = now, h
+            try:
+                age = age_of()
+            except Exception:  # noqa: BLE001 -- no age: not fresh
+                age = None
+            still = now - still_since
+            if age is not None and still >= LINE_UP_STILL_S and age < still:
+                return now - t0
+            if now - t0 >= LINE_UP_SETTLE_MAX_S:
+                logger.info("line-up: no reading cast after the turn within %g s "
+                            "(age %s s); the REVERSE is judged on what there is",
+                            LINE_UP_SETTLE_MAX_S, None if age is None else round(age, 3))
+                return now - t0
+            sleep(LINE_UP_POLL_S)
+
+    def _rear_diagnosis(self) -> str:
+        """3.253: the track's state, appended to an unseen-rear REVERSE
+        refusal so a run's log says why there was no room: poses, covered
+        cells, the oldest cell's age, the best covered lane within
+        `LINE_UP_MAX_DEG`, the readings' age, and the last drop."""
+        if self._retrace is None:
+            return ""
+        try:
+            now = time.monotonic()
+            d = self._retrace.describe(now)
+            lane, turn = self._retrace.best_lane(now)
+            age_of = getattr(self.robot, "sensor_age_s", None)
+            age = age_of() if callable(age_of) else None
+        except Exception:  # noqa: BLE001 -- a diagnosis never fails the refusal
+            logger.exception("rear diagnosis failed")
+            return ""
+        parts = [f"track {d['poses']} poses, {d['cells']} cells"
+                 + (f" (oldest {d['oldest_s']:g}s)" if d["oldest_s"] is not None else ""),
+                 f"best lane {lane:g}cm at {turn:+g}deg"]
+        if age is not None:
+            parts.append(f"scan {age * 1000:.0f}ms old")
+        if d["last_drop"]:
+            ago = d["last_drop_ago_s"]
+            parts.append(f"last drop: {d['last_drop']}"
+                         + (f" {ago:g}s ago" if ago is not None else ""))
+        return " [" + "; ".join(parts) + "]"
+
     def _line_up_for_reverse(self, need: float, corrective: bool = False
                              ) -> Tuple[Optional[str], Optional[dict]]:
         """3.248: turn to `_line_up_turn()`'s heading with an ordinary turn
@@ -1267,6 +1354,10 @@ class SafetyController:
             if getattr(self.robot, "stop_count", stops0) - stops0 <= 1:
                 return f"line-up {verb} {angle} deg refused ({e})", None
             result = None
+        if not (isinstance(result, dict) and result.get("superseded")) and (
+                getattr(self.robot, "stop_count", stops0) == stops0):
+            # 3.253: judge the REVERSE on a scan cast after the turn.
+            self._settle_after_line_up()
         stopped = getattr(self.robot, "stop_count", stops0) != stops0
         if isinstance(result, dict) and result.get("superseded"):
             return f"line-up {verb} {angle} deg superseded", result
@@ -1583,7 +1674,19 @@ class SafetyController:
                 # exactly as before.
                 from robot.retrace import LINE_UP_GAIN_CM, LINE_UP_TRIES
                 notes = []
+                stops0 = getattr(self.robot, "stop_count", 0)
+                if self._settle_after_line_up() is not None:
+                    # 3.253: first on a scan cast after any turn just made (the
+                    # corridor astern, and the line-up's own search, read it):
+                    # a REVERSE asked right after a turn read the smear.
+                    if getattr(self.robot, "stop_count", 0) != stops0:
+                        return {"action": "reverse", "moved_m": 0.0, "stopped_short": "stopped",
+                                "reason": "stop() was called before the REVERSE's line-up"}
+                    distance, source = self.reverse_clearance()
                 for attempt in range(LINE_UP_TRIES):
+                    if attempt == 0 and (distance is None or distance >= need
+                                         or not _rear_unseen_shortfall(source)):
+                        break           # the fresh scan gave it room: no turn
                     done, cut = self._line_up_for_reverse(
                         need, corrective=attempt > 0 and distance is not None and distance >= need)
                     if done is None:
@@ -1617,8 +1720,9 @@ class SafetyController:
                             "which vets it against its own retrace track", action, source)
             elif distance is not None and distance < need:
                 self.robot.stop()
+                why = self._rear_diagnosis() if _rear_unseen_shortfall(source) else ""
                 msg = (f"Blocked {action}: rear clearance={distance}cm < "
-                       f"min={need:g}cm ({source})" + (f"; {lined}" if lined else ""))
+                       f"min={need:g}cm ({source})" + (f"; {lined}" if lined else "") + why)
                 logger.warning(msg)
                 raise SafetyViolation(msg)
 
