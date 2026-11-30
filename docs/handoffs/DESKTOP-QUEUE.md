@@ -114,11 +114,11 @@ putback` (ends "OK: the board is back as found"). Then do the 3.80.E leftovers
 step from test session 2's item 7. Any surprise: report and stop. Do not
 `release --force` another session's lock: ask the user.
 
-### D-5: delete seven stale origin branches (all content on `dev`; rule 11)
+### D-5: delete eight stale origin branches (all content on `dev`; rule 11)
 
 After D-4 ends (no rush): `git push origin --delete plan/3.246-photoreal-sim
 plan/3.249-depth-drop-zones plan/3.249-depth-drop-zones-rebased
-plan/3.248-covered-floor-escape plan/3.248-criterion-5 plan/3.251-health-nonfinite plan/3.252-near-field-phantoms`, after checking
+plan/3.248-covered-floor-escape plan/3.248-criterion-5 plan/3.251-health-nonfinite plan/3.252-near-field-phantoms plan/3.253-corner-reverse`, after checking
 each with `git log origin/dev..origin/<branch>` (and `git cherry`) that
 nothing is missing; anything that is: keep it and report. Also delete the
 released claim markers for 3.246, 3.246.B, 3.248, 3.248.A, 3.249 if still
