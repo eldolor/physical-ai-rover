@@ -65,12 +65,12 @@ def _robot(kind, seed, noise, x0, y0, heading):
 
 def _stepped_speed(robot):
     """The estimator handed the body's stepped ride speed (S-fake)."""
-    ride = robot._ride
-
     def _ride(dt, speed_m_s):
-        ride(dt, speed_m_s)
-        if speed_m_s != robot._speed_m_s:
-            robot._speed_m_s = speed_m_s
+        w = robot.world
+        robot.chassis.step(dt, robot._terrain, w.x * ts.CELL_M, w.y * ts.CELL_M, w.theta,
+                           speed_m_s)
+        robot._speed_m_s = speed_m_s
+        robot._imu_tick(w.sim_time + dt)
     robot._ride = _ride
 
 
