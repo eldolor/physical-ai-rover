@@ -1,0 +1,28 @@
+{
+ "T3": {
+  "tripped_not_fallen": 465,
+  "backed_13_to_17cm": 465,
+  "backed_cm_range": [
+   13.9,
+   14.2
+  ],
+  "held_refuses_all": 465,
+  "forward_after_clear": [
+   465,
+   465
+  ],
+  "fell_during_backoff": 0
+ },
+ "T5": {
+  "missions": 10,
+  "identical": 10,
+  "trips": 0
+ },
+ "wall_s": 689.8
+}
+T1 nominal 0.1 falls 24 clean straight all None nominal None
+T4 worst nominal per10 60.0 level 0
+
+real	11m30.042s
+user	44m52.126s
+sys	0m0.768s
