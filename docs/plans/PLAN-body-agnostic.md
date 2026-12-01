@@ -128,6 +128,8 @@ working days for one session.
 
 #### Y1: Fail closed on unvetted motion [risky]
 
+**Done 2026-12-01 as section 3.265:** every criterion met (`ros-alignment/3.265-y1-velocity-fail-closed.md`).
+
 * **Finding:** E6.
 * **Change:**
   * `SafetyController.vet_wheel_velocity` refuses a non-zero command when
