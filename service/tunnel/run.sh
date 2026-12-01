@@ -33,6 +33,20 @@ source .venv/bin/activate
 # --- secrets ---
 SECRETS="$HOME/.vision-picar-local-secrets"
 [ -f "$SECRETS" ] || { echo "missing $SECRETS -- see the header of this file"; exit 1; }
+# Y19 S5: a secrets file anyone else on the machine can read is a secret
+# shared with them. Refused (not fixed silently), so the person knows it was
+# open. GNU stat first, BSD (macOS) second; -L reads a symlink's target,
+# which is what `chmod` changes (a link itself always reads 777).
+# restart.sh repeats this check before it stops anything.
+owner_only() {
+  local m
+  m="$(stat -L -c %a "$1" 2>/dev/null || stat -L -f %Lp "$1")"
+  if (( 8#$m & 8#077 )); then
+    echo "$1 is mode $m: readable by others -- run: chmod 600 $1" >&2
+    exit 1
+  fi
+}
+owner_only "$SECRETS"
 # shellcheck disable=SC1090
 set -a; source "$SECRETS"; set +a
 # The DEPLOYED services have their own secrets, in their own file --
@@ -41,7 +55,7 @@ set -a; source "$SECRETS"; set +a
 # one rather than the local one, which would 401.
 SERVERLESS_SECRETS="$HOME/.vision-picar-serverless-secrets"
 # shellcheck disable=SC1090
-[ -f "$SERVERLESS_SECRETS" ] && { set -a; source "$SERVERLESS_SECRETS"; set +a; }
+[ -f "$SERVERLESS_SECRETS" ] && { owner_only "$SERVERLESS_SECRETS"; set -a; source "$SERVERLESS_SECRETS"; set +a; }
 
 # Gates inbound calls to BOTH local servers. require_secret() is inert
 # without it, and these are on the public internet through the tunnel --

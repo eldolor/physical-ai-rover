@@ -75,6 +75,7 @@ import math
 import base64
 import binascii
 import functools
+import hmac
 import json
 import logging
 import os
@@ -109,7 +110,7 @@ from brain.inventory import carry_seq_of
 from control import drills
 from control import nogo_store as nogo_store_mod
 from world import nogo as nogo_mod
-from control.brain_config import load_brain_config
+from control.brain_config import load_allowed_origins, load_brain_config
 from control.inventory_store import _slug, inventory_store_from_config
 from control import inventory_store as inventory_store_mod
 from control.mission_runner import MAX_REQUEST_CHARS, VISION_POLICIES, MissionRunner
@@ -153,9 +154,10 @@ def require_secret(x_app_secret: str = Header(default="")):
     """Same gate, same env var, same semantics as robot/server.py's --
     this process is reachable on the LAN too, and anyone who can start a
     mission can drive the robot. Inert when APP_SHARED_SECRET is unset,
-    which is how local dev and the test suite run. /health stays open."""
+    which is how local dev and the test suite run. /health stays open.
+    Constant time, as bytes (Y19 S1), like the robot's."""
     expected = os.environ.get("APP_SHARED_SECRET")
-    if expected and x_app_secret != expected:
+    if expected and not hmac.compare_digest(x_app_secret.encode(), expected.encode()):
         raise HTTPException(status_code=401, detail="Missing or invalid x-app-secret header.")
 
 
@@ -1439,12 +1441,12 @@ def create_app(
     # as before this existed.
     prefix = os.environ.get("ROUTE_PREFIX", "").rstrip("/")
 
-    # The twin will call this from a browser once B4 lands (Stage 4).
-    # Same reasoning as robot/server.py: permissive origins, with
-    # require_secret() as the actual access control.
+    # The twin calls this from a browser. Y19 S3: the origins are the same
+    # `server.allowed_origins` list robot/server.py reads ("*" as shipped),
+    # with require_secret() still the actual access control.
     app.add_middleware(
         CORSMiddleware,
-        allow_origins=["*"],
+        allow_origins=load_allowed_origins(config_path),
         allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"],
         allow_headers=["*"],
     )

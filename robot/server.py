@@ -162,10 +162,33 @@ def require_secret(x_app_secret: str = Header(default="")):
     left open for a load balancer's health check, which cannot send custom
     headers, and stays open on purpose. Inert (no-op) when
     APP_SHARED_SECRET is unset, which is how local dev and the test suite
-    run."""
+    run. Compared in constant time (Y19 S1), as bytes so a non-ASCII
+    header is a 401 rather than compare_digest's TypeError."""
     expected = os.environ.get("APP_SHARED_SECRET")
-    if expected and x_app_secret != expected:
+    if expected and not hmac.compare_digest(x_app_secret.encode(), expected.encode()):
         raise HTTPException(status_code=401, detail="Missing or invalid x-app-secret header.")
+
+
+def refuse_open_hardware(mode: str) -> None:
+    """Y19 S2: a robot with motors is never served open by accident.
+    `require_secret` is inert without APP_SHARED_SECRET -- right for the
+    simulator, the suite and local dev, wrong for a car started by hand
+    without service/tunnel/run.sh, which would take movement commands from
+    anyone on the LAN. So `mode: hardware` refuses to start without one,
+    before any backend (serial port, lidar) is opened, unless the person
+    says so in exactly `PICAR_INSECURE=1`."""
+    # A blank secret counts as none: it would gate every route on " ".
+    if mode != "hardware" or os.environ.get("APP_SHARED_SECRET", "").strip():
+        return
+    if os.environ.get("PICAR_INSECURE") == "1":
+        logger.warning("mode: hardware with no APP_SHARED_SECRET: every route is OPEN "
+                    "(PICAR_INSECURE=1)")
+        return
+    raise RuntimeError(
+        "mode: hardware refuses to start without APP_SHARED_SECRET: every movement "
+        "route would be open to anyone who can reach this port. Set APP_SHARED_SECRET "
+        "(service/tunnel/run.sh does, from ~/.vision-picar-local-secrets), or "
+        "PICAR_INSECURE=1 to run open on purpose.")
 
 
 async def require_secret_on_loop(x_app_secret: str = Header(default="")):
@@ -565,6 +588,7 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
     # brain" pointed at a mode: sim server) apart from "not reachable at
     # all", which a bare connectivity check can't distinguish.
     mode = os.environ.get("ROBOT_MODE") or config.get("mode", "sim")
+    refuse_open_hardware(mode)          # Y19 S2: before any backend is built
 
     robot = get_robot(config_path) if config_path else get_robot()
     # The WORLD model -- the map and the robot's pose on it (N1). Its own

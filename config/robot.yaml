@@ -148,7 +148,8 @@ battery:
   poweroff_cmd: null
 
 server:
-  # Origins allowed to call robot/server.py's HTTP API (e.g. the web
+  # Origins allowed to call robot/server.py's and control/brain_server.py's
+  # HTTP APIs (both read this list since Y19 S3; e.g. the web
   # twin). "*" is fine for a server that only ever binds to a local/LAN
   # address; tighten this if the server is ever exposed more broadly.
   allowed_origins:

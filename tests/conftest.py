@@ -335,7 +335,9 @@ class SimPrograms:
         pytest.fail(f"{url}: simulator program not healthy in time")
 
     def env(self) -> dict:
-        return {"ROBOT_MODE": "hardware", "SIM_MOTOR_BOARD": "fake",
+        # PICAR_INSECURE: the suite runs with no APP_SHARED_SECRET, and a
+        # hardware-mode server refuses that otherwise (Y19 S2). Loopback only.
+        return {"ROBOT_MODE": "hardware", "SIM_MOTOR_BOARD": "fake", "PICAR_INSECURE": "1",
                 "SIM_BODY_URL": self.body_url, "SIM_SENSORS_URL": self.sensors_url,
                 "SIM_BODY_SHM": self.shm}
 

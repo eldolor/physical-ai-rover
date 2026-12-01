@@ -210,10 +210,11 @@ mission's goal ended is dropped rather than outliving the clear. nav2's global c
 | Key / variable | Default | Read | Why / effect |
 |---|---|---|---|
 | `safety.*`, `WATCHDOG_POLL_INTERVAL_S`, `WHEEL_LOOP_INTERVAL_S`, `ROS_SILENCE_S` | see safety | `create_app` | Canonical values and reasons in [safety engineering](../safety/ENGINEERING.md), Parameters. This server reads them, passes the `safety.*` keys to `SafetyController`, and publishes `min_distance_cm`, `watchdog_timeout_s`, `watchdog_poll_interval_s` and the wheel loop's `period_s` on `/health` |
-| `server.allowed_origins` | `["*"]` | `create_app` | CORS origins; methods `GET`, `POST`, `OPTIONS`; all headers |
+| `server.allowed_origins` | `["*"]` | `create_app` | CORS origins; methods `GET`, `POST`, `OPTIONS`; all headers. The brain reads the same list (Y19 S3, 3.267) |
 | `mode` / `ROBOT_MODE`, `drive.*` / `ROBOT_DRIVE`, `SIM_MAP`, ... | | `robot/factory.py` | Body selection: see [body engineering](../body/ENGINEERING.md) |
 | `world.mode` / `WORLD_MODE` | `sim` in yaml; `none` in code | `world/factory.py` | See [world engineering](../world/ENGINEERING.md) |
-| `APP_SHARED_SECRET` | unset (gate inert) | `require_secret`, and passed to the ROS wrapper | Shared secret |
+| `APP_SHARED_SECRET` | unset (gate inert) | `require_secret`, and passed to the ROS wrapper | Shared secret, compared with `hmac.compare_digest` on the UTF-8 bytes (Y19 S1, 3.267). **`mode: hardware` refuses to start without it** (`refuse_open_hardware()`, `RuntimeError` before any backend is built; Y19 S2) |
+| `PICAR_INSECURE` | unset | `refuse_open_hardware()` | Exactly `1` lets `mode: hardware` start with no secret, every route open, and logs a warning. Anything else is not the opt-out. The suite's fake-board fixture (`SimPrograms`) sets it |
 | `ROUTE_PREFIX` | `""` | `create_app` | Prepended to every route |
 | `ROBOT_CONFIG_PATH` | unset | module `app` | Alternate `config/robot.yaml`; used by `tests/test_watchdog_integration.py` |
 | `ENV_LABEL` | `""` | `/health` | Environment banner in the twin |
@@ -276,6 +277,7 @@ body but the plain in-process simulator, whose `POST /sim/house/random`
 
 | Test (collected) | What it proves |
 |---|---|
+| `tests/test_auth_gate.py` | Y19 (3.267): both gates compare in constant time, a hardware robot refuses to start open, the brain's CORS from config, Bedrock's IAM scope, `run.sh`'s secrets-file mode |
 | `tests/test_server.py` (24) | Routes, 400 on unknown action, the secret gate (protected routes 401, `/health` and `/` open), CORS headers, `ROUTE_PREFIX`, teleop push/pull and 503 on a stall, sensing does not feed the watchdog, the twin's script |
 | `tests/test_watchdog_integration.py` (6) | The watchdog and its liveness against a live `uvicorn` subprocess, `sim.realtime`, and the health command against it |
 | `tests/test_authority.py` (13), `tests/test_wheels_command.py` (8), `tests/test_goal_arbitration.py` (12), `tests/test_ros_fallback.py` (10), `tests/test_stop_cancels_goal.py` (13) | Arbitration, `/wheels`, goals and the ROS fallback through a real app |

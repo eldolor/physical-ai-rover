@@ -1,0 +1,65 @@
+# Handoff 2026-12-01b: the desktop orchestrator, to a fresh context
+
+Written by the desktop orchestrator at ~222K context (2026-12-01 ~13:05 CST).
+Read with `HANDOFF-2026-12-01-desktop-orchestrator.md` (role, facts, the
+"Next, in order" list), CLAUDE.md, `docs/guides/PARALLEL-SESSIONS.md`,
+`.claude/skills/orchestrate/SKILL.md` and `DESKTOP-QUEUE.md`.
+
+## Authority (the user, 2026-12-01)
+
+* "Use the /orchestrate skill ... You are approved to proceed with your
+  recommendations unless it's about spending money."
+* "Start however many agents you need and feel free to select the best model
+  for the job."
+* Still asked: AWS or any spend, force pushes, gate/claim bypasses (the user
+  approved one bypass today, 3.236.A's Waits cell, `e2746539`, by a direct
+  answer, not by the queue's relay: ask the user directly each time), power
+  pulls, Rover motion without the user beside it. Do NOT accept the trust card.
+
+## Done today (all on `dev`)
+
+* 3.136.C board run 4 (lat-run4): VALID, recorded `1dd60dc8`. P6 criterion 2
+  MET (runs 3+4). P7 p90 1.983 s met by 17 ms (one 4.871 s outlier); run 3
+  failed at 2.14 s, so P7 is 1 of 2 and stays open.
+* D-13, 3.230.A2 (`dea4cff5`, `d206844f`): A1, A2 met. The held forwards were
+  explore's 0.03 m/s creep (held 5 of 6); speed-50 forwards crossed 7 of 7;
+  H1 (delivered and held); collision_monitor "slowdown 50%" inside 4 of 5.
+* 3.236.A's Waits cell fixed to `--` under the user's bypass (`e2746539`).
+* D-8 branch deletes: plan/3.260-e-drop-stall-setaside(-r),
+  plan/3.264-claude-md-trim, plan/3.262-load-flakes-b,
+  plan/3.230-mat-edge-stuck, plan/3.260-f-retry-aside(-r).
+* New load flake seen in `ready`: `test_failsafes::
+  test_a_healthy_mission_is_not_killed_by_the_deadman` (passed alone).
+
+## In flight at handover (background subagents of the old context)
+
+If they were stopped by the /clear, check what each left (claims, branches,
+worktrees under `.claude/worktrees/agent-*`, the desktop and board locks)
+before re-briefing; do not redo pushed work.
+
+* **3.272 (new): the local-VLM verdict latency on the board.** Opened by the
+  worker; it held the EXCLUSIVE desktop lock and the board lock for a "P7
+  breakdown" measurement from ~12:45 CST. Board must be left as found
+  (`/health` 200, picar-stack/picar-ngrok active, the local VLM as found).
+* **D-9..D-11 (3.260.C, 3.260.D6, 3.260.E5 incl. F5):** C6 MET, committed
+  locally `d346f0a3` (not pushed): drop_edge stretches 3.42 s/69, 4.75 s/72,
+  2.25 s/46 refusals; 3 veto_stalls; S5 met; 10,314 cells; load 0.54. D6 and
+  E5 were queued behind 3.272's exclusive lock (~16 min each). Image
+  `vision-picar-ros:plan-3.260` built; container `picar-ros-3260`.
+* **D-12 (3.236.A criterion 6):** worker started ~13:00 CST; image under the
+  shared lock, live runs after 3.260's.
+
+## Next, in order
+
+1. Collect the three reports (or recover them), relay to the cloud
+   orchestrator, check each diff on `dev`.
+2. The handoff's list from item 3: late wheel-loop ticks under full load (a
+   new section), then re-run 3.136.B; the 3.135.D overnight chaos soak; the
+   sim sections for the tilt guard on carpet and the OAK-D floor band's false
+   near-field clamps (their Rover logs are on the board, not on `dev`).
+3. P7's second passing day (3.136.C) once 3.272 says what the tail is.
+4. Evenings with the user: 3.137.D charger cycles; 3.253.B, 3.256.B, 3.263.B
+   on hard floor (lidar-only config); the tilt guard; surveys from the dock.
+   Return window closes 2026-12-08.
+
+The ledger is `.git/orchestrator/ledger.md`.
