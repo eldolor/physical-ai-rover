@@ -69,9 +69,12 @@ def _package(rel: str) -> str:
 
 
 def imports_of(source: str, rel: str):
-    """Every import in `source` (nested ones included): (module, lineno, lazy).
-    `from robot import x` also yields `robot.x`, since x may be a module."""
-    tree = ast.parse(source)
+    """Every import in `source`, nested ones included: (module, lineno, lazy).
+    Relative imports are resolved against `rel`'s own package. `from robot
+    import x` also yields `robot.x`, since x may be a module. Not seen:
+    `importlib.import_module("...")` and `__import__` calls (a limitation; none
+    exist on a layer boundary today)."""
+    pkg_parts = rel[:-3].split("/")[:-1]            # the file's package, dotted
     out = []
 
     def walk(node, in_func):
@@ -79,14 +82,17 @@ def imports_of(source: str, rel: str):
             lazy = in_func or isinstance(child, (ast.FunctionDef, ast.AsyncFunctionDef))
             if isinstance(child, ast.Import):
                 out.extend((a.name, child.lineno, in_func) for a in child.names)
-            elif isinstance(child, ast.ImportFrom) and child.level == 0 and child.module:
-                out.append((child.module, child.lineno, in_func))
-                if child.module in PACKAGES:       # `from robot import x`: x is a module
-                    out.extend((f"{child.module}.{a.name}", child.lineno, in_func)
-                               for a in child.names)
+            elif isinstance(child, ast.ImportFrom):
+                base = pkg_parts[:len(pkg_parts) - (child.level - 1)] if child.level else []
+                mod = ".".join(base + ([child.module] if child.module else []))
+                if mod:
+                    out.append((mod, child.lineno, in_func))
+                    if mod in PACKAGES:             # `from robot import x`
+                        out.extend((f"{mod}.{a.name}", child.lineno, in_func)
+                                   for a in child.names)
             walk(child, lazy)
 
-    walk(tree, False)
+    walk(ast.parse(source), False)
     return out
 
 
@@ -138,6 +144,14 @@ def test_driver_to_driver_and_core_to_driver_edges_fail():          # audit L2
     assert find_violations({"robot/mover_tracker.py":
                             "from robot.lidar_ld19 import LIDAR_YAW_DEG\n"})
     assert find_violations({"robot/server.py": "from robot import ros_drive\n"})
+
+
+def test_relative_imports_are_resolved():
+    assert find_violations({"robot/lidar_ld19.py": "from .hardware_robot import open_serial\n"})
+    assert find_violations({"robot/lidar_ld19.py": "from . import hardware_robot\n"})
+    assert find_violations({"robot/hardware_robot.py": "from robot.ros_drive import X\n"})
+    assert find_violations({"robot/ros_drive.py": "from robot.hardware_robot import X\n"})
+    assert find_violations({"robot/hardware_robot.py": "from robot.lidar_ld19 import X\n"})
 
 
 def test_brain_to_safety_is_a_short_list_with_one_named_exception():   # criterion (b)

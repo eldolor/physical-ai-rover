@@ -83,7 +83,7 @@ from robot.interface import (
     RobotInterface, WheelFeedbackLost, unusable_attitude, unusable_battery, unusable_grid,
     unusable_odometry, unusable_scan, unusable_wheels)
 from robot.attitude import AttitudeEstimator
-from robot.serial_port import open_serial  # noqa: F401 -- moved 3.266; kept importable
+from robot.serial_port import open_serial  # moved 3.266; tests import it from here too
 
 # The Waveshare UGV Rover (PLAN-ros-alignment.md 3.21): the ROS Driver
 # firmware's mainType 2 values, which the sim and the URDF carry too
