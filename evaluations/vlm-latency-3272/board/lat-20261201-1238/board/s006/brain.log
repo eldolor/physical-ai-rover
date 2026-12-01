@@ -1,0 +1,3 @@
+1796152627.235 WARNING identity vision-picar brain server starting -- git=0ccd0af1cd executable=/home/picar/bench-3272/.venv/bin/python config=(default)
+1796152806.297 WARNING safety Blocked REVERSE: rear clearance=19.6cm < min=20cm (scan_footprint)
+1796152953.372 WARNING safety Blocked FORWARD: distance=19.5cm < min=20cm (depth_grid)

@@ -182,6 +182,18 @@ Bars: P7 2.0 s (20 samples, amendment 8); P6 wheels 150 ms, goal 250 ms;
 P5 100 ms and 0 contacts, judged on the Rover (amendment 8: the sim's
 numbers are information).
 
+### The arrival verdict's breakdown (3.272.A)
+
+P7's missions on `procthor:val:0`'s three pairs only (where runs 3-4's slow
+verdicts were), on 3.136.C's stack with a timestamp shim
+(`evaluations/vlm-latency-3272/`). `w` = the wait for a frame question
+holding VE, `c` = the arrival's own `/identity` call. Its P7 p90 is not
+3.136's row (another pair mix): information.
+
+| Date | Rev | Valid | Verdicts (over 1.5 s) | verdict_s p50 / p90 (ms) | Slow ones: `w` + `c` (s) | Arrival `/identity` p50 / p90 (ms, n) | Sighting (identity + box) p50 / p90 (ms, n); read on for a box | VE busy, p50 of stacks | `MemAvailable` min (MB) | OOM | Max temp |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| 2026-12-01 | run 1, `0ccd0af1` (`dev` `1dd60dc8` + the harness; image `:latest` `8bb47dc8`) | **yes** | 20 (3) | 753 / 2,647 | 2.05 + 0.79; 1.87 + 0.78; 3.52 = two undecided band answers (0.49) re-asked | 726 / 793 (21) | 529 / 602 (5,415); 137 (2.5%) read on +1.20 s p50 to 1.5-2.2 s | 49% | 663 | 0 | 63.9 °C |
+
 ### Memory soak, 4 h (3.135.C)
 
 Back-to-back tiered explore missions for 4 h, VE resident, a new target
@@ -285,6 +297,27 @@ Run by another desktop session at the user's request, passed to the desktop orch
 * **Owed:** the after-boot check, at the next power-on.
 * Full record: `3.137-battery-ladder.md`, "3.137.D partial and E run 1".
   Data: `evaluations/battery-3137/{charger,drain}-2026-12-01.jsonl.gz`.
+
+### 2026-12-01, 3.272.A run 1: the slow arrival verdicts split, `0ccd0af1` (VALID)
+
+3.136.C's stack (`lat.sh`'s conditions) with 3.272's timestamp shim, P7
+missions on `procthor:val:0`'s `red backpack`, `box` and `dog bed`; the
+board in sim mode on its wall supply (the Rover's board never opened), up
+6 h 24 min, 15 W, max 63.9 C, 0 OOM kills, `MemAvailable` minimum 663 MB;
+the exclusive desktop lock; 12:46-14:54 CST, 23 stacks; left as found (0
+differences, the lease released; after: the units active, `/health` 200, VE
+ready, no container).
+* **Valid:** 0 late wheel ticks in 105,282 moving; nav2's item valid
+  (amendments 5, 9, 11); VE ready at every stack's end.
+* **The cause of P7's tail:** both slow local verdicts (2.65, 2.84 s) waited
+  1.87 / 2.05 s for a `staleness` sighting dispatched 10 ms before the
+  arrival's question on the same frame; that sighting was a yes, which VE
+  reads on for its box (+1.15-1.22 s past its decision at 0.72-0.78 s). The
+  arrival's own call then took 0.78 / 0.79 s and gave the same score. The
+  third (3.52 s, sim tier) was two undecided band answers (0.49) re-asked a
+  step apart, then the geometry. No slow call of the arrival's own (max
+  0.90 s).
+* Records: `evaluations/vlm-latency-3272/board/lat-20261201-1238/`.
 
 ### 2026-12-01, 3.136.C run 4, `dev` `d64a25ce` (VALID; P7 met, P6 met)
 
