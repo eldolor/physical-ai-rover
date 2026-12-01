@@ -97,6 +97,7 @@ import hmac
 import json
 import re
 import os
+import signal
 import subprocess
 import threading
 import math
@@ -372,6 +373,12 @@ SHUTDOWN_SETTLE_S = 30.0
 # of its polls; a failed command is still reported after it (the server lives).
 # A person's Shut down only: the ladder's own power-off on a spent pack does not wait.
 POWEROFF_NOTICE_S = 3.0
+# 3.268: the signals a graceful shutdown arrives by; the stop each commands
+# at once comes as this driver (a person's rank: unnamed in DRIVER_PRIORITY);
+# how long the lifespan waits for that stop before its own.
+SHUTDOWN_SIGNALS = (signal.SIGTERM, signal.SIGINT)
+DRIVER_SHUTDOWN = "server-shutdown"
+SIGNAL_STOP_WAIT_S = 1.0
 # The refusals a power-off level answers with (3.137): the brain ends its
 # mission on the first two; the third holds it for a reading at rest. 3.170's
 # never reaches the brain.
@@ -1549,6 +1556,109 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
         finally:
             batt["loop"] = False
 
+    def shutdown_stop() -> None:
+        """3.268 Y4: the body stopped, then closed, as the server goes down.
+
+        The stop is the backend's own `robot.stop()` -- the call `POST /stop`
+        and the watchdog make -- so it is no new movement path. It takes no
+        `motion_lock`, as /stop does not: a direct verb holding the lock for
+        seconds cannot delay it, and ends on the `stop_count` change (3.22).
+        Each step is guarded: a stop that raises still closes the body, and
+        neither failing keeps the loops from being cancelled after it.
+        `close()` is optional on the contract (only bodies with devices have
+        one); under `drive: ros` it is the wrapped body's."""
+        try:
+            robot.stop()
+            logger.info("shutdown: the wheels commanded to stop")
+        except Exception:  # noqa: BLE001 -- the board's heartbeat is what stops them now
+            logger.exception("shutdown: robot.stop() failed -- the board's heartbeat "
+                             "is the stop left")
+        body = robot if hasattr(robot, "close") else getattr(robot, "inner", None)
+        close = getattr(body, "close", None)
+        if close is None:
+            return
+        try:
+            close()
+        except Exception:  # noqa: BLE001 -- shutdown goes on
+            logger.exception("shutdown: closing the body failed")
+
+    def signal_stop(signum: int) -> None:
+        """3.268: the stop a shutdown signal commands, AT the signal -- 3.170's
+        `POST /power/shutdown` minus the power-off. `batt["requested"]` first
+        (unless a person's shutdown set it), so every person's move after it
+        answers `shutting_down` and ROS's wheel posts are held at zero; then
+        the `/stop` route's own function as a person's Stop, which latches
+        autonomy (the brain is refused by name), ends a nav2 goal and the
+        tilt back-off, and calls `robot.stop()`. A stop is never refused.
+        Guarded: a stop that raises is logged, and the server goes down as
+        uvicorn takes it (its handler was called already)."""
+        try:
+            with poweroff_lock:
+                if batt["requested"] is None:
+                    batt["requested"] = {"by": DRIVER_SHUTDOWN, "at": time.monotonic()}
+            stop(x_driver=DRIVER_SHUTDOWN)
+            logger.warning(f"shutdown: signal {signum} -- the wheels commanded to stop; "
+                           "every move is refused from here (shutting_down)")
+        except Exception:  # noqa: BLE001 -- the lifespan's stop, then the heartbeat
+            logger.exception("shutdown: the signal's stop failed -- the lifespan's stop "
+                             "and the board's heartbeat are what is left")
+
+    def install_signal_stop():
+        """3.268: chain a stop in front of the server's own SIGTERM/SIGINT
+        handlers (uvicorn's `handle_exit`, which reaches the lifespan's
+        shutdown only 100-200 ms later). Only from the main thread, and only
+        over a Python handler: a signal left at its default (or ignored) is
+        not a graceful shutdown this could chain onto.
+
+        The handler does nothing but set an Event: it runs on the event-loop
+        thread between two bytecodes, where that thread may hold
+        `goal_gen_lock`, the body's write lock or threading's own (a
+        `Thread.start()` there could deadlock). A thread started here, at
+        start-up, waits on it and runs `signal_stop`. Returns what to undo."""
+        if threading.current_thread() is not threading.main_thread():
+            return None
+        fired, done = threading.Event(), threading.Event()
+        got = {"signum": None}
+
+        def waiter():
+            fired.wait()
+            if got["signum"] is not None:
+                signal_stop(got["signum"])
+            done.set()
+
+        replaced = {}
+        for sig in SHUTDOWN_SIGNALS:
+            prev = signal.getsignal(sig)
+            if not callable(prev):
+                continue
+
+            def on_signal(signum, frame, prev=prev):
+                try:
+                    if got["signum"] is None:
+                        got["signum"] = signum
+                        fired.set()
+                finally:
+                    prev(signum, frame)          # SIGINT, a second SIGTERM: as before
+            signal.signal(sig, on_signal)
+            replaced[sig] = (prev, on_signal)
+        if not replaced:
+            return None
+        threading.Thread(target=waiter, daemon=True, name="signal-stop").start()
+        return {"replaced": replaced, "fired": fired, "done": done}
+
+    def uninstall_signal_stop(installed) -> None:
+        if installed is None:
+            return
+        for sig, (prev, ours) in installed["replaced"].items():
+            try:
+                if signal.getsignal(sig) is ours:
+                    signal.signal(sig, prev)
+            except Exception:  # noqa: BLE001 -- shutdown goes on
+                logger.exception("shutdown: restoring a signal handler failed")
+        installed["fired"].set()                 # no signal came: the waiter just ends
+        # A signal's stop in flight finishes before the lifespan's own (and close()).
+        installed["done"].wait(SIGNAL_STOP_WAIT_S)
+
     @asynccontextmanager
     async def lifespan(app: FastAPI):
         task = asyncio.create_task(watchdog_loop())
@@ -1566,9 +1676,17 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
         # test suite, hundreds of times) leaves nothing pinned behind it.
         gc.collect()
         gc.freeze()
+        # 3.268: a shutdown signal stops the wheels at once, not 100-200 ms on.
+        signals = install_signal_stop()
         try:
             yield
         finally:
+            # 3.268 Y4: a graceful shutdown COMMANDS a stop, then closes the
+            # body, before the loops go -- the watchdog among them, so silence
+            # (the board's heartbeat) was the only stop left. Also when the
+            # shutdown came some other way than a signal.
+            uninstall_signal_stop(signals)
+            shutdown_stop()
             task.cancel()
             wheels_task.cancel()
             battery_task.cancel()

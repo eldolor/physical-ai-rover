@@ -19,7 +19,7 @@ until the implementation changes.
 
 | Where | What |
 |---|---|
-| `robot/server.py` | `create_app(config_path=None)` builds one FastAPI app with its own body (`robot.factory.get_robot`), world (`world.factory.get_world`), `SafetyController`, state dict and three asyncio tasks (`watchdog_loop`, `wheel_loop`, `battery_loop`) started in the lifespan. The module-level `app = create_app(os.environ.get("ROBOT_CONFIG_PATH"))` is what `uvicorn robot.server:app` serves |
+| `robot/server.py` | `create_app(config_path=None)` builds one FastAPI app with its own body (`robot.factory.get_robot`), world (`world.factory.get_world`), `SafetyController`, state dict and three asyncio tasks (`watchdog_loop`, `wheel_loop`, `battery_loop`) started in the lifespan, whose shutdown stops and closes the body first (3.268, "Shutdown" below). The module-level `app = create_app(os.environ.get("ROBOT_CONFIG_PATH"))` is what `uvicorn robot.server:app` serves |
 | `robot/identity.py` | `log_identity()` logs one warning-level line at start-up (`<service> starting -- git=... executable=... config=...`) and returns the dict `/health` serves as `identity`. Revision from `GIT_REVISION`, else `git rev-parse --short HEAD`, else `unknown` |
 | `robot/ros_drive.py` | Under `drive: ros`, the body is a `RosDriveRobot`. The server detects it by `drives_by_velocity`, names each verb's driver with `robot.driving_as(driver)`, and builds `fallback_safety` over `robot.inner`. Its `stop()` returns once the wrapped body has stopped and zeroes the ROS inputs on a background thread, so neither `/stop` nor the watchdog ever waits on the bridge ([body engineering](../body/ENGINEERING.md), "The ROS drive stop") |
 | `web-twin/` | `web-twin/index.html`, `web-twin/app.js`, `web-twin/strings.js`, `web-twin/js/*.js`, the stylesheets (`ui.css`, `twin.css`), `web-twin/manifest.json` and `web-twin/icons/`, served from the same origin (deployed copies come from S3/CloudFront; see [twin](../twin/ENGINEERING.md)) |
@@ -160,6 +160,50 @@ description.
 The periods and the late-tick rule are safety parameters, listed in
 [safety engineering](../safety/ENGINEERING.md).
 
+### Shutdown (3.268)
+
+A graceful shutdown commands a stop. Before 3.268 the lifespan only cancelled the loops,
+and SIGTERM stopped the wheels only by silence: the board's heartbeat, 282-378 ms after
+the signal over 20 runs at `2c3bcf11`.
+
+* **At the signal.** In the lifespan's start-up, on the main thread, `install_signal_stop()`
+  chains a handler in front of the server's own handlers for `SHUTDOWN_SIGNALS` (SIGTERM,
+  SIGINT); under uvicorn, that is `handle_exit`.
+  * It is installed only over a Python handler: a signal left at `SIG_DFL` or `SIG_IGN` is
+    left alone, and so is a lifespan run off the main thread (TestClient's portal).
+  * The handler only sets an Event and then calls the handler it replaced, so SIGINT and a
+    second SIGTERM behave as before.
+  * A thread started at start-up waits on the Event and runs `signal_stop()`. That is 3.170's
+    shutdown minus the power-off: `batt["requested"]` (by `DRIVER_SHUTDOWN`,
+    `server-shutdown`, unless a person's shutdown set it), then the `/stop` route's function
+    as a person's Stop.
+  * It runs on a thread because the handler runs on the event-loop thread, which may hold
+    `goal_gen_lock`, the body's write lock or threading's own lock.
+* **Why at the signal.** uvicorn reaches the lifespan's shutdown only after its 0.1 s tick
+  and a fixed 0.1 s sleep, so a stop there landed 173-199 ms after the signal.
+* **The window.** Until the socket closes, moves are refused as in a person's shutdown
+  ([safety engineering](../safety/ENGINEERING.md), "A shutdown signal"). A stop always
+  answers.
+* **The lifespan's `finally`.**
+  1. `uninstall_signal_stop()` puts the replaced handlers back (only where ours is still
+     installed) and waits up to `SIGNAL_STOP_WAIT_S` (1 s) for a signal stop already in
+     flight.
+  2. `shutdown_stop()` calls `robot.stop()`, then `close()`, each guarded. The `close()` is
+     the body's own, or under `drive: ros` the wrapped body's (`robot.inner`); a body with
+     none is only stopped.
+  3. Then the loops are cancelled.
+
+  So a shutdown that arrives without a signal still stops. Neither call takes `motion_lock`,
+  so a direct verb holding it ends on the `stop_count` change (3.22) and does not delay the
+  shutdown.
+* **Launchers.**
+  * `service/tunnel/run.sh` starts `python -m robot.locked_serve uvicorn robot.server:app`;
+    uvicorn runs in that process. `run.sh`'s cleanup sends SIGTERM, and systemd's
+    `picar-stack` runs `run.sh`.
+  * The evaluation harnesses run plain `python -m uvicorn`.
+  * `--workers` is used nowhere.
+  * The drill below covers both launchers.
+
 `last_command_at` is fed by `/action` (at the start and again at the end of
 a direct verb), `/stop`, and `/wheels` (an actuator post under ROS drive, or
 an accepted non-zero direct command; a zero direct command never feeds it).
@@ -279,6 +323,7 @@ body but the plain in-process simulator, whose `POST /sim/house/random`
 |---|---|
 | `tests/test_auth_gate.py` | Y19 (3.267): both gates compare in constant time, a hardware robot refuses to start open, the brain's CORS from config, Bedrock's IAM scope, `run.sh`'s secrets-file mode |
 | `tests/test_server.py` (24) | Routes, 400 on unknown action, the secret gate (protected routes 401, `/health` and `/` open), CORS headers, `ROUTE_PREFIX`, teleop push/pull and 503 on a stall, sensing does not feed the watchdog, the twin's script |
+| `tests/test_shutdown_stops.py` (16) | 3.268: through the real app, a shutdown stops then closes the body (red at `2c3bcf11`); a stop or close that raises does not stop the shutdown; a wrapper's `inner` is closed; a verb holding `motion_lock` ends on the stop. On the main thread: a SIGTERM stops the wheels at once and still reaches the replaced handler; inside the window a brain, a person and a verb are refused (a person `shutting_down`), ROS's post is held at zero, and `/stop` answers; SIGINT and a second SIGTERM reach the replaced handler, with one stop; a failing stop still lets it through; `SIG_DFL` and a portal thread are left alone. Live (the drill, both launchers): the board's zero is a command (`T:1`), not the heartbeat; `timing`: max <= 100 ms over 5 runs |
 | `tests/test_watchdog_integration.py` (6) | The watchdog and its liveness against a live `uvicorn` subprocess, `sim.realtime`, and the health command against it |
 | `tests/test_authority.py` (13), `tests/test_wheels_command.py` (8), `tests/test_goal_arbitration.py` (12), `tests/test_ros_fallback.py` (10), `tests/test_stop_cancels_goal.py` (13) | Arbitration, `/wheels`, goals and the ROS fallback through a real app |
 | `tests/test_health.py` (19) | `control/health.py`'s verdict rules over `/health`, including ROS down under `drive: ros` (handoff 4e); `room_label_source` described, never judged (3.70 S2) |

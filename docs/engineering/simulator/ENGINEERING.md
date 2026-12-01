@@ -270,6 +270,7 @@ Routes of the split simulator's programs (3.36; all but `/health` behind
 |---|---|
 | body, `GET /health` | `{ok, identity, board_path, sim_map, state_shm, board_frames_out, state_publishes}` |
 | body, `POST /look/{side}` | Pans the camera (`left`, `right`, `center`; 404 otherwise) and publishes at once, so the next sensor read sees the pan. Once the fake board has had a gimbal command (3.220: the robot server's default under `SIM_MOTOR_BOARD=fake`) the board's pan servo sets the pan every loop instead |
+| body, `GET /board/setpoints?after=N` | 3.268: the fake board's setpoint transitions (3.257) after sequence `N`, as `[{seq, t, left, right, cause}]`. `t` is `time.monotonic()`, one clock for every process on the host; `cause` is `T:1` (a command), `heartbeat` or `boot`. Read by the SIGTERM drill (`control/drills.py`) |
 | body, `GET /truth` | `MockWorld.get_truth()` over the body's house: what the robot server's `/world/truth` answers with |
 | body, `GET /sim/objects`, `POST /sim/objects/move` | As on the robot server (both compute it with `GridWorld.describe_objects()`) |
 | sensors, `GET /health` | `{ok, pid, house, seq}`; `ok: false` while no consistent snapshot is readable |
