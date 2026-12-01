@@ -4,7 +4,8 @@ Orientation for a Claude Code session; Claude Code loads this file
 automatically. It states what is true now. Every per-phase record lives in
 the plan that built it (`docs/plans/`); the long version of this file is
 `docs/archive/CLAUDE-2026-10-06.md`, older reversals
-`docs/archive/CLAUDE-history-2026-09.md`.
+`docs/archive/CLAUDE-history-2026-09.md`; the pre-trim copy of 2026-12-01 is
+`docs/archive/CLAUDE-2026-12-01.md`.
 **Where an archive disagrees with this file, this file governs.**
 
 **Questions for the user (the user, 2026-11-23), every session and worker:
@@ -141,11 +142,10 @@ board` lists open steps. **Whoever merges moves the section's line to
 
 **Waiting on the user**
 
-* **Deploys:** the twin is live from `dev` `9d4e9009` (2026-11-29: 3.247's tilt banner). Cloud
-  sessions deploy the twin only (IAM `vision-picar-deployer`). The orchestrator does so unasked after
-  a twin change lands; others ask (the user, 2026-11-21).
-* **The board's brain is `591d348e`** (2026-11-29, `dev` `889eaa24` plus 3.137.C, by
-  bundle, the user's go): update it only when asked (`tools/jetson/README.md`).
+* **Deploys:** the twin is live from `dev` `9d4e9009` (2026-11-29). Cloud sessions deploy the
+  twin only (IAM `vision-picar-deployer`); the orchestrator does so unasked after a twin change
+  lands, others ask (the user, 2026-11-21).
+* **The board's brain is `591d348e`** (2026-11-29): update it only when asked (`tools/jetson/README.md`).
 
 **Decided, each waiting on its trigger** (the user, 2026-11-07)
 
@@ -166,12 +166,9 @@ board` lists open steps. **Whoever merges moves the section's line to
 * 3.190: a cloud room prior (off by default); D, F FAILED, nothing ships. E: the Rover.
 * 3.202.C soak: waits on the desktop's exclusive lock.
 * ROS image: rebuild `:latest` and the Jetson's after 3.211's `scaled_house` check.
-* 3.206 (amendment 4): Qwen3-VL-235B's boxes train Qwen's box answer (3.188); B2's check, C: the user; D: 3.188.B.
-* 3.234: B2 next, then C.
-* 3.237 (explore on lidar, depth and the pan-tilt camera): the sim half is done, nothing
-  ships (arm 4 missed B3 by one find); C dropped; D waits on the Rover.
-* 3.228.C: session 2 recorded on `dev` d7c752e4: C1 not met, C2 FAILED. The user:
-  lidar-only explore is not working; the depth and pan-tilt cameras are needed (3.237).
+* 3.206 (amendment 4): B2's check, C: the user; D: 3.188.B. 3.234: B2 next, then C.
+* 3.237 (explore on three sensors): sim half done, nothing ships; D waits on the Rover.
+* 3.228.C: C1 not met, C2 FAILED; lidar-only explore is not working (the user): 3.237.
 * 3.244 stairs watch (off): H1-H5 wait on house frames. 3.250.B: the speed cap's live mission (a harness).
 * Not built: `brain/planner.py`, a Stage 1 vision re-run on the lit renderer.
 
@@ -180,30 +177,12 @@ met; this unit's board ignores serial: defective, replaced with the same kit by 
 
 * **Mounting:** the dev kit mounts directly (request 258472 answered,
   3.140). Open: Waveshare 265625.
-* **On arrival** (`HARDWARE-READINESS.md` section 5; 3.26):
-  * First, `JETSON-BOM.md` criterion 8 (the board hears both routes).
-  * Disable Waveshare's stock app and its ROS nodes, which would hold the
-    serial port and bypass safety.
-  * Confirm the serial route (expected `/dev/ttyTHS1`); dump the stock
-    firmware; flash the fork after the return-window checks.
-  * Set up udev names and `dialout`.
-  * Verify the lidar driver on the real D500 (3.42 criterion 7): the
-    protocol and baud, the 10 Hz rate, a taped wall, and the mounting yaw.
-  * Run a 15 W stress test with motors. It decides the separate Jetson
-    battery (`JETSON-BOM.md` 9.5).
-  * On the charger (3.137.D): the UPS runs the full stack with no dip at
-    plug and unplug, and the pack's net current says whether it charges
-    while running. The battery ladder is built (3.137.A-B) but its levels
-    are placeholders until 3.137.E: finish it before running on battery
-    unattended.
-  * Measure every `[PLACEHOLDER]` in the xacro, including `track_scrub`.
-  * B5: systemd units so everything starts at boot.
-  * 3.81.F: `MemAvailable` over a full tiered mission with VE resident and
-    one change of target; below 500 MB (or trending there inside 1,200 s)
-    reopens 3.81.D, in amendment 4's order.
+* **On arrival:** `HARDWARE-READINESS.md` section 5, "Arrival checklist (moved from
+  CLAUDE.md 2026-12-01)": criterion 8 first, disable Waveshare's stock app (it bypasses
+  safety), serial route, lidar on the D500, 15 W stress, charger and battery ladder, `[PLACEHOLDER]`s, B5, 3.81.F.
 * Next Rover session (the user present): 3.248.B with 3.253.B (corner, real lidar timing), 3.252.B (N-B, no motion), then D-2's items; 3.249.B (B1) FAILED 11-30, D6 off.
 * 3.204.C: `inventory_edge_gate` on the Rover's scans.
-* 3.223: the board drives the pan-tilt but never reads it (3.220 criterion 6 not met: signs, clearance, self box met; frame rate and settle failed); `ROBOT_GIMBAL` stays off.
+* 3.223: the board never reads the pan-tilt (3.220 criterion 6 not met); `ROBOT_GIMBAL` stays off.
 * Then, on its data: 3.247.B, 3.263.B (the felt board, carpet and hard floor), 3.140.B-J, 3.80.U (`evaluations/tiered-380/U/`),
   3.116.D, 3.206.R, room labels' accuracy (3.122, 3.70.S2), 3.50.D4b, 3.90.C-D,
   3.74.C-D, 3.41 part B, 3.46.C, the sim-honesty section (3.76

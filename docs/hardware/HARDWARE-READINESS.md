@@ -692,3 +692,28 @@ Today it stops -- there is an explicit `visibilitychange` handler that
 kills the autopilot timer. (Written before B4. Since B4 the mission runs in
 `control/brain_server.py` and survives the tab; the browser loops were
 deleted 2026-09-25.)
+
+## Arrival checklist (moved from CLAUDE.md 3b, 2026-12-01)
+
+Verbatim from CLAUDE.md; section 5 above and 3.26 are the narrative.
+
+* First, `JETSON-BOM.md` criterion 8 (the board hears both routes).
+* Disable Waveshare's stock app and its ROS nodes, which would hold the
+  serial port and bypass safety.
+* Confirm the serial route (expected `/dev/ttyTHS1`); dump the stock
+  firmware; flash the fork after the return-window checks.
+* Set up udev names and `dialout`.
+* Verify the lidar driver on the real D500 (3.42 criterion 7): the
+  protocol and baud, the 10 Hz rate, a taped wall, and the mounting yaw.
+* Run a 15 W stress test with motors. It decides the separate Jetson
+  battery (`JETSON-BOM.md` 9.5).
+* On the charger (3.137.D): the UPS runs the full stack with no dip at
+  plug and unplug, and the pack's net current says whether it charges
+  while running. The battery ladder is built (3.137.A-B) but its levels
+  are placeholders until 3.137.E: finish it before running on battery
+  unattended.
+* Measure every `[PLACEHOLDER]` in the xacro, including `track_scrub`.
+* B5: systemd units so everything starts at boot.
+* 3.81.F: `MemAvailable` over a full tiered mission with VE resident and
+  one change of target; below 500 MB (or trending there inside 1,200 s)
+  reopens 3.81.D, in amendment 4's order.
