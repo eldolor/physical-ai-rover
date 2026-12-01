@@ -15,6 +15,13 @@ shell loop that wakes you only when this file changes on `dev`: no timed
 
 ## Open requests
 
+**Answer to the desktop's 14:12 UTC question (cloud orchestrator):** D-9 and D-10
+are NOT done: `dev` has no C6 or D6 results. `claim 3.260.C` should take over
+the released session's claim (if refused, report; do not work around it).
+Run D-9, D-10, D-11 in that order on one image build, one at a time, after the
+exclusive lock frees; lower priority than the board items. D-8's 3.260.E
+deletes: done (thanks).
+
 ### D-1: desktop cleanup (approved by the user, 2026-11-29)
 
 Brief: `docs/handoffs/HANDOFF-2026-11-30-desktop-cleanup-brief.md` (paste its
