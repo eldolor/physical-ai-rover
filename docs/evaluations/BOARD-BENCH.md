@@ -254,7 +254,7 @@ minutes from charger-out; volts are the board's `v` at rest.
 | Date | Rev | Run | Start V | Low (min, V) | Reserve (min, V) | Power-off (min, V) | Power lost (min, V) | Deepest sag captured | VDD_IN mean parked | Net current on charger | Runtime from full | Verdict |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
 | 2026-12-01 | not logged | 3.137.D partial (1 plug, 1 unplug; the 10 cycles skipped) | -- | -- | -- | -- | -- | -- | 5,255 mW | IN (11.38 -> 12.00 V in 69 min) | -- | cycles owed |
-| 2026-12-01 | not logged | 3.137.E run 1 (power-off disabled, the user's word) | 11.66 | 52.4, 10.48 | 70.9, 10.18 | 77.8, 9.99 (no-op) | 95.8, 8.49 (brownout under a burst) | 0.12 V (a lower bound: 10 s refresh) | 6,286 mW | -- | ~2.0 h EXTRAPOLATED | recorded; power-off-before-UPS not tested |
+| 2026-12-01 | not logged | 3.137.E run 1 (power-off disabled, the user's word) | 11.66 | 52.4, 10.48 | 70.9, 10.18 | 77.8, 9.99 (no-op) | 95.8, 8.49 (brownout under a burst) | 0.12 V (a lower bound: 10 s refresh) | 6,286 mW | -- | ~1.7 h to Power-off from 12.2 V (98.9-103.0 min; Low 76, brownout 119), EXTRAPOLATED; ~~2.0 h (12.6 V generic)~~ superseded 2026-12-01 | recorded; power-off-before-UPS not tested |
 
 ## Runs
 

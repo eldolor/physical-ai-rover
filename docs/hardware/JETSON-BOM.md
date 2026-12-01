@@ -291,7 +291,8 @@ The full table, with ASINs and the retailers swept, is in the archive copy.
     asked above), a matched set, an authorized seller.
   * Decide after a full-charge drain under a real search.
   * Details: `3.137-battery-ladder.md`, E run 1. That run measured
-    ~78 min from 11.66 V to 10.0 V parked, and ~2 h from full (EXTRAPOLATED).
+    ~78 min from 11.66 V to 10.0 V parked, and ~1.7 h from the pack's
+    12.2 V full (EXTRAPOLATED; recalibrated 2026-12-01).
 - **Waking the UPS.** It stays off after the cells go in until the charger
   is plugged in; then the power button works.
 - **Reading the pack.** Once the Jetson is connected, the pack voltage is
