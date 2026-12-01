@@ -191,7 +191,8 @@ def stop_distance_cm(v_m_s: float) -> float:
 # would turn before the next vet, would come within
 # `PIVOT_MARGIN_CM` of a scan return AND that direction closes on it --
 # turning AWAY is never refused, which is what lets a robot pinned against
-# furniture free itself (R2b's "pivot away from a wall").
+# furniture free itself (R2b's "pivot away from a wall"). With no usable scan
+# on a body that expects one, every turn is refused (3.274): nothing sees it.
 # 1.2 when 3.19 set it, with the lidar at the centre (closest pivot then
 # 1.02 cm). 3.27 put the lidar 4 cm ahead, so the REAR corners are read from
 # ~4 cm farther and adjacent 1-degree beams land ~0.07 cm further apart
@@ -1156,8 +1157,9 @@ class SafetyController:
         before its lidar driver lands, which until now reversed blind. A
         body with no wheels to read (a phone walk, a replay, a test double)
         keeps the old answer, `(None, "no_rear_sensor")`: its REVERSE moves
-        nothing, or moves a person who can see. Turns stay allowed blind --
-        they are how a robot turns away from something."""
+        nothing, or moves a person who can see. Turns were allowed blind until
+        3.274; on a body that expects a scan they are now refused too
+        (`pivot_blocked()`)."""
         scan = self._scan()
         if self._blind(scan):
             return 0.0, "astern_not_observed"
@@ -1549,7 +1551,8 @@ class SafetyController:
         points into no more than `required_clearance_cm()` (3.44) of clearance (ahead from
         `forward_clearance()`, behind from `reverse_clearance()`), and
         recomposes. **Rotation is clamped only when it closes on something**
-        (`pivot_blocked()`, 3.19): turning away is always allowed, which is
+        (`pivot_blocked()`, 3.19): turning away is always allowed while the
+        scan is usable (3.274: with an expected scan unusable, no turn is), which is
         the property that lets a robot facing a wall turn away from it. Returns `(left, right, reason)`; `reason` is
         None when nothing was clamped.
 

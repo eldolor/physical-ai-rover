@@ -91,8 +91,8 @@ LINE_UP_LEGS = 4
 # has (COVER_INSET_CM). Without it a leg's line-up swept a corner 2.99 cm
 # outside floor truly covered (criterion 2's bar 2.5); with it the most was
 # 2.3 cm. Tighter cost legs (1.5 cm: 16 of 24 backed out; 1.75: 21; 2.0: 24;
-# 3.256 amendment 1). A turn is still allowed blind (3.218): this binds only
-# the turns the line-up chooses.
+# 3.256 amendment 1). This binds only the turns the line-up chooses; every
+# turn also meets the pivot guard (blind, on a lidar body, refused: 3.274).
 PIVOT_COVER_INSET_CM = COVER_INSET_CM
 LEG_GAIN_CM = 4.0
 
