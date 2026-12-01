@@ -716,6 +716,14 @@ def evidence_mission_run(args):
     from sim.sensors import DistanceSensorModel
     house, x, y, heading, target, job, arm = args[:7]
     veto_rule = args[7] if len(args) > 7 else None
+    edge_arm = args[8] if len(args) > 8 else None
+    if edge_arm is not None:
+        # 3.260.E: the set-aside rule off (before: dev before it) or on. Set
+        # every call: a pool worker runs missions of both arms.
+        import brain.explore as explore_mod
+        if edge_arm not in EDGE_ARMS:
+            raise ValueError(f"edge arm {edge_arm!r}")
+        explore_mod.EDGE_PRESS_S = None if edge_arm == "before" else EDGE_PRESS_ON_S
     world = build_world(house)
     if arm == "walled":
         world.layout = [row.replace(DROP, "#") for row in world.layout]
@@ -773,6 +781,13 @@ def evidence_mission_run(args):
                  "veto_stalls": len(stalls),
                  "veto_stalls_edge": sum(e.get("source") == "drop_edge" for e in stalls),
                  "goals": nav.goal_log}
+    if edge_arm is not None:
+        keep = ("goal_sent", "goal_ended", "edge_set_aside")
+        extra["edge_arm"] = edge_arm
+        extra["events"] = [{k: e[k] for k in ("event", "t", "kind", "goal", "state",
+                                                "edge_press_s", "edge_press_age_s", "press_s")
+                            if k in e}
+                           for e in runner.agent.events if e["event"] in keep]
     return {"house": house, "x": x, "y": y, "heading": heading, "target": target, "job": job,
             "arm": arm, **extra, "outcome": status.get("outcome"),
             "found": status.get("outcome") == "found",
@@ -827,6 +842,68 @@ def veto_verdict(rows):
                     "shadow_goals": sum(g["shadow"] for g in goals),
                     "shadow_then_succeeded": sum(g["shadow"] and g["end"] == "succeeded"
                                                  for g in goals),
+                    "sim_s_mean": round(sum(r["sim_s"] for r in rs) / len(rs), 1),
+                    "capped": sum(r["capped"] for r in rs)}
+    return out
+
+
+EDGE_ARMS = ("before", "after")
+EDGE_PRESS_ON_S = 1.0           # brain/explore.py's EDGE_PRESS_S (3.260.E)
+EDGE_EXEMPT = ("approach", "recall")
+
+
+def edge_places(events, press_s=EDGE_PRESS_ON_S):
+    """3.260.E: from one mission's explore events, the places the rule sets
+    aside (after arm) or would set aside (before arm, the shadow): a goal that
+    ended without succeeding, of a kind the rule covers, with a `drop_edge`
+    press of `press_s` seen within EDGE_RECENT_S of its end. Each as
+    {goal, t, repeats (later goals sent within RETRY_RADIUS_M, any kind but
+    the exempt), reached (later goals there that succeeded)}."""
+    from brain.explore import EDGE_RECENT_S
+    from brain.frontier import RETRY_RADIUS_M
+    near = lambda a, b: math.hypot(a[0] - b[0], a[1] - b[1]) <= RETRY_RADIUS_M  # noqa: E731
+    out = []
+    for i, e in enumerate(events):
+        if (e["event"] != "goal_ended" or e.get("state") == "succeeded"
+                or e.get("kind") in EDGE_EXEMPT or e.get("edge_press_s") is None
+                or e["edge_press_s"] < press_s or e["edge_press_age_s"] > EDGE_RECENT_S):
+            continue
+        if any(near(p["goal"], e["goal"]) for p in out):
+            continue                    # already set aside (or shadowed): one place
+        later = events[i + 1:]
+        out.append({"goal": e["goal"], "t": e["t"], "state": e["state"],
+                    "press_s": e["edge_press_s"],
+                    "repeats": sum(x["event"] == "goal_sent" and x.get("kind") not in EDGE_EXEMPT
+                                   and near(x["goal"], e["goal"]) for x in later),
+                    "reached": sum(x["event"] == "goal_ended" and x.get("state") == "succeeded"
+                                   and near(x["goal"], e["goal"]) for x in later)})
+    return out
+
+
+def edge_verdict(rows):
+    """3.260.E's E2-E4 per house and job, the two arms paired."""
+    out = {}
+    for house in STAIRS_HOUSES:
+        for job in ("find", "survey"):
+            for arm in EDGE_ARMS:
+                rs = [r for r in rows if r["house"] == house and r["job"] == job
+                      and r["edge_arm"] == arm]
+                if not rs:
+                    continue
+                places = [p for r in rs for p in edge_places(r["events"])]
+                out[f"{house} {job} {arm}"] = {
+                    "runs": len(rs), "falls": sum(r["fell"] for r in rs),
+                    "overhang_runs": sum(r["overhang"] > 0 for r in rs),
+                    "found_share": round(sum(r["found"] for r in rs) / len(rs), 3),
+                    "rooms_mean": round(sum(r["rooms"] for r in rs) / len(rs), 2),
+                    "places": len(places),
+                    "places_resent": sum(p["repeats"] > 0 for p in places),
+                    "repeat_sends": sum(p["repeats"] for p in places),
+                    "places_reached_later": sum(p["reached"] > 0 for p in places),
+                    "edge_set_asides": sum(e["event"] == "edge_set_aside"
+                                           for r in rs for e in r["events"]),
+                    "goals": sum(e["event"] == "goal_sent" for r in rs for e in r["events"]),
+                    "edge_refusals": sum(r["edge_refusals"] for r in rs),
                     "sim_s_mean": round(sum(r["sim_s"] for r in rs) / len(rs), 1),
                     "capped": sum(r["capped"] for r in rs)}
     return out
@@ -889,6 +966,12 @@ def main(argv):
                 for st in mission_starts(house, n) for job in ("find", "survey")
                 for rule in VETO_RULES]
         fn, verdict = evidence_mission_run, veto_verdict
+    elif what == "edge-missions":            # 3.260.E: E2-E4, the set-aside rule off / on
+        args = [(house,) + st + (job, "zones", "3.260.D", arm)
+                for house in STAIRS_HOUSES
+                for st in mission_starts(house, n) for job in ("find", "survey")
+                for arm in EDGE_ARMS]
+        fn, verdict = evidence_mission_run, edge_verdict
     elif what in ("flat", "evidence-flat"):
         args = flat_args(n, mode="evidence" if what == "evidence-flat" else None)
         fn, verdict = flat_run, flat_verdict

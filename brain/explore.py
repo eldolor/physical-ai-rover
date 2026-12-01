@@ -127,6 +127,16 @@ VETO_STALL_S = 3.0
 # refusal, so at least 1 s after its start; with age_s counted, a poll's
 # jitter is the request's latency (reviews).
 VETO_RESTART_S = 0.75
+# 3.260.E: a goal that ends without succeeding while the robot server reports
+# nav2 pressing a CONFIRMED drop edge (`vetoed` with source `drop_edge`, a run
+# at least EDGE_PRESS_S long, last seen within EDGE_RECENT_S of the end) has
+# its place dropped at once: the edge is sticky and nav2 already plans with
+# the keepout discs, so a retry is spent on a known answer (3.249.C sent one
+# frontier three times to the same lip). None turns the rule off (the sweep's
+# before arm). Not for a sighted or remembered target (approach, recall).
+EDGE_PRESS_S: Optional[float] = 1.0
+EDGE_RECENT_S = 2.0
+EDGE_SOURCE = "drop_edge"
 # 3.85: the escape's FORWARD is queued only with this much to gain.
 FORWARD_GAIN_CM = 5.0
 # Escapes tried before a search may conclude, while boxed in.
@@ -826,6 +836,7 @@ class ExploreAgent(MissionAgent):
         # twists right now (absent when it is not, or from an older server).
         vetoed = reply.get("vetoed")
         self._goal["vetoed"] = vetoed if isinstance(vetoed, dict) else None
+        self._note_edge_press(self._goal["vetoed"])
         # 3.76 round 7: a goal with no house position (RosWorld's
         # `unanchored`) is never the mission's own -- its goals are sent on
         # an anchored session whose anchor never changes -- so it is treated
@@ -2531,6 +2542,36 @@ class ExploreAgent(MissionAgent):
             self._goal["room"] = name
         return out
 
+    def _note_edge_press(self, v: Optional[dict]) -> None:
+        """3.260.E: keep the goal's latest `drop_edge` press (its `for_s`
+        and when it was seen), which outlives the poll that ends the goal: a
+        terminal reply carries no `vetoed`. An unreadable `for_s` keeps none."""
+        if not v or v.get("source") != EDGE_SOURCE:
+            return
+        try:
+            for_s = float(v["for_s"])
+        except (KeyError, TypeError, ValueError):
+            return
+        if math.isfinite(for_s):
+            self._goal["edge_press"] = (for_s, self.clock())
+
+    def _edge_set_aside(self, g: dict, state: str, now: float) -> bool:
+        """3.260.E: did this unsuccessful goal end pressing a confirmed drop
+        edge (EDGE_PRESS_S long, seen within EDGE_RECENT_S)? If so its place
+        is dropped for good. A sighted or remembered target keeps 3.85's
+        rules: a find is worth its three tries."""
+        press = g.get("edge_press")
+        if (EDGE_PRESS_S is None or press is None or state == "succeeded"
+                or g["kind"] == "approach" or g.get("recall")
+                or press[0] < EDGE_PRESS_S or now - press[1] > EDGE_RECENT_S):
+            return False
+        place = (g["x_m"], g["y_m"])
+        while not self.retry.dropped(*place):
+            self.retry.fail(place[0], place[1], now, known=self._known_at)
+        self._event("edge_set_aside", goal=[round(place[0], 2), round(place[1], 2)],
+                    kind=g["kind"], state=state, press_s=round(press[0], 2))
+        return True
+
     def _vetoed_stall(self, pose: dict, now: float) -> bool:
         """3.245: the robot server has been refusing nav2's twists for
         VETO_STALL_S (one unbroken run, counted from no earlier than this
@@ -2736,9 +2777,12 @@ class ExploreAgent(MissionAgent):
         pose = self._pose()
         moved = (round(math.hypot(pose["x_m"] - g["from"][0], pose["y_m"] - g["from"][1]), 2)
                  if g.get("from") and pose.get("usable") else None)
+        press = g.get("edge_press")
         self._event("goal_ended", pose=pose, kind=g["kind"], state=state,
                     goal=[round(g["x_m"], 2), round(g["y_m"], 2)],
-                    seconds=round(now - g["sent_at"], 1), moved_m=moved)
+                    seconds=round(now - g["sent_at"], 1), moved_m=moved,
+                    **({"edge_press_s": round(press[0], 2),
+                        "edge_press_age_s": round(now - press[1], 2)} if press else {}))
         if g.get("look_at"):
             # Looked for or not, a patch is visited once: an unseen corner
             # the camera cannot get a line to must not loop the search.
@@ -2788,6 +2832,7 @@ class ExploreAgent(MissionAgent):
             return
         target = g.get("target") or (g["x_m"], g["y_m"])
         self.goals_failed += 1
+        self._edge_set_aside(g, state, now)
         # 3.85 at merge: with 3.80.G's close-in (perception sightings), an
         # approach stalled with the robot already in the band is a plain
         # failure (one retry failure), as its timeout was before the stall

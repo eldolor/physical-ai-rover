@@ -1,0 +1,213 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (C) 2026 Anshu Gaind
+"""
+tests/test_drop_aside_3260e.py -- 3.260.E: a place whose goal ends pressing a
+confirmed drop edge is set aside at once
+(`docs/plans/ros-alignment/3.260-nav2-cancel-on-drop.md`, 3.260.E).
+
+E1: explore drops the place of a goal that ends `stalled` or `aborted` while
+the robot server's `vetoed` names `drop_edge` (a press of EDGE_PRESS_S, seen
+within EDGE_RECENT_S), and sends nothing near it again -- 3.249.C sent one
+frontier three times to the same lip. E1b: an approach, a press that ended
+earlier, a short one, another source, and a goal that succeeded keep
+3.83/3.85's rules exactly. E2-E4 are the paired sweep's
+(`test_e_sweep_record`, pinned from `evaluations/nav2-cancel-3260/edge-aside.json`).
+"""
+import json
+import math
+from pathlib import Path
+
+import pytest
+
+import brain.explore as explore_mod
+from brain.explore import EDGE_PRESS_S, EDGE_RECENT_S, ExploreAgent  # noqa: F401 (E1b: 0.8 s < 1.0)
+from brain.frontier import RETRY_RADIUS_M
+from brain.memory import MissionMemory
+from sim.maps import build_world
+from sim.mock_robot import MockRobot
+from sim.mock_world import MockWorld
+from tests.test_explore import FakeNav
+
+RECORD = Path(__file__).resolve().parent.parent / "evaluations" / "nav2-cancel-3260" / "edge-aside.json"
+
+
+class EdgeNav(FakeNav):
+    """nav2 holding its goal at a lip: each poll is `dt` s; the robot server's
+    `vetoed` names `source` with a run of `press_s` growing from the send (or
+    a fixed `for_s`), until `press_until` s after the send. `end`: "stall"
+    (stay active, explore's 3.245 rule ends it) or "abort" (nav2 aborts after
+    `abort_s`, the terminal reply carrying no `vetoed`, as the server's).
+    `succeed_s`: the goal succeeds then instead."""
+
+    def __init__(self, robot, *, source="drop_edge", dt=0.5, end="stall", abort_s=2.5,
+                 press_until=None, for_s=None, succeed_s=None, only_first=False):
+        super().__init__(robot)
+        self.source, self.dt, self.end, self.abort_s = source, dt, end, abort_s
+        self.press_until, self.for_s, self.succeed_s = press_until, for_s, succeed_s
+        self.only_first = only_first
+        self.sent_at = None
+        self.sends = []
+
+    def set_goal(self, x_m, y_m):
+        self.sent_at = self.grid.sim_time
+        self.sends.append((x_m, y_m))
+        return super().set_goal(x_m, y_m)
+
+    def get_goal(self):
+        self.calls.append(("get",))
+        self.robot.pass_time(self.dt)
+        reply = {"goal": self.goal, "plan": []}
+        if not (self.goal and self.goal.get("state") == "active"):
+            return reply
+        since = self.grid.sim_time - self.sent_at
+        if self.only_first and len(self.sends) > 1:
+            self.goal["state"] = "succeeded"
+            return reply
+        if self.succeed_s is not None and since >= self.succeed_s:
+            self.goal["state"] = "succeeded"
+            return reply
+        if self.end == "abort" and since >= self.abort_s:
+            self.goal["state"] = "aborted"
+            return reply
+        if self.press_until is None or since <= self.press_until:
+            for_s = self.for_s if self.for_s is not None else since
+            reply["vetoed"] = {"for_s": round(for_s, 2), "age_s": 0.05,
+                               "n": int(for_s * 20) + 1, "source": self.source}
+        return reply
+
+
+def _agent(**nav_kw):
+    grid = build_world("scaled_house")
+    robot = MockRobot(grid, render=False)
+    nav = EdgeNav(robot, **nav_kw)
+    agent = ExploreAgent(robot, MissionMemory(mission="m", target_object="purple elephant"),
+                         navigator=nav, clock=lambda: grid.sim_time, world=MockWorld(grid))
+    return grid, nav, agent
+
+
+def _run(grid, agent, sim_s=150.0, ticks=400):
+    t0, n = grid.sim_time, 0
+    while grid.sim_time - t0 < sim_s and n < ticks:
+        if agent.step().action == "STOP":
+            break
+        n += 1
+    return agent
+
+
+def _near(a, b):
+    return math.hypot(a[0] - b[0], a[1] - b[1]) <= RETRY_RADIUS_M
+
+
+def _first_and_repeats(nav):
+    first = nav.sends[0]
+    return first, [s for s in nav.sends[1:] if _near(s, first)]
+
+
+def _asides(agent):
+    return [e for e in agent.events if e["event"] == "edge_set_aside"]
+
+
+# ---------- E1 ----------
+
+@pytest.mark.parametrize("end", ["stall", "abort"])
+def test_e1_a_goal_ending_at_a_drop_edge_sets_its_place_aside_for_good(end):
+    """3.249.C's sequence: the frontier ends pressed at the lip, is dropped,
+    and nothing within RETRY_RADIUS_M of it is sent again -- through the
+    cooldown and past it -- though the map still holds it."""
+    grid, nav, agent = _agent(end=end, only_first=True)
+    _run(grid, agent)
+    first, repeats = _first_and_repeats(nav)
+    asides = _asides(agent)
+    assert asides and asides[0]["goal"] == [round(first[0], 2), round(first[1], 2)], agent.events[:6]
+    assert asides[0]["press_s"] >= EDGE_PRESS_S
+    assert agent.retry.dropped(*first)
+    assert len(nav.sends) > 3, nav.sends               # it went on choosing
+    assert repeats == [], (first, nav.sends)
+    ended = [e for e in agent.events if e["event"] == "goal_ended"][0]
+    assert ended["state"] == ("stalled" if end == "stall" else "aborted")
+    assert ended["edge_press_s"] >= EDGE_PRESS_S and ended["edge_press_age_s"] <= EDGE_RECENT_S
+
+
+def test_e1_red_first_without_the_rule_the_place_is_sent_again(monkeypatch):
+    """The same run with the rule off (dev before 3.260.E): the place comes
+    back after its cooldown -- what E1 removes."""
+    monkeypatch.setattr(explore_mod, "EDGE_PRESS_S", None)
+    grid, nav, agent = _agent(end="stall", only_first=True)
+    _run(grid, agent)
+    first, repeats = _first_and_repeats(nav)
+    assert not _asides(agent)
+    assert repeats, nav.sends
+
+
+# ---------- E1b ----------
+
+def _kept(nav_kw, approach=False):
+    grid, nav, agent = _agent(**nav_kw)
+    if approach:
+        # A sighted target's approach: sent by the agent's own route.
+        agent._send_approach(2.0, 2.0, grid.sim_time, {})
+        assert agent._goal and agent._goal["kind"] == "approach"
+        t0 = grid.sim_time
+        while agent._goal is not None and grid.sim_time - t0 < 30:
+            agent.step()
+    else:
+        assert agent.step().action == "GOAL"
+        t0 = grid.sim_time
+        while agent._goal is not None and grid.sim_time - t0 < 30:
+            agent.step()
+    return agent, nav
+
+
+@pytest.mark.parametrize("nav_kw", [
+    {"source": "depth_grid"}, {"source": "drop_seen"}, {"source": "drop_unseen"},
+    {"source": "scan_footprint"},
+    {"end": "abort", "abort_s": 6.0, "press_until": 3.0},           # pressed, then not for 3 s
+    {"end": "abort", "for_s": 0.8},                                  # a brush, not a press
+    {"succeed_s": 2.0},                                             # reached
+], ids=["depth_grid", "drop_seen", "drop_unseen", "scan_footprint", "press_ended",
+        "short", "succeeded"])
+def test_e1b_other_ends_keep_the_retry_rule(nav_kw):
+    agent, nav = _kept(nav_kw)
+    assert not _asides(agent), agent.events
+    assert not agent.retry.dropped(*nav.sends[0])
+
+
+def test_e1b_an_approach_at_the_edge_keeps_its_three_tries():
+    agent, nav = _kept({"end": "abort"}, approach=True)
+    ended = [e for e in agent.events if e["event"] == "goal_ended"]
+    assert ended and ended[0]["kind"] == "approach" and ended[0]["edge_press_s"] >= EDGE_PRESS_S
+    assert not _asides(agent)
+    assert not agent.retry.dropped(*nav.sends[0])
+
+
+def test_e1b_a_bad_for_s_keeps_no_press():
+    grid, nav, agent = _agent(end="abort")
+    assert agent.step().action == "GOAL"
+    agent._note_edge_press({"source": "drop_edge", "for_s": "soon"})
+    agent._note_edge_press({"source": "drop_edge", "for_s": float("nan")})
+    agent._note_edge_press({"source": "drop_edge"})
+    assert "edge_press" not in agent._goal
+
+
+# ---------- E2-E4: the paired sweep's record ----------
+
+def test_e_sweep_record():
+    """Pinned from `python -m tests.drop_sweep edge-missions
+    evaluations/nav2-cancel-3260/edge-aside.json 20 4`; skips until it exists."""
+    if not RECORD.exists():
+        pytest.skip("the 3.260.E sweep has not been recorded")
+    rec = json.loads(RECORD.read_text())
+    s = rec["summary"]
+    assert rec["what"] == "edge-missions" and rec["n"] == 20
+    for house in ("scaled_house_stairs", "home_first_floor_stairs"):
+        for job in ("find", "survey"):
+            b, a = s[f"{house} {job} before"], s[f"{house} {job} after"]
+            assert a["runs"] == b["runs"] == 20
+            assert a["repeat_sends"] == 0, (house, job, a)                   # E2
+            assert a["falls"] == b["falls"] == 0                             # E4
+            assert a["overhang_runs"] == b["overhang_runs"] == 0
+            assert a["capped"] <= b["capped"]
+    pinned = rec["pinned"]
+    assert pinned == {k: s_ for k, s_ in pinned.items()}
+    for key, value in pinned.items():
+        assert rec["judge"][key] == value, key
