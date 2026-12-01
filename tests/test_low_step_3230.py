@@ -217,3 +217,40 @@ def test_a_turn_then_a_fast_push_is_no_crossing():
         r.advance(0.05)
     _push(r, 0.30, 2.0)
     assert r.step_crossings == 0 and w.x > 7.0
+
+
+# ---------------- B4: the "before" on B's model ----------------
+
+def _b4_row(house, seed, name="b4-steps-inf.json"):
+    return next(r for r in _load(name)["rows"] if r["house"] == house and r["seed"] == seed)
+
+
+def test_b4_recorded_failed_and_why():
+    # B4's bars against A's run (held-baseline.json): FAILED on the two time
+    # totals, met on the felt marks and the floor; the turns-held arm gives
+    # A's numbers back, so the gap is B2's turn rule alone.
+    a = _load("held-baseline.json")["verdict"]
+    b4 = _load("b4-steps-inf.json")["verdict"]
+    diag = _load("b4-diag-turns-held.json")["verdict"]
+    assert b4["episode_s_total"] == 2911.5 and b4["hold_s_total"] == 2346.5
+    assert abs(b4["episode_s_total"] / a["episode_s_total"] - 1) > 0.05        # FAILED
+    assert abs(b4["hold_s_total"] / a["hold_s_total"] - 1) > 0.05              # FAILED
+    assert b4["felt_events"] == 0                                               # met
+    assert abs(b4["free_m2_mean"] / a["free_m2_mean"] - 1) <= 0.05              # met
+    for k in ("episode_s_total", "hold_s_total"):
+        assert abs(diag[k] / a[k] - 1) < 0.001
+    assert diag["episodes"] == a["episodes"] and diag["returns"] == a["returns"]
+
+
+@pytest.mark.parametrize("house,seed", [("scaled_house", 11), ("scaled_house", 4)])
+def test_b4_two_seeded_missions_repeat(house, seed, monkeypatch):
+    monkeypatch.setenv("SIM_FLOOR_BAND", "0")      # mission() sets it; restored after
+    monkeypatch.delenv("SIM_LOW_STEP", raising=False)
+    monkeypatch.syspath_prepend(EVAL)
+    import held_baseline
+    rec = _b4_row(house, seed)
+    row = held_baseline.mission((rec["house"], rec["x"], rec["y"], rec["heading"], rec["seed"],
+                                 math.inf))
+    for k in ("episodes", "episode_s", "hold_s", "returns", "felt_events", "free_m2",
+              "goals_reached", "ticks"):
+        assert row[k] == rec[k], k
