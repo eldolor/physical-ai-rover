@@ -264,7 +264,7 @@ def test_a_sigterm_stops_the_wheels_at_once_and_reaches_uvicorns_handler(
     _run_lifespan(app, body)
     assert out["stopped"] and out["wheels"] == (0.0, 0.0), out
     assert out["seen"] == [signal.SIGTERM], out          # uvicorn's handler still ran
-    assert out["battery"]["by"] == server.DRIVER_SHUTDOWN, out
+    assert out["battery"] is None, out      # a restart is no person's Shut down
     # Named as the server's, not "server-shutdown pressed Stop".
     assert "shutting down" in out["why"]["detail"], out["why"]
     # Put back as found once the lifespan ends.
@@ -422,8 +422,8 @@ def test_a_persons_shut_down_inside_the_signals_window_is_the_signals(
         monkeypatch, stand_in_handlers):
     """Both reviews raised it; the fix that started a power-off there was
     worse (the body closed under it, the process exit cutting it part-way).
-    So a Shut down in the window answers `started: false` and names the
-    server's own shutdown, which the phone shows."""
+    So a Shut down in the window is refused 409 `server_restarting`: the
+    twin shows a refusal and clears its banner, never a shutdown underway."""
     import signal
     built = _keep_robot(monkeypatch)
     app = server.create_app()
@@ -434,11 +434,17 @@ def test_a_persons_shut_down_inside_the_signals_window_is_the_signals(
         stops = robot.stop_count
         signal.raise_signal(signal.SIGTERM)
         assert _within(lambda: robot.stop_count > stops)
-        out["r"] = client.post("/power/shutdown", headers={"x-driver": "twin-dpad"}).json()
+        r = client.post("/power/shutdown", headers={"x-driver": "twin-dpad"})
+        out["r"] = (r.status_code, r.json())
 
     _run_lifespan(app, body)
-    assert out["r"]["started"] is False, out
-    assert out["r"]["request"]["by"] == server.DRIVER_SHUTDOWN, out
+    assert out["r"][0] == 409, out
+    assert out["r"][1]["detail"].startswith("server_restarting"), out
+
+
+def _shutdown_done(app):
+    steps = TestClient(app).get("/battery").json()["ladder"]["shutdown"]   # no lifespan
+    return any(st["step"] == "poweroff" for st in steps)
 
 
 def test_a_running_power_off_keeps_the_body_open(monkeypatch):
@@ -465,6 +471,8 @@ def test_a_running_power_off_keeps_the_body_open(monkeypatch):
             assert syncing.wait(5.0)
     finally:
         gate.set()
+    # The power-off thread ends before the next test runs.
+    assert _within(lambda: _shutdown_done(app), 5.0)
     assert closed == []
 
 

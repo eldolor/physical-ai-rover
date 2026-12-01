@@ -1439,9 +1439,11 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
                 "request": shutdown_request()}
 
     def shutdown_request() -> Optional[dict]:
-        """3.170: a person's shutdown as the phone reads it, or None."""
+        """3.170: a person's shutdown as the phone reads it, or None. The
+        server's own shutdown signal's (3.268) is none: a restart is no
+        Shut down, and a phone must not show one."""
         asked = batt["requested"]
-        if asked is None:
+        if asked is None or asked["by"] == DRIVER_SHUTDOWN:
             return None
         ran = next((s for s in batt["shutdown"] if s["step"] == "poweroff"), None)
         if ran is None:
@@ -1571,15 +1573,15 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
         one); under `drive: ros` it is the wrapped body's.
 
         Before `close()` (reviews): the writers that may still be running are
-        waited for, each up to SHUTDOWN_DRAIN_S, by taking their lock and
-        keeping it, so none starts again against a closed body --
-        `motion_lock` (a direct verb or pan, which ends on the stop; a
-        `/wheels` write; the wheel loop cannot run while this does) and
-        `battery_lock` (a poll, whose CHECK writes a stop). Under uvicorn the
-        requests are drained before the lifespan's shutdown; a `/stop` in
+        waited for, within SHUTDOWN_DRAIN_S in all: a body verb counted in
+        `body_verbs` (under `drive: ros` it holds no lock), then `motion_lock`
+        (a direct verb or pan, which ends on the stop; a `/wheels` write; the
+        wheel loop cannot run while this does) and `battery_lock` (a poll,
+        whose CHECK writes a stop), both held across `close()`. Under uvicorn
+        the requests are drained before the lifespan's shutdown; a `/stop` in
         flight in an app stopped in process is not waited for. A power-off
-        running (3.137/3.170) keeps the body open: it stops the wheels itself,
-        and the process exit closes it."""
+        asked for or running (3.137/3.170) keeps the body open: it stops the
+        wheels itself, and the process exit closes it."""
         try:
             robot.stop()
             logger.info("shutdown: the wheels commanded to stop")
@@ -1596,17 +1598,35 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
             logger.warning("shutdown: the signal's stop still running -- the body is "
                            "left for the process exit to close")
             return
-        if batt["poweroff_calls"] and not batt["shutdown_done"].is_set():
+        asked = batt["requested"]
+        poweroff_asked = (ladder.level == POWEROFF or batt["poweroff_calls"]
+                          or (asked is not None and asked["by"] != DRIVER_SHUTDOWN))
+        if poweroff_asked and not batt["shutdown_done"].is_set():
+            # Asked for, begun or running: its thread may not have taken
+            # `poweroff_calls` yet (review).
             logger.warning("shutdown: a power-off is running -- the body is left open")
             return
-        if not motion_lock.acquire(timeout=SHUTDOWN_DRAIN_S):
-            logger.warning("shutdown: a verb still holding the motion lock at close")
-        if not battery_lock.acquire(timeout=SHUTDOWN_DRAIN_S):
+        deadline = time.monotonic() + SHUTDOWN_DRAIN_S
+        # A body verb under `drive: ros` holds no motion_lock: counted instead.
+        while batt["body_verbs"] and time.monotonic() < deadline:
+            time.sleep(0.01)
+        held_motion = motion_lock.acquire(timeout=max(0.0, deadline - time.monotonic()))
+        held_battery = battery_lock.acquire(timeout=max(0.0, deadline - time.monotonic()))
+        if batt["body_verbs"] or not held_motion:
+            logger.warning("shutdown: a verb still running at close")
+        if not held_battery:
             logger.warning("shutdown: a battery poll still running at close")
         try:
             close()
         except Exception:  # noqa: BLE001 -- shutdown goes on
             logger.exception("shutdown: closing the body failed")
+        finally:
+            # Released, so nothing waits on them for ever (an app reused in
+            # process); the loops are cancelled next, and uvicorn has
+            # stopped taking requests.
+            for lock, held in ((motion_lock, held_motion), (battery_lock, held_battery)):
+                if held:
+                    lock.release()
 
     def signal_stop(signum: int) -> None:
         """3.268: the stop a shutdown signal commands, AT the signal -- 3.170's
@@ -2466,10 +2486,13 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
         if driver_priority(driver) != DRIVER_MANUAL:
             raise HTTPException(status_code=403, detail="shutdown_not_a_person: only a person may ask")
         with poweroff_lock:
-            # 3.268: in a shutdown signal's window this is the signal's own
-            # request: `started: false`, `request.by: server-shutdown` -- the
-            # server is exiting, and a power-off begun now would be cut off
-            # (or have its body closed under it) part-way.
+            # 3.268: in a shutdown signal's window the server is exiting; a
+            # power-off begun now would be cut off part-way. Refused by name
+            # (the twin shows a 4xx and clears its banner; review).
+            if batt["requested"] is not None and batt["requested"]["by"] == DRIVER_SHUTDOWN:
+                raise HTTPException(status_code=409, detail=(
+                    "server_restarting: the robot server is shutting down -- ask again "
+                    "once it is back"))
             first = batt["requested"] is None
             if first:
                 # Before the Stop: nothing a person sends may move after it.

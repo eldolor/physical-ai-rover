@@ -337,7 +337,8 @@ def sigterm_drill(runs: int = 20, log_path: str = None, sim_map: str = "starter_
     valid = [r for r in results if r.get("valid")]
     lat = sorted(r["latency_ms"] for r in valid)
     summary = {
-        "runs": runs, "valid": len(valid),
+        "runs": runs, "attempted": len(results), "stopped_early": len(results) < runs,
+        "valid": len(valid),
         "max_ms": lat[-1] if lat else None,
         "median_ms": lat[len(lat) // 2] if lat else None,
         "min_ms": lat[0] if lat else None,

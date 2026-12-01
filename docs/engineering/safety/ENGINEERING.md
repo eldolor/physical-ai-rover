@@ -148,8 +148,9 @@ shutdown at the signal, minus the power-off. `batt["requested"]` is set (by
   and ROS's commands answer `shutting_down` (ROS's posts are zeroed), the brain's are refused
   by the Stop's latch, and `POST /stop` answers.
 * `last_stop_reason`'s detail names the server's shutdown, not a person's press.
-* `/battery`'s `ladder.request` reads `{by: "server-shutdown", phase: "stopping", ...}` for
-  that window.
+* `/battery`'s `ladder.request` stays null: a restart is not a person's Shut down, and a
+  phone must not show one. A person's `POST /power/shutdown` in that window is a 409
+  `server_restarting`.
 * The lifespan then stops and closes the body again. The mechanism is in
   [control-api engineering](../control-api/ENGINEERING.md), "Shutdown".
 
