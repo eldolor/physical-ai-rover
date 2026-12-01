@@ -649,15 +649,21 @@ def test_the_brain_reads_scan_expected_from_the_robot_server():
     assert bot.scan_expected() is False and bot.scan_expected() is False
     assert calls == ["/health"]
 
+    calls = []
     bot = RemoteRobot("http://robot")
-    bot._request = lambda m, p, json=None: {}
-    assert bot.scan_expected() is True
+    bot._request = lambda m, p, json=None: calls.append(p) or {}
+    assert bot.scan_expected() is True and bot.scan_expected() is True
+    assert calls == ["/health"]               # an older server's silence is kept too
 
     def down(m, p, json=None):
+        calls.append(p)
         raise RuntimeError("no server")
 
+    calls = []
     bot = RemoteRobot("http://robot")
     bot._request = down
-    assert bot.scan_expected() is True
+    assert bot.scan_expected() is True and bot.scan_expected() is True
+    assert calls == ["/health"]               # not asked again on every vet ...
     bot._request = lambda m, p, json=None: {"scan_expected": False}
-    assert bot.scan_expected() is False       # a failed read is asked again
+    bot._scan_expected_retry_at = 0.0         # ... but after SCAN_EXPECTED_RETRY_S
+    assert bot.scan_expected() is False

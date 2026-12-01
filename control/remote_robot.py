@@ -59,6 +59,9 @@ DEFAULT_TIMEOUT_S = 10.0
 # that needs all 20 s can still land after it.
 MISSION_CLOSE_RETRY_S = 20.0
 MISSION_CLOSE_EVERY_S = 2.0
+# 3.274: a failed read of /health's scan_expected is asked again after this, not
+# on every blind vet (review); the answer meanwhile is True (refuse more).
+SCAN_EXPECTED_RETRY_S = 5.0
 
 # Phase M4. Every command names its driver so `robot/server.py` can apply a
 # decided priority order rather than letting the last writer win. "brain" is
@@ -186,6 +189,7 @@ class RemoteRobot(RobotInterface):
         # when the world is served by the same robot server.
         self.link = LinkHealth()
         self._scan_expected: Optional[bool] = None    # 3.274: the server's, once read
+        self._scan_expected_retry_at = 0.0
 
     # ---------- driving ----------
 
@@ -311,19 +315,26 @@ class RemoteRobot(RobotInterface):
         `scan_expected`), so the brain's own controller refuses a blind turn
         exactly when the server would. True when it cannot be read or the
         server does not say (an older one): the brain's controller then
-        refuses more, never less. A read answer is kept (a body does not
-        change while its server runs); a failed one is asked again."""
+        refuses more, never less. An answer the server gave -- or did not
+        give, from a server too old to know -- is kept (a body does not
+        change while its server runs); a failed read is asked again only
+        after `SCAN_EXPECTED_RETRY_S` (review: not on every blind vet)."""
         if self._scan_expected is not None:
             return self._scan_expected
+        now = time.monotonic()
+        if now < self._scan_expected_retry_at:
+            return True
         try:
             said = self._request("GET", "/health").get("scan_expected")
         except Exception as e:  # noqa: BLE001 -- unreadable: expected, the conservative answer
+            self._scan_expected_retry_at = now + SCAN_EXPECTED_RETRY_S
             logger.info("scan_expected unreadable (%s): the brain treats the body as having a lidar", e)
             return True
-        if isinstance(said, bool):
-            self._scan_expected = said
-            return said
-        return True
+        self._scan_expected = said if isinstance(said, bool) else True
+        if not isinstance(said, bool):
+            logger.warning("the robot server does not say scan_expected (older than 3.274): "
+                           "the brain treats the body as having a lidar, so blind turns are refused")
+        return self._scan_expected
 
     # ---------- camera pan ----------
 
