@@ -218,6 +218,8 @@ working days for one session.
 
 #### Y3: Config single-source and parity
 
+**Done 2026-12-01 as section 3.273:** criteria a-c met. The yaml `brain:` block is full and equal to `DEFAULTS` but for `tick_interval_s` (0.25 runs; listed with its reason); 121 variables in a generated `docs/guides/ENV.md`; `""` is unset but for seven named exceptions. `brain.tick_timeout_s` and the brain's `server.allowed_origins` parse stay two definitions, pinned equal (one would make `control/` import `config/`). `ros-alignment/3.273-y3-config-parity.md`.
+
 * **Findings:** C2, C5.
 * **Change:**
   * Resolve `brain.tick_interval_s` (0.25 in yaml, 0.0 in code).
