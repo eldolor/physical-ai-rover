@@ -2144,10 +2144,18 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
             if driver == DRIVER_ROS and (ros_battery_hold() if by_velocity
                                          else battery_refusal(driver, record=False)):
                 req = WheelsRequest(left_rad_s=0.0, right_rad_s=0.0)   # 3.137, at execution
-            left, right, reason = safety.vet_wheel_velocity(req.left_rad_s, req.right_rad_s)
-            if left or right:
-                mark_moving()
             try:
+                try:
+                    left, right, reason = safety.vet_wheel_velocity(req.left_rad_s,
+                                                                    req.right_rad_s)
+                except WheelFeedbackLost:
+                    # 3.265: refused unvetted -- and the wheels commanded to
+                    # zero, which a body with no motors refuses in turn
+                    # (`unsupported`, as before).
+                    robot.set_wheel_velocity(0.0, 0.0)
+                    raise
+                if left or right:
+                    mark_moving()
                 robot.set_wheel_velocity(left, right)
                 if not by_velocity and getattr(robot, "stop_count", 0) != stops0:
                     robot.set_wheel_velocity(0.0, 0.0)

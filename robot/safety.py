@@ -1571,6 +1571,16 @@ class SafetyController:
         """
         wheels = self.robot.get_wheel_state()
         if not wheels.get("usable"):
+            # 3.265 (Y1): no wheel state, no vet -- so no motion. A body that
+            # is `awaiting_feedback` has wheels it cannot measure yet and
+            # refuses motion itself (3.34, with its own reason); one that is
+            # not cannot be vetted at all, and was driven unvetted. A stop
+            # always passes. Raised, not clamped, so `/wheels` answers
+            # `no_feedback` (or `unsupported` for a body with no motors).
+            if (left_rad_s or right_rad_s) and not wheels.get("awaiting_feedback"):
+                raise WheelFeedbackLost(
+                    f"{type(self.robot).__name__} reports no wheel state, so a wheel "
+                    "velocity cannot be vetted -- refused (3.265)")
             return left_rad_s, right_rad_s, None
         # 3.248: every tick, turns included: a pivot asks no straight
         # clearance, and a turn longer than GAP_S unsampled read as motion
