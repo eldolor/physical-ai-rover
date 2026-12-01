@@ -50,7 +50,8 @@ import time
 from dataclasses import dataclass
 from typing import Callable, List, Optional, Sequence, Tuple
 
-from robot.hardware_robot import open_serial
+from robot.lidar_mount import LIDAR_YAW_DEG  # noqa: F401 -- moved 3.266; kept importable
+from robot.serial_port import open_serial
 from robot.interface import unusable_scan
 
 HEADER = 0x54
@@ -59,12 +60,6 @@ POINTS_PER_PACKET = 12
 PACKET_LEN = 47
 BAUD = 230400
 
-# `[CAD]` -- Waveshare's URDF turns the lidar 90 degrees to the left
-# (3.26/3.27): the lidar's zero faces the robot's left, which is -90 in the
-# body's clockwise-positive frame. A body bearing is the lidar's own angle
-# plus this. Measured on the car by 3.42 criterion 7 (a box dead ahead must
-# read 0 +/- 2 degrees); until then it is the CAD's word.
-LIDAR_YAW_DEG = -90.0
 RANGE_MIN_M = 0.02          # LDROBOT's node: range_min 0.02
 RANGE_MAX_M = 12.0          # the D500's rated range; sim/mock_robot.LIDAR_RANGE_M
 STALE_S = 0.3               # 3.42 criterion 3: no packets this long -> unusable

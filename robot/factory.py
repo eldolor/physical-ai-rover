@@ -379,3 +379,51 @@ def _backend(config: dict) -> RobotInterface:
             raise
 
     raise ValueError(f"Unknown robot mode in config: {mode!r}")
+
+
+class PlainSimHouseSwapper:
+    """3.266 / Y5 (audit L1): the `/sim/house/random` route's sim half, kept
+    here beside the other backend choices so `robot/server.py` imports no
+    `sim.*`. Built only by `plain_sim_house_swapper`."""
+
+    def __init__(self, robot, world_model):
+        self._robot = robot
+        self._world_model = world_model
+
+    @property
+    def current(self):
+        return self._robot.world.map_name
+
+    def pick(self, count: int) -> str:
+        """A random ProcTHOR house among the first `count` usable ones, not
+        the current one."""
+        import random
+        from sim.maps.procthor import usable
+        choices = [f"procthor:val:{i}" for i in usable()[:count]]
+        return random.choice([c for c in choices if c != self.current])
+
+    def build(self, name: str):
+        """The new house's grid, with `SIM_MOVERS` applied. Slow: call it
+        before taking any lock."""
+        from sim.maps import build_movers, build_world
+        grid = build_world(name)
+        movers = os.environ.get("SIM_MOVERS")
+        if movers:
+            for mover in build_movers(name, movers):
+                grid.add_mover(mover)
+        return grid
+
+    def load(self, grid) -> None:
+        self._robot.load_house(grid)
+        self._world_model.load_house(grid)
+
+
+def plain_sim_house_swapper(robot, world_model):
+    """A `PlainSimHouseSwapper` if `robot` and `world_model` are the plain
+    in-process simulator sharing one world, else None."""
+    from sim.mock_robot import MockRobot
+    from sim.mock_world import MockWorld
+    if (type(robot) is MockRobot and isinstance(world_model, MockWorld)
+            and world_model.world is robot.world):
+        return PlainSimHouseSwapper(robot, world_model)
+    return None

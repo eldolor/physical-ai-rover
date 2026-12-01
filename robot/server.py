@@ -3255,27 +3255,18 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
         twin's "Random house" button). A reset, so kept narrow: the plain
         in-process simulator only, never while anyone drives, never a name
         from the caller. Every refusal changes nothing."""
-        from sim.mock_robot import MockRobot
-        from sim.mock_world import MockWorld
-        if not (type(robot) is MockRobot and isinstance(world_model, MockWorld)
-                and world_model.world is robot.world):
+        from robot.factory import plain_sim_house_swapper
+        swapper = plain_sim_house_swapper(robot, world_model)
+        if swapper is None:
             raise HTTPException(status_code=409, detail={
                 "reason": "not_sim",
                 "detail": "only the plain in-process simulator can change house"})
-        import random
-        from sim.maps import build_movers, build_world
-        from sim.maps.procthor import usable
-        current = robot.world.map_name
-        choices = [f"procthor:val:{i}" for i in usable()[:RANDOM_HOUSES]]
-        name = random.choice([c for c in choices if c != current])
+        current = swapper.current
+        name = swapper.pick(RANDOM_HOUSES)
         # Built before the lock (it takes a while); the check and the swap
         # are under it, so no verb, wheel command or wheel-loop tick can
         # land between "nobody drives" and the new house (3.72 review).
-        grid = build_world(name)
-        movers = os.environ.get("SIM_MOVERS")
-        if movers:
-            for mover in build_movers(name, movers):
-                grid.add_mover(mover)
+        grid = swapper.build(name)
         # A short wait, not none: the idle wheel loop takes the lock every
         # 50 ms, and a click landing on its tick is not "moving" (review 3).
         if not motion_lock.acquire(timeout=0.5):
@@ -3294,8 +3285,7 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
                     "reason": "mission",
                     "detail": (f"the brain drove {now - since:.0f} s ago -- a mission may be "
                                f"running; try again once it ends")})
-            robot.load_house(grid)
-            world_model.load_house(grid)
+            swapper.load(grid)
         finally:
             motion_lock.release()
         logger.info("sim house changed: %s -> %s", current, name)

@@ -1,0 +1,152 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (C) 2026 Anshu Gaind
+"""
+tests/test_layering.py
+
+3.266 / Y5 (PLAN-body-agnostic.md): the layering of the core packages,
+enforced by an AST import graph with ONE table of allowed edges.
+
+Every `import` and `from ... import` in robot/, world/, brain/, control/ and
+sim/ is read from the source, TOP-LEVEL AND LAZY (inside a function) alike:
+the factories import lazily on purpose, and a lazy import is exactly where
+`robot/server.py` once reached into `sim.*` unseen (audit L1).
+
+Not duplicated here, referenced:
+  * `rclpy` only in service/slam/   -> tests/test_ros_containment.py (rule 3)
+  * `control/` imports no backend   -> tests/test_brain_server.py   (rule 5)
+
+Run with: pytest tests/test_layering.py -v
+"""
+
+import ast
+from pathlib import Path
+
+REPO_ROOT = Path(__file__).resolve().parent.parent
+PACKAGES = ("robot", "world", "brain", "control", "sim")
+
+# ---------------------------------------------------------------- the table
+# 1. Package edges: src -> the packages it may import. Anything else fails.
+ALLOWED_PACKAGE_EDGES = {
+    "control": {"brain", "robot", "world"},
+    "brain": {"robot", "world"},
+    "robot": {"world"},          # robot/server.py builds the world model
+    "world": set(),
+    "sim": {"robot", "world"},   # the simulator implements the robot's contracts
+}
+
+# 2. Edges that are allowed only from named files (the factories, by design:
+#    they pick a backend, so they are the one place a core package may name sim).
+FILE_ONLY_EDGES = {
+    ("robot", "sim"): {"robot/factory.py"},
+    ("world", "sim"): {"world/factory.py"},
+}
+
+# 3. Driver modules: reached only by the factory (and the simulator's fake of
+#    the same wire protocol), never by another driver or by core code (audit L2).
+DRIVER_MODULES = ("robot.hardware_robot", "robot.lidar_ld19", "robot.ros_drive")
+DRIVER_IMPORTERS = {
+    "robot/factory.py",
+    "sim/fake_lidar.py",   # fakes the D500's wire format: shares its constants
+}
+
+# 4. brain/ -> robot.safety: ALLOWED UNTIL Y8 (PLAN-body-agnostic.md step 8
+#    moves the geometry the brain needs out of robot.safety). The list below
+#    may only shrink. brain/agent.py is the one permanent, named exception
+#    (D-7, decided 2026-12-01): the rule-based agent runs SafetyController
+#    in process.
+SAFETY_MODULE = "robot.safety"
+SAFETY_PERMANENT_EXCEPTION = {"brain/agent.py"}                      # D-7
+SAFETY_ALLOWED_UNTIL_Y8 = {
+    "brain/arrival.py", "brain/dock.py", "brain/explore.py", "brain/felt.py",
+    "brain/hazards.py", "brain/inventory.py",
+    "control/mission_runner.py", "control/remote_robot.py",
+}
+# --------------------------------------------------------------------------
+
+
+def _package(rel: str) -> str:
+    return rel.split("/", 1)[0]
+
+
+def imports_of(source: str, rel: str):
+    """Every import in `source` (nested ones included): (module, lineno, lazy).
+    `from robot import x` also yields `robot.x`, since x may be a module."""
+    tree = ast.parse(source)
+    out = []
+
+    def walk(node, in_func):
+        for child in ast.iter_child_nodes(node):
+            lazy = in_func or isinstance(child, (ast.FunctionDef, ast.AsyncFunctionDef))
+            if isinstance(child, ast.Import):
+                out.extend((a.name, child.lineno, in_func) for a in child.names)
+            elif isinstance(child, ast.ImportFrom) and child.level == 0 and child.module:
+                out.append((child.module, child.lineno, in_func))
+                if child.module in PACKAGES:       # `from robot import x`: x is a module
+                    out.extend((f"{child.module}.{a.name}", child.lineno, in_func)
+                               for a in child.names)
+            walk(child, lazy)
+
+    walk(tree, False)
+    return out
+
+
+def find_violations(sources: dict) -> list:
+    """`sources` maps a repo-relative path to its text. Returns sorted
+    (rel, lineno, module, why) rows."""
+    bad = set()
+    for rel, text in sources.items():
+        src_pkg = _package(rel)
+        for mod, line, _lazy in imports_of(text, rel):
+            dst_pkg = mod.split(".")[0]
+            if dst_pkg in PACKAGES and dst_pkg != src_pkg:
+                if rel in FILE_ONLY_EDGES.get((src_pkg, dst_pkg), ()):
+                    pass
+                elif dst_pkg not in ALLOWED_PACKAGE_EDGES[src_pkg]:
+                    bad.add((rel, line, mod, f"{src_pkg} -> {dst_pkg} is not an allowed edge"))
+            if mod in DRIVER_MODULES and rel not in DRIVER_IMPORTERS \
+                    and rel != mod.replace(".", "/") + ".py":
+                bad.add((rel, line, mod, "a driver module is imported outside the factory"))
+            if (mod == SAFETY_MODULE and src_pkg in ("brain", "control")
+                    and rel not in SAFETY_PERMANENT_EXCEPTION | SAFETY_ALLOWED_UNTIL_Y8):
+                bad.add((rel, line, mod, "robot.safety from brain/control: not on the table"))
+    return sorted(bad)
+
+
+def _sources() -> dict:
+    return {str(p.relative_to(REPO_ROOT)): p.read_text(encoding="utf-8")
+            for pkg in PACKAGES for p in sorted((REPO_ROOT / pkg).rglob("*.py"))}
+
+
+def test_the_core_packages_respect_the_layering():
+    bad = find_violations(_sources())
+    assert not bad, "layering violations (edit the table only with a plan step):\n" + \
+        "\n".join(f"  {r}:{ln} imports {m}: {why}" for r, ln, m, why in bad)
+
+
+def test_lazy_imports_are_checked_as_well_as_top_level():          # criterion (c)
+    lazy = "def f():\n    from sim.mock_robot import MockRobot\n"
+    top = "from sim.mock_robot import MockRobot\n"
+    for text in (lazy, top):
+        rows = find_violations({"robot/server.py": text})
+        assert [r[2] for r in rows] == ["sim.mock_robot"], rows
+    assert find_violations({"robot/factory.py": lazy}) == []       # the factory may
+
+
+def test_driver_to_driver_and_core_to_driver_edges_fail():          # audit L2
+    assert find_violations({"robot/lidar_ld19.py":
+                            "from robot.hardware_robot import open_serial\n"})
+    assert find_violations({"robot/mover_tracker.py":
+                            "from robot.lidar_ld19 import LIDAR_YAW_DEG\n"})
+    assert find_violations({"robot/server.py": "from robot import ros_drive\n"})
+
+
+def test_brain_to_safety_is_a_short_list_with_one_named_exception():   # criterion (b)
+    assert SAFETY_PERMANENT_EXCEPTION == {"brain/agent.py"}            # D-7
+    assert find_violations({"brain/new_thing.py": "from robot.safety import X\n"})
+    assert find_violations({"brain/agent.py": "from robot.safety import X\n"}) == []
+    # Only shrinks: every listed file must still import robot.safety, so a
+    # file that stops needing it must come off the list.
+    src = _sources()
+    for rel in sorted(SAFETY_ALLOWED_UNTIL_Y8 | SAFETY_PERMANENT_EXCEPTION):
+        assert any(m == SAFETY_MODULE for m, _l, _z in imports_of(src[rel], rel)), \
+            f"{rel} no longer imports robot.safety: remove it from the table"

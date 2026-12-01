@@ -34,7 +34,7 @@ ahead of it. Pure Python: about 360 points a scan.
 import math
 from typing import Callable, List, Optional, Sequence, Union
 
-from robot.lidar_ld19 import LIDAR_YAW_DEG
+from robot.lidar_mount import LIDAR_YAW_DEG
 
 LIDAR_X_M = 0.04            # robot.safety.LIDAR_X_M (not imported: safety imports nothing of this)
 MAX_RANGE_M = 6.0           # beyond this a mover is no hazard inside the horizon
