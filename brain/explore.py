@@ -62,6 +62,7 @@ from brain.goal_policy import LinearGoalPolicy
 from brain.goal_policy import features as goal_features
 from brain.goal_policy import goal_context
 from brain.goal_policy import ROOM_FEATURES, ROOM_RES_M, RoomGoalPolicy, hint_matches, room_type
+from brain import felt as felt_mod
 from brain import hazards as hazards_mod
 from brain.memory import MissionMemory
 from robot.interface import VERB_MAX_TAG, ZONE_UNUSABLE, Preempted, RobotInterface
@@ -148,10 +149,12 @@ HAZARD_STEP_DEG = 5.0
 # this far inside the chassis outline is not there (a phantom of the sensor's,
 # or a flat thing the robot is already on): it is never marked, and a live
 # one the chassis covers is dropped. The inset leaves a point at the bumper
-# to the pose's error. The camera's and the band's only: a drop or stairs
-# strip keeps its own rules (`DROP_TTL_S`).
+# to the pose's error. The camera's, the band's and (3.263) a felt mark's
+# only -- the chassis on a felt place is the evidence nothing is there now,
+# the lidar's free never is (its plane passes over a low thing): a drop or
+# stairs strip keeps its own rules (`DROP_TTL_S`).
 SELF_INSET_M = 0.03
-SWEPT_SOURCES = ("camera", "floor_band")
+SWEPT_SOURCES = ("camera", "floor_band", felt_mod.SOURCE)
 HAZARD_STEP_M = 0.02
 VERB_STEP_M = 0.30
 # 3.44: a verb asked this slowly (0-100; 0.03 m/s = robot.safety.CREEP_M_S)
@@ -419,6 +422,17 @@ class ExploreAgent(MissionAgent):
         # hazard (source "drop"); the hazard list is made at the first one.
         self.drops: Optional[hazards_mod.DropConfirm] = None
         self._drop_map = None
+        # 3.263: stuck with the wheels turning (`brain/felt.py`, `explore_felt`):
+        # None is off and nothing below runs. On, a goal whose wheels claim
+        # travel the pose does not show ends `stalled` at once, and one of
+        # explore's own straight moves that slipped is noted; either marks a
+        # hazard (source "felt") where the bumper was held -- the hazard list
+        # is made at the first one.
+        self.felt: Optional[felt_mod.SlipWatch] = None
+        self.felt_marks = 0                # new felt hazards
+        self.felt_events = 0               # verdicts (a mark inside a live one refreshes it)
+        self.felt_resends_refused = 0      # goals not sent across a fresh mark (`_send`)
+        self._felt_goals: list = []        # [goal x, goal y, mark x, mark y, t]: goals that ended felt
         self._drop_failed = False
         self._hazard_map = None
         self._nav_hazard_rev = None
@@ -686,6 +700,7 @@ class ExploreAgent(MissionAgent):
                 self._goal_ended(state or "lost", now)
                 ended = self.last_event
             elif state != "unreadable" and (self._vetoed_stall(pose, now)
+                                            or self._felt_stall()
                                             or self._stalled(pose, now)):
                 self._goal_ended("stalled", now)
                 try:
@@ -883,6 +898,24 @@ class ExploreAgent(MissionAgent):
             if moved != (x_m, y_m):
                 info["moved_from_zone"] = [round(x_m, 2), round(y_m, 2)]
                 x_m, y_m = moved
+        if getattr(self, "_felt_goals", None) and kind != "leave_zone":
+            mark = self._through_felt(x_m, y_m, now)
+            if mark is not None:
+                # 3.263: the goal that ended felt, again, straight across the
+                # fresh mark: not sent. A failure of the place (the retry book
+                # bounds it) -- but never the one that drops it (review): one
+                # failure short of the limit the place only cools again,
+                # uncharged, until the mark is no longer fresh. nav2 and the
+                # reach plan around the mark for any other goal.
+                self.felt_resends_refused += 1
+                if self._felt_charge_ok(x_m, y_m):
+                    self.retry.fail(x_m, y_m, now, known=self._known_at)
+                else:
+                    self._felt_cool(x_m, y_m, now)
+                self.last_event = f"goal not sent ({kind}): straight across a fresh felt obstacle"
+                self._event("goal_through_felt", kind=kind, goal=[round(x_m, 2), round(y_m, 2)],
+                            mark=[round(mark[0], 3), round(mark[1], 3)])
+                return "WAIT", False, self.last_event
         if self._choice_t0 is not None:
             info["choice_ms"] = self._decided()
         if self._aside_at:
@@ -933,6 +966,8 @@ class ExploreAgent(MissionAgent):
         self._last_sent = (x_m, y_m)
         self._goal = {"x_m": x_m, "y_m": y_m, "kind": kind, "sent_at": now,
                       "from": (pose["x_m"], pose["y_m"]) if pose.get("usable") else None}
+        if getattr(self, "felt", None) is not None:
+            self.felt.reset()              # 3.263: each goal's window is its own
         # The robot drives off: refusals counted before belong to where it
         # was (3.76 K3: a target reached by a frontier goal began at the
         # last one's count). Not by the target's estimate, which can flip.
@@ -1084,6 +1119,12 @@ class ExploreAgent(MissionAgent):
         # read as a sensor reading that could not be used.
         for kind, strip in stairs_seen:
             self._stairs_seen(kind, strip, frame, now)
+        self._publish_hazards(now)
+
+    def _publish_hazards(self, now: float) -> None:
+        """The hazard list's zones beside the person's when its set changed,
+        and nav2 told on a change or every NAV_RESEND_S (3.239). Each tick's
+        `_update_hazards` ends here, and (3.263) a felt mark runs it at once."""
         # Expiry also changes the set, with or without a pose (review).
         zones = self.hazards.zones(now)
         if self.hazards.rev != self._hazard_rev:
@@ -2526,6 +2567,129 @@ class ExploreAgent(MissionAgent):
                     n=v.get("n"), pose=pose)
         return True
 
+    def _felt_stall(self) -> bool:
+        """3.263: the wheels claim travel the pose does not show
+        (`brain/felt.py` `SlipWatch`, over this goal's ticks): stuck against
+        something the lidar passes over. Marks it ahead of the bumper (nav2
+        does not reverse: `allow_reversing: false`) and ends the goal
+        `stalled` at once. Off, or odometry the body cannot give, decides
+        nothing."""
+        if getattr(self, "felt", None) is None:
+            return False
+        # The wheels and the world read together, now: the tick's own pose
+        # was read before the goal poll, which can be a second old (the
+        # sweep's nav2 drives inside that poll; review of the first runs).
+        odo, pose = self._odo_pose()
+        now = self.clock()
+        verdict = self.felt.sample(now, odo, pose)
+        if verdict is None:
+            return False
+        g = self._goal
+        mark = self._mark_felt(pose, self._travel_sign(), now, during="goal", **verdict)
+        g["felt"] = mark
+        g["veto_why"] = (f"felt: the wheels {verdict['wheel_m']:.2f} m, the pose "
+                         f"{verdict['world_m']:.2f} m in {verdict['span_s']:.1f} s")
+        return True
+
+    def _travel_sign(self) -> float:
+        """-1 when the wheels turn backwards now (nav2's BackUp recovery
+        drives astern inside a goal; review), else +1 -- forward is nav2's
+        only way otherwise (`allow_reversing: false`), and a body that
+        cannot say is taken as forward."""
+        try:
+            ws = self.robot.get_wheel_state() or {}
+            v = (float(ws["left"]["velocity_rad_s"]) + float(ws["right"]["velocity_rad_s"])
+                 if ws.get("usable") else 0.0)
+        except Exception:  # noqa: BLE001 -- unknown: forward
+            v = 0.0
+        return -1.0 if v < 0 else 1.0
+
+    def _mark_felt(self, pose: dict, sign: float, now: float, **info) -> tuple:
+        """3.263: a hazard (source "felt", `felt_mod.FELT_TTL_S`) just ahead
+        of the bumper, astern for `sign` -1, published to explore's zones and
+        nav2 at once (an escape's moves this tick consult it). Steers only."""
+        x, y = felt_mod.felt_point(pose, sign)
+        if self.hazards is None:
+            self.hazards = hazards_mod.HazardList()
+        if self._hazard_map is None:
+            self._hazard_map = pose.get("map_id")     # the frame this mark is in (nav2's post)
+        zones = self.hazards.zones(now)
+        centre = lambda z: ((z["x0"] + z["x1"]) / 2.0, (z["y0"] + z["y1"]) / 2.0)
+        # Another source's hazard already over the point holds it, its life
+        # left alone (review: a refresh would stretch a 300 s sock to 600).
+        other = next((centre(z) for z in zones if z.get("source") != felt_mod.SOURCE
+                      and z["x0"] <= x <= z["x1"] and z["y0"] <= y <= z["y1"]), None)
+        # The same thing felt again from another side refreshes the felt mark
+        # it already has (FELT_MERGE_M): marks spread across a bumper's width
+        # each would close a passage one mark leaves open (the sweep's first
+        # runs: three marks round one board walled off scaled_house's middle).
+        near = [centre(z) for z in zones if z.get("source") == felt_mod.SOURCE
+                and math.hypot(centre(z)[0] - x, centre(z)[1] - y) <= felt_mod.FELT_MERGE_M]
+        if other is not None:
+            x, y = other
+            new = False
+        else:
+            if near:
+                x, y = min(near, key=lambda p: math.hypot(p[0] - x, p[1] - y))
+            new = self.hazards.add(x, y, now, felt_mod.SOURCE, "felt", ttl_s=felt_mod.FELT_TTL_S)
+        self.felt_events += 1
+        self.felt_marks += int(new)
+        self._event("felt", x_m=round(x, 3), y_m=round(y, 3), new=new,
+                    way="ahead" if sign >= 0 else "astern", pose=pose, **info)
+        logger.info("felt: stuck with the wheels turning (%s); marked (%.2f, %.2f)",
+                    ", ".join(f"{k} {v}" for k, v in info.items()), x, y)
+        self._publish_hazards(now)
+        return (x, y)
+
+    def _felt_live(self, x: float, y: float, now: float) -> bool:
+        """A felt mark at (x, y) is still on the list (not expired, not swept)."""
+        return self.hazards is not None and any(
+            abs(hx - x) < 1e-6 and abs(hy - y) < 1e-6 for hx, hy, _ in self.hazards.live(now))
+
+    def _felt_entry(self, x_m: float, y_m: float):
+        return next((e for e in self.retry.entries
+                     if math.hypot(e.x_m - x_m, e.y_m - y_m) <= self.retry.radius_m), None)
+
+    def _felt_charge_ok(self, x_m: float, y_m: float) -> bool:
+        """Review: the re-send refusal may charge the place a failure only
+        while that charge would not reach the retry limit."""
+        e = self._felt_entry(x_m, y_m)
+        return (e.failures if e is not None else 0) + 1 < self.retry.limit
+
+    def _felt_cool(self, x_m: float, y_m: float, now: float) -> None:
+        """The place cools again from now, its failures unchanged."""
+        e = self._felt_entry(x_m, y_m)
+        if e is not None:
+            e.last_t = now
+
+    def _through_felt(self, x_m: float, y_m: float, now: float) -> Optional[tuple]:
+        """3.263: the fresh felt mark a goal at (x_m, y_m) would be sent
+        straight across -- the goal within the retry radius of one that ended
+        felt, its segment from the robot within the chassis' half-width of
+        that goal's mark, the mark younger than FELT_FRESH_S and still live --
+        or None."""
+        self._felt_goals = [f for f in self._felt_goals if now - f[4] < felt_mod.FELT_FRESH_S]
+        if not self._felt_goals:
+            return None
+        pose = self._pose()
+        if not pose.get("usable"):
+            return None
+        here = (pose["x_m"], pose["y_m"])
+        for gx, gy, mx, my, _t in self._felt_goals:
+            if (math.hypot(x_m - gx, y_m - gy) <= self.retry.radius_m
+                    and self._felt_live(mx, my, now)
+                    and felt_mod.crosses(here, (x_m, y_m), (mx, my), self.hazards.half_m,
+                                         FOOTPRINT_WIDTH_M / 2.0)):
+                return (mx, my)
+        return None
+
+    def felt_stats(self) -> Optional[dict]:
+        """3.263's counts for the mission's status, or None when off."""
+        if getattr(self, "felt", None) is None:
+            return None
+        return {"events": self.felt_events, "marks": self.felt_marks,
+                "resends_refused": self.felt_resends_refused}
+
     def _stalled(self, pose: dict, now: float) -> bool:
         """3.83: no STALL_M of progress over the last STALL_S of this goal.
         The anchor moves on whenever the robot gets STALL_M from it, so a
@@ -2634,6 +2798,7 @@ class ExploreAgent(MissionAgent):
         never_left = bool(g.get("from") and pose.get("usable") and math.hypot(
             pose["x_m"] - g["from"][0], pose["y_m"] - g["from"][1]) < STUCK_MOVED_M)
         in_band = (state == "stalled" and g["kind"] == "approach" and not never_left
+                   and not g.get("felt")                     # 3.263: held by a thing: back out
                    and self.sight_from == "perception" and self._at_target(*target))
         if not in_band and (state == "stalled" or (g.get("from") and pose.get("usable") and math.hypot(
                 pose["x_m"] - g["from"][0], pose["y_m"] - g["from"][1]) < STUCK_MOVED_M)):
@@ -2656,6 +2821,12 @@ class ExploreAgent(MissionAgent):
             # zone, each forgiven once as a wedge), not a wedge.
             again = again or (state in ("aborted", "rejected") and not left
                               and self._near_zone(g["x_m"], g["y_m"], pose))
+            if g.get("felt"):
+                # 3.263: held by something the lidar passes over: the place
+                # failed at once, however far the robot got, and it is not
+                # sent straight across that mark while the mark is fresh.
+                again = True
+                self._felt_goals.append([g["x_m"], g["y_m"], *g["felt"], now])
             self._wedged.append(target)
             if g["kind"] == "approach":
                 self._approach = None
@@ -3070,7 +3241,11 @@ class ExploreAgent(MissionAgent):
                 # before astern) run unchanged.
                 self.hazard_moves_refused += 1
                 raise SafetyViolation(refused)
+            straight = getattr(self, "felt", None) is not None and action in ("FORWARD", "REVERSE")
+            before = self._odo_pose() if straight else None
             out = action, True, self.safety.check_and_execute(action, **kwargs)
+            if straight:
+                self._verb_felt(action, before, self._odo_pose())
         except SafetyViolation as exc:
             out = action, False, str(exc)
         except Preempted as exc:
@@ -3081,6 +3256,28 @@ class ExploreAgent(MissionAgent):
         self._event("verb", action=action, **kwargs, executed=out[1],
                     waited=out[0] == "WAIT", detail=str(out[2])[:160])
         return out
+
+    def _odo_pose(self) -> tuple:
+        """(the body's odometry, the world's pose), each through its own
+        interface (rule 2); an odometry that cannot be read is None."""
+        try:
+            odo = self.robot.get_odometry()
+        except Exception:  # noqa: BLE001 -- unknown: this move is not judged
+            odo = None
+        return odo, self._pose()
+
+    def _verb_felt(self, action: str, before: tuple, after: tuple) -> None:
+        """3.263: one of explore's own straight moves whose wheels claimed
+        travel the pose does not show (`felt_mod.verb_slip`) marks what held
+        it, ahead for a FORWARD, astern for a REVERSE. Never raises: a record
+        and a steer, not a decision about this move."""
+        try:
+            verdict = felt_mod.verb_slip(before[0], after[0], before[1], after[1])
+            if verdict is not None:
+                self._mark_felt(after[1], 1.0 if action == "FORWARD" else -1.0, self.clock(),
+                                during=action, **verdict)
+        except Exception:  # noqa: BLE001 -- steering only
+            logger.warning("felt: a straight move could not be judged", exc_info=True)
 
     def _onto_hazard(self, action: str, kwargs: dict) -> Optional[str]:
         """3.237.E: why this move of explore's own would drive the chassis
@@ -3121,6 +3318,13 @@ class ExploreAgent(MissionAgent):
                     for k in range(1, n + 1)]
         here = _chassis(x, y, h)
         for z in boxes:
+            if action in ("LEFT", "RIGHT") and z.get("source") == felt_mod.SOURCE:
+                # 3.263: a felt mark gates straight moves only. It is placed
+                # from a contact on the centre line, its sideways extent a
+                # guess; a pivot moves a front corner at most 4.4 cm forward,
+                # and refusing turns would leave no way out when the retrace
+                # refuses the REVERSE (the Rover, 2026-12-01 t 1377).
+                continue
             if z.get("source") in SWEPT_SOURCES and self._under_body(
                     (z["x0"] + z["x1"]) / 2.0, (z["y0"] + z["y1"]) / 2.0, here):
                 continue                       # 3.252: under the body, so not there

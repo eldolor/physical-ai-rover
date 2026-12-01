@@ -464,6 +464,13 @@ brain:
   # Inert unless that block is published; steers only. EXPLORE_DROPS overrides.
   # docs/plans/ros-alignment/3.249-depth-drop-zones.md.
   explore_drops: "on"
+  # 3.263: stuck with the wheels turning -- the wheel odometry claims travel
+  # the SLAM pose does not show (the Rover's tracks on shag carpet against a
+  # balance board, 2026-12-01) -- marks a felt obstacle just ahead of the
+  # bumper that explore and nav2 plan around; the goal is not sent straight
+  # across it while it is fresh. Steers only. EXPLORE_FELT overrides.
+  # docs/plans/ros-alignment/3.263-felt-obstacle.md.
+  explore_felt: "on"
   stairs_confidence: 0.15  # 3.244 amendment 1: the public pilot
   stairs_slow_cap_m_s: 0.10
   stairs_slow_s: 10.0

@@ -1,0 +1,2751 @@
+{
+ "verdict": {
+  "today": {
+   "missions": 24,
+   "free_m2_mean": 56.35,
+   "rooms_mean": 5.54,
+   "goals_reached_mean": 10.42,
+   "push_s_total": 3306.5,
+   "episodes": 189,
+   "episode_s_max": 24.26,
+   "episode_slip_m_max": 4.008,
+   "latency_median": null,
+   "latencies": 0,
+   "felt_marks_mean": 0.0,
+   "escapes_mean": 13.92,
+   "resends": 0,
+   "crossings": 0,
+   "resends_refused": 0,
+   "blocked_tall_s": 627.0
+  },
+  "felt": {
+   "missions": 24,
+   "free_m2_mean": 62.44,
+   "rooms_mean": 6.58,
+   "goals_reached_mean": 13.79,
+   "push_s_total": 227.0,
+   "episodes": 67,
+   "episode_s_max": 4.4,
+   "episode_slip_m_max": 0.779,
+   "latency_median": 3.35,
+   "latencies": 67,
+   "felt_marks_mean": 2.79,
+   "escapes_mean": 12.0,
+   "resends": 0,
+   "crossings": 20,
+   "resends_refused": 8,
+   "blocked_tall_s": 519.4
+  }
+ },
+ "rows": [
+  {
+   "house": "scaled_house",
+   "x": 24.5,
+   "y": 6.5,
+   "heading": 0,
+   "felt": false,
+   "boards": 6,
+   "noise": false,
+   "seed": 0,
+   "outcome": "exhausted",
+   "free_m2": 23.85,
+   "rooms": 5,
+   "goals_sent": 16,
+   "goals_reached": 5,
+   "escapes": 8,
+   "felt_events": 0,
+   "felt_marks": 0,
+   "resends_refused": 0,
+   "push_s": 61.7,
+   "episodes": [
+    [
+     211.99,
+     20.3,
+     3.25
+    ],
+    [
+     272.47,
+     20.95,
+     3.385
+    ],
+    [
+     333.38,
+     20.45,
+     3.29
+    ]
+   ],
+   "latencies": [],
+   "resends": 0,
+   "crossings": 0,
+   "blocked_tall_s": 0.0,
+   "sim_s": 393.6,
+   "ticks": 327
+  },
+  {
+   "house": "scaled_house",
+   "x": 24.5,
+   "y": 6.5,
+   "heading": 0,
+   "felt": true,
+   "boards": 6,
+   "noise": false,
+   "seed": 0,
+   "outcome": "exhausted",
+   "free_m2": 23.85,
+   "rooms": 5,
+   "goals_sent": 16,
+   "goals_reached": 5,
+   "escapes": 8,
+   "felt_events": 3,
+   "felt_marks": 3,
+   "resends_refused": 0,
+   "push_s": 10.45,
+   "episodes": [
+    [
+     211.99,
+     4.05,
+     0.65
+    ],
+    [
+     256.22,
+     3.45,
+     0.585
+    ],
+    [
+     299.63,
+     2.95,
+     0.49
+    ]
+   ],
+   "latencies": [
+    4.05,
+    3.45,
+    2.95
+   ],
+   "resends": 0,
+   "crossings": 0,
+   "blocked_tall_s": 0.0,
+   "sim_s": 342.3,
+   "ticks": 286
+  },
+  {
+   "house": "scaled_house",
+   "x": 15.5,
+   "y": 11.5,
+   "heading": 270,
+   "felt": false,
+   "boards": 6,
+   "noise": false,
+   "seed": 1,
+   "outcome": "exhausted",
+   "free_m2": 23.85,
+   "rooms": 5,
+   "goals_sent": 7,
+   "goals_reached": 5,
+   "escapes": 2,
+   "felt_events": 0,
+   "felt_marks": 0,
+   "resends_refused": 0,
+   "push_s": 0,
+   "episodes": [],
+   "latencies": [],
+   "resends": 0,
+   "crossings": 0,
+   "blocked_tall_s": 0.0,
+   "sim_s": 150.7,
+   "ticks": 140
+  },
+  {
+   "house": "scaled_house",
+   "x": 15.5,
+   "y": 11.5,
+   "heading": 270,
+   "felt": true,
+   "boards": 6,
+   "noise": false,
+   "seed": 1,
+   "outcome": "exhausted",
+   "free_m2": 23.85,
+   "rooms": 5,
+   "goals_sent": 7,
+   "goals_reached": 5,
+   "escapes": 2,
+   "felt_events": 0,
+   "felt_marks": 0,
+   "resends_refused": 0,
+   "push_s": 0,
+   "episodes": [],
+   "latencies": [],
+   "resends": 0,
+   "crossings": 0,
+   "blocked_tall_s": 0.0,
+   "sim_s": 150.7,
+   "ticks": 140
+  },
+  {
+   "house": "scaled_house",
+   "x": 19.5,
+   "y": 2.5,
+   "heading": 0,
+   "felt": false,
+   "boards": 6,
+   "noise": false,
+   "seed": 2,
+   "outcome": "exhausted",
+   "free_m2": 23.85,
+   "rooms": 5,
+   "goals_sent": 15,
+   "goals_reached": 8,
+   "escapes": 7,
+   "felt_events": 0,
+   "felt_marks": 0,
+   "resends_refused": 0,
+   "push_s": 128.6,
+   "episodes": [
+    [
+     80.73,
+     22.65,
+     3.62
+    ],
+    [
+     107.64,
+     21.7,
+     3.49
+    ],
+    [
+     132.78,
+     20.95,
+     3.378
+    ],
+    [
+     157.32,
+     20.85,
+     3.36
+    ],
+    [
+     183.15,
+     21.0,
+     3.396
+    ],
+    [
+     241.6,
+     21.45,
+     3.43
+    ]
+   ],
+   "latencies": [],
+   "resends": 0,
+   "crossings": 0,
+   "blocked_tall_s": 0.0,
+   "sim_s": 316.2,
+   "ticks": 287
+  },
+  {
+   "house": "scaled_house",
+   "x": 19.5,
+   "y": 2.5,
+   "heading": 0,
+   "felt": true,
+   "boards": 6,
+   "noise": false,
+   "seed": 2,
+   "outcome": "exhausted",
+   "free_m2": 23.85,
+   "rooms": 5,
+   "goals_sent": 16,
+   "goals_reached": 8,
+   "escapes": 8,
+   "felt_events": 4,
+   "felt_marks": 4,
+   "resends_refused": 0,
+   "push_s": 13.5,
+   "episodes": [
+    [
+     80.73,
+     3.9,
+     0.62
+    ],
+    [
+     91.19,
+     3.15,
+     0.508
+    ],
+    [
+     136.64,
+     3.2,
+     0.54
+    ],
+    [
+     168.54,
+     3.25,
+     0.529
+    ]
+   ],
+   "latencies": [
+    3.9,
+    3.15,
+    3.2,
+    3.25
+   ],
+   "resends": 0,
+   "crossings": 1,
+   "blocked_tall_s": 16.65,
+   "sim_s": 262.9,
+   "ticks": 246
+  },
+  {
+   "house": "scaled_house",
+   "x": 25.5,
+   "y": 6.5,
+   "heading": 180,
+   "felt": false,
+   "boards": 6,
+   "noise": false,
+   "seed": 3,
+   "outcome": "exhausted",
+   "free_m2": 23.58,
+   "rooms": 2,
+   "goals_sent": 19,
+   "goals_reached": 3,
+   "escapes": 16,
+   "felt_events": 0,
+   "felt_marks": 0,
+   "resends_refused": 0,
+   "push_s": 197.0,
+   "episodes": [
+    [
+     38.31,
+     22.1,
+     3.567
+    ],
+    [
+     94.38,
+     22.6,
+     3.614
+    ],
+    [
+     139.08,
+     1.0,
+     0.3
+    ],
+    [
+     161.27,
+     1.0,
+     0.3
+    ],
+    [
+     164.31,
+     20.4,
+     3.28
+    ],
+    [
+     187.96,
+     21.35,
+     3.42
+    ],
+    [
+     231.4,
+     1.0,
+     0.3
+    ],
+    [
+     234.42,
+     20.4,
+     3.28
+    ],
+    [
+     258.12,
+     21.3,
+     3.41
+    ],
+    [
+     301.52,
+     1.0,
+     0.3
+    ],
+    [
+     323.71,
+     1.0,
+     0.3
+    ],
+    [
+     326.8,
+     20.35,
+     3.27
+    ],
+    [
+     350.76,
+     21.0,
+     3.391
+    ],
+    [
+     374.87,
+     21.5,
+     3.45
+    ],
+    [
+     471.99,
+     1.0,
+     0.3
+    ]
+   ],
+   "latencies": [],
+   "resends": 0,
+   "crossings": 0,
+   "blocked_tall_s": 96.71,
+   "sim_s": 473.2,
+   "ticks": 495
+  },
+  {
+   "house": "scaled_house",
+   "x": 25.5,
+   "y": 6.5,
+   "heading": 180,
+   "felt": true,
+   "boards": 6,
+   "noise": false,
+   "seed": 3,
+   "outcome": "exhausted",
+   "free_m2": 23.85,
+   "rooms": 4,
+   "goals_sent": 15,
+   "goals_reached": 6,
+   "escapes": 9,
+   "felt_events": 5,
+   "felt_marks": 5,
+   "resends_refused": 1,
+   "push_s": 15.5,
+   "episodes": [
+    [
+     38.31,
+     3.35,
+     0.567
+    ],
+    [
+     75.63,
+     3.85,
+     0.614
+    ],
+    [
+     96.58,
+     1.0,
+     0.3
+    ],
+    [
+     117.46,
+     4.0,
+     0.639
+    ],
+    [
+     246.97,
+     3.3,
+     0.545
+    ]
+   ],
+   "latencies": [
+    3.35,
+    3.85,
+    1.0,
+    4.0,
+    3.3
+   ],
+   "resends": 0,
+   "crossings": 0,
+   "blocked_tall_s": 40.9,
+   "sim_s": 284.3,
+   "ticks": 258
+  },
+  {
+   "house": "scaled_house",
+   "x": 14.5,
+   "y": 11.5,
+   "heading": 90,
+   "felt": false,
+   "boards": 6,
+   "noise": false,
+   "seed": 4,
+   "outcome": "exhausted",
+   "free_m2": 23.85,
+   "rooms": 5,
+   "goals_sent": 6,
+   "goals_reached": 3,
+   "escapes": 3,
+   "felt_events": 0,
+   "felt_marks": 0,
+   "resends_refused": 0,
+   "push_s": 41.35,
+   "episodes": [
+    [
+     6.65,
+     20.6,
+     3.307
+    ],
+    [
+     137.4,
+     20.75,
+     3.35
+    ]
+   ],
+   "latencies": [],
+   "resends": 0,
+   "crossings": 0,
+   "blocked_tall_s": 0.0,
+   "sim_s": 187.4,
+   "ticks": 255
+  },
+  {
+   "house": "scaled_house",
+   "x": 14.5,
+   "y": 11.5,
+   "heading": 90,
+   "felt": true,
+   "boards": 6,
+   "noise": false,
+   "seed": 4,
+   "outcome": "exhausted",
+   "free_m2": 23.85,
+   "rooms": 5,
+   "goals_sent": 6,
+   "goals_reached": 3,
+   "escapes": 3,
+   "felt_events": 2,
+   "felt_marks": 2,
+   "resends_refused": 0,
+   "push_s": 6.35,
+   "episodes": [
+    [
+     6.65,
+     3.1,
+     0.507
+    ],
+    [
+     119.9,
+     3.25,
+     0.55
+    ]
+   ],
+   "latencies": [
+    3.1,
+    3.25
+   ],
+   "resends": 0,
+   "crossings": 0,
+   "blocked_tall_s": 0.0,
+   "sim_s": 152.4,
+   "ticks": 227
+  },
+  {
+   "house": "scaled_house",
+   "x": 19.5,
+   "y": 5.5,
+   "heading": 90,
+   "felt": false,
+   "boards": 6,
+   "noise": false,
+   "seed": 5,
+   "outcome": "exhausted",
+   "free_m2": 23.49,
+   "rooms": 3,
+   "goals_sent": 19,
+   "goals_reached": 4,
+   "escapes": 15,
+   "felt_events": 0,
+   "felt_marks": 0,
+   "resends_refused": 0,
+   "push_s": 292.7,
+   "episodes": [
+    [
+     10.35,
+     20.75,
+     3.35
+    ],
+    [
+     105.02,
+     22.75,
+     3.638
+    ],
+    [
+     147.89,
+     20.85,
+     3.37
+    ],
+    [
+     184.67,
+     21.3,
+     3.404
+    ],
+    [
+     224.34,
+     21.35,
+     3.42
+    ],
+    [
+     261.97,
+     20.95,
+     3.386
+    ],
+    [
+     301.29,
+     21.35,
+     3.42
+    ],
+    [
+     338.87,
+     21.0,
+     3.393
+    ],
+    [
+     364.19,
+     20.4,
+     3.28
+    ],
+    [
+     388.87,
+     20.45,
+     3.29
+    ],
+    [
+     413.64,
+     20.4,
+     3.28
+    ],
+    [
+     438.37,
+     20.4,
+     3.28
+    ],
+    [
+     466.34,
+     20.4,
+     3.28
+    ],
+    [
+     491.12,
+     20.35,
+     3.27
+    ]
+   ],
+   "latencies": [],
+   "resends": 0,
+   "crossings": 0,
+   "blocked_tall_s": 0.0,
+   "sim_s": 512.7,
+   "ticks": 451
+  },
+  {
+   "house": "scaled_house",
+   "x": 19.5,
+   "y": 5.5,
+   "heading": 90,
+   "felt": true,
+   "boards": 6,
+   "noise": false,
+   "seed": 5,
+   "outcome": "exhausted",
+   "free_m2": 23.58,
+   "rooms": 3,
+   "goals_sent": 15,
+   "goals_reached": 5,
+   "escapes": 10,
+   "felt_events": 3,
+   "felt_marks": 3,
+   "resends_refused": 0,
+   "push_s": 10.6,
+   "episodes": [
+    [
+     10.35,
+     3.25,
+     0.55
+    ],
+    [
+     88.47,
+     4.0,
+     0.639
+    ],
+    [
+     112.59,
+     3.35,
+     0.57
+    ]
+   ],
+   "latencies": [
+    3.25,
+    4.0,
+    3.35
+   ],
+   "resends": 0,
+   "crossings": 1,
+   "blocked_tall_s": 16.75,
+   "sim_s": 331.0,
+   "ticks": 383
+  },
+  {
+   "house": "scaled_house",
+   "x": 24.5,
+   "y": 10.5,
+   "heading": 0,
+   "felt": false,
+   "boards": 6,
+   "noise": false,
+   "seed": 6,
+   "outcome": "exhausted",
+   "free_m2": 23.85,
+   "rooms": 5,
+   "goals_sent": 7,
+   "goals_reached": 3,
+   "escapes": 4,
+   "felt_events": 0,
+   "felt_marks": 0,
+   "resends_refused": 0,
+   "push_s": 64.1,
+   "episodes": [
+    [
+     91.13,
+     22.25,
+     3.583
+    ],
+    [
+     141.75,
+     21.35,
+     3.42
+    ],
+    [
+     184.83,
+     20.5,
+     3.3
+    ]
+   ],
+   "latencies": [],
+   "resends": 0,
+   "crossings": 0,
+   "blocked_tall_s": 0.0,
+   "sim_s": 234.6,
+   "ticks": 293
+  },
+  {
+   "house": "scaled_house",
+   "x": 24.5,
+   "y": 10.5,
+   "heading": 0,
+   "felt": true,
+   "boards": 6,
+   "noise": false,
+   "seed": 6,
+   "outcome": "exhausted",
+   "free_m2": 23.85,
+   "rooms": 5,
+   "goals_sent": 7,
+   "goals_reached": 3,
+   "escapes": 4,
+   "felt_events": 3,
+   "felt_marks": 3,
+   "resends_refused": 0,
+   "push_s": 10.35,
+   "episodes": [
+    [
+     91.13,
+     3.5,
+     0.583
+    ],
+    [
+     123.0,
+     3.85,
+     0.62
+    ],
+    [
+     148.58,
+     3.0,
+     0.5
+    ]
+   ],
+   "latencies": [
+    3.5,
+    3.85,
+    3.0
+   ],
+   "resends": 0,
+   "crossings": 0,
+   "blocked_tall_s": 0.0,
+   "sim_s": 180.8,
+   "ticks": 250
+  },
+  {
+   "house": "scaled_house",
+   "x": 21.5,
+   "y": 7.5,
+   "heading": 90,
+   "felt": false,
+   "boards": 6,
+   "noise": false,
+   "seed": 7,
+   "outcome": "exhausted",
+   "free_m2": 23.85,
+   "rooms": 5,
+   "goals_sent": 13,
+   "goals_reached": 7,
+   "escapes": 6,
+   "felt_events": 0,
+   "felt_marks": 0,
+   "resends_refused": 0,
+   "push_s": 104.5,
+   "episodes": [
+    [
+     52.38,
+     21.65,
+     3.48
+    ],
+    [
+     78.35,
+     21.65,
+     3.48
+    ],
+    [
+     158.08,
+     20.3,
+     3.259
+    ],
+    [
+     221.05,
+     20.5,
+     3.295
+    ],
+    [
+     245.87,
+     20.4,
+     3.259
+    ]
+   ],
+   "latencies": [],
+   "resends": 0,
+   "crossings": 0,
+   "blocked_tall_s": 0.8,
+   "sim_s": 295.5,
+   "ticks": 357
+  },
+  {
+   "house": "scaled_house",
+   "x": 21.5,
+   "y": 7.5,
+   "heading": 90,
+   "felt": true,
+   "boards": 6,
+   "noise": false,
+   "seed": 7,
+   "outcome": "exhausted",
+   "free_m2": 23.85,
+   "rooms": 5,
+   "goals_sent": 11,
+   "goals_reached": 7,
+   "escapes": 4,
+   "felt_events": 3,
+   "felt_marks": 3,
+   "resends_refused": 0,
+   "push_s": 10.85,
+   "episodes": [
+    [
+     52.38,
+     4.15,
+     0.68
+    ],
+    [
+     115.6,
+     3.2,
+     0.537
+    ],
+    [
+     163.42,
+     3.5,
+     0.586
+    ]
+   ],
+   "latencies": [
+    4.15,
+    3.2,
+    3.5
+   ],
+   "resends": 0,
+   "crossings": 0,
+   "blocked_tall_s": 0.65,
+   "sim_s": 196.1,
+   "ticks": 275
+  },
+  {
+   "house": "scaled_house",
+   "x": 22.5,
+   "y": 3.5,
+   "heading": 180,
+   "felt": false,
+   "boards": 6,
+   "noise": false,
+   "seed": 8,
+   "outcome": "exhausted",
+   "free_m2": 23.76,
+   "rooms": 5,
+   "goals_sent": 11,
+   "goals_reached": 4,
+   "escapes": 6,
+   "felt_events": 0,
+   "felt_marks": 0,
+   "resends_refused": 0,
+   "push_s": 63.65,
+   "episodes": [
+    [
+     117.93,
+     20.65,
+     3.33
+    ],
+    [
+     142.9,
+     20.4,
+     3.28
+    ],
+    [
+     192.21,
+     20.6,
+     3.315
+    ],
+    [
+     234.86,
+     1.0,
+     0.3
+    ],
+    [
+     284.87,
+     1.0,
+     0.3
+    ]
+   ],
+   "latencies": [],
+   "resends": 0,
+   "crossings": 0,
+   "blocked_tall_s": 34.05,
+   "sim_s": 285.9,
+   "ticks": 339
+  },
+  {
+   "house": "scaled_house",
+   "x": 22.5,
+   "y": 3.5,
+   "heading": 180,
+   "felt": true,
+   "boards": 6,
+   "noise": false,
+   "seed": 8,
+   "outcome": "exhausted",
+   "free_m2": 23.76,
+   "rooms": 5,
+   "goals_sent": 11,
+   "goals_reached": 4,
+   "escapes": 6,
+   "felt_events": 4,
+   "felt_marks": 4,
+   "resends_refused": 0,
+   "push_s": 10.35,
+   "episodes": [
+    [
+     117.93,
+     3.15,
+     0.53
+    ],
+    [
+     125.2,
+     3.1,
+     0.505
+    ],
+    [
+     157.11,
+     3.1,
+     0.515
+    ],
+    [
+     182.26,
+     1.0,
+     0.3
+    ]
+   ],
+   "latencies": [
+    3.15,
+    3.1,
+    3.1,
+    1.0
+   ],
+   "resends": 0,
+   "crossings": 3,
+   "blocked_tall_s": 34.05,
+   "sim_s": 232.3,
+   "ticks": 298
+  },
+  {
+   "house": "scaled_house",
+   "x": 19.5,
+   "y": 7.5,
+   "heading": 90,
+   "felt": false,
+   "boards": 6,
+   "noise": false,
+   "seed": 9,
+   "outcome": "exhausted",
+   "free_m2": 23.58,
+   "rooms": 2,
+   "goals_sent": 36,
+   "goals_reached": 2,
+   "escapes": 34,
+   "felt_events": 0,
+   "felt_marks": 0,
+   "resends_refused": 0,
+   "push_s": 117.61,
+   "episodes": [
+    [
+     26.78,
+     21.45,
+     3.435
+    ],
+    [
+     68.7,
+     23.15,
+     3.779
+    ],
+    [
+     107.88,
+     1.0,
+     0.3
+    ],
+    [
+     124.89,
+     1.0,
+     0.3
+    ],
+    [
+     146.9,
+     1.0,
+     0.3
+    ],
+    [
+     168.91,
+     1.0,
+     0.3
+    ],
+    [
+     190.93,
+     1.0,
+     0.3
+    ],
+    [
+     212.94,
+     1.0,
+     0.3
+    ],
+    [
+     234.95,
+     1.0,
+     0.3
+    ],
+    [
+     256.96,
+     1.0,
+     0.3
+    ],
+    [
+     278.98,
+     1.0,
+     0.3
+    ],
+    [
+     300.99,
+     1.0,
+     0.3
+    ],
+    [
+     323.0,
+     1.0,
+     0.3
+    ],
+    [
+     345.01,
+     1.0,
+     0.3
+    ],
+    [
+     367.03,
+     1.0,
+     0.3
+    ],
+    [
+     389.04,
+     1.0,
+     0.3
+    ],
+    [
+     411.05,
+     1.0,
+     0.3
+    ],
+    [
+     433.06,
+     1.0,
+     0.3
+    ],
+    [
+     455.08,
+     1.0,
+     0.3
+    ],
+    [
+     477.09,
+     1.0,
+     0.3
+    ],
+    [
+     499.1,
+     1.0,
+     0.3
+    ],
+    [
+     516.11,
+     1.0,
+     0.3
+    ],
+    [
+     533.13,
+     1.0,
+     0.3
+    ],
+    [
+     550.14,
+     1.0,
+     0.3
+    ],
+    [
+     567.15,
+     1.0,
+     0.3
+    ],
+    [
+     584.16,
+     24.26,
+     4.008
+    ],
+    [
+     624.44,
+     1.0,
+     0.3
+    ],
+    [
+     641.45,
+     1.0,
+     0.3
+    ],
+    [
+     658.46,
+     1.0,
+     0.3
+    ],
+    [
+     675.48,
+     1.0,
+     0.3
+    ],
+    [
+     677.99,
+     21.75,
+     3.483
+    ]
+   ],
+   "latencies": [],
+   "resends": 0,
+   "crossings": 0,
+   "blocked_tall_s": 444.26,
+   "sim_s": 741.1,
+   "ticks": 646
+  },
+  {
+   "house": "scaled_house",
+   "x": 19.5,
+   "y": 7.5,
+   "heading": 90,
+   "felt": true,
+   "boards": 6,
+   "noise": false,
+   "seed": 9,
+   "outcome": "exhausted",
+   "free_m2": 23.49,
+   "rooms": 2,
+   "goals_sent": 30,
+   "goals_reached": 1,
+   "escapes": 29,
+   "felt_events": 3,
+   "felt_marks": 3,
+   "resends_refused": 0,
+   "push_s": 9.35,
+   "episodes": [
+    [
+     26.78,
+     3.95,
+     0.635
+    ],
+    [
+     53.3,
+     4.4,
+     0.779
+    ],
+    [
+     73.73,
+     1.0,
+     0.3
+    ]
+   ],
+   "latencies": [
+    3.95,
+    3.4,
+    1.0
+   ],
+   "resends": 0,
+   "crossings": 6,
+   "blocked_tall_s": 410.35,
+   "sim_s": 594.1,
+   "ticks": 658
+  },
+  {
+   "house": "scaled_house",
+   "x": 9.5,
+   "y": 4.5,
+   "heading": 0,
+   "felt": false,
+   "boards": 6,
+   "noise": false,
+   "seed": 10,
+   "outcome": "exhausted",
+   "free_m2": 17.73,
+   "rooms": 2,
+   "goals_sent": 20,
+   "goals_reached": 3,
+   "escapes": 17,
+   "felt_events": 0,
+   "felt_marks": 0,
+   "resends_refused": 0,
+   "push_s": 359.2,
+   "episodes": [
+    [
+     6.9,
+     20.35,
+     3.268
+    ],
+    [
+     31.83,
+     22.65,
+     3.63
+    ],
+    [
+     58.75,
+     21.7,
+     3.489
+    ],
+    [
+     85.03,
+     22.65,
+     3.626
+    ],
+    [
+     112.12,
+     21.45,
+     3.44
+    ],
+    [
+     137.8,
+     20.5,
+     3.293
+    ],
+    [
+     162.82,
+     21.45,
+     3.433
+    ],
+    [
+     188.38,
+     21.65,
+     3.48
+    ],
+    [
+     214.3,
+     20.45,
+     3.289
+    ],
+    [
+     239.28,
+     21.45,
+     3.434
+    ],
+    [
+     264.77,
+     21.7,
+     3.483
+    ],
+    [
+     290.79,
+     20.4,
+     3.28
+    ],
+    [
+     331.95,
+     20.2,
+     3.238
+    ],
+    [
+     356.72,
+     21.4,
+     3.43
+    ],
+    [
+     382.45,
+     20.4,
+     3.28
+    ],
+    [
+     407.17,
+     20.4,
+     3.28
+    ],
+    [
+     431.9,
+     20.4,
+     3.28
+    ]
+   ],
+   "latencies": [],
+   "resends": 0,
+   "crossings": 0,
+   "blocked_tall_s": 0.0,
+   "sim_s": 456.8,
+   "ticks": 402
+  },
+  {
+   "house": "scaled_house",
+   "x": 9.5,
+   "y": 4.5,
+   "heading": 0,
+   "felt": true,
+   "boards": 6,
+   "noise": false,
+   "seed": 10,
+   "outcome": "exhausted",
+   "free_m2": 23.85,
+   "rooms": 5,
+   "goals_sent": 10,
+   "goals_reached": 5,
+   "escapes": 5,
+   "felt_events": 4,
+   "felt_marks": 4,
+   "resends_refused": 0,
+   "push_s": 16.05,
+   "episodes": [
+    [
+     6.9,
+     4.1,
+     0.668
+    ],
+    [
+     16.58,
+     4.15,
+     0.664
+    ],
+    [
+     46.23,
+     3.95,
+     0.632
+    ],
+    [
+     152.56,
+     3.85,
+     0.605
+    ]
+   ],
+   "latencies": [
+    4.1,
+    4.15,
+    3.95,
+    3.85
+   ],
+   "resends": 0,
+   "crossings": 2,
+   "blocked_tall_s": 0.0,
+   "sim_s": 185.6,
+   "ticks": 261
+  },
+  {
+   "house": "scaled_house",
+   "x": 7.5,
+   "y": 2.5,
+   "heading": 270,
+   "felt": false,
+   "boards": 6,
+   "noise": false,
+   "seed": 11,
+   "outcome": "exhausted",
+   "free_m2": 23.85,
+   "rooms": 4,
+   "goals_sent": 10,
+   "goals_reached": 7,
+   "escapes": 3,
+   "felt_events": 0,
+   "felt_marks": 0,
+   "resends_refused": 0,
+   "push_s": 64.6,
+   "episodes": [
+    [
+     47.6,
+     21.7,
+     3.49
+    ],
+    [
+     83.33,
+     21.95,
+     3.537
+    ],
+    [
+     177.52,
+     20.95,
+     3.39
+    ]
+   ],
+   "latencies": [],
+   "resends": 0,
+   "crossings": 0,
+   "blocked_tall_s": 0.0,
+   "sim_s": 227.7,
+   "ticks": 240
+  },
+  {
+   "house": "scaled_house",
+   "x": 7.5,
+   "y": 2.5,
+   "heading": 270,
+   "felt": true,
+   "boards": 6,
+   "noise": false,
+   "seed": 11,
+   "outcome": "exhausted",
+   "free_m2": 23.85,
+   "rooms": 4,
+   "goals_sent": 10,
+   "goals_reached": 7,
+   "escapes": 3,
+   "felt_events": 3,
+   "felt_marks": 3,
+   "resends_refused": 0,
+   "push_s": 9.2,
+   "episodes": [
+    [
+     47.6,
+     2.95,
+     0.49
+    ],
+    [
+     64.58,
+     3.2,
+     0.537
+    ],
+    [
+     144.45,
+     3.05,
+     0.51
+    ]
+   ],
+   "latencies": [
+    2.95,
+    3.2,
+    3.05
+   ],
+   "resends": 0,
+   "crossings": 0,
+   "blocked_tall_s": 0.0,
+   "sim_s": 176.7,
+   "ticks": 255
+  },
+  {
+   "house": "home_first_floor",
+   "x": 8.5,
+   "y": 9.5,
+   "heading": 90,
+   "felt": false,
+   "boards": 6,
+   "noise": false,
+   "seed": 0,
+   "outcome": "exhausted",
+   "free_m2": 15.03,
+   "rooms": 1,
+   "goals_sent": 25,
+   "goals_reached": 6,
+   "escapes": 17,
+   "felt_events": 0,
+   "felt_marks": 0,
+   "resends_refused": 0,
+   "push_s": 87.35,
+   "episodes": [
+    [
+     25.1,
+     21.9,
+     3.527
+    ],
+    [
+     51.38,
+     21.6,
+     3.47
+    ],
+    [
+     77.35,
+     21.6,
+     3.466
+    ],
+    [
+     103.93,
+     22.25,
+     3.6
+    ]
+   ],
+   "latencies": [],
+   "resends": 0,
+   "crossings": 0,
+   "blocked_tall_s": 0.15,
+   "sim_s": 587.6,
+   "ticks": 564
+  },
+  {
+   "house": "home_first_floor",
+   "x": 8.5,
+   "y": 9.5,
+   "heading": 90,
+   "felt": true,
+   "boards": 6,
+   "noise": false,
+   "seed": 0,
+   "outcome": "out_of_budget",
+   "free_m2": 105.66,
+   "rooms": 11,
+   "goals_sent": 48,
+   "goals_reached": 24,
+   "escapes": 17,
+   "felt_events": 3,
+   "felt_marks": 3,
+   "resends_refused": 0,
+   "push_s": 10.0,
+   "episodes": [
+    [
+     25.1,
+     3.15,
+     0.527
+    ],
+    [
+     328.79,
+     3.05,
+     0.51
+    ],
+    [
+     339.02,
+     3.8,
+     0.61
+    ]
+   ],
+   "latencies": [
+    3.15,
+    3.05,
+    3.8
+   ],
+   "resends": 0,
+   "crossings": 1,
+   "blocked_tall_s": 0.0,
+   "sim_s": 901.7,
+   "ticks": 829
+  },
+  {
+   "house": "home_first_floor",
+   "x": 30.5,
+   "y": 9.5,
+   "heading": 180,
+   "felt": false,
+   "boards": 6,
+   "noise": false,
+   "seed": 1,
+   "outcome": "out_of_budget",
+   "free_m2": 81.27,
+   "rooms": 6,
+   "goals_sent": 38,
+   "goals_reached": 9,
+   "escapes": 27,
+   "felt_events": 0,
+   "felt_marks": 0,
+   "resends_refused": 0,
+   "push_s": 481.55,
+   "episodes": [
+    [
+     321.78,
+     21.4,
+     3.43
+    ],
+    [
+     347.5,
+     20.4,
+     3.28
+    ],
+    [
+     373.63,
+     21.5,
+     3.439
+    ],
+    [
+     398.85,
+     21.0,
+     3.399
+    ],
+    [
+     424.48,
+     21.35,
+     3.42
+    ],
+    [
+     450.05,
+     20.5,
+     3.292
+    ],
+    [
+     475.13,
+     21.4,
+     3.425
+    ],
+    [
+     501.16,
+     22.6,
+     3.62
+    ],
+    [
+     527.98,
+     21.75,
+     3.491
+    ],
+    [
+     554.26,
+     22.7,
+     3.633
+    ],
+    [
+     581.48,
+     22.7,
+     3.639
+    ],
+    [
+     608.66,
+     22.75,
+     3.648
+    ],
+    [
+     635.83,
+     21.55,
+     3.454
+    ],
+    [
+     661.86,
+     22.75,
+     3.648
+    ],
+    [
+     689.03,
+     21.55,
+     3.452
+    ],
+    [
+     715.06,
+     22.75,
+     3.648
+    ],
+    [
+     742.23,
+     21.55,
+     3.452
+    ],
+    [
+     768.26,
+     22.75,
+     3.648
+    ],
+    [
+     795.43,
+     21.55,
+     3.452
+    ],
+    [
+     821.46,
+     22.75,
+     3.648
+    ],
+    [
+     848.63,
+     21.55,
+     3.452
+    ],
+    [
+     874.66,
+     22.75,
+     3.648
+    ]
+   ],
+   "latencies": [],
+   "resends": 0,
+   "crossings": 0,
+   "blocked_tall_s": 0.0,
+   "sim_s": 901.6,
+   "ticks": 783
+  },
+  {
+   "house": "home_first_floor",
+   "x": 30.5,
+   "y": 9.5,
+   "heading": 180,
+   "felt": true,
+   "boards": 6,
+   "noise": false,
+   "seed": 1,
+   "outcome": "out_of_budget",
+   "free_m2": 92.52,
+   "rooms": 8,
+   "goals_sent": 46,
+   "goals_reached": 25,
+   "escapes": 12,
+   "felt_events": 1,
+   "felt_marks": 1,
+   "resends_refused": 0,
+   "push_s": 3.9,
+   "episodes": [
+    [
+     321.78,
+     3.9,
+     0.63
+    ]
+   ],
+   "latencies": [
+    3.9
+   ],
+   "resends": 0,
+   "crossings": 1,
+   "blocked_tall_s": 0.0,
+   "sim_s": 901.6,
+   "ticks": 824
+  },
+  {
+   "house": "home_first_floor",
+   "x": 9.5,
+   "y": 35.5,
+   "heading": 270,
+   "felt": false,
+   "boards": 6,
+   "noise": false,
+   "seed": 2,
+   "outcome": "out_of_budget",
+   "free_m2": 110.16,
+   "rooms": 10,
+   "goals_sent": 43,
+   "goals_reached": 20,
+   "escapes": 14,
+   "felt_events": 0,
+   "felt_marks": 0,
+   "resends_refused": 0,
+   "push_s": 0,
+   "episodes": [],
+   "latencies": [],
+   "resends": 0,
+   "crossings": 0,
+   "blocked_tall_s": 0.0,
+   "sim_s": 901.2,
+   "ticks": 807
+  },
+  {
+   "house": "home_first_floor",
+   "x": 9.5,
+   "y": 35.5,
+   "heading": 270,
+   "felt": true,
+   "boards": 6,
+   "noise": false,
+   "seed": 2,
+   "outcome": "out_of_budget",
+   "free_m2": 110.16,
+   "rooms": 10,
+   "goals_sent": 43,
+   "goals_reached": 20,
+   "escapes": 14,
+   "felt_events": 0,
+   "felt_marks": 0,
+   "resends_refused": 0,
+   "push_s": 0,
+   "episodes": [],
+   "latencies": [],
+   "resends": 0,
+   "crossings": 0,
+   "blocked_tall_s": 0.0,
+   "sim_s": 900.8,
+   "ticks": 807
+  },
+  {
+   "house": "home_first_floor",
+   "x": 7.5,
+   "y": 35.5,
+   "heading": 90,
+   "felt": false,
+   "boards": 6,
+   "noise": false,
+   "seed": 3,
+   "outcome": "out_of_budget",
+   "free_m2": 116.91,
+   "rooms": 10,
+   "goals_sent": 47,
+   "goals_reached": 24,
+   "escapes": 16,
+   "felt_events": 0,
+   "felt_marks": 0,
+   "resends_refused": 0,
+   "push_s": 153.2,
+   "episodes": [
+    [
+     599.12,
+     22.9,
+     3.68
+    ],
+    [
+     624.28,
+     23.15,
+     3.72
+    ],
+    [
+     650.65,
+     22.25,
+     3.597
+    ],
+    [
+     676.53,
+     19.3,
+     3.11
+    ],
+    [
+     699.81,
+     22.0,
+     3.535
+    ],
+    [
+     726.13,
+     21.65,
+     3.472
+    ],
+    [
+     753.06,
+     21.95,
+     3.54
+    ]
+   ],
+   "latencies": [],
+   "resends": 0,
+   "crossings": 0,
+   "blocked_tall_s": 0.0,
+   "sim_s": 900.9,
+   "ticks": 826
+  },
+  {
+   "house": "home_first_floor",
+   "x": 7.5,
+   "y": 35.5,
+   "heading": 90,
+   "felt": true,
+   "boards": 6,
+   "noise": false,
+   "seed": 3,
+   "outcome": "out_of_budget",
+   "free_m2": 117.63,
+   "rooms": 10,
+   "goals_sent": 50,
+   "goals_reached": 30,
+   "escapes": 12,
+   "felt_events": 2,
+   "felt_marks": 2,
+   "resends_refused": 0,
+   "push_s": 6.05,
+   "episodes": [
+    [
+     599.12,
+     2.9,
+     0.48
+    ],
+    [
+     604.28,
+     3.15,
+     0.52
+    ]
+   ],
+   "latencies": [
+    2.9,
+    3.15
+   ],
+   "resends": 0,
+   "crossings": 1,
+   "blocked_tall_s": 0.0,
+   "sim_s": 900.7,
+   "ticks": 840
+  },
+  {
+   "house": "home_first_floor",
+   "x": 52.5,
+   "y": 45.5,
+   "heading": 0,
+   "felt": false,
+   "boards": 6,
+   "noise": false,
+   "seed": 4,
+   "outcome": "out_of_budget",
+   "free_m2": 95.22,
+   "rooms": 8,
+   "goals_sent": 45,
+   "goals_reached": 19,
+   "escapes": 17,
+   "felt_events": 0,
+   "felt_marks": 0,
+   "resends_refused": 0,
+   "push_s": 63.45,
+   "episodes": [
+    [
+     51.23,
+     22.0,
+     3.55
+    ],
+    [
+     217.47,
+     20.55,
+     3.299
+    ],
+    [
+     274.07,
+     20.9,
+     3.38
+    ]
+   ],
+   "latencies": [],
+   "resends": 0,
+   "crossings": 0,
+   "blocked_tall_s": 0.0,
+   "sim_s": 900.7,
+   "ticks": 809
+  },
+  {
+   "house": "home_first_floor",
+   "x": 52.5,
+   "y": 45.5,
+   "heading": 0,
+   "felt": true,
+   "boards": 6,
+   "noise": false,
+   "seed": 4,
+   "outcome": "out_of_budget",
+   "free_m2": 122.49,
+   "rooms": 12,
+   "goals_sent": 47,
+   "goals_reached": 25,
+   "escapes": 17,
+   "felt_events": 3,
+   "felt_marks": 3,
+   "resends_refused": 1,
+   "push_s": 10.25,
+   "episodes": [
+    [
+     51.23,
+     3.25,
+     0.55
+    ],
+    [
+     193.72,
+     3.05,
+     0.499
+    ],
+    [
+     206.3,
+     3.95,
+     0.64
+    ]
+   ],
+   "latencies": [
+    3.25,
+    3.05,
+    3.95
+   ],
+   "resends": 0,
+   "crossings": 0,
+   "blocked_tall_s": 0.0,
+   "sim_s": 901.5,
+   "ticks": 823
+  },
+  {
+   "house": "home_first_floor",
+   "x": 39.5,
+   "y": 13.5,
+   "heading": 270,
+   "felt": false,
+   "boards": 6,
+   "noise": false,
+   "seed": 5,
+   "outcome": "out_of_budget",
+   "free_m2": 88.02,
+   "rooms": 6,
+   "goals_sent": 44,
+   "goals_reached": 19,
+   "escapes": 17,
+   "felt_events": 0,
+   "felt_marks": 0,
+   "resends_refused": 0,
+   "push_s": 207.95,
+   "episodes": [
+    [
+     123.58,
+     20.95,
+     3.373
+    ],
+    [
+     148.8,
+     20.45,
+     3.29
+    ],
+    [
+     173.53,
+     20.45,
+     3.275
+    ],
+    [
+     323.1,
+     20.8,
+     3.35
+    ],
+    [
+     348.13,
+     20.5,
+     3.3
+    ],
+    [
+     372.95,
+     20.4,
+     3.27
+    ],
+    [
+     397.53,
+     20.55,
+     3.31
+    ],
+    [
+     422.4,
+     20.4,
+     3.28
+    ],
+    [
+     838.96,
+     22.25,
+     3.599
+    ],
+    [
+     879.86,
+     21.2,
+     3.388
+    ]
+   ],
+   "latencies": [],
+   "resends": 0,
+   "crossings": 0,
+   "blocked_tall_s": 0.0,
+   "sim_s": 901.1,
+   "ticks": 809
+  },
+  {
+   "house": "home_first_floor",
+   "x": 39.5,
+   "y": 13.5,
+   "heading": 270,
+   "felt": true,
+   "boards": 6,
+   "noise": false,
+   "seed": 5,
+   "outcome": "out_of_budget",
+   "free_m2": 98.01,
+   "rooms": 8,
+   "goals_sent": 46,
+   "goals_reached": 22,
+   "escapes": 17,
+   "felt_events": 6,
+   "felt_marks": 6,
+   "resends_refused": 0,
+   "push_s": 21.9,
+   "episodes": [
+    [
+     123.58,
+     3.45,
+     0.573
+    ],
+    [
+     180.78,
+     3.2,
+     0.52
+    ],
+    [
+     188.25,
+     4.2,
+     0.676
+    ],
+    [
+     276.93,
+     4.15,
+     0.68
+    ],
+    [
+     656.57,
+     3.8,
+     0.6
+    ],
+    [
+     840.1,
+     3.1,
+     0.52
+    ]
+   ],
+   "latencies": [
+    3.45,
+    3.2,
+    4.2,
+    4.15,
+    3.8,
+    3.1
+   ],
+   "resends": 0,
+   "crossings": 0,
+   "blocked_tall_s": 0.0,
+   "sim_s": 901.8,
+   "ticks": 821
+  },
+  {
+   "house": "home_first_floor",
+   "x": 51.5,
+   "y": 36.5,
+   "heading": 0,
+   "felt": false,
+   "boards": 6,
+   "noise": false,
+   "seed": 6,
+   "outcome": "out_of_budget",
+   "free_m2": 95.94,
+   "rooms": 8,
+   "goals_sent": 43,
+   "goals_reached": 18,
+   "escapes": 16,
+   "felt_events": 0,
+   "felt_marks": 0,
+   "resends_refused": 0,
+   "push_s": 145.4,
+   "episodes": [
+    [
+     32.28,
+     22.2,
+     3.59
+    ],
+    [
+     268.16,
+     21.3,
+     3.41
+    ],
+    [
+     293.78,
+     20.4,
+     3.28
+    ],
+    [
+     318.46,
+     20.45,
+     3.29
+    ],
+    [
+     343.23,
+     20.4,
+     3.28
+    ],
+    [
+     368.06,
+     20.3,
+     3.26
+    ],
+    [
+     392.73,
+     20.35,
+     3.27
+    ]
+   ],
+   "latencies": [],
+   "resends": 0,
+   "crossings": 0,
+   "blocked_tall_s": 0.7,
+   "sim_s": 900.8,
+   "ticks": 804
+  },
+  {
+   "house": "home_first_floor",
+   "x": 51.5,
+   "y": 36.5,
+   "heading": 0,
+   "felt": true,
+   "boards": 6,
+   "noise": false,
+   "seed": 6,
+   "outcome": "out_of_budget",
+   "free_m2": 95.22,
+   "rooms": 8,
+   "goals_sent": 48,
+   "goals_reached": 22,
+   "escapes": 16,
+   "felt_events": 2,
+   "felt_marks": 2,
+   "resends_refused": 0,
+   "push_s": 7.25,
+   "episodes": [
+    [
+     32.28,
+     3.45,
+     0.59
+    ],
+    [
+     249.41,
+     3.8,
+     0.61
+    ]
+   ],
+   "latencies": [
+    3.45,
+    3.8
+   ],
+   "resends": 0,
+   "crossings": 0,
+   "blocked_tall_s": 0.0,
+   "sim_s": 900.6,
+   "ticks": 819
+  },
+  {
+   "house": "home_first_floor",
+   "x": 50.5,
+   "y": 35.5,
+   "heading": 90,
+   "felt": false,
+   "boards": 6,
+   "noise": false,
+   "seed": 7,
+   "outcome": "out_of_budget",
+   "free_m2": 95.85,
+   "rooms": 8,
+   "goals_sent": 40,
+   "goals_reached": 18,
+   "escapes": 14,
+   "felt_events": 0,
+   "felt_marks": 0,
+   "resends_refused": 0,
+   "push_s": 44.5,
+   "episodes": [
+    [
+     16.65,
+     21.85,
+     3.51
+    ],
+    [
+     615.86,
+     22.65,
+     3.63
+    ]
+   ],
+   "latencies": [],
+   "resends": 0,
+   "crossings": 0,
+   "blocked_tall_s": 25.3,
+   "sim_s": 901.5,
+   "ticks": 800
+  },
+  {
+   "house": "home_first_floor",
+   "x": 50.5,
+   "y": 35.5,
+   "heading": 90,
+   "felt": true,
+   "boards": 6,
+   "noise": false,
+   "seed": 7,
+   "outcome": "out_of_budget",
+   "free_m2": 94.95,
+   "rooms": 8,
+   "goals_sent": 46,
+   "goals_reached": 19,
+   "escapes": 24,
+   "felt_events": 3,
+   "felt_marks": 3,
+   "resends_refused": 1,
+   "push_s": 10.4,
+   "episodes": [
+    [
+     16.65,
+     3.1,
+     0.51
+    ],
+    [
+     542.26,
+     3.5,
+     0.59
+    ],
+    [
+     664.09,
+     3.8,
+     0.61
+    ]
+   ],
+   "latencies": [
+    3.1,
+    3.5,
+    3.8
+   ],
+   "resends": 0,
+   "crossings": 0,
+   "blocked_tall_s": 0.0,
+   "sim_s": 901.4,
+   "ticks": 821
+  },
+  {
+   "house": "home_first_floor",
+   "x": 17.5,
+   "y": 3.5,
+   "heading": 0,
+   "felt": false,
+   "boards": 6,
+   "noise": false,
+   "seed": 8,
+   "outcome": "out_of_budget",
+   "free_m2": 99.81,
+   "rooms": 8,
+   "goals_sent": 47,
+   "goals_reached": 27,
+   "escapes": 13,
+   "felt_events": 0,
+   "felt_marks": 0,
+   "resends_refused": 0,
+   "push_s": 21.75,
+   "episodes": [
+    [
+     45.0,
+     21.75,
+     3.485
+    ]
+   ],
+   "latencies": [],
+   "resends": 0,
+   "crossings": 0,
+   "blocked_tall_s": 0.0,
+   "sim_s": 901.3,
+   "ticks": 834
+  },
+  {
+   "house": "home_first_floor",
+   "x": 17.5,
+   "y": 3.5,
+   "heading": 0,
+   "felt": true,
+   "boards": 6,
+   "noise": false,
+   "seed": 8,
+   "outcome": "out_of_budget",
+   "free_m2": 99.81,
+   "rooms": 8,
+   "goals_sent": 48,
+   "goals_reached": 28,
+   "escapes": 13,
+   "felt_events": 1,
+   "felt_marks": 1,
+   "resends_refused": 0,
+   "push_s": 3.0,
+   "episodes": [
+    [
+     45.0,
+     3.0,
+     0.485
+    ]
+   ],
+   "latencies": [
+    3.0
+   ],
+   "resends": 0,
+   "crossings": 0,
+   "blocked_tall_s": 0.0,
+   "sim_s": 900.2,
+   "ticks": 837
+  },
+  {
+   "house": "home_first_floor",
+   "x": 45.5,
+   "y": 36.5,
+   "heading": 180,
+   "felt": false,
+   "boards": 6,
+   "noise": false,
+   "seed": 9,
+   "outcome": "out_of_budget",
+   "free_m2": 96.39,
+   "rooms": 8,
+   "goals_sent": 40,
+   "goals_reached": 10,
+   "escapes": 20,
+   "felt_events": 0,
+   "felt_marks": 0,
+   "resends_refused": 0,
+   "push_s": 147.4,
+   "episodes": [
+    [
+     293.63,
+     21.0,
+     3.4
+    ],
+    [
+     446.0,
+     20.75,
+     3.35
+    ],
+    [
+     471.08,
+     20.4,
+     3.28
+    ],
+    [
+     495.8,
+     20.4,
+     3.28
+    ],
+    [
+     520.53,
+     21.65,
+     3.48
+    ],
+    [
+     546.55,
+     21.6,
+     3.47
+    ],
+    [
+     572.53,
+     21.6,
+     3.459
+    ]
+   ],
+   "latencies": [],
+   "resends": 0,
+   "crossings": 0,
+   "blocked_tall_s": 0.0,
+   "sim_s": 900.8,
+   "ticks": 783
+  },
+  {
+   "house": "home_first_floor",
+   "x": 45.5,
+   "y": 36.5,
+   "heading": 180,
+   "felt": true,
+   "boards": 6,
+   "noise": false,
+   "seed": 9,
+   "outcome": "out_of_budget",
+   "free_m2": 96.48,
+   "rooms": 8,
+   "goals_sent": 42,
+   "goals_reached": 18,
+   "escapes": 14,
+   "felt_events": 2,
+   "felt_marks": 2,
+   "resends_refused": 1,
+   "push_s": 7.45,
+   "episodes": [
+    [
+     293.63,
+     3.5,
+     0.6
+    ],
+    [
+     593.3,
+     3.95,
+     0.637
+    ]
+   ],
+   "latencies": [
+    3.5,
+    3.95
+   ],
+   "resends": 0,
+   "crossings": 0,
+   "blocked_tall_s": 0.0,
+   "sim_s": 901.7,
+   "ticks": 802
+  },
+  {
+   "house": "home_first_floor",
+   "x": 25.5,
+   "y": 17.5,
+   "heading": 0,
+   "felt": false,
+   "boards": 6,
+   "noise": false,
+   "seed": 10,
+   "outcome": "out_of_budget",
+   "free_m2": 91.53,
+   "rooms": 6,
+   "goals_sent": 36,
+   "goals_reached": 8,
+   "escapes": 23,
+   "felt_events": 0,
+   "felt_marks": 0,
+   "resends_refused": 0,
+   "push_s": 415.55,
+   "episodes": [
+    [
+     180.33,
+     20.55,
+     3.306
+    ],
+    [
+     222.71,
+     20.7,
+     3.333
+    ],
+    [
+     247.68,
+     20.45,
+     3.29
+    ],
+    [
+     272.46,
+     20.4,
+     3.28
+    ],
+    [
+     297.23,
+     20.35,
+     3.27
+    ],
+    [
+     321.91,
+     20.4,
+     3.28
+    ],
+    [
+     346.68,
+     20.35,
+     3.27
+    ],
+    [
+     371.41,
+     20.35,
+     3.27
+    ],
+    [
+     396.38,
+     21.35,
+     3.42
+    ],
+    [
+     422.11,
+     20.35,
+     3.27
+    ],
+    [
+     447.13,
+     21.3,
+     3.41
+    ],
+    [
+     472.81,
+     20.35,
+     3.27
+    ],
+    [
+     497.78,
+     22.6,
+     3.62
+    ],
+    [
+     524.76,
+     21.6,
+     3.47
+    ],
+    [
+     551.03,
+     22.55,
+     3.61
+    ],
+    [
+     577.96,
+     21.6,
+     3.47
+    ],
+    [
+     604.18,
+     22.6,
+     3.62
+    ],
+    [
+     668.76,
+     21.5,
+     3.45
+    ],
+    [
+     694.53,
+     21.7,
+     3.49
+    ],
+    [
+     887.75,
+     14.5,
+     2.35
+    ]
+   ],
+   "latencies": [],
+   "resends": 0,
+   "crossings": 0,
+   "blocked_tall_s": 12.3,
+   "sim_s": 902.2,
+   "ticks": 776
+  },
+  {
+   "house": "home_first_floor",
+   "x": 25.5,
+   "y": 17.5,
+   "heading": 0,
+   "felt": true,
+   "boards": 6,
+   "noise": false,
+   "seed": 10,
+   "outcome": "out_of_budget",
+   "free_m2": 100.35,
+   "rooms": 9,
+   "goals_sent": 51,
+   "goals_reached": 25,
+   "escapes": 18,
+   "felt_events": 4,
+   "felt_marks": 4,
+   "resends_refused": 4,
+   "push_s": 13.7,
+   "episodes": [
+    [
+     180.33,
+     3.05,
+     0.506
+    ],
+    [
+     253.86,
+     4.05,
+     0.66
+    ],
+    [
+     649.37,
+     3.3,
+     0.548
+    ],
+    [
+     656.6,
+     3.3,
+     0.54
+    ]
+   ],
+   "latencies": [
+    3.05,
+    4.05,
+    3.3,
+    3.3
+   ],
+   "resends": 0,
+   "crossings": 1,
+   "blocked_tall_s": 0.0,
+   "sim_s": 901.4,
+   "ticks": 839
+  },
+  {
+   "house": "home_first_floor",
+   "x": 26.5,
+   "y": 7.5,
+   "heading": 180,
+   "felt": false,
+   "boards": 6,
+   "noise": false,
+   "seed": 11,
+   "outcome": "out_of_budget",
+   "free_m2": 87.3,
+   "rooms": 6,
+   "goals_sent": 45,
+   "goals_reached": 18,
+   "escapes": 19,
+   "felt_events": 0,
+   "felt_marks": 0,
+   "resends_refused": 0,
+   "push_s": 43.35,
+   "episodes": [
+    [
+     456.35,
+     21.45,
+     3.434
+    ],
+    [
+     575.88,
+     21.9,
+     3.53
+    ]
+   ],
+   "latencies": [],
+   "resends": 0,
+   "crossings": 0,
+   "blocked_tall_s": 12.75,
+   "sim_s": 901.5,
+   "ticks": 802
+  },
+  {
+   "house": "home_first_floor",
+   "x": 26.5,
+   "y": 7.5,
+   "heading": 180,
+   "felt": true,
+   "boards": 6,
+   "noise": false,
+   "seed": 11,
+   "outcome": "out_of_budget",
+   "free_m2": 79.74,
+   "rooms": 5,
+   "goals_sent": 49,
+   "goals_reached": 14,
+   "escapes": 23,
+   "felt_events": 3,
+   "felt_marks": 3,
+   "resends_refused": 0,
+   "push_s": 10.6,
+   "episodes": [
+    [
+     456.35,
+     3.95,
+     0.634
+    ],
+    [
+     527.17,
+     3.5,
+     0.59
+    ],
+    [
+     563.65,
+     3.15,
+     0.53
+    ]
+   ],
+   "latencies": [
+    3.95,
+    3.5,
+    3.15
+   ],
+   "resends": 0,
+   "crossings": 3,
+   "blocked_tall_s": 0.0,
+   "sim_s": 901.3,
+   "ticks": 790
+  }
+ ]
+}

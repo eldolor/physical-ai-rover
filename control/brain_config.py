@@ -249,6 +249,11 @@ DEFAULTS = {
     # confirmed from a second spot. `on` (default) | `off`. Inert unless that
     # block is published; steers only (the veto is the drop guard's).
     "explore_drops": "on",
+    # 3.263: stuck with the wheels turning (the wheel odometry claims travel
+    # the SLAM pose does not show) marks a felt obstacle ahead of the bumper
+    # that explore and nav2 plan around, and the goal is not sent straight
+    # across it again while it is fresh. `on` (default) | `off`. Steers only.
+    "explore_felt": "on",
     "stairs_confidence": 0.15,
     "stairs_slow_cap_m_s": 0.10,
     "stairs_slow_s": 10.0,
@@ -444,6 +449,8 @@ HAZARD_SOURCES = {"off": (), "depth": ("floor_band",), "camera": ("camera",),
 STAIRS_WATCH = ("off", "on")
 # 3.249: drop evidence as hazards (`explore_drops`).
 EXPLORE_DROPS = ("off", "on")
+# 3.263: felt obstacles (`explore_felt`).
+EXPLORE_FELT = ("off", "on")
 
 TIER_TREE_RUNGS = ("steer", "located", "reckoned", "candidate", "held", "scan")
 TIER_TREE_REQUIRED_RUNGS = ("steer", "located", "scan")
@@ -561,6 +568,8 @@ def load_brain_config(config_path=None) -> dict:
         merged["stairs_watch"] = os.environ["STAIRS_WATCH"].strip().lower()
     if os.environ.get("EXPLORE_DROPS", "").strip():
         merged["explore_drops"] = os.environ["EXPLORE_DROPS"].strip().lower()
+    if os.environ.get("EXPLORE_FELT", "").strip():
+        merged["explore_felt"] = os.environ["EXPLORE_FELT"].strip().lower()
     if os.environ.get("SIM_ARRIVAL_CONFIRM", "").strip():
         merged["sim_arrival_confirm"] = os.environ["SIM_ARRIVAL_CONFIRM"].strip()
     # 3.80.F: the criterion-2 arms switch these per stack.
@@ -719,6 +728,14 @@ def load_brain_config(config_path=None) -> dict:
     if merged["explore_drops"] not in EXPLORE_DROPS:
         raise ValueError(f"brain.explore_drops must be one of {EXPLORE_DROPS}; "
                          f"got {merged['explore_drops']!r}")
+    # 3.263: the same on/off reading.
+    if isinstance(merged["explore_felt"], bool):
+        merged["explore_felt"] = "on" if merged["explore_felt"] else "off"
+    if isinstance(merged["explore_felt"], str):
+        merged["explore_felt"] = merged["explore_felt"].strip().lower()
+    if merged["explore_felt"] not in EXPLORE_FELT:
+        raise ValueError(f"brain.explore_felt must be one of {EXPLORE_FELT}; "
+                         f"got {merged['explore_felt']!r}")
     for key, lo, hi in (("stairs_confidence", 0.01, 0.99), ("stairs_slow_cap_m_s", 0.024, 0.5),
                         ("stairs_slow_s", 0.5, 120.0), ("stairs_hold_s", 0.0, 10.0),
                         ("stairs_provisional_ttl_s", 1.0, 3600.0),

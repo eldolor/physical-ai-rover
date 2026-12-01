@@ -120,8 +120,8 @@ wheel route the car will use.
 **Trade-off.** It is fast, deterministic and in-process, so thousands of
 missions run in a sweep. Walls are axis-aligned, the world is 2D apart
 from one height per object (below or above the lidar's plane, 3.74), and
-nothing has mass, friction or slip
-(`PLAN-ros-alignment.md` section 4).
+nothing has mass, friction or slip, but for the opt-in slip against a low
+thing (3.263) (`PLAN-ros-alignment.md` section 4).
 
 ### One geometry for the picture, collision and every range
 
@@ -317,8 +317,12 @@ note).
   floor band in the sim's depth grid). Open: whether flat things (a cable)
   should be invisible to the simulated band, as they may be to the real
   one; decide on the car's numbers (3.74 B3).
-- **Wheel slip.** Not modelled, because the coefficient is unknown. It
-  lands at R8 calibration on the car.
+- **Wheel slip.** Not modelled in general, because the coefficient is
+  unknown; it lands at R8 calibration on the car. One opt-in exception
+  (3.263, opt-in): a translation held by a low thing counts all
+  of the commanded travel on the encoders, the worst case of the Rover's
+  tracks on shag carpet against a balance board. A wall or a tall thing
+  still stops the encoders.
 - **Sim time vs ROS time.** The sim uses wall-clock pacing. A ROS clock
   publisher would make regression runs deterministic and is not needed yet
   (question 4).

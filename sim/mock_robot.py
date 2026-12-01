@@ -225,8 +225,20 @@ class MockRobot(RobotInterface):
         imu_noise: Optional[bool] = None,
         imu_seed: int = 0,
         body_params: Optional[BodyParams] = None,
+        slip_low: Optional[bool] = None,
     ):
         self.world = world
+        # 3.263: tracks slipping against a low thing (`SIM_SLIP_LOW=1`, or
+        # `slip_low`). None reads the env; off keeps every house's encoders
+        # exactly as they were. `slip_m` / `slip_s` are the truth a sweep
+        # judges by: commanded travel the body did not make, and the time it
+        # was held so.
+        if slip_low is None:
+            slip_low = os.environ.get("SIM_SLIP_LOW", "") == "1"
+        self.slip_low = bool(slip_low)
+        self.slip_m = 0.0
+        self.slip_s = 0.0
+        self.slip_fwd_m = 0.0          # signed: forward slip less reverse slip
         # 3.159: whether the depth grid carries the `drop` block. None (the
         # default) means "when the house has a drop cell", so every house
         # without one senses exactly what it did (`tests/test_sim_fingerprint.py`);
@@ -441,11 +453,16 @@ class MockRobot(RobotInterface):
         Encoder positions are advanced from what the body ACHIEVED, not from
         what was commanded, which is the same choice `get_odometry()` has
         always made about a blocked move: an encoder measures the wheel, and
-        a wheel that is against a wall is not turning. **Slip is therefore
-        not modelled at all** -- a real wheel spinning against a blocked
-        chassis counts up and this one does not. That is `PLAN-ros-alignment`
-        section 4's listed residue ("wheel slip magnitude ... the coefficient
-        is not known"), left for R8 calibration rather than guessed at here.
+        a wheel that is against a wall is not turning. **Slip is not
+        modelled, with one opt-in exception** -- a real wheel spinning against
+        a blocked chassis counts up and this one does not. That is
+        `PLAN-ros-alignment` section 4's listed residue ("wheel slip
+        magnitude ... the coefficient is not known"), left for R8
+        calibration rather than guessed at here. The exception (3.263,
+        `slip_low`): a translation held by a LOW cell (under the lidar's
+        plane) counts the commanded travel on the encoders, all of it -- the
+        Rover's tracks on shag carpet against a balance board, 2026-12-01.
+        A wall or a tall thing still stops the encoders.
         """
         if dt <= 0:
             return self.get_wheel_state()
@@ -489,15 +506,24 @@ class MockRobot(RobotInterface):
                 blocked = True
             got_m = got_cells * DEFAULT_CELL_M
             moved_m += got_m
-            self._path_m += abs(got_m)
+            # 3.263: held by a low cell, the tracks slip -- the encoders
+            # count what was commanded, the body stays.
+            counted_m = got_m
+            if (self.slip_low and abs(got_cells) < abs(want_cells) - 1e-12
+                    and self._held_by_low(want_cells)):
+                counted_m = want_cells * DEFAULT_CELL_M
+                self.slip_m += abs(counted_m - got_m)
+                self.slip_fwd_m += counted_m - got_m
+                self.slip_s += dt_i
+            self._path_m += abs(counted_m)
 
             # Inverse kinematics, so the encoders describe the motion that
             # actually happened. This is the exact inverse of the forward
             # pair above, which is what makes a round trip through
             # `get_odometry()` consistent with `get_wheel_state()`.
             half = d_theta_body * TRACK_WIDTH_M / 2.0
-            self._left_rad += (got_m - half) / WHEEL_RADIUS_M
-            self._right_rad += (got_m + half) / WHEEL_RADIUS_M
+            self._left_rad += (counted_m - half) / WHEEL_RADIUS_M
+            self._right_rad += (counted_m + half) / WHEEL_RADIUS_M
 
         # 3.247: the chassis rides the motion that happened.
         self._ride(dt, moved_m / dt)
@@ -513,6 +539,27 @@ class MockRobot(RobotInterface):
             "blocked": blocked,
             **self.get_wheel_state(),
         }
+
+    # 3.263: how much further a held translation must be able to go with the
+    # low cells taken away for the holder to count as low (6 mm).
+    SLIP_PROBE_CELLS = 0.02
+
+    def _held_by_low(self, want_cells: float) -> bool:
+        """3.263: whether what holds this translation is a low cell -- with
+        every low cell taken away, the body could go SLIP_PROBE_CELLS further
+        along the centre line and the chassis would not touch a wall or a
+        tall thing there. Against both at once it is a stall, not slip."""
+        w = self.world
+        if not w.low_cells:
+            return False
+        angle = w.theta if want_cells > 0 else renderer.normalize_angle(w.theta + math.pi)
+        tall = w.lidar_solid_cells
+        probe = self.SLIP_PROBE_CELLS
+        room = renderer.cast_ray(w.layout, w.x, w.y, angle, solid=tall) - ROBOT_HALF_CELL
+        if room < probe:
+            return False
+        return not w.footprint_overlaps(w.x + math.cos(angle) * probe,
+                                        w.y + math.sin(angle) * probe, solid=tall)
 
     def sim_clock(self) -> float:
         """The simulator's own time, in seconds (3.31): what a mission's

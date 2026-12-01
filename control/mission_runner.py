@@ -59,6 +59,7 @@ from brain.agent import ObjectSearchAgent, _held_no_route, _takes_local_ok
 from brain.arrival import SOURCE_LOCAL
 from brain.explore import OWN_GOAL_TOLERANCE_M, ExploreAgent  # one tolerance for both (3.76)
 from brain.explore_sight import NO_IDENTITY_TIER
+from brain.felt import SlipWatch
 from brain.hazards import DropConfirm, HazardList
 from brain.stairs import STAIRS_CLASSES, StairsWatch
 from brain.choice_log import BY_PERSON, GoalAsk
@@ -919,6 +920,7 @@ class MissionRunner:
         explore_hazards: str = "off",
         hazard_eye=None,
         explore_drops: str = "off",
+        explore_felt: str = "off",
         stairs_watch: str = "off",
         stairs_settings: Optional[dict] = None,
         stairs_vlm_fn=None,
@@ -1364,6 +1366,15 @@ class MissionRunner:
         self.explore_drops = explore_drops if self.explores else "off"
         if self.explore_drops == "on":
             self.agent.drops = DropConfirm()
+        # 3.263: stuck with the wheels turning, a felt obstacle marked and
+        # worked around (steering only). `off` (this constructor's default:
+        # every in-process harness is as it was) builds nothing; the brain's
+        # config defaults it `on`.
+        if explore_felt not in ("off", "on"):
+            raise ValueError(f"explore_felt must be 'off' or 'on'; got {explore_felt!r}")
+        self.explore_felt = explore_felt if self.explores else "off"
+        if self.explore_felt == "on":
+            self.agent.felt = SlipWatch()
         self.stairs = None
         if self.stairs_watch == "on":
             self.stairs = StairsWatch(**(stairs_settings or {}), vlm_fn=stairs_vlm_fn)
@@ -2416,7 +2427,10 @@ class MissionRunner:
                                           "dock_refused": list(self.nogo_dock_refused)}}
                                 if self.nogo_zones or self.nogo_dock_refused else {}),
                              # 3.244: only with the stairs watch on (review).
-                             **({"stairs": self.stairs.status()} if self.stairs is not None else {})}
+                             **({"stairs": self.stairs.status()} if self.stairs is not None else {}),
+                             # 3.263: only with felt obstacles on.
+                             **({"felt": self.agent.felt_stats()}
+                                if getattr(self.agent, "felt", None) is not None else {})}
                             if self.explores else None),
                 "tier_search": self.tier_search,
                 # 3.46: counts only; the list is GET /mission/inventory.

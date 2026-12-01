@@ -443,6 +443,36 @@ set back from a corner still clears it. Coverage is the progress check.
 Approach points toward a seen target keep the old clearance: the arrival
 rule judges them at the lidar's 0.40 m, and they are not left again.
 
+### What the wheels feel and the lidar cannot see is marked and gone round
+
+**Decision (3.263, 2026-12-01, the user: "if it's stuck not moving and
+wheels slipping, it need to detect the hurdle and work around it").** While
+explore drives, it compares what the wheels claim (the body's odometry) with
+what the world shows (the SLAM pose). Wheels that turn while the pose stays
+put mean the robot is held by something under the lidar's plane. Explore
+then marks a felt obstacle, a bumper-wide zone just ahead of the bumper (or
+astern), ends the goal, backs out, and chooses with the mark on the map:
+goal choice and nav2 plan round it, its own straight moves are refused into
+it, and the same goal is not sent straight across it again while it is
+fresh. The mark ages out or is dropped when the chassis later covers it.
+
+**Why.** On the Rover a balance board on shag carpet held the chassis while
+the tracks slipped. The safety layer could not see it (the lidar passes
+over), 3.35's stall rule could not either (the wheels did turn), and the
+only rule that ended the goal was 20 s without pose progress; nothing
+marked the place, so the next goal took the same line, and the escape's
+FORWARD drove into it again. Wheels against the world is the one reading
+that sees the hold without a camera. Odometry stays body state and the pose
+world state (rule 2): each is read through its own interface and only
+compared in the brain.
+
+**What it costs.** A mark steers and never vetoes (rule 4): one inferred
+event is not a reading the safety layer may stop on. A mark's sideways
+extent is a guess, so it can narrow a passage it need not; one thing felt
+again refreshes the mark it has rather than adding another, and turns are
+never refused by one. The lidar can never clear a mark, so a moved board
+stays marked until the mark ages out or the robot drives over the place.
+
 ### Explore's next goal may be learned; nothing else in explore is
 
 **Decision (3.65 phase 2, 2026-10-11).** Which goal explore sends next may
@@ -754,6 +784,7 @@ recorded walks hold no list item (3.178.A).
 | An edge beside the target | arrival refused | zero false arrivals beyond 0.60 m |
 | World unreachable | right-hand rule | a mapper outage never ends a mission |
 | Local false positive | steers on every frame it passes the probability gate; one frame is enough; the cloud's answer does not override a local sighting | target: a false positive never ends a mission `found`. **Met** (the cloud confirms identity at arrival; decided and built 2026-10-02): a wrong object can be driven to, and the arrival is refused unless the cloud agrees. Steering on a false positive is accepted |
+| Held by a thing under the lidar with the wheels slipping (3.263) | the wheels' claim against the pose's net travel ends the goal, marks a felt obstacle that explore and nav2 plan round, backs out; the goal is not sent across a fresh mark again | sim: every push ended within 8 s, no re-send across a fresh mark, no false mark on level floor (the section's results) |
 | Spin with no detection | forced forward after a fixed amount of rotation | a held turn cannot repeat forever |
 
 ## The tiered ladder is a behavior tree
