@@ -224,6 +224,8 @@ working days for one session.
 
 #### Y5: A layering test for every package
 
+**Done 2026-12-01 as section 3.266:** every criterion met (`ros-alignment/3.266-y5-layering-test.md`).
+
 * **Findings:** L1, L2, L3.
 * **Change:**
   * An AST import-graph test with one table of allowed package edges.
