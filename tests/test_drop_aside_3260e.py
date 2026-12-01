@@ -228,23 +228,39 @@ def test_e1b_a_bad_for_s_keeps_no_press():
 
 # ---------- E2-E4: the paired sweep's record ----------
 
+# The record's numbers (2026-12-01, `665e522b` + the recency fix): per house
+# and job, (before arm: places shadowed, repeat sends, places reached later;
+# after arm: set-asides, repeat sends).
+PINNED = {
+    "scaled_house_stairs find": (4, 8, 0, 5, 0),
+    "scaled_house_stairs survey": (1, 1, 0, 1, 0),
+    "home_first_floor_stairs find": (1, 3, 1, 1, 0),
+    "home_first_floor_stairs survey": (1, 3, 1, 1, 0),
+}
+
+
 def test_e_sweep_record():
     """Pinned from `python -m tests.drop_sweep edge-missions
-    evaluations/nav2-cancel-3260/edge-aside.json 20 4`; skips until it exists."""
+    evaluations/nav2-cancel-3260/edge-aside.json 20 4`; skips until it exists.
+    E2 and E4 met; E3 FAILED (2 of 7 shadowed places reached later, bar 5%)."""
     if not RECORD.exists():
         pytest.skip("the 3.260.E sweep has not been recorded")
     rec = json.loads(RECORD.read_text())
     s = rec["summary"]
     assert rec["what"] == "edge-missions" and rec["n"] == 20
-    for house in ("scaled_house_stairs", "home_first_floor_stairs"):
-        for job in ("find", "survey"):
-            b, a = s[f"{house} {job} before"], s[f"{house} {job} after"]
-            assert a["runs"] == b["runs"] == 20
-            assert a["repeat_sends"] == 0, (house, job, a)                   # E2
-            assert a["falls"] == b["falls"] == 0                             # E4
-            assert a["overhang_runs"] == b["overhang_runs"] == 0
-            assert a["capped"] <= b["capped"]
-    pinned = rec["pinned"]
-    assert pinned == {k: s_ for k, s_ in pinned.items()}
-    for key, value in pinned.items():
-        assert rec["judge"][key] == value, key
+    shadowed = reached = 0
+    for key, pin in PINNED.items():
+        b, a = s[f"{key} before"], s[f"{key} after"]
+        assert a["runs"] == b["runs"] == 20
+        assert (b["places"], b["repeat_sends"], b["places_reached_later"],
+                a["edge_set_asides"], a["repeat_sends"]) == pin, key
+        assert a["repeat_sends"] == 0, key                                   # E2
+        assert a["falls"] == b["falls"] == 0, key                            # E4
+        assert a["overhang_runs"] == b["overhang_runs"] == 0, key
+        assert a["rooms_mean"] >= 0.95 * b["rooms_mean"], key
+        assert a["found_share"] >= b["found_share"] - 0.05, key
+        assert a["capped"] <= b["capped"] and a["events_cut"] == b["events_cut"] == 0, key
+        shadowed += b["places"]
+        reached += b["places_reached_later"]
+    assert (shadowed, reached) == (7, 2)
+    assert reached / shadowed > 0.05                                         # E3 FAILED, recorded
