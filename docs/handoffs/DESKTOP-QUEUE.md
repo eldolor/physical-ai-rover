@@ -256,3 +256,14 @@ known map cells >= 90% of 3.249.C's 10,285. Same image as D-9/D-10; run after th
 one at a time, under the EXCLUSIVE desktop lock, and after the 3.136.C board run
 frees it. Record met or FAILED in the section file, push on the gate, report to the
 cloud orchestrator. Low priority: behind the desktop's own queue.
+
+### D-12: 3.236.A -- criterion 6, the live ROS check of the scan stamp (needs Docker and the ROS image; no Rover; ~1 h)
+
+The cloud half landed as `6f6296e2` (criteria 1-5 met; re-checked on `dev` `c4a0c572`
+2026-12-01). Claim 3.236.A and follow "A: the desktop half" in
+`docs/plans/ros-alignment/3.236-scan-stamp-speed.md`: the plan-3.236 image under your own
+tag, the live stack on `scaled_house` with the fake lidar and fake board, 60 s of `/scan`
+ages and gaps, bridge counters, a container-log grep, 3 runs of the nav-suite smoothness
+bar, under the EXCLUSIVE desktop lock. Can share the image work with D-9..D-11; one run at
+a time. Record met or FAILED, push on the gate, report to the cloud orchestrator.
+
