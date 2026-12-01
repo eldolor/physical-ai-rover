@@ -285,6 +285,13 @@ The full table, with ASINs and the retailers swept, is in the archive copy.
 - **Before the first drive.** Inspect the wraps (no tears near the + end,
   no dents), match the holder's polarity, and charge fully on the kit's
   12.6 V charger.
+- **A possible upgrade, NOT ordered** (the user, 2026-11-30): 3x Samsung
+  INR18650-35E (3,500 mAh, 8 A), about +35% Wh, about $20-30 a set.
+  * Check first: the top, the stall current against 8 A (below the >= 4C
+    asked above), a matched set, an authorized seller.
+  * Decide after a full-charge drain under a real search.
+  * Details: `3.137-battery-ladder.md`, E run 1. That run measured
+    ~78 min from 11.66 V to 10.0 V parked, and ~2 h from full (EXTRAPOLATED).
 - **Waking the UPS.** It stays off after the cells go in until the charger
   is plugged in; then the power button works.
 - **Reading the pack.** Once the Jetson is connected, the pack voltage is

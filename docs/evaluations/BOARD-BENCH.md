@@ -245,7 +245,33 @@ smoke (2026-11-01, F13 only, not scored) is in `board/smoke/`.
 | 2026-11-05 | `95826b9c` | F24 Reserve then Power-off, a nav2 goal (amendment 19: the brain's floor off) | 5/5 | met (planted check caught: 167.6 cm after Reserve) | 0.0 cm after Reserve (2), the mission running at Reserve 5/5; shutdown wheels, brain, ROS, VE, sync, the stub once, every step rc 0, all down at the stub; Power-off 48.9-49.5 s after Reserve; VE's unit as found | 0 | -- | 1,854 | 0 | 55.0 °C | -- | yes |
 | 2026-11-05 | `fb12ba7f` | F14 board rebooted mid-mission (`sudo systemctl reboot`, the production units) | 3/3 | met | robot and brain back 43.9-48.5 s (90; an upper bound: ssh and the services answered at the same first poll); VE ready 48.6-51.6 s; 0 files unparseable, lost or shortened (17-20 files, 2-5 JSONL lines); the next mission drove 3/3; units as found. A first batch at `27d14d6c` was 6/6 invalid, no reboot sent (amendment 20) | -- | -- | -- | -- | -- | 43.9-48.5 s | yes |
 
+### Battery drain and charger, on the Rover (3.137.D, 3.137.E)
+
+Added 2026-12-01 with its first rows. Hardware mode, the Jetson on the
+Rover's UPS, logged by `evaluations/battery-3137/drain_live.py`. Times are
+minutes from charger-out; volts are the board's `v` at rest.
+
+| Date | Rev | Run | Start V | Low (min, V) | Reserve (min, V) | Power-off (min, V) | Power lost (min, V) | Deepest sag captured | VDD_IN mean parked | Net current on charger | Runtime from full | Verdict |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 2026-12-01 | not logged | 3.137.D partial (1 plug, 1 unplug; the 10 cycles skipped) | -- | -- | -- | -- | -- | -- | 5,255 mW | IN (11.38 -> 12.00 V in 69 min) | -- | cycles owed |
+| 2026-12-01 | not logged | 3.137.E run 1 (power-off disabled, the user's word) | 11.66 | 52.4, 10.48 | 70.9, 10.18 | 77.8, 9.99 (no-op) | 95.8, 8.49 (brownout under a burst) | 0.12 V (a lower bound: 10 s refresh) | 6,286 mW | -- | ~2.0 h EXTRAPOLATED | recorded; power-off-before-UPS not tested |
+
 ## Runs
+
+### 2026-12-01 (2026-11-30 evening CST), 3.137.D partial and E run 1: the Rover's pack drained to brownout
+
+* **D (the cycles skipped):** one plug and one unplug, 0 reboots. Net
+  current is IN with the stack running.
+* **E:** started from 11.66 V at rest. Low came at 52.4 min, Reserve at
+  70.9 and Power-off at 77.8 (9.99 V). The power-off was a no-op, at the
+  user's word. The Jetson browned out at 95.8 min: 8.49 V at rest, under a
+  user-asked motor burst. VDD_IN held 5.10 V to the end. The motor board's
+  `v` recovered to 9.38 V after the cut.
+* **Proposed levels (not applied):** 10.42 / 10.23 / 10.0 V. The margin
+  from 10.0 V to brownout is 18.0 min parked, 1.50 V.
+* **Owed:** the after-boot check, at the next power-on.
+* Full record: `3.137-battery-ladder.md`, "3.137.D partial and E run 1".
+  Data: `evaluations/battery-3137/{charger,drain}-2026-12-01.jsonl.gz`.
 
 ### 2026-11-30, 3.136.C run 3, `dev` `d64a25ce` (VALID; P7 FAILED)
 
