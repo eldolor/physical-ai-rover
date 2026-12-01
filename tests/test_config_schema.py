@@ -319,10 +319,10 @@ def test_review_config_is_a_regular_package():
     assert config.__file__ is not None and config.__file__.endswith("__init__.py")
 
 
-@pytest.mark.parametrize("origins", [[], [""], ["  "], "*", [1]])
+@pytest.mark.parametrize("origins", [[], [""], ["  "], "*", [1], None])
 def test_allowed_origins_are_refused_as_the_brain_refuses_them(origins, tmp_path):
     """Y19 (3.267): both servers read `server.allowed_origins`; both refuse the
-    same values, so a yaml one accepts cannot fail the other at start."""
+    same values (the accepting half is the test below)."""
     from control.brain_config import load_allowed_origins
 
     data = _shipped()
@@ -332,3 +332,22 @@ def test_allowed_origins_are_refused_as_the_brain_refuses_them(origins, tmp_path
         schema.load(path)
     with pytest.raises(ValueError):
         load_allowed_origins(path)
+
+
+@pytest.mark.parametrize("server", [{"allowed_origins": ["*"]},
+                                    {"allowed_origins": ["http://a", "https://b.example"]},
+                                    None, {}])
+def test_allowed_origins_are_accepted_as_the_brain_accepts_them(server, tmp_path):
+    from control.brain_config import load_allowed_origins
+
+    data = _shipped()
+    data["server"] = server
+    path = _write(tmp_path, data)
+    assert list(schema.load(path).server.allowed_origins) == load_allowed_origins(path)
+
+
+def test_a_tuple_of_origins_is_refused_as_the_brain_refuses_it():
+    """A yaml never parses to a tuple, but a dict handed to from_dict can: the
+    brain's check is `isinstance(origins, list)`, so is the schema's."""
+    with pytest.raises(schema.ConfigError, match="server.allowed_origins"):
+        schema.from_dict({"server": {"allowed_origins": ("*",)}})

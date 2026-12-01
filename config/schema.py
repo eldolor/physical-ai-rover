@@ -90,7 +90,7 @@ LIST = _Kind("a list", lambda v: isinstance(v, list))
 # Y19 (3.267): the brain refuses the same (control/brain_config.load_allowed_origins):
 # a bare string is read a character at a time, an empty list refuses the twin.
 ORIGINS = _Kind("a non-empty list of non-blank origins",
-                lambda v: isinstance(v, (list, tuple)) and bool(v)
+                lambda v: isinstance(v, list) and bool(v)
                 and all(isinstance(s, str) and s.strip() for s in v))
 
 

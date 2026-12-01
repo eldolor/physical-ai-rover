@@ -195,6 +195,8 @@ working days for one session.
 
 #### Y2: One strict, typed config loader
 
+**Done 2026-12-01 as section 3.269:** criteria a-c met; d met for its stated scope (`robot/server.py`'s fallbacks gone, grep 0), with one default pair, `brain.tick_timeout_s`, kept and pinned because the robot server may not load `control/`; it and two other items go to Y3 (`ros-alignment/3.269-y2-config-schema.md`).
+
 * **Finding:** C1.
 * **Change:**
   * `config/schema.py` loads `config/robot.yaml` once into typed blocks.
