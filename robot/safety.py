@@ -77,15 +77,9 @@ REVERSE_ACTIONS = {"REVERSE"}
 # The verbs `run_verb()` carries out (3.22).
 _VERBS = {"FORWARD", "REVERSE", "LEFT", "RIGHT"}
 
-# Where the lidar sits: this far AHEAD of the rotation centre (`base_link`),
-# on the centre-line -- the UGV Rover's CAD (Waveshare's ugv_rover.urdf,
-# PLAN-ros-alignment.md 3.27). A scan is measured from HERE, not from the
-# centre, so every consumer that judges distance to the chassis moves its
-# returns into the body frame first (`scan_points_cm()`). Until 3.27 this was
-# 0 by assumption, which on the car puts every return 4 cm further from the
-# REAR bumper than it is -- the unsafe direction astern and on a pivot. The
-# same number is `laser_x` in the xacro and the sim's scan origin
-# (`tests/test_wall_linters.py`). Re-measure on the car.
+# Where the lidar sits (3.27): LIDAR_X_M, defined in robot/motion.py with the
+# full note. Patch constants ON robot.motion: patching the re-export here moves
+# only this module's name, not what scan_points_cm() reads.
 # (defined in robot/motion.py since 3.270 / Y6 and re-exported here: one object)
 
 # ---- the chassis FOOTPRINT, and the corridor it sweeps (PLAN-ros-alignment 3.18) ----
@@ -177,8 +171,6 @@ BOARD_HEARTBEAT_S = 0.20
 T_REACT_S = max(LIVE_REACT_S, BOARD_HEARTBEAT_S + VERB_PERIOD_S)
 DECEL_M_S2 = 0.5            # [PLACEHOLDER] braking, until 6.9(d) measures it on the car
 MAX_LINEAR_M_S = 0.6        # the chassis cap (controllers.yaml), for the scan hint
-# A verb's `speed` 0-100 is a fraction of 2 moves of 0.30 m a second -- the
-# rule every backend's verbs share (`moves_for()`).
 # (VERB_FULL_SPEED_M_S: robot/motion.py, re-exported)
 
 

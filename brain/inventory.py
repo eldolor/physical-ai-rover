@@ -220,7 +220,7 @@ def _seen_seq(value, head: int) -> Optional[int]:
 def scan_returns(scan: dict) -> list:
     """The scan as (bearing_deg, range_m) from the BODY CENTRE, the frame a
     camera bearing is in. The lidar's offset is applied by
-    `robot.safety.scan_points_cm`, the one place a scan is moved off the
+    `robot.motion.scan_points_cm`, the one place a scan is moved off the
     lidar (3.60: this held its own copy)."""
     if not scan or not scan.get("usable"):
         return []
