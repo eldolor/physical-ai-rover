@@ -1,0 +1,1062 @@
+[INFO] [launch]: All log files can be found below /root/.ros/log/2026-12-01-23-15-45-910581-anshu-Legion-T5-28IMB05-1
+[INFO] [launch]: Default logging verbosity is set to INFO
+[INFO] [robot_state_publisher-1]: process started with pid [32]
+[INFO] [ros2_control_node-2]: process started with pid [34]
+[INFO] [spawner-3]: process started with pid [36]
+[INFO] [spawner-4]: process started with pid [38]
+[INFO] [twist_mux-5]: process started with pid [40]
+[INFO] [bridge-6]: process started with pid [42]
+[INFO] [controller_server-7]: process started with pid [44]
+[INFO] [planner_server-8]: process started with pid [46]
+[INFO] [behavior_server-9]: process started with pid [48]
+[INFO] [bt_navigator-10]: process started with pid [50]
+[INFO] [lifecycle_manager-11]: process started with pid [52]
+[INFO] [collision_monitor-12]: process started with pid [60]
+[INFO] [lifecycle_manager-13]: process started with pid [62]
+[twist_mux-5] [INFO] [1796166946.066127383] [twist_mux]: Topic handler 'topics.brain' subscribed to topic 'cmd_vel/brain': timeout = 0.250000s , priority = 50.
+[twist_mux-5] [INFO] [1796166946.066847054] [twist_mux]: Topic handler 'topics.nav' subscribed to topic 'cmd_vel/nav': timeout = 0.250000s , priority = 50.
+[twist_mux-5] [INFO] [1796166946.067104999] [twist_mux]: Topic handler 'topics.teleop' subscribed to topic 'cmd_vel/teleop': timeout = 0.250000s , priority = 100.
+[robot_state_publisher-1] [INFO] [1796166946.074840799] [robot_state_publisher]: got segment base_footprint
+[robot_state_publisher-1] [INFO] [1796166946.074918003] [robot_state_publisher]: got segment base_link
+[robot_state_publisher-1] [INFO] [1796166946.074933035] [robot_state_publisher]: got segment camera_link
+[robot_state_publisher-1] [INFO] [1796166946.074943040] [robot_state_publisher]: got segment camera_optical_frame
+[robot_state_publisher-1] [INFO] [1796166946.074952373] [robot_state_publisher]: got segment front_bumper
+[robot_state_publisher-1] [INFO] [1796166946.074961728] [robot_state_publisher]: got segment laser
+[robot_state_publisher-1] [INFO] [1796166946.074970814] [robot_state_publisher]: got segment left_wheel
+[robot_state_publisher-1] [INFO] [1796166946.074979879] [robot_state_publisher]: got segment pan_link
+[robot_state_publisher-1] [INFO] [1796166946.074989262] [robot_state_publisher]: got segment rear_bumper
+[robot_state_publisher-1] [INFO] [1796166946.074998152] [robot_state_publisher]: got segment right_wheel
+[planner_server-8] [INFO] [1796166946.075171546] [planner_server]: 
+[planner_server-8] 	planner_server lifecycle node launched. 
+[planner_server-8] 	Waiting on external lifecycle transitions to activate
+[planner_server-8] 	See https://design.ros2.org/articles/node_lifecycle.html for more information.
+[planner_server-8] [INFO] [1796166946.079630835] [planner_server]: Creating
+[behavior_server-9] [INFO] [1796166946.078026462] [behavior_server]: 
+[behavior_server-9] 	behavior_server lifecycle node launched. 
+[behavior_server-9] 	Waiting on external lifecycle transitions to activate
+[behavior_server-9] 	See https://design.ros2.org/articles/node_lifecycle.html for more information.
+[controller_server-7] [INFO] [1796166946.079649566] [controller_server]: 
+[controller_server-7] 	controller_server lifecycle node launched. 
+[controller_server-7] 	Waiting on external lifecycle transitions to activate
+[controller_server-7] 	See https://design.ros2.org/articles/node_lifecycle.html for more information.
+[collision_monitor-12] [INFO] [1796166946.083124483] [collision_monitor]: 
+[collision_monitor-12] 	collision_monitor lifecycle node launched. 
+[collision_monitor-12] 	Waiting on external lifecycle transitions to activate
+[collision_monitor-12] 	See https://design.ros2.org/articles/node_lifecycle.html for more information.
+[bt_navigator-10] [INFO] [1796166946.085867552] [bt_navigator]: 
+[bt_navigator-10] 	bt_navigator lifecycle node launched. 
+[bt_navigator-10] 	Waiting on external lifecycle transitions to activate
+[bt_navigator-10] 	See https://design.ros2.org/articles/node_lifecycle.html for more information.
+[bt_navigator-10] [INFO] [1796166946.085958618] [bt_navigator]: Creating
+[lifecycle_manager-11] [INFO] [1796166946.086604569] [lifecycle_manager_navigation]: Creating
+[controller_server-7] [INFO] [1796166946.086692022] [controller_server]: Creating controller server
+[ros2_control_node-2] [WARN] [1796166946.089090754] [controller_manager]: [Deprecated] Passing the robot description parameter directly to the control_manager node is deprecated. Use '~/robot_description' topic from 'robot_state_publisher' instead.
+[ros2_control_node-2] [INFO] [1796166946.089220965] [resource_manager]: Loading hardware 'picar' 
+[lifecycle_manager-11] [INFO] [1796166946.089928022] [lifecycle_manager_navigation]: [34m[1mCreating and initializing lifecycle service clients[0m[0m
+[planner_server-8] [INFO] [1796166946.090252260] [global_costmap.global_costmap]: 
+[planner_server-8] 	global_costmap lifecycle node launched. 
+[planner_server-8] 	Waiting on external lifecycle transitions to activate
+[planner_server-8] 	See https://design.ros2.org/articles/node_lifecycle.html for more information.
+[planner_server-8] [INFO] [1796166946.092423898] [global_costmap.global_costmap]: Creating Costmap
+[controller_server-7] [INFO] [1796166946.096032237] [local_costmap.local_costmap]: 
+[controller_server-7] 	local_costmap lifecycle node launched. 
+[controller_server-7] 	Waiting on external lifecycle transitions to activate
+[controller_server-7] 	See https://design.ros2.org/articles/node_lifecycle.html for more information.
+[ros2_control_node-2] [INFO] [1796166946.098135097] [resource_manager]: Initialize hardware 'picar' 
+[ros2_control_node-2] [INFO] [1796166946.099040398] [PicarSimHardware]: robot server at http://127.0.0.1:11360
+[ros2_control_node-2] [INFO] [1796166946.099060130] [resource_manager]: Successful initialization of hardware 'picar'
+[ros2_control_node-2] [INFO] [1796166946.099113613] [resource_manager]: 'configure' hardware 'picar' 
+[ros2_control_node-2] [INFO] [1796166946.099125659] [resource_manager]: Successful 'configure' of hardware 'picar'
+[ros2_control_node-2] [INFO] [1796166946.099133059] [resource_manager]: 'activate' hardware 'picar' 
+[controller_server-7] [INFO] [1796166946.102438096] [local_costmap.local_costmap]: Creating Costmap
+[ros2_control_node-2] [INFO] [1796166946.104014121] [resource_manager]: Successful 'activate' of hardware 'picar'
+[lifecycle_manager-13] [INFO] [1796166946.104911094] [lifecycle_manager_collision]: Creating
+[ros2_control_node-2] [INFO] [1796166946.110928725] [controller_manager]: update rate is 20 Hz
+[ros2_control_node-2] [INFO] [1796166946.110969567] [controller_manager]: Spawning controller_manager RT thread with scheduler priority: 50
+[ros2_control_node-2] [WARN] [1796166946.111088640] [controller_manager]: Could not enable FIFO RT scheduling policy: with error number <1>(Operation not permitted). See [https://control.ros.org/master/doc/ros2_control/controller_manager/doc/userdoc.html] for details on how to enable realtime scheduling.
+[lifecycle_manager-13] [INFO] [1796166946.113976533] [lifecycle_manager_collision]: [34m[1mCreating and initializing lifecycle service clients[0m[0m
+[lifecycle_manager-13] [INFO] [1796166946.116748671] [lifecycle_manager_collision]: [34m[1mStarting managed nodes bringup...[0m[0m
+[lifecycle_manager-13] [INFO] [1796166946.116790918] [lifecycle_manager_collision]: [34m[1mConfiguring collision_monitor[0m[0m
+[collision_monitor-12] [INFO] [1796166946.116966459] [collision_monitor]: Configuring
+[collision_monitor-12] [INFO] [1796166946.120182890] [collision_monitor]: [FootprintApproach]: Creating Polygon
+[collision_monitor-12] [INFO] [1796166946.122337025] [collision_monitor]: [PolygonSlow]: Creating Polygon
+[collision_monitor-12] [INFO] [1796166946.122916517] [collision_monitor]: [scan]: Creating Scan
+[lifecycle_manager-13] [INFO] [1796166946.125765616] [lifecycle_manager_collision]: [34m[1mActivating collision_monitor[0m[0m
+[collision_monitor-12] [INFO] [1796166946.125858741] [collision_monitor]: Activating
+[collision_monitor-12] [INFO] [1796166946.125887483] [collision_monitor]: Creating bond (collision_monitor) to lifecycle manager.
+[lifecycle_manager-11] [INFO] [1796166946.202695893] [lifecycle_manager_navigation]: [34m[1mStarting managed nodes bringup...[0m[0m
+[lifecycle_manager-11] [INFO] [1796166946.202739017] [lifecycle_manager_navigation]: [34m[1mConfiguring controller_server[0m[0m
+[controller_server-7] [INFO] [1796166946.202879855] [controller_server]: Configuring controller interface
+[controller_server-7] [INFO] [1796166946.203004093] [controller_server]: getting goal checker plugins..
+[controller_server-7] [INFO] [1796166946.203105161] [controller_server]: Controller frequency set to 20.0000Hz
+[controller_server-7] [INFO] [1796166946.203142326] [local_costmap.local_costmap]: Configuring
+[controller_server-7] [INFO] [1796166946.205664023] [local_costmap.local_costmap]: Using plugin "obstacle_layer"
+[controller_server-7] [INFO] [1796166946.208540086] [local_costmap.local_costmap]: Subscribed to Topics: scan
+[controller_server-7] [INFO] [1796166946.210333209] [local_costmap.local_costmap]: Initialized plugin "obstacle_layer"
+[controller_server-7] [INFO] [1796166946.210368376] [local_costmap.local_costmap]: Using plugin "inflation_layer"
+[controller_server-7] [INFO] [1796166946.210877560] [local_costmap.local_costmap]: Initialized plugin "inflation_layer"
+[controller_server-7] [INFO] [1796166946.214483696] [controller_server]: Created progress_checker : progress_checker of type nav2_controller::SimpleProgressChecker
+[controller_server-7] [INFO] [1796166946.215082146] [controller_server]: Created goal checker : general_goal_checker of type nav2_controller::SimpleGoalChecker
+[controller_server-7] [INFO] [1796166946.215341518] [controller_server]: Controller Server has general_goal_checker  goal checkers available.
+[controller_server-7] [INFO] [1796166946.215804187] [controller_server]: Created controller : FollowPath of type nav2_regulated_pure_pursuit_controller::RegulatedPurePursuitController
+[controller_server-7] [INFO] [1796166946.218393370] [controller_server]: Controller Server has FollowPath  controllers available.
+[lifecycle_manager-11] [INFO] [1796166946.220989160] [lifecycle_manager_navigation]: [34m[1mConfiguring planner_server[0m[0m
+[planner_server-8] [INFO] [1796166946.221134873] [planner_server]: Configuring
+[planner_server-8] [INFO] [1796166946.221162760] [global_costmap.global_costmap]: Configuring
+[planner_server-8] [INFO] [1796166946.223463487] [global_costmap.global_costmap]: Using plugin "static_layer"
+[planner_server-8] [INFO] [1796166946.226089003] [global_costmap.global_costmap]: Subscribing to the map topic (/map) with transient local durability
+[planner_server-8] [INFO] [1796166946.226642868] [global_costmap.global_costmap]: Initialized plugin "static_layer"
+[planner_server-8] [INFO] [1796166946.226662893] [global_costmap.global_costmap]: Using plugin "obstacle_layer"
+[planner_server-8] [INFO] [1796166946.227139541] [global_costmap.global_costmap]: Subscribed to Topics: scan
+[lifecycle_manager-13] [INFO] [1796166946.228834717] [lifecycle_manager_collision]: Server collision_monitor connected with bond.
+[lifecycle_manager-13] [INFO] [1796166946.228877561] [lifecycle_manager_collision]: [34m[1mManaged nodes are active[0m[0m
+[lifecycle_manager-13] [INFO] [1796166946.228893337] [lifecycle_manager_collision]: [34m[1mCreating bond timer...[0m[0m
+[planner_server-8] [INFO] [1796166946.229004362] [global_costmap.global_costmap]: Initialized plugin "obstacle_layer"
+[planner_server-8] [INFO] [1796166946.229032481] [global_costmap.global_costmap]: Using plugin "inflation_layer"
+[planner_server-8] [INFO] [1796166946.229557109] [global_costmap.global_costmap]: Initialized plugin "inflation_layer"
+[planner_server-8] [INFO] [1796166946.229574130] [global_costmap.global_costmap]: Using costmap filter "keepout_filter"
+[planner_server-8] [INFO] [1796166946.231283019] [global_costmap.global_costmap]: Initialized costmap filter "keepout_filter"
+[planner_server-8] [INFO] [1796166946.234748614] [planner_server]: Created global planner plugin GridBased of type nav2_navfn_planner/NavfnPlanner
+[planner_server-8] [INFO] [1796166946.234780176] [planner_server]: Configuring plugin GridBased of type NavfnPlanner
+[planner_server-8] [INFO] [1796166946.235153879] [planner_server]: Planner Server has GridBased  planners available.
+[lifecycle_manager-11] [INFO] [1796166946.238728099] [lifecycle_manager_navigation]: [34m[1mConfiguring behavior_server[0m[0m
+[behavior_server-9] [INFO] [1796166946.238869475] [behavior_server]: Configuring
+[behavior_server-9] [INFO] [1796166946.242320743] [behavior_server]: Creating behavior plugin spin of type nav2_behaviors/Spin
+[behavior_server-9] [INFO] [1796166946.242941124] [behavior_server]: Configuring spin
+[behavior_server-9] [INFO] [1796166946.245158056] [behavior_server]: Creating behavior plugin backup of type nav2_behaviors/BackUp
+[behavior_server-9] [INFO] [1796166946.245731130] [behavior_server]: Configuring backup
+[behavior_server-9] [INFO] [1796166946.247648495] [behavior_server]: Creating behavior plugin wait of type nav2_behaviors/Wait
+[behavior_server-9] [INFO] [1796166946.248163168] [behavior_server]: Configuring wait
+[lifecycle_manager-11] [INFO] [1796166946.249783452] [lifecycle_manager_navigation]: [34m[1mConfiguring bt_navigator[0m[0m
+[bt_navigator-10] [INFO] [1796166946.249936744] [bt_navigator]: Configuring
+[lifecycle_manager-11] [INFO] [1796166946.300771367] [lifecycle_manager_navigation]: [34m[1mActivating controller_server[0m[0m
+[controller_server-7] [INFO] [1796166946.300925644] [controller_server]: Activating
+[controller_server-7] [INFO] [1796166946.300961670] [local_costmap.local_costmap]: Activating
+[controller_server-7] [INFO] [1796166946.300973723] [local_costmap.local_costmap]: Checking transform
+[controller_server-7] [INFO] [1796166946.300992832] [local_costmap.local_costmap]: Timed out waiting for transform from base_footprint to odom to become available, tf error: Invalid frame ID "odom" passed to canTransform argument target_frame - frame does not exist
+[ros2_control_node-2] [INFO] [1796166946.317291958] [controller_manager]: Loading controller 'joint_state_broadcaster'
+[ros2_control_node-2] [INFO] [1796166946.362569387] [controller_manager]: Loading controller 'diff_drive_controller'
+[spawner-3] [INFO] [1796166946.380591574] [spawner_joint_state_broadcaster]: [94mLoaded [1mjoint_state_broadcaster[0m
+[ros2_control_node-2] [INFO] [1796166946.412639953] [controller_manager]: Configuring controller 'joint_state_broadcaster'
+[ros2_control_node-2] [INFO] [1796166946.412739128] [joint_state_broadcaster]: 'joints' or 'interfaces' parameter is empty. All available state interfaces will be published
+[spawner-4] [INFO] [1796166946.428306706] [spawner_diff_drive_controller]: [94mLoaded [1mdiff_drive_controller[0m
+[ros2_control_node-2] [INFO] [1796166946.464097731] [controller_manager]: Configuring controller 'diff_drive_controller'
+[spawner-3] [INFO] [1796166946.613134686] [spawner_joint_state_broadcaster]: [92mConfigured and activated [1mjoint_state_broadcaster[0m
+[bridge-6] [INFO] [1796166946.656115695] [picar_bridge]: bridge on :11365, robot at http://127.0.0.1:11360
+[bridge-6] [INFO] [1796166946.675999907] [slam_toolbox]: Node using stack size 40000000
+[spawner-4] [INFO] [1796166946.712942406] [spawner_diff_drive_controller]: [92mConfigured and activated [1mdiff_drive_controller[0m
+[controller_server-7] [INFO] [1796166946.801157126] [local_costmap.local_costmap]: start
+[INFO] [spawner-3]: process has finished cleanly [pid 36]
+[controller_server-7] [INFO] [1796166946.901613666] [controller_server]: Activating controller: FollowPath of type regulated_pure_pursuit_controller::RegulatedPurePursuitController
+[controller_server-7] [INFO] [1796166946.901660051] [controller_server]: Creating bond (controller_server) to lifecycle manager.
+[INFO] [spawner-4]: process has finished cleanly [pid 38]
+[bridge-6] [INFO] [1796166946.915264407] [slam_toolbox]: Using solver plugin solver_plugins::CeresSolver
+[bridge-6] [INFO] [1796166946.915793336] [slam_toolbox]: CeresSolver: Using SCHUR_JACOBI preconditioner.
+[lifecycle_manager-11] [INFO] [1796166947.003649462] [lifecycle_manager_navigation]: Server controller_server connected with bond.
+[lifecycle_manager-11] [INFO] [1796166947.003682228] [lifecycle_manager_navigation]: [34m[1mActivating planner_server[0m[0m
+[planner_server-8] [INFO] [1796166947.003838379] [planner_server]: Activating
+[planner_server-8] [INFO] [1796166947.003871401] [global_costmap.global_costmap]: Activating
+[planner_server-8] [INFO] [1796166947.003883273] [global_costmap.global_costmap]: Checking transform
+[planner_server-8] [INFO] [1796166947.003901009] [global_costmap.global_costmap]: Timed out waiting for transform from base_footprint to map to become available, tf error: Invalid frame ID "map" passed to canTransform argument target_frame - frame does not exist
+[bridge-6] [INFO] [1796166947.028418976] [slam_toolbox]: Message Filter dropping message: frame 'laser' at time 1796166946.811 for reason 'discarding message because the queue is full'
+[bridge-6] [WARN] [1796166947.127874438] [slam_toolbox]: minimum laser range setting (0.0 m) exceeds the capabilities of the used Lidar (0.0 m)
+[bridge-6] Registering sensor: [Custom Described Lidar]
+[controller_server-7] [INFO] [1796166947.139058784] [local_costmap.local_costmap]: Message Filter dropping message: frame 'laser' at time 1796166946.710 for reason 'the timestamp on the message is earlier than all the data in the transform cache'
+[planner_server-8] [INFO] [1796166947.504021923] [global_costmap.global_costmap]: start
+[planner_server-8] [INFO] [1796166947.504311126] [global_costmap.global_costmap]: KeepoutFilter: Subscribing to "/costmap_filter_info" topic for filter info...
+[planner_server-8] [INFO] [1796166947.505761804] [global_costmap.global_costmap]: KeepoutFilter: Received filter info from /costmap_filter_info topic.
+[planner_server-8] [INFO] [1796166947.505785041] [global_costmap.global_costmap]: KeepoutFilter: Subscribing to "/keepout_mask" topic for filter mask...
+[planner_server-8] [INFO] [1796166947.507205323] [global_costmap.global_costmap]: KeepoutFilter: Received filter mask from /keepout_mask topic.
+[planner_server-8] [INFO] [1796166947.920933609] [global_costmap.global_costmap]: StaticLayer: Resizing costmap to 150 X 42 at 0.050000 m/pix
+[planner_server-8] [INFO] [1796166948.004668206] [planner_server]: Activating plugin GridBased of type NavfnPlanner
+[planner_server-8] [INFO] [1796166948.005032655] [planner_server]: Creating bond (planner_server) to lifecycle manager.
+[lifecycle_manager-11] [INFO] [1796166948.106351740] [lifecycle_manager_navigation]: Server planner_server connected with bond.
+[lifecycle_manager-11] [INFO] [1796166948.106388820] [lifecycle_manager_navigation]: [34m[1mActivating behavior_server[0m[0m
+[behavior_server-9] [INFO] [1796166948.106543288] [behavior_server]: Activating
+[behavior_server-9] [INFO] [1796166948.106569069] [behavior_server]: Activating spin
+[behavior_server-9] [INFO] [1796166948.106583875] [behavior_server]: Activating backup
+[behavior_server-9] [INFO] [1796166948.106595410] [behavior_server]: Activating wait
+[behavior_server-9] [INFO] [1796166948.106608599] [behavior_server]: Creating bond (behavior_server) to lifecycle manager.
+[lifecycle_manager-11] [INFO] [1796166948.208263619] [lifecycle_manager_navigation]: Server behavior_server connected with bond.
+[lifecycle_manager-11] [INFO] [1796166948.208298174] [lifecycle_manager_navigation]: [34m[1mActivating bt_navigator[0m[0m
+[bt_navigator-10] [INFO] [1796166948.208473956] [bt_navigator]: Activating
+[bt_navigator-10] [INFO] [1796166948.233988214] [bt_navigator]: Creating bond (bt_navigator) to lifecycle manager.
+[lifecycle_manager-11] [INFO] [1796166948.335412633] [lifecycle_manager_navigation]: Server bt_navigator connected with bond.
+[lifecycle_manager-11] [INFO] [1796166948.335443361] [lifecycle_manager_navigation]: [34m[1mManaged nodes are active[0m[0m
+[lifecycle_manager-11] [INFO] [1796166948.335458340] [lifecycle_manager_navigation]: [34m[1mCreating bond timer...[0m[0m
+[bridge-6] [INFO] [1796166948.336978639] [picar_bridge]: nav2 active: goals taken
+[planner_server-8] [INFO] [1796167032.004131703] [global_costmap.global_costmap]: StaticLayer: Resizing costmap to 150 X 42 at 0.050000 m/pix
+[planner_server-8] [INFO] [1796167034.004198194] [global_costmap.global_costmap]: StaticLayer: Resizing costmap to 150 X 42 at 0.050000 m/pix
+[planner_server-8] [INFO] [1796167036.004128123] [global_costmap.global_costmap]: StaticLayer: Resizing costmap to 150 X 43 at 0.050000 m/pix
+[planner_server-8] [INFO] [1796167038.004199371] [global_costmap.global_costmap]: StaticLayer: Resizing costmap to 151 X 72 at 0.050000 m/pix
+[planner_server-8] [INFO] [1796167042.004128230] [global_costmap.global_costmap]: StaticLayer: Resizing costmap to 151 X 73 at 0.050000 m/pix
+[planner_server-8] [INFO] [1796167043.004124849] [global_costmap.global_costmap]: StaticLayer: Resizing costmap to 151 X 73 at 0.050000 m/pix
+[planner_server-8] [INFO] [1796167068.004214286] [global_costmap.global_costmap]: StaticLayer: Resizing costmap to 151 X 73 at 0.050000 m/pix
+[planner_server-8] [INFO] [1796167072.004170572] [global_costmap.global_costmap]: StaticLayer: Resizing costmap to 151 X 73 at 0.050000 m/pix
+[planner_server-8] [INFO] [1796167110.004543790] [global_costmap.global_costmap]: StaticLayer: Resizing costmap to 151 X 73 at 0.050000 m/pix
+[planner_server-8] [INFO] [1796167123.004527380] [global_costmap.global_costmap]: StaticLayer: Resizing costmap to 151 X 73 at 0.050000 m/pix
+[planner_server-8] [INFO] [1796167151.004124218] [global_costmap.global_costmap]: StaticLayer: Resizing costmap to 151 X 73 at 0.050000 m/pix
+[bt_navigator-10] [INFO] [1796167197.104760367] [bt_navigator]: Begin navigating from current location (-0.04, -0.04) to (2.40, 0.60)
+[controller_server-7] [INFO] [1796167197.126596938] [controller_server]: Received a goal, begin computing control effort.
+[controller_server-7] [WARN] [1796167197.126727071] [controller_server]: No goal checker was specified in parameter 'current_goal_checker'. Server will use only plugin loaded general_goal_checker . This warning will appear once.
+[controller_server-7] [INFO] [1796167198.176902048] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167199.226902164] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167200.226901157] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167201.276899732] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167202.276957080] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167203.326901970] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167204.376937535] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167205.376909674] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167206.426903490] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167207.426900295] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167208.476900470] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167209.526899638] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167210.526899342] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167211.177394911] [controller_server]: Reached the goal!
+[bt_navigator-10] [INFO] [1796167211.214987063] [bt_navigator]: Goal succeeded
+[bt_navigator-10] [INFO] [1796167211.801585354] [bt_navigator]: Begin navigating from current location (2.33, 0.54) to (4.50, -0.00)
+[controller_server-7] [INFO] [1796167211.822774692] [controller_server]: Received a goal, begin computing control effort.
+[controller_server-7] [INFO] [1796167212.872931896] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167213.922890192] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167214.922894890] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167215.972892070] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167216.972929507] [controller_server]: Passing new path to controller.
+[planner_server-8] [INFO] [1796167217.004127417] [global_costmap.global_costmap]: StaticLayer: Resizing costmap to 151 X 74 at 0.050000 m/pix
+[controller_server-7] [INFO] [1796167218.022914899] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167219.072910097] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167220.072888895] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167221.122972189] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167222.122887530] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167223.172888392] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167224.222890156] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167225.222917998] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167226.272913178] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167227.272887718] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167227.523015419] [controller_server]: Reached the goal!
+[bt_navigator-10] [INFO] [1796167227.561801855] [bt_navigator]: Goal succeeded
+[bt_navigator-10] [INFO] [1796167228.199915682] [bt_navigator]: Begin navigating from current location (4.41, -0.02) to (2.40, -2.10)
+[controller_server-7] [INFO] [1796167228.221880684] [controller_server]: Received a goal, begin computing control effort.
+[controller_server-7] [INFO] [1796167229.272181015] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167230.322159768] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167231.322196551] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167232.372233770] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167233.372182740] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167234.422165237] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167235.472180841] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167236.472152288] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167237.522151830] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167238.522138216] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167239.572181993] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167240.572186119] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167241.622182881] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167242.672154582] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167243.672178147] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167244.722152634] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167245.722179103] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167246.772152182] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167247.772150203] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167248.822216428] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167249.872152607] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167250.872154019] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167251.922187145] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167252.272273144] [controller_server]: Reached the goal!
+[bt_navigator-10] [INFO] [1796167252.310117352] [bt_navigator]: Goal succeeded
+[bt_navigator-10] [INFO] [1796167252.932533101] [bt_navigator]: Begin navigating from current location (2.39, -2.01) to (0.00, -1.80)
+[controller_server-7] [INFO] [1796167252.953065894] [controller_server]: Received a goal, begin computing control effort.
+[controller_server-7] [INFO] [1796167254.003179713] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167255.053221741] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167256.053213032] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167257.103435489] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167258.103182785] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167259.153220310] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167260.153223979] [controller_server]: Passing new path to controller.
+[planner_server-8] [INFO] [1796167261.004207935] [global_costmap.global_costmap]: StaticLayer: Resizing costmap to 151 X 74 at 0.050000 m/pix
+[controller_server-7] [INFO] [1796167261.203194985] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167262.253213591] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167263.253224516] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167264.303178452] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167265.303178401] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167266.353208774] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167267.353209199] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167268.403183019] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167268.403577315] [controller_server]: Reached the goal!
+[bt_navigator-10] [INFO] [1796167268.452771447] [bt_navigator]: Goal succeeded
+[bt_navigator-10] [INFO] [1796167268.986410724] [bt_navigator]: Begin navigating from current location (0.09, -1.82) to (4.50, -1.80)
+[controller_server-7] [INFO] [1796167269.008286917] [controller_server]: Received a goal, begin computing control effort.
+[controller_server-7] [INFO] [1796167270.058544736] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167271.108542438] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167272.108567317] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167273.158595192] [controller_server]: Passing new path to controller.
+[planner_server-8] [INFO] [1796167274.004130524] [global_costmap.global_costmap]: StaticLayer: Resizing costmap to 151 X 74 at 0.050000 m/pix
+[controller_server-7] [INFO] [1796167274.158557376] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167275.208567045] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167276.208539951] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167277.258573391] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167278.308540944] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167279.308540058] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167280.358544368] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167281.358550883] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167282.408539283] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167283.458553130] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167284.458543412] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167285.508541513] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167286.508549167] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167287.558575578] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167288.608505079] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167289.608739693] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167290.658549259] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167291.658566469] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167292.708721941] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167293.758541935] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167294.758541116] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167295.559087217] [controller_server]: Reached the goal!
+[bt_navigator-10] [INFO] [1796167295.596885648] [bt_navigator]: Goal succeeded
+[bt_navigator-10] [INFO] [1796167296.299342398] [bt_navigator]: Begin navigating from current location (4.41, -1.82) to (0.00, -0.00)
+[controller_server-7] [INFO] [1796167296.320074327] [controller_server]: Received a goal, begin computing control effort.
+[controller_server-7] [INFO] [1796167297.370216158] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167298.420207675] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167299.420216348] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167300.470212529] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167301.470211947] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167302.520224816] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167303.520206310] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167304.570167860] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167305.620210110] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167306.620207836] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167307.670206863] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167308.670207780] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167309.720206299] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167310.720212276] [controller_server]: Passing new path to controller.
+[planner_server-8] [INFO] [1796167311.004155210] [global_costmap.global_costmap]: StaticLayer: Resizing costmap to 151 X 74 at 0.050000 m/pix
+[controller_server-7] [INFO] [1796167311.770212725] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167312.770236113] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167313.820237428] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167314.820208051] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167315.870206034] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167316.920235091] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167317.920248930] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167318.970209066] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167320.020216212] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167321.020207533] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167322.070208890] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167323.070208560] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167324.120205539] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167325.120206848] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167326.170208023] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167327.170209317] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167328.220238855] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167328.420316172] [controller_server]: Reached the goal!
+[bt_navigator-10] [INFO] [1796167328.459524144] [bt_navigator]: Goal succeeded
+[bt_navigator-10] [INFO] [1796167329.117272693] [bt_navigator]: Begin navigating from current location (0.09, -0.01) to (-1.80, 1.20)
+[planner_server-8] [WARN] [1796167329.117776828] [planner_server]: The goal sent to the planner is off the global costmap. Planning will always fail to this goal.
+[planner_server-8] [WARN] [1796167329.117807337] [planner_server]: GridBased: failed to create plan with tolerance 0.10.
+[planner_server-8] [WARN] [1796167329.117817514] [planner_server]: Planning algorithm GridBased failed to generate a valid path to (-1.80, 1.20)
+[planner_server-8] [WARN] [1796167329.117825826] [planner_server]: [compute_path_to_pose] [ActionServer] Aborting handle.
+[planner_server-8] [INFO] [1796167329.137624083] [global_costmap.global_costmap]: Received request to clear entirely the global_costmap
+[planner_server-8] [INFO] [1796167329.139098244] [global_costmap.global_costmap]: KeepoutFilter: Subscribing to "/costmap_filter_info" topic for filter info...
+[planner_server-8] [INFO] [1796167329.140515973] [global_costmap.global_costmap]: KeepoutFilter: Received filter info from /costmap_filter_info topic.
+[planner_server-8] [INFO] [1796167329.140535062] [global_costmap.global_costmap]: KeepoutFilter: Subscribing to "/keepout_mask" topic for filter mask...
+[planner_server-8] [WARN] [1796167329.141900997] [global_costmap.global_costmap]: KeepoutFilter: New filter mask arrived from /keepout_mask topic. Updating old filter mask.
+[planner_server-8] [WARN] [1796167329.509964406] [planner_server]: The goal sent to the planner is off the global costmap. Planning will always fail to this goal.
+[planner_server-8] [WARN] [1796167329.509998904] [planner_server]: GridBased: failed to create plan with tolerance 0.10.
+[planner_server-8] [WARN] [1796167329.510009103] [planner_server]: Planning algorithm GridBased failed to generate a valid path to (-1.80, 1.20)
+[planner_server-8] [WARN] [1796167329.510018956] [planner_server]: [compute_path_to_pose] [ActionServer] Aborting handle.
+[controller_server-7] [INFO] [1796167329.527471013] [local_costmap.local_costmap]: Received request to clear entirely the local_costmap
+[planner_server-8] [INFO] [1796167329.527788617] [global_costmap.global_costmap]: Received request to clear entirely the global_costmap
+[planner_server-8] [INFO] [1796167329.529131603] [global_costmap.global_costmap]: KeepoutFilter: Subscribing to "/costmap_filter_info" topic for filter info...
+[planner_server-8] [INFO] [1796167329.530582816] [global_costmap.global_costmap]: KeepoutFilter: Received filter info from /costmap_filter_info topic.
+[planner_server-8] [INFO] [1796167329.530605103] [global_costmap.global_costmap]: KeepoutFilter: Subscribing to "/keepout_mask" topic for filter mask...
+[planner_server-8] [WARN] [1796167329.531983557] [global_costmap.global_costmap]: KeepoutFilter: New filter mask arrived from /keepout_mask topic. Updating old filter mask.
+[planner_server-8] [WARN] [1796167330.010061567] [planner_server]: The goal sent to the planner is off the global costmap. Planning will always fail to this goal.
+[planner_server-8] [WARN] [1796167330.010097508] [planner_server]: GridBased: failed to create plan with tolerance 0.10.
+[planner_server-8] [WARN] [1796167330.010107468] [planner_server]: Planning algorithm GridBased failed to generate a valid path to (-1.80, 1.20)
+[planner_server-8] [WARN] [1796167330.010116798] [planner_server]: [compute_path_to_pose] [ActionServer] Aborting handle.
+[planner_server-8] [INFO] [1796167330.027492995] [global_costmap.global_costmap]: Received request to clear entirely the global_costmap
+[planner_server-8] [INFO] [1796167330.028806117] [global_costmap.global_costmap]: KeepoutFilter: Subscribing to "/costmap_filter_info" topic for filter info...
+[planner_server-8] [INFO] [1796167330.030221238] [global_costmap.global_costmap]: KeepoutFilter: Received filter info from /costmap_filter_info topic.
+[planner_server-8] [INFO] [1796167330.030239940] [global_costmap.global_costmap]: KeepoutFilter: Subscribing to "/keepout_mask" topic for filter mask...
+[planner_server-8] [WARN] [1796167330.031610008] [global_costmap.global_costmap]: KeepoutFilter: New filter mask arrived from /keepout_mask topic. Updating old filter mask.
+[planner_server-8] [WARN] [1796167330.509627384] [planner_server]: The goal sent to the planner is off the global costmap. Planning will always fail to this goal.
+[planner_server-8] [WARN] [1796167330.509666773] [planner_server]: GridBased: failed to create plan with tolerance 0.10.
+[planner_server-8] [WARN] [1796167330.509679423] [planner_server]: Planning algorithm GridBased failed to generate a valid path to (-1.80, 1.20)
+[planner_server-8] [WARN] [1796167330.509694334] [planner_server]: [compute_path_to_pose] [ActionServer] Aborting handle.
+[behavior_server-9] [INFO] [1796167330.527751965] [behavior_server]: Running spin
+[behavior_server-9] [INFO] [1796167330.527869753] [behavior_server]: Turning 1.57 for spin behavior.
+[behavior_server-9] [INFO] [1796167332.228103439] [behavior_server]: spin completed successfully
+[planner_server-8] [WARN] [1796167332.257940948] [planner_server]: The goal sent to the planner is off the global costmap. Planning will always fail to this goal.
+[planner_server-8] [WARN] [1796167332.257986502] [planner_server]: GridBased: failed to create plan with tolerance 0.10.
+[planner_server-8] [WARN] [1796167332.257999096] [planner_server]: Planning algorithm GridBased failed to generate a valid path to (-1.80, 1.20)
+[planner_server-8] [WARN] [1796167332.258009717] [planner_server]: [compute_path_to_pose] [ActionServer] Aborting handle.
+[planner_server-8] [INFO] [1796167332.277503617] [global_costmap.global_costmap]: Received request to clear entirely the global_costmap
+[planner_server-8] [INFO] [1796167332.278869393] [global_costmap.global_costmap]: KeepoutFilter: Subscribing to "/costmap_filter_info" topic for filter info...
+[planner_server-8] [INFO] [1796167332.280265118] [global_costmap.global_costmap]: KeepoutFilter: Received filter info from /costmap_filter_info topic.
+[planner_server-8] [INFO] [1796167332.280289246] [global_costmap.global_costmap]: KeepoutFilter: Subscribing to "/keepout_mask" topic for filter mask...
+[planner_server-8] [WARN] [1796167332.281745539] [global_costmap.global_costmap]: KeepoutFilter: New filter mask arrived from /keepout_mask topic. Updating old filter mask.
+[planner_server-8] [WARN] [1796167332.509666588] [planner_server]: The goal sent to the planner is off the global costmap. Planning will always fail to this goal.
+[planner_server-8] [WARN] [1796167332.509703509] [planner_server]: GridBased: failed to create plan with tolerance 0.10.
+[planner_server-8] [WARN] [1796167332.509714124] [planner_server]: Planning algorithm GridBased failed to generate a valid path to (-1.80, 1.20)
+[planner_server-8] [WARN] [1796167332.509723923] [planner_server]: [compute_path_to_pose] [ActionServer] Aborting handle.
+[behavior_server-9] [INFO] [1796167332.528563134] [behavior_server]: Running wait
+[behavior_server-9] [INFO] [1796167337.528696606] [behavior_server]: wait completed successfully
+[planner_server-8] [WARN] [1796167337.557966824] [planner_server]: The goal sent to the planner is off the global costmap. Planning will always fail to this goal.
+[planner_server-8] [WARN] [1796167337.558001332] [planner_server]: GridBased: failed to create plan with tolerance 0.10.
+[planner_server-8] [WARN] [1796167337.558011557] [planner_server]: Planning algorithm GridBased failed to generate a valid path to (-1.80, 1.20)
+[planner_server-8] [WARN] [1796167337.558020068] [planner_server]: [compute_path_to_pose] [ActionServer] Aborting handle.
+[planner_server-8] [INFO] [1796167337.577676320] [global_costmap.global_costmap]: Received request to clear entirely the global_costmap
+[planner_server-8] [INFO] [1796167337.578094237] [global_costmap.global_costmap]: KeepoutFilter: Subscribing to "/costmap_filter_info" topic for filter info...
+[planner_server-8] [INFO] [1796167337.579481078] [global_costmap.global_costmap]: KeepoutFilter: Received filter info from /costmap_filter_info topic.
+[planner_server-8] [INFO] [1796167337.579499468] [global_costmap.global_costmap]: KeepoutFilter: Subscribing to "/keepout_mask" topic for filter mask...
+[planner_server-8] [WARN] [1796167337.580832886] [global_costmap.global_costmap]: KeepoutFilter: New filter mask arrived from /keepout_mask topic. Updating old filter mask.
+[planner_server-8] [WARN] [1796167338.008817948] [planner_server]: The goal sent to the planner is off the global costmap. Planning will always fail to this goal.
+[planner_server-8] [WARN] [1796167338.008861366] [planner_server]: GridBased: failed to create plan with tolerance 0.10.
+[planner_server-8] [WARN] [1796167338.008876228] [planner_server]: Planning algorithm GridBased failed to generate a valid path to (-1.80, 1.20)
+[planner_server-8] [WARN] [1796167338.008891024] [planner_server]: [compute_path_to_pose] [ActionServer] Aborting handle.
+[behavior_server-9] [INFO] [1796167338.027688235] [behavior_server]: Running backup
+[behavior_server-9] [INFO] [1796167338.027782787] [behavior_server]: DriveOnHeading: no acceleration or deceleration limits set
+[behavior_server-9] [INFO] [1796167344.228144385] [behavior_server]: backup completed successfully
+[planner_server-8] [WARN] [1796167344.258164877] [planner_server]: The goal sent to the planner is off the global costmap. Planning will always fail to this goal.
+[planner_server-8] [WARN] [1796167344.258237931] [planner_server]: GridBased: failed to create plan with tolerance 0.10.
+[planner_server-8] [WARN] [1796167344.258255909] [planner_server]: Planning algorithm GridBased failed to generate a valid path to (-1.80, 1.20)
+[planner_server-8] [WARN] [1796167344.258269612] [planner_server]: [compute_path_to_pose] [ActionServer] Aborting handle.
+[planner_server-8] [INFO] [1796167344.277747304] [global_costmap.global_costmap]: Received request to clear entirely the global_costmap
+[planner_server-8] [INFO] [1796167344.279229400] [global_costmap.global_costmap]: KeepoutFilter: Subscribing to "/costmap_filter_info" topic for filter info...
+[planner_server-8] [INFO] [1796167344.280634185] [global_costmap.global_costmap]: KeepoutFilter: Received filter info from /costmap_filter_info topic.
+[planner_server-8] [INFO] [1796167344.280657696] [global_costmap.global_costmap]: KeepoutFilter: Subscribing to "/keepout_mask" topic for filter mask...
+[planner_server-8] [WARN] [1796167344.282114413] [global_costmap.global_costmap]: KeepoutFilter: New filter mask arrived from /keepout_mask topic. Updating old filter mask.
+[planner_server-8] [WARN] [1796167344.510114812] [planner_server]: The goal sent to the planner is off the global costmap. Planning will always fail to this goal.
+[planner_server-8] [WARN] [1796167344.510150397] [planner_server]: GridBased: failed to create plan with tolerance 0.10.
+[planner_server-8] [WARN] [1796167344.510160685] [planner_server]: Planning algorithm GridBased failed to generate a valid path to (-1.80, 1.20)
+[planner_server-8] [WARN] [1796167344.510170614] [planner_server]: [compute_path_to_pose] [ActionServer] Aborting handle.
+[controller_server-7] [INFO] [1796167344.527498052] [local_costmap.local_costmap]: Received request to clear entirely the local_costmap
+[planner_server-8] [INFO] [1796167344.527694480] [global_costmap.global_costmap]: Received request to clear entirely the global_costmap
+[planner_server-8] [INFO] [1796167344.529244719] [global_costmap.global_costmap]: KeepoutFilter: Subscribing to "/costmap_filter_info" topic for filter info...
+[planner_server-8] [INFO] [1796167344.530679890] [global_costmap.global_costmap]: KeepoutFilter: Received filter info from /costmap_filter_info topic.
+[planner_server-8] [INFO] [1796167344.530699053] [global_costmap.global_costmap]: KeepoutFilter: Subscribing to "/keepout_mask" topic for filter mask...
+[planner_server-8] [WARN] [1796167344.532107824] [global_costmap.global_costmap]: KeepoutFilter: New filter mask arrived from /keepout_mask topic. Updating old filter mask.
+[planner_server-8] [WARN] [1796167345.010223225] [planner_server]: The goal sent to the planner is off the global costmap. Planning will always fail to this goal.
+[planner_server-8] [WARN] [1796167345.010368537] [planner_server]: GridBased: failed to create plan with tolerance 0.10.
+[planner_server-8] [WARN] [1796167345.010459599] [planner_server]: Planning algorithm GridBased failed to generate a valid path to (-1.80, 1.20)
+[planner_server-8] [WARN] [1796167345.010526557] [planner_server]: [compute_path_to_pose] [ActionServer] Aborting handle.
+[planner_server-8] [INFO] [1796167345.027726334] [global_costmap.global_costmap]: Received request to clear entirely the global_costmap
+[planner_server-8] [INFO] [1796167345.031116813] [global_costmap.global_costmap]: KeepoutFilter: Subscribing to "/costmap_filter_info" topic for filter info...
+[planner_server-8] [INFO] [1796167345.035924788] [global_costmap.global_costmap]: KeepoutFilter: Received filter info from /costmap_filter_info topic.
+[planner_server-8] [INFO] [1796167345.036014860] [global_costmap.global_costmap]: KeepoutFilter: Subscribing to "/keepout_mask" topic for filter mask...
+[planner_server-8] [WARN] [1796167345.039024644] [global_costmap.global_costmap]: KeepoutFilter: New filter mask arrived from /keepout_mask topic. Updating old filter mask.
+[planner_server-8] [WARN] [1796167345.509940214] [planner_server]: The goal sent to the planner is off the global costmap. Planning will always fail to this goal.
+[planner_server-8] [WARN] [1796167345.509978966] [planner_server]: GridBased: failed to create plan with tolerance 0.10.
+[planner_server-8] [WARN] [1796167345.509989888] [planner_server]: Planning algorithm GridBased failed to generate a valid path to (-1.80, 1.20)
+[planner_server-8] [WARN] [1796167345.510000486] [planner_server]: [compute_path_to_pose] [ActionServer] Aborting handle.
+[behavior_server-9] [INFO] [1796167345.527802715] [behavior_server]: Running spin
+[behavior_server-9] [INFO] [1796167345.527862874] [behavior_server]: Turning 1.57 for spin behavior.
+[behavior_server-9] [INFO] [1796167347.228279564] [behavior_server]: spin completed successfully
+[planner_server-8] [WARN] [1796167347.258194680] [planner_server]: The goal sent to the planner is off the global costmap. Planning will always fail to this goal.
+[planner_server-8] [WARN] [1796167347.258238414] [planner_server]: GridBased: failed to create plan with tolerance 0.10.
+[planner_server-8] [WARN] [1796167347.258249209] [planner_server]: Planning algorithm GridBased failed to generate a valid path to (-1.80, 1.20)
+[planner_server-8] [WARN] [1796167347.258258507] [planner_server]: [compute_path_to_pose] [ActionServer] Aborting handle.
+[planner_server-8] [INFO] [1796167347.277826731] [global_costmap.global_costmap]: Received request to clear entirely the global_costmap
+[planner_server-8] [INFO] [1796167347.279925781] [global_costmap.global_costmap]: KeepoutFilter: Subscribing to "/costmap_filter_info" topic for filter info...
+[planner_server-8] [INFO] [1796167347.283438375] [global_costmap.global_costmap]: KeepoutFilter: Received filter info from /costmap_filter_info topic.
+[planner_server-8] [INFO] [1796167347.283519298] [global_costmap.global_costmap]: KeepoutFilter: Subscribing to "/keepout_mask" topic for filter mask...
+[planner_server-8] [WARN] [1796167347.286171969] [global_costmap.global_costmap]: KeepoutFilter: New filter mask arrived from /keepout_mask topic. Updating old filter mask.
+[planner_server-8] [WARN] [1796167347.512920520] [planner_server]: The goal sent to the planner is off the global costmap. Planning will always fail to this goal.
+[planner_server-8] [WARN] [1796167347.512995140] [planner_server]: GridBased: failed to create plan with tolerance 0.10.
+[planner_server-8] [WARN] [1796167347.513019361] [planner_server]: Planning algorithm GridBased failed to generate a valid path to (-1.80, 1.20)
+[planner_server-8] [WARN] [1796167347.513040928] [planner_server]: [compute_path_to_pose] [ActionServer] Aborting handle.
+[bt_navigator-10] [WARN] [1796167347.537391303] [bt_navigator]: [navigate_to_pose] [ActionServer] Aborting handle.
+[bt_navigator-10] [ERROR] [1796167347.537521373] [bt_navigator]: Goal failed
+[bt_navigator-10] [INFO] [1796167348.188990763] [bt_navigator]: Begin navigating from current location (0.08, 0.30) to (2.40, 0.60)
+[controller_server-7] [INFO] [1796167348.211587204] [controller_server]: Received a goal, begin computing control effort.
+[controller_server-7] [INFO] [1796167349.262338686] [controller_server]: Passing new path to controller.
+[bt_navigator-10] [ERROR] [1796167349.749580420] [bt_navigator_navigate_to_pose_rclcpp_node]: Failed to get result for follow_path in node halt!
+[bt_navigator-10] [INFO] [1796167349.749645359] [bt_navigator]: [navigate_to_pose] [ActionServer] Client requested to cancel the goal. Cancelling.
+[bt_navigator-10] [INFO] [1796167349.749749979] [bt_navigator]: Goal canceled
+[controller_server-7] [INFO] [1796167349.761850425] [controller_server]: Goal was canceled. Stopping the robot.
+[controller_server-7] [INFO] [1796167349.761891776] [controller_server]: [follow_path] [ActionServer] Client requested to cancel the goal. Cancelling.
+[collision_monitor-12] [INFO] [1796167356.869561688] [collision_monitor]: Robot to approach for 1.000000 seconds away from collision
+[collision_monitor-12] [INFO] [1796167357.825111315] [collision_monitor]: Robot to continue normal operation
+[collision_monitor-12] [INFO] [1796167430.421823079] [collision_monitor]: Robot to slowdown for 50.000000 percents due to PolygonSlow polygon
+[collision_monitor-12] [INFO] [1796167430.515636380] [collision_monitor]: Robot to continue normal operation
+[collision_monitor-12] [INFO] [1796167484.117164715] [collision_monitor]: Robot to approach for 1.000000 seconds away from collision
+[collision_monitor-12] [INFO] [1796167485.070069316] [collision_monitor]: Robot to continue normal operation
+[collision_monitor-12] [INFO] [1796167571.217931993] [collision_monitor]: Robot to approach for 1.000000 seconds away from collision
+[collision_monitor-12] [INFO] [1796167572.316948046] [collision_monitor]: Robot to continue normal operation
+[collision_monitor-12] [INFO] [1796167578.619079103] [collision_monitor]: Robot to slowdown for 50.000000 percents due to PolygonSlow polygon
+[collision_monitor-12] [INFO] [1796167578.816921874] [collision_monitor]: Robot to continue normal operation
+[collision_monitor-12] [INFO] [1796167578.874541412] [collision_monitor]: Robot to slowdown for 50.000000 percents due to PolygonSlow polygon
+[collision_monitor-12] [INFO] [1796167578.917102469] [collision_monitor]: Robot to continue normal operation
+[collision_monitor-12] [INFO] [1796167583.867323060] [collision_monitor]: Robot to approach for 1.000000 seconds away from collision
+[collision_monitor-12] [INFO] [1796167584.715395211] [collision_monitor]: Robot to continue normal operation
+[collision_monitor-12] [INFO] [1796167627.521537663] [collision_monitor]: Robot to slowdown for 50.000000 percents due to PolygonSlow polygon
+[collision_monitor-12] [INFO] [1796167627.573076836] [collision_monitor]: Robot to continue normal operation
+[bt_navigator-10] [INFO] [1796167635.110278602] [bt_navigator]: Begin navigating from current location (-0.70, 0.66) to (2.40, 0.60)
+[controller_server-7] [INFO] [1796167635.131037151] [controller_server]: Received a goal, begin computing control effort.
+[controller_server-7] [INFO] [1796167636.181158384] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167637.231153599] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167638.231150662] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167639.281152431] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167640.281153167] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167641.331154949] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167642.381151976] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167643.381157982] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167644.431151348] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167645.431147830] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167646.481155807] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167647.481149957] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167648.531152362] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167649.581159069] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167650.581159205] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167651.631153220] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167652.631170665] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167653.131261794] [controller_server]: Reached the goal!
+[bt_navigator-10] [INFO] [1796167653.170463870] [bt_navigator]: Goal succeeded
+[bt_navigator-10] [INFO] [1796167653.860802495] [bt_navigator]: Begin navigating from current location (2.35, 0.52) to (4.50, -0.00)
+[controller_server-7] [INFO] [1796167653.881435855] [controller_server]: Received a goal, begin computing control effort.
+[controller_server-7] [INFO] [1796167654.931550683] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167655.981549955] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167656.981552807] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167658.031549180] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167659.031545910] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167660.081548336] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167661.131548585] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167662.131548647] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167663.181554139] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167664.181545456] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167665.231548346] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167666.281556168] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167667.281549356] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167668.331548402] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167669.331544331] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167669.731894039] [controller_server]: Reached the goal!
+[bt_navigator-10] [INFO] [1796167669.770989417] [bt_navigator]: Goal succeeded
+[bt_navigator-10] [INFO] [1796167670.317818411] [bt_navigator]: Begin navigating from current location (4.41, -0.01) to (2.40, -2.10)
+[controller_server-7] [INFO] [1796167670.338531106] [controller_server]: Received a goal, begin computing control effort.
+[controller_server-7] [INFO] [1796167671.388642519] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167672.438641429] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167673.438643848] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167674.488648800] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167675.488678505] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167676.538643699] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167677.538640300] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167678.588642952] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167679.638670791] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167680.638641286] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167681.688649626] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167682.688611304] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167683.738658560] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167684.788643331] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167685.788645126] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167686.838645626] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167687.838642887] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167688.888647669] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167689.888670552] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167690.938645006] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167691.988646258] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167692.988642322] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167694.038642353] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167694.288771472] [controller_server]: Reached the goal!
+[bt_navigator-10] [INFO] [1796167694.328012197] [bt_navigator]: Goal succeeded
+[bt_navigator-10] [INFO] [1796167694.946677753] [bt_navigator]: Begin navigating from current location (2.39, -2.01) to (0.00, -1.80)
+[controller_server-7] [INFO] [1796167694.967513834] [controller_server]: Received a goal, begin computing control effort.
+[controller_server-7] [INFO] [1796167696.017622260] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167697.067668071] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167698.067631062] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167699.117624875] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167700.117624615] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167701.167623763] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167702.217622471] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167703.217626879] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167704.267627702] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167705.267654076] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167706.317652010] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167707.317652297] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167708.367632365] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167709.417625864] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167710.417626413] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167710.467770871] [controller_server]: Reached the goal!
+[bt_navigator-10] [INFO] [1796167710.506903491] [bt_navigator]: Goal succeeded
+[bt_navigator-10] [INFO] [1796167711.199166410] [bt_navigator]: Begin navigating from current location (0.09, -1.81) to (4.50, -1.80)
+[controller_server-7] [INFO] [1796167711.220098596] [controller_server]: Received a goal, begin computing control effort.
+[controller_server-7] [INFO] [1796167712.270227402] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167713.320251252] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167714.320220704] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167715.370220075] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167716.370219854] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167717.420219597] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167718.470253629] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167719.470221324] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167720.520223000] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167721.520249022] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167722.570226509] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167723.620246782] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167724.620231041] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167725.670221620] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167726.670615641] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167727.720267398] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167728.720218798] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167729.770222081] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167730.770220316] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167731.820219472] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167732.870224129] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167733.870231448] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167734.920250037] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167735.920222756] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167736.970219724] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167737.970338337] [controller_server]: Reached the goal!
+[controller_server-7] [INFO] [1796167737.979830709] [controller_server]: Received a goal, begin computing control effort.
+[controller_server-7] [INFO] [1796167737.979976225] [controller_server]: Reached the goal!
+[bt_navigator-10] [INFO] [1796167738.019488075] [bt_navigator]: Goal succeeded
+[bt_navigator-10] [INFO] [1796167738.696448284] [bt_navigator]: Begin navigating from current location (4.41, -1.81) to (0.00, -0.00)
+[controller_server-7] [INFO] [1796167738.717310773] [controller_server]: Received a goal, begin computing control effort.
+[controller_server-7] [INFO] [1796167739.768425010] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167740.817802547] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167741.817425762] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167742.867413781] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167743.867415767] [controller_server]: Passing new path to controller.
+[planner_server-8] [INFO] [1796167744.004125618] [global_costmap.global_costmap]: StaticLayer: Resizing costmap to 151 X 74 at 0.050000 m/pix
+[controller_server-7] [INFO] [1796167744.917417858] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167745.917418043] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167746.967421151] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167748.017422114] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167749.017419680] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167750.067419986] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167751.067414736] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167752.117464958] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167753.117546534] [controller_server]: Passing new path to controller.
+[planner_server-8] [INFO] [1796167754.004127544] [global_costmap.global_costmap]: StaticLayer: Resizing costmap to 151 X 75 at 0.050000 m/pix
+[controller_server-7] [INFO] [1796167754.167450758] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167755.217463427] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167756.217416735] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167757.267416999] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167758.267411798] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167759.317413420] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167760.317413878] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167761.367415762] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167762.417433409] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167763.417418366] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167764.467417732] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167765.467457624] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167766.517417248] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167767.517417665] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167768.567417311] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167769.617420132] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167770.617427616] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167770.917534917] [controller_server]: Reached the goal!
+[bt_navigator-10] [INFO] [1796167770.956655067] [bt_navigator]: Goal succeeded
+[bt_navigator-10] [INFO] [1796167771.644288540] [bt_navigator]: Begin navigating from current location (0.09, 0.01) to (-1.80, 1.20)
+[planner_server-8] [WARN] [1796167771.644886493] [planner_server]: The goal sent to the planner is off the global costmap. Planning will always fail to this goal.
+[planner_server-8] [WARN] [1796167771.644917516] [planner_server]: GridBased: failed to create plan with tolerance 0.10.
+[planner_server-8] [WARN] [1796167771.644928043] [planner_server]: Planning algorithm GridBased failed to generate a valid path to (-1.80, 1.20)
+[planner_server-8] [WARN] [1796167771.644936906] [planner_server]: [compute_path_to_pose] [ActionServer] Aborting handle.
+[planner_server-8] [INFO] [1796167771.664479083] [global_costmap.global_costmap]: Received request to clear entirely the global_costmap
+[planner_server-8] [INFO] [1796167771.666075506] [global_costmap.global_costmap]: KeepoutFilter: Subscribing to "/costmap_filter_info" topic for filter info...
+[planner_server-8] [INFO] [1796167771.667494634] [global_costmap.global_costmap]: KeepoutFilter: Received filter info from /costmap_filter_info topic.
+[planner_server-8] [INFO] [1796167771.667517263] [global_costmap.global_costmap]: KeepoutFilter: Subscribing to "/keepout_mask" topic for filter mask...
+[planner_server-8] [WARN] [1796167771.668902183] [global_costmap.global_costmap]: KeepoutFilter: New filter mask arrived from /keepout_mask topic. Updating old filter mask.
+[planner_server-8] [WARN] [1796167772.007038527] [planner_server]: The goal sent to the planner is off the global costmap. Planning will always fail to this goal.
+[planner_server-8] [WARN] [1796167772.007088281] [planner_server]: GridBased: failed to create plan with tolerance 0.10.
+[planner_server-8] [WARN] [1796167772.007103692] [planner_server]: Planning algorithm GridBased failed to generate a valid path to (-1.80, 1.20)
+[planner_server-8] [WARN] [1796167772.007117721] [planner_server]: [compute_path_to_pose] [ActionServer] Aborting handle.
+[behavior_server-9] [INFO] [1796167772.024698388] [behavior_server]: Running wait
+[behavior_server-9] [INFO] [1796167777.024841956] [behavior_server]: wait completed successfully
+[planner_server-8] [WARN] [1796167777.055149394] [planner_server]: The goal sent to the planner is off the global costmap. Planning will always fail to this goal.
+[planner_server-8] [WARN] [1796167777.055195433] [planner_server]: GridBased: failed to create plan with tolerance 0.10.
+[planner_server-8] [WARN] [1796167777.055207799] [planner_server]: Planning algorithm GridBased failed to generate a valid path to (-1.80, 1.20)
+[planner_server-8] [WARN] [1796167777.055218201] [planner_server]: [compute_path_to_pose] [ActionServer] Aborting handle.
+[planner_server-8] [INFO] [1796167777.074590740] [global_costmap.global_costmap]: Received request to clear entirely the global_costmap
+[planner_server-8] [INFO] [1796167777.075945947] [global_costmap.global_costmap]: KeepoutFilter: Subscribing to "/costmap_filter_info" topic for filter info...
+[planner_server-8] [INFO] [1796167777.077377219] [global_costmap.global_costmap]: KeepoutFilter: Received filter info from /costmap_filter_info topic.
+[planner_server-8] [INFO] [1796167777.077400037] [global_costmap.global_costmap]: KeepoutFilter: Subscribing to "/keepout_mask" topic for filter mask...
+[planner_server-8] [WARN] [1796167777.078813286] [global_costmap.global_costmap]: KeepoutFilter: New filter mask arrived from /keepout_mask topic. Updating old filter mask.
+[planner_server-8] [WARN] [1796167777.506898072] [planner_server]: The goal sent to the planner is off the global costmap. Planning will always fail to this goal.
+[planner_server-8] [WARN] [1796167777.506938852] [planner_server]: GridBased: failed to create plan with tolerance 0.10.
+[planner_server-8] [WARN] [1796167777.506949574] [planner_server]: Planning algorithm GridBased failed to generate a valid path to (-1.80, 1.20)
+[planner_server-8] [WARN] [1796167777.506959508] [planner_server]: [compute_path_to_pose] [ActionServer] Aborting handle.
+[behavior_server-9] [INFO] [1796167777.524996613] [behavior_server]: Running backup
+[behavior_server-9] [INFO] [1796167783.625192785] [behavior_server]: backup completed successfully
+[planner_server-8] [WARN] [1796167783.655589714] [planner_server]: The goal sent to the planner is off the global costmap. Planning will always fail to this goal.
+[planner_server-8] [WARN] [1796167783.655630602] [planner_server]: GridBased: failed to create plan with tolerance 0.10.
+[planner_server-8] [WARN] [1796167783.655640933] [planner_server]: Planning algorithm GridBased failed to generate a valid path to (-1.80, 1.20)
+[planner_server-8] [WARN] [1796167783.655649739] [planner_server]: [compute_path_to_pose] [ActionServer] Aborting handle.
+[planner_server-8] [INFO] [1796167783.674537451] [global_costmap.global_costmap]: Received request to clear entirely the global_costmap
+[planner_server-8] [INFO] [1796167783.676754057] [global_costmap.global_costmap]: KeepoutFilter: Subscribing to "/costmap_filter_info" topic for filter info...
+[planner_server-8] [INFO] [1796167783.678620623] [global_costmap.global_costmap]: KeepoutFilter: Received filter info from /costmap_filter_info topic.
+[planner_server-8] [INFO] [1796167783.678654229] [global_costmap.global_costmap]: KeepoutFilter: Subscribing to "/keepout_mask" topic for filter mask...
+[planner_server-8] [WARN] [1796167783.680912882] [global_costmap.global_costmap]: KeepoutFilter: New filter mask arrived from /keepout_mask topic. Updating old filter mask.
+[planner_server-8] [WARN] [1796167784.008756224] [planner_server]: The goal sent to the planner is off the global costmap. Planning will always fail to this goal.
+[planner_server-8] [WARN] [1796167784.008805600] [planner_server]: GridBased: failed to create plan with tolerance 0.10.
+[planner_server-8] [WARN] [1796167784.008816877] [planner_server]: Planning algorithm GridBased failed to generate a valid path to (-1.80, 1.20)
+[planner_server-8] [WARN] [1796167784.008827630] [planner_server]: [compute_path_to_pose] [ActionServer] Aborting handle.
+[controller_server-7] [INFO] [1796167784.024534047] [local_costmap.local_costmap]: Received request to clear entirely the local_costmap
+[planner_server-8] [INFO] [1796167784.024728045] [global_costmap.global_costmap]: Received request to clear entirely the global_costmap
+[planner_server-8] [INFO] [1796167784.026035610] [global_costmap.global_costmap]: KeepoutFilter: Subscribing to "/costmap_filter_info" topic for filter info...
+[planner_server-8] [INFO] [1796167784.027492232] [global_costmap.global_costmap]: KeepoutFilter: Received filter info from /costmap_filter_info topic.
+[planner_server-8] [INFO] [1796167784.027514995] [global_costmap.global_costmap]: KeepoutFilter: Subscribing to "/keepout_mask" topic for filter mask...
+[planner_server-8] [WARN] [1796167784.028950428] [global_costmap.global_costmap]: KeepoutFilter: New filter mask arrived from /keepout_mask topic. Updating old filter mask.
+[planner_server-8] [WARN] [1796167784.507085529] [planner_server]: The goal sent to the planner is off the global costmap. Planning will always fail to this goal.
+[planner_server-8] [WARN] [1796167784.507160534] [planner_server]: GridBased: failed to create plan with tolerance 0.10.
+[planner_server-8] [WARN] [1796167784.507185444] [planner_server]: Planning algorithm GridBased failed to generate a valid path to (-1.80, 1.20)
+[planner_server-8] [WARN] [1796167784.507207033] [planner_server]: [compute_path_to_pose] [ActionServer] Aborting handle.
+[planner_server-8] [INFO] [1796167784.524553044] [global_costmap.global_costmap]: Received request to clear entirely the global_costmap
+[planner_server-8] [INFO] [1796167784.525950098] [global_costmap.global_costmap]: KeepoutFilter: Subscribing to "/costmap_filter_info" topic for filter info...
+[planner_server-8] [INFO] [1796167784.527500265] [global_costmap.global_costmap]: KeepoutFilter: Received filter info from /costmap_filter_info topic.
+[planner_server-8] [INFO] [1796167784.527528349] [global_costmap.global_costmap]: KeepoutFilter: Subscribing to "/keepout_mask" topic for filter mask...
+[planner_server-8] [WARN] [1796167784.528995482] [global_costmap.global_costmap]: KeepoutFilter: New filter mask arrived from /keepout_mask topic. Updating old filter mask.
+[planner_server-8] [WARN] [1796167785.006897961] [planner_server]: The goal sent to the planner is off the global costmap. Planning will always fail to this goal.
+[planner_server-8] [WARN] [1796167785.006939602] [planner_server]: GridBased: failed to create plan with tolerance 0.10.
+[planner_server-8] [WARN] [1796167785.006950224] [planner_server]: Planning algorithm GridBased failed to generate a valid path to (-1.80, 1.20)
+[planner_server-8] [WARN] [1796167785.006960829] [planner_server]: [compute_path_to_pose] [ActionServer] Aborting handle.
+[behavior_server-9] [INFO] [1796167785.024703042] [behavior_server]: Running spin
+[behavior_server-9] [INFO] [1796167785.024768139] [behavior_server]: Turning 1.57 for spin behavior.
+[behavior_server-9] [INFO] [1796167786.724899434] [behavior_server]: spin completed successfully
+[planner_server-8] [WARN] [1796167786.755039243] [planner_server]: The goal sent to the planner is off the global costmap. Planning will always fail to this goal.
+[planner_server-8] [WARN] [1796167786.755075452] [planner_server]: GridBased: failed to create plan with tolerance 0.10.
+[planner_server-8] [WARN] [1796167786.755085370] [planner_server]: Planning algorithm GridBased failed to generate a valid path to (-1.80, 1.20)
+[planner_server-8] [WARN] [1796167786.755093664] [planner_server]: [compute_path_to_pose] [ActionServer] Aborting handle.
+[planner_server-8] [INFO] [1796167786.774536490] [global_costmap.global_costmap]: Received request to clear entirely the global_costmap
+[planner_server-8] [INFO] [1796167786.775048834] [global_costmap.global_costmap]: KeepoutFilter: Subscribing to "/costmap_filter_info" topic for filter info...
+[planner_server-8] [INFO] [1796167786.776468085] [global_costmap.global_costmap]: KeepoutFilter: Received filter info from /costmap_filter_info topic.
+[planner_server-8] [INFO] [1796167786.776492219] [global_costmap.global_costmap]: KeepoutFilter: Subscribing to "/keepout_mask" topic for filter mask...
+[planner_server-8] [WARN] [1796167786.777932566] [global_costmap.global_costmap]: KeepoutFilter: New filter mask arrived from /keepout_mask topic. Updating old filter mask.
+[planner_server-8] [WARN] [1796167787.005951478] [planner_server]: The goal sent to the planner is off the global costmap. Planning will always fail to this goal.
+[planner_server-8] [WARN] [1796167787.005993870] [planner_server]: GridBased: failed to create plan with tolerance 0.10.
+[planner_server-8] [WARN] [1796167787.006008162] [planner_server]: Planning algorithm GridBased failed to generate a valid path to (-1.80, 1.20)
+[planner_server-8] [WARN] [1796167787.006021830] [planner_server]: [compute_path_to_pose] [ActionServer] Aborting handle.
+[behavior_server-9] [INFO] [1796167787.024614446] [behavior_server]: Running wait
+[behavior_server-9] [INFO] [1796167792.024750874] [behavior_server]: wait completed successfully
+[planner_server-8] [WARN] [1796167792.055183333] [planner_server]: The goal sent to the planner is off the global costmap. Planning will always fail to this goal.
+[planner_server-8] [WARN] [1796167792.055225495] [planner_server]: GridBased: failed to create plan with tolerance 0.10.
+[planner_server-8] [WARN] [1796167792.055237816] [planner_server]: Planning algorithm GridBased failed to generate a valid path to (-1.80, 1.20)
+[planner_server-8] [WARN] [1796167792.055248221] [planner_server]: [compute_path_to_pose] [ActionServer] Aborting handle.
+[planner_server-8] [INFO] [1796167792.074557702] [global_costmap.global_costmap]: Received request to clear entirely the global_costmap
+[planner_server-8] [INFO] [1796167792.075920776] [global_costmap.global_costmap]: KeepoutFilter: Subscribing to "/costmap_filter_info" topic for filter info...
+[planner_server-8] [INFO] [1796167792.077390386] [global_costmap.global_costmap]: KeepoutFilter: Received filter info from /costmap_filter_info topic.
+[planner_server-8] [INFO] [1796167792.077421148] [global_costmap.global_costmap]: KeepoutFilter: Subscribing to "/keepout_mask" topic for filter mask...
+[planner_server-8] [WARN] [1796167792.078853436] [global_costmap.global_costmap]: KeepoutFilter: New filter mask arrived from /keepout_mask topic. Updating old filter mask.
+[planner_server-8] [WARN] [1796167792.507395136] [planner_server]: The goal sent to the planner is off the global costmap. Planning will always fail to this goal.
+[planner_server-8] [WARN] [1796167792.507449805] [planner_server]: GridBased: failed to create plan with tolerance 0.10.
+[planner_server-8] [WARN] [1796167792.507465905] [planner_server]: Planning algorithm GridBased failed to generate a valid path to (-1.80, 1.20)
+[planner_server-8] [WARN] [1796167792.507481047] [planner_server]: [compute_path_to_pose] [ActionServer] Aborting handle.
+[behavior_server-9] [INFO] [1796167792.524805931] [behavior_server]: Running backup
+[behavior_server-9] [INFO] [1796167798.625378814] [behavior_server]: backup completed successfully
+[planner_server-8] [WARN] [1796167798.655486248] [planner_server]: The goal sent to the planner is off the global costmap. Planning will always fail to this goal.
+[planner_server-8] [WARN] [1796167798.655529447] [planner_server]: GridBased: failed to create plan with tolerance 0.10.
+[planner_server-8] [WARN] [1796167798.655539227] [planner_server]: Planning algorithm GridBased failed to generate a valid path to (-1.80, 1.20)
+[planner_server-8] [WARN] [1796167798.655548034] [planner_server]: [compute_path_to_pose] [ActionServer] Aborting handle.
+[planner_server-8] [INFO] [1796167798.674631173] [global_costmap.global_costmap]: Received request to clear entirely the global_costmap
+[planner_server-8] [INFO] [1796167798.675980480] [global_costmap.global_costmap]: KeepoutFilter: Subscribing to "/costmap_filter_info" topic for filter info...
+[planner_server-8] [INFO] [1796167798.677365773] [global_costmap.global_costmap]: KeepoutFilter: Received filter info from /costmap_filter_info topic.
+[planner_server-8] [INFO] [1796167798.677385557] [global_costmap.global_costmap]: KeepoutFilter: Subscribing to "/keepout_mask" topic for filter mask...
+[planner_server-8] [WARN] [1796167798.678830945] [global_costmap.global_costmap]: KeepoutFilter: New filter mask arrived from /keepout_mask topic. Updating old filter mask.
+[planner_server-8] [WARN] [1796167799.006889344] [planner_server]: The goal sent to the planner is off the global costmap. Planning will always fail to this goal.
+[planner_server-8] [WARN] [1796167799.006931997] [planner_server]: GridBased: failed to create plan with tolerance 0.10.
+[planner_server-8] [WARN] [1796167799.006942306] [planner_server]: Planning algorithm GridBased failed to generate a valid path to (-1.80, 1.20)
+[planner_server-8] [WARN] [1796167799.006952526] [planner_server]: [compute_path_to_pose] [ActionServer] Aborting handle.
+[bt_navigator-10] [WARN] [1796167799.034409212] [bt_navigator]: [navigate_to_pose] [ActionServer] Aborting handle.
+[bt_navigator-10] [ERROR] [1796167799.034526134] [bt_navigator]: Goal failed
+[bt_navigator-10] [INFO] [1796167799.743235721] [bt_navigator]: Begin navigating from current location (0.36, 0.32) to (2.40, 0.60)
+[controller_server-7] [INFO] [1796167799.763969876] [controller_server]: Received a goal, begin computing control effort.
+[controller_server-7] [INFO] [1796167800.814088349] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796167801.264082809] [controller_server]: Goal was canceled. Stopping the robot.
+[controller_server-7] [INFO] [1796167801.264120418] [controller_server]: [follow_path] [ActionServer] Client requested to cancel the goal. Cancelling.
+[bt_navigator-10] [INFO] [1796167801.264219265] [bt_navigator]: [navigate_to_pose] [ActionServer] Client requested to cancel the goal. Cancelling.
+[bt_navigator-10] [INFO] [1796167801.264335019] [bt_navigator]: Goal canceled
+[collision_monitor-12] [INFO] [1796167810.171867016] [collision_monitor]: Robot to approach for 1.000000 seconds away from collision
+[collision_monitor-12] [INFO] [1796167811.068075754] [collision_monitor]: Robot to continue normal operation
+[collision_monitor-12] [INFO] [1796167877.820245781] [collision_monitor]: Robot to slowdown for 50.000000 percents due to PolygonSlow polygon
+[collision_monitor-12] [INFO] [1796167877.916270353] [collision_monitor]: Robot to continue normal operation
+[collision_monitor-12] [INFO] [1796167894.869638124] [collision_monitor]: Robot to approach for 1.000000 seconds away from collision
+[collision_monitor-12] [INFO] [1796167895.868672282] [collision_monitor]: Robot to continue normal operation
+[collision_monitor-12] [INFO] [1796167921.266209362] [collision_monitor]: Robot to approach for 1.000000 seconds away from collision
+[collision_monitor-12] [INFO] [1796167922.314184965] [collision_monitor]: Robot to continue normal operation
+[collision_monitor-12] [INFO] [1796167965.721198350] [collision_monitor]: Robot to approach for 1.000000 seconds away from collision
+[collision_monitor-12] [INFO] [1796167966.665715470] [collision_monitor]: Robot to continue normal operation
+[collision_monitor-12] [INFO] [1796168027.319851308] [collision_monitor]: Robot to slowdown for 50.000000 percents due to PolygonSlow polygon
+[collision_monitor-12] [INFO] [1796168033.115001515] [collision_monitor]: Robot to continue normal operation
+[collision_monitor-12] [INFO] [1796168033.269335046] [collision_monitor]: Robot to slowdown for 50.000000 percents due to PolygonSlow polygon
+[collision_monitor-12] [INFO] [1796168033.617349383] [collision_monitor]: Robot to continue normal operation
+[collision_monitor-12] [INFO] [1796168033.668859996] [collision_monitor]: Robot to slowdown for 50.000000 percents due to PolygonSlow polygon
+[collision_monitor-12] [INFO] [1796168033.719780011] [collision_monitor]: Robot to continue normal operation
+[collision_monitor-12] [INFO] [1796168036.921854256] [collision_monitor]: Robot to approach for 1.000000 seconds away from collision
+[collision_monitor-12] [INFO] [1796168037.878122868] [collision_monitor]: Robot to continue normal operation
+[collision_monitor-12] [INFO] [1796168077.921233978] [collision_monitor]: Robot to slowdown for 50.000000 percents due to PolygonSlow polygon
+[collision_monitor-12] [INFO] [1796168078.365855397] [collision_monitor]: Robot to continue normal operation
+[collision_monitor-12] [INFO] [1796168078.670281879] [collision_monitor]: Robot to slowdown for 50.000000 percents due to PolygonSlow polygon
+[collision_monitor-12] [INFO] [1796168079.163305893] [collision_monitor]: Robot to continue normal operation
+[collision_monitor-12] [INFO] [1796168081.418974309] [collision_monitor]: Robot to approach for 1.000000 seconds away from collision
+[collision_monitor-12] [INFO] [1796168082.315704266] [collision_monitor]: Robot to continue normal operation
+[collision_monitor-12] [INFO] [1796168130.872313549] [collision_monitor]: Robot to slowdown for 50.000000 percents due to PolygonSlow polygon
+[collision_monitor-12] [INFO] [1796168136.769440678] [collision_monitor]: Robot to continue normal operation
+[collision_monitor-12] [INFO] [1796168136.917337252] [collision_monitor]: Robot to slowdown for 50.000000 percents due to PolygonSlow polygon
+[collision_monitor-12] [INFO] [1796168137.318741423] [collision_monitor]: Robot to continue normal operation
+[bt_navigator-10] [INFO] [1796168141.801248013] [bt_navigator]: Begin navigating from current location (-0.34, 0.74) to (2.40, 0.60)
+[controller_server-7] [INFO] [1796168141.822169651] [controller_server]: Received a goal, begin computing control effort.
+[controller_server-7] [INFO] [1796168142.872318716] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796168143.922356448] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796168144.922282566] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796168145.922282407] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796168146.972280442] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796168148.022280038] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796168149.022284226] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796168150.072283188] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796168151.072279179] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796168152.122284562] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796168153.172284941] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796168154.172314757] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796168155.222320775] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796168156.222280237] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796168157.272285078] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796168158.222439540] [controller_server]: Reached the goal!
+[bt_navigator-10] [INFO] [1796168158.261493023] [bt_navigator]: Goal succeeded
+[bt_navigator-10] [INFO] [1796168158.949453682] [bt_navigator]: Begin navigating from current location (2.33, 0.53) to (4.50, -0.00)
+[controller_server-7] [INFO] [1796168158.970390831] [controller_server]: Received a goal, begin computing control effort.
+[controller_server-7] [INFO] [1796168160.020510459] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796168161.070510549] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796168162.070508222] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796168163.120538678] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796168164.120509836] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796168165.170507757] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796168166.220507748] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796168167.220506017] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796168168.270507509] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796168169.270508890] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796168170.320508763] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796168171.320505338] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796168172.370538208] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796168173.420507182] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796168174.420526344] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796168174.720710507] [controller_server]: Reached the goal!
+[bt_navigator-10] [INFO] [1796168174.759707648] [bt_navigator]: Goal succeeded
+[bt_navigator-10] [INFO] [1796168175.385778662] [bt_navigator]: Begin navigating from current location (4.41, -0.01) to (2.40, -2.10)
+[controller_server-7] [INFO] [1796168175.406652588] [controller_server]: Received a goal, begin computing control effort.
+[controller_server-7] [INFO] [1796168176.456774928] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796168177.506768963] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796168178.506770204] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796168179.556774957] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796168180.556767042] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796168181.606767585] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796168182.656773682] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796168183.656770840] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796168184.706769262] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796168185.706766934] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796168186.756771500] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796168187.806767671] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796168188.806770893] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796168189.856773267] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796168190.906770484] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796168191.906768825] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796168192.956789488] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796168193.956772017] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796168195.006768579] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796168196.006766915] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796168197.056772108] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796168198.106796875] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796168199.106771505] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796168199.306993552] [controller_server]: Reached the goal!
+[bt_navigator-10] [INFO] [1796168199.346330613] [bt_navigator]: Goal succeeded
+[bt_navigator-10] [INFO] [1796168199.904141682] [bt_navigator]: Begin navigating from current location (2.39, -2.01) to (0.00, -1.80)
+[controller_server-7] [INFO] [1796168199.924833453] [controller_server]: Received a goal, begin computing control effort.
+[controller_server-7] [INFO] [1796168200.974943468] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796168202.024944396] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796168203.024945730] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796168204.074946559] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796168205.074942564] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796168206.124943682] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796168207.174942642] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796168208.174942906] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796168209.224941389] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796168210.224942639] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796168211.274948013] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796168212.274949731] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796168213.324943197] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796168214.324947403] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796168215.374952215] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796168215.425100860] [controller_server]: Reached the goal!
+[bt_navigator-10] [INFO] [1796168215.464366292] [bt_navigator]: Goal succeeded
+[bt_navigator-10] [INFO] [1796168216.152360781] [bt_navigator]: Begin navigating from current location (0.09, -1.81) to (4.50, -1.80)
+[controller_server-7] [INFO] [1796168216.173313778] [controller_server]: Received a goal, begin computing control effort.
+[controller_server-7] [INFO] [1796168217.223450324] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796168218.273417681] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796168219.273457882] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796168220.323468519] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796168221.323413728] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796168222.373415892] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796168223.373415977] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796168224.423415253] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796168225.473475361] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796168226.473420514] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796168227.523421730] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796168228.523475140] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796168229.573417922] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796168230.573417528] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796168231.623443374] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796168232.623424949] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796168233.673589094] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796168234.723452829] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796168235.723413456] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796168236.773416892] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796168237.773413370] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796168238.823413627] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796168239.823417168] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796168240.873450448] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796168241.873415096] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796168242.773539134] [controller_server]: Reached the goal!
+[bt_navigator-10] [INFO] [1796168242.812610093] [bt_navigator]: Goal succeeded
+[bt_navigator-10] [INFO] [1796168243.464521531] [bt_navigator]: Begin navigating from current location (4.41, -1.82) to (0.00, -0.00)
+[controller_server-7] [INFO] [1796168243.487241339] [controller_server]: Received a goal, begin computing control effort.
+[controller_server-7] [INFO] [1796168244.537570654] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796168245.587451954] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796168246.587582662] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796168247.637464278] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796168248.637420286] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796168249.687423030] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796168250.687521411] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796168251.737446401] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796168252.787449611] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796168253.787580100] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796168254.837553821] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796168255.837414915] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796168256.887569029] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796168257.887584289] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796168258.937431918] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796168259.987455638] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796168260.987455410] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796168262.037455463] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796168263.037422587] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796168264.088088987] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796168265.137419104] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796168266.137455186] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796168267.187459746] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796168268.187412957] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796168269.237645815] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796168270.237419136] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796168271.287428258] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796168272.287473483] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796168273.337455789] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796168274.387437166] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796168275.387462061] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1796168275.687597756] [controller_server]: Reached the goal!
+[bt_navigator-10] [INFO] [1796168275.724849200] [bt_navigator]: Goal succeeded
+[bt_navigator-10] [INFO] [1796168276.296347500] [bt_navigator]: Begin navigating from current location (0.09, 0.00) to (-1.80, 1.20)
+[planner_server-8] [WARN] [1796168276.297156449] [planner_server]: The goal sent to the planner is off the global costmap. Planning will always fail to this goal.
+[planner_server-8] [WARN] [1796168276.297195400] [planner_server]: GridBased: failed to create plan with tolerance 0.10.
+[planner_server-8] [WARN] [1796168276.297209058] [planner_server]: Planning algorithm GridBased failed to generate a valid path to (-1.80, 1.20)
+[planner_server-8] [WARN] [1796168276.297220500] [planner_server]: [compute_path_to_pose] [ActionServer] Aborting handle.
+[planner_server-8] [INFO] [1796168276.316552124] [global_costmap.global_costmap]: Received request to clear entirely the global_costmap
+[planner_server-8] [INFO] [1796168276.317973180] [global_costmap.global_costmap]: KeepoutFilter: Subscribing to "/costmap_filter_info" topic for filter info...
+[planner_server-8] [INFO] [1796168276.319341686] [global_costmap.global_costmap]: KeepoutFilter: Received filter info from /costmap_filter_info topic.
+[planner_server-8] [INFO] [1796168276.319358617] [global_costmap.global_costmap]: KeepoutFilter: Subscribing to "/keepout_mask" topic for filter mask...
+[planner_server-8] [WARN] [1796168276.320767215] [global_costmap.global_costmap]: KeepoutFilter: New filter mask arrived from /keepout_mask topic. Updating old filter mask.
+[planner_server-8] [WARN] [1796168276.508973183] [planner_server]: The goal sent to the planner is off the global costmap. Planning will always fail to this goal.
+[planner_server-8] [WARN] [1796168276.509094009] [planner_server]: GridBased: failed to create plan with tolerance 0.10.
+[planner_server-8] [WARN] [1796168276.509138250] [planner_server]: Planning algorithm GridBased failed to generate a valid path to (-1.80, 1.20)
+[planner_server-8] [WARN] [1796168276.509187459] [planner_server]: [compute_path_to_pose] [ActionServer] Aborting handle.
+[controller_server-7] [INFO] [1796168276.526533259] [local_costmap.local_costmap]: Received request to clear entirely the local_costmap
+[planner_server-8] [INFO] [1796168276.526730148] [global_costmap.global_costmap]: Received request to clear entirely the global_costmap
+[planner_server-8] [INFO] [1796168276.528043001] [global_costmap.global_costmap]: KeepoutFilter: Subscribing to "/costmap_filter_info" topic for filter info...
+[planner_server-8] [INFO] [1796168276.529440414] [global_costmap.global_costmap]: KeepoutFilter: Received filter info from /costmap_filter_info topic.
+[planner_server-8] [INFO] [1796168276.529459891] [global_costmap.global_costmap]: KeepoutFilter: Subscribing to "/keepout_mask" topic for filter mask...
+[planner_server-8] [WARN] [1796168276.530821644] [global_costmap.global_costmap]: KeepoutFilter: New filter mask arrived from /keepout_mask topic. Updating old filter mask.
+[planner_server-8] [WARN] [1796168277.008976793] [planner_server]: The goal sent to the planner is off the global costmap. Planning will always fail to this goal.
+[planner_server-8] [WARN] [1796168277.009013729] [planner_server]: GridBased: failed to create plan with tolerance 0.10.
+[planner_server-8] [WARN] [1796168277.009023669] [planner_server]: Planning algorithm GridBased failed to generate a valid path to (-1.80, 1.20)
+[planner_server-8] [WARN] [1796168277.009033418] [planner_server]: [compute_path_to_pose] [ActionServer] Aborting handle.
+[planner_server-8] [INFO] [1796168277.026492317] [global_costmap.global_costmap]: Received request to clear entirely the global_costmap
+[planner_server-8] [INFO] [1796168277.027017837] [global_costmap.global_costmap]: KeepoutFilter: Subscribing to "/costmap_filter_info" topic for filter info...
+[planner_server-8] [INFO] [1796168277.028464071] [global_costmap.global_costmap]: KeepoutFilter: Received filter info from /costmap_filter_info topic.
+[planner_server-8] [INFO] [1796168277.028487768] [global_costmap.global_costmap]: KeepoutFilter: Subscribing to "/keepout_mask" topic for filter mask...
+[planner_server-8] [WARN] [1796168277.029892108] [global_costmap.global_costmap]: KeepoutFilter: New filter mask arrived from /keepout_mask topic. Updating old filter mask.
+[planner_server-8] [WARN] [1796168277.508632528] [planner_server]: The goal sent to the planner is off the global costmap. Planning will always fail to this goal.
+[planner_server-8] [WARN] [1796168277.508752041] [planner_server]: GridBased: failed to create plan with tolerance 0.10.
+[planner_server-8] [WARN] [1796168277.508794599] [planner_server]: Planning algorithm GridBased failed to generate a valid path to (-1.80, 1.20)
+[planner_server-8] [WARN] [1796168277.508833146] [planner_server]: [compute_path_to_pose] [ActionServer] Aborting handle.
+[behavior_server-9] [INFO] [1796168277.527184365] [behavior_server]: Running spin
+[behavior_server-9] [INFO] [1796168277.527451959] [behavior_server]: Turning 1.57 for spin behavior.
+[behavior_server-9] [INFO] [1796168279.227641796] [behavior_server]: spin completed successfully
+[planner_server-8] [WARN] [1796168279.257089536] [planner_server]: The goal sent to the planner is off the global costmap. Planning will always fail to this goal.
+[planner_server-8] [WARN] [1796168279.257125871] [planner_server]: GridBased: failed to create plan with tolerance 0.10.
+[planner_server-8] [WARN] [1796168279.257160203] [planner_server]: Planning algorithm GridBased failed to generate a valid path to (-1.80, 1.20)
+[planner_server-8] [WARN] [1796168279.257171721] [planner_server]: [compute_path_to_pose] [ActionServer] Aborting handle.
+[planner_server-8] [INFO] [1796168279.276521003] [global_costmap.global_costmap]: Received request to clear entirely the global_costmap
+[planner_server-8] [INFO] [1796168279.277873113] [global_costmap.global_costmap]: KeepoutFilter: Subscribing to "/costmap_filter_info" topic for filter info...
+[planner_server-8] [INFO] [1796168279.279249686] [global_costmap.global_costmap]: KeepoutFilter: Received filter info from /costmap_filter_info topic.
+[planner_server-8] [INFO] [1796168279.279270181] [global_costmap.global_costmap]: KeepoutFilter: Subscribing to "/keepout_mask" topic for filter mask...
+[planner_server-8] [WARN] [1796168279.280621214] [global_costmap.global_costmap]: KeepoutFilter: New filter mask arrived from /keepout_mask topic. Updating old filter mask.
+[planner_server-8] [WARN] [1796168279.508843099] [planner_server]: The goal sent to the planner is off the global costmap. Planning will always fail to this goal.
+[planner_server-8] [WARN] [1796168279.508880078] [planner_server]: GridBased: failed to create plan with tolerance 0.10.
+[planner_server-8] [WARN] [1796168279.508890308] [planner_server]: Planning algorithm GridBased failed to generate a valid path to (-1.80, 1.20)
+[planner_server-8] [WARN] [1796168279.508900109] [planner_server]: [compute_path_to_pose] [ActionServer] Aborting handle.
+[behavior_server-9] [INFO] [1796168279.526655069] [behavior_server]: Running wait
+[behavior_server-9] [INFO] [1796168284.526844901] [behavior_server]: wait completed successfully
+[planner_server-8] [WARN] [1796168284.547343179] [planner_server]: The goal sent to the planner is off the global costmap. Planning will always fail to this goal.
+[planner_server-8] [WARN] [1796168284.547392935] [planner_server]: GridBased: failed to create plan with tolerance 0.10.
+[planner_server-8] [WARN] [1796168284.547415718] [planner_server]: Planning algorithm GridBased failed to generate a valid path to (-1.80, 1.20)
+[planner_server-8] [WARN] [1796168284.547429228] [planner_server]: [compute_path_to_pose] [ActionServer] Aborting handle.
+[planner_server-8] [INFO] [1796168284.566634204] [global_costmap.global_costmap]: Received request to clear entirely the global_costmap
+[planner_server-8] [INFO] [1796168284.570075727] [global_costmap.global_costmap]: KeepoutFilter: Subscribing to "/costmap_filter_info" topic for filter info...
+[planner_server-8] [INFO] [1796168284.573317316] [global_costmap.global_costmap]: KeepoutFilter: Received filter info from /costmap_filter_info topic.
+[planner_server-8] [INFO] [1796168284.573361693] [global_costmap.global_costmap]: KeepoutFilter: Subscribing to "/keepout_mask" topic for filter mask...
+[planner_server-8] [WARN] [1796168284.575741228] [global_costmap.global_costmap]: KeepoutFilter: New filter mask arrived from /keepout_mask topic. Updating old filter mask.
+[planner_server-8] [WARN] [1796168285.008150031] [planner_server]: The goal sent to the planner is off the global costmap. Planning will always fail to this goal.
+[planner_server-8] [WARN] [1796168285.008189348] [planner_server]: GridBased: failed to create plan with tolerance 0.10.
+[planner_server-8] [WARN] [1796168285.008200805] [planner_server]: Planning algorithm GridBased failed to generate a valid path to (-1.80, 1.20)
+[planner_server-8] [WARN] [1796168285.008210587] [planner_server]: [compute_path_to_pose] [ActionServer] Aborting handle.
+[behavior_server-9] [INFO] [1796168285.026663844] [behavior_server]: Running backup
+[behavior_server-9] [INFO] [1796168291.226907447] [behavior_server]: backup completed successfully
+[planner_server-8] [WARN] [1796168291.257121387] [planner_server]: The goal sent to the planner is off the global costmap. Planning will always fail to this goal.
+[planner_server-8] [WARN] [1796168291.257159522] [planner_server]: GridBased: failed to create plan with tolerance 0.10.
+[planner_server-8] [WARN] [1796168291.257170308] [planner_server]: Planning algorithm GridBased failed to generate a valid path to (-1.80, 1.20)
+[planner_server-8] [WARN] [1796168291.257179411] [planner_server]: [compute_path_to_pose] [ActionServer] Aborting handle.
+[planner_server-8] [INFO] [1796168291.276876711] [global_costmap.global_costmap]: Received request to clear entirely the global_costmap
+[planner_server-8] [INFO] [1796168291.279144744] [global_costmap.global_costmap]: KeepoutFilter: Subscribing to "/costmap_filter_info" topic for filter info...
+[planner_server-8] [INFO] [1796168291.282997505] [global_costmap.global_costmap]: KeepoutFilter: Received filter info from /costmap_filter_info topic.
+[planner_server-8] [INFO] [1796168291.283096042] [global_costmap.global_costmap]: KeepoutFilter: Subscribing to "/keepout_mask" topic for filter mask...
+[planner_server-8] [WARN] [1796168291.286070473] [global_costmap.global_costmap]: KeepoutFilter: New filter mask arrived from /keepout_mask topic. Updating old filter mask.
+[planner_server-8] [WARN] [1796168291.513737706] [planner_server]: The goal sent to the planner is off the global costmap. Planning will always fail to this goal.
+[planner_server-8] [WARN] [1796168291.513869853] [planner_server]: GridBased: failed to create plan with tolerance 0.10.
+[planner_server-8] [WARN] [1796168291.513916880] [planner_server]: Planning algorithm GridBased failed to generate a valid path to (-1.80, 1.20)
+[planner_server-8] [WARN] [1796168291.513955797] [planner_server]: [compute_path_to_pose] [ActionServer] Aborting handle.
+[controller_server-7] [INFO] [1796168291.526583126] [local_costmap.local_costmap]: Received request to clear entirely the local_costmap
+[planner_server-8] [INFO] [1796168291.526758154] [global_costmap.global_costmap]: Received request to clear entirely the global_costmap
+[planner_server-8] [INFO] [1796168291.528108574] [global_costmap.global_costmap]: KeepoutFilter: Subscribing to "/costmap_filter_info" topic for filter info...
+[planner_server-8] [INFO] [1796168291.529483977] [global_costmap.global_costmap]: KeepoutFilter: Received filter info from /costmap_filter_info topic.
+[planner_server-8] [INFO] [1796168291.529507194] [global_costmap.global_costmap]: KeepoutFilter: Subscribing to "/keepout_mask" topic for filter mask...
+[planner_server-8] [WARN] [1796168291.530962177] [global_costmap.global_costmap]: KeepoutFilter: New filter mask arrived from /keepout_mask topic. Updating old filter mask.
+[planner_server-8] [WARN] [1796168292.009087734] [planner_server]: The goal sent to the planner is off the global costmap. Planning will always fail to this goal.
+[planner_server-8] [WARN] [1796168292.009126914] [planner_server]: GridBased: failed to create plan with tolerance 0.10.
+[planner_server-8] [WARN] [1796168292.009137935] [planner_server]: Planning algorithm GridBased failed to generate a valid path to (-1.80, 1.20)
+[planner_server-8] [WARN] [1796168292.009148141] [planner_server]: [compute_path_to_pose] [ActionServer] Aborting handle.
+[planner_server-8] [INFO] [1796168292.026516046] [global_costmap.global_costmap]: Received request to clear entirely the global_costmap
+[planner_server-8] [INFO] [1796168292.026982663] [global_costmap.global_costmap]: KeepoutFilter: Subscribing to "/costmap_filter_info" topic for filter info...
+[planner_server-8] [INFO] [1796168292.028361492] [global_costmap.global_costmap]: KeepoutFilter: Received filter info from /costmap_filter_info topic.
+[planner_server-8] [INFO] [1796168292.028380754] [global_costmap.global_costmap]: KeepoutFilter: Subscribing to "/keepout_mask" topic for filter mask...
+[planner_server-8] [WARN] [1796168292.029762259] [global_costmap.global_costmap]: KeepoutFilter: New filter mask arrived from /keepout_mask topic. Updating old filter mask.
+[planner_server-8] [WARN] [1796168292.507892485] [planner_server]: The goal sent to the planner is off the global costmap. Planning will always fail to this goal.
+[planner_server-8] [WARN] [1796168292.507929927] [planner_server]: GridBased: failed to create plan with tolerance 0.10.
+[planner_server-8] [WARN] [1796168292.507939749] [planner_server]: Planning algorithm GridBased failed to generate a valid path to (-1.80, 1.20)
+[planner_server-8] [WARN] [1796168292.507950130] [planner_server]: [compute_path_to_pose] [ActionServer] Aborting handle.
+[behavior_server-9] [INFO] [1796168292.526627322] [behavior_server]: Running spin
+[behavior_server-9] [INFO] [1796168292.526690412] [behavior_server]: Turning 1.57 for spin behavior.
+[behavior_server-9] [INFO] [1796168294.226834033] [behavior_server]: spin completed successfully
+[planner_server-8] [WARN] [1796168294.257070213] [planner_server]: The goal sent to the planner is off the global costmap. Planning will always fail to this goal.
+[planner_server-8] [WARN] [1796168294.257107004] [planner_server]: GridBased: failed to create plan with tolerance 0.10.
+[planner_server-8] [WARN] [1796168294.257158319] [planner_server]: Planning algorithm GridBased failed to generate a valid path to (-1.80, 1.20)
+[planner_server-8] [WARN] [1796168294.257169771] [planner_server]: [compute_path_to_pose] [ActionServer] Aborting handle.
+[planner_server-8] [INFO] [1796168294.276543405] [global_costmap.global_costmap]: Received request to clear entirely the global_costmap
+[planner_server-8] [INFO] [1796168294.277926824] [global_costmap.global_costmap]: KeepoutFilter: Subscribing to "/costmap_filter_info" topic for filter info...
+[planner_server-8] [INFO] [1796168294.279317608] [global_costmap.global_costmap]: KeepoutFilter: Received filter info from /costmap_filter_info topic.
+[planner_server-8] [INFO] [1796168294.279336834] [global_costmap.global_costmap]: KeepoutFilter: Subscribing to "/keepout_mask" topic for filter mask...
+[planner_server-8] [WARN] [1796168294.280790915] [global_costmap.global_costmap]: KeepoutFilter: New filter mask arrived from /keepout_mask topic. Updating old filter mask.
+[planner_server-8] [WARN] [1796168294.508857025] [planner_server]: The goal sent to the planner is off the global costmap. Planning will always fail to this goal.
+[planner_server-8] [WARN] [1796168294.508905020] [planner_server]: GridBased: failed to create plan with tolerance 0.10.
+[planner_server-8] [WARN] [1796168294.508916402] [planner_server]: Planning algorithm GridBased failed to generate a valid path to (-1.80, 1.20)
+[planner_server-8] [WARN] [1796168294.508927091] [planner_server]: [compute_path_to_pose] [ActionServer] Aborting handle.
+[bt_navigator-10] [WARN] [1796168294.536458295] [bt_navigator]: [navigate_to_pose] [ActionServer] Aborting handle.
+[bt_navigator-10] [ERROR] [1796168294.536575694] [bt_navigator]: Goal failed
+[bt_navigator-10] [INFO] [1796168295.176286757] [bt_navigator]: Begin navigating from current location (0.06, 0.31) to (2.40, 0.60)
+[controller_server-7] [INFO] [1796168295.197078226] [controller_server]: Received a goal, begin computing control effort.
+[controller_server-7] [INFO] [1796168296.247210282] [controller_server]: Passing new path to controller.
+[bt_navigator-10] [ERROR] [1796168296.726966391] [bt_navigator_navigate_to_pose_rclcpp_node]: Failed to get result for follow_path in node halt!
+[bt_navigator-10] [INFO] [1796168296.727039606] [bt_navigator]: [navigate_to_pose] [ActionServer] Client requested to cancel the goal. Cancelling.
+[bt_navigator-10] [INFO] [1796168296.727144160] [bt_navigator]: Goal canceled
+[controller_server-7] [INFO] [1796168296.747207272] [controller_server]: Goal was canceled. Stopping the robot.
+[controller_server-7] [INFO] [1796168296.747249554] [controller_server]: [follow_path] [ActionServer] Client requested to cancel the goal. Cancelling.

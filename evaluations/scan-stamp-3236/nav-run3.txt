@@ -1,0 +1,10 @@
+============================= test session starts ==============================
+collecting ... collected 5 items
+
+tests/test_nav_live.py::test_goals_are_reached PASSED                    [ 20%]
+tests/test_nav_live.py::test_the_chassis_never_touches_anything PASSED   [ 40%]
+tests/test_nav_live.py::test_it_does_not_flicker PASSED                  [ 60%]
+tests/test_nav_live.py::test_an_unreachable_goal_ends_with_the_robot_stopped PASSED [ 80%]
+tests/test_nav_live.py::test_a_person_outranks_the_plan PASSED           [100%]
+
+======================== 5 passed in 495.11s (0:08:15) =========================

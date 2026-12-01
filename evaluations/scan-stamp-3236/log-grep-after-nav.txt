@@ -1,0 +1,2 @@
+      1 [bridge-6] [INFO] [1796166947.028418976] [slam_toolbox]: Message Filter dropping message: frame 'laser' at time 1796166946.811 for reason 'discarding message because the queue is full'
+      1 [controller_server-7] [INFO] [1796166947.139058784] [local_costmap.local_costmap]: Message Filter dropping message: frame 'laser' at time 1796166946.710 for reason 'the timestamp on the message is earlier than all the data in the transform cache'
