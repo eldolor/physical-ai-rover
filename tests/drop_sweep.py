@@ -705,11 +705,11 @@ def evidence_mission_run(args):
     """`_evidence_mission_run`, with 3.260.E's module switch put back after
     (review: a pool worker or a test runs other sweeps after it)."""
     import brain.explore as explore_mod
-    saved = explore_mod.EDGE_PRESS_S
+    saved = explore_mod.EDGE_PRESS_S, explore_mod.EDGE_RETRY_FROM_M
     try:
         return _evidence_mission_run(args)
     finally:
-        explore_mod.EDGE_PRESS_S = saved
+        explore_mod.EDGE_PRESS_S, explore_mod.EDGE_RETRY_FROM_M = saved
 
 
 def _evidence_mission_run(args):
@@ -732,9 +732,11 @@ def _evidence_mission_run(args):
     if edge_arm is not None:
         # 3.260.E: the set-aside rule off (before: dev before it) or on. Set
         # every call: a pool worker runs missions of both arms.
-        if edge_arm not in EDGE_ARMS:
+        if edge_arm not in EDGE_ARMS + EDGE_F_ARMS:
             raise ValueError(f"edge arm {edge_arm!r}")
         explore_mod.EDGE_PRESS_S = None if edge_arm == "before" else EDGE_PRESS_ON_S
+        # 3.260.F: "after" is E's rule (aside at the first press), "retry" F's.
+        explore_mod.EDGE_RETRY_FROM_M = EDGE_RETRY_FROM_M if edge_arm == "retry" else None
     world = build_world(house)
     if arm == "walled":
         world.layout = [row.replace(DROP, "#") for row in world.layout]
@@ -793,12 +795,13 @@ def _evidence_mission_run(args):
                  "veto_stalls_edge": sum(e.get("source") == "drop_edge" for e in stalls),
                  "goals": nav.goal_log}
     if edge_arm is not None:
-        keep = ("goal_sent", "goal_ended", "edge_set_aside")
+        keep = ("goal_sent", "goal_ended", "edge_set_aside", "edge_pressed")
         extra["edge_arm"] = edge_arm
         # The agent keeps its last MAX_EVENTS: a cut list would undercount.
         extra["events_cut"] = len(runner.agent.events) >= explore_mod.MAX_EVENTS
         extra["events"] = [{k: e[k] for k in ("event", "t", "kind", "goal", "state",
-                                                "edge_press_s", "edge_press_age_s", "press_s")
+                                                "edge_press_s", "edge_press_age_s", "press_s",
+                                                "edge_from", "from", "starts_apart_m")
                             if k in e}
                            for e in runner.agent.events if e["event"] in keep]
     return {"house": house, "x": x, "y": y, "heading": heading, "target": target, "job": job,
@@ -863,19 +866,25 @@ def veto_verdict(rows):
 EDGE_ARMS = ("before", "after")
 EDGE_PRESS_ON_S = 1.0           # brain/explore.py's EDGE_PRESS_ON_S (3.260.E; off by default)
 EDGE_EXEMPT = ("approach", "recall")
+EDGE_F_ARMS = ("before", "retry")
+EDGE_RETRY_FROM_M = 1.0         # brain/explore.py's EDGE_RETRY_FROM_M (3.260.F)
 
 
-def edge_places(events, press_s=EDGE_PRESS_ON_S):
+def edge_places(events, press_s=EDGE_PRESS_ON_S, retry_from_m=None):
     """3.260.E: from one mission's explore events, the places the rule sets
     aside (after arm) or would set aside (before arm, the shadow): a goal that
     ended without succeeding, of a kind the rule covers, with a `drop_edge`
     press of `press_s` seen within EDGE_RECENT_S of its end. Each as
     {goal, t, repeats (later goals sent within RETRY_RADIUS_M, any kind but
-    the exempt, approach and recall), reached (later goals there that succeeded)}."""
+    the exempt, approach and recall), reached (later goals there that succeeded)}.
+    3.260.F: with `retry_from_m`, a press sets its place aside only when an
+    earlier press within RETRY_RADIUS_M of it was sent from a start (the
+    `goal_ended`'s `edge_from`) at least `retry_from_m` from this one's; an
+    unknown start never counts. Else the press is kept, as explore keeps it."""
     from brain.explore import EDGE_KINDS, EDGE_RECENT_S, EDGE_STATES
     from brain.frontier import RETRY_RADIUS_M
     near = lambda a, b: math.hypot(a[0] - b[0], a[1] - b[1]) <= RETRY_RADIUS_M  # noqa: E731
-    out = []
+    out, kept = [], []
     for i, e in enumerate(events):
         if (e["event"] != "goal_ended" or e.get("state") not in EDGE_STATES
                 or e.get("kind") not in EDGE_KINDS or e.get("edge_press_s") is None
@@ -883,6 +892,14 @@ def edge_places(events, press_s=EDGE_PRESS_ON_S):
             continue
         if any(near(p["goal"], e["goal"]) for p in out):
             continue                    # already set aside (or shadowed): one place
+        if retry_from_m is not None:
+            start = e.get("edge_from")
+            far = start is not None and any(
+                f is not None and near(g, e["goal"]) and math.dist(f, start) >= retry_from_m
+                for g, f in kept)
+            if not far:
+                kept.append((e["goal"], start))
+                continue
         later = events[i + 1:]
         out.append({"goal": e["goal"], "t": e["t"], "state": e["state"],
                     "press_s": e["edge_press_s"],
@@ -913,6 +930,43 @@ def edge_verdict(rows):
                     "places_resent": sum(p["repeats"] > 0 for p in places),
                     "repeat_sends": sum(p["repeats"] for p in places),
                     "places_reached_later": sum(p["reached"] > 0 for p in places),
+                    "edge_set_asides": sum(e["event"] == "edge_set_aside"
+                                           for r in rs for e in r["events"]),
+                    "goals": sum(e["event"] == "goal_sent" for r in rs for e in r["events"]),
+                    "edge_refusals": sum(r["edge_refusals"] for r in rs),
+                    "sim_s_mean": round(sum(r["sim_s"] for r in rs) / len(rs), 1),
+                    "capped": sum(r["capped"] for r in rs),
+                    "events_cut": sum(r["events_cut"] for r in rs)}
+    return out
+
+
+def edge_f_verdict(rows):
+    """3.260.F's F2-F4 per house and job: arm before (rule off) with F's
+    shadow (and E's, for comparison), arm retry (F's rule on)."""
+    out = {}
+    for house in STAIRS_HOUSES:
+        for job in ("find", "survey"):
+            for arm in EDGE_F_ARMS:
+                rs = [r for r in rows if r["house"] == house and r["job"] == job
+                      and r["edge_arm"] == arm]
+                if not rs:
+                    continue
+                places = [p for r in rs for p in edge_places(r["events"],
+                                                             retry_from_m=EDGE_RETRY_FROM_M)]
+                e_places = [p for r in rs for p in edge_places(r["events"])]
+                out[f"{house} {job} {arm}"] = {
+                    "runs": len(rs), "falls": sum(r["fell"] for r in rs),
+                    "overhang_runs": sum(r["overhang"] > 0 for r in rs),
+                    "found_share": round(sum(r["found"] for r in rs) / len(rs), 3),
+                    "rooms_mean": round(sum(r["rooms"] for r in rs) / len(rs), 2),
+                    "places": len(places),
+                    "places_resent": sum(p["repeats"] > 0 for p in places),
+                    "repeat_sends": sum(p["repeats"] for p in places),
+                    "places_reached_later": sum(p["reached"] > 0 for p in places),
+                    "e_places": len(e_places),
+                    "e_places_reached_later": sum(p["reached"] > 0 for p in e_places),
+                    "edge_pressed": sum(e["event"] == "edge_pressed"
+                                        for r in rs for e in r["events"]),
                     "edge_set_asides": sum(e["event"] == "edge_set_aside"
                                            for r in rs for e in r["events"]),
                     "goals": sum(e["event"] == "goal_sent" for r in rs for e in r["events"]),
@@ -986,6 +1040,12 @@ def main(argv):
                 for st in mission_starts(house, n) for job in ("find", "survey")
                 for arm in EDGE_ARMS]
         fn, verdict = evidence_mission_run, edge_verdict
+    elif what == "edge-missions-f":          # 3.260.F: F2-F4, rule off / one retry
+        args = [(house,) + st + (job, "zones", "3.260.D", arm)
+                for house in STAIRS_HOUSES
+                for st in mission_starts(house, n) for job in ("find", "survey")
+                for arm in EDGE_F_ARMS]
+        fn, verdict = evidence_mission_run, edge_f_verdict
     elif what in ("flat", "evidence-flat"):
         args = flat_args(n, mode="evidence" if what == "evidence-flat" else None)
         fn, verdict = flat_run, flat_verdict

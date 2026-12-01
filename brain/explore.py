@@ -147,6 +147,14 @@ EDGE_KINDS = ("frontier", "view", "small_room", "room")
 # Ends that are the place's: a cancel (someone else's) or a lost goal is not.
 EDGE_STATES = ("stalled", "aborted", "timeout")
 EDGE_RUNS_KEPT = 8          # a goal's latest drop_edge runs (each judged on its own)
+# 3.260.F: a first press says only that the route nav2 chose from THAT start
+# meets the drop (E3: 2 of 7 places set aside at once were reached later by
+# another route). The place is set aside at a second press at the same place
+# from a start at least EDGE_RETRY_FROM_M from an earlier press's start; until
+# then the press is kept (`edge_pressed`) and the goal ends as with the rule
+# off. An unknown start is never a different one. None: 3.260.E's rule (set
+# aside at the first press), kept so E's record reproduces.
+EDGE_RETRY_FROM_M: Optional[float] = 1.0
 # 3.85: the escape's FORWARD is queued only with this much to gain.
 FORWARD_GAIN_CM = 5.0
 # Escapes tried before a search may conclude, while boxed in.
@@ -603,6 +611,7 @@ class ExploreAgent(MissionAgent):
         # three of them would have ended the search `exhausted` while boxed in.
         self.escapes_charged = 0
         self._wedged: list = []        # goals that failed without the robot moving
+        self._edge_presses: list = []  # 3.260.F: [(x, y, from or None)] pressed, not yet set aside
         self.seen_res: Optional[float] = None
         self._seen_lattice: Optional[tuple] = None   # the first map's origin (3.76 L2)
         self.goals_sent = 0
@@ -2598,21 +2607,39 @@ class ExploreAgent(MissionAgent):
     def _edge_set_aside(self, g: dict, state: str, press: Optional[tuple]) -> bool:
         """3.260.E: did this unsuccessful goal end pressing a confirmed drop
         edge (`press`, `_edge_press` at the end: EDGE_PRESS_S long, its last
-        refusal within EDGE_RECENT_S)? If so its place is set aside for the
-        mission (`RetryBook.edge_set_aside`): no frontier, view or room goal
-        there again. Only `EDGE_KINDS` and `EDGE_STATES`: a sighted or
-        remembered target keeps 3.85's three tries, a way out is not a place
-        to see, a cancel is not the place's; the retry book's own entries
-        are charged as before, so a target sighted near the place is still
-        approached (review)."""
+        refusal within EDGE_RECENT_S)? Only `EDGE_KINDS` and `EDGE_STATES`: a
+        sighted or remembered target keeps 3.85's three tries, a way out is
+        not a place to see, a cancel is not the place's. 3.260.F: the place
+        is set aside for the mission (`RetryBook.edge_set_aside`: no
+        frontier, view or room goal there again) only when an earlier press
+        at the same place was sent from a start at least EDGE_RETRY_FROM_M
+        from this goal's; else this press is kept (`edge_pressed`) and False.
+        The retry book's own entries are charged as before, so a target
+        sighted near the place is still approached (review)."""
         if (EDGE_PRESS_S is None or press is None or state not in EDGE_STATES
                 or g["kind"] not in EDGE_KINDS or g.get("recall")
                 or press[0] < EDGE_PRESS_S or press[1] > EDGE_RECENT_S):
             return False
         place = (g["x_m"], g["y_m"])
+        start = g.get("from")
+        info = {}
+        if EDGE_RETRY_FROM_M is not None:
+            apart = [math.hypot(start[0] - f[0], start[1] - f[1])
+                     for x, y, f in self._edge_presses
+                     if f is not None and start is not None
+                     and math.hypot(x - place[0], y - place[1]) <= self.retry.radius_m]
+            far = [d for d in apart if d >= EDGE_RETRY_FROM_M]
+            if not far:
+                self._edge_presses.append((place[0], place[1], start))
+                self._event("edge_pressed", goal=[round(place[0], 2), round(place[1], 2)],
+                            kind=g["kind"], state=state, press_s=round(press[0], 2),
+                            **({"from": [round(start[0], 2), round(start[1], 2)]}
+                               if start is not None else {}))
+                return False
+            info = {"presses": 2, "starts_apart_m": round(max(far), 2)}
         self.retry.edge_set_aside(*place)
         self._event("edge_set_aside", goal=[round(place[0], 2), round(place[1], 2)],
-                    kind=g["kind"], state=state, press_s=round(press[0], 2))
+                    kind=g["kind"], state=state, press_s=round(press[0], 2), **info)
         return True
 
     def _vetoed_stall(self, pose: dict, now: float) -> bool:
@@ -2827,7 +2854,10 @@ class ExploreAgent(MissionAgent):
                     goal=[round(g["x_m"], 2), round(g["y_m"], 2)],
                     seconds=round(now - g["sent_at"], 1), moved_m=moved,
                     **({"edge_press_s": round(press[0], 2),
-                        "edge_press_age_s": round(press[1], 2)} if press else {}))
+                        "edge_press_age_s": round(press[1], 2),
+                        # 3.260.F: the goal's start, so a reader shadows the rule
+                        "edge_from": ([round(g["from"][0], 2), round(g["from"][1], 2)]
+                                      if g.get("from") else None)} if press else {}))
         if g.get("look_at"):
             # Looked for or not, a patch is visited once: an unseen corner
             # the camera cannot get a line to must not loop the search.

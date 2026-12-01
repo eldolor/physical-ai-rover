@@ -35,8 +35,11 @@ DEFAULT_PRESS_S = explore_mod.EDGE_PRESS_S          # as shipped, read before an
 @pytest.fixture(autouse=True)
 def _rule_on(monkeypatch):
     """The rule is off by default (E3 FAILED; `test_the_rule_is_off_by_default`):
-    these tests measure it on, at the value the sweep measured."""
+    these tests measure it on, at the value the sweep measured -- E's rule
+    (set aside at the first press, `EDGE_RETRY_FROM_M` None) unless a test
+    names 3.260.F's."""
     monkeypatch.setattr(explore_mod, "EDGE_PRESS_S", EDGE_PRESS_ON_S)
+    monkeypatch.setattr(explore_mod, "EDGE_RETRY_FROM_M", None)
 
 
 def test_the_rule_is_off_by_default():
@@ -62,11 +65,15 @@ class EdgeNav(FakeNav):
     `succeed_s`: the goal succeeds then instead."""
 
     def __init__(self, robot, *, source="drop_edge", dt=0.5, end="stall", abort_s=2.5,
-                 press_until=None, for_s=None, succeed_s=None, only_first=False):
+                 press_until=None, for_s=None, succeed_s=None, only_first=False,
+                 press_place=False):
         super().__init__(robot)
         self.source, self.dt, self.end, self.abort_s = source, dt, end, abort_s
         self.press_until, self.for_s, self.succeed_s = press_until, for_s, succeed_s
         self.only_first = only_first
+        # 3.260.F: every goal within RETRY_RADIUS_M of the first send presses
+        # its lip; any other is FakeNav's (reached, the robot moved there).
+        self.press_place = press_place
         self.sent_at = None
         self.sends = []
 
@@ -82,6 +89,9 @@ class EdgeNav(FakeNav):
         if not (self.goal and self.goal.get("state") == "active"):
             return reply
         since = self.grid.sim_time - self.sent_at
+        if self.press_place and not _near(self.sends[-1], self.sends[0]):
+            self.calls.pop()
+            return FakeNav.get_goal(self)
         if self.only_first and len(self.sends) > 1:
             self.goal["state"] = "succeeded"
             return reply
@@ -341,3 +351,107 @@ def test_e_sweep_record():
         reached += b["places_reached_later"]
     assert (shadowed, reached) == (7, 2)
     assert reached / shadowed > 0.05                                         # E3 FAILED, recorded
+
+
+# ---------- 3.260.F: one retry from a different start ----------
+
+def _pressed(agent):
+    return [e for e in agent.events if e["event"] == "edge_pressed"]
+
+
+def test_f_the_shipped_retry_distance():
+    assert explore_mod.EDGE_RETRY_FROM_M is None          # this module's fixture: E's rule
+    import importlib
+    import brain.explore
+    assert importlib.reload(brain.explore).EDGE_RETRY_FROM_M == 1.0
+
+
+def test_f1_a_second_press_from_another_start_sets_the_place_aside(monkeypatch):
+    """F1: the place pressed from A is kept and offered again; a re-send
+    from beside A (dev's never-left forgiveness backs it 0.3 m out) presses
+    too and is kept (F1b); sent from B >= 1.0 m from A and pressed again,
+    it is set aside then, and never sent after."""
+    monkeypatch.setattr(explore_mod, "EDGE_RETRY_FROM_M", 1.0)
+    grid, nav, agent = _agent(end="stall", press_place=True)
+    _run(grid, agent, sim_s=400.0, ticks=1200)
+    first = nav.sends[0]
+    pressed, asides = _pressed(agent), _asides(agent)
+    assert len(asides) == 1, (nav.sends, agent.events[-10:])
+    assert asides[0]["goal"] == [round(first[0], 2), round(first[1], 2)]
+    assert asides[0]["presses"] == 2 and asides[0]["starts_apart_m"] >= 1.0
+    assert pressed and pressed[0]["t"] < asides[0]["t"]       # not at the first
+    assert all(math.dist(p["from"], pressed[0]["from"]) < 1.0 for p in pressed)
+    ends = [e for e in agent.events if e["event"] == "goal_ended" and _near(e["goal"], first)]
+    assert len(ends) == len(pressed) + 1 and all(e["edge_from"] for e in ends)
+    assert math.dist(ends[-1]["edge_from"], ends[0]["edge_from"]) >= 1.0
+    sent = [e for e in agent.events if e["event"] == "goal_sent"]
+    after = [e for e in sent if e["t"] > asides[0]["t"]]
+    assert len(after) > 2                                      # it went on choosing
+    assert not [e for e in after if _near(e["goal"], first)], after
+    assert not agent.retry.dropped(*first)                     # aside, not the retry limit
+
+
+def test_f1_red_first_e_rule_sets_aside_at_the_first_press():
+    """The same run under E's rule (None, this module's default): aside at
+    once, from one press -- what F changes."""
+    grid, nav, agent = _agent(end="stall", press_place=True)
+    _run(grid, agent, sim_s=400.0, ticks=1200)
+    first = nav.sends[0]
+    assert len(_asides(agent)) == 1 and not _pressed(agent)
+    assert [s for s in nav.sends if _near(s, first)] == [first]
+
+
+def _g(agent, place, start, kind="frontier"):
+    return {"x_m": place[0], "y_m": place[1], "kind": kind,
+            "from": start, "sent_at": 0.0}
+
+
+PRESS = (2.0, 0.1)
+
+
+@pytest.mark.parametrize("b, sets", [((1.0, 2.0), True), ((0.5, 1.4), False),
+                                     ((0.99, 1.0), False), (None, False)],
+                         ids=["1.41m", "0.64m", "0.99m", "unknown"])
+def test_f1b_the_second_start_must_be_known_and_far(monkeypatch, b, sets):
+    monkeypatch.setattr(explore_mod, "EDGE_RETRY_FROM_M", 1.0)
+    grid, nav, agent = _agent(end="abort")
+    place = (4.0, 4.0)
+    assert not agent._edge_set_aside(_g(agent, place, (0.0, 1.0)), "stalled", PRESS)
+    assert agent._edge_set_aside(_g(agent, (4.2, 4.1), b), "aborted", PRESS) is sets
+    assert agent.retry.is_edge_aside(*place) is sets
+
+
+def test_f1b_a_third_press_from_far_off_either_start_sets_it_aside(monkeypatch):
+    monkeypatch.setattr(explore_mod, "EDGE_RETRY_FROM_M", 1.0)
+    grid, nav, agent = _agent(end="abort")
+    place = (4.0, 4.0)
+    assert not agent._edge_set_aside(_g(agent, place, (0.0, 1.0)), "stalled", PRESS)
+    assert not agent._edge_set_aside(_g(agent, place, (0.3, 1.5)), "stalled", PRESS)
+    assert not agent._edge_set_aside(_g(agent, place, None), "stalled", PRESS)
+    assert len(_pressed(agent)) == 3 and not _asides(agent)
+    assert agent._edge_set_aside(_g(agent, place, (0.5, 2.5)), "stalled", PRESS)
+    assert _asides(agent)[0]["starts_apart_m"] == pytest.approx(1.58, abs=0.01)
+
+
+def test_f1b_presses_at_other_places_do_not_count(monkeypatch):
+    monkeypatch.setattr(explore_mod, "EDGE_RETRY_FROM_M", 1.0)
+    grid, nav, agent = _agent(end="abort")
+    assert not agent._edge_set_aside(_g(agent, (4.0, 4.0), (0.0, 1.0)), "stalled", PRESS)
+    assert not agent._edge_set_aside(_g(agent, (4.0, 5.0), (3.0, 1.0)), "stalled", PRESS)
+    assert not _asides(agent)
+
+
+@pytest.mark.parametrize("case", ["approach", "recall", "short", "stale", "canceled", "leave_zone"])
+def test_f1b_e_exemptions_hold_under_f(monkeypatch, case):
+    """E's exemptions keep nothing: neither press counts towards a second."""
+    monkeypatch.setattr(explore_mod, "EDGE_RETRY_FROM_M", 1.0)
+    grid, nav, agent = _agent(end="abort")
+    place = (4.0, 4.0)
+    for start in ((0.0, 1.0), (3.0, 1.0)):
+        g = _g(agent, place, start, kind=case if case in ("approach", "leave_zone") else "frontier")
+        if case == "recall":
+            g["recall"] = place
+        press = {"short": (0.8, 0.1), "stale": (2.0, 3.0)}.get(case, PRESS)
+        state = "canceled" if case == "canceled" else "stalled"
+        assert not agent._edge_set_aside(g, state, press)
+    assert not _pressed(agent) and not _asides(agent)
