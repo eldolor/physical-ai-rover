@@ -1,0 +1,110 @@
+{
+ "candidates": [],
+ "carried_from": "20261201T162131.577258Z-chair",
+ "carry_seq": 11,
+ "counts": {
+  "carried": 3,
+  "frames": 3,
+  "landmarks": 3,
+  "no_pose": 0,
+  "observations": 5,
+  "reported": 3,
+  "unplaced": 0
+ },
+ "frame_id": "map-eb644f47",
+ "map_id": "slam-4a206eb4",
+ "mission": "Find the toilet.",
+ "mission_id": "20261201T162136.291524Z-toilet",
+ "outcome": "cancelled",
+ "params": {
+  "l_hit": 0.85,
+  "l_miss": -0.4,
+  "merge_m": 0.5,
+  "new_view_deg": 30.0,
+  "new_view_m": 0.5,
+  "report_belief": 0.8
+ },
+ "reported": [
+  {
+   "belief": 0.982,
+   "carried": true,
+   "disputed": false,
+   "first_step": 0,
+   "hits": 12,
+   "id": 1,
+   "label": "armchair",
+   "last_step": 2,
+   "misses": 0,
+   "points": 4,
+   "reported": true,
+   "room": "foyer",
+   "seen_seq": 11,
+   "votes": {
+    "armchair": 12
+   },
+   "x_m": 3.619,
+   "y_m": 8.667
+  },
+  {
+   "belief": 0.982,
+   "carried": true,
+   "disputed": false,
+   "first_step": 0,
+   "hits": 7,
+   "id": 2,
+   "label": "coffee table",
+   "last_step": 1,
+   "misses": 0,
+   "points": 3,
+   "reported": true,
+   "room": "foyer",
+   "seen_seq": 11,
+   "votes": {
+    "coffee table": 7
+   },
+   "x_m": 2.473,
+   "y_m": 9.072
+  },
+  {
+   "belief": 0.968,
+   "carried": true,
+   "disputed": false,
+   "first_step": null,
+   "hits": 4,
+   "id": 3,
+   "label": "staircase",
+   "last_step": null,
+   "misses": 0,
+   "points": 1,
+   "reported": true,
+   "room": "foyer",
+   "seen_seq": 3,
+   "votes": {
+    "staircase": 4
+   },
+   "x_m": 5.998,
+   "y_m": 8.371
+  }
+ ],
+ "set_aside": [],
+ "watch": {
+  "gate": 0.9,
+  "held": 0,
+  "items": [
+   "keys",
+   "wallet",
+   "phone",
+   "glasses",
+   "remote"
+  ],
+  "pinned": 0,
+  "pins": {
+   "glasses": [],
+   "keys": [],
+   "phone": [],
+   "remote": [],
+   "wallet": []
+  },
+  "rule": "label"
+ }
+}

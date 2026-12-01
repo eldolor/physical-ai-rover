@@ -1,0 +1,49 @@
+{"t": 1796142049.268, "mission": 1, "sent": [["1049a2f3b76d4a3ab25653cce2b6ea67", "frontier"]], "missing": 0}
+{"t": 1796142053.932, "mission": 2, "sent": [["f6c55e969da64900a83f031c55dd6ec3", "frontier"]], "missing": 0}
+{"t": 1796142058.638, "mission": 3, "sent": [["9b145dc7e4e74e6285b4266b3f084e07", "approach"]], "missing": 0}
+{"t": 1796142063.5, "mission": 4, "sent": [["72e155a4cdcb4deaa8e8ddd8cde91b09", "frontier"]], "missing": 0}
+{"t": 1796142068.036, "mission": 5, "sent": [["6568099184b449b2a448e0958f580757", "approach"]], "missing": 0}
+{"t": 1796142072.642, "mission": 6, "sent": [["5d33991e463b48f192b9f168eeb0deda", "frontier"]], "missing": 0}
+{"t": 1796142077.171, "mission": 7, "sent": [["54c163f4172e4aed9e87d81d6fb5b3a2", "frontier"]], "missing": 0}
+{"t": 1796142081.621, "mission": 8, "sent": [["4888dbed5bf1436c810072eabbd3d777", "approach"]], "missing": 0}
+{"t": 1796142086.106, "mission": 9, "sent": [["c72899be2a8442f0b5ffe0480935d6e1", "approach"]], "missing": 0}
+{"t": 1796142091.135, "mission": 10, "sent": [["7f98c4a56ee74b179cff709800246a5a", "frontier"]], "missing": 0}
+{"t": 1796142095.816, "mission": 11, "sent": [["ae5580e1f77142bcbbca1d9e6e8f2752", "approach"]], "missing": 0}
+{"t": 1796142100.947, "mission": 12, "sent": [["3c6d8a1fdf2c45e096f5afa49e172f8f", "frontier"]], "missing": 0}
+{"t": 1796142105.895, "mission": 13, "sent": [["775b58adf49948af843daaec5b223832", "frontier"]], "missing": 0}
+{"t": 1796142110.484, "mission": 14, "sent": [["45e4114ab5aa43f093a3e0e1025760be", "recall"]], "missing": 0}
+{"t": 1796142115.16, "mission": 15, "sent": [["219e20c052cf45b6a276806fbdd33732", "approach"]], "missing": 0}
+{"t": 1796142119.77, "mission": 16, "sent": [["08d5577b649946a28e0021160aa6e20f", "frontier"]], "missing": 0}
+{"t": 1796142124.407, "mission": 17, "sent": [["e7f0c1dcdcac424eb9adb4ee19b5615c", "approach"]], "missing": 0}
+{"t": 1796142128.975, "mission": 18, "sent": [["3c1baa34deb44ebaa226aeaffdbc3a23", "frontier"]], "missing": 0}
+{"t": 1796142133.716, "mission": 19, "sent": [["9a0e9f6aadad45eeb2841c5de201c39a", "frontier"]], "missing": 0}
+{"t": 1796142138.287, "mission": 20, "sent": [["d75297f670e64c9090bf5ffc237c133b", "approach"]], "missing": 0}
+{"t": 1796142147.206, "mission": 21, "sent": [["931742c52c3841338cd477690cb44a48", "frontier"]], "missing": 0}
+{"t": 1796142158.463, "mission": 22, "sent": [["f27b70d970b5496293a77cfbd1ed5307", "approach"], ["649fc6be4b114980b12db0dcdddc6ea5", "approach"]], "missing": 0}
+{"t": 1796142172.797, "mission": 23, "sent": [["0cb72f61d2d6430fbf30332f213c3d7c", "recall"], ["f24b370fef9a4ebb8666f6e3c9b905f5", "approach"]], "missing": 0}
+{"t": 1796142197.091, "mission": 24, "sent": [["e5c05e8101b74679849f9d5f96b4b64a", "frontier"]], "missing": 0}
+{"t": 1796142227.493, "mission": 26, "sent": [["44b9dfd77f004462aeb4bc9d14ddc5df", "frontier"]], "missing": 0}
+{"t": 1796142238.649, "mission": 27, "sent": [["2d97f257e7f946c8a6f4f5d3b7164fdf", "frontier"]], "missing": 0}
+{"t": 1796142256.274, "mission": 28, "sent": [["70a2e293b26d4f1fbf00e8b65a5818e4", "recall"]], "missing": 0}
+{"t": 1796142284.521, "mission": 30, "sent": [["48fa3fa2a36b4151864294933a6b597b", "recall"], ["e188d0cef461430cb1f82d802bce2f41", "approach"]], "missing": 0}
+{"t": 1796142298.626, "mission": 31, "sent": [["04acc0094f30408996b5dc0542493db5", "recall"], ["887f2efc71c949e3a8859d8335e66dd5", "approach"]], "missing": 0}
+{"t": 1796142310.082, "mission": 32, "sent": [["2e9816bd233643a284244292a119b928", "frontier"]], "missing": 0}
+{"t": 1796142321.328, "mission": 33, "sent": [["847a4566745f419ab89fca87de63e019", "frontier"]], "missing": 0}
+{"t": 1796142347.807, "mission": 35, "sent": [["111a6ea40c6d49f1859381529193e323", "approach"]], "missing": 0}
+{"t": 1796142359.219, "mission": 36, "sent": [["f240bae9a5c548888392777194c37c40", "recall"], ["8cdb4289ce884e3584a77a1c284f0b3b", "approach"]], "missing": 0}
+{"t": 1796142370.481, "mission": 37, "sent": [["f875cbe8b860413ab2ce8171c3e967b5", "recall"], ["728818a677064938a72805cbb161e6c3", "approach"]], "missing": 0}
+{"t": 1796142385.122, "mission": 38, "sent": [["b015d7722ee54ab2949829bdb2025ea2", "frontier"]], "missing": 0}
+{"t": 1796142396.413, "mission": 39, "sent": [["929d80241c254441ae5958cef8b40803", "frontier"]], "missing": 0}
+{"t": 1796142413.557, "mission": 40, "sent": [["f17bb8b3eee94139a9aa51932efb9f24", "recall"], ["a13c8fd06a384747ad9a83685a578112", "approach"]], "missing": 0}
+{"t": 1796142433.721, "mission": 41, "sent": [["278b30cde1684f83a6e7a08b3841f961", "approach"]], "missing": 0}
+{"t": 1796142451.177, "mission": 42, "sent": [["83aa6e41d4e54d419d6a531f92bebe60", "frontier"]], "missing": 0}
+{"t": 1796142481.225, "mission": 42, "sent": [["8f97b64447f24176be19b86081284f39", "frontier"], ["0c59f55947eb4f27b02d6f894d1cc35f", "frontier"]], "missing": 0}
+{"t": 1796142500.874, "mission": 42, "sent": [["ec7adb3f5f894cd3bd4506046c3aef38", "frontier"]], "missing": 0}
+{"t": 1796142545.695, "mission": 42, "sent": [["bb74fcb27cae4919b1bc57694bd12b6e", "frontier"]], "missing": 0}
+{"t": 1796142616.057, "mission": 42, "sent": [["19e8ca3da7104382adc9247b62872f3c", "frontier"]], "missing": 0}
+{"t": 1796142654.901, "mission": 42, "sent": [["563d6719e4e94efe8297948d4b1b1a7f", "frontier"], ["c6cc2b99be174c0fb3e1082bec4c7cd3", "frontier"]], "missing": 0}
+{"t": 1796142684.985, "mission": 42, "sent": [["f7f5b325c680450e81566f9ecdba9da0", "frontier"]], "missing": 0}
+{"t": 1796142695.0, "mission": 42, "sent": [["e0b9540746604958bc44d16809cfe840", "frontier"]], "missing": 0}
+{"t": 1796142759.164, "mission": 42, "sent": [["993016d95db044f584120e80f5d88bc9", "frontier"]], "missing": 0}
+{"t": 1796142800.348, "mission": 42, "sent": [["cb24f2b610664c53ac4493eacaf6511f", "approach"]], "missing": 0}
+{"t": 1796142818.588, "mission": 42, "sent": [["2e739409c6fa4f95a715b9b412c87af0", "approach"]], "missing": 0}

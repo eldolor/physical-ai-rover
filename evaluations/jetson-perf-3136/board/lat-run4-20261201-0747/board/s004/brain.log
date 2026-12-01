@@ -1,0 +1,4 @@
+1796133756.046 WARNING identity vision-picar brain server starting -- git=d64a25cea executable=/home/picar/bench-3136/.venv/bin/python config=(default)
+1796133912.516 WARNING safety Blocked REVERSE: rear clearance=19.8cm < min=20cm (scan_footprint)
+1796134051.518 WARNING safety Blocked REVERSE: rear clearance=12.6cm < min=20cm (scan_rear)
+1796134362.815 WARNING tiered local VLM absent for cold_search (local VLM unreachable: [Errno 9] Bad file descriptor); asking the cloud

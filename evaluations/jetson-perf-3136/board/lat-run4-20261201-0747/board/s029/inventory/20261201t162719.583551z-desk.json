@@ -1,0 +1,684 @@
+{
+ "candidates": [
+  {
+   "belief": 0.711,
+   "carried": false,
+   "disputed": true,
+   "first_step": 376,
+   "hits": 2,
+   "id": 36,
+   "label": "desk",
+   "last_step": 403,
+   "misses": 2,
+   "points": 2,
+   "reported": false,
+   "room": "hall",
+   "seen_seq": 41,
+   "votes": {
+    "desk": 1,
+    "desk chair": 1
+   },
+   "x_m": 3.001,
+   "y_m": 5.131
+  },
+  {
+   "belief": 0.701,
+   "carried": false,
+   "disputed": false,
+   "first_step": 334,
+   "hits": 2,
+   "id": 28,
+   "label": "armchair",
+   "last_step": 349,
+   "misses": 0,
+   "points": 4,
+   "reported": false,
+   "room": "foyer",
+   "seen_seq": 41,
+   "votes": {
+    "armchair": 2
+   },
+   "x_m": 7.299,
+   "y_m": 4.761
+  },
+  {
+   "belief": 0.701,
+   "carried": false,
+   "disputed": false,
+   "first_step": 291,
+   "hits": 1,
+   "id": 23,
+   "label": "chair",
+   "last_step": 301,
+   "misses": 0,
+   "points": 6,
+   "reported": false,
+   "room": "living room",
+   "seen_seq": 41,
+   "votes": {
+    "chair": 1
+   },
+   "x_m": 7.451,
+   "y_m": 11.061
+  },
+  {
+   "belief": 0.701,
+   "carried": false,
+   "disputed": false,
+   "first_step": 24,
+   "hits": 1,
+   "id": 15,
+   "label": "coffee table",
+   "last_step": 24,
+   "misses": 0,
+   "points": 1,
+   "reported": false,
+   "room": "living room",
+   "seen_seq": 41,
+   "votes": {
+    "coffee table": 1
+   },
+   "x_m": 1.786,
+   "y_m": 9.794
+  },
+  {
+   "belief": 0.701,
+   "carried": false,
+   "disputed": false,
+   "first_step": 360,
+   "hits": 1,
+   "id": 31,
+   "label": "garage shelves",
+   "last_step": 360,
+   "misses": 0,
+   "points": 1,
+   "reported": false,
+   "room": "family room",
+   "seen_seq": 41,
+   "votes": {
+    "garage shelves": 1
+   },
+   "x_m": 4.439,
+   "y_m": 6.309
+  },
+  {
+   "belief": 0.701,
+   "carried": false,
+   "disputed": false,
+   "first_step": 365,
+   "hits": 1,
+   "id": 35,
+   "label": "garage shelves",
+   "last_step": 367,
+   "misses": 0,
+   "points": 3,
+   "reported": false,
+   "room": "family room",
+   "seen_seq": 41,
+   "votes": {
+    "garage shelves": 1
+   },
+   "x_m": 3.961,
+   "y_m": 6.001
+  },
+  {
+   "belief": 0.701,
+   "carried": false,
+   "disputed": false,
+   "first_step": 379,
+   "hits": 1,
+   "id": 38,
+   "label": "garage shelves",
+   "last_step": 390,
+   "misses": 0,
+   "points": 4,
+   "reported": false,
+   "room": "hall",
+   "seen_seq": 41,
+   "votes": {
+    "garage shelves": 1
+   },
+   "x_m": 3.357,
+   "y_m": 5.725
+  },
+  {
+   "belief": 0.701,
+   "carried": false,
+   "disputed": false,
+   "first_step": 306,
+   "hits": 1,
+   "id": 24,
+   "label": "kitchen counter",
+   "last_step": 306,
+   "misses": 0,
+   "points": 1,
+   "reported": false,
+   "room": "foyer",
+   "seen_seq": 41,
+   "votes": {
+    "kitchen counter": 1
+   },
+   "x_m": 5.101,
+   "y_m": 9.023
+  },
+  {
+   "belief": 0.701,
+   "carried": false,
+   "disputed": false,
+   "first_step": 316,
+   "hits": 1,
+   "id": 26,
+   "label": "kitchen counter",
+   "last_step": 318,
+   "misses": 0,
+   "points": 3,
+   "reported": false,
+   "room": "foyer",
+   "seen_seq": 41,
+   "votes": {
+    "kitchen counter": 1
+   },
+   "x_m": 4.972,
+   "y_m": 8.394
+  },
+  {
+   "belief": 0.701,
+   "carried": false,
+   "disputed": false,
+   "first_step": 363,
+   "hits": 1,
+   "id": 32,
+   "label": "toilet",
+   "last_step": 363,
+   "misses": 0,
+   "points": 1,
+   "reported": false,
+   "room": "family room",
+   "seen_seq": 41,
+   "votes": {
+    "toilet": 1
+   },
+   "x_m": 2.986,
+   "y_m": 6.347
+  },
+  {
+   "belief": 0.525,
+   "carried": false,
+   "disputed": true,
+   "first_step": 139,
+   "hits": 2,
+   "id": 17,
+   "label": "armchair",
+   "last_step": 276,
+   "misses": 4,
+   "points": 6,
+   "reported": false,
+   "room": "living room",
+   "seen_seq": 41,
+   "votes": {
+    "armchair": 1,
+    "kitchen counter": 1
+   },
+   "x_m": 2.924,
+   "y_m": 9.3
+  },
+  {
+   "belief": 0.512,
+   "carried": true,
+   "disputed": true,
+   "first_step": 221,
+   "hits": 2,
+   "id": 13,
+   "label": "armchair",
+   "last_step": 221,
+   "misses": 2,
+   "points": 2,
+   "reported": false,
+   "room": "living room",
+   "seen_seq": 31,
+   "votes": {
+    "armchair": 1,
+    "garage shelves": 1
+   },
+   "x_m": 4.24,
+   "y_m": 11.118
+  },
+  {
+   "belief": 0.512,
+   "carried": false,
+   "disputed": false,
+   "first_step": 259,
+   "hits": 1,
+   "id": 21,
+   "label": "staircase",
+   "last_step": 265,
+   "misses": 2,
+   "points": 2,
+   "reported": false,
+   "room": "living room",
+   "seen_seq": 41,
+   "votes": {
+    "staircase": 1
+   },
+   "x_m": 4.213,
+   "y_m": 8.835
+  }
+ ],
+ "carried_from": "20261201T162705.304399Z-armchair",
+ "carry_seq": 41,
+ "counts": {
+  "carried": 13,
+  "frames": 463,
+  "landmarks": 31,
+  "no_pose": 0,
+  "observations": 963,
+  "reported": 18,
+  "unplaced": 2
+ },
+ "frame_id": "map-eb644f47",
+ "map_id": "slam-4a206eb4",
+ "mission": "Find the desk.",
+ "mission_id": "20261201T162719.583551Z-desk",
+ "outcome": "found",
+ "params": {
+  "l_hit": 0.85,
+  "l_miss": -0.4,
+  "merge_m": 0.5,
+  "new_view_deg": 30.0,
+  "new_view_m": 0.5,
+  "report_belief": 0.8
+ },
+ "reported": [
+  {
+   "belief": 0.982,
+   "carried": true,
+   "disputed": false,
+   "first_step": 86,
+   "hits": 44,
+   "id": 1,
+   "label": "armchair",
+   "last_step": 269,
+   "misses": 0,
+   "points": 175,
+   "reported": true,
+   "room": "living room",
+   "seen_seq": 41,
+   "votes": {
+    "armchair": 42.0,
+    "garage shelves": 2
+   },
+   "x_m": 2.965,
+   "y_m": 8.55
+  },
+  {
+   "belief": 0.982,
+   "carried": true,
+   "disputed": false,
+   "first_step": 0,
+   "hits": 35,
+   "id": 2,
+   "label": "armchair",
+   "last_step": 274,
+   "misses": 0,
+   "points": 124,
+   "reported": true,
+   "room": "living room",
+   "seen_seq": 41,
+   "votes": {
+    "armchair": 35.0
+   },
+   "x_m": 2.876,
+   "y_m": 11.38
+  },
+  {
+   "belief": 0.982,
+   "carried": true,
+   "disputed": false,
+   "first_step": 134,
+   "hits": 27,
+   "id": 3,
+   "label": "coffee table",
+   "last_step": 258,
+   "misses": 0,
+   "points": 46,
+   "reported": true,
+   "room": "foyer",
+   "seen_seq": 41,
+   "votes": {
+    "coffee table": 27.0
+   },
+   "x_m": 2.184,
+   "y_m": 9.018
+  },
+  {
+   "belief": 0.982,
+   "carried": true,
+   "disputed": false,
+   "first_step": 10,
+   "hits": 13,
+   "id": 4,
+   "label": "coffee table",
+   "last_step": 124,
+   "misses": 0,
+   "points": 46,
+   "reported": true,
+   "room": "living room",
+   "seen_seq": 41,
+   "votes": {
+    "coffee table": 13
+   },
+   "x_m": 2.141,
+   "y_m": 10.502
+  },
+  {
+   "belief": 0.982,
+   "carried": false,
+   "disputed": false,
+   "first_step": 364,
+   "hits": 14,
+   "id": 34,
+   "label": "desk",
+   "last_step": 459,
+   "misses": 0,
+   "points": 89,
+   "reported": true,
+   "room": "family room",
+   "seen_seq": 41,
+   "votes": {
+    "desk": 14
+   },
+   "x_m": 2.081,
+   "y_m": 3.118
+  },
+  {
+   "belief": 0.982,
+   "carried": false,
+   "disputed": false,
+   "first_step": 359,
+   "hits": 13,
+   "id": 30,
+   "label": "desk chair",
+   "last_step": 462,
+   "misses": 0,
+   "points": 60,
+   "reported": true,
+   "room": "family room",
+   "seen_seq": 41,
+   "votes": {
+    "desk chair": 13
+   },
+   "x_m": 1.77,
+   "y_m": 3.694
+  },
+  {
+   "belief": 0.982,
+   "carried": false,
+   "disputed": false,
+   "first_step": 314,
+   "hits": 9,
+   "id": 25,
+   "label": "sectional sofa",
+   "last_step": 361,
+   "misses": 0,
+   "points": 43,
+   "reported": true,
+   "room": "foyer",
+   "seen_seq": 41,
+   "votes": {
+    "sectional sofa": 9
+   },
+   "x_m": 5.034,
+   "y_m": 5.099
+  },
+  {
+   "belief": 0.982,
+   "carried": true,
+   "disputed": false,
+   "first_step": 6,
+   "hits": 24,
+   "id": 5,
+   "label": "side table",
+   "last_step": 121,
+   "misses": 0,
+   "points": 47,
+   "reported": true,
+   "room": "living room",
+   "seen_seq": 41,
+   "votes": {
+    "kitchen counter": 1,
+    "side table": 23
+   },
+   "x_m": 0.924,
+   "y_m": 11.371
+  },
+  {
+   "belief": 0.982,
+   "carried": true,
+   "disputed": false,
+   "first_step": 9,
+   "hits": 23,
+   "id": 6,
+   "label": "sofa",
+   "last_step": 212,
+   "misses": 0,
+   "points": 93,
+   "reported": true,
+   "room": "living room",
+   "seen_seq": 41,
+   "votes": {
+    "sofa": 23.0
+   },
+   "x_m": 1.145,
+   "y_m": 9.587
+  },
+  {
+   "belief": 0.982,
+   "carried": true,
+   "disputed": false,
+   "first_step": 116,
+   "hits": 25,
+   "id": 7,
+   "label": "staircase",
+   "last_step": 348,
+   "misses": 0,
+   "points": 111,
+   "reported": true,
+   "room": "living room",
+   "seen_seq": 41,
+   "votes": {
+    "staircase": 25.0
+   },
+   "x_m": 5.985,
+   "y_m": 9.258
+  },
+  {
+   "belief": 0.968,
+   "carried": false,
+   "disputed": false,
+   "first_step": 7,
+   "hits": 5,
+   "id": 14,
+   "label": "kitchen counter",
+   "last_step": 127,
+   "misses": 2,
+   "points": 20,
+   "reported": true,
+   "room": "living room",
+   "seen_seq": 41,
+   "votes": {
+    "kitchen counter": 5
+   },
+   "x_m": 2.243,
+   "y_m": 11.273
+  },
+  {
+   "belief": 0.928,
+   "carried": false,
+   "disputed": false,
+   "first_step": 378,
+   "hits": 5,
+   "id": 37,
+   "label": "bookcase",
+   "last_step": 441,
+   "misses": 0,
+   "points": 26,
+   "reported": true,
+   "room": "hall",
+   "seen_seq": 41,
+   "votes": {
+    "bookcase": 5
+   },
+   "x_m": 3.537,
+   "y_m": 3.79
+  },
+  {
+   "belief": 0.928,
+   "carried": false,
+   "disputed": false,
+   "first_step": 160,
+   "hits": 3,
+   "id": 18,
+   "label": "garage shelves",
+   "last_step": 187,
+   "misses": 0,
+   "points": 11,
+   "reported": true,
+   "room": "living room",
+   "seen_seq": 41,
+   "votes": {
+    "garage shelves": 3
+   },
+   "x_m": 1.878,
+   "y_m": 8.172
+  },
+  {
+   "belief": 0.928,
+   "carried": false,
+   "disputed": true,
+   "first_step": 410,
+   "hits": 3,
+   "id": 41,
+   "label": "garage shelves",
+   "last_step": 445,
+   "misses": 0,
+   "points": 20,
+   "reported": true,
+   "room": "den",
+   "seen_seq": 41,
+   "votes": {
+    "desk chair": 1,
+    "garage shelves": 2
+   },
+   "x_m": 2.781,
+   "y_m": 4.386
+  },
+  {
+   "belief": 0.846,
+   "carried": false,
+   "disputed": true,
+   "first_step": 383,
+   "hits": 2,
+   "id": 39,
+   "label": "bookcase",
+   "last_step": 396,
+   "misses": 0,
+   "points": 6,
+   "reported": true,
+   "room": "hall",
+   "seen_seq": 41,
+   "votes": {
+    "bookcase": 1,
+    "garage shelves": 1
+   },
+   "x_m": 3.478,
+   "y_m": 5.22
+  },
+  {
+   "belief": 0.846,
+   "carried": false,
+   "disputed": false,
+   "first_step": 324,
+   "hits": 2,
+   "id": 27,
+   "label": "garage shelves",
+   "last_step": 353,
+   "misses": 0,
+   "points": 9,
+   "reported": true,
+   "room": "foyer",
+   "seen_seq": 41,
+   "votes": {
+    "garage shelves": 2
+   },
+   "x_m": 4.99,
+   "y_m": 7.309
+  },
+  {
+   "belief": 0.846,
+   "carried": false,
+   "disputed": false,
+   "first_step": 281,
+   "hits": 2,
+   "id": 22,
+   "label": "kitchen counter",
+   "last_step": 300,
+   "misses": 0,
+   "points": 8,
+   "reported": true,
+   "room": "living room",
+   "seen_seq": 41,
+   "votes": {
+    "kitchen counter": 2
+   },
+   "x_m": 4.168,
+   "y_m": 9.385
+  },
+  {
+   "belief": 0.846,
+   "carried": false,
+   "disputed": false,
+   "first_step": 363,
+   "hits": 2,
+   "id": 33,
+   "label": "vanity",
+   "last_step": 375,
+   "misses": 0,
+   "points": 4,
+   "reported": true,
+   "room": "family room",
+   "seen_seq": 41,
+   "votes": {
+    "vanity": 2
+   },
+   "x_m": 0.901,
+   "y_m": 6.803
+  }
+ ],
+ "set_aside": [
+  {
+   "age": 0,
+   "x_m": 2.278876170006723,
+   "y_m": 9.001148263857349
+  }
+ ],
+ "watch": {
+  "gate": 0.9,
+  "held": 0,
+  "items": [
+   "keys",
+   "wallet",
+   "phone",
+   "glasses",
+   "remote"
+  ],
+  "pinned": 0,
+  "pins": {
+   "glasses": [],
+   "keys": [],
+   "phone": [],
+   "remote": [],
+   "wallet": []
+  },
+  "rule": "label"
+ }
+}

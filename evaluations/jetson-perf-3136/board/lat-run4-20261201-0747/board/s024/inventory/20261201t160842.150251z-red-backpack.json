@@ -1,0 +1,312 @@
+{
+ "candidates": [
+  {
+   "belief": 0.701,
+   "carried": false,
+   "disputed": false,
+   "first_step": 7,
+   "hits": 1,
+   "id": 4,
+   "label": "bed",
+   "last_step": 13,
+   "misses": 0,
+   "points": 5,
+   "reported": false,
+   "room": "bedroom 2",
+   "seen_seq": 0,
+   "votes": {
+    "bed": 1
+   },
+   "x_m": 2.473,
+   "y_m": 11.433
+  },
+  {
+   "belief": 0.701,
+   "carried": false,
+   "disputed": false,
+   "first_step": 11,
+   "hits": 1,
+   "id": 5,
+   "label": "bed",
+   "last_step": 11,
+   "misses": 0,
+   "points": 1,
+   "reported": false,
+   "room": "bedroom 2",
+   "seen_seq": 0,
+   "votes": {
+    "bed": 1
+   },
+   "x_m": 1.481,
+   "y_m": 10.448
+  },
+  {
+   "belief": 0.701,
+   "carried": false,
+   "disputed": false,
+   "first_step": 11,
+   "hits": 1,
+   "id": 6,
+   "label": "box",
+   "last_step": 11,
+   "misses": 0,
+   "points": 1,
+   "reported": false,
+   "room": "bedroom 2",
+   "seen_seq": 0,
+   "votes": {
+    "box": 1
+   },
+   "x_m": 0.903,
+   "y_m": 9.431
+  },
+  {
+   "belief": 0.701,
+   "carried": false,
+   "disputed": false,
+   "first_step": 27,
+   "hits": 1,
+   "id": 11,
+   "label": "dresser",
+   "last_step": 27,
+   "misses": 0,
+   "points": 1,
+   "reported": false,
+   "room": "bedroom 2",
+   "seen_seq": 0,
+   "votes": {
+    "dresser": 1
+   },
+   "x_m": 2.105,
+   "y_m": 6.904
+  },
+  {
+   "belief": 0.701,
+   "carried": false,
+   "disputed": false,
+   "first_step": 29,
+   "hits": 1,
+   "id": 12,
+   "label": "dresser",
+   "last_step": 29,
+   "misses": 0,
+   "points": 1,
+   "reported": false,
+   "room": "bedroom 2",
+   "seen_seq": 0,
+   "votes": {
+    "dresser": 1
+   },
+   "x_m": 0.98,
+   "y_m": 5.512
+  }
+ ],
+ "carried_from": null,
+ "carry_seq": 0,
+ "counts": {
+  "carried": 0,
+  "frames": 73,
+  "landmarks": 13,
+  "no_pose": 0,
+  "observations": 191,
+  "reported": 8,
+  "unplaced": 1
+ },
+ "frame_id": "map-c42d87d9",
+ "map_id": "slam-29e02a8b",
+ "mission": "Find the red backpack.",
+ "mission_id": "20261201T160842.150251Z-red backpack",
+ "outcome": "found",
+ "params": {
+  "l_hit": 0.85,
+  "l_miss": -0.4,
+  "merge_m": 0.5,
+  "new_view_deg": 30.0,
+  "new_view_m": 0.5,
+  "report_belief": 0.8
+ },
+ "reported": [
+  {
+   "belief": 0.982,
+   "carried": false,
+   "disputed": false,
+   "first_step": 0,
+   "hits": 6,
+   "id": 1,
+   "label": "bed",
+   "last_step": 34,
+   "misses": 0,
+   "points": 21,
+   "reported": true,
+   "room": "bedroom 2",
+   "seen_seq": 0,
+   "votes": {
+    "bed": 6
+   },
+   "x_m": 3.363,
+   "y_m": 5.897
+  },
+  {
+   "belief": 0.982,
+   "carried": false,
+   "disputed": false,
+   "first_step": 36,
+   "hits": 8,
+   "id": 13,
+   "label": "bed",
+   "last_step": 72,
+   "misses": 0,
+   "points": 58,
+   "reported": true,
+   "room": "bedroom",
+   "seen_seq": 0,
+   "votes": {
+    "bed": 8
+   },
+   "x_m": 2.444,
+   "y_m": 1.805
+  },
+  {
+   "belief": 0.982,
+   "carried": false,
+   "disputed": false,
+   "first_step": 26,
+   "hits": 6,
+   "id": 8,
+   "label": "chair",
+   "last_step": 43,
+   "misses": 0,
+   "points": 24,
+   "reported": true,
+   "room": "bedroom 2",
+   "seen_seq": 0,
+   "votes": {
+    "chair": 6
+   },
+   "x_m": 1.551,
+   "y_m": 4.194
+  },
+  {
+   "belief": 0.982,
+   "carried": false,
+   "disputed": false,
+   "first_step": 27,
+   "hits": 6,
+   "id": 10,
+   "label": "chair",
+   "last_step": 46,
+   "misses": 0,
+   "points": 25,
+   "reported": true,
+   "room": "bedroom 2",
+   "seen_seq": 0,
+   "votes": {
+    "chair": 5,
+    "dining table": 1
+   },
+   "x_m": 3.125,
+   "y_m": 3.622
+  },
+  {
+   "belief": 0.982,
+   "carried": false,
+   "disputed": false,
+   "first_step": 4,
+   "hits": 5,
+   "id": 2,
+   "label": "dresser",
+   "last_step": 17,
+   "misses": 0,
+   "points": 10,
+   "reported": true,
+   "room": "bedroom 2",
+   "seen_seq": 0,
+   "votes": {
+    "dresser": 5
+   },
+   "x_m": 4.788,
+   "y_m": 9.47
+  },
+  {
+   "belief": 0.982,
+   "carried": false,
+   "disputed": false,
+   "first_step": 40,
+   "hits": 7,
+   "id": 14,
+   "label": "red backpack",
+   "last_step": 72,
+   "misses": 0,
+   "points": 28,
+   "reported": true,
+   "room": "bedroom",
+   "seen_seq": 0,
+   "votes": {
+    "red backpack": 7
+   },
+   "x_m": 3.159,
+   "y_m": 1.505
+  },
+  {
+   "belief": 0.968,
+   "carried": false,
+   "disputed": false,
+   "first_step": 27,
+   "hits": 4,
+   "id": 9,
+   "label": "desk",
+   "last_step": 39,
+   "misses": 0,
+   "points": 11,
+   "reported": true,
+   "room": "bedroom 2",
+   "seen_seq": 0,
+   "votes": {
+    "desk": 4
+   },
+   "x_m": 0.95,
+   "y_m": 4.359
+  },
+  {
+   "belief": 0.928,
+   "carried": false,
+   "disputed": false,
+   "first_step": 5,
+   "hits": 3,
+   "id": 3,
+   "label": "dining table",
+   "last_step": 16,
+   "misses": 0,
+   "points": 4,
+   "reported": true,
+   "room": "bedroom 2",
+   "seen_seq": 0,
+   "votes": {
+    "dining table": 3
+   },
+   "x_m": 5.587,
+   "y_m": 11.291
+  }
+ ],
+ "set_aside": [],
+ "watch": {
+  "gate": 0.9,
+  "held": 0,
+  "items": [
+   "keys",
+   "wallet",
+   "phone",
+   "glasses",
+   "remote"
+  ],
+  "pinned": 0,
+  "pins": {
+   "glasses": [],
+   "keys": [],
+   "phone": [],
+   "remote": [],
+   "wallet": []
+  },
+  "rule": "label"
+ }
+}

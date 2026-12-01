@@ -1,0 +1,63 @@
+07:48:16 setup done; MemAvailable 1844 MB
+07:48:30 stack s001 up in procthor:val:0; MemAvailable 958 MB
+07:50:24 P7 s001 procthor:val:0/red backpack -> found, 1 verdict(s); 1/20
+07:50:39 stack s002 up in procthor:val:0; MemAvailable 1253 MB
+08:00:40 P7 s002 procthor:val:0/box -> cancelled, 0 verdict(s); 1/20
+08:01:22 stack s003 up in procthor:val:3; MemAvailable 1616 MB
+08:02:27 P7 s003 procthor:val:3/box -> found, 1 verdict(s); 2/20
+08:02:41 stack s004 up in home_first_floor; MemAvailable 1702 MB
+08:12:43 P7 s004 home_first_floor/dining table -> cancelled, 0 verdict(s); 2/20
+08:12:58 stack s005 up in procthor:val:0; MemAvailable 1606 MB
+08:15:37 P7 s005 procthor:val:0/dog bed -> found, 1 verdict(s); 3/20
+08:15:52 stack s006 up in procthor:val:3; MemAvailable 1628 MB
+08:25:54 P7 s006 procthor:val:3/red backpack -> cancelled, 0 verdict(s); 3/20
+08:26:09 stack s007 up in procthor:val:0; MemAvailable 1615 MB
+08:28:20 P7 s007 procthor:val:0/red backpack -> found, 1 verdict(s); 4/20
+08:28:35 stack s008 up in procthor:val:0; MemAvailable 1603 MB
+08:38:37 P7 s008 procthor:val:0/box -> cancelled, 0 verdict(s); 4/20
+08:38:52 stack s009 up in procthor:val:3; MemAvailable 1640 MB
+08:40:00 P7 s009 procthor:val:3/box -> found, 1 verdict(s); 5/20
+08:40:15 stack s010 up in home_first_floor; MemAvailable 1732 MB
+08:50:17 P7 s010 home_first_floor/dining table -> cancelled, 0 verdict(s); 5/20
+08:50:32 stack s011 up in procthor:val:0; MemAvailable 1611 MB
+08:58:33 P7 s011 procthor:val:0/dog bed -> found, 1 verdict(s); 6/20
+08:58:48 stack s012 up in procthor:val:3; MemAvailable 1647 MB
+09:06:23 P7 s012 procthor:val:3/red backpack -> found, 1 verdict(s); 7/20
+09:06:38 stack s013 up in procthor:val:0; MemAvailable 1630 MB
+09:08:51 P7 s013 procthor:val:0/red backpack -> found, 1 verdict(s); 8/20
+09:09:06 stack s014 up in procthor:val:0; MemAvailable 1626 MB
+09:19:08 P7 s014 procthor:val:0/box -> cancelled, 0 verdict(s); 8/20
+09:19:23 stack s015 up in procthor:val:3; MemAvailable 1571 MB
+09:20:30 P7 s015 procthor:val:3/box -> found, 1 verdict(s); 9/20
+09:20:45 stack s016 up in home_first_floor; MemAvailable 1661 MB
+09:30:47 P7 s016 home_first_floor/dining table -> cancelled, 0 verdict(s); 9/20
+09:31:02 stack s017 up in procthor:val:0; MemAvailable 1634 MB
+09:38:40 P7 s017 procthor:val:0/dog bed -> found, 1 verdict(s); 10/20
+09:38:55 stack s018 up in procthor:val:3; MemAvailable 1636 MB
+09:47:49 P7 s018 procthor:val:3/red backpack -> found, 1 verdict(s); 11/20
+09:48:04 stack s019 up in procthor:val:0; MemAvailable 1644 MB
+09:49:53 P7 s019 procthor:val:0/red backpack -> found, 1 verdict(s); 12/20
+09:50:08 stack s020 up in procthor:val:0; MemAvailable 1636 MB
+10:00:10 P7 s020 procthor:val:0/box -> cancelled, 0 verdict(s); 12/20
+10:00:25 stack s021 up in procthor:val:3; MemAvailable 1638 MB
+10:01:31 P7 s021 procthor:val:3/box -> found, 1 verdict(s); 13/20
+10:01:46 stack s022 up in home_first_floor; MemAvailable 1728 MB
+10:03:27 P7 s022 home_first_floor/dining table -> found, 1 verdict(s); 14/20
+10:03:42 stack s023 up in procthor:val:0; MemAvailable 1638 MB
+10:08:26 P7 s023 procthor:val:0/dog bed -> found, 1 verdict(s); 15/20
+10:08:41 stack s024 up in procthor:val:3; MemAvailable 1649 MB
+10:11:10 P7 s024 procthor:val:3/red backpack -> found, 1 verdict(s); 16/20
+10:11:24 stack s025 up in procthor:val:0; MemAvailable 1651 MB
+10:13:16 P7 s025 procthor:val:0/red backpack -> found, 1 verdict(s); 17/20
+10:13:31 stack s026 up in procthor:val:0; MemAvailable 1627 MB
+10:15:45 P7 s026 procthor:val:0/box -> found, 1 verdict(s); 18/20
+10:16:00 stack s027 up in procthor:val:3; MemAvailable 1601 MB
+10:17:10 P7 s027 procthor:val:3/box -> found, 1 verdict(s); 19/20
+10:17:24 stack s028 up in home_first_floor; MemAvailable 1683 MB
+10:20:29 P7 s028 home_first_floor/dining table -> found, 1 verdict(s); 20/20
+10:20:32 P7 base: 20 verdicts
+10:20:43 stack s029 up in home_first_floor; MemAvailable 1742 MB
+10:22:18 P6 goal base: 20
+10:27:19 P6 verb base: 20
+10:35:12 P5 base: 40
+10:35:19 torn down

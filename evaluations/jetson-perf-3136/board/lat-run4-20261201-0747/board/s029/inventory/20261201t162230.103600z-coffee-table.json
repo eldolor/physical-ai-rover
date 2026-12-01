@@ -1,0 +1,110 @@
+{
+ "candidates": [],
+ "carried_from": "20261201T162218.791138Z-desk",
+ "carry_seq": 21,
+ "counts": {
+  "carried": 3,
+  "frames": 8,
+  "landmarks": 3,
+  "no_pose": 0,
+  "observations": 40,
+  "reported": 3,
+  "unplaced": 0
+ },
+ "frame_id": "map-eb644f47",
+ "map_id": "slam-4a206eb4",
+ "mission": "Find the coffee table.",
+ "mission_id": "20261201T162230.103600Z-coffee table",
+ "outcome": "cancelled",
+ "params": {
+  "l_hit": 0.85,
+  "l_miss": -0.4,
+  "merge_m": 0.5,
+  "new_view_deg": 30.0,
+  "new_view_m": 0.5,
+  "report_belief": 0.8
+ },
+ "reported": [
+  {
+   "belief": 0.982,
+   "carried": true,
+   "disputed": false,
+   "first_step": 0,
+   "hits": 22,
+   "id": 1,
+   "label": "armchair",
+   "last_step": 5,
+   "misses": 0,
+   "points": 14,
+   "reported": true,
+   "room": "foyer",
+   "seen_seq": 21,
+   "votes": {
+    "armchair": 22.0
+   },
+   "x_m": 3.316,
+   "y_m": 8.611
+  },
+  {
+   "belief": 0.982,
+   "carried": true,
+   "disputed": false,
+   "first_step": 0,
+   "hits": 15,
+   "id": 2,
+   "label": "coffee table",
+   "last_step": 7,
+   "misses": 0,
+   "points": 28,
+   "reported": true,
+   "room": "foyer",
+   "seen_seq": 21,
+   "votes": {
+    "coffee table": 15
+   },
+   "x_m": 2.401,
+   "y_m": 9.327
+  },
+  {
+   "belief": 0.982,
+   "carried": true,
+   "disputed": false,
+   "first_step": null,
+   "hits": 9,
+   "id": 3,
+   "label": "staircase",
+   "last_step": null,
+   "misses": 0,
+   "points": 1,
+   "reported": true,
+   "room": "foyer",
+   "seen_seq": 15,
+   "votes": {
+    "staircase": 9.0
+   },
+   "x_m": 5.897,
+   "y_m": 7.654
+  }
+ ],
+ "set_aside": [],
+ "watch": {
+  "gate": 0.9,
+  "held": 0,
+  "items": [
+   "keys",
+   "wallet",
+   "phone",
+   "glasses",
+   "remote"
+  ],
+  "pinned": 0,
+  "pins": {
+   "glasses": [],
+   "keys": [],
+   "phone": [],
+   "remote": [],
+   "wallet": []
+  },
+  "rule": "label"
+ }
+}

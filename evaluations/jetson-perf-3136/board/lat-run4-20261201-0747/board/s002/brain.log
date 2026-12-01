@@ -1,0 +1,3 @@
+1796133033.398 WARNING identity vision-picar brain server starting -- git=d64a25cea executable=/home/picar/bench-3136/.venv/bin/python config=(default)
+1796133221.994 WARNING safety Blocked FORWARD: distance=9.1cm < min=20cm (scan_footprint)
+1796133563.464 WARNING safety Blocked FORWARD: distance=10.5cm < min=20cm (depth_grid)

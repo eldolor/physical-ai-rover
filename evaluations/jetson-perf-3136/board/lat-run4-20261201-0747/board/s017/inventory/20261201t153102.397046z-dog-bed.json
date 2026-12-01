@@ -1,0 +1,695 @@
+{
+ "candidates": [
+  {
+   "belief": 0.711,
+   "carried": false,
+   "disputed": false,
+   "first_step": 151,
+   "hits": 3,
+   "id": 17,
+   "label": "counter top",
+   "last_step": 174,
+   "misses": 4,
+   "points": 7,
+   "reported": false,
+   "room": "bedroom",
+   "seen_seq": 0,
+   "votes": {
+    "counter top": 3
+   },
+   "x_m": 8.908,
+   "y_m": 7.107
+  },
+  {
+   "belief": 0.711,
+   "carried": false,
+   "disputed": false,
+   "first_step": 392,
+   "hits": 2,
+   "id": 34,
+   "label": "sofa",
+   "last_step": 399,
+   "misses": 2,
+   "points": 3,
+   "reported": false,
+   "room": "kitchen",
+   "seen_seq": 0,
+   "votes": {
+    "sofa": 2
+   },
+   "x_m": 3.104,
+   "y_m": 5.781
+  },
+  {
+   "belief": 0.701,
+   "carried": false,
+   "disputed": false,
+   "first_step": 377,
+   "hits": 1,
+   "id": 30,
+   "label": "garbage can",
+   "last_step": 377,
+   "misses": 0,
+   "points": 1,
+   "reported": false,
+   "room": "kitchen",
+   "seen_seq": 0,
+   "votes": {
+    "garbage can": 1
+   },
+   "x_m": 8.473,
+   "y_m": 6.004
+  },
+  {
+   "belief": 0.701,
+   "carried": false,
+   "disputed": false,
+   "first_step": 169,
+   "hits": 1,
+   "id": 20,
+   "label": "house plant",
+   "last_step": 192,
+   "misses": 0,
+   "points": 19,
+   "reported": false,
+   "room": "bedroom",
+   "seen_seq": 0,
+   "votes": {
+    "house plant": 1
+   },
+   "x_m": 10.677,
+   "y_m": 8.089
+  },
+  {
+   "belief": 0.701,
+   "carried": false,
+   "disputed": false,
+   "first_step": 377,
+   "hits": 1,
+   "id": 31,
+   "label": "safe",
+   "last_step": 377,
+   "misses": 0,
+   "points": 1,
+   "reported": false,
+   "room": "kitchen",
+   "seen_seq": 0,
+   "votes": {
+    "safe": 1
+   },
+   "x_m": 8.388,
+   "y_m": 5.63
+  },
+  {
+   "belief": 0.701,
+   "carried": false,
+   "disputed": false,
+   "first_step": 405,
+   "hits": 1,
+   "id": 40,
+   "label": "tv stand",
+   "last_step": 407,
+   "misses": 0,
+   "points": 3,
+   "reported": false,
+   "room": "kitchen",
+   "seen_seq": 0,
+   "votes": {
+    "tv stand": 1
+   },
+   "x_m": 1.433,
+   "y_m": 7.679
+  },
+  {
+   "belief": 0.087,
+   "carried": false,
+   "disputed": false,
+   "first_step": 5,
+   "hits": 1,
+   "id": 3,
+   "label": "desk",
+   "last_step": 5,
+   "misses": 8,
+   "points": 1,
+   "reported": false,
+   "room": "bedroom",
+   "seen_seq": 0,
+   "votes": {
+    "desk": 1
+   },
+   "x_m": 12.888,
+   "y_m": 5.128
+  }
+ ],
+ "carried_from": null,
+ "carry_seq": 0,
+ "counts": {
+  "carried": 0,
+  "frames": 410,
+  "landmarks": 32,
+  "no_pose": 0,
+  "observations": 1011,
+  "reported": 25,
+  "unplaced": 1
+ },
+ "frame_id": "map-6c432715",
+ "map_id": "slam-09f48cfa",
+ "mission": "Find the dog bed.",
+ "mission_id": "20261201T153102.397046Z-dog bed",
+ "outcome": "found",
+ "params": {
+  "l_hit": 0.85,
+  "l_miss": -0.4,
+  "merge_m": 0.5,
+  "new_view_deg": 30.0,
+  "new_view_m": 0.5,
+  "report_belief": 0.8
+ },
+ "reported": [
+  {
+   "belief": 0.982,
+   "carried": false,
+   "disputed": false,
+   "first_step": 33,
+   "hits": 11,
+   "id": 9,
+   "label": "baseball bat",
+   "last_step": 127,
+   "misses": 0,
+   "points": 24,
+   "reported": true,
+   "room": "bedroom 2",
+   "seen_seq": 0,
+   "votes": {
+    "baseball bat": 11
+   },
+   "x_m": 14.503,
+   "y_m": 2.966
+  },
+  {
+   "belief": 0.982,
+   "carried": false,
+   "disputed": false,
+   "first_step": 226,
+   "hits": 5,
+   "id": 23,
+   "label": "baseball bat",
+   "last_step": 334,
+   "misses": 0,
+   "points": 12,
+   "reported": true,
+   "room": "bedroom",
+   "seen_seq": 0,
+   "votes": {
+    "baseball bat": 5
+   },
+   "x_m": 12.441,
+   "y_m": 2.253
+  },
+  {
+   "belief": 0.982,
+   "carried": false,
+   "disputed": false,
+   "first_step": 0,
+   "hits": 18,
+   "id": 1,
+   "label": "bed",
+   "last_step": 333,
+   "misses": 0,
+   "points": 115,
+   "reported": true,
+   "room": "bedroom",
+   "seen_seq": 0,
+   "votes": {
+    "baseball bat": 1,
+    "bed": 17
+   },
+   "x_m": 11.282,
+   "y_m": 1.431
+  },
+  {
+   "belief": 0.982,
+   "carried": false,
+   "disputed": false,
+   "first_step": 26,
+   "hits": 15,
+   "id": 7,
+   "label": "bed",
+   "last_step": 126,
+   "misses": 0,
+   "points": 129,
+   "reported": true,
+   "room": "bedroom",
+   "seen_seq": 0,
+   "votes": {
+    "bed": 15
+   },
+   "x_m": 15.88,
+   "y_m": 3.567
+  },
+  {
+   "belief": 0.982,
+   "carried": false,
+   "disputed": false,
+   "first_step": 136,
+   "hits": 23,
+   "id": 16,
+   "label": "bed",
+   "last_step": 349,
+   "misses": 0,
+   "points": 118,
+   "reported": true,
+   "room": "bedroom 2",
+   "seen_seq": 0,
+   "votes": {
+    "bed": 23
+   },
+   "x_m": 10.239,
+   "y_m": 4.629
+  },
+  {
+   "belief": 0.982,
+   "carried": false,
+   "disputed": false,
+   "first_step": 33,
+   "hits": 11,
+   "id": 10,
+   "label": "box",
+   "last_step": 126,
+   "misses": 0,
+   "points": 29,
+   "reported": true,
+   "room": "bedroom 2",
+   "seen_seq": 0,
+   "votes": {
+    "box": 11
+   },
+   "x_m": 15.045,
+   "y_m": 2.952
+  },
+  {
+   "belief": 0.982,
+   "carried": false,
+   "disputed": false,
+   "first_step": 69,
+   "hits": 7,
+   "id": 14,
+   "label": "chair",
+   "last_step": 116,
+   "misses": 0,
+   "points": 15,
+   "reported": true,
+   "room": "bedroom 2",
+   "seen_seq": 0,
+   "votes": {
+    "chair": 7
+   },
+   "x_m": 16.82,
+   "y_m": 6.287
+  },
+  {
+   "belief": 0.982,
+   "carried": false,
+   "disputed": false,
+   "first_step": 370,
+   "hits": 6,
+   "id": 29,
+   "label": "chair",
+   "last_step": 392,
+   "misses": 0,
+   "points": 50,
+   "reported": true,
+   "room": "bedroom",
+   "seen_seq": 0,
+   "votes": {
+    "chair": 6
+   },
+   "x_m": 6.436,
+   "y_m": 5.575
+  },
+  {
+   "belief": 0.982,
+   "carried": false,
+   "disputed": false,
+   "first_step": 152,
+   "hits": 8,
+   "id": 18,
+   "label": "counter top",
+   "last_step": 376,
+   "misses": 0,
+   "points": 23,
+   "reported": true,
+   "room": "bedroom",
+   "seen_seq": 0,
+   "votes": {
+    "counter top": 8
+   },
+   "x_m": 8.117,
+   "y_m": 7.652
+  },
+  {
+   "belief": 0.982,
+   "carried": false,
+   "disputed": false,
+   "first_step": 0,
+   "hits": 15,
+   "id": 2,
+   "label": "desk",
+   "last_step": 328,
+   "misses": 0,
+   "points": 51,
+   "reported": true,
+   "room": "bedroom",
+   "seen_seq": 0,
+   "votes": {
+    "bed": 1,
+    "desk": 14
+   },
+   "x_m": 10.101,
+   "y_m": 0.918
+  },
+  {
+   "belief": 0.982,
+   "carried": false,
+   "disputed": false,
+   "first_step": 6,
+   "hits": 18,
+   "id": 4,
+   "label": "desk",
+   "last_step": 129,
+   "misses": 0,
+   "points": 77,
+   "reported": true,
+   "room": "bedroom",
+   "seen_seq": 0,
+   "votes": {
+    "desk": 18
+   },
+   "x_m": 15.22,
+   "y_m": 6.113
+  },
+  {
+   "belief": 0.982,
+   "carried": false,
+   "disputed": false,
+   "first_step": 384,
+   "hits": 8,
+   "id": 33,
+   "label": "dog bed",
+   "last_step": 409,
+   "misses": 0,
+   "points": 40,
+   "reported": true,
+   "room": "kitchen",
+   "seen_seq": 0,
+   "votes": {
+    "dog bed": 8
+   },
+   "x_m": 3.886,
+   "y_m": 5.498
+  },
+  {
+   "belief": 0.982,
+   "carried": false,
+   "disputed": false,
+   "first_step": 11,
+   "hits": 11,
+   "id": 5,
+   "label": "dresser",
+   "last_step": 361,
+   "misses": 0,
+   "points": 54,
+   "reported": true,
+   "room": "bedroom",
+   "seen_seq": 0,
+   "votes": {
+    "dresser": 11
+   },
+   "x_m": 9.31,
+   "y_m": 6.011
+  },
+  {
+   "belief": 0.982,
+   "carried": false,
+   "disputed": false,
+   "first_step": 33,
+   "hits": 12,
+   "id": 11,
+   "label": "dresser",
+   "last_step": 130,
+   "misses": 0,
+   "points": 38,
+   "reported": true,
+   "room": "bedroom 2",
+   "seen_seq": 0,
+   "votes": {
+    "dresser": 12
+   },
+   "x_m": 13.748,
+   "y_m": 3.37
+  },
+  {
+   "belief": 0.982,
+   "carried": false,
+   "disputed": false,
+   "first_step": 239,
+   "hits": 10,
+   "id": 25,
+   "label": "dresser",
+   "last_step": 320,
+   "misses": 0,
+   "points": 71,
+   "reported": true,
+   "room": "bedroom 3",
+   "seen_seq": 0,
+   "votes": {
+    "dresser": 10
+   },
+   "x_m": 9.874,
+   "y_m": 2.094
+  },
+  {
+   "belief": 0.982,
+   "carried": false,
+   "disputed": false,
+   "first_step": 236,
+   "hits": 7,
+   "id": 24,
+   "label": "house plant",
+   "last_step": 326,
+   "misses": 0,
+   "points": 24,
+   "reported": true,
+   "room": "bedroom 3",
+   "seen_seq": 0,
+   "votes": {
+    "house plant": 7
+   },
+   "x_m": 9.211,
+   "y_m": 0.909
+  },
+  {
+   "belief": 0.982,
+   "carried": false,
+   "disputed": false,
+   "first_step": 11,
+   "hits": 10,
+   "id": 6,
+   "label": "tv stand",
+   "last_step": 354,
+   "misses": 0,
+   "points": 42,
+   "reported": true,
+   "room": "bedroom",
+   "seen_seq": 0,
+   "votes": {
+    "tv stand": 10
+   },
+   "x_m": 11.59,
+   "y_m": 6.356
+  },
+  {
+   "belief": 0.969,
+   "carried": false,
+   "disputed": false,
+   "first_step": 170,
+   "hits": 5,
+   "id": 21,
+   "label": "house plant",
+   "last_step": 356,
+   "misses": 2,
+   "points": 11,
+   "reported": true,
+   "room": "bedroom",
+   "seen_seq": 0,
+   "votes": {
+    "house plant": 5
+   },
+   "x_m": 10.746,
+   "y_m": 6.609
+  },
+  {
+   "belief": 0.928,
+   "carried": false,
+   "disputed": false,
+   "first_step": 395,
+   "hits": 3,
+   "id": 36,
+   "label": "dining table",
+   "last_step": 404,
+   "misses": 0,
+   "points": 10,
+   "reported": true,
+   "room": "kitchen",
+   "seen_seq": 0,
+   "votes": {
+    "dining table": 3
+   },
+   "x_m": 2.671,
+   "y_m": 3.902
+  },
+  {
+   "belief": 0.846,
+   "carried": false,
+   "disputed": true,
+   "first_step": 380,
+   "hits": 2,
+   "id": 32,
+   "label": "chair",
+   "last_step": 383,
+   "misses": 0,
+   "points": 5,
+   "reported": true,
+   "room": "kitchen",
+   "seen_seq": 0,
+   "votes": {
+    "chair": 1,
+    "red backpack": 1
+   },
+   "x_m": 7.549,
+   "y_m": 6.015
+  },
+  {
+   "belief": 0.846,
+   "carried": false,
+   "disputed": false,
+   "first_step": 397,
+   "hits": 2,
+   "id": 37,
+   "label": "chair",
+   "last_step": 404,
+   "misses": 0,
+   "points": 7,
+   "reported": true,
+   "room": "kitchen",
+   "seen_seq": 0,
+   "votes": {
+    "chair": 2
+   },
+   "x_m": 3.258,
+   "y_m": 3.044
+  },
+  {
+   "belief": 0.846,
+   "carried": false,
+   "disputed": true,
+   "first_step": 398,
+   "hits": 2,
+   "id": 38,
+   "label": "chair",
+   "last_step": 404,
+   "misses": 0,
+   "points": 8,
+   "reported": true,
+   "room": "kitchen",
+   "seen_seq": 0,
+   "votes": {
+    "chair": 1,
+    "dining table": 1
+   },
+   "x_m": 3.953,
+   "y_m": 3.948
+  },
+  {
+   "belief": 0.846,
+   "carried": false,
+   "disputed": false,
+   "first_step": 368,
+   "hits": 2,
+   "id": 28,
+   "label": "counter top",
+   "last_step": 379,
+   "misses": 0,
+   "points": 10,
+   "reported": true,
+   "room": "bedroom",
+   "seen_seq": 0,
+   "votes": {
+    "counter top": 2
+   },
+   "x_m": 6.634,
+   "y_m": 7.418
+  },
+  {
+   "belief": 0.846,
+   "carried": false,
+   "disputed": false,
+   "first_step": 398,
+   "hits": 2,
+   "id": 39,
+   "label": "dining table",
+   "last_step": 404,
+   "misses": 0,
+   "points": 7,
+   "reported": true,
+   "room": "kitchen",
+   "seen_seq": 0,
+   "votes": {
+    "dining table": 2
+   },
+   "x_m": 2.632,
+   "y_m": 3.031
+  },
+  {
+   "belief": 0.846,
+   "carried": false,
+   "disputed": false,
+   "first_step": 394,
+   "hits": 2,
+   "id": 35,
+   "label": "sofa",
+   "last_step": 398,
+   "misses": 0,
+   "points": 5,
+   "reported": true,
+   "room": "kitchen",
+   "seen_seq": 0,
+   "votes": {
+    "sofa": 2
+   },
+   "x_m": 2.364,
+   "y_m": 5.795
+  }
+ ],
+ "set_aside": [],
+ "watch": {
+  "gate": 0.9,
+  "held": 0,
+  "items": [
+   "keys",
+   "wallet",
+   "phone",
+   "glasses",
+   "remote"
+  ],
+  "pinned": 0,
+  "pins": {
+   "glasses": [],
+   "keys": [],
+   "phone": [],
+   "remote": [],
+   "wallet": []
+  },
+  "rule": "label"
+ }
+}

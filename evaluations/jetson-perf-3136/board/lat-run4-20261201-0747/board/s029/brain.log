@@ -1,0 +1,181 @@
+1796142038.330 WARNING identity vision-picar brain server starting -- git=d64a25cea executable=/home/picar/bench-3136/.venv/bin/python config=(default)
+1796142047.474 WARNING tiered local VLM absent for cold_search (local VLM unreachable: [Errno 9] Bad file descriptor); asking the cloud
+1796142052.468 WARNING tiered local VLM absent for cold_search (local VLM unreachable: [Errno 9] Bad file descriptor); asking the cloud
+1796142061.992 WARNING tiered local VLM absent for cold_search (local VLM unreachable: [Errno 9] Bad file descriptor); asking the cloud
+1796142071.314 WARNING tiered local VLM absent for cold_search (local VLM unreachable: [Errno 9] Bad file descriptor); asking the cloud
+1796142075.951 WARNING tiered local VLM absent for cold_search (local VLM unreachable: [Errno 9] Bad file descriptor); asking the cloud
+1796142089.489 WARNING tiered local VLM absent for cold_search (local VLM unreachable: [Errno 9] Bad file descriptor); asking the cloud
+1796142099.366 WARNING tiered local VLM absent for cold_search (local VLM unreachable: [Errno 9] Bad file descriptor); asking the cloud
+1796142104.257 WARNING tiered local VLM absent for cold_search (local VLM unreachable: [Errno 9] Bad file descriptor); asking the cloud
+1796142109.094 WARNING tiered local VLM absent for cold_search (local VLM unreachable: [Errno 9] Bad file descriptor); asking the cloud
+1796142118.438 WARNING tiered local VLM absent for cold_search (local VLM unreachable: [Errno 9] Bad file descriptor); asking the cloud
+1796142127.705 WARNING tiered local VLM absent for cold_search (local VLM unreachable: [Errno 9] Bad file descriptor); asking the cloud
+1796142132.410 WARNING tiered local VLM absent for cold_search (local VLM unreachable: [Errno 9] Bad file descriptor); asking the cloud
+1796142197.122 ERROR mission_runner mission step failed
+Traceback (most recent call last):
+  File "/home/picar/bench-3136/control/mission_runner.py", line 1692, in _step_tick
+    result = self.agent.step()
+  File "/home/picar/bench-3136/brain/explore.py", line 607, in step
+    action, executed, detail = self._choose(frame, scene)
+  File "/home/picar/bench-3136/brain/explore.py", line 633, in _choose
+    out = self._choose_tick(frame, scene)
+  File "/home/picar/bench-3136/brain/explore.py", line 680, in _choose_tick
+    state = self._goal_state()
+  File "/home/picar/bench-3136/brain/explore.py", line 807, in _goal_state
+    self._bridge_blip(exc)
+  File "/home/picar/bench-3136/brain/explore.py", line 846, in _bridge_blip
+    raise exc
+  File "/home/picar/bench-3136/brain/explore.py", line 804, in _goal_state
+    reply = self.navigator.get_goal() or {}
+  File "/home/picar/bench-3136/control/mission_runner.py", line 519, in get_goal
+    return self._nav.get_goal()
+  File "/home/picar/bench-3136/control/remote_navigator.py", line 153, in get_goal
+    r = self._call("GET")
+  File "/home/picar/bench-3136/control/remote_navigator.py", line 68, in _call
+    return self._client.request(method, "/world/goal", json=json, headers=self.headers)
+  File "/home/picar/bench-3136/.venv/lib/python3.10/site-packages/httpx/_client.py", line 825, in request
+    return self.send(request, auth=auth, follow_redirects=follow_redirects)
+  File "/home/picar/bench-3136/.venv/lib/python3.10/site-packages/httpx/_client.py", line 901, in send
+    raise RuntimeError("Cannot send a request, as the client has been closed.")
+RuntimeError: Cannot send a request, as the client has been closed.
+1796142227.531 ERROR mission_runner mission step failed
+Traceback (most recent call last):
+  File "/home/picar/bench-3136/control/mission_runner.py", line 1692, in _step_tick
+    result = self.agent.step()
+  File "/home/picar/bench-3136/brain/explore.py", line 607, in step
+    action, executed, detail = self._choose(frame, scene)
+  File "/home/picar/bench-3136/brain/explore.py", line 633, in _choose
+    out = self._choose_tick(frame, scene)
+  File "/home/picar/bench-3136/brain/explore.py", line 680, in _choose_tick
+    state = self._goal_state()
+  File "/home/picar/bench-3136/brain/explore.py", line 807, in _goal_state
+    self._bridge_blip(exc)
+  File "/home/picar/bench-3136/brain/explore.py", line 846, in _bridge_blip
+    raise exc
+  File "/home/picar/bench-3136/brain/explore.py", line 804, in _goal_state
+    reply = self.navigator.get_goal() or {}
+  File "/home/picar/bench-3136/control/mission_runner.py", line 519, in get_goal
+    return self._nav.get_goal()
+  File "/home/picar/bench-3136/control/remote_navigator.py", line 153, in get_goal
+    r = self._call("GET")
+  File "/home/picar/bench-3136/control/remote_navigator.py", line 68, in _call
+    return self._client.request(method, "/world/goal", json=json, headers=self.headers)
+  File "/home/picar/bench-3136/.venv/lib/python3.10/site-packages/httpx/_client.py", line 825, in request
+    return self.send(request, auth=auth, follow_redirects=follow_redirects)
+  File "/home/picar/bench-3136/.venv/lib/python3.10/site-packages/httpx/_client.py", line 901, in send
+    raise RuntimeError("Cannot send a request, as the client has been closed.")
+RuntimeError: Cannot send a request, as the client has been closed.
+1796142227.652 WARNING tiered local VLM absent for cold_search (local VLM unreachable: [Errno 9] Bad file descriptor); asking the cloud
+1796142256.240 ERROR mission_runner mission step failed
+Traceback (most recent call last):
+  File "/home/picar/bench-3136/control/mission_runner.py", line 1692, in _step_tick
+    result = self.agent.step()
+  File "/home/picar/bench-3136/brain/explore.py", line 607, in step
+    action, executed, detail = self._choose(frame, scene)
+  File "/home/picar/bench-3136/brain/explore.py", line 633, in _choose
+    out = self._choose_tick(frame, scene)
+  File "/home/picar/bench-3136/brain/explore.py", line 680, in _choose_tick
+    state = self._goal_state()
+  File "/home/picar/bench-3136/brain/explore.py", line 807, in _goal_state
+    self._bridge_blip(exc)
+  File "/home/picar/bench-3136/brain/explore.py", line 846, in _bridge_blip
+    raise exc
+  File "/home/picar/bench-3136/brain/explore.py", line 804, in _goal_state
+    reply = self.navigator.get_goal() or {}
+  File "/home/picar/bench-3136/control/mission_runner.py", line 519, in get_goal
+    return self._nav.get_goal()
+  File "/home/picar/bench-3136/control/remote_navigator.py", line 153, in get_goal
+    r = self._call("GET")
+  File "/home/picar/bench-3136/control/remote_navigator.py", line 68, in _call
+    return self._client.request(method, "/world/goal", json=json, headers=self.headers)
+  File "/home/picar/bench-3136/.venv/lib/python3.10/site-packages/httpx/_client.py", line 825, in request
+    return self.send(request, auth=auth, follow_redirects=follow_redirects)
+  File "/home/picar/bench-3136/.venv/lib/python3.10/site-packages/httpx/_client.py", line 901, in send
+    raise RuntimeError("Cannot send a request, as the client has been closed.")
+RuntimeError: Cannot send a request, as the client has been closed.
+1796142310.143 ERROR mission_runner mission step failed
+Traceback (most recent call last):
+  File "/home/picar/bench-3136/control/mission_runner.py", line 1692, in _step_tick
+    result = self.agent.step()
+  File "/home/picar/bench-3136/brain/explore.py", line 607, in step
+    action, executed, detail = self._choose(frame, scene)
+  File "/home/picar/bench-3136/brain/explore.py", line 633, in _choose
+    out = self._choose_tick(frame, scene)
+  File "/home/picar/bench-3136/brain/explore.py", line 680, in _choose_tick
+    state = self._goal_state()
+  File "/home/picar/bench-3136/brain/explore.py", line 807, in _goal_state
+    self._bridge_blip(exc)
+  File "/home/picar/bench-3136/brain/explore.py", line 846, in _bridge_blip
+    raise exc
+  File "/home/picar/bench-3136/brain/explore.py", line 804, in _goal_state
+    reply = self.navigator.get_goal() or {}
+  File "/home/picar/bench-3136/control/mission_runner.py", line 519, in get_goal
+    return self._nav.get_goal()
+  File "/home/picar/bench-3136/control/remote_navigator.py", line 153, in get_goal
+    r = self._call("GET")
+  File "/home/picar/bench-3136/control/remote_navigator.py", line 68, in _call
+    return self._client.request(method, "/world/goal", json=json, headers=self.headers)
+  File "/home/picar/bench-3136/.venv/lib/python3.10/site-packages/httpx/_client.py", line 825, in request
+    return self.send(request, auth=auth, follow_redirects=follow_redirects)
+  File "/home/picar/bench-3136/.venv/lib/python3.10/site-packages/httpx/_client.py", line 901, in send
+    raise RuntimeError("Cannot send a request, as the client has been closed.")
+RuntimeError: Cannot send a request, as the client has been closed.
+1796142321.306 ERROR mission_runner mission step failed
+Traceback (most recent call last):
+  File "/home/picar/bench-3136/control/mission_runner.py", line 1692, in _step_tick
+    result = self.agent.step()
+  File "/home/picar/bench-3136/brain/explore.py", line 607, in step
+    action, executed, detail = self._choose(frame, scene)
+  File "/home/picar/bench-3136/brain/explore.py", line 633, in _choose
+    out = self._choose_tick(frame, scene)
+  File "/home/picar/bench-3136/brain/explore.py", line 680, in _choose_tick
+    state = self._goal_state()
+  File "/home/picar/bench-3136/brain/explore.py", line 807, in _goal_state
+    self._bridge_blip(exc)
+  File "/home/picar/bench-3136/brain/explore.py", line 846, in _bridge_blip
+    raise exc
+  File "/home/picar/bench-3136/brain/explore.py", line 804, in _goal_state
+    reply = self.navigator.get_goal() or {}
+  File "/home/picar/bench-3136/control/mission_runner.py", line 519, in get_goal
+    return self._nav.get_goal()
+  File "/home/picar/bench-3136/control/remote_navigator.py", line 153, in get_goal
+    r = self._call("GET")
+  File "/home/picar/bench-3136/control/remote_navigator.py", line 68, in _call
+    return self._client.request(method, "/world/goal", json=json, headers=self.headers)
+  File "/home/picar/bench-3136/.venv/lib/python3.10/site-packages/httpx/_client.py", line 825, in request
+    return self.send(request, auth=auth, follow_redirects=follow_redirects)
+  File "/home/picar/bench-3136/.venv/lib/python3.10/site-packages/httpx/_client.py", line 901, in send
+    raise RuntimeError("Cannot send a request, as the client has been closed.")
+RuntimeError: Cannot send a request, as the client has been closed.
+1796142321.435 WARNING tiered local VLM absent for cold_search (local VLM unreachable: [Errno 9] Bad file descriptor); asking the cloud
+1796142385.051 ERROR mission_runner mission step failed
+Traceback (most recent call last):
+  File "/home/picar/bench-3136/control/mission_runner.py", line 1692, in _step_tick
+    result = self.agent.step()
+  File "/home/picar/bench-3136/brain/explore.py", line 607, in step
+    action, executed, detail = self._choose(frame, scene)
+  File "/home/picar/bench-3136/brain/explore.py", line 633, in _choose
+    out = self._choose_tick(frame, scene)
+  File "/home/picar/bench-3136/brain/explore.py", line 680, in _choose_tick
+    state = self._goal_state()
+  File "/home/picar/bench-3136/brain/explore.py", line 807, in _goal_state
+    self._bridge_blip(exc)
+  File "/home/picar/bench-3136/brain/explore.py", line 846, in _bridge_blip
+    raise exc
+  File "/home/picar/bench-3136/brain/explore.py", line 804, in _goal_state
+    reply = self.navigator.get_goal() or {}
+  File "/home/picar/bench-3136/control/mission_runner.py", line 519, in get_goal
+    return self._nav.get_goal()
+  File "/home/picar/bench-3136/control/remote_navigator.py", line 153, in get_goal
+    r = self._call("GET")
+  File "/home/picar/bench-3136/control/remote_navigator.py", line 68, in _call
+    return self._client.request(method, "/world/goal", json=json, headers=self.headers)
+  File "/home/picar/bench-3136/.venv/lib/python3.10/site-packages/httpx/_client.py", line 825, in request
+    return self.send(request, auth=auth, follow_redirects=follow_redirects)
+  File "/home/picar/bench-3136/.venv/lib/python3.10/site-packages/httpx/_client.py", line 901, in send
+    raise RuntimeError("Cannot send a request, as the client has been closed.")
+RuntimeError: Cannot send a request, as the client has been closed.
+1796142396.331 WARNING tiered local VLM absent for cold_search (local VLM unreachable: [Errno 9] Bad file descriptor); asking the cloud
+1796142530.336 WARNING safety Blocked REVERSE: rear clearance=19.9cm < min=20cm (scan_footprint)
+1796142684.902 WARNING safety Blocked FORWARD: distance=7.5cm < min=20cm (depth_grid)
+1796142898.398 WARNING safety Blocked FORWARD: distance=18.0cm < min=20cm (depth_grid)

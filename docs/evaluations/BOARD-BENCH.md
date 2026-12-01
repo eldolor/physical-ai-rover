@@ -176,6 +176,7 @@ drops counted neither way). Numbers from an invalid run are information only.
 | 2026-11-07 | run 1, `b5ccce0a` (`dev` `f31ad372` + the harness) | **no** (19 `approach` goals ABORTED by nav2: 3.154's race, the build predates its fix) | 837 (20) | 51 / 149.1 | 34 | 27 (25 of 40 stopped before the scan) | 162 | 0 | 0 / 121,231 (max 88.9 ms) | 474 | 0 | 59.2 °C |
 | 2026-11-07 | run 2, `f2baec29` (`dev` with 3.154; image built from `dev` `548e2545`) | **no** (11 `approach` goals ABORTED by nav2 after 0.7-6.7 s) | **2,784** (20) | 38 / 149.1 | 31 | 39 (29 of 40 stopped before the scan; sim: information) | 1,181 | 0 | 0 / 78,483 (max 83.6 ms) | 659 | 0 | 61.2 °C |
 | 2026-11-30 | run 3, `dev` `d64a25ce` (image `plan-3.221` from `dev` `7c2b270b`, same `service/slam`) | **yes** (amendments 5, 9, 11) | **2,140** (20) FAILED | 48 / 177.5 | 41 | 40 (27 of 40 stopped before the scan; sim: information) | 175 | 0 | 0 / 100,245 (max 89.6 ms) | 463 | 0 | 65.5 °C |
+| 2026-12-01 | run 4, `dev` `d64a25ce` (image `plan-3.221`, as run 3) | **yes** (amendments 5, 9, 11) | **1,983** (20) met (one outlier 4,871) | 53 / 156.5 | 31 | 35 (29 of 40 stopped before the scan; sim: information) | 160 | 0 | 0 / 125,762 (max 91.5 ms) | 358 | 0 | 65.1 °C |
 
 Bars: P7 2.0 s (20 samples, amendment 8); P6 wheels 150 ms, goal 250 ms;
 P5 100 ms and 0 contacts, judged on the Rover (amendment 8: the sim's
@@ -284,6 +285,24 @@ Run by another desktop session at the user's request, passed to the desktop orch
 * **Owed:** the after-boot check, at the next power-on.
 * Full record: `3.137-battery-ladder.md`, "3.137.D partial and E run 1".
   Data: `evaluations/battery-3137/{charger,drain}-2026-12-01.jsonl.gz`.
+
+### 2026-12-01, 3.136.C run 4, `dev` `d64a25ce` (VALID; P7 met, P6 met)
+
+The same image and `dev` as run 3. The board in sim mode on its wall supply
+(the Rover's motor board never opened), up 1 h 25 min, 15 W, max 65.1 C,
+0 OOM kills, `MemAvailable` minimum 358 MB, desktop load <= 1.63;
+07:47-10:35 (29 stacks), left as found.
+* **Valid** under amendments 5, 9 and 11: 0 late wheel ticks in 125,762
+  moving; nav2 429 goals, 297 succeeded, 42 aborted all excused (34
+  frontier, 6 `recall`, 2 `approach`), 0 other.
+* P7 p90 **1,983 ms** of 20: met 2.0 s by 17 ms (two over 2 s: 2.04 s and a
+  4.87 s outlier on `home_first_floor`'s `dining table`). P6 met: wheels zero
+  p99 53 ms (goal) and 31 ms (verb), the goal ended p99 156.5 ms. P5
+  (information): scan to forward zero p99 35 ms, drop to zero p99 160 ms, 0
+  contacts.
+* Criterion 2 (two valid days): P6 MET (runs 3 and 4); P7 1 of 2 (run 3
+  failed), open.
+* Records: `evaluations/jetson-perf-3136/board/lat-run4-20261201-0747/`.
 
 ### 2026-11-30, 3.136.C run 3, `dev` `d64a25ce` (VALID; P7 FAILED)
 

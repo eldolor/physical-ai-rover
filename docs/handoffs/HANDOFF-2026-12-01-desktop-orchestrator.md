@@ -77,6 +77,7 @@ centivolts.
     entry), `ready`, push, release.
   * If run 4 is valid and P6 meets its bars, P6's criterion 2 (two valid days)
     is met. P7 was 2.14 s against 2.0 s in run 3.
+  * Recorded 2026-12-01: run 4 VALID; P6 met (criterion 2 MET for P6); P7 p90 1.98 s met (one 4.87 s outlier), but run 3 failed, so P7 is 1 of 2 and stays open.
 * **On dev from the last two days:**
   * 3.256: a person's REVERSE lines up first, and autonomy backs out in legs
     (the user's decisions D1 and D2).
