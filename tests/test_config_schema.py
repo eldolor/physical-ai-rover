@@ -104,7 +104,7 @@ def test_a_the_drop_guard_cannot_be_switched_off_from_yaml(tmp_path):
     ("safety.min_distance_cm", "20"), ("safety.watchdog_timeout_s", True),
     ("safety.sensor_to_bumper_cm", float("nan")), ("drive.mode", 3),
     ("drive.bridge_url", ""), ("world.bridge_url", "  "), ("server.allowed_origins", "*"),
-    ("sim.realtime", "yes"), ("battery.reserve_speed", 30.5), ("teleop.stall_timeout_s", "15"),
+    ("sim.realtime", "yes"), ("battery.reserve_speed", [30]), ("teleop.stall_timeout_s", "15"),
     ("mode", 1), ("brain.tick_timeout_s", 0),
 ])
 def test_a_a_value_of_the_wrong_type_raises_naming_it(dotted, value, tmp_path):
@@ -263,3 +263,57 @@ def test_the_loaded_config_is_read_only():
         cfg.safety.min_distance_cm = 5        # frozen
     assert not math.isnan(cfg.safety.min_distance_cm)
     assert copy.deepcopy(dict(cfg.raw)) == _shipped()
+
+
+# --- review (3.269): an empty value is not a silent default -------------------------
+@pytest.mark.parametrize("dotted", [
+    "safety.min_distance_cm", "safety.watchdog_timeout_s", "safety.sensor_to_bumper_cm",
+    "brain.tick_timeout_s", "battery.low_v", "sim.odom_drift.left_scale",
+    "sim.sensor_noise.min_range_cm", "teleop.stall_timeout_s", "hardware.track_scrub",
+    "drive.bridge_url", "server.allowed_origins", "mode",
+])
+def test_review_a_key_left_empty_is_refused_by_name(dotted, tmp_path):
+    data = _shipped()
+    *blocks, key = dotted.split(".")
+    target = data
+    for b in blocks:
+        target = target.setdefault(b, {}) or {}
+    target[key] = None
+    with pytest.raises(schema.ConfigError, match=re.escape(f"`{dotted}`")):
+        schema.load(_write(tmp_path, data))
+
+
+def test_review_keys_whose_consumer_reads_empty_as_unset_stay_allowed():
+    cfg = schema.from_dict({"sim_map": None, "world": {"bridge_url": None},
+                            "safety": {"lidar_self_box_cm": None},
+                            "battery": {"poweroff_cmd": None, "shutdown_steps": None},
+                            "hardware": {"serial_port": None, "gimbal": None,
+                                         "depth_mount": {"height_cm": None}}})
+    assert cfg.world.bridge_url is None and cfg.safety.lidar_self_box_cm is None
+
+
+@pytest.mark.parametrize("block", ["sim", "teleop", "battery", "hardware", "safety", "world"])
+def test_review_an_empty_block_starts_the_robot_server(block, tmp_path, monkeypatch):
+    """`sim:` with nothing under it used to reach `None.get` in the factory."""
+    from fastapi.testclient import TestClient
+
+    from robot.server import create_app
+
+    monkeypatch.delenv("ROBOT_MODE", raising=False)
+    data = _shipped()
+    data[block] = None
+    cfg = schema.load(_write(tmp_path, data))
+    assert cfg.raw[block] == {}
+    with TestClient(create_app(_write(tmp_path, data))) as client:
+        assert client.get("/health").status_code == 200
+
+
+def test_review_a_whole_number_float_reserve_speed_is_accepted():
+    """battery_settings() reads it through int(), as before."""
+    assert schema.from_dict({"battery": {"reserve_speed": 30.0}}).raw["battery"]["reserve_speed"] == 30.0
+
+
+def test_review_config_is_a_regular_package():
+    import config
+
+    assert config.__file__ is not None and config.__file__.endswith("__init__.py")

@@ -119,16 +119,18 @@ class ServerConfig:
 
 _TYPED_KINDS = {
     SafetyConfig: {"min_distance_cm": NUMBER, "watchdog_timeout_s": NUMBER,
-                   "sensor_to_bumper_cm": NUMBER, "lidar_self_box_cm": ANY},
+                   "sensor_to_bumper_cm": NUMBER, "lidar_self_box_cm": ANY | NULL},
     DriveConfig: {"mode": TEXT, "bridge_url": URL},
     WorldConfig: {"mode": TEXT, "bridge_url": URL | NULL},
     ServerConfig: {"allowed_origins": TEXTS},
 }
 
 # --- the blocks still read as dicts: names and types only ----------------------
-# Every value may also be left empty in the yaml (None): each consumer treats
-# that as unset, as it did before.
-_DEPTH_MOUNT = {"height_cm": NUMBER, "pitch_deg": NUMBER, "x_cm": NUMBER, "lateral_cm": NUMBER}
+# A key left empty in the yaml (None) is refused unless its kind says `| NULL`:
+# allowed only where the consumer reads None as unset. An empty value with a
+# default would be the silent default C1 is about (review).
+_DEPTH_MOUNT = {"height_cm": NUMBER | NULL, "pitch_deg": NUMBER | NULL,
+                "x_cm": NUMBER | NULL, "lateral_cm": NUMBER | NULL}
 _PLAIN_BLOCKS = {
     "sim": {
         "realtime": BOOL,
@@ -139,18 +141,20 @@ _PLAIN_BLOCKS = {
     },
     "teleop": {"stall_timeout_s": NUMBER},
     "hardware": {
-        "serial_port": TEXT, "lidar_port": TEXT, "camera_device": TEXT | INT,
-        "command_url": TEXT, "track_scrub": NUMBER | TEXT, "gimbal": BOOL | INT | TEXT,
-        "camera_tilt_deg": NUMBER | TEXT, "depth": TEXT, "depth_mount": _DEPTH_MOUNT,
-        "depth_fps": NUMBER | TEXT, "depth_decimate": INT | TEXT, "depth_align": TEXT,
+        "serial_port": TEXT | NULL, "lidar_port": TEXT | NULL,
+        "camera_device": TEXT | INT | NULL, "command_url": TEXT | NULL,
+        "track_scrub": NUMBER | TEXT, "gimbal": BOOL | INT | TEXT | NULL,
+        "camera_tilt_deg": NUMBER | TEXT | NULL, "depth": TEXT | NULL,
+        "depth_mount": _DEPTH_MOUNT, "depth_fps": NUMBER | TEXT | NULL,
+        "depth_decimate": INT | TEXT | NULL, "depth_align": TEXT | NULL,
     },
     "battery": {"low_v": NUMBER, "reserve_v": NUMBER, "poweroff_v": NUMBER,
-                "reserve_max_s": NUMBER, "reserve_speed": INT, "shutdown_steps": LIST,
-                "poweroff_cmd": TEXT},
+                "reserve_max_s": NUMBER, "reserve_speed": NUMBER,     # int() by the ladder
+                "shutdown_steps": LIST | NULL, "poweroff_cmd": TEXT | NULL},
 }
 _TYPED_BLOCKS = {"safety": SafetyConfig, "drive": DriveConfig, "world": WorldConfig,
                  "server": ServerConfig}
-_TOP_SCALARS = {"mode": TEXT, "sim_map": TEXT}
+_TOP_SCALARS = {"mode": TEXT, "sim_map": TEXT | NULL}
 TOP_LEVEL_KEYS = frozenset({*_TOP_SCALARS, *_TYPED_BLOCKS, *_PLAIN_BLOCKS, "brain"})
 
 
@@ -184,7 +188,8 @@ def _where(path: Optional[Path]) -> str:
 
 
 def _block(data: Mapping, name: str, where: str) -> Mapping:
-    """A block's mapping; an empty block (`sim:` with nothing under it) is {}."""
+    """A block's mapping; an empty block (`sim:` with nothing under it) is {},
+    and `raw` carries it as {} too, so no consumer meets a None block."""
     got = data.get(name)
     if got is None:
         return {}
@@ -203,7 +208,7 @@ def _check_keys(given: Mapping, known, dotted: str, where: str) -> None:
 
 
 def _check_value(value, kind: _Kind, dotted: str, where: str) -> None:
-    if value is not None and not kind.ok(value):
+    if not kind.ok(value):
         raise ConfigError(f"{where}: `{dotted}` must be {kind.name}, got {value!r}")
 
 
@@ -213,7 +218,7 @@ def _check_plain(given: Mapping, spec: Mapping, dotted: str, where: str) -> None
         kind = spec[key]
         if isinstance(kind, Mapping):
             if value is None:
-                continue
+                continue                   # an empty sub-block: its consumer reads `or {}`
             if not isinstance(value, Mapping):
                 raise ConfigError(f"{where}: `{dotted}{key}` must be a mapping of keys, "
                                   f"got {value!r}")
@@ -227,9 +232,9 @@ def _typed(cls, given: Mapping, name: str, where: str):
     _check_keys(given, kinds, f"{name}.", where)
     values = {}
     for f in fields(cls):
-        if f.name not in given or given[f.name] is None:
-            continue                       # left out or left empty: the default
-        value = given[f.name]
+        if f.name not in given:
+            continue                       # left out: the default
+        value = given[f.name]              # left EMPTY is refused unless `| NULL` (review)
         _check_value(value, kinds[f.name], f"{name}.{f.name}", where)
         values[f.name] = tuple(value) if f.name == "allowed_origins" else value
     return cls(**values)
@@ -254,21 +259,24 @@ def from_dict(data: Optional[Mapping], *, path: Optional[Path] = None) -> RobotC
         raise ConfigError(f"{where}: the top level must be a mapping of keys, got {data!r}")
     _check_keys(data, TOP_LEVEL_KEYS, "", where)
     for key, kind in _TOP_SCALARS.items():
-        _check_value(data.get(key), kind, key, where)
+        if key in data:
+            _check_value(data[key], kind, key, where)
     for name, spec in _PLAIN_BLOCKS.items():
         _check_plain(_block(data, name, where), spec, f"{name}.", where)
     typed = {name: _typed(cls, _block(data, name, where), name, where)
              for name, cls in _TYPED_BLOCKS.items()}
     _check_bounds(typed["safety"], where)
     brain = _block(data, "brain", where)
-    tick = brain.get("tick_timeout_s")
-    if tick is not None and not (_is_number(tick) and tick > 0):
+    if "tick_timeout_s" in brain and not (_is_number(brain["tick_timeout_s"])
+                                          and brain["tick_timeout_s"] > 0):
         # The brain refuses it too, at its own start; the robot server reads
         # it as well, and must not start on it either.
         raise ConfigError(f"{where}: `brain.tick_timeout_s` must be a positive number, "
-                          f"got {tick!r}")
+                          f"got {brain['tick_timeout_s']!r}")
     top = {k: data[k] for k in _TOP_SCALARS if data.get(k) is not None}
-    return RobotConfig(raw=MappingProxyType(dict(data)), path=path, brain=MappingProxyType(dict(brain)),
+    blocks = {*_PLAIN_BLOCKS, *_TYPED_BLOCKS, "brain"}
+    raw = {k: ({} if k in blocks and v is None else v) for k, v in data.items()}
+    return RobotConfig(raw=MappingProxyType(raw), path=path, brain=MappingProxyType(dict(brain)),
                        **top, **typed)
 
 
