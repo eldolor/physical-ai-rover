@@ -241,12 +241,17 @@ def sigterm_run(http, body_url: str, env: dict, sign: float = 1.0,
         while time.monotonic() < driving_until:
             time.sleep(0.1)
             http.post(f"{url}/wheels", json=cmd, headers=hdr, timeout=2.0)
+        # Only what is new from here on is read in the window (review: the
+        # whole log, parsed 100 times a second, loaded the host being timed).
+        prior = http.get(f"{body_url}/board/setpoints", timeout=2.0).json()
+        last_seq = prior[-1]["seq"] if prior else 0
         t0 = time.monotonic()
         os.kill(proc.pid, signal.SIGTERM)
         zero = None
-        log = []
+        log = prior[-1:]
         while time.monotonic() - t0 < SIGTERM_WAIT_S:
-            log = http.get(f"{body_url}/board/setpoints", timeout=2.0).json()
+            log = prior[-1:] + http.get(f"{body_url}/board/setpoints",
+                                        params={"after": last_seq}, timeout=2.0).json()
             zero = next((e for e in log if e["t"] > t0 and e["left"] == 0 and e["right"] == 0),
                         None)
             if zero is not None:
@@ -308,8 +313,11 @@ def sigterm_drill(runs: int = 20, log_path: str = None, sim_map: str = "starter_
                    "WORLD_MODE": "none", "SIM_BODY_URL": body_url,
                    "SIM_SENSORS_URL": sensor_url}
             for i in range(runs):
-                rec = sigterm_run(http, body_url, env, sign=1.0 if i % 2 == 0 else -1.0,
-                                  launcher=launcher)
+                try:
+                    rec = sigterm_run(http, body_url, env, sign=1.0 if i % 2 == 0 else -1.0,
+                                      launcher=launcher)
+                except Exception as e:  # noqa: BLE001 -- one run's failure is a record
+                    rec = {"valid": False, "reason": repr(e)}
                 rec["run"] = i + 1
                 results.append(rec)
                 logger.warning(f"sigterm drill run {i + 1}/{runs}: {rec}")

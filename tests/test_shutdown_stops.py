@@ -175,6 +175,10 @@ def test_the_stop_does_not_wait_for_a_verb_holding_the_motion_lock(monkeypatch):
 
     monkeypatch.setattr(robot, "verb_plan", lambda *a, **kw: None, raising=False)
     monkeypatch.setattr(robot, "look_left", long_verb, raising=False)
+    # close() only once the verb is done writing (review: a close under a
+    # running verb let its next write land on a closed, or reused, fd).
+    monkeypatch.setattr(robot, "close", lambda: ended.setdefault(
+        "verb_done_at_close", "by_stop" in ended), raising=False)
     reply = {}
 
     async def lifespan_around_a_verb():
@@ -190,6 +194,7 @@ def test_the_stop_does_not_wait_for_a_verb_holding_the_motion_lock(monkeypatch):
 
     asyncio.run(lifespan_around_a_verb())
     assert ended.get("by_stop") is True, ended
+    assert ended.get("verb_done_at_close") is True, ended
     assert reply["shutdown_s"] < 2.0, reply
     assert ended["after_s"] < 4.0, ended
     assert reply["r"]["executed"] is True, reply
@@ -254,11 +259,14 @@ def test_a_sigterm_stops_the_wheels_at_once_and_reaches_uvicorns_handler(
         out["wheels"] = _wheels(robot)
         out["seen"] = list(seen)
         out["battery"] = client.get("/battery").json()["ladder"]["request"]
+        out["why"] = client.get("/health").json().get("last_stop_reason")
 
     _run_lifespan(app, body)
     assert out["stopped"] and out["wheels"] == (0.0, 0.0), out
     assert out["seen"] == [signal.SIGTERM], out          # uvicorn's handler still ran
     assert out["battery"]["by"] == server.DRIVER_SHUTDOWN, out
+    # Named as the server's, not "server-shutdown pressed Stop".
+    assert "shutting down" in out["why"]["detail"], out["why"]
     # Put back as found once the lifespan ends.
     assert signal.getsignal(signal.SIGTERM) is handle_exit
     assert signal.getsignal(signal.SIGINT) is handle_exit

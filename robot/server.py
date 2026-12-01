@@ -379,6 +379,8 @@ POWEROFF_NOTICE_S = 3.0
 SHUTDOWN_SIGNALS = (signal.SIGTERM, signal.SIGINT)
 DRIVER_SHUTDOWN = "server-shutdown"
 SIGNAL_STOP_WAIT_S = 1.0
+# ...and how long it waits for a running verb or battery poll before close().
+SHUTDOWN_DRAIN_S = 1.0
 # The refusals a power-off level answers with (3.137): the brain ends its
 # mission on the first two; the third holds it for a reading at rest. 3.170's
 # never reaches the brain.
@@ -1566,7 +1568,14 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
         Each step is guarded: a stop that raises still closes the body, and
         neither failing keeps the loops from being cancelled after it.
         `close()` is optional on the contract (only bodies with devices have
-        one); under `drive: ros` it is the wrapped body's."""
+        one); under `drive: ros` it is the wrapped body's.
+
+        Before `close()` (review): nothing may still write to the body. A
+        verb still running ends on the stop and is waited for, at most
+        SHUTDOWN_DRAIN_S (uvicorn has drained its requests by now; an app
+        stopped in process may not have); a battery poll in its thread is
+        waited for by taking `battery_lock`, which is then kept, so no poll
+        (whose CHECK writes a stop) runs against a closed body."""
         try:
             robot.stop()
             logger.info("shutdown: the wheels commanded to stop")
@@ -1577,6 +1586,14 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
         close = getattr(body, "close", None)
         if close is None:
             return
+        deadline = time.monotonic() + SHUTDOWN_DRAIN_S
+        while ((state["verbs_running"] or batt["body_verbs"])
+               and time.monotonic() < deadline):
+            time.sleep(0.01)
+        if not battery_lock.acquire(timeout=max(0.0, deadline - time.monotonic())):
+            logger.warning("shutdown: a battery poll still running at close")
+        if state["verbs_running"] or batt["body_verbs"]:
+            logger.warning("shutdown: a verb still running at close")
         try:
             close()
         except Exception:  # noqa: BLE001 -- shutdown goes on
@@ -1588,8 +1605,9 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
         (unless a person's shutdown set it), so every person's move after it
         answers `shutting_down` and ROS's wheel posts are held at zero; then
         the `/stop` route's own function as a person's Stop, which latches
-        autonomy (the brain is refused by name), ends a nav2 goal and the
-        tilt back-off, and calls `robot.stop()`. A stop is never refused.
+        autonomy (the brain is refused by name), starts ending a nav2 goal
+        (on its own thread, not waited for), ends the tilt back-off, and calls
+        `robot.stop()`. A stop is never refused.
         Guarded: a stop that raises is logged, and the server goes down as
         uvicorn takes it (its handler was called already)."""
         try:
@@ -1597,6 +1615,12 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
                 if batt["requested"] is None:
                     batt["requested"] = {"by": DRIVER_SHUTDOWN, "at": time.monotonic()}
             stop(x_driver=DRIVER_SHUTDOWN)
+            # Why it stopped, as /health says it: the server, not a person's
+            # press (the Stop's own record reads "... pressed Stop"; review).
+            why = state["last_stop_reason"]
+            if why and why.get("driver") == DRIVER_SHUTDOWN:
+                state["last_stop_reason"] = {
+                    **why, "detail": f"the robot server is shutting down (signal {signum})"}
             logger.warning(f"shutdown: signal {signum} -- the wheels commanded to stop; "
                            "every move is refused from here (shutting_down)")
         except Exception:  # noqa: BLE001 -- the lifespan's stop, then the heartbeat

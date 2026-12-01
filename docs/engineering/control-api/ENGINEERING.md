@@ -176,7 +176,9 @@ the signal over 20 runs at `2c3bcf11`.
   * A thread started at start-up waits on the Event and runs `signal_stop()`. That is 3.170's
     shutdown minus the power-off: `batt["requested"]` (by `DRIVER_SHUTDOWN`,
     `server-shutdown`, unless a person's shutdown set it), then the `/stop` route's function
-    as a person's Stop.
+    as a person's Stop. Its `last_stop_reason` keeps `person_stop` with that driver; the
+    detail reads `the robot server is shutting down (signal N)`. A nav2 goal's end is
+    started on its own thread and not waited for.
   * It runs on a thread because the handler runs on the event-loop thread, which may hold
     `goal_gen_lock`, the body's write lock or threading's own lock.
 * **Why at the signal.** uvicorn reaches the lifespan's shutdown only after its 0.1 s tick
@@ -190,7 +192,10 @@ the signal over 20 runs at `2c3bcf11`.
      flight.
   2. `shutdown_stop()` calls `robot.stop()`, then `close()`, each guarded. The `close()` is
      the body's own, or under `drive: ros` the wrapped body's (`robot.inner`); a body with
-     none is only stopped.
+     none is only stopped. Before `close()`, nothing may still write to the body: a running
+     verb (`verbs_running`, `body_verbs`; it ends on the stop) is waited for, and a battery
+     poll in its thread is waited for by taking `battery_lock`, which is then kept. Both
+     waits share `SHUTDOWN_DRAIN_S` (1 s). Each is logged if it runs out.
   3. Then the loops are cancelled.
 
   So a shutdown that arrives without a signal still stops. Neither call takes `motion_lock`,
@@ -347,6 +352,13 @@ path to this server except `/brain`, `/brain/...`, `/vision` and
 `tests/test_ui.py`.
 
 ## Known gaps
+
+- **3.268: a nav2 goal may outlive a robot server's restart.** The signal's Stop starts the
+  goal's end on a daemon thread that nobody waits for, and a shutdown with no signal only
+  stops the body. Before 3.268 no cancel was attempted at all.
+- **3.268: a person's Shut down inside a signal's 100-200 ms exit window answers
+  `started: false`.** `batt["requested"]` is already the signal's, and the server is exiting,
+  so no power-off is started.
 
 - **CORS omits `DELETE` and `PUT`**, so a cross-origin browser cannot cancel
   a goal with `DELETE /world/goal`, nor call `DELETE /world/keepout`,
