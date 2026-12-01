@@ -116,7 +116,8 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response
 from pydantic import BaseModel, Field, model_validator
 
-from robot.factory import get_robot, load_config
+from config.schema import load as load_robot_config
+from robot.factory import get_robot, robot_mode
 from robot.identity import configure_logging, log_identity
 from robot.battery_ladder import CHECK, CLEAR, POWEROFF, RESERVE, BatteryLadder
 from robot.interface import (
@@ -572,25 +573,29 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
     # a way that makes you wonder which build you are looking at.
     configure_logging()                # PLAN 3.45: PICAR_LOG_LEVEL, unset = unchanged
     ident = log_identity("vision-picar robot server", config_path)
-    config = load_config(config_path) if config_path else load_config()
-    watchdog_timeout = config.get("safety", {}).get("watchdog_timeout_s", 1.0)
-    trip_after_s = TRIP_FRACTION * float(config.get("brain", {}).get("tick_timeout_s", 30.0))
-    min_distance = config.get("safety", {}).get("min_distance_cm", 20.0)
-    sensor_to_bumper = config.get("safety", {}).get("sensor_to_bumper_cm", 0.0)
+    # Y2 (3.269): read once and checked by config/schema.py, which owns every
+    # default read here; an unknown key or an out-of-range safety number
+    # refuses the start. `config` stays the dict the battery ladder reads.
+    cfg = load_robot_config(config_path)
+    config = dict(cfg.raw)
+    watchdog_timeout = cfg.safety.watchdog_timeout_s
+    trip_after_s = TRIP_FRACTION * float(cfg.brain_tick_timeout_s)
+    min_distance = cfg.safety.min_distance_cm
+    sensor_to_bumper = cfg.safety.sensor_to_bumper_cm
     # 3.218: the part of the car its own lidar sees (the Rover's mast),
     # measured on the car; unset everywhere else. Validated at start.
     # An empty variable switches a yaml box off (review).
     self_box_cm = os.environ.get("ROBOT_LIDAR_SELF_BOX_CM")
     if self_box_cm is None:
-        self_box_cm = config.get("safety", {}).get("lidar_self_box_cm")
+        self_box_cm = cfg.safety.lidar_self_box_cm
     # Same resolution get_robot() uses internally -- reported in /health so
     # a client can tell "wrong deployment" (e.g. Robot view's "drive via
     # brain" pointed at a mode: sim server) apart from "not reachable at
     # all", which a bare connectivity check can't distinguish.
-    mode = os.environ.get("ROBOT_MODE") or config.get("mode", "sim")
+    mode = robot_mode(cfg)
     refuse_open_hardware(mode)          # Y19 S2: before any backend is built
 
-    robot = get_robot(config_path) if config_path else get_robot()
+    robot = get_robot(cfg)
     # The WORLD model -- the map and the robot's pose on it (N1). Its own
     # abstraction, because a map is world state and RobotInterface holds
     # body state only (CLAUDE.md section 2). `none` by default, in which
@@ -599,8 +604,7 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
     # The robot is handed over opaquely: only world/factory.py looks
     # inside it, and only in its sim branch, where the map and the body
     # have to be two views of ONE GridWorld.
-    world_model = get_world(config_path, robot=robot) if config_path \
-        else get_world(robot=robot)
+    world_model = get_world(cfg, robot=robot)
     safety = SafetyController(robot, min_distance_cm=min_distance,
                               sensor_to_bumper_cm=sensor_to_bumper, self_box_cm=self_box_cm)
     # R4: under `drive: ros` every verb is velocities through the ROS
@@ -1605,7 +1609,7 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
     # service/vision_analyze/app.py's CORS handling: permissive origins by
     # default, with require_secret() as the actual access control once this
     # is reachable from the public internet, not CORS.
-    allowed_origins = config.get("server", {}).get("allowed_origins", ["*"])
+    allowed_origins = list(cfg.server.allowed_origins)
     app.add_middleware(
         CORSMiddleware,
         allow_origins=allowed_origins,

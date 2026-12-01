@@ -19,7 +19,8 @@ the same commit that changes it.
 | File | What it holds |
 |---|---|
 | `robot/interface.py` | `RobotInterface` (ABC), the honest defaults (`unusable_grid()`, `unusable_odometry()`, `unusable_wheels()`, `unusable_scan()`), zone statuses, `NO_SENSOR_CM`, the driver-rank table used by [safety](../../safety/ARCHITECTURE.md) (`DRIVER_PRIORITY`, `driver_priority()`, `Preempted`), and `carry_out_verb()`, the one loop every guarded or unguarded plan-based verb runs through |
-| `robot/factory.py` | `get_robot()`: picks the backend (`_backend()`), builds the simulated house (`_sim_world()`), and wraps it for ROS drive if asked (`_with_drive()`) |
+| `config/schema.py` | 3.269 (Y2): the one loader of `config/robot.yaml`. `load(path, brain=False)` / `from_dict()` return a frozen `RobotConfig`: typed `safety`, `drive`, `world`, `server` blocks and `mode`, whose defaults are defined there only; the dict-read blocks (`sim`, `teleop`, `hardware`, `battery`, `sim_map`) checked for key names and value types, their defaults left in their one consumer; `raw`, the file as read (read-only). An unknown key at any level, a value of the wrong type, `safety.min_distance_cm` outside [5, 100] or `safety.watchdog_timeout_s` outside (0, 5] raise `ConfigError` (a `ValueError`) naming the dotted key. `brain=True` hands the `brain:` block to `load_brain_config()` (never in the robot server: no `control` module loads there); without it only `brain.tick_timeout_s` is read (`BRAIN_TICK_TIMEOUT_S`, pinned equal to the brain's default). A leaf: yaml and the standard library. `python -m config.schema [path]` checks a file, the brain block included |
+| `robot/factory.py` | `get_robot()`: picks the backend (`_backend()`), builds the simulated house (`_sim_world()`), and wraps it for ROS drive if asked (`_with_drive()`). Takes a path or a loaded `RobotConfig` (the robot server loads once); `load_config()` returns the schema-checked dict; a dict handed to `_backend()` is checked too; `robot_mode()` is the one `ROBOT_MODE`-over-yaml resolution, also `/health`'s `mode` |
 | `sim/mock_robot.py` | `MockRobot`: the sim body. Wheel velocities integrated by `step()` with exact differential-drive kinematics, sub-stepped against the grid world's collision. Camera via `sim/renderer.py`, an 8-column depth grid, a 360-beam scan from the lidar's mount point |
 | `control/remote_robot.py` | `RemoteRobot`: the contract over `robot/server.py`'s HTTP API, sending `x-driver` (default `brain`) and `x-app-secret`. `RobotTransportError` for "nobody heard it"; its subclass `RobotUnreachable` (3.208) for "no answer came back", counted in its `LinkHealth` |
 | `sim/replay_robot.py` | `ReplayRobot`: a directory of images, one frame per movement verb; `loop=True` wraps at the end. Open loop. Not selectable from the factory; constructed directly, by `tests/demo_replay_mission.py` and the tests |
@@ -247,6 +248,8 @@ budgets both. `RemoteRobot` never retries a request.
 ## Parameters and configuration
 
 ### Selection (read by `robot/factory.py`)
+
+Every key below is checked by `config/schema.py` before it is read (3.269): a key the schema does not list, at any level, refuses the start by name.
 
 | Key / variable | Default | Effect |
 |---|---|---|

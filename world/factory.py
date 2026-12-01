@@ -27,20 +27,18 @@ Backends, as they arrive:
 import os
 from pathlib import Path
 
-import yaml
-
+from config.schema import DEFAULT_PATH as _DEFAULT_CONFIG
+from config.schema import RobotConfig, load
 from world.interface import NullWorld, WorldInterface
-
-_DEFAULT_CONFIG = Path(__file__).resolve().parent.parent / "config" / "robot.yaml"
 
 
 def load_config(config_path: str | Path = _DEFAULT_CONFIG) -> dict:
-    with open(config_path) as f:
-        return yaml.safe_load(f)
+    """config/robot.yaml as a dict, checked by config/schema.py (Y2, 3.269)."""
+    return dict(load(config_path).raw)
 
 
 def get_world(
-    config_path: str | Path = _DEFAULT_CONFIG,
+    config_path: str | Path | RobotConfig = _DEFAULT_CONFIG,
     robot=None,
 ) -> WorldInterface:
     """Pick the world backend.
@@ -59,11 +57,11 @@ def get_world(
     against a layout it is not standing in -- and it would look right,
     because both houses have the same walls.
     """
-    config = load_config(config_path)
+    cfg = config_path if isinstance(config_path, RobotConfig) else load(config_path)
     # WORLD_MODE overrides the yaml, the same pattern ROBOT_MODE already
     # uses in robot/factory.py and for the same reason: one generic image,
     # per-environment mode from the task's env vars.
-    mode = os.environ.get("WORLD_MODE") or (config.get("world") or {}).get("mode", "none")
+    mode = os.environ.get("WORLD_MODE") or cfg.world.mode
 
     if mode == "none":
         return NullWorld()
@@ -118,9 +116,8 @@ def get_world(
         # yaml, so moving it sent verbs to one bridge and pose, map and goals
         # to whatever answered on 8090.
         url = (os.environ.get("ROS_BRIDGE_URL")
-               or (config.get("world") or {}).get("bridge_url")
-               or (config.get("drive") or {}).get("bridge_url")
-               or "http://127.0.0.1:8090")
+               or cfg.world.bridge_url
+               or cfg.drive.bridge_url)
         return RosWorld(url, secret=os.environ.get("APP_SHARED_SECRET", ""), truth=truth)
 
     raise ValueError(f"Unknown world mode in config: {mode!r}")

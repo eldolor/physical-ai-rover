@@ -12,16 +12,29 @@ Phase 11 hardware swap-in a config change instead of a code change.
 import functools
 import math
 import os
-import yaml
 from pathlib import Path
-from robot.interface import RobotInterface
 
-_DEFAULT_CONFIG = Path(__file__).resolve().parent.parent / "config" / "robot.yaml"
+from config.schema import DEFAULT_PATH as _DEFAULT_CONFIG
+from config.schema import RobotConfig, from_dict, load
+from robot.interface import RobotInterface
 
 
 def load_config(config_path: str | Path = _DEFAULT_CONFIG) -> dict:
-    with open(config_path) as f:
-        return yaml.safe_load(f)
+    """config/robot.yaml as a dict, checked by config/schema.py first (Y2,
+    3.269): an unknown key or an out-of-range safety number raises here."""
+    return dict(load(config_path).raw)
+
+
+def _checked(config) -> RobotConfig:
+    """A loaded RobotConfig as it is; a dict (a test's, or load_config()'s)
+    checked by the schema."""
+    return config if isinstance(config, RobotConfig) else from_dict(config)
+
+
+def robot_mode(config) -> str:
+    """The body's mode: ROBOT_MODE over the yaml's `mode` (whose default is
+    the schema's). The robot server reports the same resolution in /health."""
+    return os.environ.get("ROBOT_MODE") or _checked(config).mode
 
 
 def _lidar(config: dict):
@@ -171,24 +184,25 @@ def _camera_tilt(config: dict):
                          f"got {raw!r}") from None
 
 
-def get_robot(config_path: str | Path = _DEFAULT_CONFIG) -> RobotInterface:
-    config = load_config(config_path)
-    return _with_drive(_backend(config), config)
+def get_robot(config_path: str | Path | RobotConfig = _DEFAULT_CONFIG) -> RobotInterface:
+    """The body. `config_path` may be an already-loaded RobotConfig, so the
+    robot server reads the file once (Y2)."""
+    cfg = config_path if isinstance(config_path, RobotConfig) else load(config_path)
+    return _with_drive(_backend(cfg), cfg)
 
 
-def _with_drive(robot: RobotInterface, config: dict) -> RobotInterface:
+def _with_drive(robot: RobotInterface, cfg: RobotConfig) -> RobotInterface:
     """R4 (PLAN-ros-alignment.md 3.13): under `drive: ros` every verb is
     executed as velocities through the ROS container, which becomes the one
     writer to the wheels. `direct` (the default) leaves the backend as it is.
     ROBOT_DRIVE overrides the yaml, as ROBOT_MODE does."""
-    drive = config.get("drive") or {}
-    mode = os.environ.get("ROBOT_DRIVE") or drive.get("mode", "direct")
+    mode = os.environ.get("ROBOT_DRIVE") or cfg.drive.mode
     if mode == "direct":
         return robot
     if mode == "ros":
         from robot.ros_drive import RosDriveRobot
 
-        url = os.environ.get("ROS_BRIDGE_URL") or drive.get("bridge_url", "http://127.0.0.1:8090")
+        url = os.environ.get("ROS_BRIDGE_URL") or cfg.drive.bridge_url
         return RosDriveRobot(robot, url, secret=os.environ.get("APP_SHARED_SECRET", ""))
     raise ValueError(f"Unknown drive mode in config: {mode!r} (direct | ros)")
 
@@ -241,14 +255,16 @@ def _sim_world(config: dict):
     return world
 
 
-def _backend(config: dict) -> RobotInterface:
+def _backend(config) -> RobotInterface:
     # ROBOT_MODE overrides the yaml, the same pattern control/brain_config.py
     # already uses for ROBOT_URL/VISION_URL: a deployed image stays generic
     # (one ECR image, per-environment mode from the ECS task's env vars)
     # instead of needing a config/robot.yaml baked per deployment target --
     # see cloudformation/teleop-robot.yaml. Unset by default, so local dev
     # and the test suite are unaffected.
-    mode = os.environ.get("ROBOT_MODE") or config.get("mode", "sim")
+    cfg = _checked(config)
+    mode = robot_mode(cfg)
+    config = dict(cfg.raw)          # the blocks still read as dicts below, checked
 
     if mode == "sim":
         from sim.mock_robot import MockRobot

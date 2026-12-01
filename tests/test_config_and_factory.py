@@ -260,3 +260,66 @@ def test_the_shipped_yaml_names_a_real_map():
 
     shipped = yaml.safe_load(open("config/robot.yaml"))["sim_map"]
     build_world(shipped)          # raises on an unknown map name
+
+
+# ---------------------------------------------------------------------------
+# Y2 (3.269): every factory reads config/schema.py's checked config, so a
+# typo outside the brain block is refused too, by whichever entry point loads
+# the file first (tests/test_config_schema.py has the block-by-block cases).
+
+@pytest.mark.parametrize("body,key", [
+    ("mode: sim\nsim:\n  realtme: true\n", "sim.realtme"),
+    ("mode: sim\ndrive:\n  mdoe: ros\n", "drive.mdoe"),
+    ("mode: sim\nsafety:\n  min_distanse_cm: 2\n", "safety.min_distanse_cm"),
+])
+def test_get_robot_refuses_a_misspelled_key(tmp_path, monkeypatch, body, key):
+    from robot.factory import get_robot
+
+    monkeypatch.delenv("ROBOT_MODE", raising=False)
+    with pytest.raises(ValueError, match=key.replace(".", r"\.")):
+        get_robot(write(tmp_path, body))
+
+
+@pytest.mark.parametrize("body,key", [
+    ("world:\n  mode: sim\n  bridge: http://x\n", "world.bridge"),
+    ("mode: sim\nworlds:\n  mode: sim\n", "worlds"),
+])
+def test_get_world_refuses_a_misspelled_key(tmp_path, monkeypatch, body, key):
+    from world.factory import get_world
+
+    monkeypatch.delenv("WORLD_MODE", raising=False)
+    with pytest.raises(ValueError, match=key.replace(".", r"\.")):
+        get_world(write(tmp_path, body))
+
+
+def test_the_body_servers_loader_is_checked_too(tmp_path):
+    """sim/body_server.py builds the fake board's body from
+    robot.factory.load_config(), which now goes through the schema."""
+    from robot.factory import load_config
+
+    with pytest.raises(ValueError, match=r"sim\.odom_drift\.left_scal"):
+        load_config(write(tmp_path, "mode: sim\nsim:\n  odom_drift:\n    left_scal: 1.0\n"))
+    assert load_config(write(tmp_path, "mode: sim\n")) == {"mode": "sim"}
+
+
+def test_the_factories_take_one_loaded_config(tmp_path, monkeypatch):
+    """The robot server reads the file once and hands the same RobotConfig
+    to both factories."""
+    from config.schema import load
+    from robot.factory import get_robot
+    from world.factory import get_world
+
+    for var in ("ROBOT_MODE", "WORLD_MODE", "SIM_MAP", "ROBOT_DRIVE"):
+        monkeypatch.delenv(var, raising=False)
+    cfg = load(write(tmp_path, "mode: sim\nsim_map: scaled_house\nworld:\n  mode: sim\n"))
+    robot = get_robot(cfg)
+    assert robot.world.map_name == "scaled_house"
+    assert type(get_world(cfg, robot=robot)).__name__ == "MockWorld"
+
+
+def test_a_test_dict_handed_to_the_backend_is_checked(monkeypatch):
+    from robot.factory import _backend
+
+    monkeypatch.delenv("ROBOT_MODE", raising=False)
+    with pytest.raises(ValueError, match=r"teleop\.stall_timeout"):
+        _backend({"mode": "teleop", "teleop": {"stall_timeout": 3}})
