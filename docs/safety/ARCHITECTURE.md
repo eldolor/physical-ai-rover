@@ -245,19 +245,29 @@ already applied ahead. On the car it means: no reversing until its rear
 sensing gives a usable scan. The lidar driver is built; its checks on the
 real D500 are not yet met (3.42 criterion 7). A body that moves nothing (a recorded walk), or whose motion
 is a person who can see (a phone walk), keeps reversing, because its
-reverse cannot hit anything the robot is responsible for. Turns stay
-allowed blind.
+reverse cannot hit anything the robot is responsible for. Turns were
+allowed blind until 3.274 (below).
 
-**Rejected:** refusing turns too when nothing can see. On the car today
-that leaves a robot that cannot move at all once forward is also blind, and
-a robot pinned against something must always be able to turn away.
+**Rejected, then reversed (3.274, 2026-12-01):** refusing turns too when
+nothing can see. The argument was that a robot pinned against something
+must always be able to turn away. 3.271 measured what it cost: with the scan
+dropped mid-pivot the chassis touched on 518 of 600 runs, from 0.1 s blind,
+because the scan is the only sensor that sees the ring a pivot sweeps. 3.274
+measured the other side: of the starts pinned within 3 cm, as many turn away
+once the scan is back (91 of 100) as with it never lost. So the freedom
+blind turns bought was only the blind interval itself, which a robot that
+cannot drive straight blind spends still anyway. A body that carries a lidar
+(`scan_expected()`) now refuses every turn while its scan is unusable; a
+phone walk or a replay, which has none, still turns.
 **Rejected:** keeping blind reverse, the behaviour until this decision. It
 backs the robot into whatever it cannot see; the rear is exactly where a
 forward-facing robot has the least idea what is there.
 
 **Trade-off accepted:** until rear sensing works on the car, it cannot back
 out of a dead end, and a guarded move that overshoots forward cannot correct
-itself backwards; it stops where it is. A person may still turn it.
+itself backwards; it stops where it is. Since 3.274 a car whose lidar is out
+does not turn either, a person's D-pad included: it is moved by hand until
+the scan is back.
 
 ### The robot's own parts seen by its lidar are not obstacles ahead, and hide what is behind (3.218)
 
@@ -323,7 +333,7 @@ same REVERSE with every vet and the same bar at its end (20 cm, or the
 creep's 3 cm). A leg may line up for less room than the first (4 cm above
 the bar rather than 10). Every turn a line-up chooses keeps the outline,
 less the same 2 cm tolerance, on covered floor at every degree it passes
-(unchosen turns stay allowed blind, as above): without that a leg's turn
+(unchosen turns are judged by the pivot guard, as above): without that a leg's turn
 swung a corner 3 cm outside floor the body had covered. The legs share one
 verb's time (7 s), so the brain's request still ends inside its 10 s; a
 later leg refused ends the escape with what was won. Nothing unseen
@@ -362,8 +372,8 @@ whatever the camera sees. Before it, forward was refused only when the
 camera ALSO faced away, so with the lidar SIGSTOPped and the camera ahead the
 board drove 101-105 cm on the depth cone alone: the cone cannot see the
 chassis' corners, nor what lies under its view. A stopped move does not
-restart when the scan returns; only a new command drives. Turns stay
-allowed, for the reason above.
+restart when the scan returns; only a new command drives. Turns stopped
+too in 3.274, for the reason above.
 
 **Trade-off accepted:** a lidar that drops out for a moment stops the robot
 for that moment, and a mission's FORWARD in it is refused.

@@ -168,6 +168,9 @@ def check_robot(url: str, secret=None, timeout=DEFAULT_TIMEOUT_S) -> dict:
             # 3.218: the lidar's self box (the car's own mast). Description:
             # a measured property of the car, not of this release.
             "lidar_self_box_cm": body.get("lidar_self_box_cm"),
+            # 3.274: whether the body carries a lidar. Description: a fact of
+            # the body (a phone has none), never a release fault.
+            "scan_expected": body.get("scan_expected"),
             # 3.137: the battery ladder's level and power-off steps.
             # Description, for the board's reason: a flat pack is the car's.
             "battery": body.get("battery"),

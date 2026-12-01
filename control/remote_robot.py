@@ -185,6 +185,7 @@ class RemoteRobot(RobotInterface):
         # 3.208: what this client's requests got back; RemoteWorld shares it
         # when the world is served by the same robot server.
         self.link = LinkHealth()
+        self._scan_expected: Optional[bool] = None    # 3.274: the server's, once read
 
     # ---------- driving ----------
 
@@ -304,6 +305,25 @@ class RemoteRobot(RobotInterface):
             logger.warning("lidar self box unreadable (%s): the brain's safety check "
                            "runs without one this mission", e)
             return None
+
+    def scan_expected(self) -> bool:
+        """3.274 (Y1C): the robot server's body's answer (its /health's
+        `scan_expected`), so the brain's own controller refuses a blind turn
+        exactly when the server would. True when it cannot be read or the
+        server does not say (an older one): the brain's controller then
+        refuses more, never less. A read answer is kept (a body does not
+        change while its server runs); a failed one is asked again."""
+        if self._scan_expected is not None:
+            return self._scan_expected
+        try:
+            said = self._request("GET", "/health").get("scan_expected")
+        except Exception as e:  # noqa: BLE001 -- unreadable: expected, the conservative answer
+            logger.info("scan_expected unreadable (%s): the brain treats the body as having a lidar", e)
+            return True
+        if isinstance(said, bool):
+            self._scan_expected = said
+            return said
+        return True
 
     # ---------- camera pan ----------
 

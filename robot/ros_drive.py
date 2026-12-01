@@ -486,6 +486,11 @@ class RosDriveRobot(RobotInterface):
     def get_scan(self, max_range_m=None) -> dict:
         return self.inner.get_scan(max_range_m=max_range_m)
 
+    def scan_expected(self) -> bool:
+        """3.274: the wrapped body's answer (it is the body)."""
+        from robot.interface import scan_expected_of
+        return scan_expected_of(self.inner)
+
     def __getattr__(self, name):
         # Backend extras (MockRobot.world, the sim's truth) stay reachable
         # for the routes that are allowed to know about them.

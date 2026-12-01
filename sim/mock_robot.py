@@ -1302,6 +1302,10 @@ class MockRobot(RobotInterface):
                 "origin_x_cm": DROP_ORIGIN_X_CM, "near_cm": DROP_NEAR_CM, "far_cm": DROP_FAR_CM,
                 "zones": zones}
 
+    def scan_expected(self) -> bool:
+        """3.274: the simulator casts a scan every call -- a lidar body."""
+        return True
+
     def get_scan(self, max_range_m: Optional[float] = None) -> dict:
         """A 360-degree scan cast from the robot's own position -- R2.
 

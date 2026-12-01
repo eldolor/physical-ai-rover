@@ -131,13 +131,25 @@ def test_cases_reach_the_search():
     assert min(kinds.values()) >= 50, kinds
 
 
+class _NoLidarBody(Body):
+    def scan_expected(self):
+        return False
+
+
 def test_no_scan_and_no_turn_unchanged():
-    body = Body([None] * 360, 0.0)
+    """The frozen reference's no-scan answer is now a body WITHOUT a lidar's
+    (3.274): one that expects a scan is refused a blind turn instead."""
+    body = _NoLidarBody([None] * 360, 0.0)
     for cls in (ReferenceSafety, SafetyController):
         s = cls(body)
         assert s.pivot_scale(0.0, scan_of([0.1] * 360)) == (1.0, None)
         assert s.pivot_scale(1.0, {"usable": False}) == (1.0, None)
         assert s.pivot_blocked(1.0, scan_of([None] * 360)) is None
+    lidar = SafetyController(Body([None] * 360, 0.0))
+    assert lidar.pivot_scale(0.0, {"usable": False}) == (1.0, None)
+    assert lidar.pivot_scale(1.0, {"usable": False}) == (0.0, "turn left clamped: scan_unusable")
+    assert lidar.pivot_blocked(-1.0, {"usable": False}) == "turn right clamped: scan_unusable"
+    assert lidar.pivot_blocked(1.0, scan_of([None] * 360)) is None      # usable, empty: as before
 
 
 # Planted bugs in the one-pass rows (3.141.E): each must be caught.

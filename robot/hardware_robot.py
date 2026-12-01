@@ -1049,6 +1049,12 @@ class HardwareRobot(RobotInterface):
             merged.pop("drop", None)
         return merged
 
+    def scan_expected(self) -> bool:
+        """3.274: True always. The Rover carries a D500; a car started with
+        no lidar driver (`ROBOT_LIDAR` unset) has a lidar that is out, not
+        none, and must not pivot unvetted."""
+        return True
+
     def get_scan(self, max_range_m=None) -> dict:
         if self.lidar is not None:
             return self.lidar.get_scan(max_range_m=max_range_m)

@@ -442,6 +442,19 @@ def unusable_scan() -> dict:
             "range_min_m": None, "range_max_m": None, "ranges_m": None}
 
 
+def scan_expected_of(robot) -> bool:
+    """`robot.scan_expected()` (3.274), failing closed: True for a body that
+    lacks the method (a duck-typed double that is not a `RobotInterface`)
+    or whose answer cannot be read. Only an explicit False is False."""
+    ask = getattr(robot, "scan_expected", None)
+    if not callable(ask):
+        return True
+    try:
+        return ask() is not False
+    except Exception:  # noqa: BLE001 -- a body that cannot say is treated as having a lidar
+        return True
+
+
 class RobotInterface(ABC):
     @abstractmethod
     def drive_forward(self, speed: int, duration: float) -> dict: ...
@@ -763,3 +776,22 @@ class RobotInterface(ABC):
         **Not abstract** -- `unusable_scan()` for a backend with no lidar.
         """
         return unusable_scan()
+
+    def scan_expected(self) -> bool:
+        """Whether this body carries a lidar -- 3.274 (Y1C). Y7 moves it
+        into `BodyDescription` under the same name.
+
+        True: an unusable `get_scan()` is a sensor that is OUT, not one that
+        is absent, and the safety layer refuses every non-zero turn until it
+        is back (`turn ... clamped: scan_unusable`; 3.271 measured contact on
+        518 of 600 pivots whose scan dropped mid-turn). False: the body has
+        no lidar (a phone, a replay) and its turns keep the pre-3.19 rule.
+
+        **The default is True because it fails closed.** A body with a lidar
+        wrongly defaulted False pivots blind whenever its scan drops; a body
+        with none wrongly defaulted True loses only turns nothing could vet
+        -- with wheels and no scan it is already refused straight moves
+        (3.144). Every shipped backend states its value explicitly
+        (`tests/test_robot_contract.py`).
+        """
+        return True
