@@ -91,3 +91,24 @@ The ledger is `.git/orchestrator/ledger.md`.
   6. Put back: `test_day putback`; the board back to sim mode.
   Before it ships: remove our kit (Jetson, mounts, cables); its firmware was
   never flashed (stock). The tilt guard on carpet waits for the sim fix.
+
+## State at the /clear (~16:40 CST)
+
+* **3.260 D-9..D-11: DONE** on `dev` (`3bd5c012` C6 MET, `21f7332e` D6 coverage
+  0.5057 FAILED vs 0.517, `fa4f105c` E5/F5 MET with a load caveat); claims
+  released, worktree removed; reported to the cloud orchestrator.
+* **3.272.A (board latency): finished, NOT yet on `dev` at the clear.** Five
+  commits (`7c446203`..`95d2662b`) in
+  `.claude/worktrees/agent-a3f8accaf1888aa42`, its `ready` running. Finding:
+  P7's tail is the arrival queued behind its own frame's sighting (wait
+  1.87-2.05 s + confirm 0.78 s); criterion 1 FAILED as written; 3.272.B's
+  design and bars written. If not on `dev`: rebase, `ready`, push from that
+  worktree. Board left free; verify `/health` 200 and units active.
+* **D-12 (3.236.A): not run.** Worktree `.claude/worktrees/agent-a0e0bdde935616cb3`
+  (branch `d12-3236a`), uncommitted untested `evaluations/scan-stamp-3236/live.py`
+  and `ros_scan_probe.py`; a queued shared-lock image build may still run.
+* **Claims held by the old context's session (`s-c4e0e7`):** `claim/3.272`
+  and `claim/3.236.A`. If the fresh context's session cannot release them, ask
+  the user for `release --force` (theirs alone), then re-claim.
+* Next board item when free: 3.178.B's B5 and B6 (p90 and MemAvailable on the
+  Jetson), from the cloud orchestrator.
