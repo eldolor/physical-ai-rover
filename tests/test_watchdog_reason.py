@@ -396,7 +396,9 @@ def test_a_close_only_reports(monkeypatch):
         after = client.get("/health").json()
         assert client.post("/action", json={"action": "FORWARD"},
                            headers=BRAIN).json()["reason"] == "person_stop"
-    assert body.stop_count == stops and moved == []
+        # Read before the app shuts down: its shutdown commands a stop (3.268).
+        stops_after = body.stop_count
+    assert stops_after == stops and moved == []
     assert (before["last_stop_reason"]["reason"], before["last_stop_reason"]["driver"]) == (
         after["last_stop_reason"]["reason"], after["last_stop_reason"]["driver"])
 
