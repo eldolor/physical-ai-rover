@@ -190,6 +190,45 @@ DROP_MODES = ("on", "off", "evidence")
 # simulator's clock, so the drop guard ages its candidates as on the car.
 DROP_EVIDENCE_FPS = 15.0
 
+# 3.230.B: the low step. A low cell marked as a step holds a translation
+# whose speed at contact is under its `hold_below_m_s`, and lets one at or
+# above it across (3.230.A2: 0 of 5 creeps at 0.03 m/s crossed the mat's
+# lip; 7 of 7 speed-50 forwards, setpoint up to 0.30 m/s, did). Off unless a
+# body is given steps (`low_steps`, or SIM_LOW_STEP). [PLACEHOLDER] anywhere
+# in 0.03-0.30 m/s until the Rover's 3.230.E0 measures it; nothing should
+# read a narrower bound from this number.
+HOLD_BELOW_M_S = 0.10
+# What counts toward `step_hold_s`: a translation slower than the verb floor
+# (robot.ros_drive.MIN_LINEAR_M_S) is not a push (3.230.A's MIN_V_M_S).
+STEP_MIN_V_M_S = 0.02
+
+
+def low_step_setting(raw: Optional[str]) -> Optional[float]:
+    """The threshold SIM_LOW_STEP gives every low cell, or None when unset
+    (no steps). '1' or 'on' is HOLD_BELOW_M_S, 'inf' a step that never
+    yields, a number a threshold in m/s. A value it cannot read is refused,
+    never guessed."""
+    if raw is None or not raw.strip() or raw.strip() == "0":
+        return None
+    raw = raw.strip().lower()
+    if raw in ("1", "on"):
+        return HOLD_BELOW_M_S
+    try:
+        v = float(raw)
+    except ValueError:
+        v = math.nan
+    if not (v > 0):                     # NaN, zero or negative
+        raise ValueError(f"SIM_LOW_STEP {raw!r}: '1', 'on', 'inf' or a threshold in m/s (> 0)")
+    return v
+
+
+def _without(solid: frozenset, cells) -> frozenset:
+    """`solid` less `cells`, keeping a disc mover's discs (3.234.A)."""
+    rest = frozenset(solid) - frozenset(cells)
+    discs = getattr(solid, "discs", None)
+    return renderer.SolidWithDiscs(rest, discs) if discs else rest
+
+
 WHEEL_MAX_RAD_S = (
     CELLS_PER_SECOND_AT_FULL_SPEED * DEFAULT_CELL_M / WHEEL_RADIUS_M
 )
@@ -226,6 +265,7 @@ class MockRobot(RobotInterface):
         imu_seed: int = 0,
         body_params: Optional[BodyParams] = None,
         slip_low: Optional[bool] = None,
+        low_steps=None,
     ):
         self.world = world
         # 3.263: tracks slipping against a low thing (`SIM_SLIP_LOW=1`, or
@@ -239,6 +279,27 @@ class MockRobot(RobotInterface):
         self.slip_m = 0.0
         self.slip_s = 0.0
         self.slip_fwd_m = 0.0          # signed: forward slip less reverse slip
+        # 3.230.B: the low step (HOLD_BELOW_M_S). `low_steps` is a threshold
+        # in m/s for every low cell, or {cell: threshold} for those cells
+        # alone (a cell must also be low to be a step); None reads
+        # SIM_LOW_STEP, and unset is no step: every house as it was. The
+        # truth a sweep judges by: `step_hold_s` (time a translation of at
+        # least STEP_MIN_V_M_S was held by a step), `step_crossings` (steps
+        # mounted by a push at or above the threshold).
+        if low_steps is None:
+            low_steps = low_step_setting(os.environ.get("SIM_LOW_STEP"))
+        if isinstance(low_steps, dict):
+            low_steps = {tuple(c): float(t) for c, t in low_steps.items()}
+            if any(not (t > 0) for t in low_steps.values()):
+                raise ValueError("low_steps: every threshold must be > 0 m/s")
+        elif low_steps is not None:
+            low_steps = float(low_steps)
+            if not (low_steps > 0):
+                raise ValueError(f"low_steps {low_steps!r}: a threshold > 0 m/s")
+        self.low_steps = low_steps
+        self._mounted = set()          # steps the body is on, crossed by a push
+        self.step_hold_s = 0.0
+        self.step_crossings = 0
         # 3.159: whether the depth grid carries the `drop` block. None (the
         # default) means "when the house has a drop cell", so every house
         # without one senses exactly what it did (`tests/test_sim_fingerprint.py`);
@@ -337,6 +398,7 @@ class MockRobot(RobotInterface):
         self._heading0 = world.heading_deg
         self._cmd_left_rad_s = self._cmd_right_rad_s = 0.0
         self._left_rad = self._right_rad = 0.0
+        self._mounted = set()
         self._terrain = Terrain(world, DEFAULT_CELL_M)
         self.chassis.reset()
         self._attitude = AttitudeEstimator()
@@ -486,6 +548,13 @@ class MockRobot(RobotInterface):
         turned_rad = 0.0
         blocked = False
         for _ in range(substeps):
+            # 3.230.B: which solid set this sub-step moves against. None (no
+            # step in this house, the default) is the world's own answer.
+            steps = self._steps()
+            rot_solid = trans_solid = None
+            passable = ()
+            if steps:
+                rot_solid, trans_solid, passable = self._step_solids(steps, abs(v))
             # Rotate first, then translate along the new heading -- the
             # standard explicit integration of a unicycle, and at these
             # sub-step sizes the difference from an exact arc is far below
@@ -494,22 +563,29 @@ class MockRobot(RobotInterface):
             # CCW body -> theta decreasing. What the world ALLOWED (3.19: a
             # pivot can now be stopped by a corner), so the encoders count
             # the turn that happened, as they do a blocked translation.
-            got = -self.world.rotate(-d_theta_body)
+            got = -self.world.rotate(-d_theta_body, solid=rot_solid)
             if abs(got) < abs(d_theta_body) - 1e-12:
                 blocked = True
             d_theta_body = got
             turned_rad += d_theta_body
 
             want_cells = v * dt_i / DEFAULT_CELL_M
-            got_cells = self.world.translate(want_cells)
-            if abs(got_cells) < abs(want_cells) - 1e-12:
+            got_cells = self.world.translate(want_cells, solid=trans_solid)
+            short = abs(got_cells) < abs(want_cells) - 1e-12
+            if short:
                 blocked = True
             got_m = got_cells * DEFAULT_CELL_M
             moved_m += got_m
+            held_by_step = False
+            if steps:
+                held_by_step = self._step_after(steps, passable, want_cells, short)
+                if held_by_step and abs(v) >= STEP_MIN_V_M_S:
+                    self.step_hold_s += dt_i
             # 3.263: held by a low cell, the tracks slip -- the encoders
-            # count what was commanded, the body stays.
+            # count what was commanded, the body stays. Not by a step
+            # (3.230.B): a step holds the wheels, and the encoders stop.
             counted_m = got_m
-            if (self.slip_low and abs(got_cells) < abs(want_cells) - 1e-12
+            if (self.slip_low and short and not held_by_step
                     and self._held_by_low(want_cells)):
                 counted_m = want_cells * DEFAULT_CELL_M
                 self.slip_m += abs(counted_m - got_m)
@@ -539,6 +615,66 @@ class MockRobot(RobotInterface):
             "blocked": blocked,
             **self.get_wheel_state(),
         }
+
+    def _steps(self) -> dict:
+        """3.230.B: {cell: hold_below_m_s} for the steps in the world now --
+        empty with no `low_steps` (the default). A step is a low cell: a
+        dict's cell that is not (or no longer) low is no step."""
+        spec = self.low_steps
+        if spec is None:
+            return {}
+        low = self.world.low_cells
+        if not low:
+            return {}
+        if isinstance(spec, dict):
+            return {c: t for c, t in spec.items() if c in low}
+        return dict.fromkeys(low, spec)
+
+    def _overlapped(self, cells) -> set:
+        """Which of `cells` the chassis rectangle overlaps where it stands."""
+        w = self.world
+        return {c for c in cells
+                if w.footprint_overlaps(w.x, w.y, solid=frozenset((c,)), walls=False)}
+
+    def _step_solids(self, steps: dict, speed_m_s: float) -> tuple:
+        """(the set a turn moves against, the set a translation does, the
+        steps the translation may pass). A turn
+        never meets a step (the Rover's turns at the mat ran; a pivot scrubs
+        its wheels at the lip and does not climb it). A translation passes a
+        step the body is already on (mounted by an earlier push and still
+        under the chassis) or one it meets at or above its threshold."""
+        self._mounted &= self._overlapped(self._mounted)
+        solid = self.world.solid_cells
+        # At or above: 1e-9 m/s absorbs the round trip through wheel rad/s.
+        passable = {c for c, t in steps.items()
+                    if c in self._mounted or speed_m_s >= t - 1e-9}
+        return (_without(solid, steps),
+                _without(solid, passable) if passable else solid, passable)
+
+    def _step_after(self, steps: dict, passable, want_cells: float, short: bool) -> bool:
+        """After a translation: count the steps a push has just mounted, and
+        say whether a step held it -- with every step taken away the body
+        could have gone further (STEP_PROBE_CELLS) without a wall, a tall
+        thing or a low cell that is not a step in the way."""
+        solid = self.world.solid_cells
+        if passable:
+            new = self._overlapped(set(passable) - self._mounted)
+            self.step_crossings += len(new)
+            self._mounted |= new
+        if not short:
+            return False
+        w = self.world
+        free = _without(solid, steps)
+        angle = w.theta if want_cells > 0 else renderer.normalize_angle(w.theta + math.pi)
+        probe = self.STEP_PROBE_CELLS
+        room = renderer.cast_ray(w.layout, w.x, w.y, angle, solid=free) - ROBOT_HALF_CELL
+        if room < probe:
+            return False
+        return not w.footprint_overlaps(w.x + math.cos(angle) * probe,
+                                        w.y + math.sin(angle) * probe, solid=free)
+
+    # 3.230.B: as SLIP_PROBE_CELLS, for a step.
+    STEP_PROBE_CELLS = 0.02
 
     # 3.263: how much further a held translation must be able to go with the
     # low cells taken away for the holder to count as low (6 mm).

@@ -29,7 +29,10 @@ episode at a board already held earlier in the same mission.
 desktop run it under the shared lock (CLAUDE.md 3c):
 
     python tools/desktop_lock.py shared --why "3.230 held baseline" -- \
-    python evaluations/mat-stall-3230/held_baseline.py [out.json]
+    python evaluations/mat-stall-3230/held_baseline.py [--steps inf] [out.json]
+
+3.230.B4: `--steps inf` lays every board as a simulator step that never
+yields (`MockRobot(low_steps=inf)`): the same "before", on B's model.
 """
 
 import json
@@ -48,8 +51,12 @@ MAX_TICKS = 20000
 
 
 def mission(args):
-    """One survey against boards that hold. args: (house, x, y, heading, seed)."""
-    house, x, y, heading, seed = args
+    """One survey against boards that hold. args: (house, x, y, heading, seed
+    [, low_steps]). 3.230.B: `low_steps` makes every board a simulator step
+    with that threshold (`MockRobot(low_steps=...)`); inf is a step that
+    never yields, B4's arm. Absent or None: A's run, as recorded."""
+    house, x, y, heading, seed = args[:5]
+    low_steps = args[5] if len(args) > 5 else None
     os.environ["SIM_FLOOR_BAND"] = "0"
     from control.mission_runner import MissionRunner
     from sim.maps import build_world
@@ -57,13 +64,13 @@ def mission(args):
     world.x, world.y = x, y
     world.theta = math.radians(heading - 90)
     laid = fs.lay_boards(world, fs.BOARDS, f"{house}-{seed}")
-    robot = MockRobot(world, render=False, slip_low=False)
+    robot = MockRobot(world, render=False, slip_low=False, low_steps=low_steps)
     holds, rooms, blocked_other = [], set(), [0.0]
     step, translate = robot.step, world.translate
     now = {"calls": None}                      # the step under way: its sub-steps
 
-    def translating(cells):
-        got = translate(cells)
+    def translating(cells, solid=None):
+        got = translate(cells, solid=solid)
         calls = now["calls"]
         if calls is not None:
             short = abs(got) < abs(cells) - 1e-12
@@ -113,6 +120,7 @@ def mission(args):
     free = sum(1 for c in m["cells"] if c == 0) * m["resolution_m"] ** 2 if m.get("usable") else 0.0
     events = list(agent.events)
     return {"house": house, "x": x, "y": y, "heading": heading, "seed": seed, "boards": len(laid),
+            "low_steps": low_steps,
             "outcome": runner.status().get("outcome"),
             "free_m2": round(free, 2), "rooms": len(rooms - {"unknown"}),
             "goals_sent": agent.goals_sent, "goals_reached": len(agent.goals_reached),
@@ -127,8 +135,8 @@ def mission(args):
             "sim_s": round(world.sim_time, 1), "ticks": ticks}
 
 
-def args_list(n=fs.STARTS, seed=0):
-    return [(house, x, y, h, k) for house in fs.HOUSES
+def args_list(n=fs.STARTS, seed=0, low_steps=None):
+    return [(house, x, y, h, k, low_steps) for house in fs.HOUSES
             for k, (x, y, h) in enumerate(fs.starts(house, n, seed))]
 
 
@@ -156,9 +164,13 @@ def verdict(rows):
 
 if __name__ == "__main__":
     from concurrent.futures import ProcessPoolExecutor
-    out_path = sys.argv[1] if len(sys.argv) > 1 else None
+    argv = sys.argv[1:]
+    steps = None
+    if argv[:1] == ["--steps"]:            # 3.230.B4: `--steps inf`
+        steps, argv = float(argv[1]), argv[2:]
+    out_path = argv[0] if argv else None
     with ProcessPoolExecutor(max(1, (os.cpu_count() or 2) // 2)) as ex:
-        rows = list(ex.map(mission, args_list()))
+        rows = list(ex.map(mission, args_list(low_steps=steps)))
     v = verdict(rows)
     print(json.dumps(v, indent=1))
     if out_path:

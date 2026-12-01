@@ -618,9 +618,13 @@ class GridWorld:
 
     # ---------- movement ----------
 
-    def translate(self, cells: float) -> float:
+    def translate(self, cells: float, solid: Optional[frozenset] = None) -> float:
         """Drive `cells` along the body heading -- negative is backwards --
         and return how far it actually got, signed, in cells.
+
+        `solid` (3.230.B) replaces `solid_cells` for this one move: the
+        simulator's low step passes a set without the steps a push may cross.
+        None, every caller but that one, is the long-standing answer.
 
         **The primitive the whole continuous stack stands on.** `move()`
         below is a thin wrapper for the discrete verb layer, and
@@ -654,10 +658,11 @@ class GridWorld:
         sign = 1.0 if cells > 0 else -1.0
         angle = self.theta if sign > 0 else renderer.normalize_angle(self.theta + math.pi)
         want = abs(cells)
+        solid = self.solid_cells if solid is None else solid
         room = renderer.cast_ray(self.layout, self.x, self.y, angle,
-                                 solid=self.solid_cells) - ROBOT_HALF_CELL
+                                 solid=solid) - ROBOT_HALF_CELL
         allowed = max(0.0, min(want, room))
-        allowed = self._footprint_limit(angle, allowed)
+        allowed = self._footprint_limit(angle, allowed, solid)
         self.x += math.cos(angle) * allowed
         self.y += math.sin(angle) * allowed
         if allowed < want - TRAVEL_EPS:
@@ -712,7 +717,8 @@ class GridWorld:
                 return True
         return False
 
-    def _footprint_limit(self, angle: float, allowed: float) -> float:
+    def _footprint_limit(self, angle: float, allowed: float,
+                         solid: Optional[frozenset] = None) -> float:
         """Cap a translation of `allowed` cells along `angle` where the
         chassis rectangle would first touch something.
 
@@ -721,17 +727,17 @@ class GridWorld:
         blocked), must not freeze it for good. It can always move; the
         rectangle only refuses motion from a clean pose into contact.
         """
-        if allowed <= 0 or self.footprint_overlaps(self.x, self.y):
+        if allowed <= 0 or self.footprint_overlaps(self.x, self.y, solid=solid):
             return allowed
         dx, dy = math.cos(angle), math.sin(angle)
         done = 0.0
         while done < allowed:
             step_to = min(allowed, done + FOOTPRINT_CHECK_CELLS)
-            if self.footprint_overlaps(self.x + dx * step_to, self.y + dy * step_to):
+            if self.footprint_overlaps(self.x + dx * step_to, self.y + dy * step_to, solid=solid):
                 lo, hi = done, step_to
                 for _ in range(16):
                     mid = (lo + hi) / 2
-                    if self.footprint_overlaps(self.x + dx * mid, self.y + dy * mid):
+                    if self.footprint_overlaps(self.x + dx * mid, self.y + dy * mid, solid=solid):
                         hi = mid
                     else:
                         lo = mid
@@ -739,7 +745,7 @@ class GridWorld:
             done = step_to
         return allowed
 
-    def rotate(self, delta_rad: float) -> float:
+    def rotate(self, delta_rad: float, solid: Optional[frozenset] = None) -> float:
         """Pivot in place by `delta_rad`, and return it.
 
         Positive is a turn to the robot's RIGHT -- see the module docstring
@@ -747,21 +753,23 @@ class GridWorld:
         was actually turned: since 3.19 a pivot stops where the chassis
         rectangle would first touch something (its corners sweep beyond its
         sides -- "pivots within its own footprint" was true of a circle).
+        `solid` as in `translate()` (3.230.B: a turn is never held by a
+        low step).
         """
         if delta_rad == 0:
             return 0.0
         # 3.19: the rectangle's corners reach past its sides, so a pivot
         # CAN hit something. From a clean pose, stop where it would first
         # touch; a pose already in contact is exempt, as in translate().
-        if not self.footprint_overlaps(self.x, self.y):
+        if not self.footprint_overlaps(self.x, self.y, solid=solid):
             start = self.theta
             self.theta = renderer.normalize_angle(start + delta_rad)
-            if self.footprint_overlaps(self.x, self.y):
+            if self.footprint_overlaps(self.x, self.y, solid=solid):
                 lo, hi = 0.0, 1.0
                 for _ in range(16):
                     mid = (lo + hi) / 2
                     self.theta = renderer.normalize_angle(start + delta_rad * mid)
-                    if self.footprint_overlaps(self.x, self.y):
+                    if self.footprint_overlaps(self.x, self.y, solid=solid):
                         hi = mid
                     else:
                         lo = mid
