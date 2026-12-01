@@ -418,11 +418,12 @@ def test_a_sigterm_while_driving_zeroes_the_board_within_100_ms():
     assert out["summary"]["max_ms"] <= SIGTERM_BAR_S * 1000, out
 
 
-def test_a_persons_shut_down_inside_the_signals_window_still_powers_off(
+def test_a_persons_shut_down_inside_the_signals_window_is_the_signals(
         monkeypatch, stand_in_handlers):
-    """Both reviews (3.268): the signal's own request is no person's. A Shut
-    down tapped before the socket closes still starts the power-off (the
-    stub here), and is answered `started: true` under the person's name."""
+    """Both reviews raised it; the fix that started a power-off there was
+    worse (the body closed under it, the process exit cutting it part-way).
+    So a Shut down in the window answers `started: false` and names the
+    server's own shutdown, which the phone shows."""
     import signal
     built = _keep_robot(monkeypatch)
     app = server.create_app()
@@ -433,13 +434,38 @@ def test_a_persons_shut_down_inside_the_signals_window_still_powers_off(
         stops = robot.stop_count
         signal.raise_signal(signal.SIGTERM)
         assert _within(lambda: robot.stop_count > stops)
-        out["first"] = client.post("/power/shutdown", headers={"x-driver": "twin-dpad"}).json()
-        out["again"] = client.post("/power/shutdown", headers={"x-driver": "twin-dpad"}).json()
+        out["r"] = client.post("/power/shutdown", headers={"x-driver": "twin-dpad"}).json()
 
     _run_lifespan(app, body)
-    assert out["first"]["started"] is True, out
-    assert out["first"]["request"]["by"] == "twin-dpad", out
-    assert out["again"]["started"] is False, out
+    assert out["r"]["started"] is False, out
+    assert out["r"]["request"]["by"] == server.DRIVER_SHUTDOWN, out
+
+
+def test_a_running_power_off_keeps_the_body_open(monkeypatch):
+    """A power-off running at shutdown stops the wheels itself; close()
+    under it would make its next stop write to a closed body (review)."""
+    closed = []
+
+    def dress(bot):
+        bot.close = lambda: closed.append(True)
+
+    built = _keep_robot(monkeypatch, dress)
+    app = server.create_app()
+    gate = threading.Event()
+    syncing = threading.Event()
+
+    def slow_sync():                  # the power-off's flush, held until the app is down
+        syncing.set()
+        gate.wait(5.0)
+    monkeypatch.setattr(server.os, "sync", slow_sync)
+    try:
+        with TestClient(app) as client:
+            r = client.post("/power/shutdown", headers={"x-driver": "twin-dpad"}).json()
+            assert r["started"] is True, r
+            assert syncing.wait(5.0)
+    finally:
+        gate.set()
+    assert closed == []
 
 
 def test_close_waits_for_a_signal_stop_still_running(monkeypatch, stand_in_handlers):

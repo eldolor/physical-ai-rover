@@ -1570,12 +1570,16 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
         `close()` is optional on the contract (only bodies with devices have
         one); under `drive: ros` it is the wrapped body's.
 
-        Before `close()` (review): nothing may still write to the body. A
-        verb still running ends on the stop and is waited for, at most
-        SHUTDOWN_DRAIN_S (uvicorn has drained its requests by now; an app
-        stopped in process may not have); a battery poll in its thread is
-        waited for by taking `battery_lock`, which is then kept, so no poll
-        (whose CHECK writes a stop) runs against a closed body."""
+        Before `close()` (reviews): the writers that may still be running are
+        waited for, each up to SHUTDOWN_DRAIN_S, by taking their lock and
+        keeping it, so none starts again against a closed body --
+        `motion_lock` (a direct verb or pan, which ends on the stop; a
+        `/wheels` write; the wheel loop cannot run while this does) and
+        `battery_lock` (a poll, whose CHECK writes a stop). Under uvicorn the
+        requests are drained before the lifespan's shutdown; a `/stop` in
+        flight in an app stopped in process is not waited for. A power-off
+        running (3.137/3.170) keeps the body open: it stops the wheels itself,
+        and the process exit closes it."""
         try:
             robot.stop()
             logger.info("shutdown: the wheels commanded to stop")
@@ -1592,14 +1596,13 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
             logger.warning("shutdown: the signal's stop still running -- the body is "
                            "left for the process exit to close")
             return
-        deadline = time.monotonic() + SHUTDOWN_DRAIN_S
-        while ((state["verbs_running"] or batt["body_verbs"])
-               and time.monotonic() < deadline):
-            time.sleep(0.01)
-        if not battery_lock.acquire(timeout=max(0.0, deadline - time.monotonic())):
+        if batt["poweroff_calls"] and not batt["shutdown_done"].is_set():
+            logger.warning("shutdown: a power-off is running -- the body is left open")
+            return
+        if not motion_lock.acquire(timeout=SHUTDOWN_DRAIN_S):
+            logger.warning("shutdown: a verb still holding the motion lock at close")
+        if not battery_lock.acquire(timeout=SHUTDOWN_DRAIN_S):
             logger.warning("shutdown: a battery poll still running at close")
-        if state["verbs_running"] or batt["body_verbs"]:
-            logger.warning("shutdown: a verb still running at close")
         try:
             close()
         except Exception:  # noqa: BLE001 -- shutdown goes on
@@ -2463,12 +2466,11 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
         if driver_priority(driver) != DRIVER_MANUAL:
             raise HTTPException(status_code=403, detail="shutdown_not_a_person: only a person may ask")
         with poweroff_lock:
-            # 3.268 (review): a request the server's own shutdown signal set
-            # is no person's: a person's Shut down in that window still runs
-            # the power-off, best effort, before the process exits.
-            asked = batt["requested"]
-            first = asked is None or (asked["by"] == DRIVER_SHUTDOWN
-                                      and not batt["poweroff_calls"])
+            # 3.268: in a shutdown signal's window this is the signal's own
+            # request: `started: false`, `request.by: server-shutdown` -- the
+            # server is exiting, and a power-off begun now would be cut off
+            # (or have its body closed under it) part-way.
+            first = batt["requested"] is None
             if first:
                 # Before the Stop: nothing a person sends may move after it.
                 batt["requested"] = {"by": driver, "at": time.monotonic()}

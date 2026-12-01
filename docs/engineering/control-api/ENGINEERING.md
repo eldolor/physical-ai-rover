@@ -178,9 +178,7 @@ the signal over 20 runs at `2c3bcf11`.
     `server-shutdown`, unless a person's shutdown set it), then the `/stop` route's function
     as a person's Stop. Its `last_stop_reason` keeps `person_stop` with that driver; the
     detail reads `the robot server is shutting down (signal N)`. A nav2 goal's end is
-    started on its own thread and not waited for. The signal's `batt["requested"]` is no
-    person's: a person's `POST /power/shutdown` inside the window replaces it and starts the
-    power-off.
+    started on its own thread and not waited for.
   * It runs on a thread because the handler runs on the event-loop thread, which may hold
     `goal_gen_lock`, the body's write lock or threading's own lock.
 * **Why at the signal.** uvicorn reaches the lifespan's shutdown only after its 0.1 s tick
@@ -194,10 +192,16 @@ the signal over 20 runs at `2c3bcf11`.
      flight.
   2. `shutdown_stop()` calls `robot.stop()`, then `close()`, each guarded. The `close()` is
      the body's own, or under `drive: ros` the wrapped body's (`robot.inner`); a body with
-     none is only stopped. Before `close()`, nothing may still write to the body: a running
-     verb (`verbs_running`, `body_verbs`; it ends on the stop) is waited for, and a battery
-     poll in its thread is waited for by taking `battery_lock`, which is then kept. Both
-     waits share `SHUTDOWN_DRAIN_S` (1 s). Each is logged if it runs out. If the signal's
+     none is only stopped.
+
+     Before `close()`, the writers still running are waited for by taking their locks and
+     keeping them, each for up to `SHUTDOWN_DRAIN_S` (1 s), logged if it runs out:
+     * `motion_lock`: a direct verb or pan (which ends on the stop) and a `/wheels` write;
+     * `battery_lock`: a poll, whose CHECK writes a stop.
+
+     Under uvicorn the requests are already drained by then; a `/stop` in flight in an app
+     stopped in process is not waited for. A running power-off (3.137, 3.170) keeps the body
+     open: it stops the wheels itself, and the process exit closes the body. If the signal's
      stop is still running past `SIGNAL_STOP_WAIT_S`, `close()` is skipped (logged) and the
      process exit closes the body. The whole `finally` is synchronous on purpose: while it
      runs, no loop can touch the body.
@@ -333,7 +337,7 @@ body but the plain in-process simulator, whose `POST /sim/house/random`
 |---|---|
 | `tests/test_auth_gate.py` | Y19 (3.267): both gates compare in constant time, a hardware robot refuses to start open, the brain's CORS from config, Bedrock's IAM scope, `run.sh`'s secrets-file mode |
 | `tests/test_server.py` (24) | Routes, 400 on unknown action, the secret gate (protected routes 401, `/health` and `/` open), CORS headers, `ROUTE_PREFIX`, teleop push/pull and 503 on a stall, sensing does not feed the watchdog, the twin's script |
-| `tests/test_shutdown_stops.py` (18) | 3.268: through the real app, a shutdown stops then closes the body (red at `2c3bcf11`); a stop or close that raises does not stop the shutdown; a wrapper's `inner` is closed; a verb holding `motion_lock` ends on the stop. On the main thread: a SIGTERM stops the wheels at once and still reaches the replaced handler; inside the window a brain, a person and a verb are refused (a person `shutting_down`), ROS's post is held at zero, and `/stop` answers; SIGINT and a second SIGTERM reach the replaced handler, with one stop; a failing stop still lets it through; `SIG_DFL` and a portal thread are left alone; a person's Shut down inside the window still starts the power-off; a signal stop slower than its wait is never closed under. Live (the drill, both launchers): the board's zero is a command (`T:1`), not the heartbeat; `timing`: max <= 100 ms over 5 runs |
+| `tests/test_shutdown_stops.py` (19) | 3.268: through the real app, a shutdown stops then closes the body (red at `2c3bcf11`); a stop or close that raises does not stop the shutdown; a wrapper's `inner` is closed; a verb holding `motion_lock` ends on the stop. On the main thread: a SIGTERM stops the wheels at once and still reaches the replaced handler; inside the window a brain, a person and a verb are refused (a person `shutting_down`), ROS's post is held at zero, and `/stop` answers; SIGINT and a second SIGTERM reach the replaced handler, with one stop; a failing stop still lets it through; `SIG_DFL` and a portal thread are left alone; a person's Shut down inside the window answers the signal's request; a running power-off keeps the body open; a signal stop slower than its wait is never closed under. Live (the drill, both launchers): the board's zero is a command (`T:1`), not the heartbeat; `timing`: max <= 100 ms over 5 runs |
 | `tests/test_watchdog_integration.py` (6) | The watchdog and its liveness against a live `uvicorn` subprocess, `sim.realtime`, and the health command against it |
 | `tests/test_authority.py` (13), `tests/test_wheels_command.py` (8), `tests/test_goal_arbitration.py` (12), `tests/test_ros_fallback.py` (10), `tests/test_stop_cancels_goal.py` (13) | Arbitration, `/wheels`, goals and the ROS fallback through a real app |
 | `tests/test_health.py` (19) | `control/health.py`'s verdict rules over `/health`, including ROS down under `drive: ros` (handoff 4e); `room_label_source` described, never judged (3.70 S2) |
@@ -361,6 +365,10 @@ path to this server except `/brain`, `/brain/...`, `/vision` and
 - **3.268: a nav2 goal may outlive a robot server's restart.** The signal's Stop starts the
   goal's end on a daemon thread that nobody waits for, and a shutdown with no signal only
   stops the body. Before 3.268 no cancel was attempted at all.
+- **3.268: a person's Shut down inside a signal's 100-200 ms exit window answers
+  `started: false`, with `request.by: server-shutdown`.** The server is exiting; a power-off
+  started then would be cut off part-way, or have the body closed under it. Both reviews
+  raised the drop; the alternative was worse.
 
 - **CORS omits `DELETE` and `PUT`**, so a cross-origin browser cannot cancel
   a goal with `DELETE /world/goal`, nor call `DELETE /world/keepout`,

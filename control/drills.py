@@ -155,6 +155,7 @@ SIGTERM_DRIVE_RAD_S = 2.0       # the standing command a run drives at
 SIGTERM_WAIT_S = 2.0            # no zero by this long after the signal: the run is invalid
 SIGTERM_DRIVE_S = 0.3           # driven this long before the signal
 SIGTERM_START_TIMEOUT_S = 60.0  # a program not healthy by then fails the drill
+SIGTERM_MAX_FAILED_IN_A_ROW = 3  # a broken set-up, not a bad run: stop there
 
 
 # How a robot server is launched: plain uvicorn (every harness), or as
@@ -312,15 +313,23 @@ def sigterm_drill(runs: int = 20, log_path: str = None, sim_map: str = "starter_
             env = {**base, "ROBOT_MODE": "hardware", "SIM_MOTOR_BOARD": "fake",
                    "WORLD_MODE": "none", "SIM_BODY_URL": body_url,
                    "SIM_SENSORS_URL": sensor_url}
+            failed_in_a_row = 0
             for i in range(runs):
                 try:
                     rec = sigterm_run(http, body_url, env, sign=1.0 if i % 2 == 0 else -1.0,
                                       launcher=launcher)
+                    failed_in_a_row = 0
                 except Exception as e:  # noqa: BLE001 -- one run's failure is a record
+                    logger.exception(f"sigterm drill run {i + 1} failed")
                     rec = {"valid": False, "reason": repr(e)}
+                    failed_in_a_row += 1
                 rec["run"] = i + 1
                 results.append(rec)
                 logger.warning(f"sigterm drill run {i + 1}/{runs}: {rec}")
+                if failed_in_a_row >= SIGTERM_MAX_FAILED_IN_A_ROW:
+                    logger.error("sigterm drill: %d runs failed in a row -- stopped",
+                                 failed_in_a_row)
+                    break
         finally:
             for p in (sensors, body):
                 if p is not None:
