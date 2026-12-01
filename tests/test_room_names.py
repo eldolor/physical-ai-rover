@@ -293,7 +293,10 @@ def test_names_stay_local_no_other_module_reads_the_store():
                          "evaluations/room-synonyms-3185/sweep.py",
                          # 3.190.D: its live run points the brain's store at a
                          # work directory outside the repo; uploads nothing.
-                         "evaluations/room-prior-3190/live/live.py")]
+                         "evaluations/room-prior-3190/live/live.py",
+                         # 3.273: the environment registry names ROOM_NAMES_DIR
+                         # in its ENV.md row (a string; reads no store).
+                         "tools/env_registry.py")]
     assert sorted(out) == ["brain/room_labels.py", "brain/room_names.py",
                            "control/brain_server.py", "control/mission_runner.py",
                            "tests/test_room_names.py", "tests/test_room_names_find.py",

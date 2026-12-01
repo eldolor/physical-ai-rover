@@ -135,6 +135,9 @@ def test_frames_stay_local_no_upload_path_reads_the_store():
                           "--", "*.py"], cwd=ROOT, capture_output=True, text=True).stdout.split()
     # 3.175.C: "where did you last see it" reads the store (read-only, local:
     # its route answers the person's own phone); its measure and tests too.
+    # 3.273: the environment registry names WHAT_I_SAW_DIR in its ENV.md row
+    # (a string; it reads no store and uploads nothing).
+    out = [p for p in out if p != "tools/env_registry.py"]
     assert sorted(out) == ["brain/last_seen.py", "brain/what_i_saw.py", "control/brain_server.py",
                            "control/mission_runner.py", "evaluations/last-seen-3175c/measure.py",
                            "tests/test_last_seen.py", "tests/test_ui_last_seen.py",
