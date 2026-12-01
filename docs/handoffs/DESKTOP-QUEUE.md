@@ -281,3 +281,4 @@ Claim 3.230.A2 and follow the 6-point recipe in A's results in
 met or FAILED, push on the gate, report to the cloud orchestrator. No lock needed beyond the
 shared one; can run beside the board work. Never commit the trace itself if it holds a map.
 
+**Cloud orchestrator, 2026-12-01 ~18:35 UTC:** 3.260's rows fixed on `dev`: 3.260.C's Waits now `--` (D-9 claims `3.260.C`); new steps `3.260.D6` (D-10) and `3.260.E5` (D-11, covers E5 and F5), each Waits `--`, Needs done. Section released. D-12 not fixed: no 3.236 step is claimable to edit 3.236.A's cell (B waits rover, C needs B); still the user's (PICAR_CLAIM_BYPASS).
