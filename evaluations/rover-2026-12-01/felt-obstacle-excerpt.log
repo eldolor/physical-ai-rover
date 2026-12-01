@@ -1,0 +1,255 @@
+# 3.263 evidence: the Rover pushing a balance board on shag carpet, 2026-12-01 ~00:31-00:33 UTC.
+# Copied read-only from picar-jetson ~/.vision-picar-tunnel.log (tail -n 30000), lines 8024-8771 of that tail; board git 629284a9 (identity lines below).
+# Filtered: HTTP access lines and 'retrace track dropped' lines removed; runs of one repeated 'server refused' line collapsed to a count.
+# The incident: goal_sent [1.36, 1.74] at t 1356.21; goal_ended stalled moved_m 0.11 at t 1376.29; escape n 7 again true;
+# REVERSE refused (retrace); then FORWARD: 'verb stalled at 0.458 of 0.300' with the pose 1 cm from where it began.
+1796083773.566 WARNING identity vision-picar robot server starting -- git=629284a9ee executable=/home/picar/vision-picar/.venv/bin/python config=(default)
+1796083773.689 WARNING identity vision-picar brain server starting -- git=629284a9ee executable=/home/picar/vision-picar/.venv/bin/python config=(default)
+1796085112.773 INFO explore explore {"event": "goal_sent", "t": 1306.46, "kind": "frontier", "goal": [0.81, 1.48], "rank": 0, "candidates": 45, "path_m": 0.9, "size_m": 1.05, "score": -0.15, "skipped": {"reached twice": 0, "set aside": 0}, "learned": 6.008, "choice_ms": 798.2, "pose": [0.42, 0.83, 123.4]}
+1796085112.784 INFO mission_runner step 3: GOAL (ok) -- goal sent (frontier) to (0.81, 1.48) -- unknown, facing ?, free space clear, sees nothing of note
+1796085112.857 WARNING server refused (safety_distance) for ros: tilt hold (the rear dipped 0.8cm); clear it on the twin
+    ... (10 more of the line above)
+1796085113.369 INFO mission_runner waiting -- nav2 active: frontier -- unknown, facing ?, free space clear, sees nothing of note
+1796085113.405 WARNING server refused (safety_distance) for ros: tilt hold (the rear dipped 0.8cm); clear it on the twin
+    ... (52 more of the line above)
+1796085116.055 INFO explore explore {"event": "veto_stall", "t": 1309.74, "for_s": 3.15, "source": "the", "n": 64, "pose": [0.42, 0.83, 123.4]}
+1796085116.065 WARNING server refused (safety_distance) for ros: tilt hold (the rear dipped 0.8cm); clear it on the twin
+1796085116.074 INFO explore explore {"event": "goal_ended", "t": 1309.76, "kind": "frontier", "state": "stalled", "goal": [0.81, 1.48], "seconds": 4.1, "moved_m": 0.0, "pose": [0.42, 0.83, 123.4]}
+1796085116.086 INFO explore explore {"event": "escape", "t": 1309.77, "why": "wedged", "n": 4, "goal": [0.81, 1.48], "again": false, "pose": [0.42, 0.83, 123.4]}
+1796085116.086 INFO explore frontier goal stalled (0.0 m from its start, refused 3.1 s (the)); backing out
+1796085116.113 WARNING server refused (safety_distance) for ros: tilt hold (the rear dipped 0.8cm); clear it on the twin
+    ... (1 more of the line above)
+1796085116.177 INFO safety REVERSE astern_occluded here: passed to the robot server, which vets it against its own retrace track
+1796085116.187 WARNING safety Blocked REVERSE: tilt holding (the rear dipped 0.8cm); clear it on the twin
+1796085116.187 WARNING server refused (safety_distance) for brain: Blocked REVERSE: tilt holding (the rear dipped 0.8cm); clear it on the twin
+1796085116.206 INFO explore explore {"event": "verb", "t": 1309.89, "action": "REVERSE", "executed": false, "waited": false, "detail": "Blocked REVERSE: tilt holding (the rear dipped 0.8cm); clear it on the twin", "pose": [0.42, 0.83, 123.4]}
+1796085116.273 INFO mission_runner step 4: REVERSE (blocked) -- Blocked REVERSE: tilt holding (the rear dipped 0.8cm); clear it on the twin -- unknown, facing ?, free space clear, sees nothing of note
+1796085116.922 WARNING safety Blocked FORWARD: tilt holding (the rear dipped 0.8cm); clear it on the twin
+1796085116.922 WARNING server refused (safety_distance) for brain: Blocked FORWARD: tilt holding (the rear dipped 0.8cm); clear it on the twin
+1796085116.936 INFO explore explore {"event": "verb", "t": 1310.62, "action": "FORWARD", "executed": false, "waited": false, "detail": "Blocked FORWARD: tilt holding (the rear dipped 0.8cm); clear it on the twin", "pose": [0.42, 0.83, 123.4]}
+1796085116.952 INFO mission_runner step 4: FORWARD (blocked) -- Blocked FORWARD: tilt holding (the rear dipped 0.8cm); clear it on the twin -- unknown, facing ?, free space clear, sees nothing of note
+1796085117.673 WARNING safety Blocked LEFT: tilt holding (the rear dipped 0.8cm); clear it on the twin
+1796085117.674 WARNING server refused (safety_distance) for brain: Blocked LEFT: tilt holding (the rear dipped 0.8cm); clear it on the twin
+1796085117.699 INFO explore explore {"event": "verb", "t": 1311.38, "action": "LEFT", "angle": 90, "executed": false, "waited": false, "detail": "Blocked LEFT: tilt holding (the rear dipped 0.8cm); clear it on the twin", "pose": [0.42, 0.83, 123.4]}
+1796085117.724 INFO mission_runner step 4: LEFT (blocked) -- Blocked LEFT: tilt holding (the rear dipped 0.8cm); clear it on the twin -- unknown, facing ?, free space clear, sees nothing of note
+1796085118.367 WARNING safety Blocked RIGHT: tilt holding (the rear dipped 0.8cm); clear it on the twin
+1796085118.369 WARNING server refused (safety_distance) for brain: Blocked RIGHT: tilt holding (the rear dipped 0.8cm); clear it on the twin
+1796085118.392 INFO explore explore {"event": "verb", "t": 1312.08, "action": "RIGHT", "angle": 90, "executed": false, "waited": false, "detail": "Blocked RIGHT: tilt holding (the rear dipped 0.8cm); clear it on the twin", "pose": [0.42, 0.83, 123.4]}
+1796085118.413 INFO mission_runner step 4: RIGHT (blocked) -- Blocked RIGHT: tilt holding (the rear dipped 0.8cm); clear it on the twin -- unknown, facing ?, free space clear, sees nothing of note
+1796085119.045 WARNING safety Blocked LEFT: tilt holding (the rear dipped 0.8cm); clear it on the twin
+1796085119.045 WARNING server refused (safety_distance) for brain: Blocked LEFT: tilt holding (the rear dipped 0.8cm); clear it on the twin
+1796085119.081 INFO explore explore {"event": "verb", "t": 1312.76, "action": "LEFT", "angle": 45, "executed": false, "waited": false, "detail": "Blocked LEFT: tilt holding (the rear dipped 0.8cm); clear it on the twin", "pose": [0.42, 0.83, 123.4]}
+1796085119.108 INFO mission_runner step 4: LEFT (blocked) -- Blocked LEFT: tilt holding (the rear dipped 0.8cm); clear it on the twin -- unknown, facing ?, free space clear, sees nothing of note
+1796085119.730 WARNING safety Blocked RIGHT: tilt holding (the rear dipped 0.8cm); clear it on the twin
+1796085119.731 WARNING server refused (safety_distance) for brain: Blocked RIGHT: tilt holding (the rear dipped 0.8cm); clear it on the twin
+1796085119.751 INFO explore explore {"event": "verb", "t": 1313.43, "action": "RIGHT", "angle": 45, "executed": false, "waited": false, "detail": "Blocked RIGHT: tilt holding (the rear dipped 0.8cm); clear it on the twin", "pose": [0.42, 0.83, 123.4]}
+1796085119.779 INFO mission_runner step 4: RIGHT (blocked) -- Blocked RIGHT: tilt holding (the rear dipped 0.8cm); clear it on the twin -- unknown, facing ?, free space clear, sees nothing of note
+1796085120.386 WARNING safety Blocked LEFT: tilt holding (the rear dipped 0.8cm); clear it on the twin
+1796085120.387 WARNING server refused (safety_distance) for brain: Blocked LEFT: tilt holding (the rear dipped 0.8cm); clear it on the twin
+1796085120.407 INFO explore explore {"event": "verb", "t": 1314.09, "action": "LEFT", "angle": 20, "executed": false, "waited": false, "detail": "Blocked LEFT: tilt holding (the rear dipped 0.8cm); clear it on the twin", "pose": [0.42, 0.83, 123.4]}
+1796085120.426 INFO mission_runner step 4: LEFT (blocked) -- Blocked LEFT: tilt holding (the rear dipped 0.8cm); clear it on the twin -- unknown, facing ?, free space clear, sees nothing of note
+1796085121.031 WARNING safety Blocked RIGHT: tilt holding (the rear dipped 0.8cm); clear it on the twin
+1796085121.032 WARNING server refused (safety_distance) for brain: Blocked RIGHT: tilt holding (the rear dipped 0.8cm); clear it on the twin
+1796085121.065 INFO explore explore {"event": "verb", "t": 1314.75, "action": "RIGHT", "angle": 20, "executed": false, "waited": false, "detail": "Blocked RIGHT: tilt holding (the rear dipped 0.8cm); clear it on the twin", "pose": [0.42, 0.83, 123.4]}
+1796085121.086 INFO mission_runner step 4: RIGHT (blocked) -- Blocked RIGHT: tilt holding (the rear dipped 0.8cm); clear it on the twin -- unknown, facing ?, free space clear, sees nothing of note
+1796085121.734 WARNING safety Blocked LEFT: tilt holding (the rear dipped 0.8cm); clear it on the twin
+1796085121.735 WARNING server refused (safety_distance) for brain: Blocked LEFT: tilt holding (the rear dipped 0.8cm); clear it on the twin
+1796085121.762 INFO explore explore {"event": "verb", "t": 1315.45, "action": "LEFT", "angle": 10, "executed": false, "waited": false, "detail": "Blocked LEFT: tilt holding (the rear dipped 0.8cm); clear it on the twin", "pose": [0.42, 0.83, 123.4]}
+1796085121.779 INFO mission_runner step 4: LEFT (blocked) -- Blocked LEFT: tilt holding (the rear dipped 0.8cm); clear it on the twin -- unknown, facing ?, free space clear, sees nothing of note
+1796085122.434 WARNING safety Blocked RIGHT: tilt holding (the rear dipped 0.8cm); clear it on the twin
+1796085122.434 WARNING server refused (safety_distance) for brain: Blocked RIGHT: tilt holding (the rear dipped 0.8cm); clear it on the twin
+1796085122.457 INFO explore explore {"event": "verb", "t": 1316.14, "action": "RIGHT", "angle": 10, "executed": false, "waited": false, "detail": "Blocked RIGHT: tilt holding (the rear dipped 0.8cm); clear it on the twin", "pose": [0.42, 0.83, 123.4]}
+1796085122.487 INFO mission_runner step 4: RIGHT (blocked) -- Blocked RIGHT: tilt holding (the rear dipped 0.8cm); clear it on the twin -- unknown, facing ?, free space clear, sees nothing of note
+1796085123.000 WARNING server tilt guard cleared by twin-dpad (was holding)
+1796085123.172 WARNING safety Blocked LEFT: tilt backing (the rear dipped 0.92cm); clear it on the twin
+1796085123.172 WARNING server refused (safety_distance) for brain: Blocked LEFT: tilt backing (the rear dipped 0.92cm); clear it on the twin
+1796085123.184 WARNING server refused (safety_distance) for brain: tilt: backing away (the rear dipped 0.92cm)
+1796085123.209 INFO explore explore {"event": "verb", "t": 1316.89, "action": "LEFT", "angle": 5, "executed": false, "waited": false, "detail": "Blocked LEFT: tilt backing (the rear dipped 0.92cm); clear it on the twin", "pose": [0.42, 0.83, 123.4]}
+1796085123.225 INFO mission_runner step 4: LEFT (blocked) -- Blocked LEFT: tilt backing (the rear dipped 0.92cm); clear it on the twin -- unknown, facing ?, free space clear, sees nothing of note
+1796085123.237 WARNING server refused (safety_distance) for brain: tilt: backing away (the rear dipped 0.92cm)
+    ... (12 more of the line above)
+1796085123.934 WARNING safety Blocked RIGHT: tilt backing (the rear dipped 0.92cm); clear it on the twin
+1796085123.935 WARNING server refused (safety_distance) for brain: Blocked RIGHT: tilt backing (the rear dipped 0.92cm); clear it on the twin
+1796085123.957 INFO explore explore {"event": "verb", "t": 1317.64, "action": "RIGHT", "angle": 5, "executed": false, "waited": false, "detail": "Blocked RIGHT: tilt backing (the rear dipped 0.92cm); clear it on the twin", "pose": [0.42, 0.83, 118.4]}
+1796085123.973 WARNING server refused (safety_distance) for brain: tilt: backing away (the rear dipped 0.92cm)
+1796085123.980 INFO mission_runner step 4: RIGHT (blocked) -- Blocked RIGHT: tilt backing (the rear dipped 0.92cm); clear it on the twin -- unknown, facing ?, free space clear, sees nothing of note
+1796085124.028 WARNING server refused (safety_distance) for brain: tilt: backing away (the rear dipped 0.92cm)
+    ... (28 more of the line above)
+1796085125.666 INFO explore explore {"event": "goal_sent", "t": 1319.35, "kind": "frontier", "goal": [0.96, 1.53], "rank": 0, "candidates": 45, "path_m": 0.99, "size_m": 0.9, "score": 0.09, "skipped": {"reached twice": 0, "set aside": 0}, "learned": 5.652, "choice_ms": 833.0, "pose": [0.44, 0.85, 116.0]}
+1796085125.679 INFO mission_runner step 4: GOAL (ok) -- goal sent (frontier) to (0.96, 1.53) -- unknown, facing ?, free space clear, sees nothing of note
+1796085125.687 WARNING server refused (safety_distance) for brain: tilt: backing away (the rear dipped 0.92cm)
+1796085125.744 WARNING server refused (safety_distance) for brain: tilt hold (the rear dipped 0.92cm); clear it on the twin
+1796085125.776 WARNING server refused (safety_distance) for ros: tilt hold (the rear dipped 0.92cm); clear it on the twin
+    ... (11 more of the line above)
+1796085126.338 INFO mission_runner waiting -- nav2 active: frontier -- unknown, facing ?, free space clear, sees nothing of note
+1796085126.357 WARNING server refused (safety_distance) for ros: tilt hold (the rear dipped 0.92cm); clear it on the twin
+    ... (17 more of the line above)
+1796085127.234 INFO server hazards: 4 disc(s) on the planner's map (0 over the robot held back), 0 wedge
+1796085127.265 WARNING server refused (safety_distance) for ros: tilt hold (the rear dipped 0.92cm); clear it on the twin
+    ... (35 more of the line above)
+1796085129.044 WARNING server tilt guard cleared by twin-dpad (was holding)
+1796085129.066 INFO explore explore {"event": "veto_stall", "t": 1322.75, "for_s": 3.23, "source": "the", "n": 66, "pose": [0.46, 0.86, 119.3]}
+1796085129.086 INFO explore explore {"event": "goal_ended", "t": 1322.77, "kind": "frontier", "state": "stalled", "goal": [0.96, 1.53], "seconds": 4.4, "moved_m": 0.01, "pose": [0.46, 0.86, 119.3]}
+1796085129.101 INFO explore explore {"event": "escape", "t": 1322.78, "why": "wedged", "n": 5, "goal": [0.96, 1.53], "again": true, "pose": [0.46, 0.86, 119.3]}
+1796085129.101 INFO explore frontier goal stalled (0.01 m from its start, refused 3.2 s (the)); backing out
+1796085129.211 INFO safety REVERSE astern_occluded here: passed to the robot server, which vets it against its own retrace track
+1796085129.220 WARNING safety Blocked REVERSE: tilt backing (the rear dipped 0.89cm); clear it on the twin
+1796085129.220 WARNING server refused (safety_distance) for brain: Blocked REVERSE: tilt backing (the rear dipped 0.89cm); clear it on the twin
+1796085129.237 INFO explore explore {"event": "verb", "t": 1322.92, "action": "REVERSE", "executed": false, "waited": false, "detail": "Blocked REVERSE: tilt backing (the rear dipped 0.89cm); clear it on the twin", "pose": [0.46, 0.86, 119.3]}
+1796085129.270 WARNING server refused (safety_distance) for brain: tilt: backing away (the rear dipped 0.89cm)
+1796085129.311 INFO mission_runner step 5: REVERSE (blocked) -- Blocked REVERSE: tilt backing (the rear dipped 0.89cm); clear it on the twin -- unknown, facing ?, free space clear, sees nothing of note
+1796085129.333 WARNING server refused (safety_distance) for brain: tilt: backing away (the rear dipped 0.89cm)
+    ... (15 more of the line above)
+1796085130.205 WARNING safety Blocked FORWARD: tilt backing (the rear dipped 0.89cm); clear it on the twin
+1796085130.205 WARNING server refused (safety_distance) for brain: Blocked FORWARD: tilt backing (the rear dipped 0.89cm); clear it on the twin
+1796085130.230 INFO explore explore {"event": "verb", "t": 1323.91, "action": "FORWARD", "executed": false, "waited": false, "detail": "Blocked FORWARD: tilt backing (the rear dipped 0.89cm); clear it on the twin", "pose": [0.45, 0.85, 113.2]}
+1796085130.241 INFO mission_runner step 5: FORWARD (blocked) -- Blocked FORWARD: tilt backing (the rear dipped 0.89cm); clear it on the twin -- unknown, facing ?, free space clear, sees nothing of note
+1796085130.259 WARNING server refused (safety_distance) for brain: tilt: backing away (the rear dipped 0.89cm)
+    ... (19 more of the line above)
+1796085131.392 WARNING safety Blocked LEFT: tilt backing (the rear dipped 0.89cm); clear it on the twin
+1796085131.392 WARNING server refused (safety_distance) for brain: Blocked LEFT: tilt backing (the rear dipped 0.89cm); clear it on the twin
+1796085131.412 INFO explore explore {"event": "verb", "t": 1325.1, "action": "LEFT", "angle": 90, "executed": false, "waited": false, "detail": "Blocked LEFT: tilt backing (the rear dipped 0.89cm); clear it on the twin", "pose": [0.47, 0.86, 125.6]}
+1796085131.423 INFO mission_runner step 5: LEFT (blocked) -- Blocked LEFT: tilt backing (the rear dipped 0.89cm); clear it on the twin -- unknown, facing ?, free space clear, sees nothing of note
+1796085131.431 WARNING server refused (safety_distance) for brain: tilt: backing away (the rear dipped 0.89cm)
+1796085131.488 WARNING server refused (safety_distance) for brain: tilt hold (the rear dipped 0.89cm); clear it on the twin
+1796085132.079 WARNING safety Blocked RIGHT: tilt holding (the rear dipped 0.89cm); clear it on the twin
+1796085132.080 WARNING server refused (safety_distance) for brain: Blocked RIGHT: tilt holding (the rear dipped 0.89cm); clear it on the twin
+1796085132.093 INFO explore explore {"event": "verb", "t": 1325.78, "action": "RIGHT", "angle": 90, "executed": false, "waited": false, "detail": "Blocked RIGHT: tilt holding (the rear dipped 0.89cm); clear it on the twin", "pose": [0.43, 0.85, 118.9]}
+1796085132.106 INFO mission_runner step 5: RIGHT (blocked) -- Blocked RIGHT: tilt holding (the rear dipped 0.89cm); clear it on the twin -- unknown, facing ?, free space clear, sees nothing of note
+1796085132.911 WARNING safety Blocked LEFT: tilt holding (the rear dipped 0.89cm); clear it on the twin
+1796085132.912 WARNING server refused (safety_distance) for brain: Blocked LEFT: tilt holding (the rear dipped 0.89cm); clear it on the twin
+1796085132.936 INFO explore explore {"event": "verb", "t": 1326.62, "action": "LEFT", "angle": 45, "executed": false, "waited": false, "detail": "Blocked LEFT: tilt holding (the rear dipped 0.89cm); clear it on the twin", "pose": [0.43, 0.85, 118.9]}
+1796085132.947 INFO mission_runner step 5: LEFT (blocked) -- Blocked LEFT: tilt holding (the rear dipped 0.89cm); clear it on the twin -- unknown, facing ?, free space clear, sees nothing of note
+1796085133.571 WARNING safety Blocked RIGHT: tilt holding (the rear dipped 0.89cm); clear it on the twin
+1796085133.572 WARNING server refused (safety_distance) for brain: Blocked RIGHT: tilt holding (the rear dipped 0.89cm); clear it on the twin
+1796085133.594 INFO explore explore {"event": "verb", "t": 1327.28, "action": "RIGHT", "angle": 45, "executed": false, "waited": false, "detail": "Blocked RIGHT: tilt holding (the rear dipped 0.89cm); clear it on the twin", "pose": [0.43, 0.85, 118.9]}
+1796085133.617 INFO mission_runner step 5: RIGHT (blocked) -- Blocked RIGHT: tilt holding (the rear dipped 0.89cm); clear it on the twin -- unknown, facing ?, free space clear, sees nothing of note
+1796085134.280 WARNING safety Blocked LEFT: tilt holding (the rear dipped 0.89cm); clear it on the twin
+1796085134.280 WARNING server refused (safety_distance) for brain: Blocked LEFT: tilt holding (the rear dipped 0.89cm); clear it on the twin
+1796085134.303 INFO explore explore {"event": "verb", "t": 1327.99, "action": "LEFT", "angle": 20, "executed": false, "waited": false, "detail": "Blocked LEFT: tilt holding (the rear dipped 0.89cm); clear it on the twin", "pose": [0.43, 0.85, 118.9]}
+1796085134.323 INFO mission_runner step 5: LEFT (blocked) -- Blocked LEFT: tilt holding (the rear dipped 0.89cm); clear it on the twin -- unknown, facing ?, free space clear, sees nothing of note
+1796085134.469 WARNING server tilt guard cleared by twin-dpad (was holding)
+1796085135.006 WARNING safety Blocked RIGHT: tilt backing (the rear dipped 0.81cm); clear it on the twin
+1796085135.008 WARNING server refused (safety_distance) for brain: Blocked RIGHT: tilt backing (the rear dipped 0.81cm); clear it on the twin
+1796085135.027 INFO explore explore {"event": "verb", "t": 1328.71, "action": "RIGHT", "angle": 20, "executed": false, "waited": false, "detail": "Blocked RIGHT: tilt backing (the rear dipped 0.81cm); clear it on the twin", "pose": [0.43, 0.85, 118.9]}
+1796085135.038 INFO mission_runner step 5: RIGHT (blocked) -- Blocked RIGHT: tilt backing (the rear dipped 0.81cm); clear it on the twin -- unknown, facing ?, free space clear, sees nothing of note
+1796085135.045 WARNING server refused (safety_distance) for brain: tilt: backing away (the rear dipped 0.81cm)
+    ... (13 more of the line above)
+1796085135.816 WARNING safety Blocked LEFT: tilt backing (the rear dipped 0.81cm); clear it on the twin
+1796085135.817 WARNING server refused (safety_distance) for brain: Blocked LEFT: tilt backing (the rear dipped 0.81cm); clear it on the twin
+1796085135.841 INFO explore explore {"event": "verb", "t": 1329.52, "action": "LEFT", "angle": 10, "executed": false, "waited": false, "detail": "Blocked LEFT: tilt backing (the rear dipped 0.81cm); clear it on the twin", "pose": [0.44, 0.84, 123.2]}
+1796085135.857 WARNING server refused (safety_distance) for brain: tilt: backing away (the rear dipped 0.81cm)
+1796085135.865 INFO mission_runner step 5: LEFT (blocked) -- Blocked LEFT: tilt backing (the rear dipped 0.81cm); clear it on the twin -- unknown, facing ?, free space clear, sees nothing of note
+1796085135.915 WARNING server refused (safety_distance) for brain: tilt: backing away (the rear dipped 0.81cm)
+    ... (12 more of the line above)
+1796085136.654 WARNING safety Blocked RIGHT: tilt backing (the rear dipped 0.81cm); clear it on the twin
+1796085136.655 WARNING server refused (safety_distance) for brain: Blocked RIGHT: tilt backing (the rear dipped 0.81cm); clear it on the twin
+1796085136.663 WARNING server refused (safety_distance) for brain: tilt: backing away (the rear dipped 0.81cm)
+1796085136.708 INFO explore explore {"event": "verb", "t": 1330.39, "action": "RIGHT", "angle": 10, "executed": false, "waited": false, "detail": "Blocked RIGHT: tilt backing (the rear dipped 0.81cm); clear it on the twin", "pose": [0.46, 0.85, 113.8]}
+1796085136.717 WARNING server refused (safety_distance) for brain: tilt: backing away (the rear dipped 0.81cm)
+1796085136.730 INFO mission_runner step 5: RIGHT (blocked) -- Blocked RIGHT: tilt backing (the rear dipped 0.81cm); clear it on the twin -- unknown, facing ?, free space clear, sees nothing of note
+1796085136.774 WARNING server refused (safety_distance) for brain: tilt: backing away (the rear dipped 0.81cm)
+    ... (10 more of the line above)
+1796085137.371 WARNING safety Blocked LEFT: tilt backing (the rear dipped 0.81cm); clear it on the twin
+1796085137.372 WARNING server refused (safety_distance) for brain: Blocked LEFT: tilt backing (the rear dipped 0.81cm); clear it on the twin
+1796085137.382 WARNING server refused (safety_distance) for brain: tilt: backing away (the rear dipped 0.81cm)
+1796085137.397 INFO explore explore {"event": "verb", "t": 1331.08, "action": "LEFT", "angle": 5, "executed": false, "waited": false, "detail": "Blocked LEFT: tilt backing (the rear dipped 0.81cm); clear it on the twin", "pose": [0.47, 0.86, 115.3]}
+1796085137.417 INFO mission_runner step 5: LEFT (blocked) -- Blocked LEFT: tilt backing (the rear dipped 0.81cm); clear it on the twin -- unknown, facing ?, free space clear, sees nothing of note
+1796085137.437 WARNING server refused (safety_distance) for brain: tilt: backing away (the rear dipped 0.81cm)
+    ... (11 more of the line above)
+1796085138.112 WARNING safety Blocked RIGHT: tilt backing (the rear dipped 0.81cm); clear it on the twin
+1796085138.113 WARNING server refused (safety_distance) for brain: Blocked RIGHT: tilt backing (the rear dipped 0.81cm); clear it on the twin
+1796085138.138 WARNING server refused (safety_distance) for brain: tilt: backing away (the rear dipped 0.81cm)
+1796085138.142 INFO explore explore {"event": "verb", "t": 1331.83, "action": "RIGHT", "angle": 5, "executed": false, "waited": false, "detail": "Blocked RIGHT: tilt backing (the rear dipped 0.81cm); clear it on the twin", "pose": [0.48, 0.87, 129.4]}
+1796085138.181 INFO mission_runner step 5: RIGHT (blocked) -- Blocked RIGHT: tilt backing (the rear dipped 0.81cm); clear it on the twin -- unknown, facing ?, free space clear, sees nothing of note
+1796085138.192 WARNING server refused (safety_distance) for brain: tilt: backing away (the rear dipped 0.81cm)
+    ... (11 more of the line above)
+1796085138.888 WARNING server refused (safety_distance) for brain: tilt hold (the rear dipped 0.81cm); clear it on the twin
+1796085139.707 INFO explore explore {"event": "goal_sent", "t": 1333.39, "kind": "small_room", "goal": [2.51, 1.08], "open_m": 0.31, "area_m2": 0.72, "rooms": 1, "choice_ms": 754.0, "pose": [0.49, 0.89, 124.9]}
+1796085139.720 WARNING server refused (safety_distance) for ros: tilt hold (the rear dipped 0.81cm); clear it on the twin
+1796085139.735 INFO mission_runner step 5: GOAL (ok) -- goal sent (small_room) to (2.51, 1.08) -- unknown, facing ?, free space clear, sees nothing of note
+1796085139.787 WARNING server refused (safety_distance) for ros: tilt hold (the rear dipped 0.81cm); clear it on the twin
+    ... (13 more of the line above)
+1796085140.438 INFO mission_runner waiting -- nav2 active: small_room -- unknown, facing ?, free space clear, sees nothing of note
+1796085140.463 WARNING server refused (safety_distance) for ros: tilt hold (the rear dipped 0.81cm); clear it on the twin
+    ... (29 more of the line above)
+1796085141.911 WARNING server tilt guard cleared by twin-dpad (was holding)
+1796085147.308 WARNING server refused (safety_distance) for brain: tilt: backing away (the rear dipped 0.63cm)
+    ... (58 more of the line above)
+1796085150.664 WARNING server refused (safety_distance) for brain: tilt hold (the rear dipped 0.63cm); clear it on the twin
+1796085150.699 WARNING server refused (safety_distance) for ros: tilt hold (the rear dipped 0.63cm); clear it on the twin
+    ... (59 more of the line above)
+1796085153.623 INFO explore explore {"event": "veto_stall", "t": 1347.31, "for_s": 2.91, "source": "the", "n": 60, "pose": [0.85, 1.21, 120.1]}
+1796085153.643 INFO explore explore {"event": "goal_ended", "t": 1347.33, "kind": "small_room", "state": "stalled", "goal": [2.51, 1.08], "seconds": 14.8, "moved_m": 0.48, "pose": [0.85, 1.21, 120.1]}
+1796085153.672 INFO explore explore {"event": "escape", "t": 1347.36, "why": "wedged", "n": 6, "goal": [2.51, 1.08], "again": true, "pose": [0.85, 1.21, 120.1]}
+1796085153.673 INFO explore small_room goal stalled (0.48 m from its start, refused 2.9 s (the)); backing out
+1796085153.674 WARNING server refused (safety_distance) for ros: tilt hold (the rear dipped 0.63cm); clear it on the twin
+    ... (2 more of the line above)
+1796085153.784 INFO safety REVERSE astern_occluded here: passed to the robot server, which vets it against its own retrace track
+1796085153.798 WARNING safety Blocked REVERSE: tilt holding (the rear dipped 0.63cm); clear it on the twin
+1796085153.799 WARNING server refused (safety_distance) for brain: Blocked REVERSE: tilt holding (the rear dipped 0.63cm); clear it on the twin
+1796085153.825 INFO explore explore {"event": "verb", "t": 1347.51, "action": "REVERSE", "executed": false, "waited": false, "detail": "Blocked REVERSE: tilt holding (the rear dipped 0.63cm); clear it on the twin", "pose": [0.85, 1.21, 120.1]}
+1796085153.892 INFO mission_runner step 6: REVERSE (blocked) -- Blocked REVERSE: tilt holding (the rear dipped 0.63cm); clear it on the twin -- unknown, facing ?, free space clear, sees nothing of note
+1796085154.571 WARNING safety Blocked FORWARD: tilt holding (the rear dipped 0.63cm); clear it on the twin
+1796085154.572 WARNING server refused (safety_distance) for brain: Blocked FORWARD: tilt holding (the rear dipped 0.63cm); clear it on the twin
+1796085154.590 INFO explore explore {"event": "verb", "t": 1348.27, "action": "FORWARD", "executed": false, "waited": false, "detail": "Blocked FORWARD: tilt holding (the rear dipped 0.63cm); clear it on the twin", "pose": [0.85, 1.21, 120.1]}
+1796085154.605 INFO mission_runner step 6: FORWARD (blocked) -- Blocked FORWARD: tilt holding (the rear dipped 0.63cm); clear it on the twin -- unknown, facing ?, free space clear, sees nothing of note
+1796085155.329 WARNING safety Blocked RIGHT: tilt holding (the rear dipped 0.63cm); clear it on the twin
+1796085155.330 WARNING server refused (safety_distance) for brain: Blocked RIGHT: tilt holding (the rear dipped 0.63cm); clear it on the twin
+1796085155.360 INFO explore explore {"event": "verb", "t": 1349.04, "action": "RIGHT", "angle": 90, "executed": false, "waited": false, "detail": "Blocked RIGHT: tilt holding (the rear dipped 0.63cm); clear it on the twin", "pose": [0.85, 1.21, 120.1]}
+1796085155.377 INFO mission_runner step 6: RIGHT (blocked) -- Blocked RIGHT: tilt holding (the rear dipped 0.63cm); clear it on the twin -- unknown, facing ?, free space clear, sees nothing of note
+1796085156.032 WARNING safety Blocked LEFT: tilt holding (the rear dipped 0.63cm); clear it on the twin
+1796085156.033 WARNING server refused (safety_distance) for brain: Blocked LEFT: tilt holding (the rear dipped 0.63cm); clear it on the twin
+1796085156.062 INFO explore explore {"event": "verb", "t": 1349.75, "action": "LEFT", "angle": 90, "executed": false, "waited": false, "detail": "Blocked LEFT: tilt holding (the rear dipped 0.63cm); clear it on the twin", "pose": [0.85, 1.21, 120.1]}
+1796085156.087 INFO mission_runner step 6: LEFT (blocked) -- Blocked LEFT: tilt holding (the rear dipped 0.63cm); clear it on the twin -- unknown, facing ?, free space clear, sees nothing of note
+1796085156.713 WARNING safety Blocked RIGHT: tilt holding (the rear dipped 0.63cm); clear it on the twin
+1796085156.717 WARNING server refused (safety_distance) for brain: Blocked RIGHT: tilt holding (the rear dipped 0.63cm); clear it on the twin
+1796085156.735 INFO explore explore {"event": "verb", "t": 1350.42, "action": "RIGHT", "angle": 45, "executed": false, "waited": false, "detail": "Blocked RIGHT: tilt holding (the rear dipped 0.63cm); clear it on the twin", "pose": [0.85, 1.21, 120.1]}
+1796085156.752 INFO mission_runner step 6: RIGHT (blocked) -- Blocked RIGHT: tilt holding (the rear dipped 0.63cm); clear it on the twin -- unknown, facing ?, free space clear, sees nothing of note
+1796085157.396 INFO server hazards: 4 disc(s) on the planner's map (0 over the robot held back), 0 wedge
+1796085157.469 WARNING safety Blocked LEFT: tilt holding (the rear dipped 0.63cm); clear it on the twin
+1796085157.469 WARNING server refused (safety_distance) for brain: Blocked LEFT: tilt holding (the rear dipped 0.63cm); clear it on the twin
+1796085157.498 INFO explore explore {"event": "verb", "t": 1351.18, "action": "LEFT", "angle": 45, "executed": false, "waited": false, "detail": "Blocked LEFT: tilt holding (the rear dipped 0.63cm); clear it on the twin", "pose": [0.85, 1.21, 120.1]}
+1796085157.517 INFO mission_runner step 6: LEFT (blocked) -- Blocked LEFT: tilt holding (the rear dipped 0.63cm); clear it on the twin -- unknown, facing ?, free space clear, sees nothing of note
+1796085158.214 WARNING safety Blocked RIGHT: tilt holding (the rear dipped 0.63cm); clear it on the twin
+1796085158.215 WARNING server refused (safety_distance) for brain: Blocked RIGHT: tilt holding (the rear dipped 0.63cm); clear it on the twin
+1796085158.244 INFO explore explore {"event": "verb", "t": 1351.93, "action": "RIGHT", "angle": 20, "executed": false, "waited": false, "detail": "Blocked RIGHT: tilt holding (the rear dipped 0.63cm); clear it on the twin", "pose": [0.85, 1.21, 120.1]}
+1796085158.270 INFO mission_runner step 6: RIGHT (blocked) -- Blocked RIGHT: tilt holding (the rear dipped 0.63cm); clear it on the twin -- unknown, facing ?, free space clear, sees nothing of note
+1796085158.911 WARNING safety Blocked LEFT: tilt holding (the rear dipped 0.63cm); clear it on the twin
+1796085158.912 WARNING server refused (safety_distance) for brain: Blocked LEFT: tilt holding (the rear dipped 0.63cm); clear it on the twin
+1796085158.934 INFO explore explore {"event": "verb", "t": 1352.62, "action": "LEFT", "angle": 20, "executed": false, "waited": false, "detail": "Blocked LEFT: tilt holding (the rear dipped 0.63cm); clear it on the twin", "pose": [0.85, 1.21, 120.1]}
+1796085158.946 INFO mission_runner step 6: LEFT (blocked) -- Blocked LEFT: tilt holding (the rear dipped 0.63cm); clear it on the twin -- unknown, facing ?, free space clear, sees nothing of note
+1796085159.475 WARNING server tilt guard cleared by twin-dpad (was holding)
+1796085160.735 INFO ros_drive verb stalled at -0.058 of -0.175 -- ended
+1796085160.891 INFO ros_drive verb target=-0.1745 final=-0.1163 in 1.31s
+1796085160.913 INFO explore explore {"event": "verb", "t": 1354.6, "action": "RIGHT", "angle": 10, "executed": true, "waited": false, "detail": "{'action': 'turn_right', 'angle': 10, 'via': 'ros', 'turned_deg': 6.66}", "pose": [0.82, 1.18, 133.5]}
+1796085161.038 INFO mission_runner step 6: RIGHT (ok) -- {'action': 'turn_right', 'angle': 10, 'via': 'ros', 'turned_deg': 6.66} -- unknown, facing ?, free space clear, sees nothing of note
+1796085162.526 INFO explore explore {"event": "goal_sent", "t": 1356.21, "kind": "frontier", "goal": [1.36, 1.74], "rank": 0, "candidates": 59, "path_m": 0.78, "size_m": 1.45, "score": -0.67, "skipped": {"reached twice": 0, "set aside": 3}, "learned": 6.823, "choice_ms": 750.7, "pose": [0.82, 1.18, 132.3]}
+1796085162.537 INFO mission_runner step 6: GOAL (ok) -- goal sent (frontier) to (1.36, 1.74) -- unknown, facing ?, free space clear, sees nothing of note
+1796085163.263 INFO mission_runner waiting -- nav2 active: frontier -- unknown, facing ?, free space clear, sees nothing of note
+1796085182.608 INFO explore explore {"event": "goal_ended", "t": 1376.29, "kind": "frontier", "state": "stalled", "goal": [1.36, 1.74], "seconds": 20.7, "moved_m": 0.11, "pose": [0.89, 1.27, 139.8]}
+1796085182.629 INFO explore explore {"event": "escape", "t": 1376.31, "why": "wedged", "n": 7, "goal": [1.36, 1.74], "again": true, "pose": [0.9, 1.28, 140.2]}
+1796085182.629 INFO explore frontier goal stalled (0.11 m from its start); backing out
+1796085182.742 INFO safety REVERSE astern_occluded here: passed to the robot server, which vets it against its own retrace track
+1796085183.335 WARNING safety Blocked REVERSE: rear clearance=5.2cm < min=20cm (retrace) [track 1397 poses, 14681 cells (oldest 110.3s); best lane 19cm at +2deg; scan 159ms old]
+1796085183.336 WARNING server refused (safety_distance) for brain: Blocked REVERSE: rear clearance=5.2cm < min=20cm (retrace) [track 1397 poses, 14681 cells (oldest 110.3s); best lane 19cm at +2deg; scan 159ms old]
+1796085183.378 INFO explore explore {"event": "verb", "t": 1377.06, "action": "REVERSE", "executed": false, "waited": false, "detail": "Blocked REVERSE: rear clearance=5.2cm < min=20cm (retrace) [track 1397 poses, 14681 cells (oldest 110.3s); best lane 19cm at +2deg; scan 159ms old]", "pose": [0.84, 1.21, 119.0]}
+1796085183.437 INFO mission_runner step 7: REVERSE (blocked) -- Blocked REVERSE: rear clearance=5.2cm < min=20cm (retrace) [track 1397 poses, 14681 cells (oldest 110.3s); best lane 19cm at +2deg; scan 159ms old] -- unknown, facing ?, free space clear, sees nothing of note
+1796085185.872 WARNING server refused (safety_distance) for ros: tilt: backing away (the rear dipped 0.66cm)
+1796085185.885 WARNING server refused (safety_distance) for brain: tilt: backing away (the rear dipped 0.66cm)
+    ... (46 more of the line above)
+1796085188.609 WARNING server refused (safety_distance) for brain: tilt hold (the rear dipped 0.66cm); clear it on the twin
+1796085188.612 WARNING server refused (safety_distance) for ros: tilt hold (the rear dipped 0.66cm); clear it on the twin
+    ... (15 more of the line above)
+1796085189.369 INFO ros_drive verb stalled at 0.458 of 0.300 -- ended
+1796085189.407 WARNING server refused (safety_distance) for ros: tilt hold (the rear dipped 0.66cm); clear it on the twin
+1796085189.530 INFO ros_drive verb target=0.3000 final=0.4584 in 5.32s
+1796085189.558 INFO explore explore {"event": "verb", "t": 1383.24, "action": "FORWARD", "executed": true, "waited": false, "detail": "{'action': 'drive_forward', 'speed': 50, 'duration': 0.5, 'via': 'ros', 'requested': 1, 'moved': 1.528, 'moved_m': 0.4584}", "pose": [0.84, 1.22, 135.4]}
+1796085189.580 INFO mission_runner step 7: FORWARD (ok) -- {'action': 'drive_forward', 'speed': 50, 'duration': 0.5, 'via': 'ros', 'requested': 1, 'moved': 1.528, 'moved_m': 0.4584} -- unknown, facing ?, free space clear, sees nothing of note
+1796085190.213 INFO server hazards: 4 disc(s) on the planner's map (0 over the robot held back), 0 wedge
+1796085190.367 WARNING safety Blocked LEFT: tilt holding (the rear dipped 0.66cm); clear it on the twin
+1796085190.369 WARNING server refused (safety_distance) for brain: Blocked LEFT: tilt holding (the rear dipped 0.66cm); clear it on the twin
+1796085190.409 INFO explore explore {"event": "verb", "t": 1384.09, "action": "LEFT", "angle": 90, "executed": false, "waited": false, "detail": "Blocked LEFT: tilt holding (the rear dipped 0.66cm); clear it on the twin", "pose": [0.84, 1.22, 135.4]}
+1796085190.424 INFO mission_runner step 7: LEFT (blocked) -- Blocked LEFT: tilt holding (the rear dipped 0.66cm); clear it on the twin -- unknown, facing ?, free space clear, sees nothing of note
+1796085191.048 INFO mission_runner inventory: 0 reported, 0 candidates from 0 frames
+1796085191.049 INFO mission_runner mission ended (cancelled): mission loop cancelled
