@@ -1558,7 +1558,7 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
         finally:
             batt["loop"] = False
 
-    def shutdown_stop() -> None:
+    def shutdown_stop(close_body: bool = True) -> None:
         """3.268 Y4: the body stopped, then closed, as the server goes down.
 
         The stop is the backend's own `robot.stop()` -- the call `POST /stop`
@@ -1585,6 +1585,12 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
         body = robot if hasattr(robot, "close") else getattr(robot, "inner", None)
         close = getattr(body, "close", None)
         if close is None:
+            return
+        if not close_body:
+            # The signal's stop is still running past its wait (review):
+            # closing under it could write to a closed fd. Exit closes it.
+            logger.warning("shutdown: the signal's stop still running -- the body is "
+                           "left for the process exit to close")
             return
         deadline = time.monotonic() + SHUTDOWN_DRAIN_S
         while ((state["verbs_running"] or batt["body_verbs"])
@@ -1670,9 +1676,10 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
         threading.Thread(target=waiter, daemon=True, name="signal-stop").start()
         return {"replaced": replaced, "fired": fired, "done": done}
 
-    def uninstall_signal_stop(installed) -> None:
+    def uninstall_signal_stop(installed) -> bool:
+        """Undo `install_signal_stop()`; whether no signal stop is still running."""
         if installed is None:
-            return
+            return True
         for sig, (prev, ours) in installed["replaced"].items():
             try:
                 if signal.getsignal(sig) is ours:
@@ -1681,7 +1688,7 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
                 logger.exception("shutdown: restoring a signal handler failed")
         installed["fired"].set()                 # no signal came: the waiter just ends
         # A signal's stop in flight finishes before the lifespan's own (and close()).
-        installed["done"].wait(SIGNAL_STOP_WAIT_S)
+        return installed["done"].wait(SIGNAL_STOP_WAIT_S)
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
@@ -1709,8 +1716,10 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
             # body, before the loops go -- the watchdog among them, so silence
             # (the board's heartbeat) was the only stop left. Also when the
             # shutdown came some other way than a signal.
-            uninstall_signal_stop(signals)
-            shutdown_stop()
+            settled = uninstall_signal_stop(signals)
+            # Synchronous on purpose (review): while it runs no loop can touch
+            # the body, so nothing races its close().
+            shutdown_stop(close_body=settled)
             task.cancel()
             wheels_task.cancel()
             battery_task.cancel()
@@ -2454,7 +2463,12 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
         if driver_priority(driver) != DRIVER_MANUAL:
             raise HTTPException(status_code=403, detail="shutdown_not_a_person: only a person may ask")
         with poweroff_lock:
-            first = batt["requested"] is None
+            # 3.268 (review): a request the server's own shutdown signal set
+            # is no person's: a person's Shut down in that window still runs
+            # the power-off, best effort, before the process exits.
+            asked = batt["requested"]
+            first = asked is None or (asked["by"] == DRIVER_SHUTDOWN
+                                      and not batt["poweroff_calls"])
             if first:
                 # Before the Stop: nothing a person sends may move after it.
                 batt["requested"] = {"by": driver, "at": time.monotonic()}

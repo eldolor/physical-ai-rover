@@ -416,3 +416,59 @@ def test_a_sigterm_while_driving_zeroes_the_board_within_100_ms():
     out = sigterm_drill(runs=5)
     assert out["summary"]["valid"] == 5, out
     assert out["summary"]["max_ms"] <= SIGTERM_BAR_S * 1000, out
+
+
+def test_a_persons_shut_down_inside_the_signals_window_still_powers_off(
+        monkeypatch, stand_in_handlers):
+    """Both reviews (3.268): the signal's own request is no person's. A Shut
+    down tapped before the socket closes still starts the power-off (the
+    stub here), and is answered `started: true` under the person's name."""
+    import signal
+    built = _keep_robot(monkeypatch)
+    app = server.create_app()
+    out = {}
+
+    def body(client):
+        robot = built["robot"]
+        stops = robot.stop_count
+        signal.raise_signal(signal.SIGTERM)
+        assert _within(lambda: robot.stop_count > stops)
+        out["first"] = client.post("/power/shutdown", headers={"x-driver": "twin-dpad"}).json()
+        out["again"] = client.post("/power/shutdown", headers={"x-driver": "twin-dpad"}).json()
+
+    _run_lifespan(app, body)
+    assert out["first"]["started"] is True, out
+    assert out["first"]["request"]["by"] == "twin-dpad", out
+    assert out["again"]["started"] is False, out
+
+
+def test_close_waits_for_a_signal_stop_still_running(monkeypatch, stand_in_handlers):
+    """Thermos (3.268): a signal stop slower than SIGNAL_STOP_WAIT_S must not
+    have close() run under it; the body is left for the process exit."""
+    import signal
+    monkeypatch.setattr(server, "SIGNAL_STOP_WAIT_S", 0.05)
+    release, entered, closed = threading.Event(), threading.Event(), []
+
+    def dress(bot):
+        real = bot.stop
+
+        def slow_stop():
+            if threading.current_thread().name == "signal-stop":
+                entered.set()
+                release.wait(2.0)
+            return real()
+        bot.stop = slow_stop
+        bot.close = lambda: closed.append(True)
+
+    _keep_robot(monkeypatch, dress)
+    app = server.create_app()
+
+    def body(client):
+        signal.raise_signal(signal.SIGTERM)
+        assert entered.wait(2.0)
+
+    try:
+        _run_lifespan(app, body)
+    finally:
+        release.set()
+    assert closed == []
