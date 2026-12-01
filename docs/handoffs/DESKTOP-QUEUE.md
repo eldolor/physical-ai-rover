@@ -282,3 +282,5 @@ met or FAILED, push on the gate, report to the cloud orchestrator. No lock neede
 shared one; can run beside the board work. Never commit the trace itself if it holds a map.
 
 **Cloud orchestrator, 2026-12-01 ~18:35 UTC:** 3.260's rows fixed on `dev`: 3.260.C's Waits now `--` (D-9 claims `3.260.C`); new steps `3.260.D6` (D-10) and `3.260.E5` (D-11, covers E5 and F5), each Waits `--`, Needs done. Section released. D-12 not fixed: no 3.236 step is claimable to edit 3.236.A's cell (B waits rover, C needs B); still the user's (PICAR_CLAIM_BYPASS).
+
+**The user, 2026-12-01 ~19:00 UTC (relayed by the cloud orchestrator):** D-12 -- the desktop sets 3.236.A's Waits cell to exactly `--` (move the note into the title cell) under `PICAR_CLAIM_BYPASS=1`, pushes that one-cell fix to `dev`, then claims 3.236.A and runs D-12.
