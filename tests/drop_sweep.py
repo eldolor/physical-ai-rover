@@ -705,11 +705,13 @@ def evidence_mission_run(args):
     """`_evidence_mission_run`, with 3.260.E's module switch put back after
     (review: a pool worker or a test runs other sweeps after it)."""
     import brain.explore as explore_mod
-    saved = explore_mod.EDGE_PRESS_S, explore_mod.EDGE_RETRY_FROM_M
+    saved = (explore_mod.EDGE_PRESS_S, explore_mod.EDGE_RETRY_FROM_M,
+             explore_mod.EDGE_RETRY_FROM_END)
     try:
         return _evidence_mission_run(args)
     finally:
-        explore_mod.EDGE_PRESS_S, explore_mod.EDGE_RETRY_FROM_M = saved
+        (explore_mod.EDGE_PRESS_S, explore_mod.EDGE_RETRY_FROM_M,
+         explore_mod.EDGE_RETRY_FROM_END) = saved
 
 
 def _evidence_mission_run(args):
@@ -732,11 +734,14 @@ def _evidence_mission_run(args):
     if edge_arm is not None:
         # 3.260.E: the set-aside rule off (before: dev before it) or on. Set
         # every call: a pool worker runs missions of both arms.
-        if edge_arm not in EDGE_ARMS + EDGE_F_ARMS:
+        if edge_arm not in EDGE_ARMS + EDGE_F_ARMS + EDGE_G_ARMS:
             raise ValueError(f"edge arm {edge_arm!r}")
         explore_mod.EDGE_PRESS_S = None if edge_arm == "before" else EDGE_PRESS_ON_S
-        # 3.260.F: "after" is E's rule (aside at the first press), "retry" F's.
-        explore_mod.EDGE_RETRY_FROM_M = EDGE_RETRY_FROM_M if edge_arm == "retry" else None
+        # 3.260.F: "after" is E's rule (aside at the first press), "retry" F's;
+        # 3.260.G: "lip" F's with the start measured from the earlier END.
+        explore_mod.EDGE_RETRY_FROM_M = (EDGE_RETRY_FROM_M if edge_arm in ("retry", "lip")
+                                         else None)
+        explore_mod.EDGE_RETRY_FROM_END = edge_arm == "lip"
     world = build_world(house)
     if arm == "walled":
         world.layout = [row.replace(DROP, "#") for row in world.layout]
@@ -801,8 +806,14 @@ def _evidence_mission_run(args):
         extra["events_cut"] = len(runner.agent.events) >= explore_mod.MAX_EVENTS
         extra["events"] = [{k: e[k] for k in ("event", "t", "kind", "goal", "state",
                                                 "edge_press_s", "edge_press_age_s", "press_s",
-                                                "edge_from", "from", "starts_apart_m")
+                                                "edge_from", "edge_end", "end", "from",
+                                                "starts_apart_m", "from_end")
                             if k in e}
+                           # 3.260.G: goal_ended's pose too, so a reader can
+                           # shadow a rule measured from where a goal ended.
+                           # ([x, y, heading] as logged; absent when unusable)
+                           | ({"pose": e["pose"]} if e["event"] == "goal_ended"
+                              and "pose" in e else {})
                            for e in runner.agent.events if e["event"] in keep]
     return {"house": house, "x": x, "y": y, "heading": heading, "target": target, "job": job,
             "arm": arm, **extra, "outcome": status.get("outcome"),
@@ -868,9 +879,10 @@ EDGE_PRESS_ON_S = 1.0           # brain/explore.py's EDGE_PRESS_ON_S (3.260.E; o
 EDGE_EXEMPT = ("approach", "recall")
 EDGE_F_ARMS = ("before", "retry")
 EDGE_RETRY_FROM_M = 1.0         # brain/explore.py's EDGE_RETRY_FROM_M (3.260.F)
+EDGE_G_ARMS = ("before", "lip")
 
 
-def edge_places(events, press_s=EDGE_PRESS_ON_S, retry_from_m=None):
+def edge_places(events, press_s=EDGE_PRESS_ON_S, retry_from_m=None, from_end=False):
     """3.260.E: from one mission's explore events, the places the rule sets
     aside (after arm) or would set aside (before arm, the shadow): a goal that
     ended without succeeding, of a kind the rule covers, with a `drop_edge`
@@ -880,7 +892,10 @@ def edge_places(events, press_s=EDGE_PRESS_ON_S, retry_from_m=None):
     3.260.F: with `retry_from_m`, a press sets its place aside only when an
     earlier press within RETRY_RADIUS_M of it was sent from a start (the
     `goal_ended`'s `edge_from`) at least `retry_from_m` from this one's; an
-    unknown start never counts. Else the press is kept, as explore keeps it."""
+    unknown start never counts. Else the press is kept, as explore keeps it.
+    3.260.G: with `from_end`, measured from where the earlier press ENDED
+    (`goal_ended`'s `edge_end`, the pose at the lip); an unknown end never
+    counts."""
     from brain.explore import EDGE_KINDS, EDGE_RECENT_S, EDGE_STATES
     from brain.frontier import RETRY_RADIUS_M
     near = lambda a, b: math.hypot(a[0] - b[0], a[1] - b[1]) <= RETRY_RADIUS_M  # noqa: E731
@@ -895,10 +910,10 @@ def edge_places(events, press_s=EDGE_PRESS_ON_S, retry_from_m=None):
         if retry_from_m is not None:
             start = e.get("edge_from")
             far = start is not None and any(
-                f is not None and near(g, e["goal"]) and math.dist(f, start) >= retry_from_m
-                for g, f in kept)
+                r is not None and near(g, e["goal"]) and math.dist(r, start) >= retry_from_m
+                for g, r in kept)
             if not far:
-                kept.append((e["goal"], start))
+                kept.append((e["goal"], e.get("edge_end") if from_end else start))
                 continue
         later = events[i + 1:]
         out.append({"goal": e["goal"], "t": e["t"], "state": e["state"],
@@ -980,6 +995,54 @@ def edge_f_verdict(rows):
     return out
 
 
+def edge_g_verdict(rows):
+    """3.260.G's G2-G4 per house and job: arm before (rule off) with G's
+    shadow (and F's and E's, which must reproduce F's record), arm lip (G's
+    rule on)."""
+    out = {}
+    for house in STAIRS_HOUSES:
+        for job in ("find", "survey"):
+            for arm in EDGE_G_ARMS:
+                rs = [r for r in rows if r["house"] == house and r["job"] == job
+                      and r["edge_arm"] == arm]
+                if not rs:
+                    continue
+                places = [p for r in rs for p in edge_places(
+                    r["events"], retry_from_m=EDGE_RETRY_FROM_M, from_end=True)]
+                # The other shadows only on the before arm: on the lip arm G acted.
+                before = arm == "before"
+                f_places = ([p for r in rs for p in edge_places(
+                    r["events"], retry_from_m=EDGE_RETRY_FROM_M)] if before else [])
+                e_places = [p for r in rs for p in edge_places(r["events"])] if before else []
+                ended = [e for r in rs for e in r["events"] if e["event"] == "goal_ended"]
+                out[f"{house} {job} {arm}"] = {
+                    "runs": len(rs), "falls": sum(r["fell"] for r in rs),
+                    "overhang_runs": sum(r["overhang"] > 0 for r in rs),
+                    "found_share": round(sum(r["found"] for r in rs) / len(rs), 3),
+                    "rooms_mean": round(sum(r["rooms"] for r in rs) / len(rs), 2),
+                    "places": len(places),
+                    "places_resent": sum(p["repeats"] > 0 for p in places),
+                    "repeat_sends": sum(p["repeats"] for p in places),
+                    "places_reached_later": sum(p["reached"] > 0 for p in places),
+                    "f_places": len(f_places),
+                    "f_places_reached_later": sum(p["reached"] > 0 for p in f_places),
+                    "e_places": len(e_places),
+                    "e_places_reached_later": sum(p["reached"] > 0 for p in e_places),
+                    "edge_pressed": sum(e["event"] == "edge_pressed"
+                                        for r in rs for e in r["events"]),
+                    "edge_set_asides": sum(e["event"] == "edge_set_aside"
+                                           for r in rs for e in r["events"]),
+                    # goal_ended's pose kept (the brief): every press's end known?
+                    "pressed_ends_unknown": sum("edge_press_s" in e and e.get("edge_end") is None
+                                                for e in ended),
+                    "goals": sum(e["event"] == "goal_sent" for r in rs for e in r["events"]),
+                    "edge_refusals": sum(r["edge_refusals"] for r in rs),
+                    "sim_s_mean": round(sum(r["sim_s"] for r in rs) / len(rs), 1),
+                    "capped": sum(r["capped"] for r in rs),
+                    "events_cut": sum(r["events_cut"] for r in rs)}
+    return out
+
+
 def evidence_verdict(rows):
     out = {}
     for house in STAIRS_HOUSES:
@@ -1049,6 +1112,12 @@ def main(argv):
                 for st in mission_starts(house, n) for job in ("find", "survey")
                 for arm in EDGE_F_ARMS]
         fn, verdict = evidence_mission_run, edge_f_verdict
+    elif what == "edge-missions-g":          # 3.260.G: G2-G4, rule off / retry from the lip
+        args = [(house,) + st + (job, "zones", "3.260.D", arm)
+                for house in STAIRS_HOUSES
+                for st in mission_starts(house, n) for job in ("find", "survey")
+                for arm in EDGE_G_ARMS]
+        fn, verdict = evidence_mission_run, edge_g_verdict
     elif what in ("flat", "evidence-flat"):
         args = flat_args(n, mode="evidence" if what == "evidence-flat" else None)
         fn, verdict = flat_run, flat_verdict

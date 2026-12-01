@@ -26,7 +26,8 @@ from brain.memory import MissionMemory
 from sim.maps import build_world
 from sim.mock_robot import MockRobot
 from sim.mock_world import MockWorld
-from tests.test_explore import FakeNav
+from sim.grid_world import CELL_WALL
+from tests.test_explore import CELL, FakeNav
 
 EDGE_PRESS_S = EDGE_PRESS_ON_S
 DEFAULT_PRESS_S = explore_mod.EDGE_PRESS_S          # as shipped, read before any patch
@@ -66,7 +67,7 @@ class EdgeNav(FakeNav):
 
     def __init__(self, robot, *, source="drop_edge", dt=0.5, end="stall", abort_s=2.5,
                  press_until=None, for_s=None, succeed_s=None, only_first=False,
-                 press_place=False):
+                 press_place=False, lip_frac=None):
         super().__init__(robot)
         self.source, self.dt, self.end, self.abort_s = source, dt, end, abort_s
         self.press_until, self.for_s, self.succeed_s = press_until, for_s, succeed_s
@@ -74,6 +75,11 @@ class EdgeNav(FakeNav):
         # 3.260.F: every goal within RETRY_RADIUS_M of the first send presses
         # its lip; any other is FakeNav's (reached, the robot moved there).
         self.press_place = press_place
+        # 3.260.G: a pressing goal drives the robot `lip_frac` of the way to
+        # the place first (to the lip, where the drop guard holds it), so the
+        # goal ends there, not where it set off.
+        self.lip_frac = lip_frac
+        self.lips = []
         self.sent_at = None
         self.sends = []
 
@@ -101,6 +107,14 @@ class EdgeNav(FakeNav):
         if self.end in ("abort", "cancel") and since >= self.abort_s:
             self.goal["state"] = "aborted" if self.end == "abort" else "canceled"
             return reply
+        if self.lip_frac is not None and not self.goal.get("at_lip"):
+            g, (gx, gy) = self.grid, (self.goal["x_m"] / CELL, self.goal["y_m"] / CELL)
+            lx, ly = g.x + self.lip_frac * (gx - g.x), g.y + self.lip_frac * (gy - g.y)
+            assert g._cell(math.floor(lx), math.floor(ly)) != CELL_WALL, (lx, ly)
+            g.theta = math.atan2(gy - g.y, gx - g.x)
+            g.x, g.y = lx, ly
+            self.goal["at_lip"] = True
+            self.lips.append((round(lx * CELL, 2), round(ly * CELL, 2)))
         if self.press_until is None or since <= self.press_until:
             for_s = self.for_s if self.for_s is not None else since
             reply["vetoed"] = {"for_s": round(for_s, 2), "age_s": 0.05,
@@ -503,3 +517,121 @@ def test_f_sweep_record():
     assert (e_places, e_reached) == (7, 2)          # E's record, reproduced on this arm
     assert (places, reached) == (1, 1)
     assert reached / places > 0.05                                           # F3 FAILED, recorded
+
+
+# ---------- 3.260.G: a retry's start measured from where the first press ended ----------
+
+def test_g_the_shipped_switch():
+    """Read from the source (review of F): G lands as section G's decision
+    says -- OFF (False) unless G1-G4 are all met."""
+    src = Path(explore_mod.__file__).read_text()
+    assert "\nEDGE_RETRY_FROM_END = False\n" in src
+
+
+def _end_at(agent, grid, place, start, end, kind="frontier", state="stalled", usable=True):
+    """One goal through explore's own `_goal_ended`: sent from `start`
+    (metres), pressing the lip for 2 s, ending with the robot at `end`."""
+    now = grid.sim_time
+    agent._goal = {"x_m": place[0], "y_m": place[1], "kind": kind, "from": start,
+                   "sent_at": now - 3.0, "edge_runs": [[now - 2.0, now - 0.05]]}
+    grid.x, grid.y = end[0] / CELL, end[1] / CELL
+    if not usable:
+        real = agent._pose
+        agent._pose = lambda: {**real(), "usable": False}
+    try:
+        agent._goal_ended(state, now)
+    finally:
+        if not usable:
+            del agent._pose
+    grid.sim_time += 1.0
+    return [e for e in agent.events if e["event"] == "goal_ended"][-1]
+
+
+PLACE, A, LIP = (1.35, 0.75), (1.95, 3.15), (1.5, 1.05)
+NEAR_LIP = (1.65, 1.5)         # |.LIP| 0.47 m, |.A| 1.70 m: F counts it, G does not
+FAR = (4.35, 1.95)             # 3.0 m from LIP
+
+
+def _g_on(monkeypatch, on=True):
+    monkeypatch.setattr(explore_mod, "EDGE_RETRY_FROM_M", 1.0)
+    monkeypatch.setattr(explore_mod, "EDGE_RETRY_FROM_END", on)
+
+
+def test_g1_a_second_press_sent_from_the_lip_is_not_another_start(monkeypatch):
+    """G1: pressed from A, ended at the lip; a second goal sent from beside
+    the lip (>= 1.0 m from A, < 1.0 m from the lip) presses too: kept, not
+    set aside (F's F3 case). A third from >= 1.0 m from the lip sets it aside;
+    `goal_ended` carries `edge_end`, the lip, for the sweep's shadow."""
+    _g_on(monkeypatch)
+    grid, nav, agent = _agent(end="abort")
+    e1 = _end_at(agent, grid, PLACE, A, LIP)
+    assert e1["edge_from"] == list(A) and e1["edge_end"] == list(LIP)
+    _end_at(agent, grid, PLACE, NEAR_LIP, (1.5, 1.08))
+    assert len(_pressed(agent)) == 2 and not _asides(agent)
+    assert _pressed(agent)[0]["end"] == list(LIP)
+    assert not agent.retry.is_edge_aside(*PLACE)
+    _end_at(agent, grid, PLACE, FAR, (1.6, 1.1))
+    aside, = _asides(agent)
+    assert aside["presses"] == 3 and aside["from_end"] is True
+    assert aside["starts_apart_m"] == pytest.approx(math.dist(FAR, LIP), abs=0.01)   # the farther end
+    assert agent.retry.is_edge_aside(*PLACE)
+    assert not agent.retry.available(PLACE[0] + 0.2, PLACE[1], grid.sim_time + 100.0)
+
+
+def test_g1_red_first_f_rule_sets_aside_at_the_lip_resend(monkeypatch):
+    """The same two presses under F's rule (from the first START): the
+    re-send from beside the lip is 1.70 m from A, so F sets the place aside
+    there -- 3.260.F's F3 false set-aside, what G changes."""
+    _g_on(monkeypatch, on=False)
+    grid, nav, agent = _agent(end="abort")
+    _end_at(agent, grid, PLACE, A, LIP)
+    _end_at(agent, grid, PLACE, NEAR_LIP, (1.5, 1.08))
+    aside, = _asides(agent)
+    assert aside["from_end"] is False and aside["starts_apart_m"] >= 1.0
+
+
+def test_g1b_an_unknown_end_never_pairs(monkeypatch):
+    """The first press's end pose unusable: no later start is 'far' from it."""
+    _g_on(monkeypatch)
+    grid, nav, agent = _agent(end="abort")
+    e1 = _end_at(agent, grid, PLACE, A, LIP, usable=False)
+    assert e1["edge_end"] is None and "end" not in _pressed(agent)[0]
+    _end_at(agent, grid, PLACE, FAR, (1.6, 1.1))
+    assert len(_pressed(agent)) == 2 and not _asides(agent)
+    _end_at(agent, grid, PLACE, (4.35, 3.15), (1.6, 1.1))   # far from the second's end
+    assert len(_asides(agent)) == 1
+
+
+def test_g1b_an_unknown_second_start_never_pairs(monkeypatch):
+    _g_on(monkeypatch)
+    grid, nav, agent = _agent(end="abort")
+    _end_at(agent, grid, PLACE, A, LIP)
+    _end_at(agent, grid, PLACE, None, (1.6, 1.1))
+    assert len(_pressed(agent)) == 2 and not _asides(agent)
+
+
+@pytest.mark.parametrize("case", ["approach", "short", "succeeded", "canceled", "leave_zone"])
+def test_g1b_e_exemptions_hold_under_g(monkeypatch, case):
+    _g_on(monkeypatch)
+    grid, nav, agent = _agent(end="abort")
+    kind = case if case in ("approach", "leave_zone") else "frontier"
+    state = {"succeeded": "succeeded", "canceled": "canceled"}.get(case, "stalled")
+    for start, end in ((A, LIP), (FAR, (1.6, 1.1))):
+        if case == "short":
+            now = grid.sim_time
+            agent._goal = {"x_m": PLACE[0], "y_m": PLACE[1], "kind": kind, "from": start,
+                           "sent_at": now - 3.0, "edge_runs": [[now - 0.8, now - 0.05]]}
+            grid.x, grid.y = end[0] / CELL, end[1] / CELL
+            agent._goal_ended(state, now)
+            grid.sim_time += 1.0
+        else:
+            _end_at(agent, grid, PLACE, start, end, kind=kind, state=state)
+    assert not _pressed(agent) and not _asides(agent)
+
+
+def test_g1b_off_is_f_rule_at_the_method(monkeypatch):
+    """False: F's comparison (the earlier START), whatever the ends."""
+    _g_on(monkeypatch, on=False)
+    grid, nav, agent = _agent(end="abort")
+    assert not agent._edge_set_aside(_g(agent, PLACE, A), "stalled", PRESS, end=FAR)
+    assert agent._edge_set_aside(_g(agent, PLACE, (1.95, 1.95)), "stalled", PRESS, end=FAR)

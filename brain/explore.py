@@ -155,12 +155,29 @@ EDGE_RUNS_KEPT = 8          # a goal's latest drop_edge runs (each judged on its
 # off. An unknown start is never a different one. None: 3.260.E's rule (set
 # aside at the first press), kept so E's record reproduces.
 EDGE_RETRY_FROM_M: Optional[float] = 1.0
+# 3.260.G: F3 FAILED because the "other start" was the lip itself -- the
+# second goal was sent from where the first had stalled, 1 s after, and drove
+# the same route. On, a press's start is measured from where an earlier press
+# ENDED (the robot's pose at the goal's end, at the lip), not from where it
+# set off; an unknown end is never a different one. False: F's rule.
+EDGE_RETRY_FROM_END = False
 
 
 def _start_cm(g: dict) -> Optional[tuple]:
     """3.260.F: a goal's start (`from`) to the centimetre, as logged."""
     f = g.get("from")
     return (round(f[0], 2), round(f[1], 2)) if f else None
+
+
+def _pose_cm(pose: dict) -> Optional[tuple]:
+    """3.260.G: a usable pose to the centimetre, as logged; else None."""
+    if not pose or not pose.get("usable"):
+        return None
+    try:
+        x, y = float(pose["x_m"]), float(pose["y_m"])
+    except (KeyError, TypeError, ValueError):
+        return None
+    return (round(x, 2), round(y, 2)) if math.isfinite(x) and math.isfinite(y) else None
 
 # 3.85: the escape's FORWARD is queued only with this much to gain.
 FORWARD_GAIN_CM = 5.0
@@ -618,7 +635,8 @@ class ExploreAgent(MissionAgent):
         # three of them would have ended the search `exhausted` while boxed in.
         self.escapes_charged = 0
         self._wedged: list = []        # goals that failed without the robot moving
-        self._edge_presses: list = []  # 3.260.F: [(x, y, from or None)] pressed, not yet set aside
+        # 3.260.F/G: [(x, y, from or None, end or None)] pressed, not yet set aside
+        self._edge_presses: list = []
         self.seen_res: Optional[float] = None
         self._seen_lattice: Optional[tuple] = None   # the first map's origin (3.76 L2)
         self.goals_sent = 0
@@ -2611,7 +2629,8 @@ class ExploreAgent(MissionAgent):
         recent = [p for p in press if p[1] <= EDGE_RECENT_S]
         return max(recent) if recent else max(press, key=lambda p: -p[1])
 
-    def _edge_set_aside(self, g: dict, state: str, press: Optional[tuple]) -> bool:
+    def _edge_set_aside(self, g: dict, state: str, press: Optional[tuple],
+                        end: Optional[tuple] = None) -> bool:
         """3.260.E: did this unsuccessful goal end pressing a confirmed drop
         edge (`press`, `_edge_press` at the end: EDGE_PRESS_S long, its last
         refusal within EDGE_RECENT_S)? Only `EDGE_KINDS` and `EDGE_STATES`: a
@@ -2621,6 +2640,8 @@ class ExploreAgent(MissionAgent):
         frontier, view or room goal there again) only when an earlier press
         at the same place was sent from a start at least EDGE_RETRY_FROM_M
         from this goal's; else this press is kept (`edge_pressed`) and False.
+        3.260.G: with EDGE_RETRY_FROM_END, from where the earlier press
+        ENDED (`end`, the robot's pose at its goal's end, cm) instead.
         The retry book's own entries are charged as before, so a target
         sighted near the place is still approached (review)."""
         if (EDGE_PRESS_S is None or press is None or state not in EDGE_STATES
@@ -2633,17 +2654,20 @@ class ExploreAgent(MissionAgent):
         start = _start_cm(g)
         info = {}
         if EDGE_RETRY_FROM_M is not None:
-            here = [f for x, y, f in self._edge_presses
+            here = [(f, e) for x, y, f, e in self._edge_presses
                     if math.hypot(x - place[0], y - place[1]) <= self.retry.radius_m]
-            far = [math.dist(start, f) for f in here if f is not None and start is not None
-                   and math.dist(start, f) >= EDGE_RETRY_FROM_M]
+            refs = [e if EDGE_RETRY_FROM_END else f for f, e in here]
+            far = [math.dist(start, r) for r in refs if r is not None and start is not None
+                   and math.dist(start, r) >= EDGE_RETRY_FROM_M]
             if not far:
-                self._edge_presses.append((place[0], place[1], start))
+                self._edge_presses.append((place[0], place[1], start, end))
                 self._event("edge_pressed", goal=[round(place[0], 2), round(place[1], 2)],
                             kind=g["kind"], state=state, press_s=round(press[0], 2),
-                            **({"from": list(start)} if start is not None else {}))
+                            **({"from": list(start)} if start is not None else {}),
+                            **({"end": list(end)} if end is not None else {}))
                 return False
-            info = {"presses": len(here) + 1, "starts_apart_m": round(max(far), 2)}
+            info = {"presses": len(here) + 1, "starts_apart_m": round(max(far), 2),
+                    "from_end": bool(EDGE_RETRY_FROM_END)}
         self.retry.edge_set_aside(*place)
         self._event("edge_set_aside", goal=[round(place[0], 2), round(place[1], 2)],
                     kind=g["kind"], state=state, press_s=round(press[0], 2), **info)
@@ -2857,13 +2881,16 @@ class ExploreAgent(MissionAgent):
         # 3.260.E: judged on the clock now, not the tick's `now`: the last
         # press was read by this tick's poll, after it (review).
         press = self._edge_press(g, self.clock())
+        end = _pose_cm(pose)
         self._event("goal_ended", pose=pose, kind=g["kind"], state=state,
                     goal=[round(g["x_m"], 2), round(g["y_m"], 2)],
                     seconds=round(now - g["sent_at"], 1), moved_m=moved,
                     **({"edge_press_s": round(press[0], 2),
                         "edge_press_age_s": round(press[1], 2),
                         # 3.260.F: the goal's start, so a reader shadows the rule
-                        "edge_from": (list(_start_cm(g)) if g.get("from") else None)}
+                        "edge_from": (list(_start_cm(g)) if g.get("from") else None),
+                        # 3.260.G: where it ended (the lip), so a reader shadows G
+                        "edge_end": (list(end) if end is not None else None)}
                        if press else {}))
         if g.get("look_at"):
             # Looked for or not, a patch is visited once: an unseen corner
@@ -2914,7 +2941,7 @@ class ExploreAgent(MissionAgent):
             return
         target = g.get("target") or (g["x_m"], g["y_m"])
         self.goals_failed += 1
-        edge = self._edge_set_aside(g, state, press)
+        edge = self._edge_set_aside(g, state, press, end)
         # 3.85 at merge: with 3.80.G's close-in (perception sightings), an
         # approach stalled with the robot already in the band is a plain
         # failure (one retry failure), as its timeout was before the stall
