@@ -22,16 +22,17 @@ import ast
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-PACKAGES = ("robot", "world", "brain", "control", "sim")
+PACKAGES = ("robot", "world", "brain", "control", "sim", "config")
 
 # ---------------------------------------------------------------- the table
 # 1. Package edges: src -> the packages it may import. Anything else fails.
 ALLOWED_PACKAGE_EDGES = {
     "control": {"brain", "robot", "world"},
     "brain": {"robot", "world"},
-    "robot": {"world"},          # robot/server.py builds the world model
-    "world": set(),
-    "sim": {"robot", "world"},   # the simulator implements the robot's contracts
+    "robot": {"world", "config"},  # robot/server.py builds the world model; Y2's loader
+    "world": {"config"},           # Y2 (3.269): world/factory.py reads the checked config
+    "sim": {"robot", "world"},     # the simulator implements the robot's contracts
+    "config": set(),               # a leaf: yaml and the standard library (Y2)
 }
 
 # 2. Edges that are allowed only from named files (the factories, by design:
@@ -39,6 +40,10 @@ ALLOWED_PACKAGE_EDGES = {
 FILE_ONLY_EDGES = {
     ("robot", "sim"): {"robot/factory.py"},
     ("world", "sim"): {"world/factory.py"},
+    # Y2 (3.269): `load(brain=True)` hands the brain block to load_brain_config().
+    # LAZY ONLY, and never in the robot server's process (tests/test_offline_mode.py
+    # forbids `control` there); test_config_reaches_control_only_lazily pins it.
+    ("config", "control"): {"config/schema.py"},
 }
 
 # 3. Driver modules: reached only by the factory (and the simulator's fake of
@@ -164,3 +169,14 @@ def test_brain_to_safety_is_a_short_list_with_one_named_exception():   # criteri
     for rel in sorted(SAFETY_ALLOWED_UNTIL_Y8 | SAFETY_PERMANENT_EXCEPTION):
         assert any(m == SAFETY_MODULE for m, _l, _z in imports_of(src[rel], rel)), \
             f"{rel} no longer imports robot.safety: remove it from the table"
+
+
+def test_config_reaches_control_only_lazily():
+    """Y2 (3.269): config/ is a leaf the robot server loads, so its one edge to
+    control/ must stay inside a function (`load(brain=True)`), never at import."""
+    for rel, text in _sources().items():
+        if _package(rel) != "config":
+            continue
+        for mod, line, lazy in imports_of(text, rel):
+            if mod.split(".")[0] == "control":
+                assert lazy, f"{rel}:{line} imports {mod} at module level"
