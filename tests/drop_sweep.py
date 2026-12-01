@@ -953,7 +953,10 @@ def edge_f_verdict(rows):
                     continue
                 places = [p for r in rs for p in edge_places(r["events"],
                                                              retry_from_m=EDGE_RETRY_FROM_M)]
-                e_places = [p for r in rs for p in edge_places(r["events"])]
+                # E's shadow (aside at the first press) only on the before arm:
+                # on the retry arm F already acted (bug pass).
+                e_places = ([p for r in rs for p in edge_places(r["events"])]
+                            if arm == "before" else [])
                 out[f"{house} {job} {arm}"] = {
                     "runs": len(rs), "falls": sum(r["fell"] for r in rs),
                     "overhang_runs": sum(r["overhang"] > 0 for r in rs),
