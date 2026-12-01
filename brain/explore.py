@@ -155,6 +155,13 @@ EDGE_RUNS_KEPT = 8          # a goal's latest drop_edge runs (each judged on its
 # off. An unknown start is never a different one. None: 3.260.E's rule (set
 # aside at the first press), kept so E's record reproduces.
 EDGE_RETRY_FROM_M: Optional[float] = 1.0
+
+
+def _start_cm(g: dict) -> Optional[tuple]:
+    """3.260.F: a goal's start (`from`) to the centimetre, as logged."""
+    f = g.get("from")
+    return (round(f[0], 2), round(f[1], 2)) if f else None
+
 # 3.85: the escape's FORWARD is queued only with this much to gain.
 FORWARD_GAIN_CM = 5.0
 # Escapes tried before a search may conclude, while boxed in.
@@ -2621,22 +2628,22 @@ class ExploreAgent(MissionAgent):
                 or press[0] < EDGE_PRESS_S or press[1] > EDGE_RECENT_S):
             return False
         place = (g["x_m"], g["y_m"])
-        start = g.get("from")
+        # Compared as logged (cm), so the sweep's shadow, reading `edge_from`
+        # off `goal_ended`, decides exactly as this does (review).
+        start = _start_cm(g)
         info = {}
         if EDGE_RETRY_FROM_M is not None:
-            apart = [math.hypot(start[0] - f[0], start[1] - f[1])
-                     for x, y, f in self._edge_presses
-                     if f is not None and start is not None
-                     and math.hypot(x - place[0], y - place[1]) <= self.retry.radius_m]
-            far = [d for d in apart if d >= EDGE_RETRY_FROM_M]
+            here = [f for x, y, f in self._edge_presses
+                    if math.hypot(x - place[0], y - place[1]) <= self.retry.radius_m]
+            far = [math.dist(start, f) for f in here if f is not None and start is not None
+                   and math.dist(start, f) >= EDGE_RETRY_FROM_M]
             if not far:
                 self._edge_presses.append((place[0], place[1], start))
                 self._event("edge_pressed", goal=[round(place[0], 2), round(place[1], 2)],
                             kind=g["kind"], state=state, press_s=round(press[0], 2),
-                            **({"from": [round(start[0], 2), round(start[1], 2)]}
-                               if start is not None else {}))
+                            **({"from": list(start)} if start is not None else {}))
                 return False
-            info = {"presses": 2, "starts_apart_m": round(max(far), 2)}
+            info = {"presses": len(here) + 1, "starts_apart_m": round(max(far), 2)}
         self.retry.edge_set_aside(*place)
         self._event("edge_set_aside", goal=[round(place[0], 2), round(place[1], 2)],
                     kind=g["kind"], state=state, press_s=round(press[0], 2), **info)
@@ -2856,8 +2863,8 @@ class ExploreAgent(MissionAgent):
                     **({"edge_press_s": round(press[0], 2),
                         "edge_press_age_s": round(press[1], 2),
                         # 3.260.F: the goal's start, so a reader shadows the rule
-                        "edge_from": ([round(g["from"][0], 2), round(g["from"][1], 2)]
-                                      if g.get("from") else None)} if press else {}))
+                        "edge_from": (list(_start_cm(g)) if g.get("from") else None)}
+                       if press else {}))
         if g.get("look_at"):
             # Looked for or not, a patch is visited once: an unseen corner
             # the camera cannot get a line to must not loop the search.

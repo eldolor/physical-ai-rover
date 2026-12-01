@@ -360,10 +360,10 @@ def _pressed(agent):
 
 
 def test_f_the_shipped_retry_distance():
+    """Read from the source, not by reloading the module (review)."""
     assert explore_mod.EDGE_RETRY_FROM_M is None          # this module's fixture: E's rule
-    import importlib
-    import brain.explore
-    assert importlib.reload(brain.explore).EDGE_RETRY_FROM_M == 1.0
+    src = Path(explore_mod.__file__).read_text()
+    assert "\nEDGE_RETRY_FROM_M: Optional[float] = 1.0\n" in src
 
 
 def test_f1_a_second_press_from_another_start_sets_the_place_aside(monkeypatch):
@@ -378,7 +378,7 @@ def test_f1_a_second_press_from_another_start_sets_the_place_aside(monkeypatch):
     pressed, asides = _pressed(agent), _asides(agent)
     assert len(asides) == 1, (nav.sends, agent.events[-10:])
     assert asides[0]["goal"] == [round(first[0], 2), round(first[1], 2)]
-    assert asides[0]["presses"] == 2 and asides[0]["starts_apart_m"] >= 1.0
+    assert asides[0]["presses"] == len(pressed) + 1 and asides[0]["starts_apart_m"] >= 1.0
     assert pressed and pressed[0]["t"] < asides[0]["t"]       # not at the first
     assert all(math.dist(p["from"], pressed[0]["from"]) < 1.0 for p in pressed)
     ends = [e for e in agent.events if e["event"] == "goal_ended" and _near(e["goal"], first)]
@@ -430,7 +430,9 @@ def test_f1b_a_third_press_from_far_off_either_start_sets_it_aside(monkeypatch):
     assert not agent._edge_set_aside(_g(agent, place, None), "stalled", PRESS)
     assert len(_pressed(agent)) == 3 and not _asides(agent)
     assert agent._edge_set_aside(_g(agent, place, (0.5, 2.5)), "stalled", PRESS)
-    assert _asides(agent)[0]["starts_apart_m"] == pytest.approx(1.58, abs=0.01)
+    aside, = _asides(agent)
+    assert aside["starts_apart_m"] == pytest.approx(1.58, abs=0.01)
+    assert aside["presses"] == 4                      # three kept, then this one (review)
 
 
 def test_f1b_presses_at_other_places_do_not_count(monkeypatch):
