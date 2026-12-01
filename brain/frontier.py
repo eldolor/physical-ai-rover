@@ -564,6 +564,11 @@ class RetryBook:
     # 3.172 F3: places carried from earlier missions on this saved map, [(x, y, age)]:
     # no frontier, view or room goal there. `available(approach=True)` ignores them.
     set_aside: list = field(default_factory=list)
+    # 3.260.E: places whose goal ended pressing a confirmed drop edge, [(x, y)]:
+    # no frontier, view or room goal there for the rest of the mission (not
+    # carried: one press is not worth three missions; review). Kept apart from `entries` so a sighted target
+    # near one is still approached (`available(approach=True)` ignores them).
+    edge_aside: list = field(default_factory=list)
 
     def _near(self, x_m: float, y_m: float) -> Optional[_Entry]:
         for e in self.entries:
@@ -594,7 +599,7 @@ class RetryBook:
                   approach: bool = False) -> bool:
         """May this place be tried now? `approach`: a target the robot has
         sighted, which a place set aside by an earlier mission never refuses."""
-        if not approach and self.is_set_aside(x_m, y_m):
+        if not approach and (self.is_set_aside(x_m, y_m) or self.is_edge_aside(x_m, y_m)):
             return False
         e = self._near(x_m, y_m)
         if e is None:
@@ -610,6 +615,17 @@ class RetryBook:
 
     def is_set_aside(self, x_m: float, y_m: float) -> bool:
         return any(math.hypot(x - x_m, y - y_m) <= self.radius_m for x, y, _ in self.set_aside)
+
+    def edge_set_aside(self, x_m: float, y_m: float) -> bool:
+        """3.260.E: set a place aside for its drop edge; False when one
+        within `radius_m` already is."""
+        if self.is_edge_aside(x_m, y_m):
+            return False
+        self.edge_aside.append((x_m, y_m))
+        return True
+
+    def is_edge_aside(self, x_m: float, y_m: float) -> bool:
+        return any(math.hypot(x - x_m, y - y_m) <= self.radius_m for x, y in self.edge_aside)
 
     def carry_out(self, min_failures: int, missions: int) -> list:
         """3.172 F3: what the next mission on this map sets aside, each with

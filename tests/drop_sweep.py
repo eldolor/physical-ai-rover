@@ -702,6 +702,17 @@ EVIDENCE_ARMS = ("zones", "guard", "walled")
 
 
 def evidence_mission_run(args):
+    """`_evidence_mission_run`, with 3.260.E's module switch put back after
+    (review: a pool worker or a test runs other sweeps after it)."""
+    import brain.explore as explore_mod
+    saved = explore_mod.EDGE_PRESS_S
+    try:
+        return _evidence_mission_run(args)
+    finally:
+        explore_mod.EDGE_PRESS_S = saved
+
+
+def _evidence_mission_run(args):
     """One explore mission as `mission_run`, the drop block in evidence mode
     (3.249) with S5's noise and dropout on it alone (`NOISE`, its own seeded
     stream), VettedNav driving through the veto. `arm`: "zones" (drop zones
@@ -715,12 +726,12 @@ def evidence_mission_run(args):
     from sim.mock_world import MockWorld
     from sim.sensors import DistanceSensorModel
     house, x, y, heading, target, job, arm = args[:7]
+    import brain.explore as explore_mod
     veto_rule = args[7] if len(args) > 7 else None
     edge_arm = args[8] if len(args) > 8 else None
     if edge_arm is not None:
         # 3.260.E: the set-aside rule off (before: dev before it) or on. Set
         # every call: a pool worker runs missions of both arms.
-        import brain.explore as explore_mod
         if edge_arm not in EDGE_ARMS:
             raise ValueError(f"edge arm {edge_arm!r}")
         explore_mod.EDGE_PRESS_S = None if edge_arm == "before" else EDGE_PRESS_ON_S
@@ -784,6 +795,8 @@ def evidence_mission_run(args):
     if edge_arm is not None:
         keep = ("goal_sent", "goal_ended", "edge_set_aside")
         extra["edge_arm"] = edge_arm
+        # The agent keeps its last MAX_EVENTS: a cut list would undercount.
+        extra["events_cut"] = len(runner.agent.events) >= explore_mod.MAX_EVENTS
         extra["events"] = [{k: e[k] for k in ("event", "t", "kind", "goal", "state",
                                                 "edge_press_s", "edge_press_age_s", "press_s")
                             if k in e}
@@ -858,14 +871,14 @@ def edge_places(events, press_s=EDGE_PRESS_ON_S):
     ended without succeeding, of a kind the rule covers, with a `drop_edge`
     press of `press_s` seen within EDGE_RECENT_S of its end. Each as
     {goal, t, repeats (later goals sent within RETRY_RADIUS_M, any kind but
-    the exempt), reached (later goals there that succeeded)}."""
-    from brain.explore import EDGE_RECENT_S
+    the exempt, approach and recall), reached (later goals there that succeeded)}."""
+    from brain.explore import EDGE_KINDS, EDGE_RECENT_S, EDGE_STATES
     from brain.frontier import RETRY_RADIUS_M
     near = lambda a, b: math.hypot(a[0] - b[0], a[1] - b[1]) <= RETRY_RADIUS_M  # noqa: E731
     out = []
     for i, e in enumerate(events):
-        if (e["event"] != "goal_ended" or e.get("state") == "succeeded"
-                or e.get("kind") in EDGE_EXEMPT or e.get("edge_press_s") is None
+        if (e["event"] != "goal_ended" or e.get("state") not in EDGE_STATES
+                or e.get("kind") not in EDGE_KINDS or e.get("edge_press_s") is None
                 or e["edge_press_s"] < press_s or e["edge_press_age_s"] > EDGE_RECENT_S):
             continue
         if any(near(p["goal"], e["goal"]) for p in out):
@@ -905,7 +918,8 @@ def edge_verdict(rows):
                     "goals": sum(e["event"] == "goal_sent" for r in rs for e in r["events"]),
                     "edge_refusals": sum(r["edge_refusals"] for r in rs),
                     "sim_s_mean": round(sum(r["sim_s"] for r in rs) / len(rs), 1),
-                    "capped": sum(r["capped"] for r in rs)}
+                    "capped": sum(r["capped"] for r in rs),
+                    "events_cut": sum(r["events_cut"] for r in rs)}
     return out
 
 

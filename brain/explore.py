@@ -133,10 +133,15 @@ VETO_RESTART_S = 0.75
 # its place dropped at once: the edge is sticky and nav2 already plans with
 # the keepout discs, so a retry is spent on a known answer (3.249.C sent one
 # frontier three times to the same lip). None turns the rule off (the sweep's
-# before arm). Not for a sighted or remembered target (approach, recall).
+# before arm). Only for the goals that explore the map: a sighted or
+# remembered target (approach, recall) keeps its three tries, and a
+# leave_zone goal is a way out, not a place to see.
 EDGE_PRESS_S: Optional[float] = 1.0
 EDGE_RECENT_S = 2.0
 EDGE_SOURCE = "drop_edge"
+EDGE_KINDS = ("frontier", "view", "small_room", "room")
+# Ends that are the place's: a cancel (someone else's) or a lost goal is not.
+EDGE_STATES = ("stalled", "aborted", "timeout")
 # 3.85: the escape's FORWARD is queued only with this much to gain.
 FORWARD_GAIN_CM = 5.0
 # Escapes tried before a search may conclude, while boxed in.
@@ -2543,31 +2548,43 @@ class ExploreAgent(MissionAgent):
         return out
 
     def _note_edge_press(self, v: Optional[dict]) -> None:
-        """3.260.E: keep the goal's latest `drop_edge` press (its `for_s`
-        and when it was seen), which outlives the poll that ends the goal: a
-        terminal reply carries no `vetoed`. An unreadable `for_s` keeps none."""
+        """3.260.E: keep the goal's `drop_edge` press -- the longest run
+        reported within EDGE_RECENT_S of the latest, and when its last
+        refusal was (the poll's time less the report's `age_s`) -- which
+        outlives the poll that ends the goal: a terminal reply carries no
+        `vetoed`. A short new run after a break does not hide a long press
+        just before it (review). An unreadable `for_s` keeps none."""
         if not v or v.get("source") != EDGE_SOURCE:
             return
         try:
             for_s = float(v["for_s"])
+            age_s = float(v.get("age_s") or 0.0)
         except (KeyError, TypeError, ValueError):
             return
-        if math.isfinite(for_s):
-            self._goal["edge_press"] = (for_s, self.clock())
+        if not (math.isfinite(for_s) and math.isfinite(age_s)):
+            return
+        seen = self.clock() - max(0.0, age_s)
+        old = self._goal.get("edge_press")
+        if old is not None and seen - old[1] <= EDGE_RECENT_S:
+            for_s = max(for_s, old[0])
+            seen = max(seen, old[1])
+        self._goal["edge_press"] = (for_s, seen)
 
     def _edge_set_aside(self, g: dict, state: str, now: float) -> bool:
         """3.260.E: did this unsuccessful goal end pressing a confirmed drop
         edge (EDGE_PRESS_S long, seen within EDGE_RECENT_S)? If so its place
-        is dropped for good. A sighted or remembered target keeps 3.85's
-        rules: a find is worth its three tries."""
+        is set aside for the mission (`RetryBook.edge_set_aside`): no
+        frontier, view or room goal there again. Only `EDGE_KINDS`: a
+        sighted or remembered target keeps 3.85's three tries, and the
+        retry book's own entries are charged as before, so a target sighted
+        near the place is still approached (review)."""
         press = g.get("edge_press")
-        if (EDGE_PRESS_S is None or press is None or state == "succeeded"
-                or g["kind"] == "approach" or g.get("recall")
+        if (EDGE_PRESS_S is None or press is None or state not in EDGE_STATES
+                or g["kind"] not in EDGE_KINDS or g.get("recall")
                 or press[0] < EDGE_PRESS_S or now - press[1] > EDGE_RECENT_S):
             return False
         place = (g["x_m"], g["y_m"])
-        while not self.retry.dropped(*place):
-            self.retry.fail(place[0], place[1], now, known=self._known_at)
+        self.retry.edge_set_aside(*place)
         self._event("edge_set_aside", goal=[round(place[0], 2), round(place[1], 2)],
                     kind=g["kind"], state=state, press_s=round(press[0], 2))
         return True
@@ -2832,7 +2849,7 @@ class ExploreAgent(MissionAgent):
             return
         target = g.get("target") or (g["x_m"], g["y_m"])
         self.goals_failed += 1
-        self._edge_set_aside(g, state, now)
+        edge = self._edge_set_aside(g, state, now)
         # 3.85 at merge: with 3.80.G's close-in (perception sightings), an
         # approach stalled with the robot already in the band is a plain
         # failure (one retry failure), as its timeout was before the stall
@@ -2861,6 +2878,9 @@ class ExploreAgent(MissionAgent):
             left = (g.get("from") is not None and pose.get("usable") and math.hypot(
                 pose["x_m"] - g["from"][0], pose["y_m"] - g["from"][1]) >= STUCK_MOVED_M)
             again = again or (state == "stalled" and left)
+            # 3.260.E: set aside at its drop edge -- the place's failure, not
+            # a wedge to forgive (review: the room is charged too).
+            again = again or edge
             # 3.196 D2: refused at once beside a zone, unmoved, is the place
             # the navigator cannot plan to (val:15: three places round one
             # zone, each forgiven once as a wedge), not a wedge.

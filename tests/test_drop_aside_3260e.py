@@ -66,8 +66,8 @@ class EdgeNav(FakeNav):
         if self.succeed_s is not None and since >= self.succeed_s:
             self.goal["state"] = "succeeded"
             return reply
-        if self.end == "abort" and since >= self.abort_s:
-            self.goal["state"] = "aborted"
+        if self.end in ("abort", "cancel") and since >= self.abort_s:
+            self.goal["state"] = "aborted" if self.end == "abort" else "canceled"
             return reply
         if self.press_until is None or since <= self.press_until:
             for_s = self.for_s if self.for_s is not None else since
@@ -120,7 +120,14 @@ def test_e1_a_goal_ending_at_a_drop_edge_sets_its_place_aside_for_good(end):
     asides = _asides(agent)
     assert asides and asides[0]["goal"] == [round(first[0], 2), round(first[1], 2)], agent.events[:6]
     assert asides[0]["press_s"] >= EDGE_PRESS_S
-    assert agent.retry.dropped(*first)
+    assert agent.retry.is_edge_aside(*first)
+    assert not agent.retry.available(*first, grid.sim_time + 1e6)       # past any cooldown
+    # A target sighted there is still approached (review): the retry book's
+    # own entries are charged as before, never to the limit by this rule.
+    assert agent.retry.available(*first, grid.sim_time + 1e6, approach=True)
+    assert not agent.retry.dropped(*first)
+    assert not any(o["x_m"] == first[0] and o["y_m"] == first[1]
+                   for o in agent.retry.carry_out(2, 3))              # this mission only (review)
     assert len(nav.sends) > 3, nav.sends               # it went on choosing
     assert repeats == [], (first, nav.sends)
     ended = [e for e in agent.events if e["event"] == "goal_ended"][0]
@@ -164,12 +171,13 @@ def _kept(nav_kw, approach=False):
     {"end": "abort", "abort_s": 6.0, "press_until": 3.0},           # pressed, then not for 3 s
     {"end": "abort", "for_s": 0.8},                                  # a brush, not a press
     {"succeed_s": 2.0},                                             # reached
+    {"end": "cancel"},                                              # someone else's cancel
 ], ids=["depth_grid", "drop_seen", "drop_unseen", "scan_footprint", "press_ended",
-        "short", "succeeded"])
+        "short", "succeeded", "canceled"])
 def test_e1b_other_ends_keep_the_retry_rule(nav_kw):
     agent, nav = _kept(nav_kw)
     assert not _asides(agent), agent.events
-    assert not agent.retry.dropped(*nav.sends[0])
+    assert not agent.retry.is_edge_aside(*nav.sends[0])
 
 
 def test_e1b_an_approach_at_the_edge_keeps_its_three_tries():
@@ -177,7 +185,35 @@ def test_e1b_an_approach_at_the_edge_keeps_its_three_tries():
     ended = [e for e in agent.events if e["event"] == "goal_ended"]
     assert ended and ended[0]["kind"] == "approach" and ended[0]["edge_press_s"] >= EDGE_PRESS_S
     assert not _asides(agent)
-    assert not agent.retry.dropped(*nav.sends[0])
+    assert not agent.retry.is_edge_aside(*nav.sends[0])
+
+
+def test_e1b_a_leave_zone_goal_is_not_set_aside():
+    """A way out of a zone is not a place to see (review): only EDGE_KINDS."""
+    grid, nav, agent = _agent(end="abort")
+    assert agent.step().action == "GOAL"
+    agent._goal["kind"] = "leave_zone"
+    t0 = grid.sim_time
+    while agent._goal is not None and grid.sim_time - t0 < 30:
+        agent.step()
+    assert not _asides(agent)
+
+
+def test_e1b_the_press_is_timed_from_its_last_refusal_and_the_longest_recent_run_kept():
+    grid, nav, agent = _agent(end="abort")
+    assert agent.step().action == "GOAL"
+    now = grid.sim_time
+    # A report already 1.8 s old: its last refusal was then, not at the poll.
+    agent._note_edge_press({"source": "drop_edge", "for_s": 1.4, "age_s": 1.8})
+    assert agent._goal["edge_press"] == (1.4, pytest.approx(now - 1.8))
+    # A short new run just after a long press does not hide it...
+    agent._note_edge_press({"source": "drop_edge", "for_s": 6.0, "age_s": 0.0})
+    agent._note_edge_press({"source": "drop_edge", "for_s": 0.4, "age_s": 0.0})
+    assert agent._goal["edge_press"][0] == 6.0
+    # ...but one that old is a press no longer.
+    grid.sim_time += EDGE_RECENT_S + 0.5
+    agent._note_edge_press({"source": "drop_edge", "for_s": 0.4, "age_s": 0.0})
+    assert agent._goal["edge_press"][0] == 0.4
 
 
 def test_e1b_a_bad_for_s_keeps_no_press():
@@ -186,6 +222,7 @@ def test_e1b_a_bad_for_s_keeps_no_press():
     agent._note_edge_press({"source": "drop_edge", "for_s": "soon"})
     agent._note_edge_press({"source": "drop_edge", "for_s": float("nan")})
     agent._note_edge_press({"source": "drop_edge"})
+    agent._note_edge_press({"source": "drop_edge", "for_s": 2.0, "age_s": "x"})
     assert "edge_press" not in agent._goal
 
 
