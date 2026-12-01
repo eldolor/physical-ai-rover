@@ -274,6 +274,7 @@ working days for one session.
 
 #### Y6: Shared safety types out of `robot/safety.py`
 
+* **Status:** Done 2026-12-01 as section 3.270: (a) not met for FOOTPRINT_LENGTH_M, FOOTPRINT_WIDTH_M, CREEP_MARGIN_CM (brain/felt.py, dock.py, explore.py); they move with Y7/Y8. The types went to `robot/motion.py`.
 * **Change:**
   * Move `SafetyViolation`, `scan_points_cm` and `verb_speed_m_s` to `robot/interface.py` (or
     `robot/motion.py`), with re-exports kept.
@@ -323,6 +324,7 @@ working days for one session.
     `robot/mover_tracker.py`; `sim/grid_world.py`, `sim/mock_robot.py` and `sim/fake_lidar.py`.
   * `brain/explore.py`'s `VERB_STEP_M` comes from `verbs.step_m`.
   * The aliases from Y7 are removed.
+  * Removes `brain/felt.py`, `dock.py` and `explore.py` from `SAFETY_ALLOWED_UNTIL_Y8` in `tests/test_layering.py` (3.270 left them there for FOOTPRINT_LENGTH_M, FOOTPRINT_WIDTH_M and CREEP_MARGIN_CM).
 * **Acceptance:**
   * **a.** `grep -rE "FOOTPRINT_|LIDAR_X_M|VERB_STEP_M|HALF_WIDTH_M"` outside `robot/body.py`,
     `bodies/` and `tests/` returns 0.
