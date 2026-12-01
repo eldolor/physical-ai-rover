@@ -1,0 +1,193 @@
+{
+  "summary": {
+    "runs": 20,
+    "valid": 20,
+    "max_ms": 377.5,
+    "median_ms": 323.3,
+    "min_ms": 281.9,
+    "causes": [
+      "heartbeat"
+    ],
+    "bar_ms": 100.0,
+    "passed": false,
+    "host": {
+      "node": "vm",
+      "cores": 4,
+      "load_before": [
+        0.55,
+        0.14,
+        0.04
+      ],
+      "load_after": [
+        0.67,
+        0.21,
+        0.06
+      ],
+      "python": "3.13.18",
+      "commit": "2c3bcf11",
+      "sim_map": "starter_house"
+    }
+  },
+  "runs": [
+    {
+      "valid": true,
+      "exit_s": 0.325,
+      "returncode": -15,
+      "latency_ms": 321.9,
+      "cause": "heartbeat",
+      "run": 1
+    },
+    {
+      "valid": true,
+      "exit_s": 0.356,
+      "returncode": -15,
+      "latency_ms": 341.9,
+      "cause": "heartbeat",
+      "run": 2
+    },
+    {
+      "valid": true,
+      "exit_s": 0.316,
+      "returncode": -15,
+      "latency_ms": 308.1,
+      "cause": "heartbeat",
+      "run": 3
+    },
+    {
+      "valid": true,
+      "exit_s": 0.313,
+      "returncode": -15,
+      "latency_ms": 300.9,
+      "cause": "heartbeat",
+      "run": 4
+    },
+    {
+      "valid": true,
+      "exit_s": 0.308,
+      "returncode": -15,
+      "latency_ms": 301.7,
+      "cause": "heartbeat",
+      "run": 5
+    },
+    {
+      "valid": true,
+      "exit_s": 0.371,
+      "returncode": -15,
+      "latency_ms": 358.2,
+      "cause": "heartbeat",
+      "run": 6
+    },
+    {
+      "valid": true,
+      "exit_s": 0.298,
+      "returncode": -15,
+      "latency_ms": 290.7,
+      "cause": "heartbeat",
+      "run": 7
+    },
+    {
+      "valid": true,
+      "exit_s": 0.327,
+      "returncode": -15,
+      "latency_ms": 318.3,
+      "cause": "heartbeat",
+      "run": 8
+    },
+    {
+      "valid": true,
+      "exit_s": 0.342,
+      "returncode": -15,
+      "latency_ms": 338.8,
+      "cause": "heartbeat",
+      "run": 9
+    },
+    {
+      "valid": true,
+      "exit_s": 0.346,
+      "returncode": -15,
+      "latency_ms": 340.2,
+      "cause": "heartbeat",
+      "run": 10
+    },
+    {
+      "valid": true,
+      "exit_s": 0.332,
+      "returncode": -15,
+      "latency_ms": 323.3,
+      "cause": "heartbeat",
+      "run": 11
+    },
+    {
+      "valid": true,
+      "exit_s": 0.363,
+      "returncode": -15,
+      "latency_ms": 359.0,
+      "cause": "heartbeat",
+      "run": 12
+    },
+    {
+      "valid": true,
+      "exit_s": 0.381,
+      "returncode": -15,
+      "latency_ms": 377.5,
+      "cause": "heartbeat",
+      "run": 13
+    },
+    {
+      "valid": true,
+      "exit_s": 0.366,
+      "returncode": -15,
+      "latency_ms": 361.2,
+      "cause": "heartbeat",
+      "run": 14
+    },
+    {
+      "valid": true,
+      "exit_s": 0.348,
+      "returncode": -15,
+      "latency_ms": 341.4,
+      "cause": "heartbeat",
+      "run": 15
+    },
+    {
+      "valid": true,
+      "exit_s": 0.366,
+      "returncode": -15,
+      "latency_ms": 357.8,
+      "cause": "heartbeat",
+      "run": 16
+    },
+    {
+      "valid": true,
+      "exit_s": 0.294,
+      "returncode": -15,
+      "latency_ms": 281.9,
+      "cause": "heartbeat",
+      "run": 17
+    },
+    {
+      "valid": true,
+      "exit_s": 0.313,
+      "returncode": -15,
+      "latency_ms": 307.5,
+      "cause": "heartbeat",
+      "run": 18
+    },
+    {
+      "valid": true,
+      "exit_s": 0.286,
+      "returncode": -15,
+      "latency_ms": 283.2,
+      "cause": "heartbeat",
+      "run": 19
+    },
+    {
+      "valid": true,
+      "exit_s": 0.314,
+      "returncode": -15,
+      "latency_ms": 299.6,
+      "cause": "heartbeat",
+      "run": 20
+    }
+  ]
+}

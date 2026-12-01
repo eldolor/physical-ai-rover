@@ -19,7 +19,7 @@ until the implementation changes.
 
 | Where | What |
 |---|---|
-| `robot/server.py` | `create_app(config_path=None)` builds one FastAPI app with its own body (`robot.factory.get_robot`), world (`world.factory.get_world`), `SafetyController`, state dict and three asyncio tasks (`watchdog_loop`, `wheel_loop`, `battery_loop`) started in the lifespan. The module-level `app = create_app(os.environ.get("ROBOT_CONFIG_PATH"))` is what `uvicorn robot.server:app` serves |
+| `robot/server.py` | `create_app(config_path=None)` builds one FastAPI app with its own body (`robot.factory.get_robot`), world (`world.factory.get_world`), `SafetyController`, state dict and three asyncio tasks (`watchdog_loop`, `wheel_loop`, `battery_loop`) started in the lifespan, whose shutdown stops and closes the body first (3.268, "Shutdown" below). The module-level `app = create_app(os.environ.get("ROBOT_CONFIG_PATH"))` is what `uvicorn robot.server:app` serves |
 | `robot/identity.py` | `log_identity()` logs one warning-level line at start-up (`<service> starting -- git=... executable=... config=...`) and returns the dict `/health` serves as `identity`. Revision from `GIT_REVISION`, else `git rev-parse --short HEAD`, else `unknown` |
 | `robot/ros_drive.py` | Under `drive: ros`, the body is a `RosDriveRobot`. The server detects it by `drives_by_velocity`, names each verb's driver with `robot.driving_as(driver)`, and builds `fallback_safety` over `robot.inner`. Its `stop()` returns once the wrapped body has stopped and zeroes the ROS inputs on a background thread, so neither `/stop` nor the watchdog ever waits on the bridge ([body engineering](../body/ENGINEERING.md), "The ROS drive stop") |
 | `web-twin/` | `web-twin/index.html`, `web-twin/app.js`, `web-twin/strings.js`, `web-twin/js/*.js`, the stylesheets (`ui.css`, `twin.css`), `web-twin/manifest.json` and `web-twin/icons/`, served from the same origin (deployed copies come from S3/CloudFront; see [twin](../twin/ENGINEERING.md)) |
@@ -55,7 +55,7 @@ applies: 401 `Missing or invalid x-app-secret header.` when
 | `POST /wheels` | yes | `{"left_rad_s", "right_rad_s"}`, `x-driver` | `{"executed": true, "driver", "applied": {...}, "clamped": reason or null}`. In direct drive a zero is never arbitrated and claims nothing: from the holder it zeroes the wheels, from anyone else it gives `{"executed": true, "ignored": true, ...}`. Under ROS drive only `ros` may post, unarbitrated, and a zero is not special; refusals as above (`not_the_actuator` under ROS drive for any driver but `ros`; `unsupported` on a body without motors)  A non-finite speed (JSON's `NaN`, `Infinity`; also `/action`'s `duration`) is a 422 before the body sees it, its input left out of the reply (3.76 M1: on the car the board was sent NaN and kept its last setpoint). |
 | `POST /stop` | yes | `x-driver` (its rank decides the latch and whether a goal ends; never refused) | `{"executed": true, "result", "driver"}`. A `POST /action {"action": "STOP"}`, from anyone, is answered by this route too (3.76 K1: through the verb path a person's latched nothing and ended no goal, and the brain's could be refused). Never arbitrated; feeds the watchdog; claims nothing; then, unless the driver is the brain, ends any nav2 goal from a background thread, holding `ros` wheel commands at zero until nav2 reports it over ([safety engineering](../safety/ENGINEERING.md), "Stop ends a nav2 goal") |
 | `POST /safety/tilt/clear` | yes | `x-driver` (a person's rank only: else 403 `tilt_clear_not_a_person`) | `{"cleared", "was", "tilt"}`: 3.247, clears a `holding` tilt guard back to `watching`; `cleared: false` from any other state (while `backing`, a person's Stop ends the back-off first) ([safety engineering](../safety/ENGINEERING.md), "The tilt guard") |
-| `POST /power/shutdown` | **stricter** (3.170) | `x-driver` (a person's rank only: else 403 `shutdown_not_a_person`) | `{"started", "request"}`: a person's Stop, then 3.137's power-off, once; a repeat answers `started: false`. With no `APP_SHARED_SECRET` it is 403 `shutdown_no_secret` wherever a power-off command is set, and served only on the stub. `request` is `/battery`'s `ladder.request` ([safety engineering](../safety/ENGINEERING.md), "A person's shutdown") |
+| `POST /power/shutdown` | **stricter** (3.170) | `x-driver` (a person's rank only: else 403 `shutdown_not_a_person`) | `{"started", "request"}`: a person's Stop, then 3.137's power-off, once; a repeat answers `started: false`. While the server's own shutdown signal is being handled (3.268) it is 409 `server_restarting`. With no `APP_SHARED_SECRET` it is 403 `shutdown_no_secret` wherever a power-off command is set, and served only on the stub. `request` is `/battery`'s `ladder.request` ([safety engineering](../safety/ENGINEERING.md), "A person's shutdown") |
 | `POST /autonomy/resume` | yes | `x-driver` (logged) | `{"resumed", "driver", "stopped_by", "mission_id"}`: lifts a person's Stop's latch (3.84); sent by the brain only when a mission starts ([safety engineering](../safety/ENGINEERING.md)). `mission_id` (3.171) numbers an autonomy driver's Start, else null. While a person's shutdown runs (3.170) it lifts nothing and answers `resumed: false` |
 | `POST /autonomy/resume {"lift": false}` | yes | `x-driver` | 3.163.B, a schedule's start: lifts no latch. Under one it opens no mission and answers `{"resumed": false, "refused": "person_stop", "stopped_by", "mission_id": null}`, read and decided in one locked step; otherwise as above. `/health` carries `autonomy_latch` (`{by, lapsed}` or null) |
 | `POST /autonomy/mission-closed` | yes (checked on the event loop) | `{"mission_id"}`, `x-driver` | `{"closed", "driver"}`: 3.171, the brain's mission is over: closes that Start's mission, only if still open and this driver's. Reports only ([safety engineering](../safety/ENGINEERING.md)) |
@@ -159,6 +159,69 @@ description.
 
 The periods and the late-tick rule are safety parameters, listed in
 [safety engineering](../safety/ENGINEERING.md).
+
+### Shutdown (3.268)
+
+A graceful shutdown commands a stop. Before 3.268 the lifespan only cancelled the loops,
+and SIGTERM stopped the wheels only by silence: the board's heartbeat, 282-378 ms after
+the signal over 20 runs at `2c3bcf11`.
+
+* **At the signal.** In the lifespan's start-up, on the main thread, `install_signal_stop()`
+  chains a handler in front of the server's own handlers for `SHUTDOWN_SIGNALS` (SIGTERM,
+  SIGINT); under uvicorn, that is `handle_exit`.
+  * It is installed only over a Python handler: a signal left at `SIG_DFL` or `SIG_IGN` is
+    left alone, and so is a lifespan run off the main thread (TestClient's portal).
+  * The handler only sets an Event and then calls the handler it replaced, so SIGINT and a
+    second SIGTERM behave as before.
+  * A thread started at start-up waits on the Event and runs `signal_stop()`. That is 3.170's
+    shutdown minus the power-off: `batt["requested"]` (by `DRIVER_SHUTDOWN`,
+    `server-shutdown`, unless a person's shutdown set it), then the `/stop` route's function
+    as a person's Stop. Its `last_stop_reason` keeps `person_stop` with that driver; the
+    detail reads `the robot server is shutting down (signal N)`. A nav2 goal's end is
+    started on its own thread and not waited for.
+  * It runs on a thread because the handler runs on the event-loop thread, which may hold
+    `goal_gen_lock`, the body's write lock or threading's own lock.
+* **Why at the signal.** uvicorn reaches the lifespan's shutdown only after its 0.1 s tick
+  and a fixed 0.1 s sleep, so a stop there landed 173-199 ms after the signal.
+* **The window.** Until the socket closes, moves are refused as in a person's shutdown
+  ([safety engineering](../safety/ENGINEERING.md), "A shutdown signal"). A stop always
+  answers.
+* **The lifespan's `finally`.**
+  1. `uninstall_signal_stop()` puts the replaced handlers back (only where ours is still
+     installed) and waits up to `SIGNAL_STOP_WAIT_S` (1 s) for a signal stop already in
+     flight.
+  2. `shutdown_stop()` calls `robot.stop()`, then `close()`, each guarded. The `close()` is
+     the body's own, or under `drive: ros` the wrapped body's (`robot.inner`); a body with
+     none is only stopped.
+
+     Before `close()`, the writers still running are waited for; each wait that runs out is
+     logged:
+     * within one `SHUTDOWN_DRAIN_S` (1 s): a body verb counted in `body_verbs` (under
+       `drive: ros` it holds no lock), then `motion_lock`, which covers a direct verb or pan
+       (it ends on the stop) and a `/wheels` write;
+     * `battery_lock` on its own `SHUTDOWN_DRAIN_S`: a poll, whose CHECK writes a stop.
+
+     Both locks are then kept, so no poll or move starts again against the closed body (a
+     poll's thread outlives its cancelled loop). A closed body is not reused; a body with no
+     `close()` returns before taking them. Under uvicorn the requests are already drained by then; a `/stop` in flight in an
+     app stopped in process is not waited for. A power-off that is asked for or running keeps
+     the body open (the ladder at Power-off, a person's request, or `poweroff_calls`; 3.137,
+     3.170): it stops the wheels itself, and the process exit closes the body. If the signal's
+     stop is still running past `SIGNAL_STOP_WAIT_S`, `close()` is skipped (logged) and the
+     process exit closes the body. The whole `finally` is synchronous on purpose: while it
+     runs, no loop can touch the body.
+  3. Then the loops are cancelled.
+
+  So a shutdown that arrives without a signal still stops. Neither call takes `motion_lock`,
+  so a direct verb holding it ends on the `stop_count` change (3.22) and does not delay the
+  shutdown.
+* **Launchers.**
+  * `service/tunnel/run.sh` starts `python -m robot.locked_serve uvicorn robot.server:app`;
+    uvicorn runs in that process. `run.sh`'s cleanup sends SIGTERM, and systemd's
+    `picar-stack` runs `run.sh`.
+  * The evaluation harnesses run plain `python -m uvicorn`.
+  * `--workers` is used nowhere.
+  * The drill below covers both launchers.
 
 `last_command_at` is fed by `/action` (at the start and again at the end of
 a direct verb), `/stop`, and `/wheels` (an actuator post under ROS drive, or
@@ -279,6 +342,7 @@ body but the plain in-process simulator, whose `POST /sim/house/random`
 |---|---|
 | `tests/test_auth_gate.py` | Y19 (3.267): both gates compare in constant time, a hardware robot refuses to start open, the brain's CORS from config, Bedrock's IAM scope, `run.sh`'s secrets-file mode |
 | `tests/test_server.py` (24) | Routes, 400 on unknown action, the secret gate (protected routes 401, `/health` and `/` open), CORS headers, `ROUTE_PREFIX`, teleop push/pull and 503 on a stall, sensing does not feed the watchdog, the twin's script |
+| `tests/test_shutdown_stops.py` (19) | 3.268: through the real app, a shutdown stops then closes the body (red at `2c3bcf11`); a stop or close that raises does not stop the shutdown; a wrapper's `inner` is closed; a verb holding `motion_lock` ends on the stop. On the main thread: a SIGTERM stops the wheels at once and still reaches the replaced handler; inside the window a brain, a person and a verb are refused (a person `shutting_down`), ROS's post is held at zero, and `/stop` answers; SIGINT and a second SIGTERM reach the replaced handler, with one stop; a failing stop still lets it through; `SIG_DFL` and a portal thread are left alone; a person's Shut down inside the window is a 409 `server_restarting`; a running power-off keeps the body open; a signal stop slower than its wait is never closed under. Live (the drill, both launchers): the board's zero is a command (`T:1`), not the heartbeat; `timing`: max <= 100 ms over 5 runs |
 | `tests/test_watchdog_integration.py` (6) | The watchdog and its liveness against a live `uvicorn` subprocess, `sim.realtime`, and the health command against it |
 | `tests/test_authority.py` (13), `tests/test_wheels_command.py` (8), `tests/test_goal_arbitration.py` (12), `tests/test_ros_fallback.py` (10), `tests/test_stop_cancels_goal.py` (13) | Arbitration, `/wheels`, goals and the ROS fallback through a real app |
 | `tests/test_health.py` (19) | `control/health.py`'s verdict rules over `/health`, including ROS down under `drive: ros` (handoff 4e); `room_label_source` described, never judged (3.70 S2) |
@@ -302,6 +366,14 @@ path to this server except `/brain`, `/brain/...`, `/vision` and
 `tests/test_ui.py`.
 
 ## Known gaps
+
+- **3.268: a nav2 goal may outlive a robot server's restart.** The signal's Stop starts the
+  goal's end on a daemon thread that nobody waits for, and a shutdown with no signal only
+  stops the body. Before 3.268 no cancel was attempted at all.
+- **3.268: a person's Shut down inside a signal's 100-200 ms exit window is refused** with
+  409 `server_restarting`. The twin shows "The robot refused (error 409)" and clears its
+  banner. The server is exiting; a power-off started then would be cut off part-way, or
+  have the body closed under it. The twin has no words of its own for this 409 yet.
 
 - **CORS omits `DELETE` and `PUT`**, so a cross-origin browser cannot cancel
   a goal with `DELETE /world/goal`, nor call `DELETE /world/keepout`,

@@ -109,6 +109,14 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
     def get_truth():
         return truth.get_truth()
 
+    @app.get("/board/setpoints", dependencies=gate)
+    def board_setpoints(after: int = 0):
+        """3.268: the fake board's setpoint transitions (3.257) after `after`,
+        each stamped with `time.monotonic()` -- one clock for every process on
+        the host -- for a drill timing when the wheels were told to stop."""
+        return [{"seq": seq, "t": t, "left": lr[0], "right": lr[1], "cause": cause}
+                for seq, t, lr, cause in board.setpoint_history() if seq > after]
+
     @app.get("/sim/objects", dependencies=gate)
     def sim_objects():
         return grid.describe_objects()

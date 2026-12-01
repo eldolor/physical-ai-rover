@@ -139,6 +139,22 @@ it, 3.137.C), `failed`
 `stub`. `SHUTDOWN_SETTLE_S` (30 s) is a placeholder until 3.137.C. The Rover's
 hardware power button is a hard cut and nothing here touches it.
 
+**A shutdown signal (3.268).** SIGTERM or SIGINT to the robot server runs the same
+shutdown at the signal, minus the power-off. `batt["requested"]` is set (by
+`server-shutdown`, unless a person's shutdown set it), then `stop()` runs under that name
+(a person's rank).
+
+* In the 100-200 ms before uvicorn closes its socket, every refusal above holds: a person's
+  and ROS's commands answer `shutting_down` (ROS's posts are zeroed; the detail names the
+  server's restart, not a person), the brain's are refused
+  by the Stop's latch, and `POST /stop` answers.
+* `last_stop_reason`'s detail names the server's shutdown, not a person's press.
+* `/battery`'s `ladder.request` stays null: a restart is not a person's Shut down, and a
+  phone must not show one. A person's `POST /power/shutdown` in that window is a 409
+  `server_restarting`.
+* The lifespan then stops and closes the body again. The mechanism is in
+  [control-api engineering](../control-api/ENGINEERING.md), "Shutdown".
+
 `battery_refusal()` is checked where `person_stop_refusal()` is: before
 arbitration, and again at execution after the verb's stop baseline is set,
 so a level latched in between stops the robot and ends the verb. On `/wheels`
