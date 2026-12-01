@@ -121,6 +121,9 @@ class _NoScan:
     def get_scan(self, max_range_m=None):
         return unusable_scan()
 
+    def scan_expected(self):
+        return False        # 3.274: no lidar at all, as teleop and replay say
+
 
 def test_no_range_sensor_never_ends_found_locally():
     outcome, cells = _run(CLEAR_STARTS[0], FrameReportedPipeline(TARGET),

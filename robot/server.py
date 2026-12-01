@@ -124,7 +124,7 @@ from robot.battery_ladder import CHECK, CLEAR, POWEROFF, RESERVE, BatteryLadder
 from robot.interface import (
     BATTERY_CHECK, BATTERY_POWEROFF, BATTERY_RESERVE, DRIVER_AUTONOMOUS, DRIVER_MANUAL,
     AUTONOMY_LAPSED, DRIVER_UNKNOWN, PERSON_STOP, SHUTTING_DOWN, STOPPED, VERB_STOP_BASELINE,
-    WheelFeedbackLost, driver_priority)
+    WheelFeedbackLost, driver_priority, scan_expected_of)
 
 # The ROS container's driver name on POST /wheels (R2b, R4).
 DRIVER_ROS = "ros"
@@ -3611,6 +3611,10 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
             # 3.218: the lidar's self box, or None -- description only.
             "lidar_self_box_cm": (list(safety.self_box_cm)
                                   if safety.self_box_cm is not None else None),
+            # 3.274: whether the body carries a lidar (an unusable scan then
+            # refuses turns). Description only: a fact of the body, not a
+            # fault; RemoteRobot reads it for the brain's own controller.
+            "scan_expected": scan_expected_of(robot),
             "mode": mode,
             # Which house the simulator built, so a live test can ask the
             # SERVER what it is standing in rather than trusting its own

@@ -575,3 +575,89 @@ def test_a_wrapper_reports_the_wheels_and_scan_of_what_it_WRAPS():
         outer.drive_forward(50, 0.5)
         assert outer.get_wheel_state() == inner.get_wheel_state(), name
         assert outer.get_scan() == inner.get_scan(), name
+
+
+# ---------- 3.274 (Y1C): "a scan is expected", stated by every body ----------
+
+# What each shipped backend says, and why (the section file's table). A new
+# backend added to BACKENDS without a row here fails, so its author states it.
+SCAN_EXPECTED = {"mock": True, "replay": False, "teleop": False, "remote": True,
+                 "halt_gate": True, "hardware": True, "hardware_remote_body": True,
+                 "ros_drive": True}
+
+
+def test_every_backend_states_whether_it_expects_a_scan(robot, request):
+    kind = request.node.callspec.params["robot"]
+    said = robot.scan_expected()
+    assert isinstance(said, bool), f"{kind}: scan_expected() must answer a bool, got {said!r}"
+    assert kind in SCAN_EXPECTED, f"{kind}: add its scan_expected() to SCAN_EXPECTED, with a reason"
+    assert said is SCAN_EXPECTED[kind], kind
+    # Stated explicitly, not inherited from the interface's fail-closed default.
+    assert "scan_expected" in type(robot).__dict__, f"{type(robot).__name__} must state it"
+
+
+def test_a_blind_turn_is_refused_exactly_when_a_scan_is_expected(robot, request):
+    """The veto's rule against each body: with the scan unusable, a non-zero
+    turn is refused on a body expecting a scan, never on one expecting none;
+    a zero turn is never refused."""
+    from robot.safety import SafetyController
+
+    safety = SafetyController(robot, 20.0)
+    blind = {"usable": False}
+    assert safety.pivot_scale(0.0, blind) == (1.0, None)
+    scale, why = safety.pivot_scale(1.0, blind)
+    if robot.scan_expected():
+        assert (scale, why) == (0.0, "turn left clamped: scan_unusable")
+    else:
+        assert (scale, why) == (1.0, None)
+
+
+def test_scan_expected_fails_closed():
+    """The interface's default, and the reading of a body that cannot say."""
+    from robot.interface import RobotInterface, scan_expected_of
+
+    assert RobotInterface.scan_expected(MockRobot(build_starter_world())) is True
+
+    class Duck:
+        pass
+
+    class Broken:
+        def scan_expected(self):
+            raise RuntimeError("cannot say")
+
+    class Vague:
+        def scan_expected(self):
+            return None
+
+    class NoLidar:
+        def scan_expected(self):
+            return False
+
+    assert scan_expected_of(Duck()) is True
+    assert scan_expected_of(Broken()) is True
+    assert scan_expected_of(Vague()) is True
+    assert scan_expected_of(NoLidar()) is False
+
+
+def test_the_brain_reads_scan_expected_from_the_robot_server():
+    """RemoteRobot asks /health once; unreadable or unsaid reads as expected."""
+    from control.remote_robot import RemoteRobot
+
+    calls = []
+    bot = RemoteRobot("http://robot")
+    bot._request = lambda m, p, json=None: calls.append(p) or {"scan_expected": False}
+    assert bot.scan_expected() is False and bot.scan_expected() is False
+    assert calls == ["/health"]
+
+    bot = RemoteRobot("http://robot")
+    bot._request = lambda m, p, json=None: {}
+    assert bot.scan_expected() is True
+
+    def down(m, p, json=None):
+        raise RuntimeError("no server")
+
+    bot = RemoteRobot("http://robot")
+    bot._request = down
+    assert bot.scan_expected() is True
+    bot._request = lambda m, p, json=None: {"scan_expected": False}
+    assert bot.scan_expected() is False       # a failed read is asked again

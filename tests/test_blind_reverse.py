@@ -62,10 +62,13 @@ def test_a_standing_reverse_command_is_clamped(blind_car):
     assert "astern_not_observed" in reason
 
 
-def test_turns_stay_allowed_blind(blind_car):
+def test_turns_are_refused_blind(blind_car):
+    """Allowed blind until 3.274 (Y1C): the car carries a lidar
+    (`scan_expected()`), so with none usable a turn is unvetted and refused."""
     robot, _ = blind_car
-    _, _, reason = SafetyController(robot).vet_wheel_velocity(-3.0, 3.0)
-    assert reason is None
+    left, right, reason = SafetyController(robot).vet_wheel_velocity(-3.0, 3.0)
+    assert (left, right) == (0.0, 0.0)
+    assert reason == "turn left clamped: scan_unusable"
 
 
 def test_a_body_with_no_wheels_still_reverses():

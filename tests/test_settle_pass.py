@@ -136,6 +136,11 @@ class _Board:
                     "right": {"position_rad": self.pos[1]},
                     "wheel_radius_m": 0.04, "track_width_m": 0.172}
 
+    def scan_expected(self):
+        # 3.274: a bare board with no lidar unless a test sets `scan`; a set
+        # scan is usable, so this answer only matters while there is none.
+        return False
+
     def stop(self):
         self.stop_count += 1
         self.set_wheel_velocity(0.0, 0.0)

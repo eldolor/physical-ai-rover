@@ -88,13 +88,18 @@ def test_a_forward_verb_is_refused_and_nothing_moves(blind_robot):
     assert _xy(blind_robot) == before
 
 
-def test_a_standing_forward_command_is_clamped_and_turns_stay_allowed(blind_robot):
+def test_a_standing_forward_command_is_clamped_and_turns_are_refused_too(blind_robot):
+    """3.144 allowed turns blind; 3.274 (Y1C) refuses them on a body that
+    expects a scan (3.271: 518 of 600 pivots touched with the scan dropped
+    mid-turn). A stop still passes."""
     safety = SafetyController(blind_robot)
     left, right, reason = safety.vet_wheel_velocity(5.0, 5.0)
     assert (left, right) == (0.0, 0.0)
     assert "ahead_not_observed" in reason
-    _, _, reason = safety.vet_wheel_velocity(-3.0, 3.0)
-    assert reason is None
+    left, right, reason = safety.vet_wheel_velocity(-3.0, 3.0)
+    assert (left, right) == (0.0, 0.0)
+    assert reason == "turn left clamped: scan_unusable"
+    assert safety.vet_wheel_velocity(0.0, 0.0) == (0.0, 0.0, None)
 
 
 def test_a_body_with_no_wheels_is_unchanged():

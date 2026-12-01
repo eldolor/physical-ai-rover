@@ -46,6 +46,7 @@ from robot.interface import (
     VERB_PERIOD_S,
     WheelFeedbackLost,
     carry_out_verb,
+    scan_expected_of,
     verb_stop_baseline,
     ZONE_NO_TARGET,
     ZONE_RANGE,
@@ -917,6 +918,10 @@ class SafetyController:
         why = self.pivot_blocked(omega_rad_s, scan, _rows=rows)
         if why is None:
             return 1.0, None
+        if rows is None:
+            # 3.274: refused blind (an expected scan is unusable). No
+            # fraction of a turn nobody can see is vetted: nothing to search.
+            return 0.0, why
         lo, hi = 0.0, 1.0
         for _ in range(6):
             mid = (lo + hi) / 2
@@ -937,9 +942,16 @@ class SafetyController:
         Every scan return is put in the body frame (x ahead, y left) and its
         distance to the chassis rectangle compared now and after the turn
         the next vet could not see. Refused only if that distance ends under
-        `PIVOT_MARGIN_CM` AND shrinks. No usable scan: never refused -- the
-        pre-3.19 behaviour, and a rotation on a scan-less backend is still
-        a rotation within the circle the forward checks already cleared.
+        `PIVOT_MARGIN_CM` AND shrinks.
+
+        **No usable scan** (3.274, Y1C): refused, `turn {side} clamped:
+        scan_unusable`, when the body `scan_expected()` -- it carries a
+        lidar, so the sensor is out, and the scan is the only one that sees
+        the ring a pivot sweeps (3.271: 518 of 600 pivots touched with the
+        scan dropped mid-turn). Turning away is refused too: what it turns
+        away from is the last scan, and the house may have moved since. A
+        body that expects none (a phone, a replay) keeps the pre-3.19 rule:
+        never refused.
 
         `_rows` is `pivot_scale()`'s `_PivotRows` of this same scan (3.141):
         the returns, aged and filtered once for the whole search. Rows built
@@ -951,7 +963,10 @@ class SafetyController:
             return None
         scan = self._scan() if scan is None else scan
         if not scan or not scan.get("usable"):
-            return None
+            if not scan_expected_of(self.robot):
+                return None
+            side = "left" if omega_rad_s > 0 else "right"
+            return f"turn {side} clamped: scan_unusable"
         rows = (_rows if _rows is not None and _rows.scan is scan
                 else _PivotRows(scan, self._turn_since_scan()))
         d = omega_rad_s * PIVOT_LOOKAHEAD_S

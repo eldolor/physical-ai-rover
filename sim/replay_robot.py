@@ -101,6 +101,10 @@ class ReplayRobot(RobotInterface):
 
     # ---------- driving ----------
 
+    def scan_expected(self) -> bool:
+        """3.274: a recorded walk has no lidar, so its turns keep the pre-3.19 rule."""
+        return False
+
     def drive_forward(self, speed: int = 50, duration: float = 0.5) -> dict:
         return self._advance("drive_forward", speed=speed, duration=duration)
 
