@@ -46,6 +46,17 @@ def patch(mod=lat) -> None:
     mod.LatStack = ShimStack
 
 
+def p7_only(argv) -> None:
+    """This shim has no `scan` or `stop_in` rows, so P5 and P6 would score
+    as gaps, not readings (review): refused here."""
+    for flag in ("--p5", "--p6"):
+        if flag in argv and argv[argv.index(flag) + 1:][:1] != ["0"]:
+            raise SystemExit(f"{flag} must be 0 under 3.272's shim")
+        if flag not in argv:
+            raise SystemExit(f"pass {flag} 0: lat.py's default measures it")
+
+
 if __name__ == "__main__":
+    p7_only(sys.argv[1:])
     patch()
     raise SystemExit(lat.main())

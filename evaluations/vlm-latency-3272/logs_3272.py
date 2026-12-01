@@ -39,12 +39,14 @@ def main(runs) -> int:
                     end = json.loads(line)["ended_at"]
             except (OSError, ValueError, KeyError):
                 pass
-            w = [x for x in rows if end and end - r["verdict_s"] - 3 <= x["t"] <= end + 0.5]
-            mem = min((x["mem_mb"] for x in w), default=None)
-            gt = max((x["temps"].get("gpu-thermal", 0) for x in w), default=0) / 1000
-            ghz = sorted(set(x["gpu_hz"][0] // 1000000 for x in w))
+            w = [x for x in rows if end and end - r["verdict_s"] - 3 <= x.get("t", 0) <= end + 0.5]
+            mem = min((x["mem_mb"] for x in w if x.get("mem_mb") is not None), default=None)
+            gt = max(((x.get("temps") or {}).get("gpu-thermal", 0) for x in w), default=0) / 1000
+            ghz = sorted(set(x["gpu_hz"][0] // 1000000 for x in w if x.get("gpu_hz")))
+            score = r.get("local_score")
             out.append((r["verdict_s"], f"s{r['stack']:03d} {r['house']:18s} {r['target']:14s} "
-                        f"{r['tier']:5s} v={r['verdict_s']:.3f} score={r['local_score']:.2f} "
+                        f"{str(r.get('tier')):5s} v={r['verdict_s']:.3f} "
+                        f"score={'-' if score is None else f'{score:.2f}'} "
                         f"end={end} mem_min={mem} gpuT={gt:.1f} gpuMHz={ghz}"))
         for _, s in sorted(out, reverse=True):
             print(s)

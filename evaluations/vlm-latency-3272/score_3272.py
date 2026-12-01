@@ -60,19 +60,23 @@ def breakdown(shim: list) -> list:
     out = []
     for v in (r for r in shim if r.get("k") == "verdict"):
         first = v["t"] - v["verdict_s"]
+        # Inside this arrival only (review): never an earlier arrival's.
         decided = [c for c in confirms
-                   if c["t1"] <= v["t"] + 0.01 and not c["undecided"] and not c["none"]]
+                   if first - 0.01 <= c["t0"] and c["t1"] <= v["t"] + 0.01
+                   and not c["undecided"] and not c["none"]]
         if not decided:
             out.append({"verdict_s": v["verdict_s"], "tier": v.get("tier"), "error": "no decided confirm"})
             continue
         d = decided[-1]
         own = [c for c in calls if c["route"] == "identity" and not c["box"] and c["tid"] == d["tid"]
                and d["t0"] - 0.001 <= c["t0"] <= d["t1"] + 0.001]
-        earlier = [c for c in confirms if first - 0.01 <= c["t0"] < d["t0"]]
+        before = [c for c in confirms if first - 0.01 <= c["t0"] < d["t0"]]
+        earlier = [c for c in before if c["undecided"]]
         held_q = [q for q in qs if q["t0"] <= d["t0"] < q["t1"]]
         row = {"verdict_s": v["verdict_s"], "tier": v.get("tier"),
                "u": round(d["t0"] - first, 4), "undecided_before": len(earlier),
                "undecided_status": [c.get("local_status") for c in earlier],
+               "handed_on_before": sum(1 for c in before if c["none"]),
                "held_at_entry": d["held"], "held_trigger": d.get("held_trigger"),
                "frame_q_out_at_entry": len(held_q)}
         if own:
@@ -106,8 +110,11 @@ def occupancy(shim: list):
         else:
             cur_e = max(cur_e, e)
     busy += cur_e - cur_s
-    ts = [r.get("t0", r.get("t")) for r in shim if r.get("k") in ("call", "confirm", "q", "verdict")]
-    span = max(ts) - min(ts) if ts else 0
+    # The span runs from the first row to the last row's end: the stack's
+    # brain time with VE rows, setup and teardown between missions included.
+    mine = [r for r in shim if r.get("k") in ("call", "confirm", "q", "verdict")]
+    span = (max(r.get("t1", r.get("t")) for r in mine)
+            - min(r.get("t0", r.get("t")) for r in mine)) if mine else 0
     return round(busy / span, 3) if span > 0 else None
 
 
@@ -130,17 +137,25 @@ def score(board: Path) -> dict:
             key = c["route"] + ("+box" if c["box"] else "")
             frame_calls.setdefault(key, []).append(c["t1"] - c["t0"])
     local = [v for v in verdicts if "r" in v]
-    slow = [v for v in local if v["verdict_s"] > SLOW_S]
-    c1 = bool(local) and all(abs(v["r"]) <= R_MAX_S for v in local)
+    unsplit = [v for v in verdicts if "r" not in v]
+    slow_all = [v for v in verdicts if v["verdict_s"] > SLOW_S]
+    slow = [v for v in slow_all if "r" in v]
+    # Criterion 1: every verdict split (review: an unsplit one fails it, never
+    # drops out), each |r| within R_MAX_S, at least 12 of them.
+    c1 = (bool(local) and not unsplit and len(local) >= 12
+          and all(abs(v["r"]) <= R_MAX_S for v in local))
     h1 = bool(slow) and all(v["u"] + v["w"] >= H1_SHARE * v["verdict_s"] and v["c"] <= C_MAX_S
                             for v in slow)
     h2 = any(v["c"] > C_MAX_S for v in slow)
     h3 = any(v["u"] >= U_H3_S for v in slow)
     return {
-        "n_verdicts": len(verdicts), "n_split": len(local), "n_slow": len(slow),
-        "criterion_1": {"met": c1 and len(local) >= 12, "r_max_abs_s": max((abs(v["r"]) for v in local), default=None)},
-        "criterion_2": {"H1_queue": h1, "H2_own_call": h2, "H3_reasks": h3} if len(slow) >= 2 else "no tail",
-        "criterion_3": {"met": len(slow) >= 2},
+        "n_verdicts": len(verdicts), "n_split": len(local), "n_unsplit": len(unsplit),
+        "n_slow": len(slow_all),
+        "criterion_1": {"met": c1, "r_max_abs_s": max((abs(v["r"]) for v in local), default=None)},
+        "criterion_2": ({"H1_queue": h1, "H2_own_call": h2, "H3_reasks": h3,
+                         "slow_unsplit": len(slow_all) - len(slow)}
+                        if len(slow_all) >= 2 else "no tail"),
+        "criterion_3": {"met": len(slow_all) >= 2},
         "verdict_s": {"p50": pct([v["verdict_s"] for v in verdicts], 50),
                       "p90": pct([v["verdict_s"] for v in verdicts], 90)},
         "parts_p50": {p: (statistics.median([v[p] for v in local]) if local else None)

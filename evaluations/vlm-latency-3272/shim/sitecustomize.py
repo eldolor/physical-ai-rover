@@ -76,7 +76,8 @@ def _patch_tiered(mod) -> None:
     def confirm_wrapped(self, *a, **k):
         t0 = _now()
         q = getattr(self, "_inflight_question", None)
-        held = q is not None and not q.local_done.is_set()
+        # As confirm_local's own condition for waiting (review).
+        held = q is not None and not q.local_done.is_set() and self.next_confirm_is_local()
         v = confirm(self, *a, **k)
         d = v if isinstance(v, dict) else {}
         _write({"k": "confirm", "t0": t0, "t1": _now(), "tid": threading.get_ident(),
@@ -102,9 +103,15 @@ def _patch_agent(mod) -> None:
     confirm = mod.MissionAgent._confirm_identity
 
     def wrapped(self, readout, frame):
+        # Only a verdict decided in THIS call: a refused arrival hands back
+        # its stored verdict (`verdict_s` and all) on every later frame
+        # (review); a new decided verdict is a new `arrival_verdicts` entry.
+        before = self.arrival_verdicts[-1].get("n") if self.arrival_verdicts else 0
         out = confirm(self, readout, frame)
+        after = self.arrival_verdicts[-1].get("n") if self.arrival_verdicts else 0
         ident = out.get("identity") if isinstance(out, dict) else None
-        if isinstance(ident, dict) and isinstance(ident.get("verdict_s"), (int, float)):
+        if (after != before and isinstance(ident, dict)
+                and isinstance(ident.get("verdict_s"), (int, float))):
             _write({"k": "verdict", "t": _now(), "verdict_s": ident["verdict_s"],
                     "tier": ident.get("tier"), "confirmed": ident.get("confirmed")})
         return out
