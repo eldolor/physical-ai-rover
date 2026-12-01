@@ -274,4 +274,5 @@ numbered 3.18 here. New sections: `python tools/plan_section.py new`
 | [3.267](3.267-y19-security.md) | Y19: security hardening |
 | [3.269](3.269-y2-config-schema.md) | Y2: one strict, typed config loader |
 | [3.271](3.271-y1b-blind-pivots.md) | Y1B: measure blind pivots, then decide |
+| [3.270](3.270-y6-safety-types.md) | Y6: shared safety types out of robot/safety.py |
 <!-- /sections -->
