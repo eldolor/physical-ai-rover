@@ -36,10 +36,10 @@ print("run-wide: samples", len(rows), "failed/sample mean %.2f p90 %d max %d" % 
     statistics.mean(r["failed"] for r in rows), sorted(r["failed"] for r in rows)[int(.9 * len(rows))], max(r["failed"] for r in rows)))
 print("  stale_zeroed steps in", sum(r["sz"] > 0 for r in rows), "samples; link_error set in", sum(r["link"] for r in rows),
       "samples; battery levels seen", sorted({r["lvl"] for r in rows}), "checking ever", sorted({str(r["chk"]) for r in rows}))
-dvs = [r["dv"] for r in rows if r["mv"] > 20]
+dvs = [r["dv"] for r in rows if r["mv"] > 20] or [0.0]
 print("  dv per 2 s while driving: mean %.3f sd %.3f min %.2f; share <= -0.07: %.3f; share <= -0.11: %.3f" % (
     statistics.mean(dvs), statistics.pstdev(dvs), min(dvs), sum(x <= -0.07 for x in dvs) / len(dvs), sum(x <= -0.11 for x in dvs) / len(dvs)))
-fz = [r["failed"] for r in rows if r["mv"] > 20]
+fz = [r["failed"] for r in rows if r["mv"] > 20] or [0]
 print("  failed per 2 s while driving: mean %.2f; share with 0: %.2f; share >=5: %.2f" % (
     statistics.mean(fz), sum(x == 0 for x in fz) / len(fz), sum(x >= 5 for x in fz) / len(fz)))
 for p in pushes:

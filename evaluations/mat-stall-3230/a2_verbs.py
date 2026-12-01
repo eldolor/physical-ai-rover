@@ -14,7 +14,7 @@ cm = []
 try:
     for line in open(f"{d}/{run}-ros.log"):
         m = re.search(r"\[collision_monitor\]: Robot to (continue|slowdown|stop)", line)
-        t = re.search(r"\[(179\d{7}\.\d+)\]", line)
+        t = re.search(r"\[(\d{10}\.\d+)\]", line)
         if m and t:
             cm.append((float(t[1]), m[1]))
 except FileNotFoundError:
