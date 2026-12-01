@@ -52,6 +52,9 @@ def test_off_unless_asked(monkeypatch):
     monkeypatch.setenv("SIM_LOW_STEP", "1")
     assert MockRobot(GridWorld(ROOM, {"r": set()}), render=False).low_steps == HOLD_BELOW_M_S
     assert MockRobot(GridWorld(ROOM, {"r": set()}), render=False, low_steps=False).low_steps is None
+    monkeypatch.delenv("SIM_LOW_STEP")
+    assert MockRobot(GridWorld(ROOM, {"r": set()}), render=False,
+                     low_steps=True).low_steps == HOLD_BELOW_M_S
 
 
 def test_the_setting_is_read_or_refused():

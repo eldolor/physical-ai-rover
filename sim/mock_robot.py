@@ -290,6 +290,8 @@ class MockRobot(RobotInterface):
             low_steps = low_step_setting(os.environ.get("SIM_LOW_STEP"))
         elif low_steps is False:            # off, whatever SIM_LOW_STEP says
             low_steps = None
+        elif low_steps is True:             # on, as SIM_LOW_STEP=1 (bug pass: not 1.0 m/s)
+            low_steps = HOLD_BELOW_M_S
         if isinstance(low_steps, dict):
             low_steps = {tuple(c): float(t) for c, t in low_steps.items()}
             if any(not (t > 0) for t in low_steps.values()):
