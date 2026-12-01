@@ -64,7 +64,9 @@ def mission(args):
     world.x, world.y = x, y
     world.theta = math.radians(heading - 90)
     laid = fs.lay_boards(world, fs.BOARDS, f"{house}-{seed}")
-    robot = MockRobot(world, render=False, slip_low=False, low_steps=low_steps)
+    # None is A's arm whatever SIM_LOW_STEP says (False: off, not the env).
+    robot = MockRobot(world, render=False, slip_low=False,
+                      low_steps=False if low_steps is None else low_steps)
     holds, rooms, blocked_other = [], set(), [0.0]
     step, translate = robot.step, world.translate
     now = {"calls": None}                      # the step under way: its sub-steps
@@ -120,7 +122,7 @@ def mission(args):
     free = sum(1 for c in m["cells"] if c == 0) * m["resolution_m"] ** 2 if m.get("usable") else 0.0
     events = list(agent.events)
     return {"house": house, "x": x, "y": y, "heading": heading, "seed": seed, "boards": len(laid),
-            "low_steps": low_steps,
+            "low_steps": None if low_steps is None else str(low_steps),   # strict JSON: no Infinity
             "outcome": runner.status().get("outcome"),
             "free_m2": round(free, 2), "rooms": len(rooms - {"unknown"}),
             "goals_sent": agent.goals_sent, "goals_reached": len(agent.goals_reached),
@@ -167,7 +169,10 @@ if __name__ == "__main__":
     argv = sys.argv[1:]
     steps = None
     if argv[:1] == ["--steps"]:            # 3.230.B4: `--steps inf`
-        steps, argv = float(argv[1]), argv[2:]
+        from sim.mock_robot import low_step_setting
+        if len(argv) < 2 or low_step_setting(argv[1]) is None:
+            sys.exit("--steps takes 'on', 'inf' or a threshold in m/s")
+        steps, argv = low_step_setting(argv[1]), argv[2:]
     out_path = argv[0] if argv else None
     with ProcessPoolExecutor(max(1, (os.cpu_count() or 2) // 2)) as ex:
         rows = list(ex.map(mission, args_list(low_steps=steps)))

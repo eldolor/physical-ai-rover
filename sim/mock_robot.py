@@ -205,10 +205,10 @@ STEP_MIN_V_M_S = 0.02
 
 def low_step_setting(raw: Optional[str]) -> Optional[float]:
     """The threshold SIM_LOW_STEP gives every low cell, or None when unset
-    (no steps). '1' or 'on' is HOLD_BELOW_M_S, 'inf' a step that never
+    (no steps; '0' and 'off' too). '1' or 'on' is HOLD_BELOW_M_S, 'inf' a step that never
     yields, a number a threshold in m/s. A value it cannot read is refused,
     never guessed."""
-    if raw is None or not raw.strip() or raw.strip() == "0":
+    if raw is None or raw.strip().lower() in ("", "0", "off"):
         return None
     raw = raw.strip().lower()
     if raw in ("1", "on"):
@@ -282,12 +282,14 @@ class MockRobot(RobotInterface):
         # 3.230.B: the low step (HOLD_BELOW_M_S). `low_steps` is a threshold
         # in m/s for every low cell, or {cell: threshold} for those cells
         # alone (a cell must also be low to be a step); None reads
-        # SIM_LOW_STEP, and unset is no step: every house as it was. The
+        # SIM_LOW_STEP (False ignores it), and unset is no step: every house as it was. The
         # truth a sweep judges by: `step_hold_s` (time a translation of at
         # least STEP_MIN_V_M_S was held by a step), `step_crossings` (steps
         # mounted by a push at or above the threshold).
         if low_steps is None:
             low_steps = low_step_setting(os.environ.get("SIM_LOW_STEP"))
+        elif low_steps is False:            # off, whatever SIM_LOW_STEP says
+            low_steps = None
         if isinstance(low_steps, dict):
             low_steps = {tuple(c): float(t) for c, t in low_steps.items()}
             if any(not (t > 0) for t in low_steps.values()):
@@ -297,7 +299,7 @@ class MockRobot(RobotInterface):
             if not (low_steps > 0):
                 raise ValueError(f"low_steps {low_steps!r}: a threshold > 0 m/s")
         self.low_steps = low_steps
-        self._mounted = set()          # steps the body is on, crossed by a push
+        self._mounted = []             # steps (cell sets) the body is on, crossed by a push
         self.step_hold_s = 0.0
         self.step_crossings = 0
         # 3.159: whether the depth grid carries the `drop` block. None (the
@@ -398,7 +400,7 @@ class MockRobot(RobotInterface):
         self._heading0 = world.heading_deg
         self._cmd_left_rad_s = self._cmd_right_rad_s = 0.0
         self._left_rad = self._right_rad = 0.0
-        self._mounted = set()
+        self._mounted = []
         self._terrain = Terrain(world, DEFAULT_CELL_M)
         self.chassis.reset()
         self._attitude = AttitudeEstimator()
@@ -551,10 +553,11 @@ class MockRobot(RobotInterface):
             # 3.230.B: which solid set this sub-step moves against. None (no
             # step in this house, the default) is the world's own answer.
             steps = self._steps()
-            rot_solid = trans_solid = None
-            passable = ()
+            want_cells = v * dt_i / DEFAULT_CELL_M
+            rot_solid = trans_solid = sets = None
             if steps:
-                rot_solid, trans_solid, passable = self._step_solids(steps, abs(v))
+                sets = self._step_solids(steps, abs(v), want_cells)
+                rot_solid, trans_solid = sets["rot"], sets["trans"]
             # Rotate first, then translate along the new heading -- the
             # standard explicit integration of a unicycle, and at these
             # sub-step sizes the difference from an exact arc is far below
@@ -569,8 +572,11 @@ class MockRobot(RobotInterface):
             d_theta_body = got
             turned_rad += d_theta_body
 
-            want_cells = v * dt_i / DEFAULT_CELL_M
-            got_cells = self.world.translate(want_cells, solid=trans_solid)
+            # 3.230.B: a step a turn put the chassis over caps a slow push.
+            move_cells = want_cells
+            if sets is not None and sets["cap"] is not None and abs(want_cells) > sets["cap"]:
+                move_cells = math.copysign(sets["cap"], want_cells)
+            got_cells = self.world.translate(move_cells, solid=trans_solid)
             short = abs(got_cells) < abs(want_cells) - 1e-12
             if short:
                 blocked = True
@@ -578,7 +584,7 @@ class MockRobot(RobotInterface):
             moved_m += got_m
             held_by_step = False
             if steps:
-                held_by_step = self._step_after(steps, passable, want_cells, short)
+                held_by_step = self._step_after(steps, sets, want_cells, short)
                 if held_by_step and abs(v) >= STEP_MIN_V_M_S:
                     self.step_hold_s += dt_i
             # 3.263: held by a low cell, the tracks slip -- the encoders
@@ -633,38 +639,74 @@ class MockRobot(RobotInterface):
     def _overlapped(self, cells) -> set:
         """Which of `cells` the chassis rectangle overlaps where it stands."""
         w = self.world
+        # A cell whose centre is 2 cells off cannot meet the chassis (its
+        # half-diagonal and a cell's are under 1.4 together): skipped cheaply.
         return {c for c in cells
-                if w.footprint_overlaps(w.x, w.y, solid=frozenset((c,)), walls=False)}
+                if abs(c[0] + 0.5 - w.x) < 2.0 and abs(c[1] + 0.5 - w.y) < 2.0
+                and w.footprint_overlaps(w.x, w.y, solid=frozenset((c,)), walls=False)}
 
-    def _step_solids(self, steps: dict, speed_m_s: float) -> tuple:
-        """(the set a turn moves against, the set a translation does, the
-        steps the translation may pass). A turn
+    def _component(self, cell: tuple, steps: dict) -> frozenset:
+        """The step `cell` belongs to: its 4-connected step cells holding the
+        same object (review: a mat over three cells is one lip, not three)."""
+        objects = self.world.objects
+        name = objects.get(cell)
+        seen, todo = {cell}, [cell]
+        while todo:
+            x, y = todo.pop()
+            for n in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)):
+                if n in steps and n not in seen and objects.get(n) == name:
+                    seen.add(n)
+                    todo.append(n)
+        return frozenset(seen)
+
+    def _step_solids(self, steps: dict, speed_m_s: float, want_cells: float) -> dict:
+        """This sub-step's sets. `rot`: what a turn moves against -- a turn
         never meets a step (the Rover's turns at the mat ran; a pivot scrubs
-        its wheels at the lip and does not climb it). A translation passes a
-        step the body is already on (mounted by an earlier push and still
-        under the chassis) or one it meets at or above its threshold."""
-        self._mounted &= self._overlapped(self._mounted)
-        solid = self.world.solid_cells
+        its wheels at the lip and does not climb it). `trans`: what a
+        translation does -- without the steps it may pass (`passable`: one
+        it is on, mounted by an earlier push while any cell of it is under
+        the chassis, or one it meets at or above its threshold) and without
+        those a turn swung the chassis over (`touching`), so the rectangle
+        still meets walls and tall things from there (review). `cap`: a
+        touching step still holds a slow push, by the head-on ray from the
+        centre (`GridWorld.translate()`'s own rule), so the push goes no
+        deeper than the front reaches. `before`: the passable steps already
+        under the chassis, so a crossing is counted once, when a push makes
+        it."""
+        self._mounted = [m for m in self._mounted if self._overlapped(m)]
+        on = set().union(*self._mounted) if self._mounted else set()
         # At or above: 1e-9 m/s absorbs the round trip through wheel rad/s.
-        passable = {c for c, t in steps.items()
-                    if c in self._mounted or speed_m_s >= t - 1e-9}
-        return (_without(solid, steps),
-                _without(solid, passable) if passable else solid, passable)
+        passable = {c for c, t in steps.items() if c in on or speed_m_s >= t - 1e-9}
+        touching = self._overlapped(set(steps) - passable)
+        solid = self.world.solid_cells
+        out = {"rot": _without(solid, steps), "passable": passable,
+               "trans": _without(solid, passable | touching) if passable or touching else solid,
+               "cap": None, "before": self._overlapped(passable) if passable else set()}
+        if touching and want_cells:
+            w = self.world
+            angle = w.theta if want_cells > 0 else renderer.normalize_angle(w.theta + math.pi)
+            out["cap"] = max(0.0, renderer.cast_ray(w.layout, w.x, w.y, angle,
+                                                    solid=frozenset(touching)) - ROBOT_HALF_CELL)
+        return out
 
-    def _step_after(self, steps: dict, passable, want_cells: float, short: bool) -> bool:
+    def _step_after(self, steps: dict, sets: dict, want_cells: float, short: bool) -> bool:
         """After a translation: count the steps a push has just mounted, and
         say whether a step held it -- with every step taken away the body
         could have gone further (STEP_PROBE_CELLS) without a wall, a tall
         thing or a low cell that is not a step in the way."""
-        solid = self.world.solid_cells
+        passable = sets["passable"]
         if passable:
-            new = self._overlapped(set(passable) - self._mounted)
-            self.step_crossings += len(new)
-            self._mounted |= new
+            on = set().union(*self._mounted) if self._mounted else set()
+            # A step under the chassis from before this push (a turn swung
+            # it there) is mounted now, but no push climbed it: no crossing.
+            for c in self._overlapped(passable - on):
+                if not any(c in m for m in self._mounted):
+                    self._mounted.append(self._component(c, steps))
+                    self.step_crossings += c not in sets["before"]
         if not short:
             return False
         w = self.world
-        free = _without(solid, steps)
+        free = _without(w.solid_cells, steps)
         angle = w.theta if want_cells > 0 else renderer.normalize_angle(w.theta + math.pi)
         probe = self.STEP_PROBE_CELLS
         room = renderer.cast_ray(w.layout, w.x, w.y, angle, solid=free) - ROBOT_HALF_CELL

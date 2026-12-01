@@ -51,11 +51,12 @@ def test_off_unless_asked(monkeypatch):
     assert MockRobot(GridWorld(ROOM, {"r": set()}), render=False).low_steps is None
     monkeypatch.setenv("SIM_LOW_STEP", "1")
     assert MockRobot(GridWorld(ROOM, {"r": set()}), render=False).low_steps == HOLD_BELOW_M_S
+    assert MockRobot(GridWorld(ROOM, {"r": set()}), render=False, low_steps=False).low_steps is None
 
 
 def test_the_setting_is_read_or_refused():
     assert low_step_setting(None) is None and low_step_setting("") is None
-    assert low_step_setting("0") is None
+    assert low_step_setting("0") is None and low_step_setting("off") is None
     assert low_step_setting("on") == HOLD_BELOW_M_S
     assert low_step_setting("inf") == math.inf
     assert low_step_setting("0.25") == 0.25
@@ -151,6 +152,7 @@ def test_b3_recorded_the_two_bodies_agree():
     assert rec["fake"]["verdict"]["agree"] == 200
 
 
+@pytest.mark.timing          # 3.255: on the wall clock, through a pty
 def test_b3_a_seeded_few_through_the_fake_board():
     # Two held and two across from the recorded sweep, on the wall clock.
     rows = _load("b-low-step.json")["mock"]["rows"]
@@ -161,3 +163,54 @@ def test_b3_a_seeded_few_through_the_fake_board():
         got = sweep.run({k: row[k] for k in keys}, body="fake")
         assert got["got"] == row["got"], (row["k"], got)
         assert sweep.agrees(got), (row["k"], got)
+
+
+# ---------------- review: a mat over cells, a turn onto a lip ----------------
+
+def test_a_mat_over_three_cells_is_one_lip():
+    w = GridWorld(ROOM, {"r": set()}, objects={(7, 5): "mat", (8, 5): "mat", (9, 5): "mat"},
+                  object_heights={"mat": 0.02})
+    w.x, w.y, w.theta = 5.5, 5.5, 0.0
+    r = MockRobot(w, render=False, low_steps=0.10)
+    _push(r, 0.30, 1.3)                                     # onto the first cell
+    _push(r, 0.03, 35.0)                                    # then slowly over the rest
+    assert w.x > 9.5 and r.step_crossings == 1 and r.step_hold_s == 0.0
+
+
+def test_a_turn_onto_the_lip_does_not_let_a_creep_climb():
+    w, r = _room(0.10)
+    _push(r, 0.03, 15.0)                                    # held at the lip
+    r.set_wheel_velocity(-2.0, 2.0)                         # ~21 degrees: a corner over the mat
+    for _ in range(8):
+        r.advance(0.05)
+    assert w.footprint_overlaps(w.x, w.y, solid=frozenset({(7, 5)}), walls=False)
+    x = w.x
+    _push(r, 0.03, 10.0)
+    # The head-on ray's rule: the front goes no deeper than the lip.
+    assert w.x - x < 0.05 and r.step_crossings == 0 and r.step_hold_s > 5.0
+
+
+def test_a_turn_onto_the_lip_keeps_the_walls():
+    # The mat against the north wall: a corner swung over it must not
+    # switch the chassis' check off against the wall (review).
+    w = GridWorld(ROOM, {"r": set()}, objects={(7, 1): "mat"}, object_heights={"mat": 0.02})
+    w.x, w.y, w.theta = 5.5, 1.5, 0.0
+    r = MockRobot(w, render=False, low_steps=0.10)
+    _push(r, 0.03, 15.0)
+    r.set_wheel_velocity(-2.0, 2.0)
+    for _ in range(8):
+        r.advance(0.05)
+    for _ in range(200):
+        r.set_wheel_velocity(0.6 / WHEEL_RADIUS_M, 0.6 / WHEEL_RADIUS_M)
+        r.advance(0.05)
+        assert not w.footprint_overlaps(w.x, w.y, solid=frozenset()), (w.x, w.y)
+
+
+def test_a_turn_then_a_fast_push_is_no_crossing():
+    w, r = _room(0.10)
+    _push(r, 0.03, 15.0)
+    r.set_wheel_velocity(-2.0, 2.0)
+    for _ in range(8):
+        r.advance(0.05)
+    _push(r, 0.30, 2.0)
+    assert r.step_crossings == 0 and w.x > 7.0
