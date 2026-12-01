@@ -272,6 +272,6 @@ numbered 3.18 here. New sections: `python tools/plan_section.py new`
 | [3.265](3.265-y1-velocity-fail-closed.md) | Y1: the wheel-velocity veto fails closed |
 | [3.266](3.266-y5-layering-test.md) | Y5: a layering test for every package |
 | [3.267](3.267-y19-security.md) | Y19: security hardening |
-| [3.271](3.271-y1b-blind-pivots.md) | Y1B: measure blind pivots, then decide |
 | [3.269](3.269-y2-config-schema.md) | Y2: one strict, typed config loader |
+| [3.271](3.271-y1b-blind-pivots.md) | Y1B: measure blind pivots, then decide |
 <!-- /sections -->
