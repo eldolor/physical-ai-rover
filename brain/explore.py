@@ -2654,20 +2654,24 @@ class ExploreAgent(MissionAgent):
         start = _start_cm(g)
         info = {}
         if EDGE_RETRY_FROM_M is not None:
+            # The place too as logged (review of G), so the shadow pairs alike.
+            at = (round(place[0], 2), round(place[1], 2))
             here = [(f, e) for x, y, f, e in self._edge_presses
-                    if math.hypot(x - place[0], y - place[1]) <= self.retry.radius_m]
+                    if math.hypot(x - at[0], y - at[1]) <= self.retry.radius_m]
             refs = [e if EDGE_RETRY_FROM_END else f for f, e in here]
             far = [math.dist(start, r) for r in refs if r is not None and start is not None
                    and math.dist(start, r) >= EDGE_RETRY_FROM_M]
             if not far:
-                self._edge_presses.append((place[0], place[1], start, end))
+                self._edge_presses.append((at[0], at[1], start, end))
                 self._event("edge_pressed", goal=[round(place[0], 2), round(place[1], 2)],
                             kind=g["kind"], state=state, press_s=round(press[0], 2),
                             **({"from": list(start)} if start is not None else {}),
                             **({"end": list(end)} if end is not None else {}))
                 return False
-            info = {"presses": len(here) + 1, "starts_apart_m": round(max(far), 2),
-                    "from_end": bool(EDGE_RETRY_FROM_END)}
+            # Under G the distance is this start to an earlier END (review).
+            info = {"presses": len(here) + 1, "from_end": bool(EDGE_RETRY_FROM_END),
+                    ("start_to_end_m" if EDGE_RETRY_FROM_END else "starts_apart_m"):
+                        round(max(far), 2)}
         self.retry.edge_set_aside(*place)
         self._event("edge_set_aside", goal=[round(place[0], 2), round(place[1], 2)],
                     kind=g["kind"], state=state, press_s=round(press[0], 2), **info)

@@ -572,8 +572,8 @@ def test_g1_a_second_press_sent_from_the_lip_is_not_another_start(monkeypatch):
     assert not agent.retry.is_edge_aside(*PLACE)
     _end_at(agent, grid, PLACE, FAR, (1.6, 1.1))
     aside, = _asides(agent)
-    assert aside["presses"] == 3 and aside["from_end"] is True
-    assert aside["starts_apart_m"] == pytest.approx(math.dist(FAR, LIP), abs=0.01)   # the farther end
+    assert aside["presses"] == 3 and aside["from_end"] is True and "starts_apart_m" not in aside
+    assert aside["start_to_end_m"] == pytest.approx(math.dist(FAR, LIP), abs=0.01)   # the farther end
     assert agent.retry.is_edge_aside(*PLACE)
     assert not agent.retry.available(PLACE[0] + 0.2, PLACE[1], grid.sim_time + 100.0)
 
@@ -635,3 +635,20 @@ def test_g1b_off_is_f_rule_at_the_method(monkeypatch):
     grid, nav, agent = _agent(end="abort")
     assert not agent._edge_set_aside(_g(agent, PLACE, A), "stalled", PRESS, end=FAR)
     assert agent._edge_set_aside(_g(agent, PLACE, (1.95, 1.95)), "stalled", PRESS, end=FAR)
+
+
+def test_g_a_real_stall_logs_the_lip_as_its_end(monkeypatch):
+    """Through `agent.step()` (review): nav2 drives the robot to the lip and
+    the drop guard holds it; the stalled goal's `edge_end` and the kept
+    press's `end` are that lip, not where the goal set off."""
+    _g_on(monkeypatch)
+    grid, nav, agent = _agent(end="stall", press_place=True, lip_frac=0.7)
+    _run(grid, agent, sim_s=400.0, ticks=1200)
+    first = nav.sends[0]
+    ends = [e for e in agent.events if e["event"] == "goal_ended" and _near(e["goal"], first)]
+    assert ends and nav.lips
+    assert ends[0]["edge_end"] == list(nav.lips[0]) != ends[0]["edge_from"]
+    assert _pressed(agent)[0]["end"] == list(nav.lips[0])
+    aside, = _asides(agent)                   # the second came from across the room
+    sent = [e for e in agent.events if e["event"] == "goal_sent" and e["t"] > aside["t"]]
+    assert len(sent) > 2 and not [e for e in sent if _near(e["goal"], first)]

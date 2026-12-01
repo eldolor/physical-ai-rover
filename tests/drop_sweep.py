@@ -807,7 +807,8 @@ def _evidence_mission_run(args):
         extra["events"] = [{k: e[k] for k in ("event", "t", "kind", "goal", "state",
                                                 "edge_press_s", "edge_press_age_s", "press_s",
                                                 "edge_from", "edge_end", "end", "from",
-                                                "starts_apart_m", "from_end")
+                                                "starts_apart_m", "start_to_end_m",
+                                                "from_end")
                             if k in e}
                            # 3.260.G: goal_ended's pose too, so a reader can
                            # shadow a rule measured from where a goal ended.
@@ -880,6 +881,14 @@ EDGE_EXEMPT = ("approach", "recall")
 EDGE_F_ARMS = ("before", "retry")
 EDGE_RETRY_FROM_M = 1.0         # brain/explore.py's EDGE_RETRY_FROM_M (3.260.F)
 EDGE_G_ARMS = ("before", "lip")
+
+
+def _qualifies(e, press_s=EDGE_PRESS_ON_S):
+    """A `goal_ended` the rule acts on: E's press test (3.260.E)."""
+    from brain.explore import EDGE_KINDS, EDGE_RECENT_S, EDGE_STATES
+    return (e["event"] == "goal_ended" and e.get("state") in EDGE_STATES
+            and e.get("kind") in EDGE_KINDS and e.get("edge_press_s") is not None
+            and e["edge_press_s"] >= press_s and e["edge_press_age_s"] <= EDGE_RECENT_S)
 
 
 def edge_places(events, press_s=EDGE_PRESS_ON_S, retry_from_m=None, from_end=False):
@@ -1032,8 +1041,8 @@ def edge_g_verdict(rows):
                                         for r in rs for e in r["events"]),
                     "edge_set_asides": sum(e["event"] == "edge_set_aside"
                                            for r in rs for e in r["events"]),
-                    # goal_ended's pose kept (the brief): every press's end known?
-                    "pressed_ends_unknown": sum("edge_press_s" in e and e.get("edge_end") is None
+                    # goal_ended's pose kept (the brief): every qualifying press's end known?
+                    "pressed_ends_unknown": sum(_qualifies(e) and e.get("edge_end") is None
                                                 for e in ended),
                     "goals": sum(e["event"] == "goal_sent" for r in rs for e in r["events"]),
                     "edge_refusals": sum(r["edge_refusals"] for r in rs),
