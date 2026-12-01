@@ -20,13 +20,35 @@ from pathlib import Path
 import pytest
 
 import brain.explore as explore_mod
-from brain.explore import EDGE_PRESS_S, EDGE_RECENT_S, ExploreAgent  # noqa: F401 (E1b: 0.8 s < 1.0)
+from brain.explore import EDGE_PRESS_ON_S, EDGE_RECENT_S, ExploreAgent
 from brain.frontier import RETRY_RADIUS_M
 from brain.memory import MissionMemory
 from sim.maps import build_world
 from sim.mock_robot import MockRobot
 from sim.mock_world import MockWorld
 from tests.test_explore import FakeNav
+
+EDGE_PRESS_S = EDGE_PRESS_ON_S
+DEFAULT_PRESS_S = explore_mod.EDGE_PRESS_S          # as shipped, read before any patch
+
+
+@pytest.fixture(autouse=True)
+def _rule_on(monkeypatch):
+    """The rule is off by default (E3 FAILED; `test_the_rule_is_off_by_default`):
+    these tests measure it on, at the value the sweep measured."""
+    monkeypatch.setattr(explore_mod, "EDGE_PRESS_S", EDGE_PRESS_ON_S)
+
+
+def test_the_rule_is_off_by_default():
+    """3.260.E landed OFF (the orchestrator, approved by the user,
+    2026-12-01): E3 FAILED, and a policy rule does not ship on a failed bar."""
+    assert DEFAULT_PRESS_S is None and EDGE_PRESS_ON_S == 1.0
+    # A plain agent, nothing patched: 3.249.C's lip goal is not set aside.
+    explore_mod.EDGE_PRESS_S = DEFAULT_PRESS_S
+    grid, nav, agent = _agent(end="stall", only_first=True)
+    _run(grid, agent)
+    assert not _asides(agent) and _first_and_repeats(nav)[1]
+
 
 RECORD = Path(__file__).resolve().parent.parent / "evaluations" / "nav2-cancel-3260" / "edge-aside.json"
 

@@ -130,13 +130,17 @@ VETO_RESTART_S = 0.75
 # 3.260.E: a goal that ends without succeeding while the robot server reports
 # nav2 pressing a CONFIRMED drop edge (`vetoed` with source `drop_edge`, a run
 # at least EDGE_PRESS_S long, last seen within EDGE_RECENT_S of the end) has
-# its place dropped at once: the edge is sticky and nav2 already plans with
+# its place set aside for the mission: the edge is sticky and nav2 already plans with
 # the keepout discs, so a retry is spent on a known answer (3.249.C sent one
-# frontier three times to the same lip). None turns the rule off (the sweep's
-# before arm). Only for the goals that explore the map: a sighted or
+# frontier three times to the same lip). OFF by default (None; the
+# orchestrator, approved by the user, 2026-12-01): its bar E3 FAILED in process
+# (2 of 7 places it would set aside were reached later from another start) and
+# a policy rule does not ship on a failed bar (3.237). EDGE_PRESS_ON_S is the
+# value measured; the tests and the sweep's after arm set it. Only for the goals that explore the map: a sighted or
 # remembered target (approach, recall) keeps its three tries, and a
 # leave_zone goal is a way out, not a place to see.
-EDGE_PRESS_S: Optional[float] = 1.0
+EDGE_PRESS_ON_S = 1.0
+EDGE_PRESS_S: Optional[float] = None
 EDGE_RECENT_S = 2.0
 EDGE_SOURCE = "drop_edge"
 EDGE_KINDS = ("frontier", "view", "small_room", "room")

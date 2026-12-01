@@ -861,7 +861,7 @@ def veto_verdict(rows):
 
 
 EDGE_ARMS = ("before", "after")
-EDGE_PRESS_ON_S = 1.0           # brain/explore.py's EDGE_PRESS_S (3.260.E)
+EDGE_PRESS_ON_S = 1.0           # brain/explore.py's EDGE_PRESS_ON_S (3.260.E; off by default)
 EDGE_EXEMPT = ("approach", "recall")
 
 
