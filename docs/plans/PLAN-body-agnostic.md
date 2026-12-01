@@ -451,6 +451,8 @@ working days for one session.
 
 #### Y19: Security hardening
 
+**Done 2026-12-01 as section 3.267:** every criterion met (`ros-alignment/3.267-y19-security.md`). **The stack change is NOT deployed:** deploying `cloudformation/serverless.yaml` is the user's decision. Five follow-ups are open in the section file.
+
 * **Findings:** S1-S5.
 * **Change:**
   * `hmac.compare_digest` in both `require_secret`s.
