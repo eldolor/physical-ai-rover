@@ -2573,7 +2573,8 @@ class ExploreAgent(MissionAgent):
     def _edge_set_aside(self, g: dict, state: str, now: float) -> bool:
         """3.260.E: did this unsuccessful goal end pressing a confirmed drop
         edge (EDGE_PRESS_S long, seen within EDGE_RECENT_S)? If so its place
-        is set aside for the mission (`RetryBook.edge_set_aside`): no
+        is set aside for the mission (recency on the clock now: the
+        press was stamped by this tick's poll, later than the tick's `now`) (`RetryBook.edge_set_aside`): no
         frontier, view or room goal there again. Only `EDGE_KINDS`: a
         sighted or remembered target keeps 3.85's three tries, and the
         retry book's own entries are charged as before, so a target sighted
@@ -2581,7 +2582,7 @@ class ExploreAgent(MissionAgent):
         press = g.get("edge_press")
         if (EDGE_PRESS_S is None or press is None or state not in EDGE_STATES
                 or g["kind"] not in EDGE_KINDS or g.get("recall")
-                or press[0] < EDGE_PRESS_S or now - press[1] > EDGE_RECENT_S):
+                or press[0] < EDGE_PRESS_S or self.clock() - press[1] > EDGE_RECENT_S):
             return False
         place = (g["x_m"], g["y_m"])
         self.retry.edge_set_aside(*place)
@@ -2799,7 +2800,9 @@ class ExploreAgent(MissionAgent):
                     goal=[round(g["x_m"], 2), round(g["y_m"], 2)],
                     seconds=round(now - g["sent_at"], 1), moved_m=moved,
                     **({"edge_press_s": round(press[0], 2),
-                        "edge_press_age_s": round(now - press[1], 2)} if press else {}))
+                        # (the clock now, not the tick's start: the press was
+                        # read by this tick's poll, after `now`; review)
+                        "edge_press_age_s": round(self.clock() - press[1], 2)} if press else {}))
         if g.get("look_at"):
             # Looked for or not, a patch is visited once: an unseen corner
             # the camera cannot get a line to must not loop the search.
