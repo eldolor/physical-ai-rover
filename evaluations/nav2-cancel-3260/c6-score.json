@@ -1,0 +1,96 @@
+{
+ "log_dir": "evaluations/nav2-cancel-3260/c6-logs",
+ "edge_refusals": 187,
+ "edge_stretches": [
+  {
+   "start": 1796150014.201,
+   "length_s": 3.42,
+   "n": 69,
+   "replay_fires_at": [
+    61,
+    3.0
+   ]
+  },
+  {
+   "start": 1796150182.694,
+   "length_s": 4.75,
+   "n": 72,
+   "replay_fires_at": [
+    37,
+    3.0
+   ]
+  },
+  {
+   "start": 1796150577.194,
+   "length_s": 2.25,
+   "n": 46,
+   "replay_fires_at": null
+  }
+ ],
+ "other_sources": {
+  "scan_footprint": {
+   "stretches": 9,
+   "counted_by_detail": 0
+  },
+  "depth_grid": {
+   "stretches": 5,
+   "counted_by_detail": 0
+  },
+  "drop_unseen_astern": {
+   "stretches": 2,
+   "counted_by_detail": 0
+  },
+  "floor_band": {
+   "stretches": 1,
+   "counted_by_detail": 0
+  }
+ },
+ "veto_stalls": [
+  {
+   "at": 1796149855.888,
+   "for_s": 3.4,
+   "source": "scan_footprint",
+   "n": 69
+  },
+  {
+   "at": 1796149903.065,
+   "for_s": 3.3,
+   "source": "depth_grid",
+   "n": 67
+  },
+  {
+   "at": 1796149937.755,
+   "for_s": 3.4,
+   "source": "drop_unseen_astern",
+   "n": 69
+  },
+  {
+   "at": 1796149946.603,
+   "for_s": 3.29,
+   "source": "scan_footprint",
+   "n": 67
+  },
+  {
+   "at": 1796150017.488,
+   "for_s": 3.25,
+   "source": "drop_edge",
+   "n": 66
+  },
+  {
+   "at": 1796150187.374,
+   "for_s": 4.65,
+   "source": "drop_edge",
+   "n": 70
+  },
+  {
+   "at": 1796150579.354,
+   "for_s": 3.5,
+   "source": "drop_edge",
+   "n": 70
+  }
+ ],
+ "C2_replay_met": true,
+ "C6_stretches_met": true,
+ "C6_edge_veto_stalls": 3,
+ "C6_long_edge_stretches": 2
+}
