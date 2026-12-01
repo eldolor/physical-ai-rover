@@ -276,4 +276,5 @@ numbered 3.18 here. New sections: `python tools/plan_section.py new`
 | [3.270](3.270-y6-safety-types.md) | Y6: shared safety types out of robot/safety.py |
 | [3.271](3.271-y1b-blind-pivots.md) | Y1B: measure blind pivots, then decide |
 | [3.272](3.272-local-vlm-latency.md) | The local VLM's arrival verdict latency on the board (P7's slow tail, P8) |
+| [3.268](3.268-y4-shutdown-stop.md) | Y4: a graceful shutdown commands a stop |
 <!-- /sections -->
