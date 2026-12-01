@@ -151,6 +151,8 @@ working days for one session.
 
 #### Y1B: Measure blind pivots, then decide [risky]
 
+**Done 2026-12-01 as section 3.271:** bar NOT met (contact 518/600 under dropout); the follow-up is Y1C (`ros-alignment/3.271-y1b-blind-pivots.md`).
+
 * **Finding:** E6. Pivots with no usable scan are never refused (`robot/safety.py:962`).
 * **Decision D-4, 2026-12-01 (the user):** measure first, decide later.
 * **Change (measurement only):** a sweep that drops the scan at random points during pivots, over
@@ -163,6 +165,32 @@ working days for one session.
     can still turn away from a wall.
 * **Enforcing test:** the sweep is pinned as `tests/test_blind_pivot_sweep.py` with the measured
   numbers.
+* **Size:** 1.5 days.
+
+#### Y1C: Refuse closing pivots when an expected scan is unusable [risky]
+
+* **Finding:** E6; Y1B's measurement (3.271): with the scan dropped mid-pivot the chassis touched on
+  518 of 600 runs, from 0.1 s blind; 97% of dropouts longer than the car's `STALE_S` (0.3 s) touched.
+* **Decision (the orchestrator, under the user's delegation, 2026-12-01):** scheduled after Y6 and
+  before Y7. For now "a scan is expected" is a `RobotInterface` fact the backend reports; Y7 later
+  moves it into `BodyDescription`.
+* **Change:** in `SafetyController.pivot_blocked()` (so `pivot_scale()`), a body that expects a
+  scan but whose scan is unusable now refuses a non-zero rotation (`pivot clamped: scan_unusable`).
+  A body that expects none (teleop, replay, scan-less test doubles) keeps today's rule, as 3.265 split
+  "no wheel state" from `awaiting_feedback`. The phase decides, on its progress number, whether a
+  turn **away** from the last usable scan's returns may still go ahead blind.
+* **Acceptance (written in its section before its run):**
+  * **Bar:** on Y1B's dropout arm (`tests/blind_pivot_sweep.py`), no contact on any run, and true
+    gap >= `min(G0, 1.0 cm)` (`G_BAR_CM`) on 100%.
+  * **Input to the bar:** with a usable scan the true gap keeps 1.3 cm (`PIVOT_MARGIN_CM`) on only
+    30.5% of runs (minimum 1.01 cm; the margin is kept against 1-degree returns, not the true
+    rectangle), so the bar is written against 1.0 cm, not 1.3.
+  * **Progress pair:** the share of starts that can still turn away from a wall: over the sweep's
+    starts with gap < 3 cm and >= 30 degrees of room one way (3.19 criterion 3's set), the share
+    that turn >= 30 degrees away once the scan is back; and how many are held still while it is not.
+  * `tests/pivot_reference.py` identical; `test_pivot_safety.py`, `test_footprint_safety.py`
+    unchanged; `test_blind_pivot_sweep.py`'s numbers re-pinned.
+* **Enforcing test:** `tests/test_blind_pivot_sweep.py`, re-pinned.
 * **Size:** 1.5 days.
 
 #### Y2: One strict, typed config loader
@@ -498,7 +526,8 @@ working days for one session.
 ```mermaid
 flowchart LR
     Y1 --> Y7
-    Y1 --> Y1B
+    Y1 --> Y1B --> Y1C
+    Y6 --> Y1C --> Y7
     Y2 --> Y3
     Y2 --> Y7
     Y5 --> Y6 --> Y7 --> Y8 --> Y9
@@ -515,7 +544,7 @@ flowchart LR
 
 **Sequence (D-1: no second body chosen yet):**
 
-1. **Tier 0:** Y1, Y4, Y5, Y2, Y3, then Y1B. About 8.5 days. Each is worth having for the Rover.
+1. **Tier 0:** Y1, Y4, Y5, Y2, Y3, then Y1B (and Y1C, after Y6 and before Y7). About 8.5 days. Each is worth having for the Rover.
 2. **Tier 1:** Y6, Y7, Y8, Y9. About 8.5 days. The seam, with no behaviour change.
 3. **Stop and review.** Tier 2 starts only when a second body is chosen; until then it is
    recorded, not scheduled.
