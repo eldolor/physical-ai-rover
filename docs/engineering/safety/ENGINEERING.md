@@ -145,7 +145,8 @@ shutdown at the signal, minus the power-off. `batt["requested"]` is set (by
 (a person's rank).
 
 * In the 100-200 ms before uvicorn closes its socket, every refusal above holds: a person's
-  and ROS's commands answer `shutting_down` (ROS's posts are zeroed), the brain's are refused
+  and ROS's commands answer `shutting_down` (ROS's posts are zeroed; the detail names the
+  server's restart, not a person), the brain's are refused
   by the Stop's latch, and `POST /stop` answers.
 * `last_stop_reason`'s detail names the server's shutdown, not a person's press.
 * `/battery`'s `ladder.request` stays null: a restart is not a person's Shut down, and a

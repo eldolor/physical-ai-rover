@@ -194,14 +194,16 @@ the signal over 20 runs at `2c3bcf11`.
      the body's own, or under `drive: ros` the wrapped body's (`robot.inner`); a body with
      none is only stopped.
 
-     Before `close()`, the writers still running are waited for, all within one
-     `SHUTDOWN_DRAIN_S` (1 s); each wait that runs out is logged:
-     * a body verb counted in `body_verbs` (under `drive: ros` it holds no lock);
-     * `motion_lock`: a direct verb or pan (which ends on the stop) and a `/wheels` write;
-     * `battery_lock`: a poll, whose CHECK writes a stop.
+     Before `close()`, the writers still running are waited for; each wait that runs out is
+     logged:
+     * within one `SHUTDOWN_DRAIN_S` (1 s): a body verb counted in `body_verbs` (under
+       `drive: ros` it holds no lock), then `motion_lock`, which covers a direct verb or pan
+       (it ends on the stop) and a `/wheels` write;
+     * `battery_lock` on its own `SHUTDOWN_DRAIN_S`: a poll, whose CHECK writes a stop.
 
-     Both locks are held across `close()` and then released, so nothing waits on them for
-     ever. Under uvicorn the requests are already drained by then; a `/stop` in flight in an
+     Both locks are then kept, so no poll or move starts again against the closed body (a
+     poll's thread outlives its cancelled loop). A closed body is not reused; a body with no
+     `close()` returns before taking them. Under uvicorn the requests are already drained by then; a `/stop` in flight in an
      app stopped in process is not waited for. A power-off that is asked for or running keeps
      the body open (the ladder at Power-off, a person's request, or `poweroff_calls`; 3.137,
      3.170): it stops the wheels itself, and the process exit closes the body. If the signal's
@@ -371,7 +373,7 @@ path to this server except `/brain`, `/brain/...`, `/vision` and
 - **3.268: a person's Shut down inside a signal's 100-200 ms exit window is refused** with
   409 `server_restarting`. The twin shows "The robot refused (error 409)" and clears its
   banner. The server is exiting; a power-off started then would be cut off part-way, or
-  have the body closed under it.
+  have the body closed under it. The twin has no words of its own for this 409 yet.
 
 - **CORS omits `DELETE` and `PUT`**, so a cross-origin browser cannot cancel
   a goal with `DELETE /world/goal`, nor call `DELETE /world/keepout`,

@@ -1415,7 +1415,9 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
             # 3.170. The brain falls through to the Stop's latch, which ends
             # its mission `cancelled` as any person's Stop does.
             reason = SHUTTING_DOWN
-            detail = "the robot is shutting down: a person asked for it -- nothing may drive"
+            detail = ("the robot server is shutting down (a restart or stop) -- nothing may drive"
+                      if batt["requested"]["by"] == DRIVER_SHUTDOWN else
+                      "the robot is shutting down: a person asked for it -- nothing may drive")
         elif autonomous and level == RESERVE:
             reason = BATTERY_RESERVE
             detail = (f"the battery is at reserve -- autonomy is refused, so {driver} was "
@@ -1439,8 +1441,8 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
                 "request": shutdown_request()}
 
     def shutdown_request() -> Optional[dict]:
-        """3.170: a person's shutdown as the phone reads it, or None. The
-        server's own shutdown signal's (3.268) is none: a restart is no
+        """3.170: a person's shutdown as the phone reads it, or None. For the
+        server's own shutdown signal (3.268) it is None: a restart is not a
         Shut down, and a phone must not show one."""
         asked = batt["requested"]
         if asked is None or asked["by"] == DRIVER_SHUTDOWN:
@@ -1577,7 +1579,7 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
         `body_verbs` (under `drive: ros` it holds no lock), then `motion_lock`
         (a direct verb or pan, which ends on the stop; a `/wheels` write; the
         wheel loop cannot run while this does) and `battery_lock` (a poll,
-        whose CHECK writes a stop), both held across `close()`. Under uvicorn
+        whose CHECK writes a stop) on its own budget, both then kept. Under uvicorn
         the requests are drained before the lifespan's shutdown; a `/stop` in
         flight in an app stopped in process is not waited for. A power-off
         asked for or running (3.137/3.170) keeps the body open: it stops the
@@ -1611,7 +1613,9 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
         while batt["body_verbs"] and time.monotonic() < deadline:
             time.sleep(0.01)
         held_motion = motion_lock.acquire(timeout=max(0.0, deadline - time.monotonic()))
-        held_battery = battery_lock.acquire(timeout=max(0.0, deadline - time.monotonic()))
+        # Its own budget: a verb that used the drain must not leave a poll
+        # in flight under close() (review).
+        held_battery = battery_lock.acquire(timeout=SHUTDOWN_DRAIN_S)
         if batt["body_verbs"] or not held_motion:
             logger.warning("shutdown: a verb still running at close")
         if not held_battery:
@@ -1620,14 +1624,9 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
             close()
         except Exception:  # noqa: BLE001 -- shutdown goes on
             logger.exception("shutdown: closing the body failed")
-        finally:
-            # Released, so nothing waits on them for ever (an app reused in
-            # process); the loops are cancelled next, and uvicorn has
-            # stopped taking requests.
-            for lock, held in ((motion_lock, held_motion), (battery_lock, held_battery)):
-                if held:
-                    lock.release()
-
+        # Both locks stay held: no poll or move starts again against a closed
+        # body (a battery poll's thread outlives its cancelled loop). A closed
+        # body is not reused; a body with no close() never gets here.
     def signal_stop(signum: int) -> None:
         """3.268: the stop a shutdown signal commands, AT the signal -- 3.170's
         `POST /power/shutdown` minus the power-off. `batt["requested"]` first
