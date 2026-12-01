@@ -213,6 +213,7 @@ def test_the_robot_side_never_loads_the_brain_block():
                 bad.append(f"{rel}:{node.lineno}")
     assert not bad, f"brain= on the robot side: {bad}"
 
+
 def test_shared_safety_types_are_one_object_re_exported():           # 3.270 / Y6 (b)
     """`except SafetyViolation` must catch the same class whichever module it
     was imported from: a re-export, never a copy."""
