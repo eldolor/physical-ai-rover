@@ -176,9 +176,14 @@ first orchestrator reached 620K tokens of context). Check your own context
 use at every day's start and after each batch (the session's context
 figure in `get_session`, or the user's `/usage` "Context window"):
 
-* above **300K tokens (30%)**: finish what is in flight, write a handoff,
-  and tell the user to start a fresh orchestrator;
-* never start a new batch above **400K (40%)**.
+* above **150K tokens (15%)**: finish what is in flight, write a handoff,
+  and tell the user to start a fresh orchestrator (or `/clear` this one and
+  re-run `/orchestrate`);
+* never start a new batch above **200K (20%)**.
+
+(The user, 2026-12-01, lowered these from 300K / 400K: re-reading the
+conversation is the orchestrator's main cost, and one session had re-read
+about 29M cached tokens in a day.)
 
 The handoff is a message to the user with the prompt for the fresh
 orchestrator, holding only what the repo doesn't: the workers' session ids
@@ -214,6 +219,24 @@ its step stands by until the user retires it; follow-up work on the SAME
 step (review fixes, a re-run, the push) stays with it. A session started
 by the orchestrator may ask the user to confirm the assignment: tell the
 user at once, since nothing starts until they tap.
+
+**Batch small steps into one worker** (the user, 2026-12-01). Each new
+session pays a fixed start-up cost (CLAUDE.md, the plan, the environment,
+the full suite at `ready`), so hand several small related steps to ONE
+fresh session in one brief, rather than one session each, when all hold:
+
+* they are steps of the same section (one session per section: one
+  worktree, ports and ROS domain), or docs/test-only steps with no live
+  runs, done one after another in their own worktrees;
+* each is small (about an hour or less) and none is design or safety work
+  that needs its own review focus;
+* their `Touches` do not overlap another worker's.
+
+The brief lists the steps in order; the worker claims each before starting
+it, commits and reviews each separately, may run one `ready` for the lot,
+and reports them together. This is not "a second step" in the sense of
+section 3 item 5: the fresh-session rule forbids adding a step to a session
+that already worked on another one, not a batch briefed from the start.
 
 **Cloud or desktop: cloud by default** (the user, 2026-11-26). Start a
 worker on the desktop only when the step needs something that exists only
@@ -265,7 +288,7 @@ If the claim is refused it stops and reports; never work around a refusal
    [--thermos]`; `plan_section.py ready` passing.
 5. **What it must not do**: push to `dev` before the orchestrator's "push
    to dev" for that step, deploy (only the orchestrator deploys the twin), spend, force push, or
-   start a second step. Once its work is on `dev` it releases its own claim
+   start a step not in its brief. Once its work is on `dev` it releases its own claim
    (`plan_section.py release <step>`).
 6. **The report**: commits (sha, one line each), criteria met / failed
    with the numbers, review findings and what was fixed, what is left,
@@ -276,6 +299,14 @@ If the claim is refused it stops and reports; never work around a refusal
 * While workers run, do not redo their work; wait for their reports
   (they notify you). Use the time for the next batch's choice, or end the
   turn.
+* **Idle between events** (the user, 2026-12-01). Every wake re-reads the
+  whole conversation, so the orchestrator wakes only on an event: a
+  worker's report or child-session event, a message from the desktop or the
+  user, a PR event. No timed wake-ups, `sleep`, `/loop` or `ScheduleWakeup`
+  to check on a worker, and no `get_session` / `list_events` polling; a
+  worker that has gone quiet is checked once, when some other event wakes
+  you. The one exception is section 5's next-day batch, and only when the
+  user asked for a running orchestrator.
 * **Check every report before trusting it.** Read the diff
   (`git -C <worktree> log -p origin/dev..HEAD`), confirm the review
   record and the `ready` pass exist, and that the numbers sit in the
@@ -314,7 +345,8 @@ When the day's budget is reached or nothing claimable is left:
      exact question;
    * quota: runs today / budget, this week / week, reserve left, and
      the next batch's first steps.
-4. If the user asked for a running orchestrator, schedule the next day's
-   batch (`/loop` or `ScheduleWakeup`, at a time outside 06:00-09:00
-   Pacific) instead of polling. A wake-up re-reads sections 0-2 before
+4. If the user asked for a running orchestrator, schedule ONE wake for the
+   next day's batch (`ScheduleWakeup` or `send_later`, at a time outside
+   06:00-09:00 Pacific), never a recurring check; section 4's "idle
+   between events" holds otherwise. A wake-up re-reads sections 0-2 before
    choosing work: the board will have changed.
