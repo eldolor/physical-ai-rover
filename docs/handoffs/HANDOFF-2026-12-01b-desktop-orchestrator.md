@@ -63,3 +63,31 @@ before re-briefing; do not redo pushed work.
    Return window closes 2026-12-08.
 
 The ledger is `.git/orchestrator/ledger.md`.
+
+## The Rover: exchange, and tonight's session (the user, 2026-12-01 ~15:40 CST)
+
+* **The user starts the Amazon return this weekend (2026-12-05/06) as an
+  EXCHANGE for the same kit.** Rover-dependent steps stay as they are and wait
+  for the replacement (firmware flash, udev names, xacro measurements, the
+  drain under load, 3.140.B-J). Waveshare follow-up for 265625 stays HELD.
+* **Tonight's Rover session runs in a fresh session** (the user present, one
+  plain step at a time, STOP bar in hand; no clock-timed sequences). Order,
+  most valuable first while this unit is still here:
+  0. Setup, nothing moving: `python -m tools.rover.test_day board --key
+     BATTERY_RESERVE_MAX_S=5400 --key ROBOT_CAMERA_TILT_DEG=-15 --key
+     EXPLORE_HAZARDS=camera` (lidar-only plus camera hazards; no
+     `--with-kit`; no OAK-D floor band, no depth hazards).
+  1. Hard floor, the corner escape (3.248.B with 3.253.B and 3.256.B): the
+     user drives into a corner/nook with the D-pad (nose in >= 40 cm, turned
+     10-45 deg), lets go; the brain lines up and backs out along its track; one
+     D-pad REVERSE must not turn.
+  2. The felt obstacle (3.263.B): the balance board under the lidar, hard floor
+     then carpet; explore marks it after slip and does not re-send the goal.
+  3. Surveys from the dock (2 x 600 s explore): metres, rooms, every stop and
+     refusal and why, whether it gets home.
+  4. If time: 3.137.D, 10 charger unplug/plug cycles (count to 5 each way) with
+     the full stack running.
+  5. 3.252.B (N-B, no motion) if time.
+  6. Put back: `test_day putback`; the board back to sim mode.
+  Before it ships: remove our kit (Jetson, mounts, cables); its firmware was
+  never flashed (stock). The tilt guard on carpet waits for the sim fix.
