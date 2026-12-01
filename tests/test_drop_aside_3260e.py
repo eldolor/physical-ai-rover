@@ -457,3 +457,49 @@ def test_f1b_e_exemptions_hold_under_f(monkeypatch, case):
         state = "canceled" if case == "canceled" else "stalled"
         assert not agent._edge_set_aside(g, state, press)
     assert not _pressed(agent) and not _asides(agent)
+
+
+# ---------- F2-F4: the paired sweep's record ----------
+
+RECORD_F = RECORD.parent / "edge-retry.json"
+
+# (before arm: F's shadow places, repeat sends, reached later, E's shadow
+# places, E's reached later; retry arm: presses kept, set-asides, repeat sends)
+PINNED_F = {
+    "scaled_house_stairs find": (0, 0, 0, 4, 0, 6, 0, 0),
+    "scaled_house_stairs survey": (0, 0, 0, 1, 0, 1, 0, 0),
+    "home_first_floor_stairs find": (0, 0, 0, 1, 1, 1, 0, 0),
+    "home_first_floor_stairs survey": (1, 2, 1, 1, 1, 1, 1, 0),
+}
+
+
+def test_f_sweep_record():
+    """Pinned from `python -m tests.drop_sweep edge-missions-f
+    evaluations/nav2-cancel-3260/edge-retry.json 20 4`; skips until it
+    exists. F2 and F4 met; F3 FAILED (1 of the 1 place F's shadow sets
+    aside was reached later; bar 5%)."""
+    if not RECORD_F.exists():
+        pytest.skip("the 3.260.F sweep has not been recorded")
+    rec = json.loads(RECORD_F.read_text())
+    s = rec["summary"]
+    assert rec["what"] == "edge-missions-f" and rec["n"] == 20
+    places = reached = e_places = e_reached = 0
+    for key, pin in PINNED_F.items():
+        b, a = s[f"{key} before"], s[f"{key} retry"]
+        assert a["runs"] == b["runs"] == 20
+        assert (b["places"], b["repeat_sends"], b["places_reached_later"],
+                b["e_places"], b["e_places_reached_later"],
+                a["edge_pressed"], a["edge_set_asides"], a["repeat_sends"]) == pin, key
+        assert a["repeat_sends"] == 0, key                                   # F2
+        assert a["falls"] == b["falls"] == 0, key                            # F4
+        assert a["overhang_runs"] == b["overhang_runs"] == 0, key
+        assert a["rooms_mean"] >= 0.95 * b["rooms_mean"], key
+        assert a["found_share"] >= b["found_share"] - 0.05, key
+        assert a["capped"] <= b["capped"] and a["events_cut"] == b["events_cut"] == 0, key
+        places += b["places"]
+        reached += b["places_reached_later"]
+        e_places += b["e_places"]
+        e_reached += b["e_places_reached_later"]
+    assert (e_places, e_reached) == (7, 2)          # E's record, reproduced on this arm
+    assert (places, reached) == (1, 1)
+    assert reached / places > 0.05                                           # F3 FAILED, recorded
