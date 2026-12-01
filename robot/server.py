@@ -2144,18 +2144,28 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
             if driver == DRIVER_ROS and (ros_battery_hold() if by_velocity
                                          else battery_refusal(driver, record=False)):
                 req = WheelsRequest(left_rad_s=0.0, right_rad_s=0.0)   # 3.137, at execution
+            def feedback_lost(e: WheelFeedbackLost) -> dict:
+                if driver == DRIVER_ROS:
+                    # The plugin posts at 20 Hz: answered, not logged each time
+                    # (as for a dead bridge above).
+                    return {"executed": False, "reason": "no_feedback", "detail": str(e)}
+                return refuse("no_feedback", str(e), driver)
+
             try:
+                left, right, reason = safety.vet_wheel_velocity(req.left_rad_s, req.right_rad_s)
+            except WheelFeedbackLost as e:
+                # 3.265: a body with no wheel state cannot be vetted -- refused,
+                # and the wheels commanded to zero, which a body with no motors
+                # refuses in turn (`unsupported`, as before). Only the vet's own
+                # refusal is caught here: anything else it raises stays an error.
                 try:
-                    left, right, reason = safety.vet_wheel_velocity(req.left_rad_s,
-                                                                    req.right_rad_s)
-                except WheelFeedbackLost:
-                    # 3.265: refused unvetted -- and the wheels commanded to
-                    # zero, which a body with no motors refuses in turn
-                    # (`unsupported`, as before).
                     robot.set_wheel_velocity(0.0, 0.0)
-                    raise
-                if left or right:
-                    mark_moving()
+                except NotImplementedError as missing:
+                    return refuse("unsupported", str(missing), driver)
+                return feedback_lost(e)
+            if left or right:
+                mark_moving()
+            try:
                 robot.set_wheel_velocity(left, right)
                 if not by_velocity and getattr(robot, "stop_count", 0) != stops0:
                     robot.set_wheel_velocity(0.0, 0.0)
@@ -2166,11 +2176,7 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
             except NotImplementedError as e:
                 return refuse("unsupported", str(e), driver)
             except WheelFeedbackLost as e:
-                if driver == DRIVER_ROS:
-                    # The plugin posts at 20 Hz: answered, not logged each time
-                    # (as for a dead bridge above).
-                    return {"executed": False, "reason": "no_feedback", "detail": str(e)}
-                return refuse("no_feedback", str(e), driver)
+                return feedback_lost(e)
             # Fed only once the command was applied, so a wedge is never
             # counted on a post that then failed and marked nothing.
             wedged = driver == DRIVER_ROS and wedge.wheel(now, req.left_rad_s,
