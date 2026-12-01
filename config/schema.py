@@ -19,8 +19,10 @@ ignored and the 20 cm code default ran. Now:
   read as dicts (`sim`, `teleop`, `hardware`, `battery`, `sim_map`) are
   checked for names and types, and keep their defaults in that consumer.
 
-A leaf on purpose: yaml and the standard library only, so the robot server,
-the brain and the simulator's programs can all import it.
+A leaf on purpose: yaml and the standard library only. robot/ and world/
+import it (the simulator's programs through robot.factory); brain/ and
+control/ do not (tests/test_layering.py's table: control -> config would close
+a cycle with the lazy config -> control edge below; Y3 decides).
 
 The `brain:` block is delegated to `control.brain_config.load_brain_config()`
 (which keeps its own validation) only with `load(..., brain=True)`. The robot

@@ -6,8 +6,8 @@ tests/test_layering.py
 3.266 / Y5 (PLAN-body-agnostic.md): the layering of the core packages,
 enforced by an AST import graph with ONE table of allowed edges.
 
-Every `import` and `from ... import` in robot/, world/, brain/, control/ and
-sim/ is read from the source, TOP-LEVEL AND LAZY (inside a function) alike:
+Every `import` and `from ... import` in robot/, world/, brain/, control/,
+sim/ and config/ (Y2's loader, a leaf) is read from the source, TOP-LEVEL AND LAZY (inside a function) alike:
 the factories import lazily on purpose, and a lazy import is exactly where
 `robot/server.py` once reached into `sim.*` unseen (audit L1).
 
@@ -34,6 +34,8 @@ ALLOWED_PACKAGE_EDGES = {
     "sim": {"robot", "world"},     # the simulator implements the robot's contracts
     "config": set(),               # a leaf: yaml and the standard library (Y2)
 }
+# brain/, control/ and sim/ do not import config/ (yet): control -> config would
+# close a cycle with config -> control below; Y3 decides the brain's side.
 
 # 2. Edges that are allowed only from named files (the factories, by design:
 #    they pick a backend, so they are the one place a core package may name sim).
@@ -180,3 +182,33 @@ def test_config_reaches_control_only_lazily():
         for mod, line, lazy in imports_of(text, rel):
             if mod.split(".")[0] == "control":
                 assert lazy, f"{rel}:{line} imports {mod} at module level"
+
+
+def test_config_names_control_by_string_nowhere():
+    """The lazy check above cannot see `importlib.import_module("control...")`
+    or `__import__` (imports_of's limitation): refuse them in config/ outright."""
+    for rel, text in _sources().items():
+        if _package(rel) != "config":
+            continue
+        for node in ast.walk(ast.parse(text)):
+            if isinstance(node, ast.Call) and node.args \
+                    and isinstance(node.args[0], ast.Constant) \
+                    and isinstance(node.args[0].value, str) \
+                    and node.args[0].value.split(".")[0] == "control":
+                raise AssertionError(f"{rel}:{node.lineno} names control by string")
+
+
+def test_the_robot_side_never_loads_the_brain_block():
+    """`load(..., brain=True)` imports control/: never from robot/, world/ or
+    sim/, whose processes must not load it (tests/test_offline_mode.py, 3.49)."""
+    bad = []
+    for rel, text in _sources().items():
+        if _package(rel) not in ("robot", "world", "sim"):
+            continue
+        for node in ast.walk(ast.parse(text)):
+            if isinstance(node, ast.Call) and any(
+                    k.arg == "brain" and not (isinstance(k.value, ast.Constant)
+                                              and k.value.value is False)
+                    for k in node.keywords):
+                bad.append(f"{rel}:{node.lineno}")
+    assert not bad, f"brain= on the robot side: {bad}"
