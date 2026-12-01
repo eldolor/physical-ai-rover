@@ -652,3 +652,48 @@ def test_g_a_real_stall_logs_the_lip_as_its_end(monkeypatch):
     aside, = _asides(agent)                   # the second came from across the room
     sent = [e for e in agent.events if e["event"] == "goal_sent" and e["t"] > aside["t"]]
     assert len(sent) > 2 and not [e for e in sent if _near(e["goal"], first)]
+
+
+# ---------- G2-G4: the paired sweep's record ----------
+
+RECORD_G = RECORD.parent / "edge-lip.json"
+
+# (before arm: G's shadow places, reached later, F's shadow places, F's
+# reached later, E's shadow places, E's reached later; lip arm: presses
+# kept, set-asides, repeat sends)
+PINNED_G = {
+    "scaled_house_stairs find": (0, 0, 0, 0, 4, 0, 6, 0, 0),
+    "scaled_house_stairs survey": (0, 0, 0, 0, 1, 0, 1, 0, 0),
+    "home_first_floor_stairs find": (0, 0, 0, 0, 1, 1, 1, 0, 0),
+    "home_first_floor_stairs survey": (0, 0, 1, 1, 1, 1, 2, 0, 0),
+}
+
+
+def test_g_sweep_record():
+    """Pinned from `python -m tests.drop_sweep edge-missions-g
+    evaluations/nav2-cancel-3260/edge-lip.json 20 4`; skips until it exists.
+    The before arm reproduces F's record (E 7 / 2, F 1 / 1), so it is read.
+    G sets nothing aside: G2 and G3 VACUOUS (not met, as the bars say); G4
+    met (the arms identical); G lands OFF."""
+    if not RECORD_G.exists():
+        pytest.skip("the 3.260.G sweep has not been recorded")
+    rec = json.loads(RECORD_G.read_text())
+    s = rec["summary"]
+    assert rec["what"] == "edge-missions-g" and rec["n"] == 20
+    tot = [0] * 6
+    for key, pin in PINNED_G.items():
+        b, a = s[f"{key} before"], s[f"{key} lip"]
+        assert a["runs"] == b["runs"] == 20
+        got = (b["places"], b["places_reached_later"], b["f_places"], b["f_places_reached_later"],
+               b["e_places"], b["e_places_reached_later"],
+               a["edge_pressed"], a["edge_set_asides"], a["repeat_sends"])
+        assert got == pin, key
+        assert a["pressed_ends_unknown"] == b["pressed_ends_unknown"] == 0, key   # pose kept
+        assert a["falls"] == b["falls"] == 0, key                            # G4
+        assert a["overhang_runs"] == b["overhang_runs"] == 0, key
+        assert a["rooms_mean"] >= 0.95 * b["rooms_mean"], key
+        assert a["found_share"] >= b["found_share"] - 0.05, key
+        assert a["capped"] <= b["capped"] and a["events_cut"] == b["events_cut"] == 0, key
+        tot = [t + v for t, v in zip(tot, got[:6])]
+    assert tot[2:] == [1, 1, 7, 2]                  # F's and E's records, reproduced
+    assert tot[:2] == [0, 0]                        # G3 (and G2) vacuous: nothing set aside
