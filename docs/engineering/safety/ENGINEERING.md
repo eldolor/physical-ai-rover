@@ -35,7 +35,7 @@ changes it.
 | `/action` REVERSE | same | `reverse_clearance()`, then `run_verb()`. Refused outright (`astern_not_observed`) on a body with wheels and no usable scan |
 | `/action` LEFT / RIGHT | same | No pre-check. `run_verb()` limits each step with `pivot_scale()` (only on bodies with a plan). With no usable scan, never limited |
 | `/action` LOOK_* (LOOK_STEP: `angle` the signed step, required -- a 422 without it, never the turn's default 90; 3.220.B; TILT_STEP the same, up positive, 3.220.C) / STOP | `_dispatch()` | None: camera-only (`CAMERA_ONLY` in `robot/server.py`), no wheel moves |
-| `POST /wheels` (direct drive) | `vet_wheel_velocity()` on receipt, then every `wheel_loop()` tick | Forward/reverse look-ahead and clamp; rotation scaled by `pivot_scale()`. While the body's wheel state is unusable it passes a command through only when the body says `awaiting_feedback` (it has wheels and refuses motion itself: `HardwareRobot`, `no_feedback`, 3.34); a body with no wheel state at all has a non-zero command refused (`WheelFeedbackLost`), the route commands zero and answers `no_feedback` (`unsupported` when the body has no motors) (3.265), so nothing reaches any body's wheels unvetted. A tick reads `stop_count` before the command and skips its write, or zeroes after it, if a `/stop` (which never takes `motion_lock`) landed in between (3.76 A2) |
+| `POST /wheels` (direct drive) | `vet_wheel_velocity()` on receipt, then every `wheel_loop()` tick | Forward/reverse look-ahead and clamp; rotation scaled by `pivot_scale()`. While the body's wheel state is unusable it passes a command through only when the body says `awaiting_feedback` (it has wheels and refuses motion itself: `HardwareRobot`, `no_feedback`, 3.34); a body with no wheel state at all has a non-zero command refused (`WheelFeedbackLost`), the route commands zero and answers `no_feedback` (`unsupported` when the body has no motors) (3.265), so no new command reaches a body's wheels unvetted. A standing command on a body whose wheel state turns unusable mid-motion is not re-vetted (Known gaps). A tick reads `stop_count` before the command and skips its write, or zeroes after it, if a `/stop` (which never takes `motion_lock`) landed in between (3.76 A2) |
 | ROS drive: verbs | `check_and_execute()` -> `RosDriveRobot` (no plan) | The pre-check, then the actuator's `/wheels` posts are vetted on receipt and every tick. `_refuse_if_nothing_achieved()` turns a verb that covered under 1 cm / 0.5 deg into a `SafetyViolation`, except one `RosDriveRobot` marks `superseded` (cut off by a newer verb or a stop, 3.76 T1): `/action` answers that one `preempted` when another driver now holds the robot, else as done |
 | ROS drive, ROS down: a person's verbs | `fallback_safety.check_and_execute()` on the wrapped body | Exactly direct drive's path |
 
@@ -901,6 +901,17 @@ order; record the table in the plan entry.
   the flag and still moved would be driven unvetted. Since 3.265 a body with
   no wheel state and no flag is refused; nothing pins the flag's promise
   for a new backend beyond the contract test there.
+- **The wheel loop skips a tick whose wheel state is unusable** (`robot/server.py`,
+  `wheel_loop()`'s `usable` check), so a standing command on a body whose
+  wheel state turns unusable without `awaiting_feedback` keeps its last
+  vetted speed until the watchdog's silence stops it. No shipped body does
+  that (`HardwareRobot` says `awaiting_feedback` and zeroes itself, 3.34).
+  Found by `/code-review` on 3.265; left for its own step.
+- **A refused `/wheels` command still takes authority.** Arbitration claims
+  the driver slot and `mission_moved()` before the vet, so a `no_feedback`
+  refusal (3.34's, and since 3.265 a body with no wheel state) leaves its
+  driver holding the robot and the mission marked moved. Found by both
+  reviewers on 3.265; pre-existing, left for its own step.
 - **The verb that finds the bridge dead is refused, a person's too.** The
   first failed `RosDriveRobot._send()` raises inside the verb, which
   `/action` refuses `ros_unavailable` after stopping the robot directly

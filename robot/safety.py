@@ -1568,6 +1568,12 @@ class SafetyController:
         G2 sweep ended under 3.18's 18 cm bar. Slowing is not refusing:
         `reason` stays None when the command was only slowed, and the
         returned wheel speeds are what to apply either way.
+
+        **Raises `WheelFeedbackLost`** (3.265) for a non-zero command when the
+        body's wheel state is unusable and it is not `awaiting_feedback`: with
+        no wheel state there is nothing to vet against, so it does not move.
+        A zero always passes. A body that is `awaiting_feedback` is passed
+        through unchanged: it has wheels and refuses motion itself (3.34).
         """
         wheels = self.robot.get_wheel_state()
         if not wheels.get("usable"):

@@ -71,9 +71,13 @@ def test_a_stop_always_passes_on_a_body_with_no_wheel_state(monkeypatch):
     body = NoFeedbackBody()
     assert SafetyController(body).vet_wheel_velocity(0.0, 0.0) == (0.0, 0.0, None)
     client = _serve(monkeypatch, body)
+    # Take the robot first (refused and zeroed), so the stop below comes from
+    # the driver holding it: a zero from anyone else is ignored unapplied.
+    assert _wheels(client, 1.0, 1.0)["reason"] == "no_feedback"
+    body.applied.clear()
     reply = _wheels(client, 0.0, 0.0)
-    assert reply["executed"] is True, reply
-    assert all(cmd == (0.0, 0.0) for cmd in body.applied), body.applied
+    assert reply["executed"] is True and "ignored" not in reply, reply
+    assert body.applied == [(0.0, 0.0)], "the stop never reached the wheels"
 
 
 # ---------- criterion 3: a body without motors answers as before ----------
