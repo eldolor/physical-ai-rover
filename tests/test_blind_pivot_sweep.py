@@ -14,7 +14,7 @@ and must be recorded in its own section.
 blind pivots touch on 518 of 600 runs. The follow-up that refuses them is
 proposed in the section file; when it lands it re-pins these numbers.
 
-A measurement sweep (~45 s): in `tools/plan_section.py`'s `SLOW_FILES`, so it
+A measurement sweep (~55 s): in `tools/plan_section.py`'s `SLOW_FILES`, so it
 runs nightly and under `ready --full`, not in the push gate's fast tier.
 """
 
