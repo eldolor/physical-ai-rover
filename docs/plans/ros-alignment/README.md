@@ -270,4 +270,5 @@ numbered 3.18 here. New sections: `python tools/plan_section.py new`
 | [3.263](3.263-felt-obstacle.md) | A felt obstacle: stuck with the wheels slipping, the hurdle marked and worked around |
 | [3.264](3.264-claude-md-trim.md) | CLAUDE.md weekly trim 2026-12-01 |
 | [3.265](3.265-y1-velocity-fail-closed.md) | Y1: the wheel-velocity veto fails closed |
+| [3.266](3.266-y5-layering-test.md) | Y5: a layering test for every package |
 <!-- /sections -->
