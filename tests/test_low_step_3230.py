@@ -135,7 +135,7 @@ def test_b2_recorded_200_of_200():
     v = _load("b-low-step.json")["mock"]["verdict"]
     assert v["approaches"] == 200 and v["agree"] == 200 and v["disagree"] == []
     assert v["held_encoder_excess_mm_max"] == 0.0 and v["held_ends"] == ["stalled"]
-    assert v["held_turned_deg_min"] >= sweep.TURN_DEG - 0.5
+    assert v["held_turned_deg_min"] >= sweep.TURN_DEG - 0.5 and v["held_turn_ends"] == ["complete"]
     assert v["across_margin_cells_min"] >= 0.0
 
 

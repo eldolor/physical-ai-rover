@@ -51,6 +51,12 @@ THRESHOLDS = (0.03, 0.30)     # m/s: HOLD_BELOW_M_S's placeholder range
 MAX_OFF_DEG = 45.0
 AT_THRESHOLD_EVERY = 20       # one approach in 20 drives exactly at its threshold
 TURN_DEG = 30.0
+# How short of TURN_DEG a turn that ran may end: the verb closes on the
+# body's wheel estimate. In process that is exact; through the fake board's
+# stock firmware it is whole-centimetre odometers (`odl`/`odr`), and a turn
+# ended 28.3-29.3 degrees true in the first B3 run (a held turn ends
+# `stalled` and near 0, so this cannot pass one).
+TURN_SLACK_DEG = {"mock": 0.5, "fake": 3.0}
 SLACK_CELLS = 1e-4            # the edges are bisected to 1e-6 of a cell
 
 
@@ -149,9 +155,9 @@ def _turn(robot, sign: int, wall_clock: bool) -> float:
     w = 1.2 * 0.172 / 2 / WHEEL_RADIUS_M
     plan = {"kind": "turn", "left_rad_s": -sign * w, "right_rad_s": sign * w,
             "target": TURN_DEG, "wall_clock": wall_clock}
-    carry_out_verb(robot, plan)
+    ended = carry_out_verb(robot, plan)["ended"]
     d = math.degrees(body.world.theta - th0)
-    return abs((d + 180.0) % 360.0 - 180.0)
+    return abs((d + 180.0) % 360.0 - 180.0), ended
 
 
 def run(a: dict, body: str = "mock") -> dict:
@@ -189,7 +195,7 @@ def run(a: dict, body: str = "mock") -> dict:
                  + (enc1["right"]["position_rad"] - enc0["right"]["position_rad"])) / 2 * r
         true_m = math.hypot(world.x - x0, world.y - y0) * DEFAULT_CELL_M
         held = not watch.ever
-        turned = _turn(robot, a["turn_sign"], wall) if held else None
+        turned, turn_end = _turn(robot, a["turn_sign"], wall) if held else (None, None)
         theta = math.radians(a["off_deg"])
         ext = abs(math.cos(theta)) + abs(math.sin(theta))
         across_cells = (math.hypot(watch.cleared[0] - watch.contact[0],
@@ -202,6 +208,7 @@ def run(a: dict, body: str = "mock") -> dict:
                 "encoder_m": round(enc_m, 5), "true_m": round(true_m, 5),
                 "encoder_excess_mm": round((enc_m - true_m) * 1000, 3),
                 "turned_deg": None if turned is None else round(turned, 2),
+                "turn_ended": turn_end,
                 "across_cells": None if across_cells is None else round(across_cells, 4),
                 "across_bar_cells": round(ext + 2 * FOOTPRINT_HALF_LENGTH + SLACK_CELLS, 4),
                 "step_hold_s": round(mock.step_hold_s, 3),
@@ -212,7 +219,7 @@ def run(a: dict, body: str = "mock") -> dict:
             board.close()
 
 
-def agrees(row: dict, fake_board: bool = False) -> bool:
+def agrees(row: dict) -> bool:
     """B2's contract for one approach (and the end 3.35 gives a held push)."""
     if row["got"] != row["expected"]:
         return False
@@ -220,7 +227,8 @@ def agrees(row: dict, fake_board: bool = False) -> bool:
     # body's encoders are read here, exact on both bodies.
     if row["expected"] == "held":
         return (abs(row["encoder_excess_mm"]) < 1e-3 and row["ends"][-1] == "stalled"
-                and row["turned_deg"] is not None and row["turned_deg"] >= TURN_DEG - 0.5
+                and row["turn_ended"] == "complete"
+                and row["turned_deg"] >= TURN_DEG - TURN_SLACK_DEG[row["body"]]
                 and row["crossings"] == 0)
     return row["across_cells"] <= row["across_bar_cells"] and row["crossings"] == 1
 
@@ -242,6 +250,7 @@ def verdict(rows: list) -> dict:
             "held_encoder_excess_mm_max": max((abs(r["encoder_excess_mm"]) for r in held), default=None),
             "held_turned_deg_min": min((r["turned_deg"] for r in held if r["turned_deg"] is not None),
                                        default=None),
+            "held_turn_ends": sorted({r["turn_ended"] for r in held}),
             "held_ends": sorted({r["ends"][-1] for r in held}),
             "across_margin_cells_min": min((r["across_bar_cells"] - r["across_cells"]
                                             for r in rows if r["across_cells"] is not None),
