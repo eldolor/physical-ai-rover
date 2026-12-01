@@ -5,7 +5,7 @@ The cloud orchestrator appends requests; the desktop orchestrator
 (session_01JbXvZqm1FfidTCUogP5jLN) starts a desktop session for each and
 reports by `send_message` to the cloud orchestrator named here.
 
-**Cloud orchestrator now:** session_01JbXvZtFYJGwZHveCfeUJDa (fresh context, 2026-12-01 ~17:00 UTC), following `HANDOFF-2026-12-01b-orchestrator.md`; trust card not accepted. Idle until an event; nothing new starts this week without a fresh `/usage` reading. Report here.
+**Cloud orchestrator now:** session_01JbXvZtFYJGwZHveCfeUJDa, handing over at 164K context (`HANDOFF-2026-12-01c-orchestrator.md`, 19:00 UTC); the next one (same id after a /clear) rewrites this line. Report here.
 
 **Desktop orchestrator: keep the queue watcher running** (the user,
 2026-11-30). The command and its rules are in
