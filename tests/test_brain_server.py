@@ -277,7 +277,7 @@ def test_the_brain_process_never_loads_the_simulator():
     # robot server, the bridge's sender and explore all read: pure Python
     # (numpy imported where a map is masked), and it can reach no backend.
     assert set(loaded) <= {
-        "robot", "robot.interface", "robot.safety", "robot.identity",
+        "robot", "robot.interface", "robot.motion", "robot.safety", "robot.identity",
         "world", "world.interface", "world.bridge_faults", "world.nogo",
     }, loaded
 
