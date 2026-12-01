@@ -27,7 +27,8 @@ DROPOUT = {"runs": 600, "contact": 518, "kept": 3, "literal_kept": 3,
            "eligible": 146, "completed": 146}
 CONTROL = {"runs": 600, "contact": 0, "kept": 183, "literal_kept": 109,
            "eligible": 146, "completed": 144}
-SHORTEST_TOUCHING_WINDOW = 3      # periods: 0.15 s blind was enough to touch
+SHORTEST_TOUCHING_WINDOW = 3      # periods: a 0.15 s dropout was enough to touch
+EARLIEST_TOUCH_PERIOD = 2         # ... in its 2nd blind period (0.1 s blind)
 
 
 @pytest.fixture(scope="module")
@@ -76,9 +77,13 @@ def test_the_control_arm_never_touches(control):
 
 
 def test_every_touch_came_from_turning_blind(dropout, control):
-    """Same starts, same order: a dropout run that touched turned blind,
-    and its control twin did not touch."""
+    """Same starts, same order: every dropout run that touched first touched
+    in a period whose scan was unusable, and its control twin never touched
+    (bug pass: `blind_turned > 0` alone did not place the touch)."""
     for r, c in zip(dropout, control):
         assert (r["x"], r["y"], r["theta"], r["dir"]) == (c["x"], c["y"], c["theta"], c["dir"])
         if bps.touched(r):
-            assert r["blind_turned"] > 0 and not bps.touched(c)
+            assert r["first_touch"] is not None and r["touch_blind"], r
+            assert not bps.touched(c)
+    touched = [r for r in dropout if bps.touched(r)]
+    assert min(r["first_touch"] - r["onset"] + 1 for r in touched) == EARLIEST_TOUCH_PERIOD

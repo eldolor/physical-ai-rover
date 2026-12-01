@@ -71,6 +71,7 @@ def blind_pivot_run(house, x, y, theta, direction, window):
     room = fs.free_angle(world, direction)
     onset, length = window
     min_G, max_P, turned, blind_turned = G0, 0.0, 0.0, 0.0
+    first_touch, touch_blind = None, None     # the period of the first touch, and if blind then
     for k in range(PERIODS):
         sensed.blind = onset <= k < onset + length
         left, right, _reason = safety.vet_wheel_velocity(-w, w)
@@ -85,9 +86,12 @@ def blind_pivot_run(house, x, y, theta, direction, window):
             blind_turned += math.degrees(d)
         _T, G, P = fs.truth(world)
         min_G, max_P = min(min_G, G), max(max_P, P)
+        if first_touch is None and (G <= 0.0 or P > 0.0):
+            first_touch, touch_blind = k, sensed.blind
     return {"house": house, "x": x, "y": y, "theta": theta, "dir": direction,
             "onset": onset, "length": length, "G0": G0, "min_G": min_G, "max_P": max_P,
-            "turned": turned, "blind_turned": blind_turned, "room": room}
+            "turned": turned, "blind_turned": blind_turned, "room": room,
+            "first_touch": first_touch, "touch_blind": touch_blind}
 
 
 def sweep(arm="dropout", houses=HOUSES, starts_per_house=STARTS_PER_HOUSE, seed=SEED):
