@@ -212,6 +212,7 @@ with `git push origin --delete <branch>`; report the list deleted.
   Also `plan/3.262-load-flakes-five` (landed as `27a5d1de`, 21:46 UTC).
   Also `plan/3.260-d-wall-clamps` and `plan/3.260-d-wall-clamps-r` (landed as `acebf3ba`, 22:16 UTC).
   Also `plan/3.260-e-drop-stall-setaside` and `plan/3.260-e-drop-stall-setaside-r` (landed as `4c3af72b`, 2026-12-01 14:09 UTC).
+  Also `plan/3.264-claude-md-trim` (landed `f0843743`) and `plan/3.262-load-flakes-b` (landed `4e3cbda3`), 2026-12-01 ~15:40 UTC.
 * **Rescue landed (`fc0c7670`, 19:31 UTC): delete these now too:**
   `plan/3.146-ros-death-stop`, `plan/3.226-twin-live-telemetry`,
   `plan/3.80-tiered-identity` (D9.json kept), `docs/3.207-f-env` (3 rows checked).
