@@ -310,9 +310,13 @@ def sigterm_drill(runs: int = 20, log_path: str = None, sim_map: str = "starter_
             _wait_healthy(http, body, body_url)
             sensors = _program("sim.sensor_server:app", sensor_port, base)
             _wait_healthy(http, sensors, sensor_url)
+            # PICAR_INSECURE (3.267, Y19): `mode: hardware` refuses to start
+            # without APP_SHARED_SECRET. Safe here and only here: this env is
+            # always the FAKE board (SIM_MOTOR_BOARD=fake, set just below), on
+            # 127.0.0.1; never copy it to a real board's launch.
             env = {**base, "ROBOT_MODE": "hardware", "SIM_MOTOR_BOARD": "fake",
                    "WORLD_MODE": "none", "SIM_BODY_URL": body_url,
-                   "SIM_SENSORS_URL": sensor_url}
+                   "SIM_SENSORS_URL": sensor_url, "PICAR_INSECURE": "1"}
             failed_in_a_row = 0
             for i in range(runs):
                 try:
