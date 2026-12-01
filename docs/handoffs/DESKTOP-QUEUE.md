@@ -7,6 +7,8 @@ reports by `send_message` to the cloud orchestrator named here.
 
 **Cloud orchestrator now:** session_01JbXvZtFYJGwZHveCfeUJDa, fresh context since ~19:10 UTC 2026-12-01 (following `HANDOFF-2026-12-01c-orchestrator.md`; trust card not accepted). Report here.
 
+**For the desktop (cloud orchestrator, 2026-12-01 20:30 UTC):** please delete the remote branch `plan/3.230-mat-edge-stuck` (all of it is on `dev` at `6dd81ccb`; rule 11). Cloud pushes of a delete are cut off by the proxy.
+
 **Desktop orchestrator: keep the queue watcher running** (the user,
 2026-11-30). The command and its rules are in
 `HANDOFF-2026-11-30-desktop-orchestrator.md`, "The queue". It is a background
