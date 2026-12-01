@@ -109,7 +109,7 @@ def no_backend(monkeypatch):
     return server
 
 
-@pytest.mark.parametrize("secret", [None, ""])
+@pytest.mark.parametrize("secret", [None, "", "   "])
 def test_s2_hardware_without_a_secret_refuses_before_any_backend(no_backend, monkeypatch, secret):
     monkeypatch.setenv("ROBOT_MODE", "hardware")
     if secret is not None:
@@ -309,3 +309,40 @@ def test_s5_the_deployed_secrets_file_is_checked_too(tmp_path):
     assert ".vision-picar-serverless-secrets" in r.stdout + r.stderr
     (tmp_path / "ok").mkdir()
     assert _run_secrets_block(tmp_path / "ok", 0o600, serverless_mode=0o600).returncode == 0
+
+
+def test_s5_a_symlinked_secrets_file_is_judged_by_its_target(tmp_path):
+    """`chmod` follows a link; the check must too, or a link to a 600 file
+    reads 777 and `chmod 600` never clears the refusal (review)."""
+    text = (REPO_ROOT / "service" / "tunnel" / "run.sh").read_text()
+    block = re.search(r"^# --- secrets ---$.*?^# --- end secrets ---$",
+                      text, re.S | re.M).group(0)
+    home = tmp_path / "home"
+    home.mkdir()
+    target = tmp_path / "vault"
+    target.write_text("LOCAL_SECRET=abcdefghijklmnop\n")
+    target.chmod(0o600)
+    (home / ".vision-picar-local-secrets").symlink_to(target)
+    r = subprocess.run(["bash", "-c", "set -euo pipefail\n" + block], capture_output=True,
+                       text=True, env={"HOME": str(home), "PATH": "/usr/bin:/bin"})
+    assert r.returncode == 0, r.stderr
+
+
+@pytest.mark.parametrize("mode,ok", [(0o644, False), (0o600, True)])
+def test_s5_restart_says_so_before_it_stops_anything(tmp_path, mode, ok):
+    """restart.sh's own copy of the check, run alone (the script itself
+    would stop the stack on this machine's ports)."""
+    text = (REPO_ROOT / "service" / "tunnel" / "restart.sh").read_text()
+    block = re.search(r"^# --- secrets mode ---$.*?^# --- end secrets mode ---$",
+                      text, re.S | re.M).group(0)
+    assert text.index(block) < text.index("listeners() {"), "check after the stop"
+    home = tmp_path / "home"
+    home.mkdir()
+    f = home / ".vision-picar-local-secrets"
+    f.write_text("LOCAL_SECRET=abcdefghijklmnop\n")
+    f.chmod(mode)
+    r = subprocess.run(["bash", "-c", "set -euo pipefail\n" + block], capture_output=True,
+                       text=True, env={"HOME": str(home), "PATH": "/usr/bin:/bin"})
+    assert (r.returncode == 0) == ok, r.stderr
+    if not ok:
+        assert "chmod 600" in r.stderr

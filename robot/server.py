@@ -177,7 +177,8 @@ def refuse_open_hardware(mode: str) -> None:
     anyone on the LAN. So `mode: hardware` refuses to start without one,
     before any backend (serial port, lidar) is opened, unless the person
     says so in exactly `PICAR_INSECURE=1`."""
-    if mode != "hardware" or os.environ.get("APP_SHARED_SECRET"):
+    # A blank secret counts as none: it would gate every route on " ".
+    if mode != "hardware" or os.environ.get("APP_SHARED_SECRET", "").strip():
         return
     if os.environ.get("PICAR_INSECURE") == "1":
         logger.warning("mode: hardware with no APP_SHARED_SECRET: every route is OPEN "

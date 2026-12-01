@@ -35,10 +35,12 @@ SECRETS="$HOME/.vision-picar-local-secrets"
 [ -f "$SECRETS" ] || { echo "missing $SECRETS -- see the header of this file"; exit 1; }
 # Y19 S5: a secrets file anyone else on the machine can read is a secret
 # shared with them. Refused (not fixed silently), so the person knows it was
-# open. GNU stat first, BSD (macOS) second.
+# open. GNU stat first, BSD (macOS) second; -L reads a symlink's target,
+# which is what `chmod` changes (a link itself always reads 777).
+# restart.sh repeats this check before it stops anything.
 owner_only() {
   local m
-  m="$(stat -c %a "$1" 2>/dev/null || stat -f %Lp "$1")"
+  m="$(stat -L -c %a "$1" 2>/dev/null || stat -L -f %Lp "$1")"
   if (( 8#$m & 8#077 )); then
     echo "$1 is mode $m: readable by others -- run: chmod 600 $1" >&2
     exit 1

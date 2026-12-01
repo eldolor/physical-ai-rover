@@ -50,6 +50,20 @@ if command -v systemctl >/dev/null 2>&1; then
   esac
 fi
 
+# --- secrets mode ---
+# Y19 S5: run.sh refuses a secrets file group or others can access. Said
+# here, before the running stack is stopped, rather than as a bare FAILED
+# twenty seconds later with the reason only in $LOG.
+for f in "$HOME/.vision-picar-local-secrets" "$HOME/.vision-picar-serverless-secrets"; do
+  [ -f "$f" ] || continue
+  m="$(stat -L -c %a "$f" 2>/dev/null || stat -L -f %Lp "$f")"
+  if (( 8#$m & 8#077 )); then
+    echo "FAILED: $f is mode $m: readable by others, and run.sh refuses it -- run: chmod 600 $f" >&2
+    exit 1
+  fi
+done
+# --- end secrets mode ---
+
 listeners() {
   local p
   for p in $PORTS; do lsof -nP -tiTCP:"$p" -sTCP:LISTEN 2>/dev/null || true; done
