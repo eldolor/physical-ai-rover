@@ -106,8 +106,9 @@ def down(tag="run"):
         for pid in pids:
             subprocess.run(["kill", sig, str(pid)], capture_output=True)
         time.sleep(2)
-    if os.path.exists(LINK):
-        os.remove(LINK)
+    for path in (LINK, PIDS):
+        if os.path.exists(path):
+            os.remove(path)
     print("stack down", flush=True)
 
 
