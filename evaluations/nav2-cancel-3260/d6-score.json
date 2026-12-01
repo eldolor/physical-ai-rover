@@ -1,0 +1,821 @@
+[
+ {
+  "log_dir": "evaluations/nav2-cancel-3260/d6-logs",
+  "goals": 32,
+  "goal_ends": {
+   "stalled": 32
+  },
+  "wall_stretches": 50,
+  "under_goal": 32,
+  "under_goal_over_3s": 32,
+  "over_3s_succeeded": 0,
+  "over_3s_press_s": 107.6,
+  "stretches": [
+   {
+    "tag": "floor_band",
+    "start": 1796158488.333,
+    "length_s": 3.45,
+    "n": 70,
+    "goal": {
+     "goal": [
+      1.61,
+      1.49
+     ],
+     "state": "stalled",
+     "moved_m": 0.0,
+     "heading_sent": 90.0,
+     "heading_end": 252.7
+    },
+    "replay_fires_at": [
+     61,
+     3.0
+    ]
+   },
+   {
+    "tag": "floor_band",
+    "start": 1796158501.429,
+    "length_s": 3.35,
+    "n": 68,
+    "goal": {
+     "goal": [
+      1.25,
+      0.64
+     ],
+     "state": "stalled",
+     "moved_m": 0.0,
+     "heading_sent": 163.0,
+     "heading_end": 295.8
+    },
+    "replay_fires_at": [
+     61,
+     3.0
+    ]
+   },
+   {
+    "tag": "floor_band",
+    "start": 1796158514.95,
+    "length_s": 3.43,
+    "n": 70,
+    "goal": {
+     "goal": [
+      5.8,
+      0.79
+     ],
+     "state": "stalled",
+     "moved_m": 0.0,
+     "heading_sent": 205.8,
+     "heading_end": 85.5
+    },
+    "replay_fires_at": [
+     62,
+     3.03
+    ]
+   },
+   {
+    "tag": "floor_band",
+    "start": 1796158527.779,
+    "length_s": 3.45,
+    "n": 70,
+    "goal": {
+     "goal": [
+      4.2,
+      0.64
+     ],
+     "state": "stalled",
+     "moved_m": 0.0,
+     "heading_sent": 355.6,
+     "heading_end": 90.2
+    },
+    "replay_fires_at": [
+     61,
+     3.0
+    ]
+   },
+   {
+    "tag": "floor_band",
+    "start": 1796158541.285,
+    "length_s": 3.09,
+    "n": 63,
+    "goal": {
+     "goal": [
+      4.2,
+      0.64
+     ],
+     "state": "stalled",
+     "moved_m": 0.0,
+     "heading_sent": 0.3,
+     "heading_end": 90.2
+    },
+    "replay_fires_at": [
+     62,
+     3.04
+    ]
+   },
+   {
+    "tag": "floor_band",
+    "start": 1796158570.437,
+    "length_s": 3.44,
+    "n": 70,
+    "goal": {
+     "goal": [
+      5.85,
+      0.79
+     ],
+     "state": "stalled",
+     "moved_m": 0.32,
+     "heading_sent": 0.5,
+     "heading_end": 86.2
+    },
+    "replay_fires_at": [
+     61,
+     3.01
+    ]
+   },
+   {
+    "tag": "floor_band",
+    "start": 1796158598.837,
+    "length_s": 3.09,
+    "n": 63,
+    "goal": {
+     "goal": [
+      4.2,
+      0.64
+     ],
+     "state": "stalled",
+     "moved_m": 0.31,
+     "heading_sent": 356.3,
+     "heading_end": 135.5
+    },
+    "replay_fires_at": [
+     62,
+     3.04
+    ]
+   },
+   {
+    "tag": "floor_band",
+    "start": 1796158611.343,
+    "length_s": 3.19,
+    "n": 65,
+    "goal": {
+     "goal": [
+      1.25,
+      0.64
+     ],
+     "state": "stalled",
+     "moved_m": 0.0,
+     "heading_sent": 45.9,
+     "heading_end": 319.5
+    },
+    "replay_fires_at": [
+     61,
+     3.01
+    ]
+   },
+   {
+    "tag": "floor_band",
+    "start": 1796158624.542,
+    "length_s": 3.15,
+    "n": 64,
+    "goal": {
+     "goal": [
+      5.85,
+      0.74
+     ],
+     "state": "stalled",
+     "moved_m": 0.0,
+     "heading_sent": 229.4,
+     "heading_end": 131.8
+    },
+    "replay_fires_at": [
+     62,
+     3.05
+    ]
+   },
+   {
+    "tag": "floor_band",
+    "start": 1796158634.429,
+    "length_s": 3.32,
+    "n": 67,
+    "goal": {
+     "goal": [
+      4.2,
+      0.64
+     ],
+     "state": "stalled",
+     "moved_m": 0.0,
+     "heading_sent": 42.0,
+     "heading_end": 50.1
+    },
+    "replay_fires_at": [
+     61,
+     3.01
+    ]
+   },
+   {
+    "tag": "floor_band",
+    "start": 1796158646.59,
+    "length_s": 3.15,
+    "n": 64,
+    "goal": {
+     "goal": [
+      4.2,
+      1.99
+     ],
+     "state": "stalled",
+     "moved_m": 0.0,
+     "heading_sent": 139.9,
+     "heading_end": 76.9
+    },
+    "replay_fires_at": [
+     60,
+     3.0
+    ]
+   },
+   {
+    "tag": "floor_band",
+    "start": 1796158660.334,
+    "length_s": 3.69,
+    "n": 75,
+    "goal": {
+     "goal": [
+      1.25,
+      0.64
+     ],
+     "state": "stalled",
+     "moved_m": 0.0,
+     "heading_sent": 166.6,
+     "heading_end": 15.5
+    },
+    "replay_fires_at": [
+     61,
+     3.01
+    ]
+   },
+   {
+    "tag": "floor_band",
+    "start": 1796158674.79,
+    "length_s": 3.19,
+    "n": 65,
+    "goal": {
+     "goal": [
+      0.65,
+      1.25
+     ],
+     "state": "stalled",
+     "moved_m": 0.0,
+     "heading_sent": 105.4,
+     "heading_end": 317.1
+    },
+    "replay_fires_at": [
+     61,
+     3.0
+    ]
+   },
+   {
+    "tag": "floor_band",
+    "start": 1796158686.783,
+    "length_s": 3.3,
+    "n": 67,
+    "goal": {
+     "goal": [
+      0.65,
+      1.25
+     ],
+     "state": "stalled",
+     "moved_m": 0.0,
+     "heading_sent": 47.1,
+     "heading_end": 335.0
+    },
+    "replay_fires_at": [
+     61,
+     3.0
+    ]
+   },
+   {
+    "tag": "scan_footprint",
+    "start": 1796158690.782,
+    "length_s": 0.66,
+    "n": 14,
+    "goal": null,
+    "replay_fires_at": null
+   },
+   {
+    "tag": "scan_footprint",
+    "start": 1796158697.78,
+    "length_s": 0.71,
+    "n": 15,
+    "goal": null,
+    "replay_fires_at": null
+   },
+   {
+    "tag": "floor_band",
+    "start": 1796158716.533,
+    "length_s": 3.5,
+    "n": 71,
+    "goal": {
+     "goal": [
+      5.8,
+      0.75
+     ],
+     "state": "stalled",
+     "moved_m": 0.0,
+     "heading_sent": 153.2,
+     "heading_end": 46.2
+    },
+    "replay_fires_at": [
+     61,
+     3.0
+    ]
+   },
+   {
+    "tag": "floor_band",
+    "start": 1796158750.897,
+    "length_s": 3.1,
+    "n": 63,
+    "goal": {
+     "goal": [
+      5.85,
+      1.9
+     ],
+     "state": "stalled",
+     "moved_m": 0.0,
+     "heading_sent": 316.5,
+     "heading_end": 89.3
+    },
+    "replay_fires_at": [
+     62,
+     3.03
+    ]
+   },
+   {
+    "tag": "floor_band",
+    "start": 1796158764.08,
+    "length_s": 3.6,
+    "n": 73,
+    "goal": {
+     "goal": [
+      4.2,
+      2.0
+     ],
+     "state": "stalled",
+     "moved_m": 0.0,
+     "heading_sent": 359.3,
+     "heading_end": 88.7
+    },
+    "replay_fires_at": [
+     61,
+     3.0
+    ]
+   },
+   {
+    "tag": "floor_band",
+    "start": 1796158776.629,
+    "length_s": 3.81,
+    "n": 77,
+    "goal": {
+     "goal": [
+      5.85,
+      1.9
+     ],
+     "state": "stalled",
+     "moved_m": 0.0,
+     "heading_sent": 359.1,
+     "heading_end": 87.7
+    },
+    "replay_fires_at": [
+     61,
+     3.0
+    ]
+   },
+   {
+    "tag": "floor_band",
+    "start": 1796158788.942,
+    "length_s": 3.34,
+    "n": 68,
+    "goal": {
+     "goal": [
+      0.65,
+      1.25
+     ],
+     "state": "stalled",
+     "moved_m": 0.0,
+     "heading_sent": 357.8,
+     "heading_end": 306.3
+    },
+    "replay_fires_at": [
+     62,
+     3.04
+    ]
+   },
+   {
+    "tag": "floor_band",
+    "start": 1796158799.083,
+    "length_s": 3.5,
+    "n": 71,
+    "goal": {
+     "goal": [
+      1.25,
+      0.65
+     ],
+     "state": "stalled",
+     "moved_m": 0.0,
+     "heading_sent": 36.0,
+     "heading_end": 22.7
+    },
+    "replay_fires_at": [
+     61,
+     3.0
+    ]
+   },
+   {
+    "tag": "scan_footprint",
+    "start": 1796158803.006,
+    "length_s": 0.68,
+    "n": 15,
+    "goal": null,
+    "replay_fires_at": null
+   },
+   {
+    "tag": "scan_footprint",
+    "start": 1796158809.952,
+    "length_s": 0.7,
+    "n": 15,
+    "goal": null,
+    "replay_fires_at": null
+   },
+   {
+    "tag": "floor_band",
+    "start": 1796158818.929,
+    "length_s": 3.3,
+    "n": 67,
+    "goal": {
+     "goal": [
+      4.2,
+      2.0
+     ],
+     "state": "stalled",
+     "moved_m": 0.0,
+     "heading_sent": 112.3,
+     "heading_end": 45.7
+    },
+    "replay_fires_at": [
+     61,
+     3.0
+    ]
+   },
+   {
+    "tag": "floor_band",
+    "start": 1796158851.43,
+    "length_s": 3.61,
+    "n": 73,
+    "goal": {
+     "goal": [
+      5.85,
+      1.9
+     ],
+     "state": "stalled",
+     "moved_m": 0.0,
+     "heading_sent": 135.5,
+     "heading_end": 61.5
+    },
+    "replay_fires_at": [
+     61,
+     3.02
+    ]
+   },
+   {
+    "tag": "floor_band",
+    "start": 1796158881.34,
+    "length_s": 3.4,
+    "n": 69,
+    "goal": {
+     "goal": [
+      4.2,
+      2.0
+     ],
+     "state": "stalled",
+     "moved_m": 0.3,
+     "heading_sent": 331.3,
+     "heading_end": 67.8
+    },
+    "replay_fires_at": [
+     62,
+     3.04
+    ]
+   },
+   {
+    "tag": "floor_band",
+    "start": 1796158894.879,
+    "length_s": 3.45,
+    "n": 70,
+    "goal": {
+     "goal": [
+      5.85,
+      1.9
+     ],
+     "state": "stalled",
+     "moved_m": 0.0,
+     "heading_sent": 337.9,
+     "heading_end": 77.6
+    },
+    "replay_fires_at": [
+     61,
+     3.01
+    ]
+   },
+   {
+    "tag": "floor_band",
+    "start": 1796158907.879,
+    "length_s": 3.16,
+    "n": 64,
+    "goal": {
+     "goal": [
+      7.15,
+      2.15
+     ],
+     "state": "stalled",
+     "moved_m": 0.0,
+     "heading_sent": 347.8,
+     "heading_end": 73.6
+    },
+    "replay_fires_at": [
+     61,
+     3.02
+    ]
+   },
+   {
+    "tag": "floor_band",
+    "start": 1796158921.23,
+    "length_s": 3.21,
+    "n": 65,
+    "goal": {
+     "goal": [
+      7.15,
+      2.15
+     ],
+     "state": "stalled",
+     "moved_m": 0.0,
+     "heading_sent": 343.9,
+     "heading_end": 85.1
+    },
+    "replay_fires_at": [
+     61,
+     3.0
+    ]
+   },
+   {
+    "tag": "scan_footprint",
+    "start": 1796158924.789,
+    "length_s": 0.7,
+    "n": 15,
+    "goal": null,
+    "replay_fires_at": null
+   },
+   {
+    "tag": "scan_footprint",
+    "start": 1796158931.881,
+    "length_s": 0.66,
+    "n": 14,
+    "goal": null,
+    "replay_fires_at": null
+   },
+   {
+    "tag": "floor_band",
+    "start": 1796158959.942,
+    "length_s": 3.49,
+    "n": 71,
+    "goal": {
+     "goal": [
+      7.15,
+      2.15
+     ],
+     "state": "stalled",
+     "moved_m": 0.0,
+     "heading_sent": 108.3,
+     "heading_end": 72.3
+    },
+    "replay_fires_at": [
+     61,
+     3.0
+    ]
+   },
+   {
+    "tag": "floor_band",
+    "start": 1796158993.63,
+    "length_s": 3.21,
+    "n": 65,
+    "goal": {
+     "goal": [
+      6.85,
+      0.65
+     ],
+     "state": "stalled",
+     "moved_m": 0.0,
+     "heading_sent": 342.5,
+     "heading_end": 84.9
+    },
+    "replay_fires_at": [
+     61,
+     3.01
+    ]
+   },
+   {
+    "tag": "floor_band",
+    "start": 1796159006.388,
+    "length_s": 3.39,
+    "n": 69,
+    "goal": {
+     "goal": [
+      7.15,
+      2.15
+     ],
+     "state": "stalled",
+     "moved_m": 0.0,
+     "heading_sent": 355.2,
+     "heading_end": 78.1
+    },
+    "replay_fires_at": [
+     62,
+     3.04
+    ]
+   },
+   {
+    "tag": "scan_footprint",
+    "start": 1796159010.729,
+    "length_s": 0.65,
+    "n": 14,
+    "goal": null,
+    "replay_fires_at": null
+   },
+   {
+    "tag": "scan_footprint",
+    "start": 1796159017.783,
+    "length_s": 0.65,
+    "n": 14,
+    "goal": null,
+    "replay_fires_at": null
+   },
+   {
+    "tag": "floor_band",
+    "start": 1796159046.197,
+    "length_s": 3.55,
+    "n": 72,
+    "goal": {
+     "goal": [
+      6.85,
+      0.65
+     ],
+     "state": "stalled",
+     "moved_m": 0.0,
+     "heading_sent": 124.5,
+     "heading_end": 91.5
+    },
+    "replay_fires_at": [
+     62,
+     3.04
+    ]
+   },
+   {
+    "tag": "floor_band",
+    "start": 1796159081.579,
+    "length_s": 3.47,
+    "n": 70,
+    "goal": {
+     "goal": [
+      6.85,
+      0.65
+     ],
+     "state": "stalled",
+     "moved_m": 0.0,
+     "heading_sent": 1.7,
+     "heading_end": 68.1
+    },
+    "replay_fires_at": [
+     61,
+     3.0
+    ]
+   },
+   {
+    "tag": "floor_band",
+    "start": 1796159116.874,
+    "length_s": 3.2,
+    "n": 66,
+    "goal": {
+     "goal": [
+      6.85,
+      0.65
+     ],
+     "state": "stalled",
+     "moved_m": 0.0,
+     "heading_sent": 338.4,
+     "heading_end": 42.2
+    },
+    "replay_fires_at": [
+     62,
+     3.01
+    ]
+   },
+   {
+    "tag": "scan_footprint",
+    "start": 1796159120.304,
+    "length_s": 0.73,
+    "n": 16,
+    "goal": null,
+    "replay_fires_at": null
+   },
+   {
+    "tag": "scan_footprint",
+    "start": 1796159127.329,
+    "length_s": 0.65,
+    "n": 14,
+    "goal": null,
+    "replay_fires_at": null
+   },
+   {
+    "tag": "floor_band",
+    "start": 1796159146.134,
+    "length_s": 43.46,
+    "n": 862,
+    "goal": null,
+    "replay_fires_at": [
+     61,
+     3.0
+    ]
+   },
+   {
+    "tag": "floor_band",
+    "start": 1796159198.68,
+    "length_s": 30.05,
+    "n": 601,
+    "goal": null,
+    "replay_fires_at": [
+     61,
+     3.0
+    ]
+   },
+   {
+    "tag": "floor_band",
+    "start": 1796159235.265,
+    "length_s": 9.31,
+    "n": 188,
+    "goal": null,
+    "replay_fires_at": [
+     62,
+     3.02
+    ]
+   },
+   {
+    "tag": "scan_footprint",
+    "start": 1796159246.43,
+    "length_s": 0.65,
+    "n": 14,
+    "goal": null,
+    "replay_fires_at": null
+   },
+   {
+    "tag": "floor_band",
+    "start": 1796159248.893,
+    "length_s": 30.05,
+    "n": 601,
+    "goal": null,
+    "replay_fires_at": [
+     61,
+     3.01
+    ]
+   },
+   {
+    "tag": "floor_band",
+    "start": 1796159284.035,
+    "length_s": 40.9,
+    "n": 813,
+    "goal": null,
+    "replay_fires_at": [
+     62,
+     3.04
+    ]
+   },
+   {
+    "tag": "scan_footprint",
+    "start": 1796159324.982,
+    "length_s": 9.9,
+    "n": 199,
+    "goal": null,
+    "replay_fires_at": [
+     61,
+     3.0
+    ]
+   },
+   {
+    "tag": "floor_band",
+    "start": 1796159335.482,
+    "length_s": 5.2,
+    "n": 105,
+    "goal": null,
+    "replay_fires_at": [
+     61,
+     3.0
+    ]
+   }
+  ]
+ }
+]
