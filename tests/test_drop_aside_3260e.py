@@ -110,7 +110,7 @@ def _asides(agent):
 # ---------- E1 ----------
 
 @pytest.mark.parametrize("end", ["stall", "abort"])
-def test_e1_a_goal_ending_at_a_drop_edge_sets_its_place_aside_for_good(end):
+def test_e1_a_goal_ending_at_a_drop_edge_sets_its_place_aside_for_the_mission(end):
     """3.249.C's sequence: the frontier ends pressed at the lip, is dropped,
     and nothing within RETRY_RADIUS_M of it is sent again -- through the
     cooldown and past it -- though the map still holds it."""
@@ -132,7 +132,9 @@ def test_e1_a_goal_ending_at_a_drop_edge_sets_its_place_aside_for_good(end):
     assert repeats == [], (first, nav.sends)
     ended = [e for e in agent.events if e["event"] == "goal_ended"][0]
     assert ended["state"] == ("stalled" if end == "stall" else "aborted")
-    assert ended["edge_press_s"] >= EDGE_PRESS_S and ended["edge_press_age_s"] <= EDGE_RECENT_S
+    assert ended["edge_press_s"] >= EDGE_PRESS_S
+    # Judged on the clock at the end, not the tick's start (review): never negative.
+    assert 0.0 <= ended["edge_press_age_s"] <= EDGE_RECENT_S
 
 
 def test_e1_red_first_without_the_rule_the_place_is_sent_again(monkeypatch):
@@ -169,7 +171,7 @@ def _kept(nav_kw, approach=False):
     {"source": "depth_grid"}, {"source": "drop_seen"}, {"source": "drop_unseen"},
     {"source": "scan_footprint"},
     {"end": "abort", "abort_s": 6.0, "press_until": 3.0},           # pressed, then not for 3 s
-    {"end": "abort", "for_s": 0.8},                                  # a brush, not a press
+    {"end": "abort", "press_until": 0.8},                                  # a brush, not a press
     {"succeed_s": 2.0},                                             # reached
     {"end": "cancel"},                                              # someone else's cancel
 ], ids=["depth_grid", "drop_seen", "drop_unseen", "scan_footprint", "press_ended",
@@ -199,21 +201,74 @@ def test_e1b_a_leave_zone_goal_is_not_set_aside():
     assert not _asides(agent)
 
 
-def test_e1b_the_press_is_timed_from_its_last_refusal_and_the_longest_recent_run_kept():
+def _press_agent():
     grid, nav, agent = _agent(end="abort")
     assert agent.step().action == "GOAL"
+    return grid, agent
+
+
+def _report(agent, for_s, age_s=0.0):
+    agent._note_edge_press({"source": "drop_edge", "for_s": for_s, "age_s": age_s})
+
+
+def test_e1b_the_press_is_timed_from_its_last_refusal():
+    grid, agent = _press_agent()
+    grid.sim_time += 5.0                    # well after the send
     now = grid.sim_time
-    # A report already 1.8 s old: its last refusal was then, not at the poll.
-    agent._note_edge_press({"source": "drop_edge", "for_s": 1.4, "age_s": 1.8})
-    assert agent._goal["edge_press"] == (1.4, pytest.approx(now - 1.8))
-    # A short new run just after a long press does not hide it...
-    agent._note_edge_press({"source": "drop_edge", "for_s": 6.0, "age_s": 0.0})
-    agent._note_edge_press({"source": "drop_edge", "for_s": 0.4, "age_s": 0.0})
-    assert agent._goal["edge_press"][0] == 6.0
-    # ...but one that old is a press no longer.
-    grid.sim_time += EDGE_RECENT_S + 0.5
-    agent._note_edge_press({"source": "drop_edge", "for_s": 0.4, "age_s": 0.0})
-    assert agent._goal["edge_press"][0] == 0.4
+    _report(agent, 1.4, age_s=1.8)          # already 1.8 s old when read
+    (start, end), = agent._goal["edge_runs"]
+    assert end == pytest.approx(now - 1.8) and start == pytest.approx(now - 3.2)
+    press = agent._edge_press(agent._goal, now)
+    assert press == (pytest.approx(1.4), pytest.approx(1.8))
+
+
+def test_e1b_a_short_run_after_a_long_press_does_not_hide_it():
+    grid, agent = _press_agent()
+    for t in range(13):                     # one run growing to 6 s
+        grid.sim_time += 0.5
+        _report(agent, 0.5 * t)
+    grid.sim_time += 1.2                    # a break, then a short new run
+    _report(agent, 0.4)
+    assert len(agent._goal["edge_runs"]) == 2
+    assert agent._edge_press(agent._goal, grid.sim_time)[0] == pytest.approx(6.0)
+
+
+def test_e1b_later_brushes_never_keep_an_old_press_fresh():
+    """Review: a 6 s press, then 0.4 s brushes every 1.5 s for 20 s -- at the
+    end the long press is 20 s old, and the brushes are under EDGE_PRESS_S."""
+    grid, agent = _press_agent()
+    _report(agent, 6.0)
+    for _ in range(14):
+        grid.sim_time += 1.5
+        _report(agent, 0.4)
+    press = agent._edge_press(agent._goal, grid.sim_time)
+    assert press[0] < EDGE_PRESS_S
+    assert not agent._edge_set_aside(agent._goal, "aborted", press)
+
+
+def test_e1b_a_run_left_from_the_last_goal_is_not_this_goals():
+    """Review: a goal sent while the last one's run is still reported
+    counts it only from its own send."""
+    grid, agent = _press_agent()
+    sent = agent._goal["sent_at"]
+    grid.sim_time = sent + 0.3
+    _report(agent, 2.5)                     # a run that began 2.2 s before the send
+    press = agent._edge_press(agent._goal, grid.sim_time)
+    assert press[0] == pytest.approx(0.3)
+    assert not agent._edge_set_aside(agent._goal, "aborted", press)
+
+
+def test_e1b_a_place_set_aside_is_not_waited_on():
+    """Review: its retry entry can never come back, so nothing cools."""
+    grid, nav, agent = _agent(end="stall", only_first=True)
+    assert agent.step().action == "GOAL"
+    t0 = grid.sim_time
+    while agent._goal is not None and grid.sim_time - t0 < 30:
+        agent.step()
+    first = nav.sends[0]
+    assert agent.retry.is_edge_aside(*first) and agent.retry.failures_near(*first) >= 1
+    assert not agent.retry.cooling(grid.sim_time)
+    assert agent.retry.next_ready_in(grid.sim_time) == 0.0
 
 
 def test_e1b_a_bad_for_s_keeps_no_press():
@@ -223,7 +278,7 @@ def test_e1b_a_bad_for_s_keeps_no_press():
     agent._note_edge_press({"source": "drop_edge", "for_s": float("nan")})
     agent._note_edge_press({"source": "drop_edge"})
     agent._note_edge_press({"source": "drop_edge", "for_s": 2.0, "age_s": "x"})
-    assert "edge_press" not in agent._goal
+    assert "edge_runs" not in agent._goal
 
 
 # ---------- E2-E4: the paired sweep's record ----------

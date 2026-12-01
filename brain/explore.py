@@ -142,6 +142,7 @@ EDGE_SOURCE = "drop_edge"
 EDGE_KINDS = ("frontier", "view", "small_room", "room")
 # Ends that are the place's: a cancel (someone else's) or a lost goal is not.
 EDGE_STATES = ("stalled", "aborted", "timeout")
+EDGE_RUNS_KEPT = 8          # a goal's latest drop_edge runs (each judged on its own)
 # 3.85: the escape's FORWARD is queued only with this much to gain.
 FORWARD_GAIN_CM = 5.0
 # Escapes tried before a search may conclude, while boxed in.
@@ -2548,12 +2549,15 @@ class ExploreAgent(MissionAgent):
         return out
 
     def _note_edge_press(self, v: Optional[dict]) -> None:
-        """3.260.E: keep the goal's `drop_edge` press -- the longest run
-        reported within EDGE_RECENT_S of the latest, and when its last
-        refusal was (the poll's time less the report's `age_s`) -- which
-        outlives the poll that ends the goal: a terminal reply carries no
-        `vetoed`. A short new run after a break does not hide a long press
-        just before it (review). An unreadable `for_s` keeps none."""
+        """3.260.E: keep the goal's `drop_edge` runs, each as [start, end]:
+        the end is its last refusal (the poll's time less the report's
+        `age_s`), the start that less `for_s`. A report whose start lies
+        within VETO_RESTART_S of a kept run's is that run growing; any
+        other is a new run. They outlive the poll that ends the goal (a
+        terminal reply carries no `vetoed`), and `_edge_press` judges them
+        each on its own (reviews: a long press is not hidden by a short run
+        after it, nor kept fresh by later brushes). An unreadable report
+        keeps nothing."""
         if not v or v.get("source") != EDGE_SOURCE:
             return
         try:
@@ -2561,28 +2565,45 @@ class ExploreAgent(MissionAgent):
             age_s = float(v.get("age_s") or 0.0)
         except (KeyError, TypeError, ValueError):
             return
-        if not (math.isfinite(for_s) and math.isfinite(age_s)):
+        if not (math.isfinite(for_s) and math.isfinite(age_s)) or for_s < 0:
             return
-        seen = self.clock() - max(0.0, age_s)
-        old = self._goal.get("edge_press")
-        if old is not None and seen - old[1] <= EDGE_RECENT_S:
-            for_s = max(for_s, old[0])
-            seen = max(seen, old[1])
-        self._goal["edge_press"] = (for_s, seen)
+        end = self.clock() - max(0.0, age_s)
+        start = end - for_s
+        runs = self._goal.setdefault("edge_runs", [])
+        for run in runs:
+            if abs(run[0] - start) <= VETO_RESTART_S:
+                run[0], run[1] = min(run[0], start), max(run[1], end)
+                return
+        runs.append([start, end])
+        del runs[:-EDGE_RUNS_KEPT]
 
-    def _edge_set_aside(self, g: dict, state: str, now: float) -> bool:
+    def _edge_press(self, g: dict, at: float) -> Optional[tuple]:
+        """3.260.E: (press_s, age_s) of the goal's longest `drop_edge` run
+        whose own last refusal is within EDGE_RECENT_S of `at`, counted from
+        no earlier than the goal's send (review: a run left over from the
+        last goal is not this one's); else the latest run's, for the log;
+        None with none."""
+        runs = g.get("edge_runs")
+        if not runs:
+            return None
+        sent = g.get("sent_at", float("-inf"))
+        press = [(max(0.0, e - max(s_, sent)), at - e) for s_, e in runs]
+        recent = [p for p in press if p[1] <= EDGE_RECENT_S]
+        return max(recent) if recent else max(press, key=lambda p: -p[1])
+
+    def _edge_set_aside(self, g: dict, state: str, press: Optional[tuple]) -> bool:
         """3.260.E: did this unsuccessful goal end pressing a confirmed drop
-        edge (EDGE_PRESS_S long, seen within EDGE_RECENT_S)? If so its place
-        is set aside for the mission (recency on the clock now: the
-        press was stamped by this tick's poll, later than the tick's `now`) (`RetryBook.edge_set_aside`): no
-        frontier, view or room goal there again. Only `EDGE_KINDS`: a
-        sighted or remembered target keeps 3.85's three tries, and the
-        retry book's own entries are charged as before, so a target sighted
-        near the place is still approached (review)."""
-        press = g.get("edge_press")
+        edge (`press`, `_edge_press` at the end: EDGE_PRESS_S long, its last
+        refusal within EDGE_RECENT_S)? If so its place is set aside for the
+        mission (`RetryBook.edge_set_aside`): no frontier, view or room goal
+        there again. Only `EDGE_KINDS` and `EDGE_STATES`: a sighted or
+        remembered target keeps 3.85's three tries, a way out is not a place
+        to see, a cancel is not the place's; the retry book's own entries
+        are charged as before, so a target sighted near the place is still
+        approached (review)."""
         if (EDGE_PRESS_S is None or press is None or state not in EDGE_STATES
                 or g["kind"] not in EDGE_KINDS or g.get("recall")
-                or press[0] < EDGE_PRESS_S or self.clock() - press[1] > EDGE_RECENT_S):
+                or press[0] < EDGE_PRESS_S or press[1] > EDGE_RECENT_S):
             return False
         place = (g["x_m"], g["y_m"])
         self.retry.edge_set_aside(*place)
@@ -2795,14 +2816,14 @@ class ExploreAgent(MissionAgent):
         pose = self._pose()
         moved = (round(math.hypot(pose["x_m"] - g["from"][0], pose["y_m"] - g["from"][1]), 2)
                  if g.get("from") and pose.get("usable") else None)
-        press = g.get("edge_press")
+        # 3.260.E: judged on the clock now, not the tick's `now`: the last
+        # press was read by this tick's poll, after it (review).
+        press = self._edge_press(g, self.clock())
         self._event("goal_ended", pose=pose, kind=g["kind"], state=state,
                     goal=[round(g["x_m"], 2), round(g["y_m"], 2)],
                     seconds=round(now - g["sent_at"], 1), moved_m=moved,
                     **({"edge_press_s": round(press[0], 2),
-                        # (the clock now, not the tick's start: the press was
-                        # read by this tick's poll, after `now`; review)
-                        "edge_press_age_s": round(self.clock() - press[1], 2)} if press else {}))
+                        "edge_press_age_s": round(press[1], 2)} if press else {}))
         if g.get("look_at"):
             # Looked for or not, a patch is visited once: an unseen corner
             # the camera cannot get a line to must not loop the search.
@@ -2852,7 +2873,7 @@ class ExploreAgent(MissionAgent):
             return
         target = g.get("target") or (g["x_m"], g["y_m"])
         self.goals_failed += 1
-        edge = self._edge_set_aside(g, state, now)
+        edge = self._edge_set_aside(g, state, press)
         # 3.85 at merge: with 3.80.G's close-in (perception sightings), an
         # approach stalled with the robot already in the band is a plain
         # failure (one retry failure), as its timeout was before the stall

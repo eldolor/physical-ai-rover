@@ -651,11 +651,13 @@ class RetryBook:
         first version counted every not-yet-dropped place, so a frontier that
         vanished kept a mission "retrying in 0 s" for ever.)"""
         return any(e.failures < self.limit and now - e.last_t < self.cooldown_s
+                   and not self.is_edge_aside(e.x_m, e.y_m)       # 3.260.E: never back
                    for e in self.entries)
 
     def next_ready_in(self, now: float) -> float:
         waits = [self.cooldown_s - (now - e.last_t) for e in self.entries
-                 if e.failures < self.limit and now - e.last_t < self.cooldown_s]
+                 if e.failures < self.limit and now - e.last_t < self.cooldown_s
+                 and not self.is_edge_aside(e.x_m, e.y_m)]
         return max(0.0, min(waits)) if waits else 0.0
 
 
