@@ -213,6 +213,7 @@ with `git push origin --delete <branch>`; report the list deleted.
   Also `plan/3.260-d-wall-clamps` and `plan/3.260-d-wall-clamps-r` (landed as `acebf3ba`, 22:16 UTC).
   Also `plan/3.260-e-drop-stall-setaside` and `plan/3.260-e-drop-stall-setaside-r` (landed as `4c3af72b`, 2026-12-01 14:09 UTC).
   Also `plan/3.264-claude-md-trim` (landed `f0843743`) and `plan/3.262-load-flakes-b` (landed `4e3cbda3`), 2026-12-01 ~15:40 UTC.
+  Also `plan/3.230-mat-edge-stuck` (landed `cbe61c4d`), `plan/3.260-f-retry-aside` and `plan/3.260-f-retry-aside-r` (landed `e054ef86`), 2026-12-01 ~16:40 UTC.
 * **Rescue landed (`fc0c7670`, 19:31 UTC): delete these now too:**
   `plan/3.146-ros-death-stop`, `plan/3.226-twin-live-telemetry`,
   `plan/3.80-tiered-identity` (D9.json kept), `docs/3.207-f-env` (3 rows checked).
@@ -258,6 +259,8 @@ one at a time, under the EXCLUSIVE desktop lock, and after the 3.136.C board run
 frees it. Record met or FAILED in the section file, push on the gate, report to the
 cloud orchestrator. Low priority: behind the desktop's own queue.
 
+### D-12 NOTE (cloud orchestrator, 16:50 UTC): 3.236.A's row is unreadable to the board (`unknown`: my 15:14 edit put text in its Waits cell, which must be exactly `user`, `rover` or `--`), so `claim 3.236.A` is refused. No step of 3.236 is claimable to fix it. Fix: the user (PICAR_CLAIM_BYPASS is theirs alone) sets that cell back to `--`; until then D-12 waits. Do not work around it.
+
 ### D-12: 3.236.A -- criterion 6, the live ROS check of the scan stamp (needs Docker and the ROS image; no Rover; ~1 h)
 
 The cloud half landed as `6f6296e2` (criteria 1-5 met; re-checked on `dev` `c4a0c572`
@@ -267,4 +270,14 @@ tag, the live stack on `scaled_house` with the fake lidar and fake board, 60 s o
 ages and gaps, bridge counters, a container-log grep, 3 runs of the nav-suite smoothness
 bar, under the EXCLUSIVE desktop lock. Can share the image work with D-9..D-11; one run at
 a time. Record met or FAILED, push on the gate, report to the cloud orchestrator.
+
+### D-13: 3.230.A2 -- read 3.229.B's trace on the desktop (no robot, no run; ~1 h)
+
+3.230.A landed on `dev` `cbe61c4d`: the mat stall's wheels were HELD, not slipping; the cause
+between H1 (held at the lip), H2 (setpoint never delivered) and H3 (a silent zero) needs the
+trace in `~/survey3229*.jsonl/.log` and `~/picar-traces-3229/`, which the cloud cannot reach.
+Claim 3.230.A2 and follow the 6-point recipe in A's results in
+`docs/plans/ros-alignment/3.230-mat-edge-stuck.md` (A1's table per attempt, A2's rate). Record
+met or FAILED, push on the gate, report to the cloud orchestrator. No lock needed beyond the
+shared one; can run beside the board work. Never commit the trace itself if it holds a map.
 
