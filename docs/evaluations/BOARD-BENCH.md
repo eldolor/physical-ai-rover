@@ -258,6 +258,18 @@ minutes from charger-out; volts are the board's `v` at rest.
 
 ## Runs
 
+### 2026-12-01, the pan-tilt read-back retest on the Rover (3.239; Waveshare ticket 265905) -- FAILED, as on 11-26 and 11-29
+
+Run by another desktop session at the user's request, passed to the desktop orchestrator for this log. Why: Waveshare support asked for a servo wiring check, then a read-back. The user checked by hand that both servo cables are firmly seated. No reflash: this board's ESP32 serial receive is the confirmed fault, and the user is asking Waveshare for a replacement product.
+
+* Conditions: 06:27-06:29 CST. `picar-stack` in sim mode (nothing on the real board's serial). Commands from the desktop to the board's Wi-Fi route (`GET http://192.168.86.42/js?json=...`) under `board_lock` (released after). Only the pan-tilt moved, no wheels. Battery `v` 1231-1232 (12.31-12.32 V).
+* Run 1: `T:4` cmd 2, `T:133` to 20/10, `T:130` x2, `T:133` to 0/0, `T:130`, `T:4` cmd 0.
+  * Pan read the placeholder -179.956 on every read.
+  * Tilt read the placeholder 179.956 until the first 0/0, then 0.176.
+  * Most `T:130` frames from 06:27:55 on repeated identical IMU values (ax 118, ay -120, az 8244), so the feedback may have been stale.
+* Run 2: `T:4` cmd 2, `T:133` to 20/10, 0/0, -20/20, 0/0, with four `T:130` reads 1 s apart after each move, then `T:4` cmd 0. All 20 reads were pan -179.956, tilt 0.176: tilt never changed when commanded to 10 or 20 deg.
+* Verdict: the read-back still fails after the wiring check. Pan never reports; tilt reported once, then froze. Not confirmed: whether the camera visibly moved.
+
 ### 2026-12-01 (2026-11-30 evening CST), 3.137.D partial and E run 1: the Rover's pack drained to brownout
 
 * **D (the cycles skipped):** one plug and one unplug, 0 reboots. Net
