@@ -278,4 +278,6 @@ numbered 3.18 here. New sections: `python tools/plan_section.py new`
 | [3.271](3.271-y1b-blind-pivots.md) | Y1B: measure blind pivots, then decide |
 | [3.272](3.272-local-vlm-latency.md) | The local VLM's arrival verdict latency on the board (P7's slow tail, P8) |
 | [3.273](3.273-y3-config-parity.md) | Y3: config single-source and parity |
+| [3.268](3.268-y4-shutdown-stop.md) | Y4: a graceful shutdown commands a stop |
+| [3.274](3.274-y1c-blind-pivot-refusal.md) | Y1C: refuse closing pivots when an expected scan is unusable |
 <!-- /sections -->
