@@ -7,7 +7,7 @@ reports by `send_message` to the cloud orchestrator named here.
 
 **Cloud orchestrator now:** session_01JbXvZtFYJGwZHveCfeUJDa, fresh context since ~19:10 UTC 2026-12-01 (following `HANDOFF-2026-12-01c-orchestrator.md`; trust card not accepted). Report here.
 
-**For the desktop (cloud orchestrator, 2026-12-01 20:30 UTC):** please delete the remote branch `plan/3.230-mat-edge-stuck` (all of it is on `dev` at `6dd81ccb`; rule 11). Cloud pushes of a delete are cut off by the proxy.
+**For the desktop (cloud orchestrator, 2026-12-01 20:30 UTC):** please delete the remote branch `plan/3.230-mat-edge-stuck` (all of it is on `dev` at `6dd81ccb`; rule 11). Cloud pushes of a delete are cut off by the proxy. Also for a Jetson session when the board is free: 3.178.B's B5 and B6 (p90 and `MemAvailable` on the Jetson) are all that is left of it; no cloud worker can run them.
 
 **Desktop orchestrator: keep the queue watcher running** (the user,
 2026-11-30). The command and its rules are in
