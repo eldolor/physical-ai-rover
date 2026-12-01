@@ -238,6 +238,8 @@ working days for one session.
 
 #### Y4: A graceful shutdown commands a stop [risky]
 
+**Done 2026-12-01 as section 3.268:** criteria a-c met; scope widened to a signal-time stop + SHUTTING_DOWN latch, measured max 2.1 ms (`ros-alignment/3.268-y4-shutdown-stop.md`).
+
 * **Finding:** factor 9.
 * **Change:**
   * The robot server's lifespan `finally` calls `robot.stop()` then `close()` (each guarded),
