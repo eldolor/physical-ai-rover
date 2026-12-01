@@ -102,12 +102,13 @@ logger = logging.getLogger("admin_server")
 # backpack -- i.e. the best available judgement, which is the one thing a
 # judge needs. Overridable without a code change, like every other model ID
 # in this project.
-JUDGE_MODEL_ID = os.environ.get(
-    "BEDROCK_JUDGE_MODEL_ID", "us.anthropic.claude-opus-4-5-20251101-v1:0")
-JUDGE_SAMPLE_FRAMES = int(os.environ.get("JUDGE_SAMPLE_FRAMES", "8"))
+# "" is unset for each of these (3.273): it once crashed this module at import.
+JUDGE_MODEL_ID = (os.environ.get("BEDROCK_JUDGE_MODEL_ID")
+                  or "us.anthropic.claude-opus-4-5-20251101-v1:0")
+JUDGE_SAMPLE_FRAMES = int(os.environ.get("JUDGE_SAMPLE_FRAMES") or "8")
 # The collision check looks at FORWARD frames only, from the end backwards --
 # see control/walk_eval.check_collisions for why that is where they hide.
-COLLISION_MAX_CHECKS = int(os.environ.get("COLLISION_MAX_CHECKS", "12"))
+COLLISION_MAX_CHECKS = int(os.environ.get("COLLISION_MAX_CHECKS") or "12")
 # Off by default so this service keeps its old behaviour (and needs no
 # Bedrock permissions) unless the deployment opts in.
 JUDGE_ENABLED = os.environ.get("WALK_JUDGE_ENABLED", "").lower() in ("1", "true", "yes")
@@ -124,7 +125,7 @@ NAVIGATE_ATTEMPTS = 4
 # service timed out". Below this a replay is still stored -- the console
 # shows the error count, and knowing a comparison failed is the point --
 # but left unscored, and /recording/summary already skips a null score.
-REPLAY_MIN_COVERAGE = float(os.environ.get("REPLAY_MIN_COVERAGE", "0.8"))
+REPLAY_MIN_COVERAGE = float(os.environ.get("REPLAY_MIN_COVERAGE") or "0.8")
 
 # 3.76 F3: how long a replay keeps STARTING calls. The walks Lambda is killed
 # at 900 s, and a killed replay stores nothing -- not even the `unusable`
@@ -134,7 +135,7 @@ REPLAY_MIN_COVERAGE = float(os.environ.get("REPLAY_MIN_COVERAGE", "0.8"))
 # _bedrock_client), so the last one ends by 600 + 270 = 870 s, before 900. A
 # healthy replay (~3 s a frame over 6 workers) needs it only past ~1,200
 # frames, more than a walk may hold.
-REPLAY_DEADLINE_S = float(os.environ.get("REPLAY_DEADLINE_S", "600"))
+REPLAY_DEADLINE_S = float(os.environ.get("REPLAY_DEADLINE_S") or "600")
 # An attempt with less than this left would be paid for and then abandoned.
 REPLAY_MIN_ATTEMPT_S = 5.0
 
@@ -203,7 +204,7 @@ def post_navigate(vision_url: str, timeout_s: float, image_bytes: bytes,
     if prompt_variant:
         body["prompt_variant"] = prompt_variant
     headers = {"Content-Type": "application/json"}
-    secret = os.environ.get("VISION_SHARED_SECRET") or os.environ.get("APP_SHARED_SECRET")
+    secret = os.environ.get("VISION_SHARED_SECRET") or os.environ.get("APP_SHARED_SECRET", "")
     if secret:
         headers["x-app-secret"] = secret
     # Retry the transient ones. A replay fires every frame of a walk at the
@@ -424,7 +425,7 @@ def require_secret(x_app_secret: str = Header(default="")):
     able to review or delete recorded walks is a different privilege than
     being able to start a mission, and the two processes are independently
     deployed, so there is no reason for them to share one."""
-    expected = os.environ.get("APP_SHARED_SECRET")
+    expected = os.environ.get("APP_SHARED_SECRET", "")
     if expected and x_app_secret != expected:
         raise HTTPException(status_code=401, detail="Missing or invalid x-app-secret header.")
 
@@ -959,7 +960,7 @@ def create_app(config_path=None, store=None) -> FastAPI:
             import httpx
 
             headers = {}
-            secret = os.environ.get("VISION_SHARED_SECRET") or os.environ.get("APP_SHARED_SECRET")
+            secret = os.environ.get("VISION_SHARED_SECRET") or os.environ.get("APP_SHARED_SECRET", "")
             if secret:
                 headers["x-app-secret"] = secret
             with httpx.Client(timeout=config["request_timeout_s"]) as client:

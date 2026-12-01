@@ -287,7 +287,7 @@ class MockRobot(RobotInterface):
         # least STEP_MIN_V_M_S was held by a step), `step_crossings` (steps
         # mounted by a push at or above the threshold).
         if low_steps is None:
-            low_steps = low_step_setting(os.environ.get("SIM_LOW_STEP"))
+            low_steps = low_step_setting(os.environ.get("SIM_LOW_STEP", ""))
         elif low_steps is False:            # off, whatever SIM_LOW_STEP says
             low_steps = None
         elif low_steps is True:             # on, as SIM_LOW_STEP=1 (bug pass: not 1.0 m/s)
@@ -321,7 +321,7 @@ class MockRobot(RobotInterface):
         # 3.252 (bug pass): a SIM_DEPTH_PHANTOM it cannot read fails here, at
         # start, not on every band read (where explore's hazard path would
         # swallow it). The band still reads the env per call.
-        phantom_setting(os.environ.get("SIM_DEPTH_PHANTOM"))
+        phantom_setting(os.environ.get("SIM_DEPTH_PHANTOM", ""))
         # 3.137: a `sim/battery.py` pack on the simulator's clock, or None
         # (the default): no battery to report, as before. The factory gives
         # one only when SIM_BATTERY_V is set, so the plain simulator can run
@@ -1188,7 +1188,7 @@ class MockRobot(RobotInterface):
             else:
                 zones.append({"status": interface.ZONE_RANGE, "distance_cm": round(reading, 1),
                               "bearing_deg": round(math.degrees(rel), 3) + 0.0})   # never -0.0 (ARM)
-        phantom = phantom_setting(os.environ.get("SIM_DEPTH_PHANTOM"))
+        phantom = phantom_setting(os.environ.get("SIM_DEPTH_PHANTOM", ""))
         if phantom is not None:
             self._add_phantoms(zones, cols, *phantom)
         return {"cols": cols, "fov_deg": FLOOR_BAND_FOV_DEG, "pan_deg": 0.0,

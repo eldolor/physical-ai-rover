@@ -44,7 +44,7 @@ def build_world(name: str = "starter_house"):
     was BUILT, not what an environment variable says now. With
     SIM_LOW_SCATTER set, low things scattered on its floor (3.237.A)."""
     world = _build_world(name)
-    spec = os.environ.get("SIM_LOW_SCATTER")
+    spec = os.environ.get("SIM_LOW_SCATTER", "")
     if spec:
         try:
             n, seed = (int(p) for p in spec.split(":"))
@@ -154,7 +154,7 @@ def _start_turn(world) -> None:
     start -- lies at a slant to the house, as the Rover's start heading will
     put it, and a no-go zone drawn in the house reaches the bridge rotated
     against the costmap's lattice. Unset (the default), nothing changes."""
-    turn = os.environ.get("SIM_START_TURN_DEG")
+    turn = os.environ.get("SIM_START_TURN_DEG", "")
     if turn:
         from sim import renderer          # review: no PIL import for a hook that is off
         try:

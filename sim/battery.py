@@ -57,7 +57,7 @@ class SimBattery:
         `SIM_BATTERY_CHARGE_V_PER_S` (0). Arguments given win over the
         environment."""
         def env(name, default):
-            raw = os.environ.get(name)
+            raw = os.environ.get(name, "")
             return float(raw) if raw else default
         return cls(v0=v0 if v0 is not None else env("SIM_BATTERY_V", 12.0),
                    drain_v_per_s=(drain_v_per_s if drain_v_per_s is not None

@@ -156,7 +156,7 @@ def require_secret(x_app_secret: str = Header(default="")):
     mission can drive the robot. Inert when APP_SHARED_SECRET is unset,
     which is how local dev and the test suite run. /health stays open.
     Constant time, as bytes (Y19 S1), like the robot's."""
-    expected = os.environ.get("APP_SHARED_SECRET")
+    expected = os.environ.get("APP_SHARED_SECRET", "")
     if expected and not hmac.compare_digest(x_app_secret.encode(), expected.encode()):
         raise HTTPException(status_code=401, detail="Missing or invalid x-app-secret header.")
 
@@ -778,7 +778,7 @@ def create_app(
     def _saw_store() -> what_i_saw_mod.ReportStore:
         with saw_lock:
             if "store" not in saw:
-                named = os.environ.get("WHAT_I_SAW_DIR")
+                named = os.environ.get("WHAT_I_SAW_DIR", "")
                 saw["store"] = what_i_saw_mod.ReportStore(
                     named or Path(config["inventory_dir"]).parent / "what-i-saw")
             return saw["store"]
@@ -800,7 +800,7 @@ def create_app(
     # 3.99: built once, so every mission's writer shares its lock.
     intervention_log = InterventionLog(os.path.join(config["intervention_dir"],
                                                     INTERVENTION_FILE))
-    secret = os.environ.get("APP_SHARED_SECRET")
+    secret = os.environ.get("APP_SHARED_SECRET") or None     # "" is unset (3.273)
     # Distinct from `secret` above, which gates callers OF this brain.
     # These gate the brain's OWN outbound calls to the robot and vision
     # services. On a Pi or a MacBook there is conventionally one shared

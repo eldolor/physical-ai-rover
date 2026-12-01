@@ -22,7 +22,7 @@ ignored and the 20 cm code default ran. Now:
 A leaf on purpose: yaml and the standard library only. robot/ and world/
 import it (the simulator's programs through robot.factory); brain/ and
 control/ do not (tests/test_layering.py's table: control -> config would close
-a cycle with the lazy config -> control edge below; Y3 decides).
+a cycle with the lazy config -> control edge below; Y3, 3.273, kept it so).
 
 The `brain:` block is delegated to `control.brain_config.load_brain_config()`
 (which keeps its own validation) only with `load(..., brain=True)`. The robot
@@ -60,7 +60,9 @@ WATCHDOG_TIMEOUT_S_BOUNDS = (0.0, 5.0)       # (0, 5]
 # The brain's `tick_timeout_s` default, which the robot server reads for its
 # 3.164 trip (TRIP_FRACTION of it). The robot server may not import control/,
 # so it cannot read brain_config.DEFAULTS; pinned equal to it by
-# tests/test_config_schema.py. Y3 owns making it one definition.
+# tests/test_config_schema.py and tests/test_config_parity.py. Y3 (3.273) kept
+# it two: one definition would make control/ import config/, a package cycle
+# with the brain delegation below, and put config/ in the walks Lambda.
 BRAIN_TICK_TIMEOUT_S = 30.0
 
 
@@ -88,10 +90,11 @@ NULL = _Kind("empty", lambda v: v is None)
 ANY = _Kind("anything", lambda v: True)
 LIST = _Kind("a list", lambda v: isinstance(v, list))
 # Y19 (3.267): the brain refuses the same (control/brain_config.load_allowed_origins):
-# a bare string is read a character at a time, an empty list refuses the twin.
-ORIGINS = _Kind("a non-empty list of non-blank origins",
+# a bare string is read a character at a time, an empty list refuses the twin,
+# and an origin with spaces around it never matches a browser's Origin (3.273).
+ORIGINS = _Kind("a non-empty list of origins, none blank or with spaces around it",
                 lambda v: isinstance(v, list) and bool(v)
-                and all(isinstance(s, str) and s.strip() for s in v))
+                and all(isinstance(s, str) and s.strip() and s == s.strip() for s in v))
 
 
 # --- the typed blocks (their defaults are the only ones) -----------------------

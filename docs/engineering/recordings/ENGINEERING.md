@@ -118,10 +118,10 @@ other tag stays in the recovered target (Known gaps).
 | `APP_SHARED_SECRET` | unset | string | `admin_server.require_secret` | The walks service's secret, deliberately not the brain's. Template: `WalksSharedSecret`. |
 | `WALK_JUDGE_ENABLED` | off | bool | `admin_server.py` | The judge and the collision check run only when on |
 | `BEDROCK_JUDGE_MODEL_ID` | `us.anthropic.claude-opus-4-5-20251101-v1:0` | id | same | |
-| `JUDGE_SAMPLE_FRAMES` / `COLLISION_MAX_CHECKS` | 8 / 12 | frames | same; both env-overridable | Bound the paid calls per walk |
+| `JUDGE_SAMPLE_FRAMES` / `COLLISION_MAX_CHECKS` | 8 / 12 | frames | same; both env-overridable (set but empty is unset, 3.273; it crashed the import) | Bound the paid calls per walk |
 | `NAVIGATE_ATTEMPTS` | 4 | tries | `post_navigate` | Backoff `0.6 * 2**n + U(0, 0.4)` s. Retries 429, 5xx and transport errors; other 4xx fail at once. At 8 workers Bedrock throttled 10 of 22 frames. |
-| `REPLAY_DEADLINE_S` | 600 | s | `admin_server.py` (env-overridable), `_replay()` | No call starts after it; the slowest in flight (a collision call, 90 s x 3) ends by 870 s, inside the walks Lambda's 900 s (3.76 F3) |
-| `REPLAY_MIN_COVERAGE` | 0.8 | fraction | `admin_server.py` (module constant, env-overridable), used in `_replay()` | Below this a replay is stored as `verdict: unusable`, `score: null`, flag `incomplete` |
+| `REPLAY_DEADLINE_S` | 600 | s | `admin_server.py` (env-overridable; empty is unset, 3.273), `_replay()` | No call starts after it; the slowest in flight (a collision call, 90 s x 3) ends by 870 s, inside the walks Lambda's 900 s (3.76 F3) |
+| `REPLAY_MIN_COVERAGE` | 0.8 | fraction | `admin_server.py` (module constant, env-overridable; empty is unset, 3.273), used in `_replay()` | Below this a replay is stored as `verdict: unusable`, `score: null`, flag `incomplete` |
 | `walk_replay.DEFAULT_WORKERS` | 6 | threads | `replay_walk()` | Throughput against Bedrock throttling. 150 frames once lost were all read timeouts, now retried. |
 | `WALK_NAME` | `^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$` | | routes and walks service (copied) | The naming contract |
 | `SAFE_NAME` | the same, up to 128 chars | | `walk_store.py` | Intersection of a safe directory name and a safe key segment |

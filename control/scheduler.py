@@ -80,7 +80,7 @@ def default_clock() -> datetime:
     accelerated week's harness, never a unit) is it moved on by the seconds
     that file holds, read at every call."""
     now = datetime.now()
-    path = os.environ.get(CLOCK_FILE_ENV)
+    path = os.environ.get(CLOCK_FILE_ENV, "")
     if path:
         try:
             now += timedelta(seconds=float(Path(path).read_text().strip() or 0.0))

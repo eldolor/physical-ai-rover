@@ -46,7 +46,7 @@ PUBLISH_S = 0.005
 
 
 def require_secret(x_app_secret: str = Header(default="")):
-    expected = os.environ.get("APP_SHARED_SECRET")
+    expected = os.environ.get("APP_SHARED_SECRET", "")
     if expected and x_app_secret != expected:
         raise HTTPException(status_code=401, detail="Missing or invalid x-app-secret header.")
 
@@ -64,7 +64,7 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
     body, board = build_fake_body(load_config(config_path))
     grid = body.world
     truth = MockWorld(grid)
-    shm_name = os.environ.get("SIM_BODY_SHM", DEFAULT_NAME)
+    shm_name = os.environ.get("SIM_BODY_SHM") or DEFAULT_NAME
     writer = StateWriter(shm_name, house=getattr(grid, "map_name", "") or "")
     gate = [Depends(require_secret)]
     stats = {"publishes": 0}

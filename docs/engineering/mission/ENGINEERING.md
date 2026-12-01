@@ -910,7 +910,12 @@ Every route is prefixed with `ROUTE_PREFIX` (empty by default). All but
 otherwise; compared in constant time, Y19 S1). CORS allows the origins in
 `config/robot.yaml`'s `server.allowed_origins` (`load_allowed_origins()`, the
 robot server's list; `["*"]` as shipped and when absent; a value that is not a
-non-empty list of origins is a `ValueError` at start; Y19 S3, 3.267).
+non-empty list of origins, an origin with spaces around it (it never matches a
+browser's `Origin`) or a `server:` that is not a mapping is a `ValueError` at
+start; Y19 S3, 3.267; 3.273). The robot server's `config/schema.py` refuses and
+accepts the same (`tests/test_config_parity.py`). Two parsers on purpose:
+`control/` importing `config/` would close a package cycle and add `config/`
+to the walks Lambda (3.273).
 
 | Method, path | Body | Success | Errors |
 |---|---|---|---|
@@ -1098,14 +1103,18 @@ cancelled_by)` (`stopped` -> `cancelled`/`stop`, `preempted` ->
 
 The `brain:` block of `config/robot.yaml`, read by
 `control/brain_config.py`. "Shipped" is the yaml value; "code" is
-`DEFAULTS` (what a config without the key gets).
+`DEFAULTS` (what a config without the key gets). Since 3.273 (Y3, D-6) the
+yaml block is full and equal to `DEFAULTS` except where
+`tests/test_config_parity.py` lists a difference by name with its reason
+(today only `tick_interval_s`); numbers compare by value, so 1200 and 1200.0
+are equal.
 
 | Key | Shipped | Code | Unit | Read by | Why |
 |---|---|---|---|---|---|
 | `robot_url` | `http://127.0.0.1:8000` | same | URL | `default_robot_factory` | the one-line brain relocation |
-| `world_url` | (unset) | `""` | URL | `default_world_factory` | empty = the URL of the robot actually built; diverges if the world moves behind SLAM |
+| `world_url` | `""` | `""` | URL | `default_world_factory` | empty = the URL of the robot actually built; diverges if the world moves behind SLAM |
 | `vision_url` | `""` | `""` | URL | start validation, `vision_fn_for` | required for `vision`/`tiered` |
-| `navigate_model_id`, `navigate_prompt_variant` | (unset) | `""` | -- | start | headless default; never guessed |
+| `navigate_model_id`, `navigate_prompt_variant` | `""` | `""` | -- | start | headless default; never guessed |
 | `mission_time_limit_s` | 1200 | 1200.0 | s | runner | 3.70 E4: set by the user 2026-10-12 (900 s of explore never finished `home_first_floor`); re-measured on the Rover. Ends `out_of_budget`; the step backstop is derived from it. 0 = no limit. A start request may override it |
 | `battery_floor_v` | 10.5 | 10.5 | V | runner | 3.70 E4: set by the user 2026-10-12 (3.5 V a cell, 3S) until a discharge curve is measured on the Rover. Under the fake board's 12.00 V. 0 = off |
 | `survey_time_limit_s` | 1800 | 1800.0 | s | brain_server | 3.70 S1: a survey's time limit, proposed as twice 3.45's 900 s. 0 = no limit |
@@ -1127,7 +1136,7 @@ The `brain:` block of `config/robot.yaml`, read by
 | `room_label_timeout_s` | 15 | 15.0 | s | brain_server | 3.70 S2: the `/room` call's HTTP timeout, held to half of `tick_timeout_s` at use (not refused at load, 3.56's reason) |
 | `room_label_max_calls` | 60 | 60 | calls | runner | 3.70 S2: asks per survey; `spacing`'s 9 sim surveys' median (29) x 2, rounded up to the most any of 100 ProcTHOR surveys asked (60). Each is a paid call on the car. Reaching it leaves the rest unlabelled. 0 = no cap. Published on the brain's `/health` (null for 0) so the phone states it before a survey (3.70 S5) |
 | `vision_max_calls` | 120 | 120 | paid calls | runner | 3.70: the user's call 2026-10-12, what the 120-step cap allowed before 3.70; `vision` only. Ends `out_of_budget`. 0 = no cap; a negative or fractional value is refused at load |
-| `stuck_after` | (unset) | 5 | refused FORWARDs | runner | an unlucky policy gets 1-2 refusals then turns; the first watched R1 run spent 19 on one jamb |
+| `stuck_after` | 5 | 5 | refused FORWARDs | runner | an unlucky policy gets 1-2 refusals then turns; the first watched R1 run spent 19 on one jamb |
 | `min_distance_cm` | 20.0 | 20.0 | cm | agent's brain-side pre-check | 20 matches `safety.min_distance_cm` (the same number since S5); 30 is one sim cell and vetoed ~half of legal moves with sensor noise on |
 | `request_timeout_s` | 10.0 | 10.0 | s | robot and world clients, allow-list check | |
 | `vision_timeout_s` | 20.0 | 20.0 | s | B3.2 per-call timeout | `load_brain_config()` refuses one that is not a finite number > 0, as it does `tick_timeout_s`, `request_timeout_s` and the two drill deadlines (3.76 N1: 0 timed out every call, or aborted every mission on its first tick); `arrival_confirm_timeout_s` must be finite too |
@@ -1139,7 +1148,7 @@ The `brain:` block of `config/robot.yaml`, read by
 | `schedule_dir` | recordings/schedules | recordings/schedules | -- | 3.163.B: `schedules.json` and `runs.jsonl`, local only (git-ignored, never uploaded) | `SCHEDULE_DIR` |
 | `schedule_find_policy`, `schedule_survey_policy` | tiered, explore | tiered, explore | -- | 3.163.B: the policy a scheduled find or survey runs | refused at load unless a policy |
 | `return_wait_s` | 30.0 | 30.0 | s | 3.156 D2: a return goal nav2 never takes is `skipped` | refused at load unless a finite number > 0 |
-| `watch_list` | (unset) | keys, wallet, phone, glasses, remote | names | 3.178: the inventory report's `watch` block (`MissionRunner(watch_list=...)`) | at most 8, refused at load otherwise (`_watch_list()` restates `brain.watch_list.normalise`'s rules: the walks Lambda ships no `brain/`); `[]` off; not passed to the car's perception until 3.178 B4-B6 |
+| `watch_list` | keys, wallet, phone, glasses, remote | same | names | 3.178: the inventory report's `watch` block (`MissionRunner(watch_list=...)`) | at most 8, refused at load otherwise (`_watch_list()` restates `brain.watch_list.normalise`'s rules: the walks Lambda ships no `brain/`); `[]` off; not passed to the car's perception until 3.178 B4-B6 |
 | `inventory_edge_gate` | False | false | -- | 3.204.B: the inventory leaves a detection whose range gate straddles a depth edge unplaced (`MissionRunner(inventory_edge_gate=...)`, `brain.inventory.EDGE_GAP_M`) | refused at load unless true or false; OFF: dev's ranging rule is the user's (2026-11-17), and only the user's word turns it on |
 | `recharge_resume` | False | false | -- | 3.156 D7a: a battery end charges at the dock and resumes | off until the Rover; `RECHARGE_RESUME=1` |
 | `resume_v` | 11.8 | 11.8 | V | 3.156 D7d: leave the charger | a placeholder until 3.137.E |
@@ -1157,15 +1166,15 @@ The `brain:` block of `config/robot.yaml`, read by
 | `drill_tick_timeout_s` | 3.0 | 3.0 | s | `tick_hang` drill | the hang lasts 3x this (`drills.OVERSHOOT`) |
 | `metrics_url`, `metrics_secret` | `""` | `""` | -- | `_ship_metrics` | empty disables shipping |
 | `allow_recording` | true | true | -- | brain_server (`record_walk` at start; the mounted recording routes, per request; `/health` `recording_allowed`, `records_streams`) | whether this brain stores recorded walks; env `ALLOW_RECORDING` (`1`, `true` or `yes`; anything else is false). The [recordings spec](../recordings/ENGINEERING.md) owns it |
-| `recording_dir`, `recording_backend`, `recording_bucket`, `recording_prefix` | `recordings`, (unset), (unset), (unset) | `recordings`, `local`, `""`, `recordings` | -- | `control/walk_store.py` `walk_store_from_config()` (built in `create_app`) | where recorded walks are kept; env `RECORDING_BACKEND` (lower-cased), `RECORDING_BUCKET`, `RECORDING_PREFIX` (none for `recording_dir`). The recordings spec's parameters |
-| `recording_proxy_url`, `recording_proxy_secret`, `recording_proxy_timeout_s` | (unset) | `""`, `""`, 10.0 | URL, --, s | brain_server (`_proxy_recording`) | a brain that stores no walks forwards `/recording/*` to a peer that does; env `RECORDING_PROXY_URL`, `RECORDING_PROXY_SECRET` (none for the timeout). The recordings spec's parameters |
+| `recording_dir`, `recording_backend`, `recording_bucket`, `recording_prefix` | `recordings`, `local`, `""`, `recordings` | `recordings`, `local`, `""`, `recordings` | -- | `control/walk_store.py` `walk_store_from_config()` (built in `create_app`) | where recorded walks are kept; env `RECORDING_BACKEND` (lower-cased), `RECORDING_BUCKET`, `RECORDING_PREFIX` (none for `recording_dir`). The recordings spec's parameters |
+| `recording_proxy_url`, `recording_proxy_secret`, `recording_proxy_timeout_s` | `""`, `""`, 10.0 | `""`, `""`, 10.0 | URL, --, s | brain_server (`_proxy_recording`) | a brain that stores no walks forwards `/recording/*` to a peer that does; env `RECORDING_PROXY_URL`, `RECORDING_PROXY_SECRET` (none for the timeout). The recordings spec's parameters |
 | `replay_timeout_s` | 60.0 | 60.0 | s | `control/admin_server.py` (a replay's `/navigate` call); no mission reads it | a replay's own deadline, not the mission's `vision_timeout_s`. The recordings spec's row |
 | `explore_ask` | false | false | -- | brain_server | 3.88 A: explore pauses at each goal choice for a person's pick; env `EXPLORE_ASK` (0/1/true/false). A start's `explore_ask` overrides it |
 | `explore_ask_timeout_s` | 60.0 | 60.0 | s | runner (`GoalAsk`) | 3.88 criterion 1: no pick in this long takes the rule's (`rule_timeout`). Must be > 0 |
 | `explore_choice_dir` | `recordings/explore-choices` | same | path | brain_server | 3.88 A: one `<mission id>.jsonl` a mission asked in; env `EXPLORE_CHOICE_DIR`. `recordings/` is git-ignored |
 | `intervention_dir` | `recordings/interventions` | same | path | brain_server | 3.99: `interventions.jsonl`, one line per mission end; env `INTERVENTION_DIR`. Local only, never uploaded; the suite points it at a temporary directory (`tests/conftest.py`) |
 | `inventory_dir` | `recordings/inventory` | same | path | `control/inventory_store.py`, `control/brain_server.py` | 3.46: the local file every mission's object inventory is written to when it ends (labels and map positions, no images); env `INVENTORY_DIR` overrides the yaml (`control/brain_config.py`; empty is unset). Also `s3://<inventory_bucket>/<inventory_prefix>/<robot>/` when `inventory_bucket` / `INVENTORY_BUCKET` is set; the perception spec describes the store. The what-I-saw directory defaults beside it (next row) |
-| `inventory_bucket`, `inventory_prefix` | (unset), `inventory` | `""`, `inventory` | name, key prefix | `control/inventory_store.py` `inventory_store_from_config()` | 3.46: with a bucket set every mission's inventory is also uploaded under `s3://<inventory_bucket>/<inventory_prefix>/<robot>/`; empty uploads nothing. Env `INVENTORY_BUCKET` wins when set at all: set but empty means no bucket (3.55), even over a bucket in the yaml. No env for the prefix. The [perception spec](../perception/ENGINEERING.md) ("Inventory") describes the store |
+| `inventory_bucket`, `inventory_prefix` | `""`, `inventory` | `""`, `inventory` | name, key prefix | `control/inventory_store.py` `inventory_store_from_config()` | 3.46: with a bucket set every mission's inventory is also uploaded under `s3://<inventory_bucket>/<inventory_prefix>/<robot>/`; empty uploads nothing. Env `INVENTORY_BUCKET` wins when set at all: set but empty means no bucket (3.55), even over a bucket in the yaml. No env for the prefix. The [perception spec](../perception/ENGINEERING.md) ("Inventory") describes the store |
 | `WHAT_I_SAW_DIR` (env; no yaml key) | `<inventory_dir's parent>/what-i-saw` (`recordings/what-i-saw`) | same | path | `control/brain_server.py` `_saw_store()` (made at first use, so an app that runs no mission starts no writer thread): the only reader (3.209.B) | 3.162: where each mission's what-it-saw report (`<dir>/<mission_id>/`) is kept: local only, the newest 50, `STORE_MAX_BYTES` 50 MB. The brain server's default follows `inventory_dir` (so `INVENTORY_DIR` moves both); `brain/what_i_saw.py` has no default of its own since 3.209.B: `ReportStore(directory)` needs its directory. `tests/test_what_i_saw.py` |
 
 The `tier_*` and `perception_*` keys are passed straight through to the

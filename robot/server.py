@@ -166,7 +166,7 @@ def require_secret(x_app_secret: str = Header(default="")):
     APP_SHARED_SECRET is unset, which is how local dev and the test suite
     run. Compared in constant time (Y19 S1), as bytes so a non-ASCII
     header is a 401 rather than compare_digest's TypeError."""
-    expected = os.environ.get("APP_SHARED_SECRET")
+    expected = os.environ.get("APP_SHARED_SECRET", "")
     if expected and not hmac.compare_digest(x_app_secret.encode(), expected.encode()):
         raise HTTPException(status_code=401, detail="Missing or invalid x-app-secret header.")
 
@@ -408,7 +408,7 @@ def battery_settings(config: dict, mode: str) -> dict:
     test can never power off the machine it runs on."""
     b = dict(config.get("battery") or {})
     steps = b.get("shutdown_steps") or []
-    raw = os.environ.get("BATTERY_SHUTDOWN_CMDS")
+    raw = os.environ.get("BATTERY_SHUTDOWN_CMDS", "")
     if raw:
         steps = json.loads(raw)
     steps = [(str(name), str(cmd)) for name, cmd in steps]
@@ -1221,7 +1221,7 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
         secret. This route can power off the robot through a public tunnel, so
         with no secret it answers only where nothing can power off (the stub:
         local dev and the suite)."""
-        expected = os.environ.get("APP_SHARED_SECRET")
+        expected = os.environ.get("APP_SHARED_SECRET", "")
         if expected:
             if not hmac.compare_digest(x_app_secret.encode(), expected.encode()):
                 raise HTTPException(status_code=401, detail="Missing or invalid x-app-secret header.")
@@ -3677,4 +3677,4 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
     return app
 
 
-app = create_app(os.environ.get("ROBOT_CONFIG_PATH"))
+app = create_app(os.environ.get("ROBOT_CONFIG_PATH") or None)     # "" is unset (3.273)

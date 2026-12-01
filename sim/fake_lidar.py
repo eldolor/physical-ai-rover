@@ -158,17 +158,24 @@ def open_pty(link: Optional[str]) -> tuple:
     return master, slave, path
 
 
+def parse_args(argv=None) -> argparse.Namespace:
+    """The command line, its defaults from the environment ("" is unset, 3.273)."""
+    from sim.body_state import DEFAULT_NAME
+    ap = argparse.ArgumentParser(description="The D500 lidar, faked on a pty (PLAN 3.42).")
+    ap.add_argument("--link", default=os.environ.get("ROBOT_LIDAR") or "/tmp/picar-lidar")
+    ap.add_argument("--shm", default=os.environ.get("SIM_BODY_SHM") or DEFAULT_NAME)
+    ap.add_argument("--drop", type=float, default=float(os.environ.get("SIM_LIDAR_DROP") or 0))
+    ap.add_argument("--corrupt", type=float,
+                    default=float(os.environ.get("SIM_LIDAR_CORRUPT") or 0))
+    ap.add_argument("--seed", type=int, default=0)
+    return ap.parse_args(argv)
+
+
 def main(argv=None) -> int:
-    from sim.body_state import DEFAULT_NAME, StateReader
+    from sim.body_state import StateReader
     from sim.maps import build_world
 
-    ap = argparse.ArgumentParser(description="The D500 lidar, faked on a pty (PLAN 3.42).")
-    ap.add_argument("--link", default=os.environ.get("ROBOT_LIDAR", "/tmp/picar-lidar"))
-    ap.add_argument("--shm", default=os.environ.get("SIM_BODY_SHM", DEFAULT_NAME))
-    ap.add_argument("--drop", type=float, default=float(os.environ.get("SIM_LIDAR_DROP", 0)))
-    ap.add_argument("--corrupt", type=float, default=float(os.environ.get("SIM_LIDAR_CORRUPT", 0)))
-    ap.add_argument("--seed", type=int, default=0)
-    args = ap.parse_args(argv)
+    args = parse_args(argv)
 
     master, _slave, path = open_pty(args.link)
     print(f"fake D500 on {path} -> {args.link}", flush=True)

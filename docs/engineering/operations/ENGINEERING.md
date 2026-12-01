@@ -116,11 +116,16 @@ page) on the robot server.
 
 ## Parameters and configuration
 
+Every variable the five Python packages read is listed, generated, in
+`docs/guides/ENV.md` (`tools/env_registry.py`, 3.273); this table keeps the
+deployment's. Set but empty is unset, except the variables `ENV.md` lists as
+exceptions (among them the two outbound secrets below).
+
 | Variable or constant | Default | Unit | Read in | Why |
 |---|---|---|---|---|
 | `APP_SHARED_SECRET` | unset (gate inert) | secret | every server's `require_secret()`; `robot/factory.py` and `world/factory.py` for the ROS bridge | Gates inbound calls. `run.sh` sets it to `LOCAL_SECRET` |
-| `ROBOT_SHARED_SECRET` | `APP_SHARED_SECRET` | secret | `control/brain_server.py` | The brain calling the robot. Same value locally |
-| `VISION_SHARED_SECRET` | `APP_SHARED_SECRET` | secret | `control/brain_server.py`, `control/admin_server.py` | The deployed vision service has its own secret; sending the local one would 401. `run.sh` sets it from `VISION_SECRET` |
+| `ROBOT_SHARED_SECRET` | `APP_SHARED_SECRET` | secret | `control/brain_server.py` | The brain calling the robot. Same value locally. Set but empty sends no secret (an exception to the empty-value rule, 3.273) |
+| `VISION_SHARED_SECRET` | `APP_SHARED_SECRET` | secret | `control/brain_server.py`, `control/admin_server.py` | The deployed vision service has its own secret; sending the local one would 401. `run.sh` sets it from `VISION_SECRET`, empty when there is none: the brain then sends no secret, never the local one (an exception to the empty-value rule, 3.273); the walks service's read treats empty as unset |
 | `WALKS_SHARED_SECRET` | empty | secret | `control/brain_server.py` (metrics fallback); `build.sh`'s printed deploy command | The walks and metrics secret. Reviewing walks is a separate privilege |
 | `METRICS_URL` / `METRICS_SECRET` | empty / empty | URL / secret | `control/brain_config.py` (overrides `brain.metrics_url` / `brain.metrics_secret`) | Empty disables shipping, so tests and laptops post nothing. `run.sh` points it at the vision URL with `WALKS_SECRET` |
 | `VISION_URL` | config `brain.vision_url` (empty) | URL | `control/brain_config.py`, `control/admin_server.py` | `run.sh` defaults it to a hard-coded literal: the distribution's address as it was when written, not read from the `SiteUrl` output (see Known gaps) |

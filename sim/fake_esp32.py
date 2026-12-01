@@ -155,7 +155,7 @@ class FakeEsp32:
                  module_type: Optional[int] = None):
         # Unnamed, the firmware is SIM_BOARD_FIRMWARE's (default "stock"), so
         # any suite that builds a board can be re-run over the fork (3.28).
-        firmware = firmware or os.environ.get("SIM_BOARD_FIRMWARE", "stock")
+        firmware = firmware or os.environ.get("SIM_BOARD_FIRMWARE") or "stock"
         if firmware not in FIRMWARES:
             raise ValueError(f"firmware must be one of {FIRMWARES}")
         self.body = body
@@ -182,7 +182,7 @@ class FakeEsp32:
         # the start-up race a ROS container that comes up first must ride
         # out. SIM_BOARD_SILENT_S sets it for a server run; 0 = streams at once.
         self.silent_until = time.monotonic() + float(
-            os.environ.get("SIM_BOARD_SILENT_S", "0") or 0)
+            os.environ.get("SIM_BOARD_SILENT_S") or 0)
         # What the board's encoders were at the frames it actually sent:
         # (left_m, right_m) of the body's wheels, for tests to judge against.
         self.sent_truth = []
@@ -201,7 +201,7 @@ class FakeEsp32:
         # changes only the running one), and the gimbal's two servos, which
         # are not the ESP32: a board reboot leaves them where they are.
         self.saved_module = int(module_type if module_type is not None
-                                else os.environ.get("SIM_BOARD_MODULE", "0") or 0)
+                                else os.environ.get("SIM_BOARD_MODULE") or 0)
         self.servo_pos = [float(SERVO_CENTRE), float(SERVO_CENTRE)]    # [pan, tilt]
         self.servo_goal = [SERVO_CENTRE, SERVO_CENTRE]
         self.gimbal_commands = []       # every gimbal command handled, for tests

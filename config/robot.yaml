@@ -161,10 +161,18 @@ server:
 # see PLAN-brain-relocation.md.
 brain:
   robot_url: http://127.0.0.1:8000
+  # The world service (pose, map; world/interface.py). Empty: the robot
+  # server at robot_url answers it, as it always has.
+  world_url: ""
 
   # Cloud vision service: the Phase S2b Python vision policy's /navigate
   # route, and the one call control/admin_server.py makes (walk replay).
   vision_url: ""
+  # Which model, and which /navigate prompt wording, a mission that names
+  # none asks for. Empty: no preference, the vision service's own default.
+  # Never guess a Bedrock model id here (CLAUDE.md section 6).
+  navigate_model_id: ""
+  navigate_prompt_variant: ""
 
   # policy: "tiered" (PLAN-onboard-perception.md 4.10, phase P2) -- YOLO +
   # CLIP run IN THE BRAIN PROCESS on every frame, for free, and the paid
@@ -518,6 +526,9 @@ brain:
   # user's (2026-11-17); only the user's word turns it on.
   inventory_edge_gate: false
   resume_v: 11.8
+  # 3.178: valuables noticed beside the target on every mission, reported in
+  # the inventory's `watch` block (at most 8; [] switches it off).
+  watch_list: [keys, wallet, phone, glasses, remote]
   mission_wall_limit_s: 14400.0
   charge_stall_s: 300.0
   # A `vision` mission's paid /navigate calls (one a step); reaching it ends
@@ -561,6 +572,9 @@ brain:
   # vetoes about half of the legal one-cell moves. See
   # control/mission_runner.py's DEFAULT_MIN_DISTANCE_CM for the full note.
   min_distance_cm: 20.0
+  # End a mission `blocked` after this many FORWARDs in a row refused by
+  # the safety layer (0 disables).
+  stuck_after: 5
   request_timeout_s: 10.0
 
   # Failsafe B3.2 -- the AWS link. A vision call that hangs or errors this
@@ -636,12 +650,26 @@ brain:
   # again. Written relative to the repo root; .gitignore'd.
   allow_recording: true
   recording_dir: recordings
+  # Where walks are kept: "local" (recording_dir) or "s3" (recording_bucket
+  # under recording_prefix). The bucket is per deployment, so it arrives as
+  # RECORDING_BUCKET; empty here.
+  recording_backend: local
+  recording_bucket: ""
+  recording_prefix: recordings
+  # A brain that cannot record forwards a frame to this peer brain (empty:
+  # refuse with 403). The secret is that peer's own, so it arrives as
+  # RECORDING_PROXY_SECRET: never write one here.
+  recording_proxy_url: ""
+  recording_proxy_secret: ""
+  recording_proxy_timeout_s: 10.0
 
   # 3.46: every mission's object inventory (labels and map positions, no
   # images) is written under inventory_dir, and uploaded to the private
   # recordings bucket when INVENTORY_BUCKET is set in the environment --
   # service/tunnel/run.sh sets it (decided by the user 2026-10-07).
   inventory_dir: recordings/inventory
+  # Empty: local only. The bucket is per deployment (INVENTORY_BUCKET).
+  inventory_bucket: ""
   inventory_prefix: inventory
   drill_vision_timeout_s: 2.0 # shortened so a demo takes seconds, not a minute
   drill_tick_timeout_s: 3.0

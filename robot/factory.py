@@ -341,8 +341,8 @@ def _backend(config) -> RobotInterface:
             # starts them; tests/conftest.py's `sim_programs` does in tests.
             # track_scrub 1.0 whatever the setting: the sim body does not
             # scrub, so the car's correction would make it turn wrong (3.35).
-            body_url = os.environ.get("SIM_BODY_URL")
-            sensors_url = os.environ.get("SIM_SENSORS_URL")
+            body_url = os.environ.get("SIM_BODY_URL", "")
+            sensors_url = os.environ.get("SIM_SENSORS_URL", "")
             if not (body_url and sensors_url):
                 raise ValueError(
                     "SIM_MOTOR_BOARD=fake runs the simulated body as separate programs "
@@ -423,7 +423,7 @@ class PlainSimHouseSwapper:
         before taking any lock."""
         from sim.maps import build_movers, build_world
         grid = build_world(name)
-        movers = os.environ.get("SIM_MOVERS")
+        movers = os.environ.get("SIM_MOVERS", "")
         if movers:
             for mover in build_movers(name, movers):
                 grid.add_mover(mover)

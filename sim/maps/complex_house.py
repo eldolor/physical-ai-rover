@@ -297,12 +297,14 @@ def build_complex_hazards_world() -> GridWorld:
         heading=START_HEADING,
         object_heights=LOW_HEIGHTS_M,
     )
-    recall, fp = os.environ.get("SIM_HAZARD_RECALL"), os.environ.get("SIM_HAZARD_FP")
+    # "" is unset (3.273), as everywhere else; it raised in float().
+    recall = os.environ.get("SIM_HAZARD_RECALL") or None
+    fp = os.environ.get("SIM_HAZARD_FP") or None
     if recall is not None or fp is not None:
         world.low_detector = LowObjectDetector(
             recall=float(recall if recall is not None else 0.8),
             false_positive=float(fp if fp is not None else 0.05),
-            seed=int(os.environ.get("SIM_HAZARD_SEED", "0")))
+            seed=int(os.environ.get("SIM_HAZARD_SEED") or "0"))
     return world
 
 

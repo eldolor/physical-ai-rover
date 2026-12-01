@@ -237,7 +237,8 @@ def test_d_the_factories_have_no_fallbacks_of_their_own():
 def test_d_the_robot_side_tick_default_is_the_brains():
     """The one brain key the robot server reads keeps a second definition,
     pinned here, because the robot server may not import control/
-    (tests/test_offline_mode.py criterion 1). Y3 owns making it one."""
+    (tests/test_offline_mode.py criterion 1). Y3 (3.273) kept it two:
+    tests/test_config_parity.py has the reason and pins the yaml's too."""
     from control.brain_config import DEFAULTS
 
     assert schema.BRAIN_TICK_TIMEOUT_S == DEFAULTS["tick_timeout_s"]

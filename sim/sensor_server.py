@@ -33,7 +33,7 @@ from sim.body_state import DEFAULT_NAME, StateReader
 
 
 def require_secret(x_app_secret: str = Header(default="")):
-    expected = os.environ.get("APP_SHARED_SECRET")
+    expected = os.environ.get("APP_SHARED_SECRET", "")
     if expected and x_app_secret != expected:
         raise HTTPException(status_code=401, detail="Missing or invalid x-app-secret header.")
 
@@ -43,7 +43,7 @@ def create_app() -> FastAPI:
     from robot.factory import _sim_drop_mode
     from sim.mock_robot import MockRobot
 
-    reader = StateReader(os.environ.get("SIM_BODY_SHM", DEFAULT_NAME))
+    reader = StateReader(os.environ.get("SIM_BODY_SHM") or DEFAULT_NAME)
     lock = threading.Lock()          # one replica per worker; casts are serialised within it
     replica = {"house": None, "body": None}
     gate = [Depends(require_secret)]

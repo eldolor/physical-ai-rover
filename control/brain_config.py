@@ -542,13 +542,19 @@ def load_allowed_origins(config_path=None) -> list:
     path = Path(config_path) if config_path else _DEFAULT_CONFIG
     with open(path) as f:
         config = yaml.safe_load(f) or {}
-    origins = (config.get("server") or {}).get("allowed_origins", ["*"])
+    server = config.get("server") or {}
+    if not isinstance(server, dict):
+        raise ValueError(f"server must be a mapping of keys, got {server!r}")
+    origins = server.get("allowed_origins", ["*"])
     # A bare string would be read a character at a time by the middleware's
-    # `in` check, and an empty list would refuse the twin itself.
+    # `in` check, and an empty list would refuse the twin itself. An origin
+    # with whitespace around it never equals a browser's Origin header, so
+    # CORS would quietly refuse the twin: refused by name (3.273), as
+    # config/schema.py refuses it for the robot server.
     if (not isinstance(origins, list) or not origins
-            or not all(isinstance(o, str) and o.strip() for o in origins)):
+            or not all(isinstance(o, str) and o.strip() and o == o.strip() for o in origins)):
         raise ValueError(f"server.allowed_origins must be a non-empty list of origins, "
-                         f"got {origins!r}")
+                         f"none blank or with spaces around it, got {origins!r}")
     return origins
 
 
@@ -565,8 +571,7 @@ def load_brain_config(config_path=None) -> dict:
         raise ValueError(f"Unknown keys in config brain block: {sorted(unknown)}")
     merged = {**DEFAULTS, **brain}
 
-    # ROBOT_URL / VISION_URL override the yaml, the same way ALLOWED_ORIGINS
-    # overrides robot/server.py's config -- a deployed image stays generic
+    # ROBOT_URL / VISION_URL override the yaml -- a deployed image stays generic
     # (one ECR image, per-environment values from ECS task env vars) instead
     # of needing a config/robot.yaml baked per deployment target. Unset by
     # default, so local dev and the test suite are unaffected.
