@@ -87,8 +87,11 @@ URL = _Kind("a non-empty string", lambda v: isinstance(v, str) and bool(v.strip(
 NULL = _Kind("empty", lambda v: v is None)
 ANY = _Kind("anything", lambda v: True)
 LIST = _Kind("a list", lambda v: isinstance(v, list))
-TEXTS = _Kind("a list of strings",
-              lambda v: isinstance(v, (list, tuple)) and all(isinstance(s, str) for s in v))
+# Y19 (3.267): the brain refuses the same (control/brain_config.load_allowed_origins):
+# a bare string is read a character at a time, an empty list refuses the twin.
+ORIGINS = _Kind("a non-empty list of non-blank origins",
+                lambda v: isinstance(v, (list, tuple)) and bool(v)
+                and all(isinstance(s, str) and s.strip() for s in v))
 
 
 # --- the typed blocks (their defaults are the only ones) -----------------------
@@ -124,7 +127,7 @@ _TYPED_KINDS = {
                    "sensor_to_bumper_cm": NUMBER, "lidar_self_box_cm": ANY | NULL},
     DriveConfig: {"mode": TEXT, "bridge_url": URL},
     WorldConfig: {"mode": TEXT, "bridge_url": URL | NULL},
-    ServerConfig: {"allowed_origins": TEXTS},
+    ServerConfig: {"allowed_origins": ORIGINS},
 }
 
 # --- the blocks still read as dicts: names and types only ----------------------

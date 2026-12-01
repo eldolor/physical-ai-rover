@@ -317,3 +317,18 @@ def test_review_config_is_a_regular_package():
     import config
 
     assert config.__file__ is not None and config.__file__.endswith("__init__.py")
+
+
+@pytest.mark.parametrize("origins", [[], [""], ["  "], "*", [1]])
+def test_allowed_origins_are_refused_as_the_brain_refuses_them(origins, tmp_path):
+    """Y19 (3.267): both servers read `server.allowed_origins`; both refuse the
+    same values, so a yaml one accepts cannot fail the other at start."""
+    from control.brain_config import load_allowed_origins
+
+    data = _shipped()
+    data["server"]["allowed_origins"] = origins
+    path = _write(tmp_path, data)
+    with pytest.raises(schema.ConfigError, match="server.allowed_origins"):
+        schema.load(path)
+    with pytest.raises(ValueError):
+        load_allowed_origins(path)
