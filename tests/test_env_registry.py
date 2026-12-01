@@ -229,3 +229,66 @@ def test_b_every_yaml_twin_is_a_key_the_config_knows():
     bad = [(name, twin) for name, (_, twins) in reg.ROWS.items() if twins != reg.NO_YAML_TWIN
            for twin in (t.strip() for t in twins.split(",")) if not known(twin)]
     assert bad == []
+
+
+# --- review findings (3.273's /code-review) --------------------------------------
+@pytest.mark.parametrize("src, ok", [
+    ('os.environ.get("N", "0").strip() == "1"', True),       # after the chain
+    ('"fake" == os.environ.get("N")', True),                 # the read on the right
+    ('"1" != os.environ.get("N", "1")', False),
+    ('os.environ.get("N").strip() == "1"', False),           # fails when unset
+])
+def test_review_comparisons_after_a_chain_and_on_the_right(src, ok):
+    test_c_the_shapes(src, ok)
+
+
+def _scan_src(tmp_path, src):
+    pkg = tmp_path / "sim"
+    pkg.mkdir(exist_ok=True)
+    (pkg / "m.py").write_text(textwrap.dedent(src))
+    return reg.scan_file(pkg / "m.py", tmp_path)[0]
+
+
+def test_review_a_subscript_is_guarded_only_inside_its_test(tmp_path):
+    reads = _scan_src(tmp_path, '''
+        import os
+        def unguarded():
+            x = os.environ.get("A", "")
+            return os.environ["A"]
+        def guarded():
+            if os.environ.get("B"):
+                return os.environ["B"]
+            return "B" in os.environ and 1
+        def guarded_in():
+            if "C" in os.environ:
+                return os.environ["C"]
+        def wrong_branch():
+            if os.environ.get("D"):
+                pass
+            else:
+                return os.environ["D"]
+    ''')
+    subs = {r.name: r.conforms for r in reads if r.kind == "subscript"}
+    assert subs == {"A": False, "B": True, "C": True, "D": False}
+
+
+def test_review_a_loop_variable_shadows_a_module_constant(tmp_path):
+    reads = _scan_src(tmp_path, '''
+        import os
+        ENV = "FOO"
+        def f():
+            for ENV in ("BAR", "BAZ"):
+                os.environ.get(ENV, "")
+        def g():
+            return os.environ.get(ENV) or 1
+    ''')
+    assert sorted((r.func, r.name) for r in reads) == [("f", "BAR"), ("f", "BAZ"), ("g", "FOO")]
+
+
+def test_review_setdefault_and_pop_are_not_reads(tmp_path):
+    reads = _scan_src(tmp_path, '''
+        import os
+        os.environ.setdefault("SIM_MAP", "starter_house")
+        os.environ.pop("SIM_MAP", None)
+    ''')
+    assert reads == []

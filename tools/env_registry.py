@@ -35,10 +35,10 @@ read conforms by its shape (`classify()`):
 * a comparison with constants whose answer is the same for "" as for the
   default (`os.environ.get(N) == "fake"`).
 
-A subscript `os.environ[N]` conforms when the same function also reads N
-another way (its guard). Any other shape, and every `N in os.environ`, is a
-departure from the rule; the check fails on one whose variable is not in
-EXCEPTIONS.
+A subscript `os.environ[N]` conforms when it sits in the body of an `if`
+(or `while`, or a conditional expression) whose test reads N: its guard.
+Any other shape, and every `N in os.environ`, is a departure from the rule;
+the check fails on one whose variable is not in EXCEPTIONS.
 """
 
 from __future__ import annotations
@@ -162,15 +162,14 @@ def _literals(expr, scope, containers) -> set:
 def _names_of(arg, node, scope, strings, containers) -> list[str]:
     """The variable name(s) a read's argument stands for; [] if unresolved.
 
-    A literal; a module-level string constant; a loop variable (the literals
-    of the loop's iterable); or a parameter of the function holding the read
-    (the literals passed for it where that function is called in `scope`)."""
+    A literal; a loop variable (the literals of the loop's iterable); a
+    parameter of the function holding the read (the literals passed for it
+    where that function is called in `scope`); else a module-level string
+    constant. A loop variable or parameter shadows a constant of its name."""
     if isinstance(arg, ast.Constant) and isinstance(arg.value, str):
         return [arg.value]
     if not isinstance(arg, ast.Name):
         return []
-    if arg.id in strings:
-        return [strings[arg.id]]
     up = getattr(node, "_parent", None)
     while up is not None:
         loops = [up] if isinstance(up, ast.For) else \
@@ -190,9 +189,9 @@ def _names_of(arg, node, scope, strings, containers) -> list[str]:
                             and call.func.id == fname and len(call.args) > at:
                         found |= _literals(call.args[at], scope, containers)
                 return sorted(found)
-            return []
+            break                          # not bound here: a module constant, or nothing
         up = getattr(up, "_parent", None)
-    return []
+    return [strings[arg.id]] if arg.id in strings else []
 
 
 def _truth_context(node) -> bool:
@@ -221,6 +220,42 @@ def _apply(value, chain):
     return value
 
 
+def _classify_compare(node, parent, default, chain) -> tuple[bool, str]:
+    """A read compared with constants: conforms when the answer is the same
+    for "" as for unset (the default, or None), after any str-method chain."""
+    if parent.left is node:
+        ops, others = parent.ops, parent.comparators
+    elif len(parent.ops) == 1 and isinstance(parent.ops[0], (ast.Eq, ast.NotEq)):
+        ops, others = parent.ops, [parent.left]        # `"fake" == os.environ.get(N)`
+    else:
+        return False, "a comparison this check cannot read"
+    if not all(isinstance(op, (ast.Eq, ast.NotEq, ast.In, ast.NotIn)) for op in ops):
+        return False, "a comparison this check cannot read"
+    try:
+        unset = None if default is None else _const(default)
+        rights = [_const(c) for c in others]
+    except ValueError:
+        return False, "a comparison with a non-constant"
+    if chain and unset is None:
+        return False, f"a chained .{'().'.join(chain)}() that fails when unset"
+
+    def answer(v):
+        out = True
+        for op, right in zip(ops, rights):
+            if isinstance(op, (ast.In, ast.NotIn)) and not isinstance(right, tuple):
+                raise ValueError("a substring test")
+            hit = {ast.Eq: lambda: v == right, ast.NotEq: lambda: v != right,
+                   ast.In: lambda: v in right, ast.NotIn: lambda: v not in right}[type(op)]()
+            out = out and hit
+        return out
+    try:
+        if answer(_apply("", chain)) == answer(_apply(unset, chain)):
+            return True, "comparison with constants, same answer for \"\" and unset"
+    except (ValueError, TypeError, AttributeError):
+        return False, "a comparison this check cannot read"
+    return False, "a comparison whose answer differs for \"\" and unset"
+
+
 def classify(call) -> tuple[bool, str]:
     """Whether a get/getenv read obeys the empty-value rule, by its shape."""
     default = call.args[1] if len(call.args) > 1 else None
@@ -236,41 +271,43 @@ def classify(call) -> tuple[bool, str]:
             node = grand
             continue
         break
+    parent = getattr(node, "_parent", None)
+    if isinstance(parent, ast.Compare):
+        return _classify_compare(node, parent, default, chain)
     if chain:
         return False, f"a chained .{'().'.join(chain)}() without a \"\" default"
-    parent = getattr(node, "_parent", None)
     if default is None or (isinstance(default, ast.Constant) and default.value is None):
         if isinstance(parent, ast.BoolOp) and isinstance(parent.op, ast.Or) \
                 and parent.values[-1] is not node:
             return True, "`or` fallback"
         if _truth_context(node):
             return True, "truth test"
-    if isinstance(parent, ast.Compare) and parent.left is node \
-            and all(isinstance(op, (ast.Eq, ast.NotEq, ast.In, ast.NotIn)) for op in parent.ops):
-        try:
-            unset = None if default is None else _const(default)
-            rights = [_const(c) for c in parent.comparators]
-        except ValueError:
-            return False, "a comparison with a non-constant"
-
-        def answer(v):
-            out = True
-            for op, right in zip(parent.ops, rights):
-                if isinstance(op, (ast.In, ast.NotIn)) and not isinstance(right, tuple):
-                    raise ValueError
-                hit = {ast.Eq: lambda: v == right, ast.NotEq: lambda: v != right,
-                       ast.In: lambda: v in right, ast.NotIn: lambda: v not in right}[type(op)]()
-                out = out and hit
-            return out
-        try:
-            if answer("") == answer(unset):
-                return True, "comparison with constants, same answer for \"\" and unset"
-        except (ValueError, TypeError):
-            pass
-        return False, "a comparison whose answer differs for \"\" and unset"
     if default is not None:
         return False, f"a non-empty default ({ast.unparse(default)})"
     return False, f"the bare value used as {type(parent).__name__}"
+
+
+def _guarded(sub, name, strings, containers) -> bool:
+    """Whether a subscript `os.environ[name]` sits in the body of an `if`,
+    `while` or conditional expression whose test reads `name` (a get or an
+    `in`), so that it cannot raise KeyError when the variable is unset."""
+    child, up = sub, getattr(sub, "_parent", None)
+    while up is not None:
+        body = up.body if isinstance(getattr(up, "body", None), list) else [getattr(up, "body", None)]
+        if isinstance(up, (ast.If, ast.While, ast.IfExp)) and child in body:
+            scope = _scope(up)
+            for n in ast.walk(up.test):
+                arg = None
+                if isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute) \
+                        and n.func.attr == "get" and _is_environ(n.func.value) and n.args:
+                    arg = n.args[0]
+                elif isinstance(n, ast.Compare) and len(n.ops) == 1 \
+                        and isinstance(n.ops[0], ast.In) and _is_environ(n.comparators[0]):
+                    arg = n.left
+                if arg is not None and name in _names_of(arg, n, scope, strings, containers):
+                    return True
+        child, up = up, getattr(up, "_parent", None)
+    return False
 
 
 def scan_file(path: Path, root: Path = ROOT) -> tuple[list[Read], list[str]]:
@@ -279,7 +316,7 @@ def scan_file(path: Path, root: Path = ROOT) -> tuple[list[Read], list[str]]:
     _parents(tree)
     strings, containers = _module_constants(tree)
     rel = path.relative_to(root).as_posix()
-    reads, unresolved, subscripts = [], [], []
+    reads, unresolved, subscripts, subnodes = [], [], [], []
     for node in ast.walk(tree):
         kind = arg = None
         if isinstance(node, ast.Call):
@@ -287,7 +324,7 @@ def scan_file(path: Path, root: Path = ROOT) -> tuple[list[Read], list[str]]:
             if isinstance(f, ast.Attribute) and f.attr == "getenv" \
                     and isinstance(f.value, ast.Name) and f.value.id == "os":
                 kind = "getenv"
-            elif isinstance(f, ast.Attribute) and f.attr in ("get", "pop", "setdefault") \
+            elif isinstance(f, ast.Attribute) and f.attr == "get" \
                     and _is_environ(f.value):
                 kind = "get"
             if kind:
@@ -315,9 +352,10 @@ def scan_file(path: Path, root: Path = ROOT) -> tuple[list[Read], list[str]]:
         for name in names:
             read = Read(name, rel, node.lineno, _scope_name(scope), kind, bool(ok), shape)
             (subscripts if ok is None else reads).append((read, scope))
-    guarded = {(r.name, id(s)) for r, s in reads}
-    for r, s in subscripts:
-        ok = (r.name, id(s)) in guarded
+            if ok is None:
+                subnodes.append(node)
+    for (r, s), sub in zip(subscripts, subnodes):
+        ok = _guarded(sub, r.name, strings, containers)
         reads.append((Read(r.name, r.path, r.line, r.func, r.kind, ok,
                            "subscript under a guard" if ok else "a subscript with no guard"), s))
     return [r for r, _ in reads], unresolved

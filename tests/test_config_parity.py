@@ -156,3 +156,13 @@ def test_y2_4_no_stale_allowed_origins_comment():
     """Nothing reads ALLOWED_ORIGINS; the comment that said it overrides the
     robot server's config is gone."""
     assert "ALLOWED_ORIGINS" not in (ROOT / "control" / "brain_config.py").read_text()
+
+
+@pytest.mark.parametrize("text", ["- server\n", "just a string\n"])
+def test_y2_4_a_non_mapping_file_is_a_value_error(text, tmp_path):
+    """Review (3.273): a file whose top level is not a mapping."""
+    from control.brain_config import load_allowed_origins
+    path = tmp_path / "robot.yaml"
+    path.write_text(text)
+    with pytest.raises(ValueError, match="mapping"):
+        load_allowed_origins(path)

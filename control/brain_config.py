@@ -542,6 +542,8 @@ def load_allowed_origins(config_path=None) -> list:
     path = Path(config_path) if config_path else _DEFAULT_CONFIG
     with open(path) as f:
         config = yaml.safe_load(f) or {}
+    if not isinstance(config, dict):
+        raise ValueError(f"{path}: the config must be a mapping of blocks, got {config!r}")
     server = config.get("server") or {}
     if not isinstance(server, dict):
         raise ValueError(f"server must be a mapping of keys, got {server!r}")
