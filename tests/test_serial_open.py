@@ -20,7 +20,7 @@ import tty
 
 import pytest
 
-import robot.hardware_robot as hw
+import robot.serial_port as hw   # open_serial moved here, 3.266
 from robot.hardware_robot import HardwareRobot, open_serial
 from robot.lidar_ld19 import BAUD as LIDAR_BAUD, Ld19Lidar
 from sim.fake_esp32 import FakeEsp32
