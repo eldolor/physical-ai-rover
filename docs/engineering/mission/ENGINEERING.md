@@ -907,7 +907,10 @@ not in `/health` (M5) and nothing reads it but the twin.
 
 Every route is prefixed with `ROUTE_PREFIX` (empty by default). All but
 `/health` require `x-app-secret` when `APP_SHARED_SECRET` is set (401
-otherwise). CORS allows any origin.
+otherwise; compared in constant time, Y19 S1). CORS allows the origins in
+`config/robot.yaml`'s `server.allowed_origins` (`load_allowed_origins()`, the
+robot server's list; `["*"]` as shipped and when absent; a value that is not a
+non-empty list of origins is a `ValueError` at start; Y19 S3, 3.267).
 
 | Method, path | Body | Success | Errors |
 |---|---|---|---|

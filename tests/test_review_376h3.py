@@ -178,6 +178,7 @@ def _run_secrets_block(tmp_path, secrets_text):
     home = tmp_path / "home"
     home.mkdir()
     (home / ".vision-picar-local-secrets").write_text(secrets_text)
+    (home / ".vision-picar-local-secrets").chmod(0o600)   # Y19 S5: a real one must be
     script = "set -euo pipefail\n" + block + "\necho \"APP=$APP_SHARED_SECRET VIS=$VISION_SHARED_SECRET\"\n"
     return subprocess.run(["bash", "-c", script], capture_output=True, text=True,
                           env={"HOME": str(home), "PATH": "/usr/bin:/bin"})

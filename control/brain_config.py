@@ -532,6 +532,26 @@ def tier_tree_config(value, local_no_below: float, tier_search: str = "cloud") -
     return tree
 
 
+def load_allowed_origins(config_path=None) -> list:
+    """The CORS origins the brain answers (Y19 S3): the yaml's
+    `server.allowed_origins`, the SAME list robot/server.py reads, because
+    both servers are called by the same twin. Outside the `brain:` block on
+    purpose, so that block's strict key check is unchanged. Absent means
+    `["*"]`, the brain's behaviour before Y19; require_secret() is the
+    access control, CORS only keeps other sites' pages out."""
+    path = Path(config_path) if config_path else _DEFAULT_CONFIG
+    with open(path) as f:
+        config = yaml.safe_load(f) or {}
+    origins = (config.get("server") or {}).get("allowed_origins", ["*"])
+    # A bare string would be read a character at a time by the middleware's
+    # `in` check, and an empty list would refuse the twin itself.
+    if (not isinstance(origins, list) or not origins
+            or not all(isinstance(o, str) and o.strip() for o in origins)):
+        raise ValueError(f"server.allowed_origins must be a non-empty list of origins, "
+                         f"got {origins!r}")
+    return origins
+
+
 def load_brain_config(config_path=None) -> dict:
     path = Path(config_path) if config_path else _DEFAULT_CONFIG
     with open(path) as f:

@@ -31,7 +31,7 @@ commit as the code.
 | `control/brain_server.py` | Mounts the same write routes locally, with `allow_recording` read per request and `_proxy_recording()` forwarding `/recording/*` to `recording_proxy_url`. `/health` publishes `recording_allowed`. |
 | `service/lambda/walks_handler.py` | `Mangum(create_app(...))`, built at module level, then `_assert_configured()`. With `RECORDING_BACKEND=s3` and no `RECORDING_BUCKET`, the import fails first inside `create_app()`: `walk_store_from_config()` constructs `S3WalkStore("")`, which raises `WalkStoreError: S3WalkStore needs a bucket name.`, so `_assert_configured()`'s own `RuntimeError` never runs (checked 2026-10-02 by a dry import with `mangum` stubbed). Either way the function refuses to start. With `RECORDING_BACKEND` unset it starts on the `local` backend and writes to its ephemeral disk (Known gaps). The template sets `s3`. |
 | `cloudformation/recordings-s3.yaml` | The bucket and its `RecordingsAccessPolicy`. Exports `<stack>-BucketName`, `-BucketArn`, `-AccessPolicyArn`. |
-| `cloudformation/serverless.yaml` | `WalksFunction`, `WalksRole` (the imported access policy plus `bedrock:InvokeModel`), routes `ANY /recording/{proxy+}`, `GET /stats`, `ANY /metrics/{proxy+}` |
+| `cloudformation/serverless.yaml` | `WalksFunction`, `WalksRole` (the imported access policy plus `bedrock:InvokeModel` on the inference-profile and foundation-model ARNs, as `VisionRole`; Y19 S4), routes `ANY /recording/{proxy+}`, `GET /stats`, `ANY /metrics/{proxy+}` |
 
 Readers owned by other domains: `control/perception_eval.py`
 (perception), `sim/replay_robot.py` (playback as a robot),

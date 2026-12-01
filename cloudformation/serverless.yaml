@@ -163,11 +163,17 @@ Resources:
             Statement:
               - Effect: Allow
                 Action: [bedrock:InvokeModel]
-                # Inference profiles are cross-region by construction, so the
+                # Y19 S4: scoped by resource TYPE, not by region. Inference
+                # profiles are cross-region by construction, so the
                 # foundation-model ARNs they route to are not all in this
-                # region -- scoping this to the local region would break the
-                # profile the navigate route uses.
-                Resource: "*"
+                # region; a global.* profile routes to a foundation-model ARN
+                # with an EMPTY region, which `*` matches; and vision_core's
+                # MODEL_REGIONS pins Fable's client to us-east-1, so its
+                # profile ARN is in another region than the stack. Scoping
+                # the region would break those calls.
+                Resource:
+                  - !Sub "arn:${AWS::Partition}:bedrock:*:${AWS::AccountId}:inference-profile/*"
+                  - !Sub "arn:${AWS::Partition}:bedrock:*::foundation-model/*"
 
   WalksRole:
     Type: AWS::IAM::Role
@@ -185,8 +191,13 @@ Resources:
           PolicyDocument:
             Version: "2012-10-17"
             Statement:
-              # control/walk_eval.py's judge and collision tiers.
-              - {Effect: Allow, Action: [bedrock:InvokeModel], Resource: "*"}
+              # control/walk_eval.py's judge and collision tiers. Scoped
+              # like VisionRole's (Y19 S4), for the same cross-region reasons.
+              - Effect: Allow
+                Action: [bedrock:InvokeModel]
+                Resource:
+                  - !Sub "arn:${AWS::Partition}:bedrock:*:${AWS::AccountId}:inference-profile/*"
+                  - !Sub "arn:${AWS::Partition}:bedrock:*::foundation-model/*"
 
   VisionFunction:
     Type: AWS::Lambda::Function
