@@ -204,6 +204,7 @@ with `git push origin --delete <branch>`; report the list deleted.
   Also `plan/3.257-board-http-setpoint-record` (landed as `698fbcee`, 20:06 UTC).
   Also `plan/3.262-load-flakes-five` (landed as `27a5d1de`, 21:46 UTC).
   Also `plan/3.260-d-wall-clamps` and `plan/3.260-d-wall-clamps-r` (landed as `acebf3ba`, 22:16 UTC).
+  Also `plan/3.260-e-drop-stall-setaside` and `plan/3.260-e-drop-stall-setaside-r` (landed as `4c3af72b`, 2026-12-01 14:09 UTC).
 * **Rescue landed (`fc0c7670`, 19:31 UTC): delete these now too:**
   `plan/3.146-ros-death-stop`, `plan/3.226-twin-live-telemetry`,
   `plan/3.80-tiered-identity` (D9.json kept), `docs/3.207-f-env` (3 rows checked).
@@ -235,3 +236,16 @@ image tag). Bars (written before): `floor_band` stretches <= 5 s, L1 met, covera
 Can share one image build with D-9 (both are 3.260); run them one after the other, never
 together. Record met or FAILED in the section file, push on the gate, report to the cloud
 orchestrator.
+
+### D-11: 3.260.E -- E5, 3.249.C's S5 re-run live with the drop-edge set-aside turned ON (needs Docker and the ROS image; no Rover)
+
+3.260.E landed OFF on `dev` `4c3af72b` (E3 FAILED in process; the orchestrator's
+call). E5 decides whether it could ship on. From a checkout of current `dev`,
+claim 3.260.E's E5 (or 3.260.E if the row holds it) and follow E5's run-book in
+`docs/plans/ros-alignment/3.260-nav2-cancel-on-drop.md`: it turns the rule on in a
+throwaway worktree with a `sed`, never committed. Bars (written before): 0 goals
+sent within `RETRY_RADIUS_M` of a place after its `edge_set_aside`; S5's own bars;
+known map cells >= 90% of 3.249.C's 10,285. Same image as D-9/D-10; run after them,
+one at a time, under the EXCLUSIVE desktop lock, and after the 3.136.C board run
+frees it. Record met or FAILED in the section file, push on the gate, report to the
+cloud orchestrator. Low priority: behind the desktop's own queue.
