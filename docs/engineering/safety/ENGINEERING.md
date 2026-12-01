@@ -18,7 +18,8 @@ changes it.
 
 | Where | What |
 |---|---|
-| `robot/safety.py` | `SafetyController`: every clearance judgement, the wheel-command vet, the guarded-verb runner and the settle pass. `path_zone_indices()` and `scan_points_cm()` are module functions. `SafetyViolation` is the veto exception |
+| `robot/safety.py` | `SafetyController`: every clearance judgement, the wheel-command vet, the guarded-verb runner and the settle pass. `path_zone_indices()` is a module function. `SafetyViolation`, `scan_points_cm()`, `verb_speed_m_s()`, `LIDAR_X_M` and `VERB_FULL_SPEED_M_S` are defined in `robot/motion.py` (3.270 / Y6) and re-exported here (one object, not a copy): brain/ and control/ import them from `robot.motion`, and only `brain/agent.py` names `robot.safety` for `SafetyController` (D-7) |
+| `robot/motion.py` | The safety layer's shared vocabulary (3.270 / Y6): the veto exception, the scan-to-body-frame conversion, a verb's speed in m/s, and the two numbers those need |
 | `robot/interface.py` | The rank table `DRIVER_PRIORITY`, `driver_priority()` (unknown names rank as manual), `Preempted`, and `carry_out_verb()`, the loop `run_verb()` supplies a limit to |
 | `robot/server.py`, inside `create_app()` | `authority_holder()`, `arbitrate()`, `refuse()`, `goal_in_progress()`, `ros_up()`, `watchdog_loop()`, `wheel_loop()`, and the `motion_lock` that serialises everything that moves the robot. Under ROS drive, a second `SafetyController` (`fallback_safety`) runs over the wrapped body |
 | `robot/battery_ladder.py` | 3.137: `BatteryLadder`, the battery ladder's rules (pure, no I/O): two distinct samples per level, the read at rest, Reserve's timer |

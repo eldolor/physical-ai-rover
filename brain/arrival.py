@@ -41,7 +41,7 @@ import math
 from typing import Optional
 
 from brain.perceive import DETECTED
-from robot.safety import LIDAR_X_M
+from robot.motion import LIDAR_X_M
 
 # Measured, not chosen (3.11): over the 3.5/3.6b starts the scan at the
 # target's bearing reads 0.465 m one move out and 0.165 m where the collar

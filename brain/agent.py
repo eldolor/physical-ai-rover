@@ -27,7 +27,8 @@ from dataclasses import dataclass
 from typing import Callable, Optional
 
 from robot.interface import RobotInterface
-from robot.safety import VERB_MIN_MOVE_M, SafetyController, SafetyViolation
+from robot.motion import SafetyViolation
+from robot.safety import VERB_MIN_MOVE_M, SafetyController
 from brain.arrival import (ARRIVED, CHECKING, NOT_JUDGED, REFUSED, SOURCE_LOCAL, ArrivalCheck,
                            arrived_scene)
 from brain.memory import MissionMemory

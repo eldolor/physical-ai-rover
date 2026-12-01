@@ -64,9 +64,9 @@ DRIVER_IMPORTERS = {
 SAFETY_MODULE = "robot.safety"
 SAFETY_PERMANENT_EXCEPTION = {"brain/agent.py"}                      # D-7
 SAFETY_ALLOWED_UNTIL_Y8 = {
-    "brain/arrival.py", "brain/dock.py", "brain/explore.py", "brain/felt.py",
-    "brain/hazards.py", "brain/inventory.py",
-    "control/mission_runner.py", "control/remote_robot.py",
+    # 3.270 / Y6: only the FOOTPRINT_* / CREEP_MARGIN_CM constants are left
+    # (Y7 makes them the body description's); the shared types moved to robot/motion.py.
+    "brain/dock.py", "brain/explore.py", "brain/felt.py",
 }
 # --------------------------------------------------------------------------
 
@@ -212,3 +212,22 @@ def test_the_robot_side_never_loads_the_brain_block():
                     for k in node.keywords):
                 bad.append(f"{rel}:{node.lineno}")
     assert not bad, f"brain= on the robot side: {bad}"
+
+def test_shared_safety_types_are_one_object_re_exported():           # 3.270 / Y6 (b)
+    """`except SafetyViolation` must catch the same class whichever module it
+    was imported from: a re-export, never a copy."""
+    import robot.motion as m
+    import robot.safety as s
+    for name in ("SafetyViolation", "scan_points_cm", "verb_speed_m_s",
+                 "LIDAR_X_M", "VERB_FULL_SPEED_M_S"):
+        assert getattr(s, name) is getattr(m, name), name
+
+
+def test_brain_and_control_import_no_shared_type_from_robot_safety():  # 3.270 / Y6 (a)
+    moved = {"SafetyViolation", "scan_points_cm", "verb_speed_m_s", "LIDAR_X_M"}
+    for rel, text in _sources().items():
+        if rel.split("/")[0] not in ("brain", "control"):
+            continue
+        for node in ast.walk(ast.parse(text)):
+            if isinstance(node, ast.ImportFrom) and node.module == "robot.safety":
+                assert not moved & {a.name for a in node.names}, rel

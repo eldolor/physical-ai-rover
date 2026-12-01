@@ -66,8 +66,8 @@ from brain import felt as felt_mod
 from brain import hazards as hazards_mod
 from brain.memory import MissionMemory
 from robot.interface import VERB_MAX_TAG, ZONE_UNUSABLE, Preempted, RobotInterface
-from robot.safety import (CREEP_MARGIN_CM, FOOTPRINT_LENGTH_M, FOOTPRINT_WIDTH_M, SafetyViolation,
-                          verb_speed_m_s)
+from robot.motion import SafetyViolation, verb_speed_m_s
+from robot.safety import CREEP_MARGIN_CM, FOOTPRINT_LENGTH_M, FOOTPRINT_WIDTH_M
 from world.bridge_faults import fault_from_headers, response_detail, setup_fault_message
 from world import nogo
 from world.interface import CELL_FREE, CELL_OCCUPIED, CELL_UNKNOWN

@@ -49,7 +49,7 @@ from robot.interface import (AUTONOMY_LAPSED, BATTERY_CHECK, BATTERY_POWEROFF, B
                              Preempted, RobotInterface, StoppedByPerson,
                              unusable_battery, unusable_grid, unusable_scan,
                              unusable_wheels, unusable_odometry)
-from robot.safety import SafetyViolation
+from robot.motion import SafetyViolation
 
 logger = logging.getLogger("remote_robot")
 

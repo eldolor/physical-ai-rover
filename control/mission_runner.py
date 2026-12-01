@@ -92,7 +92,7 @@ from robot.interface import (AUTONOMY_LAPSED, BATTERY_CHECK, BATTERY_POWEROFF, B
                              DRIVER_MANUAL, PERSON_STOP,
                              AutonomyLapsed, BatteryReserve, Preempted, RobotInterface, StoppedByPerson,
                              driver_priority)
-from robot.safety import SafetyViolation
+from robot.motion import SafetyViolation
 from world.interface import NullWorld, WorldInterface
 
 logger = logging.getLogger("mission_runner")

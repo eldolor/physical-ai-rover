@@ -124,7 +124,7 @@ from dataclasses import dataclass, field
 from typing import Iterable, Optional
 
 from brain.goal_pose import _wrap
-from robot.safety import scan_points_cm
+from robot.motion import scan_points_cm
 
 # Every number below is a `[PLACEHOLDER]` set on the first half of 3.46's
 # simulator sweep and judged on the second half.

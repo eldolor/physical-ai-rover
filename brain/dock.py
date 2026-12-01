@@ -200,7 +200,8 @@ def turn_room_cm(safety) -> Optional[float]:
     """3.228.B: how far the nearest scan return lies beyond the circle the
     chassis' corners sweep in a turn on the spot, in cm (the self box's own
     returns left out). None: no usable scan."""
-    from robot.safety import FOOTPRINT_LENGTH_M, FOOTPRINT_WIDTH_M, scan_points_cm
+    from robot.motion import scan_points_cm
+    from robot.safety import FOOTPRINT_LENGTH_M, FOOTPRINT_WIDTH_M
     try:
         scan = safety.robot.get_scan() or {}
     except Exception:  # noqa: BLE001 -- unknown: not judged wedged on a guess
@@ -757,7 +758,7 @@ class ReturnTrip:
         self.log.append(f"{why}; a goal to the dock itself")
 
     def _act(self, action: str, **kw) -> None:
-        from robot.safety import SafetyViolation
+        from robot.motion import SafetyViolation
         self.actions += 1
         try:
             self.safety.check_and_execute(action, **kw)
@@ -837,7 +838,7 @@ class ReturnTrip:
             if along > 0 and off > 15.0 and dist > DOCK_TOL_M:
                 self.state = "turn"
                 return None
-            from robot.safety import verb_speed_m_s
+            from robot.motion import verb_speed_m_s
             v = verb_speed_m_s(CREEP_SPEED)
             dur = round(min(CREEP_VERB_MAX_S, abs(along) / v), 2)
             self._last_along = along

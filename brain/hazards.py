@@ -33,7 +33,7 @@ expire after `ttl_s` (socks move); one seen again is refreshed.
 import math
 from typing import Iterable, Optional
 
-from robot.safety import LIDAR_X_M      # the lidar ahead of the centre (the xacro's laser_x)
+from robot.motion import LIDAR_X_M      # the lidar ahead of the centre (the xacro's laser_x)
 
 # The sim's low labels (`sim/maps/complex_house.py` HAZARDS_FT and
 # `sim/maps/__init__.py` SCATTER_LABELS): 3.74 C's five classes and the

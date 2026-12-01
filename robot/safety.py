@@ -52,6 +52,16 @@ from robot.interface import (
     ZONE_UNUSABLE,
 )
 
+# 3.270 / Y6: the types the brain and control share live in robot/motion.py;
+# re-exported here so every `robot.safety.X` still names the same object.
+from robot.motion import (  # noqa: E402,F401
+    LIDAR_X_M,
+    SafetyViolation,
+    VERB_FULL_SPEED_M_S,
+    scan_points_cm,
+    verb_speed_m_s,
+)
+
 logger = logging.getLogger("safety")
 
 # The actions the forward pre-move check below applies to. Turns are not in
@@ -76,7 +86,7 @@ _VERBS = {"FORWARD", "REVERSE", "LEFT", "RIGHT"}
 # REAR bumper than it is -- the unsafe direction astern and on a pivot. The
 # same number is `laser_x` in the xacro and the sim's scan origin
 # (`tests/test_wall_linters.py`). Re-measure on the car.
-LIDAR_X_M = 0.040
+# (defined in robot/motion.py since 3.270 / Y6 and re-exported here: one object)
 
 # ---- the chassis FOOTPRINT, and the corridor it sweeps (PLAN-ros-alignment 3.18) ----
 #
@@ -169,7 +179,7 @@ DECEL_M_S2 = 0.5            # [PLACEHOLDER] braking, until 6.9(d) measures it on
 MAX_LINEAR_M_S = 0.6        # the chassis cap (controllers.yaml), for the scan hint
 # A verb's `speed` 0-100 is a fraction of 2 moves of 0.30 m a second -- the
 # rule every backend's verbs share (`moves_for()`).
-VERB_FULL_SPEED_M_S = 2.0 * 0.30
+# (VERB_FULL_SPEED_M_S: robot/motion.py, re-exported)
 
 
 def stop_distance_cm(v_m_s: float) -> float:
@@ -178,10 +188,6 @@ def stop_distance_cm(v_m_s: float) -> float:
     v = abs(v_m_s)
     return CREEP_MARGIN_CM + 100.0 * (v * T_REACT_S + v * v / (2.0 * DECEL_M_S2))
 
-
-def verb_speed_m_s(speed) -> float:
-    """A straight verb's `speed` (0-100) as metres per second."""
-    return max(0.0, min(100.0, float(speed))) / 100.0 * VERB_FULL_SPEED_M_S
 
 # ---- pivots (PLAN-ros-alignment.md 3.19) ----
 #
@@ -438,26 +444,6 @@ def path_zone_indices(rows: int, cols: int, fov_deg=None, pan_deg=None) -> list:
         chosen = list(range(first, first + span))
 
     return [r * cols + c for r in range(rows) for c in chosen]
-
-
-class SafetyViolation(Exception):
-    """Raised when an action is blocked by the safety layer."""
-
-
-def scan_points_cm(scan: dict):
-    """Every return of a scan as a point in the BODY frame (`base_link`):
-    `(x, y)` in cm, x ahead and y to the LEFT (REP-103), with the lidar's
-    `LIDAR_X_M` offset applied -- 3.27. Scan angles are clockwise-positive
-    with 0 ahead, the project's bearing convention. Beams with no return are
-    skipped. The one place a scan is moved off the lidar; every distance-to-
-    chassis judgement goes through it."""
-    a0, inc = scan["angle_min_deg"], scan["angle_increment_deg"]
-    off = LIDAR_X_M * 100.0
-    for i, r in enumerate(scan["ranges_m"]):
-        if r is None:
-            continue
-        a = math.radians(a0 + i * inc)
-        yield r * 100.0 * math.cos(a) + off, -r * 100.0 * math.sin(a)
 
 
 def _corridor_room(along_cm: float, lateral_cm: float) -> Optional[float]:
