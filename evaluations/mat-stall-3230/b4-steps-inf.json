@@ -1,0 +1,1901 @@
+{
+ "verdict": {
+  "missions": 24,
+  "truncated": 0,
+  "robot_s": 14198.8,
+  "missions_with_a_hold": 22,
+  "episodes": 160,
+  "episode_s_median": 20.4,
+  "episode_s_max": 36.4,
+  "episodes_14s_or_more": 143,
+  "episode_s_total": 3106.5,
+  "hold_s_total": 2502.1,
+  "returns": 112,
+  "felt_events": 0,
+  "blocked_other_s": 0.0,
+  "free_m2_mean": 56.39,
+  "rooms_mean": 5.75,
+  "goals_reached_mean": 11.0,
+  "escapes_mean": 11.54
+ },
+ "rows": [
+  {
+   "house": "scaled_house",
+   "x": 24.5,
+   "y": 6.5,
+   "heading": 0,
+   "seed": 0,
+   "boards": 6,
+   "low_steps": Infinity,
+   "outcome": "exhausted",
+   "free_m2": 23.85,
+   "rooms": 5,
+   "goals_sent": 16,
+   "goals_reached": 4,
+   "escapes": 9,
+   "felt_events": 0,
+   "hold_s": 66.05,
+   "episode_s": 82.2,
+   "episodes": [
+    [
+     211.99,
+     20.3,
+     [
+      9,
+      3
+     ]
+    ],
+    [
+     272.47,
+     0.05,
+     [
+      18,
+      10
+     ]
+    ],
+    [
+     277.45,
+     19.45,
+     [
+      18,
+      10
+     ]
+    ],
+    [
+     299.72,
+     21.45,
+     [
+      18,
+      10
+     ]
+    ],
+    [
+     323.66,
+     0.05,
+     [
+      18,
+      10
+     ]
+    ],
+    [
+     324.51,
+     20.8,
+     [
+      18,
+      10
+     ]
+    ],
+    [
+     346.26,
+     0.1,
+     [
+      20,
+      11
+     ]
+    ]
+   ],
+   "returns": 4,
+   "blocked_other_s": 0.0,
+   "truncated": false,
+   "sim_s": 374.3,
+   "ticks": 401
+  },
+  {
+   "house": "scaled_house",
+   "x": 15.5,
+   "y": 11.5,
+   "heading": 270,
+   "seed": 1,
+   "boards": 6,
+   "low_steps": Infinity,
+   "outcome": "exhausted",
+   "free_m2": 23.85,
+   "rooms": 5,
+   "goals_sent": 7,
+   "goals_reached": 5,
+   "escapes": 2,
+   "felt_events": 0,
+   "hold_s": 0,
+   "episode_s": 0,
+   "episodes": [],
+   "returns": 0,
+   "blocked_other_s": 0.0,
+   "truncated": false,
+   "sim_s": 150.7,
+   "ticks": 140
+  },
+  {
+   "house": "scaled_house",
+   "x": 19.5,
+   "y": 2.5,
+   "heading": 0,
+   "seed": 2,
+   "boards": 6,
+   "low_steps": Infinity,
+   "outcome": "exhausted",
+   "free_m2": 23.85,
+   "rooms": 5,
+   "goals_sent": 16,
+   "goals_reached": 8,
+   "escapes": 7,
+   "felt_events": 0,
+   "hold_s": 108.7,
+   "episode_s": 134.75,
+   "episodes": [
+    [
+     80.73,
+     31.15,
+     [
+      13,
+      5
+     ]
+    ],
+    [
+     116.14,
+     20.45,
+     [
+      13,
+      5
+     ]
+    ],
+    [
+     140.03,
+     20.95,
+     [
+      13,
+      5
+     ]
+    ],
+    [
+     164.57,
+     20.85,
+     [
+      13,
+      5
+     ]
+    ],
+    [
+     190.4,
+     21.0,
+     [
+      13,
+      5
+     ]
+    ],
+    [
+     215.77,
+     20.35,
+     [
+      13,
+      5
+     ]
+    ]
+   ],
+   "returns": 5,
+   "blocked_other_s": 0.0,
+   "truncated": false,
+   "sim_s": 322.3,
+   "ticks": 292
+  },
+  {
+   "house": "scaled_house",
+   "x": 25.5,
+   "y": 6.5,
+   "heading": 180,
+   "seed": 3,
+   "boards": 6,
+   "low_steps": Infinity,
+   "outcome": "exhausted",
+   "free_m2": 19.44,
+   "rooms": 3,
+   "goals_sent": 18,
+   "goals_reached": 1,
+   "escapes": 15,
+   "felt_events": 0,
+   "hold_s": 233.9,
+   "episode_s": 290.65,
+   "episodes": [
+    [
+     38.31,
+     0.05,
+     [
+      21,
+      3
+     ]
+    ],
+    [
+     41.76,
+     14.2,
+     [
+      21,
+      3
+     ]
+    ],
+    [
+     59.98,
+     30.45,
+     [
+      21,
+      3
+     ]
+    ],
+    [
+     141.56,
+     20.85,
+     [
+      9,
+      2
+     ]
+    ],
+    [
+     177.03,
+     21.35,
+     [
+      13,
+      8
+     ]
+    ],
+    [
+     202.71,
+     20.4,
+     [
+      13,
+      8
+     ]
+    ],
+    [
+     227.43,
+     20.4,
+     [
+      13,
+      8
+     ]
+    ],
+    [
+     252.21,
+     20.35,
+     [
+      13,
+      8
+     ]
+    ],
+    [
+     276.93,
+     20.35,
+     [
+      13,
+      8
+     ]
+    ],
+    [
+     301.56,
+     20.45,
+     [
+      13,
+      8
+     ]
+    ],
+    [
+     326.33,
+     20.4,
+     [
+      13,
+      8
+     ]
+    ],
+    [
+     351.11,
+     20.35,
+     [
+      13,
+      8
+     ]
+    ],
+    [
+     375.79,
+     20.4,
+     [
+      13,
+      8
+     ]
+    ],
+    [
+     400.51,
+     20.4,
+     [
+      13,
+      8
+     ]
+    ],
+    [
+     439.14,
+     20.25,
+     [
+      21,
+      3
+     ]
+    ]
+   ],
+   "returns": 12,
+   "blocked_other_s": 0.0,
+   "truncated": false,
+   "sim_s": 488.6,
+   "ticks": 501
+  },
+  {
+   "house": "scaled_house",
+   "x": 14.5,
+   "y": 11.5,
+   "heading": 90,
+   "seed": 4,
+   "boards": 6,
+   "low_steps": Infinity,
+   "outcome": "exhausted",
+   "free_m2": 23.85,
+   "rooms": 5,
+   "goals_sent": 6,
+   "goals_reached": 3,
+   "escapes": 3,
+   "felt_events": 0,
+   "hold_s": 33.3,
+   "episode_s": 41.35,
+   "episodes": [
+    [
+     6.65,
+     20.6,
+     [
+      18,
+      11
+     ]
+    ],
+    [
+     137.4,
+     20.75,
+     [
+      7,
+      10
+     ]
+    ]
+   ],
+   "returns": 0,
+   "blocked_other_s": 0.0,
+   "truncated": false,
+   "sim_s": 187.4,
+   "ticks": 255
+  },
+  {
+   "house": "scaled_house",
+   "x": 19.5,
+   "y": 5.5,
+   "heading": 90,
+   "seed": 5,
+   "boards": 6,
+   "low_steps": Infinity,
+   "outcome": "exhausted",
+   "free_m2": 19.44,
+   "rooms": 3,
+   "goals_sent": 20,
+   "goals_reached": 4,
+   "escapes": 15,
+   "felt_events": 0,
+   "hold_s": 236.3,
+   "episode_s": 293.55,
+   "episodes": [
+    [
+     11.05,
+     21.3,
+     [
+      22,
+      3
+     ]
+    ],
+    [
+     36.88,
+     0.05,
+     [
+      22,
+      3
+     ]
+    ],
+    [
+     58.63,
+     0.1,
+     [
+      22,
+      3
+     ]
+    ],
+    [
+     59.3,
+     15.65,
+     [
+      22,
+      3
+     ]
+    ],
+    [
+     79.33,
+     31.35,
+     [
+      22,
+      3
+     ]
+    ],
+    [
+     117.18,
+     20.95,
+     [
+      22,
+      3
+     ]
+    ],
+    [
+     142.4,
+     0.05,
+     [
+      22,
+      3
+     ]
+    ],
+    [
+     162.8,
+     0.1,
+     [
+      13,
+      2
+     ]
+    ],
+    [
+     191.8,
+     20.5,
+     [
+      13,
+      8
+     ]
+    ],
+    [
+     216.63,
+     20.4,
+     [
+      13,
+      8
+     ]
+    ],
+    [
+     241.35,
+     20.4,
+     [
+      13,
+      8
+     ]
+    ],
+    [
+     266.13,
+     20.35,
+     [
+      13,
+      8
+     ]
+    ],
+    [
+     290.85,
+     20.35,
+     [
+      13,
+      8
+     ]
+    ],
+    [
+     315.48,
+     20.45,
+     [
+      13,
+      8
+     ]
+    ],
+    [
+     340.25,
+     20.4,
+     [
+      13,
+      8
+     ]
+    ],
+    [
+     365.03,
+     20.35,
+     [
+      13,
+      8
+     ]
+    ],
+    [
+     389.7,
+     20.4,
+     [
+      13,
+      8
+     ]
+    ],
+    [
+     414.43,
+     20.4,
+     [
+      13,
+      8
+     ]
+    ]
+   ],
+   "returns": 15,
+   "blocked_other_s": 0.0,
+   "truncated": false,
+   "sim_s": 464.1,
+   "ticks": 495
+  },
+  {
+   "house": "scaled_house",
+   "x": 24.5,
+   "y": 10.5,
+   "heading": 0,
+   "seed": 6,
+   "boards": 6,
+   "low_steps": Infinity,
+   "outcome": "exhausted",
+   "free_m2": 23.85,
+   "rooms": 5,
+   "goals_sent": 7,
+   "goals_reached": 3,
+   "escapes": 3,
+   "felt_events": 0,
+   "hold_s": 45.15,
+   "episode_s": 55.9,
+   "episodes": [
+    [
+     91.13,
+     14.75,
+     [
+      9,
+      6
+     ]
+    ],
+    [
+     133.73,
+     20.65,
+     [
+      7,
+      10
+     ]
+    ],
+    [
+     176.1,
+     20.5,
+     [
+      20,
+      11
+     ]
+    ]
+   ],
+   "returns": 0,
+   "blocked_other_s": 0.0,
+   "truncated": false,
+   "sim_s": 225.8,
+   "ticks": 285
+  },
+  {
+   "house": "scaled_house",
+   "x": 21.5,
+   "y": 7.5,
+   "heading": 90,
+   "seed": 7,
+   "boards": 6,
+   "low_steps": Infinity,
+   "outcome": "exhausted",
+   "free_m2": 23.85,
+   "rooms": 5,
+   "goals_sent": 11,
+   "goals_reached": 7,
+   "escapes": 3,
+   "felt_events": 0,
+   "hold_s": 42.35,
+   "episode_s": 53.1,
+   "episodes": [
+    [
+     52.38,
+     15.4,
+     [
+      14,
+      8
+     ]
+    ],
+    [
+     72.1,
+     17.15,
+     [
+      14,
+      8
+     ]
+    ],
+    [
+     143.9,
+     0.05,
+     [
+      9,
+      4
+     ]
+    ],
+    [
+     151.85,
+     0.05,
+     [
+      9,
+      4
+     ]
+    ],
+    [
+     195.66,
+     20.45,
+     [
+      14,
+      8
+     ]
+    ]
+   ],
+   "returns": 3,
+   "blocked_other_s": 0.0,
+   "truncated": false,
+   "sim_s": 245.3,
+   "ticks": 315
+  },
+  {
+   "house": "scaled_house",
+   "x": 22.5,
+   "y": 3.5,
+   "heading": 180,
+   "seed": 8,
+   "boards": 6,
+   "low_steps": Infinity,
+   "outcome": "exhausted",
+   "free_m2": 23.76,
+   "rooms": 5,
+   "goals_sent": 11,
+   "goals_reached": 4,
+   "escapes": 6,
+   "felt_events": 0,
+   "hold_s": 82.4,
+   "episode_s": 102.4,
+   "episodes": [
+    [
+     117.93,
+     20.65,
+     [
+      9,
+      10
+     ]
+    ],
+    [
+     142.9,
+     20.4,
+     [
+      9,
+      10
+     ]
+    ],
+    [
+     192.21,
+     20.6,
+     [
+      14,
+      8
+     ]
+    ],
+    [
+     222.19,
+     20.35,
+     [
+      9,
+      10
+     ]
+    ],
+    [
+     274.86,
+     20.4,
+     [
+      9,
+      10
+     ]
+    ]
+   ],
+   "returns": 3,
+   "blocked_other_s": 0.0,
+   "truncated": false,
+   "sim_s": 296.5,
+   "ticks": 347
+  },
+  {
+   "house": "scaled_house",
+   "x": 19.5,
+   "y": 7.5,
+   "heading": 90,
+   "seed": 9,
+   "boards": 6,
+   "low_steps": Infinity,
+   "outcome": "exhausted",
+   "free_m2": 23.76,
+   "rooms": 3,
+   "goals_sent": 24,
+   "goals_reached": 4,
+   "escapes": 16,
+   "felt_events": 0,
+   "hold_s": 295.05,
+   "episode_s": 367.05,
+   "episodes": [
+    [
+     26.78,
+     0.05,
+     [
+      21,
+      4
+     ]
+    ],
+    [
+     27.78,
+     15.45,
+     [
+      21,
+      4
+     ]
+    ],
+    [
+     72.58,
+     30.4,
+     [
+      14,
+      10
+     ]
+    ],
+    [
+     107.3,
+     36.4,
+     [
+      14,
+      10
+     ]
+    ],
+    [
+     148.03,
+     20.4,
+     [
+      14,
+      10
+     ]
+    ],
+    [
+     172.75,
+     20.4,
+     [
+      14,
+      10
+     ]
+    ],
+    [
+     197.53,
+     20.35,
+     [
+      14,
+      10
+     ]
+    ],
+    [
+     222.25,
+     20.35,
+     [
+      14,
+      10
+     ]
+    ],
+    [
+     247.28,
+     21.3,
+     [
+      14,
+      10
+     ]
+    ],
+    [
+     272.95,
+     20.35,
+     [
+      14,
+      10
+     ]
+    ],
+    [
+     297.93,
+     21.35,
+     [
+      14,
+      10
+     ]
+    ],
+    [
+     323.65,
+     20.35,
+     [
+      14,
+      10
+     ]
+    ],
+    [
+     348.68,
+     21.3,
+     [
+      14,
+      10
+     ]
+    ],
+    [
+     374.35,
+     20.35,
+     [
+      14,
+      10
+     ]
+    ],
+    [
+     399.33,
+     21.35,
+     [
+      14,
+      10
+     ]
+    ],
+    [
+     453.32,
+     21.45,
+     [
+      6,
+      4
+     ]
+    ],
+    [
+     479.09,
+     20.4,
+     [
+      6,
+      4
+     ]
+    ],
+    [
+     515.42,
+     15.05,
+     [
+      13,
+      8
+     ]
+    ]
+   ],
+   "returns": 14,
+   "blocked_other_s": 0.0,
+   "truncated": false,
+   "sim_s": 559.6,
+   "ticks": 495
+  },
+  {
+   "house": "scaled_house",
+   "x": 9.5,
+   "y": 4.5,
+   "heading": 0,
+   "seed": 10,
+   "boards": 6,
+   "low_steps": Infinity,
+   "outcome": "exhausted",
+   "free_m2": 23.85,
+   "rooms": 5,
+   "goals_sent": 11,
+   "goals_reached": 5,
+   "escapes": 5,
+   "felt_events": 0,
+   "hold_s": 85.15,
+   "episode_s": 105.98,
+   "episodes": [
+    [
+     6.9,
+     0.05,
+     [
+      13,
+      4
+     ]
+    ],
+    [
+     9.3,
+     20.55,
+     [
+      13,
+      6
+     ]
+    ],
+    [
+     31.58,
+     14.65,
+     [
+      13,
+      6
+     ]
+    ],
+    [
+     47.9,
+     15.08,
+     [
+      13,
+      6
+     ]
+    ],
+    [
+     78.73,
+     0.05,
+     [
+      20,
+      5
+     ]
+    ],
+    [
+     79.63,
+     14.65,
+     [
+      20,
+      5
+     ]
+    ],
+    [
+     177.43,
+     20.55,
+     [
+      13,
+      6
+     ]
+    ],
+    [
+     202.3,
+     20.4,
+     [
+      13,
+      6
+     ]
+    ]
+   ],
+   "returns": 5,
+   "blocked_other_s": 0.0,
+   "truncated": false,
+   "sim_s": 251.9,
+   "ticks": 315
+  },
+  {
+   "house": "scaled_house",
+   "x": 7.5,
+   "y": 2.5,
+   "heading": 270,
+   "seed": 11,
+   "boards": 6,
+   "low_steps": Infinity,
+   "outcome": "exhausted",
+   "free_m2": 23.85,
+   "rooms": 4,
+   "goals_sent": 8,
+   "goals_reached": 5,
+   "escapes": 1,
+   "felt_events": 0,
+   "hold_s": 37.05,
+   "episode_s": 45.8,
+   "episodes": [
+    [
+     47.6,
+     15.45,
+     [
+      18,
+      4
+     ]
+    ],
+    [
+     79.8,
+     0.05,
+     [
+      14,
+      10
+     ]
+    ],
+    [
+     95.05,
+     30.25,
+     [
+      14,
+      10
+     ]
+    ],
+    [
+     129.58,
+     0.05,
+     [
+      14,
+      10
+     ]
+    ]
+   ],
+   "returns": 2,
+   "blocked_other_s": 0.0,
+   "truncated": false,
+   "sim_s": 144.8,
+   "ticks": 133
+  },
+  {
+   "house": "home_first_floor",
+   "x": 8.5,
+   "y": 9.5,
+   "heading": 90,
+   "seed": 0,
+   "boards": 6,
+   "low_steps": Infinity,
+   "outcome": "exhausted",
+   "free_m2": 15.03,
+   "rooms": 1,
+   "goals_sent": 27,
+   "goals_reached": 6,
+   "escapes": 16,
+   "felt_events": 0,
+   "hold_s": 75.25,
+   "episode_s": 93.0,
+   "episodes": [
+    [
+     25.1,
+     30.4,
+     [
+      7,
+      13
+     ]
+    ],
+    [
+     59.88,
+     31.35,
+     [
+      7,
+      13
+     ]
+    ],
+    [
+     95.7,
+     31.25,
+     [
+      7,
+      13
+     ]
+    ]
+   ],
+   "returns": 2,
+   "blocked_other_s": 0.0,
+   "truncated": false,
+   "sim_s": 571.3,
+   "ticks": 496
+  },
+  {
+   "house": "home_first_floor",
+   "x": 30.5,
+   "y": 9.5,
+   "heading": 180,
+   "seed": 1,
+   "boards": 6,
+   "low_steps": Infinity,
+   "outcome": "out_of_budget",
+   "free_m2": 92.07,
+   "rooms": 7,
+   "goals_sent": 45,
+   "goals_reached": 21,
+   "escapes": 14,
+   "felt_events": 0,
+   "hold_s": 50.95,
+   "episode_s": 63.45,
+   "episodes": [
+    [
+     321.78,
+     21.4,
+     [
+      5,
+      36
+     ]
+    ],
+    [
+     347.5,
+     20.4,
+     [
+      5,
+      36
+     ]
+    ],
+    [
+     373.63,
+     21.5,
+     [
+      5,
+      36
+     ]
+    ],
+    [
+     398.85,
+     0.05,
+     [
+      5,
+      36
+     ]
+    ],
+    [
+     424.2,
+     0.1,
+     [
+      5,
+      36
+     ]
+    ]
+   ],
+   "returns": 4,
+   "blocked_other_s": 0.0,
+   "truncated": false,
+   "sim_s": 901.9,
+   "ticks": 812
+  },
+  {
+   "house": "home_first_floor",
+   "x": 9.5,
+   "y": 35.5,
+   "heading": 270,
+   "seed": 2,
+   "boards": 6,
+   "low_steps": Infinity,
+   "outcome": "out_of_budget",
+   "free_m2": 110.16,
+   "rooms": 10,
+   "goals_sent": 43,
+   "goals_reached": 20,
+   "escapes": 14,
+   "felt_events": 0,
+   "hold_s": 0,
+   "episode_s": 0,
+   "episodes": [],
+   "returns": 0,
+   "blocked_other_s": 0.0,
+   "truncated": false,
+   "sim_s": 901.2,
+   "ticks": 807
+  },
+  {
+   "house": "home_first_floor",
+   "x": 7.5,
+   "y": 35.5,
+   "heading": 90,
+   "seed": 3,
+   "boards": 6,
+   "low_steps": Infinity,
+   "outcome": "out_of_budget",
+   "free_m2": 117.36,
+   "rooms": 10,
+   "goals_sent": 49,
+   "goals_reached": 28,
+   "escapes": 11,
+   "felt_events": 0,
+   "hold_s": 61.5,
+   "episode_s": 77.75,
+   "episodes": [
+    [
+     599.12,
+     31.4,
+     [
+      37,
+      17
+     ]
+    ],
+    [
+     633.07,
+     31.15,
+     [
+      37,
+      17
+     ]
+    ],
+    [
+     668.14,
+     15.2,
+     [
+      37,
+      17
+     ]
+    ]
+   ],
+   "returns": 2,
+   "blocked_other_s": 0.0,
+   "truncated": false,
+   "sim_s": 901.6,
+   "ticks": 834
+  },
+  {
+   "house": "home_first_floor",
+   "x": 52.5,
+   "y": 45.5,
+   "heading": 0,
+   "seed": 4,
+   "boards": 6,
+   "low_steps": Infinity,
+   "outcome": "out_of_budget",
+   "free_m2": 95.22,
+   "rooms": 8,
+   "goals_sent": 45,
+   "goals_reached": 19,
+   "escapes": 16,
+   "felt_events": 0,
+   "hold_s": 45.15,
+   "episode_s": 55.9,
+   "episodes": [
+    [
+     51.23,
+     14.5,
+     [
+      43,
+      43
+     ]
+    ],
+    [
+     207.37,
+     20.5,
+     [
+      29,
+      13
+     ]
+    ],
+    [
+     263.92,
+     20.9,
+     [
+      25,
+      17
+     ]
+    ]
+   ],
+   "returns": 0,
+   "blocked_other_s": 0.0,
+   "truncated": false,
+   "sim_s": 900.8,
+   "ticks": 808
+  },
+  {
+   "house": "home_first_floor",
+   "x": 39.5,
+   "y": 13.5,
+   "heading": 270,
+   "seed": 5,
+   "boards": 6,
+   "low_steps": Infinity,
+   "outcome": "out_of_budget",
+   "free_m2": 88.02,
+   "rooms": 6,
+   "goals_sent": 45,
+   "goals_reached": 19,
+   "escapes": 16,
+   "felt_events": 0,
+   "hold_s": 164.6,
+   "episode_s": 203.95,
+   "episodes": [
+    [
+     123.58,
+     20.95,
+     [
+      21,
+      18
+     ]
+    ],
+    [
+     148.8,
+     20.45,
+     [
+      21,
+      18
+     ]
+    ],
+    [
+     173.53,
+     20.45,
+     [
+      21,
+      18
+     ]
+    ],
+    [
+     323.1,
+     20.8,
+     [
+      21,
+      18
+     ]
+    ],
+    [
+     348.13,
+     20.5,
+     [
+      21,
+      18
+     ]
+    ],
+    [
+     372.95,
+     20.4,
+     [
+      21,
+      18
+     ]
+    ],
+    [
+     397.53,
+     20.55,
+     [
+      21,
+      18
+     ]
+    ],
+    [
+     422.4,
+     20.4,
+     [
+      21,
+      18
+     ]
+    ],
+    [
+     838.96,
+     14.75,
+     [
+      9,
+      31
+     ]
+    ],
+    [
+     876.41,
+     24.7,
+     [
+      9,
+      31
+     ]
+    ]
+   ],
+   "returns": 8,
+   "blocked_other_s": 0.0,
+   "truncated": false,
+   "sim_s": 902.1,
+   "ticks": 808
+  },
+  {
+   "house": "home_first_floor",
+   "x": 51.5,
+   "y": 36.5,
+   "heading": 0,
+   "seed": 6,
+   "boards": 6,
+   "low_steps": Infinity,
+   "outcome": "out_of_budget",
+   "free_m2": 95.94,
+   "rooms": 8,
+   "goals_sent": 43,
+   "goals_reached": 18,
+   "escapes": 15,
+   "felt_events": 0,
+   "hold_s": 110.9,
+   "episode_s": 137.9,
+   "episodes": [
+    [
+     32.28,
+     14.7,
+     [
+      50,
+      41
+     ]
+    ],
+    [
+     258.68,
+     21.3,
+     [
+      25,
+      11
+     ]
+    ],
+    [
+     284.31,
+     20.4,
+     [
+      25,
+      11
+     ]
+    ],
+    [
+     308.98,
+     20.45,
+     [
+      25,
+      11
+     ]
+    ],
+    [
+     333.76,
+     20.4,
+     [
+      25,
+      11
+     ]
+    ],
+    [
+     358.58,
+     20.3,
+     [
+      25,
+      11
+     ]
+    ],
+    [
+     383.26,
+     20.35,
+     [
+      25,
+      11
+     ]
+    ]
+   ],
+   "returns": 5,
+   "blocked_other_s": 0.0,
+   "truncated": false,
+   "sim_s": 901.4,
+   "ticks": 803
+  },
+  {
+   "house": "home_first_floor",
+   "x": 50.5,
+   "y": 35.5,
+   "heading": 90,
+   "seed": 7,
+   "boards": 6,
+   "low_steps": Infinity,
+   "outcome": "out_of_budget",
+   "free_m2": 95.13,
+   "rooms": 8,
+   "goals_sent": 47,
+   "goals_reached": 21,
+   "escapes": 14,
+   "felt_events": 0,
+   "hold_s": 56.25,
+   "episode_s": 69.7,
+   "episodes": [
+    [
+     16.65,
+     19.35,
+     [
+      51,
+      44
+     ]
+    ],
+    [
+     473.81,
+     20.9,
+     [
+      9,
+      8
+     ]
+    ],
+    [
+     594.98,
+     14.75,
+     [
+      9,
+      8
+     ]
+    ],
+    [
+     660.51,
+     14.7,
+     [
+      10,
+      13
+     ]
+    ]
+   ],
+   "returns": 1,
+   "blocked_other_s": 0.0,
+   "truncated": false,
+   "sim_s": 901.2,
+   "ticks": 814
+  },
+  {
+   "house": "home_first_floor",
+   "x": 17.5,
+   "y": 3.5,
+   "heading": 0,
+   "seed": 8,
+   "boards": 6,
+   "low_steps": Infinity,
+   "outcome": "out_of_budget",
+   "free_m2": 99.81,
+   "rooms": 8,
+   "goals_sent": 47,
+   "goals_reached": 27,
+   "escapes": 12,
+   "felt_events": 0,
+   "hold_s": 12.5,
+   "episode_s": 15.5,
+   "episodes": [
+    [
+     45.0,
+     15.5,
+     [
+      27,
+      2
+     ]
+    ]
+   ],
+   "returns": 0,
+   "blocked_other_s": 0.0,
+   "truncated": false,
+   "sim_s": 901.9,
+   "ticks": 833
+  },
+  {
+   "house": "home_first_floor",
+   "x": 45.5,
+   "y": 36.5,
+   "heading": 180,
+   "seed": 9,
+   "boards": 6,
+   "low_steps": Infinity,
+   "outcome": "out_of_budget",
+   "free_m2": 96.39,
+   "rooms": 8,
+   "goals_sent": 42,
+   "goals_reached": 11,
+   "escapes": 23,
+   "felt_events": 0,
+   "hold_s": 129.3,
+   "episode_s": 160.05,
+   "episodes": [
+    [
+     293.63,
+     21.0,
+     [
+      17,
+      18
+     ]
+    ],
+    [
+     446.0,
+     20.75,
+     [
+      17,
+      18
+     ]
+    ],
+    [
+     471.08,
+     20.4,
+     [
+      17,
+      18
+     ]
+    ],
+    [
+     495.8,
+     35.15,
+     [
+      17,
+      18
+     ]
+    ],
+    [
+     535.28,
+     31.4,
+     [
+      17,
+      18
+     ]
+    ],
+    [
+     571.05,
+     31.35,
+     [
+      17,
+      18
+     ]
+    ]
+   ],
+   "returns": 5,
+   "blocked_other_s": 0.0,
+   "truncated": false,
+   "sim_s": 900.8,
+   "ticks": 786
+  },
+  {
+   "house": "home_first_floor",
+   "x": 25.5,
+   "y": 17.5,
+   "heading": 0,
+   "seed": 10,
+   "boards": 6,
+   "low_steps": Infinity,
+   "outcome": "out_of_budget",
+   "free_m2": 91.26,
+   "rooms": 6,
+   "goals_sent": 40,
+   "goals_reached": 8,
+   "escapes": 20,
+   "felt_events": 0,
+   "hold_s": 326.6,
+   "episode_s": 405.6,
+   "episodes": [
+    [
+     180.33,
+     20.55,
+     [
+      43,
+      20
+     ]
+    ],
+    [
+     222.71,
+     20.7,
+     [
+      43,
+      20
+     ]
+    ],
+    [
+     247.68,
+     20.45,
+     [
+      43,
+      20
+     ]
+    ],
+    [
+     272.46,
+     20.4,
+     [
+      43,
+      20
+     ]
+    ],
+    [
+     297.23,
+     20.35,
+     [
+      43,
+      20
+     ]
+    ],
+    [
+     321.91,
+     20.4,
+     [
+      43,
+      20
+     ]
+    ],
+    [
+     346.68,
+     20.35,
+     [
+      43,
+      20
+     ]
+    ],
+    [
+     371.41,
+     20.35,
+     [
+      43,
+      20
+     ]
+    ],
+    [
+     396.38,
+     21.35,
+     [
+      43,
+      20
+     ]
+    ],
+    [
+     422.11,
+     20.35,
+     [
+      43,
+      20
+     ]
+    ],
+    [
+     447.13,
+     21.3,
+     [
+      43,
+      20
+     ]
+    ],
+    [
+     472.81,
+     20.35,
+     [
+      43,
+      20
+     ]
+    ],
+    [
+     497.78,
+     33.6,
+     [
+      43,
+      20
+     ]
+    ],
+    [
+     535.76,
+     31.35,
+     [
+      43,
+      20
+     ]
+    ],
+    [
+     571.78,
+     31.05,
+     [
+      43,
+      20
+     ]
+    ],
+    [
+     644.81,
+     31.25,
+     [
+      26,
+      25
+     ]
+    ],
+    [
+     680.33,
+     31.45,
+     [
+      26,
+      25
+     ]
+    ]
+   ],
+   "returns": 15,
+   "blocked_other_s": 0.0,
+   "truncated": false,
+   "sim_s": 901.2,
+   "ticks": 773
+  },
+  {
+   "house": "home_first_floor",
+   "x": 26.5,
+   "y": 7.5,
+   "heading": 180,
+   "seed": 11,
+   "boards": 6,
+   "low_steps": Infinity,
+   "outcome": "out_of_budget",
+   "free_m2": 79.74,
+   "rooms": 5,
+   "goals_sent": 46,
+   "goals_reached": 13,
+   "escapes": 21,
+   "felt_events": 0,
+   "hold_s": 203.65,
+   "episode_s": 251.0,
+   "episodes": [
+    [
+     456.35,
+     21.45,
+     [
+      7,
+      37
+     ]
+    ],
+    [
+     575.88,
+     14.4,
+     [
+      7,
+      26
+     ]
+    ],
+    [
+     599.03,
+     30.75,
+     [
+      9,
+      30
+     ]
+    ],
+    [
+     634.18,
+     14.3,
+     [
+      7,
+      26
+     ]
+    ],
+    [
+     656.68,
+     31.3,
+     [
+      9,
+      30
+     ]
+    ],
+    [
+     692.38,
+     14.3,
+     [
+      7,
+      26
+     ]
+    ],
+    [
+     714.83,
+     31.35,
+     [
+      9,
+      30
+     ]
+    ],
+    [
+     753.29,
+     31.35,
+     [
+      9,
+      30
+     ]
+    ],
+    [
+     791.74,
+     31.35,
+     [
+      9,
+      30
+     ]
+    ],
+    [
+     847.06,
+     30.45,
+     [
+      9,
+      30
+     ]
+    ]
+   ],
+   "returns": 7,
+   "blocked_other_s": 0.0,
+   "truncated": false,
+   "sim_s": 902.1,
+   "ticks": 792
+  }
+ ]
+}
