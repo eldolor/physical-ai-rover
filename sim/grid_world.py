@@ -63,7 +63,7 @@ from typing import Optional
 # Two collision models -- one for the mover, one for the renderer -- is
 # how a robot starts driving through a wall it can see.
 from sim import renderer
-from robot.safety import FOOTPRINT_LENGTH_M, FOOTPRINT_WIDTH_M
+from robot.body import nominal as _nominal_body
 from sim.movers import DiscMover, MOVER_KEEPOUT_M, point_to_cell_cells as movers_point_to_cell
 
 logger = logging.getLogger("grid_world")
@@ -151,15 +151,19 @@ ROBOT_HALF_CELL = 0.5
 # switched the check off there. The UGV Rover's corner radius is 17.1cm, so
 # in a 30cm gap it cannot pivot at all and no skin pretends otherwise: the
 # pivot stops where the corner touches, which is the truth.
-FOOTPRINT_CELL_M = 0.30
-FOOTPRINT_SKIN_CM = 0.2
-FOOTPRINT_HALF_LENGTH = (FOOTPRINT_LENGTH_M * 50.0 - FOOTPRINT_SKIN_CM) / (FOOTPRINT_CELL_M * 100)
-FOOTPRINT_HALF_WIDTH = (FOOTPRINT_WIDTH_M * 50.0 - FOOTPRINT_SKIN_CM) / (FOOTPRINT_CELL_M * 100)
+# Y8 (3.278): the outline is the body description's footprint (the simulated
+# Rover, robot/body.py), no longer robot.safety's alias; the names were
+# footprint-prefixed until then.
+_OUTLINE = _nominal_body().footprint
+OUTLINE_CELL_M = 0.30
+OUTLINE_SKIN_CM = 0.2
+OUTLINE_HALF_LENGTH = (_OUTLINE.length_m * 50.0 - OUTLINE_SKIN_CM) / (OUTLINE_CELL_M * 100)
+OUTLINE_HALF_WIDTH = (_OUTLINE.width_m * 50.0 - OUTLINE_SKIN_CM) / (OUTLINE_CELL_M * 100)
 # Longest stretch checked at its end only. A rectangle translating along its
 # own axis sweeps exactly the union of where it starts and ends, so the end
 # pose is the whole test -- as long as the stretch is shorter than the
 # rectangle. Half a cell is well inside its ~0.75.
-FOOTPRINT_CHECK_CELLS = 0.5
+OUTLINE_CHECK_CELLS = 0.5
 
 # What `look_left()` / `look_right()` swing the camera by. Ninety degrees
 # because that is what the pan has always been worth here -- `pan` was a
@@ -485,7 +489,7 @@ class GridWorld:
     # attribute is atomic, so a reader holds either the old dict or the new.
 
     def _turning_circle_cells(self) -> float:
-        return math.hypot(FOOTPRINT_HALF_LENGTH, FOOTPRINT_HALF_WIDTH)
+        return math.hypot(OUTLINE_HALF_LENGTH, OUTLINE_HALF_WIDTH)
 
     def describe_objects(self) -> dict:
         """Every object, movers marked, and the sim clock -- what
@@ -538,7 +542,7 @@ class GridWorld:
         # The keep-out holds from the first instant, not only from the first
         # hop: a mover placed on the robot would leave it inside an obstacle
         # (found by the 3.30 sweep, which started one there).
-        keepout = self._turning_circle_cells() + MOVER_KEEPOUT_M / FOOTPRINT_CELL_M
+        keepout = self._turning_circle_cells() + MOVER_KEEPOUT_M / OUTLINE_CELL_M
         if movers_point_to_cell(self.x, self.y, mover.cell) < keepout:
             raise ValueError(f"mover {mover.name!r}: {mover.cell} is inside the keep-out "
                              "around the robot")
@@ -564,7 +568,7 @@ class GridWorld:
 
     def _hop(self, mover) -> None:
         dst = mover.next_cell
-        keepout = self._turning_circle_cells() + MOVER_KEEPOUT_M / FOOTPRINT_CELL_M
+        keepout = self._turning_circle_cells() + MOVER_KEEPOUT_M / OUTLINE_CELL_M
         # Never CLOSER to the robot than the keep-out -- or than it already
         # is, when the robot came nearer itself. Stepping past at the same
         # distance, or away, is allowed: the first version waited whenever
@@ -688,7 +692,7 @@ class GridWorld:
         default every object's cell) -- separating axes, touching allowed."""
         ux, uy = math.cos(self.theta), math.sin(self.theta)
         nx, ny = -uy, ux
-        hl, hw = FOOTPRINT_HALF_LENGTH, FOOTPRINT_HALF_WIDTH
+        hl, hw = OUTLINE_HALF_LENGTH, OUTLINE_HALF_WIDTH
         corners = [(x + ux * a + nx * b, y + uy * a + ny * b)
                    for a, b in ((hl, hw), (hl, -hw), (-hl, -hw), (-hl, hw))]
         xs = [c[0] for c in corners]
@@ -732,7 +736,7 @@ class GridWorld:
         dx, dy = math.cos(angle), math.sin(angle)
         done = 0.0
         while done < allowed:
-            step_to = min(allowed, done + FOOTPRINT_CHECK_CELLS)
+            step_to = min(allowed, done + OUTLINE_CHECK_CELLS)
             if self.footprint_overlaps(self.x + dx * step_to, self.y + dy * step_to, solid=solid):
                 lo, hi = done, step_to
                 for _ in range(16):

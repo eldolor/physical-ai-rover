@@ -33,7 +33,6 @@ expire after `ttl_s` (socks move); one seen again is refreshed.
 import math
 from typing import Iterable, Optional
 
-from robot.motion import LIDAR_X_M      # the lidar ahead of the centre (the xacro's laser_x)
 
 # The sim's low labels (`sim/maps/complex_house.py` HAZARDS_FT and
 # `sim/maps/__init__.py` SCATTER_LABELS): 3.74 C's five classes and the
@@ -56,7 +55,7 @@ CONFIRM_S = 3.0
 # with range; the review's grazing wall read a point 15 cm from any beam).
 EXPLAIN_BASE_M, EXPLAIN_PER_M = 0.05, 0.05
 # 3.239: a hazard as a keepout disc for nav2 (the bridge's /nav/keepout): its
-# zone's half-size plus the chassis' half-width (world/nogo.py HALF_WIDTH_M),
+# zone's half-size plus the chassis' half-width (explore's `zone_grow_m`, 0.12 m),
 # as the sim's planner stand-in grows a zone, so a planned centre line keeps
 # the chassis off the thing.
 KEEPOUT_R_M = 0.27
@@ -136,12 +135,13 @@ def _scan_range_at(scan: dict, bearing_deg: float) -> float:
     return out
 
 
-def band_points(band: Optional[dict], scan: Optional[dict], pose: dict,
+def band_points(band: Optional[dict], scan: Optional[dict], pose: dict, lidar_x_m: float,
                 near_cm: float = BAND_NEAR_CM) -> list:
     """(x, y) for each floor-band zone with a range that the lidar sees past:
     under the lidar's plane. No band, or no usable scan to tell low from
     tall, marks nothing; nor does a zone nearer the lens than `near_cm`
-    (3.252)."""
+    (3.252). `lidar_x_m`: the lidar ahead of the centre, the body's (Y8:
+    from the robot server's `GET /body`; the xacro's laser_x)."""
     if not isinstance(band, dict) or not isinstance(scan, dict) or not scan.get("usable"):
         return []
     ahead = float(band.get("origin_x_cm") or 0.0) / 100.0
@@ -151,7 +151,7 @@ def band_points(band: Optional[dict], scan: Optional[dict], pose: dict,
     if cols and len(zones) != cols:
         return []                         # a block that disagrees with itself marks nothing
     h = math.radians(pose["heading_deg"])
-    lx, ly = pose["x_m"] + LIDAR_X_M * math.sin(h), pose["y_m"] - LIDAR_X_M * math.cos(h)
+    lx, ly = pose["x_m"] + lidar_x_m * math.sin(h), pose["y_m"] - lidar_x_m * math.cos(h)
     out = []
     for i, z in enumerate(zones):
         if z.get("status") != "range" or z.get("distance_cm") is None:

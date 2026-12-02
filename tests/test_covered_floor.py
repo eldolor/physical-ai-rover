@@ -352,7 +352,8 @@ def test_a_wall_alongside_inside_the_side_margin_reads_zero_astern(gap_cm, near_
     return just past the rear edge, so the corridor astern reads ~0 although
     a straight reverse never closes on it. It is a source the line-up
     answers (it turns away, and `seen_clear` re-judges the corridor there)."""
-    from robot.safety import FOOTPRINT_SIDE_MARGIN_CM, LIDAR_X_M, _rear_unseen_shortfall
+    from robot.safety import CORRIDOR_SIDE_MARGIN_CM, _rear_unseen_shortfall
+    from tests.rover_geometry import LIDAR_X_M
     side_y = -(retrace.OUTLINE_HALF_WIDTH_CM + gap_cm)          # the right flank
     ranges = [None] * 720
     for i in range(720):
@@ -373,7 +374,7 @@ def test_a_wall_alongside_inside_the_side_margin_reads_zero_astern(gap_cm, near_
 
     safety = SafetyController(_Wall(), 20.0, self_box_cm=cs.ROVER_BOX)
     room, source = safety.footprint_clearance(-1, mask_self_box=True)
-    assert gap_cm < FOOTPRINT_SIDE_MARGIN_CM or not near_zero
+    assert gap_cm < CORRIDOR_SIDE_MARGIN_CM or not near_zero
     if near_zero:
         assert source == "scan_footprint" and room < 1.0, (room, source)
         assert _rear_unseen_shortfall(f"{source} (retrace)")

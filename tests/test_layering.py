@@ -56,18 +56,19 @@ DRIVER_IMPORTERS = {
     "sim/fake_lidar.py",   # fakes the D500's wire format: shares its constants
 }
 
-# 4. brain/ -> robot.safety: ALLOWED UNTIL Y8 (PLAN-body-agnostic.md step 8
-#    moves the geometry the brain needs out of robot.safety). The list below
-#    may only shrink. brain/agent.py is the one permanent, named exception
-#    (D-7, decided 2026-12-01): the rule-based agent runs SafetyController
-#    in process.
+# 4. brain/ and control/ -> robot.safety: ONE edge (Y8, 3.278). brain/agent.py
+#    is the permanent, named exception (D-7, decided 2026-12-01): the
+#    rule-based agent runs SafetyController in process, its geometry from
+#    the robot server's GET /body. Y6's and Y7's interim list (felt, dock,
+#    explore) is gone: Y8 moved what they read to the body description.
 SAFETY_MODULE = "robot.safety"
 SAFETY_PERMANENT_EXCEPTION = {"brain/agent.py"}                      # D-7
-SAFETY_ALLOWED_UNTIL_Y8 = {
-    # 3.270 / Y6: only the FOOTPRINT_* / CREEP_MARGIN_CM constants are left
-    # (Y7 makes them the body description's); the shared types moved to robot/motion.py.
-    "brain/dock.py", "brain/explore.py", "brain/felt.py",
-}
+
+# 5. robot.body (the description's loader, Y7) from brain/ and control/: only
+#    control/remote_robot.py, which parses GET /body (Y8, 3.278). The brain
+#    reads its body from the robot server, never by import.
+BODY_MODULE = "robot.body"
+BODY_IMPORTERS_BRAIN_SIDE = {"control/remote_robot.py"}
 # --------------------------------------------------------------------------
 
 
@@ -120,8 +121,11 @@ def find_violations(sources: dict) -> list:
                     and rel != mod.replace(".", "/") + ".py":
                 bad.add((rel, line, mod, "a driver module is imported outside the factory"))
             if (mod == SAFETY_MODULE and src_pkg in ("brain", "control")
-                    and rel not in SAFETY_PERMANENT_EXCEPTION | SAFETY_ALLOWED_UNTIL_Y8):
+                    and rel not in SAFETY_PERMANENT_EXCEPTION):
                 bad.add((rel, line, mod, "robot.safety from brain/control: not on the table"))
+            if (mod == BODY_MODULE and src_pkg in ("brain", "control")
+                    and rel not in BODY_IMPORTERS_BRAIN_SIDE):
+                bad.add((rel, line, mod, "robot.body from brain/control: read GET /body instead"))
     return sorted(bad)
 
 
@@ -161,16 +165,61 @@ def test_relative_imports_are_resolved():
     assert find_violations({"robot/hardware_robot.py": "from robot.lidar_ld19 import X\n"})
 
 
-def test_brain_to_safety_is_a_short_list_with_one_named_exception():   # criterion (b)
+def test_brain_to_safety_is_one_named_edge():                         # Y8 (b), D-7
     assert SAFETY_PERMANENT_EXCEPTION == {"brain/agent.py"}            # D-7
-    assert find_violations({"brain/new_thing.py": "from robot.safety import X\n"})
+    for rel in ("brain/new_thing.py", "brain/felt.py", "brain/dock.py", "brain/explore.py",
+                "control/mission_runner.py"):
+        assert find_violations({rel: "from robot.safety import X\n"}), rel
+        assert find_violations({rel: "def f():\n    from robot.safety import X\n"}), rel
     assert find_violations({"brain/agent.py": "from robot.safety import X\n"}) == []
-    # Only shrinks: every listed file must still import robot.safety, so a
-    # file that stops needing it must come off the list.
+    # The edge is real: brain/agent.py still imports it.
     src = _sources()
-    for rel in sorted(SAFETY_ALLOWED_UNTIL_Y8 | SAFETY_PERMANENT_EXCEPTION):
-        assert any(m == SAFETY_MODULE for m, _l, _z in imports_of(src[rel], rel)), \
-            f"{rel} no longer imports robot.safety: remove it from the table"
+    assert any(m == SAFETY_MODULE for m, _l, _z in imports_of(src["brain/agent.py"], "brain/agent.py"))
+    # And it is the only one in brain/ and control/.
+    users = sorted({rel for rel, text in src.items() if _package(rel) in ("brain", "control")
+                    and any(m == SAFETY_MODULE for m, _l, _z in imports_of(text, rel))})
+    assert users == ["brain/agent.py"], users
+
+
+def test_the_brain_reads_its_body_over_http_never_by_import():          # Y8 (b)
+    """Geometry in the brain process comes from GET /body (RemoteRobot.describe()):
+    no brain/ or control/ module imports robot.body but the one that parses it."""
+    assert find_violations({"brain/felt.py": "from robot.body import nominal\n"})
+    assert find_violations({"control/mission_runner.py": "def f():\n    import robot.body\n"})
+    assert find_violations({"control/remote_robot.py": "from robot.body import X\n"}) == []
+    src = _sources()
+    users = sorted({rel for rel, text in src.items() if _package(rel) in ("brain", "control")
+                    and any(m == BODY_MODULE for m, _l, _z in imports_of(text, rel))})
+    assert users == ["control/remote_robot.py"], users
+
+
+# Y8 (3.278): functions whose geometry argument defaults to the NOMINAL Rover
+# for the frozen references alone; live code must always pass its body's.
+# name -> the smallest positional count that includes the geometry argument.
+GEOMETRY_ARGS = {"scan_points_cm": (2, "lidar_x_m"), "_corridor_room": (3, "geom"),
+                 "_corridor_rooms": (3, "geom"), "path_zone_indices": (5, "half_angle_deg"),
+                 "self_box": (2, "geom")}
+GEOMETRY_DEFAULT_ALLOWED = {
+    # robot/safety.py's own body-less self box parse: validated again against
+    # the controller's geometry in SafetyController.__init__.
+    ("robot/safety.py", "self_box"),
+}
+
+
+def test_live_code_passes_its_body_s_geometry_to_every_nominal_default():   # Y8 (a)
+    bad = []
+    for rel, text in _sources().items():
+        for node in ast.walk(ast.parse(text)):
+            if not isinstance(node, ast.Call):
+                continue
+            f = node.func
+            name = f.id if isinstance(f, ast.Name) else f.attr if isinstance(f, ast.Attribute) else None
+            if name not in GEOMETRY_ARGS or (rel, name) in GEOMETRY_DEFAULT_ALLOWED:
+                continue
+            n, kw = GEOMETRY_ARGS[name]
+            if len(node.args) < n and kw not in {k.arg for k in node.keywords}:
+                bad.append(f"{rel}:{node.lineno} {name}() without its geometry")
+    assert not bad, bad
 
 
 def test_config_reaches_control_only_lazily():
@@ -220,12 +269,12 @@ def test_shared_safety_types_are_one_object_re_exported():           # 3.270 / Y
     import robot.motion as m
     import robot.safety as s
     for name in ("SafetyViolation", "scan_points_cm", "verb_speed_m_s",
-                 "LIDAR_X_M", "VERB_FULL_SPEED_M_S"):
+                 "CREEP_M_S", "CREEP_MARGIN_CM"):
         assert getattr(s, name) is getattr(m, name), name
 
 
 def test_brain_and_control_import_no_shared_type_from_robot_safety():  # 3.270 / Y6 (a)
-    moved = {"SafetyViolation", "scan_points_cm", "verb_speed_m_s", "LIDAR_X_M"}
+    moved = {"SafetyViolation", "scan_points_cm", "verb_speed_m_s", "CREEP_M_S", "CREEP_MARGIN_CM"}
     for rel, text in _sources().items():
         if rel.split("/")[0] not in ("brain", "control"):
             continue

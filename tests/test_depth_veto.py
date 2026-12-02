@@ -36,15 +36,8 @@ import random
 import pytest
 
 from robot.interface import ZONE_NO_TARGET, ZONE_RANGE, ZONE_UNUSABLE
-from robot.safety import (
-    CHASSIS_WIDTH_CM,
-    PATH_FRACTION,
-    PATH_HALF_ANGLE_DEG,
-    PATH_REFERENCE_CM,
-    SafetyController,
-    SafetyViolation,
-    path_zone_indices,
-)
+from robot.safety import PATH_FRACTION, PATH_REFERENCE_CM, SafetyController, SafetyViolation, path_zone_indices
+from tests.rover_geometry import CHASSIS_WIDTH_CM, PATH_HALF_ANGLE_DEG
 from sim import renderer
 from sim.grid_world import GridWorld, Heading
 from sim.maps.starter_house import LAYOUT, OBJECTS, ROOMS

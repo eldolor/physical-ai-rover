@@ -497,7 +497,7 @@ def test_a_frontier_goal_leaves_the_safety_layer_room_to_drive_away():
 def test_the_leave_clearance_is_the_half_length_plus_the_stopping_distance():
     from brain.explore import leave_clearance_m
     from robot.safety import FOOTPRINT_LENGTH_M
-    assert leave_clearance_m(20.0) == pytest.approx(FOOTPRINT_LENGTH_M / 2 + 0.20)
+    assert leave_clearance_m(20.0, FOOTPRINT_LENGTH_M) == pytest.approx(FOOTPRINT_LENGTH_M / 2 + 0.20)
 
 
 def test_a_nook_with_no_leavable_goal_backs_out_before_ending_exhausted():
