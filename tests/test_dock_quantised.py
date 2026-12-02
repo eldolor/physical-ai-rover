@@ -31,6 +31,8 @@ class Body:
     whole 0.30 m moves (at least one), a turn is exact. Time passes per verb."""
 
     def __init__(self, x, y, heading, quantised=True):
+        from tests.rover_geometry import BODY
+        self.body = BODY        # Y8 (3.278): dock reads the verb step from its safety's body
         self.x, self.y, self.h = x, y, heading
         self.t = 0.0
         self.quantised = quantised

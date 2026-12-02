@@ -40,7 +40,7 @@ def test_a_band_point_the_lidar_explains_is_not_low():
     thing; one with none is under the lidar's plane."""
     zone = {"status": "range", "distance_cm": 50.0, "bearing_deg": 0.0}
     wall = [math.inf] * 360
-    wall[180] = 0.065 + 0.50 - hz.LIDAR_X_M          # the same point, from the lidar
+    wall[180] = 0.065 + 0.50 - rg.LIDAR_X_M          # the same point, from the lidar
     assert hz.band_points(_band([zone]), _scan(wall), POSE, rg.LIDAR_X_M) == []
     (x, y), = hz.band_points(_band([zone]), _scan([math.inf] * 360), POSE, rg.LIDAR_X_M)
     assert (x, y) == (pytest.approx(2.565), pytest.approx(3.0))

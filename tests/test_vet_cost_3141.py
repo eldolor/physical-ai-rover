@@ -84,9 +84,9 @@ def test_the_scan_is_converted_once_per_scan(monkeypatch):
     calls = []
     real = safety.scan_points_cm
 
-    def spy(scan):
+    def spy(scan, lidar_x_m=None):
         calls.append(id(scan))
-        return real(scan)
+        return real(scan, lidar_x_m)
     # safety's own name: this counts the vet path only (brain callers import robot.motion's)
     monkeypatch.setattr(safety, "scan_points_cm", spy)
     rng = random.Random(7)
