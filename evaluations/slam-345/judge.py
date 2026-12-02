@@ -80,7 +80,7 @@ def explore_events(run_dir):
     out = []
     for p in glob.glob(os.path.join(run_dir or "", "explore_brain.log")):
         for line in open(p, errors="replace"):
-            m = re.match(r"(\d+\.\d+) INFO explore explore (\{.*\})$", line.strip())
+            m = re.match(r"(\d+\.\d+) INFO explore (?:mission=\S+ )?explore (\{.*\})$", line.strip())
             if m:
                 out.append((float(m.group(1)), json.loads(m.group(2))))
     return out
@@ -92,7 +92,7 @@ def refusals(run_dir, t_from, t_to):
     for p in glob.glob(os.path.join(run_dir or "", "explore_robot.log*")):
         opener = gzip.open if p.endswith(".gz") else open
         for line in opener(p, "rt", errors="replace"):
-            m = re.match(r"(\d+\.\d+) WARNING server refused \((\w+)\) for (\S+): (\w+)", line)
+            m = re.match(r"(\d+\.\d+) WARNING server (?:mission=\S+ )?refused \((\w+)\) for (\S+): (\w+)", line)
             if m and t_from <= float(m.group(1)) <= t_to:
                 c[f"{m.group(3)} {m.group(4)} {m.group(2)}"] += 1
     return dict(c.most_common(6))

@@ -471,8 +471,10 @@ ROWS = {
     "ENV_LABEL": ("The deployment's name, for the twin's banner", NO_YAML_TWIN),
     "GIT_REVISION": ("The build's revision, for the identity line (images have no .git)",
                      NO_YAML_TWIN),
-    "PICAR_LOG_LEVEL": ("A stderr log handler at this level (3.45); unset leaves logging "
-                        "as found", NO_YAML_TWIN),
+    "PICAR_LOG_LEVEL": ("The level of the stderr log handler every server installs (3.45; "
+                        "always on since Y18, INFO when unset)", NO_YAML_TWIN),
+    "LOG_FORMAT": ("`json`: the servers log one JSON object a line (Y18); else the text line",
+                   NO_YAML_TWIN),
     # the walks service (control/admin_server.py)
     "BEDROCK_JUDGE_MODEL_ID": ("The walk judge's Bedrock model", NO_YAML_TWIN),
     "JUDGE_SAMPLE_FRAMES": ("Frames the walk judge samples (8)", NO_YAML_TWIN),

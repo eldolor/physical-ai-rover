@@ -32,11 +32,14 @@ already the lower half that `control/` depends on (`interface.py`,
 robot-specific.
 """
 
+import contextvars
+import json
 import logging
 import os
 import re
 import subprocess
 import sys
+import threading
 from pathlib import Path
 from typing import Optional
 
@@ -97,37 +100,209 @@ def identity(service: str, config_path: Optional[str] = None) -> dict:
     }
 
 
-# PLAN 3.45: the brain's decisions are logged at INFO, and with no handler
-# configured Python prints only WARNING and above -- so a live run's brain
-# log held nothing but this module's line. Unset, logging is left exactly
-# as found (deployments and the suite); `tests/demo_explore.stack()` sets
-# it to INFO for every live run.
+# PLAN 3.45 made a handler opt-in (`PICAR_LOG_LEVEL`); Y18 (3.309, finding
+# O2) makes it always on: unset is INFO, so a deployment that never set the
+# variable still logs its decisions. A typo still never stops a server.
 LOG_LEVEL_ENV = "PICAR_LOG_LEVEL"
+# Y18: `json` gives one JSON object a line; anything else, the text line.
+LOG_FORMAT_ENV = "LOG_FORMAT"
+DEFAULT_LOG_LEVEL = logging.INFO
 _HANDLER_MARK = "_picar_handler"
+# The text line: 3.45's `<epoch> <LEVEL> <logger> <message>` with the mission
+# ID as one token before the message, so a reader that takes a message's
+# tail (`json.loads` of an `explore {...}` line, eleven evaluation scripts)
+# reads it unchanged; the four that anchor on `<LEVEL> <logger> <message>`
+# allow an optional `mission=\S+ ` (Y18 updated them).
+TEXT_FORMAT = "%(created).3f %(levelname)s %(name)s mission=%(mission_id)s %(message)s"
+# uvicorn's loggers keep their own handlers and do not propagate, so its
+# access and error lines would carry no mission ID. Routed through ours.
+UVICORN_LOGGERS = ("uvicorn", "uvicorn.error", "uvicorn.access")
 
 
-def configure_logging() -> Optional[int]:
-    """One stderr handler on the root logger at `PICAR_LOG_LEVEL`, with
-    epoch timestamps so a log lines up with a run's 1 Hz series. Returns
-    the level set, or None when the variable is unset or not a level. Idempotent: a test
-    that builds many apps still gets one handler."""
+# ---------- Y18 (3.309, finding O1): one mission ID end to end ----------
+#
+# The brain names each mission (`control/brain_server.py`'s timestamp-and-
+# target string). It sends that name as `x-mission-id` on every call it
+# makes -- the robot server, the local VLM, the cloud -- and each of them
+# logs it on every line. One process serves one mission at a time, so the
+# brain's current ID is a process-wide value, set at a mission's start and
+# kept until the next start: a late confirmation (3.53) or a report written
+# after the end still belongs to the mission that asked for it. A server
+# that receives the header holds it for the request (a context variable)
+# and keeps the last one it saw for its background lines (the wheel loop,
+# the watchdog), until that mission is closed.
+
+MISSION_HEADER = "x-mission-id"
+NO_MISSION = "-"
+# Long enough for `<UTC stamp>-<target>`; a header longer than this, or one
+# with a control character, is cut and cleaned rather than refused: the ID
+# is a log field, never an access decision.
+MISSION_ID_MAX = 160
+
+_current_lock = threading.Lock()
+_current: Optional[str] = None
+_request_mission: contextvars.ContextVar = contextvars.ContextVar(
+    "picar_request_mission", default=None)
+
+
+def clean_mission_id(value) -> Optional[str]:
+    """A value as a header- and log-safe ID: printable ASCII with no spaces
+    (anything else becomes `_`; "red backpack" -> "red_backpack"), at most
+    MISSION_ID_MAX characters. None or blank: None."""
+    if value is None:
+        return None
+    text = "".join(c if c.isascii() and c.isprintable() and not c.isspace() else "_"
+                   for c in str(value))
+    text = text.strip("_")[:MISSION_ID_MAX]
+    return text or None
+
+
+def set_mission_id(value) -> Optional[str]:
+    """The process's current mission (the brain at a start; a server on a
+    request that carries one). Returns the cleaned ID it holds now."""
+    global _current
+    cleaned = clean_mission_id(value)
+    with _current_lock:
+        _current = cleaned
+    return cleaned
+
+
+def clear_mission_id(only: Optional[str] = None) -> None:
+    """No current mission. With `only`, cleared only if it is still that
+    one, so a late close never clears the next mission's ID."""
+    global _current
+    with _current_lock:
+        if only is None or _current == clean_mission_id(only):
+            _current = None
+
+
+def current_mission_id() -> Optional[str]:
+    """This request's mission if it carried one, else the process's."""
+    return _request_mission.get() or _current
+
+
+def mission_headers() -> dict:
+    """`{"x-mission-id": <id>}` while there is a mission, else `{}`: every
+    outbound client of the brain merges this into its headers."""
+    mid = current_mission_id()
+    return {MISSION_HEADER: mid} if mid else {}
+
+
+def bind_request_mission(value):
+    """Holds a received header's ID for this request (and, as the last one
+    heard, for the process). Returns the token `unbind_request_mission`
+    takes, or None when the request carried none."""
+    mid = clean_mission_id(value)
+    if mid is None:
+        return None
+    set_mission_id(mid)
+    return _request_mission.set(mid)
+
+
+def unbind_request_mission(token) -> None:
+    if token is not None:
+        _request_mission.reset(token)
+
+
+class MissionTraceMiddleware:
+    """Pure ASGI (no `BaseHTTPMiddleware`: it would run the route in another
+    task and lose the context variable): reads `x-mission-id` and holds it
+    for every line the request logs, uvicorn's access line included."""
+
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        if scope.get("type") != "http":
+            return await self.app(scope, receive, send)
+        raw = None
+        for name, value in scope.get("headers") or ():
+            if name == MISSION_HEADER.encode():
+                raw = value.decode("latin-1")
+                break
+        token = bind_request_mission(raw)
+        try:
+            await self.app(scope, receive, send)
+        finally:
+            unbind_request_mission(token)
+
+
+class MissionFilter(logging.Filter):
+    """Stamps every record that passes the handler with `mission_id`."""
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        record.mission_id = current_mission_id() or NO_MISSION
+        return True
+
+
+class JsonFormatter(logging.Formatter):
+    """`LOG_FORMAT=json`: one object a line, the same fields as the text."""
+
+    def format(self, record: logging.LogRecord) -> str:
+        out = {"t": round(record.created, 3), "level": record.levelname,
+               "logger": record.name, "msg": record.getMessage(),
+               "mission_id": getattr(record, "mission_id", NO_MISSION)}
+        if record.exc_info:
+            out["exc"] = self.formatException(record.exc_info)
+        return json.dumps(out, default=str)
+
+
+class _StderrHandler(logging.StreamHandler):
+    """Writes to whatever `sys.stderr` is NOW: a handler holding the stream
+    it was built with writes into a closed one after a test's capture (or a
+    harness's redirect) replaced it."""
+
+    def __init__(self):
+        super().__init__(sys.stderr)
+
+    @property
+    def stream(self):
+        return sys.stderr
+
+    @stream.setter
+    def stream(self, _value):
+        pass
+
+
+def _level_from_env() -> int:
     name = os.environ.get(LOG_LEVEL_ENV, "").strip().upper()
     if not name:
-        return None
+        return DEFAULT_LOG_LEVEL
     level = logging.getLevelName(name)
     if not isinstance(level, int):
         # Never fatal: a typo here must not keep the robot server (and its
         # watchdog) from starting (3.45 review).
-        logger.warning("%s=%r is not a logging level; logging left as found",
-                       LOG_LEVEL_ENV, name)
-        return None
+        logger.warning("%s=%r is not a logging level; %s used",
+                       LOG_LEVEL_ENV, name, logging.getLevelName(DEFAULT_LOG_LEVEL))
+        return DEFAULT_LOG_LEVEL
+    return level
+
+
+def configure_logging() -> int:
+    """One stderr handler on the root logger, always (Y18), at
+    `PICAR_LOG_LEVEL` (INFO when unset or not a level), with epoch
+    timestamps so a log lines up with a run's 1 Hz series and the mission
+    ID on every line. `LOG_FORMAT=json` makes it one JSON object a line.
+    Returns the level set. Idempotent: a test that builds many apps still
+    gets one handler (its format follows the latest call)."""
+    level = _level_from_env()
+    as_json = os.environ.get(LOG_FORMAT_ENV, "").strip().lower() == "json"
     root = logging.getLogger()
-    if not any(getattr(h, _HANDLER_MARK, False) for h in root.handlers):
-        handler = logging.StreamHandler()
-        handler.setFormatter(logging.Formatter("%(created).3f %(levelname)s %(name)s %(message)s"))
+    handler = next((h for h in root.handlers if getattr(h, _HANDLER_MARK, False)), None)
+    if handler is None:
+        handler = _StderrHandler()
+        handler.addFilter(MissionFilter())
         setattr(handler, _HANDLER_MARK, True)
         root.addHandler(handler)
+    handler.setFormatter(JsonFormatter() if as_json else logging.Formatter(TEXT_FORMAT))
     root.setLevel(level)
+    for name in UVICORN_LOGGERS:
+        lg = logging.getLogger(name)
+        # Only a logger uvicorn gave handlers: `--no-access-log` leaves
+        # `uvicorn.access` with none and not propagating, and stays off.
+        if lg.handlers:
+            lg.handlers[:] = []
+            lg.propagate = True
     # Every HTTP call the brain makes is an httpx INFO line: 12 800 of a
     # run's 13 000 (3.45's baseline). Its warnings still come through.
     logging.getLogger("httpx").setLevel(max(level, logging.WARNING))

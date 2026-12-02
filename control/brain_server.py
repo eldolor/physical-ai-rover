@@ -134,7 +134,10 @@ from control.walk_store import METRICS_PREFIX
 from control.remote_navigator import RemoteNavigator
 from control.remote_world import RemoteWorld
 from control.walk_store import walk_store_from_config
-from robot.identity import configure_logging, git_revision, log_identity
+from robot.identity import (
+    configure_logging, current_mission_id, git_revision, log_identity, mission_headers,
+    set_mission_id,
+)
 from brain import dock as docking
 from robot.interface import DRIVER_MANUAL, RobotInterface, driver_priority
 from world.interface import NullWorld, WorldInterface
@@ -350,7 +353,8 @@ def _validate_navigate_choices(model_id: Optional[str], prompt_variant: Optional
     if not model_id and not prompt_variant:
         return
     url = vision_url.rstrip("/") + "/navigate/models"
-    headers = {"x-app-secret": secret} if secret else {}
+    headers = {**({"x-app-secret": secret} if secret else {}),
+               **mission_headers()}              # Y18 (3.309): x-mission-id
     try:
         with httpx.Client(timeout=timeout_s) as client:
             resp = client.get(url, headers=headers)
@@ -803,6 +807,15 @@ def remote_world_for(robot: RobotInterface, config: dict,
     same = url.rstrip("/") == (getattr(robot, "base_url", None) or "").rstrip("/")
     return RemoteWorld(url, secret=secret, timeout=config["request_timeout_s"],
                        link=getattr(robot, "link", None) if same else None)
+
+
+def new_mission_id(req) -> str:
+    """A mission's name: its UTC start to the microsecond (3.55: two missions
+    for one target started in the same second do not share a file name and
+    S3 key), then its target. Y18 (3.309): the `x-mission-id` every hop logs."""
+    return (datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S.%fZ")
+            + "-" + (req.target_object or req.target_room
+                     or ("survey" if req.job == "survey" else "mission")))
 
 
 def create_app(
@@ -1268,11 +1281,10 @@ def create_app(
         # is configured, to S3 (decided by the user 2026-10-07) -- on a
         # daemon thread, so an upload never holds up the end of a mission.
         store = inventory_store_from_config(config)
-        # 3.55: microseconds, so two missions for one target started in the
-        # same second do not share a file name and S3 key.
-        mission_id = (datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S.%fZ")
-                      + "-" + (req.target_object or req.target_room
-                               or ("survey" if req.job == "survey" else "mission")))
+        # Y18 (3.309): named by `launch` before the robot's mission opened,
+        # so every call of this start carried it; a factory called on its
+        # own (tests, harnesses) names its own.
+        mission_id = state.get("naming") or new_mission_id(req)
         # 3.50.D5: save_async counts the save as pending until its local file
         # is written, so the next mission's lookup waits for it.
         # 3.175.H: the store says when the local file settled, and the runner
@@ -1349,6 +1361,7 @@ def create_app(
     # mission has ever run.
     state: dict = {
         "robot": None, "world": None, "runner": None, "task": None, "building": None,
+        "naming": None,     # Y18 (3.309): the ID of the mission being built
         "recorder": None,   # 3.90 E: the stream recorder of the last record_walk mission
         "fault": drills.NONE, "tick_timeout_s": config["tick_timeout_s"],
         # 3.53: the late confirmation of the last mission, if one is waiting,
@@ -1593,6 +1606,19 @@ def create_app(
         build = state["building"] = {"stopped": False}
         lifted = None
         opened = None       # 3.163.B: the mission this schedule's start opened, if it did
+        # Y18 (3.309): named first, and the process's mission from here on,
+        # so the robot server's `/autonomy/resume` below already carries it
+        # and joins its own counter to it. Kept after the mission ends (a
+        # late confirmation, a report) until the next start names another.
+        # The runner keeps the name as it always was (its files and S3 keys);
+        # the header carries it cleaned (`clean_mission_id`: ASCII, no spaces).
+        # A start refused below puts the last mission's ID back (its late
+        # confirmation may still be asking).
+        previous_id = current_mission_id()
+        built = False
+        state["naming"] = new_mission_id(req)
+        logger.info("mission %r starting as %s: policy=%s", state["naming"],
+                    set_mission_id(state["naming"]), req.policy)
         try:
             # 3.137: no autonomous mission starts on a low battery -- the
             # robot server's ladder at Low or worse, or a reading under this
@@ -1673,6 +1699,7 @@ def create_app(
                     await _discard_quietly(runner)
                     raise HTTPException(status_code=409,
                                         detail="Stopped while the mission was being set up.")
+            built = True
         except drills.DrillNotAllowed as e:
             await put_back(lifted)
             await close_opened(opened)
@@ -1687,6 +1714,10 @@ def create_app(
             raise
         finally:
             state["building"] = None
+            state["naming"] = None
+            if not built:
+                logger.info("mission start refused; mission ID back to %s", previous_id or "-")
+                set_mission_id(previous_id)
 
         # 3.53: a new mission drops the last one's late confirmation -- only
         # once it really exists (a refused start leaves the check alone) and

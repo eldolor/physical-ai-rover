@@ -449,21 +449,23 @@ def test_every_goal_its_end_and_the_escape_are_logged_as_events(caplog):
     assert logged == agent.events[:len(logged)] and len(logged) >= 4
 
 
-def test_logging_is_configured_only_when_asked(monkeypatch):
-    """3.45: PICAR_LOG_LEVEL unset leaves logging as found (deployments and
-    the suite); set, one handler, however many apps are built."""
+def test_logging_is_always_configured(monkeypatch):
+    """3.45 made the handler opt-in; Y18 (3.309) makes it always on: unset
+    is INFO, set is that level, a typo is INFO; one handler, however many
+    apps are built. `tests/test_trace_header.py` has the rest."""
     import logging
     from robot.identity import configure_logging
     root = logging.getLogger()
     before, level = list(root.handlers), root.level
     try:
         monkeypatch.delenv("PICAR_LOG_LEVEL", raising=False)
-        assert configure_logging() is None and root.handlers == before
-        monkeypatch.setenv("PICAR_LOG_LEVEL", "info")
         assert configure_logging() == logging.INFO and configure_logging() == logging.INFO
-        assert len(root.handlers) == len(before) + 1 and root.level == logging.INFO
+        assert root.level == logging.INFO
+        monkeypatch.setenv("PICAR_LOG_LEVEL", "info")
+        assert configure_logging() == logging.INFO
         monkeypatch.setenv("PICAR_LOG_LEVEL", "LOUD")
-        assert configure_logging() is None    # a typo warns; it never stops a server
+        assert configure_logging() == logging.INFO    # a typo warns; it never stops a server
+        assert len([h for h in root.handlers if h not in before]) <= 1
     finally:
         root.handlers[:] = before
         root.setLevel(level)
