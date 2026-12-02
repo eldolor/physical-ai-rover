@@ -1,0 +1,113 @@
+# run 2 tunnel log excerpt (stack log, UTC 2026-12-01 23:31:58 to 2026-12-01 23:39:39, 1693 lines); poses only, no map
+# first column: unix seconds. Counts are of lines in the full log (kept off the repo).
+
+## mission: 2 lines
+1796167943.277 INFO mission_runner mission started: Survey the house. (time limit 1800 s, step backstop 7200, battery floor 10.5 V)
+1796168379.306 INFO mission_runner mission ended (exhausted): no reachable frontier left (0 on the map: 0 reached twice, 0 set aside or dropped)
+
+## escape: 13 lines
+1796167964.792 INFO explore explore {"event": "escape", "t": 40229.06, "why": "wedged", "n": 1, "goal": [-1.65, 0.74], "again": false, "pose": [-0.1, 0.37, 252.6]}
+1796168030.503 INFO explore explore {"event": "escape", "t": 40294.77, "why": "wedged", "n": 2, "goal": [0.55, 1.81], "again": true, "pose": [-0.84, 2.45, 6.3]}
+1796168051.079 INFO explore explore {"event": "escape", "t": 40315.35, "why": "wedged", "n": 3, "goal": [1.9, -0.49], "again": false, "pose": [-0.78, 2.14, 174.1]}
+1796168079.125 INFO explore explore {"event": "escape", "t": 40343.39, "why": "wedged", "n": 4, "goal": [0.9, 0.06], "again": true, "pose": [-1.03, 2.02, 79.2]}
+1796168105.692 INFO explore explore {"event": "escape", "t": 40369.96, "why": "wedged", "n": 5, "goal": [1.57, 1.6], "again": false, "pose": [-1.22, 2.08, 55.0]}
+1796168140.934 INFO explore explore {"event": "escape", "t": 40405.2, "why": "wedged", "n": 6, "goal": [-1.78, 1.77], "again": true, "pose": [-1.75, 2.4, 205.6]}
+1796168169.696 INFO explore explore {"event": "escape", "t": 40433.96, "why": "wedged", "n": 7, "goal": [-1.27, 3.27], "again": true, "pose": [-1.79, 2.61, 158.1]}
+1796168197.615 INFO explore explore {"event": "escape", "t": 40461.88, "why": "wedged", "n": 8, "goal": [-3.07, 5.27], "again": false, "pose": [-1.72, 2.54, 237.1]}
+1796168219.454 INFO explore explore {"event": "escape", "t": 40483.72, "why": "wedged", "n": 9, "goal": [1.93, 1.07], "again": false, "pose": [-1.75, 2.52, 322.3]}
+1796168248.365 INFO explore explore {"event": "escape", "t": 40512.63, "why": "wedged", "n": 10, "goal": [1.93, 1.07], "again": true, "pose": [-1.76, 2.5, 292.4]}
+1796168272.431 INFO explore explore {"event": "escape", "t": 40536.7, "why": "wedged", "n": 11, "goal": [0.98, -1.68], "again": false, "pose": [-1.76, 2.54, 198.1]}
+1796168302.281 INFO explore explore {"event": "escape", "t": 40566.55, "why": "wedged", "n": 12, "goal": [1.93, 1.07], "again": true, "pose": [-1.92, 2.17, 74.8]}
+1796168328.574 INFO explore explore {"event": "escape", "t": 40592.84, "why": "wedged", "n": 13, "goal": [2.28, 0.32], "again": true, "pose": [-1.69, 1.72, 173.9]}
+
+## lined_up: 1 lines
+1796168082.191 INFO safety REVERSE lined up: LEFT 54 deg onto the floor it covered
+
+## blocked_reverse: 28 lines (first 6 and last 6 shown)
+1796167965.351 WARNING safety Blocked REVERSE: rear clearance=0.7cm < min=20cm (retrace) [track 888 poses, 1861 cells (oldest 48.6s); best lane 0.5cm at +6deg; scan 173ms old]
+1796167965.353 WARNING server refused (safety_distance) for brain: Blocked REVERSE: rear clearance=0.7cm < min=20cm (retrace) [track 888 poses, 1861 cells (oldest 48.6s); best lane 0.5cm at +6deg; scan 173ms old]
+1796167965.398 INFO explore explore {"event": "verb", "t": 40229.67, "action": "REVERSE", "executed": false, "waited": false, "detail": "Blocked REVERSE: rear clearance=0.7cm < min=20cm (retrace) [track 888 poses, 1861 cells (oldest 48.6s); best lane 0.5cm at +6deg; scan 173ms old]", "pose": [-0.09, 0.37, 246.6]}
+1796167965.476 INFO mission_runner step 1: REVERSE (blocked) -- Blocked REVERSE: rear clearance=0.7cm < min=20cm (retrace) [track 888 poses, 1861 cells (oldest 48.6s); best lane 0.5cm at +6deg; scan 173ms old] -- unknown, facing ?, free space none, sees nothing of note
+1796167968.193 WARNING safety Blocked REVERSE: rear clearance=1.2cm < min=3cm (retrace) [track 889 poses, 1861 cells (oldest 51.4s); best lane 1cm at +8deg; scan 288ms old]
+1796167968.194 WARNING server refused (safety_distance) for brain: Blocked REVERSE: rear clearance=1.2cm < min=3cm (retrace) [track 889 poses, 1861 cells (oldest 51.4s); best lane 1cm at +8deg; scan 288ms old]
+...
+1796168170.347 INFO explore explore {"event": "verb", "t": 40434.61, "action": "REVERSE", "executed": false, "waited": false, "detail": "Blocked REVERSE: rear clearance=9.0cm < min=20cm (retrace) [track 2000 poses, 4688 cells (oldest 105.1s); best lane 23cm at +50deg; scan 174ms old]", "pose": [-1.79, 2.61, 158.1]}
+1796168170.418 INFO mission_runner step 8: REVERSE (blocked) -- Blocked REVERSE: rear clearance=9.0cm < min=20cm (retrace) [track 2000 poses, 4688 cells (oldest 105.1s); best lane 23cm at +50deg; scan 174ms old] -- unknown, facing ?, free space some, sees nothing of note
+1796168329.002 WARNING safety Blocked REVERSE: rear clearance=0.0cm < min=20cm (astern_occluded) [track 2000 poses, 1459 cells (oldest 96.7s); best lane 0cm at +0deg; scan 159ms old]
+1796168329.005 WARNING server refused (safety_distance) for brain: Blocked REVERSE: rear clearance=0.0cm < min=20cm (astern_occluded) [track 2000 poses, 1459 cells (oldest 96.7s); best lane 0cm at +0deg; scan 159ms old]
+1796168329.038 INFO explore explore {"event": "verb", "t": 40593.31, "action": "REVERSE", "executed": false, "waited": false, "detail": "Blocked REVERSE: rear clearance=0.0cm < min=20cm (astern_occluded) [track 2000 poses, 1459 cells (oldest 96.7s); best lane 0cm at +0deg; scan 159ms old]", "pose": [-1.69, 1.72, 173.9]}
+1796168329.111 INFO mission_runner step 14: REVERSE (blocked) -- Blocked REVERSE: rear clearance=0.0cm < min=20cm (astern_occluded) [track 2000 poses, 1459 cells (oldest 96.7s); best lane 0cm at +0deg; scan 159ms old] -- unknown, facing ?, free space clear, sees nothing of note
+
+## astern: 8 lines
+1796167964.941 INFO safety REVERSE astern_occluded here: passed to the robot server, which vets it against its own retrace track
+1796167967.869 INFO safety REVERSE astern_occluded here: passed to the robot server, which vets it against its own retrace track
+1796168051.194 INFO safety REVERSE astern_occluded here: passed to the robot server, which vets it against its own retrace track
+1796168079.287 INFO safety REVERSE astern_occluded here: passed to the robot server, which vets it against its own retrace track
+1796168105.835 INFO safety REVERSE astern_occluded here: passed to the robot server, which vets it against its own retrace track
+1796168141.051 INFO safety REVERSE astern_occluded here: passed to the robot server, which vets it against its own retrace track
+1796168169.838 INFO safety REVERSE astern_occluded here: passed to the robot server, which vets it against its own retrace track
+1796168328.713 INFO safety REVERSE astern_occluded here: passed to the robot server, which vets it against its own retrace track
+
+## retrace_dropped: 169 lines (first 6 and last 6 shown)
+1796167949.827 INFO safety retrace track dropped: unwatched motion (no sample for over 0.5 s)
+1796167951.640 INFO safety retrace track dropped: unwatched motion (no sample for over 0.5 s)
+1796167952.532 INFO safety retrace track dropped: unwatched motion (no sample for over 0.5 s)
+1796167953.439 INFO safety retrace track dropped: unwatched motion (no sample for over 0.5 s)
+1796167955.219 INFO safety retrace track dropped: unwatched motion (no sample for over 0.5 s)
+1796167956.105 INFO safety retrace track dropped: unwatched motion (no sample for over 0.5 s)
+...
+1796168344.493 INFO safety retrace track dropped: unwatched motion (no sample for over 0.5 s)
+1796168345.492 INFO safety retrace track dropped: unwatched motion (no sample for over 0.5 s)
+1796168346.702 INFO safety retrace track dropped: unwatched motion (no sample for over 0.5 s)
+1796168347.932 INFO safety retrace track dropped: unwatched motion (no sample for over 0.5 s)
+1796168348.919 INFO safety retrace track dropped: unwatched motion (no sample for over 0.5 s)
+1796168352.789 INFO safety retrace track dropped: unwatched motion (no sample for over 0.5 s)
+
+## reverse_clamped: 902 lines (first 4 and last 4 shown)
+1796168030.434 WARNING server refused (safety_distance) for ros: reverse clamped: 0.0cm <= 20cm (scan_footprint (retrace))
+1796168030.464 WARNING server refused (safety_distance) for ros: reverse clamped: 0.0cm <= 20cm (scan_footprint (retrace))
+1796168030.515 WARNING server refused (safety_distance) for ros: reverse clamped: 7.5cm <= 20cm (retrace)
+1796168047.458 WARNING server refused (safety_distance) for ros: reverse clamped: 0.3cm <= 20cm (retrace)
+...
+1796168379.204 WARNING server refused (safety_distance) for ros: reverse clamped: 1.0cm <= 20cm (retrace)
+1796168379.262 WARNING server refused (safety_distance) for ros: reverse clamped: 1.0cm <= 20cm (retrace)
+1796168379.307 WARNING server refused (safety_distance) for ros: reverse clamped: 1.0cm <= 20cm (retrace)
+1796168379.391 WARNING server refused (safety_distance) for ros: reverse clamped: 1.0cm <= 20cm (retrace)
+
+## wheel_feedback: 10 lines
+    raise WheelFeedbackLost(
+robot.interface.WheelFeedbackLost: the web route to the motor board is not delivering: TimeoutError: timed out
+    raise WheelFeedbackLost(
+robot.interface.WheelFeedbackLost: the web route to the motor board is not delivering: TimeoutError: timed out
+    raise WheelFeedbackLost(
+robot.interface.WheelFeedbackLost: the web route to the motor board is not delivering: TimeoutError: timed out
+    raise WheelFeedbackLost(
+robot.interface.WheelFeedbackLost: the web route to the motor board is not delivering: TimeoutError: timed out
+    raise WheelFeedbackLost(
+robot.interface.WheelFeedbackLost: the web route to the motor board is not delivering: TimeoutError: timed out
+
+## veto_stall: 9 lines
+1796168051.035 INFO explore explore {"event": "veto_stall", "t": 40315.3, "for_s": 3.55, "source": "retrace", "n": 72, "pose": [-0.78, 2.14, 174.1]}
+1796168079.090 INFO explore explore {"event": "veto_stall", "t": 40343.36, "for_s": 3.61, "source": "retrace", "n": 73, "pose": [-1.03, 2.02, 79.2]}
+1796168105.648 INFO explore explore {"event": "veto_stall", "t": 40369.92, "for_s": 3.64, "source": "retrace", "n": 74, "pose": [-1.22, 2.08, 55.0]}
+1796168140.901 INFO explore explore {"event": "veto_stall", "t": 40405.17, "for_s": 3.86, "source": "retrace", "n": 78, "pose": [-1.75, 2.4, 205.6]}
+1796168169.670 INFO explore explore {"event": "veto_stall", "t": 40433.94, "for_s": 3.2, "source": "retrace", "n": 65, "pose": [-1.79, 2.61, 158.1]}
+1796168219.411 INFO explore explore {"event": "veto_stall", "t": 40483.68, "for_s": 3.41, "source": "retrace", "n": 69, "pose": [-1.75, 2.52, 322.3]}
+1796168272.389 INFO explore explore {"event": "veto_stall", "t": 40536.66, "for_s": 3.4, "source": "retrace", "n": 69, "pose": [-1.76, 2.54, 198.1]}
+1796168302.240 INFO explore explore {"event": "veto_stall", "t": 40566.51, "for_s": 3.74, "source": "retrace", "n": 76, "pose": [-1.92, 2.17, 74.8]}
+1796168328.531 INFO explore explore {"event": "veto_stall", "t": 40592.8, "for_s": 3.54, "source": "astern_occluded", "n": 72, "pose": [-1.69, 1.72, 173.9]}
+
+## felt: 2 lines
+1796168030.400 INFO explore explore {"event": "felt", "t": 40294.67, "x_m": -0.878, "y_m": 2.716, "new": true, "way": "astern", "during": "goal", "wheel_m": 0.348, "world_m": 0.093, "span_s": 3.3, "pose": [-0.84, 2.44, 7.6]}
+1796168030.400 INFO explore felt: stuck with the wheels turning (during goal, wheel_m 0.348, world_m 0.093, span_s 3.3); marked (-0.88, 2.72)
+
+## hazard_refusal: 80 lines (first 4 and last 4 shown)
+1796168030.603 INFO explore explore {"event": "hazard_move_refused", "t": 40294.87, "action": "REVERSE", "hazard": "hazard-1", "gap_cm": -7.8, "now_cm": 14.2, "pose": [-0.84, 2.45, 359.6]}
+1796168052.270 INFO explore explore {"event": "hazard_move_refused", "t": 40316.54, "action": "FORWARD", "hazard": "hazard-1", "gap_cm": 14.4, "now_cm": 44.0, "pose": [-0.78, 2.14, 174.1]}
+1796168053.040 INFO explore explore {"event": "hazard_move_refused", "t": 40317.31, "action": "LEFT", "hazard": "hazard-2", "gap_cm": 22.8, "now_cm": 27.0, "pose": [-0.78, 2.14, 174.1]}
+1796168053.718 INFO explore explore {"event": "hazard_move_refused", "t": 40317.99, "action": "RIGHT", "hazard": "hazard-2", "gap_cm": 22.8, "now_cm": 27.0, "pose": [-0.78, 2.14, 174.1]}
+...
+1796168355.473 INFO explore explore {"event": "hazard_move_refused", "t": 40619.74, "action": "RIGHT", "hazard": "hazard-9", "gap_cm": 17.9, "now_cm": 19.0, "pose": [-1.98, 2.12, 236.0]}
+1796168358.422 INFO explore explore {"event": "hazard_move_refused", "t": 40622.69, "action": "RIGHT", "hazard": "hazard-9", "gap_cm": 16.1, "now_cm": 19.0, "pose": [-1.98, 2.12, 236.0]}
+1796168359.110 INFO explore explore {"event": "hazard_move_refused", "t": 40623.38, "action": "RIGHT", "hazard": "hazard-9", "gap_cm": 16.2, "now_cm": 19.0, "pose": [-1.98, 2.12, 236.0]}
+1796168359.893 INFO explore explore {"event": "hazard_move_refused", "t": 40624.16, "action": "RIGHT", "hazard": "hazard-9", "gap_cm": 17.2, "now_cm": 19.0, "pose": [-1.98, 2.12, 236.0]}

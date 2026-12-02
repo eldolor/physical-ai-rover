@@ -288,6 +288,7 @@ numbered 3.18 here. New sections: `python tools/plan_section.py new`
 | [3.283](3.283-test-isolation-cloud.md) | Tests that pass in the suite but fail alone in a cloud container |
 | [3.284](3.284-y17-models-config.md) | Y17: models in one config file |
 | [3.285](3.285-y19-followups.md) | Y19 follow-ups: brain refusal, compare_digest, secrets mode |
+| [3.286](3.286-retrace-unwatched-drop.md) | The retrace track dropped as unwatched motion |
 | [3.287](3.287-motor-board-wifi-timeout.md) | The motor board's Wi-Fi route times out |
 | [3.288](3.288-dpad-ends-mission.md) | A D-pad press ends the mission |
 | [3.289](3.289-y20a-lockfiles.md) | Y20 part A: lockfiles with hashes, base images by digest |
