@@ -363,6 +363,8 @@ working days for one session.
 * **Enforcing test:** `tests/test_body_geometry_conformance.py`.
 * **Size:** 2 days.
 
+**Done 2026-12-02 as section 3.294:** (a) met (the Rover passes, closest approach 19.7 cm = footprint_sweep's own), (b) met in both readings (1.5 cm a face is caught by the pivots alone: straight runs still stop at 18.16 cm), (c) per test met and the file's 150 s serial bar FAILED (176 s; kept in the fast tier, xdist spreads it), plus (d) a correct 320 x 270 mm body passes, (e) the sim collides a test body at its size, (f) the Rover's sweep digests identical. Test bodies under `tests/fixtures/bodies/`, no registry (`ros-alignment/3.294-y9-geometry-conformance.md`).
+
 ### Tier 2: recorded, not scheduled (D-1, decided 2026-12-01: no second body yet)
 
 #### Y10: Capabilities
@@ -559,7 +561,7 @@ flowchart LR
 **Sequence (D-1: no second body chosen yet):**
 
 1. **Tier 0:** Y1, Y4, Y5, Y2, Y3, then Y1B (and Y1C, after Y6 and before Y7). About 8.5 days. Each is worth having for the Rover.
-2. **Tier 1:** Y6, Y7, Y8, Y9. About 8.5 days. The seam, with no behaviour change.
+2. **Tier 1:** Y6, Y7, Y8, Y9. About 8.5 days. The seam, with no behaviour change. **Done 2026-12-02** (3.270, 3.277, 3.278, 3.294).
 3. **Stop and review.** Tier 2 starts only when a second body is chosen; until then it is
    recorded, not scheduled.
 4. **Tier 3** phases are taken when convenient. Y18 and Y19 are cheap and high-value.
