@@ -485,3 +485,20 @@ def test_an_empty_self_box_variable_keeps_the_server_from_asking_the_body(tmp_pa
     monkeypatch.setenv("ROBOT_LIDAR_SELF_BOX_CM", "")
     with _server(tmp_path, monkeypatch, Boxed(build_world("starter_house"))) as client:
         assert client.get("/health").json()["lidar_self_box_cm"] is None
+
+
+def test_y8_the_cone_and_corridor_answers_are_dev_s():
+    """3.278 criterion c: path_zone_indices() over 210 cases and the corridor
+    rule over 2,080 points, with the body passed as Y8 passes it, give the
+    digest measured on dev 1769fcf6 before Y8 (evaluations/body-y8-3278)."""
+    import hashlib
+    from robot import safety
+    g = safety.Geometry(nominal())
+    out = []
+    for rows, cols in ((1, 8), (8, 8), (4, 16), (1, 64), (1, 360)):
+        for fov in (None, 45.0, 60.0, 73.0, 120.0, 360.0):
+            for pan in (None, -40.0, -15.0, 0.0, 7.5, 20.0, 90.0):
+                out.append(safety.path_zone_indices(rows, cols, fov, pan, g.path_half_angle_deg))
+    pts = [safety._corridor_room(-10.0 + i * 1.3, j * 0.9, g) for i in range(52) for j in range(40)]
+    digest = hashlib.sha256(json.dumps([out, pts], sort_keys=True, default=repr).encode()).hexdigest()
+    assert digest == "28fd425dc56dbf28f615857a7112a01a63a6e4b2dcb57a7dc048ffeb4eedfe22"
