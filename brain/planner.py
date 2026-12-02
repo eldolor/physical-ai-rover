@@ -1,0 +1,480 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (C) 2026 Anshu Gaind
+"""
+brain/planner.py -- 3.307 (C8 of PLAN-onboard-perception.md): the deliberation
+tier. At a trigger, never every step, it chooses which region of the house to
+search next, as a standing goal over explore's own candidates.
+
+The design and its bars are `docs/plans/ros-alignment/3.307-planner-c8.md`
+(A1-A9). In short:
+
+* **Its menu is explore's pool** (`ExploreAgent._pool()`): only places the
+  rules would send. It never adds a place, never moves the robot, never ends a
+  search; sightings, approaches, arrival and the end of the search stay
+  explore's and arrival's.
+* **Its input is text** -- `MissionMemory.as_context()` plus a summary of the
+  robot's own map, pose and candidates (`build_payload`) -- never a frame
+  (`docs/policy/ARCHITECTURE.md`, "where to look is chosen from the map").
+* **Its output is a goal** (`Goal`, verb `search`: C4 is unbuilt, so this
+  module defines the one verb it needs) through a reply contract C7's route
+  will carry: `{"pick": "<candidate id>" | null, "why": "..."}`. Anything
+  else is an invalid reply -- no goal and a failure counted, never a guess.
+* **It never blocks a tick.** A call is submitted to an executor and polled;
+  the rule chooses while it is out. A per-call deadline, a consecutive-failure
+  budget and a call cap (B3.2's failsafes) bound it; `close()` at the
+  mission's end discards an answer in flight.
+
+The key is `planner: off | mock` (`MODES`, `DEFAULT_MODE` off). Its wiring
+into `config/robot.yaml`, `control/brain_config.py`, explore and the runner is
+step 3.307.B2; until then only `tests/planner_sweep.py` installs a planner.
+`MockPlannerModel` is a rule over the payload alone; the cloud model and its
+route (`POST /plan`) are step C and need the user's spending approval.
+
+Imports no backend and no simulator (rule 5's spirit for `brain/`): the world
+reaches it only as the dicts explore built from `WorldInterface`.
+"""
+
+from __future__ import annotations
+
+import json
+import math
+import threading
+from dataclasses import dataclass, field
+from typing import Callable, Optional
+
+from brain.goal_policy import room_type, shipped_rooms_prior
+
+MODES = ("off", "mock")
+DEFAULT_MODE = "off"
+GOAL_VERBS = ("search",)
+
+# Triggers (A4) and why a goal ended.
+MISSION_START = "mission_start"
+GOAL_ACHIEVED = "goal_achieved"
+GOAL_IMPOSSIBLE = "goal_impossible"
+STALE = "stale"
+TRIGGERS = (MISSION_START, GOAL_ACHIEVED, GOAL_IMPOSSIBLE, STALE)
+
+# Why a call failed (A6). A stale answer -- valid, but its place has no
+# candidate any more -- is not a failure: the model answered as asked.
+FAIL_DEADLINE = "deadline"
+FAIL_RAISED = "raised"
+FAIL_INVALID = "invalid"
+
+MAX_WHY_CHARS = 200
+SIGHTINGS_KEPT = 20
+
+
+@dataclass(frozen=True)
+class PlannerConfig:
+    """A6's budget and A4's hysteresis, in mission seconds."""
+    timeout_s: float = 8.0       # per call
+    max_calls: int = 12          # a mission's cost cap
+    fail_budget: int = 3         # consecutive failures, then off for the mission
+    min_gap_s: float = 20.0      # between calls (mission_start excepted)
+    stale_s: float = 90.0        # a goal older than this is re-planned
+    place_m: float = 1.5         # a candidate this near the goal's place serves it
+
+    def __post_init__(self):
+        for name in ("timeout_s", "min_gap_s", "stale_s", "place_m"):
+            v = getattr(self, name)
+            if isinstance(v, bool) or not isinstance(v, (int, float)) or not v > 0 \
+                    or not math.isfinite(v):
+                raise ValueError(f"planner {name} must be a finite number > 0; got {v!r}")
+        for name in ("max_calls", "fail_budget"):
+            v = getattr(self, name)
+            if isinstance(v, bool) or not isinstance(v, int) or v < 1:
+                raise ValueError(f"planner {name} must be an int >= 1; got {v!r}")
+
+
+@dataclass(frozen=True)
+class Goal:
+    """A C4-shaped goal: search the region around `place`."""
+    verb: str
+    candidate_id: str
+    place: tuple
+    why: str
+    trigger: str
+    issued_at: float
+
+    def __post_init__(self):
+        if self.verb not in GOAL_VERBS:
+            raise ValueError(f"unknown goal verb {self.verb!r}; known: {GOAL_VERBS}")
+        if self.trigger not in TRIGGERS:
+            raise ValueError(f"unknown trigger {self.trigger!r}")
+        if (len(self.place) != 2
+                or not all(isinstance(v, (int, float)) and math.isfinite(v) for v in self.place)):
+            raise ValueError(f"a goal's place is (x_m, y_m); got {self.place!r}")
+
+
+# ---------- the payload: what the model is told (A3) ----------
+
+# Every key a payload or a candidate may carry. A test pins it (criterion 8):
+# nothing from a simulator's ground truth can ride along by accident.
+PAYLOAD_KEYS = frozenset({"call", "context", "target", "pose", "rooms_visited",
+                          "rooms_searched", "sightings", "candidates"})
+CANDIDATE_KEYS = frozenset({"id", "kind", "x_m", "y_m", "path_m", "size_m", "area_m2",
+                            "unknown_near", "unseen_near", "failed", "reached", "room_type"})
+POSE_KEYS = ("x_m", "y_m", "heading_deg")
+SIGHTING_KEYS = frozenset({"object", "room", "x_m", "y_m"})
+
+
+def _r(v, nd=2):
+    return None if v is None else round(float(v), nd)
+
+
+def build_payload(call: int, memory, pose: dict, candidates: list) -> dict:
+    """The model's whole input for call number `call`: `memory`'s context block
+    and facts, the pose, and the candidates (dicts with CANDIDATE_KEYS, ids
+    minted by the caller). Plain JSON types only."""
+    ids = [c.get("id") for c in candidates]
+    for c in candidates:
+        extra = set(c) - CANDIDATE_KEYS
+        if extra:
+            raise ValueError(f"candidate carries keys outside the contract: {sorted(extra)}")
+    sightings = []
+    for s in list(getattr(memory, "sightings", []))[-SIGHTINGS_KEPT:]:
+        p = s.position or {}
+        sightings.append({"object": str(s.object_name), "room": str(s.room),
+                          "x_m": _r(p.get("x_m"), 1), "y_m": _r(p.get("y_m"), 1)})
+    observation = (f"at ({_r(pose.get('x_m'), 1)}, {_r(pose.get('y_m'), 1)}) m, heading "
+                   f"{_r(pose.get('heading_deg'), 0)} deg; {len(candidates)} places the "
+                   f"map leaves to search")
+    return {
+        "call": int(call),
+        "context": memory.as_context(observation, ids),
+        "target": memory.target_object,
+        "pose": {k: _r(pose.get(k), 2) for k in POSE_KEYS},
+        "rooms_visited": sorted(str(r) for r in memory.visited_rooms),
+        "rooms_searched": sorted(str(r) for r in memory.searched_rooms),
+        "sightings": sightings,
+        "candidates": [dict(c) for c in candidates],
+    }
+
+
+def parse_reply(text, offered_ids) -> tuple:
+    """(pick, why) from a reply, pick None for "no opinion"; raises ValueError
+    for anything outside the contract: not one JSON object, keys other than
+    exactly `pick` and `why`, a pick not offered in this call, a `why` that is
+    not a string or is too long."""
+    if not isinstance(text, str):
+        raise ValueError(f"the reply is not text: {type(text).__name__}")
+    try:
+        obj = json.loads(text)
+    except ValueError as e:
+        raise ValueError(f"the reply is not JSON: {e}") from None
+    if not isinstance(obj, dict) or set(obj) != {"pick", "why"}:
+        raise ValueError("the reply must be one object with exactly 'pick' and 'why'")
+    pick, why = obj["pick"], obj["why"]
+    if not isinstance(why, str) or len(why) > MAX_WHY_CHARS:
+        raise ValueError("'why' must be a string of at most 200 characters")
+    if pick is not None and (not isinstance(pick, str) or pick not in set(offered_ids)):
+        raise ValueError(f"pick {pick!r} was not offered in this call")
+    return pick, why
+
+
+# ---------- the mocked model (A8) ----------
+
+class MockPlannerModel:
+    """A rule over the payload alone -- the dict the cloud would receive,
+    round-tripped through JSON first so nothing but its text can be read. It
+    has no handle on the world, the grid or the robot.
+
+    `fault`: None, or one of the model's own failures for the drills:
+    `garbage` (not JSON), `bad_id` (an id never offered), `raise` (the call
+    throws). A hang and a slow reply are the executor's (`SimExecutor`'s
+    latency), as they are a network's."""
+
+    FAULTS = (None, "garbage", "bad_id", "raise")
+
+    def __init__(self, fault: Optional[str] = None):
+        if fault not in self.FAULTS:
+            raise ValueError(f"unknown mock fault {fault!r}; known: {self.FAULTS}")
+        self.fault = fault
+        self.calls = 0
+
+    def __call__(self, payload: dict) -> str:
+        self.calls += 1
+        p = json.loads(json.dumps(payload))
+        if self.fault == "raise":
+            raise RuntimeError("mock planner: the call failed")
+        if self.fault == "garbage":
+            return "I think you should go left."
+        if self.fault == "bad_id":
+            return json.dumps({"pick": "no-such-candidate", "why": "a bad id"})
+        pick, why = self.decide(p)
+        return json.dumps({"pick": pick, "why": why})
+
+    @staticmethod
+    def decide(p: dict) -> tuple:
+        searched = {room_type(r) for r in p.get("rooms_searched") or ()}
+        cands = [c for c in p.get("candidates") or ()
+                 if not (c.get("room_type") and room_type(c["room_type"]) in searched)]
+        if not cands:
+            return None, "every candidate lies in a room already searched"
+        prior = shipped_rooms_prior(p.get("target")) or {}
+        typed = [c for c in cands if c.get("room_type") and room_type(c["room_type"]) in prior]
+        if typed:
+            best = max(typed, key=lambda c: (prior[room_type(c["room_type"])],
+                                             -(c.get("path_m") or 0.0)))
+            return best["id"], (f"a {room_type(best['room_type'])} is where a "
+                                f"{p.get('target')} is likeliest, of the rooms left")
+        best = max(cands, key=lambda c: ((c.get("unknown_near") or 0.0)
+                                         - 0.1 * (c.get("path_m") or 0.0),
+                                         c.get("size_m") or 0.0))
+        return best["id"], "the most unknown floor for the distance"
+
+
+# ---------- executors: how a call runs without blocking the tick ----------
+
+class _Handle:
+    def __init__(self):
+        self.done_at: Optional[float] = None      # SimExecutor: release time
+        self._done = threading.Event()
+        self.value = None
+        self.error: Optional[BaseException] = None
+
+    def done(self, now: float) -> bool:
+        if self.done_at is not None:
+            return now >= self.done_at
+        return self._done.is_set()
+
+
+class SimExecutor:
+    """For the simulator: the model is called at submit, and its answer is
+    released only once the sim clock reaches submit + latency, so sweeps are
+    repeatable and latency costs sim time. `latency(call_no) -> s`; `inf` is
+    a hang."""
+
+    def __init__(self, latency: Callable[[int], float] = lambda n: 4.0):
+        self.latency = latency
+        self.n = 0
+
+    def submit(self, fn: Callable, payload: dict, now: float) -> _Handle:
+        self.n += 1
+        h = _Handle()
+        lat = float(self.latency(self.n))
+        try:
+            h.value = fn(payload)
+        except Exception as e:  # noqa: BLE001 -- a raising model is a failed call
+            h.error = e
+        h.done_at = now + lat        # inf: never done (a hang)
+        return h
+
+
+class ThreadExecutor:
+    """For a live brain: the call runs on a daemon thread, which is never
+    joined; a hung call holds only its own thread."""
+
+    def submit(self, fn: Callable, payload: dict, now: float) -> _Handle:
+        h = _Handle()
+
+        def run():
+            try:
+                h.value = fn(payload)
+            except BaseException as e:  # noqa: BLE001 -- reported as a failed call
+                h.error = e
+            finally:
+                h._done.set()
+
+        threading.Thread(target=run, name="planner-call", daemon=True).start()
+        return h
+
+
+# ---------- the planner ----------
+
+@dataclass
+class _Call:
+    no: int
+    trigger: str
+    at: float
+    offered: dict                # id -> (x_m, y_m)
+    handle: object
+
+
+@dataclass
+class PlannerStats:
+    calls: int = 0
+    failures: dict = field(default_factory=lambda: {FAIL_DEADLINE: 0, FAIL_RAISED: 0,
+                                                    FAIL_INVALID: 0})
+    no_opinion: int = 0
+    stale_answers: int = 0
+    dropped_triggers: int = 0
+    goals: int = 0
+    ended: dict = field(default_factory=lambda: {GOAL_ACHIEVED: 0, GOAL_IMPOSSIBLE: 0,
+                                                 STALE: 0})
+    applied: int = 0             # goal choices the planner's goal decided
+    disabled: Optional[str] = None
+    log: list = field(default_factory=list)
+
+    def as_dict(self) -> dict:
+        return {"calls": self.calls, "failures": dict(self.failures),
+                "no_opinion": self.no_opinion, "stale_answers": self.stale_answers,
+                "dropped_triggers": self.dropped_triggers, "goals": self.goals,
+                "ended": dict(self.ended), "applied": self.applied,
+                "disabled": self.disabled}
+
+
+class Planner:
+    """One mission's deliberation tier. Call `choose()` at each goal choice;
+    it returns the id of the current candidate the planner's goal wants sent,
+    or None for the rule's own choice. Never blocks, never raises on a model's
+    failure."""
+
+    def __init__(self, model_fn: Callable[[dict], str], executor=None,
+                 config: PlannerConfig = PlannerConfig()):
+        self.model_fn = model_fn
+        self.executor = executor if executor is not None else ThreadExecutor()
+        self.config = config
+        self.stats = PlannerStats()
+        self.goal: Optional[Goal] = None
+        self._call: Optional[_Call] = None
+        self._last_call_at: Optional[float] = None
+        self._fails = 0
+        self._next_trigger = MISSION_START
+        self._hold_until = -math.inf
+        self._closed = False
+
+    # -- the mission's end --
+    def close(self) -> None:
+        """The mission ended: no call is made and no answer applied after this."""
+        self._closed = True
+        self._call = None
+        self.goal = None
+
+    @property
+    def active(self) -> bool:
+        return not self._closed and self.stats.disabled is None
+
+    def _event(self, now: float, what: str, **info) -> None:
+        self.stats.log.append({"t": round(now, 2), "event": what, **info})
+
+    def _fail(self, now: float, why: str, trigger: str, **info) -> None:
+        self.stats.failures[why] += 1
+        self._fails += 1
+        self._next_trigger = trigger             # asked again, after the gap
+        self._event(now, "call_failed", why=why, **info)
+        if self._fails >= self.config.fail_budget:
+            self.stats.disabled = "fail_budget"
+            self._call = None
+            self._event(now, "disabled", why="fail_budget")
+
+    def _end_goal(self, now: float, why: str) -> None:
+        self.stats.ended[why] += 1
+        self._event(now, "goal_ended", why=why, id=self.goal.candidate_id)
+        self.goal = None
+        self._next_trigger = why
+
+    @staticmethod
+    def _nearest(place: tuple, candidates: list, within: float) -> Optional[dict]:
+        best, best_d = None, within
+        for c in candidates:
+            d = math.hypot(c["x_m"] - place[0], c["y_m"] - place[1])
+            if d <= best_d:
+                best, best_d = c, d
+        return best
+
+    def choose(self, now: float, memory, pose: dict, candidates: list,
+               blocked: Callable[[float, float], bool] = lambda x, y: False) -> Optional[str]:
+        """`candidates`: this choice's pool as dicts with CANDIDATE_KEYS (ids
+        unique within the call); `blocked(x, y)`: whether the retry book holds
+        a failure or a set-aside place there (what makes a goal impossible
+        rather than achieved). Returns a candidate id to send, or None."""
+        if self._closed:
+            return None
+        self._poll(now, candidates)
+        # A live goal: is it still served, done, or stale?
+        if self.goal is not None:
+            if now - self.goal.issued_at >= self.config.stale_s:
+                self._end_goal(now, STALE)
+            else:
+                c = self._nearest(self.goal.place, candidates, self.config.place_m)
+                if c is not None:
+                    self.stats.applied += 1
+                    return c["id"]
+                self._end_goal(now, GOAL_IMPOSSIBLE if blocked(*self.goal.place)
+                               else GOAL_ACHIEVED)
+        self._maybe_call(now, memory, pose, candidates)
+        return None
+
+    def _poll(self, now: float, candidates: list) -> None:
+        call = self._call
+        if call is None:
+            return
+        h = call.handle
+        if not h.done(now):
+            if now - call.at >= self.config.timeout_s:
+                self._call = None                      # its answer, if any, is dropped
+                self._fail(now, FAIL_DEADLINE, call.trigger, call=call.no)
+            return
+        self._call = None
+        if h.done_at is not None and h.done_at - call.at > self.config.timeout_s:
+            # A simulated answer released after the deadline, read at a later
+            # choice: late is late. (A thread's answer still running at the
+            # deadline was abandoned above; one done by the poll is in time.)
+            self._fail(now, FAIL_DEADLINE, call.trigger, call=call.no)
+            return
+        if h.error is not None:
+            self._fail(now, FAIL_RAISED, call.trigger, call=call.no, error=type(h.error).__name__)
+            return
+        try:
+            pick, why = parse_reply(h.value, call.offered)
+        except ValueError as e:
+            self._fail(now, FAIL_INVALID, call.trigger, call=call.no, error=str(e)[:120])
+            return
+        self._fails = 0
+        if pick is None:
+            self.stats.no_opinion += 1
+            self._event(now, "no_opinion", call=call.no)
+            self._next_trigger = STALE           # asked again once stale_s has passed
+            self._hold_until = now + self.config.stale_s
+            return
+        place = call.offered[pick]
+        if self._nearest(place, candidates, self.config.place_m) is None:
+            self.stats.stale_answers += 1
+            self._event(now, "stale_answer", call=call.no, id=pick)
+            self._next_trigger = GOAL_ACHIEVED
+            return
+        self.goal = Goal("search", pick, tuple(place), why, call.trigger, now)
+        self.stats.goals += 1
+        self._event(now, "goal", call=call.no, id=pick, place=[round(v, 2) for v in place],
+                    trigger=call.trigger, why=why)
+
+    def _maybe_call(self, now: float, memory, pose: dict, candidates: list) -> None:
+        if self.goal is not None or self.stats.disabled is not None:
+            return
+        trigger = self._next_trigger
+        if trigger is None:
+            return
+        if self._call is not None:
+            self.stats.dropped_triggers += 1     # one call in flight: never stacked
+            return
+        if self.stats.calls >= self.config.max_calls:
+            self.stats.disabled = "max_calls"
+            self._event(now, "disabled", why="max_calls")
+            return
+        if (trigger != MISSION_START and self._last_call_at is not None
+                and now - self._last_call_at < self.config.min_gap_s):
+            return                               # waits for the gap; not stacked
+        if now < self._hold_until or not candidates:
+            return
+        no = self.stats.calls + 1
+        payload = build_payload(no, memory, pose, candidates)
+        offered = {c["id"]: (float(c["x_m"]), float(c["y_m"])) for c in candidates}
+        handle = self.executor.submit(self.model_fn, payload, now)
+        self._call = _Call(no, trigger, now, offered, handle)
+        self.stats.calls = no
+        self._last_call_at = now
+        self._next_trigger = None
+        self._event(now, "call", call=no, trigger=trigger, offered=len(offered))
+
+
+def planner_for(mode: str, executor=None, config: PlannerConfig = PlannerConfig(),
+                fault: Optional[str] = None) -> Optional[Planner]:
+    """The key's value -> a planner, or None for `off` (the default)."""
+    if mode not in MODES:
+        raise ValueError(f"planner must be one of {MODES}; got {mode!r} "
+                         "(a cloud model is step 3.307.C, after the user's spending OK)")
+    if mode == "off":
+        return None
+    return Planner(MockPlannerModel(fault), executor=executor, config=config)
