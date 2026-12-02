@@ -3965,12 +3965,12 @@ import { createReading, readingView } from "./js/reading.js";
     function () { renderReading(); });
   const readingImg = { step: null, url: null, seq: 0 };
   let readingTimer = null, readingDrawn = null;
-  function setReadingImage(step) {
+  function setReadingImage(step, key) {
     const img = document.getElementById("reading-img");
-    if (!img || step === readingImg.step) return;
+    if (!img || key === readingImg.step) return;
     const mine = ++readingImg.seq;
     if (readingImg.url) URL.revokeObjectURL(readingImg.url);
-    readingImg.step = step;
+    readingImg.step = key;
     readingImg.url = null;
     img.hidden = true;
     img.removeAttribute("src");
@@ -3996,7 +3996,7 @@ import { createReading, readingView } from "./js/reading.js";
     title.textContent = t("reading.title");
     if (readingDrawn !== v.text) { text.innerHTML = v.text; readingDrawn = v.text; }
     box.classList.toggle("stale", !!v.stale);
-    setReadingImage(v.nothing ? null : v.step);
+    setReadingImage(v.nothing ? null : v.step, v.nothing ? null : v.key);
   }
   function readingTick() {
     if (document.hidden || document.body.dataset.tab !== "drive") return;

@@ -25,7 +25,7 @@ export function createReading(ask, onChange) {
       set({ status: "ok", answer: got, error: null });
     } catch (e) {
       if (mine !== seq) return;
-      if (e && e.status === 404 && e.message === "Not Found") {
+      if (e && e.status === 404) {          // the route is this poll's only 404
         set({ status: "old", answer: null, error: null });
         return;
       }
@@ -41,7 +41,7 @@ function pct(v) { return typeof v === "number" ? Math.round(v * 100) + "%" : "?"
 // What to draw. `connected`: the brain is connected. Returns
 // {text (HTML, escaped), stale, step (the frame to show, or null), key}.
 export function readingView(r, connected, t, esc, engineer) {
-  const none = function (why) { return { text: esc(t(why)), stale: false, step: null, nothing: true }; };
+  const none = function (why) { return { text: esc(t(why)), stale: false, step: null, key: null, nothing: true }; };
   if (!connected) return none("reading.notConnected");
   if (r.status === "old") return none("reading.old");
   if (r.status === "error") return none("reading.error");
@@ -82,7 +82,8 @@ export function readingView(r, connected, t, esc, engineer) {
   const d = x.did || {};
   lines.push(esc(t(d.executed ? "reading.did" : "reading.didNot", { what: d.action || "?" }) +
     (d.detail && !d.executed ? " -- " + d.detail : "")));
-  if (engineer) lines.push(esc("frame seq " + (x.frame && x.frame.seq) + ", step " + x.step));
+  if (engineer) lines.push(esc(t("reading.ids", { seq: (x.frame && x.frame.seq != null) ? x.frame.seq : "-", step: x.step })));
   return { text: lines.join("<br>"), stale: !!a.stale || a.state === "ended",
-           step: a.has_image ? x.step : null, nothing: false };
+           step: a.has_image ? x.step : null,
+           key: x.step + ":" + (x.frame && x.frame.captured_at), nothing: false };
 }

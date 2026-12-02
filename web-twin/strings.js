@@ -243,6 +243,7 @@
     "find.engineer": "",
     "find.dropRoom": "Search everywhere",
     "find.roomUnused": "This kind of search doesn't start by room, so {room} isn't used.",
+    "reading.ids":"Frame {seq}, step {step}",
     "reading.title": "What the robot read",
     "reading.notConnected": "Not analysing: the robot's brain isn't connected.",
     "reading.old": "This robot's brain can't show what it reads yet.",

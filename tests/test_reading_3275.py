@@ -128,3 +128,20 @@ def test_the_route_over_a_running_runner_is_small_and_read_only():
     assert (time.perf_counter() - t0) / 200 < 0.025
     import json
     assert len(json.dumps(h.view(running=True, ended=False, now_wall=time.time()))) < 120_000
+
+
+def test_the_same_frame_decided_again_keeps_its_first_age():
+    """A frozen camera repeats one picture while the loop ticks: it must go stale."""
+    h = R.ReadingHolder()
+    first = R.build(_result(step=1), perception=None, eye_read=None, hazard_list=None,
+                    step_now=100.0, mono_now=1)
+    again = R.build(_result(step=2), perception=None, eye_read=None, hazard_list=None,
+                    step_now=130.0, mono_now=1)          # same seq and captured_at
+    h.put(first, b"a")
+    h.put(again, b"a")
+    v = h.view(running=True, ended=False, now_wall=131.0)
+    assert v["age_s"] == 31.0 and v["stale"] is True
+    fresh = R.build(_result(step=3, seq=8, cap=131.0), perception=None, eye_read=None,
+                    hazard_list=None, step_now=131.0, mono_now=1)
+    h.put(fresh, b"b")
+    assert h.view(running=True, ended=False, now_wall=131.5)["stale"] is False

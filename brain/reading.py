@@ -164,6 +164,15 @@ class ReadingHolder:
 
     def put(self, reading: dict, jpeg: Optional[bytes]) -> None:
         with self._lock:
+            prev = self._reading
+            same = (prev is not None and reading["frame"]["captured_at"] is not None
+                    and prev["frame"]["captured_at"] == reading["frame"]["captured_at"]
+                    and prev["frame"]["seq"] == reading["frame"]["seq"])
+            if same:
+                # The same picture decided on again (explore WAITs several times
+                # a second; a frozen camera repeats one): its age is from the
+                # first time it was read, so a stuck feed goes stale.
+                reading["read_at"] = prev["read_at"]
             self._reading, self._jpeg = reading, jpeg
 
     def clear(self) -> None:
