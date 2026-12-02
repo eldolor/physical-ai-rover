@@ -1737,3 +1737,31 @@ def test_a_server_serving_another_body_changes_the_brains_geometry(tmp_path, mon
         assert leave_clearance_m(20.0, agent.body.footprint.length_m) == 0.15 + 0.20
         assert felt.felt_ahead_m(agent.body.footprint.length_m) == 0.15 + felt.FELT_HALF_M
         assert seen.count("/body") == 1, seen
+
+
+def test_a_brain_controller_with_a_self_box_is_built_when_get_body_fails():
+    """Y8 review (both reviewers): with the Rover's mast box on /health and
+    GET /body failing (a server older than Y7, a blip), building the agent
+    must not raise -- the outline check waits for the first use, which raises
+    and is asked again (never a guessed geometry)."""
+    import pytest
+    from brain.agent import ConstrainedAgent
+    from control.remote_robot import RemoteRobot, RobotTransportError
+    from robot.body import nominal
+    bot = RemoteRobot("http://robot.test")
+    body_ok = {"ok": False}
+
+    def request(method, path, json=None):
+        if path == "/health":
+            return {"lidar_self_box_cm": [-7.1, 3.2, -10.7, 8.5]}
+        if path == "/body" and body_ok["ok"]:
+            return nominal().to_dict()
+        raise RobotTransportError(f"{method} {path} -> HTTP 404")
+    bot._request = request
+    agent = ConstrainedAgent(bot)                       # red before the fix: raised here
+    assert agent.safety.self_box_cm == (-7.1, 3.2, -10.7, 8.5)
+    with pytest.raises(RobotTransportError):
+        agent.safety.geometry
+    body_ok["ok"] = True
+    assert agent.safety.body == nominal()               # asked again, then kept
+    bot.close()

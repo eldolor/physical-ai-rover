@@ -3724,6 +3724,7 @@ class MissionRunner:
             pose = self.world.get_pose()
             self._seed_inventory(pose)
             scan = self.robot.get_scan(max_range_m=INVENTORY_RANGE_M + 0.5)
+            lidar_x_m = self._lidar_x_m()       # Y8: GET /body, never under the lock (review)
             with self._lock:
                 if self._ended():
                     return                    # ended meanwhile: the report is saved
@@ -3732,7 +3733,7 @@ class MissionRunner:
                     pan_deg=float(frame.get("pan_deg") or 0.0),
                     fov_deg=float(frame.get("fov_deg") or DEFAULT_FOV_DEG),
                     room=frame.get("room", "unknown"), step=self._ticks,
-                    lidar_x_m=self._lidar_x_m())
+                    lidar_x_m=lidar_x_m)
                 if self.saw_sink is not None:
                     self._keep_looks(frame, pose, detections)
         except Exception as e:  # noqa: BLE001
