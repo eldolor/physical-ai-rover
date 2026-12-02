@@ -222,9 +222,12 @@ the one carried on the reply.
 **Decision.** The default model for the move question is chosen by
 replaying every frame of a recorded walk through every model the account
 can invoke: same pixels, same prompt, only the model varying. The model
-that won the last such replay was the only one that both made progress
-and stayed aware of obstacles; which model that is, and the replay's
-numbers, are in the engineering spec. A model enters the allow-list only
+that won the last such replay was the only one that neither stalled nor
+drove blind: the cautious model almost never moved forward, and the one
+that always moved forward did so into a couch. The replay measured how
+often a model chose to advance and whether it saw obstacles; it did not
+measure reaching the target. Which model won, and the replay's numbers,
+are in the engineering spec. A model enters the allow-list only
 after a real call with a real walk frame, from the deployed region, has
 succeeded. It stays labelled "unmeasured" until a replay has ranked it.
 The person-steering question runs on a cheaper model. The service's own
@@ -235,6 +238,24 @@ nowhere (UNCONFIRMED); the choice has not been through a replay.
 **Rejected.** Promoting a model because it is newer or appears in the
 provider's catalogue. Several catalogue entries returned access-denied on
 a real call.
+
+### Every model id, region pin and price is written once
+
+**Decision** (`3.284-y17-models-config.md`). The model ids, the
+region pins, the prices and the picker choices live in one shared config
+file. The service, the brain and the console all read it, and the deploy
+template's defaults are checked against it by a test, so a deployed
+default cannot differ from the code's.
+
+**Why.** The same id was written in eight places, and pairs that had to
+agree were kept in step by comments. That is how the navigate model once
+disagreed between the code and the template for a week (above).
+
+**Rejected.** An id written in each reader with a test per pair: it
+catches the drift after someone has already edited one side.
+
+**Trade-off.** The service's build now needs that file as well as its own
+folder.
 
 ### The vision model is never the obstacle sensor
 
@@ -324,7 +345,8 @@ small delay to a call that already takes seconds.
 |---|---|---|---|
 | Brain (vision and tiered policies) | brain calls service | HTTP/JSON, shared-secret header | Service owns the answer schema and both allow-lists. The brain owns mission memory and sends the searched rooms in. |
 | Twin, Guide tab | browser calls service, same origin | HTTP/JSON | Service owns the vocabularies (actions, positions, proximities). The twin only renders them. |
-| Twin, model and wording pickers | browser reads service | HTTP/JSON, unauthenticated read | The service is the only source of model ids and wordings. No client may hardcode them. |
+| Model and wording lists (twin pickers, the brain, the console) | readers call one read-only route of the service | HTTP/JSON | The service is the only source of model ids and wordings. The twin fills its pickers from it. The brain asks it once at a mission start to validate a requested model or wording, and a service that cannot answer is not a refusal: the mission proceeds. The console relays it to its own page. No client may hardcode the lists. |
+| The shared models file | service, brain and console read it; the deploy template is checked against it | one config file in the repository | It is the one place a model id, a region pin, a price or a picker choice is written (a decision, below). |
 | Walks service (replay) | walks service calls service | HTTP/JSON | Replay asks the live move question with the same prompt, parsing and allow-list. Two inputs differ from a live call: replay labels every frame as JPEG whatever its format, and sends no searched rooms. Recordings owns the comparison and records the gap. |
 | Model provider | service calls provider | managed API under the service's cloud role | Provider owns availability per model and region. The service owns which models are allowed. |
 | Gateway and CDN | edge routes to service | HTTP | Each public path is listed on purpose. A path missing from the edge is a 404 on one feature while the page still loads. |
@@ -333,7 +355,8 @@ small delay to a call that already takes seconds.
 
 | Failure | What happens | Target |
 |---|---|---|
-| The provider errors, throttles or times out | The service answers with a server error. The caller counts it against its own budget. | No vision failure can move or strand the robot. Stopping is the brain's guard, not this service's. |
+| The provider errors, throttles or times out | A throttle or a momentary unavailability is retried once if the call's time budget still allows it; anything else, or a second failure, is a server error. The caller counts it against its own budget. | No vision failure can move or strand the robot. Stopping is the brain's guard, not this service's. |
+| The provider refuses the call (a model not enabled in this region, or not invokable on the account) | A server error, never a client error | A deployment mistake reads as "cloud unreachable", so an arrived mission is re-asked later rather than ended as failed. Costs one thing: a malformed frame the provider rejects reads as unreachable too. |
 | The model replies with something that is not JSON | Safe default: STOP, not visible, not reached | A malformed reply never reads as arrival. |
 | The model volunteers an obstacle answer the wording did not ask for | The field is removed | "Not asked" is never reported as "false". |
 | The model returns an off-vocabulary direction or a non-boolean visibility or obstacle flag | Coerced in the service to the vocabulary or a real boolean (handoff 4b) | No field a caller acts on is trusted as typed. Met for these three. |

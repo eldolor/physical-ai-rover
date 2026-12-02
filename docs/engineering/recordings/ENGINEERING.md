@@ -94,7 +94,12 @@ The model tag is present only when a model was picked in the twin, and is
 the id with its region and provider prefixes, `claude-`, and any date or
 version suffix removed (`opus-4-5`, `fable-5-1`, `gpt-6-astra`). The prompt
 tag is present only for a non-`default` wording. Walks without a model tag
-exist in the corpus (`blue-bottle-20260907-142454`). The walks service
+exist in the corpus (`blue-bottle-20260907-142454`). The brain takes at most
+64 characters (`WALK_NAME`, `control/recording_routes.py`), so the twin cuts
+the target, model and prompt tags to fit and keeps the timestamp whole
+(3.76; the parts alone can reach 82). A target starting `metrics` is named
+`walk-metrics...`, since the brain refuses a walk named like a metrics day
+(3.76 F6). The walks service
 parses `recorded_at` from the timestamp, not from mtime, and, when
 `meta.json` has no `target_object`, recovers the target from the name in
 `_walk_target()`: it strips the timestamp, then a prompt tag matching only

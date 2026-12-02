@@ -67,7 +67,10 @@ detail.
 
 - **Write routes.** Two routes store a frame and mark a walk finished.
   Both are pure storage: they touch no robot, runner or mission state.
-  Whichever process holds the storage mounts them.
+  Whichever process holds the storage mounts them. They are the phone's
+  way in. Under Drive via brain the brain's stream recorder files the
+  frames itself, into the same store and the same layout, so a walk looks
+  the same whichever writer made it.
 - **Walk store.** One interface over a local directory or an object
   bucket, with an identical layout on both. One factory picks the backend
   from configuration. It validates every walk and file name itself,
@@ -84,7 +87,7 @@ detail.
 - **Label proposer.** Ranks frames by a different detector's confidence,
   so a person can adjudicate the uncertain band. It never writes ground
   truth.
-- **Review console.** A static page served from the same CDN as the twin:
+- **Review console.** A static page served beside the twin:
   the Lab console (3.132 Stage 4), with the walks and the metrics as two
   tabs behind one secret. It spends nothing until a person confirms an
   action whose paid calls and estimated cost it names.
@@ -108,8 +111,10 @@ stored; this domain owns the walk list and its filter, which shows walks
 only, and no walk route reads or deletes a metrics container (handoff 4c,
 2026-10-03; before it, the console listed each day as an empty walk and
 its Delete removed a day of mission rows).
-The twin owns the decision to record and the walk's name. This domain owns
-everything from the first stored byte onwards.
+The twin owns the decision to record and chooses the walk's name; under
+Drive via brain the brain stores the frames under that name and refuses a
+name already taken. This domain owns what a valid name is and everything
+from the first stored byte onwards.
 
 ## Decisions
 

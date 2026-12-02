@@ -25,7 +25,9 @@ been mounted or wired for good. Measured so far: the Jetson (3.33-3.37), and
 on the Rover the D500 lidar's checks (3.140 L0.6, 2026-11-26), a camera
 stream and one supervised floor drive (3.140). Dates, delivery windows and
 return terms are in the engineering spec's inventory, because they change
-by the week.
+by the week. This unit's motor board hears nothing sent over serial, so it
+is driven over Wi-Fi as a stopgap until a replacement arrives (3.217,
+3.140).
 
 ## Purpose
 
@@ -237,7 +239,7 @@ the headroom run passed on it by 2026-10-05; the user kept the board on
 
 | Between | Direction | Category | Ownership |
 |---|---|---|---|
-| Jetson and motor board | Robot server commands wheel speeds; board streams feedback | Serial, with a text protocol | motor-board owns the protocol and the serial backend |
+| Jetson and motor board | Robot server commands wheel speeds; board streams feedback | Serial, with a text protocol. While this unit's board ignores what it receives over serial, a stopgap sends the commands over Wi-Fi to the board's web route and keeps feedback on serial (3.217) | motor-board owns the protocol and the serial backend. Serial stays the default and the shipped route |
 | Jetson and lidar | Robot process reads the scan | Serial (USB) | Robot process owns the device; ROS gets the scan through the bridge |
 | Jetson and cameras | Perception reads frames | USB (depth camera), CSI or USB (colour) | Which camera feeds perception is open |
 | Rover power board and loads | Feeds motors, sensors, and (unless a separate pack is fitted) the Jetson | DC | The two supplies are never joined if a separate Jetson pack is added |

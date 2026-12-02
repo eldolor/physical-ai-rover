@@ -482,7 +482,7 @@ setup.
 | Cloud vision service | page calls service | HTTP/JSON, vision secret, same origin when deployed | Service owns model ids, wordings and answer vocabularies. The pickers fill from it. |
 | Static hosting and CDN | page is served from it | HTTPS | Operations owns the deploy. The asset manifest owns the file list. |
 | Tunnel | page calls through it | HTTPS, one domain split by path | Operations owns it. The page only adds the interstitial header for tunnel hosts. |
-| Recordings | page writes frames and a finish marker through the brain URL | HTTP/JSON | Page owns the walk name and frame numbering. Recordings owns storage. |
+| Recordings | the page writes frames and a finish marker through the brain URL, except when the brain's own stream recorder is the writer (Drive via brain) | HTTP/JSON | One writer per walk at a time, the page or the brain. Recordings owns storage and the walk name's rules. |
 
 ## Failure modes and resilience targets
 
@@ -517,6 +517,97 @@ wheel geometry or under `drive: ros`.
 
 **Rejected.** A new hold route, or a client-side timer of verbs: either
 would be a second path round the server's veto.
+
+### The camera's look and tilt hold the same way, and the page never says where it points
+
+**Decision** (the user, 2026-11-26; `3.220-pan-tilt.md`). Holding a look
+button keeps panning the camera and holding a tilt button keeps tilting
+it, until release or the camera's limit; a tap is one small step. Every
+way a press can end (release, a slide off the button, the page hidden,
+the connection lost) ends the hold, as for the D-pad. The page shows the
+camera's turn only from what the robot measured and reports, and hides
+it when the robot reports none. It never re-centres the camera on its own.
+
+**Why measured, not commanded.** The camera's angle decides what a vision
+answer means. A badge drawn from the last command would say the camera
+points somewhere the board never reached.
+
+**Rejected.** A badge of the commanded angle, and a D-pad press that
+levels the camera: a person who turned the camera to look should find it
+where they left it.
+
+**Failure mode.** A robot that reports no angle shows no badge, never a
+guessed one.
+
+### A tipped robot is stopped by the server, and the page shows it until a person clears it
+
+**Decision** (`3.247-tilt-guard.md` D4, the user 2026-11-29). The robot
+server stops the robot when its body tilts as it would at an edge, backs
+away, and then holds. The page's part is to be never silent about it: a
+banner on Drive and Home says the guard has stopped the robot, with one
+control that clears it, sent with a person's rank. A robot with no tilt
+sensor is said to be unguarded in Engineer mode only.
+
+**Why the person clears it.** Neither the lidar nor the brain can see the
+edge, so once the robot has backed off and is level nothing but a person
+knows whether it is safe to go on. Clearing by itself would let a search
+drive at the same edge again.
+
+**Rejected.** Clearing on its own once level, and showing the guard
+only in Engineer mode, where an operator would see a robot that will not
+move and no reason.
+
+### A find can be asked in plain words, and the page shows what was understood before it starts
+
+**Decision** (`3.176-plain-language-request.md`, the user 2026-11-12).
+The Find box takes a sentence. The brain reads it into a target and an
+optional room hint, and the page shows that reading before Start; Start
+sends exactly what was shown. "Search everywhere" drops the hint. A hint
+only orders where the search looks and never ends a search early. An
+older brain that cannot read a sentence gets the words as typed, as
+before.
+
+**Why before Start.** A mistaken reading costs a drive, and only the
+person can see that it is wrong. The page does not read the sentence
+itself, because the reading is the brain's rule and has one owner.
+
+**Rejected.** Reading the sentence in the page, and starting a find on a
+sentence no single target could be taken from: Start stays off.
+
+**Last seen** (`3.175-memory-when-things-move.md`). A person can ask where
+the robot last saw a named thing without sending it anywhere. The answer
+comes from what the brain already keeps, with a picture, and "Go check"
+starts an ordinary find. The page asks only on a tap, shows no answer for
+a brain that lacks the route, and never shows an older question's reply
+over a newer one.
+
+**Room prior** (`3.190-prior-at-start.md`). When a find has a guess at
+which kinds of room to look in first, the mission card says so and where
+the guess came from, and says plainly when there was none. The guess is
+the brain's and costs a paid call only when it is switched on; the page
+shows what the brain reports and invents nothing.
+
+### The page says when a server has stopped answering
+
+**Decision** (`3.232-twin-liveness.md`, the user 2026-11-27). A robot that
+was connected and stops answering reads "Not answering", and "Connected"
+again when it answers. Any reply from the robot server counts as an
+answer, an error status included; a gateway's error page, a tunnel's
+error page or silence does not. One miss is not shown, because a dropped
+request is not a dead robot. The check is the battery's poll, not a
+second poll.
+
+**Why.** "Connected" was set once and never re-checked, so a powered-off
+robot still read as connected, and a person after a shutdown could not
+tell whether it had finished. The shutdown card says what to do next
+(press the power button, wait for the light) and turns to "stopped
+answering" on the same rule.
+
+**Rejected.** Reading an error status as gone: a robot that answers
+badly is not off ("Answered badly" is never shown as "gone", above).
+
+**Failure mode.** A robot slower than the check's limit twice in a row
+reads "Not answering" and corrects itself on its next answer.
 
 ## Open questions
 
