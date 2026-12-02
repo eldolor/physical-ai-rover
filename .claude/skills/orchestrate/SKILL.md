@@ -63,6 +63,26 @@ resets Mon 09:00"), a cap on workers ("2 workers"), or steps to focus on
   session. Those stay the user's alone (CLAUDE.md 3c); plan around them.
 * Where this block and sections 1-2 below disagree, this block governs.
 
+## Standing decision: every question reaches the user, one at a time (the user, 2026-12-02)
+
+* **The user, 2026-12-02: "Ask me any questions one at a time that either
+  you or your agents have for me, along with the recommendations."**
+* The orchestrator gathers the questions for the user: its own, every
+  worker's (a "PARKED:" report, a question in a report or section file) and
+  the desktop's (`DESKTOP-QUEUE.md`). It asks each as its own
+  AskUserQuestion pop-up, one per call, with its recommended option first
+  and marked "(Recommended)", and the question self-contained (step id,
+  the evidence, what each answer does). Never several questions in one
+  paragraph or one pop-up.
+* Ask as soon as a question is known, not batched to the day's end; while
+  the user is away, park the work (the 2026-12-02 standing order in
+  `docs/handoffs/HANDOFF-2026-12-02c-orchestrator-standing.md`) and ask
+  again when the user is back.
+* Record each answer in the step's section file as "the user, <date>",
+  and pass it to the worker that asked.
+* Briefs tell workers the same: one question per pop-up, recommendation
+  first; a question they cannot get answered comes to the orchestrator.
+
 ## Standing decision: evaluations are the orchestrator's (the user, 2026-11-27)
 
 * **The user, 2026-11-27: "I want to make sure that the orchestrator
