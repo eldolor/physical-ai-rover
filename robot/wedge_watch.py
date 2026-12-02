@@ -130,6 +130,31 @@ class SpotBook:
 HAZARD_MAX_SPOTS = 64       # brain/hazards.py CAP
 HAZARD_MAX_R_M = 0.5
 HAZARD_MAX_TTL_S = 600.0
+# 3.230.D: a disc may carry a CORE (`core_m`, a held mark's half-size). Over
+# the robot it is then drawn at the robot's distance less INSIDE_CLEAR_M, so
+# nav2 can plan out of it while the thing itself stays on its map; left out
+# only when that would be smaller than the core. A disc without one keeps
+# 3.239's rule (left out whole). Steering only, as every disc.
+INSIDE_CLEAR_M = 0.08
+
+
+def drawn_r(spot: dict, at=None):
+    """The radius a disc is drawn at with the robot's centre at `at` (None:
+    unknown), or None when it is left out: the whole disc with the robot
+    outside it; with the robot inside, a disc with a `core_m` shrunk to the
+    robot's distance less INSIDE_CLEAR_M, never under the core; any other
+    left out (nav2 cannot plan from inside a keepout)."""
+    r = spot["r_m"]
+    if at is None:
+        return r
+    d = math.hypot(spot["x_m"] - at[0], spot["y_m"] - at[1])
+    if d > r:
+        return r
+    core = spot.get("core_m")
+    if core is None:
+        return None
+    shrunk = d - INSIDE_CLEAR_M
+    return round(shrunk, 3) if shrunk >= core else None
 
 
 class HazardSpots:
@@ -145,7 +170,9 @@ class HazardSpots:
     def replace(self, now: float, spots: list, session=None) -> None:
         self.session = session
         self.spots = [{"x_m": float(s["x_m"]), "y_m": float(s["y_m"]), "r_m": float(s["r_m"]),
-                       "until": now + float(s["ttl_s"])} for s in spots]
+                       "until": now + float(s["ttl_s"]),
+                       **({"core_m": float(s["core_m"])} if s.get("core_m") is not None else {})}
+                      for s in spots]
 
     def clear(self) -> int:
         n, self.spots = len(self.spots), []
@@ -155,18 +182,22 @@ class HazardSpots:
         """The live discs as the bridge takes them, only on `session` (a disc
         placed on another map would land in the wrong place), less any over
         `at` (the robot's centre, if known): nav2 cannot plan from inside a
-        keepout (3.159's drop discs, the same rule)."""
+        keepout (3.159's drop discs, the same rule). 3.230.D: a disc with a
+        core is drawn smaller instead (`drawn_r`)."""
         if session != self.session:
             return []
-        return [{"x_m": round(s["x_m"], 3), "y_m": round(s["y_m"], 3), "r_m": s["r_m"],
-                 "ttl_s": max(round(s["until"] - now, 1), 0.1)}
-                for s in self.spots if s["until"] > now
-                and (at is None or math.hypot(s["x_m"] - at[0], s["y_m"] - at[1]) > s["r_m"])]
+        out = []
+        for s in self.spots:
+            r = drawn_r(s, at) if s["until"] > now else None
+            if r is not None:
+                out.append({"x_m": round(s["x_m"], 3), "y_m": round(s["y_m"], 3), "r_m": r,
+                            "ttl_s": max(round(s["until"] - now, 1), 0.1)})
+        return out
 
 
 def hazard_spots_from(body) -> tuple:
     """A `PUT /world/hazards` body -> (spots, map_id); ValueError naming the
-    first thing wrong."""
+    first thing wrong. A spot may carry `core_m` (3.230.D): 0 < core_m < r_m."""
     if not isinstance(body, dict) or not isinstance(body.get("spots"), list):
         raise ValueError("the body is {spots: [{x_m, y_m, r_m, ttl_s}], map_id}")
     spots, map_id = body["spots"], body.get("map_id")
@@ -184,5 +215,12 @@ def hazard_spots_from(body) -> tuple:
                 or not 0 < ttl <= HAZARD_MAX_TTL_S):
             raise ValueError(f"spot {i}: finite, 0 < r_m <= {HAZARD_MAX_R_M:g}, "
                              f"0 < ttl_s <= {HAZARD_MAX_TTL_S:g}")
-        out.append({"x_m": x, "y_m": y, "r_m": r, "ttl_s": ttl})
+        spot = {"x_m": x, "y_m": y, "r_m": r, "ttl_s": ttl}
+        core = s.get("core_m")
+        if core is not None:
+            if isinstance(core, bool) or not isinstance(core, (int, float)) \
+                    or not math.isfinite(core) or not 0 < core < r:
+                raise ValueError(f"spot {i}: core_m is a number, 0 < core_m < r_m")
+            spot["core_m"] = float(core)
+        out.append(spot)
     return out, map_id

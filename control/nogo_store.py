@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import json
 import logging
+import math
 import os
 import re
 import tempfile
@@ -40,6 +41,33 @@ DOCK_REFUSED = ("That zone covers the robot's dock, so it couldn't get home. "
                 "Draw it clear of the dock.")
 DOCK_CONFLICT = ("This zone covers the robot's dock, so the robot ignores it. "
                  "Delete it, or draw it clear of the dock.")
+
+
+# 3.230.D: a held mark saved with the map, as a zone the robot made. The
+# bridge keeps the robot's CENTRE out of a zone grown by its GROW_M (0.05 m,
+# restated here; tests/test_keepout_3230d.py pins it to the bridge's), so the
+# square's half-side is the held disc's reach less that: the chassis turning
+# beside it stays off the thing (brain/hazards.py `held_keepout_r_m`, the
+# body's; HELD_REACH_M is the Rover's, for a caller that names none).
+BRIDGE_GROW_M = 0.05
+HELD_REACH_M = 0.321
+HELD_HALF_M = round(HELD_REACH_M - BRIDGE_GROW_M, 3)                  # 0.271 m
+# A held mark this near a saved one's centre is the same thing (brain/felt.py
+# FELT_MERGE_M): nothing is added.
+HELD_SAME_M = 0.20
+
+
+def held_zone(x_m: float, y_m: float, now: Optional[float] = None,
+              reach_m: float = HELD_REACH_M) -> dict:
+    """The zone a held mark at (x, y) is saved as (house frame): the held
+    disc's `reach_m` less the bridge's growth, each way."""
+    h = round(reach_m - BRIDGE_GROW_M, 3)
+    return nogo.clean_zone({"x0": x_m - h, "y0": y_m - h, "x1": x_m + h, "y1": y_m + h,
+                            "kind": "area", "by": "robot"}, now=now)
+
+
+def _centre(z: dict) -> tuple:
+    return ((z["x0"] + z["x1"]) / 2.0, (z["y0"] + z["y1"]) / 2.0)
 
 
 class NoGoRefused(ValueError):
@@ -185,7 +213,15 @@ class NoGoStore:
             zones = list(doc["zones"])
             if op == "add":
                 if len(zones) >= nogo.MAX_ZONES:
-                    raise NoGoRefused(f"at most {nogo.MAX_ZONES} zones a map")
+                    # 3.230.D (review): a person's zone is never refused for
+                    # the robot's own; the oldest robot zone makes room.
+                    robots = [o for o in zones if o.get("by") == "robot"]
+                    if not robots:
+                        raise NoGoRefused(f"at most {nogo.MAX_ZONES} zones a map")
+                    old = min(robots, key=lambda o: o.get("set_at", 0.0))
+                    zones = [o for o in zones if o["id"] != old["id"]]
+                    logger.warning("no-go zones for %s: at %d, the oldest the robot saved (%s) "
+                                   "dropped for a person's", frame_id, nogo.MAX_ZONES, old["id"])
                 try:
                     z = nogo.clean_zone({k: v for k, v in (zone or {}).items()
                                          if k in ("x0", "y0", "x1", "y1", "kind")})
@@ -206,6 +242,63 @@ class NoGoStore:
             new = {"version": 1, "frame_id": frame_id, "rev": doc["rev"] + 1, "zones": zones}
             self._save(frame_id, new)
             return new
+
+    def keep_held(self, frame_id: Optional[str], add=(), drop=(), now: Optional[float] = None,
+                  dock: Optional[dict] = None, reach_m: float = HELD_REACH_M) -> dict:
+        """3.230.D: the robot's own edit -- held marks (house-frame points)
+        saved as zones (`held_zone`), and robot-made zones dropped by id
+        (`drop`; a person's zone is never dropped here). A point within
+        HELD_SAME_M of a robot zone's centre adds nothing; one that would
+        cover the dock (E1) is skipped. At MAX_ZONES the oldest ROBOT zone is
+        dropped first (D5), never a person's: with none to drop the point is
+        skipped. Every drop and skip is logged. Returns {"doc", "added",
+        "dropped", "capped", "skipped"} (ids; skipped as reasons). Raises
+        NoGoRefused for no saved map or a damaged file (never overwritten)."""
+        self._path(frame_id)
+        with self._lock:
+            doc = self.load(frame_id)
+            if doc.get("unreadable"):
+                raise NoGoRefused("the zones file is damaged: nothing is changed "
+                                  f"({doc['unreadable']})")
+            zones = list(doc["zones"])
+            gone = set(drop or ())
+            dropped = [z["id"] for z in zones if z["id"] in gone and z.get("by") == "robot"]
+            zones = [z for z in zones if z["id"] not in dropped]
+            added, capped, skipped = [], [], []
+            for x, y in add or ():
+                x, y = float(x), float(y)
+                if any(z.get("by") == "robot" and math.hypot(_centre(z)[0] - x, _centre(z)[1] - y)
+                       <= HELD_SAME_M for z in zones):
+                    continue                    # the same thing, already saved
+                try:
+                    z = held_zone(x, y, now, reach_m)
+                except nogo.ZoneRefused as e:
+                    skipped.append(f"({x:.2f}, {y:.2f}): {e}")
+                    continue
+                if covers_dock(z, dock):
+                    skipped.append(f"({x:.2f}, {y:.2f}): covers the dock")
+                    continue
+                if len(zones) >= nogo.MAX_ZONES:
+                    robots = [o for o in zones if o.get("by") == "robot"]
+                    if not robots:
+                        skipped.append(f"({x:.2f}, {y:.2f}): {nogo.MAX_ZONES} zones a person drew")
+                        continue
+                    old = min(robots, key=lambda o: o.get("set_at", 0.0))
+                    zones = [o for o in zones if o["id"] != old["id"]]
+                    capped.append(old["id"])
+                zones.append(z)
+                added.append(z["id"])
+            for zid in capped:
+                logger.warning("held marks for %s: at %d zones, the oldest the robot saved "
+                               "(%s) dropped", frame_id, nogo.MAX_ZONES, zid)
+            for why in skipped:
+                logger.warning("held mark for %s not saved: %s", frame_id, why)
+            if not (added or dropped or capped):
+                return {"doc": doc, "added": [], "dropped": [], "capped": [], "skipped": skipped}
+            new = {"version": 1, "frame_id": frame_id, "rev": doc["rev"] + 1, "zones": zones}
+            self._save(frame_id, new)
+            return {"doc": new, "added": added, "dropped": dropped, "capped": capped,
+                    "skipped": skipped}
 
 
 _DEFAULT: Optional[NoGoStore] = None
