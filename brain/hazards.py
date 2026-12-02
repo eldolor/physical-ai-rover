@@ -60,6 +60,25 @@ EXPLAIN_BASE_M, EXPLAIN_PER_M = 0.05, 0.05
 # the chassis off the thing.
 KEEPOUT_R_M = 0.27
 NAV_RESEND_S = 30.0        # the live set is posted again this often, changed or not
+# 3.230.D: a HELD mark (label HELD_LABEL: 3.230.C's traction verdict, or a
+# climb that failed) is posted with the reach of a TURNING chassis -- its
+# half-size plus the chassis' circumscribed radius -- since 3.230.C's returns
+# were turns beside a mark whose 0.27 m disc keeps only a half-width off. It
+# carries its half-size as a core (`robot/wedge_watch.py` `drawn_r`): over the
+# robot it is drawn smaller, not left out.
+HELD_LABEL = "held"
+HELD_CORE_M = HALF_M
+
+
+def held_keepout_r_m(footprint) -> float:
+    """The held disc's radius for a body's `footprint` (Y8: from `GET
+    /body`): HALF_M plus the chassis' circumscribed radius (0.321 m on the
+    Rover's 0.253 x 0.231 m)."""
+    return round(HALF_M + math.hypot(footprint.length_m / 2.0, footprint.width_m / 2.0), 3)
+# The robot server's clearance over the robot (robot/wedge_watch.py
+# INSIDE_CLEAR_M, restated: the brain process never loads that module; pinned
+# equal by tests/test_keepout_3230d.py).
+HELD_INSIDE_CLEAR_M = 0.08
 # 3.244 (review): the robot server refuses a whole post holding a spot that
 # lives longer than this (robot/wedge_watch.py HAZARD_MAX_TTL_S; the two are
 # pinned equal by a test). A longer-lived hazard (a confirmed stairs strip)
@@ -312,6 +331,23 @@ class HazardList:
             self.rev += 1
         self._pending = [p for p in self._pending if not keep_out(p[0], p[1], None)]
         return [h[0] for h in gone]
+
+    def relabel(self, x: float, y: float, label: str, source: Optional[str] = None) -> bool:
+        """3.230.D: the live hazard whose zone holds (x, y) -- of `source`
+        only, when given -- takes `label` (a held verdict on a slip mark);
+        True if one changed (the set did)."""
+        for h in self._items:
+            if (abs(h[1] - x) <= self.half_m and abs(h[2] - y) <= self.half_m and h[5] != label
+                    and (source is None or h[4] == source)):
+                h[5] = label
+                self.rev += 1
+                return True
+        return False
+
+    def live_labelled(self, now: float) -> list:
+        """(x, y, seconds left, label) for each live hazard (3.230.D)."""
+        self._expire(now)
+        return [(h[1], h[2], h[6] - (now - h[3]), h[5]) for h in self._items]
 
     def zones(self, now: float) -> list:
         self._expire(now)

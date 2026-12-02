@@ -1266,6 +1266,45 @@ escape for the glimpse rule (`escaping`). The odometry cannot tell crossing
 the lip from driving off it sideways (a nav turn while held): either frees
 the robot, and only the first is a crossing.
 
+**A held mark's reach, kept with the map (3.230.D, `agent.held_keep`, off;
+needs `held_on`).** Off, a held mark is 3.230.C's exactly. On (`_keeping()`):
+* `_mark_felt()` labels a held verdict's mark `hazards.HELD_LABEL` (a held
+  verdict on a slip mark relabels it, `HazardList.relabel()`), and
+  `_tell_nav()` posts such a mark at `HELD_KEEPOUT_R_M` (0.321 m: the mark's
+  half-size 0.15 plus the chassis' circumscribed radius, the reach of a
+  turning chassis; 3.230.C's returns were turns beside a 0.27 m disc) with
+  `core_m` `HELD_CORE_M` (0.15), which the robot server draws smaller rather
+  than leave out while the robot stands in it ([control API](../control-api/ENGINEERING.md),
+  `PUT /world/hazards`). The held discs a post was made from inside are kept
+  with the robot's distance then (`_nav_from_inside`), and `_publish_hazards()`
+  posts again on the first tick the robot is farther than `HELD_KEEPOUT_R_M`
+  from one of them (the whole disc replaces the shrunk one) or nearer than
+  that distance less half `INSIDE_CLEAR_M` (a move deeper: the shrunk disc no
+  longer clears the centre). The server's clearance is from the centre:
+  nav2's planner plans the centre, and the keepout is on the global costmap
+  only, which its controller does not check against the footprint. Every other hazard is posted as before.
+* `_save_held()` saves each held mark (not one within `FELT_MERGE_M` of one
+  saved this mission) through `held_sink(frame_id, add=[(x, y)], drop=[])`
+  for the saved map the pose's `frame_id` names: no sink, no `frame_id` or
+  off saves nothing; a sink that raises is counted (`held_save_failed`,
+  event `held_not_saved`, one WARNING a mission) and the mark still steers.
+  Event `held_saved` (`added`, `capped`); `held_saved` counts new zones. The
+  sink is `control/nogo_store.py` `NoGoStore.keep_held()` (a robot-made
+  zone, [world engineering](../world/ENGINEERING.md)); the next mission on
+  that map gets it back as a zone through 3.161's path (`set_zones()`, the
+  robot server's copy, the bridge's `/nav/zones`).
+* `_drop_covered_held()` (each tick, in `_update_hazards()`): a zone in this
+  mission's set with `by: "robot"` whose centre the chassis covers (3.252's
+  `_under_body()`) on two ticks running is dropped from the store through the sink, once
+  (`held_zones_dropped`, event `held_zone_dropped`); this mission keeps it,
+  as the runner's set and the bridge do. A failed drop is tried again after
+  `NAV_RESEND_S`, warned once a mission.
+The sink is wired by the brain service (`control/brain_server.py`) and the
+key by `brain_config`/`MissionRunner`; the sink passes the saved dock, so a
+mark over the dock's last leg is not saved (`keep_held(dock=)`); all owed while 3.263 fences those
+files (`3.230-mat-edge-stuck.md`, D's results). Instrument:
+`evaluations/mat-stall-3230/d_sweep.py`; tests: `tests/test_keepout_3230d.py`.
+
 **A person's room names (3.160).** `brain/room_names.py` keeps the rooms a
 person named on the twin, one file per saved map (`<ROOM_NAMES_DIR>/<frame_id>.json`,
 default `recordings/room-names`, atomic and fsynced; local only), each room
