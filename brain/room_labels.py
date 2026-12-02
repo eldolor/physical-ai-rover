@@ -356,28 +356,36 @@ def door_cells(free: np.ndarray, occ: np.ndarray, res: float, chord_m: float = D
     vt, vt_j = _row_chords(free.T, occ.T, most)
     vt, vt_j = vt.T, vt_j.T
 
-    def opens(chord, dj, di):
-        """Per tier: the floor opens wider than its limit within `dep`
-        cells on both sides along (dj, di); the shifts shared by the tiers."""
-        both = [np.ones(free.shape, dtype=bool) for _ in tiers]
+    h, w = free.shape
+    door = np.zeros(free.shape, dtype=bool)
+    widest = max(c for c, _j in tiers)
+    least = min(j for _c, j in tiers)
+    # A chord across the rows (jambs left and right) is crossed along the
+    # columns, and the other way round. Only the few cells on a short chord
+    # with walled jambs are looked along (indices, not whole-map shifts).
+    for chord, jambs, (dj, di) in ((hz, hz_j, (1, 0)), (vt, vt_j, (0, 1))):
+        ys, xs = np.nonzero(free & (chord <= widest) & (jambs >= least))
+        if not ys.size:
+            continue
+        opens = [np.ones(ys.size, dtype=bool) for _ in tiers]
         for s in (1, -1):
-            found = [np.zeros(free.shape, dtype=bool) for _ in tiers]
-            alive = np.ones(free.shape, dtype=bool)
+            found = [np.zeros(ys.size, dtype=bool) for _ in tiers]
+            alive = np.ones(ys.size, dtype=bool)
             for k in range(1, dep + 1):
-                alive &= _shift(free, s * dj * k, s * di * k, False)
-                there = _shift(chord, s * dj * k, s * di * k, 0.0)
+                yy, xx = ys + s * dj * k, xs + s * di * k
+                inside = (yy >= 0) & (yy < h) & (xx >= 0) & (xx < w)
+                yy, xx = np.clip(yy, 0, h - 1), np.clip(xx, 0, w - 1)
+                alive &= inside & free[yy, xx]
+                there = chord[yy, xx]
                 for t, (max_c, _jb) in enumerate(tiers):
                     found[t] |= alive & (there > max_c)
             for t in range(len(tiers)):
-                both[t] &= found[t]
-        return both
-
-    # A chord across the rows (jambs left and right) is crossed along the
-    # columns, and the other way round.
-    door = np.zeros(free.shape, dtype=bool)
-    for chord, jambs, (dj, di) in ((hz, hz_j, (1, 0)), (vt, vt_j, (0, 1))):
-        for (max_c, jb), op in zip(tiers, opens(chord, dj, di)):
-            door |= (chord <= max_c) & (jambs >= jb) & op
+                opens[t] &= found[t]
+        c, jb_here = chord[ys, xs], jambs[ys, xs]
+        hit = np.zeros(ys.size, dtype=bool)
+        for (max_c, jb), op in zip(tiers, opens):
+            hit |= (c <= max_c) & (jb_here >= jb) & op
+        door[ys[hit], xs[hit]] = True
     return free & door
 
 

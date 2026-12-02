@@ -1,0 +1,240 @@
+{
+ "grid": {
+  "(1.2, 0.9)": {
+   "houses": {
+    "rooms": 90,
+    "rooms_ok": 55,
+    "surveys": 9,
+    "wrong_deep": 501
+   },
+   "procthor": {
+    "rooms": 505,
+    "rooms_ok": 381,
+    "surveys": 100,
+    "wrong_deep": 2088
+   }
+  },
+  "(1.2, 1.2)": {
+   "houses": {
+    "rooms": 90,
+    "rooms_ok": 55,
+    "surveys": 9,
+    "wrong_deep": 501
+   },
+   "procthor": {
+    "rooms": 505,
+    "rooms_ok": 381,
+    "surveys": 100,
+    "wrong_deep": 2088
+   }
+  },
+  "(1.2, 1.5)": {
+   "houses": {
+    "rooms": 90,
+    "rooms_ok": 55,
+    "surveys": 9,
+    "wrong_deep": 501
+   },
+   "procthor": {
+    "rooms": 505,
+    "rooms_ok": 381,
+    "surveys": 100,
+    "wrong_deep": 2088
+   }
+  },
+  "(1.2, 1.8)": {
+   "houses": {
+    "rooms": 90,
+    "rooms_ok": 55,
+    "surveys": 9,
+    "wrong_deep": 501
+   },
+   "procthor": {
+    "rooms": 505,
+    "rooms_ok": 381,
+    "surveys": 100,
+    "wrong_deep": 2088
+   }
+  },
+  "(1.5, 0.9)": {
+   "houses": {
+    "rooms": 90,
+    "rooms_ok": 57,
+    "surveys": 9,
+    "wrong_deep": 465
+   },
+   "procthor": {
+    "rooms": 505,
+    "rooms_ok": 390,
+    "surveys": 100,
+    "wrong_deep": 1907
+   }
+  },
+  "(1.5, 1.2)": {
+   "houses": {
+    "rooms": 90,
+    "rooms_ok": 57,
+    "surveys": 9,
+    "wrong_deep": 466
+   },
+   "procthor": {
+    "rooms": 505,
+    "rooms_ok": 389,
+    "surveys": 100,
+    "wrong_deep": 1963
+   }
+  },
+  "(1.5, 1.5)": {
+   "houses": {
+    "rooms": 90,
+    "rooms_ok": 57,
+    "surveys": 9,
+    "wrong_deep": 475
+   },
+   "procthor": {
+    "rooms": 505,
+    "rooms_ok": 388,
+    "surveys": 100,
+    "wrong_deep": 1972
+   }
+  },
+  "(1.5, 1.8)": {
+   "houses": {
+    "rooms": 90,
+    "rooms_ok": 55,
+    "surveys": 9,
+    "wrong_deep": 501
+   },
+   "procthor": {
+    "rooms": 505,
+    "rooms_ok": 385,
+    "surveys": 100,
+    "wrong_deep": 2011
+   }
+  },
+  "(1.8, 0.9)": {
+   "houses": {
+    "rooms": 90,
+    "rooms_ok": 57,
+    "surveys": 9,
+    "wrong_deep": 470
+   },
+   "procthor": {
+    "rooms": 505,
+    "rooms_ok": 400,
+    "surveys": 100,
+    "wrong_deep": 1721
+   }
+  },
+  "(1.8, 1.2)": {
+   "houses": {
+    "rooms": 90,
+    "rooms_ok": 57,
+    "surveys": 9,
+    "wrong_deep": 466
+   },
+   "procthor": {
+    "rooms": 505,
+    "rooms_ok": 396,
+    "surveys": 100,
+    "wrong_deep": 1791
+   }
+  },
+  "(1.8, 1.5)": {
+   "houses": {
+    "rooms": 90,
+    "rooms_ok": 57,
+    "surveys": 9,
+    "wrong_deep": 475
+   },
+   "procthor": {
+    "rooms": 505,
+    "rooms_ok": 392,
+    "surveys": 100,
+    "wrong_deep": 1836
+   }
+  },
+  "(1.8, 1.8)": {
+   "houses": {
+    "rooms": 90,
+    "rooms_ok": 55,
+    "surveys": 9,
+    "wrong_deep": 501
+   },
+   "procthor": {
+    "rooms": 505,
+    "rooms_ok": 387,
+    "surveys": 100,
+    "wrong_deep": 1945
+   }
+  },
+  "None": {
+   "houses": {
+    "rooms": 90,
+    "rooms_ok": 55,
+    "surveys": 9,
+    "wrong_deep": 501
+   },
+   "procthor": {
+    "rooms": 505,
+    "rooms_ok": 380,
+    "surveys": 100,
+    "wrong_deep": 2101
+   }
+  }
+ },
+ "pick": [
+  1.8,
+  0.9
+ ],
+ "qualifying": [
+  [
+   1.8,
+   0.9
+  ],
+  [
+   1.8,
+   1.2
+  ],
+  [
+   1.8,
+   1.5
+  ],
+  [
+   1.5,
+   0.9
+  ],
+  [
+   1.5,
+   1.2
+  ],
+  [
+   1.5,
+   1.5
+  ],
+  [
+   1.8,
+   1.8
+  ],
+  [
+   1.5,
+   1.8
+  ],
+  [
+   1.2,
+   1.8
+  ],
+  [
+   1.2,
+   1.5
+  ],
+  [
+   1.2,
+   1.2
+  ],
+  [
+   1.2,
+   0.9
+  ]
+ ]
+}
