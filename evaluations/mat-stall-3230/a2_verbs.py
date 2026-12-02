@@ -28,7 +28,7 @@ def state(t):
 
 ev = []
 for line in open(f"{d}/{run}-stack.log"):
-    m = re.match(r"^(\d{10}\.\d+) (\w+) (\S+) (.*)", line.rstrip("\n"))
+    m = re.match(r"^(\d{10}\.\d+) (\w+) (\S+) (?:mission=\S+ )?(.*)", line.rstrip("\n"))
     if m:
         ev.append((float(m[1]), m[3], m[4]))
 t0 = next(e[0] for e in ev)
