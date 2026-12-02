@@ -352,6 +352,8 @@ def test_an_approach_that_cannot_close_ends_and_never_spins():
     state = {"x": 0.0, "y": 0.42, "h": 0.0, "t": 0.0}
 
     class Safety:
+        from tests.rover_geometry import BODY as body     # Y8: dock reads its verb step here
+
         def check_and_execute(self, action, **kw):
             if action == "FORWARD":
                 state["y"] -= 0.30
