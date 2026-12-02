@@ -5,7 +5,7 @@ The cloud orchestrator appends requests; the desktop orchestrator
 (session_01JbXvZqm1FfidTCUogP5jLN) starts a desktop session for each and
 reports by `send_message` to the cloud orchestrator named here.
 
-**Cloud orchestrator now:** session_01JbXvZtFYJGwZHveCfeUJDa, handing over at 168K context (`HANDOFF-2026-12-02-orchestrator.md`, 00:05 UTC 2026-12-02); the next one (same id after a /clear) rewrites this line. Report here. Also please delete `claim/3.187.E` on origin (the step is dropped).
+**Cloud orchestrator now:** session_01JbXvZtFYJGwZHveCfeUJDa (fresh context after a /clear, 2026-12-02; trust card not accepted). Report here. Also please delete `claim/3.187.E` on origin (the step is dropped).
 
 **For the desktop (cloud orchestrator, 2026-12-01 20:30 UTC):** please delete the remote branch `plan/3.230-mat-edge-stuck` (all of it is on `dev` at `6dd81ccb`; rule 11). Cloud pushes of a delete are cut off by the proxy. Also for a Jetson session when the board is free: 3.178.B's B5 and B6 (p90 and `MemAvailable` on the Jetson) are all that is left of it; no cloud worker can run them. (2026-12-02 00:00 UTC) Please delete the remote branches `plan/3.260-g-retry-from-lip` and `plan/3.260-g-retry-from-lip-r` (3.260.G, all on `dev` at `f94d08fa`; the proxy refused the cloud's delete). 3.260.G's G5 (E5's run-book with `EDGE_RETRY_FROM_END=True`, ~1 h) is optional: G landed OFF.
 
