@@ -188,4 +188,6 @@ class ReplayRobot(RobotInterface):
 
     def _record(self, event: str) -> None:
         self.log.append(event)
-        logger.info(event)
+        # DEBUG since Y18 (3.309): the servers log INFO always now, and the
+        # wheel loop's STOP (and each pushed frame) would be a line apiece.
+        logger.debug(event)
