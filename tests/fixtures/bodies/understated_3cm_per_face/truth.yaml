@@ -1,0 +1,6 @@
+# What tests/fixtures/bodies/understated_3cm_per_face/ truly is (Y9, 3.294): its outer size as measured,
+# written apart from its body.yaml. The simulator collides this rectangle and the
+# ground truth is measured against it; `expect` is the suite's required verdict.
+length_m: 0.253
+width_m: 0.231
+expect: fail

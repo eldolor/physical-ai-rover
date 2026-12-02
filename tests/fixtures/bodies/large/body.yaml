@@ -1,0 +1,58 @@
+# tests/fixtures/bodies/large/body.yaml -- a TEST body for Y9's conformance suite
+# (3.294, tests/body_conformance.py), not a real one:
+# a correctly described body of another size (criterion d): the suite
+# is per body, not 'is it the Rover'.
+# Everything but the footprint is bodies/rover/body.yaml's: the simulator can vary
+# the chassis' size only, and the suite refuses any other difference.
+name: large
+
+# What this test body CLAIMS (truth.yaml holds what it is).
+footprint:
+  length_m: 0.32
+  width_m: 0.27
+rotation_centre_m: [0.0, 0.0]
+
+drive:
+  kind: diff
+  # The chassis cap (controllers.yaml linear.x.max_velocity).
+  max_v_m_s: 0.6
+  diff:
+    # The firmware's mm_settings() for the UGV Rover (sim/fake_esp32.py):
+    # 80 mm wheels, 0.172 m track, 660 = 11 lines x 2 (half quad) x 30:1.
+    wheel_radius_m: 0.040
+    track_m: 0.172
+    counts_per_rev: 660
+
+sensors:
+  # The D500 (LD19 protocol), 4 cm ahead of base_link (3.27): the xacro's
+  # laser_x. Its yaw is the nominal mounting; a unit's measured yaw is
+  # calibration (below).
+  - kind: lidar2d
+    name: d500
+    mount: {x_m: 0.040, y_m: 0.0, yaw_deg: -90.0}
+
+actuators:
+  # 3.220: the pan-tilt. Pan within the camera cable's +/-90 (the URDF's
+  # pan_limit); tilt from the firmware's -30 floor to +30, which clears the
+  # chassis by eye (3.220 criterion 6, 2026-11-26).
+  - kind: gimbal
+    pan_deg: [-90.0, 90.0]
+    tilt_deg: [-30.0, 30.0]
+
+verbs:
+  supported: [FORWARD, REVERSE, LEFT, RIGHT]
+  # One move's travel: a verb's speed 100 is 2 moves of this a second.
+  step_m: 0.30
+
+# The depth-grid path cone's chassis width (robot/safety.py CHASSIS_WIDTH_CM),
+# kept at the PiCar-X's 16.5 cm rather than derived from the footprint (3.277
+# decision f): deriving it (23.1 cm) would change the cone's answers, which
+# Y7 must not. It errs NARROW by 6.6 cm against this footprint; the swept
+# corridor off the scan (3.18) covers the gap. Re-measure on the real chassis.
+cone_width_cm: 16.5
+
+# Nominal values of the per-unit measurements; a unit's file overrides them.
+# (The lidar yaw's nominal value is its mount's yaw_deg above: one number.)
+calibration:
+  track_scrub: 1.0
+  lidar_self_box_cm: null

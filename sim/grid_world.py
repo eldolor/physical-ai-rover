@@ -280,6 +280,20 @@ class GridWorld:
     that builds a world by cell and cardinal heading still does.
     """
 
+    # The chassis rectangle this world collides, half-length and half-width
+    # in cells less the skin: the simulated Rover's (module constants) unless
+    # `set_outline()` gives this world another body's (Y9, 3.294: the
+    # conformance suite simulates a test body at its TRUE size).
+    outline_half_length = OUTLINE_HALF_LENGTH
+    outline_half_width = OUTLINE_HALF_WIDTH
+
+    def set_outline(self, length_m: float, width_m: float) -> None:
+        """Collide a chassis of this outer size from now on (the same skin
+        and cell as the Rover's). Only for a world nothing else is stepping:
+        a test harness's, before its first move."""
+        self.outline_half_length = (length_m * 50.0 - OUTLINE_SKIN_CM) / (OUTLINE_CELL_M * 100)
+        self.outline_half_width = (width_m * 50.0 - OUTLINE_SKIN_CM) / (OUTLINE_CELL_M * 100)
+
     def __init__(
         self,
         layout: list,
@@ -489,7 +503,7 @@ class GridWorld:
     # attribute is atomic, so a reader holds either the old dict or the new.
 
     def _turning_circle_cells(self) -> float:
-        return math.hypot(OUTLINE_HALF_LENGTH, OUTLINE_HALF_WIDTH)
+        return math.hypot(self.outline_half_length, self.outline_half_width)
 
     def describe_objects(self) -> dict:
         """Every object, movers marked, and the sim clock -- what
@@ -692,7 +706,7 @@ class GridWorld:
         default every object's cell) -- separating axes, touching allowed."""
         ux, uy = math.cos(self.theta), math.sin(self.theta)
         nx, ny = -uy, ux
-        hl, hw = OUTLINE_HALF_LENGTH, OUTLINE_HALF_WIDTH
+        hl, hw = self.outline_half_length, self.outline_half_width
         corners = [(x + ux * a + nx * b, y + uy * a + ny * b)
                    for a, b in ((hl, hw), (hl, -hw), (-hl, -hw), (-hl, hw))]
         xs = [c[0] for c in corners]
