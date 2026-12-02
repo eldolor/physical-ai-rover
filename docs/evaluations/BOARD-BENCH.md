@@ -206,6 +206,7 @@ holding VE, `c` = the arrival's own `/identity` call. Its P7 p90 is not
 | Date | Rev | Valid | Verdicts (over 1.5 s) | verdict_s p50 / p90 (ms) | Slow ones: `w` + `c` (s) | Arrival `/identity` p50 / p90 (ms, n) | Sighting (identity + box) p50 / p90 (ms, n); read on for a box | VE busy, p50 of stacks | `MemAvailable` min (MB) | OOM | Max temp |
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | 2026-12-01 | run 1, `0ccd0af1` (`dev` `1dd60dc8` + the harness; image `:latest` `8bb47dc8`) | **yes** | 20 (3) | 753 / 2,647 | 2.05 + 0.79; 1.87 + 0.78; 3.52 = two undecided band answers (0.49) re-asked | 726 / 793 (21) | 529 / 602 (5,415); 137 (2.5%) read on +1.20 s p50 to 1.5-2.2 s | 49% | 663 | 0 | 63.9 °C |
+| 2026-12-02 | 3.272.BJ B3, `d00b009c` (`dev`; the fix of 3.272.B) | **yes** | 20 (3, all `sim` tier on `dog bed`) | 746 / 1,882 | local split max 1.00 (s008: a no-box sighting 0.79 + the arrival's own call 0.87); sim tier unsplit: 2.79 (two band answers 0.49), 1.90 and 1.88 (a `local_track` sighting with a box, VE reading on ~1.9 s) | 719 / 829 (21) | 518 / 596 (3,991 `identity+box`) | 47% | 386 | 0 | 64.1 °C |
 
 ### Memory soak, 4 h (3.135.C)
 
@@ -283,6 +284,14 @@ minutes from charger-out; volts are the board's `v` at rest.
 | 2026-12-01 | not logged | 3.137.E run 1 (power-off disabled, the user's word) | 11.66 | 52.4, 10.48 | 70.9, 10.18 | 77.8, 9.99 (no-op) | 95.8, 8.49 (brownout under a burst) | 0.12 V (a lower bound: 10 s refresh) | 6,286 mW | -- | ~1.7 h to Power-off from 12.2 V (98.9-103.0 min; Low 76, brownout 119), EXTRAPOLATED; ~~2.0 h (12.6 V generic)~~ superseded 2026-12-01 | recorded; power-off-before-UPS not tested |
 
 ## Runs
+
+### 2026-12-02, 3.272.BJ B3: the arrival verdict after 3.272.B, `dev` `d00b009c` (VALID; B3 FAILED)
+
+3.272.A's harness (`board_3272.py lat`, `procthor:val:0`'s three pairs, `--p7 20`), 08:36-10:15 CST, 19 stacks, 20 verdicts; the exclusive desktop lock; 15 W; 0 OOM kills; max 64.1 C; `MemAvailable` minimum 386 MB (sysfs; criterion 5 has no floor); 0 late wheel ticks in 81,282 moving; image `:latest` `8bb47dc8`. Left as found (`record.json`: `left_as_found` true, 0 differences, the lease released; `run.log`: torn down 10:14:49, desktop and VLM active). Record: `evaluations/vlm-latency-3272/board/lat-20261202-0745/`.
+* **B3 FAILED as written:** `verdict_s` p90 of 20 = 1,882 ms (bar 1,200); p50 746 ms (run 1: 753).
+* **The half that held:** every split local verdict has `w + c` <= 1.2 s (max 1.00 s, 16 split; the arrival's own call p50 719 ms); the 2.6-2.8 s local verdicts of run 1 are gone.
+* **What is over the bar:** 3 verdicts, all `sim` tier on `dog bed`: 2.79 s (s015: two band answers of 0.49, the second ask 1.41 s later: H3, which 3.272.B left out of scope), 1.90 and 1.88 s (s018: the arrival waited on a `local_track` sighting asked with a box, VE 1.9-2.1 s with its decision at 0.7 s; the fix's no-box rule covers arrival frames only).
+* **The fix engaged** (read from the shim rows; the policy's counters were not recorded): one verdict reused its frame's sighting (s007, 0.71 s, no call of its own), and a no-box sighting before the arrival's own call was seen in s007 and s008 (the known risk, 1.00 s).
 
 ### 2026-12-02, 3.178.B5 and B6: the watch list's time and memory on the board, `dev` `83b2bf6f` (VALID; B5 FAILED, B6 met)
 
