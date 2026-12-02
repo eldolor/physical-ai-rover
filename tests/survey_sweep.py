@@ -13,6 +13,10 @@ many label calls it made -- not driving (the live run does that).
     python -m tests.survey_sweep --tiers --salt=s7 [--rule=s6] [--pessimistic] [--warm] houses
                                                    # 3.70.S7: amendment 3's rule (s7, the default) or S6's;
                                                    # --warm runs each survey twice, the second knowing the first's rooms
+    python -m tests.survey_sweep --mode=spacing [--doors] [--seed=3708] [--keep] houses | procthor [A B]
+                                                   # 3.70.S8: the door finder before the cut (`room_label_doors`);
+                                                   # --seed picks other house starts (S2's are 370); --keep
+                                                   # writes each survey's seeds, for S8's ceiling
 
 Labels are scored against the simulator's own rooms (`build_world(...).rooms`)
 on truth-reachable floor (`tests/demo_explore.reachable_cells`):
@@ -156,7 +160,7 @@ class StandInTiers:
 
 def run(house: str, start=None, label_max_calls=None, mode="rooms", tiers=False,
         unable_scope="space", max_unable=None, rule="s7", salt=None, pessimistic=False,
-        known=None) -> dict:
+        known=None, doors=False, keep=False) -> dict:
     grid = build_world(house)
     # S6's seed is (house, start); S7 sweeps on fresh ones (a salt), and a
     # warm second survey on its own.
@@ -172,6 +176,7 @@ def run(house: str, start=None, label_max_calls=None, mode="rooms", tiers=False,
     runner = MissionRunner(robot, job="survey", policy="explore", navigator=FakeNav(robot),
                            world=world, mission_time_limit_s=TIME_LIMIT_S,
                            room_label_max_calls=label_max_calls, room_label_mode=mode,
+                           room_label_doors=doors,
                            room_label_fn=stand_in if tiers else None,
                            clock=lambda: grid.sim_time, idle=robot.pass_time)
     if runner.room_labeller is not None:
@@ -197,7 +202,9 @@ def run(house: str, start=None, label_max_calls=None, mode="rooms", tiers=False,
                    unclear_seeds=sum(sd[2] == "unclear" for sd in s["survey"].get("seeds", [])),
                    **({"tier1_wrong": stand_in.wrong, "known_after": list(stand_in.known)}
                       if tiers else {}),
-                   **score_labels(build_world(house), layer, m["width"]))
+                   **score_labels(build_world(house), layer, m["width"]),
+                   **({"doors": True} if doors else {}),
+                   **({"seeds": [list(sd) for sd in s["survey"].get("seeds", [])]} if keep else {}))
     except Exception as e:  # noqa: BLE001 -- the sweep counts these
         row.update(outcome="exception", error=f"{type(e).__name__}: {e}")
     return row
@@ -220,6 +227,7 @@ def run_pair(house, start=None, warm=False, salt=None, **kw) -> list:
 def main(argv):
     label_mode, tiers, scope, max_unable = "rooms", False, "space", None
     rule, salt, pessimistic, warm = "s7", None, False, False
+    doors, seed, keep = False, 370, False
     while argv and argv[0].startswith("--"):
         if argv[0].startswith("--mode="):
             label_mode = argv[0].split("=", 1)[1]
@@ -238,6 +246,12 @@ def main(argv):
             pessimistic = True
         elif argv[0] == "--warm":
             warm = True
+        elif argv[0] == "--keep":
+            keep = True
+        elif argv[0] == "--doors":
+            doors = True
+        elif argv[0].startswith("--seed="):
+            seed = int(argv[0].split("=", 1)[1])
         elif argv[0] == "--unable-any":
             scope = "any"          # a reported variant: unable asks counted anywhere, not per space
         else:
@@ -248,9 +262,10 @@ def main(argv):
     mode = argv[0] if argv else "houses"
     t = time.time()
     kw = dict(mode=label_mode, tiers=tiers, unable_scope=scope, max_unable=max_unable,
-              rule=rule, salt=salt, pessimistic=pessimistic, warm=warm)
+              rule=rule, salt=salt, pessimistic=pessimistic, warm=warm, doors=doors,
+              keep=keep)
     if mode == "houses":
-        jobs = [(h, st) for h in HOUSES for st in starts(h)]
+        jobs = [(h, st) for h in HOUSES for st in starts(h, seed=seed)]
     else:
         from sim.maps.procthor import usable
         a, b = (int(argv[1]), int(argv[2])) if len(argv) > 2 else (200, 300)

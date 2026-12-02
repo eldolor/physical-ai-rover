@@ -328,6 +328,10 @@ DEFAULTS = {
     # tests/survey_sweep.py). 0 = no cap.
     "room_label_mode": "spacing",
     "room_label_max_calls": 60,
+    # 3.70.S8: find doorways before cutting the map into rooms
+    # (`room_labels.segment_doors`), for asking and labelling alike. Off
+    # until S8's bars D1-D4 are met on its three sweeps (the section file).
+    "room_label_doors": False,
     # Who names a survey's rooms (3.70 S2): "frame" -- the frame's own `room`,
     # which only the simulator's frames carry (free; on the car nothing is
     # asked) -- or "cloud", the vision service's /room, one paid call an ask.
@@ -843,6 +847,9 @@ def load_brain_config(config_path=None) -> dict:
     if merged["room_label_mode"] not in ("rooms", "spacing"):
         raise ValueError(f"brain.room_label_mode must be 'rooms' or 'spacing'; "
                          f"got {merged['room_label_mode']!r}")
+    if not isinstance(merged["room_label_doors"], bool):
+        raise ValueError(f"brain.room_label_doors must be true or false; "
+                         f"got {merged['room_label_doors']!r}")
     if merged["room_label_source"] not in ("frame", "cloud"):
         raise ValueError(f"brain.room_label_source must be 'frame' or 'cloud'; "
                          f"got {merged['room_label_source']!r}")

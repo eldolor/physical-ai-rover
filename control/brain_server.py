@@ -1135,6 +1135,7 @@ def create_app(
             room_label_max_calls=(config["find_room_label_max_calls"] if find_labels
                                   else config["room_label_max_calls"]) or None,
             room_label_mode=config["room_label_mode"],
+            room_label_doors=config["room_label_doors"],
             room_label_fn=room_label_fn,
             room_label_timeout_s=room_label_timeout_s,
             find_room_labels=find_labels,

@@ -556,6 +556,9 @@ brain:
   survey_time_limit_s: 1800
   room_label_mode: spacing
   room_label_max_calls: 60
+  # 3.70.S8: find doorways (a short wall-to-wall gap whose jambs go on as
+  # wall) before cutting the map into rooms. Off until S8's bars are met.
+  room_label_doors: false
   # Who names the rooms: frame (the simulator's own `room`, free; on the car
   # nothing is asked) or cloud (the vision service's /room, Opus 5.5, one
   # paid call an ask). Its timeout is held to half of tick_timeout_s: the

@@ -928,6 +928,7 @@ class MissionRunner:
         room_label_fn: Optional[Callable[[dict], Optional[str]]] = None,
         room_label_max_calls: Optional[int] = None,
         room_label_mode: str = "spacing",
+        room_label_doors: bool = False,
         room_label_timeout_s: Optional[float] = None,
         find_room_labels: bool = False,
         explore_ask_timeout_s: Optional[float] = None,
@@ -1049,6 +1050,7 @@ class MissionRunner:
         self.room_labeller = (RoomLabeller(room_label_fn or frame_room,
                                            max_calls=room_label_max_calls,
                                            mode=room_label_mode,
+                                           doors=room_label_doors,
                                            clock=lambda: self.clock())
                               if job == "survey" or (find_room_labels and not self._labels_skipped)
                               else None)

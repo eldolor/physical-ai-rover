@@ -275,6 +275,114 @@ def segment(m: dict, neck_ratio: float = NECK_RATIO, min_room_m2: float = MIN_RO
     return seg, d
 
 
+# 3.70.S8: doorways the watershed cannot see. A 0.9 m door into a 1.2 m-deep
+# room has about the room's own clearance, so `segment()` finds no neck there
+# (S8's diagnosis: the cut joining two true rooms is 88-93% of the missed
+# cells). A free cell is a doorway when it lies on a wall-to-wall chord of at
+# most DOOR_CHORD_M (a door leaf and a cell), the floor opens wider than that
+# within DOOR_DEPTH_M on both sides along the passage (a gap in a wall, not a
+# corridor), and both jambs go on as wall for DOOR_JAMB_M beyond the gap (a
+# wall, not two pieces of furniture). Values fixed before S8's judged sweeps.
+DOOR_CHORD_M = 1.05
+DOOR_DEPTH_M = 0.45
+DOOR_JAMB_M = 0.6
+
+
+def _row_chords(free: np.ndarray, occ: np.ndarray, jamb: int):
+    """Along each row: every free cell's run length (cells) between occupied
+    cells at both ends (inf if a run ends at unknown floor or the edge), and
+    whether both of its jambs go on as occupied for `jamb` cells beyond."""
+    h, w = free.shape
+    pa = np.zeros((h, w + 2), dtype=bool)
+    pa[:, 1:-1] = free
+    po = np.zeros((h, w + 2), dtype=bool)
+    po[:, 1:-1] = occ
+    start = pa[:, 1:-1] & ~pa[:, :-2]
+    end = pa[:, 1:-1] & ~pa[:, 2:]
+    js, i0 = np.nonzero(start)
+    je, i1 = np.nonzero(end)              # row-major, so paired with the starts
+    length = np.where(po[js, i0] & po[je, i1 + 2], (i1 - i0 + 1).astype(float), np.inf)
+    walls = np.ones(len(js), dtype=bool)
+    for k in range(1, jamb + 1):
+        left, right = i0 - k, i1 + k
+        walls &= (left >= 0) & (right < w)
+        walls &= occ[js, np.clip(left, 0, w - 1)] & occ[je, np.clip(right, 0, w - 1)]
+    run = np.cumsum(start.ravel()).reshape(h, w) - 1
+    chord = np.full((h, w), np.inf)
+    jambs = np.zeros((h, w), dtype=bool)
+    chord[free] = length[run[free]]
+    jambs[free] = walls[run[free]]
+    return chord, jambs
+
+
+def _shift(a: np.ndarray, dj: int, di: int, fill) -> np.ndarray:
+    """`out[j, i] = a[j + dj, i + di]`, `fill` off the array."""
+    h, w = a.shape
+    out = np.full((h, w), fill, dtype=a.dtype)
+    if abs(dj) >= h or abs(di) >= w:
+        return out
+    out[max(0, -dj):h - max(0, dj), max(0, -di):w - max(0, di)] = \
+        a[max(0, dj):h - max(0, -dj), max(0, di):w - max(0, -di)]
+    return out
+
+
+def door_cells(free: np.ndarray, occ: np.ndarray, res: float, chord_m: float = DOOR_CHORD_M,
+               depth_m: float = DOOR_DEPTH_M, jamb_m: float = DOOR_JAMB_M) -> np.ndarray:
+    """3.70.S8: a bool array, True on the free cells that are doorways (the
+    block comment above DOOR_CHORD_M). numpy over the map, no per-cell loop."""
+    max_c = chord_m / res
+    dep = max(1, int(round(depth_m / res)))
+    jamb = max(1, int(round(jamb_m / res)))
+    hz, hz_j = _row_chords(free, occ, jamb)
+    vt, vt_j = _row_chords(free.T, occ.T, jamb)
+    vt, vt_j = vt.T, vt_j.T
+
+    def opens(chord, dj, di):
+        both = np.ones(free.shape, dtype=bool)
+        for s in (1, -1):
+            found = np.zeros(free.shape, dtype=bool)
+            alive = np.ones(free.shape, dtype=bool)
+            for k in range(1, dep + 1):
+                alive &= _shift(free, s * dj * k, s * di * k, False)
+                found |= alive & (_shift(chord, s * dj * k, s * di * k, 0.0) > max_c)
+            both &= found
+        return both
+
+    # A chord across the rows (jambs left and right) is crossed along the
+    # columns, and the other way round.
+    return free & (((hz <= max_c) & hz_j & opens(hz, 1, 0))
+                   | ((vt <= max_c) & vt_j & opens(vt, 0, 1)))
+
+
+def segment_doors(m: dict, neck_ratio: float = NECK_RATIO, min_room_m2: float = MIN_ROOM_M2):
+    """3.70.S8 (`room_label_doors`): `segment()` with the doorways
+    `door_cells()` finds standing in as walls, then each doorway cell joins a
+    neighbouring piece (below, above, right, left: the first that has one).
+    Returns `(seg, d)` as `segment()` does; a doorway cell's `d` is 0, so it
+    is never a room's middle. `segment()` itself is untouched (its frozen
+    reference, `tests/room_cut_reference.py`)."""
+    w, h, res = m["width"], m["height"], m["resolution_m"]
+    cells = np.asarray(m["cells"]).reshape(h, w)
+    door = door_cells(cells == CELL_FREE, (cells == CELL_OCCUPIED) | (cells == CELL_NOGO), res)
+    if not door.any():
+        return segment(m, neck_ratio, min_room_m2)
+    walled = cells.copy()
+    walled[door] = CELL_OCCUPIED
+    seg, d = segment({**m, "cells": walled.ravel()}, neck_ratio, min_room_m2)
+    todo = door.copy()
+    while todo.any():
+        took = np.zeros_like(todo)
+        for dj, di in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            near = _shift(seg, dj, di, -1)
+            take = todo & ~took & (near >= 0)
+            seg[take] = near[take]
+            took |= take
+        if not took.any():
+            break                  # a doorway touching no piece stays off the floor
+        todo &= ~took
+    return seg, d
+
+
 def _floor_near(seg: np.ndarray, c: tuple, r: int) -> Optional[tuple]:
     """`c` if it is floor in the cut, else the nearest floor cell within `r`
     cells -- a seed is kept in metres, and a SLAM correction or a later cut
@@ -569,7 +677,7 @@ class RoomLabeller:
                  neck_ratio: float = NECK_RATIO, spacing_m: float = SPACING_M,
                  door_m: float = DOOR_M,
                  clock: Callable[[], float] = time.monotonic,
-                 names=None):
+                 names=None, doors: bool = False):
         if mode not in MODES:
             raise ValueError(f"Unknown room-label mode {mode!r}. Known: {', '.join(MODES)}")
         if getattr(label_fn, "tiered", False) and mode != "spacing":
@@ -610,6 +718,12 @@ class RoomLabeller:
         self._failures = 0
         self.names = names
         self._frame_id: Optional[str] = None
+        # 3.70.S8 (`room_label_doors`): cut with `segment_doors()` -- doorways
+        # found first -- for asking and for labelling alike.
+        self.doors = bool(doors)
+
+    def _cut_map(self, m: dict):
+        return (segment_doors if self.doors else segment)(m, self.neck_ratio)
 
     def _person_rooms(self) -> list:
         """The person's rooms on the current saved map; [] when there is none
@@ -637,7 +751,7 @@ class RoomLabeller:
 
     def _segments(self, m: dict, fresh: bool = False) -> _Cut:
         if fresh or self._due(self._cut, m):
-            seg, d = segment(m, self.neck_ratio)
+            seg, d = self._cut_map(m)
             peaks = np.zeros(int(seg.max()) + 1 if seg.size and seg.max() >= 0 else 0)
             if len(peaks):
                 np.maximum.at(peaks, seg[seg >= 0], d[seg >= 0])
@@ -925,7 +1039,7 @@ class RoomLabeller:
         if own_cut:
             # 3.70 S4: a cut of its own, never the shared cache -- called on
             # a save thread while a route may be cutting too.
-            seg, d = segment(m, self.neck_ratio)
+            seg, d = self._cut_map(m)
             cut = _Cut(m, seg, d, None, self.clock())
         else:
             cut = self._segments(m, fresh=True)
@@ -956,7 +1070,7 @@ class RoomLabeller:
         return {"names": names, "cells": cells.ravel().tolist()}
 
     def status(self) -> dict:
-        return {"mode": self.mode, "label_calls": self.calls,
+        return {"mode": self.mode, "doors": self.doors, "label_calls": self.calls,
                 "label_call_limit": self.max_calls, "capped": self.capped,
                 "no_source": self.no_source,
                 "source_error": self.source_error,

@@ -327,6 +327,25 @@ seed whose cell is no longer floor starts from the nearest floor within
 `SNAP_M` (0.3 m).
 `rooms` -- once per room of the cut, asked only from wider than
 `NECK_RATIO` inside the room (fewer calls; an open plan is one room).
+**Doorways found first (3.70.S8, `room_label_doors`, default off).** With
+the key on (the runner's `room_label_doors`, `RoomLabeller(doors=True)`)
+both asking and `layer()` cut with `segment_doors()` instead of
+`segment()`: `door_cells()` marks a free cell as a doorway when it lies on a
+wall-to-wall chord (occupied, or `CELL_NOGO`, at both ends; a run ending in
+unknown floor or at the map's edge is not one) of at most `DOOR_CHORD_M`
+1.05 m, the floor is wider than that within `DOOR_DEPTH_M` 0.45 m on both
+sides along the passage (a gap in a wall, not a corridor), and both jambs go
+on as occupied for `DOOR_JAMB_M` 0.6 m beyond the gap (a wall, not two
+pieces of furniture); all in metres, numpy over the map. Doorway cells are
+walls for `segment()` (unchanged, its frozen reference stands), then each
+joins a neighbouring piece (below, above, right, left: the first with one)
+and keeps clearance 0, so `rooms` mode never asks from one. With no doorway
+found the cut is `segment()`'s exactly. Why: the watershed sees no neck at a
+0.9 m door into a 1.2 m-deep room, and S8 found the cut joining true rooms
+to be 88-93% of the cells S2 missed with a source that is always right
+(3.70's section file, "3.70.S8"). `status()["doors"]` says which cut. The
+finder takes ~15% of `segment()`'s time on a 336 x 300 map at 0.05 m
+(laptop).
 **Tiered asks (3.70.S6, S2 amendment 2; built, not wired to a mission).** A
 label source with `tiered = True` (`TieredRoomSource`) is called as
 `ask(frame, escalate)` and returns `(name, tier)` or `(UNABLE, None)`:
@@ -1174,6 +1193,7 @@ are equal.
 | `battery_floor_v` | 10.5 | 10.5 | V | runner | 3.70 E4: set by the user 2026-10-12 (3.5 V a cell, 3S) until a discharge curve is measured on the Rover. Under the fake board's 12.00 V. 0 = off |
 | `survey_time_limit_s` | 1800 | 1800.0 | s | brain_server | 3.70 S1: a survey's time limit, proposed as twice 3.45's 900 s. 0 = no limit |
 | `room_label_mode` | `spacing` | `spacing` | -- | runner | 3.70 S2: when a survey asks for a room's name -- every 2 m walked and through every doorway (`spacing`), or once per room of the map's shape (`rooms`) |
+| `room_label_doors` | `false` | `False` | -- | runner (`RoomLabeller(doors=...)`) | 3.70.S8: cut the map into rooms with doorways found first (`room_labels.segment_doors`), for asking and labelling. Refused at load unless a boolean. Off until S8's bars are met on its three sweeps |
 | `room_label_source` | `frame` | `frame` | -- | brain_server | 3.70 S2: who names a survey's rooms -- the frame's own `room` (the simulator's, free; on the car nothing is asked) or `cloud` (`/room`, one paid call an ask). Off by default until the user approves the cost |
 | `find_room_labels` | `"off"` | `"off"` | -- | brain_server (`control/brain_config.py`, env `FIND_ROOM_LABELS`, which overrides the yaml) | 3.116.B: who names a find mission's rooms, for `explore_goal_policy: rooms` only: `off`, `frame` (the simulator's own `room`, free) or `cloud` (`/room`, one paid call an ask, at most `find_room_label_max_calls` 20 a mission). Refused at load unless one of the three, and unless `explore_goal_policy` is `rooms` when it is not `off`. Built only for a find whose explore search chooses goals and whose target's shipped prior is not flat (3.116 amendment 7). How a find uses the asks: the policy spec's room-labelled find |
 | `find_prior_source` | `"off"` | `"off"` | -- | brain_server (`_room_prior_at_start()`; `control/brain_config.py`, env `FIND_PRIOR_SOURCE`, which overrides the yaml) | 3.190.C: a find's room prior from the cloud, once at its start, for a target the shipped prior lacks: `off` or `cloud` (`/room-prior`, one paid call, cached on disk). Refused at load unless one of the two. The start waits at most `find_prior_timeout_s` (4.0 s); a late reply is cached and never applied mid-mission. The routine is the policy spec's ("A find's cloud room prior") |

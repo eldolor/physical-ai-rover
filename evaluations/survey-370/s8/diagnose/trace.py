@@ -36,7 +36,8 @@ def trace(house, start):
 if __name__ == "__main__":
     which = sys.argv[1]; out = sys.argv[2]
     if which == "houses":
-        jobs = [(h, st) for h in ss.HOUSES for st in ss.starts(h)]
+        seed = int(sys.argv[3]) if len(sys.argv) > 3 else 370
+        jobs = [(h, st) for h in ss.HOUSES for st in ss.starts(h, seed=seed)]
     else:
         from sim.maps.procthor import usable
         a, b = int(sys.argv[3]), int(sys.argv[4])
