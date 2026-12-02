@@ -445,8 +445,9 @@ project coherent. Their full narrative is in the archive copy.
 - **The deployed twin is static on S3 + CloudFront.** A `web-twin/`
   change is not shipped until
   `bash service/static/sync.sh <bucket> <distribution-id>` has run and the
-  invalidation reports `Completed`. Check parity with
-  `curl https://<dist>/app.js` against `git show HEAD:web-twin/app.js`.
+  invalidation reports `Completed`. Check parity: the root page's `<base>`
+  names `v/<VERSION>-<sha12>/`, and that prefix's `app.js` matches
+  `git show HEAD:web-twin/app.js` (3.310).
 - **`config/robot.yaml` and `control/brain_config.py` move together.**
   `load_brain_config()` rejects unknown keys, so a new yaml beside an old
   config module is a cold-start `ValueError` in the walks Lambda.
