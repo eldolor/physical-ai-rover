@@ -306,4 +306,5 @@ numbered 3.18 here. New sections: `python tools/plan_section.py new`
 | [3.285](3.285-y19-followups.md) | Y19 follow-ups: brain refusal, compare_digest, secrets mode |
 | [3.312](3.312-y8-leftovers.md) | Y8's leftovers: the last Rover geometry copies outside the description |
 | [3.300](3.300-coverage-gaps.md) | Coverage gaps on the safety, server and mission paths (tests only) |
+| [3.301](3.301-arch-followup.md) | ARCHITECTURE follow-up from 3.298/3.299 |
 <!-- /sections -->
