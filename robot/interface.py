@@ -777,9 +777,27 @@ class RobotInterface(ABC):
         """
         return unusable_scan()
 
+    def describe(self):
+        """What this body IS -- PLAN-body-agnostic.md Y7 (3.277): a
+        `robot.body.BodyDescription` (footprint, drive, sensors, gimbal,
+        verbs, and the unit's calibration). `GET /body` serves it.
+
+        **Not abstract.** Tier 1 knows one body (D-1), so the default is the
+        Rover: body.yaml's nominal values with the env overrides applied
+        (`robot.body.load_body()`), which is what the simulator, teleop and
+        replay run with (criterion e). A backend that drives a real unit
+        (`HardwareRobot`) returns the one robot/factory.py calibrated for it;
+        a wrapper returns what it wraps; `RemoteRobot` asks `GET /body`.
+        """
+        from robot.body import load_body
+        return load_body()
+
     def scan_expected(self) -> bool:
-        """Whether this body carries a lidar -- 3.274 (Y1C). Y7 moves it
-        into `BodyDescription` under the same name.
+        """Whether this body carries a lidar -- 3.274 (Y1C). It stays a
+        backend fact, not a `BodyDescription` field, after Y7 (3.277's
+        decision): it depends on the deployment (the same Rover description
+        under teleop or replay has no lidar feeding it), and Tier 1 has one
+        description. Y10's capabilities are where it can move.
 
         True: an unusable `get_scan()` is a sensor that is OUT, not one that
         is absent, and the safety layer refuses every non-zero turn until it

@@ -75,14 +75,14 @@ teleop:
 # 3.35). The serial port comes from ROBOT_SERIAL (or a `serial_port:` key
 # here).
 hardware:
-  # Skid steer's effective track over the firmware's 0.172 m (CAD geometric: 0.1745 m): the wheels
-  # scrub on every turn, so the body turns less than the geometric track
-  # predicts. Direct-mode turns, the odometry heading and the ROS
-  # controller's wheel_separation_multiplier all take this one number. Env
-  # TRACK_SCRUB wins, and the ROS container reads the same env var at launch:
-  # set it for both. Never applied to the fake board (its sim body does not
-  # scrub). [PLACEHOLDER] 1.0 until measured on the Rover.
-  track_scrub: 1.0
+  # Y7 (3.277, D-5): which Rover this is. Its measurements -- lidar yaw,
+  # skid steer's track scrub (3.35), the lidar self box (3.218) -- are in
+  # bodies/rover/calibration/<unit>.yaml, read on a real board only (the
+  # fake board and the simulator use bodies/rover/body.yaml's nominal
+  # values). Env PICAR_UNIT wins; each measurement's own env variable
+  # (LIDAR_YAW_DEG, TRACK_SCRUB, ROBOT_LIDAR_SELF_BOX_CM) wins over the file.
+  # A real board with no file for its unit refuses to start.
+  unit: rover-1
   # 3.90 A: the camera the brain sees (the pan-tilt USB camera), read as a
   # stream by robot/camera_stream.py. A udev name or a V4L2 index; env
   # ROBOT_CAMERA wins. Unset: no camera driver. [PLACEHOLDER] until the

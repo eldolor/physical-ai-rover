@@ -799,6 +799,11 @@ class _HaltGate(RobotInterface):
         from robot.interface import scan_expected_of
         return scan_expected_of(self._robot)
 
+    def describe(self):
+        """Y7 (3.277): the gated body's description."""
+        from robot.body import description_of
+        return description_of(self._robot)
+
     def get_battery(self) -> dict:
         return self._robot.get_battery()
 

@@ -37,19 +37,20 @@ def robot_mode(config) -> str:
     return os.environ.get("ROBOT_MODE") or _checked(config).mode
 
 
-def _lidar(config: dict):
+def _lidar(config: dict, body):
     """3.42: the D500 on its serial device, read by the robot server. On the
     car `ROBOT_LIDAR` (or `hardware.lidar_port`) is its udev name; in the
     simulator `SIM_LIDAR=fake` and `service/tunnel/run.sh` points
     `ROBOT_LIDAR` at `sim/fake_lidar.py`'s pty. None: no lidar driver, and
-    the scan stays whatever the body supplies (the sim's, or unusable)."""
+    the scan stays whatever the body supplies (the sim's, or unusable).
+    Its yaw is the body description's calibrated one (Y7: LIDAR_YAW_DEG >
+    the unit's file > body.yaml's nominal)."""
     port = os.environ.get("ROBOT_LIDAR") or (config.get("hardware") or {}).get("lidar_port")
     if not port:
         return None
-    from robot.lidar_ld19 import LIDAR_YAW_DEG, Ld19Lidar
+    from robot.lidar_ld19 import Ld19Lidar
 
-    yaw = float(os.environ.get("LIDAR_YAW_DEG") or LIDAR_YAW_DEG)   # "" is unset (3.76 N1)
-    return Ld19Lidar(port, yaw_deg=yaw)
+    return Ld19Lidar(port, yaw_deg=body.calibration.lidar_yaw_deg)
 
 
 def _camera(config: dict):
@@ -139,14 +140,37 @@ def _close_all(*devices) -> None:
                 pass
 
 
-def _track_scrub(config: dict) -> float:
-    """3.35: the real chassis' effective/geometric track ratio. TRACK_SCRUB
-    wins over `hardware.track_scrub`; 1.0 (no correction) when neither is
-    set. The ROS container reads the same TRACK_SCRUB at launch -- set both."""
-    raw = os.environ.get("TRACK_SCRUB") or None     # "" is unset (3.76 N1): it raised
-    if raw is None:
-        raw = (config.get("hardware") or {}).get("track_scrub", 1.0)
-    return float(raw)
+def real_board_body(config: dict):
+    """Y7 (3.277, D-5): the Rover described for the unit on a REAL board:
+    its calibration file (`bodies/rover/calibration/<unit>.yaml`), the unit
+    named by PICAR_UNIT or `hardware.unit`, under the env overrides
+    (LIDAR_YAW_DEG, TRACK_SCRUB, ROBOT_LIDAR_SELF_BOX_CM). Raises when no
+    unit is named, and FileNotFoundError naming the path when the unit has
+    no file (criterion e): a real chassis never runs on numbers measured on
+    another. The track scrub replaces 3.35's `hardware.track_scrub` (the ROS
+    container still reads TRACK_SCRUB at launch -- set both)."""
+    from robot.body import calibration_path, load_body, unit_from
+
+    unit = unit_from(config.get("hardware"))
+    if unit is None:
+        raise ValueError("mode: hardware on a real board needs its unit named: set PICAR_UNIT "
+                         "or hardware.unit (its measurements are in "
+                         f"{calibration_path('<unit>')}; D-5, PLAN-body-agnostic.md Y7)")
+    return load_body(unit=unit)
+
+
+def fake_board_body():
+    """Y7: the fake board's body is the simulator's: nominal values under the
+    env overrides, and track scrub 1.0 whatever the setting -- the sim body
+    does not scrub, so the car's correction would make it turn wrong (3.35)."""
+    from dataclasses import replace
+
+    from robot.body import NOMINAL, load_body
+
+    body = load_body()
+    cal = body.calibration
+    return replace(body, calibration=replace(
+        cal, track_scrub=1.0, sources={**cal.sources, "track_scrub": NOMINAL}))
 
 
 def _gimbal(config: dict, default: bool) -> bool:
@@ -340,7 +364,8 @@ def _backend(config) -> RobotInterface:
             # HTTP, which is what it does on the car. service/tunnel/run.sh
             # starts them; tests/conftest.py's `sim_programs` does in tests.
             # track_scrub 1.0 whatever the setting: the sim body does not
-            # scrub, so the car's correction would make it turn wrong (3.35).
+            # scrub, so the car's correction would make it turn wrong (3.35;
+            # `fake_board_body()`).
             body_url = os.environ.get("SIM_BODY_URL", "")
             sensors_url = os.environ.get("SIM_SENSORS_URL", "")
             if not (body_url and sensors_url):
@@ -353,7 +378,8 @@ def _backend(config) -> RobotInterface:
 
             sensors = SimBodyClient(body_url, sensors_url,
                                     secret=os.environ.get("APP_SHARED_SECRET", ""))
-            lidar = _lidar(config)
+            body = fake_board_body()
+            lidar = _lidar(config, body)
             camera = _camera(config)
             depth = None
             try:
@@ -361,6 +387,7 @@ def _backend(config) -> RobotInterface:
                 # 3.220: the fake board models the gimbal, so the sim drives
                 # it the car's way unless ROBOT_GIMBAL=0 says otherwise.
                 return HardwareRobot(sensors.board_path, sensors=sensors, track_scrub=1.0,
+                                     body=body,
                                      gimbal=_gimbal(config, default=True),
                                      **({"lidar": lidar} if lidar else {}),
                                      **({"camera": camera} if camera else {}),
@@ -376,14 +403,15 @@ def _backend(config) -> RobotInterface:
         # commands over its web route instead; feedback stays on `port`.
         command_url = (os.environ.get("ROBOT_COMMAND_URL")
                        or (config.get("hardware") or {}).get("command_url"))
-        lidar = _lidar(config)
+        body = real_board_body(config)       # before any device is opened: nothing to close
+        lidar = _lidar(config, body)
         camera = _camera(config)
         depth = None
         try:
             depth = _depth(config)           # inside: a bad setting closes the others (review)
             # 3.220: off on a real board until its step (criterion 6) is run.
             tilt = _camera_tilt(config)
-            return HardwareRobot(port, track_scrub=_track_scrub(config),
+            return HardwareRobot(port, track_scrub=body.calibration.track_scrub, body=body,
                                  **({"gimbal": True} if _gimbal(config, default=False) else {}),
                                  **({"camera_tilt_deg": tilt} if tilt is not None else {}),
                                  **({"command_url": command_url} if command_url else {}),

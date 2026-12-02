@@ -278,6 +278,9 @@ def test_the_brain_process_never_loads_the_simulator():
     # (numpy imported where a map is masked), and it can reach no backend.
     assert set(loaded) <= {
         "robot", "robot.interface", "robot.motion", "robot.safety", "robot.identity",
+        # Y7 (3.277): the body description -- yaml and the standard library,
+        # reaching no backend; robot.motion and robot.safety read it.
+        "robot.body",
         "world", "world.interface", "world.bridge_faults", "world.nogo",
     }, loaded
 

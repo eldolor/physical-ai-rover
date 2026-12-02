@@ -285,12 +285,13 @@ def test_review_a_key_left_empty_is_refused_by_name(dotted, tmp_path):
 
 
 def test_review_keys_whose_consumer_reads_empty_as_unset_stay_allowed():
+    # (safety.lidar_self_box_cm moved to a unit's calibration file in Y7;
+    # hardware.unit, which replaced it in the yaml, reads None as unnamed.)
     cfg = schema.from_dict({"sim_map": None, "world": {"bridge_url": None},
-                            "safety": {"lidar_self_box_cm": None},
                             "battery": {"poweroff_cmd": None, "shutdown_steps": None},
-                            "hardware": {"serial_port": None, "gimbal": None,
+                            "hardware": {"serial_port": None, "gimbal": None, "unit": None,
                                          "depth_mount": {"height_cm": None}}})
-    assert cfg.world.bridge_url is None and cfg.safety.lidar_self_box_cm is None
+    assert cfg.world.bridge_url is None and cfg.raw["hardware"]["unit"] is None
 
 
 @pytest.mark.parametrize("block", ["sim", "teleop", "battery", "hardware", "safety", "world"])

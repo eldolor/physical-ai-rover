@@ -175,6 +175,26 @@ body in the robot process, so it keeps working while ROS is down. A new
 sensor or actuator of that kind is added to the contract, never reached
 around it.
 
+### A body describes itself; what it is lives in data, not code
+
+What a body IS -- its footprint, drive, sensor mounts, gimbal limits and
+verb step -- is a description (`bodies/<body>/body.yaml`, Y7 of
+`PLAN-body-agnostic.md`, 3.277), served by the robot server as `GET /body`
+and answered by every body's `describe()`. Before it, the Rover's numbers
+were constants spread across the safety layer, the hardware body and the
+lidar driver, so the replacement unit or a second body meant editing code.
+What one UNIT of a body measures differently (lidar yaw, skid-steer scrub,
+the part of itself its lidar sees) is a separate per-unit file
+(`bodies/<body>/calibration/<unit>.yaml`, D-5, the user 2026-12-01), read
+only on a real board: the simulator runs on the nominal values. Precedence is
+env > the unit's file > the description's nominal value, so a measurement can
+be tried without a commit. A real board with no file for its unit refuses to
+start rather than run on another unit's numbers. The brain and the twin read
+the description over HTTP, never by import (CLAUDE.md rule 5). Tier 1 has one
+description, the Rover (D-1); whether a body carries a lidar stays a
+backend fact (`scan_expected()`), because it depends on the deployment as much
+as on the body.
+
 ### The contract is pinned by one suite run against every body
 
 A single backend-agnostic conformance suite is the contract's definition,
@@ -192,6 +212,7 @@ Both wrappers are in it, the ROS drive wrapper since 2026-10-03.
 | Robot server -> body | caller -> body | in-process interface | The robot server holds the only body instance in its process |
 | Safety layer -> body | caller -> body | in-process interface | The standing wheel command is written only through safety-vetted paths |
 | Brain service -> robot server (remote body) | client -> server | HTTP/JSON | The robot server is authoritative for every refusal |
+| Body -> its description | file -> body | yaml (`bodies/<body>/`) | The description owns the body's geometry; the unit's calibration file owns its measurements; env overrides both |
 | ROS drive wrapper -> ROS bridge | client -> container | HTTP/JSON | Motion goes through ROS; every read and the stop go to the wrapped body. Zeroing ROS's inputs after a stop is best-effort and never delays it |
 | Hardware body -> motor board | host -> board | serial line, the board's own protocol | The hardware body is the board's only master ([motor-board](../motor-board/ARCHITECTURE.md)) |
 | Teleop body <- phone | phone -> robot server -> body | HTTP/JSON push | The body holds only the latest frame |

@@ -41,7 +41,7 @@ import sys
 from dataclasses import dataclass, fields
 from pathlib import Path
 from types import MappingProxyType
-from typing import Any, Mapping, Optional
+from typing import Mapping, Optional
 
 import yaml
 
@@ -103,9 +103,7 @@ class SafetyConfig:
     min_distance_cm: float = 20.0
     watchdog_timeout_s: float = 1.0
     sensor_to_bumper_cm: float = 0.0
-    # 3.218: the part of the car its own lidar sees; SafetyController
-    # validates it at start (and ROBOT_LIDAR_SELF_BOX_CM overrides it).
-    lidar_self_box_cm: Any = None
+    # (3.218's lidar_self_box_cm moved to the unit's calibration file, Y7)
 
 
 @dataclass(frozen=True)
@@ -127,7 +125,7 @@ class ServerConfig:
 
 _TYPED_KINDS = {
     SafetyConfig: {"min_distance_cm": NUMBER, "watchdog_timeout_s": NUMBER,
-                   "sensor_to_bumper_cm": NUMBER, "lidar_self_box_cm": ANY | NULL},
+                   "sensor_to_bumper_cm": NUMBER},
     DriveConfig: {"mode": TEXT, "bridge_url": URL},
     WorldConfig: {"mode": TEXT, "bridge_url": URL | NULL},
     ServerConfig: {"allowed_origins": ORIGINS},
@@ -151,7 +149,7 @@ _PLAIN_BLOCKS = {
     "hardware": {
         "serial_port": TEXT | NULL, "lidar_port": TEXT | NULL,
         "camera_device": TEXT | INT | NULL, "command_url": TEXT | NULL,
-        "track_scrub": NUMBER | TEXT, "gimbal": BOOL | INT | TEXT | NULL,
+        "unit": TEXT | NULL, "gimbal": BOOL | INT | TEXT | NULL,
         "camera_tilt_deg": NUMBER | TEXT | NULL, "depth": TEXT | NULL,
         "depth_mount": _DEPTH_MOUNT, "depth_fps": NUMBER | TEXT | NULL,
         "depth_decimate": INT | TEXT | NULL, "depth_align": TEXT | NULL,
@@ -206,7 +204,21 @@ def _block(data: Mapping, name: str, where: str) -> Mapping:
     return got
 
 
+# Y7 (3.277, D-5): keys that moved to a unit's calibration file. Refused by
+# name, with where they went, so an old yaml is told rather than half-read.
+MOVED_TO_CALIBRATION = {
+    "hardware.track_scrub": "track_scrub",
+    "safety.lidar_self_box_cm": "lidar_self_box_cm",
+}
+
+
 def _check_keys(given: Mapping, known, dotted: str, where: str) -> None:
+    for k in given:
+        moved = MOVED_TO_CALIBRATION.get(f"{dotted}{k}")
+        if moved:
+            raise ConfigError(f"{where}: `{dotted}{k}` moved to the unit's calibration file, "
+                              f"bodies/rover/calibration/<unit>.yaml `{moved}:` (D-5, "
+                              "PLAN-body-agnostic.md Y7); its env variable still wins")
     unknown = sorted(str(k) for k in given if k not in known)
     if unknown:
         names = ", ".join(f"'{dotted}{k}'" for k in unknown)

@@ -76,8 +76,8 @@ EXCEPTIONS = {
     "BATTERY_POWEROFF_CMD": "\"\" is no power-off command (the logged stub), over the yaml's "
                             "and the hardware default `systemctl poweroff`: how a desktop drain "
                             "test can never power off its own machine (3.137)",
-    "ROBOT_LIDAR_SELF_BOX_CM": "\"\" switches the yaml's lidar self box off without a config "
-                               "commit (3.218's review)",
+    "ROBOT_LIDAR_SELF_BOX_CM": "\"\" switches the unit calibration file's lidar self box off "
+                               "without a commit (3.218's review; the file since Y7)",
 }
 
 
@@ -492,9 +492,12 @@ ROWS = {
                           "(3.217, a stopgap)", "hardware.command_url"),
     "ROBOT_LIDAR": ("The D500's serial device (the fake lidar's pty link too)",
                     "hardware.lidar_port"),
-    "LIDAR_YAW_DEG": ("The lidar's mounting yaw", NO_YAML_TWIN),
-    "ROBOT_LIDAR_SELF_BOX_CM": ("The part of the car its own lidar sees (3.218)",
-                                "safety.lidar_self_box_cm"),
+    "LIDAR_YAW_DEG": ("The lidar's mounting yaw; wins over the unit's calibration file "
+                      "(`bodies/rover/calibration/<unit>.yaml`, Y7)", NO_YAML_TWIN),
+    "ROBOT_LIDAR_SELF_BOX_CM": ("The part of the car its own lidar sees (3.218); wins over the "
+                                "unit's calibration file (Y7)", NO_YAML_TWIN),
+    "PICAR_UNIT": ("Which Rover unit this is: names its calibration file, read on a real "
+                   "board (Y7, D-5)", "hardware.unit"),
     "ROBOT_CAMERA": ("The camera device", "hardware.camera_device"),
     "ROBOT_CAMERA_TILT_DEG": ("The open-loop camera tilt with the gimbal off (3.239)",
                               "hardware.camera_tilt_deg"),
@@ -510,8 +513,8 @@ ROWS = {
     "DEPTH_X_CM": ("The depth camera's mount, ahead of centre", "hardware.depth_mount.x_cm"),
     "DEPTH_LATERAL_CM": ("The depth camera's mount, to the side",
                          "hardware.depth_mount.lateral_cm"),
-    "TRACK_SCRUB": ("The chassis' effective/geometric track ratio (3.35); the ROS container "
-                    "reads it too", "hardware.track_scrub"),
+    "TRACK_SCRUB": ("The chassis' effective/geometric track ratio (3.35); wins over the unit's "
+                    "calibration file (Y7); the ROS container reads it too", NO_YAML_TWIN),
     "ROBOT_STAIRS_DIR": ("Where the stairs guard keeps its frames (3.244)", NO_YAML_TWIN),
     "PICAR_INSECURE": ("`1`: let `mode: hardware` start with no APP_SHARED_SECRET (every route "
                        "open)", NO_YAML_TWIN),

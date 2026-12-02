@@ -13,6 +13,7 @@ COPY service/twin/requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
 COPY robot/ /app/robot/
+COPY bodies/ /app/bodies/
 COPY sim/ /app/sim/
 COPY config/ /app/config/
 COPY web-twin/ /app/web-twin/

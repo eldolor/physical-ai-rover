@@ -62,8 +62,9 @@ specified by the motor-board domain (docs/engineering/motor-board/ENGINEERING.md
 | `tools/jetson/bench_frames.json` | The 60 pinned frames (+3 warm-up) from 20 walks and 7 targets, so laptop and board time the same frames |
 | `service/slam/src/picar_description/urdf/picar.urdf.xacro` | The robot description. Every dimension sits in one block, tagged `[BOM]`, `[CAD]` or `[PLACEHOLDER]` |
 | `service/slam/src/picar_bringup/config/controllers.yaml` | `diff_drive_controller`'s wheel radius and separation |
-| `robot/safety.py` | `LIDAR_X_M`, `FOOTPRINT_LENGTH_M`, `FOOTPRINT_WIDTH_M`, the margins the chassis is vetted with (safety domain) |
-| `sim/mock_robot.py`, `robot/hardware_robot.py` | The same chassis constants in the simulator and in the serial backend |
+| `bodies/rover/body.yaml` | 3.277 (Y7): the Rover's description, the project's one source of the chassis constants below (footprint, lidar mount, wheel radius, track, pulses per rev, speed cap, verb step, gimbal limits), loaded by `robot/body.py` ([body](../body/ENGINEERING.md)); `bodies/rover/calibration/<unit>.yaml` holds a unit's measurements |
+| `robot/safety.py` | `LIDAR_X_M`, `FOOTPRINT_LENGTH_M`, `FOOTPRINT_WIDTH_M` (since Y7 aliases read from body.yaml, until Y8), the margins the chassis is vetted with (safety domain) |
+| `sim/mock_robot.py`, `robot/hardware_robot.py` | The same chassis constants in the simulator and in the serial backend (`hardware_robot.py`'s read from body.yaml since Y7; the simulator's move to it in Y8) |
 
 ## Interfaces
 
@@ -105,11 +106,11 @@ safety spec owns the margins the chassis is vetted with.
 
 | Fact | Copies | Pinned by |
 |---|---|---|
-| Wheel radius | xacro `wheel_radius`, `controllers.yaml`, `sim/mock_robot.py` `WHEEL_RADIUS_M`, `robot/hardware_robot.py` `WHEEL_RADIUS_M`, `sim/fake_esp32.py` `MAIN_TYPES[2]` (as the diameter) | `tests/test_wall_linters.py` (all four named files); `tests/test_urdf.py` (xacro, yaml, sim only); `tests/test_ros_driver_board.py` (the fake board's diameter against the sim) |
+| Wheel radius | xacro `wheel_radius`, `controllers.yaml`, `sim/mock_robot.py` `WHEEL_RADIUS_M`, `bodies/rover/body.yaml` `drive.diff.wheel_radius_m` (read by `robot/hardware_robot.py` `WHEEL_RADIUS_M`), `sim/fake_esp32.py` `MAIN_TYPES[2]` (as the diameter) | `tests/test_wall_linters.py` (all four named files); `tests/test_urdf.py` (xacro, yaml, sim only); `tests/test_ros_driver_board.py` (the fake board's diameter against the sim) |
 | Wheel separation | the same four, plus `MAIN_TYPES[2]`'s track | as above |
-| Encoder pulses per rev | `sim/mock_robot.py` `ENCODER_COUNTS_PER_REV`, `robot/hardware_robot.py` `COUNTS_PER_REV`, `MAIN_TYPES[2]` | `tests/test_ros_driver_board.py` only (criterion 2) |
-| Footprint | `robot/safety.py` `FOOTPRINT_LENGTH_M` / `FOOTPRINT_WIDTH_M` (imported by `sim/grid_world.py`), the xacro body, and three copies in `nav2.yaml`: the local costmap's and the global costmap's `footprint`, and `collision_monitor`'s `FootprintApproach` points | `tests/test_wall_linters.py` |
-| Lidar offset | xacro `laser_x`, `robot/safety.py` `LIDAR_X_M` (the sim's scan origin imports it) | `tests/test_cad_geometry.py`, `tests/test_wall_linters.py` |
+| Encoder pulses per rev | `sim/mock_robot.py` `ENCODER_COUNTS_PER_REV`, `bodies/rover/body.yaml` `counts_per_rev` (read by `robot/hardware_robot.py` `COUNTS_PER_REV`), `MAIN_TYPES[2]` | `tests/test_ros_driver_board.py` only (criterion 2) |
+| Footprint | `bodies/rover/body.yaml` `footprint` (read by `robot/safety.py` `FOOTPRINT_LENGTH_M` / `FOOTPRINT_WIDTH_M`, imported by `sim/grid_world.py`), the xacro body, and three copies in `nav2.yaml`: the local costmap's and the global costmap's `footprint`, and `collision_monitor`'s `FootprintApproach` points | `tests/test_wall_linters.py` |
+| Lidar offset | xacro `laser_x`, `bodies/rover/body.yaml` lidar `mount.x_m` (read by `robot/motion.py` `LIDAR_X_M`, re-exported by `robot/safety.py`; the sim's scan origin imports it) | `tests/test_cad_geometry.py`, `tests/test_wall_linters.py` |
 | Lidar range | `sim/mock_robot.py` `LIDAR_RANGE_M`, `slam.yaml` `max_laser_range` | `tests/test_wall_linters.py` |
 
 The two YAML files are `service/slam/src/picar_bringup/config/nav2.yaml`
@@ -128,7 +129,7 @@ and `slam.yaml` beside it.
 | `laser_x` / `LIDAR_X_M` | 0.040 m | [CAD] | xacro, `robot/safety.py`, sim scan origin | One number (`tests/test_cad_geometry.py`, wall-linter registry) |
 | `laser_z` | 0.080 m (0.120 m off the floor) | [CAD] | xacro | The lidar's scan plane. Anything lower is invisible to it |
 | Lidar range (`LIDAR_RANGE_M`) | 12.0 m | [V] datasheet | `sim/mock_robot.py`, `slam.yaml` `max_laser_range` | D500 rated range; the sim's scan and SLAM use it |
-| Lidar mounting yaw | +90 deg (zero faces left) | [CAD] | not in the xacro or the sim; `robot/lidar_ld19.py` `LIDAR_YAW_DEG` (-90.0) applies it in the driver | The sign and value are unverified on the real unit (3.42 criterion 7). The xacro's comment on `laser_x` says it is not modelled there |
+| Lidar mounting yaw | +90 deg (zero faces left) | [CAD] | not in the xacro or the sim; body.yaml's lidar `mount.yaw_deg` (-90.0, nominal; `robot/lidar_mount.py` `LIDAR_YAW_DEG`), a unit's calibration file or `LIDAR_YAW_DEG` overriding it (Y7), applied in the driver | The sign and value are unverified on the real unit (3.42 criterion 7). The xacro's comment on `laser_x` says it is not modelled there |
 | `pan_x` / `pan_z` | -0.009 m / 0.128 m (0.168 m off the floor) | [CAD] | xacro | Pan axis almost over the rotation centre, which is why R3 criterion 4 now passes (1.89 deg at 1 m, was 4.59) |
 | `camera_x` / `camera_up` | 0.048 m / 0.042 m (lens 0.210 m off the floor) | [CAD] | xacro | About double the Stage 0 rig height of 10-13 cm |
 | `camera_pitch` | 0.2618 rad (15 deg down) | [PLACEHOLDER] | xacro | The mount's tilt is unmeasured |
