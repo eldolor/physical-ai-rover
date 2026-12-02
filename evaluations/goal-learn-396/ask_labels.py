@@ -38,7 +38,7 @@ class AskLabeller:
         self.rl = RoomLabeller(self._answer, max_calls=None, mode="spacing",
                                clock=lambda: grid.sim_time)
         self.wrong = 0
-        self._layer = None                # (map key, seeds counted, layer)
+        self._layer = None                # (map key, seeds version, layer)
 
     @property
     def asks(self) -> int:
@@ -65,7 +65,7 @@ class AskLabeller:
     def known_rooms(self, m: dict):
         """The labeller's layer on this map (the harness passes it to
         `types` as `known`)."""
-        key = (RoomLabeller._key(m), len(self.rl.seeds))
+        key = (RoomLabeller._key(m), self.rl.seeds_version)   # 3.70.S7: seeds can be dropped
         if self._layer is None or self._layer[0] != key:
             self._layer = (key, self.rl.layer(m) if self.rl.seeds else None)
         return self._layer[1]
