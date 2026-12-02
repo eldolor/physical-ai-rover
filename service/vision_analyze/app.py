@@ -63,7 +63,7 @@ Request body (JSON):
       "target_object": "red backpack",  // required
       "searched_rooms": ["kitchen", "hallway"],  // optional, room-level step
                                                   // memory -- see below
-      "model_id": "amazon.nova-lite-v1:0"  // optional, must be one of
+      "model_id": "<model id>"  // optional, must be one of
                                             // GET /navigate/models's list;
                                             // omit for this route's default
                                             // (vision_core.NAVIGATE_MODEL_ID)
@@ -72,7 +72,7 @@ Request body (JSON):
 GET /navigate/models -- the model A/B set above, plus which one is the
 default, so a caller (the twin's model picker) doesn't hardcode ids that
 drift as vision_core.NAVIGATE_MODEL_CHOICES changes:
-    {"default": "amazon.nova-lite-v1:0", "models": [{"id": ..., "label": ...}]}
+    {"default": "<model id>", "models": [{"id": ..., "label": ...}]}
 
 Response body (JSON):
     {
@@ -83,7 +83,7 @@ Response body (JSON):
       "room_guess": "kitchen" | "unclear",
       "action": "FORWARD" | "LEFT" | "RIGHT" | "REVERSE" | "STOP",
       "reasoning": "...",
-      "model_id": "amazon.nova-lite-v1:0",  // which model actually answered
+      "model_id": "<model id>",  // which model actually answered
       "usage": {"input_tokens": int | null, "output_tokens": int | null}
     }
 

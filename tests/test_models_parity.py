@@ -1,0 +1,187 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (C) 2026 Anshu Gaind
+"""Y17 (section 3.284): config/models.json is the one place a cloud model id lives.
+
+The criteria are in docs/plans/ros-alignment/3.284-y17-models-config.md:
+
+* a. no model-id literal outside models.json and the excluded trees (a grep);
+* b. cloudformation/serverless.yaml's defaults equal models.json, and no other
+  live template carries a model parameter;
+* d. today's values, byte for byte: the phase moves them, it changes none;
+* e. both Lambda zips ship the file;
+* f. a missing or broken file raises, naming the path.
+
+The vision service's half of d-f is service/vision_analyze/tests/test_models_config.py.
+"""
+
+import json
+import re
+import subprocess
+
+import pytest
+import yaml
+
+from tests.conftest import REPO_ROOT
+
+MODELS_JSON = REPO_ROOT / "config" / "models.json"
+CFN = REPO_ROOT / "cloudformation"
+
+# Criterion a's pattern: Anthropic ids in both spellings, the inference-profile
+# prefixes, and the other vendors' Bedrock ids this project has used.
+MODEL_ID_RE = (r"anthropic\.claude|us\.anthropic|global\.anthropic"
+               r"|claude-(opus|sonnet|haiku|fable)|amazon\.nova|qwen\.qwen|us\.openai")
+EXCLUDED = ("config/models.json", "tests", "service/vision_analyze/tests", "docs",
+            "docs-review", "evaluations", "cloudformation")
+
+# The stacks deleted 2026-09-05 (PLAN-aws-cost-redesign.md): frozen records,
+# kept for B5 and tests/test_alb_routes.py, never deployed again. Their
+# defaults are history, so they are not held to models.json.
+DELETED_STACKS = {"admin.yaml", "service.yaml"}
+
+# serverless.yaml parameter -> the models.json route its default must equal.
+SERVERLESS_PARAMS = {"NavigateModelId": "navigate", "RoomModelId": "room"}
+
+
+def _models():
+    return json.loads(MODELS_JSON.read_text())
+
+
+class _CfnLoader(yaml.SafeLoader):
+    """Reads a template's !Ref / !Sub / !If as plain values: only the
+    Parameters block matters here."""
+
+
+_CfnLoader.add_multi_constructor("!", lambda loader, suffix, node: None)
+
+
+def _parameters(template):
+    return (yaml.load(template.read_text(), Loader=_CfnLoader) or {}).get("Parameters") or {}
+
+
+def _is_model_parameter(name, spec):
+    default = str((spec or {}).get("Default", ""))
+    return name.endswith("ModelId") or re.search(MODEL_ID_RE, default) is not None
+
+
+# --- a ---------------------------------------------------------------------
+
+def test_no_model_id_literal_outside_models_json():
+    r = subprocess.run(
+        ["git", "grep", "--untracked", "-nE", MODEL_ID_RE, "--", "."]
+        + [f":!{path}" for path in EXCLUDED],
+        cwd=REPO_ROOT, capture_output=True, text=True)
+    assert r.returncode in (0, 1), r.stderr        # 1: no match
+    assert r.stdout == "", (
+        "a model id outside config/models.json (Y17, 3.284). Read it from "
+        "models.json, or name the model in words in prose:\n" + r.stdout)
+
+
+def test_the_pattern_matches_every_spelling():
+    """The pattern is live: each spelling the project has used matches."""
+    for literal in ("us.anthropic.claude-opus-5-5", "anthropic.claude-opus-5-5",
+                    "claude-sonnet-5", "amazon.nova-lite-v1:0",
+                    "qwen.qwen3-vl-235b-a22b", "us.openai.gpt-6-astra",
+                    "global.anthropic.claude-fable-5-1"):
+        assert re.search(MODEL_ID_RE, literal), literal
+
+
+# --- b ---------------------------------------------------------------------
+
+def test_serverless_defaults_equal_models_json():
+    params = _parameters(CFN / "serverless.yaml")
+    routes = _models()["bedrock"]["routes"]
+    for name, route in SERVERLESS_PARAMS.items():
+        assert params[name]["Default"] == routes[route], (
+            f"serverless.yaml's {name} default disagrees with models.json's "
+            f"bedrock.routes.{route}: the env var wins, so the template decides "
+            "which model every call uses (CLAUDE.md section 6)")
+
+
+def test_every_model_parameter_in_a_live_template_is_checked():
+    unchecked = []
+    for template in sorted(CFN.glob("*.yaml")):
+        if template.name in DELETED_STACKS:
+            continue
+        for name, spec in _parameters(template).items():
+            if not _is_model_parameter(name, spec):
+                continue
+            if template.name == "serverless.yaml" and name in SERVERLESS_PARAMS:
+                continue
+            unchecked.append(f"{template.name}:{name}")
+    assert unchecked == [], (
+        f"model parameters not held to config/models.json: {unchecked}. "
+        "Add each to SERVERLESS_PARAMS (or a list of its own) in this test.")
+
+
+def test_the_deleted_stacks_are_still_the_only_exception():
+    """If one is removed from the repo, drop it here; if one comes back to
+    life, it leaves DELETED_STACKS and joins the parity check."""
+    for name in DELETED_STACKS:
+        assert (CFN / name).is_file(), name
+        assert any(_is_model_parameter(n, s) for n, s in _parameters(CFN / name).items())
+
+
+# --- d: today's values, byte for byte ---------------------------------------
+
+def test_brain_values_unchanged():
+    from brain import room_prior, vision
+    assert vision.MODEL == "claude-sonnet-5"
+    assert room_prior.MODEL_ID == "us.anthropic.claude-opus-5-5"
+
+
+def test_admin_values_unchanged(monkeypatch):
+    from control import admin_prices, admin_server
+    assert admin_prices.PRICES_PER_MTOK == {
+        "us.anthropic.claude-opus-4-5-20251101-v1:0": (5.50, 27.50),
+        "us.anthropic.claude-opus-5": (5.50, 27.50),
+        "us.anthropic.claude-opus-5-5": (4.40, 22.00),
+        "us.anthropic.claude-fable-5-1": (11.00, 55.00),
+        "global.anthropic.claude-fable-5-1": (11.00, 55.00),
+        "us.openai.gpt-6-astra": (11.00, 55.00),
+    }
+    assert all(isinstance(p, tuple) for p in admin_prices.PRICES_PER_MTOK.values())
+    # The module constant reads the env var at import; the suite runs without it.
+    assert _models()["bedrock"]["routes"]["judge"] == "us.anthropic.claude-opus-4-5-20251101-v1:0"
+    assert admin_server.JUDGE_MODEL_ID == "us.anthropic.claude-opus-4-5-20251101-v1:0"
+
+
+def test_inventory_label_values_unchanged():
+    from tools import inventory_label as il
+    assert il.JUDGE_MODEL == "anthropic.claude-opus-5-5"
+    assert il.JUDGE_REGION == "us-east-1"
+    assert (il.PRICE_IN, il.PRICE_OUT) == (4.00, 20.00)
+
+
+def test_room_defaults_agree_across_the_wall():
+    """brain/room_prior.py and vision_core.ROOM_MODEL_ID read one key now."""
+    from brain import room_prior
+    assert room_prior.MODEL_ID == _models()["bedrock"]["routes"]["room"]
+
+
+# --- e: both Lambda zips ship the file ----------------------------------------
+
+def test_build_sh_ships_models_json_to_both_zips():
+    build = (REPO_ROOT / "service" / "lambda" / "build.sh").read_text()
+    assert re.search(r'cp "\$ROOT/config/models\.json"\s+"\$BUILD/vision/"', build), (
+        "the vision zip is flat: models.json must sit beside vision_core.py")
+    assert re.search(r'cp "\$ROOT/config/models\.json"\s+"\$BUILD/walks/config/"', build), (
+        "admin_prices.py reads config/models.json beside control/")
+
+
+def test_vision_dockerfile_ships_models_json():
+    dockerfile = (REPO_ROOT / "service" / "vision_analyze" / "Dockerfile").read_text()
+    assert "COPY --from=config models.json ." in dockerfile
+
+
+# --- f: missing or broken fails loudly ----------------------------------------
+
+@pytest.mark.parametrize("body", [None, "{not json"])
+def test_a_missing_or_broken_file_raises_naming_it(tmp_path, body):
+    from brain import model_config
+    from control import admin_prices
+    path = tmp_path / "models.json"
+    if body is not None:
+        path.write_text(body)
+    for load in (model_config.load, admin_prices.load_models):
+        with pytest.raises(RuntimeError, match=re.escape(str(path))):
+            load(path)

@@ -18,19 +18,31 @@ here gets no dollar figure -- the console says "price unknown" and still
 asks -- because a guessed price on a confirm button is worse than none.
 """
 
+import json
+from pathlib import Path
 from statistics import median
 from typing import Optional
 
+# config/models.json (Y17, 3.284), read here and not through brain/: the walks
+# Lambda ships control/ and config/ (service/lambda/build.sh), not brain/.
+# admin_server.py takes its judge model from MODELS too. A missing or broken
+# file raises at import, naming the path: no default in code to drift.
+MODELS_PATH = Path(__file__).resolve().parents[1] / "config" / "models.json"
+
+
+def load_models(path: Path = MODELS_PATH) -> dict:
+    try:
+        return json.loads(Path(path).read_text())
+    except (OSError, ValueError) as e:
+        raise RuntimeError(f"cannot read the model config {path}: {e}") from e
+
+
+MODELS = load_models()
+
 # Dollars per million tokens, (input, output), keyed by the Bedrock model id
 # the vision service's allow-list and the judge use.
-PRICES_PER_MTOK = {
-    "us.anthropic.claude-opus-4-5-20251101-v1:0": (5.50, 27.50),
-    "us.anthropic.claude-opus-5": (5.50, 27.50),
-    "us.anthropic.claude-opus-5-5": (4.40, 22.00),
-    "us.anthropic.claude-fable-5-1": (11.00, 55.00),
-    "global.anthropic.claude-fable-5-1": (11.00, 55.00),
-    "us.openai.gpt-6-astra": (11.00, 55.00),
-}
+PRICES_PER_MTOK = {model_id: tuple(price) for model_id, price
+                   in MODELS["bedrock"]["prices_per_mtok"].items()}
 
 # Tokens per call when a walk recorded no usage: one 1280x720 frame plus the
 # /navigate prompt on Opus 4.5 (1,691 in, the same evaluation's section 7)
