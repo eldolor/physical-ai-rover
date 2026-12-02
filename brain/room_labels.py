@@ -48,6 +48,7 @@ from __future__ import annotations
 
 import heapq
 import logging
+import math
 import time
 from collections import Counter
 from typing import Callable, Optional
@@ -400,6 +401,10 @@ ROOM_CLIP_MIN_ROOMS = 2        # one known room cannot beat a runner-up
 ROOM_LOCAL_ACCEPT = 0.8
 ROOM_LOCAL_MAX_UNABLE = 2
 ROOM_CLIP_EXAMPLES = 20
+# 3.70.S7 (S2 amendment 3): after an unable ask, the next ask in that space
+# comes from at least this far on (another viewpoint), not SPACING_M on.
+ROOM_RETRY_M = 0.5
+TIER_RULES = ("s7", "s6")      # s6: an unable ask holds its space (S6's measured rule)
 
 
 class FewShotRooms:
@@ -462,7 +467,11 @@ class TieredRoomSource:
     Every answer from the cloud, and a local answer at `local_accept` or
     above, becomes an example of that room (amendment 2, point 5). A CLIP
     answer does not: a tier does not teach itself. `cloud_sent` is True
-    while a cloud call is in flight or failed, so the caller counts it."""
+    while a cloud call is in flight or failed, so the caller counts it.
+
+    `held` (3.70.S7, amendment 3 point 3) is the name a confident answer
+    already gives this space: a local answer naming another room is not
+    taken, the cloud adjudicates at once (`conflicted` is then True)."""
 
     tiered = True
 
@@ -473,27 +482,35 @@ class TieredRoomSource:
         self.store = store if store is not None else FewShotRooms()
         self.local_accept = local_accept
         self.cloud_sent = False
+        self.conflicted = False
         self.tally = Counter()
 
-    def ask(self, frame: dict, escalate: bool = False):
-        self.cloud_sent = False
+    def ask(self, frame: dict, escalate: bool = False, held: Optional[str] = None):
+        self.cloud_sent = self.conflicted = False
         vec = self.embed(frame)
         if vec is not None:
             name = self.store.answer(vec)
             if name is not None:
-                self.tally["clip"] += 1
-                return name, "clip"
+                if held is None or name == held:
+                    self.tally["clip"] += 1
+                    return name, "clip"
+                self.conflicted = True     # tier 2 may still agree, for free
         if self.local_fn is not None:
             got = self.local_fn(frame)
             if got is not None:
                 name, prob = got
                 name = clean_room_name(name)
                 if name and name != UNCLEAR and prob >= self.local_accept:
-                    if vec is not None:
-                        self.store.add(name, vec)
-                    self.tally["local"] += 1
-                    return name, "local"
-        if not escalate:
+                    if held is None or name == held:
+                        if vec is not None:
+                            self.store.add(name, vec)
+                        self.conflicted = False
+                        self.tally["local"] += 1
+                        return name, "local"
+                    self.conflicted = True
+        if self.conflicted:
+            self.tally["conflict"] += 1
+        elif not escalate:
             self.tally["unable"] += 1
             return UNABLE, None
         self.cloud_sent = True
@@ -579,8 +596,16 @@ class RoomLabeller:
         self.unable_scope = "space"    # tiered: "space" (amendment 2) or "any" (a reported variant)
         self._unable_run = 0           # consecutive unable asks (in one space)
         self._unable_at: Optional[tuple] = None   # (x, y) of the last unable ask
+        # 3.70.S7 (amendment 3): "s7" -- an unable ask does not hold its space
+        # for asking, a confident answer supersedes its room's unable seeds,
+        # and a local answer must agree with the space; "s6" -- S6's rule.
+        self.tier_rule = "s7"         # one of TIER_RULES
+        self.retry_m = ROOM_RETRY_M
+        self._unable_ids: set = set()   # id() of seeds an unable ask wrote
+        self._local_ids: set = set()    # id() of seeds a local tier wrote
+        self._seeds_ver = 0             # bumped on every change to `seeds`
         self._cut: Optional[_Cut] = None
-        self._geo = None               # spacing: (cut, seeds counted, distances)
+        self._geo = None               # spacing: (cut, seeds version, distances)
         self._retry_at: Optional[float] = None
         self._failures = 0
         self.names = names
@@ -628,12 +653,20 @@ class RoomLabeller:
             c = cut.cell(x, y)
             if c is None or cut.seg[c] < 0:
                 return False           # not floor in the last cut: wait
-            if not self.seeds:
+            hold = self.seeds
+            if self._s7():
+                # Amendment 3 point 1: an unable ask does not hold its space;
+                # the next ask there waits only for another viewpoint.
+                if (self._unable_at is not None
+                        and math.hypot(x - self._unable_at[0], y - self._unable_at[1]) < self.retry_m):
+                    return False
+                hold = [s for s in self.seeds if id(s) not in self._unable_ids]
+            if not hold:
                 return True
-            if self._geo is None or self._geo[0] is not cut or self._geo[1] != len(self.seeds):
-                d = _walk_dist(cut.seg, [cut.cell(sx, sy) or (-1, -1) for sx, sy, _ in self.seeds],
+            if self._geo is None or self._geo[0] is not cut or self._geo[1] != self._seeds_ver:
+                d = _walk_dist(cut.seg, [cut.cell(sx, sy) or (-1, -1) for sx, sy, _ in hold],
                                cut.res, self.door_m)
-                self._geo = (cut, len(self.seeds), d)
+                self._geo = (cut, self._seeds_ver, d)
             return bool(self._geo[2][c] > self.spacing_m)
         c = cut.cell(x, y)
         if c is None or cut.seg[c] < 0:
@@ -709,10 +742,54 @@ class RoomLabeller:
             return None
         self._failures, self._retry_at = 0, None
         name = clean_room_name(name)
-        self.seeds.append([round(x, 3), round(y, 3), name])
+        self._add_seed(x, y, name)
         if self.max_calls and self.calls >= self.max_calls:
             self.capped = True
         return name
+
+    @property
+    def seeds_version(self) -> int:
+        """Changes whenever `seeds` does; a cache of anything cut from the
+        seeds keys on it (3.70.S7 drops seeds, so a length is not enough)."""
+        return self._seeds_ver
+
+    def _s7(self) -> bool:
+        if not getattr(self.label_fn, "tiered", False):
+            return False
+        if self.tier_rule not in TIER_RULES:
+            raise ValueError(f"Unknown tier rule {self.tier_rule!r}. Known: {', '.join(TIER_RULES)}")
+        return getattr(self.label_fn, "tiered", False) and self.tier_rule == "s7"
+
+    def _add_seed(self, x: float, y: float, name: str) -> list:
+        seed = [round(x, 3), round(y, 3), name]
+        self.seeds.append(seed)
+        self._seeds_ver += 1
+        return seed
+
+    def _drop_seeds(self, drop: Callable[[list], bool]) -> None:
+        keep = [s for s in self.seeds if not drop(s)]
+        if len(keep) != len(self.seeds):
+            gone = {id(s) for s in self.seeds} - {id(s) for s in keep}
+            self._unable_ids -= gone
+            self._local_ids -= gone
+            self.seeds = keep          # rebound, never changed in place: a reader's list stays whole
+            self._seeds_ver += 1
+
+    def _held(self, cut: "_Cut", x: float, y: float) -> Optional[list]:
+        """The seed of the nearest confident answer in this room of the cut
+        (amendment 3 point 3: its name is what the space holds); None if
+        there is none."""
+        room = cut.room(x, y)
+        if room < 0:
+            return None
+        best = None
+        for s in self.seeds:
+            if s[2] == UNCLEAR or id(s) in self._unable_ids or cut.room(s[0], s[1]) != room:
+                continue
+            d = math.hypot(s[0] - x, s[1] - y)
+            if best is None or d < best[0]:
+                best = (d, s)
+        return best[1] if best else None
 
     def _observe_tiered(self, m: dict, x: float, y: float, frame: dict) -> Optional[str]:
         """3.70.S6: the ask goes through `label_fn.ask(frame, escalate)`. The
@@ -730,9 +807,18 @@ class RoomLabeller:
             if self.unable_scope == "any" or (here >= 0 and here == cut.room(*self._unable_at)):
                 run = self._unable_run
         src = self.label_fn
+        s7 = self._s7()
+        held = self._held(cut, x, y) if s7 else None
+        # S7 amendment 1 (A1): with no tier 2, no other viewpoint can help a
+        # frame of a room tier 1 has no example of -- the cloud is due at once.
+        need = (self.local_max_unable if not s7 or getattr(src, "local_fn", None) is not None
+                else 0)
         self.asks += 1
         try:
-            name, _tier = src.ask(frame, run >= self.local_max_unable)
+            if s7:
+                name, tier = src.ask(frame, run >= need, held=held[2] if held else None)
+            else:
+                name, tier = src.ask(frame, run >= self.local_max_unable)
         except SourceRefused as e:
             self.calls += 1 if src.cloud_sent else 0
             self.no_source = True
@@ -754,12 +840,27 @@ class RoomLabeller:
         if name is UNABLE:
             self.unable_asks += 1
             self._unable_run, self._unable_at = run + 1, (x, y)
+            seed = self._add_seed(x, y, UNCLEAR)
+            if s7:
+                self._unable_ids.add(id(seed))
             name = UNCLEAR
         else:
             self.calls += 1 if src.cloud_sent else 0
             self._unable_run, self._unable_at = 0, None
             name = clean_room_name(name)
-        self.seeds.append([round(x, 3), round(y, 3), name])
+            if s7 and name != UNCLEAR:
+                # Amendment 3 points 2-3: the answer supersedes its room's
+                # unable seeds and, when the cloud settled a disagreement,
+                # the one local answer it overruled (S7 amendment 1, A2: an
+                # open plan the cut leaves whole keeps its other answers).
+                room = cut.room(x, y)
+                settled = getattr(src, "conflicted", False) and tier == "cloud"
+                self._drop_seeds(lambda s: (
+                    (room >= 0 and id(s) in self._unable_ids and cut.room(s[0], s[1]) == room)
+                    or (settled and s is held and id(s) in self._local_ids and s[2] != name)))
+            seed = self._add_seed(x, y, name)
+            if s7 and tier in ("clip", "local"):
+                self._local_ids.add(id(seed))
         if self.max_calls and self.calls >= self.max_calls:
             self.capped = True
         return name
