@@ -33,6 +33,7 @@ from sim.maps import build_world
 from sim.mock_robot import MockRobot
 from sim.mock_world import MockWorld
 from tests.test_explore import FakeNav
+import tests.rover_geometry as rg
 
 TARGET = "box"
 
@@ -80,7 +81,7 @@ def _tier(ve, async_cloud=True, scan=None):
                         local_sighting_fn=functools.partial(ve.ask, box=True),
                         local_direction_fn=ve.direction)
     if scan is not None:
-        tier.set_scan_reader(scan)
+        tier.set_scan_reader(scan, lambda: rg.BODY)
     return tier
 
 
@@ -333,7 +334,7 @@ def test_b_mission_the_runner_hands_over_the_scan_and_the_arrival_frame_asks_no_
                         local_sighting_fn=functools.partial(sight.ask, box=True))
     readers = []
     hand_over = tier.set_scan_reader
-    tier.set_scan_reader = lambda fn: (readers.append(fn), hand_over(fn))
+    tier.set_scan_reader = lambda fn, body_fn=None: (readers.append(fn), hand_over(fn, body_fn))
     try:
         runner = MissionRunner(robot, target_object=target, policy="tiered",
                                vision_fn=tier, tier_search="explore",

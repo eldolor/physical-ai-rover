@@ -37,8 +37,9 @@ MIN_SIDE_M = 0.20
 MAX_ZONES = 30
 WALL_WIDTH_M = 0.10
 # D3: explore drops a candidate whose point lies inside a zone grown by the
-# robot's half-width.
-HALF_WIDTH_M = 0.12
+# robot's half-width -- the body description's, rounded up to the cm (0.12 m
+# on the Rover), which explore reads and passes as `grow` (Y8, 3.278:
+# `brain/explore.py` `zone_grow_m()`; world/ imports no robot/).
 # D5 (3.199): a PERSON's goal this close to a zone, inside it included, is
 # refused. The bridge draws each zone grown by its GROW_M (0.05 m, 3.195) and
 # marks every cell the grown polygon touches, so a drawn cell reaches 0.05 m
@@ -65,7 +66,7 @@ MAX_SIDE_M = 15.0
 DOCK_CLEAR_M = 0.18
 KINDS = ("area", "wall", "stairs")
 # Explore's own masked map only (never a WorldInterface answer): a cell a
-# zone (grown by HALF_WIDTH_M) covers. Neither free (no goal, no path), nor
+# zone (grown by the robot's half-width, explore's `zone_grow_m`) covers. Neither free (no goal, no path), nor
 # unknown (no frontier beside it), nor occupied (no obstacle clearance grown
 # around it: nav2's keepout is lethal to the robot's centre and is not
 # inflated, so a doorway beside a zone stays a doorway).

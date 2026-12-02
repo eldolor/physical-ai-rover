@@ -12,6 +12,7 @@ import pytest
 
 from brain import explore as ex
 from brain import hazards as hz
+import tests.rover_geometry as rg
 
 POSE = {"usable": True, "x_m": 2.0, "y_m": 3.0, "heading_deg": 90.0}   # facing +x
 
@@ -33,14 +34,14 @@ def _band(d_cm):
 def test_the_near_field_marks_nothing(d_cm, marked):
     """B1's garbage sat at 20-28 cm from the lens; the veto still reads it,
     the hazard list does not."""
-    pts = hz.band_points(_band(d_cm), _scan_clear(), POSE)
+    pts = hz.band_points(_band(d_cm), _scan_clear(), POSE, rg.LIDAR_X_M)
     assert bool(pts) is marked
     if marked:
         assert pts[0][0] == pytest.approx(2.0 + (9.5 + d_cm) / 100.0)
 
 
 def test_the_near_cut_is_a_parameter():
-    assert hz.band_points(_band(25.0), _scan_clear(), POSE, near_cm=20.0)
+    assert hz.band_points(_band(25.0), _scan_clear(), POSE, rg.LIDAR_X_M, near_cm=20.0)
     assert hz.BAND_NEAR_CM == 35.0
 
 

@@ -32,6 +32,7 @@ from world.interface import CELL_FREE, CELL_OCCUPIED
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "service/slam/src/picar_bridge"))
 from picar_bridge import keepout  # noqa: E402
+import tests.rover_geometry as rg
 
 ROOT = Path(__file__).resolve().parent.parent
 FRAME = "map-5161cafe"
@@ -406,7 +407,7 @@ def test_explore_sends_no_goal_into_a_zone():
     runner, nav, _ = _mission("scaled_house", zones)
     sets = [c for c in nav.calls if c[0] == "set"]
     assert sets
-    assert not [c for c in sets if nogo.zone_at(zones, c[1], c[2], nogo.HALF_WIDTH_M)]
+    assert not [c for c in sets if nogo.zone_at(zones, c[1], c[2], rg.ZONE_GROW_M)]
     assert runner.status()["explore"]["nogo"]["zones"] == 1
 
 
@@ -453,7 +454,7 @@ def test_the_send_guard_moves_a_goal_just_out_or_refuses_it():
     agent = runner.agent
     agent.set_zones(zones)
     x, y = agent._out_of_zones(1.9, 1.5)
-    assert x == pytest.approx(2.0 + nogo.HALF_WIDTH_M + 0.05) and y == 1.5
+    assert x == pytest.approx(2.0 + rg.ZONE_GROW_M + 0.05) and y == 1.5
     assert agent._out_of_zones(5.0, 5.0) == (5.0, 5.0)
     agent.set_zones(zones + [nogo.clean_zone({"x0": 2.0, "y0": 0.0, "x1": 3.0, "y1": 3.0}),
                              nogo.clean_zone({"x0": 0.0, "y0": 0.0, "x1": 1.0, "y1": 3.0}),
