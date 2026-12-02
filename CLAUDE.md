@@ -494,8 +494,10 @@ project coherent. Their full narrative is in the archive copy.
 - **Coverage is about 93%** of `brain/`, `control/`, `robot/`, `sim/` and
   `world/`. Quote what the command prints, not this line:
   ```bash
-  pytest tests/ --cov=brain --cov=control --cov=robot --cov=sim --cov=world --cov-report=term-missing
+  pytest tests/ -m "not timing" --cov=brain --cov=control --cov=robot --cov=sim --cov=world --cov-report=term-missing
   ```
+  `-m "not timing"`: those tests' verdicts are wall-clock numbers (3.255), which tracing
+  slows 2-5x; they run in `ready`'s serial timing pass (3.305).
   The shortfall is deliberate:
   * Model-loading constructors cannot be covered without the models.
   * The watchdog loop runs in a live `uvicorn` subprocess that coverage
