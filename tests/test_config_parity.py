@@ -115,7 +115,8 @@ def test_pair_the_dpad_hold_speeds_are_the_verbs():
     """web-twin/app.js drives a held D-pad press at a verb's own speeds:
     FORWARD at speed 50 and a turn at ros_drive's pivot rate."""
     import robot.ros_drive as rd
-    straight = 50 / 100.0 * rd.MOVES_PER_SECOND_AT_FULL_SPEED * rd.MOVE_M
+    from robot.body import nominal
+    straight = 50 / 100.0 * rd.MOVES_PER_SECOND_AT_FULL_SPEED * nominal().verbs.step_m
     assert _app_js_number("HOLD_STRAIGHT_M_S") == pytest.approx(straight, abs=1e-12)
     assert _app_js_number("HOLD_TURN_RAD_S") == rd.TURN_RATE_RAD_S
 

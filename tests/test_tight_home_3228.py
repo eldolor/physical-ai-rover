@@ -36,6 +36,11 @@ class _Body:
         if vets is not None:
             self.vets_moves_on_server = lambda: vets
 
+    def describe(self):
+        # Y8 (3.278): the brain reads its body's geometry from the robot.
+        from tests.rover_geometry import BODY
+        return BODY
+
     def get_scan(self, max_range_m=None):
         return {"usable": True, "angle_min_deg": -180.0, "angle_increment_deg": 1.0,
                 "range_min_m": 0.02, "range_max_m": 12.0, "ranges_m": list(self.ranges)}
