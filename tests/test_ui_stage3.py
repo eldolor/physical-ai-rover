@@ -275,16 +275,21 @@ def test_the_header_names_the_robots_real_mode(browser, twin_server, engineer): 
 def test_an_idle_robot_is_neutral_and_a_fired_watchdog_in_a_mission_is_amber(browser, twin_server):  # noqa: F811
     page, errors = open_twin(browser, twin_server, engineer=True)
     fired = {"on": True}
+    status = {"body": tiered_status(running=False)}
+    status["body"].update({"outcome": "idle", "end_state": None})
 
     def health(route):
         resp = route.fetch()
         body = resp.json()
         if fired["on"]:
             body["seconds_since_last_command"] = body["watchdog_timeout_s"] + 4.0
+        # 3.164.B: the page takes "a mission is live" from the robot's own
+        # watchdog, not its view of the brain. The brain here is a stub the
+        # real robot never heard from, so its health says what a real one
+        # would while the stub's mission runs (3.314).
+        body["watchdog"]["mission_live"] = bool(status["body"].get("running"))
         route.fulfill(response=resp, body=_json(body))
     page.route(twin_server + "/health", health)
-    status = {"body": tiered_status(running=False)}
-    status["body"].update({"outcome": "idle", "end_state": None})
     _connect_brain(page, twin_server, status)
     _tab(page, "home")
     wd = page.locator("#brain-tel-watchdog")

@@ -171,6 +171,39 @@ def test_a_robot_that_does_not_run_schedules_says_so(browser, twin_server, stack
     _shot(page, "not-here")
 
 
+def test_a_schedules_answer_without_a_list_hides_the_panel_and_the_poll_goes_on(
+        browser, twin_server, stack):  # noqa: F811
+    """3.314: a 200 on /schedules with no `schedules` list was kept as the
+    view, and the next render threw on its length -- inside the mission
+    card, on every brain poll, so the page stopped drawing the brain (six
+    3.76 D tests failed on it from 3.163.B on). Such an answer is now no
+    schedules: the panel stays hidden, as for an older brain's 404."""
+    brain, _ = stack
+    page, errors = open_twin(browser, twin_server, engineer=False)
+    polls = {"status": 0}
+
+    def handler(route):
+        req = route.request
+        path = req.url.split("/brain-stub", 1)[1]
+        if path.startswith("/schedules"):
+            return route.fulfill(status=200, content_type="application/json", body="{}")
+        if path.startswith("/mission/status"):
+            polls["status"] += 1
+        r = brain.client.request(req.method, path, content=req.post_data,
+                                 headers={"content-type": "application/json"})
+        route.fulfill(status=r.status_code, content_type="application/json", body=r.text)
+    page.route("**/brain-stub/**", handler)
+    page.click("#btn-settings")
+    page.fill("#cfg-brain-url", twin_server + "/brain-stub")
+    page.click("#btn-brain-connect")
+    page.wait_for_timeout(2500)
+    before = polls["status"]
+    page.wait_for_timeout(2500)
+    assert before > 0 and polls["status"] > before, polls
+    assert page.locator("#schedules-panel").is_hidden()
+    assert not errors, errors
+
+
 @pytest.mark.parametrize("state", ["off", "list", "adding", "skipped", "not-here"])
 def test_each_state_meets_3132s_bars(browser, twin_server, stack, monkeypatch, state):  # noqa: F811
     brain, robot_client = stack

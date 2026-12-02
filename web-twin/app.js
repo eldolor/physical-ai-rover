@@ -3193,6 +3193,14 @@ import { createLastSeen, lastSeenView } from "./js/last_seen.js";
     return schedClock(String(line.due || "").slice(11, 16));
   }
 
+  // 3.314: only a view with a schedules list is kept. Any other 200 (a brain
+  // or proxy that answers the path with something else) was stored, and the
+  // next render threw on `schedules.length` -- inside renderMissionCard, so
+  // on every brain poll: the panel stopped watching and Close stopped nothing.
+  function schedShaped(view) {
+    return view && typeof view === "object" && Array.isArray(view.schedules) ? view : null;
+  }
+
   async function loadSchedules(force) {
     if (!state.brainConnected) return;
     if (schedViewUrl !== state.brainUrl) { schedView = null; schedLoadedAt = 0; force = true; }
@@ -3203,7 +3211,7 @@ import { createLastSeen, lastSeenView } from "./js/last_seen.js";
     try {
       const view = await brainApi("GET", "/schedules");
       if (url !== state.brainUrl || seq !== schedSeq) return;   // another brain, or a save since
-      schedView = view;
+      schedView = schedShaped(view);     // not a schedules view: the panel stays hidden, as a 404
       schedViewUrl = url;
       schedLoadedAt = Date.now();
       document.getElementById("sched-error").textContent = "";
@@ -3232,6 +3240,7 @@ import { createLastSeen, lastSeenView } from "./js/last_seen.js";
     try {
       const view = await brainApi("PUT", "/schedules", body);
       if (url !== state.brainUrl) return false;
+      if (!schedShaped(view)) throw new Error("not a schedules answer");   // keeps the last list
       schedView = view;
       schedLoadedAt = Date.now();
       document.getElementById("sched-error").textContent = "";
