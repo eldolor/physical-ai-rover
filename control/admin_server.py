@@ -101,10 +101,11 @@ logger = logging.getLogger("admin_server")
 # obstacle-aware, and the only one that refused to call a red blanket a red
 # backpack -- i.e. the best available judgement, which is the one thing a
 # judge needs. Overridable without a code change, like every other model ID
-# in this project.
+# in this project. The default is config/models.json's bedrock.routes.judge
+# (Y17), read by admin_prices.
 # "" is unset for each of these (3.273): it once crashed this module at import.
 JUDGE_MODEL_ID = (os.environ.get("BEDROCK_JUDGE_MODEL_ID")
-                  or "us.anthropic.claude-opus-4-5-20251101-v1:0")
+                  or admin_prices.MODELS["bedrock"]["routes"]["judge"])
 JUDGE_SAMPLE_FRAMES = int(os.environ.get("JUDGE_SAMPLE_FRAMES") or "8")
 # The collision check looks at FORWARD frames only, from the end backwards --
 # see control/walk_eval.check_collisions for why that is where they hide.

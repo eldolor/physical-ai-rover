@@ -36,9 +36,12 @@ from typing import Optional
 
 import anthropic
 
+from brain.model_config import MODELS
+
 logger = logging.getLogger("vision")
 
-MODEL = "claude-sonnet-5"
+# config/models.json (Y17): the Anthropic API model this module asks.
+MODEL = MODELS["anthropic_api"]["vision"]
 
 SCENE_PROMPT = """You are viewing the world through a small indoor robot.
 Look at the image and describe:

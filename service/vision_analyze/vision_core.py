@@ -16,7 +16,7 @@ change here -- these are meant to stay in sync but are packaged
 separately for deployment simplicity (same pattern lambda/vision_analyze
 used before it was decommissioned).
 
-Model note: "claude-sonnet-5" (the model brain/vision.py and the old
+Model note: Claude Sonnet 5 (the model brain/vision.py and the old
 Lambda deployment used via the direct Anthropic API) is not yet enabled
 for this account on Bedrock -- verified via `aws bedrock-runtime converse`,
 which returned AccessDeniedException for both the base model ID and its
@@ -60,6 +60,7 @@ import logging
 import os
 import re
 import time
+from pathlib import Path
 
 import boto3
 from botocore.exceptions import ClientError
@@ -71,29 +72,68 @@ pillow_heif.register_heif_opener()
 
 logger = logging.getLogger()
 
-MODEL_ID = os.environ.get("BEDROCK_MODEL_ID", "us.anthropic.claude-sonnet-4-5-20250929-v1:0")
+
+# config/models.json (Y17, 3.284) holds every default model id, the region
+# pins and the /navigate choices; this module keeps none of its own. It is
+# read from beside this file first -- the vision Lambda's zip is flat
+# (service/lambda/build.sh copies it there) and so is the Docker image -- and
+# from the repo's config/ otherwise (the suite, a local uvicorn). Missing or
+# unreadable: raise at import, naming where it looked. A default in code would
+# be the silent drift the file removes, and a cold start that fails says so
+# in the function's log.
+def _models_candidates(module: Path) -> tuple:
+    """Beside the module, then the repo's config/ when the module sits deep
+    enough to have one (/app/vision_core.py in the image has two parents,
+    and parents[2] would raise there: review, 3.284)."""
+    beside = module.with_name("models.json")
+    if len(module.parents) > 2:
+        return beside, module.parents[2] / "config" / "models.json"
+    return (beside,)
+
+
+_MODELS_CANDIDATES = _models_candidates(Path(__file__).resolve())
+
+
+def _load_models(candidates=_MODELS_CANDIDATES) -> dict:
+    for path in candidates:
+        if path.is_file():
+            try:
+                models = json.loads(path.read_text())
+            except (OSError, ValueError) as e:
+                raise RuntimeError(f"cannot read the model config {path}: {e}") from e
+            # Said once at import, so a stray copy beside the module (which
+            # wins over the repo's) shows in the log.
+            logger.info(f"model config: {path}")
+            return models
+    raise RuntimeError("no model config: looked for "
+                       + ", ".join(str(p) for p in candidates))
+
+
+MODELS = _load_models()
+_ROUTES = MODELS["bedrock"]["routes"]
+
+MODEL_ID = os.environ.get("BEDROCK_MODEL_ID", _ROUTES["default"])
 ANALYZE_MODEL_ID = os.environ.get("BEDROCK_ANALYZE_MODEL_ID", MODEL_ID)
-# Keep this in step with cloudformation/serverless.yaml's NavigateModelId
-# parameter (service.yaml, where this started, was deleted 2026-09-05). They disagreed for a while -- this said Nova Lite, the template
+# cloudformation/serverless.yaml's NavigateModelId default must equal this
+# one (tests/test_models_parity.py) -- the parameter (service.yaml, where this started, was deleted 2026-09-05). They disagreed for a while -- this said Nova Lite, the template
 # said Sonnet 4.5, and the env var silently won -- which meant a week of
-# recorded walks were attributed to the wrong model. If you change one,
-# change both.
-NAVIGATE_MODEL_ID = os.environ.get(
-    "BEDROCK_NAVIGATE_MODEL_ID", "us.anthropic.claude-opus-4-5-20251101-v1:0")
-GUIDANCE_MODEL_ID = os.environ.get("BEDROCK_GUIDANCE_MODEL_ID", "amazon.nova-lite-v1:0")
+# recorded walks were attributed to the wrong model. The test now fails
+# until both agree.
+NAVIGATE_MODEL_ID = os.environ.get("BEDROCK_NAVIGATE_MODEL_ID", _ROUTES["navigate"])
+GUIDANCE_MODEL_ID = os.environ.get("BEDROCK_GUIDANCE_MODEL_ID", _ROUTES["guidance"])
 # /room names the room a survey's frame was taken in (3.70 S2's car half).
 # Claude Opus 5.5, the user's choice for labels (2026-10-13), confirmed with
 # two real Converse calls on recorded walk frames from us-east-2 that day.
-# Keep in step with cloudformation/serverless.yaml's RoomModelId.
+# serverless.yaml's RoomModelId must equal it (tests/test_models_parity.py).
 # Stripped once here, so the id sent and the id the effort rule checks agree.
-ROOM_MODEL_ID = (os.environ.get("BEDROCK_ROOM_MODEL_ID") or "").strip() or "us.anthropic.claude-opus-5-5"
+ROOM_MODEL_ID = (os.environ.get("BEDROCK_ROOM_MODEL_ID") or "").strip() or _ROUTES["room"]
 
 # /navigate's model A/B set -- a request may pick one of these by id (app.py
 # validates against this exact set before it ever reaches Bedrock, so an
 # arbitrary string can't run up the bill or hit a model this account has no
 # access to). Each was confirmed with a real `converse` call before being
 # listed here, the same rule as NAVIGATE_MODEL_ID's default above --
-# "claude-sonnet-5", the Opus 4.6/4.7/4.8 and 5 profiles, GPT-5.6 and
+# Claude Sonnet 5, the Opus 4.6/4.7/4.8 and 5 profiles, GPT-5.6 and
 # Grok 4.6 are all in this account's Bedrock catalog
 # (list-foundation-models) but return AccessDeniedException on an actual
 # call, so they are deliberately absent despite looking available.
@@ -145,15 +185,10 @@ ROOM_MODEL_ID = (os.environ.get("BEDROCK_ROOM_MODEL_ID") or "").strip() or "us.a
 # Overridable as a whole via env var for the same reason the per-route
 # defaults above are: this list will go stale as Bedrock's catalog changes,
 # without a code change to fix it.
-_DEFAULT_NAVIGATE_MODEL_CHOICES = {
-    "us.anthropic.claude-opus-4-5-20251101-v1:0": "Claude Opus 4.5 (best judgement)",
-    "us.anthropic.claude-fable-5-1": "Claude Fable 5.1 (newest, unmeasured)",
-    "us.anthropic.claude-opus-5": "Claude Opus 5 (newest Opus, unmeasured)",
-    "us.openai.gpt-6-astra": "GPT-6 Astra (OpenAI, unmeasured)",
-    "us.anthropic.claude-sonnet-4-5-20250929-v1:0": "Claude Sonnet 4.5 (cautious)",
-    "qwen.qwen3-vl-235b-a22b": "Qwen3-VL (non-Anthropic)",
-    "amazon.nova-lite-v1:0": "Nova Lite (cheap baseline)",
-}
+#
+# The list itself is config/models.json's bedrock.navigate_choices (Y17), in
+# the order the picker shows it.
+_DEFAULT_NAVIGATE_MODEL_CHOICES = {c["id"]: c["label"] for c in MODELS["bedrock"]["navigate_choices"]}
 
 
 def _load_navigate_model_choices() -> dict:
@@ -216,10 +251,9 @@ _EMPTY_SCHEMA = {
 # us-east-2 this pin buys a slower call and nothing else. Set
 # BEDROCK_MODEL_REGIONS to "" to drop every pin, or to a comma-separated
 # list of model_id=region pairs to replace them.
-_DEFAULT_MODEL_REGIONS = {
-    "us.anthropic.claude-fable-5-1": "us-east-1",
-    "global.anthropic.claude-fable-5-1": "us-east-1",
-}
+#
+# The pins themselves are config/models.json's bedrock.regions (Y17).
+_DEFAULT_MODEL_REGIONS = dict(MODELS["bedrock"]["regions"])
 
 
 def _load_model_regions() -> dict:
@@ -1338,9 +1372,9 @@ Answer with the room's name only, lowercase, at most three words. Use one of the
 # id not listed here gets no effort and shows as cut replies with _stop;
 # confirm it with a real call, then add it.
 ROOM_EFFORT = "low"
-ROOM_EFFORT_MODELS = frozenset({
-    "us.anthropic.claude-opus-5-5",  # us-east-2, 2026-10-24: "bedroom", 57 tokens out
-})
+# The ids are config/models.json's bedrock.room_effort_models (Y17). Opus 5.5's
+# was confirmed from us-east-2 on 2026-10-24: "bedroom", 57 tokens out.
+ROOM_EFFORT_MODELS = frozenset(MODELS["bedrock"]["room_effort_models"])
 if ROOM_MODEL_ID not in ROOM_EFFORT_MODELS:
     # Said at start-up, not only as each reply's _stop: a thinking model
     # missing from the list labels every room "unclear".
