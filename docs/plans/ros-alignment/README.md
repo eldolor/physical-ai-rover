@@ -291,4 +291,5 @@ numbered 3.18 here. New sections: `python tools/plan_section.py new`
 | [3.297](3.297-small-fixes-1202.md) | Small fixes from 3.70.S7, 3.282 and 3.293's findings |
 | [3.298](3.298-spec-dates-cv-plat.md) | Earn the verified dates: cloud-vision and platform ENGINEERING |
 | [3.299](3.299-spec-dates-twin-rec.md) | Earn the verified dates: twin and recordings ENGINEERING |
+| [3.301](3.301-arch-followup.md) | ARCHITECTURE follow-up from 3.298/3.299 |
 <!-- /sections -->
