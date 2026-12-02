@@ -1,0 +1,6709 @@
+{
+ "verdict": {
+  "pairs": 24,
+  "m1_saved_mean": 2.54,
+  "m1_saved_max": 4,
+  "loaded_equals_saved": true,
+  "with_in_saved_episodes": 0,
+  "without_in_saved_episodes": 31,
+  "with_saved_board_hold_s": 0.25,
+  "without_saved_board_hold_s": 37.65,
+  "hold_ratio": 0.007,
+  "rooms_cut": 16,
+  "with_free_m2_mean": 59.45,
+  "without_free_m2_mean": 58.16,
+  "floor_ratio": 1.022,
+  "with_rooms_mean": 5.62,
+  "without_rooms_mean": 5.71,
+  "with_blocked_other_s": 0.0,
+  "without_blocked_other_s": 0.0,
+  "with_zones_dropped": 0
+ },
+ "rows": [
+  {
+   "m1": {
+    "house": "scaled_house",
+    "seed": 0,
+    "start": [
+     24.5,
+     6.5,
+     0
+    ],
+    "keep": true,
+    "load": false,
+    "climb": null,
+    "noise_m": 0.0,
+    "free_m2": 23.85,
+    "rooms": 5,
+    "goals_sent": 16,
+    "goals_reached": 4,
+    "episodes": [
+     [
+      211.99,
+      1.55,
+      [
+       9,
+       3
+      ],
+      false,
+      3.124,
+      1.262
+     ],
+     [
+      253.72,
+      0.05,
+      [
+       18,
+       10
+      ],
+      false,
+      5.235,
+      3.202
+     ],
+     [
+      258.7,
+      1.95,
+      [
+       18,
+       10
+      ],
+      false,
+      5.737,
+      3.42
+     ],
+     [
+      282.65,
+      0.1,
+      [
+       20,
+       11
+      ],
+      false,
+      5.832,
+      3.542
+     ]
+    ],
+    "episode_s": 3.65,
+    "hold_s": 3.1,
+    "returns": 1,
+    "marked_returns": 0,
+    "held_events": 3,
+    "held_saved": 3,
+    "held_zones_dropped": 0,
+    "saved_after": [
+     {
+      "id": "zf0790649d9f0",
+      "x0": 2.624,
+      "y0": 0.836,
+      "x1": 3.166,
+      "y1": 1.378,
+      "kind": "area",
+      "set_at": 1796252824.581,
+      "by": "robot"
+     },
+     {
+      "id": "z8f3f72d080e3",
+      "x0": 5.335,
+      "y0": 2.904,
+      "x1": 5.877,
+      "y1": 3.446,
+      "kind": "area",
+      "set_at": 1796252826.415,
+      "by": "robot"
+     },
+     {
+      "id": "z8decc2188ff3",
+      "x0": 5.784,
+      "y0": 3.107,
+      "x1": 6.326,
+      "y1": 3.649,
+      "kind": "area",
+      "set_at": 1796252827.22,
+      "by": "robot"
+     }
+    ],
+    "loaded": 0,
+    "in_saved_episodes": 0,
+    "saved_board_hold_s": 0,
+    "rooms_truth": [
+     "bedroom",
+     "hallway",
+     "kitchen",
+     "living room",
+     "study"
+    ],
+    "rooms_cut": [],
+    "climbs": [],
+    "climbable": [],
+    "blocked_other_s": 0.0,
+    "nav_posts": 8,
+    "truncated": false,
+    "sim_s": 336.8
+   },
+   "with": {
+    "house": "scaled_house",
+    "seed": 0,
+    "start": [
+     15.5,
+     11.5,
+     270
+    ],
+    "keep": true,
+    "load": true,
+    "climb": null,
+    "noise_m": 0.0,
+    "free_m2": 23.85,
+    "rooms": 3,
+    "goals_sent": 9,
+    "goals_reached": 4,
+    "episodes": [],
+    "episode_s": 0,
+    "hold_s": 0,
+    "returns": 0,
+    "marked_returns": 0,
+    "held_events": 0,
+    "held_saved": 0,
+    "held_zones_dropped": 0,
+    "saved_after": [
+     {
+      "id": "zf0790649d9f0",
+      "x0": 2.624,
+      "y0": 0.836,
+      "x1": 3.166,
+      "y1": 1.378,
+      "kind": "area",
+      "set_at": 1796252824.581,
+      "by": "robot"
+     },
+     {
+      "id": "z8f3f72d080e3",
+      "x0": 5.335,
+      "y0": 2.904,
+      "x1": 5.877,
+      "y1": 3.446,
+      "kind": "area",
+      "set_at": 1796252826.415,
+      "by": "robot"
+     },
+     {
+      "id": "z8decc2188ff3",
+      "x0": 5.784,
+      "y0": 3.107,
+      "x1": 6.326,
+      "y1": 3.649,
+      "kind": "area",
+      "set_at": 1796252827.22,
+      "by": "robot"
+     }
+    ],
+    "loaded": 3,
+    "in_saved_episodes": 0,
+    "saved_board_hold_s": 0,
+    "rooms_truth": [
+     "bedroom",
+     "hallway",
+     "kitchen",
+     "living room",
+     "study"
+    ],
+    "rooms_cut": [],
+    "climbs": [],
+    "climbable": [],
+    "blocked_other_s": 0.0,
+    "nav_posts": 0,
+    "truncated": false,
+    "sim_s": 264.1
+   },
+   "without": {
+    "house": "scaled_house",
+    "seed": 0,
+    "start": [
+     15.5,
+     11.5,
+     270
+    ],
+    "keep": true,
+    "load": false,
+    "climb": null,
+    "noise_m": 0.0,
+    "free_m2": 23.85,
+    "rooms": 5,
+    "goals_sent": 9,
+    "goals_reached": 7,
+    "episodes": [
+     [
+      6.7,
+      0.05,
+      [
+       18,
+       10
+      ],
+      false,
+      5.238,
+      3.231
+     ],
+     [
+      30.05,
+      0.1,
+      [
+       18,
+       10
+      ],
+      false,
+      5.468,
+      3.45
+     ]
+    ],
+    "episode_s": 0.15,
+    "hold_s": 0.15,
+    "returns": 1,
+    "marked_returns": 0,
+    "held_events": 1,
+    "held_saved": 0,
+    "held_zones_dropped": 0,
+    "saved_after": [],
+    "loaded": 0,
+    "in_saved_episodes": 2,
+    "saved_board_hold_s": 0.15,
+    "rooms_truth": [
+     "bedroom",
+     "hallway",
+     "kitchen",
+     "living room",
+     "study"
+    ],
+    "rooms_cut": [],
+    "climbs": [],
+    "climbable": [],
+    "blocked_other_s": 0.0,
+    "nav_posts": 6,
+    "truncated": false,
+    "sim_s": 182.5
+   }
+  },
+  {
+   "m1": {
+    "house": "scaled_house",
+    "seed": 1,
+    "start": [
+     15.5,
+     11.5,
+     270
+    ],
+    "keep": true,
+    "load": false,
+    "climb": null,
+    "noise_m": 0.0,
+    "free_m2": 23.85,
+    "rooms": 5,
+    "goals_sent": 7,
+    "goals_reached": 5,
+    "episodes": [],
+    "episode_s": 0,
+    "hold_s": 0,
+    "returns": 0,
+    "marked_returns": 0,
+    "held_events": 0,
+    "held_saved": 0,
+    "held_zones_dropped": 0,
+    "saved_after": [],
+    "loaded": 0,
+    "in_saved_episodes": 0,
+    "saved_board_hold_s": 0,
+    "rooms_truth": [
+     "bedroom",
+     "hallway",
+     "kitchen",
+     "living room",
+     "study"
+    ],
+    "rooms_cut": [],
+    "climbs": [],
+    "climbable": [],
+    "blocked_other_s": 0.0,
+    "nav_posts": 0,
+    "truncated": false,
+    "sim_s": 150.7
+   },
+   "with": {
+    "house": "scaled_house",
+    "seed": 1,
+    "start": [
+     19.5,
+     2.5,
+     0
+    ],
+    "keep": true,
+    "load": true,
+    "climb": null,
+    "noise_m": 0.0,
+    "free_m2": 23.85,
+    "rooms": 5,
+    "goals_sent": 10,
+    "goals_reached": 9,
+    "episodes": [
+     [
+      57.68,
+      0.1,
+      [
+       13,
+       2
+      ],
+      false,
+      4.345,
+      0.867
+     ]
+    ],
+    "episode_s": 0.1,
+    "hold_s": 0.1,
+    "returns": 0,
+    "marked_returns": 0,
+    "held_events": 0,
+    "held_saved": 0,
+    "held_zones_dropped": 0,
+    "saved_after": [],
+    "loaded": 0,
+    "in_saved_episodes": 0,
+    "saved_board_hold_s": 0,
+    "rooms_truth": [
+     "bedroom",
+     "hallway",
+     "kitchen",
+     "living room",
+     "study"
+    ],
+    "rooms_cut": [],
+    "climbs": [],
+    "climbable": [],
+    "blocked_other_s": 0.0,
+    "nav_posts": 0,
+    "truncated": false,
+    "sim_s": 175.8
+   },
+   "without": {
+    "house": "scaled_house",
+    "seed": 1,
+    "start": [
+     19.5,
+     2.5,
+     0
+    ],
+    "keep": true,
+    "load": false,
+    "climb": null,
+    "noise_m": 0.0,
+    "free_m2": 23.85,
+    "rooms": 5,
+    "goals_sent": 10,
+    "goals_reached": 9,
+    "episodes": [
+     [
+      57.68,
+      0.1,
+      [
+       13,
+       2
+      ],
+      false,
+      4.345,
+      0.867
+     ]
+    ],
+    "episode_s": 0.1,
+    "hold_s": 0.1,
+    "returns": 0,
+    "marked_returns": 0,
+    "held_events": 0,
+    "held_saved": 0,
+    "held_zones_dropped": 0,
+    "saved_after": [],
+    "loaded": 0,
+    "in_saved_episodes": 0,
+    "saved_board_hold_s": 0,
+    "rooms_truth": [
+     "bedroom",
+     "hallway",
+     "kitchen",
+     "living room",
+     "study"
+    ],
+    "rooms_cut": [],
+    "climbs": [],
+    "climbable": [],
+    "blocked_other_s": 0.0,
+    "nav_posts": 0,
+    "truncated": false,
+    "sim_s": 175.8
+   }
+  },
+  {
+   "m1": {
+    "house": "scaled_house",
+    "seed": 2,
+    "start": [
+     19.5,
+     2.5,
+     0
+    ],
+    "keep": true,
+    "load": false,
+    "climb": null,
+    "noise_m": 0.0,
+    "free_m2": 23.85,
+    "rooms": 5,
+    "goals_sent": 11,
+    "goals_reached": 5,
+    "episodes": [
+     [
+      80.73,
+      1.4,
+      [
+       13,
+       5
+      ],
+      false,
+      3.787,
+      1.414
+     ],
+     [
+      88.7,
+      1.9,
+      [
+       13,
+       5
+      ],
+      true,
+      4.243,
+      1.345
+     ],
+     [
+      106.43,
+      1.4,
+      [
+       13,
+       9
+      ],
+      false,
+      4.09,
+      2.552
+     ],
+     [
+      116.15,
+      1.4,
+      [
+       13,
+       9
+      ],
+      true,
+      4.363,
+      3.009
+     ]
+    ],
+    "episode_s": 6.1,
+    "hold_s": 5.05,
+    "returns": 2,
+    "marked_returns": 2,
+    "held_events": 4,
+    "held_saved": 4,
+    "held_zones_dropped": 0,
+    "saved_after": [
+     {
+      "id": "z6c2630887fd5",
+      "x0": 3.733,
+      "y0": 1.314,
+      "x1": 4.275,
+      "y1": 1.856,
+      "kind": "area",
+      "set_at": 1796252840.444,
+      "by": "robot"
+     },
+     {
+      "id": "z47cec0ed3804",
+      "x0": 4.035,
+      "y0": 1.352,
+      "x1": 4.577,
+      "y1": 1.894,
+      "kind": "area",
+      "set_at": 1796252840.818,
+      "by": "robot"
+     },
+     {
+      "id": "z0685f0fca029",
+      "x0": 3.796,
+      "y0": 2.556,
+      "x1": 4.338,
+      "y1": 3.098,
+      "kind": "area",
+      "set_at": 1796252841.448,
+      "by": "robot"
+     },
+     {
+      "id": "z950bb039cfbe",
+      "x0": 3.84,
+      "y0": 2.857,
+      "x1": 4.382,
+      "y1": 3.399,
+      "kind": "area",
+      "set_at": 1796252841.824,
+      "by": "robot"
+     }
+    ],
+    "loaded": 0,
+    "in_saved_episodes": 0,
+    "saved_board_hold_s": 0,
+    "rooms_truth": [
+     "bedroom",
+     "hallway",
+     "kitchen",
+     "living room",
+     "study"
+    ],
+    "rooms_cut": [],
+    "climbs": [],
+    "climbable": [],
+    "blocked_other_s": 0.0,
+    "nav_posts": 11,
+    "truncated": false,
+    "sim_s": 233.8
+   },
+   "with": {
+    "house": "scaled_house",
+    "seed": 2,
+    "start": [
+     25.5,
+     6.5,
+     180
+    ],
+    "keep": true,
+    "load": true,
+    "climb": null,
+    "noise_m": 0.0,
+    "free_m2": 18.99,
+    "rooms": 3,
+    "goals_sent": 12,
+    "goals_reached": 11,
+    "episodes": [],
+    "episode_s": 0,
+    "hold_s": 0,
+    "returns": 0,
+    "marked_returns": 0,
+    "held_events": 0,
+    "held_saved": 0,
+    "held_zones_dropped": 0,
+    "saved_after": [
+     {
+      "id": "z6c2630887fd5",
+      "x0": 3.733,
+      "y0": 1.314,
+      "x1": 4.275,
+      "y1": 1.856,
+      "kind": "area",
+      "set_at": 1796252840.444,
+      "by": "robot"
+     },
+     {
+      "id": "z47cec0ed3804",
+      "x0": 4.035,
+      "y0": 1.352,
+      "x1": 4.577,
+      "y1": 1.894,
+      "kind": "area",
+      "set_at": 1796252840.818,
+      "by": "robot"
+     },
+     {
+      "id": "z0685f0fca029",
+      "x0": 3.796,
+      "y0": 2.556,
+      "x1": 4.338,
+      "y1": 3.098,
+      "kind": "area",
+      "set_at": 1796252841.448,
+      "by": "robot"
+     },
+     {
+      "id": "z950bb039cfbe",
+      "x0": 3.84,
+      "y0": 2.857,
+      "x1": 4.382,
+      "y1": 3.399,
+      "kind": "area",
+      "set_at": 1796252841.824,
+      "by": "robot"
+     }
+    ],
+    "loaded": 4,
+    "in_saved_episodes": 0,
+    "saved_board_hold_s": 0,
+    "rooms_truth": [
+     "bedroom",
+     "hallway",
+     "kitchen",
+     "living room",
+     "study"
+    ],
+    "rooms_cut": [],
+    "climbs": [],
+    "climbable": [],
+    "blocked_other_s": 0.0,
+    "nav_posts": 0,
+    "truncated": false,
+    "sim_s": 157.7
+   },
+   "without": {
+    "house": "scaled_house",
+    "seed": 2,
+    "start": [
+     25.5,
+     6.5,
+     180
+    ],
+    "keep": true,
+    "load": false,
+    "climb": null,
+    "noise_m": 0.0,
+    "free_m2": 23.58,
+    "rooms": 3,
+    "goals_sent": 15,
+    "goals_reached": 6,
+    "episodes": [
+     [
+      74.96,
+      2.05,
+      [
+       13,
+       9
+      ],
+      false,
+      4.314,
+      3.083
+     ]
+    ],
+    "episode_s": 2.05,
+    "hold_s": 1.75,
+    "returns": 0,
+    "marked_returns": 0,
+    "held_events": 1,
+    "held_saved": 0,
+    "held_zones_dropped": 0,
+    "saved_after": [],
+    "loaded": 0,
+    "in_saved_episodes": 1,
+    "saved_board_hold_s": 2.05,
+    "rooms_truth": [
+     "bedroom",
+     "hallway",
+     "kitchen",
+     "living room",
+     "study"
+    ],
+    "rooms_cut": [],
+    "climbs": [],
+    "climbable": [],
+    "blocked_other_s": 0.0,
+    "nav_posts": 10,
+    "truncated": false,
+    "sim_s": 343.9
+   }
+  },
+  {
+   "m1": {
+    "house": "scaled_house",
+    "seed": 3,
+    "start": [
+     25.5,
+     6.5,
+     180
+    ],
+    "keep": true,
+    "load": false,
+    "climb": null,
+    "noise_m": 0.0,
+    "free_m2": 23.85,
+    "rooms": 5,
+    "goals_sent": 14,
+    "goals_reached": 6,
+    "episodes": [
+     [
+      38.31,
+      0.05,
+      [
+       21,
+       3
+      ],
+      false,
+      6.522,
+      1.363
+     ],
+     [
+      41.76,
+      1.7,
+      [
+       21,
+       3
+      ],
+      false,
+      6.675,
+      1.141
+     ],
+     [
+      120.98,
+      1.5,
+      [
+       7,
+       3
+      ],
+      false,
+      2.521,
+      1.269
+     ],
+     [
+      138.21,
+      1.5,
+      [
+       13,
+       8
+      ],
+      false,
+      4.028,
+      2.257
+     ]
+    ],
+    "episode_s": 4.75,
+    "hold_s": 3.95,
+    "returns": 1,
+    "marked_returns": 0,
+    "held_events": 3,
+    "held_saved": 3,
+    "held_zones_dropped": 0,
+    "saved_after": [
+     {
+      "id": "z066e04b1f8f5",
+      "x0": 6.146,
+      "y0": 0.77,
+      "x1": 6.688,
+      "y1": 1.312,
+      "kind": "area",
+      "set_at": 1796252853.121,
+      "by": "robot"
+     },
+     {
+      "id": "z17ef25b54d6c",
+      "x0": 2.025,
+      "y0": 0.838,
+      "x1": 2.567,
+      "y1": 1.38,
+      "kind": "area",
+      "set_at": 1796252855.66,
+      "by": "robot"
+     },
+     {
+      "id": "z5a94589639d9",
+      "x0": 3.769,
+      "y0": 2.262,
+      "x1": 4.311,
+      "y1": 2.804,
+      "kind": "area",
+      "set_at": 1796252856.407,
+      "by": "robot"
+     }
+    ],
+    "loaded": 0,
+    "in_saved_episodes": 0,
+    "saved_board_hold_s": 0,
+    "rooms_truth": [
+     "bedroom",
+     "hallway",
+     "kitchen",
+     "living room",
+     "study"
+    ],
+    "rooms_cut": [],
+    "climbs": [],
+    "climbable": [],
+    "blocked_other_s": 0.0,
+    "nav_posts": 13,
+    "truncated": false,
+    "sim_s": 298.6
+   },
+   "with": {
+    "house": "scaled_house",
+    "seed": 3,
+    "start": [
+     14.5,
+     11.5,
+     90
+    ],
+    "keep": true,
+    "load": true,
+    "climb": null,
+    "noise_m": 0.0,
+    "free_m2": 23.85,
+    "rooms": 5,
+    "goals_sent": 8,
+    "goals_reached": 4,
+    "episodes": [
+     [
+      72.6,
+      0.05,
+      [
+       14,
+       11
+      ],
+      false,
+      4.636,
+      3.243
+     ]
+    ],
+    "episode_s": 0.05,
+    "hold_s": 0.05,
+    "returns": 0,
+    "marked_returns": 0,
+    "held_events": 0,
+    "held_saved": 0,
+    "held_zones_dropped": 0,
+    "saved_after": [
+     {
+      "id": "z066e04b1f8f5",
+      "x0": 6.146,
+      "y0": 0.77,
+      "x1": 6.688,
+      "y1": 1.312,
+      "kind": "area",
+      "set_at": 1796252853.121,
+      "by": "robot"
+     },
+     {
+      "id": "z17ef25b54d6c",
+      "x0": 2.025,
+      "y0": 0.838,
+      "x1": 2.567,
+      "y1": 1.38,
+      "kind": "area",
+      "set_at": 1796252855.66,
+      "by": "robot"
+     },
+     {
+      "id": "z5a94589639d9",
+      "x0": 3.769,
+      "y0": 2.262,
+      "x1": 4.311,
+      "y1": 2.804,
+      "kind": "area",
+      "set_at": 1796252856.407,
+      "by": "robot"
+     }
+    ],
+    "loaded": 3,
+    "in_saved_episodes": 0,
+    "saved_board_hold_s": 0,
+    "rooms_truth": [
+     "bedroom",
+     "hallway",
+     "kitchen",
+     "living room",
+     "study"
+    ],
+    "rooms_cut": [],
+    "climbs": [],
+    "climbable": [],
+    "blocked_other_s": 0.0,
+    "nav_posts": 0,
+    "truncated": false,
+    "sim_s": 196.5
+   },
+   "without": {
+    "house": "scaled_house",
+    "seed": 3,
+    "start": [
+     14.5,
+     11.5,
+     90
+    ],
+    "keep": true,
+    "load": false,
+    "climb": null,
+    "noise_m": 0.0,
+    "free_m2": 23.76,
+    "rooms": 4,
+    "goals_sent": 11,
+    "goals_reached": 4,
+    "episodes": [
+     [
+      87.05,
+      1.4,
+      [
+       21,
+       3
+      ],
+      false,
+      6.742,
+      1.129
+     ],
+     [
+      193.42,
+      1.0,
+      [
+       13,
+       8
+      ],
+      false,
+      4.031,
+      2.257
+     ]
+    ],
+    "episode_s": 2.4,
+    "hold_s": 2.15,
+    "returns": 0,
+    "marked_returns": 0,
+    "held_events": 2,
+    "held_saved": 0,
+    "held_zones_dropped": 0,
+    "saved_after": [],
+    "loaded": 0,
+    "in_saved_episodes": 2,
+    "saved_board_hold_s": 2.4,
+    "rooms_truth": [
+     "bedroom",
+     "hallway",
+     "kitchen",
+     "living room",
+     "study"
+    ],
+    "rooms_cut": [],
+    "climbs": [],
+    "climbable": [],
+    "blocked_other_s": 0.0,
+    "nav_posts": 11,
+    "truncated": false,
+    "sim_s": 342.9
+   }
+  },
+  {
+   "m1": {
+    "house": "scaled_house",
+    "seed": 4,
+    "start": [
+     14.5,
+     11.5,
+     90
+    ],
+    "keep": true,
+    "load": false,
+    "climb": null,
+    "noise_m": 0.0,
+    "free_m2": 23.85,
+    "rooms": 5,
+    "goals_sent": 6,
+    "goals_reached": 3,
+    "episodes": [
+     [
+      6.65,
+      1.85,
+      [
+       18,
+       11
+      ],
+      false,
+      5.271,
+      3.244
+     ],
+     [
+      118.6,
+      2.05,
+      [
+       7,
+       10
+      ],
+      false,
+      2.547,
+      3.144
+     ]
+    ],
+    "episode_s": 3.9,
+    "hold_s": 3.35,
+    "returns": 0,
+    "marked_returns": 0,
+    "held_events": 2,
+    "held_saved": 2,
+    "held_zones_dropped": 0,
+    "saved_after": [
+     {
+      "id": "z1db93fcbe673",
+      "x0": 5.236,
+      "y0": 3.135,
+      "x1": 5.778,
+      "y1": 3.677,
+      "kind": "area",
+      "set_at": 1796252871.932,
+      "by": "robot"
+     },
+     {
+      "id": "z574f80c704ca",
+      "x0": 2.0,
+      "y0": 2.876,
+      "x1": 2.542,
+      "y1": 3.418,
+      "kind": "area",
+      "set_at": 1796252876.142,
+      "by": "robot"
+     }
+    ],
+    "loaded": 0,
+    "in_saved_episodes": 0,
+    "saved_board_hold_s": 0,
+    "rooms_truth": [
+     "bedroom",
+     "hallway",
+     "kitchen",
+     "living room",
+     "study"
+    ],
+    "rooms_cut": [],
+    "climbs": [],
+    "climbable": [],
+    "blocked_other_s": 0.0,
+    "nav_posts": 7,
+    "truncated": false,
+    "sim_s": 149.9
+   },
+   "with": {
+    "house": "scaled_house",
+    "seed": 4,
+    "start": [
+     19.5,
+     5.5,
+     90
+    ],
+    "keep": true,
+    "load": true,
+    "climb": null,
+    "noise_m": 0.0,
+    "free_m2": 23.85,
+    "rooms": 4,
+    "goals_sent": 7,
+    "goals_reached": 5,
+    "episodes": [],
+    "episode_s": 0,
+    "hold_s": 0,
+    "returns": 0,
+    "marked_returns": 0,
+    "held_events": 0,
+    "held_saved": 0,
+    "held_zones_dropped": 0,
+    "saved_after": [
+     {
+      "id": "z1db93fcbe673",
+      "x0": 5.236,
+      "y0": 3.135,
+      "x1": 5.778,
+      "y1": 3.677,
+      "kind": "area",
+      "set_at": 1796252871.932,
+      "by": "robot"
+     },
+     {
+      "id": "z574f80c704ca",
+      "x0": 2.0,
+      "y0": 2.876,
+      "x1": 2.542,
+      "y1": 3.418,
+      "kind": "area",
+      "set_at": 1796252876.142,
+      "by": "robot"
+     }
+    ],
+    "loaded": 2,
+    "in_saved_episodes": 0,
+    "saved_board_hold_s": 0,
+    "rooms_truth": [
+     "bedroom",
+     "hallway",
+     "kitchen",
+     "living room",
+     "study"
+    ],
+    "rooms_cut": [],
+    "climbs": [],
+    "climbable": [],
+    "blocked_other_s": 0.0,
+    "nav_posts": 0,
+    "truncated": false,
+    "sim_s": 170.8
+   },
+   "without": {
+    "house": "scaled_house",
+    "seed": 4,
+    "start": [
+     19.5,
+     5.5,
+     90
+    ],
+    "keep": true,
+    "load": false,
+    "climb": null,
+    "noise_m": 0.0,
+    "free_m2": 23.85,
+    "rooms": 5,
+    "goals_sent": 9,
+    "goals_reached": 5,
+    "episodes": [
+     [
+      97.25,
+      1.85,
+      [
+       7,
+       6
+      ],
+      false,
+      2.54,
+      1.923
+     ],
+     [
+      127.48,
+      1.35,
+      [
+       7,
+       10
+      ],
+      false,
+      2.547,
+      3.144
+     ]
+    ],
+    "episode_s": 3.2,
+    "hold_s": 2.7,
+    "returns": 0,
+    "marked_returns": 0,
+    "held_events": 2,
+    "held_saved": 0,
+    "held_zones_dropped": 0,
+    "saved_after": [],
+    "loaded": 0,
+    "in_saved_episodes": 1,
+    "saved_board_hold_s": 1.35,
+    "rooms_truth": [
+     "bedroom",
+     "hallway",
+     "kitchen",
+     "living room",
+     "study"
+    ],
+    "rooms_cut": [],
+    "climbs": [],
+    "climbable": [],
+    "blocked_other_s": 0.0,
+    "nav_posts": 8,
+    "truncated": false,
+    "sim_s": 274.0
+   }
+  },
+  {
+   "m1": {
+    "house": "scaled_house",
+    "seed": 5,
+    "start": [
+     19.5,
+     5.5,
+     90
+    ],
+    "keep": true,
+    "load": false,
+    "climb": null,
+    "noise_m": 0.0,
+    "free_m2": 23.49,
+    "rooms": 3,
+    "goals_sent": 18,
+    "goals_reached": 4,
+    "episodes": [
+     [
+      11.35,
+      1.0,
+      [
+       22,
+       3
+      ],
+      false,
+      6.525,
+      1.015
+     ],
+     [
+      16.83,
+      0.05,
+      [
+       22,
+       3
+      ],
+      true,
+      6.469,
+      1.233
+     ],
+     [
+      38.58,
+      0.1,
+      [
+       22,
+       3
+      ],
+      true,
+      7.066,
+      1.128
+     ],
+     [
+      75.75,
+      1.5,
+      [
+       13,
+       8
+      ],
+      false,
+      4.132,
+      2.848
+     ],
+     [
+      97.43,
+      2.05,
+      [
+       4,
+       10
+      ],
+      false,
+      1.641,
+      3.15
+     ]
+    ],
+    "episode_s": 4.7,
+    "hold_s": 4.2,
+    "returns": 2,
+    "marked_returns": 2,
+    "held_events": 4,
+    "held_saved": 4,
+    "held_zones_dropped": 0,
+    "saved_after": [
+     {
+      "id": "z3f9f37615dcd",
+      "x0": 6.413,
+      "y0": 0.517,
+      "x1": 6.955,
+      "y1": 1.059,
+      "kind": "area",
+      "set_at": 1796252890.749,
+      "by": "robot"
+     },
+     {
+      "id": "z54860ba78757",
+      "x0": 6.623,
+      "y0": 0.641,
+      "x1": 7.165,
+      "y1": 1.183,
+      "kind": "area",
+      "set_at": 1796252891.415,
+      "by": "robot"
+     },
+     {
+      "id": "z25011d6c275b",
+      "x0": 3.8,
+      "y0": 2.305,
+      "x1": 4.342,
+      "y1": 2.847,
+      "kind": "area",
+      "set_at": 1796252893.139,
+      "by": "robot"
+     },
+     {
+      "id": "z4356dfb632e8",
+      "x0": 1.094,
+      "y0": 2.879,
+      "x1": 1.636,
+      "y1": 3.421,
+      "kind": "area",
+      "set_at": 1796252893.992,
+      "by": "robot"
+     }
+    ],
+    "loaded": 0,
+    "in_saved_episodes": 0,
+    "saved_board_hold_s": 0,
+    "rooms_truth": [
+     "bedroom",
+     "hallway",
+     "kitchen",
+     "living room",
+     "study"
+    ],
+    "rooms_cut": [],
+    "climbs": [],
+    "climbable": [],
+    "blocked_other_s": 0.0,
+    "nav_posts": 16,
+    "truncated": false,
+    "sim_s": 330.2
+   },
+   "with": {
+    "house": "scaled_house",
+    "seed": 5,
+    "start": [
+     24.5,
+     10.5,
+     0
+    ],
+    "keep": true,
+    "load": true,
+    "climb": null,
+    "noise_m": 0.0,
+    "free_m2": 10.53,
+    "rooms": 1,
+    "goals_sent": 20,
+    "goals_reached": 1,
+    "episodes": [
+     [
+      10.6,
+      1.65,
+      [
+       18,
+       10
+      ],
+      false,
+      5.846,
+      3.147
+     ]
+    ],
+    "episode_s": 1.65,
+    "hold_s": 1.4,
+    "returns": 0,
+    "marked_returns": 0,
+    "held_events": 1,
+    "held_saved": 1,
+    "held_zones_dropped": 0,
+    "saved_after": [
+     {
+      "id": "z3f9f37615dcd",
+      "x0": 6.413,
+      "y0": 0.517,
+      "x1": 6.955,
+      "y1": 1.059,
+      "kind": "area",
+      "set_at": 1796252890.749,
+      "by": "robot"
+     },
+     {
+      "id": "z54860ba78757",
+      "x0": 6.623,
+      "y0": 0.641,
+      "x1": 7.165,
+      "y1": 1.183,
+      "kind": "area",
+      "set_at": 1796252891.415,
+      "by": "robot"
+     },
+     {
+      "id": "z25011d6c275b",
+      "x0": 3.8,
+      "y0": 2.305,
+      "x1": 4.342,
+      "y1": 2.847,
+      "kind": "area",
+      "set_at": 1796252893.139,
+      "by": "robot"
+     },
+     {
+      "id": "z4356dfb632e8",
+      "x0": 1.094,
+      "y0": 2.879,
+      "x1": 1.636,
+      "y1": 3.421,
+      "kind": "area",
+      "set_at": 1796252893.992,
+      "by": "robot"
+     },
+     {
+      "id": "za4d5d7d1daad",
+      "x0": 5.298,
+      "y0": 2.877,
+      "x1": 5.84,
+      "y1": 3.419,
+      "kind": "area",
+      "set_at": 1796252902.922,
+      "by": "robot"
+     }
+    ],
+    "loaded": 4,
+    "in_saved_episodes": 0,
+    "saved_board_hold_s": 0,
+    "rooms_truth": [
+     "bedroom",
+     "hallway",
+     "kitchen",
+     "living room",
+     "study"
+    ],
+    "rooms_cut": [],
+    "climbs": [],
+    "climbable": [],
+    "blocked_other_s": 0.0,
+    "nav_posts": 16,
+    "truncated": false,
+    "sim_s": 448.7
+   },
+   "without": {
+    "house": "scaled_house",
+    "seed": 5,
+    "start": [
+     24.5,
+     10.5,
+     0
+    ],
+    "keep": true,
+    "load": false,
+    "climb": null,
+    "noise_m": 0.0,
+    "free_m2": 23.85,
+    "rooms": 5,
+    "goals_sent": 19,
+    "goals_reached": 5,
+    "episodes": [
+     [
+      10.6,
+      1.65,
+      [
+       18,
+       10
+      ],
+      false,
+      5.846,
+      3.147
+     ],
+     [
+      204.27,
+      2.2,
+      [
+       13,
+       8
+      ],
+      false,
+      3.964,
+      2.848
+     ],
+     [
+      210.79,
+      1.65,
+      [
+       13,
+       8
+      ],
+      true,
+      4.261,
+      2.852
+     ],
+     [
+      267.41,
+      0.1,
+      [
+       22,
+       3
+      ],
+      false,
+      7.067,
+      1.157
+     ],
+     [
+      294.29,
+      0.05,
+      [
+       8,
+       4
+      ],
+      false,
+      2.865,
+      1.398
+     ],
+     [
+      302.34,
+      0.05,
+      [
+       8,
+       4
+      ],
+      false,
+      2.602,
+      1.664
+     ]
+    ],
+    "episode_s": 5.7,
+    "hold_s": 4.95,
+    "returns": 2,
+    "marked_returns": 1,
+    "held_events": 4,
+    "held_saved": 0,
+    "held_zones_dropped": 0,
+    "saved_after": [],
+    "loaded": 0,
+    "in_saved_episodes": 3,
+    "saved_board_hold_s": 3.95,
+    "rooms_truth": [
+     "bedroom",
+     "hallway",
+     "kitchen",
+     "living room",
+     "study"
+    ],
+    "rooms_cut": [],
+    "climbs": [],
+    "climbable": [],
+    "blocked_other_s": 0.0,
+    "nav_posts": 19,
+    "truncated": false,
+    "sim_s": 391.6
+   }
+  },
+  {
+   "m1": {
+    "house": "scaled_house",
+    "seed": 6,
+    "start": [
+     24.5,
+     10.5,
+     0
+    ],
+    "keep": true,
+    "load": false,
+    "climb": null,
+    "noise_m": 0.0,
+    "free_m2": 23.85,
+    "rooms": 5,
+    "goals_sent": 7,
+    "goals_reached": 3,
+    "episodes": [
+     [
+      91.13,
+      2.25,
+      [
+       9,
+       6
+      ],
+      false,
+      2.934,
+      1.642
+     ],
+     [
+      121.75,
+      1.35,
+      [
+       7,
+       10
+      ],
+      false,
+      2.548,
+      3.144
+     ],
+     [
+      144.83,
+      1.75,
+      [
+       20,
+       11
+      ],
+      false,
+      5.851,
+      3.418
+     ]
+    ],
+    "episode_s": 5.35,
+    "hold_s": 4.6,
+    "returns": 0,
+    "marked_returns": 0,
+    "held_events": 3,
+    "held_saved": 3,
+    "held_zones_dropped": 0,
+    "saved_after": [
+     {
+      "id": "zd087d0189464",
+      "x0": 2.583,
+      "y0": 1.645,
+      "x1": 3.125,
+      "y1": 2.187,
+      "kind": "area",
+      "set_at": 1796252909.359,
+      "by": "robot"
+     },
+     {
+      "id": "zfeacbb4bfb46",
+      "x0": 2.001,
+      "y0": 2.876,
+      "x1": 2.543,
+      "y1": 3.418,
+      "kind": "area",
+      "set_at": 1796252910.642,
+      "by": "robot"
+     },
+     {
+      "id": "z649840cdfd18",
+      "x0": 5.855,
+      "y0": 3.177,
+      "x1": 6.397,
+      "y1": 3.719,
+      "kind": "area",
+      "set_at": 1796252911.647,
+      "by": "robot"
+     }
+    ],
+    "loaded": 0,
+    "in_saved_episodes": 0,
+    "saved_board_hold_s": 0,
+    "rooms_truth": [
+     "bedroom",
+     "hallway",
+     "kitchen",
+     "living room",
+     "study"
+    ],
+    "rooms_cut": [],
+    "climbs": [],
+    "climbable": [],
+    "blocked_other_s": 0.0,
+    "nav_posts": 6,
+    "truncated": false,
+    "sim_s": 175.8
+   },
+   "with": {
+    "house": "scaled_house",
+    "seed": 6,
+    "start": [
+     21.5,
+     7.5,
+     90
+    ],
+    "keep": true,
+    "load": true,
+    "climb": null,
+    "noise_m": 0.0,
+    "free_m2": 23.85,
+    "rooms": 5,
+    "goals_sent": 10,
+    "goals_reached": 5,
+    "episodes": [
+     [
+      37.38,
+      0.05,
+      [
+       18,
+       2
+      ],
+      false,
+      5.864,
+      0.808
+     ],
+     [
+      98.03,
+      2.1,
+      [
+       5,
+       3
+      ],
+      false,
+      1.629,
+      0.825
+     ],
+     [
+      183.23,
+      1.35,
+      [
+       18,
+       2
+      ],
+      false,
+      5.513,
+      1.068
+     ]
+    ],
+    "episode_s": 3.5,
+    "hold_s": 3.0,
+    "returns": 1,
+    "marked_returns": 0,
+    "held_events": 2,
+    "held_saved": 2,
+    "held_zones_dropped": 0,
+    "saved_after": [
+     {
+      "id": "zd087d0189464",
+      "x0": 2.583,
+      "y0": 1.645,
+      "x1": 3.125,
+      "y1": 2.187,
+      "kind": "area",
+      "set_at": 1796252909.359,
+      "by": "robot"
+     },
+     {
+      "id": "zfeacbb4bfb46",
+      "x0": 2.001,
+      "y0": 2.876,
+      "x1": 2.543,
+      "y1": 3.418,
+      "kind": "area",
+      "set_at": 1796252910.642,
+      "by": "robot"
+     },
+     {
+      "id": "z649840cdfd18",
+      "x0": 5.855,
+      "y0": 3.177,
+      "x1": 6.397,
+      "y1": 3.719,
+      "kind": "area",
+      "set_at": 1796252911.647,
+      "by": "robot"
+     },
+     {
+      "id": "zbb2d04be79e4",
+      "x0": 1.14,
+      "y0": 0.723,
+      "x1": 1.682,
+      "y1": 1.265,
+      "kind": "area",
+      "set_at": 1796252920.091,
+      "by": "robot"
+     },
+     {
+      "id": "z91b3d01b9536",
+      "x0": 5.44,
+      "y0": 0.604,
+      "x1": 5.982,
+      "y1": 1.146,
+      "kind": "area",
+      "set_at": 1796252923.713,
+      "by": "robot"
+     }
+    ],
+    "loaded": 3,
+    "in_saved_episodes": 0,
+    "saved_board_hold_s": 0,
+    "rooms_truth": [
+     "bedroom",
+     "hallway",
+     "kitchen",
+     "living room",
+     "study"
+    ],
+    "rooms_cut": [],
+    "climbs": [],
+    "climbable": [],
+    "blocked_other_s": 0.0,
+    "nav_posts": 8,
+    "truncated": false,
+    "sim_s": 263.5
+   },
+   "without": {
+    "house": "scaled_house",
+    "seed": 6,
+    "start": [
+     21.5,
+     7.5,
+     90
+    ],
+    "keep": true,
+    "load": false,
+    "climb": null,
+    "noise_m": 0.0,
+    "free_m2": 23.85,
+    "rooms": 5,
+    "goals_sent": 10,
+    "goals_reached": 4,
+    "episodes": [
+     [
+      37.38,
+      0.05,
+      [
+       18,
+       2
+      ],
+      false,
+      5.864,
+      0.808
+     ],
+     [
+      87.68,
+      2.25,
+      [
+       9,
+       6
+      ],
+      false,
+      2.943,
+      1.64
+     ],
+     [
+      98.65,
+      1.0,
+      [
+       5,
+       3
+      ],
+      false,
+      1.946,
+      1.068
+     ],
+     [
+      131.58,
+      1.55,
+      [
+       7,
+       10
+      ],
+      false,
+      2.548,
+      3.144
+     ],
+     [
+      161.5,
+      1.35,
+      [
+       18,
+       2
+      ],
+      false,
+      5.511,
+      1.068
+     ]
+    ],
+    "episode_s": 6.2,
+    "hold_s": 5.45,
+    "returns": 1,
+    "marked_returns": 0,
+    "held_events": 4,
+    "held_saved": 0,
+    "held_zones_dropped": 0,
+    "saved_after": [],
+    "loaded": 0,
+    "in_saved_episodes": 2,
+    "saved_board_hold_s": 3.8,
+    "rooms_truth": [
+     "bedroom",
+     "hallway",
+     "kitchen",
+     "living room",
+     "study"
+    ],
+    "rooms_cut": [],
+    "climbs": [],
+    "climbable": [],
+    "blocked_other_s": 0.0,
+    "nav_posts": 13,
+    "truncated": false,
+    "sim_s": 303.8
+   }
+  },
+  {
+   "m1": {
+    "house": "scaled_house",
+    "seed": 7,
+    "start": [
+     21.5,
+     7.5,
+     90
+    ],
+    "keep": true,
+    "load": false,
+    "climb": null,
+    "noise_m": 0.0,
+    "free_m2": 23.85,
+    "rooms": 4,
+    "goals_sent": 21,
+    "goals_reached": 7,
+    "episodes": [
+     [
+      52.38,
+      1.65,
+      [
+       14,
+       8
+      ],
+      false,
+      4.355,
+      2.253
+     ],
+     [
+      118.88,
+      1.6,
+      [
+       9,
+       4
+      ],
+      false,
+      3.142,
+      1.379
+     ],
+     [
+      315.71,
+      2.1,
+      [
+       19,
+       4
+      ],
+      false,
+      5.551,
+      1.35
+     ]
+    ],
+    "episode_s": 5.35,
+    "hold_s": 4.6,
+    "returns": 0,
+    "marked_returns": 0,
+    "held_events": 3,
+    "held_saved": 3,
+    "held_zones_dropped": 0,
+    "saved_after": [
+     {
+      "id": "z928cc088ae10",
+      "x0": 4.078,
+      "y0": 2.258,
+      "x1": 4.62,
+      "y1": 2.8,
+      "kind": "area",
+      "set_at": 1796252937.765,
+      "by": "robot"
+     },
+     {
+      "id": "z98a0d84e7246",
+      "x0": 2.595,
+      "y0": 1.093,
+      "x1": 3.137,
+      "y1": 1.635,
+      "kind": "area",
+      "set_at": 1796252940.025,
+      "by": "robot"
+     },
+     {
+      "id": "z6f0c9a1d30d7",
+      "x0": 5.557,
+      "y0": 1.079,
+      "x1": 6.099,
+      "y1": 1.621,
+      "kind": "area",
+      "set_at": 1796252948.372,
+      "by": "robot"
+     }
+    ],
+    "loaded": 0,
+    "in_saved_episodes": 0,
+    "saved_board_hold_s": 0,
+    "rooms_truth": [
+     "bedroom",
+     "hallway",
+     "kitchen",
+     "living room",
+     "study"
+    ],
+    "rooms_cut": [],
+    "climbs": [],
+    "climbable": [],
+    "blocked_other_s": 0.0,
+    "nav_posts": 15,
+    "truncated": false,
+    "sim_s": 358.8
+   },
+   "with": {
+    "house": "scaled_house",
+    "seed": 7,
+    "start": [
+     22.5,
+     3.5,
+     180
+    ],
+    "keep": true,
+    "load": true,
+    "climb": null,
+    "noise_m": 0.0,
+    "free_m2": 23.85,
+    "rooms": 4,
+    "goals_sent": 22,
+    "goals_reached": 11,
+    "episodes": [],
+    "episode_s": 0,
+    "hold_s": 0,
+    "returns": 0,
+    "marked_returns": 0,
+    "held_events": 0,
+    "held_saved": 0,
+    "held_zones_dropped": 0,
+    "saved_after": [
+     {
+      "id": "z928cc088ae10",
+      "x0": 4.078,
+      "y0": 2.258,
+      "x1": 4.62,
+      "y1": 2.8,
+      "kind": "area",
+      "set_at": 1796252937.765,
+      "by": "robot"
+     },
+     {
+      "id": "z98a0d84e7246",
+      "x0": 2.595,
+      "y0": 1.093,
+      "x1": 3.137,
+      "y1": 1.635,
+      "kind": "area",
+      "set_at": 1796252940.025,
+      "by": "robot"
+     },
+     {
+      "id": "z6f0c9a1d30d7",
+      "x0": 5.557,
+      "y0": 1.079,
+      "x1": 6.099,
+      "y1": 1.621,
+      "kind": "area",
+      "set_at": 1796252948.372,
+      "by": "robot"
+     }
+    ],
+    "loaded": 3,
+    "in_saved_episodes": 0,
+    "saved_board_hold_s": 0,
+    "rooms_truth": [
+     "bedroom",
+     "hallway",
+     "kitchen",
+     "living room",
+     "study"
+    ],
+    "rooms_cut": [
+     "living room"
+    ],
+    "climbs": [],
+    "climbable": [],
+    "blocked_other_s": 0.0,
+    "nav_posts": 0,
+    "truncated": false,
+    "sim_s": 261.2
+   },
+   "without": {
+    "house": "scaled_house",
+    "seed": 7,
+    "start": [
+     22.5,
+     3.5,
+     180
+    ],
+    "keep": true,
+    "load": false,
+    "climb": null,
+    "noise_m": 0.0,
+    "free_m2": 23.85,
+    "rooms": 5,
+    "goals_sent": 11,
+    "goals_reached": 8,
+    "episodes": [
+     [
+      87.88,
+      0.05,
+      [
+       9,
+       4
+      ],
+      false,
+      3.163,
+      1.28
+     ],
+     [
+      175.65,
+      1.9,
+      [
+       14,
+       8
+      ],
+      false,
+      4.438,
+      2.846
+     ]
+    ],
+    "episode_s": 1.95,
+    "hold_s": 1.7,
+    "returns": 0,
+    "marked_returns": 0,
+    "held_events": 1,
+    "held_saved": 0,
+    "held_zones_dropped": 0,
+    "saved_after": [],
+    "loaded": 0,
+    "in_saved_episodes": 2,
+    "saved_board_hold_s": 1.95,
+    "rooms_truth": [
+     "bedroom",
+     "hallway",
+     "kitchen",
+     "living room",
+     "study"
+    ],
+    "rooms_cut": [
+     "living room"
+    ],
+    "climbs": [],
+    "climbable": [],
+    "blocked_other_s": 0.0,
+    "nav_posts": 2,
+    "truncated": false,
+    "sim_s": 206.8
+   }
+  },
+  {
+   "m1": {
+    "house": "scaled_house",
+    "seed": 8,
+    "start": [
+     22.5,
+     3.5,
+     180
+    ],
+    "keep": true,
+    "load": false,
+    "climb": null,
+    "noise_m": 0.0,
+    "free_m2": 23.85,
+    "rooms": 5,
+    "goals_sent": 10,
+    "goals_reached": 4,
+    "episodes": [
+     [
+      117.93,
+      1.9,
+      [
+       9,
+       10
+      ],
+      false,
+      3.149,
+      3.131
+     ],
+     [
+      176.61,
+      1.85,
+      [
+       14,
+       8
+      ],
+      false,
+      4.437,
+      2.847
+     ],
+     [
+      180.63,
+      1.3,
+      [
+       14,
+       11
+      ],
+      false,
+      4.311,
+      3.224
+     ]
+    ],
+    "episode_s": 5.05,
+    "hold_s": 4.3,
+    "returns": 0,
+    "marked_returns": 0,
+    "held_events": 3,
+    "held_saved": 3,
+    "held_zones_dropped": 0,
+    "saved_after": [
+     {
+      "id": "z4799501b7f97",
+      "x0": 2.602,
+      "y0": 2.878,
+      "x1": 3.144,
+      "y1": 3.42,
+      "kind": "area",
+      "set_at": 1796252954.5,
+      "by": "robot"
+     },
+     {
+      "id": "z2fc260046675",
+      "x0": 4.115,
+      "y0": 2.302,
+      "x1": 4.657,
+      "y1": 2.844,
+      "kind": "area",
+      "set_at": 1796252956.681,
+      "by": "robot"
+     },
+     {
+      "id": "z85866cd16eb2",
+      "x0": 3.816,
+      "y0": 3.114,
+      "x1": 4.358,
+      "y1": 3.656,
+      "kind": "area",
+      "set_at": 1796252956.867,
+      "by": "robot"
+     }
+    ],
+    "loaded": 0,
+    "in_saved_episodes": 0,
+    "saved_board_hold_s": 0,
+    "rooms_truth": [
+     "bedroom",
+     "hallway",
+     "kitchen",
+     "living room",
+     "study"
+    ],
+    "rooms_cut": [],
+    "climbs": [],
+    "climbable": [],
+    "blocked_other_s": 0.0,
+    "nav_posts": 7,
+    "truncated": false,
+    "sim_s": 211.2
+   },
+   "with": {
+    "house": "scaled_house",
+    "seed": 8,
+    "start": [
+     19.5,
+     7.5,
+     90
+    ],
+    "keep": true,
+    "load": true,
+    "climb": null,
+    "noise_m": 0.0,
+    "free_m2": 20.43,
+    "rooms": 3,
+    "goals_sent": 15,
+    "goals_reached": 10,
+    "episodes": [],
+    "episode_s": 0,
+    "hold_s": 0,
+    "returns": 0,
+    "marked_returns": 0,
+    "held_events": 0,
+    "held_saved": 0,
+    "held_zones_dropped": 0,
+    "saved_after": [
+     {
+      "id": "z4799501b7f97",
+      "x0": 2.602,
+      "y0": 2.878,
+      "x1": 3.144,
+      "y1": 3.42,
+      "kind": "area",
+      "set_at": 1796252954.5,
+      "by": "robot"
+     },
+     {
+      "id": "z2fc260046675",
+      "x0": 4.115,
+      "y0": 2.302,
+      "x1": 4.657,
+      "y1": 2.844,
+      "kind": "area",
+      "set_at": 1796252956.681,
+      "by": "robot"
+     },
+     {
+      "id": "z85866cd16eb2",
+      "x0": 3.816,
+      "y0": 3.114,
+      "x1": 4.358,
+      "y1": 3.656,
+      "kind": "area",
+      "set_at": 1796252956.867,
+      "by": "robot"
+     }
+    ],
+    "loaded": 3,
+    "in_saved_episodes": 0,
+    "saved_board_hold_s": 0,
+    "rooms_truth": [
+     "bedroom",
+     "hallway",
+     "kitchen",
+     "living room",
+     "study"
+    ],
+    "rooms_cut": [
+     "bedroom"
+    ],
+    "climbs": [],
+    "climbable": [],
+    "blocked_other_s": 0.0,
+    "nav_posts": 0,
+    "truncated": false,
+    "sim_s": 295.2
+   },
+   "without": {
+    "house": "scaled_house",
+    "seed": 8,
+    "start": [
+     19.5,
+     7.5,
+     90
+    ],
+    "keep": true,
+    "load": false,
+    "climb": null,
+    "noise_m": 0.0,
+    "free_m2": 19.44,
+    "rooms": 3,
+    "goals_sent": 17,
+    "goals_reached": 3,
+    "episodes": [
+     [
+      53.78,
+      1.65,
+      [
+       14,
+       8
+      ],
+      false,
+      4.354,
+      2.255
+     ]
+    ],
+    "episode_s": 1.65,
+    "hold_s": 1.4,
+    "returns": 0,
+    "marked_returns": 0,
+    "held_events": 1,
+    "held_saved": 0,
+    "held_zones_dropped": 0,
+    "saved_after": [],
+    "loaded": 0,
+    "in_saved_episodes": 1,
+    "saved_board_hold_s": 1.65,
+    "rooms_truth": [
+     "bedroom",
+     "hallway",
+     "kitchen",
+     "living room",
+     "study"
+    ],
+    "rooms_cut": [
+     "bedroom"
+    ],
+    "climbs": [],
+    "climbable": [],
+    "blocked_other_s": 0.0,
+    "nav_posts": 12,
+    "truncated": false,
+    "sim_s": 366.3
+   }
+  },
+  {
+   "m1": {
+    "house": "scaled_house",
+    "seed": 9,
+    "start": [
+     19.5,
+     7.5,
+     90
+    ],
+    "keep": true,
+    "load": false,
+    "climb": null,
+    "noise_m": 0.0,
+    "free_m2": 23.76,
+    "rooms": 3,
+    "goals_sent": 11,
+    "goals_reached": 4,
+    "episodes": [
+     [
+      26.78,
+      0.05,
+      [
+       21,
+       4
+      ],
+      false,
+      6.153,
+      1.452
+     ],
+     [
+      27.78,
+      1.7,
+      [
+       21,
+       4
+      ],
+      false,
+      6.219,
+      1.329
+     ],
+     [
+      49.75,
+      0.05,
+      [
+       14,
+       10
+      ],
+      false,
+      4.398,
+      2.835
+     ],
+     [
+      57.2,
+      1.9,
+      [
+       14,
+       10
+      ],
+      false,
+      4.644,
+      3.17
+     ],
+     [
+      65.88,
+      0.05,
+      [
+       13,
+       8
+      ],
+      false,
+      4.368,
+      2.541
+     ],
+     [
+      88.63,
+      1.85,
+      [
+       5,
+       2
+      ],
+      false,
+      1.943,
+      0.757
+     ],
+     [
+      109.45,
+      2.0,
+      [
+       13,
+       8
+      ],
+      false,
+      3.828,
+      2.256
+     ]
+    ],
+    "episode_s": 7.6,
+    "hold_s": 6.6,
+    "returns": 3,
+    "marked_returns": 0,
+    "held_events": 4,
+    "held_saved": 4,
+    "held_zones_dropped": 0,
+    "saved_after": [
+     {
+      "id": "z3c460cb10443",
+      "x0": 6.116,
+      "y0": 0.838,
+      "x1": 6.658,
+      "y1": 1.38,
+      "kind": "area",
+      "set_at": 1796252975.146,
+      "by": "robot"
+     },
+     {
+      "id": "zc750e171a14d",
+      "x0": 4.097,
+      "y0": 2.896,
+      "x1": 4.639,
+      "y1": 3.438,
+      "kind": "area",
+      "set_at": 1796252976.36,
+      "by": "robot"
+     },
+     {
+      "id": "za0fa9fd456a8",
+      "x0": 1.396,
+      "y0": 0.483,
+      "x1": 1.938,
+      "y1": 1.025,
+      "kind": "area",
+      "set_at": 1796252977.604,
+      "by": "robot"
+     },
+     {
+      "id": "zd985da34b2c0",
+      "x0": 3.517,
+      "y0": 2.263,
+      "x1": 4.059,
+      "y1": 2.805,
+      "kind": "area",
+      "set_at": 1796252978.454,
+      "by": "robot"
+     }
+    ],
+    "loaded": 0,
+    "in_saved_episodes": 0,
+    "saved_board_hold_s": 0,
+    "rooms_truth": [
+     "bedroom",
+     "hallway",
+     "kitchen",
+     "living room",
+     "study"
+    ],
+    "rooms_cut": [],
+    "climbs": [],
+    "climbable": [],
+    "blocked_other_s": 0.0,
+    "nav_posts": 13,
+    "truncated": false,
+    "sim_s": 270.1
+   },
+   "with": {
+    "house": "scaled_house",
+    "seed": 9,
+    "start": [
+     9.5,
+     4.5,
+     0
+    ],
+    "keep": true,
+    "load": true,
+    "climb": null,
+    "noise_m": 0.0,
+    "free_m2": 18.99,
+    "rooms": 3,
+    "goals_sent": 14,
+    "goals_reached": 3,
+    "episodes": [
+     [
+      51.58,
+      0.05,
+      [
+       21,
+       4
+      ],
+      false,
+      6.443,
+      1.668
+     ],
+     [
+      75.03,
+      0.1,
+      [
+       21,
+       4
+      ],
+      false,
+      6.56,
+      1.657
+     ],
+     [
+      76.4,
+      0.1,
+      [
+       21,
+       4
+      ],
+      true,
+      6.544,
+      1.65
+     ]
+    ],
+    "episode_s": 0.25,
+    "hold_s": 0.25,
+    "returns": 2,
+    "marked_returns": 1,
+    "held_events": 2,
+    "held_saved": 2,
+    "held_zones_dropped": 0,
+    "saved_after": [
+     {
+      "id": "z3c460cb10443",
+      "x0": 6.116,
+      "y0": 0.838,
+      "x1": 6.658,
+      "y1": 1.38,
+      "kind": "area",
+      "set_at": 1796252975.146,
+      "by": "robot"
+     },
+     {
+      "id": "zc750e171a14d",
+      "x0": 4.097,
+      "y0": 2.896,
+      "x1": 4.639,
+      "y1": 3.438,
+      "kind": "area",
+      "set_at": 1796252976.36,
+      "by": "robot"
+     },
+     {
+      "id": "za0fa9fd456a8",
+      "x0": 1.396,
+      "y0": 0.483,
+      "x1": 1.938,
+      "y1": 1.025,
+      "kind": "area",
+      "set_at": 1796252977.604,
+      "by": "robot"
+     },
+     {
+      "id": "zd985da34b2c0",
+      "x0": 3.517,
+      "y0": 2.263,
+      "x1": 4.059,
+      "y1": 2.805,
+      "kind": "area",
+      "set_at": 1796252978.454,
+      "by": "robot"
+     },
+     {
+      "id": "zac39b4b6d950",
+      "x0": 6.388,
+      "y0": 1.127,
+      "x1": 6.93,
+      "y1": 1.669,
+      "kind": "area",
+      "set_at": 1796252994.825,
+      "by": "robot"
+     },
+     {
+      "id": "z8cb3b6b7ac74",
+      "x0": 6.014,
+      "y0": 1.281,
+      "x1": 6.556,
+      "y1": 1.823,
+      "kind": "area",
+      "set_at": 1796252994.918,
+      "by": "robot"
+     }
+    ],
+    "loaded": 4,
+    "in_saved_episodes": 0,
+    "saved_board_hold_s": 0.25,
+    "rooms_truth": [
+     "bedroom",
+     "hallway",
+     "kitchen",
+     "living room",
+     "study"
+    ],
+    "rooms_cut": [
+     "bedroom",
+     "study"
+    ],
+    "climbs": [],
+    "climbable": [],
+    "blocked_other_s": 0.0,
+    "nav_posts": 5,
+    "truncated": false,
+    "sim_s": 154.0
+   },
+   "without": {
+    "house": "scaled_house",
+    "seed": 9,
+    "start": [
+     9.5,
+     4.5,
+     0
+    ],
+    "keep": true,
+    "load": false,
+    "climb": null,
+    "noise_m": 0.0,
+    "free_m2": 20.34,
+    "rooms": 3,
+    "goals_sent": 17,
+    "goals_reached": 3,
+    "episodes": [
+     [
+      12.8,
+      1.65,
+      [
+       13,
+       8
+      ],
+      false,
+      4.045,
+      2.254
+     ],
+     [
+      58.33,
+      1.55,
+      [
+       21,
+       4
+      ],
+      false,
+      6.154,
+      1.436
+     ],
+     [
+      230.88,
+      0.05,
+      [
+       6,
+       4
+      ],
+      false,
+      2.265,
+      1.301
+     ],
+     [
+      234.61,
+      1.45,
+      [
+       6,
+       4
+      ],
+      false,
+      2.034,
+      1.126
+     ],
+     [
+      237.06,
+      0.1,
+      [
+       5,
+       2
+      ],
+      false,
+      1.898,
+      0.979
+     ]
+    ],
+    "episode_s": 4.8,
+    "hold_s": 4.0,
+    "returns": 1,
+    "marked_returns": 0,
+    "held_events": 4,
+    "held_saved": 0,
+    "held_zones_dropped": 0,
+    "saved_after": [],
+    "loaded": 0,
+    "in_saved_episodes": 3,
+    "saved_board_hold_s": 3.3,
+    "rooms_truth": [
+     "bedroom",
+     "hallway",
+     "kitchen",
+     "living room",
+     "study"
+    ],
+    "rooms_cut": [
+     "bedroom",
+     "study"
+    ],
+    "climbs": [],
+    "climbable": [],
+    "blocked_other_s": 0.0,
+    "nav_posts": 16,
+    "truncated": false,
+    "sim_s": 341.3
+   }
+  },
+  {
+   "m1": {
+    "house": "scaled_house",
+    "seed": 10,
+    "start": [
+     9.5,
+     4.5,
+     0
+    ],
+    "keep": true,
+    "load": false,
+    "climb": null,
+    "noise_m": 0.0,
+    "free_m2": 23.85,
+    "rooms": 5,
+    "goals_sent": 9,
+    "goals_reached": 4,
+    "episodes": [
+     [
+      6.9,
+      0.05,
+      [
+       13,
+       4
+      ],
+      false,
+      3.734,
+      1.389
+     ],
+     [
+      9.3,
+      1.8,
+      [
+       13,
+       6
+      ],
+      false,
+      3.964,
+      1.654
+     ],
+     [
+      124.88,
+      1.9,
+      [
+       20,
+       10
+      ],
+      false,
+      5.852,
+      3.144
+     ],
+     [
+      147.06,
+      1.95,
+      [
+       13,
+       4
+      ],
+      true,
+      4.282,
+      1.331
+     ]
+    ],
+    "episode_s": 5.7,
+    "hold_s": 4.9,
+    "returns": 1,
+    "marked_returns": 1,
+    "held_events": 4,
+    "held_saved": 4,
+    "held_zones_dropped": 0,
+    "saved_after": [
+     {
+      "id": "z3e0f27662d94",
+      "x0": 3.747,
+      "y0": 1.655,
+      "x1": 4.289,
+      "y1": 2.197,
+      "kind": "area",
+      "set_at": 1796252985.312,
+      "by": "robot"
+     },
+     {
+      "id": "zdaf69d227097",
+      "x0": 3.649,
+      "y0": 1.096,
+      "x1": 4.191,
+      "y1": 1.638,
+      "kind": "area",
+      "set_at": 1796252985.323,
+      "by": "robot"
+     },
+     {
+      "id": "zb0739eb79f40",
+      "x0": 5.857,
+      "y0": 2.876,
+      "x1": 6.399,
+      "y1": 3.418,
+      "kind": "area",
+      "set_at": 1796252989.336,
+      "by": "robot"
+     },
+     {
+      "id": "zbf95b51dfdc9",
+      "x0": 3.84,
+      "y0": 0.842,
+      "x1": 4.382,
+      "y1": 1.384,
+      "kind": "area",
+      "set_at": 1796252990.168,
+      "by": "robot"
+     }
+    ],
+    "loaded": 0,
+    "in_saved_episodes": 0,
+    "saved_board_hold_s": 0,
+    "rooms_truth": [
+     "bedroom",
+     "hallway",
+     "kitchen",
+     "living room",
+     "study"
+    ],
+    "rooms_cut": [],
+    "climbs": [],
+    "climbable": [],
+    "blocked_other_s": 0.0,
+    "nav_posts": 14,
+    "truncated": false,
+    "sim_s": 224.6
+   },
+   "with": {
+    "house": "scaled_house",
+    "seed": 10,
+    "start": [
+     7.5,
+     2.5,
+     270
+    ],
+    "keep": true,
+    "load": true,
+    "climb": null,
+    "noise_m": 0.0,
+    "free_m2": 15.93,
+    "rooms": 1,
+    "goals_sent": 32,
+    "goals_reached": 4,
+    "episodes": [],
+    "episode_s": 0,
+    "hold_s": 0,
+    "returns": 0,
+    "marked_returns": 0,
+    "held_events": 0,
+    "held_saved": 0,
+    "held_zones_dropped": 0,
+    "saved_after": [
+     {
+      "id": "z3e0f27662d94",
+      "x0": 3.747,
+      "y0": 1.655,
+      "x1": 4.289,
+      "y1": 2.197,
+      "kind": "area",
+      "set_at": 1796252985.312,
+      "by": "robot"
+     },
+     {
+      "id": "zdaf69d227097",
+      "x0": 3.649,
+      "y0": 1.096,
+      "x1": 4.191,
+      "y1": 1.638,
+      "kind": "area",
+      "set_at": 1796252985.323,
+      "by": "robot"
+     },
+     {
+      "id": "zb0739eb79f40",
+      "x0": 5.857,
+      "y0": 2.876,
+      "x1": 6.399,
+      "y1": 3.418,
+      "kind": "area",
+      "set_at": 1796252989.336,
+      "by": "robot"
+     },
+     {
+      "id": "zbf95b51dfdc9",
+      "x0": 3.84,
+      "y0": 0.842,
+      "x1": 4.382,
+      "y1": 1.384,
+      "kind": "area",
+      "set_at": 1796252990.168,
+      "by": "robot"
+     }
+    ],
+    "loaded": 4,
+    "in_saved_episodes": 0,
+    "saved_board_hold_s": 0,
+    "rooms_truth": [
+     "bedroom",
+     "hallway",
+     "kitchen",
+     "living room",
+     "study"
+    ],
+    "rooms_cut": [
+     "bedroom",
+     "hallway",
+     "kitchen",
+     "study"
+    ],
+    "climbs": [],
+    "climbable": [],
+    "blocked_other_s": 0.0,
+    "nav_posts": 0,
+    "truncated": false,
+    "sim_s": 123.4
+   },
+   "without": {
+    "house": "scaled_house",
+    "seed": 10,
+    "start": [
+     7.5,
+     2.5,
+     270
+    ],
+    "keep": true,
+    "load": false,
+    "climb": null,
+    "noise_m": 0.0,
+    "free_m2": 23.85,
+    "rooms": 5,
+    "goals_sent": 9,
+    "goals_reached": 8,
+    "episodes": [
+     [
+      32.2,
+      0.05,
+      [
+       13,
+       4
+      ],
+      false,
+      3.735,
+      1.302
+     ],
+     [
+      39.85,
+      0.05,
+      [
+       13,
+       4
+      ],
+      false,
+      4.113,
+      1.034
+     ]
+    ],
+    "episode_s": 0.1,
+    "hold_s": 0.1,
+    "returns": 1,
+    "marked_returns": 0,
+    "held_events": 0,
+    "held_saved": 0,
+    "held_zones_dropped": 0,
+    "saved_after": [],
+    "loaded": 0,
+    "in_saved_episodes": 2,
+    "saved_board_hold_s": 0.1,
+    "rooms_truth": [
+     "bedroom",
+     "hallway",
+     "kitchen",
+     "living room",
+     "study"
+    ],
+    "rooms_cut": [
+     "bedroom",
+     "hallway",
+     "kitchen",
+     "study"
+    ],
+    "climbs": [],
+    "climbable": [],
+    "blocked_other_s": 0.0,
+    "nav_posts": 0,
+    "truncated": false,
+    "sim_s": 144.0
+   }
+  },
+  {
+   "m1": {
+    "house": "scaled_house",
+    "seed": 11,
+    "start": [
+     7.5,
+     2.5,
+     270
+    ],
+    "keep": true,
+    "load": false,
+    "climb": null,
+    "noise_m": 0.0,
+    "free_m2": 23.85,
+    "rooms": 5,
+    "goals_sent": 11,
+    "goals_reached": 4,
+    "episodes": [
+     [
+      47.6,
+      1.7,
+      [
+       18,
+       4
+      ],
+      false,
+      5.25,
+      1.338
+     ],
+     [
+      63.33,
+      0.05,
+      [
+       14,
+       10
+      ],
+      false,
+      4.407,
+      2.836
+     ],
+     [
+      78.58,
+      1.75,
+      [
+       14,
+       10
+      ],
+      false,
+      4.65,
+      3.163
+     ],
+     [
+      103.26,
+      0.05,
+      [
+       7,
+       11
+      ],
+      false,
+      2.356,
+      3.153
+     ],
+     [
+      104.01,
+      1.35,
+      [
+       7,
+       11
+      ],
+      false,
+      2.233,
+      3.219
+     ]
+    ],
+    "episode_s": 4.9,
+    "hold_s": 4.15,
+    "returns": 2,
+    "marked_returns": 0,
+    "held_events": 3,
+    "held_saved": 3,
+    "held_zones_dropped": 0,
+    "saved_after": [
+     {
+      "id": "z740c22b0e5c6",
+      "x0": 5.256,
+      "y0": 1.073,
+      "x1": 5.798,
+      "y1": 1.615,
+      "kind": "area",
+      "set_at": 1796253009.152,
+      "by": "robot"
+     },
+     {
+      "id": "z263e84f9ef8e",
+      "x0": 4.102,
+      "y0": 2.886,
+      "x1": 4.644,
+      "y1": 3.428,
+      "kind": "area",
+      "set_at": 1796253010.324,
+      "by": "robot"
+     },
+     {
+      "id": "z6604a1314054",
+      "x0": 1.735,
+      "y0": 3.105,
+      "x1": 2.277,
+      "y1": 3.647,
+      "kind": "area",
+      "set_at": 1796253011.32,
+      "by": "robot"
+     }
+    ],
+    "loaded": 0,
+    "in_saved_episodes": 0,
+    "saved_board_hold_s": 0,
+    "rooms_truth": [
+     "bedroom",
+     "hallway",
+     "kitchen",
+     "living room",
+     "study"
+    ],
+    "rooms_cut": [],
+    "climbs": [],
+    "climbable": [],
+    "blocked_other_s": 0.0,
+    "nav_posts": 9,
+    "truncated": false,
+    "sim_s": 215.0
+   },
+   "with": {
+    "house": "scaled_house",
+    "seed": 11,
+    "start": [
+     24.5,
+     6.5,
+     0
+    ],
+    "keep": true,
+    "load": true,
+    "climb": null,
+    "noise_m": 0.0,
+    "free_m2": 9.36,
+    "rooms": 1,
+    "goals_sent": 19,
+    "goals_reached": 1,
+    "episodes": [
+     [
+      72.1,
+      1.5,
+      [
+       21,
+       5
+      ],
+      false,
+      6.424,
+      1.883
+     ]
+    ],
+    "episode_s": 1.5,
+    "hold_s": 1.25,
+    "returns": 0,
+    "marked_returns": 0,
+    "held_events": 1,
+    "held_saved": 1,
+    "held_zones_dropped": 0,
+    "saved_after": [
+     {
+      "id": "z740c22b0e5c6",
+      "x0": 5.256,
+      "y0": 1.073,
+      "x1": 5.798,
+      "y1": 1.615,
+      "kind": "area",
+      "set_at": 1796253009.152,
+      "by": "robot"
+     },
+     {
+      "id": "z263e84f9ef8e",
+      "x0": 4.102,
+      "y0": 2.886,
+      "x1": 4.644,
+      "y1": 3.428,
+      "kind": "area",
+      "set_at": 1796253010.324,
+      "by": "robot"
+     },
+     {
+      "id": "z6604a1314054",
+      "x0": 1.735,
+      "y0": 3.105,
+      "x1": 2.277,
+      "y1": 3.647,
+      "kind": "area",
+      "set_at": 1796253011.32,
+      "by": "robot"
+     },
+     {
+      "id": "zc7de3013b47f",
+      "x0": 5.932,
+      "y0": 1.445,
+      "x1": 6.474,
+      "y1": 1.987,
+      "kind": "area",
+      "set_at": 1796253018.595,
+      "by": "robot"
+     }
+    ],
+    "loaded": 3,
+    "in_saved_episodes": 0,
+    "saved_board_hold_s": 0,
+    "rooms_truth": [
+     "bedroom",
+     "hallway",
+     "kitchen",
+     "living room",
+     "study"
+    ],
+    "rooms_cut": [
+     "bedroom",
+     "hallway",
+     "living room",
+     "study"
+    ],
+    "climbs": [],
+    "climbable": [],
+    "blocked_other_s": 0.0,
+    "nav_posts": 4,
+    "truncated": false,
+    "sim_s": 145.8
+   },
+   "without": {
+    "house": "scaled_house",
+    "seed": 11,
+    "start": [
+     24.5,
+     6.5,
+     0
+    ],
+    "keep": true,
+    "load": false,
+    "climb": null,
+    "noise_m": 0.0,
+    "free_m2": 14.04,
+    "rooms": 1,
+    "goals_sent": 28,
+    "goals_reached": 1,
+    "episodes": [
+     [
+      190.19,
+      1.3,
+      [
+       18,
+       4
+      ],
+      false,
+      5.847,
+      1.35
+     ],
+     [
+      193.42,
+      1.55,
+      [
+       21,
+       5
+      ],
+      false,
+      6.189,
+      1.427
+     ]
+    ],
+    "episode_s": 2.85,
+    "hold_s": 2.35,
+    "returns": 0,
+    "marked_returns": 0,
+    "held_events": 2,
+    "held_saved": 0,
+    "held_zones_dropped": 0,
+    "saved_after": [],
+    "loaded": 0,
+    "in_saved_episodes": 1,
+    "saved_board_hold_s": 1.3,
+    "rooms_truth": [
+     "bedroom",
+     "hallway",
+     "kitchen",
+     "living room",
+     "study"
+    ],
+    "rooms_cut": [
+     "bedroom",
+     "hallway",
+     "living room",
+     "study"
+    ],
+    "climbs": [],
+    "climbable": [],
+    "blocked_other_s": 0.0,
+    "nav_posts": 17,
+    "truncated": false,
+    "sim_s": 601.8
+   }
+  },
+  {
+   "m1": {
+    "house": "home_first_floor",
+    "seed": 0,
+    "start": [
+     8.5,
+     9.5,
+     90
+    ],
+    "keep": true,
+    "load": false,
+    "climb": null,
+    "noise_m": 0.0,
+    "free_m2": 93.51,
+    "rooms": 8,
+    "goals_sent": 49,
+    "goals_reached": 19,
+    "episodes": [
+     [
+      25.1,
+      1.9,
+      [
+       7,
+       13
+      ],
+      false,
+      2.326,
+      3.755
+     ],
+     [
+      327.54,
+      1.8,
+      [
+       15,
+       35
+      ],
+      false,
+      4.351,
+      10.652
+     ],
+     [
+      342.17,
+      1.9,
+      [
+       16,
+       33
+      ],
+      false,
+      4.963,
+      9.832
+     ]
+    ],
+    "episode_s": 5.6,
+    "hold_s": 4.85,
+    "returns": 0,
+    "marked_returns": 0,
+    "held_events": 3,
+    "held_saved": 3,
+    "held_zones_dropped": 0,
+    "saved_after": [
+     {
+      "id": "z533d1b194027",
+      "x0": 2.012,
+      "y0": 3.757,
+      "x1": 2.554,
+      "y1": 4.299,
+      "kind": "area",
+      "set_at": 1796253018.737,
+      "by": "robot"
+     },
+     {
+      "id": "z2ce418fd453a",
+      "x0": 4.357,
+      "y0": 10.38,
+      "x1": 4.899,
+      "y1": 10.922,
+      "kind": "area",
+      "set_at": 1796253032.579,
+      "by": "robot"
+     },
+     {
+      "id": "z6975977a22b4",
+      "x0": 4.917,
+      "y0": 9.721,
+      "x1": 5.459,
+      "y1": 10.263,
+      "kind": "area",
+      "set_at": 1796253033.525,
+      "by": "robot"
+     }
+    ],
+    "loaded": 0,
+    "in_saved_episodes": 0,
+    "saved_board_hold_s": 0,
+    "rooms_truth": [
+     "breakfast",
+     "den",
+     "dining room",
+     "family room",
+     "foyer",
+     "garage",
+     "garage hall",
+     "half bath",
+     "hall",
+     "kitchen",
+     "laundry",
+     "living room",
+     "pantry"
+    ],
+    "rooms_cut": [],
+    "climbs": [],
+    "climbable": [],
+    "blocked_other_s": 0.0,
+    "nav_posts": 33,
+    "truncated": false,
+    "sim_s": 902.2
+   },
+   "with": {
+    "house": "home_first_floor",
+    "seed": 0,
+    "start": [
+     30.5,
+     9.5,
+     180
+    ],
+    "keep": true,
+    "load": true,
+    "climb": null,
+    "noise_m": 0.0,
+    "free_m2": 113.04,
+    "rooms": 9,
+    "goals_sent": 43,
+    "goals_reached": 12,
+    "episodes": [
+     [
+      3.85,
+      2.15,
+      [
+       28,
+       8
+      ],
+      false,
+      8.811,
+      2.788
+     ],
+     [
+      289.55,
+      1.35,
+      [
+       36,
+       28
+      ],
+      false,
+      11.243,
+      8.553
+     ]
+    ],
+    "episode_s": 3.5,
+    "hold_s": 3.0,
+    "returns": 0,
+    "marked_returns": 0,
+    "held_events": 2,
+    "held_saved": 2,
+    "held_zones_dropped": 0,
+    "saved_after": [
+     {
+      "id": "z533d1b194027",
+      "x0": 2.012,
+      "y0": 3.757,
+      "x1": 2.554,
+      "y1": 4.299,
+      "kind": "area",
+      "set_at": 1796253018.737,
+      "by": "robot"
+     },
+     {
+      "id": "z2ce418fd453a",
+      "x0": 4.357,
+      "y0": 10.38,
+      "x1": 4.899,
+      "y1": 10.922,
+      "kind": "area",
+      "set_at": 1796253032.579,
+      "by": "robot"
+     },
+     {
+      "id": "z6975977a22b4",
+      "x0": 4.917,
+      "y0": 9.721,
+      "x1": 5.459,
+      "y1": 10.263,
+      "kind": "area",
+      "set_at": 1796253033.525,
+      "by": "robot"
+     },
+     {
+      "id": "z251de49b4f12",
+      "x0": 8.333,
+      "y0": 2.333,
+      "x1": 8.875,
+      "y1": 2.875,
+      "kind": "area",
+      "set_at": 1796253063.3,
+      "by": "robot"
+     },
+     {
+      "id": "ze786d26ffc46",
+      "x0": 10.695,
+      "y0": 8.28,
+      "x1": 11.237,
+      "y1": 8.822,
+      "kind": "area",
+      "set_at": 1796253077.45,
+      "by": "robot"
+     }
+    ],
+    "loaded": 3,
+    "in_saved_episodes": 0,
+    "saved_board_hold_s": 0,
+    "rooms_truth": [
+     "breakfast",
+     "den",
+     "dining room",
+     "family room",
+     "foyer",
+     "garage",
+     "garage hall",
+     "half bath",
+     "hall",
+     "kitchen",
+     "laundry",
+     "living room",
+     "pantry"
+    ],
+    "rooms_cut": [],
+    "climbs": [],
+    "climbable": [],
+    "blocked_other_s": 0.0,
+    "nav_posts": 34,
+    "truncated": false,
+    "sim_s": 902.1
+   },
+   "without": {
+    "house": "home_first_floor",
+    "seed": 0,
+    "start": [
+     30.5,
+     9.5,
+     180
+    ],
+    "keep": true,
+    "load": false,
+    "climb": null,
+    "noise_m": 0.0,
+    "free_m2": 118.71,
+    "rooms": 9,
+    "goals_sent": 42,
+    "goals_reached": 17,
+    "episodes": [
+     [
+      3.85,
+      2.15,
+      [
+       28,
+       8
+      ],
+      false,
+      8.811,
+      2.788
+     ],
+     [
+      289.55,
+      1.35,
+      [
+       36,
+       28
+      ],
+      false,
+      11.243,
+      8.553
+     ],
+     [
+      657.75,
+      1.3,
+      [
+       15,
+       35
+      ],
+      false,
+      4.944,
+      10.727
+     ],
+     [
+      739.12,
+      0.05,
+      [
+       16,
+       33
+      ],
+      false,
+      5.268,
+      10.051
+     ],
+     [
+      893.9,
+      1.8,
+      [
+       7,
+       13
+      ],
+      false,
+      1.981,
+      4.264
+     ]
+    ],
+    "episode_s": 6.65,
+    "hold_s": 5.65,
+    "returns": 0,
+    "marked_returns": 0,
+    "held_events": 4,
+    "held_saved": 0,
+    "held_zones_dropped": 0,
+    "saved_after": [],
+    "loaded": 0,
+    "in_saved_episodes": 3,
+    "saved_board_hold_s": 3.15,
+    "rooms_truth": [
+     "breakfast",
+     "den",
+     "dining room",
+     "family room",
+     "foyer",
+     "garage",
+     "garage hall",
+     "half bath",
+     "hall",
+     "kitchen",
+     "laundry",
+     "living room",
+     "pantry"
+    ],
+    "rooms_cut": [],
+    "climbs": [],
+    "climbable": [],
+    "blocked_other_s": 0.0,
+    "nav_posts": 37,
+    "truncated": false,
+    "sim_s": 901.7
+   }
+  },
+  {
+   "m1": {
+    "house": "home_first_floor",
+    "seed": 1,
+    "start": [
+     30.5,
+     9.5,
+     180
+    ],
+    "keep": true,
+    "load": false,
+    "climb": null,
+    "noise_m": 0.0,
+    "free_m2": 92.52,
+    "rooms": 8,
+    "goals_sent": 46,
+    "goals_reached": 25,
+    "episodes": [
+     [
+      321.78,
+      1.4,
+      [
+       5,
+       36
+      ],
+      false,
+      1.696,
+      11.24
+     ]
+    ],
+    "episode_s": 1.4,
+    "hold_s": 1.15,
+    "returns": 0,
+    "marked_returns": 0,
+    "held_events": 1,
+    "held_saved": 1,
+    "held_zones_dropped": 0,
+    "saved_after": [
+     {
+      "id": "z0222ed4f2b4b",
+      "x0": 1.399,
+      "y0": 10.694,
+      "x1": 1.941,
+      "y1": 11.236,
+      "kind": "area",
+      "set_at": 1796253060.616,
+      "by": "robot"
+     }
+    ],
+    "loaded": 0,
+    "in_saved_episodes": 0,
+    "saved_board_hold_s": 0,
+    "rooms_truth": [
+     "breakfast",
+     "den",
+     "dining room",
+     "family room",
+     "foyer",
+     "garage",
+     "garage hall",
+     "half bath",
+     "hall",
+     "kitchen",
+     "laundry",
+     "living room",
+     "pantry"
+    ],
+    "rooms_cut": [],
+    "climbs": [],
+    "climbable": [],
+    "blocked_other_s": 0.0,
+    "nav_posts": 20,
+    "truncated": false,
+    "sim_s": 901.6
+   },
+   "with": {
+    "house": "home_first_floor",
+    "seed": 1,
+    "start": [
+     9.5,
+     35.5,
+     270
+    ],
+    "keep": true,
+    "load": true,
+    "climb": null,
+    "noise_m": 0.0,
+    "free_m2": 116.91,
+    "rooms": 10,
+    "goals_sent": 49,
+    "goals_reached": 29,
+    "episodes": [
+     [
+      541.49,
+      0.05,
+      [
+       40,
+       11
+      ],
+      false,
+      11.853,
+      3.551
+     ],
+     [
+      542.49,
+      2.05,
+      [
+       40,
+       11
+      ],
+      false,
+      11.919,
+      3.428
+     ],
+     [
+      841.0,
+      1.0,
+      [
+       43,
+       31
+      ],
+      false,
+      13.05,
+      9.741
+     ]
+    ],
+    "episode_s": 3.1,
+    "hold_s": 2.85,
+    "returns": 1,
+    "marked_returns": 0,
+    "held_events": 2,
+    "held_saved": 2,
+    "held_zones_dropped": 0,
+    "saved_after": [
+     {
+      "id": "z0222ed4f2b4b",
+      "x0": 1.399,
+      "y0": 10.694,
+      "x1": 1.941,
+      "y1": 11.236,
+      "kind": "area",
+      "set_at": 1796253060.616,
+      "by": "robot"
+     },
+     {
+      "id": "zb85d6d864dd9",
+      "x0": 11.821,
+      "y0": 2.941,
+      "x1": 12.363,
+      "y1": 3.483,
+      "kind": "area",
+      "set_at": 1796253114.798,
+      "by": "robot"
+     },
+     {
+      "id": "z3f43c9a66342",
+      "x0": 12.779,
+      "y0": 9.194,
+      "x1": 13.321,
+      "y1": 9.736,
+      "kind": "area",
+      "set_at": 1796253127.658,
+      "by": "robot"
+     }
+    ],
+    "loaded": 1,
+    "in_saved_episodes": 0,
+    "saved_board_hold_s": 0,
+    "rooms_truth": [
+     "breakfast",
+     "den",
+     "dining room",
+     "family room",
+     "foyer",
+     "garage",
+     "garage hall",
+     "half bath",
+     "hall",
+     "kitchen",
+     "laundry",
+     "living room",
+     "pantry"
+    ],
+    "rooms_cut": [],
+    "climbs": [],
+    "climbable": [],
+    "blocked_other_s": 0.0,
+    "nav_posts": 14,
+    "truncated": false,
+    "sim_s": 901.8
+   },
+   "without": {
+    "house": "home_first_floor",
+    "seed": 1,
+    "start": [
+     9.5,
+     35.5,
+     270
+    ],
+    "keep": true,
+    "load": false,
+    "climb": null,
+    "noise_m": 0.0,
+    "free_m2": 87.48,
+    "rooms": 6,
+    "goals_sent": 46,
+    "goals_reached": 24,
+    "episodes": [
+     [
+      114.38,
+      1.65,
+      [
+       5,
+       36
+      ],
+      false,
+      1.65,
+      10.654
+     ]
+    ],
+    "episode_s": 1.65,
+    "hold_s": 1.4,
+    "returns": 0,
+    "marked_returns": 0,
+    "held_events": 1,
+    "held_saved": 0,
+    "held_zones_dropped": 0,
+    "saved_after": [],
+    "loaded": 0,
+    "in_saved_episodes": 1,
+    "saved_board_hold_s": 1.65,
+    "rooms_truth": [
+     "breakfast",
+     "den",
+     "dining room",
+     "family room",
+     "foyer",
+     "garage",
+     "garage hall",
+     "half bath",
+     "hall",
+     "kitchen",
+     "laundry",
+     "living room",
+     "pantry"
+    ],
+    "rooms_cut": [],
+    "climbs": [],
+    "climbable": [],
+    "blocked_other_s": 0.0,
+    "nav_posts": 22,
+    "truncated": false,
+    "sim_s": 900.9
+   }
+  },
+  {
+   "m1": {
+    "house": "home_first_floor",
+    "seed": 2,
+    "start": [
+     9.5,
+     35.5,
+     270
+    ],
+    "keep": true,
+    "load": false,
+    "climb": null,
+    "noise_m": 0.0,
+    "free_m2": 110.16,
+    "rooms": 10,
+    "goals_sent": 43,
+    "goals_reached": 20,
+    "episodes": [],
+    "episode_s": 0,
+    "hold_s": 0,
+    "returns": 0,
+    "marked_returns": 0,
+    "held_events": 0,
+    "held_saved": 0,
+    "held_zones_dropped": 0,
+    "saved_after": [],
+    "loaded": 0,
+    "in_saved_episodes": 0,
+    "saved_board_hold_s": 0,
+    "rooms_truth": [
+     "breakfast",
+     "den",
+     "dining room",
+     "family room",
+     "foyer",
+     "garage",
+     "garage hall",
+     "half bath",
+     "hall",
+     "kitchen",
+     "laundry",
+     "living room",
+     "pantry"
+    ],
+    "rooms_cut": [],
+    "climbs": [],
+    "climbable": [],
+    "blocked_other_s": 0.0,
+    "nav_posts": 0,
+    "truncated": false,
+    "sim_s": 901.2
+   },
+   "with": {
+    "house": "home_first_floor",
+    "seed": 2,
+    "start": [
+     7.5,
+     35.5,
+     90
+    ],
+    "keep": true,
+    "load": true,
+    "climb": null,
+    "noise_m": 0.0,
+    "free_m2": 117.36,
+    "rooms": 10,
+    "goals_sent": 47,
+    "goals_reached": 29,
+    "episodes": [],
+    "episode_s": 0,
+    "hold_s": 0,
+    "returns": 0,
+    "marked_returns": 0,
+    "held_events": 0,
+    "held_saved": 0,
+    "held_zones_dropped": 0,
+    "saved_after": [],
+    "loaded": 0,
+    "in_saved_episodes": 0,
+    "saved_board_hold_s": 0,
+    "rooms_truth": [
+     "breakfast",
+     "den",
+     "dining room",
+     "family room",
+     "foyer",
+     "garage",
+     "garage hall",
+     "half bath",
+     "hall",
+     "kitchen",
+     "laundry",
+     "living room",
+     "pantry"
+    ],
+    "rooms_cut": [],
+    "climbs": [],
+    "climbable": [],
+    "blocked_other_s": 0.0,
+    "nav_posts": 0,
+    "truncated": false,
+    "sim_s": 901.4
+   },
+   "without": {
+    "house": "home_first_floor",
+    "seed": 2,
+    "start": [
+     7.5,
+     35.5,
+     90
+    ],
+    "keep": true,
+    "load": false,
+    "climb": null,
+    "noise_m": 0.0,
+    "free_m2": 117.36,
+    "rooms": 10,
+    "goals_sent": 47,
+    "goals_reached": 29,
+    "episodes": [],
+    "episode_s": 0,
+    "hold_s": 0,
+    "returns": 0,
+    "marked_returns": 0,
+    "held_events": 0,
+    "held_saved": 0,
+    "held_zones_dropped": 0,
+    "saved_after": [],
+    "loaded": 0,
+    "in_saved_episodes": 0,
+    "saved_board_hold_s": 0,
+    "rooms_truth": [
+     "breakfast",
+     "den",
+     "dining room",
+     "family room",
+     "foyer",
+     "garage",
+     "garage hall",
+     "half bath",
+     "hall",
+     "kitchen",
+     "laundry",
+     "living room",
+     "pantry"
+    ],
+    "rooms_cut": [],
+    "climbs": [],
+    "climbable": [],
+    "blocked_other_s": 0.0,
+    "nav_posts": 0,
+    "truncated": false,
+    "sim_s": 901.4
+   }
+  },
+  {
+   "m1": {
+    "house": "home_first_floor",
+    "seed": 3,
+    "start": [
+     7.5,
+     35.5,
+     90
+    ],
+    "keep": true,
+    "load": false,
+    "climb": null,
+    "noise_m": 0.0,
+    "free_m2": 118.53,
+    "rooms": 10,
+    "goals_sent": 47,
+    "goals_reached": 28,
+    "episodes": [
+     [
+      599.12,
+      1.65,
+      [
+       37,
+       17
+      ],
+      false,
+      10.956,
+      5.147
+     ],
+     [
+      603.03,
+      0.05,
+      [
+       37,
+       17
+      ],
+      true,
+      10.932,
+      5.279
+     ]
+    ],
+    "episode_s": 1.7,
+    "hold_s": 1.45,
+    "returns": 1,
+    "marked_returns": 1,
+    "held_events": 1,
+    "held_saved": 1,
+    "held_zones_dropped": 0,
+    "saved_after": [
+     {
+      "id": "zf49b70f52f6a",
+      "x0": 10.958,
+      "y0": 4.919,
+      "x1": 11.5,
+      "y1": 5.461,
+      "kind": "area",
+      "set_at": 1796253202.252,
+      "by": "robot"
+     }
+    ],
+    "loaded": 0,
+    "in_saved_episodes": 0,
+    "saved_board_hold_s": 0,
+    "rooms_truth": [
+     "breakfast",
+     "den",
+     "dining room",
+     "family room",
+     "foyer",
+     "garage",
+     "garage hall",
+     "half bath",
+     "hall",
+     "kitchen",
+     "laundry",
+     "living room",
+     "pantry"
+    ],
+    "rooms_cut": [],
+    "climbs": [],
+    "climbable": [],
+    "blocked_other_s": 0.0,
+    "nav_posts": 11,
+    "truncated": false,
+    "sim_s": 901.0
+   },
+   "with": {
+    "house": "home_first_floor",
+    "seed": 3,
+    "start": [
+     52.5,
+     45.5,
+     0
+    ],
+    "keep": true,
+    "load": true,
+    "climb": null,
+    "noise_m": 0.0,
+    "free_m2": 122.31,
+    "rooms": 11,
+    "goals_sent": 44,
+    "goals_reached": 23,
+    "episodes": [
+     [
+      369.7,
+      0.05,
+      [
+       19,
+       21
+      ],
+      false,
+      5.913,
+      6.136
+     ]
+    ],
+    "episode_s": 0.05,
+    "hold_s": 0.05,
+    "returns": 0,
+    "marked_returns": 0,
+    "held_events": 0,
+    "held_saved": 0,
+    "held_zones_dropped": 0,
+    "saved_after": [
+     {
+      "id": "zf49b70f52f6a",
+      "x0": 10.958,
+      "y0": 4.919,
+      "x1": 11.5,
+      "y1": 5.461,
+      "kind": "area",
+      "set_at": 1796253202.252,
+      "by": "robot"
+     }
+    ],
+    "loaded": 1,
+    "in_saved_episodes": 0,
+    "saved_board_hold_s": 0,
+    "rooms_truth": [
+     "breakfast",
+     "den",
+     "dining room",
+     "family room",
+     "foyer",
+     "garage",
+     "garage hall",
+     "half bath",
+     "hall",
+     "kitchen",
+     "laundry",
+     "living room",
+     "pantry"
+    ],
+    "rooms_cut": [],
+    "climbs": [],
+    "climbable": [],
+    "blocked_other_s": 0.0,
+    "nav_posts": 0,
+    "truncated": false,
+    "sim_s": 902.1
+   },
+   "without": {
+    "house": "home_first_floor",
+    "seed": 3,
+    "start": [
+     52.5,
+     45.5,
+     0
+    ],
+    "keep": true,
+    "load": false,
+    "climb": null,
+    "noise_m": 0.0,
+    "free_m2": 94.41,
+    "rooms": 8,
+    "goals_sent": 47,
+    "goals_reached": 19,
+    "episodes": [
+     [
+      158.9,
+      1.65,
+      [
+       37,
+       17
+      ],
+      false,
+      11.55,
+      5.254
+     ]
+    ],
+    "episode_s": 1.65,
+    "hold_s": 1.4,
+    "returns": 0,
+    "marked_returns": 0,
+    "held_events": 1,
+    "held_saved": 0,
+    "held_zones_dropped": 0,
+    "saved_after": [],
+    "loaded": 0,
+    "in_saved_episodes": 1,
+    "saved_board_hold_s": 1.65,
+    "rooms_truth": [
+     "breakfast",
+     "den",
+     "dining room",
+     "family room",
+     "foyer",
+     "garage",
+     "garage hall",
+     "half bath",
+     "hall",
+     "kitchen",
+     "laundry",
+     "living room",
+     "pantry"
+    ],
+    "rooms_cut": [],
+    "climbs": [],
+    "climbable": [],
+    "blocked_other_s": 0.0,
+    "nav_posts": 22,
+    "truncated": false,
+    "sim_s": 902.0
+   }
+  },
+  {
+   "m1": {
+    "house": "home_first_floor",
+    "seed": 4,
+    "start": [
+     52.5,
+     45.5,
+     0
+    ],
+    "keep": true,
+    "load": false,
+    "climb": null,
+    "noise_m": 0.0,
+    "free_m2": 120.42,
+    "rooms": 11,
+    "goals_sent": 45,
+    "goals_reached": 21,
+    "episodes": [
+     [
+      51.23,
+      2.0,
+      [
+       43,
+       43
+      ],
+      false,
+      13.088,
+      12.758
+     ],
+     [
+      192.47,
+      1.8,
+      [
+       29,
+       13
+      ],
+      false,
+      8.63,
+      4.348
+     ],
+     [
+      203.8,
+      1.45,
+      [
+       25,
+       17
+      ],
+      false,
+      7.945,
+      5.217
+     ],
+     [
+      672.46,
+      1.55,
+      [
+       2,
+       26
+      ],
+      false,
+      1.046,
+      7.985
+     ]
+    ],
+    "episode_s": 6.8,
+    "hold_s": 5.8,
+    "returns": 0,
+    "marked_returns": 0,
+    "held_events": 4,
+    "held_saved": 4,
+    "held_zones_dropped": 0,
+    "saved_after": [
+     {
+      "id": "z6a21e82073e5",
+      "x0": 12.798,
+      "y0": 12.763,
+      "x1": 13.34,
+      "y1": 13.305,
+      "kind": "area",
+      "set_at": 1796253289.605,
+      "by": "robot"
+     },
+     {
+      "id": "zf3f19593168f",
+      "x0": 8.311,
+      "y0": 3.798,
+      "x1": 8.853,
+      "y1": 4.34,
+      "kind": "area",
+      "set_at": 1796253298.621,
+      "by": "robot"
+     },
+     {
+      "id": "z77f9af9784cb",
+      "x0": 7.398,
+      "y0": 4.964,
+      "x1": 7.94,
+      "y1": 5.506,
+      "kind": "area",
+      "set_at": 1796253299.303,
+      "by": "robot"
+     },
+     {
+      "id": "z1a04b9f81151",
+      "x0": 0.5,
+      "y0": 7.68,
+      "x1": 1.042,
+      "y1": 8.222,
+      "kind": "area",
+      "set_at": 1796253322.299,
+      "by": "robot"
+     }
+    ],
+    "loaded": 0,
+    "in_saved_episodes": 0,
+    "saved_board_hold_s": 0,
+    "rooms_truth": [
+     "breakfast",
+     "den",
+     "dining room",
+     "family room",
+     "foyer",
+     "garage",
+     "garage hall",
+     "half bath",
+     "hall",
+     "kitchen",
+     "laundry",
+     "living room",
+     "pantry"
+    ],
+    "rooms_cut": [],
+    "climbs": [],
+    "climbable": [],
+    "blocked_other_s": 0.0,
+    "nav_posts": 35,
+    "truncated": false,
+    "sim_s": 900.7
+   },
+   "with": {
+    "house": "home_first_floor",
+    "seed": 4,
+    "start": [
+     39.5,
+     13.5,
+     270
+    ],
+    "keep": true,
+    "load": true,
+    "climb": null,
+    "noise_m": 0.0,
+    "free_m2": 70.65,
+    "rooms": 4,
+    "goals_sent": 43,
+    "goals_reached": 14,
+    "episodes": [],
+    "episode_s": 0,
+    "hold_s": 0,
+    "returns": 0,
+    "marked_returns": 0,
+    "held_events": 0,
+    "held_saved": 0,
+    "held_zones_dropped": 0,
+    "saved_after": [
+     {
+      "id": "z6a21e82073e5",
+      "x0": 12.798,
+      "y0": 12.763,
+      "x1": 13.34,
+      "y1": 13.305,
+      "kind": "area",
+      "set_at": 1796253289.605,
+      "by": "robot"
+     },
+     {
+      "id": "zf3f19593168f",
+      "x0": 8.311,
+      "y0": 3.798,
+      "x1": 8.853,
+      "y1": 4.34,
+      "kind": "area",
+      "set_at": 1796253298.621,
+      "by": "robot"
+     },
+     {
+      "id": "z77f9af9784cb",
+      "x0": 7.398,
+      "y0": 4.964,
+      "x1": 7.94,
+      "y1": 5.506,
+      "kind": "area",
+      "set_at": 1796253299.303,
+      "by": "robot"
+     },
+     {
+      "id": "z1a04b9f81151",
+      "x0": 0.5,
+      "y0": 7.68,
+      "x1": 1.042,
+      "y1": 8.222,
+      "kind": "area",
+      "set_at": 1796253322.299,
+      "by": "robot"
+     }
+    ],
+    "loaded": 4,
+    "in_saved_episodes": 0,
+    "saved_board_hold_s": 0,
+    "rooms_truth": [
+     "breakfast",
+     "den",
+     "dining room",
+     "family room",
+     "foyer",
+     "garage",
+     "garage hall",
+     "half bath",
+     "hall",
+     "kitchen",
+     "laundry",
+     "living room",
+     "pantry"
+    ],
+    "rooms_cut": [],
+    "climbs": [],
+    "climbable": [],
+    "blocked_other_s": 0.0,
+    "nav_posts": 0,
+    "truncated": false,
+    "sim_s": 901.2
+   },
+   "without": {
+    "house": "home_first_floor",
+    "seed": 4,
+    "start": [
+     39.5,
+     13.5,
+     270
+    ],
+    "keep": true,
+    "load": false,
+    "climb": null,
+    "noise_m": 0.0,
+    "free_m2": 70.65,
+    "rooms": 4,
+    "goals_sent": 46,
+    "goals_reached": 16,
+    "episodes": [
+     [
+      56.58,
+      2.0,
+      [
+       29,
+       13
+      ],
+      false,
+      8.859,
+      4.342
+     ],
+     [
+      67.3,
+      1.0,
+      [
+       25,
+       17
+      ],
+      false,
+      7.942,
+      5.214
+     ]
+    ],
+    "episode_s": 3.0,
+    "hold_s": 2.75,
+    "returns": 0,
+    "marked_returns": 0,
+    "held_events": 2,
+    "held_saved": 0,
+    "held_zones_dropped": 0,
+    "saved_after": [],
+    "loaded": 0,
+    "in_saved_episodes": 2,
+    "saved_board_hold_s": 3.0,
+    "rooms_truth": [
+     "breakfast",
+     "den",
+     "dining room",
+     "family room",
+     "foyer",
+     "garage",
+     "garage hall",
+     "half bath",
+     "hall",
+     "kitchen",
+     "laundry",
+     "living room",
+     "pantry"
+    ],
+    "rooms_cut": [],
+    "climbs": [],
+    "climbable": [],
+    "blocked_other_s": 0.0,
+    "nav_posts": 25,
+    "truncated": false,
+    "sim_s": 901.1
+   }
+  },
+  {
+   "m1": {
+    "house": "home_first_floor",
+    "seed": 5,
+    "start": [
+     39.5,
+     13.5,
+     270
+    ],
+    "keep": true,
+    "load": false,
+    "climb": null,
+    "noise_m": 0.0,
+    "free_m2": 92.16,
+    "rooms": 6,
+    "goals_sent": 47,
+    "goals_reached": 14,
+    "episodes": [
+     [
+      123.58,
+      2.2,
+      [
+       21,
+       18
+      ],
+      false,
+      6.671,
+      5.275
+     ],
+     [
+      179.58,
+      1.9,
+      [
+       17,
+       27
+      ],
+      false,
+      5.033,
+      7.951
+     ],
+     [
+      188.0,
+      1.95,
+      [
+       17,
+       27
+      ],
+      true,
+      5.46,
+      7.95
+     ],
+     [
+      622.3,
+      1.3,
+      [
+       9,
+       31
+      ],
+      false,
+      2.766,
+      9.154
+     ]
+    ],
+    "episode_s": 7.35,
+    "hold_s": 6.3,
+    "returns": 1,
+    "marked_returns": 1,
+    "held_events": 4,
+    "held_saved": 4,
+    "held_zones_dropped": 0,
+    "saved_after": [
+     {
+      "id": "zfd90bbf924c1",
+      "x0": 6.224,
+      "y0": 5.23,
+      "x1": 6.766,
+      "y1": 5.772,
+      "kind": "area",
+      "set_at": 1796253309.725,
+      "by": "robot"
+     },
+     {
+      "id": "zfb058e2d487c",
+      "x0": 4.714,
+      "y0": 7.96,
+      "x1": 5.256,
+      "y1": 8.502,
+      "kind": "area",
+      "set_at": 1796253313.148,
+      "by": "robot"
+     },
+     {
+      "id": "z4f9813b1c4d7",
+      "x0": 5.24,
+      "y0": 7.958,
+      "x1": 5.782,
+      "y1": 8.5,
+      "kind": "area",
+      "set_at": 1796253313.905,
+      "by": "robot"
+     },
+     {
+      "id": "z30d0fddeea3f",
+      "x0": 2.566,
+      "y0": 9.15,
+      "x1": 3.108,
+      "y1": 9.692,
+      "kind": "area",
+      "set_at": 1796253333.307,
+      "by": "robot"
+     }
+    ],
+    "loaded": 0,
+    "in_saved_episodes": 0,
+    "saved_board_hold_s": 0,
+    "rooms_truth": [
+     "breakfast",
+     "den",
+     "dining room",
+     "family room",
+     "foyer",
+     "garage",
+     "garage hall",
+     "half bath",
+     "hall",
+     "kitchen",
+     "laundry",
+     "living room",
+     "pantry"
+    ],
+    "rooms_cut": [],
+    "climbs": [],
+    "climbable": [],
+    "blocked_other_s": 0.0,
+    "nav_posts": 33,
+    "truncated": false,
+    "sim_s": 901.6
+   },
+   "with": {
+    "house": "home_first_floor",
+    "seed": 5,
+    "start": [
+     51.5,
+     36.5,
+     0
+    ],
+    "keep": true,
+    "load": true,
+    "climb": null,
+    "noise_m": 0.0,
+    "free_m2": 110.34,
+    "rooms": 10,
+    "goals_sent": 42,
+    "goals_reached": 18,
+    "episodes": [
+     [
+      719.66,
+      2.0,
+      [
+       6,
+       15
+      ],
+      false,
+      2.244,
+      4.67
+     ]
+    ],
+    "episode_s": 2.0,
+    "hold_s": 1.75,
+    "returns": 0,
+    "marked_returns": 0,
+    "held_events": 1,
+    "held_saved": 1,
+    "held_zones_dropped": 0,
+    "saved_after": [
+     {
+      "id": "zfd90bbf924c1",
+      "x0": 6.224,
+      "y0": 5.23,
+      "x1": 6.766,
+      "y1": 5.772,
+      "kind": "area",
+      "set_at": 1796253309.725,
+      "by": "robot"
+     },
+     {
+      "id": "zfb058e2d487c",
+      "x0": 4.714,
+      "y0": 7.96,
+      "x1": 5.256,
+      "y1": 8.502,
+      "kind": "area",
+      "set_at": 1796253313.148,
+      "by": "robot"
+     },
+     {
+      "id": "z4f9813b1c4d7",
+      "x0": 5.24,
+      "y0": 7.958,
+      "x1": 5.782,
+      "y1": 8.5,
+      "kind": "area",
+      "set_at": 1796253313.905,
+      "by": "robot"
+     },
+     {
+      "id": "z30d0fddeea3f",
+      "x0": 2.566,
+      "y0": 9.15,
+      "x1": 3.108,
+      "y1": 9.692,
+      "kind": "area",
+      "set_at": 1796253333.307,
+      "by": "robot"
+     },
+     {
+      "id": "zcbe03b5e1ac0",
+      "x0": 1.697,
+      "y0": 4.389,
+      "x1": 2.239,
+      "y1": 4.931,
+      "kind": "area",
+      "set_at": 1796253383.552,
+      "by": "robot"
+     }
+    ],
+    "loaded": 4,
+    "in_saved_episodes": 0,
+    "saved_board_hold_s": 0,
+    "rooms_truth": [
+     "breakfast",
+     "den",
+     "dining room",
+     "family room",
+     "foyer",
+     "garage",
+     "garage hall",
+     "half bath",
+     "hall",
+     "kitchen",
+     "laundry",
+     "living room",
+     "pantry"
+    ],
+    "rooms_cut": [],
+    "climbs": [],
+    "climbable": [],
+    "blocked_other_s": 0.0,
+    "nav_posts": 7,
+    "truncated": false,
+    "sim_s": 901.8
+   },
+   "without": {
+    "house": "home_first_floor",
+    "seed": 5,
+    "start": [
+     51.5,
+     36.5,
+     0
+    ],
+    "keep": true,
+    "load": false,
+    "climb": null,
+    "noise_m": 0.0,
+    "free_m2": 97.56,
+    "rooms": 8,
+    "goals_sent": 44,
+    "goals_reached": 20,
+    "episodes": [
+     [
+      395.34,
+      1.35,
+      [
+       21,
+       18
+      ],
+      false,
+      6.67,
+      5.274
+     ]
+    ],
+    "episode_s": 1.35,
+    "hold_s": 1.05,
+    "returns": 0,
+    "marked_returns": 0,
+    "held_events": 1,
+    "held_saved": 0,
+    "held_zones_dropped": 0,
+    "saved_after": [],
+    "loaded": 0,
+    "in_saved_episodes": 1,
+    "saved_board_hold_s": 1.35,
+    "rooms_truth": [
+     "breakfast",
+     "den",
+     "dining room",
+     "family room",
+     "foyer",
+     "garage",
+     "garage hall",
+     "half bath",
+     "hall",
+     "kitchen",
+     "laundry",
+     "living room",
+     "pantry"
+    ],
+    "rooms_cut": [],
+    "climbs": [],
+    "climbable": [],
+    "blocked_other_s": 0.0,
+    "nav_posts": 18,
+    "truncated": false,
+    "sim_s": 901.4
+   }
+  },
+  {
+   "m1": {
+    "house": "home_first_floor",
+    "seed": 6,
+    "start": [
+     51.5,
+     36.5,
+     0
+    ],
+    "keep": true,
+    "load": false,
+    "climb": null,
+    "noise_m": 0.0,
+    "free_m2": 95.67,
+    "rooms": 8,
+    "goals_sent": 43,
+    "goals_reached": 19,
+    "episodes": [
+     [
+      32.28,
+      2.2,
+      [
+       50,
+       41
+      ],
+      false,
+      15.154,
+      12.153
+     ],
+     [
+      333.36,
+      1.55,
+      [
+       25,
+       11
+      ],
+      false,
+      7.94,
+      3.489
+     ]
+    ],
+    "episode_s": 3.75,
+    "hold_s": 3.25,
+    "returns": 0,
+    "marked_returns": 0,
+    "held_events": 2,
+    "held_saved": 2,
+    "held_zones_dropped": 0,
+    "saved_after": [
+     {
+      "id": "z78b66d896dc7",
+      "x0": 14.881,
+      "y0": 12.158,
+      "x1": 15.423,
+      "y1": 12.7,
+      "kind": "area",
+      "set_at": 1796253419.843,
+      "by": "robot"
+     },
+     {
+      "id": "z95cdde3f85bf",
+      "x0": 7.394,
+      "y0": 3.197,
+      "x1": 7.936,
+      "y1": 3.739,
+      "kind": "area",
+      "set_at": 1796253435.798,
+      "by": "robot"
+     }
+    ],
+    "loaded": 0,
+    "in_saved_episodes": 0,
+    "saved_board_hold_s": 0,
+    "rooms_truth": [
+     "breakfast",
+     "den",
+     "dining room",
+     "family room",
+     "foyer",
+     "garage",
+     "garage hall",
+     "half bath",
+     "hall",
+     "kitchen",
+     "laundry",
+     "living room",
+     "pantry"
+    ],
+    "rooms_cut": [],
+    "climbs": [],
+    "climbable": [],
+    "blocked_other_s": 0.0,
+    "nav_posts": 31,
+    "truncated": false,
+    "sim_s": 901.7
+   },
+   "with": {
+    "house": "home_first_floor",
+    "seed": 6,
+    "start": [
+     50.5,
+     35.5,
+     90
+    ],
+    "keep": true,
+    "load": true,
+    "climb": null,
+    "noise_m": 0.0,
+    "free_m2": 94.14,
+    "rooms": 8,
+    "goals_sent": 50,
+    "goals_reached": 21,
+    "episodes": [],
+    "episode_s": 0,
+    "hold_s": 0,
+    "returns": 0,
+    "marked_returns": 0,
+    "held_events": 0,
+    "held_saved": 0,
+    "held_zones_dropped": 0,
+    "saved_after": [
+     {
+      "id": "z78b66d896dc7",
+      "x0": 14.881,
+      "y0": 12.158,
+      "x1": 15.423,
+      "y1": 12.7,
+      "kind": "area",
+      "set_at": 1796253419.843,
+      "by": "robot"
+     },
+     {
+      "id": "z95cdde3f85bf",
+      "x0": 7.394,
+      "y0": 3.197,
+      "x1": 7.936,
+      "y1": 3.739,
+      "kind": "area",
+      "set_at": 1796253435.798,
+      "by": "robot"
+     }
+    ],
+    "loaded": 2,
+    "in_saved_episodes": 0,
+    "saved_board_hold_s": 0,
+    "rooms_truth": [
+     "breakfast",
+     "den",
+     "dining room",
+     "family room",
+     "foyer",
+     "garage",
+     "garage hall",
+     "half bath",
+     "hall",
+     "kitchen",
+     "laundry",
+     "living room",
+     "pantry"
+    ],
+    "rooms_cut": [],
+    "climbs": [],
+    "climbable": [],
+    "blocked_other_s": 0.0,
+    "nav_posts": 0,
+    "truncated": false,
+    "sim_s": 902.0
+   },
+   "without": {
+    "house": "home_first_floor",
+    "seed": 6,
+    "start": [
+     50.5,
+     35.5,
+     90
+    ],
+    "keep": true,
+    "load": false,
+    "climb": null,
+    "noise_m": 0.0,
+    "free_m2": 95.04,
+    "rooms": 8,
+    "goals_sent": 46,
+    "goals_reached": 21,
+    "episodes": [
+     [
+      10.6,
+      1.65,
+      [
+       50,
+       41
+      ],
+      false,
+      15.153,
+      12.154
+     ],
+     [
+      227.7,
+      2.2,
+      [
+       25,
+       11
+      ],
+      false,
+      7.945,
+      3.487
+     ]
+    ],
+    "episode_s": 3.85,
+    "hold_s": 3.35,
+    "returns": 0,
+    "marked_returns": 0,
+    "held_events": 2,
+    "held_saved": 0,
+    "held_zones_dropped": 0,
+    "saved_after": [],
+    "loaded": 0,
+    "in_saved_episodes": 2,
+    "saved_board_hold_s": 3.85,
+    "rooms_truth": [
+     "breakfast",
+     "den",
+     "dining room",
+     "family room",
+     "foyer",
+     "garage",
+     "garage hall",
+     "half bath",
+     "hall",
+     "kitchen",
+     "laundry",
+     "living room",
+     "pantry"
+    ],
+    "rooms_cut": [],
+    "climbs": [],
+    "climbable": [],
+    "blocked_other_s": 0.0,
+    "nav_posts": 32,
+    "truncated": false,
+    "sim_s": 901.1
+   }
+  },
+  {
+   "m1": {
+    "house": "home_first_floor",
+    "seed": 7,
+    "start": [
+     50.5,
+     35.5,
+     90
+    ],
+    "keep": true,
+    "load": false,
+    "climb": null,
+    "noise_m": 0.0,
+    "free_m2": 94.95,
+    "rooms": 8,
+    "goals_sent": 47,
+    "goals_reached": 19,
+    "episodes": [
+     [
+      16.65,
+      1.85,
+      [
+       51,
+       44
+      ],
+      false,
+      15.227,
+      13.077
+     ],
+     [
+      541.01,
+      2.25,
+      [
+       9,
+       8
+      ],
+      false,
+      2.617,
+      2.82
+     ],
+     [
+      661.59,
+      1.3,
+      [
+       10,
+       13
+      ],
+      false,
+      3.131,
+      4.343
+     ]
+    ],
+    "episode_s": 5.4,
+    "hold_s": 4.55,
+    "returns": 0,
+    "marked_returns": 0,
+    "held_events": 3,
+    "held_saved": 3,
+    "held_zones_dropped": 0,
+    "saved_after": [
+     {
+      "id": "zf40d38fcdbf0",
+      "x0": 15.13,
+      "y0": 13.033,
+      "x1": 15.672,
+      "y1": 13.575,
+      "kind": "area",
+      "set_at": 1796253433.688,
+      "by": "robot"
+     },
+     {
+      "id": "z0298b06dd165",
+      "x0": 2.53,
+      "y0": 2.33,
+      "x1": 3.072,
+      "y1": 2.872,
+      "kind": "area",
+      "set_at": 1796253459.065,
+      "by": "robot"
+     },
+     {
+      "id": "zf8c4f100f7aa",
+      "x0": 2.872,
+      "y0": 3.796,
+      "x1": 3.414,
+      "y1": 4.338,
+      "kind": "area",
+      "set_at": 1796253464.215,
+      "by": "robot"
+     }
+    ],
+    "loaded": 0,
+    "in_saved_episodes": 0,
+    "saved_board_hold_s": 0,
+    "rooms_truth": [
+     "breakfast",
+     "den",
+     "dining room",
+     "family room",
+     "foyer",
+     "garage",
+     "garage hall",
+     "half bath",
+     "hall",
+     "kitchen",
+     "laundry",
+     "living room",
+     "pantry"
+    ],
+    "rooms_cut": [],
+    "climbs": [],
+    "climbable": [],
+    "blocked_other_s": 0.0,
+    "nav_posts": 33,
+    "truncated": false,
+    "sim_s": 902.0
+   },
+   "with": {
+    "house": "home_first_floor",
+    "seed": 7,
+    "start": [
+     17.5,
+     3.5,
+     0
+    ],
+    "keep": true,
+    "load": true,
+    "climb": null,
+    "noise_m": 0.0,
+    "free_m2": 86.58,
+    "rooms": 6,
+    "goals_sent": 48,
+    "goals_reached": 15,
+    "episodes": [
+     [
+      162.23,
+      1.45,
+      [
+       31,
+       23
+      ],
+      false,
+      9.72,
+      6.825
+     ]
+    ],
+    "episode_s": 1.45,
+    "hold_s": 1.15,
+    "returns": 0,
+    "marked_returns": 0,
+    "held_events": 1,
+    "held_saved": 1,
+    "held_zones_dropped": 0,
+    "saved_after": [
+     {
+      "id": "zf40d38fcdbf0",
+      "x0": 15.13,
+      "y0": 13.033,
+      "x1": 15.672,
+      "y1": 13.575,
+      "kind": "area",
+      "set_at": 1796253433.688,
+      "by": "robot"
+     },
+     {
+      "id": "z0298b06dd165",
+      "x0": 2.53,
+      "y0": 2.33,
+      "x1": 3.072,
+      "y1": 2.872,
+      "kind": "area",
+      "set_at": 1796253459.065,
+      "by": "robot"
+     },
+     {
+      "id": "zf8c4f100f7aa",
+      "x0": 2.872,
+      "y0": 3.796,
+      "x1": 3.414,
+      "y1": 4.338,
+      "kind": "area",
+      "set_at": 1796253464.215,
+      "by": "robot"
+     },
+     {
+      "id": "ze67baf9dc430",
+      "x0": 9.226,
+      "y0": 6.718,
+      "x1": 9.768,
+      "y1": 7.26,
+      "kind": "area",
+      "set_at": 1796253483.398,
+      "by": "robot"
+     }
+    ],
+    "loaded": 3,
+    "in_saved_episodes": 0,
+    "saved_board_hold_s": 0,
+    "rooms_truth": [
+     "breakfast",
+     "den",
+     "dining room",
+     "family room",
+     "foyer",
+     "garage",
+     "garage hall",
+     "half bath",
+     "hall",
+     "kitchen",
+     "laundry",
+     "living room",
+     "pantry"
+    ],
+    "rooms_cut": [],
+    "climbs": [],
+    "climbable": [],
+    "blocked_other_s": 0.0,
+    "nav_posts": 22,
+    "truncated": false,
+    "sim_s": 902.0
+   },
+   "without": {
+    "house": "home_first_floor",
+    "seed": 7,
+    "start": [
+     17.5,
+     3.5,
+     0
+    ],
+    "keep": true,
+    "load": false,
+    "climb": null,
+    "noise_m": 0.0,
+    "free_m2": 86.58,
+    "rooms": 6,
+    "goals_sent": 48,
+    "goals_reached": 15,
+    "episodes": [
+     [
+      162.23,
+      1.45,
+      [
+       31,
+       23
+      ],
+      false,
+      9.72,
+      6.825
+     ]
+    ],
+    "episode_s": 1.45,
+    "hold_s": 1.15,
+    "returns": 0,
+    "marked_returns": 0,
+    "held_events": 1,
+    "held_saved": 0,
+    "held_zones_dropped": 0,
+    "saved_after": [],
+    "loaded": 0,
+    "in_saved_episodes": 0,
+    "saved_board_hold_s": 0,
+    "rooms_truth": [
+     "breakfast",
+     "den",
+     "dining room",
+     "family room",
+     "foyer",
+     "garage",
+     "garage hall",
+     "half bath",
+     "hall",
+     "kitchen",
+     "laundry",
+     "living room",
+     "pantry"
+    ],
+    "rooms_cut": [],
+    "climbs": [],
+    "climbable": [],
+    "blocked_other_s": 0.0,
+    "nav_posts": 22,
+    "truncated": false,
+    "sim_s": 902.0
+   }
+  },
+  {
+   "m1": {
+    "house": "home_first_floor",
+    "seed": 8,
+    "start": [
+     17.5,
+     3.5,
+     0
+    ],
+    "keep": true,
+    "load": false,
+    "climb": null,
+    "noise_m": 0.0,
+    "free_m2": 99.81,
+    "rooms": 8,
+    "goals_sent": 48,
+    "goals_reached": 28,
+    "episodes": [
+     [
+      45.0,
+      1.75,
+      [
+       27,
+       2
+      ],
+      false,
+      8.167,
+      1.058
+     ]
+    ],
+    "episode_s": 1.75,
+    "hold_s": 1.5,
+    "returns": 0,
+    "marked_returns": 0,
+    "held_events": 1,
+    "held_saved": 1,
+    "held_zones_dropped": 0,
+    "saved_after": [
+     {
+      "id": "z4244c7b6e4fd",
+      "x0": 7.982,
+      "y0": 0.519,
+      "x1": 8.524,
+      "y1": 1.061,
+      "kind": "area",
+      "set_at": 1796253543.38,
+      "by": "robot"
+     }
+    ],
+    "loaded": 0,
+    "in_saved_episodes": 0,
+    "saved_board_hold_s": 0,
+    "rooms_truth": [
+     "breakfast",
+     "den",
+     "dining room",
+     "family room",
+     "foyer",
+     "garage",
+     "garage hall",
+     "half bath",
+     "hall",
+     "kitchen",
+     "laundry",
+     "living room",
+     "pantry"
+    ],
+    "rooms_cut": [],
+    "climbs": [],
+    "climbable": [],
+    "blocked_other_s": 0.0,
+    "nav_posts": 22,
+    "truncated": false,
+    "sim_s": 901.1
+   },
+   "with": {
+    "house": "home_first_floor",
+    "seed": 8,
+    "start": [
+     45.5,
+     36.5,
+     180
+    ],
+    "keep": true,
+    "load": true,
+    "climb": null,
+    "noise_m": 0.0,
+    "free_m2": 95.49,
+    "rooms": 8,
+    "goals_sent": 47,
+    "goals_reached": 18,
+    "episodes": [
+     [
+      193.38,
+      1.35,
+      [
+       28,
+       16
+      ],
+      false,
+      8.675,
+      4.653
+     ]
+    ],
+    "episode_s": 1.35,
+    "hold_s": 1.1,
+    "returns": 0,
+    "marked_returns": 0,
+    "held_events": 1,
+    "held_saved": 1,
+    "held_zones_dropped": 0,
+    "saved_after": [
+     {
+      "id": "z4244c7b6e4fd",
+      "x0": 7.982,
+      "y0": 0.519,
+      "x1": 8.524,
+      "y1": 1.061,
+      "kind": "area",
+      "set_at": 1796253543.38,
+      "by": "robot"
+     },
+     {
+      "id": "zaa96c60f26cb",
+      "x0": 8.297,
+      "y0": 4.638,
+      "x1": 8.839,
+      "y1": 5.18,
+      "kind": "area",
+      "set_at": 1796253590.938,
+      "by": "robot"
+     }
+    ],
+    "loaded": 1,
+    "in_saved_episodes": 0,
+    "saved_board_hold_s": 0,
+    "rooms_truth": [
+     "breakfast",
+     "den",
+     "dining room",
+     "family room",
+     "foyer",
+     "garage",
+     "garage hall",
+     "half bath",
+     "hall",
+     "kitchen",
+     "laundry",
+     "living room",
+     "pantry"
+    ],
+    "rooms_cut": [],
+    "climbs": [],
+    "climbable": [],
+    "blocked_other_s": 0.0,
+    "nav_posts": 22,
+    "truncated": false,
+    "sim_s": 901.1
+   },
+   "without": {
+    "house": "home_first_floor",
+    "seed": 8,
+    "start": [
+     45.5,
+     36.5,
+     180
+    ],
+    "keep": true,
+    "load": false,
+    "climb": null,
+    "noise_m": 0.0,
+    "free_m2": 95.49,
+    "rooms": 8,
+    "goals_sent": 47,
+    "goals_reached": 18,
+    "episodes": [
+     [
+      193.38,
+      1.35,
+      [
+       28,
+       16
+      ],
+      false,
+      8.675,
+      4.653
+     ]
+    ],
+    "episode_s": 1.35,
+    "hold_s": 1.1,
+    "returns": 0,
+    "marked_returns": 0,
+    "held_events": 1,
+    "held_saved": 0,
+    "held_zones_dropped": 0,
+    "saved_after": [],
+    "loaded": 0,
+    "in_saved_episodes": 0,
+    "saved_board_hold_s": 0,
+    "rooms_truth": [
+     "breakfast",
+     "den",
+     "dining room",
+     "family room",
+     "foyer",
+     "garage",
+     "garage hall",
+     "half bath",
+     "hall",
+     "kitchen",
+     "laundry",
+     "living room",
+     "pantry"
+    ],
+    "rooms_cut": [],
+    "climbs": [],
+    "climbable": [],
+    "blocked_other_s": 0.0,
+    "nav_posts": 22,
+    "truncated": false,
+    "sim_s": 901.0
+   }
+  },
+  {
+   "m1": {
+    "house": "home_first_floor",
+    "seed": 9,
+    "start": [
+     45.5,
+     36.5,
+     180
+    ],
+    "keep": true,
+    "load": false,
+    "climb": null,
+    "noise_m": 0.0,
+    "free_m2": 97.29,
+    "rooms": 8,
+    "goals_sent": 42,
+    "goals_reached": 18,
+    "episodes": [
+     [
+      293.63,
+      1.0,
+      [
+       17,
+       18
+      ],
+      false,
+      5.543,
+      5.54
+     ],
+     [
+      593.45,
+      1.45,
+      [
+       12,
+       22
+      ],
+      false,
+      3.58,
+      6.467
+     ]
+    ],
+    "episode_s": 2.45,
+    "hold_s": 2.15,
+    "returns": 0,
+    "marked_returns": 0,
+    "held_events": 2,
+    "held_saved": 2,
+    "held_zones_dropped": 0,
+    "saved_after": [
+     {
+      "id": "zcd6ab9599793",
+      "x0": 4.996,
+      "y0": 5.275,
+      "x1": 5.538,
+      "y1": 5.817,
+      "kind": "area",
+      "set_at": 1796253564.186,
+      "by": "robot"
+     },
+     {
+      "id": "zb639692956aa",
+      "x0": 3.432,
+      "y0": 6.443,
+      "x1": 3.974,
+      "y1": 6.985,
+      "kind": "area",
+      "set_at": 1796253577.663,
+      "by": "robot"
+     }
+    ],
+    "loaded": 0,
+    "in_saved_episodes": 0,
+    "saved_board_hold_s": 0,
+    "rooms_truth": [
+     "breakfast",
+     "den",
+     "dining room",
+     "family room",
+     "foyer",
+     "garage",
+     "garage hall",
+     "half bath",
+     "hall",
+     "kitchen",
+     "laundry",
+     "living room",
+     "pantry"
+    ],
+    "rooms_cut": [],
+    "climbs": [],
+    "climbable": [],
+    "blocked_other_s": 0.0,
+    "nav_posts": 23,
+    "truncated": false,
+    "sim_s": 901.1
+   },
+   "with": {
+    "house": "home_first_floor",
+    "seed": 9,
+    "start": [
+     25.5,
+     17.5,
+     0
+    ],
+    "keep": true,
+    "load": true,
+    "climb": null,
+    "noise_m": 0.0,
+    "free_m2": 112.23,
+    "rooms": 9,
+    "goals_sent": 43,
+    "goals_reached": 21,
+    "episodes": [
+     [
+      92.6,
+      1.0,
+      [
+       44,
+       10
+      ],
+      false,
+      13.057,
+      3.159
+     ],
+     [
+      872.25,
+      1.65,
+      [
+       16,
+       36
+      ],
+      false,
+      4.95,
+      11.246
+     ]
+    ],
+    "episode_s": 2.65,
+    "hold_s": 2.4,
+    "returns": 0,
+    "marked_returns": 0,
+    "held_events": 2,
+    "held_saved": 2,
+    "held_zones_dropped": 0,
+    "saved_after": [
+     {
+      "id": "zcd6ab9599793",
+      "x0": 4.996,
+      "y0": 5.275,
+      "x1": 5.538,
+      "y1": 5.817,
+      "kind": "area",
+      "set_at": 1796253564.186,
+      "by": "robot"
+     },
+     {
+      "id": "zb639692956aa",
+      "x0": 3.432,
+      "y0": 6.443,
+      "x1": 3.974,
+      "y1": 6.985,
+      "kind": "area",
+      "set_at": 1796253577.663,
+      "by": "robot"
+     },
+     {
+      "id": "z76f0e698a3e3",
+      "x0": 13.062,
+      "y0": 2.879,
+      "x1": 13.604,
+      "y1": 3.421,
+      "kind": "area",
+      "set_at": 1796253595.322,
+      "by": "robot"
+     },
+     {
+      "id": "zb8ede953be3f",
+      "x0": 4.679,
+      "y0": 10.698,
+      "x1": 5.221,
+      "y1": 11.24,
+      "kind": "area",
+      "set_at": 1796253632.557,
+      "by": "robot"
+     }
+    ],
+    "loaded": 2,
+    "in_saved_episodes": 0,
+    "saved_board_hold_s": 0,
+    "rooms_truth": [
+     "breakfast",
+     "den",
+     "dining room",
+     "family room",
+     "foyer",
+     "garage",
+     "garage hall",
+     "half bath",
+     "hall",
+     "kitchen",
+     "laundry",
+     "living room",
+     "pantry"
+    ],
+    "rooms_cut": [],
+    "climbs": [],
+    "climbable": [],
+    "blocked_other_s": 0.0,
+    "nav_posts": 24,
+    "truncated": false,
+    "sim_s": 901.1
+   },
+   "without": {
+    "house": "home_first_floor",
+    "seed": 9,
+    "start": [
+     25.5,
+     17.5,
+     0
+    ],
+    "keep": true,
+    "load": false,
+    "climb": null,
+    "noise_m": 0.0,
+    "free_m2": 112.5,
+    "rooms": 9,
+    "goals_sent": 43,
+    "goals_reached": 21,
+    "episodes": [
+     [
+      92.6,
+      1.0,
+      [
+       44,
+       10
+      ],
+      false,
+      13.057,
+      3.159
+     ],
+     [
+      872.25,
+      1.65,
+      [
+       16,
+       36
+      ],
+      false,
+      4.95,
+      11.246
+     ]
+    ],
+    "episode_s": 2.65,
+    "hold_s": 2.4,
+    "returns": 0,
+    "marked_returns": 0,
+    "held_events": 2,
+    "held_saved": 0,
+    "held_zones_dropped": 0,
+    "saved_after": [],
+    "loaded": 0,
+    "in_saved_episodes": 0,
+    "saved_board_hold_s": 0,
+    "rooms_truth": [
+     "breakfast",
+     "den",
+     "dining room",
+     "family room",
+     "foyer",
+     "garage",
+     "garage hall",
+     "half bath",
+     "hall",
+     "kitchen",
+     "laundry",
+     "living room",
+     "pantry"
+    ],
+    "rooms_cut": [],
+    "climbs": [],
+    "climbable": [],
+    "blocked_other_s": 0.0,
+    "nav_posts": 24,
+    "truncated": false,
+    "sim_s": 901.1
+   }
+  },
+  {
+   "m1": {
+    "house": "home_first_floor",
+    "seed": 10,
+    "start": [
+     25.5,
+     17.5,
+     0
+    ],
+    "keep": true,
+    "load": false,
+    "climb": null,
+    "noise_m": 0.0,
+    "free_m2": 80.46,
+    "rooms": 5,
+    "goals_sent": 29,
+    "goals_reached": 19,
+    "episodes": [
+     [
+      180.33,
+      1.8,
+      [
+       43,
+       20
+      ],
+      false,
+      12.973,
+      5.854
+     ],
+     [
+      253.61,
+      1.8,
+      [
+       43,
+       20
+      ],
+      true,
+      13.271,
+      6.161
+     ]
+    ],
+    "episode_s": 3.6,
+    "hold_s": 3.1,
+    "returns": 1,
+    "marked_returns": 1,
+    "held_events": 2,
+    "held_saved": 2,
+    "held_zones_dropped": 0,
+    "saved_after": [
+     {
+      "id": "zd076252e18f9",
+      "x0": 12.748,
+      "y0": 5.856,
+      "x1": 13.29,
+      "y1": 6.398,
+      "kind": "area",
+      "set_at": 1796253672.507,
+      "by": "robot"
+     },
+     {
+      "id": "z028e9ed41c10",
+      "x0": 12.841,
+      "y0": 6.116,
+      "x1": 13.383,
+      "y1": 6.658,
+      "kind": "area",
+      "set_at": 1796253675.767,
+      "by": "robot"
+     }
+    ],
+    "loaded": 0,
+    "in_saved_episodes": 0,
+    "saved_board_hold_s": 0,
+    "rooms_truth": [
+     "breakfast",
+     "den",
+     "dining room",
+     "family room",
+     "foyer",
+     "garage",
+     "garage hall",
+     "half bath",
+     "hall",
+     "kitchen",
+     "laundry",
+     "living room",
+     "pantry"
+    ],
+    "rooms_cut": [],
+    "climbs": [],
+    "climbable": [],
+    "blocked_other_s": 0.0,
+    "nav_posts": 16,
+    "truncated": false,
+    "sim_s": 567.8
+   },
+   "with": {
+    "house": "home_first_floor",
+    "seed": 10,
+    "start": [
+     26.5,
+     7.5,
+     180
+    ],
+    "keep": true,
+    "load": true,
+    "climb": null,
+    "noise_m": 0.0,
+    "free_m2": 89.91,
+    "rooms": 6,
+    "goals_sent": 46,
+    "goals_reached": 18,
+    "episodes": [
+     [
+      466.55,
+      2.0,
+      [
+       5,
+       37
+      ],
+      false,
+      1.754,
+      11.547
+     ],
+     [
+      836.6,
+      1.8,
+      [
+       7,
+       13
+      ],
+      false,
+      1.981,
+      4.264
+     ]
+    ],
+    "episode_s": 3.8,
+    "hold_s": 3.3,
+    "returns": 0,
+    "marked_returns": 0,
+    "held_events": 2,
+    "held_saved": 2,
+    "held_zones_dropped": 0,
+    "saved_after": [
+     {
+      "id": "zd076252e18f9",
+      "x0": 12.748,
+      "y0": 5.856,
+      "x1": 13.29,
+      "y1": 6.398,
+      "kind": "area",
+      "set_at": 1796253672.507,
+      "by": "robot"
+     },
+     {
+      "id": "z028e9ed41c10",
+      "x0": 12.841,
+      "y0": 6.116,
+      "x1": 13.383,
+      "y1": 6.658,
+      "kind": "area",
+      "set_at": 1796253675.767,
+      "by": "robot"
+     },
+     {
+      "id": "z8334a7653a06",
+      "x0": 1.425,
+      "y0": 11.002,
+      "x1": 1.967,
+      "y1": 11.544,
+      "kind": "area",
+      "set_at": 1796253710.571,
+      "by": "robot"
+     },
+     {
+      "id": "ze0ecde9f32ec",
+      "x0": 1.932,
+      "y0": 3.828,
+      "x1": 2.474,
+      "y1": 4.37,
+      "kind": "area",
+      "set_at": 1796253726.37,
+      "by": "robot"
+     }
+    ],
+    "loaded": 2,
+    "in_saved_episodes": 0,
+    "saved_board_hold_s": 0,
+    "rooms_truth": [
+     "breakfast",
+     "den",
+     "dining room",
+     "family room",
+     "foyer",
+     "garage",
+     "garage hall",
+     "half bath",
+     "hall",
+     "kitchen",
+     "laundry",
+     "living room",
+     "pantry"
+    ],
+    "rooms_cut": [
+     "garage",
+     "garage hall",
+     "laundry",
+     "pantry"
+    ],
+    "climbs": [],
+    "climbable": [],
+    "blocked_other_s": 0.0,
+    "nav_posts": 17,
+    "truncated": false,
+    "sim_s": 902.0
+   },
+   "without": {
+    "house": "home_first_floor",
+    "seed": 10,
+    "start": [
+     26.5,
+     7.5,
+     180
+    ],
+    "keep": true,
+    "load": false,
+    "climb": null,
+    "noise_m": 0.0,
+    "free_m2": 89.91,
+    "rooms": 6,
+    "goals_sent": 46,
+    "goals_reached": 18,
+    "episodes": [
+     [
+      466.55,
+      2.0,
+      [
+       5,
+       37
+      ],
+      false,
+      1.754,
+      11.547
+     ],
+     [
+      836.6,
+      1.8,
+      [
+       7,
+       13
+      ],
+      false,
+      1.981,
+      4.264
+     ]
+    ],
+    "episode_s": 3.8,
+    "hold_s": 3.3,
+    "returns": 0,
+    "marked_returns": 0,
+    "held_events": 2,
+    "held_saved": 0,
+    "held_zones_dropped": 0,
+    "saved_after": [],
+    "loaded": 0,
+    "in_saved_episodes": 0,
+    "saved_board_hold_s": 0,
+    "rooms_truth": [
+     "breakfast",
+     "den",
+     "dining room",
+     "family room",
+     "foyer",
+     "garage",
+     "garage hall",
+     "half bath",
+     "hall",
+     "kitchen",
+     "laundry",
+     "living room",
+     "pantry"
+    ],
+    "rooms_cut": [
+     "garage",
+     "garage hall",
+     "laundry",
+     "pantry"
+    ],
+    "climbs": [],
+    "climbable": [],
+    "blocked_other_s": 0.0,
+    "nav_posts": 17,
+    "truncated": false,
+    "sim_s": 902.0
+   }
+  },
+  {
+   "m1": {
+    "house": "home_first_floor",
+    "seed": 11,
+    "start": [
+     26.5,
+     7.5,
+     180
+    ],
+    "keep": true,
+    "load": false,
+    "climb": null,
+    "noise_m": 0.0,
+    "free_m2": 90.45,
+    "rooms": 7,
+    "goals_sent": 48,
+    "goals_reached": 25,
+    "episodes": [
+     [
+      456.35,
+      1.45,
+      [
+       7,
+       37
+      ],
+      false,
+      2.34,
+      10.953
+     ],
+     [
+      573.18,
+      1.95,
+      [
+       7,
+       26
+      ],
+      false,
+      1.955,
+      7.943
+     ],
+     [
+      840.68,
+      0.05,
+      [
+       2,
+       15
+      ],
+      false,
+      1.065,
+      4.599
+     ]
+    ],
+    "episode_s": 3.45,
+    "hold_s": 2.95,
+    "returns": 0,
+    "marked_returns": 0,
+    "held_events": 2,
+    "held_saved": 2,
+    "held_zones_dropped": 0,
+    "saved_after": [
+     {
+      "id": "zf79419d378a8",
+      "x0": 2.0,
+      "y0": 10.952,
+      "x1": 2.542,
+      "y1": 11.494,
+      "kind": "area",
+      "set_at": 1796253697.19,
+      "by": "robot"
+     },
+     {
+      "id": "z93bb39259f85",
+      "x0": 1.96,
+      "y0": 7.679,
+      "x1": 2.502,
+      "y1": 8.221,
+      "kind": "area",
+      "set_at": 1796253702.152,
+      "by": "robot"
+     }
+    ],
+    "loaded": 0,
+    "in_saved_episodes": 0,
+    "saved_board_hold_s": 0,
+    "rooms_truth": [
+     "breakfast",
+     "den",
+     "dining room",
+     "family room",
+     "foyer",
+     "garage",
+     "garage hall",
+     "half bath",
+     "hall",
+     "kitchen",
+     "laundry",
+     "living room",
+     "pantry"
+    ],
+    "rooms_cut": [],
+    "climbs": [],
+    "climbable": [],
+    "blocked_other_s": 0.0,
+    "nav_posts": 17,
+    "truncated": false,
+    "sim_s": 901.4
+   },
+   "with": {
+    "house": "home_first_floor",
+    "seed": 11,
+    "start": [
+     8.5,
+     9.5,
+     90
+    ],
+    "keep": true,
+    "load": true,
+    "climb": null,
+    "noise_m": 0.0,
+    "free_m2": 60.48,
+    "rooms": 6,
+    "goals_sent": 44,
+    "goals_reached": 11,
+    "episodes": [
+     [
+      61.5,
+      0.05,
+      [
+       2,
+       15
+      ],
+      false,
+      0.751,
+      4.333
+     ],
+     [
+      62.15,
+      0.6,
+      [
+       2,
+       15
+      ],
+      false,
+      0.795,
+      4.388
+     ],
+     [
+      170.95,
+      0.05,
+      [
+       2,
+       15
+      ],
+      false,
+      0.782,
+      4.335
+     ],
+     [
+      572.94,
+      0.2,
+      [
+       9,
+       30
+      ],
+      false,
+      3.111,
+      9.204
+     ],
+     [
+      665.06,
+      0.05,
+      [
+       9,
+       30
+      ],
+      false,
+      2.748,
+      9.461
+     ],
+     [
+      779.89,
+      0.05,
+      [
+       9,
+       30
+      ],
+      false,
+      2.862,
+      9.468
+     ],
+     [
+      780.59,
+      1.85,
+      [
+       9,
+       30
+      ],
+      false,
+      2.811,
+      9.406
+     ]
+    ],
+    "episode_s": 2.85,
+    "hold_s": 2.4,
+    "returns": 5,
+    "marked_returns": 0,
+    "held_events": 1,
+    "held_saved": 1,
+    "held_zones_dropped": 0,
+    "saved_after": [
+     {
+      "id": "zf79419d378a8",
+      "x0": 2.0,
+      "y0": 10.952,
+      "x1": 2.542,
+      "y1": 11.494,
+      "kind": "area",
+      "set_at": 1796253697.19,
+      "by": "robot"
+     },
+     {
+      "id": "z93bb39259f85",
+      "x0": 1.96,
+      "y0": 7.679,
+      "x1": 2.502,
+      "y1": 8.221,
+      "kind": "area",
+      "set_at": 1796253702.152,
+      "by": "robot"
+     },
+     {
+      "id": "ze3c270dd0f06",
+      "x0": 2.346,
+      "y0": 8.938,
+      "x1": 2.888,
+      "y1": 9.48,
+      "kind": "area",
+      "set_at": 1796253750.671,
+      "by": "robot"
+     }
+    ],
+    "loaded": 2,
+    "in_saved_episodes": 0,
+    "saved_board_hold_s": 0,
+    "rooms_truth": [
+     "breakfast",
+     "den",
+     "dining room",
+     "family room",
+     "foyer",
+     "garage",
+     "garage hall",
+     "half bath",
+     "hall",
+     "kitchen",
+     "laundry",
+     "living room",
+     "pantry"
+    ],
+    "rooms_cut": [],
+    "climbs": [],
+    "climbable": [],
+    "blocked_other_s": 0.0,
+    "nav_posts": 5,
+    "truncated": false,
+    "sim_s": 902.2
+   },
+   "without": {
+    "house": "home_first_floor",
+    "seed": 11,
+    "start": [
+     8.5,
+     9.5,
+     90
+    ],
+    "keep": true,
+    "load": false,
+    "climb": null,
+    "noise_m": 0.0,
+    "free_m2": 62.1,
+    "rooms": 6,
+    "goals_sent": 45,
+    "goals_reached": 14,
+    "episodes": [
+     [
+      61.5,
+      0.05,
+      [
+       2,
+       15
+      ],
+      false,
+      0.751,
+      4.333
+     ],
+     [
+      62.15,
+      0.6,
+      [
+       2,
+       15
+      ],
+      false,
+      0.795,
+      4.388
+     ],
+     [
+      170.95,
+      0.05,
+      [
+       2,
+       15
+      ],
+      false,
+      0.782,
+      4.335
+     ],
+     [
+      572.34,
+      1.45,
+      [
+       9,
+       30
+      ],
+      false,
+      3.143,
+      9.117
+     ],
+     [
+      662.61,
+      1.0,
+      [
+       7,
+       26
+      ],
+      false,
+      1.959,
+      7.945
+     ]
+    ],
+    "episode_s": 3.15,
+    "hold_s": 2.8,
+    "returns": 2,
+    "marked_returns": 0,
+    "held_events": 2,
+    "held_saved": 0,
+    "held_zones_dropped": 0,
+    "saved_after": [],
+    "loaded": 0,
+    "in_saved_episodes": 1,
+    "saved_board_hold_s": 1.0,
+    "rooms_truth": [
+     "breakfast",
+     "den",
+     "dining room",
+     "family room",
+     "foyer",
+     "garage",
+     "garage hall",
+     "half bath",
+     "hall",
+     "kitchen",
+     "laundry",
+     "living room",
+     "pantry"
+    ],
+    "rooms_cut": [],
+    "climbs": [],
+    "climbable": [],
+    "blocked_other_s": 0.0,
+    "nav_posts": 13,
+    "truncated": false,
+    "sim_s": 901.6
+   }
+  }
+ ]
+}
