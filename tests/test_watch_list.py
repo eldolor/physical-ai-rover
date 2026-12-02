@@ -531,3 +531,23 @@ def test_the_frame_half_s_numbers_are_pinned():
     diag = r["diagnostic_list_crops"]
     assert diag["list_only_crops"] == 624 and diag["at_or_above"]["0.9"] == 0
     assert r["cpu_timing"]["device"].startswith("CPU")
+
+
+# --- B5 and B6 on the board (3.178.B, 2026-12-02) ---------------------------
+
+def test_the_board_half_s_numbers_are_pinned():
+    r = json.loads(RESULTS.with_name("results-board.json").read_text())
+    assert r["frame_set"]["hash"] == "00d12dbc44f6" and r["frame_set"]["frames"] == 2261
+    b5 = r["B5_per_frame_ms"]
+    # p90 on 166.4 <= 250 met; on / off 1.33 > 1.10 FAILED.
+    assert (b5["off"]["p90"], b5["on"]["p90"]) == (125.4, 166.4)
+    assert b5["on"]["p90"] <= b5["bar_p90_on_max_ms"] and b5["verdict_p90_250"] == "met"
+    assert b5["on"]["p90"] > b5["off"]["p90"] * b5["bar_ratio_max"] and b5["verdict_ratio"] == "FAILED"
+    # The first frame after a new target, cold text cache: 70.02 s > 43.2 s FAILED.
+    ff = r["B5_first_frame_s_cold_text_cache"]
+    assert (ff["off"], ff["on"]) == (37.97, 70.02) and ff["on"] > ff["bar_max"]
+    # B6 met: median within 50 MB, minimum over the 500 MB floor.
+    m = r["B6_mem_available_mb"]
+    assert abs(m["on"]["median"] - m["off"]["median"]) <= m["bar_median_diff_max"]
+    assert min(m["off"]["min"], m["on"]["min"]) >= m["bar_min_floor"]
+    assert (r["B5"], r["B6"]) == ("FAILED", "met")

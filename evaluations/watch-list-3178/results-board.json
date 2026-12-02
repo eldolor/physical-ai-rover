@@ -1,0 +1,26 @@
+{
+ "step": "3.178.B5 and B6 (2026-12-02, a desktop worker, the Jetson in sim mode, no motion)",
+ "frame_set": {"file": "evaluations/visual-promise-3177/set.json", "hash": "00d12dbc44f6", "frames": 2261, "sha256_checked": "2261 of 2261 match"},
+ "rev": "dev 83b2bf6f + board_b56.py",
+ "conditions": "crops:yoloe on cuda fp32, 15 W, picar-stack, picar-ngrok, picar-local-vlm and gdm stopped, board lock held; units restored as found, /health 200, 0 OOM",
+ "B5_per_frame_ms": {
+  "off": {"p50": 59.5, "p90": 125.4, "p90_without_first_frames": 118.7, "over_1s": 1},
+  "on": {"p50": 61.0, "p90": 166.4, "p90_without_first_frames": 161.6, "over_1s": 8},
+  "p90_on_over_off": 1.327,
+  "bar_p90_on_max_ms": 250, "bar_ratio_max": 1.10,
+  "verdict_p90_250": "met", "verdict_ratio": "FAILED"
+ },
+ "B5_first_frame_s_cold_text_cache": {
+  "off": 37.97, "on": 70.02, "warm_off": 12.54, "warm_on": 12.77,
+  "bar_max": 43.2, "bar_reading": "3.81 T1's upper end 36 s x 1.2, written before the run",
+  "verdict": "FAILED"
+ },
+ "B6_mem_available_mb": {
+  "off": {"samples": 299, "median": 4583, "min": 4365},
+  "on": {"samples": 469, "median": 4603, "min": 3840},
+  "median_diff": 20, "bar_median_diff_max": 50, "bar_min_floor": 500,
+  "verdict": "met"
+ },
+ "B5": "FAILED",
+ "B6": "met"
+}

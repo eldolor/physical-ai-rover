@@ -1,0 +1,11 @@
+== 06:36:15 rev 83b2bf6f(dev)+board_b56 NV Power Mode: 15W gdm inactive stack inactive
+== MemAvailable before: 5950 MB
+== oom kills before: 0
+== first off cold cache 06:36:15
+== first off warm cache 06:36:55
+== first on cold cache 06:37:10
+== first on warm cache 06:38:22
+== oom kills after: 0
+== done 06:38:37
+vlm_restore 06:38:38: active (was active)
+== torn down 06:38:38; gdm active stack active ngrok active vlm active
