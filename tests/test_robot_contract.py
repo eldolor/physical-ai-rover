@@ -234,8 +234,9 @@ def test_a_car_with_no_gimbal_and_no_sensors_still_names_its_look():
     from sim.fake_esp32 import FakeEsp32
 
     board = FakeEsp32(MockRobot(build_starter_world()))
-    bot = HardwareRobot(board.path)
+    bot = None
     try:
+        bot = HardwareRobot(board.path)
         assert not bot.gimbal and bot.sensors is None
         deadline = _time.monotonic() + 2
         while bot.frames == 0 and _time.monotonic() < deadline:
@@ -246,8 +247,10 @@ def test_a_car_with_no_gimbal_and_no_sensors_still_names_its_look():
             assert result.get("action") == method, f"{method}() must self-identify: {result}"
             assert result.get("pan") is None
             assert result.get("reason")
+            assert result.get("sent") is False
     finally:
-        bot.close()
+        if bot is not None:
+            bot.close()
         board.close()
 
 

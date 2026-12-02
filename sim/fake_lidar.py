@@ -93,21 +93,14 @@ class Emitter:
         return out
 
 
-def world_caster(world, yaw_deg: Optional[float] = None,
+def world_caster(world, yaw_deg: float = LIDAR_YAW_DEG,
                  pose_at: Optional[Callable[[float], tuple]] = None):
     """`cast_mm` over a `GridWorld`: the beam leaves the lidar's position
     along body bearing `angle + yaw` (clockwise positive, as the driver
     reads it). `pose_at(t)` -> (x, y, theta) in cells / radians; default is
-    the world's pose now.
-
-    `yaw_deg` None (3.293.B): the simulated body's calibrated yaw,
-    `robot.body.sim_body()`'s, read when the caster is built -- the value the
-    robot server's driver de-rotates by, `LIDAR_YAW_DEG` override included.
-    Before, the module's nominal was used whatever the override said, so a
-    set override rotated the fake's scan by the difference."""
-    if yaw_deg is None:
-        from robot.body import sim_body
-        yaw_deg = sim_body().calibration.lidar_yaw_deg
+    the world's pose now. The default yaw is the nominal one, which the
+    in-process decoders (`Ld19Lidar`, `bin_scan`) default to as well; the
+    program passes `program_yaw_deg()`."""
     from robot.safety import LIDAR_X_M
     from sim import renderer
     from sim.mock_robot import DEFAULT_CELL_M
@@ -181,11 +174,24 @@ def parse_args(argv=None) -> argparse.Namespace:
     return ap.parse_args(argv)
 
 
+def program_yaw_deg() -> float:
+    """3.293.B: the yaw the program mounts its fake at -- the simulated
+    body's calibrated one (`robot.body.sim_body()`, the `LIDAR_YAW_DEG`
+    override included), which is what the robot server's driver de-rotates
+    by under the fake board (`robot/factory.py` `fake_board_body()`).
+    Before, the program emitted at the nominal yaw whatever the override
+    said, so a set override rotated the scan by the difference. A bad
+    override raises here, before the pty opens."""
+    from robot.body import sim_body
+    return sim_body().calibration.lidar_yaw_deg
+
+
 def main(argv=None) -> int:
     from sim.body_state import StateReader
     from sim.maps import build_world
 
     args = parse_args(argv)
+    yaw_deg = program_yaw_deg()           # before the pty: a bad override fails here
 
     master, _slave, path = open_pty(args.link)
     print(f"fake D500 on {path} -> {args.link}", flush=True)
@@ -210,7 +216,7 @@ def main(argv=None) -> int:
                 world.objects = snap["objects"]
                 state.update(snap)
                 if emitter is None:
-                    emitter = Emitter(world_caster(world, pose_at=pose_at),
+                    emitter = Emitter(world_caster(world, yaw_deg, pose_at=pose_at),
                                       t0=time.monotonic())
             if emitter is not None:
                 data = b"".join(emitter.due(time.monotonic()))

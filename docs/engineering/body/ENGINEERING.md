@@ -184,7 +184,7 @@ default shown.
 |---|---|---|
 | `drive_forward(speed, duration)` / `reverse(speed, duration)` | dict with `action` named after the method | abstract |
 | `turn_left(angle)` / `turn_right(angle)` | dict with `action` | abstract |
-| `look_left()` / `look_right()` / `look_center()` | dict with `action` | abstract. `HardwareRobot` with the gimbal off and no `sensors` (the Rover's default) answers `{"action", "pan": None, "reason"}` (3.293.B; before it, `{"pan": None}` with no `action`); `tests/test_robot_contract.py` `test_a_car_with_no_gimbal_and_no_sensors_still_names_its_look` |
+| `look_left()` / `look_right()` / `look_center()` | dict with `action` | abstract. `HardwareRobot` with the gimbal off and no `sensors` (the Rover's default) answers `{"action", "pan": None, "sent": False, "reason"}` (3.293.B; before it, `{"pan": None}` with no `action`); `tests/test_robot_contract.py` `test_a_car_with_no_gimbal_and_no_sensors_still_names_its_look` |
 | `look_step(degrees)` | dict with `action`, `pan` (None: this body cannot) | default says it cannot. 3.220.B: the camera `degrees` clockwise from the last goal, within the body's limits (+/-90); `MockRobot` (the sim's pan), `HardwareRobot` (the gimbal, else its `sensors'`), `RosDriveRobot` (its inner robot) |
 | `tilt_step(degrees)` | dict with `action`, `pan` (None: this body cannot) | default says it cannot. 3.220.C: tilt `degrees` (up positive) from the last tilt goal, within -30..+30; the pan stays. `MockRobot` keeps it as a reading only (the render is level, `tilt_deg` in its frame; look-center levels it); `HardwareRobot`; `RosDriveRobot` |
 | `stop()` | dict; zeroes any standing wheel command and increments `stop_count` where the backend keeps one | abstract |

@@ -956,7 +956,7 @@ class HardwareRobot(RobotInterface):
                 return getattr(self.sensors, action)()
             # 3.293.B: the contract's dict names its action, here too (the
             # Rover's default: gimbal off, no camera driver).
-            return {"action": action, "pan": None,
+            return {"action": action, "pan": None, "sent": False,
                     "reason": "no camera to pan: the gimbal is off and no camera driver"}
         # Sent whatever the feedback says (a centring matters most when the
         # angle is unknown); only the REPORTED angle is withheld then.
