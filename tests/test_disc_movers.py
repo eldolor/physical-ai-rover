@@ -10,7 +10,7 @@ import os
 import pytest
 
 from sim import renderer
-from sim.grid_world import FOOTPRINT_HALF_LENGTH, FOOTPRINT_HALF_WIDTH
+from sim.grid_world import OUTLINE_HALF_LENGTH, OUTLINE_HALF_WIDTH
 from sim.maps import build_movers, build_world
 from sim.mock_robot import MockRobot
 from sim.movers import CONTACT_M, DiscMover, disc_rect_gap_cells
@@ -65,7 +65,7 @@ def test_walks_both_kinds_of_leg_and_never_into_the_chassis_or_a_wall(house):
         robot.pass_time(0.05)
         if m.placed:
             gap = disc_rect_gap_cells(m.x, m.y, world.x, world.y, world.theta,
-                                      FOOTPRINT_HALF_LENGTH, FOOTPRINT_HALF_WIDTH) - m.radius_cells
+                                      OUTLINE_HALF_LENGTH, OUTLINE_HALF_WIDTH) - m.radius_cells
             assert gap * 0.30 >= CONTACT_M - 1e-9
             assert m._clear_at(world, m.x, m.y)
     assert m.legs["approach"] > 0 and m.legs["cross"] > 0
@@ -96,7 +96,7 @@ def test_the_scan_depth_and_collision_see_a_disc():
     # Collision: the chassis stops short of the disc (the centre ray, half a
     # cell, as at a wall), never inside it.
     got = world.translate(3.0)
-    assert got < 2.0 - 0.5 - FOOTPRINT_HALF_LENGTH + 1e-6
+    assert got < 2.0 - 0.5 - OUTLINE_HALF_LENGTH + 1e-6
     assert not world.footprint_overlaps(world.x, world.y)
     assert world.footprint_overlaps(world.x + 0.1, world.y)   # the disc, 2.4 cm on
 

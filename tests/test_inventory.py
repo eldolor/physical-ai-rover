@@ -11,7 +11,7 @@ import pytest
 
 from brain import inventory as inv
 from brain.inventory import Inventory, range_at, scan_returns
-from robot.safety import LIDAR_X_M
+from tests.rover_geometry import LIDAR_X_M
 
 
 def _pose(x=0.0, y=0.0, h=0.0, map_id="m1"):

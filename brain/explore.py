@@ -66,8 +66,7 @@ from brain import felt as felt_mod
 from brain import hazards as hazards_mod
 from brain.memory import MissionMemory
 from robot.interface import VERB_MAX_TAG, ZONE_UNUSABLE, Preempted, RobotInterface
-from robot.motion import SafetyViolation, verb_speed_m_s
-from robot.safety import CREEP_MARGIN_CM, FOOTPRINT_LENGTH_M, FOOTPRINT_WIDTH_M
+from robot.motion import CREEP_MARGIN_CM, SafetyViolation, verb_speed_m_s
 from world.bridge_faults import fault_from_headers, response_detail, setup_fault_message
 from world import nogo
 from world.interface import CELL_FREE, CELL_OCCUPIED, CELL_UNKNOWN
@@ -193,7 +192,8 @@ OPEN_ANGLES = (90, 45, 20, 10, 5)
 # is, so a robot touching one may still move away -- is refused here as the
 # safety layer refuses one, and the escape's fallbacks run. The sweep is
 # sampled every HAZARD_STEP_DEG of a turn and HAZARD_STEP_M of a straight
-# move, which runs its whole plan: VERB_STEP_M steps, at least one, a creep
+# move, which runs its whole plan: whole verb steps (the body's
+# `verbs.step_m`, Y8), at least one, a creep
 # and a nudge included (both bodies' `verb_plan`).
 HAZARD_MARGIN_M = 0.15            # a listed point may sit anywhere in its thing's zone (val:4: 15 cm off)
 HAZARD_STEP_DEG = 5.0
@@ -208,7 +208,6 @@ HAZARD_STEP_DEG = 5.0
 SELF_INSET_M = 0.03
 SWEPT_SOURCES = ("camera", "floor_band", felt_mod.SOURCE)
 HAZARD_STEP_M = 0.02
-VERB_STEP_M = 0.30
 # 3.44: a verb asked this slowly (0-100; 0.03 m/s = robot.safety.CREEP_M_S)
 # needs only CREEP_MARGIN_CM (3 cm) of room, so a robot wedged at 19 cm can
 # still creep out. The escape creeps only toward an end the full bar
@@ -341,12 +340,13 @@ def _is_hazard(z: dict) -> bool:
     return str(z.get("id", "")).startswith(hazards_mod.ID_PREFIX)
 
 
-def _chassis(x: float, y: float, heading_deg: float) -> tuple:
-    """3.237.E: the chassis outline (robot.safety's footprint) at a pose,
-    in the house frame. Heading 0 faces -y, 90 faces +x (FACE's rule)."""
+def _chassis(x: float, y: float, heading_deg: float, footprint) -> tuple:
+    """3.237.E: the chassis outline (the body's `footprint`, Y8: from the
+    robot server's `GET /body`) at a pose, in the house frame. Heading 0
+    faces -y, 90 faces +x (FACE's rule)."""
     fx, fy = math.sin(math.radians(heading_deg)), -math.cos(math.radians(heading_deg))
     lx, ly = -fy, fx
-    a, b = FOOTPRINT_LENGTH_M / 2.0, FOOTPRINT_WIDTH_M / 2.0
+    a, b = footprint.length_m / 2.0, footprint.width_m / 2.0
     return tuple((x + fx * u + lx * v, y + fy * u + ly * v)
                  for u, v in ((a, b), (a, -b), (-a, -b), (-a, b)))
 
@@ -366,7 +366,15 @@ def _point_gap(c: tuple, poly: tuple) -> float:
     return -d if inside else d
 
 
-def leave_clearance_m(min_distance_cm: float) -> float:
+def zone_grow_m(footprint) -> float:
+    """D3 (3.161): how far a no-go zone is grown before a candidate is
+    dropped -- the body's half-width rounded UP to the centimetre (the
+    Rover's 0.1155 m: 0.12 m, the constant world/nogo.py held until Y8, 3.278,
+    which reads it from the description; world/ may not import robot/)."""
+    return math.ceil(footprint.width_m / 2.0 * 100.0) / 100.0
+
+
+def leave_clearance_m(min_distance_cm: float, length_m: float) -> float:
     """3.45: the room a frontier or view goal keeps from anything occupied on
     the map -- the chassis' half-length plus the safety layer's stopping
     distance. Stood there, at ANY heading, the move straight ahead and the
@@ -377,8 +385,9 @@ def leave_clearance_m(min_distance_cm: float) -> float:
     every heading on ground truth, and 0.30 m still only 52% (0.33 m rounds
     up to the map's next 5 cm cell, 0.35 m: 98%). `evaluations/slam-345/goal_sweep.py`.
     Approach points toward a seen target keep 0.22 m: they are judged by
-    the arrival rule, at the lidar's 0.40 m, not left again."""
-    return FOOTPRINT_LENGTH_M / 2 + min_distance_cm / 100.0
+    the arrival rule, at the lidar's 0.40 m, not left again. `length_m`:
+    the body's footprint length (Y8: from `GET /body`)."""
+    return length_m / 2 + min_distance_cm / 100.0
 
 
 # 3.45: decisions kept for a run's record (`events`), newest last.
@@ -405,6 +414,11 @@ class Navigator(Protocol):
 
 class ExploreAgent(MissionAgent):
     """Frontier search over nav2. See the module docstring."""
+
+    @property
+    def zone_grow_m(self) -> float:
+        """D3: a no-go zone grown by the body's half-width (`zone_grow_m()`)."""
+        return zone_grow_m(self.body.footprint)
 
     def __init__(
         self,
@@ -938,7 +952,7 @@ class ExploreAgent(MissionAgent):
                 # 3.161 D3: no goal into a zone, whatever chose it (an approach,
                 # a recall, a room goal). The place counts as failed, so it is
                 # not offered again at once.
-                z = nogo.zone_at(self.zones, x_m, y_m, nogo.HALF_WIDTH_M)
+                z = nogo.zone_at(self.zones, x_m, y_m, self.zone_grow_m)
                 hazard = z is not None and _is_hazard(z)
                 if hazard:
                     self.hazard_refusals += 1        # 3.231.C1: apart from a person's (review)
@@ -1041,7 +1055,7 @@ class ExploreAgent(MissionAgent):
         """3.161 D3: the goal itself when it is clear of every zone grown by
         the robot's half-width; else the nearest point just outside the one
         it is in, if that point is clear of every zone; else None."""
-        grow = nogo.HALF_WIDTH_M
+        grow = self.zone_grow_m
         z = nogo.zone_at(self.zones, x_m, y_m, grow)
         if z is None:
             return (x_m, y_m)
@@ -1111,7 +1125,8 @@ class ExploreAgent(MissionAgent):
             self._hazard_map = pose.get("map_id")
         if pose.get("usable"):
             try:
-                body = _chassis(pose["x_m"], pose["y_m"], pose["heading_deg"])
+                body = _chassis(pose["x_m"], pose["y_m"], pose["heading_deg"],
+                                self.body.footprint)
                 # 3.252: what the chassis now covers was not there to hit.
                 swept = self.hazards.drop_where(
                     lambda hx, hy, src: (src is None or src in SWEPT_SOURCES)
@@ -1157,7 +1172,8 @@ class ExploreAgent(MissionAgent):
                     # exact cast never overstates a range (review).
                     scan = (self.robot.get_scan(max_range_m=hazards_mod.SCAN_HINT_M)
                             if band else None)
-                    for x, y in hazards_mod.band_points(band, scan, pose):
+                    for x, y in hazards_mod.band_points(band, scan, pose,
+                                                        self.body.lidar.x_m):
                         if self._under_body(x, y, body):
                             self.hazards_inside += 1
                             continue
@@ -1363,7 +1379,7 @@ class ExploreAgent(MissionAgent):
                 self._no_way_out = False
                 return self._send(gx, gy, "leave_zone", now,
                                   zone=nogo.zone_at(self.zones, pose["x_m"], pose["y_m"],
-                                                    nogo.HALF_WIDTH_M)["id"])
+                                                    self.zone_grow_m)["id"])
         if not self._no_way_out:             # once a stretch (review)
             self._no_way_out = True
             self._event("zone_no_way_out", reachable_cells=len(rch))
@@ -1407,7 +1423,7 @@ class ExploreAgent(MissionAgent):
                tuple(z["id"] for z in zones))         # which zones, not how many (review 2)
         if self._masked is not None and self._masked[:4] == key and m.get("map_version") is not None:
             return self._masked[5]
-        out = nogo.masked_map(m, zones, nogo.CELL_NOGO, grow=nogo.HALF_WIDTH_M)
+        out = nogo.masked_map(m, zones, nogo.CELL_NOGO, grow=self.zone_grow_m)
         # 3.196 D1: and no diagonal step past a zone's corner (a gap of no
         # width: val:15's reach went round a zone that filled the only door).
         out = nogo.close_pinches(out, zones, nogo.CELL_NOGO, free=CELL_FREE,
@@ -1853,7 +1869,7 @@ class ExploreAgent(MissionAgent):
             raise _setup_fault("the map", m)
         if not pose.get("usable") or not m.get("usable"):
             return "WAIT", False, "no map yet"
-        leave = leave_clearance_m(self.safety.min_distance_cm)
+        leave = leave_clearance_m(self.safety.min_distance_cm, self.body.footprint.length_m)
         frame = pose.get("frame_id")
         if (getattr(self, "zone_source", None) is not None and frame
                 and frame != self._zone_frame_asked):
@@ -1885,15 +1901,15 @@ class ExploreAgent(MissionAgent):
                 # (the band marks from 20 cm) is left off the mask, never a
                 # leave_zone goal: a person's zones alone send it out.
                 zones = [z for z in zones if not (
-                    _is_hazard(z) and nogo.inside(z, pose["x_m"], pose["y_m"], nogo.HALF_WIDTH_M))]
-            if nogo.zone_at(zones, pose["x_m"], pose["y_m"], nogo.HALF_WIDTH_M) is not None:
+                    _is_hazard(z) and nogo.inside(z, pose["x_m"], pose["y_m"], self.zone_grow_m))]
+            if nogo.zone_at(zones, pose["x_m"], pose["y_m"], self.zone_grow_m) is not None:
                 out = self._leave_zone(m, pose, now, leave)
                 if out is not None:
                     return out
                 # No way out (review): the zone it stands in is left off the
                 # mask, so it is not boxed in by its own zone; the others hold.
                 zones = [z for z in zones
-                         if not nogo.inside(z, pose["x_m"], pose["y_m"], nogo.HALF_WIDTH_M)]
+                         if not nogo.inside(z, pose["x_m"], pose["y_m"], self.zone_grow_m)]
             else:
                 self._no_way_out = False
             m = self._zone_map(m, zones)
@@ -2159,7 +2175,8 @@ class ExploreAgent(MissionAgent):
         free cell within that radius; none there, no region."""
         from scipy import ndimage
         h, w = free.shape
-        need = max(1, int(math.ceil(leave_clearance_m(self.safety.min_distance_cm) / m["resolution_m"])))
+        need = max(1, int(math.ceil(leave_clearance_m(
+            self.safety.min_distance_cm, self.body.footprint.length_m) / m["resolution_m"])))
         j0, j1, i0, i1 = max(0, j - need), min(h, j + need + 1), max(0, i - need), min(w, i + need + 1)
         jj, ii = np.mgrid[j0:j1, i0:i1]
         d2 = (jj - j) ** 2 + (ii - i) ** 2
@@ -2178,7 +2195,8 @@ class ExploreAgent(MissionAgent):
         `reach` itself keeps clear -- split 8-connected."""
         from scipy import ndimage
         w, h, res = m["width"], m["height"], m["resolution_m"]
-        need = max(1, int(math.ceil(leave_clearance_m(self.safety.min_distance_cm) / res)))
+        need = max(1, int(math.ceil(leave_clearance_m(
+            self.safety.min_distance_cm, self.body.footprint.length_m) / res)))
         stops = np.zeros(w * h, dtype=bool)
         if len(rch):
             stops[rch.order] = True
@@ -2754,7 +2772,7 @@ class ExploreAgent(MissionAgent):
         """3.263: a hazard (source "felt", `felt_mod.FELT_TTL_S`) just ahead
         of the bumper, astern for `sign` -1, published to explore's zones and
         nav2 at once (an escape's moves this tick consult it). Steers only."""
-        x, y = felt_mod.felt_point(pose, sign)
+        x, y = felt_mod.felt_point(pose, sign, felt_mod.felt_ahead_m(self.body.footprint.length_m))
         if self.hazards is None:
             self.hazards = hazards_mod.HazardList()
         if self._hazard_map is None:
@@ -2825,7 +2843,7 @@ class ExploreAgent(MissionAgent):
             if (math.hypot(x_m - gx, y_m - gy) <= self.retry.radius_m
                     and self._felt_live(mx, my, now)
                     and felt_mod.crosses(here, (x_m, y_m), (mx, my), self.hazards.half_m,
-                                         FOOTPRINT_WIDTH_M / 2.0)):
+                                         self.body.footprint.width_m / 2.0)):
                 return (mx, my)
         return None
 
@@ -3021,7 +3039,7 @@ class ExploreAgent(MissionAgent):
             return False
         here = ((pose["x_m"], pose["y_m"]) if pose.get("usable") else None)
         return any(nogo.distance(z, x_m, y_m) <= NEAR_ZONE_M for z in zones
-                   if here is None or nogo.distance(z, *here) > nogo.HALF_WIDTH_M)
+                   if here is None or nogo.distance(z, *here) > self.zone_grow_m)
 
     def _room_failed(self, g: dict) -> None:
         """A room goal's failure counts against the room only when it counts
@@ -3250,7 +3268,7 @@ class ExploreAgent(MissionAgent):
         it moves half a centimetre (3.85 review)."""
         try:
             f, _ = self.safety.forward_clearance()
-            bar = self.safety.required_clearance_cm(verb_speed_m_s(50))
+            bar = self.safety.required_clearance_cm(verb_speed_m_s(50, self.body.verbs.step_m))
         except Exception:  # noqa: BLE001 -- unknown: not open
             return False
         return f is not None and f >= bar + FORWARD_GAIN_CM
@@ -3463,7 +3481,7 @@ class ExploreAgent(MissionAgent):
             n = max(1, int(math.ceil(abs(turn) / HAZARD_STEP_DEG)))
             path = [(x, y, h + turn * k / n) for k in range(1, n + 1)]
         else:
-            # Both bodies' straight verbs plan whole VERB_STEP_M steps, at
+            # Both bodies' straight verbs plan whole steps (`verbs.step_m`), at
             # least one, at 2 steps a second at full speed (MockRobot's and
             # HardwareRobot's verb_plan); the safety layer stops them short,
             # but not for a low thing its lidar cannot see.
@@ -3471,13 +3489,14 @@ class ExploreAgent(MissionAgent):
             if speed <= 0 or float(kwargs.get("duration", 0.5)) <= 0:
                 return None                    # a verb that plans no move
             steps = max(1, round(speed / 100.0 * 2.0 * float(kwargs.get("duration", 0.5))))
-            dist = steps * VERB_STEP_M
+            dist = steps * self.body.verbs.step_m
             sign = 1.0 if action == "FORWARD" else -1.0
             fx, fy = math.sin(math.radians(h)), -math.cos(math.radians(h))
             n = max(1, int(math.ceil(dist / HAZARD_STEP_M)))
             path = [(x + sign * fx * dist * k / n, y + sign * fy * dist * k / n, h)
                     for k in range(1, n + 1)]
-        here = _chassis(x, y, h)
+        footprint = self.body.footprint
+        here = _chassis(x, y, h, footprint)
         for z in boxes:
             if action in ("LEFT", "RIGHT") and z.get("source") == felt_mod.SOURCE:
                 # 3.263: a felt mark gates straight moves only. It is placed
@@ -3495,7 +3514,7 @@ class ExploreAgent(MissionAgent):
             cx, cy = (z["x0"] + z["x1"]) / 2.0, (z["y0"] + z["y1"]) / 2.0
             reach = (z["x1"] - z["x0"]) / 2.0 + HAZARD_MARGIN_M
             now = _point_gap((cx, cy), here)
-            worst = min(_point_gap((cx, cy), _chassis(*p)) for p in path)
+            worst = min(_point_gap((cx, cy), _chassis(*p, footprint)) for p in path)
             if worst < reach and worst < now - 1e-3:
                 self._event("hazard_move_refused", action=action, hazard=z.get("id"),
                             gap_cm=round(worst * 100, 1), now_cm=round(now * 100, 1))
@@ -3614,7 +3633,8 @@ class ExploreAgent(MissionAgent):
             return None
         if not scan.get("usable"):
             return None
-        window = ArrivalCheck._window(scan, bearing)
+        lidar_x_m = self.body.lidar.x_m
+        window = ArrivalCheck._window(scan, bearing, lidar_x_m)
         if ArrivalCheck._is_edge(window):
             # 3.69 C: returns that disagree are two surfaces -- something in
             # front of the target and the wall behind it -- and the median
@@ -3630,7 +3650,7 @@ class ExploreAgent(MissionAgent):
             band = APPROACH_FAR_M + 0.1
             finite = [x for x in window if not math.isinf(x)]
             near = min(finite) if finite else None
-            middle = ArrivalCheck._range_at(scan, bearing)
+            middle = ArrivalCheck._range_at(scan, bearing, lidar_x_m)
             if near is None:
                 return None
             if near > band:
@@ -3640,7 +3660,7 @@ class ExploreAgent(MissionAgent):
             else:
                 return None
         else:
-            r = ArrivalCheck._range_at(scan, bearing)
+            r = ArrivalCheck._range_at(scan, bearing, lidar_x_m)
         pose = self._pose()
         if r is None or not pose.get("usable"):
             return None

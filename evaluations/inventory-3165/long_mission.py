@@ -33,7 +33,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 
 from brain import inventory as inv                     # noqa: E402
-from robot.safety import LIDAR_X_M                     # noqa: E402
+from sim.mock_robot import LIDAR_OFFSET_M as LIDAR_X_M  # noqa: E402  (robot.safety's until 3.278)
 
 FRAMES = 4800
 PER_FRAME = 10

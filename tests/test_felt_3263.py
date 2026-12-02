@@ -32,7 +32,7 @@ def _pose(x, y, h=90.0, map_id="m"):
 
 def test_the_constants_agree_with_the_hazard_list():
     assert felt.FELT_HALF_M == hazards_mod.HALF_M
-    assert felt.FELT_AHEAD_M == pytest.approx(FOOTPRINT_LENGTH_M / 2 + hazards_mod.HALF_M)
+    assert felt.felt_ahead_m(FOOTPRINT_LENGTH_M) == pytest.approx(FOOTPRINT_LENGTH_M / 2 + hazards_mod.HALF_M)
     assert felt.FELT_TTL_S <= hazards_mod.NAV_MAX_TTL_S
 
 
@@ -147,10 +147,10 @@ def test_a_straight_move_judged_whole():
 
 def test_the_mark_is_ahead_of_the_bumper_or_astern():
     # compass heading 90 = east (+x)
-    x, y = felt.felt_point(_pose(1.0, 1.0, 90.0), 1.0)
-    assert (x, y) == pytest.approx((1.0 + felt.FELT_AHEAD_M, 1.0))
-    x, y = felt.felt_point(_pose(1.0, 1.0, 0.0), -1.0)          # facing -y, astern is +y
-    assert (x, y) == pytest.approx((1.0, 1.0 + felt.FELT_AHEAD_M))
+    x, y = felt.felt_point(_pose(1.0, 1.0, 90.0), 1.0, felt.felt_ahead_m(FOOTPRINT_LENGTH_M))
+    assert (x, y) == pytest.approx((1.0 + felt.felt_ahead_m(FOOTPRINT_LENGTH_M), 1.0))
+    x, y = felt.felt_point(_pose(1.0, 1.0, 0.0), -1.0, felt.felt_ahead_m(FOOTPRINT_LENGTH_M))          # facing -y, astern is +y
+    assert (x, y) == pytest.approx((1.0, 1.0 + felt.felt_ahead_m(FOOTPRINT_LENGTH_M)))
 
 
 def test_crosses():
@@ -316,7 +316,7 @@ def test_the_same_board_felt_again_refreshes_its_mark():
 def test_the_chassis_over_a_mark_sweeps_it():
     agent, robot, w, nav = _agent()
     agent._mark_felt(agent._pose(), 1.0, 0.0)
-    w.x += felt.FELT_AHEAD_M / 0.3                  # the body now stands where it was felt
+    w.x += felt.felt_ahead_m(FOOTPRINT_LENGTH_M) / 0.3                  # the body now stands where it was felt
     agent._update_hazards({}, 1.0)
     assert len(agent.hazards) == 0 and agent.hazards_swept == 1
 
@@ -372,7 +372,7 @@ def test_a_felt_point_on_another_hazard_leaves_its_life_alone():
     agent, robot, w, nav = _agent()
     agent.hazards = hazards_mod.HazardList()
     pose = agent._pose()
-    x, y = felt.felt_point(pose, 1.0)
+    x, y = felt.felt_point(pose, 1.0, felt.felt_ahead_m(FOOTPRINT_LENGTH_M))
     agent.hazards.add(x + 0.05, y, 0.0, "camera", "sock")
     mark = agent._mark_felt(pose, 1.0, 0.0)
     assert mark == pytest.approx((x + 0.05, y))
