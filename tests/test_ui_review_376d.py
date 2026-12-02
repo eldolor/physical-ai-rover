@@ -18,6 +18,12 @@ pytest.importorskip("playwright")
 from tests.test_ui import PHONE, browser, twin_server  # noqa: F401,E402 -- fixtures
 
 
+# What a brain answers to a route a test does not care about: `GET /schedules`
+# (3.163.B) is read at connect and the panel reads `.schedules.length`, so an
+# empty `{}` is not a brain's answer. The same two keys ride on every stub body.
+_EMPTY = json.dumps({"enabled": False, "schedules": []})
+
+
 def _page(browser, url, seed):
     context = browser.new_context(viewport=PHONE, permissions=["camera"])
     context.add_init_script(
@@ -51,7 +57,7 @@ def test_a_link_that_changes_a_service_address_does_not_carry_its_saved_secret(
 
     def evil(route):
         seen.append(route.request.headers.get("x-app-secret"))
-        route.fulfill(status=200, content_type="application/json", body="{}")
+        route.fulfill(status=200, content_type="application/json", body=_EMPTY)
 
     page.route("http://evil.test/**", evil)
     page.goto(f"{twin_server}/?{param}=http://evil.test", wait_until="networkidle")
@@ -91,7 +97,8 @@ def test_closing_the_camera_while_start_awaits_starts_nothing(browser, twin_serv
             return
         route.fulfill(status=200, content_type="application/json",
                       body=json.dumps({"ok": True, "recording_allowed": True,
-                                       "running": False, "outcome": "idle"}))
+                                       "running": False, "outcome": "idle",
+                                       "enabled": False, "schedules": []}))
 
     page.route("http://brain.test/**", brain)
     page.route("**/navigate", lambda route: (navigate.append(1), route.fulfill(
@@ -183,7 +190,7 @@ def _brain_running(page, statuses, stop_status=500):
             return route.fulfill(status=code, content_type="application/json", body=json.dumps(
                 {"running": True, "outcome": "running", "step": seen["status"], "log_tail": []}
                 if code == 200 else {"detail": "boom"}))
-        route.fulfill(status=200, content_type="application/json", body="{}")
+        route.fulfill(status=200, content_type="application/json", body=_EMPTY)
 
     page.route("http://brain.test/**", brain)
     return seen
@@ -246,7 +253,8 @@ def test_a_long_model_and_prompt_still_give_a_walk_name_the_brain_accepts(browse
         if route.request.url.endswith("/recording/frame"):
             walks.append(json.loads(route.request.post_data)["walk"])
         route.fulfill(status=200, content_type="application/json",
-                      body=json.dumps({"ok": True, "recording_allowed": True, "running": False}))
+                      body=json.dumps({"ok": True, "recording_allowed": True, "running": False,
+                                       "enabled": False, "schedules": []}))
 
     page.route("http://brain.test/**", brain)
     page.goto(twin_server, wait_until="networkidle")
@@ -283,7 +291,8 @@ def test_a_walk_whose_saves_are_still_in_flight_at_stop_is_still_finished(browse
         if url.endswith("/recording/finish"):
             order.append("finish")
         route.fulfill(status=200, content_type="application/json",
-                      body=json.dumps({"ok": True, "recording_allowed": True, "running": False}))
+                      body=json.dumps({"ok": True, "recording_allowed": True, "running": False,
+                                       "enabled": False, "schedules": []}))
 
     page.route("http://brain.test/**", brain)
     page.goto(twin_server, wait_until="networkidle")
@@ -299,7 +308,7 @@ def test_a_walk_whose_saves_are_still_in_flight_at_stop_is_still_finished(browse
     assert not order, "the walk was finished before its frames landed"
     for r in held:
         order.append("frame")
-        r.fulfill(status=200, content_type="application/json", body="{}")
+        r.fulfill(status=200, content_type="application/json", body=_EMPTY)
     page.wait_for_timeout(800)
     assert order and order[-1] == "finish", order
     assert not errors, errors

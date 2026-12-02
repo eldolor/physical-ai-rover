@@ -275,12 +275,14 @@ def test_the_header_names_the_robots_real_mode(browser, twin_server, engineer): 
 def test_an_idle_robot_is_neutral_and_a_fired_watchdog_in_a_mission_is_amber(browser, twin_server):  # noqa: F811
     page, errors = open_twin(browser, twin_server, engineer=True)
     fired = {"on": True}
+    live = {"on": False}      # 3.164: the robot server says a mission is live, not the brain's status
 
     def health(route):
         resp = route.fetch()
         body = resp.json()
         if fired["on"]:
             body["seconds_since_last_command"] = body["watchdog_timeout_s"] + 4.0
+        body.setdefault("watchdog", {})["mission_live"] = live["on"]
         route.fulfill(response=resp, body=_json(body))
     page.route(twin_server + "/health", health)
     status = {"body": tiered_status(running=False)}
@@ -292,6 +294,7 @@ def test_an_idle_robot_is_neutral_and_a_fired_watchdog_in_a_mission_is_amber(bro
                            timeout=5000)
     cls = wd.get_attribute("class")
     assert "alert" not in cls and "warn" not in cls, f"idle drawn as {cls!r}: {wd.inner_text()!r}"
+    live["on"] = True
     _start(page, status)
     page.wait_for_function("() => / warn\\b/.test(document.getElementById('brain-tel-watchdog').className)",
                            timeout=5000)
