@@ -422,3 +422,52 @@ def test_a_held_goal_climbs_before_it_is_charged():
     assert [e for e in agent.events if e["event"] == "climb_queued"][0]["during"] == "goal"
     assert [e for e in agent.events if e["event"] == "climb"]
     assert not [e for e in agent.events if e["event"] == "felt"]
+
+
+def test_c1_to_c5_as_recorded():
+    """`c-held.json` against `c-before.json` (amendment 2's counter; the
+    bars are amendment 1's). C2's no-return bar FAILED, recorded."""
+    before = _load("c-before.json")["verdict"]
+    held = _load("c-held.json")["verdict"]
+    # C1: every episode at most 4.0 s, median start-to-mark at most 2.0 s.
+    assert held["episode_s_max"] <= 4.0 and held["latency_median"] <= 2.0
+    assert held["held_false"] == 0                       # no verdict without a hold
+    # C2: the time bars met; the returns bar (0) FAILED.
+    assert held["episode_s_total"] <= 291 and held["hold_s_total"] <= 235
+    assert held["marked_returns"] == 18                  # FAILED (bar 0)
+    # C3: progress at least amendment 1's floor and the re-measured before.
+    for key, floor in (("free_m2_mean", 56.56), ("rooms_mean", 5.75), ("goals_reached_mean", 11.0)):
+        assert held[key] >= floor and held[key] >= before[key], key
+    # C5: no contact with a wall or tall thing in either arm.
+    assert held["blocked_other_s"] <= before["blocked_other_s"] == 0.0
+    assert before["episode_s_total"] == 3142.0 and before["returns"] == 112
+
+
+def test_c3_the_slip_arm_is_unchanged_and_c4_is_clean():
+    slip = _load("c-slip.json")["verdict"]
+    f = slip["felt"]
+    assert slip["holds_found"] == 0 and slip["held_events"] == 0
+    # 3.263's criteria 1-3 (its recorded felt arm, to the digit).
+    assert f["episode_s_max"] <= 8.0 and f["episode_slip_m_max"] <= 1.0
+    assert f["latency_median"] <= 5.0 and f["resends"] == 0
+    assert f["free_m2_mean"] >= 56.35 and f["rooms_mean"] >= 5.54 and f["push_s_total"] <= 3306.5 / 2
+    level = _load("c-level.json")["verdict"]
+    assert level["level"]["missions"] == 16 and level["held_events"] == 0
+    assert level["holds_found"] == 0 and level["level"]["felt_events"] == 0
+    vet = _load("c-vet.json")["verdict"]
+    assert vet["verbs"] == 1440 and vet["traction"] == 0 and vet["own_verb_marks"] == 0
+
+
+@pytest.mark.parametrize("seed", [0, 10])
+def test_two_seeded_held_missions_repeat(seed, monkeypatch):
+    monkeypatch.setenv("SIM_FLOOR_BAND", "0")
+    monkeypatch.delenv("SIM_LOW_STEP", raising=False)
+    monkeypatch.syspath_prepend(EVAL)
+    import held_baseline
+    rec = next(r for r in _load("c-held.json")["rows"]
+               if r["house"] == "scaled_house" and r["seed"] == seed)
+    row = held_baseline.mission((rec["house"], rec["x"], rec["y"], rec["heading"], rec["seed"],
+                                 math.inf, True))
+    for k in ("episodes", "episode_s", "hold_s", "returns", "held_events", "latencies",
+              "free_m2", "goals_reached", "ticks"):
+        assert row[k] == rec[k], k

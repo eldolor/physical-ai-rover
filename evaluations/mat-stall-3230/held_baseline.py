@@ -135,6 +135,9 @@ def mission(args):
     held_on = bool(args[6]) if len(args) > 6 else False
     climb = args[7] if len(args) > 7 else None     # None: no climb arm; True/False: on/off
     tilt = bool(args[8]) if len(args) > 8 else False   # C9: boards as bumps, the guard armed
+    # 3.230.C amendment 2's added count (B's capped push) is C's: B's own
+    # records and pins (`args` of 5 or 6) keep the counter they were made with.
+    count_capped = len(args) > 6
     os.environ["SIM_FLOOR_BAND"] = "0"
     from control.mission_runner import MissionRunner
     from sim.maps import build_world
@@ -194,7 +197,7 @@ def mission(args):
         # counts it. What it adds beyond the short-translate count is a hold
         # at the body's place, at the step's end.
         extra = robot.step_hold_s - sh0 - counted
-        if extra > 1e-9 and abs(v) >= MIN_V_M_S:
+        if count_capped and extra > 1e-9 and abs(v) >= MIN_V_M_S:
             at = (world.x, world.y)
             holds.append((world.sim_time, extra, at[0], at[1], marked_at(world.sim_time, at)))
         return out
@@ -323,8 +326,9 @@ def mission(args):
             "felt_events": sum(1 for e in events if e["event"] == "felt"),
             "hold_s": round(sum(h[1] for h in holds), 2),
             "episode_s": round(sum(e[1] - e[0] for e in eps), 2),
-            "episodes": [[round(e[0], 2), round(e[1] - e[0], 2), list(e[2]), bool(e[3])]
-                         for e in eps],
+            # C's rows add whether the board's mark was live (B's keep their form).
+            "episodes": [[round(e[0], 2), round(e[1] - e[0], 2), list(e[2])]
+                         + ([bool(e[3])] if count_capped else []) for e in eps],
             "returns": returns,
             "held_on": held_on,
             "held_events": len(held_t),
