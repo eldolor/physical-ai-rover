@@ -295,6 +295,8 @@ working days for one session.
 
 #### Y7: `BodyDescription`, Rover only [risky]
 
+**Done 2026-12-02 as section 3.277:** criteria a-f met (sweep and cone digests identical); "a scan is expected" stays a backend fact (decision 1); `robot/tilt_guard.py` `HALF_TRACK_M` and `hardware_robot.py` `MOVE_M` are left for Y8 (`ros-alignment/3.277-y7-body-description.md`).
+
 * **Change:**
   * Add `robot/body.py` and `bodies/rover/body.yaml`, holding today's numbers exactly: footprint
     0.253 × 0.231, lidar at x 0.040, wheel radius 0.040, track 0.172, 660 counts/rev, max_v 0.6,
