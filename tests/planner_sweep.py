@@ -178,6 +178,7 @@ def install_planner(agent, planner: Planner, cost_ms: list = None,
             if orig_policy is not None:
                 self._aside_at = aside
                 return orig_learned(m, pose, frontiers, leave, known, now, skipped, rch)
+            skipped.update(scratch)
             kind, c, rank = pool[0]              # the rule's own first, in pool order
             return self._send_pooled(kind, c, rank, now, len(pool), skipped)
         skipped.update(scratch)
@@ -271,9 +272,12 @@ def _median(xs):
 
 def summary(rows: dict) -> dict:
     """The A9 bars from `{arm: [row, ...]}` (the same missions, same order)."""
-    R = rows["R"]
-    key = [(r["house"], r["target"]) for r in R]
-    out = {"missions": len(R)}
+    if not rows:
+        raise ValueError("no rows")
+    R = rows.get("R")
+    first = R if R is not None else next(iter(rows.values()))
+    key = [(r["house"], r["target"]) for r in first]
+    out = {"missions": len(first)}
     for arm, rs in rows.items():
         if [(r["house"], r["target"]) for r in rs] != key:
             raise ValueError(f"arm {arm}'s missions are not R's")

@@ -135,14 +135,39 @@ def _r(v, nd=2):
 
 def _context_memory(memory, rooms_entered):
     """A view of `memory` for `as_context()`: its mission and target, and the
-    map's entered rooms as the searched ones (never the frames' rooms)."""
+    map's entered rooms as the searched ones (never the frames' rooms). A room
+    goal counts as reached only if a room of its type was entered by the map
+    (memory's own `room_reached` is set from `frame["room"]`: review 3)."""
     from brain.memory import MissionMemory
     view = MissionMemory(memory.mission, target_object=memory.target_object,
                          target_room=memory.target_room)
     view.searched_rooms = set(rooms_entered)     # explore marks a room entered as searched
-    view.found = memory.found
-    view.room_reached = memory.room_reached
+    view.found = memory.found                    # perception's report, not the frame's room
+    view.room_reached = bool(view.target_room) and any(
+        room_type(r) == room_type(view.target_room) for r in rooms_entered)
     return view
+
+
+def _memory_line(view) -> str:
+    """MissionMemory.summary(), with the goal's status also when no room was
+    entered (summary() then says only "No rooms searched yet.": review 3)."""
+    text = view.summary()
+    if view.searched_rooms:
+        return text
+    status = []
+    if view.target_object:
+        status.append("Found." if view.found else f"No {view.target_object} found.")
+    if view.target_room:
+        status.append(f"Reached {view.target_room}." if view.room_reached
+                      else f"{view.target_room.capitalize()} not reached yet.")
+    return " ".join([text] + status)
+
+
+def _context(memory, rooms, observation: str, ids: list) -> str:
+    """`as_context()` of the view, its MEMORY line carrying the goal's status."""
+    view = _context_memory(memory, rooms)
+    text = view.as_context(observation, ids)
+    return text.replace(f"MEMORY: {view.summary()}\n", f"MEMORY: {_memory_line(view)}\n", 1)
 
 
 def build_payload(call: int, memory, pose: dict, candidates: list,
@@ -167,7 +192,7 @@ def build_payload(call: int, memory, pose: dict, candidates: list,
     rooms = sorted(str(r) for r in rooms_entered)
     return {
         "call": int(call),
-        "context": _context_memory(memory, rooms).as_context(observation, ids),
+        "context": _context(memory, rooms, observation, ids),
         "target": memory.target_object,
         "pose": {k: _r(pose.get(k), 2) for k in POSE_KEYS},
         "rooms_entered": rooms,
@@ -376,8 +401,12 @@ class Planner:
         self._hold_until = -math.inf
         self._closed = False
         # close() may come from another thread (a Stop) while the tick is in
-        # choose(): they never interleave, and nothing is applied after close.
-        self._lock = threading.RLock()        # a close() from inside choose() cannot deadlock
+        # choose(): the two never interleave across threads, and nothing is
+        # applied after close returns. Re-entrant (an RLock) only so that a
+        # close() from a callback inside choose() cannot deadlock; a nested
+        # choose() returns None at once and changes nothing (review 3).
+        self._lock = threading.RLock()
+        self._in_choose = False
 
     # -- the mission's end --
     def close(self) -> None:
@@ -429,9 +458,13 @@ class Planner:
         rather than achieved); `rooms_entered`: the labelled rooms the robot
         has been inside, by its own map (explore's `rooms_entered`). Returns a candidate id to send, or None."""
         with self._lock:
-            if self._closed:
+            if self._closed or self._in_choose:
                 return None
-            return self._choose(now, memory, pose, candidates, blocked, rooms_entered)
+            self._in_choose = True
+            try:
+                return self._choose(now, memory, pose, candidates, blocked, rooms_entered)
+            finally:
+                self._in_choose = False
 
     def _choose(self, now, memory, pose, candidates, blocked, rooms_entered):
         self._poll(now, candidates)

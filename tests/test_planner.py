@@ -156,10 +156,39 @@ def test_the_mock_prefers_the_likeliest_room_type_not_yet_entered():
     assert reply["pick"] == "1.1", reply
 
 
-def test_the_context_keeps_a_room_goal():
+def test_the_context_keeps_a_room_goal_judged_by_the_map_only():
     m = MissionMemory("Go to the bedroom.", target_room="bedroom")
-    p = build_payload(1, m, POSE, [cand(0, 1, 1)], rooms_entered=["hallway"])
-    assert "Bedroom not reached yet." in p["context"]
+    for rooms in ([], ["hallway"]):
+        p = build_payload(1, m, POSE, [cand(0, 1, 1)], rooms_entered=rooms)
+        assert "Bedroom not reached yet." in p["context"], p["context"]
+    # The frames said "bedroom" (the sim's true room): not the map's word.
+    m.record_observation(0, {"room": "bedroom"}, {})
+    assert m.room_reached
+    p = build_payload(1, m, POSE, [cand(0, 1, 1)], rooms_entered=[])
+    assert "Bedroom not reached yet." in p["context"] and "Reached" not in p["context"]
+    p = build_payload(1, m, POSE, [cand(0, 1, 1)], rooms_entered=["bedroom 2"])
+    assert "Reached bedroom." in p["context"]
+
+
+def test_a_nested_choose_from_a_callback_changes_nothing():
+    holder = {}
+
+    def blocked(x, y):
+        assert holder["pl"].choose(9.0, mem(), POSE, [cand(0, 9, 9)]) is None
+        return False
+    pl = planner(script(pick(0)), latency=1.0)
+    holder["pl"] = pl
+    pl.choose(0.0, mem(), POSE, [cand(0, 0, 0)])
+    assert pl.choose(1.0, mem(), POSE, [cand(0, 0, 0)]) == "1.0"
+    calls = pl.stats.calls
+    assert pl.choose(2.0, mem(), POSE, [], blocked) is None
+    assert pl.stats.ended[GOAL_ACHIEVED] == 1 and pl.stats.calls == calls
+
+
+def test_summary_needs_no_r_rows():
+    from tests.planner_sweep import summary
+    row = {"house": "h", "target": "t", "outcome": "found", "off_floor_ticks": 0}
+    assert summary({"RR": [row]})["missions"] == 1
 
 
 def test_the_mock_falls_back_to_unknown_floor_for_the_distance_on_an_unlabelled_map():
@@ -394,7 +423,7 @@ def test_close_from_another_thread_waits_for_choose_and_nothing_applies_after():
     c = [cand(0, 0, 0)]
     pl.choose(0.0, mem(), POSE, c)
     with pl._lock:                               # a choose() in progress
-        t = threading.Thread(target=pl.close)
+        t = threading.Thread(target=pl.close, daemon=True)
         t.start()
         time.sleep(0.05)
         assert not pl._closed                    # close waits for it
@@ -412,7 +441,7 @@ def test_a_close_from_inside_choose_does_not_deadlock():
     holder["pl"] = pl
     pl.choose(0.0, mem(), POSE, [cand(0, 0, 0)])
     assert pl.choose(1.0, mem(), POSE, [cand(0, 0, 0)]) == "1.0"
-    t = threading.Thread(target=pl.choose, args=(2.0, mem(), POSE, [], blocked))
+    t = threading.Thread(target=pl.choose, args=(2.0, mem(), POSE, [], blocked), daemon=True)
     t.start()
     t.join(2)
     assert not t.is_alive() and pl._closed
