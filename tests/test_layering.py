@@ -198,12 +198,8 @@ def test_the_brain_reads_its_body_over_http_never_by_import():          # Y8 (b)
 # name -> the smallest positional count that includes the geometry argument.
 GEOMETRY_ARGS = {"scan_points_cm": (2, "lidar_x_m"), "_corridor_room": (3, "geom"),
                  "_corridor_rooms": (3, "geom"), "path_zone_indices": (5, "half_angle_deg"),
-                 "self_box": (2, "geom")}
-GEOMETRY_DEFAULT_ALLOWED = {
-    # robot/safety.py's own body-less self box parse: validated again against
-    # the controller's geometry in SafetyController.__init__.
-    ("robot/safety.py", "self_box"),
-}
+                 "self_box": (2, "geom"), "scan_returns": (2, "lidar_x_m")}
+GEOMETRY_DEFAULT_ALLOWED = set()
 
 
 def test_live_code_passes_its_body_s_geometry_to_every_nominal_default():   # Y8 (a)
@@ -214,6 +210,10 @@ def test_live_code_passes_its_body_s_geometry_to_every_nominal_default():   # Y8
                 continue
             f = node.func
             name = f.id if isinstance(f, ast.Name) else f.attr if isinstance(f, ast.Attribute) else None
+            if (name == "observe" and isinstance(f, ast.Attribute)
+                    and isinstance(f.value, ast.Attribute) and f.value.attr == "inventory"
+                    and "lidar_x_m" not in {k.arg for k in node.keywords}):
+                bad.append(f"{rel}:{node.lineno} inventory.observe() without lidar_x_m")
             if name not in GEOMETRY_ARGS or (rel, name) in GEOMETRY_DEFAULT_ALLOWED:
                 continue
             n, kw = GEOMETRY_ARGS[name]
