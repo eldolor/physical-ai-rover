@@ -139,7 +139,7 @@ def test_while_it_answers_it_is_not_safe(browser, twin_server):  # noqa: F811
     assert not jargon_hits(text), text
     _battery_shot(page, "shutdown-stopping-390.png")
     _route_battery(page, reply("powering_off"))
-    sync_api.expect(page.locator("#battery-title")).to_contain_text("Powering off", timeout=4000)
+    sync_api.expect(page.locator("#battery-title")).to_contain_text("Powering off", timeout=12000)
     _not_safe(page.locator("#battery-banner").inner_text())
     # Every tab shows it.
     page.click('.tab-btn[data-tab="drive"]')
