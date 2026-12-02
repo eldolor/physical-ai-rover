@@ -41,6 +41,7 @@ Run with: pytest tests/test_wall_linters.py -v
 
 import math
 import re
+import sys
 from pathlib import Path
 
 import pytest
@@ -51,6 +52,10 @@ SLAM = ROOT / "service/slam"
 CONFIG = SLAM / "src/picar_bringup/config"
 XACRO = SLAM / "src/picar_description/urdf/picar.urdf.xacro"
 BRIDGE = SLAM / "src/picar_bridge/picar_bridge/bridge.py"
+# Y7 (3.277): the project's side of the body's physical numbers is ONE file,
+# the Rover's description; robot/safety.py, robot/motion.py and
+# robot/hardware_robot.py read their constants from it (aliases until Y8).
+BODY_YAML = ROOT / "bodies/rover/body.yaml"
 
 # Where the project's side of a duplicate may live (and where a bridge
 # route's consumer may be). tests/ counts as a consumer: R3's /tf and /pan
@@ -105,6 +110,16 @@ def _xacro(name):
     return float(m.group(1))
 
 
+def _body():
+    """bodies/rover/body.yaml as written (read here, not through
+    robot/body.py, so the linter judges the file itself)."""
+    return yaml.safe_load(BODY_YAML.read_text())
+
+
+def _body_lidar_x():
+    return next(s for s in _body()["sensors"] if s["kind"] == "lidar2d")["mount"]["x_m"]
+
+
 def _footprint_xy(text):
     """A nav2 footprint string, or collision_monitor's flat point list, as
     (half_length, half_width)."""
@@ -115,41 +130,40 @@ def _footprint_xy(text):
 # ---------- the registry: every concept that exists on both sides ----------
 
 def _wheel_radius():
-    from robot import hardware_robot
     from sim.mock_robot import WHEEL_RADIUS_M
     values = {
         "xacro": _xacro("wheel_radius"),
         "controllers.yaml": _params("controllers.yaml", "diff_drive_controller")["wheel_radius"],
         "sim/mock_robot.py": WHEEL_RADIUS_M,
-        "robot/hardware_robot.py": hardware_robot.WHEEL_RADIUS_M,
+        "bodies/rover/body.yaml": _body()["drive"]["diff"]["wheel_radius_m"],
     }
     return len(set(values.values())) == 1, values
 
 
 def _wheel_separation():
-    from robot import hardware_robot
     from sim.mock_robot import TRACK_WIDTH_M
     values = {
         "xacro": _xacro("wheel_separation"),
         "controllers.yaml": _params("controllers.yaml", "diff_drive_controller")["wheel_separation"],
         "sim/mock_robot.py": TRACK_WIDTH_M,
-        "robot/hardware_robot.py": hardware_robot.TRACK_WIDTH_M,
+        "bodies/rover/body.yaml": _body()["drive"]["diff"]["track_m"],
     }
     return len(set(values.values())) == 1, values
 
 
 def _track_scrub():
     """3.35: skid steer's effective/geometric track. Every DEFAULT must be
-    1.0-and-equal: the config's, HardwareRobot's, controllers.yaml's and the
-    launch file's. On the car one env var, TRACK_SCRUB, sets both sides."""
+    1.0-and-equal: body.yaml's nominal (Y7; it was config/robot.yaml's until
+    the measurement moved to a unit's calibration file, D-5), HardwareRobot's,
+    controllers.yaml's and the launch file's. On the car one env var,
+    TRACK_SCRUB, sets both sides."""
     import inspect
     from robot import hardware_robot
     launch = (SLAM / "src/picar_bringup/launch/picar.launch.py").read_text()
     m = re.search(r'TRACK_SCRUB_DEFAULT = "([^"]+)"', launch)
     assert m, "picar.launch.py no longer names its TRACK_SCRUB default"
-    cfg = yaml.safe_load((ROOT / "config" / "robot.yaml").read_text())
     values = {
-        "config/robot.yaml hardware.track_scrub": float(cfg["hardware"]["track_scrub"]),
+        "bodies/rover/body.yaml calibration.track_scrub": float(_body()["calibration"]["track_scrub"]),
         "HardwareRobot(track_scrub=)": float(inspect.signature(
             hardware_robot.HardwareRobot.__init__).parameters["track_scrub"].default),
         "controllers.yaml wheel_separation_multiplier": float(
@@ -211,22 +225,25 @@ def _max_speed():
     from sim.mock_robot import WHEEL_MAX_RAD_S, WHEEL_RADIUS_M
     ddc = _params("controllers.yaml", "diff_drive_controller")
     values = {"controllers.yaml linear max": ddc["linear.x.max_velocity"],
-              "sim wheel ceiling": round(WHEEL_MAX_RAD_S * WHEEL_RADIUS_M, 6)}
-    return abs(values["controllers.yaml linear max"] - values["sim wheel ceiling"]) < 1e-6, values
+              "sim wheel ceiling": round(WHEEL_MAX_RAD_S * WHEEL_RADIUS_M, 6),
+              "bodies/rover/body.yaml drive.max_v_m_s": _body()["drive"]["max_v_m_s"]}
+    first = values["controllers.yaml linear max"]
+    return all(abs(v - first) < 1e-6 for v in values.values()), values
 
 
 def _footprint():
     """nav2 plans with, and collision_monitor checks, a rectangle that must be
     the URDF's body: its outer length by its outer width. Since 3.18
     robot/safety.py vets with the same rectangle (and sim/grid_world.py
-    collides with it), so its copy is checked here too."""
-    from robot.safety import FOOTPRINT_LENGTH_M, FOOTPRINT_WIDTH_M
+    collides with it); since Y7 (3.277) it reads it from body.yaml, which is
+    the copy checked here."""
     nav = _yaml("nav2.yaml")
+    fp = _body()["footprint"]
     shapes = {
         "local_costmap": _footprint_xy(nav["local_costmap"]["local_costmap"]["ros__parameters"]["footprint"]),
         "global_costmap": _footprint_xy(nav["global_costmap"]["global_costmap"]["ros__parameters"]["footprint"]),
         "collision_monitor": _footprint_xy(nav["collision_monitor"]["ros__parameters"]["FootprintApproach"]["points"]),
-        "robot/safety.py": (round(FOOTPRINT_LENGTH_M / 2, 6), round(FOOTPRINT_WIDTH_M / 2, 6)),
+        "bodies/rover/body.yaml": (round(fp["length_m"] / 2, 6), round(fp["width_m"] / 2, 6)),
     }
     urdf = (round(_xacro("body_length") / 2, 6), round(_xacro("body_width") / 2, 6))
     ok = all(abs(s[0] - urdf[0]) < 1e-6 and abs(s[1] - urdf[1]) < 1e-6 for s in shapes.values())
@@ -262,14 +279,14 @@ def _map_thresholds():
 def _lidar_offset():
     """The lidar sits ahead of base_link (3.27). TF places every beam with
     the xacro's laser_x; robot/safety.py moves returns into the body frame
-    with LIDAR_X_M, and the sim casts from it."""
+    with LIDAR_X_M (body.yaml's lidar mount since Y7), and the sim casts
+    from it."""
     import importlib.util
-    from robot.safety import LIDAR_X_M
     spec = importlib.util.spec_from_file_location(
         "convert_wall", SLAM / "src/picar_bridge/picar_bridge/convert.py")
     convert = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(convert)
-    values = {"xacro laser_x": _xacro("laser_x"), "robot/safety.py LIDAR_X_M": LIDAR_X_M,
+    values = {"xacro laser_x": _xacro("laser_x"), "bodies/rover/body.yaml lidar mount x_m": _body_lidar_x(),
               # 3.221: the bridge masks the self box off the scan with it
               "convert.py LASER_X_M": convert.LASER_X_M}
     return len(set(values.values())) == 1, values
@@ -442,3 +459,29 @@ def test_every_bridge_route_is_in_its_docstring():
     doc = BRIDGE.read_text().split('"""')[1]
     missing = sorted(f"{m} {p}" for m, p in _bridge_routes() if p not in doc)
     assert not missing, f"undocumented picar_bridge routes: {missing}"
+
+
+# ---------- Y7 (3.277): body.yaml is the project's side ----------
+
+@pytest.mark.parametrize("entry, path, value", [
+    ("chassis footprint", ("footprint", "length_m"), 0.254),
+    ("chassis footprint", ("footprint", "width_m"), 0.230),
+    ("wheel radius", ("drive", "diff", "wheel_radius_m"), 0.041),
+    ("wheel separation", ("drive", "diff", "track_m"), 0.173),
+    ("linear speed ceiling", ("drive", "max_v_m_s"), 0.7),
+    ("lidar mounting offset", ("sensors", 0, "mount", "x_m"), 0.041),
+])
+def test_a_body_yaml_off_the_ros_side_fails_its_entry(entry, path, value, tmp_path, monkeypatch):
+    """Criterion d: the linter reads body.yaml itself, so a description that
+    drifts from the xacro / nav2.yaml / controllers.yaml by 1 mm fails."""
+    assert DUPLICATES[entry]()[0], f"{entry} must agree before the plant"
+    data = yaml.safe_load(BODY_YAML.read_text())
+    node = data
+    for key in path[:-1]:
+        node = node[key]
+    node[path[-1]] = value
+    planted = tmp_path / "body.yaml"
+    planted.write_text(yaml.safe_dump(data))
+    monkeypatch.setattr(sys.modules[__name__], "BODY_YAML", planted)
+    ok, values = DUPLICATES[entry]()
+    assert not ok, f"{entry} did not see body.yaml's {path} = {value}: {values}"

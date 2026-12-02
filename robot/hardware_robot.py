@@ -84,19 +84,24 @@ from robot.interface import (
     unusable_odometry, unusable_scan, unusable_wheels)
 from robot.attitude import AttitudeEstimator
 from robot.serial_port import open_serial  # moved 3.266; tests import it from here too
+from robot.body import BodyDescription, load_body, nominal as _nominal_body
+
+# Y7 (3.277): the Rover's numbers below are reads of its description
+# (bodies/rover/body.yaml); the names stay as aliases until Y8 (D-8).
+_BODY = _nominal_body()
 
 # The Waveshare UGV Rover (PLAN-ros-alignment.md 3.21): the ROS Driver
 # firmware's mainType 2 values, which the sim and the URDF carry too
 # (tests/test_urdf.py and tests/test_wall_linters.py pin them together; the
 # pulse count, which nothing on the ROS side holds, is pinned by
 # tests/test_ros_driver_board.py). 660 = 11 lines x 2 (half quad) x 30:1.
-WHEEL_RADIUS_M = 0.040
+WHEEL_RADIUS_M = _BODY.drive.diff.wheel_radius_m
 # The firmware's own window for a T:1 wheel speed (setGoalSpeed(): an input
 # outside +/-2.0 m/s is DROPPED and the previous setpoint keeps running).
 # The host scales into it rather than letting a command vanish (handoff 4j).
 BOARD_MAX_WHEEL_M_S = 2.0
-TRACK_WIDTH_M = 0.172
-COUNTS_PER_REV = 660
+TRACK_WIDTH_M = _BODY.drive.diff.track_m
+COUNTS_PER_REV = _BODY.drive.diff.counts_per_rev
 BATTERY_PLAUSIBLE_V = (6.0, 30.0)   # a pack's reading, 3S and up (3.76 K1)
 # Odometers back at zero while the estimate is this far from them: a board
 # that rebooted and started counting again (`_absorb_reboot()`).
@@ -133,13 +138,13 @@ MOVES_PER_SECOND_AT_FULL_SPEED = 2.0
 # At +/-90 nothing touches and the cable stays slack, by eye on the board
 # (3.220 criterion 6, 2026-11-26).
 LOOK_PAN_DEG = 90.0
-PAN_LIMIT_DEG = 90.0
+PAN_LIMIT_DEG = _BODY.gimbal.pan_max_deg      # Y7: the description's gimbal
 # Level: what the set-up and look-center send (3.220.C: left and right keep
 # the tilt). Every tilt is clamped here: -30 is the firmware's own floor
 # (gimbalCtrlSimple()); +30 clears the chassis by eye on the board (3.220
 # criterion 6, 2026-11-26).
 LOOK_TILT_DEG = 0.0
-TILT_LIMITS_DEG = (-30.0, 30.0)
+TILT_LIMITS_DEG = (_BODY.gimbal.tilt_min_deg, _BODY.gimbal.tilt_max_deg)
 # The firmware's +Y is up: watched on the board, Y=+15 tilted the camera up
 # (3.220 criterion 6, 2026-11-26). Commands only: reads wait on 3.223.
 TILT_SIGN = 1
@@ -208,9 +213,17 @@ class HardwareRobot(RobotInterface):
     def __init__(self, port: str, sensors: Optional[RobotInterface] = None,
                  baud: int = 115200, track_scrub: float = 1.0, lidar=None, camera=None,
                  depth=None, command_url: Optional[str] = None, gimbal: bool = False,
-                 camera_tilt_deg: Optional[float] = None):
+                 camera_tilt_deg: Optional[float] = None,
+                 body: Optional[BodyDescription] = None):
         if not track_scrub > 0:
             raise ValueError(f"track_scrub must be positive, got {track_scrub!r}")
+        # Y7 (3.277): the description `describe()` serves, calibrated for
+        # this unit by robot/factory.py. Its track scrub must be the one this
+        # backend turns with, or GET /body would describe another chassis.
+        if body is not None and body.calibration.track_scrub != float(track_scrub):
+            raise ValueError(f"track_scrub {track_scrub!r} disagrees with the body description's "
+                             f"{body.calibration.track_scrub!r}")
+        self._body = body
         # 3.239 (3.231's decided open-loop tilt): with the gimbal OFF, the
         # camera is pointed once -- pan 0, this tilt -- at set-up and after a
         # board reboot, and never read (module type 2's reads stall the
@@ -245,7 +258,7 @@ class HardwareRobot(RobotInterface):
         # 3.35: skid steer's EFFECTIVE track over the geometric one -- the
         # wheels scrub sideways on every turn, so the body turns less than
         # the geometric track predicts. A property of the real chassis
-        # (`hardware.track_scrub` / TRACK_SCRUB, read by robot/factory.py,
+        # (TRACK_SCRUB / the unit's calibration file, resolved by robot/factory.py,
         # which pins it to 1.0 for the fake board's sim body). Every
         # conversion between wheel travel and body rotation here uses
         # `self._track_m`, and it is what `get_wheel_state()` publishes, so the
@@ -1054,6 +1067,11 @@ class HardwareRobot(RobotInterface):
         no lidar driver (`ROBOT_LIDAR` unset) has a lidar that is out, not
         none, and must not pivot unvetted."""
         return True
+
+    def describe(self) -> BodyDescription:
+        """Y7 (3.277): the description robot/factory.py calibrated for this
+        unit, or the nominal-plus-env Rover for one built without it."""
+        return self._body if self._body is not None else load_body()
 
     def get_scan(self, max_range_m=None) -> dict:
         if self.lidar is not None:

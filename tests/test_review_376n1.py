@@ -187,9 +187,11 @@ def test_the_ros_world_uses_the_drives_bridge_url(tmp_path, monkeypatch):
 
 
 def test_an_empty_track_scrub_is_unset(monkeypatch):
-    from robot.factory import _track_scrub
+    # Y7 (3.277): the scrub is resolved with the body description now.
+    from robot.body import load_body
     monkeypatch.setenv("TRACK_SCRUB", "")
-    assert _track_scrub({}) == 1.0
+    assert load_body().calibration.track_scrub == 1.0
+    assert load_body(unit="rover-1").calibration.sources["track_scrub"] == "calibration"
 
 
 def test_a_completed_verb_with_its_last_read_lost_stays_complete():

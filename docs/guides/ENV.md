@@ -43,7 +43,7 @@ their own variables and are not listed here.
 | `INVENTORY_BUCKET` | The private bucket a mission's inventory is uploaded to (3.46) | `brain.inventory_bucket` | *exception* | `control/brain_config.py` |
 | `INVENTORY_DIR` | Where a mission's inventory is written locally | `brain.inventory_dir` | unset | `control/brain_config.py` |
 | `JUDGE_SAMPLE_FRAMES` | Frames the walk judge samples (8) | no yaml twin | unset | `control/admin_server.py` |
-| `LIDAR_YAW_DEG` | The lidar's mounting yaw | no yaml twin | unset | `robot/factory.py` |
+| `LIDAR_YAW_DEG` | The lidar's mounting yaw; wins over the unit's calibration file (`bodies/rover/calibration/<unit>.yaml`, Y7) | no yaml twin | unset | `robot/body.py` |
 | `LOCAL_VLM_SECRET` | The secret sent to the local VLM | no yaml twin | *exception* | `control/brain_server.py` |
 | `LOCAL_VLM_URL` | The local VLM tier's service (3.80.B) | `brain.tier_local_vlm_url` | *exception* | `control/brain_config.py` |
 | `METRICS_SECRET` | The metrics service's secret | `brain.metrics_secret` | unset | `control/brain_config.py` |
@@ -56,6 +56,7 @@ their own variables and are not listed here.
 | `PICAR_MEMLOCK` | `0`: skip locking the robot server's memory (robot/locked_serve.py) | no yaml twin | unset | `robot/locked_serve.py` |
 | `PICAR_MEMLOCK_WAIT_S` | How long locked_serve waits for the memory lock | no yaml twin | unset | `robot/locked_serve.py` |
 | `PICAR_TEXT_CACHE` | The CLIP text encoder's cache directory | no yaml twin | unset | `brain/text_encoder.py` |
+| `PICAR_UNIT` | Which Rover unit this is: names its calibration file, read on a real board (Y7, D-5) | `hardware.unit` | unset | `robot/body.py` |
 | `RECHARGE_RESUME` | `1`: resume a mission after a recharge (3.156.D) | `brain.recharge_resume` | unset | `control/brain_config.py` |
 | `RECORDING_BACKEND` | `local` or `s3`: where walks are kept | `brain.recording_backend` | unset | `control/brain_config.py` |
 | `RECORDING_BUCKET` | The walks' S3 bucket | `brain.recording_bucket` | unset | `control/brain_config.py` |
@@ -76,7 +77,7 @@ their own variables and are not listed here.
 | `ROBOT_DRIVE` | `direct` or `ros`: who turns verbs into wheel commands | `drive.mode` | unset | `robot/factory.py` |
 | `ROBOT_GIMBAL` | on/off: drive the pan-tilt through the board (3.220) | `hardware.gimbal` | unset | `robot/factory.py` |
 | `ROBOT_LIDAR` | The D500's serial device (the fake lidar's pty link too) | `hardware.lidar_port` | unset | `robot/factory.py`, `sim/fake_lidar.py` |
-| `ROBOT_LIDAR_SELF_BOX_CM` | The part of the car its own lidar sees (3.218) | `safety.lidar_self_box_cm` | *exception* | `robot/server.py` |
+| `ROBOT_LIDAR_SELF_BOX_CM` | The part of the car its own lidar sees (3.218); wins over the unit's calibration file (Y7) | no yaml twin | *exception* | `robot/body.py` |
 | `ROBOT_MODE` | The backend: sim, hardware, teleop, replay | `mode` | unset | `robot/factory.py` |
 | `ROBOT_SERIAL` | The motor board's serial device | `hardware.serial_port` | unset | `robot/factory.py` |
 | `ROBOT_SHARED_SECRET` | The secret the brain sends to the robot (else APP_SHARED_SECRET) | no yaml twin | *exception* | `control/brain_server.py` |
@@ -128,7 +129,7 @@ their own variables and are not listed here.
 | `TIER_LOCAL_DIRECTION` | true/false: the local VLM may give a direction (3.80.F) | `brain.tier_local_direction` | unset | `control/brain_config.py` |
 | `TIER_SEARCH` | The tiered policy's search when nothing is seen | `brain.tier_search` | unset | `control/brain_config.py` |
 | `TIER_STEER_ON_CANDIDATE` | true/false: steer on a candidate sighting (3.80.F) | `brain.tier_steer_on_candidate` | unset | `control/brain_config.py` |
-| `TRACK_SCRUB` | The chassis' effective/geometric track ratio (3.35); the ROS container reads it too | `hardware.track_scrub` | unset | `robot/factory.py` |
+| `TRACK_SCRUB` | The chassis' effective/geometric track ratio (3.35); wins over the unit's calibration file (Y7); the ROS container reads it too | no yaml twin | unset | `robot/body.py` |
 | `VISION_SHARED_SECRET` | The secret sent to the vision service (the brain's; the walks service's falls back to APP_SHARED_SECRET) | no yaml twin | *exception* | `control/admin_server.py`, `control/brain_server.py` |
 | `VISION_URL` | The cloud vision service (/navigate, /room, /health); also read directly by brain/navigate.py's direct client | `brain.vision_url` | unset | `brain/navigate.py`, `control/brain_config.py` |
 | `WALKS_SHARED_SECRET` | The metrics secret when `brain.metrics_secret` is empty | no yaml twin | unset | `control/brain_server.py` |
@@ -144,6 +145,6 @@ Each of these gives `""` a meaning of its own, relied on today:
 * `INVENTORY_BUCKET`: "" is local only, even over a bucket in the yaml (3.55): the opt-out keeps a list of what is in the house off S3; service/tunnel/run.sh sets it empty on purpose.
 * `LOCAL_VLM_SECRET`: "" sends no secret to the local VLM; unset sends the brain's own APP_SHARED_SECRET to a localhost VLM.
 * `LOCAL_VLM_URL`: "" switches the local VLM tier off, even over a yaml URL (3.80); unset keeps the yaml's.
-* `ROBOT_LIDAR_SELF_BOX_CM`: "" switches the yaml's lidar self box off without a config commit (3.218's review).
+* `ROBOT_LIDAR_SELF_BOX_CM`: "" switches the unit calibration file's lidar self box off without a commit (3.218's review; the file since Y7).
 * `ROBOT_SHARED_SECRET`: "" makes the brain send no secret to the robot; unset falls back to APP_SHARED_SECRET.
 * `VISION_SHARED_SECRET`: "" makes the brain send no secret to the vision service, so service/tunnel/run.sh's empty export keeps the local APP_SHARED_SECRET out of the cloud (the walks service's own read treats "" as unset).

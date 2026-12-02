@@ -23,6 +23,7 @@ RUN pip install --no-cache-dir -r requirements.txt
 COPY brain/ /app/brain/
 COPY control/ /app/control/
 COPY robot/ /app/robot/
+COPY bodies/ /app/bodies/
 COPY config/ /app/config/
 
 EXPOSE 8001

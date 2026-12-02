@@ -491,6 +491,11 @@ class RosDriveRobot(RobotInterface):
         from robot.interface import scan_expected_of
         return scan_expected_of(self.inner)
 
+    def describe(self):
+        """Y7 (3.277): the wrapped body's description (it is the body)."""
+        from robot.body import description_of
+        return description_of(self.inner)
+
     def __getattr__(self, name):
         # Backend extras (MockRobot.world, the sim's truth) stay reachable
         # for the routes that are allowed to know about them.

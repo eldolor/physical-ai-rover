@@ -227,13 +227,16 @@ def test_a_real_board_reads_the_scrub_setting(monkeypatch):
     seen = {}
 
     class Spy:
-        def __init__(self, port, sensors=None, track_scrub=1.0):
+        def __init__(self, port, sensors=None, track_scrub=1.0, body=None):
             seen.update(port=port, track_scrub=track_scrub)
+            # Y7 (3.277): the description it serves carries the same scrub.
+            assert body.calibration.track_scrub == track_scrub
 
     monkeypatch.setattr(hardware_robot, "HardwareRobot", Spy)
     monkeypatch.setenv("ROBOT_MODE", "hardware")
     monkeypatch.delenv("SIM_MOTOR_BOARD", raising=False)
     monkeypatch.setenv("ROBOT_SERIAL", "/dev/picar-board")
+    monkeypatch.delenv("PICAR_UNIT", raising=False)       # the yaml's unit, rover-1
     monkeypatch.setenv("TRACK_SCRUB", "1.45")
     factory.get_robot()
     assert seen == {"port": "/dev/picar-board", "track_scrub": 1.45}

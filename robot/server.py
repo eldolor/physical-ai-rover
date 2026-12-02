@@ -118,6 +118,7 @@ from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response
 from pydantic import BaseModel, Field, model_validator
 
 from config.schema import load as load_robot_config
+from robot.body import description_of
 from robot.factory import get_robot, robot_mode
 from robot.identity import configure_logging, log_identity
 from robot.battery_ladder import CHECK, CLEAR, POWEROFF, RESERVE, BatteryLadder
@@ -591,12 +592,6 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
     trip_after_s = TRIP_FRACTION * float(cfg.brain_tick_timeout_s)
     min_distance = cfg.safety.min_distance_cm
     sensor_to_bumper = cfg.safety.sensor_to_bumper_cm
-    # 3.218: the part of the car its own lidar sees (the Rover's mast),
-    # measured on the car; unset everywhere else. Validated at start.
-    # An empty variable switches a yaml box off (review).
-    self_box_cm = os.environ.get("ROBOT_LIDAR_SELF_BOX_CM")
-    if self_box_cm is None:
-        self_box_cm = cfg.safety.lidar_self_box_cm
     # Same resolution get_robot() uses internally -- reported in /health so
     # a client can tell "wrong deployment" (e.g. Robot view's "drive via
     # brain" pointed at a mode: sim server) apart from "not reachable at
@@ -614,6 +609,16 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
     # inside it, and only in its sim branch, where the map and the body
     # have to be two views of ONE GridWorld.
     world_model = get_world(cfg, robot=robot)
+    # Y7 (3.277): the body this server drives, described once at start
+    # (robot/body.py): `GET /body` serves it, and its calibration holds the
+    # lidar self box (3.218: the part of the car its own lidar sees, the
+    # Rover's mast), resolved env > the unit's calibration file > nominal
+    # (none); `ROBOT_LIDAR_SELF_BOX_CM=""` switches a file's box off.
+    # SafetyController validates the box at start.
+    body = description_of(robot)
+    body_response = body.to_dict()
+    self_box_cm = body.calibration.lidar_self_box_cm
+    self_box_cm = None if self_box_cm is None else list(self_box_cm)
     safety = SafetyController(robot, min_distance_cm=min_distance,
                               sensor_to_bumper_cm=sensor_to_bumper, self_box_cm=self_box_cm)
     # R4: under `drive: ros` every verb is velocities through the ROS
@@ -2738,6 +2743,17 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
     @app.get(prefix + "/distance", dependencies=[Depends(require_secret)])
     def distance():
         return {"distance_cm": robot.get_distance()}
+
+    @app.get(prefix + "/body", dependencies=[Depends(require_secret)])
+    def body_description():
+        """Y7 (3.277): what this body IS -- footprint, drive, sensors,
+        gimbal, verbs and the unit's resolved calibration (with where each
+        value came from) -- as `robot.body.BodyDescription.to_dict()`. The
+        brain and the twin read the body here, never by import
+        (`RemoteRobot.describe()`). Fixed for the server's life: built once
+        at start, the same description the safety layer's self box came
+        from."""
+        return JSONResponse(body_response)
 
     @app.get(prefix + "/odometry", dependencies=[Depends(require_secret)])
     def odometry():

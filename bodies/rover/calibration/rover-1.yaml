@@ -1,0 +1,25 @@
+# bodies/rover/calibration/rover-1.yaml -- the per-unit measurements of the
+# Rover named `rover-1` (D-5, PLAN-body-agnostic.md Y7, 3.277). Read only
+# on a real board (`mode: hardware`, not SIM_MOTOR_BOARD=fake), for the unit
+# named by PICAR_UNIT or `hardware.unit`. An env variable still wins over
+# each line (LIDAR_YAW_DEG, TRACK_SCRUB, ROBOT_LIDAR_SELF_BOX_CM).
+#
+# Started with the values that were in force before Y7; nothing here has
+# been measured on the car yet.
+unit: rover-1
+
+# The lidar's mounting yaw, degrees. [PLACEHOLDER] the nominal mounting until
+# tools/rover/ measures it on the car.
+lidar_yaw_deg: -90.0
+
+# Skid steer's effective track over the firmware's 0.172 m (CAD geometric:
+# 0.1745 m): the wheels scrub on every turn. Direct-mode turns, the odometry
+# heading and the ROS controller all take this one number; the ROS container
+# reads TRACK_SCRUB at launch, not this file, so set both.
+# [PLACEHOLDER] 1.0 until measured on the Rover.
+track_scrub: 1.0
+
+# 3.218: the part of the car its own lidar sees (the mast behind it),
+# x_min, x_max, y_min, y_max in cm, body frame. [PLACEHOLDER] unset until
+# measured on the car.
+lidar_self_box_cm: null

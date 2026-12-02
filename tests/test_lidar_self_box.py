@@ -185,14 +185,26 @@ def test_remote_robot_reads_the_box_from_health():
 # ---- the robot server: config, environment, refusal -------------------------
 
 def _server(monkeypatch, tmp_path, yaml_box=None, env=None):
+    """Y7 (3.277): the box is the body description's now (env > the unit's
+    calibration file > body.yaml's nominal). A sim server reads no unit
+    file, so `yaml_box` plants a body.yaml whose NOMINAL box it is: the layer
+    an empty variable must still switch off."""
+    import shutil
     import yaml
     from fastapi.testclient import TestClient
+    import robot.body as body
     import robot.server as server
 
+    if yaml_box is not None:
+        bodies = tmp_path / "bodies"
+        shutil.copytree(body.ROOT / "bodies/rover", bodies / "rover", dirs_exist_ok=True)
+        data = yaml.safe_load((bodies / "rover/body.yaml").read_text())
+        data["calibration"]["lidar_self_box_cm"] = list(yaml_box)
+        (bodies / "rover/body.yaml").write_text(yaml.safe_dump(data))
+        monkeypatch.setattr(body, "BODIES_DIR", bodies)
+    body.nominal.cache_clear()
     cfg = yaml.safe_load((Path(__file__).resolve().parents[1] / "config/robot.yaml").read_text())
     cfg["mode"] = "sim"
-    if yaml_box is not None:
-        cfg.setdefault("safety", {})["lidar_self_box_cm"] = yaml_box
     path = tmp_path / "robot.yaml"
     path.write_text(yaml.safe_dump(cfg))
     monkeypatch.delenv("ROBOT_MODE", raising=False)
@@ -204,7 +216,15 @@ def _server(monkeypatch, tmp_path, yaml_box=None, env=None):
     return TestClient(server.create_app(str(path)))
 
 
-def test_the_server_reports_the_box_and_an_empty_variable_switches_it_off(monkeypatch, tmp_path):
+@pytest.fixture
+def _fresh_nominal():
+    import robot.body as body
+    yield
+    body.nominal.cache_clear()
+
+
+def test_the_server_reports_the_box_and_an_empty_variable_switches_it_off(monkeypatch, tmp_path,
+                                                                           _fresh_nominal):
     with _server(monkeypatch, tmp_path, yaml_box=list(ROVER_BOX)) as client:
         assert client.get("/health").json()["lidar_self_box_cm"] == list(ROVER_BOX)
     with _server(monkeypatch, tmp_path, yaml_box=list(ROVER_BOX), env="") as client:

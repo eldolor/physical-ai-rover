@@ -11,19 +11,23 @@ robot.motion.SafetyViolation`, one class, never a copy. A pure move.
 Why a new module, not `robot/interface.py`: interface.py is the body contract;
 these are the safety layer's vocabulary and two numbers that go with it, and
 `scan_points_cm` / `verb_speed_m_s` need `LIDAR_X_M` and `VERB_FULL_SPEED_M_S`.
-Y7 turns both numbers into reads of the body description.
+Y7 (3.277) made both numbers reads of the body description.
 """
 
 import math
 
+from robot.body import nominal as _nominal_body
+
+# Y7 (3.277): both numbers are reads of the Rover's description
+# (bodies/rover/body.yaml); the names stay as aliases until Y8 (D-8).
 # The lidar sits this far ahead of base_link (3.27). The same number is
 # `laser_x` in the xacro and the sim's scan origin (`tests/test_wall_linters.py`).
 # Re-measure on the car.
-LIDAR_X_M = 0.040
+LIDAR_X_M = _nominal_body().lidar.x_m
 
-# A verb's `speed` 0-100 is a fraction of 2 moves of 0.30 m a second -- the
-# rule every backend's verbs share (`moves_for()`).
-VERB_FULL_SPEED_M_S = 2.0 * 0.30
+# A verb's `speed` 0-100 is a fraction of 2 moves of `verbs.step_m` (0.30 m)
+# a second -- the rule every backend's verbs share (`moves_for()`).
+VERB_FULL_SPEED_M_S = 2.0 * _nominal_body().verbs.step_m
 
 
 class SafetyViolation(Exception):

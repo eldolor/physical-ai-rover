@@ -667,3 +667,41 @@ def test_the_brain_reads_scan_expected_from_the_robot_server():
     bot._request = lambda m, p, json=None: {"scan_expected": False}
     bot._scan_expected_retry_at = 0.0         # ... but after SCAN_EXPECTED_RETRY_S
     assert bot.scan_expected() is False
+
+
+# ---------- 3.277 (Y7): every body describes itself ----------
+
+
+def test_every_backend_describes_its_body(robot, request):
+    """Criterion c: `describe()` answers a `BodyDescription` on all 8
+    backends. Tier 1 has one body, so each describes the Rover as the
+    simulator runs it (nominal values, the env's overrides): none of these
+    is a real board with a unit file."""
+    import json
+    from robot.body import BodyDescription, load_body
+
+    kind = request.node.callspec.params["robot"]
+    said = robot.describe()
+    assert isinstance(said, BodyDescription), f"{kind}: describe() must answer a BodyDescription"
+    assert said == load_body(), kind
+    assert BodyDescription.from_dict(json.loads(json.dumps(said.to_dict()))) == said, kind
+
+
+def test_a_wrapper_describes_what_it_WRAPS():
+    """The two wrappers answer their inner body's description, not the
+    interface's default -- a different body below them shows it."""
+    from dataclasses import replace
+
+    from control.mission_runner import _HaltGate
+    from robot.body import nominal
+    from robot.ros_drive import RosDriveRobot
+
+    other = replace(nominal(), name="not-the-rover")
+
+    class Other(MockRobot):
+        def describe(self):
+            return other
+
+    inner = Other(build_starter_world())
+    for outer in (_HaltGate(inner, lambda: True), RosDriveRobot(inner, "http://bridge")):
+        assert outer.describe() is other, type(outer).__name__

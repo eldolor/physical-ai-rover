@@ -1,0 +1,385 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (C) 2026 Anshu Gaind
+"""
+tests/test_body_description.py
+
+PLAN-body-agnostic.md Y7 (section 3.277): the Rover's `BodyDescription`.
+
+* body.yaml holds today's numbers exactly, and every old constant name is an
+  alias of the description (D-8: until Y8);
+* the calibration precedence, env > the unit's file > body.yaml's nominal,
+  for each of LIDAR_YAW_DEG, TRACK_SCRUB and ROBOT_LIDAR_SELF_BOX_CM, in the
+  loader and at the consumer (criterion e);
+* a real board with a missing unit file refuses to start, naming the path;
+  the simulator, the fake board and teleop never read a unit file;
+* `GET /body` and `RemoteRobot.describe()`;
+* the moved config keys are refused by name.
+
+The contract half (every backend answers `describe()`) is in
+tests/test_robot_contract.py; body.yaml against the ROS side is
+tests/test_wall_linters.py.
+"""
+
+import json
+import shutil
+
+import pytest
+import yaml
+
+import robot.body as body
+from robot.body import BodyDescription, BodyError, load_body, nominal
+
+ROVER_BOX = [-7.1, 3.2, -10.7, 8.5]        # tests/test_lidar_self_box.py's mast
+ENV_KEYS = ("LIDAR_YAW_DEG", "TRACK_SCRUB", "ROBOT_LIDAR_SELF_BOX_CM", "PICAR_UNIT")
+
+
+@pytest.fixture(autouse=True)
+def _clean_env(monkeypatch):
+    for k in ENV_KEYS:
+        monkeypatch.delenv(k, raising=False)
+    yield
+    body.nominal.cache_clear()
+
+
+@pytest.fixture
+def bodies(tmp_path, monkeypatch):
+    """A copy of bodies/ the test may plant unit files in."""
+    root = tmp_path / "bodies"
+    shutil.copytree(body.ROOT / "bodies", root)
+    monkeypatch.setattr(body, "BODIES_DIR", root)
+    body.nominal.cache_clear()
+
+    def plant(unit, **values):
+        path = root / "rover" / "calibration" / f"{unit}.yaml"
+        path.write_text(yaml.safe_dump({"unit": unit, **values}))
+        return path
+    return plant
+
+
+# ---- today's numbers, exactly ----
+
+def test_body_yaml_holds_todays_numbers_exactly():
+    b = nominal()
+    assert b.name == "rover"
+    assert (b.footprint.length_m, b.footprint.width_m) == (0.253, 0.231)
+    assert b.lidar.x_m == 0.040 and b.lidar.y_m == 0.0 and b.lidar.yaw_deg == -90.0
+    assert b.drive.kind == "diff" and b.drive.max_v_m_s == 0.6
+    assert (b.drive.diff.wheel_radius_m, b.drive.diff.track_m, b.drive.diff.counts_per_rev) == \
+        (0.040, 0.172, 660)
+    assert b.verbs.step_m == 0.30 and b.verbs.supported == ("FORWARD", "REVERSE", "LEFT", "RIGHT")
+    assert (b.gimbal.pan_min_deg, b.gimbal.pan_max_deg) == (-90.0, 90.0)
+    assert (b.gimbal.tilt_min_deg, b.gimbal.tilt_max_deg) == (-30.0, 30.0)
+    assert b.cone_width_cm == 16.5
+    assert (b.calibration.lidar_yaw_deg, b.calibration.track_scrub,
+            b.calibration.lidar_self_box_cm) == (-90.0, 1.0, None)
+
+
+def test_the_old_names_are_aliases_of_the_description():
+    """D-8: the constants stay importable, each read from the description,
+    with the value it had before Y7."""
+    from robot import hardware_robot, lidar_mount, motion, safety
+    b = nominal()
+    pairs = {
+        "safety.FOOTPRINT_LENGTH_M": (safety.FOOTPRINT_LENGTH_M, b.footprint.length_m, 0.253),
+        "safety.FOOTPRINT_WIDTH_M": (safety.FOOTPRINT_WIDTH_M, b.footprint.width_m, 0.231),
+        "safety.MAX_LINEAR_M_S": (safety.MAX_LINEAR_M_S, b.drive.max_v_m_s, 0.6),
+        "safety.CHASSIS_WIDTH_CM": (safety.CHASSIS_WIDTH_CM, b.cone_width_cm, 16.5),
+        "motion.LIDAR_X_M": (motion.LIDAR_X_M, b.lidar.x_m, 0.040),
+        "motion.VERB_FULL_SPEED_M_S": (motion.VERB_FULL_SPEED_M_S, 2.0 * b.verbs.step_m, 2.0 * 0.30),
+        "lidar_mount.LIDAR_YAW_DEG": (lidar_mount.LIDAR_YAW_DEG, b.lidar.yaw_deg, -90.0),
+        "hardware_robot.WHEEL_RADIUS_M": (hardware_robot.WHEEL_RADIUS_M, b.drive.diff.wheel_radius_m, 0.040),
+        "hardware_robot.TRACK_WIDTH_M": (hardware_robot.TRACK_WIDTH_M, b.drive.diff.track_m, 0.172),
+        "hardware_robot.COUNTS_PER_REV": (hardware_robot.COUNTS_PER_REV, b.drive.diff.counts_per_rev, 660),
+        "hardware_robot.PAN_LIMIT_DEG": (hardware_robot.PAN_LIMIT_DEG, b.gimbal.pan_max_deg, 90.0),
+        "hardware_robot.TILT_LIMITS_DEG": (hardware_robot.TILT_LIMITS_DEG,
+                                           (b.gimbal.tilt_min_deg, b.gimbal.tilt_max_deg), (-30.0, 30.0)),
+    }
+    for name, (alias, described, before) in pairs.items():
+        assert alias == described == before, name
+    assert safety.LIDAR_X_M is motion.LIDAR_X_M
+
+
+def test_the_cone_width_has_a_stated_source_and_is_kept():
+    """Criterion f: CHASSIS_WIDTH_CM is body.yaml's `cone_width_cm`, KEPT at
+    16.5 rather than derived from the footprint (23.1), which would widen
+    the cone and change its answers."""
+    from robot import safety
+    b = nominal()
+    assert safety.CHASSIS_WIDTH_CM == b.cone_width_cm == 16.5
+    assert b.cone_width_cm != b.footprint.width_m * 100.0
+    text = (body.ROOT / "bodies/rover/body.yaml").read_text()
+    assert "cone_width_cm: 16.5" in text and "decision f" in text
+
+
+def test_the_description_round_trips_as_json():
+    b = load_body(unit="rover-1")
+    again = BodyDescription.from_dict(json.loads(json.dumps(b.to_dict())))
+    assert again == b
+    assert b.to_dict()["footprint"]["polygon_m"] == [[0.1265, 0.1155], [-0.1265, 0.1155],
+                                                     [-0.1265, -0.1155], [0.1265, -0.1155]]
+
+
+def test_from_dict_refuses_what_is_not_a_body():
+    with pytest.raises(BodyError):
+        BodyDescription.from_dict({"name": "rover"})
+    bad = nominal().to_dict()
+    bad["footprint"]["length_m"] = -1
+    with pytest.raises(BodyError, match="footprint.length_m"):
+        BodyDescription.from_dict(bad)
+
+
+# ---- calibration: env > the unit's file > nominal (criterion e) ----
+
+CASES = [
+    # key, env name, file value, env value, expected from env
+    ("lidar_yaw_deg", "LIDAR_YAW_DEG", -88.5, "-91.25", -91.25),
+    ("track_scrub", "TRACK_SCRUB", 1.3, "1.45", 1.45),
+    ("lidar_self_box_cm", "ROBOT_LIDAR_SELF_BOX_CM", ROVER_BOX, "-6,2,-9,9", (-6.0, 2.0, -9.0, 9.0)),
+]
+
+
+@pytest.mark.parametrize("key, env, file_value, env_value, from_env", CASES)
+def test_each_calibration_value_resolves_env_then_file_then_nominal(
+        key, env, file_value, env_value, from_env, bodies, monkeypatch):
+    bodies("unit-x", **{key: file_value})
+    nominal_value = getattr(nominal().calibration, key)
+    as_read = tuple(file_value) if isinstance(file_value, list) else file_value
+
+    b = load_body()                                     # no unit: nominal
+    assert getattr(b.calibration, key) == nominal_value and b.calibration.sources[key] == "nominal"
+    b = load_body(unit="unit-x")                        # the unit's file
+    assert getattr(b.calibration, key) == as_read and b.calibration.sources[key] == "calibration"
+    monkeypatch.setenv(env, env_value)                  # env wins over the file ...
+    b = load_body(unit="unit-x")
+    assert getattr(b.calibration, key) == from_env and b.calibration.sources[key] == "env"
+    b = load_body()                                     # ... and over nominal
+    assert getattr(b.calibration, key) == from_env
+
+
+@pytest.mark.parametrize("env", ["LIDAR_YAW_DEG", "TRACK_SCRUB"])
+def test_an_empty_yaw_or_scrub_is_unset(env, bodies, monkeypatch):
+    """3.76 N1, kept: "" falls through to the file."""
+    bodies("unit-x", lidar_yaw_deg=-88.5, track_scrub=1.3)
+    monkeypatch.setenv(env, "")
+    b = load_body(unit="unit-x")
+    assert b.calibration.sources == {"lidar_yaw_deg": "calibration", "track_scrub": "calibration",
+                                     "lidar_self_box_cm": "nominal"}
+
+
+def test_an_empty_self_box_switches_the_files_box_off(bodies, monkeypatch):
+    """3.218's review, kept: "" switches a box off -- now the unit file's."""
+    bodies("unit-x", lidar_self_box_cm=ROVER_BOX)
+    assert load_body(unit="unit-x").calibration.lidar_self_box_cm == tuple(ROVER_BOX)
+    monkeypatch.setenv("ROBOT_LIDAR_SELF_BOX_CM", "")
+    b = load_body(unit="unit-x")
+    assert b.calibration.lidar_self_box_cm is None and b.calibration.sources["lidar_self_box_cm"] == "env"
+
+
+def test_the_shipped_unit_file_starts_with_todays_values_placeholders_kept():
+    text = body.calibration_path("rover-1").read_text()
+    assert text.count("[PLACEHOLDER]") == 3
+    b = load_body(unit="rover-1")
+    assert (b.calibration.lidar_yaw_deg, b.calibration.track_scrub,
+            b.calibration.lidar_self_box_cm) == (-90.0, 1.0, None)
+
+
+def test_a_unit_file_is_checked(bodies):
+    bodies("unit-x", lidar_yaw_deg=-90.0, wheel_radius_m=0.05)
+    with pytest.raises(BodyError, match="unknown calibration keys"):
+        load_body(unit="unit-x")
+    path = bodies("unit-y")
+    path.write_text(yaml.safe_dump({"unit": "someone-else"}))
+    with pytest.raises(BodyError, match="someone-else"):
+        load_body(unit="unit-y")
+    bodies("unit-z", track_scrub=0)
+    with pytest.raises(BodyError, match="track_scrub"):
+        load_body(unit="unit-z")
+
+
+def test_picar_unit_wins_over_hardware_unit(monkeypatch):
+    assert body.unit_from({"unit": "rover-1"}) == "rover-1"
+    monkeypatch.setenv("PICAR_UNIT", "rover-2")
+    assert body.unit_from({"unit": "rover-1"}) == "rover-2"
+    monkeypatch.setenv("PICAR_UNIT", "")                 # "" is unset
+    assert body.unit_from({"unit": "rover-1"}) == "rover-1"
+    assert body.unit_from({}) is None and body.unit_from(None) is None
+
+
+# ---- at the consumers: the factory, the lidar driver, the robot server ----
+
+class _SpyHardware:
+    def __init__(self, port, sensors=None, track_scrub=1.0, body=None, lidar=None, **kw):
+        self.port, self.track_scrub, self.body, self.lidar = port, track_scrub, body, lidar
+
+    def describe(self):
+        return self.body
+
+
+class _SpyLidar:
+    def __init__(self, port, yaw_deg=None, **kw):
+        self.port, self.yaw_deg = port, yaw_deg
+
+
+@pytest.fixture
+def real_board(monkeypatch):
+    from robot import hardware_robot, lidar_ld19
+    monkeypatch.setattr(hardware_robot, "HardwareRobot", _SpyHardware)
+    monkeypatch.setattr(lidar_ld19, "Ld19Lidar", _SpyLidar)
+    for k in ("SIM_MOTOR_BOARD", "ROBOT_CAMERA", "ROBOT_DEPTH", "ROBOT_COMMAND_URL"):
+        monkeypatch.delenv(k, raising=False)
+    monkeypatch.setenv("ROBOT_MODE", "hardware")
+    monkeypatch.setenv("ROBOT_SERIAL", "/dev/picar-board")
+    monkeypatch.setenv("ROBOT_LIDAR", "/dev/picar-lidar")
+
+    def build():
+        from robot.factory import get_robot
+        return get_robot()
+    return build
+
+
+def test_a_real_board_runs_on_its_units_file_under_the_env(bodies, real_board, monkeypatch):
+    bodies("unit-x", lidar_yaw_deg=-88.5, track_scrub=1.3, lidar_self_box_cm=ROVER_BOX)
+    monkeypatch.setenv("PICAR_UNIT", "unit-x")
+    bot = real_board()
+    assert bot.lidar.yaw_deg == -88.5 and bot.track_scrub == 1.3
+    assert bot.describe().calibration.lidar_self_box_cm == tuple(ROVER_BOX)
+    assert bot.describe().calibration.unit == "unit-x"
+    monkeypatch.setenv("LIDAR_YAW_DEG", "-91")
+    monkeypatch.setenv("TRACK_SCRUB", "1.45")
+    monkeypatch.setenv("ROBOT_LIDAR_SELF_BOX_CM", "")
+    bot = real_board()
+    assert bot.lidar.yaw_deg == -91.0 and bot.track_scrub == 1.45
+    assert bot.describe().calibration.lidar_self_box_cm is None
+
+
+def test_a_real_board_with_no_file_for_its_unit_refuses_naming_the_path(real_board, monkeypatch):
+    monkeypatch.setenv("PICAR_UNIT", "no-such-rover")
+    with pytest.raises(FileNotFoundError) as e:
+        real_board()
+    assert str(body.calibration_path("no-such-rover")) in str(e.value)
+
+
+def test_a_real_board_with_no_unit_named_refuses(real_board, monkeypatch, tmp_path):
+    cfg = yaml.safe_load((body.ROOT / "config/robot.yaml").read_text())
+    del cfg["hardware"]["unit"]
+    path = tmp_path / "robot.yaml"
+    path.write_text(yaml.safe_dump(cfg))
+    from robot.factory import get_robot
+    with pytest.raises(ValueError, match="PICAR_UNIT or hardware.unit"):
+        get_robot(str(path))
+
+
+def test_the_shipped_config_names_a_unit_with_a_file():
+    cfg = yaml.safe_load((body.ROOT / "config/robot.yaml").read_text())
+    assert body.calibration_path(cfg["hardware"]["unit"]).is_file()
+
+
+@pytest.mark.parametrize("mode", ["sim", "teleop"])
+def test_the_simulator_and_teleop_never_read_a_unit_file(mode, monkeypatch):
+    """Criterion e: sim and teleop use the nominal values -- even with a unit
+    named whose file does not exist."""
+    from robot.factory import get_robot
+    monkeypatch.setenv("ROBOT_MODE", mode)
+    monkeypatch.setenv("PICAR_UNIT", "no-such-rover")
+    bot = get_robot()
+    assert bot.describe() == nominal()
+
+
+def test_the_fake_board_runs_on_nominal_values_and_no_scrub(monkeypatch):
+    """The fake board is the simulator: no unit file, and track scrub 1.0
+    whatever TRACK_SCRUB says (3.35) -- in what it turns with and in what it
+    describes. The other env overrides still win."""
+    from robot.factory import fake_board_body
+    monkeypatch.setenv("PICAR_UNIT", "no-such-rover")
+    monkeypatch.setenv("TRACK_SCRUB", "1.45")
+    monkeypatch.setenv("LIDAR_YAW_DEG", "-91")
+    b = fake_board_body()
+    assert b.calibration.track_scrub == 1.0 and b.calibration.unit is None
+    assert b.calibration.lidar_yaw_deg == -91.0
+
+
+def test_hardware_robot_refuses_a_description_with_another_scrub():
+    from dataclasses import replace
+    from robot.hardware_robot import HardwareRobot
+    b = nominal()
+    other = replace(b, calibration=replace(b.calibration, track_scrub=1.3))
+    with pytest.raises(ValueError, match="disagrees"):
+        HardwareRobot("/dev/null-not-opened", track_scrub=1.0, body=other)
+
+
+def _server(tmp_path, monkeypatch, robot):
+    from fastapi.testclient import TestClient
+    import robot.server as server
+    cfg = yaml.safe_load((body.ROOT / "config/robot.yaml").read_text())
+    cfg["mode"] = "sim"
+    path = tmp_path / "robot.yaml"
+    path.write_text(yaml.safe_dump(cfg))
+    for k in ("ROBOT_MODE", "APP_SHARED_SECRET"):
+        monkeypatch.delenv(k, raising=False)
+    if robot is not None:
+        monkeypatch.setattr(server, "get_robot", lambda cfg: robot)
+    return TestClient(server.create_app(str(path)))
+
+
+def test_the_robot_server_takes_its_self_box_from_the_bodys_description(tmp_path, monkeypatch):
+    """The server's safety layer and GET /body are the body's description:
+    a unit-calibrated box (as HardwareRobot would carry it) reaches /health
+    and /body."""
+    from dataclasses import replace
+    from sim.maps import build_world
+    from sim.mock_robot import MockRobot
+
+    b = nominal()
+    calibrated = replace(b, calibration=replace(b.calibration, unit="unit-x",
+                                                lidar_self_box_cm=tuple(ROVER_BOX)))
+
+    class Calibrated(MockRobot):
+        def describe(self):
+            return calibrated
+
+    with _server(tmp_path, monkeypatch, Calibrated(build_world("starter_house"))) as client:
+        assert client.get("/health").json()["lidar_self_box_cm"] == ROVER_BOX
+        served = client.get("/body").json()
+        assert BodyDescription.from_dict(served) == calibrated
+        assert served["calibration"]["unit"] == "unit-x"
+
+
+def test_get_body_serves_the_sim_rover_and_remote_robot_reads_it(tmp_path, monkeypatch):
+    from control.remote_robot import RemoteRobot
+    with _server(tmp_path, monkeypatch, None) as client:
+        served = client.get("/body").json()
+        assert BodyDescription.from_dict(served) == load_body()
+        bot = RemoteRobot("http://testserver", client=client)
+        assert bot.describe() == load_body()
+
+
+def test_remote_robot_never_guesses_a_description():
+    """A failed read raises and is asked again; a good one is kept."""
+    from control.remote_robot import RemoteRobot, RobotTransportError
+    bot = RemoteRobot("http://robot.test")
+    calls = []
+
+    def fail(method, path, json=None):
+        calls.append(path)
+        raise RobotTransportError("GET /body -> HTTP 404")
+    bot._request = fail
+    for _ in range(2):
+        with pytest.raises(RobotTransportError):
+            bot.describe()
+    bot._request = lambda m, p, json=None: calls.append(p) or nominal().to_dict()
+    assert bot.describe() == nominal() and bot.describe() == nominal()
+    assert calls == ["/body"] * 3
+    bot.close()
+
+
+# ---- the config: the moved keys are refused by name ----
+
+@pytest.mark.parametrize("block, key", [("hardware", "track_scrub"), ("safety", "lidar_self_box_cm")])
+def test_a_moved_key_is_refused_naming_the_calibration_file(block, key, tmp_path):
+    from config import schema
+    cfg = yaml.safe_load((body.ROOT / "config/robot.yaml").read_text())
+    cfg.setdefault(block, {})[key] = 1.0
+    path = tmp_path / "robot.yaml"
+    path.write_text(yaml.safe_dump(cfg))
+    with pytest.raises(schema.ConfigError, match=r"bodies/rover/calibration/<unit>\.yaml"):
+        schema.load(str(path))

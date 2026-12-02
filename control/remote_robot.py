@@ -190,6 +190,7 @@ class RemoteRobot(RobotInterface):
         self.link = LinkHealth()
         self._scan_expected: Optional[bool] = None    # 3.274: the server's, once read
         self._scan_expected_retry_at = 0.0
+        self._body = None                             # Y7: GET /body, once read
 
     # ---------- driving ----------
 
@@ -309,6 +310,19 @@ class RemoteRobot(RobotInterface):
             logger.warning("lidar self box unreadable (%s): the brain's safety check "
                            "runs without one this mission", e)
             return None
+
+    def describe(self):
+        """Y7 (3.277): the robot server's body description (`GET /body`), so
+        the brain describes the body the server drives, never one it imports.
+        Read once and kept (a body does not change while its server runs).
+        A failure raises -- `RobotUnreachable`, `RobotTransportError` (a 404
+        from a server older than Y7), or `robot.body.BodyError` -- and is
+        asked again on the next call: a description is never guessed. Y8
+        makes the brain's consumers read it."""
+        if self._body is None:
+            from robot.body import BodyDescription
+            self._body = BodyDescription.from_dict(self._request("GET", "/body"))
+        return self._body
 
     def scan_expected(self) -> bool:
         """3.274 (Y1C): the robot server's body's answer (its /health's

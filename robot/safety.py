@@ -63,7 +63,16 @@ from robot.motion import (  # noqa: E402,F401
     verb_speed_m_s,
 )
 
+from robot.body import nominal as _nominal_body  # noqa: E402
+
 logger = logging.getLogger("safety")
+
+# Y7 (3.277): the body whose geometry this module's constants hold. Tier 1
+# has one body (D-1), so the module reads the Rover's NOMINAL description:
+# geometry is not calibrated per unit (D-5 calibrates lidar yaw, track scrub
+# and the self box only). Y8 has the consumers read it per robot and removes
+# the aliases below (D-8).
+_BODY = _nominal_body()
 
 # The actions the forward pre-move check below applies to. Turns are not in
 # it because the chassis is differential drive (the PiCar-X's Ackermann arc
@@ -101,8 +110,10 @@ _VERBS = {"FORWARD", "REVERSE", "LEFT", "RIGHT"}
 # is anything in the strip the chassis will sweep, within `min_distance_cm`
 # of its leading edge? It runs in SERIES with the cone (whichever reads
 # less decides), so nothing the cone caught before is released by it.
-FOOTPRINT_LENGTH_M = 0.253
-FOOTPRINT_WIDTH_M = 0.231
+# Y7 (3.277): read from the Rover's description (bodies/rover/body.yaml,
+# robot/body.py); these names are aliases until Y8 (D-8).
+FOOTPRINT_LENGTH_M = _BODY.footprint.length_m
+FOOTPRINT_WIDTH_M = _BODY.footprint.width_m
 # How far the lidar sits from the REAR bumper: half the chassis plus its
 # offset ahead of the centre. Subtracted from a rear range before it is
 # compared with `min_distance_cm`. (Was 15.0 -- half the old sim's 30 cm
@@ -171,7 +182,7 @@ LIVE_REACT_S = 0.15
 BOARD_HEARTBEAT_S = 0.20
 T_REACT_S = max(LIVE_REACT_S, BOARD_HEARTBEAT_S + VERB_PERIOD_S)
 DECEL_M_S2 = 0.5            # [PLACEHOLDER] braking, until 6.9(d) measures it on the car
-MAX_LINEAR_M_S = 0.6        # the chassis cap (controllers.yaml), for the scan hint
+MAX_LINEAR_M_S = _BODY.drive.max_v_m_s   # the chassis cap (controllers.yaml), for the scan hint; Y7 alias
 # (VERB_FULL_SPEED_M_S: robot/motion.py, re-exported)
 
 
@@ -308,7 +319,12 @@ SETTLE_PASSES = 3
 # is what covers the gap
 # (3.18); this cone alone does not. **Re-measure it on the real chassis**
 # -- a hardware-day pre-flight item, not a guess to leave standing.
-CHASSIS_WIDTH_CM = 16.5
+#
+# Y7 (3.277, criterion f): its source is now the body description's
+# `cone_width_cm` (bodies/rover/body.yaml), KEPT at 16.5 rather than derived
+# from the footprint: derived (23.1) it would widen the cone and change its
+# answers, which Y7 must not. The name is an alias until Y8 (D-8).
+CHASSIS_WIDTH_CM = _BODY.cone_width_cm
 
 # How far the range sensor sits BEHIND the leading edge of the chassis.
 # Subtracted from every measured clearance, so `min_distance_cm` means
