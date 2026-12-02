@@ -32,7 +32,7 @@ for spec in args[1:]:
     row = {"mission": f"{h} s{s}", "zones_outcome": z["outcome"], "none_outcome": n["outcome"],
            "goals_zones": len(gz), "goals_none": len(gn), "part_at_goal": k,
            "goal_none": nz, "goal_zones": gz[k] if k is not None and k < len(gz) else None,
-           "none_goal_in_grown_zone": bool(nz and nogo.zone_at(zs, nz[0], nz[1], nogo.HALF_WIDTH_M)),
+           "none_goal_in_grown_zone": bool(nz and nogo.zone_at(zs, nz[0], nz[1], 0.12)),  # nogo.HALF_WIDTH_M until 3.278
            "none_goal_dist_to_zone_m": round(nogo.nearest_distance(zs, *nz), 2) if nz else None,
            "zones": [[q["x0"], q["y0"], q["x1"], q["y1"]] for q in zones]}
     print(json.dumps(row), flush=True)

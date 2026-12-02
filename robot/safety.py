@@ -56,23 +56,16 @@ from robot.interface import (
 # 3.270 / Y6: the types the brain and control share live in robot/motion.py;
 # re-exported here so every `robot.safety.X` still names the same object.
 from robot.motion import (  # noqa: E402,F401
-    LIDAR_X_M,
+    CREEP_M_S,
+    CREEP_MARGIN_CM,
     SafetyViolation,
-    VERB_FULL_SPEED_M_S,
     scan_points_cm,
     verb_speed_m_s,
 )
 
-from robot.body import nominal as _nominal_body  # noqa: E402
+from robot.body import description_of, nominal as _nominal_body  # noqa: E402
 
 logger = logging.getLogger("safety")
-
-# Y7 (3.277): the body whose geometry this module's constants hold. Tier 1
-# has one body (D-1), so the module reads the Rover's NOMINAL description:
-# geometry is not calibrated per unit (D-5 calibrates lidar yaw, track scrub
-# and the self box only). Y8 has the consumers read it per robot and removes
-# the aliases below (D-8).
-_BODY = _nominal_body()
 
 # The actions the forward pre-move check below applies to. Turns are not in
 # it because the chassis is differential drive (the PiCar-X's Ackermann arc
@@ -87,10 +80,8 @@ REVERSE_ACTIONS = {"REVERSE"}
 # The verbs `run_verb()` carries out (3.22).
 _VERBS = {"FORWARD", "REVERSE", "LEFT", "RIGHT"}
 
-# Where the lidar sits (3.27): LIDAR_X_M, defined in robot/motion.py with the
-# full note. Patch constants ON robot.motion: patching the re-export here moves
-# only this module's name, not what scan_points_cm() reads.
-# (defined in robot/motion.py since 3.270 / Y6 and re-exported here: one object)
+# Where the lidar sits (3.27): the body description's `lidar.x_m` (the
+# xacro's laser_x), read per controller from its robot (`Geometry` below).
 
 # ---- the chassis FOOTPRINT, and the corridor it sweeps (PLAN-ros-alignment 3.18) ----
 #
@@ -101,7 +92,7 @@ _VERBS = {"FORWARD", "REVERSE", "LEFT", "RIGHT"}
 # rectangle nav2 plans with and collision_monitor checks.
 # `tests/test_wall_linters.py` keeps these in step with the xacro.
 #
-# Why this exists: the path cone below (`PATH_HALF_ANGLE_DEG`) is sized for
+# Why this exists: the path cone below (`Geometry.path_half_angle_deg`) is sized for
 # one 30cm move, so inside ~30cm it is NARROWER than the chassis. An
 # obstacle off a front corner is outside it -- 3.17 watched a standing twist
 # in the furnished home drive the chassis into the dining furniture while
@@ -110,18 +101,15 @@ _VERBS = {"FORWARD", "REVERSE", "LEFT", "RIGHT"}
 # is anything in the strip the chassis will sweep, within `min_distance_cm`
 # of its leading edge? It runs in SERIES with the cone (whichever reads
 # less decides), so nothing the cone caught before is released by it.
-# Y7 (3.277): read from the Rover's description (bodies/rover/body.yaml,
-# robot/body.py); these names are aliases until Y8 (D-8).
-FOOTPRINT_LENGTH_M = _BODY.footprint.length_m
-FOOTPRINT_WIDTH_M = _BODY.footprint.width_m
-# How far the lidar sits from the REAR bumper: half the chassis plus its
-# offset ahead of the centre. Subtracted from a rear range before it is
-# compared with `min_distance_cm`. (Was 15.0 -- half the old sim's 30 cm
-# robot -- until 3.27 derived it from the chassis it describes.)
-LIDAR_TO_REAR_BUMPER_CM = FOOTPRINT_LENGTH_M * 50.0 + LIDAR_X_M * 100.0
-# 3.42: and to the front bumper -- the lidar is 4 cm ahead of the centre, so
-# the front edge is nearer to it than the rear.
-LIDAR_TO_FRONT_BUMPER_CM = FOOTPRINT_LENGTH_M * 50.0 - LIDAR_X_M * 100.0
+# Y8 (3.278): the rectangle is the body description's `footprint`, read per
+# controller from its robot (`SafetyController.geometry`); the brain's
+# controller reads the robot server's over `GET /body`. Y7's aliases are gone.
+# The two names below are NOT read by any live code: the frozen
+# `tests/pivot_reference.py` imports them and is never edited (the user's
+# decision, 2026-12-02; 3.278 decision 1). tests/test_body_description.py
+# pins that nothing else reads them.
+FOOTPRINT_LENGTH_M = _nominal_body().footprint.length_m      # pivot_reference only
+FOOTPRINT_WIDTH_M = _nominal_body().footprint.width_m        # pivot_reference only
 # Lateral room the corridor keeps beyond each side of the chassis. Returns
 # BESIDE the body (not ahead of the leading edge) never stop a straight
 # move -- a straight move cannot close on them, and treating them as
@@ -132,8 +120,8 @@ LIDAR_TO_FRONT_BUMPER_CM = FOOTPRINT_LENGTH_M * 50.0 - LIDAR_X_M * 100.0
 # close. Any larger and the corridor would refuse every starter-house door
 # (`tests/chassis_fit.py` measures that edge at +3.5cm). The car's lidar is
 # rated +/-3cm (RPLidar C1), so this is a hardware-day calibration item
-# alongside `CHASSIS_WIDTH_CM` -- R8, with the chassis in hand.
-FOOTPRINT_SIDE_MARGIN_CM = 3.0
+# alongside the cone's width -- R8, with the chassis in hand.
+CORRIDOR_SIDE_MARGIN_CM = 3.0
 # 3.218: a self box -- the part of the robot the lidar sees (the Rover's
 # pan-tilt mast, right behind it) -- must lie inside the chassis outline by
 # at least this much on every side, or it could hide a real obstacle at the
@@ -163,8 +151,8 @@ SAFETY_SCAN_RANGE_M = 0.6
 # "Asked": a verb requested at creep speed (`check_and_execute(speed=)`), so
 # neither the vet's own slowing near the line nor a verb executor's ramp-down
 # ever earns the small margin -- nav2's twists never do.
-CREEP_M_S = 0.03
-CREEP_MARGIN_CM = 3.0       # the swept corridor's side margin (3.18)
+# CREEP_M_S and CREEP_MARGIN_CM: robot/motion.py (Y8 moved them so the brain
+# reads them without this module), re-exported above: one object each.
 # Reaction time in the stopping distance -- the longer of two blind times:
 #   * the live veto's (`LIVE_REACT_S`): one control period (0.05 s) plus the actuator path
 #     (R4's bridge -> controller -> wheels chain, 40-150 ms; 0.10);
@@ -182,8 +170,8 @@ LIVE_REACT_S = 0.15
 BOARD_HEARTBEAT_S = 0.20
 T_REACT_S = max(LIVE_REACT_S, BOARD_HEARTBEAT_S + VERB_PERIOD_S)
 DECEL_M_S2 = 0.5            # [PLACEHOLDER] braking, until 6.9(d) measures it on the car
-MAX_LINEAR_M_S = _BODY.drive.max_v_m_s   # the chassis cap (controllers.yaml), for the scan hint; Y7 alias
-# (VERB_FULL_SPEED_M_S: robot/motion.py, re-exported)
+# The chassis cap (controllers.yaml), for the scan hint: the body's
+# `drive.max_v_m_s` (`Geometry.max_v_m_s`).
 
 
 def stop_distance_cm(v_m_s: float) -> float:
@@ -311,10 +299,10 @@ SETTLE_PASSES = 3
 # comment claimed it did. It was arithmetic that happened to land close
 # enough on the one sensor it was checked against.
 #
-# CHASSIS_WIDTH_CM is the PiCar-X's 16.5cm. It was kept on the belief that
+# The cone's width (`cone_width_cm`) is the PiCar-X's 16.5cm. It was kept on the belief that
 # it over-states the differential chassis (148mm) and so errs wide -- but
 # 148mm is the DECK. Across the wheels the old chassis was 19.8cm, and the
-# UGV Rover is 23.1cm (`FOOTPRINT_WIDTH_M` above, the xacro, nav2's
+# UGV Rover is 23.1cm (the description's footprint, the xacro, nav2's
 # footprint), so this cone errs NARROW by ~6.6cm. The corridor check above
 # is what covers the gap
 # (3.18); this cone alone does not. **Re-measure it on the real chassis**
@@ -323,8 +311,8 @@ SETTLE_PASSES = 3
 # Y7 (3.277, criterion f): its source is now the body description's
 # `cone_width_cm` (bodies/rover/body.yaml), KEPT at 16.5 rather than derived
 # from the footprint: derived (23.1) it would widen the cone and change its
-# answers, which Y7 must not. The name is an alias until Y8 (D-8).
-CHASSIS_WIDTH_CM = _BODY.cone_width_cm
+# answers, which Y7 must not. Y8 (3.278): read per controller
+# (`Geometry.cone_width_cm`); the module alias is gone.
 
 # How far the range sensor sits BEHIND the leading edge of the chassis.
 # Subtracted from every measured clearance, so `min_distance_cm` means
@@ -345,7 +333,7 @@ CHASSIS_WIDTH_CM = _BODY.cone_width_cm
 # at `check_and_execute()` is pinned before a sensor move can alter it
 # silently. Measure it on the real chassis and set
 # `safety.sensor_to_bumper_cm` -- a hardware-day pre-flight item alongside
-# `CHASSIS_WIDTH_CM` above.
+# the cone's width above.
 #
 # One offset, applied to both the grid and the scalar, because today one
 # sensor answers both. A robot carrying a deck-centre lidar AND a
@@ -359,7 +347,62 @@ SENSOR_TO_BUMPER_CM = 0.0
 # travel, since that is the ground `path_zone_indices()` is asked about.
 # One grid cell in the sim, and what the original arithmetic used.
 PATH_REFERENCE_CM = 30.0
-PATH_HALF_ANGLE_DEG = math.degrees(math.atan(CHASSIS_WIDTH_CM / 2 / PATH_REFERENCE_CM))
+# The cone's half-angle is `Geometry.path_half_angle_deg`:
+# atan(cone width / 2 / PATH_REFERENCE_CM).
+
+
+class Geometry:
+    """Y8 (3.278): the numbers this module judges a body by, from its
+    description (`robot/body.py`): the footprint, the lidar's offset, the
+    cone's width, the chassis cap, the verb step, and what follows from
+    them. One per controller (`SafetyController.geometry`, from its robot's
+    `describe()`); the module functions take one, the nominal Rover's when
+    a frozen reference calls them without. Every derived number is the
+    expression the module constants used before Y8, so the answers are
+    bit-identical (3.278 criterion c)."""
+
+    __slots__ = ("length_m", "width_m", "lidar_x_m", "cone_width_cm", "max_v_m_s", "step_m",
+                 "half_len_cm", "half_wid_cm", "lidar_to_rear_bumper_cm",
+                 "lidar_to_front_bumper_cm", "path_half_angle_deg")
+
+    def __init__(self, body):
+        self.length_m = body.footprint.length_m
+        self.width_m = body.footprint.width_m
+        lidar = body.lidar
+        # A body with no 2-D lidar has no usable scan, so the offset is never
+        # applied to one; 0.0 keeps the arithmetic defined.
+        self.lidar_x_m = lidar.x_m if lidar is not None else 0.0
+        self.cone_width_cm = body.cone_width_cm
+        self.max_v_m_s = body.drive.max_v_m_s
+        self.step_m = body.verbs.step_m
+        self.half_len_cm = self.length_m * 50.0
+        self.half_wid_cm = self.width_m * 50.0
+        # How far the lidar sits from the REAR bumper: half the chassis plus
+        # its offset ahead of the centre. Subtracted from a rear range before
+        # it is compared with `min_distance_cm`. (Was 15.0 -- half the old
+        # sim's 30 cm robot -- until 3.27 derived it from the chassis.)
+        self.lidar_to_rear_bumper_cm = self.length_m * 50.0 + self.lidar_x_m * 100.0
+        # 3.42: and to the front bumper -- the lidar is 4 cm ahead of the
+        # centre, so the front edge is nearer to it than the rear.
+        self.lidar_to_front_bumper_cm = self.length_m * 50.0 - self.lidar_x_m * 100.0
+        self.path_half_angle_deg = math.degrees(
+            math.atan(self.cone_width_cm / 2 / PATH_REFERENCE_CM))
+
+    def __eq__(self, other):
+        return isinstance(other, Geometry) and all(
+            getattr(self, k) == getattr(other, k) for k in self.__slots__)
+
+    __hash__ = None
+
+    def __repr__(self):
+        return (f"Geometry(length_m={self.length_m}, width_m={self.width_m}, "
+                f"lidar_x_m={self.lidar_x_m}, cone_width_cm={self.cone_width_cm})")
+
+
+# What the module functions use when called without a geometry: the frozen
+# references alone (`tests/vet_reference.py` calls `_corridor_room(along,
+# lateral)`). Live code passes its controller's (tests/test_layering.py).
+_NOMINAL_GEOMETRY = Geometry(_nominal_body())
 
 # The pre-5.1 rule, still used for a grid that does not declare `fov_deg`.
 # Correct for the narrow forward sensors that are the only ones able to
@@ -390,12 +433,15 @@ def _zone_bearings_deg(cols: int, fov_deg: float) -> list:
     return [-fov_deg / 2 + fov_deg * (i + 0.5) / cols for i in range(cols)]
 
 
-def path_zone_indices(rows: int, cols: int, fov_deg=None, pan_deg=None) -> list:
+def path_zone_indices(rows: int, cols: int, fov_deg=None, pan_deg=None,
+                      half_angle_deg: Optional[float] = None) -> list:
     """Which zones of a `rows` x `cols` grid the next move crosses.
 
     `fov_deg` is the grid's own horizontal field of view, straight out of
     `get_depth_grid()`. Given one, the path is every column whose bearing
-    is within `PATH_HALF_ANGLE_DEG` of ahead. Without one, it falls back to
+    is within `half_angle_deg` of ahead (the body's cone,
+    `Geometry.path_half_angle_deg`; the nominal Rover's when not given).
+    Without one, it falls back to
     the middle `PATH_FRACTION` of the columns.
 
     **The fallback is for narrow sensors only, and says so out loud.** A
@@ -421,12 +467,13 @@ def path_zone_indices(rows: int, cols: int, fov_deg=None, pan_deg=None) -> list:
     global _warned_missing_fov
     if cols <= 0:
         return []
+    half = _NOMINAL_GEOMETRY.path_half_angle_deg if half_angle_deg is None else half_angle_deg
 
     pan = float(pan_deg or 0.0)
     if fov_deg and fov_deg > 0:
         bearings = [(b + pan + 180.0) % 360.0 - 180.0
                     for b in _zone_bearings_deg(cols, float(fov_deg))]
-        chosen = [c for c, b in enumerate(bearings) if abs(b) <= PATH_HALF_ANGLE_DEG]
+        chosen = [c for c, b in enumerate(bearings) if abs(b) <= half]
         if not chosen:
             # Slices wider than the cone itself -- a coarse 360-degree grid.
             # Keep the column(s) pointing most nearly ahead rather than
@@ -438,7 +485,7 @@ def path_zone_indices(rows: int, cols: int, fov_deg=None, pan_deg=None) -> list:
             if nearest <= float(fov_deg) / cols / 2 + 1e-9:
                 chosen = [c for c, b in enumerate(bearings)
                           if abs(abs(b) - nearest) < 1e-9]
-    elif abs(pan) > PATH_HALF_ANGLE_DEG:
+    elif abs(pan) > half:
         # No geometry, and pointed away: nothing in it is the path.
         chosen = []
     else:
@@ -456,33 +503,37 @@ def path_zone_indices(rows: int, cols: int, fov_deg=None, pan_deg=None) -> list:
     return [r * cols + c for r in range(rows) for c in chosen]
 
 
-def _corridor_room(along_cm: float, lateral_cm: float) -> Optional[float]:
+def _corridor_room(along_cm: float, lateral_cm: float,
+                   geom: Optional[Geometry] = None) -> Optional[float]:
     """How far the chassis can travel before its leading edge reaches a
     point `along_cm` ahead of `base_link` (in the direction of travel) and
     `lateral_cm` off the centre-line -- 3.18's swept corridor, the one rule
     the scan (`footprint_clearance()`) and the floor band
     (`floor_clearance()`) are both judged by. Ahead of the edge and within
-    half the width plus `FOOTPRINT_SIDE_MARGIN_CM`: its distance past the
+    half the width plus `CORRIDOR_SIDE_MARGIN_CM`: its distance past the
     edge. Beside the body, only within the outline's own width: 0.0 (the
     body is on it). Anything else never stops a straight move (R6's
-    stop-polygon froze the robot against a jamb): None."""
-    half_len = FOOTPRINT_LENGTH_M * 50.0
-    half_wid = FOOTPRINT_WIDTH_M * 50.0
-    if along_cm > half_len and lateral_cm <= half_wid + FOOTPRINT_SIDE_MARGIN_CM:
+    stop-polygon froze the robot against a jamb): None. `geom`: the body's
+    (`SafetyController.geometry`); the nominal Rover's when not given."""
+    g = _NOMINAL_GEOMETRY if geom is None else geom
+    half_len = g.half_len_cm
+    half_wid = g.half_wid_cm
+    if along_cm > half_len and lateral_cm <= half_wid + CORRIDOR_SIDE_MARGIN_CM:
         return along_cm - half_len
     if 0.0 < along_cm <= half_len and lateral_cm <= half_wid:
         return 0.0
     return None
 
 
-def _corridor_rooms(along, lateral):
+def _corridor_rooms(along, lateral, geom: Optional[Geometry] = None):
     """`_corridor_room()` over arrays (3.141.E): the room for each point, inf
     where it never stops a straight move. The same products, differences
     and comparisons, so the same numbers; `tests/test_vet_cost_3141.py` pins
     the two equal."""
-    half_len = FOOTPRINT_LENGTH_M * 50.0
-    half_wid = FOOTPRINT_WIDTH_M * 50.0
-    ahead = (along > half_len) & (lateral <= half_wid + FOOTPRINT_SIDE_MARGIN_CM)
+    g = _NOMINAL_GEOMETRY if geom is None else geom
+    half_len = g.half_len_cm
+    half_wid = g.half_wid_cm
+    ahead = (along > half_len) & (lateral <= half_wid + CORRIDOR_SIDE_MARGIN_CM)
     beside = (0.0 < along) & (along <= half_len) & (lateral <= half_wid)
     return np.where(ahead, along - half_len, np.where(beside, 0.0, np.inf))
 
@@ -499,16 +550,17 @@ class _ScanPoints:
     _last = None                       # (key, (X, Y))
 
     @classmethod
-    def of(cls, scan: dict) -> tuple:
-        """`(X, Y)`: the points, in scan order, as read-only numpy arrays.
-        Keyed by the scan's contents every time (no identity shortcut: a
+    def of(cls, scan: dict, lidar_x_m: float) -> tuple:
+        """`(X, Y)`: the points, in scan order, as read-only numpy arrays,
+        the lidar `lidar_x_m` ahead of base_link (the body's). Keyed by the
+        scan's contents and the offset every time (no identity shortcut: a
         scan changed in place must never get its old points)."""
-        key = (scan["angle_min_deg"], scan["angle_increment_deg"], LIDAR_X_M,
+        key = (scan["angle_min_deg"], scan["angle_increment_deg"], lidar_x_m,
                tuple(scan["ranges_m"]))   # a scan without them raises, as before
         last = cls._last
         if last is not None and last[0] == key:
             return last[1]
-        a = np.array(list(scan_points_cm(scan)), dtype=float).reshape(-1, 2)
+        a = np.array(list(scan_points_cm(scan, lidar_x_m)), dtype=float).reshape(-1, 2)
         xs, ys = a[:, 0].copy(), a[:, 1].copy()
         xs.setflags(write=False)
         ys.setflags(write=False)
@@ -539,16 +591,16 @@ class _PivotRows:
     its distance now (a row the loop would not have kept is skipped) and
     after -- so the first blocking row and its number are the loop's."""
 
-    def __init__(self, scan: dict, missed: float):
+    def __init__(self, scan: dict, missed: float, geom: Geometry):
         self.scan, self.missed = scan, missed
         arc = [missed * k / PIVOT_AGE_SAMPLES for k in range(PIVOT_AGE_SAMPLES + 1)] \
             if missed else [0.0]
         rots = [(math.cos(-a), math.sin(-a)) for a in arc]
-        self._hl, self._hw = FOOTPRINT_LENGTH_M * 50.0, FOOTPRINT_WIDTH_M * 50.0
+        self._hl, self._hw = geom.half_len_cm, geom.half_wid_cm
         # A return farther from base_link than this cannot come within
         # PIVOT_NEAR_CM of the chassis at any rotation: never rotated.
         reach = PIVOT_NEAR_CM + math.hypot(self._hl, self._hw) + PIVOT_FILTER_SLACK_CM
-        x0, y0 = _ScanPoints.of(scan)
+        x0, y0 = _ScanPoints.of(scan, geom.lidar_x_m)
         keep = np.hypot(x0, y0) <= reach
         x0, y0 = x0[keep], y0[keep]
         # One column per point of the arc, so a row-major flatten is the
@@ -615,13 +667,14 @@ def _body_self_box(robot):
         return None
 
 
-def self_box(value) -> Optional[Tuple[float, float, float, float]]:
+def self_box(value, geom: Optional[Geometry] = None) -> Optional[Tuple[float, float, float, float]]:
     """3.218: `(x_min, x_max, y_min, y_max)` in cm, body frame (x ahead,
     y left), from a list or a "x0,x1,y0,y1" string; None for None or "".
     Raises ValueError unless it is a real box inside the chassis outline by
     `SELF_BOX_EDGE_MIN_CM` on every side, and not ahead of the lidar: the
     box is for what the lidar sees BEHIND it, so it can never mask the front
-    half of the body (review, 3.218)."""
+    half of the body (review, 3.218). `geom`: the body's outline and lidar
+    (`SafetyController.geometry`); the nominal Rover's when not given."""
     if value is None or value == "":
         return None
     parts = value.split(",") if isinstance(value, str) else list(value)
@@ -630,14 +683,15 @@ def self_box(value) -> Optional[Tuple[float, float, float, float]]:
     x0, x1, y0, y1 = (float(v) for v in parts)
     if not all(math.isfinite(v) for v in (x0, x1, y0, y1)) or not (x0 < x1 and y0 < y1):
         raise ValueError(f"a lidar self box needs x_min < x_max and y_min < y_max, got {value!r}")
-    hl = FOOTPRINT_LENGTH_M * 50.0 - SELF_BOX_EDGE_MIN_CM
-    hw = FOOTPRINT_WIDTH_M * 50.0 - SELF_BOX_EDGE_MIN_CM
+    g = _NOMINAL_GEOMETRY if geom is None else geom
+    hl = g.half_len_cm - SELF_BOX_EDGE_MIN_CM
+    hw = g.half_wid_cm - SELF_BOX_EDGE_MIN_CM
     if not (-hl <= x0 and x1 <= hl and -hw <= y0 and y1 <= hw):
         raise ValueError(f"the lidar self box {value!r} is not inside the chassis outline "
                          f"by {SELF_BOX_EDGE_MIN_CM} cm (x within +/-{hl:.2f}, y within +/-{hw:.2f})")
-    if x1 > LIDAR_X_M * 100.0:
+    if x1 > g.lidar_x_m * 100.0:
         raise ValueError(f"the lidar self box {value!r} reaches ahead of the lidar "
-                         f"(x_max must be <= {LIDAR_X_M * 100.0:.1f} cm)")
+                         f"(x_max must be <= {g.lidar_x_m * 100.0:.1f} cm)")
     return (x0, x1, y0, y1)
 
 
@@ -661,8 +715,15 @@ class SafetyController:
     legs_clock = staticmethod(lambda: time.monotonic())
 
     def __init__(self, robot: RobotInterface, min_distance_cm: float = 20.0,
-                 sensor_to_bumper_cm: float = SENSOR_TO_BUMPER_CM, self_box_cm=None):
+                 sensor_to_bumper_cm: float = SENSOR_TO_BUMPER_CM, self_box_cm=None,
+                 body=None):
         self.robot = robot
+        # Y8 (3.278): the body this controller judges by -- its robot's
+        # `describe()` (in the brain, `RemoteRobot`'s `GET /body`), read on
+        # first use and kept (`body` / `geometry` below); `body=` names one.
+        self._body, self._geometry = None, None
+        if body is not None:
+            self._set_body(body)
         self.min_distance_cm = min_distance_cm
         self.sensor_to_bumper_cm = sensor_to_bumper_cm
         # 3.218: the part of the robot its own lidar sees. Returns in it are
@@ -673,7 +734,10 @@ class SafetyController:
         # (review: it refused every forward move the server allowed).
         if self_box_cm is None:
             self_box_cm = _body_self_box(robot)
-        self.self_box_cm = self_box(self_box_cm)
+        # Validated against the body's outline: only with a box, so a
+        # controller without one never asks for its body here.
+        self.self_box_cm = (None if self_box_cm is None or self_box_cm == ""
+                            else self_box(self_box_cm, self.geometry))
         # 3.224: with the rear hidden, the body's own recent track is the
         # only ground known clear astern (robot/retrace.py). Kept only with
         # a self box: without one nothing about reverse changes.
@@ -709,6 +773,33 @@ class SafetyController:
         # vet_wheel_velocity and check_and_execute).
         self.speed_cap = None
         self._cap_bar_v: Optional[float] = None
+
+    def _set_body(self, body) -> None:
+        geometry = Geometry(body)                 # raises before anything is kept
+        self._body, self._geometry = body, geometry
+
+    @property
+    def body(self):
+        """Y8 (3.278): the `robot.body.BodyDescription` this controller
+        judges by: its robot's `describe()`, asked once, on first use, and
+        kept (a body does not change while its server runs). A failure (the
+        brain's `RemoteRobot` cannot reach `GET /body`) raises and is asked
+        again next time: the geometry is never guessed. A duck-typed double
+        with no `describe()` is the simulated Rover (`description_of`)."""
+        body = getattr(self, "_body", None)
+        if body is None:
+            self._set_body(description_of(getattr(self, "robot", None)))
+            body = self._body
+        return body
+
+    @property
+    def geometry(self) -> Geometry:
+        """The numbers `body` gives this module (`Geometry`)."""
+        geometry = getattr(self, "_geometry", None)
+        if geometry is None:
+            self.body
+            geometry = self._geometry
+        return geometry
 
     def required_clearance_cm(self, v_m_s: Optional[float], creep: bool = False) -> float:
         """The clearance a straight move at `v_m_s` must keep (3.44). `creep`
@@ -788,7 +879,8 @@ class SafetyController:
             zones = grid.get("zones") or []
             indices = path_zone_indices(int(grid.get("rows", 1)),
                                         int(grid.get("cols", 0)),
-                                        grid.get("fov_deg"), grid.get("pan_deg"))
+                                        grid.get("fov_deg"), grid.get("pan_deg"),
+                                        self.geometry.path_half_angle_deg)
             if not indices and zones and grid.get("pan_deg"):
                 # Pointed off the path (3.18 part 2). NOT the scalar: on
                 # every backend here it looks where the camera looks too.
@@ -811,12 +903,13 @@ class SafetyController:
         scan = self._scan() if scan is None else scan
         if scan and scan.get("usable"):
             a0, inc = scan["angle_min_deg"], scan["angle_increment_deg"]
+            geom = self.geometry
             ahead = [r for i, r in enumerate(scan["ranges_m"])
                      if r is not None
-                     and abs((a0 + i * inc + 180.0) % 360.0 - 180.0) <= PATH_HALF_ANGLE_DEG]
+                     and abs((a0 + i * inc + 180.0) % 360.0 - 180.0) <= geom.path_half_angle_deg]
             if not ahead:
                 return None, "scan_path_no_target"
-            return max(0.0, round(min(ahead) * 100.0 - LIDAR_TO_FRONT_BUMPER_CM, 1)), "scan_path"
+            return max(0.0, round(min(ahead) * 100.0 - geom.lidar_to_front_bumper_cm, 1)), "scan_path"
 
         return self._to_bumper(self.robot.get_distance()), "distance_sensor"
 
@@ -825,8 +918,8 @@ class SafetyController:
         phase R2b, by the user's decision.
 
         The beams within the same half-angle as the forward path cone
-        (`PATH_HALF_ANGLE_DEG`) either side of dead astern, nearest return,
-        minus `LIDAR_TO_REAR_BUMPER_CM`. A beam with no return is clear. A
+        (`Geometry.path_half_angle_deg`) either side of dead astern, nearest
+        return, minus `Geometry.lidar_to_rear_bumper_cm`. A beam with no return is clear. A
         backend with no usable scan answers `(None, "no_rear_sensor")`;
         `reverse_clearance()` then refuses the reverse if the body has
         wheels to move (2026-10-02) and lets it through if it has none. With
@@ -837,16 +930,17 @@ class SafetyController:
         if not scan or not scan.get("usable"):
             return None, "no_rear_sensor"
         a0, inc = scan["angle_min_deg"], scan["angle_increment_deg"]
+        geom = self.geometry
         rear = []
         for i, r in enumerate(scan["ranges_m"]):
             if r is None:
                 continue
             angle = (a0 + i * inc + 180.0) % 360.0 - 180.0   # -180..180, 0 ahead
-            if 180.0 - abs(angle) <= PATH_HALF_ANGLE_DEG:
+            if 180.0 - abs(angle) <= geom.path_half_angle_deg:
                 rear.append(r)
         if not rear:
             return None, "scan_rear_no_target"
-        return max(0.0, round(min(rear) * 100.0 - LIDAR_TO_REAR_BUMPER_CM, 1)), "scan_rear"
+        return max(0.0, round(min(rear) * 100.0 - geom.lidar_to_rear_bumper_cm, 1)), "scan_rear"
 
     def _scan(self) -> Optional[dict]:
         """One scan for one decision, looking only as far as safety needs.
@@ -863,8 +957,9 @@ class SafetyController:
     def scan_hint_m(self) -> float:
         """How far the safety scan must look: half the chassis plus 1.5x
         the clearance the fastest straight move needs."""
-        need = self.required_clearance_cm(MAX_LINEAR_M_S)
-        return FOOTPRINT_LENGTH_M / 2 + 1.5 * need / 100.0
+        geom = self.geometry
+        need = self.required_clearance_cm(geom.max_v_m_s)
+        return geom.length_m / 2 + 1.5 * need / 100.0
 
     def footprint_clearance(self, direction: int = 1, scan: Optional[dict] = None,
                             mask_self_box: bool = False
@@ -872,9 +967,9 @@ class SafetyController:
         """Room in the corridor the chassis sweeps -- 3.18.
 
         `direction` +1 is forward, -1 is astern. Every scan return is put in
-        the body frame (`scan_points_cm()`: the lidar sits `LIDAR_X_M`
-        ahead of `base_link`, 3.27); a return counts if it lies within
-        half the chassis width plus `FOOTPRINT_SIDE_MARGIN_CM` of the
+        the body frame (`scan_points_cm()`: the lidar sits the body's
+        `lidar.x_m` ahead of `base_link`, 3.27); a return counts if it lies within
+        half the chassis width plus `CORRIDOR_SIDE_MARGIN_CM` of the
         centre-line AND beyond the leading edge in the direction of travel.
         The clearance is its distance past that edge -- how far the chassis
         can move before the leading edge reaches it, the same meaning the
@@ -891,7 +986,8 @@ class SafetyController:
         # 3.141.E: `_corridor_room()` over every return at once. Its steps
         # are a product, differences and comparisons -- the same IEEE
         # operations in numpy as in Python, so the same numbers.
-        xs, ys = _ScanPoints.of(scan)
+        geom = self.geometry
+        xs, ys = _ScanPoints.of(scan, geom.lidar_x_m)
         if (direction > 0 or mask_self_box) and self.self_box_cm is not None:
             # 3.218: the robot's own mast is behind the lidar and moves with
             # the body; it is never in a forward corridor. 3.224: astern too
@@ -901,7 +997,7 @@ class SafetyController:
             xs, ys = xs[outside], ys[outside]
         if not len(xs):
             return None, "scan_footprint_no_target"
-        best = float(_corridor_rooms(direction * xs, np.abs(ys)).min())
+        best = float(_corridor_rooms(direction * xs, np.abs(ys), geom).min())
         if best == math.inf:
             return None, "scan_footprint_no_target"
         return round(best, 1), "scan_footprint"
@@ -930,7 +1026,7 @@ class SafetyController:
         the per-pass loop's exactly.
         """
         scan = self._scan() if scan is None else scan
-        rows = (_PivotRows(scan, self._turn_since_scan())
+        rows = (_PivotRows(scan, self._turn_since_scan(), self.geometry)
                 if omega_rad_s != 0 and scan and scan.get("usable") else None)
         why = self.pivot_blocked(omega_rad_s, scan, _rows=rows)
         if why is None:
@@ -985,7 +1081,7 @@ class SafetyController:
             side = "left" if omega_rad_s > 0 else "right"
             return f"turn {side} clamped: scan_unusable"
         rows = (_rows if _rows is not None and _rows.scan is scan
-                else _PivotRows(scan, self._turn_since_scan()))
+                else _PivotRows(scan, self._turn_since_scan(), self.geometry))
         d = omega_rad_s * PIVOT_LOOKAHEAD_S
         if not exact and abs(d) < math.radians(PIVOT_MIN_LOOKAHEAD_DEG):
             d = math.copysign(math.radians(PIVOT_MIN_LOOKAHEAD_DEG), d)
@@ -1048,7 +1144,7 @@ class SafetyController:
         ahead of `base_link`, the lens) along the zone's `bearing_deg` when
         it publishes one, else the zone's centre. It is judged exactly as
         `footprint_clearance()` judges a scan return: ahead of the front
-        edge and within half the width plus `FOOTPRINT_SIDE_MARGIN_CM`, the
+        edge and within half the width plus `CORRIDOR_SIDE_MARGIN_CM`, the
         room is its distance past the edge; beside the body, only inside
         the outline's own width (0.0); anything else never stops a straight
         move. Forward only: the band does not see the sides of a pivot, or
@@ -1101,7 +1197,7 @@ class SafetyController:
             if not isinstance(zone, dict):
                 continue
             status = zone.get("status")
-            if status == ZONE_NO_TARGET and abs(centre + pan) <= PATH_HALF_ANGLE_DEG:
+            if status == ZONE_NO_TARGET and abs(centre + pan) <= self.geometry.path_half_angle_deg:
                 # Nothing in range straight ahead: seen, and clear. Open floor
                 # only to the sides says nothing about the corridor (round 3).
                 seen = True
@@ -1117,7 +1213,7 @@ class SafetyController:
             if not (math.isfinite(b) and math.isfinite(d)):
                 continue
             seen = True
-            room = _corridor_room(origin + d * math.cos(b), abs(d * math.sin(b)))
+            room = _corridor_room(origin + d * math.cos(b), abs(d * math.sin(b)), self.geometry)
             if room is not None:
                 best = room if best is None else min(best, room)
         if not seen:
@@ -1267,7 +1363,7 @@ class SafetyController:
         scan = self._scan()
         if not scan or not scan.get("usable"):
             return None
-        xs, ys = _ScanPoints.of(scan)
+        xs, ys = _ScanPoints.of(scan, self.geometry.lidar_x_m)
         if self.self_box_cm is not None:
             outside = ~self._in_self_box(xs, ys)
             xs, ys = xs[outside], ys[outside]
@@ -1283,7 +1379,7 @@ class SafetyController:
                     t = math.radians(turn_deg)
                     c, s_ = math.cos(t), math.sin(t)
                     rx, ry = c * xs - s_ * ys, s_ * xs + c * ys
-                    rooms[turn_deg] = float(_corridor_rooms(-rx, np.abs(ry)).min())
+                    rooms[turn_deg] = float(_corridor_rooms(-rx, np.abs(ry), self.geometry).min())
             return rooms[turn_deg]
 
         for gain in (LINE_UP_GAIN_CM,) + tuple(g for g in gains if g < LINE_UP_GAIN_CM):
@@ -1436,8 +1532,9 @@ class SafetyController:
         # Imported here: the brain process imports this module, and its
         # allowed modules are pinned (tests/test_brain_server.py).
         from robot import drop_guard
-        return drop_guard.guard_for(self.robot, FOOTPRINT_LENGTH_M * 50.0,
-                                    FOOTPRINT_WIDTH_M * 50.0, FOOTPRINT_SIDE_MARGIN_CM)
+        geom = self.geometry
+        return drop_guard.guard_for(self.robot, geom.half_len_cm,
+                                    geom.half_wid_cm, CORRIDOR_SIDE_MARGIN_CM)
 
     def drop_clearance(self, direction: int, grid: Optional[dict] = None
                        ) -> Tuple[Optional[float], str]:
@@ -1763,12 +1860,13 @@ class SafetyController:
         straight = action in FORWARD_ACTIONS or action in REVERSE_ACTIONS
         if not straight:
             return self._check_and_execute(action, None, **kwargs)
-        v = verb_speed_m_s(kwargs.get("speed", 50))
+        v = verb_speed_m_s(kwargs.get("speed", 50), self.geometry.step_m)
         if cap_m_s is not None:
             # Slower for longer, the same ground; the bar stays the asked v's.
             from robot.speed_limit import cap_verb         # lazy: the brain's imports are pinned
             kwargs["speed"], kwargs["duration"] = cap_verb(
-                kwargs.get("speed", 50), kwargs.get("duration", 0.5), cap_m_s)
+                kwargs.get("speed", 50), kwargs.get("duration", 0.5), cap_m_s,
+                2.0 * self.geometry.step_m)
         with self._asking(v):
             return self._check_and_execute(action, self.required_clearance_cm(v, v <= CREEP_M_S),
                                            line_up=line_up, legs=legs, **kwargs)
@@ -1817,7 +1915,7 @@ class SafetyController:
             if plan is not None:
                 return float(plan["target"])
         try:
-            return verb_speed_m_s(speed) * float(duration)
+            return verb_speed_m_s(speed, self.geometry.step_m) * float(duration)
         except (TypeError, ValueError):
             return None
 
@@ -1847,7 +1945,7 @@ class SafetyController:
         stops0 = verb_stop_baseline(self.robot)
         t0 = self.legs_clock()
         asked = self._asked_reverse_m(action, kwargs)
-        v_m_s = verb_speed_m_s(kwargs.get("speed", 50))
+        v_m_s = verb_speed_m_s(kwargs.get("speed", 50), self.geometry.step_m)
         s0 = self._wheel_travel_m()
         timed_out = False
         result = self._check_and_execute_leg(action, need, line_up=True,
@@ -1993,7 +2091,7 @@ class SafetyController:
         # plan, exactly as the interface's default does.
         if leg_target_m is not None and leg_deadline is not None:
             spare_s = max(0.0, leg_deadline - self.legs_clock())
-            leg_target_m = min(leg_target_m, spare_s * verb_speed_m_s(kwargs.get("speed", 50)))
+            leg_target_m = min(leg_target_m, spare_s * verb_speed_m_s(kwargs.get("speed", 50), self.geometry.step_m))
         plan_for = getattr(self.robot, "verb_plan", None) if action in _VERBS else None
         if plan_for is not None:
             plan = plan_for(action, speed=kwargs.get("speed", 50),
