@@ -117,9 +117,6 @@ TIMING_TESTS = [
     "tests/test_serial_open.py::test_open_serial_leaves_a_blocking_raw_port",  # R
     "tests/test_serial_open.py::test_the_lidar_open_never_waits_on_the_line",  # R
     "tests/test_shutdown.py::test_powering_off_is_announced_before_the_command_runs",  # R
-    "tests/test_sim_body_process.py::test_a_forward_verb_moves_the_simulated_body",  # R
-    "tests/test_sim_body_process.py::test_the_physics_program_dying_stops_the_wheels",  # R
-    "tests/test_sim_body_process.py::test_the_sensor_program_dying_blinds_the_vet_in_time",  # R
     "tests/test_speed_limit_3250.py::test_c2_ross_wheel_commands_ride_at_or_under_the_cap",  # R
     "tests/test_speed_limit_3250.py::test_c3_the_cap_lapses_within_one_tick_of_its_ttl",  # R
     "tests/test_stairs_guard.py::test_the_wheel_loop_stops_a_standing_command_at_the_line",  # R
@@ -172,9 +169,9 @@ def is_listed(nodeid: str) -> bool:
     """Whether `nodeid` (pytest's, relative to the repo) is in TIMING_TESTS, or
     runs against a parameter in PARAM_MARKED."""
     path, _, rest = nodeid.partition("::")
-    params = rest.partition("[")[2].rstrip("]")
+    params = rest.partition("[")[2].rstrip("]").split("-")   # a stacked id is a-b-c
     return (path in _FILES or f"{path}::{rest.split('[', 1)[0]}" in _IDS
-            or params in PARAM_MARKED)
+            or any(m in params for m in PARAM_MARKED))
 
 
 _FILES = {e for e in TIMING_TESTS if "::" not in e}

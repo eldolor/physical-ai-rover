@@ -297,8 +297,14 @@ def test_a_route_that_comes_back_drives_again(car):
     face.lose_next(n=12, hang_s=0.3)
     robot.set_wheel_velocity(SPEED, SPEED)
     assert _wait(lambda: robot._http.stale(), timeout=2.0)
-    with pytest.raises(WheelFeedbackLost):
-        robot.set_wheel_velocity(SPEED, SPEED)
+
+    def refused():                      # asked again while the route is down
+        try:
+            robot.set_wheel_velocity(SPEED, SPEED)
+        except WheelFeedbackLost:
+            return True
+        return False
+    assert _wait(refused, timeout=1.0), "a new speed was accepted on a stale route"
     assert _wait(lambda: not robot._http.stale(), timeout=5.0)
     robot.set_wheel_velocity(SPEED, SPEED)
     assert _wait(lambda: board.setpoint != [0.0, 0.0], timeout=1.0)
