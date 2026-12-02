@@ -161,6 +161,51 @@ def require_secret(x_app_secret: str = Header(default="")):
         raise HTTPException(status_code=401, detail="Missing or invalid x-app-secret header.")
 
 
+_LOOPBACK_NAMES = {"localhost", "127.0.0.1", "::1"}
+
+
+def _bind_host(argv, environ) -> str:
+    """The host uvicorn was told to bind: `--host H` / `--host=H` on its
+    command line, else UVICORN_HOST, else its default. The app cannot see
+    its own socket, so the command line is what there is."""
+    for i, arg in enumerate(argv):
+        if arg == "--host" and i + 1 < len(argv):
+            return argv[i + 1].strip()
+        if arg.startswith("--host="):
+            return arg[len("--host="):].strip()
+    return (environ.get("UVICORN_HOST") or "127.0.0.1").strip()
+
+
+def _is_loopback(host: str) -> bool:
+    host = host.strip("[]").lower()
+    return host in _LOOPBACK_NAMES or host.startswith("127.")
+
+
+def refuse_open_lan(argv=None, environ=None) -> None:
+    """Y19 item 1 (3.285): the brain, like the robot's `refuse_open_hardware`,
+    is never served open to the LAN by accident. Anyone who can start a
+    mission here drives the robot through the robot's own gate, so a bind
+    that is not loopback refuses to start without APP_SHARED_SECRET, unless
+    the person says so in exactly `PICAR_INSECURE=1`. A loopback bind (the
+    suite, local dev, service/tunnel/run.sh) is unchanged. Imports nothing
+    from robot/ (CLAUDE.md rule 5)."""
+    import sys
+    argv = sys.argv if argv is None else argv
+    environ = os.environ if environ is None else environ
+    host = _bind_host(argv, environ)
+    if _is_loopback(host) or environ.get("APP_SHARED_SECRET", "").strip():
+        return
+    if environ.get("PICAR_INSECURE") == "1":
+        logger.warning("brain bound to %s with no APP_SHARED_SECRET: every route is OPEN "
+                       "(PICAR_INSECURE=1)", host)
+        return
+    raise RuntimeError(
+        f"the brain refuses to start on {host} without APP_SHARED_SECRET: anyone who can "
+        "reach this port could start a mission and drive the robot. Set APP_SHARED_SECRET "
+        "(service/tunnel/run.sh does, from ~/.vision-picar-local-secrets), bind to "
+        "127.0.0.1, or set PICAR_INSECURE=1 to run open on purpose.")
+
+
 # A Robot-view walk, arriving one frame at a time from the phone. The
 # frames land in a directory sim/replay_robot.py can play back, and each
 # one's live /navigate answer is appended to walk.jsonl beside them -- so a
@@ -768,6 +813,7 @@ def create_app(
     serves."""
     # Phase M5, same reason as robot/server.py's: first line out.
     configure_logging()                # PLAN 3.45: PICAR_LOG_LEVEL, unset = unchanged
+    refuse_open_lan()                  # Y19 item 1: before anything is built
     ident = log_identity("vision-picar brain server", config_path)
     config = load_brain_config(config_path)
     # 3.162: beside the inventory unless named. Made at first use: an app that
