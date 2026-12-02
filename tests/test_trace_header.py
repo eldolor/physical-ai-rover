@@ -54,6 +54,26 @@ def _no_mission_left_behind():
     identity.clear_mission_id()
 
 
+@pytest.fixture(autouse=True)
+def loggers_enabled():
+    """Several sweep modules (`tests/dock_sweep.py`, `resume_sweep.py` and
+    others) call `logging.disable(logging.WARNING)` and never undo it, so a
+    later test in the same worker sees no WARNING-or-lower line at all; and
+    an in-process uvicorn's `dictConfig` can leave loggers `disabled`. Both
+    lifted for the test, put back after."""
+    level = logging.root.manager.disable
+    logging.disable(logging.NOTSET)
+    found = [lg for lg in logging.Logger.manager.loggerDict.values()
+             if isinstance(lg, logging.Logger)]
+    before = [(lg, lg.disabled) for lg in found]
+    for lg in found:
+        lg.disabled = False
+    yield
+    for lg, was in before:
+        lg.disabled = was
+    logging.disable(level)
+
+
 @pytest.fixture
 def root_logging():
     """Puts the root logger back as found after a test that configures it."""
@@ -230,7 +250,7 @@ def test_log_format_json(monkeypatch, root_logging):
     assert got["logger"] == "server" and isinstance(got["t"], float)
 
 
-def test_the_handler_writes_to_the_stderr_of_now(monkeypatch, root_logging):
+def test_the_handler_writes_to_the_stderr_of_now(monkeypatch, root_logging, loggers_enabled):
     """A handler bound to the stderr it was built with writes into a closed
     stream once a test's capture or a harness's redirect replaced it."""
     monkeypatch.delenv("LOG_FORMAT", raising=False)
@@ -345,7 +365,7 @@ def _robot_server(log_path: Path, port: int) -> subprocess.Popen:
         cwd=ROOT, env=env, stdout=open(log_path, "w"), stderr=subprocess.STDOUT)
 
 
-def test_one_sim_mission_carries_one_id_on_every_robot_line_and_request(tmp_path):
+def test_one_sim_mission_carries_one_id_on_every_robot_line_and_request(tmp_path, loggers_enabled):
     """Criterion a's two servers, in the suite: a frontier mission (no
     cloud), an in-process brain over HTTP to a real robot server whose
     logging is left at its new default (INFO, uvicorn's access lines

@@ -404,6 +404,9 @@ def test_http_logs_the_asking_missions_id(tmp_path, monkeypatch, caplog):
     keep.addFilter(MissionFilter())
     log = logging.getLogger("local_vlm")
     log.addHandler(keep)
+    # Sweep modules leave `logging.disable(WARNING)` set in a shared worker.
+    disabled = logging.root.manager.disable
+    logging.disable(logging.NOTSET)
     try:
         c, _deaths = app_client(tmp_path, monkeypatch)
         with c, caplog.at_level(logging.INFO, logger="local_vlm"):
@@ -413,6 +416,7 @@ def test_http_logs_the_asking_missions_id(tmp_path, monkeypatch, caplog):
             assert r.status_code == 200
     finally:
         log.removeHandler(keep)
+        logging.disable(disabled)
         clear_mission_id()
     asked = [m for m in stamped if m[0].startswith("identity 'yes thing': ")]
     assert asked and asked[0][1] == "20261202T221500.000001Z-yes_thing", stamped
