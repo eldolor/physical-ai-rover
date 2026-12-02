@@ -1302,21 +1302,24 @@ the robot, and only the first is a crossing.
 needs `held_on`).** Off, a held mark is 3.230.C's exactly. On (`_keeping()`):
 * `_mark_felt()` labels a held verdict's mark `hazards.HELD_LABEL` (a held
   verdict on a slip mark relabels it, `HazardList.relabel()`), and
-  `_tell_nav()` posts such a mark at `HELD_KEEPOUT_R_M` (0.321 m: the mark's
-  half-size 0.15 plus the chassis' circumscribed radius, the reach of a
-  turning chassis; 3.230.C's returns were turns beside a 0.27 m disc) with
+  `_tell_nav()` posts such a mark at `_held_r_m()` =
+  `hazards.held_keepout_r_m(body.footprint)` (0.321 m on the Rover: the
+  mark's half-size 0.15 plus the chassis' circumscribed radius, the reach of
+  a turning chassis, never past the server's 0.5 m; 3.230.C's returns were turns beside a 0.27 m disc) with
   `core_m` `HELD_CORE_M` (0.15), which the robot server draws smaller rather
   than leave out while the robot stands in it ([control API](../control-api/ENGINEERING.md),
   `PUT /world/hazards`). The held discs a post was made from inside are kept
   with the robot's distance then (`_nav_from_inside`), and `_publish_hazards()`
-  posts again on the first tick the robot is farther than `HELD_KEEPOUT_R_M`
+  posts again on the first tick the robot is farther than that radius
   from one of them (the whole disc replaces the shrunk one) or nearer than
   that distance less half `INSIDE_CLEAR_M` (a move deeper: the shrunk disc no
   longer clears the centre). The server's clearance is from the centre:
   nav2's planner plans the centre, and the keepout is on the global costmap
   only, which its controller does not check against the footprint. Every other hazard is posted as before.
 * `_save_held()` saves each held mark (not one within `FELT_MERGE_M` of one
-  saved this mission) through `held_sink(frame_id, add=[(x, y)], drop=[])`
+  saved this mission) through `held_sink(frame_id, add=[(x, y)], drop=[], reach_m=_held_r_m())`
+  (the saved square's half-side is `reach_m` less the bridge's 0.05 m growth;
+  `keep_held`'s default reach is the Rover's 0.321)
   for the saved map the pose's `frame_id` names: no sink, no `frame_id` or
   off saves nothing; a sink that raises is counted (`held_save_failed`,
   event `held_not_saved`, one WARNING a mission) and the mark still steers.

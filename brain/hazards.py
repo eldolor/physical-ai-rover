@@ -65,11 +65,19 @@ HELD_LABEL = "held"
 HELD_CORE_M = HALF_M
 
 
+# The robot server refuses a whole post holding a disc wider than this
+# (robot/wedge_watch.py HAZARD_MAX_R_M, restated; pinned by a test).
+HELD_MAX_R_M = 0.5
+
+
 def held_keepout_r_m(footprint) -> float:
     """The held disc's radius for a body's `footprint` (Y8: from `GET
     /body`): HALF_M plus the chassis' circumscribed radius (0.321 m on the
-    Rover's 0.253 x 0.231 m)."""
-    return round(HALF_M + math.hypot(footprint.length_m / 2.0, footprint.width_m / 2.0), 3)
+    Rover's 0.253 x 0.231 m), never past HELD_MAX_R_M (review: a larger body
+    would have the server refuse every hazard with it)."""
+    return min(round(HALF_M + math.hypot(footprint.length_m / 2.0, footprint.width_m / 2.0), 3),
+               HELD_MAX_R_M)
+
 # The robot server's clearance over the robot (robot/wedge_watch.py
 # INSIDE_CLEAR_M, restated: the brain process never loads that module; pinned
 # equal by tests/test_keepout_3230d.py).

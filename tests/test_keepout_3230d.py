@@ -7,7 +7,7 @@ of a turning chassis, saved with the map
 
 * the robot server draws a disc with a core smaller over the robot instead
   of leaving it out (`robot/wedge_watch.py` `drawn_r`);
-* explore posts a held mark (under `held_keep`) at HELD_KEEPOUT_R_M with its
+* explore posts a held mark (under `held_keep`) at `held_keepout_r_m` with its
   core, posts again once the robot has left a disc it posted from inside,
   saves the mark as a robot-made zone in the map's store
   (`control/nogo_store.py` `keep_held`), and drops a saved zone its chassis
@@ -92,8 +92,25 @@ def hz_max():
     return HAZARD_MAX_R_M
 
 
-def test_the_servers_clearance_is_the_one_restated():
+def test_the_servers_clearance_and_cap_are_the_ones_restated():
     assert hz.HELD_INSIDE_CLEAR_M == INSIDE_CLEAR_M
+    assert hz.HELD_MAX_R_M == hz_max()
+
+
+def test_every_body_s_held_reach_is_one_the_server_takes():
+    from types import SimpleNamespace
+    assert hz.held_keepout_r_m(SimpleNamespace(length_m=0.6, width_m=0.6)) == hz_max()
+    from robot.body import load_body
+    names = ["rover"] + sorted(os.listdir(os.path.join(ROOT, "tests", "fixtures", "bodies")))
+    seen = 0
+    for name in names:
+        try:
+            fp = load_body(name).footprint
+        except Exception:      # noqa: BLE001 -- a fixture this loader does not name
+            continue
+        seen += 1
+        assert 0 < hz.held_keepout_r_m(fp) <= hz_max()
+    assert seen
 
 
 def test_the_bridges_grow_and_leave_are_the_ones_restated():
