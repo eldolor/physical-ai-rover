@@ -341,9 +341,19 @@ def nominal(name: str = DEFAULT_BODY) -> BodyDescription:
     """The body as body.yaml describes it: nominal calibration, no env, no
     unit. What the module constants (the aliases until Y8) are read from."""
     path = body_dir(name) / "body.yaml"
+    body = describe_file(path)
+    if body.name != name:
+        raise BodyError(f"{path} names the body {body.name!r}, not {name!r}")
+    return body
+
+
+def describe_file(path) -> BodyDescription:
+    """A body.yaml read from anywhere, with its nominal calibration: what
+    `nominal()` reads for `bodies/<name>/`, and what Y9's conformance suite
+    (3.294) reads a test body's description from (`tests/fixtures/bodies/`:
+    no body registry exists, D-1). Parsed once per path."""
+    path = Path(path)
     data = _yaml_of(path)
-    if data.get("name") != name:
-        raise BodyError(f"{path} names the body {data.get('name')!r}, not {name!r}")
     parsed = _parse(data, calibration=None)
     cal = _nominal_calibration(data, path, parsed.lidar)
     return replace(parsed, calibration=Calibration(
