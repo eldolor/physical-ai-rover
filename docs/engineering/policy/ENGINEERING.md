@@ -757,7 +757,8 @@ the body toward it, and the next centred frame decides (event `glimpse`).
 A centred sighting takes its range from the lidar window at the bearing --
 the median, unless the window is an edge (`ArrivalCheck._is_edge`: two
 surfaces), when it takes the nearest return, which is short of the target,
-never past it. A view goal (`ViewGap.face`) turns toward the part of the
+never past it (3.69 C; with the nearest inside the approach band, `APPROACH_FAR_M`
++ 0.1 m, the median is taken if it is that close too, else no range at all). A view goal (`ViewGap.face`) turns toward the part of the
 patch it was chosen to see. What the camera has seen (`ExploreAgent.seen`,
 `_note_seen()`, and the status's `camera_seen_m2`) is kept as cell centres
 on the first map's lattice, a later map placed on it by its origin's offset
@@ -1018,7 +1019,7 @@ chose it (an approach, a recall): one inside a grown zone is moved just out
 of it along the nearest side (`moved_from_zone` on its event), or, with no
 side clear, not sent (`goal_in_zone`, `zone_refusals`, and the place counts
 as failed); a goal the robot server refuses `no_go_zone` counts as a failed place too. A mission that starts before its pose names a saved map asks for that map's zones once it does (`zone_source`, `MissionRunner._nogo_lookup`: read from the brain's store, then the zones in force are sent on to the robot server by `nogo_sink`). `status.explore.nogo` (`frame_id`, `zones`, `refused`, `leaves`, `dock_refused`)
-appears only with zones. A zone is never a safety veto: the verbs explore
+appears only with zones in force or a zone the dock refused. A zone is never a safety veto: the verbs explore
 runs itself (escapes, close-in) are not checked against it.
 
 **Beside a zone (3.196).** `reach` walks 8-connected, and a diagonal step
