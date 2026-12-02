@@ -58,7 +58,9 @@ from sim.mock_robot import MockRobot                       # noqa: E402
 from sim.mock_world import MockWorld                       # noqa: E402
 from tests.procthor_sweep import MAX_STEPS, TICK_CAP       # noqa: E402
 
-ARMS = ("R", "P", "H", "G", "E", "S", "B")
+ARMS = ("R", "P", "H", "G", "E", "S", "B", "RR", "PR")
+# RR/PR: R and P under `explore_goal_policy: rooms` (the shipped default), a
+# diagnostic beside the bars, which are judged on the rule (A9).
 LATENCY_S = 4.0
 
 
@@ -97,17 +99,31 @@ def candidates_of(agent, m, pose, pool, feats, choice: int) -> list:
     return out
 
 
-def install_planner(agent, planner: Planner, cost_ms: list = None) -> None:
+def install_planner(agent, planner: Planner, cost_ms: list = None,
+                    counts: dict = None) -> None:
     """Put `planner` in front of `agent`'s goal choice (see the module
     docstring). `cost_ms` collects the wall time the planner adds to each
-    choice it sees (pool snapshot + `choose`)."""
+    choice it sees (pool snapshot + `choose`); `counts["fallback"]` counts
+    choices where the planner's candidate was not in explore's own pool at the
+    send (then the configured policy or the rule's first is sent, unlabelled)."""
     orig_frontiers = agent._frontiers
     orig_next = agent._next_frontier
-    state = {"choice": 0, "place": None}
+    orig_learned = agent._learned_goal
+    orig_policy = agent.goal_policy              # the configured one: kept
+    world = agent.world
+    orig_get_map = world.get_map
+    state = {"choice": 0, "place": None, "raw": None}
+    if counts is not None:
+        counts.setdefault("fallback", 0)
+
+    def get_map(*a, **kw):
+        m = orig_get_map(*a, **kw)
+        state["raw"] = m                         # the map's own cells (explore's `raw`)
+        return m
 
     def _next_frontier(self, now):
         state["place"] = None
-        self.goal_policy = None                  # the rule, unless the planner applies
+        self.goal_policy = orig_policy           # unless the planner applies, below
         return orig_next(now)
 
     def _frontiers(self, m, floor, pose, leave, rch):
@@ -117,10 +133,11 @@ def install_planner(agent, planner: Planner, cost_ms: list = None) -> None:
         t0 = time.perf_counter()
         now = self.clock()
         state["choice"] += 1
+        raw = state["raw"] if state["raw"] is not None else m
         aside = list(self._aside_at)             # the snapshot logs nothing of its own
         try:
             pool, feats = self._pool(m, pose, out, leave,
-                                     lambda x, y: known_near(m, x, y, self.retry.radius_m),
+                                     lambda x, y: known_near(raw, x, y, self.retry.radius_m),
                                      now, {"reached twice": 0, "set aside": 0}, rch)
         finally:
             self._aside_at = aside
@@ -128,16 +145,20 @@ def install_planner(agent, planner: Planner, cost_ms: list = None) -> None:
         retry = self.retry
         pick = planner.choose(now, self.memory, pose, cands,
                               blocked=lambda x, y: (retry.failures_near(x, y) > 0
-                                                    or retry.is_set_aside(x, y)))
+                                                    or retry.is_set_aside(x, y)),
+                              rooms_entered=sorted(self.rooms_entered))
         if pick is not None:
             c = next(c for c in cands if c["id"] == pick)
             state["place"] = (c["x_m"], c["y_m"])
-            self.goal_policy = _PlannerPick()
+            if self.goal_policy is None:
+                self.goal_policy = _PlannerPick()   # explore's pooled branch, for the send
         if cost_ms is not None:
             cost_ms.append((time.perf_counter() - t0) * 1000.0)
         return out
 
     def _learned_goal(self, m, pose, frontiers, leave, known, now, skipped, rch=None):
+        if state["place"] is None:
+            return orig_learned(m, pose, frontiers, leave, known, now, skipped, rch)
         pool, _feats = self._pool(m, pose, frontiers, leave, known, now, skipped, rch)
         if not pool:
             return None
@@ -145,10 +166,16 @@ def install_planner(agent, planner: Planner, cost_ms: list = None) -> None:
         i = min(range(len(pool)),
                 key=lambda k: math.hypot(pool[k][1].goal[0] - px, pool[k][1].goal[1] - py))
         if math.hypot(pool[i][1].goal[0] - px, pool[i][1].goal[1] - py) > planner.config.place_m:
-            i = 0                                # the rule's own first, in pool order
+            if counts is not None:
+                counts["fallback"] += 1
+            if orig_policy is not None:
+                return orig_learned(m, pose, frontiers, leave, known, now, skipped, rch)
+            kind, c, rank = pool[0]              # the rule's own first, in pool order
+            return self._send_pooled(kind, c, rank, now, len(pool), skipped)
         kind, c, rank = pool[i]
         return self._send_pooled(kind, c, rank, now, len(pool), skipped, planner=True)
 
+    world.get_map = get_map
     agent._next_frontier = types.MethodType(_next_frontier, agent)
     agent._frontiers = types.MethodType(_frontiers, agent)
     agent._learned_goal = types.MethodType(_learned_goal, agent)
@@ -178,11 +205,12 @@ def run(house: str, target: str, arm: str, payloads: list = None) -> dict:
     nav = _metered_nav()(robot)
     runner = MissionRunner(robot, target_object=target, policy="explore", navigator=nav,
                            world=MockWorld(grid), max_steps=MAX_STEPS,
-                           clock=lambda: grid.sim_time, idle=robot.pass_time)
-    planner, cost = None, []
-    if arm != "R":
+                           clock=lambda: grid.sim_time, idle=robot.pass_time,
+                           explore_goal_policy="rooms" if arm in ("RR", "PR") else "rule")
+    planner, cost, counts = None, [], {}
+    if arm not in ("R", "RR"):
         planner = planner_for_arm(arm, payloads)
-        install_planner(runner.agent, planner, cost)
+        install_planner(runner.agent, planner, cost, counts)
     row = {"house": house, "target": target, "arm": arm}
     off_floor = 0
     try:
@@ -204,7 +232,7 @@ def run(house: str, target: str, arm: str, payloads: list = None) -> dict:
             planner.close()
     row["off_floor_ticks"] = off_floor
     if planner is not None:
-        row["planner"] = planner.stats.as_dict()
+        row["planner"] = dict(planner.stats.as_dict(), fallback=counts.get("fallback", 0))
         xs = sorted(cost)
         row["cost_ms"] = ({"n": len(xs), "p90": round(xs[min(len(xs) - 1, int(0.9 * len(xs)))], 2),
                            "max": round(xs[-1], 2)} if xs else None)
@@ -244,8 +272,9 @@ def summary(rows: dict) -> dict:
              "exceptions": sum(r["outcome"] == "exception" for r in rs),
              "off_floor_ticks": sum(r.get("off_floor_ticks", 0) for r in rs)}
         a["outcomes"] = dict(sorted(Counter(r["outcome"] for r in rs).items()))
-        if arm != "R":
-            both = [(r, q) for r, q in zip(R, rs) if r["outcome"] == q["outcome"] == "found"]
+        if arm not in ("R", "RR"):
+            base = rows["RR"] if arm == "PR" else R
+            both = [(r, q) for r, q in zip(base, rs) if r["outcome"] == q["outcome"] == "found"]
             a["metres_to_found_median"] = {"R": _median([r["metres"] for r, _ in both]),
                                            arm: _median([q["metres"] for _, q in both]),
                                            "n_both": len(both)}
@@ -256,14 +285,15 @@ def summary(rows: dict) -> dict:
                           "total": sum(calls)}
             a["failed_calls"] = sum(sum(q["planner"]["failures"].values()) for q in rs)
             a["disabled"] = dict(Counter(q["planner"]["disabled"] for q in rs))
+            a["fallback"] = sum(q["planner"].get("fallback", 0) for q in rs)
             a["goals_set"] = sum(q["planner"]["goals"] for q in rs)
             a["applied"] = sum(q["planner"]["applied"] for q in rs)
             a["ended"] = {k: sum(q["planner"]["ended"][k] for q in rs)
                           for k in rs[0]["planner"]["ended"]}
             a["stale_answers"] = sum(q["planner"]["stale_answers"] for q in rs)
             a["no_opinion"] = sum(q["planner"]["no_opinion"] for q in rs)
-            a["identical_to_R"] = sum({k: q.get(k) for k in ROW_KEYS} == {k: r.get(k) for k in ROW_KEYS}
-                                      for r, q in zip(R, rs))
+            a["identical_to_base"] = sum({k: q.get(k) for k in ROW_KEYS} == {k: r.get(k) for k in ROW_KEYS}
+                                      for r, q in zip(base, rs))
             p90s = [q["cost_ms"]["p90"] for q in rs if q.get("cost_ms")]
             maxs = [q["cost_ms"]["max"] for q in rs if q.get("cost_ms")]
             a["cost_ms"] = {"p90_of_mission_p90s": sorted(p90s)[int(0.9 * len(p90s))] if p90s else None,

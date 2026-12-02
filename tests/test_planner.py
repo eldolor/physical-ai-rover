@@ -98,17 +98,30 @@ def test_the_payload_carries_only_the_contract_s_keys_as_plain_json():
     m.record_observation(0, {"room": "kitchen", "pose": {"x_m": 1.23, "y_m": 4.56,
                                                          "heading_deg": 0, "map_id": "a"}},
                          {"important_objects": ["sofa"]})
-    m.mark_room_searched("kitchen")
-    p = build_payload(3, m, POSE, [cand(0, 2.0, 2.0, room_type="bedroom")])
+    p = build_payload(3, m, POSE, [cand(0, 2.0, 2.0, room_type="bedroom")],
+                      rooms_entered=["bedroom 1"])
     assert set(p) == PAYLOAD_KEYS
     assert set(p["pose"]) == set(POSE_KEYS)
     assert all(set(s) == SIGHTING_KEYS for s in p["sightings"])
     assert all(set(c) <= CANDIDATE_KEYS for c in p["candidates"])
     assert json.loads(json.dumps(p)) == p
-    assert p["sightings"] == [{"object": "sofa", "room": "kitchen", "x_m": 1.2, "y_m": 4.6}]
-    assert p["rooms_searched"] == ["kitchen"]
+    assert p["sightings"] == [{"object": "sofa", "x_m": 1.2, "y_m": 4.6}]
+    assert p["rooms_entered"] == ["bedroom 1"]
     assert p["context"].startswith("MISSION: Find a red backpack.")
+    assert "MEMORY: Bedroom 1 searched." in p["context"]
     assert "AVAILABLE TOOLS: 1.0()" in p["context"]
+
+
+def test_the_frames_rooms_never_reach_the_payload():
+    """The simulator's frame["room"] is the TRUE room under the robot (a real
+    frame has none): memory's visited/searched rooms and a sighting's room
+    must not reach the model; rooms come only from the robot's map."""
+    m = mem()
+    m.record_observation(0, {"room": "Bathroom", "pose": None}, {"important_objects": ["towel"]})
+    m.mark_room_searched("Bathroom")
+    m.visited_rooms.add("Secret Pantry")
+    text = json.dumps(build_payload(1, m, POSE, [cand(0, 1, 1)]))
+    assert "Bathroom" not in text and "Secret Pantry" not in text, text
 
 
 def test_the_payload_refuses_a_candidate_key_outside_the_contract():
@@ -118,15 +131,23 @@ def test_the_payload_refuses_a_candidate_key_outside_the_contract():
 
 # ---------- the mock: a rule over the payload alone ----------
 
-def test_the_mock_prefers_the_likeliest_room_type_left_and_skips_searched_rooms():
-    m = mem("laundry hamper")
-    m.searched_rooms.add("bathroom 1")
+def test_the_mock_prefers_the_likeliest_room_type_not_yet_entered():
     cands = [cand(0, 1, 1, room_type="bathroom", path_m=0.5),
              cand(1, 3, 3, room_type="bedroom", path_m=4.0),
              cand(2, 5, 5, room_type="kitchen", path_m=1.0)]
-    reply = json.loads(MockPlannerModel()(build_payload(1, m, POSE, cands)))
-    # The shipped prior ranks bathroom first for a hamper; it was searched.
-    assert reply["pick"] == "1.1", reply
+    model = MockPlannerModel()
+    # The shipped prior ranks bathroom first for a hamper ...
+    reply = json.loads(model(build_payload(1, mem("laundry hamper"), POSE, cands)))
+    assert reply["pick"] == "1.0", reply
+    # ... and once a bathroom was entered (by the map), the next type leads;
+    # a bathroom candidate is not dropped (a house may have two).
+    reply = json.loads(model(build_payload(1, mem("laundry hamper"), POSE, cands,
+                                           rooms_entered=["bathroom 1"])))
+    assert reply["pick"] != "1.0", reply
+    only = [cand(0, 1, 1, room_type="bathroom")]
+    reply = json.loads(model(build_payload(1, mem("laundry hamper"), POSE, only,
+                                           rooms_entered=["bathroom 1"])))
+    assert reply["pick"] == "1.0"
 
 
 def test_the_mock_falls_back_to_unknown_floor_for_the_distance_on_an_unlabelled_map():
@@ -137,12 +158,8 @@ def test_the_mock_falls_back_to_unknown_floor_for_the_distance_on_an_unlabelled_
     assert reply["pick"] == "1.1"
 
 
-def test_the_mock_has_no_opinion_when_every_room_left_was_searched():
-    m = mem()
-    m.searched_rooms.add("kitchen")
-    reply = json.loads(MockPlannerModel()(build_payload(1, m, POSE,
-                                                        [cand(0, 1, 1, room_type="kitchen")])))
-    assert reply["pick"] is None
+def test_the_mock_has_no_opinion_only_without_candidates():
+    assert json.loads(MockPlannerModel()(build_payload(1, mem(), POSE, [])))["pick"] is None
 
 
 def test_the_mock_s_faults():
@@ -292,6 +309,24 @@ def test_close_discards_an_answer_in_flight():
     assert pl.goal is None and pl.stats.goals == 0 and not pl.active
 
 
+def test_a_failed_first_call_is_retried_only_after_the_gap():
+    pl = planner(MockPlannerModel("garbage"), latency=0.2, min_gap_s=20.0)
+    c = [cand(0, 0, 0)]
+    for t in (0.0, 0.5, 1.0, 2.0, 3.0, 19.9):
+        pl.choose(t, mem(), POSE, c)
+    assert pl.stats.calls == 1 and pl.stats.disabled is None
+    pl.choose(20.0, mem(), POSE, c)
+    assert pl.stats.calls == 2
+
+
+def test_a_deeply_nested_reply_is_invalid_not_a_crash():
+    pl = planner(script("[" * 100000), latency=1.0)
+    c = [cand(0, 0, 0)]
+    pl.choose(0.0, mem(), POSE, c)
+    assert pl.choose(1.0, mem(), POSE, c) is None
+    assert pl.stats.failures[FAIL_INVALID] == 1
+
+
 # ---------- a live brain's executor: a hung call holds only its thread ----------
 
 def test_a_hung_thread_call_never_blocks_choose_and_fails_at_its_deadline():
@@ -324,6 +359,37 @@ def test_a_thread_answer_in_time_sets_the_goal():
     assert pl.choose(1.0, mem(), POSE, c) == "1.0"
 
 
+def test_a_thread_answer_that_took_past_the_deadline_is_late_whenever_it_is_read():
+    clock = [0.0]
+
+    def slow(payload):
+        clock[0] = 40.0                          # the call "took" 40 s by its clock
+        return json.dumps({"pick": payload["candidates"][0]["id"], "why": "late"})
+    pl = Planner(slow, executor=ThreadExecutor(clock=lambda: clock[0]),
+                 config=PlannerConfig(timeout_s=8.0))
+    c = [cand(0, 0, 0)]
+    pl.choose(0.0, mem(), POSE, c)
+    h = pl._call.handle
+    deadline = time.monotonic() + 5
+    while not h.done(0) and time.monotonic() < deadline:
+        time.sleep(0.01)
+    assert pl.choose(5.0, mem(), POSE, c) is None    # read "in time" by the mission clock
+    assert pl.stats.failures[FAIL_DEADLINE] == 1 and pl.goal is None
+
+
+def test_close_from_another_thread_waits_for_choose_and_nothing_applies_after():
+    pl = planner(script(pick(0)), latency=1.0)
+    c = [cand(0, 0, 0)]
+    pl.choose(0.0, mem(), POSE, c)
+    with pl._lock:                               # a choose() in progress
+        t = threading.Thread(target=pl.close)
+        t.start()
+        time.sleep(0.05)
+        assert not pl._closed                    # close waits for it
+    t.join(2)
+    assert pl._closed and pl.choose(5.0, mem(), POSE, c) is None
+
+
 # ---------- a mission with the planner installed (the sweep's harness) ----------
 
 def test_a_mission_with_the_honest_mock_calls_it_and_its_payloads_hold_only_the_contract():
@@ -334,8 +400,11 @@ def test_a_mission_with_the_honest_mock_calls_it_and_its_payloads_hold_only_the_
     assert row["planner"]["calls"] >= 1 and row["planner"]["goals"] >= 1
     assert row["off_floor_ticks"] == 0
     assert payloads
+    from sim.maps import build_world
+    true_rooms = {str(r) for r in getattr(build_world("procthor:val:0"), "rooms", {})}
     for p in payloads:
         assert set(p) == PAYLOAD_KEYS
+        assert not true_rooms & set(p["rooms_entered"])
         assert all(set(c) <= CANDIDATE_KEYS for c in p["candidates"])
         assert json.loads(json.dumps(p)) == p
 
@@ -348,3 +417,20 @@ def test_a_planner_that_never_answers_well_leaves_the_mission_exactly_as_the_rul
     d = run("procthor:val:0", "red backpack", arm)
     assert {k: d[k] for k in keys} == {k: r[k] for k in keys}
     assert d["planner"]["goals"] == 0 and d["planner"]["calls"] <= 3
+
+
+def test_the_hook_keeps_the_configured_goal_policy_when_the_planner_has_no_goal():
+    from tests.planner_sweep import run
+    keys = ("outcome", "ticks", "goals", "metres")
+    r = run("procthor:val:0", "red backpack", "RR")
+    d = run("procthor:val:0", "red backpack", "PR")
+    assert d["outcome"] != "exception", d
+    # a hanging planner under `rooms` must leave the rooms policy choosing
+    from tests import planner_sweep as ps
+    real = ps.planner_for_arm
+    try:
+        ps.planner_for_arm = lambda arm, payloads=None: real("H", payloads)
+        h = run("procthor:val:0", "red backpack", "PR")
+    finally:
+        ps.planner_for_arm = real
+    assert {k: h[k] for k in keys} == {k: r[k] for k in keys}
