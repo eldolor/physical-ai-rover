@@ -383,7 +383,10 @@ def zone_grow_m(footprint) -> float:
     dropped -- the body's half-width rounded UP to the centimetre (the
     Rover's 0.1155 m: 0.12 m, the constant world/nogo.py held until Y8, 3.278,
     which reads it from the description; world/ may not import robot/)."""
-    return math.ceil(footprint.width_m / 2.0 * 100.0) / 100.0
+    # Rounded to a micrometre before the ceil, so a width a whole number of
+    # centimetres wide is not pushed up one by binary floating point (0.28 m:
+    # 14.000000000000002 -> 15; review).
+    return math.ceil(round(footprint.width_m * 50.0, 6)) / 100.0
 
 
 def leave_clearance_m(min_distance_cm: float, length_m: float) -> float:
