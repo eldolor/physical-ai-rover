@@ -51,7 +51,7 @@ their own variables and are not listed here.
 | `NAVIGATE_MODEL_ID` | The /navigate model a mission naming none asks for | `brain.navigate_model_id` | unset | `control/brain_config.py` |
 | `NAVIGATE_PROMPT_VARIANT` | The /navigate prompt wording a mission naming none asks for | `brain.navigate_prompt_variant` | unset | `control/brain_config.py` |
 | `NOGO_DIR` | Where the no-go zones are kept | no yaml twin | unset | `control/nogo_store.py` |
-| `PICAR_INSECURE` | `1`: let `mode: hardware` start with no APP_SHARED_SECRET (every route open) | no yaml twin | unset | `robot/server.py` |
+| `PICAR_INSECURE` | `1`: let `mode: hardware`, or the brain on a non-loopback bind, start with no APP_SHARED_SECRET (every route open) | no yaml twin | unset | `robot/server.py` |
 | `PICAR_LOG_LEVEL` | A stderr log handler at this level (3.45); unset leaves logging as found | no yaml twin | unset | `robot/identity.py` |
 | `PICAR_MEMLOCK` | `0`: skip locking the robot server's memory (robot/locked_serve.py) | no yaml twin | unset | `robot/locked_serve.py` |
 | `PICAR_MEMLOCK_WAIT_S` | How long locked_serve waits for the memory lock | no yaml twin | unset | `robot/locked_serve.py` |

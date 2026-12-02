@@ -516,8 +516,8 @@ ROWS = {
     "TRACK_SCRUB": ("The chassis' effective/geometric track ratio (3.35); wins over the unit's "
                     "calibration file (Y7); the ROS container reads it too", NO_YAML_TWIN),
     "ROBOT_STAIRS_DIR": ("Where the stairs guard keeps its frames (3.244)", NO_YAML_TWIN),
-    "PICAR_INSECURE": ("`1`: let `mode: hardware` start with no APP_SHARED_SECRET (every route "
-                       "open)", NO_YAML_TWIN),
+    "PICAR_INSECURE": ("`1`: let `mode: hardware`, or the brain on a non-loopback bind, start with "
+                       "no APP_SHARED_SECRET (every route open)", NO_YAML_TWIN),
     "PICAR_MEMLOCK": ("`0`: skip locking the robot server's memory (robot/locked_serve.py)",
                       NO_YAML_TWIN),
     "PICAR_MEMLOCK_WAIT_S": ("How long locked_serve waits for the memory lock", NO_YAML_TWIN),
