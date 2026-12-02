@@ -1,0 +1,109 @@
+{
+ "j5": {
+  "stretches": [
+   {
+    "start_after_exhausted_s": 11.98,
+    "length_s": 43.46,
+    "n": 862,
+    "replay_fires_at_s": 3.0,
+    "trip_cancel_after_s": [
+     3.0,
+     3.4,
+     3.3,
+     3.2,
+     3.1
+    ],
+    "worst_s": 3.4,
+    "met": true,
+    "saved_s": 40.06
+   },
+   {
+    "start_after_exhausted_s": 64.53,
+    "length_s": 30.05,
+    "n": 601,
+    "replay_fires_at_s": 3.0,
+    "trip_cancel_after_s": [
+     3.0,
+     3.4,
+     3.3,
+     3.2,
+     3.1
+    ],
+    "worst_s": 3.4,
+    "met": true,
+    "saved_s": 26.65
+   },
+   {
+    "start_after_exhausted_s": 101.12,
+    "length_s": 9.31,
+    "n": 188,
+    "replay_fires_at_s": 3.02,
+    "trip_cancel_after_s": [
+     3.5,
+     3.4,
+     3.3,
+     3.2,
+     3.1
+    ],
+    "worst_s": 3.5,
+    "met": true,
+    "saved_s": 5.81
+   },
+   {
+    "start_after_exhausted_s": 114.74,
+    "length_s": 30.05,
+    "n": 601,
+    "replay_fires_at_s": 3.01,
+    "trip_cancel_after_s": [
+     3.5,
+     3.4,
+     3.3,
+     3.2,
+     3.1
+    ],
+    "worst_s": 3.5,
+    "met": true,
+    "saved_s": 26.55
+   },
+   {
+    "start_after_exhausted_s": 149.88,
+    "length_s": 40.9,
+    "n": 813,
+    "replay_fires_at_s": 3.04,
+    "trip_cancel_after_s": [
+     3.5,
+     3.4,
+     3.3,
+     3.2,
+     3.1
+    ],
+    "worst_s": 3.5,
+    "met": true,
+    "saved_s": 37.4
+   },
+   {
+    "start_after_exhausted_s": 201.33,
+    "length_s": 5.2,
+    "n": 105,
+    "replay_fires_at_s": 3.0,
+    "trip_cancel_after_s": [
+     3.5,
+     3.4,
+     3.3,
+     3.2,
+     3.1
+    ],
+    "worst_s": 3.5,
+    "met": true,
+    "saved_s": 1.7
+   }
+  ],
+  "met": 6,
+  "of": 6
+ },
+ "reproduction": {
+  "goal_held_s_before_cancel": 3.0,
+  "STUCK_S": 45.0,
+  "VETO_STALL_S": 3.0
+ }
+}
