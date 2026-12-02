@@ -145,6 +145,7 @@ exceptions (among them the two outbound secrets below).
 | `WalksFunction` `Timeout` | 900 | s | `serverless.yaml` | Lambda's ceiling, sized for a replay, which re-asks every frame and outlived the old 60 s load-balancer limit. Deployed replay is off unless the stack is given `ReplayVisionUrl` (see Known gaps) |
 | `ExpireAfterDays` (deploy bucket) | 365 | days | `deploy-bucket.yaml` | The zips are the only pre-built rollback path, at about 39 MB a build, and what a failed `serverless.yaml` update rolls back to: 30 days left a deploy a month after the last build unable to roll back (3.76 H2-7). Applies only once the deploy-bucket stack is updated with `ExpireAfterDays=365`. |
 | `WATCHDOG_POLL_SLACK` | 10 | polls | `control/health.py` | The watchdog loop wakes every 0.1 s (`WATCHDOG_POLL_INTERVAL_S`); a stall is ten missed polls, 1 s |
+| `TICK_SLACK_S` | 1.0 | s | `control/health.py` | Over B3.3's tick deadline before the loop reads as not turning: its own 0.25 s sleep between ticks (`tick_interval_s`) and a little more |
 | `DEFAULT_TIMEOUT_S` | 5.0 | s | `control/health.py`, `control/metrics_client.py` | One health or metrics request |
 | `MAX_DAYS` | 90 | days | `control/metrics_routes.py` | Bounds a summary to 90 LIST calls |
 
