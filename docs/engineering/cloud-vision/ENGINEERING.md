@@ -173,7 +173,7 @@ API Gateway answer 403).
 | `us.anthropic.claude-fable-5-1` | unmeasured | confirmed by a real call on 2026-09-21 (`docs/archive/CLAUDE-2026-10-06.md`); the 2.7 s on frame 0010 of `blue-bottle-20260907-142454` is UNCONFIRMED; region-pinned |
 | `us.anthropic.claude-opus-5` | unmeasured | confirmed the same day; 4.9 s on the same frame UNCONFIRMED |
 | `us.openai.gpt-6-astra` | unmeasured | confirmed the same day; 5.9 s on the same frame UNCONFIRMED |
-| `us.anthropic.claude-sonnet-4-5-20250929-v1:0` | cautious, the control | replay: FORWARD rate 0.000 under `default` (the never-FORWARD stall; the 2026-08-29 note says one in 22) |
+| `us.anthropic.claude-sonnet-4-5-20250929-v1:0` | cautious, the control | replay: FORWARD rate 0.000 under `default` in the full 5x3 of 2026-09-02, the never-FORWARD stall (`docs/archive/CLAUDE-history-2026-09.md`). Its 2026-08-30 status note says "one FORWARD in 22 frames" (0.045): the repo does not settle 0.000 against 1/22 (an earlier run or a miscount), so cite the 5x3 cell |
 | `qwen.qwen3-vl-235b-a22b` | non-Anthropic axis | replay: FORWARD rate 0.773 under `default`, `obstacle_rate` 0.000 |
 | `amazon.nova-lite-v1:0` | cheap baseline | replay: wandered without arriving; drives into a wall-only frame. UNCONFIRMED: no record of "22/22 FORWARD into a couch", which this row said until 2026-12-02 |
 
