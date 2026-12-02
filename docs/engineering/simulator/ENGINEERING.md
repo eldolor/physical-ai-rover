@@ -36,7 +36,7 @@ sensor reads queued behind the board loop. See "The split simulator" below.
 | `sim/body_state.py` | The shared-memory snapshot, `StateWriter` (the body program, the one writer) and `StateReader` (each sensor program). Pose, pan, sim clock, house name and the objects (re-encoded only when the dict is replaced). A sequence number (odd mid-write) and a CRC32 of the payload: a reader retries until both sides of its copy show the same even sequence and the CRC matches, which is what makes it safe on the Jetson's weakly ordered Arm cores without a cross-process lock. Attaches without the resource tracker (`track=False` on 3.13, an unregister on 3.10), so a sensor program exiting never unlinks the body's block |
 | `sim/sensor_server.py` | 3.36's sensor program (`sim.sensor_server:app`). Each process keeps a replica `MockRobot` of the house, moves it to the latest snapshot, and casts with the same methods the in-process sim uses, so a reading is the reading the body would have produced at that pose. Stateless apart from the snapshot, so several run side by side |
 | `sim/fake_lidar.py` | 3.42: the D500 on a pty. `Emitter` casts every point at its own instant (`cast_ray_exact()` from the lidar's position, 450 points a revolution, 10 Hz) and encodes LD19 packets; `world_caster()` (its default yaw is the nominal `LIDAR_YAW_DEG`, as the in-process decoders' is; the program mounts its fake at `program_yaw_deg()`, the simulated body's calibrated yaw, `robot.body.sim_body()` with the `LIDAR_YAW_DEG` override, which is what the robot server's driver de-rotates by under the fake board, read before the pty opens, 3.293.B; `tests/test_fake_lidar_yaw.py`); `LossyLine` drops and corrupts bytes; the program reads the body state from shared memory, builds the world of the house it names and, when that house changes (`POST /sim/house/random`, 3.72/3.266), gives the one emitter a caster over the new world so the scan never keeps the first house (3.297.4; its clock and point count run on; `tests/test_fake_lidar_yaw.py`), and links `--link` (`ROBOT_LIDAR`) to its pty. Shared with `tests/footprint_sweep.py`'s `_LidarTimed` |
-| `sim/fake_camera.py` | 3.90 A: `FakeCameraSource(fps)`, a stand-in for the Rover's USB camera, for `robot/camera_stream.py`. JPEG bytes at `fps` (`DEFAULT_FPS` 30), 1280x720, paced on the wall clock as a UVC camera delivers MJPEG, cycling `PICTURES` (30) distinct pre-encoded images so no two reads are the same bytes and no CPU is spent per frame. Its pictures are noise and a frame number, not a house: a mission run with it sees nothing. Built by `robot/factory.py`'s `_camera()` when `SIM_CAMERA=fake` (under `mode: hardware`; see the body spec's `SIM_CAMERA` row), for the stream's own measurements (frame age, reader CPU, the wheel loop beside it). `tests/test_camera_stream.py` (`test_the_factory_builds_the_fake_camera_under_sim_camera_fake`) and `tests/test_rover_tools.py` (`test_the_camera_check_reads_the_fake_camera_through_the_stream`) |
+| `sim/fake_camera.py` | 3.90 A: `FakeCameraSource(fps)`, a stand-in for the Rover's USB camera, for `robot/camera_stream.py`. JPEG bytes at `fps` (`DEFAULT_FPS` 30; `SIM_CAMERA_FPS` sets it, read by `robot/factory.py`), 1280x720, paced on the wall clock as a UVC camera delivers MJPEG, cycling `PICTURES` (30) distinct pre-encoded images so no two reads are the same bytes and no CPU is spent per frame. Its pictures are noise and a frame number, not a house: a mission run with it sees nothing. Built by `robot/factory.py`'s `_camera()` when `SIM_CAMERA=fake` (under `mode: hardware`; see the body spec's `SIM_CAMERA` row), for the stream's own measurements (frame age, reader CPU, the wheel loop beside it). `tests/test_camera_stream.py` (`test_the_factory_builds_the_fake_camera_under_sim_camera_fake`) and `tests/test_rover_tools.py` (`test_the_camera_check_reads_the_fake_camera_through_the_stream`) |
 | `sim/body_client.py` | The robot server's side: `SimBodyClient`, handed to `HardwareRobot` as `sensors`, and `RemoteGrid` (its `world`: the house's name, its objects, moving one, the truth). Imports nothing of the simulator, so the robot server's process holds no `GridWorld` (`tests/test_sim_body_process.py`) |
 | `sim/maps/__init__.py` | `build_world(name)` and `build_movers(house, scenario)`: the only map registry. `build_world()` stamps the name it was given on the world it returns (`world.map_name`), which is how the server reports the house it built |
 | `sim/maps/starter_house.py` | 13 x 10 cells, 30 cm doors. Robot at cell (2, 2) facing east, backpack at (10, 7). The default house. Its rooms cover every free cell once (3.76 M2: the hallway took kitchen and wall cells, and the bottom-left was in no room) |
@@ -56,14 +56,16 @@ for `SIM_BATTERY_SAG_S` after the wheels start turning, only while they turn.
 `FULL_V` (12.6 V), the charger stand-in for `MockRobot` at rest on its pad
 (3.156.D); `set_v()` puts it at a given voltage (3.163.B). `FakeEsp32` always
 has one (12.00 V and no drain unless told) and reports it as `v` in the
-`T:1001` frame; `MockRobot` has one only when `SIM_BATTERY_V` is set, on the
-simulator's clock. The variables, defaults and effects are in the body
+`T:1001` frame; `MockRobot` has one only when it is handed one (`battery=`; the in-process
+factory does so when `SIM_BATTERY_V` is set, `_backend()`, on the
+simulator's clock; the split body's `MockRobot` has none, its board does). The variables, defaults and effects are in the body
 spec's selection table (`SIM_BATTERY_*`, docs/engineering/body/ENGINEERING.md).
 
 Owned by other domains but built on this one: `sim/mock_world.py` (world),
 `sim/fake_esp32.py` (motor-board; since 3.36 it runs only in the body
-program), `sim/replay_robot.py` and
-`sim/teleop_robot.py` (body backends with no grid).
+program), `sim/replay_robot.py` (`ReplayRobot`: a recorded walk, one frame per movement
+command, open loop) and `sim/teleop_robot.py` (`TeleopRobot`: a live phone
+camera, a person as the motor); neither has a grid.
 
 **How the backend is built.** `robot/factory.py`'s `_sim_world()` reads the
 house name from `SIM_MAP` (the only place outside `tests/` that reads it),
@@ -196,12 +198,15 @@ floor (the sweeps' truth).
 * **Integrated:** heave, pitch and roll of the centre of mass at
   `SUBSTEP_S` (2 ms, semi-implicit Euler). Horizontal motion is the body's
   own kinematics, unchanged. Each wheel is a disc against the floor
-  (`WHEEL_SAMPLES` 17 points across it), on a spring that carries a sixth of
+  (`WHEEL_SAMPLES` 17 points across it, and the corner between two samples at
+  different heights found exactly by bisection, so the support moves
+  continuously as a step passes: `_support()`), on a spring that carries a sixth of
   the weight at exactly its `travel_m` of droop, with as much bump travel
   then a `K_STOP_N_M` stop; the belly is three rows of points every 1 cm at
   `K_BELLY_POINT_N_M`. Damping is on each contact's own vertical speed,
   never on the compression's change (a step in the floor is no speed). The
-  drive's acceleration pitches the chassis about its centre of mass.
+  drive's acceleration acts at the floor, below the centre of mass, as a
+  pitch torque of `mass * a * com_z_m`: braking dips the nose.
   Past `FALLEN_RAD` (60 deg) it has gone over and integration stops.
 * **The drive's ramp (3.261):** the body changes speed in one step; the
   chassis does not. A ramp moves toward the body's speed at no more than
@@ -212,8 +217,9 @@ floor (the sweeps' truth).
   board's PID response), integrated per substep: the felt acceleration rises
   and falls with finite jerk and integrates to the whole step. An instant
   switch at the ramp's ends rocked the sprung chassis and tripped the guard
-  (3.261's amendment 2). `MockRobot._ride()` hands the estimator
-  `speed_m_s` as the wheels' reported speed, so the accelerometer and the
+  (3.261's amendment 2). `MockRobot.step()` gives `_ride()` the speed the body achieved
+  (`moved_m / dt`), and `_ride()` hands the estimator `speed_m_s` as the
+  wheels' reported speed, so the accelerometer and the
   speed the host subtracts describe one motion (before 3.261 a step was one
   clamped tick against a whole windowed change: a nose dip the chassis never
   had). A harness whose car already shapes the body's speed
@@ -228,10 +234,13 @@ floor (the sweeps' truth).
   3.261 S-fake).
 * **The floor's height:** 0, `-DROP_DEPTH_M` (0.20 m) over a `v` cell, plus
   `world.bumps` strips (`add_bump()`, `add_doormat()`; `THRESHOLD` 2 cm x
-  5 cm, `CABLE` 1 cm, a doormat 1.5 cm thick).
+  5 cm, `CABLE` 1 cm, `MAT_LIP` 1.5 cm x 2 cm, a doormat 1.5 cm thick); a
+  strip laid over a `v` cell adds nothing (`Terrain.height()`).
 * **At rest** it starts and snaps to the springs' static answer (a centre
-  of mass off the middle axle pitches it), and level floor at rest takes a
-  fast path that integrates nothing.
+  of mass off the middle axle pitches it by `-1.5 * com_x * travel / a^2`,
+  `a` the axle offset 0.0855 m: `_rest()`, `_settled()`), and a settled body
+  at a steady speed on floor with nothing but floor within `FLAT_REACH_M`
+  (0.25 m) takes a fast path that integrates nothing.
 * **The IMU** (`imu_sample()`): gravity's reaction and the centre of mass's
   acceleration in the body's axes, the rates, and noise when on (driving and
   standing figures apart; off unless `SIM_IMU_NOISE=1` or
