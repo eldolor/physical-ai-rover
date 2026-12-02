@@ -48,7 +48,7 @@ def surface_m(x, y, world):
 
 
 WORLD = build_world("home_first_floor")
-NEED_M = leave_clearance_m(20.0)
+NEED_M = leave_clearance_m(20.0, __import__("tests.rover_geometry", fromlist=["BODY"]).BODY.footprint.length_m)  # 3.278: the body's length
 
 
 def eligible(x, y, dining):
