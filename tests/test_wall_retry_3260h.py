@@ -51,8 +51,7 @@ def _end(agent, grid, place, at, source="floor_band", state="stalled", kind="fro
     agent._goal = {"x_m": place[0], "y_m": place[1], "kind": kind, "from": at,
                    "sent_at": now - 4.0}
     if run is not None:
-        agent._goal["wall_runs"] = [[now - run[0], now - run[1]]]
-        agent._goal["wall_source"] = source
+        agent._goal["wall_runs"] = [[now - run[0], now - run[1], source]]
     elif source is not None:
         agent._goal["veto_source"] = source
         agent._goal["veto_why"] = f"refused 3.0 s ({source})"
@@ -253,6 +252,42 @@ def test_h1b_ends_at_another_place_do_not_count(monkeypatch):
     _end(agent, grid, (7.0, 1.0), FAR)          # a press at another place, ending at FAR
     _four(agent, grid)
     assert _offered(agent, FAR, RETRY_COOLDOWN_S + 1)
+
+
+def test_h1b_a_place_dropped_otherwise_is_not_held_by_a_later_wall_press(monkeypatch):
+    """Review: dropped at the limit by a no-veto abort, a later wall press
+    there (any goal that still reaches it) does not hold it."""
+    _on(monkeypatch)
+    grid, nav, agent = _agent(end="abort")
+    for at in ENDS:
+        _end(agent, grid, PLACE, at, source=None)
+    assert agent.retry.failures_near(*PLACE) == RETRY_LIMIT
+    _end(agent, grid, PLACE, (1.0, 1.0))
+    assert not _held_events(agent) and not _offered(agent, FAR, 1e6)
+
+
+def test_h1b_a_leave_zone_goal_is_never_offered_a_held_place(monkeypatch):
+    """Review: its send would not spend the hold."""
+    _on(monkeypatch)
+    grid, nav, agent = _agent(end="abort")
+    _four(agent, grid)
+    agent.retry.here = FAR
+    t = agent.clock() + RETRY_COOLDOWN_S + 1
+    assert agent.retry.available(*PLACE, t)
+    assert not agent.retry.available(*PLACE, t, held_ok=False)
+
+
+def test_h1_a_wall_run_keeps_its_own_source(monkeypatch):
+    """Review: the press's source, not the last report's; two sources are
+    two runs."""
+    _on(monkeypatch)
+    grid, nav, agent = _agent(end="abort")
+    agent._goal = {"x_m": 1.0, "y_m": 1.0, "kind": "frontier", "sent_at": grid.sim_time - 5.0}
+    agent._note_edge_press({"source": "floor_band", "for_s": 1.5, "age_s": 0.0})
+    agent._note_edge_press({"source": "scan_footprint", "for_s": 0.2, "age_s": 0.0})
+    runs = agent._goal["wall_runs"]
+    assert [r[2] for r in runs] == ["floor_band", "scan_footprint"]
+    assert agent._edge_press(agent._goal, grid.sim_time, "wall_runs")[2] == "floor_band"
 
 
 # ---------- H2-H5: the sweeps' record ----------

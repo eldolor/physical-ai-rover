@@ -194,12 +194,11 @@ def _run(args):
     nf = _load("sweep3252", "evaluations/near-field-3252/sweep.py")
     s39 = nf._load("sweep3239", "evaluations/hazard-kit-3239/sweep.py")
     s37 = s39.s37
-    arm, rule, house, x, y, heading, job = args
-    # 3.260.H: the wall retry, by the environment (`wall_retry_sweep.py`):
-    # unset, the module's default (None, off).
+    arm, rule, house, x, y, heading, job = args[:7]
+    # 3.260.H: an eighth field, the wall retry's distance (`wall_retry_sweep.py`;
+    # absent or None: off, as `dev`). Set every call: a worker runs both arms.
     import brain.explore as explore_mod
-    wr = os.environ.get("WALL_RETRY_FROM_M")
-    explore_mod.WALL_RETRY_FROM_M = float(wr) if wr else None
+    explore_mod.WALL_RETRY_FROM_M = args[7] if len(args) > 7 else None
     world = s37.house_world(house, s39.SCATTER)
     world.x, world.y = x, y
     world.theta = math.radians(heading - 90)

@@ -1079,10 +1079,12 @@ def wall_h_stats(events):
     ended = [e for e in events if e["event"] == "goal_ended"]
     retries = [e for e in sent if e.get("wall_retry")]
     retry_ends = []
-    for r in retries:
-        after = [e for e in ended if e["t"] >= r["t"]]
-        retry_ends.append(after[0]["state"] if after and near(after[0]["goal"], r["goal"])
-                          else None)
+    for i, e in enumerate(events):
+        # By position, not time (review): the last goal's end and the
+        # retry's send are often one tick, one rounded `t`.
+        if e["event"] == "goal_sent" and e.get("wall_retry"):
+            nxt = next((x for x in events[i + 1:] if x["event"] == "goal_ended"), None)
+            retry_ends.append(nxt["state"] if nxt and near(nxt["goal"], e["goal"]) else None)
     return {"goals_sent": len(sent),
             "goals_succeeded": sum(e.get("state") == "succeeded" for e in ended),
             "wall_presses": sum(e.get("wall_press") is not None for e in ended),
@@ -1124,6 +1126,9 @@ def wall_h_verdict(rows):
                     "sim_s_mean": round(sum(r["sim_s"] for r in rs) / len(rs), 1),
                     "capped": sum(r["capped"] for r in rs),
                     "events_cut": sum(r["events_cut"] for r in rs)}
+    # The bars: no retry sent in the arm, its H2/H4/H5 are vacuous, not met (review).
+    out["retries_retry_arm"] = sum(v["retries"] for k, v in out.items()
+                                   if isinstance(v, dict) and k.endswith(" retry"))
     return out
 
 

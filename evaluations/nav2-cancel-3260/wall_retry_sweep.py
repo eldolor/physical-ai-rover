@@ -28,9 +28,10 @@ if str(ROOT) not in sys.path:
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import walls_sweep as ws  # noqa: E402
+from brain.explore import WALL_RETRY_ON_M  # noqa: E402
 
 OUT = Path(__file__).with_name("wall-retry")
-H_ARMS = {"before": None, "retry": "1.0"}
+H_ARMS = {"before": None, "retry": WALL_RETRY_ON_M}
 
 
 def h_summary(rows):
@@ -63,11 +64,7 @@ def main(*argv):
                 os.environ.pop("SIM_DEPTH_PHANTOM", None)
             else:
                 os.environ["SIM_DEPTH_PHANTOM"] = ws.ARMS[arm]
-            if value is None:
-                os.environ.pop("WALL_RETRY_FROM_M", None)
-            else:
-                os.environ["WALL_RETRY_FROM_M"] = value
-            tasks = [(arm, "3.260.D", h, x, y, hd, "survey") for h, x, y, hd in jobs[:n]]
+            tasks = [(arm, "3.260.D", h, x, y, hd, "survey", value) for h, x, y, hd in jobs[:n]]
             t = time.time()
             with Pool(int(os.environ.get("WALLS_PROCS", "4"))) as pool:
                 rows = list(pool.imap(ws.run, tasks))
@@ -83,7 +80,6 @@ def main(*argv):
                                                    "places_over_1_send_after_held",
                                                    "limit_sends_unspent")}}),
                   flush=True)
-    os.environ.pop("WALL_RETRY_FROM_M", None)
 
 
 def judge():
@@ -116,6 +112,11 @@ def judge():
             "limit_sends_unspent": (b["limit_sends_unspent"], a["limit_sends_unspent"]),
             "H2_met": (a["limit_sends_unspent"] == 0 and a["capped"] <= b["capped"]
                        and a["events_cut"] == 0)}
+        if not a["retries"]:
+            # The bars: no retry sent, H2/H4/H5 are vacuous, not met (review).
+            for k in ("H2_met", "H4_met", "H5_met"):
+                out[arm][k] = "vacuous"
+    out["retries_all_arms"] = sum(v["retries"] for k, v in out.items() if isinstance(v, dict))
     print(json.dumps(out, indent=1))
     (OUT / "judge.json").write_text(json.dumps(out, indent=1) + "\n")
     return out

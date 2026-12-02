@@ -601,8 +601,10 @@ class RetryBook:
         e.failures += 1
         e.last_t = now
         e.known_at_failure = known(e.x_m, e.y_m) if callable(known) else known
+        # Held only by the wall press that REACHES the limit (or one at a place
+        # already held): a place dropped by anything else stays dropped (review).
         e.held = (self.wall_retry_m is not None and wall and not e.retried
-                  and e.failures >= self.limit)
+                  and (e.failures == self.limit or e.held))
         return e.failures
 
     def note_wall_end(self, x_m: float, y_m: float, end: Optional[tuple]) -> None:
@@ -640,9 +642,11 @@ class RetryBook:
 
     def available(self, x_m: float, y_m: float, now: float,
                   known_now: Optional[Callable[[float, float], int]] = None,
-                  approach: bool = False) -> bool:
+                  approach: bool = False, held_ok: bool = True) -> bool:
         """May this place be tried now? `approach`: a target the robot has
-        sighted, which a place set aside by an earlier mission never refuses."""
+        sighted, which a place set aside by an earlier mission never refuses.
+        `held_ok` False: a held place (3.260.H) is not offered either -- for a
+        goal whose send does not spend the hold (a `leave_zone`, review)."""
         if not approach and (self.is_set_aside(x_m, y_m) or self.is_edge_aside(x_m, y_m)):
             return False
         e = self._near(x_m, y_m)
@@ -650,7 +654,7 @@ class RetryBook:
             return True
         if e.failures >= self.limit:
             # 3.260.H: a held place, once, from far enough, past its cooldown.
-            return (not approach and e.held and now - e.last_t >= self.cooldown_s
+            return (not approach and held_ok and e.held and now - e.last_t >= self.cooldown_s
                     and self._far_enough(e))
         if now - e.last_t >= self.cooldown_s:
             return True

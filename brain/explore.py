@@ -172,6 +172,7 @@ WALL_RETRY_FROM_M: Optional[float] = None
 WALL_RETRY_ON_M = 1.0
 WALL_SOURCES = ("depth_grid", "scan_footprint", "floor_band")
 WALL_PRESS_S = 1.0          # a wall run live at the end this long is a press (E's 1.0 s)
+WALL_ENDS_LOGGED = 8        # a `wall_held` event names at most this many ends
 
 
 def _start_cm(g: dict) -> Optional[tuple]:
@@ -1378,7 +1379,7 @@ class ExploreAgent(MissionAgent):
                 near = np.minimum(near, np.hypot(dx, dy))
             for k in np.flatnonzero(near >= nogo.LEAVE_GOAL_M).tolist():
                 gx, gy = float(cx[k]), float(cy[k])
-                if not self.retry.available(gx, gy, now):
+                if not self.retry.available(gx, gy, now, held_ok=False):   # 3.260.H
                     continue
                 self.zone_leaves += 1
                 self._no_way_out = False
@@ -2631,14 +2632,15 @@ class ExploreAgent(MissionAgent):
             return
         end = self.clock() - max(0.0, age_s)
         start = end - for_s
-        if key == "wall_runs":
-            self._goal["wall_source"] = v.get("source")
+        # A wall run keeps its source (3.260.H review), and runs of two
+        # sources are never one run.
+        src = v.get("source") if key == "wall_runs" else None
         runs = self._goal.setdefault(key, [])
         for run in runs:
-            if abs(run[0] - start) <= VETO_RESTART_S:
+            if abs(run[0] - start) <= VETO_RESTART_S and (src is None or run[2] == src):
                 run[0], run[1] = min(run[0], start), max(run[1], end)
                 return
-        runs.append([start, end])
+        runs.append([start, end] if src is None else [start, end, src])
         del runs[:-EDGE_RUNS_KEPT]
 
     def _edge_press(self, g: dict, at: float, key: str = "edge_runs") -> Optional[tuple]:
@@ -2651,7 +2653,8 @@ class ExploreAgent(MissionAgent):
         if not runs:
             return None
         sent = g.get("sent_at", float("-inf"))
-        press = [(max(0.0, e - max(s_, sent)), at - e) for s_, e in runs]
+        # (A wall run carries its source third: returned third, 3.260.H.)
+        press = [(max(0.0, r[1] - max(r[0], sent)), at - r[1], *r[2:]) for r in runs]
         recent = [p for p in press if p[1] <= EDGE_RECENT_S]
         return max(recent) if recent else max(press, key=lambda p: -p[1])
 
@@ -2925,7 +2928,7 @@ class ExploreAgent(MissionAgent):
                     goal=[round(g["x_m"], 2), round(g["y_m"], 2)],
                     seconds=round(now - g["sent_at"], 1), moved_m=moved,
                     **({"wall_press": (g.get("veto_source") if g.get("veto_source") in WALL_SOURCES
-                                       else g.get("wall_source")),
+                                       else wall_press[2]),
                         "wall_end": (list(end) if end is not None else None)} if wall else {}),
                     **({"edge_press_s": round(press[0], 2),
                         "edge_press_age_s": round(press[1], 2),
@@ -3060,8 +3063,11 @@ class ExploreAgent(MissionAgent):
             r = self.retry
             ends = [list(end) if end is not None else None for x, y, end in r.wall_ends
                     if math.hypot(x - target[0], y - target[1]) <= r.radius_m]
+            # The latest WALL_ENDS_LOGGED in the event (review: bounded); the
+            # rule reads them all.
             self._event("wall_held", goal=[round(target[0], 2), round(target[1], 2)],
-                        ends=ends, retry_from_m=r.wall_retry_m)
+                        ends=ends[-WALL_ENDS_LOGGED:], n_ends=len(ends),
+                        retry_from_m=r.wall_retry_m)
 
     def _near_zone(self, x_m: float, y_m: float, pose: dict) -> bool:
         """3.196 D2: within `NEAR_ZONE_M` of a zone (3.192 F10's distance),
