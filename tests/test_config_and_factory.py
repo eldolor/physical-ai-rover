@@ -323,3 +323,105 @@ def test_a_test_dict_handed_to_the_backend_is_checked(monkeypatch):
     monkeypatch.delenv("ROBOT_MODE", raising=False)
     with pytest.raises(ValueError, match=r"teleop\.stall_timeout"):
         _backend({"mode": "teleop", "teleop": {"stall_timeout": 3}})
+
+
+# ---------- 3.308.A: the simulated camera's picture size ----------
+
+def _frame_size(robot):
+    import base64
+    import io
+
+    from PIL import Image
+
+    return Image.open(io.BytesIO(base64.b64decode(robot.get_camera_frame()["image_base64"]))).size
+
+
+def test_sim_render_unset_keeps_the_default_picture(monkeypatch):
+    from robot.factory import get_robot
+
+    monkeypatch.delenv("SIM_RENDER", raising=False)
+    monkeypatch.delenv("ROBOT_MODE", raising=False)
+    assert _frame_size(get_robot()) == (320, 200)
+
+
+def test_sim_render_sizes_the_picture(monkeypatch):
+    from robot.factory import get_robot
+
+    monkeypatch.setenv("SIM_RENDER", "1280x720")
+    monkeypatch.delenv("ROBOT_MODE", raising=False)
+    robot = get_robot()
+    assert _frame_size(robot) == (1280, 720)
+    # Cast at the default's 320 columns and scaled up (amendment 1).
+    assert robot.get_camera_frame()["metadata"]["render"] == {"w": 1280, "h": 720,
+                                                             "cast": [320, 180]}
+
+
+def test_a_default_size_picture_is_cast_as_it_is(monkeypatch):
+    from sim.maps import build_world
+    from sim.mock_robot import MockRobot
+
+    monkeypatch.delenv("SIM_RENDER", raising=False)
+    robot = MockRobot(build_world("starter_house"))
+    assert robot.render_cast is None
+    assert robot.get_camera_frame()["metadata"]["render"] == {"w": 320, "h": 200}
+
+
+def test_a_scaled_picture_shows_the_cast_one(monkeypatch):
+    import base64
+    import io
+
+    from PIL import Image, ImageChops
+
+    from sim import renderer
+    from sim.maps import build_world
+    from sim.mock_robot import MockRobot
+
+    monkeypatch.setenv("SIM_RENDER", "1280x720")
+    robot = MockRobot(build_world("starter_house"))
+    big = Image.open(io.BytesIO(base64.b64decode(robot.get_camera_frame()["image_base64"])))
+    small = renderer.render_world_image(robot.world, 320, 180).convert("RGB")
+    diff = ImageChops.difference(big.convert("RGB").resize((320, 180), Image.BILINEAR), small)
+    # The same view, not another pose or a blank: JPEG and resampling only.
+    assert max(hi for _, hi in diff.getextrema()) < 120
+    assert sum(diff.convert("L").getdata()) / (320 * 180) < 8
+
+
+def test_sim_render_reaches_the_fake_boards_body(monkeypatch):
+    from robot.factory import build_fake_body, load_config
+
+    monkeypatch.setenv("SIM_RENDER", "1280x720")
+    body, _ = build_fake_body(load_config())
+    assert _frame_size(body) == (1280, 720)
+
+
+def test_sim_render_reaches_the_sensor_servers_replica(monkeypatch):
+    from pathlib import Path
+
+    from sim.maps import build_world
+    from sim.mock_robot import MockRobot
+
+    # The replica is built with no size, so the setting decides; a size
+    # passed there would cut the board's frames back to 320x200. (Read as
+    # text: importing the module builds its app, which needs a body.)
+    source = (Path(__file__).resolve().parents[1] / "sim" / "sensor_server.py").read_text()
+    assert "MockRobot(build_world(" in source and "render_width" not in source
+    monkeypatch.setenv("SIM_RENDER", "1280x720")
+    assert _frame_size(MockRobot(build_world("starter_house"))) == (1280, 720)
+
+
+def test_a_size_passed_wins_over_sim_render(monkeypatch):
+    from sim.maps import build_world
+    from sim.mock_robot import MockRobot
+
+    monkeypatch.setenv("SIM_RENDER", "1280x720")
+    robot = MockRobot(build_world("starter_house"), render_width=160, render_height=100)
+    assert _frame_size(robot) == (160, 100)
+
+
+@pytest.mark.parametrize("raw", ["720p", "1280", "1280x", "x720", "1280x720x3", "-1x720",
+                                 "0x0", "63x720", "1280x1921", "1e3x720"])
+def test_an_unusable_sim_render_is_refused(raw, monkeypatch):
+    from sim.mock_robot import render_setting
+
+    with pytest.raises(ValueError, match="SIM_RENDER"):
+        render_setting(raw)

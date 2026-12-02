@@ -555,6 +555,8 @@ ROWS = {
     "SIM_ODOM_DRIFT": ("`left,right` encoder scales", "sim.odom_drift"),
     "SIM_DROP": ("on/off/evidence: the simulated depth camera's drop block (3.249)",
                  NO_YAML_TWIN),
+    "SIM_RENDER": ("`WIDTHxHEIGHT` of the simulated camera's picture (3.308); unset, 320x200",
+                   NO_YAML_TWIN),
     "SIM_FLOOR_BAND": ("`0` withholds the floor band, as a body with no depth driver (3.237.A)",
                        NO_YAML_TWIN),
     "SIM_DEPTH_PHANTOM": ("`<share>[,<near_cm>,<far_cm>]`: phantom floor-band returns",

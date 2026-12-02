@@ -251,6 +251,43 @@ WHEEL_MAX_RAD_S = (
 # looking for the constant will look in this file.
 
 
+RENDER_MIN_PX, RENDER_MAX_PX = 64, 1920
+
+
+def render_setting(raw: str) -> tuple:
+    """SIM_RENDER as (width, height): `1280x720`, or "" for the renderer's
+    default. Anything else raises, never guessed (3.308.A)."""
+    text = raw.strip().lower()
+    if not text:
+        return renderer.DEFAULT_WIDTH, renderer.DEFAULT_HEIGHT
+    width, x, height = text.partition("x")
+    ok = x and width.isascii() and height.isascii() and width.isdigit() and height.isdigit()
+    if not ok or not all(RENDER_MIN_PX <= int(v) <= RENDER_MAX_PX for v in (width, height)):
+        raise ValueError(f"SIM_RENDER {raw!r}: WIDTHxHEIGHT, "
+                         f"{RENDER_MIN_PX}-{RENDER_MAX_PX} px each, as 1280x720")
+    return int(width), int(height)
+
+
+def render_cast_size(width: int, height: int) -> Optional[tuple]:
+    """The size a `width` x `height` picture is cast at before it is scaled
+    up, or None when it is cast as it is (no wider than the default)."""
+    if width <= renderer.DEFAULT_WIDTH:
+        return None
+    return renderer.DEFAULT_WIDTH, max(1, round(height * renderer.DEFAULT_WIDTH / width))
+
+
+def _render_scaled_base64(world, width: int, height: int, cast: tuple) -> str:
+    import base64
+    import io
+
+    from PIL import Image
+
+    image = renderer.render_world_image(world, *cast).resize((width, height), Image.BILINEAR)
+    buf = io.BytesIO()
+    image.save(buf, format="JPEG", quality=renderer.JPEG_QUALITY)
+    return base64.b64encode(buf.getvalue()).decode()
+
+
 class MockRobot(RobotInterface):
     """Drop-in backend for robot/ during the simulation-only phase."""
 
@@ -260,8 +297,8 @@ class MockRobot(RobotInterface):
         realtime: bool = False,
         sensor: Optional[DistanceSensorModel] = None,
         render: bool = True,
-        render_width: int = renderer.DEFAULT_WIDTH,
-        render_height: int = renderer.DEFAULT_HEIGHT,
+        render_width: Optional[int] = None,
+        render_height: Optional[int] = None,
         encoder_scale: tuple = (1.0, 1.0),
         battery=None,
         drop_sensor: Optional[bool] = None,
@@ -391,8 +428,17 @@ class MockRobot(RobotInterface):
         # having because a render is ~7ms and the rule-based policy, which
         # is most of the suite, has no use for the picture.
         self.render = render
-        self.render_width = render_width
-        self.render_height = render_height
+        # 3.308: SIM_RENDER=WxH sizes the picture where no size was passed;
+        # read here so sim/sensor_server.py's replica (the split body's
+        # camera) follows it too. Unset: the renderer's own 320x200.
+        env_width, env_height = render_setting(os.environ.get("SIM_RENDER", ""))
+        self.render_width = env_width if render_width is None else render_width
+        self.render_height = env_height if render_height is None else render_height
+        # A picture wider than the renderer's default is cast at the default's
+        # columns and scaled up: a ray per column at 1280 is ~0.3-0.5 s a
+        # frame, over the brain's 0.25 s tick (3.308.A, amendment 1). The
+        # VLM gets the size's image tokens; the detail is a 320-column one.
+        self.render_cast = render_cast_size(self.render_width, self.render_height)
         # None (the default) keeps get_distance()'s exact, noiseless,
         # always-30cm-multiple behavior every existing test depends on --
         # see sim/sensors.py's own docstring for why that is a real gap,
@@ -1014,16 +1060,19 @@ class MockRobot(RobotInterface):
             return frame
         # Added *after* frame_description(), which logs the dict it built.
         # A base64 JPEG in the log would bury every other line in it.
-        frame["image_base64"] = renderer.render_world_base64(
-            self.world, self.render_width, self.render_height
-        )
+        frame["image_base64"] = (
+            renderer.render_world_base64(self.world, self.render_width, self.render_height)
+            if self.render_cast is None else
+            _render_scaled_base64(self.world, self.render_width, self.render_height,
+                                  self.render_cast))
         frame["media_type"] = renderer.MEDIA_TYPE
         # 3.220.C: the tilt, a reading (the render is level). Only beside the
         # picture: render=False keeps the grid facts exactly as they were.
         frame["tilt_deg"] = self.tilt_deg
         frame["metadata"] = {
             "source": "sim",
-            "render": {"w": self.render_width, "h": self.render_height},
+            "render": {"w": self.render_width, "h": self.render_height,
+                       **({"cast": list(self.render_cast)} if self.render_cast else {})},
         }
         return frame
 
