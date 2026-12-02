@@ -343,9 +343,34 @@ in a row **in one room of the current cut, looked up by position** (a cut
 numbers its rooms afresh; `unable_scope = "any"` counts anywhere, a swept
 variant only). An unable ask is free: no call is counted (`label_calls`
 counts paid calls, a failed one included via `cloud_sent`; `asks` and
-`unable_asks` count the rest), the seed is `unclear` and holds its space.
-The values are fitted and the chain measured in 3.70's S6 results
-(`evaluations/survey-370/s6_r1r2.py`, `tests/survey_sweep.py --tiers`);
+`unable_asks` count the rest) and its seed is `unclear`.
+**3.70.S7 (S2 amendment 3), `tier_rule` "s7", the default:** an unable
+ask's seed (`_unable_ids`) holds its space in the layer but not for
+asking: `_wants()` measures `spacing_m` from the other seeds only, and
+waits `retry_m` (`ROOM_RETRY_M` 0.5 m) from the last unable ask, so the run
+of unable asks in one room can reach `local_max_unable` (under "s6", S6's
+measured rule, the `unclear` seed held 2 m and the cloud was almost never
+due). A confident answer drops its cut room's unable seeds. The labeller
+passes `held` -- the nearest confident, non-unable seed's name in the same
+cut room (`_held()`) -- and the source treats a tier 1 or tier 2 answer
+naming another room as a conflict: not taken, not taught (a tier 1
+conflict still asks tier 2, which may agree for free); otherwise the cloud
+is asked at once (`conflicted`, tally `conflict`); that cloud answer drops
+the one local-tier seed (`_local_ids`) that gave `held`, if it names
+another room (S7 amendment 1, A2). With no tier 2 (`local_fn` None), the
+cloud is due on the first unable ask; `local_max_unable` and the retry
+wait apply only when a tier 2 exists (A1). A conflict the cloud cannot
+settle (a cut room left whole over two rooms, the held seed the cloud's own)
+pays again only at the next ask point, which comes `spacing_m` from every
+answer: no more than plain asking would. Seeds change
+only through `_add_seed()`/`_drop_seeds()`, which bump `seeds_version`,
+the key of the spacing cache and of `MissionRunner._goal_labels`' layer
+cache (a length no longer identifies the list); a drop rebinds `seeds`,
+never changes the list in place. On a tiered source, a `tier_rule` outside
+`TIER_RULES` raises `ValueError` at the next observe.
+The values are fitted and the chain measured in 3.70's S6 results and S7
+(`evaluations/survey-370/s6_r1r2.py`, `tests/survey_sweep.py --tiers
+[--rule=s6] [--salt=] [--warm] [--pessimistic]`);
 no `brain_config` key or mission wiring exists until S6J has measured the
 local tier on the board.
 The default label source is `frame_room()`: the frame's `room`, which only a

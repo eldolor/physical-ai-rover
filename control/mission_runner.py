@@ -4165,7 +4165,7 @@ class MissionRunner:
         if rl is None or not rl.seeds:
             return None
         cm = self._coarse(m)
-        key = (RoomLabeller._key(cm), len(rl.seeds))
+        key = (RoomLabeller._key(cm), rl.seeds_version)   # 3.70.S7: seeds can be dropped
         if self._goal_layer is None or self._goal_layer[0] != key:
             try:
                 layer = rl.layer(cm)
