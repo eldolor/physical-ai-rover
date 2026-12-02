@@ -1223,8 +1223,13 @@ explore's own FORWARD and REVERSE moves is judged too (`_verb()` ->
 `_verb_held()`, never raises): a result whose `stopped_short` is `stalled`
 (3.35 in direct mode and the simulator) or a refusal naming "the wheels did
 not carry it out" (the ROS path, `_refuse_if_nothing_achieved()`), with the
-clearance that way now over `min_distance_cm` or unbounded (shut, it is the
-vet's: C4 (ii)), marks ahead or astern (`by`: `stalled` or `ros`).
+clearance that way open past the bar below both just before the move
+(`_held_way_open()`, in `_verb()`) and after it (shut either time, it is
+the vet's or a passer-by's: C4 (ii)), marks ahead or astern (`by`:
+`stalled` or `ros`). Neither a close-in's move (`gate=False`) nor a hold
+whose mark would land within `APPROACH_STANDOFF_M` of the live approach or
+sighting (`_held_at_target()`: a low target may be what holds it) is
+judged, on a goal or an own move.
 `held_events` counts verdicts acted on; `felt_stats()` adds `held` and
 `held_faults` when on. The ROS-path bar is the one the safety layer vetted
 the move at (`required_clearance_cm()` at the verb's own speed, creep or
@@ -1247,11 +1252,16 @@ queue, unmarked. `_do_climb()` runs one `_verb("FORWARD", speed=CLIMB_SPEED
 (50: 0.30 m/s), duration=CLIMB_DURATION_S (0.5: one 0.30 m verb step))` --
 the hazard gate and `check_and_execute()` as any move (rule 4; the tilt
 guard's per-period refusal included), `_verb_held()` silenced for it
-(`_climbing`). Crossed: executed, not `stalled`, and the odometry's path
-grew at least `CLIMB_CROSSED_M` (0.10 m); event `climb` (`crossed`,
-`moved_m`, `stalled`). Otherwise a felt mark ahead (`during: climb`,
-`climbed: True`), the goal's place charged one retry failure and kept in
-`_felt_goals`, and `_queue_escape("held")`. A queued climb counts as an
+(`_climbing`). It is pushed only from within `CLIMB_AT_M` (0.10 m) of where it was
+queued and with `_climb_clear()` still true; else nothing is sent
+(`executed` False). Crossed: executed, not `stalled`, the odometry's path
+grew at least `CLIMB_CROSSED_M` (0.10 m) and the world's pose moved at
+least half that when usable (wheels spinning on the lip are not a
+crossing); event `climb` (`crossed`, `moved_m`, `stalled`). Otherwise a
+felt mark at the lip (`during: climb`, `climbed: True`), and for a goal
+the place charged one retry failure, `_wedged`, `_note_held()` and
+`_room_failed()` as 3.263's felt goal is, `_felt_goals` keyed on the goal's
+own point (an approach's standoff), then `_queue_escape("held")`. A queued climb counts as an
 escape for the glimpse rule (`escaping`). The odometry cannot tell crossing
 the lip from driving off it sideways (a nav turn while held): either frees
 the robot, and only the first is a crossing.
