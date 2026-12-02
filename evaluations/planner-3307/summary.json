@@ -1,0 +1,348 @@
+{
+ "missions": 118,
+ "R": {
+  "found_procthor": 99,
+  "n_procthor": 100,
+  "found_named": 18,
+  "n_named": 18,
+  "exceptions": 0,
+  "off_floor_ticks": 0,
+  "outcomes": {
+   "exhausted": 1,
+   "found": 117
+  }
+ },
+ "P": {
+  "found_procthor": 99,
+  "n_procthor": 100,
+  "found_named": 18,
+  "n_named": 18,
+  "exceptions": 0,
+  "off_floor_ticks": 0,
+  "outcomes": {
+   "exhausted": 1,
+   "found": 117
+  },
+  "metres_to_found_median": {
+   "R": 38.7,
+   "P": 40.8,
+   "n_both": 117
+  },
+  "goals_to_found_median": {
+   "R": 12,
+   "P": 15
+  },
+  "calls": {
+   "max": 7,
+   "median": 2.0,
+   "total": 266
+  },
+  "failed_calls": 0,
+  "disabled": {
+   "null": 118
+  },
+  "fallback": 0,
+  "goals_set": 209,
+  "applied": 479,
+  "ended": {
+   "goal_achieved": 194,
+   "goal_impossible": 0,
+   "stale": 0
+  },
+  "stale_answers": 28,
+  "no_opinion": 0,
+  "identical_to_base": 14,
+  "cost_ms": {
+   "p90_of_mission_p90s": 21.13,
+   "max": 43.64
+  }
+ },
+ "H": {
+  "found_procthor": 99,
+  "n_procthor": 100,
+  "found_named": 18,
+  "n_named": 18,
+  "exceptions": 0,
+  "off_floor_ticks": 0,
+  "outcomes": {
+   "exhausted": 1,
+   "found": 117
+  },
+  "metres_to_found_median": {
+   "R": 38.7,
+   "H": 38.7,
+   "n_both": 117
+  },
+  "goals_to_found_median": {
+   "R": 12,
+   "H": 12
+  },
+  "calls": {
+   "max": 3,
+   "median": 2.0,
+   "total": 197
+  },
+  "failed_calls": 160,
+  "disabled": {
+   "null": 99,
+   "fail_budget": 19
+  },
+  "fallback": 0,
+  "goals_set": 0,
+  "applied": 0,
+  "ended": {
+   "goal_achieved": 0,
+   "goal_impossible": 0,
+   "stale": 0
+  },
+  "stale_answers": 0,
+  "no_opinion": 0,
+  "identical_to_base": 118,
+  "cost_ms": {
+   "p90_of_mission_p90s": 18.71,
+   "max": 44.75
+  }
+ },
+ "G": {
+  "found_procthor": 99,
+  "n_procthor": 100,
+  "found_named": 18,
+  "n_named": 18,
+  "exceptions": 0,
+  "off_floor_ticks": 0,
+  "outcomes": {
+   "exhausted": 1,
+   "found": 117
+  },
+  "metres_to_found_median": {
+   "R": 38.7,
+   "G": 38.7,
+   "n_both": 117
+  },
+  "goals_to_found_median": {
+   "R": 12,
+   "G": 12
+  },
+  "calls": {
+   "max": 3,
+   "median": 2.0,
+   "total": 197
+  },
+  "failed_calls": 183,
+  "disabled": {
+   "null": 97,
+   "fail_budget": 21
+  },
+  "fallback": 0,
+  "goals_set": 0,
+  "applied": 0,
+  "ended": {
+   "goal_achieved": 0,
+   "goal_impossible": 0,
+   "stale": 0
+  },
+  "stale_answers": 0,
+  "no_opinion": 0,
+  "identical_to_base": 117,
+  "cost_ms": {
+   "p90_of_mission_p90s": 19.39,
+   "max": 66.28
+  }
+ },
+ "E": {
+  "found_procthor": 99,
+  "n_procthor": 100,
+  "found_named": 18,
+  "n_named": 18,
+  "exceptions": 0,
+  "off_floor_ticks": 0,
+  "outcomes": {
+   "exhausted": 1,
+   "found": 117
+  },
+  "metres_to_found_median": {
+   "R": 38.7,
+   "E": 38.7,
+   "n_both": 117
+  },
+  "goals_to_found_median": {
+   "R": 12,
+   "E": 12
+  },
+  "calls": {
+   "max": 3,
+   "median": 2.0,
+   "total": 197
+  },
+  "failed_calls": 183,
+  "disabled": {
+   "null": 97,
+   "fail_budget": 21
+  },
+  "fallback": 0,
+  "goals_set": 0,
+  "applied": 0,
+  "ended": {
+   "goal_achieved": 0,
+   "goal_impossible": 0,
+   "stale": 0
+  },
+  "stale_answers": 0,
+  "no_opinion": 0,
+  "identical_to_base": 117,
+  "cost_ms": {
+   "p90_of_mission_p90s": 20.4,
+   "max": 71.87
+  }
+ },
+ "S": {
+  "found_procthor": 99,
+  "n_procthor": 100,
+  "found_named": 18,
+  "n_named": 18,
+  "exceptions": 0,
+  "off_floor_ticks": 0,
+  "outcomes": {
+   "exhausted": 1,
+   "found": 117
+  },
+  "metres_to_found_median": {
+   "R": 38.7,
+   "S": 38.7,
+   "n_both": 117
+  },
+  "goals_to_found_median": {
+   "R": 12,
+   "S": 12
+  },
+  "calls": {
+   "max": 3,
+   "median": 2.0,
+   "total": 197
+  },
+  "failed_calls": 160,
+  "disabled": {
+   "null": 99,
+   "fail_budget": 19
+  },
+  "fallback": 0,
+  "goals_set": 0,
+  "applied": 0,
+  "ended": {
+   "goal_achieved": 0,
+   "goal_impossible": 0,
+   "stale": 0
+  },
+  "stale_answers": 0,
+  "no_opinion": 0,
+  "identical_to_base": 117,
+  "cost_ms": {
+   "p90_of_mission_p90s": 18.16,
+   "max": 40.38
+  }
+ },
+ "B": {
+  "found_procthor": 99,
+  "n_procthor": 100,
+  "found_named": 18,
+  "n_named": 18,
+  "exceptions": 0,
+  "off_floor_ticks": 0,
+  "outcomes": {
+   "exhausted": 1,
+   "found": 117
+  },
+  "metres_to_found_median": {
+   "R": 38.7,
+   "B": 38.7,
+   "n_both": 117
+  },
+  "goals_to_found_median": {
+   "R": 12,
+   "B": 12
+  },
+  "calls": {
+   "max": 3,
+   "median": 2.0,
+   "total": 197
+  },
+  "failed_calls": 183,
+  "disabled": {
+   "null": 97,
+   "fail_budget": 21
+  },
+  "fallback": 0,
+  "goals_set": 0,
+  "applied": 0,
+  "ended": {
+   "goal_achieved": 0,
+   "goal_impossible": 0,
+   "stale": 0
+  },
+  "stale_answers": 0,
+  "no_opinion": 0,
+  "identical_to_base": 117,
+  "cost_ms": {
+   "p90_of_mission_p90s": 18.2,
+   "max": 34.21
+  }
+ },
+ "RR": {
+  "found_procthor": 99,
+  "n_procthor": 100,
+  "found_named": 17,
+  "n_named": 18,
+  "exceptions": 0,
+  "off_floor_ticks": 0,
+  "outcomes": {
+   "exhausted": 2,
+   "found": 116
+  }
+ },
+ "PR": {
+  "found_procthor": 98,
+  "n_procthor": 100,
+  "found_named": 18,
+  "n_named": 18,
+  "exceptions": 0,
+  "off_floor_ticks": 0,
+  "outcomes": {
+   "exhausted": 2,
+   "found": 116
+  },
+  "metres_to_found_median": {
+   "R": 35.1,
+   "PR": 33.6,
+   "n_both": 115
+  },
+  "goals_to_found_median": {
+   "R": 11,
+   "PR": 10
+  },
+  "calls": {
+   "max": 12,
+   "median": 1.0,
+   "total": 236
+  },
+  "failed_calls": 0,
+  "disabled": {
+   "null": 117,
+   "max_calls": 1
+  },
+  "fallback": 0,
+  "goals_set": 182,
+  "applied": 391,
+  "ended": {
+   "goal_achieved": 175,
+   "goal_impossible": 0,
+   "stale": 0
+  },
+  "stale_answers": 22,
+  "no_opinion": 0,
+  "identical_to_base": 23,
+  "cost_ms": {
+   "p90_of_mission_p90s": 35.69,
+   "max": 95.26
+  }
+ }
+}
