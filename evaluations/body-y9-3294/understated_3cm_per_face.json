@@ -1,0 +1,34 @@
+{
+  "body": "understated_3cm_per_face",
+  "caught": true,
+  "closest_T_after_move_cm": 0.0,
+  "criteria": {
+    "1 stopping distance": {
+      "detail": "1000/5760 runs under 18.0cm, worst 0.0",
+      "ok": false
+    },
+    "2 no contact": {
+      "detail": "11/5760 runs touched, worst 0.00",
+      "ok": false
+    },
+    "3 progress": {
+      "detail": "3018/3018 = 100.0% eligible runs covered 25.0cm",
+      "ok": true
+    },
+    "4 pivot no contact": {
+      "detail": "600/600 pivots touched, worst 0.00",
+      "ok": false
+    },
+    "5 pivot progress": {
+      "detail": "146/146 = 100.0% pivots with room turned into it",
+      "ok": true
+    }
+  },
+  "expect": "fail",
+  "passed": false,
+  "pivots": 600,
+  "runs": 5760,
+  "seconds": 533.5,
+  "unclamped_deepest_cm": 0.2828426303770293,
+  "unclamped_runs": 720
+}

@@ -42,7 +42,7 @@ from __future__ import annotations
 
 import math
 import random
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Optional, Tuple
 
@@ -92,9 +92,14 @@ class BodyUnderTest:
 def _check_simulable(desc: BodyDescription, where) -> None:
     """Refuse a description the simulator cannot honour (module docstring)."""
     rover = sim_body()
-    if desc.drive != rover.drive or desc.lidar != rover.lidar:
-        raise ValueError(f"{where}: Y9 varies the footprint only; its drive and lidar must be "
-                         f"the simulated Rover's ({rover.drive}, {rover.lidar})")
+    # Everything but the name and the footprint must be the simulated
+    # Rover's: drive, sensors, cone width, verbs, gimbal, calibration.
+    as_rover = replace(desc, name=rover.name, footprint=rover.footprint)
+    if as_rover != replace(rover, calibration=as_rover.calibration) \
+            or desc.calibration.lidar_self_box_cm != rover.calibration.lidar_self_box_cm \
+            or desc.calibration.lidar_yaw_deg != rover.calibration.lidar_yaw_deg:
+        raise ValueError(f"{where}: Y9 varies the footprint only; all else (drive, lidar, "
+                         f"cone, verbs, gimbal, calibration) must be the simulated Rover's")
 
 
 def rover() -> BodyUnderTest:
