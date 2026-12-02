@@ -1,0 +1,1970 @@
+{
+ "verdict": {
+  "missions": 24,
+  "held_on": true,
+  "held_events": 59,
+  "held_false": 0,
+  "marked_returns": 16,
+  "latency_median": 1.75,
+  "latency_max": 2.25,
+  "latencies": 58,
+  "truncated": 0,
+  "robot_s": 13472.3,
+  "missions_with_a_hold": 22,
+  "episodes": 74,
+  "episode_s_median": 1.7,
+  "episode_s_max": 2.25,
+  "episodes_14s_or_more": 0,
+  "episode_s_total": 100.8,
+  "hold_s_total": 86.0,
+  "returns": 23,
+  "felt_events": 59,
+  "blocked_other_s": 0.0,
+  "free_m2_mean": 62.1,
+  "rooms_mean": 6.58,
+  "goals_reached_mean": 13.92,
+  "escapes_mean": 10.96,
+  "climb": {
+   "climbs": 0,
+   "second_climbs": 0,
+   "travel_m_max": null,
+   "s_max": null,
+   "held_s_max": null,
+   "turn_deg_max": null,
+   "ahead_cm_min": null,
+   "first_climbs_at_a_board": 0,
+   "climbable_first": 0,
+   "climbable_crossed": 0,
+   "hard_first": 0,
+   "hard_crossed": 0,
+   "agent_crossed_not_truth": 0,
+   "climbs_under_48cm_ahead": 0,
+   "hard_returns_after_failed_climb": 0,
+   "climbs_tripped": 0,
+   "went_on_after_trip": 0,
+   "trips": 0
+  }
+ },
+ "rows": [
+  {
+   "house": "scaled_house",
+   "x": 24.5,
+   "y": 6.5,
+   "heading": 0,
+   "seed": 0,
+   "boards": 6,
+   "low_steps": "{(20, 11): 0.25, (9, 3): inf, (21, 2): 0.25, (24, 11): inf, (18, 10): 0.25, (4, 3): inf}",
+   "outcome": "exhausted",
+   "free_m2": 23.85,
+   "rooms": 5,
+   "goals_sent": 16,
+   "goals_reached": 5,
+   "escapes": 8,
+   "felt_events": 2,
+   "hold_s": 3.0,
+   "episode_s": 3.55,
+   "episodes": [
+    [
+     211.99,
+     1.55,
+     [
+      9,
+      3
+     ],
+     false
+    ],
+    [
+     253.72,
+     0.05,
+     [
+      18,
+      10
+     ],
+     false
+    ],
+    [
+     258.7,
+     1.95,
+     [
+      18,
+      10
+     ],
+     false
+    ]
+   ],
+   "returns": 1,
+   "held_on": true,
+   "held_events": 2,
+   "held_false": 0,
+   "marked_returns": 0,
+   "latencies": [
+    1.55,
+    1.95
+   ],
+   "goal_holds_found": 2,
+   "climb": false,
+   "climbs": [],
+   "tilt": false,
+   "trips": 0,
+   "climbable": [
+    [
+     18,
+     10
+    ],
+    [
+     20,
+     11
+    ],
+    [
+     21,
+     2
+    ]
+   ],
+   "blocked_other_s": 0.0,
+   "truncated": false,
+   "sim_s": 315.5,
+   "ticks": 265
+  },
+  {
+   "house": "scaled_house",
+   "x": 15.5,
+   "y": 11.5,
+   "heading": 270,
+   "seed": 1,
+   "boards": 6,
+   "low_steps": "{(18, 6): 0.25, (23, 11): inf, (2, 5): 0.25, (21, 11): inf, (6, 4): 0.25, (13, 2): inf}",
+   "outcome": "exhausted",
+   "free_m2": 23.85,
+   "rooms": 5,
+   "goals_sent": 7,
+   "goals_reached": 5,
+   "escapes": 2,
+   "felt_events": 0,
+   "hold_s": 0,
+   "episode_s": 0,
+   "episodes": [],
+   "returns": 0,
+   "held_on": true,
+   "held_events": 0,
+   "held_false": 0,
+   "marked_returns": 0,
+   "latencies": [],
+   "goal_holds_found": 0,
+   "climb": false,
+   "climbs": [],
+   "tilt": false,
+   "trips": 0,
+   "climbable": [
+    [
+     2,
+     5
+    ],
+    [
+     6,
+     4
+    ],
+    [
+     18,
+     6
+    ]
+   ],
+   "blocked_other_s": 0.0,
+   "truncated": false,
+   "sim_s": 150.7,
+   "ticks": 140
+  },
+  {
+   "house": "scaled_house",
+   "x": 19.5,
+   "y": 2.5,
+   "heading": 0,
+   "seed": 2,
+   "boards": 6,
+   "low_steps": "{(21, 10): 0.25, (7, 2): inf, (19, 11): 0.25, (13, 9): inf, (24, 10): 0.25, (13, 5): inf}",
+   "outcome": "exhausted",
+   "free_m2": 23.85,
+   "rooms": 5,
+   "goals_sent": 17,
+   "goals_reached": 8,
+   "escapes": 8,
+   "felt_events": 4,
+   "hold_s": 5.65,
+   "episode_s": 6.7,
+   "episodes": [
+    [
+     80.73,
+     1.4,
+     [
+      13,
+      5
+     ],
+     false
+    ],
+    [
+     88.7,
+     1.9,
+     [
+      13,
+      5
+     ],
+     true
+    ],
+    [
+     105.18,
+     1.4,
+     [
+      13,
+      9
+     ],
+     false
+    ],
+    [
+     151.28,
+     2.0,
+     [
+      13,
+      9
+     ],
+     true
+    ]
+   ],
+   "returns": 2,
+   "held_on": true,
+   "held_events": 4,
+   "held_false": 0,
+   "marked_returns": 2,
+   "latencies": [
+    1.4,
+    1.9,
+    1.4,
+    2.0
+   ],
+   "goal_holds_found": 4,
+   "climb": false,
+   "climbs": [],
+   "tilt": false,
+   "trips": 0,
+   "climbable": [
+    [
+     19,
+     11
+    ],
+    [
+     21,
+     10
+    ],
+    [
+     24,
+     10
+    ]
+   ],
+   "blocked_other_s": 0.0,
+   "truncated": false,
+   "sim_s": 290.7,
+   "ticks": 355
+  },
+  {
+   "house": "scaled_house",
+   "x": 25.5,
+   "y": 6.5,
+   "heading": 180,
+   "seed": 3,
+   "boards": 6,
+   "low_steps": "{(13, 8): 0.25, (14, 11): inf, (6, 6): 0.25, (21, 3): inf, (9, 2): 0.25, (7, 3): inf}",
+   "outcome": "exhausted",
+   "free_m2": 23.85,
+   "rooms": 5,
+   "goals_sent": 12,
+   "goals_reached": 6,
+   "escapes": 5,
+   "felt_events": 4,
+   "hold_s": 5.1,
+   "episode_s": 6.15,
+   "episodes": [
+    [
+     38.31,
+     0.05,
+     [
+      21,
+      3
+     ],
+     false
+    ],
+    [
+     41.76,
+     1.7,
+     [
+      21,
+      3
+     ],
+     false
+    ],
+    [
+     96.43,
+     1.5,
+     [
+      7,
+      3
+     ],
+     false
+    ],
+    [
+     113.66,
+     1.5,
+     [
+      13,
+      8
+     ],
+     false
+    ],
+    [
+     189.03,
+     1.35,
+     [
+      13,
+      8
+     ],
+     true
+    ],
+    [
+     218.7,
+     0.05,
+     [
+      21,
+      3
+     ],
+     true
+    ]
+   ],
+   "returns": 3,
+   "held_on": true,
+   "held_events": 4,
+   "held_false": 0,
+   "marked_returns": 2,
+   "latencies": [
+    1.7,
+    1.5,
+    1.5,
+    1.35
+   ],
+   "goal_holds_found": 4,
+   "climb": false,
+   "climbs": [],
+   "tilt": false,
+   "trips": 0,
+   "climbable": [
+    [
+     6,
+     6
+    ],
+    [
+     9,
+     2
+    ],
+    [
+     13,
+     8
+    ]
+   ],
+   "blocked_other_s": 0.0,
+   "truncated": false,
+   "sim_s": 221.0,
+   "ticks": 199
+  },
+  {
+   "house": "scaled_house",
+   "x": 14.5,
+   "y": 11.5,
+   "heading": 90,
+   "seed": 4,
+   "boards": 6,
+   "low_steps": "{(7, 6): 0.25, (18, 11): inf, (4, 3): 0.25, (7, 10): inf, (6, 4): 0.25, (8, 3): inf}",
+   "outcome": "exhausted",
+   "free_m2": 23.85,
+   "rooms": 5,
+   "goals_sent": 6,
+   "goals_reached": 3,
+   "escapes": 3,
+   "felt_events": 2,
+   "hold_s": 3.35,
+   "episode_s": 3.9,
+   "episodes": [
+    [
+     6.65,
+     1.85,
+     [
+      18,
+      11
+     ],
+     false
+    ],
+    [
+     118.6,
+     2.05,
+     [
+      7,
+      10
+     ],
+     false
+    ]
+   ],
+   "returns": 0,
+   "held_on": true,
+   "held_events": 2,
+   "held_false": 0,
+   "marked_returns": 0,
+   "latencies": [
+    1.85,
+    2.05
+   ],
+   "goal_holds_found": 2,
+   "climb": false,
+   "climbs": [],
+   "tilt": false,
+   "trips": 0,
+   "climbable": [
+    [
+     4,
+     3
+    ],
+    [
+     6,
+     4
+    ],
+    [
+     7,
+     6
+    ]
+   ],
+   "blocked_other_s": 0.0,
+   "truncated": false,
+   "sim_s": 149.9,
+   "ticks": 225
+  },
+  {
+   "house": "scaled_house",
+   "x": 19.5,
+   "y": 5.5,
+   "heading": 90,
+   "seed": 5,
+   "boards": 6,
+   "low_steps": "{(4, 10): 0.25, (18, 10): inf, (13, 2): 0.25, (8, 4): inf, (22, 3): 0.25, (13, 8): inf}",
+   "outcome": "exhausted",
+   "free_m2": 11.25,
+   "rooms": 1,
+   "goals_sent": 19,
+   "goals_reached": 2,
+   "escapes": 17,
+   "felt_events": 2,
+   "hold_s": 2.75,
+   "episode_s": 3.0,
+   "episodes": [
+    [
+     11.35,
+     1.0,
+     [
+      22,
+      3
+     ],
+     false
+    ],
+    [
+     16.83,
+     0.05,
+     [
+      22,
+      3
+     ],
+     true
+    ],
+    [
+     39.25,
+     1.95,
+     [
+      22,
+      3
+     ],
+     true
+    ]
+   ],
+   "returns": 2,
+   "held_on": true,
+   "held_events": 2,
+   "held_false": 0,
+   "marked_returns": 2,
+   "latencies": [
+    1.0,
+    1.95
+   ],
+   "goal_holds_found": 2,
+   "climb": false,
+   "climbs": [],
+   "tilt": false,
+   "trips": 0,
+   "climbable": [
+    [
+     4,
+     10
+    ],
+    [
+     13,
+     2
+    ],
+    [
+     22,
+     3
+    ]
+   ],
+   "blocked_other_s": 0.0,
+   "truncated": false,
+   "sim_s": 420.9,
+   "ticks": 406
+  },
+  {
+   "house": "scaled_house",
+   "x": 24.5,
+   "y": 10.5,
+   "heading": 0,
+   "seed": 6,
+   "boards": 6,
+   "low_steps": "{(20, 11): 0.25, (5, 3): inf, (9, 6): 0.25, (4, 5): inf, (18, 2): 0.25, (7, 10): inf}",
+   "outcome": "exhausted",
+   "free_m2": 23.85,
+   "rooms": 5,
+   "goals_sent": 7,
+   "goals_reached": 3,
+   "escapes": 4,
+   "felt_events": 3,
+   "hold_s": 4.6,
+   "episode_s": 5.35,
+   "episodes": [
+    [
+     91.13,
+     2.25,
+     [
+      9,
+      6
+     ],
+     false
+    ],
+    [
+     121.75,
+     1.35,
+     [
+      7,
+      10
+     ],
+     false
+    ],
+    [
+     144.83,
+     1.75,
+     [
+      20,
+      11
+     ],
+     false
+    ]
+   ],
+   "returns": 0,
+   "held_on": true,
+   "held_events": 3,
+   "held_false": 0,
+   "marked_returns": 0,
+   "latencies": [
+    2.25,
+    1.35,
+    1.75
+   ],
+   "goal_holds_found": 3,
+   "climb": false,
+   "climbs": [],
+   "tilt": false,
+   "trips": 0,
+   "climbable": [
+    [
+     9,
+     6
+    ],
+    [
+     18,
+     2
+    ],
+    [
+     20,
+     11
+    ]
+   ],
+   "blocked_other_s": 0.0,
+   "truncated": false,
+   "sim_s": 175.8,
+   "ticks": 246
+  },
+  {
+   "house": "scaled_house",
+   "x": 21.5,
+   "y": 7.5,
+   "heading": 90,
+   "seed": 7,
+   "boards": 6,
+   "low_steps": "{(9, 11): 0.25, (3, 4): inf, (14, 8): 0.25, (9, 4): inf, (7, 3): 0.25, (19, 4): inf}",
+   "outcome": "exhausted",
+   "free_m2": 23.85,
+   "rooms": 5,
+   "goals_sent": 10,
+   "goals_reached": 7,
+   "escapes": 3,
+   "felt_events": 2,
+   "hold_s": 2.55,
+   "episode_s": 3.05,
+   "episodes": [
+    [
+     52.38,
+     1.65,
+     [
+      14,
+      8
+     ],
+     false
+    ],
+    [
+     113.15,
+     0.05,
+     [
+      9,
+      4
+     ],
+     false
+    ],
+    [
+     121.0,
+     0.05,
+     [
+      9,
+      4
+     ],
+     false
+    ],
+    [
+     166.46,
+     1.3,
+     [
+      14,
+      8
+     ],
+     true
+    ]
+   ],
+   "returns": 2,
+   "held_on": true,
+   "held_events": 2,
+   "held_false": 0,
+   "marked_returns": 1,
+   "latencies": [
+    1.65,
+    1.3
+   ],
+   "goal_holds_found": 2,
+   "climb": false,
+   "climbs": [],
+   "tilt": false,
+   "trips": 0,
+   "climbable": [
+    [
+     7,
+     3
+    ],
+    [
+     9,
+     11
+    ],
+    [
+     14,
+     8
+    ]
+   ],
+   "blocked_other_s": 0.0,
+   "truncated": false,
+   "sim_s": 197.0,
+   "ticks": 276
+  },
+  {
+   "house": "scaled_house",
+   "x": 22.5,
+   "y": 3.5,
+   "heading": 180,
+   "seed": 8,
+   "boards": 6,
+   "low_steps": "{(9, 10): 0.25, (3, 5): inf, (14, 8): 0.25, (14, 11): inf, (6, 5): 0.25, (24, 10): inf}",
+   "outcome": "exhausted",
+   "free_m2": 23.76,
+   "rooms": 5,
+   "goals_sent": 11,
+   "goals_reached": 4,
+   "escapes": 6,
+   "felt_events": 3,
+   "hold_s": 4.85,
+   "episode_s": 5.6,
+   "episodes": [
+    [
+     117.93,
+     1.9,
+     [
+      9,
+      10
+     ],
+     false
+    ],
+    [
+     123.95,
+     1.85,
+     [
+      9,
+      10
+     ],
+     true
+    ],
+    [
+     154.61,
+     1.85,
+     [
+      14,
+      8
+     ],
+     false
+    ]
+   ],
+   "returns": 1,
+   "held_on": true,
+   "held_events": 3,
+   "held_false": 0,
+   "marked_returns": 1,
+   "latencies": [
+    1.9,
+    1.85,
+    1.85
+   ],
+   "goal_holds_found": 3,
+   "climb": false,
+   "climbs": [],
+   "tilt": false,
+   "trips": 0,
+   "climbable": [
+    [
+     6,
+     5
+    ],
+    [
+     9,
+     10
+    ],
+    [
+     14,
+     8
+    ]
+   ],
+   "blocked_other_s": 0.0,
+   "truncated": false,
+   "sim_s": 270.1,
+   "ticks": 422
+  },
+  {
+   "house": "scaled_house",
+   "x": 19.5,
+   "y": 7.5,
+   "heading": 90,
+   "seed": 9,
+   "boards": 6,
+   "low_steps": "{(6, 4): 0.25, (5, 2): inf, (13, 8): 0.25, (21, 4): inf, (14, 10): 0.25, (4, 4): inf}",
+   "outcome": "exhausted",
+   "free_m2": 23.85,
+   "rooms": 3,
+   "goals_sent": 10,
+   "goals_reached": 4,
+   "escapes": 5,
+   "felt_events": 4,
+   "hold_s": 6.5,
+   "episode_s": 7.5,
+   "episodes": [
+    [
+     26.78,
+     0.05,
+     [
+      21,
+      4
+     ],
+     false
+    ],
+    [
+     27.78,
+     1.7,
+     [
+      21,
+      4
+     ],
+     false
+    ],
+    [
+     49.75,
+     0.05,
+     [
+      14,
+      10
+     ],
+     false
+    ],
+    [
+     57.2,
+     1.9,
+     [
+      14,
+      10
+     ],
+     false
+    ],
+    [
+     65.78,
+     1.8,
+     [
+      13,
+      8
+     ],
+     false
+    ],
+    [
+     91.55,
+     2.0,
+     [
+      6,
+      4
+     ],
+     false
+    ]
+   ],
+   "returns": 2,
+   "held_on": true,
+   "held_events": 4,
+   "held_false": 0,
+   "marked_returns": 0,
+   "latencies": [
+    1.7,
+    1.9,
+    1.8,
+    2.0
+   ],
+   "goal_holds_found": 4,
+   "climb": false,
+   "climbs": [],
+   "tilt": false,
+   "trips": 0,
+   "climbable": [
+    [
+     6,
+     4
+    ],
+    [
+     13,
+     8
+    ],
+    [
+     14,
+     10
+    ]
+   ],
+   "blocked_other_s": 0.0,
+   "truncated": false,
+   "sim_s": 147.9,
+   "ticks": 200
+  },
+  {
+   "house": "scaled_house",
+   "x": 9.5,
+   "y": 4.5,
+   "heading": 0,
+   "seed": 10,
+   "boards": 6,
+   "low_steps": "{(20, 2): 0.25, (13, 4): inf, (20, 5): 0.25, (5, 5): inf, (13, 6): 0.25, (20, 10): inf}",
+   "outcome": "exhausted",
+   "free_m2": 23.85,
+   "rooms": 5,
+   "goals_sent": 10,
+   "goals_reached": 5,
+   "escapes": 5,
+   "felt_events": 6,
+   "hold_s": 8.15,
+   "episode_s": 9.7,
+   "episodes": [
+    [
+     6.9,
+     0.05,
+     [
+      13,
+      4
+     ],
+     false
+    ],
+    [
+     9.3,
+     1.8,
+     [
+      13,
+      6
+     ],
+     false
+    ],
+    [
+     13.13,
+     1.7,
+     [
+      13,
+      6
+     ],
+     true
+    ],
+    [
+     30.85,
+     0.05,
+     [
+      20,
+      5
+     ],
+     false
+    ],
+    [
+     31.85,
+     2.05,
+     [
+      20,
+      5
+     ],
+     false
+    ],
+    [
+     120.17,
+     0.15,
+     [
+      13,
+      6
+     ],
+     true
+    ],
+    [
+     121.12,
+     1.7,
+     [
+      13,
+      6
+     ],
+     true
+    ],
+    [
+     126.46,
+     0.35,
+     [
+      13,
+      6
+     ],
+     true
+    ],
+    [
+     127.86,
+     1.85,
+     [
+      13,
+      6
+     ],
+     true
+    ]
+   ],
+   "returns": 6,
+   "held_on": true,
+   "held_events": 6,
+   "held_false": 0,
+   "marked_returns": 5,
+   "latencies": [
+    1.7,
+    1.7,
+    2.05,
+    1.7,
+    1.85
+   ],
+   "goal_holds_found": 5,
+   "climb": false,
+   "climbs": [],
+   "tilt": false,
+   "trips": 0,
+   "climbable": [
+    [
+     13,
+     6
+    ],
+    [
+     20,
+     2
+    ],
+    [
+     20,
+     5
+    ]
+   ],
+   "blocked_other_s": 0.0,
+   "truncated": false,
+   "sim_s": 158.8,
+   "ticks": 243
+  },
+  {
+   "house": "scaled_house",
+   "x": 7.5,
+   "y": 2.5,
+   "heading": 270,
+   "seed": 11,
+   "boards": 6,
+   "low_steps": "{(18, 4): 0.25, (21, 5): inf, (24, 10): 0.25, (14, 10): inf, (14, 2): 0.25, (7, 11): inf}",
+   "outcome": "exhausted",
+   "free_m2": 23.85,
+   "rooms": 4,
+   "goals_sent": 8,
+   "goals_reached": 5,
+   "escapes": 2,
+   "felt_events": 2,
+   "hold_s": 3.0,
+   "episode_s": 3.5,
+   "episodes": [
+    [
+     47.6,
+     1.7,
+     [
+      18,
+      4
+     ],
+     false
+    ],
+    [
+     63.33,
+     0.05,
+     [
+      14,
+      10
+     ],
+     false
+    ],
+    [
+     78.58,
+     1.75,
+     [
+      14,
+      10
+     ],
+     false
+    ]
+   ],
+   "returns": 1,
+   "held_on": true,
+   "held_events": 2,
+   "held_false": 0,
+   "marked_returns": 0,
+   "latencies": [
+    1.7,
+    1.75
+   ],
+   "goal_holds_found": 2,
+   "climb": false,
+   "climbs": [],
+   "tilt": false,
+   "trips": 0,
+   "climbable": [
+    [
+     14,
+     2
+    ],
+    [
+     18,
+     4
+    ],
+    [
+     24,
+     10
+    ]
+   ],
+   "blocked_other_s": 0.0,
+   "truncated": false,
+   "sim_s": 156.0,
+   "ticks": 237
+  },
+  {
+   "house": "home_first_floor",
+   "x": 8.5,
+   "y": 9.5,
+   "heading": 90,
+   "seed": 0,
+   "boards": 6,
+   "low_steps": "{(28, 8): 0.25, (7, 13): inf, (15, 35): 0.25, (30, 25): inf, (16, 33): 0.25, (36, 28): inf}",
+   "outcome": "out_of_budget",
+   "free_m2": 105.66,
+   "rooms": 11,
+   "goals_sent": 49,
+   "goals_reached": 24,
+   "escapes": 17,
+   "felt_events": 3,
+   "hold_s": 4.25,
+   "episode_s": 5.0,
+   "episodes": [
+    [
+     25.1,
+     1.9,
+     [
+      7,
+      13
+     ],
+     false
+    ],
+    [
+     327.54,
+     1.8,
+     [
+      15,
+      35
+     ],
+     false
+    ],
+    [
+     336.52,
+     1.3,
+     [
+      16,
+      33
+     ],
+     false
+    ]
+   ],
+   "returns": 0,
+   "held_on": true,
+   "held_events": 3,
+   "held_false": 0,
+   "marked_returns": 0,
+   "latencies": [
+    1.9,
+    1.8,
+    1.3
+   ],
+   "goal_holds_found": 3,
+   "climb": false,
+   "climbs": [],
+   "tilt": false,
+   "trips": 0,
+   "climbable": [
+    [
+     15,
+     35
+    ],
+    [
+     16,
+     33
+    ],
+    [
+     28,
+     8
+    ]
+   ],
+   "blocked_other_s": 0.0,
+   "truncated": false,
+   "sim_s": 901.9,
+   "ticks": 829
+  },
+  {
+   "house": "home_first_floor",
+   "x": 30.5,
+   "y": 9.5,
+   "heading": 180,
+   "seed": 1,
+   "boards": 6,
+   "low_steps": "{(33, 23): 0.25, (20, 39): inf, (43, 31): 0.25, (18, 30): inf, (5, 36): 0.25, (40, 11): inf}",
+   "outcome": "out_of_budget",
+   "free_m2": 92.52,
+   "rooms": 8,
+   "goals_sent": 45,
+   "goals_reached": 24,
+   "escapes": 13,
+   "felt_events": 1,
+   "hold_s": 1.15,
+   "episode_s": 1.4,
+   "episodes": [
+    [
+     321.78,
+     1.4,
+     [
+      5,
+      36
+     ],
+     false
+    ]
+   ],
+   "returns": 0,
+   "held_on": true,
+   "held_events": 1,
+   "held_false": 0,
+   "marked_returns": 0,
+   "latencies": [
+    1.4
+   ],
+   "goal_holds_found": 1,
+   "climb": false,
+   "climbs": [],
+   "tilt": false,
+   "trips": 0,
+   "climbable": [
+    [
+     5,
+     36
+    ],
+    [
+     33,
+     23
+    ],
+    [
+     43,
+     31
+    ]
+   ],
+   "blocked_other_s": 0.0,
+   "truncated": false,
+   "sim_s": 901.8,
+   "ticks": 821
+  },
+  {
+   "house": "home_first_floor",
+   "x": 9.5,
+   "y": 35.5,
+   "heading": 270,
+   "seed": 2,
+   "boards": 6,
+   "low_steps": "{(23, 17): 0.25, (45, 38): inf, (28, 7): 0.25, (17, 26): inf, (38, 9): 0.25, (48, 39): inf}",
+   "outcome": "out_of_budget",
+   "free_m2": 110.16,
+   "rooms": 10,
+   "goals_sent": 43,
+   "goals_reached": 20,
+   "escapes": 14,
+   "felt_events": 0,
+   "hold_s": 0,
+   "episode_s": 0,
+   "episodes": [],
+   "returns": 0,
+   "held_on": true,
+   "held_events": 0,
+   "held_false": 0,
+   "marked_returns": 0,
+   "latencies": [],
+   "goal_holds_found": 0,
+   "climb": false,
+   "climbs": [],
+   "tilt": false,
+   "trips": 0,
+   "climbable": [
+    [
+     23,
+     17
+    ],
+    [
+     28,
+     7
+    ],
+    [
+     38,
+     9
+    ]
+   ],
+   "blocked_other_s": 0.0,
+   "truncated": false,
+   "sim_s": 901.2,
+   "ticks": 807
+  },
+  {
+   "house": "home_first_floor",
+   "x": 7.5,
+   "y": 35.5,
+   "heading": 90,
+   "seed": 3,
+   "boards": 6,
+   "low_steps": "{(32, 21): 0.25, (35, 24): inf, (37, 17): 0.25, (19, 21): inf, (28, 26): 0.25, (17, 23): inf}",
+   "outcome": "out_of_budget",
+   "free_m2": 118.44,
+   "rooms": 10,
+   "goals_sent": 47,
+   "goals_reached": 28,
+   "escapes": 11,
+   "felt_events": 1,
+   "hold_s": 1.45,
+   "episode_s": 1.7,
+   "episodes": [
+    [
+     599.12,
+     1.65,
+     [
+      37,
+      17
+     ],
+     false
+    ],
+    [
+     603.03,
+     0.05,
+     [
+      37,
+      17
+     ],
+     true
+    ]
+   ],
+   "returns": 1,
+   "held_on": true,
+   "held_events": 1,
+   "held_false": 0,
+   "marked_returns": 1,
+   "latencies": [
+    1.65
+   ],
+   "goal_holds_found": 1,
+   "climb": false,
+   "climbs": [],
+   "tilt": false,
+   "trips": 0,
+   "climbable": [
+    [
+     28,
+     26
+    ],
+    [
+     32,
+     21
+    ],
+    [
+     37,
+     17
+    ]
+   ],
+   "blocked_other_s": 0.0,
+   "truncated": false,
+   "sim_s": 901.0,
+   "ticks": 833
+  },
+  {
+   "house": "home_first_floor",
+   "x": 52.5,
+   "y": 45.5,
+   "heading": 0,
+   "seed": 4,
+   "boards": 6,
+   "low_steps": "{(16, 21): 0.25, (25, 17): inf, (2, 26): 0.25, (46, 39): inf, (43, 43): 0.25, (29, 13): inf}",
+   "outcome": "out_of_budget",
+   "free_m2": 119.25,
+   "rooms": 11,
+   "goals_sent": 48,
+   "goals_reached": 23,
+   "escapes": 19,
+   "felt_events": 3,
+   "hold_s": 4.5,
+   "episode_s": 5.25,
+   "episodes": [
+    [
+     51.23,
+     2.0,
+     [
+      43,
+      43
+     ],
+     false
+    ],
+    [
+     192.47,
+     1.8,
+     [
+      29,
+      13
+     ],
+     false
+    ],
+    [
+     203.8,
+     1.45,
+     [
+      25,
+      17
+     ],
+     false
+    ]
+   ],
+   "returns": 0,
+   "held_on": true,
+   "held_events": 3,
+   "held_false": 0,
+   "marked_returns": 0,
+   "latencies": [
+    2.0,
+    1.8,
+    1.45
+   ],
+   "goal_holds_found": 3,
+   "climb": false,
+   "climbs": [],
+   "tilt": false,
+   "trips": 0,
+   "climbable": [
+    [
+     2,
+     26
+    ],
+    [
+     16,
+     21
+    ],
+    [
+     43,
+     43
+    ]
+   ],
+   "blocked_other_s": 0.0,
+   "truncated": false,
+   "sim_s": 902.2,
+   "ticks": 823
+  },
+  {
+   "house": "home_first_floor",
+   "x": 39.5,
+   "y": 13.5,
+   "heading": 270,
+   "seed": 5,
+   "boards": 6,
+   "low_steps": "{(9, 31): 0.25, (28, 21): inf, (21, 18): 0.25, (6, 15): inf, (17, 27): 0.25, (35, 19): inf}",
+   "outcome": "out_of_budget",
+   "free_m2": 93.6,
+   "rooms": 7,
+   "goals_sent": 46,
+   "goals_reached": 20,
+   "escapes": 18,
+   "felt_events": 5,
+   "hold_s": 7.9,
+   "episode_s": 9.2,
+   "episodes": [
+    [
+     123.58,
+     2.2,
+     [
+      21,
+      18
+     ],
+     false
+    ],
+    [
+     179.58,
+     1.9,
+     [
+      17,
+      27
+     ],
+     false
+    ],
+    [
+     185.7,
+     1.75,
+     [
+      17,
+      27
+     ],
+     true
+    ],
+    [
+     603.14,
+     1.3,
+     [
+      9,
+      31
+     ],
+     false
+    ],
+    [
+     741.33,
+     2.05,
+     [
+      6,
+      15
+     ],
+     false
+    ]
+   ],
+   "returns": 1,
+   "held_on": true,
+   "held_events": 5,
+   "held_false": 0,
+   "marked_returns": 1,
+   "latencies": [
+    2.2,
+    1.9,
+    1.75,
+    1.3,
+    2.05
+   ],
+   "goal_holds_found": 5,
+   "climb": false,
+   "climbs": [],
+   "tilt": false,
+   "trips": 0,
+   "climbable": [
+    [
+     9,
+     31
+    ],
+    [
+     17,
+     27
+    ],
+    [
+     21,
+     18
+    ]
+   ],
+   "blocked_other_s": 0.0,
+   "truncated": false,
+   "sim_s": 901.4,
+   "ticks": 815
+  },
+  {
+   "house": "home_first_floor",
+   "x": 51.5,
+   "y": 36.5,
+   "heading": 0,
+   "seed": 6,
+   "boards": 6,
+   "low_steps": "{(39, 11): 0.25, (28, 18): inf, (15, 22): 0.25, (22, 5): inf, (25, 11): 0.25, (50, 41): inf}",
+   "outcome": "out_of_budget",
+   "free_m2": 95.22,
+   "rooms": 8,
+   "goals_sent": 49,
+   "goals_reached": 22,
+   "escapes": 17,
+   "felt_events": 2,
+   "hold_s": 3.0,
+   "episode_s": 3.5,
+   "episodes": [
+    [
+     32.28,
+     2.2,
+     [
+      50,
+      41
+     ],
+     false
+    ],
+    [
+     248.16,
+     1.3,
+     [
+      25,
+      11
+     ],
+     false
+    ]
+   ],
+   "returns": 0,
+   "held_on": true,
+   "held_events": 2,
+   "held_false": 0,
+   "marked_returns": 0,
+   "latencies": [
+    2.2,
+    1.3
+   ],
+   "goal_holds_found": 2,
+   "climb": false,
+   "climbs": [],
+   "tilt": false,
+   "trips": 0,
+   "climbable": [
+    [
+     15,
+     22
+    ],
+    [
+     25,
+     11
+    ],
+    [
+     39,
+     11
+    ]
+   ],
+   "blocked_other_s": 0.0,
+   "truncated": false,
+   "sim_s": 901.1,
+   "ticks": 820
+  },
+  {
+   "house": "home_first_floor",
+   "x": 50.5,
+   "y": 35.5,
+   "heading": 90,
+   "seed": 7,
+   "boards": 6,
+   "low_steps": "{(17, 27): 0.25, (51, 44): inf, (31, 23): 0.25, (17, 38): inf, (9, 8): 0.25, (10, 13): inf}",
+   "outcome": "out_of_budget",
+   "free_m2": 94.95,
+   "rooms": 8,
+   "goals_sent": 47,
+   "goals_reached": 19,
+   "escapes": 25,
+   "felt_events": 3,
+   "hold_s": 4.55,
+   "episode_s": 5.4,
+   "episodes": [
+    [
+     16.65,
+     1.85,
+     [
+      51,
+      44
+     ],
+     false
+    ],
+    [
+     541.01,
+     2.25,
+     [
+      9,
+      8
+     ],
+     false
+    ],
+    [
+     661.59,
+     1.3,
+     [
+      10,
+      13
+     ],
+     false
+    ]
+   ],
+   "returns": 0,
+   "held_on": true,
+   "held_events": 3,
+   "held_false": 0,
+   "marked_returns": 0,
+   "latencies": [
+    1.85,
+    2.25,
+    1.3
+   ],
+   "goal_holds_found": 3,
+   "climb": false,
+   "climbs": [],
+   "tilt": false,
+   "trips": 0,
+   "climbable": [
+    [
+     9,
+     8
+    ],
+    [
+     17,
+     27
+    ],
+    [
+     31,
+     23
+    ]
+   ],
+   "blocked_other_s": 0.0,
+   "truncated": false,
+   "sim_s": 901.7,
+   "ticks": 823
+  },
+  {
+   "house": "home_first_floor",
+   "x": 17.5,
+   "y": 3.5,
+   "heading": 0,
+   "seed": 8,
+   "boards": 6,
+   "low_steps": "{(2, 26): 0.25, (26, 23): inf, (45, 45): 0.25, (27, 2): inf, (46, 37): 0.25, (28, 16): inf}",
+   "outcome": "out_of_budget",
+   "free_m2": 99.81,
+   "rooms": 8,
+   "goals_sent": 48,
+   "goals_reached": 28,
+   "escapes": 13,
+   "felt_events": 1,
+   "hold_s": 1.5,
+   "episode_s": 1.75,
+   "episodes": [
+    [
+     45.0,
+     1.75,
+     [
+      27,
+      2
+     ],
+     false
+    ]
+   ],
+   "returns": 0,
+   "held_on": true,
+   "held_events": 1,
+   "held_false": 0,
+   "marked_returns": 0,
+   "latencies": [
+    1.75
+   ],
+   "goal_holds_found": 1,
+   "climb": false,
+   "climbs": [],
+   "tilt": false,
+   "trips": 0,
+   "climbable": [
+    [
+     2,
+     26
+    ],
+    [
+     45,
+     45
+    ],
+    [
+     46,
+     37
+    ]
+   ],
+   "blocked_other_s": 0.0,
+   "truncated": false,
+   "sim_s": 900.5,
+   "ticks": 837
+  },
+  {
+   "house": "home_first_floor",
+   "x": 45.5,
+   "y": 36.5,
+   "heading": 180,
+   "seed": 9,
+   "boards": 6,
+   "low_steps": "{(16, 36): 0.25, (31, 19): inf, (49, 35): 0.25, (44, 10): inf, (17, 18): 0.25, (12, 22): inf}",
+   "outcome": "out_of_budget",
+   "free_m2": 96.48,
+   "rooms": 8,
+   "goals_sent": 43,
+   "goals_reached": 18,
+   "escapes": 15,
+   "felt_events": 2,
+   "hold_s": 2.15,
+   "episode_s": 2.45,
+   "episodes": [
+    [
+     293.63,
+     1.0,
+     [
+      17,
+      18
+     ],
+     false
+    ],
+    [
+     590.8,
+     1.45,
+     [
+      12,
+      22
+     ],
+     false
+    ]
+   ],
+   "returns": 0,
+   "held_on": true,
+   "held_events": 2,
+   "held_false": 0,
+   "marked_returns": 0,
+   "latencies": [
+    1.0,
+    1.45
+   ],
+   "goal_holds_found": 2,
+   "climb": false,
+   "climbs": [],
+   "tilt": false,
+   "trips": 0,
+   "climbable": [
+    [
+     16,
+     36
+    ],
+    [
+     17,
+     18
+    ],
+    [
+     49,
+     35
+    ]
+   ],
+   "blocked_other_s": 0.0,
+   "truncated": false,
+   "sim_s": 901.9,
+   "ticks": 803
+  },
+  {
+   "house": "home_first_floor",
+   "x": 25.5,
+   "y": 17.5,
+   "heading": 0,
+   "seed": 10,
+   "boards": 6,
+   "low_steps": "{(29, 20): 0.25, (26, 25): inf, (21, 19): 0.25, (7, 13): inf, (5, 37): 0.25, (43, 20): inf}",
+   "outcome": "out_of_budget",
+   "free_m2": 100.44,
+   "rooms": 9,
+   "goals_sent": 53,
+   "goals_reached": 26,
+   "escapes": 18,
+   "felt_events": 2,
+   "hold_s": 3.15,
+   "episode_s": 3.65,
+   "episodes": [
+    [
+     180.33,
+     1.8,
+     [
+      43,
+      20
+     ],
+     false
+    ],
+    [
+     253.61,
+     1.8,
+     [
+      43,
+      20
+     ],
+     true
+    ],
+    [
+     774.02,
+     0.05,
+     [
+      5,
+      37
+     ],
+     false
+    ]
+   ],
+   "returns": 1,
+   "held_on": true,
+   "held_events": 2,
+   "held_false": 0,
+   "marked_returns": 1,
+   "latencies": [
+    1.8,
+    1.8
+   ],
+   "goal_holds_found": 2,
+   "climb": false,
+   "climbs": [],
+   "tilt": false,
+   "trips": 0,
+   "climbable": [
+    [
+     5,
+     37
+    ],
+    [
+     21,
+     19
+    ],
+    [
+     29,
+     20
+    ]
+   ],
+   "blocked_other_s": 0.0,
+   "truncated": false,
+   "sim_s": 901.9,
+   "ticks": 842
+  },
+  {
+   "house": "home_first_floor",
+   "x": 26.5,
+   "y": 7.5,
+   "heading": 180,
+   "seed": 11,
+   "boards": 6,
+   "low_steps": "{(9, 30): 0.25, (7, 26): inf, (49, 31): 0.25, (5, 39): inf, (2, 15): 0.25, (7, 37): inf}",
+   "outcome": "out_of_budget",
+   "free_m2": 90.45,
+   "rooms": 7,
+   "goals_sent": 48,
+   "goals_reached": 25,
+   "escapes": 15,
+   "felt_events": 2,
+   "hold_s": 2.95,
+   "episode_s": 3.45,
+   "episodes": [
+    [
+     456.35,
+     1.45,
+     [
+      7,
+      37
+     ],
+     false
+    ],
+    [
+     573.18,
+     1.95,
+     [
+      7,
+      26
+     ],
+     false
+    ],
+    [
+     840.68,
+     0.05,
+     [
+      2,
+      15
+     ],
+     false
+    ]
+   ],
+   "returns": 0,
+   "held_on": true,
+   "held_events": 2,
+   "held_false": 0,
+   "marked_returns": 0,
+   "latencies": [
+    1.45,
+    1.95
+   ],
+   "goal_holds_found": 2,
+   "climb": false,
+   "climbs": [],
+   "tilt": false,
+   "trips": 0,
+   "climbable": [
+    [
+     2,
+     15
+    ],
+    [
+     9,
+     30
+    ],
+    [
+     49,
+     31
+    ]
+   ],
+   "blocked_other_s": 0.0,
+   "truncated": false,
+   "sim_s": 901.4,
+   "ticks": 815
+  }
+ ]
+}
