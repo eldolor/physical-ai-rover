@@ -148,6 +148,15 @@ def test_no_range_sensor_never_ends_found_locally():
     assert outcome != FOUND, "but nothing could measure that it had"
 
 
+def test_a_blind_body_from_a_far_start_does_not_drive_there():
+    """3.279: the other half of the test above, pinned on purpose: a body that
+    moves and has no usable scan refuses FORWARD (3.144), so from the long
+    start it stays away and ends anything but `found`."""
+    outcome, cells = _run(CLEAR_STARTS[0], FrameReportedPipeline(TARGET), robot_wrapper=_NoScan)
+    assert outcome != FOUND
+    assert cells > ARRIVED_CELLS
+
+
 class _FakeRobot:
     def __init__(self, ranges):
         self.ranges = ranges

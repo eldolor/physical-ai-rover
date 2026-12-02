@@ -48,6 +48,12 @@ def client(monkeypatch):
 def test_the_route_answers_409_and_changes_nothing(client, monkeypatch):
     monkeypatch.setattr("sim.maps.procthor.usable", lambda: [])
     before = client.get("/health").json()["sim_map"]
+
+    def _never(*a, **k):
+        raise AssertionError("a refused swap built or loaded a house")
+
+    monkeypatch.setattr(factory.PlainSimHouseSwapper, "build", _never)
+    monkeypatch.setattr(factory.PlainSimHouseSwapper, "load", _never)
     r = client.post("/sim/house/random")
     assert r.status_code == 409, r.text
     assert r.json()["detail"]["reason"] == "no_other_house"
