@@ -138,6 +138,10 @@ class _NoScan:
 
 
 def test_no_range_sensor_never_ends_found_locally():
+    # 3.283: the wrapper must still be the teleop-like body the test names; if
+    # the wheel or verb contract moves, fail here, not as a bare "blocked".
+    body = _NoScan(MockRobot(_build(), render=False))
+    assert not body.get_wheel_state()["usable"] and body.verb_plan("FORWARD") is None
     outcome, cells = _run(CLEAR_STARTS[0], FrameReportedPipeline(TARGET),
                           robot_wrapper=_NoScan)
     assert cells <= ARRIVED_CELLS, "it still gets there"
