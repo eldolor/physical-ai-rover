@@ -1,0 +1,270 @@
+{
+ "exhausted_at": 1796159134.15,
+ "mission_ended_at": 1796159340.587,
+ "return_window_s": 206.4,
+ "no_goal_floor_band": [
+  {
+   "tag": "floor_band",
+   "start_after_exhausted_s": 11.98,
+   "inside_return": true,
+   "length_s": 43.46,
+   "n": 862,
+   "reading_cm": [
+    10.0,
+    12.0
+   ],
+   "veto_replay_fires_at": [
+    61,
+    3.0
+   ]
+  },
+  {
+   "tag": "floor_band",
+   "start_after_exhausted_s": 64.53,
+   "inside_return": true,
+   "length_s": 30.05,
+   "n": 601,
+   "reading_cm": [
+    10.0,
+    12.0
+   ],
+   "veto_replay_fires_at": [
+    61,
+    3.0
+   ]
+  },
+  {
+   "tag": "floor_band",
+   "start_after_exhausted_s": 101.12,
+   "inside_return": true,
+   "length_s": 9.31,
+   "n": 188,
+   "reading_cm": [
+    10.1,
+    11.6
+   ],
+   "veto_replay_fires_at": [
+    62,
+    3.02
+   ]
+  },
+  {
+   "tag": "floor_band",
+   "start_after_exhausted_s": 114.74,
+   "inside_return": true,
+   "length_s": 30.05,
+   "n": 601,
+   "reading_cm": [
+    10.0,
+    12.1
+   ],
+   "veto_replay_fires_at": [
+    61,
+    3.01
+   ]
+  },
+  {
+   "tag": "floor_band",
+   "start_after_exhausted_s": 149.88,
+   "inside_return": true,
+   "length_s": 40.9,
+   "n": 813,
+   "reading_cm": [
+    10.0,
+    12.0
+   ],
+   "veto_replay_fires_at": [
+    62,
+    3.04
+   ]
+  },
+  {
+   "tag": "floor_band",
+   "start_after_exhausted_s": 201.33,
+   "inside_return": true,
+   "length_s": 5.2,
+   "n": 105,
+   "reading_cm": [
+    10.0,
+    11.6
+   ],
+   "veto_replay_fires_at": [
+    61,
+    3.0
+   ]
+  }
+ ],
+ "no_goal_other": [
+  {
+   "tag": "scan_footprint",
+   "start_after_exhausted_s": -443.37,
+   "inside_return": false,
+   "length_s": 0.66,
+   "n": 14,
+   "reading_cm": [
+    20.0,
+    20.0
+   ],
+   "veto_replay_fires_at": null
+  },
+  {
+   "tag": "scan_footprint",
+   "start_after_exhausted_s": -436.37,
+   "inside_return": false,
+   "length_s": 0.71,
+   "n": 15,
+   "reading_cm": null,
+   "veto_replay_fires_at": null
+  },
+  {
+   "tag": "scan_footprint",
+   "start_after_exhausted_s": -331.14,
+   "inside_return": false,
+   "length_s": 0.68,
+   "n": 15,
+   "reading_cm": [
+    20.0,
+    20.0
+   ],
+   "veto_replay_fires_at": null
+  },
+  {
+   "tag": "scan_footprint",
+   "start_after_exhausted_s": -324.2,
+   "inside_return": false,
+   "length_s": 0.7,
+   "n": 15,
+   "reading_cm": null,
+   "veto_replay_fires_at": null
+  },
+  {
+   "tag": "scan_footprint",
+   "start_after_exhausted_s": -209.36,
+   "inside_return": false,
+   "length_s": 0.7,
+   "n": 15,
+   "reading_cm": [
+    20.0,
+    20.0
+   ],
+   "veto_replay_fires_at": null
+  },
+  {
+   "tag": "scan_footprint",
+   "start_after_exhausted_s": -202.27,
+   "inside_return": false,
+   "length_s": 0.66,
+   "n": 14,
+   "reading_cm": null,
+   "veto_replay_fires_at": null
+  },
+  {
+   "tag": "scan_footprint",
+   "start_after_exhausted_s": -123.42,
+   "inside_return": false,
+   "length_s": 0.65,
+   "n": 14,
+   "reading_cm": [
+    20.0,
+    20.0
+   ],
+   "veto_replay_fires_at": null
+  },
+  {
+   "tag": "scan_footprint",
+   "start_after_exhausted_s": -116.37,
+   "inside_return": false,
+   "length_s": 0.65,
+   "n": 14,
+   "reading_cm": null,
+   "veto_replay_fires_at": null
+  },
+  {
+   "tag": "scan_footprint",
+   "start_after_exhausted_s": -13.85,
+   "inside_return": false,
+   "length_s": 0.73,
+   "n": 16,
+   "reading_cm": [
+    20.0,
+    20.0
+   ],
+   "veto_replay_fires_at": null
+  },
+  {
+   "tag": "scan_footprint",
+   "start_after_exhausted_s": -6.82,
+   "inside_return": false,
+   "length_s": 0.65,
+   "n": 14,
+   "reading_cm": null,
+   "veto_replay_fires_at": null
+  },
+  {
+   "tag": "scan_footprint",
+   "start_after_exhausted_s": 112.28,
+   "inside_return": true,
+   "length_s": 0.65,
+   "n": 14,
+   "reading_cm": [
+    20.0,
+    20.0
+   ],
+   "veto_replay_fires_at": null
+  },
+  {
+   "tag": "scan_footprint",
+   "start_after_exhausted_s": 190.83,
+   "inside_return": true,
+   "length_s": 9.9,
+   "n": 199,
+   "reading_cm": [
+    19.8,
+    19.8
+   ],
+   "veto_replay_fires_at": [
+    61,
+    3.0
+   ]
+  }
+ ],
+ "return_events_after_exhausted": [
+  [
+   8.08,
+   "refused (preempted) for ros: brain is driving -- one autonomous driver at a time, so ros was refused until it lapses"
+  ],
+  [
+   55.34,
+   "Blocked REVERSE: rear clearance=12.4cm < min=20cm (scan_footprint)"
+  ],
+  [
+   63.14,
+   "refused (preempted) for ros: brain is driving -- one autonomous driver at a time, so ros was refused until it lapses"
+  ],
+  [
+   91.69,
+   "keepout: marked (0.99, 1.79) r 0.15 m after 3 s of refused forward moves; robot at (0.75, 1.96) heading 55; 1 live"
+  ],
+  [
+   110.41,
+   "refused (preempted) for brain: a nav2 goal is active -- one autonomous driver at a time, so brain was refused until it ends or is cancelled"
+  ],
+  [
+   113.32,
+   "refused (preempted) for ros: brain is driving -- one autonomous driver at a time, so ros was refused until it lapses"
+  ],
+  [
+   160.4,
+   "Blocked REVERSE: rear clearance=19.8cm < min=20cm (scan_footprint)"
+  ],
+  [
+   206.44,
+   "return: REVERSE refused: Blocked REVERSE: rear clearance=19.8cm < min=20cm (scan_footprint)"
+  ]
+ ],
+ "reproduction": {
+  "goal_held_s_before_cancel": 45.0,
+  "STUCK_S": 45.0,
+  "VETO_STALL_S": 3.0
+ }
+}
