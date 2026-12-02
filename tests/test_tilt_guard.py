@@ -20,8 +20,8 @@ from robot.attitude import AttitudeEstimator, body_reading, raw_from_body
 from robot.hardware_robot import HardwareRobot
 from robot.interface import RobotInterface, unusable_attitude
 from robot.safety import SafetyController, SafetyViolation
-from robot.tilt_guard import BACKING, BACKOFF_M, BACKOFF_M_S, BRAKE_ALLOW_MAX_M, BRAKE_HOLD_S, \
-    BRAKE_TRAVEL_M, HOLDING, OFF, TRIP_DROP_M, WATCHING, \
+from robot.tilt_guard import BACKING, BACKOFF_M, BACKOFF_M_S, BRAKE_ALLOW_M_PER_M_S, \
+    BRAKE_ALLOW_MAX_M, BRAKE_HOLD_S, BRAKE_TRAVEL_M, HOLDING, OFF, TRIP_DROP_M, WATCHING, \
     TiltGuard, dips
 from sim.chassis_tilt import BodyParams, ChassisTilt, Terrain, add_bump
 from sim.fake_esp32 import FakeEsp32
@@ -282,6 +282,58 @@ def test_the_allowance_ends_after_its_time_and_its_travel():
     b, g = _guard()                                          # a slowdown that drives on
     assert _drive_then(b, g, 0.3, 0.1, 1, "front", 0.0075,
                        travel_m=BRAKE_TRAVEL_M + 0.005) == BACKING
+
+
+def test_a_jittering_command_earns_no_allowance():
+    # Review (3.276): nav2's twists wobble; a wobble is not a brake.
+    b, g = _guard()
+    for i in range(40):
+        b.v = 0.30 if i % 2 else 0.27
+        g.update(1)
+        b.t += 0.05
+        b.pos += b.v * 0.05
+    assert g.front_allow == 0.0 and g.rear_allow == 0.0
+
+
+def test_a_brake_after_a_slowdown_is_judged_on_the_recent_drop():
+    # Review (3.276): 0.3 -> 0.2 m/s held 10 cm, then a clamp stops it.
+    b, g = _guard()
+    _drive_then(b, g, 0.3, 0.2, 1, "front", 0.0)
+    for _ in range(10):
+        g.update(1)
+        b.t += 0.05
+        b.pos += 0.01
+    b.v = 0.0
+    b.t += 0.05
+    b.att["pitch_deg"] = _dip_deg(0.0075)
+    assert g.update(1) == WATCHING
+    assert g.front_allow == pytest.approx(BRAKE_ALLOW_M_PER_M_S * 0.2)
+
+
+def test_coasting_to_a_halt_does_not_use_the_travel_but_a_pivot_does():
+    b, g = _guard()
+    _drive_then(b, g, 0.3, 0.0, 1, "front", 0.0)
+    b.pos += 0.06                              # the chassis rolls on under a zero command
+    g.observe()
+    b.t += 0.05
+    assert g.front_allow > 0
+    b.v = 0.0
+    g.observe()
+    pivot = Body.get_wheel_state
+
+    def turning(self=b):                       # a pivot: the wheels turn opposite ways
+        w = pivot(self)
+        w["left"] = dict(w["left"], velocity_rad_s=-2.5, position_rad=-self.pos / 0.04)
+        w["right"] = dict(w["right"], velocity_rad_s=2.5)
+        return w
+    b.get_wheel_state = turning
+    g.update(0)
+    b.pos += BRAKE_TRAVEL_M + 0.005
+    b.t += 0.05
+    g.update(0)
+    b.att["pitch_deg"] = _dip_deg(0.0075)
+    b.t += 0.05
+    assert g.update(0) == BACKING
 
 
 def test_no_wheels_no_allowance():

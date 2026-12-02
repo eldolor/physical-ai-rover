@@ -97,7 +97,7 @@ def flat(args):
                 guard.observe()
             else:
                 guard.update(1 if fwd > 0 else (-1 if fwd < 0 else 0))
-                guard.limit(fwd, (rr - rl))
+                guard.limit(fwd, (rr - rl) / robot.get_wheel_state()["track_width_m"])
             peak_f, peak_r = max(peak_f, guard.front_drop), max(peak_r, guard.rear_drop)
             if guard.trips and trip is None:
                 trip = dict(guard.last_trip, t=round(t, 2))
@@ -214,7 +214,8 @@ def main(out, before):
         d[k]["trips"] += x["tripped"]
     summ["C4"] = dict(d)
     summ["C4_total"] = {"runs": len(e), "falls": sum(x["fell"] for x in e)}
-    json.dump({"summary": summ, "flat": f, "reported": r, "edge": e}, open(out, "w"), indent=1)
+    with open(out, "w") as fh:
+        json.dump({"summary": summ, "flat": f, "reported": r, "edge": e}, fh, indent=1)
     print(json.dumps({k: summ[k] for k in ("C2_total", "C2_reported_total", "C4_total")}, indent=1))
 
 

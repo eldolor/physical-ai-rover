@@ -39,10 +39,10 @@ floors that read 0.6-0.9 cm. So for `BRAKE_HOLD_S` after the applied wheel
 command changes, the end that change dips (a drop in the signed forward
 speed: the front; a rise: the rear) may dip further before it trips, in
 proportion to the change (`BRAKE_ALLOW_M_PER_M_S`, at most
-`BRAKE_ALLOW_MAX_M`), and only for `BRAKE_TRAVEL_M` of travel since: a
-slowdown that keeps driving gets it for a few centimetres. An end with no
-speed change in the window, as at a real edge met at a steady speed, trips
-exactly as before.
+`BRAKE_ALLOW_MAX_M`), and only for `BRAKE_TRAVEL_M` driven since: a
+slowdown or a resume that keeps driving gets it for a few centimetres. An
+end with no speed change of `BRAKE_MIN_CHANGE_M_S` or more in the window,
+as at a real edge met at a steady speed, trips exactly as before.
 
 **Unusable** (M3). A body with no IMU: the guard is off and says `no_imu`.
 An IMU that has reported and stops: straight moves are refused
@@ -83,11 +83,15 @@ TRIP_DROP_M = 0.006
 # m/s the applied command changed in the dipping sense within BRAKE_HOLD_S
 # (the sim's braking dip: ~3 cm per m/s, back at the noise floor by 0.5 s),
 # at most BRAKE_ALLOW_MAX_M (so never above 1.5 cm), and only while the
-# wheels have travelled at most BRAKE_TRAVEL_M since the change.
+# wheels have been DRIVEN at most BRAKE_TRAVEL_M since the change (either
+# wheel's travel, so a pivot counts; ticks under a zero command do not, so
+# coasting to a halt does not use it up). A change under BRAKE_MIN_CHANGE_M_S
+# is a command's jitter, not a brake: no allowance.
 BRAKE_HOLD_S = 1.0
 BRAKE_ALLOW_M_PER_M_S = 0.03
 BRAKE_ALLOW_MAX_M = 0.009
 BRAKE_TRAVEL_M = 0.04
+BRAKE_MIN_CHANGE_M_S = 0.05
 # The level baseline.
 BASELINE_TAU_S = 5.0
 BASELINE_FOLLOW_DEG = 1.0      # updated only within this of it...
@@ -139,7 +143,9 @@ class TiltGuard:
         self._trip_travel: Optional[float] = None
         self._trip_at = 0.0
         self._backed_m = 0.0
-        self._speeds: deque = deque()      # 3.276: (t, applied forward m/s, travel m)
+        self._speeds: deque = deque()      # 3.276: (t, applied forward m/s, driven m)
+        self._last_wheels = None           # (t, left rad, right rad, commanded?, radius)
+        self._driven_m = 0.0
         self.front_allow = 0.0
         self.rear_allow = 0.0
 
@@ -154,45 +160,56 @@ class TiltGuard:
             return None
         return (w["left"]["position_rad"] + w["right"]["position_rad"]) / 2.0 * w["wheel_radius_m"]
 
-    def _wheels(self) -> tuple:
-        """(applied forward speed m/s, measured travel m), or (None, None)."""
+    def _wheels(self) -> Optional[tuple]:
+        """(applied left, right rad/s; measured left, right rad; radius m),
+        or None."""
         try:
             w = self.robot.get_wheel_state()
         except Exception:  # noqa: BLE001 -- no wheels to measure
-            return None, None
+            return None
         if not w.get("usable"):
-            return None, None
+            return None
         try:
-            r = float(w["wheel_radius_m"])
-            v = (float(w["left"]["velocity_rad_s"]) + float(w["right"]["velocity_rad_s"])) / 2.0 * r
-            travel = (float(w["left"]["position_rad"]) + float(w["right"]["position_rad"])) / 2.0 * r
+            out = (float(w["left"]["velocity_rad_s"]), float(w["right"]["velocity_rad_s"]),
+                   float(w["left"]["position_rad"]), float(w["right"]["position_rad"]),
+                   float(w["wheel_radius_m"]))
         except (KeyError, TypeError, ValueError):
-            return None, None
-        if not (math.isfinite(v) and math.isfinite(travel)):
-            return None, None
-        return v, travel
+            return None
+        return out if all(math.isfinite(x) for x in out) else None
 
-    def _allowances(self, now: float, v: Optional[float], travel: Optional[float]) -> tuple:
+    def _allowances(self, now: float, wheels: Optional[tuple]) -> tuple:
         """3.276: (front, rear) braking allowance, metres. Caller holds
-        `_lock`. No wheels: none."""
-        if v is None:
+        `_lock`. No wheels: none, and the history is dropped."""
+        if wheels is None:
             self._speeds.clear()
+            self._last_wheels = None
             return 0.0, 0.0
-        self._speeds.append((now, v, travel))
+        wl, wr, pl, pr, r = wheels
+        last = self._last_wheels
+        if last is not None and now < last[0]:
+            # A read from another thread that lost the race for the lock:
+            # out of order, so not recorded (a later read follows).
+            return self.front_allow, self.rear_allow
+        if last is not None and last[3]:
+            # Driven since the last read (under a non-zero command): either
+            # wheel's travel, so a pivot counts.
+            self._driven_m += max(abs(pl - last[1]), abs(pr - last[2])) * r
+        self._last_wheels = (now, pl, pr, wl != 0 or wr != 0, r)
+        v = (wl + wr) / 2.0 * r
+        self._speeds.append((now, v, self._driven_m))
         while self._speeds and now - self._speeds[0][0] > BRAKE_HOLD_S:
             self._speeds.popleft()
-        hi = lo = None
-        for s in self._speeds:                  # the LATEST sample at the extreme
-            if hi is None or s[1] >= hi[1]:
-                hi = s
-            if lo is None or s[1] <= lo[1]:
-                lo = s
+        drop = rise = 0.0
+        for _t, vs, driven in self._speeds:     # within the travel since each sample
+            if self._driven_m - driven <= BRAKE_TRAVEL_M:
+                drop = max(drop, vs - v)
+                rise = max(rise, v - vs)
 
-        def allow(change: float, since) -> float:
-            if change <= 0 or abs(travel - since[2]) > BRAKE_TRAVEL_M:
+        def allow(change: float) -> float:
+            if change < BRAKE_MIN_CHANGE_M_S:
                 return 0.0
             return min(BRAKE_ALLOW_MAX_M, BRAKE_ALLOW_M_PER_M_S * change)
-        return allow(hi[1] - v, hi), allow(v - lo[1], lo)
+        return allow(drop), allow(rise)
 
     def observe(self) -> str:
         """Read the attitude and move the baseline, never tripping: the
@@ -208,10 +225,10 @@ class TiltGuard:
             att = self.robot.get_attitude()
         except Exception:  # noqa: BLE001 -- a body that cannot say has none
             att = {"usable": False}
-        v, travel = self._wheels()
+        wheels = self._wheels()
         now = self._clock()
         with self._lock:
-            self.front_allow, self.rear_allow = self._allowances(now, v, travel)
+            self.front_allow, self.rear_allow = self._allowances(now, wheels)
             if not att.get("usable"):
                 return self.state
             self._last_usable_at = now
