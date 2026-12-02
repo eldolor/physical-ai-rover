@@ -35,7 +35,7 @@ newest dated standing order (a handoff or a standing file); CLAUDE.md and
 PARALLEL-SESSIONS.md; this file. Briefs may narrow a rule for a worker
 (section 3's "push only on my word" narrows rule 10), never widen one.
 
-**More than one orchestrator may run** (since 2026-11-30: a cloud
+**More than one orchestrator may run** (as of 2026-12-02: a cloud
 orchestrator for `PLAN-ros-alignment.md`, a body-agnostic one for
 `PLAN-body-agnostic.md`'s Y steps, a desktop one for the home machines).
 The user's 2026-11-25 rule still holds within a scope: one orchestrator per
@@ -46,6 +46,15 @@ your scope: the Y steps also live in `docs/plans/ros-alignment/` (3.266
 on), so the board shows both; take only your scope's steps. The weekly
 quota is shared: count the other orchestrators' workers when pacing
 (section 2).
+
+**The desktop orchestrator** runs this skill for the home machines. It
+takes requests from `DESKTOP-QUEUE.md` (the cloud orchestrator owns that file; the
+desktop only appends the one-line answers the cloud asks for), starts a fresh desktop session for each,
+deletes the remote branches the cloud asks it to delete (after rule 11's
+checks), and reports to the cloud orchestrator by `send_message`. Its queue
+watcher (`HANDOFF-2026-11-30-desktop-orchestrator.md`, "The queue") is an
+event source, not a timed check, so section 4's "idle between events"
+allows it.
 
 ## Standing decisions (the user)
 
@@ -150,7 +159,10 @@ hours), with `status` and `isUsingOverage`.
   * At **85% of the week used**, start no new worker (15% stays in
     reserve for the user's own sessions), even under a count order; say so
     in a question to the user.
-  * Use a reading the user gives. Do not ask for one (2026-11-28).
+  * Use the latest reading the user gives (in the conversation or a
+    handoff). Do not ask for one (2026-11-28). With no reading, the 85%
+    rule can't be checked: a window reading `allowed_warning`, or any
+    overage, counts as close to it, so refill no slot and tell the user.
   * Never spend more than 2 days' pace in one day.
   * The locks cap the count: one timing job per desktop (the exclusive
     lock), one job per board.
@@ -266,10 +278,11 @@ INTO it is refused, from cloud and desktop workers alike
      branch, never make a second one).
    * **On the desktop:** the section's worktree `.claude/worktrees/plan-3.N`
      (`git worktree list`).
-   * The brief **names the branch and authorises pushing it** (the cloud
-     harness assigns a `claude/...` branch and pushes nowhere else without
-     permission; the user's delegation covers this). If a push is refused
-     anyway, the worker pushes the assigned branch and reports its name.
+   * The brief **names the branch and authorises pushing it and, on your
+     word, `dev`** (the cloud harness assigns a `claude/...` branch and
+     pushes nowhere else without permission; the brief carries it, under
+     the user's delegation of 2026-11-21). If a push is refused anyway,
+     the worker pushes the assigned branch and reports its name.
    * Then `eval "$(python tools/plan_section.py env)"` for its own ports,
      ROS domain, container and image tag.
 3. **The rules it must keep** (point at them, do not retype): CLAUDE.md
@@ -279,9 +292,11 @@ INTO it is refused, from cloud and desktop workers alike
    (CLAUDE.md 3b, ARCHITECTURE status) is not edited on a branch; one
    question per pop-up with its recommendation first, and a question it
    cannot get answered comes to the orchestrator.
-4. **Its estimate, first:** before any code, it sends the orchestrator one
-   line with its estimate (hours) and its bars. The ledger records it; the
-   overrun rule (section 4) is measured against it.
+4. **The estimate:** the brief gives your estimate in hours (the ledger
+   records it; section 4's overrun rule is measured against it). The worker
+   writes its own in the section file with its bars, and messages you only
+   if it is more than twice yours: every message wakes you and re-reads
+   your whole conversation.
 5. **Done means:**
    * the criteria met or recorded as failed in the section file;
    * the ENGINEERING spec changed in the same commit as its code;
@@ -326,9 +341,9 @@ INTO it is refused, from cloud and desktop workers alike
 * **Approve:** send the worker "push to dev" (section 3 item 6). Sequence
   workers whose branches build on each other; tell the next one when its
   base lands. After it reports the dev sha:
-  * move the section's line from CLAUDE.md 3b to
-    `docs/guides/MERGED-STATE.md` if the section is finished (rule 3; a
-    docs-only push of your own);
+  * if the section is finished, move its line from CLAUDE.md 3b to
+    `docs/guides/MERGED-STATE.md` (rule 3; "whoever merges" means you, in a
+    docs-only push of your own, so two workers never race on CLAUDE.md);
   * if the change touched `web-twin/`, deploy the twin and check parity
     (CLAUDE.md 6);
   * if the worker's branch delete was refused (the cloud proxy refuses
@@ -357,8 +372,9 @@ INTO it is refused, from cloud and desktop workers alike
 
 When the day's pace is spent or nothing claimable is left:
 
-1. Let running workers finish; start nothing new (under a count order,
-   only when the 85% reserve or a window's limit stops you).
+1. Let running workers finish and start nothing new. Under a standing
+   count order the day has no budget of its own: this happens only when
+   the reserve or a window's limit stops you, or nothing is claimable.
 2. Release any claim this session itself holds whose work is on `dev` or
    abandoned; name any a worker still holds.
 3. Report to the user, short:
