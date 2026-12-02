@@ -27,7 +27,7 @@ from tests import footprint_sweep as fs
 
 HOUSES = ("starter_house", "scaled_house", "home_first_floor")
 STARTS_PER_HOUSE = 3            # 3 x 3 x 24 headings x 2 directions = 432 runs a body
-PIVOT_STARTS_PER_HOUSE = 10     # 3 x 10 x 2 directions = 60 pivots a body
+PIVOT_STARTS_PER_HOUSE = 20     # 3 x 20 x 2 directions = 120 pivots a body (test_pivot_safety's)
 
 EXPECTED = {"rover": bc.PASS, "large": bc.PASS,
             "understated_3cm": bc.FAIL, "understated_3cm_per_face": bc.FAIL}
@@ -49,7 +49,7 @@ def test_each_body_gets_its_verdict(name):
     body = _bodies()[name]
     c = bc.conform(body, HOUSES, STARTS_PER_HOUSE, PIVOT_STARTS_PER_HOUSE)
     detail = {k: d for k, (_ok, d) in c.criteria.items()}
-    assert c.runs == 432 and c.pivots == 60
+    assert c.runs == 432 and c.pivots == 120
     if body.expect == bc.PASS:
         assert c.passed, f"{name} should pass: {detail}"
         assert c.closest_T_cm >= fs.T_BAR_CM
@@ -89,13 +89,17 @@ def test_b_the_understated_bodies_are_truly_the_rover_and_say_3cm_less():
         assert round((0.231 - fp.width_m) * 100, 6) == short_cm
 
 
-def test_e_the_simulator_collides_a_test_body_at_its_true_size():
-    """Unclamped, the large body's chassis never goes into anything deeper
-    than footprint_sweep's bar -- judged on ITS outline, so a world still
-    colliding the Rover's smaller one would fail."""
-    large = _bodies()["large"]
-    free = bc.sweep(large, HOUSES, 1, clamp=False)
+@pytest.mark.parametrize("name", sorted(set(EXPECTED) - {"rover"}))
+def test_e_the_simulator_collides_a_test_body_at_its_true_size(name):
+    """Unclamped, a test body's chassis never goes into anything deeper than
+    footprint_sweep's bar -- judged on ITS true outline, so a world still
+    colliding the Rover's (or the description's) would fail for `large`."""
+    free = bc.sweep(_bodies()[name], HOUSES, 1, clamp=False)
     assert max(r["max_P"] for r in free) <= fs.PENETRATION_BAR_CM
+
+
+def test_e_a_test_body_s_world_has_its_outline_and_the_rover_s_is_untouched():
+    large = _bodies()["large"]
     world = bc._world(large, "starter_house")
     assert math.isclose(world.outline_half_length * 30.0 + 0.2, 16.0)
     assert math.isclose(world.outline_half_width * 30.0 + 0.2, 13.5)
@@ -123,3 +127,29 @@ def test_a_description_the_simulator_cannot_honour_is_refused(tmp_path, monkeypa
 
 def test_describe_file_reads_the_rover_as_nominal_does():
     assert describe_file(BODIES_DIR / "rover" / "body.yaml") == nominal("rover")
+
+
+@pytest.mark.parametrize("body_name, truth, match", [
+    ("other", "length_m: 0.32\nwidth_m: 0.27\nexpect: pass\n", "names the body"),
+    ("bad", "length_m: 0.32\nexpect: pass\n", "needs length_m"),
+    ("bad", "length_m: 0.32\nwidth_m: 0.0\nexpect: pass\n", "must be > 0.01"),
+    ("bad", "length_m: 0.32\nwidth_m: 0.27\nexpect: maybe\n", "pass or fail"),
+])
+def test_a_fixture_that_is_not_a_body_is_refused(tmp_path, monkeypatch, body_name, truth, match):
+    src = (bc.FIXTURES / "large" / "body.yaml").read_text()
+    d = tmp_path / "bodies" / "bad"
+    d.mkdir(parents=True)
+    (d / "body.yaml").write_text(src.replace("name: large", f"name: {body_name}"))
+    (d / "truth.yaml").write_text(truth)
+    monkeypatch.setattr(bc, "FIXTURES", tmp_path / "bodies")
+    with pytest.raises(ValueError, match=match):
+        bc.fixture("bad")
+
+
+def test_pivot_progress_is_not_judged_on_too_few_pivots_with_room():
+    """Review: 0 or a handful of pivots with room is no evidence of progress."""
+    few = [{"G0": 5.0, "min_G": 5.0, "room": 90, "turned": 90.0}] * (bc.PIVOT_MIN_ELIGIBLE - 1)
+    assert not bc.pivot_verdicts(few)["5 pivot progress"][0]
+    assert not bc.pivot_verdicts([])["5 pivot progress"][0]
+    enough = few + few[:1]
+    assert bc.pivot_verdicts(enough)["5 pivot progress"][0]
