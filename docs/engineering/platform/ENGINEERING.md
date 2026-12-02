@@ -42,12 +42,12 @@ specified by the motor-board domain (docs/engineering/motor-board/ENGINEERING.md
 | Item | Part | Status | Source of record |
 |---|---|---|---|
 | Compute | NVIDIA Jetson Orin Nano Super Developer Kit, 945-13766-0000-000, $399 (Amazon, ordered 2026-09-27) | [in hand] since 2026-09-30; opened 2026-10-02, KEPT 2026-10-05 (the return window no longer applies). JetPack 6.2.1 (L4T R36.4.4, UEFI 36.4.4), at 15 W | `JETSON-BOM.md` section 1, `CLAUDE.md` section 3b |
-| Chassis kit | Waveshare UGV Rover PT Jetson Orin ROS2 Kit Acce, SKU 29227, ~$730 delivered (Amazon) | [in hand] ordered 2026-09-30 (expected Oct 19 - Nov 11 when ordered), in hand (the user, 2026-11-21), 30-day return. Bought on Amazon rather than from Waveshare direct, whose returns were reported as 15 days, shipped to China [U] (`JETSON-BOM.md` 9.7, a search not re-checked): too short for the on-arrival checks | `JETSON-BOM.md` 9.1, 9.7 |
-| Motor board | Waveshare "ROS Driver for Robots" (ESP32, closed loop), firmware `ugv_base_ros` | [in hand]; seen on the bench (3.140, 2026-11-09): on `/dev/ttyTHS1` at 115200 it sends the `T:1001` feed (119 frames in 6 s; 1,192 in 60 s, every stock field present, p50 period 49.98 ms). Its UART receive does not act on what the Jetson sends (no reply to `T:602` or `T:900`; the ESP32 does obey over Wi-Fi), and it reads `mainType` 3, not 2. L0.5 is not met and no wheel has been driven | `JETSON-BOM.md` 9.3, motor-board domain, 3.140 status notes |
-| Lidar | D500 (LDROBOT STL-19P), 360 degrees, 12 m, 10 Hz | [in hand]; seen on the bench (3.140, 2026-11-08 to 11-10): `/dev/ttyACM0` (CH343 `1a86:55d3`, through the driver board's USB hub) at 230400 baud, 12,483 packets in 30 s with 0 CRC failures at 9.903 Hz. L0.6 is part met: the wall row is not measured and the mounting yaw is not confirmed | `PLAN-ros-alignment.md` 3.21, 3.140 |
-| Depth camera | Luxonis OAK-D Lite (passive stereo) | [in hand]; it enumerates on USB (`03e7:2485`) but is not a V4L device, so the camera check could not judge it; no depth frame has been read (3.140 L0.8, 2026-11-09) | 3.21, 3.26, 3.140 |
-| Pan-tilt camera | the kit's pan-tilt module | [in hand], not yet checked: no pan-tilt command has been sent (3.140, 2026-11-10). A USB camera on `/dev/video0` passed L0.8's stale-frame check (6,154 reads, 0 stale, age p90 45.28 ms); the notes do not say it is the pan-tilt module's | 3.26, 3.140 |
-| IMU | ICM-20948 on the motor board | [in hand], not yet checked: no 3.140 note reads the IMU | 3.21, 3.26, 3.140 |
+| Chassis kit | Waveshare UGV Rover PT Jetson Orin ROS2 Kit Acce, SKU 29227, ~$730 delivered (Amazon) | [in hand] ordered 2026-09-30 (expected Oct 19 - Nov 11 when ordered), in hand (the user, 2026-11-21), 30-day return (closes 2026-12-08; this unit's board is to be replaced, below). Bought on Amazon rather than from Waveshare direct, whose returns were reported as 15 days, shipped to China [U] (`JETSON-BOM.md` 9.7, a search not re-checked): too short for the on-arrival checks | `JETSON-BOM.md` 9.1, 9.7 |
+| Motor board | Waveshare "ROS Driver for Robots" (ESP32, closed loop), firmware `ugv_base_ros` | [in hand]; seen on the bench (3.140, 2026-11-09): on `/dev/ttyTHS1` at 115200 it sends the `T:1001` feed (119 frames in 6 s; 1,192 in 60 s, every stock field present, p50 period 49.98 ms). Its UART receive acts on nothing the Jetson sends, on either route: no reply to `T:602` or `T:900` over `ttyTHS1` or the USB-C port, and a byte test (3.140, 2026-11-24) ruled the board's RX defective; the ESP32 does obey over Wi-Fi, so commands go that way (3.217, `ROBOT_COMMAND_URL`) and the same kit is to replace this unit by 2026-12-08. It read `mainType` 3 ("UGV Beast Null"); it is set to 2 since 2026-11-23 (3.140). L0.5 is not met; wheels have been driven over Wi-Fi since 2026-11-26 (3.140) | `JETSON-BOM.md` 9.3, motor-board domain, 3.140 status notes, 3.217 |
+| Lidar | D500 (LDROBOT STL-19P), 360 degrees, 12 m, 10 Hz | [in hand]; seen on the bench (3.140, 2026-11-08 to 11-10): `/dev/ttyACM0` (CH343 `1a86:55d3`, through the driver board's USB hub) at 230400 baud, 12,483 packets in 30 s with 0 CRC failures at 9.903 Hz. On 2026-11-26 (3.140 L0.6, through `robot/lidar_ld19.py`) the D500 came through the board's left USB-C as `/dev/ttyACM1`: 0 CRC failures in 12,530 packets, 9.90 Hz, a taped wall 182.5 cm against 182.9, a bottle dead ahead at +1.0 deg (bar 0 +/- 2). L0.6 is met in the log | `PLAN-ros-alignment.md` 3.21, 3.140 |
+| Depth camera | Luxonis OAK-D Lite (passive stereo) | [in hand]; it enumerates on USB (`03e7:2485`) but is not a V4L device, so the camera check could not judge it; its depth has been read on the car by `robot/oakd_depth.py` (`ROBOT_DEPTH=oakd`; 3.222 C, 2026-11-29: 15 fps), and 3.249.B1 (drop zones from it) FAILED on every bar on 2026-11-30 | 3.21, 3.26, 3.222, 3.249, 3.140 |
+| Pan-tilt camera | the kit's pan-tilt module | [in hand]; the servos obey `T:133` (3.220 criterion 6, 2026-11-26) but the board never reads their positions back (3.223), so `ROBOT_GIMBAL` stays off. A USB camera on `/dev/video0` passed L0.8's stale-frame check (6,154 reads, 0 stale, age p90 45.28 ms); the notes do not say it is the pan-tilt module's | 3.26, 3.220, 3.223, 3.140 |
+| IMU | ICM-20948 on the motor board | [in hand]; its raw axes ride in every `T:1001` frame and `robot/attitude.py` reads them for the tilt guard (3.247); not checked against a measured tilt on the car (3.247.B) | 3.21, 3.26, 3.247 |
 | Jetson battery | e.g. Wheeltec E351S 3S 5100 mAh plus a fused 5.5 x 2.1 to 5.5 x 2.5 mm cable, ~$100-110 | [planned] CONDITIONAL on the arrival stress test | `JETSON-BOM.md` 9.5 |
 | microSD | 128 GB A2 | [in hand]; the first boot device, the fallback since 2026-10-05 | `tools/jetson/README.md` |
 | NVMe | SanDisk Optimus 5100 500 GB, M.2 2280 | [in hand]; the boot device since 2026-10-05 | `JETSON-BOM.md` 9.1 |
@@ -74,9 +74,9 @@ Physical and host-side interfaces. The board and lidar device names were seen on
 |---|---|---|
 | Jetson power input | Barrel 5.5 x 2.5 mm, 9-20 V | [V] devkit spec |
 | Rover supply to Jetson | DC5525 lead from the kit's UPS board | [unmeasured] |
-| Motor board serial | Which device, how it is named (a udev symlink, never enumeration order) and `ROBOT_SERIAL` are owned by the motor-board spec (docs/engineering/motor-board/ENGINEERING.md). The route is `/dev/ttyTHS1` at 115200 (the feed was heard, 3.140 2026-11-09); the name is `/dev/picar-board` | [in hand]; the Jetson hears the board, the board does not act on what the Jetson sends (3.140) |
-| Lidar serial | LD19 protocol at 230400 baud (`robot/lidar_ld19.py` `BAUD`), read by the robot process. Opened by `ROBOT_LIDAR` (or `hardware.lidar_port`; `robot/factory.py`): a udev symlink, `/dev/picar-lidar` (3.140, 2026-11-09), never by enumeration order such as `ttyACM0`, the same rule as the motor board's | [built] and run on a fake lidar (`sim/fake_lidar.py`); the protocol and baud are inferred from `ldlidar`, 3.140 read 230400-baud packets from the real D500 with 0 CRC failures, but 3.42 criterion 7 is not recorded as met |
-| Serial permissions | Service user in `dialout`; udev rules for stable names (the motor board's in motor-board ENG §Procedures, docs/engineering/motor-board/ENGINEERING.md; B5 in operations) | [built] on the Rover 2026-11-09 (3.140): `/etc/udev/rules.d/99-picar-rover.rules` gives `/dev/picar-board` -> `ttyTHS1` and `/dev/picar-lidar` -> `ttyACM0`, and `picar` is in `dialout`; the three-reboot check is not done (one reboot held). Service user and B5 units still [planned] |
+| Motor board serial | Which device, how it is named (a udev symlink, never enumeration order) and `ROBOT_SERIAL` are owned by the motor-board spec (docs/engineering/motor-board/ENGINEERING.md). The route is `/dev/ttyTHS1` at 115200 (the feed was heard, 3.140 2026-11-09); the name is `/dev/picar-board` | [in hand]; the Jetson hears the board, the board does not act on what the Jetson sends (3.140); commands go over its Wi-Fi web route instead while `ROBOT_COMMAND_URL` is set, feedback still on serial (3.217) |
+| Lidar serial | LD19 protocol at 230400 baud (`robot/lidar_ld19.py` `BAUD`), read by the robot process. Opened by `ROBOT_LIDAR` (or `hardware.lidar_port`; `robot/factory.py`): a udev symlink, `/dev/picar-lidar` (3.140, 2026-11-09), never by enumeration order such as `ttyACM0`, the same rule as the motor board's | [built], run on a fake lidar (`sim/fake_lidar.py`) and on the real D500 (3.140 L0.6, 2026-11-26: 0 of 12,530 packets failed CRC, 9.90 Hz); 3.42's own file does not record its criterion 7 |
+| Serial permissions | Service user in `dialout`; udev rules for stable names (the motor board's in motor-board ENG §Procedures, docs/engineering/motor-board/ENGINEERING.md; B5 in operations) | [built] on the Rover 2026-11-09 (3.140): `/etc/udev/rules.d/99-picar-rover.rules` gives `/dev/picar-board` -> `ttyTHS1` and `/dev/picar-lidar` -> the lidar's CH343 by serial (`ttyACM0`, then `ttyACM1` since the 2026-11-26 route; 3.140), and `picar` is in `dialout`; the three-reboot check is not done (one reboot held). Service user and B5 units still [planned] |
 | SSH | `Host picar-jetson`, user `picar`, key `~/.ssh/id_ed25519_jetson`. `picar-jetson.local` does not resolve from the Mac on this network, so the entry points at the board's LAN address (a DHCP reservation is still to make, 3.33) | [built] on the Mac |
 | Code delivery | The Mac pushes over SSH to a non-bare repo on the board (`receive.denyCurrentBranch updateInstead`, a `jetson` remote on the Mac). No GitHub credentials on the robot. One-time setup and the push command: `tools/jetson/README.md` section 2 | [built], used for 3.33 |
 | Power mode | `sudo nvpmodel -q` / `sudo nvpmodel -m <id>`; ids from `/etc/nvpmodel.conf`. On this board 15 W is id 0; it shipped in 25 W (id 1) | [built], set to 15 W 2026-10-04 |
@@ -126,10 +126,10 @@ and `slam.yaml` beside it.
 | Corner radius from the rotation centre | 17.1 cm | derived | not a constant; follows from the footprint | What a pivot sweeps; the old 2WD chassis was 15.1 cm (3.19, 3.21) |
 | `LIDAR_TO_REAR_BUMPER_CM` | 16.65 cm | derived | `robot/safety.py` | Half the length plus `LIDAR_X_M`: how far astern the body reaches from the scan origin |
 | Wheelbase (driven wheels) | 0.171 m | [CAD] | not in the xacro | Rotation centre assumed at its middle [I] |
-| `laser_x` / `LIDAR_X_M` | 0.040 m | [CAD] | xacro, `robot/safety.py`, sim scan origin | One number (`tests/test_cad_geometry.py`, wall-linter registry) |
+| `laser_x` / `LIDAR_X_M` | 0.040 m | [CAD] | xacro, `bodies/rover/body.yaml`, `robot/motion.py` (re-exported by `robot/safety.py`), sim scan origin | One number (`tests/test_cad_geometry.py`, wall-linter registry) |
 | `laser_z` | 0.080 m (0.120 m off the floor) | [CAD] | xacro | The lidar's scan plane. Anything lower is invisible to it |
 | Lidar range (`LIDAR_RANGE_M`) | 12.0 m | [V] datasheet | `sim/mock_robot.py`, `slam.yaml` `max_laser_range` | D500 rated range; the sim's scan and SLAM use it |
-| Lidar mounting yaw | +90 deg (zero faces left) | [CAD] | not in the xacro or the sim; body.yaml's lidar `mount.yaw_deg` (-90.0, nominal; `robot/lidar_mount.py` `LIDAR_YAW_DEG`), a unit's calibration file or `LIDAR_YAW_DEG` overriding it (Y7), applied in the driver | The sign and value are unverified on the real unit (3.42 criterion 7). The xacro's comment on `laser_x` says it is not modelled there |
+| Lidar mounting yaw | +90 deg (zero faces left) | [CAD] | not in the xacro or the sim; body.yaml's lidar `mount.yaw_deg` (-90.0, nominal; `robot/lidar_mount.py` `LIDAR_YAW_DEG`), a unit's calibration file or `LIDAR_YAW_DEG` overriding it (Y7), applied in the driver | Checked on the real unit: a bottle on a measured centre line read +1.0 deg (bar 0 +/- 2), 3.140 L0.6, 2026-11-26. The xacro's comment on `laser_x` says it is not modelled there |
 | `pan_x` / `pan_z` | -0.009 m / 0.128 m (0.168 m off the floor) | [CAD] | xacro | Pan axis almost over the rotation centre, which is why R3 criterion 4 now passes (1.89 deg at 1 m, was 4.59) |
 | `camera_x` / `camera_up` | 0.048 m / 0.042 m (lens 0.210 m off the floor) | [CAD] | xacro | About double the Stage 0 rig height of 10-13 cm |
 | `camera_pitch` | 0.2618 rad (15 deg down) | [PLACEHOLDER] | xacro | The mount's tilt is unmeasured |
@@ -158,7 +158,7 @@ unless tagged):
 | Power mode | 15 W | `nvpmodel` | User, 2026-10-01. NVIDIA rates ~40 TOPS at 15 W against ~67 at 25 W, but 25 W caps the CPU lower (1.344 against 1.498 GHz) and bought perception nothing on the board (3.33) |
 | Perception budget | 250 ms a frame (4 Hz) at 15 W | 3.33 criterion 3 | Confirmed by the user 2026-10-02. Measured on the board 2026-10-04: median 60.6 ms, p90 109.9 ms (GPU 44.4, CPU handling 18.6) |
 | Safety-loop headroom | 0 late ticks at 20 Hz over a 10-minute nav2 run | 3.33 criterion 6, `/health` `wheel_loop` | Safety must not depend on load. Met with 3.37: 0 late in 14,289 moving ticks |
-| Free memory under full load | at least 1 GB | 3.33 criterion 6 | Met with 3.37: MemAvailable min 4253 MB; max 52 C, no throttling |
+| Free memory under full load | at least 1 GB (3.33 criterion 6); the standing floor is 0.5 GB with the local VLM killed first (the user, 2026-10-14, 3.78) | 3.33 criterion 6 | Met with 3.37: MemAvailable min 4253 MB; max 52 C, no throttling |
 | JetPack | 6.2.1 (L4T R36, Ubuntu 22.04); 6.2.2 optional via `apt upgrade` | `tools/jetson/setup.sh` checks `R36` | Matches the Humble container |
 | Devkit firmware | UEFI 36.0 or newer | `HARDWARE-BOM.md` 5.1 | Older cannot boot JetPack 6 |
 | Python on the board | 3.10 | `tools/jetson/setup.sh` | NVIDIA's CUDA torch exists only for cp310 |
@@ -212,7 +212,7 @@ must show:
    not one of the five; find why and start the count again.
 8. **Headroom**: everything at once for 10 minutes, watching `/health`'s
    `wheel_loop` (0 late ticks at the 20 Hz loop), free memory (at least
-   1 GB) and `tegrastats` (no throttling).
+   1 GB for 3.33; 0.5 GB since 3.78, the local VLM killed first) and `tegrastats` (no throttling).
 
 **G4, the full command set** (on the board, from the repo root). Each
 omission below forces a skip or a failure, which is why none is optional:
@@ -230,7 +230,7 @@ omission below forces a skip or a failure, which is why none is optional:
 ```bash
 cd ~/vision-picar
 docker build -t vision-picar-ros service/slam                  # once; long the first time
-set -a; source ~/.vision-picar-local-secrets; set +a           # LOCAL_SECRET (and VISION_SECRET, which run.sh requires to be defined)
+set -a; source ~/.vision-picar-local-secrets; set +a           # LOCAL_SECRET (16+ characters, run.sh refuses less); VISION_SECRET is optional
 export APP_SHARED_SECRET="$LOCAL_SECRET"
 
 # one run; repeat this block five times
@@ -244,6 +244,9 @@ docker run -d --name picar-ros --restart unless-stopped --network host \
   vision-picar-ros ros2 launch picar_bringup picar.launch.py
 until curl -s localhost:8090/health >/dev/null; do sleep 1; done
 SIM_MAP=scaled_house .venv/bin/python -m pytest tests/test_ros_chain_live.py tests/test_nav_live.py -rs
+
+# after the fifth run: `--restart unless-stopped` would bring it back at every boot (3.76 P1)
+docker rm -f picar-ros
 ```
 
 The container line is `service/slam/README.md`'s Linux form (host
@@ -275,8 +278,8 @@ chain suite's first test fails if the bridge has not heard `/odom` within
 1. Stress test at 15 W with the motors working hard, logging the Jetson's
    input voltage. Any sag means buy the separate pack, unplug the kit's
    DC5525 Jetson lead, and never join the two supplies.
-2. Read the ESP32 module's shield and note which serial route is wired.
-   Naming the device, permissions and first contact with the board follow
+2. Read the ESP32 module's shield and note which serial route is wired
+   (`/dev/ttyTHS1`, found 2026-11-09, 3.140). Naming the device, permissions and first contact with the board follow
    the motor-board spec (docs/engineering/motor-board/ENGINEERING.md).
 3. Confirm the feedback frame carries `odl`/`odr`, and check odometry over
    a measured distance, following motor-board ENG §Procedures
@@ -285,13 +288,13 @@ chain suite's first test fails if the bridge has not heard `/odom` within
    `ugv_driver` service, so only our backend opens the port.
 5. Measure the CAD geometry: lidar offset and height, pan axis, lens height,
    and the lidar's zero direction.
-6. Expect no translation under the safety layer while there is no usable
-   scan (the driver is built, 3.42, and unverified on the real D500); only
-   turns move. The rule and its refusals are canonical in the safety spec's
+6. Expect no motion under the safety layer while there is no usable scan:
+   forward and reverse are refused (3.144.A) and so are turns on a body that
+   expects a scan (3.274). The rule and its refusals are canonical in the safety spec's
    Known gaps (docs/engineering/safety/ENGINEERING.md). Wheel tests before
    the driver is verified are on the stand, wheels off the floor.
-7. Once the lidar driver is verified on the real unit (3.42 criterion 7),
-   run the safety sweep against the real lidar.
+7. The lidar driver is read on the real unit (3.140 L0.6, 2026-11-26); run
+   the safety sweep against the real lidar.
 8. Before any firmware change, dump the stock ESP32 image. The command and
    the restore path are the motor-board spec's flash procedure; do not
    copy them here.
@@ -317,18 +320,19 @@ lidar's plane, skid-steer slip, the battery cutoff, the 15 W result) are
 the [architecture spec's open questions](../../platform/ARCHITECTURE.md#open-questions)
 and are not repeated here. These are the implementation gaps:
 
-- **The battery ladder's thresholds are placeholders and its power-off is
-  not proven on the car.** `robot/battery_ladder.py` (3.137.A-B) reads the
-  board's pack voltage and the twin shows a banner; the levels (10.5 / 10.2 /
-  10.0 V) wait on the Rover's discharge curve (3.137.E) and a real power-off
-  is open (3.137.C). The ladder is in the safety spec's domain.
+- **The battery ladder's thresholds are placeholders.**
+  `robot/battery_ladder.py` (3.137.A-B) reads the board's pack voltage and the
+  twin shows a banner; the levels (10.5 / 10.2 / 10.0 V) wait on the Rover's
+  discharge curve (3.137.E: run 1, 2026-12-01, proposed levels, none applied;
+  3.137.D's plug/unplug cycles are owed). A real power-off ran on the board
+  (3.137.C run 2, 2026-11-29). The ladder is in the safety spec's domain.
 - **The lidar driver in the robot process is built** (`robot/lidar_ld19.py`,
-  with `sim/fake_lidar.py` on a pty; 3.42), **and not yet checked on the real
-  D500** (3.42 criterion 7). What the safety layer refuses with no usable
+  with `sim/fake_lidar.py` on a pty; 3.42), **and read on the real D500**
+  (3.140 L0.6, 2026-11-26; 3.42's own file does not record criterion 7). What the safety layer refuses with no usable
   scan is canonical in the safety spec's Known gaps
   (docs/engineering/safety/ENGINEERING.md).
 - **The lidar's +90 degree yaw is not modelled** in the xacro or the sim;
-  the driver applies it (`LIDAR_YAW_DEG`), unverified on the real unit.
+  the driver applies it (`LIDAR_YAW_DEG`; read on the real unit, 3.140 L0.6).
 - **Every `[CAD]` value is unmeasured**, and three geometry values are
   still `[PLACEHOLDER]`.
 - **On-board latency is measured only for the shipped YOLOE + CLIP
