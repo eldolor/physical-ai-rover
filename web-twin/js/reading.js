@@ -16,7 +16,10 @@ export function createReading(ask, onChange) {
   let seq = 0;
   const r = { status: "idle", answer: null, error: null };
   function set(fields) { Object.assign(r, fields); onChange(r); }
+  let busy = false;
   async function poll() {
+    if (busy) return;                          // a slow tunnel is not outrun by the timer
+    busy = true;
     const mine = ++seq;
     try {
       const got = await ask();
@@ -30,10 +33,10 @@ export function createReading(ask, onChange) {
         return;
       }
       set({ status: "error", answer: null, error: (e && e.message) || String(e) });
-    }
+    } finally { busy = false; }
   }
   return { reading: r, poll: poll,
-           clear: function () { seq++; set({ status: "idle", answer: null, error: null }); } };
+           clear: function () { seq++; busy = false; set({ status: "idle", answer: null, error: null }); } };
 }
 
 function pct(v) { return typeof v === "number" ? Math.round(v * 100) + "%" : "?"; }

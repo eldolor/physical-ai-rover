@@ -2612,7 +2612,11 @@ class MissionRunner:
         try:
             perception = None
             tp = getattr(self.vision_fn, "_perception_this_frame", None)
-            if tp is not None and (result.scene or {}).get("_perception"):
+            # Only the perception of THIS frame: the policy stamps the frame it
+            # perceived (`_frame_stamp`); a different one's crops are not shown.
+            cap = (result.frame or {}).get("captured_at") if isinstance(result.frame, dict) else None
+            if (tp is not None and (result.scene or {}).get("_perception")
+                    and getattr(self.vision_fn, "_frame_stamp", None) == cap):
                 perception = tp
             rec = getattr(self, "_eye_rec", None)
             reading = reading_mod.build(
@@ -2620,7 +2624,9 @@ class MissionRunner:
                 hazard_list=getattr(self.agent, "hazards", None),
                 step_now=reading_mod.now_wall(),
                 mono_now=getattr(self.agent, "clock", time.monotonic)())
-            self.reading.put(reading, reading_mod.thumbnail(result.frame))
+            jpeg = (self.reading.snapshot()[1] if self.reading.holds(result.frame)
+                    else reading_mod.thumbnail(result.frame))
+            self.reading.put(reading, jpeg)
         except Exception:  # noqa: BLE001
             logger.debug("reading not filed", exc_info=True)
 

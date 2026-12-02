@@ -43,6 +43,7 @@ def thumbnail(frame: dict) -> Optional[bytes]:
     try:
         from PIL import Image
         with Image.open(io.BytesIO(base64.b64decode(b64))) as im:
+            im.draft("RGB", (THUMB_PX * 2, THUMB_PX * 2))    # JPEG: decode at a fraction
             im = im.convert("RGB")
             im.thumbnail((THUMB_PX, THUMB_PX))
             out = io.BytesIO()
@@ -161,6 +162,17 @@ class ReadingHolder:
         self._lock = threading.Lock()
         self._reading: Optional[dict] = None
         self._jpeg: Optional[bytes] = None
+
+    def holds(self, frame: dict) -> bool:
+        """True when the held reading is of this very picture (so a repeat
+        decision on it needs no new thumbnail)."""
+        with self._lock:
+            r = self._reading
+        cap = frame.get("captured_at") if isinstance(frame, dict) else None
+        seq = (frame.get("metadata") or {}).get("seq") if isinstance(frame, dict) else None
+        return (r is not None and cap is not None and self._jpeg is not None
+                and r["frame"]["captured_at"] == _num(cap, 3)
+                and r["frame"]["seq"] == (seq if isinstance(seq, int) else None))
 
     def put(self, reading: dict, jpeg: Optional[bytes]) -> None:
         with self._lock:

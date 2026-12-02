@@ -3984,7 +3984,7 @@ import { createReading, readingView } from "./js/reading.js";
         img.src = readingImg.url;
         img.hidden = false;
       })
-      .catch(function () { /* no picture: the words still stand, marked by their step */ });
+      .catch(function () { if (mine === readingImg.seq) readingImg.step = null; /* retried on the next poll */ });
   }
   function renderReading() {
     const box = document.getElementById("reading");
