@@ -132,7 +132,8 @@ def test_the_car_reads_a_non_finite_wheel_command_as_zero():
     drops, keeping its last setpoint."""
     from tests.test_board_speed_clamp import _board_setpoint
     import time
-    from robot.hardware_robot import HardwareRobot, WHEEL_RADIUS_M
+    from robot.hardware_robot import HardwareRobot
+    from tests.rover_geometry import WHEEL_RADIUS_M
     from sim.fake_esp32 import FakeEsp32
     from sim.maps.scaled_house import build_scaled_world
     body = MockRobot(build_scaled_world(), render=False)

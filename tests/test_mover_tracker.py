@@ -35,7 +35,7 @@ def scan(discs=(), pose=(0.0, 0.0, 0.0), room_r=ROOM_R, walls=()):
     radius `room_r` about the odometry origin, discs (x, y, r) in the
     odometry frame, and straight walls ((x0, y0), (x1, y1))."""
     px, py, yaw = pose
-    ox, oy = px + mt.LIDAR_X_M * math.cos(yaw), py + mt.LIDAR_X_M * math.sin(yaw)
+    ox, oy = px + mt._NOMINAL_LIDAR_OFFSET_M * math.cos(yaw), py + mt._NOMINAL_LIDAR_OFFSET_M * math.sin(yaw)
     ranges = []
     for i in range(360):
         b = math.radians(-180.0 + i)               # body bearing, clockwise positive
@@ -123,7 +123,7 @@ def test_a_room_open_only_at_a_door_is_not_a_cluster():
     s = scan(room_r=2.0)
     for i in range(360):
         b = math.radians(-180.0 + i)
-        if abs(math.degrees(math.atan2(-math.sin(b) * 2.0, mt.LIDAR_X_M + 2.0 * math.cos(b)))) < 4.3:
+        if abs(math.degrees(math.atan2(-math.sin(b) * 2.0, mt._NOMINAL_LIDAR_OFFSET_M + 2.0 * math.cos(b)))) < 4.3:
             s["ranges_m"][i] = 3.5                   # through the door
     assert clusters(scan_points(s["ranges_m"])) == []
     old, mt.MAX_PATH_M = mt.MAX_PATH_M, 99.0
@@ -136,7 +136,7 @@ def test_a_room_open_only_at_a_door_is_not_a_cluster():
 def test_a_cluster_never_spans_the_revolution_seam():
     # Body bearing -90 (yaw -90) is lidar angle 0: the bins either side
     # were taken a revolution apart, so a disc there is two clusters.
-    s = scan(discs=[(mt.LIDAR_X_M, 1.0, 0.15)])     # on the left: bearing -90
+    s = scan(discs=[(mt._NOMINAL_LIDAR_OFFSET_M, 1.0, 0.15)])     # on the left: bearing -90
     pts = scan_points(s["ranges_m"])
     assert len(clusters(pts)) == 1
     assert len(clusters(pts, seam=90)) == 2
@@ -183,7 +183,7 @@ def scan_timed(discs_at, pose, t, rev_s=0.1):
         b = -180.0 + i
         tb = t + (((b - mt.LIDAR_YAW_DEG) % 360.0) / 360.0 - 0.5) * rev_s
         px, py, yaw = pose(tb)
-        ox, oy = px + mt.LIDAR_X_M * math.cos(yaw), py + mt.LIDAR_X_M * math.sin(yaw)
+        ox, oy = px + mt._NOMINAL_LIDAR_OFFSET_M * math.cos(yaw), py + mt._NOMINAL_LIDAR_OFFSET_M * math.sin(yaw)
         a = yaw - math.radians(b)
         dx, dy = math.cos(a), math.sin(a)
         hits = [_ray_circle(ox, oy, dx, dy, 0.0, 0.0, ROOM_R)]
@@ -270,8 +270,8 @@ def test_each_cluster_is_stamped_when_the_beam_crossed_it():
 
 
 def test_the_lidar_offset_is_the_vetoes():
-    from robot.safety import LIDAR_X_M
-    assert mt.LIDAR_X_M == LIDAR_X_M
+    from tests.rover_geometry import LIDAR_X_M
+    assert mt._NOMINAL_LIDAR_OFFSET_M == LIDAR_X_M
 
 
 def test_a_revolution_read_twice_adds_nothing():
