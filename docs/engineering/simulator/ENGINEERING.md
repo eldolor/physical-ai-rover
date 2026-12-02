@@ -331,7 +331,7 @@ differs, both are given.
 | `CELLS_PER_SECOND_AT_FULL_SPEED` | 2.0 | cells/s | `sim/mock_robot.py` | Keeps a default `drive_forward()` at one cell. `WHEEL_MAX_RAD_S` (15 rad/s here) is derived from it, not from motor rpm |
 | `DEFAULT_CELL_CM` | 30.0 | cm | `sim/mock_robot.py`, `sim/sensors.py` | One grid cell. Every verb, collar and step budget is measured against it |
 | `LIDAR_RANGE_M` | 12.0 | m | `MockRobot.get_scan()` | D500 and RPLidar C1 rated range. The renderer's 4.2 m horizon left SLAM mapping almost nothing in the home |
-| `LIDAR_X_M` | see platform | m | imported from `robot/safety.py` | The scan origin, ahead of the rotation centre. Canonical value in the platform chassis table |
+| `LIDAR_OFFSET_M` | see platform | m | `sim/mock_robot.py`, read from the body description (`nominal().lidar.x_m`, Y8 3.278; `sim/fake_lidar.py` imports it) | The scan origin, ahead of the rotation centre. Canonical value in the platform chassis table |
 | `FPV_FOV` | 60 | deg | `sim/renderer.py` | The twin's original camera. The depth grid publishes it as `fov_deg` |
 | `FPV_MAX_DIST` | 14 | cells (4.2 m) | `sim/renderer.py` | Camera horizon. A depth zone past it is no-target |
 | `FPV_STEP` | 0.05 | cells (1.5 cm) | `sim/renderer.py` | March step. The depth grid subtracts it; collision does not (subtracting it there would log walls never touched, 3.1) |
@@ -340,7 +340,7 @@ differs, both are given.
 | `VISIBLE_EXTENT_RAYS` | 9 | rays | `sim/renderer.py` | Rays across an object for its visible bearing (3.32) |
 | `MAX_SUBSTEP_CELLS` / `MAX_SUBSTEP_RAD` | 0.1 / 5 (stored as radians) | cells / deg | `sim/grid_world.py` | Bounds travel between two collision checks, so an arc cannot cut a corner |
 | `FOOTPRINT_SKIN_CM` | 0.2 | cm | `sim/grid_world.py` | Sized for the 2WD chassis pivoting in a 30 cm gap. The Rover's 17.1 cm corner radius cannot pivot there at all |
-| `FOOTPRINT_LENGTH_M` x `FOOTPRINT_WIDTH_M` | see platform | m | imported from `robot/safety.py` | The chassis outline the sim collides with. Canonical value in the platform chassis table |
+| body.yaml `footprint` (`OUTLINE_HALF_LENGTH` x `OUTLINE_HALF_WIDTH` in cells, less `OUTLINE_SKIN_CM`; `FOOTPRINT_*` until Y8) | see platform | m | `sim/grid_world.py`, read from the body description (`nominal().footprint`, Y8 3.278) | The chassis outline the sim collides with. Canonical value in the platform chassis table |
 | `PAN_ANGLE_RAD` | 90 (stored as pi/2 radians) | deg | `sim/grid_world.py` | What `look_left()` / `look_right()` swing the camera by |
 | `SIM_PERCEPTION_RANGE_CELLS` | 3.0 | cells | `sim/grid_world.py` | Arrival radius for `objects_visible` only. Detections go to the horizon |
 | `MOVER_KEEPOUT_M` | 0.20 | m | `sim/movers.py`, `sim/grid_world.py` | Beyond the chassis turning circle. Same as `min_distance_cm`, so a mover never appears inside the stop line |
@@ -478,7 +478,7 @@ docstring. It renders the starter house from (5.5, 7.5) facing east to
 | `tests/test_renderer.py` | The golden image byte for byte (raw RGB, not JPEG), determinism, doors pass rays, objects behind walls or under the robot are not drawn |
 | `tests/test_frame_source.py` | The twin shows real pixels or says it has none (browser test; skips without Chromium) |
 | `tests/test_sensors.py` | S5: noise, dropout as 0.0, range clamp; `min_distance_cm` is load-bearing at a non-multiple of 30 |
-| `tests/test_solid_objects.py` | 3.9: collision, scan, distance, depth and map all see objects; the forward beam from (8.5, 7.5) reads the backpack face at 0.41 m (the face is 0.45 m from the centre, less `LIDAR_X_M`); the picture is unchanged |
+| `tests/test_solid_objects.py` | 3.9: collision, scan, distance, depth and map all see objects; the forward beam from (8.5, 7.5) reads the backpack face at 0.41 m (the face is 0.45 m from the centre, less `the lidar offset`); the picture is unchanged |
 | `tests/test_bearing_turns.py` | R1: sized turns, against quarter turns, on RELATIVE bars: sized turns close more than 2 cells more on average, with fewer than half the reversals. It does not pin the absolute numbers (R1 recorded 4.06 cells / 0.6 reversals against -1.23 / 4.8 in the starter house on 2026-09-25), so those can drift without failing it. Quote a fresh run, not the R1 figures |
 | `tests/test_floor_hazards.py` | 3.74 A2: a 5 cm object is absent from the scan, the level row, the scalar and the map, and in the floor band at its true range +/- one cell from MinZ to 1.5 m (unusable inside MinZ); the band is body-fixed; a low object is still a contact; heights follow a moved object; the stand-in detector's rates; the hazard house's contents, and the Rover reaches every room of it |
 | `tests/test_sim_fingerprint.py` | 3.74 A1 (slow tier): over a seeded 500-step drive in each of the four houses, scans, the fake lidar, the level depth row, the scalar, detections and the map digest to what `dev` gave before 3.74. A deliberate change to how the sim senses re-pins it in the same commit |

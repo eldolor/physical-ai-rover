@@ -20,6 +20,7 @@ from sim.mock_robot import MockRobot
 from tests.test_explore import FakeNav
 from world import nogo
 from world.interface import CELL_FREE, CELL_OCCUPIED, CELL_UNKNOWN
+import tests.rover_geometry as rg
 
 RES, W, H = 0.05, 80, 28
 FRAME = "map-floor"
@@ -81,7 +82,7 @@ def _frontiers_of(agent, monkeypatch):
 
 
 def _in_grown(zones, x, y):
-    return nogo.zone_at([nogo.clean_zone(z) for z in zones], x, y, nogo.HALF_WIDTH_M) is not None
+    return nogo.zone_at([nogo.clean_zone(z) for z in zones], x, y, rg.ZONE_GROW_M) is not None
 
 
 def test_a_zone_cutting_a_frontier_keeps_its_zone_free_middle_and_size(monkeypatch):

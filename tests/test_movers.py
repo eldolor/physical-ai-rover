@@ -51,7 +51,7 @@ def test_a_moved_sofa_is_in_the_scan_at_once_and_not_where_it_was():
     world.move_object((2, 2), (3, 4))           # the sofa, into the line ahead
     after = _ahead_m(robot)
     # The beam now returns off the sofa's east face (x = 4), not the far wall.
-    from robot.safety import LIDAR_X_M
+    from tests.rover_geometry import LIDAR_X_M
     lidar_x = world.x - LIDAR_X_M / DEFAULT_CELL_M
     assert after == pytest.approx((lidar_x - 4.0) * DEFAULT_CELL_M,
                                   abs=renderer.FPV_STEP * DEFAULT_CELL_M)
@@ -135,8 +135,8 @@ def test_a_mover_never_hops_inside_the_keep_out_and_waits_instead():
 
 
 def _half_cells():
-    from sim.grid_world import FOOTPRINT_HALF_LENGTH, FOOTPRINT_HALF_WIDTH
-    return FOOTPRINT_HALF_LENGTH, FOOTPRINT_HALF_WIDTH
+    from sim.grid_world import OUTLINE_HALF_LENGTH, OUTLINE_HALF_WIDTH
+    return OUTLINE_HALF_LENGTH, OUTLINE_HALF_WIDTH
 
 
 def test_a_mover_beside_the_robot_steps_past_instead_of_freezing():

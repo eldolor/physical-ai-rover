@@ -217,9 +217,10 @@ def _seen_seq(value, head: int) -> Optional[int]:
     return int(value) if 0 <= value <= head else None
 
 
-def scan_returns(scan: dict) -> list:
+def scan_returns(scan: dict, lidar_x_m: Optional[float] = None) -> list:
     """The scan as (bearing_deg, range_m) from the BODY CENTRE, the frame a
-    camera bearing is in. The lidar's offset is applied by
+    camera bearing is in. The lidar's offset (`lidar_x_m`, the body's; Y8:
+    the mission runner passes its robot's `describe()`) is applied by
     `robot.motion.scan_points_cm`, the one place a scan is moved off the
     lidar (3.60: this held its own copy)."""
     if not scan or not scan.get("usable"):
@@ -231,7 +232,7 @@ def scan_returns(scan: dict) -> list:
             "ranges_m": scan.get("ranges_m") or []}
     # scan_points_cm is x ahead, y LEFT; a bearing is clockwise.
     return [(math.degrees(math.atan2(-y, x)), math.hypot(x, y) / 100.0)
-            for x, y in scan_points_cm(scan)]
+            for x, y in scan_points_cm(scan, lidar_x_m)]
 
 
 def range_at(returns: list, bearing_deg: float,
@@ -519,8 +520,9 @@ class Inventory:
 
     def observe(self, detections: Optional[Iterable[dict]], pose: dict, scan: dict,
                 pan_deg: float = 0.0, fov_deg: float = DEFAULT_FOV_DEG,
-                room: str = "unknown", step: Optional[int] = None) -> None:
-        """One frame. `detections` is `[{label, bearing_deg}]` with bearings
+                room: str = "unknown", step: Optional[int] = None,
+                lidar_x_m: Optional[float] = None) -> None:
+        """One frame. `lidar_x_m`: the body's lidar offset (`scan_returns`). `detections` is `[{label, bearing_deg}]` with bearings
         off the CAMERA axis, clockwise; None means the detector did not run
         on this frame (no misses can be inferred from it), [] means it ran
         and saw nothing."""
@@ -535,7 +537,7 @@ class Inventory:
             self.no_pose += 1
             return
         self.frames += 1
-        returns = scan_returns(scan)
+        returns = scan_returns(scan, lidar_x_m)
         joined = set()      # seen in this frame (no miss for these)
         unplaced = []       # (label, body bearing) seen but with no range
         for d in detections:

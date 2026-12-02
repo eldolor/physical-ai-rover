@@ -1,0 +1,37 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (C) 2026 Anshu Gaind
+"""
+tests/rover_geometry.py
+
+3.278 (Y8, PLAN-body-agnostic.md): the nominal Rover's numbers under the names
+the tests have always used. Y8 removed them from the code (robot/safety.py,
+robot/motion.py, robot/hardware_robot.py, sim/grid_world.py: each consumer now
+reads its body's description), so a test that wants "the Rover's lidar offset"
+reads it here -- from bodies/rover/body.yaml through robot/body.py, never a
+literal. Tests are outside criterion (a)'s grep by the plan's own wording.
+"""
+
+from robot.body import nominal
+from robot.safety import Geometry
+
+BODY = nominal()
+GEOMETRY = Geometry(BODY)
+
+FOOTPRINT_LENGTH_M = BODY.footprint.length_m
+FOOTPRINT_WIDTH_M = BODY.footprint.width_m
+LIDAR_X_M = GEOMETRY.lidar_x_m
+CHASSIS_WIDTH_CM = BODY.cone_width_cm
+MAX_LINEAR_M_S = BODY.drive.max_v_m_s
+VERB_STEP_M = BODY.verbs.step_m
+VERB_FULL_SPEED_M_S = 2.0 * BODY.verbs.step_m
+LIDAR_TO_REAR_BUMPER_CM = GEOMETRY.lidar_to_rear_bumper_cm
+LIDAR_TO_FRONT_BUMPER_CM = GEOMETRY.lidar_to_front_bumper_cm
+PATH_HALF_ANGLE_DEG = GEOMETRY.path_half_angle_deg
+WHEEL_RADIUS_M = BODY.drive.diff.wheel_radius_m
+TRACK_WIDTH_M = BODY.drive.diff.track_m
+COUNTS_PER_REV = BODY.drive.diff.counts_per_rev
+PAN_LIMITS_DEG = (BODY.gimbal.pan_min_deg, BODY.gimbal.pan_max_deg)
+TILT_LIMITS_DEG = (BODY.gimbal.tilt_min_deg, BODY.gimbal.tilt_max_deg)
+HALF_TRACK_M = BODY.drive.diff.track_m / 2
+# world/nogo.py's HALF_WIDTH_M (0.12) until Y8: explore's zone_grow_m(footprint).
+ZONE_GROW_M = __import__("brain.explore", fromlist=["zone_grow_m"]).zone_grow_m(BODY.footprint)
