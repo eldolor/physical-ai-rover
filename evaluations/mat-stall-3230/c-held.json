@@ -9,7 +9,7 @@
   "latency_max": 2.25,
   "latencies": 63,
   "truncated": 0,
-  "robot_s": 13369.0,
+  "robot_s": 13369.2,
   "missions_with_a_hold": 22,
   "episodes": 79,
   "episode_s_median": 1.65,
@@ -20,7 +20,7 @@
   "returns": 25,
   "felt_events": 64,
   "blocked_other_s": 0.0,
-  "free_m2_mean": 62.63,
+  "free_m2_mean": 62.62,
   "rooms_mean": 6.71,
   "goals_reached_mean": 14.08,
   "escapes_mean": 10.58
@@ -1123,7 +1123,7 @@
    "boards": 6,
    "low_steps": "inf",
    "outcome": "out_of_budget",
-   "free_m2": 118.53,
+   "free_m2": 118.44,
    "rooms": 10,
    "goals_sent": 47,
    "goals_reached": 28,
@@ -1167,7 +1167,7 @@
    "climbable": [],
    "blocked_other_s": 0.0,
    "truncated": false,
-   "sim_s": 901.0,
+   "sim_s": 900.9,
    "ticks": 833
   },
   {
@@ -1492,7 +1492,7 @@
    "climbable": [],
    "blocked_other_s": 0.0,
    "truncated": false,
-   "sim_s": 900.8,
+   "sim_s": 901.1,
    "ticks": 837
   },
   {

@@ -15,7 +15,7 @@
    "action": "FORWARD",
    "speed": 50,
    "refused": null,
-   "travel_cm": 29.78,
+   "travel_cm": 29.68,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -28,7 +28,7 @@
    "action": "FORWARD",
    "speed": 100,
    "refused": null,
-   "travel_cm": 29.67,
+   "travel_cm": 29.99,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -41,7 +41,7 @@
    "action": "REVERSE",
    "speed": 50,
    "refused": null,
-   "travel_cm": 29.73,
+   "travel_cm": 30.18,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -54,7 +54,7 @@
    "action": "REVERSE",
    "speed": 100,
    "refused": null,
-   "travel_cm": 29.84,
+   "travel_cm": 29.92,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -67,7 +67,7 @@
    "action": "FORWARD",
    "speed": 50,
    "refused": null,
-   "travel_cm": 20.65,
+   "travel_cm": 20.5,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -93,7 +93,7 @@
    "action": "REVERSE",
    "speed": 50,
    "refused": null,
-   "travel_cm": 29.97,
+   "travel_cm": 29.77,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -106,7 +106,7 @@
    "action": "REVERSE",
    "speed": 100,
    "refused": null,
-   "travel_cm": 29.74,
+   "travel_cm": 30.21,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -145,7 +145,7 @@
    "action": "REVERSE",
    "speed": 50,
    "refused": null,
-   "travel_cm": 29.78,
+   "travel_cm": 30.18,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -158,7 +158,7 @@
    "action": "REVERSE",
    "speed": 100,
    "refused": null,
-   "travel_cm": 30.23,
+   "travel_cm": 30.25,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -197,7 +197,7 @@
    "action": "REVERSE",
    "speed": 50,
    "refused": null,
-   "travel_cm": 30.14,
+   "travel_cm": 29.88,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -210,7 +210,7 @@
    "action": "REVERSE",
    "speed": 100,
    "refused": null,
-   "travel_cm": 29.83,
+   "travel_cm": 30.11,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -249,7 +249,7 @@
    "action": "REVERSE",
    "speed": 50,
    "refused": null,
-   "travel_cm": 30.01,
+   "travel_cm": 30.29,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -262,7 +262,7 @@
    "action": "REVERSE",
    "speed": 100,
    "refused": null,
-   "travel_cm": 29.83,
+   "travel_cm": 29.82,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -275,7 +275,7 @@
    "action": "FORWARD",
    "speed": 50,
    "refused": null,
-   "travel_cm": 20.65,
+   "travel_cm": 20.5,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -301,7 +301,7 @@
    "action": "REVERSE",
    "speed": 50,
    "refused": null,
-   "travel_cm": 30.28,
+   "travel_cm": 30.07,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -314,7 +314,7 @@
    "action": "REVERSE",
    "speed": 100,
    "refused": null,
-   "travel_cm": 29.73,
+   "travel_cm": 29.78,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -327,7 +327,7 @@
    "action": "FORWARD",
    "speed": 50,
    "refused": null,
-   "travel_cm": 29.87,
+   "travel_cm": 30.28,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -353,7 +353,7 @@
    "action": "REVERSE",
    "speed": 50,
    "refused": null,
-   "travel_cm": 29.93,
+   "travel_cm": 30.14,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -366,7 +366,7 @@
    "action": "REVERSE",
    "speed": 100,
    "refused": null,
-   "travel_cm": 30.17,
+   "travel_cm": 29.89,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -379,7 +379,7 @@
    "action": "FORWARD",
    "speed": 50,
    "refused": null,
-   "travel_cm": 29.95,
+   "travel_cm": 29.87,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -392,7 +392,7 @@
    "action": "FORWARD",
    "speed": 100,
    "refused": null,
-   "travel_cm": 29.92,
+   "travel_cm": 30.17,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -431,7 +431,7 @@
    "action": "FORWARD",
    "speed": 50,
    "refused": null,
-   "travel_cm": 30.12,
+   "travel_cm": 29.83,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -444,7 +444,7 @@
    "action": "FORWARD",
    "speed": 100,
    "refused": null,
-   "travel_cm": 29.88,
+   "travel_cm": 30.55,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -483,7 +483,7 @@
    "action": "FORWARD",
    "speed": 50,
    "refused": null,
-   "travel_cm": 30.18,
+   "travel_cm": 29.8,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -496,7 +496,7 @@
    "action": "FORWARD",
    "speed": 100,
    "refused": null,
-   "travel_cm": 30.25,
+   "travel_cm": 30.28,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -548,7 +548,7 @@
    "action": "FORWARD",
    "speed": 100,
    "refused": null,
-   "travel_cm": 29.76,
+   "travel_cm": 30.33,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -587,7 +587,7 @@
    "action": "FORWARD",
    "speed": 50,
    "refused": null,
-   "travel_cm": 29.96,
+   "travel_cm": 30.19,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -600,7 +600,7 @@
    "action": "FORWARD",
    "speed": 100,
    "refused": null,
-   "travel_cm": 29.71,
+   "travel_cm": 29.74,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -613,7 +613,7 @@
    "action": "REVERSE",
    "speed": 50,
    "refused": null,
-   "travel_cm": 21.0,
+   "travel_cm": 21.05,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -639,7 +639,7 @@
    "action": "FORWARD",
    "speed": 50,
    "refused": null,
-   "travel_cm": 29.93,
+   "travel_cm": 29.84,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -652,7 +652,7 @@
    "action": "FORWARD",
    "speed": 100,
    "refused": null,
-   "travel_cm": 30.27,
+   "travel_cm": 29.83,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -691,7 +691,7 @@
    "action": "FORWARD",
    "speed": 50,
    "refused": null,
-   "travel_cm": 30.33,
+   "travel_cm": 29.88,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -704,7 +704,7 @@
    "action": "FORWARD",
    "speed": 100,
    "refused": null,
-   "travel_cm": 29.9,
+   "travel_cm": 29.83,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -756,7 +756,7 @@
    "action": "FORWARD",
    "speed": 100,
    "refused": null,
-   "travel_cm": 29.82,
+   "travel_cm": 30.21,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -795,7 +795,7 @@
    "action": "FORWARD",
    "speed": 50,
    "refused": null,
-   "travel_cm": 30.25,
+   "travel_cm": 30.2,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -808,7 +808,7 @@
    "action": "FORWARD",
    "speed": 100,
    "refused": null,
-   "travel_cm": 29.92,
+   "travel_cm": 29.8,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -977,7 +977,7 @@
    "action": "REVERSE",
    "speed": 50,
    "refused": null,
-   "travel_cm": 29.75,
+   "travel_cm": 30.26,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -990,7 +990,7 @@
    "action": "REVERSE",
    "speed": 100,
    "refused": null,
-   "travel_cm": 30.24,
+   "travel_cm": 29.88,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -1042,7 +1042,7 @@
    "action": "REVERSE",
    "speed": 100,
    "refused": null,
-   "travel_cm": 30.31,
+   "travel_cm": 30.12,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -1081,7 +1081,7 @@
    "action": "REVERSE",
    "speed": 50,
    "refused": null,
-   "travel_cm": 29.89,
+   "travel_cm": 29.74,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -1094,7 +1094,7 @@
    "action": "REVERSE",
    "speed": 100,
    "refused": null,
-   "travel_cm": 29.66,
+   "travel_cm": 29.72,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -1133,7 +1133,7 @@
    "action": "REVERSE",
    "speed": 50,
    "refused": null,
-   "travel_cm": 30.02,
+   "travel_cm": 30.1,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -1146,7 +1146,7 @@
    "action": "REVERSE",
    "speed": 100,
    "refused": null,
-   "travel_cm": 29.89,
+   "travel_cm": 29.84,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -1263,7 +1263,7 @@
    "action": "FORWARD",
    "speed": 50,
    "refused": null,
-   "travel_cm": 29.7,
+   "travel_cm": 30.01,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -1276,7 +1276,7 @@
    "action": "FORWARD",
    "speed": 100,
    "refused": null,
-   "travel_cm": 30.19,
+   "travel_cm": 29.71,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -1289,7 +1289,7 @@
    "action": "REVERSE",
    "speed": 50,
    "refused": null,
-   "travel_cm": 29.82,
+   "travel_cm": 30.22,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -1302,7 +1302,7 @@
    "action": "REVERSE",
    "speed": 100,
    "refused": null,
-   "travel_cm": 29.93,
+   "travel_cm": 29.79,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -1315,7 +1315,7 @@
    "action": "FORWARD",
    "speed": 50,
    "refused": null,
-   "travel_cm": 29.73,
+   "travel_cm": 29.95,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -1328,7 +1328,7 @@
    "action": "FORWARD",
    "speed": 100,
    "refused": null,
-   "travel_cm": 29.81,
+   "travel_cm": 30.03,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -1341,7 +1341,7 @@
    "action": "REVERSE",
    "speed": 50,
    "refused": null,
-   "travel_cm": 21.52,
+   "travel_cm": 21.55,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -1367,7 +1367,7 @@
    "action": "FORWARD",
    "speed": 50,
    "refused": null,
-   "travel_cm": 30.31,
+   "travel_cm": 29.82,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -1380,7 +1380,7 @@
    "action": "FORWARD",
    "speed": 100,
    "refused": null,
-   "travel_cm": 29.96,
+   "travel_cm": 30.08,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -1419,7 +1419,7 @@
    "action": "FORWARD",
    "speed": 50,
    "refused": null,
-   "travel_cm": 30.19,
+   "travel_cm": 29.86,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -1432,7 +1432,7 @@
    "action": "FORWARD",
    "speed": 100,
    "refused": null,
-   "travel_cm": 29.8,
+   "travel_cm": 29.74,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -1471,7 +1471,7 @@
    "action": "FORWARD",
    "speed": 50,
    "refused": null,
-   "travel_cm": 29.88,
+   "travel_cm": 29.71,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -1484,7 +1484,7 @@
    "action": "FORWARD",
    "speed": 100,
    "refused": null,
-   "travel_cm": 30.09,
+   "travel_cm": 30.13,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -1523,7 +1523,7 @@
    "action": "FORWARD",
    "speed": 50,
    "refused": null,
-   "travel_cm": 29.9,
+   "travel_cm": 30.3,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -1536,7 +1536,7 @@
    "action": "FORWARD",
    "speed": 100,
    "refused": null,
-   "travel_cm": 29.8,
+   "travel_cm": 30.04,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -1548,6 +1548,19 @@
    "h": 150,
    "action": "REVERSE",
    "speed": 50,
+   "refused": null,
+   "travel_cm": 30.18,
+   "holds": [],
+   "own_verb_mark": false,
+   "vet_refused": false
+  },
+  {
+   "house": "starter_house",
+   "x": 4.697834355495855,
+   "y": 6.311023361137907,
+   "h": 150,
+   "action": "REVERSE",
+   "speed": 100,
    "refused": null,
    "travel_cm": 29.87,
    "holds": [],
@@ -1558,24 +1571,11 @@
    "house": "starter_house",
    "x": 4.697834355495855,
    "y": 6.311023361137907,
-   "h": 150,
-   "action": "REVERSE",
-   "speed": 100,
-   "refused": null,
-   "travel_cm": 29.88,
-   "holds": [],
-   "own_verb_mark": false,
-   "vet_refused": false
-  },
-  {
-   "house": "starter_house",
-   "x": 4.697834355495855,
-   "y": 6.311023361137907,
    "h": 180,
    "action": "FORWARD",
    "speed": 50,
    "refused": null,
-   "travel_cm": 29.82,
+   "travel_cm": 29.77,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -1588,7 +1588,7 @@
    "action": "FORWARD",
    "speed": 100,
    "refused": null,
-   "travel_cm": 30.22,
+   "travel_cm": 29.76,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -1601,7 +1601,7 @@
    "action": "REVERSE",
    "speed": 50,
    "refused": null,
-   "travel_cm": 30.23,
+   "travel_cm": 30.28,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -1614,7 +1614,7 @@
    "action": "REVERSE",
    "speed": 100,
    "refused": null,
-   "travel_cm": 29.83,
+   "travel_cm": 29.86,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -1653,7 +1653,7 @@
    "action": "REVERSE",
    "speed": 50,
    "refused": null,
-   "travel_cm": 30.2,
+   "travel_cm": 30.37,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -1666,7 +1666,7 @@
    "action": "REVERSE",
    "speed": 100,
    "refused": null,
-   "travel_cm": 29.95,
+   "travel_cm": 29.89,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -1705,7 +1705,7 @@
    "action": "REVERSE",
    "speed": 50,
    "refused": null,
-   "travel_cm": 29.81,
+   "travel_cm": 29.76,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -1718,7 +1718,7 @@
    "action": "REVERSE",
    "speed": 100,
    "refused": null,
-   "travel_cm": 30.21,
+   "travel_cm": 29.84,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -1757,7 +1757,7 @@
    "action": "REVERSE",
    "speed": 50,
    "refused": null,
-   "travel_cm": 29.75,
+   "travel_cm": 30.09,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -1770,7 +1770,7 @@
    "action": "REVERSE",
    "speed": 100,
    "refused": null,
-   "travel_cm": 30.04,
+   "travel_cm": 29.86,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -1809,7 +1809,7 @@
    "action": "REVERSE",
    "speed": 50,
    "refused": null,
-   "travel_cm": 29.74,
+   "travel_cm": 29.73,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -1822,7 +1822,7 @@
    "action": "REVERSE",
    "speed": 100,
    "refused": null,
-   "travel_cm": 30.26,
+   "travel_cm": 29.8,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -1835,7 +1835,7 @@
    "action": "FORWARD",
    "speed": 50,
    "refused": null,
-   "travel_cm": 30.25,
+   "travel_cm": 29.87,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -1848,7 +1848,7 @@
    "action": "FORWARD",
    "speed": 100,
    "refused": null,
-   "travel_cm": 29.86,
+   "travel_cm": 29.81,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -1861,7 +1861,7 @@
    "action": "REVERSE",
    "speed": 50,
    "refused": null,
-   "travel_cm": 29.84,
+   "travel_cm": 29.85,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -1874,7 +1874,7 @@
    "action": "REVERSE",
    "speed": 100,
    "refused": null,
-   "travel_cm": 29.75,
+   "travel_cm": 29.96,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -1913,7 +1913,7 @@
    "action": "REVERSE",
    "speed": 50,
    "refused": null,
-   "travel_cm": 29.89,
+   "travel_cm": 29.77,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -1926,7 +1926,7 @@
    "action": "REVERSE",
    "speed": 100,
    "refused": null,
-   "travel_cm": 29.77,
+   "travel_cm": 30.07,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -1965,7 +1965,7 @@
    "action": "REVERSE",
    "speed": 50,
    "refused": null,
-   "travel_cm": 29.88,
+   "travel_cm": 30.31,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -1978,7 +1978,7 @@
    "action": "REVERSE",
    "speed": 100,
    "refused": null,
-   "travel_cm": 29.72,
+   "travel_cm": 29.97,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -2017,7 +2017,7 @@
    "action": "REVERSE",
    "speed": 50,
    "refused": null,
-   "travel_cm": 30.27,
+   "travel_cm": 30.11,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -2030,7 +2030,7 @@
    "action": "REVERSE",
    "speed": 100,
    "refused": null,
-   "travel_cm": 30.18,
+   "travel_cm": 29.89,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -2043,7 +2043,7 @@
    "action": "FORWARD",
    "speed": 50,
    "refused": null,
-   "travel_cm": 29.9,
+   "travel_cm": 29.92,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -2056,7 +2056,7 @@
    "action": "FORWARD",
    "speed": 100,
    "refused": null,
-   "travel_cm": 29.72,
+   "travel_cm": 30.2,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -2069,7 +2069,7 @@
    "action": "REVERSE",
    "speed": 50,
    "refused": null,
-   "travel_cm": 29.78,
+   "travel_cm": 29.75,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -2082,7 +2082,7 @@
    "action": "REVERSE",
    "speed": 100,
    "refused": null,
-   "travel_cm": 29.79,
+   "travel_cm": 29.67,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -2095,7 +2095,7 @@
    "action": "FORWARD",
    "speed": 50,
    "refused": null,
-   "travel_cm": 29.61,
+   "travel_cm": 30.08,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -2108,7 +2108,7 @@
    "action": "FORWARD",
    "speed": 100,
    "refused": null,
-   "travel_cm": 29.79,
+   "travel_cm": 30.22,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -2147,7 +2147,7 @@
    "action": "FORWARD",
    "speed": 50,
    "refused": null,
-   "travel_cm": 30.18,
+   "travel_cm": 30.25,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -2160,7 +2160,7 @@
    "action": "FORWARD",
    "speed": 100,
    "refused": null,
-   "travel_cm": 30.19,
+   "travel_cm": 30.36,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -2199,7 +2199,7 @@
    "action": "FORWARD",
    "speed": 50,
    "refused": null,
-   "travel_cm": 30.08,
+   "travel_cm": 29.74,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -2212,7 +2212,7 @@
    "action": "FORWARD",
    "speed": 100,
    "refused": null,
-   "travel_cm": 30.35,
+   "travel_cm": 30.21,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -2251,7 +2251,7 @@
    "action": "FORWARD",
    "speed": 50,
    "refused": null,
-   "travel_cm": 30.2,
+   "travel_cm": 30.26,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -2264,7 +2264,7 @@
    "action": "FORWARD",
    "speed": 100,
    "refused": null,
-   "travel_cm": 29.89,
+   "travel_cm": 29.71,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -2303,7 +2303,7 @@
    "action": "FORWARD",
    "speed": 50,
    "refused": null,
-   "travel_cm": 29.73,
+   "travel_cm": 30.05,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -2316,7 +2316,7 @@
    "action": "FORWARD",
    "speed": 100,
    "refused": null,
-   "travel_cm": 30.26,
+   "travel_cm": 30.11,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -2355,7 +2355,7 @@
    "action": "FORWARD",
    "speed": 50,
    "refused": null,
-   "travel_cm": 29.88,
+   "travel_cm": 30.25,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -2368,7 +2368,7 @@
    "action": "FORWARD",
    "speed": 100,
    "refused": null,
-   "travel_cm": 29.71,
+   "travel_cm": 29.9,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -2381,7 +2381,7 @@
    "action": "REVERSE",
    "speed": 50,
    "refused": null,
-   "travel_cm": 30.2,
+   "travel_cm": 29.77,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -2394,7 +2394,7 @@
    "action": "REVERSE",
    "speed": 100,
    "refused": null,
-   "travel_cm": 29.87,
+   "travel_cm": 30.3,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -2433,7 +2433,7 @@
    "action": "REVERSE",
    "speed": 50,
    "refused": null,
-   "travel_cm": 30.12,
+   "travel_cm": 29.85,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -2446,7 +2446,7 @@
    "action": "REVERSE",
    "speed": 100,
    "refused": null,
-   "travel_cm": 29.84,
+   "travel_cm": 29.9,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -2485,7 +2485,7 @@
    "action": "REVERSE",
    "speed": 50,
    "refused": null,
-   "travel_cm": 29.85,
+   "travel_cm": 29.8,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -2498,7 +2498,7 @@
    "action": "REVERSE",
    "speed": 100,
    "refused": null,
-   "travel_cm": 29.71,
+   "travel_cm": 29.91,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -2537,7 +2537,7 @@
    "action": "REVERSE",
    "speed": 50,
    "refused": null,
-   "travel_cm": 29.83,
+   "travel_cm": 30.15,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -2589,7 +2589,7 @@
    "action": "REVERSE",
    "speed": 50,
    "refused": null,
-   "travel_cm": 29.82,
+   "travel_cm": 29.88,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -2602,7 +2602,7 @@
    "action": "REVERSE",
    "speed": 100,
    "refused": null,
-   "travel_cm": 30.28,
+   "travel_cm": 29.79,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -2641,7 +2641,7 @@
    "action": "REVERSE",
    "speed": 50,
    "refused": null,
-   "travel_cm": 30.25,
+   "travel_cm": 29.74,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -2654,7 +2654,7 @@
    "action": "REVERSE",
    "speed": 100,
    "refused": null,
-   "travel_cm": 29.84,
+   "travel_cm": 29.99,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -2667,7 +2667,7 @@
    "action": "FORWARD",
    "speed": 50,
    "refused": null,
-   "travel_cm": 30.1,
+   "travel_cm": 29.86,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -2680,7 +2680,7 @@
    "action": "FORWARD",
    "speed": 100,
    "refused": null,
-   "travel_cm": 29.79,
+   "travel_cm": 29.9,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -2693,7 +2693,7 @@
    "action": "REVERSE",
    "speed": 50,
    "refused": null,
-   "travel_cm": 30.27,
+   "travel_cm": 29.73,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -2706,7 +2706,7 @@
    "action": "REVERSE",
    "speed": 100,
    "refused": null,
-   "travel_cm": 29.75,
+   "travel_cm": 29.83,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -2719,7 +2719,7 @@
    "action": "FORWARD",
    "speed": 50,
    "refused": null,
-   "travel_cm": 30.32,
+   "travel_cm": 30.01,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -2732,7 +2732,7 @@
    "action": "FORWARD",
    "speed": 100,
    "refused": null,
-   "travel_cm": 30.16,
+   "travel_cm": 29.97,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -2745,7 +2745,7 @@
    "action": "REVERSE",
    "speed": 50,
    "refused": null,
-   "travel_cm": 30.19,
+   "travel_cm": 29.88,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -2758,7 +2758,7 @@
    "action": "REVERSE",
    "speed": 100,
    "refused": null,
-   "travel_cm": 29.87,
+   "travel_cm": 30.21,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -2771,7 +2771,7 @@
    "action": "FORWARD",
    "speed": 50,
    "refused": null,
-   "travel_cm": 29.81,
+   "travel_cm": 30.17,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -2784,7 +2784,7 @@
    "action": "FORWARD",
    "speed": 100,
    "refused": null,
-   "travel_cm": 29.77,
+   "travel_cm": 29.94,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -2823,7 +2823,7 @@
    "action": "FORWARD",
    "speed": 50,
    "refused": null,
-   "travel_cm": 30.01,
+   "travel_cm": 30.04,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -2875,7 +2875,7 @@
    "action": "FORWARD",
    "speed": 50,
    "refused": null,
-   "travel_cm": 29.87,
+   "travel_cm": 29.88,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -2927,7 +2927,7 @@
    "action": "FORWARD",
    "speed": 50,
    "refused": null,
-   "travel_cm": 29.97,
+   "travel_cm": 29.75,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -2940,7 +2940,7 @@
    "action": "FORWARD",
    "speed": 100,
    "refused": null,
-   "travel_cm": 29.8,
+   "travel_cm": 29.84,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -2979,7 +2979,7 @@
    "action": "FORWARD",
    "speed": 50,
    "refused": null,
-   "travel_cm": 29.79,
+   "travel_cm": 29.71,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -2992,7 +2992,7 @@
    "action": "FORWARD",
    "speed": 100,
    "refused": null,
-   "travel_cm": 29.83,
+   "travel_cm": 30.09,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -3005,7 +3005,7 @@
    "action": "REVERSE",
    "speed": 50,
    "refused": null,
-   "travel_cm": 29.81,
+   "travel_cm": 30.23,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -3018,7 +3018,7 @@
    "action": "REVERSE",
    "speed": 100,
    "refused": null,
-   "travel_cm": 29.75,
+   "travel_cm": 30.54,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -3031,7 +3031,7 @@
    "action": "FORWARD",
    "speed": 50,
    "refused": null,
-   "travel_cm": 30.03,
+   "travel_cm": 29.85,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -3044,7 +3044,7 @@
    "action": "FORWARD",
    "speed": 100,
    "refused": null,
-   "travel_cm": 29.74,
+   "travel_cm": 29.89,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -3057,7 +3057,7 @@
    "action": "REVERSE",
    "speed": 50,
    "refused": null,
-   "travel_cm": 30.29,
+   "travel_cm": 29.9,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -3070,7 +3070,7 @@
    "action": "REVERSE",
    "speed": 100,
    "refused": null,
-   "travel_cm": 29.91,
+   "travel_cm": 30.22,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -3109,7 +3109,7 @@
    "action": "REVERSE",
    "speed": 50,
    "refused": null,
-   "travel_cm": 29.93,
+   "travel_cm": 29.89,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -3122,7 +3122,7 @@
    "action": "REVERSE",
    "speed": 100,
    "refused": null,
-   "travel_cm": 30.11,
+   "travel_cm": 29.76,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -3161,7 +3161,7 @@
    "action": "REVERSE",
    "speed": 50,
    "refused": null,
-   "travel_cm": 30.26,
+   "travel_cm": 29.95,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -3174,7 +3174,7 @@
    "action": "REVERSE",
    "speed": 100,
    "refused": null,
-   "travel_cm": 30.0,
+   "travel_cm": 29.93,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -3291,7 +3291,7 @@
    "action": "FORWARD",
    "speed": 50,
    "refused": null,
-   "travel_cm": 29.87,
+   "travel_cm": 30.05,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -3304,7 +3304,7 @@
    "action": "FORWARD",
    "speed": 100,
    "refused": null,
-   "travel_cm": 29.75,
+   "travel_cm": 29.98,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -3343,7 +3343,7 @@
    "action": "FORWARD",
    "speed": 50,
    "refused": null,
-   "travel_cm": 29.76,
+   "travel_cm": 30.01,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -3356,7 +3356,7 @@
    "action": "FORWARD",
    "speed": 100,
    "refused": null,
-   "travel_cm": 29.97,
+   "travel_cm": 29.81,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -3395,7 +3395,7 @@
    "action": "FORWARD",
    "speed": 50,
    "refused": null,
-   "travel_cm": 30.16,
+   "travel_cm": 30.37,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -3408,7 +3408,7 @@
    "action": "FORWARD",
    "speed": 100,
    "refused": null,
-   "travel_cm": 30.2,
+   "travel_cm": 29.82,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -3447,7 +3447,7 @@
    "action": "FORWARD",
    "speed": 50,
    "refused": null,
-   "travel_cm": 29.96,
+   "travel_cm": 29.72,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -3460,7 +3460,7 @@
    "action": "FORWARD",
    "speed": 100,
    "refused": null,
-   "travel_cm": 29.8,
+   "travel_cm": 29.7,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -3629,7 +3629,7 @@
    "action": "REVERSE",
    "speed": 50,
    "refused": null,
-   "travel_cm": 29.87,
+   "travel_cm": 29.74,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -3642,7 +3642,7 @@
    "action": "REVERSE",
    "speed": 100,
    "refused": null,
-   "travel_cm": 29.73,
+   "travel_cm": 30.22,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -3681,7 +3681,7 @@
    "action": "REVERSE",
    "speed": 50,
    "refused": null,
-   "travel_cm": 30.27,
+   "travel_cm": 29.82,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -3694,7 +3694,7 @@
    "action": "REVERSE",
    "speed": 100,
    "refused": null,
-   "travel_cm": 29.88,
+   "travel_cm": 30.01,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -3733,7 +3733,7 @@
    "action": "REVERSE",
    "speed": 50,
    "refused": null,
-   "travel_cm": 30.09,
+   "travel_cm": 29.72,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -3746,7 +3746,7 @@
    "action": "REVERSE",
    "speed": 100,
    "refused": null,
-   "travel_cm": 30.15,
+   "travel_cm": 29.86,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -3759,7 +3759,7 @@
    "action": "FORWARD",
    "speed": 50,
    "refused": null,
-   "travel_cm": 29.86,
+   "travel_cm": 29.89,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -3772,7 +3772,7 @@
    "action": "FORWARD",
    "speed": 100,
    "refused": null,
-   "travel_cm": 29.92,
+   "travel_cm": 30.3,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -3785,7 +3785,7 @@
    "action": "REVERSE",
    "speed": 50,
    "refused": null,
-   "travel_cm": 29.99,
+   "travel_cm": 29.72,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -3811,7 +3811,7 @@
    "action": "FORWARD",
    "speed": 50,
    "refused": null,
-   "travel_cm": 30.25,
+   "travel_cm": 30.17,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -3824,7 +3824,7 @@
    "action": "FORWARD",
    "speed": 100,
    "refused": null,
-   "travel_cm": 30.25,
+   "travel_cm": 30.26,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -3863,7 +3863,7 @@
    "action": "FORWARD",
    "speed": 50,
    "refused": null,
-   "travel_cm": 30.23,
+   "travel_cm": 29.76,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -3876,7 +3876,7 @@
    "action": "FORWARD",
    "speed": 100,
    "refused": null,
-   "travel_cm": 30.25,
+   "travel_cm": 29.88,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -3915,7 +3915,7 @@
    "action": "FORWARD",
    "speed": 50,
    "refused": null,
-   "travel_cm": 29.87,
+   "travel_cm": 29.93,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -3928,7 +3928,7 @@
    "action": "FORWARD",
    "speed": 100,
    "refused": null,
-   "travel_cm": 30.04,
+   "travel_cm": 30.25,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -3967,7 +3967,7 @@
    "action": "FORWARD",
    "speed": 50,
    "refused": null,
-   "travel_cm": 29.79,
+   "travel_cm": 29.75,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -3980,7 +3980,7 @@
    "action": "FORWARD",
    "speed": 100,
    "refused": null,
-   "travel_cm": 30.13,
+   "travel_cm": 30.08,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -4019,7 +4019,7 @@
    "action": "FORWARD",
    "speed": 50,
    "refused": null,
-   "travel_cm": 30.0,
+   "travel_cm": 30.19,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -4097,7 +4097,7 @@
    "action": "REVERSE",
    "speed": 50,
    "refused": null,
-   "travel_cm": 29.77,
+   "travel_cm": 30.48,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -4110,7 +4110,7 @@
    "action": "REVERSE",
    "speed": 100,
    "refused": null,
-   "travel_cm": 29.84,
+   "travel_cm": 29.76,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -4149,7 +4149,7 @@
    "action": "REVERSE",
    "speed": 50,
    "refused": null,
-   "travel_cm": 29.81,
+   "travel_cm": 29.9,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -4162,7 +4162,7 @@
    "action": "REVERSE",
    "speed": 100,
    "refused": null,
-   "travel_cm": 30.15,
+   "travel_cm": 30.23,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -4201,7 +4201,7 @@
    "action": "REVERSE",
    "speed": 50,
    "refused": null,
-   "travel_cm": 29.66,
+   "travel_cm": 29.74,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -4214,7 +4214,7 @@
    "action": "REVERSE",
    "speed": 100,
    "refused": null,
-   "travel_cm": 30.09,
+   "travel_cm": 30.16,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -4253,7 +4253,7 @@
    "action": "REVERSE",
    "speed": 50,
    "refused": null,
-   "travel_cm": 30.13,
+   "travel_cm": 30.09,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -4266,7 +4266,7 @@
    "action": "REVERSE",
    "speed": 100,
    "refused": null,
-   "travel_cm": 29.96,
+   "travel_cm": 30.29,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -4305,7 +4305,7 @@
    "action": "REVERSE",
    "speed": 50,
    "refused": null,
-   "travel_cm": 29.95,
+   "travel_cm": 30.29,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -4318,7 +4318,7 @@
    "action": "REVERSE",
    "speed": 100,
    "refused": null,
-   "travel_cm": 29.64,
+   "travel_cm": 29.88,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -4357,7 +4357,7 @@
    "action": "REVERSE",
    "speed": 50,
    "refused": null,
-   "travel_cm": 30.27,
+   "travel_cm": 29.75,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -4370,7 +4370,7 @@
    "action": "REVERSE",
    "speed": 100,
    "refused": null,
-   "travel_cm": 29.81,
+   "travel_cm": 29.86,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -4383,7 +4383,7 @@
    "action": "FORWARD",
    "speed": 50,
    "refused": null,
-   "travel_cm": 30.39,
+   "travel_cm": 29.75,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -4396,7 +4396,7 @@
    "action": "FORWARD",
    "speed": 100,
    "refused": null,
-   "travel_cm": 29.9,
+   "travel_cm": 29.86,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -4409,7 +4409,7 @@
    "action": "REVERSE",
    "speed": 50,
    "refused": null,
-   "travel_cm": 29.87,
+   "travel_cm": 30.05,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -4422,7 +4422,7 @@
    "action": "REVERSE",
    "speed": 100,
    "refused": null,
-   "travel_cm": 29.82,
+   "travel_cm": 30.24,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -4434,47 +4434,47 @@
    "h": 30,
    "action": "FORWARD",
    "speed": 50,
+   "refused": null,
+   "travel_cm": 30.12,
+   "holds": [],
+   "own_verb_mark": false,
+   "vet_refused": false
+  },
+  {
+   "house": "starter_house",
+   "x": 3.9760185254060074,
+   "y": 6.894364494977241,
+   "h": 30,
+   "action": "FORWARD",
+   "speed": 100,
+   "refused": null,
+   "travel_cm": 29.71,
+   "holds": [],
+   "own_verb_mark": false,
+   "vet_refused": false
+  },
+  {
+   "house": "starter_house",
+   "x": 3.9760185254060074,
+   "y": 6.894364494977241,
+   "h": 30,
+   "action": "REVERSE",
+   "speed": 50,
+   "refused": null,
+   "travel_cm": 29.84,
+   "holds": [],
+   "own_verb_mark": false,
+   "vet_refused": false
+  },
+  {
+   "house": "starter_house",
+   "x": 3.9760185254060074,
+   "y": 6.894364494977241,
+   "h": 30,
+   "action": "REVERSE",
+   "speed": 100,
    "refused": null,
    "travel_cm": 29.88,
-   "holds": [],
-   "own_verb_mark": false,
-   "vet_refused": false
-  },
-  {
-   "house": "starter_house",
-   "x": 3.9760185254060074,
-   "y": 6.894364494977241,
-   "h": 30,
-   "action": "FORWARD",
-   "speed": 100,
-   "refused": null,
-   "travel_cm": 30.23,
-   "holds": [],
-   "own_verb_mark": false,
-   "vet_refused": false
-  },
-  {
-   "house": "starter_house",
-   "x": 3.9760185254060074,
-   "y": 6.894364494977241,
-   "h": 30,
-   "action": "REVERSE",
-   "speed": 50,
-   "refused": null,
-   "travel_cm": 30.03,
-   "holds": [],
-   "own_verb_mark": false,
-   "vet_refused": false
-  },
-  {
-   "house": "starter_house",
-   "x": 3.9760185254060074,
-   "y": 6.894364494977241,
-   "h": 30,
-   "action": "REVERSE",
-   "speed": 100,
-   "refused": null,
-   "travel_cm": 29.9,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -4487,7 +4487,7 @@
    "action": "FORWARD",
    "speed": 50,
    "refused": null,
-   "travel_cm": 29.77,
+   "travel_cm": 29.99,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -4539,7 +4539,7 @@
    "action": "FORWARD",
    "speed": 50,
    "refused": null,
-   "travel_cm": 28.1,
+   "travel_cm": 27.33,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -4565,7 +4565,7 @@
    "action": "REVERSE",
    "speed": 50,
    "refused": null,
-   "travel_cm": 24.2,
+   "travel_cm": 24.15,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -4591,7 +4591,7 @@
    "action": "FORWARD",
    "speed": 50,
    "refused": null,
-   "travel_cm": 30.23,
+   "travel_cm": 30.15,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -4617,7 +4617,7 @@
    "action": "REVERSE",
    "speed": 50,
    "refused": null,
-   "travel_cm": 24.8,
+   "travel_cm": 24.84,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -4643,7 +4643,7 @@
    "action": "FORWARD",
    "speed": 50,
    "refused": null,
-   "travel_cm": 30.13,
+   "travel_cm": 29.8,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -4656,7 +4656,7 @@
    "action": "FORWARD",
    "speed": 100,
    "refused": null,
-   "travel_cm": 30.32,
+   "travel_cm": 29.83,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -4669,7 +4669,7 @@
    "action": "REVERSE",
    "speed": 50,
    "refused": null,
-   "travel_cm": 29.95,
+   "travel_cm": 30.22,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -4681,6 +4681,97 @@
    "h": 150,
    "action": "REVERSE",
    "speed": 100,
+   "refused": null,
+   "travel_cm": 29.76,
+   "holds": [],
+   "own_verb_mark": false,
+   "vet_refused": false
+  },
+  {
+   "house": "starter_house",
+   "x": 3.9760185254060074,
+   "y": 6.894364494977241,
+   "h": 180,
+   "action": "FORWARD",
+   "speed": 50,
+   "refused": null,
+   "travel_cm": 30.26,
+   "holds": [],
+   "own_verb_mark": false,
+   "vet_refused": false
+  },
+  {
+   "house": "starter_house",
+   "x": 3.9760185254060074,
+   "y": 6.894364494977241,
+   "h": 180,
+   "action": "FORWARD",
+   "speed": 100,
+   "refused": null,
+   "travel_cm": 29.79,
+   "holds": [],
+   "own_verb_mark": false,
+   "vet_refused": false
+  },
+  {
+   "house": "starter_house",
+   "x": 3.9760185254060074,
+   "y": 6.894364494977241,
+   "h": 180,
+   "action": "REVERSE",
+   "speed": 50,
+   "refused": null,
+   "travel_cm": 30.13,
+   "holds": [],
+   "own_verb_mark": false,
+   "vet_refused": false
+  },
+  {
+   "house": "starter_house",
+   "x": 3.9760185254060074,
+   "y": 6.894364494977241,
+   "h": 180,
+   "action": "REVERSE",
+   "speed": 100,
+   "refused": null,
+   "travel_cm": 30.29,
+   "holds": [],
+   "own_verb_mark": false,
+   "vet_refused": false
+  },
+  {
+   "house": "starter_house",
+   "x": 3.9760185254060074,
+   "y": 6.894364494977241,
+   "h": 210,
+   "action": "FORWARD",
+   "speed": 50,
+   "refused": null,
+   "travel_cm": 29.93,
+   "holds": [],
+   "own_verb_mark": false,
+   "vet_refused": false
+  },
+  {
+   "house": "starter_house",
+   "x": 3.9760185254060074,
+   "y": 6.894364494977241,
+   "h": 210,
+   "action": "FORWARD",
+   "speed": 100,
+   "refused": null,
+   "travel_cm": 30.08,
+   "holds": [],
+   "own_verb_mark": false,
+   "vet_refused": false
+  },
+  {
+   "house": "starter_house",
+   "x": 3.9760185254060074,
+   "y": 6.894364494977241,
+   "h": 210,
+   "action": "REVERSE",
+   "speed": 50,
    "refused": null,
    "travel_cm": 29.73,
    "holds": [],
@@ -4691,102 +4782,11 @@
    "house": "starter_house",
    "x": 3.9760185254060074,
    "y": 6.894364494977241,
-   "h": 180,
-   "action": "FORWARD",
-   "speed": 50,
-   "refused": null,
-   "travel_cm": 30.09,
-   "holds": [],
-   "own_verb_mark": false,
-   "vet_refused": false
-  },
-  {
-   "house": "starter_house",
-   "x": 3.9760185254060074,
-   "y": 6.894364494977241,
-   "h": 180,
-   "action": "FORWARD",
-   "speed": 100,
-   "refused": null,
-   "travel_cm": 29.84,
-   "holds": [],
-   "own_verb_mark": false,
-   "vet_refused": false
-  },
-  {
-   "house": "starter_house",
-   "x": 3.9760185254060074,
-   "y": 6.894364494977241,
-   "h": 180,
-   "action": "REVERSE",
-   "speed": 50,
-   "refused": null,
-   "travel_cm": 29.87,
-   "holds": [],
-   "own_verb_mark": false,
-   "vet_refused": false
-  },
-  {
-   "house": "starter_house",
-   "x": 3.9760185254060074,
-   "y": 6.894364494977241,
-   "h": 180,
-   "action": "REVERSE",
-   "speed": 100,
-   "refused": null,
-   "travel_cm": 29.74,
-   "holds": [],
-   "own_verb_mark": false,
-   "vet_refused": false
-  },
-  {
-   "house": "starter_house",
-   "x": 3.9760185254060074,
-   "y": 6.894364494977241,
-   "h": 210,
-   "action": "FORWARD",
-   "speed": 50,
-   "refused": null,
-   "travel_cm": 29.85,
-   "holds": [],
-   "own_verb_mark": false,
-   "vet_refused": false
-  },
-  {
-   "house": "starter_house",
-   "x": 3.9760185254060074,
-   "y": 6.894364494977241,
-   "h": 210,
-   "action": "FORWARD",
-   "speed": 100,
-   "refused": null,
-   "travel_cm": 29.81,
-   "holds": [],
-   "own_verb_mark": false,
-   "vet_refused": false
-  },
-  {
-   "house": "starter_house",
-   "x": 3.9760185254060074,
-   "y": 6.894364494977241,
-   "h": 210,
-   "action": "REVERSE",
-   "speed": 50,
-   "refused": null,
-   "travel_cm": 29.74,
-   "holds": [],
-   "own_verb_mark": false,
-   "vet_refused": false
-  },
-  {
-   "house": "starter_house",
-   "x": 3.9760185254060074,
-   "y": 6.894364494977241,
    "h": 210,
    "action": "REVERSE",
    "speed": 100,
    "refused": null,
-   "travel_cm": 29.8,
+   "travel_cm": 29.75,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -4825,7 +4825,7 @@
    "action": "REVERSE",
    "speed": 50,
    "refused": null,
-   "travel_cm": 29.77,
+   "travel_cm": 29.89,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -4851,7 +4851,7 @@
    "action": "FORWARD",
    "speed": 50,
    "refused": null,
-   "travel_cm": 21.5,
+   "travel_cm": 21.4,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -4903,7 +4903,7 @@
    "action": "FORWARD",
    "speed": 50,
    "refused": null,
-   "travel_cm": 24.7,
+   "travel_cm": 24.71,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -4929,7 +4929,7 @@
    "action": "REVERSE",
    "speed": 50,
    "refused": null,
-   "travel_cm": 30.29,
+   "travel_cm": 30.15,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -4955,7 +4955,7 @@
    "action": "FORWARD",
    "speed": 50,
    "refused": null,
-   "travel_cm": 30.12,
+   "travel_cm": 29.82,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -4965,114 +4965,114 @@
    "x": 3.9760185254060074,
    "y": 6.894364494977241,
    "h": 330,
+   "action": "FORWARD",
+   "speed": 100,
+   "refused": null,
+   "travel_cm": 29.86,
+   "holds": [],
+   "own_verb_mark": false,
+   "vet_refused": false
+  },
+  {
+   "house": "starter_house",
+   "x": 3.9760185254060074,
+   "y": 6.894364494977241,
+   "h": 330,
+   "action": "REVERSE",
+   "speed": 50,
+   "refused": null,
+   "travel_cm": 29.98,
+   "holds": [],
+   "own_verb_mark": false,
+   "vet_refused": false
+  },
+  {
+   "house": "starter_house",
+   "x": 3.9760185254060074,
+   "y": 6.894364494977241,
+   "h": 330,
+   "action": "REVERSE",
+   "speed": 100,
+   "refused": null,
+   "travel_cm": 30.28,
+   "holds": [],
+   "own_verb_mark": false,
+   "vet_refused": false
+  },
+  {
+   "house": "starter_house",
+   "x": 3.4276979457114756,
+   "y": 6.266059113278416,
+   "h": 0,
+   "action": "FORWARD",
+   "speed": 50,
+   "refused": null,
+   "travel_cm": 29.86,
+   "holds": [],
+   "own_verb_mark": false,
+   "vet_refused": false
+  },
+  {
+   "house": "starter_house",
+   "x": 3.4276979457114756,
+   "y": 6.266059113278416,
+   "h": 0,
+   "action": "FORWARD",
+   "speed": 100,
+   "refused": null,
+   "travel_cm": 29.97,
+   "holds": [],
+   "own_verb_mark": false,
+   "vet_refused": false
+  },
+  {
+   "house": "starter_house",
+   "x": 3.4276979457114756,
+   "y": 6.266059113278416,
+   "h": 0,
+   "action": "REVERSE",
+   "speed": 50,
+   "refused": null,
+   "travel_cm": 29.93,
+   "holds": [],
+   "own_verb_mark": false,
+   "vet_refused": false
+  },
+  {
+   "house": "starter_house",
+   "x": 3.4276979457114756,
+   "y": 6.266059113278416,
+   "h": 0,
+   "action": "REVERSE",
+   "speed": 100,
+   "refused": null,
+   "travel_cm": 30.09,
+   "holds": [],
+   "own_verb_mark": false,
+   "vet_refused": false
+  },
+  {
+   "house": "starter_house",
+   "x": 3.4276979457114756,
+   "y": 6.266059113278416,
+   "h": 30,
+   "action": "FORWARD",
+   "speed": 50,
+   "refused": null,
+   "travel_cm": 29.74,
+   "holds": [],
+   "own_verb_mark": false,
+   "vet_refused": false
+  },
+  {
+   "house": "starter_house",
+   "x": 3.4276979457114756,
+   "y": 6.266059113278416,
+   "h": 30,
    "action": "FORWARD",
    "speed": 100,
    "refused": null,
    "travel_cm": 29.83,
-   "holds": [],
-   "own_verb_mark": false,
-   "vet_refused": false
-  },
-  {
-   "house": "starter_house",
-   "x": 3.9760185254060074,
-   "y": 6.894364494977241,
-   "h": 330,
-   "action": "REVERSE",
-   "speed": 50,
-   "refused": null,
-   "travel_cm": 29.76,
-   "holds": [],
-   "own_verb_mark": false,
-   "vet_refused": false
-  },
-  {
-   "house": "starter_house",
-   "x": 3.9760185254060074,
-   "y": 6.894364494977241,
-   "h": 330,
-   "action": "REVERSE",
-   "speed": 100,
-   "refused": null,
-   "travel_cm": 30.18,
-   "holds": [],
-   "own_verb_mark": false,
-   "vet_refused": false
-  },
-  {
-   "house": "starter_house",
-   "x": 3.4276979457114756,
-   "y": 6.266059113278416,
-   "h": 0,
-   "action": "FORWARD",
-   "speed": 50,
-   "refused": null,
-   "travel_cm": 29.76,
-   "holds": [],
-   "own_verb_mark": false,
-   "vet_refused": false
-  },
-  {
-   "house": "starter_house",
-   "x": 3.4276979457114756,
-   "y": 6.266059113278416,
-   "h": 0,
-   "action": "FORWARD",
-   "speed": 100,
-   "refused": null,
-   "travel_cm": 29.87,
-   "holds": [],
-   "own_verb_mark": false,
-   "vet_refused": false
-  },
-  {
-   "house": "starter_house",
-   "x": 3.4276979457114756,
-   "y": 6.266059113278416,
-   "h": 0,
-   "action": "REVERSE",
-   "speed": 50,
-   "refused": null,
-   "travel_cm": 29.75,
-   "holds": [],
-   "own_verb_mark": false,
-   "vet_refused": false
-  },
-  {
-   "house": "starter_house",
-   "x": 3.4276979457114756,
-   "y": 6.266059113278416,
-   "h": 0,
-   "action": "REVERSE",
-   "speed": 100,
-   "refused": null,
-   "travel_cm": 29.9,
-   "holds": [],
-   "own_verb_mark": false,
-   "vet_refused": false
-  },
-  {
-   "house": "starter_house",
-   "x": 3.4276979457114756,
-   "y": 6.266059113278416,
-   "h": 30,
-   "action": "FORWARD",
-   "speed": 50,
-   "refused": null,
-   "travel_cm": 29.67,
-   "holds": [],
-   "own_verb_mark": false,
-   "vet_refused": false
-  },
-  {
-   "house": "starter_house",
-   "x": 3.4276979457114756,
-   "y": 6.266059113278416,
-   "h": 30,
-   "action": "FORWARD",
-   "speed": 100,
-   "refused": null,
-   "travel_cm": 29.62,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -5111,7 +5111,7 @@
    "action": "FORWARD",
    "speed": 50,
    "refused": null,
-   "travel_cm": 29.89,
+   "travel_cm": 29.95,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -5124,7 +5124,7 @@
    "action": "FORWARD",
    "speed": 100,
    "refused": null,
-   "travel_cm": 30.08,
+   "travel_cm": 29.81,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -5163,7 +5163,7 @@
    "action": "FORWARD",
    "speed": 50,
    "refused": null,
-   "travel_cm": 30.26,
+   "travel_cm": 29.87,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -5176,7 +5176,7 @@
    "action": "FORWARD",
    "speed": 100,
    "refused": null,
-   "travel_cm": 29.83,
+   "travel_cm": 30.49,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -5215,7 +5215,7 @@
    "action": "FORWARD",
    "speed": 50,
    "refused": null,
-   "travel_cm": 30.12,
+   "travel_cm": 29.77,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -5228,7 +5228,7 @@
    "action": "FORWARD",
    "speed": 100,
    "refused": null,
-   "travel_cm": 29.77,
+   "travel_cm": 30.21,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -5267,7 +5267,7 @@
    "action": "FORWARD",
    "speed": 50,
    "refused": null,
-   "travel_cm": 29.98,
+   "travel_cm": 29.76,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -5280,7 +5280,7 @@
    "action": "FORWARD",
    "speed": 100,
    "refused": null,
-   "travel_cm": 29.82,
+   "travel_cm": 29.88,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -5319,7 +5319,7 @@
    "action": "FORWARD",
    "speed": 50,
    "refused": null,
-   "travel_cm": 29.85,
+   "travel_cm": 29.84,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -5332,7 +5332,7 @@
    "action": "FORWARD",
    "speed": 100,
    "refused": null,
-   "travel_cm": 30.26,
+   "travel_cm": 29.87,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -5345,7 +5345,7 @@
    "action": "REVERSE",
    "speed": 50,
    "refused": null,
-   "travel_cm": 29.91,
+   "travel_cm": 29.78,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -5358,7 +5358,7 @@
    "action": "REVERSE",
    "speed": 100,
    "refused": null,
-   "travel_cm": 29.86,
+   "travel_cm": 30.18,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -5371,7 +5371,7 @@
    "action": "FORWARD",
    "speed": 50,
    "refused": null,
-   "travel_cm": 18.35,
+   "travel_cm": 18.4,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -5397,7 +5397,7 @@
    "action": "REVERSE",
    "speed": 50,
    "refused": null,
-   "travel_cm": 30.24,
+   "travel_cm": 29.88,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -5410,7 +5410,7 @@
    "action": "REVERSE",
    "speed": 100,
    "refused": null,
-   "travel_cm": 30.05,
+   "travel_cm": 30.1,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -5449,7 +5449,7 @@
    "action": "REVERSE",
    "speed": 50,
    "refused": null,
-   "travel_cm": 30.0,
+   "travel_cm": 30.26,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -5462,7 +5462,7 @@
    "action": "REVERSE",
    "speed": 100,
    "refused": null,
-   "travel_cm": 30.05,
+   "travel_cm": 29.79,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -5501,7 +5501,7 @@
    "action": "REVERSE",
    "speed": 50,
    "refused": null,
-   "travel_cm": 30.23,
+   "travel_cm": 29.79,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -5514,7 +5514,7 @@
    "action": "REVERSE",
    "speed": 100,
    "refused": null,
-   "travel_cm": 29.85,
+   "travel_cm": 30.13,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -5553,7 +5553,7 @@
    "action": "REVERSE",
    "speed": 50,
    "refused": null,
-   "travel_cm": 29.84,
+   "travel_cm": 30.28,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -5566,7 +5566,7 @@
    "action": "REVERSE",
    "speed": 100,
    "refused": null,
-   "travel_cm": 29.87,
+   "travel_cm": 30.23,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -5605,7 +5605,7 @@
    "action": "REVERSE",
    "speed": 50,
    "refused": null,
-   "travel_cm": 29.71,
+   "travel_cm": 30.23,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -5618,7 +5618,7 @@
    "action": "REVERSE",
    "speed": 100,
    "refused": null,
-   "travel_cm": 30.14,
+   "travel_cm": 29.76,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -5631,7 +5631,7 @@
    "action": "FORWARD",
    "speed": 50,
    "refused": null,
-   "travel_cm": 29.95,
+   "travel_cm": 29.8,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -5644,7 +5644,7 @@
    "action": "FORWARD",
    "speed": 100,
    "refused": null,
-   "travel_cm": 29.81,
+   "travel_cm": 30.07,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -5683,7 +5683,7 @@
    "action": "FORWARD",
    "speed": 50,
    "refused": null,
-   "travel_cm": 29.87,
+   "travel_cm": 29.85,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -5696,7 +5696,7 @@
    "action": "FORWARD",
    "speed": 100,
    "refused": null,
-   "travel_cm": 29.82,
+   "travel_cm": 29.76,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -5735,7 +5735,7 @@
    "action": "FORWARD",
    "speed": 50,
    "refused": null,
-   "travel_cm": 30.02,
+   "travel_cm": 30.1,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -5748,7 +5748,7 @@
    "action": "FORWARD",
    "speed": 100,
    "refused": null,
-   "travel_cm": 30.16,
+   "travel_cm": 29.82,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -5787,7 +5787,7 @@
    "action": "FORWARD",
    "speed": 50,
    "refused": null,
-   "travel_cm": 29.76,
+   "travel_cm": 30.09,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -5800,7 +5800,7 @@
    "action": "FORWARD",
    "speed": 100,
    "refused": null,
-   "travel_cm": 30.12,
+   "travel_cm": 29.81,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -5969,7 +5969,7 @@
    "action": "REVERSE",
    "speed": 50,
    "refused": null,
-   "travel_cm": 30.14,
+   "travel_cm": 29.82,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -5982,7 +5982,7 @@
    "action": "REVERSE",
    "speed": 100,
    "refused": null,
-   "travel_cm": 29.76,
+   "travel_cm": 29.81,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -6021,7 +6021,7 @@
    "action": "REVERSE",
    "speed": 50,
    "refused": null,
-   "travel_cm": 29.91,
+   "travel_cm": 30.1,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -6034,7 +6034,7 @@
    "action": "REVERSE",
    "speed": 100,
    "refused": null,
-   "travel_cm": 30.22,
+   "travel_cm": 29.88,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -6073,7 +6073,7 @@
    "action": "REVERSE",
    "speed": 50,
    "refused": null,
-   "travel_cm": 29.83,
+   "travel_cm": 30.21,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -6086,7 +6086,7 @@
    "action": "REVERSE",
    "speed": 100,
    "refused": null,
-   "travel_cm": 29.88,
+   "travel_cm": 29.96,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -6125,7 +6125,7 @@
    "action": "REVERSE",
    "speed": 50,
    "refused": null,
-   "travel_cm": 30.22,
+   "travel_cm": 29.83,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -6138,7 +6138,7 @@
    "action": "REVERSE",
    "speed": 100,
    "refused": null,
-   "travel_cm": 30.31,
+   "travel_cm": 29.88,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -6255,7 +6255,7 @@
    "action": "FORWARD",
    "speed": 50,
    "refused": null,
-   "travel_cm": 30.16,
+   "travel_cm": 30.01,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -6266,6 +6266,32 @@
    "y": 4.247893453506976,
    "h": 0,
    "action": "FORWARD",
+   "speed": 100,
+   "refused": null,
+   "travel_cm": 29.75,
+   "holds": [],
+   "own_verb_mark": false,
+   "vet_refused": false
+  },
+  {
+   "house": "scaled_house",
+   "x": 11.441995542982333,
+   "y": 4.247893453506976,
+   "h": 0,
+   "action": "REVERSE",
+   "speed": 50,
+   "refused": null,
+   "travel_cm": 30.2,
+   "holds": [],
+   "own_verb_mark": false,
+   "vet_refused": false
+  },
+  {
+   "house": "scaled_house",
+   "x": 11.441995542982333,
+   "y": 4.247893453506976,
+   "h": 0,
+   "action": "REVERSE",
    "speed": 100,
    "refused": null,
    "travel_cm": 29.81,
@@ -6277,37 +6303,11 @@
    "house": "scaled_house",
    "x": 11.441995542982333,
    "y": 4.247893453506976,
-   "h": 0,
-   "action": "REVERSE",
-   "speed": 50,
-   "refused": null,
-   "travel_cm": 30.25,
-   "holds": [],
-   "own_verb_mark": false,
-   "vet_refused": false
-  },
-  {
-   "house": "scaled_house",
-   "x": 11.441995542982333,
-   "y": 4.247893453506976,
-   "h": 0,
-   "action": "REVERSE",
-   "speed": 100,
-   "refused": null,
-   "travel_cm": 30.15,
-   "holds": [],
-   "own_verb_mark": false,
-   "vet_refused": false
-  },
-  {
-   "house": "scaled_house",
-   "x": 11.441995542982333,
-   "y": 4.247893453506976,
    "h": 30,
    "action": "FORWARD",
    "speed": 50,
    "refused": null,
-   "travel_cm": 30.11,
+   "travel_cm": 30.05,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -6320,7 +6320,7 @@
    "action": "FORWARD",
    "speed": 100,
    "refused": null,
-   "travel_cm": 29.89,
+   "travel_cm": 29.82,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -6333,7 +6333,7 @@
    "action": "REVERSE",
    "speed": 50,
    "refused": null,
-   "travel_cm": 30.16,
+   "travel_cm": 30.23,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -6346,7 +6346,7 @@
    "action": "REVERSE",
    "speed": 100,
    "refused": null,
-   "travel_cm": 29.9,
+   "travel_cm": 29.69,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -6463,7 +6463,7 @@
    "action": "FORWARD",
    "speed": 50,
    "refused": null,
-   "travel_cm": 29.81,
+   "travel_cm": 29.77,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -6476,7 +6476,7 @@
    "action": "FORWARD",
    "speed": 100,
    "refused": null,
-   "travel_cm": 29.85,
+   "travel_cm": 29.82,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -6515,7 +6515,7 @@
    "action": "FORWARD",
    "speed": 50,
    "refused": null,
-   "travel_cm": 29.81,
+   "travel_cm": 29.8,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -6528,7 +6528,7 @@
    "action": "FORWARD",
    "speed": 100,
    "refused": null,
-   "travel_cm": 30.2,
+   "travel_cm": 30.16,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -6541,7 +6541,7 @@
    "action": "REVERSE",
    "speed": 50,
    "refused": null,
-   "travel_cm": 30.28,
+   "travel_cm": 29.72,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -6554,7 +6554,7 @@
    "action": "REVERSE",
    "speed": 100,
    "refused": null,
-   "travel_cm": 30.1,
+   "travel_cm": 29.76,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -6567,7 +6567,7 @@
    "action": "FORWARD",
    "speed": 50,
    "refused": null,
-   "travel_cm": 30.13,
+   "travel_cm": 29.89,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -6578,32 +6578,6 @@
    "y": 4.247893453506976,
    "h": 180,
    "action": "FORWARD",
-   "speed": 100,
-   "refused": null,
-   "travel_cm": 29.84,
-   "holds": [],
-   "own_verb_mark": false,
-   "vet_refused": false
-  },
-  {
-   "house": "scaled_house",
-   "x": 11.441995542982333,
-   "y": 4.247893453506976,
-   "h": 180,
-   "action": "REVERSE",
-   "speed": 50,
-   "refused": null,
-   "travel_cm": 30.12,
-   "holds": [],
-   "own_verb_mark": false,
-   "vet_refused": false
-  },
-  {
-   "house": "scaled_house",
-   "x": 11.441995542982333,
-   "y": 4.247893453506976,
-   "h": 180,
-   "action": "REVERSE",
    "speed": 100,
    "refused": null,
    "travel_cm": 30.23,
@@ -6615,11 +6589,37 @@
    "house": "scaled_house",
    "x": 11.441995542982333,
    "y": 4.247893453506976,
+   "h": 180,
+   "action": "REVERSE",
+   "speed": 50,
+   "refused": null,
+   "travel_cm": 29.91,
+   "holds": [],
+   "own_verb_mark": false,
+   "vet_refused": false
+  },
+  {
+   "house": "scaled_house",
+   "x": 11.441995542982333,
+   "y": 4.247893453506976,
+   "h": 180,
+   "action": "REVERSE",
+   "speed": 100,
+   "refused": null,
+   "travel_cm": 29.73,
+   "holds": [],
+   "own_verb_mark": false,
+   "vet_refused": false
+  },
+  {
+   "house": "scaled_house",
+   "x": 11.441995542982333,
+   "y": 4.247893453506976,
    "h": 210,
    "action": "FORWARD",
    "speed": 50,
    "refused": null,
-   "travel_cm": 29.81,
+   "travel_cm": 30.24,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -6632,7 +6632,7 @@
    "action": "FORWARD",
    "speed": 100,
    "refused": null,
-   "travel_cm": 29.9,
+   "travel_cm": 30.13,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -6645,7 +6645,7 @@
    "action": "REVERSE",
    "speed": 50,
    "refused": null,
-   "travel_cm": 29.99,
+   "travel_cm": 29.73,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -6697,7 +6697,7 @@
    "action": "REVERSE",
    "speed": 50,
    "refused": null,
-   "travel_cm": 19.95,
+   "travel_cm": 19.9,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -6749,7 +6749,7 @@
    "action": "REVERSE",
    "speed": 50,
    "refused": null,
-   "travel_cm": 19.9,
+   "travel_cm": 19.95,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -6801,7 +6801,7 @@
    "action": "REVERSE",
    "speed": 50,
    "refused": null,
-   "travel_cm": 29.85,
+   "travel_cm": 29.82,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -6827,7 +6827,7 @@
    "action": "FORWARD",
    "speed": 50,
    "refused": null,
-   "travel_cm": 29.76,
+   "travel_cm": 30.26,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -6840,7 +6840,7 @@
    "action": "FORWARD",
    "speed": 100,
    "refused": null,
-   "travel_cm": 30.3,
+   "travel_cm": 30.25,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -6853,7 +6853,7 @@
    "action": "REVERSE",
    "speed": 50,
    "refused": null,
-   "travel_cm": 30.23,
+   "travel_cm": 29.73,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -6866,7 +6866,7 @@
    "action": "REVERSE",
    "speed": 100,
    "refused": null,
-   "travel_cm": 29.88,
+   "travel_cm": 30.26,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -6879,7 +6879,7 @@
    "action": "FORWARD",
    "speed": 50,
    "refused": null,
-   "travel_cm": 29.78,
+   "travel_cm": 29.71,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -6892,7 +6892,7 @@
    "action": "FORWARD",
    "speed": 100,
    "refused": null,
-   "travel_cm": 30.01,
+   "travel_cm": 30.27,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -6905,7 +6905,7 @@
    "action": "REVERSE",
    "speed": 50,
    "refused": null,
-   "travel_cm": 29.79,
+   "travel_cm": 30.27,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -6918,7 +6918,7 @@
    "action": "REVERSE",
    "speed": 100,
    "refused": null,
-   "travel_cm": 30.13,
+   "travel_cm": 29.87,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -6957,7 +6957,7 @@
    "action": "REVERSE",
    "speed": 50,
    "refused": null,
-   "travel_cm": 29.87,
+   "travel_cm": 30.26,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -6970,7 +6970,7 @@
    "action": "REVERSE",
    "speed": 100,
    "refused": null,
-   "travel_cm": 30.29,
+   "travel_cm": 30.07,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -7009,7 +7009,7 @@
    "action": "REVERSE",
    "speed": 50,
    "refused": null,
-   "travel_cm": 30.05,
+   "travel_cm": 29.85,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -7022,7 +7022,7 @@
    "action": "REVERSE",
    "speed": 100,
    "refused": null,
-   "travel_cm": 29.86,
+   "travel_cm": 29.89,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -7035,7 +7035,7 @@
    "action": "FORWARD",
    "speed": 50,
    "refused": null,
-   "travel_cm": 30.2,
+   "travel_cm": 29.82,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -7048,7 +7048,7 @@
    "action": "FORWARD",
    "speed": 100,
    "refused": null,
-   "travel_cm": 30.2,
+   "travel_cm": 29.81,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -7061,7 +7061,7 @@
    "action": "REVERSE",
    "speed": 50,
    "refused": null,
-   "travel_cm": 29.98,
+   "travel_cm": 29.92,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -7074,7 +7074,7 @@
    "action": "REVERSE",
    "speed": 100,
    "refused": null,
-   "travel_cm": 29.87,
+   "travel_cm": 29.8,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -7087,7 +7087,7 @@
    "action": "FORWARD",
    "speed": 50,
    "refused": null,
-   "travel_cm": 30.17,
+   "travel_cm": 29.8,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -7100,7 +7100,7 @@
    "action": "FORWARD",
    "speed": 100,
    "refused": null,
-   "travel_cm": 30.19,
+   "travel_cm": 30.36,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -7113,7 +7113,7 @@
    "action": "REVERSE",
    "speed": 50,
    "refused": null,
-   "travel_cm": 30.26,
+   "travel_cm": 29.78,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -7139,7 +7139,7 @@
    "action": "FORWARD",
    "speed": 50,
    "refused": null,
-   "travel_cm": 30.29,
+   "travel_cm": 30.09,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -7152,7 +7152,7 @@
    "action": "FORWARD",
    "speed": 100,
    "refused": null,
-   "travel_cm": 30.11,
+   "travel_cm": 30.0,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -7165,7 +7165,7 @@
    "action": "REVERSE",
    "speed": 50,
    "refused": null,
-   "travel_cm": 26.98,
+   "travel_cm": 27.0,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -7191,7 +7191,7 @@
    "action": "FORWARD",
    "speed": 50,
    "refused": null,
-   "travel_cm": 30.42,
+   "travel_cm": 29.9,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -7203,19 +7203,6 @@
    "h": 180,
    "action": "FORWARD",
    "speed": 100,
-   "refused": null,
-   "travel_cm": 30.24,
-   "holds": [],
-   "own_verb_mark": false,
-   "vet_refused": false
-  },
-  {
-   "house": "scaled_house",
-   "x": 22.49192709343779,
-   "y": 4.346403700574821,
-   "h": 180,
-   "action": "REVERSE",
-   "speed": 50,
    "refused": null,
    "travel_cm": 30.28,
    "holds": [],
@@ -7228,9 +7215,22 @@
    "y": 4.346403700574821,
    "h": 180,
    "action": "REVERSE",
+   "speed": 50,
+   "refused": null,
+   "travel_cm": 29.9,
+   "holds": [],
+   "own_verb_mark": false,
+   "vet_refused": false
+  },
+  {
+   "house": "scaled_house",
+   "x": 22.49192709343779,
+   "y": 4.346403700574821,
+   "h": 180,
+   "action": "REVERSE",
    "speed": 100,
    "refused": null,
-   "travel_cm": 30.19,
+   "travel_cm": 30.22,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -7243,7 +7243,7 @@
    "action": "FORWARD",
    "speed": 50,
    "refused": null,
-   "travel_cm": 29.72,
+   "travel_cm": 30.0,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -7256,7 +7256,7 @@
    "action": "FORWARD",
    "speed": 100,
    "refused": null,
-   "travel_cm": 30.1,
+   "travel_cm": 29.94,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -7295,7 +7295,7 @@
    "action": "FORWARD",
    "speed": 50,
    "refused": null,
-   "travel_cm": 29.87,
+   "travel_cm": 29.7,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -7308,7 +7308,7 @@
    "action": "FORWARD",
    "speed": 100,
    "refused": null,
-   "travel_cm": 30.16,
+   "travel_cm": 29.87,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -7347,7 +7347,7 @@
    "action": "FORWARD",
    "speed": 50,
    "refused": null,
-   "travel_cm": 29.74,
+   "travel_cm": 29.75,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -7360,7 +7360,7 @@
    "action": "FORWARD",
    "speed": 100,
    "refused": null,
-   "travel_cm": 29.87,
+   "travel_cm": 29.72,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -7373,7 +7373,7 @@
    "action": "REVERSE",
    "speed": 50,
    "refused": null,
-   "travel_cm": 29.87,
+   "travel_cm": 29.89,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -7386,7 +7386,7 @@
    "action": "REVERSE",
    "speed": 100,
    "refused": null,
-   "travel_cm": 29.78,
+   "travel_cm": 29.81,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -7399,7 +7399,7 @@
    "action": "FORWARD",
    "speed": 50,
    "refused": null,
-   "travel_cm": 29.74,
+   "travel_cm": 29.85,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -7425,7 +7425,7 @@
    "action": "REVERSE",
    "speed": 50,
    "refused": null,
-   "travel_cm": 29.87,
+   "travel_cm": 30.07,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -7438,7 +7438,7 @@
    "action": "REVERSE",
    "speed": 100,
    "refused": null,
-   "travel_cm": 29.85,
+   "travel_cm": 29.89,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -7451,7 +7451,7 @@
    "action": "FORWARD",
    "speed": 50,
    "refused": null,
-   "travel_cm": 26.83,
+   "travel_cm": 26.77,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -7477,7 +7477,7 @@
    "action": "REVERSE",
    "speed": 50,
    "refused": null,
-   "travel_cm": 29.75,
+   "travel_cm": 30.28,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -7490,7 +7490,7 @@
    "action": "REVERSE",
    "speed": 100,
    "refused": null,
-   "travel_cm": 30.11,
+   "travel_cm": 29.62,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -7503,7 +7503,7 @@
    "action": "FORWARD",
    "speed": 50,
    "refused": null,
-   "travel_cm": 30.38,
+   "travel_cm": 29.73,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -7516,7 +7516,7 @@
    "action": "FORWARD",
    "speed": 100,
    "refused": null,
-   "travel_cm": 29.99,
+   "travel_cm": 29.85,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -7529,7 +7529,7 @@
    "action": "REVERSE",
    "speed": 50,
    "refused": null,
-   "travel_cm": 30.14,
+   "travel_cm": 29.8,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -7542,7 +7542,7 @@
    "action": "REVERSE",
    "speed": 100,
    "refused": null,
-   "travel_cm": 29.64,
+   "travel_cm": 29.85,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -7555,7 +7555,7 @@
    "action": "FORWARD",
    "speed": 50,
    "refused": null,
-   "travel_cm": 29.9,
+   "travel_cm": 29.89,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -7568,7 +7568,7 @@
    "action": "FORWARD",
    "speed": 100,
    "refused": null,
-   "travel_cm": 30.03,
+   "travel_cm": 30.01,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -7581,7 +7581,7 @@
    "action": "REVERSE",
    "speed": 50,
    "refused": null,
-   "travel_cm": 29.97,
+   "travel_cm": 30.22,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -7607,7 +7607,7 @@
    "action": "FORWARD",
    "speed": 50,
    "refused": null,
-   "travel_cm": 29.82,
+   "travel_cm": 29.84,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -7620,7 +7620,7 @@
    "action": "FORWARD",
    "speed": 100,
    "refused": null,
-   "travel_cm": 29.8,
+   "travel_cm": 29.77,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -7659,7 +7659,7 @@
    "action": "FORWARD",
    "speed": 50,
    "refused": null,
-   "travel_cm": 29.68,
+   "travel_cm": 29.92,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -7711,7 +7711,7 @@
    "action": "FORWARD",
    "speed": 50,
    "refused": null,
-   "travel_cm": 30.29,
+   "travel_cm": 29.75,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -7724,7 +7724,7 @@
    "action": "FORWARD",
    "speed": 100,
    "refused": null,
-   "travel_cm": 30.19,
+   "travel_cm": 29.87,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -7763,7 +7763,7 @@
    "action": "FORWARD",
    "speed": 50,
    "refused": null,
-   "travel_cm": 29.95,
+   "travel_cm": 29.7,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -7776,7 +7776,7 @@
    "action": "FORWARD",
    "speed": 100,
    "refused": null,
-   "travel_cm": 30.15,
+   "travel_cm": 30.13,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -7789,7 +7789,7 @@
    "action": "REVERSE",
    "speed": 50,
    "refused": null,
-   "travel_cm": 29.89,
+   "travel_cm": 29.99,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -7815,7 +7815,7 @@
    "action": "FORWARD",
    "speed": 50,
    "refused": null,
-   "travel_cm": 29.68,
+   "travel_cm": 29.89,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -7828,7 +7828,7 @@
    "action": "FORWARD",
    "speed": 100,
    "refused": null,
-   "travel_cm": 30.19,
+   "travel_cm": 29.73,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -7841,7 +7841,7 @@
    "action": "REVERSE",
    "speed": 50,
    "refused": null,
-   "travel_cm": 29.82,
+   "travel_cm": 29.85,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -7854,7 +7854,7 @@
    "action": "REVERSE",
    "speed": 100,
    "refused": null,
-   "travel_cm": 29.76,
+   "travel_cm": 29.8,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -7867,7 +7867,7 @@
    "action": "FORWARD",
    "speed": 50,
    "refused": null,
-   "travel_cm": 29.67,
+   "travel_cm": 29.71,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -7893,7 +7893,7 @@
    "action": "REVERSE",
    "speed": 50,
    "refused": null,
-   "travel_cm": 30.02,
+   "travel_cm": 30.24,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -7906,7 +7906,7 @@
    "action": "REVERSE",
    "speed": 100,
    "refused": null,
-   "travel_cm": 30.2,
+   "travel_cm": 29.94,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -7945,7 +7945,7 @@
    "action": "REVERSE",
    "speed": 50,
    "refused": null,
-   "travel_cm": 29.8,
+   "travel_cm": 30.05,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -7958,7 +7958,7 @@
    "action": "REVERSE",
    "speed": 100,
    "refused": null,
-   "travel_cm": 30.13,
+   "travel_cm": 29.87,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -7997,7 +7997,7 @@
    "action": "REVERSE",
    "speed": 50,
    "refused": null,
-   "travel_cm": 29.87,
+   "travel_cm": 29.92,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -8010,7 +8010,7 @@
    "action": "REVERSE",
    "speed": 100,
    "refused": null,
-   "travel_cm": 29.81,
+   "travel_cm": 29.85,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -8049,7 +8049,7 @@
    "action": "REVERSE",
    "speed": 50,
    "refused": null,
-   "travel_cm": 29.61,
+   "travel_cm": 30.25,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -8062,7 +8062,7 @@
    "action": "REVERSE",
    "speed": 100,
    "refused": null,
-   "travel_cm": 30.02,
+   "travel_cm": 30.26,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -8075,7 +8075,7 @@
    "action": "FORWARD",
    "speed": 50,
    "refused": null,
-   "travel_cm": 29.76,
+   "travel_cm": 29.71,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -8101,7 +8101,7 @@
    "action": "REVERSE",
    "speed": 50,
    "refused": null,
-   "travel_cm": 29.85,
+   "travel_cm": 29.78,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -8114,7 +8114,7 @@
    "action": "REVERSE",
    "speed": 100,
    "refused": null,
-   "travel_cm": 29.79,
+   "travel_cm": 30.2,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -8127,7 +8127,7 @@
    "action": "FORWARD",
    "speed": 50,
    "refused": null,
-   "travel_cm": 30.28,
+   "travel_cm": 29.74,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -8140,7 +8140,7 @@
    "action": "FORWARD",
    "speed": 100,
    "refused": null,
-   "travel_cm": 29.86,
+   "travel_cm": 30.18,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -8153,7 +8153,7 @@
    "action": "REVERSE",
    "speed": 50,
    "refused": null,
-   "travel_cm": 29.84,
+   "travel_cm": 30.01,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -8179,7 +8179,7 @@
    "action": "FORWARD",
    "speed": 50,
    "refused": null,
-   "travel_cm": 30.16,
+   "travel_cm": 29.88,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -8192,7 +8192,7 @@
    "action": "FORWARD",
    "speed": 100,
    "refused": null,
-   "travel_cm": 29.95,
+   "travel_cm": 30.1,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -8205,7 +8205,7 @@
    "action": "REVERSE",
    "speed": 50,
    "refused": null,
-   "travel_cm": 29.95,
+   "travel_cm": 29.73,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -8218,7 +8218,7 @@
    "action": "REVERSE",
    "speed": 100,
    "refused": null,
-   "travel_cm": 29.77,
+   "travel_cm": 30.29,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -8257,7 +8257,7 @@
    "action": "REVERSE",
    "speed": 50,
    "refused": null,
-   "travel_cm": 29.87,
+   "travel_cm": 29.82,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -8309,7 +8309,7 @@
    "action": "REVERSE",
    "speed": 50,
    "refused": null,
-   "travel_cm": 29.92,
+   "travel_cm": 29.72,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -8322,7 +8322,7 @@
    "action": "REVERSE",
    "speed": 100,
    "refused": null,
-   "travel_cm": 29.84,
+   "travel_cm": 29.79,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -8361,7 +8361,7 @@
    "action": "REVERSE",
    "speed": 50,
    "refused": null,
-   "travel_cm": 30.01,
+   "travel_cm": 29.94,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -8374,7 +8374,7 @@
    "action": "REVERSE",
    "speed": 100,
    "refused": null,
-   "travel_cm": 30.12,
+   "travel_cm": 29.75,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -8387,7 +8387,7 @@
    "action": "FORWARD",
    "speed": 50,
    "refused": null,
-   "travel_cm": 30.18,
+   "travel_cm": 30.07,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -8413,7 +8413,7 @@
    "action": "REVERSE",
    "speed": 50,
    "refused": null,
-   "travel_cm": 30.57,
+   "travel_cm": 29.88,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -8426,7 +8426,7 @@
    "action": "REVERSE",
    "speed": 100,
    "refused": null,
-   "travel_cm": 29.86,
+   "travel_cm": 30.07,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -8439,7 +8439,7 @@
    "action": "FORWARD",
    "speed": 50,
    "refused": null,
-   "travel_cm": 29.1,
+   "travel_cm": 29.15,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -8465,7 +8465,7 @@
    "action": "REVERSE",
    "speed": 50,
    "refused": null,
-   "travel_cm": 29.88,
+   "travel_cm": 30.25,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -8478,7 +8478,7 @@
    "action": "REVERSE",
    "speed": 100,
    "refused": null,
-   "travel_cm": 30.14,
+   "travel_cm": 30.15,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -8491,7 +8491,7 @@
    "action": "FORWARD",
    "speed": 50,
    "refused": null,
-   "travel_cm": 30.27,
+   "travel_cm": 29.87,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -8517,7 +8517,7 @@
    "action": "REVERSE",
    "speed": 50,
    "refused": null,
-   "travel_cm": 29.95,
+   "travel_cm": 30.08,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -8530,7 +8530,7 @@
    "action": "REVERSE",
    "speed": 100,
    "refused": null,
-   "travel_cm": 30.65,
+   "travel_cm": 29.8,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -8543,7 +8543,7 @@
    "action": "FORWARD",
    "speed": 50,
    "refused": null,
-   "travel_cm": 29.83,
+   "travel_cm": 30.06,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -8556,7 +8556,7 @@
    "action": "FORWARD",
    "speed": 100,
    "refused": null,
-   "travel_cm": 29.85,
+   "travel_cm": 29.86,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -8595,7 +8595,7 @@
    "action": "FORWARD",
    "speed": 50,
    "refused": null,
-   "travel_cm": 30.18,
+   "travel_cm": 29.89,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -8608,7 +8608,7 @@
    "action": "FORWARD",
    "speed": 100,
    "refused": null,
-   "travel_cm": 30.17,
+   "travel_cm": 29.8,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -8647,7 +8647,7 @@
    "action": "FORWARD",
    "speed": 50,
    "refused": null,
-   "travel_cm": 29.63,
+   "travel_cm": 30.0,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -8660,7 +8660,7 @@
    "action": "FORWARD",
    "speed": 100,
    "refused": null,
-   "travel_cm": 29.94,
+   "travel_cm": 29.71,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -8699,7 +8699,7 @@
    "action": "FORWARD",
    "speed": 50,
    "refused": null,
-   "travel_cm": 29.89,
+   "travel_cm": 29.77,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -8712,7 +8712,7 @@
    "action": "FORWARD",
    "speed": 100,
    "refused": null,
-   "travel_cm": 29.93,
+   "travel_cm": 30.21,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -8725,7 +8725,7 @@
    "action": "REVERSE",
    "speed": 50,
    "refused": null,
-   "travel_cm": 29.79,
+   "travel_cm": 29.88,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -8738,7 +8738,7 @@
    "action": "REVERSE",
    "speed": 100,
    "refused": null,
-   "travel_cm": 29.68,
+   "travel_cm": 30.16,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -8751,7 +8751,7 @@
    "action": "FORWARD",
    "speed": 50,
    "refused": null,
-   "travel_cm": 29.8,
+   "travel_cm": 29.77,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -8764,7 +8764,7 @@
    "action": "FORWARD",
    "speed": 100,
    "refused": null,
-   "travel_cm": 30.12,
+   "travel_cm": 29.74,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -8777,7 +8777,7 @@
    "action": "REVERSE",
    "speed": 50,
    "refused": null,
-   "travel_cm": 30.3,
+   "travel_cm": 29.76,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -8790,7 +8790,7 @@
    "action": "REVERSE",
    "speed": 100,
    "refused": null,
-   "travel_cm": 30.25,
+   "travel_cm": 29.9,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -8803,7 +8803,7 @@
    "action": "FORWARD",
    "speed": 50,
    "refused": null,
-   "travel_cm": 30.14,
+   "travel_cm": 30.28,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -8816,7 +8816,7 @@
    "action": "FORWARD",
    "speed": 100,
    "refused": null,
-   "travel_cm": 30.01,
+   "travel_cm": 29.88,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -8829,7 +8829,7 @@
    "action": "REVERSE",
    "speed": 50,
    "refused": null,
-   "travel_cm": 22.9,
+   "travel_cm": 22.85,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -8855,7 +8855,7 @@
    "action": "FORWARD",
    "speed": 50,
    "refused": null,
-   "travel_cm": 29.74,
+   "travel_cm": 29.8,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -8868,7 +8868,7 @@
    "action": "FORWARD",
    "speed": 100,
    "refused": null,
-   "travel_cm": 29.79,
+   "travel_cm": 30.04,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -8907,7 +8907,7 @@
    "action": "FORWARD",
    "speed": 50,
    "refused": null,
-   "travel_cm": 29.81,
+   "travel_cm": 29.88,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -8920,7 +8920,7 @@
    "action": "FORWARD",
    "speed": 100,
    "refused": null,
-   "travel_cm": 30.18,
+   "travel_cm": 30.08,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -8933,7 +8933,7 @@
    "action": "REVERSE",
    "speed": 50,
    "refused": null,
-   "travel_cm": 29.73,
+   "travel_cm": 29.8,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -8946,7 +8946,7 @@
    "action": "REVERSE",
    "speed": 100,
    "refused": null,
-   "travel_cm": 29.77,
+   "travel_cm": 30.2,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -8959,7 +8959,7 @@
    "action": "FORWARD",
    "speed": 50,
    "refused": null,
-   "travel_cm": 29.82,
+   "travel_cm": 30.28,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -8972,7 +8972,7 @@
    "action": "FORWARD",
    "speed": 100,
    "refused": null,
-   "travel_cm": 29.71,
+   "travel_cm": 30.38,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -8983,6 +8983,84 @@
    "y": 4.332996734459007,
    "h": 120,
    "action": "REVERSE",
+   "speed": 50,
+   "refused": null,
+   "travel_cm": 30.07,
+   "holds": [],
+   "own_verb_mark": false,
+   "vet_refused": false
+  },
+  {
+   "house": "scaled_house",
+   "x": 4.063746053811533,
+   "y": 4.332996734459007,
+   "h": 120,
+   "action": "REVERSE",
+   "speed": 100,
+   "refused": null,
+   "travel_cm": 30.28,
+   "holds": [],
+   "own_verb_mark": false,
+   "vet_refused": false
+  },
+  {
+   "house": "scaled_house",
+   "x": 4.063746053811533,
+   "y": 4.332996734459007,
+   "h": 150,
+   "action": "FORWARD",
+   "speed": 50,
+   "refused": null,
+   "travel_cm": 30.04,
+   "holds": [],
+   "own_verb_mark": false,
+   "vet_refused": false
+  },
+  {
+   "house": "scaled_house",
+   "x": 4.063746053811533,
+   "y": 4.332996734459007,
+   "h": 150,
+   "action": "FORWARD",
+   "speed": 100,
+   "refused": null,
+   "travel_cm": 30.13,
+   "holds": [],
+   "own_verb_mark": false,
+   "vet_refused": false
+  },
+  {
+   "house": "scaled_house",
+   "x": 4.063746053811533,
+   "y": 4.332996734459007,
+   "h": 150,
+   "action": "REVERSE",
+   "speed": 50,
+   "refused": null,
+   "travel_cm": 29.8,
+   "holds": [],
+   "own_verb_mark": false,
+   "vet_refused": false
+  },
+  {
+   "house": "scaled_house",
+   "x": 4.063746053811533,
+   "y": 4.332996734459007,
+   "h": 150,
+   "action": "REVERSE",
+   "speed": 100,
+   "refused": null,
+   "travel_cm": 30.22,
+   "holds": [],
+   "own_verb_mark": false,
+   "vet_refused": false
+  },
+  {
+   "house": "scaled_house",
+   "x": 4.063746053811533,
+   "y": 4.332996734459007,
+   "h": 180,
+   "action": "FORWARD",
    "speed": 50,
    "refused": null,
    "travel_cm": 29.92,
@@ -8994,89 +9072,11 @@
    "house": "scaled_house",
    "x": 4.063746053811533,
    "y": 4.332996734459007,
-   "h": 120,
-   "action": "REVERSE",
-   "speed": 100,
-   "refused": null,
-   "travel_cm": 29.71,
-   "holds": [],
-   "own_verb_mark": false,
-   "vet_refused": false
-  },
-  {
-   "house": "scaled_house",
-   "x": 4.063746053811533,
-   "y": 4.332996734459007,
-   "h": 150,
-   "action": "FORWARD",
-   "speed": 50,
-   "refused": null,
-   "travel_cm": 30.11,
-   "holds": [],
-   "own_verb_mark": false,
-   "vet_refused": false
-  },
-  {
-   "house": "scaled_house",
-   "x": 4.063746053811533,
-   "y": 4.332996734459007,
-   "h": 150,
-   "action": "FORWARD",
-   "speed": 100,
-   "refused": null,
-   "travel_cm": 29.84,
-   "holds": [],
-   "own_verb_mark": false,
-   "vet_refused": false
-  },
-  {
-   "house": "scaled_house",
-   "x": 4.063746053811533,
-   "y": 4.332996734459007,
-   "h": 150,
-   "action": "REVERSE",
-   "speed": 50,
-   "refused": null,
-   "travel_cm": 29.99,
-   "holds": [],
-   "own_verb_mark": false,
-   "vet_refused": false
-  },
-  {
-   "house": "scaled_house",
-   "x": 4.063746053811533,
-   "y": 4.332996734459007,
-   "h": 150,
-   "action": "REVERSE",
-   "speed": 100,
-   "refused": null,
-   "travel_cm": 29.72,
-   "holds": [],
-   "own_verb_mark": false,
-   "vet_refused": false
-  },
-  {
-   "house": "scaled_house",
-   "x": 4.063746053811533,
-   "y": 4.332996734459007,
-   "h": 180,
-   "action": "FORWARD",
-   "speed": 50,
-   "refused": null,
-   "travel_cm": 30.0,
-   "holds": [],
-   "own_verb_mark": false,
-   "vet_refused": false
-  },
-  {
-   "house": "scaled_house",
-   "x": 4.063746053811533,
-   "y": 4.332996734459007,
    "h": 180,
    "action": "FORWARD",
    "speed": 100,
    "refused": null,
-   "travel_cm": 30.35,
+   "travel_cm": 30.09,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -9089,7 +9089,7 @@
    "action": "REVERSE",
    "speed": 50,
    "refused": null,
-   "travel_cm": 29.97,
+   "travel_cm": 30.22,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -9102,7 +9102,7 @@
    "action": "REVERSE",
    "speed": 100,
    "refused": null,
-   "travel_cm": 29.7,
+   "travel_cm": 29.8,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -9115,7 +9115,7 @@
    "action": "FORWARD",
    "speed": 50,
    "refused": null,
-   "travel_cm": 22.25,
+   "travel_cm": 22.3,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -9141,7 +9141,7 @@
    "action": "REVERSE",
    "speed": 50,
    "refused": null,
-   "travel_cm": 29.71,
+   "travel_cm": 30.2,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -9154,7 +9154,7 @@
    "action": "REVERSE",
    "speed": 100,
    "refused": null,
-   "travel_cm": 30.48,
+   "travel_cm": 29.77,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -9193,7 +9193,7 @@
    "action": "REVERSE",
    "speed": 50,
    "refused": null,
-   "travel_cm": 30.38,
+   "travel_cm": 29.75,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -9206,7 +9206,7 @@
    "action": "REVERSE",
    "speed": 100,
    "refused": null,
-   "travel_cm": 30.17,
+   "travel_cm": 29.71,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -9216,6 +9216,110 @@
    "x": 4.063746053811533,
    "y": 4.332996734459007,
    "h": 270,
+   "action": "FORWARD",
+   "speed": 50,
+   "refused": null,
+   "travel_cm": 30.0,
+   "holds": [],
+   "own_verb_mark": false,
+   "vet_refused": false
+  },
+  {
+   "house": "scaled_house",
+   "x": 4.063746053811533,
+   "y": 4.332996734459007,
+   "h": 270,
+   "action": "FORWARD",
+   "speed": 100,
+   "refused": null,
+   "travel_cm": 29.98,
+   "holds": [],
+   "own_verb_mark": false,
+   "vet_refused": false
+  },
+  {
+   "house": "scaled_house",
+   "x": 4.063746053811533,
+   "y": 4.332996734459007,
+   "h": 270,
+   "action": "REVERSE",
+   "speed": 50,
+   "refused": null,
+   "travel_cm": 30.05,
+   "holds": [],
+   "own_verb_mark": false,
+   "vet_refused": false
+  },
+  {
+   "house": "scaled_house",
+   "x": 4.063746053811533,
+   "y": 4.332996734459007,
+   "h": 270,
+   "action": "REVERSE",
+   "speed": 100,
+   "refused": null,
+   "travel_cm": 30.14,
+   "holds": [],
+   "own_verb_mark": false,
+   "vet_refused": false
+  },
+  {
+   "house": "scaled_house",
+   "x": 4.063746053811533,
+   "y": 4.332996734459007,
+   "h": 300,
+   "action": "FORWARD",
+   "speed": 50,
+   "refused": null,
+   "travel_cm": 29.84,
+   "holds": [],
+   "own_verb_mark": false,
+   "vet_refused": false
+  },
+  {
+   "house": "scaled_house",
+   "x": 4.063746053811533,
+   "y": 4.332996734459007,
+   "h": 300,
+   "action": "FORWARD",
+   "speed": 100,
+   "refused": null,
+   "travel_cm": 30.26,
+   "holds": [],
+   "own_verb_mark": false,
+   "vet_refused": false
+  },
+  {
+   "house": "scaled_house",
+   "x": 4.063746053811533,
+   "y": 4.332996734459007,
+   "h": 300,
+   "action": "REVERSE",
+   "speed": 50,
+   "refused": null,
+   "travel_cm": 30.24,
+   "holds": [],
+   "own_verb_mark": false,
+   "vet_refused": false
+  },
+  {
+   "house": "scaled_house",
+   "x": 4.063746053811533,
+   "y": 4.332996734459007,
+   "h": 300,
+   "action": "REVERSE",
+   "speed": 100,
+   "refused": null,
+   "travel_cm": 29.87,
+   "holds": [],
+   "own_verb_mark": false,
+   "vet_refused": false
+  },
+  {
+   "house": "scaled_house",
+   "x": 4.063746053811533,
+   "y": 4.332996734459007,
+   "h": 330,
    "action": "FORWARD",
    "speed": 50,
    "refused": null,
@@ -9228,115 +9332,11 @@
    "house": "scaled_house",
    "x": 4.063746053811533,
    "y": 4.332996734459007,
-   "h": 270,
-   "action": "FORWARD",
-   "speed": 100,
-   "refused": null,
-   "travel_cm": 29.97,
-   "holds": [],
-   "own_verb_mark": false,
-   "vet_refused": false
-  },
-  {
-   "house": "scaled_house",
-   "x": 4.063746053811533,
-   "y": 4.332996734459007,
-   "h": 270,
-   "action": "REVERSE",
-   "speed": 50,
-   "refused": null,
-   "travel_cm": 29.74,
-   "holds": [],
-   "own_verb_mark": false,
-   "vet_refused": false
-  },
-  {
-   "house": "scaled_house",
-   "x": 4.063746053811533,
-   "y": 4.332996734459007,
-   "h": 270,
-   "action": "REVERSE",
-   "speed": 100,
-   "refused": null,
-   "travel_cm": 29.91,
-   "holds": [],
-   "own_verb_mark": false,
-   "vet_refused": false
-  },
-  {
-   "house": "scaled_house",
-   "x": 4.063746053811533,
-   "y": 4.332996734459007,
-   "h": 300,
-   "action": "FORWARD",
-   "speed": 50,
-   "refused": null,
-   "travel_cm": 30.16,
-   "holds": [],
-   "own_verb_mark": false,
-   "vet_refused": false
-  },
-  {
-   "house": "scaled_house",
-   "x": 4.063746053811533,
-   "y": 4.332996734459007,
-   "h": 300,
-   "action": "FORWARD",
-   "speed": 100,
-   "refused": null,
-   "travel_cm": 29.86,
-   "holds": [],
-   "own_verb_mark": false,
-   "vet_refused": false
-  },
-  {
-   "house": "scaled_house",
-   "x": 4.063746053811533,
-   "y": 4.332996734459007,
-   "h": 300,
-   "action": "REVERSE",
-   "speed": 50,
-   "refused": null,
-   "travel_cm": 30.18,
-   "holds": [],
-   "own_verb_mark": false,
-   "vet_refused": false
-  },
-  {
-   "house": "scaled_house",
-   "x": 4.063746053811533,
-   "y": 4.332996734459007,
-   "h": 300,
-   "action": "REVERSE",
-   "speed": 100,
-   "refused": null,
-   "travel_cm": 29.86,
-   "holds": [],
-   "own_verb_mark": false,
-   "vet_refused": false
-  },
-  {
-   "house": "scaled_house",
-   "x": 4.063746053811533,
-   "y": 4.332996734459007,
-   "h": 330,
-   "action": "FORWARD",
-   "speed": 50,
-   "refused": null,
-   "travel_cm": 29.8,
-   "holds": [],
-   "own_verb_mark": false,
-   "vet_refused": false
-  },
-  {
-   "house": "scaled_house",
-   "x": 4.063746053811533,
-   "y": 4.332996734459007,
    "h": 330,
    "action": "FORWARD",
    "speed": 100,
    "refused": null,
-   "travel_cm": 30.19,
+   "travel_cm": 29.68,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -9349,7 +9349,7 @@
    "action": "REVERSE",
    "speed": 50,
    "refused": null,
-   "travel_cm": 29.71,
+   "travel_cm": 30.39,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -9362,7 +9362,7 @@
    "action": "REVERSE",
    "speed": 100,
    "refused": null,
-   "travel_cm": 30.09,
+   "travel_cm": 29.85,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -9401,7 +9401,7 @@
    "action": "REVERSE",
    "speed": 50,
    "refused": null,
-   "travel_cm": 29.84,
+   "travel_cm": 30.24,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -9414,7 +9414,7 @@
    "action": "REVERSE",
    "speed": 100,
    "refused": null,
-   "travel_cm": 29.83,
+   "travel_cm": 30.24,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -9427,7 +9427,7 @@
    "action": "FORWARD",
    "speed": 50,
    "refused": null,
-   "travel_cm": 22.5,
+   "travel_cm": 22.45,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -9479,7 +9479,7 @@
    "action": "FORWARD",
    "speed": 50,
    "refused": null,
-   "travel_cm": 29.66,
+   "travel_cm": 29.71,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -9492,7 +9492,7 @@
    "action": "FORWARD",
    "speed": 100,
    "refused": null,
-   "travel_cm": 29.81,
+   "travel_cm": 29.79,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -9531,7 +9531,7 @@
    "action": "FORWARD",
    "speed": 50,
    "refused": null,
-   "travel_cm": 30.17,
+   "travel_cm": 30.15,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -9544,7 +9544,7 @@
    "action": "FORWARD",
    "speed": 100,
    "refused": null,
-   "travel_cm": 29.81,
+   "travel_cm": 30.36,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -9583,7 +9583,7 @@
    "action": "FORWARD",
    "speed": 50,
    "refused": null,
-   "travel_cm": 29.67,
+   "travel_cm": 30.02,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -9596,7 +9596,7 @@
    "action": "FORWARD",
    "speed": 100,
    "refused": null,
-   "travel_cm": 29.71,
+   "travel_cm": 29.87,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -9635,7 +9635,7 @@
    "action": "FORWARD",
    "speed": 50,
    "refused": null,
-   "travel_cm": 30.01,
+   "travel_cm": 30.04,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -9648,7 +9648,7 @@
    "action": "FORWARD",
    "speed": 100,
    "refused": null,
-   "travel_cm": 30.04,
+   "travel_cm": 29.96,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -9687,7 +9687,7 @@
    "action": "FORWARD",
    "speed": 50,
    "refused": null,
-   "travel_cm": 29.77,
+   "travel_cm": 30.24,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -9700,7 +9700,7 @@
    "action": "FORWARD",
    "speed": 100,
    "refused": null,
-   "travel_cm": 29.81,
+   "travel_cm": 30.23,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -9713,7 +9713,7 @@
    "action": "REVERSE",
    "speed": 50,
    "refused": null,
-   "travel_cm": 22.25,
+   "travel_cm": 22.2,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -9765,7 +9765,7 @@
    "action": "REVERSE",
    "speed": 50,
    "refused": null,
-   "travel_cm": 22.55,
+   "travel_cm": 22.63,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -9817,7 +9817,7 @@
    "action": "REVERSE",
    "speed": 50,
    "refused": null,
-   "travel_cm": 29.86,
+   "travel_cm": 29.91,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -9830,7 +9830,7 @@
    "action": "REVERSE",
    "speed": 100,
    "refused": null,
-   "travel_cm": 29.71,
+   "travel_cm": 30.05,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -9869,7 +9869,7 @@
    "action": "REVERSE",
    "speed": 50,
    "refused": null,
-   "travel_cm": 29.72,
+   "travel_cm": 29.77,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -9882,7 +9882,7 @@
    "action": "REVERSE",
    "speed": 100,
    "refused": null,
-   "travel_cm": 30.22,
+   "travel_cm": 30.09,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -9921,7 +9921,7 @@
    "action": "REVERSE",
    "speed": 50,
    "refused": null,
-   "travel_cm": 29.84,
+   "travel_cm": 29.87,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -9934,7 +9934,7 @@
    "action": "REVERSE",
    "speed": 100,
    "refused": null,
-   "travel_cm": 29.77,
+   "travel_cm": 29.88,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -9973,7 +9973,7 @@
    "action": "REVERSE",
    "speed": 50,
    "refused": null,
-   "travel_cm": 29.87,
+   "travel_cm": 29.83,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -9986,7 +9986,7 @@
    "action": "REVERSE",
    "speed": 100,
    "refused": null,
-   "travel_cm": 29.81,
+   "travel_cm": 29.89,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -9999,7 +9999,7 @@
    "action": "FORWARD",
    "speed": 50,
    "refused": null,
-   "travel_cm": 29.84,
+   "travel_cm": 30.2,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -10012,7 +10012,7 @@
    "action": "FORWARD",
    "speed": 100,
    "refused": null,
-   "travel_cm": 29.82,
+   "travel_cm": 29.95,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -10025,7 +10025,7 @@
    "action": "REVERSE",
    "speed": 50,
    "refused": null,
-   "travel_cm": 30.08,
+   "travel_cm": 30.09,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -10038,7 +10038,7 @@
    "action": "REVERSE",
    "speed": 100,
    "refused": null,
-   "travel_cm": 29.83,
+   "travel_cm": 29.74,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -10051,7 +10051,7 @@
    "action": "FORWARD",
    "speed": 50,
    "refused": null,
-   "travel_cm": 30.32,
+   "travel_cm": 29.85,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -10064,7 +10064,7 @@
    "action": "FORWARD",
    "speed": 100,
    "refused": null,
-   "travel_cm": 29.78,
+   "travel_cm": 30.18,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -10077,7 +10077,7 @@
    "action": "REVERSE",
    "speed": 50,
    "refused": null,
-   "travel_cm": 29.96,
+   "travel_cm": 30.22,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -10090,7 +10090,7 @@
    "action": "REVERSE",
    "speed": 100,
    "refused": null,
-   "travel_cm": 29.92,
+   "travel_cm": 29.79,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -10103,7 +10103,7 @@
    "action": "FORWARD",
    "speed": 50,
    "refused": null,
-   "travel_cm": 24.89,
+   "travel_cm": 24.8,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -10129,7 +10129,7 @@
    "action": "REVERSE",
    "speed": 50,
    "refused": null,
-   "travel_cm": 29.84,
+   "travel_cm": 29.94,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -10142,7 +10142,7 @@
    "action": "REVERSE",
    "speed": 100,
    "refused": null,
-   "travel_cm": 29.78,
+   "travel_cm": 29.86,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -10155,7 +10155,7 @@
    "action": "FORWARD",
    "speed": 50,
    "refused": null,
-   "travel_cm": 21.7,
+   "travel_cm": 21.85,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -10181,7 +10181,7 @@
    "action": "REVERSE",
    "speed": 50,
    "refused": null,
-   "travel_cm": 30.14,
+   "travel_cm": 30.16,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -10194,7 +10194,7 @@
    "action": "REVERSE",
    "speed": 100,
    "refused": null,
-   "travel_cm": 29.66,
+   "travel_cm": 30.23,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -10207,7 +10207,7 @@
    "action": "FORWARD",
    "speed": 50,
    "refused": null,
-   "travel_cm": 24.86,
+   "travel_cm": 24.87,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -10233,7 +10233,7 @@
    "action": "REVERSE",
    "speed": 50,
    "refused": null,
-   "travel_cm": 30.01,
+   "travel_cm": 29.7,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -10246,7 +10246,7 @@
    "action": "REVERSE",
    "speed": 100,
    "refused": null,
-   "travel_cm": 30.0,
+   "travel_cm": 29.76,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -10259,7 +10259,7 @@
    "action": "FORWARD",
    "speed": 50,
    "refused": null,
-   "travel_cm": 30.28,
+   "travel_cm": 30.17,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -10272,7 +10272,7 @@
    "action": "FORWARD",
    "speed": 100,
    "refused": null,
-   "travel_cm": 29.73,
+   "travel_cm": 29.84,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -10283,84 +10283,6 @@
    "y": 6.101990710770362,
    "h": 150,
    "action": "REVERSE",
-   "speed": 50,
-   "refused": null,
-   "travel_cm": 30.33,
-   "holds": [],
-   "own_verb_mark": false,
-   "vet_refused": false
-  },
-  {
-   "house": "scaled_house",
-   "x": 19.569182713338805,
-   "y": 6.101990710770362,
-   "h": 150,
-   "action": "REVERSE",
-   "speed": 100,
-   "refused": null,
-   "travel_cm": 29.72,
-   "holds": [],
-   "own_verb_mark": false,
-   "vet_refused": false
-  },
-  {
-   "house": "scaled_house",
-   "x": 19.569182713338805,
-   "y": 6.101990710770362,
-   "h": 180,
-   "action": "FORWARD",
-   "speed": 50,
-   "refused": null,
-   "travel_cm": 30.04,
-   "holds": [],
-   "own_verb_mark": false,
-   "vet_refused": false
-  },
-  {
-   "house": "scaled_house",
-   "x": 19.569182713338805,
-   "y": 6.101990710770362,
-   "h": 180,
-   "action": "FORWARD",
-   "speed": 100,
-   "refused": null,
-   "travel_cm": 30.1,
-   "holds": [],
-   "own_verb_mark": false,
-   "vet_refused": false
-  },
-  {
-   "house": "scaled_house",
-   "x": 19.569182713338805,
-   "y": 6.101990710770362,
-   "h": 180,
-   "action": "REVERSE",
-   "speed": 50,
-   "refused": null,
-   "travel_cm": 30.11,
-   "holds": [],
-   "own_verb_mark": false,
-   "vet_refused": false
-  },
-  {
-   "house": "scaled_house",
-   "x": 19.569182713338805,
-   "y": 6.101990710770362,
-   "h": 180,
-   "action": "REVERSE",
-   "speed": 100,
-   "refused": null,
-   "travel_cm": 30.22,
-   "holds": [],
-   "own_verb_mark": false,
-   "vet_refused": false
-  },
-  {
-   "house": "scaled_house",
-   "x": 19.569182713338805,
-   "y": 6.101990710770362,
-   "h": 210,
-   "action": "FORWARD",
    "speed": 50,
    "refused": null,
    "travel_cm": 30.06,
@@ -10372,11 +10294,89 @@
    "house": "scaled_house",
    "x": 19.569182713338805,
    "y": 6.101990710770362,
+   "h": 150,
+   "action": "REVERSE",
+   "speed": 100,
+   "refused": null,
+   "travel_cm": 30.64,
+   "holds": [],
+   "own_verb_mark": false,
+   "vet_refused": false
+  },
+  {
+   "house": "scaled_house",
+   "x": 19.569182713338805,
+   "y": 6.101990710770362,
+   "h": 180,
+   "action": "FORWARD",
+   "speed": 50,
+   "refused": null,
+   "travel_cm": 29.78,
+   "holds": [],
+   "own_verb_mark": false,
+   "vet_refused": false
+  },
+  {
+   "house": "scaled_house",
+   "x": 19.569182713338805,
+   "y": 6.101990710770362,
+   "h": 180,
+   "action": "FORWARD",
+   "speed": 100,
+   "refused": null,
+   "travel_cm": 30.06,
+   "holds": [],
+   "own_verb_mark": false,
+   "vet_refused": false
+  },
+  {
+   "house": "scaled_house",
+   "x": 19.569182713338805,
+   "y": 6.101990710770362,
+   "h": 180,
+   "action": "REVERSE",
+   "speed": 50,
+   "refused": null,
+   "travel_cm": 29.81,
+   "holds": [],
+   "own_verb_mark": false,
+   "vet_refused": false
+  },
+  {
+   "house": "scaled_house",
+   "x": 19.569182713338805,
+   "y": 6.101990710770362,
+   "h": 180,
+   "action": "REVERSE",
+   "speed": 100,
+   "refused": null,
+   "travel_cm": 30.5,
+   "holds": [],
+   "own_verb_mark": false,
+   "vet_refused": false
+  },
+  {
+   "house": "scaled_house",
+   "x": 19.569182713338805,
+   "y": 6.101990710770362,
+   "h": 210,
+   "action": "FORWARD",
+   "speed": 50,
+   "refused": null,
+   "travel_cm": 29.72,
+   "holds": [],
+   "own_verb_mark": false,
+   "vet_refused": false
+  },
+  {
+   "house": "scaled_house",
+   "x": 19.569182713338805,
+   "y": 6.101990710770362,
    "h": 210,
    "action": "FORWARD",
    "speed": 100,
    "refused": null,
-   "travel_cm": 29.98,
+   "travel_cm": 29.96,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -10389,7 +10389,7 @@
    "action": "REVERSE",
    "speed": 50,
    "refused": null,
-   "travel_cm": 29.79,
+   "travel_cm": 29.88,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -10402,7 +10402,7 @@
    "action": "REVERSE",
    "speed": 100,
    "refused": null,
-   "travel_cm": 29.98,
+   "travel_cm": 29.74,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -10415,7 +10415,7 @@
    "action": "FORWARD",
    "speed": 50,
    "refused": null,
-   "travel_cm": 30.0,
+   "travel_cm": 29.72,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -10428,7 +10428,7 @@
    "action": "FORWARD",
    "speed": 100,
    "refused": null,
-   "travel_cm": 30.19,
+   "travel_cm": 29.99,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -10441,7 +10441,7 @@
    "action": "REVERSE",
    "speed": 50,
    "refused": null,
-   "travel_cm": 24.95,
+   "travel_cm": 24.92,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -10467,7 +10467,7 @@
    "action": "FORWARD",
    "speed": 50,
    "refused": null,
-   "travel_cm": 29.7,
+   "travel_cm": 29.95,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -10480,7 +10480,7 @@
    "action": "FORWARD",
    "speed": 100,
    "refused": null,
-   "travel_cm": 30.42,
+   "travel_cm": 29.85,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -10493,7 +10493,7 @@
    "action": "REVERSE",
    "speed": 50,
    "refused": null,
-   "travel_cm": 24.3,
+   "travel_cm": 24.26,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -10519,7 +10519,7 @@
    "action": "FORWARD",
    "speed": 50,
    "refused": null,
-   "travel_cm": 29.85,
+   "travel_cm": 30.01,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -10532,7 +10532,7 @@
    "action": "FORWARD",
    "speed": 100,
    "refused": null,
-   "travel_cm": 29.71,
+   "travel_cm": 29.81,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -10545,7 +10545,7 @@
    "action": "REVERSE",
    "speed": 50,
    "refused": null,
-   "travel_cm": 24.95,
+   "travel_cm": 24.99,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -10571,7 +10571,7 @@
    "action": "FORWARD",
    "speed": 50,
    "refused": null,
-   "travel_cm": 30.64,
+   "travel_cm": 29.88,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -10583,6 +10583,19 @@
    "h": 330,
    "action": "FORWARD",
    "speed": 100,
+   "refused": null,
+   "travel_cm": 29.9,
+   "holds": [],
+   "own_verb_mark": false,
+   "vet_refused": false
+  },
+  {
+   "house": "scaled_house",
+   "x": 19.569182713338805,
+   "y": 6.101990710770362,
+   "h": 330,
+   "action": "REVERSE",
+   "speed": 50,
    "refused": null,
    "travel_cm": 29.79,
    "holds": [],
@@ -10595,46 +10608,46 @@
    "y": 6.101990710770362,
    "h": 330,
    "action": "REVERSE",
-   "speed": 50,
+   "speed": 100,
    "refused": null,
-   "travel_cm": 29.81,
+   "travel_cm": 29.92,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
   },
   {
    "house": "scaled_house",
-   "x": 19.569182713338805,
-   "y": 6.101990710770362,
-   "h": 330,
+   "x": 4.232314144480879,
+   "y": 4.396321672605468,
+   "h": 0,
+   "action": "FORWARD",
+   "speed": 50,
+   "refused": null,
+   "travel_cm": 29.71,
+   "holds": [],
+   "own_verb_mark": false,
+   "vet_refused": false
+  },
+  {
+   "house": "scaled_house",
+   "x": 4.232314144480879,
+   "y": 4.396321672605468,
+   "h": 0,
+   "action": "FORWARD",
+   "speed": 100,
+   "refused": null,
+   "travel_cm": 30.19,
+   "holds": [],
+   "own_verb_mark": false,
+   "vet_refused": false
+  },
+  {
+   "house": "scaled_house",
+   "x": 4.232314144480879,
+   "y": 4.396321672605468,
+   "h": 0,
    "action": "REVERSE",
-   "speed": 100,
-   "refused": null,
-   "travel_cm": 29.8,
-   "holds": [],
-   "own_verb_mark": false,
-   "vet_refused": false
-  },
-  {
-   "house": "scaled_house",
-   "x": 4.232314144480879,
-   "y": 4.396321672605468,
-   "h": 0,
-   "action": "FORWARD",
    "speed": 50,
-   "refused": null,
-   "travel_cm": 30.16,
-   "holds": [],
-   "own_verb_mark": false,
-   "vet_refused": false
-  },
-  {
-   "house": "scaled_house",
-   "x": 4.232314144480879,
-   "y": 4.396321672605468,
-   "h": 0,
-   "action": "FORWARD",
-   "speed": 100,
    "refused": null,
    "travel_cm": 29.78,
    "holds": [],
@@ -10647,22 +10660,9 @@
    "y": 4.396321672605468,
    "h": 0,
    "action": "REVERSE",
-   "speed": 50,
-   "refused": null,
-   "travel_cm": 29.73,
-   "holds": [],
-   "own_verb_mark": false,
-   "vet_refused": false
-  },
-  {
-   "house": "scaled_house",
-   "x": 4.232314144480879,
-   "y": 4.396321672605468,
-   "h": 0,
-   "action": "REVERSE",
    "speed": 100,
    "refused": null,
-   "travel_cm": 30.27,
+   "travel_cm": 30.0,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -10675,7 +10675,7 @@
    "action": "FORWARD",
    "speed": 50,
    "refused": null,
-   "travel_cm": 29.74,
+   "travel_cm": 29.91,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -10688,7 +10688,7 @@
    "action": "FORWARD",
    "speed": 100,
    "refused": null,
-   "travel_cm": 29.82,
+   "travel_cm": 29.86,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -10701,7 +10701,7 @@
    "action": "REVERSE",
    "speed": 50,
    "refused": null,
-   "travel_cm": 26.63,
+   "travel_cm": 26.6,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -10727,7 +10727,7 @@
    "action": "FORWARD",
    "speed": 50,
    "refused": null,
-   "travel_cm": 30.2,
+   "travel_cm": 30.02,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -10740,7 +10740,7 @@
    "action": "FORWARD",
    "speed": 100,
    "refused": null,
-   "travel_cm": 30.03,
+   "travel_cm": 29.73,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -10779,7 +10779,7 @@
    "action": "FORWARD",
    "speed": 50,
    "refused": null,
-   "travel_cm": 29.84,
+   "travel_cm": 30.15,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -10792,7 +10792,7 @@
    "action": "FORWARD",
    "speed": 100,
    "refused": null,
-   "travel_cm": 30.25,
+   "travel_cm": 30.22,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -10805,7 +10805,7 @@
    "action": "REVERSE",
    "speed": 50,
    "refused": null,
-   "travel_cm": 29.86,
+   "travel_cm": 30.24,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -10818,7 +10818,7 @@
    "action": "REVERSE",
    "speed": 100,
    "refused": null,
-   "travel_cm": 30.41,
+   "travel_cm": 30.16,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -10828,58 +10828,6 @@
    "x": 4.232314144480879,
    "y": 4.396321672605468,
    "h": 120,
-   "action": "FORWARD",
-   "speed": 50,
-   "refused": null,
-   "travel_cm": 29.89,
-   "holds": [],
-   "own_verb_mark": false,
-   "vet_refused": false
-  },
-  {
-   "house": "scaled_house",
-   "x": 4.232314144480879,
-   "y": 4.396321672605468,
-   "h": 120,
-   "action": "FORWARD",
-   "speed": 100,
-   "refused": null,
-   "travel_cm": 29.74,
-   "holds": [],
-   "own_verb_mark": false,
-   "vet_refused": false
-  },
-  {
-   "house": "scaled_house",
-   "x": 4.232314144480879,
-   "y": 4.396321672605468,
-   "h": 120,
-   "action": "REVERSE",
-   "speed": 50,
-   "refused": null,
-   "travel_cm": 30.29,
-   "holds": [],
-   "own_verb_mark": false,
-   "vet_refused": false
-  },
-  {
-   "house": "scaled_house",
-   "x": 4.232314144480879,
-   "y": 4.396321672605468,
-   "h": 120,
-   "action": "REVERSE",
-   "speed": 100,
-   "refused": null,
-   "travel_cm": 29.78,
-   "holds": [],
-   "own_verb_mark": false,
-   "vet_refused": false
-  },
-  {
-   "house": "scaled_house",
-   "x": 4.232314144480879,
-   "y": 4.396321672605468,
-   "h": 150,
    "action": "FORWARD",
    "speed": 50,
    "refused": null,
@@ -10892,11 +10840,11 @@
    "house": "scaled_house",
    "x": 4.232314144480879,
    "y": 4.396321672605468,
-   "h": 150,
+   "h": 120,
    "action": "FORWARD",
    "speed": 100,
    "refused": null,
-   "travel_cm": 30.28,
+   "travel_cm": 29.78,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -10905,48 +10853,9 @@
    "house": "scaled_house",
    "x": 4.232314144480879,
    "y": 4.396321672605468,
-   "h": 150,
+   "h": 120,
    "action": "REVERSE",
    "speed": 50,
-   "refused": null,
-   "travel_cm": 29.96,
-   "holds": [],
-   "own_verb_mark": false,
-   "vet_refused": false
-  },
-  {
-   "house": "scaled_house",
-   "x": 4.232314144480879,
-   "y": 4.396321672605468,
-   "h": 150,
-   "action": "REVERSE",
-   "speed": 100,
-   "refused": null,
-   "travel_cm": 29.82,
-   "holds": [],
-   "own_verb_mark": false,
-   "vet_refused": false
-  },
-  {
-   "house": "scaled_house",
-   "x": 4.232314144480879,
-   "y": 4.396321672605468,
-   "h": 180,
-   "action": "FORWARD",
-   "speed": 50,
-   "refused": null,
-   "travel_cm": 30.11,
-   "holds": [],
-   "own_verb_mark": false,
-   "vet_refused": false
-  },
-  {
-   "house": "scaled_house",
-   "x": 4.232314144480879,
-   "y": 4.396321672605468,
-   "h": 180,
-   "action": "FORWARD",
-   "speed": 100,
    "refused": null,
    "travel_cm": 29.77,
    "holds": [],
@@ -10957,11 +10866,102 @@
    "house": "scaled_house",
    "x": 4.232314144480879,
    "y": 4.396321672605468,
+   "h": 120,
+   "action": "REVERSE",
+   "speed": 100,
+   "refused": null,
+   "travel_cm": 30.14,
+   "holds": [],
+   "own_verb_mark": false,
+   "vet_refused": false
+  },
+  {
+   "house": "scaled_house",
+   "x": 4.232314144480879,
+   "y": 4.396321672605468,
+   "h": 150,
+   "action": "FORWARD",
+   "speed": 50,
+   "refused": null,
+   "travel_cm": 29.7,
+   "holds": [],
+   "own_verb_mark": false,
+   "vet_refused": false
+  },
+  {
+   "house": "scaled_house",
+   "x": 4.232314144480879,
+   "y": 4.396321672605468,
+   "h": 150,
+   "action": "FORWARD",
+   "speed": 100,
+   "refused": null,
+   "travel_cm": 29.88,
+   "holds": [],
+   "own_verb_mark": false,
+   "vet_refused": false
+  },
+  {
+   "house": "scaled_house",
+   "x": 4.232314144480879,
+   "y": 4.396321672605468,
+   "h": 150,
+   "action": "REVERSE",
+   "speed": 50,
+   "refused": null,
+   "travel_cm": 29.84,
+   "holds": [],
+   "own_verb_mark": false,
+   "vet_refused": false
+  },
+  {
+   "house": "scaled_house",
+   "x": 4.232314144480879,
+   "y": 4.396321672605468,
+   "h": 150,
+   "action": "REVERSE",
+   "speed": 100,
+   "refused": null,
+   "travel_cm": 29.83,
+   "holds": [],
+   "own_verb_mark": false,
+   "vet_refused": false
+  },
+  {
+   "house": "scaled_house",
+   "x": 4.232314144480879,
+   "y": 4.396321672605468,
+   "h": 180,
+   "action": "FORWARD",
+   "speed": 50,
+   "refused": null,
+   "travel_cm": 29.81,
+   "holds": [],
+   "own_verb_mark": false,
+   "vet_refused": false
+  },
+  {
+   "house": "scaled_house",
+   "x": 4.232314144480879,
+   "y": 4.396321672605468,
+   "h": 180,
+   "action": "FORWARD",
+   "speed": 100,
+   "refused": null,
+   "travel_cm": 30.26,
+   "holds": [],
+   "own_verb_mark": false,
+   "vet_refused": false
+  },
+  {
+   "house": "scaled_house",
+   "x": 4.232314144480879,
+   "y": 4.396321672605468,
    "h": 180,
    "action": "REVERSE",
    "speed": 50,
    "refused": null,
-   "travel_cm": 30.05,
+   "travel_cm": 30.21,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -10974,7 +10974,7 @@
    "action": "REVERSE",
    "speed": 100,
    "refused": null,
-   "travel_cm": 30.2,
+   "travel_cm": 30.11,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -10987,7 +10987,7 @@
    "action": "FORWARD",
    "speed": 50,
    "refused": null,
-   "travel_cm": 26.12,
+   "travel_cm": 26.14,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -11013,7 +11013,7 @@
    "action": "REVERSE",
    "speed": 50,
    "refused": null,
-   "travel_cm": 29.8,
+   "travel_cm": 30.26,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -11026,7 +11026,7 @@
    "action": "REVERSE",
    "speed": 100,
    "refused": null,
-   "travel_cm": 29.72,
+   "travel_cm": 29.87,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -11039,7 +11039,7 @@
    "action": "FORWARD",
    "speed": 50,
    "refused": null,
-   "travel_cm": 22.19,
+   "travel_cm": 22.2,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -11065,7 +11065,7 @@
    "action": "REVERSE",
    "speed": 50,
    "refused": null,
-   "travel_cm": 29.75,
+   "travel_cm": 29.82,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -11078,7 +11078,7 @@
    "action": "REVERSE",
    "speed": 100,
    "refused": null,
-   "travel_cm": 30.08,
+   "travel_cm": 30.23,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -11091,7 +11091,7 @@
    "action": "FORWARD",
    "speed": 50,
    "refused": null,
-   "travel_cm": 29.78,
+   "travel_cm": 30.12,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -11104,7 +11104,7 @@
    "action": "FORWARD",
    "speed": 100,
    "refused": null,
-   "travel_cm": 29.75,
+   "travel_cm": 30.07,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -11117,7 +11117,7 @@
    "action": "REVERSE",
    "speed": 50,
    "refused": null,
-   "travel_cm": 29.79,
+   "travel_cm": 29.9,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -11129,6 +11129,45 @@
    "h": 270,
    "action": "REVERSE",
    "speed": 100,
+   "refused": null,
+   "travel_cm": 29.9,
+   "holds": [],
+   "own_verb_mark": false,
+   "vet_refused": false
+  },
+  {
+   "house": "scaled_house",
+   "x": 4.232314144480879,
+   "y": 4.396321672605468,
+   "h": 300,
+   "action": "FORWARD",
+   "speed": 50,
+   "refused": null,
+   "travel_cm": 29.99,
+   "holds": [],
+   "own_verb_mark": false,
+   "vet_refused": false
+  },
+  {
+   "house": "scaled_house",
+   "x": 4.232314144480879,
+   "y": 4.396321672605468,
+   "h": 300,
+   "action": "FORWARD",
+   "speed": 100,
+   "refused": null,
+   "travel_cm": 30.45,
+   "holds": [],
+   "own_verb_mark": false,
+   "vet_refused": false
+  },
+  {
+   "house": "scaled_house",
+   "x": 4.232314144480879,
+   "y": 4.396321672605468,
+   "h": 300,
+   "action": "REVERSE",
+   "speed": 50,
    "refused": null,
    "travel_cm": 29.71,
    "holds": [],
@@ -11140,8 +11179,8 @@
    "x": 4.232314144480879,
    "y": 4.396321672605468,
    "h": 300,
-   "action": "FORWARD",
-   "speed": 50,
+   "action": "REVERSE",
+   "speed": 100,
    "refused": null,
    "travel_cm": 30.11,
    "holds": [],
@@ -11152,50 +11191,11 @@
    "house": "scaled_house",
    "x": 4.232314144480879,
    "y": 4.396321672605468,
-   "h": 300,
-   "action": "FORWARD",
-   "speed": 100,
-   "refused": null,
-   "travel_cm": 29.77,
-   "holds": [],
-   "own_verb_mark": false,
-   "vet_refused": false
-  },
-  {
-   "house": "scaled_house",
-   "x": 4.232314144480879,
-   "y": 4.396321672605468,
-   "h": 300,
-   "action": "REVERSE",
-   "speed": 50,
-   "refused": null,
-   "travel_cm": 29.67,
-   "holds": [],
-   "own_verb_mark": false,
-   "vet_refused": false
-  },
-  {
-   "house": "scaled_house",
-   "x": 4.232314144480879,
-   "y": 4.396321672605468,
-   "h": 300,
-   "action": "REVERSE",
-   "speed": 100,
-   "refused": null,
-   "travel_cm": 30.13,
-   "holds": [],
-   "own_verb_mark": false,
-   "vet_refused": false
-  },
-  {
-   "house": "scaled_house",
-   "x": 4.232314144480879,
-   "y": 4.396321672605468,
    "h": 330,
    "action": "FORWARD",
    "speed": 50,
    "refused": null,
-   "travel_cm": 30.05,
+   "travel_cm": 29.95,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -11208,7 +11208,7 @@
    "action": "FORWARD",
    "speed": 100,
    "refused": null,
-   "travel_cm": 30.1,
+   "travel_cm": 29.84,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -11221,7 +11221,7 @@
    "action": "REVERSE",
    "speed": 50,
    "refused": null,
-   "travel_cm": 29.83,
+   "travel_cm": 29.84,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -11234,7 +11234,7 @@
    "action": "REVERSE",
    "speed": 100,
    "refused": null,
-   "travel_cm": 30.04,
+   "travel_cm": 29.86,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -11247,7 +11247,7 @@
    "action": "FORWARD",
    "speed": 50,
    "refused": null,
-   "travel_cm": 29.79,
+   "travel_cm": 29.61,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -11260,7 +11260,7 @@
    "action": "FORWARD",
    "speed": 100,
    "refused": null,
-   "travel_cm": 29.8,
+   "travel_cm": 29.88,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -11273,7 +11273,7 @@
    "action": "REVERSE",
    "speed": 50,
    "refused": null,
-   "travel_cm": 29.77,
+   "travel_cm": 30.12,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -11299,7 +11299,7 @@
    "action": "FORWARD",
    "speed": 50,
    "refused": null,
-   "travel_cm": 29.72,
+   "travel_cm": 29.92,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -11312,7 +11312,7 @@
    "action": "FORWARD",
    "speed": 100,
    "refused": null,
-   "travel_cm": 30.19,
+   "travel_cm": 29.88,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -11325,7 +11325,7 @@
    "action": "REVERSE",
    "speed": 50,
    "refused": null,
-   "travel_cm": 29.89,
+   "travel_cm": 29.91,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -11338,7 +11338,7 @@
    "action": "REVERSE",
    "speed": 100,
    "refused": null,
-   "travel_cm": 29.73,
+   "travel_cm": 29.84,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -11429,7 +11429,7 @@
    "action": "REVERSE",
    "speed": 50,
    "refused": null,
-   "travel_cm": 29.9,
+   "travel_cm": 29.74,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -11481,7 +11481,7 @@
    "action": "REVERSE",
    "speed": 50,
    "refused": null,
-   "travel_cm": 29.82,
+   "travel_cm": 29.78,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -11494,7 +11494,7 @@
    "action": "REVERSE",
    "speed": 100,
    "refused": null,
-   "travel_cm": 30.31,
+   "travel_cm": 29.66,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -11533,7 +11533,7 @@
    "action": "REVERSE",
    "speed": 50,
    "refused": null,
-   "travel_cm": 30.13,
+   "travel_cm": 30.19,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -11546,7 +11546,7 @@
    "action": "REVERSE",
    "speed": 100,
    "refused": null,
-   "travel_cm": 29.82,
+   "travel_cm": 30.39,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -11559,7 +11559,7 @@
    "action": "FORWARD",
    "speed": 50,
    "refused": null,
-   "travel_cm": 29.72,
+   "travel_cm": 30.27,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -11572,7 +11572,7 @@
    "action": "FORWARD",
    "speed": 100,
    "refused": null,
-   "travel_cm": 29.87,
+   "travel_cm": 30.15,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -11585,7 +11585,7 @@
    "action": "REVERSE",
    "speed": 50,
    "refused": null,
-   "travel_cm": 30.2,
+   "travel_cm": 30.16,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -11598,7 +11598,7 @@
    "action": "REVERSE",
    "speed": 100,
    "refused": null,
-   "travel_cm": 29.99,
+   "travel_cm": 29.74,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -11611,7 +11611,7 @@
    "action": "FORWARD",
    "speed": 50,
    "refused": null,
-   "travel_cm": 30.14,
+   "travel_cm": 30.25,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -11637,7 +11637,7 @@
    "action": "REVERSE",
    "speed": 50,
    "refused": null,
-   "travel_cm": 29.7,
+   "travel_cm": 29.83,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -11650,7 +11650,7 @@
    "action": "REVERSE",
    "speed": 100,
    "refused": null,
-   "travel_cm": 29.84,
+   "travel_cm": 30.37,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -11663,7 +11663,7 @@
    "action": "FORWARD",
    "speed": 50,
    "refused": null,
-   "travel_cm": 29.86,
+   "travel_cm": 29.9,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -11715,7 +11715,7 @@
    "action": "FORWARD",
    "speed": 50,
    "refused": null,
-   "travel_cm": 27.01,
+   "travel_cm": 26.74,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -11767,7 +11767,7 @@
    "action": "FORWARD",
    "speed": 50,
    "refused": null,
-   "travel_cm": 30.18,
+   "travel_cm": 30.29,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -11780,7 +11780,7 @@
    "action": "FORWARD",
    "speed": 100,
    "refused": null,
-   "travel_cm": 30.07,
+   "travel_cm": 29.71,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -11819,7 +11819,7 @@
    "action": "FORWARD",
    "speed": 50,
    "refused": null,
-   "travel_cm": 29.8,
+   "travel_cm": 30.23,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -11884,7 +11884,7 @@
    "action": "FORWARD",
    "speed": 100,
    "refused": null,
-   "travel_cm": 29.87,
+   "travel_cm": 29.8,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -11895,32 +11895,6 @@
    "y": 10.71721219214171,
    "h": 0,
    "action": "REVERSE",
-   "speed": 50,
-   "refused": null,
-   "travel_cm": 29.85,
-   "holds": [],
-   "own_verb_mark": false,
-   "vet_refused": false
-  },
-  {
-   "house": "scaled_house",
-   "x": 19.50896054941858,
-   "y": 10.71721219214171,
-   "h": 0,
-   "action": "REVERSE",
-   "speed": 100,
-   "refused": null,
-   "travel_cm": 30.24,
-   "holds": [],
-   "own_verb_mark": false,
-   "vet_refused": false
-  },
-  {
-   "house": "scaled_house",
-   "x": 19.50896054941858,
-   "y": 10.71721219214171,
-   "h": 30,
-   "action": "FORWARD",
    "speed": 50,
    "refused": null,
    "travel_cm": 29.71,
@@ -11932,11 +11906,37 @@
    "house": "scaled_house",
    "x": 19.50896054941858,
    "y": 10.71721219214171,
+   "h": 0,
+   "action": "REVERSE",
+   "speed": 100,
+   "refused": null,
+   "travel_cm": 29.81,
+   "holds": [],
+   "own_verb_mark": false,
+   "vet_refused": false
+  },
+  {
+   "house": "scaled_house",
+   "x": 19.50896054941858,
+   "y": 10.71721219214171,
+   "h": 30,
+   "action": "FORWARD",
+   "speed": 50,
+   "refused": null,
+   "travel_cm": 30.25,
+   "holds": [],
+   "own_verb_mark": false,
+   "vet_refused": false
+  },
+  {
+   "house": "scaled_house",
+   "x": 19.50896054941858,
+   "y": 10.71721219214171,
    "h": 30,
    "action": "FORWARD",
    "speed": 100,
    "refused": null,
-   "travel_cm": 29.78,
+   "travel_cm": 29.76,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -11949,7 +11949,7 @@
    "action": "REVERSE",
    "speed": 50,
    "refused": null,
-   "travel_cm": 30.15,
+   "travel_cm": 30.31,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -11962,7 +11962,7 @@
    "action": "REVERSE",
    "speed": 100,
    "refused": null,
-   "travel_cm": 30.26,
+   "travel_cm": 30.0,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -11975,7 +11975,7 @@
    "action": "FORWARD",
    "speed": 50,
    "refused": null,
-   "travel_cm": 30.06,
+   "travel_cm": 30.37,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -11988,7 +11988,7 @@
    "action": "FORWARD",
    "speed": 100,
    "refused": null,
-   "travel_cm": 29.84,
+   "travel_cm": 29.92,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -12027,7 +12027,7 @@
    "action": "FORWARD",
    "speed": 50,
    "refused": null,
-   "travel_cm": 30.19,
+   "travel_cm": 29.93,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -12079,7 +12079,7 @@
    "action": "FORWARD",
    "speed": 50,
    "refused": null,
-   "travel_cm": 30.0,
+   "travel_cm": 29.82,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -12092,7 +12092,7 @@
    "action": "FORWARD",
    "speed": 100,
    "refused": null,
-   "travel_cm": 30.29,
+   "travel_cm": 30.05,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -12131,6 +12131,97 @@
    "action": "FORWARD",
    "speed": 50,
    "refused": null,
+   "travel_cm": 29.89,
+   "holds": [],
+   "own_verb_mark": false,
+   "vet_refused": false
+  },
+  {
+   "house": "scaled_house",
+   "x": 19.50896054941858,
+   "y": 10.71721219214171,
+   "h": 150,
+   "action": "FORWARD",
+   "speed": 100,
+   "refused": null,
+   "travel_cm": 30.03,
+   "holds": [],
+   "own_verb_mark": false,
+   "vet_refused": false
+  },
+  {
+   "house": "scaled_house",
+   "x": 19.50896054941858,
+   "y": 10.71721219214171,
+   "h": 150,
+   "action": "REVERSE",
+   "speed": 50,
+   "refused": null,
+   "travel_cm": 30.08,
+   "holds": [],
+   "own_verb_mark": false,
+   "vet_refused": false
+  },
+  {
+   "house": "scaled_house",
+   "x": 19.50896054941858,
+   "y": 10.71721219214171,
+   "h": 150,
+   "action": "REVERSE",
+   "speed": 100,
+   "refused": null,
+   "travel_cm": 30.15,
+   "holds": [],
+   "own_verb_mark": false,
+   "vet_refused": false
+  },
+  {
+   "house": "scaled_house",
+   "x": 19.50896054941858,
+   "y": 10.71721219214171,
+   "h": 180,
+   "action": "FORWARD",
+   "speed": 50,
+   "refused": null,
+   "travel_cm": 29.79,
+   "holds": [],
+   "own_verb_mark": false,
+   "vet_refused": false
+  },
+  {
+   "house": "scaled_house",
+   "x": 19.50896054941858,
+   "y": 10.71721219214171,
+   "h": 180,
+   "action": "FORWARD",
+   "speed": 100,
+   "refused": null,
+   "travel_cm": 29.79,
+   "holds": [],
+   "own_verb_mark": false,
+   "vet_refused": false
+  },
+  {
+   "house": "scaled_house",
+   "x": 19.50896054941858,
+   "y": 10.71721219214171,
+   "h": 180,
+   "action": "REVERSE",
+   "speed": 50,
+   "refused": null,
+   "travel_cm": 29.91,
+   "holds": [],
+   "own_verb_mark": false,
+   "vet_refused": false
+  },
+  {
+   "house": "scaled_house",
+   "x": 19.50896054941858,
+   "y": 10.71721219214171,
+   "h": 180,
+   "action": "REVERSE",
+   "speed": 100,
+   "refused": null,
    "travel_cm": 29.75,
    "holds": [],
    "own_verb_mark": false,
@@ -12140,102 +12231,11 @@
    "house": "scaled_house",
    "x": 19.50896054941858,
    "y": 10.71721219214171,
-   "h": 150,
-   "action": "FORWARD",
-   "speed": 100,
-   "refused": null,
-   "travel_cm": 30.29,
-   "holds": [],
-   "own_verb_mark": false,
-   "vet_refused": false
-  },
-  {
-   "house": "scaled_house",
-   "x": 19.50896054941858,
-   "y": 10.71721219214171,
-   "h": 150,
-   "action": "REVERSE",
-   "speed": 50,
-   "refused": null,
-   "travel_cm": 30.06,
-   "holds": [],
-   "own_verb_mark": false,
-   "vet_refused": false
-  },
-  {
-   "house": "scaled_house",
-   "x": 19.50896054941858,
-   "y": 10.71721219214171,
-   "h": 150,
-   "action": "REVERSE",
-   "speed": 100,
-   "refused": null,
-   "travel_cm": 30.23,
-   "holds": [],
-   "own_verb_mark": false,
-   "vet_refused": false
-  },
-  {
-   "house": "scaled_house",
-   "x": 19.50896054941858,
-   "y": 10.71721219214171,
-   "h": 180,
-   "action": "FORWARD",
-   "speed": 50,
-   "refused": null,
-   "travel_cm": 29.71,
-   "holds": [],
-   "own_verb_mark": false,
-   "vet_refused": false
-  },
-  {
-   "house": "scaled_house",
-   "x": 19.50896054941858,
-   "y": 10.71721219214171,
-   "h": 180,
-   "action": "FORWARD",
-   "speed": 100,
-   "refused": null,
-   "travel_cm": 29.69,
-   "holds": [],
-   "own_verb_mark": false,
-   "vet_refused": false
-  },
-  {
-   "house": "scaled_house",
-   "x": 19.50896054941858,
-   "y": 10.71721219214171,
-   "h": 180,
-   "action": "REVERSE",
-   "speed": 50,
-   "refused": null,
-   "travel_cm": 30.04,
-   "holds": [],
-   "own_verb_mark": false,
-   "vet_refused": false
-  },
-  {
-   "house": "scaled_house",
-   "x": 19.50896054941858,
-   "y": 10.71721219214171,
-   "h": 180,
-   "action": "REVERSE",
-   "speed": 100,
-   "refused": null,
-   "travel_cm": 29.76,
-   "holds": [],
-   "own_verb_mark": false,
-   "vet_refused": false
-  },
-  {
-   "house": "scaled_house",
-   "x": 19.50896054941858,
-   "y": 10.71721219214171,
    "h": 210,
    "action": "FORWARD",
    "speed": 50,
    "refused": null,
-   "travel_cm": 29.77,
+   "travel_cm": 30.19,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -12248,7 +12248,7 @@
    "action": "FORWARD",
    "speed": 100,
    "refused": null,
-   "travel_cm": 29.93,
+   "travel_cm": 30.54,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -12261,7 +12261,7 @@
    "action": "REVERSE",
    "speed": 50,
    "refused": null,
-   "travel_cm": 29.76,
+   "travel_cm": 30.28,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -12274,7 +12274,7 @@
    "action": "REVERSE",
    "speed": 100,
    "refused": null,
-   "travel_cm": 29.76,
+   "travel_cm": 29.96,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -12313,7 +12313,7 @@
    "action": "REVERSE",
    "speed": 50,
    "refused": null,
-   "travel_cm": 29.88,
+   "travel_cm": 29.71,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -12326,7 +12326,7 @@
    "action": "REVERSE",
    "speed": 100,
    "refused": null,
-   "travel_cm": 29.85,
+   "travel_cm": 29.91,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -12365,7 +12365,7 @@
    "action": "REVERSE",
    "speed": 50,
    "refused": null,
-   "travel_cm": 29.88,
+   "travel_cm": 30.57,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -12378,7 +12378,7 @@
    "action": "REVERSE",
    "speed": 100,
    "refused": null,
-   "travel_cm": 29.79,
+   "travel_cm": 30.27,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -12391,7 +12391,7 @@
    "action": "FORWARD",
    "speed": 50,
    "refused": null,
-   "travel_cm": 18.6,
+   "travel_cm": 18.55,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -12417,7 +12417,7 @@
    "action": "REVERSE",
    "speed": 50,
    "refused": null,
-   "travel_cm": 29.76,
+   "travel_cm": 30.12,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -12430,7 +12430,7 @@
    "action": "REVERSE",
    "speed": 100,
    "refused": null,
-   "travel_cm": 29.81,
+   "travel_cm": 29.84,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -12443,7 +12443,7 @@
    "action": "FORWARD",
    "speed": 50,
    "refused": null,
-   "travel_cm": 29.68,
+   "travel_cm": 29.87,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -12456,7 +12456,7 @@
    "action": "FORWARD",
    "speed": 100,
    "refused": null,
-   "travel_cm": 29.97,
+   "travel_cm": 29.74,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -12469,7 +12469,7 @@
    "action": "REVERSE",
    "speed": 50,
    "refused": null,
-   "travel_cm": 29.76,
+   "travel_cm": 29.92,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -12482,7 +12482,7 @@
    "action": "REVERSE",
    "speed": 100,
    "refused": null,
-   "travel_cm": 30.44,
+   "travel_cm": 29.86,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -12494,47 +12494,47 @@
    "h": 0,
    "action": "FORWARD",
    "speed": 50,
-   "refused": null,
-   "travel_cm": 30.14,
-   "holds": [],
-   "own_verb_mark": false,
-   "vet_refused": false
-  },
-  {
-   "house": "home_first_floor",
-   "x": 21.08259969781092,
-   "y": 6.636993874191167,
-   "h": 0,
-   "action": "FORWARD",
-   "speed": 100,
-   "refused": null,
-   "travel_cm": 30.23,
-   "holds": [],
-   "own_verb_mark": false,
-   "vet_refused": false
-  },
-  {
-   "house": "home_first_floor",
-   "x": 21.08259969781092,
-   "y": 6.636993874191167,
-   "h": 0,
-   "action": "REVERSE",
-   "speed": 50,
-   "refused": null,
-   "travel_cm": 30.08,
-   "holds": [],
-   "own_verb_mark": false,
-   "vet_refused": false
-  },
-  {
-   "house": "home_first_floor",
-   "x": 21.08259969781092,
-   "y": 6.636993874191167,
-   "h": 0,
-   "action": "REVERSE",
-   "speed": 100,
    "refused": null,
    "travel_cm": 29.77,
+   "holds": [],
+   "own_verb_mark": false,
+   "vet_refused": false
+  },
+  {
+   "house": "home_first_floor",
+   "x": 21.08259969781092,
+   "y": 6.636993874191167,
+   "h": 0,
+   "action": "FORWARD",
+   "speed": 100,
+   "refused": null,
+   "travel_cm": 29.89,
+   "holds": [],
+   "own_verb_mark": false,
+   "vet_refused": false
+  },
+  {
+   "house": "home_first_floor",
+   "x": 21.08259969781092,
+   "y": 6.636993874191167,
+   "h": 0,
+   "action": "REVERSE",
+   "speed": 50,
+   "refused": null,
+   "travel_cm": 29.82,
+   "holds": [],
+   "own_verb_mark": false,
+   "vet_refused": false
+  },
+  {
+   "house": "home_first_floor",
+   "x": 21.08259969781092,
+   "y": 6.636993874191167,
+   "h": 0,
+   "action": "REVERSE",
+   "speed": 100,
+   "refused": null,
+   "travel_cm": 29.73,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -12573,7 +12573,7 @@
    "action": "REVERSE",
    "speed": 50,
    "refused": null,
-   "travel_cm": 30.08,
+   "travel_cm": 30.13,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -12586,7 +12586,7 @@
    "action": "REVERSE",
    "speed": 100,
    "refused": null,
-   "travel_cm": 29.89,
+   "travel_cm": 29.99,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -12625,7 +12625,7 @@
    "action": "REVERSE",
    "speed": 50,
    "refused": null,
-   "travel_cm": 30.08,
+   "travel_cm": 29.87,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -12638,7 +12638,7 @@
    "action": "REVERSE",
    "speed": 100,
    "refused": null,
-   "travel_cm": 30.22,
+   "travel_cm": 29.85,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -12677,7 +12677,7 @@
    "action": "REVERSE",
    "speed": 50,
    "refused": null,
-   "travel_cm": 29.77,
+   "travel_cm": 29.85,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -12690,7 +12690,7 @@
    "action": "REVERSE",
    "speed": 100,
    "refused": null,
-   "travel_cm": 30.14,
+   "travel_cm": 30.2,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -12729,7 +12729,7 @@
    "action": "REVERSE",
    "speed": 50,
    "refused": null,
-   "travel_cm": 29.86,
+   "travel_cm": 29.97,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -12742,7 +12742,7 @@
    "action": "REVERSE",
    "speed": 100,
    "refused": null,
-   "travel_cm": 29.92,
+   "travel_cm": 29.89,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -12755,7 +12755,7 @@
    "action": "FORWARD",
    "speed": 50,
    "refused": null,
-   "travel_cm": 24.16,
+   "travel_cm": 24.1,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -12781,7 +12781,7 @@
    "action": "REVERSE",
    "speed": 50,
    "refused": null,
-   "travel_cm": 30.27,
+   "travel_cm": 29.78,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -12807,7 +12807,7 @@
    "action": "FORWARD",
    "speed": 50,
    "refused": null,
-   "travel_cm": 30.12,
+   "travel_cm": 30.37,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -12820,7 +12820,7 @@
    "action": "FORWARD",
    "speed": 100,
    "refused": null,
-   "travel_cm": 29.82,
+   "travel_cm": 29.76,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -12833,7 +12833,7 @@
    "action": "REVERSE",
    "speed": 50,
    "refused": null,
-   "travel_cm": 30.3,
+   "travel_cm": 30.28,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -12846,7 +12846,7 @@
    "action": "REVERSE",
    "speed": 100,
    "refused": null,
-   "travel_cm": 29.84,
+   "travel_cm": 29.73,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -12859,7 +12859,7 @@
    "action": "FORWARD",
    "speed": 50,
    "refused": null,
-   "travel_cm": 29.77,
+   "travel_cm": 29.84,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -12885,7 +12885,7 @@
    "action": "REVERSE",
    "speed": 50,
    "refused": null,
-   "travel_cm": 24.63,
+   "travel_cm": 24.71,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -12911,7 +12911,7 @@
    "action": "FORWARD",
    "speed": 50,
    "refused": null,
-   "travel_cm": 29.81,
+   "travel_cm": 29.99,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -12924,7 +12924,7 @@
    "action": "FORWARD",
    "speed": 100,
    "refused": null,
-   "travel_cm": 29.67,
+   "travel_cm": 30.29,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -12963,7 +12963,7 @@
    "action": "FORWARD",
    "speed": 50,
    "refused": null,
-   "travel_cm": 29.87,
+   "travel_cm": 29.71,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -12976,7 +12976,7 @@
    "action": "FORWARD",
    "speed": 100,
    "refused": null,
-   "travel_cm": 30.3,
+   "travel_cm": 29.88,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -13028,7 +13028,7 @@
    "action": "FORWARD",
    "speed": 100,
    "refused": null,
-   "travel_cm": 30.52,
+   "travel_cm": 30.28,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -13067,7 +13067,7 @@
    "action": "FORWARD",
    "speed": 50,
    "refused": null,
-   "travel_cm": 29.84,
+   "travel_cm": 30.29,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -13080,7 +13080,7 @@
    "action": "FORWARD",
    "speed": 100,
    "refused": null,
-   "travel_cm": 29.77,
+   "travel_cm": 29.87,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -13093,7 +13093,7 @@
    "action": "REVERSE",
    "speed": 50,
    "refused": null,
-   "travel_cm": 24.7,
+   "travel_cm": 24.62,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -13119,7 +13119,7 @@
    "action": "FORWARD",
    "speed": 50,
    "refused": null,
-   "travel_cm": 30.17,
+   "travel_cm": 30.18,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -13132,7 +13132,7 @@
    "action": "FORWARD",
    "speed": 100,
    "refused": null,
-   "travel_cm": 29.83,
+   "travel_cm": 29.84,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -13145,7 +13145,7 @@
    "action": "REVERSE",
    "speed": 50,
    "refused": null,
-   "travel_cm": 29.76,
+   "travel_cm": 29.75,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -13158,7 +13158,7 @@
    "action": "REVERSE",
    "speed": 100,
    "refused": null,
-   "travel_cm": 30.2,
+   "travel_cm": 30.02,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -13275,7 +13275,7 @@
    "action": "FORWARD",
    "speed": 50,
    "refused": null,
-   "travel_cm": 30.2,
+   "travel_cm": 29.88,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -13288,7 +13288,7 @@
    "action": "FORWARD",
    "speed": 100,
    "refused": null,
-   "travel_cm": 29.89,
+   "travel_cm": 29.86,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -13327,7 +13327,7 @@
    "action": "FORWARD",
    "speed": 50,
    "refused": null,
-   "travel_cm": 30.17,
+   "travel_cm": 30.22,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -13340,7 +13340,7 @@
    "action": "FORWARD",
    "speed": 100,
    "refused": null,
-   "travel_cm": 29.85,
+   "travel_cm": 30.24,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -13379,7 +13379,7 @@
    "action": "FORWARD",
    "speed": 50,
    "refused": null,
-   "travel_cm": 30.14,
+   "travel_cm": 29.84,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -13391,19 +13391,6 @@
    "h": 150,
    "action": "FORWARD",
    "speed": 100,
-   "refused": null,
-   "travel_cm": 29.86,
-   "holds": [],
-   "own_verb_mark": false,
-   "vet_refused": false
-  },
-  {
-   "house": "home_first_floor",
-   "x": 22.87679451495156,
-   "y": 11.766153300362005,
-   "h": 150,
-   "action": "REVERSE",
-   "speed": 50,
    "refused": null,
    "travel_cm": 30.08,
    "holds": [],
@@ -13416,9 +13403,9 @@
    "y": 11.766153300362005,
    "h": 150,
    "action": "REVERSE",
-   "speed": 100,
+   "speed": 50,
    "refused": null,
-   "travel_cm": 29.75,
+   "travel_cm": 29.85,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -13427,9 +13414,9 @@
    "house": "home_first_floor",
    "x": 22.87679451495156,
    "y": 11.766153300362005,
-   "h": 180,
-   "action": "FORWARD",
-   "speed": 50,
+   "h": 150,
+   "action": "REVERSE",
+   "speed": 100,
    "refused": null,
    "travel_cm": 29.98,
    "holds": [],
@@ -13442,9 +13429,9 @@
    "y": 11.766153300362005,
    "h": 180,
    "action": "FORWARD",
-   "speed": 100,
+   "speed": 50,
    "refused": null,
-   "travel_cm": 29.73,
+   "travel_cm": 30.25,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -13454,8 +13441,8 @@
    "x": 22.87679451495156,
    "y": 11.766153300362005,
    "h": 180,
-   "action": "REVERSE",
-   "speed": 50,
+   "action": "FORWARD",
+   "speed": 100,
    "refused": null,
    "travel_cm": 30.24,
    "holds": [],
@@ -13468,9 +13455,22 @@
    "y": 11.766153300362005,
    "h": 180,
    "action": "REVERSE",
+   "speed": 50,
+   "refused": null,
+   "travel_cm": 30.18,
+   "holds": [],
+   "own_verb_mark": false,
+   "vet_refused": false
+  },
+  {
+   "house": "home_first_floor",
+   "x": 22.87679451495156,
+   "y": 11.766153300362005,
+   "h": 180,
+   "action": "REVERSE",
    "speed": 100,
    "refused": null,
-   "travel_cm": 29.82,
+   "travel_cm": 29.81,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -13613,7 +13613,7 @@
    "action": "REVERSE",
    "speed": 50,
    "refused": null,
-   "travel_cm": 29.82,
+   "travel_cm": 30.24,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -13665,7 +13665,7 @@
    "action": "REVERSE",
    "speed": 50,
    "refused": null,
-   "travel_cm": 29.83,
+   "travel_cm": 29.9,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -13678,7 +13678,7 @@
    "action": "REVERSE",
    "speed": 100,
    "refused": null,
-   "travel_cm": 29.9,
+   "travel_cm": 29.78,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -13691,7 +13691,7 @@
    "action": "FORWARD",
    "speed": 50,
    "refused": null,
-   "travel_cm": 29.86,
+   "travel_cm": 30.06,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -13704,7 +13704,7 @@
    "action": "FORWARD",
    "speed": 100,
    "refused": null,
-   "travel_cm": 29.9,
+   "travel_cm": 29.79,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -13716,6 +13716,19 @@
    "h": 330,
    "action": "REVERSE",
    "speed": 50,
+   "refused": null,
+   "travel_cm": 30.18,
+   "holds": [],
+   "own_verb_mark": false,
+   "vet_refused": false
+  },
+  {
+   "house": "home_first_floor",
+   "x": 22.87679451495156,
+   "y": 11.766153300362005,
+   "h": 330,
+   "action": "REVERSE",
+   "speed": 100,
    "refused": null,
    "travel_cm": 29.75,
    "holds": [],
@@ -13724,26 +13737,13 @@
   },
   {
    "house": "home_first_floor",
-   "x": 22.87679451495156,
-   "y": 11.766153300362005,
-   "h": 330,
-   "action": "REVERSE",
-   "speed": 100,
-   "refused": null,
-   "travel_cm": 29.93,
-   "holds": [],
-   "own_verb_mark": false,
-   "vet_refused": false
-  },
-  {
-   "house": "home_first_floor",
    "x": 24.594481327679706,
    "y": 4.671426689530012,
    "h": 0,
    "action": "FORWARD",
    "speed": 50,
    "refused": null,
-   "travel_cm": 30.2,
+   "travel_cm": 29.94,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -13756,7 +13756,7 @@
    "action": "FORWARD",
    "speed": 100,
    "refused": null,
-   "travel_cm": 29.93,
+   "travel_cm": 30.28,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -13769,7 +13769,7 @@
    "action": "REVERSE",
    "speed": 50,
    "refused": null,
-   "travel_cm": 29.73,
+   "travel_cm": 30.12,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -13782,7 +13782,7 @@
    "action": "REVERSE",
    "speed": 100,
    "refused": null,
-   "travel_cm": 30.29,
+   "travel_cm": 29.83,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -13795,7 +13795,7 @@
    "action": "FORWARD",
    "speed": 50,
    "refused": null,
-   "travel_cm": 30.26,
+   "travel_cm": 29.87,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -13805,62 +13805,62 @@
    "x": 24.594481327679706,
    "y": 4.671426689530012,
    "h": 30,
+   "action": "FORWARD",
+   "speed": 100,
+   "refused": null,
+   "travel_cm": 29.76,
+   "holds": [],
+   "own_verb_mark": false,
+   "vet_refused": false
+  },
+  {
+   "house": "home_first_floor",
+   "x": 24.594481327679706,
+   "y": 4.671426689530012,
+   "h": 30,
+   "action": "REVERSE",
+   "speed": 50,
+   "refused": null,
+   "travel_cm": 29.77,
+   "holds": [],
+   "own_verb_mark": false,
+   "vet_refused": false
+  },
+  {
+   "house": "home_first_floor",
+   "x": 24.594481327679706,
+   "y": 4.671426689530012,
+   "h": 30,
+   "action": "REVERSE",
+   "speed": 100,
+   "refused": null,
+   "travel_cm": 30.3,
+   "holds": [],
+   "own_verb_mark": false,
+   "vet_refused": false
+  },
+  {
+   "house": "home_first_floor",
+   "x": 24.594481327679706,
+   "y": 4.671426689530012,
+   "h": 60,
+   "action": "FORWARD",
+   "speed": 50,
+   "refused": null,
+   "travel_cm": 29.87,
+   "holds": [],
+   "own_verb_mark": false,
+   "vet_refused": false
+  },
+  {
+   "house": "home_first_floor",
+   "x": 24.594481327679706,
+   "y": 4.671426689530012,
+   "h": 60,
    "action": "FORWARD",
    "speed": 100,
    "refused": null,
    "travel_cm": 29.88,
-   "holds": [],
-   "own_verb_mark": false,
-   "vet_refused": false
-  },
-  {
-   "house": "home_first_floor",
-   "x": 24.594481327679706,
-   "y": 4.671426689530012,
-   "h": 30,
-   "action": "REVERSE",
-   "speed": 50,
-   "refused": null,
-   "travel_cm": 30.04,
-   "holds": [],
-   "own_verb_mark": false,
-   "vet_refused": false
-  },
-  {
-   "house": "home_first_floor",
-   "x": 24.594481327679706,
-   "y": 4.671426689530012,
-   "h": 30,
-   "action": "REVERSE",
-   "speed": 100,
-   "refused": null,
-   "travel_cm": 30.2,
-   "holds": [],
-   "own_verb_mark": false,
-   "vet_refused": false
-  },
-  {
-   "house": "home_first_floor",
-   "x": 24.594481327679706,
-   "y": 4.671426689530012,
-   "h": 60,
-   "action": "FORWARD",
-   "speed": 50,
-   "refused": null,
-   "travel_cm": 29.92,
-   "holds": [],
-   "own_verb_mark": false,
-   "vet_refused": false
-  },
-  {
-   "house": "home_first_floor",
-   "x": 24.594481327679706,
-   "y": 4.671426689530012,
-   "h": 60,
-   "action": "FORWARD",
-   "speed": 100,
-   "refused": null,
-   "travel_cm": 30.12,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -13899,7 +13899,7 @@
    "action": "FORWARD",
    "speed": 50,
    "refused": null,
-   "travel_cm": 30.29,
+   "travel_cm": 29.86,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -13912,7 +13912,7 @@
    "action": "FORWARD",
    "speed": 100,
    "refused": null,
-   "travel_cm": 29.83,
+   "travel_cm": 30.07,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -13951,7 +13951,7 @@
    "action": "FORWARD",
    "speed": 50,
    "refused": null,
-   "travel_cm": 30.1,
+   "travel_cm": 29.61,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -13964,7 +13964,7 @@
    "action": "FORWARD",
    "speed": 100,
    "refused": null,
-   "travel_cm": 30.3,
+   "travel_cm": 29.93,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -14003,7 +14003,7 @@
    "action": "FORWARD",
    "speed": 50,
    "refused": null,
-   "travel_cm": 30.05,
+   "travel_cm": 29.82,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -14016,7 +14016,7 @@
    "action": "FORWARD",
    "speed": 100,
    "refused": null,
-   "travel_cm": 29.82,
+   "travel_cm": 30.1,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -14029,7 +14029,7 @@
    "action": "REVERSE",
    "speed": 50,
    "refused": null,
-   "travel_cm": 30.2,
+   "travel_cm": 29.82,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -14042,7 +14042,7 @@
    "action": "REVERSE",
    "speed": 100,
    "refused": null,
-   "travel_cm": 29.82,
+   "travel_cm": 29.95,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -14055,7 +14055,7 @@
    "action": "FORWARD",
    "speed": 50,
    "refused": null,
-   "travel_cm": 29.76,
+   "travel_cm": 30.27,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -14067,6 +14067,45 @@
    "h": 180,
    "action": "FORWARD",
    "speed": 100,
+   "refused": null,
+   "travel_cm": 29.92,
+   "holds": [],
+   "own_verb_mark": false,
+   "vet_refused": false
+  },
+  {
+   "house": "home_first_floor",
+   "x": 24.594481327679706,
+   "y": 4.671426689530012,
+   "h": 180,
+   "action": "REVERSE",
+   "speed": 50,
+   "refused": null,
+   "travel_cm": 29.95,
+   "holds": [],
+   "own_verb_mark": false,
+   "vet_refused": false
+  },
+  {
+   "house": "home_first_floor",
+   "x": 24.594481327679706,
+   "y": 4.671426689530012,
+   "h": 180,
+   "action": "REVERSE",
+   "speed": 100,
+   "refused": null,
+   "travel_cm": 30.17,
+   "holds": [],
+   "own_verb_mark": false,
+   "vet_refused": false
+  },
+  {
+   "house": "home_first_floor",
+   "x": 24.594481327679706,
+   "y": 4.671426689530012,
+   "h": 210,
+   "action": "FORWARD",
+   "speed": 50,
    "refused": null,
    "travel_cm": 29.9,
    "holds": [],
@@ -14077,21 +14116,8 @@
    "house": "home_first_floor",
    "x": 24.594481327679706,
    "y": 4.671426689530012,
-   "h": 180,
-   "action": "REVERSE",
-   "speed": 50,
-   "refused": null,
-   "travel_cm": 30.0,
-   "holds": [],
-   "own_verb_mark": false,
-   "vet_refused": false
-  },
-  {
-   "house": "home_first_floor",
-   "x": 24.594481327679706,
-   "y": 4.671426689530012,
-   "h": 180,
-   "action": "REVERSE",
+   "h": 210,
+   "action": "FORWARD",
    "speed": 100,
    "refused": null,
    "travel_cm": 30.11,
@@ -14104,36 +14130,10 @@
    "x": 24.594481327679706,
    "y": 4.671426689530012,
    "h": 210,
-   "action": "FORWARD",
-   "speed": 50,
-   "refused": null,
-   "travel_cm": 30.15,
-   "holds": [],
-   "own_verb_mark": false,
-   "vet_refused": false
-  },
-  {
-   "house": "home_first_floor",
-   "x": 24.594481327679706,
-   "y": 4.671426689530012,
-   "h": 210,
-   "action": "FORWARD",
-   "speed": 100,
-   "refused": null,
-   "travel_cm": 29.88,
-   "holds": [],
-   "own_verb_mark": false,
-   "vet_refused": false
-  },
-  {
-   "house": "home_first_floor",
-   "x": 24.594481327679706,
-   "y": 4.671426689530012,
-   "h": 210,
    "action": "REVERSE",
    "speed": 50,
    "refused": null,
-   "travel_cm": 30.22,
+   "travel_cm": 29.9,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -14146,7 +14146,7 @@
    "action": "REVERSE",
    "speed": 100,
    "refused": null,
-   "travel_cm": 29.79,
+   "travel_cm": 29.82,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -14185,7 +14185,7 @@
    "action": "REVERSE",
    "speed": 50,
    "refused": null,
-   "travel_cm": 30.25,
+   "travel_cm": 29.76,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -14198,7 +14198,7 @@
    "action": "REVERSE",
    "speed": 100,
    "refused": null,
-   "travel_cm": 30.01,
+   "travel_cm": 29.83,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -14237,7 +14237,7 @@
    "action": "REVERSE",
    "speed": 50,
    "refused": null,
-   "travel_cm": 29.89,
+   "travel_cm": 30.0,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -14250,7 +14250,7 @@
    "action": "REVERSE",
    "speed": 100,
    "refused": null,
-   "travel_cm": 29.64,
+   "travel_cm": 30.17,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -14289,7 +14289,7 @@
    "action": "REVERSE",
    "speed": 50,
    "refused": null,
-   "travel_cm": 29.93,
+   "travel_cm": 29.85,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -14315,7 +14315,7 @@
    "action": "FORWARD",
    "speed": 50,
    "refused": null,
-   "travel_cm": 29.77,
+   "travel_cm": 30.11,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -14328,7 +14328,7 @@
    "action": "FORWARD",
    "speed": 100,
    "refused": null,
-   "travel_cm": 30.22,
+   "travel_cm": 29.71,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -14341,7 +14341,7 @@
    "action": "REVERSE",
    "speed": 50,
    "refused": null,
-   "travel_cm": 29.69,
+   "travel_cm": 30.27,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -14354,7 +14354,7 @@
    "action": "REVERSE",
    "speed": 100,
    "refused": null,
-   "travel_cm": 29.8,
+   "travel_cm": 29.84,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -14367,7 +14367,7 @@
    "action": "FORWARD",
    "speed": 50,
    "refused": null,
-   "travel_cm": 29.87,
+   "travel_cm": 29.81,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -14379,21 +14379,21 @@
    "h": 0,
    "action": "FORWARD",
    "speed": 100,
+   "refused": null,
+   "travel_cm": 29.71,
+   "holds": [],
+   "own_verb_mark": false,
+   "vet_refused": false
+  },
+  {
+   "house": "home_first_floor",
+   "x": 38.30816785861291,
+   "y": 11.446869350622663,
+   "h": 0,
+   "action": "REVERSE",
+   "speed": 50,
    "refused": null,
    "travel_cm": 29.91,
-   "holds": [],
-   "own_verb_mark": false,
-   "vet_refused": false
-  },
-  {
-   "house": "home_first_floor",
-   "x": 38.30816785861291,
-   "y": 11.446869350622663,
-   "h": 0,
-   "action": "REVERSE",
-   "speed": 50,
-   "refused": null,
-   "travel_cm": 29.83,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -14419,7 +14419,7 @@
    "action": "FORWARD",
    "speed": 50,
    "refused": null,
-   "travel_cm": 29.86,
+   "travel_cm": 29.79,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -14432,7 +14432,7 @@
    "action": "FORWARD",
    "speed": 100,
    "refused": null,
-   "travel_cm": 29.71,
+   "travel_cm": 30.37,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -14445,7 +14445,7 @@
    "action": "REVERSE",
    "speed": 50,
    "refused": null,
-   "travel_cm": 30.15,
+   "travel_cm": 30.29,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -14458,7 +14458,7 @@
    "action": "REVERSE",
    "speed": 100,
    "refused": null,
-   "travel_cm": 29.94,
+   "travel_cm": 29.84,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -14471,7 +14471,7 @@
    "action": "FORWARD",
    "speed": 50,
    "refused": null,
-   "travel_cm": 30.0,
+   "travel_cm": 30.17,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -14484,7 +14484,7 @@
    "action": "FORWARD",
    "speed": 100,
    "refused": null,
-   "travel_cm": 29.78,
+   "travel_cm": 30.46,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -14497,7 +14497,7 @@
    "action": "REVERSE",
    "speed": 50,
    "refused": null,
-   "travel_cm": 29.74,
+   "travel_cm": 29.89,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -14510,7 +14510,7 @@
    "action": "REVERSE",
    "speed": 100,
    "refused": null,
-   "travel_cm": 29.74,
+   "travel_cm": 29.7,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -14549,7 +14549,7 @@
    "action": "REVERSE",
    "speed": 50,
    "refused": null,
-   "travel_cm": 30.28,
+   "travel_cm": 29.86,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -14562,7 +14562,7 @@
    "action": "REVERSE",
    "speed": 100,
    "refused": null,
-   "travel_cm": 29.9,
+   "travel_cm": 30.39,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -14601,7 +14601,7 @@
    "action": "REVERSE",
    "speed": 50,
    "refused": null,
-   "travel_cm": 30.09,
+   "travel_cm": 30.01,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -14614,7 +14614,7 @@
    "action": "REVERSE",
    "speed": 100,
    "refused": null,
-   "travel_cm": 29.86,
+   "travel_cm": 30.07,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -14653,7 +14653,7 @@
    "action": "REVERSE",
    "speed": 50,
    "refused": null,
-   "travel_cm": 29.84,
+   "travel_cm": 29.73,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -14666,7 +14666,7 @@
    "action": "REVERSE",
    "speed": 100,
    "refused": null,
-   "travel_cm": 29.75,
+   "travel_cm": 29.78,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -14679,7 +14679,7 @@
    "action": "FORWARD",
    "speed": 50,
    "refused": null,
-   "travel_cm": 29.81,
+   "travel_cm": 30.37,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -14692,7 +14692,7 @@
    "action": "FORWARD",
    "speed": 100,
    "refused": null,
-   "travel_cm": 29.73,
+   "travel_cm": 30.56,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -14705,7 +14705,7 @@
    "action": "REVERSE",
    "speed": 50,
    "refused": null,
-   "travel_cm": 30.05,
+   "travel_cm": 30.0,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -14717,6 +14717,19 @@
    "h": 180,
    "action": "REVERSE",
    "speed": 100,
+   "refused": null,
+   "travel_cm": 29.84,
+   "holds": [],
+   "own_verb_mark": false,
+   "vet_refused": false
+  },
+  {
+   "house": "home_first_floor",
+   "x": 38.30816785861291,
+   "y": 11.446869350622663,
+   "h": 210,
+   "action": "FORWARD",
+   "speed": 50,
    "refused": null,
    "travel_cm": 29.98,
    "holds": [],
@@ -14729,22 +14742,9 @@
    "y": 11.446869350622663,
    "h": 210,
    "action": "FORWARD",
-   "speed": 50,
-   "refused": null,
-   "travel_cm": 29.8,
-   "holds": [],
-   "own_verb_mark": false,
-   "vet_refused": false
-  },
-  {
-   "house": "home_first_floor",
-   "x": 38.30816785861291,
-   "y": 11.446869350622663,
-   "h": 210,
-   "action": "FORWARD",
    "speed": 100,
    "refused": null,
-   "travel_cm": 29.92,
+   "travel_cm": 30.25,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -14757,7 +14757,7 @@
    "action": "REVERSE",
    "speed": 50,
    "refused": null,
-   "travel_cm": 29.81,
+   "travel_cm": 29.68,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -14770,7 +14770,7 @@
    "action": "REVERSE",
    "speed": 100,
    "refused": null,
-   "travel_cm": 30.15,
+   "travel_cm": 29.86,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -14783,7 +14783,7 @@
    "action": "FORWARD",
    "speed": 50,
    "refused": null,
-   "travel_cm": 30.3,
+   "travel_cm": 29.95,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -14796,7 +14796,7 @@
    "action": "FORWARD",
    "speed": 100,
    "refused": null,
-   "travel_cm": 30.22,
+   "travel_cm": 29.71,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -14809,7 +14809,7 @@
    "action": "REVERSE",
    "speed": 50,
    "refused": null,
-   "travel_cm": 29.7,
+   "travel_cm": 30.28,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -14822,7 +14822,7 @@
    "action": "REVERSE",
    "speed": 100,
    "refused": null,
-   "travel_cm": 29.92,
+   "travel_cm": 29.71,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -14835,7 +14835,7 @@
    "action": "FORWARD",
    "speed": 50,
    "refused": null,
-   "travel_cm": 29.88,
+   "travel_cm": 30.16,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -14848,7 +14848,7 @@
    "action": "FORWARD",
    "speed": 100,
    "refused": null,
-   "travel_cm": 30.33,
+   "travel_cm": 30.03,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -14887,7 +14887,7 @@
    "action": "FORWARD",
    "speed": 50,
    "refused": null,
-   "travel_cm": 29.82,
+   "travel_cm": 30.29,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -14900,7 +14900,7 @@
    "action": "FORWARD",
    "speed": 100,
    "refused": null,
-   "travel_cm": 29.72,
+   "travel_cm": 30.0,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -14939,7 +14939,7 @@
    "action": "FORWARD",
    "speed": 50,
    "refused": null,
-   "travel_cm": 29.85,
+   "travel_cm": 29.71,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -14952,7 +14952,7 @@
    "action": "FORWARD",
    "speed": 100,
    "refused": null,
-   "travel_cm": 30.13,
+   "travel_cm": 30.25,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -14991,7 +14991,7 @@
    "action": "FORWARD",
    "speed": 50,
    "refused": null,
-   "travel_cm": 29.88,
+   "travel_cm": 29.99,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -15004,7 +15004,7 @@
    "action": "FORWARD",
    "speed": 100,
    "refused": null,
-   "travel_cm": 29.8,
+   "travel_cm": 29.77,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -15017,7 +15017,7 @@
    "action": "REVERSE",
    "speed": 50,
    "refused": null,
-   "travel_cm": 30.44,
+   "travel_cm": 29.91,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -15030,7 +15030,7 @@
    "action": "REVERSE",
    "speed": 100,
    "refused": null,
-   "travel_cm": 29.84,
+   "travel_cm": 30.25,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -15069,7 +15069,7 @@
    "action": "REVERSE",
    "speed": 50,
    "refused": null,
-   "travel_cm": 29.9,
+   "travel_cm": 29.73,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -15082,7 +15082,7 @@
    "action": "REVERSE",
    "speed": 100,
    "refused": null,
-   "travel_cm": 29.87,
+   "travel_cm": 29.85,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -15121,7 +15121,7 @@
    "action": "REVERSE",
    "speed": 50,
    "refused": null,
-   "travel_cm": 29.77,
+   "travel_cm": 29.79,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -15225,7 +15225,7 @@
    "action": "REVERSE",
    "speed": 50,
    "refused": null,
-   "travel_cm": 29.74,
+   "travel_cm": 29.72,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -15277,7 +15277,7 @@
    "action": "REVERSE",
    "speed": 50,
    "refused": null,
-   "travel_cm": 29.78,
+   "travel_cm": 29.86,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -15290,7 +15290,7 @@
    "action": "REVERSE",
    "speed": 100,
    "refused": null,
-   "travel_cm": 29.87,
+   "travel_cm": 30.02,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -15303,7 +15303,7 @@
    "action": "FORWARD",
    "speed": 50,
    "refused": null,
-   "travel_cm": 30.44,
+   "travel_cm": 29.86,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -15316,7 +15316,7 @@
    "action": "FORWARD",
    "speed": 100,
    "refused": null,
-   "travel_cm": 29.7,
+   "travel_cm": 30.05,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -15329,7 +15329,7 @@
    "action": "REVERSE",
    "speed": 50,
    "refused": null,
-   "travel_cm": 30.3,
+   "travel_cm": 29.89,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -15342,7 +15342,7 @@
    "action": "REVERSE",
    "speed": 100,
    "refused": null,
-   "travel_cm": 30.14,
+   "travel_cm": 30.28,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -15355,7 +15355,7 @@
    "action": "FORWARD",
    "speed": 50,
    "refused": null,
-   "travel_cm": 29.87,
+   "travel_cm": 29.72,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -15368,7 +15368,7 @@
    "action": "FORWARD",
    "speed": 100,
    "refused": null,
-   "travel_cm": 30.01,
+   "travel_cm": 30.27,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -15407,7 +15407,7 @@
    "action": "FORWARD",
    "speed": 50,
    "refused": null,
-   "travel_cm": 29.65,
+   "travel_cm": 29.67,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -15459,7 +15459,7 @@
    "action": "FORWARD",
    "speed": 50,
    "refused": null,
-   "travel_cm": 25.75,
+   "travel_cm": 25.26,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -15563,7 +15563,7 @@
    "action": "FORWARD",
    "speed": 50,
    "refused": null,
-   "travel_cm": 30.23,
+   "travel_cm": 29.77,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -15576,7 +15576,7 @@
    "action": "FORWARD",
    "speed": 100,
    "refused": null,
-   "travel_cm": 30.37,
+   "travel_cm": 29.78,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -15693,7 +15693,7 @@
    "action": "REVERSE",
    "speed": 50,
    "refused": null,
-   "travel_cm": 25.25,
+   "travel_cm": 25.2,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -15745,7 +15745,7 @@
    "action": "REVERSE",
    "speed": 50,
    "refused": null,
-   "travel_cm": 30.29,
+   "travel_cm": 29.87,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -15758,7 +15758,7 @@
    "action": "REVERSE",
    "speed": 100,
    "refused": null,
-   "travel_cm": 29.9,
+   "travel_cm": 29.81,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -15771,7 +15771,7 @@
    "action": "FORWARD",
    "speed": 50,
    "refused": null,
-   "travel_cm": 29.78,
+   "travel_cm": 30.24,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -15784,7 +15784,7 @@
    "action": "FORWARD",
    "speed": 100,
    "refused": null,
-   "travel_cm": 30.22,
+   "travel_cm": 29.7,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -15797,7 +15797,7 @@
    "action": "REVERSE",
    "speed": 50,
    "refused": null,
-   "travel_cm": 29.8,
+   "travel_cm": 30.23,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -15808,35 +15808,35 @@
    "y": 16.10882232077891,
    "h": 90,
    "action": "REVERSE",
+   "speed": 100,
+   "refused": null,
+   "travel_cm": 29.72,
+   "holds": [],
+   "own_verb_mark": false,
+   "vet_refused": false
+  },
+  {
+   "house": "home_first_floor",
+   "x": 46.905396641578086,
+   "y": 16.10882232077891,
+   "h": 120,
+   "action": "FORWARD",
+   "speed": 50,
+   "refused": null,
+   "travel_cm": 29.98,
+   "holds": [],
+   "own_verb_mark": false,
+   "vet_refused": false
+  },
+  {
+   "house": "home_first_floor",
+   "x": 46.905396641578086,
+   "y": 16.10882232077891,
+   "h": 120,
+   "action": "FORWARD",
    "speed": 100,
    "refused": null,
    "travel_cm": 30.12,
-   "holds": [],
-   "own_verb_mark": false,
-   "vet_refused": false
-  },
-  {
-   "house": "home_first_floor",
-   "x": 46.905396641578086,
-   "y": 16.10882232077891,
-   "h": 120,
-   "action": "FORWARD",
-   "speed": 50,
-   "refused": null,
-   "travel_cm": 30.05,
-   "holds": [],
-   "own_verb_mark": false,
-   "vet_refused": false
-  },
-  {
-   "house": "home_first_floor",
-   "x": 46.905396641578086,
-   "y": 16.10882232077891,
-   "h": 120,
-   "action": "FORWARD",
-   "speed": 100,
-   "refused": null,
-   "travel_cm": 30.14,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -15875,7 +15875,7 @@
    "action": "FORWARD",
    "speed": 50,
    "refused": null,
-   "travel_cm": 25.08,
+   "travel_cm": 25.11,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -15927,7 +15927,7 @@
    "action": "FORWARD",
    "speed": 50,
    "refused": null,
-   "travel_cm": 21.55,
+   "travel_cm": 21.7,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -15979,7 +15979,7 @@
    "action": "FORWARD",
    "speed": 50,
    "refused": null,
-   "travel_cm": 25.1,
+   "travel_cm": 25.11,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -16031,7 +16031,7 @@
    "action": "FORWARD",
    "speed": 50,
    "refused": null,
-   "travel_cm": 30.3,
+   "travel_cm": 30.16,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -16044,7 +16044,7 @@
    "action": "FORWARD",
    "speed": 100,
    "refused": null,
-   "travel_cm": 30.02,
+   "travel_cm": 29.84,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -16083,7 +16083,7 @@
    "action": "FORWARD",
    "speed": 50,
    "refused": null,
-   "travel_cm": 29.78,
+   "travel_cm": 30.24,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -16096,7 +16096,7 @@
    "action": "FORWARD",
    "speed": 100,
    "refused": null,
-   "travel_cm": 29.73,
+   "travel_cm": 29.71,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -16109,7 +16109,7 @@
    "action": "REVERSE",
    "speed": 50,
    "refused": null,
-   "travel_cm": 29.91,
+   "travel_cm": 30.3,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -16122,7 +16122,7 @@
    "action": "REVERSE",
    "speed": 100,
    "refused": null,
-   "travel_cm": 30.12,
+   "travel_cm": 29.71,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -16161,7 +16161,7 @@
    "action": "REVERSE",
    "speed": 50,
    "refused": null,
-   "travel_cm": 29.76,
+   "travel_cm": 29.78,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -16174,7 +16174,7 @@
    "action": "REVERSE",
    "speed": 100,
    "refused": null,
-   "travel_cm": 30.43,
+   "travel_cm": 30.26,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -16239,7 +16239,7 @@
    "action": "FORWARD",
    "speed": 50,
    "refused": null,
-   "travel_cm": 29.85,
+   "travel_cm": 29.82,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -16252,7 +16252,7 @@
    "action": "FORWARD",
    "speed": 100,
    "refused": null,
-   "travel_cm": 29.85,
+   "travel_cm": 29.97,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -16265,7 +16265,7 @@
    "action": "REVERSE",
    "speed": 50,
    "refused": null,
-   "travel_cm": 29.77,
+   "travel_cm": 30.01,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -16278,7 +16278,7 @@
    "action": "REVERSE",
    "speed": 100,
    "refused": null,
-   "travel_cm": 30.14,
+   "travel_cm": 29.9,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -16551,7 +16551,7 @@
    "action": "FORWARD",
    "speed": 50,
    "refused": null,
-   "travel_cm": 29.7,
+   "travel_cm": 29.82,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -16577,7 +16577,7 @@
    "action": "REVERSE",
    "speed": 50,
    "refused": null,
-   "travel_cm": 30.25,
+   "travel_cm": 29.78,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -16590,7 +16590,7 @@
    "action": "REVERSE",
    "speed": 100,
    "refused": null,
-   "travel_cm": 30.55,
+   "travel_cm": 29.89,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -16863,7 +16863,7 @@
    "action": "FORWARD",
    "speed": 50,
    "refused": null,
-   "travel_cm": 26.6,
+   "travel_cm": 26.57,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -16889,7 +16889,7 @@
    "action": "REVERSE",
    "speed": 50,
    "refused": null,
-   "travel_cm": 25.13,
+   "travel_cm": 25.09,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -17045,7 +17045,7 @@
    "action": "REVERSE",
    "speed": 50,
    "refused": null,
-   "travel_cm": 25.28,
+   "travel_cm": 25.3,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -17097,7 +17097,7 @@
    "action": "REVERSE",
    "speed": 50,
    "refused": null,
-   "travel_cm": 26.16,
+   "travel_cm": 26.1,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -17149,7 +17149,7 @@
    "action": "REVERSE",
    "speed": 50,
    "refused": null,
-   "travel_cm": 30.29,
+   "travel_cm": 29.89,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -17201,7 +17201,7 @@
    "action": "REVERSE",
    "speed": 50,
    "refused": null,
-   "travel_cm": 29.59,
+   "travel_cm": 29.6,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -17331,7 +17331,7 @@
    "action": "FORWARD",
    "speed": 50,
    "refused": null,
-   "travel_cm": 22.49,
+   "travel_cm": 22.8,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -17435,7 +17435,7 @@
    "action": "FORWARD",
    "speed": 50,
    "refused": null,
-   "travel_cm": 29.81,
+   "travel_cm": 29.78,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -17500,7 +17500,7 @@
    "action": "FORWARD",
    "speed": 100,
    "refused": null,
-   "travel_cm": 29.93,
+   "travel_cm": 30.07,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -17539,7 +17539,7 @@
    "action": "FORWARD",
    "speed": 50,
    "refused": null,
-   "travel_cm": 29.74,
+   "travel_cm": 29.88,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -17552,7 +17552,7 @@
    "action": "FORWARD",
    "speed": 100,
    "refused": null,
-   "travel_cm": 29.9,
+   "travel_cm": 29.85,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -17591,7 +17591,7 @@
    "action": "FORWARD",
    "speed": 50,
    "refused": null,
-   "travel_cm": 29.77,
+   "travel_cm": 29.65,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -17604,7 +17604,7 @@
    "action": "FORWARD",
    "speed": 100,
    "refused": null,
-   "travel_cm": 29.75,
+   "travel_cm": 29.77,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -17643,7 +17643,7 @@
    "action": "FORWARD",
    "speed": 50,
    "refused": null,
-   "travel_cm": 29.75,
+   "travel_cm": 29.78,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -17669,7 +17669,7 @@
    "action": "REVERSE",
    "speed": 50,
    "refused": null,
-   "travel_cm": 30.21,
+   "travel_cm": 29.76,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -17682,7 +17682,7 @@
    "action": "REVERSE",
    "speed": 100,
    "refused": null,
-   "travel_cm": 29.74,
+   "travel_cm": 29.85,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -17721,7 +17721,7 @@
    "action": "REVERSE",
    "speed": 50,
    "refused": null,
-   "travel_cm": 29.73,
+   "travel_cm": 30.3,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -17734,7 +17734,7 @@
    "action": "REVERSE",
    "speed": 100,
    "refused": null,
-   "travel_cm": 29.76,
+   "travel_cm": 29.9,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -17773,7 +17773,7 @@
    "action": "REVERSE",
    "speed": 50,
    "refused": null,
-   "travel_cm": 29.73,
+   "travel_cm": 29.85,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -17786,7 +17786,7 @@
    "action": "REVERSE",
    "speed": 100,
    "refused": null,
-   "travel_cm": 29.81,
+   "travel_cm": 30.13,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -17825,7 +17825,7 @@
    "action": "REVERSE",
    "speed": 50,
    "refused": null,
-   "travel_cm": 29.84,
+   "travel_cm": 29.82,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -17838,7 +17838,7 @@
    "action": "REVERSE",
    "speed": 100,
    "refused": null,
-   "travel_cm": 29.81,
+   "travel_cm": 29.86,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -17877,7 +17877,7 @@
    "action": "REVERSE",
    "speed": 50,
    "refused": null,
-   "travel_cm": 30.44,
+   "travel_cm": 29.71,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -17890,7 +17890,7 @@
    "action": "REVERSE",
    "speed": 100,
    "refused": null,
-   "travel_cm": 29.83,
+   "travel_cm": 29.85,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -17929,7 +17929,7 @@
    "action": "REVERSE",
    "speed": 50,
    "refused": null,
-   "travel_cm": 29.84,
+   "travel_cm": 29.74,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -17942,7 +17942,7 @@
    "action": "REVERSE",
    "speed": 100,
    "refused": null,
-   "travel_cm": 29.76,
+   "travel_cm": 30.18,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -17955,7 +17955,7 @@
    "action": "FORWARD",
    "speed": 50,
    "refused": null,
-   "travel_cm": 29.85,
+   "travel_cm": 29.87,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -17968,7 +17968,7 @@
    "action": "FORWARD",
    "speed": 100,
    "refused": null,
-   "travel_cm": 30.19,
+   "travel_cm": 29.98,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -17981,7 +17981,7 @@
    "action": "REVERSE",
    "speed": 50,
    "refused": null,
-   "travel_cm": 29.94,
+   "travel_cm": 29.83,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -17994,7 +17994,7 @@
    "action": "REVERSE",
    "speed": 100,
    "refused": null,
-   "travel_cm": 30.24,
+   "travel_cm": 29.99,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -18007,7 +18007,7 @@
    "action": "FORWARD",
    "speed": 50,
    "refused": null,
-   "travel_cm": 30.16,
+   "travel_cm": 30.21,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -18020,7 +18020,7 @@
    "action": "FORWARD",
    "speed": 100,
    "refused": null,
-   "travel_cm": 29.73,
+   "travel_cm": 29.71,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -18059,7 +18059,7 @@
    "action": "FORWARD",
    "speed": 50,
    "refused": null,
-   "travel_cm": 29.83,
+   "travel_cm": 29.76,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -18072,7 +18072,7 @@
    "action": "FORWARD",
    "speed": 100,
    "refused": null,
-   "travel_cm": 30.28,
+   "travel_cm": 30.11,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -18111,7 +18111,7 @@
    "action": "FORWARD",
    "speed": 50,
    "refused": null,
-   "travel_cm": 30.39,
+   "travel_cm": 30.12,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -18124,7 +18124,7 @@
    "action": "FORWARD",
    "speed": 100,
    "refused": null,
-   "travel_cm": 29.82,
+   "travel_cm": 30.21,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -18137,7 +18137,7 @@
    "action": "REVERSE",
    "speed": 50,
    "refused": null,
-   "travel_cm": 30.23,
+   "travel_cm": 29.76,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -18150,7 +18150,7 @@
    "action": "REVERSE",
    "speed": 100,
    "refused": null,
-   "travel_cm": 30.2,
+   "travel_cm": 30.14,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -18163,7 +18163,7 @@
    "action": "FORWARD",
    "speed": 50,
    "refused": null,
-   "travel_cm": 29.79,
+   "travel_cm": 29.75,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -18176,7 +18176,7 @@
    "action": "FORWARD",
    "speed": 100,
    "refused": null,
-   "travel_cm": 29.86,
+   "travel_cm": 29.88,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -18189,7 +18189,7 @@
    "action": "REVERSE",
    "speed": 50,
    "refused": null,
-   "travel_cm": 20.2,
+   "travel_cm": 20.25,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -18215,7 +18215,7 @@
    "action": "FORWARD",
    "speed": 50,
    "refused": null,
-   "travel_cm": 29.72,
+   "travel_cm": 29.86,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -18241,7 +18241,7 @@
    "action": "REVERSE",
    "speed": 50,
    "refused": null,
-   "travel_cm": 30.14,
+   "travel_cm": 29.77,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -18267,7 +18267,7 @@
    "action": "FORWARD",
    "speed": 50,
    "refused": null,
-   "travel_cm": 26.3,
+   "travel_cm": 25.75,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -18293,7 +18293,7 @@
    "action": "REVERSE",
    "speed": 50,
    "refused": null,
-   "travel_cm": 29.82,
+   "travel_cm": 29.72,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -18306,7 +18306,7 @@
    "action": "REVERSE",
    "speed": 100,
    "refused": null,
-   "travel_cm": 30.11,
+   "travel_cm": 29.91,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -18319,7 +18319,7 @@
    "action": "FORWARD",
    "speed": 50,
    "refused": null,
-   "travel_cm": 29.83,
+   "travel_cm": 29.8,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -18345,7 +18345,7 @@
    "action": "REVERSE",
    "speed": 50,
    "refused": null,
-   "travel_cm": 29.95,
+   "travel_cm": 29.9,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -18358,7 +18358,7 @@
    "action": "REVERSE",
    "speed": 100,
    "refused": null,
-   "travel_cm": 30.17,
+   "travel_cm": 29.82,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -18371,7 +18371,7 @@
    "action": "FORWARD",
    "speed": 50,
    "refused": null,
-   "travel_cm": 20.2,
+   "travel_cm": 20.5,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -18397,7 +18397,7 @@
    "action": "REVERSE",
    "speed": 50,
    "refused": null,
-   "travel_cm": 30.09,
+   "travel_cm": 29.85,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -18410,7 +18410,7 @@
    "action": "REVERSE",
    "speed": 100,
    "refused": null,
-   "travel_cm": 30.13,
+   "travel_cm": 30.0,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -18423,7 +18423,7 @@
    "action": "FORWARD",
    "speed": 50,
    "refused": null,
-   "travel_cm": 30.03,
+   "travel_cm": 30.27,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -18436,7 +18436,7 @@
    "action": "FORWARD",
    "speed": 100,
    "refused": null,
-   "travel_cm": 29.7,
+   "travel_cm": 29.9,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -18449,7 +18449,7 @@
    "action": "REVERSE",
    "speed": 50,
    "refused": null,
-   "travel_cm": 29.84,
+   "travel_cm": 29.71,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -18462,7 +18462,7 @@
    "action": "REVERSE",
    "speed": 100,
    "refused": null,
-   "travel_cm": 30.07,
+   "travel_cm": 29.8,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -18501,7 +18501,7 @@
    "action": "REVERSE",
    "speed": 50,
    "refused": null,
-   "travel_cm": 30.15,
+   "travel_cm": 30.29,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -18514,7 +18514,7 @@
    "action": "REVERSE",
    "speed": 100,
    "refused": null,
-   "travel_cm": 29.89,
+   "travel_cm": 29.76,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -18527,7 +18527,7 @@
    "action": "FORWARD",
    "speed": 50,
    "refused": null,
-   "travel_cm": 30.26,
+   "travel_cm": 29.99,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -18553,7 +18553,7 @@
    "action": "REVERSE",
    "speed": 50,
    "refused": null,
-   "travel_cm": 29.8,
+   "travel_cm": 29.93,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -18579,7 +18579,7 @@
    "action": "FORWARD",
    "speed": 50,
    "refused": null,
-   "travel_cm": 29.78,
+   "travel_cm": 29.72,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -18592,7 +18592,7 @@
    "action": "FORWARD",
    "speed": 100,
    "refused": null,
-   "travel_cm": 30.14,
+   "travel_cm": 30.27,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -18605,7 +18605,7 @@
    "action": "REVERSE",
    "speed": 50,
    "refused": null,
-   "travel_cm": 28.58,
+   "travel_cm": 28.56,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -18631,7 +18631,7 @@
    "action": "FORWARD",
    "speed": 50,
    "refused": null,
-   "travel_cm": 30.24,
+   "travel_cm": 29.83,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -18644,7 +18644,7 @@
    "action": "FORWARD",
    "speed": 100,
    "refused": null,
-   "travel_cm": 29.92,
+   "travel_cm": 29.75,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -18657,7 +18657,7 @@
    "action": "REVERSE",
    "speed": 50,
    "refused": null,
-   "travel_cm": 29.92,
+   "travel_cm": 29.87,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -18683,7 +18683,7 @@
    "action": "FORWARD",
    "speed": 50,
    "refused": null,
-   "travel_cm": 29.89,
+   "travel_cm": 29.92,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -18696,7 +18696,7 @@
    "action": "FORWARD",
    "speed": 100,
    "refused": null,
-   "travel_cm": 29.94,
+   "travel_cm": 29.74,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false
@@ -18709,7 +18709,7 @@
    "action": "REVERSE",
    "speed": 50,
    "refused": null,
-   "travel_cm": 21.3,
+   "travel_cm": 21.35,
    "holds": [],
    "own_verb_mark": false,
    "vet_refused": false

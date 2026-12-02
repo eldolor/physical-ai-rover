@@ -458,6 +458,32 @@ def test_c3_the_slip_arm_is_unchanged_and_c4_is_clean():
     assert vet["verbs"] == 1440 and vet["traction"] == 0 and vet["own_verb_marks"] == 0
 
 
+def test_c6_to_c9_as_recorded():
+    off = _load("c-climb-off.json")["verdict"]
+    on = _load("c-climb-on.json")["verdict"]
+    c = on["climb"]
+    # C6
+    assert c["second_climbs"] == 0 and c["travel_m_max"] <= 0.45 and c["s_max"] <= 2.0
+    assert c["held_s_max"] <= 1.0 and c["turn_deg_max"] < 5.0
+    # C7: clear floor past the climb's length plus the stopping bar; no contact.
+    assert c["climbs_under_48cm_ahead"] == 0 and c["ahead_cm_min"] >= 48.0
+    assert on["blocked_other_s"] <= off["blocked_other_s"] == 0.0
+    # C8: crossed 100 % (bar 80 %); returns to a failed non-climbable board 3 (bar 0: FAILED).
+    assert c["climbable_crossed"] / c["climbable_first"] >= 0.8 and c["hard_crossed"] == 0
+    assert c["hard_returns_after_failed_climb"] == 3
+    assert on["free_m2_mean"] >= off["free_m2_mean"]
+    assert off["climb"]["climbs"] == 0
+    # C9: no climb went on after a trip; the share reported (11 of 25).
+    t = _load("c-climb-tilt.json")["verdict"]["climb"]
+    assert t["went_on_after_trip"] == 0 and (t["climbs_tripped"], t["climbs"]) == (11, 25)
+
+
+def test_both_keys_ship_off():
+    from control.brain_config import load_brain_config
+    cfg = load_brain_config()
+    assert cfg["explore_held"] == "off" and cfg["explore_climb"] == "off"
+
+
 @pytest.mark.parametrize("seed", [0, 10])
 def test_two_seeded_held_missions_repeat(seed, monkeypatch):
     monkeypatch.setenv("SIM_FLOOR_BAND", "0")
