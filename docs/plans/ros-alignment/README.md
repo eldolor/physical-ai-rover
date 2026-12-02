@@ -281,8 +281,8 @@ numbered 3.18 here. New sections: `python tools/plan_section.py new`
 | [3.274](3.274-y1c-blind-pivot-refusal.md) | Y1C: refuse closing pivots when an expected scan is unusable |
 | [3.276](3.276-tilt-brake.md) | The tilt guard on real floors: braking and reversing dips do not stop the Rover mid-run |
 | [3.277](3.277-y7-body-description.md) | Y7: BodyDescription, Rover only |
+| [3.278](3.278-y8-description-consumers.md) | Y8: consumers read the description; copies deleted |
 | [3.281](3.281-spec-verify-1.md) | Spec freshness batch 1: cloud-vision, recordings, twin, operations, platform ENGINEERING |
 | [3.282](3.282-spec-verify-2.md) | Spec freshness batch 2: body, ros, simulator ENGINEERING |
 | [3.284](3.284-y17-models-config.md) | Y17: models in one config file |
-| [3.278](3.278-y8-description-consumers.md) | Y8: consumers read the description; copies deleted |
 <!-- /sections -->
