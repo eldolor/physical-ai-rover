@@ -2337,6 +2337,25 @@ import { createLastSeen, lastSeenView } from "./js/last_seen.js";
     if (log) delete log.dataset.foundLogged;
   }
 
+  // 3.292: a refusal's message is the JSON of its detail, `{reason, detail}`
+  // (apiPost stringifies it); the detail may itself be nested. A reason the
+  // twin knows gets its own words; else the server's sentence; never JSON.
+  function houseRefusedWords(e) {
+    var msg = e.message || String(e), reason = "", sentence = msg;
+    try {
+      var d = JSON.parse(msg);
+      if (d && typeof d === "object") {
+        reason = typeof d.reason === "string" ? d.reason : "";
+        var inner = d.detail;
+        while (inner && typeof inner === "object") inner = inner.detail;
+        sentence = typeof inner === "string" ? inner : "";
+      }
+    } catch (_) { /* prose */ }
+    var known = reason && ["not_sim", "driving", "mission", "no_other_house"].indexOf(reason) >= 0;
+    if (known) return t("house.refused." + reason);
+    return sentence || t("house.refused.other");
+  }
+
   async function randomHouse() {
     state.houseBusy = true;
     updateHouseButton();
@@ -2357,9 +2376,7 @@ import { createLastSeen, lastSeenView } from "./js/last_seen.js";
       try { render(await fetchFrame()); } catch (frameErr) { /* the next poll redraws */ }
       showToast(t("house.now", {house: r.sim_map}), "ok");
     } catch (e) {
-      // A refusal's detail is {reason, detail}: show the sentence.
-      var msg = e.message || String(e);
-      try { var d = JSON.parse(msg); if (d && d.detail) msg = d.detail; } catch (_) { /* prose */ }
+      var msg = houseRefusedWords(e);
       showToast(t("house.notChanged", {why: msg}), "err");
     } finally {
       state.houseBusy = false;
@@ -3087,6 +3104,7 @@ import { createLastSeen, lastSeenView } from "./js/last_seen.js";
     if (e.status === 401) return t("shutdown.badCode");
     if (e.status === 403 && /shutdown_no_secret/.test(e.message || "")) return t("shutdown.noSecret");
     if (e.status === 404) return t("shutdown.unsupported");
+    if (e.status === 409 && /server_restarting/.test(e.message || "")) return t("shutdown.restarting");
     return t("shutdown.refused", {status: e.status});
   }
 
