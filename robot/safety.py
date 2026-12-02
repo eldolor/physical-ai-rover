@@ -665,9 +665,40 @@ def _body_self_box(robot):
     if not callable(probe):
         return None
     try:
-        return self_box(robot.lidar_self_box_cm())
+        # Its shape only: the outline check is against the controller's own
+        # body (`SafetyController._set_body`), never the nominal Rover's (Y8 review).
+        return _parse_self_box(robot.lidar_self_box_cm())
     except Exception:  # noqa: BLE001 -- an unreadable box is no box
         return None
+
+
+def _parse_self_box(value) -> Optional[Tuple[float, float, float, float]]:
+    """`self_box()`'s shape checks alone (four finite numbers, a real box);
+    None for None or "". The outline check is `_self_box_inside()`."""
+    if value is None or value == "":
+        return None
+    parts = value.split(",") if isinstance(value, str) else list(value)
+    if len(parts) != 4:
+        raise ValueError(f"a lidar self box is x_min,x_max,y_min,y_max in cm, got {value!r}")
+    x0, x1, y0, y1 = (float(v) for v in parts)
+    if not all(math.isfinite(v) for v in (x0, x1, y0, y1)) or not (x0 < x1 and y0 < y1):
+        raise ValueError(f"a lidar self box needs x_min < x_max and y_min < y_max, got {value!r}")
+    return (x0, x1, y0, y1)
+
+
+def _self_box_inside(box, geom: "Geometry", value=None) -> None:
+    """Raises ValueError unless `box` lies inside `geom`'s outline by
+    `SELF_BOX_EDGE_MIN_CM` on every side and not ahead of its lidar."""
+    value = box if value is None else value
+    x0, x1, y0, y1 = box
+    hl = geom.half_len_cm - SELF_BOX_EDGE_MIN_CM
+    hw = geom.half_wid_cm - SELF_BOX_EDGE_MIN_CM
+    if not (-hl <= x0 and x1 <= hl and -hw <= y0 and y1 <= hw):
+        raise ValueError(f"the lidar self box {value!r} is not inside the chassis outline "
+                         f"by {SELF_BOX_EDGE_MIN_CM} cm (x within +/-{hl:.2f}, y within +/-{hw:.2f})")
+    if x1 > geom.lidar_x_m * 100.0:
+        raise ValueError(f"the lidar self box {value!r} reaches ahead of the lidar "
+                         f"(x_max must be <= {geom.lidar_x_m * 100.0:.1f} cm)")
 
 
 def self_box(value, geom: Optional[Geometry] = None) -> Optional[Tuple[float, float, float, float]]:
@@ -678,24 +709,10 @@ def self_box(value, geom: Optional[Geometry] = None) -> Optional[Tuple[float, fl
     box is for what the lidar sees BEHIND it, so it can never mask the front
     half of the body (review, 3.218). `geom`: the body's outline and lidar
     (`SafetyController.geometry`); the nominal Rover's when not given."""
-    if value is None or value == "":
-        return None
-    parts = value.split(",") if isinstance(value, str) else list(value)
-    if len(parts) != 4:
-        raise ValueError(f"a lidar self box is x_min,x_max,y_min,y_max in cm, got {value!r}")
-    x0, x1, y0, y1 = (float(v) for v in parts)
-    if not all(math.isfinite(v) for v in (x0, x1, y0, y1)) or not (x0 < x1 and y0 < y1):
-        raise ValueError(f"a lidar self box needs x_min < x_max and y_min < y_max, got {value!r}")
-    g = _NOMINAL_GEOMETRY if geom is None else geom
-    hl = g.half_len_cm - SELF_BOX_EDGE_MIN_CM
-    hw = g.half_wid_cm - SELF_BOX_EDGE_MIN_CM
-    if not (-hl <= x0 and x1 <= hl and -hw <= y0 and y1 <= hw):
-        raise ValueError(f"the lidar self box {value!r} is not inside the chassis outline "
-                         f"by {SELF_BOX_EDGE_MIN_CM} cm (x within +/-{hl:.2f}, y within +/-{hw:.2f})")
-    if x1 > g.lidar_x_m * 100.0:
-        raise ValueError(f"the lidar self box {value!r} reaches ahead of the lidar "
-                         f"(x_max must be <= {g.lidar_x_m * 100.0:.1f} cm)")
-    return (x0, x1, y0, y1)
+    box = _parse_self_box(value)
+    if box is not None:
+        _self_box_inside(box, _NOMINAL_GEOMETRY if geom is None else geom, value)
+    return box
 
 
 def _rear_unseen_shortfall(source: str) -> bool:
@@ -724,9 +741,7 @@ class SafetyController:
         # Y8 (3.278): the body this controller judges by -- its robot's
         # `describe()` (in the brain, `RemoteRobot`'s `GET /body`), read on
         # first use and kept (`body` / `geometry` below); `body=` names one.
-        self._body, self._geometry = None, None
-        if body is not None:
-            self._set_body(body)
+        self._bg = None                           # (body, Geometry), one write
         self.min_distance_cm = min_distance_cm
         self.sensor_to_bumper_cm = sensor_to_bumper_cm
         # 3.218: the part of the robot its own lidar sees. Returns in it are
@@ -735,12 +750,31 @@ class SafetyController:
         # None: no such part. Unnamed here, the body is asked: the brain's
         # controller reaches the robot server's box through `RemoteRobot`
         # (review: it refused every forward move the server allowed).
-        if self_box_cm is None:
+        from_body = self_box_cm is None
+        if from_body:
             self_box_cm = _body_self_box(robot)
-        # Validated against the body's outline: only with a box, so a
-        # controller without one never asks for its body here.
-        self.self_box_cm = (None if self_box_cm is None or self_box_cm == ""
-                            else self_box(self_box_cm, self.geometry))
+        self.self_box_cm = _parse_self_box(self_box_cm)      # a bad shape raises here
+        # Y8 (3.278): its place inside the outline is checked against THIS
+        # body's outline, here when the body can be read -- named (`body=`,
+        # the robot server's), or asked of the robot -- and never as a reason
+        # a controller cannot be built: a body that cannot be read now (the
+        # brain's `GET /body` failing, review) defers the check to first use
+        # (`_set_body`). Without a box the body is not asked here at all.
+        if body is None and self.self_box_cm is not None:
+            try:
+                body = description_of(robot)
+            except Exception:  # noqa: BLE001 -- unread now: checked on first use
+                body = None
+        if body is not None:
+            try:
+                self._set_body(body)
+            except ValueError:
+                if not from_body:
+                    raise                        # a named box outside the outline: refused
+                # A box the body reported that does not fit its outline is
+                # no box: the whole scan is seen, which refuses more (3.218).
+                self.self_box_cm = None
+                self._set_body(body)
         # 3.224: with the rear hidden, the body's own recent track is the
         # only ground known clear astern (robot/retrace.py). Kept only with
         # a self box: without one nothing about reverse changes.
@@ -779,7 +813,10 @@ class SafetyController:
 
     def _set_body(self, body) -> None:
         geometry = Geometry(body)                 # raises before anything is kept
-        self._body, self._geometry = body, geometry
+        box = getattr(self, "self_box_cm", None)
+        if box is not None:
+            _self_box_inside(box, geometry)       # ValueError: refused, never kept
+        self._bg = (body, geometry)               # one write: no half-set pair (review)
 
     @property
     def body(self):
@@ -789,20 +826,20 @@ class SafetyController:
         brain's `RemoteRobot` cannot reach `GET /body`) raises and is asked
         again next time: the geometry is never guessed. A duck-typed double
         with no `describe()` is the simulated Rover (`description_of`)."""
-        body = getattr(self, "_body", None)
-        if body is None:
+        bg = getattr(self, "_bg", None)
+        if bg is None:
             self._set_body(description_of(getattr(self, "robot", None)))
-            body = self._body
-        return body
+            bg = self._bg
+        return bg[0]
 
     @property
     def geometry(self) -> Geometry:
         """The numbers `body` gives this module (`Geometry`)."""
-        geometry = getattr(self, "_geometry", None)
-        if geometry is None:
+        bg = getattr(self, "_bg", None)
+        if bg is None:
             self.body
-            geometry = self._geometry
-        return geometry
+            bg = self._bg
+        return bg[1]
 
     def required_clearance_cm(self, v_m_s: Optional[float], creep: bool = False) -> float:
         """The clearance a straight move at `v_m_s` must keep (3.44). `creep`
