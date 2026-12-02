@@ -311,4 +311,5 @@ numbered 3.18 here. New sections: `python tools/plan_section.py new`
 | [3.312](3.312-y8-leftovers.md) | Y8's leftovers: the last Rover geometry copies outside the description |
 | [3.315](3.315-tilt-floor-edges.md) | The tilt guard on floor edges: carpet, rugs and tile lips pass, a real drop still trips |
 | [3.320](3.320-gate-change-id-and-origin-allow.md) | Push gate: the change id survives other sections landing; an allow reaches origin |
+| [3.314](3.314-full-suite-failures.md) | Full-suite failures on dev that ready passes |
 <!-- /sections -->
