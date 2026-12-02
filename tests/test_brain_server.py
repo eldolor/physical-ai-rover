@@ -1765,3 +1765,32 @@ def test_a_brain_controller_with_a_self_box_is_built_when_get_body_fails():
     body_ok["ok"] = True
     assert agent.safety.body == nominal()               # asked again, then kept
     bot.close()
+
+
+def test_a_body_box_that_does_not_fit_is_dropped_on_a_deferred_first_use_too():
+    """Y8 review: /body unreadable at build, then a body whose outline the
+    reported box does not fit -- the box is dropped (no box, refuses more),
+    exactly as at build, never a ValueError on every vet."""
+    from dataclasses import replace
+    from brain.agent import ConstrainedAgent
+    from control.remote_robot import RemoteRobot, RobotTransportError
+    from robot.body import nominal
+    b = nominal()
+    small = replace(b, footprint=replace(b.footprint, length_m=0.12))   # x within +/-5.5 cm
+    bot = RemoteRobot("http://robot.test")
+    up = {"body": False}
+
+    def request(method, path, json=None):
+        if path == "/health":
+            return {"lidar_self_box_cm": [-7.1, 3.2, -10.7, 8.5]}
+        if path == "/body" and up["body"]:
+            return small.to_dict()
+        raise RobotTransportError(f"{method} {path} -> HTTP 404")
+    bot._request = request
+    agent = ConstrainedAgent(bot)
+    assert agent.safety.self_box_cm is not None
+    up["body"] = True
+    assert agent.safety.body == small
+    assert agent.safety.self_box_cm is None and agent.safety._retrace is None
+    assert agent.safety.geometry.length_m == 0.12           # and again: kept
+    bot.close()
