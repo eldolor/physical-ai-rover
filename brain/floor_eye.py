@@ -208,7 +208,11 @@ class FloorEye:
             return []
         self.frames += 1
         self.boxes += len(out)
+        # 3.275: this frame's boxes, for the twin's readout (`brain/reading.py`).
+        self.last_read = {"captured_at": frame.get("captured_at"), "detections": list(out)[:24]}
         return out
+
+    last_read = None
 
     def status(self) -> dict:
         return {"frames": self.frames, "skipped": self.skipped, "failed": self.failed,

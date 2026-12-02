@@ -52,8 +52,7 @@ def test_content_names_the_frame_the_candidates_the_tier_and_what_it_did():
 
 def test_hazard_boxes_only_of_the_same_frame_and_live_hazards_listed():
     class HL:
-        def zones(self, now):
-            return [{"id": "hazard-4", "label": "sock", "source": "camera"}]
+        _items = [["hazard-4", 1.0, 2.0, 0.0, "camera", "sock", 60.0]]
     eye = {"captured_at": 100.5, "detections": [{"label": "sock", "confidence": 0.7,
                                                   "bearing_deg": 5, "range_m": 0.4}]}
     r = R.build(_result(), perception=None, eye_read=eye, hazard_list=HL(), step_now=1, mono_now=1)

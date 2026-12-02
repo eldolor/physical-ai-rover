@@ -53,23 +53,6 @@ def thumbnail(frame: dict) -> Optional[bytes]:
         return None
 
 
-class RecordingEye:
-    """Wraps the floor eye: same calls, and remembers the last frame's boxes."""
-
-    def __init__(self, eye):
-        self._eye = eye
-        self.last: Optional[dict] = None
-
-    def detections(self, frame, classes=None):
-        out = self._eye.detections(frame, classes)
-        self.last = {"captured_at": frame.get("captured_at") if isinstance(frame, dict) else None,
-                     "detections": list(out or ())[:MAX_BOXES]}
-        return out
-
-    def __getattr__(self, name):          # status, close, ...
-        return getattr(self._eye, name)
-
-
 def candidates_of(perception) -> list:
     """The detector's crops of a `brain.perceive.Perception`: label, the
     detector's confidence, CLIP's P for the target, and the pixel box."""
@@ -94,19 +77,22 @@ def boxes_of(read: Optional[dict], captured_at) -> list:
     return out
 
 
-def hazards_of(hazard_list, now: float) -> list:
+def hazards_of(hazard_list) -> list:
+    """The live list as the explore step last left it: read, never expired or
+    timed here (the agent's clock is its own: asking it would tick a test's
+    counting clock, and expiry belongs to the step that owns the list)."""
     if hazard_list is None:
         return []
     try:
-        return [{"id": z["id"], "label": _text(z.get("label")), "source": z.get("source")}
-                for z in hazard_list.zones(now)[:MAX_HAZARDS]]
+        return [{"id": h[0], "label": _text(h[5]) or None, "source": h[4]}
+                for h in list(hazard_list._items)[:MAX_HAZARDS]]
     except Exception:  # noqa: BLE001 -- a reading about hazards never breaks a step
         return []
 
 
-def build(result, *, perception, eye_read, hazard_list, step_now: float, mono_now: float) -> dict:
+def build(result, *, perception, eye_read, hazard_list, step_now: float, mono_now: float = 0.0) -> dict:
     """One reading from a decided step. `perception` is the policy's
-    Perception object for THIS frame or None; `eye_read` a RecordingEye.last."""
+    Perception object for THIS frame or None; `eye_read` the floor eye's `last_read`."""
     frame = result.frame if isinstance(result.frame, dict) else {}
     meta = frame.get("metadata") or {}
     scene = result.scene or {}
@@ -149,7 +135,7 @@ def build(result, *, perception, eye_read, hazard_list, step_now: float, mono_no
         "free_space": scene.get("free_space"),
         "objects": [_text(o) for o in (scene.get("important_objects") or [])[:8]],
         "hazard_boxes": boxes_of(eye_read, cap),
-        "hazards": hazards_of(hazard_list, mono_now),
+        "hazards": hazards_of(hazard_list),
         "did": {"action": result.action, "executed": bool(result.executed),
                 "detail": _text(result.detail)},
     }

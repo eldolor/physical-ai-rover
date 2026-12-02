@@ -1423,11 +1423,7 @@ class MissionRunner:
         if self.explore_hazards != "off" or self.stairs_watch == "on":
             self.agent.hazards = HazardList()
             self.agent.hazard_sources = HAZARD_SOURCES[self.explore_hazards]
-            # 3.275: the agent's eye remembers the boxes of its last frame, for
-            # the twin's readout; the runner's own handle stays the raw eye.
-            self._eye_rec = (reading_mod.RecordingEye(self.hazard_eye)
-                             if self.hazard_eye is not None else None)
-            self.agent.hazard_eye = self._eye_rec or self.hazard_eye
+            self.agent.hazard_eye = self.hazard_eye
         # 3.249: the depth camera's drop evidence as hazards (steering only).
         # `off` (this constructor's default: an in-process harness reads no
         # extra grid) builds nothing; the brain's config defaults it `on`.
@@ -2618,12 +2614,10 @@ class MissionRunner:
             if (tp is not None and (result.scene or {}).get("_perception")
                     and getattr(self.vision_fn, "_frame_stamp", None) == cap):
                 perception = tp
-            rec = getattr(self, "_eye_rec", None)
             reading = reading_mod.build(
-                result, perception=perception, eye_read=rec.last if rec else None,
+                result, perception=perception, eye_read=getattr(self.hazard_eye, "last_read", None),
                 hazard_list=getattr(self.agent, "hazards", None),
-                step_now=reading_mod.now_wall(),
-                mono_now=getattr(self.agent, "clock", time.monotonic)())
+                step_now=reading_mod.now_wall())
             jpeg = (self.reading.snapshot()[1] if self.reading.holds(result.frame)
                     else reading_mod.thumbnail(result.frame))
             self.reading.put(reading, jpeg)
