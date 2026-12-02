@@ -603,7 +603,11 @@ class ReturnTrip:
         st = goal.get("state")
         if st in ("pending", "active", None) and goal:
             # 3.260.J: the server's `vetoed` first; `_stalled`'s STUCK_S backs it.
-            if self._vetoed_stall(pose, reply.get("vetoed")) or self._stalled(pose):
+            # Not under a correcting goal: it closes 5-20 cm beside the dock,
+            # where a pivot under clamped forward moves is its work, not a
+            # wedge, and J's data has no such goal (review).
+            vetoed = not self.fine and self._vetoed_stall(pose, reply.get("vetoed"))
+            if vetoed or self._stalled(pose):
                 if self.fine:
                     # No back-off beside the dock: the goal is given up, the judge decides.
                     try:
@@ -611,7 +615,7 @@ class ReturnTrip:
                     except Exception as e:  # noqa: BLE001 -- the judge runs regardless
                         if type(e).__name__ in _NOT_OURS:
                             raise
-                    self.log.append(f"correcting goal stalled{self._why_suffix()}")
+                    self.log.append("correcting goal stalled")
                     self.fine, self.state = False, "final"
                     return None
                 return self._unstick(pose)
@@ -778,10 +782,6 @@ class ReturnTrip:
         self._veto_why = f"refused {for_s:.1f} s ({v.get('source') or 'safety'})"
         return True
 
-    def _why_suffix(self) -> str:
-        why, self._veto_why = self._veto_why, None
-        return f" ({why})" if why else ""
-
     def _unstick(self, pose: dict) -> Optional[tuple]:
         """Give up the goal and shift the robot, or end the return."""
         xy = (pose["x_m"], pose["y_m"])
@@ -789,15 +789,16 @@ class ReturnTrip:
                 or math.hypot(xy[0] - self._stuck_at[0], xy[1] - self._stuck_at[1]) > STUCK_PLACE_M):
             self._stuck_at, self.stuck_rounds = xy, 0
         self.stuck_rounds += 1
+        why = self._veto_why
+        self._veto_why = None
         if self.stuck_rounds > STUCK_ROUNDS:
-            return FAILED, f"no_motion: still stalled at one place after {STUCK_ROUNDS} shifts"
+            last = f" (the last: vetoed, {why})" if why else ""
+            return FAILED, f"no_motion: still stalled at one place after {STUCK_ROUNDS} shifts{last}"
         try:
             self.nav.cancel_goal()
         except Exception as e:  # noqa: BLE001 -- the back-off is refused while it holds; the next round retries
             if type(e).__name__ in _NOT_OURS:
                 raise
-        why = self._veto_why
-        self._veto_why = None
         held = f"vetoed: {why}" if why else f"stalled {STUCK_S:.0f} s"
         self.log.append(f"{held} at ({xy[0]:.2f}, {xy[1]:.2f}); shifting and trying again")
         self.state, self.tries, self._still, self._veto_anchor = "goal", 0, None, None

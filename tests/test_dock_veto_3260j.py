@@ -120,8 +120,11 @@ def test_j1_a_vetoed_goal_is_cancelled_soon_after_the_run_reaches_3_s(source):
 
 
 def test_j1_a_run_older_than_the_goal_counts_from_the_send():
-    """3.260.I's replay: `for_s` 99 at the send. Given up 3 s after the goal
-    was taken (never at once: the run before it was not this goal's)."""
+    """The send clamp, defensively: the robot server resets its run when a
+    goal is taken or cancelled (`ros_veto.reset()`), so a run older than the
+    goal is only a race (a refusal stamped before the reset landing after it)
+    or an older server. 3.260.I's replay shape, `for_s` 99 at the send: given
+    up 3 s after the goal was taken, never at once."""
     trip, nav, _, _ = _trip(run="old")
     _until(trip, lambda: nav.cancels)
     held = nav.cancelled_at[0] - nav.sent_at
@@ -200,9 +203,17 @@ def test_j3_a_wedged_return_ends_no_motion_within_the_rounds_and_90_s():
     assert clock.t <= J3_BOUND_S, clock.t
 
 
-def test_j3_a_correcting_goal_vetoed_goes_to_the_judge_without_a_back_off():
-    trip, nav, safety, _ = _trip(refuse=())
+def test_j3_the_last_stall_names_the_veto_in_the_reason():
+    trip, _, _, _ = _trip()
+    _, reason = _run(trip)
+    assert reason.startswith("no_motion") and "vetoed, refused" in reason
+
+
+def test_a_correcting_goal_keeps_stuck_s_under_a_vetoed_run():
+    """Review: beside the dock a correcting goal's pivot under clamped forward
+    moves is its work; the veto rule is not applied there (no data on it)."""
+    trip, nav, safety, clock = _trip(refuse=())
     trip.fine, trip.state = True, "goal"
     _until(trip, lambda: trip.state == "final")
     assert nav.cancels == 1 and not safety.asked
-    assert any("correcting goal stalled (refused" in ln for ln in trip.log)
+    assert nav.cancelled_at[0] - nav.sent_at >= dock.STUCK_S
