@@ -1,0 +1,72 @@
+# run 1 tunnel log excerpt (stack log, UTC 2026-12-01 23:23:18 to 2026-12-01 23:29:06, 460 lines); poses only, no map
+# first column: unix seconds. Counts are of lines in the full log (kept off the repo).
+
+## mission: 2 lines
+1796167572.232 INFO mission_runner mission started: Survey the house. (time limit 1800 s, step backstop 7200, battery floor 10.5 V)
+1796167597.693 INFO mission_runner mission ended (cancelled): twin-dpad is driving -- ros is lower priority and was refused
+
+## dpad: 2 lines
+1796167597.690 WARNING server refused (preempted) for ros: twin-dpad is driving -- ros is lower priority and was refused
+1796167597.693 INFO mission_runner mission ended (cancelled): twin-dpad is driving -- ros is lower priority and was refused
+
+## lined_up: 4 lines
+1796167728.693 INFO safety REVERSE lined up: LEFT 5 deg onto the floor it covered
+1796167731.929 INFO safety REVERSE lined up: RIGHT 5 deg onto the floor it covered
+1796167735.568 INFO safety REVERSE lined up: LEFT 9 deg onto the floor it covered
+1796167737.881 INFO safety REVERSE lined up: LEFT 8 deg onto the floor it covered
+
+## blocked_reverse: 18 lines (first 6 and last 6 shown)
+1796167673.467 WARNING safety Blocked REVERSE: tilt holding (the front dipped 0.7cm); clear it on the twin
+1796167673.468 WARNING server refused (safety_distance) for twin-dpad: Blocked REVERSE: tilt holding (the front dipped 0.7cm); clear it on the twin
+1796167677.487 WARNING safety Blocked REVERSE: tilt holding (the front dipped 0.7cm); clear it on the twin
+1796167677.490 WARNING server refused (safety_distance) for twin-dpad: Blocked REVERSE: tilt holding (the front dipped 0.7cm); clear it on the twin
+1796167678.372 WARNING safety Blocked REVERSE: tilt holding (the front dipped 0.7cm); clear it on the twin
+1796167678.372 WARNING server refused (safety_distance) for twin-dpad: Blocked REVERSE: tilt holding (the front dipped 0.7cm); clear it on the twin
+...
+1796167737.916 WARNING safety Blocked REVERSE: rear clearance=8.5cm < min=20cm (retrace); lined up LEFT 9 deg; lined up LEFT 8 deg [track 749 poses, 2951 cells (oldest 119.9s); best lane 31.5cm at +6deg; scan 142ms old]
+1796167737.917 WARNING server refused (safety_distance) for twin-dpad: Blocked REVERSE: rear clearance=8.5cm < min=20cm (retrace); lined up LEFT 9 deg; lined up LEFT 8 deg [track 749 poses, 2951 cells (oldest 119.9s); best lane 31.5cm at +6deg; scan 142ms old]
+1796167744.480 WARNING safety Blocked REVERSE: rear clearance=8.5cm < min=20cm (retrace) [track 749 poses, 1899 cells (oldest 120s); best lane 22cm at +8deg; scan 138ms old]
+1796167744.482 WARNING server refused (safety_distance) for twin-dpad: Blocked REVERSE: rear clearance=8.5cm < min=20cm (retrace) [track 749 poses, 1899 cells (oldest 120s); best lane 22cm at +8deg; scan 138ms old]
+1796167746.120 WARNING safety Blocked REVERSE: rear clearance=4.0cm < min=20cm (retrace) [track 749 poses, 1563 cells (oldest 119.8s); best lane 8.5cm at -16deg; scan 163ms old]
+1796167746.121 WARNING server refused (safety_distance) for twin-dpad: Blocked REVERSE: rear clearance=4.0cm < min=20cm (retrace) [track 749 poses, 1563 cells (oldest 119.8s); best lane 8.5cm at -16deg; scan 163ms old]
+
+## retrace_dropped: 17 lines (first 6 and last 6 shown)
+1796167575.821 INFO safety retrace track dropped: unwatched motion (no sample for over 0.5 s)
+1796167576.685 INFO safety retrace track dropped: unwatched motion (no sample for over 0.5 s)
+1796167577.469 INFO safety retrace track dropped: unwatched motion (no sample for over 0.5 s)
+1796167578.299 INFO safety retrace track dropped: unwatched motion (no sample for over 0.5 s)
+1796167579.219 INFO safety retrace track dropped: unwatched motion (no sample for over 0.5 s)
+1796167580.240 INFO safety retrace track dropped: unwatched motion (no sample for over 0.5 s)
+...
+1796167591.929 INFO safety retrace track dropped: unwatched motion (no sample for over 0.5 s)
+1796167592.923 INFO safety retrace track dropped: unwatched motion (no sample for over 0.5 s)
+1796167593.960 INFO safety retrace track dropped: unwatched motion (no sample for over 0.5 s)
+1796167594.942 INFO safety retrace track dropped: unwatched motion (no sample for over 0.5 s)
+1796167595.985 INFO safety retrace track dropped: unwatched motion (no sample for over 0.5 s)
+1796167597.138 INFO safety retrace track dropped: unwatched motion (no sample for over 0.5 s)
+
+## reverse_clamped: 89 lines (first 4 and last 4 shown)
+1796167622.745 WARNING server refused (safety_distance) for twin-dpad: reverse clamped: 15.5cm <= 20cm (retrace)
+1796167622.778 WARNING server refused (safety_distance) for ros: reverse clamped: 16.5cm <= 20cm (retrace)
+1796167622.809 WARNING server refused (safety_distance) for ros: reverse clamped: 16.5cm <= 20cm (retrace)
+1796167622.857 WARNING server refused (safety_distance) for ros: reverse clamped: 16.5cm <= 20cm (retrace)
+...
+1796167734.062 WARNING server refused (safety_distance) for ros: reverse clamped: 2.0cm <= 20cm (retrace)
+1796167734.104 WARNING server refused (safety_distance) for ros: reverse clamped: 2.0cm <= 20cm (retrace)
+1796167734.206 WARNING server refused (safety_distance) for ros: reverse clamped: 2.0cm <= 20cm (retrace)
+1796167734.222 WARNING server refused (safety_distance) for ros: reverse clamped: 2.0cm <= 20cm (retrace)
+
+## tilt_refusal: 208 lines (first 6 and last 6 shown)
+1796167626.876 WARNING server refused (safety_distance) for twin-dpad: tilt: backing away (the front dipped 0.82cm)
+1796167626.935 WARNING server refused (safety_distance) for twin-dpad: tilt: backing away (the front dipped 0.82cm)
+1796167626.991 WARNING server refused (safety_distance) for twin-dpad: tilt: backing away (the front dipped 0.82cm)
+1796167627.047 WARNING server refused (safety_distance) for twin-dpad: tilt: backing away (the front dipped 0.82cm)
+1796167627.114 WARNING server refused (safety_distance) for twin-dpad: tilt: backing away (the front dipped 0.82cm)
+1796167627.175 WARNING server refused (safety_distance) for twin-dpad: tilt: backing away (the front dipped 0.82cm)
+...
+1796167714.359 WARNING server refused (safety_distance) for ros: tilt hold (the front dipped 0.63cm); clear it on the twin
+1796167714.404 WARNING server refused (safety_distance) for ros: tilt hold (the front dipped 0.63cm); clear it on the twin
+1796167714.461 WARNING server refused (safety_distance) for ros: tilt hold (the front dipped 0.63cm); clear it on the twin
+1796167714.505 WARNING server refused (safety_distance) for ros: tilt hold (the front dipped 0.63cm); clear it on the twin
+1796167715.564 WARNING safety Blocked FORWARD: tilt holding (the front dipped 0.63cm); clear it on the twin
+1796167715.568 WARNING server refused (safety_distance) for twin-dpad: Blocked FORWARD: tilt holding (the front dipped 0.63cm); clear it on the twin

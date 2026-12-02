@@ -281,4 +281,9 @@ numbered 3.18 here. New sections: `python tools/plan_section.py new`
 | [3.274](3.274-y1c-blind-pivot-refusal.md) | Y1C: refuse closing pivots when an expected scan is unusable |
 | [3.276](3.276-tilt-brake.md) | The tilt guard on real floors: braking and reversing dips do not stop the Rover mid-run |
 | [3.277](3.277-y7-body-description.md) | Y7: BodyDescription, Rover only |
+| [3.286](3.286-retrace-unwatched-drop.md) | The retrace track dropped as unwatched motion |
+| [3.287](3.287-motor-board-wifi-timeout.md) | The motor board's Wi-Fi route times out |
+| [3.288](3.288-dpad-ends-mission.md) | A D-pad press ends the mission |
+| [3.290](3.290-low-obstacle-manual.md) | A low obstacle or overhang under manual driving |
+| [3.291](3.291-veto-stall-source.md) | Explore's veto_stall source text is truncated |
 <!-- /sections -->

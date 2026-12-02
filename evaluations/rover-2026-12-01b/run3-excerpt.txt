@@ -1,0 +1,101 @@
+# run 3 tunnel log excerpt (stack log, UTC 2026-12-02 00:17:47 to 2026-12-02 00:20:09, 882 lines); poses only, no map
+# first column: unix seconds. Counts are of lines in the full log (kept off the repo).
+
+## mission: 3 lines
+1796170667.463 INFO mission_runner mission started: Survey the house. (time limit 1800 s, step backstop 7200, battery floor 10.5 V)
+1796170715.572 INFO mission_runner mission ended (cancelled): mission loop cancelled
+1796170736.780 INFO mission_runner mission started: Survey the house. (time limit 1800 s, step backstop 7200, battery floor 10.5 V)
+
+## escape: 6 lines
+1796170680.386 INFO explore explore {"event": "escape", "t": 42944.65, "why": "wedged", "n": 1, "goal": [-0.87, 1.52], "again": true, "pose": [-1.67, 2.1, 134.4]}
+1796170700.022 INFO explore explore {"event": "escape", "t": 42964.29, "why": "wedged", "n": 2, "goal": [-1.52, 3.07], "again": false, "pose": [-1.62, 2.17, 141.8]}
+1796170759.827 INFO explore explore {"event": "escape", "t": 43024.09, "why": "wedged", "n": 1, "goal": [-1.7, 3.97], "again": true, "pose": [-1.36, 2.33, 77.1]}
+1796170779.610 INFO explore explore {"event": "escape", "t": 43043.88, "why": "wedged", "n": 2, "goal": [0.5, 1.82], "again": true, "pose": [-0.98, 2.07, 72.9]}
+1796170793.777 INFO explore explore {"event": "escape", "t": 43058.04, "why": "wedged", "n": 3, "goal": [0.25, 2.47], "again": false, "pose": [-0.98, 2.07, 72.9]}
+1796170807.375 INFO explore explore {"event": "escape", "t": 43071.64, "why": "wedged", "n": 4, "goal": [-2.7, 3.27], "again": false, "pose": [-0.98, 2.07, 72.9]}
+
+## blocked_reverse: 24 lines (first 6 and last 6 shown)
+1796170680.499 WARNING safety Blocked REVERSE: tilt backing (the rear dipped 0.75cm); clear it on the twin
+1796170680.501 WARNING server refused (safety_distance) for brain: Blocked REVERSE: tilt backing (the rear dipped 0.75cm); clear it on the twin
+1796170680.530 INFO explore explore {"event": "verb", "t": 42944.8, "action": "REVERSE", "executed": false, "waited": false, "detail": "Blocked REVERSE: tilt backing (the rear dipped 0.75cm); clear it on the twin", "pose": [-1.71, 2.06, 140.9]}
+1796170680.590 INFO mission_runner step 1: REVERSE (blocked) -- Blocked REVERSE: tilt backing (the rear dipped 0.75cm); clear it on the twin -- unknown, facing ?, free space clear, sees nothing of note
+1796170700.153 WARNING safety Blocked REVERSE: tilt holding (the rear dipped 0.6cm); clear it on the twin
+1796170700.153 WARNING server refused (safety_distance) for brain: Blocked REVERSE: tilt holding (the rear dipped 0.6cm); clear it on the twin
+...
+1796170793.955 INFO explore explore {"event": "verb", "t": 43058.22, "action": "REVERSE", "executed": false, "waited": false, "detail": "Blocked REVERSE: tilt holding (the rear dipped 0.66cm); clear it on the twin", "pose": [-0.98, 2.07, 72.9]}
+1796170794.005 INFO mission_runner step 3: REVERSE (blocked) -- Blocked REVERSE: tilt holding (the rear dipped 0.66cm); clear it on the twin -- unknown, facing ?, free space clear, sees nothing of note
+1796170807.508 WARNING safety Blocked REVERSE: tilt holding (the rear dipped 0.66cm); clear it on the twin
+1796170807.509 WARNING server refused (safety_distance) for brain: Blocked REVERSE: tilt holding (the rear dipped 0.66cm); clear it on the twin
+1796170807.529 INFO explore explore {"event": "verb", "t": 43071.8, "action": "REVERSE", "executed": false, "waited": false, "detail": "Blocked REVERSE: tilt holding (the rear dipped 0.66cm); clear it on the twin", "pose": [-0.98, 2.07, 72.9]}
+1796170807.592 INFO mission_runner step 4: REVERSE (blocked) -- Blocked REVERSE: tilt holding (the rear dipped 0.66cm); clear it on the twin -- unknown, facing ?, free space clear, sees nothing of note
+
+## astern: 5 lines
+1796170700.131 INFO safety REVERSE astern_occluded here: passed to the robot server, which vets it against its own retrace track
+1796170759.959 INFO safety REVERSE astern_occluded here: passed to the robot server, which vets it against its own retrace track
+1796170779.722 INFO safety REVERSE astern_occluded here: passed to the robot server, which vets it against its own retrace track
+1796170793.917 INFO safety REVERSE astern_occluded here: passed to the robot server, which vets it against its own retrace track
+1796170807.488 INFO safety REVERSE astern_occluded here: passed to the robot server, which vets it against its own retrace track
+
+## retrace_dropped: 39 lines (first 6 and last 6 shown)
+1796170671.422 INFO safety retrace track dropped: unwatched motion (no sample for over 0.5 s)
+1796170672.551 INFO safety retrace track dropped: unwatched motion (no sample for over 0.5 s)
+1796170673.745 INFO safety retrace track dropped: unwatched motion (no sample for over 0.5 s)
+1796170674.738 INFO safety retrace track dropped: unwatched motion (no sample for over 0.5 s)
+1796170675.698 INFO safety retrace track dropped: unwatched motion (no sample for over 0.5 s)
+1796170676.962 INFO safety retrace track dropped: unwatched motion (no sample for over 0.5 s)
+...
+1796170769.972 INFO safety retrace track dropped: unwatched motion (no sample for over 0.5 s)
+1796170770.985 INFO safety retrace track dropped: unwatched motion (no sample for over 0.5 s)
+1796170772.044 INFO safety retrace track dropped: unwatched motion (no sample for over 0.5 s)
+1796170774.738 INFO safety retrace track dropped: unwatched motion (no sample for over 0.5 s)
+1796170775.814 INFO safety retrace track dropped: unwatched motion (no sample for over 0.5 s)
+1796170777.129 INFO safety retrace track dropped: unwatched motion (no sample for over 0.5 s)
+
+## reverse_clamped: 80 lines (first 4 and last 4 shown)
+1796170755.910 WARNING server refused (safety_distance) for ros: reverse clamped: 2.3cm <= 20cm (retrace)
+1796170755.956 WARNING server refused (safety_distance) for ros: reverse clamped: 2.3cm <= 20cm (retrace)
+1796170756.004 WARNING server refused (safety_distance) for ros: reverse clamped: 2.3cm <= 20cm (retrace)
+1796170756.057 WARNING server refused (safety_distance) for ros: reverse clamped: 2.3cm <= 20cm (retrace)
+...
+1796170759.707 WARNING server refused (safety_distance) for ros: reverse clamped: 2.3cm <= 20cm (retrace)
+1796170759.770 WARNING server refused (safety_distance) for ros: reverse clamped: 2.3cm <= 20cm (retrace)
+1796170759.823 WARNING server refused (safety_distance) for ros: reverse clamped: 2.3cm <= 20cm (retrace)
+1796170759.862 WARNING server refused (safety_distance) for ros: reverse clamped: 2.3cm <= 20cm (retrace)
+
+## wheel_feedback: 2 lines
+    raise WheelFeedbackLost(
+robot.interface.WheelFeedbackLost: the web route to the motor board is not delivering: TimeoutError: timed out
+
+## veto_stall: 6 lines
+1796170680.353 INFO explore explore {"event": "veto_stall", "t": 42944.62, "for_s": 2.9, "source": "the", "n": 46, "pose": [-1.67, 2.1, 134.4]}
+1796170699.985 INFO explore explore {"event": "veto_stall", "t": 42964.25, "for_s": 2.74, "source": "the", "n": 56, "pose": [-1.62, 2.17, 141.8]}
+1796170759.751 INFO explore explore {"event": "veto_stall", "t": 43024.02, "for_s": 3.8, "source": "retrace", "n": 77, "pose": [-1.36, 2.33, 77.1]}
+1796170779.552 INFO explore explore {"event": "veto_stall", "t": 43043.82, "for_s": 2.94, "source": "the", "n": 60, "pose": [-0.98, 2.07, 72.9]}
+1796170793.737 INFO explore explore {"event": "veto_stall", "t": 43058.0, "for_s": 3.3, "source": "the", "n": 67, "pose": [-0.98, 2.07, 72.9]}
+1796170807.332 INFO explore explore {"event": "veto_stall", "t": 43071.6, "for_s": 3.35, "source": "the", "n": 68, "pose": [-0.98, 2.07, 72.9]}
+
+## hazard_refusal: 17 lines (first 4 and last 4 shown)
+1796170761.313 INFO explore explore {"event": "hazard_move_refused", "t": 43025.58, "action": "FORWARD", "hazard": "hazard-1", "gap_cm": 27.7, "now_cm": 38.3, "pose": [-1.36, 2.33, 77.1]}
+1796170782.921 INFO explore explore {"event": "hazard_move_refused", "t": 43047.19, "action": "LEFT", "hazard": "hazard-2", "gap_cm": 21.6, "now_cm": 24.8, "pose": [-0.98, 2.07, 72.9]}
+1796170783.678 INFO explore explore {"event": "hazard_move_refused", "t": 43047.95, "action": "RIGHT", "hazard": "hazard-2", "gap_cm": 22.2, "now_cm": 24.8, "pose": [-0.98, 2.07, 72.9]}
+1796170784.433 INFO explore explore {"event": "hazard_move_refused", "t": 43048.7, "action": "LEFT", "hazard": "hazard-2", "gap_cm": 21.9, "now_cm": 24.8, "pose": [-0.98, 2.07, 72.9]}
+...
+1796170801.005 INFO explore explore {"event": "hazard_move_refused", "t": 43065.27, "action": "LEFT", "hazard": "hazard-2", "gap_cm": 23.9, "now_cm": 24.8, "pose": [-0.98, 2.07, 72.9]}
+1796170808.188 INFO explore explore {"event": "hazard_move_refused", "t": 43072.45, "action": "FORWARD", "hazard": "hazard-2", "gap_cm": -1.8, "now_cm": 24.8, "pose": [-0.98, 2.07, 72.9]}
+1796170808.965 INFO explore explore {"event": "hazard_move_refused", "t": 43073.23, "action": "LEFT", "hazard": "hazard-2", "gap_cm": 21.6, "now_cm": 24.8, "pose": [-0.98, 2.07, 72.9]}
+1796170809.634 INFO explore explore {"event": "hazard_move_refused", "t": 43073.9, "action": "RIGHT", "hazard": "hazard-2", "gap_cm": 21.6, "now_cm": 24.8, "pose": [-0.98, 2.07, 72.9]}
+
+## tilt_refusal: 601 lines (first 6 and last 6 shown)
+1796170674.500 WARNING server refused (safety_distance) for ros: tilt: backing away (the rear dipped 0.72cm)
+1796170674.540 WARNING server refused (safety_distance) for brain: tilt: backing away (the rear dipped 0.72cm)
+1796170674.608 WARNING server refused (safety_distance) for brain: tilt: backing away (the rear dipped 0.72cm)
+1796170674.663 WARNING server refused (safety_distance) for brain: tilt: backing away (the rear dipped 0.72cm)
+1796170674.717 WARNING server refused (safety_distance) for brain: tilt: backing away (the rear dipped 0.72cm)
+1796170674.770 WARNING server refused (safety_distance) for brain: tilt: backing away (the rear dipped 0.72cm)
+...
+1796170807.415 WARNING server refused (safety_distance) for ros: tilt hold (the rear dipped 0.66cm); clear it on the twin
+1796170807.458 WARNING server refused (safety_distance) for ros: tilt hold (the rear dipped 0.66cm); clear it on the twin
+1796170807.508 WARNING safety Blocked REVERSE: tilt holding (the rear dipped 0.66cm); clear it on the twin
+1796170807.509 WARNING server refused (safety_distance) for brain: Blocked REVERSE: tilt holding (the rear dipped 0.66cm); clear it on the twin
+1796170807.529 INFO explore explore {"event": "verb", "t": 43071.8, "action": "REVERSE", "executed": false, "waited": false, "detail": "Blocked REVERSE: tilt holding (the rear dipped 0.66cm); clear it on the twin", "pose": [-0.98, 2.07, 72.9]}
+1796170807.592 INFO mission_runner step 4: REVERSE (blocked) -- Blocked REVERSE: tilt holding (the rear dipped 0.66cm); clear it on the twin -- unknown, facing ?, free space clear, sees nothing of note
