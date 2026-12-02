@@ -442,6 +442,54 @@ brain's own `APP_SHARED_SECRET` is sent, to a loopback URL only
 | `PROBE_TIMEOUT_S` | 0.8 s | client | the health probe's phases, summed (3.152) |
 | `PATCH`, `MIN_PIXELS`, `MAX_PIXELS` | 28, 28 x 28 x 128, 28 x 28 x 512 | client | the board engines' image-token bounds, for `model_size()` (3.80.I) |
 
+**The board's engine VE** (3.78, chosen 2026-10-14; the engines in
+`~/bench-378/ws91/q25VE/engines` on the board, built by TensorRT Edge-LLM
+v0.9.1 patched for JetPack 6.2 by `tools/jetson/build_edgellm_identity.sh`
+and `tools/jetson/patch_edgellm_trt103.py`). This table is the one place
+these settings are listed; the numbers behind them are 3.78's.
+
+| Setting | Value | Build flag / source |
+|---|---|---|
+| Model | Qwen2.5-VL-3B-Instruct | 3.78 amendment 2 |
+| LLM weights | INT4 AWQ | `tensorrt-edgellm-quantize llm --quantization int4_awq` (on an x86 GPU host) |
+| Visual encoder | FP16 (about 1.3 GB) | 3.78 |
+| Output vocabulary | 17,920 of 151,936 rows: `input_aware` 16,384 plus 3.78's forced ids (`evaluations/identity-378/forced_ids.json`), padded to a multiple of 128 | `tools/jetson/edgellm_vocab_map.py`, 3.78 B |
+| Input embedding table | FP8 storage, dequantised on lookup (622 -> 321 MB) | `--fp8-embedding` |
+| Max batch size | 1 | `llm_build --maxBatchSize 1` |
+| Max input length (prompt + image tokens) | 1,024 | `llm_build --maxInputLen 1024` |
+| KV-cache capacity | 1,024 tokens (about 36 KB a token; was 4,096) | `llm_build --maxKVCacheCapacity 1024` (3.78 amendment 4) |
+| Image tokens per image | 128-512, 28 x 28 px each (640x480 is seen as 644x476) | `visual_build --minImageTokens 128 --maxImageTokens 512 --maxImageTokensPerImage 512` |
+| Tensor / pipeline parallelism | none: one GPU, and Edge-LLM has no such setting | -- |
+| Engine load | memory-mapped, not copied (no 0.85 GB load spike) | 3.78 amendment 4, `patch_edgellm_trt103.py` |
+| Generated tokens a request | stops at the deciding token; at most 64 (identity) or `DIRECTION_MAX_TOKENS` 8 (direction) | `tools/jetson/bench_identity_trt.py`, driver |
+| Memory | about 4.05 GB steady and peak (19-frame probe, idle); `MemAvailable` minimum 606 MB under the full stack against the 0.5 GB floor | 3.78.F under VE |
+| Speed | p90 to the decision 1.08 s idle, 1.32 s under load | 3.78 |
+
+* **VE's own `llm_build` / `visual_build` lines were not committed.** The
+  flags above are 3.78's stated values (KV, input length) and the build
+  scripts written "as VE is built" (`evaluations/tiered-380/K/board_build.sh`,
+  3.80.K). The engines' own `config.json` files under `q25VE/engines/{llm,visual}`
+  on the board are the ground truth; a rebuild records its command lines here.
+* A request is about 455 prompt tokens (image plus text) plus at most 64
+  generated, well inside the 1,024 caps.
+* **Why a batch of 1** (2026-12-02, from the code and 3.272.A's records):
+  the brain asks one question at a time and never queues frames
+  (`_who_one_at_a_time` in `brain/tiered.py`: a frame that arrives while a
+  question is out is answered by YOLOE + CLIP alone, and the next question
+  takes the newest frame once VE is free); the driver serves one request
+  under a lock and returns at the deciding token. A batch would only answer
+  older frames together, prefill (most of a call) is compute-bound so it
+  saves little, and a larger max batch reserves memory the 106 MB margin
+  over the floor cannot give. Fewer image tokens are the lever for latency,
+  to be judged on 3.48's accuracy bars.
+* **How often VE is asked** (3.272.A, 23 board missions, 2026-12-01): 5,436
+  calls in 6,167 s of missions, 0.88 a second (per mission 0.55-0.98),
+  each about 0.5 s, so VE was busy 49% of a mission (p50) with a median
+  0.41 s between one reply and the next question (the 0.25 s brain tick).
+  By trigger: `cold_search` 5,017, `local_track` 307, `candidate_sighting`
+  38, `staleness` 30, `mission_start` 23. The 3.135 soaks agree: about one
+  question a second over 4 h (14,084 and 15,389 served).
+
 The unit (`tools/jetson/systemd/picar-local-vlm.service`):
 `OOMScoreAdjust=1000` (`picar-stack` is -900), `OOMPolicy=continue`,
 `Restart=on-failure`, `RestartSec=30`, `StartLimitBurst=4` in
