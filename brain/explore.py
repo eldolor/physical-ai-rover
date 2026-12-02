@@ -553,6 +553,26 @@ class ExploreAgent(MissionAgent):
         # is off. `_climbs`: [x, y, t, crossed (None while queued)] per climb.
         self.climb_on = False
         self._climbs: list = []
+        # 3.230.D: a held mark saved with the map. `held_sink(frame_id,
+        # add=[(x, y)], drop=[zone ids])` keeps robot-made zones in the brain's
+        # per-map store (`control/nogo_store.py` `keep_held`); None (and
+        # `held_on` False) saves nothing. Saved zones come back as zones
+        # (`set_zones`) on the next mission on that map; one the chassis
+        # covers is dropped from the store.
+        # `held_keep` (off) turns all of 3.230.D on, under `held_on`: off, a held
+        # mark is 3.230.C's exactly (its disc, never saved).
+        self.held_keep = False
+        self.held_sink: Optional[Callable] = None
+        self._held_saved: list = []        # (x, y) saved this mission
+        self.held_saved = 0                # held marks saved (new zones)
+        self.held_save_failed = 0
+        self.held_zones_dropped = 0        # saved zones the chassis covered
+        # held discs the last post was made from inside: (x, y, the robot's
+        # distance then), so a move deeper into the shrunk disc posts again too
+        self._nav_from_inside: list = []
+        self._held_dropped: set = set()    # saved zones already dropped this mission
+        self._held_covered: set = set()    # covered on the last tick: dropped on a second (bug pass)
+        self._held_drop_retry_at = -math.inf
         self._drop_failed = False
         self._hazard_map = None
         self._nav_hazard_rev = None
@@ -1258,12 +1278,16 @@ class ExploreAgent(MissionAgent):
         # read as a sensor reading that could not be used.
         for kind, strip in stairs_seen:
             self._stairs_seen(kind, strip, frame, now)
-        self._publish_hazards(now)
+        if pose.get("usable"):
+            self._drop_covered_held(pose, now)
+        self._publish_hazards(now, pose)
 
-    def _publish_hazards(self, now: float) -> None:
+    def _publish_hazards(self, now: float, pose: Optional[dict] = None) -> None:
         """The hazard list's zones beside the person's when its set changed,
         and nav2 told on a change or every NAV_RESEND_S (3.239). Each tick's
-        `_update_hazards` ends here, and (3.263) a felt mark runs it at once."""
+        `_update_hazards` ends here, and (3.263) a felt mark runs it at once.
+        3.230.D: and again once the robot has left a held disc the last post
+        was made from inside (the robot server drew it shrunk to its core)."""
         # Expiry also changes the set, with or without a pose (review).
         zones = self.hazards.zones(now)
         if self.hazards.rev != self._hazard_rev:
@@ -1271,13 +1295,18 @@ class ExploreAgent(MissionAgent):
             with self._zones_lock:           # a person's zones as they are now (bug pass)
                 self._hazard_zones = zones
                 self._compose_zones()
-        if (self._nav_hazard_rev != self.hazards.rev
+        # Out of a disc posted from inside, or (review) deeper into it than
+        # half the server's clearance: the disc it drew no longer fits.
+        left = bool(self._nav_from_inside) and pose is not None and pose.get("usable") and any(
+            (d := math.hypot(pose["x_m"] - x, pose["y_m"] - y)) > self._held_r_m()
+            or d < d0 - hazards_mod.HELD_INSIDE_CLEAR_M / 2.0 for x, y, d0 in self._nav_from_inside)
+        if (self._nav_hazard_rev != self.hazards.rev or left
                 or (len(self.hazards) and now - self._nav_told_at >= hazards_mod.NAV_RESEND_S)):
             # Also again every NAV_RESEND_S while any live (review): a hazard
             # seen again lives on here but nav2 holds its first post's
             # expiry, and a disc held back over the robot is drawn once the
             # robot has moved off it.
-            self._tell_nav(now)
+            self._tell_nav(now, pose)
 
     @staticmethod
     def _under_body(x: float, y: float, body: tuple) -> bool:
@@ -1393,7 +1422,7 @@ class ExploreAgent(MissionAgent):
             return "WAIT", True, "stairs ahead: held still for a second look"
         return None
 
-    def _tell_nav(self, now: float) -> None:
+    def _tell_nav(self, now: float, pose: Optional[dict] = None) -> None:
         """3.239: nav2 plans around the live hazards as keepout discs, through
         the robot server (the navigator's `set_hazards`; rule 3). The whole
         set on every change, each with its time left; a navigator without
@@ -1407,10 +1436,23 @@ class ExploreAgent(MissionAgent):
             return
         self._nav_hazard_rev = self.hazards.rev
         self._nav_told_at = now
+        # 3.230.D: a held mark (under `held_on`) with a turning chassis' reach
+        # and its core (`robot/wedge_watch.py` `drawn_r`); every other as before.
         r_m = hazards_mod.keepout_r_m(self.zone_grow_m, self.hazards.half_m)     # 3.312: the body's
-        spots = [{"x_m": round(x, 3), "y_m": round(y, 3), "r_m": r_m,
-                  "ttl_s": min(max(round(left, 1), 0.1), hazards_mod.NAV_MAX_TTL_S)}
-                 for x, y, left in live]
+        held = self._keeping()
+        spots = []
+        inside = []
+        for x, y, left, label in self.hazards.live_labelled(now):
+            spot = {"x_m": round(x, 3), "y_m": round(y, 3), "r_m": r_m,
+                    "ttl_s": min(max(round(left, 1), 0.1), hazards_mod.NAV_MAX_TTL_S)}
+            if held and label == hazards_mod.HELD_LABEL:
+                spot.update(r_m=self._held_r_m(), core_m=hazards_mod.HELD_CORE_M)
+                if pose is not None and pose.get("usable"):
+                    d = math.hypot(pose["x_m"] - x, pose["y_m"] - y)
+                    if d <= self._held_r_m():
+                        inside.append((x, y, d))
+            spots.append(spot)
+        self._nav_from_inside = inside
         try:
             reply = send(spots, map_id=self._hazard_map) or {}
         except Exception as exc:  # noqa: BLE001 -- steering only: nav2 not told this time
@@ -3076,7 +3118,13 @@ class ExploreAgent(MissionAgent):
         else:
             if near:
                 x, y = min(near, key=lambda p: math.hypot(p[0] - x, p[1] - y))
-            new = self.hazards.add(x, y, now, felt_mod.SOURCE, "felt", ttl_s=felt_mod.FELT_TTL_S)
+            # 3.230.D: a held verdict's mark is labelled so (nav2's wider disc);
+            # one on a slip mark already there upgrades it.
+            label = (hazards_mod.HELD_LABEL if info.get("cause") == "held"
+                     and self._keeping() else "felt")
+            new = self.hazards.add(x, y, now, felt_mod.SOURCE, label, ttl_s=felt_mod.FELT_TTL_S)
+            if not new and label == hazards_mod.HELD_LABEL:
+                self.hazards.relabel(x, y, label, source=felt_mod.SOURCE)
         self.felt_events += 1
         self.felt_marks += int(new)
         self._event("felt", x_m=round(x, 3), y_m=round(y, 3), new=new,
@@ -3084,8 +3132,80 @@ class ExploreAgent(MissionAgent):
         logger.info("felt: stuck with the wheels %s (%s); marked (%.2f, %.2f)",
                     "held" if info.get("cause") == "held" else "turning",
                     ", ".join(f"{k} {v}" for k, v in info.items()), x, y)
-        self._publish_hazards(now)
+        if info.get("cause") == "held":
+            self._save_held(x, y, pose)
+        self._publish_hazards(now, pose)
         return (x, y)
+
+    def _held_r_m(self) -> float:
+        """3.230.D: a held disc's radius for this body (`hazards.held_keepout_r_m`)."""
+        return hazards_mod.held_keepout_r_m(self.body.footprint)
+
+    def _keeping(self) -> bool:
+        """3.230.D is on: `held_keep` under `held_on`."""
+        return bool(getattr(self, "held_on", False) and getattr(self, "held_keep", False))
+
+    def _save_held(self, x: float, y: float, pose: dict) -> None:
+        """3.230.D: a held mark saved with the map the pose names (its
+        `frame_id`), once a place a mission, through `held_sink`. No sink, no
+        saved map or `held_on` off: nothing. A failure is logged once a
+        mission and changes nothing else (the mark still steers this one)."""
+        sink = self.held_sink
+        frame = pose.get("frame_id")
+        if sink is None or not self._keeping() or not frame:
+            return
+        if any(math.hypot(x - a, y - b) <= felt_mod.FELT_MERGE_M for a, b in self._held_saved):
+            return
+        try:
+            reply = sink(frame, add=[(x, y)], drop=[], reach_m=self._held_r_m()) or {}
+        except Exception as exc:  # noqa: BLE001 -- steering only: the mark lives this mission
+            self.held_save_failed += 1
+            if self.held_save_failed == 1:
+                logger.warning("held: mark at (%.2f, %.2f) not saved with %s (%s)", x, y, frame, exc)
+            self._event("held_not_saved", x_m=round(x, 3), y_m=round(y, 3), reason=str(exc)[:120])
+            return
+        self._held_saved.append((x, y))
+        added = list(reply.get("added") or ())
+        self.held_saved += len(added)
+        self._event("held_saved", x_m=round(x, 3), y_m=round(y, 3), frame_id=frame, added=added,
+                    capped=list(reply.get("capped") or ()))
+
+    def _drop_covered_held(self, pose: dict, now: float) -> None:
+        """3.230.D (D4): a zone the robot saved that the chassis now covers
+        (its centre under the body, 3.252's rule) was not there to hold the
+        wheels: dropped from the store, so the next mission on the map has
+        it no more. This mission keeps it, as the runner's set, the robot
+        server's copy and the bridge do (review: dropped here alone, explore
+        and nav2 would disagree about it). A failed drop is tried again after
+        NAV_RESEND_S, warned once a mission."""
+        sink = self.held_sink
+        if (sink is None or not self._keeping() or not pose.get("frame_id")
+                or now < self._held_drop_retry_at):
+            return
+        with self._zones_lock:
+            robots = [z for z in self._user_zones
+                      if z.get("by") == "robot" and z["id"] not in self._held_dropped]
+        if not robots:
+            return
+        body = _chassis(pose["x_m"], pose["y_m"], pose["heading_deg"], self.body.footprint)
+        covered = {z["id"] for z in robots
+                   if self._under_body((z["x0"] + z["x1"]) / 2.0, (z["y0"] + z["y1"]) / 2.0, body)}
+        # Two ticks running (bug pass): one bad pose must not delete a saved zone.
+        gone = sorted(covered & self._held_covered)
+        self._held_covered = covered
+        if not gone:
+            return
+        try:
+            sink(pose["frame_id"], add=[], drop=gone)
+        except Exception as exc:  # noqa: BLE001 -- tried again after NAV_RESEND_S
+            self._held_drop_retry_at = now + hazards_mod.NAV_RESEND_S
+            self.held_save_failed += 1
+            if self.held_save_failed == 1:
+                logger.warning("held: covered zone(s) %s not dropped (%s)", gone, exc)
+            return
+        self._held_dropped.update(gone)
+        self.held_zones_dropped += len(gone)
+        self._event("held_zone_dropped", ids=gone, pose=pose)
 
     def _felt_live(self, x: float, y: float, now: float) -> bool:
         """A felt mark at (x, y) is still on the list (not expired, not swept)."""

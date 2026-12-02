@@ -59,6 +59,9 @@ MAX_COORD_M = 1000.0             # 1 km from the map's origin: anything else is 
 # rasterises each in Python under its lock; 30 of these stay ~1 M cells).
 MAX_SIDE_M = 15.0
 KINDS = ("area", "wall", "stairs")
+# 3.230.D: who made a zone. A person draws one; the robot saves a held mark
+# as one (`control/nogo_store.py` `keep_held`: kind area, never stairs).
+BYS = ("person", "robot")
 # Explore's own masked map only (never a WorldInterface answer): a cell a
 # zone (grown by the robot's half-width, explore's `zone_grow_m`) covers. Neither free (no goal, no path), nor
 # unknown (no frontier beside it), nor occupied (no obstacle clearance grown
@@ -129,8 +132,11 @@ def clean_zone(z, now: Optional[float] = None) -> dict:
         raise ZoneRefused("a zone's id is z<hex>")
     set_at = z.get("set_at")
     set_at = _set_at(set_at, now)
+    # Anything but a robot-made area reads as a person's, as every zone did
+    # before 3.230.D (review: an unknown value must not make a file unreadable).
+    by = "robot" if z.get("by") == "robot" and kind == "area" else "person"
     return {"id": zid, "x0": round(x0, 3), "y0": round(y0, 3), "x1": round(x1, 3),
-            "y1": round(y1, 3), "kind": kind, "set_at": set_at, "by": "person"}
+            "y1": round(y1, 3), "kind": kind, "set_at": set_at, "by": by}
 
 
 def _set_at(v, now: Optional[float]) -> float:
