@@ -379,6 +379,25 @@ def test_a_failing_drop_backs_off_and_warns_once(tmp_path, caplog):
     assert len(calls) == 1 and sum("not dropped" in m for m in caplog.messages) == 1
 
 
+def test_a_new_map_starts_the_held_bookkeeping_again(tmp_path):
+    st = NoGoStore(tmp_path)
+    grid, nav, agent, world = _agent(store=st)
+    _run_goal(grid, agent)
+    assert agent._held_saved
+    agent._held_dropped.add("z1")
+    agent._held_covered.add("z2")
+    real = world.get_pose
+
+    def moved():
+        p = real()
+        if p.get("usable"):
+            p["map_id"] = "slam-other"
+        return p
+    world.get_pose = moved
+    agent._update_hazards({}, grid.sim_time)
+    assert agent._held_saved == [] and not agent._held_dropped and not agent._held_covered
+
+
 def test_the_key_ships_off():
     from brain.explore import ExploreAgent
     import inspect

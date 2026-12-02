@@ -1211,6 +1211,10 @@ class ExploreAgent(MissionAgent):
                 self._event("hazards_reset", map_id=pose.get("map_id"), dropped=len(old_list))
                 if self.stairs is not None:
                     self.stairs.reset()                       # 3.244 (review): same frame rule
+                # 3.230.D (bug pass): what was saved, dropped or covered lay in
+                # the old frame; the new map starts its own.
+                self._held_saved, self._held_dropped, self._held_covered = [], set(), set()
+                self._nav_from_inside = []
             self._hazard_map = pose.get("map_id")
         if pose.get("usable"):
             try:
@@ -1434,6 +1438,7 @@ class ExploreAgent(MissionAgent):
         if send is None or (not live and self._nav_hazard_rev is None and not self.hazard_nav_sends):
             self._nav_hazard_rev = self.hazards.rev
             self._nav_told_at = now
+            self._nav_from_inside = []       # nothing posted, nothing posted from inside
             return
         self._nav_hazard_rev = self.hazards.rev
         self._nav_told_at = now

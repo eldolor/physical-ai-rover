@@ -129,7 +129,22 @@ def mission(args):
     """One survey against boards that hold. args: (house, x, y, heading, seed
     [, low_steps]). 3.230.B: `low_steps` makes every board a simulator step
     with that threshold (`MockRobot(low_steps=...)`); inf is a step that
-    never yields, B4's arm. Absent or None: A's run, as recorded."""
+    never yields, B4's arm. Absent or None: A's run, as recorded.
+    `SIM_FLOOR_BAND=0` holds only for the survey (restored after, as 3.279
+    did for felt_sweep: a leaked value fails the floor-band tests).
+    """
+    saved_band = os.environ.get("SIM_FLOOR_BAND")
+    os.environ["SIM_FLOOR_BAND"] = "0"
+    try:
+        return _mission(args)
+    finally:
+        if saved_band is None:
+            os.environ.pop("SIM_FLOOR_BAND", None)
+        else:
+            os.environ["SIM_FLOOR_BAND"] = saved_band
+
+
+def _mission(args):
     house, x, y, heading, seed = args[:5]
     low_steps = args[5] if len(args) > 5 else None
     held_on = bool(args[6]) if len(args) > 6 else False
@@ -138,7 +153,6 @@ def mission(args):
     # 3.230.C amendment 2's added count (B's capped push) is C's: B's own
     # records and pins (`args` of 5 or 6) keep the counter they were made with.
     count_capped = len(args) > 6
-    os.environ["SIM_FLOOR_BAND"] = "0"
     from control.mission_runner import MissionRunner
     from sim.maps import build_world
     world = build_world(house)
