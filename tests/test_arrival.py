@@ -27,7 +27,7 @@ from brain.arrival import (
 from brain.perceive import FrameReportedPipeline
 from brain.tiered import STEER_BAND_DEG, TieredVision
 from control.mission_runner import FOUND, MissionRunner
-from robot.interface import unusable_scan
+from robot.interface import unusable_scan, unusable_wheels
 from sim.mock_robot import DEFAULT_CELL_M, MockRobot
 from tests.conftest import mock_world_for
 from tests.test_bearing_turns import (
@@ -124,8 +124,24 @@ class _NoScan:
     def scan_expected(self):
         return False        # 3.274: no lidar at all, as teleop and replay say
 
+    def get_wheel_state(self):
+        # 3.283: and no encoders, no standing-wheel verb either: what teleop
+        # and replay are (RobotInterface's defaults). A body with usable
+        # wheels and no usable scan is refused FORWARD (`ahead_not_observed`,
+        # 3.144) and one with no measured wheels refuses a wheel verb (3.34),
+        # so a MockRobot that kept its wheels never left the start: 11 cells
+        # short, `blocked`, whatever the order the suite ran it in.
+        return unusable_wheels()
+
+    def verb_plan(self, action, **kwargs):
+        return None
+
 
 def test_no_range_sensor_never_ends_found_locally():
+    # 3.283: the wrapper must still be the teleop-like body the test names; if
+    # the wheel or verb contract moves, fail here, not as a bare "blocked".
+    body = _NoScan(MockRobot(_build(), render=False))
+    assert not body.get_wheel_state()["usable"] and body.verb_plan("FORWARD") is None
     outcome, cells = _run(CLEAR_STARTS[0], FrameReportedPipeline(TARGET),
                           robot_wrapper=_NoScan)
     assert cells <= ARRIVED_CELLS, "it still gets there"
