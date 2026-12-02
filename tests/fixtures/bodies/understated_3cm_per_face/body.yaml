@@ -22,6 +22,10 @@ drive:
     wheel_radius_m: 0.040
     track_m: 0.172
     counts_per_rev: 660
+    # The axles' x, front to rear (3.27 CAD: three axles, the outer two at
+    # +/-0.0855 m, the xacro's comment): the tilt guard's lever along the
+    # body and the simulated chassis' wheels (3.312).
+    axle_x_m: [0.0855, 0.0, -0.0855]
 
 sensors:
   # The D500 (LD19 protocol), 4 cm ahead of base_link (3.27): the xacro's

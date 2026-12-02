@@ -1068,7 +1068,7 @@ on a real camera `hazard_eye` (`brain/floor_eye.py`) supplies the camera's
 detections (the frame's own `detections` otherwise); a new pose `map_id`
 starts the list again (pending points too; `added` carries on; event
 `hazards_reset`); and `_tell_nav()` posts the whole live set to the
-navigator's `set_hazards()` as keepout discs (`KEEPOUT_R_M` 0.27 m, each
+navigator's `set_hazards()` as keepout discs (radius `hazards.keepout_r_m()`: the zone's `HALF_M` plus the body's `zone_grow_m`, 0.27 m on the Rover, derived since 3.312, each
 with its time left) whenever the set changes and every `NAV_RESEND_S`
 (30 s) while any is live, so a refreshed hazard's disc and one held back
 over the robot reach nav2; none is posted for a list never used; a

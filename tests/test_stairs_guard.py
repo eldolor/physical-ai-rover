@@ -203,11 +203,12 @@ def test_a_stairs_zone_over_the_dock_is_refused_at_the_draw_but_never_left_out(t
     dock = {"x_m": 1.5, "y_m": 1.5, "theta": 0.0}
     st = nogo.clean_zone({"x0": 1, "y0": 1, "x1": 2, "y1": 2, "kind": "stairs"})
     area = nogo.clean_zone({"x0": 1, "y0": 1, "x1": 2, "y1": 2})
-    kept, out = nogo_store.split_for_dock([st, area], dock)
+    clear = nogo.dock_clear_m(rg.BODY.footprint)
+    kept, out = nogo_store.split_for_dock([st, area], dock, clear)
     assert [z["id"] for z in kept] == [st["id"]] and out == [area["id"]]
-    assert nogo_store.dock_conflicts([st], dock) == []
+    assert nogo_store.dock_conflicts([st], dock, clear) == []
     with pytest.raises(nogo_store.NoGoRefused, match="covers the robot's dock"):
-        nogo_store.NoGoStore(tmp_path).edit("map-a", "add", dock=dock, zone={
+        nogo_store.NoGoStore(tmp_path).edit("map-a", "add", dock=dock, clear_m=clear, zone={
             "x0": 1, "y0": 1, "x1": 2, "y1": 2, "kind": "stairs"})
 
 

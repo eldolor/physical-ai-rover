@@ -58,12 +58,6 @@ MAX_COORD_M = 1000.0             # 1 km from the map's origin: anything else is 
 # A zone no longer than a house's room is wide (Thermos review: the bridge
 # rasterises each in Python under its lock; 30 of these stay ~1 M cells).
 MAX_SIDE_M = 15.0
-# 3.161.B part 2 (E1): a zone this close to the trip home's last leg (the
-# staging point to the dock) covers the dock: the chassis' circumscribed
-# radius, hypot(0.253/2, 0.231/2) = 0.171 m, rounded up (pinned against
-# robot/safety.py's footprint by tests/test_no_go_dock.py; not imported, so
-# this module stays free of the robot server).
-DOCK_CLEAR_M = 0.18
 KINDS = ("area", "wall", "stairs")
 # Explore's own masked map only (never a WorldInterface answer): a cell a
 # zone (grown by the robot's half-width, explore's `zone_grow_m`) covers. Neither free (no goal, no path), nor
@@ -76,6 +70,20 @@ ID_RE = re.compile(r"z[0-9a-f]{1,32}")
 
 class ZoneRefused(ValueError):
     """A zone (or a set) that cannot be kept as given."""
+
+
+
+def dock_clear_m(footprint) -> float:
+    """3.161.B part 2 (E1): a zone this close to the trip home's last leg (the
+    staging point to the dock) covers the dock: the chassis' circumscribed
+    radius, rounded UP to the centimetre -- the Rover's hypot(0.253/2,
+    0.231/2) = 0.1713 m gives 0.18 m, the constant DOCK_CLEAR_M this replaces
+    (3.312). `footprint` is the body description's (`length_m`, `width_m`),
+    passed in by the brain, which reads it over `GET /body`: world/ imports
+    no robot/. Rounded to a micrometre before the ceil, as explore's
+    `zone_grow_m`, so binary noise never adds a centimetre."""
+    r = math.hypot(footprint.length_m / 2.0, footprint.width_m / 2.0)
+    return math.ceil(round(r * 100.0, 6)) / 100.0
 
 
 def _num(v, what: str) -> float:

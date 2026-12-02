@@ -93,6 +93,7 @@ from robot.interface import (AUTONOMY_LAPSED, BATTERY_CHECK, BATTERY_POWEROFF, B
                              AutonomyLapsed, BatteryReserve, Preempted, RobotInterface, StoppedByPerson,
                              driver_priority)
 from robot.motion import SafetyViolation
+from world import nogo
 from world.interface import NullWorld, WorldInterface
 
 logger = logging.getLogger("mission_runner")
@@ -1012,6 +1013,7 @@ class MissionRunner:
         self._nogo_all: list = []
         self.nogo_dock_refused: list = []
         self._nogo_dock_logged: set = set()
+        self._dock_clear: Optional[float] = None     # 3.312: the body's, once read
         self._dock_read: Optional[tuple] = None      # (dock, frame_id, saved) once `read_dock()` ran
         self._dock_frame: Optional[str] = None       # the saved map `_dock` was read on
         self._dock_saved: Optional[dict] = None      # that saved map's own dock, if it names one
@@ -1527,6 +1529,24 @@ class MissionRunner:
         if self._nogo_all:
             self._apply_nogo()
         return dock
+
+    def _dock_clear_m(self) -> Optional[float]:
+        """3.312: how far a zone must keep from the dock's last leg -- the
+        body's circumscribed radius (`nogo.dock_clear_m`), its footprint read
+        through `describe()` (`GET /body` on `RemoteRobot`) once and kept (a
+        body does not change while it runs). Called outside `_lock` (a first
+        read is a network call). None when the body cannot be read: no zone
+        is then left out for the dock (as when no dock is known), so every
+        zone a person drew stays in force; logged once."""
+        if self._dock_clear is None:
+            try:
+                self._dock_clear = nogo.dock_clear_m(self.robot.describe().footprint)
+            except Exception as exc:  # noqa: BLE001 -- keep the zones, say so
+                if not getattr(self, "_dock_clear_logged", False):
+                    self._dock_clear_logged = True
+                    self._log_line(f"no-go zones: the body's description cannot be read "
+                                   f"({exc}); none is left out for the dock")
+        return self._dock_clear
 
     def _nogo_dock(self) -> Optional[dict]:
         """E2/E4: the dock a zone must keep clear of -- the one the trip home
@@ -2311,8 +2331,10 @@ class MissionRunner:
         self._apply_nogo()
 
     def _apply_nogo(self) -> None:
+        clear_m = self._dock_clear_m()
         with self._lock:
-            zones, refused = nogo_store.split_for_dock(self._nogo_all, self._nogo_dock())
+            dock = self._nogo_dock() if clear_m is not None else None
+            zones, refused = nogo_store.split_for_dock(self._nogo_all, dock, clear_m)
             self.nogo_zones, self.nogo_dock_refused = zones, refused
             fresh = [i for i in refused if i not in self._nogo_dock_logged]
             self._nogo_dock_logged.update(fresh)

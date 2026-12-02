@@ -9,10 +9,11 @@ its centre over a stairwell (`CELL_DROP`) and stay level. This gives it a
 wheels lose the floor and lifts when they climb a doormat, and so the IMU
 the Rover carries (on its motor board) has something true to read.
 
-* **Geometry** (`[CAD]`, 3.27; the firmware's track): six wheels of radius
-  0.04 m at x = +0.0855, 0, -0.0855 m (front, middle, rear) and y =
-  +/-0.086 m; the belly plate at `belly_z` over the URDF's 0.253 x 0.231 m
-  outline.
+* **Geometry** is the body description's (3.312, `BodyParams.from_body`;
+  the Rover's by default): a wheel of `drive.diff.wheel_radius_m` either
+  side (half the `track_m`) of each axle in `drive.diff.axle_x_m` -- the
+  Rover's six of 0.04 m at x = +0.0855, 0, -0.0855 m and y = +/-0.086 m --
+  and the belly plate at `belly_z` over the footprint (0.253 x 0.231 m).
 * **What is integrated:** heave, pitch and roll of the centre of mass, at
   `SUBSTEP_S`. The horizontal motion is the sim body's own kinematics
   (`sim/mock_robot.py`), unchanged: this rides on it.
@@ -80,28 +81,58 @@ K_BELLY_POINT_N_M = 5000.0
 
 @dataclass
 class BodyParams:
-    """The Rover as the chassis model sees it."""
+    """A body as the chassis model sees it. The geometry (`wheel_r_m`,
+    `axle_x_m`, `wheel_y_m`, `half_len_m`, `half_wid_m`) is the body
+    description's (3.312): left None it is the Rover's nominal body
+    (bodies/rover/body.yaml); `from_body()` takes another's. The rest are the
+    chassis model's own (mass, springs, noise), not in the description."""
     mass_kg: float = 4.0                    # [PLACEHOLDER] Rover + Jetson + pack
     com_x_m: float = 0.0                    # [PLACEHOLDER] ahead of the middle axle
     com_z_m: float = 0.10                   # [PLACEHOLDER] above the floor
     travel_m: float = 0.010                 # [PLACEHOLDER] suspension droop = bump travel
     belly_z_m: float = 0.040                # [PLACEHOLDER] the xacro's deck_height
-    wheel_r_m: float = 0.040                # [BOM] firmware WHEEL_D 0.08
-    axle_x_m: tuple = (0.0855, 0.0, -0.0855)   # [CAD] 3.27
-    wheel_y_m: float = 0.086                # firmware TRACK_WIDTH 0.172 / 2
-    half_len_m: float = 0.1265              # URDF outline 0.253
-    half_wid_m: float = 0.1155              # URDF outline 0.231
+    wheel_r_m: Optional[float] = None       # drive.diff.wheel_radius_m
+    axle_x_m: Optional[tuple] = None        # drive.diff.axle_x_m, front to rear
+    wheel_y_m: Optional[float] = None       # drive.diff.track_m / 2
+    half_len_m: Optional[float] = None      # footprint.length_m / 2
+    half_wid_m: Optional[float] = None      # footprint.width_m / 2
     damping_ratio: float = 0.3              # [PLACEHOLDER]
     accel_noise_g: float = 0.03             # [PLACEHOLDER] driving; sd per sample
     gyro_noise_dps: float = 1.5             # [PLACEHOLDER] driving
     rest_accel_noise_g: float = 0.004       # [PLACEHOLDER] standing
     rest_gyro_noise_dps: float = 0.1        # [PLACEHOLDER] standing
 
+    def __post_init__(self):
+        if None in (self.wheel_r_m, self.axle_x_m, self.wheel_y_m, self.half_len_m,
+                    self.half_wid_m):
+            from robot.body import nominal
+            geo = _geometry(nominal())
+            for k, v in geo.items():
+                if getattr(self, k) is None:
+                    setattr(self, k, v)
+
+    @classmethod
+    def from_body(cls, body, **kw) -> "BodyParams":
+        """This body's geometry (a `robot.body.BodyDescription`, diff drive),
+        the model's own numbers as given in `kw` or their defaults."""
+        return cls(**{**_geometry(body), **kw})
+
     def inertia(self) -> tuple:
         """Pitch and roll moments of a box over the outline, 0.12 m tall."""
         h2 = 0.12 ** 2
         L2, W2 = (2 * self.half_len_m) ** 2, (2 * self.half_wid_m) ** 2
         return self.mass_kg * (L2 + h2) / 12.0, self.mass_kg * (W2 + h2) / 12.0
+
+
+def _geometry(body) -> dict:
+    """The chassis model's geometry fields from a body description."""
+    diff = body.drive.diff
+    if diff is None:
+        raise ValueError(f"the chassis model needs a diff drive; {body.name!r} has "
+                         f"{body.drive.kind!r}")
+    return {"wheel_r_m": diff.wheel_radius_m, "axle_x_m": tuple(diff.axle_x_m),
+            "wheel_y_m": diff.track_m / 2, "half_len_m": body.footprint.length_m / 2,
+            "half_wid_m": body.footprint.width_m / 2}
 
 
 @dataclass
@@ -206,10 +237,13 @@ class ChassisTilt:
         self.p = params or BodyParams()
         p = self.p
         self.ip, self.ir = p.inertia()
-        # Per wheel: the stiffness that carries a sixth of the weight at
-        # exactly its droop, so the chassis rests at the nominal geometry.
-        self.k = p.mass_kg * G / 6.0 / p.travel_m
-        self.c = 2.0 * p.damping_ratio * math.sqrt(self.k * p.mass_kg / 6.0)
+        self.wheels = [(ax, s * p.wheel_y_m) for ax in p.axle_x_m for s in (1.0, -1.0)]
+        # Per wheel: the stiffness that carries its share of the weight (a
+        # sixth on the Rover) at exactly its droop, so the chassis rests at
+        # the nominal geometry.
+        n_wheels = float(len(self.wheels))
+        self.k = p.mass_kg * G / n_wheels / p.travel_m
+        self.c = 2.0 * p.damping_ratio * math.sqrt(self.k * p.mass_kg / n_wheels)
         # The bump stop (rubber) and the belly (per 1 cm point: a line
         # across all three rows is ~15 kN/m) -- both kept below what the
         # 2 ms substep integrates stably (the chassis' tests are in
@@ -217,7 +251,6 @@ class ChassisTilt:
         self.k_stop = K_STOP_N_M
         self.k_belly = K_BELLY_POINT_N_M
         self.c_belly = 2.0 * 0.5 * math.sqrt(self.k_belly * p.mass_kg / 6.0)
-        self.wheels = [(ax, s * p.wheel_y_m) for ax in p.axle_x_m for s in (1.0, -1.0)]
         n = int(round(2 * p.half_len_m / self.BELLY_STEP_M))
         xs = [-p.half_len_m + i * 2 * p.half_len_m / n for i in range(n + 1)]
         self.belly = [(x, y) for y in (p.half_wid_m, 0.0, -p.half_wid_m) for x in xs]
@@ -243,7 +276,7 @@ class ChassisTilt:
         self._v = 0.0                     # its own forward speed: a body starts at rest
         self._vr = 0.0                    # the ramp it follows (3.261)
         self.belly_load = 0.0
-        self.wheels_down = 6
+        self.wheels_down = len(self.wheels)
         self.fallen = False
 
     # -- geometry --------------------------------------------------------
@@ -458,14 +491,6 @@ class ChassisTilt:
                 "belly_load_n": self.belly_load, "wheels_down": self.wheels_down}
 
 
-def front_drop_m(pitch_deg: float, roll_deg: float, half_base_m: float = 0.0855,
-                 half_track_m: float = 0.086) -> float:
-    """How far the lower front corner wheel sits below level, metres, for a
-    chassis pitched and rolled by these (nose up, left up positive)."""
-    return (-half_base_m * math.sin(math.radians(pitch_deg))
-            + half_track_m * abs(math.sin(math.radians(roll_deg))))
-
-
 __all__ = ["BodyParams", "Bump", "ChassisTilt", "Terrain", "add_bump", "add_doormat",
-           "THRESHOLD", "CABLE", "MAT_LIP", "DROP_DEPTH_M", "front_drop_m"]
+           "THRESHOLD", "CABLE", "MAT_LIP", "DROP_DEPTH_M"]
 
