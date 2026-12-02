@@ -359,11 +359,15 @@ is asked at once (`conflicted`, tally `conflict`); that cloud answer drops
 the one local-tier seed (`_local_ids`) that gave `held`, if it names
 another room (S7 amendment 1, A2). With no tier 2 (`local_fn` None), the
 cloud is due on the first unable ask; `local_max_unable` and the retry
-wait apply only when a tier 2 exists (A1). Seeds change
+wait apply only when a tier 2 exists (A1). A conflict the cloud cannot
+settle (a cut room left whole over two rooms, the held seed the cloud's own)
+pays again only at the next ask point, which comes `spacing_m` from every
+answer: no more than plain asking would. Seeds change
 only through `_add_seed()`/`_drop_seeds()`, which bump `seeds_version`,
 the key of the spacing cache and of `MissionRunner._goal_labels`' layer
-cache (a length no longer identifies the list). A `tier_rule` outside
-`TIER_RULES` raises `ValueError` at the next ask.
+cache (a length no longer identifies the list); a drop rebinds `seeds`,
+never changes the list in place. On a tiered source, a `tier_rule` outside
+`TIER_RULES` raises `ValueError` at the next observe.
 The values are fitted and the chain measured in 3.70's S6 results and S7
 (`evaluations/survey-370/s6_r1r2.py`, `tests/survey_sweep.py --tiers
 [--rule=s6] [--salt=] [--warm] [--pessimistic]`);

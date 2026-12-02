@@ -754,6 +754,8 @@ class RoomLabeller:
         return self._seeds_ver
 
     def _s7(self) -> bool:
+        if not getattr(self.label_fn, "tiered", False):
+            return False
         if self.tier_rule not in TIER_RULES:
             raise ValueError(f"Unknown tier rule {self.tier_rule!r}. Known: {', '.join(TIER_RULES)}")
         return getattr(self.label_fn, "tiered", False) and self.tier_rule == "s7"
@@ -770,7 +772,7 @@ class RoomLabeller:
             gone = {id(s) for s in self.seeds} - {id(s) for s in keep}
             self._unable_ids -= gone
             self._local_ids -= gone
-            self.seeds[:] = keep
+            self.seeds = keep          # rebound, never changed in place: a reader's list stays whole
             self._seeds_ver += 1
 
     def _held(self, cut: "_Cut", x: float, y: float) -> Optional[list]:

@@ -243,6 +243,8 @@ def main(argv):
         else:
             sys.exit(__doc__)
         argv = argv[1:]
+    if warm and not tiers:
+        sys.exit("--warm needs --tiers")
     mode = argv[0] if argv else "houses"
     t = time.time()
     kw = dict(mode=label_mode, tiers=tiers, unable_scope=scope, max_unable=max_unable,
@@ -259,7 +261,8 @@ def main(argv):
     for kind in sorted({r.get("survey") for r in rows}, key=str):
         part = [r for r in rows if r.get("survey") == kind]
         ex = sum(r["outcome"] == EXHAUSTED for r in part)
-        print(f"exhausted {ex}/{len(part)}{f' ({kind})' if kind else ''}  ({time.time() - t:.0f} s)")
+        print(f"exhausted {ex}/{len(part)}{f' ({kind})' if kind else ''}")
+    print(f"({time.time() - t:.0f} s)")
 
 
 if __name__ == "__main__":
