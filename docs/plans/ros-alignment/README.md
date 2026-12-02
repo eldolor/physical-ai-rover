@@ -318,4 +318,5 @@ numbered 3.18 here. New sections: `python tools/plan_section.py new`
 | [3.318](3.318-hardware-close-idempotent.md) | HardwareRobot.close() is safe to call twice |
 | [3.319](3.319-index-rebase-dupes.md) | The section index survives stacked rebases without duplicate lines |
 | [3.320](3.320-gate-change-id-and-origin-allow.md) | Push gate: the change id survives other sections landing; an allow reaches origin |
+| [3.307](3.307-planner-c8.md) | brain/planner.py: the deliberation tier (C8) |
 <!-- /sections -->
