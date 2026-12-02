@@ -70,6 +70,7 @@ import threading
 from typing import Optional
 
 import httpx
+from robot.identity import mission_headers  # Y18 (3.309): x-mission-id
 
 logger = logging.getLogger("navigate")
 
@@ -173,6 +174,7 @@ def _post(url: str, body: dict, headers: dict, timeout_s: float,
     """One POST to the vision service, its failures sorted: an outage is
     CloudUnavailable, any other 4xx ServiceRefused (with its status), a bad
     URL a plain RuntimeError -- both our own fault."""
+    headers = {**headers, **mission_headers()}     # Y18 (3.309): x-mission-id
     http = client or httpx.Client(timeout=timeout_s)
     try:
         try:

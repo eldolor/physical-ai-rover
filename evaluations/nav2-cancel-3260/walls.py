@@ -29,7 +29,7 @@ sys.path.insert(0, HERE)
 import stretches as S  # noqa: E402
 from brain.explore import VETO_STALL_S  # noqa: E402
 from robot.veto_run import WALL_TAGS, VetoRun  # noqa: E402
-EVENT = re.compile(r"^(\d+\.\d+) INFO explore explore (\{.*\})\s*$")
+EVENT = re.compile(r"^(\d+\.\d+) INFO explore (?:mission=\S+ )?explore (\{.*\})\s*$")
 
 
 def wall_tag(detail):

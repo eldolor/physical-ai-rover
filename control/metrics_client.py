@@ -25,6 +25,7 @@ import logging
 import threading
 import time
 from typing import Optional
+from robot.identity import mission_headers  # Y18 (3.309): x-mission-id
 
 logger = logging.getLogger("metrics")
 
@@ -50,7 +51,8 @@ def ship_run(url: str, row: dict, *, secret: str = "",
     try:
         import httpx
 
-        headers = {"x-app-secret": secret} if secret else {}
+        headers = {**({"x-app-secret": secret} if secret else {}),
+                   **mission_headers()}          # Y18 (3.309): x-mission-id
         endpoint = url.rstrip("/") + "/metrics/runs"
         r = httpx.post(endpoint, json=row, headers=headers, timeout=timeout_s)
         if r.status_code == 422 and "cancelled_by" in row and _refused_as_unknown(r, "cancelled_by"):

@@ -41,6 +41,7 @@ from pathlib import Path
 from typing import Callable, Optional
 
 from brain.model_config import MODELS
+from robot.identity import mission_headers  # Y18 (3.309): x-mission-id
 
 logger = logging.getLogger(__name__)
 
@@ -176,7 +177,8 @@ def ask(target: str, vision_url: str, secret: Optional[str] = None,
     `model_id`, `usage`). Raises on a failed call or a reply that is not an
     object."""
     import httpx
-    headers = {"x-app-secret": secret} if secret else {}
+    headers = {**({"x-app-secret": secret} if secret else {}),
+               **mission_headers()}              # Y18 (3.309): x-mission-id
     url = vision_url.rstrip("/") + "/room-prior"
     body = {"target_object": target}
     if client is not None:

@@ -50,7 +50,7 @@ def refusals(run_dir, a, b):
     c = Counter()
     for p in glob.glob(os.path.join(run_dir, "explore_robot.log*")):
         for line in _open(p):
-            m = re.match(r"(\d+\.\d+) WARNING server refused \((\w+)\) for (\S+): (\w+)", line)
+            m = re.match(r"(\d+\.\d+) WARNING server (?:mission=\S+ )?refused \((\w+)\) for (\S+): (\w+)", line)
             if m and a <= float(m.group(1)) <= b:
                 c[f"{m.group(3)} {m.group(4)} {m.group(2)}"] += 1
     return dict(c)

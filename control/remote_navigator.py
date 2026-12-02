@@ -24,6 +24,7 @@ import httpx
 
 from control.remote_robot import DEFAULT_DRIVER
 from world.bridge_faults import fault_from_headers, response_detail, setup_fault_message
+from robot.identity import mission_headers  # Y18 (3.309): x-mission-id
 
 DEFAULT_TIMEOUT_S = 10.0
 # 3.145: a goal this navigator sends lives on the robot server only while it
@@ -64,8 +65,12 @@ class RemoteNavigator:
         # injected test client takes none).
         self._beat_kw = {"timeout": HEARTBEAT_TIMEOUT_S} if self._owns_client else {}
 
+    def _headers(self) -> dict:
+        """Y18 (3.309): this navigator's headers and the mission's ID."""
+        return {**self.headers, **mission_headers()}
+
     def _call(self, method: str, json: Optional[dict] = None) -> httpx.Response:
-        return self._client.request(method, "/world/goal", json=json, headers=self.headers)
+        return self._client.request(method, "/world/goal", json=json, headers=self._headers())
 
     def available(self) -> bool:
         """Can this server take goals at all? (A world with nav2 behind it.)"""
@@ -83,7 +88,7 @@ class RemoteNavigator:
 
     def _beat(self) -> bool:
         try:
-            r = self._client.request("POST", "/autonomy/heartbeat", headers=self.headers,
+            r = self._client.request("POST", "/autonomy/heartbeat", headers=self._headers(),
                                      **self._beat_kw)
             if r.status_code in (404, 405):
                 # A robot server older than 3.145: no lease to keep.
@@ -130,7 +135,7 @@ class RemoteNavigator:
             return
         beats.join(timeout=1.0)
         try:
-            self._client.request("DELETE", "/autonomy/heartbeat", headers=self.headers,
+            self._client.request("DELETE", "/autonomy/heartbeat", headers=self._headers(),
                                  **self._beat_kw)
         except httpx.HTTPError:
             pass        # the lease then lapses; its goal was the mission's to end
@@ -166,7 +171,7 @@ class RemoteNavigator:
     def clear_keepout(self) -> dict:
         """3.76 K5.3: the mission ended; its keepout marks go with it. A
         server that predates the route (404/405) has none to clear."""
-        r = self._client.request("DELETE", "/world/keepout", headers=self.headers)
+        r = self._client.request("DELETE", "/world/keepout", headers=self._headers())
         if r.status_code in (404, 405, 501):
             return {"cleared": 0, "reason": "unsupported"}
         r.raise_for_status()
@@ -178,7 +183,7 @@ class RemoteNavigator:
         the robot server, which merges them with its own wedge spots. A
         server that predates the route (404/405) or a world with no keepout
         (501) answers `unsupported`. Short: explore's tick waits on it."""
-        r = self._client.request("PUT", "/world/hazards", headers=self.headers,
+        r = self._client.request("PUT", "/world/hazards", headers=self._headers(),
                                  json={"spots": spots, "map_id": map_id},
                                  timeout=HAZARDS_TIMEOUT_S)
         if r.status_code in (404, 405, 501):
@@ -191,7 +196,7 @@ class RemoteNavigator:
         `cap_m_s` for `ttl_s` (`PUT /world/speed_limit`, served since
         3.250). A robot server older than that answers 404, 405 or 501:
         `unsupported`, and the brain stops and holds instead. Short: explore's tick waits on it."""
-        r = self._client.request("PUT", "/world/speed_limit", headers=self.headers,
+        r = self._client.request("PUT", "/world/speed_limit", headers=self._headers(),
                                  json={"cap_m_s": cap_m_s, "ttl_s": ttl_s, "reason": reason},
                                  timeout=HAZARDS_TIMEOUT_S)
         if r.status_code in (404, 405, 501):

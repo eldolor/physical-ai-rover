@@ -35,6 +35,7 @@ import httpx
 
 from control.remote_robot import LinkHealth, is_unanswered
 from world.interface import WorldInterface, unusable_map, unusable_pose, unusable_truth
+from robot.identity import mission_headers  # Y18 (3.309): x-mission-id
 
 logger = logging.getLogger("remote_world")
 
@@ -165,7 +166,7 @@ class RemoteWorld(WorldInterface):
     def _send(self, path: str, extra_headers: Optional[dict] = None) -> httpx.Response:
         """One GET; any transport failure or status of 400 and over raises
         `WorldTransportError` naming it."""
-        headers = {**self.headers, **(extra_headers or {})}
+        headers = {**self.headers, **mission_headers(), **(extra_headers or {})}  # Y18
         try:
             response = self._client.request("GET", f"{self.base_url}{path}", headers=headers)
         except httpx.HTTPError as e:

@@ -386,3 +386,33 @@ def test_main_refuses_an_empty_variable_too(monkeypatch):
     with pytest.raises(SystemExit) as stop:
         server.main()
     assert "LOCAL_VLM_ENGINES" in stop.value.code and "LOCAL_VLM_EDGELLM" not in stop.value.code
+
+
+def test_http_logs_the_asking_missions_id(tmp_path, monkeypatch, caplog):
+    """Y18 (3.309): the brain's `x-mission-id` is on the line the local VLM
+    logs for each question (and only for the request that carried it)."""
+    import logging
+    from robot.identity import MissionFilter, clear_mission_id
+    clear_mission_id()
+    stamped = []
+
+    class Keep(logging.Handler):
+        def emit(self, record):
+            stamped.append((record.getMessage(), record.mission_id))
+
+    keep = Keep()
+    keep.addFilter(MissionFilter())
+    log = logging.getLogger("local_vlm")
+    log.addHandler(keep)
+    try:
+        c, _deaths = app_client(tmp_path, monkeypatch)
+        with c, caplog.at_level(logging.INFO, logger="local_vlm"):
+            wait_ready(c)
+            r = c.post("/identity", json={"image_b64": IMAGE, "target": "yes thing"},
+                       headers={"x-mission-id": "20261202T221500.000001Z-yes_thing"})
+            assert r.status_code == 200
+    finally:
+        log.removeHandler(keep)
+        clear_mission_id()
+    asked = [m for m in stamped if m[0].startswith("identity 'yes thing': ")]
+    assert asked and asked[0][1] == "20261202T221500.000001Z-yes_thing", stamped

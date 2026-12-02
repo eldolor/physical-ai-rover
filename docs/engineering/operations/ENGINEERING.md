@@ -56,16 +56,56 @@ user's own ngrok config, pointing at :8080.
 | File | What it does |
 |---|---|
 | `control/health.py` | `python -m control.health`. `check_robot()`, `check_brain()`, `check()`, `render()`. Exit 0 on OK, 1 otherwise |
-| `robot/identity.py` | `identity(service, config_path)` -> `{service, version, git_revision, executable, config_path}`; `log_identity()` logs it at WARNING. Revision from `GIT_REVISION`, else `git rev-parse --short HEAD`, else `unknown`. `version` (3.310, Y20 part B): `release_version()`, the repo's `VERSION` file (one line, CalVer `YYYY.M.N`, month 1-12, `VERSION_PATTERN`), `unknown` when absent, unreadable or malformed; never raises |
+| `robot/identity.py` | `identity(service, config_path)` -> `{service, version, git_revision, executable, config_path}`; `log_identity()` logs it at WARNING. Revision from `GIT_REVISION`, else `git rev-parse --short HEAD`, else `unknown`. `version` (3.310, Y20 part B): `release_version()`, the repo's `VERSION` file (one line, CalVer `YYYY.M.N`, month 1-12, `VERSION_PATTERN`), `unknown` when absent, unreadable or malformed; never raises. Since Y18 (3.309) also the mission trace and the logging every server installs (below) |
 | `VERSION` | The release tag (3.310), bumped by hand at a release. Read by `robot/identity.py` (into `/health`'s `identity.version` on both servers) and `service/static/release.py` (the twin's prefix). `control/health.py` prints it on the `build` line as description, never a verdict input |
 
 `robot/server.py` and `control/brain_server.py` each call `log_identity()`
 at start-up and publish the result as `identity` on `GET /health`. Before
-it, each calls `configure_logging()`: with `PICAR_LOG_LEVEL` set, one
-stderr handler on the root logger at that level with epoch time stamps;
-unset or not a level (a warning, never fatal), nothing changes, and only WARNING and above reach stderr (Python's
-last-resort handler) -- which is why the brain's mission lines and
-explore's decisions were missing from every live run before 3.45.
+it, each calls `configure_logging()`, and so does the local VLM service.
+
+**Logging (Y18, 3.309; 3.45 before it):** `configure_logging()` always
+installs one stderr handler on the root logger (idempotent), at
+`PICAR_LOG_LEVEL` or INFO when it is unset or not a level (a warning, never
+fatal). Before Y18 it was installed only when the variable was set, and an
+unset deployment logged WARNING and above only. The handler writes to the
+`sys.stderr` of the moment (a handler holding the stream it was built with
+wrote into a closed one after a test's capture or a harness's redirect). Its
+line is `<epoch> <LEVEL> <logger> mission=<id> <message>` (`TEXT_FORMAT`; `-`
+outside a mission): the ID before the message, so a reader that takes a
+message's tail (`json.loads` of an `explore {...}` line, eleven evaluation
+scripts) reads it unchanged, and the four regex readers anchored on
+`<LEVEL> <logger> <message>` (`evaluations/slam-345/judge.py`,
+`tour_goals.py`, `evaluations/nav2-cancel-3260/stretches.py`, `walls.py`)
+allow an optional `mission=\S+ `. `LOG_FORMAT=json` makes it one JSON object
+a line: `t`, `level`, `logger`, `msg`, `mission_id` (and `exc`). uvicorn's
+`uvicorn`, `uvicorn.error` and `uvicorn.access` loggers lose their own
+handlers and propagate to it, so its access lines carry the ID too; a logger
+uvicorn left with no handler (`--no-access-log`) stays off. The `httpx`
+logger is held at WARNING or above.
+
+**One mission ID end to end (Y18, 3.309):** the brain names a mission at the
+top of `launch()` (`control/brain_server.py` `new_mission_id()`: the UTC
+start to the microsecond, then the target, as since 3.55) and makes it the
+process's mission (`set_mission_id()`) before the robot's
+`/autonomy/resume`, so that call carries it. Every outbound client of the
+brain merges `mission_headers()`, `{"x-mission-id": <id>}` (robot, world,
+navigator, no-go zones, the cloud's `/navigate`, `/room`, `/room-prior`,
+the model check, the metrics row, the local VLM). The header carries
+`clean_mission_id()` of the name: printable ASCII, no spaces (each becomes
+`_`: `...Z-red backpack` is sent as `...Z-red_backpack`), at most
+`MISSION_ID_MAX` 160 characters. The runner keeps the name itself (its
+files and S3 keys are unchanged). The brain keeps the ID after the mission
+ends (a late confirmation, a report written after the end) until the next
+start names another. A server that receives the header holds it for the
+request (`MissionTraceMiddleware`, pure ASGI, so the route's thread and
+uvicorn's access line see it) and keeps the last one heard for its
+background lines (the wheel loop, the watchdog). The robot server joins its
+3.171 counter to it at `/autonomy/resume` (`robot mission <N> opened by
+<driver> is brain mission <id>`, kept as the mission's `trace`) and, at the
+brain's `/autonomy/mission-closed` for that mission (open or already closed
+by a person's Stop), logs the pair again and clears the held ID only if it
+is still that mission's. The cloud logs it too (the cloud-vision spec).
+`evaluations/mission-trace-3309/live.py` measures it on one live mission.
 
 **Mission metrics:**
 
@@ -136,6 +176,8 @@ exceptions (among them the two outbound secrets below).
 | `PROXY_ROBOT_URL` / `PROXY_BRAIN_URL` / `PROXY_VISION_URL` | `http://127.0.0.1:8000` / `:8001` / a hard-coded literal, as `VISION_URL` | URL | `service/tunnel/proxy.py` | Upstreams of the fan-out |
 | `ENV_LABEL` | unset | text | robot server; the walks function (`control/admin_server.py`). Both Lambdas receive it from the `EnvLabel` stack parameter; the vision function reads it only to answer `GET /health` | Shows a non-production banner on the twin |
 | `GIT_REVISION` | unset | text | `robot/identity.py` | Set at image build time; no `.git` in a container |
+| `PICAR_LOG_LEVEL` | INFO | level | `robot/identity.py` `configure_logging()` | The servers' stderr handler's level (always installed since Y18); not a level: INFO and a warning |
+| `LOG_FORMAT` | text | `json` | `robot/identity.py` `configure_logging()` | Y18: `json` gives one JSON object a line with `mission_id`; anything else the text line |
 | `TUNNEL_LOG` | `~/.vision-picar-tunnel.log` | path | `service/tunnel/restart.sh` | Where `restart.sh` sends the detached `run.sh`'s output and says to look (`OK: ... (log: <path>)`). Only `restart.sh` reads it: a `run.sh` started by hand logs to the terminal. Not a spec of the log's content |
 | `PICAR_MEMLOCK`, `PICAR_MEMLOCK_WAIT_S` | unset; `0` | `0` / seconds | `robot/locked_serve.py` | 3.155: `PICAR_MEMLOCK=0` (exactly `0`) skips the robot server's `mlockall`, for a harness's planted check; anything else locks. `PICAR_MEMLOCK_WAIT_S` is how long the lock waits for an unlimited memlock limit to appear (a harness's `prlimit` after the spawn) before serving unlocked; a value that is not a number is ignored (waits 0) and the line says `wait_s_ignored`. `picar-stack.service` sets neither. One stderr line, `robot server memory lock: {json}`, says what happened. `tests/test_locked_serve_3155.py` |
 | `~/.vision-picar-local-secrets` | must exist (mode 600) | file | `run.sh`, `restart.sh` | `run.sh` refuses it, naming `chmod 600`, when group or others have any permission (Y19 S5; 400 passes; a symlink is judged by its target), and `restart.sh` says so before it stops the running stack. Holds `LOCAL_SECRET` (16 characters at least: `run.sh` refuses less) and `VISION_SECRET` (optional). Never in the repo |
@@ -396,6 +438,7 @@ platform domain's procedure (`tools/jetson/README.md`).
 | `tests/test_health.py` | Non-zero exit when either half is unreachable or broken, and the verdict's silence for a parked robot, an idle robot and a recorded veto (19 tests) |
 | `tests/test_metrics.py` | Store and read a run, refuse unknown fields, the client never raises, and percentiles are never blended (21 tests) |
 | `tests/test_brain_server.py` | The brain imports no backend or simulator (checked in a subprocess) |
+| `tests/test_trace_header.py` | Y18: one frontier mission, an in-process brain over HTTP to a `uvicorn robot.server:app` subprocess at its default logging: every robot line from the mission's open to its close and every brain line from its start carry the brain's ID; each kind of brain client sends `x-mission-id` (and a source check names the exceptions); the join and a late close; the handler always on, its text and JSON lines, uvicorn's routing; no `print(` in server modules (15 tests) |
 | `tests/test_watchdog_integration.py` | The watchdog loop runs against a real uvicorn subprocess |
 
 Checklist for an operations change:

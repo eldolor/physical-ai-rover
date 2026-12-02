@@ -48,13 +48,14 @@ their own variables and are not listed here.
 | `LIDAR_YAW_DEG` | The lidar's mounting yaw; wins over the unit's calibration file (`bodies/rover/calibration/<unit>.yaml`, Y7) | no yaml twin | unset | `robot/body.py` |
 | `LOCAL_VLM_SECRET` | The secret sent to the local VLM | no yaml twin | *exception* | `control/brain_server.py` |
 | `LOCAL_VLM_URL` | The local VLM tier's service (3.80.B) | `brain.tier_local_vlm_url` | *exception* | `control/brain_config.py` |
+| `LOG_FORMAT` | `json`: the servers log one JSON object a line (Y18); else the text line | no yaml twin | unset | `robot/identity.py` |
 | `METRICS_SECRET` | The metrics service's secret | `brain.metrics_secret` | unset | `control/brain_config.py` |
 | `METRICS_URL` | Where a mission's metrics row is sent | `brain.metrics_url` | unset | `control/brain_config.py` |
 | `NAVIGATE_MODEL_ID` | The /navigate model a mission naming none asks for | `brain.navigate_model_id` | unset | `control/brain_config.py` |
 | `NAVIGATE_PROMPT_VARIANT` | The /navigate prompt wording a mission naming none asks for | `brain.navigate_prompt_variant` | unset | `control/brain_config.py` |
 | `NOGO_DIR` | Where the no-go zones are kept | no yaml twin | unset | `control/nogo_store.py` |
 | `PICAR_INSECURE` | `1`: let `mode: hardware` start with no APP_SHARED_SECRET (every route open) | no yaml twin | unset | `robot/server.py` |
-| `PICAR_LOG_LEVEL` | A stderr log handler at this level (3.45); unset leaves logging as found | no yaml twin | unset | `robot/identity.py` |
+| `PICAR_LOG_LEVEL` | The level of the stderr log handler every server installs (3.45; always on since Y18, INFO when unset) | no yaml twin | unset | `robot/identity.py` |
 | `PICAR_MEMLOCK` | `0`: skip locking the robot server's memory (robot/locked_serve.py) | no yaml twin | unset | `robot/locked_serve.py` |
 | `PICAR_MEMLOCK_WAIT_S` | How long locked_serve waits for the memory lock | no yaml twin | unset | `robot/locked_serve.py` |
 | `PICAR_TEXT_CACHE` | The CLIP text encoder's cache directory | no yaml twin | unset | `brain/text_encoder.py` |

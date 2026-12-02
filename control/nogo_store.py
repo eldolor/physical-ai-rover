@@ -28,6 +28,7 @@ from pathlib import Path
 from typing import Optional
 
 from world import nogo
+from robot.identity import mission_headers  # Y18 (3.309): x-mission-id
 
 logger = logging.getLogger(__name__)
 
@@ -227,7 +228,8 @@ def push(base_url: str, secret: Optional[str], frame_id: Optional[str], zones: l
     the zones, and the next start or edit sends them again."""
     import httpx
     body = {"frame_id": frame_id, "zones": [dict(z) for z in zones]}
-    headers = {"x-app-secret": secret} if secret else {}
+    headers = {**({"x-app-secret": secret} if secret else {}),
+               **mission_headers()}              # Y18 (3.309): x-mission-id
     try:
         if client is not None:
             r = client.put("/world/nogo", json=body, headers=headers)
@@ -250,7 +252,8 @@ def held(base_url: str, secret: Optional[str], timeout: float = 5.0) -> Optional
     answer). None when it cannot be read -- no reason to send (the brain's
     keeper). Never raises."""
     import httpx
-    headers = {"x-app-secret": secret} if secret else {}
+    headers = {**({"x-app-secret": secret} if secret else {}),
+               **mission_headers()}              # Y18 (3.309): x-mission-id
     try:
         r = httpx.get(base_url.rstrip("/") + "/world/nogo", headers=headers, timeout=timeout)
         if r.status_code != 200:
