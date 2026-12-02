@@ -110,6 +110,9 @@ def test_a_blocked_pivot_on_the_fake_board_ends_stalled():
     body.world.x, body.world.y, body.world.theta = BLOCKED_PIVOT
     board = FakeEsp32(body)
     robot = HardwareRobot(board.path)              # no sensors: nothing vets the turn
+    # 3.274: a car's unusable scan now refuses its turns, so this car says it
+    # has no lidar -- the stall detector, not the veto, is what is under test.
+    robot.scan_expected = lambda: False
     try:
         assert _wait(lambda: robot.get_wheel_state()["usable"])
         plan = robot.verb_plan("RIGHT", angle=90)   # 1.3 s expected; cap ~6 s
