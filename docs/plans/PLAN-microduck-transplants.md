@@ -129,7 +129,7 @@ from.
 **The replay leg answered its question.** All 22 frames of
 `red-backpack-20260829-195904`, three models x the two new wordings, 100%
 coverage on every cell, deployed against the redeployed vision service. The
-full 5x3 table is in `CLAUDE.md`'s Stage 0 notes; three findings:
+full 5x3 table is in `docs/archive/CLAUDE-history-2026-09.md` ("The full 5x3, at 100% coverage"); three findings:
 
 - **`bearing-only` is the only column with no degenerate cell.** Sonnet goes
   0.000 -> 0.591 without flipping to the always-FORWARD mode that every
