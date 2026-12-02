@@ -15,6 +15,7 @@ The vision service's half of d-f is service/vision_analyze/tests/test_models_con
 """
 
 import json
+import os
 import re
 import subprocess
 
@@ -129,7 +130,7 @@ def test_brain_values_unchanged():
     assert room_prior.MODEL_ID == "us.anthropic.claude-opus-5-5"
 
 
-def test_admin_values_unchanged(monkeypatch):
+def test_admin_values_unchanged():
     from control import admin_prices, admin_server
     assert admin_prices.PRICES_PER_MTOK == {
         "us.anthropic.claude-opus-4-5-20251101-v1:0": (5.50, 27.50),
@@ -142,7 +143,8 @@ def test_admin_values_unchanged(monkeypatch):
     assert all(isinstance(p, tuple) for p in admin_prices.PRICES_PER_MTOK.values())
     # The module constant reads the env var at import; the suite runs without it.
     assert _models()["bedrock"]["routes"]["judge"] == "us.anthropic.claude-opus-4-5-20251101-v1:0"
-    assert admin_server.JUDGE_MODEL_ID == "us.anthropic.claude-opus-4-5-20251101-v1:0"
+    if not os.environ.get("BEDROCK_JUDGE_MODEL_ID"):   # an override wins, as it should
+        assert admin_server.JUDGE_MODEL_ID == "us.anthropic.claude-opus-4-5-20251101-v1:0"
 
 
 def test_inventory_label_values_unchanged():

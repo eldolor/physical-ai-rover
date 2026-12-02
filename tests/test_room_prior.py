@@ -4,6 +4,8 @@
 (`brain/room_prior.py`), moved from 3.116.C's harness unchanged; the vision
 service's copy of the question kept identical; the start's bounded call."""
 import json
+import os
+import subprocess
 import sys
 import threading
 import time
@@ -55,7 +57,16 @@ def test_the_service_asks_the_same_question_on_rooms_model():
     # The cache is read under /room's model: the code default, the template's
     # parameter and the brain's id are one string -- since Y17 (3.284), one
     # key of config/models.json that both sides read.
-    assert vc._ROUTES["room"] == rp.MODEL_ID
+    # The service's fallback, in a clean process (no BEDROCK_ROOM_MODEL_ID):
+    # the code reads, not two reads of one key.
+    env = {k: v for k, v in os.environ.items() if k != "BEDROCK_ROOM_MODEL_ID"}
+    env.setdefault("AWS_DEFAULT_REGION", "us-east-2")
+    got = subprocess.run(
+        [sys.executable, "-c", "import vision_core; print(vision_core.ROOM_MODEL_ID)"],
+        cwd=REPO_ROOT / "service" / "vision_analyze", env=env,
+        capture_output=True, text=True, timeout=60)
+    assert got.returncode == 0, got.stderr
+    assert got.stdout.strip().splitlines()[-1] == rp.MODEL_ID
     tpl = (REPO_ROOT / "cloudformation" / "serverless.yaml").read_text()
     assert f"RoomModelId:\n    Type: String\n    Default: {rp.MODEL_ID}\n" in tpl
 
