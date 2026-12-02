@@ -286,12 +286,21 @@ def segment(m: dict, neck_ratio: float = NECK_RATIO, min_room_m2: float = MIN_RO
 DOOR_CHORD_M = 1.05
 DOOR_DEPTH_M = 0.45
 DOOR_JAMB_M = 0.6
+# 3.70.S9: a second, wide tier for the 1.2-1.8 m openings the first leaves
+# alone: a chord of at most DOOR_WIDE_CHORD_M, the floor opening wider than
+# that limit within DOOR_DEPTH_M on both sides, and both jambs walls for at
+# least DOOR_WIDE_JAMB_M (a gap in a long wall, not two cupboards). None
+# turns the tier off. Tuned on S8's sets, judged on held-out houses (the
+# section file, "3.70.S9"). Module constants: the config is fenced (3.263).
+DOOR_WIDE_CHORD_M = None
+DOOR_WIDE_JAMB_M = 1.2
 
 
 def _row_chords(free: np.ndarray, occ: np.ndarray, jamb: int):
     """Along each row: every free cell's run length (cells) between occupied
     cells at both ends (inf if a run ends at unknown floor or the edge), and
-    whether both of its jambs go on as occupied for `jamb` cells beyond."""
+    how far both of its jambs go on as occupied beyond the run (the shorter
+    side, counted to at most `jamb` cells)."""
     h, w = free.shape
     pa = np.zeros((h, w + 2), dtype=bool)
     pa[:, 1:-1] = free
@@ -302,16 +311,18 @@ def _row_chords(free: np.ndarray, occ: np.ndarray, jamb: int):
     js, i0 = np.nonzero(start)
     je, i1 = np.nonzero(end)              # row-major, so paired with the starts
     length = np.where(po[js, i0] & po[je, i1 + 2], (i1 - i0 + 1).astype(float), np.inf)
+    reach = np.zeros(len(js), dtype=int)
     walls = np.ones(len(js), dtype=bool)
     for k in range(1, jamb + 1):
         left, right = i0 - k, i1 + k
         walls &= (left >= 0) & (right < w)
         walls &= occ[js, np.clip(left, 0, w - 1)] & occ[je, np.clip(right, 0, w - 1)]
+        reach += walls
     run = np.cumsum(start.ravel()).reshape(h, w) - 1
     chord = np.full((h, w), np.inf)
-    jambs = np.zeros((h, w), dtype=bool)
+    jambs = np.zeros((h, w), dtype=int)
     chord[free] = length[run[free]]
-    jambs[free] = walls[run[free]]
+    jambs[free] = reach[run[free]]
     return chord, jambs
 
 
@@ -327,32 +338,47 @@ def _shift(a: np.ndarray, dj: int, di: int, fill) -> np.ndarray:
 
 
 def door_cells(free: np.ndarray, occ: np.ndarray, res: float, chord_m: float = DOOR_CHORD_M,
-               depth_m: float = DOOR_DEPTH_M, jamb_m: float = DOOR_JAMB_M) -> np.ndarray:
+               depth_m: float = DOOR_DEPTH_M, jamb_m: float = DOOR_JAMB_M,
+               wide_chord_m: Optional[float] = None,
+               wide_jamb_m: float = DOOR_WIDE_JAMB_M) -> np.ndarray:
     """3.70.S8: a bool array, True on the free cells that are doorways (the
-    block comment above DOOR_CHORD_M). numpy over the map, no per-cell loop."""
-    max_c = chord_m / res
+    block comment above DOOR_CHORD_M). 3.70.S9: with `wide_chord_m`, also
+    the wide tier's doorways (a chord up to `wide_chord_m` whose jambs are
+    walls for `wide_jamb_m`). numpy over the map, no per-cell loop."""
     # Never fewer cells than the metres stand for (0.45 / 0.1 is 4.4999...).
     dep = max(1, math.ceil(depth_m / res - 1e-9))
     jamb = max(1, math.ceil(jamb_m / res - 1e-9))
-    hz, hz_j = _row_chords(free, occ, jamb)
-    vt, vt_j = _row_chords(free.T, occ.T, jamb)
+    tiers = [(chord_m / res, jamb)]
+    if wide_chord_m:
+        tiers.append((wide_chord_m / res, max(1, math.ceil(wide_jamb_m / res - 1e-9))))
+    most = max(j for _c, j in tiers)
+    hz, hz_j = _row_chords(free, occ, most)
+    vt, vt_j = _row_chords(free.T, occ.T, most)
     vt, vt_j = vt.T, vt_j.T
 
     def opens(chord, dj, di):
-        both = np.ones(free.shape, dtype=bool)
+        """Per tier: the floor opens wider than its limit within `dep`
+        cells on both sides along (dj, di); the shifts shared by the tiers."""
+        both = [np.ones(free.shape, dtype=bool) for _ in tiers]
         for s in (1, -1):
-            found = np.zeros(free.shape, dtype=bool)
+            found = [np.zeros(free.shape, dtype=bool) for _ in tiers]
             alive = np.ones(free.shape, dtype=bool)
             for k in range(1, dep + 1):
                 alive &= _shift(free, s * dj * k, s * di * k, False)
-                found |= alive & (_shift(chord, s * dj * k, s * di * k, 0.0) > max_c)
-            both &= found
+                there = _shift(chord, s * dj * k, s * di * k, 0.0)
+                for t, (max_c, _jb) in enumerate(tiers):
+                    found[t] |= alive & (there > max_c)
+            for t in range(len(tiers)):
+                both[t] &= found[t]
         return both
 
     # A chord across the rows (jambs left and right) is crossed along the
     # columns, and the other way round.
-    return free & (((hz <= max_c) & hz_j & opens(hz, 1, 0))
-                   | ((vt <= max_c) & vt_j & opens(vt, 0, 1)))
+    door = np.zeros(free.shape, dtype=bool)
+    for chord, jambs, (dj, di) in ((hz, hz_j, (1, 0)), (vt, vt_j, (0, 1))):
+        for (max_c, jb), op in zip(tiers, opens(chord, dj, di)):
+            door |= (chord <= max_c) & (jambs >= jb) & op
+    return free & door
 
 
 def segment_doors(m: dict, neck_ratio: float = NECK_RATIO, min_room_m2: float = MIN_ROOM_M2):
@@ -366,7 +392,8 @@ def segment_doors(m: dict, neck_ratio: float = NECK_RATIO, min_room_m2: float = 
     itself is untouched (its frozen reference, `tests/room_cut_reference.py`)."""
     w, h, res = m["width"], m["height"], m["resolution_m"]
     cells = np.asarray(m["cells"]).reshape(h, w)
-    door = door_cells(cells == CELL_FREE, (cells == CELL_OCCUPIED) | (cells == CELL_NOGO), res)
+    door = door_cells(cells == CELL_FREE, (cells == CELL_OCCUPIED) | (cells == CELL_NOGO), res,
+                      wide_chord_m=DOOR_WIDE_CHORD_M, wide_jamb_m=DOOR_WIDE_JAMB_M)
     if not door.any():
         return segment(m, neck_ratio, min_room_m2)
     walled = cells.copy()

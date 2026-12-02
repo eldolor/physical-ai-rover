@@ -398,6 +398,18 @@ room cut and explore's small-room pass still cut with `segment()`, so with
 the key on a person would name pieces of another cut than the labels'
 (both reviewers, S8). Wire them to the same cut before the key goes on.
 
+**A wide tier for the door finder (3.70.S9; under the same off key).**
+`door_cells(..., wide_chord_m=, wide_jamb_m=)` also marks a cell on a
+wall-to-wall chord of at most `DOOR_WIDE_CHORD_M` whose floor opens wider
+than that limit within `DOOR_DEPTH_M` on both sides and whose jambs both go
+on as occupied for `DOOR_WIDE_JAMB_M` (a gap in a long wall, not two
+cupboards); S8's tier is unchanged and the tiers share the shifted arrays.
+`segment_doors()` passes the module constants; `DOOR_WIDE_CHORD_M = None`
+turns the tier off, and the finder is then S8's exactly. Module constants,
+not config keys: the config was fenced by 3.263 when S9 ran (a key is owed
+there if ever wanted). Values, tuning and the held-out judgement: 3.70's
+section file, "3.70.S9"; `tests/test_room_coverage_s9.py`.
+
 **Config keys** (`brain:` block of `config/robot.yaml`; empty or 0 means the
 module default):
 
@@ -678,6 +690,7 @@ on `--seed 3463`.
 | Test file (collected 2026-11-22, where a count is given) | What it pins |
 |---|---|
 | `tests/test_room_coverage_s8.py` (15) | 3.70.S8 (the survey's room cut; owed to mission ENG): the watershed alone joins two 1.2 m-deep rooms through a 0.9 m door; the door finder splits them at the door, gives every doorway cell to a piece with clearance 0, finds nothing in a corridor, between two short blocks or where a chord ends in unknown floor, works in metres (the same house at 0.05 m), cuts exactly as `segment()` with no doorway, and merges a nook only doorway cells touched; the labeller cuts with doors only when asked; `room_label_doors` is off in the yaml and the config, refuses a non-boolean and reaches the runner's labeller; the judged sweeps, ceilings and bars as measured (houses met; ProcTHOR FAILED on D1); the doors sweeps ran capped |
+| `tests/test_room_coverage_s9.py` (8) | 3.70.S9 (the door finder's wide tier; owed to mission ENG): S8's finder alone misses a 1.5 m opening in a long wall; the wide tier finds it and the cut splits the rooms there; the same gap between two 0.9 m pieces, an opening wider than the limit and a wide corridor are not doors; metres, not cells; with the tier off the finder is S8's |
 | `tests/test_perceive.py` (57) | tri-state (an empty good frame is `absent`; missing, undecodable, wedged detector or scorer is `unavailable`); open vocabulary is the default and `auto` still means 4.2's rule (for a closed-vocabulary detector; a text-prompted one gates only a target that is its COCO word, 3.76 L1); probability over every score; margin override; crop cap and its growth with a second source; bearing from centre, pan added, width read from the image; soft gate and vocabulary verdict; real backends say what to install |
 | `tests/test_review_376l1.py` (8) | 3.76 L1: a frame still in perception keeps the next one out (`unavailable`, the detector entered once) and the pipeline opens again after it; past `BUSY_WEDGED_S` it raises `PerceptionWedged`; `auto` with a text-prompted detector takes the open-vocabulary path; `label_gate` and `soft_gate` on one are refused for a multi-word target, a one-word target keeps the label gate; a closed-vocabulary detector keeps it too |
 | `tests/test_perceive_lab.py` (22) | lab backends and `pipeline_for_spec()` on fakes |

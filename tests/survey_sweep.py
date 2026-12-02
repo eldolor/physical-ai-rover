@@ -18,6 +18,9 @@ many label calls it made -- not driving (the live run does that).
                                                    # --seed picks other house starts (S2's are 370); --keep
                                                    # writes each survey's seeds, for S8's ceiling; --cap is
                                                    # room_label_max_calls (default none, as S2 swept)
+    python -m tests.survey_sweep --mode=spacing --doors --wide=1.5,1.2 | --wide=off [...] houses | procthor [A B]
+                                                   # 3.70.S9: the door finder's wide tier (DOOR_WIDE_CHORD_M,
+                                                   # DOOR_WIDE_JAMB_M in metres), or off (S8's finder alone)
 
 Labels are scored against the simulator's own rooms (`build_world(...).rooms`)
 on truth-reachable floor (`tests/demo_explore.reachable_cells`):
@@ -205,10 +208,17 @@ def run(house: str, start=None, label_max_calls=None, mode="rooms", tiers=False,
                       if tiers else {}),
                    **score_labels(build_world(house), layer, m["width"]),
                    **({"doors": True} if doors else {}),
+                   **({"wide": _wide()} if doors and _wide() else {}),
                    **({"seeds": [list(sd) for sd in s["survey"].get("seeds", [])]} if keep else {}))
     except Exception as e:  # noqa: BLE001 -- the sweep counts these
         row.update(outcome="exception", error=f"{type(e).__name__}: {e}")
     return row
+
+
+def _wide():
+    """3.70.S9: the door finder's wide tier as [chord, jamb] metres, or None."""
+    from brain import room_labels as rl
+    return [rl.DOOR_WIDE_CHORD_M, rl.DOOR_WIDE_JAMB_M] if rl.DOOR_WIDE_CHORD_M else None
 
 
 def run_pair(house, start=None, warm=False, salt=None, **kw) -> list:
@@ -253,6 +263,14 @@ def main(argv):
             keep = True
         elif argv[0] == "--doors":
             doors = True
+        elif argv[0].startswith("--wide="):
+            from brain import room_labels as rl
+            val = argv[0].split("=", 1)[1]
+            try:
+                rl.DOOR_WIDE_CHORD_M, rl.DOOR_WIDE_JAMB_M = (
+                    (None, rl.DOOR_WIDE_JAMB_M) if val == "off" else tuple(float(x) for x in val.split(",")))
+            except ValueError:
+                sys.exit("--wide: CHORD,JAMB in metres, or off")
         elif argv[0].startswith("--seed="):
             seed = int(argv[0].split("=", 1)[1])
         elif argv[0] == "--unable-any":
