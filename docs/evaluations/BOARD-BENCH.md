@@ -69,6 +69,19 @@ arrives, then again on the Rover.
 * **Why:** a cold start and sustained heat are what a person at home sees
   first. The power numbers feed the battery ladder (3.137).
 
+### The watch list on the board (3.178.B5, B6)
+
+Perception per frame and `MemAvailable` over 3.92's 2,261 pinned frames
+(hash `00d12dbc44f6`), `crops:yoloe` on CUDA at 15 W, list off then on, the
+twin's units, the desktop and the local VLM stopped; plus the first frame
+after a new target with an empty text cache. Bars (3.178.A): on p90 <= 250 ms
+and <= off x 1.10; first frame on <= 43.2 s (3.178's reading of 3.81 T1);
+median `MemAvailable` on within 50 MB of off, minimum >= 500 MB.
+
+| Date | Rev | Valid | p50 / p90 per frame, off (ms) | p50 / p90 per frame, on (ms) | p90 on / off | First frame, cold cache: off / on (s) | `MemAvailable` median off / on (MB) | `MemAvailable` min off / on (MB) | OOM | Verdict |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 2026-12-02 | `dev` `83b2bf6f` + `board_b56.py` | yes | 59.5 / 125.4 | 61.0 / 166.4 | 1.33 | 37.97 / 70.02 | 4,583 / 4,603 | 4,365 / 3,840 | 0 | B5 **FAILED** (ratio, first frame), B6 met |
+
 ### Memory soak, 4 h (3.135.C)
 
 * **Question:** does the board leak memory slowly over hours?
@@ -270,6 +283,26 @@ minutes from charger-out; volts are the board's `v` at rest.
 | 2026-12-01 | not logged | 3.137.E run 1 (power-off disabled, the user's word) | 11.66 | 52.4, 10.48 | 70.9, 10.18 | 77.8, 9.99 (no-op) | 95.8, 8.49 (brownout under a burst) | 0.12 V (a lower bound: 10 s refresh) | 6,286 mW | -- | ~1.7 h to Power-off from 12.2 V (98.9-103.0 min; Low 76, brownout 119), EXTRAPOLATED; ~~2.0 h (12.6 V generic)~~ superseded 2026-12-01 | recorded; power-off-before-UPS not tested |
 
 ## Runs
+
+### 2026-12-02, 3.178.B5 and B6: the watch list's time and memory on the board, `dev` `83b2bf6f` (VALID; B5 FAILED, B6 met)
+
+The board in sim mode on its wall supply (the Rover on its charger, no
+motion), 15 W (checked after each arm), `picar-stack`, `picar-ngrok`,
+`picar-local-vlm` and gdm stopped by `run_b56.sh` and put back as found
+(after: all four active, `/health` 200, no VLM hold flag, 0 OOM kills
+before and after); the board lock held. 06:22-06:38 CST. Records:
+`evaluations/watch-list-3178/board/20261202/`.
+* **Per frame (2,261 frames, ms):** off p50 59.5, p90 125.4; on p50 61.0,
+  p90 166.4. On p90 <= 250 met; on p90 <= off x 1.10 (137.9) **FAILED**
+  (ratio 1.33). Without each walk's first frame: off p90 118.7, on 161.6.
+  Frames over 1 s: 1 off, 8 on.
+* **First frame after a new target, text cache empty:** off 37.97 s (build
+  15.5 + first frame 22.5), on 70.02 s (build 11.0 + 59.0); bar 43.2 s
+  **FAILED**. Cache warm: 12.54 / 12.77 s. In the scoring run the on arm's
+  walks' first frames were 7.6, 16.7 and 45.7 s (new list texts encoded in
+  child processes); the off arm's slowest was 1.5 s.
+* **Memory (1 Hz, 299 / 469 samples):** median 4,583 off, 4,603 on (+20 MB,
+  bar 50); minimum 4,365 / 3,840 (floor 500). B6 met.
 
 ### 2026-12-01, the pan-tilt read-back retest on the Rover (3.239; Waveshare ticket 265905) -- FAILED, as on 11-26 and 11-29
 

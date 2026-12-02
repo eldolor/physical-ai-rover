@@ -9,6 +9,7 @@ many label calls it made -- not driving (the live run does that).
 
     python -m tests.survey_sweep houses            # 3 spread starts in each named house
     python -m tests.survey_sweep procthor [A B]    # usable ProcTHOR val houses [A, B), default 200-300
+    python -m tests.survey_sweep --tiers houses    # 3.70.S6 R3: stand-ins for tiers 1-2, the sim's room as the cloud
 
 Labels are scored against the simulator's own rooms (`build_world(...).rooms`)
 on truth-reachable floor (`tests/demo_explore.reachable_cells`):
@@ -86,7 +87,52 @@ def coverage(world, m: dict) -> float:
     return round(sum(m["cells"][y * w + x] != -1 for x, y in reach) / len(reach), 4)
 
 
-def run(house: str, start=None, label_max_calls=None, mode="rooms") -> dict:
+# 3.70.S6 R3: what the tiered chain looks like to a survey, with R1's measured
+# numbers (the section file, "S6: R1 and R2 measured; R3's stand-in
+# parameters"): tier 1 unable on 6.6% of the asks it is live for, right on
+# 91.4% of its answers, live from two known rooms.
+STANDIN_UNABLE = 0.066
+STANDIN_ACCURACY = 0.914
+
+
+class StandInTiers:
+    """`TieredRoomSource`'s interface (`ask(frame, escalate)`), with tier 1
+    played by chance and the simulator's `room` as the cloud. Only a cloud
+    answer adds a known room; a frame from a room not known yet is unable."""
+
+    tiered = True
+
+    def __init__(self, seed, unable=STANDIN_UNABLE, accuracy=STANDIN_ACCURACY, min_rooms=2):
+        self.rng = random.Random(repr(seed))
+        self.unable, self.accuracy, self.min_rooms = unable, accuracy, min_rooms
+        self.known: list = []
+        self.cloud_sent = False
+        self.wrong = 0
+
+    def ask(self, frame, escalate=False):
+        from brain.room_labels import NOT_HERE, NO_SOURCE, UNABLE
+        self.cloud_sent = False
+        truth = (frame or {}).get("room")
+        if "room" not in (frame or {}):
+            return NO_SOURCE, None
+        if truth in (None, "", "unknown"):
+            return NOT_HERE, None
+        if len(self.known) >= self.min_rooms and truth in self.known and self.rng.random() >= self.unable:
+            if self.rng.random() < self.accuracy:
+                return truth, "clip"
+            others = [r for r in self.known if r != truth]
+            self.wrong += 1
+            return self.rng.choice(others), "clip"
+        if not escalate:
+            return UNABLE, None
+        self.cloud_sent = True
+        if truth not in self.known:
+            self.known.append(truth)
+        return truth, "cloud"
+
+
+def run(house: str, start=None, label_max_calls=None, mode="rooms", tiers=False,
+        unable_scope="space", max_unable=None) -> dict:
     grid = build_world(house)
     if start is not None:
         (cx, cy), theta, _room = start
@@ -96,7 +142,12 @@ def run(house: str, start=None, label_max_calls=None, mode="rooms") -> dict:
     runner = MissionRunner(robot, job="survey", policy="explore", navigator=FakeNav(robot),
                            world=world, mission_time_limit_s=TIME_LIMIT_S,
                            room_label_max_calls=label_max_calls, room_label_mode=mode,
+                           room_label_fn=StandInTiers((house, start[2] if start else 0)) if tiers else None,
                            clock=lambda: grid.sim_time, idle=robot.pass_time)
+    if runner.room_labeller is not None:
+        runner.room_labeller.unable_scope = unable_scope
+        if max_unable is not None:
+            runner.room_labeller.local_max_unable = max_unable
     row = {"house": house, "start": start[2] if start else None}
     t0 = grid.sim_time
     try:
@@ -111,6 +162,7 @@ def run(house: str, start=None, label_max_calls=None, mode="rooms") -> dict:
                    capped=ticks >= TICK_CAP, goals=(s.get("explore") or {}).get("goals_sent"),
                    coverage=coverage(build_world(house), m),
                    label_calls=s["survey"]["label_calls"],
+                   asks=s["survey"].get("asks", 0), unable_asks=s["survey"].get("unable_asks", 0),
                    **score_labels(build_world(house), layer, m["width"]))
     except Exception as e:  # noqa: BLE001 -- the sweep counts these
         row.update(outcome="exception", error=f"{type(e).__name__}: {e}")
@@ -118,17 +170,27 @@ def run(house: str, start=None, label_max_calls=None, mode="rooms") -> dict:
 
 
 def main(argv):
-    label_mode = "rooms"
-    if argv and argv[0].startswith("--mode="):
-        label_mode, argv = argv[0].split("=", 1)[1], argv[1:]
+    label_mode, tiers, scope, max_unable = "rooms", False, "space", None
+    while argv and argv[0].startswith("--"):
+        if argv[0].startswith("--mode="):
+            label_mode = argv[0].split("=", 1)[1]
+        elif argv[0] == "--tiers":
+            tiers = True
+        elif argv[0].startswith("--max-unable="):
+            max_unable = int(argv[0].split("=", 1)[1])   # a reported variant (the default is 2)
+        elif argv[0] == "--unable-any":
+            scope = "any"          # a reported variant: unable asks counted anywhere, not per space
+        else:
+            sys.exit(__doc__)
+        argv = argv[1:]
     mode = argv[0] if argv else "houses"
     t = time.time()
     if mode == "houses":
-        rows = [run(h, st, mode=label_mode) for h in HOUSES for st in starts(h)]
+        rows = [run(h, st, mode=label_mode, tiers=tiers, unable_scope=scope, max_unable=max_unable) for h in HOUSES for st in starts(h)]
     else:
         from sim.maps.procthor import usable
         a, b = (int(argv[1]), int(argv[2])) if len(argv) > 2 else (200, 300)
-        rows = [run(f"procthor:val:{i}", mode=label_mode) for i in usable()[a:b]]
+        rows = [run(f"procthor:val:{i}", mode=label_mode, tiers=tiers, unable_scope=scope, max_unable=max_unable) for i in usable()[a:b]]
     for r in rows:
         print(json.dumps(r), flush=True)
     ex = sum(r["outcome"] == EXHAUSTED for r in rows)

@@ -42,7 +42,10 @@ proportion to the change (`BRAKE_ALLOW_M_PER_M_S`, at most
 `BRAKE_ALLOW_MAX_M`), and only for `BRAKE_TRAVEL_M` driven since: a
 slowdown or a resume that keeps driving gets it for a few centimetres. An
 end with no speed change of `BRAKE_MIN_CHANGE_M_S` or more in the window,
-as at a real edge met at a steady speed, trips exactly as before.
+as at a real edge met at a steady speed, trips exactly as before. A
+command that speeds back up toward the dipped end (a resume after a stop)
+is judged without the allowance (`confirm()`, asked by
+`SafetyController.vet_wheel_velocity()` after every clamp; 3.276.C).
 
 **Unusable** (M3). A body with no IMU: the guard is off and says `no_imu`.
 An IMU that has reported and stops: straight moves are refused
@@ -152,6 +155,7 @@ class TiltGuard:
         self._driven_m = 0.0
         self.front_allow = 0.0
         self.rear_allow = 0.0
+        self._last_att: Optional[tuple] = None   # (pitch, roll) of the last usable read
 
     # -- reading ---------------------------------------------------------
 
@@ -242,6 +246,7 @@ class TiltGuard:
                 return self.state
             self._last_usable_at = now
             pitch, roll = float(att["pitch_deg"]), float(att["roll_deg"])
+            self._last_att = (pitch, roll)
             if self.state == OFF:
                 self.state = WATCHING
             if self.base_pitch is None:
@@ -263,6 +268,39 @@ class TiltGuard:
                 if front or rear:
                     self._trip("front" if front else "rear", pitch, roll, now)
             return self.state
+
+    def confirm(self, v_m_s: float) -> Optional[str]:
+        """3.276.C: the final vetted forward speed of a wheel command (after
+        every clamp), judged against the applied one this guard last read.
+        A command that speeds the robot up toward the end that dipped -- a
+        resume after a stop, a clamp let go -- is a new move into whatever
+        is there, so that end is judged WITHOUT its braking allowance. A
+        command that holds or lowers the speed (a clamp still holding, a
+        slowdown) keeps it. Returns the refusal on a trip, else None."""
+        wheels = self._wheels()                 # the applied command now, fresh
+        if wheels is None or self.unusable():
+            return None                         # no allowance / limit()'s tilt_unusable
+        applied = (wheels[0] + wheels[1]) / 2.0 * wheels[4]
+        with self._lock:
+            if self.state != WATCHING or self._last_att is None:
+                return None
+            end = None
+            # Toward the dipped end only: a reverse slowing is not a resume
+            # toward the front (review).
+            if (v_m_s > 0 and v_m_s > applied + BRAKE_BACK_TOL_M_S and self.front_allow > 0
+                    and self.front_drop >= self.trip_drop_m):
+                end = "front"
+            elif (v_m_s < 0 and v_m_s < applied - BRAKE_BACK_TOL_M_S and self.rear_allow > 0
+                    and self.rear_drop >= self.trip_drop_m):
+                end = "rear"
+            if end is None:
+                return None
+            withdrawn = self.front_allow if end == "front" else self.rear_allow
+            self.front_allow = self.rear_allow = 0.0        # judged without it
+            self._trip(end, self._last_att[0], self._last_att[1], self._clock())
+            self.last_trip["resume"] = True
+            self.last_trip["allow_withdrawn_cm"] = round(100 * withdrawn, 2)
+            return f"tilt: backing away ({self._why()}, on a resume)"
 
     def _trip(self, end: str, pitch: float, roll: float, now: float) -> None:
         self.trips += 1

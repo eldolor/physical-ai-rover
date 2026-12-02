@@ -80,6 +80,10 @@ NOT_HERE = object()
 # BUSY -- the source is still answering an earlier ask (a paid call it gave
 # up waiting for): nothing sent, nothing counted, the back-off untouched.
 BUSY = object()
+# 3.70.S6: a tiered source's answer when no tier could name the room and the
+# cloud is not yet due: the ask is free (no paid call), its place is kept as
+# `unclear`, and the next ask point tries again from another viewpoint.
+UNABLE = object()
 
 
 class SourceRefused(RuntimeError):
@@ -380,6 +384,130 @@ SNAP_M = 0.3
 REACH_M = 2 * DOOR_M
 
 
+
+# ---------------------------------------------------------------------------
+# 3.70.S6 (S2 amendment 2): who answers an ask. Few-shot CLIP, then the
+# local VLM, then -- only after `ROOM_LOCAL_MAX_UNABLE` asks in a row in the
+# same space came back unable -- the cloud. Pure: the embedding, the local
+# model and the cloud are injected, so the chain is tested and swept without
+# any of them. Not wired to a mission yet (S6J measures it on the board).
+# ---------------------------------------------------------------------------
+
+# Proposed 2026-12-02 (section file, "S6: values set before measuring").
+ROOM_CLIP_ACCEPT = 0.50        # the fit grid's floor: the margin does the work (section file)
+ROOM_CLIP_MARGIN = 0.01
+ROOM_CLIP_MIN_ROOMS = 2        # one known room cannot beat a runner-up
+ROOM_LOCAL_ACCEPT = 0.8
+ROOM_LOCAL_MAX_UNABLE = 2
+ROOM_CLIP_EXAMPLES = 20
+
+
+class FewShotRooms:
+    """Tier 1: example embeddings per room; a frame goes to the room whose
+    examples' centroid it is nearest (cosine), if the score clears `accept`
+    and beats the runner-up by `margin`. No answer with fewer than
+    `min_rooms` rooms known, or on an empty store. At most `max_examples`
+    per room, the oldest dropped first. Vectors are L2-normalised here."""
+
+    def __init__(self, accept: float = ROOM_CLIP_ACCEPT, margin: float = ROOM_CLIP_MARGIN,
+                 max_examples: int = ROOM_CLIP_EXAMPLES, min_rooms: int = ROOM_CLIP_MIN_ROOMS):
+        self.accept, self.margin = accept, margin
+        self.max_examples, self.min_rooms = max(1, int(max_examples)), max(1, int(min_rooms))
+        self.examples: dict = {}
+
+    @staticmethod
+    def _unit(v) -> np.ndarray:
+        v = np.asarray(v, dtype=float).ravel()
+        n = float(np.linalg.norm(v))
+        return v / n if n > 0 else v
+
+    def add(self, room: str, vec) -> None:
+        room = clean_room_name(room)
+        if not room or room == UNCLEAR:
+            return
+        book = self.examples.setdefault(room, [])
+        book.append(self._unit(vec))
+        del book[:-self.max_examples]
+
+    def scores(self, vec) -> dict:
+        v = self._unit(vec)
+        out = {}
+        for room, book in self.examples.items():
+            c = np.mean(book, axis=0)
+            n = float(np.linalg.norm(c))
+            out[room] = float(c @ v / n) if n > 0 else 0.0
+        return out
+
+    def answer(self, vec) -> Optional[str]:
+        if len(self.examples) < self.min_rooms:
+            return None
+        ranked = sorted(self.scores(vec).items(), key=lambda kv: -kv[1])
+        best = ranked[0]
+        runner = ranked[1][1] if len(ranked) > 1 else 0.0   # `min_rooms` 1: a lone room
+        if best[1] >= self.accept and best[1] - runner >= self.margin:
+            return best[0]
+        return None
+
+
+class TieredRoomSource:
+    """The label source of a tiered survey. `ask(frame, escalate)` returns
+    `(name, tier)` with tier one of "clip", "local", "cloud", or `(UNABLE,
+    None)`; `escalate` is the labeller's: enough unable asks in a row here.
+
+    * `embed(frame)` -> a vector, or None (no pixels: tier 1 unable).
+    * `local(frame)` -> `(name, probability)`, or None (down, unparsed, late).
+    * `cloud(frame)` -> a name (any value `RoomLabeller` takes), only called
+      on `escalate`.
+
+    Every answer from the cloud, and a local answer at `local_accept` or
+    above, becomes an example of that room (amendment 2, point 5). A CLIP
+    answer does not: a tier does not teach itself. `cloud_sent` is True
+    while a cloud call is in flight or failed, so the caller counts it."""
+
+    tiered = True
+
+    def __init__(self, embed: Callable, cloud: Callable, local: Optional[Callable] = None,
+                 store: Optional[FewShotRooms] = None,
+                 local_accept: float = ROOM_LOCAL_ACCEPT):
+        self.embed, self.local_fn, self.cloud_fn = embed, local, cloud
+        self.store = store if store is not None else FewShotRooms()
+        self.local_accept = local_accept
+        self.cloud_sent = False
+        self.tally = Counter()
+
+    def ask(self, frame: dict, escalate: bool = False):
+        self.cloud_sent = False
+        vec = self.embed(frame)
+        if vec is not None:
+            name = self.store.answer(vec)
+            if name is not None:
+                self.tally["clip"] += 1
+                return name, "clip"
+        if self.local_fn is not None:
+            got = self.local_fn(frame)
+            if got is not None:
+                name, prob = got
+                name = clean_room_name(name)
+                if name and name != UNCLEAR and prob >= self.local_accept:
+                    if vec is not None:
+                        self.store.add(name, vec)
+                    self.tally["local"] += 1
+                    return name, "local"
+        if not escalate:
+            self.tally["unable"] += 1
+            return UNABLE, None
+        self.cloud_sent = True
+        name = self.cloud_fn(frame)
+        if name is NO_SOURCE or name is BUSY or name is NOT_HERE:
+            self.cloud_sent = False
+            return name, "cloud"
+        self.tally["cloud"] += 1
+        clean = clean_room_name(name)
+        if vec is not None and clean and clean != UNCLEAR:
+            self.store.add(clean, vec)
+        return name, "cloud"
+
+
 class _Cut:
     """One cut of the map, with the grid it was made on, so a later (grown,
     shifted) map's positions are looked up in it by metres, not by index."""
@@ -427,6 +555,10 @@ class RoomLabeller:
                  names=None):
         if mode not in MODES:
             raise ValueError(f"Unknown room-label mode {mode!r}. Known: {', '.join(MODES)}")
+        if getattr(label_fn, "tiered", False) and mode != "spacing":
+            # An `unclear` seed holds its room in `rooms` mode, so an unable
+            # ask would never be tried again and the cloud never be due.
+            raise ValueError("A tiered label source needs mode 'spacing'")
         self.label_fn = label_fn
         self.max_calls = max_calls or None
         self.mode = mode
@@ -441,6 +573,12 @@ class RoomLabeller:
         self.no_source = False         # NO_SOURCE seen: no more asks, no frames
         self.source_error: Optional[str] = None   # why a SourceRefused stopped it
         self.skipped_for_time = 0      # asks due but skipped: `fits()` said no
+        self.asks = 0                  # tiered: asks made, answered locally or not
+        self.unable_asks = 0           # tiered: asks no tier answered (free)
+        self.local_max_unable = ROOM_LOCAL_MAX_UNABLE
+        self.unable_scope = "space"    # tiered: "space" (amendment 2) or "any" (a reported variant)
+        self._unable_run = 0           # consecutive unable asks (in one space)
+        self._unable_at: Optional[tuple] = None   # (x, y) of the last unable ask
         self._cut: Optional[_Cut] = None
         self._geo = None               # spacing: (cut, seeds counted, distances)
         self._retry_at: Optional[float] = None
@@ -545,6 +683,9 @@ class RoomLabeller:
         if not fits():
             self.skipped_for_time += 1
             return None
+        tiered = getattr(self.label_fn, "tiered", False)
+        if tiered:
+            return self._observe_tiered(m, x, y, frame)
         self.calls += 1                # counted when SENT: a failed paid call may be billed
         try:
             name = self.label_fn(frame)
@@ -568,6 +709,56 @@ class RoomLabeller:
             return None
         self._failures, self._retry_at = 0, None
         name = clean_room_name(name)
+        self.seeds.append([round(x, 3), round(y, 3), name])
+        if self.max_calls and self.calls >= self.max_calls:
+            self.capped = True
+        return name
+
+    def _observe_tiered(self, m: dict, x: float, y: float, frame: dict) -> Optional[str]:
+        """3.70.S6: the ask goes through `label_fn.ask(frame, escalate)`. The
+        cloud is due after `local_max_unable` asks in a row, in the same room
+        of the cut, that no local tier answered; an unable ask costs nothing,
+        keeps its place as `unclear` and is tried again at the next ask
+        point. `calls` counts only the paid ones (a failed one too: sent)."""
+        # "The same space": the last unable ask and this one lie in one room
+        # of the CURRENT cut (a cut numbers its rooms afresh, so the room is
+        # looked up by position, never remembered by id).
+        cut = self._segments(m)
+        run = 0
+        if self._unable_at is not None:
+            here = cut.room(x, y)
+            if self.unable_scope == "any" or (here >= 0 and here == cut.room(*self._unable_at)):
+                run = self._unable_run
+        src = self.label_fn
+        self.asks += 1
+        try:
+            name, _tier = src.ask(frame, run >= self.local_max_unable)
+        except SourceRefused as e:
+            self.calls += 1 if src.cloud_sent else 0
+            self.no_source = True
+            self.source_error = str(e)[:200]
+            return None
+        except Exception:
+            self.calls += 1 if src.cloud_sent else 0
+            self._back_off()
+            raise
+        if name is NO_SOURCE:
+            self.no_source = True
+            return None
+        if name is BUSY:
+            return None
+        if name is NOT_HERE:
+            self._back_off()
+            return None
+        self._failures, self._retry_at = 0, None
+        if name is UNABLE:
+            self.unable_asks += 1
+            self._unable_run, self._unable_at = run + 1, (x, y)
+            name = UNCLEAR
+        else:
+            self.calls += 1 if src.cloud_sent else 0
+            self._unable_run, self._unable_at = 0, None
+            name = clean_room_name(name)
         self.seeds.append([round(x, 3), round(y, 3), name])
         if self.max_calls and self.calls >= self.max_calls:
             self.capped = True
@@ -669,6 +860,7 @@ class RoomLabeller:
                 "no_source": self.no_source,
                 "source_error": self.source_error,
                 "skipped_for_time": self.skipped_for_time,
+                "asks": self.asks, "unable_asks": self.unable_asks,
                 "rooms_named": sorted({n for _x, _y, n in self.seeds if n != UNCLEAR}),
                 "person_named": sorted({r["name"] for r in self._person_rooms() if r.get("name")}),
                 "seeds": [list(s) for s in self.seeds]}

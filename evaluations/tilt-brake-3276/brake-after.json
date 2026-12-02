@@ -443,7 +443,7 @@
    },
    "nominal v0.3 stop0.1 d2.0": {
     "runs": 56,
-    "falls": 26,
+    "falls": 23,
     "trips": 48
    },
    "com_back v0.2 slow0.05 d0.5": {
@@ -669,7 +669,7 @@
    "stiff v0.3 stop0.05 d0.5": {
     "runs": 56,
     "falls": 44,
-    "trips": 40
+    "trips": 44
    },
    "stiff v0.3 stop0.05 d2.0": {
     "runs": 56,
@@ -679,11 +679,11 @@
    "stiff v0.3 stop0.1 d0.5": {
     "runs": 56,
     "falls": 56,
-    "trips": 40
+    "trips": 44
    },
    "stiff v0.3 stop0.1 d2.0": {
     "runs": 56,
-    "falls": 41,
+    "falls": 37,
     "trips": 48
    }
   },
@@ -697,7 +697,7 @@
   },
   "C4_total": {
    "runs": 3584,
-   "falls": 1474
+   "falls": 1467
   }
  },
  "flat": [
@@ -24851,7 +24851,7 @@
    "angle": 0,
    "seed": 0,
    "decel": 2.0,
-   "fell": true,
+   "fell": false,
    "tripped": true,
    "allow_cm": 0.0
   },
@@ -24881,7 +24881,7 @@
    "angle": 0,
    "seed": 1,
    "decel": 2.0,
-   "fell": true,
+   "fell": false,
    "tripped": true,
    "allow_cm": 0.0
   },
@@ -24941,7 +24941,7 @@
    "angle": 0,
    "seed": 3,
    "decel": 2.0,
-   "fell": true,
+   "fell": false,
    "tripped": true,
    "allow_cm": 0.0
   },
@@ -63357,8 +63357,8 @@
    "seed": 0,
    "decel": 0.5,
    "fell": true,
-   "tripped": false,
-   "allow_cm": null
+   "tripped": true,
+   "allow_cm": 0.0
   },
   {
    "body": "stiff",
@@ -63387,8 +63387,8 @@
    "seed": 1,
    "decel": 0.5,
    "fell": true,
-   "tripped": false,
-   "allow_cm": null
+   "tripped": true,
+   "allow_cm": 0.0
   },
   {
    "body": "stiff",
@@ -63417,8 +63417,8 @@
    "seed": 2,
    "decel": 0.5,
    "fell": true,
-   "tripped": false,
-   "allow_cm": null
+   "tripped": true,
+   "allow_cm": 0.0
   },
   {
    "body": "stiff",
@@ -63447,8 +63447,8 @@
    "seed": 3,
    "decel": 0.5,
    "fell": true,
-   "tripped": false,
-   "allow_cm": null
+   "tripped": true,
+   "allow_cm": 0.0
   },
   {
    "body": "stiff",
@@ -65037,8 +65037,8 @@
    "seed": 0,
    "decel": 0.5,
    "fell": true,
-   "tripped": false,
-   "allow_cm": null
+   "tripped": true,
+   "allow_cm": 0.0
   },
   {
    "body": "stiff",
@@ -65067,8 +65067,8 @@
    "seed": 1,
    "decel": 0.5,
    "fell": true,
-   "tripped": false,
-   "allow_cm": null
+   "tripped": true,
+   "allow_cm": 0.0
   },
   {
    "body": "stiff",
@@ -65097,8 +65097,8 @@
    "seed": 2,
    "decel": 0.5,
    "fell": true,
-   "tripped": false,
-   "allow_cm": null
+   "tripped": true,
+   "allow_cm": 0.0
   },
   {
    "body": "stiff",
@@ -65127,8 +65127,8 @@
    "seed": 3,
    "decel": 0.5,
    "fell": true,
-   "tripped": false,
-   "allow_cm": null
+   "tripped": true,
+   "allow_cm": 0.0
   },
   {
    "body": "stiff",
@@ -65171,7 +65171,7 @@
    "angle": 0,
    "seed": 0,
    "decel": 2.0,
-   "fell": true,
+   "fell": false,
    "tripped": true,
    "allow_cm": 0.0
   },
@@ -65201,7 +65201,7 @@
    "angle": 0,
    "seed": 1,
    "decel": 2.0,
-   "fell": true,
+   "fell": false,
    "tripped": true,
    "allow_cm": 0.0
   },
@@ -65231,7 +65231,7 @@
    "angle": 0,
    "seed": 2,
    "decel": 2.0,
-   "fell": true,
+   "fell": false,
    "tripped": true,
    "allow_cm": 0.0
   },
@@ -65261,7 +65261,7 @@
    "angle": 0,
    "seed": 3,
    "decel": 2.0,
-   "fell": true,
+   "fell": false,
    "tripped": true,
    "allow_cm": 0.0
   },

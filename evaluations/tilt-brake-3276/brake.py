@@ -48,6 +48,8 @@ from sim.mock_robot import WHEEL_RADIUS_M, MockRobot  # noqa: E402
 from tests import tilt_sweep as ts  # noqa: E402
 
 BEFORE = False
+# 3.276.C: `TiltGuard.confirm()` exists from 3.276.C; earlier runs had none.
+CONFIRM = hasattr(TiltGuard, "confirm")
 
 
 def _init(before):
@@ -98,6 +100,11 @@ def flat(args):
             else:
                 guard.update(1 if fwd > 0 else (-1 if fwd < 0 else 0))
                 guard.limit(fwd, (rr - rl) / robot.get_wheel_state()["track_width_m"])
+                applied = (left + right) / 2.0
+                if applied != 0 and CONFIRM:
+                    # 3.276.C: the vet's final speed (here what is applied:
+                    # the clamp's result) judged as `vet_wheel_velocity()` does.
+                    guard.confirm(applied)
             peak_f, peak_r = max(peak_f, guard.front_drop), max(peak_r, guard.rear_drop)
             if guard.trips and trip is None:
                 trip = dict(guard.last_trip, t=round(t, 2))

@@ -1,0 +1,2360 @@
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+WARNING:huggingface_hub.utils._http:Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+/home/picar/bench-1202/.venv/lib/python3.10/site-packages/open_clip/factory.py:450: UserWarning: QuickGELU mismatch between final model config (quick_gelu=False) and pretrained tag 'openai' (quick_gelu=True).
+  warnings.warn(
+
+corpus: 21 walk(s), 2261 labelled frames, 535 visible   (recordings)
+config: crops:yoloe [watch keys,wallet,phone,glasses,remote], crop path low_confidence, metric probability
+reference: labels.json (adjudicated) -- never walk.jsonl
+
+  a-white-phone-charger-ca-20260921-203250  target 'a white phone charger cable'  84 frames, 41 visible
+    watch list here: keys, wallet, glasses, remote
+    vocabulary: COCO word -- none --   crop source low_confidence
+      frame-0000.jpg    absent      -                 0.68  45677ms
+      frame-0001.jpg    absent      -                    -     83ms
+      frame-0002.jpg    absent      -                 0.77    228ms
+      frame-0003.jpg    absent      -                    -     70ms
+      frame-0004.jpg    absent      -                    -     57ms
+      frame-0005.jpg    absent      -                    -     63ms
+      frame-0006.jpg    absent      -                 0.01    120ms
+      frame-0007.jpg    absent      -                 0.26    116ms
+      frame-0008.jpg    absent      -                    -     62ms
+    * frame-0009.jpg    detected    a white phone ch  0.97    208ms
+    * frame-0010.jpg    absent      -                 0.52    117ms
+    * frame-0011.jpg    absent      -                    -     63ms
+    * frame-0012.jpg    detected    a white phone ch  0.99    154ms
+      frame-0013.jpg    absent      -                    -     64ms
+    * frame-0014.jpg    detected    a white phone ch  0.94    164ms
+    * frame-0015.jpg    absent      -                 0.46    106ms
+    * frame-0016.jpg    detected    a white phone ch  0.90    150ms
+    * frame-0017.jpg    detected    a white phone ch  0.84    150ms
+    * frame-0018.jpg    absent      -                    -     60ms
+    * frame-0019.jpg    absent      -                    -     59ms
+    * frame-0020.jpg    absent      -                 0.59    108ms
+    * frame-0021.jpg    detected    a white phone ch  0.93    107ms
+    * frame-0022.jpg    detected    a white phone ch  1.00    149ms
+    * frame-0023.jpg    absent      -                 0.65    104ms
+    * frame-0024.jpg    detected    a white phone ch  0.90    105ms
+    * frame-0025.jpg    detected    a white phone ch  0.89    108ms
+    * frame-0026.jpg    detected    a white phone ch  0.96    105ms
+    * frame-0027.jpg    detected    a white phone ch  0.89    106ms
+    * frame-0028.jpg    detected    a white phone ch  1.00    148ms
+    * frame-0029.jpg    detected    a white phone ch  0.90    108ms
+    * frame-0030.jpg    detected    a white phone ch  1.00    106ms
+    * frame-0031.jpg    detected    a white phone ch  1.00    150ms
+    * frame-0032.jpg    detected    a white phone ch  1.00    150ms
+    * frame-0033.jpg    detected    a white phone ch  1.00    153ms
+    * frame-0034.jpg    detected    a white phone ch  1.00    108ms
+    * frame-0035.jpg    detected    a white phone ch  1.00    110ms
+    * frame-0036.jpg    detected    a white phone ch  1.00    153ms
+    * frame-0037.jpg    detected    a white phone ch  1.00    107ms
+    * frame-0038.jpg    detected    a white phone ch  1.00    112ms
+    * frame-0039.jpg    absent      -                    -    106ms
+    * frame-0040.jpg    absent      -                    -    107ms
+    * frame-0041.jpg    absent      -                    -    108ms
+    * frame-0042.jpg    absent      -                    -    110ms
+    * frame-0043.jpg    absent      -                    -     60ms
+    * frame-0044.jpg    absent      -                    -     60ms
+    * frame-0045.jpg    absent      -                    -     59ms
+    * frame-0046.jpg    detected    a white phone ch  0.99    155ms
+    * frame-0047.jpg    detected    a white phone ch  0.87    195ms
+    * frame-0048.jpg    absent      -                 0.06    240ms
+    * frame-0049.jpg    absent      -                 0.62    191ms
+    * frame-0050.jpg    absent      -                 0.25    106ms
+      frame-0051.jpg    absent      -                 0.39    108ms
+      frame-0052.jpg    absent      -                 0.09    105ms
+      frame-0053.jpg    absent      -                 0.22    108ms
+      frame-0054.jpg    absent      -                 0.29    109ms
+      frame-0055.jpg    absent      -                 0.29    111ms
+      frame-0056.jpg    absent      -                    -     59ms
+      frame-0057.jpg    absent      -                 0.06    114ms
+      frame-0058.jpg    absent      -                    -     59ms
+      frame-0059.jpg    absent      -                    -     58ms
+      frame-0060.jpg    absent      -                    -     59ms
+      frame-0061.jpg    absent      -                    -     58ms
+      frame-0062.jpg    absent      -                    -     58ms
+      frame-0063.jpg    absent      -                    -     57ms
+      frame-0064.jpg    absent      -                    -     57ms
+      frame-0065.jpg    absent      -                    -     57ms
+      frame-0066.jpg    absent      -                    -     57ms
+      frame-0067.jpg    absent      -                    -     57ms
+      frame-0068.jpg    absent      -                    -     58ms
+      frame-0069.jpg    absent      -                    -     57ms
+      frame-0070.jpg    absent      -                    -     58ms
+      frame-0071.jpg    absent      -                    -     58ms
+      frame-0072.jpg    absent      -                    -     58ms
+      frame-0073.jpg    absent      -                    -     57ms
+      frame-0074.jpg    absent      -                    -     57ms
+      frame-0075.jpg    absent      -                    -     59ms
+      frame-0076.jpg    absent      -                    -     58ms
+      frame-0077.jpg    absent      -                    -     58ms
+      frame-0078.jpg    absent      -                    -     58ms
+      frame-0079.jpg    absent      -                    -     58ms
+      frame-0080.jpg    absent      -                    -     58ms
+      frame-0081.jpg    absent      -                    -     59ms
+      frame-0082.jpg    absent      -                    -     59ms
+      frame-0083.jpg    absent      -                    -     59ms
+  a-white-phone-charger-ca-20260921-203355  target 'a white phone charger cable'  92 frames, 77 visible
+    watch list here: keys, wallet, glasses, remote
+    vocabulary: COCO word -- none --   crop source low_confidence
+    * frame-0000.jpg    absent      -                    -    431ms
+    * frame-0001.jpg    absent      -                    -     75ms
+    * frame-0002.jpg    detected    a white phone ch  1.00    178ms
+    * frame-0003.jpg    detected    a white phone ch  1.00    118ms
+    * frame-0004.jpg    absent      -                    -     63ms
+    * frame-0005.jpg    detected    a white phone ch  0.99    114ms
+    * frame-0006.jpg    detected    a white phone ch  0.92    108ms
+    * frame-0007.jpg    detected    a white phone ch  1.00    117ms
+    * frame-0008.jpg    detected    a white phone ch  0.99    110ms
+    * frame-0009.jpg    absent      -                    -     59ms
+    * frame-0010.jpg    detected    a white phone ch  0.98    115ms
+    * frame-0011.jpg    detected    a white phone ch  0.97    116ms
+    * frame-0012.jpg    absent      -                    -     63ms
+    * frame-0013.jpg    absent      -                    -     60ms
+    * frame-0014.jpg    detected    a white phone ch  1.00    108ms
+    * frame-0015.jpg    detected    a white phone ch  1.00    106ms
+    * frame-0016.jpg    detected    a white phone ch  1.00    108ms
+    * frame-0017.jpg    detected    a white phone ch  1.00    106ms
+    * frame-0018.jpg    detected    a white phone ch  0.98    108ms
+    * frame-0019.jpg    detected    a white phone ch  1.00    107ms
+    * frame-0020.jpg    detected    a white phone ch  1.00    107ms
+    * frame-0021.jpg    detected    a white phone ch  1.00    109ms
+    * frame-0022.jpg    absent      -                    -     61ms
+    * frame-0023.jpg    detected    a white phone ch  0.99    108ms
+    * frame-0024.jpg    detected    a white phone ch  1.00    108ms
+    * frame-0025.jpg    detected    a white phone ch  1.00    111ms
+    * frame-0026.jpg    detected    a white phone ch  1.00    108ms
+    * frame-0027.jpg    detected    a white phone ch  1.00    108ms
+    * frame-0028.jpg    detected    a white phone ch  1.00    108ms
+    * frame-0029.jpg    detected    a white phone ch  1.00    108ms
+    * frame-0030.jpg    detected    a white phone ch  1.00    107ms
+    * frame-0031.jpg    detected    a white phone ch  1.00    108ms
+    * frame-0032.jpg    detected    a white phone ch  1.00    109ms
+    * frame-0033.jpg    detected    a white phone ch  1.00    154ms
+    * frame-0034.jpg    detected    a white phone ch  1.00    110ms
+    * frame-0035.jpg    detected    a white phone ch  1.00    156ms
+    * frame-0036.jpg    detected    a white phone ch  1.00    152ms
+    * frame-0037.jpg    detected    a white phone ch  1.00    236ms
+    * frame-0038.jpg    detected    a white phone ch  1.00    197ms
+    * frame-0039.jpg    detected    a white phone ch  1.00    152ms
+    * frame-0040.jpg    detected    a white phone ch  1.00    200ms
+    * frame-0041.jpg    detected    a white phone ch  1.00    161ms
+    * frame-0042.jpg    detected    a white phone ch  1.00    201ms
+    * frame-0043.jpg    detected    a white phone ch  1.00    286ms
+    * frame-0044.jpg    detected    a white phone ch  1.00    291ms
+    * frame-0045.jpg    detected    a white phone ch  1.00    161ms
+    * frame-0046.jpg    detected    a white phone ch  1.00    162ms
+    * frame-0047.jpg    detected    a white phone ch  1.00    206ms
+    * frame-0048.jpg    detected    a white phone ch  1.00    348ms
+    * frame-0049.jpg    detected    a white phone ch  1.00    162ms
+    * frame-0050.jpg    detected    a white phone ch  1.00    300ms
+    * frame-0051.jpg    absent      -                    -    113ms
+    * frame-0052.jpg    detected    a white phone ch  0.97    115ms
+    * frame-0053.jpg    detected    a white phone ch  1.00    113ms
+    * frame-0054.jpg    detected    a white phone ch  0.95    111ms
+    * frame-0055.jpg    absent      -                    -     62ms
+    * frame-0056.jpg    absent      -                    -     62ms
+    * frame-0057.jpg    absent      -                    -     61ms
+    * frame-0058.jpg    detected    a white phone ch  1.00    161ms
+    * frame-0059.jpg    detected    a white phone ch  1.00    118ms
+    * frame-0060.jpg    detected    a white phone ch  1.00    162ms
+    * frame-0061.jpg    detected    a white phone ch  1.00    116ms
+    * frame-0062.jpg    detected    a white phone ch  0.98    114ms
+    * frame-0063.jpg    absent      -                    -     60ms
+    * frame-0064.jpg    absent      -                 0.18    107ms
+    * frame-0065.jpg    absent      -                    -     59ms
+    * frame-0066.jpg    detected    a white phone ch  0.90    153ms
+    * frame-0067.jpg    detected    a white phone ch  0.96    240ms
+    * frame-0068.jpg    detected    a white phone ch  0.81    244ms
+    * frame-0069.jpg    detected    a white phone ch  0.93    111ms
+    * frame-0070.jpg    detected    a white phone ch  0.99    110ms
+      frame-0071.jpg    absent      -                 0.11    106ms
+      frame-0072.jpg    absent      -                    -     61ms
+      frame-0073.jpg    absent      -                    -     61ms
+      frame-0074.jpg    absent      -                    -     58ms
+      frame-0075.jpg    absent      -                    -     60ms
+      frame-0076.jpg    absent      -                    -     60ms
+      frame-0077.jpg    absent      -                    -     60ms
+      frame-0078.jpg    absent      -                    -     61ms
+      frame-0079.jpg    absent      -                    -     61ms
+      frame-0080.jpg    absent      -                 0.06    108ms
+      frame-0081.jpg    absent      -                 0.24    110ms
+      frame-0082.jpg    absent      -                 0.36    109ms
+      frame-0083.jpg    absent      -                 0.76    157ms
+    * frame-0084.jpg    detected    a white phone ch  0.90    112ms
+    * frame-0085.jpg    detected    a white phone ch  0.90    110ms
+    * frame-0086.jpg    absent      -                    -     63ms
+    * frame-0087.jpg    absent      -                    -     62ms
+      frame-0088.jpg    absent      -                 0.13    111ms
+    * frame-0089.jpg    absent      -                 0.10    112ms
+      frame-0090.jpg    absent      -                 0.17    111ms
+    * frame-0091.jpg    absent      -                    -     62ms
+  blue-bottle-20260907-142454  target 'blue bottle'  33 frames, 18 visible
+    vocabulary: COCO word bottle   crop source low_confidence
+      frame-0000.jpg    absent      -                    -   7570ms
+      frame-0001.jpg    absent      -                    -     80ms
+      frame-0002.jpg    absent      -                    -     55ms
+      frame-0003.jpg    absent      -                    -    250ms
+    * frame-0004.jpg    detected    blue bottle       0.87  16112ms
+      frame-0005.jpg    absent      -                    -     85ms
+      frame-0006.jpg    absent      -                    -     73ms
+      frame-0007.jpg    absent      -                    -     71ms
+      frame-0008.jpg    absent      -                    -     61ms
+      frame-0009.jpg    absent      -                    -     70ms
+      frame-0010.jpg    absent      -                    -     55ms
+      frame-0011.jpg    absent      -                    -     62ms
+    * frame-0012.jpg    detected    blue bottle       0.92     99ms
+    * frame-0013.jpg    detected    blue bottle       0.91    104ms
+      frame-0014.jpg    absent      -                    -     56ms
+      frame-0015.jpg    absent      -                    -    100ms
+      frame-0016.jpg    absent      -                    -     56ms
+      frame-0017.jpg    absent      -                    -     52ms
+    * frame-0018.jpg    detected    blue bottle       0.94     99ms
+    * frame-0019.jpg    detected    blue bottle       0.92     99ms
+    * frame-0020.jpg    detected    blue bottle       0.87     98ms
+    * frame-0021.jpg    detected    blue bottle       0.88    135ms
+    * frame-0022.jpg    detected    blue bottle       0.88     98ms
+    * frame-0023.jpg    detected    blue bottle       0.88     96ms
+    * frame-0024.jpg    detected    blue bottle       0.92     91ms
+    * frame-0025.jpg    detected    blue bottle       0.96     92ms
+    * frame-0026.jpg    detected    blue bottle       0.89     92ms
+    * frame-0027.jpg    detected    blue bottle       0.95     91ms
+    * frame-0028.jpg    detected    blue bottle       0.95     93ms
+    * frame-0029.jpg    detected    blue bottle       0.96     92ms
+    * frame-0030.jpg    detected    blue bottle       0.95     92ms
+    * frame-0031.jpg    detected    blue bottle       0.93     90ms
+    * frame-0032.jpg    detected    blue bottle       0.97     90ms
+  blue-bottle-20260907-185007  target 'blue bottle'  209 frames, 10 visible
+    vocabulary: COCO word bottle   crop source low_confidence
+      frame-0002.jpg    absent      -                    -    444ms
+      frame-0003.jpg    absent      -                    -    181ms
+      frame-0004.jpg    absent      -                    -    111ms
+      frame-0005.jpg    absent      -                    -     63ms
+      frame-0006.jpg    absent      -                    -     62ms
+      frame-0007.jpg    absent      -                    -     93ms
+      frame-0008.jpg    absent      -                    -     55ms
+      frame-0009.jpg    absent      -                    -    168ms
+      frame-0010.jpg    absent      -                    -     57ms
+      frame-0011.jpg    absent      -                    -     57ms
+      frame-0012.jpg    absent      -                    -     56ms
+      frame-0013.jpg    absent      -                    -     55ms
+      frame-0014.jpg    absent      -                    -     52ms
+      frame-0015.jpg    absent      -                    -     52ms
+      frame-0016.jpg    absent      -                    -     52ms
+      frame-0017.jpg    absent      -                    -     52ms
+      frame-0018.jpg    absent      -                    -     51ms
+      frame-0019.jpg    absent      -                    -     52ms
+      frame-0020.jpg    absent      -                    -     52ms
+      frame-0021.jpg    absent      -                    -     50ms
+      frame-0022.jpg    absent      -                    -     50ms
+      frame-0023.jpg    absent      -                    -     50ms
+      frame-0024.jpg    absent      -                    -     51ms
+      frame-0025.jpg    absent      -                    -     51ms
+      frame-0026.jpg    absent      -                    -     51ms
+      frame-0027.jpg    absent      -                    -     52ms
+      frame-0028.jpg    absent      -                    -     52ms
+      frame-0029.jpg    absent      -                    -     52ms
+      frame-0030.jpg    absent      -                    -     51ms
+      frame-0031.jpg    absent      -                    -     52ms
+      frame-0032.jpg    absent      -                    -     52ms
+      frame-0033.jpg    absent      -                    -     53ms
+      frame-0034.jpg    absent      -                    -     52ms
+      frame-0035.jpg    absent      -                    -     52ms
+      frame-0036.jpg    absent      -                    -     52ms
+      frame-0037.jpg    absent      -                    -     52ms
+      frame-0038.jpg    absent      -                    -     52ms
+      frame-0039.jpg    absent      -                    -     52ms
+      frame-0040.jpg    absent      -                    -     51ms
+      frame-0041.jpg    absent      -                    -     50ms
+      frame-0042.jpg    absent      -                    -     50ms
+      frame-0043.jpg    absent      -                    -     51ms
+      frame-0044.jpg    absent      -                 0.15     92ms
+      frame-0045.jpg    absent      -                    -     53ms
+      frame-0046.jpg    absent      -                    -     52ms
+      frame-0047.jpg    absent      -                    -     53ms
+      frame-0048.jpg    absent      -                    -     53ms
+      frame-0049.jpg    absent      -                    -     53ms
+      frame-0050.jpg    absent      -                    -     53ms
+      frame-0051.jpg    absent      -                    -     53ms
+      frame-0052.jpg    absent      -                    -     52ms
+      frame-0053.jpg    absent      -                    -     52ms
+      frame-0054.jpg    absent      -                    -     53ms
+      frame-0055.jpg    absent      -                    -     52ms
+      frame-0056.jpg    absent      -                    -     52ms
+      frame-0057.jpg    absent      -                    -     51ms
+      frame-0058.jpg    absent      -                    -     52ms
+      frame-0059.jpg    absent      -                    -     51ms
+      frame-0060.jpg    absent      -                    -     51ms
+      frame-0061.jpg    absent      -                    -     51ms
+      frame-0062.jpg    absent      -                    -     56ms
+      frame-0063.jpg    absent      -                    -     51ms
+      frame-0064.jpg    absent      -                    -     50ms
+      frame-0065.jpg    absent      -                    -     51ms
+      frame-0066.jpg    absent      -                    -     51ms
+      frame-0067.jpg    absent      -                    -     90ms
+      frame-0068.jpg    absent      -                    -     51ms
+      frame-0069.jpg    absent      -                    -     51ms
+      frame-0070.jpg    absent      -                 0.30     90ms
+      frame-0071.jpg    absent      -                    -     51ms
+      frame-0072.jpg    absent      -                    -     50ms
+      frame-0073.jpg    absent      -                 0.18     90ms
+      frame-0074.jpg    absent      -                 0.28     90ms
+      frame-0075.jpg    absent      -                    -     51ms
+      frame-0076.jpg    absent      -                 0.30     90ms
+      frame-0077.jpg    absent      -                    -     50ms
+      frame-0078.jpg    absent      -                    -     50ms
+      frame-0079.jpg    absent      -                    -     50ms
+      frame-0080.jpg    absent      -                    -     51ms
+      frame-0081.jpg    absent      -                    -     52ms
+      frame-0082.jpg    absent      -                    -     52ms
+      frame-0083.jpg    absent      -                    -     53ms
+      frame-0084.jpg    absent      -                    -     53ms
+      frame-0085.jpg    absent      -                 0.32     92ms
+      frame-0086.jpg    absent      -                    -     52ms
+      frame-0087.jpg    absent      -                    -     52ms
+      frame-0088.jpg    absent      -                    -     51ms
+      frame-0089.jpg    absent      -                    -     51ms
+      frame-0090.jpg    absent      -                    -     52ms
+      frame-0091.jpg    absent      -                    -     51ms
+      frame-0092.jpg    absent      -                    -     51ms
+      frame-0093.jpg    absent      -                    -     51ms
+      frame-0095.jpg    absent      -                    -     51ms
+      frame-0096.jpg    absent      -                    -     50ms
+      frame-0097.jpg    absent      -                    -     51ms
+      frame-0098.jpg    absent      -                 0.16     91ms
+      frame-0099.jpg    absent      -                    -     52ms
+      frame-0100.jpg    absent      -                    -     51ms
+      frame-0101.jpg    absent      -                    -     51ms
+      frame-0102.jpg    absent      -                 0.20     90ms
+      frame-0103.jpg    absent      -                 0.19    126ms
+      frame-0104.jpg    absent      -                 0.32     91ms
+      frame-0105.jpg    absent      -                    -     51ms
+      frame-0106.jpg    absent      -                    -     50ms
+      frame-0107.jpg    absent      -                    -     51ms
+      frame-0108.jpg    absent      -                    -     50ms
+      frame-0109.jpg    absent      -                    -     51ms
+      frame-0110.jpg    absent      -                    -     50ms
+      frame-0111.jpg    absent      -                    -     50ms
+      frame-0112.jpg    absent      -                    -     51ms
+      frame-0113.jpg    absent      -                 0.26     92ms
+      frame-0114.jpg    absent      -                    -     52ms
+      frame-0115.jpg    absent      -                    -     51ms
+      frame-0116.jpg    absent      -                    -     51ms
+      frame-0117.jpg    absent      -                    -     51ms
+      frame-0118.jpg    absent      -                    -     51ms
+      frame-0119.jpg    absent      -                    -     52ms
+      frame-0120.jpg    absent      -                    -     52ms
+      frame-0121.jpg    absent      -                    -     52ms
+      frame-0122.jpg    absent      -                    -     52ms
+      frame-0123.jpg    absent      -                    -     51ms
+      frame-0124.jpg    absent      -                 0.10     94ms
+      frame-0125.jpg    absent      -                    -     51ms
+      frame-0126.jpg    absent      -                    -     51ms
+      frame-0127.jpg    absent      -                    -     52ms
+      frame-0128.jpg    absent      -                    -     51ms
+      frame-0129.jpg    absent      -                    -     51ms
+      frame-0130.jpg    absent      -                    -     51ms
+      frame-0131.jpg    absent      -                    -     52ms
+      frame-0132.jpg    absent      -                    -     51ms
+      frame-0133.jpg    absent      -                    -     51ms
+      frame-0134.jpg    absent      -                    -     51ms
+      frame-0135.jpg    absent      -                    -     51ms
+      frame-0136.jpg    absent      -                    -     51ms
+      frame-0137.jpg    absent      -                 0.25     92ms
+      frame-0138.jpg    absent      -                    -     51ms
+      frame-0139.jpg    absent      -                    -     51ms
+      frame-0140.jpg    absent      -                 0.09     92ms
+      frame-0141.jpg    absent      -                 0.51     92ms
+      frame-0142.jpg    absent      -                    -     52ms
+      frame-0143.jpg    absent      -                 0.38     96ms
+      frame-0144.jpg    absent      -                    -     51ms
+      frame-0145.jpg    absent      -                    -     50ms
+      frame-0146.jpg    absent      -                 0.14     91ms
+      frame-0147.jpg    absent      -                    -     51ms
+      frame-0148.jpg    absent      -                    -     50ms
+      frame-0149.jpg    absent      -                    -     50ms
+      frame-0150.jpg    absent      -                 0.35    127ms
+      frame-0151.jpg    absent      -                    -     51ms
+      frame-0152.jpg    absent      -                    -     51ms
+      frame-0153.jpg    absent      -                    -     51ms
+      frame-0154.jpg    absent      -                    -     52ms
+      frame-0155.jpg    absent      -                    -     51ms
+      frame-0156.jpg    absent      -                    -     51ms
+      frame-0157.jpg    absent      -                    -     51ms
+      frame-0158.jpg    absent      -                 0.38    126ms
+      frame-0159.jpg    absent      -                 0.36     91ms
+      frame-0160.jpg    absent      -                    -     92ms
+      frame-0161.jpg    absent      -                    -     51ms
+      frame-0162.jpg    absent      -                 0.25     91ms
+      frame-0163.jpg    absent      -                 0.24     92ms
+      frame-0164.jpg    absent      -                    -     51ms
+      frame-0165.jpg    absent      -                    -     51ms
+      frame-0166.jpg    absent      -                    -     50ms
+      frame-0167.jpg    absent      -                    -     92ms
+      frame-0168.jpg    absent      -                 0.35     94ms
+      frame-0169.jpg    absent      -                    -     92ms
+      frame-0170.jpg    absent      -                    -     52ms
+      frame-0171.jpg    absent      -                    -     50ms
+      frame-0172.jpg    absent      -                 0.30     90ms
+      frame-0173.jpg    absent      -                 0.35     93ms
+      frame-0174.jpg    absent      -                 0.41     92ms
+      frame-0175.jpg    absent      -                 0.27     92ms
+      frame-0176.jpg    absent      -                    -     51ms
+      frame-0177.jpg    absent      -                 0.13     92ms
+      frame-0178.jpg    absent      -                 0.09     91ms
+      frame-0179.jpg    absent      -                    -     50ms
+      frame-0180.jpg    absent      -                    -     50ms
+      frame-0181.jpg    absent      -                 0.19     91ms
+      frame-0182.jpg    absent      -                    -     51ms
+      frame-0183.jpg    absent      -                 0.23     91ms
+      frame-0184.jpg    absent      -                    -     51ms
+      frame-0185.jpg    absent      -                    -     51ms
+      frame-0186.jpg    absent      -                    -     92ms
+      frame-0187.jpg    absent      -                    -     51ms
+      frame-0188.jpg    absent      -                    -     91ms
+      frame-0189.jpg    absent      -                    -     93ms
+      frame-0190.jpg    absent      -                    -     52ms
+      frame-0191.jpg    absent      -                    -     52ms
+      frame-0192.jpg    absent      -                 0.25     90ms
+      frame-0193.jpg    absent      -                    -     91ms
+      frame-0194.jpg    absent      -                    -    128ms
+      frame-0195.jpg    absent      -                    -    165ms
+      frame-0196.jpg    absent      -                    -     52ms
+      frame-0197.jpg    absent      -                    -     93ms
+      frame-0198.jpg    absent      -                    -     92ms
+      frame-0199.jpg    absent      -                    -     94ms
+      frame-0200.jpg    absent      -                    -     50ms
+      frame-0201.jpg    absent      -                    -     50ms
+    * frame-0202.jpg    absent      -                 0.74     92ms
+    * frame-0203.jpg    absent      -                 0.67    128ms
+    * frame-0204.jpg    absent      -                 0.66    130ms
+    * frame-0205.jpg    absent      -                 0.66    128ms
+    * frame-0206.jpg    absent      -                 0.74     94ms
+    * frame-0207.jpg    absent      -                 0.74     94ms
+    * frame-0208.jpg    detected    blue bottle       0.81     94ms
+    * frame-0209.jpg    detected    blue bottle       0.85     95ms
+    * frame-0211.jpg    absent      -                 0.64     95ms
+    * frame-0212.jpg    absent      -                 0.09     90ms
+  blue-shoes-20260907-152528  target 'blue and yellow running shoes'  19 frames, 13 visible
+    vocabulary: COCO word -- none --   crop source low_confidence
+      frame-0000.jpg    absent      -                    -    418ms
+      frame-0001.jpg    absent      -                    -     73ms
+      frame-0002.jpg    absent      -                    -     55ms
+      frame-0003.jpg    absent      -                    -     64ms
+    * frame-0004.jpg    detected    blue and yellow   1.00  16536ms
+    * frame-0005.jpg    detected    blue and yellow   1.00    260ms
+      frame-0006.jpg    absent      -                    -     57ms
+    * frame-0007.jpg    absent      -                    -     63ms
+    * frame-0008.jpg    detected    blue and yellow   1.00    183ms
+    * frame-0009.jpg    detected    blue and yellow   1.00    168ms
+    * frame-0010.jpg    detected    blue and yellow   0.99    171ms
+    * frame-0011.jpg    detected    blue and yellow   1.00    170ms
+    * frame-0012.jpg    detected    blue and yellow   1.00    166ms
+    * frame-0013.jpg    detected    blue and yellow   1.00    197ms
+    * frame-0014.jpg    detected    blue and yellow   1.00    162ms
+    * frame-0015.jpg    detected    blue and yellow   1.00    163ms
+    * frame-0016.jpg    detected    blue and yellow   1.00    164ms
+      frame-0017.jpg    detected    blue and yellow   1.00    237ms
+    * frame-0018.jpg    detected    blue and yellow   1.00    201ms
+  blue-shoes-20260908-210511  target 'blue and yellow running shoes'  44 frames, 25 visible
+    vocabulary: COCO word -- none --   crop source low_confidence
+      frame-0000.jpg    absent      -                    -    728ms
+      frame-0001.jpg    absent      -                    -     75ms
+      frame-0002.jpg    absent      -                    -     66ms
+      frame-0003.jpg    absent      -                    -     77ms
+      frame-0004.jpg    absent      -                    -     61ms
+      frame-0005.jpg    absent      -                    -     68ms
+      frame-0006.jpg    absent      -                    -     75ms
+      frame-0007.jpg    absent      -                    -     62ms
+      frame-0008.jpg    absent      -                    -     63ms
+      frame-0009.jpg    absent      -                    -     59ms
+      frame-0010.jpg    absent      -                    -     67ms
+      frame-0011.jpg    absent      -                    -     59ms
+      frame-0012.jpg    absent      -                    -     61ms
+      frame-0013.jpg    absent      -                    -     66ms
+      frame-0014.jpg    absent      -                    -     67ms
+      frame-0015.jpg    absent      -                    -     60ms
+      frame-0016.jpg    absent      -                    -     58ms
+      frame-0017.jpg    absent      -                    -     59ms
+    * frame-0018.jpg    absent      -                 0.11    207ms
+    * frame-0019.jpg    absent      -                    -     60ms
+    * frame-0020.jpg    absent      -                    -    146ms
+      frame-0021.jpg    absent      -                    -     58ms
+    * frame-0022.jpg    absent      -                 0.09    107ms
+    * frame-0023.jpg    detected    blue and yellow   0.90    107ms
+    * frame-0024.jpg    absent      -                 0.55    147ms
+    * frame-0025.jpg    absent      -                    -     58ms
+    * frame-0026.jpg    absent      -                 0.74    148ms
+    * frame-0027.jpg    detected    blue and yellow   0.92    106ms
+    * frame-0028.jpg    absent      -                    -    110ms
+    * frame-0029.jpg    absent      -                    -     59ms
+    * frame-0030.jpg    absent      -                    -    107ms
+    * frame-0031.jpg    absent      -                 0.27    228ms
+    * frame-0032.jpg    detected    blue and yellow   0.87    106ms
+    * frame-0033.jpg    detected    blue and yellow   0.99    146ms
+    * frame-0034.jpg    detected    blue and yellow   1.00    231ms
+    * frame-0035.jpg    detected    blue and yellow   1.00    320ms
+    * frame-0036.jpg    detected    blue and yellow   1.00    277ms
+    * frame-0037.jpg    detected    blue and yellow   1.00    315ms
+    * frame-0038.jpg    absent      -                 0.57    235ms
+    * frame-0039.jpg    detected    blue and yellow   1.00    317ms
+    * frame-0040.jpg    detected    blue and yellow   1.00    237ms
+    * frame-0041.jpg    detected    blue and yellow   1.00    283ms
+    * frame-0042.jpg    detected    blue and yellow   1.00    195ms
+    * frame-0043.jpg    detected    blue and yellow   1.00    237ms
+  grey-backpack-20260921-203627  target 'Grey backpack'  92 frames, 0 visible
+    vocabulary: COCO word backpack   crop source low_confidence
+      frame-0000.jpg    detected    Grey backpack     0.93  16749ms
+      frame-0001.jpg    detected    Grey backpack     0.96    188ms
+      frame-0002.jpg    absent      -                 0.71    222ms
+      frame-0003.jpg    absent      -                 0.49    208ms
+      frame-0004.jpg    absent      -                 0.28    209ms
+      frame-0005.jpg    absent      -                    -     62ms
+      frame-0006.jpg    absent      -                 0.39    200ms
+      frame-0007.jpg    absent      -                 0.14    150ms
+      frame-0008.jpg    absent      -                 0.50    107ms
+      frame-0009.jpg    absent      -                 0.14    106ms
+      frame-0010.jpg    absent      -                 0.08    148ms
+      frame-0011.jpg    absent      -                 0.02    110ms
+      frame-0012.jpg    absent      -                    -     59ms
+      frame-0013.jpg    absent      -                 0.09    105ms
+      frame-0014.jpg    absent      -                 0.13    107ms
+      frame-0015.jpg    absent      -                 0.16    106ms
+      frame-0016.jpg    absent      -                 0.02    105ms
+      frame-0017.jpg    absent      -                 0.14    104ms
+      frame-0018.jpg    absent      -                 0.38    105ms
+      frame-0019.jpg    absent      -                    -     58ms
+      frame-0020.jpg    absent      -                 0.23    148ms
+      frame-0021.jpg    absent      -                 0.14    147ms
+      frame-0022.jpg    absent      -                 0.12    106ms
+      frame-0023.jpg    absent      -                 0.03    107ms
+      frame-0024.jpg    absent      -                 0.14    106ms
+      frame-0025.jpg    absent      -                    -     60ms
+      frame-0026.jpg    absent      -                    -     61ms
+      frame-0027.jpg    absent      -                    -     59ms
+      frame-0028.jpg    absent      -                    -     59ms
+      frame-0029.jpg    absent      -                    -     58ms
+      frame-0030.jpg    absent      -                    -     59ms
+      frame-0031.jpg    absent      -                    -     59ms
+      frame-0032.jpg    absent      -                    -     58ms
+      frame-0033.jpg    absent      -                    -     58ms
+      frame-0034.jpg    absent      -                    -     59ms
+      frame-0035.jpg    absent      -                    -     57ms
+      frame-0036.jpg    absent      -                    -     58ms
+      frame-0037.jpg    absent      -                    -     58ms
+      frame-0038.jpg    absent      -                    -     59ms
+      frame-0039.jpg    absent      -                    -     59ms
+      frame-0040.jpg    absent      -                    -     59ms
+      frame-0041.jpg    absent      -                    -     59ms
+      frame-0042.jpg    absent      -                    -     58ms
+      frame-0043.jpg    absent      -                    -     57ms
+      frame-0044.jpg    absent      -                    -     57ms
+      frame-0045.jpg    absent      -                    -     57ms
+      frame-0046.jpg    absent      -                    -     57ms
+      frame-0047.jpg    absent      -                    -     58ms
+      frame-0048.jpg    absent      -                    -     57ms
+      frame-0049.jpg    absent      -                    -     57ms
+      frame-0050.jpg    absent      -                    -     58ms
+      frame-0051.jpg    absent      -                    -     57ms
+      frame-0052.jpg    absent      -                    -     58ms
+      frame-0053.jpg    absent      -                    -     56ms
+      frame-0054.jpg    absent      -                    -     57ms
+      frame-0055.jpg    absent      -                    -     56ms
+      frame-0056.jpg    absent      -                    -     56ms
+      frame-0057.jpg    absent      -                    -     58ms
+      frame-0058.jpg    absent      -                    -     57ms
+      frame-0059.jpg    absent      -                    -     57ms
+      frame-0060.jpg    absent      -                    -     56ms
+      frame-0061.jpg    absent      -                    -     56ms
+      frame-0062.jpg    absent      -                    -     57ms
+      frame-0063.jpg    absent      -                    -     57ms
+      frame-0064.jpg    absent      -                    -     57ms
+      frame-0065.jpg    absent      -                    -     57ms
+      frame-0066.jpg    absent      -                    -     57ms
+      frame-0067.jpg    absent      -                    -     56ms
+      frame-0068.jpg    absent      -                    -     56ms
+      frame-0069.jpg    absent      -                    -     56ms
+      frame-0070.jpg    absent      -                    -     56ms
+      frame-0071.jpg    absent      -                    -     57ms
+      frame-0072.jpg    absent      -                    -     59ms
+      frame-0073.jpg    absent      -                    -     59ms
+      frame-0074.jpg    absent      -                    -     57ms
+      frame-0075.jpg    absent      -                    -     56ms
+      frame-0076.jpg    absent      -                    -     56ms
+      frame-0077.jpg    absent      -                    -     56ms
+      frame-0078.jpg    absent      -                    -     57ms
+      frame-0079.jpg    absent      -                    -     56ms
+      frame-0080.jpg    absent      -                    -     56ms
+      frame-0081.jpg    absent      -                    -     56ms
+      frame-0082.jpg    absent      -                    -     57ms
+      frame-0083.jpg    absent      -                    -     58ms
+      frame-0084.jpg    absent      -                    -     60ms
+      frame-0085.jpg    absent      -                    -     58ms
+      frame-0086.jpg    absent      -                    -     58ms
+      frame-0087.jpg    absent      -                    -     58ms
+      frame-0088.jpg    absent      -                    -     58ms
+      frame-0089.jpg    absent      -                    -     58ms
+      frame-0090.jpg    absent      -                    -     58ms
+      frame-0091.jpg    absent      -                    -     57ms
+  grey-backpack-20260921-203748  target 'Grey backpack'  89 frames, 71 visible
+    vocabulary: COCO word backpack   crop source low_confidence
+    * frame-0000.jpg    detected    Grey backpack     0.99    459ms
+    * frame-0001.jpg    detected    Grey backpack     0.99    176ms
+    * frame-0002.jpg    detected    Grey backpack     0.97    192ms
+    * frame-0003.jpg    detected    Grey backpack     1.00    122ms
+      frame-0004.jpg    absent      -                 0.07    113ms
+    * frame-0005.jpg    detected    Grey backpack     0.99    156ms
+    * frame-0006.jpg    detected    Grey backpack     0.99    117ms
+    * frame-0007.jpg    detected    Grey backpack     0.99    152ms
+    * frame-0008.jpg    detected    Grey backpack     1.00    160ms
+    * frame-0009.jpg    detected    Grey backpack     0.99    288ms
+    * frame-0010.jpg    detected    Grey backpack     0.98    189ms
+    * frame-0011.jpg    detected    Grey backpack     1.00    193ms
+    * frame-0012.jpg    detected    Grey backpack     0.96    189ms
+    * frame-0013.jpg    detected    Grey backpack     1.00    191ms
+    * frame-0014.jpg    detected    Grey backpack     1.00    318ms
+    * frame-0015.jpg    detected    Grey backpack     1.00    317ms
+    * frame-0016.jpg    detected    Grey backpack     0.99    232ms
+    * frame-0017.jpg    detected    Grey backpack     1.00    195ms
+    * frame-0018.jpg    detected    Grey backpack     1.00    278ms
+    * frame-0019.jpg    detected    Grey backpack     1.00    237ms
+    * frame-0020.jpg    detected    Grey backpack     1.00    285ms
+    * frame-0021.jpg    detected    Grey backpack     1.00    330ms
+    * frame-0022.jpg    detected    Grey backpack     1.00    333ms
+    * frame-0023.jpg    detected    Grey backpack     0.99    150ms
+    * frame-0024.jpg    detected    Grey backpack     1.00    285ms
+    * frame-0025.jpg    detected    Grey backpack     1.00    283ms
+    * frame-0026.jpg    detected    Grey backpack     1.00    289ms
+    * frame-0027.jpg    detected    Grey backpack     1.00    199ms
+    * frame-0028.jpg    detected    Grey backpack     1.00    382ms
+    * frame-0029.jpg    detected    Grey backpack     1.00    293ms
+    * frame-0030.jpg    detected    Grey backpack     1.00    387ms
+    * frame-0031.jpg    detected    Grey backpack     1.00    370ms
+    * frame-0032.jpg    detected    Grey backpack     1.00    423ms
+    * frame-0033.jpg    detected    Grey backpack     1.00    525ms
+    * frame-0034.jpg    detected    Grey backpack     1.00    431ms
+    * frame-0035.jpg    detected    Grey backpack     1.00    349ms
+    * frame-0036.jpg    detected    Grey backpack     1.00    261ms
+    * frame-0037.jpg    detected    Grey backpack     1.00    254ms
+    * frame-0038.jpg    absent      -                    -    107ms
+    * frame-0039.jpg    detected    Grey backpack     1.00    161ms
+    * frame-0040.jpg    detected    Grey backpack     0.99    158ms
+    * frame-0041.jpg    detected    Grey backpack     1.00    254ms
+    * frame-0042.jpg    detected    Grey backpack     1.00    116ms
+    * frame-0043.jpg    detected    Grey backpack     1.00    164ms
+    * frame-0044.jpg    absent      -                    -    210ms
+    * frame-0045.jpg    absent      -                    -    158ms
+    * frame-0046.jpg    detected    Grey backpack     1.00    116ms
+    * frame-0047.jpg    detected    Grey backpack     0.94    207ms
+    * frame-0048.jpg    absent      -                 0.78    115ms
+    * frame-0049.jpg    absent      -                    -    205ms
+    * frame-0050.jpg    detected    Grey backpack     1.00    163ms
+    * frame-0051.jpg    detected    Grey backpack     1.00    341ms
+    * frame-0052.jpg    detected    Grey backpack     1.00    294ms
+    * frame-0053.jpg    detected    Grey backpack     0.99    253ms
+    * frame-0054.jpg    absent      -                    -    200ms
+      frame-0055.jpg    absent      -                    -    113ms
+      frame-0056.jpg    absent      -                    -     57ms
+      frame-0057.jpg    absent      -                    -    110ms
+      frame-0058.jpg    absent      -                    -    110ms
+      frame-0059.jpg    absent      -                    -    112ms
+    * frame-0060.jpg    absent      -                    -    112ms
+    * frame-0061.jpg    detected    Grey backpack     1.00    395ms
+    * frame-0062.jpg    detected    Grey backpack     0.99    208ms
+    * frame-0063.jpg    detected    Grey backpack     1.00    342ms
+    * frame-0064.jpg    detected    Grey backpack     1.00    443ms
+    * frame-0065.jpg    detected    Grey backpack     1.00    433ms
+    * frame-0066.jpg    detected    Grey backpack     1.00    434ms
+    * frame-0067.jpg    detected    Grey backpack     1.00    393ms
+    * frame-0068.jpg    detected    Grey backpack     1.00    393ms
+    * frame-0069.jpg    absent      -                 0.77    114ms
+    * frame-0070.jpg    detected    Grey backpack     0.96    115ms
+    * frame-0071.jpg    detected    Grey backpack     0.99    116ms
+    * frame-0072.jpg    detected    Grey backpack     0.95    116ms
+      frame-0073.jpg    absent      -                    -     62ms
+      frame-0074.jpg    absent      -                    -     62ms
+      frame-0075.jpg    absent      -                    -     57ms
+      frame-0076.jpg    absent      -                    -     58ms
+      frame-0077.jpg    absent      -                    -     57ms
+      frame-0078.jpg    absent      -                    -     57ms
+      frame-0079.jpg    absent      -                    -     57ms
+      frame-0080.jpg    absent      -                    -     57ms
+      frame-0081.jpg    absent      -                    -     57ms
+    * frame-0082.jpg    absent      -                    -     57ms
+    * frame-0083.jpg    detected    Grey backpack     0.86    114ms
+    * frame-0084.jpg    detected    Grey backpack     0.90    115ms
+    * frame-0085.jpg    absent      -                 0.50    114ms
+      frame-0086.jpg    absent      -                    -     57ms
+      frame-0087.jpg    absent      -                    -     56ms
+      frame-0088.jpg    absent      -                    -    112ms
+  grey-backpack-opus-4-5-20260921-210743  target 'Grey backpack'  30 frames, 23 visible
+    vocabulary: COCO word backpack   crop source low_confidence
+      frame-0000.jpg    absent      -                    -    407ms
+      frame-0001.jpg    absent      -                 0.37    248ms
+    * frame-0002.jpg    absent      -                 0.24    226ms
+      frame-0003.jpg    absent      -                 0.55    166ms
+    * frame-0004.jpg    detected    Grey backpack     0.99    259ms
+    * frame-0005.jpg    detected    Grey backpack     0.98    204ms
+    * frame-0006.jpg    detected    Grey backpack     0.99    110ms
+    * frame-0007.jpg    detected    Grey backpack     0.99    166ms
+    * frame-0008.jpg    detected    Grey backpack     0.99    115ms
+    * frame-0009.jpg    detected    Grey backpack     0.98    153ms
+    * frame-0010.jpg    detected    Grey backpack     0.99    150ms
+    * frame-0011.jpg    detected    Grey backpack     0.99    152ms
+    * frame-0012.jpg    detected    Grey backpack     0.80    107ms
+    * frame-0013.jpg    detected    Grey backpack     0.96    281ms
+      frame-0014.jpg    absent      -                 0.56    106ms
+      frame-0015.jpg    detected    Grey backpack     0.95    149ms
+    * frame-0016.jpg    absent      -                 0.77    151ms
+    * frame-0017.jpg    detected    Grey backpack     0.93    280ms
+    * frame-0018.jpg    detected    Grey backpack     1.00    285ms
+    * frame-0019.jpg    detected    Grey backpack     0.99    153ms
+    * frame-0020.jpg    detected    Grey backpack     0.95    108ms
+    * frame-0021.jpg    absent      -                 0.65    149ms
+      frame-0022.jpg    absent      -                    -     59ms
+      frame-0023.jpg    absent      -                 0.68    106ms
+    * frame-0024.jpg    detected    Grey backpack     1.00    281ms
+    * frame-0025.jpg    detected    Grey backpack     1.00    331ms
+    * frame-0026.jpg    detected    Grey backpack     1.00    238ms
+    * frame-0027.jpg    detected    Grey backpack     1.00    331ms
+    * frame-0028.jpg    detected    Grey backpack     1.00    387ms
+    * frame-0029.jpg    detected    Grey backpack     1.00    374ms
+  red-backpack-20260907-144856  target 'burgundy backpack'  38 frames, 33 visible
+    vocabulary: COCO word backpack   crop source low_confidence
+      frame-0000.jpg    absent      -                    -    521ms
+      frame-0001.jpg    absent      -                    -     75ms
+      frame-0002.jpg    absent      -                    -     55ms
+    * frame-0003.jpg    detected    burgundy backpac  0.81  15851ms
+    * frame-0004.jpg    detected    burgundy backpac  1.00    129ms
+      frame-0005.jpg    absent      -                    -     81ms
+      frame-0006.jpg    absent      -                    -     57ms
+    * frame-0007.jpg    detected    burgundy backpac  1.00    118ms
+    * frame-0008.jpg    detected    burgundy backpac  1.00    150ms
+    * frame-0009.jpg    detected    burgundy backpac  1.00    139ms
+    * frame-0010.jpg    detected    burgundy backpac  1.00     98ms
+    * frame-0011.jpg    detected    burgundy backpac  1.00     98ms
+    * frame-0012.jpg    detected    burgundy backpac  0.99     97ms
+    * frame-0013.jpg    detected    burgundy backpac  0.99     97ms
+    * frame-0014.jpg    detected    burgundy backpac  1.00    132ms
+    * frame-0015.jpg    detected    burgundy backpac  1.00    130ms
+    * frame-0016.jpg    detected    burgundy backpac  1.00     92ms
+    * frame-0017.jpg    detected    burgundy backpac  1.00     92ms
+    * frame-0018.jpg    detected    burgundy backpac  1.00     93ms
+    * frame-0019.jpg    detected    burgundy backpac  1.00     91ms
+    * frame-0020.jpg    detected    burgundy backpac  1.00     91ms
+    * frame-0021.jpg    detected    burgundy backpac  1.00     91ms
+    * frame-0022.jpg    detected    burgundy backpac  1.00    127ms
+    * frame-0023.jpg    detected    burgundy backpac  1.00     92ms
+    * frame-0024.jpg    detected    burgundy backpac  1.00    161ms
+    * frame-0025.jpg    detected    burgundy backpac  1.00    161ms
+    * frame-0026.jpg    detected    burgundy backpac  1.00    162ms
+    * frame-0027.jpg    detected    burgundy backpac  1.00    128ms
+    * frame-0028.jpg    detected    burgundy backpac  1.00    163ms
+    * frame-0029.jpg    detected    burgundy backpac  0.99     93ms
+    * frame-0030.jpg    detected    burgundy backpac  1.00    199ms
+    * frame-0031.jpg    detected    burgundy backpac  1.00    162ms
+    * frame-0032.jpg    detected    burgundy backpac  1.00    200ms
+    * frame-0033.jpg    detected    burgundy backpac  1.00    272ms
+    * frame-0034.jpg    detected    burgundy backpac  1.00    241ms
+    * frame-0035.jpg    detected    burgundy backpac  1.00    246ms
+    * frame-0036.jpg    detected    burgundy backpac  1.00    206ms
+    * frame-0037.jpg    detected    burgundy backpac  1.00    207ms
+  red-backpack-20260912-224429  target 'red backpack'  213 frames, 0 visible
+    vocabulary: COCO word backpack   crop source low_confidence
+      frame-0000.jpg    absent      -                    -    405ms
+      frame-0001.jpg    absent      -                    -  16128ms
+      frame-0002.jpg    absent      -                    -    131ms
+      frame-0003.jpg    absent      -                    -    181ms
+      frame-0004.jpg    absent      -                 0.04    224ms
+      frame-0005.jpg    absent      -                    -    120ms
+      frame-0006.jpg    absent      -                    -    122ms
+      frame-0007.jpg    absent      -                    -    121ms
+      frame-0008.jpg    absent      -                    -    112ms
+      frame-0009.jpg    absent      -                    -     68ms
+      frame-0010.jpg    absent      -                    -    118ms
+      frame-0011.jpg    absent      -                 0.01    156ms
+      frame-0012.jpg    absent      -                 0.03    205ms
+      frame-0013.jpg    absent      -                    -    111ms
+      frame-0014.jpg    absent      -                 0.03    111ms
+      frame-0015.jpg    absent      -                 0.03    109ms
+      frame-0016.jpg    absent      -                    -     60ms
+      frame-0017.jpg    absent      -                    -     59ms
+      frame-0018.jpg    absent      -                    -    106ms
+      frame-0019.jpg    absent      -                    -     59ms
+      frame-0020.jpg    absent      -                    -     60ms
+      frame-0021.jpg    absent      -                    -     60ms
+      frame-0022.jpg    absent      -                    -     59ms
+      frame-0023.jpg    absent      -                    -     59ms
+      frame-0024.jpg    absent      -                    -     59ms
+      frame-0025.jpg    absent      -                    -     58ms
+      frame-0026.jpg    absent      -                    -     58ms
+      frame-0027.jpg    absent      -                    -     57ms
+      frame-0028.jpg    absent      -                    -     57ms
+      frame-0029.jpg    absent      -                    -     60ms
+      frame-0030.jpg    absent      -                    -     59ms
+      frame-0031.jpg    absent      -                    -     60ms
+      frame-0032.jpg    absent      -                    -     59ms
+      frame-0033.jpg    absent      -                    -     58ms
+      frame-0034.jpg    absent      -                    -     58ms
+      frame-0035.jpg    absent      -                    -     58ms
+      frame-0036.jpg    absent      -                    -     60ms
+      frame-0037.jpg    absent      -                    -     58ms
+      frame-0038.jpg    absent      -                    -     58ms
+      frame-0039.jpg    absent      -                    -     59ms
+      frame-0040.jpg    absent      -                    -     58ms
+      frame-0041.jpg    absent      -                    -     57ms
+      frame-0042.jpg    absent      -                    -     59ms
+      frame-0043.jpg    absent      -                    -     57ms
+      frame-0044.jpg    absent      -                    -     57ms
+      frame-0045.jpg    absent      -                    -     58ms
+      frame-0046.jpg    absent      -                    -     58ms
+      frame-0047.jpg    absent      -                    -     59ms
+      frame-0048.jpg    absent      -                    -     58ms
+      frame-0049.jpg    absent      -                    -     59ms
+      frame-0050.jpg    absent      -                    -     58ms
+      frame-0051.jpg    absent      -                    -     59ms
+      frame-0052.jpg    absent      -                    -     59ms
+      frame-0053.jpg    absent      -                    -     57ms
+      frame-0054.jpg    absent      -                    -     58ms
+      frame-0055.jpg    absent      -                    -     58ms
+      frame-0056.jpg    absent      -                    -     61ms
+      frame-0057.jpg    absent      -                    -     61ms
+      frame-0058.jpg    absent      -                    -     61ms
+      frame-0059.jpg    absent      -                    -     59ms
+      frame-0060.jpg    absent      -                    -     60ms
+      frame-0061.jpg    absent      -                    -     62ms
+      frame-0062.jpg    absent      -                    -     60ms
+      frame-0063.jpg    absent      -                    -     60ms
+      frame-0064.jpg    absent      -                    -     58ms
+      frame-0065.jpg    absent      -                    -     58ms
+      frame-0066.jpg    absent      -                    -     58ms
+      frame-0067.jpg    absent      -                    -     58ms
+      frame-0068.jpg    absent      -                    -     59ms
+      frame-0069.jpg    absent      -                    -    157ms
+      frame-0070.jpg    absent      -                    -    107ms
+      frame-0071.jpg    absent      -                    -    107ms
+      frame-0072.jpg    absent      -                    -     60ms
+      frame-0073.jpg    absent      -                    -    150ms
+      frame-0074.jpg    absent      -                    -    109ms
+      frame-0075.jpg    absent      -                    -     59ms
+      frame-0076.jpg    absent      -                    -     59ms
+      frame-0077.jpg    absent      -                    -     59ms
+      frame-0078.jpg    absent      -                    -    107ms
+      frame-0079.jpg    absent      -                 0.14    151ms
+      frame-0080.jpg    absent      -                    -    150ms
+      frame-0081.jpg    absent      -                    -    190ms
+      frame-0082.jpg    absent      -                    -    113ms
+      frame-0083.jpg    absent      -                    -     60ms
+      frame-0084.jpg    absent      -                    -    108ms
+      frame-0085.jpg    absent      -                    -    108ms
+      frame-0086.jpg    absent      -                    -    151ms
+      frame-0087.jpg    absent      -                    -    153ms
+      frame-0088.jpg    absent      -                 0.03    153ms
+      frame-0089.jpg    absent      -                 0.04    151ms
+      frame-0090.jpg    absent      -                 0.02    193ms
+      frame-0091.jpg    absent      -                 0.03    153ms
+      frame-0092.jpg    absent      -                 0.04    152ms
+      frame-0093.jpg    absent      -                 0.04    196ms
+      frame-0094.jpg    absent      -                 0.06    237ms
+      frame-0095.jpg    absent      -                 0.05    114ms
+      frame-0096.jpg    absent      -                    -     60ms
+      frame-0097.jpg    absent      -                    -    110ms
+      frame-0098.jpg    absent      -                    -    113ms
+      frame-0099.jpg    absent      -                 0.04    197ms
+      frame-0100.jpg    absent      -                    -    152ms
+      frame-0101.jpg    absent      -                    -     60ms
+      frame-0102.jpg    absent      -                 0.03    152ms
+      frame-0103.jpg    absent      -                    -    154ms
+      frame-0104.jpg    absent      -                    -    153ms
+      frame-0105.jpg    absent      -                    -    155ms
+      frame-0106.jpg    absent      -                    -     63ms
+      frame-0107.jpg    absent      -                    -    111ms
+      frame-0108.jpg    absent      -                    -    107ms
+      frame-0109.jpg    absent      -                 0.01    106ms
+      frame-0110.jpg    absent      -                    -     60ms
+      frame-0111.jpg    absent      -                    -     59ms
+      frame-0112.jpg    absent      -                 0.02    107ms
+      frame-0113.jpg    absent      -                 0.04    109ms
+      frame-0114.jpg    absent      -                    -     60ms
+      frame-0115.jpg    absent      -                 0.02    150ms
+      frame-0116.jpg    absent      -                    -     59ms
+      frame-0117.jpg    absent      -                    -     59ms
+      frame-0118.jpg    absent      -                    -     59ms
+      frame-0119.jpg    absent      -                    -     59ms
+      frame-0120.jpg    absent      -                 0.26    107ms
+      frame-0121.jpg    absent      -                    -     59ms
+      frame-0122.jpg    absent      -                    -     58ms
+      frame-0123.jpg    absent      -                    -     58ms
+      frame-0124.jpg    absent      -                    -     58ms
+      frame-0125.jpg    absent      -                 0.10    103ms
+      frame-0126.jpg    absent      -                    -     57ms
+      frame-0127.jpg    absent      -                    -     56ms
+      frame-0128.jpg    absent      -                    -     56ms
+      frame-0129.jpg    absent      -                    -     57ms
+      frame-0130.jpg    absent      -                    -     58ms
+      frame-0131.jpg    absent      -                    -    107ms
+      frame-0132.jpg    absent      -                    -     60ms
+      frame-0133.jpg    absent      -                    -     60ms
+      frame-0134.jpg    absent      -                    -     59ms
+      frame-0135.jpg    absent      -                    -     58ms
+      frame-0136.jpg    absent      -                    -     61ms
+      frame-0137.jpg    absent      -                    -     61ms
+      frame-0138.jpg    absent      -                    -     64ms
+      frame-0139.jpg    absent      -                    -     56ms
+      frame-0140.jpg    absent      -                    -     58ms
+      frame-0141.jpg    absent      -                    -     57ms
+      frame-0142.jpg    absent      -                    -     57ms
+      frame-0143.jpg    absent      -                    -     57ms
+      frame-0144.jpg    absent      -                    -     58ms
+      frame-0145.jpg    absent      -                    -     58ms
+      frame-0146.jpg    absent      -                    -     58ms
+      frame-0147.jpg    absent      -                    -     58ms
+      frame-0148.jpg    absent      -                    -     58ms
+      frame-0149.jpg    absent      -                    -     58ms
+      frame-0150.jpg    absent      -                    -     59ms
+      frame-0151.jpg    absent      -                    -     58ms
+      frame-0152.jpg    absent      -                    -     57ms
+      frame-0153.jpg    absent      -                    -     59ms
+      frame-0154.jpg    absent      -                    -     57ms
+      frame-0155.jpg    absent      -                    -     57ms
+      frame-0156.jpg    absent      -                    -     57ms
+      frame-0157.jpg    absent      -                    -     58ms
+      frame-0158.jpg    absent      -                    -     57ms
+      frame-0159.jpg    absent      -                    -     57ms
+      frame-0160.jpg    absent      -                    -     58ms
+      frame-0161.jpg    absent      -                    -     60ms
+      frame-0162.jpg    absent      -                    -     57ms
+      frame-0163.jpg    absent      -                    -     58ms
+      frame-0164.jpg    absent      -                    -     59ms
+      frame-0165.jpg    absent      -                    -     56ms
+      frame-0166.jpg    absent      -                    -     56ms
+      frame-0167.jpg    absent      -                    -     58ms
+      frame-0168.jpg    absent      -                    -     58ms
+      frame-0169.jpg    absent      -                 0.03    105ms
+      frame-0170.jpg    absent      -                 0.03    150ms
+      frame-0171.jpg    absent      -                 0.05    192ms
+      frame-0172.jpg    absent      -                    -     59ms
+      frame-0173.jpg    absent      -                    -     58ms
+      frame-0174.jpg    absent      -                    -     58ms
+      frame-0175.jpg    absent      -                    -     58ms
+      frame-0176.jpg    absent      -                    -     58ms
+      frame-0177.jpg    absent      -                    -     59ms
+      frame-0178.jpg    absent      -                    -     57ms
+      frame-0179.jpg    absent      -                 0.16    104ms
+      frame-0180.jpg    absent      -                 0.08    103ms
+      frame-0181.jpg    absent      -                    -    105ms
+      frame-0182.jpg    absent      -                    -     58ms
+      frame-0183.jpg    absent      -                    -     57ms
+      frame-0184.jpg    absent      -                    -    105ms
+      frame-0185.jpg    absent      -                    -     59ms
+      frame-0186.jpg    absent      -                    -     57ms
+      frame-0187.jpg    absent      -                    -     58ms
+      frame-0188.jpg    absent      -                    -     58ms
+      frame-0189.jpg    absent      -                    -     57ms
+      frame-0190.jpg    absent      -                    -     57ms
+      frame-0191.jpg    absent      -                    -     57ms
+      frame-0192.jpg    absent      -                    -     57ms
+      frame-0193.jpg    absent      -                    -     58ms
+      frame-0194.jpg    absent      -                    -     57ms
+      frame-0195.jpg    absent      -                    -     57ms
+      frame-0196.jpg    absent      -                    -     59ms
+      frame-0197.jpg    absent      -                    -     58ms
+      frame-0198.jpg    absent      -                    -     58ms
+      frame-0199.jpg    absent      -                    -     58ms
+      frame-0200.jpg    absent      -                    -     59ms
+      frame-0201.jpg    absent      -                    -     58ms
+      frame-0202.jpg    absent      -                    -     58ms
+      frame-0203.jpg    absent      -                    -     58ms
+      frame-0204.jpg    absent      -                    -     57ms
+      frame-0205.jpg    absent      -                    -     56ms
+      frame-0206.jpg    absent      -                    -     56ms
+      frame-0207.jpg    absent      -                    -     57ms
+      frame-0208.jpg    absent      -                    -     57ms
+      frame-0209.jpg    absent      -                    -     57ms
+      frame-0210.jpg    absent      -                    -     58ms
+      frame-0211.jpg    absent      -                    -     60ms
+      frame-0212.jpg    absent      -                 0.02    153ms
+  red-backpack-20260912-224646  target 'red backpack'  120 frames, 0 visible
+    vocabulary: COCO word backpack   crop source low_confidence
+      frame-0000.jpg    absent      -                    -    564ms
+      frame-0001.jpg    absent      -                 0.01    215ms
+      frame-0002.jpg    absent      -                 0.19    164ms
+      frame-0003.jpg    absent      -                    -    154ms
+      frame-0004.jpg    absent      -                    -    163ms
+      frame-0005.jpg    absent      -                    -    117ms
+      frame-0006.jpg    absent      -                 0.02    152ms
+      frame-0007.jpg    absent      -                 0.04    108ms
+      frame-0008.jpg    absent      -                 0.05    192ms
+      frame-0009.jpg    absent      -                    -     59ms
+      frame-0010.jpg    absent      -                 0.03    149ms
+      frame-0011.jpg    absent      -                 0.01    107ms
+      frame-0012.jpg    absent      -                 0.03    107ms
+      frame-0013.jpg    absent      -                 0.02    106ms
+      frame-0014.jpg    absent      -                    -    107ms
+      frame-0015.jpg    absent      -                    -     59ms
+      frame-0016.jpg    absent      -                    -     59ms
+      frame-0017.jpg    absent      -                    -    108ms
+      frame-0018.jpg    absent      -                    -     59ms
+      frame-0019.jpg    absent      -                    -     59ms
+      frame-0020.jpg    absent      -                    -     59ms
+      frame-0021.jpg    absent      -                    -     58ms
+      frame-0022.jpg    absent      -                    -     59ms
+      frame-0023.jpg    absent      -                 0.26    107ms
+      frame-0024.jpg    absent      -                 0.43    106ms
+      frame-0025.jpg    absent      -                 0.30    106ms
+      frame-0026.jpg    absent      -                    -     57ms
+      frame-0027.jpg    absent      -                    -     57ms
+      frame-0028.jpg    absent      -                    -     56ms
+      frame-0029.jpg    absent      -                    -     57ms
+      frame-0030.jpg    absent      -                    -     58ms
+      frame-0031.jpg    absent      -                    -     57ms
+      frame-0032.jpg    absent      -                    -     59ms
+      frame-0033.jpg    absent      -                    -     59ms
+      frame-0034.jpg    absent      -                    -     59ms
+      frame-0035.jpg    absent      -                    -     59ms
+      frame-0036.jpg    absent      -                    -     59ms
+      frame-0037.jpg    absent      -                    -     58ms
+      frame-0038.jpg    absent      -                    -     60ms
+      frame-0039.jpg    absent      -                    -     58ms
+      frame-0040.jpg    absent      -                    -     59ms
+      frame-0041.jpg    absent      -                    -     58ms
+      frame-0042.jpg    absent      -                    -     58ms
+      frame-0043.jpg    absent      -                    -     58ms
+      frame-0044.jpg    absent      -                    -    102ms
+      frame-0045.jpg    absent      -                    -     56ms
+      frame-0046.jpg    absent      -                    -     57ms
+      frame-0047.jpg    absent      -                 0.12    104ms
+      frame-0048.jpg    absent      -                    -     58ms
+      frame-0049.jpg    absent      -                    -     58ms
+      frame-0050.jpg    absent      -                    -     59ms
+      frame-0051.jpg    absent      -                    -    233ms
+      frame-0052.jpg    absent      -                    -     59ms
+      frame-0053.jpg    absent      -                    -     58ms
+      frame-0054.jpg    absent      -                    -     59ms
+      frame-0055.jpg    absent      -                    -     59ms
+      frame-0056.jpg    absent      -                 0.04    108ms
+      frame-0057.jpg    absent      -                    -     59ms
+      frame-0058.jpg    absent      -                 0.02    188ms
+      frame-0059.jpg    absent      -                    -    147ms
+      frame-0060.jpg    absent      -                    -    107ms
+      frame-0061.jpg    absent      -                 0.03    106ms
+      frame-0062.jpg    absent      -                 0.03    193ms
+      frame-0063.jpg    absent      -                 0.53    150ms
+      frame-0064.jpg    absent      -                 0.03    150ms
+      frame-0065.jpg    absent      -                 0.04    108ms
+      frame-0066.jpg    absent      -                 0.04    196ms
+      frame-0067.jpg    absent      -                 0.02    110ms
+      frame-0068.jpg    absent      -                 0.03    153ms
+      frame-0069.jpg    absent      -                    -     60ms
+      frame-0070.jpg    absent      -                    -     59ms
+      frame-0071.jpg    absent      -                    -     60ms
+      frame-0072.jpg    absent      -                    -     60ms
+      frame-0073.jpg    absent      -                    -     59ms
+      frame-0074.jpg    absent      -                    -    106ms
+      frame-0075.jpg    absent      -                    -     60ms
+      frame-0076.jpg    absent      -                 0.02    105ms
+      frame-0077.jpg    absent      -                    -     59ms
+      frame-0078.jpg    absent      -                    -    108ms
+      frame-0079.jpg    absent      -                    -     60ms
+      frame-0080.jpg    absent      -                    -     59ms
+      frame-0081.jpg    absent      -                    -     59ms
+      frame-0082.jpg    absent      -                 0.22    107ms
+      frame-0083.jpg    absent      -                    -     58ms
+      frame-0084.jpg    absent      -                 0.11    104ms
+      frame-0085.jpg    absent      -                 0.14    104ms
+      frame-0086.jpg    absent      -                    -     57ms
+      frame-0087.jpg    absent      -                    -     57ms
+      frame-0088.jpg    absent      -                    -     57ms
+      frame-0089.jpg    absent      -                    -     56ms
+      frame-0090.jpg    absent      -                    -     56ms
+      frame-0091.jpg    absent      -                    -    102ms
+      frame-0092.jpg    absent      -                    -    104ms
+      frame-0093.jpg    absent      -                    -     58ms
+      frame-0094.jpg    absent      -                    -     58ms
+      frame-0095.jpg    absent      -                    -     57ms
+      frame-0096.jpg    absent      -                    -     58ms
+      frame-0097.jpg    absent      -                    -    105ms
+      frame-0098.jpg    absent      -                    -     58ms
+      frame-0099.jpg    absent      -                    -     58ms
+      frame-0100.jpg    absent      -                    -    105ms
+      frame-0101.jpg    absent      -                    -     57ms
+      frame-0102.jpg    absent      -                    -     58ms
+      frame-0103.jpg    absent      -                    -     58ms
+      frame-0104.jpg    absent      -                    -    105ms
+      frame-0105.jpg    absent      -                    -     57ms
+      frame-0106.jpg    absent      -                    -     57ms
+      frame-0107.jpg    absent      -                    -     56ms
+      frame-0108.jpg    absent      -                    -     56ms
+      frame-0109.jpg    absent      -                    -     58ms
+      frame-0110.jpg    absent      -                    -     58ms
+      frame-0111.jpg    absent      -                    -     58ms
+      frame-0112.jpg    absent      -                    -     58ms
+      frame-0113.jpg    absent      -                    -     58ms
+      frame-0114.jpg    absent      -                    -     58ms
+      frame-0115.jpg    absent      -                    -     58ms
+      frame-0116.jpg    absent      -                    -     59ms
+      frame-0117.jpg    absent      -                    -     58ms
+      frame-0118.jpg    absent      -                    -    104ms
+      frame-0119.jpg    absent      -                    -     58ms
+  red-backpack-20260912-224822  target 'red backpack'  122 frames, 0 visible
+    vocabulary: COCO word backpack   crop source low_confidence
+      frame-0000.jpg    absent      -                    -    459ms
+      frame-0001.jpg    absent      -                    -     72ms
+      frame-0002.jpg    absent      -                 0.05    121ms
+      frame-0003.jpg    absent      -                 0.04    158ms
+      frame-0004.jpg    absent      -                 0.16    110ms
+      frame-0005.jpg    absent      -                 0.13    197ms
+      frame-0006.jpg    absent      -                    -    108ms
+      frame-0007.jpg    absent      -                 0.07    116ms
+      frame-0008.jpg    absent      -                 0.21    161ms
+      frame-0009.jpg    absent      -                 0.10    109ms
+      frame-0010.jpg    absent      -                 0.13    107ms
+      frame-0011.jpg    absent      -                    -     58ms
+      frame-0012.jpg    absent      -                 0.13    106ms
+      frame-0013.jpg    absent      -                 0.10    105ms
+      frame-0014.jpg    absent      -                 0.17    105ms
+      frame-0015.jpg    absent      -                 0.03    104ms
+      frame-0016.jpg    absent      -                    -     57ms
+      frame-0017.jpg    absent      -                    -     56ms
+      frame-0018.jpg    absent      -                    -     57ms
+      frame-0019.jpg    absent      -                    -     57ms
+      frame-0020.jpg    absent      -                    -     56ms
+      frame-0021.jpg    absent      -                    -     57ms
+      frame-0022.jpg    absent      -                    -     57ms
+      frame-0023.jpg    absent      -                    -     58ms
+      frame-0024.jpg    absent      -                    -     57ms
+      frame-0025.jpg    absent      -                    -     57ms
+      frame-0026.jpg    absent      -                    -     58ms
+      frame-0027.jpg    absent      -                    -     58ms
+      frame-0028.jpg    absent      -                    -     58ms
+      frame-0029.jpg    absent      -                    -     57ms
+      frame-0030.jpg    absent      -                    -     58ms
+      frame-0031.jpg    absent      -                    -     58ms
+      frame-0032.jpg    absent      -                    -     60ms
+      frame-0033.jpg    absent      -                 0.27    106ms
+      frame-0034.jpg    absent      -                    -     59ms
+      frame-0035.jpg    absent      -                    -     58ms
+      frame-0036.jpg    absent      -                    -     59ms
+      frame-0037.jpg    absent      -                    -     58ms
+      frame-0038.jpg    absent      -                    -     58ms
+      frame-0039.jpg    absent      -                    -     58ms
+      frame-0040.jpg    absent      -                    -     58ms
+      frame-0041.jpg    absent      -                    -     60ms
+      frame-0042.jpg    absent      -                    -     58ms
+      frame-0043.jpg    absent      -                    -     60ms
+      frame-0044.jpg    absent      -                    -     58ms
+      frame-0045.jpg    absent      -                    -     59ms
+      frame-0046.jpg    absent      -                    -    105ms
+      frame-0047.jpg    absent      -                 0.38    190ms
+      frame-0048.jpg    absent      -                 0.22    188ms
+      frame-0049.jpg    absent      -                    -    146ms
+      frame-0050.jpg    absent      -                    -    146ms
+      frame-0051.jpg    absent      -                    -    104ms
+      frame-0052.jpg    absent      -                    -    188ms
+      frame-0053.jpg    absent      -                    -    104ms
+      frame-0054.jpg    absent      -                    -     60ms
+      frame-0055.jpg    absent      -                    -     60ms
+      frame-0056.jpg    absent      -                 0.00    107ms
+      frame-0057.jpg    absent      -                 0.04    108ms
+      frame-0058.jpg    absent      -                 0.05    192ms
+      frame-0059.jpg    absent      -                    -     59ms
+      frame-0060.jpg    absent      -                    -    109ms
+      frame-0061.jpg    absent      -                    -    148ms
+      frame-0062.jpg    absent      -                    -    190ms
+      frame-0063.jpg    absent      -                    -    146ms
+      frame-0064.jpg    absent      -                    -    145ms
+      frame-0065.jpg    absent      -                    -    144ms
+      frame-0066.jpg    absent      -                    -    107ms
+      frame-0067.jpg    absent      -                    -    185ms
+      frame-0068.jpg    absent      -                    -    187ms
+      frame-0069.jpg    absent      -                    -    147ms
+      frame-0070.jpg    absent      -                    -    105ms
+      frame-0071.jpg    absent      -                    -     60ms
+      frame-0072.jpg    absent      -                    -     60ms
+      frame-0073.jpg    absent      -                    -     60ms
+      frame-0074.jpg    absent      -                 0.00    106ms
+      frame-0075.jpg    absent      -                 0.04    107ms
+      frame-0076.jpg    absent      -                 0.15    106ms
+      frame-0077.jpg    absent      -                    -    107ms
+      frame-0078.jpg    absent      -                    -     59ms
+      frame-0079.jpg    absent      -                    -     60ms
+      frame-0080.jpg    absent      -                    -     59ms
+      frame-0081.jpg    absent      -                    -     60ms
+      frame-0082.jpg    absent      -                 0.20    107ms
+      frame-0083.jpg    absent      -                    -     58ms
+      frame-0084.jpg    absent      -                    -     58ms
+      frame-0085.jpg    absent      -                    -     59ms
+      frame-0086.jpg    absent      -                    -     59ms
+      frame-0087.jpg    absent      -                    -     59ms
+      frame-0088.jpg    absent      -                 0.13    105ms
+      frame-0089.jpg    absent      -                    -     58ms
+      frame-0090.jpg    absent      -                    -     57ms
+      frame-0091.jpg    absent      -                    -     57ms
+      frame-0092.jpg    absent      -                    -     58ms
+      frame-0093.jpg    absent      -                    -     57ms
+      frame-0094.jpg    absent      -                    -     58ms
+      frame-0095.jpg    absent      -                    -     57ms
+      frame-0096.jpg    absent      -                    -     57ms
+      frame-0097.jpg    absent      -                    -     57ms
+      frame-0098.jpg    absent      -                    -     58ms
+      frame-0099.jpg    absent      -                    -     57ms
+      frame-0100.jpg    absent      -                    -     58ms
+      frame-0101.jpg    absent      -                    -     57ms
+      frame-0102.jpg    absent      -                    -     57ms
+      frame-0103.jpg    absent      -                    -     58ms
+      frame-0104.jpg    absent      -                    -     58ms
+      frame-0105.jpg    absent      -                    -     58ms
+      frame-0106.jpg    absent      -                    -     58ms
+      frame-0107.jpg    absent      -                    -     58ms
+      frame-0108.jpg    absent      -                    -    105ms
+      frame-0109.jpg    absent      -                    -     58ms
+      frame-0110.jpg    absent      -                    -     57ms
+      frame-0111.jpg    absent      -                 0.30    107ms
+      frame-0112.jpg    absent      -                    -     59ms
+      frame-0113.jpg    absent      -                    -     60ms
+      frame-0114.jpg    absent      -                    -     59ms
+      frame-0115.jpg    absent      -                    -     59ms
+      frame-0116.jpg    absent      -                    -    105ms
+      frame-0117.jpg    absent      -                    -    151ms
+      frame-0118.jpg    absent      -                    -    105ms
+      frame-0119.jpg    absent      -                    -     58ms
+      frame-0120.jpg    absent      -                 0.01    169ms
+      frame-0121.jpg    absent      -                 0.01    165ms
+  red-backpack-20260912-225001  target 'red backpack'  120 frames, 0 visible
+    vocabulary: COCO word backpack   crop source low_confidence
+      frame-0000.jpg    absent      -                    -    492ms
+      frame-0001.jpg    absent      -                    -    129ms
+      frame-0002.jpg    absent      -                 0.01    189ms
+      frame-0003.jpg    absent      -                 0.34    215ms
+      frame-0004.jpg    absent      -                 0.35    305ms
+      frame-0005.jpg    absent      -                    -    151ms
+      frame-0006.jpg    absent      -                    -    153ms
+      frame-0007.jpg    absent      -                    -    190ms
+      frame-0008.jpg    absent      -                    -    189ms
+      frame-0009.jpg    absent      -                    -    147ms
+      frame-0010.jpg    absent      -                    -    106ms
+      frame-0011.jpg    absent      -                    -    106ms
+      frame-0012.jpg    absent      -                    -     59ms
+      frame-0013.jpg    absent      -                    -     58ms
+      frame-0014.jpg    absent      -                    -    106ms
+      frame-0015.jpg    absent      -                    -    149ms
+      frame-0016.jpg    absent      -                    -    107ms
+      frame-0017.jpg    absent      -                    -    109ms
+      frame-0018.jpg    absent      -                    -     62ms
+      frame-0019.jpg    absent      -                    -    113ms
+      frame-0020.jpg    absent      -                    -     62ms
+      frame-0021.jpg    absent      -                    -     60ms
+      frame-0022.jpg    absent      -                    -     61ms
+      frame-0023.jpg    absent      -                    -     60ms
+      frame-0024.jpg    absent      -                    -     60ms
+      frame-0025.jpg    absent      -                    -     61ms
+      frame-0026.jpg    absent      -                    -     61ms
+      frame-0027.jpg    absent      -                    -     60ms
+      frame-0028.jpg    absent      -                    -     60ms
+      frame-0029.jpg    absent      -                    -     60ms
+      frame-0030.jpg    absent      -                    -     59ms
+      frame-0031.jpg    absent      -                    -     58ms
+      frame-0032.jpg    absent      -                    -     58ms
+      frame-0033.jpg    absent      -                    -     58ms
+      frame-0034.jpg    absent      -                    -     59ms
+      frame-0035.jpg    absent      -                    -     58ms
+      frame-0036.jpg    absent      -                    -     58ms
+      frame-0037.jpg    absent      -                    -     58ms
+      frame-0038.jpg    absent      -                    -     58ms
+      frame-0039.jpg    absent      -                    -     58ms
+      frame-0040.jpg    absent      -                    -     57ms
+      frame-0041.jpg    absent      -                    -     57ms
+      frame-0042.jpg    absent      -                    -     58ms
+      frame-0043.jpg    absent      -                    -     58ms
+      frame-0044.jpg    absent      -                    -     58ms
+      frame-0045.jpg    absent      -                    -     59ms
+      frame-0046.jpg    absent      -                    -     58ms
+      frame-0047.jpg    absent      -                    -     58ms
+      frame-0048.jpg    absent      -                    -     58ms
+      frame-0049.jpg    absent      -                    -     58ms
+      frame-0050.jpg    absent      -                    -     58ms
+      frame-0051.jpg    absent      -                    -     59ms
+      frame-0052.jpg    absent      -                    -     58ms
+      frame-0053.jpg    absent      -                    -     59ms
+      frame-0054.jpg    absent      -                    -     58ms
+      frame-0055.jpg    absent      -                 0.46    156ms
+      frame-0056.jpg    absent      -                 0.30    113ms
+      frame-0057.jpg    absent      -                 0.07    158ms
+      frame-0058.jpg    absent      -                    -    147ms
+      frame-0059.jpg    absent      -                    -    153ms
+      frame-0060.jpg    absent      -                    -    155ms
+      frame-0061.jpg    absent      -                    -    107ms
+      frame-0062.jpg    absent      -                    -     61ms
+      frame-0063.jpg    absent      -                 0.25    162ms
+      frame-0064.jpg    absent      -                    -    111ms
+      frame-0065.jpg    absent      -                    -    111ms
+      frame-0066.jpg    absent      -                    -    154ms
+      frame-0067.jpg    absent      -                 0.14    158ms
+      frame-0068.jpg    absent      -                 0.05    157ms
+      frame-0069.jpg    absent      -                 0.02    198ms
+      frame-0070.jpg    absent      -                 0.26    236ms
+      frame-0071.jpg    absent      -                    -    189ms
+      frame-0072.jpg    absent      -                    -    145ms
+      frame-0073.jpg    absent      -                 0.28    233ms
+      frame-0074.jpg    absent      -                 0.05    198ms
+      frame-0075.jpg    absent      -                 0.04    160ms
+      frame-0076.jpg    absent      -                 0.10    160ms
+      frame-0077.jpg    absent      -                 0.04    161ms
+      frame-0078.jpg    absent      -                    -     59ms
+      frame-0079.jpg    absent      -                 0.14    151ms
+      frame-0080.jpg    absent      -                    -    107ms
+      frame-0081.jpg    absent      -                 0.26    160ms
+      frame-0082.jpg    absent      -                 0.02    159ms
+      frame-0083.jpg    absent      -                 0.09    198ms
+      frame-0084.jpg    absent      -                 0.26    233ms
+      frame-0085.jpg    absent      -                    -    229ms
+      frame-0086.jpg    absent      -                    -    144ms
+      frame-0087.jpg    absent      -                    -    145ms
+      frame-0088.jpg    absent      -                    -    105ms
+      frame-0089.jpg    absent      -                    -    188ms
+      frame-0090.jpg    absent      -                    -    147ms
+      frame-0091.jpg    absent      -                    -    106ms
+      frame-0092.jpg    absent      -                    -    107ms
+      frame-0093.jpg    absent      -                 0.00    152ms
+      frame-0094.jpg    absent      -                    -     59ms
+      frame-0095.jpg    absent      -                    -     59ms
+      frame-0096.jpg    absent      -                    -     60ms
+      frame-0097.jpg    absent      -                    -     63ms
+      frame-0098.jpg    absent      -                    -     61ms
+      frame-0099.jpg    absent      -                    -     61ms
+      frame-0100.jpg    absent      -                    -     59ms
+      frame-0101.jpg    absent      -                    -     60ms
+      frame-0102.jpg    absent      -                    -     58ms
+      frame-0103.jpg    absent      -                    -     58ms
+      frame-0104.jpg    absent      -                    -     58ms
+      frame-0105.jpg    absent      -                    -     60ms
+      frame-0106.jpg    absent      -                    -     59ms
+      frame-0107.jpg    absent      -                    -     59ms
+      frame-0108.jpg    absent      -                 0.07    107ms
+      frame-0109.jpg    absent      -                 0.07    106ms
+      frame-0110.jpg    absent      -                    -     60ms
+      frame-0111.jpg    absent      -                 0.03    106ms
+      frame-0112.jpg    absent      -                    -     59ms
+      frame-0113.jpg    absent      -                 0.10    107ms
+      frame-0114.jpg    absent      -                    -     60ms
+      frame-0115.jpg    absent      -                    -     60ms
+      frame-0116.jpg    absent      -                 0.00    147ms
+      frame-0117.jpg    absent      -                    -     58ms
+      frame-0118.jpg    absent      -                    -    107ms
+      frame-0119.jpg    absent      -                    -    190ms
+  red-backpack-20260921-203152  target 'red backpack'  65 frames, 0 visible
+    vocabulary: COCO word backpack   crop source low_confidence
+      frame-0000.jpg    absent      -                 0.04    519ms
+      frame-0001.jpg    absent      -                    -     70ms
+      frame-0002.jpg    absent      -                 0.20    112ms
+      frame-0003.jpg    absent      -                 0.05    109ms
+      frame-0004.jpg    absent      -                    -     62ms
+      frame-0005.jpg    absent      -                    -     59ms
+      frame-0006.jpg    absent      -                    -     62ms
+      frame-0007.jpg    absent      -                    -     57ms
+      frame-0008.jpg    absent      -                    -     58ms
+      frame-0009.jpg    absent      -                    -     63ms
+      frame-0010.jpg    absent      -                    -     63ms
+      frame-0011.jpg    absent      -                    -    165ms
+      frame-0012.jpg    absent      -                    -    117ms
+      frame-0013.jpg    absent      -                    -     62ms
+      frame-0014.jpg    absent      -                    -     59ms
+      frame-0015.jpg    absent      -                    -     60ms
+      frame-0016.jpg    absent      -                    -     59ms
+      frame-0017.jpg    absent      -                    -     60ms
+      frame-0018.jpg    absent      -                    -     59ms
+      frame-0019.jpg    absent      -                    -     60ms
+      frame-0020.jpg    absent      -                    -     60ms
+      frame-0021.jpg    absent      -                    -     60ms
+      frame-0022.jpg    absent      -                    -     60ms
+      frame-0023.jpg    absent      -                    -     59ms
+      frame-0024.jpg    absent      -                    -     59ms
+      frame-0025.jpg    absent      -                    -     59ms
+      frame-0026.jpg    absent      -                    -     58ms
+      frame-0027.jpg    absent      -                    -     58ms
+      frame-0028.jpg    absent      -                    -     59ms
+      frame-0029.jpg    absent      -                    -     58ms
+      frame-0030.jpg    absent      -                    -     60ms
+      frame-0031.jpg    absent      -                    -     58ms
+      frame-0032.jpg    absent      -                    -     60ms
+      frame-0033.jpg    absent      -                    -     59ms
+      frame-0034.jpg    absent      -                    -     59ms
+      frame-0035.jpg    absent      -                    -     60ms
+      frame-0036.jpg    absent      -                    -     60ms
+      frame-0037.jpg    absent      -                    -     58ms
+      frame-0038.jpg    absent      -                    -     58ms
+      frame-0039.jpg    absent      -                    -     59ms
+      frame-0040.jpg    absent      -                    -     58ms
+      frame-0041.jpg    absent      -                    -     58ms
+      frame-0042.jpg    absent      -                    -     60ms
+      frame-0043.jpg    absent      -                    -     57ms
+      frame-0044.jpg    absent      -                    -     58ms
+      frame-0045.jpg    absent      -                    -     57ms
+      frame-0046.jpg    absent      -                    -     58ms
+      frame-0047.jpg    absent      -                    -     58ms
+      frame-0048.jpg    absent      -                 0.04    106ms
+      frame-0049.jpg    absent      -                    -     58ms
+      frame-0050.jpg    absent      -                 0.01    105ms
+      frame-0051.jpg    absent      -                 0.03    106ms
+      frame-0052.jpg    absent      -                 0.02    107ms
+      frame-0053.jpg    absent      -                 0.03    107ms
+      frame-0054.jpg    absent      -                    -     57ms
+      frame-0055.jpg    absent      -                 0.00    105ms
+      frame-0056.jpg    absent      -                    -     57ms
+      frame-0057.jpg    absent      -                    -     58ms
+      frame-0058.jpg    absent      -                    -     58ms
+      frame-0059.jpg    absent      -                    -     58ms
+      frame-0060.jpg    absent      -                    -     57ms
+      frame-0061.jpg    absent      -                 0.01    106ms
+      frame-0062.jpg    absent      -                 0.00    106ms
+      frame-0063.jpg    absent      -                 0.07    146ms
+      frame-0064.jpg    absent      -                 0.01    105ms
+  woven-laundry-basket-20260908-215140  target 'woven laundry basket'  95 frames, 0 visible
+    vocabulary: COCO word -- none --   crop source low_confidence
+      frame-0000.jpg    absent      -                    -    496ms
+      frame-0001.jpg    absent      -                    -     76ms
+      frame-0002.jpg    absent      -                    -     64ms
+      frame-0003.jpg    absent      -                    -     66ms
+      frame-0004.jpg    absent      -                    -     62ms
+      frame-0005.jpg    absent      -                    -     65ms
+      frame-0006.jpg    absent      -                    -     60ms
+      frame-0007.jpg    absent      -                    -     66ms
+      frame-0008.jpg    absent      -                    -     60ms
+      frame-0009.jpg    absent      -                    -     66ms
+      frame-0010.jpg    absent      -                    -     66ms
+      frame-0011.jpg    absent      -                    -     66ms
+      frame-0012.jpg    absent      -                 0.11  16899ms
+      frame-0013.jpg    absent      -                 0.07    139ms
+      frame-0014.jpg    absent      -                    -     71ms
+      frame-0015.jpg    absent      -                    -     66ms
+      frame-0016.jpg    absent      -                    -     76ms
+      frame-0017.jpg    absent      -                    -     60ms
+      frame-0018.jpg    absent      -                    -     68ms
+      frame-0019.jpg    absent      -                    -     60ms
+      frame-0020.jpg    absent      -                    -     66ms
+      frame-0021.jpg    absent      -                    -     59ms
+      frame-0022.jpg    absent      -                    -     64ms
+      frame-0023.jpg    absent      -                    -     63ms
+      frame-0024.jpg    absent      -                    -     63ms
+      frame-0025.jpg    absent      -                    -     61ms
+      frame-0026.jpg    absent      -                    -     62ms
+      frame-0027.jpg    absent      -                    -     61ms
+      frame-0028.jpg    absent      -                    -     62ms
+      frame-0029.jpg    absent      -                    -     60ms
+      frame-0030.jpg    absent      -                    -     55ms
+      frame-0031.jpg    absent      -                    -     57ms
+      frame-0032.jpg    absent      -                    -     57ms
+      frame-0033.jpg    absent      -                    -     58ms
+      frame-0034.jpg    absent      -                    -     58ms
+      frame-0035.jpg    absent      -                    -     59ms
+      frame-0036.jpg    absent      -                    -     58ms
+      frame-0037.jpg    absent      -                    -     58ms
+      frame-0038.jpg    absent      -                    -     59ms
+      frame-0039.jpg    absent      -                    -     58ms
+      frame-0040.jpg    absent      -                    -     57ms
+      frame-0041.jpg    absent      -                    -     58ms
+      frame-0042.jpg    absent      -                 0.73    105ms
+      frame-0043.jpg    absent      -                    -    105ms
+      frame-0044.jpg    absent      -                    -     58ms
+      frame-0045.jpg    absent      -                    -     58ms
+      frame-0046.jpg    absent      -                    -     59ms
+      frame-0047.jpg    absent      -                    -     58ms
+      frame-0048.jpg    absent      -                    -     58ms
+      frame-0049.jpg    absent      -                    -     58ms
+      frame-0050.jpg    absent      -                    -     57ms
+      frame-0051.jpg    absent      -                    -     57ms
+      frame-0052.jpg    absent      -                 0.04    147ms
+      frame-0053.jpg    absent      -                    -     57ms
+      frame-0054.jpg    absent      -                    -     56ms
+      frame-0055.jpg    absent      -                    -     56ms
+      frame-0056.jpg    absent      -                    -     57ms
+      frame-0057.jpg    absent      -                    -     57ms
+      frame-0058.jpg    absent      -                    -     57ms
+      frame-0059.jpg    absent      -                    -     57ms
+      frame-0060.jpg    absent      -                    -     58ms
+      frame-0061.jpg    absent      -                    -     58ms
+      frame-0062.jpg    absent      -                    -     58ms
+      frame-0063.jpg    absent      -                    -     58ms
+      frame-0064.jpg    absent      -                    -     58ms
+      frame-0065.jpg    absent      -                    -     58ms
+      frame-0066.jpg    absent      -                    -     58ms
+      frame-0067.jpg    absent      -                    -     58ms
+      frame-0068.jpg    absent      -                    -    105ms
+      frame-0069.jpg    absent      -                    -     59ms
+      frame-0070.jpg    absent      -                    -     61ms
+      frame-0071.jpg    absent      -                    -     59ms
+      frame-0072.jpg    absent      -                    -    188ms
+      frame-0073.jpg    absent      -                    -    107ms
+      frame-0074.jpg    absent      -                    -    107ms
+      frame-0075.jpg    absent      -                    -     59ms
+      frame-0076.jpg    absent      -                    -     60ms
+      frame-0077.jpg    absent      -                    -     61ms
+      frame-0078.jpg    absent      -                    -     60ms
+      frame-0079.jpg    absent      -                    -     60ms
+      frame-0080.jpg    absent      -                    -     59ms
+      frame-0081.jpg    absent      -                    -     59ms
+      frame-0082.jpg    absent      -                    -     59ms
+      frame-0083.jpg    absent      -                    -     59ms
+      frame-0084.jpg    absent      -                    -     59ms
+      frame-0085.jpg    absent      -                    -     59ms
+      frame-0086.jpg    absent      -                    -     61ms
+      frame-0087.jpg    absent      -                    -     59ms
+      frame-0088.jpg    absent      -                    -     60ms
+      frame-0089.jpg    absent      -                    -     60ms
+      frame-0090.jpg    absent      -                    -     60ms
+      frame-0091.jpg    absent      -                    -    117ms
+      frame-0092.jpg    absent      -                 0.01    109ms
+      frame-0093.jpg    absent      -                 0.01    110ms
+      frame-0094.jpg    absent      -                    -     63ms
+  woven-laundry-basket-20260908-215252  target 'woven laundry basket'  86 frames, 23 visible
+    vocabulary: COCO word -- none --   crop source low_confidence
+      frame-0000.jpg    absent      -                    -    458ms
+      frame-0001.jpg    absent      -                    -    124ms
+      frame-0002.jpg    absent      -                    -    170ms
+      frame-0003.jpg    absent      -                    -    163ms
+      frame-0004.jpg    absent      -                    -    115ms
+    * frame-0005.jpg    absent      -                 0.40    116ms
+    * frame-0006.jpg    absent      -                 0.21    108ms
+    * frame-0007.jpg    absent      -                 0.65    208ms
+    * frame-0008.jpg    detected    woven laundry ba  0.90    146ms
+    * frame-0009.jpg    detected    woven laundry ba  0.95    148ms
+    * frame-0010.jpg    detected    woven laundry ba  0.82    105ms
+    * frame-0011.jpg    detected    woven laundry ba  0.98    107ms
+    * frame-0012.jpg    detected    woven laundry ba  0.98    106ms
+    * frame-0013.jpg    detected    woven laundry ba  0.99    106ms
+    * frame-0014.jpg    detected    woven laundry ba  0.99    147ms
+    * frame-0015.jpg    absent      -                 0.62    105ms
+    * frame-0016.jpg    detected    woven laundry ba  0.87    147ms
+    * frame-0017.jpg    absent      -                 0.50    104ms
+    * frame-0018.jpg    absent      -                 0.18    105ms
+    * frame-0019.jpg    detected    woven laundry ba  0.99    107ms
+    * frame-0020.jpg    absent      -                 0.24    151ms
+    * frame-0021.jpg    absent      -                    -     58ms
+    * frame-0022.jpg    absent      -                    -     58ms
+      frame-0023.jpg    absent      -                    -     57ms
+      frame-0024.jpg    absent      -                    -     58ms
+      frame-0025.jpg    absent      -                    -     59ms
+      frame-0026.jpg    absent      -                    -     59ms
+      frame-0027.jpg    absent      -                    -     58ms
+      frame-0028.jpg    absent      -                    -     58ms
+      frame-0029.jpg    absent      -                    -     58ms
+      frame-0030.jpg    absent      -                    -     58ms
+      frame-0031.jpg    absent      -                    -     57ms
+      frame-0032.jpg    absent      -                    -     58ms
+      frame-0033.jpg    absent      -                    -     59ms
+      frame-0034.jpg    absent      -                    -     58ms
+      frame-0035.jpg    absent      -                    -     59ms
+      frame-0036.jpg    absent      -                    -    105ms
+      frame-0037.jpg    absent      -                    -     58ms
+      frame-0038.jpg    absent      -                 0.02    102ms
+      frame-0039.jpg    absent      -                 0.01    106ms
+      frame-0040.jpg    absent      -                 0.09    105ms
+      frame-0041.jpg    absent      -                    -     57ms
+      frame-0042.jpg    absent      -                 0.04    104ms
+      frame-0043.jpg    absent      -                 0.06    104ms
+      frame-0044.jpg    absent      -                    -     58ms
+      frame-0045.jpg    absent      -                    -     58ms
+      frame-0046.jpg    absent      -                    -     58ms
+      frame-0047.jpg    absent      -                    -     57ms
+      frame-0048.jpg    absent      -                    -     57ms
+      frame-0049.jpg    absent      -                    -     58ms
+      frame-0050.jpg    absent      -                    -     57ms
+      frame-0051.jpg    absent      -                    -     57ms
+      frame-0052.jpg    absent      -                    -     58ms
+      frame-0053.jpg    absent      -                    -     57ms
+      frame-0054.jpg    absent      -                    -     57ms
+      frame-0055.jpg    absent      -                    -     58ms
+      frame-0056.jpg    absent      -                    -    107ms
+      frame-0057.jpg    absent      -                    -    104ms
+      frame-0058.jpg    absent      -                    -    104ms
+      frame-0059.jpg    absent      -                    -    152ms
+      frame-0060.jpg    absent      -                    -    110ms
+      frame-0061.jpg    absent      -                    -    110ms
+      frame-0062.jpg    absent      -                    -    200ms
+      frame-0063.jpg    absent      -                    -     59ms
+      frame-0064.jpg    absent      -                    -     59ms
+      frame-0065.jpg    absent      -                    -    108ms
+      frame-0066.jpg    absent      -                    -    106ms
+      frame-0067.jpg    absent      -                    -    104ms
+      frame-0068.jpg    absent      -                    -     58ms
+      frame-0069.jpg    absent      -                    -     60ms
+      frame-0070.jpg    absent      -                    -     58ms
+      frame-0071.jpg    absent      -                 0.09    108ms
+      frame-0072.jpg    absent      -                    -     59ms
+      frame-0073.jpg    absent      -                    -     58ms
+      frame-0074.jpg    absent      -                    -     58ms
+      frame-0075.jpg    absent      -                    -     58ms
+      frame-0076.jpg    absent      -                    -     59ms
+      frame-0077.jpg    absent      -                    -     58ms
+      frame-0078.jpg    absent      -                    -    146ms
+      frame-0079.jpg    absent      -                    -    104ms
+      frame-0080.jpg    absent      -                    -    104ms
+    * frame-0081.jpg    absent      -                    -    104ms
+    * frame-0082.jpg    absent      -                    -     58ms
+    * frame-0083.jpg    absent      -                 0.72    105ms
+    * frame-0084.jpg    absent      -                 0.05    103ms
+    * frame-0085.jpg    detected    woven laundry ba  0.95    105ms
+  woven-laundry-basket-20260908-215351  target 'woven laundry basket'  86 frames, 37 visible
+    vocabulary: COCO word -- none --   crop source low_confidence
+    * frame-0000.jpg    detected    woven laundry ba  0.88    634ms
+    * frame-0001.jpg    detected    woven laundry ba  0.94    213ms
+    * frame-0002.jpg    detected    woven laundry ba  0.99    203ms
+    * frame-0003.jpg    detected    woven laundry ba  0.81    202ms
+    * frame-0004.jpg    detected    woven laundry ba  0.90    190ms
+    * frame-0005.jpg    detected    woven laundry ba  0.98    229ms
+    * frame-0006.jpg    detected    woven laundry ba  0.99    188ms
+    * frame-0007.jpg    detected    woven laundry ba  1.00    189ms
+    * frame-0008.jpg    detected    woven laundry ba  1.00    188ms
+    * frame-0009.jpg    detected    woven laundry ba  1.00    187ms
+    * frame-0010.jpg    detected    woven laundry ba  0.99    187ms
+    * frame-0011.jpg    detected    woven laundry ba  1.00    229ms
+    * frame-0012.jpg    detected    woven laundry ba  1.00    191ms
+    * frame-0013.jpg    detected    woven laundry ba  0.97    145ms
+    * frame-0014.jpg    detected    woven laundry ba  1.00    104ms
+    * frame-0015.jpg    detected    woven laundry ba  0.96    103ms
+    * frame-0016.jpg    detected    woven laundry ba  0.99    104ms
+    * frame-0017.jpg    detected    woven laundry ba  0.99    145ms
+    * frame-0018.jpg    detected    woven laundry ba  0.99    104ms
+    * frame-0019.jpg    detected    woven laundry ba  0.98    104ms
+    * frame-0020.jpg    detected    woven laundry ba  0.99    104ms
+    * frame-0021.jpg    detected    woven laundry ba  0.99    104ms
+    * frame-0022.jpg    absent      -                 0.66    105ms
+      frame-0023.jpg    absent      -                    -     57ms
+      frame-0024.jpg    absent      -                    -     57ms
+      frame-0025.jpg    absent      -                    -     57ms
+      frame-0026.jpg    absent      -                    -     57ms
+      frame-0027.jpg    absent      -                    -     57ms
+      frame-0028.jpg    absent      -                    -     57ms
+      frame-0029.jpg    absent      -                    -     56ms
+      frame-0030.jpg    absent      -                    -     56ms
+      frame-0031.jpg    absent      -                    -     56ms
+      frame-0032.jpg    absent      -                    -     56ms
+      frame-0033.jpg    absent      -                    -     56ms
+      frame-0034.jpg    absent      -                    -     56ms
+      frame-0035.jpg    absent      -                    -     56ms
+      frame-0036.jpg    absent      -                    -     57ms
+      frame-0037.jpg    absent      -                    -     56ms
+      frame-0038.jpg    absent      -                    -     56ms
+      frame-0039.jpg    absent      -                    -     56ms
+      frame-0040.jpg    absent      -                    -     56ms
+      frame-0041.jpg    absent      -                    -     57ms
+      frame-0042.jpg    absent      -                    -     57ms
+      frame-0043.jpg    absent      -                    -     58ms
+      frame-0044.jpg    absent      -                    -     57ms
+      frame-0045.jpg    absent      -                    -     58ms
+      frame-0046.jpg    absent      -                    -     58ms
+      frame-0047.jpg    absent      -                    -    106ms
+      frame-0048.jpg    absent      -                    -     58ms
+      frame-0049.jpg    absent      -                    -     58ms
+      frame-0050.jpg    absent      -                    -     59ms
+      frame-0051.jpg    absent      -                    -     59ms
+      frame-0052.jpg    absent      -                    -     58ms
+      frame-0053.jpg    absent      -                    -     58ms
+      frame-0054.jpg    absent      -                    -     58ms
+      frame-0055.jpg    absent      -                    -     58ms
+      frame-0056.jpg    absent      -                    -     58ms
+      frame-0057.jpg    absent      -                    -     57ms
+      frame-0058.jpg    absent      -                    -     57ms
+      frame-0059.jpg    absent      -                    -     58ms
+      frame-0060.jpg    absent      -                    -     58ms
+      frame-0061.jpg    absent      -                    -     58ms
+      frame-0062.jpg    absent      -                    -     59ms
+      frame-0063.jpg    absent      -                    -     59ms
+      frame-0064.jpg    absent      -                    -     60ms
+      frame-0065.jpg    absent      -                    -     59ms
+      frame-0066.jpg    absent      -                 0.17    195ms
+      frame-0067.jpg    absent      -                    -    107ms
+      frame-0068.jpg    absent      -                    -    147ms
+      frame-0069.jpg    absent      -                    -    146ms
+      frame-0070.jpg    detected    woven laundry ba  0.81    187ms
+      frame-0071.jpg    absent      -                    -    146ms
+    * frame-0072.jpg    absent      -                    -    145ms
+    * frame-0073.jpg    detected    woven laundry ba  0.83    186ms
+    * frame-0074.jpg    detected    woven laundry ba  0.98    188ms
+    * frame-0075.jpg    detected    woven laundry ba  0.99    186ms
+    * frame-0076.jpg    detected    woven laundry ba  0.98    228ms
+    * frame-0077.jpg    detected    woven laundry ba  0.98    146ms
+    * frame-0078.jpg    detected    woven laundry ba  1.00    105ms
+    * frame-0079.jpg    detected    woven laundry ba  1.00    105ms
+    * frame-0080.jpg    detected    woven laundry ba  0.96    104ms
+    * frame-0081.jpg    detected    woven laundry ba  1.00    105ms
+    * frame-0082.jpg    detected    woven laundry ba  1.00    146ms
+    * frame-0083.jpg    detected    woven laundry ba  1.00    105ms
+    * frame-0084.jpg    detected    woven laundry ba  1.00    107ms
+    * frame-0085.jpg    detected    woven laundry ba  1.00    107ms
+  woven-laundry-basket-20260912-231358  target 'woven laundry basket'  180 frames, 37 visible
+    vocabulary: COCO word -- none --   crop source low_confidence
+      frame-0000.jpg    absent      -                    -    521ms
+      frame-0001.jpg    absent      -                    -    194ms
+      frame-0002.jpg    absent      -                    -    159ms
+      frame-0003.jpg    absent      -                    -    244ms
+    * frame-0004.jpg    absent      -                 0.21    246ms
+    * frame-0005.jpg    detected    woven laundry ba  1.00    200ms
+    * frame-0006.jpg    detected    woven laundry ba  1.00    116ms
+    * frame-0007.jpg    detected    woven laundry ba  1.00    151ms
+    * frame-0008.jpg    detected    woven laundry ba  1.00    106ms
+    * frame-0009.jpg    detected    woven laundry ba  0.99    106ms
+    * frame-0010.jpg    detected    woven laundry ba  0.90    105ms
+    * frame-0011.jpg    detected    woven laundry ba  0.99    106ms
+    * frame-0012.jpg    detected    woven laundry ba  0.97    105ms
+    * frame-0013.jpg    detected    woven laundry ba  1.00    107ms
+    * frame-0014.jpg    detected    woven laundry ba  0.96    150ms
+    * frame-0015.jpg    detected    woven laundry ba  1.00    107ms
+    * frame-0016.jpg    detected    woven laundry ba  0.99    105ms
+    * frame-0017.jpg    detected    woven laundry ba  0.95    105ms
+      frame-0018.jpg    absent      -                 0.43    148ms
+      frame-0019.jpg    absent      -                 0.08    105ms
+      frame-0020.jpg    absent      -                 0.47    146ms
+      frame-0021.jpg    absent      -                    -     57ms
+      frame-0022.jpg    absent      -                    -     57ms
+      frame-0023.jpg    absent      -                    -     57ms
+    * frame-0024.jpg    detected    woven laundry ba  0.89    148ms
+      frame-0025.jpg    absent      -                    -     58ms
+      frame-0026.jpg    absent      -                    -     58ms
+      frame-0027.jpg    absent      -                    -     58ms
+      frame-0028.jpg    absent      -                    -     58ms
+      frame-0029.jpg    absent      -                    -     57ms
+      frame-0030.jpg    absent      -                    -     57ms
+      frame-0031.jpg    absent      -                    -     56ms
+      frame-0032.jpg    absent      -                    -     56ms
+      frame-0033.jpg    absent      -                    -     56ms
+      frame-0034.jpg    absent      -                    -     56ms
+      frame-0035.jpg    absent      -                    -    103ms
+      frame-0036.jpg    absent      -                    -    102ms
+      frame-0037.jpg    absent      -                    -     58ms
+      frame-0038.jpg    absent      -                    -     58ms
+      frame-0039.jpg    absent      -                    -    103ms
+      frame-0040.jpg    absent      -                    -     56ms
+      frame-0041.jpg    absent      -                    -     56ms
+      frame-0042.jpg    absent      -                    -     56ms
+      frame-0043.jpg    absent      -                    -     56ms
+      frame-0044.jpg    absent      -                    -     57ms
+      frame-0045.jpg    absent      -                    -     57ms
+      frame-0046.jpg    absent      -                    -     57ms
+      frame-0047.jpg    absent      -                    -     57ms
+      frame-0048.jpg    absent      -                    -     57ms
+      frame-0049.jpg    absent      -                    -     57ms
+    * frame-0050.jpg    detected    woven laundry ba  0.99    106ms
+    * frame-0051.jpg    absent      -                 0.30    106ms
+      frame-0052.jpg    absent      -                    -     58ms
+    * frame-0053.jpg    absent      -                 0.58    235ms
+    * frame-0054.jpg    absent      -                 0.50    106ms
+      frame-0055.jpg    absent      -                    -     57ms
+      frame-0056.jpg    absent      -                    -     57ms
+      frame-0057.jpg    absent      -                    -     58ms
+      frame-0058.jpg    absent      -                    -     57ms
+      frame-0059.jpg    absent      -                    -     57ms
+      frame-0060.jpg    absent      -                    -     57ms
+      frame-0061.jpg    absent      -                    -     56ms
+      frame-0062.jpg    absent      -                    -     57ms
+      frame-0063.jpg    absent      -                    -     56ms
+      frame-0064.jpg    absent      -                    -     56ms
+      frame-0065.jpg    absent      -                    -     56ms
+      frame-0066.jpg    absent      -                    -     56ms
+      frame-0067.jpg    absent      -                    -     57ms
+      frame-0068.jpg    absent      -                    -    103ms
+      frame-0069.jpg    absent      -                    -     57ms
+      frame-0070.jpg    absent      -                    -    102ms
+      frame-0071.jpg    absent      -                    -    102ms
+      frame-0072.jpg    absent      -                    -     57ms
+      frame-0073.jpg    absent      -                    -     56ms
+      frame-0074.jpg    absent      -                    -     57ms
+      frame-0075.jpg    absent      -                    -     57ms
+      frame-0076.jpg    absent      -                    -     57ms
+      frame-0077.jpg    absent      -                    -     57ms
+      frame-0078.jpg    absent      -                    -     57ms
+      frame-0079.jpg    absent      -                    -     57ms
+      frame-0080.jpg    absent      -                    -     59ms
+      frame-0081.jpg    absent      -                    -     58ms
+      frame-0082.jpg    absent      -                    -     58ms
+      frame-0083.jpg    absent      -                    -     58ms
+      frame-0084.jpg    absent      -                    -    105ms
+      frame-0085.jpg    absent      -                    -     59ms
+      frame-0086.jpg    absent      -                    -     59ms
+      frame-0087.jpg    absent      -                    -     58ms
+      frame-0088.jpg    absent      -                    -    105ms
+      frame-0089.jpg    absent      -                    -     60ms
+      frame-0090.jpg    absent      -                    -     58ms
+      frame-0091.jpg    absent      -                    -     60ms
+      frame-0092.jpg    absent      -                    -    108ms
+      frame-0093.jpg    absent      -                    -     59ms
+      frame-0094.jpg    absent      -                    -    109ms
+      frame-0095.jpg    absent      -                    -    109ms
+      frame-0096.jpg    absent      -                    -    107ms
+      frame-0097.jpg    absent      -                    -    111ms
+      frame-0098.jpg    absent      -                    -    113ms
+      frame-0099.jpg    absent      -                    -     62ms
+      frame-0100.jpg    absent      -                    -     63ms
+      frame-0101.jpg    absent      -                    -     59ms
+      frame-0102.jpg    absent      -                    -     58ms
+      frame-0103.jpg    absent      -                    -    154ms
+      frame-0104.jpg    absent      -                    -    280ms
+      frame-0105.jpg    absent      -                    -    145ms
+      frame-0106.jpg    absent      -                    -    145ms
+      frame-0107.jpg    absent      -                    -    144ms
+      frame-0108.jpg    absent      -                    -    143ms
+      frame-0109.jpg    absent      -                    -    188ms
+      frame-0110.jpg    absent      -                    -    148ms
+      frame-0111.jpg    absent      -                    -    146ms
+      frame-0112.jpg    absent      -                    -    106ms
+      frame-0113.jpg    absent      -                    -    107ms
+      frame-0114.jpg    absent      -                 0.00    153ms
+      frame-0115.jpg    absent      -                    -    151ms
+      frame-0116.jpg    absent      -                 0.01    108ms
+      frame-0117.jpg    absent      -                    -    192ms
+      frame-0118.jpg    absent      -                    -    106ms
+      frame-0119.jpg    absent      -                    -    109ms
+    * frame-0120.jpg    detected    woven laundry ba  1.00    109ms
+    * frame-0121.jpg    detected    woven laundry ba  1.00    109ms
+    * frame-0122.jpg    detected    woven laundry ba  0.99    108ms
+    * frame-0123.jpg    detected    woven laundry ba  0.99    106ms
+    * frame-0124.jpg    absent      -                 0.65    107ms
+    * frame-0125.jpg    absent      -                    -    107ms
+      frame-0126.jpg    absent      -                    -    105ms
+      frame-0127.jpg    absent      -                    -    105ms
+      frame-0128.jpg    absent      -                    -    104ms
+      frame-0129.jpg    absent      -                    -    145ms
+      frame-0130.jpg    absent      -                    -     58ms
+      frame-0131.jpg    absent      -                    -    186ms
+      frame-0132.jpg    absent      -                    -    147ms
+      frame-0133.jpg    absent      -                    -    189ms
+      frame-0134.jpg    absent      -                    -    145ms
+      frame-0135.jpg    absent      -                    -    103ms
+      frame-0136.jpg    absent      -                    -    145ms
+      frame-0137.jpg    absent      -                    -    104ms
+      frame-0138.jpg    absent      -                    -    107ms
+      frame-0139.jpg    absent      -                    -     60ms
+    * frame-0140.jpg    detected    woven laundry ba  0.89    107ms
+    * frame-0141.jpg    detected    woven laundry ba  0.96    108ms
+    * frame-0142.jpg    detected    woven laundry ba  1.00    150ms
+    * frame-0143.jpg    detected    woven laundry ba  0.99    107ms
+    * frame-0144.jpg    detected    woven laundry ba  1.00    106ms
+    * frame-0145.jpg    detected    woven laundry ba  0.99    107ms
+    * frame-0146.jpg    detected    woven laundry ba  1.00    106ms
+    * frame-0147.jpg    detected    woven laundry ba  1.00    108ms
+    * frame-0148.jpg    detected    woven laundry ba  0.99    107ms
+    * frame-0149.jpg    detected    woven laundry ba  1.00    106ms
+    * frame-0150.jpg    detected    woven laundry ba  1.00    107ms
+    * frame-0151.jpg    detected    woven laundry ba  1.00    149ms
+      frame-0152.jpg    absent      -                 0.10    107ms
+      frame-0153.jpg    absent      -                 0.16    147ms
+      frame-0154.jpg    absent      -                    -     57ms
+      frame-0155.jpg    absent      -                 0.23    147ms
+      frame-0156.jpg    absent      -                    -     58ms
+      frame-0157.jpg    absent      -                    -     58ms
+      frame-0158.jpg    absent      -                    -     57ms
+      frame-0159.jpg    absent      -                    -     58ms
+      frame-0160.jpg    absent      -                    -     57ms
+      frame-0161.jpg    absent      -                    -     56ms
+      frame-0162.jpg    absent      -                    -     57ms
+      frame-0163.jpg    absent      -                    -     57ms
+      frame-0164.jpg    absent      -                    -     56ms
+      frame-0165.jpg    absent      -                    -     57ms
+      frame-0166.jpg    absent      -                    -     57ms
+      frame-0167.jpg    absent      -                    -     57ms
+      frame-0168.jpg    absent      -                    -     56ms
+      frame-0169.jpg    absent      -                    -     57ms
+      frame-0170.jpg    absent      -                    -     57ms
+      frame-0171.jpg    absent      -                    -     58ms
+      frame-0172.jpg    absent      -                    -     57ms
+      frame-0173.jpg    absent      -                    -     58ms
+      frame-0174.jpg    absent      -                    -     57ms
+      frame-0175.jpg    absent      -                    -     58ms
+      frame-0176.jpg    absent      -                    -     58ms
+      frame-0177.jpg    absent      -                    -     59ms
+      frame-0178.jpg    absent      -                    -     59ms
+      frame-0179.jpg    absent      -                    -     60ms
+  woven-laundry-basket-20260913-115414  target 'woven laundry basket'  231 frames, 30 visible
+    vocabulary: COCO word -- none --   crop source low_confidence
+      frame-0000.jpg    absent      -                    -    398ms
+      frame-0001.jpg    absent      -                    -     74ms
+      frame-0002.jpg    absent      -                    -     63ms
+      frame-0003.jpg    absent      -                    -     73ms
+      frame-0004.jpg    absent      -                    -     61ms
+      frame-0005.jpg    absent      -                    -     63ms
+      frame-0006.jpg    absent      -                    -     61ms
+      frame-0007.jpg    absent      -                    -     62ms
+      frame-0008.jpg    absent      -                    -     59ms
+      frame-0009.jpg    absent      -                    -     65ms
+      frame-0010.jpg    absent      -                    -     60ms
+      frame-0011.jpg    absent      -                    -     61ms
+      frame-0012.jpg    absent      -                    -     68ms
+      frame-0013.jpg    absent      -                    -     66ms
+      frame-0014.jpg    absent      -                    -     69ms
+      frame-0015.jpg    absent      -                    -     67ms
+      frame-0016.jpg    absent      -                    -     58ms
+      frame-0017.jpg    absent      -                    -     60ms
+      frame-0018.jpg    absent      -                    -    122ms
+      frame-0019.jpg    absent      -                    -    120ms
+      frame-0020.jpg    absent      -                 0.01    120ms
+      frame-0021.jpg    absent      -                    -     62ms
+      frame-0022.jpg    absent      -                    -     61ms
+      frame-0023.jpg    absent      -                    -     59ms
+      frame-0024.jpg    absent      -                    -     60ms
+      frame-0025.jpg    absent      -                    -     61ms
+      frame-0026.jpg    absent      -                    -     63ms
+      frame-0027.jpg    absent      -                    -     64ms
+      frame-0028.jpg    absent      -                    -     61ms
+      frame-0029.jpg    absent      -                    -     62ms
+      frame-0030.jpg    absent      -                    -     60ms
+      frame-0031.jpg    absent      -                    -     60ms
+      frame-0032.jpg    absent      -                    -     64ms
+      frame-0033.jpg    absent      -                    -     59ms
+      frame-0034.jpg    absent      -                    -     60ms
+      frame-0035.jpg    absent      -                    -     61ms
+      frame-0036.jpg    absent      -                    -     60ms
+      frame-0037.jpg    absent      -                    -     61ms
+      frame-0038.jpg    absent      -                    -     61ms
+      frame-0039.jpg    absent      -                 0.03    106ms
+      frame-0040.jpg    absent      -                 0.03    106ms
+      frame-0041.jpg    absent      -                    -     58ms
+      frame-0042.jpg    absent      -                    -     58ms
+      frame-0043.jpg    absent      -                    -     58ms
+      frame-0044.jpg    absent      -                    -     59ms
+      frame-0045.jpg    absent      -                    -     60ms
+      frame-0046.jpg    absent      -                    -     60ms
+      frame-0047.jpg    absent      -                    -     59ms
+      frame-0048.jpg    absent      -                    -     61ms
+      frame-0049.jpg    absent      -                    -     59ms
+      frame-0050.jpg    absent      -                    -     59ms
+      frame-0051.jpg    absent      -                    -     59ms
+      frame-0052.jpg    absent      -                    -     59ms
+      frame-0053.jpg    absent      -                    -     59ms
+      frame-0054.jpg    absent      -                    -     59ms
+      frame-0055.jpg    absent      -                    -     60ms
+      frame-0056.jpg    absent      -                    -     58ms
+      frame-0057.jpg    absent      -                 0.04    106ms
+      frame-0058.jpg    absent      -                    -     58ms
+      frame-0059.jpg    absent      -                    -     59ms
+      frame-0060.jpg    absent      -                    -     59ms
+      frame-0061.jpg    absent      -                    -     60ms
+      frame-0062.jpg    absent      -                    -     61ms
+      frame-0063.jpg    absent      -                    -     60ms
+      frame-0064.jpg    absent      -                    -     57ms
+      frame-0065.jpg    absent      -                    -     58ms
+      frame-0066.jpg    absent      -                    -     59ms
+      frame-0067.jpg    absent      -                    -     61ms
+      frame-0068.jpg    absent      -                    -     60ms
+      frame-0069.jpg    absent      -                    -     59ms
+      frame-0070.jpg    absent      -                    -     61ms
+      frame-0071.jpg    absent      -                    -     59ms
+      frame-0072.jpg    absent      -                    -     60ms
+      frame-0073.jpg    absent      -                    -     59ms
+      frame-0074.jpg    absent      -                    -     60ms
+      frame-0075.jpg    absent      -                    -    108ms
+      frame-0076.jpg    absent      -                    -    153ms
+      frame-0077.jpg    absent      -                    -     58ms
+      frame-0078.jpg    absent      -                    -     58ms
+      frame-0079.jpg    absent      -                    -     58ms
+      frame-0080.jpg    absent      -                 0.03    103ms
+      frame-0081.jpg    absent      -                 0.12    104ms
+      frame-0082.jpg    absent      -                 0.08    105ms
+      frame-0083.jpg    absent      -                    -     58ms
+      frame-0084.jpg    absent      -                    -     59ms
+      frame-0085.jpg    absent      -                    -     58ms
+      frame-0086.jpg    absent      -                    -     58ms
+      frame-0087.jpg    absent      -                    -     58ms
+      frame-0088.jpg    absent      -                    -     59ms
+      frame-0089.jpg    absent      -                    -     58ms
+      frame-0090.jpg    absent      -                    -     60ms
+      frame-0091.jpg    absent      -                    -     60ms
+      frame-0092.jpg    absent      -                    -     60ms
+      frame-0093.jpg    absent      -                    -     59ms
+      frame-0094.jpg    absent      -                    -     59ms
+      frame-0095.jpg    absent      -                    -     59ms
+      frame-0096.jpg    absent      -                    -     61ms
+      frame-0097.jpg    absent      -                 0.01    105ms
+      frame-0098.jpg    absent      -                    -    153ms
+      frame-0099.jpg    absent      -                 0.03    106ms
+      frame-0100.jpg    absent      -                 0.09    148ms
+      frame-0101.jpg    absent      -                    -    147ms
+      frame-0102.jpg    absent      -                    -    149ms
+      frame-0103.jpg    absent      -                    -    158ms
+      frame-0104.jpg    absent      -                    -    114ms
+      frame-0105.jpg    absent      -                    -    113ms
+      frame-0106.jpg    absent      -                    -    154ms
+      frame-0107.jpg    absent      -                    -    109ms
+      frame-0108.jpg    absent      -                    -    109ms
+      frame-0109.jpg    absent      -                    -     60ms
+      frame-0110.jpg    absent      -                    -     59ms
+      frame-0111.jpg    absent      -                    -    108ms
+      frame-0112.jpg    absent      -                    -    107ms
+      frame-0113.jpg    absent      -                    -     59ms
+      frame-0114.jpg    absent      -                    -    108ms
+      frame-0115.jpg    absent      -                    -     58ms
+      frame-0116.jpg    absent      -                    -     59ms
+      frame-0117.jpg    absent      -                    -     60ms
+      frame-0118.jpg    absent      -                    -     59ms
+      frame-0119.jpg    absent      -                    -     59ms
+      frame-0120.jpg    absent      -                    -    113ms
+      frame-0121.jpg    absent      -                    -    112ms
+      frame-0122.jpg    absent      -                    -     60ms
+      frame-0123.jpg    absent      -                    -    109ms
+      frame-0124.jpg    absent      -                    -    152ms
+      frame-0125.jpg    absent      -                    -     59ms
+      frame-0126.jpg    absent      -                    -     60ms
+      frame-0127.jpg    absent      -                    -     61ms
+      frame-0128.jpg    absent      -                    -    154ms
+      frame-0129.jpg    absent      -                    -    109ms
+      frame-0130.jpg    absent      -                    -    151ms
+      frame-0131.jpg    absent      -                    -     60ms
+      frame-0132.jpg    absent      -                 0.07    152ms
+      frame-0133.jpg    absent      -                 0.03    151ms
+      frame-0134.jpg    absent      -                 0.04    150ms
+      frame-0135.jpg    absent      -                    -    107ms
+      frame-0136.jpg    absent      -                    -    152ms
+      frame-0137.jpg    absent      -                    -    108ms
+      frame-0138.jpg    absent      -                    -     60ms
+      frame-0139.jpg    absent      -                    -     60ms
+      frame-0140.jpg    absent      -                    -     59ms
+      frame-0141.jpg    absent      -                    -    109ms
+      frame-0142.jpg    absent      -                    -     61ms
+      frame-0143.jpg    absent      -                    -    108ms
+      frame-0144.jpg    absent      -                    -    107ms
+      frame-0145.jpg    absent      -                 0.07    194ms
+      frame-0146.jpg    absent      -                    -     58ms
+      frame-0147.jpg    absent      -                    -     59ms
+      frame-0148.jpg    absent      -                    -    150ms
+      frame-0149.jpg    absent      -                    -    152ms
+      frame-0150.jpg    absent      -                    -    151ms
+      frame-0151.jpg    absent      -                    -    151ms
+      frame-0152.jpg    absent      -                    -     58ms
+      frame-0153.jpg    absent      -                    -    192ms
+      frame-0154.jpg    absent      -                    -    149ms
+      frame-0155.jpg    absent      -                    -     58ms
+      frame-0156.jpg    absent      -                    -     59ms
+    * frame-0157.jpg    absent      -                 0.47    150ms
+    * frame-0158.jpg    absent      -                 0.61    152ms
+    * frame-0159.jpg    absent      -                 0.34    149ms
+    * frame-0160.jpg    absent      -                 0.79    195ms
+      frame-0161.jpg    absent      -                    -     58ms
+      frame-0162.jpg    absent      -                    -    105ms
+      frame-0163.jpg    absent      -                 0.05    108ms
+      frame-0164.jpg    absent      -                 0.05    150ms
+      frame-0165.jpg    absent      -                    -     61ms
+      frame-0166.jpg    absent      -                    -     60ms
+      frame-0167.jpg    absent      -                    -     60ms
+      frame-0168.jpg    absent      -                    -     60ms
+      frame-0169.jpg    absent      -                 0.05    106ms
+      frame-0170.jpg    absent      -                    -     60ms
+      frame-0171.jpg    absent      -                    -     60ms
+      frame-0172.jpg    absent      -                    -     60ms
+      frame-0173.jpg    absent      -                    -     58ms
+      frame-0174.jpg    absent      -                    -     58ms
+      frame-0175.jpg    absent      -                    -     60ms
+      frame-0176.jpg    absent      -                    -     60ms
+      frame-0177.jpg    absent      -                    -     59ms
+      frame-0178.jpg    absent      -                    -     60ms
+      frame-0179.jpg    absent      -                    -     60ms
+      frame-0180.jpg    absent      -                    -    107ms
+      frame-0181.jpg    absent      -                    -     59ms
+      frame-0182.jpg    absent      -                    -    109ms
+      frame-0183.jpg    absent      -                    -    110ms
+      frame-0184.jpg    absent      -                 0.10    151ms
+      frame-0185.jpg    absent      -                    -    106ms
+      frame-0186.jpg    absent      -                    -    106ms
+      frame-0187.jpg    absent      -                    -    105ms
+      frame-0188.jpg    absent      -                    -     57ms
+    * frame-0189.jpg    absent      -                 0.09    105ms
+    * frame-0190.jpg    absent      -                    -    105ms
+    * frame-0191.jpg    absent      -                 0.44    105ms
+    * frame-0192.jpg    absent      -                 0.05    104ms
+    * frame-0193.jpg    absent      -                 0.35    144ms
+    * frame-0194.jpg    absent      -                 0.23    105ms
+    * frame-0195.jpg    absent      -                    -    104ms
+    * frame-0196.jpg    detected    woven laundry ba  0.98    105ms
+    * frame-0197.jpg    absent      -                 0.61    105ms
+    * frame-0198.jpg    detected    woven laundry ba  0.94    106ms
+    * frame-0199.jpg    absent      -                 0.06    105ms
+    * frame-0200.jpg    detected    woven laundry ba  0.95    105ms
+    * frame-0201.jpg    absent      -                 0.54    104ms
+    * frame-0202.jpg    detected    woven laundry ba  0.96    105ms
+    * frame-0203.jpg    detected    woven laundry ba  0.81    104ms
+      frame-0204.jpg    absent      -                    -     58ms
+      frame-0205.jpg    absent      -                    -     57ms
+      frame-0206.jpg    absent      -                    -     58ms
+      frame-0207.jpg    absent      -                    -     59ms
+      frame-0208.jpg    absent      -                    -     59ms
+      frame-0209.jpg    absent      -                    -     58ms
+      frame-0210.jpg    absent      -                    -     58ms
+      frame-0211.jpg    absent      -                    -     58ms
+      frame-0212.jpg    absent      -                    -     58ms
+      frame-0213.jpg    absent      -                    -     57ms
+      frame-0214.jpg    absent      -                    -     57ms
+      frame-0215.jpg    absent      -                    -     57ms
+      frame-0216.jpg    absent      -                    -     57ms
+      frame-0217.jpg    absent      -                    -     58ms
+    * frame-0218.jpg    absent      -                 0.07    103ms
+      frame-0219.jpg    absent      -                 0.05    106ms
+    * frame-0220.jpg    detected    woven laundry ba  0.86    104ms
+      frame-0221.jpg    absent      -                    -     57ms
+    * frame-0222.jpg    detected    woven laundry ba  0.99    105ms
+    * frame-0223.jpg    detected    woven laundry ba  0.96    104ms
+    * frame-0224.jpg    detected    woven laundry ba  0.95    105ms
+    * frame-0225.jpg    detected    woven laundry ba  0.99    104ms
+    * frame-0226.jpg    detected    woven laundry ba  1.00    105ms
+    * frame-0227.jpg    detected    woven laundry ba  1.00    151ms
+    * frame-0228.jpg    detected    woven laundry ba  1.00    189ms
+    * frame-0229.jpg    detected    woven laundry ba  1.00    148ms
+    * frame-0230.jpg    detected    woven laundry ba  0.86    145ms
+  woven-laundry-basket-20260913-115703  target 'woven laundry basket'  213 frames, 97 visible
+    vocabulary: COCO word -- none --   crop source low_confidence
+      frame-0000.jpg    absent      -                    -    734ms
+      frame-0001.jpg    absent      -                    -     74ms
+      frame-0002.jpg    absent      -                    -     58ms
+      frame-0003.jpg    absent      -                    -    181ms
+      frame-0004.jpg    absent      -                    -    187ms
+      frame-0005.jpg    absent      -                    -    108ms
+      frame-0006.jpg    absent      -                 0.30    198ms
+      frame-0007.jpg    absent      -                 0.23    208ms
+    * frame-0008.jpg    detected    woven laundry ba  0.89    188ms
+    * frame-0009.jpg    absent      -                 0.63    149ms
+    * frame-0010.jpg    detected    woven laundry ba  0.99    192ms
+    * frame-0011.jpg    detected    woven laundry ba  0.98    147ms
+    * frame-0012.jpg    detected    woven laundry ba  1.00    105ms
+    * frame-0013.jpg    detected    woven laundry ba  0.97    105ms
+    * frame-0014.jpg    absent      -                 0.47    105ms
+    * frame-0015.jpg    detected    woven laundry ba  0.99    147ms
+    * frame-0016.jpg    detected    woven laundry ba  0.87    147ms
+    * frame-0017.jpg    absent      -                 0.79    186ms
+    * frame-0018.jpg    detected    woven laundry ba  0.98    104ms
+    * frame-0019.jpg    absent      -                 0.62    104ms
+    * frame-0020.jpg    detected    woven laundry ba  1.00    104ms
+    * frame-0021.jpg    absent      -                 0.05    102ms
+    * frame-0022.jpg    detected    woven laundry ba  1.00    105ms
+    * frame-0023.jpg    detected    woven laundry ba  0.90    103ms
+      frame-0024.jpg    absent      -                    -     57ms
+      frame-0025.jpg    absent      -                    -     57ms
+      frame-0026.jpg    absent      -                    -     56ms
+    * frame-0027.jpg    absent      -                 0.43    104ms
+    * frame-0028.jpg    detected    woven laundry ba  1.00    106ms
+    * frame-0029.jpg    absent      -                 0.08    103ms
+      frame-0030.jpg    absent      -                    -     57ms
+      frame-0031.jpg    absent      -                    -     58ms
+      frame-0032.jpg    absent      -                    -     57ms
+      frame-0033.jpg    absent      -                    -     57ms
+      frame-0034.jpg    absent      -                    -     59ms
+      frame-0035.jpg    absent      -                    -     57ms
+      frame-0036.jpg    absent      -                    -     57ms
+      frame-0037.jpg    absent      -                    -     58ms
+      frame-0038.jpg    absent      -                    -     61ms
+      frame-0039.jpg    absent      -                    -     59ms
+      frame-0040.jpg    absent      -                    -     58ms
+      frame-0041.jpg    absent      -                    -     58ms
+      frame-0042.jpg    absent      -                    -     59ms
+      frame-0043.jpg    absent      -                    -     59ms
+      frame-0044.jpg    absent      -                    -     60ms
+      frame-0045.jpg    absent      -                    -     65ms
+      frame-0046.jpg    absent      -                    -     59ms
+      frame-0047.jpg    absent      -                    -     63ms
+      frame-0048.jpg    absent      -                    -     58ms
+      frame-0049.jpg    absent      -                    -     60ms
+      frame-0050.jpg    absent      -                    -     57ms
+      frame-0051.jpg    absent      -                    -     57ms
+      frame-0052.jpg    absent      -                    -     59ms
+      frame-0053.jpg    absent      -                    -     57ms
+      frame-0054.jpg    absent      -                    -     58ms
+      frame-0055.jpg    absent      -                    -     58ms
+      frame-0056.jpg    absent      -                    -     57ms
+      frame-0057.jpg    absent      -                    -     57ms
+      frame-0058.jpg    absent      -                    -     58ms
+      frame-0059.jpg    absent      -                    -     58ms
+      frame-0060.jpg    absent      -                    -     58ms
+      frame-0061.jpg    absent      -                    -     58ms
+      frame-0062.jpg    absent      -                 0.04    105ms
+      frame-0063.jpg    absent      -                 0.06    105ms
+      frame-0064.jpg    absent      -                    -     58ms
+      frame-0065.jpg    absent      -                    -     58ms
+      frame-0066.jpg    absent      -                    -     59ms
+      frame-0067.jpg    absent      -                    -     58ms
+      frame-0068.jpg    absent      -                    -     58ms
+      frame-0069.jpg    absent      -                    -     58ms
+      frame-0070.jpg    absent      -                    -     59ms
+      frame-0071.jpg    absent      -                    -     59ms
+      frame-0072.jpg    absent      -                    -     59ms
+      frame-0073.jpg    absent      -                    -     59ms
+      frame-0074.jpg    absent      -                    -     59ms
+      frame-0075.jpg    absent      -                    -     59ms
+      frame-0076.jpg    absent      -                 0.05    103ms
+      frame-0077.jpg    absent      -                    -     58ms
+      frame-0078.jpg    absent      -                 0.05    105ms
+      frame-0079.jpg    absent      -                    -     58ms
+      frame-0080.jpg    absent      -                    -     57ms
+      frame-0081.jpg    absent      -                    -     57ms
+      frame-0082.jpg    absent      -                    -     57ms
+      frame-0083.jpg    absent      -                    -     56ms
+      frame-0084.jpg    absent      -                    -     55ms
+      frame-0085.jpg    absent      -                    -     55ms
+      frame-0086.jpg    absent      -                    -     55ms
+      frame-0087.jpg    absent      -                    -     57ms
+      frame-0088.jpg    absent      -                    -     57ms
+      frame-0089.jpg    absent      -                    -     57ms
+      frame-0090.jpg    absent      -                    -     57ms
+      frame-0091.jpg    absent      -                    -     57ms
+      frame-0092.jpg    absent      -                    -     57ms
+      frame-0093.jpg    absent      -                    -     57ms
+      frame-0094.jpg    absent      -                    -     58ms
+      frame-0095.jpg    absent      -                    -     58ms
+      frame-0096.jpg    absent      -                    -     57ms
+      frame-0097.jpg    absent      -                    -     57ms
+      frame-0098.jpg    absent      -                    -     58ms
+      frame-0099.jpg    absent      -                    -     57ms
+      frame-0100.jpg    absent      -                    -     58ms
+      frame-0101.jpg    absent      -                    -     57ms
+      frame-0102.jpg    absent      -                    -     58ms
+      frame-0103.jpg    absent      -                    -     58ms
+      frame-0104.jpg    absent      -                    -     59ms
+      frame-0105.jpg    absent      -                    -     58ms
+      frame-0106.jpg    absent      -                    -     57ms
+      frame-0107.jpg    absent      -                    -     57ms
+      frame-0108.jpg    absent      -                    -     57ms
+      frame-0109.jpg    absent      -                    -     58ms
+      frame-0110.jpg    absent      -                    -     58ms
+      frame-0111.jpg    absent      -                    -     58ms
+      frame-0112.jpg    absent      -                    -     58ms
+      frame-0113.jpg    absent      -                    -     58ms
+      frame-0114.jpg    absent      -                    -     59ms
+      frame-0115.jpg    absent      -                    -     58ms
+      frame-0116.jpg    absent      -                    -     58ms
+      frame-0117.jpg    absent      -                    -     57ms
+      frame-0118.jpg    absent      -                    -     58ms
+      frame-0119.jpg    absent      -                    -     59ms
+      frame-0120.jpg    absent      -                    -     59ms
+      frame-0121.jpg    absent      -                    -     59ms
+      frame-0122.jpg    absent      -                    -     59ms
+      frame-0123.jpg    absent      -                    -     59ms
+      frame-0124.jpg    absent      -                    -     58ms
+      frame-0125.jpg    absent      -                    -     58ms
+      frame-0126.jpg    absent      -                    -     58ms
+      frame-0127.jpg    absent      -                    -     57ms
+      frame-0128.jpg    absent      -                    -     57ms
+      frame-0129.jpg    absent      -                    -     58ms
+      frame-0130.jpg    absent      -                    -     58ms
+      frame-0131.jpg    absent      -                    -     58ms
+    * frame-0132.jpg    absent      -                 0.19    148ms
+    * frame-0133.jpg    detected    woven laundry ba  0.99    149ms
+    * frame-0134.jpg    detected    woven laundry ba  0.99    108ms
+    * frame-0135.jpg    detected    woven laundry ba  1.00    150ms
+    * frame-0136.jpg    detected    woven laundry ba  1.00    108ms
+    * frame-0137.jpg    detected    woven laundry ba  1.00    107ms
+    * frame-0138.jpg    detected    woven laundry ba  1.00    194ms
+    * frame-0139.jpg    detected    woven laundry ba  0.83    106ms
+    * frame-0140.jpg    absent      -                 0.53    106ms
+    * frame-0141.jpg    detected    woven laundry ba  1.00    149ms
+    * frame-0142.jpg    detected    woven laundry ba  1.00    108ms
+    * frame-0143.jpg    detected    woven laundry ba  1.00    111ms
+    * frame-0144.jpg    detected    woven laundry ba  0.98    149ms
+    * frame-0145.jpg    detected    woven laundry ba  1.00    111ms
+    * frame-0146.jpg    detected    woven laundry ba  0.96    107ms
+    * frame-0147.jpg    detected    woven laundry ba  1.00    152ms
+    * frame-0148.jpg    detected    woven laundry ba  0.95    106ms
+    * frame-0149.jpg    detected    woven laundry ba  1.00    109ms
+    * frame-0150.jpg    detected    woven laundry ba  1.00    158ms
+    * frame-0151.jpg    detected    woven laundry ba  1.00    107ms
+    * frame-0152.jpg    detected    woven laundry ba  1.00    107ms
+    * frame-0153.jpg    detected    woven laundry ba  1.00    106ms
+    * frame-0154.jpg    detected    woven laundry ba  1.00    108ms
+    * frame-0155.jpg    detected    woven laundry ba  1.00    109ms
+    * frame-0156.jpg    detected    woven laundry ba  1.00    110ms
+    * frame-0157.jpg    detected    woven laundry ba  1.00    151ms
+    * frame-0158.jpg    detected    woven laundry ba  0.90    110ms
+    * frame-0159.jpg    detected    woven laundry ba  0.82    110ms
+    * frame-0160.jpg    detected    woven laundry ba  0.86    154ms
+      frame-0161.jpg    absent      -                    -     63ms
+      frame-0162.jpg    absent      -                    -     60ms
+      frame-0163.jpg    absent      -                    -     58ms
+    * frame-0164.jpg    absent      -                 0.49    109ms
+    * frame-0165.jpg    absent      -                 0.54    111ms
+    * frame-0166.jpg    detected    woven laundry ba  0.97    112ms
+    * frame-0167.jpg    detected    woven laundry ba  0.88    113ms
+    * frame-0168.jpg    detected    woven laundry ba  0.94    113ms
+    * frame-0169.jpg    detected    woven laundry ba  0.93    113ms
+    * frame-0170.jpg    detected    woven laundry ba  0.92    112ms
+    * frame-0171.jpg    absent      -                 0.49    111ms
+    * frame-0172.jpg    detected    woven laundry ba  0.91    156ms
+    * frame-0173.jpg    detected    woven laundry ba  0.95    112ms
+    * frame-0174.jpg    detected    woven laundry ba  0.99    118ms
+    * frame-0175.jpg    detected    woven laundry ba  0.99    114ms
+    * frame-0176.jpg    detected    woven laundry ba  0.98    114ms
+    * frame-0177.jpg    detected    woven laundry ba  0.99    114ms
+    * frame-0178.jpg    detected    woven laundry ba  0.98    113ms
+    * frame-0179.jpg    detected    woven laundry ba  1.00    114ms
+    * frame-0180.jpg    detected    woven laundry ba  1.00    158ms
+    * frame-0181.jpg    detected    woven laundry ba  1.00    159ms
+    * frame-0182.jpg    detected    woven laundry ba  1.00    114ms
+    * frame-0183.jpg    detected    woven laundry ba  1.00    115ms
+    * frame-0184.jpg    detected    woven laundry ba  1.00    116ms
+    * frame-0185.jpg    detected    woven laundry ba  1.00    118ms
+    * frame-0186.jpg    detected    woven laundry ba  1.00    124ms
+    * frame-0187.jpg    detected    woven laundry ba  0.99    117ms
+    * frame-0188.jpg    detected    woven laundry ba  0.96    114ms
+    * frame-0189.jpg    detected    woven laundry ba  0.99    116ms
+    * frame-0190.jpg    detected    woven laundry ba  0.99    119ms
+    * frame-0191.jpg    detected    woven laundry ba  0.97    119ms
+    * frame-0192.jpg    detected    woven laundry ba  0.99    113ms
+    * frame-0193.jpg    detected    woven laundry ba  1.00    153ms
+    * frame-0194.jpg    detected    woven laundry ba  0.99    160ms
+    * frame-0195.jpg    detected    woven laundry ba  0.99    162ms
+    * frame-0196.jpg    detected    woven laundry ba  0.99    161ms
+    * frame-0197.jpg    detected    woven laundry ba  1.00    118ms
+    * frame-0198.jpg    detected    woven laundry ba  0.98    172ms
+    * frame-0199.jpg    detected    woven laundry ba  1.00    126ms
+    * frame-0200.jpg    detected    woven laundry ba  1.00    127ms
+    * frame-0201.jpg    detected    woven laundry ba  0.99    127ms
+    * frame-0202.jpg    detected    woven laundry ba  0.99    129ms
+    * frame-0203.jpg    detected    woven laundry ba  0.99    130ms
+    * frame-0204.jpg    detected    woven laundry ba  0.99    129ms
+    * frame-0205.jpg    detected    woven laundry ba  0.99    175ms
+    * frame-0206.jpg    absent      -                    -    106ms
+    * frame-0207.jpg    detected    woven laundry ba  0.95    125ms
+    * frame-0208.jpg    absent      -                    -     64ms
+    * frame-0209.jpg    absent      -                    -     59ms
+    * frame-0210.jpg    detected    woven laundry ba  0.99    171ms
+    * frame-0211.jpg    detected    woven laundry ba  1.00    227ms
+    * frame-0212.jpg    detected    woven laundry ba  0.99    179ms
+
+  per walk at P >= 0.80
+  walk                               frames visible   TP   FP   recall
+  --------------------------------------------------------------------
+  a-white-phone-charger-ca-20260921      84      41   24    0      59%
+  a-white-phone-charger-ca-20260921      92      77   59    0      77%
+  blue-bottle-20260907-142454            33      18   18    0     100%
+  blue-bottle-20260907-185007           209      10    2    0      20%
+  blue-shoes-20260907-152528             19      13   12    1      92%
+  blue-shoes-20260908-210511             44      25   13    0      52%
+  grey-backpack-20260921-203627          92       0    0    2       --
+  grey-backpack-20260921-203748          89      71   61    0      86%
+  grey-backpack-opus-4-5-20260921-2      30      23   20    1      87%
+  red-backpack-20260907-144856           38      33   33    0     100%
+  red-backpack-20260912-224429          213       0    0    0       --
+  red-backpack-20260912-224646          120       0    0    0       --
+  red-backpack-20260912-224822          122       0    0    0       --
+  red-backpack-20260912-225001          120       0    0    0       --
+  red-backpack-20260921-203152           65       0    0    0       --
+  woven-laundry-basket-20260908-215      95       0    0    0       --
+  woven-laundry-basket-20260908-215      86      23   10    0      43%
+  woven-laundry-basket-20260908-215      86      37   35    1      95%
+  woven-laundry-basket-20260912-231     180      37   31    0      84%
+  woven-laundry-basket-20260913-115     231      30   15    0      50%
+  woven-laundry-basket-20260913-115     213      97   82    0      85%
+  --------------------------------------------------------------------
+  TOTAL                                2261     535  415    5      78%
+
+  gate   visible    TP    FP    FN   recall  precision
+  -------------------------------------------------------
+  0.90       535   374     4   161    70%       99%
+  0.80       535   415     5   120    78%       99%
+  0.70       535   425     9   110    79%       98%
+  0.60       535   440    11    95    82%       98%
+  0.50       535   449    16    86    84%       97%
+  0.40       535   458    22    77    86%       95%
+  0.30       535   461    44    74    86%       91%
+
+  unavailable 0
+  watch list: 0 sighting(s) on 0 frame(s), 0 walk(s) -- none
+  (unjudged: each sighting is checked by eye before it counts)
+  165ms per frame on this machine -- compares models to each other,
+  never to the robot's budget (2.9).
+
+  records -> /home/picar/bench-1202-out/b56/on.json  (`compare` reads these without re-running the models)
+
