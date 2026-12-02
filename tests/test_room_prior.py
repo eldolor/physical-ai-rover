@@ -53,9 +53,9 @@ def test_the_service_asks_the_same_question_on_rooms_model():
     assert vc.ROOM_PRIOR_TYPES == rp.TYPES
     assert vc.ROOM_PRIOR_MAX_TOKENS == rp.MAX_TOKENS
     # The cache is read under /room's model: the code default, the template's
-    # parameter and the brain's id are one string.
-    src = (REPO_ROOT / "service" / "vision_analyze" / "vision_core.py").read_text()
-    assert f'or "{rp.MODEL_ID}"' in src
+    # parameter and the brain's id are one string -- since Y17 (3.284), one
+    # key of config/models.json that both sides read.
+    assert vc._ROUTES["room"] == rp.MODEL_ID
     tpl = (REPO_ROOT / "cloudformation" / "serverless.yaml").read_text()
     assert f"RoomModelId:\n    Type: String\n    Default: {rp.MODEL_ID}\n" in tpl
 

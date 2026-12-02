@@ -1,0 +1,44 @@
+{
+  "_about": "The cloud model IDs, region pins, prices and /navigate choices (Y17, section 3.284). Each value was confirmed with a real call before it was written; never guess one (CLAUDE.md section 6). docs/engineering/cloud-vision/ENGINEERING.md says who reads what. A change here changes which model is billed: tests/test_models_parity.py pins today's values and cloudformation/serverless.yaml's defaults.",
+  "anthropic_api": {
+    "vision": "claude-sonnet-5"
+  },
+  "bedrock": {
+    "routes": {
+      "default": "us.anthropic.claude-sonnet-4-5-20250929-v1:0",
+      "navigate": "us.anthropic.claude-opus-4-5-20251101-v1:0",
+      "guidance": "amazon.nova-lite-v1:0",
+      "room": "us.anthropic.claude-opus-5-5",
+      "judge": "us.anthropic.claude-opus-4-5-20251101-v1:0"
+    },
+    "navigate_choices": [
+      {"id": "us.anthropic.claude-opus-4-5-20251101-v1:0", "label": "Claude Opus 4.5 (best judgement)"},
+      {"id": "us.anthropic.claude-fable-5-1", "label": "Claude Fable 5.1 (newest, unmeasured)"},
+      {"id": "us.anthropic.claude-opus-5", "label": "Claude Opus 5 (newest Opus, unmeasured)"},
+      {"id": "us.openai.gpt-6-astra", "label": "GPT-6 Astra (OpenAI, unmeasured)"},
+      {"id": "us.anthropic.claude-sonnet-4-5-20250929-v1:0", "label": "Claude Sonnet 4.5 (cautious)"},
+      {"id": "qwen.qwen3-vl-235b-a22b", "label": "Qwen3-VL (non-Anthropic)"},
+      {"id": "amazon.nova-lite-v1:0", "label": "Nova Lite (cheap baseline)"}
+    ],
+    "regions": {
+      "us.anthropic.claude-fable-5-1": "us-east-1",
+      "global.anthropic.claude-fable-5-1": "us-east-1"
+    },
+    "room_effort_models": [
+      "us.anthropic.claude-opus-5-5"
+    ],
+    "prices_per_mtok": {
+      "us.anthropic.claude-opus-4-5-20251101-v1:0": [5.50, 27.50],
+      "us.anthropic.claude-opus-5": [5.50, 27.50],
+      "us.anthropic.claude-opus-5-5": [4.40, 22.00],
+      "us.anthropic.claude-fable-5-1": [11.00, 55.00],
+      "global.anthropic.claude-fable-5-1": [11.00, 55.00],
+      "us.openai.gpt-6-astra": [11.00, 55.00]
+    }
+  },
+  "inventory_judge": {
+    "model": "anthropic.claude-opus-5-5",
+    "region": "us-east-1",
+    "price_per_mtok": [4.00, 20.00]
+  }
+}
