@@ -732,7 +732,7 @@ described in its own section of this file.
 | Switch | Ships | Where | Section |
 |---|---|---|---|
 | `tier_search` | `cloud` | brain key, env `TIER_SEARCH` | "Explore drives a tiered search" |
-| `explore_hazards` | `off` (`depth` \| `camera` \| `both`), with the six `hazard_camera_*` keys (height 0.21 m, 15 deg mount pitch, 66 deg field, 1.8 m range, confidence 0.3) | brain key, env `EXPLORE_HAZARDS` | "Hazards as short-lived zones" (3.239) |
+| `explore_hazards` | `off` (`depth` \| `camera` \| `both`), with the six `hazard_camera_*` keys (height 0.21 m, ahead of centre 0.039 m, 15 deg mount pitch, 66 deg field, 1.8 m range, confidence 0.3) | brain key, env `EXPLORE_HAZARDS` | "Hazards as short-lived zones" (3.239) |
 | `stairs_watch` | `off`, with `stairs_confidence` 0.15, `stairs_slow_cap_m_s` 0.10, `stairs_slow_s` 10, `stairs_hold_s` 2, `stairs_provisional_ttl_s` 60, `stairs_confirmed_ttl_s` 3600, `stairs_confirm_s` 15, `stairs_verb_speed` 20, `stairs_vlm_confirm` false | brain key, env `STAIRS_WATCH` | "Stairs strips" (3.244; H1-H5 wait on house frames) |
 | `explore_drops` | `on`, inert unless the body publishes a drop block in evidence mode | brain key, env `EXPLORE_DROPS` | "Drop zones" (3.249) |
 | `explore_felt` | `on` | brain key, env `EXPLORE_FELT` | "Felt obstacles" (3.263) |
@@ -741,9 +741,12 @@ described in its own section of this file.
 | `EDGE_PRESS_S` | `None` (3.260.E, E3 FAILED) | `brain/explore.py` constant, no key | the constants table above |
 | `EDGE_RETRY_FROM_M` / `EDGE_RETRY_FROM_END` | 1.0 m / `False` (3.260.F, F3 FAILED; 3.260.G measures from the end of the first press) | `brain/explore.py` constants, no key | the constants table above |
 | `WALL_RETRY_FROM_M` | `None` (3.260.H) | `brain/explore.py` constant, no key | the constants table above |
+| `explore_goal_policy` | `rooms` | brain key | "Learned goal choice" and the rooms goal sections |
+| `find_room_labels` | `off` (`off` \| `frame` \| `cloud`, paid; rooms policy only) | brain key | the room-label sections (3.160-3.190) |
+| `tier_hold_bearing` | `false`, with `tier_hold_bearing_max_m` 1.0 | brain key | "Tiered" (a 1-in-3 detector needs a range-anchored goal) |
 
 Open and not in the code: 3.230.C (traction-stuck detection and the bounded
-climb, claimed, nothing shipped) and 3.230.D (a failed climb's keepout).
+climb, open, nothing shipped) and 3.230.D (a failed climb's keepout).
 `explore_goal_policy` ships `rooms` (3.125), below.
 
 **Explore's sighting rules (3.69).** A target detected on a PANNED frame is

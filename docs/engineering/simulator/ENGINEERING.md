@@ -56,7 +56,7 @@ for `SIM_BATTERY_SAG_S` after the wheels start turning, only while they turn.
 `FULL_V` (12.6 V), the charger stand-in for `MockRobot` at rest on its pad
 (3.156.D); `set_v()` puts it at a given voltage (3.163.B). `FakeEsp32` always
 has one (12.00 V and no drain unless told) and reports it as `v` in the
-`T:1001` frame; `MockRobot` has one only when it is handed one (`battery=`; the in-process
+`T:1001` frame; `MockRobot` has one only when it is given one (`robot/factory.py` sets `body.battery` after construction; the in-process
 factory does so when `SIM_BATTERY_V` is set, `_backend()`, on the
 simulator's clock; the split body's `MockRobot` has none, its board does). The variables, defaults and effects are in the body
 spec's selection table (`SIM_BATTERY_*`, docs/engineering/body/ENGINEERING.md).
