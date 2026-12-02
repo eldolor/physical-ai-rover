@@ -454,4 +454,5 @@ def _no_mission_id_carried_over():
     Every test starts with none."""
     from robot import identity
     identity.clear_mission_id()
+    identity._request_mission.set(None)   # a request ID bound and never unbound
     yield
