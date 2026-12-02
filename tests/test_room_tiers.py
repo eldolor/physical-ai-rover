@@ -158,3 +158,25 @@ def test_r1_and_r2_as_measured():
     assert d["R1"]["met"] is True
     assert round(a["cloud_share"], 3) == 0.286 and b["cloud_share"] == 0.0
     assert d["R2"]["met"] is False                            # FAILED: 28.6% against <= 20%
+
+
+def _sweep(name):
+    rows = [json.loads(line) for line in (EVAL / name).read_text().splitlines() if line.startswith("{")]
+    calls = sorted(r["label_calls"] for r in rows)
+    mid = len(calls) // 2
+    median = calls[mid] if len(calls) % 2 else (calls[mid - 1] + calls[mid]) / 2
+    ok = sum(len(r["per_room"]) - len(r["rooms_below_95"]) for r in rows)
+    return len(rows), median, ok, sum(len(r["per_room"]) for r in rows)
+
+
+def test_r3_as_measured_failed_on_labels():
+    # Amendment 1's baselines: 29 / 46 of 90 (houses), 17.5 / 358 of 505 (ProcTHOR).
+    n, med, ok, tot = _sweep("sweep-houses_tiers-space.jsonl")
+    assert (n, med, ok, tot) == (9, 0, 1, 90)
+    n, med, ok, tot = _sweep("sweep-procthor_tiers-space.jsonl")
+    assert (n, med, ok, tot) == (100, 1.0, 3, 505)
+    # Calls fall past the bar, labels fall far below it: R3 FAILED.
+    assert ok < 358
+    # The reported variants: the cloud on the first unable ask.
+    assert _sweep("sweep-houses_tiers-unable0.jsonl")[1:3] == (15, 37)
+    assert _sweep("sweep-procthor_tiers-unable0.jsonl")[1:3] == (7.0, 277)
