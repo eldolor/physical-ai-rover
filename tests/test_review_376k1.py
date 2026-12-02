@@ -16,7 +16,8 @@ import pytest
 
 import robot.server as server
 from robot import interface
-from robot.safety import PATH_HALF_ANGLE_DEG, SafetyController
+from robot.safety import SafetyController
+from tests.rover_geometry import PATH_HALF_ANGLE_DEG
 from tests.conftest import asgi_client
 from tests.test_floor_hazards import _robot
 from tests.test_refused_goal_hold import _server_over

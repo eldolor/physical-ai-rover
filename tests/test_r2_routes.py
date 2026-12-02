@@ -40,7 +40,7 @@ def test_every_beam_is_the_renderers_own_ray():
     built from, so the three cannot disagree about where a wall is."""
     robot = _robot_at(5.5, 7.5, Heading.E)
     scan = robot.get_scan()
-    from robot.safety import LIDAR_X_M
+    from tests.rover_geometry import LIDAR_X_M
     ox = robot.world.x + LIDAR_X_M / DEFAULT_CELL_M * math.cos(robot.world.theta)
     oy = robot.world.y + LIDAR_X_M / DEFAULT_CELL_M * math.sin(robot.world.theta)
     for i, r in enumerate(scan["ranges_m"]):

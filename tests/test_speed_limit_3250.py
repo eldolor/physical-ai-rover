@@ -25,6 +25,7 @@ from robot.safety import SafetyController, verb_speed_m_s
 from robot.speed_limit import (MAX_TTL_S, MIN_CAP_M_S, SpeedLimit, cap_verb, parse,
                                scale_wheels)
 from sim.mock_robot import TRACK_WIDTH_M, WHEEL_RADIUS_M
+import tests.rover_geometry as rg
 
 CAP = 0.10
 TICK_S = server.WHEEL_LOOP_INTERVAL_S
@@ -79,15 +80,15 @@ def test_scaling_keeps_an_arc_and_leaves_a_pivot_and_a_slower_move_alone():
 
 
 def test_a_verb_is_slowed_not_shortened():
-    speed, duration = cap_verb(50, 0.5, CAP)
-    assert verb_speed_m_s(speed) <= CAP
+    speed, duration = cap_verb(50, 0.5, CAP, rg.VERB_FULL_SPEED_M_S)
+    assert verb_speed_m_s(speed, rg.VERB_STEP_M) <= CAP
     assert speed * duration == pytest.approx(50 * 0.5)
-    assert cap_verb(10, 0.5, CAP) == (10, 0.5)
-    assert cap_verb(50, 0.5, None) == (50, 0.5)
-    assert verb_speed_m_s(cap_verb(100, 1.0, MIN_CAP_M_S)[0]) >= 0.02
+    assert cap_verb(10, 0.5, CAP, rg.VERB_FULL_SPEED_M_S) == (10, 0.5)
+    assert cap_verb(50, 0.5, None, rg.VERB_FULL_SPEED_M_S) == (50, 0.5)
+    assert verb_speed_m_s(cap_verb(100, 1.0, MIN_CAP_M_S, rg.VERB_FULL_SPEED_M_S)[0], rg.VERB_STEP_M) >= 0.02
     # Stretched no further than VERB_STRETCH_MAX_S (verbs are cut at 7 s).
     from robot.speed_limit import VERB_STRETCH_MAX_S
-    speed, duration = cap_verb(100, 1.67, CAP)
+    speed, duration = cap_verb(100, 1.67, CAP, rg.VERB_FULL_SPEED_M_S)
     assert duration == VERB_STRETCH_MAX_S and speed * duration < 100 * 1.67
 
 

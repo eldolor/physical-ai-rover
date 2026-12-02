@@ -36,7 +36,7 @@ in each 1-degree bin (the conservative choice for a veto), None where the
 lidar saw nothing within range, and a bin no point fell into filled from
 the previous revolution or its neighbours, never left reading "empty"
 (`bin_scan()`). Ranges are measured from the
-LIDAR, which the safety layer moves into the body frame with `LIDAR_X_M`
+LIDAR, which the safety layer moves into the body frame with the lidar offset
 (3.27). The scan's age -- since its OLDEST point -- is `sensor_age_s()`,
 which `SafetyController._aged()` subtracts the travel since from (3.36).
 """
