@@ -355,13 +355,17 @@ def test_confirm_keeps_the_allowance_for_a_held_clamp_and_drops_it_on_a_resume()
     why = g.confirm(0.05)                                         # the resume
     assert g.state == BACKING and "on a resume" in why
     assert g.last_trip["end"] == "front" and g.last_trip["allow_cm"] == 0.0
-    assert g.last_trip["resume"] is True
+    assert g.last_trip["resume"] is True and g.last_trip["allow_withdrawn_cm"] > 0
     b, g = _guard()                                               # a slowdown held: kept
     assert _drive_then(b, g, 0.3, 0.1, 1, "front", 0.0075) == WATCHING
     assert g.confirm(0.1) is None and g.state == WATCHING
     b, g = _guard()                                               # a reverse resumed: the rear
     assert _drive_then(b, g, -0.3, 0.0, -1, "rear", 0.0075) == WATCHING
     assert g.confirm(-0.05) and g.last_trip["end"] == "rear"
+    b, g = _guard()                                               # review: a reverse slowing
+    assert _drive_then(b, g, 0.0, -0.3, -1, "front", 0.0075) == WATCHING   # nose dips on it
+    b.v = -0.1
+    assert g.front_allow > 0 and g.confirm(-0.1) is None and g.state == WATCHING
     b, g = _guard()                                               # under the trip: nothing
     assert _drive_then(b, g, 0.3, 0.0, 1, "front", 0.004) == WATCHING
     assert g.confirm(0.3) is None and g.state == WATCHING
@@ -382,6 +386,20 @@ def test_a_resume_through_vet_wheel_velocity_is_judged_without_the_allowance():
     slow = 0.05 / 0.04
     left, right, why = safety.vet_wheel_velocity(slow, slow)      # the resume
     assert (left, right) == (0.0, 0.0) and "on a resume" in why
+    assert safety.tilt.state == BACKING
+
+
+def test_a_straight_verb_after_a_braking_stop_is_judged_as_a_resume():
+    robot, safety = _sim()
+    w = 0.3 / 0.04
+    for _ in range(20):
+        robot.set_wheel_velocity(*safety.vet_wheel_velocity(w, w)[:2])
+        robot.advance(0.05)
+    robot.set_wheel_velocity(0.0, 0.0)
+    safety.tilt.observe()
+    robot.advance(0.05)
+    _tip(robot, 0.0075)
+    assert "on a resume" in safety.tilt_refusal("FORWARD")
     assert safety.tilt.state == BACKING
 
 

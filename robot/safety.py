@@ -179,6 +179,9 @@ CREEP_MARGIN_CM = 3.0       # the swept corridor's side margin (3.18)
 # `robot/hardware_robot.py`'s HEARTBEAT_MS, copied rather than imported (this
 # module imports no backend); tests/test_kill_stop.py keeps them equal.
 LIVE_REACT_S = 0.15
+# 3.276.C: the speed a straight verb's start is judged at by the tilt
+# guard's resume check (`TiltGuard.confirm()`): any start from standing.
+VERB_RESUME_M_S = 0.05
 BOARD_HEARTBEAT_S = 0.20
 T_REACT_S = max(LIVE_REACT_S, BOARD_HEARTBEAT_S + VERB_PERIOD_S)
 DECEL_M_S2 = 0.5            # [PLACEHOLDER] braking, until 6.9(d) measures it on the car
@@ -1675,7 +1678,7 @@ class SafetyController:
                 logger.exception("tilt guard failed")
                 why = "tilt guard failed"
             if why:
-                return 0.0, 0.0, why
+                return 0.0, 0.0, why if reason is None else f"{reason}; {why}"
         if reason is None and v == v_asked and omega == omega_asked:
             return left_rad_s, right_rad_s, None
         half = omega * track / 2.0
@@ -1743,6 +1746,11 @@ class SafetyController:
         try:
             self.tilt.update(0 if not straight else (1 if action in FORWARD_ACTIONS else -1))
             why = self.tilt.refuses_verb()
+            if why is None and straight:
+                # 3.276.C: a straight verb is a move toward its leading end,
+                # judged as a resume would be (review: verbs skipped it).
+                why = self.tilt.confirm(VERB_RESUME_M_S if action in FORWARD_ACTIONS
+                                        else -VERB_RESUME_M_S)
             if why is None and straight and self.tilt.unusable():
                 why = "tilt_unusable: the IMU stopped reporting"
             return why

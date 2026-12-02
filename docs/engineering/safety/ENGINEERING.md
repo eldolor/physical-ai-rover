@@ -274,8 +274,12 @@ motor board's IMU on the car, the sprung chassis in the sim).
   after every clamp; above the applied speed the guard last read (by more
   than `BRAKE_BACK_TOL_M_S`) the front trips at `TRIP_DROP_M` alone, below
   it the rear (`last_trip.resume`); a clamp still holding (final 0) or a
-  slowdown held keeps the allowance. A direct-mode verb's start
-  (`tilt_refusal()`) does not ask it. A guard that raises there refuses.
+  slowdown held keeps the allowance; only a speed toward the dipped end
+  counts (a reverse slowing is no resume toward the front). The applied
+  speed is read fresh; a quiet IMU gives no verdict. A straight verb's
+  start (`tilt_refusal()`) asks it at `VERB_RESUME_M_S` (0.05 m/s). A
+  resume trip records `allow_withdrawn_cm`; the clamp's own reason is kept
+  beside it. A guard that raises there refuses.
   Why: a hard stop dips the nose on the
   springs and in the estimator (its wheel-acceleration correction is
   smoothed over 0.25 s and clamped at 1.5 m/s^2), stopping a reverse dips

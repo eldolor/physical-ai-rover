@@ -277,22 +277,29 @@ class TiltGuard:
         is there, so that end is judged WITHOUT its braking allowance. A
         command that holds or lowers the speed (a clamp still holding, a
         slowdown) keeps it. Returns the refusal on a trip, else None."""
+        wheels = self._wheels()                 # the applied command now, fresh
+        if wheels is None or self.unusable():
+            return None                         # no allowance / limit()'s tilt_unusable
+        applied = (wheels[0] + wheels[1]) / 2.0 * wheels[4]
         with self._lock:
-            if self.state != WATCHING or not self._speeds:
+            if self.state != WATCHING or self._last_att is None:
                 return None
-            applied = self._speeds[-1][1]
             end = None
-            if (v_m_s > applied + BRAKE_BACK_TOL_M_S and self.front_allow > 0
+            # Toward the dipped end only: a reverse slowing is not a resume
+            # toward the front (review).
+            if (v_m_s > 0 and v_m_s > applied + BRAKE_BACK_TOL_M_S and self.front_allow > 0
                     and self.front_drop >= self.trip_drop_m):
                 end = "front"
-            elif (v_m_s < applied - BRAKE_BACK_TOL_M_S and self.rear_allow > 0
+            elif (v_m_s < 0 and v_m_s < applied - BRAKE_BACK_TOL_M_S and self.rear_allow > 0
                     and self.rear_drop >= self.trip_drop_m):
                 end = "rear"
-            if end is None or self._last_att is None:
+            if end is None:
                 return None
+            withdrawn = self.front_allow if end == "front" else self.rear_allow
             self.front_allow = self.rear_allow = 0.0        # judged without it
             self._trip(end, self._last_att[0], self._last_att[1], self._clock())
             self.last_trip["resume"] = True
+            self.last_trip["allow_withdrawn_cm"] = round(100 * withdrawn, 2)
             return f"tilt: backing away ({self._why()}, on a resume)"
 
     def _trip(self, end: str, pitch: float, roll: float, now: float) -> None:
