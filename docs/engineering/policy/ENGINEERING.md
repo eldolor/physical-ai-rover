@@ -1254,7 +1254,9 @@ room's own name at its 1.0. A name that only contains a room word ("Kids Den",
 **A find's cloud room prior (3.190.C).** Behind `find_prior_source`
 (`off`, the default, or `cloud`). The shipped prior knows ten targets; any
 other target reads `{}` and every goal type reads as no type. With the key
-on, `brain_server`'s start (`_room_prior_at_start`) asks once, and only
+on, `brain_server`'s start (`_room_prior_at_start`) asks once (the route's
+request, reply and model: [cloud-vision](../cloud-vision/ENGINEERING.md),
+"Interfaces", `POST /room-prior`), and only
 when it can act: a find, explore choosing goals with the `rooms` policy, a
 target (lower case) not in the shipped prior (`goal_policy.shipped_rooms_prior`),
 and a room-label layer -- rooms a person named on the loaded saved map, or
@@ -1268,8 +1270,9 @@ recordings/room-prior.json, git-ignored and made at run time) is keyed by model 
 can seed it; every reply the model gave is kept, parsed or not; a failed
 call and a reply cut short (`stop` not `end_turn`/`stop_sequence`) are not.
 Each reply is filed under the model that gave it, and the cache records that
-model (`_served_model`) and is read under it (`MODEL_ID`, /room's default,
-until the service has answered once), so a deployment on another model still
+model (`_served_model`) and is read under it (`MODEL_ID` until the service has answered once; the
+service's own default is `ROOM_MODEL_ID`, in [cloud-vision](../cloud-vision/ENGINEERING.md),
+"Parameters and configuration"), so a deployment on another model still
 hits its own replies. The call (`prior_at_start`) runs on a daemon thread and
 the start waits at most `find_prior_timeout_s` (4 s, the section's
 proposal): a reply after the deadline is cached for the next find and never
