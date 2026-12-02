@@ -550,7 +550,11 @@ nothing else on the robot sees the edge, so autonomy would drive back into
 it. It is a last-ditch guard, not a cliff sensor: the simulator shows it
 catching a straight edge only at very low speed, missing an outside corner
 approached on the diagonal, and stopping for door thresholds and doormats
-as well (`docs/plans/ros-alignment/3.247-tilt-guard.md`).
+as well (`docs/plans/ros-alignment/3.247-tilt-guard.md`). Braking pitches
+the chassis too, so for a moment after the commanded speed drops (or a
+reverse is stopped) the end that dips may dip a little further before it
+trips; a real edge met at a steady speed is judged as before
+(`docs/plans/ros-alignment/3.276-tilt-brake.md`).
 
 ### The brain may slow autonomy, never a person, and never past a bar
 

@@ -20,7 +20,8 @@ from robot.attitude import AttitudeEstimator, body_reading, raw_from_body
 from robot.hardware_robot import HardwareRobot
 from robot.interface import RobotInterface, unusable_attitude
 from robot.safety import SafetyController, SafetyViolation
-from robot.tilt_guard import BACKING, BACKOFF_M, BACKOFF_M_S, HOLDING, OFF, TRIP_DROP_M, WATCHING, \
+from robot.tilt_guard import BACKING, BACKOFF_M, BACKOFF_M_S, BRAKE_ALLOW_MAX_M, BRAKE_HOLD_S, \
+    BRAKE_TRAVEL_M, HOLDING, OFF, TRIP_DROP_M, WATCHING, \
     TiltGuard, dips
 from sim.chassis_tilt import BodyParams, ChassisTilt, Terrain, add_bump
 from sim.fake_esp32 import FakeEsp32
@@ -174,14 +175,16 @@ class Body:
                     "pitch_rate_dps": 0.0, "roll_rate_dps": 0.0, "age_s": 0.0}
         self.pos = 0.0
         self.t = 0.0
+        self.v = 0.0                    # the applied (standing) command, m/s
 
     def get_attitude(self):
         return dict(self.att)
 
     def get_wheel_state(self):
         r = self.pos / 0.04
-        return {"usable": True, "left": {"position_rad": r, "velocity_rad_s": 0.0},
-                "right": {"position_rad": r, "velocity_rad_s": 0.0},
+        w = self.v / 0.04
+        return {"usable": True, "left": {"position_rad": r, "velocity_rad_s": w},
+                "right": {"position_rad": r, "velocity_rad_s": w},
                 "wheel_radius_m": 0.04, "track_width_m": 0.172}
 
     def clock(self):
@@ -218,6 +221,77 @@ def test_reversing_trips_on_the_tail_dipping():
     g.update(-1)
     b.att["pitch_deg"] = -_dip_deg(TRIP_DROP_M * 1.5)
     assert g.update(-1) == BACKING and g.last_trip["end"] == "rear"
+
+
+# ---- 3.276: the braking allowance ----
+
+def _drive_then(b, g, v_from, v_to, direction, dip_end, drop_m, travel_m=0.0):
+    """Drive at `v_from` for 1 s (the guard reading every 50 ms), change the
+    applied command to `v_to`, travel `travel_m`, then dip `dip_end` by
+    `drop_m` and read once with `direction`."""
+    b.v = v_from
+    for _ in range(20):
+        g.update(direction)
+        b.t += 0.05
+        b.pos += v_from * 0.05
+    b.v = v_to
+    b.pos += travel_m
+    b.t += 0.1
+    deg = _dip_deg(drop_m)
+    b.att["pitch_deg"] = deg if dip_end == "front" else -deg
+    return g.update(direction)
+
+
+def test_a_braking_dip_does_not_trip_and_the_same_dip_at_a_steady_speed_does():
+    # The Rover, 2026-12-01: a forward clamp stops the wheels, the nose
+    # reads 0.82 cm, the driver is still asking forward.
+    b, g = _guard()
+    assert _drive_then(b, g, 0.3, 0.0, 1, "front", 0.0082) == WATCHING
+    assert g.front_allow == pytest.approx(BRAKE_ALLOW_MAX_M)
+    b, g = _guard()                                          # no speed change: an edge
+    assert _drive_then(b, g, 0.3, 0.3, 1, "front", 0.0082) == BACKING
+    assert g.last_trip["allow_cm"] == 0.0
+
+
+def test_the_allowance_is_in_proportion_and_capped():
+    b, g = _guard()                                          # 0.1 m/s change: 0.3 cm more
+    assert _drive_then(b, g, 0.2, 0.1, 1, "front", TRIP_DROP_M + 0.002) == WATCHING
+    b, g = _guard()
+    assert _drive_then(b, g, 0.2, 0.1, 1, "front", TRIP_DROP_M + 0.0035) == BACKING
+    b, g = _guard()                                          # 0.6 m/s: capped at 0.9 cm more
+    assert _drive_then(b, g, 0.3, -0.3, 1, "front",
+                       TRIP_DROP_M + BRAKE_ALLOW_MAX_M + 0.0005) == BACKING
+
+
+def test_reversing_stopped_allows_the_tail_and_only_the_tail():
+    b, g = _guard()                                          # a reverse stopped: the rear
+    assert _drive_then(b, g, -0.3, 0.0, -1, "rear", 0.0075) == WATCHING
+    assert g.rear_allow > 0 and g.front_allow == 0.0
+    b, g = _guard()                                          # a forward stop allows no rear
+    assert _drive_then(b, g, 0.3, 0.0, -1, "rear", 0.0075) == BACKING
+    b, g = _guard()                                          # nor a reverse stop the front
+    assert _drive_then(b, g, -0.3, 0.0, 1, "front", 0.0075) == BACKING
+
+
+def test_the_allowance_ends_after_its_time_and_its_travel():
+    b, g = _guard()
+    _drive_then(b, g, 0.3, 0.0, 1, "front", 0.0)
+    b.t += BRAKE_HOLD_S + 0.1                                # standing past the window
+    b.att["pitch_deg"] = _dip_deg(0.0075)
+    assert g.update(1) == BACKING
+    b, g = _guard()                                          # a slowdown that drives on
+    assert _drive_then(b, g, 0.3, 0.1, 1, "front", 0.0075,
+                       travel_m=BRAKE_TRAVEL_M + 0.005) == BACKING
+
+
+def test_no_wheels_no_allowance():
+    b, g = _guard()
+    b.get_wheel_state = lambda: {"usable": False}
+    b.v = 0.3
+    g.update(1)
+    b.t += 0.1
+    b.att["pitch_deg"] = _dip_deg(0.0075)
+    assert g.update(1) == HOLDING and g.trips == 1 and g.front_allow == 0.0   # no travel: holds
 
 
 def test_backing_allows_only_a_slow_straight_retreat_then_holds():

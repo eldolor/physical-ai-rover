@@ -254,6 +254,20 @@ motor board's IMU on the car, the sprung chassis in the sim).
   (a `/stop` landing between the read and the write wins). Under `drive:
   ros` a refused nav2 post still stamps `last_ros_post_at`, so ROS does not
   read as down.
+* **Braking allowance** (3.276): every read (`update()` and `observe()`)
+  records the applied wheel command (`get_wheel_state()`'s velocities, the
+  standing command) as a signed forward speed with the wheels' measured
+  travel, over the last `BRAKE_HOLD_S` (1.0 s). The front's trip is raised by
+  `BRAKE_ALLOW_M_PER_M_S` (3.0 cm per m/s) x the drop from the window's
+  highest speed to now, the rear's by the same x the rise from its lowest,
+  each at most `BRAKE_ALLOW_MAX_M` (0.9 cm, so never above 1.5 cm), and only
+  while the wheels have travelled at most `BRAKE_TRAVEL_M` (4 cm) since the
+  latest sample at that extreme. Why: a hard stop dips the nose on the
+  springs and in the estimator (its wheel-acceleration correction is
+  smoothed over 0.25 s and clamped at 1.5 m/s^2), stopping a reverse dips
+  the tail; the Rover read 0.6-0.9 cm on flat floor. An end with no speed
+  change in the window trips at `TRIP_DROP_M` exactly as before; no wheels
+  (`usable` false or a malformed reading): no allowance.
 * **Latch:** `POST /safety/tilt/clear`, a person's rank only (403
   otherwise; an unnamed driver ranks as a person, as for `/stop`), from
   `holding` only, back to `watching`, the baseline kept (so a nose still
@@ -265,15 +279,20 @@ motor board's IMU on the car, the sprung chassis in the sim).
   `watching` (turns not), and a tripped guard stays tripped.
 * **Not judged on the attitude during the back-off:** a chassis coming
   back level rebounds past it, which read as the far end dipping.
-* **Known gaps:** a robot parked on a slope steeper than about 4 deg off
+* **Known gaps:** a robot standing on a rug edge or a threshold (one end
+  up) reads the other end as dipped; a pivot or a reverse from there trips
+  (3.276 leaves it). A real edge met while the command is dropping (a
+  clamp or a stop within `BRAKE_TRAVEL_M` of it) trips up to the allowance
+  later (3.276 C4). A robot parked on a slope steeper than about 4 deg off
   its baseline never re-learns level (the baseline follows only within
   1 deg), so its next move trips and a person clears it. On the car the
   board's axis map (`IMU_AXES`) is unmeasured until 3.247.B: a wrong sign
   would miss a dip (no worse than no guard) or stop on a climb (a safe
   stop); `/health` says `imu_axes_measured: false` until then.
 * `/health` carries `tilt` (`status()`): `state`, `unusable`, `imu_axes_measured`,
-  `trip_drop_cm`, `front_drop_cm`, `rear_drop_cm`, the baseline, `trips`,
-  `clears`, `backoff_left_cm`, `last_trip`.
+  `trip_drop_cm`, `front_drop_cm`, `rear_drop_cm`, `front_allow_cm` and
+  `rear_allow_cm` (3.276), the baseline, `trips`, `clears`, `backoff_left_cm`,
+  `last_trip` (with `allow_cm`, the allowance that trip was judged against).
 * **What it can do** (3.247's numbers, `evaluations/tilt-3247/`): see the
   section file. In short, a last-ditch guard at walking-pace-or-less speeds,
   which stops for most door thresholds and doormats too.
@@ -785,7 +804,7 @@ recorded as such (3.27 did this for `PIVOT_MARGIN_CM`).
 | `tests/test_drop_guard_3159.py` (45) | 3.159: a stairwell ahead stops the robot >= 15 cm short at 0.1-0.6 m/s with the rule and makes it fall without; reverse toward floor never seen is refused, over driven floor allowed; an unusable block is never clear; a pivot carrying a corner onto an edge is refused and the other way is not; a grid with no `drop` block answers exactly as before; the sim's block is the floor seen and what ended it; a pinned sample of the sweeps; the review fixes (no pose refuses, an edge outlives a thing's end, a centre-line thing hides no edge, each controller's own margin, no extra grid astern without a drop, a fast turn looked at over 0.1 s, a first turn switches the guard on, an arc with a blind lidar folds its own frame, a missing first frame does not spend the probe). `tests/drop_sweep.py` is the sweeps' instrument (ground truth: a fall is the centre over a `v` cell) |
 | `tests/test_drop_evidence_3249.py` (26) | 3.249: the driver's evidence block (flat floor none, a lip at 60-150 cm within a row step, unreturned pixels none, the count rule alone red on mismatches, by mode, a stale camera's unusable evidence block, the camera and the factory in evidence mode, `SIM_DROP`); the guard's evidence mode (unseen floor never refuses forward, astern or a turn; a live candidate stops a straight move and lapses; one spot never confirms; two spots 15 cm apart make a sticky edge; a reflection moving with the camera never confirms; noisy flat frames while moving confirm nothing; a block without `mode` keeps 3.159's rules); the simulator's evidence block; the brain's drop points, `DropConfirm` and the `explore_drops` switch; a mission marking drop zones that explore keeps out of and nav2 is told; the E1/E2 records. `tests/drop_evidence_synth.py` is the synthetic stereo instrument, `tests/drop_sweep.py evidence-missions` / `evidence-flat` the sweeps |
 | `tests/test_drop_guard_3222.py` (10) | 3.222 amendment 7: a block without per-zone reach folds the memory a block carrying the block's own reach does; a wedge column is judged at its own near and its gap filled (at rest room past the bar), the same wedge without its own near breaks the ring; a wedge past `WEDGE_CM` inside the corridor fails the ring; a block that sees no floor never passes it; columns past the image beside the corridor do not break it; a real edge at a wedge column's own near does; floor to a zone's own far is all it claims; floor remembered past an unreturned run is forgotten |
-| `tests/test_tilt_guard.py` | 3.247: the attitude from raw counts (round trip, a still tilt within 0.5 deg, braking not read as a lift, the gyro carrying a fast dip, no gravity and stale unusable); the sim chassis (level, a book under the rear, an edge, settled at rest); the guard (the dip, front and rear trips, backing then holding, the time limit, a person's Stop, no IMU and a quiet one, the baseline on a ramp); the safety paths (`vet_wheel_velocity`, verbs refused, a dip mid-verb, no guard no change); the fake board through `HardwareRobot` within 0.5 deg; through the robot server (red first with the guard unhooked) `/action` from the brain and the D-pad, `/wheels` from the D-pad and nav2, and the wheel loop's trip, back-off, hold and clear; the sweep's record. `tests/tilt_sweep.py` is the instrument; `tests/test_ui_tilt.py` the twin's banner |
+| `tests/test_tilt_guard.py` | 3.247: the attitude from raw counts (round trip, a still tilt within 0.5 deg, braking not read as a lift, the gyro carrying a fast dip, no gravity and stale unusable); the sim chassis (level, a book under the rear, an edge, settled at rest); the guard (the dip, front and rear trips, backing then holding, the time limit, a person's Stop, no IMU and a quiet one, the baseline on a ramp); the safety paths (`vet_wheel_velocity`, verbs refused, a dip mid-verb, no guard no change); the fake board through `HardwareRobot` within 0.5 deg; through the robot server (red first with the guard unhooked) `/action` from the brain and the D-pad, `/wheels` from the D-pad and nav2, and the wheel loop's trip, back-off, hold and clear; the sweep's record; 3.276's braking allowance (a braking dip does not trip and the same dip at a steady speed does, in proportion and capped, the tail only on a stopped reverse, its time and travel limits, none without wheels; red first with it off). `tests/tilt_sweep.py` is the instrument; `tests/test_ui_tilt.py` the twin's banner |
 | `tests/test_speed_limit_3250.py` | 3.250: the cap's clock, body checks, wheel scaling and verb stretching; through the robot server on ground truth (the body's ride speed): brain verbs, `ros` posts straight and on an arc (and the tick after a PUT), the lapse, the mission-end clear, a cap above the speed, a person's verb and standing command, the bar kept (a capped move stops no closer, a wheel command between two bars still clamped), the secret, `drive: ros` (brain capped, person not), and the brain's stairs watch getting the cap through `RemoteNavigator` |
 | `tests/test_stairs_guard.py` (30) | 3.243: the geometry (travel to the line ahead, astern and away; deeper over the zone refused; a turn closing on the line); the states (`none`, `no_pose`, `armed`, `stale`, `lost`, `not_current`); dead reckoning between reads; a stale pose refuses toward within 1.0 m and lets away; kept per map across a new guard, a set without stairs removing the file, a damaged file refusing; never in git, on no upload path; a stairs zone kept by the brain and never left out for the dock. Through the robot server (red first with the guard unhooked): `/action` from the brain and the D-pad, `/wheels` from the D-pad and nav2, and the 20 Hz loop's re-vet of a standing command, each stopped at the line; a restarted server with no brain arms from its own file; an area is still no veto. The sweep's record (`evaluations/stairs-3243/summary.json`) and a slice re-run. `tests/stairs_sweep.py` is the instrument (ground truth: `scaled_house_stairs`' stairwell and the URDF outline, the drop guard off) |
 | `tests/test_mission_guarded_verbs.py` (3) | 3.32: in-process missions use guarded verbs through `_HaltGate` |

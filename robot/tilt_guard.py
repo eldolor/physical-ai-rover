@@ -32,6 +32,18 @@ chassis coming back level rebounds past it, which reads as the far end
 dipping. It retraces ground the wheels just crossed, and the reverse vet
 (the lidar astern, or 3.224's retrace track) still applies.
 
+**Braking** (3.276). Stopping hard dips the nose on the springs and in
+the estimator (it takes the wheels' acceleration off the accelerometer over
+0.25 s, clamped); stopping a reverse dips the tail. On the Rover's flat
+floors that read 0.6-0.9 cm. So for `BRAKE_HOLD_S` after the applied wheel
+command changes, the end that change dips (a drop in the signed forward
+speed: the front; a rise: the rear) may dip further before it trips, in
+proportion to the change (`BRAKE_ALLOW_M_PER_M_S`, at most
+`BRAKE_ALLOW_MAX_M`), and only for `BRAKE_TRAVEL_M` of travel since: a
+slowdown that keeps driving gets it for a few centimetres. An end with no
+speed change in the window, as at a real edge met at a steady speed, trips
+exactly as before.
+
 **Unusable** (M3). A body with no IMU: the guard is off and says `no_imu`.
 An IMU that has reported and stops: straight moves are refused
 (`tilt_unusable`), turns are not -- as for a blind lidar.
@@ -52,6 +64,7 @@ from __future__ import annotations
 import math
 import threading
 import time
+from collections import deque
 from typing import Optional
 
 from robot import attitude
@@ -66,6 +79,15 @@ HALF_TRACK_M = 0.086
 # person present clears it with one tap). No climb exemption: it let a
 # threshold just before an edge through.
 TRIP_DROP_M = 0.006
+# 3.276: the braking allowance. An end's trip is raised by this much per
+# m/s the applied command changed in the dipping sense within BRAKE_HOLD_S
+# (the sim's braking dip: ~3 cm per m/s, back at the noise floor by 0.5 s),
+# at most BRAKE_ALLOW_MAX_M (so never above 1.5 cm), and only while the
+# wheels have travelled at most BRAKE_TRAVEL_M since the change.
+BRAKE_HOLD_S = 1.0
+BRAKE_ALLOW_M_PER_M_S = 0.03
+BRAKE_ALLOW_MAX_M = 0.009
+BRAKE_TRAVEL_M = 0.04
 # The level baseline.
 BASELINE_TAU_S = 5.0
 BASELINE_FOLLOW_DEG = 1.0      # updated only within this of it...
@@ -117,6 +139,9 @@ class TiltGuard:
         self._trip_travel: Optional[float] = None
         self._trip_at = 0.0
         self._backed_m = 0.0
+        self._speeds: deque = deque()      # 3.276: (t, applied forward m/s, travel m)
+        self.front_allow = 0.0
+        self.rear_allow = 0.0
 
     # -- reading ---------------------------------------------------------
 
@@ -128,6 +153,46 @@ class TiltGuard:
         if not w.get("usable"):
             return None
         return (w["left"]["position_rad"] + w["right"]["position_rad"]) / 2.0 * w["wheel_radius_m"]
+
+    def _wheels(self) -> tuple:
+        """(applied forward speed m/s, measured travel m), or (None, None)."""
+        try:
+            w = self.robot.get_wheel_state()
+        except Exception:  # noqa: BLE001 -- no wheels to measure
+            return None, None
+        if not w.get("usable"):
+            return None, None
+        try:
+            r = float(w["wheel_radius_m"])
+            v = (float(w["left"]["velocity_rad_s"]) + float(w["right"]["velocity_rad_s"])) / 2.0 * r
+            travel = (float(w["left"]["position_rad"]) + float(w["right"]["position_rad"])) / 2.0 * r
+        except (KeyError, TypeError, ValueError):
+            return None, None
+        if not (math.isfinite(v) and math.isfinite(travel)):
+            return None, None
+        return v, travel
+
+    def _allowances(self, now: float, v: Optional[float], travel: Optional[float]) -> tuple:
+        """3.276: (front, rear) braking allowance, metres. Caller holds
+        `_lock`. No wheels: none."""
+        if v is None:
+            self._speeds.clear()
+            return 0.0, 0.0
+        self._speeds.append((now, v, travel))
+        while self._speeds and now - self._speeds[0][0] > BRAKE_HOLD_S:
+            self._speeds.popleft()
+        hi = lo = None
+        for s in self._speeds:                  # the LATEST sample at the extreme
+            if hi is None or s[1] >= hi[1]:
+                hi = s
+            if lo is None or s[1] <= lo[1]:
+                lo = s
+
+        def allow(change: float, since) -> float:
+            if change <= 0 or abs(travel - since[2]) > BRAKE_TRAVEL_M:
+                return 0.0
+            return min(BRAKE_ALLOW_MAX_M, BRAKE_ALLOW_M_PER_M_S * change)
+        return allow(hi[1] - v, hi), allow(v - lo[1], lo)
 
     def observe(self) -> str:
         """Read the attitude and move the baseline, never tripping: the
@@ -143,8 +208,10 @@ class TiltGuard:
             att = self.robot.get_attitude()
         except Exception:  # noqa: BLE001 -- a body that cannot say has none
             att = {"usable": False}
+        v, travel = self._wheels()
         now = self._clock()
         with self._lock:
+            self.front_allow, self.rear_allow = self._allowances(now, v, travel)
             if not att.get("usable"):
                 return self.state
             self._last_usable_at = now
@@ -164,9 +231,9 @@ class TiltGuard:
                     self.base_roll += k * dr
                 self._base_at = now
                 front = direction is not None and direction >= 0 \
-                    and self.front_drop >= self.trip_drop_m
+                    and self.front_drop >= self.trip_drop_m + self.front_allow
                 rear = direction is not None and direction <= 0 \
-                    and self.rear_drop >= self.trip_drop_m
+                    and self.rear_drop >= self.trip_drop_m + self.rear_allow
                 if front or rear:
                     self._trip("front" if front else "rear", pitch, roll, now)
             return self.state
@@ -182,6 +249,8 @@ class TiltGuard:
                           "pitch_deg": round(pitch, 2), "roll_deg": round(roll, 2),
                           "baseline_pitch_deg": round(self.base_pitch, 2),
                           "baseline_roll_deg": round(self.base_roll, 2),
+                          "allow_cm": round(100 * (self.front_allow if end == "front"
+                                                   else self.rear_allow), 2),
                           "at": round(now, 3), "held": None}
         if self._trip_travel is None:
             # No wheels to measure a back-off by: hold where it stands.
@@ -292,6 +361,8 @@ class TiltGuard:
                     "trip_drop_cm": round(100 * self.trip_drop_m, 2),
                     "front_drop_cm": round(100 * self.front_drop, 2),
                     "rear_drop_cm": round(100 * self.rear_drop, 2),
+                    "front_allow_cm": round(100 * self.front_allow, 2),    # 3.276
+                    "rear_allow_cm": round(100 * self.rear_allow, 2),
                     "baseline_pitch_deg": None if self.base_pitch is None else round(self.base_pitch, 2),
                     "baseline_roll_deg": None if self.base_roll is None else round(self.base_roll, 2),
                     "trips": self.trips, "clears": self.clears,
