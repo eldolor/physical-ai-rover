@@ -9,7 +9,7 @@
   "outcome": "out_of_budget",
   "steps": 15,
   "cloud_calls_by_mission": 15,
-  "mission_id": "20261202T224301.561418Z-red_backpack",
+  "mission_id": "20261202T225338.945693Z-red_backpack",
   "brain": {
     "lines": 68,
     "with_id": 68,
@@ -23,7 +23,7 @@
   "robot_join": {
     "opened": 1,
     "closed": 1,
-    "line": "1796251381.568 INFO server mission=20261202T224301.561418Z-red_backpack robot mission 1 opened by brain is brain mission 20261202T224301.561418Z-red_backpack"
+    "line": "1796252018.951 INFO server mission=20261202T225338.945693Z-red_backpack robot mission 1 opened by brain is brain mission 20261202T225338.945693Z-red_backpack"
   },
   "robot": {
     "lines": 191,
@@ -38,8 +38,8 @@
     "navigate_calls": 15,
     "with_id": 15,
     "examples": [
-      "1796251381.619 INFO vision_analyze POST /navigate -> 200 in 1 ms mission=20261202T224301.561418Z-red_backpack",
-      "1796251381.907 INFO vision_analyze POST /navigate -> 200 in 1 ms mission=20261202T224301.561418Z-red_backpack"
+      "1796252019.033 INFO vision_analyze POST /navigate -> 200 in 2 ms mission=20261202T225338.945693Z-red_backpack",
+      "1796252019.324 INFO vision_analyze POST /navigate -> 200 in 1 ms mission=20261202T225338.945693Z-red_backpack"
     ],
     "models_checks": 0,
     "models_with_id": 0
