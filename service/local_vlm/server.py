@@ -23,6 +23,7 @@ import base64
 import contextlib
 import binascii
 import logging
+import hmac
 import os
 import threading
 import time
@@ -58,7 +59,7 @@ def require_secret(x_app_secret: str = Header(default="")):
     """The same gate as robot/server.py's and the brain's: inert when
     APP_SHARED_SECRET is unset. /health stays open."""
     expected = os.environ.get("APP_SHARED_SECRET")
-    if expected and x_app_secret != expected:
+    if expected and not hmac.compare_digest(x_app_secret.encode(), expected.encode()):
         raise HTTPException(status_code=401, detail="Missing or invalid x-app-secret header.")
 
 

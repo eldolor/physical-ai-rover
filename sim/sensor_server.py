@@ -22,6 +22,7 @@ layer asks for, the depth grid and the distance cast from ONE snapshot, so
 the robot server's vet never mixes two instants.
 """
 
+import hmac
 import os
 import time
 import threading
@@ -34,7 +35,7 @@ from sim.body_state import DEFAULT_NAME, StateReader
 
 def require_secret(x_app_secret: str = Header(default="")):
     expected = os.environ.get("APP_SHARED_SECRET", "")
-    if expected and x_app_secret != expected:
+    if expected and not hmac.compare_digest(x_app_secret.encode(), expected.encode()):
         raise HTTPException(status_code=401, detail="Missing or invalid x-app-secret header.")
 
 
