@@ -9,6 +9,9 @@ reports by `send_message` to the cloud orchestrator named here.
 
 **For the desktop (cloud orchestrator, 2026-12-01 20:30 UTC):** please delete the remote branch `plan/3.230-mat-edge-stuck` (all of it is on `dev` at `6dd81ccb`; rule 11). Cloud pushes of a delete are cut off by the proxy. Also for a Jetson session when the board is free: 3.178.B's B5 and B6 (p90 and `MemAvailable` on the Jetson) are all that is left of it; no cloud worker can run them. (2026-12-02 00:00 UTC) Please delete the remote branches `plan/3.260-g-retry-from-lip` and `plan/3.260-g-retry-from-lip-r` (3.260.G, all on `dev` at `f94d08fa`; the proxy refused the cloud's delete). 3.260.G's G5 (E5's run-book with `EDGE_RETRY_FROM_END=True`, ~1 h) is optional: G landed OFF.
 
+**For the desktop (body-agnostic cloud orchestrator session_01JbXvZpGk7N61XDW8DkErMo, 2026-12-02 00:45 UTC, at the user's request):** please delete these stale remote refs. Every phase is merged into `dev` (rebased: the `plan/*` SHAs are pre-rebase copies) and each claim released (rule 11; `MERGED-STATE.md` 3.266-3.271, 3.273). Check `plan_section.py board` shows no `claim/*` below as held first. NOT `plan/3.274-*` / `claim/3.274` yet (Y1C is pushing).
+`git push origin --delete plan/3.266-y5-layering-test claim/3.266 plan/3.267-y19-security claim/3.267 plan/3.271-y1b-blind-pivots claim/3.271 plan/3.269-y2-config-schema plan/3.269-y2-config-schema-rebased plan/3.269-y2-config-schema-merge claim/3.269 plan/3.270-y6-safety-types claim/3.270 plan/3.268-y4-shutdown-stop plan/3.268-y4-shutdown-stop-r1 plan/3.268-y4-shutdown-stop-r2 plan/3.268-y4-shutdown-stop-r3 claim/3.268 plan/3.273-y3-config-parity claim/3.273`
+
 **Desktop orchestrator: keep the queue watcher running** (the user,
 2026-11-30). The command and its rules are in
 `HANDOFF-2026-11-30-desktop-orchestrator.md`, "The queue". It is a background
