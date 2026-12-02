@@ -210,8 +210,13 @@ def test_live_code_passes_its_body_s_geometry_to_every_nominal_default():   # Y8
                 continue
             f = node.func
             name = f.id if isinstance(f, ast.Name) else f.attr if isinstance(f, ast.Attribute) else None
-            if (name == "observe" and isinstance(f, ast.Attribute)
-                    and isinstance(f.value, ast.Attribute) and f.value.attr == "inventory"
+            recv = f.value if isinstance(f, ast.Attribute) else None
+            recv_name = (recv.attr if isinstance(recv, ast.Attribute)
+                         else recv.id if isinstance(recv, ast.Name) else "")
+            # Inventory.observe(detections, pose, scan, pan_deg, fov_deg, room,
+            # step, lidar_x_m): the offset is its 8th argument.
+            if (name == "observe" and recv_name.lower() in ("inventory", "inv", "_inventory")
+                    and len(node.args) < 8
                     and "lidar_x_m" not in {k.arg for k in node.keywords}):
                 bad.append(f"{rel}:{node.lineno} inventory.observe() without lidar_x_m")
             if name not in GEOMETRY_ARGS or (rel, name) in GEOMETRY_DEFAULT_ALLOWED:
