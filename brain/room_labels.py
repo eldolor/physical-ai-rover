@@ -412,7 +412,7 @@ class FewShotRooms:
     def __init__(self, accept: float = ROOM_CLIP_ACCEPT, margin: float = ROOM_CLIP_MARGIN,
                  max_examples: int = ROOM_CLIP_EXAMPLES, min_rooms: int = ROOM_CLIP_MIN_ROOMS):
         self.accept, self.margin = accept, margin
-        self.max_examples, self.min_rooms = max(1, int(max_examples)), min_rooms
+        self.max_examples, self.min_rooms = max(1, int(max_examples)), max(1, int(min_rooms))
         self.examples: dict = {}
 
     @staticmethod
@@ -555,6 +555,10 @@ class RoomLabeller:
                  names=None):
         if mode not in MODES:
             raise ValueError(f"Unknown room-label mode {mode!r}. Known: {', '.join(MODES)}")
+        if getattr(label_fn, "tiered", False) and mode != "spacing":
+            # An `unclear` seed holds its room in `rooms` mode, so an unable
+            # ask would never be tried again and the cloud never be due.
+            raise ValueError("A tiered label source needs mode 'spacing'")
         self.label_fn = label_fn
         self.max_calls = max_calls or None
         self.mode = mode

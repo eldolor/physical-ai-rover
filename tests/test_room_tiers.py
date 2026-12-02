@@ -142,6 +142,13 @@ def test_a_failed_cloud_call_is_counted_and_backs_off():
     assert lab.observe(_two_rooms(), _pose(1.4, 1.6), lambda: {"v": _vec(1, 0)}) is None   # backing off
 
 
+def test_a_tiered_source_needs_spacing_mode_and_min_rooms_is_clamped():
+    src, _ = _source([])
+    with pytest.raises(ValueError):
+        RoomLabeller(src, mode="rooms")
+    assert FewShotRooms(min_rooms=0).answer(_vec(1, 0)) is None     # empty store: no IndexError
+
+
 def test_a_plain_label_fn_is_unchanged():
     lab = RoomLabeller(lambda f: "den", mode="rooms")
     assert lab.observe(_two_rooms(), _pose(1.5, 1.6), dict) == "den"
