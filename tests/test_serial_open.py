@@ -163,7 +163,30 @@ def test_an_unknown_baud_is_refused_not_replaced(board):
         open_serial(board.path, 11520)
 
 
-@pytest.mark.skipif(not os.path.isdir("/proc/self/fd"), reason="needs /proc")
+def _watch_the_port_fd(monkeypatch, path):
+    """Record the fd `os.open` returns for `path` and every `os.close` after it.
+
+    Not a before/after of /proc/self/fd: that is the whole process's, so a
+    thread of another test on the same xdist worker that opens a descriptor
+    in between fails it. Only the descriptor this open took is judged."""
+    opened, closed = [], []
+    real_open, real_close = os.open, os.close
+
+    def open_(p, *a, **k):
+        fd = real_open(p, *a, **k)
+        if p == path:
+            opened.append(fd)
+        return fd
+
+    def close_(fd):
+        if fd in opened:
+            closed.append(fd)
+        return real_close(fd)
+    monkeypatch.setattr(os, "open", open_)
+    monkeypatch.setattr(os, "close", close_)
+    return opened, closed
+
+
 def test_a_refused_setting_raises_and_closes_the_fd(board, monkeypatch):
     real = termios.tcgetattr
     calls = []
@@ -175,20 +198,20 @@ def test_a_refused_setting_raises_and_closes_the_fd(board, monkeypatch):
             a[4] = a[5] = termios.B9600
         return a
     monkeypatch.setattr(hw.termios, "tcgetattr", stays_at_9600)
-    before = set(os.listdir("/proc/self/fd"))
+    opened, closed = _watch_the_port_fd(monkeypatch, board.path)
     with pytest.raises(OSError):
         open_serial(board.path)
-    assert set(os.listdir("/proc/self/fd")) <= before
+    assert len(opened) == 1 and closed == opened
 
 
 def test_a_failed_set_up_closes_the_fd(board, monkeypatch):
     def refuse(fd, when, attrs):
         raise termios.error(5, "Input/output error")
     monkeypatch.setattr(hw.termios, "tcsetattr", refuse)
-    before = set(os.listdir("/proc/self/fd"))
+    opened, closed = _watch_the_port_fd(monkeypatch, board.path)
     with pytest.raises(termios.error):
         open_serial(board.path)
-    assert set(os.listdir("/proc/self/fd")) <= before
+    assert len(opened) == 1 and closed == opened
 
 
 # --- 3.238.C: the D500's port, opened the same way --------------------------
