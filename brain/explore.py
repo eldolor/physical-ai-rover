@@ -554,7 +554,8 @@ class ExploreAgent(MissionAgent):
         self.climb_on = False
         self._climbs: list = []
         # 3.230.D: a held mark saved with the map. `held_sink(frame_id,
-        # add=[(x, y)], drop=[zone ids])` keeps robot-made zones in the brain's
+        # add=[(x, y)], drop=[zone ids], reach_m=...)` (the held disc's radius
+        # for this body; `keep_held`'s keywords) keeps robot-made zones in the brain's
         # per-map store (`control/nogo_store.py` `keep_held`); None (and
         # `held_on` False) saves nothing. Saved zones come back as zones
         # (`set_zones`) on the next mission on that map; one the chassis
