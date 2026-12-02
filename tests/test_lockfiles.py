@@ -39,15 +39,16 @@ def wanted(path):
 
 
 def locked(path):
-    """name -> (version, number of hashes)."""
+    """name -> [[version, number of hashes], ...]: a universal lock may pin
+    one name several times under different markers."""
     pins, cur = {}, None
     for ln in (ROOT / path).read_text().splitlines():
         m = re.match(r"^([A-Za-z0-9_.\-]+)==([^\s;\\]+)", ln)
         if m:
             cur = canonicalize_name(m.group(1))
-            pins[cur] = [m.group(2), 0]
+            pins.setdefault(cur, []).append([m.group(2), 0])
         elif cur and "--hash=sha256:" in ln:
-            pins[cur][1] += 1
+            pins[cur][-1][1] += 1
     return pins
 
 
@@ -60,14 +61,15 @@ def test_lock_matches_its_requirements(lock):
             name = canonicalize_name(req.name)
             assert name in pins, (
                 f"{src} lists {req.name} but {lock} does not: regenerate it")
-            assert req.specifier.contains(Version(pins[name][0]), prereleases=True), (
-                f"{lock} pins {req.name}=={pins[name][0]}, which {src} "
-                f"({req.specifier}) rules out: regenerate it")
+            assert any(req.specifier.contains(Version(v), prereleases=True)
+                       for v, _ in pins[name]), (
+                f"{lock} pins {req.name}=={[v for v, _ in pins[name]]}, which "
+                f"{src} ({req.specifier}) rules out: regenerate it")
 
 
 @pytest.mark.parametrize("lock", sorted(LOCKS))
 def test_every_pin_carries_hashes(lock):
-    bare = [n for n, (_, h) in locked(lock).items() if h == 0]
+    bare = [n for n, ps in locked(lock).items() if any(h == 0 for _, h in ps)]
     assert not bare, f"{lock}: pins without a hash (--require-hashes fails): {bare}"
 
 
@@ -101,14 +103,15 @@ def _from_lines():
         p = ROOT / f
         if not f or not p.is_file():
             continue
-        if p.name.startswith("Dockerfile") or p.suffix == ".sh":
+        if (p.name.startswith("Dockerfile") or p.name.endswith(".Dockerfile")
+                or p.suffix == ".sh"):
             try:
                 text = p.read_text()
             except UnicodeDecodeError:
                 continue
             for ln in text.splitlines():
                 if re.match(r"^\s*(FROM|ARG BASE_IMAGE=)", ln) and (
-                        p.name.startswith("Dockerfile") or ln.startswith("FROM ")):
+                        p.suffix != ".sh" or ln.startswith("FROM ")):
                     yield f, ln.strip()
 
 
@@ -117,7 +120,8 @@ def test_every_base_image_is_pinned_by_digest():
     assert seen, "found no FROM lines: the scan is broken"
     bad = []
     for f, ln in seen:
-        ref = ln.split("=", 1)[1] if ln.startswith("ARG") else ln.split()[1]
+        ref = (ln.split("=", 1)[1] if ln.startswith("ARG") else
+               [t for t in ln.split()[1:] if not t.startswith("--")][0])
         if ref.startswith("${") or ref == "scratch":
             continue  # the ARG default is checked on its own line
         if not re.search(r"@sha256:[0-9a-f]{64}$", ref):
