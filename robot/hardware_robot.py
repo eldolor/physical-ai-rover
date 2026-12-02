@@ -954,7 +954,10 @@ class HardwareRobot(RobotInterface):
                 return step(arg) if step else getattr(RobotInterface, action)(self, arg)
             if self.sensors:
                 return getattr(self.sensors, action)()
-            return {"pan": None}
+            # 3.293.B: the contract's dict names its action, here too (the
+            # Rover's default: gimbal off, no camera driver).
+            return {"action": action, "pan": None,
+                    "reason": "no camera to pan: the gimbal is off and no camera driver"}
         # Sent whatever the feedback says (a centring matters most when the
         # angle is unknown); only the REPORTED angle is withheld then.
         if action == "tilt_step":

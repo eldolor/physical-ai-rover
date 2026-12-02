@@ -27,7 +27,8 @@ real lidar's timing the safety layer has never been tested against
 Geometry is `renderer.cast_ray_exact()` from the lidar's own position,
 `LIDAR_X_M` ahead of the rotation centre -- the exact traversal, never
 further than the truth (3.18), at ~2 microseconds a ray. The mounting yaw
-is the driver's `LIDAR_YAW_DEG` in reverse: the fake emits the lidar's OWN
+is the driver's calibrated yaw in reverse (the body's `LIDAR_YAW_DEG`,
+env override included): the fake emits the lidar's OWN
 angles, so a sign error in the driver shows up as a scan rotated by twice
 the yaw.
 """
@@ -92,12 +93,21 @@ class Emitter:
         return out
 
 
-def world_caster(world, yaw_deg: float = LIDAR_YAW_DEG,
+def world_caster(world, yaw_deg: Optional[float] = None,
                  pose_at: Optional[Callable[[float], tuple]] = None):
     """`cast_mm` over a `GridWorld`: the beam leaves the lidar's position
     along body bearing `angle + yaw` (clockwise positive, as the driver
     reads it). `pose_at(t)` -> (x, y, theta) in cells / radians; default is
-    the world's pose now."""
+    the world's pose now.
+
+    `yaw_deg` None (3.293.B): the simulated body's calibrated yaw,
+    `robot.body.sim_body()`'s, read when the caster is built -- the value the
+    robot server's driver de-rotates by, `LIDAR_YAW_DEG` override included.
+    Before, the module's nominal was used whatever the override said, so a
+    set override rotated the fake's scan by the difference."""
+    if yaw_deg is None:
+        from robot.body import sim_body
+        yaw_deg = sim_body().calibration.lidar_yaw_deg
     from robot.safety import LIDAR_X_M
     from sim import renderer
     from sim.mock_robot import DEFAULT_CELL_M

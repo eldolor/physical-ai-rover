@@ -212,7 +212,8 @@ class ChassisTilt:
         self.c = 2.0 * p.damping_ratio * math.sqrt(self.k * p.mass_kg / 6.0)
         # The bump stop (rubber) and the belly (per 1 cm point: a line
         # across all three rows is ~15 kN/m) -- both kept below what the
-        # 2 ms substep integrates stably (tests/test_chassis_tilt.py).
+        # 2 ms substep integrates stably (the chassis' tests are in
+        # tests/test_tilt_guard.py; none pins that bound by itself).
         self.k_stop = K_STOP_N_M
         self.k_belly = K_BELLY_POINT_N_M
         self.c_belly = 2.0 * 0.5 * math.sqrt(self.k_belly * p.mass_kg / 6.0)

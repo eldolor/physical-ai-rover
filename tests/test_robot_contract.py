@@ -224,6 +224,33 @@ def test_pan_methods_return_a_dict_named_after_themselves(robot):
         assert result.get("action") == method
 
 
+def test_a_car_with_no_gimbal_and_no_sensors_still_names_its_look():
+    """3.293.B (3.282's finding 1): the Rover's real-board default --
+    `ROBOT_GIMBAL` off and no camera driver (`sensors=None`) -- answered a
+    look with `{"pan": None}` and no `action`. The `hardware` fixture above
+    has `sensors`, so the parametrized test never reached that branch."""
+    import time as _time
+    from robot.hardware_robot import HardwareRobot
+    from sim.fake_esp32 import FakeEsp32
+
+    board = FakeEsp32(MockRobot(build_starter_world()))
+    bot = HardwareRobot(board.path)
+    try:
+        assert not bot.gimbal and bot.sensors is None
+        deadline = _time.monotonic() + 2
+        while bot.frames == 0 and _time.monotonic() < deadline:
+            _time.sleep(0.01)
+        for method in PAN_METHODS:
+            result = getattr(bot, method)()
+            assert isinstance(result, dict)
+            assert result.get("action") == method, f"{method}() must self-identify: {result}"
+            assert result.get("pan") is None
+            assert result.get("reason")
+    finally:
+        bot.close()
+        board.close()
+
+
 def test_drive_and_reverse_accept_speed_and_duration(robot):
     """Matches robot/interface.py's declared signature -- speed: int,
     duration: float -- regardless of whether a given backend does anything

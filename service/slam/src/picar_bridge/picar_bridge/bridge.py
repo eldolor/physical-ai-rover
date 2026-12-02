@@ -770,8 +770,10 @@ class Bridge(Node):
         tree can be silent for longer than that -- a Wait, a refused Spin or
         BackUp -- and then resume the very goal the stop was ending, with no
         handle left to cancel it. A hung but advertised navigator therefore
-        holds the goal live: a fail-safe lockout until a new goal or a
-        restart (the ROS spec's known limits)."""
+        holds the goal live: a fail-safe lockout until a container restart,
+        or the navigator going away with cmd_vel/nav silent this long. A new
+        goal does NOT lift it (3.76 Q3: the hung one stays in `cancelling`
+        and reads live behind the new one; the ROS spec's known limits)."""
         return (now - since > CANCEL_RESULT_TIMEOUT_S
                 and (self.last_nav_twist_at is None
                      or now - self.last_nav_twist_at > CANCEL_RESULT_TIMEOUT_S)
