@@ -19,6 +19,7 @@ from fastapi.testclient import TestClient
 
 import robot.server as server
 from robot import retrace
+from robot.body import nominal
 from robot.retrace import (COVER_INSET_CM, LINE_UP_MAX_DEG, RETRACE_MAX_CM, RETRACE_WINDOW_S,
                            RetraceTrack)
 from robot.safety import (FOOTPRINT_LENGTH_M, FOOTPRINT_WIDTH_M, PIVOT_LOOKAHEAD_S, SafetyController,
@@ -49,34 +50,132 @@ def _pivot(track, t, s, h0, h1, step=1.0):
 # ---- the grid itself --------------------------------------------------------
 
 def test_the_outline_is_the_safety_layers():
-    assert retrace.OUTLINE_HALF_LENGTH_CM == pytest.approx(FOOTPRINT_LENGTH_M * 50.0)
-    assert retrace.OUTLINE_HALF_WIDTH_CM == pytest.approx(FOOTPRINT_WIDTH_M * 50.0)
+    """3.311 (b): the Rover's outline, from its description, is exactly the
+    one the safety layer judges by and the literals it replaced (12.65 by
+    11.55), so the Rover's covered floor is bit-identical."""
+    from robot.safety import Geometry
+    g = Geometry(nominal())
+    assert RetraceTrack(nominal()).outline_cm == (g.half_len_cm, g.half_wid_cm)
+    assert (g.half_len_cm, g.half_wid_cm) == (FOOTPRINT_LENGTH_M * 50.0, FOOTPRINT_WIDTH_M * 50.0)
+    assert (g.half_len_cm, g.half_wid_cm) == (12.65, 11.55)
+
+
+_LARGE = "tests/fixtures/bodies/large/body.yaml"
+
+
+def _corner_track(body):
+    track = RetraceTrack(body)
+    t, s = _straight(track, 40.0)
+    return track, _pivot(track, t, s, 0.0, 30.0)
+
+
+def test_a_body_of_another_size_covers_by_its_own_outline():
+    """3.311 (c): a test body of another size changes the outline the
+    covered floor is stamped and judged by -- and so the answers -- where
+    the Rover's literals judged every body by the Rover's."""
+    from robot.body import describe_file
+    large = describe_file(_LARGE)
+    rover_track, t = _corner_track(nominal())
+    large_track, t2 = _corner_track(large)
+    assert t == t2
+    assert large_track.outline_cm == (large.footprint.length_m * 50.0,
+                                      large.footprint.width_m * 50.0) == (16.0, 13.5)
+    # A larger rectangle lies wholly over every cell the smaller one did, and more.
+    assert set(rover_track._cells) < set(large_track._cells)
+    assert rover_track.best_lane(t) != large_track.best_lane(t)
+
+
+def test_a_controller_hands_its_body_to_its_track():
+    """3.311: `SafetyController(body=...)` (the robot server's) judges the
+    covered floor by that body; asked of the robot, by the robot's."""
+    from robot.body import describe_file
+    large = describe_file(_LARGE)
+    world = GridWorld(list(cs.LAYOUT), {}, x=2.0, y=1.5, theta=0.0)
+    robot = MockRobot(world, render=False)
+    named = SafetyController(robot, 20.0, self_box_cm=cs.ROVER_BOX, body=large)
+    asked = SafetyController(robot, 20.0, self_box_cm=cs.ROVER_BOX)
+    # The same track through each controller's own: the floor each covers
+    # (before 3.311 both were the Rover's, the same cells).
+    for safety in (named, asked):
+        t, s = _straight(safety._retrace, 40.0)
+        _pivot(safety._retrace, t, s, 0.0, 30.0)
+    assert set(asked._retrace._cells) < set(named._retrace._cells)
+    assert named._retrace.outline_cm == (16.0, 13.5)
+    assert asked._retrace.outline_cm == (12.65, 11.55)
+
+
+def test_an_unread_body_covers_no_floor_until_it_is_read():
+    """3.311: a controller whose body could not be read when it was built
+    (the brain's `GET /body` failing) is never given the Rover's outline:
+    its track keeps poses but covers no floor, and the first sample after
+    the body can be read hands the track its outline."""
+    world = GridWorld(list(cs.LAYOUT), {}, x=2.0, y=1.5, theta=0.0)
+    robot = MockRobot(world, render=False)
+    fail = {"on": True}
+    real = robot.describe
+
+    def describe():
+        if fail["on"]:
+            raise ConnectionError("GET /body: unreachable")
+        return real()
+
+    robot.describe = describe
+    safety = SafetyController(robot, 20.0, self_box_cm=cs.ROVER_BOX)
+    assert safety._retrace.outline_cm is None
+    safety._retrace_sample()                      # the body still cannot be read
+    assert safety._retrace.outline_cm is None
+    track = RetraceTrack(None)
+    t, s = _straight(track, 40.0)
+    assert track.describe(t)["poses"] and not track._cells
+    assert track.covered_room_cm(t) == 0.0 and track.best_lane(t) == (0.0, 0.0)
+    assert track.room_cm(t) > 0.0                 # 3.224's straight line needs no outline
+    fail["on"] = False
+    safety._retrace_sample()
+    assert safety._retrace.outline_cm == (12.65, 11.55)
+
+
+def test_a_changed_outline_forgets_the_floor_and_a_bad_one_is_refused():
+    from robot.body import describe_file
+    track, t = _corner_track(nominal())
+    assert track._cells
+    track.set_body(nominal())                     # the same outline: kept
+    assert track._cells
+    track.set_body(describe_file(_LARGE))
+    assert not track._cells and track.outline_cm == (16.0, 13.5)
+
+    class _Bad:
+        class footprint:
+            length_m, width_m = float("nan"), 0.2
+
+    with pytest.raises(ValueError):
+        track.set_body(_Bad)
+    assert track.outline_cm == (16.0, 13.5)
 
 
 def test_no_track_no_covered_room():
-    track = RetraceTrack()
+    track = RetraceTrack(nominal())
     assert track.covered_room_cm(0.0) == 0.0
     assert track.line_up_deg(0.0, 20.0) is None
 
 
 def test_a_start_covers_only_the_floor_under_the_body():
     # The body has been nowhere yet: nothing behind it is known.
-    track = RetraceTrack()
+    track = RetraceTrack(nominal())
     track.update(0.0, 0.0, 0.0)
     assert track.covered_room_cm(0.0) == 0.0
 
 
 def test_a_straight_track_gives_its_length_back_capped():
-    track = RetraceTrack()
+    track = RetraceTrack(nominal())
     t, _ = _straight(track, 30)
     assert track.covered_room_cm(t) == pytest.approx(30.0, abs=2.5)
-    track = RetraceTrack()
+    track = RetraceTrack(nominal())
     t, _ = _straight(track, 120)
     assert track.covered_room_cm(t) == RETRACE_MAX_CM
 
 
 def test_a_turn_empties_the_straight_room_and_the_line_up_finds_the_way_back():
-    track = RetraceTrack()
+    track = RetraceTrack(nominal())
     t, s = _straight(track, 60)
     t = _pivot(track, t, s, 0.0, 30.0)
     assert track.covered_room_cm(t) < 5.0
@@ -86,7 +185,7 @@ def test_a_turn_empties_the_straight_room_and_the_line_up_finds_the_way_back():
 
 
 def test_the_line_up_answers_the_middle_of_the_band():
-    track = RetraceTrack()
+    track = RetraceTrack(nominal())
     t, s = _straight(track, 60)
     t = _pivot(track, t, s, 0.0, 25.0)
     turn = track.line_up_deg(t, 30.0)
@@ -96,7 +195,7 @@ def test_the_line_up_answers_the_middle_of_the_band():
 
 
 def test_the_line_up_is_bounded_and_honours_also():
-    track = RetraceTrack()
+    track = RetraceTrack(nominal())
     t, s = _straight(track, 60)
     t = _pivot(track, t, s, 0.0, 50.0)
     assert track.line_up_deg(t, 30.0, max_deg=20.0) is None
@@ -104,7 +203,7 @@ def test_the_line_up_is_bounded_and_honours_also():
 
 
 def test_covered_floor_ages_out():
-    track = RetraceTrack()
+    track = RetraceTrack(nominal())
     t, s = _straight(track, 40)
     # Standing still keeps the track (no sample moves), but the floor ages.
     assert track.covered_room_cm(t + RETRACE_WINDOW_S + 5.0) == 0.0
@@ -112,7 +211,7 @@ def test_covered_floor_ages_out():
 
 @pytest.mark.parametrize("how", ["jump", "gap", "unusable"])
 def test_the_cells_clear_with_the_track(how):
-    track = RetraceTrack()
+    track = RetraceTrack(nominal())
     t, s = _straight(track, 40)
     if how == "jump":
         track.update(t + 0.05, s + retrace.JUMP_M + 0.1, 0.0)
@@ -125,7 +224,7 @@ def test_the_cells_clear_with_the_track(how):
 
 
 def test_one_back_out_never_passes_the_cap():
-    track = RetraceTrack()
+    track = RetraceTrack(nominal())
     t, s = _straight(track, 120)
     for _ in range(30):                                       # backed 30 cm
         s -= 0.01
@@ -139,7 +238,7 @@ def test_criterion_6_the_update_is_cheap():
     # CPU time of this thread, not wall clock: a loaded desktop (3.79) stretches
     # wall time with other processes' work and measures the load, not the code.
     # The 1 ms bar is unchanged (3.248 note, 2026-11-30).
-    track = RetraceTrack()
+    track = RetraceTrack(nominal())
     t, s, times = 0.0, 0.0, []
     for k in range(400):
         s += 0.01
@@ -281,7 +380,7 @@ def test_3256_criterion_6_over_http_a_persons_reverse_lines_up_and_backs_out(mon
 # ---- review fixes (/code-review on 7bb7774c) ---------------------------------
 
 def test_a_turn_does_not_reset_the_back_out_cap():
-    track = RetraceTrack()
+    track = RetraceTrack(nominal())
     t, s = _straight(track, 100)
     for _ in range(50):                                       # backed the full cap
         s -= 0.01
@@ -354,7 +453,7 @@ def test_a_wall_alongside_inside_the_side_margin_reads_zero_astern(gap_cm, near_
     answers (it turns away, and `seen_clear` re-judges the corridor there)."""
     from robot.safety import CORRIDOR_SIDE_MARGIN_CM, _rear_unseen_shortfall
     from tests.rover_geometry import LIDAR_X_M
-    side_y = -(retrace.OUTLINE_HALF_WIDTH_CM + gap_cm)          # the right flank
+    side_y = -(RetraceTrack(nominal()).outline_cm[1] + gap_cm)          # the right flank
     ranges = [None] * 720
     for i in range(720):
         a = math.radians(-180.0 + i * 0.5)                      # clockwise-positive, 0 ahead
@@ -385,14 +484,14 @@ def test_a_wall_alongside_inside_the_side_margin_reads_zero_astern(gap_cm, near_
 # ---- review fixes (/code-review on 084b7606) ---------------------------------
 
 def test_turn_scrub_neither_uses_up_nor_renews_the_cap():
-    track = RetraceTrack()
+    track = RetraceTrack(nominal())
     t, s = _straight(track, 100)
     for k in range(50):                     # a 50 deg pivot whose mean travel drifts back
         s -= 0.0006
         t += 0.05
         track.update(t, s, float(k + 1))
     assert track._backed_m == pytest.approx(0.03, abs=1e-6)      # 3 cm from the peak, not more
-    track2 = RetraceTrack()
+    track2 = RetraceTrack(nominal())
     t, s = _straight(track2, 100)
     for _ in range(50):
         s -= 0.01
@@ -465,7 +564,7 @@ def test_a_stop_around_the_line_up_runs_no_reverse_and_raises_nothing(when):
 
 
 def test_the_cap_renews_after_a_real_forward_and_never_wears_down():
-    track = RetraceTrack()
+    track = RetraceTrack(nominal())
     t, s = _straight(track, 100)
     for _ in range(10):                     # back 20, turn, forward 25: ten times
         for _ in range(20):

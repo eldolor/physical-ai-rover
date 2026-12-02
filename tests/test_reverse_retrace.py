@@ -14,6 +14,7 @@ import random
 
 import pytest
 
+from robot.body import nominal
 from robot.retrace import (RETRACE_HEADING_DEG, RETRACE_LATERAL_CM, RETRACE_MAX_CM,
                            RETRACE_V_M_S, RETRACE_WINDOW_S, JUMP_M, RetraceTrack)
 from robot.safety import SafetyController, SafetyViolation
@@ -41,30 +42,30 @@ def _straight(track, cm, t0=0.0, heading=0.0, step_cm=1.0):
 
 
 def test_a_straight_forward_gives_its_length_back():
-    track = RetraceTrack()
+    track = RetraceTrack(nominal())
     t, _ = _straight(track, 30)
     assert track.room_cm(t) == pytest.approx(30.0, abs=1.0)
 
 
 def test_the_room_is_capped():
-    track = RetraceTrack()
+    track = RetraceTrack(nominal())
     t, _ = _straight(track, 120)
     assert track.room_cm(t) == RETRACE_MAX_CM
 
 
 def test_no_track_no_room():
-    assert RetraceTrack().room_cm(0.0) == 0.0
+    assert RetraceTrack(nominal()).room_cm(0.0) == 0.0
 
 
 def test_a_pivot_ends_the_track():
-    track = RetraceTrack()
+    track = RetraceTrack(nominal())
     t, s = _straight(track, 40)
     track.update(t + 0.5, s, RETRACE_HEADING_DEG + 5.0)
     assert track.room_cm(t + 0.5) == 0.0
 
 
 def test_a_small_heading_wobble_keeps_it():
-    track = RetraceTrack()
+    track = RetraceTrack(nominal())
     t, s = _straight(track, 40)
     track.update(t + 0.1, s, 3.0)
     assert track.room_cm(t + 0.1) > 30.0
@@ -74,7 +75,7 @@ def test_lateral_drift_ends_the_track():
     # Drive along heading 0, then 2 cm sideways is impossible for a skid
     # steer; simulate an arc: a heading that swung 9 deg and back, which
     # leaves the old line more than 3 cm to the side.
-    track = RetraceTrack()
+    track = RetraceTrack(nominal())
     t, s = _straight(track, 40, heading=0.0)
     for _ in range(40):                       # 40 cm at 9 deg: ~6 cm across
         s += 0.01
@@ -92,13 +93,13 @@ def test_lateral_drift_ends_the_track():
 
 
 def test_old_track_is_forgotten():
-    track = RetraceTrack()
+    track = RetraceTrack(nominal())
     t, _ = _straight(track, 40)
     assert track.room_cm(t + RETRACE_WINDOW_S + 1.0) == 0.0
 
 
 def test_a_wheel_travel_jump_drops_the_track():
-    track = RetraceTrack()
+    track = RetraceTrack(nominal())
     t, s = _straight(track, 40)
     track.update(t + 0.05, s - JUMP_M - 0.1, 0.0)    # a board reboot
     assert track.room_cm(t + 0.05) == 0.0
@@ -106,14 +107,14 @@ def test_a_wheel_travel_jump_drops_the_track():
 
 @pytest.mark.parametrize("travel,heading", [(None, 0.0), (0.4, None), (float("nan"), 0.0)])
 def test_unusable_wheels_or_odometry_drop_the_track(travel, heading):
-    track = RetraceTrack()
+    track = RetraceTrack(nominal())
     t, _ = _straight(track, 40)
     track.update(t + 0.05, travel, heading)
     assert track.room_cm(t + 0.05) == 0.0
 
 
 def test_backing_up_uses_the_room_up():
-    track = RetraceTrack()
+    track = RetraceTrack(nominal())
     t, s = _straight(track, 40)
     for _ in range(25):
         s -= 0.01
@@ -282,14 +283,14 @@ def test_the_verb_path_backs_out_on_its_track_only():
 
 def test_motion_across_an_unwatched_gap_starts_the_track_afresh():
     from robot.retrace import GAP_S
-    track = RetraceTrack()
+    track = RetraceTrack(nominal())
     t, s = _straight(track, 40)
     track.update(t + GAP_S + 0.5, s + 0.10, 0.0)     # 10 cm nobody watched
     assert track.room_cm(t + GAP_S + 0.5) == 0.0
 
 
 def test_an_idle_gap_keeps_the_track():
-    track = RetraceTrack()
+    track = RetraceTrack(nominal())
     t, s = _straight(track, 40)
     track.update(t + 30.0, s, 0.0)                    # standing still, asked later
     assert track.room_cm(t + 30.0) == pytest.approx(40.0, abs=1.0)

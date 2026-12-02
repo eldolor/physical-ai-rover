@@ -50,11 +50,10 @@ MAX_SAMPLES = 2000
 # an idle reboot): its shape is unknown, so the track starts afresh there.
 GAP_S = 0.5
 
-# 3.248: the covered floor. The chassis outline, written out here so this
-# module stays free of robot/safety.py's imports (the brain loads it lazily);
-# tests/test_covered_floor.py pins the two equal.
-OUTLINE_HALF_LENGTH_CM = 12.65
-OUTLINE_HALF_WIDTH_CM = 11.55
+# 3.248: the covered floor. Since 3.311 the outline is the body's own
+# (`RetraceTrack(body)`: its description's footprint, `robot/body.py`), the
+# expression robot/safety.py's `Geometry` uses; it was the Rover's, written
+# out here (Y8's grep missed it, Y9 recorded it).
 COVER_CELL_CM = 1.0          # a cell counts only when the outline lay wholly over it
 # A point of the outline tested against the cells is moved this far inward
 # first. A covered cell lies wholly inside an outline the body occupied, so
@@ -104,8 +103,15 @@ def _wrap_deg(a: float) -> float:
 class RetraceTrack:
     """The body's recent poses, newest last: `(t, x_m, y_m, heading_deg)`."""
 
-    def __init__(self):
+    def __init__(self, body):
+        """`body`: the `robot.body.BodyDescription` whose outline covers the
+        floor (only its `footprint` is read). None: an outline not known yet
+        (a controller whose body could not be read when it was built): poses
+        are kept, but no floor is stamped or offered as covered until
+        `set_body()` gives one -- never guessed, so it can only refuse more."""
         self._lock = threading.Lock()
+        self._hl: Optional[float] = None      # the outline's half-length, cm
+        self._hw: Optional[float] = None      # and half-width
         self._poses: deque = deque(maxlen=MAX_SAMPLES)
         self._s: Optional[float] = None       # the last signed wheel travel, m
         self._t: Optional[float] = None       # when the last sample came, kept or not
@@ -119,6 +125,29 @@ class RetraceTrack:
         # (`DROP_REASONS`), for the refusal's diagnosis; `drops` counts them.
         self.last_drop: Optional[tuple] = None
         self.drops = 0
+        if body is not None:
+            self.set_body(body)
+
+    def set_body(self, body) -> None:
+        """Judge the covered floor by `body`'s outline from now on. Raises
+        (keeping nothing) on a footprint that is not a positive, finite size.
+        A changed outline forgets the floor stamped under the old one: those
+        cells say where a different rectangle lay."""
+        hl = float(body.footprint.length_m) * 50.0
+        hw = float(body.footprint.width_m) * 50.0
+        if not (math.isfinite(hl) and math.isfinite(hw) and hl > 0.0 and hw > 0.0):
+            raise ValueError(f"retrace: footprint {body.footprint!r} is not a positive size")
+        with self._lock:
+            if (hl, hw) != (self._hl, self._hw):
+                if self._hl is not None:
+                    self._cells = {}
+                self._hl, self._hw = hl, hw
+
+    @property
+    def outline_cm(self) -> Optional[tuple]:
+        """`(half_length, half_width)` in cm, or None while not known."""
+        hl, hw = self._hl, self._hw
+        return None if hl is None else (hl, hw)
 
     def reset(self, reason: str = "reset", t: Optional[float] = None) -> None:
         with self._lock:
@@ -192,8 +221,10 @@ class RetraceTrack:
     def _stamp(self, t: float, x_m: float, y_m: float, heading_deg: float) -> None:
         """Mark every cell the outline at this pose lies wholly over (all
         four of its corners inside the rectangle). Lock held."""
+        hl, hw = self._hl, self._hw
+        if hl is None:
+            return                                # no outline yet: nothing covered
         c = COVER_CELL_CM
-        hl, hw = OUTLINE_HALF_LENGTH_CM, OUTLINE_HALF_WIDTH_CM
         cx, cy = x_m * 100.0, y_m * 100.0
         h = math.radians(heading_deg)
         ux, uy = math.cos(h), math.sin(h)
@@ -302,7 +333,8 @@ class RetraceTrack:
         with self._lock:
             if not self._poses:
                 return None
-            snap = RetraceTrack()
+            snap = RetraceTrack(None)
+            snap._hl, snap._hw = self._hl, self._hw   # the outline it was stamped by
             snap._poses.append(self._poses[-1])
             snap._cells = dict(self._cells)
             snap._backed_m = self._backed_m
@@ -315,14 +347,14 @@ class RetraceTrack:
         snapshot. A corner inset by the inset on both axes lies that times
         sqrt(2) inside the real corner, so a pivot passing it sweeps at most
         about that outside floor truly covered."""
-        if not self._poses:
+        if not self._poses or self._hl is None:
             return False
         _, x, y, h = self._poses[-1]
         h = math.radians(h + turn_deg)
         ux, uy = math.cos(h), math.sin(h)
         nx, ny = -uy, ux
-        hl = OUTLINE_HALF_LENGTH_CM - PIVOT_COVER_INSET_CM
-        hw = OUTLINE_HALF_WIDTH_CM - PIVOT_COVER_INSET_CM
+        hl = self._hl - PIVOT_COVER_INSET_CM
+        hw = self._hw - PIVOT_COVER_INSET_CM
         cx, cy = x * 100.0, y * 100.0
         na = max(1, math.ceil(2.0 * hl / COVER_EDGE_STEP_CM))
         nb = max(1, math.ceil(2.0 * hw / COVER_EDGE_STEP_CM))
@@ -333,7 +365,7 @@ class RetraceTrack:
 
     def _covered_room(self, now: float, turn_deg: float) -> float:
         """`covered_room_cm()` with the lock held."""
-        if not self._poses:
+        if not self._poses or self._hl is None:
             return 0.0
         _, x, y, h = self._poses[-1]
         h += turn_deg
@@ -342,8 +374,8 @@ class RetraceTrack:
             return 0.0
         ux, uy = math.cos(math.radians(h)), math.sin(math.radians(h))
         nx, ny = -uy, ux
-        hl = OUTLINE_HALF_LENGTH_CM - COVER_INSET_CM
-        hw = OUTLINE_HALF_WIDTH_CM - COVER_INSET_CM
+        hl = self._hl - COVER_INSET_CM
+        hw = self._hw - COVER_INSET_CM
         n = max(1, math.ceil(2.0 * hw / COVER_EDGE_STEP_CM))
         edge = [-hw + 2.0 * hw * k / n for k in range(n + 1)]
         bx, by = x * 100.0 - hl * ux, y * 100.0 - hl * uy     # rear edge's centre
