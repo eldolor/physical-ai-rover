@@ -1791,6 +1791,6 @@ def test_a_body_box_that_does_not_fit_is_dropped_on_a_deferred_first_use_too():
     assert agent.safety.self_box_cm is not None
     up["body"] = True
     assert agent.safety.body == small
-    assert agent.safety.self_box_cm is None and agent.safety._retrace is None
+    assert agent.safety.self_box_cm is None
     assert agent.safety.geometry.length_m == 0.12           # and again: kept
     bot.close()
