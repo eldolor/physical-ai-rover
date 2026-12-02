@@ -32,7 +32,7 @@ BASE="${TAG%%:*}-base:${TAG##*:}"
 TMP="$(mktemp -d)"; trap 'rm -rf "$TMP"' EXIT
 cp "$CA" "$TMP/proxy-ca.crt"
 cat > "$TMP/Dockerfile" <<DOCKER
-FROM ros:humble-ros-base
+FROM ros:humble-ros-base@sha256:a18afd4a42ad603579d03b9012385dfeaf2e848423f0a6c41699766e7849c86c
 COPY proxy-ca.crt /usr/local/share/ca-certificates/proxy-ca.crt
 RUN update-ca-certificates \\
  && printf 'Acquire::https::Proxy "%s";\\n' "$HTTPS_PROXY" > /etc/apt/apt.conf.d/99proxy \\

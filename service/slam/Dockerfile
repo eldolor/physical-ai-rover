@@ -11,7 +11,7 @@
 # BASE_IMAGE defaults to the stock image, so desktop and Jetson builds are
 # unchanged. service/slam/build-cloud.sh overrides it with a local image that
 # trusts a TLS-intercepting HTTPS-only proxy (a cloud session; 3.189).
-ARG BASE_IMAGE=ros:humble-ros-base
+ARG BASE_IMAGE=ros:humble-ros-base@sha256:a18afd4a42ad603579d03b9012385dfeaf2e848423f0a6c41699766e7849c86c
 FROM ${BASE_IMAGE}
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
