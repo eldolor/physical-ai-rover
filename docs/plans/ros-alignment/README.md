@@ -279,6 +279,7 @@ numbered 3.18 here. New sections: `python tools/plan_section.py new`
 | [3.272](3.272-local-vlm-latency.md) | The local VLM's arrival verdict latency on the board (P7's slow tail, P8) |
 | [3.273](3.273-y3-config-parity.md) | Y3: config single-source and parity |
 | [3.274](3.274-y1c-blind-pivot-refusal.md) | Y1C: refuse closing pivots when an expected scan is unusable |
+| [3.275](3.275-perception-readout.md) | The Drive tab shows what the robot reads from each frame it analyses |
 | [3.276](3.276-tilt-brake.md) | The tilt guard on real floors: braking and reversing dips do not stop the Rover mid-run |
 | [3.277](3.277-y7-body-description.md) | Y7: BodyDescription, Rover only |
 | [3.278](3.278-y8-description-consumers.md) | Y8: consumers read the description; copies deleted |
