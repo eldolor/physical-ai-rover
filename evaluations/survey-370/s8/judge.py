@@ -12,7 +12,9 @@ the maps, which the rows do not carry: the control surveys are re-traced
 the control rows (same label calls and rooms >= 95% per survey), and the
 ceiling written to `ceiling.json`:
 
-    python evaluations/survey-370/s8/judge.py ceiling houses-3708 houses3708.pkl
+    python evaluations/survey-370/s8/diagnose/trace.py houses houses3708.pkl 3708
+    python evaluations/survey-370/s8/diagnose/trace.py procthor procthor200.pkl 200 300   # and 300 400
+    python evaluations/survey-370/s8/judge.py ceiling houses-3708 houses3708.pkl          # each set
     python evaluations/survey-370/s8/judge.py                      # the table, judged.json
 """
 
@@ -99,6 +101,9 @@ def main(argv):
         print(ceiling(argv[1], argv[2]))
         return
     ceil = json.load(open(os.path.join(HERE, "ceiling.json")))
+    missing = [n for n in SETS if n not in ceil]
+    if missing:
+        sys.exit(f"no ceiling for {', '.join(missing)}: run `judge.py ceiling <set> <pkl>` first")
     out = {}
     for name in SETS:
         ctl, doors = summary(rows(f"sweep-{name}-control.jsonl")), summary(rows(f"sweep-{name}-doors.jsonl"))

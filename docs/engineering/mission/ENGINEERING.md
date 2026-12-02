@@ -338,8 +338,15 @@ sides along the passage (a gap in a wall, not a corridor), and both jambs go
 on as occupied for `DOOR_JAMB_M` 0.6 m beyond the gap (a wall, not two
 pieces of furniture); all in metres, numpy over the map. Doorway cells are
 walls for `segment()` (unchanged, its frozen reference stands), then each
-joins a neighbouring piece (below, above, right, left: the first with one)
-and keeps clearance 0, so `rooms` mode never asks from one. With no doorway
+joins a neighbouring piece (the first of rows j+1, j-1, columns i+1, i-1
+that had one at the start of the pass) and keeps clearance 0, so `rooms`
+mode never asks from one; a piece left under `MIN_ROOM_M2` (a nook only
+doorways touched) then joins the piece it touches most.
+**Only the labeller follows the key:** the room-name editor
+(`room_names.editor_view`, the edit route's `cut_hash`), `goal_policy`'s
+room cut and explore's small-room pass still cut with `segment()`, so with
+the key on a person would name pieces of another cut than the labels'
+(both reviewers, S8). Wire them to the same cut before the key goes on. With no doorway
 found the cut is `segment()`'s exactly. Why: the watershed sees no neck at a
 0.9 m door into a 1.2 m-deep room, and S8 found the cut joining true rooms
 to be 88-93% of the cells S2 missed with a source that is always right

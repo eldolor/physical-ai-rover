@@ -331,8 +331,9 @@ def door_cells(free: np.ndarray, occ: np.ndarray, res: float, chord_m: float = D
     """3.70.S8: a bool array, True on the free cells that are doorways (the
     block comment above DOOR_CHORD_M). numpy over the map, no per-cell loop."""
     max_c = chord_m / res
-    dep = max(1, int(round(depth_m / res)))
-    jamb = max(1, int(round(jamb_m / res)))
+    # Never fewer cells than the metres stand for (0.45 / 0.1 is 4.4999...).
+    dep = max(1, math.ceil(depth_m / res - 1e-9))
+    jamb = max(1, math.ceil(jamb_m / res - 1e-9))
     hz, hz_j = _row_chords(free, occ, jamb)
     vt, vt_j = _row_chords(free.T, occ.T, jamb)
     vt, vt_j = vt.T, vt_j.T
@@ -357,10 +358,12 @@ def door_cells(free: np.ndarray, occ: np.ndarray, res: float, chord_m: float = D
 def segment_doors(m: dict, neck_ratio: float = NECK_RATIO, min_room_m2: float = MIN_ROOM_M2):
     """3.70.S8 (`room_label_doors`): `segment()` with the doorways
     `door_cells()` finds standing in as walls, then each doorway cell joins a
-    neighbouring piece (below, above, right, left: the first that has one).
-    Returns `(seg, d)` as `segment()` does; a doorway cell's `d` is 0, so it
-    is never a room's middle. `segment()` itself is untouched (its frozen
-    reference, `tests/room_cut_reference.py`)."""
+    neighbouring piece -- the first of rows j+1, j-1, columns i+1, i-1 that
+    had one at the start of the pass, a pass at a time inward -- and a piece
+    then smaller than `min_room_m2` (cut off by doorways from everything)
+    joins the piece it touches most. Returns `(seg, d)` as `segment()` does;
+    a doorway cell's `d` is 0, so it is never a room's middle. `segment()`
+    itself is untouched (its frozen reference, `tests/room_cut_reference.py`)."""
     w, h, res = m["width"], m["height"], m["resolution_m"]
     cells = np.asarray(m["cells"]).reshape(h, w)
     door = door_cells(cells == CELL_FREE, (cells == CELL_OCCUPIED) | (cells == CELL_NOGO), res)
@@ -372,15 +375,42 @@ def segment_doors(m: dict, neck_ratio: float = NECK_RATIO, min_room_m2: float = 
     todo = door.copy()
     while todo.any():
         took = np.zeros_like(todo)
+        snap = seg.copy()          # a pass reads the pieces as they were at its start
         for dj, di in ((1, 0), (-1, 0), (0, 1), (0, -1)):
-            near = _shift(seg, dj, di, -1)
+            near = _shift(snap, dj, di, -1)
             take = todo & ~took & (near >= 0)
             seg[take] = near[take]
             took |= take
         if not took.any():
             break                  # a doorway touching no piece stays off the floor
         todo &= ~took
-    return seg, d
+    return _merge_small(seg, max(1, int(round(min_room_m2 / (res * res))))), d
+
+
+def _merge_small(seg: np.ndarray, min_cells: int) -> np.ndarray:
+    """Pieces under `min_cells` join the 4-neighbour piece they touch most
+    (a tie: the lowest id), smallest first; then renumbered 0..n-1."""
+    while True:
+        ids, counts = np.unique(seg[seg >= 0], return_counts=True)
+        small = [(n, r) for r, n in zip(ids.tolist(), counts.tolist()) if n < min_cells]
+        merged = False
+        for _n, r in sorted(small):
+            near = np.concatenate([_shift(seg, dj, di, -1)[seg == r]
+                                   for dj, di in ((1, 0), (-1, 0), (0, 1), (0, -1))])
+            near = near[(near >= 0) & (near != r)]
+            if near.size:
+                got, hits = np.unique(near, return_counts=True)
+                seg[seg == r] = got[np.flatnonzero(hits == hits.max())[0]]
+                merged = True
+                break              # sizes changed: count again
+        if not merged:
+            break
+    ids = np.unique(seg[seg >= 0])
+    if ids.size:
+        lut = np.full(int(ids.max()) + 1, -1, dtype=int)
+        lut[ids] = np.arange(ids.size)
+        seg = np.where(seg >= 0, lut[np.maximum(seg, 0)], -1)
+    return seg
 
 
 def _floor_near(seg: np.ndarray, c: tuple, r: int) -> Optional[tuple]:

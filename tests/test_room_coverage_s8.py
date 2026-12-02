@@ -199,3 +199,28 @@ def test_the_runner_hands_the_key_to_its_labeller():
     off = MissionRunner(robot, job="survey", policy="explore", world=MockWorld(grid),
                         navigator=FakeNav(robot))
     assert on.room_labeller.doors is True and off.room_labeller.doors is False
+
+
+def test_a_nook_a_doorway_cuts_off_joins_a_room():
+    """/code-review: a closet of 4 cells (0.36 m^2, under MIN_ROOM_M2's 6)
+    behind a 2-cell doorway touches only walls once the doorway cells are
+    walls, so `segment()` cannot merge it; the doorway cells then go to the
+    room (column i+1 first). It must still join the room, not stay a room."""
+    m = _map([
+        "##########",
+        "##########",
+        "#.#......#",
+        "#........#",
+        "#........#",
+        "#.#......#",
+        "###......#",
+        "##########",
+        "##########",
+    ])
+    free, occ = _arr(m)
+    door = rl.door_cells(free, occ, m["resolution_m"])
+    assert door[3, 2] and door[4, 2] and door.sum() == 2
+    seg, _ = rl.segment_doors(m)
+    assert seg[2, 1] == seg[4, 5] and len(set(seg[seg >= 0].tolist())) == 1
+    assert (rl._merge_small(np.array([[0, 0, 1], [0, 0, -1], [2, 2, 2]]), 2)
+            == np.array([[0, 0, 0], [0, 0, -1], [1, 1, 1]])).all()

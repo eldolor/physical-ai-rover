@@ -13,10 +13,11 @@ many label calls it made -- not driving (the live run does that).
     python -m tests.survey_sweep --tiers --salt=s7 [--rule=s6] [--pessimistic] [--warm] houses
                                                    # 3.70.S7: amendment 3's rule (s7, the default) or S6's;
                                                    # --warm runs each survey twice, the second knowing the first's rooms
-    python -m tests.survey_sweep --mode=spacing [--doors] [--seed=3708] [--keep] houses | procthor [A B]
+    python -m tests.survey_sweep --mode=spacing [--doors] [--seed=3708] [--keep] [--cap=60] houses | procthor [A B]
                                                    # 3.70.S8: the door finder before the cut (`room_label_doors`);
                                                    # --seed picks other house starts (S2's are 370); --keep
-                                                   # writes each survey's seeds, for S8's ceiling
+                                                   # writes each survey's seeds, for S8's ceiling; --cap is
+                                                   # room_label_max_calls (default none, as S2 swept)
 
 Labels are scored against the simulator's own rooms (`build_world(...).rooms`)
 on truth-reachable floor (`tests/demo_explore.reachable_cells`):
@@ -227,7 +228,7 @@ def run_pair(house, start=None, warm=False, salt=None, **kw) -> list:
 def main(argv):
     label_mode, tiers, scope, max_unable = "rooms", False, "space", None
     rule, salt, pessimistic, warm = "s7", None, False, False
-    doors, seed, keep = False, 370, False
+    doors, seed, keep, cap = False, 370, False, None
     while argv and argv[0].startswith("--"):
         if argv[0].startswith("--mode="):
             label_mode = argv[0].split("=", 1)[1]
@@ -246,6 +247,8 @@ def main(argv):
             pessimistic = True
         elif argv[0] == "--warm":
             warm = True
+        elif argv[0].startswith("--cap="):
+            cap = int(argv[0].split("=", 1)[1]) or None
         elif argv[0] == "--keep":
             keep = True
         elif argv[0] == "--doors":
@@ -263,7 +266,7 @@ def main(argv):
     t = time.time()
     kw = dict(mode=label_mode, tiers=tiers, unable_scope=scope, max_unable=max_unable,
               rule=rule, salt=salt, pessimistic=pessimistic, warm=warm, doors=doors,
-              keep=keep)
+              keep=keep, label_max_calls=cap)
     if mode == "houses":
         jobs = [(h, st) for h in HOUSES for st in starts(h, seed=seed)]
     else:
