@@ -502,7 +502,11 @@ def test_review_the_arrival_check_waits_for_a_sighting_question_still_out():
                         local_identity_fn=svc.confirm)
     tier(frame())                                   # mission_start, held at the service
     done = {}
-    t = threading.Thread(target=lambda: done.setdefault("v", tier.confirm_local(frame())))
+    # 3.272.B: the arrival's frame has its own pixels (the opening question's
+    # frame and this one share the literal "x"; one pixels object is one
+    # frame, whose sighting score the arrival would reuse).
+    t = threading.Thread(target=lambda: done.setdefault(
+        "v", tier.confirm_local({**frame(), "image_base64": "x-arrival"})))
     t.start()
     time.sleep(0.2)
     svc.gate.set()
@@ -552,7 +556,7 @@ def test_review_an_unavailable_frame_breaks_the_band_run():
 def test_review_sighting_and_arrival_latency_are_kept_apart():
     tier, cloud = tier_for([P(ABSENT)], Local(no()), local_identity_fn=lambda f: yes())
     play(tier, 1)
-    tier.confirm_local(frame())
+    tier.confirm_local({**frame(), "image_base64": "x-arrival"})   # its own pixels (3.272.B)
     d = tier.stats.as_dict()
     assert d["local_ms"]["n"] == 1 and d["local_frame_ms"]["n"] == 1
 

@@ -125,7 +125,11 @@ def test_a_candidate_held_back_by_the_arrival_check_is_asked_once_it_ends():
     tier, _ = tier_for([P(ABSENT)] + [P(DETECTED, bearing=0.0)] * 10, local,
                        local_identity_fn=identity)
     tier(frame())                                  # the opening question
-    t = threading.Thread(target=tier.confirm_local, args=(frame(),), daemon=True)
+    # 3.272.B: the arrival's frame has its own pixels, or it would reuse the
+    # opening question's score (one pixels object is one frame) and hold
+    # nothing.
+    t = threading.Thread(target=tier.confirm_local,
+                         args=({**frame(), "image_base64": "x-arrival"},), daemon=True)
     t.start()
     for _ in range(50):
         if tier._local_inflight is not None:

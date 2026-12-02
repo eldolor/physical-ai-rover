@@ -224,14 +224,14 @@ about the same pixels again, 0.78 s, the same score). Two rules in
   yes would have carried the streak on as local-led (and then to the cloud,
   3.80.O): the streak starts again instead.
 * **The arrival reuses its frame's sighting.** Every frame question records
-  its frame -- the frame's `image_base64` object itself, which the runner's
+  its frame (`close()` drops the last one) -- the frame's `image_base64` object itself, which the runner's
   copy of the frame shares and a frame decoded apart never does (held, its
   id is never reused; one object is one set of pixels), and for a frame with
   no pixels the robot's `metadata.seq` (never for a frame with pixels: a
   seq starts again with the robot server; the board's sim frames have none)
   -- and, before `local_done`,
   its reply (`_Question.got`); the last one is `_sighting_q` (either mode).
-  `confirm_local()`, after its usual wait and checks, takes that reply
+  `confirm_local()`, after its usual wait and the abandoned and tier-turn checks but before the "previous check still out" gate (no call is made, so VE need not be free), takes that reply
   (`_sighting_reply()`) when it is about the same frame, in this mission
   (`epoch`), under the same client generation, and `answered` with a numeric
   score: the verdict is `_local_verdict(reused=True)`, the same thresholds,
@@ -651,7 +651,7 @@ on `--seed 3463`.
 | `tests/test_review_376p1.py` (29) | 3.76 P1: the local VLM bench leaves the production unit and env file alone, stops and restores the production service, bounds its driver-death wait; the headroom runs refuse a busy :8090, the identity run stops the production VLM; an OOM kill counts once; identity headroom perception is read inside the window; a list reply is not a bare object; one refused call is one failed frame; a secret on a command line is not recorded; round 1: the headroom runs put a running VLM back, a missing `ss` refuses, a garbled reply or one of the wrong shape is one failed frame; round 2: the mission run waits for its own VLM before restoring the production one |
 | `tests/test_local_vlm.py` (34, counted 2026-11-22) | the service and `EdgeDriver` against `tests/fake_edgellm_driver.py`: the statuses, the deadline and the cancelled tail, one request at a time, the box, the direction, a dead or wedged driver, the 503 and the exit |
 | `tests/test_local_arrival.py` (28), `tests/test_tiered_local.py` (51) | the client and the policy's use of it: absent against unable, the thresholds, the unable count, the cloud after it (policy's rows describe them) |
-| `tests/test_arrival_reuse_3272.py` (18) | 3.272.B, B1: an arrival on its sighting's frame makes no second VE call and takes the sighting's score (yes, no, band; async and synchronous; a frame matched by seq, or by its pixels' object without one); another frame, an unable reply, or a sighting from before a Stop is asked again; a sighting on an arrival frame asks no box, any other (far, off centre, panned, no reader, a failing or unusable scan) asks its box; through `MissionRunner`, the scan reader is handed over and the arrival streak's first frame asks no box. Each seen failing with its bug re-introduced |
+| `tests/test_arrival_reuse_3272.py` (22) | 3.272.B, B1: an arrival on its sighting's frame makes no second VE call and takes the sighting's score (yes, no, band; async and synchronous; frames matched by their pixels' object, or by seq with no pixels; also behind an abandoned check still holding VE); another frame, a restarted seq on other pixels, an unable reply, or a sighting from before a Stop is asked again; a closed policy takes no scan reader; a sighting on an arrival frame asks no box, any other (far, off centre, panned, no reader, a failing or unusable scan) asks its box; through `MissionRunner`, the scan reader is handed over and the arrival streak's first frame asks no box. Each seen failing with its bug re-introduced |
 | `tests/test_local_vlm_down.py` (31) | 3.152: the tier held down, the probe, the state published |
 | `tests/test_ui_local_vlm.py` (2) | the twin's Local VLM row and the operator line |
 | `tests/test_review_376p2.py` (12) | 3.76 P2: right boxes a frame over the frames the judge read; an interrupted judge run stops paying and keeps its answers; a label-less box is a sighting; paid caches written in one step; a resumed CLIP run scores the rest of a split frame; two walk lists with one name keep separate embeddings; frame tools read frames only; room switches weighted by transitions; round 1: a second Ctrl-C during the wait keeps what landed, any error out of the loop stops the queue, two writers never share a temp file |

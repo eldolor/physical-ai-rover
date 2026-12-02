@@ -2281,8 +2281,10 @@ class TieredVision:
     def set_scan_reader(self, fn: Optional[Callable[[], dict]]) -> None:
         """3.272.B: the robot's `get_scan`, so a frame question knows an
         arrival frame (`_arrival_frame`). `MissionRunner._guarded_vision`
-        hands it over, as it does the searched rooms."""
-        self._scan_fn = fn
+        hands it over, as it does the searched rooms. A closed policy takes
+        none (an abandoned frame's late hand-over, bug pass)."""
+        if not self._closed:
+            self._scan_fn = fn
 
     def _arrival_frame(self, perception: Perception, frame: dict) -> bool:
         """3.272.B: does this frame meet the arrival rule's geometry
@@ -2408,6 +2410,19 @@ class TieredVision:
             if not self.next_confirm_is_local():
                 self._local_done = (call_id, None)
                 return None
+            # 3.272.B: the frame's own sighting already put VE this question
+            # about these pixels: its score decides, and VE is not asked again
+            # (3.272.A: 0.78 s more, the same score) -- even while an earlier
+            # abandoned check holds VE, since no call is made (bug pass).
+            reuse_fn, reuse_gen = self._local_read("local_identity_fn")
+            reused = (self._sighting_reply(frame, reuse_gen)
+                      if reuse_fn is not None else None)
+            if reused is not None:
+                s.local["reused_sighting"] = s.local.get("reused_sighting", 0) + 1
+                verdict = self._sim_over_local_no(
+                    frame, self._local_verdict(reused, None, reused=True))
+                self._local_done = (call_id, verdict)
+                return verdict
             if self._local_inflight is not None:
                 # The last local check outlived the runner's deadline and is
                 # still out: one request at a time, so this frame sends none,
@@ -2425,16 +2440,6 @@ class TieredVision:
             if local_fn is None:
                 self._local_done = (call_id, None)
                 return None
-            # 3.272.B: the frame's own sighting already put VE this question
-            # about these pixels: its score decides, and VE is not asked again
-            # (3.272.A: 0.78 s more, the same score).
-            reused = self._sighting_reply(frame, gen)
-            if reused is not None:
-                s.local["reused_sighting"] = s.local.get("reused_sighting", 0) + 1
-                verdict = self._sim_over_local_no(
-                    frame, self._local_verdict(reused, None, reused=True))
-                self._local_done = (call_id, verdict)
-                return verdict
             self._local_inflight = call_id
         started = time.perf_counter()
         try:
@@ -2828,6 +2833,7 @@ class TieredVision:
             self.local_sighting_fn = None
             self.local_direction_fn = None
             self._scan_fn = None   # 3.272.B: no robot read for an ended mission
+            self._sighting_q = None   # nor its last frame's pixels held
             # 3.152: the probe ends with the mission. It is not joined (review):
             # a probe in its /health GET ends within PROBE_TIMEOUT_S, and a
             # closed tier flips nothing.

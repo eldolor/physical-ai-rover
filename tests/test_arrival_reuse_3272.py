@@ -356,3 +356,27 @@ def test_b_mission_the_runner_hands_over_the_scan_and_the_arrival_frame_asks_no_
     assert ident.calls == [(False, no_box[0] + 1)], ident.calls
     assert status["arrival_verdicts"][-1]["confirmed"] is True
     assert all(box is True for box, seq in sight.calls if seq < no_box[0])
+
+
+# -- the bug pass's fixes ------------------------------------------------------
+
+def test_a_reuse_needs_no_free_ve_behind_an_abandoned_check():
+    """An earlier arrival check the runner gave up on still holds VE: the
+    frame's own sighting score decides anyway (no call is made), where an
+    ask would have been counted `busy`."""
+    ve = Ve({"status": "answered", "score": 0.9})
+    tier = _tier(ve)
+    tier(_frame(seq=7))
+    tier.wait_local_free(5.0)
+    tier._local_inflight = 99                       # an abandoned check, still out
+    verdict = tier.confirm_local(_frame(seq=7) | {"image_base64": tier._sighting_q.frame_image})
+    tier.close()
+    assert verdict["confirmed"] is True and verdict["local_reused"] is True
+    assert "unable_inflight" not in tier.stats.local
+
+
+def test_b_a_closed_policy_takes_no_scan_reader():
+    tier = _tier(Ve({"status": "answered", "score": 0.9}))
+    tier.close()
+    tier.set_scan_reader(_scan(0.25))               # an abandoned frame, late
+    assert tier._scan_fn is None and tier._sighting_q is None

@@ -407,7 +407,7 @@
     {
      "tier": "local",
      "confirmed": true,
-     "verdict_s": 0.001,
+     "verdict_s": 0.0,
      "local_score": 1.0,
      "cloud_called": false,
      "n": 1

@@ -11,8 +11,8 @@
  "sighting_no_box": 1,
  "arrival_local_calls": 20,
  "cloud_calls": 0,
- "verdict_s_p50": 0.042,
- "verdict_s_p90": 0.078,
+ "verdict_s_p50": 0.043,
+ "verdict_s_p90": 0.073,
  "verdicts": 20,
  "wall_s": 23,
  "rows": [
@@ -46,7 +46,7 @@
    ],
    "wrong": 0,
    "ve_calls": {
-    "box": 9,
+    "box": 11,
     "no_box": 1
    },
    "arrival_local_calls": 1,
@@ -65,7 +65,7 @@
     {
      "tier": "local",
      "confirmed": true,
-     "verdict_s": 0.078,
+     "verdict_s": 0.073,
      "local_score": 1.0,
      "cloud_called": false,
      "n": 1
@@ -103,7 +103,7 @@
     {
      "tier": "local",
      "confirmed": true,
-     "verdict_s": 0.042,
+     "verdict_s": 0.043,
      "local_score": 1.0,
      "cloud_called": false,
      "n": 1
@@ -141,7 +141,7 @@
     {
      "tier": "local",
      "confirmed": true,
-     "verdict_s": 0.043,
+     "verdict_s": 0.048,
      "local_score": 1.0,
      "cloud_called": false,
      "n": 1
@@ -179,7 +179,7 @@
     {
      "tier": "local",
      "confirmed": true,
-     "verdict_s": 0.042,
+     "verdict_s": 0.043,
      "local_score": 1.0,
      "cloud_called": false,
      "n": 1
@@ -217,7 +217,7 @@
     {
      "tier": "local",
      "confirmed": true,
-     "verdict_s": 0.042,
+     "verdict_s": 0.043,
      "local_score": 1.0,
      "cloud_called": false,
      "n": 1
@@ -312,7 +312,7 @@
    ],
    "wrong": 0,
    "ve_calls": {
-    "box": 5,
+    "box": 4,
     "no_box": 1
    },
    "arrival_local_calls": 1,
@@ -350,7 +350,7 @@
    ],
    "wrong": 0,
    "ve_calls": {
-    "box": 32,
+    "box": 33,
     "no_box": 2
    },
    "arrival_local_calls": 1,
@@ -407,7 +407,7 @@
     {
      "tier": "local",
      "confirmed": true,
-     "verdict_s": 0.042,
+     "verdict_s": 0.043,
      "local_score": 1.0,
      "cloud_called": false,
      "n": 1
@@ -426,7 +426,7 @@
    ],
    "wrong": 0,
    "ve_calls": {
-    "box": 17,
+    "box": 16,
     "no_box": 1
    },
    "arrival_local_calls": 1,
@@ -445,7 +445,7 @@
     {
      "tier": "local",
      "confirmed": true,
-     "verdict_s": 0.114,
+     "verdict_s": 0.115,
      "local_score": 1.0,
      "cloud_called": false,
      "n": 1
@@ -464,7 +464,7 @@
    ],
    "wrong": 0,
    "ve_calls": {
-    "box": 40,
+    "box": 41,
     "no_box": 1
    },
    "arrival_local_calls": 1,
@@ -559,7 +559,7 @@
     {
      "tier": "local",
      "confirmed": true,
-     "verdict_s": 0.043,
+     "verdict_s": 0.042,
      "local_score": 1.0,
      "cloud_called": false,
      "n": 1
@@ -597,7 +597,7 @@
     {
      "tier": "local",
      "confirmed": true,
-     "verdict_s": 0.042,
+     "verdict_s": 0.043,
      "local_score": 1.0,
      "cloud_called": false,
      "n": 1
@@ -635,7 +635,7 @@
     {
      "tier": "local",
      "confirmed": true,
-     "verdict_s": 0.05,
+     "verdict_s": 0.059,
      "local_score": 1.0,
      "cloud_called": false,
      "n": 1
@@ -673,7 +673,7 @@
     {
      "tier": "local",
      "confirmed": true,
-     "verdict_s": 0.08,
+     "verdict_s": 0.086,
      "local_score": 1.0,
      "cloud_called": false,
      "n": 1
@@ -692,7 +692,7 @@
    ],
    "wrong": 0,
    "ve_calls": {
-    "box": 8,
+    "box": 9,
     "no_box": 1
    },
    "arrival_local_calls": 1,
@@ -749,7 +749,7 @@
     {
      "tier": "local",
      "confirmed": true,
-     "verdict_s": 0.042,
+     "verdict_s": 0.043,
      "local_score": 1.0,
      "cloud_called": false,
      "n": 1
