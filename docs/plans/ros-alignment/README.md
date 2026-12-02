@@ -288,4 +288,5 @@ numbered 3.18 here. New sections: `python tools/plan_section.py new`
 | [3.292](3.292-followups-twin-words-pan-race.md) | Follow-ups: twin refusal words, sim-body pan race |
 | [3.293](3.293-spec-followup.md) | Follow-up to 3.281/3.282: safety ENGINEERING vs 3.274, ARCHITECTURE drift, small code findings |
 | [3.297](3.297-small-fixes-1202.md) | Small fixes from 3.70.S7, 3.282 and 3.293's findings |
+| [3.278](3.278-y8-description-consumers.md) | Y8: consumers read the description; copies deleted |
 <!-- /sections -->
