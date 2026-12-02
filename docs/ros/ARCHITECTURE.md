@@ -159,11 +159,12 @@ underneath the robot server, and no hardware plugin is written
 **Trade-off.** A wheel command goes plugin, HTTP, robot server, backend.
 The HTTP hop itself costs little: at 20 Hz with a mission running, p99
 33.8 ms and a worst of 63.8 ms, none near the 125 ms that would stop the
-wheels, and most of that tail is the simulator sharing the server's
-process (3.17). The whole chain, from a verb's twist to the wheels, carries
-40-150 ms of jittery delay (3.13); every velocity that comes from ROS pays
-it. Neither has been measured on the Jetson yet (3.33 skipped the live
-rate test).
+wheels, and most of that tail was the simulator sharing the server's
+process under `mode: sim` (3.17). The whole chain, from a verb's twist to
+the wheels, carries 40-150 ms of jittery delay (3.13); every velocity that
+comes from ROS pays it. On the Jetson the 20 Hz wheel loop has run with no
+late tick (3.33-3.37); the HTTP hop's tail and the chain's delay there are
+not measured (3.33 skipped the live rate test).
 
 ### D5. Two collision guards in series, with the safety layer last
 
@@ -231,7 +232,7 @@ the verb vocabulary never enters ROS.
 
 ### D8. ROS becomes the car's drive mode only after measured gates
 
-**Decision** (3.24). ROS drives the car by default once four gates hold:
+**Decision** (3.24). ROS becomes the car's default drive only after four gates hold:
 
 - **G1, a reliable chain:** 20 consecutive live runs.
 - **G2, the same safety on either path:** the ground-truth sweep's bars.
@@ -241,7 +242,9 @@ the verb vocabulary never enters ROS.
 All four are met: G1-G3 in the simulator (2026-09-29 and 2026-09-30), G4 on the Jetson
 (2026-10-05, 3.33) -- judged on the fork firmware the Rover will be
 flashed with; on the stock firmware the turn test fails about one run in
-three (3.25).
+three (3.25). The default itself has not been flipped: the shipped
+setting is still the direct drive, and ROS drive is opted into
+(3.24's last step, unmade).
 
 **Rejected:** dropping the direct drive mode. The direct mode is kept, but
 narrowed to two jobs:
@@ -339,19 +342,16 @@ where noted.
 - **Saving and reloading the map** (question 6): decided as option D
   (localise on the saved map by default, re-map on entering unknown space,
   the dock as the start; the user, 2026-10-09 and 2026-10-11). Built
-  in 3.50.D (merged; `docs/guides/MERGED-STATE.md`): the bridge saves at every mission end into a private volume
-  (D2); slam_toolbox maps with its async node and is restarted in
-  localisation mode for a reload (D3), because the node that switches
-  without a restart mapped the furnished home worse (D2-b). Localisation
-  keeps the saved obstacles on `/map`, so a moved object would never heal;
-  a reload is therefore mapped again (D4, the user, 2026-10-23) when the
-  robot enters space the saved map calls unknown, or when a person asks.
-  A third trigger, when its scans persistently contradict the saved map
-  (tolerant of people and pets, and never on a robot whose scans no longer
-  fit at all), is built but ships off (the user, 2026-10-24): live it found
-  every moved object, and also fired on a fixed wall. So a moved object
-  in known space sets nothing off: it heals when a person asks for a
-  re-map, or by chance on a re-map that entering unknown started.
+  in 3.50.D (merged; `docs/guides/MERGED-STATE.md`): the map is saved at
+  every mission end and reloaded for localisation. Localising keeps the
+  saved obstacles, so a moved object would never heal; a reload is
+  therefore mapped again when the robot enters space the saved map calls
+  unknown, or when a person asks (D4, the user, 2026-10-23). A third
+  trigger, scans that persistently contradict the saved map, ships off
+  (the user, 2026-10-24: live it also fired on a fixed wall), so a moved
+  object in known space heals only on a re-map. How each step is built:
+  [engineering](../engineering/ros/ENGINEERING.md) "The saved map" through
+  "Re-mapping a reloaded map".
 - **How the robot keeps its place in large furnished rooms** (3.39, closed by
   3.40 on 2026-10-06). This is a problem every indoor robot with a low 2D
   lidar meets: repeated features confuse scan matching, open space gives it

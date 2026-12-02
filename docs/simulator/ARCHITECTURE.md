@@ -71,7 +71,7 @@ backend run with no board also needs a sim body to turn.
 | The raycaster | The single geometry that draws the camera frame, stops a move, and answers every range query | Keep a second collision model. Two models are how a robot drives through a wall it can see |
 | The simulated body | Turning wheel commands into motion, the discrete verbs as wrappers over that one path, and every sensor reading | Bypass the safety layer for a guarded verb, or report what the body achieved as what it was commanded |
 | Sensor noise model | Opt-in noise, dropout and range limits on distance readings | Be on by default |
-| Movers | People and pets as solid objects that walk a closed path on the sim clock | Ever move closer to the robot than the keep-out allows |
+| Movers | People and pets as solid objects that walk a closed path on the sim clock; opt-in disc movers that walk at the robot (3.234.A) | Ever move closer to the robot than the keep-out allows, but for the opt-in disc movers, which stop short of contact |
 | Map library | The named houses and their mover scenarios | Be chosen by decision code. The backend factory picks the house a body stands in; judges (sweeps and live suites) pick their own |
 
 Three boundaries carry the weight:
@@ -119,9 +119,11 @@ wheel route the car will use.
 
 **Trade-off.** It is fast, deterministic and in-process, so thousands of
 missions run in a sweep. Walls are axis-aligned, the world is 2D apart
-from one height per object (below or above the lidar's plane, 3.74), and
-nothing has mass, friction or slip, but for the opt-in slip against a low
-thing (3.263) (`PLAN-ros-alignment.md` section 4).
+from one height per object (below or above the lidar's plane, 3.74) and
+a floor that can drop or rise (stair cells 3.159, bumps 3.247), and
+nothing has mass or friction, but for the opt-in slip against a low thing
+(3.263) and the chassis' tilt on its sprung wheels with an IMU reading
+(3.247) (`PLAN-ros-alignment.md` section 4).
 
 ### One geometry for the picture, collision and every range
 
@@ -197,7 +199,8 @@ it. Only the depth camera's floor band does, a body-fixed near-field block
 with its own minimum range. A sock, a cable or a shoe is what a real
 lidar misses, and a floor band that could not fail in the sim would be
 untested. Heights go by label, so a moved object keeps its height. Only
-`complex_house_hazards` has any, so every other house senses exactly what
+`complex_house_hazards` has any by default (an opt-in scatter lays low
+things in any house, 3.237.A), so every other house senses exactly what
 it did before.
 
 **Alternative rejected.** Full 3D geometry. One threshold (above or below
@@ -227,8 +230,10 @@ closed path on the simulator's own clock. It never hops closer to the robot
 than a keep-out beyond the chassis' turning circle. It may step past at the
 same distance, or move away.
 
-**Alternatives rejected.** Continuous movers, which would need a moving
-disc in the ray caster. The first keep-out rule, "wait whenever the next
+**Alternatives rejected.** Continuous movers by default, which need a
+moving disc in the ray caster. 3.234.A added them opt-in: a disc that
+walks at the robot and stops short of contact, so a sweep can test the
+veto against something that closes the gap. The first keep-out rule, "wait whenever the next
 cell is inside the keep-out", deadlocked a person against a waiting robot
 in a doorway.
 
