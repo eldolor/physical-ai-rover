@@ -136,6 +136,11 @@ class _FakeRobot:
     def __init__(self, ranges):
         self.ranges = ranges
 
+    def describe(self):
+        # Y8 (3.278): arrival reads the lidar offset from the robot's body.
+        from tests.rover_geometry import BODY
+        return BODY
+
     def get_scan(self, max_range_m=None):
         return {"usable": True, "angle_min_deg": -180.0, "angle_increment_deg": 1.0,
                 "range_min_m": 0.0, "range_max_m": 4.2, "ranges_m": self.ranges}
