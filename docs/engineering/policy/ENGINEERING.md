@@ -220,7 +220,10 @@ tier's tries were spent. Verdicts carry `tier`
 the runner's log line reads `[local: arrival_confirmation]`. `TierStats`
 counts `local_calls`, `local` (`yes`, `no`, `absent`, `unable_<status>`,
 `unable_band`, `unable_noscore`, `unable_runner_timeout`), `local_ms` and `escalations`. `close()` closes and drops the
-client, so 3.53's late check is the cloud's.
+client, so 3.53's late check is the cloud's. Since 3.272.B an arrival on
+the frame of a sighting takes that sighting's score instead of a second VE
+call, and a sighting on an arrival frame asks no box: [perception
+engineering](../perception/ENGINEERING.md), "One VE answer per arrival frame".
 
 **A local VLM held down while absent (3.152).** With `local_health_fn` set
 (the brain passes the client's `healthy`, and `local_probe_s` from

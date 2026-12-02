@@ -1,0 +1,780 @@
+{
+ "arm": "instant",
+ "label": "before",
+ "root": "/tmp/claude-0/-home-user-physical-ai-rover/17beed4e-42a4-5eae-ac15-85058b51d9d1/scratchpad/base",
+ "pairs": 20,
+ "found": 20,
+ "wrong_confirmations": 0,
+ "exceptions": 0,
+ "misses": [],
+ "reused": 0,
+ "sighting_no_box": 0,
+ "arrival_local_calls": 20,
+ "cloud_calls": 0,
+ "verdict_s_p50": 0.0,
+ "verdict_s_p90": 0.0,
+ "verdicts": 20,
+ "wall_s": 20,
+ "rows": [
+  {
+   "arm": "instant",
+   "house": "procthor:val:0",
+   "target": "red backpack",
+   "outcome": "found",
+   "ticks": 26,
+   "steps": 6,
+   "verdicts": [
+    {
+     "tier": "local",
+     "confirmed": true,
+     "verdict_s": 0.0,
+     "local_score": 1.0,
+     "cloud_called": false,
+     "n": 1
+    }
+   ],
+   "checks": [
+    {
+     "via": "confirm_local",
+     "seq": 27,
+     "confirmed": true,
+     "undecided": false,
+     "tier": "local",
+     "reused": false,
+     "geometry": true
+    }
+   ],
+   "wrong": 0,
+   "ve_calls": {
+    "box": 21,
+    "no_box": 1
+   },
+   "arrival_local_calls": 1,
+   "reused": 0,
+   "sighting_no_box": 0,
+   "cloud_calls": 0
+  },
+  {
+   "arm": "instant",
+   "house": "procthor:val:0",
+   "target": "plunger",
+   "outcome": "found",
+   "ticks": 70,
+   "steps": 17,
+   "verdicts": [
+    {
+     "tier": "local",
+     "confirmed": true,
+     "verdict_s": 0.0,
+     "local_score": 1.0,
+     "cloud_called": false,
+     "n": 1
+    }
+   ],
+   "checks": [
+    {
+     "via": "confirm_local",
+     "seq": 71,
+     "confirmed": true,
+     "undecided": false,
+     "tier": "local",
+     "reused": false,
+     "geometry": true
+    }
+   ],
+   "wrong": 0,
+   "ve_calls": {
+    "box": 65,
+    "no_box": 1
+   },
+   "arrival_local_calls": 1,
+   "reused": 0,
+   "sighting_no_box": 0,
+   "cloud_calls": 0
+  },
+  {
+   "arm": "instant",
+   "house": "procthor:val:0",
+   "target": "dog bed",
+   "outcome": "found",
+   "ticks": 25,
+   "steps": 6,
+   "verdicts": [
+    {
+     "tier": "local",
+     "confirmed": true,
+     "verdict_s": 0.0,
+     "local_score": 1.0,
+     "cloud_called": false,
+     "n": 1
+    }
+   ],
+   "checks": [
+    {
+     "via": "confirm_local",
+     "seq": 26,
+     "confirmed": true,
+     "undecided": false,
+     "tier": "local",
+     "reused": false,
+     "geometry": true
+    }
+   ],
+   "wrong": 0,
+   "ve_calls": {
+    "box": 21,
+    "no_box": 1
+   },
+   "arrival_local_calls": 1,
+   "reused": 0,
+   "sighting_no_box": 0,
+   "cloud_calls": 0
+  },
+  {
+   "arm": "instant",
+   "house": "procthor:val:0",
+   "target": "box",
+   "outcome": "found",
+   "ticks": 9,
+   "steps": 2,
+   "verdicts": [
+    {
+     "tier": "local",
+     "confirmed": true,
+     "verdict_s": 0.0,
+     "local_score": 1.0,
+     "cloud_called": false,
+     "n": 1
+    }
+   ],
+   "checks": [
+    {
+     "via": "confirm_local",
+     "seq": 10,
+     "confirmed": true,
+     "undecided": false,
+     "tier": "local",
+     "reused": false,
+     "geometry": true
+    }
+   ],
+   "wrong": 0,
+   "ve_calls": {
+    "box": 4,
+    "no_box": 1
+   },
+   "arrival_local_calls": 1,
+   "reused": 0,
+   "sighting_no_box": 0,
+   "cloud_calls": 0
+  },
+  {
+   "arm": "instant",
+   "house": "procthor:val:0",
+   "target": "house plant",
+   "outcome": "found",
+   "ticks": 21,
+   "steps": 5,
+   "verdicts": [
+    {
+     "tier": "local",
+     "confirmed": true,
+     "verdict_s": 0.0,
+     "local_score": 1.0,
+     "cloud_called": false,
+     "n": 1
+    }
+   ],
+   "checks": [
+    {
+     "via": "confirm_local",
+     "seq": 22,
+     "confirmed": true,
+     "undecided": false,
+     "tier": "local",
+     "reused": false,
+     "geometry": true
+    }
+   ],
+   "wrong": 0,
+   "ve_calls": {
+    "box": 16,
+    "no_box": 1
+   },
+   "arrival_local_calls": 1,
+   "reused": 0,
+   "sighting_no_box": 0,
+   "cloud_calls": 0
+  },
+  {
+   "arm": "instant",
+   "house": "procthor:val:0",
+   "target": "garbage can",
+   "outcome": "found",
+   "ticks": 27,
+   "steps": 6,
+   "verdicts": [
+    {
+     "tier": "local",
+     "confirmed": true,
+     "verdict_s": 0.0,
+     "local_score": 1.0,
+     "cloud_called": false,
+     "n": 1
+    }
+   ],
+   "checks": [
+    {
+     "via": "confirm_local",
+     "seq": 28,
+     "confirmed": true,
+     "undecided": false,
+     "tier": "local",
+     "reused": false,
+     "geometry": true
+    }
+   ],
+   "wrong": 0,
+   "ve_calls": {
+    "box": 21,
+    "no_box": 1
+   },
+   "arrival_local_calls": 1,
+   "reused": 0,
+   "sighting_no_box": 0,
+   "cloud_calls": 0
+  },
+  {
+   "arm": "instant",
+   "house": "procthor:val:0",
+   "target": "sofa",
+   "outcome": "found",
+   "ticks": 37,
+   "steps": 9,
+   "verdicts": [
+    {
+     "tier": "local",
+     "confirmed": true,
+     "verdict_s": 0.0,
+     "local_score": 1.0,
+     "cloud_called": false,
+     "n": 1
+    }
+   ],
+   "checks": [
+    {
+     "via": "confirm_local",
+     "seq": 38,
+     "confirmed": true,
+     "undecided": false,
+     "tier": "local",
+     "reused": false,
+     "geometry": true
+    }
+   ],
+   "wrong": 0,
+   "ve_calls": {
+    "box": 32,
+    "no_box": 1
+   },
+   "arrival_local_calls": 1,
+   "reused": 0,
+   "sighting_no_box": 0,
+   "cloud_calls": 0
+  },
+  {
+   "arm": "instant",
+   "house": "procthor:val:0",
+   "target": "chair",
+   "outcome": "found",
+   "ticks": 18,
+   "steps": 3,
+   "verdicts": [
+    {
+     "tier": "local",
+     "confirmed": true,
+     "verdict_s": 0.001,
+     "local_score": 1.0,
+     "cloud_called": false,
+     "n": 1
+    }
+   ],
+   "checks": [
+    {
+     "via": "confirm_local",
+     "seq": 19,
+     "confirmed": true,
+     "undecided": false,
+     "tier": "local",
+     "reused": false,
+     "geometry": true
+    }
+   ],
+   "wrong": 0,
+   "ve_calls": {
+    "box": 10,
+    "no_box": 1
+   },
+   "arrival_local_calls": 1,
+   "reused": 0,
+   "sighting_no_box": 0,
+   "cloud_calls": 0
+  },
+  {
+   "arm": "instant",
+   "house": "procthor:val:2",
+   "target": "red backpack",
+   "outcome": "found",
+   "ticks": 83,
+   "steps": 20,
+   "verdicts": [
+    {
+     "tier": "local",
+     "confirmed": true,
+     "verdict_s": 0.0,
+     "local_score": 1.0,
+     "cloud_called": false,
+     "n": 1
+    }
+   ],
+   "checks": [
+    {
+     "via": "confirm_local",
+     "seq": 84,
+     "confirmed": true,
+     "undecided": false,
+     "tier": "local",
+     "reused": false,
+     "geometry": true
+    }
+   ],
+   "wrong": 0,
+   "ve_calls": {
+    "box": 81,
+    "no_box": 1
+   },
+   "arrival_local_calls": 1,
+   "reused": 0,
+   "sighting_no_box": 0,
+   "cloud_calls": 0
+  },
+  {
+   "arm": "instant",
+   "house": "procthor:val:2",
+   "target": "basketball",
+   "outcome": "found",
+   "ticks": 58,
+   "steps": 14,
+   "verdicts": [
+    {
+     "tier": "local",
+     "confirmed": true,
+     "verdict_s": 0.0,
+     "local_score": 1.0,
+     "cloud_called": false,
+     "n": 1
+    }
+   ],
+   "checks": [
+    {
+     "via": "confirm_local",
+     "seq": 59,
+     "confirmed": true,
+     "undecided": false,
+     "tier": "local",
+     "reused": false,
+     "geometry": true
+    }
+   ],
+   "wrong": 0,
+   "ve_calls": {
+    "box": 53,
+    "no_box": 1
+   },
+   "arrival_local_calls": 1,
+   "reused": 0,
+   "sighting_no_box": 0,
+   "cloud_calls": 0
+  },
+  {
+   "arm": "instant",
+   "house": "procthor:val:2",
+   "target": "plunger",
+   "outcome": "found",
+   "ticks": 42,
+   "steps": 10,
+   "verdicts": [
+    {
+     "tier": "local",
+     "confirmed": true,
+     "verdict_s": 0.0,
+     "local_score": 1.0,
+     "cloud_called": false,
+     "n": 1
+    }
+   ],
+   "checks": [
+    {
+     "via": "confirm_local",
+     "seq": 43,
+     "confirmed": true,
+     "undecided": false,
+     "tier": "local",
+     "reused": false,
+     "geometry": true
+    }
+   ],
+   "wrong": 0,
+   "ve_calls": {
+    "box": 37,
+    "no_box": 1
+   },
+   "arrival_local_calls": 1,
+   "reused": 0,
+   "sighting_no_box": 0,
+   "cloud_calls": 0
+  },
+  {
+   "arm": "instant",
+   "house": "procthor:val:2",
+   "target": "laundry hamper",
+   "outcome": "found",
+   "ticks": 104,
+   "steps": 25,
+   "verdicts": [
+    {
+     "tier": "local",
+     "confirmed": true,
+     "verdict_s": 0.0,
+     "local_score": 1.0,
+     "cloud_called": false,
+     "n": 1
+    }
+   ],
+   "checks": [
+    {
+     "via": "confirm_local",
+     "seq": 105,
+     "confirmed": true,
+     "undecided": false,
+     "tier": "local",
+     "reused": false,
+     "geometry": true
+    }
+   ],
+   "wrong": 0,
+   "ve_calls": {
+    "box": 101,
+    "no_box": 1
+   },
+   "arrival_local_calls": 1,
+   "reused": 0,
+   "sighting_no_box": 0,
+   "cloud_calls": 0
+  },
+  {
+   "arm": "instant",
+   "house": "procthor:val:2",
+   "target": "dog bed",
+   "outcome": "found",
+   "ticks": 6,
+   "steps": 1,
+   "verdicts": [
+    {
+     "tier": "local",
+     "confirmed": true,
+     "verdict_s": 0.0,
+     "local_score": 1.0,
+     "cloud_called": false,
+     "n": 1
+    }
+   ],
+   "checks": [
+    {
+     "via": "confirm_local",
+     "seq": 7,
+     "confirmed": true,
+     "undecided": false,
+     "tier": "local",
+     "reused": false,
+     "geometry": true
+    }
+   ],
+   "wrong": 0,
+   "ve_calls": {
+    "box": 1,
+    "no_box": 1
+   },
+   "arrival_local_calls": 1,
+   "reused": 0,
+   "sighting_no_box": 0,
+   "cloud_calls": 0
+  },
+  {
+   "arm": "instant",
+   "house": "procthor:val:2",
+   "target": "house plant",
+   "outcome": "found",
+   "ticks": 25,
+   "steps": 6,
+   "verdicts": [
+    {
+     "tier": "local",
+     "confirmed": true,
+     "verdict_s": 0.0,
+     "local_score": 1.0,
+     "cloud_called": false,
+     "n": 1
+    }
+   ],
+   "checks": [
+    {
+     "via": "confirm_local",
+     "seq": 26,
+     "confirmed": true,
+     "undecided": false,
+     "tier": "local",
+     "reused": false,
+     "geometry": true
+    }
+   ],
+   "wrong": 0,
+   "ve_calls": {
+    "box": 21,
+    "no_box": 1
+   },
+   "arrival_local_calls": 1,
+   "reused": 0,
+   "sighting_no_box": 0,
+   "cloud_calls": 0
+  },
+  {
+   "arm": "instant",
+   "house": "procthor:val:2",
+   "target": "garbage can",
+   "outcome": "found",
+   "ticks": 4,
+   "steps": 1,
+   "verdicts": [
+    {
+     "tier": "local",
+     "confirmed": true,
+     "verdict_s": 0.0,
+     "local_score": 1.0,
+     "cloud_called": false,
+     "n": 1
+    }
+   ],
+   "checks": [
+    {
+     "via": "confirm_local",
+     "seq": 5,
+     "confirmed": true,
+     "undecided": false,
+     "tier": "local",
+     "reused": false,
+     "geometry": true
+    }
+   ],
+   "wrong": 0,
+   "ve_calls": {
+    "box": 1,
+    "no_box": 1
+   },
+   "arrival_local_calls": 1,
+   "reused": 0,
+   "sighting_no_box": 0,
+   "cloud_calls": 0
+  },
+  {
+   "arm": "instant",
+   "house": "procthor:val:2",
+   "target": "sofa",
+   "outcome": "found",
+   "ticks": 14,
+   "steps": 1,
+   "verdicts": [
+    {
+     "tier": "local",
+     "confirmed": true,
+     "verdict_s": 0.0,
+     "local_score": 1.0,
+     "cloud_called": false,
+     "n": 1
+    }
+   ],
+   "checks": [
+    {
+     "via": "confirm_local",
+     "seq": 15,
+     "confirmed": true,
+     "undecided": false,
+     "tier": "local",
+     "reused": false,
+     "geometry": true
+    }
+   ],
+   "wrong": 0,
+   "ve_calls": {
+    "box": 4,
+    "no_box": 1
+   },
+   "arrival_local_calls": 1,
+   "reused": 0,
+   "sighting_no_box": 0,
+   "cloud_calls": 0
+  },
+  {
+   "arm": "instant",
+   "house": "home_first_floor",
+   "target": "red backpack",
+   "outcome": "found",
+   "ticks": 77,
+   "steps": 19,
+   "verdicts": [
+    {
+     "tier": "local",
+     "confirmed": true,
+     "verdict_s": 0.0,
+     "local_score": 1.0,
+     "cloud_called": false,
+     "n": 1
+    }
+   ],
+   "checks": [
+    {
+     "via": "confirm_local",
+     "seq": 78,
+     "confirmed": true,
+     "undecided": false,
+     "tier": "local",
+     "reused": false,
+     "geometry": true
+    }
+   ],
+   "wrong": 0,
+   "ve_calls": {
+    "box": 73,
+    "no_box": 1
+   },
+   "arrival_local_calls": 1,
+   "reused": 0,
+   "sighting_no_box": 0,
+   "cloud_calls": 0
+  },
+  {
+   "arm": "instant",
+   "house": "home_first_floor",
+   "target": "sofa",
+   "outcome": "found",
+   "ticks": 20,
+   "steps": 5,
+   "verdicts": [
+    {
+     "tier": "local",
+     "confirmed": true,
+     "verdict_s": 0.0,
+     "local_score": 1.0,
+     "cloud_called": false,
+     "n": 1
+    }
+   ],
+   "checks": [
+    {
+     "via": "confirm_local",
+     "seq": 21,
+     "confirmed": true,
+     "undecided": false,
+     "tier": "local",
+     "reused": false,
+     "geometry": true
+    }
+   ],
+   "wrong": 0,
+   "ve_calls": {
+    "box": 17,
+    "no_box": 1
+   },
+   "arrival_local_calls": 1,
+   "reused": 0,
+   "sighting_no_box": 0,
+   "cloud_calls": 0
+  },
+  {
+   "arm": "instant",
+   "house": "home_first_floor",
+   "target": "chair",
+   "outcome": "found",
+   "ticks": 6,
+   "steps": 1,
+   "verdicts": [
+    {
+     "tier": "local",
+     "confirmed": true,
+     "verdict_s": 0.0,
+     "local_score": 1.0,
+     "cloud_called": false,
+     "n": 1
+    }
+   ],
+   "checks": [
+    {
+     "via": "confirm_local",
+     "seq": 7,
+     "confirmed": true,
+     "undecided": false,
+     "tier": "local",
+     "reused": false,
+     "geometry": true
+    }
+   ],
+   "wrong": 0,
+   "ve_calls": {
+    "box": 1,
+    "no_box": 1
+   },
+   "arrival_local_calls": 1,
+   "reused": 0,
+   "sighting_no_box": 0,
+   "cloud_calls": 0
+  },
+  {
+   "arm": "instant",
+   "house": "home_first_floor",
+   "target": "dining table",
+   "outcome": "found",
+   "ticks": 54,
+   "steps": 13,
+   "verdicts": [
+    {
+     "tier": "local",
+     "confirmed": true,
+     "verdict_s": 0.0,
+     "local_score": 1.0,
+     "cloud_called": false,
+     "n": 1
+    }
+   ],
+   "checks": [
+    {
+     "via": "confirm_local",
+     "seq": 55,
+     "confirmed": true,
+     "undecided": false,
+     "tier": "local",
+     "reused": false,
+     "geometry": true
+    }
+   ],
+   "wrong": 0,
+   "ve_calls": {
+    "box": 49,
+    "no_box": 1
+   },
+   "arrival_local_calls": 1,
+   "reused": 0,
+   "sighting_no_box": 0,
+   "cloud_calls": 0
+  }
+ ]
+}

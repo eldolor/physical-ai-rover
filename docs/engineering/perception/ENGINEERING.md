@@ -105,6 +105,7 @@ other domains own is linked, not copied:
 | Running it, checking it, holding it off | "Procedures" below |
 | What a score means: yes, no, undecided; the count of unable answers; when the cloud is asked at arrival | [policy](../policy/ENGINEERING.md), "Arrival through the local tier (3.80.C)" |
 | A frame's question, the box and the steer; the direction question | policy, "Every frame's question through the local tier (3.80.D)" and the paragraphs after it |
+| An arrival on its sighting's frame, and the sighting that asks no box (3.272.B) | "Interfaces" below, "One VE answer per arrival frame" |
 | The tier held down while absent, the probe, `stats.local_vlm` | policy, "A local VLM held down while absent (3.152)" |
 | The `tier_local_*` keys' behaviour | policy, "Parameters and configuration" |
 | The twin's Local VLM row and the operator line | [twin](../twin/ENGINEERING.md), "Interfaces", the `GET /mission/status` row (`renderLocalVlm()`) |
@@ -191,6 +192,61 @@ of Qwen2.5's 151,665 output tokens (3.78 amendment 5,
 must re-check that list.
 `direction(frame)` (3.80.F) posts to `/direction` with the same rules, and
 returns status `unsupported` on a 404 (a service from before 3.80.F).
+
+**One VE answer per arrival frame (3.272.B).** VE serves one request at a
+time, and on the tick the arrival rule completes the tiered policy has often
+already sent that frame's sighting (3.272.A: the arrival's question waited
+1.9-2.0 s behind a yes read on for its box, then asked the same question
+about the same pixels again, 0.78 s, the same score). Two rules in
+`brain/tiered.py`:
+
+* **No box on an arrival frame.** `MissionRunner._guarded_vision` hands the
+  policy the robot's `get_scan`, cast to `ARRIVAL_SCAN_RANGE_M` (the radius
+  + 0.5 m), each tick (`set_scan_reader()`; `close()` drops it). The read
+  runs inside the vision call, only on a frame whose sighting is about to be
+  asked with the target detected and centred. A frame
+  question asks `box=False` (`_Question.box`, passed over the partial's
+  `box=True`) when `_arrival_frame()` holds: perception DETECTED the target,
+  the camera unpanned (perception's and the frame's `pan_deg`), the bearing
+  within `ARRIVAL_CENTRE_DEG`, and the scan's median at that bearing
+  (`ArrivalCheck._window`) within `ARRIVAL_RADIUS_M` and one surface
+  (`ArrivalCheck._is_edge`) -- the arrival rule's geometry without its
+  streak, so the frame holds the arrival or is one frame from it. VE then
+  returns at its decision. No reader, an unusable scan or a reader that
+  raises asks for the box, as before; a local-led arrival (VE's box is its
+  bearing) is never such a frame, since perception does not detect it.
+  Counted in `stats.local["sighting_no_box"]` when sent. Known consequences:
+  the radius and centre are `brain/arrival.py`'s constants, which the
+  agent's `ArrivalCheck()` is built with (an `ArrivalCheck` given others
+  would drift from this); and the yes such a sighting lands is unlocated, so
+  on a later frame where perception misses at close range it gives the
+  arrival no local bearing (explore's `ArrivalCheck` clock), where a boxed
+  yes would have carried the streak on as local-led (and then to the cloud,
+  3.80.O): the streak starts again instead.
+* **The arrival reuses its frame's sighting.** Every frame question records
+  its frame -- the frame's `image_base64` object itself, which the runner's
+  copy of the frame shares and a frame decoded apart never does (held, its
+  id is never reused; one object is one set of pixels), and for a frame with
+  no pixels the robot's `metadata.seq` (never for a frame with pixels: a
+  seq starts again with the robot server; the board's sim frames have none)
+  -- and, before `local_done`,
+  its reply (`_Question.got`); the last one is `_sighting_q` (either mode).
+  `confirm_local()`, after its usual wait and checks, takes that reply
+  (`_sighting_reply()`) when it is about the same frame, in this mission
+  (`epoch`), under the same client generation, and `answered` with a numeric
+  score: the verdict is `_local_verdict(reused=True)`, the same thresholds,
+  `local_reused: true`, `local_called` still true (the frame was asked), not
+  counted in `local_calls` (the arrival's own calls), counted in
+  `stats.local["reused_sighting"]`; the simulator's overrule of a no
+  (`_sim_over_local_no`) applies as before. A band score is reused and stays
+  undecided; an unable reply (`timeout`, `unparsed`, `busy`, `error`) is not
+  reused and VE is asked again. Sound because the two questions are one
+  prompt (`request_doc`) and the score is read at the decision with or
+  without a box (`driver.py` `_stream`).
+* Bars B1 and B2 (`tests/test_arrival_reuse_3272.py`,
+  `evaluations/vlm-latency-3272/sweep_b2.py`); the board's B3-B4 are
+  3.272.BJ. Band answers re-asked a step apart (3.272.A's H3) are not
+  changed.
 `healthy(timeout=PROBE_TIMEOUT)` (3.152; httpx phases summing to `PROBE_TIMEOUT_S`, 0.8 s, amendment 1) GETs the free `/health`
 and is True only for a 200 whose `ready` is true; a refusal, an error, a
 slow reply or `ready: false` is False, and it never raises. The brain
@@ -595,6 +651,7 @@ on `--seed 3463`.
 | `tests/test_review_376p1.py` (29) | 3.76 P1: the local VLM bench leaves the production unit and env file alone, stops and restores the production service, bounds its driver-death wait; the headroom runs refuse a busy :8090, the identity run stops the production VLM; an OOM kill counts once; identity headroom perception is read inside the window; a list reply is not a bare object; one refused call is one failed frame; a secret on a command line is not recorded; round 1: the headroom runs put a running VLM back, a missing `ss` refuses, a garbled reply or one of the wrong shape is one failed frame; round 2: the mission run waits for its own VLM before restoring the production one |
 | `tests/test_local_vlm.py` (34, counted 2026-11-22) | the service and `EdgeDriver` against `tests/fake_edgellm_driver.py`: the statuses, the deadline and the cancelled tail, one request at a time, the box, the direction, a dead or wedged driver, the 503 and the exit |
 | `tests/test_local_arrival.py` (28), `tests/test_tiered_local.py` (51) | the client and the policy's use of it: absent against unable, the thresholds, the unable count, the cloud after it (policy's rows describe them) |
+| `tests/test_arrival_reuse_3272.py` (18) | 3.272.B, B1: an arrival on its sighting's frame makes no second VE call and takes the sighting's score (yes, no, band; async and synchronous; a frame matched by seq, or by its pixels' object without one); another frame, an unable reply, or a sighting from before a Stop is asked again; a sighting on an arrival frame asks no box, any other (far, off centre, panned, no reader, a failing or unusable scan) asks its box; through `MissionRunner`, the scan reader is handed over and the arrival streak's first frame asks no box. Each seen failing with its bug re-introduced |
 | `tests/test_local_vlm_down.py` (31) | 3.152: the tier held down, the probe, the state published |
 | `tests/test_ui_local_vlm.py` (2) | the twin's Local VLM row and the operator line |
 | `tests/test_review_376p2.py` (12) | 3.76 P2: right boxes a frame over the frames the judge read; an interrupted judge run stops paying and keeps its answers; a label-less box is a sighting; paid caches written in one step; a resumed CLIP run scores the rest of a split frame; two walk lists with one name keep separate embeddings; frame tools read frames only; room switches weighted by transitions; round 1: a second Ctrl-C during the wait keeps what landed, any error out of the loop stops the queue, two writers never share a temp file |

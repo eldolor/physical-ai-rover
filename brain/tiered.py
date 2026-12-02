@@ -86,7 +86,8 @@ from concurrent.futures import Future, ThreadPoolExecutor
 from dataclasses import dataclass, field
 from typing import Callable, Optional
 
-from brain.arrival import is_sim_frame, run_spans
+from brain.arrival import (ARRIVAL_CENTRE_DEG, ARRIVAL_RADIUS_M, ArrivalCheck, is_sim_frame,
+                           run_spans)
 from brain.goal_pose import GoalPose, OdomTracker, Pose, _wrap
 from brain.local_vlm import LocalVLMAbsent
 from brain.tree import SUCCESS, Action, Condition, Decorator, Fallback, Node, Sequence
@@ -790,6 +791,15 @@ class _Question:
     # Set when the local tier has answered (or failed): the arrival's own
     # local check waits for this, not for the whole question.
     local_done: threading.Event = field(default_factory=threading.Event)
+    # 3.272.B: the asked frame, to know an arrival on the same frame (its
+    # pixels' own object, which every copy of the frame's dict shares; a
+    # frame with none, by its robot seq), whether a box was asked for, and the
+    # sighting's reply (set before `local_done`; None until then, or on a
+    # failure) -- an arrival on that frame takes its score (`confirm_local`).
+    frame_seq: Optional[int] = None
+    frame_image: Optional[object] = field(default=None, repr=False, compare=False)
+    box: bool = True
+    got: Optional[dict] = field(default=None, repr=False, compare=False)
 
 
 # 3.91 A: how much of a cloud answer's text a walk row keeps. A cloud scene
@@ -1080,6 +1090,13 @@ class TieredVision:
         self._local_held: Optional[str] = None     # FORWARD after a located yes
         self._inflight_tier: Optional[str] = None
         self._inflight_question: Optional["_Question"] = None
+        # 3.272.B: the last frame question put to the local tier (either
+        # mode; `_inflight_question` is the async one's), for an arrival on
+        # its frame to reuse; and the robot's scan, read to know an arrival
+        # frame before the agent judges it (`set_scan_reader`; None: unknown,
+        # so every sighting asks for its box, as before).
+        self._sighting_q: Optional["_Question"] = None
+        self._scan_fn: Optional[Callable[[], dict]] = None
         self._local_landed: Optional[dict] = None  # shown on the frame it landed
         self._local_track = False   # 3.80.O: set by explore (`set_local_track`)
         # Counts the worker thread changes too (an absent local tier's
@@ -1903,6 +1920,11 @@ class TieredVision:
             box_share=perception.box_share if perception.status == DETECTED else None,
             sim=self.sim_identity_fn is not None and is_sim_frame(frame),
             local_gen=local_gen,
+            frame_seq=_frame_seq(frame),
+            frame_image=frame.get("image_base64"),
+            # 3.272.B: on an arrival frame the arrival, not the box, steers
+            # from here: no read-on past the decision (1.2 s at 3.272.A).
+            box=not self._arrival_frame(perception, frame),
             # An absent local tier hands this to the cloud, which an
             # out-of-vocabulary question earns only at cold_search's bar.
             # 3.80.P: a cold search asked at the local pace reaches the
@@ -1911,6 +1933,7 @@ class TieredVision:
                       and (trigger not in (TRIGGER_OOV, TRIGGER_COLD_SEARCH)
                            or self._absent_streak >= self._cloud_cold_search_bar()
                            or self._distance_bar_reached())))
+        self._sighting_q = q
         if self.async_cloud:
             self._inflight_question = q
             if not self._dispatch(frame, trigger, epoch, tier="local",
@@ -1967,10 +1990,15 @@ class TieredVision:
         direction = None
         gen = q.local_gen
         try:
-            got, error = (fn(frame, box=True) or {}), None
+            if not q.box:
+                self._count("local", "sighting_no_box")   # sent: counted
+            got, error = (fn(frame, box=q.box) or {}), None
             with self._stats_lock:
                 self.stats.record("local_frame_ms", (time.perf_counter() - started) * 1000)
             got = got if isinstance(got, dict) else {}
+            # 3.272.B: published before `local_done` (the finally below), so
+            # an arrival waiting on it reads the reply.
+            q.got = got
             # 3.80.F: still the LOCAL phase -- the VLM is not free for the
             # arrival's question until the direction is answered too.
             direction = self._ask_direction(frame, q, got)
@@ -2250,6 +2278,67 @@ class TieredVision:
         detect the target asks the local VLM (`local_track`)."""
         self._local_track = bool(on)
 
+    def set_scan_reader(self, fn: Optional[Callable[[], dict]]) -> None:
+        """3.272.B: the robot's `get_scan`, so a frame question knows an
+        arrival frame (`_arrival_frame`). `MissionRunner._guarded_vision`
+        hands it over, as it does the searched rooms."""
+        self._scan_fn = fn
+
+    def _arrival_frame(self, perception: Perception, frame: dict) -> bool:
+        """3.272.B: does this frame meet the arrival rule's geometry
+        (`brain/arrival.py`'s, read on perception's detection: the target
+        centred, the camera unpanned, the lidar's median at its bearing
+        within the radius, one surface)? Such a frame holds the arrival or is
+        one frame from it, so its sighting needs no box. False whenever it
+        cannot tell (no scan reader, no usable scan, a reader that fails):
+        the box is then asked for, as before. A local-led arrival (VE's box
+        is its bearing) is never one here: perception does not detect it."""
+        fn = self._scan_fn
+        bearing = perception.bearing_deg
+        if (fn is None or perception.status != DETECTED or bearing is None
+                or perception.pan_deg or frame.get("pan_deg")
+                or abs(bearing) > ARRIVAL_CENTRE_DEG):
+            return False
+        try:
+            scan = fn()
+            if not scan.get("usable") or not scan.get("ranges_m"):
+                return False
+            window = ArrivalCheck._window(scan, float(bearing))
+        except Exception as e:  # noqa: BLE001 -- unknown is "ask for the box"
+            logger.debug("no scan for the arrival frame check: %s", e)
+            return False
+        middle = sorted(window)[len(window) // 2]
+        return (not math.isinf(middle) and middle <= ARRIVAL_RADIUS_M
+                and not ArrivalCheck._is_edge(window))
+
+    def _sighting_reply(self, frame: dict, gen: int) -> Optional[dict]:
+        """3.272.B: the reply of the frame question asked about THIS frame,
+        when it has landed with a score (`answered`), in this mission and
+        under this local client; else None (asked again). The sighting and
+        the arrival put VE the same question (`request_doc`), and the score
+        is read at its decision either way (`driver.py`), so asking again
+        about the same pixels only costs a second call."""
+        q = self._sighting_q
+        if (q is None or not q.local_done.is_set() or q.epoch != self._epoch
+                or q.local_gen != gen):
+            return None
+        # A frame with pixels is matched by their object, which the runner's
+        # copy shares and no other frame can (held here, its id is never
+        # reused): a seq starts again with the robot server (review). Only
+        # frames with no pixels (the simulator unrendered) go by seq.
+        image = frame.get("image_base64") if isinstance(frame, dict) else None
+        if image is not None or q.frame_image is not None:
+            same = image is not None and image is q.frame_image
+        else:
+            seq = _frame_seq(frame)
+            same = seq is not None and seq == q.frame_seq
+        got = q.got
+        if (not same or not isinstance(got, dict) or got.get("status") != "answered"
+                or isinstance(got.get("score"), bool)
+                or not isinstance(got.get("score"), (int, float))):
+            return None
+        return got
+
     # -- 1a: the cloud confirms identity at arrival -----------------------
 
     def confirm_arrival(self, frame: dict, local_ok: bool = True) -> dict:
@@ -2336,6 +2425,16 @@ class TieredVision:
             if local_fn is None:
                 self._local_done = (call_id, None)
                 return None
+            # 3.272.B: the frame's own sighting already put VE this question
+            # about these pixels: its score decides, and VE is not asked again
+            # (3.272.A: 0.78 s more, the same score).
+            reused = self._sighting_reply(frame, gen)
+            if reused is not None:
+                s.local["reused_sighting"] = s.local.get("reused_sighting", 0) + 1
+                verdict = self._sim_over_local_no(
+                    frame, self._local_verdict(reused, None, reused=True))
+                self._local_done = (call_id, verdict)
+                return verdict
             self._local_inflight = call_id
         started = time.perf_counter()
         try:
@@ -2376,16 +2475,22 @@ class TieredVision:
                 "reason": f"{verdict['reason']}; the simulator's geometry puts the target "
                           "in front"}
 
-    def _local_verdict(self, got: Optional[dict], error: Optional[BaseException]):
+    def _local_verdict(self, got: Optional[dict], error: Optional[BaseException],
+                       reused: bool = False):
         s = self.stats
         if error is not None:
             s.local["absent"] = s.local.get("absent", 0) + 1
             logger.warning("local VLM absent at arrival (%s); asking the cloud", error)
             return None
-        s.local_calls += 1
         status, score = got.get("status"), got.get("score")
         base = {"cloud_called": False, "local_called": True, "tier": "local",
                 "local_status": status, "local_score": score}
+        if reused:
+            # 3.272.B: VE answered this frame once, for its sighting: not a
+            # second call (`local_calls` counts the arrival's own).
+            base["local_reused"] = True
+        else:
+            s.local_calls += 1
         if status == "answered" and isinstance(score, (int, float)):
             if score >= LOCAL_YES_AT:
                 s.local["yes"] = s.local.get("yes", 0) + 1
@@ -2722,6 +2827,7 @@ class TieredVision:
             local, self.local_identity_fn = self._cfg_local_identity_fn, None
             self.local_sighting_fn = None
             self.local_direction_fn = None
+            self._scan_fn = None   # 3.272.B: no robot read for an ended mission
             # 3.152: the probe ends with the mission. It is not joined (review):
             # a probe in its /health GET ends within PROBE_TIMEOUT_S, and a
             # closed tier flips nothing.

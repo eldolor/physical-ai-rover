@@ -56,7 +56,7 @@ import time
 from typing import Callable, Optional, Sequence, Tuple
 
 from brain.agent import ObjectSearchAgent, _held_no_route, _takes_local_ok
-from brain.arrival import SOURCE_LOCAL
+from brain.arrival import ARRIVAL_RADIUS_M, SOURCE_LOCAL
 from brain.explore import OWN_GOAL_TOLERANCE_M, ExploreAgent  # one tolerance for both (3.76)
 from brain.explore_sight import NO_IDENTITY_TIER
 from brain.felt import SlipWatch
@@ -96,6 +96,10 @@ from robot.motion import SafetyViolation
 from world.interface import NullWorld, WorldInterface
 
 logger = logging.getLogger("mission_runner")
+
+# 3.272.B: how far the tiered policy's arrival-frame scan casts: the arrival
+# rule reads only returns within ARRIVAL_RADIUS_M.
+ARRIVAL_SCAN_RANGE_M = ARRIVAL_RADIUS_M + 0.5
 
 # 3.50.D5: on frames with no detections, how often a pose is read to seed
 # the inventory before the first usable one: once either the wall clock or
@@ -2485,6 +2489,13 @@ class MissionRunner:
         set_searched_rooms = getattr(self.vision_fn, "set_searched_rooms", None)
         if set_searched_rooms is not None:
             set_searched_rooms(sorted(self.memory.searched_rooms))
+        # 3.272.B: the tiered policy reads the scan to know an arrival frame
+        # before the agent judges it (its sighting then asks for no box);
+        # only near returns matter, so the robot casts no farther.
+        set_scan_reader = getattr(self.vision_fn, "set_scan_reader", None)
+        if set_scan_reader is not None:
+            set_scan_reader(functools.partial(self.robot.get_scan,
+                                              max_range_m=ARRIVAL_SCAN_RANGE_M))
 
         # Phase C's seam. Odometry rides IN THE FRAME, the way pan/tilt
         # already do (1.15.3), rather than being handed to the policy as a
