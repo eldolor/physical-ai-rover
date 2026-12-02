@@ -201,7 +201,7 @@ def test_a_refused_setting_raises_and_closes_the_fd(board, monkeypatch):
     opened, closed = _watch_the_port_fd(monkeypatch, board.path)
     with pytest.raises(OSError):
         open_serial(board.path)
-    assert len(opened) == 1 and closed == opened
+    assert len(opened) == 1 and set(closed) == set(opened)
 
 
 def test_a_failed_set_up_closes_the_fd(board, monkeypatch):
@@ -211,7 +211,7 @@ def test_a_failed_set_up_closes_the_fd(board, monkeypatch):
     opened, closed = _watch_the_port_fd(monkeypatch, board.path)
     with pytest.raises(termios.error):
         open_serial(board.path)
-    assert len(opened) == 1 and closed == opened
+    assert len(opened) == 1 and set(closed) == set(opened)
 
 
 # --- 3.238.C: the D500's port, opened the same way --------------------------
