@@ -1173,7 +1173,7 @@ are equal.
 | `arrival_confirm_timeout_s` | 8.0 | 8.0 | s | brain_server (the confirmation client's HTTP timeout), runner (`confirm_timeout_s()`) | 3.56: the arrival confirmation's own deadline, used as min(this, `vision_timeout_s`): one longer than B3.2's is clamped at use, never refused (a deployment that lowers only `vision_timeout_s` must still load). Refused at load unless finite and > 0 |
 | `cloud_probe_s` | 15.0 | 15.0 | s | `create_app` (`CloudWatch`) | 3.56: how often the vision service's free `/health` is probed while a `vision`/`tiered` mission runs, for `status.cloud`; the probe's timeout is min(3, this). 0 = no watch (`cloud: null`); a negative value is refused at load |
 | `max_vision_failures` | 3 | 3 | calls | B3.2 budget | B3 plan's suggestion; three abandoned threads at most |
-| `return_to_dock` | False | true | -- | 3.156 D2: drive home after the end | the runner's own default is off so the in-process harnesses keep today's end; the brain config turns it on |
+| `return_to_dock` | true | True (`MissionRunner`'s own: False) | -- | 3.156 D2: drive home after the end | the runner's own default is off so the in-process harnesses keep today's end; the brain config turns it on |
 | `schedules_on_robot` | False | false | -- | 3.163.B: a robot server whose mode is not `sim` runs schedules only when true (`not_allowed_here`) | stays false until 3.158.D is met, on the user's word |
 | `schedule_dir` | recordings/schedules | recordings/schedules | -- | 3.163.B: `schedules.json` and `runs.jsonl`, local only (git-ignored, never uploaded) | `SCHEDULE_DIR` |
 | `schedule_find_policy`, `schedule_survey_policy` | tiered, explore | tiered, explore | -- | 3.163.B: the policy a scheduled find or survey runs | refused at load unless a policy |

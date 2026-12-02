@@ -94,9 +94,10 @@ comparison. Read as a distance, every dropout would stop the robot. Read as
 clear, the robot would drive into what the sensor missed. If nothing at all
 observes the ground a forward move would cross, the move is refused; the
 same holds astern for a body that really moves (below). A single scalar
-sensor with no way to say "unmeasured" fails toward stop. Rotation is the
-deliberate exception: a turn nothing can see around is allowed, because
-turning is how a robot gets away from something.
+sensor with no way to say "unmeasured" fails toward stop. Rotation was the
+deliberate exception until 3.274: a body that carries a lidar now refuses a
+turn nothing can see around too; one that carries none (a phone walk, a
+replay) still turns (below, "Rejected, then reversed").
 History: `PLAN-microduck-transplants.md` M3; `PLAN-ros-alignment.md` 3.18
 part 2.
 
@@ -242,8 +243,8 @@ moves (it reports its own wheels), every way of backing up is refused: the
 reverse verb, a standing reverse command, and a guarded verb's corrective
 pass astern. This is "unobserved is not clear", applied astern exactly as it
 already applied ahead. On the car it means: no reversing until its rear
-sensing gives a usable scan. The lidar driver is built; its checks on the
-real D500 are not yet met (3.42 criterion 7). A body that moves nothing (a recorded walk), or whose motion
+sensing gives a usable scan. The lidar driver is built and its checks on
+the real D500 were met as 3.140's L0.6 (2026-11-26). A body that moves nothing (a recorded walk), or whose motion
 is a person who can see (a phone walk), keeps reversing, because its
 reverse cannot hit anything the robot is responsible for. Turns were
 allowed blind until 3.274 (below).

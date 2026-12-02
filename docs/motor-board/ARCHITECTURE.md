@@ -220,8 +220,8 @@ itself about 1.5 degrees out, so a settle chases noise and adds about
 domain's rules for driving with no sensors, which belong to that domain
 ([safety engineering](../engineering/safety/ENGINEERING.md), Known gaps). On
 the car with no lidar configured, nothing can see ahead or behind, so
-the car cannot drive straight at all: every forward and every reverse is
-refused, and only turns, and turn corrections, run.
+the car does not move at all: every forward and every reverse is refused,
+and since 3.274 every turn too, because the car expects a scan.
 
 ### D8. The fake follows the firmware source and runs on a real serial device
 

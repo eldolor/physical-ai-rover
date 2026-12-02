@@ -248,7 +248,7 @@ the headroom run passed on it by 2026-10-05; the user kept the board on
 
 | Failure | Response | Target |
 |---|---|---|
-| The host stops commanding (process dies, link drops) | Robot server watchdog first; motor board heartbeat if the server itself is gone | Wheels stop within one watchdog period while the server is alive. The board's own heartbeat (200 ms, 3.216) is shorter than that period, so it stops the wheels first if the server is gone |
+| The host stops commanding (process dies, link drops) | Robot server watchdog first; motor board heartbeat if the server itself is gone | Wheels stop within one watchdog period while the server is alive. The board's own heartbeat (3.216) is shorter than that period, so it stops the wheels first if the server is gone |
 | Pack voltage sags under motor peaks | 15 W start; stress test with logged input voltage on arrival | Buy the separate Jetson pack if any sag is seen; never move to 25 W without it |
 | Pack runs flat | Software battery ladder (built, placeholder thresholds; 3.137.A-B) | Clean shutdown before the Jetson's 9 V floor. The real power-off ran on the Jetson (3.137.C); the Rover's thresholds (3.137.E) are open: until they are, watch the pack |
 | No working CUDA torch for the JetPack, or a model silently falling back to the CPU | Stop the bring-up at the torch check, which must show every network of the shipped pipeline on the GPU | Met on the board 2026-10-04 (3.33); the setup script now asserts it, so a JetPack upgrade that breaks it stops at the same check |

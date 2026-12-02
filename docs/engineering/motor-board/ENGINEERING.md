@@ -336,7 +336,7 @@ holds the port (3.26).
 | Start-up `ValueError: SIM_MOTOR_BOARD=fake runs the simulated body as separate programs` | The URLs are unset: start `sim/body_server.py` and `sim/sensor_server.py` and set `SIM_BODY_URL` / `SIM_SENSORS_URL`, or use `service/tunnel/run.sh` (3.36). |
 | Start-up `RuntimeError: no sim/body_server.py at ...` (or `sim/sensor_server.py`) | `SimBodyClient` waited 30 s for that program's `/health`: it is not running or is on another port. A sensor program that itself dies with `no simulated body state ...` waited 30 s for the body's shared memory: start the body first, with the same `SIM_BODY_SHM`. |
 | Start-up `ValueError: world mode 'sim' needs the grid-world robot` | A real board with the shipped `world.mode: sim`. Add `WORLD_MODE=none`. |
-| A FORWARD blocked with `Blocked FORWARD: distance=0.0cm < min=...cm (distance_sensor)`, or a standing forward `/wheels` answered `forward clamped: 0.0cm <= ...cm (distance_sensor)` | The real board with no sensors: `get_distance()` is 0.0, which reads as an obstacle at the bumper. Expected with no lidar configured (`ROBOT_LIDAR`, 3.42); only turns move (safety domain). |
+| A FORWARD blocked with `Blocked FORWARD: distance=0.0cm < min=...cm (distance_sensor)`, or a standing forward `/wheels` answered `forward clamped: 0.0cm <= ...cm (distance_sensor)` | The real board with no sensors: `get_distance()` is 0.0, which reads as an obstacle at the bumper. Expected with no lidar configured (`ROBOT_LIDAR`, 3.42); turns are refused too (`scan_unusable`, 3.274; safety domain). |
 | A REVERSE blocked with `rear clearance=0.0cm ... (astern_not_observed)`, or a settle ending "settle refused" | The real board with no lidar scan yet: the safety layer will not back up blind, and a straight correction either way is refused (safety domain). Expected with no lidar configured (`ROBOT_LIDAR`, 3.42). |
 | `PermissionError` / EACCES on open | The user is not in `dialout`, or the udev rule is missing. |
 | `get_wheel_state()` stays `usable: false` | No `1001` frames are arriving: wrong port or baud, feedback off, or another process holds the port. |
@@ -420,7 +420,8 @@ Checklist for a change:
 - **No straight driving without a lidar.** On the car with no lidar configured and no sensors,
   every FORWARD is refused (`get_distance()` 0.0) and every REVERSE too
   (`astern_not_observed`), so no straight verb runs and no straight
-  correction either; only turns move and settle. The rule is the safety
+  correction either; since 3.274 turns are refused as well (the car
+  expects a scan), so nothing moves. The rule is the safety
   domain's ([safety engineering](../safety/ENGINEERING.md), Known gaps).
 - **Stock turns miss the +/-1 degree bar.** Stock frames carry no
   timestamp, so arrival jitter limits heading. On the car, heading wants the

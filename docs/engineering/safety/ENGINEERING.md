@@ -373,9 +373,10 @@ and is refused under `VERB_MIN_TURN_DEG`. Until 3.274 (2026-12-01) turns
 were the one motion allowed blind. A body that expects no scan (`TeleopRobot`,
 `ReplayRobot`) keeps the old rule: turns allowed, never limited. The car's
 driver, `robot/lidar_ld19.py`, reads the real D500: 3.42 criterion 7's checks
-were met as 3.140's L0.6 on 2026-11-26 (0 CRC failures in 12,530 packets,
+were met as 3.140's L0.6 on 2026-11-26 (recorded in 3.140's log; 3.42's own
+file still reads "deferred") (0 CRC failures in 12,530 packets,
 9.90 Hz, a taped wall at 182.5 cm against 182.9, an object dead ahead at
-+1.0 deg). A straight verb that overshoots keeps its overshoot. **Before the first feedback
++1.0 deg). **Before the first feedback
 frame** (and whenever feedback is stale) the body refuses every non-zero
 command and verb `no_feedback` (3.34), so the table's gaps there are moot
 (`tests/test_startup_race.py` pins the first-frame case). The decision
