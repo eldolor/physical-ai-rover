@@ -327,6 +327,27 @@ seed whose cell is no longer floor starts from the nearest floor within
 `SNAP_M` (0.3 m).
 `rooms` -- once per room of the cut, asked only from wider than
 `NECK_RATIO` inside the room (fewer calls; an open plan is one room).
+**Tiered asks (3.70.S6, S2 amendment 2; built, not wired to a mission).** A
+label source with `tiered = True` (`TieredRoomSource`) is called as
+`ask(frame, escalate)` and returns `(name, tier)` or `(UNABLE, None)`:
+tier 1 `FewShotRooms` (example embeddings per room, at most
+`ROOM_CLIP_EXAMPLES` 20, oldest dropped; the nearest centroid by cosine
+answers at `ROOM_CLIP_ACCEPT` 0.50 and `ROOM_CLIP_MARGIN` 0.01 over the
+runner-up, and only with `ROOM_CLIP_MIN_ROOMS` 2 rooms known), tier 2 the
+injected `local(frame)` -> `(name, probability)` at `ROOM_LOCAL_ACCEPT` 0.8
+(None: down, unparsed or late), tier 3 the injected `cloud(frame)`, only
+when `escalate`. A cloud answer, and a local one at its threshold, becomes
+an example; a CLIP answer does not. `RoomLabeller._observe_tiered` sets
+`escalate` after `local_max_unable` (`ROOM_LOCAL_MAX_UNABLE` 2) unable asks
+in a row **in one room of the current cut, looked up by position** (a cut
+numbers its rooms afresh; `unable_scope = "any"` counts anywhere, a swept
+variant only). An unable ask is free: no call is counted (`label_calls`
+counts paid calls, a failed one included via `cloud_sent`; `asks` and
+`unable_asks` count the rest), the seed is `unclear` and holds its space.
+The values are fitted and the chain measured in 3.70's S6 results
+(`evaluations/survey-370/s6_r1r2.py`, `tests/survey_sweep.py --tiers`);
+no `brain_config` key or mission wiring exists until S6J has measured the
+local tier on the board.
 The default label source is `frame_room()`: the frame's `room`, which only a
 simulated frame carries. A frame with no `room` key (a real camera) is
 `NO_SOURCE`: nothing counted, and the labeller stops asking -- and fetching

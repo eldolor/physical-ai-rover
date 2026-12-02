@@ -1,0 +1,160 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (C) 2026 Anshu Gaind
+"""3.70.S6: who answers a room-label ask (S2 amendment 2): few-shot CLIP,
+then the local VLM, then -- after enough unable asks in one space -- the
+cloud. The chain is tested with injected tiers; the numbers R1-R3 measured
+are pinned from the committed records in `evaluations/survey-370/`."""
+
+import json
+from pathlib import Path
+
+import numpy as np
+import pytest
+
+from brain.room_labels import (FewShotRooms, RoomLabeller, TieredRoomSource, UNABLE,
+                               UNCLEAR)
+from tests.test_survey import _pose, _two_rooms
+
+EVAL = Path(__file__).resolve().parent.parent / "evaluations" / "survey-370"
+
+
+def _vec(*v):
+    return np.array(v, dtype=float)
+
+
+# ---------- tier 1 ----------
+
+def test_few_shot_needs_two_rooms_and_a_margin():
+    s = FewShotRooms(accept=0.5, margin=0.1)
+    assert s.answer(_vec(1, 0)) is None                      # nothing known
+    s.add("den", _vec(1, 0))
+    assert s.answer(_vec(1, 0)) is None                      # one room has no runner-up
+    s.add("kitchen", _vec(0, 1))
+    assert s.answer(_vec(1, 0.1)) == "den"
+    assert s.answer(_vec(1, 1)) is None                      # a tie is not an answer
+
+
+def test_few_shot_accept_floor_and_example_cap():
+    s = FewShotRooms(accept=0.99, margin=0.0, max_examples=2)
+    s.add("den", _vec(1, 0))
+    s.add("kitchen", _vec(0, 1))
+    assert s.answer(_vec(1, 0.5)) is None                    # best cosine 0.89 < accept
+    for k in range(5):
+        s.add("den", _vec(1, 0.01 * k))
+    assert len(s.examples["den"]) == 2                       # the oldest dropped first
+    s.add("unclear", _vec(1, 1))
+    s.add("", _vec(1, 1))
+    assert set(s.examples) == {"den", "kitchen"}
+
+
+# ---------- the chain ----------
+
+def _source(cloud_names, local=None):
+    asked = []
+
+    def cloud(frame):
+        asked.append(frame)
+        return cloud_names.pop(0)
+
+    return TieredRoomSource(lambda f: f["v"], cloud, local,
+                            store=FewShotRooms(accept=0.5, margin=0.1)), asked
+
+
+def test_the_cloud_is_asked_only_on_escalate_and_teaches_tier_one():
+    src, asked = _source(["den", "kitchen"])
+    assert src.ask({"v": _vec(1, 0)}) == (UNABLE, None)
+    assert asked == [] and not src.cloud_sent
+    assert src.ask({"v": _vec(1, 0)}, escalate=True) == ("den", "cloud")
+    assert src.cloud_sent
+    assert src.ask({"v": _vec(0, 1)}, escalate=True) == ("kitchen", "cloud")
+    # Two rooms known: the next frames are answered without a call.
+    assert src.ask({"v": _vec(1, 0.05)}, escalate=True) == ("den", "clip")
+    assert not src.cloud_sent and len(asked) == 2
+    assert src.tally["clip"] == 1 and src.tally["cloud"] == 2
+
+
+def test_a_local_answer_counts_only_at_its_threshold_and_teaches():
+    src, asked = _source([])
+    src.local_fn = lambda f: f["local"]
+    assert src.ask({"v": _vec(1, 0), "local": ("den", 0.79)}) == (UNABLE, None)
+    assert src.ask({"v": _vec(1, 0), "local": ("den", 0.8)}) == ("den", "local")
+    assert src.store.examples["den"]                          # it became an example
+    assert src.ask({"v": _vec(1, 0), "local": None}) == (UNABLE, None)   # a down VLM is unable
+    assert asked == []
+
+
+def test_a_clip_answer_teaches_nothing():
+    src, _ = _source([])
+    src.store.add("den", _vec(1, 0))
+    src.store.add("kitchen", _vec(0, 1))
+    src.ask({"v": _vec(1, 0.05)})
+    assert len(src.store.examples["den"]) == 1
+
+
+# ---------- in the labeller ----------
+
+def _lab(src, **kw):
+    lab = RoomLabeller(src, mode="spacing", spacing_m=0.5, **kw)
+    return lab
+
+
+def test_the_cloud_is_due_on_the_third_ask_in_one_space_and_only_it_is_counted():
+    src, asked = _source(["den"])
+    lab = _lab(src)
+    m = _two_rooms()
+    got = [lab.observe(m, _pose(x, 1.6), lambda: {"v": _vec(1, 0)}) for x in (0.6, 1.4, 2.2)]
+    assert got == [UNCLEAR, UNCLEAR, "den"]
+    assert lab.calls == 1 and lab.asks == 3 and lab.unable_asks == 2
+    assert len(asked) == 1
+    st = lab.status()
+    assert st["label_calls"] == 1 and st["asks"] == 3 and st["unable_asks"] == 2
+
+
+def test_a_tier_one_answer_is_not_a_paid_call():
+    src, asked = _source([])
+    src.store.add("den", _vec(1, 0))
+    src.store.add("kitchen", _vec(0, 1))
+    lab = _lab(src)
+    assert lab.observe(_two_rooms(), _pose(0.6, 1.6), lambda: {"v": _vec(1, 0.02)}) == "den"
+    assert lab.calls == 0 and lab.asks == 1 and asked == []
+
+
+def test_unable_asks_in_two_rooms_do_not_add_up():
+    src, asked = _source(["den"])
+    lab = _lab(src)
+    m = _two_rooms()
+    for x in (0.6, 1.4):
+        lab.observe(m, _pose(x, 1.6), lambda: {"v": _vec(1, 0)})
+    lab.observe(m, _pose(4.4, 1.6), lambda: {"v": _vec(1, 0)})     # the other room
+    assert asked == [] and lab.calls == 0 and lab._unable_run == 1
+
+
+def test_a_failed_cloud_call_is_counted_and_backs_off():
+    def boom(frame):
+        raise RuntimeError("503")
+
+    src = TieredRoomSource(lambda f: f["v"], boom, store=FewShotRooms())
+    lab = _lab(src, max_calls=5)
+    lab.local_max_unable = 0
+    with pytest.raises(RuntimeError):
+        lab.observe(_two_rooms(), _pose(0.6, 1.6), lambda: {"v": _vec(1, 0)})
+    assert lab.calls == 1                                     # sent: it may be billed
+    assert lab.observe(_two_rooms(), _pose(1.4, 1.6), lambda: {"v": _vec(1, 0)}) is None   # backing off
+
+
+def test_a_plain_label_fn_is_unchanged():
+    lab = RoomLabeller(lambda f: "den", mode="rooms")
+    assert lab.observe(_two_rooms(), _pose(1.5, 1.6), dict) == "den"
+    assert lab.calls == 1 and lab.asks == 0
+
+
+# ---------- the measured numbers (R1-R3), pinned from the records ----------
+
+def test_r1_and_r2_as_measured():
+    d = json.loads((EVAL / "s6-r1r2.json").read_text())
+    a, b = d["A_cold"]["pooled"], d["B_seeded"]["pooled"]
+    assert (a["asks"], b["asks"]) == (189, 189)
+    assert round(a["accuracy"], 3) == 0.907 and round(b["accuracy"], 3) == 0.921
+    assert d["R1"]["met"] is True
+    assert round(a["cloud_share"], 3) == 0.286 and b["cloud_share"] == 0.0
+    assert d["R2"]["met"] is False                            # FAILED: 28.6% against <= 20%
