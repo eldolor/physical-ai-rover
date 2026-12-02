@@ -783,14 +783,15 @@ class RobotInterface(ABC):
         verbs, and the unit's calibration). `GET /body` serves it.
 
         **Not abstract.** Tier 1 knows one body (D-1), so the default is the
-        Rover: body.yaml's nominal values with the env overrides applied
-        (`robot.body.load_body()`), which is what the simulator, teleop and
+        Rover as a simulated chassis runs (`robot.body.sim_body()`): body.yaml's
+        nominal values with the env overrides applied, track scrub excepted
+        (the sim does not scrub, 3.35) -- what the simulator, teleop and
         replay run with (criterion e). A backend that drives a real unit
         (`HardwareRobot`) returns the one robot/factory.py calibrated for it;
         a wrapper returns what it wraps; `RemoteRobot` asks `GET /body`.
         """
-        from robot.body import load_body
-        return load_body()
+        from robot.body import sim_body
+        return sim_body()
 
     def scan_expected(self) -> bool:
         """Whether this body carries a lidar -- 3.274 (Y1C). It stays a

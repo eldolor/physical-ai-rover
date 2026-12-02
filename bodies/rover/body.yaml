@@ -60,7 +60,7 @@ verbs:
 cone_width_cm: 16.5
 
 # Nominal values of the per-unit measurements; a unit's file overrides them.
+# (The lidar yaw's nominal value is its mount's yaw_deg above: one number.)
 calibration:
-  lidar_yaw_deg: -90.0
   track_scrub: 1.0
   lidar_self_box_cm: null

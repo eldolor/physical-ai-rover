@@ -383,3 +383,80 @@ def test_a_moved_key_is_refused_naming_the_calibration_file(block, key, tmp_path
     path.write_text(yaml.safe_dump(cfg))
     with pytest.raises(schema.ConfigError, match=r"bodies/rover/calibration/<unit>\.yaml"):
         schema.load(str(path))
+
+
+# ---- review fixes (3.277) ----
+
+@pytest.mark.parametrize("mode", ["sim", "teleop"])
+def test_a_simulated_chassis_never_describes_an_env_scrub(mode, monkeypatch):
+    """TRACK_SCRUB is for the car (and the ROS container): the sim does not
+    scrub, so a sim or teleop body describes the nominal scrub, as the fake
+    board does."""
+    from robot.factory import get_robot
+    monkeypatch.setenv("ROBOT_MODE", mode)
+    monkeypatch.setenv("TRACK_SCRUB", "1.45")
+    monkeypatch.setenv("LIDAR_YAW_DEG", "-91")
+    cal = get_robot().describe().calibration
+    assert cal.track_scrub == 1.0 and cal.sources["track_scrub"] == "nominal"
+    assert cal.lidar_yaw_deg == -91.0                     # the other overrides still win
+
+
+@pytest.mark.parametrize("env, raw", [("TRACK_SCRUB", "0"), ("TRACK_SCRUB", "-1"),
+                                      ("TRACK_SCRUB", "inf"), ("TRACK_SCRUB", "abc"),
+                                      ("LIDAR_YAW_DEG", "nan"), ("LIDAR_YAW_DEG", "abc")])
+def test_an_env_override_is_held_to_the_files_checks(env, raw, monkeypatch):
+    monkeypatch.setenv(env, raw)
+    with pytest.raises(BodyError, match=env):
+        load_body()
+
+
+@pytest.mark.parametrize("unit", ["../../other/x", "a/b", "..", ".hidden", ""])
+def test_a_unit_is_a_plain_name_never_a_path(unit):
+    with pytest.raises(BodyError, match="plain name"):
+        load_body(unit=unit)
+
+
+def test_the_lidar_yaw_is_one_number_in_body_yaml():
+    data = yaml.safe_load((body.ROOT / "bodies/rover/body.yaml").read_text())
+    assert "lidar_yaw_deg" not in data["calibration"]
+    assert nominal().calibration.lidar_yaw_deg == nominal().lidar.yaw_deg == -90.0
+
+
+def test_a_hardware_robot_built_without_a_description_describes_what_it_runs():
+    from robot.hardware_robot import HardwareRobot
+    from sim.fake_esp32 import FakeEsp32
+    from sim.maps import build_world
+    from sim.mock_robot import MockRobot
+
+    board = FakeEsp32(MockRobot(build_world("starter_house")))
+    bot = HardwareRobot(board.path, track_scrub=1.3)
+    try:
+        cal = bot.describe().calibration
+        assert cal.track_scrub == 1.3 and cal.sources["track_scrub"] == "constructor"
+    finally:
+        bot.close()
+        board.close()
+
+
+@pytest.mark.parametrize("key", ["lidar_yaw_deg", "track_scrub"])
+def test_an_empty_yaw_or_scrub_line_in_a_unit_file_is_refused(key, bodies):
+    bodies("unit-x", **{key: None})
+    with pytest.raises(BodyError, match=key):
+        load_body(unit="unit-x")
+
+
+def test_an_empty_self_box_variable_keeps_the_server_from_asking_the_body(tmp_path, monkeypatch):
+    """ROBOT_LIDAR_SELF_BOX_CM="" is "no box", so the controller must not
+    fall back to the body's own `lidar_self_box_cm()`."""
+    from sim.maps import build_world
+    from sim.mock_robot import MockRobot
+
+    class Boxed(MockRobot):
+        def lidar_self_box_cm(self):
+            return list(ROVER_BOX)
+
+    with _server(tmp_path, monkeypatch, Boxed(build_world("starter_house"))) as client:
+        assert client.get("/health").json()["lidar_self_box_cm"] == ROVER_BOX
+    monkeypatch.setenv("ROBOT_LIDAR_SELF_BOX_CM", "")
+    with _server(tmp_path, monkeypatch, Boxed(build_world("starter_house"))) as client:
+        assert client.get("/health").json()["lidar_self_box_cm"] is None

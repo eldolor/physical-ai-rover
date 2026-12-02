@@ -163,14 +163,9 @@ def fake_board_body():
     """Y7: the fake board's body is the simulator's: nominal values under the
     env overrides, and track scrub 1.0 whatever the setting -- the sim body
     does not scrub, so the car's correction would make it turn wrong (3.35)."""
-    from dataclasses import replace
+    from robot.body import sim_body
 
-    from robot.body import NOMINAL, load_body
-
-    body = load_body()
-    cal = body.calibration
-    return replace(body, calibration=replace(
-        cal, track_scrub=1.0, sources={**cal.sources, "track_scrub": NOMINAL}))
+    return sim_body()
 
 
 def _gimbal(config: dict, default: bool) -> bool:
@@ -376,9 +371,9 @@ def _backend(config) -> RobotInterface:
                     "service/tunnel/run.sh does all of it")
             from sim.body_client import SimBodyClient
 
+            body = fake_board_body()         # before the client opens: nothing to close
             sensors = SimBodyClient(body_url, sensors_url,
                                     secret=os.environ.get("APP_SHARED_SECRET", ""))
-            body = fake_board_body()
             lidar = _lidar(config, body)
             camera = _camera(config)
             depth = None

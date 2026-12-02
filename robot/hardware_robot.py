@@ -139,6 +139,7 @@ MOVES_PER_SECOND_AT_FULL_SPEED = 2.0
 # (3.220 criterion 6, 2026-11-26).
 LOOK_PAN_DEG = 90.0
 PAN_LIMIT_DEG = _BODY.gimbal.pan_max_deg      # Y7: the description's gimbal
+PAN_MIN_DEG = _BODY.gimbal.pan_min_deg        # (the clamp takes both ends, review)
 # Level: what the set-up and look-center send (3.220.C: left and right keep
 # the tilt). Every tilt is clamped here: -30 is the firmware's own floor
 # (gimbalCtrlSimple()); +30 clears the chassis by eye on the board (3.220
@@ -925,7 +926,7 @@ class HardwareRobot(RobotInterface):
                         base = (self._pan_goal if stands
                                 else self._pan_meas if self._pan_meas is not None else 0.0)
                         pan_deg = base + float(pan_deg)
-                    pan = float(round(max(-PAN_LIMIT_DEG, min(PAN_LIMIT_DEG, float(pan_deg)))))
+                    pan = float(round(max(PAN_MIN_DEG, min(PAN_LIMIT_DEG, float(pan_deg)))))
                     self._pan_goal = pan
                     self._pan_goal_at = time.monotonic()
                     self._pan_reached = False
@@ -1070,8 +1071,23 @@ class HardwareRobot(RobotInterface):
 
     def describe(self) -> BodyDescription:
         """Y7 (3.277): the description robot/factory.py calibrated for this
-        unit, or the nominal-plus-env Rover for one built without it."""
-        return self._body if self._body is not None else load_body()
+        unit. Built without one, the nominal-plus-env Rover carrying the
+        numbers this instance actually runs with (its track scrub, its
+        lidar's yaw), so it never describes another chassis (review)."""
+        if self._body is not None:
+            return self._body
+        from dataclasses import replace
+        body = load_body()
+        cal = body.calibration
+        yaw = getattr(self.lidar, "yaw_deg", None) if self.lidar is not None else None
+        changes = {"track_scrub": self.track_scrub}
+        if isinstance(yaw, (int, float)):
+            changes["lidar_yaw_deg"] = float(yaw)
+        moved = {k for k, v in changes.items() if getattr(cal, k) != v}
+        if not moved:
+            return body
+        return replace(body, calibration=replace(
+            cal, **changes, sources={**cal.sources, **{k: "constructor" for k in moved}}))
 
     def get_scan(self, max_range_m=None) -> dict:
         if self.lidar is not None:
