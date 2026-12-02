@@ -464,6 +464,8 @@ working days for one session.
 
 #### Y17: Models in one config file
 
+**Done 2026-12-02 as section 3.284:** criteria a-c met, plus d-g (values byte-identical, both Lambda zips ship the file, a missing file fails at import). Nothing deployed (`ros-alignment/3.284-y17-models-config.md`).
+
 * **Finding:** C3.
 * **Change:** `config/models.json` holds the IDs, regions, prices and choices. It is read by the
   brain, the Lambda and the admin, and the CloudFormation defaults are checked against it.
