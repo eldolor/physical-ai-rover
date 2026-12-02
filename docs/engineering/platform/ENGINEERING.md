@@ -299,6 +299,39 @@ chain suite's first test fails if the bridge has not heard `/odom` within
    the restore path are the motor-board spec's flash procedure; do not
    copy them here.
 
+**Lockfiles and pinned images** (Y20 part A, 3.289). Four hash locks, made
+with uv 0.11 (`pip install uv`), each `--universal` (one file for every
+Python from 3.12 and every platform) and `--generate-hashes`. Each lock's
+own header holds its command. From the repo root:
+
+```bash
+G="uv pip compile --universal --generate-hashes --python-version 3.12"
+$G requirements.txt -o requirements.lock
+$G service/vision_analyze/requirements.txt service/lambda/requirements-vision.txt -o service/lambda/requirements-vision.lock
+$G service/lambda/requirements-walks.txt -o service/lambda/requirements-walks.lock
+$G service/vision_analyze/requirements.txt -o service/vision_analyze/requirements.lock
+```
+
+Add `-P <package>` to move one pin only; a plain rerun takes the newest of
+everything. `tests/test_lockfiles.py` fails when a requirement is missing
+from, or ruled out by, its lock. Install with
+`pip install --require-hashes -r requirements.lock`. `service/lambda/build.sh`
+and `service/vision_analyze/Dockerfile` do; the two service locks sit inside
+their build contexts, so those stay self-contained. No lock, by choice:
+`requirements-perception.txt` (torch is a per-machine build: CUDA on the
+Jetson, MPS on a Mac), the deleted ECS stacks' files (`service/admin`,
+`brain`, `twin`), and `.claude/hooks/session-start.sh`, which keeps
+`pip install -r requirements.txt` because it installs Playwright by version
+fallback; the lock is for a reproducible install by hand or in CI.
+Base images (`python:3.12-slim`, `ros:humble-ros-base`) carry `@sha256:`,
+the multi-arch index digest the tag resolved to on 2026-12-02, read from
+the Docker Hub registry API (`HEAD /v2/library/<name>/manifests/<tag>` with
+the index Accept types, header `Docker-Content-Digest`). To move one,
+repeat that read and edit every `FROM` and `ARG BASE_IMAGE=` that names it.
+`tests/test_lockfiles.py` requires a digest on every one. No image was
+rebuilt by 3.289. Part B (open, behind Y8): a `VERSION` file in `/health`
+and a versioned twin prefix.
+
 ## Verification
 
 | Test or record | What it proves | Status |
@@ -308,6 +341,7 @@ chain suite's first test fails if the bridge has not heard `/odom` within
 | `tests/test_wall_linters.py` | Constants defined on both sides of the ROS wall agree; no unlisted copied physical constant | [built] |
 | `tests/test_footprint_safety.py`, `tests/test_pivot_safety.py` | 3.18 and 3.19 bars hold for the 253 x 231 mm body with the lidar 4 cm ahead (3.27: 0 of 2880 sweep runs under 18 cm, 0 of 120 close pivots touched) | [built] |
 | `tests/chassis_fit.py` | The Rover fits every room the old chassis reached (13 of 13 in the furnished home) | [built] |
+| `tests/test_lockfiles.py` | Each lock covers and satisfies its requirements files; every pin has hashes; every base image has a digest (3.289) | [built] |
 | Python 3.10 suite in Docker on Arm Linux | 1436 passed, 0 failed, 5 errors (3 browser tests without a browser, 2 needing `pillow-heif`) | recorded 2026-10-02 |
 | Laptop bench (M1 MacBook Air), defaults | 119 / 156 ms median / p90; detector inference 108 ms; CLIP 31 ms a crop | recorded 2026-10-02 |
 | Laptop bench, both models on MPS | 36 / 66 ms; detector 22 ms | recorded 2026-10-02 |
