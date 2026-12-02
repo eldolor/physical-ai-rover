@@ -112,16 +112,53 @@ def test_the_sensors_follow_the_body_as_it_moves(remote_robot, programs):
     assert bundle["ranges_m"] != before
 
 
-def test_the_sim_extras_answer_through_the_process_boundary(remote_robot):
+def _wait_for_pan(bot, timeout_s=5.0):
+    """3.292: the camera frame carries the MEASURED pan and 3.220 refuses it
+    while the pan is unknown, so a test that wants a frame waits, bounded, for
+    the fake board's first pan report. The refusal itself stays."""
+    deadline = time.monotonic() + timeout_s
+    while time.monotonic() < deadline:
+        g = bot.gimbal_status()
+        if g is None or g["pan_deg"] is not None:
+            return
+        time.sleep(0.02)
+    raise AssertionError(f"no pan report in {timeout_s} s: {bot.gimbal_status()}")
+
+
+def _the_sim_extras(remote_robot):
     grid = remote_robot.world
     assert grid.map_name == "starter_house"
     objs = grid.describe_objects()
     assert objs["objects"] and "sim_time_s" in objs
     assert remote_robot.get_truth()["usable"]
+    _wait_for_pan(remote_robot)
     assert remote_robot.get_camera_frame()["image_base64"]
     assert any(z["status"] != "unusable" for z in remote_robot.get_depth_grid()["zones"])
     assert remote_robot.look_left()["pan"] != 0
     remote_robot.look_center()
+
+
+def test_the_sim_extras_answer_through_the_process_boundary(remote_robot):
+    _the_sim_extras(remote_robot)
+
+
+def test_the_sim_extras_wait_out_a_late_first_pan_report(remote_robot, monkeypatch):
+    """3.292: the race forced. The board's first pan report arrives 0.4 s
+    late (as under xdist load): a frame asked for before it is refused (3.220,
+    unchanged); the extras wait for it and then pass."""
+    real = remote_robot.gimbal_status
+    t0 = [None]
+
+    def late():
+        g = real()
+        t0[0] = t0[0] or time.monotonic()     # the clock starts at the first ask
+        if g is not None and time.monotonic() - t0[0] < 0.4:
+            g = {**g, "pan_deg": None, "tilt_deg": None}
+        return g
+    monkeypatch.setattr(remote_robot, "gimbal_status", late)
+    with pytest.raises(RuntimeError, match="pan is unknown"):
+        remote_robot.get_camera_frame()
+    _the_sim_extras(remote_robot)
 
 
 def test_moving_furniture_reaches_physics_and_the_sensors(remote_robot, programs):
