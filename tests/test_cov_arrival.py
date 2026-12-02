@@ -12,12 +12,18 @@ pytest tests/test_cov_arrival.py -v
 
 import math
 
+from tests.rover_geometry import LIDAR_X_M
 from brain.arrival import APPROACHING, ARRIVED, NOT_JUDGED, SOURCE_LOCAL, ArrivalCheck
 
 
 class _Lidar:
     def __init__(self, ranges=None, usable=True):
         self.ranges, self.usable = ranges if ranges is not None else [0.3] * 360, usable
+
+    def describe(self):
+        # Y8 (3.278): the brain reads its body's geometry from the robot.
+        from tests.rover_geometry import BODY
+        return BODY
 
     def get_scan(self):
         return {"usable": self.usable, "angle_min_deg": -180.0, "angle_increment_deg": 1.0,
@@ -99,7 +105,7 @@ def test_a_hole_beside_the_returns_is_an_edge_and_never_arrives():
     holed = list(ranges)
     holed[181] = None                                       # a beam that hit nothing
     scan = _Lidar(ranges=holed).get_scan()
-    assert math.inf in ArrivalCheck._window(scan, 0.0)      # ...and it is inside the window
+    assert math.inf in ArrivalCheck._window(scan, 0.0, LIDAR_X_M)      # ...and it is inside the window
     r = _arrives(holed)
     assert r["state"] == APPROACHING and "edge" in r["reason"]
 
