@@ -10,6 +10,7 @@ brain connected unless it says so.
 """
 
 import json
+import os
 import time
 
 import pytest
@@ -497,6 +498,8 @@ def test_a_tunnel_error_is_not_a_refusal(browser, twin_server):  # noqa: F811
 @pytest.mark.parametrize("status,detail,words", [
     (401, "Missing or invalid x-app-secret header.", "access code"),
     (403, "shutdown_no_secret: set APP_SHARED_SECRET on this robot", "access code"),
+    # 3.292 B: 3.268's window -- the server is already going down.
+    (409, "server_restarting: the robot server is shutting down -- ask again once it is back", "restarting"),
 ])
 def test_a_refused_request_says_why_and_the_button_stays(browser, twin_server, status, detail, words):  # noqa: F811
     page, errors, posts = _page(browser, twin_server, status=status, detail=detail)
@@ -507,4 +510,7 @@ def test_a_refused_request_says_why_and_the_button_stays(browser, twin_server, s
     sync_api.expect(page.locator("#battery-banner")).to_be_hidden()
     sync_api.expect(page.locator("#btn-shutdown")).to_be_enabled()
     assert len(posts) == 1 and json.loads(posts[0]) == {}, posts
+    assert "409" not in err.inner_text() and "error" not in err.inner_text().lower(), err.inner_text()
+    if status == 409:
+        page.screenshot(path=os.path.join(os.environ.get("UI_SHOTS", "/tmp"), "shutdown-restarting-390.png"))
     page.context.close()

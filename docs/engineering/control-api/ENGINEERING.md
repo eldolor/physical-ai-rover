@@ -372,9 +372,9 @@ path to this server except `/brain`, `/brain/...`, `/vision` and
   goal's end on a daemon thread that nobody waits for, and a shutdown with no signal only
   stops the body. Before 3.268 no cancel was attempted at all.
 - **3.268: a person's Shut down inside a signal's 100-200 ms exit window is refused** with
-  409 `server_restarting`. The twin shows "The robot refused (error 409)" and clears its
+  409 `server_restarting`. The twin says "The robot is restarting. Try again in a moment." (3.292) and clears its
   banner. The server is exiting; a power-off started then would be cut off part-way, or
-  have the body closed under it. The twin has no words of its own for this 409 yet.
+  have the body closed under it.
 
 - **CORS omits `DELETE` and `PUT`**, so a cross-origin browser cannot cancel
   a goal with `DELETE /world/goal`, nor call `DELETE /world/keepout`,
