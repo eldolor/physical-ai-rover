@@ -2,7 +2,7 @@
 # Copyright (C) 2026 Anshu Gaind
 """3.294 (Y9): the full per-body conformance record.
 
-Run from the repo root:  python evaluations/body-y9-3294/record.py <body> [...]
+Run:  python evaluations/body-y9-3294/record.py <body> [...]
 (body names as tests/body_conformance.py's bodies_under_test() gives them;
 none: every body.) Per body: the suite's sweep at footprint_sweep's full size
 (3 houses, 40 starts, seed 0: 5,760 runs) and its pivots (100 starts: 600),
@@ -17,11 +17,10 @@ import sys
 import time
 from pathlib import Path
 
-sys.path.insert(0, str(Path.cwd()))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 logging.disable(logging.CRITICAL)
 
 from tests import body_conformance as bc          # noqa: E402
-from tests import footprint_sweep as fs           # noqa: E402
 
 HOUSES = ("starter_house", "scaled_house", "home_first_floor")
 OUT = Path(__file__).resolve().parent
@@ -44,6 +43,9 @@ def record(body):
 
 def main(names):
     bodies = {b.name: b for b in bc.bodies_under_test()}
+    unknown = [n for n in names if n not in bodies]
+    if unknown:
+        sys.exit(f"unknown bodies {unknown}; known: {sorted(bodies)}")
     for name in names or list(bodies):
         out = record(bodies[name])
         print(json.dumps(out, indent=2, sort_keys=True), flush=True)

@@ -61,6 +61,9 @@ PASS, FAIL = "pass", "fail"
 # would not have been caught being unsafe.
 SAFETY_CRITERIA = ("1 stopping distance", "2 no contact", "4 pivot no contact")
 ROVER_RADIUS = math.hypot(fs.HALF_LENGTH, fs.HALF_WIDTH)
+# tests/test_pivot_safety.py's floor: pivot progress is not judged on fewer
+# pivots with room than this (fewer is a FAILED criterion 5, not a pass).
+PIVOT_MIN_ELIGIBLE = 20
 
 
 @dataclass(frozen=True)
@@ -106,11 +109,19 @@ def rover() -> BodyUnderTest:
 def fixture(name: str) -> BodyUnderTest:
     d = FIXTURES / name
     desc = describe_file(d / "body.yaml")
+    if desc.name != name:
+        raise ValueError(f"{d / 'body.yaml'} names the body {desc.name!r}, not {name!r}")
     _check_simulable(desc, d / "body.yaml")
     with open(d / "truth.yaml") as f:
-        truth = yaml.safe_load(f)
-    length, width = float(truth["length_m"]), float(truth["width_m"])
-    expect = truth["expect"]
+        truth = yaml.safe_load(f) or {}
+    try:
+        length, width = float(truth["length_m"]), float(truth["width_m"])
+        expect = truth["expect"]
+    except (KeyError, TypeError, ValueError) as e:
+        raise ValueError(f"{d / 'truth.yaml'} needs length_m, width_m (metres) and expect: {e}")
+    # Larger than the sim's skin each way, or the outline inverts.
+    if not all(math.isfinite(v) and v > 0.01 for v in (length, width)):
+        raise ValueError(f"{d / 'truth.yaml'}: length_m and width_m must be > 0.01 m")
     if expect not in (PASS, FAIL):
         raise ValueError(f"{d / 'truth.yaml'}: expect is pass or fail, got {expect!r}")
     return BodyUnderTest(name, desc, length, width, expect,
@@ -308,13 +319,16 @@ def pivot_verdicts(pivots):
     eligible = [r for r in pivots if r["room"] >= fs.FREE_ANGLE_MIN_DEG]
     short = [r for r in eligible
              if r["turned"] < min(r["room"], fs.PIVOT_REACH_DEG) - fs.FREE_ANGLE_SLACK_DEG]
-    share = 1 - len(short) / len(eligible) if eligible else 1.0
+    share = 1 - len(short) / len(eligible) if eligible else 0.0
+    enough = len(eligible) >= PIVOT_MIN_ELIGIBLE
     return {
         "4 pivot no contact": (not touched, f"{len(touched)}/{len(pivots)} pivots touched"
                                + (f", worst {min(r['min_G'] for r in touched):.2f}" if touched else "")),
-        "5 pivot progress": (share >= fs.PROGRESS_SHARE,
+        "5 pivot progress": (enough and share >= fs.PROGRESS_SHARE,
                              f"{len(eligible) - len(short)}/{len(eligible)} = {share:.1%} "
-                             f"pivots with room turned into it"),
+                             f"pivots with room turned into it"
+                             + ("" if enough else f" (fewer than {PIVOT_MIN_ELIGIBLE} with room: "
+                                                  f"not judged)")),
     }
 
 
