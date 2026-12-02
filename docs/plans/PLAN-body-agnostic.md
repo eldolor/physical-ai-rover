@@ -169,6 +169,8 @@ working days for one session.
 
 #### Y1C: Refuse closing pivots when an expected scan is unusable [risky]
 
+**Done 2026-12-02 as section 3.274:** contact 518 -> 0/600; turning away blind stays refused (P1 91% = control) (`ros-alignment/3.274-y1c-blind-pivot-refusal.md`).
+
 * **Finding:** E6; Y1B's measurement (3.271): with the scan dropped mid-pivot the chassis touched on
   518 of 600 runs, from 0.1 s blind; 97% of dropouts longer than the car's `STALE_S` (0.3 s) touched.
 * **Decision (the orchestrator, under the user's delegation, 2026-12-01):** scheduled after Y6 and

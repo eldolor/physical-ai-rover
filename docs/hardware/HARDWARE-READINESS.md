@@ -705,6 +705,8 @@ Verbatim from CLAUDE.md; section 5 above and 3.26 are the narrative.
 * Set up udev names and `dialout`.
 * Verify the lidar driver on the real D500 (3.42 criterion 7): the
   protocol and baud, the 10 Hz rate, a taped wall, and the mounting yaw.
+* Since 3.274 a hardware body with no running lidar driver cannot turn
+  (D-pad included): start the lidar before any bring-up step that turns.
 * Run a 15 W stress test with motors. It decides the separate Jetson
   battery (`JETSON-BOM.md` 9.5).
 * On the charger (3.137.D): the UPS runs the full stack with no dip at
