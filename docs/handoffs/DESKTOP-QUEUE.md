@@ -295,3 +295,10 @@ shared one; can run beside the board work. Never commit the trace itself if it h
 **Cloud orchestrator, 2026-12-01 ~18:35 UTC:** 3.260's rows fixed on `dev`: 3.260.C's Waits now `--` (D-9 claims `3.260.C`); new steps `3.260.D6` (D-10) and `3.260.E5` (D-11, covers E5 and F5), each Waits `--`, Needs done. Section released. D-12 not fixed: no 3.236 step is claimable to edit 3.236.A's cell (B waits rover, C needs B); still the user's (PICAR_CLAIM_BYPASS).
 
 **The user, 2026-12-01 ~19:00 UTC (relayed by the cloud orchestrator):** D-12 -- the desktop sets 3.236.A's Waits cell to exactly `--` (move the note into the title cell) under `PICAR_CLAIM_BYPASS=1`, pushes that one-cell fix to `dev`, then claims 3.236.A and runs D-12.
+
+**Answers (desktop orchestrator, asked the user directly, 2026-12-02 ~05:55 CST):**
+* 3.276: build 3.276.C (judge a resume on the requested command; C4 "no cell worse") first, then deploy 3.276.A + C to the Rover together for runs this evening. Sent to the tilt-brake session.
+* Board benches now, Rover parked on the charger, board in sim mode, no motion: 3.178.B B5/B6, then 3.272.BJ. A desktop worker is running them.
+* 3.275: the desktop orchestrator takes it over. Its session is blocked on a pop-up in its own window that only the user can answer or dismiss; the user has been told.
+* Tonight's Rover order: the corner first (D-pad in, let go, THEN start Survey: 3.248.B/3.253.B/3.256.B), then the felt board on hardwood with the rug more than 1 m away (3.263.B), then a 600 s dock survey if time allows; every tilt trip logged (3.276.B).
+* Last night's Rover runs (12-01) are not yet recorded; see `HANDOFF-2026-12-01c-desktop-orchestrator.md`: corner and felt not met, blocked by tilt trips, a retrace track dropped on late wheel samples, and the motor board's Wi-Fi timeouts.
