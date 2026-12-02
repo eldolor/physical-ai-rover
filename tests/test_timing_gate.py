@@ -45,6 +45,19 @@ def test_every_listed_timing_test_is_collected_and_marked():
     assert {n for n in collected if is_listed(n)} <= marked
 
 
+def test_the_subprocess_body_copies_are_timing_and_the_other_backends_are_not():
+    """3.296.B: only the `hardware_remote_body` copies of the contract tests move
+    to the serial pass; the same tests on every other backend stay in the fast tier."""
+    collected = _collect("tests/test_robot_contract.py")
+    body = [n for n in collected if "[hardware_remote_body]" in n]
+    others = [n for n in collected if "[hardware_remote_body]" not in n]
+    assert body and others
+    assert all(is_listed(n) for n in body)
+    assert not any(is_listed(n) for n in others)
+    marked = set(_collect("tests/test_robot_contract.py", "-m", "timing"))
+    assert marked == set(body)
+
+
 def test_no_listed_test_is_one_the_fast_tier_never_runs():
     """SLOW_FILES, the UI and the live tests run only in the nightly's
     serial run; listing one here would add it to every push."""

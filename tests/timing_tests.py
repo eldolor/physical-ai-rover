@@ -24,6 +24,9 @@ New tests: mark them inline with `@pytest.mark.timing` instead.
 """
 
 TIMING_TESTS = [
+    # 3.296.B: the whole file starts the body's and sensors' own programs (SimPrograms);
+    # see PARAM_MARKED below for why those run apart from the parallel fast tier.
+    "tests/test_sim_body_process.py",
     "tests/test_board_http.py::test_a_connection_the_board_closed_while_idle_is_not_a_failure",  # R
     "tests/test_board_http.py::test_a_dead_route_refuses_motion_and_the_heartbeat_stops_the_wheels",  # R
     "tests/test_board_http.py::test_a_stop_returns_at_once_and_lands_within_150_ms",  # R
@@ -148,10 +151,30 @@ TIMING_TESTS = [
 ]
 
 
+# 3.296.B: a parameter, not a test. A test run against `hardware_remote_body`
+# drives a body whose motor board and sensors are separate PROCESSES
+# (tests/conftest.py SimPrograms). On a loaded box an unscheduled process is
+# silent for longer than the 0.25 s wheel-feedback window (3.34), and the
+# product correctly refuses to move: four failures in about ten real `ready`
+# runs on 2026-12-02, each from a different container, on branches that touch
+# nothing under robot/ or sim/ (WheelFeedbackLost "no feedback 0.25 s"; once
+# "camera pan unknown"). The verdict depends on that process getting the CPU, so
+# these copies run in the serial timing pass; the other backends' copies of the
+# same tests stay in the fast tier. Sightings: 3.282
+# `test_distance_travelled_never_goes_backwards`, 3.260.H
+# `test_turn_methods_return_a_dict_named_after_themselves` and
+# `test_turns_accept_an_angle`, 3.293 `test_sim_body_process.py::
+# test_the_sim_extras_answer_through_the_process_boundary`. Limits untouched.
+PARAM_MARKED = ("hardware_remote_body",)
+
+
 def is_listed(nodeid: str) -> bool:
-    """Whether `nodeid` (pytest's, relative to the repo) is in TIMING_TESTS."""
+    """Whether `nodeid` (pytest's, relative to the repo) is in TIMING_TESTS, or
+    runs against a parameter in PARAM_MARKED."""
     path, _, rest = nodeid.partition("::")
-    return path in _FILES or f"{path}::{rest.split('[', 1)[0]}" in _IDS
+    params = rest.partition("[")[2].rstrip("]")
+    return (path in _FILES or f"{path}::{rest.split('[', 1)[0]}" in _IDS
+            or params in PARAM_MARKED)
 
 
 _FILES = {e for e in TIMING_TESTS if "::" not in e}
