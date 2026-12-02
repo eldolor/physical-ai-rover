@@ -203,13 +203,15 @@ def test_no_policy_string_comparison_is_left_in_the_mission_runner():
     assert [f"{i}: {line.strip()}" for i, line in lines if compare.search(line)] == []
     # Nor any other branch on the name (`match`, `.startswith`, a dict keyed
     # by it): the name is only stored and reported.
-    reads = [line.strip() for _, line in lines if re.search(r"\bself\.policy\b", line)]
-    assert reads == ['self.policy = policy', '"policy": self.policy,',
-                     '"policy": self.policy, "job": self.job, "started_by": self.started_by,']
+    stored = re.compile(r"self\.policy = policy$|[\"']policy[\"']: self\.policy\b")
+    reads = [f"{i}: {line.strip()}" for i, line in lines
+             if re.search(r"\bself\.policy\b", line) and not stored.search(line.strip())]
+    assert reads == []
     # And no built-in's name as a string literal but the constructor's default.
     names = re.compile(r"""(?<![\w'])["'](?:frontier|vision|tiered)["']""")
-    assert [line.strip() for _, line in lines if names.search(line)] == [
-        'policy: str = "frontier",']
+    default = re.compile(r'^policy: str = "frontier",$')
+    assert [f"{i}: {line.strip()}" for i, line in lines
+            if names.search(line) and not default.match(line.strip())] == []
 
 
 def test_the_runner_s_agent_and_status_follow_the_policy():

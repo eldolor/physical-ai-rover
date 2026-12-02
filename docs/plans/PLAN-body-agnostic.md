@@ -457,6 +457,8 @@ working days for one session.
 
 #### Y16: Mission policy registry
 
+**Done 2026-12-02 as section 3.295:** criteria a and b met, plus c-f (no name comparison left, mission sweep and live mission identical, messages unchanged). The brain server's own `CLOUD_POLICIES` is a follow-up after 3.285 (`ros-alignment/3.295-y16-policy-registry.md`).
+
 * **Finding:** D1.
 * **Change:** a `MissionPolicy` protocol and a registry. `POLICIES` is derived from it, and the
   `policy ==` sites in `control/mission_runner.py` become methods.
