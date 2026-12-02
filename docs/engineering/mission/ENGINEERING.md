@@ -20,12 +20,26 @@ threads; where it and this file disagree, check the code.
 | File | What it does |
 |---|---|
 | `control/brain_server.py` | FastAPI app (`create_app()`, module-level `app`). One mission slot in a `state` dict, the asyncio `mission_loop()` that runs `runner.tick` on a worker thread under B3.3's deadline (awaited through `_tick_within`, never `asyncio.wait_for`: Python 3.10's, the Jetson's, swallows a cancel that lands as the tick ends, so a brain Stop was lost; 2026-11-01), start-time validation, the policy wiring (`vision_fn_for`, `_tiered_vision_fn`), and the health route. |
-| `control/mission_runner.py` | `MissionRunner` (lifecycle, outcomes, status, B3.2), `_HaltGate` (a `RobotInterface` wrapper), `call_with_timeout()` (daemon-thread timeout), the outcome constants and `POLICIES`. |
+| `control/mission_runner.py` | `MissionRunner` (lifecycle, outcomes, status, B3.2), `_HaltGate` (a `RobotInterface` wrapper), `call_with_timeout()` (daemon-thread timeout), the outcome constants and `POLICIES` / `VISION_POLICIES` (derived from the registry at import). |
+| `control/mission_policies.py` | 3.295 (Y16): the `MissionPolicy` protocol, `BuiltinPolicy` (a policy from fields), the four built-ins (`BUILTINS`: `frontier`, `vision`, `tiered`, `explore`) and the registry (`register()`, refusing a taken name or a non-policy; `unregister()`, refusing a built-in; `names()`, `vision_policies()`, `policy_for()`, whose unknown-name `ValueError` is the runner's message from before). |
 | `control/reconfirm.py` | 3.53: `Reconfirmer` (one late identity check for one finished runner, on a daemon thread: free `GET <vision_url>/health` probes, then ONE paid `runner.late_ask()`; bounded by `reconfirm_window_s` and two paid attempts; `cancel(reason)` records `dropped`) and `health_probe()`. 3.56: `CloudWatch` (`status.cloud`: `unknown` / `reachable` / `unreachable` since a time, from the same free probe, only while a cloud-policy mission runs). Never touches the robot. |
 | `control/brain_config.py` | `load_brain_config()`: reads only the `brain:` block of `config/robot.yaml`, merges it over `DEFAULTS`, applies env overrides, and raises `ValueError` on an unknown key. Deliberately does not import `robot/factory.py`. |
 | `control/drills.py` | `FAULTS`, `apply()` (folds a fault into the runner kwargs), `TickHangRunner` (its own tick count, `_drill_ticks`: sharing the runner's `_ticks` skipped the first tick's camera centring and counted every tick twice, 3.76 N1), the stand-in vision functions. 3.268: the robot server's **SIGTERM drill**, not a mission fault, and so not in `FAULTS`. Run it with `python -m control.drills sigterm --runs N [--launcher uvicorn\|locked_serve] [--log F]`; `sigterm_drill()` / `sigterm_run()` are the same in code. It starts the body and sensor programs, then for each run a robot server under `ROBOT_MODE=hardware SIM_MOTOR_BOARD=fake`. It drives by `POST /wheels`, sends SIGTERM, and reads the fake board's setpoint log (`GET /board/setpoints` on the body program, on the host's monotonic clock) for the first zero after the signal. Each run records `latency_ms`, its `cause` (`T:1` is a command, `heartbeat` the board's own stop) and its host. The bar is `SIGTERM_BAR_S` (0.1 s). Every program is a subprocess: the brain server imports this module. |
 | `control/remote_robot.py` | `RemoteRobot`, the body client; sends `x-driver: brain` (`DEFAULT_DRIVER`). Owned by the body domain; listed because the brain builds it. |
 | `control/remote_world.py` | `RemoteWorld`, the world client. Owned by the world domain. |
+
+**Which policy, and what it means (3.295, Y16).** `MissionRunner` looks
+the `policy` name up in `control/mission_policies.py`'s registry
+(`policy_for()`, kept as `runner.mission_policy`) and asks it, never the
+name, every policy question the loop has: `needs_vision_fn` (refused
+without one), `runs_survey` (a survey), `paid_call_per_step` (counted in
+`budget.cloud_calls`, capped by `vision_max_calls`), `takes_tier_search`
+(else `tier_search` is None), `explores(tier_search)` (explore's goal loop
+and its navigator), `asks_by_goal` (ask mode), `agent_class(explores)` and
+`explore_extras(vision_fn)` (`sight_from`, `local_track_fn`).
+`control/mission_runner.py` holds no `policy ==` comparison
+(`tests/test_policy_registry.py`, which also runs a mission under a toy
+policy registered in the test). The answers below are the built-ins'.
 
 **Agent selection.** `MissionRunner` builds `VisionAgent` for `policy` in
 `VISION_POLICIES` (`"vision"`, `"tiered"`) and `ObjectSearchAgent` for

@@ -55,16 +55,16 @@ from concurrent.futures import CancelledError
 import time
 from typing import Callable, Optional, Sequence, Tuple
 
-from brain.agent import ObjectSearchAgent, _held_no_route, _takes_local_ok
+from brain.agent import _held_no_route, _takes_local_ok
 from brain.arrival import ARRIVAL_RADIUS_M, SOURCE_LOCAL
-from brain.explore import OWN_GOAL_TOLERANCE_M, ExploreAgent  # one tolerance for both (3.76)
+from brain.explore import OWN_GOAL_TOLERANCE_M  # one tolerance for both (3.76)
 from brain.explore_sight import NO_IDENTITY_TIER
 from brain.felt import SlipWatch
 from brain.hazards import DropConfirm, HazardList
 from brain.stairs import STAIRS_CLASSES, StairsWatch
 from brain.choice_log import BY_PERSON, GoalAsk
 from brain import dock as docking
-from control import nogo_store
+from control import mission_policies, nogo_store
 from control.brain_config import HAZARD_SOURCES
 from brain.intervention_log import (VIA_BRAIN_STOP, VIA_LOOP_CANCELLED, VIA_PREEMPTED,
                                     VIA_ROBOT_STOP)
@@ -85,7 +85,6 @@ from brain import room_names
 from brain import room_labels as room_labels_mod
 from brain.room_labels import RoomLabeller, frame_room
 from brain.request import check_hint
-from brain.vision_agent import VisionAgent
 from control.remote_robot import RobotUnreachable
 from control.remote_world import WorldUnreachable
 from robot.interface import (AUTONOMY_LAPSED, BATTERY_CHECK, BATTERY_POWEROFF, BATTERY_RESERVE,
@@ -209,19 +208,15 @@ LINK_FAILING = "robot link failing"
 
 LOG_TAIL_LINES = 20
 
-# Which policy decides the moves. "frontier" is the rule-based explorer
-# (free, deterministic, not on the hardware path); "vision" hands each
-# decision to the model through the caller's vision_fn; "tiered" is the
-# same seam with brain/tiered.py's trigger discipline in front of it, so
-# perception runs locally on every frame and the model is asked only on
-# an event (PLAN-onboard-perception.md 2.4, phase P2).
-POLICIES = ("frontier", "vision", "tiered", "explore")
+# Which policy decides the moves: control/mission_policies.py's registry
+# (3.295, Y16), where each policy says what it means to this loop. These two
+# tuples are derived from it at import, for callers that list the built-ins
+# (the brain server's VISION_POLICIES); MissionRunner itself asks the live
+# registry, so a policy registered later is known to it.
+POLICIES = mission_policies.names()
 
-# The two that hand the decision to a model. They differ only in what is
-# bound into vision_fn -- which is the point of P2: `control/` never
-# learns that perception grew a tier (2.6's first invariant), it only
-# learns that this policy, like "vision", cannot run without one.
-VISION_POLICIES = ("vision", "tiered")
+# The ones that hand the decision to a model (`needs_vision_fn`).
+VISION_POLICIES = mission_policies.vision_policies()
 # 3.80.G: who chooses where a `tiered` mission searches -- the cloud's
 # direction (`cloud`, as before) or explore's nav2 goals (`explore`), with
 # the tiers deciding identity and the last approach.
@@ -953,9 +948,8 @@ class MissionRunner:
         if tier_search not in TIER_SEARCHES:
             raise ValueError(f"Unknown tier_search: {tier_search!r}. "
                              f"Known: {', '.join(TIER_SEARCHES)}")
-        if policy not in POLICIES:
-            raise ValueError(f"Unknown policy: {policy!r}. Known: {', '.join(POLICIES)}")
-        if policy in VISION_POLICIES and vision_fn is None:
+        spec = mission_policies.policy_for(policy)    # an unknown name: ValueError
+        if spec.needs_vision_fn and vision_fn is None:
             # The default vision_fn is the free sensor-built scene. Running
             # the vision policy on top of it would produce a mission that
             # looks like it used the model and did not.
@@ -965,9 +959,9 @@ class MissionRunner:
                 " (and brain/tiered.py's tiered_vision_fn_for(), which wraps one)."
             )
         if job == "survey":
-            if policy != "explore":
+            if not spec.runs_survey:
                 raise ValueError("A survey runs explore's frontier loop: policy must be "
-                                 f"'explore', not {policy!r}")
+                                 f"{mission_policies.quoted('runs_survey')}, not {policy!r}")
             if target_object or target_room:
                 raise ValueError("A survey has no target: it maps the house and labels "
                                  "its rooms, and never ends Found")
@@ -1162,6 +1156,7 @@ class MissionRunner:
         self.seed_wall_clock: Callable[[], float] = time.monotonic   # a test may replace it
         self._seed_error_logged = False
         self.policy = policy
+        self.mission_policy = spec       # 3.295: what the policy means to this loop
         # 3.70 E4: the budget is a time limit (on `self.clock`, so sim time in
         # process) and a battery floor. The step count is only a backstop
         # derived from the time limit; an explicit `max_steps` (a harness,
@@ -1212,7 +1207,7 @@ class MissionRunner:
         # `tiered` rations its own calls (`tier_max_calls`); no other policy
         # makes a paid call per step.
         self.vision_max_calls = (vision_max_calls
-                                 if policy == "vision" and vision_max_calls else None)
+                                 if spec.paid_call_per_step and vision_max_calls else None)
         self._cloud_calls = 0
         self._started_clock: Optional[float] = None
         self._ended_clock: Optional[float] = None    # elapsed stops at the end
@@ -1272,14 +1267,13 @@ class MissionRunner:
         # 3.80.G: explore's goal loop also drives a tiered mission whose
         # search is explore's; its sightings then come from the tiers'
         # perception, never from the frame's simulator detections.
-        self.tier_search = tier_search if policy == "tiered" else None
-        self.explores = policy == "explore" or self.tier_search == "explore"
+        self.tier_search = tier_search if spec.takes_tier_search else None
+        self.explores = spec.explores(self.tier_search)
         if self.find_room_labels and (explore_goal_policy != "rooms" or not self.explores):
             raise ValueError("find_room_labels feeds explore_goal_policy 'rooms' only; "
                              f"got policy {policy!r}, tier_search {tier_search!r}, "
                              f"explore_goal_policy {explore_goal_policy!r}")
-        agent_class = (ExploreAgent if self.explores
-                       else VisionAgent if policy in VISION_POLICIES else ObjectSearchAgent)
+        agent_class = spec.agent_class(self.explores)
         extra = {}
         self._navigator: Optional[_GatedNavigator] = None
         if self.explores:
@@ -1306,25 +1300,21 @@ class MissionRunner:
             elif self._names_only:
                 extra["goal_labels"] = self._name_labels
             if explore_ask_timeout_s:
-                if policy != "explore":
+                if not spec.asks_by_goal:
                     # A tiered search's questions run on through a pause, and
                     # skipping them breaks its arrival (3.88 A review).
                     raise ValueError("explore_ask_timeout_s (ask mode) is for policy "
-                                     f"'explore' only, not {policy!r}")
+                                     f"{mission_policies.quoted('asks_by_goal')} only, "
+                                     f"not {policy!r}")
                 # 3.88 A: ask mode -- each goal choice waits for a person's
                 # pick (POST /mission/explore/pick), and is recorded.
                 extra["ask"] = GoalAsk(clock=lambda: self.clock(),
                                        timeout_s=explore_ask_timeout_s)
                 extra["choice_sink"] = self._record_choice
-            if policy == "explore" and getattr(vision_fn, "explore_sight_from", None) == "perception":
-                # 3.227: the plain policy on frames with no detections -- its
-                # sightings from on-board perception (brain/explore_sight.py).
-                extra["sight_from"] = "perception"
-            if policy == "tiered":
-                extra["sight_from"] = "perception"
-                # 3.80.O: the agent's vision_fn is the guarded wrapper below,
-                # so the tier's tracking switch is handed over by name.
-                extra["local_track_fn"] = getattr(vision_fn, "set_local_track", None)
+            # 3.227 (explore's sightings from on-board perception) and
+            # 3.80.G/O (a tiered search's: the tiers', and its tracking
+            # switch by name): the policy says (control/mission_policies.py).
+            extra.update(spec.explore_extras(vision_fn))
         elif navigator is not None and self.return_to_dock:
             # 3.156.E (D2): no explore search, so the navigator is the trip
             # home's alone: no goal before the return phase, the agent never
@@ -2352,7 +2342,8 @@ class MissionRunner:
                     "battery_floor_v": self.battery_floor_v,
                     "battery_v": self._battery_v,
                     "home": dict(self._home.last) if self._home is not None else None,
-                    "cloud_calls": self._cloud_calls if self.policy == "vision" else None,
+                    "cloud_calls": (self._cloud_calls if self.mission_policy.paid_call_per_step
+                                    else None),
                     "cloud_call_limit": self.vision_max_calls,
                 },
                 "error": self._error,
@@ -2541,7 +2532,7 @@ class MissionRunner:
             frame = {**frame, "odometry": self.robot.get_odometry()}
         except Exception as e:  # noqa: BLE001
             logger.debug("odometry unavailable this frame: %s", e)
-        if self.policy == "vision":
+        if self.mission_policy.paid_call_per_step:
             with self._lock:
                 self._cloud_calls += 1
         try:
