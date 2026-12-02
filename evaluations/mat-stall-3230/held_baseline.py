@@ -134,6 +134,7 @@ def mission(args):
     low_steps = args[5] if len(args) > 5 else None
     held_on = bool(args[6]) if len(args) > 6 else False
     climb = args[7] if len(args) > 7 else None     # None: no climb arm; True/False: on/off
+    tilt = bool(args[8]) if len(args) > 8 else False   # C9: boards as bumps, the guard armed
     os.environ["SIM_FLOOR_BAND"] = "0"
     from control.mission_runner import MissionRunner
     from sim.maps import build_world
@@ -144,6 +145,14 @@ def mission(args):
     climbable = set(laid[::2]) if climb is not None else set()
     if climb is not None:
         low_steps = {c: (CLIMBABLE_M_S if c in climbable else math.inf) for c in laid}
+    if tilt:
+        # C9: each board is also a strip the chassis rides over (3.247's
+        # terrain), so a climb tilts it, and the board's height.
+        from sim.chassis_tilt import add_bump
+        for cx, cy in laid:
+            y_m = (cy + 0.5) * fs.CELL
+            add_bump(world, (cx * fs.CELL, y_m), ((cx + 1) * fs.CELL, y_m), fs.CELL,
+                     fs.BOARD_HEIGHT_M, "board")
     # None is A's arm whatever SIM_LOW_STEP says (False: off, not the env).
     robot = MockRobot(world, render=False, slip_low=False,
                       low_steps=False if low_steps is None else low_steps)
@@ -215,6 +224,12 @@ def mission(args):
                            idle=robot.pass_time, explore_felt="on",
                            explore_held="on" if held_on else "off")
     live["agent"] = runner.agent
+    guard = None
+    if tilt:
+        from robot.tilt_guard import TiltGuard
+        guard = TiltGuard(robot, clock=lambda: world.sim_time)
+        runner.agent.safety.tilt = guard
+        nav.safety.tilt = guard
     climbs = []
     if climb is not None:
         from tests.footprint_sweep import truth
@@ -225,6 +240,7 @@ def mission(args):
         def recorded(item):
             x0, y0, th0, t0 = world.x, world.y, world.theta, world.sim_time
             h0, c0 = robot.step_hold_s, robot.step_crossings
+            trips0 = guard.trips if guard is not None else 0
             # C7 on ground truth: travel to contact with what the lidar sees
             # (walls, tall things), the low boards left out.
             objects, low = world.objects, set(world.low_cells)
@@ -235,7 +251,24 @@ def mission(args):
                 world.objects = objects
             b = board(x0, y0)
             b = tuple(b)
-            out = do_climb(item)
+            # C9: the body's travel after the guard tripped during this push.
+            after_trip = {"at": None, "m": 0.0}
+            stepping = robot.step
+
+            def tracked(dt):
+                p0 = (world.x, world.y)
+                res = stepping(dt)
+                if guard is not None and guard.trips > trips0:
+                    if after_trip["at"] is None:
+                        after_trip["at"] = world.sim_time
+                    else:
+                        after_trip["m"] += math.hypot(world.x - p0[0], world.y - p0[1]) * fs.CELL
+                return res
+            robot.step = tracked
+            try:
+                out = do_climb(item)
+            finally:
+                robot.step = stepping
             climbs.append({"t": round(t0, 2), "s": round(world.sim_time - t0, 3),
                            "x_m": round(x0 * fs.CELL, 3), "y_m": round(y0 * fs.CELL, 3),
                            "travel_m": round(math.hypot(world.x - x0, world.y - y0) * fs.CELL, 3),
@@ -251,7 +284,11 @@ def mission(args):
                            "board": list(b), "climbable": b in climbable,
                            "board_m": round(math.hypot((b[0] + 0.5 - x0), (b[1] + 0.5 - y0)) * fs.CELL, 3),
                            "crossed": agent_._climbs[-1][3] if agent_._climbs else None,
-                           "executed": bool(out[1]) if isinstance(out, tuple) else None})
+                           "executed": bool(out[1]) if isinstance(out, tuple) else None,
+                           "tripped": (guard.trips - trips0) if guard is not None else 0,
+                           # C9: travel after the step in which the guard tripped (the
+                           # push going on past the trip).
+                           "after_trip_m": round(after_trip["m"], 4)})
             return out
         agent_._do_climb = recorded
     runner.start()
@@ -295,14 +332,15 @@ def mission(args):
             "marked_returns": sum(1 for e in eps if e[3]),
             "latencies": latencies,
             "goal_holds_found": len(getattr(nav, "found", ())),
-            "climb": climb, "climbs": climbs, "climbable": [list(c) for c in sorted(climbable)],
+            "climb": climb, "climbs": climbs, "tilt": tilt,
+            "trips": guard.trips if guard is not None else 0, "climbable": [list(c) for c in sorted(climbable)],
             "blocked_other_s": round(blocked_other[0], 2),
             "truncated": ticks >= MAX_TICKS,
             "sim_s": round(world.sim_time, 1), "ticks": ticks}
 
 
-def args_list(n=fs.STARTS, seed=0, low_steps=None, held=False, climb=None):
-    return [(house, x, y, h, k, low_steps, held, climb) for house in fs.HOUSES
+def args_list(n=fs.STARTS, seed=0, low_steps=None, held=False, climb=None, tilt=False):
+    return [(house, x, y, h, k, low_steps, held, climb, tilt) for house in fs.HOUSES
             for k, (x, y, h) in enumerate(fs.starts(house, n, seed))]
 
 
@@ -340,7 +378,10 @@ def climb_verdict(rows):
             "agent_crossed_not_truth": sum(1 for c in cl if c["crossed"] and not c["mounted"]),
             "climbs_under_48cm_ahead": sum(1 for c in cl if c["ahead_cm"] is not None
                                            and c["ahead_cm"] < 30.0 + 18.0),
-            "hard_returns_after_failed_climb": returns_hard}
+            "hard_returns_after_failed_climb": returns_hard,
+            "climbs_tripped": sum(1 for c in cl if c.get("tripped")),
+            "went_on_after_trip": sum(1 for c in cl if c.get("after_trip_m", 0) > 0.005),
+            "trips": sum(r.get("trips", 0) for r in rows)}
 
 
 def verdict(rows):
@@ -390,9 +431,12 @@ if __name__ == "__main__":
         if len(argv) < 2 or argv[1] not in ("on", "off"):
             sys.exit("--climb takes on or off")
         climb, held, argv = argv[1] == "on", True, argv[2:]
+    tilt = argv[:1] == ["--tilt"]          # C9
+    if tilt:
+        argv = argv[1:]
     out_path = argv[0] if argv else None
     with ProcessPoolExecutor(max(1, (os.cpu_count() or 2) // 2)) as ex:
-        rows = list(ex.map(mission, args_list(low_steps=steps, held=held, climb=climb)))
+        rows = list(ex.map(mission, args_list(low_steps=steps, held=held, climb=climb, tilt=tilt)))
     v = verdict(rows)
     if climb is not None:
         v["climb"] = climb_verdict(rows)
