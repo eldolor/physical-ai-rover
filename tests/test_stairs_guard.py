@@ -22,6 +22,7 @@ from robot import stairs_guard as sg
 from sim.mock_world import MockWorld
 from tests import stairs_sweep as S
 from world import nogo
+import tests.rover_geometry as rg
 
 ROOT = Path(__file__).resolve().parent.parent
 SUMMARY = ROOT / "evaluations" / "stairs-3243" / "summary.json"
@@ -29,12 +30,17 @@ SUMMARY = ROOT / "evaluations" / "stairs-3243" / "summary.json"
 
 # ---------------- the geometry and the guard ----------------
 
-def test_the_outline_is_the_safety_layers_footprint():
-    assert sg.LENGTH_M == safety_mod.FOOTPRINT_LENGTH_M
-    assert sg.WIDTH_M == safety_mod.FOOTPRINT_WIDTH_M
+FP = rg.BODY.footprint
+
+
+def test_the_outline_is_the_body_description_s_footprint():
+    """Y8 (3.278): no copy -- the guard is handed its robot's footprint, and
+    built without one it takes the simulated Rover's (robot/body.py)."""
+    assert sg.StairsGuard(lambda: {"usable": False}).footprint == FP
+    assert not hasattr(sg, "LENGTH_M") and not hasattr(sg, "WIDTH_M")
     # Facing east (compass 90) at the origin, the front edge is at x = L/2.
-    xs = sorted(p[0] for p in sg.outline(0.0, 0.0, 90.0))
-    assert xs[0] == pytest.approx(-sg.LENGTH_M / 2) and xs[-1] == pytest.approx(sg.LENGTH_M / 2)
+    xs = sorted(p[0] for p in sg.outline(0.0, 0.0, 90.0, FP))
+    assert xs[0] == pytest.approx(-rg.FOOTPRINT_LENGTH_M / 2) and xs[-1] == pytest.approx(rg.FOOTPRINT_LENGTH_M / 2)
 
 
 Z = {"id": "z1", "kind": "stairs", "x0": 1.0, "y0": -0.5, "x1": 2.0, "y1": 0.5}
@@ -42,29 +48,29 @@ Z = {"id": "z1", "kind": "stairs", "x0": 1.0, "y0": -0.5, "x1": 2.0, "y1": 0.5}
 
 def test_travel_to_the_line_ahead_astern_and_away():
     # Facing east, the front edge at 0.1265; the line at 1.0 - 0.15.
-    t = sg.travel_to_line(0.0, 0.0, 90.0, +1, Z, 0.15)
-    assert t == pytest.approx(1.0 - 0.15 - sg.LENGTH_M / 2, abs=0.002)
-    assert sg.travel_to_line(0.0, 0.0, 90.0, -1, Z, 0.15) is None        # astern: away
-    assert sg.travel_to_line(0.0, 0.0, 270.0, -1, Z, 0.15) == pytest.approx(t, abs=0.002)
-    assert sg.travel_to_line(0.0, 0.0, 0.0, +1, Z, 0.15) is None         # north: passes by
+    t = sg.travel_to_line(0.0, 0.0, 90.0, +1, Z, 0.15, FP)
+    assert t == pytest.approx(1.0 - 0.15 - rg.FOOTPRINT_LENGTH_M / 2, abs=0.002)
+    assert sg.travel_to_line(0.0, 0.0, 90.0, -1, Z, 0.15, FP) is None        # astern: away
+    assert sg.travel_to_line(0.0, 0.0, 270.0, -1, Z, 0.15, FP) == pytest.approx(t, abs=0.002)
+    assert sg.travel_to_line(0.0, 0.0, 0.0, +1, Z, 0.15, FP) is None         # north: passes by
 
 
 def test_inside_the_line_deeper_is_zero_and_out_is_free():
-    x = 1.0 - 0.10 - sg.LENGTH_M / 2                     # the bumper 10 cm from the zone
-    assert sg.travel_to_line(x, 0.0, 90.0, +1, Z, 0.15) == 0.0
-    assert sg.travel_to_line(x, 0.0, 90.0, -1, Z, 0.15) is None
+    x = 1.0 - 0.10 - rg.FOOTPRINT_LENGTH_M / 2                     # the bumper 10 cm from the zone
+    assert sg.travel_to_line(x, 0.0, 90.0, +1, Z, 0.15, FP) == 0.0
+    assert sg.travel_to_line(x, 0.0, 90.0, -1, Z, 0.15, FP) is None
     # Over the zone itself: deeper is refused, out is not.
-    assert sg.travel_to_line(1.2, 0.0, 90.0, +1, Z, 0.15) == 0.0
-    assert sg.travel_to_line(1.2, 0.0, 90.0, -1, Z, 0.15) is None
+    assert sg.travel_to_line(1.2, 0.0, 90.0, +1, Z, 0.15, FP) == 0.0
+    assert sg.travel_to_line(1.2, 0.0, 90.0, -1, Z, 0.15, FP) is None
 
 
 def test_a_turn_closing_on_the_line_is_refused_and_one_opening_is_not():
     # Beside the zone, its long side 5 cm from the line: a turn swings a corner in.
     x = 1.5
-    y = -0.5 - 0.15 - sg.WIDTH_M / 2 + 0.05             # 5 cm inside the line, facing east
-    assert sg.turn_closes(x, y, 90.0, 10.0, Z, 0.15) is not None
+    y = -0.5 - 0.15 - rg.FOOTPRINT_WIDTH_M / 2 + 0.05             # 5 cm inside the line, facing east
+    assert sg.turn_closes(x, y, 90.0, 10.0, Z, 0.15, FP) is not None
     # Far away nothing closes within the line.
-    assert sg.turn_closes(0.0, -2.0, 90.0, 10.0, Z, 0.15) is None
+    assert sg.turn_closes(0.0, -2.0, 90.0, 10.0, Z, 0.15, FP) is None
 
 
 class Clock:
@@ -131,7 +137,7 @@ def test_dead_reckoning_carries_the_pose_between_reads(tmp_path):
 
 
 def test_a_stale_pose_refuses_toward_within_a_metre_and_lets_away(tmp_path):
-    body, clock = Body(x=1.0 - 0.9 - sg.LENGTH_M / 2), Clock()     # bumper 0.9 m from the zone
+    body, clock = Body(x=1.0 - 0.9 - rg.FOOTPRINT_LENGTH_M / 2), Clock()     # bumper 0.9 m from the zone
     g = _guard(tmp_path, body, clock)
     g.set_zones("map-a", [Z])
     g.refresh()
@@ -209,7 +215,7 @@ def test_a_stairs_zone_over_the_dock_is_refused_at_the_draw_but_never_left_out(t
 
 FRAME = "map-5243cafe"
 # The bumper 10 cm west of the stairwell (x 1.8 m), facing east: inside the line.
-AT_LINE = ((1.8 - 0.10 - sg.LENGTH_M / 2) / 0.3, 11.0, 0.0)
+AT_LINE = ((1.8 - 0.10 - rg.FOOTPRINT_LENGTH_M / 2) / 0.3, 11.0, 0.0)
 
 
 class FramedWorld(MockWorld):
@@ -306,7 +312,7 @@ def test_the_wheel_loop_stops_a_standing_command_at_the_line(stairs_server):
     0.5 m out, on wall-clock time; judged on the true gap."""
     app, robot = stairs_server()
     world = robot.world
-    world.x = (1.8 - 0.50 - sg.LENGTH_M / 2) / 0.3
+    world.x = (1.8 - 0.50 - rg.FOOTPRINT_LENGTH_M / 2) / 0.3
     w = 0.2 / 0.04
     with TestClient(app) as c:
         _put_stairs(c)
@@ -319,7 +325,7 @@ def test_the_wheel_loop_stops_a_standing_command_at_the_line(stairs_server):
             time.sleep(0.1)
             least = min(least, S.truth_gap_cm(world))
         c.post("/stop")
-    travelled = (world.x - (1.8 - 0.50 - sg.LENGTH_M / 2) / 0.3) * 30.0
+    travelled = (world.x - (1.8 - 0.50 - rg.FOOTPRINT_LENGTH_M / 2) / 0.3) * 30.0
     assert travelled > 10.0, "it must drive toward the line first"
     assert least >= 13.0, least
 
@@ -432,7 +438,7 @@ def test_following_a_move_is_capped_and_a_clear_slide_stays_clear(monkeypatch):
     """Sliding along a long zone 1 mm outside the line: a bounded number of
     distance evaluations, and the answer is still "never crosses"."""
     z = {"id": "z1", "kind": "stairs", "x0": -5.0, "y0": 0.5, "x1": 5.0, "y1": 1.5}
-    y = 0.5 - 0.15 - sg.WIDTH_M / 2 - 0.001
+    y = 0.5 - 0.15 - rg.FOOTPRINT_WIDTH_M / 2 - 0.001
     calls = {"n": 0}
     real = sg.poly_rect_distance
 
@@ -440,7 +446,7 @@ def test_following_a_move_is_capped_and_a_clear_slide_stays_clear(monkeypatch):
         calls["n"] += 1
         return real(*a)
     monkeypatch.setattr(sg, "poly_rect_distance", counted)
-    assert sg.travel_to_line(0.0, y, 90.0, +1, z, 0.15) is None
+    assert sg.travel_to_line(0.0, y, 90.0, +1, z, 0.15, FP) is None
     assert calls["n"] <= sg.MAX_STEPS + 40
 
 

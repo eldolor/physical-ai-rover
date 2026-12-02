@@ -25,7 +25,7 @@ real lidar's timing the safety layer has never been tested against
                            `service/tunnel/run.sh` starts it under SIM_LIDAR=fake.
 
 Geometry is `renderer.cast_ray_exact()` from the lidar's own position,
-`LIDAR_X_M` ahead of the rotation centre -- the exact traversal, never
+`sim.mock_robot.LIDAR_OFFSET_M` (the body description's `lidar.x_m`) ahead of the rotation centre -- the exact traversal, never
 further than the truth (3.18), at ~2 microseconds a ray. The mounting yaw
 is the driver's `LIDAR_YAW_DEG` in reverse: the fake emits the lidar's OWN
 angles, so a sign error in the driver shows up as a scan rotated by twice
@@ -98,12 +98,11 @@ def world_caster(world, yaw_deg: float = LIDAR_YAW_DEG,
     along body bearing `angle + yaw` (clockwise positive, as the driver
     reads it). `pose_at(t)` -> (x, y, theta) in cells / radians; default is
     the world's pose now."""
-    from robot.safety import LIDAR_X_M
     from sim import renderer
-    from sim.mock_robot import DEFAULT_CELL_M
+    from sim.mock_robot import DEFAULT_CELL_M, LIDAR_OFFSET_M
 
     max_cells = RANGE_MAX_M / DEFAULT_CELL_M
-    off = LIDAR_X_M / DEFAULT_CELL_M
+    off = LIDAR_OFFSET_M / DEFAULT_CELL_M
 
     def cast_mm(angle_deg: float, t: float) -> int:
         x, y, theta = pose_at(t) if pose_at else (world.x, world.y, world.theta)

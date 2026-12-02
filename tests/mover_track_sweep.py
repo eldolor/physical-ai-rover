@@ -112,7 +112,7 @@ def scans_of(house, samples):
     The expensive half (every point cast), kept apart so tracker revisions
     can be replayed against the same scans (`--cache`)."""
     from robot.lidar_ld19 import RANGE_MAX_M, LIDAR_YAW_DEG, Ld19Scanner
-    from robot.safety import LIDAR_X_M
+    from tests.rover_geometry import LIDAR_X_M
     from sim import renderer
     from sim.fake_lidar import Emitter
     from sim.maps import build_world

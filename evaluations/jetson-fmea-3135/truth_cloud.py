@@ -35,7 +35,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
-from sim.grid_world import FOOTPRINT_CELL_M as CELL_M  # noqa: E402
+from sim.grid_world import OUTLINE_CELL_M as CELL_M  # noqa: E402  (FOOTPRINT_CELL_M until 3.278)
 from sim.maps.scaled_house import OBJECTS  # noqa: E402
 
 TARGET = "red backpack"

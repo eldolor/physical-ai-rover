@@ -16,8 +16,8 @@ import time
 
 import pytest
 
-from robot.hardware_robot import (
-    LOOK_TILT_DEG, PAN_LIMIT_DEG, PAN_SETTLE_TIMEOUT_S, TILT_LIMITS_DEG, HardwareRobot)
+from robot.hardware_robot import LOOK_TILT_DEG, PAN_LIMIT_DEG, PAN_SETTLE_TIMEOUT_S, HardwareRobot
+from tests.rover_geometry import TILT_LIMITS_DEG
 from sim.fake_esp32 import FakeEsp32, FakeEsp32Http, _arduino_map
 from sim.maps.starter_house import build_starter_world
 from sim.mock_robot import MockRobot
