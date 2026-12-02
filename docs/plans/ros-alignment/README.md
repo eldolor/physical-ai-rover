@@ -286,4 +286,5 @@ numbered 3.18 here. New sections: `python tools/plan_section.py new`
 | [3.283](3.283-test-isolation-cloud.md) | Tests that pass in the suite but fail alone in a cloud container |
 | [3.284](3.284-y17-models-config.md) | Y17: models in one config file |
 | [3.293](3.293-spec-followup.md) | Follow-up to 3.281/3.282: safety ENGINEERING vs 3.274, ARCHITECTURE drift, small code findings |
+| [3.292](3.292-followups-twin-words-pan-race.md) | Follow-ups: twin refusal words, sim-body pan race |
 <!-- /sections -->
