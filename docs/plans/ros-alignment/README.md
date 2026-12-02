@@ -283,6 +283,7 @@ numbered 3.18 here. New sections: `python tools/plan_section.py new`
 | [3.277](3.277-y7-body-description.md) | Y7: BodyDescription, Rover only |
 | [3.281](3.281-spec-verify-1.md) | Spec freshness batch 1: cloud-vision, recordings, twin, operations, platform ENGINEERING |
 | [3.282](3.282-spec-verify-2.md) | Spec freshness batch 2: body, ros, simulator ENGINEERING |
+| [3.283](3.283-test-isolation-cloud.md) | Tests that pass in the suite but fail alone in a cloud container |
 | [3.284](3.284-y17-models-config.md) | Y17: models in one config file |
 | [3.293](3.293-spec-followup.md) | Follow-up to 3.281/3.282: safety ENGINEERING vs 3.274, ARCHITECTURE drift, small code findings |
 <!-- /sections -->

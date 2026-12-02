@@ -194,7 +194,11 @@ def _run(args):
     nf = _load("sweep3252", "evaluations/near-field-3252/sweep.py")
     s39 = nf._load("sweep3239", "evaluations/hazard-kit-3239/sweep.py")
     s37 = s39.s37
-    arm, rule, house, x, y, heading, job = args
+    arm, rule, house, x, y, heading, job = args[:7]
+    # 3.260.H: an eighth field, the wall retry's distance (`wall_retry_sweep.py`;
+    # absent or None: off, as `dev`). Set every call: a worker runs both arms.
+    import brain.explore as explore_mod
+    explore_mod.WALL_RETRY_FROM_M = args[7] if len(args) > 7 else None
     world = s37.house_world(house, s39.SCATTER)
     world.x, world.y = x, y
     world.theta = math.radians(heading - 90)
@@ -237,7 +241,15 @@ def _run(args):
             "ticks": ticks, "capped": ticks >= s37.TICK_CAP,
             "veto_stalls": len(stalls),
             "veto_stall_sources": sorted({str(e.get("source")) for e in stalls}),
-            "goals": goal_rows(), "wall_s": round(time.time() - t0, 1)}
+            "goals": goal_rows(), "wall_s": round(time.time() - t0, 1),
+            "wall_retry_from_m": explore_mod.WALL_RETRY_FROM_M,
+            "events_cut": len(agent.events) >= explore_mod.MAX_EVENTS,
+            "wall_h": _drop_sweep().wall_h_stats(agent.events)}
+
+
+def _drop_sweep():
+    import tests.drop_sweep as ds
+    return ds
 
 
 def _load(name, rel):

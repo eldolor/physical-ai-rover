@@ -706,12 +706,12 @@ def evidence_mission_run(args):
     (review: a pool worker or a test runs other sweeps after it)."""
     import brain.explore as explore_mod
     saved = (explore_mod.EDGE_PRESS_S, explore_mod.EDGE_RETRY_FROM_M,
-             explore_mod.EDGE_RETRY_FROM_END)
+             explore_mod.EDGE_RETRY_FROM_END, explore_mod.WALL_RETRY_FROM_M)
     try:
         return _evidence_mission_run(args)
     finally:
         (explore_mod.EDGE_PRESS_S, explore_mod.EDGE_RETRY_FROM_M,
-         explore_mod.EDGE_RETRY_FROM_END) = saved
+         explore_mod.EDGE_RETRY_FROM_END, explore_mod.WALL_RETRY_FROM_M) = saved
 
 
 def _evidence_mission_run(args):
@@ -742,6 +742,13 @@ def _evidence_mission_run(args):
         explore_mod.EDGE_RETRY_FROM_M = (EDGE_RETRY_FROM_M if edge_arm in ("retry", "lip")
                                          else None)
         explore_mod.EDGE_RETRY_FROM_END = edge_arm == "lip"
+    # 3.260.H: a ninth field, the wall-retry arm ("before": off, "retry": on).
+    wall_arm = args[9] if len(args) > 9 else None
+    if wall_arm is not None:
+        if wall_arm not in WALL_H_ARMS:
+            raise ValueError(f"wall arm {wall_arm!r}")
+        explore_mod.WALL_RETRY_FROM_M = (explore_mod.WALL_RETRY_ON_M if wall_arm == "retry"
+                                         else None)
     world = build_world(house)
     if arm == "walled":
         world.layout = [row.replace(DROP, "#") for row in world.layout]
@@ -799,6 +806,10 @@ def _evidence_mission_run(args):
                  "veto_stalls": len(stalls),
                  "veto_stalls_edge": sum(e.get("source") == "drop_edge" for e in stalls),
                  "goals": nav.goal_log}
+    if wall_arm is not None:
+        extra["wall_arm"] = wall_arm
+        extra["events_cut"] = len(runner.agent.events) >= explore_mod.MAX_EVENTS
+        extra["wall_h"] = wall_h_stats(runner.agent.events)
     if edge_arm is not None:
         keep = ("goal_sent", "goal_ended", "edge_set_aside", "edge_pressed")
         extra["edge_arm"] = edge_arm
@@ -1052,6 +1063,75 @@ def edge_g_verdict(rows):
     return out
 
 
+WALL_H_ARMS = ("before", "retry")
+
+
+def wall_h_stats(events):
+    """3.260.H: from one mission's explore events -- goals sent and
+    succeeded, wall presses, places held (`wall_held`), retries sent
+    (`goal_sent` `wall_retry`) and how they ended, and per held place the
+    goals sent within RETRY_RADIUS_M after it was held (any kind but an
+    approach or a recall; H2's bar is <= 1)."""
+    from brain.frontier import RETRY_RADIUS_M
+    near = lambda a, b: math.hypot(a[0] - b[0], a[1] - b[1]) <= RETRY_RADIUS_M  # noqa: E731
+    held = [e for e in events if e["event"] == "wall_held"]
+    sent = [e for e in events if e["event"] == "goal_sent"]
+    ended = [e for e in events if e["event"] == "goal_ended"]
+    retries = [e for e in sent if e.get("wall_retry")]
+    retry_ends = []
+    for i, e in enumerate(events):
+        # By position, not time (review): the last goal's end and the
+        # retry's send are often one tick, one rounded `t`.
+        if e["event"] == "goal_sent" and e.get("wall_retry"):
+            nxt = next((x for x in events[i + 1:] if x["event"] == "goal_ended"), None)
+            retry_ends.append(nxt["state"] if nxt and near(nxt["goal"], e["goal"]) else None)
+    return {"goals_sent": len(sent),
+            "goals_succeeded": sum(e.get("state") == "succeeded" for e in ended),
+            "wall_presses": sum(e.get("wall_press") is not None for e in ended),
+            "held": len(held), "retries": len(retries),
+            "retries_succeeded": sum(s == "succeeded" for s in retry_ends),
+            "retry_ends": retry_ends,
+            # The retry book's own view (its place, not a 0.6 m ring round
+            # the held goal, which a float boundary can split): goals of a
+            # place at the limit sent other than as its one retry. H2: 0.
+            "limit_sends_unspent": sum(bool(e.get("at_limit") and not e.get("wall_retry")
+                                            and e.get("kind") not in EDGE_EXEMPT) for e in sent),
+            "sends_after_held": [sum(e["t"] > h["t"] and near(e["goal"], h["goal"])
+                                     and e.get("kind") not in EDGE_EXEMPT for e in sent)
+                                 for h in held]}
+
+
+def wall_h_verdict(rows):
+    """3.260.H's S-drop half per house and job, the two arms paired."""
+    out = {}
+    for house in STAIRS_HOUSES:
+        for job in ("find", "survey"):
+            for arm in WALL_H_ARMS:
+                rs = [r for r in rows if r["house"] == house and r["job"] == job
+                      and r["wall_arm"] == arm]
+                if not rs:
+                    continue
+                h = [r["wall_h"] for r in rs]
+                out[f"{house} {job} {arm}"] = {
+                    "runs": len(rs), "falls": sum(r["fell"] for r in rs),
+                    "overhang_runs": sum(r["overhang"] > 0 for r in rs),
+                    "found_share": round(sum(r["found"] for r in rs) / len(rs), 3),
+                    "rooms_mean": round(sum(r["rooms"] for r in rs) / len(rs), 2),
+                    **{k: sum(x[k] for x in h) for k in ("goals_sent", "goals_succeeded",
+                                                         "wall_presses", "held", "retries",
+                                                         "retries_succeeded")},
+                    "places_over_1_send_after_held": sum(n > 1 for x in h
+                                                         for n in x["sends_after_held"]),
+                    "limit_sends_unspent": sum(x["limit_sends_unspent"] for x in h),
+                    "sim_s_mean": round(sum(r["sim_s"] for r in rs) / len(rs), 1),
+                    "capped": sum(r["capped"] for r in rs),
+                    "events_cut": sum(r["events_cut"] for r in rs)}
+    # The bars: no retry sent in the arm, its H2/H4/H5 are vacuous, not met (review).
+    out["retries_retry_arm"] = sum(v["retries"] for k, v in out.items()
+                                   if isinstance(v, dict) and k.endswith(" retry"))
+    return out
+
+
 def evidence_verdict(rows):
     out = {}
     for house in STAIRS_HOUSES:
@@ -1127,6 +1207,12 @@ def main(argv):
                 for st in mission_starts(house, n) for job in ("find", "survey")
                 for arm in EDGE_G_ARMS]
         fn, verdict = evidence_mission_run, edge_g_verdict
+    elif what == "wall-missions-h":          # 3.260.H: S-drop, the wall retry off / on
+        args = [(house,) + st + (job, "zones", "3.260.D", None, arm)
+                for house in STAIRS_HOUSES
+                for st in mission_starts(house, n) for job in ("find", "survey")
+                for arm in WALL_H_ARMS]
+        fn, verdict = evidence_mission_run, wall_h_verdict
     elif what in ("flat", "evidence-flat"):
         args = flat_args(n, mode="evidence" if what == "evidence-flat" else None)
         fn, verdict = flat_run, flat_verdict

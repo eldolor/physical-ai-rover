@@ -544,6 +544,8 @@ class _Entry:
     failures: int
     last_t: float
     known_at_failure: int = 0
+    held: bool = False          # 3.260.H: at the limit by a wall press, one retry owed
+    retried: bool = False       # 3.260.H: its one retry granted (never held again)
 
 
 @dataclass
@@ -569,6 +571,15 @@ class RetryBook:
     # carried: one press is not worth three missions; review). Kept apart from `entries` so a sighted target
     # near one is still approached (`available(approach=True)` ignores them).
     edge_aside: list = field(default_factory=list)
+    # 3.260.H: with `wall_retry_m` set, a place charged to `limit` at a wall
+    # press is HELD, not dropped: offered once more, past its cooldown, only
+    # while the robot (`here`, set by explore each tick; None when unusable)
+    # stands at least `wall_retry_m` from every wall-press end kept there
+    # (`wall_ends`, [(x, y, end or None)]; an unknown end never qualifies).
+    # None: the limit drops the place, as before.
+    wall_retry_m: Optional[float] = None
+    wall_ends: list = field(default_factory=list)
+    here: Optional[tuple] = None
 
     def _near(self, x_m: float, y_m: float) -> Optional[_Entry]:
         for e in self.entries:
@@ -576,11 +587,13 @@ class RetryBook:
                 return e
         return None
 
-    def fail(self, x_m: float, y_m: float, now: float, known=0) -> int:
+    def fail(self, x_m: float, y_m: float, now: float, known=0, wall: bool = False) -> int:
         """Record a failure; returns how many this place has now. `known` is
         the known-cell count around the place, or a callable giving it at a
         point -- measured at the ENTRY's own position, the one `available()`
-        later compares against (3.76)."""
+        later compares against (3.76). 3.260.H: `wall`, the failure is a wall
+        press; reaching `limit` with one holds the place for its one retry
+        (with `wall_retry_m` set); any other failure there drops it."""
         e = self._near(x_m, y_m)
         if e is None:
             e = _Entry(x_m, y_m, 0, now)
@@ -588,7 +601,40 @@ class RetryBook:
         e.failures += 1
         e.last_t = now
         e.known_at_failure = known(e.x_m, e.y_m) if callable(known) else known
+        # Held only by the wall press that REACHES the limit (or one at a place
+        # already held): a place dropped by anything else stays dropped (review).
+        e.held = (self.wall_retry_m is not None and wall and not e.retried
+                  and (e.failures == self.limit or e.held))
         return e.failures
+
+    def note_wall_end(self, x_m: float, y_m: float, end: Optional[tuple]) -> None:
+        """3.260.H: a wall press at this place ended with the robot at `end`
+        (None: unknown), charged or not."""
+        self.wall_ends.append((x_m, y_m, end))
+
+    def held_at(self, x_m: float, y_m: float) -> bool:
+        """3.260.H: is this place held for its one retry (whatever the robot's pose)?"""
+        e = self._near(x_m, y_m)
+        return e is not None and e.held
+
+    def _far_enough(self, e: _Entry) -> bool:
+        """3.260.H: the robot stands `wall_retry_m` from every wall-press end
+        kept at the place; an unknown end or pose never qualifies."""
+        if self.here is None:
+            return False
+        ends = [end for x, y, end in self.wall_ends
+                if math.hypot(x - e.x_m, y - e.y_m) <= self.radius_m]
+        return bool(ends) and all(end is not None and math.dist(self.here, end) >= self.wall_retry_m
+                                  for end in ends)
+
+    def spend_hold(self, x_m: float, y_m: float) -> bool:
+        """3.260.H: a goal was sent to a held place: its one retry is spent
+        (the place reads dropped from here on, whatever that goal does)."""
+        e = self._near(x_m, y_m)
+        if e is None or not e.held:
+            return False
+        e.held, e.retried = False, True
+        return True
 
     def dropped(self, x_m: float, y_m: float) -> bool:
         e = self._near(x_m, y_m)
@@ -596,16 +642,20 @@ class RetryBook:
 
     def available(self, x_m: float, y_m: float, now: float,
                   known_now: Optional[Callable[[float, float], int]] = None,
-                  approach: bool = False) -> bool:
+                  approach: bool = False, held_ok: bool = True) -> bool:
         """May this place be tried now? `approach`: a target the robot has
-        sighted, which a place set aside by an earlier mission never refuses."""
+        sighted, which a place set aside by an earlier mission never refuses.
+        `held_ok` False: a held place (3.260.H) is not offered either -- for a
+        goal whose send does not spend the hold (a `leave_zone`, review)."""
         if not approach and (self.is_set_aside(x_m, y_m) or self.is_edge_aside(x_m, y_m)):
             return False
         e = self._near(x_m, y_m)
         if e is None:
             return True
         if e.failures >= self.limit:
-            return False
+            # 3.260.H: a held place, once, from far enough, past its cooldown.
+            return (not approach and held_ok and e.held and now - e.last_t >= self.cooldown_s
+                    and self._far_enough(e))
         if now - e.last_t >= self.cooldown_s:
             return True
         if known_now is not None and e.known_at_failure:
