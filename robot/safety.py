@@ -1410,7 +1410,8 @@ class SafetyController:
             # controller whose body vets again behind it (the brain's, over
             # HTTP, sampled only per vet) is advisory: its drops are DEBUG.
             gap = self._retrace.last_gap_s
-            log = logger.debug if self.defer_astern_occluded else logger.info
+            log = (logger.debug if self.defer_astern_occluded and self.track_name == "local"
+                   else logger.info)
             log("retrace track dropped: %s [%s%s]", self._retrace.last_drop[1],
                 self.track_name, f", gap {gap:.2f} s" if gap is not None else "")
 
