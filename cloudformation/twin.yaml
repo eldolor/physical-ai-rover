@@ -304,6 +304,8 @@ Resources:
             - /power/shutdown
             # 3.247: a person clears the tilt guard.
             - /safety/tilt/clear
+            # 3.277 (Y7): the body's description, read by the brain and the twin.
+            - /body
       Actions:
         - Type: forward
           TargetGroupArn: !Ref AlbTargetGroup
