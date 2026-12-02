@@ -286,7 +286,7 @@ def test_a_dead_route_refuses_motion_and_the_heartbeat_stops_the_wheels(car):
 
 def test_a_route_that_comes_back_drives_again(car):
     robot, board, face, _ = car
-    # Down for about a second: every one of these is abandoned after 0.1 s, so
+    # Down for about 1.4 s: every one of these is abandoned after 0.1 s, so
     # the route is stale (0.25 s) for most of it. 3.296: the test used to wait
     # for `advance()` to raise. Past 0.25 s the reader thread's own
     # `_zero_if_stale` (3.34) zeroes the standing command, and then `advance()`
@@ -294,12 +294,12 @@ def test_a_route_that_comes_back_drives_again(car):
     # race on the 50 ms grid (2 to 20 runs in 100 saw no raise). Both are the
     # product refusing. What is asked here is the other half: a NEW speed asked
     # of a route that is stale is refused.
-    face.lose_next(n=8, hang_s=0.3)
+    face.lose_next(n=12, hang_s=0.3)
     robot.set_wheel_velocity(SPEED, SPEED)
     assert _wait(lambda: robot._http.stale(), timeout=2.0)
     with pytest.raises(WheelFeedbackLost):
         robot.set_wheel_velocity(SPEED, SPEED)
-    assert _wait(lambda: not robot._http.stale(), timeout=4.0)
+    assert _wait(lambda: not robot._http.stale(), timeout=5.0)
     robot.set_wheel_velocity(SPEED, SPEED)
     assert _wait(lambda: board.setpoint != [0.0, 0.0], timeout=1.0)
     robot.stop()
