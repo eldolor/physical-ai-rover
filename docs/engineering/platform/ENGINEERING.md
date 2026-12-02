@@ -300,16 +300,24 @@ chain suite's first test fails if the bridge has not heard `/odom` within
    copy them here.
 
 **Lockfiles and pinned images** (Y20 part A, 3.289). Four hash locks, made
-with uv 0.11 (`pip install uv`), each `--universal` (one file for every
-Python from 3.12 and every platform) and `--generate-hashes`. Each lock's
+with uv 0.11 (`pip install uv`), each with `--generate-hashes`. The root lock
+is `--universal --python-version 3.10` (the lowest Python in use; a name
+may be pinned several times under markers, and the test allows it). The
+Lambda locks are resolved for the Lambda's own target
+(`--python-platform aarch64-manylinux_2_28 --python-version 3.12`), so no
+host-marker pin can leak into `build.sh`'s `--platform` install, whatever
+machine runs it. The vision_analyze lock is universal for 3.12. The Jetson's
+`tools/jetson/setup.sh` installs with its own constraints file and does not
+use the root lock. Each lock's
 own header holds its command. From the repo root:
 
 ```bash
-G="uv pip compile --universal --generate-hashes --python-version 3.12"
-$G requirements.txt -o requirements.lock
-$G service/vision_analyze/requirements.txt service/lambda/requirements-vision.txt -o service/lambda/requirements-vision.lock
-$G service/lambda/requirements-walks.txt -o service/lambda/requirements-walks.lock
-$G service/vision_analyze/requirements.txt -o service/vision_analyze/requirements.lock
+G="uv pip compile --generate-hashes"
+L="--python-platform aarch64-manylinux_2_28 --python-version 3.12"
+$G --universal --python-version 3.10 requirements.txt -o requirements.lock
+$G $L service/vision_analyze/requirements.txt service/lambda/requirements-vision.txt -o service/lambda/requirements-vision.lock
+$G $L service/lambda/requirements-walks.txt -o service/lambda/requirements-walks.lock
+$G --universal --python-version 3.12 service/vision_analyze/requirements.txt -o service/vision_analyze/requirements.lock
 ```
 
 Add `-P <package>` to move one pin only; a plain rerun takes the newest of
