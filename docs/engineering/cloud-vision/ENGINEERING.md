@@ -28,7 +28,7 @@ in the same commit as the code.
 | `service/lambda/requirements-vision.txt` | Only what Lambda adds: `mangum`. Its comment says `boto3` comes from the runtime, but `build.sh` also installs `service/vision_analyze/requirements.txt`, which lists `boto3`, so the vision zip DOES bundle `boto3` (and `botocore`). See Known gaps. |
 | `service/lambda/build.sh` | Builds both Lambda zips for `manylinux2014_aarch64` / CPython 3.12 with `--only-binary=:all:`, copies `app.py`, `vision_core.py`, `rooms_core.py`, `vision_handler.py` and `config/models.json` to the zip ROOT (and `models.json` into the walks zip's `config/`, Y17), uploads to the deploy bucket, and prints the deploy command |
 | `cloudformation/serverless.yaml` | `VisionFunction`, `VisionRole` (`bedrock:InvokeModel` on `arn:<partition>:bedrock:*:<account>:inference-profile/*` and `arn:<partition>:bedrock:*::foundation-model/*`: any region, because profiles route across regions, a `global.` profile's foundation-model ARN has an empty region, and `MODEL_REGIONS` pins Fable to us-east-1; Y19 S4, 3.267, `tests/test_auth_gate.py`; in the template, not deployed: the user's decision, 3.267), `ApiInvokeRole`, the HTTP API with `CredentialsArn` integrations, the routes, and the CloudFront behaviours |
-| `brain/vision.py` | Manual only: no mission, sim run or hardware path calls it. `describe_image()`, `describe_frame()` and `describe_base64()` call the Anthropic Messages API with `MODEL` (`models.json`'s `anthropic_api.vision`, `claude-sonnet-5`), `max_tokens=500` and `ANTHROPIC_API_KEY`. Only `tests/manual_describe_image.py` and the mocked `tests/test_vision.py` / `tests/test_coverage_gaps.py` use it, and `tests/test_review_376h2.py` imports its parser (`_parse_scene_json`). |
+| `brain/vision.py` | Manual only: no mission, sim run or hardware path calls it. `describe_image()`, `describe_frame()` and `describe_base64()` call the Anthropic Messages API with `MODEL` (`models.json`'s `anthropic_api.vision`, `claude-sonnet-5`), `max_tokens=500` and `ANTHROPIC_API_KEY`. Only `tests/manual_describe_image.py` and the mocked `tests/test_vision.py` / `tests/test_coverage_gaps.py` use it, `tests/test_review_376h2.py` imports its parser (`_parse_scene_json`), and `tests/test_models_parity.py` reads its `MODEL`. |
 
 The client of `/navigate` in the brain (`brain/navigate.py`) belongs to
 the policy domain. The replay client (`control/admin_server.py`'s
@@ -136,7 +136,7 @@ API Gateway answer 403).
 |---|---|---|---|---|
 | `BEDROCK_MODEL_ID` (`MODEL_ID`) | `us.anthropic.claude-sonnet-4-5-20250929-v1:0` (`models.json` `bedrock.routes.default`) | id | `vision_core.py` | Base model for `/describe`, and the fallback for `/analyze`. `claude-sonnet-5` returned AccessDenied on Bedrock for this account. |
 | `BEDROCK_ANALYZE_MODEL_ID` | `MODEL_ID` | id | `vision_core.py` | `/analyze` stays on the conservative default |
-| `BEDROCK_NAVIGATE_MODEL_ID` (`NAVIGATE_MODEL_ID`) | `us.anthropic.claude-opus-4-5-20251101-v1:0` (Claude Opus 4.5, today's default; `models.json` `bedrock.routes.navigate`) | id | `vision_core.py`; set by the template's `NavigateModelId` (same default, `tests/test_models_parity.py`) | Chosen by replay, as the architecture spec requires: all 22 frames of `red-backpack-20260829-195904` through every invokable model. Opus 4.5 made forward progress on 10/22, stayed aware of obstacles, and was the only model to refuse a red blanket as the target. The code default and the template default are held equal by a test (Y17). |
+| `BEDROCK_NAVIGATE_MODEL_ID` (`NAVIGATE_MODEL_ID`) | `us.anthropic.claude-opus-4-5-20251101-v1:0` (Claude Opus 4.5, today's default; `models.json` `bedrock.routes.navigate`) | id | `vision_core.py`; set by the template's `NavigateModelId` (same default, `tests/test_models_parity.py`) | Chosen by replay, as the architecture spec requires: all 22 frames of `red-backpack-20260829-195904` through every invokable model. Opus 4.5 stayed aware of obstacles (`obstacle_ahead` ~100% true) and replayed at FORWARD rate 0.591 (13/22) under `default`, the middle of the three models in the 2026-08-30 matrix. UNCONFIRMED: no record backs "forward progress on 10/22" or "the only model to refuse a red blanket", which this cell said until 2026-12-02. The code default and the template default are held equal by a test (Y17). |
 | `BEDROCK_GUIDANCE_MODEL_ID` | `amazon.nova-lite-v1:0` | id | `vision_core.py` | Cheaper than Sonnet for steering a person. `vision_core.py`'s header says it was "measured (real Bedrock calls, real photo) at ~3x Sonnet's latency with matching accuracy", but no numbers, frames or date are recorded anywhere in the repo, and "3x Sonnet's latency" literally says slower: UNCONFIRMED on both speed and accuracy. Never replayed. |
 | `BEDROCK_NAVIGATE_MODEL_CHOICES` | the 7 in `models.json` `bedrock.navigate_choices` | comma list | `_load_navigate_model_choices()` | Overrides the allow-list without a code change. Labels then equal the ids. `NAVIGATE_MODEL_ID` is always added to the list (3.76 H2-6), so the advertised default is pickable. |
 | `BEDROCK_MODEL_REGIONS` | `us.anthropic.claude-fable-5-1` and `global.anthropic.claude-fable-5-1` to `us-east-1` (`models.json` `bedrock.regions`) | `model=region` list | `_load_model_regions()` | Fable 5.1 was refused from us-east-2 and us-west-2 ("data retention mode 'default' is not available", 2026-09-21). An empty string drops every pin. |
@@ -151,7 +151,7 @@ API Gateway answer 403).
 | `_RETRYABLE_CODES`, `_RETRY_BACKOFF_S`, `_CALL_BUDGET_S` | `ThrottlingException`, `ServiceUnavailableException`; 1; 28 | -; s; s | `vision_core._converse()` | One attempt also dropped botocore's retry of a throttle, so `_converse()` retries those two codes (refusals before any work) ONCE, after 1 s, only if elapsed + 1 s + a whole attempt (25 s) still fits 28 s; otherwise the error stands (502). Round 3 P2. Elapsed runs from the request's entry (`mark_request_start()` in `_decode_image()`, a context variable), so decoding and any conversion count (round 4, G1). |
 | `maxTokens` | 500 (`/analyze`, `/describe`), 300 (`/navigate`, `/guidance`), 256 (`/room`, `ROOM_MAX_TOKENS`), 512 (`/room-prior`, `ROOM_PRIOR_MAX_TOKENS`: 3.116.C's, as measured) | tokens | `vision_core.py` | All three models added on 2026-09-21 answered inside the 300 cap. `/room` asks for a name alone (3.70 S2): Opus 5.5 wrote 230-300 tokens of `/navigate` reply a call. Opus 5.5 always thinks and its thinking counts against the cap: at 16 every real `/room` call stopped on `max_tokens` with no text (3.70 S2b), so `/room` sends `output_config.effort` `low` (`ROOM_EFFORT`, through `additionalModelRequestFields`; 57 tokens out on a real call), only to the ids in `ROOM_EFFORT_MODELS`, each confirmed by a real Converse call (`us.anthropic.claude-opus-5-5` today; older Claude models and other vendors refuse the field, which would make every `/room` a 502; an Opus 5.5 id not listed gets no effort and shows as cut replies with `_stop` until a real call confirms it and it is added; start-up logs a warning naming an id off the list). A test pins `ROOM_MODEL_ID`'s default and the template's `RoomModelId` default to `ROOM_EFFORT_MODELS`. `BEDROCK_ROOM_MODEL_ID` is stripped where it is read, and an empty one is the default. The 256 only bounds the cost |
 | `BEDROCK_ROOM_MODEL_ID` (`ROOM_MODEL_ID`) | `us.anthropic.claude-opus-5-5` (`models.json` `bedrock.routes.room`) | Bedrock id | `vision_core.py`, `serverless.yaml` `RoomModelId` | `/room`'s and `/room-prior`'s model (3.190.C: the one 3.116.C measured; the brain reads its cache under the same id, `brain/room_prior.py` `MODEL_ID`, pinned equal): the user's choice for room labels (2026-10-13), confirmed with two real Converse calls on walk frames from us-east-2 that day. The brain and the service read the one key; the template parameter is held equal by `tests/test_models_parity.py` |
-| `VisionFunction` `Timeout` / `MemorySize` | 30 / 1024 | s / MB | `serverless.yaml` | A `/navigate` call to Opus 4.5 took 3.6 s a step when measured (`PLAN-onboard-perception.md`; the three 2026-09-21 models answered in 2.7-5.9 s), with up to two calls in flight from Robot view. 30 s bounds a hung call. |
+| `VisionFunction` `Timeout` / `MemorySize` | 30 / 1024 | s / MB | `serverless.yaml` | A `/navigate` call to Opus 4.5 took 3.6 s a step when measured (`PLAN-onboard-perception.md`; the three 2026-09-21 models answered in 2.7-5.9 s, UNCONFIRMED: no plan or evaluation record holds those three figures), with up to two calls in flight from Robot view. 30 s bounds a hung call. |
 | `VisionFunction` runtime / architecture | `python3.12` / `arm64` | | `serverless.yaml`, `build.sh` | arm64 is cheaper and must match the wheels `build.sh` pulls |
 
 **The `/navigate` allow-list** (`_DEFAULT_NAVIGATE_MODEL_CHOICES`, in picker order):
@@ -159,12 +159,12 @@ API Gateway answer 403).
 | Id | Label | Evidence |
 |---|---|---|
 | `us.anthropic.claude-opus-4-5-20251101-v1:0` | best judgement (default) | replay, 22 frames |
-| `us.anthropic.claude-fable-5-1` | unmeasured | real call on frame 0010 of `blue-bottle-20260907-142454`, 2.7 s; region-pinned |
-| `us.anthropic.claude-opus-5` | unmeasured | same frame, 4.9 s |
-| `us.openai.gpt-6-astra` | unmeasured | same frame, 5.9 s |
-| `us.anthropic.claude-sonnet-4-5-20250929-v1:0` | cautious, the control | replay: FORWARD on 1/22 |
-| `qwen.qwen3-vl-235b-a22b` | non-Anthropic axis | replay: good object ID, did not report obstacles |
-| `amazon.nova-lite-v1:0` | cheap baseline | replay: FORWARD on 22/22, drove into a couch |
+| `us.anthropic.claude-fable-5-1` | unmeasured | confirmed by a real call on 2026-09-21 (`docs/archive/CLAUDE-2026-10-06.md`); the 2.7 s on frame 0010 of `blue-bottle-20260907-142454` is UNCONFIRMED; region-pinned |
+| `us.anthropic.claude-opus-5` | unmeasured | confirmed the same day; 4.9 s on the same frame UNCONFIRMED |
+| `us.openai.gpt-6-astra` | unmeasured | confirmed the same day; 5.9 s on the same frame UNCONFIRMED |
+| `us.anthropic.claude-sonnet-4-5-20250929-v1:0` | cautious, the control | replay: FORWARD rate 0.000 under `default` (the never-FORWARD stall; the 2026-08-29 note says one in 22) |
+| `qwen.qwen3-vl-235b-a22b` | non-Anthropic axis | replay: FORWARD rate 0.773 under `default`, `obstacle_rate` 0.000 |
+| `amazon.nova-lite-v1:0` | cheap baseline | replay: wandered without arriving; drives into a wall-only frame. UNCONFIRMED: no record of "22/22 FORWARD into a couch", which this row said until 2026-12-02 |
 
 **Prompt variants** (`NAVIGATE_PROMPT_VARIANTS`):
 
@@ -172,9 +172,9 @@ API Gateway answer 403).
 |---|---|---|
 | `default` | none | shipped |
 | `default-with-distance` | adds question 6 and the `distance_estimate` field | measured on 80 frames: `within_one_step` 60%. Must not drive a veto. |
-| `next-step-obstacle` | rewrites questions 2 and 5 | replay only; measured on the invalid corpus |
-| `next-step-and-walls` | `next-step-obstacle` plus a clause about walls | replay only; on the invalid corpus it gained one frame in 22 on Sonnet and nothing on Qwen |
-| `center-third-path` | question 2 asks about the bottom of the centre third; adds `path_ahead` | replay only; no fair test yet |
+| `next-step-obstacle` | rewrites questions 2 and 5 | replay only. FORWARD rate on the 22-frame invalid corpus (2026-08-30): Opus 4.5 0.318, Sonnet 4.5 1.000, Qwen3-VL 1.000: the always-FORWARD mode. Question 5 broke it, not the region change (`docs/archive/CLAUDE-history-2026-09.md`, the 2026-08-30 and 2026-09-02 matrices) |
+| `next-step-and-walls` | `next-step-obstacle` plus a clause about walls | replay only; same corpus and date: Opus 0.455, Sonnet 0.955 (one frame in 22 off `next-step-obstacle`), Qwen 1.000 (nothing). Do not promote |
+| `center-third-path` | question 2 asks about the bottom of the centre third; adds `path_ahead` | replay only; measured 2026-09-02 (same 22 frames): Opus 0.591, Sonnet 0.091 (still the never-FORWARD stall), Qwen 0.818. Moves question 2 alone, which is how question 5 was blamed for `next-step-obstacle`'s result. Not promoted |
 | `bearing-only` | removes question 2 and `obstacle_ahead` | M1 (`PLAN-microduck-transplants.md`, 2026-09-02): the only variant with no degenerate cell on the 22-frame replay (Sonnet 0.000 to 0.591); not promoted |
 
 Every variant is accepted by `/navigate` from any caller. "Replay only" is
@@ -185,7 +185,7 @@ a convention. The service does not enforce it.
 **Run the service's suite** (no AWS, every model call mocked):
 
 ```bash
-pytest service/vision_analyze/tests/ -q      # expect: 215 passed (2026-11-22)
+pytest service/vision_analyze/tests/ -q      # expect: 223 passed (2026-12-02: 129 + 86 + 8)
 ```
 
 It lives apart from `tests/` because both directories are named `tests`.
@@ -426,3 +426,12 @@ template parameter agree; a live reply echoes the expected `model_id` and
   the three 2026-09-21 models beyond one frame each.
 - **Bedrock throughput is shared** account-wide and per region. Replay
   bursts have been throttled (the recordings domain handles retries).
+- **Not yet earned: this spec's `verified:` stays 2026-10-02** (3.298). Read in
+  code and plan on 2026-12-02: every route, parser, constant, template
+  property, build step and variant measurement above, and the test counts
+  (223 = 129 + 86 + 8). Still unverified: the three UNCONFIRMED figures and
+  claims marked so above (Opus 4.5 "10/22" and the red blanket, the 2.7 / 4.9 /
+  5.9 s latencies, Nova Lite's 22/22 row, Nova's guidance "3x" note); that each
+  model id answers on Bedrock (no paid call was made; the ids are as
+  `config/models.json` and 3.70 / 2026-09-21 records say); and the mirror
+  procedure's text, which 3.293 is also editing and is not on `origin/dev`.
