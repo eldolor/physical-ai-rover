@@ -627,7 +627,8 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
         # the controller from asking the body for one (as before Y7, review).
         self_box_cm = ""
     safety = SafetyController(robot, min_distance_cm=min_distance,
-                              sensor_to_bumper_cm=sensor_to_bumper, self_box_cm=self_box_cm)
+                              sensor_to_bumper_cm=sensor_to_bumper, self_box_cm=self_box_cm,
+                              body=body)        # Y8: its geometry; the box checked at start
     # R4: under `drive: ros` every verb is velocities through the ROS
     # container (robot/ros_drive.py), which is then the one wheel writer.
     by_velocity = bool(getattr(robot, "drives_by_velocity", False))
@@ -637,7 +638,7 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
     # SafetyController, re-vetted every period -- and autonomy is refused.
     fallback_safety = (SafetyController(robot.inner, min_distance_cm=min_distance,
                                         sensor_to_bumper_cm=sensor_to_bumper,
-                                        self_box_cm=self_box_cm)
+                                        self_box_cm=self_box_cm, body=body)
                        if by_velocity else None)
     # 3.243: the stairs a person marked on the saved map -- a hard stop in
     # both controllers, judged on the world's pose carried forward by the
