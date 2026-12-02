@@ -131,7 +131,7 @@ def _run(args):
         out = upd(*a, **k)
         pose = agent._pose()
         if agent.hazards is not None and pose.get("usable"):
-            body = ex._chassis(pose["x_m"], pose["y_m"], pose["heading_deg"])
+            body = ex._chassis(pose["x_m"], pose["y_m"], pose["heading_deg"], __import__("tests.rover_geometry", fromlist=["BODY"]).BODY.footprint)
             hit = False
             for h in agent.hazards._items:
                 if h[4] not in SWEPT:
@@ -161,7 +161,7 @@ def _run(args):
             if z is not None:
                 cx, cy = (z["x0"] + z["x1"]) / 2, (z["y0"] + z["y1"]) / 2
                 pose = agent._pose()
-                body = ex._chassis(pose["x_m"], pose["y_m"], pose["heading_deg"])
+                body = ex._chassis(pose["x_m"], pose["y_m"], pose["heading_deg"], __import__("tests.rover_geometry", fromlist=["BODY"]).BODY.footprint)
                 if ex._point_gap((cx, cy), body) < -INSET_M:
                     kind = "inside"
                 elif true_of(cx, cy) is not None:
