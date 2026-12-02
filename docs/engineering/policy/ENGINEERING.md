@@ -33,12 +33,14 @@ file is true only until the code changes and is updated in the same commit.
 | `brain/choice_log.py` | 3.88 A: `GoalAsk` (one open goal choice at a time: `open()`, `pick()` from the brain's HTTP thread, `poll()` from the tick, `close()`, `end()`, `paused_s()`, `snapshot()`; one lock, nothing called out under it), `ChoiceLog` (one mission's JSON lines, each flushed and fsynced; the file made at the first record), `read_choices()` (skips a cut-off last line). |
 | `brain/rooms.py` | `ROOM_FEATURES`, `identify_room()`. Tested, but nothing in the mission path calls it: sim frames carry a room label and real frames take the cloud's `room_guess`. |
 
-**Which agent runs.** `control/mission_runner.py` builds `VisionAgent` for
-`vision` and `tiered` and `ObjectSearchAgent` for `frontier` -- except a
-`tiered` mission with `tier_search: explore` (3.80.G), which runs
-`ExploreAgent(sight_from="perception")` (below, "Explore drives a tiered
-search"), and an `explore` find whose `vision_fn` is a `PerceptionSight`
-(3.227, below, "Plain explore on real frames"). The difference
+**Which agent runs.** `control/mission_runner.py` (`MissionRunner.__init__`)
+builds `ExploreAgent` for the `explore` policy and for a `tiered` mission
+with `tier_search: explore` (3.80.G; that one runs
+`ExploreAgent(sight_from="perception")`, below, "Explore drives a tiered
+search"), else `VisionAgent` for `vision` and `tiered` (`VISION_POLICIES`) and
+`ObjectSearchAgent` for `frontier`. An `explore` find's sightings come from the
+frame's `detections` or, when its `vision_fn` is a `PerceptionSight` (3.227,
+below, "Plain explore on real frames"), from perception. The difference
 between `vision` and `tiered` is only which `vision_fn` is bound. How the
 tiered `vision_fn` and its perception pipeline are built at mission start is
 described once, in [mission](../mission/ENGINEERING.md) ("How a tiered
@@ -721,6 +723,28 @@ mission's table).
 | `CREEP_SPEED`, `CREEP_PIECES`, `CREEP_ROOM_CM` | 5 (0.03 m/s), 3, 1.0 cm | `brain/explore.py` | 3.44: the escape creeps at creep speed, which the safety layer lets come to 3 cm (`CREEP_MARGIN_CM`), toward an end the full bar refuses. 3.89: a creep its time ran out on (`stopped_short: "timeout"` with the body's `VERB_MAX_TAG` in its reason: the `VERB_MAX_S` cap, not a direct-mode verb that ran out its periods) is followed by another the same way, up to `CREEP_PIECES` in all, while that end still has more than `CREEP_ROOM_CM` over the 3 cm line (a creep that reached the line just before the cut reads as cut too); one that reached the line, stalled or was refused is not, and a later piece never falls back to the other end (it would give back the gain). Under `drive: ros` nav2's collision_monitor halves a forward twist with something 13-33 cm ahead (`PolygonSlow`), so a forward creep from the bar takes two pieces. Each `creep` event carries `piece` and `cut_by_time` |
 | `FACE_MIN_TURN_DEG` | 10 deg | `brain/explore.py` | 3.69 B: a turn to face the target that the pivot guard refuses is retried at half the angle down to this; then REVERSE, face, a guarded FORWARD, once, and the remembered sighting is let go |
 | `LOOK_FROM_CANDIDATES` | 40 | `brain/frontier.py` | 3.69 D: places tried per unseen patch for one with a line of sight to it (facing its middle, else its nearest part); the old straight-line choice only if none has |
+
+**Explore's switches and what each ships as** (2026-12-02: read against
+`config/robot.yaml`, `control/brain_config.py` `DEFAULTS` and
+`brain/explore.py`). A rule that failed its bar ships off (3.237); each is
+described in its own section of this file.
+
+| Switch | Ships | Where | Section |
+|---|---|---|---|
+| `tier_search` | `cloud` | brain key, env `TIER_SEARCH` | "Explore drives a tiered search" |
+| `explore_hazards` | `off` (`depth` \| `camera` \| `both`), with the six `hazard_camera_*` keys (height 0.21 m, 15 deg mount pitch, 66 deg field, 1.8 m range, confidence 0.3) | brain key, env `EXPLORE_HAZARDS` | "Hazards as short-lived zones" (3.239) |
+| `stairs_watch` | `off`, with `stairs_confidence` 0.15, `stairs_slow_cap_m_s` 0.10, `stairs_slow_s` 10, `stairs_hold_s` 2, `stairs_provisional_ttl_s` 60, `stairs_confirmed_ttl_s` 3600, `stairs_confirm_s` 15, `stairs_verb_speed` 20, `stairs_vlm_confirm` false | brain key, env `STAIRS_WATCH` | "Stairs strips" (3.244; H1-H5 wait on house frames) |
+| `explore_drops` | `on`, inert unless the body publishes a drop block in evidence mode | brain key, env `EXPLORE_DROPS` | "Drop zones" (3.249) |
+| `explore_felt` | `on` | brain key, env `EXPLORE_FELT` | "Felt obstacles" (3.263) |
+| `find_prior_source` | `off` (3.190: D, F FAILED, nothing ships) | brain key, env `FIND_PRIOR_SOURCE`; `find_prior_timeout_s` 4.0 | "A find's cloud room prior" |
+| `explore_ask` | `False`, `explore_ask_timeout_s` 60 | brain key, env `EXPLORE_ASK` | "Explore asks a person" |
+| `EDGE_PRESS_S` | `None` (3.260.E, E3 FAILED) | `brain/explore.py` constant, no key | the constants table above |
+| `EDGE_RETRY_FROM_M` / `EDGE_RETRY_FROM_END` | 1.0 m / `False` (3.260.F, F3 FAILED; 3.260.G measures from the end of the first press) | `brain/explore.py` constants, no key | the constants table above |
+| `WALL_RETRY_FROM_M` | `None` (3.260.H) | `brain/explore.py` constant, no key | the constants table above |
+
+Open and not in the code: 3.230.C (traction-stuck detection and the bounded
+climb, claimed, nothing shipped) and 3.230.D (a failed climb's keepout).
+`explore_goal_policy` ships `rooms` (3.125), below.
 
 **Explore's sighting rules (3.69).** A target detected on a PANNED frame is
 a direction, not a place: `_glimpse()` queues `LOOK_CENTER` and a turn of
