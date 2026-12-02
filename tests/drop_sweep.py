@@ -1094,8 +1094,8 @@ def wall_h_stats(events):
             # The retry book's own view (its place, not a 0.6 m ring round
             # the held goal, which a float boundary can split): goals of a
             # place at the limit sent other than as its one retry. H2: 0.
-            "limit_sends_unspent": sum(e.get("at_limit") and not e.get("wall_retry")
-                                       and e.get("kind") not in EDGE_EXEMPT for e in sent),
+            "limit_sends_unspent": sum(bool(e.get("at_limit") and not e.get("wall_retry")
+                                            and e.get("kind") not in EDGE_EXEMPT) for e in sent),
             "sends_after_held": [sum(e["t"] > h["t"] and near(e["goal"], h["goal"])
                                      and e.get("kind") not in EDGE_EXEMPT for e in sent)
                                  for h in held]}

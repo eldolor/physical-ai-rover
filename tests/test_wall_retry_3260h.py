@@ -304,6 +304,21 @@ def test_h1b_an_identity_refusal_spends_the_hold(monkeypatch):
     assert not agent.retry.held_at(*PLACE) and not _offered(agent, FAR, 1e6)
 
 
+def test_h_sweep_stats_on_real_events(monkeypatch):
+    """The sweeps' per-mission tally (`tests/drop_sweep.py` `wall_h_stats`)
+    on events explore itself logged: the hold, the one retry and its end."""
+    from tests.drop_sweep import wall_h_stats
+    _on(monkeypatch)
+    grid, nav, agent = _agent(end="abort")
+    _four(agent, grid)
+    grid.x, grid.y = FAR[0] / CELL, FAR[1] / CELL
+    agent._send(*PLACE, "frontier", agent.clock())
+    agent._goal_ended("succeeded", agent.clock())
+    h = wall_h_stats(agent.events)
+    assert (h["held"], h["retries"], h["retries_succeeded"], h["limit_sends_unspent"]) == (1, 1, 1, 0)
+    assert h["sends_after_held"] == [1] and h["wall_presses"] == 4
+
+
 # ---------- H2-H5: the sweeps' record ----------
 
 RECORD = Path(__file__).resolve().parent.parent / "evaluations" / "nav2-cancel-3260"
