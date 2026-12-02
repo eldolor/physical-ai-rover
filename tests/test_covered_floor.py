@@ -11,6 +11,7 @@ body's TRUE pose (`tests/covered_floor_sweep.py`), never on the grid under
 test.
 """
 import math
+import pathlib
 import statistics
 import time
 
@@ -60,7 +61,7 @@ def test_the_outline_is_the_safety_layers():
     assert (g.half_len_cm, g.half_wid_cm) == (12.65, 11.55)
 
 
-_LARGE = "tests/fixtures/bodies/large/body.yaml"
+_LARGE = pathlib.Path(__file__).resolve().parent / "fixtures" / "bodies" / "large" / "body.yaml"
 
 
 def _corner_track(body):
@@ -107,8 +108,9 @@ def test_a_controller_hands_its_body_to_its_track():
 def test_an_unread_body_covers_no_floor_until_it_is_read():
     """3.311: a controller whose body could not be read when it was built
     (the brain's `GET /body` failing) is never given the Rover's outline:
-    its track keeps poses but covers no floor, and the first sample after
-    the body can be read hands the track its outline."""
+    its track keeps poses but covers no floor, and the first read of the body
+    (any vet's `geometry`) hands the track its outline. A sample never asks
+    the body itself (review: an HTTP request per sample under the lock)."""
     world = GridWorld(list(cs.LAYOUT), {}, x=2.0, y=1.5, theta=0.0)
     robot = MockRobot(world, render=False)
     fail = {"on": True}
@@ -122,7 +124,18 @@ def test_an_unread_body_covers_no_floor_until_it_is_read():
     robot.describe = describe
     safety = SafetyController(robot, 20.0, self_box_cm=cs.ROVER_BOX)
     assert safety._retrace.outline_cm is None
-    safety._retrace_sample()                      # the body still cannot be read
+    asks = {"n": 0}
+    count = describe
+
+    def describe():
+        asks["n"] += 1
+        return count()
+
+    robot.describe = describe
+    safety._retrace_sample()
+    assert asks["n"] == 0 and safety._retrace.outline_cm is None
+    with pytest.raises(ConnectionError):
+        safety.geometry                           # the body still cannot be read
     assert safety._retrace.outline_cm is None
     track = RetraceTrack(None)
     t, s = _straight(track, 40.0)
@@ -130,8 +143,36 @@ def test_an_unread_body_covers_no_floor_until_it_is_read():
     assert track.covered_room_cm(t) == 0.0 and track.best_lane(t) == (0.0, 0.0)
     assert track.room_cm(t) > 0.0                 # 3.224's straight line needs no outline
     fail["on"] = False
-    safety._retrace_sample()
+    safety.geometry
     assert safety._retrace.outline_cm == (12.65, 11.55)
+
+
+def test_an_outline_read_late_covers_the_floor_under_the_body_now():
+    """3.311 (review): a body read late stamps the newest pose at once; the
+    floor driven before the read stays uncovered (recorded)."""
+    track = RetraceTrack(None)
+    t, s = _straight(track, 40.0)
+    track.set_body(nominal())
+    fresh = RetraceTrack(nominal())
+    fresh._stamp(*track._poses[-1])               # the outline at the newest pose, alone
+    assert set(track._cells) == set(fresh._cells) != set()
+
+
+def test_a_bad_footprint_is_refused_before_anything_is_kept():
+    """3.311 (review): `_set_body` checks the track's outline before it
+    touches the self box; a controller built with such a body keeps its
+    box and covers no floor."""
+    world = GridWorld(list(cs.LAYOUT), {}, x=2.0, y=1.5, theta=0.0)
+    robot = MockRobot(world, render=False)
+    safety = SafetyController(robot, 20.0, self_box_cm=cs.ROVER_BOX)
+
+    import dataclasses
+    from robot.body import Footprint
+    bad = dataclasses.replace(nominal(), footprint=Footprint(0.0, 0.2))   # Geometry takes it
+    before = (safety.self_box_cm, safety._bg, safety._retrace.outline_cm)
+    with pytest.raises(ValueError):
+        safety._set_body(bad)
+    assert (safety.self_box_cm, safety._bg, safety._retrace.outline_cm) == before
 
 
 def test_a_changed_outline_forgets_the_floor_and_a_bad_one_is_refused():

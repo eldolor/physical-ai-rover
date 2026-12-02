@@ -772,12 +772,19 @@ class SafetyController:
         # only ground known clear astern (robot/retrace.py). Kept only with
         # a self box: without one nothing about reverse changes. 3.311: its
         # outline is this controller's body's; a body not read yet hands it
-        # over on first use (`_set_body`), and until then no floor is covered.
+        # over on first use (`_set_body`, from any vet's `geometry`), and until
+        # then no floor is covered (never the Rover's guessed).
         self._retrace = None
         if self.self_box_cm is not None:
             from robot.retrace import RetraceTrack     # lazy: the brain's imports are pinned
+            track = RetraceTrack(None)
             bg = getattr(self, "_bg", None)
-            self._retrace = RetraceTrack(bg[0] if bg is not None else None)
+            if bg is not None:
+                try:
+                    track.set_body(bg[0])
+                except ValueError as e:           # a duck-typed body's bad footprint
+                    logger.warning("retrace: no covered floor for this body (%s)", e)
+            self._retrace = track
         self._sample_lock = threading.Lock()
         # 3.228.B (3.229 follow-up (d)): a body that vets every move again
         # behind this controller (the robot server over HTTP, `RemoteRobot`)
@@ -809,6 +816,13 @@ class SafetyController:
 
     def _set_body(self, body) -> None:
         geometry = Geometry(body)                 # raises before anything is kept
+        # 3.311: the retrace track's outline is checked here too, before
+        # anything is kept (review); handed over below.
+        retrace = getattr(self, "_retrace", None)
+        outline = None
+        if retrace is not None:
+            from robot.retrace import outline_of
+            outline = outline_of(body)
         box = getattr(self, "self_box_cm", None)
         if box is not None:
             try:
@@ -825,9 +839,8 @@ class SafetyController:
                 # read only while a box is set), so a thread already past its
                 # `is not None` check never meets a None (Thermos review).
                 self.self_box_cm = None
-        retrace = getattr(self, "_retrace", None)
         if retrace is not None:
-            retrace.set_body(body)                # 3.311: the covered floor's outline
+            retrace.set_outline(outline)          # 3.311: the covered floor's outline
         self._bg = (body, geometry)               # one write: no half-set pair (review)
 
     @property
@@ -1383,14 +1396,6 @@ class SafetyController:
                 heading = float(odo["heading_deg"])
         except Exception:
             travel = heading = None
-        if self._retrace.outline_cm is None:
-            # 3.311: a body not read at build is asked here too, so the
-            # covered floor starts with the first sample it can; a body that
-            # still cannot be read leaves the track without one (no floor).
-            try:
-                self.body
-            except Exception:  # noqa: BLE001 -- asked again on the next sample
-                pass
         drops = self._retrace.drops
         self._retrace.update(time.monotonic(), travel, heading)
         if self._retrace.drops != drops:
