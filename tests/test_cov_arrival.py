@@ -98,6 +98,8 @@ def test_a_hole_beside_the_returns_is_an_edge_and_never_arrives():
     assert _arrives(ranges)["state"] == ARRIVED            # the control: a face arrives
     holed = list(ranges)
     holed[181] = None                                       # a beam that hit nothing
+    scan = _Lidar(ranges=holed).get_scan()
+    assert math.inf in ArrivalCheck._window(scan, 0.0)      # ...and it is inside the window
     r = _arrives(holed)
     assert r["state"] == APPROACHING and "edge" in r["reason"]
 

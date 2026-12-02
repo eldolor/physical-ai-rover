@@ -223,20 +223,17 @@ def test_wheels_lost_after_the_last_pass_end_no_feedback(monkeypatch, fast_settl
     robot, safety = _rig()
     start = _start(robot)
     real = robot.get_wheel_state
-    # settle reads: entry, the pass check, the progress read; the closing check fails.
-    seq = iter([real(), real(), real()])
+    ran = {"verb": False}
 
-    def reads():
-        try:
-            return next(seq)
-        except StopIteration:
-            return {"usable": False}
+    def run_verb(plan):
+        ran["verb"] = True                    # the correction ran; the wheels drop out after it
+        return {"done": 0.0, "ended": "clamped", "reason": "x"}
 
-    monkeypatch.setattr(robot, "get_wheel_state", reads)
-    monkeypatch.setattr(safety, "run_verb", lambda plan: {
-        "done": 0.0, "ended": "clamped", "reason": "x"})
+    monkeypatch.setattr(robot, "get_wheel_state",
+                        lambda: {"usable": False} if ran["verb"] else real())
+    monkeypatch.setattr(safety, "run_verb", run_verb)
     out = safety._settle(_plan(), start, 0, {"done": 0.0, "ended": "complete", "reason": ""})
-    assert out["ended"] == "no_feedback" and "while settling" in out["reason"]
+    assert ran["verb"] and out["ended"] == "no_feedback" and "while settling" in out["reason"]
 
 
 # ---- helpers that must not crash a vet when the wheels cannot be read ----

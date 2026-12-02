@@ -79,8 +79,8 @@ def test_nav2s_wheels_with_no_feedback_are_answered_not_logged_as_a_refusal(monk
     r = _wheels(client, 1.0, 1.0, "ros")
     assert r["executed"] is False and r["reason"] == "no_feedback"
     assert "NoFeedbackBody" in r["detail"]
-    assert client.get("/health").json().get("last_refusal") in (None, {}) or \
-        client.get("/health").json()["last_refusal"]["reason"] != "no_feedback"
+    last = client.get("/health").json().get("last_refusal") or {}
+    assert last.get("reason") != "no_feedback"
 
 
 def test_a_person_with_no_feedback_is_refused_and_it_is_recorded(monkeypatch):

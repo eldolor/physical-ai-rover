@@ -42,9 +42,8 @@ def test_record_walk_on_a_brain_that_stores_nothing_is_a_400_and_no_mission(tmp_
     with TestClient(_app(tmp_path, robot, allow_recording=False)) as client:
         r = _start(client, record_walk="a-walk")
         assert r.status_code == 400 and "allow_recording" in r.text
-        assert client.get("/mission/status").json().get("running") in (False, None)
-    moved = [c for c in robot.calls if "drive" in str(c) or "wheel" in str(c) or "turn" in str(c)]
-    assert not moved, moved                       # no motor turned
+        assert client.get("/mission/status").json()["running"] is False
+    assert robot.calls == []                      # nothing was commanded
 
 
 def test_record_walk_over_an_existing_walk_is_a_400(tmp_path):                              # 906
@@ -54,7 +53,7 @@ def test_record_walk_over_an_existing_walk_is_a_400(tmp_path):                  
             "navigate": {"action": "FORWARD"}}).status_code == 200
         r = _start(client, record_walk="dup")
         assert r.status_code == 400 and "already exists" in r.text
-        assert client.get("/mission/status").json().get("running") in (False, None)
+        assert client.get("/mission/status").json()["running"] is False
 
 
 def test_a_pack_the_ladder_is_still_checking_refuses_the_start(tmp_path):                  # 1382
@@ -65,7 +64,7 @@ def test_a_pack_the_ladder_is_still_checking_refuses_the_start(tmp_path):       
         r = _start(client)
         assert r.status_code == 409
         assert r.json()["detail"].startswith("battery_low") and "again at rest" in r.json()["detail"]
-        assert client.get("/mission/status").json().get("running") in (False, None)
+        assert client.get("/mission/status").json()["running"] is False
 
 
 def test_the_same_start_goes_ahead_when_the_ladder_is_not_checking(tmp_path):
