@@ -290,6 +290,20 @@ def test_h1_a_wall_run_keeps_its_own_source(monkeypatch):
     assert agent._edge_press(agent._goal, grid.sim_time, "wall_runs")[2] == "floor_band"
 
 
+def test_h1b_an_identity_refusal_spends_the_hold(monkeypatch):
+    """Bug pass: a held place whose object was refused as not the target is
+    never offered again."""
+    _on(monkeypatch)
+    grid, nav, agent = _agent(end="abort")
+    _four(agent, grid)
+    from brain.explore import REFUSED
+    agent.sight_from = "perception"
+    agent._last_seen, agent._approach = PLACE, None
+    assert agent.retry.held_at(*PLACE)
+    agent._note_refusal({"_arrival": {"state": REFUSED}})
+    assert not agent.retry.held_at(*PLACE) and not _offered(agent, FAR, 1e6)
+
+
 # ---------- H2-H5: the sweeps' record ----------
 
 RECORD = Path(__file__).resolve().parent.parent / "evaluations" / "nav2-cancel-3260"

@@ -1467,6 +1467,7 @@ class ExploreAgent(MissionAgent):
             return
         while not self.retry.dropped(*place):
             self.retry.fail(place[0], place[1], self.clock(), known=self._known_at)
+        self.retry.spend_hold(*place)       # 3.260.H (bug pass): a held place is not retried
         self._event("identity_refused", target=[round(place[0], 2), round(place[1], 2)])
         # 3.192.B: not the target -- never looked at again, nor any place of a
         # look-again round already handed to the recall (a carried place stays).
