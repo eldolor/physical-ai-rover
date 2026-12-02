@@ -2890,6 +2890,20 @@ class ExploreAgent(MissionAgent):
         except Exception:  # noqa: BLE001 -- steering only
             logger.warning("held: a straight move could not be judged", exc_info=True)
 
+    def _held_way_open(self, action: str, speed=50) -> bool:
+        """Whether the way `action` goes is open past the bar at its speed
+        plus FORWARD_GAIN_CM now (`_verb_held`'s test). Asked before the move
+        too (bug pass): something that crossed ahead, stopped the move and
+        left reads open only after it, never before AND after."""
+        try:
+            cm, _ = (self.safety.forward_clearance() if action == "FORWARD"
+                     else self.safety.reverse_clearance())
+            v = verb_speed_m_s(speed)
+            bar = self.safety.required_clearance_cm(v, v <= CREEP_M_S)
+        except Exception:  # noqa: BLE001 -- unknown: not open
+            return False
+        return cm is None or cm >= max(bar, self.safety.min_distance_cm) + FORWARD_GAIN_CM
+
     def _held_at_target(self, pose: dict, sign: float) -> bool:
         """3.230.C (review): the place a hold would be marked is within
         APPROACH_STANDOFF_M of the target's live sighting or approach: a
@@ -3696,6 +3710,7 @@ class ExploreAgent(MissionAgent):
             asked = float(kwargs.get("speed", 50))
             if asked > self.stairs.verb_speed:
                 kwargs["speed"] = self.stairs.verb_speed
+        open_before = None                 # 3.230.C: set just before the move
         try:
             refused = self._onto_hazard(action, kwargs) if gate else None
         except (KeyError, TypeError, ValueError):  # a reading it cannot use: the safety layer still vets
@@ -3709,15 +3724,17 @@ class ExploreAgent(MissionAgent):
                 raise SafetyViolation(refused)
             straight = getattr(self, "felt", None) is not None and action in ("FORWARD", "REVERSE")
             before = self._odo_pose() if straight else None
+            judged = getattr(self, "held_on", False) and gate and action in ("FORWARD", "REVERSE")
+            open_before = self._held_way_open(action, kwargs.get("speed", 50)) if judged else None
             out = action, True, self.safety.check_and_execute(action, **kwargs)
             if straight:
                 self._verb_felt(action, before, self._odo_pose())
-            if getattr(self, "held_on", False) and gate and action in ("FORWARD", "REVERSE"):
+            if judged and open_before:
                 # 3.230.C (not a close-in's move, gate off: the target itself may hold it)
                 self._verb_held(action, result=out[2], speed=kwargs.get("speed", 50))
         except SafetyViolation as exc:
             out = action, False, str(exc)
-            if getattr(self, "held_on", False) and gate and action in ("FORWARD", "REVERSE"):
+            if open_before:
                 self._verb_held(action, refusal=str(exc), speed=kwargs.get("speed", 50))
         except Preempted as exc:
             if not is_own_goal_refusal(exc):

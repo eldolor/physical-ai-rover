@@ -201,7 +201,14 @@ counts `no_feedback`). A stretch whose setpoints were not all delivered is
 first period a run is found it logs one WARNING (`hold_line()`): verdict,
 driver, the setpoint and how long it was applied, delivered or not, the
 wheels' measured speed and travel against what was asked, and the clearance
-the way it went with its source. A goal sent or cancelled resets it.
+the way it went with its source (read once per hold on the event loop: a
+remote body's sensor fetch, once). A run is counted and logged once: a hold
+found again within `CONTINUE_GAP_S` of its last held sample is the same run,
+and a later undelivered sample only turns it `not_delivered`. Stale
+feedback in the live wheel loop ends the stretch (`no_feedback`) rather than
+being skipped over. `route_delivering()` also reads a rise in the body's
+`stale_zeroed` as not delivered, and asks at most every `ROUTE_LOOK_S`
+(0.25 s). A goal sent or cancelled resets it.
 `GET /world/goal` carries the live run as `held` while a goal is active
 ([control API](../control-api/ENGINEERING.md)); explore acts on it
 (`explore_held`, [policy engineering](../policy/ENGINEERING.md)). It vetoes
@@ -736,7 +743,7 @@ robot, so `/health` also carries:
 
 | Key / constant | Value | Unit | Read in | Why |
 |---|---|---|---|---|
-| `HOLD_S`, `HOLD_RATIO`, `HOLD_MAX_M`, `MIN_LINEAR_M_S`, `GAP_S`, `REPORT_GAP_S` | 1.0 s, 0.25, 0.015 m, 0.02 m/s, 0.5 s, 1.0 s | mixed | `robot/hold_run.py` | 3.230.C: the hold run (above). Metres and seconds, never ticks. `HOLD_MAX_M` over A2's 0-6 mm because the simulator's step lets a centimetre through after a pause; `GAP_S` over the 20 Hz loop's late tick because nav2's stand-in in the sweeps pauses its stream about 0.3 s between polls; `REPORT_GAP_S`: how long after its last held sample a run is still reported. A 0.6 s feedback freeze inside a 1 s window of level driving still shows 40 % of the travel (C4 (iii): 10,000 s, 0 holds) |
+| `HOLD_S`, `HOLD_RATIO`, `HOLD_MAX_M`, `MIN_LINEAR_M_S`, `GAP_S`, `REPORT_GAP_S`, `CONTINUE_GAP_S` | 1.0 s, 0.25, 0.015 m, 0.02 m/s, 0.5 s, 1.0 s, 1.5 s | mixed | `robot/hold_run.py` | 3.230.C: the hold run (above). Metres and seconds, never ticks. `HOLD_MAX_M` over A2's 0-6 mm because the simulator's step lets a centimetre through after a pause; `GAP_S` over the 20 Hz loop's late tick because nav2's stand-in in the sweeps pauses its stream about 0.3 s between polls; `REPORT_GAP_S`: how long after its last held sample a run is still reported. A 0.6 s feedback freeze inside a 1 s window of level driving still shows 40 % of the travel (C4 (iii): 10,000 s, 0 holds) |
 | `safety.min_distance_cm` | 20 (accepted [5, 100]; `config/schema.py` refuses the start outside it, 3.269) | cm | `robot/server.py` | The stopping floor. 20 on both server and brain since S5: 3.3 sigma clear of one cell under sensor noise; 30 vetoed ~45% of legal moves |
 | `brain.min_distance_cm` | see mission | cm | `control/brain_config.py` -> `brain/agent.py` | The brain's early out. Value and code default: [mission engineering](../mission/ENGINEERING.md), the canonical home |
 | `safety.watchdog_timeout_s` | 1.0 (accepted (0, 5]; refused at start outside it, 3.269) | s | `robot/server.py` | Watchdog and authority lapse |

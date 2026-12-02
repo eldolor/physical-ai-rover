@@ -532,3 +532,39 @@ def test_a_climb_queued_at_one_place_is_not_pushed_from_another(monkeypatch):
     assert not climb["executed"] and not climb["crossed"]
     felt = [e for e in agent.events if e["event"] == "felt"]
     assert felt and felt[0]["during"] == "climb"
+
+
+# ---------------- bug pass fixes ----------------
+
+def test_a_hold_that_flickers_is_one_run():
+    run = HoldRun()
+    found, t, _ = _feed(run, 0.03, 1.5)
+    run.sample(t, 0.03, _wheels(0.009))                     # a blip: un-held for a while
+    found2, _, _ = _feed(run, 0.03, 1.5, t0=t + DT, pos0=0.009)
+    assert len(found) == 1 and not found2 and run.holds == 1
+    run.reset()                                             # a new goal: a new run
+    found3, _, _ = _feed(run, 0.03, 1.5, t0=10.0)
+    assert len(found3) == 1 and run.holds == 2
+
+
+def test_an_own_move_shut_before_it_ran_is_never_judged(monkeypatch):
+    """Something that crossed ahead, stopped the move and left: open after,
+    shut before -- not a hold."""
+    monkeypatch.setenv("SIM_FLOOR_BAND", "0")
+    grid, robot, agent = _at_the_lip(0.25)
+    reads = iter([(5.0, "depth_grid")] + [(None, "scan")] * 10)
+    monkeypatch.setattr(agent.safety, "forward_clearance", lambda grid=None: next(reads))
+    monkeypatch.setattr(agent.safety, "check_and_execute", lambda a, **kw: (_ for _ in ()).throw(
+        __import__("robot.motion", fromlist=["SafetyViolation"]).SafetyViolation(
+            "Blocked FORWARD: stopped after 0.2cm through ROS -- the wheels did not carry it out")))
+    agent._verb("FORWARD", speed=5)
+    assert agent.held_events == 0 and not agent._pending
+
+
+@pytest.mark.timing
+def test_a_person_pushing_the_lip_is_not_the_goals_hold(held_rig):
+    client, grid = held_rig
+    assert client.post("/world/goal", json={"x_m": 3.0, "y_m": 1.0}).json()["accepted"]
+    _push(client, 0.1, 3.5, driver="twin-dpad")
+    assert "held" not in client.get("/world/goal").json()
+    assert client.get("/health").json()["wheel_hold"]["holds"] == 1     # seen, not reported

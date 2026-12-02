@@ -3210,7 +3210,10 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
             reply = {**reply, "vetoed": vetoed}
         # 3.230.C: likewise while the wheels are driven and held.
         held = wheel_hold.snapshot(time.monotonic())
-        if held is not None and isinstance(goal, dict) and goal.get("state") == "active":
+        # Only nav2's own wheel posts (bug pass): a person's D-pad or the tilt
+        # guard's back-off pushing a lip is not the goal's hold.
+        if (held is not None and held.get("driver") == DRIVER_ROS
+                and isinstance(goal, dict) and goal.get("state") == "active"):
             reply = {**reply, "held": held}
         return reply
 

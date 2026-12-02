@@ -55,6 +55,10 @@ HOLD_MAX_M = 0.015
 GAP_S = 0.50
 # A hold is reported while its last held sample is at most this old.
 REPORT_GAP_S = 1.0
+# A hold found again within this of its run's last held sample is that run
+# (counted and logged once): longer than HOLD_S, since a blip of travel keeps
+# the window un-held for one whole window.
+CONTINUE_GAP_S = 1.5
 # The verdicts.
 TRACTION = "traction"
 NOT_DELIVERED = "not_delivered"
@@ -116,8 +120,10 @@ class HoldRun:
         self.last: Optional[dict] = None    # the last verdict, as logged
 
     def _clear(self) -> None:
+        # The stretch's samples only: a run whose last held sample is within
+        # CONTINUE_GAP_S goes on if the hold comes back (a flicker, a pause
+        # between pushes at one lip is one hold, counted and logged once).
         self._samples.clear()
-        self._run = None
 
     def idle(self) -> None:
         """No translation commanded (a zero, a pure turn, a refusal): the
@@ -127,7 +133,9 @@ class HoldRun:
 
     def reset(self) -> None:
         """A goal sent or cancelled: what came before was not its own."""
-        self.idle()
+        with self._lock:
+            self._samples.clear()
+            self._run = None
 
     def sample(self, t: float, applied_m_s: float, wheels: Optional[dict],
                delivered: Optional[bool] = True, driver: Optional[str] = None,
@@ -163,7 +171,6 @@ class HoldRun:
             first = self._samples[0]
             span = t - first[0]
             if span < self.hold_s - 1e-9:
-                self._run = None
                 return None
             asked = 0.0
             for (ta, _pa, va, _da), (tb, _pb, _vb, _db) in zip(self._samples, list(self._samples)[1:]):
@@ -172,12 +179,11 @@ class HoldRun:
             progress = moved if asked > 0 else -moved       # along the setpoint
             held = progress < HOLD_RATIO * abs(asked) and abs(moved) < HOLD_MAX_M
             if not held:
-                self._run = None
                 return None
             delivered_all = all(s[3] for s in self._samples)
             verdict = TRACTION if delivered_all else NOT_DELIVERED
-            if self._run is not None:
-                # One stretch, one run, counted and logged once (review): a
+            if self._run is not None and t - self._run["last"] <= CONTINUE_GAP_S:
+                # One hold, one run, counted and logged once (reviews): a
                 # later undelivered sample only marks it not delivered.
                 self._run["last"] = t
                 self._run["for_s"] = round(t - self._run["start"], 2)
@@ -214,7 +220,7 @@ class HoldRun:
             return {"verdict": run["verdict"], "for_s": run["for_s"],
                     "age_s": round(max(0.0, now - run["last"]), 2),
                     "setpoint_m_s": run["setpoint_m_s"], "wheel_m": run["wheel_m"],
-                    "delivered": run["delivered"],
+                    "delivered": run["delivered"], "driver": run["driver"],
                     "clearance_cm": run["clearance_cm"], "clearance_source": run["clearance_source"]}
 
     def status(self) -> dict:
