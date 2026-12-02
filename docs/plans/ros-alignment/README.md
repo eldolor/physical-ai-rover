@@ -299,4 +299,5 @@ numbered 3.18 here. New sections: `python tools/plan_section.py new`
 | [3.308](3.308-vlm-frame-size.md) | The local VLM on the Rover's frames: latency at 480 image tokens, frame size, pace and crops |
 | [3.310](3.310-y20b-version.md) | Y20 part B: VERSION in /health and a versioned twin prefix |
 | [3.295](3.295-y16-policy-registry.md) | Y16: mission policy registry |
+| [3.289](3.289-y20a-lockfiles.md) | Y20 part A: lockfiles with hashes, base images by digest |
 <!-- /sections -->
