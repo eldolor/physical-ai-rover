@@ -1407,7 +1407,8 @@ class ExploreAgent(MissionAgent):
             return
         self._nav_hazard_rev = self.hazards.rev
         self._nav_told_at = now
-        spots = [{"x_m": round(x, 3), "y_m": round(y, 3), "r_m": hazards_mod.KEEPOUT_R_M,
+        r_m = hazards_mod.keepout_r_m(self.zone_grow_m, self.hazards.half_m)     # 3.312: the body's
+        spots = [{"x_m": round(x, 3), "y_m": round(y, 3), "r_m": r_m,
                   "ttl_s": min(max(round(left, 1), 0.1), hazards_mod.NAV_MAX_TTL_S)}
                  for x, y, left in live]
         try:

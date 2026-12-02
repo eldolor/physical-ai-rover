@@ -54,11 +54,6 @@ CONFIRM_S = 3.0
 # by more than this: 5 cm, plus 5 % of the range (stereo depth's error grows
 # with range; the review's grazing wall read a point 15 cm from any beam).
 EXPLAIN_BASE_M, EXPLAIN_PER_M = 0.05, 0.05
-# 3.239: a hazard as a keepout disc for nav2 (the bridge's /nav/keepout): its
-# zone's half-size plus the chassis' half-width (explore's `zone_grow_m`, 0.12 m),
-# as the sim's planner stand-in grows a zone, so a planned centre line keeps
-# the chassis off the thing.
-KEEPOUT_R_M = 0.27
 NAV_RESEND_S = 30.0        # the live set is posted again this often, changed or not
 # 3.244 (review): the robot server refuses a whole post holding a spot that
 # lives longer than this (robot/wedge_watch.py HAZARD_MAX_TTL_S; the two are
@@ -87,6 +82,17 @@ DROP_BASE_M = 0.15
 DROP_PENDING_S = 10.0
 DROP_TTL_S = 3600.0
 DROP_PENDING_CAP = 512
+
+
+def keepout_r_m(grow_m: float, half_m: float = HALF_M) -> float:
+    """3.239: a hazard as a keepout disc for nav2 (the bridge's /nav/keepout):
+    its zone's half-size plus the chassis' half-width (`grow_m`: explore's
+    `zone_grow_m`, from the body description), as the sim's planner stand-in
+    grows a zone, so a planned centre line keeps the chassis off the thing.
+    3.312: derived (0.15 + 0.12 = 0.27 m on the Rover, the constant it
+    replaces); rounded to a micrometre so a sum's binary noise never reaches
+    the wire."""
+    return round(half_m + grow_m, 6)
 
 
 def _point(pose: dict, bearing_deg: float, r_m: float, ahead_m: float = 0.0) -> tuple:
