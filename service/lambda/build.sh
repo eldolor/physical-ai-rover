@@ -40,8 +40,9 @@ STAMP="$(date -u +%Y%m%d-%H%M%S)"
 
 rm -rf "$BUILD"; mkdir -p "$BUILD/vision" "$BUILD/walks"
 
-deps() {  # deps <target-dir> <requirements-file>
+deps() {  # deps <target-dir> <lockfile>  (hash-checked; Y20, 3.289)
   pip install \
+    --require-hashes \
     --platform manylinux2014_aarch64 \
     --implementation cp \
     --python-version 3.12 \
@@ -56,8 +57,8 @@ echo "==> vision"
 # duplicated: a hand-written copy of this list missed pillow-heif and the
 # first deploy died at import. uvicorn comes along unused, which is a few MB
 # of a 250MB budget and cheaper than a list that can drift.
-deps "$BUILD/vision" "$ROOT/service/vision_analyze/requirements.txt"
-deps "$BUILD/vision" "$ROOT/service/lambda/requirements-vision.txt"
+# One lock covers both files (service/lambda/requirements-vision.lock).
+deps "$BUILD/vision" "$ROOT/service/lambda/requirements-vision.lock"
 # FLAT, at the zip root -- app.py does `from vision_core import ...`, which
 # is the layout its Dockerfile creates with one WORKDIR. Nesting these under
 # service/vision_analyze/ makes that import fail at cold start. (Written
@@ -71,7 +72,7 @@ cp "$ROOT/config/models.json"                      "$BUILD/vision/"
 cp "$ROOT/service/lambda/vision_handler.py"        "$BUILD/vision/"
 
 echo "==> walks"
-deps "$BUILD/walks" "$ROOT/service/lambda/requirements-walks.txt"
+deps "$BUILD/walks" "$ROOT/service/lambda/requirements-walks.lock"
 mkdir -p "$BUILD/walks/control" "$BUILD/walks/config"
 cp "$ROOT/control/"*.py                            "$BUILD/walks/control/"
 # The Lab console's page and files, for the FastAPI routes that serve them
