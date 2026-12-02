@@ -2,7 +2,7 @@
 kind: engineering
 domain: control-api
 status: current
-verified: 2026-11-22
+verified: 2026-12-02
 parent: docs/control-api/ARCHITECTURE.md
 ---
 
@@ -76,7 +76,7 @@ Actions: `FORWARD`, `REVERSE`, `LEFT`, `RIGHT`, `STOP`, `LOOK_LEFT`,
 | `/body` | 3.277 (Y7): the body's description, `robot.body.BodyDescription.to_dict()`: `name`, `footprint` (`length_m`, `width_m`, `polygon_m`), `rotation_centre_m`, `drive` (`kind`, `max_v_m_s`, `diff`), `sensors[]` (`kind`, `name`, `mount`), `actuators[]` (the gimbal's `pan_deg`, `tilt_deg`), `verbs` (`supported`, `step_m`), `cone_width_cm`, `calibration` (`unit`, `lidar_yaw_deg`, `track_scrub`, `lidar_self_box_cm`, `sources`). Built once at the server's start; read by `RemoteRobot.describe()` |
 | `/odometry` | `{"usable", "distance_m", "heading_deg"}` |
 | `/wheels` | the wheel state (read by `picar_sim_hardware`) |
-| `/battery` | `{"usable", "v", "at_rest", "level", "ladder"}` -- the motor board's pack voltage (3.70 E4; read by the brain against `battery_floor_v`); `usable: false`, `v: null` on a body with no board. 3.225: `at_rest` is whether no wheel turned for `BATTERY_REST_S` (0.5 s) before the reading was polled, the ladder's own test, carried inside the reading it describes (null before any poll); the brain's trip-home budget measures drain only between readings at rest. 3.137: `level` is the battery ladder's (`ok`, `low`, `reserve`, `poweroff`) and `ladder` its detail (levels, the check in progress, `poweroff_in_s` under Reserve, the power-off's steps); the same block is `/health`'s `battery`. Moving routes refuse `battery_reserve` (autonomy), `battery_poweroff` (everyone) and `battery_check` (autonomy, a moment) -- [safety engineering](../safety/ENGINEERING.md). ALB patterns in the kept `twin.yaml`/`teleop-robot.yaml` |
+| `/battery` | `{"usable", "v", "at_rest", "level", "ladder"}` -- the motor board's pack voltage (3.70 E4; read by the brain against `battery_floor_v`); `usable: false`, `v: null` on a body with no board. 3.225: `at_rest` is whether no wheel turned for `BATTERY_REST_S` (0.5 s) before the reading was polled, the ladder's own test, carried inside the reading it describes (null before any poll); the brain's trip-home budget measures drain only between readings at rest. 3.137: `level` is the battery ladder's (`ok`, `low`, `reserve`, `poweroff`) and `ladder` its detail (levels, the check in progress, `poweroff_in_s` under Reserve, `samples`, `reserve_speed`, the power-off's steps, `request`); the same block is `/health`'s `battery`. Moving routes refuse `battery_reserve` (autonomy), `battery_poweroff` (everyone) and `battery_check` (autonomy, a moment) -- [safety engineering](../safety/ENGINEERING.md). ALB patterns in the kept `twin.yaml`/`teleop-robot.yaml` |
 | `/scan?max_range_m=` | the scan plus `stamp_unix`: the time the request was handled, read before the scan is taken, not the capture time (3.42 / 3.76 A4: fixing it is open) |
 
 ### World (all secret)
