@@ -195,6 +195,11 @@ def _run(args):
     s39 = nf._load("sweep3239", "evaluations/hazard-kit-3239/sweep.py")
     s37 = s39.s37
     arm, rule, house, x, y, heading, job = args
+    # 3.260.H: the wall retry, by the environment (`wall_retry_sweep.py`):
+    # unset, the module's default (None, off).
+    import brain.explore as explore_mod
+    wr = os.environ.get("WALL_RETRY_FROM_M")
+    explore_mod.WALL_RETRY_FROM_M = float(wr) if wr else None
     world = s37.house_world(house, s39.SCATTER)
     world.x, world.y = x, y
     world.theta = math.radians(heading - 90)
@@ -237,7 +242,15 @@ def _run(args):
             "ticks": ticks, "capped": ticks >= s37.TICK_CAP,
             "veto_stalls": len(stalls),
             "veto_stall_sources": sorted({str(e.get("source")) for e in stalls}),
-            "goals": goal_rows(), "wall_s": round(time.time() - t0, 1)}
+            "goals": goal_rows(), "wall_s": round(time.time() - t0, 1),
+            "wall_retry_from_m": explore_mod.WALL_RETRY_FROM_M,
+            "events_cut": len(agent.events) >= explore_mod.MAX_EVENTS,
+            "wall_h": _drop_sweep().wall_h_stats(agent.events)}
+
+
+def _drop_sweep():
+    import tests.drop_sweep as ds
+    return ds
 
 
 def _load(name, rel):
