@@ -161,13 +161,12 @@ def require_secret(x_app_secret: str = Header(default="")):
         raise HTTPException(status_code=401, detail="Missing or invalid x-app-secret header.")
 
 
-_LOOPBACK_NAMES = {"localhost", "127.0.0.1", "::1"}
-
-
 def _bind_host(argv, environ) -> str:
     """The host uvicorn was told to bind: `--host H` / `--host=H` on its
     command line, else UVICORN_HOST, else its default. The app cannot see
-    its own socket, so the command line is what there is."""
+    its own socket, so the command line is what there is. Best effort: a
+    programmatic `uvicorn.run(host=...)`, `--uds`/`--fd` or gunicorn is
+    not seen and reads as loopback."""
     for i, arg in enumerate(argv):
         if arg == "--host" and i + 1 < len(argv):
             return argv[i + 1].strip()
@@ -177,8 +176,14 @@ def _bind_host(argv, environ) -> str:
 
 
 def _is_loopback(host: str) -> bool:
+    import ipaddress
     host = host.strip("[]").lower()
-    return host in _LOOPBACK_NAMES or host.startswith("127.")
+    if host == "localhost":
+        return True
+    try:
+        return ipaddress.ip_address(host).is_loopback
+    except ValueError:             # a hostname (`127.example.com`) may resolve anywhere
+        return False
 
 
 def refuse_open_lan(argv=None, environ=None) -> None:
