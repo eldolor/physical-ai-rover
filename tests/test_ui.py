@@ -4169,8 +4169,41 @@ def test_a_refused_swap_reads_as_a_sentence(browser, twin_server):
     page.wait_for_function("() => !document.getElementById('btn-random-house').disabled", timeout=5000)
     page.click("#btn-random-house")
     sync_api.expect(page.locator(".toast").last).to_contain_text(
-        "House not changed: brain is driving; try again once it stops")
+        "House not changed: The robot is moving. Try again once it stops.")
     assert "{" not in page.locator(".toast").last.text_content()
+    page.close()
+
+
+HOUSE_REFUSALS = [
+    ("not_sim", "only the plain in-process simulator can change house", "simulator"),
+    ("driving", "brain is driving; try again once it stops", "moving"),
+    ("mission", "the brain drove 2 s ago -- a mission may be running", "mission"),
+    ("no_other_house", "there is no other house to change to", "other house"),
+    ("something_new", "a sentence from a newer server", "a sentence from a newer server"),
+]
+
+
+@pytest.mark.parametrize("reason,sentence,words", HOUSE_REFUSALS)
+def test_every_house_refusal_reads_as_words(browser, twin_server, reason, sentence, words):
+    """3.292 A: each 409's detail is {reason, detail}; the toast is words,
+    never `[object Object]` or JSON, and a known reason has its own.
+    (`no_other_house` is 3.279's reason, a nested detail on purpose; the last
+    row is any reason a newer server adds.)"""
+    page, errors = _connect_for_map(browser, twin_server)
+    page.route("**/sim/house/random", lambda route: route.fulfill(
+        status=409, content_type="application/json",
+        body=_json({"detail": {"reason": reason, "detail": {"detail": sentence}
+                               if reason == "no_other_house" else sentence}})))
+    page.wait_for_function("() => !document.getElementById('btn-random-house').disabled", timeout=5000)
+    page.click("#btn-random-house")
+    toast = page.locator(".toast").last
+    sync_api.expect(toast).to_contain_text(words)
+    text = toast.text_content()
+    assert "[object" not in text and "{" not in text, text
+    if reason == "no_other_house":
+        page.screenshot(path=os.path.join(os.environ.get("UI_SHOTS", "/tmp"), "house-no-other-390.png"))
+    if reason == "driving":
+        page.screenshot(path=os.path.join(os.environ.get("UI_SHOTS", "/tmp"), "house-driving-390.png"))
     page.close()
 
 
