@@ -105,7 +105,10 @@ def install_planner(agent, planner: Planner, cost_ms: list = None,
     docstring). `cost_ms` collects the wall time the planner adds to each
     choice it sees (pool snapshot + `choose`); `counts["fallback"]` counts
     choices where the planner's candidate was not in explore's own pool at the
-    send (then the configured policy or the rule's first is sent, unlabelled)."""
+    send (then the configured policy or the rule's first is sent, unlabelled),
+    `counts["sent"]` the sends the planner's goal decided. (The planner's own
+    `applied` counts choices its goal named, some of which explore then spent
+    on an earlier exit -- a small-room goal, an ask: Thermos, 2026-12-02.)"""
     orig_frontiers = agent._frontiers
     orig_next = agent._next_frontier
     orig_learned = agent._learned_goal
@@ -115,6 +118,7 @@ def install_planner(agent, planner: Planner, cost_ms: list = None,
     state = {"choice": 0, "place": None, "raw": None}
     if counts is not None:
         counts.setdefault("fallback", 0)
+        counts.setdefault("sent", 0)             # sends the planner's goal decided
 
     def get_map(*a, **kw):
         m = orig_get_map(*a, **kw)
@@ -173,6 +177,8 @@ def install_planner(agent, planner: Planner, cost_ms: list = None,
             kind, c, rank = pool[0]              # the rule's own first, in pool order
             return self._send_pooled(kind, c, rank, now, len(pool), skipped)
         kind, c, rank = pool[i]
+        if counts is not None:
+            counts["sent"] += 1
         return self._send_pooled(kind, c, rank, now, len(pool), skipped, planner=True)
 
     world.get_map = get_map
@@ -232,7 +238,8 @@ def run(house: str, target: str, arm: str, payloads: list = None) -> dict:
             planner.close()
     row["off_floor_ticks"] = off_floor
     if planner is not None:
-        row["planner"] = dict(planner.stats.as_dict(), fallback=counts.get("fallback", 0))
+        row["planner"] = dict(planner.stats.as_dict(), fallback=counts.get("fallback", 0),
+                              sent=counts.get("sent", 0))
         xs = sorted(cost)
         row["cost_ms"] = ({"n": len(xs), "p90": round(xs[min(len(xs) - 1, int(0.9 * len(xs)))], 2),
                            "max": round(xs[-1], 2)} if xs else None)
@@ -286,6 +293,7 @@ def summary(rows: dict) -> dict:
             a["failed_calls"] = sum(sum(q["planner"]["failures"].values()) for q in rs)
             a["disabled"] = dict(Counter(q["planner"]["disabled"] for q in rs))
             a["fallback"] = sum(q["planner"].get("fallback", 0) for q in rs)
+            a["sent"] = sum(q["planner"].get("sent", 0) for q in rs)
             a["goals_set"] = sum(q["planner"]["goals"] for q in rs)
             a["applied"] = sum(q["planner"]["applied"] for q in rs)
             a["ended"] = {k: sum(q["planner"]["ended"][k] for q in rs)
