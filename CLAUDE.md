@@ -433,7 +433,7 @@ project coherent. Their full narrative is in the archive copy.
   build context, and it calls Bedrock's Converse API where `brain/vision.py`
   calls Anthropic directly. Mirror prompt or room-logic changes by hand.
   Its tests live in `service/vision_analyze/tests/`, not `tests/`, because
-  the two `tests` packages would collide.
+  the two `tests` packages would collide. Except `config/models.json` (Y17, 3.284): `build.sh` copies it in; `docker build` needs `--build-context config=config`.
 - **Model strings differ between the simulator and the cloud on purpose.**
   * Never guess a Bedrock model id. Confirm it with a real `converse`
     call carrying a real frame.
