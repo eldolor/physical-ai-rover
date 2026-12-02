@@ -31,7 +31,7 @@ from brain.goal_policy import NetGoalPolicy, features         # noqa: E402
 from world.interface import CELL_FREE                         # noqa: E402
 
 POSES, SEED = 20, 3655
-LEAVE = leave_clearance_m(20)      # config/robot.yaml safety.min_distance_cm
+LEAVE = leave_clearance_m(20, __import__("tests.rover_geometry", fromlist=["BODY"]).BODY.footprint.length_m)      # config/robot.yaml safety.min_distance_cm
 
 
 def p90(xs):
