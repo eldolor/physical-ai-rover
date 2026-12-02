@@ -522,6 +522,7 @@ working days for one session.
   change how the board is updated, which is the user's call (3b), so they are a separate,
   approved phase.
 * **Size:** 2 days.
+* **Status:** Part A done 2026-12-02 as section 3.289 (lockfiles with hashes, base images by digest; acceptance a met with the exceptions recorded there). **Part B open**, behind Y8: the `VERSION` file in `/health` (acceptance b) and the versioned twin prefix.
 
 #### Y21: A new-body guide and template (after Y11)
 
