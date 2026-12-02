@@ -1,0 +1,1144 @@
+2026-12-02T14:12:52.579513641Z [INFO] [launch]: All log files can be found below /root/.ros/log/2026-12-02-14-12-52-578395-anshu-Legion-T5-28IMB05-1
+2026-12-02T14:12:52.579564844Z [INFO] [launch]: Default logging verbosity is set to INFO
+2026-12-02T14:12:52.747491871Z [INFO] [robot_state_publisher-1]: process started with pid [32]
+2026-12-02T14:12:52.747509488Z [INFO] [ros2_control_node-2]: process started with pid [34]
+2026-12-02T14:12:52.747512683Z [INFO] [spawner-3]: process started with pid [36]
+2026-12-02T14:12:52.747514869Z [INFO] [spawner-4]: process started with pid [38]
+2026-12-02T14:12:52.747516960Z [INFO] [twist_mux-5]: process started with pid [40]
+2026-12-02T14:12:52.747519187Z [INFO] [bridge-6]: process started with pid [42]
+2026-12-02T14:12:52.747521239Z [INFO] [controller_server-7]: process started with pid [44]
+2026-12-02T14:12:52.747523342Z [INFO] [planner_server-8]: process started with pid [46]
+2026-12-02T14:12:52.747525448Z [INFO] [behavior_server-9]: process started with pid [48]
+2026-12-02T14:12:52.747527520Z [INFO] [bt_navigator-10]: process started with pid [50]
+2026-12-02T14:12:52.747529596Z [INFO] [lifecycle_manager-11]: process started with pid [52]
+2026-12-02T14:12:52.747531628Z [INFO] [collision_monitor-12]: process started with pid [54]
+2026-12-02T14:12:52.747533717Z [INFO] [lifecycle_manager-13]: process started with pid [56]
+2026-12-02T14:12:52.773450138Z [twist_mux-5] [INFO] [1796220772.772326932] [twist_mux]: Topic handler 'topics.brain' subscribed to topic 'cmd_vel/brain': timeout = 0.250000s , priority = 50.
+2026-12-02T14:12:52.775202578Z [twist_mux-5] [INFO] [1796220772.774322290] [twist_mux]: Topic handler 'topics.nav' subscribed to topic 'cmd_vel/nav': timeout = 0.250000s , priority = 50.
+2026-12-02T14:12:52.775367353Z [twist_mux-5] [INFO] [1796220772.774477782] [twist_mux]: Topic handler 'topics.teleop' subscribed to topic 'cmd_vel/teleop': timeout = 0.250000s , priority = 100.
+2026-12-02T14:12:52.778793280Z [lifecycle_manager-11] [INFO] [1796220772.778074493] [lifecycle_manager_navigation]: Creating
+2026-12-02T14:12:52.781841123Z [bt_navigator-10] [INFO] [1796220772.780428150] [bt_navigator]: 
+2026-12-02T14:12:52.781856727Z [bt_navigator-10] 	bt_navigator lifecycle node launched. 
+2026-12-02T14:12:52.781859824Z [bt_navigator-10] 	Waiting on external lifecycle transitions to activate
+2026-12-02T14:12:52.781861965Z [bt_navigator-10] 	See https://design.ros2.org/articles/node_lifecycle.html for more information.
+2026-12-02T14:12:52.781864210Z [bt_navigator-10] [INFO] [1796220772.780839224] [bt_navigator]: Creating
+2026-12-02T14:12:52.785507126Z [planner_server-8] [INFO] [1796220772.785080432] [planner_server]: 
+2026-12-02T14:12:52.785633403Z [planner_server-8] 	planner_server lifecycle node launched. 
+2026-12-02T14:12:52.785730343Z [planner_server-8] 	Waiting on external lifecycle transitions to activate
+2026-12-02T14:12:52.785837559Z [planner_server-8] 	See https://design.ros2.org/articles/node_lifecycle.html for more information.
+2026-12-02T14:12:52.786283684Z [controller_server-7] [INFO] [1796220772.785385013] [controller_server]: 
+2026-12-02T14:12:52.786360407Z [controller_server-7] 	controller_server lifecycle node launched. 
+2026-12-02T14:12:52.786462075Z [controller_server-7] 	Waiting on external lifecycle transitions to activate
+2026-12-02T14:12:52.786563344Z [controller_server-7] 	See https://design.ros2.org/articles/node_lifecycle.html for more information.
+2026-12-02T14:12:52.787131523Z [lifecycle_manager-11] [INFO] [1796220772.786556701] [lifecycle_manager_navigation]: [34m[1mCreating and initializing lifecycle service clients[0m[0m
+2026-12-02T14:12:52.790779259Z [lifecycle_manager-13] [INFO] [1796220772.789221834] [lifecycle_manager_collision]: Creating
+2026-12-02T14:12:52.791160585Z [collision_monitor-12] [INFO] [1796220772.789345333] [collision_monitor]: 
+2026-12-02T14:12:52.791490180Z [collision_monitor-12] 	collision_monitor lifecycle node launched. 
+2026-12-02T14:12:52.791793801Z [collision_monitor-12] 	Waiting on external lifecycle transitions to activate
+2026-12-02T14:12:52.791804226Z [collision_monitor-12] 	See https://design.ros2.org/articles/node_lifecycle.html for more information.
+2026-12-02T14:12:52.792118391Z [lifecycle_manager-13] [INFO] [1796220772.791056088] [lifecycle_manager_collision]: [34m[1mCreating and initializing lifecycle service clients[0m[0m
+2026-12-02T14:12:52.792600611Z [behavior_server-9] [INFO] [1796220772.792170217] [behavior_server]: 
+2026-12-02T14:12:52.792708478Z [behavior_server-9] 	behavior_server lifecycle node launched. 
+2026-12-02T14:12:52.792829825Z [behavior_server-9] 	Waiting on external lifecycle transitions to activate
+2026-12-02T14:12:52.792930199Z [behavior_server-9] 	See https://design.ros2.org/articles/node_lifecycle.html for more information.
+2026-12-02T14:12:52.793298950Z [planner_server-8] [INFO] [1796220772.792365184] [planner_server]: Creating
+2026-12-02T14:12:52.796693278Z [controller_server-7] [INFO] [1796220772.796145813] [controller_server]: Creating controller server
+2026-12-02T14:12:52.801444484Z [robot_state_publisher-1] [INFO] [1796220772.799535828] [robot_state_publisher]: got segment base_footprint
+2026-12-02T14:12:52.801460904Z [robot_state_publisher-1] [INFO] [1796220772.799623317] [robot_state_publisher]: got segment base_link
+2026-12-02T14:12:52.801464183Z [robot_state_publisher-1] [INFO] [1796220772.799640798] [robot_state_publisher]: got segment camera_link
+2026-12-02T14:12:52.801466629Z [robot_state_publisher-1] [INFO] [1796220772.799651326] [robot_state_publisher]: got segment camera_optical_frame
+2026-12-02T14:12:52.801468817Z [robot_state_publisher-1] [INFO] [1796220772.799661563] [robot_state_publisher]: got segment front_bumper
+2026-12-02T14:12:52.801470826Z [robot_state_publisher-1] [INFO] [1796220772.799670954] [robot_state_publisher]: got segment laser
+2026-12-02T14:12:52.801473065Z [robot_state_publisher-1] [INFO] [1796220772.799680632] [robot_state_publisher]: got segment left_wheel
+2026-12-02T14:12:52.801475544Z [robot_state_publisher-1] [INFO] [1796220772.799690282] [robot_state_publisher]: got segment pan_link
+2026-12-02T14:12:52.801487037Z [robot_state_publisher-1] [INFO] [1796220772.799700105] [robot_state_publisher]: got segment rear_bumper
+2026-12-02T14:12:52.801490096Z [robot_state_publisher-1] [INFO] [1796220772.799709644] [robot_state_publisher]: got segment right_wheel
+2026-12-02T14:12:52.804470627Z [controller_server-7] [INFO] [1796220772.804022494] [local_costmap.local_costmap]: 
+2026-12-02T14:12:52.804827148Z [controller_server-7] 	local_costmap lifecycle node launched. 
+2026-12-02T14:12:52.805093444Z [controller_server-7] 	Waiting on external lifecycle transitions to activate
+2026-12-02T14:12:52.805289844Z [controller_server-7] 	See https://design.ros2.org/articles/node_lifecycle.html for more information.
+2026-12-02T14:12:52.806057577Z [planner_server-8] [INFO] [1796220772.805309035] [global_costmap.global_costmap]: 
+2026-12-02T14:12:52.806068377Z [planner_server-8] 	global_costmap lifecycle node launched. 
+2026-12-02T14:12:52.806294326Z [planner_server-8] 	Waiting on external lifecycle transitions to activate
+2026-12-02T14:12:52.806454317Z [planner_server-8] 	See https://design.ros2.org/articles/node_lifecycle.html for more information.
+2026-12-02T14:12:52.806957757Z [controller_server-7] [INFO] [1796220772.806674780] [local_costmap.local_costmap]: Creating Costmap
+2026-12-02T14:12:52.809763014Z [planner_server-8] [INFO] [1796220772.807697916] [global_costmap.global_costmap]: Creating Costmap
+2026-12-02T14:12:52.810078067Z [lifecycle_manager-13] [INFO] [1796220772.809665359] [lifecycle_manager_collision]: [34m[1mStarting managed nodes bringup...[0m[0m
+2026-12-02T14:12:52.810176390Z [lifecycle_manager-13] [INFO] [1796220772.809700614] [lifecycle_manager_collision]: [34m[1mConfiguring collision_monitor[0m[0m
+2026-12-02T14:12:52.817160341Z [ros2_control_node-2] [WARN] [1796220772.816776608] [controller_manager]: [Deprecated] Passing the robot description parameter directly to the control_manager node is deprecated. Use '~/robot_description' topic from 'robot_state_publisher' instead.
+2026-12-02T14:12:52.817560398Z [ros2_control_node-2] [INFO] [1796220772.817285319] [resource_manager]: Loading hardware 'picar' 
+2026-12-02T14:12:52.833921786Z [collision_monitor-12] [INFO] [1796220772.833575532] [collision_monitor]: Configuring
+2026-12-02T14:12:52.838858188Z [ros2_control_node-2] [INFO] [1796220772.838228166] [resource_manager]: Initialize hardware 'picar' 
+2026-12-02T14:12:52.840446950Z [collision_monitor-12] [INFO] [1796220772.839949970] [collision_monitor]: [FootprintApproach]: Creating Polygon
+2026-12-02T14:12:52.840794103Z [ros2_control_node-2] [INFO] [1796220772.840033877] [PicarSimHardware]: robot server at http://127.0.0.1:11360
+2026-12-02T14:12:52.840876623Z [ros2_control_node-2] [INFO] [1796220772.840055754] [resource_manager]: Successful initialization of hardware 'picar'
+2026-12-02T14:12:52.841150861Z [ros2_control_node-2] [INFO] [1796220772.840112089] [resource_manager]: 'configure' hardware 'picar' 
+2026-12-02T14:12:52.841248197Z [ros2_control_node-2] [INFO] [1796220772.840121785] [resource_manager]: Successful 'configure' of hardware 'picar'
+2026-12-02T14:12:52.841319247Z [ros2_control_node-2] [INFO] [1796220772.840128195] [resource_manager]: 'activate' hardware 'picar' 
+2026-12-02T14:12:52.844447075Z [ros2_control_node-2] [INFO] [1796220772.843353507] [resource_manager]: Successful 'activate' of hardware 'picar'
+2026-12-02T14:12:52.846139700Z [collision_monitor-12] [INFO] [1796220772.844077015] [collision_monitor]: [PolygonSlow]: Creating Polygon
+2026-12-02T14:12:52.847443655Z [collision_monitor-12] [INFO] [1796220772.847111611] [collision_monitor]: [scan]: Creating Scan
+2026-12-02T14:12:52.850514283Z [ros2_control_node-2] [INFO] [1796220772.849511499] [controller_manager]: update rate is 20 Hz
+2026-12-02T14:12:52.851037122Z [ros2_control_node-2] [INFO] [1796220772.849549120] [controller_manager]: Spawning controller_manager RT thread with scheduler priority: 50
+2026-12-02T14:12:52.851049252Z [ros2_control_node-2] [WARN] [1796220772.849648305] [controller_manager]: Could not enable FIFO RT scheduling policy: with error number <1>(Operation not permitted). See [https://control.ros.org/master/doc/ros2_control/controller_manager/doc/userdoc.html] for details on how to enable realtime scheduling.
+2026-12-02T14:12:52.852735752Z [lifecycle_manager-13] [INFO] [1796220772.852441703] [lifecycle_manager_collision]: [34m[1mActivating collision_monitor[0m[0m
+2026-12-02T14:12:52.853171192Z [collision_monitor-12] [INFO] [1796220772.852600716] [collision_monitor]: Activating
+2026-12-02T14:12:52.853295952Z [collision_monitor-12] [INFO] [1796220772.852634019] [collision_monitor]: Creating bond (collision_monitor) to lifecycle manager.
+2026-12-02T14:12:52.904906340Z [lifecycle_manager-11] [INFO] [1796220772.904400402] [lifecycle_manager_navigation]: [34m[1mStarting managed nodes bringup...[0m[0m
+2026-12-02T14:12:52.907804034Z [lifecycle_manager-11] [INFO] [1796220772.904460659] [lifecycle_manager_navigation]: [34m[1mConfiguring controller_server[0m[0m
+2026-12-02T14:12:52.907817981Z [controller_server-7] [INFO] [1796220772.905287727] [controller_server]: Configuring controller interface
+2026-12-02T14:12:52.907819751Z [controller_server-7] [INFO] [1796220772.905417667] [controller_server]: getting goal checker plugins..
+2026-12-02T14:12:52.907821102Z [controller_server-7] [INFO] [1796220772.905524652] [controller_server]: Controller frequency set to 20.0000Hz
+2026-12-02T14:12:52.907822363Z [controller_server-7] [INFO] [1796220772.905559732] [local_costmap.local_costmap]: Configuring
+2026-12-02T14:12:52.908751309Z [controller_server-7] [INFO] [1796220772.908310318] [local_costmap.local_costmap]: Using plugin "obstacle_layer"
+2026-12-02T14:12:52.916198686Z [controller_server-7] [INFO] [1796220772.915837472] [local_costmap.local_costmap]: Subscribed to Topics: scan
+2026-12-02T14:12:52.918927723Z [controller_server-7] [INFO] [1796220772.918479832] [local_costmap.local_costmap]: Initialized plugin "obstacle_layer"
+2026-12-02T14:12:52.919011049Z [controller_server-7] [INFO] [1796220772.918515725] [local_costmap.local_costmap]: Using plugin "inflation_layer"
+2026-12-02T14:12:52.919305282Z [controller_server-7] [INFO] [1796220772.919015621] [local_costmap.local_costmap]: Initialized plugin "inflation_layer"
+2026-12-02T14:12:52.924493357Z [controller_server-7] [INFO] [1796220772.924031903] [controller_server]: Created progress_checker : progress_checker of type nav2_controller::SimpleProgressChecker
+2026-12-02T14:12:52.925379688Z [controller_server-7] [INFO] [1796220772.925092838] [controller_server]: Created goal checker : general_goal_checker of type nav2_controller::SimpleGoalChecker
+2026-12-02T14:12:52.925803152Z [controller_server-7] [INFO] [1796220772.925609769] [controller_server]: Controller Server has general_goal_checker  goal checkers available.
+2026-12-02T14:12:52.926817755Z [controller_server-7] [INFO] [1796220772.926610125] [controller_server]: Created controller : FollowPath of type nav2_regulated_pure_pursuit_controller::RegulatedPurePursuitController
+2026-12-02T14:12:52.930647971Z [controller_server-7] [INFO] [1796220772.930267562] [controller_server]: Controller Server has FollowPath  controllers available.
+2026-12-02T14:12:52.934740483Z [lifecycle_manager-11] [INFO] [1796220772.934356717] [lifecycle_manager_navigation]: [34m[1mConfiguring planner_server[0m[0m
+2026-12-02T14:12:52.935174576Z [planner_server-8] [INFO] [1796220772.934531456] [planner_server]: Configuring
+2026-12-02T14:12:52.935252671Z [planner_server-8] [INFO] [1796220772.934568640] [global_costmap.global_costmap]: Configuring
+2026-12-02T14:12:52.937485450Z [planner_server-8] [INFO] [1796220772.937193656] [global_costmap.global_costmap]: Using plugin "static_layer"
+2026-12-02T14:12:52.940486529Z [planner_server-8] [INFO] [1796220772.940150690] [global_costmap.global_costmap]: Subscribing to the map topic (/map) with transient local durability
+2026-12-02T14:12:52.941237373Z [planner_server-8] [INFO] [1796220772.940986570] [global_costmap.global_costmap]: Initialized plugin "static_layer"
+2026-12-02T14:12:52.941312930Z [planner_server-8] [INFO] [1796220772.941008416] [global_costmap.global_costmap]: Using plugin "obstacle_layer"
+2026-12-02T14:12:52.943303395Z [planner_server-8] [INFO] [1796220772.941955089] [global_costmap.global_costmap]: Subscribed to Topics: scan
+2026-12-02T14:12:52.944828220Z [planner_server-8] [INFO] [1796220772.944177825] [global_costmap.global_costmap]: Initialized plugin "obstacle_layer"
+2026-12-02T14:12:52.944840562Z [planner_server-8] [INFO] [1796220772.944207058] [global_costmap.global_costmap]: Using plugin "inflation_layer"
+2026-12-02T14:12:52.945022128Z [planner_server-8] [INFO] [1796220772.944841456] [global_costmap.global_costmap]: Initialized plugin "inflation_layer"
+2026-12-02T14:12:52.945275947Z [planner_server-8] [INFO] [1796220772.944860952] [global_costmap.global_costmap]: Using costmap filter "keepout_filter"
+2026-12-02T14:12:52.948585282Z [planner_server-8] [INFO] [1796220772.948166698] [global_costmap.global_costmap]: Initialized costmap filter "keepout_filter"
+2026-12-02T14:12:52.954960039Z [planner_server-8] [INFO] [1796220772.954215316] [planner_server]: Created global planner plugin GridBased of type nav2_navfn_planner/NavfnPlanner
+2026-12-02T14:12:52.954974952Z [planner_server-8] [INFO] [1796220772.954253995] [planner_server]: Configuring plugin GridBased of type NavfnPlanner
+2026-12-02T14:12:52.955363524Z [planner_server-8] [INFO] [1796220772.955136533] [planner_server]: Planner Server has GridBased  planners available.
+2026-12-02T14:12:52.956659476Z [lifecycle_manager-13] [INFO] [1796220772.956413151] [lifecycle_manager_collision]: Server collision_monitor connected with bond.
+2026-12-02T14:12:52.957006119Z [lifecycle_manager-13] [INFO] [1796220772.956444887] [lifecycle_manager_collision]: [34m[1mManaged nodes are active[0m[0m
+2026-12-02T14:12:52.957233030Z [lifecycle_manager-13] [INFO] [1796220772.956461545] [lifecycle_manager_collision]: [34m[1mCreating bond timer...[0m[0m
+2026-12-02T14:12:52.959610998Z [lifecycle_manager-11] [INFO] [1796220772.959249808] [lifecycle_manager_navigation]: [34m[1mConfiguring behavior_server[0m[0m
+2026-12-02T14:12:52.960053687Z [behavior_server-9] [INFO] [1796220772.959470321] [behavior_server]: Configuring
+2026-12-02T14:12:52.964038087Z [behavior_server-9] [INFO] [1796220772.963484246] [behavior_server]: Creating behavior plugin spin of type nav2_behaviors/Spin
+2026-12-02T14:12:52.965263589Z [behavior_server-9] [INFO] [1796220772.965014136] [behavior_server]: Configuring spin
+2026-12-02T14:12:52.968203912Z [behavior_server-9] [INFO] [1796220772.967913564] [behavior_server]: Creating behavior plugin backup of type nav2_behaviors/BackUp
+2026-12-02T14:12:52.969999577Z [behavior_server-9] [INFO] [1796220772.969589309] [behavior_server]: Configuring backup
+2026-12-02T14:12:52.972518310Z [behavior_server-9] [INFO] [1796220772.971827293] [behavior_server]: Creating behavior plugin wait of type nav2_behaviors/Wait
+2026-12-02T14:12:52.973802555Z [behavior_server-9] [INFO] [1796220772.973589899] [behavior_server]: Configuring wait
+2026-12-02T14:12:52.977591805Z [lifecycle_manager-11] [INFO] [1796220772.977232065] [lifecycle_manager_navigation]: [34m[1mConfiguring bt_navigator[0m[0m
+2026-12-02T14:12:52.978010297Z [bt_navigator-10] [INFO] [1796220772.977431558] [bt_navigator]: Configuring
+2026-12-02T14:12:53.066010617Z [lifecycle_manager-11] [INFO] [1796220773.065687298] [lifecycle_manager_navigation]: [34m[1mActivating controller_server[0m[0m
+2026-12-02T14:12:53.066472676Z [controller_server-7] [INFO] [1796220773.066231613] [controller_server]: Activating
+2026-12-02T14:12:53.066526513Z [controller_server-7] [INFO] [1796220773.066263626] [local_costmap.local_costmap]: Activating
+2026-12-02T14:12:53.066592963Z [controller_server-7] [INFO] [1796220773.066274188] [local_costmap.local_costmap]: Checking transform
+2026-12-02T14:12:53.066640756Z [controller_server-7] [INFO] [1796220773.066292864] [local_costmap.local_costmap]: Timed out waiting for transform from base_footprint to odom to become available, tf error: Invalid frame ID "odom" passed to canTransform argument target_frame - frame does not exist
+2026-12-02T14:12:53.073290925Z [ros2_control_node-2] [INFO] [1796220773.072969215] [controller_manager]: Loading controller 'diff_drive_controller'
+2026-12-02T14:12:53.101482719Z [ros2_control_node-2] [INFO] [1796220773.100857669] [controller_manager]: Loading controller 'joint_state_broadcaster'
+2026-12-02T14:12:53.118467862Z [spawner-4] [INFO] [1796220773.118106863] [spawner_diff_drive_controller]: [94mLoaded [1mdiff_drive_controller[0m
+2026-12-02T14:12:53.151771603Z [ros2_control_node-2] [INFO] [1796220773.151341163] [controller_manager]: Configuring controller 'diff_drive_controller'
+2026-12-02T14:12:53.177348412Z [spawner-3] [INFO] [1796220773.176960633] [spawner_joint_state_broadcaster]: [94mLoaded [1mjoint_state_broadcaster[0m
+2026-12-02T14:12:53.201637773Z [ros2_control_node-2] [INFO] [1796220773.201168691] [controller_manager]: Configuring controller 'joint_state_broadcaster'
+2026-12-02T14:12:53.202195301Z [ros2_control_node-2] [INFO] [1796220773.201243386] [joint_state_broadcaster]: 'joints' or 'interfaces' parameter is empty. All available state interfaces will be published
+2026-12-02T14:12:53.352503471Z [spawner-4] [INFO] [1796220773.352098068] [spawner_diff_drive_controller]: [92mConfigured and activated [1mdiff_drive_controller[0m
+2026-12-02T14:12:53.402788285Z [spawner-3] [INFO] [1796220773.402317607] [spawner_joint_state_broadcaster]: [92mConfigured and activated [1mjoint_state_broadcaster[0m
+2026-12-02T14:12:53.486621879Z [bridge-6] [INFO] [1796220773.486240786] [picar_bridge]: bridge on :11365, robot at http://127.0.0.1:11360
+2026-12-02T14:12:53.525487748Z [INFO] [spawner-4]: process has finished cleanly [pid 38]
+2026-12-02T14:12:53.529542921Z [bridge-6] [INFO] [1796220773.529150878] [slam_toolbox]: Node using stack size 40000000
+2026-12-02T14:12:53.565316219Z [INFO] [spawner-3]: process has finished cleanly [pid 36]
+2026-12-02T14:12:53.566601408Z [controller_server-7] [INFO] [1796220773.566415230] [local_costmap.local_costmap]: start
+2026-12-02T14:12:53.667240896Z [controller_server-7] [INFO] [1796220773.666885542] [controller_server]: Activating controller: FollowPath of type regulated_pure_pursuit_controller::RegulatedPurePursuitController
+2026-12-02T14:12:53.667590192Z [controller_server-7] [INFO] [1796220773.666929402] [controller_server]: Creating bond (controller_server) to lifecycle manager.
+2026-12-02T14:12:53.769320241Z [lifecycle_manager-11] [INFO] [1796220773.768993595] [lifecycle_manager_navigation]: Server controller_server connected with bond.
+2026-12-02T14:12:53.769379992Z [lifecycle_manager-11] [INFO] [1796220773.769030581] [lifecycle_manager_navigation]: [34m[1mActivating planner_server[0m[0m
+2026-12-02T14:12:53.769653540Z [planner_server-8] [INFO] [1796220773.769183164] [planner_server]: Activating
+2026-12-02T14:12:53.769716357Z [planner_server-8] [INFO] [1796220773.769213051] [global_costmap.global_costmap]: Activating
+2026-12-02T14:12:53.769768384Z [planner_server-8] [INFO] [1796220773.769224167] [global_costmap.global_costmap]: Checking transform
+2026-12-02T14:12:53.769824878Z [planner_server-8] [INFO] [1796220773.769242060] [global_costmap.global_costmap]: Timed out waiting for transform from base_footprint to map to become available, tf error: Invalid frame ID "map" passed to canTransform argument target_frame - frame does not exist
+2026-12-02T14:12:53.772638594Z [bridge-6] [INFO] [1796220773.772334000] [slam_toolbox]: Using solver plugin solver_plugins::CeresSolver
+2026-12-02T14:12:53.773061861Z [bridge-6] [INFO] [1796220773.772886662] [slam_toolbox]: CeresSolver: Using SCHUR_JACOBI preconditioner.
+2026-12-02T14:12:53.955059930Z [bridge-6] [INFO] [1796220773.954709955] [slam_toolbox]: Message Filter dropping message: frame 'laser' at time 1796220773.743 for reason 'discarding message because the queue is full'
+2026-12-02T14:12:53.955591819Z [bridge-6] [WARN] [1796220773.955272329] [slam_toolbox]: minimum laser range setting (0.0 m) exceeds the capabilities of the used Lidar (0.0 m)
+2026-12-02T14:12:53.955925983Z [bridge-6] Registering sensor: [Custom Described Lidar]
+2026-12-02T14:12:54.271204032Z [planner_server-8] [INFO] [1796220774.269520380] [global_costmap.global_costmap]: start
+2026-12-02T14:12:54.271221902Z [planner_server-8] [INFO] [1796220774.269836604] [global_costmap.global_costmap]: KeepoutFilter: Subscribing to "/costmap_filter_info" topic for filter info...
+2026-12-02T14:12:54.272259751Z [planner_server-8] [INFO] [1796220774.272028691] [global_costmap.global_costmap]: KeepoutFilter: Received filter info from /costmap_filter_info topic.
+2026-12-02T14:12:54.272958197Z [planner_server-8] [INFO] [1796220774.272058448] [global_costmap.global_costmap]: KeepoutFilter: Subscribing to "/keepout_mask" topic for filter mask...
+2026-12-02T14:12:54.274546579Z [planner_server-8] [INFO] [1796220774.273985497] [global_costmap.global_costmap]: KeepoutFilter: Received filter mask from /keepout_mask topic.
+2026-12-02T14:12:54.771153745Z [planner_server-8] [INFO] [1796220774.770592290] [planner_server]: Activating plugin GridBased of type NavfnPlanner
+2026-12-02T14:12:54.771375625Z [planner_server-8] [INFO] [1796220774.771012890] [planner_server]: Creating bond (planner_server) to lifecycle manager.
+2026-12-02T14:12:54.778725214Z [planner_server-8] [INFO] [1796220774.778476075] [global_costmap.global_costmap]: StaticLayer: Resizing costmap to 150 X 42 at 0.050000 m/pix
+2026-12-02T14:12:54.872874323Z [lifecycle_manager-11] [INFO] [1796220774.872568468] [lifecycle_manager_navigation]: Server planner_server connected with bond.
+2026-12-02T14:12:54.872963974Z [lifecycle_manager-11] [INFO] [1796220774.872599623] [lifecycle_manager_navigation]: [34m[1mActivating behavior_server[0m[0m
+2026-12-02T14:12:54.873362552Z [behavior_server-9] [INFO] [1796220774.872745912] [behavior_server]: Activating
+2026-12-02T14:12:54.873506888Z [behavior_server-9] [INFO] [1796220774.872770951] [behavior_server]: Activating spin
+2026-12-02T14:12:54.873599500Z [behavior_server-9] [INFO] [1796220774.872784928] [behavior_server]: Activating backup
+2026-12-02T14:12:54.873692727Z [behavior_server-9] [INFO] [1796220774.872796360] [behavior_server]: Activating wait
+2026-12-02T14:12:54.873760389Z [behavior_server-9] [INFO] [1796220774.872809784] [behavior_server]: Creating bond (behavior_server) to lifecycle manager.
+2026-12-02T14:12:54.974682623Z [lifecycle_manager-11] [INFO] [1796220774.974370010] [lifecycle_manager_navigation]: Server behavior_server connected with bond.
+2026-12-02T14:12:54.974735715Z [lifecycle_manager-11] [INFO] [1796220774.974410503] [lifecycle_manager_navigation]: [34m[1mActivating bt_navigator[0m[0m
+2026-12-02T14:12:54.974988884Z [bt_navigator-10] [INFO] [1796220774.974569951] [bt_navigator]: Activating
+2026-12-02T14:12:54.991655465Z [bt_navigator-10] [INFO] [1796220774.991316683] [bt_navigator]: Creating bond (bt_navigator) to lifecycle manager.
+2026-12-02T14:12:55.093272407Z [lifecycle_manager-11] [INFO] [1796220775.092943220] [lifecycle_manager_navigation]: Server bt_navigator connected with bond.
+2026-12-02T14:12:55.093332063Z [lifecycle_manager-11] [INFO] [1796220775.092977037] [lifecycle_manager_navigation]: [34m[1mManaged nodes are active[0m[0m
+2026-12-02T14:12:55.093369823Z [lifecycle_manager-11] [INFO] [1796220775.092989862] [lifecycle_manager_navigation]: [34m[1mCreating bond timer...[0m[0m
+2026-12-02T14:12:55.094829288Z [bridge-6] [INFO] [1796220775.094642874] [picar_bridge]: nav2 active: goals taken
+2026-12-02T14:13:58.269939953Z [planner_server-8] [INFO] [1796220838.269605759] [global_costmap.global_costmap]: StaticLayer: Resizing costmap to 150 X 42 at 0.050000 m/pix
+2026-12-02T14:14:00.269915129Z [planner_server-8] [INFO] [1796220840.269606369] [global_costmap.global_costmap]: StaticLayer: Resizing costmap to 150 X 42 at 0.050000 m/pix
+2026-12-02T14:14:03.270079518Z [planner_server-8] [INFO] [1796220843.269758583] [global_costmap.global_costmap]: StaticLayer: Resizing costmap to 150 X 45 at 0.050000 m/pix
+2026-12-02T14:14:04.269974443Z [planner_server-8] [INFO] [1796220844.269613879] [global_costmap.global_costmap]: StaticLayer: Resizing costmap to 151 X 47 at 0.050000 m/pix
+2026-12-02T14:14:05.270051241Z [planner_server-8] [INFO] [1796220845.269616626] [global_costmap.global_costmap]: StaticLayer: Resizing costmap to 151 X 72 at 0.050000 m/pix
+2026-12-02T14:14:07.269984370Z [planner_server-8] [INFO] [1796220847.269615716] [global_costmap.global_costmap]: StaticLayer: Resizing costmap to 151 X 73 at 0.050000 m/pix
+2026-12-02T14:14:09.269960147Z [planner_server-8] [INFO] [1796220849.269615693] [global_costmap.global_costmap]: StaticLayer: Resizing costmap to 151 X 73 at 0.050000 m/pix
+2026-12-02T14:14:17.269960120Z [planner_server-8] [INFO] [1796220857.269608678] [global_costmap.global_costmap]: StaticLayer: Resizing costmap to 151 X 73 at 0.050000 m/pix
+2026-12-02T14:14:34.269931625Z [planner_server-8] [INFO] [1796220874.269606052] [global_costmap.global_costmap]: StaticLayer: Resizing costmap to 151 X 73 at 0.050000 m/pix
+2026-12-02T14:14:38.270015611Z [planner_server-8] [INFO] [1796220878.269614475] [global_costmap.global_costmap]: StaticLayer: Resizing costmap to 151 X 73 at 0.050000 m/pix
+2026-12-02T14:14:39.269982324Z [planner_server-8] [INFO] [1796220879.269612633] [global_costmap.global_costmap]: StaticLayer: Resizing costmap to 151 X 73 at 0.050000 m/pix
+2026-12-02T14:14:45.270039201Z [planner_server-8] [INFO] [1796220885.269605361] [global_costmap.global_costmap]: StaticLayer: Resizing costmap to 151 X 73 at 0.050000 m/pix
+2026-12-02T14:14:50.269950497Z [planner_server-8] [INFO] [1796220890.269605667] [global_costmap.global_costmap]: StaticLayer: Resizing costmap to 151 X 73 at 0.050000 m/pix
+2026-12-02T14:14:54.269903381Z [planner_server-8] [INFO] [1796220894.269608953] [global_costmap.global_costmap]: StaticLayer: Resizing costmap to 151 X 73 at 0.050000 m/pix
+2026-12-02T14:14:56.269939957Z [planner_server-8] [INFO] [1796220896.269606218] [global_costmap.global_costmap]: StaticLayer: Resizing costmap to 151 X 73 at 0.050000 m/pix
+2026-12-02T14:14:57.269981268Z [planner_server-8] [INFO] [1796220897.269623931] [global_costmap.global_costmap]: StaticLayer: Resizing costmap to 151 X 73 at 0.050000 m/pix
+2026-12-02T14:15:00.269996539Z [planner_server-8] [INFO] [1796220900.269610053] [global_costmap.global_costmap]: StaticLayer: Resizing costmap to 151 X 73 at 0.050000 m/pix
+2026-12-02T14:15:29.269943404Z [planner_server-8] [INFO] [1796220929.269607186] [global_costmap.global_costmap]: StaticLayer: Resizing costmap to 151 X 73 at 0.050000 m/pix
+2026-12-02T14:16:08.269946246Z [planner_server-8] [INFO] [1796220968.269607303] [global_costmap.global_costmap]: StaticLayer: Resizing costmap to 151 X 73 at 0.050000 m/pix
+2026-12-02T14:16:30.269955385Z [planner_server-8] [INFO] [1796220990.269607061] [global_costmap.global_costmap]: StaticLayer: Resizing costmap to 151 X 73 at 0.050000 m/pix
+2026-12-02T14:16:43.167777384Z [bt_navigator-10] [INFO] [1796221003.167382793] [bt_navigator]: Begin navigating from current location (-0.05, -0.08) to (2.40, 0.60)
+2026-12-02T14:16:43.188631739Z [controller_server-7] [INFO] [1796221003.188217933] [controller_server]: Received a goal, begin computing control effort.
+2026-12-02T14:16:43.188685052Z [controller_server-7] [WARN] [1796221003.188257655] [controller_server]: No goal checker was specified in parameter 'current_goal_checker'. Server will use only plugin loaded general_goal_checker . This warning will appear once.
+2026-12-02T14:16:44.238686799Z [controller_server-7] [INFO] [1796221004.238345486] [controller_server]: Passing new path to controller.
+2026-12-02T14:16:45.288674628Z [controller_server-7] [INFO] [1796221005.288344868] [controller_server]: Passing new path to controller.
+2026-12-02T14:16:46.288693951Z [controller_server-7] [INFO] [1796221006.288349272] [controller_server]: Passing new path to controller.
+2026-12-02T14:16:47.338780959Z [controller_server-7] [INFO] [1796221007.338346438] [controller_server]: Passing new path to controller.
+2026-12-02T14:16:48.338661503Z [controller_server-7] [INFO] [1796221008.338344611] [controller_server]: Passing new path to controller.
+2026-12-02T14:16:49.388758403Z [controller_server-7] [INFO] [1796221009.388342576] [controller_server]: Passing new path to controller.
+2026-12-02T14:16:50.388734896Z [controller_server-7] [INFO] [1796221010.388340817] [controller_server]: Passing new path to controller.
+2026-12-02T14:16:51.438699840Z [controller_server-7] [INFO] [1796221011.438376990] [controller_server]: Passing new path to controller.
+2026-12-02T14:16:52.438737749Z [controller_server-7] [INFO] [1796221012.438343058] [controller_server]: Passing new path to controller.
+2026-12-02T14:16:53.488706632Z [controller_server-7] [INFO] [1796221013.488346730] [controller_server]: Passing new path to controller.
+2026-12-02T14:16:54.538697947Z [controller_server-7] [INFO] [1796221014.538343574] [controller_server]: Passing new path to controller.
+2026-12-02T14:16:55.538657964Z [controller_server-7] [INFO] [1796221015.538343460] [controller_server]: Passing new path to controller.
+2026-12-02T14:16:56.588702589Z [controller_server-7] [INFO] [1796221016.588376497] [controller_server]: Passing new path to controller.
+2026-12-02T14:16:57.288825431Z [controller_server-7] [INFO] [1796221017.288509411] [controller_server]: Reached the goal!
+2026-12-02T14:16:57.327855670Z [bt_navigator-10] [INFO] [1796221017.327542804] [bt_navigator]: Goal succeeded
+2026-12-02T14:16:57.901432578Z [bt_navigator-10] [INFO] [1796221017.901055919] [bt_navigator]: Begin navigating from current location (2.33, 0.54) to (4.50, -0.00)
+2026-12-02T14:16:57.921964708Z [controller_server-7] [INFO] [1796221017.921625121] [controller_server]: Received a goal, begin computing control effort.
+2026-12-02T14:16:58.972067946Z [controller_server-7] [INFO] [1796221018.971732529] [controller_server]: Passing new path to controller.
+2026-12-02T14:17:00.022092123Z [controller_server-7] [INFO] [1796221020.021736293] [controller_server]: Passing new path to controller.
+2026-12-02T14:17:01.022059982Z [controller_server-7] [INFO] [1796221021.021733405] [controller_server]: Passing new path to controller.
+2026-12-02T14:17:02.072108638Z [controller_server-7] [INFO] [1796221022.071710973] [controller_server]: Passing new path to controller.
+2026-12-02T14:17:03.122144215Z [controller_server-7] [INFO] [1796221023.121736583] [controller_server]: Passing new path to controller.
+2026-12-02T14:17:04.122074118Z [controller_server-7] [INFO] [1796221024.121735617] [controller_server]: Passing new path to controller.
+2026-12-02T14:17:04.270040011Z [planner_server-8] [INFO] [1796221024.269609704] [global_costmap.global_costmap]: StaticLayer: Resizing costmap to 151 X 74 at 0.050000 m/pix
+2026-12-02T14:17:05.122055235Z [controller_server-7] [INFO] [1796221025.121702219] [controller_server]: Passing new path to controller.
+2026-12-02T14:17:06.172054496Z [controller_server-7] [INFO] [1796221026.171719114] [controller_server]: Passing new path to controller.
+2026-12-02T14:17:07.172128401Z [controller_server-7] [INFO] [1796221027.171732274] [controller_server]: Passing new path to controller.
+2026-12-02T14:17:08.222095501Z [controller_server-7] [INFO] [1796221028.221735385] [controller_server]: Passing new path to controller.
+2026-12-02T14:17:09.272079773Z [controller_server-7] [INFO] [1796221029.271733986] [controller_server]: Passing new path to controller.
+2026-12-02T14:17:10.272219525Z [controller_server-7] [INFO] [1796221030.271740031] [controller_server]: Passing new path to controller.
+2026-12-02T14:17:11.322118082Z [controller_server-7] [INFO] [1796221031.321736659] [controller_server]: Passing new path to controller.
+2026-12-02T14:17:12.323003063Z [controller_server-7] [INFO] [1796221032.321786023] [controller_server]: Passing new path to controller.
+2026-12-02T14:17:13.373220628Z [controller_server-7] [INFO] [1796221033.371793624] [controller_server]: Passing new path to controller.
+2026-12-02T14:17:13.522240821Z [controller_server-7] [INFO] [1796221033.521886686] [controller_server]: Reached the goal!
+2026-12-02T14:17:13.561670275Z [bt_navigator-10] [INFO] [1796221033.561297498] [bt_navigator]: Goal succeeded
+2026-12-02T14:17:14.181301663Z [bt_navigator-10] [INFO] [1796221034.181009130] [bt_navigator]: Begin navigating from current location (4.41, -0.01) to (2.40, -2.10)
+2026-12-02T14:17:14.201869675Z [controller_server-7] [INFO] [1796221034.201566197] [controller_server]: Received a goal, begin computing control effort.
+2026-12-02T14:17:15.251994506Z [controller_server-7] [INFO] [1796221035.251686219] [controller_server]: Passing new path to controller.
+2026-12-02T14:17:16.302059691Z [controller_server-7] [INFO] [1796221036.301690204] [controller_server]: Passing new path to controller.
+2026-12-02T14:17:17.302003475Z [controller_server-7] [INFO] [1796221037.301684446] [controller_server]: Passing new path to controller.
+2026-12-02T14:17:18.352054344Z [controller_server-7] [INFO] [1796221038.351685856] [controller_server]: Passing new path to controller.
+2026-12-02T14:17:19.402002479Z [controller_server-7] [INFO] [1796221039.401690214] [controller_server]: Passing new path to controller.
+2026-12-02T14:17:20.402066401Z [controller_server-7] [INFO] [1796221040.401686958] [controller_server]: Passing new path to controller.
+2026-12-02T14:17:21.452008063Z [controller_server-7] [INFO] [1796221041.451685134] [controller_server]: Passing new path to controller.
+2026-12-02T14:17:22.452066385Z [controller_server-7] [INFO] [1796221042.451684409] [controller_server]: Passing new path to controller.
+2026-12-02T14:17:23.502049594Z [controller_server-7] [INFO] [1796221043.501685085] [controller_server]: Passing new path to controller.
+2026-12-02T14:17:24.502046873Z [controller_server-7] [INFO] [1796221044.501685408] [controller_server]: Passing new path to controller.
+2026-12-02T14:17:25.552000596Z [controller_server-7] [INFO] [1796221045.551690389] [controller_server]: Passing new path to controller.
+2026-12-02T14:17:26.602095355Z [controller_server-7] [INFO] [1796221046.601690874] [controller_server]: Passing new path to controller.
+2026-12-02T14:17:27.602017138Z [controller_server-7] [INFO] [1796221047.601715333] [controller_server]: Passing new path to controller.
+2026-12-02T14:17:28.652006027Z [controller_server-7] [INFO] [1796221048.651686087] [controller_server]: Passing new path to controller.
+2026-12-02T14:17:29.652119283Z [controller_server-7] [INFO] [1796221049.651693981] [controller_server]: Passing new path to controller.
+2026-12-02T14:17:30.702021437Z [controller_server-7] [INFO] [1796221050.701686656] [controller_server]: Passing new path to controller.
+2026-12-02T14:17:31.702053906Z [controller_server-7] [INFO] [1796221051.701683121] [controller_server]: Passing new path to controller.
+2026-12-02T14:17:32.752062895Z [controller_server-7] [INFO] [1796221052.751688979] [controller_server]: Passing new path to controller.
+2026-12-02T14:17:33.802068161Z [controller_server-7] [INFO] [1796221053.801685510] [controller_server]: Passing new path to controller.
+2026-12-02T14:17:34.802067816Z [controller_server-7] [INFO] [1796221054.801684895] [controller_server]: Passing new path to controller.
+2026-12-02T14:17:35.852019955Z [controller_server-7] [INFO] [1796221055.851686712] [controller_server]: Passing new path to controller.
+2026-12-02T14:17:36.852053733Z [controller_server-7] [INFO] [1796221056.851684627] [controller_server]: Passing new path to controller.
+2026-12-02T14:17:37.902007689Z [controller_server-7] [INFO] [1796221057.901685002] [controller_server]: Passing new path to controller.
+2026-12-02T14:17:38.252142040Z [controller_server-7] [INFO] [1796221058.251807044] [controller_server]: Reached the goal!
+2026-12-02T14:17:38.291593030Z [bt_navigator-10] [INFO] [1796221058.291192035] [bt_navigator]: Goal succeeded
+2026-12-02T14:17:38.812210240Z [bt_navigator-10] [INFO] [1796221058.811900343] [bt_navigator]: Begin navigating from current location (2.39, -2.01) to (0.00, -1.80)
+2026-12-02T14:17:38.833127684Z [controller_server-7] [INFO] [1796221058.832718874] [controller_server]: Received a goal, begin computing control effort.
+2026-12-02T14:17:39.883211620Z [controller_server-7] [INFO] [1796221059.882857556] [controller_server]: Passing new path to controller.
+2026-12-02T14:17:40.933210875Z [controller_server-7] [INFO] [1796221060.932857241] [controller_server]: Passing new path to controller.
+2026-12-02T14:17:41.934075817Z [controller_server-7] [INFO] [1796221061.932882090] [controller_server]: Passing new path to controller.
+2026-12-02T14:17:42.983226066Z [controller_server-7] [INFO] [1796221062.982858072] [controller_server]: Passing new path to controller.
+2026-12-02T14:17:44.033270646Z [controller_server-7] [INFO] [1796221064.032890735] [controller_server]: Passing new path to controller.
+2026-12-02T14:17:45.033259888Z [controller_server-7] [INFO] [1796221065.032948256] [controller_server]: Passing new path to controller.
+2026-12-02T14:17:46.033287777Z [controller_server-7] [INFO] [1796221066.032865032] [controller_server]: Passing new path to controller.
+2026-12-02T14:17:46.270025240Z [planner_server-8] [INFO] [1796221066.269638392] [global_costmap.global_costmap]: StaticLayer: Resizing costmap to 151 X 74 at 0.050000 m/pix
+2026-12-02T14:17:47.083752387Z [controller_server-7] [INFO] [1796221067.082875704] [controller_server]: Passing new path to controller.
+2026-12-02T14:17:47.270040336Z [planner_server-8] [INFO] [1796221067.269617467] [global_costmap.global_costmap]: StaticLayer: Resizing costmap to 151 X 74 at 0.050000 m/pix
+2026-12-02T14:17:48.133277294Z [controller_server-7] [INFO] [1796221068.132891081] [controller_server]: Passing new path to controller.
+2026-12-02T14:17:49.133144962Z [controller_server-7] [INFO] [1796221069.132856279] [controller_server]: Passing new path to controller.
+2026-12-02T14:17:50.133143558Z [controller_server-7] [INFO] [1796221070.132854128] [controller_server]: Passing new path to controller.
+2026-12-02T14:17:51.183159068Z [controller_server-7] [INFO] [1796221071.182857058] [controller_server]: Passing new path to controller.
+2026-12-02T14:17:52.183186653Z [controller_server-7] [INFO] [1796221072.182856928] [controller_server]: Passing new path to controller.
+2026-12-02T14:17:53.233741109Z [controller_server-7] [INFO] [1796221073.232918788] [controller_server]: Passing new path to controller.
+2026-12-02T14:17:54.233667194Z [controller_server-7] [INFO] [1796221074.232875216] [controller_server]: Passing new path to controller.
+2026-12-02T14:17:54.334570588Z [controller_server-7] [INFO] [1796221074.333519850] [controller_server]: Reached the goal!
+2026-12-02T14:17:54.372398077Z [bt_navigator-10] [INFO] [1796221074.372070644] [bt_navigator]: Goal succeeded
+2026-12-02T14:17:55.080115113Z [bt_navigator-10] [INFO] [1796221075.079783817] [bt_navigator]: Begin navigating from current location (0.09, -1.82) to (4.50, -1.80)
+2026-12-02T14:17:55.103941888Z [controller_server-7] [INFO] [1796221075.102905112] [controller_server]: Received a goal, begin computing control effort.
+2026-12-02T14:17:56.153524986Z [controller_server-7] [INFO] [1796221076.153210338] [controller_server]: Passing new path to controller.
+2026-12-02T14:17:57.203520724Z [controller_server-7] [INFO] [1796221077.203210285] [controller_server]: Passing new path to controller.
+2026-12-02T14:17:58.203555378Z [controller_server-7] [INFO] [1796221078.203208284] [controller_server]: Passing new path to controller.
+2026-12-02T14:17:59.253511924Z [controller_server-7] [INFO] [1796221079.253213131] [controller_server]: Passing new path to controller.
+2026-12-02T14:18:00.253650456Z [controller_server-7] [INFO] [1796221080.253242550] [controller_server]: Passing new path to controller.
+2026-12-02T14:18:01.303684477Z [controller_server-7] [INFO] [1796221081.303277615] [controller_server]: Passing new path to controller.
+2026-12-02T14:18:02.353699945Z [controller_server-7] [INFO] [1796221082.353216776] [controller_server]: Passing new path to controller.
+2026-12-02T14:18:03.353518027Z [controller_server-7] [INFO] [1796221083.353207829] [controller_server]: Passing new path to controller.
+2026-12-02T14:18:04.403551223Z [controller_server-7] [INFO] [1796221084.403208518] [controller_server]: Passing new path to controller.
+2026-12-02T14:18:05.403550737Z [controller_server-7] [INFO] [1796221085.403208627] [controller_server]: Passing new path to controller.
+2026-12-02T14:18:06.453538833Z [controller_server-7] [INFO] [1796221086.453209306] [controller_server]: Passing new path to controller.
+2026-12-02T14:18:07.503564499Z [controller_server-7] [INFO] [1796221087.503206713] [controller_server]: Passing new path to controller.
+2026-12-02T14:18:08.504800207Z [controller_server-7] [INFO] [1796221088.503218236] [controller_server]: Passing new path to controller.
+2026-12-02T14:18:09.553777812Z [controller_server-7] [INFO] [1796221089.553218348] [controller_server]: Passing new path to controller.
+2026-12-02T14:18:10.553563982Z [controller_server-7] [INFO] [1796221090.553206786] [controller_server]: Passing new path to controller.
+2026-12-02T14:18:11.603922250Z [controller_server-7] [INFO] [1796221091.603219872] [controller_server]: Passing new path to controller.
+2026-12-02T14:18:12.653576618Z [controller_server-7] [INFO] [1796221092.653210094] [controller_server]: Passing new path to controller.
+2026-12-02T14:18:13.654360490Z [controller_server-7] [INFO] [1796221093.653273597] [controller_server]: Passing new path to controller.
+2026-12-02T14:18:14.703571561Z [controller_server-7] [INFO] [1796221094.703209489] [controller_server]: Passing new path to controller.
+2026-12-02T14:18:15.703602158Z [controller_server-7] [INFO] [1796221095.703208747] [controller_server]: Passing new path to controller.
+2026-12-02T14:18:16.753590468Z [controller_server-7] [INFO] [1796221096.753213366] [controller_server]: Passing new path to controller.
+2026-12-02T14:18:17.803529770Z [controller_server-7] [INFO] [1796221097.803209797] [controller_server]: Passing new path to controller.
+2026-12-02T14:18:18.803517324Z [controller_server-7] [INFO] [1796221098.803212947] [controller_server]: Passing new path to controller.
+2026-12-02T14:18:19.853517060Z [controller_server-7] [INFO] [1796221099.853208338] [controller_server]: Passing new path to controller.
+2026-12-02T14:18:20.853512902Z [controller_server-7] [INFO] [1796221100.853208158] [controller_server]: Passing new path to controller.
+2026-12-02T14:18:21.703685363Z [controller_server-7] [INFO] [1796221101.703322853] [controller_server]: Reached the goal!
+2026-12-02T14:18:21.740252261Z [bt_navigator-10] [INFO] [1796221101.739953386] [bt_navigator]: Goal succeeded
+2026-12-02T14:18:22.362243554Z [bt_navigator-10] [INFO] [1796221102.361767173] [bt_navigator]: Begin navigating from current location (4.41, -1.82) to (0.00, -0.00)
+2026-12-02T14:18:22.382910644Z [controller_server-7] [INFO] [1796221102.382598846] [controller_server]: Received a goal, begin computing control effort.
+2026-12-02T14:18:23.433153894Z [controller_server-7] [INFO] [1796221103.432758399] [controller_server]: Passing new path to controller.
+2026-12-02T14:18:24.483040830Z [controller_server-7] [INFO] [1796221104.482723822] [controller_server]: Passing new path to controller.
+2026-12-02T14:18:25.483977820Z [controller_server-7] [INFO] [1796221105.482749595] [controller_server]: Passing new path to controller.
+2026-12-02T14:18:26.533765408Z [controller_server-7] [INFO] [1796221106.532772067] [controller_server]: Passing new path to controller.
+2026-12-02T14:18:27.270027782Z [planner_server-8] [INFO] [1796221107.269612882] [global_costmap.global_costmap]: StaticLayer: Resizing costmap to 151 X 74 at 0.050000 m/pix
+2026-12-02T14:18:27.533210733Z [controller_server-7] [INFO] [1796221107.532759025] [controller_server]: Passing new path to controller.
+2026-12-02T14:18:28.583193460Z [controller_server-7] [INFO] [1796221108.582730136] [controller_server]: Passing new path to controller.
+2026-12-02T14:18:29.633964613Z [controller_server-7] [INFO] [1796221109.632755713] [controller_server]: Passing new path to controller.
+2026-12-02T14:18:30.633163065Z [controller_server-7] [INFO] [1796221110.632726432] [controller_server]: Passing new path to controller.
+2026-12-02T14:18:31.683074166Z [controller_server-7] [INFO] [1796221111.682725269] [controller_server]: Passing new path to controller.
+2026-12-02T14:18:32.683072666Z [controller_server-7] [INFO] [1796221112.682720978] [controller_server]: Passing new path to controller.
+2026-12-02T14:18:33.733078918Z [controller_server-7] [INFO] [1796221113.732726816] [controller_server]: Passing new path to controller.
+2026-12-02T14:18:34.783046523Z [controller_server-7] [INFO] [1796221114.782723056] [controller_server]: Passing new path to controller.
+2026-12-02T14:18:35.783586448Z [controller_server-7] [INFO] [1796221115.782727953] [controller_server]: Passing new path to controller.
+2026-12-02T14:18:36.269950132Z [planner_server-8] [INFO] [1796221116.269606649] [global_costmap.global_costmap]: StaticLayer: Resizing costmap to 151 X 74 at 0.050000 m/pix
+2026-12-02T14:18:36.833058046Z [controller_server-7] [INFO] [1796221116.832725266] [controller_server]: Passing new path to controller.
+2026-12-02T14:18:37.270930419Z [planner_server-8] [INFO] [1796221117.269686162] [global_costmap.global_costmap]: StaticLayer: Resizing costmap to 151 X 74 at 0.050000 m/pix
+2026-12-02T14:18:37.833054991Z [controller_server-7] [INFO] [1796221117.832721653] [controller_server]: Passing new path to controller.
+2026-12-02T14:18:38.269959204Z [planner_server-8] [INFO] [1796221118.269624237] [global_costmap.global_costmap]: StaticLayer: Resizing costmap to 151 X 74 at 0.050000 m/pix
+2026-12-02T14:18:38.883053750Z [controller_server-7] [INFO] [1796221118.882722574] [controller_server]: Passing new path to controller.
+2026-12-02T14:18:39.933829981Z [controller_server-7] [INFO] [1796221119.932791848] [controller_server]: Passing new path to controller.
+2026-12-02T14:18:40.933764577Z [controller_server-7] [INFO] [1796221120.932770163] [controller_server]: Passing new path to controller.
+2026-12-02T14:18:41.983102794Z [controller_server-7] [INFO] [1796221121.982799592] [controller_server]: Passing new path to controller.
+2026-12-02T14:18:43.033299368Z [controller_server-7] [INFO] [1796221123.032994615] [controller_server]: Passing new path to controller.
+2026-12-02T14:18:44.033453314Z [controller_server-7] [INFO] [1796221124.032725317] [controller_server]: Passing new path to controller.
+2026-12-02T14:18:45.033447831Z [controller_server-7] [INFO] [1796221125.032722601] [controller_server]: Passing new path to controller.
+2026-12-02T14:18:46.083414744Z [controller_server-7] [INFO] [1796221126.082723408] [controller_server]: Passing new path to controller.
+2026-12-02T14:18:47.083044519Z [controller_server-7] [INFO] [1796221127.082721050] [controller_server]: Passing new path to controller.
+2026-12-02T14:18:48.133078990Z [controller_server-7] [INFO] [1796221128.132725019] [controller_server]: Passing new path to controller.
+2026-12-02T14:18:49.183788145Z [controller_server-7] [INFO] [1796221129.182784812] [controller_server]: Passing new path to controller.
+2026-12-02T14:18:50.183028796Z [controller_server-7] [INFO] [1796221130.182721281] [controller_server]: Passing new path to controller.
+2026-12-02T14:18:51.233049991Z [controller_server-7] [INFO] [1796221131.232727380] [controller_server]: Passing new path to controller.
+2026-12-02T14:18:52.283055583Z [controller_server-7] [INFO] [1796221132.282723611] [controller_server]: Passing new path to controller.
+2026-12-02T14:18:53.283020205Z [controller_server-7] [INFO] [1796221133.282724521] [controller_server]: Passing new path to controller.
+2026-12-02T14:18:54.333697678Z [controller_server-7] [INFO] [1796221134.332757192] [controller_server]: Passing new path to controller.
+2026-12-02T14:18:54.483227077Z [controller_server-7] [INFO] [1796221134.482853770] [controller_server]: Reached the goal!
+2026-12-02T14:18:54.523129007Z [bt_navigator-10] [INFO] [1796221134.522263701] [bt_navigator]: Goal succeeded
+2026-12-02T14:18:55.121454248Z [bt_navigator-10] [INFO] [1796221135.121132781] [bt_navigator]: Begin navigating from current location (0.09, -0.01) to (-1.80, 1.20)
+2026-12-02T14:18:55.121949603Z [planner_server-8] [WARN] [1796221135.121709004] [planner_server]: The goal sent to the planner is off the global costmap. Planning will always fail to this goal.
+2026-12-02T14:18:55.121977384Z [planner_server-8] [WARN] [1796221135.121739065] [planner_server]: GridBased: failed to create plan with tolerance 0.10.
+2026-12-02T14:18:55.122031977Z [planner_server-8] [WARN] [1796221135.121749103] [planner_server]: Planning algorithm GridBased failed to generate a valid path to (-1.80, 1.20)
+2026-12-02T14:18:55.122078350Z [planner_server-8] [WARN] [1796221135.121758138] [planner_server]: [compute_path_to_pose] [ActionServer] Aborting handle.
+2026-12-02T14:18:55.141890895Z [planner_server-8] [INFO] [1796221135.141486055] [global_costmap.global_costmap]: Received request to clear entirely the global_costmap
+2026-12-02T14:18:55.143169646Z [planner_server-8] [INFO] [1796221135.142981099] [global_costmap.global_costmap]: KeepoutFilter: Subscribing to "/costmap_filter_info" topic for filter info...
+2026-12-02T14:18:55.144529169Z [planner_server-8] [INFO] [1796221135.144340212] [global_costmap.global_costmap]: KeepoutFilter: Received filter info from /costmap_filter_info topic.
+2026-12-02T14:18:55.144605822Z [planner_server-8] [INFO] [1796221135.144358852] [global_costmap.global_costmap]: KeepoutFilter: Subscribing to "/keepout_mask" topic for filter mask...
+2026-12-02T14:18:55.145956958Z [planner_server-8] [WARN] [1796221135.145812380] [global_costmap.global_costmap]: KeepoutFilter: New filter mask arrived from /keepout_mask topic. Updating old filter mask.
+2026-12-02T14:18:55.275014100Z [planner_server-8] [WARN] [1796221135.273905370] [planner_server]: The goal sent to the planner is off the global costmap. Planning will always fail to this goal.
+2026-12-02T14:18:55.276026647Z [planner_server-8] [WARN] [1796221135.274043140] [planner_server]: GridBased: failed to create plan with tolerance 0.10.
+2026-12-02T14:18:55.276332564Z [planner_server-8] [WARN] [1796221135.274117597] [planner_server]: Planning algorithm GridBased failed to generate a valid path to (-1.80, 1.20)
+2026-12-02T14:18:55.276638715Z [planner_server-8] [WARN] [1796221135.274182124] [planner_server]: [compute_path_to_pose] [ActionServer] Aborting handle.
+2026-12-02T14:18:55.292029857Z [controller_server-7] [INFO] [1796221135.291567615] [local_costmap.local_costmap]: Received request to clear entirely the local_costmap
+2026-12-02T14:18:55.292670841Z [planner_server-8] [INFO] [1796221135.291969643] [global_costmap.global_costmap]: Received request to clear entirely the global_costmap
+2026-12-02T14:18:55.293589367Z [planner_server-8] [INFO] [1796221135.293409527] [global_costmap.global_costmap]: KeepoutFilter: Subscribing to "/costmap_filter_info" topic for filter info...
+2026-12-02T14:18:55.294939952Z [planner_server-8] [INFO] [1796221135.294778851] [global_costmap.global_costmap]: KeepoutFilter: Received filter info from /costmap_filter_info topic.
+2026-12-02T14:18:55.295191168Z [planner_server-8] [INFO] [1796221135.294801162] [global_costmap.global_costmap]: KeepoutFilter: Subscribing to "/keepout_mask" topic for filter mask...
+2026-12-02T14:18:55.296429930Z [planner_server-8] [WARN] [1796221135.296286177] [global_costmap.global_costmap]: KeepoutFilter: New filter mask arrived from /keepout_mask topic. Updating old filter mask.
+2026-12-02T14:18:55.774604290Z [planner_server-8] [WARN] [1796221135.774146128] [planner_server]: The goal sent to the planner is off the global costmap. Planning will always fail to this goal.
+2026-12-02T14:18:55.774645697Z [planner_server-8] [WARN] [1796221135.774190871] [planner_server]: GridBased: failed to create plan with tolerance 0.10.
+2026-12-02T14:18:55.774909308Z [planner_server-8] [WARN] [1796221135.774208036] [planner_server]: Planning algorithm GridBased failed to generate a valid path to (-1.80, 1.20)
+2026-12-02T14:18:55.774960689Z [planner_server-8] [WARN] [1796221135.774224162] [planner_server]: [compute_path_to_pose] [ActionServer] Aborting handle.
+2026-12-02T14:18:55.791672948Z [planner_server-8] [INFO] [1796221135.791376112] [global_costmap.global_costmap]: Received request to clear entirely the global_costmap
+2026-12-02T14:18:55.792269354Z [planner_server-8] [INFO] [1796221135.791893018] [global_costmap.global_costmap]: KeepoutFilter: Subscribing to "/costmap_filter_info" topic for filter info...
+2026-12-02T14:18:55.793413875Z [planner_server-8] [INFO] [1796221135.793230072] [global_costmap.global_costmap]: KeepoutFilter: Received filter info from /costmap_filter_info topic.
+2026-12-02T14:18:55.793500193Z [planner_server-8] [INFO] [1796221135.793249347] [global_costmap.global_costmap]: KeepoutFilter: Subscribing to "/keepout_mask" topic for filter mask...
+2026-12-02T14:18:55.794762334Z [planner_server-8] [WARN] [1796221135.794621333] [global_costmap.global_costmap]: KeepoutFilter: New filter mask arrived from /keepout_mask topic. Updating old filter mask.
+2026-12-02T14:18:56.272954716Z [planner_server-8] [WARN] [1796221136.272661145] [planner_server]: The goal sent to the planner is off the global costmap. Planning will always fail to this goal.
+2026-12-02T14:18:56.273025739Z [planner_server-8] [WARN] [1796221136.272697592] [planner_server]: GridBased: failed to create plan with tolerance 0.10.
+2026-12-02T14:18:56.273274051Z [planner_server-8] [WARN] [1796221136.272707337] [planner_server]: Planning algorithm GridBased failed to generate a valid path to (-1.80, 1.20)
+2026-12-02T14:18:56.273388511Z [planner_server-8] [WARN] [1796221136.272716714] [planner_server]: [compute_path_to_pose] [ActionServer] Aborting handle.
+2026-12-02T14:18:56.291954767Z [behavior_server-9] [INFO] [1796221136.291678699] [behavior_server]: Running spin
+2026-12-02T14:18:56.292209845Z [behavior_server-9] [INFO] [1796221136.291789568] [behavior_server]: Turning 1.57 for spin behavior.
+2026-12-02T14:18:57.992477929Z [behavior_server-9] [INFO] [1796221137.992132546] [behavior_server]: spin completed successfully
+2026-12-02T14:18:58.023206250Z [planner_server-8] [WARN] [1796221138.022492811] [planner_server]: The goal sent to the planner is off the global costmap. Planning will always fail to this goal.
+2026-12-02T14:18:58.023275409Z [planner_server-8] [WARN] [1796221138.022534424] [planner_server]: GridBased: failed to create plan with tolerance 0.10.
+2026-12-02T14:18:58.023918332Z [planner_server-8] [WARN] [1796221138.022544537] [planner_server]: Planning algorithm GridBased failed to generate a valid path to (-1.80, 1.20)
+2026-12-02T14:18:58.023972139Z [planner_server-8] [WARN] [1796221138.022553003] [planner_server]: [compute_path_to_pose] [ActionServer] Aborting handle.
+2026-12-02T14:18:58.042308919Z [planner_server-8] [INFO] [1796221138.041457499] [global_costmap.global_costmap]: Received request to clear entirely the global_costmap
+2026-12-02T14:18:58.043241365Z [planner_server-8] [INFO] [1796221138.042333493] [global_costmap.global_costmap]: KeepoutFilter: Subscribing to "/costmap_filter_info" topic for filter info...
+2026-12-02T14:18:58.044210685Z [planner_server-8] [INFO] [1796221138.043955041] [global_costmap.global_costmap]: KeepoutFilter: Received filter info from /costmap_filter_info topic.
+2026-12-02T14:18:58.044755598Z [planner_server-8] [INFO] [1796221138.043976375] [global_costmap.global_costmap]: KeepoutFilter: Subscribing to "/keepout_mask" topic for filter mask...
+2026-12-02T14:18:58.045887877Z [planner_server-8] [WARN] [1796221138.045628502] [global_costmap.global_costmap]: KeepoutFilter: New filter mask arrived from /keepout_mask topic. Updating old filter mask.
+2026-12-02T14:18:58.275556757Z [planner_server-8] [WARN] [1796221138.274563663] [planner_server]: The goal sent to the planner is off the global costmap. Planning will always fail to this goal.
+2026-12-02T14:18:58.276557500Z [planner_server-8] [WARN] [1796221138.274720199] [planner_server]: GridBased: failed to create plan with tolerance 0.10.
+2026-12-02T14:18:58.276860609Z [planner_server-8] [WARN] [1796221138.274770954] [planner_server]: Planning algorithm GridBased failed to generate a valid path to (-1.80, 1.20)
+2026-12-02T14:18:58.277056111Z [planner_server-8] [WARN] [1796221138.274811257] [planner_server]: [compute_path_to_pose] [ActionServer] Aborting handle.
+2026-12-02T14:18:58.291845812Z [behavior_server-9] [INFO] [1796221138.291516701] [behavior_server]: Running wait
+2026-12-02T14:19:03.291946744Z [behavior_server-9] [INFO] [1796221143.291646551] [behavior_server]: wait completed successfully
+2026-12-02T14:19:03.322128759Z [planner_server-8] [WARN] [1796221143.321820851] [planner_server]: The goal sent to the planner is off the global costmap. Planning will always fail to this goal.
+2026-12-02T14:19:03.322196169Z [planner_server-8] [WARN] [1796221143.321856136] [planner_server]: GridBased: failed to create plan with tolerance 0.10.
+2026-12-02T14:19:03.322263891Z [planner_server-8] [WARN] [1796221143.321865646] [planner_server]: Planning algorithm GridBased failed to generate a valid path to (-1.80, 1.20)
+2026-12-02T14:19:03.322317465Z [planner_server-8] [WARN] [1796221143.321873907] [planner_server]: [compute_path_to_pose] [ActionServer] Aborting handle.
+2026-12-02T14:19:03.341727513Z [planner_server-8] [INFO] [1796221143.341467910] [global_costmap.global_costmap]: Received request to clear entirely the global_costmap
+2026-12-02T14:19:03.343002287Z [planner_server-8] [INFO] [1796221143.342806869] [global_costmap.global_costmap]: KeepoutFilter: Subscribing to "/costmap_filter_info" topic for filter info...
+2026-12-02T14:19:03.344359225Z [planner_server-8] [INFO] [1796221143.344193274] [global_costmap.global_costmap]: KeepoutFilter: Received filter info from /costmap_filter_info topic.
+2026-12-02T14:19:03.344620189Z [planner_server-8] [INFO] [1796221143.344216034] [global_costmap.global_costmap]: KeepoutFilter: Subscribing to "/keepout_mask" topic for filter mask...
+2026-12-02T14:19:03.345743537Z [planner_server-8] [WARN] [1796221143.345602619] [global_costmap.global_costmap]: KeepoutFilter: New filter mask arrived from /keepout_mask topic. Updating old filter mask.
+2026-12-02T14:19:03.773938075Z [planner_server-8] [WARN] [1796221143.773554054] [planner_server]: The goal sent to the planner is off the global costmap. Planning will always fail to this goal.
+2026-12-02T14:19:03.774012487Z [planner_server-8] [WARN] [1796221143.773593889] [planner_server]: GridBased: failed to create plan with tolerance 0.10.
+2026-12-02T14:19:03.774234336Z [planner_server-8] [WARN] [1796221143.773608572] [planner_server]: Planning algorithm GridBased failed to generate a valid path to (-1.80, 1.20)
+2026-12-02T14:19:03.774277227Z [planner_server-8] [WARN] [1796221143.773621930] [planner_server]: [compute_path_to_pose] [ActionServer] Aborting handle.
+2026-12-02T14:19:03.791807006Z [behavior_server-9] [INFO] [1796221143.791549670] [behavior_server]: Running backup
+2026-12-02T14:19:03.792127506Z [behavior_server-9] [INFO] [1796221143.791673669] [behavior_server]: DriveOnHeading: no acceleration or deceleration limits set
+2026-12-02T14:19:09.892088864Z [behavior_server-9] [INFO] [1796221149.891739744] [behavior_server]: backup completed successfully
+2026-12-02T14:19:09.922285963Z [planner_server-8] [WARN] [1796221149.921928520] [planner_server]: The goal sent to the planner is off the global costmap. Planning will always fail to this goal.
+2026-12-02T14:19:09.922328969Z [planner_server-8] [WARN] [1796221149.921969247] [planner_server]: GridBased: failed to create plan with tolerance 0.10.
+2026-12-02T14:19:09.922652461Z [planner_server-8] [WARN] [1796221149.921980695] [planner_server]: Planning algorithm GridBased failed to generate a valid path to (-1.80, 1.20)
+2026-12-02T14:19:09.922681774Z [planner_server-8] [WARN] [1796221149.921990718] [planner_server]: [compute_path_to_pose] [ActionServer] Aborting handle.
+2026-12-02T14:19:09.941711784Z [planner_server-8] [INFO] [1796221149.941409967] [global_costmap.global_costmap]: Received request to clear entirely the global_costmap
+2026-12-02T14:19:09.942120571Z [planner_server-8] [INFO] [1796221149.941910868] [global_costmap.global_costmap]: KeepoutFilter: Subscribing to "/costmap_filter_info" topic for filter info...
+2026-12-02T14:19:09.943539471Z [planner_server-8] [INFO] [1796221149.943353975] [global_costmap.global_costmap]: KeepoutFilter: Received filter info from /costmap_filter_info topic.
+2026-12-02T14:19:09.943795229Z [planner_server-8] [INFO] [1796221149.943372820] [global_costmap.global_costmap]: KeepoutFilter: Subscribing to "/keepout_mask" topic for filter mask...
+2026-12-02T14:19:09.944976647Z [planner_server-8] [WARN] [1796221149.944827248] [global_costmap.global_costmap]: KeepoutFilter: New filter mask arrived from /keepout_mask topic. Updating old filter mask.
+2026-12-02T14:19:10.273011865Z [planner_server-8] [WARN] [1796221150.272684849] [planner_server]: The goal sent to the planner is off the global costmap. Planning will always fail to this goal.
+2026-12-02T14:19:10.273062478Z [planner_server-8] [WARN] [1796221150.272722884] [planner_server]: GridBased: failed to create plan with tolerance 0.10.
+2026-12-02T14:19:10.273120636Z [planner_server-8] [WARN] [1796221150.272733877] [planner_server]: Planning algorithm GridBased failed to generate a valid path to (-1.80, 1.20)
+2026-12-02T14:19:10.273159788Z [planner_server-8] [WARN] [1796221150.272744301] [planner_server]: [compute_path_to_pose] [ActionServer] Aborting handle.
+2026-12-02T14:19:10.291922927Z [controller_server-7] [INFO] [1796221150.291556538] [local_costmap.local_costmap]: Received request to clear entirely the local_costmap
+2026-12-02T14:19:10.292228522Z [planner_server-8] [INFO] [1796221150.291861123] [global_costmap.global_costmap]: Received request to clear entirely the global_costmap
+2026-12-02T14:19:10.293388950Z [planner_server-8] [INFO] [1796221150.293164396] [global_costmap.global_costmap]: KeepoutFilter: Subscribing to "/costmap_filter_info" topic for filter info...
+2026-12-02T14:19:10.294674831Z [planner_server-8] [INFO] [1796221150.294490357] [global_costmap.global_costmap]: KeepoutFilter: Received filter info from /costmap_filter_info topic.
+2026-12-02T14:19:10.294907808Z [planner_server-8] [INFO] [1796221150.294510719] [global_costmap.global_costmap]: KeepoutFilter: Subscribing to "/keepout_mask" topic for filter mask...
+2026-12-02T14:19:10.295979687Z [planner_server-8] [WARN] [1796221150.295833237] [global_costmap.global_costmap]: KeepoutFilter: New filter mask arrived from /keepout_mask topic. Updating old filter mask.
+2026-12-02T14:19:10.775148553Z [planner_server-8] [WARN] [1796221150.774123478] [planner_server]: The goal sent to the planner is off the global costmap. Planning will always fail to this goal.
+2026-12-02T14:19:10.776157789Z [planner_server-8] [WARN] [1796221150.774265761] [planner_server]: GridBased: failed to create plan with tolerance 0.10.
+2026-12-02T14:19:10.776462664Z [planner_server-8] [WARN] [1796221150.774316551] [planner_server]: Planning algorithm GridBased failed to generate a valid path to (-1.80, 1.20)
+2026-12-02T14:19:10.776781366Z [planner_server-8] [WARN] [1796221150.774355544] [planner_server]: [compute_path_to_pose] [ActionServer] Aborting handle.
+2026-12-02T14:19:10.792795932Z [planner_server-8] [INFO] [1796221150.791663887] [global_costmap.global_costmap]: Received request to clear entirely the global_costmap
+2026-12-02T14:19:10.794623481Z [planner_server-8] [INFO] [1796221150.793751952] [global_costmap.global_costmap]: KeepoutFilter: Subscribing to "/costmap_filter_info" topic for filter info...
+2026-12-02T14:19:10.798994147Z [planner_server-8] [INFO] [1796221150.797373850] [global_costmap.global_costmap]: KeepoutFilter: Received filter info from /costmap_filter_info topic.
+2026-12-02T14:19:10.799148283Z [planner_server-8] [INFO] [1796221150.797484904] [global_costmap.global_costmap]: KeepoutFilter: Subscribing to "/keepout_mask" topic for filter mask...
+2026-12-02T14:19:10.801236949Z [planner_server-8] [WARN] [1796221150.800718905] [global_costmap.global_costmap]: KeepoutFilter: New filter mask arrived from /keepout_mask topic. Updating old filter mask.
+2026-12-02T14:19:11.277227487Z [planner_server-8] [WARN] [1796221151.276898015] [planner_server]: The goal sent to the planner is off the global costmap. Planning will always fail to this goal.
+2026-12-02T14:19:11.277281098Z [planner_server-8] [WARN] [1796221151.276933697] [planner_server]: GridBased: failed to create plan with tolerance 0.10.
+2026-12-02T14:19:11.277333030Z [planner_server-8] [WARN] [1796221151.276943774] [planner_server]: Planning algorithm GridBased failed to generate a valid path to (-1.80, 1.20)
+2026-12-02T14:19:11.277383041Z [planner_server-8] [WARN] [1796221151.276953138] [planner_server]: [compute_path_to_pose] [ActionServer] Aborting handle.
+2026-12-02T14:19:11.292140324Z [behavior_server-9] [INFO] [1796221151.291718789] [behavior_server]: Running spin
+2026-12-02T14:19:11.292507147Z [behavior_server-9] [INFO] [1796221151.291811604] [behavior_server]: Turning 1.57 for spin behavior.
+2026-12-02T14:19:12.992422894Z [behavior_server-9] [INFO] [1796221152.992099435] [behavior_server]: spin completed successfully
+2026-12-02T14:19:13.022433005Z [planner_server-8] [WARN] [1796221153.022122509] [planner_server]: The goal sent to the planner is off the global costmap. Planning will always fail to this goal.
+2026-12-02T14:19:13.022890977Z [planner_server-8] [WARN] [1796221153.022165963] [planner_server]: GridBased: failed to create plan with tolerance 0.10.
+2026-12-02T14:19:13.023121033Z [planner_server-8] [WARN] [1796221153.022176311] [planner_server]: Planning algorithm GridBased failed to generate a valid path to (-1.80, 1.20)
+2026-12-02T14:19:13.023158671Z [planner_server-8] [WARN] [1796221153.022184681] [planner_server]: [compute_path_to_pose] [ActionServer] Aborting handle.
+2026-12-02T14:19:13.042086973Z [planner_server-8] [INFO] [1796221153.041353306] [global_costmap.global_costmap]: Received request to clear entirely the global_costmap
+2026-12-02T14:19:13.043799014Z [planner_server-8] [INFO] [1796221153.043418075] [global_costmap.global_costmap]: KeepoutFilter: Subscribing to "/costmap_filter_info" topic for filter info...
+2026-12-02T14:19:13.045306187Z [planner_server-8] [INFO] [1796221153.045107715] [global_costmap.global_costmap]: KeepoutFilter: Received filter info from /costmap_filter_info topic.
+2026-12-02T14:19:13.045410433Z [planner_server-8] [INFO] [1796221153.045133742] [global_costmap.global_costmap]: KeepoutFilter: Subscribing to "/keepout_mask" topic for filter mask...
+2026-12-02T14:19:13.046894009Z [planner_server-8] [WARN] [1796221153.046736036] [global_costmap.global_costmap]: KeepoutFilter: New filter mask arrived from /keepout_mask topic. Updating old filter mask.
+2026-12-02T14:19:13.275787286Z [planner_server-8] [WARN] [1796221153.274781346] [planner_server]: The goal sent to the planner is off the global costmap. Planning will always fail to this goal.
+2026-12-02T14:19:13.275997588Z [planner_server-8] [WARN] [1796221153.274898092] [planner_server]: GridBased: failed to create plan with tolerance 0.10.
+2026-12-02T14:19:13.276927642Z [planner_server-8] [WARN] [1796221153.274941861] [planner_server]: Planning algorithm GridBased failed to generate a valid path to (-1.80, 1.20)
+2026-12-02T14:19:13.277114191Z [planner_server-8] [WARN] [1796221153.274980372] [planner_server]: [compute_path_to_pose] [ActionServer] Aborting handle.
+2026-12-02T14:19:13.302171702Z [bt_navigator-10] [WARN] [1796221153.301333519] [bt_navigator]: [navigate_to_pose] [ActionServer] Aborting handle.
+2026-12-02T14:19:13.303022218Z [bt_navigator-10] [ERROR] [1796221153.301720977] [bt_navigator]: Goal failed
+2026-12-02T14:19:13.816013548Z [bt_navigator-10] [INFO] [1796221153.815686423] [bt_navigator]: Begin navigating from current location (0.09, 0.30) to (2.40, 0.60)
+2026-12-02T14:19:13.836780589Z [controller_server-7] [INFO] [1796221153.836394415] [controller_server]: Received a goal, begin computing control effort.
+2026-12-02T14:19:14.886892188Z [controller_server-7] [INFO] [1796221154.886523107] [controller_server]: Passing new path to controller.
+2026-12-02T14:19:15.336815997Z [controller_server-7] [INFO] [1796221155.336512381] [controller_server]: Goal was canceled. Stopping the robot.
+2026-12-02T14:19:15.336880389Z [controller_server-7] [INFO] [1796221155.336542895] [controller_server]: [follow_path] [ActionServer] Client requested to cancel the goal. Cancelling.
+2026-12-02T14:19:15.337136127Z [bt_navigator-10] [INFO] [1796221155.336665509] [bt_navigator]: [navigate_to_pose] [ActionServer] Client requested to cancel the goal. Cancelling.
+2026-12-02T14:19:15.337185253Z [bt_navigator-10] [INFO] [1796221155.336749889] [bt_navigator]: Goal canceled
+2026-12-02T14:19:22.258660623Z [collision_monitor-12] [INFO] [1796221162.257626624] [collision_monitor]: Robot to approach for 1.000000 seconds away from collision
+2026-12-02T14:19:23.209638991Z [collision_monitor-12] [INFO] [1796221163.209333173] [collision_monitor]: Robot to continue normal operation
+2026-12-02T14:21:29.508189978Z [collision_monitor-12] [INFO] [1796221289.507851778] [collision_monitor]: Robot to approach for 1.000000 seconds away from collision
+2026-12-02T14:21:30.551226768Z [collision_monitor-12] [INFO] [1796221290.550930010] [collision_monitor]: Robot to continue normal operation
+2026-12-02T14:22:56.609871617Z [collision_monitor-12] [INFO] [1796221376.609530664] [collision_monitor]: Robot to approach for 1.000000 seconds away from collision
+2026-12-02T14:22:57.707006606Z [collision_monitor-12] [INFO] [1796221377.706699773] [collision_monitor]: Robot to continue normal operation
+2026-12-02T14:23:09.204971944Z [collision_monitor-12] [INFO] [1796221389.204692309] [collision_monitor]: Robot to approach for 1.000000 seconds away from collision
+2026-12-02T14:23:10.159716805Z [collision_monitor-12] [INFO] [1796221390.159375325] [collision_monitor]: Robot to continue normal operation
+2026-12-02T14:24:00.191370377Z [bt_navigator-10] [INFO] [1796221440.191015097] [bt_navigator]: Begin navigating from current location (-0.70, 0.66) to (2.40, 0.60)
+2026-12-02T14:24:00.212259649Z [controller_server-7] [INFO] [1796221440.211807208] [controller_server]: Received a goal, begin computing control effort.
+2026-12-02T14:24:01.262425838Z [controller_server-7] [INFO] [1796221441.261929092] [controller_server]: Passing new path to controller.
+2026-12-02T14:24:02.312250944Z [controller_server-7] [INFO] [1796221442.311920051] [controller_server]: Passing new path to controller.
+2026-12-02T14:24:03.313011777Z [controller_server-7] [INFO] [1796221443.311947949] [controller_server]: Passing new path to controller.
+2026-12-02T14:24:04.363159497Z [controller_server-7] [INFO] [1796221444.361947229] [controller_server]: Passing new path to controller.
+2026-12-02T14:24:05.362679069Z [controller_server-7] [INFO] [1796221445.361940719] [controller_server]: Passing new path to controller.
+2026-12-02T14:24:06.412244120Z [controller_server-7] [INFO] [1796221446.411919428] [controller_server]: Passing new path to controller.
+2026-12-02T14:24:07.412255150Z [controller_server-7] [INFO] [1796221447.411917330] [controller_server]: Passing new path to controller.
+2026-12-02T14:24:08.462270921Z [controller_server-7] [INFO] [1796221448.461918539] [controller_server]: Passing new path to controller.
+2026-12-02T14:24:09.462300512Z [controller_server-7] [INFO] [1796221449.461919514] [controller_server]: Passing new path to controller.
+2026-12-02T14:24:10.512220025Z [controller_server-7] [INFO] [1796221450.511921449] [controller_server]: Passing new path to controller.
+2026-12-02T14:24:11.563752076Z [controller_server-7] [INFO] [1796221451.562500862] [controller_server]: Passing new path to controller.
+2026-12-02T14:24:12.563018996Z [controller_server-7] [INFO] [1796221452.561957969] [controller_server]: Passing new path to controller.
+2026-12-02T14:24:13.613191892Z [controller_server-7] [INFO] [1796221453.611943859] [controller_server]: Passing new path to controller.
+2026-12-02T14:24:14.612365749Z [controller_server-7] [INFO] [1796221454.611934464] [controller_server]: Passing new path to controller.
+2026-12-02T14:24:15.662399587Z [controller_server-7] [INFO] [1796221455.661918555] [controller_server]: Passing new path to controller.
+2026-12-02T14:24:16.662219560Z [controller_server-7] [INFO] [1796221456.661917765] [controller_server]: Passing new path to controller.
+2026-12-02T14:24:17.713047918Z [controller_server-7] [INFO] [1796221457.711944699] [controller_server]: Passing new path to controller.
+2026-12-02T14:24:18.163113946Z [controller_server-7] [INFO] [1796221458.162313165] [controller_server]: Reached the goal!
+2026-12-02T14:24:18.201641676Z [bt_navigator-10] [INFO] [1796221458.201293638] [bt_navigator]: Goal succeeded
+2026-12-02T14:24:18.894356792Z [bt_navigator-10] [INFO] [1796221458.893930537] [bt_navigator]: Begin navigating from current location (2.34, 0.52) to (4.50, -0.00)
+2026-12-02T14:24:18.915173216Z [controller_server-7] [INFO] [1796221458.914785896] [controller_server]: Received a goal, begin computing control effort.
+2026-12-02T14:24:19.965609887Z [controller_server-7] [INFO] [1796221459.964929187] [controller_server]: Passing new path to controller.
+2026-12-02T14:24:21.015386668Z [controller_server-7] [INFO] [1796221461.014915307] [controller_server]: Passing new path to controller.
+2026-12-02T14:24:22.015205378Z [controller_server-7] [INFO] [1796221462.014910102] [controller_server]: Passing new path to controller.
+2026-12-02T14:24:23.065256037Z [controller_server-7] [INFO] [1796221463.064911136] [controller_server]: Passing new path to controller.
+2026-12-02T14:24:24.066880966Z [controller_server-7] [INFO] [1796221464.066014171] [controller_server]: Passing new path to controller.
+2026-12-02T14:24:25.115233038Z [controller_server-7] [INFO] [1796221465.114908183] [controller_server]: Passing new path to controller.
+2026-12-02T14:24:25.269929265Z [planner_server-8] [INFO] [1796221465.269617592] [global_costmap.global_costmap]: StaticLayer: Resizing costmap to 151 X 75 at 0.050000 m/pix
+2026-12-02T14:24:26.165266443Z [controller_server-7] [INFO] [1796221466.164913604] [controller_server]: Passing new path to controller.
+2026-12-02T14:24:27.165241503Z [controller_server-7] [INFO] [1796221467.164909025] [controller_server]: Passing new path to controller.
+2026-12-02T14:24:28.215968226Z [controller_server-7] [INFO] [1796221468.214933696] [controller_server]: Passing new path to controller.
+2026-12-02T14:24:29.215306915Z [controller_server-7] [INFO] [1796221469.214916453] [controller_server]: Passing new path to controller.
+2026-12-02T14:24:30.265284252Z [controller_server-7] [INFO] [1796221470.264913470] [controller_server]: Passing new path to controller.
+2026-12-02T14:24:31.265231256Z [controller_server-7] [INFO] [1796221471.264907925] [controller_server]: Passing new path to controller.
+2026-12-02T14:24:32.315916630Z [controller_server-7] [INFO] [1796221472.314940285] [controller_server]: Passing new path to controller.
+2026-12-02T14:24:33.365987587Z [controller_server-7] [INFO] [1796221473.364947784] [controller_server]: Passing new path to controller.
+2026-12-02T14:24:34.365725549Z [controller_server-7] [INFO] [1796221474.364968419] [controller_server]: Passing new path to controller.
+2026-12-02T14:24:34.816164726Z [controller_server-7] [INFO] [1796221474.815439572] [controller_server]: Reached the goal!
+2026-12-02T14:24:34.855128949Z [bt_navigator-10] [INFO] [1796221474.854437073] [bt_navigator]: Goal succeeded
+2026-12-02T14:24:35.546157690Z [bt_navigator-10] [INFO] [1796221475.545862804] [bt_navigator]: Begin navigating from current location (4.41, -0.01) to (2.40, -2.10)
+2026-12-02T14:24:35.566917282Z [controller_server-7] [INFO] [1796221475.566550188] [controller_server]: Received a goal, begin computing control effort.
+2026-12-02T14:24:36.617074239Z [controller_server-7] [INFO] [1796221476.616699051] [controller_server]: Passing new path to controller.
+2026-12-02T14:24:37.667837447Z [controller_server-7] [INFO] [1796221477.666706994] [controller_server]: Passing new path to controller.
+2026-12-02T14:24:38.667032562Z [controller_server-7] [INFO] [1796221478.666664636] [controller_server]: Passing new path to controller.
+2026-12-02T14:24:39.717054664Z [controller_server-7] [INFO] [1796221479.716655817] [controller_server]: Passing new path to controller.
+2026-12-02T14:24:40.767002402Z [controller_server-7] [INFO] [1796221480.766666325] [controller_server]: Passing new path to controller.
+2026-12-02T14:24:41.767389783Z [controller_server-7] [INFO] [1796221481.766670703] [controller_server]: Passing new path to controller.
+2026-12-02T14:24:42.816989325Z [controller_server-7] [INFO] [1796221482.816667276] [controller_server]: Passing new path to controller.
+2026-12-02T14:24:43.817017149Z [controller_server-7] [INFO] [1796221483.816698578] [controller_server]: Passing new path to controller.
+2026-12-02T14:24:44.867069726Z [controller_server-7] [INFO] [1796221484.866667323] [controller_server]: Passing new path to controller.
+2026-12-02T14:24:45.867029854Z [controller_server-7] [INFO] [1796221485.866695168] [controller_server]: Passing new path to controller.
+2026-12-02T14:24:46.917081696Z [controller_server-7] [INFO] [1796221486.916671438] [controller_server]: Passing new path to controller.
+2026-12-02T14:24:47.917074702Z [controller_server-7] [INFO] [1796221487.916697128] [controller_server]: Passing new path to controller.
+2026-12-02T14:24:48.967153705Z [controller_server-7] [INFO] [1796221488.966761858] [controller_server]: Passing new path to controller.
+2026-12-02T14:24:50.016966780Z [controller_server-7] [INFO] [1796221490.016668089] [controller_server]: Passing new path to controller.
+2026-12-02T14:24:51.016999573Z [controller_server-7] [INFO] [1796221491.016667913] [controller_server]: Passing new path to controller.
+2026-12-02T14:24:52.066995780Z [controller_server-7] [INFO] [1796221492.066664103] [controller_server]: Passing new path to controller.
+2026-12-02T14:24:53.067093777Z [controller_server-7] [INFO] [1796221493.066665904] [controller_server]: Passing new path to controller.
+2026-12-02T14:24:54.116995886Z [controller_server-7] [INFO] [1796221494.116666866] [controller_server]: Passing new path to controller.
+2026-12-02T14:24:55.167875503Z [controller_server-7] [INFO] [1796221495.166705167] [controller_server]: Passing new path to controller.
+2026-12-02T14:24:56.168364127Z [controller_server-7] [INFO] [1796221496.166670051] [controller_server]: Passing new path to controller.
+2026-12-02T14:24:57.217091400Z [controller_server-7] [INFO] [1796221497.216679712] [controller_server]: Passing new path to controller.
+2026-12-02T14:24:58.267269518Z [controller_server-7] [INFO] [1796221498.266682484] [controller_server]: Passing new path to controller.
+2026-12-02T14:24:59.267249661Z [controller_server-7] [INFO] [1796221499.266676394] [controller_server]: Passing new path to controller.
+2026-12-02T14:24:59.518086944Z [controller_server-7] [INFO] [1796221499.517134127] [controller_server]: Reached the goal!
+2026-12-02T14:24:59.556423312Z [bt_navigator-10] [INFO] [1796221499.556112902] [bt_navigator]: Goal succeeded
+2026-12-02T14:25:00.214348280Z [bt_navigator-10] [INFO] [1796221500.213991931] [bt_navigator]: Begin navigating from current location (2.39, -2.01) to (0.00, -1.80)
+2026-12-02T14:25:00.235053365Z [controller_server-7] [INFO] [1796221500.234753588] [controller_server]: Received a goal, begin computing control effort.
+2026-12-02T14:25:01.285184964Z [controller_server-7] [INFO] [1796221501.284869070] [controller_server]: Passing new path to controller.
+2026-12-02T14:25:02.336132946Z [controller_server-7] [INFO] [1796221502.334910883] [controller_server]: Passing new path to controller.
+2026-12-02T14:25:03.335299471Z [controller_server-7] [INFO] [1796221503.334878902] [controller_server]: Passing new path to controller.
+2026-12-02T14:25:04.385212961Z [controller_server-7] [INFO] [1796221504.384898165] [controller_server]: Passing new path to controller.
+2026-12-02T14:25:05.385206660Z [controller_server-7] [INFO] [1796221505.384867492] [controller_server]: Passing new path to controller.
+2026-12-02T14:25:06.435159217Z [controller_server-7] [INFO] [1796221506.434868406] [controller_server]: Passing new path to controller.
+2026-12-02T14:25:07.435160892Z [controller_server-7] [INFO] [1796221507.434867890] [controller_server]: Passing new path to controller.
+2026-12-02T14:25:08.485225123Z [controller_server-7] [INFO] [1796221508.484867699] [controller_server]: Passing new path to controller.
+2026-12-02T14:25:09.485210804Z [controller_server-7] [INFO] [1796221509.484868399] [controller_server]: Passing new path to controller.
+2026-12-02T14:25:10.535268821Z [controller_server-7] [INFO] [1796221510.534871397] [controller_server]: Passing new path to controller.
+2026-12-02T14:25:11.536101099Z [controller_server-7] [INFO] [1796221511.534891272] [controller_server]: Passing new path to controller.
+2026-12-02T14:25:12.585674383Z [controller_server-7] [INFO] [1796221512.584898221] [controller_server]: Passing new path to controller.
+2026-12-02T14:25:13.585221740Z [controller_server-7] [INFO] [1796221513.584869525] [controller_server]: Passing new path to controller.
+2026-12-02T14:25:14.636034139Z [controller_server-7] [INFO] [1796221514.634895542] [controller_server]: Passing new path to controller.
+2026-12-02T14:25:15.685843062Z [controller_server-7] [INFO] [1796221515.684869544] [controller_server]: Passing new path to controller.
+2026-12-02T14:25:15.736040719Z [controller_server-7] [INFO] [1796221515.735221116] [controller_server]: Reached the goal!
+2026-12-02T14:25:15.774671971Z [bt_navigator-10] [INFO] [1796221515.774372044] [bt_navigator]: Goal succeeded
+2026-12-02T14:25:16.462025142Z [bt_navigator-10] [INFO] [1796221516.461534502] [bt_navigator]: Begin navigating from current location (0.09, -1.81) to (4.50, -1.80)
+2026-12-02T14:25:16.482637828Z [controller_server-7] [INFO] [1796221516.482316299] [controller_server]: Received a goal, begin computing control effort.
+2026-12-02T14:25:17.533715491Z [controller_server-7] [INFO] [1796221517.532451777] [controller_server]: Passing new path to controller.
+2026-12-02T14:25:18.582761966Z [controller_server-7] [INFO] [1796221518.582415599] [controller_server]: Passing new path to controller.
+2026-12-02T14:25:19.582770886Z [controller_server-7] [INFO] [1796221519.582418260] [controller_server]: Passing new path to controller.
+2026-12-02T14:25:20.632758980Z [controller_server-7] [INFO] [1796221520.632415098] [controller_server]: Passing new path to controller.
+2026-12-02T14:25:21.632737619Z [controller_server-7] [INFO] [1796221521.632413090] [controller_server]: Passing new path to controller.
+2026-12-02T14:25:22.682919617Z [controller_server-7] [INFO] [1796221522.682502317] [controller_server]: Passing new path to controller.
+2026-12-02T14:25:23.732751465Z [controller_server-7] [INFO] [1796221523.732419072] [controller_server]: Passing new path to controller.
+2026-12-02T14:25:24.732902033Z [controller_server-7] [INFO] [1796221524.732416437] [controller_server]: Passing new path to controller.
+2026-12-02T14:25:25.732765047Z [controller_server-7] [INFO] [1796221525.732413009] [controller_server]: Passing new path to controller.
+2026-12-02T14:25:26.782793160Z [controller_server-7] [INFO] [1796221526.782449208] [controller_server]: Passing new path to controller.
+2026-12-02T14:25:27.784429802Z [controller_server-7] [INFO] [1796221527.783645082] [controller_server]: Passing new path to controller.
+2026-12-02T14:25:28.832807045Z [controller_server-7] [INFO] [1796221528.832415586] [controller_server]: Passing new path to controller.
+2026-12-02T14:25:29.832796700Z [controller_server-7] [INFO] [1796221529.832422134] [controller_server]: Passing new path to controller.
+2026-12-02T14:25:30.882957439Z [controller_server-7] [INFO] [1796221530.882619080] [controller_server]: Passing new path to controller.
+2026-12-02T14:25:31.882750485Z [controller_server-7] [INFO] [1796221531.882414893] [controller_server]: Passing new path to controller.
+2026-12-02T14:25:32.932762372Z [controller_server-7] [INFO] [1796221532.932423536] [controller_server]: Passing new path to controller.
+2026-12-02T14:25:33.932744781Z [controller_server-7] [INFO] [1796221533.932415930] [controller_server]: Passing new path to controller.
+2026-12-02T14:25:34.982730936Z [controller_server-7] [INFO] [1796221534.982419846] [controller_server]: Passing new path to controller.
+2026-12-02T14:25:36.032732734Z [controller_server-7] [INFO] [1796221536.032417867] [controller_server]: Passing new path to controller.
+2026-12-02T14:25:37.032727277Z [controller_server-7] [INFO] [1796221537.032414917] [controller_server]: Passing new path to controller.
+2026-12-02T14:25:38.082784341Z [controller_server-7] [INFO] [1796221538.082423731] [controller_server]: Passing new path to controller.
+2026-12-02T14:25:39.082808566Z [controller_server-7] [INFO] [1796221539.082423171] [controller_server]: Passing new path to controller.
+2026-12-02T14:25:40.133435140Z [controller_server-7] [INFO] [1796221540.132469313] [controller_server]: Passing new path to controller.
+2026-12-02T14:25:41.182907119Z [controller_server-7] [INFO] [1796221541.182431093] [controller_server]: Passing new path to controller.
+2026-12-02T14:25:42.183440268Z [controller_server-7] [INFO] [1796221542.182456694] [controller_server]: Passing new path to controller.
+2026-12-02T14:25:43.182906750Z [controller_server-7] [INFO] [1796221543.182561367] [controller_server]: Reached the goal!
+2026-12-02T14:25:43.202623218Z [controller_server-7] [INFO] [1796221543.202113888] [controller_server]: Received a goal, begin computing control effort.
+2026-12-02T14:25:43.202683982Z [controller_server-7] [INFO] [1796221543.202265452] [controller_server]: Reached the goal!
+2026-12-02T14:25:43.242961061Z [bt_navigator-10] [INFO] [1796221543.242017718] [bt_navigator]: Goal succeeded
+2026-12-02T14:25:43.831684561Z [bt_navigator-10] [INFO] [1796221543.831314382] [bt_navigator]: Begin navigating from current location (4.41, -1.81) to (0.00, -0.00)
+2026-12-02T14:25:43.852561009Z [controller_server-7] [INFO] [1796221543.852254750] [controller_server]: Received a goal, begin computing control effort.
+2026-12-02T14:25:44.902678726Z [controller_server-7] [INFO] [1796221544.902370819] [controller_server]: Passing new path to controller.
+2026-12-02T14:25:45.953465583Z [controller_server-7] [INFO] [1796221545.952419709] [controller_server]: Passing new path to controller.
+2026-12-02T14:25:46.952711878Z [controller_server-7] [INFO] [1796221546.952372551] [controller_server]: Passing new path to controller.
+2026-12-02T14:25:48.002691481Z [controller_server-7] [INFO] [1796221548.002368722] [controller_server]: Passing new path to controller.
+2026-12-02T14:25:49.002747343Z [controller_server-7] [INFO] [1796221549.002399276] [controller_server]: Passing new path to controller.
+2026-12-02T14:25:50.052732019Z [controller_server-7] [INFO] [1796221550.052367790] [controller_server]: Passing new path to controller.
+2026-12-02T14:25:51.052754066Z [controller_server-7] [INFO] [1796221551.052367613] [controller_server]: Passing new path to controller.
+2026-12-02T14:25:52.103492054Z [controller_server-7] [INFO] [1796221552.102399664] [controller_server]: Passing new path to controller.
+2026-12-02T14:25:53.152767185Z [controller_server-7] [INFO] [1796221553.152408286] [controller_server]: Passing new path to controller.
+2026-12-02T14:25:54.153205568Z [controller_server-7] [INFO] [1796221554.152386802] [controller_server]: Passing new path to controller.
+2026-12-02T14:25:55.202708748Z [controller_server-7] [INFO] [1796221555.202373191] [controller_server]: Passing new path to controller.
+2026-12-02T14:25:56.202766098Z [controller_server-7] [INFO] [1796221556.202369055] [controller_server]: Passing new path to controller.
+2026-12-02T14:25:57.252680424Z [controller_server-7] [INFO] [1796221557.252371554] [controller_server]: Passing new path to controller.
+2026-12-02T14:25:58.303616911Z [controller_server-7] [INFO] [1796221558.302399757] [controller_server]: Passing new path to controller.
+2026-12-02T14:25:59.269957026Z [planner_server-8] [INFO] [1796221559.269613825] [global_costmap.global_costmap]: StaticLayer: Resizing costmap to 151 X 75 at 0.050000 m/pix
+2026-12-02T14:25:59.302724147Z [controller_server-7] [INFO] [1796221559.302372344] [controller_server]: Passing new path to controller.
+2026-12-02T14:26:00.270000522Z [planner_server-8] [INFO] [1796221560.269614074] [global_costmap.global_costmap]: StaticLayer: Resizing costmap to 151 X 75 at 0.050000 m/pix
+2026-12-02T14:26:00.352739376Z [controller_server-7] [INFO] [1796221560.352384585] [controller_server]: Passing new path to controller.
+2026-12-02T14:26:01.352713259Z [controller_server-7] [INFO] [1796221561.352372942] [controller_server]: Passing new path to controller.
+2026-12-02T14:26:02.402710078Z [controller_server-7] [INFO] [1796221562.402370717] [controller_server]: Passing new path to controller.
+2026-12-02T14:26:03.452739700Z [controller_server-7] [INFO] [1796221563.452372372] [controller_server]: Passing new path to controller.
+2026-12-02T14:26:04.452671461Z [controller_server-7] [INFO] [1796221564.452368074] [controller_server]: Passing new path to controller.
+2026-12-02T14:26:05.502761734Z [controller_server-7] [INFO] [1796221565.502369184] [controller_server]: Passing new path to controller.
+2026-12-02T14:26:06.504112205Z [controller_server-7] [INFO] [1796221566.503788375] [controller_server]: Passing new path to controller.
+2026-12-02T14:26:07.553237224Z [controller_server-7] [INFO] [1796221567.552426482] [controller_server]: Passing new path to controller.
+2026-12-02T14:26:08.602726243Z [controller_server-7] [INFO] [1796221568.602370710] [controller_server]: Passing new path to controller.
+2026-12-02T14:26:09.604294982Z [controller_server-7] [INFO] [1796221569.602426395] [controller_server]: Passing new path to controller.
+2026-12-02T14:26:10.653094400Z [controller_server-7] [INFO] [1796221570.652371544] [controller_server]: Passing new path to controller.
+2026-12-02T14:26:11.653061007Z [controller_server-7] [INFO] [1796221571.652694984] [controller_server]: Passing new path to controller.
+2026-12-02T14:26:12.702888993Z [controller_server-7] [INFO] [1796221572.702521753] [controller_server]: Passing new path to controller.
+2026-12-02T14:26:13.703136904Z [controller_server-7] [INFO] [1796221573.702369193] [controller_server]: Passing new path to controller.
+2026-12-02T14:26:14.752880245Z [controller_server-7] [INFO] [1796221574.752530459] [controller_server]: Passing new path to controller.
+2026-12-02T14:26:15.752716118Z [controller_server-7] [INFO] [1796221575.752370388] [controller_server]: Passing new path to controller.
+2026-12-02T14:26:16.102931789Z [controller_server-7] [INFO] [1796221576.102515872] [controller_server]: Reached the goal!
+2026-12-02T14:26:16.142842100Z [bt_navigator-10] [INFO] [1796221576.141893549] [bt_navigator]: Goal succeeded
+2026-12-02T14:26:16.778380156Z [bt_navigator-10] [INFO] [1796221576.778059065] [bt_navigator]: Begin navigating from current location (0.09, 0.01) to (-1.80, 1.20)
+2026-12-02T14:26:16.778893617Z [planner_server-8] [WARN] [1796221576.778671190] [planner_server]: The goal sent to the planner is off the global costmap. Planning will always fail to this goal.
+2026-12-02T14:26:16.779105477Z [planner_server-8] [WARN] [1796221576.778712192] [planner_server]: GridBased: failed to create plan with tolerance 0.10.
+2026-12-02T14:26:16.779170331Z [planner_server-8] [WARN] [1796221576.778728174] [planner_server]: Planning algorithm GridBased failed to generate a valid path to (-1.80, 1.20)
+2026-12-02T14:26:16.779223646Z [planner_server-8] [WARN] [1796221576.778742446] [planner_server]: [compute_path_to_pose] [ActionServer] Aborting handle.
+2026-12-02T14:26:16.798626560Z [planner_server-8] [INFO] [1796221576.798302091] [global_costmap.global_costmap]: Received request to clear entirely the global_costmap
+2026-12-02T14:26:16.799998810Z [planner_server-8] [INFO] [1796221576.799692997] [global_costmap.global_costmap]: KeepoutFilter: Subscribing to "/costmap_filter_info" topic for filter info...
+2026-12-02T14:26:16.801458808Z [planner_server-8] [INFO] [1796221576.801176875] [global_costmap.global_costmap]: KeepoutFilter: Received filter info from /costmap_filter_info topic.
+2026-12-02T14:26:16.801567836Z [planner_server-8] [INFO] [1796221576.801202094] [global_costmap.global_costmap]: KeepoutFilter: Subscribing to "/keepout_mask" topic for filter mask...
+2026-12-02T14:26:16.803299673Z [planner_server-8] [WARN] [1796221576.803107696] [global_costmap.global_costmap]: KeepoutFilter: New filter mask arrived from /keepout_mask topic. Updating old filter mask.
+2026-12-02T14:26:17.271210392Z [planner_server-8] [WARN] [1796221577.270913287] [planner_server]: The goal sent to the planner is off the global costmap. Planning will always fail to this goal.
+2026-12-02T14:26:17.271276497Z [planner_server-8] [WARN] [1796221577.270950273] [planner_server]: GridBased: failed to create plan with tolerance 0.10.
+2026-12-02T14:26:17.271532765Z [planner_server-8] [WARN] [1796221577.270960470] [planner_server]: Planning algorithm GridBased failed to generate a valid path to (-1.80, 1.20)
+2026-12-02T14:26:17.271595283Z [planner_server-8] [WARN] [1796221577.270970137] [planner_server]: [compute_path_to_pose] [ActionServer] Aborting handle.
+2026-12-02T14:26:17.288693951Z [behavior_server-9] [INFO] [1796221577.288397793] [behavior_server]: Running wait
+2026-12-02T14:26:22.289711072Z [behavior_server-9] [INFO] [1796221582.288655099] [behavior_server]: wait completed successfully
+2026-12-02T14:26:22.319221749Z [planner_server-8] [WARN] [1796221582.318922549] [planner_server]: The goal sent to the planner is off the global costmap. Planning will always fail to this goal.
+2026-12-02T14:26:22.319278944Z [planner_server-8] [WARN] [1796221582.318960937] [planner_server]: GridBased: failed to create plan with tolerance 0.10.
+2026-12-02T14:26:22.319518551Z [planner_server-8] [WARN] [1796221582.318971291] [planner_server]: Planning algorithm GridBased failed to generate a valid path to (-1.80, 1.20)
+2026-12-02T14:26:22.319575467Z [planner_server-8] [WARN] [1796221582.318979884] [planner_server]: [compute_path_to_pose] [ActionServer] Aborting handle.
+2026-12-02T14:26:22.339096018Z [planner_server-8] [INFO] [1796221582.338525170] [global_costmap.global_costmap]: Received request to clear entirely the global_costmap
+2026-12-02T14:26:22.340513712Z [planner_server-8] [INFO] [1796221582.340046364] [global_costmap.global_costmap]: KeepoutFilter: Subscribing to "/costmap_filter_info" topic for filter info...
+2026-12-02T14:26:22.341784990Z [planner_server-8] [INFO] [1796221582.341453980] [global_costmap.global_costmap]: KeepoutFilter: Received filter info from /costmap_filter_info topic.
+2026-12-02T14:26:22.341793309Z [planner_server-8] [INFO] [1796221582.341472131] [global_costmap.global_costmap]: KeepoutFilter: Subscribing to "/keepout_mask" topic for filter mask...
+2026-12-02T14:26:22.343089464Z [planner_server-8] [WARN] [1796221582.342911517] [global_costmap.global_costmap]: KeepoutFilter: New filter mask arrived from /keepout_mask topic. Updating old filter mask.
+2026-12-02T14:26:22.781303971Z [planner_server-8] [WARN] [1796221582.780977777] [planner_server]: The goal sent to the planner is off the global costmap. Planning will always fail to this goal.
+2026-12-02T14:26:22.781363990Z [planner_server-8] [WARN] [1796221582.781015802] [planner_server]: GridBased: failed to create plan with tolerance 0.10.
+2026-12-02T14:26:22.781620012Z [planner_server-8] [WARN] [1796221582.781026644] [planner_server]: Planning algorithm GridBased failed to generate a valid path to (-1.80, 1.20)
+2026-12-02T14:26:22.781680550Z [planner_server-8] [WARN] [1796221582.781036582] [planner_server]: [compute_path_to_pose] [ActionServer] Aborting handle.
+2026-12-02T14:26:22.798664628Z [behavior_server-9] [INFO] [1796221582.798398879] [behavior_server]: Running backup
+2026-12-02T14:26:28.898902327Z [behavior_server-9] [INFO] [1796221588.898575037] [behavior_server]: backup completed successfully
+2026-12-02T14:26:28.929204192Z [planner_server-8] [WARN] [1796221588.928832008] [planner_server]: The goal sent to the planner is off the global costmap. Planning will always fail to this goal.
+2026-12-02T14:26:28.929280423Z [planner_server-8] [WARN] [1796221588.928868404] [planner_server]: GridBased: failed to create plan with tolerance 0.10.
+2026-12-02T14:26:28.929337621Z [planner_server-8] [WARN] [1796221588.928878274] [planner_server]: Planning algorithm GridBased failed to generate a valid path to (-1.80, 1.20)
+2026-12-02T14:26:28.929704692Z [planner_server-8] [WARN] [1796221588.928886529] [planner_server]: [compute_path_to_pose] [ActionServer] Aborting handle.
+2026-12-02T14:26:28.948950982Z [planner_server-8] [INFO] [1796221588.948426707] [global_costmap.global_costmap]: Received request to clear entirely the global_costmap
+2026-12-02T14:26:28.950033950Z [planner_server-8] [INFO] [1796221588.949794041] [global_costmap.global_costmap]: KeepoutFilter: Subscribing to "/costmap_filter_info" topic for filter info...
+2026-12-02T14:26:28.951625208Z [planner_server-8] [INFO] [1796221588.951369463] [global_costmap.global_costmap]: KeepoutFilter: Received filter info from /costmap_filter_info topic.
+2026-12-02T14:26:28.951796682Z [planner_server-8] [INFO] [1796221588.951397723] [global_costmap.global_costmap]: KeepoutFilter: Subscribing to "/keepout_mask" topic for filter mask...
+2026-12-02T14:26:28.952978734Z [planner_server-8] [WARN] [1796221588.952747312] [global_costmap.global_costmap]: KeepoutFilter: New filter mask arrived from /keepout_mask topic. Updating old filter mask.
+2026-12-02T14:26:29.271294869Z [planner_server-8] [WARN] [1796221589.270725195] [planner_server]: The goal sent to the planner is off the global costmap. Planning will always fail to this goal.
+2026-12-02T14:26:29.271497531Z [planner_server-8] [WARN] [1796221589.270792977] [planner_server]: GridBased: failed to create plan with tolerance 0.10.
+2026-12-02T14:26:29.272081692Z [planner_server-8] [WARN] [1796221589.270825986] [planner_server]: Planning algorithm GridBased failed to generate a valid path to (-1.80, 1.20)
+2026-12-02T14:26:29.272209954Z [planner_server-8] [WARN] [1796221589.270857604] [planner_server]: [compute_path_to_pose] [ActionServer] Aborting handle.
+2026-12-02T14:26:29.288624502Z [controller_server-7] [INFO] [1796221589.288305278] [local_costmap.local_costmap]: Received request to clear entirely the local_costmap
+2026-12-02T14:26:29.288964241Z [planner_server-8] [INFO] [1796221589.288534016] [global_costmap.global_costmap]: Received request to clear entirely the global_costmap
+2026-12-02T14:26:29.290165832Z [planner_server-8] [INFO] [1796221589.289909518] [global_costmap.global_costmap]: KeepoutFilter: Subscribing to "/costmap_filter_info" topic for filter info...
+2026-12-02T14:26:29.291538411Z [planner_server-8] [INFO] [1796221589.291279856] [global_costmap.global_costmap]: KeepoutFilter: Received filter info from /costmap_filter_info topic.
+2026-12-02T14:26:29.291618512Z [planner_server-8] [INFO] [1796221589.291300671] [global_costmap.global_costmap]: KeepoutFilter: Subscribing to "/keepout_mask" topic for filter mask...
+2026-12-02T14:26:29.292820765Z [planner_server-8] [WARN] [1796221589.292669731] [global_costmap.global_costmap]: KeepoutFilter: New filter mask arrived from /keepout_mask topic. Updating old filter mask.
+2026-12-02T14:26:29.771125193Z [planner_server-8] [WARN] [1796221589.770816563] [planner_server]: The goal sent to the planner is off the global costmap. Planning will always fail to this goal.
+2026-12-02T14:26:29.771360771Z [planner_server-8] [WARN] [1796221589.770869906] [planner_server]: GridBased: failed to create plan with tolerance 0.10.
+2026-12-02T14:26:29.771517991Z [planner_server-8] [WARN] [1796221589.770887587] [planner_server]: Planning algorithm GridBased failed to generate a valid path to (-1.80, 1.20)
+2026-12-02T14:26:29.771539138Z [planner_server-8] [WARN] [1796221589.770900966] [planner_server]: [compute_path_to_pose] [ActionServer] Aborting handle.
+2026-12-02T14:26:29.788559360Z [planner_server-8] [INFO] [1796221589.788287339] [global_costmap.global_costmap]: Received request to clear entirely the global_costmap
+2026-12-02T14:26:29.790024171Z [planner_server-8] [INFO] [1796221589.789636200] [global_costmap.global_costmap]: KeepoutFilter: Subscribing to "/costmap_filter_info" topic for filter info...
+2026-12-02T14:26:29.791247565Z [planner_server-8] [INFO] [1796221589.791017900] [global_costmap.global_costmap]: KeepoutFilter: Received filter info from /costmap_filter_info topic.
+2026-12-02T14:26:29.791333280Z [planner_server-8] [INFO] [1796221589.791044559] [global_costmap.global_costmap]: KeepoutFilter: Subscribing to "/keepout_mask" topic for filter mask...
+2026-12-02T14:26:29.792639958Z [planner_server-8] [WARN] [1796221589.792478320] [global_costmap.global_costmap]: KeepoutFilter: New filter mask arrived from /keepout_mask topic. Updating old filter mask.
+2026-12-02T14:26:30.270898972Z [planner_server-8] [WARN] [1796221590.270551963] [planner_server]: The goal sent to the planner is off the global costmap. Planning will always fail to this goal.
+2026-12-02T14:26:30.270952059Z [planner_server-8] [WARN] [1796221590.270589515] [planner_server]: GridBased: failed to create plan with tolerance 0.10.
+2026-12-02T14:26:30.271000496Z [planner_server-8] [WARN] [1796221590.270599761] [planner_server]: Planning algorithm GridBased failed to generate a valid path to (-1.80, 1.20)
+2026-12-02T14:26:30.271039410Z [planner_server-8] [WARN] [1796221590.270609303] [planner_server]: [compute_path_to_pose] [ActionServer] Aborting handle.
+2026-12-02T14:26:30.288789621Z [behavior_server-9] [INFO] [1796221590.288483013] [behavior_server]: Running spin
+2026-12-02T14:26:30.289024188Z [behavior_server-9] [INFO] [1796221590.288542508] [behavior_server]: Turning 1.57 for spin behavior.
+2026-12-02T14:26:31.989000723Z [behavior_server-9] [INFO] [1796221591.988676934] [behavior_server]: spin completed successfully
+2026-12-02T14:26:32.019287243Z [planner_server-8] [WARN] [1796221592.018990863] [planner_server]: The goal sent to the planner is off the global costmap. Planning will always fail to this goal.
+2026-12-02T14:26:32.019371200Z [planner_server-8] [WARN] [1796221592.019027933] [planner_server]: GridBased: failed to create plan with tolerance 0.10.
+2026-12-02T14:26:32.019751820Z [planner_server-8] [WARN] [1796221592.019060753] [planner_server]: Planning algorithm GridBased failed to generate a valid path to (-1.80, 1.20)
+2026-12-02T14:26:32.019787902Z [planner_server-8] [WARN] [1796221592.019087341] [planner_server]: [compute_path_to_pose] [ActionServer] Aborting handle.
+2026-12-02T14:26:32.038735298Z [planner_server-8] [INFO] [1796221592.038296433] [global_costmap.global_costmap]: Received request to clear entirely the global_costmap
+2026-12-02T14:26:32.040160020Z [planner_server-8] [INFO] [1796221592.039897362] [global_costmap.global_costmap]: KeepoutFilter: Subscribing to "/costmap_filter_info" topic for filter info...
+2026-12-02T14:26:32.041475942Z [planner_server-8] [INFO] [1796221592.041282015] [global_costmap.global_costmap]: KeepoutFilter: Received filter info from /costmap_filter_info topic.
+2026-12-02T14:26:32.041761560Z [planner_server-8] [INFO] [1796221592.041306576] [global_costmap.global_costmap]: KeepoutFilter: Subscribing to "/keepout_mask" topic for filter mask...
+2026-12-02T14:26:32.042890050Z [planner_server-8] [WARN] [1796221592.042744646] [global_costmap.global_costmap]: KeepoutFilter: New filter mask arrived from /keepout_mask topic. Updating old filter mask.
+2026-12-02T14:26:32.271144275Z [planner_server-8] [WARN] [1796221592.270823484] [planner_server]: The goal sent to the planner is off the global costmap. Planning will always fail to this goal.
+2026-12-02T14:26:32.271214261Z [planner_server-8] [WARN] [1796221592.270858960] [planner_server]: GridBased: failed to create plan with tolerance 0.10.
+2026-12-02T14:26:32.271263959Z [planner_server-8] [WARN] [1796221592.270869066] [planner_server]: Planning algorithm GridBased failed to generate a valid path to (-1.80, 1.20)
+2026-12-02T14:26:32.271536663Z [planner_server-8] [WARN] [1796221592.270878752] [planner_server]: [compute_path_to_pose] [ActionServer] Aborting handle.
+2026-12-02T14:26:32.288666619Z [behavior_server-9] [INFO] [1796221592.288370656] [behavior_server]: Running wait
+2026-12-02T14:26:37.288956301Z [behavior_server-9] [INFO] [1796221597.288550658] [behavior_server]: wait completed successfully
+2026-12-02T14:26:37.319529320Z [planner_server-8] [WARN] [1796221597.319065751] [planner_server]: The goal sent to the planner is off the global costmap. Planning will always fail to this goal.
+2026-12-02T14:26:37.319551937Z [planner_server-8] [WARN] [1796221597.319111908] [planner_server]: GridBased: failed to create plan with tolerance 0.10.
+2026-12-02T14:26:37.319642594Z [planner_server-8] [WARN] [1796221597.319122686] [planner_server]: Planning algorithm GridBased failed to generate a valid path to (-1.80, 1.20)
+2026-12-02T14:26:37.320042705Z [planner_server-8] [WARN] [1796221597.319132428] [planner_server]: [compute_path_to_pose] [ActionServer] Aborting handle.
+2026-12-02T14:26:37.339957302Z [planner_server-8] [INFO] [1796221597.338735851] [global_costmap.global_costmap]: Received request to clear entirely the global_costmap
+2026-12-02T14:26:37.342713083Z [planner_server-8] [INFO] [1796221597.340942500] [global_costmap.global_costmap]: KeepoutFilter: Subscribing to "/costmap_filter_info" topic for filter info...
+2026-12-02T14:26:37.344428934Z [planner_server-8] [INFO] [1796221597.343365846] [global_costmap.global_costmap]: KeepoutFilter: Received filter info from /costmap_filter_info topic.
+2026-12-02T14:26:37.345740870Z [planner_server-8] [INFO] [1796221597.343487430] [global_costmap.global_costmap]: KeepoutFilter: Subscribing to "/keepout_mask" topic for filter mask...
+2026-12-02T14:26:37.347062082Z [planner_server-8] [WARN] [1796221597.346339577] [global_costmap.global_costmap]: KeepoutFilter: New filter mask arrived from /keepout_mask topic. Updating old filter mask.
+2026-12-02T14:26:37.776292203Z [planner_server-8] [WARN] [1796221597.775322454] [planner_server]: The goal sent to the planner is off the global costmap. Planning will always fail to this goal.
+2026-12-02T14:26:37.777354171Z [planner_server-8] [WARN] [1796221597.775499933] [planner_server]: GridBased: failed to create plan with tolerance 0.10.
+2026-12-02T14:26:37.777584732Z [planner_server-8] [WARN] [1796221597.775560030] [planner_server]: Planning algorithm GridBased failed to generate a valid path to (-1.80, 1.20)
+2026-12-02T14:26:37.777786771Z [planner_server-8] [WARN] [1796221597.775601142] [planner_server]: [compute_path_to_pose] [ActionServer] Aborting handle.
+2026-12-02T14:26:37.788743388Z [behavior_server-9] [INFO] [1796221597.788459500] [behavior_server]: Running backup
+2026-12-02T14:26:43.889090371Z [behavior_server-9] [INFO] [1796221603.888672079] [behavior_server]: backup completed successfully
+2026-12-02T14:26:43.921765613Z [planner_server-8] [WARN] [1796221603.920749398] [planner_server]: The goal sent to the planner is off the global costmap. Planning will always fail to this goal.
+2026-12-02T14:26:43.922035149Z [planner_server-8] [WARN] [1796221603.920871571] [planner_server]: GridBased: failed to create plan with tolerance 0.10.
+2026-12-02T14:26:43.923168210Z [planner_server-8] [WARN] [1796221603.920914728] [planner_server]: Planning algorithm GridBased failed to generate a valid path to (-1.80, 1.20)
+2026-12-02T14:26:43.923345382Z [planner_server-8] [WARN] [1796221603.920951294] [planner_server]: [compute_path_to_pose] [ActionServer] Aborting handle.
+2026-12-02T14:26:43.939684301Z [planner_server-8] [INFO] [1796221603.938553776] [global_costmap.global_costmap]: Received request to clear entirely the global_costmap
+2026-12-02T14:26:43.941779445Z [planner_server-8] [INFO] [1796221603.940703493] [global_costmap.global_costmap]: KeepoutFilter: Subscribing to "/costmap_filter_info" topic for filter info...
+2026-12-02T14:26:43.943808783Z [planner_server-8] [INFO] [1796221603.943075938] [global_costmap.global_costmap]: KeepoutFilter: Received filter info from /costmap_filter_info topic.
+2026-12-02T14:26:43.945019744Z [planner_server-8] [INFO] [1796221603.943171579] [global_costmap.global_costmap]: KeepoutFilter: Subscribing to "/keepout_mask" topic for filter mask...
+2026-12-02T14:26:43.946474998Z [planner_server-8] [WARN] [1796221603.945795577] [global_costmap.global_costmap]: KeepoutFilter: New filter mask arrived from /keepout_mask topic. Updating old filter mask.
+2026-12-02T14:26:44.275731934Z [planner_server-8] [WARN] [1796221604.274633153] [planner_server]: The goal sent to the planner is off the global costmap. Planning will always fail to this goal.
+2026-12-02T14:26:44.275922353Z [planner_server-8] [WARN] [1796221604.274790102] [planner_server]: GridBased: failed to create plan with tolerance 0.10.
+2026-12-02T14:26:44.276876464Z [planner_server-8] [WARN] [1796221604.274858104] [planner_server]: Planning algorithm GridBased failed to generate a valid path to (-1.80, 1.20)
+2026-12-02T14:26:44.277069156Z [planner_server-8] [WARN] [1796221604.274901839] [planner_server]: [compute_path_to_pose] [ActionServer] Aborting handle.
+2026-12-02T14:26:44.298883051Z [bt_navigator-10] [WARN] [1796221604.298248914] [bt_navigator]: [navigate_to_pose] [ActionServer] Aborting handle.
+2026-12-02T14:26:44.299923647Z [bt_navigator-10] [ERROR] [1796221604.298566194] [bt_navigator]: Goal failed
+2026-12-02T14:26:44.925200656Z [bt_navigator-10] [INFO] [1796221604.924851509] [bt_navigator]: Begin navigating from current location (0.34, 0.34) to (2.40, 0.60)
+2026-12-02T14:26:44.946127059Z [controller_server-7] [INFO] [1796221604.945757437] [controller_server]: Received a goal, begin computing control effort.
+2026-12-02T14:26:45.996236589Z [controller_server-7] [INFO] [1796221605.995869149] [controller_server]: Passing new path to controller.
+2026-12-02T14:26:46.446170467Z [controller_server-7] [INFO] [1796221606.445868289] [controller_server]: Goal was canceled. Stopping the robot.
+2026-12-02T14:26:46.446225614Z [controller_server-7] [INFO] [1796221606.445897562] [controller_server]: [follow_path] [ActionServer] Client requested to cancel the goal. Cancelling.
+2026-12-02T14:26:46.446476548Z [bt_navigator-10] [INFO] [1796221606.445976444] [bt_navigator]: [navigate_to_pose] [ActionServer] Client requested to cancel the goal. Cancelling.
+2026-12-02T14:26:46.446529380Z [bt_navigator-10] [INFO] [1796221606.446086897] [bt_navigator]: Goal canceled
+2026-12-02T14:26:55.405163106Z [collision_monitor-12] [INFO] [1796221615.404708985] [collision_monitor]: Robot to approach for 1.000000 seconds away from collision
+2026-12-02T14:26:56.901895225Z [collision_monitor-12] [INFO] [1796221616.901530645] [collision_monitor]: Robot to continue normal operation
+2026-12-02T14:26:58.557750783Z [collision_monitor-12] [INFO] [1796221618.557443013] [collision_monitor]: Robot to approach for 1.000000 seconds away from collision
+2026-12-02T14:26:59.210765260Z [collision_monitor-12] [INFO] [1796221619.210205306] [collision_monitor]: Robot to continue normal operation
+2026-12-02T14:27:00.856491359Z [collision_monitor-12] [INFO] [1796221620.856173755] [collision_monitor]: Robot to approach for 1.000000 seconds away from collision
+2026-12-02T14:27:01.461207654Z [collision_monitor-12] [INFO] [1796221621.460834399] [collision_monitor]: Robot to continue normal operation
+2026-12-02T14:27:03.107634026Z [collision_monitor-12] [INFO] [1796221623.107322971] [collision_monitor]: Robot to approach for 1.000000 seconds away from collision
+2026-12-02T14:27:03.758592836Z [collision_monitor-12] [INFO] [1796221623.758291975] [collision_monitor]: Robot to continue normal operation
+2026-12-02T14:27:05.408858918Z [collision_monitor-12] [INFO] [1796221625.408236522] [collision_monitor]: Robot to approach for 1.000000 seconds away from collision
+2026-12-02T14:27:06.057618734Z [collision_monitor-12] [INFO] [1796221626.057215959] [collision_monitor]: Robot to continue normal operation
+2026-12-02T14:27:07.705142680Z [collision_monitor-12] [INFO] [1796221627.704843745] [collision_monitor]: Robot to approach for 1.000000 seconds away from collision
+2026-12-02T14:27:08.355682486Z [collision_monitor-12] [INFO] [1796221628.355229324] [collision_monitor]: Robot to continue normal operation
+2026-12-02T14:27:10.006811889Z [collision_monitor-12] [INFO] [1796221630.005857288] [collision_monitor]: Robot to approach for 1.000000 seconds away from collision
+2026-12-02T14:27:10.661929770Z [collision_monitor-12] [INFO] [1796221630.660875631] [collision_monitor]: Robot to continue normal operation
+2026-12-02T14:27:12.306830996Z [collision_monitor-12] [INFO] [1796221632.305891027] [collision_monitor]: Robot to approach for 1.000000 seconds away from collision
+2026-12-02T14:27:12.954063508Z [collision_monitor-12] [INFO] [1796221632.953697167] [collision_monitor]: Robot to continue normal operation
+2026-12-02T14:27:14.606209038Z [collision_monitor-12] [INFO] [1796221634.605475007] [collision_monitor]: Robot to approach for 1.000000 seconds away from collision
+2026-12-02T14:27:15.209407429Z [collision_monitor-12] [INFO] [1796221635.209056875] [collision_monitor]: Robot to continue normal operation
+2026-12-02T14:27:16.855804433Z [collision_monitor-12] [INFO] [1796221636.855487711] [collision_monitor]: Robot to approach for 1.000000 seconds away from collision
+2026-12-02T14:27:17.505047111Z [collision_monitor-12] [INFO] [1796221637.504743229] [collision_monitor]: Robot to continue normal operation
+2026-12-02T14:27:19.159948420Z [collision_monitor-12] [INFO] [1796221639.159631189] [collision_monitor]: Robot to approach for 1.000000 seconds away from collision
+2026-12-02T14:27:19.757931860Z [collision_monitor-12] [INFO] [1796221639.757602431] [collision_monitor]: Robot to continue normal operation
+2026-12-02T14:27:21.403935764Z [collision_monitor-12] [INFO] [1796221641.403551510] [collision_monitor]: Robot to approach for 1.000000 seconds away from collision
+2026-12-02T14:27:22.053573661Z [collision_monitor-12] [INFO] [1796221642.052747228] [collision_monitor]: Robot to continue normal operation
+2026-12-02T14:27:23.711462126Z [collision_monitor-12] [INFO] [1796221643.710543156] [collision_monitor]: Robot to approach for 1.000000 seconds away from collision
+2026-12-02T14:27:24.360851126Z [collision_monitor-12] [INFO] [1796221644.359910966] [collision_monitor]: Robot to continue normal operation
+2026-12-02T14:27:26.001746122Z [collision_monitor-12] [INFO] [1796221646.001423059] [collision_monitor]: Robot to approach for 1.000000 seconds away from collision
+2026-12-02T14:27:26.659842978Z [collision_monitor-12] [INFO] [1796221646.659459144] [collision_monitor]: Robot to continue normal operation
+2026-12-02T14:27:28.309530524Z [collision_monitor-12] [INFO] [1796221648.309111762] [collision_monitor]: Robot to approach for 1.000000 seconds away from collision
+2026-12-02T14:27:28.956562755Z [collision_monitor-12] [INFO] [1796221648.956217219] [collision_monitor]: Robot to continue normal operation
+2026-12-02T14:27:30.607080114Z [collision_monitor-12] [INFO] [1796221650.606773813] [collision_monitor]: Robot to approach for 1.000000 seconds away from collision
+2026-12-02T14:27:31.256727796Z [collision_monitor-12] [INFO] [1796221651.256391242] [collision_monitor]: Robot to continue normal operation
+2026-12-02T14:27:32.901759523Z [collision_monitor-12] [INFO] [1796221652.901435498] [collision_monitor]: Robot to approach for 1.000000 seconds away from collision
+2026-12-02T14:27:33.506714811Z [collision_monitor-12] [INFO] [1796221653.506383864] [collision_monitor]: Robot to continue normal operation
+2026-12-02T14:27:35.152446019Z [collision_monitor-12] [INFO] [1796221655.152151943] [collision_monitor]: Robot to approach for 1.000000 seconds away from collision
+2026-12-02T14:27:35.808209801Z [collision_monitor-12] [INFO] [1796221655.807900652] [collision_monitor]: Robot to continue normal operation
+2026-12-02T14:27:37.455494807Z [collision_monitor-12] [INFO] [1796221657.455133193] [collision_monitor]: Robot to approach for 1.000000 seconds away from collision
+2026-12-02T14:27:38.111104367Z [collision_monitor-12] [INFO] [1796221658.110668817] [collision_monitor]: Robot to continue normal operation
+2026-12-02T14:27:39.756925895Z [collision_monitor-12] [INFO] [1796221659.756533135] [collision_monitor]: Robot to approach for 1.000000 seconds away from collision
+2026-12-02T14:27:40.413778865Z [collision_monitor-12] [INFO] [1796221660.412811657] [collision_monitor]: Robot to continue normal operation
+2026-12-02T14:27:42.052523057Z [collision_monitor-12] [INFO] [1796221662.052067026] [collision_monitor]: Robot to approach for 1.000000 seconds away from collision
+2026-12-02T14:27:42.705859417Z [collision_monitor-12] [INFO] [1796221662.705396605] [collision_monitor]: Robot to continue normal operation
+2026-12-02T14:27:44.362372912Z [collision_monitor-12] [INFO] [1796221664.362025950] [collision_monitor]: Robot to approach for 1.000000 seconds away from collision
+2026-12-02T14:27:45.007376563Z [collision_monitor-12] [INFO] [1796221665.007052725] [collision_monitor]: Robot to continue normal operation
+2026-12-02T14:27:46.652291080Z [collision_monitor-12] [INFO] [1796221666.652013441] [collision_monitor]: Robot to approach for 1.000000 seconds away from collision
+2026-12-02T14:27:47.260865297Z [collision_monitor-12] [INFO] [1796221667.260530830] [collision_monitor]: Robot to continue normal operation
+2026-12-02T14:27:48.906003729Z [collision_monitor-12] [INFO] [1796221668.905719577] [collision_monitor]: Robot to approach for 1.000000 seconds away from collision
+2026-12-02T14:27:49.558803301Z [collision_monitor-12] [INFO] [1796221669.558035887] [collision_monitor]: Robot to continue normal operation
+2026-12-02T14:27:51.207609008Z [collision_monitor-12] [INFO] [1796221671.207292081] [collision_monitor]: Robot to approach for 1.000000 seconds away from collision
+2026-12-02T14:27:51.851396443Z [collision_monitor-12] [INFO] [1796221671.851068323] [collision_monitor]: Robot to continue normal operation
+2026-12-02T14:27:53.512993321Z [collision_monitor-12] [INFO] [1796221673.512352176] [collision_monitor]: Robot to approach for 1.000000 seconds away from collision
+2026-12-02T14:27:54.163006770Z [collision_monitor-12] [INFO] [1796221674.162665528] [collision_monitor]: Robot to continue normal operation
+2026-12-02T14:27:55.805568840Z [collision_monitor-12] [INFO] [1796221675.805096841] [collision_monitor]: Robot to approach for 1.000000 seconds away from collision
+2026-12-02T14:27:56.455458151Z [collision_monitor-12] [INFO] [1796221676.455083718] [collision_monitor]: Robot to continue normal operation
+2026-12-02T14:27:58.105666228Z [collision_monitor-12] [INFO] [1796221678.105229177] [collision_monitor]: Robot to approach for 1.000000 seconds away from collision
+2026-12-02T14:27:58.754446244Z [collision_monitor-12] [INFO] [1796221678.754034099] [collision_monitor]: Robot to continue normal operation
+2026-12-02T14:28:00.409508778Z [collision_monitor-12] [INFO] [1796221680.409219490] [collision_monitor]: Robot to approach for 1.000000 seconds away from collision
+2026-12-02T14:28:01.054353376Z [collision_monitor-12] [INFO] [1796221681.054044856] [collision_monitor]: Robot to continue normal operation
+2026-12-02T14:28:02.709013473Z [collision_monitor-12] [INFO] [1796221682.708691856] [collision_monitor]: Robot to approach for 1.000000 seconds away from collision
+2026-12-02T14:28:03.304929641Z [collision_monitor-12] [INFO] [1796221683.304585645] [collision_monitor]: Robot to continue normal operation
+2026-12-02T14:28:04.966711423Z [collision_monitor-12] [INFO] [1796221684.966361190] [collision_monitor]: Robot to approach for 1.000000 seconds away from collision
+2026-12-02T14:28:05.609804511Z [collision_monitor-12] [INFO] [1796221685.609031777] [collision_monitor]: Robot to continue normal operation
+2026-12-02T14:28:07.307368370Z [collision_monitor-12] [INFO] [1796221687.306879365] [collision_monitor]: Robot to approach for 1.000000 seconds away from collision
+2026-12-02T14:28:07.956673684Z [collision_monitor-12] [INFO] [1796221687.956296449] [collision_monitor]: Robot to continue normal operation
+2026-12-02T14:28:09.615460367Z [collision_monitor-12] [INFO] [1796221689.614500584] [collision_monitor]: Robot to approach for 1.000000 seconds away from collision
+2026-12-02T14:28:10.207333856Z [collision_monitor-12] [INFO] [1796221690.206795501] [collision_monitor]: Robot to continue normal operation
+2026-12-02T14:28:11.908804122Z [collision_monitor-12] [INFO] [1796221691.907836617] [collision_monitor]: Robot to approach for 1.000000 seconds away from collision
+2026-12-02T14:28:12.509811426Z [collision_monitor-12] [INFO] [1796221692.509041895] [collision_monitor]: Robot to continue normal operation
+2026-12-02T14:28:14.157699401Z [collision_monitor-12] [INFO] [1796221694.157386512] [collision_monitor]: Robot to approach for 1.000000 seconds away from collision
+2026-12-02T14:28:14.754201122Z [collision_monitor-12] [INFO] [1796221694.753874063] [collision_monitor]: Robot to continue normal operation
+2026-12-02T14:28:16.409832841Z [collision_monitor-12] [INFO] [1796221696.409526306] [collision_monitor]: Robot to approach for 1.000000 seconds away from collision
+2026-12-02T14:28:17.053429041Z [collision_monitor-12] [INFO] [1796221697.053107728] [collision_monitor]: Robot to continue normal operation
+2026-12-02T14:28:18.712345178Z [collision_monitor-12] [INFO] [1796221698.711678997] [collision_monitor]: Robot to approach for 1.000000 seconds away from collision
+2026-12-02T14:28:19.357588394Z [collision_monitor-12] [INFO] [1796221699.357211893] [collision_monitor]: Robot to continue normal operation
+2026-12-02T14:28:21.007244201Z [collision_monitor-12] [INFO] [1796221701.006222031] [collision_monitor]: Robot to approach for 1.000000 seconds away from collision
+2026-12-02T14:28:21.657821702Z [collision_monitor-12] [INFO] [1796221701.656897427] [collision_monitor]: Robot to continue normal operation
+2026-12-02T14:28:23.358715958Z [collision_monitor-12] [INFO] [1796221703.358370921] [collision_monitor]: Robot to approach for 1.000000 seconds away from collision
+2026-12-02T14:28:24.013945661Z [collision_monitor-12] [INFO] [1796221704.012942139] [collision_monitor]: Robot to continue normal operation
+2026-12-02T14:28:25.664982879Z [collision_monitor-12] [INFO] [1796221705.664010344] [collision_monitor]: Robot to approach for 1.000000 seconds away from collision
+2026-12-02T14:28:26.307171610Z [collision_monitor-12] [INFO] [1796221706.306182415] [collision_monitor]: Robot to continue normal operation
+2026-12-02T14:28:27.952435932Z [collision_monitor-12] [INFO] [1796221707.952095899] [collision_monitor]: Robot to approach for 1.000000 seconds away from collision
+2026-12-02T14:28:28.559252022Z [collision_monitor-12] [INFO] [1796221708.558917015] [collision_monitor]: Robot to continue normal operation
+2026-12-02T14:28:30.205962162Z [collision_monitor-12] [INFO] [1796221710.205619523] [collision_monitor]: Robot to approach for 1.000000 seconds away from collision
+2026-12-02T14:28:30.860306950Z [collision_monitor-12] [INFO] [1796221710.859970614] [collision_monitor]: Robot to continue normal operation
+2026-12-02T14:28:32.506124574Z [collision_monitor-12] [INFO] [1796221712.505305349] [collision_monitor]: Robot to approach for 1.000000 seconds away from collision
+2026-12-02T14:28:33.109424216Z [collision_monitor-12] [INFO] [1796221713.109012540] [collision_monitor]: Robot to continue normal operation
+2026-12-02T14:28:34.810561760Z [collision_monitor-12] [INFO] [1796221714.809952735] [collision_monitor]: Robot to approach for 1.000000 seconds away from collision
+2026-12-02T14:28:35.406669259Z [collision_monitor-12] [INFO] [1796221715.405992613] [collision_monitor]: Robot to continue normal operation
+2026-12-02T14:29:15.007029875Z [collision_monitor-12] [INFO] [1796221755.006704428] [collision_monitor]: Robot to approach for 1.000000 seconds away from collision
+2026-12-02T14:29:16.060790812Z [collision_monitor-12] [INFO] [1796221756.060308685] [collision_monitor]: Robot to continue normal operation
+2026-12-02T14:29:59.154272734Z [collision_monitor-12] [INFO] [1796221799.153800730] [collision_monitor]: Robot to approach for 1.000000 seconds away from collision
+2026-12-02T14:29:59.911751979Z [collision_monitor-12] [INFO] [1796221799.911414310] [collision_monitor]: Robot to continue normal operation
+2026-12-02T14:31:00.555428897Z [collision_monitor-12] [INFO] [1796221860.555098004] [collision_monitor]: Robot to slowdown for 50.000000 percents due to PolygonSlow polygon
+2026-12-02T14:31:06.409240165Z [collision_monitor-12] [INFO] [1796221866.408850191] [collision_monitor]: Robot to continue normal operation
+2026-12-02T14:31:06.560621140Z [collision_monitor-12] [INFO] [1796221866.560217164] [collision_monitor]: Robot to slowdown for 50.000000 percents due to PolygonSlow polygon
+2026-12-02T14:31:07.261265736Z [collision_monitor-12] [INFO] [1796221867.260818613] [collision_monitor]: Robot to continue normal operation
+2026-12-02T14:31:10.451600191Z [collision_monitor-12] [INFO] [1796221870.451257432] [collision_monitor]: Robot to approach for 1.000000 seconds away from collision
+2026-12-02T14:31:11.553335237Z [collision_monitor-12] [INFO] [1796221871.553019657] [collision_monitor]: Robot to continue normal operation
+2026-12-02T14:31:49.855136195Z [collision_monitor-12] [INFO] [1796221909.854785093] [collision_monitor]: Robot to approach for 1.000000 seconds away from collision
+2026-12-02T14:31:50.959029919Z [collision_monitor-12] [INFO] [1796221910.958008819] [collision_monitor]: Robot to continue normal operation
+2026-12-02T14:32:01.057577544Z [collision_monitor-12] [INFO] [1796221921.057076050] [collision_monitor]: Robot to approach for 1.000000 seconds away from collision
+2026-12-02T14:32:01.956320875Z [collision_monitor-12] [INFO] [1796221921.955580875] [collision_monitor]: Robot to continue normal operation
+2026-12-02T14:32:50.559040666Z [collision_monitor-12] [INFO] [1796221970.558701937] [collision_monitor]: Robot to slowdown for 50.000000 percents due to PolygonSlow polygon
+2026-12-02T14:32:56.313573459Z [collision_monitor-12] [INFO] [1796221976.312714903] [collision_monitor]: Robot to continue normal operation
+2026-12-02T14:32:56.462008945Z [collision_monitor-12] [INFO] [1796221976.461663170] [collision_monitor]: Robot to slowdown for 50.000000 percents due to PolygonSlow polygon
+2026-12-02T14:32:57.213280324Z [collision_monitor-12] [INFO] [1796221977.212512748] [collision_monitor]: Robot to continue normal operation
+2026-12-02T14:33:01.628803791Z [bt_navigator-10] [INFO] [1796221981.628195588] [bt_navigator]: Begin navigating from current location (-0.59, 0.76) to (2.40, 0.60)
+2026-12-02T14:33:01.649717442Z [controller_server-7] [INFO] [1796221981.649297603] [controller_server]: Received a goal, begin computing control effort.
+2026-12-02T14:33:02.700476325Z [controller_server-7] [INFO] [1796221982.699463935] [controller_server]: Passing new path to controller.
+2026-12-02T14:33:03.750562853Z [controller_server-7] [INFO] [1796221983.749449831] [controller_server]: Passing new path to controller.
+2026-12-02T14:33:04.749719901Z [controller_server-7] [INFO] [1796221984.749412420] [controller_server]: Passing new path to controller.
+2026-12-02T14:33:05.799713287Z [controller_server-7] [INFO] [1796221985.799415143] [controller_server]: Passing new path to controller.
+2026-12-02T14:33:06.799751153Z [controller_server-7] [INFO] [1796221986.799417182] [controller_server]: Passing new path to controller.
+2026-12-02T14:33:07.849782582Z [controller_server-7] [INFO] [1796221987.849416069] [controller_server]: Passing new path to controller.
+2026-12-02T14:33:08.899735918Z [controller_server-7] [INFO] [1796221988.899416825] [controller_server]: Passing new path to controller.
+2026-12-02T14:33:09.899748843Z [controller_server-7] [INFO] [1796221989.899417964] [controller_server]: Passing new path to controller.
+2026-12-02T14:33:10.950507105Z [controller_server-7] [INFO] [1796221990.949465302] [controller_server]: Passing new path to controller.
+2026-12-02T14:33:11.949731994Z [controller_server-7] [INFO] [1796221991.949416035] [controller_server]: Passing new path to controller.
+2026-12-02T14:33:12.999758026Z [controller_server-7] [INFO] [1796221992.999415660] [controller_server]: Passing new path to controller.
+2026-12-02T14:33:13.999775469Z [controller_server-7] [INFO] [1796221993.999444880] [controller_server]: Passing new path to controller.
+2026-12-02T14:33:15.049790479Z [controller_server-7] [INFO] [1796221995.049422154] [controller_server]: Passing new path to controller.
+2026-12-02T14:33:16.099841493Z [controller_server-7] [INFO] [1796221996.099419089] [controller_server]: Passing new path to controller.
+2026-12-02T14:33:17.100109257Z [controller_server-7] [INFO] [1796221997.099417983] [controller_server]: Passing new path to controller.
+2026-12-02T14:33:18.150612063Z [controller_server-7] [INFO] [1796221998.149810290] [controller_server]: Passing new path to controller.
+2026-12-02T14:33:19.200182557Z [controller_server-7] [INFO] [1796221999.199420869] [controller_server]: Passing new path to controller.
+2026-12-02T14:33:19.200998406Z [controller_server-7] [INFO] [1796221999.200254916] [controller_server]: Reached the goal!
+2026-12-02T14:33:19.248722995Z [bt_navigator-10] [INFO] [1796221999.248432958] [bt_navigator]: Goal succeeded
+2026-12-02T14:33:19.927526541Z [bt_navigator-10] [INFO] [1796221999.927180159] [bt_navigator]: Begin navigating from current location (2.33, 0.53) to (4.50, -0.00)
+2026-12-02T14:33:19.948341130Z [controller_server-7] [INFO] [1796221999.948008532] [controller_server]: Received a goal, begin computing control effort.
+2026-12-02T14:33:20.998460863Z [controller_server-7] [INFO] [1796222000.998158209] [controller_server]: Passing new path to controller.
+2026-12-02T14:33:22.048490256Z [controller_server-7] [INFO] [1796222002.048120838] [controller_server]: Passing new path to controller.
+2026-12-02T14:33:23.048818893Z [controller_server-7] [INFO] [1796222003.048138206] [controller_server]: Passing new path to controller.
+2026-12-02T14:33:24.099066315Z [controller_server-7] [INFO] [1796222004.098155032] [controller_server]: Passing new path to controller.
+2026-12-02T14:33:25.099012142Z [controller_server-7] [INFO] [1796222005.098612449] [controller_server]: Passing new path to controller.
+2026-12-02T14:33:26.149223636Z [controller_server-7] [INFO] [1796222006.148357656] [controller_server]: Passing new path to controller.
+2026-12-02T14:33:27.148982278Z [controller_server-7] [INFO] [1796222007.148124707] [controller_server]: Passing new path to controller.
+2026-12-02T14:33:28.199035163Z [controller_server-7] [INFO] [1796222008.198201439] [controller_server]: Passing new path to controller.
+2026-12-02T14:33:29.198469946Z [controller_server-7] [INFO] [1796222009.198124352] [controller_server]: Passing new path to controller.
+2026-12-02T14:33:30.249155361Z [controller_server-7] [INFO] [1796222010.248166766] [controller_server]: Passing new path to controller.
+2026-12-02T14:33:31.248499332Z [controller_server-7] [INFO] [1796222011.248123040] [controller_server]: Passing new path to controller.
+2026-12-02T14:33:32.298510535Z [controller_server-7] [INFO] [1796222012.298148770] [controller_server]: Passing new path to controller.
+2026-12-02T14:33:33.348483818Z [controller_server-7] [INFO] [1796222013.348120783] [controller_server]: Passing new path to controller.
+2026-12-02T14:33:34.348450187Z [controller_server-7] [INFO] [1796222014.348120334] [controller_server]: Passing new path to controller.
+2026-12-02T14:33:35.398577724Z [controller_server-7] [INFO] [1796222015.398149882] [controller_server]: Passing new path to controller.
+2026-12-02T14:33:35.648744208Z [controller_server-7] [INFO] [1796222015.648261853] [controller_server]: Reached the goal!
+2026-12-02T14:33:35.687733600Z [bt_navigator-10] [INFO] [1796222015.687390831] [bt_navigator]: Goal succeeded
+2026-12-02T14:33:36.316742802Z [bt_navigator-10] [INFO] [1796222016.316444454] [bt_navigator]: Begin navigating from current location (4.41, -0.01) to (2.40, -2.10)
+2026-12-02T14:33:36.337451620Z [controller_server-7] [INFO] [1796222016.337149027] [controller_server]: Received a goal, begin computing control effort.
+2026-12-02T14:33:37.387794142Z [controller_server-7] [INFO] [1796222017.387300925] [controller_server]: Passing new path to controller.
+2026-12-02T14:33:38.437779823Z [controller_server-7] [INFO] [1796222018.437306358] [controller_server]: Passing new path to controller.
+2026-12-02T14:33:39.437900876Z [controller_server-7] [INFO] [1796222019.437276892] [controller_server]: Passing new path to controller.
+2026-12-02T14:33:40.487640297Z [controller_server-7] [INFO] [1796222020.487270028] [controller_server]: Passing new path to controller.
+2026-12-02T14:33:41.487590683Z [controller_server-7] [INFO] [1796222021.487263570] [controller_server]: Passing new path to controller.
+2026-12-02T14:33:42.537599436Z [controller_server-7] [INFO] [1796222022.537266553] [controller_server]: Passing new path to controller.
+2026-12-02T14:33:43.587653279Z [controller_server-7] [INFO] [1796222023.587270170] [controller_server]: Passing new path to controller.
+2026-12-02T14:33:44.587650068Z [controller_server-7] [INFO] [1796222024.587269692] [controller_server]: Passing new path to controller.
+2026-12-02T14:33:45.637713508Z [controller_server-7] [INFO] [1796222025.637299718] [controller_server]: Passing new path to controller.
+2026-12-02T14:33:46.637571319Z [controller_server-7] [INFO] [1796222026.637264527] [controller_server]: Passing new path to controller.
+2026-12-02T14:33:47.687607922Z [controller_server-7] [INFO] [1796222027.687263482] [controller_server]: Passing new path to controller.
+2026-12-02T14:33:48.737621323Z [controller_server-7] [INFO] [1796222028.737261340] [controller_server]: Passing new path to controller.
+2026-12-02T14:33:49.737625368Z [controller_server-7] [INFO] [1796222029.737295341] [controller_server]: Passing new path to controller.
+2026-12-02T14:33:50.787625298Z [controller_server-7] [INFO] [1796222030.787293627] [controller_server]: Passing new path to controller.
+2026-12-02T14:33:51.787593236Z [controller_server-7] [INFO] [1796222031.787263253] [controller_server]: Passing new path to controller.
+2026-12-02T14:33:52.837717706Z [controller_server-7] [INFO] [1796222032.837264111] [controller_server]: Passing new path to controller.
+2026-12-02T14:33:53.887643579Z [controller_server-7] [INFO] [1796222033.887292668] [controller_server]: Passing new path to controller.
+2026-12-02T14:33:54.887552803Z [controller_server-7] [INFO] [1796222034.887263811] [controller_server]: Passing new path to controller.
+2026-12-02T14:33:55.937671375Z [controller_server-7] [INFO] [1796222035.937270716] [controller_server]: Passing new path to controller.
+2026-12-02T14:33:56.988514464Z [controller_server-7] [INFO] [1796222036.987306622] [controller_server]: Passing new path to controller.
+2026-12-02T14:33:57.988128025Z [controller_server-7] [INFO] [1796222037.987294987] [controller_server]: Passing new path to controller.
+2026-12-02T14:33:59.037747611Z [controller_server-7] [INFO] [1796222039.037301736] [controller_server]: Passing new path to controller.
+2026-12-02T14:34:00.037583560Z [controller_server-7] [INFO] [1796222040.037265842] [controller_server]: Passing new path to controller.
+2026-12-02T14:34:00.187723413Z [controller_server-7] [INFO] [1796222040.187389066] [controller_server]: Reached the goal!
+2026-12-02T14:34:00.227083979Z [bt_navigator-10] [INFO] [1796222040.226678451] [bt_navigator]: Goal succeeded
+2026-12-02T14:34:00.927408937Z [bt_navigator-10] [INFO] [1796222040.927071819] [bt_navigator]: Begin navigating from current location (2.39, -2.01) to (0.00, -1.80)
+2026-12-02T14:34:00.948230160Z [controller_server-7] [INFO] [1796222040.947930713] [controller_server]: Received a goal, begin computing control effort.
+2026-12-02T14:34:01.998357467Z [controller_server-7] [INFO] [1796222041.998043277] [controller_server]: Passing new path to controller.
+2026-12-02T14:34:03.048384219Z [controller_server-7] [INFO] [1796222043.048044467] [controller_server]: Passing new path to controller.
+2026-12-02T14:34:04.048414632Z [controller_server-7] [INFO] [1796222044.048080479] [controller_server]: Passing new path to controller.
+2026-12-02T14:34:05.098829332Z [controller_server-7] [INFO] [1796222045.098050827] [controller_server]: Passing new path to controller.
+2026-12-02T14:34:06.148389572Z [controller_server-7] [INFO] [1796222046.148043907] [controller_server]: Passing new path to controller.
+2026-12-02T14:34:07.149010286Z [controller_server-7] [INFO] [1796222047.148205080] [controller_server]: Passing new path to controller.
+2026-12-02T14:34:08.198415016Z [controller_server-7] [INFO] [1796222048.198078243] [controller_server]: Passing new path to controller.
+2026-12-02T14:34:09.198380107Z [controller_server-7] [INFO] [1796222049.198051887] [controller_server]: Passing new path to controller.
+2026-12-02T14:34:10.248725356Z [controller_server-7] [INFO] [1796222050.248054036] [controller_server]: Passing new path to controller.
+2026-12-02T14:34:11.248931230Z [controller_server-7] [INFO] [1796222051.248177147] [controller_server]: Passing new path to controller.
+2026-12-02T14:34:12.298434002Z [controller_server-7] [INFO] [1796222052.298051643] [controller_server]: Passing new path to controller.
+2026-12-02T14:34:13.298372238Z [controller_server-7] [INFO] [1796222053.298043314] [controller_server]: Passing new path to controller.
+2026-12-02T14:34:14.349105477Z [controller_server-7] [INFO] [1796222054.348118686] [controller_server]: Passing new path to controller.
+2026-12-02T14:34:15.348452353Z [controller_server-7] [INFO] [1796222055.348047608] [controller_server]: Passing new path to controller.
+2026-12-02T14:34:16.398390440Z [controller_server-7] [INFO] [1796222056.398078252] [controller_server]: Passing new path to controller.
+2026-12-02T14:34:16.498465880Z [controller_server-7] [INFO] [1796222056.498148975] [controller_server]: Reached the goal!
+2026-12-02T14:34:16.537656384Z [bt_navigator-10] [INFO] [1796222056.537258836] [bt_navigator]: Goal succeeded
+2026-12-02T14:34:17.103485643Z [bt_navigator-10] [INFO] [1796222057.102286953] [bt_navigator]: Begin navigating from current location (0.09, -1.81) to (4.50, -1.80)
+2026-12-02T14:34:17.123515387Z [controller_server-7] [INFO] [1796222057.123210503] [controller_server]: Received a goal, begin computing control effort.
+2026-12-02T14:34:18.173629592Z [controller_server-7] [INFO] [1796222058.173327209] [controller_server]: Passing new path to controller.
+2026-12-02T14:34:19.223661475Z [controller_server-7] [INFO] [1796222059.223327191] [controller_server]: Passing new path to controller.
+2026-12-02T14:34:20.223678072Z [controller_server-7] [INFO] [1796222060.223326573] [controller_server]: Passing new path to controller.
+2026-12-02T14:34:21.273746094Z [controller_server-7] [INFO] [1796222061.273324830] [controller_server]: Passing new path to controller.
+2026-12-02T14:34:22.323722167Z [controller_server-7] [INFO] [1796222062.323338372] [controller_server]: Passing new path to controller.
+2026-12-02T14:34:23.323761794Z [controller_server-7] [INFO] [1796222063.323362091] [controller_server]: Passing new path to controller.
+2026-12-02T14:34:24.374280209Z [controller_server-7] [INFO] [1796222064.373354632] [controller_server]: Passing new path to controller.
+2026-12-02T14:34:25.373780036Z [controller_server-7] [INFO] [1796222065.373325105] [controller_server]: Passing new path to controller.
+2026-12-02T14:34:26.423680944Z [controller_server-7] [INFO] [1796222066.423332617] [controller_server]: Passing new path to controller.
+2026-12-02T14:34:27.474246480Z [controller_server-7] [INFO] [1796222067.473352801] [controller_server]: Passing new path to controller.
+2026-12-02T14:34:28.474479666Z [controller_server-7] [INFO] [1796222068.473356198] [controller_server]: Passing new path to controller.
+2026-12-02T14:34:29.523726715Z [controller_server-7] [INFO] [1796222069.523334484] [controller_server]: Passing new path to controller.
+2026-12-02T14:34:30.523646717Z [controller_server-7] [INFO] [1796222070.523328725] [controller_server]: Passing new path to controller.
+2026-12-02T14:34:31.573722432Z [controller_server-7] [INFO] [1796222071.573325987] [controller_server]: Passing new path to controller.
+2026-12-02T14:34:32.623656784Z [controller_server-7] [INFO] [1796222072.623329217] [controller_server]: Passing new path to controller.
+2026-12-02T14:34:33.623827602Z [controller_server-7] [INFO] [1796222073.623360092] [controller_server]: Passing new path to controller.
+2026-12-02T14:34:34.673729396Z [controller_server-7] [INFO] [1796222074.673326768] [controller_server]: Passing new path to controller.
+2026-12-02T14:34:35.673685473Z [controller_server-7] [INFO] [1796222075.673325252] [controller_server]: Passing new path to controller.
+2026-12-02T14:34:36.724376751Z [controller_server-7] [INFO] [1796222076.723396404] [controller_server]: Passing new path to controller.
+2026-12-02T14:34:37.723638912Z [controller_server-7] [INFO] [1796222077.723329991] [controller_server]: Passing new path to controller.
+2026-12-02T14:34:38.773634417Z [controller_server-7] [INFO] [1796222078.773328654] [controller_server]: Passing new path to controller.
+2026-12-02T14:34:39.773742060Z [controller_server-7] [INFO] [1796222079.773325180] [controller_server]: Passing new path to controller.
+2026-12-02T14:34:40.823821102Z [controller_server-7] [INFO] [1796222080.823334794] [controller_server]: Passing new path to controller.
+2026-12-02T14:34:41.873720635Z [controller_server-7] [INFO] [1796222081.873324206] [controller_server]: Passing new path to controller.
+2026-12-02T14:34:42.873666572Z [controller_server-7] [INFO] [1796222082.873324781] [controller_server]: Passing new path to controller.
+2026-12-02T14:34:43.774187948Z [controller_server-7] [INFO] [1796222083.773577993] [controller_server]: Reached the goal!
+2026-12-02T14:34:43.812972094Z [bt_navigator-10] [INFO] [1796222083.812558646] [bt_navigator]: Goal succeeded
+2026-12-02T14:34:44.378497536Z [bt_navigator-10] [INFO] [1796222084.378144013] [bt_navigator]: Begin navigating from current location (4.41, -1.81) to (0.00, -0.00)
+2026-12-02T14:34:44.399439193Z [controller_server-7] [INFO] [1796222084.399132354] [controller_server]: Received a goal, begin computing control effort.
+2026-12-02T14:34:45.449746741Z [controller_server-7] [INFO] [1796222085.449293101] [controller_server]: Passing new path to controller.
+2026-12-02T14:34:46.499611995Z [controller_server-7] [INFO] [1796222086.499249404] [controller_server]: Passing new path to controller.
+2026-12-02T14:34:47.499555919Z [controller_server-7] [INFO] [1796222087.499253412] [controller_server]: Passing new path to controller.
+2026-12-02T14:34:48.549811393Z [controller_server-7] [INFO] [1796222088.549244125] [controller_server]: Passing new path to controller.
+2026-12-02T14:34:49.549609512Z [controller_server-7] [INFO] [1796222089.549254948] [controller_server]: Passing new path to controller.
+2026-12-02T14:34:50.600245561Z [controller_server-7] [INFO] [1796222090.599277900] [controller_server]: Passing new path to controller.
+2026-12-02T14:34:51.599729844Z [controller_server-7] [INFO] [1796222091.599252537] [controller_server]: Passing new path to controller.
+2026-12-02T14:34:52.649659386Z [controller_server-7] [INFO] [1796222092.649283919] [controller_server]: Passing new path to controller.
+2026-12-02T14:34:53.699676984Z [controller_server-7] [INFO] [1796222093.699291174] [controller_server]: Passing new path to controller.
+2026-12-02T14:34:54.699652995Z [controller_server-7] [INFO] [1796222094.699286105] [controller_server]: Passing new path to controller.
+2026-12-02T14:34:55.699707885Z [controller_server-7] [INFO] [1796222095.699254863] [controller_server]: Passing new path to controller.
+2026-12-02T14:34:56.749684144Z [controller_server-7] [INFO] [1796222096.749285128] [controller_server]: Passing new path to controller.
+2026-12-02T14:34:57.799666399Z [controller_server-7] [INFO] [1796222097.799257079] [controller_server]: Passing new path to controller.
+2026-12-02T14:34:58.799715066Z [controller_server-7] [INFO] [1796222098.799294740] [controller_server]: Passing new path to controller.
+2026-12-02T14:34:59.849686668Z [controller_server-7] [INFO] [1796222099.849285953] [controller_server]: Passing new path to controller.
+2026-12-02T14:35:00.849545112Z [controller_server-7] [INFO] [1796222100.849248832] [controller_server]: Passing new path to controller.
+2026-12-02T14:35:01.899581376Z [controller_server-7] [INFO] [1796222101.899250932] [controller_server]: Passing new path to controller.
+2026-12-02T14:35:02.949655751Z [controller_server-7] [INFO] [1796222102.949283413] [controller_server]: Passing new path to controller.
+2026-12-02T14:35:03.949574809Z [controller_server-7] [INFO] [1796222103.949250696] [controller_server]: Passing new path to controller.
+2026-12-02T14:35:04.999664688Z [controller_server-7] [INFO] [1796222104.999265674] [controller_server]: Passing new path to controller.
+2026-12-02T14:35:06.050007659Z [controller_server-7] [INFO] [1796222106.049265401] [controller_server]: Passing new path to controller.
+2026-12-02T14:35:07.049618797Z [controller_server-7] [INFO] [1796222107.049260696] [controller_server]: Passing new path to controller.
+2026-12-02T14:35:08.100100881Z [controller_server-7] [INFO] [1796222108.099286436] [controller_server]: Passing new path to controller.
+2026-12-02T14:35:09.099708726Z [controller_server-7] [INFO] [1796222109.099254630] [controller_server]: Passing new path to controller.
+2026-12-02T14:35:10.150295591Z [controller_server-7] [INFO] [1796222110.149293987] [controller_server]: Passing new path to controller.
+2026-12-02T14:35:11.199581949Z [controller_server-7] [INFO] [1796222111.199284825] [controller_server]: Passing new path to controller.
+2026-12-02T14:35:12.200276310Z [controller_server-7] [INFO] [1796222112.199290946] [controller_server]: Passing new path to controller.
+2026-12-02T14:35:13.250332830Z [controller_server-7] [INFO] [1796222113.249279590] [controller_server]: Passing new path to controller.
+2026-12-02T14:35:14.250436023Z [controller_server-7] [INFO] [1796222114.249275977] [controller_server]: Passing new path to controller.
+2026-12-02T14:35:15.299574296Z [controller_server-7] [INFO] [1796222115.299248128] [controller_server]: Passing new path to controller.
+2026-12-02T14:35:16.299672280Z [controller_server-7] [INFO] [1796222116.299247951] [controller_server]: Passing new path to controller.
+2026-12-02T14:35:16.549764230Z [controller_server-7] [INFO] [1796222116.549388215] [controller_server]: Reached the goal!
+2026-12-02T14:35:16.588711964Z [bt_navigator-10] [INFO] [1796222116.588417486] [bt_navigator]: Goal succeeded
+2026-12-02T14:35:17.192045586Z [bt_navigator-10] [INFO] [1796222117.191665080] [bt_navigator]: Begin navigating from current location (0.09, 0.01) to (-1.80, 1.20)
+2026-12-02T14:35:17.192538570Z [planner_server-8] [WARN] [1796222117.192317326] [planner_server]: The goal sent to the planner is off the global costmap. Planning will always fail to this goal.
+2026-12-02T14:35:17.192748783Z [planner_server-8] [WARN] [1796222117.192352136] [planner_server]: GridBased: failed to create plan with tolerance 0.10.
+2026-12-02T14:35:17.192816456Z [planner_server-8] [WARN] [1796222117.192362233] [planner_server]: Planning algorithm GridBased failed to generate a valid path to (-1.80, 1.20)
+2026-12-02T14:35:17.192872695Z [planner_server-8] [WARN] [1796222117.192370763] [planner_server]: [compute_path_to_pose] [ActionServer] Aborting handle.
+2026-12-02T14:35:17.212252475Z [planner_server-8] [INFO] [1796222117.211908077] [global_costmap.global_costmap]: Received request to clear entirely the global_costmap
+2026-12-02T14:35:17.213681573Z [planner_server-8] [INFO] [1796222117.213287057] [global_costmap.global_costmap]: KeepoutFilter: Subscribing to "/costmap_filter_info" topic for filter info...
+2026-12-02T14:35:17.214972382Z [planner_server-8] [INFO] [1796222117.214737783] [global_costmap.global_costmap]: KeepoutFilter: Received filter info from /costmap_filter_info topic.
+2026-12-02T14:35:17.215042393Z [planner_server-8] [INFO] [1796222117.214757503] [global_costmap.global_costmap]: KeepoutFilter: Subscribing to "/keepout_mask" topic for filter mask...
+2026-12-02T14:35:17.216248111Z [planner_server-8] [WARN] [1796222117.216109893] [global_costmap.global_costmap]: KeepoutFilter: New filter mask arrived from /keepout_mask topic. Updating old filter mask.
+2026-12-02T14:35:17.274578926Z [planner_server-8] [WARN] [1796222117.274164631] [planner_server]: The goal sent to the planner is off the global costmap. Planning will always fail to this goal.
+2026-12-02T14:35:17.274596850Z [planner_server-8] [WARN] [1796222117.274205602] [planner_server]: GridBased: failed to create plan with tolerance 0.10.
+2026-12-02T14:35:17.274886117Z [planner_server-8] [WARN] [1796222117.274220338] [planner_server]: Planning algorithm GridBased failed to generate a valid path to (-1.80, 1.20)
+2026-12-02T14:35:17.274938334Z [planner_server-8] [WARN] [1796222117.274233373] [planner_server]: [compute_path_to_pose] [ActionServer] Aborting handle.
+2026-12-02T14:35:17.292141785Z [controller_server-7] [INFO] [1796222117.291876376] [local_costmap.local_costmap]: Received request to clear entirely the local_costmap
+2026-12-02T14:35:17.292389588Z [planner_server-8] [INFO] [1796222117.292058456] [global_costmap.global_costmap]: Received request to clear entirely the global_costmap
+2026-12-02T14:35:17.293584682Z [planner_server-8] [INFO] [1796222117.293394731] [global_costmap.global_costmap]: KeepoutFilter: Subscribing to "/costmap_filter_info" topic for filter info...
+2026-12-02T14:35:17.304130660Z [planner_server-8] [INFO] [1796222117.303819814] [global_costmap.global_costmap]: KeepoutFilter: Received filter info from /costmap_filter_info topic.
+2026-12-02T14:35:17.304206175Z [planner_server-8] [INFO] [1796222117.303845954] [global_costmap.global_costmap]: KeepoutFilter: Subscribing to "/keepout_mask" topic for filter mask...
+2026-12-02T14:35:17.314326202Z [planner_server-8] [WARN] [1796222117.314125684] [global_costmap.global_costmap]: KeepoutFilter: New filter mask arrived from /keepout_mask topic. Updating old filter mask.
+2026-12-02T14:35:17.774837734Z [planner_server-8] [WARN] [1796222117.774477813] [planner_server]: The goal sent to the planner is off the global costmap. Planning will always fail to this goal.
+2026-12-02T14:35:17.774914063Z [planner_server-8] [WARN] [1796222117.774517521] [planner_server]: GridBased: failed to create plan with tolerance 0.10.
+2026-12-02T14:35:17.775203032Z [planner_server-8] [WARN] [1796222117.774531064] [planner_server]: Planning algorithm GridBased failed to generate a valid path to (-1.80, 1.20)
+2026-12-02T14:35:17.775254997Z [planner_server-8] [WARN] [1796222117.774544468] [planner_server]: [compute_path_to_pose] [ActionServer] Aborting handle.
+2026-12-02T14:35:17.792153365Z [planner_server-8] [INFO] [1796222117.791889124] [global_costmap.global_costmap]: Received request to clear entirely the global_costmap
+2026-12-02T14:35:17.793902600Z [planner_server-8] [INFO] [1796222117.793263753] [global_costmap.global_costmap]: KeepoutFilter: Subscribing to "/costmap_filter_info" topic for filter info...
+2026-12-02T14:35:17.794858620Z [planner_server-8] [INFO] [1796222117.794681069] [global_costmap.global_costmap]: KeepoutFilter: Received filter info from /costmap_filter_info topic.
+2026-12-02T14:35:17.795108510Z [planner_server-8] [INFO] [1796222117.794704225] [global_costmap.global_costmap]: KeepoutFilter: Subscribing to "/keepout_mask" topic for filter mask...
+2026-12-02T14:35:17.796296954Z [planner_server-8] [WARN] [1796222117.796150533] [global_costmap.global_costmap]: KeepoutFilter: New filter mask arrived from /keepout_mask topic. Updating old filter mask.
+2026-12-02T14:35:18.274594967Z [planner_server-8] [WARN] [1796222118.274265154] [planner_server]: The goal sent to the planner is off the global costmap. Planning will always fail to this goal.
+2026-12-02T14:35:18.274629461Z [planner_server-8] [WARN] [1796222118.274302604] [planner_server]: GridBased: failed to create plan with tolerance 0.10.
+2026-12-02T14:35:18.274842718Z [planner_server-8] [WARN] [1796222118.274312919] [planner_server]: Planning algorithm GridBased failed to generate a valid path to (-1.80, 1.20)
+2026-12-02T14:35:18.274897464Z [planner_server-8] [WARN] [1796222118.274323173] [planner_server]: [compute_path_to_pose] [ActionServer] Aborting handle.
+2026-12-02T14:35:18.292177356Z [behavior_server-9] [INFO] [1796222118.291948329] [behavior_server]: Running spin
+2026-12-02T14:35:18.292410846Z [behavior_server-9] [INFO] [1796222118.292005443] [behavior_server]: Turning 1.57 for spin behavior.
+2026-12-02T14:35:19.992877692Z [behavior_server-9] [INFO] [1796222119.992150712] [behavior_server]: spin completed successfully
+2026-12-02T14:35:20.013888670Z [planner_server-8] [WARN] [1796222120.013174772] [planner_server]: The goal sent to the planner is off the global costmap. Planning will always fail to this goal.
+2026-12-02T14:35:20.013920585Z [planner_server-8] [WARN] [1796222120.013212540] [planner_server]: GridBased: failed to create plan with tolerance 0.10.
+2026-12-02T14:35:20.014137456Z [planner_server-8] [WARN] [1796222120.013222816] [planner_server]: Planning algorithm GridBased failed to generate a valid path to (-1.80, 1.20)
+2026-12-02T14:35:20.014183469Z [planner_server-8] [WARN] [1796222120.013231453] [planner_server]: [compute_path_to_pose] [ActionServer] Aborting handle.
+2026-12-02T14:35:20.032548418Z [planner_server-8] [INFO] [1796222120.032215760] [global_costmap.global_costmap]: Received request to clear entirely the global_costmap
+2026-12-02T14:35:20.034030088Z [planner_server-8] [INFO] [1796222120.033791787] [global_costmap.global_costmap]: KeepoutFilter: Subscribing to "/costmap_filter_info" topic for filter info...
+2026-12-02T14:35:20.036376812Z [planner_server-8] [INFO] [1796222120.035431906] [global_costmap.global_costmap]: KeepoutFilter: Received filter info from /costmap_filter_info topic.
+2026-12-02T14:35:20.036387109Z [planner_server-8] [INFO] [1796222120.035461296] [global_costmap.global_costmap]: KeepoutFilter: Subscribing to "/keepout_mask" topic for filter mask...
+2026-12-02T14:35:20.037877388Z [planner_server-8] [WARN] [1796222120.037288369] [global_costmap.global_costmap]: KeepoutFilter: New filter mask arrived from /keepout_mask topic. Updating old filter mask.
+2026-12-02T14:35:20.276714359Z [planner_server-8] [WARN] [1796222120.275677617] [planner_server]: The goal sent to the planner is off the global costmap. Planning will always fail to this goal.
+2026-12-02T14:35:20.277005091Z [planner_server-8] [WARN] [1796222120.275797541] [planner_server]: GridBased: failed to create plan with tolerance 0.10.
+2026-12-02T14:35:20.277261095Z [planner_server-8] [WARN] [1796222120.275839380] [planner_server]: Planning algorithm GridBased failed to generate a valid path to (-1.80, 1.20)
+2026-12-02T14:35:20.278289196Z [planner_server-8] [WARN] [1796222120.275876156] [planner_server]: [compute_path_to_pose] [ActionServer] Aborting handle.
+2026-12-02T14:35:20.293632263Z [behavior_server-9] [INFO] [1796222120.292621534] [behavior_server]: Running wait
+2026-12-02T14:35:25.294063728Z [behavior_server-9] [INFO] [1796222125.293002970] [behavior_server]: wait completed successfully
+2026-12-02T14:35:25.325312481Z [planner_server-8] [WARN] [1796222125.324322564] [planner_server]: The goal sent to the planner is off the global costmap. Planning will always fail to this goal.
+2026-12-02T14:35:25.325668154Z [planner_server-8] [WARN] [1796222125.324480562] [planner_server]: GridBased: failed to create plan with tolerance 0.10.
+2026-12-02T14:35:25.326562404Z [planner_server-8] [WARN] [1796222125.324529523] [planner_server]: Planning algorithm GridBased failed to generate a valid path to (-1.80, 1.20)
+2026-12-02T14:35:25.326800526Z [planner_server-8] [WARN] [1796222125.324568529] [planner_server]: [compute_path_to_pose] [ActionServer] Aborting handle.
+2026-12-02T14:35:25.342895189Z [planner_server-8] [INFO] [1796222125.342065338] [global_costmap.global_costmap]: Received request to clear entirely the global_costmap
+2026-12-02T14:35:25.344382219Z [planner_server-8] [INFO] [1796222125.343855456] [global_costmap.global_costmap]: KeepoutFilter: Subscribing to "/costmap_filter_info" topic for filter info...
+2026-12-02T14:35:25.346103381Z [planner_server-8] [INFO] [1796222125.345690839] [global_costmap.global_costmap]: KeepoutFilter: Received filter info from /costmap_filter_info topic.
+2026-12-02T14:35:25.346713986Z [planner_server-8] [INFO] [1796222125.345744584] [global_costmap.global_costmap]: KeepoutFilter: Subscribing to "/keepout_mask" topic for filter mask...
+2026-12-02T14:35:25.347929668Z [planner_server-8] [WARN] [1796222125.347604873] [global_costmap.global_costmap]: KeepoutFilter: New filter mask arrived from /keepout_mask topic. Updating old filter mask.
+2026-12-02T14:35:25.776212498Z [planner_server-8] [WARN] [1796222125.775853659] [planner_server]: The goal sent to the planner is off the global costmap. Planning will always fail to this goal.
+2026-12-02T14:35:25.776383401Z [planner_server-8] [WARN] [1796222125.775898129] [planner_server]: GridBased: failed to create plan with tolerance 0.10.
+2026-12-02T14:35:25.776511088Z [planner_server-8] [WARN] [1796222125.775907936] [planner_server]: Planning algorithm GridBased failed to generate a valid path to (-1.80, 1.20)
+2026-12-02T14:35:25.776520136Z [planner_server-8] [WARN] [1796222125.775917580] [planner_server]: [compute_path_to_pose] [ActionServer] Aborting handle.
+2026-12-02T14:35:25.792230883Z [behavior_server-9] [INFO] [1796222125.791975804] [behavior_server]: Running backup
+2026-12-02T14:35:31.892547671Z [behavior_server-9] [INFO] [1796222131.892156239] [behavior_server]: backup completed successfully
+2026-12-02T14:35:31.922745913Z [planner_server-8] [WARN] [1796222131.922405375] [planner_server]: The goal sent to the planner is off the global costmap. Planning will always fail to this goal.
+2026-12-02T14:35:31.922789129Z [planner_server-8] [WARN] [1796222131.922449141] [planner_server]: GridBased: failed to create plan with tolerance 0.10.
+2026-12-02T14:35:31.931964856Z [planner_server-8] [WARN] [1796222131.922466165] [planner_server]: Planning algorithm GridBased failed to generate a valid path to (-1.80, 1.20)
+2026-12-02T14:35:31.931977293Z [planner_server-8] [WARN] [1796222131.922477288] [planner_server]: [compute_path_to_pose] [ActionServer] Aborting handle.
+2026-12-02T14:35:31.942168232Z [planner_server-8] [INFO] [1796222131.941871935] [global_costmap.global_costmap]: Received request to clear entirely the global_costmap
+2026-12-02T14:35:31.942580635Z [planner_server-8] [INFO] [1796222131.942296667] [global_costmap.global_costmap]: KeepoutFilter: Subscribing to "/costmap_filter_info" topic for filter info...
+2026-12-02T14:35:31.943988193Z [planner_server-8] [INFO] [1796222131.943726596] [global_costmap.global_costmap]: KeepoutFilter: Received filter info from /costmap_filter_info topic.
+2026-12-02T14:35:31.944187794Z [planner_server-8] [INFO] [1796222131.943745732] [global_costmap.global_costmap]: KeepoutFilter: Subscribing to "/keepout_mask" topic for filter mask...
+2026-12-02T14:35:31.945396719Z [planner_server-8] [WARN] [1796222131.945218678] [global_costmap.global_costmap]: KeepoutFilter: New filter mask arrived from /keepout_mask topic. Updating old filter mask.
+2026-12-02T14:35:32.273622034Z [planner_server-8] [WARN] [1796222132.273273189] [planner_server]: The goal sent to the planner is off the global costmap. Planning will always fail to this goal.
+2026-12-02T14:35:32.273710957Z [planner_server-8] [WARN] [1796222132.273310477] [planner_server]: GridBased: failed to create plan with tolerance 0.10.
+2026-12-02T14:35:32.273759986Z [planner_server-8] [WARN] [1796222132.273321151] [planner_server]: Planning algorithm GridBased failed to generate a valid path to (-1.80, 1.20)
+2026-12-02T14:35:32.273836793Z [planner_server-8] [WARN] [1796222132.273330744] [planner_server]: [compute_path_to_pose] [ActionServer] Aborting handle.
+2026-12-02T14:35:32.292140610Z [controller_server-7] [INFO] [1796222132.291876745] [local_costmap.local_costmap]: Received request to clear entirely the local_costmap
+2026-12-02T14:35:32.292587713Z [planner_server-8] [INFO] [1796222132.292056357] [global_costmap.global_costmap]: Received request to clear entirely the global_costmap
+2026-12-02T14:35:32.293559157Z [planner_server-8] [INFO] [1796222132.293350920] [global_costmap.global_costmap]: KeepoutFilter: Subscribing to "/costmap_filter_info" topic for filter info...
+2026-12-02T14:35:32.294989031Z [planner_server-8] [INFO] [1796222132.294754252] [global_costmap.global_costmap]: KeepoutFilter: Received filter info from /costmap_filter_info topic.
+2026-12-02T14:35:32.295106938Z [planner_server-8] [INFO] [1796222132.294773309] [global_costmap.global_costmap]: KeepoutFilter: Subscribing to "/keepout_mask" topic for filter mask...
+2026-12-02T14:35:32.296342295Z [planner_server-8] [WARN] [1796222132.296179875] [global_costmap.global_costmap]: KeepoutFilter: New filter mask arrived from /keepout_mask topic. Updating old filter mask.
+2026-12-02T14:35:32.774583599Z [planner_server-8] [WARN] [1796222132.774285521] [planner_server]: The goal sent to the planner is off the global costmap. Planning will always fail to this goal.
+2026-12-02T14:35:32.774633276Z [planner_server-8] [WARN] [1796222132.774321577] [planner_server]: GridBased: failed to create plan with tolerance 0.10.
+2026-12-02T14:35:32.774867247Z [planner_server-8] [WARN] [1796222132.774331974] [planner_server]: Planning algorithm GridBased failed to generate a valid path to (-1.80, 1.20)
+2026-12-02T14:35:32.774914195Z [planner_server-8] [WARN] [1796222132.774342373] [planner_server]: [compute_path_to_pose] [ActionServer] Aborting handle.
+2026-12-02T14:35:32.792197349Z [planner_server-8] [INFO] [1796222132.791845471] [global_costmap.global_costmap]: Received request to clear entirely the global_costmap
+2026-12-02T14:35:32.793344962Z [planner_server-8] [INFO] [1796222132.793156167] [global_costmap.global_costmap]: KeepoutFilter: Subscribing to "/costmap_filter_info" topic for filter info...
+2026-12-02T14:35:32.794731517Z [planner_server-8] [INFO] [1796222132.794562983] [global_costmap.global_costmap]: KeepoutFilter: Received filter info from /costmap_filter_info topic.
+2026-12-02T14:35:32.794985501Z [planner_server-8] [INFO] [1796222132.794587040] [global_costmap.global_costmap]: KeepoutFilter: Subscribing to "/keepout_mask" topic for filter mask...
+2026-12-02T14:35:32.796105005Z [planner_server-8] [WARN] [1796222132.795955515] [global_costmap.global_costmap]: KeepoutFilter: New filter mask arrived from /keepout_mask topic. Updating old filter mask.
+2026-12-02T14:35:33.274504027Z [planner_server-8] [WARN] [1796222133.274137556] [planner_server]: The goal sent to the planner is off the global costmap. Planning will always fail to this goal.
+2026-12-02T14:35:33.274522263Z [planner_server-8] [WARN] [1796222133.274173334] [planner_server]: GridBased: failed to create plan with tolerance 0.10.
+2026-12-02T14:35:33.274563479Z [planner_server-8] [WARN] [1796222133.274183447] [planner_server]: Planning algorithm GridBased failed to generate a valid path to (-1.80, 1.20)
+2026-12-02T14:35:33.274610752Z [planner_server-8] [WARN] [1796222133.274193073] [planner_server]: [compute_path_to_pose] [ActionServer] Aborting handle.
+2026-12-02T14:35:33.292223732Z [behavior_server-9] [INFO] [1796222133.291969454] [behavior_server]: Running spin
+2026-12-02T14:35:33.292453400Z [behavior_server-9] [INFO] [1796222133.292027216] [behavior_server]: Turning 1.57 for spin behavior.
+2026-12-02T14:35:34.992519262Z [behavior_server-9] [INFO] [1796222134.992163978] [behavior_server]: spin completed successfully
+2026-12-02T14:35:35.013844696Z [planner_server-8] [WARN] [1796222135.013119492] [planner_server]: The goal sent to the planner is off the global costmap. Planning will always fail to this goal.
+2026-12-02T14:35:35.013871053Z [planner_server-8] [WARN] [1796222135.013156002] [planner_server]: GridBased: failed to create plan with tolerance 0.10.
+2026-12-02T14:35:35.014532532Z [planner_server-8] [WARN] [1796222135.013165976] [planner_server]: Planning algorithm GridBased failed to generate a valid path to (-1.80, 1.20)
+2026-12-02T14:35:35.014563771Z [planner_server-8] [WARN] [1796222135.013174580] [planner_server]: [compute_path_to_pose] [ActionServer] Aborting handle.
+2026-12-02T14:35:35.032520747Z [planner_server-8] [INFO] [1796222135.031949544] [global_costmap.global_costmap]: Received request to clear entirely the global_costmap
+2026-12-02T14:35:35.033631107Z [planner_server-8] [INFO] [1796222135.033356868] [global_costmap.global_costmap]: KeepoutFilter: Subscribing to "/costmap_filter_info" topic for filter info...
+2026-12-02T14:35:35.034963947Z [planner_server-8] [INFO] [1796222135.034803490] [global_costmap.global_costmap]: KeepoutFilter: Received filter info from /costmap_filter_info topic.
+2026-12-02T14:35:35.035060160Z [planner_server-8] [INFO] [1796222135.034826152] [global_costmap.global_costmap]: KeepoutFilter: Subscribing to "/keepout_mask" topic for filter mask...
+2026-12-02T14:35:35.036437263Z [planner_server-8] [WARN] [1796222135.036289233] [global_costmap.global_costmap]: KeepoutFilter: New filter mask arrived from /keepout_mask topic. Updating old filter mask.
+2026-12-02T14:35:35.274789863Z [planner_server-8] [WARN] [1796222135.274443232] [planner_server]: The goal sent to the planner is off the global costmap. Planning will always fail to this goal.
+2026-12-02T14:35:35.274811812Z [planner_server-8] [WARN] [1796222135.274477870] [planner_server]: GridBased: failed to create plan with tolerance 0.10.
+2026-12-02T14:35:35.274860697Z [planner_server-8] [WARN] [1796222135.274487578] [planner_server]: Planning algorithm GridBased failed to generate a valid path to (-1.80, 1.20)
+2026-12-02T14:35:35.274911240Z [planner_server-8] [WARN] [1796222135.274496846] [planner_server]: [compute_path_to_pose] [ActionServer] Aborting handle.
+2026-12-02T14:35:35.302132885Z [bt_navigator-10] [WARN] [1796222135.301782517] [bt_navigator]: [navigate_to_pose] [ActionServer] Aborting handle.
+2026-12-02T14:35:35.302392791Z [bt_navigator-10] [ERROR] [1796222135.301918581] [bt_navigator]: Goal failed
+2026-12-02T14:35:35.927940550Z [bt_navigator-10] [INFO] [1796222135.927569795] [bt_navigator]: Begin navigating from current location (0.03, 0.31) to (2.40, 0.60)
+2026-12-02T14:35:35.948732717Z [controller_server-7] [INFO] [1796222135.948377253] [controller_server]: Received a goal, begin computing control effort.
+2026-12-02T14:35:37.001181269Z [controller_server-7] [INFO] [1796222136.998630576] [controller_server]: Passing new path to controller.
+2026-12-02T14:35:37.498795458Z [controller_server-7] [INFO] [1796222137.498478230] [controller_server]: Goal was canceled. Stopping the robot.
+2026-12-02T14:35:37.498866642Z [controller_server-7] [INFO] [1796222137.498524140] [controller_server]: [follow_path] [ActionServer] Client requested to cancel the goal. Cancelling.
+2026-12-02T14:35:37.499177467Z [bt_navigator-10] [INFO] [1796222137.498700702] [bt_navigator]: [navigate_to_pose] [ActionServer] Client requested to cancel the goal. Cancelling.
+2026-12-02T14:35:37.499253053Z [bt_navigator-10] [INFO] [1796222137.498818435] [bt_navigator]: Goal canceled

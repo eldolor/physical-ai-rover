@@ -1,0 +1,1 @@
+lines 1144; matches before cut (bring-up) 1; in window 0; in window from collision_monitor or costmaps 0

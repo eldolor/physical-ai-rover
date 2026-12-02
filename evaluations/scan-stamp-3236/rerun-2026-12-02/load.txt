@@ -1,0 +1,12 @@
+load1 before up:2.43
+load1 at up: 2.55
+load1 after probe: 2.37
+load1 before nav 1: 2.37
+nav 1 exit 0
+load1 after nav 1: 1.33
+load1 before nav 2: 1.33
+nav 2 exit 0
+load1 after nav 2: 1.44
+load1 before nav 3: 1.44
+nav 3 exit 0
+load1 after nav 3: 1.66

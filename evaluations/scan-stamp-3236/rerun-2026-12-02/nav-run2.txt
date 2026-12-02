@@ -1,0 +1,14 @@
+============================= test session starts ==============================
+platform linux -- Python 3.14.4, pytest-9.1.1, pluggy-1.7.0 -- /home/anshu/vision-picar/.venv/bin/python
+rootdir: /home/anshu/vision-picar/.claude/worktrees/agent-a161ed0d95ad5128d
+configfile: pytest.ini
+plugins: cov-7.1.0, playwright-0.10.0, xdist-3.8.0, anyio-4.15.1
+collecting ... collected 5 items
+
+tests/test_nav_live.py::test_goals_are_reached PASSED                    [ 20%]
+tests/test_nav_live.py::test_the_chassis_never_touches_anything PASSED   [ 40%]
+tests/test_nav_live.py::test_it_does_not_flicker PASSED                  [ 60%]
+tests/test_nav_live.py::test_an_unreachable_goal_ends_with_the_robot_stopped PASSED [ 80%]
+tests/test_nav_live.py::test_a_person_outranks_the_plan PASSED           [100%]
+
+======================== 5 passed in 450.60s (0:07:30) =========================

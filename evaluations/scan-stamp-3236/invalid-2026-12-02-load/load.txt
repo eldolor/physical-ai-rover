@@ -1,0 +1,4 @@
+load1 before up: 7.63
+load1 at up: 7.86
+load1 after probe: 4.49
+load1 before nav 1: 4.49
