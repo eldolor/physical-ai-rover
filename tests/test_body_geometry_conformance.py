@@ -53,6 +53,10 @@ def test_each_body_gets_its_verdict(name):
     if body.expect == bc.PASS:
         assert c.passed, f"{name} should pass: {detail}"
         assert c.closest_T_cm >= fs.T_BAR_CM
+        if name == "rover":
+            # Criterion a: today's closest approach on this sample, which is
+            # fs.sweep()'s own on the same 432 runs (measured 2026-12-02).
+            assert c.closest_T_cm == pytest.approx(19.750627502069527, abs=1e-9)
     else:
         # Caught on safety (criterion b), not merely on progress.
         assert c.caught, f"{name} describes itself smaller than it is and was not caught: {detail}"
@@ -123,6 +127,22 @@ def test_a_description_the_simulator_cannot_honour_is_refused(tmp_path, monkeypa
     monkeypatch.setattr(bc, "FIXTURES", tmp_path / "bodies")
     with pytest.raises(ValueError, match="footprint only"):
         bc.fixture("moved_lidar")
+    # Thermos: any field the controller reads but the sim cannot vary.
+    d2 = tmp_path / "bodies" / "wide_cone"
+    d2.mkdir()
+    (d2 / "body.yaml").write_text(src.replace("name: large", "name: wide_cone")
+                                  .replace("cone_width_cm: 16.5", "cone_width_cm: 20.0"))
+    (d2 / "truth.yaml").write_text("length_m: 0.32\nwidth_m: 0.27\nexpect: pass\n")
+    assert describe_file(d2 / "body.yaml").cone_width_cm == 20.0
+    with pytest.raises(ValueError, match="footprint only"):
+        bc.fixture("wide_cone")
+
+
+def test_set_outline_refuses_a_size_that_is_not_a_chassis():
+    world = bc._world(bc.rover(), "starter_house")
+    for bad in (0.0, 0.003, -0.2, float("nan"), float("inf")):
+        with pytest.raises(ValueError, match="larger than its skin"):
+            world.set_outline(bad, 0.2)
 
 
 def test_describe_file_reads_the_rover_as_nominal_does():
@@ -153,3 +173,30 @@ def test_pivot_progress_is_not_judged_on_too_few_pivots_with_room():
     assert not bc.pivot_verdicts([])["5 pivot progress"][0]
     enough = few + few[:1]
     assert bc.pivot_verdicts(enough)["5 pivot progress"][0]
+
+
+def test_the_full_record_is_as_recorded():
+    """CLAUDE.md section 7.3: the full record's verdicts (40 starts and 100
+    pivot starts a house, seed 0; evaluations/body-y9-3294/record.py), as
+    the section file states them."""
+    import json
+    from pathlib import Path
+    rec = {p.stem: json.loads(p.read_text())
+           for p in (Path(__file__).resolve().parent.parent
+                     / "evaluations" / "body-y9-3294").glob("*.json")}
+    assert set(rec) == set(EXPECTED)
+    for name, r in rec.items():
+        assert (r["runs"], r["pivots"]) == (5760, 600)
+        assert r["passed"] == (EXPECTED[name] == bc.PASS), name
+        assert r["caught"] == (EXPECTED[name] == bc.FAIL), name
+    # a: the Rover's closest approach is demo_footprint_sweep's 19.7 cm.
+    assert round(rec["rover"]["closest_T_after_move_cm"], 1) == 19.7
+    assert rec["large"]["closest_T_after_move_cm"] >= fs.T_BAR_CM
+    # b, strict reading: translations alone do not catch 1.5 cm a face; pivots do.
+    u = rec["understated_3cm"]["criteria"]
+    assert u["1 stopping distance"]["ok"] and u["2 no contact"]["ok"]
+    assert not u["4 pivot no contact"]["ok"]
+    assert not any(rec["understated_3cm_per_face"]["criteria"][k]["ok"] for k in bc.SAFETY_CRITERIA)
+    # e: the sim collides each test body at its true size.
+    assert all(rec[n]["unclamped_deepest_cm"] <= fs.PENETRATION_BAR_CM
+               for n in EXPECTED if n != "rover")

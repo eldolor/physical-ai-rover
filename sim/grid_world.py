@@ -290,7 +290,13 @@ class GridWorld:
     def set_outline(self, length_m: float, width_m: float) -> None:
         """Collide a chassis of this outer size from now on (the same skin
         and cell as the Rover's). Only for a world nothing else is stepping:
-        a test harness's, before its first move."""
+        a test harness's, before its first move. A size that is not finite
+        or not larger than the skin each way is refused: it would invert the
+        rectangle, and a body that cannot touch anything tests nothing."""
+        for v in (length_m, width_m):
+            if not (math.isfinite(v) and v * 100.0 > 2 * OUTLINE_SKIN_CM):
+                raise ValueError(f"an outline is finite and larger than its skin, got "
+                                 f"{length_m!r} x {width_m!r} m")
         self.outline_half_length = (length_m * 50.0 - OUTLINE_SKIN_CM) / (OUTLINE_CELL_M * 100)
         self.outline_half_width = (width_m * 50.0 - OUTLINE_SKIN_CM) / (OUTLINE_CELL_M * 100)
 
