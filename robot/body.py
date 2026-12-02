@@ -83,9 +83,26 @@ class Footprint:
 
 @dataclass(frozen=True)
 class DiffDrive:
+    """`axle_x_m`: each axle's x (body frame, metres ahead of the rotation
+    centre), front to rear (3.312: the tilt guard's and the simulated
+    chassis' axle spacing; the Rover's three at +/-0.0855 and 0)."""
     wheel_radius_m: float
     track_m: float
     counts_per_rev: int
+    axle_x_m: Tuple[float, ...]
+
+    @property
+    def front_axle_x_m(self) -> float:
+        return self.axle_x_m[0]
+
+    @property
+    def rear_axle_x_m(self) -> float:
+        return self.axle_x_m[-1]
+
+    @property
+    def wheelbase_m(self) -> float:
+        """Front axle to rear axle, metres."""
+        return self.axle_x_m[0] - self.axle_x_m[-1]
 
 
 @dataclass(frozen=True)
@@ -161,7 +178,8 @@ class BodyDescription:
                       "diff": None if self.drive.diff is None else {
                           "wheel_radius_m": self.drive.diff.wheel_radius_m,
                           "track_m": self.drive.diff.track_m,
-                          "counts_per_rev": self.drive.diff.counts_per_rev}},
+                          "counts_per_rev": self.drive.diff.counts_per_rev,
+                          "axle_x_m": list(self.drive.diff.axle_x_m)}},
             "sensors": [{"kind": s.kind, "name": s.name,
                          "mount": {"x_m": s.x_m, "y_m": s.y_m, "yaw_deg": s.yaw_deg}}
                         for s in self.sensors],
@@ -248,8 +266,19 @@ def _parse(data: Mapping, calibration: Optional[Calibration]) -> BodyDescription
         cpr = d.get("counts_per_rev")
         if isinstance(cpr, bool) or not isinstance(cpr, int) or cpr <= 0:
             raise BodyError(f"drive.diff.counts_per_rev must be a positive integer, got {cpr!r}")
+        axles = d.get("axle_x_m")
+        if not isinstance(axles, (list, tuple)) or len(axles) < 2:
+            raise BodyError(f"drive.diff.axle_x_m must list at least two axles' x, front to rear, "
+                            f"got {axles!r}")
+        axles = tuple(_number(v, "drive.diff.axle_x_m") for v in axles)
+        if any(a <= b for a, b in zip(axles, axles[1:])):
+            raise BodyError(f"drive.diff.axle_x_m must run front to rear (strictly decreasing), "
+                            f"got {list(axles)!r}")
+        if max(abs(a) for a in axles) > footprint.length_m / 2:
+            raise BodyError(f"drive.diff.axle_x_m {list(axles)!r} reaches past the footprint's "
+                            f"half length {footprint.length_m / 2}")
         diff = DiffDrive(_number(d.get("wheel_radius_m"), "drive.diff.wheel_radius_m", True),
-                         _number(d.get("track_m"), "drive.diff.track_m", True), cpr)
+                         _number(d.get("track_m"), "drive.diff.track_m", True), cpr, axles)
     drive = Drive(kind, _number(dr.get("max_v_m_s"), "drive.max_v_m_s", positive=True), diff)
     sensors = []
     for i, s in enumerate(data.get("sensors") or []):

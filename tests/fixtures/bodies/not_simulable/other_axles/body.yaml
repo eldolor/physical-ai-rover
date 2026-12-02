@@ -1,0 +1,43 @@
+# 3.312 criterion c: a body that is not the Rover in every number Y8's
+# leftovers read -- the axles, the gimbal's tilt, the verbs' step and the
+# footprint -- so each consumer must answer differently for it
+# (tests/test_body_leftovers_3312.py). One level down from tests/fixtures/
+# bodies/ on purpose: Y9's conformance suite (tests/body_conformance.py)
+# takes every directory directly under it with a body.yaml, and accepts only a
+# footprint that differs from the simulated Rover's.
+name: other_axles
+
+footprint:
+  length_m: 0.320
+  width_m: 0.270
+rotation_centre_m: [0.0, 0.0]
+
+drive:
+  kind: diff
+  max_v_m_s: 0.6
+  diff:
+    wheel_radius_m: 0.050
+    track_m: 0.200
+    counts_per_rev: 660
+    # Two axles, not the Rover's three.
+    axle_x_m: [0.110, -0.110]
+
+sensors:
+  - kind: lidar2d
+    name: d500
+    mount: {x_m: 0.040, y_m: 0.0, yaw_deg: -90.0}
+
+actuators:
+  - kind: gimbal
+    pan_deg: [-90.0, 90.0]
+    tilt_deg: [-20.0, 45.0]
+
+verbs:
+  supported: [FORWARD, REVERSE, LEFT, RIGHT]
+  step_m: 0.25
+
+cone_width_cm: 16.5
+
+calibration:
+  track_scrub: 1.0
+  lidar_self_box_cm: null

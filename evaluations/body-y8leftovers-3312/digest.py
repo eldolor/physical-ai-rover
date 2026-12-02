@@ -38,15 +38,19 @@ def sweep():
     houses = ("starter_house", "scaled_house", "home_first_floor")
     runs = fs.sweep(houses, 40, 0)
     piv = fs.pivot_sweep(houses, 100, 0)
-    print(f"sweep   {_sha(runs)}  {len(runs)} runs  min G {min(r['G'] for r in runs)}")
+    print(f"sweep   {_sha(runs)}  {len(runs)} runs  min true clearance (min_G, cm) "
+          f"{min(r['min_G'] for r in runs):.4f}")
     print(f"pivot   {_sha(piv)}  {len(piv)} runs")
 
 
 def tilt():
     from robot import tilt_guard as tg
     from tests import tilt_sweep as ts
+    import inspect
     half = 0.172 / 2          # the Rover's half track, as the guard reads it from its body
-    grid = [tg.dips(p * 0.5, r * 0.5, half) for p in range(-20, 21) for r in range(-20, 21)]
+    # After 3.312 dips() takes the axles (front x, rear x) from the body; before, HALF_BASE_M.
+    extra = ((0.0855, -0.0855),) if len(inspect.signature(tg.dips).parameters) > 3 else ()
+    grid = [tg.dips(p * 0.5, r * 0.5, half, *extra) for p in range(-20, 21) for r in range(-20, 21)]
     runs = []
     for args in (ts.edge_args(n=2) + ts.bump_args(n=1) + ts.reverse_args(n=1)):
         runs.append(ts.one(args))
