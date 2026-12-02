@@ -1189,3 +1189,12 @@ body.first-run-on #tab-home > .panel:not(#first-run) { display: none; }
 .last-seen-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; overflow-wrap: anywhere; }
 .last-seen-body .hint { margin: 0; }
 #btn-last-seen-go { align-self: flex-start; }
+
+/* 3.275: what the robot read from its last analysed frame (Drive). */
+.reading { margin-top: 8px; padding: 8px; border: 1px solid var(--border, #444); border-radius: 8px; }
+.reading-title { font-weight: 600; margin-bottom: 4px; }
+.reading-body { display: flex; gap: 8px; align-items: flex-start; }
+.reading-body img { width: 96px; height: auto; border-radius: 6px; flex: none; }
+.reading-body .hint { margin: 0; flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.reading.stale { opacity: 0.65; }
+.reading.stale .reading-title::after { content: " \00B7 out of date"; font-weight: 400; }

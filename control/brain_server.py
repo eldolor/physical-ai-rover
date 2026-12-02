@@ -17,6 +17,7 @@ the loop, so backgrounding the phone's tab halts autonomy.
                            "fault": "none"}
     POST /mission/stop    always available, always stops the robot too
     GET  /mission/status  what the loop is doing right now
+    GET  /mission/reading what the last analysed frame read (3.275); /mission/reading/frame its JPEG
     POST /recording/frame save one frame of a Robot-view walk, for replay
     GET  /health
 
@@ -2772,6 +2773,33 @@ def create_app(
         async with scheduler.lock:      # never in the middle of a tick's pass
             await asyncio.to_thread(schedule_store.save, clean, scheduler.clock())
         return await asyncio.to_thread(schedules_view)
+
+    @app.get(prefix + "/mission/reading", dependencies=[Depends(require_secret)])
+    def mission_reading():
+        """3.275: what the last analysed frame read (`brain/reading.py`): the
+        frame's seq and time, the detector's candidates, which tier answered,
+        the hazards marked and what the policy did. Read-only and local: no
+        robot call, nothing moves. A built JSONResponse (3.87)."""
+        runner = state["runner"]
+        holder = getattr(runner, "reading", None)
+        if holder is None:
+            return JSONResponse({"state": "none", "reading": None})
+        try:
+            running = bool(runner.is_running())
+        except Exception:  # noqa: BLE001 -- a runner mid-teardown is not running
+            running = False
+        return JSONResponse(holder.view(running=running, ended=not running,
+                                        now_wall=time.time()))
+
+    @app.get(prefix + "/mission/reading/frame", dependencies=[Depends(require_secret)])
+    def mission_reading_frame(step: int):
+        """3.275: the JPEG of reading `step`'s own frame, and of no later one."""
+        holder = getattr(state["runner"], "reading", None)
+        jpeg = holder.jpeg_for(step) if holder is not None else None
+        if jpeg is None:
+            raise HTTPException(status_code=404, detail="no such reading frame")
+        return Response(content=jpeg, media_type="image/jpeg",
+                        headers={"Cache-Control": "no-store"})
 
     @app.get(prefix + "/mission/status", dependencies=[Depends(require_secret)])
     async def mission_status():

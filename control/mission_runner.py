@@ -61,6 +61,7 @@ from brain.explore import OWN_GOAL_TOLERANCE_M  # one tolerance for both (3.76)
 from brain.explore_sight import NO_IDENTITY_TIER
 from brain.felt import SlipWatch
 from brain.hazards import DropConfirm, HazardList
+from brain import reading as reading_mod      # 3.275
 from brain.stairs import STAIRS_CLASSES, StairsWatch
 from brain.choice_log import BY_PERSON, GoalAsk
 from brain import dock as docking
@@ -1422,7 +1423,11 @@ class MissionRunner:
         if self.explore_hazards != "off" or self.stairs_watch == "on":
             self.agent.hazards = HazardList()
             self.agent.hazard_sources = HAZARD_SOURCES[self.explore_hazards]
-            self.agent.hazard_eye = self.hazard_eye
+            # 3.275: the agent's eye remembers the boxes of its last frame, for
+            # the twin's readout; the runner's own handle stays the raw eye.
+            self._eye_rec = (reading_mod.RecordingEye(self.hazard_eye)
+                             if self.hazard_eye is not None else None)
+            self.agent.hazard_eye = self._eye_rec or self.hazard_eye
         # 3.249: the depth camera's drop evidence as hazards (steering only).
         # `off` (this constructor's default: an in-process harness reads no
         # extra grid) builds nothing; the brain's config defaults it `on`.
@@ -1552,6 +1557,8 @@ class MissionRunner:
         # streak -- copied from the scene like the two above.
         self._arrival: Optional[dict] = None
         self._last_frame_seq: Optional[int] = None
+        # 3.275: what was read from the last analysed frame (brain/reading.py).
+        self.reading = reading_mod.ReadingHolder()
         # 3.90 E: the decision taken on each recent frame, by the robot's
         # frame seq, for the stream recorder (control/stream_recorder.py) to
         # file beside the frame it was taken on. Bounded: a recorder more
@@ -1966,6 +1973,7 @@ class MissionRunner:
             # The decision first, then the seq that says it exists (review:
             # a recorder reading between the two filed it as unperceived).
             self._note_decision(result)
+            self._file_reading(result)
             self._last_frame_seq = (
                 (result.frame or {}).get("metadata", {}).get("seq")
                 if isinstance(result.frame, dict) else None
@@ -2597,6 +2605,24 @@ class MissionRunner:
             # cancelled future's CancelledError is a BaseException (round 3)
             logger.warning("reading the cloud answers failed: %s", e)
             return []
+
+    def _file_reading(self, result) -> None:
+        """3.275: keep what this step's frame read, for `GET /mission/reading`.
+        Never raises: a readout must not end a mission."""
+        try:
+            perception = None
+            tp = getattr(self.vision_fn, "_perception_this_frame", None)
+            if tp is not None and (result.scene or {}).get("_perception"):
+                perception = tp
+            rec = getattr(self, "_eye_rec", None)
+            reading = reading_mod.build(
+                result, perception=perception, eye_read=rec.last if rec else None,
+                hazard_list=getattr(self.agent, "hazards", None),
+                step_now=reading_mod.now_wall(),
+                mono_now=getattr(self.agent, "clock", time.monotonic)())
+            self.reading.put(reading, reading_mod.thumbnail(result.frame))
+        except Exception:  # noqa: BLE001
+            logger.debug("reading not filed", exc_info=True)
 
     def _note_decision(self, result) -> None:
         """3.90 E: what was decided on this tick's frame, kept by its seq."""

@@ -37,6 +37,7 @@ import { state } from "./js/state.js";
 import { redrawVoicedStatus, setVoicedConnStatus, setConnStatus } from "./js/connstatus.js";
 import { createFindReader, renderFindReading } from "./js/request.js";
 import { createLastSeen, lastSeenView } from "./js/last_seen.js";
+import { createReading, readingView } from "./js/reading.js";
 
 (function () {
   "use strict";
@@ -3958,6 +3959,53 @@ import { createLastSeen, lastSeenView } from "./js/last_seen.js";
       })
       .catch(function () { /* no picture: the words still stand */ });
   }
+  // ---------- 3.275: what the robot read (Drive) ----------
+  const READING_POLL_MS = 2000;
+  const readingPoller = createReading(function () { return brainApi("GET", "/mission/reading"); },
+    function () { renderReading(); });
+  const readingImg = { step: null, url: null, seq: 0 };
+  let readingTimer = null, readingDrawn = null;
+  function setReadingImage(step) {
+    const img = document.getElementById("reading-img");
+    if (!img || step === readingImg.step) return;
+    const mine = ++readingImg.seq;
+    if (readingImg.url) URL.revokeObjectURL(readingImg.url);
+    readingImg.step = step;
+    readingImg.url = null;
+    img.hidden = true;
+    img.removeAttribute("src");
+    if (step == null) return;
+    fetch(state.brainUrl + "/mission/reading/frame?step=" + encodeURIComponent(step),
+          { headers: brainAuthHeaders({}) })
+      .then(function (res) { if (!res.ok) throw new Error("HTTP " + res.status); return res.blob(); })
+      .then(function (blob) {
+        if (mine !== readingImg.seq) return;
+        readingImg.url = URL.createObjectURL(blob);
+        img.src = readingImg.url;
+        img.hidden = false;
+      })
+      .catch(function () { /* no picture: the words still stand, marked by their step */ });
+  }
+  function renderReading() {
+    const box = document.getElementById("reading");
+    const text = document.getElementById("reading-text");
+    const title = document.getElementById("reading-title");
+    if (!box || !text || !title) return;
+    const v = readingView(readingPoller.reading, !!(state.brainConnected && state.brainUrl),
+                          t, escapeHtml, engineerMode());
+    title.textContent = t("reading.title");
+    if (readingDrawn !== v.text) { text.innerHTML = v.text; readingDrawn = v.text; }
+    box.classList.toggle("stale", !!v.stale);
+    setReadingImage(v.nothing ? null : v.step);
+  }
+  function readingTick() {
+    if (document.hidden || document.body.dataset.tab !== "drive") return;
+    if (!(state.brainConnected && state.brainUrl)) { renderReading(); return; }
+    readingPoller.poll();
+  }
+  readingTimer = setInterval(readingTick, READING_POLL_MS);
+  renderReading();
+
   function renderLastSeen() {
     const ask = document.getElementById("btn-last-seen");
     const row = document.getElementById("last-seen");
@@ -8695,6 +8743,7 @@ import { createLastSeen, lastSeenView } from "./js/last_seen.js";
     // exists (it fires on its own); it's the actual fix on browsers
     // without it.
     relayoutCanvases();
+    if (name === "drive") readingTick();     // 3.275: not a poll late
   }
   document.querySelectorAll(".tab-btn").forEach(function (btn) {
     btn.onclick = function () { switchTab(btn.dataset.tab); };

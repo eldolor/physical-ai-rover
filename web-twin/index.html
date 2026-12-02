@@ -32,6 +32,7 @@
 <link rel="modulepreload" href="js/connstatus.js">
 <link rel="modulepreload" href="js/request.js">
 <link rel="modulepreload" href="js/last_seen.js">
+<link rel="modulepreload" href="js/reading.js">
 </head>
 <body>
 <div class="wrap">
@@ -499,6 +500,15 @@
         hallway at R5.
       </div>
       <div class="fpv-wrap"><canvas id="fpv-canvas"></canvas><div id="pan-badge" class="pan-badge" role="status" hidden></div></div>
+      <!-- 3.275: what the brain read from the last frame it analysed, with
+           that frame's own picture, so words and pixels cannot disagree. -->
+      <section class="reading" id="reading" aria-label="What the robot read">
+        <div class="reading-title" id="reading-title"></div>
+        <div class="reading-body">
+          <img id="reading-img" alt="The picture the robot last analysed" hidden>
+          <div class="hint" id="reading-text" role="status" aria-live="polite"></div>
+        </div>
+      </section>
       <!-- Phase M2's UI proof: the depth grid the robot reports, drawn as one
            zone per column of the view above it. Left-to-right here is
            left-to-right there, so a wall that fills the right of the picture

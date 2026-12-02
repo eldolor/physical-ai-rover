@@ -920,6 +920,16 @@ A turn the tier chooses from a measured bearing turns **by** that bearing
 (R1); a search turn goes out at 45° so consecutive views overlap under the
 camera's 60-66° field (R1b).
 
+### What the robot read (3.275)
+
+Under the Drive tab's camera frame, a box says what the brain read from the
+last frame it analysed, with that frame's own small picture beside the words:
+how old it is, which tier read it (on-board object finder, on-board language
+model, cloud), what it saw and how sure, the low things it is steering around,
+what it said and what it then did. It refreshes every 2 s, goes dim and says
+"Out of date" past 10 s, and says "Not analysing" with the reason when no brain
+is connected or no search is running. Read-only; nothing moves.
+
 ### What the robot senses
 
 Every readout here is a route the robot serves:
