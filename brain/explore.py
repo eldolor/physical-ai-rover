@@ -2890,7 +2890,7 @@ class ExploreAgent(MissionAgent):
                 return
             cm, source = (self.safety.forward_clearance() if action == "FORWARD"
                           else self.safety.reverse_clearance())
-            v = verb_speed_m_s(speed)
+            v = verb_speed_m_s(speed, self.body.verbs.step_m)
             bar = self.safety.required_clearance_cm(v, v <= CREEP_M_S)
             if cm is not None and cm < max(bar, self.safety.min_distance_cm) + FORWARD_GAIN_CM:
                 return                         # near the vet's line: the vet's, not a hold
@@ -2919,7 +2919,7 @@ class ExploreAgent(MissionAgent):
         try:
             cm, _ = (self.safety.forward_clearance() if action == "FORWARD"
                      else self.safety.reverse_clearance())
-            v = verb_speed_m_s(speed)
+            v = verb_speed_m_s(speed, self.body.verbs.step_m)
             bar = self.safety.required_clearance_cm(v, v <= CREEP_M_S)
         except Exception:  # noqa: BLE001 -- unknown: not open
             return False
@@ -2931,7 +2931,7 @@ class ExploreAgent(MissionAgent):
         low target (a slipper) may be what holds the wheels, and neither a
         mark over it nor a climb onto it is wanted."""
         try:
-            x, y = felt_mod.felt_point(pose, sign)
+            x, y = felt_mod.felt_point(pose, sign, felt_mod.felt_ahead_m(self.body.footprint.length_m))
         except (KeyError, TypeError, ValueError):
             return False
         for t in (self._approach, self._last_seen):
@@ -2956,7 +2956,7 @@ class ExploreAgent(MissionAgent):
         climb's speed plus CLIMB_LENGTH_M."""
         try:
             cm, _ = self.safety.forward_clearance()
-            bar = self.safety.required_clearance_cm(verb_speed_m_s(CLIMB_SPEED))
+            bar = self.safety.required_clearance_cm(verb_speed_m_s(CLIMB_SPEED, self.body.verbs.step_m))
         except Exception:  # noqa: BLE001 -- unknown: no climb on a guess
             return False
         return cm is None or cm >= bar + CLIMB_LENGTH_M * 100.0
