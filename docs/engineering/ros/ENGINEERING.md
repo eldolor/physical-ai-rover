@@ -456,7 +456,7 @@ person's request still re-maps.
 | `TURN_RATE_RAD_S`, `ANGULAR_GAIN_PER_S` | 1.2, 1.5 | rad/s, 1/s | `robot/ros_drive.py` | At 2 rad/s and a gain of 3, a 45-degree turn landed at 59-74 degrees over 40-150 ms of jitter (3.13). |
 | `MIN_ANGULAR_RAD_S`, `ANGULAR_TOLERANCE_RAD` | 0.05, 0.5 deg | rad/s, rad | `robot/ros_drive.py` | At 0.10 and 0.8 deg, 80% of clear turns landed within 0.64 deg. At 0.05 and 0.5, 100%, worst 0.49 (3.24 G2). |
 | `LINEAR_GAIN_PER_S`, `MIN_LINEAR_M_S`, `LINEAR_TOLERANCE_M` | 2.0, 0.02, 0.004 | 1/s, m/s, m | `robot/ros_drive.py` | Straight verbs land within 4.4 mm (3.13). |
-| `VERB_STALL_S` | 0.6 | s | `robot/interface.py` (imported by `robot/ros_drive.py`) | No encoder progress for this long means a wall or the veto. The verb ends. |
+| `VERB_STALL_S` | 0.6 | s | `robot/interface.py` (imported by `robot/ros_drive.py`) | The verb's stall window, as the body spec defines it (canonical: body ENGINEERING, Parameters); under `drive: ros` it ends the verb the same way. |
 | `kTimeoutMs` | 40 | ms | `picar_sim_hardware.cpp` | One 50 ms controller cycle. A slower round trip is stale. |
 | `update_rate` | 20 | Hz | `controllers.yaml` | Matches the wheel loop and the nav2 controller. |
 | `wheel_radius`, `wheel_separation` | 0.040, 0.172 | m | `controllers.yaml` | What `diff_drive_controller` reads. The physical values, their sources and every other copy are in the [platform engineering spec](../platform/ENGINEERING.md); `tests/test_urdf.py` and the wall linters pin the copies equal. |
