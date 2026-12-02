@@ -289,4 +289,5 @@ numbered 3.18 here. New sections: `python tools/plan_section.py new`
 | [3.293](3.293-spec-followup.md) | Follow-up to 3.281/3.282: safety ENGINEERING vs 3.274, ARCHITECTURE drift, small code findings |
 | [3.296](3.296-feedback-flakes.md) | Board-feedback timing tests that fail under xdist load |
 | [3.297](3.297-small-fixes-1202.md) | Small fixes from 3.70.S7, 3.282 and 3.293's findings |
+| [3.298](3.298-spec-dates-cv-plat.md) | Earn the verified dates: cloud-vision and platform ENGINEERING |
 <!-- /sections -->
