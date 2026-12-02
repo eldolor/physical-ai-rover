@@ -90,7 +90,7 @@ networks' own compute; `handling_ms` is the rest of `total_ms`. On the
 Jetson both networks run on CUDA, so model is the GPU's share and handling
 the CPU's; on a Mac the detector runs on the CPU by default, so read the
 devices, not the names. The summary carries `detector_device`,
-`clip_device`, `frames`, `warmup`, `frames_with_crops`, `median` and `p90`
+`clip_device`, `frames`, `warmup`, `frames_with_crops`, `frames_unavailable`, `median` and `p90`
 of every key, `budget_ms` and `within_budget` (median `total_ms` against
 the budget).
 
@@ -106,9 +106,9 @@ safety spec owns the margins the chassis is vetted with.
 
 | Fact | Copies | Pinned by |
 |---|---|---|
-| Wheel radius | xacro `wheel_radius`, `controllers.yaml`, `sim/mock_robot.py` `WHEEL_RADIUS_M`, `bodies/rover/body.yaml` `drive.diff.wheel_radius_m` (read by `robot/hardware_robot.py` `WHEEL_RADIUS_M`), `sim/fake_esp32.py` `MAIN_TYPES[2]` (as the diameter) | `tests/test_wall_linters.py` (all four named files); `tests/test_urdf.py` (xacro, yaml, sim only); `tests/test_ros_driver_board.py` (the fake board's diameter against the sim) |
+| Wheel radius | xacro `wheel_radius`, `controllers.yaml`, `sim/mock_robot.py` `WHEEL_RADIUS_M`, `bodies/rover/body.yaml` `drive.diff.wheel_radius_m` (read by `robot/hardware_robot.py` `WHEEL_RADIUS_M`), `sim/fake_esp32.py` `MAIN_TYPES[2]` (as the diameter) | `tests/test_wall_linters.py` (xacro, `controllers.yaml`, the sim and `body.yaml`; not the fake board); `tests/test_urdf.py` (xacro, yaml, sim only); `tests/test_ros_driver_board.py` (the fake board's diameter against the sim); `tests/test_body_description.py` (`body.yaml` and `hardware_robot.py`'s alias against 0.040) |
 | Wheel separation | the same four, plus `MAIN_TYPES[2]`'s track | as above |
-| Encoder pulses per rev | `sim/mock_robot.py` `ENCODER_COUNTS_PER_REV`, `bodies/rover/body.yaml` `counts_per_rev` (read by `robot/hardware_robot.py` `COUNTS_PER_REV`), `MAIN_TYPES[2]` | `tests/test_ros_driver_board.py` only (criterion 2) |
+| Encoder pulses per rev | `sim/mock_robot.py` `ENCODER_COUNTS_PER_REV`, `bodies/rover/body.yaml` `counts_per_rev` (read by `robot/hardware_robot.py` `COUNTS_PER_REV`), `MAIN_TYPES[2]` | `tests/test_ros_driver_board.py` (criterion 2: the sim, `hardware_robot.py` and `MAIN_TYPES[2]`); `tests/test_body_description.py` (`body.yaml` and the `hardware_robot.py` alias against 660); `tests/test_continuous_pose.py` (the sim's state against its constant) |
 | Footprint | `bodies/rover/body.yaml` `footprint` (read by `robot/safety.py` `FOOTPRINT_LENGTH_M` / `FOOTPRINT_WIDTH_M`, imported by `sim/grid_world.py`), the xacro body, and three copies in `nav2.yaml`: the local costmap's and the global costmap's `footprint`, and `collision_monitor`'s `FootprintApproach` points | `tests/test_wall_linters.py` |
 | Lidar offset | xacro `laser_x`, `bodies/rover/body.yaml` lidar `mount.x_m` (read by `robot/motion.py` `LIDAR_X_M`, re-exported by `robot/safety.py`; the sim's scan origin imports it) | `tests/test_cad_geometry.py`, `tests/test_wall_linters.py` |
 | Lidar range | `sim/mock_robot.py` `LIDAR_RANGE_M`, `slam.yaml` `max_laser_range` | `tests/test_wall_linters.py` |
@@ -121,7 +121,7 @@ and `slam.yaml` beside it.
 | `wheel_radius` / `WHEEL_RADIUS_M` | 0.040 m | [BOM] | xacro, `controllers.yaml`, `sim/mock_robot.py`, `robot/hardware_robot.py`, `sim/fake_esp32.py` (diameter) | 80 mm tyres; firmware mainType 2 `WHEEL_D`. One number (copies table above) |
 | `wheel_separation` / `TRACK_WIDTH_M` | 0.172 m | [BOM] | same five | Firmware `TRACK_WIDTH`. CAD's wheel centres are 0.1745 m apart (1.5%); the effective skid-steer track is measured on the car |
 | `wheel_separation_multiplier` | 1.0 (set explicitly; the launch file overrides it from `TRACK_SCRUB`) | [PLACEHOLDER] | `controllers.yaml` | 3.35, R8: set from a measured pivot on the car |
-| Encoder pulses per wheel rev (`ENCODER_COUNTS_PER_REV`, `COUNTS_PER_REV`) | 660 | [V] Waveshare support | `sim/mock_robot.py`, `robot/hardware_robot.py`, `sim/fake_esp32.py` | Two channels, left and right (3.25). Pinned only by `tests/test_ros_driver_board.py` |
+| Encoder pulses per wheel rev (`ENCODER_COUNTS_PER_REV`, `COUNTS_PER_REV`) | 660 | [V] Waveshare support | `sim/mock_robot.py`, `bodies/rover/body.yaml` (read by `robot/hardware_robot.py`), `sim/fake_esp32.py` | Two channels, left and right (3.25). Pins: the copies table above |
 | `body_length` x `body_width` / `FOOTPRINT_LENGTH_M` x `FOOTPRINT_WIDTH_M` | 0.253 x 0.231 m | [BOM] | xacro; `robot/safety.py` (imported by `sim/grid_world.py`) | Product page |
 | Corner radius from the rotation centre | 17.1 cm | derived | not a constant; follows from the footprint | What a pivot sweeps; the old 2WD chassis was 15.1 cm (3.19, 3.21) |
 | `LIDAR_TO_REAR_BUMPER_CM` | 16.65 cm | derived | `robot/safety.py` | Half the length plus `LIDAR_X_M`: how far astern the body reaches from the scan origin |
@@ -220,10 +220,10 @@ omission below forces a skip or a failure, which is why none is optional:
 | Requirement | Without it |
 |---|---|
 | A brain on :8001 under `ROUTE_PREFIX=/brain` (`service/tunnel/run.sh` starts one) | `test_a_dpad_tap_still_preempts_a_mission_under_drive_ros` skips "no brain server" (`tests/test_ros_chain_live.py` reads `PICAR_BRAIN_URL`, default `:8001/brain`) |
-| `SIM_BOARD_FIRMWARE=fork` for the robot server | The fake board speaks the stock firmware, whose odometers are whole centimetres: a ROS turn closes on encoders up to ~4-6 deg from the truth and `test_a_verb_through_ros_means_what_it_meant` fails about one run in three (3.33; re-measured 2026-11-01: 11 of 48 turns off by more than 2 deg on stock, 0 of 48 on the fork, max 0.55 deg). G4 is judged on the fork, the firmware the Rover will be flashed with |
+| `SIM_BOARD_FIRMWARE=fork` for the robot server | The fake board speaks the stock firmware, whose odometers are whole centimetres: a ROS turn closes on encoders up to ~4-6 deg from the truth and `test_a_verb_through_ros_means_what_it_meant` fails about one run in three (3.33; a 2026-11-01 re-measurement, 11 of 48 turns off by more than 2 deg on stock, 0 of 48 on the fork, max 0.55 deg, is in no plan file: 3.207 lists it as unsourced, **[U]**). G4 is judged on the fork, the firmware the Rover will be flashed with |
 | `SIM_MAP=scaled_house` for the robot server **and** in pytest's own environment | The server's `/health` `sim_map` gates both suites; `tests/test_nav_live.py` also checks `tests/demo_nav_goals.py`'s `HOUSE`, which that module reads from pytest's `SIM_MAP` |
 | The container started after the robot server (waiting for `GET /wheels` to report `usable: true` is optional since handoff 2a) | Before 2a, a container that activated before the fake board's first frame lost its wheel plugin for good; now the plugin waits (`service/slam/README.md` section 3) |
-| The container named `picar-ros` | `test_killing_the_container_stops_the_wheels_on_the_robots_own_watchdog` runs `docker kill picar-ros` with `check=True` and FAILS (`PICAR_ROS_CONTAINER` overrides the name). The user running pytest must be able to run `docker` without sudo |
+| The container named `picar-ros` | `test_killing_the_container_stops_the_wheels_on_the_robots_own_watchdog` runs `docker kill -s KILL picar-ros` with `check=True` and FAILS (`PICAR_ROS_CONTAINER` overrides the name). The user running pytest must be able to run `docker` without sudo |
 | The secret in pytest's environment (`LOCAL_SECRET` or `APP_SHARED_SECRET`) | The chain suite skips "the robot server wants a secret" |
 | A fresh server and a fresh container for each run | The nav suite's mapping lap is a script from the house's start pose, and SLAM keeps its map for the container's lifetime |
 
