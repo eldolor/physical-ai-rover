@@ -579,14 +579,17 @@ def test_a_bad_depth_setting_closes_the_lidar_and_camera(monkeypatch):
         def close(self):
             closed.append(self.name)
 
-    monkeypatch.setattr(factory, "_lidar", lambda c: Dev("lidar"))
+    monkeypatch.setattr(factory, "_lidar", lambda c, body: Dev("lidar"))   # Y7: (config, body)
     monkeypatch.setattr(factory, "_camera", lambda c: Dev("camera"))
     monkeypatch.setenv("ROBOT_SERIAL", "/dev/null-board")
     monkeypatch.setenv("ROBOT_DEPTH", "kinect")
     monkeypatch.delenv("SIM_MOTOR_BOARD", raising=False)
     monkeypatch.delenv("ROBOT_COMMAND_URL", raising=False)
-    with pytest.raises(ValueError):
-        factory._backend({"mode": "hardware", "hardware": {}})
+    monkeypatch.delenv("PICAR_UNIT", raising=False)
+    with pytest.raises(ValueError, match="kinect"):
+        # Y7: a real board names its unit (its calibration file), else it
+        # refuses before any device opens.
+        factory._backend({"mode": "hardware", "hardware": {"unit": "rover-1"}})
     assert sorted(closed) == ["camera", "lidar"]
 
 
