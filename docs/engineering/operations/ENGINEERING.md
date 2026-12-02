@@ -2,7 +2,7 @@
 kind: engineering
 domain: operations
 status: current
-verified: 2026-10-04
+verified: 2026-12-02
 parent: docs/operations/ARCHITECTURE.md
 ---
 
@@ -74,7 +74,8 @@ explore's decisions were missing from every live run before 3.45.
 | `control/metrics.js` | The Lab console's Metrics tab (was its own page until 3.132 Stage 4), served at `/metrics` from the static bucket. It loads once connected and while its tab is shown; with no secret it asks the person to connect and shows no error. Chart strokes are `var(--accent-*)`, so they follow the theme. Every stored value is escaped before it reaches the page (3.76 F14: a mission's target, typed by a person, ran as script in the page that holds the walks secret). Only the newest load paints, and an error clears the last window's numbers (3.76 N2) |
 
 `MissionRunner._ship_metrics()` (`control/mission_runner.py`) calls the
-shipper last, after the mission has ended.
+shipper last, after the mission has ended; a late confirmation (3.53) re-sends
+the same row (same `run_id`) with its verdict.
 
 ## Interfaces
 
@@ -92,14 +93,14 @@ required):
 
 | Method, path | Request | Response |
 |---|---|---|
-| `POST /metrics/runs` | `MetricsRun`: `run_id` (matches `^[A-Za-z0-9][A-Za-z0-9._-]{0,120}$`), `started_at`, `finished_at`, `git_revision`, `policy`, `config`, `outcome`, `cancelled_by` (`stop` or `dpad` when `outcome` is `cancelled`, else null; 3.76 C9 -- deploy the walks function before any brain sends it; a walks function that does not know the field (422, `extra_forbidden` on `cancelled_by`) gets the row again without it, so only the label is lost, never the run; a refused value is not retried), `steps`, `target_object`, `walk`, `stats` (the tier's stats verbatim; since `50b2293` `cloud_calls` includes one `arrival_confirmation` call per tiered arrival, so a release comparison across that commit shows the step). Extra fields are refused (422); a `run_id` that fails the pattern, or that the store refuses (`x..y`, 3.76 F7), is a 400 | `{stored, day}`. Stored in the walk store as container `metrics-YYYY-MM-DD` (one per UTC day, beside the walks), object `<run_id>.json` |
+| `POST /metrics/runs` | `MetricsRun`: `run_id` (matches `^[A-Za-z0-9][A-Za-z0-9._-]{0,120}$`), `started_at`, `finished_at`, `git_revision`, `policy`, `config`, `outcome`, `cancelled_by` (`stop` or `dpad` when `outcome` is `cancelled`, else null; 3.76 C9 -- deploy the walks function before any brain sends it; a walks function that does not know the field (422, `extra_forbidden` on `cancelled_by`) gets the row again without it, so only the label is lost, never the run; a refused value is not retried), `steps`, `target_object`, `walk`, `stats` (the tier's stats verbatim; since `50b2293` `cloud_calls` includes one `arrival_confirmation` call per arrival the cloud decides, so a release comparison across that commit shows the step; since 3.80.C a clear local VLM answer, and since 3.98 a simulator arrival, make none). Extra fields are refused (422); a `run_id` that fails the pattern, or that the store refuses (`x..y`, 3.76 F7), is a 400 | `{stored, day}`. Stored in the walk store as container `metrics-YYYY-MM-DD` (one per UTC day, beside the walks), object `<run_id>.json` |
 | `GET /metrics/summary?days=14` | `days` clamped to 1..90 | `{days, runs, count}`, newest first, rows whole, never aggregated. A store that cannot be listed is a 503 naming the error, never "no runs" (3.76 F12) |
 
 **Health routes** (unauthenticated on both servers):
 
 | Server | Verdict inputs | Description fields |
 |---|---|---|
-| Robot `GET /health` | `seconds_since_watchdog_poll` against `watchdog_poll_interval_s` x 10; and `drive.ros_up` false when `drive.mode` is `ros`, named by half (`drive.bridge_up` false: the bridge; else the plugin's posts, with `drive.ros_post_age_s`) | `mode`, `seconds_since_last_command`, `watchdog_timeout_s`, `watchdog_poll_age_s`, `driver`, `authority_holder`, `autonomy_latch`, `last_refusal`, `last_stop_reason`, `watchdog` (3.164), `env_label`, `nogo`, `motor_board`, `camera`, `battery`, `drive`, `goal_lease`; also on the route: `wheel_loop`, `lidar`, `min_distance_cm`, `sim_map`, `refusal_counts`, `identity` |
+| Robot `GET /health` | `seconds_since_watchdog_poll` against `watchdog_poll_interval_s` x 10; and `drive.ros_up` false when `drive.mode` is `ros`, named by half (`drive.bridge_up` false: the bridge; else the plugin's posts, with `drive.ros_post_age_s`) | `mode`, `seconds_since_last_command`, `watchdog_timeout_s`, `watchdog_poll_age_s`, `driver`, `authority_holder`, `autonomy_latch`, `last_refusal`, `last_stop_reason`, `watchdog` (3.164), `env_label`, `nogo`, `stairs` (3.243), `tilt` (3.247), `depth_drop` (3.222), `motor_board`, `camera`, `lidar_self_box_cm` (3.218), `scan_expected` (3.274), `battery`, `drive`, `goal_lease`; also on the route: `wheel_loop`, `lidar`, `depth`, `min_distance_cm`, `sim_map`, `refusal_counts`, `identity` |
 | Brain `GET /health` (under `/brain` behind the tunnel) | `mission_running` and `seconds_since_last_tick` against `tick_timeout_s` plus `TICK_SLACK_S` (1 s, the loop's own sleep between ticks; 3.76 N1) | `robot_url`, `mission_running`, `seconds_since_last_tick`, `tick_rate_hz`, `navigate_model_id`, `navigate_prompt_variant`, `room_label_source`; also on the route, among others: `drills_allowed`, `identity`, `perception_available`, the `perception_*` settings, the `tier_*` settings (`tier_consecutive_frames` and others), `recording_allowed`, `faults` (`control/brain_server.py`'s `health()` is the full list) |
 
 `control.health` output: `{status: ok|unhealthy, failed: [names],

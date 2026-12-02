@@ -26,7 +26,7 @@ in the same commit as the code.
 | `service/lambda/vision_handler.py` | `handler = Mangum(app, lifespan="off")`, with `from app import app` as a FLAT import |
 | `service/lambda/requirements-vision.txt` | Only what Lambda adds: `mangum`. Its comment says `boto3` comes from the runtime, but `build.sh` also installs `service/vision_analyze/requirements.txt`, which lists `boto3`, so the vision zip DOES bundle `boto3` (and `botocore`). See Known gaps. |
 | `service/lambda/build.sh` | Builds both Lambda zips for `manylinux2014_aarch64` / CPython 3.12 with `--only-binary=:all:`, copies `app.py`, `vision_core.py`, `rooms_core.py` and `vision_handler.py` to the zip ROOT, uploads to the deploy bucket, and prints the deploy command |
-| `cloudformation/serverless.yaml` | `VisionFunction`, `VisionRole` (`bedrock:InvokeModel` on `arn:<partition>:bedrock:*:<account>:inference-profile/*` and `arn:<partition>:bedrock:*::foundation-model/*`: any region, because profiles route across regions, a `global.` profile's foundation-model ARN has an empty region, and `MODEL_REGIONS` pins Fable to us-east-1; Y19 S4, 3.267, `tests/test_auth_gate.py`), `ApiInvokeRole`, the HTTP API with `CredentialsArn` integrations, the routes, and the CloudFront behaviours |
+| `cloudformation/serverless.yaml` | `VisionFunction`, `VisionRole` (`bedrock:InvokeModel` on `arn:<partition>:bedrock:*:<account>:inference-profile/*` and `arn:<partition>:bedrock:*::foundation-model/*`: any region, because profiles route across regions, a `global.` profile's foundation-model ARN has an empty region, and `MODEL_REGIONS` pins Fable to us-east-1; Y19 S4, 3.267, `tests/test_auth_gate.py`; in the template, not deployed: the user's decision, 3.267), `ApiInvokeRole`, the HTTP API with `CredentialsArn` integrations, the routes, and the CloudFront behaviours |
 | `brain/vision.py` | Manual only: no mission, sim run or hardware path calls it. `describe_image()`, `describe_frame()` and `describe_base64()` call the Anthropic Messages API with `MODEL = "claude-sonnet-5"`, `max_tokens=500` and `ANTHROPIC_API_KEY`. Only `tests/manual_describe_image.py` and the mocked `tests/test_vision.py` / `tests/test_coverage_gaps.py` use it, and `tests/test_review_376h2.py` imports its parser (`_parse_scene_json`). |
 
 The client of `/navigate` in the brain (`brain/navigate.py`) belongs to
@@ -174,7 +174,7 @@ API Gateway answer 403).
 | `next-step-obstacle` | rewrites questions 2 and 5 | replay only; measured on the invalid corpus |
 | `next-step-and-walls` | `next-step-obstacle` plus a clause about walls | replay only; on the invalid corpus it gained one frame in 22 on Sonnet and nothing on Qwen |
 | `center-third-path` | question 2 asks about the bottom of the centre third; adds `path_ahead` | replay only; no fair test yet |
-| `bearing-only` | removes question 2 and `obstacle_ahead` | M1; not yet measured |
+| `bearing-only` | removes question 2 and `obstacle_ahead` | M1 (`PLAN-microduck-transplants.md`, 2026-09-02): the only variant with no degenerate cell on the 22-frame replay (Sonnet 0.000 to 0.591); not promoted |
 
 Every variant is accepted by `/navigate` from any caller. "Replay only" is
 a convention. The service does not enforce it.
@@ -317,9 +317,9 @@ diff <(sed -n '/^SCENE_PROMPT = /,/"""$/p' brain/vision.py) \
 ```
 
 Expected as of 2026-11-22: the first prints `ROOM_FEATURES match`; the
-second differs by `identify_room()`'s docstring (seven `<` lines,
+second differs by `identify_room()`'s docstring (six `<` lines,
 present in `brain/rooms.py` and absent from the copy) and by the two
-3.76 comments above the (identical) input filter; the third differs
+3.76 comments above the (identical) input filter (four lines each, worded differently); the third differs
 in exactly two hunks, the opening framing (lines 1-2) and the
 object-naming question (line 6), which is the known drift in Known gaps,
 and NOT in the JSON schema lines. Any other difference is an unmirrored
@@ -370,7 +370,7 @@ template parameter agree; a live reply echoes the expected `model_id` and
   `cloudformation/service.yaml`'s `NavigateModelId`. That template's stack
   was deleted on 2026-09-05; the live parameter is `NavigateModelId` in
   `cloudformation/serverless.yaml`, which the comment above
-  `NAVIGATE_MODEL_ID` (`vision_core.py:75-80`) already names.
+  `NAVIGATE_MODEL_ID` (`vision_core.py:76-80`) already names.
   The code below all of them is current.
 - **`boto3` is bundled although the packaging says it is not.**
   `service/vision_analyze/requirements.txt` lists `boto3`, and `build.sh`

@@ -34,21 +34,24 @@ in the same commit as the code. For a button-by-button walkthrough, see
 **`app.js` sections, in file order:** tester error capture (registered
 first) · `applyStaticIcons()`'s call · robot server client (`apiGet`, `apiPost`,
 `sendAction`, `tunnelHeaders`) · vision URL helper (`deriveServiceUrl`,
-endpoint mismatch notes) · M2 depth grid · odometry · N1 world model (map,
-pose, SLAM error, tap-to-goal) · action execution · R0 turn step ·
-connection · rendering · S2 camera frame and frame source · environment
-banner · controls · remote brain (`brainApi`, polling, start and stop) ·
-the STOP bar (`somethingMoves()`, `updateStopBar()`, `stopEverything()`) ·
-the mission card (`missionCardText()`, `renderMissionCard()`) · the first
-run (`showFirstRun()`, `guessBrainUrl()`, `firstRunAfterRobot()`,
-`firstRunAfterBrain()`, `firstRunRobotRefused()`; Stage 3B) · the Start's
-wait for a person's claim (`waitForPersonHold()`, `personHolder()`,
-`dpadLapseLeftMs()`; F2) · P2
-tier readouts · M5 health line · brain liveness · cloud endpoint check ·
-walk recording · `/navigate` model and prompt pickers · Guide camera loop
-(both modes, Drive via brain, overlays, audio, budget) · tabs · init ·
-restore session · setup sharing · debug capture ·
-magic-link prefill.
+endpoint mismatch notes) · the camera-panned badge (3.220.B) · M2 depth grid ·
+odometry · N1 world model (map, pose, SLAM error, tap-to-goal) · 3.88 A
+(a person picks explore's goal) · action execution · 3.219 press and hold ·
+R0 turn step · connection · the first run (`showFirstRun()`, `guessBrainUrl()`,
+`firstRunAfterRobot()`, `firstRunAfterBrain()`, `firstRunRobotRefused()`;
+Stage 3B) · rendering · S2 camera frame and frame source · environment
+banner · the battery ladder (3.137.B) · Shut down (3.170) · schedules (3.163.B)
+· a robot that stops answering (3.232) · controls · remote brain
+(`brainApi`, polling, start and stop) · "Where did you last see it?" (3.175.C)
+· the trip home (3.156.E) · the likeliest room (3.190.D) · the mission card
+(`missionCardText()`, `renderMissionCard()`) · what the last mission saw
+(3.162) · P2 tier readouts · M5 health line · brain liveness · the STOP bar
+(`somethingMoves()`, `updateStopBar()`, `stopEverything()`) · cloud endpoint
+check · walk recording · `/navigate` model and prompt pickers · Guide camera
+loop (both modes, Drive via brain, overlays, audio, budget; the Start's wait
+for a person's claim, `waitForPersonHold()`, `personHolder()`,
+`dpadLapseLeftMs()`, F2, sits in it) · tabs · init · restore session · setup
+sharing · debug capture · magic-link prefill.
 
 **Moved into `web-twin/js/` (3.132 Stage 2B), in the order moved:**
 `qr.js` (the QR encoder: `qrEncode`, `qrRenderToCanvas`) · `icons.js` (the
