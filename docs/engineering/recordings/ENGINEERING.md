@@ -96,8 +96,11 @@ version suffix removed (`opus-4-5`, `fable-5-1`, `gpt-6-astra`). The prompt
 tag is present only for a non-`default` wording. Walks without a model tag
 exist in the corpus (`blue-bottle-20260907-142454`). The brain takes at most
 64 characters (`WALK_NAME`, `control/recording_routes.py`), so the twin cuts
-the target, model and prompt tags to fit and keeps the timestamp whole
-(3.76; the parts alone can reach 82). A target starting `metrics` is named
+the joined target, model and prompt tags to fit (the prompt tag goes first)
+and keeps the timestamp whole (3.76; the parts alone can reach 82). A
+mission start with `record_walk` refuses a name that already exists
+(`brain_server.py`); a walk with no stored frame does not exist on S3, so
+that check covers only walks that already have one. A target starting `metrics` is named
 `walk-metrics...`, since the brain refuses a walk named like a metrics day
 (3.76 F6). The walks service
 parses `recorded_at` from the timestamp, not from mtime, and, when
@@ -389,7 +392,7 @@ import is added to `requirements-walks.txt`; a `SCHEMA_VERSION` bump if
   on S3, which is safe only with one writer per walk.
 - **Local recording has no cloud copy until someone syncs by hand.**
 - **`label_assist` is tested only for `propose_cloud()`'s retry and usage** (`tests/test_review_376f.py`).
-- **The write routes refuse a walk named `metrics-...`** (3.76 F6): it would be stored and never listed. The twin names such a target's walk `walk-metrics-...`.
+- **The write routes refuse a walk named `metrics-...`** (3.76 F6): it would be stored and never listed. Walk naming above handles it.
 - **Known limits of 3.76 batch F's fixes.** The check that a walk still exists before a score or replay is stored narrows the race with a delete to the gap between two store calls; a frame delete marking a replay can overwrite one stored in the same instant (both need two people on one walk at once). Read-modify-write appends on S3 stay single-writer: every writer today is the brain's local store or one twin posting in sequence (3.76 F15).
 - **Teleop entries record `obstacle_ahead: false`.** The twin's
   `missionStatusToRobotResult()` hardcodes it, so a Drive-via-brain walk's

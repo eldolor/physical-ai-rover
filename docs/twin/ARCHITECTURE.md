@@ -532,9 +532,7 @@ it when the robot reports none. It never re-centres the camera on its own.
 answer means. A badge drawn from the last command would say the camera
 points somewhere the board never reached.
 
-**Rejected.** A badge of the commanded angle, and a D-pad press that
-levels the camera: a person who turned the camera to look should find it
-where they left it.
+**Rejected.** A badge of the commanded angle.
 
 **Failure mode.** A robot that reports no angle shows no badge, never a
 guessed one.
@@ -544,16 +542,17 @@ guessed one.
 **Decision** (`3.247-tilt-guard.md` D4, the user 2026-11-29). The robot
 server stops the robot when its body tilts as it would at an edge, backs
 away, and then holds. The page's part is to be never silent about it: a
-banner on Drive and Home says the guard has stopped the robot, with one
-control that clears it, sent with a person's rank. A robot with no tilt
-sensor is said to be unguarded in Engineer mode only.
+banner says the guard has stopped the robot, with one control that
+clears it, sent with a person's rank. A tilt sensor that has gone quiet
+is shown too. A robot with no tilt sensor is said to be unguarded in
+Engineer mode only.
 
 **Why the person clears it.** Neither the lidar nor the brain can see the
 edge, so once the robot has backed off and is level nothing but a person
 knows whether it is safe to go on. Clearing by itself would let a search
 drive at the same edge again.
 
-**Rejected.** Clearing on its own once level, and showing the guard
+**Rejected.** Clearing on its own once level (above), and showing the guard
 only in Engineer mode, where an operator would see a robot that will not
 move and no reason.
 
@@ -571,21 +570,20 @@ before.
 person can see that it is wrong. The page does not read the sentence
 itself, because the reading is the brain's rule and has one owner.
 
-**Rejected.** Reading the sentence in the page, and starting a find on a
-sentence no single target could be taken from: Start stays off.
+A sentence from which no single target can be taken leaves Start off.
 
 **Last seen** (`3.175-memory-when-things-move.md`). A person can ask where
 the robot last saw a named thing without sending it anywhere. The answer
 comes from what the brain already keeps, with a picture, and "Go check"
-starts an ordinary find. The page asks only on a tap, shows no answer for
-a brain that lacks the route, and never shows an older question's reply
+starts an ordinary find. The page asks only on a tap, says so for a brain
+that lacks the route, and never shows an older question's reply
 over a newer one.
 
 **Room prior** (`3.190-prior-at-start.md`). When a find has a guess at
 which kinds of room to look in first, the mission card says so and where
-the guess came from, and says plainly when there was none. The guess is
-the brain's and costs a paid call only when it is switched on; the page
-shows what the brain reports and invents nothing.
+the guess came from. The line exists only when the brain has the prior
+switched on, which it is not by default, and the guess costs a paid call
+only then. The page shows what the brain reports and invents nothing.
 
 ### The page says when a server has stopped answering
 
@@ -603,10 +601,10 @@ tell whether it had finished. The shutdown card says what to do next
 (press the power button, wait for the light) and turns to "stopped
 answering" on the same rule.
 
-**Rejected.** Reading an error status as gone: a robot that answers
+An error status is not read as gone: a robot that answers
 badly is not off ("Answered badly" is never shown as "gone", above).
 
-**Failure mode.** A robot slower than the check's limit twice in a row
+**Failure mode.** A robot too slow to answer in time, repeatedly,
 reads "Not answering" and corrects itself on its next answer.
 
 ## Open questions

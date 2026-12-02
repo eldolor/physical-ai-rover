@@ -223,8 +223,7 @@ the one carried on the reply.
 replaying every frame of a recorded walk through every model the account
 can invoke: same pixels, same prompt, only the model varying. The model
 that won the last such replay was the only one that neither stalled nor
-drove blind: the cautious model almost never moved forward, and the one
-that always moved forward did so into a couch. The replay measured how
+drove blind, as the service's own notes record it. The replay measured how
 often a model chose to advance and whether it saw obstacles; it did not
 measure reaching the target. Which model won, and the replay's numbers,
 are in the engineering spec. A model enters the allow-list only
@@ -345,7 +344,7 @@ small delay to a call that already takes seconds.
 |---|---|---|---|
 | Brain (vision and tiered policies) | brain calls service | HTTP/JSON, shared-secret header | Service owns the answer schema and both allow-lists. The brain owns mission memory and sends the searched rooms in. |
 | Twin, Guide tab | browser calls service, same origin | HTTP/JSON | Service owns the vocabularies (actions, positions, proximities). The twin only renders them. |
-| Model and wording lists (twin pickers, the brain, the console) | readers call one read-only route of the service | HTTP/JSON | The service is the only source of model ids and wordings. The twin fills its pickers from it. The brain asks it once at a mission start to validate a requested model or wording, and a service that cannot answer is not a refusal: the mission proceeds. The console relays it to its own page. No client may hardcode the lists. |
+| Model and wording lists (twin pickers, the brain, the console) | readers call one read-only route of the service | HTTP/JSON, an unauthenticated read | The service is the only source of model ids and wordings. The twin fills its pickers from it. The brain asks it once at a mission start to validate a requested model or wording, and a service that cannot answer is not a refusal: the mission proceeds. The console relays it to its own page. No client may hardcode the lists. |
 | The shared models file | service, brain and console read it; the deploy template is checked against it | one config file in the repository | It is the one place a model id, a region pin, a price or a picker choice is written (a decision, below). |
 | Walks service (replay) | walks service calls service | HTTP/JSON | Replay asks the live move question with the same prompt, parsing and allow-list. Two inputs differ from a live call: replay labels every frame as JPEG whatever its format, and sends no searched rooms. Recordings owns the comparison and records the gap. |
 | Model provider | service calls provider | managed API under the service's cloud role | Provider owns availability per model and region. The service owns which models are allowed. |

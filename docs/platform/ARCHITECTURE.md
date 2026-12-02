@@ -23,7 +23,7 @@ chassis (the Waveshare UGV Rover kit) is in hand (the user, 2026-11-21). A
 separate battery for the Jetson is conditional and not bought. Nothing has
 been mounted or wired for good. Measured so far: the Jetson (3.33-3.37), and
 on the Rover the D500 lidar's checks (3.140 L0.6, 2026-11-26), a camera
-stream and one supervised floor drive (3.140). Dates, delivery windows and
+stream, supervised floor drives and autonomous explore surveys (3.140). Dates, delivery windows and
 return terms are in the engineering spec's inventory, because they change
 by the week. This unit's motor board hears nothing sent over serial, so it
 is driven over Wi-Fi as a stopgap until a replacement arrives (3.217,
