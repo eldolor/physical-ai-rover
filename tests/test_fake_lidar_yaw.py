@@ -72,8 +72,16 @@ def test_a_bad_override_fails_before_the_pty_opens(monkeypatch, tmp_path):
 
 def test_the_casters_own_default_stays_nominal(monkeypatch):
     """The in-process pairs (fake caster, nominal decoder) must agree
-    whatever the environment says (`/code-review` on 3.293.B)."""
-    import inspect
+    whatever the environment says (`/code-review` on 3.293.B): under an
+    override, a caster built with no yaw still casts at the nominal one."""
+    from sim.maps.starter_house import build_starter_world
     monkeypatch.setenv("LIDAR_YAW_DEG", "-80")
-    default = inspect.signature(fake_lidar.world_caster).parameters["yaw_deg"].default
-    assert default == LIDAR_YAW_DEG
+    world = build_starter_world()
+
+    def ranges(cast):
+        return [cast(a, 0.0) for a in range(0, 360, 5)]
+
+    default = ranges(fake_lidar.world_caster(world))
+    assert default == ranges(fake_lidar.world_caster(world, yaw_deg=LIDAR_YAW_DEG))
+    assert default != ranges(fake_lidar.world_caster(world, yaw_deg=-80.0)), \
+        "the check needs a pose where 10 degrees of yaw changes some range"

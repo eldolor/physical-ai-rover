@@ -27,8 +27,11 @@ real lidar's timing the safety layer has never been tested against
 Geometry is `renderer.cast_ray_exact()` from the lidar's own position,
 `LIDAR_X_M` ahead of the rotation centre -- the exact traversal, never
 further than the truth (3.18), at ~2 microseconds a ray. The mounting yaw
-is the driver's calibrated yaw in reverse (the body's `LIDAR_YAW_DEG`,
-env override included): the fake emits the lidar's OWN
+is the driver's in reverse: the program mounts at the simulated body's
+calibrated yaw (`program_yaw_deg()`, the `LIDAR_YAW_DEG` override included),
+as the robot server's driver under the fake board de-rotates by it;
+`world_caster()` defaults to the nominal yaw, as the in-process decoders
+do. The fake emits the lidar's OWN
 angles, so a sign error in the driver shows up as a scan rotated by twice
 the yaw.
 """
