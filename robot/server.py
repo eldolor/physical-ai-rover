@@ -648,7 +648,8 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
     stairs_guard = StairsGuard(getattr(world_model, "get_pose_aged", None)
                                or getattr(world_model, "get_pose", None)
                                or (lambda: {"usable": False}),
-                               getattr(robot, "get_wheel_state", None))
+                               getattr(robot, "get_wheel_state", None),
+                               footprint=safety.body.footprint)
     safety.stairs = stairs_guard
     if fallback_safety is not None:
         fallback_safety.stairs = stairs_guard
@@ -2277,7 +2278,8 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
                         state["last_command_at"] = time.monotonic()
             out = {"executed": True, "result": result, "driver": driver}
             if cap is not None and req.action in ("FORWARD", "REVERSE"):
-                ran, ran_s = cap_verb(req.speed, req.duration, cap)
+                ran, ran_s = cap_verb(req.speed, req.duration, cap,
+                                      2.0 * safety.geometry.step_m)
                 if ran != req.speed:
                     out["speed_cap"] = {"cap_m_s": cap, "asked_speed": req.speed,
                                         "ran_speed": ran, "ran_duration_s": round(ran_s, 3),
@@ -2922,6 +2924,7 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
             "indices": path_zone_indices(
                 int(grid.get("rows", 1)), int(grid.get("cols", 0)),
                 grid.get("fov_deg"), grid.get("pan_deg"),
+                safety.geometry.path_half_angle_deg,
             ),
             "clearance_cm": clearance,
             "source": source,
@@ -3768,6 +3771,8 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
 
     # 3.137: the ladder's internals, for tests to drive and read (no route).
     app.state.tilt_guard = tilt_guard          # 3.247, for tests and drills
+    app.state.safety = safety                  # 3.278 (Y8), for tests: the body it judges by
+    app.state.stairs_guard = stairs_guard      # 3.278 (Y8), for tests
     app.state.speed_limit = speed_limit        # 3.250, for tests
     app.state.battery = {"ladder": ladder, "poll": battery_poll, "batt": batt,
                          "settings": battery_cfg, "robot": robot}

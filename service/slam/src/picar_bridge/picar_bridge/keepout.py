@@ -117,7 +117,7 @@ def grown(poly, g: float = GROW_M) -> list:
     outside the arc (so the arc is covered; at most g / cos(step / 2) out,
     0.24 mm past g for a right angle). Rounded, not mitred (review): a mitre
     reaches g * sqrt(2) past a corner, so a drawn cell came 0.14 m from a
-    zone, past explore's 0.12 m (world/nogo.py HALF_WIDTH_M); rounded, a
+    zone, past explore's 0.12 m (brain/explore.py zone_grow_m); rounded, a
     drawn cell reaches at most g plus a cell's diagonal (0.121 m). The hull covers any polygon
     (world/nogo.py only sends rectangles, rotated through the anchor)."""
     hull = _hull(poly)

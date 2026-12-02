@@ -177,7 +177,7 @@ def _poses(house, n, seed=0):
 
 def _truth(world):
     """The exact cast at each beam's centre, from the lidar's position."""
-    from robot.safety import LIDAR_X_M
+    from tests.rover_geometry import LIDAR_X_M
     off = LIDAR_X_M / DEFAULT_CELL_M
     ox, oy = world.x + off * math.cos(world.theta), world.y + off * math.sin(world.theta)
     max_cells = 12.0 / DEFAULT_CELL_M

@@ -189,9 +189,9 @@ class DiscMover:
         return True
 
     def _chassis_gap(self, world, x, y) -> float:
-        from sim.grid_world import FOOTPRINT_HALF_LENGTH, FOOTPRINT_HALF_WIDTH
+        from sim.grid_world import OUTLINE_HALF_LENGTH, OUTLINE_HALF_WIDTH
         return disc_rect_gap_cells(x, y, world.x, world.y, world.theta,
-                                   FOOTPRINT_HALF_LENGTH, FOOTPRINT_HALF_WIDTH) - self.radius_cells
+                                   OUTLINE_HALF_LENGTH, OUTLINE_HALF_WIDTH) - self.radius_cells
 
     def _line_clear(self, world, x0, y0, x1, y1) -> bool:
         n = max(1, int(math.hypot(x1 - x0, y1 - y0) / 0.1))
