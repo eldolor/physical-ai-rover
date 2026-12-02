@@ -935,6 +935,8 @@ class MissionRunner:
         hazard_eye=None,
         explore_drops: str = "off",
         explore_felt: str = "off",
+        explore_held: str = "off",
+        explore_climb: str = "off",
         stairs_watch: str = "off",
         stairs_settings: Optional[dict] = None,
         stairs_vlm_fn=None,
@@ -1389,6 +1391,21 @@ class MissionRunner:
         self.explore_felt = explore_felt if self.explores else "off"
         if self.explore_felt == "on":
             self.agent.felt = SlipWatch()
+        # 3.230.C: driven and held (traction-stuck) read from the robot
+        # server's `held`, and own straight moves the wheels did not carry
+        # out, marked as felt obstacles. `off` (here and the brain's default)
+        # builds nothing.
+        if explore_held not in ("off", "on"):
+            raise ValueError(f"explore_held must be 'off' or 'on'; got {explore_held!r}")
+        self.explore_held = explore_held if self.explores else "off"
+        if self.explore_held == "on":
+            self.agent.held_on = True
+        # 3.230.C: one bounded climb before the mark (needs explore_held).
+        if explore_climb not in ("off", "on"):
+            raise ValueError(f"explore_climb must be 'off' or 'on'; got {explore_climb!r}")
+        self.explore_climb = explore_climb if self.explore_held == "on" else "off"
+        if self.explore_climb == "on":
+            self.agent.climb_on = True
         self.stairs = None
         if self.stairs_watch == "on":
             self.stairs = StairsWatch(**(stairs_settings or {}), vlm_fn=stairs_vlm_fn)
@@ -2444,7 +2461,8 @@ class MissionRunner:
                              **({"stairs": self.stairs.status()} if self.stairs is not None else {}),
                              # 3.263: only with felt obstacles on.
                              **({"felt": self.agent.felt_stats()}
-                                if getattr(self.agent, "felt", None) is not None else {})}
+                                if (getattr(self.agent, "felt", None) is not None
+                                    or getattr(self.agent, "held_on", False)) else {})}
                             if self.explores else None),
                 "tier_search": self.tier_search,
                 # 3.46: counts only; the list is GET /mission/inventory.

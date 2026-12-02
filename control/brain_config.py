@@ -254,6 +254,15 @@ DEFAULTS = {
     # that explore and nav2 plan around, and the goal is not sent straight
     # across it again while it is fresh. `on` (default) | `off`. Steers only.
     "explore_felt": "on",
+    # 3.230.C: driven and held -- the robot server reports a delivered
+    # setpoint whose wheels do not turn (a low step's lip) -- ends the goal at
+    # once and marks a felt obstacle; explore's own held straight moves too.
+    # `off` (default until 3.230.C's criteria are all met) | `on`. Steers only.
+    "explore_held": "off",
+    # 3.230.C: with `explore_held` on, a hold facing open floor gets one
+    # bounded push at verb speed 50 (0.30 m/s, 0.30 m) before it is marked.
+    # `off` (default; turning it on is the user's call, on C8, C9 and E2).
+    "explore_climb": "off",
     "stairs_confidence": 0.15,
     "stairs_slow_cap_m_s": 0.10,
     "stairs_slow_s": 10.0,
@@ -451,6 +460,9 @@ STAIRS_WATCH = ("off", "on")
 EXPLORE_DROPS = ("off", "on")
 # 3.263: felt obstacles (`explore_felt`).
 EXPLORE_FELT = ("off", "on")
+# 3.230.C: driven and held (`explore_held`).
+EXPLORE_HELD = ("off", "on")
+EXPLORE_CLIMB = ("off", "on")
 
 TIER_TREE_RUNGS = ("steer", "located", "reckoned", "candidate", "held", "scan")
 TIER_TREE_REQUIRED_RUNGS = ("steer", "located", "scan")
@@ -597,6 +609,10 @@ def load_brain_config(config_path=None) -> dict:
         merged["explore_drops"] = os.environ["EXPLORE_DROPS"].strip().lower()
     if os.environ.get("EXPLORE_FELT", "").strip():
         merged["explore_felt"] = os.environ["EXPLORE_FELT"].strip().lower()
+    if os.environ.get("EXPLORE_HELD", "").strip():
+        merged["explore_held"] = os.environ["EXPLORE_HELD"].strip().lower()
+    if os.environ.get("EXPLORE_CLIMB", "").strip():
+        merged["explore_climb"] = os.environ["EXPLORE_CLIMB"].strip().lower()
     if os.environ.get("SIM_ARRIVAL_CONFIRM", "").strip():
         merged["sim_arrival_confirm"] = os.environ["SIM_ARRIVAL_CONFIRM"].strip()
     # 3.80.F: the criterion-2 arms switch these per stack.
@@ -763,6 +779,21 @@ def load_brain_config(config_path=None) -> dict:
     if merged["explore_felt"] not in EXPLORE_FELT:
         raise ValueError(f"brain.explore_felt must be one of {EXPLORE_FELT}; "
                          f"got {merged['explore_felt']!r}")
+    # 3.230.C: the same on/off reading.
+    if isinstance(merged["explore_held"], bool):
+        merged["explore_held"] = "on" if merged["explore_held"] else "off"
+    if isinstance(merged["explore_held"], str):
+        merged["explore_held"] = merged["explore_held"].strip().lower()
+    if merged["explore_held"] not in EXPLORE_HELD:
+        raise ValueError(f"brain.explore_held must be one of {EXPLORE_HELD}; "
+                         f"got {merged['explore_held']!r}")
+    if isinstance(merged["explore_climb"], bool):
+        merged["explore_climb"] = "on" if merged["explore_climb"] else "off"
+    if isinstance(merged["explore_climb"], str):
+        merged["explore_climb"] = merged["explore_climb"].strip().lower()
+    if merged["explore_climb"] not in EXPLORE_CLIMB:
+        raise ValueError(f"brain.explore_climb must be one of {EXPLORE_CLIMB}; "
+                         f"got {merged['explore_climb']!r}")
     for key, lo, hi in (("stairs_confidence", 0.01, 0.99), ("stairs_slow_cap_m_s", 0.024, 0.5),
                         ("stairs_slow_s", 0.5, 120.0), ("stairs_hold_s", 0.0, 10.0),
                         ("stairs_provisional_ttl_s", 1.0, 3600.0),

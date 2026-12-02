@@ -173,6 +173,40 @@ poweroff`, allowed to user `picar` alone by a polkit rule
 the command fail, and the phase reads `failed`). The unit sets no sim battery, so
 only a person's Shut down reaches it there (`tests/test_jetson_poweroff_3137c.py`).
 
+### The hold run (3.230.C; nothing in the veto reads it)
+
+`robot/hold_run.py`'s `HoldRun` finds the wheels **driven and held**: a
+setpoint the vet let through, delivered to the board, and wheels that do not
+turn (the Rover at a doormat's lip, 3.230.A2). The robot server's wheel loop
+feeds it every moving period with the **vetted** translation it writes
+(`(new_left + new_right) / 2 x wheel_radius_m`) and the wheel reading taken at
+the top of that period (so the travel a sample shows is the last period's
+setpoint's doing), whether the board's route is delivering
+(`route_delivering()`: the body's `feedback_status()` `command`
+`undelivered_age_s` past its `stale_after_s` is not; no route, the serial
+board and the simulator, read as delivered), the driver, and a clearance
+callable (`forward_clearance()` / `reverse_clearance()` by the setpoint's
+sign, asked only when a hold is found). A zero command calls `idle()`.
+
+A hold is a stretch of at least `HOLD_S` (1.0 s) whose every applied setpoint
+asks a translation of at least `MIN_LINEAR_M_S` (0.02 m/s, the verb floor) one
+way, no two samples more than `GAP_S` (0.5 s) apart, over which the wheels'
+mean travel along the setpoint is under `HOLD_RATIO` (0.25) of what the
+setpoints asked and under `HOLD_MAX_M` (0.015 m) in size. By construction it
+is never a vet refusal (the vet's zero is the applied setpoint, under the
+floor: the stretch ends), never a command under the floor, a settle pass or a
+pivot, and never stale feedback (an unusable reading ends the stretch and
+counts `no_feedback`). A stretch whose setpoints were not all delivered is
+`not_delivered` (3.230.A's H2), a fault: counted apart, never `traction`. The
+first period a run is found it logs one WARNING (`hold_line()`): verdict,
+driver, the setpoint and how long it was applied, delivered or not, the
+wheels' measured speed and travel against what was asked, and the clearance
+the way it went with its source. A goal sent or cancelled resets it.
+`GET /world/goal` carries the live run as `held` while a goal is active
+([control API](../control-api/ENGINEERING.md)); explore acts on it
+(`explore_held`, [policy engineering](../policy/ENGINEERING.md)). It vetoes
+nothing and moves nothing (rule 4); the wheel loop catches anything it raises.
+
 ### The mover tracker (3.234.B, revised in 3.234.B2; nothing in the veto reads it yet)
 
 `robot/mover_tracker.py`'s `MoverTracker` tracks people and pets on the
@@ -702,6 +736,7 @@ robot, so `/health` also carries:
 
 | Key / constant | Value | Unit | Read in | Why |
 |---|---|---|---|---|
+| `HOLD_S`, `HOLD_RATIO`, `HOLD_MAX_M`, `MIN_LINEAR_M_S`, `GAP_S`, `REPORT_GAP_S` | 1.0 s, 0.25, 0.015 m, 0.02 m/s, 0.5 s, 1.0 s | mixed | `robot/hold_run.py` | 3.230.C: the hold run (above). Metres and seconds, never ticks. `HOLD_MAX_M` over A2's 0-6 mm because the simulator's step lets a centimetre through after a pause; `GAP_S` over the 20 Hz loop's late tick because nav2's stand-in in the sweeps pauses its stream about 0.3 s between polls; `REPORT_GAP_S`: how long after its last held sample a run is still reported. A 0.6 s feedback freeze inside a 1 s window of level driving still shows 40 % of the travel (C4 (iii): 10,000 s, 0 holds) |
 | `safety.min_distance_cm` | 20 (accepted [5, 100]; `config/schema.py` refuses the start outside it, 3.269) | cm | `robot/server.py` | The stopping floor. 20 on both server and brain since S5: 3.3 sigma clear of one cell under sensor noise; 30 vetoed ~45% of legal moves |
 | `brain.min_distance_cm` | see mission | cm | `control/brain_config.py` -> `brain/agent.py` | The brain's early out. Value and code default: [mission engineering](../mission/ENGINEERING.md), the canonical home |
 | `safety.watchdog_timeout_s` | 1.0 (accepted (0, 5]; refused at start outside it, 3.269) | s | `robot/server.py` | Watchdog and authority lapse |

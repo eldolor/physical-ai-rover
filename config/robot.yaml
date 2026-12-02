@@ -480,6 +480,16 @@ brain:
   # across it while it is fresh. Steers only. EXPLORE_FELT overrides.
   # docs/plans/ros-alignment/3.263-felt-obstacle.md.
   explore_felt: "on"
+  # 3.230.C: driven and held -- the robot server reports a setpoint delivered
+  # whose wheels do not turn (a doormat's lip, 2026-11-27) -- ends the goal at
+  # once and marks a felt obstacle; explore's own held straight moves too.
+  # Off until 3.230.C's criteria are all met. Steers only. EXPLORE_HELD
+  # overrides. docs/plans/ros-alignment/3.230-mat-edge-stuck.md.
+  explore_held: "off"
+  # 3.230.C: with explore_held on, one bounded push (verb speed 50, 0.30 m)
+  # at a hold facing open floor before it is marked. Off: the user's call
+  # after 3.230.E0/E2 on the Rover. EXPLORE_CLIMB overrides.
+  explore_climb: "off"
   stairs_confidence: 0.15  # 3.244 amendment 1: the public pilot
   stairs_slow_cap_m_s: 0.10
   stairs_slow_s: 10.0

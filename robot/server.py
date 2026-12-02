@@ -130,6 +130,7 @@ from robot.interface import (
 # The ROS container's driver name on POST /wheels (R2b, R4).
 DRIVER_ROS = "ros"
 from robot.safety import SafetyController, SafetyViolation, path_zone_indices
+from robot.hold_run import HoldRun, hold_line
 from robot.veto_run import VetoRun
 from robot.wedge_watch import (HOLD_S, SPOT_R_M, HazardSpots, SpotBook, WedgeWatch,
                                hazard_spots_from, spot_ahead)
@@ -765,6 +766,34 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
     # 3.245: the current run of the safety refusing nav2's twists, which
     # `GET /world/goal` reports so explore gives a refused goal up in seconds.
     ros_veto = VetoRun()
+    # 3.230.C: wheels driven and held (traction-stuck): the applied setpoint
+    # against the measured travel, fed by the wheel loop, reported on
+    # `GET /world/goal` beside `vetoed`. Read-only: it vetoes nothing.
+    wheel_hold = HoldRun()
+
+    def route_delivering() -> Optional[bool]:
+        """3.230.C (A's H2): whether the board's command route is delivering
+        right now -- False while a setpoint over the web route is undelivered
+        past its staleness, or a stale-feedback zero landed; None when the body
+        cannot say (the serial route, the simulator), read as delivered."""
+        fs = getattr(robot, "feedback_status", None)
+        if fs is None:
+            return None
+        try:
+            st = fs() or {}
+        except Exception:  # noqa: BLE001 -- unknown is not a fault
+            return None
+        cmd = st.get("command")
+        if not isinstance(cmd, dict):
+            return None
+        age, stale = cmd.get("undelivered_age_s"), cmd.get("stale_after_s")
+        try:
+            return not (age is not None and stale is not None and float(age) > float(stale))
+        except (TypeError, ValueError):
+            return None
+
+    def hold_clearance(v: float):
+        return safety.forward_clearance() if v > 0 else safety.reverse_clearance()
 
     def refuse(reason: str, detail: str, driver: str, halted: bool = True):
         """Record a refusal and answer with it.
@@ -1515,6 +1544,7 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
                     if (left or right) and back is None and ros_silent_stop(now):
                         continue
                     if left == 0 and right == 0:
+                        wheel_hold.idle()                # 3.230.C: no push, no hold
                         safety.forget_cap_bar()          # 3.250: the next move is new
                         # 3.247: standing, the tilt guard learns level.
                         tilt_guard.observe()
@@ -1550,6 +1580,19 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
                                 and last_ref["at"] >= state["last_command_at"]):
                             refuse("safety_distance", reason, state["driver"] or DRIVER_UNKNOWN,
                                    halted=not (new_left or new_right))
+                    # 3.230.C: the vetted setpoint against this period's wheel
+                    # reading (taken above, before the vet: the travel it shows
+                    # is the last period's setpoint's). Never raises into the
+                    # loop: a record, not a decision.
+                    try:
+                        found = wheel_hold.sample(
+                            now, (new_left + new_right) / 2.0 * float(w["wheel_radius_m"]), w,
+                            delivered=route_delivering(), driver=state["driver"],
+                            clearance=hold_clearance)
+                        if found is not None:
+                            logger.warning(hold_line(found))
+                    except Exception:  # noqa: BLE001
+                        logger.warning("hold: a period could not be judged", exc_info=True)
                     robot.advance(dt)
             except Exception:  # noqa: BLE001 -- the loop must outlive one bad tick
                 logger.exception("wheel loop tick failed")
@@ -3117,6 +3160,7 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
                         # 3.245: a new goal's refusals are its own; only once
                         # it is taken (a refused post leaves the live run be).
                         ros_veto.reset()
+                        wheel_hold.reset()          # 3.230.C: and its holds
                     return reply
         finally:
             if not accepted:
@@ -3145,6 +3189,10 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
         goal = reply.get("goal") if isinstance(reply, dict) else None
         if vetoed is not None and isinstance(goal, dict) and goal.get("state") == "active":
             reply = {**reply, "vetoed": vetoed}
+        # 3.230.C: likewise while the wheels are driven and held.
+        held = wheel_hold.snapshot(time.monotonic())
+        if held is not None and isinstance(goal, dict) and goal.get("state") == "active":
+            reply = {**reply, "held": held}
         return reply
 
     @app.delete(prefix + "/world/goal", dependencies=[Depends(require_secret)])
@@ -3152,6 +3200,7 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
         # 3.145: a cancel keeps the brain's lease -- one nav2 refused or that
         # failed must not free its goal; the navigator's close releases it.
         ros_veto.reset()        # 3.245: the next goal's refusals are its own
+        wheel_hold.reset()      # 3.230.C: and its holds
         return _bridge_call(_goals().cancel_goal)
 
     @app.post(prefix + "/world/remap", dependencies=[Depends(require_secret)])
@@ -3669,6 +3718,7 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
             # or None. A schedule reads it to skip, and never lifts it.
             "autonomy_latch": _latch_view(autonomy_latch()),
             "refusal_counts": dict(state["refusal_counts"]),
+            "wheel_hold": wheel_hold.status(),             # 3.230.C
             "last_refusal": aged(state["last_refusal"]),
             # 3.164: why it last stopped, kept beside the watchdog's record,
             # and whether the watchdog caught the brain hung mid-mission.

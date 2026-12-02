@@ -1205,6 +1205,57 @@ pose reads short, but a FORWARD reads as slip only when the pose shows under
 `resends_refused`) is the mission status's `explore.felt` when on. Steers
 only: `robot/safety.py` never reads a felt mark (pinned by a test).
 
+**Driven and held (3.230.C).** With `explore_held: on` (`agent.held_on`;
+off by default) the agent reads the robot server's `held` on each goal poll
+(`_goal_state()`; [control API](../control-api/ENGINEERING.md)) into the
+goal, and `_held_stall()` runs after 3.245's veto rule and before 3.263's
+slip rule: a `held` whose `verdict` is `traction` and `delivered` true, with
+a usable pose, marks a felt obstacle through `_mark_felt()` (ahead, astern
+for a negative `setpoint_m_s`; the event `felt` carries `cause: "held"`,
+`during: "goal"`, `for_s`, `setpoint_m_s`, `wheel_m`, `clearance_cm`,
+`clearance_source`), puts `felt` and `veto_why` ("held: setpoint V m/s
+delivered, the wheels W m in S s") on the goal and ends it `stalled` at once,
+so the rest is 3.263's path exactly (wedged, `again`, `_felt_goals`, no
+re-send across a fresh mark). Any other verdict (`not_delivered`, 3.230.A's
+H2) is a fault: event `held_fault` and a WARNING once per goal,
+`held_faults`, never a mark, the goal left to the other rules. Each of
+explore's own FORWARD and REVERSE moves is judged too (`_verb()` ->
+`_verb_held()`, never raises): a result whose `stopped_short` is `stalled`
+(3.35 in direct mode and the simulator) or a refusal naming "the wheels did
+not carry it out" (the ROS path, `_refuse_if_nothing_achieved()`), with the
+clearance that way now over `min_distance_cm` or unbounded (shut, it is the
+vet's: C4 (ii)), marks ahead or astern (`by`: `stalled` or `ros`).
+`held_events` counts verdicts acted on; `felt_stats()` adds `held` and
+`held_faults` when on. The ROS-path bar is the one the safety layer vetted
+the move at (`required_clearance_cm()` at the verb's own speed, creep or
+not, never under `min_distance_cm`) plus `FORWARD_GAIN_CM`: at
+`min_distance_cm` alone, two speed-100 verbs the vet stopped in
+`tests/ros_verb_sweep.py`'s sweep read as holds (3.230.C, C4 (ii)).
+
+**The bounded climb (3.230.C, `explore_climb`, off by default; needs
+`explore_held`).** `agent.climb_on`. A forward traction hold -- a goal's
+`held` or an own FORWARD that `_verb_held()` judged held -- is first offered
+one climb when `_climb_ok()`: the pose usable, no climb queued within
+`CLIMB_PLACE_M` (0.45 m) earlier in the mission (any outcome: at most one a
+place), and `forward_clearance()` unbounded or at least the bar at the
+climb's speed plus `CLIMB_LENGTH_M` (0.30 m). `_climb_queue()` records the
+place (`_climbs`, event `climb_queued`). For a goal, `_held_stall()` puts
+`climb` on it instead of a mark and ends it `stalled`; `_goal_ended()` then
+queues `("CLIMB", target, kind, info)` alone (no wedge, no retry charge, no
+escape yet) and returns. For an own move the item goes to the front of the
+queue, unmarked. `_do_climb()` runs one `_verb("FORWARD", speed=CLIMB_SPEED
+(50: 0.30 m/s), duration=CLIMB_DURATION_S (0.5: one 0.30 m verb step))` --
+the hazard gate and `check_and_execute()` as any move (rule 4; the tilt
+guard's per-period refusal included), `_verb_held()` silenced for it
+(`_climbing`). Crossed: executed, not `stalled`, and the odometry's path
+grew at least `CLIMB_CROSSED_M` (0.10 m); event `climb` (`crossed`,
+`moved_m`, `stalled`). Otherwise a felt mark ahead (`during: climb`,
+`climbed: True`), the goal's place charged one retry failure and kept in
+`_felt_goals`, and `_queue_escape("held")`. A queued climb counts as an
+escape for the glimpse rule (`escaping`). The odometry cannot tell crossing
+the lip from driving off it sideways (a nav turn while held): either frees
+the robot, and only the first is a crossing.
+
 **A person's room names (3.160).** `brain/room_names.py` keeps the rooms a
 person named on the twin, one file per saved map (`<ROOM_NAMES_DIR>/<frame_id>.json`,
 default `recordings/room-names`, atomic and fsynced; local only), each room
