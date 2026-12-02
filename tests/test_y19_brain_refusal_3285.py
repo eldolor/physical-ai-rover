@@ -24,6 +24,7 @@ def _refuse(argv, env):
     ["uvicorn", "control.brain_server:app", "--host", "::"],
     ["uvicorn", "control.brain_server:app", "--host", "192.168.1.20"],
     ["uvicorn", "control.brain_server:app", "--host", "picar.local"],
+    ["uvicorn", "control.brain_server:app", "--host", "127.example.com"],   # a name, not 127/8
 ])
 @pytest.mark.parametrize("secret", [None, "", "   "])
 def test_item1_a_lan_bind_without_a_secret_refuses(argv, secret):

@@ -28,4 +28,6 @@ COPY config/ /app/config/
 
 EXPOSE 8001
 
+# 3.285: this binds 0.0.0.0, so the brain refuses to start unless the task sets
+# APP_SHARED_SECRET (or PICAR_INSECURE=1, open on purpose). Kept for B5.
 CMD ["uvicorn", "control.brain_server:app", "--host", "0.0.0.0", "--port", "8001"]
