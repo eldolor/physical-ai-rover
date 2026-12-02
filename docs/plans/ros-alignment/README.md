@@ -294,5 +294,4 @@ numbered 3.18 here. New sections: `python tools/plan_section.py new`
 | [3.299](3.299-spec-dates-twin-rec.md) | Earn the verified dates: twin and recordings ENGINEERING |
 | [3.301](3.301-arch-followup.md) | ARCHITECTURE follow-up from 3.298/3.299 |
 | [3.302](3.302-timing-retries.md) | Timing-pass retries: triage today's retried tests |
-| [3.278](3.278-y8-description-consumers.md) | Y8: consumers read the description; copies deleted |
 <!-- /sections -->
