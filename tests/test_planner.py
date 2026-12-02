@@ -140,7 +140,7 @@ def test_the_mock_prefers_the_likeliest_room_type_not_yet_entered():
     reply = json.loads(model(build_payload(1, mem("laundry hamper"), POSE, cands)))
     assert reply["pick"] == "1.0", reply
     # ... and once a bathroom was entered (by the map), the next type leads;
-    # a bathroom candidate is not dropped (a house may have two).
+    # a bathroom candidate is not dropped (a house may have two) ...
     reply = json.loads(model(build_payload(1, mem("laundry hamper"), POSE, cands,
                                            rooms_entered=["bathroom 1"])))
     assert reply["pick"] != "1.0", reply
@@ -148,6 +148,18 @@ def test_the_mock_prefers_the_likeliest_room_type_not_yet_entered():
     reply = json.loads(model(build_payload(1, mem("laundry hamper"), POSE, only,
                                            rooms_entered=["bathroom 1"])))
     assert reply["pick"] == "1.0"
+    # ... but an entered type never beats a larger unknown area by type alone.
+    mixed = [cand(0, 1, 1, room_type="bathroom", unknown_near=0.1),
+             cand(1, 3, 3, room_type=None, unknown_near=0.9)]
+    reply = json.loads(model(build_payload(1, mem("laundry hamper"), POSE, mixed,
+                                           rooms_entered=["bathroom 1"])))
+    assert reply["pick"] == "1.1", reply
+
+
+def test_the_context_keeps_a_room_goal():
+    m = MissionMemory("Go to the bedroom.", target_room="bedroom")
+    p = build_payload(1, m, POSE, [cand(0, 1, 1)], rooms_entered=["hallway"])
+    assert "Bedroom not reached yet." in p["context"]
 
 
 def test_the_mock_falls_back_to_unknown_floor_for_the_distance_on_an_unlabelled_map():
@@ -390,6 +402,22 @@ def test_close_from_another_thread_waits_for_choose_and_nothing_applies_after():
     assert pl._closed and pl.choose(5.0, mem(), POSE, c) is None
 
 
+def test_a_close_from_inside_choose_does_not_deadlock():
+    holder = {}
+
+    def blocked(x, y):
+        holder["pl"].close()                     # e.g. a callback that ends the mission
+        return False
+    pl = planner(script(pick(0)), latency=1.0)
+    holder["pl"] = pl
+    pl.choose(0.0, mem(), POSE, [cand(0, 0, 0)])
+    assert pl.choose(1.0, mem(), POSE, [cand(0, 0, 0)]) == "1.0"
+    t = threading.Thread(target=pl.choose, args=(2.0, mem(), POSE, [], blocked))
+    t.start()
+    t.join(2)
+    assert not t.is_alive() and pl._closed
+
+
 # ---------- a mission with the planner installed (the sweep's harness) ----------
 
 def test_a_mission_with_the_honest_mock_calls_it_and_its_payloads_hold_only_the_contract():
@@ -400,11 +428,12 @@ def test_a_mission_with_the_honest_mock_calls_it_and_its_payloads_hold_only_the_
     assert row["planner"]["calls"] >= 1 and row["planner"]["goals"] >= 1
     assert row["off_floor_ticks"] == 0
     assert payloads
-    from sim.maps import build_world
-    true_rooms = {str(r) for r in getattr(build_world("procthor:val:0"), "rooms", {})}
     for p in payloads:
         assert set(p) == PAYLOAD_KEYS
-        assert not true_rooms & set(p["rooms_entered"])
+        # An unlabelled map (no survey): the robot knows no room by its map,
+        # so none reaches the model -- though the frames named the true ones.
+        assert p["rooms_entered"] == []
+        assert all(c["room_type"] is None for c in p["candidates"])
         assert all(set(c) <= CANDIDATE_KEYS for c in p["candidates"])
         assert json.loads(json.dumps(p)) == p
 

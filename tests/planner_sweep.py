@@ -163,8 +163,11 @@ def install_planner(agent, planner: Planner, cost_ms: list = None,
     def _learned_goal(self, m, pose, frontiers, leave, known, now, skipped, rch=None):
         if state["place"] is None:
             return orig_learned(m, pose, frontiers, leave, known, now, skipped, rch)
-        pool, _feats = self._pool(m, pose, frontiers, leave, known, now, skipped, rch)
+        scratch = {"reached twice": 0, "set aside": 0}   # orig_learned may pool again
+        aside = list(self._aside_at)
+        pool, _feats = self._pool(m, pose, frontiers, leave, known, now, scratch, rch)
         if not pool:
+            skipped.update(scratch)
             return None
         px, py = state["place"]
         i = min(range(len(pool)),
@@ -173,9 +176,11 @@ def install_planner(agent, planner: Planner, cost_ms: list = None,
             if counts is not None:
                 counts["fallback"] += 1
             if orig_policy is not None:
+                self._aside_at = aside
                 return orig_learned(m, pose, frontiers, leave, known, now, skipped, rch)
             kind, c, rank = pool[0]              # the rule's own first, in pool order
             return self._send_pooled(kind, c, rank, now, len(pool), skipped)
+        skipped.update(scratch)
         kind, c, rank = pool[i]
         if counts is not None:
             counts["sent"] += 1
@@ -280,12 +285,17 @@ def summary(rows: dict) -> dict:
              "off_floor_ticks": sum(r.get("off_floor_ticks", 0) for r in rs)}
         a["outcomes"] = dict(sorted(Counter(r["outcome"] for r in rs).items()))
         if arm not in ("R", "RR"):
-            base = rows["RR"] if arm == "PR" else R
+            bname = "RR" if arm == "PR" else "R"
+            if bname not in rows:
+                out[arm] = a
+                a["note"] = f"no {bname} rows to compare with"
+                continue
+            base = rows[bname]
             both = [(r, q) for r, q in zip(base, rs) if r["outcome"] == q["outcome"] == "found"]
-            a["metres_to_found_median"] = {"R": _median([r["metres"] for r, _ in both]),
+            a["metres_to_found_median"] = {bname: _median([r["metres"] for r, _ in both]),
                                            arm: _median([q["metres"] for _, q in both]),
                                            "n_both": len(both)}
-            a["goals_to_found_median"] = {"R": _median([r["goals"] for r, _ in both]),
+            a["goals_to_found_median"] = {bname: _median([r["goals"] for r, _ in both]),
                                           arm: _median([q["goals"] for _, q in both])}
             calls = [q["planner"]["calls"] for q in rs if "planner" in q]
             a["calls"] = {"max": max(calls), "median": _median(calls),

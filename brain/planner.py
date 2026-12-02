@@ -137,9 +137,11 @@ def _context_memory(memory, rooms_entered):
     """A view of `memory` for `as_context()`: its mission and target, and the
     map's entered rooms as the searched ones (never the frames' rooms)."""
     from brain.memory import MissionMemory
-    view = MissionMemory(memory.mission, target_object=memory.target_object)
-    view.searched_rooms = set(rooms_entered)
+    view = MissionMemory(memory.mission, target_object=memory.target_object,
+                         target_room=memory.target_room)
+    view.searched_rooms = set(rooms_entered)     # explore marks a room entered as searched
     view.found = memory.found
+    view.room_reached = memory.room_reached
     return view
 
 
@@ -232,18 +234,20 @@ class MockPlannerModel:
         cands = list(p.get("candidates") or ())
         if not cands:
             return None, "no candidate offered"
-        # Room types the robot has entered a room of, by its own map. A
-        # candidate typed one of these is not dropped (a house may have a
-        # second bedroom): it ranks after the types not yet entered.
+        # Room types the robot has entered a room of, by its own map.
         entered = {room_type(r) for r in p.get("rooms_entered") or ()}
         prior = shipped_rooms_prior(p.get("target")) or {}
-        typed = [c for c in cands if c.get("room_type") and room_type(c["room_type"]) in prior]
+        typed = [c for c in cands if c.get("room_type") and room_type(c["room_type"]) in prior
+                 and room_type(c["room_type"]) not in entered]
         if typed:
-            best = max(typed, key=lambda c: (room_type(c["room_type"]) not in entered,
-                                             prior[room_type(c["room_type"])],
+            best = max(typed, key=lambda c: (prior[room_type(c["room_type"])],
                                              -(c.get("path_m") or 0.0)))
             return best["id"], (f"a {room_type(best['room_type'])} is where a "
-                                f"{p.get('target')} is likeliest, of the rooms left")
+                                f"{p.get('target')} is likeliest, of the rooms not entered")
+        # No typed candidate in a room type not yet entered: every candidate,
+        # typed or not, is ranked by the unknown floor for the distance (an
+        # entered type is not dropped -- a house may have a second bedroom --
+        # and it never beats a large unknown area by its type alone: review 2).
         best = max(cands, key=lambda c: ((c.get("unknown_near") or 0.0)
                                          - 0.1 * (c.get("path_m") or 0.0),
                                          c.get("size_m") or 0.0))
@@ -373,7 +377,7 @@ class Planner:
         self._closed = False
         # close() may come from another thread (a Stop) while the tick is in
         # choose(): they never interleave, and nothing is applied after close.
-        self._lock = threading.Lock()
+        self._lock = threading.RLock()        # a close() from inside choose() cannot deadlock
 
     # -- the mission's end --
     def close(self) -> None:
@@ -440,8 +444,10 @@ class Planner:
                 if c is not None:
                     self.stats.applied += 1
                     return c["id"]
-                self._end_goal(now, GOAL_IMPOSSIBLE if blocked(*self.goal.place)
-                               else GOAL_ACHIEVED)
+                why = GOAL_IMPOSSIBLE if blocked(*self.goal.place) else GOAL_ACHIEVED
+                if self._closed:                 # the callback ended the mission
+                    return None
+                self._end_goal(now, why)
         self._maybe_call(now, memory, pose, candidates, rooms_entered)
         return None
 
