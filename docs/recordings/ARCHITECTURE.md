@@ -128,8 +128,12 @@ on both, and a single factory chooses between them.
   existing walk unreadable to the tools that score it.
 
 **Trade-off.** Appending to a log on the bucket is read-modify-write. That
-is safe only because a walk has exactly one writer, one phone posting in
-order. The backends are not perfectly identical in behaviour; the
+is safe only because a walk has exactly one writer at a time, posting in
+order: the phone, frame by frame, or, under Drive via brain, the brain's
+stream recorder, which files every frame the robot server kept (3.90 E).
+The two never share a walk: the stream recorder refuses a walk name that
+already exists, and the phone stops posting its own copy when the brain
+records. The backends are not perfectly identical in behaviour; the
 engineering spec lists where they differ.
 
 ### The write path follows the storage, not the brain

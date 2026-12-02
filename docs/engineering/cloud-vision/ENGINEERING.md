@@ -325,6 +325,14 @@ object-naming question (line 6), which is the known drift in Known gaps,
 and NOT in the JSON schema lines. Any other difference is an unmirrored
 change.
 
+The room prior (3.190) is mirrored the same way but checked by a test, not
+a `diff`: a change to `brain/room_prior.py`'s `PROMPT`, `TYPES`,
+`MAX_TOKENS` or `parse()` is copied into `vision_core.py`'s
+`ROOM_PRIOR_PROMPT`, `ROOM_PRIOR_TYPES`, `ROOM_PRIOR_MAX_TOKENS` and
+`parse_room_prior()`, then `pytest tests/test_room_prior.py` must pass
+(`test_the_service_asks_the_same_question_on_rooms_model` pins the three
+constants equal; the parse cases run through both copies).
+
 **Failure signatures.**
 
 | Symptom | Cause |

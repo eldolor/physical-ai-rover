@@ -21,7 +21,9 @@ board's protocol and firmware belong to the motor-board domain
 and is brought up before the chassis (`PLAN-ros-alignment.md` 3.33). The
 chassis (the Waveshare UGV Rover kit) is in hand (the user, 2026-11-21). A
 separate battery for the Jetson is conditional and not bought. Nothing has
-been mounted, wired or measured on a car. Dates, delivery windows and
+been mounted or wired for good. Measured so far: the Jetson (3.33-3.37), and
+on the Rover the D500 lidar's checks (3.140 L0.6, 2026-11-26), a camera
+stream and one supervised floor drive (3.140). Dates, delivery windows and
 return terms are in the engineering spec's inventory, because they change
 by the week.
 
@@ -159,8 +161,9 @@ not the camera.
 protection board cuts off at or below the Jetson's 9 V input floor, so it
 protects the cells and not the board. Only a software cutoff can shut the
 computer down cleanly first (`HARDWARE-BOM.md` editor's caution). It is
-built, with placeholder thresholds (3.137.A-B); the real power-off and the
-Rover's own thresholds are still open (3.137.C, 3.137.E).
+built, with placeholder thresholds (3.137.A-B), and a real power-off has
+been run on the Jetson (3.137.C, 2026-11-29); the Rover's own thresholds
+are still open (3.137.E).
 
 ### The vendor's Jetson software is not used
 
@@ -190,7 +193,7 @@ pivots.
 
 **Trade-off.** Every CAD value is unverified until measured on the car. The
 lidar's 90-degree mounting yaw is not in the robot description; the lidar
-driver corrects for it, unverified on the real unit (3.42 criterion 7).
+driver corrects for it, checked on the real unit (3.140 L0.6, 2026-11-26).
 
 ### Sensors that feed a veto are read by the robot process
 
@@ -207,12 +210,13 @@ vendor's ROS driver, and the simulator needed a matching fake lidar first
 (both built, 3.42).
 
 **Consequence for bring-up.** The driver is built (3.42). On the real unit
-its packets have been read on the bench; its checks there are not yet met
-(3.42 criterion 7; 3.140, L0.6). With no usable
-scan the safety layer lets the car pivot but not drive forward or back; the
+its checks on the real unit were met on 2026-11-26 (3.42 criterion 7;
+3.140, L0.6). With no usable scan the car does not move at all: straight
+moves are refused, and since 3.274 so is every turn of a body that expects a
+scan (`HardwareRobot` always does; a phone or a replay does not). The
 rule, and the window before the board's first feedback frame,
 are recorded in the safety engineering spec
-(docs/engineering/safety/ENGINEERING.md). Anything but a turn is a bench
+(docs/engineering/safety/ENGINEERING.md). Any motion is a bench
 test with the wheels off the floor (the motor-board domain's first-contact
 procedure).
 
@@ -244,15 +248,15 @@ the headroom run passed on it by 2026-10-05; the user kept the board on
 
 | Failure | Response | Target |
 |---|---|---|
-| The host stops commanding (process dies, link drops) | Robot server watchdog first; motor board heartbeat if the server itself is gone | Wheels stop within one watchdog period while the server is alive. The board's own heartbeat is set longer than that period, as a backstop |
+| The host stops commanding (process dies, link drops) | Robot server watchdog first; motor board heartbeat if the server itself is gone | Wheels stop within one watchdog period while the server is alive. The board's own heartbeat (200 ms, 3.216) is shorter than that period, so it stops the wheels first if the server is gone |
 | Pack voltage sags under motor peaks | 15 W start; stress test with logged input voltage on arrival | Buy the separate Jetson pack if any sag is seen; never move to 25 W without it |
-| Pack runs flat | Software battery ladder (built, placeholder thresholds; 3.137.A-B) | Clean shutdown before the Jetson's 9 V floor. The real power-off (3.137.C) and the Rover's thresholds (3.137.E) are open: until they are, watch the pack |
+| Pack runs flat | Software battery ladder (built, placeholder thresholds; 3.137.A-B) | Clean shutdown before the Jetson's 9 V floor. The real power-off ran on the Jetson (3.137.C); the Rover's thresholds (3.137.E) are open: until they are, watch the pack |
 | No working CUDA torch for the JetPack, or a model silently falling back to the CPU | Stop the bring-up at the torch check, which must show every network of the shipped pipeline on the GPU | Met on the board 2026-10-04 (3.33); the setup script now asserts it, so a JetPack upgrade that breaks it stops at the same check |
 | Perception too slow on the board | Measure on the pinned frames | Budget: 250 ms a frame at 15 W (user, 2026-10-02). Over it, move image handling off the CPU first |
 | Everything at once overloads the board | A headroom run with the whole stack loaded | 0 late safety-loop ticks over 10 minutes, at least 1 GB free, no thermal throttling |
 | A CAD offset is wrong on the real car | Measure every CAD value on arrival | The lidar offset is measured before the safety sweep runs on the car |
 | The lidar's zero faces left, not ahead | Set its angle offset before the first scan is used | No scan is used by safety or SLAM before the yaw is set |
-| No usable scan (lidar stalled or unplugged, or its driver not yet checked on the real unit) | FORWARD and REVERSE are refused; turns are allowed | Once wheel feedback arrives, the car never translates unobserved. Before the board's first feedback frame, and whenever its feedback is stale, every non-zero command is refused (3.34, safety spec) |
+| No usable scan (lidar stalled or unplugged) | FORWARD and REVERSE are refused, and so is every turn on a body that expects a scan (3.274) | Once wheel feedback arrives, the car never translates unobserved. Before the board's first feedback frame, and whenever its feedback is stale, every non-zero command is refused (3.34, safety spec) |
 | Vendor software holds the serial port | Disable it on arrival | Only one process opens the motor board |
 | The chassis fails the on-arrival checks | Return it within the retailer's window | The checks finish inside the window |
 
@@ -269,7 +273,7 @@ the headroom run passed on it by 2026-10-05; the user kept the board on
 - **Skid-steer slip and the effective track.** Measured on the car (R8).
 - **The battery cutoff.** Designed and built as a ladder reading the motor
   board's pack voltage, with a banner on the twin (3.137.A-B). Open: the
-  Rover's real thresholds (3.137.E) and a real power-off (3.137.C).
+  Rover's real thresholds (3.137.E); a real power-off ran on the Jetson (3.137.C).
 - **The 15 W result.** Half answered: 15 W meets the 250 ms budget with
   room to spare (3.33, measured on the board 2026-10-04). Whether the kit's
   supply holds at 15 W with the motors working is measured on the Rover's

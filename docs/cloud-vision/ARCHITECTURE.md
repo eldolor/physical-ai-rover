@@ -278,8 +278,8 @@ to be removed the day the model is enabled locally.
 
 ### The prompt and room logic are copied into the service, on purpose
 
-**Decision.** The service carries its own copies of the scene prompt and
-of the room matcher, so its deploy package has no imports from the
+**Decision.** The service carries its own copies of the scene prompt, the
+room-prior prompt (3.190) and the room matcher, so its deploy package has no imports from the
 repository.
 
 **Rejected.** A shared package. It would drag the whole repository into a
@@ -287,7 +287,9 @@ small serverless artefact, and the first deploy that hand-listed
 dependencies already died at import.
 
 **Trade-off.** Two copies can drift, and the scene prompt already has (see
-Open questions). Changes are mirrored by hand.
+Open questions). Changes are mirrored by hand; the room-prior prompt is
+pinned identical to `brain/room_prior.py`'s `PROMPT` by
+`tests/test_room_prior.py`.
 
 ### Serverless behind a gateway with an explicit invoke role, under one CDN
 
@@ -338,7 +340,8 @@ small delay to a call that already takes seconds.
 | The model returns an invented room name | Passed on as a room label (known gap) | Same target. Not met for the room guess. |
 | A model id or wording not on the allow-list | Refused as a client error before any model call | An invalid choice never reaches the provider and never costs money. |
 | A missing or wrong shared secret | Refused | When a secret is configured, no unauthenticated call is billed. A deployment with no secret is open, and the deploy instructions say so. |
-| An image over the size cap, or an upload whose text encoding does not decode | Refused before any model call | |
+| A readable image over the byte limit or with a side over 8000 px | Shrunk to fit and sent as JPEG (3.76 round 4) | A real phone photo is described, not refused. |
+| A request image over the request cap, an image that would decode to too many pixels, bytes Pillow cannot open that are over the byte limit, or an upload whose text encoding does not decode | Refused before any model call | |
 | Bytes that decode but are not an image the provider accepts | Sent on; the provider fails, and the service answers with a server error | Costs a call attempt, never a move. Whether to validate the image before the call is open. |
 | A phone format that fails conversion, or is too many pixels to decode | Refused before any model call, as a client error | Never reads as the cloud being unreachable. |
 | A phone uploads a format the provider rejects | Converted to an accepted format before the call | Real phone photos work. |

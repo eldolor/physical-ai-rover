@@ -506,6 +506,18 @@ setup.
 | An insecure origin for the camera | The start error explains the secure-context rule | |
 | A stale script after a deploy | No-cache plus a CDN invalidation | A redeploy never runs an old script against new HTML |
 
+### The D-pad drives while held, through the standing command
+
+**Decision.** A held D-pad button drives and a release stops, as the
+vendor's own page does (the user, 2026-11-26; 3.219). The hold re-posts
+the existing `/wheels` command as the D-pad driver, so the same
+arbitration, safety vet and watchdog apply; no new movement route. A short
+press stays one step (a tap), and so does any press on a backend with no
+wheel geometry or under `drive: ros`.
+
+**Rejected.** A new hold route, or a client-side timer of verbs: either
+would be a second path round the server's veto.
+
 ## Open questions
 
 - **The environment banner fires on the deployed twin only if the stack
@@ -528,6 +540,7 @@ setup.
   camera.** Reserve and powered-off float above it. Whether Low should
   too is undecided (3.137.B's review recorded it).
 - **The S1 "Check robot contract" button** is still owed
-  (`CLAUDE.md` section 7).
-- **Press-and-hold wheel velocity from the D-pad** waits for the twist
-  path to be the default drive (`PLAN-ros-alignment.md` R4/3.24).
+  (`PLAN-sim-hardening.md`, S1).
+- **Press-and-hold under `drive: ros`.** A hold drives since 3.219 (see the
+  decision above); under `drive: ros` a press is still one step, until
+  the twist path takes the standing command.

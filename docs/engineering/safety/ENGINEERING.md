@@ -351,11 +351,13 @@ on the speed path every move already takes (rule 4). It only ever lowers a speed
 
 ### Driving without a lidar
 
-The canonical statement of what a body that moves but has no scan may do;
-other specs link here. Today that body is the car: `HardwareRobot` with no
-`sensors` (no scan, the default all-unusable depth grid, `get_distance()`
-0.0). Once the board's first feedback frame has arrived (`get_wheel_state()`
-usable):
+The canonical statement of what a body that moves but has no usable scan
+may do; other specs link here. On the car that is `HardwareRobot` started
+without its lidar driver (`ROBOT_LIDAR` unset: no `sensors`, no scan, the
+default all-unusable depth grid, `get_distance()` 0.0), or with the D500's
+scan gone stale. `HardwareRobot.scan_expected()` is True always (3.274): a
+lidar that is not read is out, not absent. Once the board's first feedback
+frame has arrived (`get_wheel_state()` usable):
 
 | Motion | Result | Why |
 |---|---|---|
@@ -363,10 +365,17 @@ usable):
 | REVERSE verb, a reverse component of `/wheels`, a settle pass astern | Refused / clamped, `astern_not_observed` | `reverse_clearance()` with `_has_wheels()` and no scan |
 | LEFT / RIGHT verb, rotation in `/wheels`, a turning settle pass | Refused when the body `scan_expected()` (3.274); allowed, never limited, on a body that expects no scan | `pivot_blocked()` / `pivot_scale()` refuse a turn with an unusable expected scan (`scan_unusable`) |
 
-So on the car only turns move while it has no usable scan (no lidar
-configured, or its scan gone; the driver, `robot/lidar_ld19.py`, is built,
-and 3.42 criterion 7's checks on the real D500 are not yet met), and a straight
-verb that overshoots keeps its overshoot. **Before the first feedback
+So on the car nothing moves while it has no usable scan: straight moves
+are refused by `_blind()` in the two clearances, and turns by
+`pivot_blocked()` (`turn {side} clamped: scan_unusable`), because
+`HardwareRobot.scan_expected()` is True; a blind guarded turn achieves 0 deg
+and is refused under `VERB_MIN_TURN_DEG`. Until 3.274 (2026-12-01) turns
+were the one motion allowed blind. A body that expects no scan (`TeleopRobot`,
+`ReplayRobot`) keeps the old rule: turns allowed, never limited. The car's
+driver, `robot/lidar_ld19.py`, reads the real D500: 3.42 criterion 7's checks
+were met as 3.140's L0.6 on 2026-11-26 (0 CRC failures in 12,530 packets,
+9.90 Hz, a taped wall at 182.5 cm against 182.9, an object dead ahead at
++1.0 deg). A straight verb that overshoots keeps its overshoot. **Before the first feedback
 frame** (and whenever feedback is stale) the body refuses every non-zero
 command and verb `no_feedback` (3.34), so the table's gaps there are moot
 (`tests/test_startup_race.py` pins the first-frame case). The decision
@@ -383,7 +392,7 @@ astern does not reverse".
 | `check_and_execute(action, speed=, duration=, angle=, line_up=, legs=, cap_m_s=)` | `cap_m_s` (3.250): see "The speed cap". The body's result dict. Raises `SafetyViolation` on a veto, or when a guarded verb achieved under `VERB_MIN_MOVE_M` / `VERB_MIN_TURN_DEG`; `ValueError` on an unknown action. A straight verb's `speed` (default 50) sets its bar (3.44). 3.228.B: with `defer_astern_occluded` (the body's `vets_moves_on_server()` returned exactly True: `RemoteRobot`, through `_HaltGate`), a REVERSE whose clearance is `(0.0, "astern_occluded")` is not refused here but dispatched to the body, whose robot server vets it again against its own 20 Hz retrace track (rule 4); every other refusal is unchanged, and a body that does not say so (every robot-server backend) never defers. 3.248 widened it: a REVERSE short of room whose source `_rear_unseen_shortfall()` names -- `astern_occluded`, `retrace`, or a `scan_footprint...` corridor return (never a drop or stairs zone) -- is deferred the same way (the server's track is sampled at 20 Hz and it may line up). `line_up=True` (3.248; the robot server passed it for driver `brain`'s REVERSE only until 3.256, and since then for every driver's REVERSE -- the user's D1, a person's D-pad REVERSE lines up too -- `robot/server.py` `line_up_for()`; popped here, never passed to the body): a REVERSE short of room with such a source (and a track) first calls `_line_up_for_reverse()` -- `_line_up_turn()` asks `RetraceTrack.line_up_deg()` for a turn (clockwise positive, the project's heading sense) after which the covered room exceeds the bar plus `LINE_UP_GAIN_CM` AND the corridor astern of the scan, masked and rotated to that heading, does too; the turn runs as an ordinary LEFT/RIGHT verb through `_check_and_execute()` (every turn vet applies; the angle rounded half up, at least 1 deg) -- then the reverse is judged again as before; at most `LINE_UP_TRIES` line-ups while the room stays short. A line-up turn that is refused refuses the REVERSE (`robot.stop()`, `SafetyViolation` naming the line-up): a REVERSE dispatched after that stop would end at once yet read as done. One that a stop cut short (the body's `stop_count` moved past `verb_stop_baseline()`, the baseline the turn itself ends against) or another driver's verb superseded (drive: ros, `{"superseded": True}`) returns a REVERSE-shaped result (`moved_m` 0.0, `stopped_short: "stopped"`, `line_up_turned_deg`; a superseded turn's own result), and no REVERSE runs; a turn refusal that follows a stop (the count past the baseline by more than the refusal's own one) also reads as stopped: a person's Stop reads as a stopped verb, never as a safety veto. A corrective (second) line-up after the first already gave room above the bar is first checked against every turn vet over its whole angle (tilt, `pivot_scale()`, drop and stairs pivots) and skipped if one would refuse it, so the room won is kept (`/code-review` on `7bb7774c` and `084b7606`). The brain's deferral needs a self box (`self_box_cm`): with none, a seen wall astern is refused in the brain as before. 3.253: in that `line_up` branch, `_settle_after_line_up()` runs first -- then the clearance is read again, and if it now has room (or a source that is not the unseen rear) no turn is made -- and again after each line-up turn that neither was refused nor superseded nor stopped, before its stop check: it polls the heading (`get_odometry()`) and `sensor_age_s()` every `LINE_UP_POLL_S` on `settle_clock`/`settle_sleep` (`time.monotonic`/`time.sleep`; a simulator with its own scan clock replaces both), and returns once the heading has stayed within `LINE_UP_STILL_DEG` for `LINE_UP_STILL_S` and the readings are younger than that stillness, or after `LINE_UP_SETTLE_MAX_S`; it commands nothing. None (no wait) for a body without `sensor_age_s` (every in-process one); a body whose `sensor_age_s()` answers None (a stale or absent sensor) waits the limit; with no usable heading, stillness is judged on the readings' age alone (a trade-off: without a heading nothing shows the body still turning, so a scan cast during a settle after 0.1 s can count; the line-up's turn verb is itself closed on that heading, so a body with none does not line up far); a stop (`stop_count` moving) ends it at once; it samples the track every poll (a body settling after the turn, unsampled past `GAP_S`, wiped it). The first wait is skipped with no track (nothing to line up), and both waits' stop checks use `verb_stop_baseline()` (the request's). A stop during the first wait returns a REVERSE-shaped stopped result and runs nothing. An unseen-rear REVERSE refusal ends with `_rear_diagnosis()`: ` [track N poses, M cells (oldest S s); best lane L cm at +D deg; scan A ms old; last drop: R T s ago]` (`RetraceTrack.describe()`, `best_lane()`), after the source tag, so `robot/veto_run.py`'s first `(tag)` is unchanged. 3.256 (D2, the user's "back out in legs"): `legs=N` (popped, never passed to the body; the robot server passes `LINE_UP_LEGS` for driver `brain`'s REVERSE, 1 for everyone else's, `legs_for()`) with `line_up` and a track runs `_reverse_in_legs()`: leg 1 is `_check_and_execute_leg()` -- the body above, unchanged but that `_line_up_turn()` now searches with `LINE_UP_GAIN_CM`, then `LEG_GAIN_CM`, and passes `on_cover=True` (every chosen turn keeps the outline, inset `PIVOT_COVER_INSET_CM`, on covered cells at every degree it passes) -- and raises as before. While fewer than N legs ran, nothing moved `stop_count` past `verb_stop_baseline()`, the result is not superseded, the wheels are measured, at least `LEG_GAIN_CM` of the asked distance (`_asked_reverse_m()`: the plan's target, else speed x duration) is left and fits in the time left (`LEGS_MAX_S` less `LEG_OVERHEAD_S`, at the asked speed, on `legs_clock`), and `reverse_clearance()` is an unseen-rear shortfall under the bar plus `LEG_GAIN_CM` (the leg ended at its lane's end), the next leg is `_check_and_execute_leg()` again with `leg_trigger_cm=LEG_GAIN_CM` (line up while the room is short of the bar plus that too) and `leg_target_m` (the plan's `target` capped to the distance left; without a plan, the duration scaled to it) and `leg_deadline` (`t0 + LEGS_MAX_S`: after its own line-up, the distance is cut again to what the asked speed covers before then -- review: a line-up's turns and waits can outlast `LEG_OVERHEAD_S`); its `SafetyViolation` is logged and ends the legs without raising (the refusal already stopped the robot). The result is the last leg's plus `legs` and `backed_m` (the wheels' travel over all legs); out of time with a leg still worth it, `stopped_short: "timeout"` and `VERB_MAX_REASON`. `WheelFeedbackLost` from any leg propagates (3.34: the next move cannot be closed either). The line-up's cover check (`on_cover`) tests the headings a turn passes, not the one it starts at (review: a doubt about the body's own cells must not silence every line-up) |
 | `required_clearance_cm(v_m_s, creep=False)` | The straight-move bar in cm, as above |
 | `scan_hint_m()` | The range the vet's scans ask for: half the chassis length plus 1.5 x the bar at `MAX_LINEAR_M_S` (about 0.94 m since 3.216; 0.85 m under 3.44) |
-| `vet_wheel_velocity(left_rad_s, right_rad_s)` | `(left, right, reason)`. `reason` is None when only slowed (a speed cap's scaling included, 3.250). Wheels unusable: pass-through if the body says `awaiting_feedback` (it refuses motion itself, 3.34); otherwise a non-zero command raises `WheelFeedbackLost` naming the body, and a zero passes (3.265). A forward or reverse component on a blind body with wheels is clamped to zero with `ahead_not_observed` / `astern_not_observed` in the reason; the loop writes the clamped command back, so a scan that returns does not restart it -- only a new command drives (3.144); rotation is untouched |
+| `vet_wheel_velocity(left_rad_s, right_rad_s)` | `(left, right, reason)`. `reason` is None when only slowed (a speed cap's scaling included, 3.250). Wheels unusable: pass-through if the body says `awaiting_feedback` (it refuses motion itself, 3.34); otherwise a non-zero command raises `WheelFeedbackLost` naming the body, and a zero passes (3.265). A forward or reverse component on a blind body with wheels is clamped to zero with `ahead_not_observed` / `astern_not_observed` in the reason; the loop writes the clamped command back, so a scan that returns does not restart it -- only a new command drives (3.144). That clamp leaves rotation to `pivot_scale()`, which on a body that `scan_expected()` refuses it too (`scan_unusable`, 3.274) |
 | `run_verb(plan)` | `carry_out_verb()`'s `{"done", "ended", "reason"}`, after the settle pass when the plan asks for one |
 | `forward_clearance()`, `reverse_clearance()` (both aged), `path_clearance()`, `footprint_clearance(direction, scan)`, `rear_clearance(scan)`, `pivot_scale(omega, scan)`, `pivot_blocked(omega, scan, exact)` | See above |
 
@@ -786,10 +795,13 @@ gives `blocked`, `veto_cm`, `veto_source` and `clearance_cm`.
   off, firmware hung). Nothing moves until frames return.
 - `safety_distance` with `ahead_not_observed`: a FORWARD (or a positive
   `/wheels`) on a body with wheels and no usable scan: the lidar has stopped
-  or gone stale (`STALE_S`). Read `/health`'s lidar block; turn instead.
+  or gone stale (`STALE_S`). Read `/health`'s lidar block. Turning is
+  refused too on the car (`scan_unusable`, 3.274): nothing moves until the
+  scan returns.
 - `safety_distance` with `astern_not_observed`: a REVERSE (or a negative
   `/wheels`, or a settle pass astern) on a body with wheels and no usable
-  scan. Expected on the car while no lidar is configured or its scan is gone (the driver is built; 3.42 criterion 7 on the real D500 is not yet met); turn instead.
+  scan. Expected on the car while no lidar is configured or its scan is gone;
+  a turn is refused as well (`turn {side} clamped: scan_unusable`, 3.274).
 - `wheel_loop.late_ticks` above 0: periods the robot moved unvetted.
   Investigate CPU load before anything else.
 
@@ -943,13 +955,19 @@ order; record the table in the plan entry.
   can turn past its look; the corridor search reads every line out to
   60 cm each tick (no early end), unmeasured on the board.
 
-- **The car only turns while it has no usable scan** (the lidar driver is built; 3.42 criterion 7 on the real D500 is not yet met): see "Driving
-  without a lidar" above. By decision.
+- **The car does not move at all while it has no usable scan** (3.274;
+  turns were allowed blind before it): see "Driving without a lidar"
+  above. By decision: 3.274's progress pair found the refusal costs only
+  the blind interval (91 of 100 freed once the scan is back, as the
+  never-blind control).
 - **`tests/test_blind_reverse.py` pins less than the rule.** It covers the
-  REVERSE verb, a standing reverse and a standing turn. Nothing pins that a
-  turn VERB still runs blind on the car, or that a settle pass astern is
-  refused `astern_not_observed` (`_settle()` -> `run_verb()` in
-  `robot/safety.py`); both are read from the code, not tested.
+  REVERSE verb, a standing reverse and a standing turn (refused since
+  3.274, `test_turns_are_refused_blind`). Nothing there pins that a turn
+  VERB is refused blind on the car (`run_verb()`'s limit gets
+  `pivot_scale()`'s 0.0, the verb achieves under `VERB_MIN_TURN_DEG`), or
+  that a settle pass astern is refused `astern_not_observed` (`_settle()` ->
+  `run_verb()` in `robot/safety.py`); both are read from the code, not
+  tested.
 - **`vet_wheel_velocity()` trusts `awaiting_feedback`.** It passes a command
   through for a body that says it has wheels it cannot measure yet, because
   that body refuses motion itself (`HardwareRobot`, 3.34). A body that set

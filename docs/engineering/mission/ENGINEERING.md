@@ -354,8 +354,8 @@ simulated frame carries. A frame with no `room` key (a real camera) is
 frames -- for the rest of the mission (`status.survey.no_source`). With
 `room_label_source: cloud` brain_server passes `room_label_fn_for()`
 (`brain/navigate.py`): each ask is one call to the vision service's
-`/room` (a name or `unclear`; "unknown" reads as `unclear`), its HTTP
-timeout `room_label_timeout_s` held to half of `tick_timeout_s` (the ask
+`/room` (the contract: [cloud-vision](../cloud-vision/ENGINEERING.md),
+"Interfaces"), its HTTP timeout `room_label_timeout_s` held to half of `tick_timeout_s` (the ask
 runs inside the tick), bounded on the wall clock: the call runs on its own
 thread and the tick waits that long at most (httpx's timeouts are per
 phase and per gap between bytes); an abandoned call's answer is dropped,
@@ -481,7 +481,7 @@ which only supplies both pipelines. `POST /mission/start` with `policy` `vision`
    unset: `is_running()` is false before `_finish` closes the policy, which
    frees its perception models), wait for it, up to `PREVIOUS_CLOSE_WAIT_S`
    (10 s), then build anyway with a warning (3.81.E).
-1. Refuse with 400 if `vision_url` is empty, or the `target_object` is missing, blank after stripping, or over `brain.navigate.MAX_TARGET_CHARS` (200, the vision service's own limit; 3.76 H2 round 3). The vision service answers both 400, so a mission that started would fail every call. `frontier` and `explore` keep their own rules (no length cap; explore refuses only a missing target).
+1. Refuse with 400 if `vision_url` is empty, or the `target_object` is missing, blank after stripping, or over `brain.navigate.MAX_TARGET_CHARS` (200; the service's refusal of both is in [cloud-vision](../cloud-vision/ENGINEERING.md), "Interfaces", `/navigate`), so a mission that started would fail every call (3.76 H2 round 3). `frontier` and `explore` keep their own rules (no length cap; explore refuses only a missing target).
 2. Resolve `model_id` and `prompt_variant` (request, then config, then the
    service default). Check them once against `GET {vision_url}/navigate/models`
    (`_validate_navigate_choices()`). An unknown value is a 400. An unreachable
@@ -1195,10 +1195,10 @@ are equal.
 | `drill_vision_timeout_s` | 2.0 | 2.0 | s | vision drills | a demo in seconds, same guard |
 | `drill_tick_timeout_s` | 3.0 | 3.0 | s | `tick_hang` drill | the hang lasts 3x this (`drills.OVERSHOOT`) |
 | `metrics_url`, `metrics_secret` | `""` | `""` | -- | `_ship_metrics` | empty disables shipping |
-| `allow_recording` | true | true | -- | brain_server (`record_walk` at start; the mounted recording routes, per request; `/health` `recording_allowed`, `records_streams`) | whether this brain stores recorded walks; env `ALLOW_RECORDING` (`1`, `true` or `yes`; anything else is false). The [recordings spec](../recordings/ENGINEERING.md) owns it |
-| `recording_dir`, `recording_backend`, `recording_bucket`, `recording_prefix` | `recordings`, `local`, `""`, `recordings` | `recordings`, `local`, `""`, `recordings` | -- | `control/walk_store.py` `walk_store_from_config()` (built in `create_app`) | where recorded walks are kept; env `RECORDING_BACKEND` (lower-cased), `RECORDING_BUCKET`, `RECORDING_PREFIX` (none for `recording_dir`). The recordings spec's parameters |
-| `recording_proxy_url`, `recording_proxy_secret`, `recording_proxy_timeout_s` | `""`, `""`, 10.0 | `""`, `""`, 10.0 | URL, --, s | brain_server (`_proxy_recording`) | a brain that stores no walks forwards `/recording/*` to a peer that does; env `RECORDING_PROXY_URL`, `RECORDING_PROXY_SECRET` (none for the timeout). The recordings spec's parameters |
-| `replay_timeout_s` | 60.0 | 60.0 | s | `control/admin_server.py` (a replay's `/navigate` call); no mission reads it | a replay's own deadline, not the mission's `vision_timeout_s`. The recordings spec's row |
+| `allow_recording` | true | true | -- | brain_server (`record_walk` at start; the mounted recording routes, per request; `/health` `recording_allowed`, `records_streams`) | whether this brain stores recorded walks. Owned by the [recordings spec](../recordings/ENGINEERING.md), "Parameters and configuration" (env `ALLOW_RECORDING` there) |
+| `recording_dir`, `recording_backend`, `recording_bucket`, `recording_prefix` | `recordings`, `local`, `""`, `recordings` | `recordings`, `local`, `""`, `recordings` | -- | `control/walk_store.py` `walk_store_from_config()` (built in `create_app`) | where recorded walks are kept. Owned by the [recordings spec](../recordings/ENGINEERING.md), "Parameters and configuration" (env overrides there) |
+| `recording_proxy_url`, `recording_proxy_secret`, `recording_proxy_timeout_s` | `""`, `""`, 10.0 | `""`, `""`, 10.0 | URL, --, s | brain_server (`_proxy_recording`) | a brain that stores no walks forwards `/recording/*` to a peer that does. Owned by the [recordings spec](../recordings/ENGINEERING.md), "Parameters and configuration" (env overrides there) |
+| `replay_timeout_s` | 60.0 | 60.0 | s | `control/admin_server.py` (a replay's `/navigate` call); no mission reads it | not the mission's `vision_timeout_s`. Owned by the [recordings spec](../recordings/ENGINEERING.md), "Parameters and configuration" |
 | `explore_ask` | false | false | -- | brain_server | 3.88 A: explore pauses at each goal choice for a person's pick; env `EXPLORE_ASK` (0/1/true/false). A start's `explore_ask` overrides it |
 | `explore_ask_timeout_s` | 60.0 | 60.0 | s | runner (`GoalAsk`) | 3.88 criterion 1: no pick in this long takes the rule's (`rule_timeout`). Must be > 0 |
 | `explore_choice_dir` | `recordings/explore-choices` | same | path | brain_server | 3.88 A: one `<mission id>.jsonl` a mission asked in; env `EXPLORE_CHOICE_DIR`. `recordings/` is git-ignored |
