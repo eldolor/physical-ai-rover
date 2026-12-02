@@ -17,6 +17,7 @@ Criteria 1-5 are here directly; 6 goes through the robot server and the
 remote body; 7 through the agent and the mission runner.
 """
 
+import errno
 import time
 
 import httpx
@@ -219,7 +220,14 @@ def car_server(monkeypatch, sim_programs):
     with TestClient(app) as client:
         assert _wait(lambda: robot.get_wheel_state()["usable"]), "no first frame"
         yield client, robot
-    robot.close()
+    # 3.268 Y4: leaving the TestClient ran the server's shutdown, which stops
+    # and CLOSES the body (its serial fd included). Closing it again raised
+    # EBADF at teardown; only that one error is forgiven, any other still fails.
+    try:
+        robot.close()
+    except OSError as e:
+        if e.errno != errno.EBADF:
+            raise
     robot.sensors.close()
 
 
