@@ -25,7 +25,8 @@ from brain.explore import CREEP_PIECES, ExploreAgent
 from brain.memory import MissionMemory
 from control.remote_robot import DEFAULT_TIMEOUT_S
 from robot.interface import VERB_MAX_REASON, VERB_MAX_S, VERB_MAX_TAG
-from robot.safety import LIDAR_X_M, SafetyController, SafetyViolation
+from robot.safety import SafetyController, SafetyViolation
+from tests.rover_geometry import LIDAR_X_M
 from sim.maps import build_world
 from sim.mock_robot import MockRobot
 from sim.mock_world import MockWorld

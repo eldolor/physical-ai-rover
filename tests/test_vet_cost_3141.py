@@ -12,6 +12,7 @@ import robot.safety as safety
 from robot.safety import SafetyController
 from tests.test_pivot_3141 import Body, case, scan_of
 from tests.vet_reference import VetReference
+import tests.rover_geometry as rg
 
 
 def answers(cls, ranges, missed, omega, lr):
@@ -30,7 +31,7 @@ def corridor_case(rng):
     chosen first, then the range that puts its point at the edge."""
     ranges = [None] * 360
     hl, hw = safety.FOOTPRINT_LENGTH_M * 50.0, safety.FOOTPRINT_WIDTH_M * 50.0
-    off = safety.LIDAR_X_M * 100.0
+    off = rg.LIDAR_X_M * 100.0
     for _ in range(rng.randrange(1, 8)):
         i = rng.randrange(360)
         a = math.radians(-180.0 + i)
@@ -40,7 +41,7 @@ def corridor_case(rng):
             target = rng.choice([hl, -hl]) + nudge
             r = (target - off) / (100.0 * c)
         elif abs(sn) > 0.2:                          # |y| on a side edge
-            target = rng.choice([hw, hw + safety.FOOTPRINT_SIDE_MARGIN_CM]) + nudge
+            target = rng.choice([hw, hw + safety.CORRIDOR_SIDE_MARGIN_CM]) + nudge
             r = target / (100.0 * abs(sn))
         else:
             r = rng.uniform(0.05, 0.6)
@@ -55,7 +56,7 @@ def test_corridor_rooms_equals_the_scalar_rule():
     hl, hw = safety.FOOTPRINT_LENGTH_M * 50.0, safety.FOOTPRINT_WIDTH_M * 50.0
     along = [rng.choice([hl, 0.0, -1e-12, rng.uniform(-50, 50)]) + rng.choice([0, 1e-12, -1e-12])
              for _ in range(5000)]
-    lateral = [abs(rng.choice([hw, hw + safety.FOOTPRINT_SIDE_MARGIN_CM, rng.uniform(0, 40)])
+    lateral = [abs(rng.choice([hw, hw + safety.CORRIDOR_SIDE_MARGIN_CM, rng.uniform(0, 40)])
                    + rng.choice([0, 1e-12, -1e-12])) for _ in range(5000)]
     got = safety._corridor_rooms(np.array(along), np.array(lateral)).tolist()
     want = [safety._corridor_room(a, b) for a, b in zip(along, lateral)]

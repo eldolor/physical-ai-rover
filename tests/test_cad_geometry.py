@@ -19,7 +19,7 @@ from pathlib import Path
 
 import pytest
 
-from robot.safety import LIDAR_X_M
+from tests.rover_geometry import LIDAR_X_M
 from sim.maps import build_world
 from sim.mock_robot import MockRobot
 from tests import footprint_sweep as fs

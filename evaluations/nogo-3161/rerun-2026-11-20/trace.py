@@ -29,7 +29,7 @@ for h, s in LOST:
     row = {"house": h, "seed": s, "z": z["outcome"], "n": n["outcome"], "first_diverge": k,
            "goal_none": nz, "goal_zones": gz[k] if k is not None else None,
            "none_goal_in_grown_zone": bool(nz and nogo.zone_at(
-               [nogo.clean_zone(q) for q in zones], nz[0], nz[1], nogo.HALF_WIDTH_M)),
+               [nogo.clean_zone(q) for q in zones], nz[0], nz[1], 0.12)),  # nogo.HALF_WIDTH_M until 3.278
            "none_goal_dist_to_zone": round(nogo.nearest_distance(
                [nogo.clean_zone(q) for q in zones], *nz), 2) if nz else None,
            "zones": [[q["x0"], q["y0"], q["x1"], q["y1"]] for q in zones]}

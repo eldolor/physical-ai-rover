@@ -86,22 +86,17 @@ from robot.attitude import AttitudeEstimator
 from robot.serial_port import open_serial  # moved 3.266; tests import it from here too
 from robot.body import BodyDescription, load_body, nominal as _nominal_body
 
-# Y7 (3.277): the Rover's numbers below are reads of its description
-# (bodies/rover/body.yaml); the names stay as aliases until Y8 (D-8).
-_BODY = _nominal_body()
-
-# The Waveshare UGV Rover (PLAN-ros-alignment.md 3.21): the ROS Driver
-# firmware's mainType 2 values, which the sim and the URDF carry too
-# (tests/test_urdf.py and tests/test_wall_linters.py pin them together; the
-# pulse count, which nothing on the ROS side holds, is pinned by
-# tests/test_ros_driver_board.py). 660 = 11 lines x 2 (half quad) x 30:1.
-WHEEL_RADIUS_M = _BODY.drive.diff.wheel_radius_m
+# Y8 (3.278): the chassis numbers -- wheel radius, track, counts per rev,
+# the verb step, the gimbal's limits -- are the body description's
+# (bodies/rover/body.yaml: the Waveshare UGV Rover, PLAN-ros-alignment.md
+# 3.21, the ROS Driver firmware's mainType 2 values, which the URDF carries
+# too; 660 = 11 lines x 2 (half quad) x 30:1), read per instance from the
+# description robot/factory.py hands `HardwareRobot(body=)` (else the
+# nominal Rover's). Y7's module aliases are gone.
 # The firmware's own window for a T:1 wheel speed (setGoalSpeed(): an input
 # outside +/-2.0 m/s is DROPPED and the previous setpoint keeps running).
 # The host scales into it rather than letting a command vanish (handoff 4j).
 BOARD_MAX_WHEEL_M_S = 2.0
-TRACK_WIDTH_M = _BODY.drive.diff.track_m
-COUNTS_PER_REV = _BODY.drive.diff.counts_per_rev
 BATTERY_PLAUSIBLE_V = (6.0, 30.0)   # a pack's reading, 3S and up (3.76 K1)
 # Odometers back at zero while the estimate is this far from them: a board
 # that rebooted and started counting again (`_absorb_reboot()`).
@@ -128,8 +123,8 @@ HEARTBEAT_MS = 200
 # first. It watches the board-to-host direction; the board's heartbeat
 # watches host-to-board, so the two are not ordered (3.216).
 FEEDBACK_STALE_S = 0.25
-# A verb's speed: 2 moves per second at speed 100, as MockRobot's verbs.
-MOVE_M = 0.30
+# A verb's speed: 2 moves per second at speed 100, as MockRobot's verbs; one
+# move is the body's `verbs.step_m` (`self.move_m`, Y8).
 MOVES_PER_SECOND_AT_FULL_SPEED = 2.0
 
 # 3.220: the pan-tilt. A look's pan, as the simulator's (grid_world's
@@ -138,14 +133,14 @@ MOVES_PER_SECOND_AT_FULL_SPEED = 2.0
 # At +/-90 nothing touches and the cable stays slack, by eye on the board
 # (3.220 criterion 6, 2026-11-26).
 LOOK_PAN_DEG = 90.0
-PAN_LIMIT_DEG = _BODY.gimbal.pan_max_deg      # Y7: the description's gimbal
-PAN_MIN_DEG = _BODY.gimbal.pan_min_deg        # (the clamp takes both ends, review)
+# The pan's limits are the description's gimbal (`self.pan_limits_deg`; the
+# clamp takes both ends, review).
 # Level: what the set-up and look-center send (3.220.C: left and right keep
 # the tilt). Every tilt is clamped here: -30 is the firmware's own floor
 # (gimbalCtrlSimple()); +30 clears the chassis by eye on the board (3.220
 # criterion 6, 2026-11-26).
 LOOK_TILT_DEG = 0.0
-TILT_LIMITS_DEG = (_BODY.gimbal.tilt_min_deg, _BODY.gimbal.tilt_max_deg)
+# The tilt's limits: the description's gimbal (`self.tilt_limits_deg`).
 # The firmware's +Y is up: watched on the board, Y=+15 tilted the camera up
 # (3.220 criterion 6, 2026-11-26). Commands only: reads wait on 3.223.
 TILT_SIGN = 1
@@ -225,6 +220,16 @@ class HardwareRobot(RobotInterface):
             raise ValueError(f"track_scrub {track_scrub!r} disagrees with the body description's "
                              f"{body.calibration.track_scrub!r}")
         self._body = body
+        # Y8 (3.278): the chassis numbers this instance runs with, from its
+        # description (geometry is nominal: D-5 calibrates no geometry).
+        chassis = body if body is not None else _nominal_body()
+        diff = chassis.drive.diff
+        self.wheel_radius_m = diff.wheel_radius_m
+        self.counts_per_rev = diff.counts_per_rev
+        self.move_m = chassis.verbs.step_m
+        g = chassis.gimbal
+        self.pan_limits_deg = (g.pan_min_deg, g.pan_max_deg)
+        self.tilt_limits_deg = (g.tilt_min_deg, g.tilt_max_deg)
         # 3.239 (3.231's decided open-loop tilt): with the gimbal OFF, the
         # camera is pointed once -- pan 0, this tilt -- at set-up and after a
         # board reboot, and never read (module type 2's reads stall the
@@ -234,8 +239,10 @@ class HardwareRobot(RobotInterface):
                 raise ValueError("camera_tilt_deg is the open-loop tilt for a gimbal that is off; "
                                  "with the gimbal on the looks point the camera (3.220)")
             t = float(camera_tilt_deg)
-            if not math.isfinite(t) or not TILT_LIMITS_DEG[0] <= t <= TILT_LIMITS_DEG[1]:
-                raise ValueError(f"camera_tilt_deg must be within {TILT_LIMITS_DEG}, got {camera_tilt_deg!r}")
+            lo, hi = self.tilt_limits_deg
+            if not math.isfinite(t) or not lo <= t <= hi:
+                raise ValueError(f"camera_tilt_deg must be within {self.tilt_limits_deg}, "
+                                 f"got {camera_tilt_deg!r}")
             camera_tilt_deg = float(round(t))
         self.camera_tilt_deg = camera_tilt_deg
         self._tilt_sent = False
@@ -266,7 +273,7 @@ class HardwareRobot(RobotInterface):
         # safety layer and the verb loop convert with the same number.
         # [PLACEHOLDER] 1.0 until measured on the Rover.
         self.track_scrub = float(track_scrub)
-        self._track_m = TRACK_WIDTH_M * self.track_scrub
+        self._track_m = diff.track_m * self.track_scrub
         # 3.217: commands over the board's web route; None is the serial line.
         self._http = HttpCommandSender(command_url) if command_url else None
         # 3.220: the pan-tilt, driven from here (off: the looks are `sensors'`).
@@ -663,7 +670,7 @@ class HardwareRobot(RobotInterface):
             # setpoint. The route refuses one too; this is the car's own.
             left_rad_s = right_rad_s = 0.0
         # Both wheels by the same factor, so the ratio -- the turn -- holds.
-        fastest = max(abs(left_rad_s), abs(right_rad_s)) * WHEEL_RADIUS_M
+        fastest = max(abs(left_rad_s), abs(right_rad_s)) * self.wheel_radius_m
         if fastest > BOARD_MAX_WHEEL_M_S:
             k = BOARD_MAX_WHEEL_M_S / fastest
             left_rad_s, right_rad_s = left_rad_s * k, right_rad_s * k
@@ -676,8 +683,8 @@ class HardwareRobot(RobotInterface):
                 self._send({"T": 1, "L": 0.0, "R": 0.0})
                 raise WheelFeedbackLost(self._no_feedback())
             # T=1 in closed-loop mode: wheel surface speeds, m/s.
-            sent = self._send({"T": 1, "L": round(left_rad_s * WHEEL_RADIUS_M, 5),
-                               "R": round(right_rad_s * WHEEL_RADIUS_M, 5)})
+            sent = self._send({"T": 1, "L": round(left_rad_s * self.wheel_radius_m, 5),
+                               "R": round(right_rad_s * self.wheel_radius_m, 5)})
             if moving and not sent:
                 with self._lock:
                     self._cmd = (0.0, 0.0)
@@ -704,7 +711,7 @@ class HardwareRobot(RobotInterface):
                 self.set_wheel_velocity(left, right)
 
     def get_wheel_state(self) -> dict:
-        per_rad = COUNTS_PER_REV / (2 * math.pi)
+        per_rad = self.counts_per_rev / (2 * math.pi)
         with self._lock:
             if not self._fresh():
                 # This body HAS wheels; it cannot measure them right now --
@@ -712,15 +719,15 @@ class HardwareRobot(RobotInterface):
                 # apart from "no wheels" so the ROS plugin activates and waits
                 # rather than refusing for good (handoff 2a).
                 return {**unusable_wheels(), "awaiting_feedback": True}
-            pos = [m / WHEEL_RADIUS_M for m in self._travel_now_m()]
+            pos = [m / self.wheel_radius_m for m in self._travel_now_m()]
             cmd = self._cmd
         return {"usable": True,
                 "left": {"position_rad": pos[0], "velocity_rad_s": cmd[0],
                          "counts": int(round(pos[0] * per_rad))},
                 "right": {"position_rad": pos[1], "velocity_rad_s": cmd[1],
                           "counts": int(round(pos[1] * per_rad))},
-                "wheel_radius_m": WHEEL_RADIUS_M, "track_width_m": self._track_m,
-                "counts_per_rev": COUNTS_PER_REV}
+                "wheel_radius_m": self.wheel_radius_m, "track_width_m": self._track_m,
+                "counts_per_rev": self.counts_per_rev}
 
     def get_battery(self) -> dict:
         """3.70 E4: the board's last `v`, while its frames are fresh. A stale
@@ -744,12 +751,12 @@ class HardwareRobot(RobotInterface):
         with self._lock:
             if not self._fresh():
                 return unusable_odometry()
-            left, right = (m / WHEEL_RADIUS_M for m in self._travel_now_m())
+            left, right = (m / self.wheel_radius_m for m in self._travel_now_m())
             # Encoders know how far the body has TURNED, not which way is
             # north: clockwise-positive from wherever it started, the
             # project's convention for every angle (a left turn is right
             # wheel ahead of left, counter-clockwise, so negated).
-            turned_ccw = math.degrees((right - left) * WHEEL_RADIUS_M / self._track_m)
+            turned_ccw = math.degrees((right - left) * self.wheel_radius_m / self._track_m)
             return {"usable": True, "distance_m": round(self._path_m, 4),
                     "heading_deg": round((-turned_ccw) % 360.0, 3)}
 
@@ -794,14 +801,14 @@ class HardwareRobot(RobotInterface):
             if not moves:
                 return None
             sign = 1.0 if action == "FORWARD" else -1.0
-            w = sign * speed / 100.0 * MOVES_PER_SECOND_AT_FULL_SPEED * MOVE_M / WHEEL_RADIUS_M
+            w = sign * speed / 100.0 * MOVES_PER_SECOND_AT_FULL_SPEED * self.move_m / self.wheel_radius_m
             return {"kind": "straight", "left_rad_s": w, "right_rad_s": w,
-                    "target": moves * MOVE_M, "wall_clock": True, "settle": settle,
+                    "target": moves * self.move_m, "wall_clock": True, "settle": settle,
                     "moves": sign * moves}
         if action in ("LEFT", "RIGHT"):
             if not angle:
                 return None
-            w = 1.2 * self._track_m / 2 / WHEEL_RADIUS_M          # 1.2 rad/s body
+            w = 1.2 * self._track_m / 2 / self.wheel_radius_m          # 1.2 rad/s body
             left, right = (w, -w) if action == "RIGHT" else (-w, w)
             return {"kind": "turn", "left_rad_s": left, "right_rad_s": right,
                     "target": float(abs(angle)), "wall_clock": True, "settle": settle}
@@ -814,7 +821,7 @@ class HardwareRobot(RobotInterface):
             sign = 1.0 if plan["moves"] > 0 else -1.0
             return {"action": "drive_forward" if action == "FORWARD" else "reverse",
                     "requested": plan["moves"],
-                    "moved": sign * outcome["done"] / MOVE_M, **short}
+                    "moved": sign * outcome["done"] / self.move_m, **short}
         turned = outcome["done"] if action == "RIGHT" else -outcome["done"]
         return {"action": "turn_right" if action == "RIGHT" else "turn_left",
                 "turned_deg": turned, **short}
@@ -823,14 +830,14 @@ class HardwareRobot(RobotInterface):
         speed = max(0, min(100, speed))
         moves = (speed / 100.0) * MOVES_PER_SECOND_AT_FULL_SPEED * duration
         moves = max(1, round(moves)) if speed > 0 and duration > 0 else 0
-        v = max(1, speed) / 100.0 * MOVES_PER_SECOND_AT_FULL_SPEED * MOVE_M
-        w = sign * v / WHEEL_RADIUS_M
+        v = max(1, speed) / 100.0 * MOVES_PER_SECOND_AT_FULL_SPEED * self.move_m
+        w = sign * v / self.wheel_radius_m
         if moves:
-            self._run(w, w, moves * MOVE_M / v)
+            self._run(w, w, moves * self.move_m / v)
         return {"requested": sign * moves}
 
     def _pivot(self, degrees_right: float) -> dict:
-        w = 1.2 * self._track_m / 2 / WHEEL_RADIUS_M          # 1.2 rad/s body
+        w = 1.2 * self._track_m / 2 / self.wheel_radius_m          # 1.2 rad/s body
         seconds = math.radians(abs(degrees_right)) / 1.2
         s = 1.0 if degrees_right > 0 else -1.0
         if seconds:                 # 3.76 B6: a zero turn sends no pulse
@@ -926,7 +933,7 @@ class HardwareRobot(RobotInterface):
                         base = (self._pan_goal if stands
                                 else self._pan_meas if self._pan_meas is not None else 0.0)
                         pan_deg = base + float(pan_deg)
-                    pan = float(round(max(PAN_MIN_DEG, min(PAN_LIMIT_DEG, float(pan_deg)))))
+                    pan = float(round(max(self.pan_limits_deg[0], min(self.pan_limits_deg[1], float(pan_deg)))))
                     self._pan_goal = pan
                     self._pan_goal_at = time.monotonic()
                     self._pan_reached = False
@@ -937,8 +944,8 @@ class HardwareRobot(RobotInterface):
                     tilt_deg = self._tilt_goal + float(tilt_step)
                 elif tilt_deg is None:
                     tilt_deg = self._tilt_goal
-                tilt = float(round(max(TILT_LIMITS_DEG[0],
-                                       min(TILT_LIMITS_DEG[1], float(tilt_deg)))))
+                tilt = float(round(max(self.tilt_limits_deg[0],
+                                       min(self.tilt_limits_deg[1], float(tilt_deg)))))
                 self._tilt_goal = tilt
                 self.gimbal_commands += 1
             return self._send({"T": 133, "X": int(PAN_SIGN * pan), "Y": int(TILT_SIGN * tilt),

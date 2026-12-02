@@ -185,7 +185,7 @@ def test_5_a_correction_into_furniture_is_clamped_not_driven():
     # flank onto it; the counter-clockwise turn swings it away. The scan is
     # clockwise-positive, 0 ahead, measured from the lidar 4 cm ahead of
     # base_link (3.27).
-    from robot.safety import LIDAR_X_M
+    from tests.rover_geometry import LIDAR_X_M
     x, y = 10.0, -12.55
     lx = x - LIDAR_X_M * 100
     bearing = math.degrees(math.atan2(-y, lx))
