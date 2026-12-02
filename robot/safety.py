@@ -748,6 +748,7 @@ class SafetyController:
         # controller reaches the robot server's box through `RemoteRobot`
         # (review: it refused every forward move the server allowed).
         from_body = self_box_cm is None
+        self._box_from_body = from_body
         if from_body:
             self_box_cm = _body_self_box(robot)
         self.self_box_cm = _parse_self_box(self_box_cm)      # a bad shape raises here
@@ -763,15 +764,7 @@ class SafetyController:
             except Exception:  # noqa: BLE001 -- unread now: checked on first use
                 body = None
         if body is not None:
-            try:
-                self._set_body(body)
-            except ValueError:
-                if not from_body:
-                    raise                        # a named box outside the outline: refused
-                # A box the body reported that does not fit its outline is
-                # no box: the whole scan is seen, which refuses more (3.218).
-                self.self_box_cm = None
-                self._set_body(body)
+            self._set_body(body)
         # 3.224: with the rear hidden, the body's own recent track is the
         # only ground known clear astern (robot/retrace.py). Kept only with
         # a self box: without one nothing about reverse changes.
@@ -812,7 +805,17 @@ class SafetyController:
         geometry = Geometry(body)                 # raises before anything is kept
         box = getattr(self, "self_box_cm", None)
         if box is not None:
-            _self_box_inside(box, geometry)       # ValueError: refused, never kept
+            try:
+                _self_box_inside(box, geometry)
+            except ValueError as e:
+                if not getattr(self, "_box_from_body", False):
+                    raise                         # a named box outside the outline: refused
+                # A box the body reported that does not fit its outline is no
+                # box -- the whole scan is seen, which refuses more (3.218) --
+                # at build or on a deferred first use alike (review), said so.
+                logger.warning("lidar self box %s reported by the body does not fit its "
+                               "outline (%s): this controller runs without one", box, e)
+                self.self_box_cm, self._retrace = None, None
         self._bg = (body, geometry)               # one write: no half-set pair (review)
 
     @property
