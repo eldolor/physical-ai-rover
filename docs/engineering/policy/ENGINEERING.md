@@ -562,7 +562,7 @@ printed by `describe_when_tree()`).
 
 `tests/tiered_reference.py` freezes the code it replaced, and
 `tests/test_tier_tree.py` checks the two give the same trigger and state
-on 10,000 random sequences of 1-8 frames, with the dispatch path's changes
+on 10,000 random sequences of 1, 3 or 8 frames, with the dispatch path's changes
 between frames.
 
 **Who answers** (`__call__`, since 3.94.C a tree: `_build_who_tree`,
@@ -603,7 +603,7 @@ equals `control/brain_config.py`'s `TIER_TREE_DEFAULTS` (a test checks).
 | `turn_deg` | optional int, the size of a LEFT/RIGHT; absent means the executor's default 90 |
 | `_navigate` | `target_visible`, `target_direction` (`left`/`center`/`right`/`not_visible`/`unknown`), `target_reached`, `obstacle_ahead` (None = not asked), `room_guess`, `distance_estimate`, `reasoning` |
 | `_perception` | `Perception.as_dict()` (perception domain) |
-| `_tier` | `cloud_called`, `trigger`, `cloud_landed`, `models`, `corroboration`, `in_flight`, `in_flight_tier`, `local_called`, `local_landed`, `holding`, `rejected`, `probation`, `candidate_refused`, `vocabulary`, `pacing`, `stats` (`frames`, `cloud_calls`, `frames_per_call`, `triggers`, `perception`, `claims`, `corroborated`, `verdicts`, `cloud_ms`, `perception_ms`) |
+| `_tier` | `cloud_called`, `trigger`, `cloud_landed`, `models`, `corroboration`, `in_flight`, `in_flight_tier`, `local_called`, `local_landed`, `holding`, `rejected`, `probation`, `candidate_refused`, `vocabulary`, `pacing`, `stats` (`frames`, `cloud_calls`, `frames_per_call`, `triggers`, `perception`, `claims`, `corroborated`, `verdicts`, `cloud_ms`, `perception_ms`, and the rest of `TierStats.as_dict()`: `local_*`, `escalations`, `frame_escalations`, `rejections`, `releases`, `cannot_tell`, `masked_frames`, `cloud_errors`, `frames_skipped`, `vote`, ...; the sync call frame's `_tier` has no `in_flight*`, `local_*` or `rejected`/`probation` keys) |
 | `_arrival` | `state` (`arrived`/`approaching`/`not_judged`/`refused`/`checking`), `streak`, `reason`, `bearing_deg`, `range_m`, `radius_m`, `source` (`perception`/`local`, on a judged frame), and on an arrival `identity` (`confirmed`, `cloud_called`, `reason`, `cloud_reasoning`; with the tiers, also `tier`, `local_called`, `local_status`, `local_score`, `undecided`, `verdict_s`). `observe()` checks detection before the scan, so a frame without a detection reads `approaching` ("target not detected") even with no scan; `not_judged` needs a detection plus a panned camera or an unusable scan, or a policy with no `_perception` at all |
 
 **Frame keys the policy reads:** `image_base64`, `media_type`, `room`,
@@ -614,7 +614,7 @@ runner: `usable`, `distance_m`, `heading_deg`).
 **Signatures:**
 `vision_fn_for(target_object, vision_url=None, secret=None, timeout_s=60.0, client=None, model_id=None, prompt_variant=None)`;
 `TieredVision(pipeline, cloud_vision_fn, *, consecutive_frames=2, sighting_span_s=0.25, frame_vote=None, cold_search_after=6, cold_search_after_cm=None, stale_after=8, max_calls=None, corroboration_bar=0.5, oov_cold_search_after=None, local_cold_search_after=None, async_cloud=False, hold_goal=True, steer_on_sight=True, spin_guard_after=8, hold_bearing=False, hold_bearing_max_m=1.0, confirm_vision_fn=None, sim_identity_fn=None, local_identity_fn=None, local_no_below=0.1, local_max_unable=2, local_sighting_fn=None, local_band_low=0.5, local_direction_fn=None, steer_on_candidate=False, cloud_errors_fatal=True, tree=None, remember_no=True, reject_hold_s=20.0, reject_move_m=0.5, reject_turn_deg=30.0, no_box_range=(0.15, 0.95), local_health_fn=None, local_probe_s=5.0)`
-with `close()`, `reset_epoch()`, `set_searched_rooms()`, `confirm_arrival(frame) -> {confirmed, cloud_called, reason, cloud_reasoning, stats}`;
+with `close()`, `reset_epoch()`, `set_searched_rooms()`, `confirm_arrival(frame, local_ok=True) -> {confirmed, cloud_called, reason, cloud_reasoning, stats}` (3.80.C/O: `local_ok=False` skips the local VLM; `MissionRunner` calls its halves `confirm_local(frame, call_id=None)` and `confirm_cloud(frame, guarded=False)` itself, each with its own deadline; an undecided answer carries `undecided`);
 `ArrivalCheck(radius_m=0.40, centre_deg=3.0, frames=2, clock=None, local_fresh_s=3.0, span_s=0.25)`;
 `MissionAgent(robot, memory, side_clearance_cm=30.0, world=None, arrival_confirm_fn=None, **kwargs)` (the keywords go to `ConstrainedAgent(robot, min_distance_cm=20.0, vision_fn=None, max_consecutive_stops=3)`).
 
