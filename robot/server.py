@@ -657,6 +657,7 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
     safety = SafetyController(robot, min_distance_cm=min_distance,
                               sensor_to_bumper_cm=sensor_to_bumper, self_box_cm=self_box_cm,
                               body=body)        # Y8: its geometry; the box checked at start
+    safety.track_name = "server"
     # R4: under `drive: ros` every verb is velocities through the ROS
     # container (robot/ros_drive.py), which is then the one wheel writer.
     by_velocity = bool(getattr(robot, "drives_by_velocity", False))
@@ -681,6 +682,7 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
                                footprint=safety.body.footprint)
     safety.stairs = stairs_guard
     if fallback_safety is not None:
+        fallback_safety.track_name = "fallback"
         fallback_safety.stairs = stairs_guard
     # 3.247: the chassis' attitude from the board's IMU -- a dip over an edge
     # stops every motion, the wheel loop below backs the robot away, and it

@@ -296,6 +296,54 @@ def test_an_idle_gap_keeps_the_track():
     assert track.room_cm(t + 30.0) == pytest.approx(40.0, abs=1.0)
 
 
+# ---- 3.286: what a drop logs; no bridge over a gap ------------------------
+
+def test_a_gap_with_a_little_motion_across_it_still_starts_afresh():
+    """Net travel and heading do not bound a path (a code-review scenario:
+    out, pivot, back, pivot back), so no gap over GAP_S is bridged."""
+    track = RetraceTrack()
+    t, s = _straight(track, 40)
+    track.update(t + 1.0, s + 0.010, 0.0)            # 1 cm over a 1 s silence
+    assert track.room_cm(t + 1.0) == 0.0
+    assert track.last_gap_s == pytest.approx(1.0)
+
+
+def test_only_an_unwatched_drop_carries_a_gap():
+    track = RetraceTrack()
+    t, s = _straight(track, 40)
+    track.update(t + 1.0, s + 0.10, 0.0)
+    assert track.last_gap_s == pytest.approx(1.0)
+    t, s = _straight(track, 10, t0=t + 2.0)
+    track.update(t + 0.05, None, 0.0)                # unusable wheels
+    assert track.last_gap_s is None
+
+
+@pytest.mark.parametrize("deferring,level,tag", [(False, "INFO", "[server, gap 1.3"),
+                                                  (True, "DEBUG", "[local, gap 1.3")])
+def test_an_unwatched_drop_names_its_gap_and_controller(caplog, monkeypatch, deferring, level,
+                                                        tag):
+    import logging
+    now = [100.0]
+    monkeypatch.setattr("robot.safety.time.monotonic", lambda: now[0])
+    body = _TrackBody()
+    ctl = SafetyController(body, min_distance_cm=20.0, self_box_cm=ROVER_BOX)
+    ctl.defer_astern_occluded = deferring
+    if not deferring:
+        ctl.track_name = "server"
+    with caplog.at_level(logging.DEBUG, logger="safety"):
+        for _ in range(5):
+            body.s += 0.01
+            now[0] += 0.05
+            ctl._retrace_sample()
+        now[0] += 1.3
+        body.s += 0.30
+        ctl._retrace_sample()
+    drops = [r for r in caplog.records if "retrace track dropped" in r.getMessage()]
+    assert drops, caplog.text
+    assert tag in drops[-1].getMessage()
+    assert drops[-1].levelname == level
+
+
 class _TrackBody:
     """A body with a scan, wheels and odometry the test moves by hand."""
 

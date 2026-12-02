@@ -49,6 +49,12 @@ MAX_SAMPLES = 2000
 # fallback controller's track across a ROS spell, the brain's sparse asks,
 # an idle reboot): its shape is unknown, so the track starts afresh there.
 GAP_S = 0.5
+# 3.286: there is deliberately no bridge for a gap over GAP_S. Net wheel
+# travel and net heading do not bound the path between two late samples (a
+# metre forward, a pivot, a metre back and a pivot back nets to nothing), so
+# a track kept across a gap could place the body on floor it is not on; the
+# gap's measured cause (the brain's own advisory track, not the robot
+# server's) needed none. Code review, 2026-12-02.
 
 # 3.248: the covered floor. Since 3.311 the outline is the body's own
 # (`RetraceTrack(body)`: its description's footprint, `robot/body.py`), the
@@ -138,6 +144,9 @@ class RetraceTrack:
         # (`DROP_REASONS`), for the refusal's diagnosis; `drops` counts them.
         self.last_drop: Optional[tuple] = None
         self.drops = 0
+        # 3.286: the silence (s) before the sample that was dropped for being
+        # unwatched, for the log line; None for any other drop.
+        self.last_gap_s: Optional[float] = None
         if body is not None:
             self.set_body(body)
 
@@ -171,6 +180,7 @@ class RetraceTrack:
 
     def reset(self, reason: str = "reset", t: Optional[float] = None) -> None:
         with self._lock:
+            self.last_gap_s = None
             self._drop(reason, t)
 
     def _drop(self, reason: str, t: Optional[float]) -> None:
@@ -200,6 +210,7 @@ class RetraceTrack:
             return
         with self._lock:
             last_t, self._t = self._t, t
+            gap_s = None
             fresh = self._s is None or not self._poses or abs(travel_m - self._s) > JUMP_M
             why = ("a jump in the wheel travel"
                    if self._s is not None and abs(travel_m - self._s) > JUMP_M else None)
@@ -210,9 +221,13 @@ class RetraceTrack:
                 moved = abs(ds) >= MIN_STEP_M or abs(turn) >= 1.0
                 if not moved:
                     return
-                fresh = last_t is None or t - last_t > GAP_S
-                why = f"unwatched motion (no sample for over {GAP_S:g} s)" if fresh else None
+                gap = None if last_t is None else t - last_t
+                fresh = gap is None or gap > GAP_S
+                if fresh:
+                    why = f"unwatched motion (no sample for over {GAP_S:g} s)"
+                    gap_s = gap
             if fresh:
+                self.last_gap_s = gap_s
                 self._drop(why, t)
                 self._t = t
                 self._poses.append((t, 0.0, 0.0, heading_deg))

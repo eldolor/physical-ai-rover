@@ -786,6 +786,12 @@ class SafetyController:
                     logger.warning("retrace: no covered floor for this body (%s)", e)
             self._retrace = track
         self._sample_lock = threading.Lock()
+        # 3.286: whose track this is, for the drop log ("server": the robot
+        # server's, the one every REVERSE is finally vetted against;
+        # "fallback": its non-ROS twin; "local": any other controller, the
+        # brain's included, whose track a body that vets again behind it
+        # makes advisory).
+        self.track_name = "local"
         # 3.228.B (3.229 follow-up (d)): a body that vets every move again
         # behind this controller (the robot server over HTTP, `RemoteRobot`)
         # is handed an `astern_occluded` REVERSE instead of having it refused
@@ -1400,7 +1406,13 @@ class SafetyController:
         self._retrace.update(time.monotonic(), travel, heading)
         if self._retrace.drops != drops:
             # 3.253: a silent drop empties the floor a REVERSE may use; say so.
-            logger.info("retrace track dropped: %s", self._retrace.last_drop[1])
+            # 3.286: and whose track, and after how long a silence. A
+            # controller whose body vets again behind it (the brain's, over
+            # HTTP, sampled only per vet) is advisory: its drops are DEBUG.
+            gap = self._retrace.last_gap_s
+            log = logger.debug if self.defer_astern_occluded else logger.info
+            log("retrace track dropped: %s [%s%s]", self._retrace.last_drop[1],
+                self.track_name, f", gap {gap:.2f} s" if gap is not None else "")
 
     def _retrace_room(self) -> float:
         """3.224: how far back the body may go on its own track, cm -- since
