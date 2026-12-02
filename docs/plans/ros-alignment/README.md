@@ -296,4 +296,5 @@ numbered 3.18 here. New sections: `python tools/plan_section.py new`
 | [3.301](3.301-arch-followup.md) | ARCHITECTURE follow-up from 3.298/3.299 |
 | [3.302](3.302-timing-retries.md) | Timing-pass retries: triage today's retried tests |
 | [3.308](3.308-vlm-frame-size.md) | The local VLM on the Rover's frames: latency at 480 image tokens, frame size, pace and crops |
+| [3.307](3.307-planner-c8.md) | brain/planner.py: the deliberation tier (C8) |
 <!-- /sections -->
