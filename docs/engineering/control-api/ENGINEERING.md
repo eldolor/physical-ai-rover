@@ -299,7 +299,7 @@ curl -s -X POST localhost:8000/action -H 'x-driver: twin-dpad' \
 ```
 
 Expected: the log's first line is
-`vision-picar robot server starting -- git=<rev> ...`; `/health` shows
+`vision-picar robot server starting -- version=<VERSION> git=<rev> ...`; `/health` shows
 `"mode": "sim"`, `"sim_map": "starter_house"`, `"drive": {"mode": "direct", ...}`;
 the FORWARD answers `{"executed": true, ...}` or, against a wall,
 `{"executed": false, "reason": "safety_distance", ...}`.

@@ -50,7 +50,7 @@ def the_tag() -> str:
 def test_the_version_file_is_one_calver_tag():
     text = (REPO_ROOT / "VERSION").read_text(encoding="utf-8")
     assert text.count("\n") <= 1, "VERSION is one line"
-    assert re.fullmatch(r"\d{4}\.\d{1,2}\.\d+", text.strip()), text
+    assert re.fullmatch(r"\d{4}\.(?:[1-9]|1[0-2])\.\d+", text.strip()), text
 
 
 def test_identity_and_the_release_script_agree_on_the_tag_format():
@@ -60,7 +60,7 @@ def test_identity_and_the_release_script_agree_on_the_tag_format():
 
 
 @pytest.mark.parametrize("content", [None, "", "v1.0\n", "2026.12\n", "2026.12.0 beta\n",
-                                     b"\xff\xfe"])
+                                     "2026.13.0\n", "2026.0.1\n", b"\xff\xfe"])
 def test_a_missing_or_malformed_version_reads_unknown_and_never_raises(tmp_path, content):
     path = tmp_path / "VERSION"
     if isinstance(content, bytes):
@@ -132,8 +132,8 @@ def test_the_version_is_printed_and_never_changes_the_exit_code(robot_v, brain_v
     assert health.main([]) == 0
     out = capsys.readouterr().out
     assert out.startswith("OK")
-    assert f"version={robot_v or 'unknown'}" in out
-    assert f"version={brain_v or 'unknown'}" in out
+    assert f"version={robot_v or '(not reported)'}" in out
+    assert f"version={brain_v or '(not reported)'}" in out
 
 
 # ---------- criteria 4-6: sync.sh, against a fake aws ----------
@@ -278,7 +278,8 @@ def test_two_deploys_write_disjoint_prefixes_so_old_pages_keep_their_files(site)
     assert f'<base href="/v/{the_tag()}-{site.head()[:12]}/">' in (bucket / "index.html").read_text()
 
 
-@pytest.mark.parametrize("damage", ["modified", "untracked", "version"])
+@pytest.mark.parametrize("damage", ["modified", "untracked", "version",
+                                    "version uncommitted", "manifest uncommitted"])
 def test_sync_refuses_and_puts_nothing_when_the_release_cannot_be_named(site, damage):
     if damage == "modified":
         (site.root / "web-twin/app.js").write_text("// not committed\n")
@@ -289,12 +290,26 @@ def test_sync_refuses_and_puts_nothing_when_the_release_cannot_be_named(site, da
                                     "publish": "versioned"})
         (site.root / "service/static/assets.json").write_text(json.dumps(assets))
         (site.root / "web-twin/js/new.js").write_text("export {};\n")
-    else:
+    elif damage == "version":
         (site.root / "VERSION").write_text("next\n")
+    elif damage == "version uncommitted":
+        (site.root / "VERSION").write_text("2026.12.1\n")
+    else:
+        manifest = site.root / "service/static/assets.json"
+        manifest.write_text(manifest.read_text().replace('"text/css; charset=utf-8"',
+                                                         '"text/css"', 1))
     proc, calls, _ = site.sync()
     assert proc.returncode != 0
     assert puts(calls) == [] and calls == [], calls
     assert "release.py" in proc.stdout + proc.stderr
+
+
+def test_no_git_is_a_refusal_not_a_traceback(monkeypatch):
+    def missing(*a, **k):
+        raise FileNotFoundError("git")
+    monkeypatch.setattr(release.subprocess, "run", missing)
+    with pytest.raises(release.ReleaseError):
+        release.head_sha()
 
 
 def test_the_root_index_refuses_a_page_that_already_has_a_base():

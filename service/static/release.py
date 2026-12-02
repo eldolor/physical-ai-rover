@@ -11,8 +11,8 @@ What `sync.sh` uploads, in what order, under which keys -- Y20 part B
 prints one tab-separated row per object (`src key content-type cache`) in
 upload order, after writing the generated root `index.html` into DIR. It
 exits non-zero, printing nothing on stdout, when the release cannot be
-named honestly: a malformed `VERSION`, no git, or a twin file that is
-modified or untracked against HEAD.
+named honestly: a malformed `VERSION`, no git, or a twin file, `VERSION`
+or `assets.json` that is modified or untracked against HEAD.
 
 ## The versioned prefix
 
@@ -54,7 +54,7 @@ VERSION_FILE = ROOT / "VERSION"
 
 # Kept equal to robot/identity.py's VERSION_PATTERN (a test pins it): this
 # script runs without the repo on sys.path, so it does not import it.
-VERSION_PATTERN = re.compile(r"^\d{4}\.\d{1,2}\.\d+$")
+VERSION_PATTERN = re.compile(r"^\d{4}\.(?:[1-9]|1[0-2])\.\d+$")
 
 PUBLISH = ("versioned", "root", "both")
 VERSIONED_CACHE = "immutable"
@@ -78,8 +78,11 @@ def read_version(path: Path = VERSION_FILE) -> str:
 
 
 def _git(root: Path, *args: str) -> str:
-    out = subprocess.run(["git", "-C", str(root), *args],
-                         capture_output=True, text=True, timeout=30)
+    try:
+        out = subprocess.run(["git", "-C", str(root), *args],
+                             capture_output=True, text=True, timeout=30)
+    except (OSError, subprocess.TimeoutExpired) as e:
+        raise ReleaseError(f"git {' '.join(args)} failed: {e}") from e
     if out.returncode != 0:
         raise ReleaseError(f"git {' '.join(args)} failed: {out.stderr.strip()}")
     return out.stdout
@@ -139,7 +142,11 @@ def plan(out_dir: Path, root: Path = ROOT, manifest: Path = MANIFEST,
     if any(a["key"] == ROOT_INDEX_KEY and a["publish"] != "versioned" for a in assets):
         raise ReleaseError("the root index.html is generated; publish it 'versioned'")
     version = read_version(version_file)
-    check_committed([a["src"] for a in versioned], root)
+    # VERSION names the prefix and assets.json its keys and content types:
+    # both are part of what the prefix promises never changes.
+    check_committed([a["src"] for a in versioned]
+                    + [str(p.relative_to(root)) for p in (version_file, manifest)
+                       if p.is_relative_to(root)], root)
     pfx = prefix(version, head_sha(root))
 
     rows = [(a["src"], f"{pfx}/{a['key']}", a["type"], VERSIONED_CACHE) for a in versioned]

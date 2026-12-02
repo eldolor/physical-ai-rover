@@ -69,7 +69,7 @@ def git_revision() -> str:
 # person shipped. Description only (control/health.py): a release is never
 # unhealthy by its own number.
 VERSION_FILE = Path(__file__).resolve().parent.parent / "VERSION"
-VERSION_PATTERN = re.compile(r"^\d{4}\.\d{1,2}\.\d+$")
+VERSION_PATTERN = re.compile(r"^\d{4}\.(?:[1-9]|1[0-2])\.\d+$")
 UNKNOWN_VERSION = "unknown"
 
 

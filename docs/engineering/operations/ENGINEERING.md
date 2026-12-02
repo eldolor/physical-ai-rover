@@ -37,7 +37,7 @@ directory's README agree).
 |---|---|
 | `service/lambda/build.sh` | Builds two zips with `pip --platform manylinux2014_aarch64 --only-binary=:all:` for cp3.12. The vision zip is flat: `service/vision_analyze/` app files plus `service/lambda/vision_handler.py` and `config/models.json` (Y17: `vision_core.py` refuses to import without it). The walks zip carries all of `control/*.py`, the Lab console's page and files (`control/lab.html`, `lab.css`, `lab.js`, `admin.js`, `metrics.js`, and `web-shared/ui.css`), `config/robot.yaml`, `config/models.json` (the prices and the judge's model, read by `control/admin_prices.py`; Y17) and `service/lambda/walks_handler.py`. Uploads to `s3://<bucket>/lambda/<name>-<UTC stamp>.zip` and prints the deploy command |
 | `service/static/sync.sh` | Uploads the rows `service/static/release.py` prints, each with `put-object` and an explicit content type and cache policy, then invalidates `/*` and waits for `Completed`. It does not use `aws s3 sync`, which would guess a type for the extensionless `admin` and `metrics` keys |
-| `service/static/release.py` | 3.310 (Y20 part B): the upload rows, in order. The twin (`publish` `versioned` or `both`) under `v/<VERSION>-<sha12>/<key>` with `public, max-age=31536000, immutable`; then the root objects (`root` or `both`: the Lab console, `ui.css`, the PWA manifest and icons) with their own cache policy; then, LAST, the root `index.html`: `web-twin/index.html` with `<base href="/v/<prefix>/">` inserted after `<head>` -- the one put that flips every new page load. Refuses (exit 1, nothing put) on a malformed `VERSION`, no git, a twin file modified or untracked against `HEAD`, a page with its own `<base>` or not one `<head>`. `release.py prefix` prints the prefix |
+| `service/static/release.py` | 3.310 (Y20 part B): the upload rows, in order. The twin (`publish` `versioned` or `both`) under `v/<VERSION>-<sha12>/<key>` with `public, max-age=31536000, immutable`; then the root objects (`root` or `both`: the Lab console, `ui.css`, the PWA manifest and icons) with their own cache policy; then, LAST, the root `index.html`: `web-twin/index.html` with `<base href="/v/<prefix>/">` inserted after `<head>` -- the one put that flips every new page load. Refuses (exit 1, nothing put) on a malformed `VERSION`, no git, a twin file, `VERSION` or `assets.json` modified or untracked against `HEAD`, a page with its own `<base>` or not one `<head>`. `release.py prefix` prints the prefix |
 | `service/static/assets.json` | The site: the twin's files, `manifest.json`, icons, and the Lab console: `control/lab.html` at the keys `admin`, `metrics` and `lab` (3.132 Stage 4), `lab.css`, `lab.js`, `admin.js`, `metrics.js`. Deploy the walks function before the page: without `GET .../estimate` every confirm reads "the cost could not be worked out" (it still asks). Cache `none` = `no-cache, must-revalidate`; `day` = `public, max-age=86400` (a versioned key is always `immutable`, whatever its row says). `publish`: `versioned`, `root` or `both` (3.310; `release.py`) |
 
 **The tunnel** (`service/tunnel/`):
@@ -56,7 +56,7 @@ user's own ngrok config, pointing at :8080.
 | File | What it does |
 |---|---|
 | `control/health.py` | `python -m control.health`. `check_robot()`, `check_brain()`, `check()`, `render()`. Exit 0 on OK, 1 otherwise |
-| `robot/identity.py` | `identity(service, config_path)` -> `{service, version, git_revision, executable, config_path}`; `log_identity()` logs it at WARNING. Revision from `GIT_REVISION`, else `git rev-parse --short HEAD`, else `unknown`. `version` (3.310, Y20 part B): `release_version()`, the repo's `VERSION` file (one line, CalVer `YYYY.MM.N`, `VERSION_PATTERN`), `unknown` when absent, unreadable or malformed; never raises |
+| `robot/identity.py` | `identity(service, config_path)` -> `{service, version, git_revision, executable, config_path}`; `log_identity()` logs it at WARNING. Revision from `GIT_REVISION`, else `git rev-parse --short HEAD`, else `unknown`. `version` (3.310, Y20 part B): `release_version()`, the repo's `VERSION` file (one line, CalVer `YYYY.M.N`, month 1-12, `VERSION_PATTERN`), `unknown` when absent, unreadable or malformed; never raises |
 | `VERSION` | The release tag (3.310), bumped by hand at a release. Read by `robot/identity.py` (into `/health`'s `identity.version` on both servers) and `service/static/release.py` (the twin's prefix). `control/health.py` prints it on the `build` line as description, never a verdict input |
 
 `robot/server.py` and `control/brain_server.py` each call `log_identity()`
@@ -291,8 +291,9 @@ python -m control.health --robot-url http://127.0.0.1:8000 \
 Under `service/tunnel/run.sh` the brain serves under `ROUTE_PREFIX=/brain`,
 so the bare command's default brain URL gets a 404 and reports the brain
 `unreachable`: pass `--brain-url .../brain` as above. Add `--json` for the
-machine-readable form. Expected first line `OK`, then each part with `build git=<rev>
-exe=<python>`. `UNHEALTHY  (brain)` with the robot ok when the brain is
+machine-readable form. Expected first line `OK`, then each part with `build version=<VERSION> git=<rev>
+exe=<python>` (`version=(not reported)` from a server older than 3.310,
+`unknown` from one whose `VERSION` file is missing or malformed). `UNHEALTHY  (brain)` with the robot ok when the brain is
 down. A robot parked against a wall stays `OK`.
 
 **B5 on the Jetson (first half built, 3.71).** Since 2026-10-11

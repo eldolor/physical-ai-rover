@@ -206,7 +206,7 @@ there and holds no second copy.
 
 | You see | Likely cause | Where |
 |---|---|---|
-| A `web-twin/` change is not live | A change is shipped only when `sync.sh` ran and the invalidation reports `Completed`; compare `curl .../app.js` with `git show HEAD:web-twin/app.js` | [CLAUDE.md](../../CLAUDE.md) section 6 ("The deployed twin is static") · [operations FM](../operations/ARCHITECTURE.md#failure-modes-and-resilience-targets) · [twin FM](../twin/ARCHITECTURE.md#failure-modes-and-resilience-targets) |
+| A `web-twin/` change is not live | A change is shipped only when `sync.sh` ran and the invalidation reports `Completed`; the root page's `<base>` names `v/<VERSION>-<sha12>/` and that prefix's `app.js` matches `git show HEAD:web-twin/app.js` (3.310; the root `/app.js` no longer changes) | [CLAUDE.md](../../CLAUDE.md) section 6 ("The deployed twin is static") · [operations FM](../operations/ARCHITECTURE.md#failure-modes-and-resilience-targets) · [twin FM](../twin/ARCHITECTURE.md#failure-modes-and-resilience-targets) |
 | A new route works locally and is dead when deployed | The route has no API Gateway or CloudFront entry; the failure is quiet. The route-guard tests catch it | [CLAUDE.md](../../CLAUDE.md) section 6 ("A new public route needs its route-guard entry") · [operations FM](../operations/ARCHITECTURE.md#failure-modes-and-resilience-targets) |
 | A page loads but a file it references is missing | The publisher did not upload it; a test compares the pages' references with the manifest | [operations FM](../operations/ARCHITECTURE.md#failure-modes-and-resilience-targets) |
 | `STOP: <name> is empty ...` from `build.sh` | An export line was skipped before a deploy | [operations ENG](../engineering/operations/ENGINEERING.md#procedures) |

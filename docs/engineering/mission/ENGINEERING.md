@@ -1294,7 +1294,7 @@ uvicorn control.brain_server:app --port 8001
 The brain logs an identity line first. A healthy start looks like:
 
 ```text
-vision-picar brain server starting -- git=<short sha> executable=<path>/.venv/bin/python config=(default)
+vision-picar brain server starting -- version=<VERSION> git=<short sha> executable=<path>/.venv/bin/python config=(default)
 ```
 
 Then `curl -s localhost:8001/health` answers immediately, with no robot

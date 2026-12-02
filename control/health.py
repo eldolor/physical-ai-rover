@@ -260,7 +260,9 @@ def render(report: dict) -> str:
         ident = part.get("identity")
         if ident:
             # 3.310: the release tag, description only (module docstring).
-            lines.append(f"  build     version={ident.get('version', 'unknown')} "
+            # A server older than 3.310 sends no version: "(not reported)",
+            # so it is not read as a broken VERSION file ("unknown").
+            lines.append(f"  build     version={ident.get('version', '(not reported)')} "
                          f"git={ident.get('git_revision')} "
                          f"exe={ident.get('executable')}")
         for problem in part.get("problems", []):
