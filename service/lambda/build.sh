@@ -14,6 +14,10 @@
 #     missing-.so error that says nothing about architecture. This is the
 #     same trap CLAUDE.md records for ECS images, one packaging format over.
 #
+#   * Both manylinux tags: pillow 13 ships only manylinux_2_28 wheels, which
+#     the Lambda's python3.12 runtime (glibc 2.34) runs. The locks are
+#     resolved for aarch64-manylinux_2_28 (docs/engineering/platform).
+#
 #   * --only-binary=:all:, so pip refuses to "helpfully" build a source
 #     distribution for the local machine when a wheel is unavailable, which
 #     is how the wrong architecture gets in without an error.
@@ -44,6 +48,7 @@ deps() {  # deps <target-dir> <lockfile>  (hash-checked; Y20, 3.289)
   pip install \
     --require-hashes \
     --platform manylinux2014_aarch64 \
+    --platform manylinux_2_28_aarch64 \
     --implementation cp \
     --python-version 3.12 \
     --only-binary=:all: \
