@@ -347,6 +347,44 @@ def test_a_resume_after_a_stop_ends_the_allowance():
     assert g.update(1) == BACKING and g.last_trip["allow_cm"] == 0.0
 
 
+def test_confirm_keeps_the_allowance_for_a_held_clamp_and_drops_it_on_a_resume():
+    # 3.276.C: the final vetted speed decides (C4 run 2's first resume tick).
+    b, g = _guard()
+    assert _drive_then(b, g, 0.3, 0.0, 1, "front", 0.0075) == WATCHING
+    assert g.confirm(0.0) is None and g.state == WATCHING        # the clamp still holds
+    why = g.confirm(0.05)                                         # the resume
+    assert g.state == BACKING and "on a resume" in why
+    assert g.last_trip["end"] == "front" and g.last_trip["allow_cm"] == 0.0
+    assert g.last_trip["resume"] is True
+    b, g = _guard()                                               # a slowdown held: kept
+    assert _drive_then(b, g, 0.3, 0.1, 1, "front", 0.0075) == WATCHING
+    assert g.confirm(0.1) is None and g.state == WATCHING
+    b, g = _guard()                                               # a reverse resumed: the rear
+    assert _drive_then(b, g, -0.3, 0.0, -1, "rear", 0.0075) == WATCHING
+    assert g.confirm(-0.05) and g.last_trip["end"] == "rear"
+    b, g = _guard()                                               # under the trip: nothing
+    assert _drive_then(b, g, 0.3, 0.0, 1, "front", 0.004) == WATCHING
+    assert g.confirm(0.3) is None and g.state == WATCHING
+
+
+def test_a_resume_through_vet_wheel_velocity_is_judged_without_the_allowance():
+    robot, safety = _sim()
+    w = 0.3 / 0.04
+    for _ in range(20):
+        robot.set_wheel_velocity(*safety.vet_wheel_velocity(w, w)[:2])
+        robot.advance(0.05)
+    robot.set_wheel_velocity(0.0, 0.0)                            # stopped
+    safety.tilt.observe()
+    robot.advance(0.05)
+    _tip(robot, 0.0075)                                           # the braking dip
+    safety.tilt.observe()
+    assert safety.tilt.state == WATCHING and safety.tilt.front_allow > 0
+    slow = 0.05 / 0.04
+    left, right, why = safety.vet_wheel_velocity(slow, slow)      # the resume
+    assert (left, right) == (0.0, 0.0) and "on a resume" in why
+    assert safety.tilt.state == BACKING
+
+
 def test_no_wheels_no_allowance():
     b, g = _guard()
     b.get_wheel_state = lambda: {"usable": False}

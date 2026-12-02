@@ -1665,6 +1665,17 @@ class SafetyController:
             omega = 0.0
             pivot = f"pivot clamped ({stairs})"
             reason = pivot if reason is None else f"{reason}; {pivot}"
+        if v != 0 and self.tilt is not None:
+            # 3.276.C: the final speed decides whether the tilt guard's
+            # braking allowance stands: a resume toward the dipped end is
+            # judged without it. A failed guard refuses, as in _tilt_limit.
+            try:
+                why = self.tilt.confirm(v)
+            except Exception:  # noqa: BLE001
+                logger.exception("tilt guard failed")
+                why = "tilt guard failed"
+            if why:
+                return 0.0, 0.0, why
         if reason is None and v == v_asked and omega == omega_asked:
             return left_rad_s, right_rad_s, None
         half = omega * track / 2.0
