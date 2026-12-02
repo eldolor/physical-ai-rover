@@ -298,4 +298,5 @@ numbered 3.18 here. New sections: `python tools/plan_section.py new`
 | [3.308](3.308-vlm-frame-size.md) | The local VLM on the Rover's frames: latency at 480 image tokens, frame size, pace and crops |
 | [3.279](3.279-test-hygiene-1202.md) | Test hygiene: an env leak, a failing arrival test, a swapper IndexError |
 | [3.281](3.281-spec-verify-1.md) | Spec freshness batch 1: cloud-vision, recordings, twin, operations, platform ENGINEERING |
+| [3.284](3.284-y17-models-config.md) | Y17: models in one config file |
 <!-- /sections -->
