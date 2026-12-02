@@ -39,6 +39,7 @@ from __future__ import annotations
 import json
 import math
 import threading
+import time
 from dataclasses import dataclass, field
 from typing import Callable, Optional
 
@@ -111,22 +112,43 @@ class Goal:
 
 # Every key a payload or a candidate may carry. A test pins it (criterion 8):
 # nothing from a simulator's ground truth can ride along by accident.
-PAYLOAD_KEYS = frozenset({"call", "context", "target", "pose", "rooms_visited",
-                          "rooms_searched", "sightings", "candidates"})
+#
+# Rooms come ONLY from the robot's own map: a candidate's `room_type` from the
+# map's room labels, and `rooms_entered` -- the labelled rooms the robot's
+# centre has been inside (explore's `rooms_entered`). `MissionMemory`'s own
+# room facts (`visited_rooms`, `searched_rooms`, a sighting's `room`) come from
+# `frame["room"]`, which the simulator fills with the TRUE room under the
+# robot and a real frame does not carry; they never reach the payload, and
+# the context block is built from a view of memory with the map's rooms in
+# their place (review of 3.307.B, 2026-12-02).
+PAYLOAD_KEYS = frozenset({"call", "context", "target", "pose", "rooms_entered",
+                          "sightings", "candidates"})
 CANDIDATE_KEYS = frozenset({"id", "kind", "x_m", "y_m", "path_m", "size_m", "area_m2",
                             "unknown_near", "unseen_near", "failed", "reached", "room_type"})
 POSE_KEYS = ("x_m", "y_m", "heading_deg")
-SIGHTING_KEYS = frozenset({"object", "room", "x_m", "y_m"})
+SIGHTING_KEYS = frozenset({"object", "x_m", "y_m"})
 
 
 def _r(v, nd=2):
     return None if v is None else round(float(v), nd)
 
 
-def build_payload(call: int, memory, pose: dict, candidates: list) -> dict:
-    """The model's whole input for call number `call`: `memory`'s context block
-    and facts, the pose, and the candidates (dicts with CANDIDATE_KEYS, ids
-    minted by the caller). Plain JSON types only."""
+def _context_memory(memory, rooms_entered):
+    """A view of `memory` for `as_context()`: its mission and target, and the
+    map's entered rooms as the searched ones (never the frames' rooms)."""
+    from brain.memory import MissionMemory
+    view = MissionMemory(memory.mission, target_object=memory.target_object)
+    view.searched_rooms = set(rooms_entered)
+    view.found = memory.found
+    return view
+
+
+def build_payload(call: int, memory, pose: dict, candidates: list,
+                  rooms_entered=()) -> dict:
+    """The model's whole input for call number `call`: the mission, the
+    target, the objects perception reported and where the robot stood, the
+    pose, the rooms entered by the map's labels, and the candidates (dicts with
+    CANDIDATE_KEYS, ids minted by the caller). Plain JSON types only."""
     ids = [c.get("id") for c in candidates]
     for c in candidates:
         extra = set(c) - CANDIDATE_KEYS
@@ -135,18 +157,18 @@ def build_payload(call: int, memory, pose: dict, candidates: list) -> dict:
     sightings = []
     for s in list(getattr(memory, "sightings", []))[-SIGHTINGS_KEPT:]:
         p = s.position or {}
-        sightings.append({"object": str(s.object_name), "room": str(s.room),
+        sightings.append({"object": str(s.object_name),
                           "x_m": _r(p.get("x_m"), 1), "y_m": _r(p.get("y_m"), 1)})
     observation = (f"at ({_r(pose.get('x_m'), 1)}, {_r(pose.get('y_m'), 1)}) m, heading "
                    f"{_r(pose.get('heading_deg'), 0)} deg; {len(candidates)} places the "
                    f"map leaves to search")
+    rooms = sorted(str(r) for r in rooms_entered)
     return {
         "call": int(call),
-        "context": memory.as_context(observation, ids),
+        "context": _context_memory(memory, rooms).as_context(observation, ids),
         "target": memory.target_object,
         "pose": {k: _r(pose.get(k), 2) for k in POSE_KEYS},
-        "rooms_visited": sorted(str(r) for r in memory.visited_rooms),
-        "rooms_searched": sorted(str(r) for r in memory.searched_rooms),
+        "rooms_entered": rooms,
         "sightings": sightings,
         "candidates": [dict(c) for c in candidates],
     }
@@ -161,8 +183,8 @@ def parse_reply(text, offered_ids) -> tuple:
         raise ValueError(f"the reply is not text: {type(text).__name__}")
     try:
         obj = json.loads(text)
-    except ValueError as e:
-        raise ValueError(f"the reply is not JSON: {e}") from None
+    except (ValueError, RecursionError) as e:    # RecursionError: nesting too deep
+        raise ValueError(f"the reply is not JSON: {type(e).__name__}") from None
     if not isinstance(obj, dict) or set(obj) != {"pick", "why"}:
         raise ValueError("the reply must be one object with exactly 'pick' and 'why'")
     pick, why = obj["pick"], obj["why"]
@@ -207,15 +229,18 @@ class MockPlannerModel:
 
     @staticmethod
     def decide(p: dict) -> tuple:
-        searched = {room_type(r) for r in p.get("rooms_searched") or ()}
-        cands = [c for c in p.get("candidates") or ()
-                 if not (c.get("room_type") and room_type(c["room_type"]) in searched)]
+        cands = list(p.get("candidates") or ())
         if not cands:
-            return None, "every candidate lies in a room already searched"
+            return None, "no candidate offered"
+        # Room types the robot has entered a room of, by its own map. A
+        # candidate typed one of these is not dropped (a house may have a
+        # second bedroom): it ranks after the types not yet entered.
+        entered = {room_type(r) for r in p.get("rooms_entered") or ()}
         prior = shipped_rooms_prior(p.get("target")) or {}
         typed = [c for c in cands if c.get("room_type") and room_type(c["room_type"]) in prior]
         if typed:
-            best = max(typed, key=lambda c: (prior[room_type(c["room_type"])],
+            best = max(typed, key=lambda c: (room_type(c["room_type"]) not in entered,
+                                             prior[room_type(c["room_type"])],
                                              -(c.get("path_m") or 0.0)))
             return best["id"], (f"a {room_type(best['room_type'])} is where a "
                                 f"{p.get('target')} is likeliest, of the rooms left")
@@ -228,8 +253,14 @@ class MockPlannerModel:
 # ---------- executors: how a call runs without blocking the tick ----------
 
 class _Handle:
+    """One call. `took_s` is the time from submit to the answer, in the
+    executor's own clock (sim seconds or monotonic seconds), once done: the
+    planner fails an answer that took longer than the deadline whenever it
+    is read (review: a live brain polls only at goal choices)."""
+
     def __init__(self):
         self.done_at: Optional[float] = None      # SimExecutor: release time
+        self.took_s: Optional[float] = None
         self._done = threading.Event()
         self.value = None
         self.error: Optional[BaseException] = None
@@ -259,15 +290,20 @@ class SimExecutor:
         except Exception as e:  # noqa: BLE001 -- a raising model is a failed call
             h.error = e
         h.done_at = now + lat        # inf: never done (a hang)
+        h.took_s = lat
         return h
 
 
 class ThreadExecutor:
     """For a live brain: the call runs on a daemon thread, which is never
-    joined; a hung call holds only its own thread."""
+    joined; a hung call holds only its own thread. `clock` times the call."""
+
+    def __init__(self, clock: Callable[[], float] = time.monotonic):
+        self.clock = clock
 
     def submit(self, fn: Callable, payload: dict, now: float) -> _Handle:
         h = _Handle()
+        t0 = self.clock()
 
         def run():
             try:
@@ -275,6 +311,7 @@ class ThreadExecutor:
             except BaseException as e:  # noqa: BLE001 -- reported as a failed call
                 h.error = e
             finally:
+                h.took_s = self.clock() - t0
                 h._done.set()
 
         threading.Thread(target=run, name="planner-call", daemon=True).start()
@@ -334,13 +371,18 @@ class Planner:
         self._next_trigger = MISSION_START
         self._hold_until = -math.inf
         self._closed = False
+        # close() may come from another thread (a Stop) while the tick is in
+        # choose(): they never interleave, and nothing is applied after close.
+        self._lock = threading.Lock()
 
     # -- the mission's end --
     def close(self) -> None:
-        """The mission ended: no call is made and no answer applied after this."""
-        self._closed = True
-        self._call = None
-        self.goal = None
+        """The mission ended: no call is made and no answer applied after this
+        returns (a choose() running when it is called finishes first)."""
+        with self._lock:
+            self._closed = True
+            self._call = None
+            self.goal = None
 
     @property
     def active(self) -> bool:
@@ -375,13 +417,19 @@ class Planner:
         return best
 
     def choose(self, now: float, memory, pose: dict, candidates: list,
-               blocked: Callable[[float, float], bool] = lambda x, y: False) -> Optional[str]:
+               blocked: Callable[[float, float], bool] = lambda x, y: False,
+               rooms_entered=()) -> Optional[str]:
         """`candidates`: this choice's pool as dicts with CANDIDATE_KEYS (ids
         unique within the call); `blocked(x, y)`: whether the retry book holds
         a failure or a set-aside place there (what makes a goal impossible
-        rather than achieved). Returns a candidate id to send, or None."""
-        if self._closed:
-            return None
+        rather than achieved); `rooms_entered`: the labelled rooms the robot
+        has been inside, by its own map (explore's `rooms_entered`). Returns a candidate id to send, or None."""
+        with self._lock:
+            if self._closed:
+                return None
+            return self._choose(now, memory, pose, candidates, blocked, rooms_entered)
+
+    def _choose(self, now, memory, pose, candidates, blocked, rooms_entered):
         self._poll(now, candidates)
         # A live goal: is it still served, done, or stale?
         if self.goal is not None:
@@ -394,7 +442,7 @@ class Planner:
                     return c["id"]
                 self._end_goal(now, GOAL_IMPOSSIBLE if blocked(*self.goal.place)
                                else GOAL_ACHIEVED)
-        self._maybe_call(now, memory, pose, candidates)
+        self._maybe_call(now, memory, pose, candidates, rooms_entered)
         return None
 
     def _poll(self, now: float, candidates: list) -> None:
@@ -408,10 +456,8 @@ class Planner:
                 self._fail(now, FAIL_DEADLINE, call.trigger, call=call.no)
             return
         self._call = None
-        if h.done_at is not None and h.done_at - call.at > self.config.timeout_s:
-            # A simulated answer released after the deadline, read at a later
-            # choice: late is late. (A thread's answer still running at the
-            # deadline was abandoned above; one done by the poll is in time.)
+        if h.took_s is not None and h.took_s > self.config.timeout_s:
+            # Answered after the deadline, read at a later choice: late is late.
             self._fail(now, FAIL_DEADLINE, call.trigger, call=call.no)
             return
         if h.error is not None:
@@ -419,7 +465,7 @@ class Planner:
             return
         try:
             pick, why = parse_reply(h.value, call.offered)
-        except ValueError as e:
+        except Exception as e:  # noqa: BLE001 -- any bad reply is invalid, never a crash
             self._fail(now, FAIL_INVALID, call.trigger, call=call.no, error=str(e)[:120])
             return
         self._fails = 0
@@ -440,7 +486,8 @@ class Planner:
         self._event(now, "goal", call=call.no, id=pick, place=[round(v, 2) for v in place],
                     trigger=call.trigger, why=why)
 
-    def _maybe_call(self, now: float, memory, pose: dict, candidates: list) -> None:
+    def _maybe_call(self, now: float, memory, pose: dict, candidates: list,
+                    rooms_entered=()) -> None:
         if self.goal is not None or self.stats.disabled is not None:
             return
         trigger = self._next_trigger
@@ -453,13 +500,16 @@ class Planner:
             self.stats.disabled = "max_calls"
             self._event(now, "disabled", why="max_calls")
             return
-        if (trigger != MISSION_START and self._last_call_at is not None
+        if (self._last_call_at is not None
                 and now - self._last_call_at < self.config.min_gap_s):
+            # Every call after the first waits out the gap, a retry after a
+            # failed mission_start included (review: three fast failures
+            # must not spend the budget in three seconds).
             return                               # waits for the gap; not stacked
         if now < self._hold_until or not candidates:
             return
         no = self.stats.calls + 1
-        payload = build_payload(no, memory, pose, candidates)
+        payload = build_payload(no, memory, pose, candidates, rooms_entered)
         offered = {c["id"]: (float(c["x_m"]), float(c["y_m"])) for c in candidates}
         handle = self.executor.submit(self.model_fn, payload, now)
         self._call = _Call(no, trigger, now, offered, handle)
