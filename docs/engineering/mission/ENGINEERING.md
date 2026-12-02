@@ -563,7 +563,16 @@ goal, backs off with the guarded REVERSE, and if that is refused queues one
 bounded creep forward (`NUDGE_S`, the escape's), then sends the goal again.
 A creep is made once per `STUCK_PLACE_M` (0.30 m). `STUCK_ROUNDS` (3) shifts that
 leave the robot within that of where the stalls began end the return `failed`,
-reason `no_motion`, at the next stall, instead of waiting out `RETURN_MAX_S`. A
+reason `no_motion`, at the next stall, instead of waiting out `RETURN_MAX_S`.
+Since 3.260.J the robot server's `vetoed` on `GET /world/goal` is a stall too
+(`_vetoed_stall`, explore's 3.245 rule): a run of refused nav2 twists whose
+`for_s` is at least `VETO_STALL_S` (3 s), counted from no earlier than the
+goal's send, with the robot under `STUCK_M` on since the run began or it last
+moved (a run whose start moves by more than `VETO_RESTART_S`, 0.75 s, is a
+new one), goes through the same cancel, back-off and `STUCK_ROUNDS` count at
+once; `STUCK_S` stays the backstop when no `vetoed` is read. Under a correcting
+goal it is given up to the judge, as a `_stalled` one. The values are copied
+from `brain/explore.py` (no load-time import) and a test holds them equal. A
 refusal because the just-cancelled goal still holds the robot is a wait
 (`MAX_HOLDS` polls), not a person's preemption. Every move goes through the agent's `SafetyController`; a person's Stop, a preemption
 or Reserve still propagates from the cancel and from each verb.

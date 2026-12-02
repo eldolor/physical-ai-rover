@@ -55,8 +55,9 @@ def timeline(log_dir):
 
 def reproduce():
     """In process: how long ReturnTrip holds an active goal that the server's veto
-    run reports `vetoed` from its 3 s on, with the pose still. It reads no
-    `vetoed` (grep `brain/dock.py`), so the answer is STUCK_S."""
+    run reports `vetoed` from its 3 s on, with the pose still. Before 3.260.J
+    it read no `vetoed`, so the answer was STUCK_S (45.0, 3.260.I); since J,
+    VETO_STALL_S after the goal's send."""
     import brain.dock as dock
     from tests.test_trap_3172 import _STILL, _Nav, _Safety, _trip
 
@@ -77,6 +78,65 @@ def reproduce():
         assert trip.step() is None
     return {"goal_held_s_before_cancel": round(clock.t, 1), "STUCK_S": dock.STUCK_S,
             "VETO_STALL_S": __import__("brain.explore", fromlist=["VETO_STALL_S"]).VETO_STALL_S}
+
+
+def j5(log_dir, phases=(0.0, 0.1, 0.2, 0.3, 0.4)):
+    """3.260.J's bar J5: each no-goal `floor_band` stretch of the return replayed
+    through `ReturnTrip` itself. Its goal is sent `phase` s before the stretch's
+    first refusal (0: the latest it can have been sent, the conservative end;
+    the others put the trip's half-second polls at each offset), the stretch's own
+    refusals are fed to the server's `VetoRun` as the trip's test clock passes
+    them, `get_goal()` answers the run's `snapshot()` as the server does, the
+    pose is still. Per stretch: when the trip cancels (seconds after the first
+    refusal), the worst over the send offsets, against the replay's fire point
+    plus one poll (POLL_S)."""
+    import brain.dock as dock
+    from robot.veto_run import VetoRun
+    from tests.test_trap_3172 import _STILL, _Clock, _Nav, _Safety
+    sc = walls.score(log_dir)
+    ex, end = timeline(log_dir)
+    refs = S.refusals(log_dir)
+    rows = []
+    for r in sc["stretches"]:
+        if r["goal"] is not None or r["tag"] != "floor_band" or ex is None or not ex <= r["start"] <= end:
+            continue
+        t0, t1 = r["start"], r["start"] + r["length_s"]
+        items = [(t, d) for t, d in refs if t0 <= t <= t1 and walls.wall_tag(d) == "floor_band"]
+        held = []
+        for phase in phases:
+            clock = _Clock()
+            run = VetoRun()
+            fed = [0]
+
+            class ReplayNav(_Nav):
+                def get_goal(self):
+                    now = t0 - phase + clock.t
+                    while fed[0] < len(items) and items[fed[0]][0] <= now:
+                        run.refused(items[fed[0]][0], items[fed[0]][1], False)
+                        fed[0] += 1
+                    reply = {"goal": dict(self.goal) if self.goal else None}
+                    snap = run.snapshot(now)
+                    if self.goal and snap is not None:
+                        reply["vetoed"] = snap
+                    return reply
+
+            nav = ReplayNav()
+            trip = dock.ReturnTrip({"x_m": 1.0, "y_m": 1.0, "theta": 0.0}, nav, _Safety(),
+                                   lambda: dict(_STILL), clock, idle=clock.idle)
+            for _ in range(2000):
+                if nav.cancels or clock.t > r["length_s"] + dock.STUCK_S + 1.0:
+                    break
+                trip.step()
+            held.append(round(clock.t - phase, 2) if nav.cancels else None)
+        fires = r["replay_fires_at"][1] if r["replay_fires_at"] else None
+        worst = None if None in held else max(held)
+        rows.append({"start_after_exhausted_s": round(t0 - ex, 2), "length_s": r["length_s"],
+                     "n": r["n"], "replay_fires_at_s": fires, "trip_cancel_after_s": held,
+                     "worst_s": worst,
+                     "met": fires is not None and fires <= 3.1 and worst is not None
+                     and worst <= fires + dock.POLL_S + 1e-9,
+                     "saved_s": None if worst is None else round(r["length_s"] - worst, 2)})
+    return {"stretches": rows, "met": sum(x["met"] for x in rows), "of": len(rows)}
 
 
 def analyse(log_dir):
@@ -110,4 +170,5 @@ def analyse(log_dir):
 if __name__ == "__main__":
     out = analyse(sys.argv[1])
     out["reproduction"] = reproduce()
+    out["j5"] = j5(sys.argv[1])
     print(json.dumps(out, indent=1))

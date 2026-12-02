@@ -72,6 +72,15 @@ STUCK_S = 45.0
 STUCK_M = 0.05
 STUCK_PLACE_M = 0.30
 STUCK_ROUNDS = 3
+# 3.260.J. The robot server's word that its safety has refused nav2's twists
+# for VETO_STALL_S (`GET /world/goal` `vetoed`, explore's 3.245 rule) with the
+# robot not STUCK_M on since the run began is a stall too, given up through the
+# same `_unstick` at once rather than at STUCK_S (3.260.I: D6's return held
+# each wedged goal 30-45 s). No `vetoed` read: STUCK_S as before. The values
+# are explore's (`brain/explore.py`), copied: this module does not import explore
+# at load time; `tests/test_dock_veto_3260j.py` holds them equal.
+VETO_STALL_S = 3.0
+VETO_RESTART_S = 0.75
 NUDGE_SPEED = 5             # 0.03 m/s: the creep bar
 NUDGE_S = 3.3               # about 10 cm: brain/explore.py's NUDGE_S, and why
 MAX_HOLDS = 20              # polls a move waits for the mission's own cancelled goal to let go
@@ -487,6 +496,8 @@ class ReturnTrip:
         self._holds = 0                 # polls in a row the cancelled goal held a move
         self._wait_from = self.t0       # 3.172: when this wait for nav2 to take a goal began
         self._still = None              # (xy, t) the pose last moved from
+        self._veto_anchor = None        # 3.260.J: (x, y, the run's start, still since)
+        self._veto_why = None           # set when a `vetoed` run ends a goal
         self._stuck_at = None           # where the current run of stalls began
         self.stuck_rounds = 0
         self.fine = False               # 3.198 D2: the current goal closes the last residual
@@ -562,6 +573,7 @@ class ReturnTrip:
             self.state, self.goal_sent_at = "driving", self.clock()
             # 3.172: this goal's own stall clock; a refusal before it says nothing of the turns after.
             self._still, self.refused, self._holds, self._wait_from = None, 0, 0, self.clock()
+            self._veto_anchor = None    # 3.260.J: a run is judged against this goal only
             self.log.append(f"goal to ({self.target[0]:.2f}, {self.target[1]:.2f}) accepted")
             return None
         if self.fine:
@@ -586,10 +598,12 @@ class ReturnTrip:
 
     def _driving(self):
         pose = self._pose()             # metres home are counted on nav2's leg too (C4)
-        goal = (self.nav.get_goal() or {}).get("goal") or {}
+        reply = self.nav.get_goal() or {}
+        goal = reply.get("goal") or {}
         st = goal.get("state")
         if st in ("pending", "active", None) and goal:
-            if self._stalled(pose):
+            # 3.260.J: the server's `vetoed` first; `_stalled`'s STUCK_S backs it.
+            if self._vetoed_stall(pose, reply.get("vetoed")) or self._stalled(pose):
                 if self.fine:
                     # No back-off beside the dock: the goal is given up, the judge decides.
                     try:
@@ -597,7 +611,7 @@ class ReturnTrip:
                     except Exception as e:  # noqa: BLE001 -- the judge runs regardless
                         if type(e).__name__ in _NOT_OURS:
                             raise
-                    self.log.append("correcting goal stalled")
+                    self.log.append(f"correcting goal stalled{self._why_suffix()}")
                     self.fine, self.state = False, "final"
                     return None
                 return self._unstick(pose)
@@ -732,6 +746,42 @@ class ReturnTrip:
             return False
         return now - self._still[1] >= STUCK_S
 
+    def _vetoed_stall(self, pose: dict, v) -> bool:
+        """3.260.J: the robot server reports a run of refused nav2 twists
+        (`vetoed`) at least VETO_STALL_S long, counted from no earlier than
+        this goal's send, and the robot has made under STUCK_M since the run
+        began or it last moved: explore's `_vetoed_stall` (3.245), on this
+        trip's own clock and STUCK_M. A run whose start moved by more than
+        VETO_RESTART_S is a new one; no run, a run under VETO_STALL_S, an
+        unusable pose or an unreadable `for_s` decides nothing (`_stalled`
+        still runs)."""
+        try:
+            for_s = float(v["for_s"]) if isinstance(v, dict) else None
+            age_s = float(v.get("age_s") or 0.0) if isinstance(v, dict) else 0.0
+        except (AttributeError, KeyError, TypeError, ValueError):
+            for_s = None
+        if (for_s is None or not math.isfinite(for_s) or not math.isfinite(age_s)
+                or not pose.get("usable")):
+            self._veto_anchor = None
+            return False
+        now = self.clock()
+        start = now - age_s - for_s
+        a = self._veto_anchor
+        if a is None or abs(a[2] - start) > VETO_RESTART_S:
+            sent = self.goal_sent_at if self.goal_sent_at is not None else start
+            a = self._veto_anchor = (pose["x_m"], pose["y_m"], start, max(start, sent))
+        if math.hypot(pose["x_m"] - a[0], pose["y_m"] - a[1]) >= STUCK_M:
+            self._veto_anchor = (pose["x_m"], pose["y_m"], a[2], now)    # it moved: from here
+            return False
+        if for_s < VETO_STALL_S or now - a[3] < VETO_STALL_S:
+            return False
+        self._veto_why = f"refused {for_s:.1f} s ({v.get('source') or 'safety'})"
+        return True
+
+    def _why_suffix(self) -> str:
+        why, self._veto_why = self._veto_why, None
+        return f" ({why})" if why else ""
+
     def _unstick(self, pose: dict) -> Optional[tuple]:
         """Give up the goal and shift the robot, or end the return."""
         xy = (pose["x_m"], pose["y_m"])
@@ -746,8 +796,11 @@ class ReturnTrip:
         except Exception as e:  # noqa: BLE001 -- the back-off is refused while it holds; the next round retries
             if type(e).__name__ in _NOT_OURS:
                 raise
-        self.log.append(f"stalled {STUCK_S:.0f} s at ({xy[0]:.2f}, {xy[1]:.2f}); shifting and trying again")
-        self.state, self.tries, self._still = "goal", 0, None
+        why = self._veto_why
+        self._veto_why = None
+        held = f"vetoed: {why}" if why else f"stalled {STUCK_S:.0f} s"
+        self.log.append(f"{held} at ({xy[0]:.2f}, {xy[1]:.2f}); shifting and trying again")
+        self.state, self.tries, self._still, self._veto_anchor = "goal", 0, None, None
         self._back_off()
         return None
 
