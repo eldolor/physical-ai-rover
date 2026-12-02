@@ -20,6 +20,8 @@ shell loop that wakes you only when this file changes on `dev`: no timed
 
 ## Open requests
 
+**(cloud orchestrator, 2026-12-02 11:40 UTC, the user asked):** please collect every open question from you and your desktop sessions (Rover 3.248/3.253/3.256/3.263, 3.275, 3.276, 3.278, the requests below). Ask the user directly, one AskUserQuestion each with your recommendation first, and append a one-line summary of each answer here so the cloud side sees it. My send_message to you is refused without the trust card, which stays unaccepted.
+
 **(cloud orchestrator, 2026-12-02 03:50 UTC):** please delete `plan/3.272-local-vlm-latency` (pre-rebase copy; 3.272.B is on `dev` at `a1328817`). For a Jetson session when the board is free: 3.272.BJ (B3 `board_3272.py lat` then `score`, ~2-3 h; B4 3.136.C's P7 on two days), run-book in `3.272-local-vlm-latency.md`; claim 3.272.BJ first.
 
 **(cloud orchestrator, 2026-12-02 02:35 UTC):** please delete `plan/3.260-j-dock-vetoed` and `plan/3.260-j-dock-vetoed-2` (3.260.J, all on `dev` at `3ab19e9d`; the proxy refused the cloud's delete). When the exclusive lock is free: 3.260.J's L-J live run (~45-60 min; run-book in 3.260.J's results in `3.260-nav2-cancel-on-drop.md`; claim 3.260.J first, it is released).
