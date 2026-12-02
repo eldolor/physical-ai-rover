@@ -472,6 +472,11 @@ and are not repeated here. These are the implementation gaps:
   ID. A per-runner ID (a context variable copied into the runner's threads)
   would close it; not done, because the runner starts threads of its own
   that a context variable does not reach.
+- **A refused person's start leaves the robot stamping its ID (Y18).** Its
+  `/autonomy/resume` opened a robot mission (and adopted the ID); only a
+  schedule's refused start is closed (3.163.B), so the robot server's lines
+  carry the refused ID until the next resume. Likewise after a brain that
+  dies mid-mission.
 
 - **Deployed replay is off unless the stack is given `ReplayVisionUrl`.**
   The parameter's default is empty, so the walks function has no

@@ -16,7 +16,7 @@ S = [s for s in S if s.get("epoch")]
 E = [s["epoch"] for s in S]
 EV = []
 for line in open(f"{d}/{run}-stack.log"):
-    m = re.match(r"^(\d{10}\.\d+) (\w+) (\S+) (.*)", line.rstrip("\n"))
+    m = re.match(r"^(\d{10}\.\d+) (\w+) (\S+) (?:mission=\S+ )?(.*)", line.rstrip("\n"))
     if m:
         EV.append((float(m[1]), m[2], m[3], m[4]))
 

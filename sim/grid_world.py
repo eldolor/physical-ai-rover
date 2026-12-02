@@ -638,7 +638,10 @@ class GridWorld:
 
     def _record(self, event: str):
         self.log.append(event)
-        logger.info(event)
+        # DEBUG since Y18 (3.309): the servers log INFO always now, and the
+        # wheel loop's STOP alone was ~9 lines a second on an idle sim robot
+        # server. `self.log` is the record; nothing reads these lines.
+        logger.debug(event)
 
     # ---------- movement ----------
 
