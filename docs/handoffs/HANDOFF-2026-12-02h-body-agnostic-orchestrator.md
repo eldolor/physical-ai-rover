@@ -9,8 +9,10 @@ keep reporting to it. **Do not accept the trusted-device card** (the user).*
 
 * Tier 1 done; **Tier 2 waits for the user's review**; do not start it (that includes Y8's
   `describe().lidar.x_m` and `_HaltGate.describe()` items: Y10).
-* **Keep 4 workers always working** this week (to Mon 2026-12-07) on Tier 3 and follow-ups; park
-  work that waits on the user and fill the slot.
+* **2 workers at a time from now on** (the user, 2026-12-02 ~23:55; replaces "keep 4 always
+  working"). Steps already pushing finish; then keep two building. The full-suite-failures worker
+  (session_01JbXvZpvYDi5cfNdaExbyQ7) was stopped for this; it is the next to restart. Park work that
+  waits on the user and fill the slot.
 * Proceed on recommendations except spending; Lambda/CloudFormation deploys are asked; the twin
   deploy is the orchestrator's.
 
