@@ -125,6 +125,27 @@ def test_no_models_json_fails_the_import_naming_where_it_looked(tmp_path):
     assert str(flat / "models.json") in r.stderr
 
 
+def test_the_image_layout_has_no_repo_fallback_and_does_not_raise():
+    """/app/vision_core.py (the Docker image) has two parents: parents[2]
+    raised IndexError at import before the review fix."""
+    assert vision_core._models_candidates(Path("/app/vision_core.py")) == (
+        Path("/app/models.json"),)
+    assert vision_core._models_candidates(Path("/var/task/vision_core.py")) == (
+        Path("/var/task/models.json"), Path("/config/models.json"))
+
+
+def test_the_real_candidates_put_beside_first():
+    assert vision_core._MODELS_CANDIDATES[0] == SERVICE_DIR / "models.json"
+    assert vision_core._MODELS_CANDIDATES[1] == REPO_MODELS
+
+
+def test_no_stray_copy_beside_the_module_in_the_repo():
+    """A copy here would win over config/models.json for the suite and a local
+    uvicorn; only the Lambda zip and the image put one there."""
+    assert not (SERVICE_DIR / "models.json").exists(), (
+        "service/vision_analyze/models.json shadows config/models.json; delete it")
+
+
 def test_a_broken_models_json_fails_naming_it(tmp_path):
     bad = tmp_path / "models.json"
     bad.write_text("{not json")

@@ -81,19 +81,30 @@ logger = logging.getLogger()
 # unreadable: raise at import, naming where it looked. A default in code would
 # be the silent drift the file removes, and a cold start that fails says so
 # in the function's log.
-_MODELS_CANDIDATES = (
-    Path(__file__).resolve().with_name("models.json"),
-    Path(__file__).resolve().parents[2] / "config" / "models.json",
-)
+def _models_candidates(module: Path) -> tuple:
+    """Beside the module, then the repo's config/ when the module sits deep
+    enough to have one (/app/vision_core.py in the image has two parents,
+    and parents[2] would raise there: review, 3.284)."""
+    beside = module.with_name("models.json")
+    if len(module.parents) > 2:
+        return beside, module.parents[2] / "config" / "models.json"
+    return (beside,)
+
+
+_MODELS_CANDIDATES = _models_candidates(Path(__file__).resolve())
 
 
 def _load_models(candidates=_MODELS_CANDIDATES) -> dict:
     for path in candidates:
         if path.is_file():
             try:
-                return json.loads(path.read_text())
+                models = json.loads(path.read_text())
             except (OSError, ValueError) as e:
                 raise RuntimeError(f"cannot read the model config {path}: {e}") from e
+            # Said once at import, so a stray copy beside the module (which
+            # wins over the repo's) shows in the log.
+            logger.info(f"model config: {path}")
+            return models
     raise RuntimeError("no model config: looked for "
                        + ", ".join(str(p) for p in candidates))
 
@@ -106,8 +117,8 @@ ANALYZE_MODEL_ID = os.environ.get("BEDROCK_ANALYZE_MODEL_ID", MODEL_ID)
 # cloudformation/serverless.yaml's NavigateModelId default must equal this
 # one (tests/test_models_parity.py) -- the parameter (service.yaml, where this started, was deleted 2026-09-05). They disagreed for a while -- this said Nova Lite, the template
 # said Sonnet 4.5, and the env var silently won -- which meant a week of
-# recorded walks were attributed to the wrong model. If you change one,
-# change both.
+# recorded walks were attributed to the wrong model. The test now fails
+# until both agree.
 NAVIGATE_MODEL_ID = os.environ.get("BEDROCK_NAVIGATE_MODEL_ID", _ROUTES["navigate"])
 GUIDANCE_MODEL_ID = os.environ.get("BEDROCK_GUIDANCE_MODEL_ID", _ROUTES["guidance"])
 # /room names the room a survey's frame was taken in (3.70 S2's car half).
