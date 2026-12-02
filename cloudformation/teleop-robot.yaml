@@ -332,6 +332,21 @@ Resources:
         - Type: forward
           TargetGroupArn: !Ref AlbTargetGroup
 
+  # 3.277 (Y7): the body's description. Rule 45 is full; 46 is admin.yaml's on the shared listener.
+  AlbListenerRuleBody:
+    Type: AWS::ElasticLoadBalancingV2::ListenerRule
+    Properties:
+      ListenerArn: !ImportValue
+        Fn::Sub: "${ServiceStackName}-AlbListenerArn"
+      Priority: 47
+      Conditions:
+        - Field: path-pattern
+          Values:
+            - /teleop-robot/body
+      Actions:
+        - Type: forward
+          TargetGroupArn: !Ref AlbTargetGroup
+
   TaskDefinition:
     Type: AWS::ECS::TaskDefinition
     Properties:
