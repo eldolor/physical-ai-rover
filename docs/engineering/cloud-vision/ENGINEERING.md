@@ -18,16 +18,17 @@ in the same commit as the code.
 | File | What it does |
 |---|---|
 | `service/vision_analyze/app.py` | FastAPI app. `create_app()` builds the routes. `_decode_image()` does the shared auth, JSON parse, base64 decode and size check. `_check_secret()` compares `x-app-secret` in constant time (`hmac.compare_digest`, 3.76 H2-9). `_target_object()` bounds the target and refuses a blank one (3.76 H2-8, round 2). Every route's model call goes through `_vision_call()` (round 3 P5): an `ImageRejected` from `vision_core` maps to its own 400/413; every other failure, Bedrock's `ValidationException` included, is 502 (round 3 P1). The request gate is `MAX_REQUEST_IMAGE_BYTES` (the Lambda payload); Bedrock's `MAX_IMAGE_BYTES` is checked by `vision_core` after conversion (round 3 P3). |
-| `service/vision_analyze/vision_core.py` | Prompts, the model allow-list, prompt variants, region pins, one `bedrock-runtime` client per region (`_get_client(model_id)`), the five `describe_image_bytes*()` calls (scene, person, navigate, guidance, room), `describe_room_prior()` and their `_parse_*_json()` parsers. |
+| `config/models.json` | Y17 (3.284): every cloud model id, the region pins, `ROOM_EFFORT_MODELS`, the `/navigate` choices (in picker order) and the billed prices, and nowhere else in code. Keys: `anthropic_api.vision` (`brain/vision.py`); `bedrock.routes.{default,navigate,guidance,room,judge}` (`vision_core.py`'s `MODEL_ID`, `NAVIGATE_MODEL_ID`, `GUIDANCE_MODEL_ID`, `ROOM_MODEL_ID`, and `brain/room_prior.py`; `admin_server.JUDGE_MODEL_ID`); `bedrock.navigate_choices`, `.regions`, `.room_effort_models` (`vision_core.py`); `bedrock.prices_per_mtok` (`control/admin_prices.py`); `inventory_judge` (`tools/inventory_label.py`). Readers: `brain/model_config.py` (brain and tools), `control/admin_prices.py` (its own read: the walks Lambda has no `brain/`), `vision_core._load_models()` (beside itself first -- the zip and the image are flat -- then the repo's `config/`). Each raises at import on a missing or unparseable file, naming the path; there is no default in code. The env vars below still override |
+| `service/vision_analyze/vision_core.py` | Prompts, the model allow-list (from `models.json`), prompt variants, region pins, one `bedrock-runtime` client per region (`_get_client(model_id)`), the five `describe_image_bytes*()` calls (scene, person, navigate, guidance, room), `describe_room_prior()` and their `_parse_*_json()` parsers. |
 | `service/vision_analyze/rooms_core.py` | `identify_room()` and `ROOM_FEATURES`, a hand-kept copy of `brain/rooms.py`. Since 3.76 H2-5 both copies drop non-string and empty items and refuse a non-list (here the list is the model's unvalidated output; mirrored into `brain/rooms.py` in round 2). |
 | `service/vision_analyze/requirements.txt` | `fastapi`, `uvicorn[standard]`, `boto3`, `pillow-heif`, `pillow` |
-| `service/vision_analyze/Dockerfile` | `python:3.12-slim`, flat `/app`, `uvicorn app:app` on port 8080. Used for local container runs. There is no ECS deployment since 2026-09-05. |
+| `service/vision_analyze/Dockerfile` | `python:3.12-slim`, flat `/app`, `uvicorn app:app` on port 8080. `models.json` comes from the named build context `config` (`docker build --build-context config=config ...`, from the repo root). Used for local container runs. There is no ECS deployment since 2026-09-05. |
 | `service/vision_analyze/tests/` | The service's own suite (`test_app.py`, `test_review_376h2.py`; `conftest.py` puts the service dir on `sys.path` so the flat imports resolve) |
 | `service/lambda/vision_handler.py` | `handler = Mangum(app, lifespan="off")`, with `from app import app` as a FLAT import |
 | `service/lambda/requirements-vision.txt` | Only what Lambda adds: `mangum`. Its comment says `boto3` comes from the runtime, but `build.sh` also installs `service/vision_analyze/requirements.txt`, which lists `boto3`, so the vision zip DOES bundle `boto3` (and `botocore`). See Known gaps. |
-| `service/lambda/build.sh` | Builds both Lambda zips for `manylinux2014_aarch64` / CPython 3.12 with `--only-binary=:all:`, copies `app.py`, `vision_core.py`, `rooms_core.py` and `vision_handler.py` to the zip ROOT, uploads to the deploy bucket, and prints the deploy command |
+| `service/lambda/build.sh` | Builds both Lambda zips for `manylinux2014_aarch64` / CPython 3.12 with `--only-binary=:all:`, copies `app.py`, `vision_core.py`, `rooms_core.py`, `vision_handler.py` and `config/models.json` to the zip ROOT (and `models.json` into the walks zip's `config/`, Y17), uploads to the deploy bucket, and prints the deploy command |
 | `cloudformation/serverless.yaml` | `VisionFunction`, `VisionRole` (`bedrock:InvokeModel` on `arn:<partition>:bedrock:*:<account>:inference-profile/*` and `arn:<partition>:bedrock:*::foundation-model/*`: any region, because profiles route across regions, a `global.` profile's foundation-model ARN has an empty region, and `MODEL_REGIONS` pins Fable to us-east-1; Y19 S4, 3.267, `tests/test_auth_gate.py`; in the template, not deployed: the user's decision, 3.267), `ApiInvokeRole`, the HTTP API with `CredentialsArn` integrations, the routes, and the CloudFront behaviours |
-| `brain/vision.py` | Manual only: no mission, sim run or hardware path calls it. `describe_image()`, `describe_frame()` and `describe_base64()` call the Anthropic Messages API with `MODEL = "claude-sonnet-5"`, `max_tokens=500` and `ANTHROPIC_API_KEY`. Only `tests/manual_describe_image.py` and the mocked `tests/test_vision.py` / `tests/test_coverage_gaps.py` use it, and `tests/test_review_376h2.py` imports its parser (`_parse_scene_json`). |
+| `brain/vision.py` | Manual only: no mission, sim run or hardware path calls it. `describe_image()`, `describe_frame()` and `describe_base64()` call the Anthropic Messages API with `MODEL` (`models.json`'s `anthropic_api.vision`, `claude-sonnet-5`), `max_tokens=500` and `ANTHROPIC_API_KEY`. Only `tests/manual_describe_image.py` and the mocked `tests/test_vision.py` / `tests/test_coverage_gaps.py` use it, and `tests/test_review_376h2.py` imports its parser (`_parse_scene_json`). |
 
 The client of `/navigate` in the brain (`brain/navigate.py`) belongs to
 the policy domain. The replay client (`control/admin_server.py`'s
@@ -133,12 +134,12 @@ API Gateway answer 403).
 
 | Key or constant | Default | Unit | Read in | Why |
 |---|---|---|---|---|
-| `BEDROCK_MODEL_ID` (`MODEL_ID`) | `us.anthropic.claude-sonnet-4-5-20250929-v1:0` | id | `vision_core.py` | Base model for `/describe`, and the fallback for `/analyze`. `claude-sonnet-5` returned AccessDenied on Bedrock for this account. |
+| `BEDROCK_MODEL_ID` (`MODEL_ID`) | `us.anthropic.claude-sonnet-4-5-20250929-v1:0` (`models.json` `bedrock.routes.default`) | id | `vision_core.py` | Base model for `/describe`, and the fallback for `/analyze`. `claude-sonnet-5` returned AccessDenied on Bedrock for this account. |
 | `BEDROCK_ANALYZE_MODEL_ID` | `MODEL_ID` | id | `vision_core.py` | `/analyze` stays on the conservative default |
-| `BEDROCK_NAVIGATE_MODEL_ID` (`NAVIGATE_MODEL_ID`) | `us.anthropic.claude-opus-4-5-20251101-v1:0` (Claude Opus 4.5, today's default) | id | `vision_core.py`; set by the template's `NavigateModelId` (same default) | Chosen by replay, as the architecture spec requires: all 22 frames of `red-backpack-20260829-195904` through every invokable model. Opus 4.5 made forward progress on 10/22, stayed aware of obstacles, and was the only model to refuse a red blanket as the target. Keep the code and the template in step. |
+| `BEDROCK_NAVIGATE_MODEL_ID` (`NAVIGATE_MODEL_ID`) | `us.anthropic.claude-opus-4-5-20251101-v1:0` (Claude Opus 4.5, today's default; `models.json` `bedrock.routes.navigate`) | id | `vision_core.py`; set by the template's `NavigateModelId` (same default, `tests/test_models_parity.py`) | Chosen by replay, as the architecture spec requires: all 22 frames of `red-backpack-20260829-195904` through every invokable model. Opus 4.5 made forward progress on 10/22, stayed aware of obstacles, and was the only model to refuse a red blanket as the target. The code default and the template default are held equal by a test (Y17). |
 | `BEDROCK_GUIDANCE_MODEL_ID` | `amazon.nova-lite-v1:0` | id | `vision_core.py` | Cheaper than Sonnet for steering a person. `vision_core.py`'s header says it was "measured (real Bedrock calls, real photo) at ~3x Sonnet's latency with matching accuracy", but no numbers, frames or date are recorded anywhere in the repo, and "3x Sonnet's latency" literally says slower: UNCONFIRMED on both speed and accuracy. Never replayed. |
-| `BEDROCK_NAVIGATE_MODEL_CHOICES` | the 7 below | comma list | `_load_navigate_model_choices()` | Overrides the allow-list without a code change. Labels then equal the ids. `NAVIGATE_MODEL_ID` is always added to the list (3.76 H2-6), so the advertised default is pickable. |
-| `BEDROCK_MODEL_REGIONS` | `us.anthropic.claude-fable-5-1` and `global.anthropic.claude-fable-5-1` to `us-east-1` | `model=region` list | `_load_model_regions()` | Fable 5.1 was refused from us-east-2 and us-west-2 ("data retention mode 'default' is not available", 2026-09-21). An empty string drops every pin. |
+| `BEDROCK_NAVIGATE_MODEL_CHOICES` | the 7 in `models.json` `bedrock.navigate_choices` | comma list | `_load_navigate_model_choices()` | Overrides the allow-list without a code change. Labels then equal the ids. `NAVIGATE_MODEL_ID` is always added to the list (3.76 H2-6), so the advertised default is pickable. |
+| `BEDROCK_MODEL_REGIONS` | `us.anthropic.claude-fable-5-1` and `global.anthropic.claude-fable-5-1` to `us-east-1` (`models.json` `bedrock.regions`) | `model=region` list | `_load_model_regions()` | Fable 5.1 was refused from us-east-2 and us-west-2 ("data retention mode 'default' is not available", 2026-09-21). An empty string drops every pin. |
 | `NAVIGATE_PROMPT_VARIANT` (`DEFAULT_PROMPT_VARIANT`) | `default` | name | `vision_core.py` | One shipped wording (decided 2026-09-03). An unknown name logs a warning and becomes `default`, so replies and `/navigate/models` report what actually runs (3.76 H2-6); `describe_image_bytes_navigate()` itself raises `ValueError` on an unknown variant rather than running another (round 2 S8). |
 | `APP_SHARED_SECRET` | unset (no auth) | string | `app.py` | Set from the template's `VisionSharedSecret`. Empty means `/navigate` is publicly billable. |
 | `ALLOWED_ORIGINS` | localhost:5173, localhost:8000 | comma list | `app.py` | Local dev only |
@@ -149,7 +150,7 @@ API Gateway answer 403).
 | Bedrock client `connect_timeout` / `read_timeout` / `retries` | 5 / 20 / `total_max_attempts: 1` | s | `vision_core._BEDROCK_CONFIG` | Under the function's 30 s, so a hung call raises and is logged (502) instead of the function being killed; botocore's default read timeout is 60 s (3.76 H2-11). One attempt: botocore's default retried a read timeout 5 times (measured against a local socket), each retry a possible second paid call (round 2 S1). `tests/test_review_376h2.py` pins attempts x (connect + read) below the template's `Timeout`. |
 | `_RETRYABLE_CODES`, `_RETRY_BACKOFF_S`, `_CALL_BUDGET_S` | `ThrottlingException`, `ServiceUnavailableException`; 1; 28 | -; s; s | `vision_core._converse()` | One attempt also dropped botocore's retry of a throttle, so `_converse()` retries those two codes (refusals before any work) ONCE, after 1 s, only if elapsed + 1 s + a whole attempt (25 s) still fits 28 s; otherwise the error stands (502). Round 3 P2. Elapsed runs from the request's entry (`mark_request_start()` in `_decode_image()`, a context variable), so decoding and any conversion count (round 4, G1). |
 | `maxTokens` | 500 (`/analyze`, `/describe`), 300 (`/navigate`, `/guidance`), 256 (`/room`, `ROOM_MAX_TOKENS`), 512 (`/room-prior`, `ROOM_PRIOR_MAX_TOKENS`: 3.116.C's, as measured) | tokens | `vision_core.py` | All three models added on 2026-09-21 answered inside the 300 cap. `/room` asks for a name alone (3.70 S2): Opus 5.5 wrote 230-300 tokens of `/navigate` reply a call. Opus 5.5 always thinks and its thinking counts against the cap: at 16 every real `/room` call stopped on `max_tokens` with no text (3.70 S2b), so `/room` sends `output_config.effort` `low` (`ROOM_EFFORT`, through `additionalModelRequestFields`; 57 tokens out on a real call), only to the ids in `ROOM_EFFORT_MODELS`, each confirmed by a real Converse call (`us.anthropic.claude-opus-5-5` today; older Claude models and other vendors refuse the field, which would make every `/room` a 502; an Opus 5.5 id not listed gets no effort and shows as cut replies with `_stop` until a real call confirms it and it is added; start-up logs a warning naming an id off the list). A test pins `ROOM_MODEL_ID`'s default and the template's `RoomModelId` default to `ROOM_EFFORT_MODELS`. `BEDROCK_ROOM_MODEL_ID` is stripped where it is read, and an empty one is the default. The 256 only bounds the cost |
-| `BEDROCK_ROOM_MODEL_ID` (`ROOM_MODEL_ID`) | `us.anthropic.claude-opus-5-5` | Bedrock id | `vision_core.py`, `serverless.yaml` `RoomModelId` | `/room`'s and `/room-prior`'s model (3.190.C: the one 3.116.C measured; the brain reads its cache under the same id, `brain/room_prior.py` `MODEL_ID`, pinned equal): the user's choice for room labels (2026-10-13), confirmed with two real Converse calls on walk frames from us-east-2 that day. Code default and template parameter kept in step |
+| `BEDROCK_ROOM_MODEL_ID` (`ROOM_MODEL_ID`) | `us.anthropic.claude-opus-5-5` (`models.json` `bedrock.routes.room`) | Bedrock id | `vision_core.py`, `serverless.yaml` `RoomModelId` | `/room`'s and `/room-prior`'s model (3.190.C: the one 3.116.C measured; the brain reads its cache under the same id, `brain/room_prior.py` `MODEL_ID`, pinned equal): the user's choice for room labels (2026-10-13), confirmed with two real Converse calls on walk frames from us-east-2 that day. The brain and the service read the one key; the template parameter is held equal by `tests/test_models_parity.py` |
 | `VisionFunction` `Timeout` / `MemorySize` | 30 / 1024 | s / MB | `serverless.yaml` | A `/navigate` call to Opus 4.5 took 3.6 s a step when measured (`PLAN-onboard-perception.md`; the three 2026-09-21 models answered in 2.7-5.9 s), with up to two calls in flight from Robot view. 30 s bounds a hung call. |
 | `VisionFunction` runtime / architecture | `python3.12` / `arm64` | | `serverless.yaml`, `build.sh` | arm64 is cheaper and must match the wheels `build.sh` pulls |
 
@@ -287,18 +288,20 @@ in Failure signatures below.
    Expected: `stop` is `end_turn` (not `max_tokens`) and `text` is a JSON
    object. This proves the model answers from the region; only the
    `/navigate` call above proves the service's prompt parses.
-2. Add the model to `_DEFAULT_NAVIGATE_MODEL_CHOICES` labelled
-   "unmeasured".
-3. If the model only answers elsewhere, add a `_DEFAULT_MODEL_REGIONS`
-   pin.
+2. Add the model to `config/models.json`'s `bedrock.navigate_choices`
+   labelled "unmeasured", and its billed price to `bedrock.prices_per_mtok`
+   if known (Cost Explorer; a guessed price is worse than none).
+3. If the model only answers elsewhere, add a `bedrock.regions` pin.
+   Update the values pinned in `service/vision_analyze/tests/test_models_config.py`.
 4. Redeploy (operations procedure above).
 5. Expected after the deploy: `curl -s <SiteUrl>navigate/models` lists the
    new id with label `unmeasured`.
 6. Rank the model only after a replay (recordings domain).
 
-**Change the default navigate model.** Change `NAVIGATE_MODEL_ID`'s
-default and the template's `NavigateModelId` default in the same commit,
-then redeploy. Confirm it from a live reply, not from the code: expected,
+**Change the default navigate model.** Change `config/models.json`'s
+`bedrock.routes.navigate` and the template's `NavigateModelId` default in
+the same commit (`tests/test_models_parity.py` fails until both agree, and
+pins today's value: update it there too), then redeploy. Confirm it from a live reply, not from the code: expected,
 `GET <SiteUrl>navigate/models` reports the new id as `default`, and a
 `POST /navigate` with no `model_id` echoes it in `model_id`. The old id in
 either place means the env var (the template parameter) still wins.
@@ -346,6 +349,8 @@ change.
 | `tests/test_serverless_routes.py` | Every vision route has an API Gateway route and a CloudFront behaviour, and no gateway route points at a path no app serves |
 | `tests/test_lambda_packaging.py` | The vision zip installs the service's own requirements, those cover its imports, `mangum` is packaged, and `boto3` is not LISTED in `requirements-vision.txt`. It reads requirement files, not the built zip, so it does not catch that `boto3` is bundled anyway through the service's own list. |
 | `tests/test_cfn_templates.py` | cfn-lint over the templates. Skips without cfn-lint. |
+| `tests/test_models_parity.py` (13) | Y17 (3.284): no model-id literal outside `config/models.json` and the excluded trees (`git grep --untracked`; tests, docs, evaluations, `cloudformation/`); `serverless.yaml`'s `NavigateModelId`/`RoomModelId` defaults equal `models.json`; every other model parameter in a live template fails it (the deleted `admin.yaml`/`service.yaml` are frozen records, exempt); the brain, admin and inventory values byte for byte as before Y17; `build.sh` ships the file to both zips and the Dockerfile copies it; a missing or broken file raises naming the path |
+| `service/vision_analyze/tests/test_models_config.py` (5) | Y17: `vision_core`'s defaults byte for byte as before (choices in order, region pins, effort ids); a flat copy (the zip's layout, no repo above) loads the same values; the copy beside the module wins; no file anywhere fails the import naming where it looked |
 | `tests/test_vision.py` (9) | `brain/vision.py`'s parsing and frame entry points, with the API mocked |
 
 **Not automated:** the real Bedrock call. After any change to
@@ -363,8 +368,7 @@ template parameter agree; a live reply echoes the expected `model_id` and
   lists them only to strip a pasted route suffix
   (`VISION_SERVICE_ROUTES`). Both are still routed and tested.
 - **Stale docstrings and comments.** `app.py`'s header still calls the
-  service "ECS Fargate replacement", says `ANTHROPIC_API_KEY` is required,
-  and shows `amazon.nova-lite-v1:0` as the `/navigate` default.
+  service "ECS Fargate replacement", and says `ANTHROPIC_API_KEY` is required.
   `vision_core.py`'s header still describes a private subnet and a VPC
   endpoint, and its model note (`vision_core.py:43`) names
   `cloudformation/service.yaml`'s `NavigateModelId`. That template's stack
