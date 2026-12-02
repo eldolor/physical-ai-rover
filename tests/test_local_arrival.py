@@ -109,6 +109,11 @@ class _Scan:
     def __init__(self, r):
         self.r = r
 
+    def describe(self):
+        # Y8 (3.278): the brain reads its body's geometry from the robot.
+        from tests.rover_geometry import BODY
+        return BODY
+
     def get_scan(self):
         return {"usable": True, "angle_min_deg": -180.0, "angle_increment_deg": 1.0,
                 "ranges_m": [self.r] * 360}
