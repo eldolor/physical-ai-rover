@@ -194,6 +194,7 @@ def run(house: str, start=None, label_max_calls=None, mode="rooms", tiers=False,
                    coverage=coverage(build_world(house), m),
                    label_calls=s["survey"]["label_calls"],
                    asks=s["survey"].get("asks", 0), unable_asks=s["survey"].get("unable_asks", 0),
+                   unclear_seeds=sum(sd[2] == "unclear" for sd in s["survey"].get("seeds", [])),
                    **({"tier1_wrong": stand_in.wrong, "known_after": list(stand_in.known)}
                       if tiers else {}),
                    **score_labels(build_world(house), layer, m["width"]))
@@ -209,6 +210,8 @@ def run_pair(house, start=None, warm=False, salt=None, **kw) -> list:
     if not warm:
         return [first]
     first["survey"] = "cold"
+    if "known_after" not in first:     # the cold survey failed: no warm one
+        return [first]
     second = run(house, start, salt=(salt or "") + "-warm", known=first.get("known_after"), **kw)
     second["survey"] = "warm"
     return [first, second]
@@ -225,7 +228,10 @@ def main(argv):
         elif argv[0].startswith("--max-unable="):
             max_unable = int(argv[0].split("=", 1)[1])   # a reported variant (the default is 2)
         elif argv[0].startswith("--rule="):
+            from brain.room_labels import TIER_RULES
             rule = argv[0].split("=", 1)[1]
+            if rule not in TIER_RULES:
+                sys.exit(f"--rule: one of {', '.join(TIER_RULES)}")
         elif argv[0].startswith("--salt="):
             salt = argv[0].split("=", 1)[1]
         elif argv[0] == "--pessimistic":
@@ -250,8 +256,10 @@ def main(argv):
     rows = [r for h, st in jobs for r in run_pair(h, st, **kw)]
     for r in rows:
         print(json.dumps(r), flush=True)
-    ex = sum(r["outcome"] == EXHAUSTED for r in rows)
-    print(f"exhausted {ex}/{len(rows)}  ({time.time() - t:.0f} s)")
+    for kind in sorted({r.get("survey") for r in rows}, key=str):
+        part = [r for r in rows if r.get("survey") == kind]
+        ex = sum(r["outcome"] == EXHAUSTED for r in part)
+        print(f"exhausted {ex}/{len(part)}{f' ({kind})' if kind else ''}  ({time.time() - t:.0f} s)")
 
 
 if __name__ == "__main__":

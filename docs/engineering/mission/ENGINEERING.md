@@ -353,11 +353,17 @@ measured rule, the `unclear` seed held 2 m and the cloud was almost never
 due). A confident answer drops its cut room's unable seeds. The labeller
 passes `held` -- the nearest confident, non-unable seed's name in the same
 cut room (`_held()`) -- and the source treats a tier 1 or tier 2 answer
-naming another room as a conflict: not taken, not taught, the cloud asked
-at once (`conflicted`, tally `conflict`); that cloud answer drops the cut
-room's local-tier seeds (`_local_ids`) naming another room. Seeds change
-only through `_add_seed()`/`_drop_seeds()`, which bump `_seeds_ver`, the
-spacing cache's key (a length no longer identifies the list).
+naming another room as a conflict: not taken, not taught (a tier 1
+conflict still asks tier 2, which may agree for free); otherwise the cloud
+is asked at once (`conflicted`, tally `conflict`); that cloud answer drops
+the one local-tier seed (`_local_ids`) that gave `held`, if it names
+another room (S7 amendment 1, A2). With no tier 2 (`local_fn` None), the
+cloud is due on the first unable ask; `local_max_unable` and the retry
+wait apply only when a tier 2 exists (A1). Seeds change
+only through `_add_seed()`/`_drop_seeds()`, which bump `seeds_version`,
+the key of the spacing cache and of `MissionRunner._goal_labels`' layer
+cache (a length no longer identifies the list). A `tier_rule` outside
+`TIER_RULES` raises `ValueError` at the next ask.
 The values are fitted and the chain measured in 3.70's S6 results and S7
 (`evaluations/survey-370/s6_r1r2.py`, `tests/survey_sweep.py --tiers
 [--rule=s6] [--salt=] [--warm] [--pessimistic]`);

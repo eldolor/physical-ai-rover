@@ -99,7 +99,7 @@ def _lab(src, **kw):
 
 
 def test_the_cloud_is_due_on_the_third_ask_in_one_space_and_only_it_is_counted():
-    src, asked = _source(["den"])
+    src, asked = _source(["den"], local=lambda f: None)       # a tier 2, down: the wait applies
     lab = _lab(src)
     m = _two_rooms()
     got = [lab.observe(m, _pose(x, 1.6), lambda: {"v": _vec(1, 0)}) for x in (0.6, 1.4, 2.2)]
@@ -120,7 +120,7 @@ def test_a_tier_one_answer_is_not_a_paid_call():
 
 
 def test_unable_asks_in_two_rooms_do_not_add_up():
-    src, asked = _source(["den"])
+    src, asked = _source(["den"], local=lambda f: None)
     lab = _lab(src)
     m = _two_rooms()
     for x in (0.6, 1.4):
@@ -172,7 +172,8 @@ def test_s7_an_unable_ask_is_retried_from_another_viewpoint_and_superseded():
     # Default spacing (2 m): under S6's rule the `unclear` seed at 0.6 m held
     # the room and no second ask came (D1); under S7 the next ask waits only
     # ROOM_RETRY_M (0.5 m), the third pays, and its answer takes the room.
-    src, asked = _source(["den"])
+    # (The wait exists only with a tier 2: S7 amendment 1.)
+    src, asked = _source(["den"], local=lambda f: None)
     lab = RoomLabeller(src, mode="spacing")
     m = _two_rooms()
     got = [lab.observe(m, _pose(x, 1.6), lambda: {"v": _vec(1, 0)}) for x in (0.6, 0.8, 1.2, 1.8)]
@@ -183,7 +184,7 @@ def test_s7_an_unable_ask_is_retried_from_another_viewpoint_and_superseded():
 
 
 def test_s6_rule_is_kept_as_measured():
-    src, asked = _source(["den"])
+    src, asked = _source(["den"])                             # no tier 2: S6 waited anyway
     lab = RoomLabeller(src, mode="spacing")
     lab.tier_rule = "s6"
     m = _two_rooms()
@@ -219,6 +220,37 @@ def test_s7_an_agreeing_answer_is_free_and_a_cloud_seed_is_never_dropped():
     assert lab.observe(m, _pose(2.7, 1.6), lambda: {"v": _vec(1, 0.05)}) == "den"
     assert lab.calls == 2 and len(asked) == 2
     assert [s[2] for s in lab.seeds] == ["den", "kitchen", "den"]
+
+
+def test_s7_without_a_tier_two_the_cloud_is_due_on_the_first_unable_ask():
+    src, asked = _source(["den"])
+    lab = RoomLabeller(src, mode="spacing")
+    assert lab.observe(_two_rooms(), _pose(0.6, 1.6), lambda: {"v": _vec(1, 0)}) == "den"
+    assert lab.calls == 1 and lab.asks == 1 and lab.unable_asks == 0
+
+
+def test_s7_a_settled_conflict_drops_only_the_seed_it_overruled():
+    # Two local answers that disagree share a cut room only after a re-cut
+    # merged two rooms (the conflict rule stops it otherwise): the state is
+    # built by hand. The cloud overrules the nearer one only (A2).
+    src, asked = _source(["den"])
+    src.store.add("den", _vec(1, 0))
+    src.store.add("kitchen", _vec(0, 1))
+    lab = RoomLabeller(src, mode="spacing", spacing_m=0.5)
+    m = _two_rooms()
+    for x, name in ((0.4, "study"), (2.0, "kitchen")):
+        lab._local_ids.add(id(lab._add_seed(x, 1.6, name)))
+    assert lab.observe(m, _pose(2.7, 1.6), lambda: {"v": _vec(1, 0)}) == "den"       # held kitchen: cloud
+    assert lab.calls == 1 and len(asked) == 1 and src.tally["conflict"] == 1
+    assert [s[2] for s in lab.seeds] == ["study", "den"]
+
+
+def test_an_unknown_tier_rule_is_refused():
+    src, _ = _source([])
+    lab = RoomLabeller(src, mode="spacing")
+    lab.tier_rule = "S7"
+    with pytest.raises(ValueError):
+        lab.observe(_two_rooms(), _pose(0.6, 1.6), lambda: {"v": _vec(1, 0)})
 
 
 def test_the_source_held_rule_covers_the_local_tier():
