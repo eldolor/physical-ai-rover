@@ -155,6 +155,83 @@ def test_a_plain_label_fn_is_unchanged():
     assert lab.calls == 1 and lab.asks == 0
 
 
+# ---------- 3.70.S7: amendment 3 ----------
+
+def _left_room_names(lab, m):
+    """The names the layer gives the left room's floor (x 0.1-2.9 m)."""
+    layer = lab.layer(m)
+    got = set()
+    for j in range(1, 31):
+        for i in range(1, 30):
+            k = layer["cells"][j * m["width"] + i]
+            got.add(layer["names"][k] if k >= 0 else None)
+    return got
+
+
+def test_s7_an_unable_ask_is_retried_from_another_viewpoint_and_superseded():
+    # Default spacing (2 m): under S6's rule the `unclear` seed at 0.6 m held
+    # the room and no second ask came (D1); under S7 the next ask waits only
+    # ROOM_RETRY_M (0.5 m), the third pays, and its answer takes the room.
+    src, asked = _source(["den"])
+    lab = RoomLabeller(src, mode="spacing")
+    m = _two_rooms()
+    got = [lab.observe(m, _pose(x, 1.6), lambda: {"v": _vec(1, 0)}) for x in (0.6, 0.8, 1.2, 1.8)]
+    assert got == [UNCLEAR, None, UNCLEAR, "den"]
+    assert lab.calls == 1 and lab.asks == 3 and len(asked) == 1
+    assert [s[2] for s in lab.seeds] == ["den"]               # the unable seeds superseded
+    assert _left_room_names(lab, m) == {"den"}
+
+
+def test_s6_rule_is_kept_as_measured():
+    src, asked = _source(["den"])
+    lab = RoomLabeller(src, mode="spacing")
+    lab.tier_rule = "s6"
+    m = _two_rooms()
+    got = [lab.observe(m, _pose(x, 1.6), lambda: {"v": _vec(1, 0)}) for x in (0.6, 1.2, 1.8)]
+    assert got == [UNCLEAR, None, None] and asked == []      # the unclear seed holds 2 m
+
+
+def test_s7_a_local_answer_against_the_space_goes_to_the_cloud():
+    src, asked = _source(["den"])
+    src.store.add("den", _vec(1, 0))
+    src.store.add("kitchen", _vec(0, 1))
+    lab = RoomLabeller(src, mode="spacing")
+    m = _two_rooms()
+    # Tier 1 is wrong first (kitchen in the left room); 2.1 m on, it says den:
+    # that disagrees with the space, so the cloud settles it, and the wrong
+    # local seed goes.
+    assert lab.observe(m, _pose(0.6, 1.6), lambda: {"v": _vec(0, 1)}) == "kitchen"
+    assert lab.calls == 0
+    assert lab.observe(m, _pose(2.7, 1.6), lambda: {"v": _vec(1, 0)}) == "den"
+    assert lab.calls == 1 and len(asked) == 1 and src.tally["conflict"] == 1
+    assert [s[2] for s in lab.seeds] == ["den"]
+    assert _left_room_names(lab, m) == {"den"}
+
+
+def test_s7_an_agreeing_answer_is_free_and_a_cloud_seed_is_never_dropped():
+    src, asked = _source(["den", "kitchen"])
+    lab = RoomLabeller(src, mode="spacing")
+    lab.local_max_unable = 0
+    m = _two_rooms()
+    assert lab.observe(m, _pose(0.6, 1.6), lambda: {"v": _vec(1, 0)}) == "den"      # cloud
+    assert lab.observe(m, _pose(4.4, 1.6), lambda: {"v": _vec(0, 1)}) == "kitchen"  # cloud
+    # Two rooms known: tier 1 answers den in the den, free.
+    assert lab.observe(m, _pose(2.7, 1.6), lambda: {"v": _vec(1, 0.05)}) == "den"
+    assert lab.calls == 2 and len(asked) == 2
+    assert [s[2] for s in lab.seeds] == ["den", "kitchen", "den"]
+
+
+def test_the_source_held_rule_covers_the_local_tier():
+    src, asked = _source(["den"])
+    src.local_fn = lambda f: ("kitchen", 0.9)
+    assert src.ask({"v": _vec(1, 0)}, held="den") == ("den", "cloud")
+    assert src.conflicted and src.cloud_sent and len(asked) == 1
+    assert "kitchen" not in src.store.examples                # a refused answer teaches nothing
+    src.local_fn = lambda f: ("den", 0.9)
+    assert src.ask({"v": _vec(1, 0)}, held="den") == ("den", "local")
+    assert not src.conflicted
+
+
 # ---------- the measured numbers (R1-R3), pinned from the records ----------
 
 def test_r1_and_r2_as_measured():
