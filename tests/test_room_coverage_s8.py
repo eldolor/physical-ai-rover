@@ -224,3 +224,44 @@ def test_a_nook_a_doorway_cuts_off_joins_a_room():
     assert seg[2, 1] == seg[4, 5] and len(set(seg[seg >= 0].tolist())) == 1
     assert (rl._merge_small(np.array([[0, 0, 1], [0, 0, -1], [2, 2, 2]]), 2)
             == np.array([[0, 0, 0], [0, 0, -1], [1, 1, 1]])).all()
+
+
+# ---------- the judged sweeps, as measured (the section file, "S8 results") ----------
+
+def _sweep(name):
+    with open(os.path.join(S8, name)) as fh:
+        rs = [json.loads(line) for line in fh if line.strip()]
+    return (len(rs), sum(len(r["per_room"]) - len(r["rooms_below_95"]) for r in rs),
+            sum(len(r["per_room"]) for r in rs), sum(r["wrong_deep"] for r in rs),
+            statistics.median(r["label_calls"] for r in rs),
+            sum(r["label_calls"] >= 60 for r in rs),
+            sum(r["outcome"] == "exhausted" for r in rs))
+
+
+def test_s8_sweeps_as_measured():
+    assert _sweep("sweep-houses-3708-control.jsonl") == (9, 44, 90, 518, 30, 0, 9)
+    assert _sweep("sweep-houses-3708-doors.jsonl") == (9, 54, 90, 496, 31, 0, 9)
+    assert _sweep("sweep-procthor-200-control.jsonl") == (100, 358, 505, 2322, 18.0, 1, 100)
+    assert _sweep("sweep-procthor-200-doors.jsonl") == (100, 380, 505, 2096, 17.0, 0, 100)
+    assert _sweep("sweep-procthor-300-control.jsonl") == (100, 359, 510, 2302, 19.0, 0, 100)
+    assert _sweep("sweep-procthor-300-doors.jsonl") == (100, 377, 510, 1982, 19.0, 0, 100)
+    with open(os.path.join(S8, "ceiling.json")) as fh:
+        assert json.load(fh) == {"houses-3708": 61, "procthor-200": 404, "procthor-300": 404}
+
+
+def test_s8_bars_houses_met_procthor_failed_on_d1():
+    with open(os.path.join(S8, "judged.json")) as fh:
+        got = json.load(fh)
+    met = {name: {bar: v["met"] for bar, v in j["bars"].items()} for name, j in got.items()}
+    assert met["houses-3708"] == {"D1": True, "D2": True, "D3": True, "D4": True}
+    for name in ("procthor-200", "procthor-300"):
+        assert met[name] == {"D1": False, "D2": True, "D3": True, "D4": True}
+    assert (got["procthor-200"]["bars"]["D1"]["bar"], got["procthor-300"]["bars"]["D1"]["bar"]) == (381, 382)
+
+
+def test_s8_the_doors_sweeps_ran_capped_and_the_controls_never_passed_the_cap():
+    for name in ("houses-3708", "procthor-200", "procthor-300"):
+        with open(os.path.join(S8, f"sweep-{name}-control.jsonl")) as fh:
+            assert max(json.loads(line)["label_calls"] for line in fh) <= 60
+        with open(os.path.join(S8, f"sweep-{name}-doors.jsonl")) as fh:
+            assert all(json.loads(line).get("doors") for line in fh)
