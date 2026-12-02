@@ -29,6 +29,7 @@ from robot.hardware_robot import HEARTBEAT_MS, HardwareRobot
 from robot.safety import SafetyController
 from sim.fake_esp32 import FakeEsp32
 from tests.test_ros_driver_board import EDGE_CM, ROVER_PULSES, WHEEL_D, body, read_frames, stop_go
+import tests.rover_geometry as rg
 
 ROOT = Path(__file__).resolve().parent.parent
 FORK = ROOT / "firmware/ugv_base_ros"
@@ -247,7 +248,7 @@ def test_6_reboots_are_seen_on_the_board_clock_and_are_not_jumps():
             time.sleep(0.5)
             w1 = r.get_wheel_state()
             jumps.append(max(abs(w1[s]["position_rad"] - w0[s]["position_rad"])
-                             for s in ("left", "right")) * hardware_robot.WHEEL_RADIUS_M * 100)
+                             for s in ("left", "right")) * rg.WHEEL_RADIUS_M * 100)
             heartbeats.append(b.heartbeat_ms)
     finally:
         r.close()

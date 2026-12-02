@@ -8,6 +8,7 @@ import math
 import pytest
 
 from brain import hazards as hz
+import tests.rover_geometry as rg
 
 
 POSE = {"usable": True, "x_m": 2.0, "y_m": 3.0, "heading_deg": 90.0}   # facing +x (east)
@@ -40,8 +41,8 @@ def test_a_band_point_the_lidar_explains_is_not_low():
     zone = {"status": "range", "distance_cm": 50.0, "bearing_deg": 0.0}
     wall = [math.inf] * 360
     wall[180] = 0.065 + 0.50 - hz.LIDAR_X_M          # the same point, from the lidar
-    assert hz.band_points(_band([zone]), _scan(wall), POSE) == []
-    (x, y), = hz.band_points(_band([zone]), _scan([math.inf] * 360), POSE)
+    assert hz.band_points(_band([zone]), _scan(wall), POSE, rg.LIDAR_X_M) == []
+    (x, y), = hz.band_points(_band([zone]), _scan([math.inf] * 360), POSE, rg.LIDAR_X_M)
     assert (x, y) == (pytest.approx(2.565), pytest.approx(3.0))
 
 
@@ -51,11 +52,11 @@ def test_an_unusable_or_empty_zone_marks_nothing():
     zones = [{"status": "unusable", "distance_cm": None},
              {"status": "no_target", "distance_cm": None},
              {"status": "range", "distance_cm": None}]
-    assert hz.band_points(_band(zones), _scan([math.inf] * 360), POSE) == []
+    assert hz.band_points(_band(zones), _scan([math.inf] * 360), POSE, rg.LIDAR_X_M) == []
     zone = [{"status": "range", "distance_cm": 50.0, "bearing_deg": 0.0}]
-    assert hz.band_points(_band(zone), {"usable": False}, POSE) == []
-    assert hz.band_points(_band(zone), None, POSE) == []
-    assert hz.band_points(None, _scan([math.inf] * 360), POSE) == []
+    assert hz.band_points(_band(zone), {"usable": False}, POSE, rg.LIDAR_X_M) == []
+    assert hz.band_points(_band(zone), None, POSE, rg.LIDAR_X_M) == []
+    assert hz.band_points(None, _scan([math.inf] * 360), POSE, rg.LIDAR_X_M) == []
 
 
 def test_the_list_merges_refreshes_expires_and_caps():
@@ -148,11 +149,11 @@ def test_a_grazing_wall_and_a_point_behind_a_return_are_not_low():
     ranges = [math.inf] * 360
     for k in (math.floor(beta), math.floor(beta) + 1):
         ranges[180 + k] = rho + 0.03          # the wall, read a little long (overshoot)
-    assert hz.band_points(_band([zone]), _scan(ranges), POSE) == []
+    assert hz.band_points(_band([zone]), _scan(ranges), POSE, rg.LIDAR_X_M) == []
     near = [math.inf] * 360
     for k in (math.floor(beta), math.floor(beta) + 1):
         near[180 + k] = 0.6                   # something tall in front of the point
-    assert hz.band_points(_band([zone]), _scan(near), POSE) == []
+    assert hz.band_points(_band([zone]), _scan(near), POSE, rg.LIDAR_X_M) == []
 
 
 def test_the_target_is_never_its_own_hazard():
@@ -219,7 +220,7 @@ def test_the_band_pan_and_an_unread_beam():
     whose `cols` disagrees with its zones marks nothing."""
     zone = {"status": "range", "distance_cm": 50.0, "bearing_deg": 0.0}
     band = dict(_band([zone]), pan_deg=90.0)
-    (x, y), = hz.band_points(band, _scan([math.inf] * 360), POSE)
+    (x, y), = hz.band_points(band, _scan([math.inf] * 360), POSE, rg.LIDAR_X_M)
     assert (x, y) == (pytest.approx(2.0 + 0.065), pytest.approx(3.5))
-    assert hz.band_points(_band([zone]), _scan([None] * 360), POSE) == []
-    assert hz.band_points(dict(_band([zone]), cols=2), _scan([math.inf] * 360), POSE) == []
+    assert hz.band_points(_band([zone]), _scan([None] * 360), POSE, rg.LIDAR_X_M) == []
+    assert hz.band_points(dict(_band([zone]), cols=2), _scan([math.inf] * 360), POSE, rg.LIDAR_X_M) == []

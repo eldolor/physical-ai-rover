@@ -17,8 +17,8 @@ import pytest
 
 import tests.creep_sweep as cs
 import tests.footprint_sweep as fs
-from robot.safety import (CREEP_M_S, CREEP_MARGIN_CM, FOOTPRINT_LENGTH_M, MAX_LINEAR_M_S,
-                          SafetyController, SafetyViolation, stop_distance_cm)
+from robot.safety import CREEP_M_S, CREEP_MARGIN_CM, FOOTPRINT_LENGTH_M, SafetyController, SafetyViolation, stop_distance_cm
+from tests.rover_geometry import MAX_LINEAR_M_S
 from sim.maps import build_world
 from sim.mock_robot import MockRobot, WHEEL_RADIUS_M
 

@@ -804,9 +804,9 @@ class _HaltGate(RobotInterface):
         return scan_expected_of(self._robot)
 
     def describe(self):
-        """Y7 (3.277): the gated body's description."""
-        from robot.body import description_of
-        return description_of(self._robot)
+        """Y7 (3.277): the gated body's description (Y8: the brain's robot is
+        `RemoteRobot`, whose answer is `GET /body`; no import of robot.body)."""
+        return self._robot.describe()
 
     def get_battery(self) -> dict:
         return self._robot.get_battery()
@@ -2500,7 +2500,8 @@ class MissionRunner:
         set_scan_reader = getattr(self.vision_fn, "set_scan_reader", None)
         if set_scan_reader is not None:
             set_scan_reader(functools.partial(self.robot.get_scan,
-                                              max_range_m=ARRIVAL_SCAN_RANGE_M))
+                                              max_range_m=ARRIVAL_SCAN_RANGE_M),
+                            getattr(self.robot, "describe", None))
 
         # Phase C's seam. Odometry rides IN THE FRAME, the way pan/tilt
         # already do (1.15.3), rather than being handed to the policy as a
@@ -3730,7 +3731,8 @@ class MissionRunner:
                     detections, pose, scan,
                     pan_deg=float(frame.get("pan_deg") or 0.0),
                     fov_deg=float(frame.get("fov_deg") or DEFAULT_FOV_DEG),
-                    room=frame.get("room", "unknown"), step=self._ticks)
+                    room=frame.get("room", "unknown"), step=self._ticks,
+                    lidar_x_m=self._lidar_x_m())
                 if self.saw_sink is not None:
                     self._keep_looks(frame, pose, detections)
         except Exception as e:  # noqa: BLE001
@@ -3769,6 +3771,16 @@ class MissionRunner:
             self._log_line(f"map: on the saved map {frame_id}, reloaded")
         else:
             self._log_line(f"map: a new map {frame_id} (not a matched reload)")
+
+    def _lidar_x_m(self) -> float:
+        """Y8 (3.278): the lidar's offset ahead of the centre on the robot's
+        body -- `describe()` (`GET /body` through `RemoteRobot`), read once
+        per mission and kept; a failure raises (the frame is not recorded,
+        `inventory: frame not recorded`) and is asked again."""
+        x = getattr(self, "_lidar_x", None)
+        if x is None:
+            x = self._lidar_x = self.robot.describe().lidar.x_m
+        return x
 
     def _seed_inventory(self, pose: dict) -> None:
         """3.50.D5: once, on the first usable pose: the head of the chain

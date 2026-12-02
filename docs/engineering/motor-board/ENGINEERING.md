@@ -143,7 +143,7 @@ The shapes are owned by the body contract.
 | `REBOOT_JUMP_M` | 0.03 | m | `robot/hardware_robot.py` | On stock firmware, a reboot needs both odometers near zero AND the estimate this far outside their bucket. A rule on the distance alone fired falsely in 1 of 6 runs (3.25). |
 | `EXTRAPOLATE_MAX_S` | 0.10 | s | `robot/hardware_robot.py` | Two feedback intervals. Without carry-forward, a FORWARD overshot to 30.6-32.8 cm (3.25). |
 | `TENTH_MM`, `CM`, `MILLIS_WRAP` | 1e-4, 0.01, 2^32 | m, m, ms | `robot/hardware_robot.py` | Units. Millimetres left the at-rest estimate up to 1.26 degrees out (3.29). |
-| `MOVE_M`, `MOVES_PER_SECOND_AT_FULL_SPEED` | 0.30, 2.0 | m, 1/s | `robot/hardware_robot.py` | A verb means what it means on `MockRobot`. |
+| `move_m` (body.yaml `verbs.step_m`), `MOVES_PER_SECOND_AT_FULL_SPEED` | 0.30, 2.0 | m, 1/s | `HardwareRobot` (per instance, from its description since Y8, 3.278) | A verb means what it means on `MockRobot`. |
 | Turn rate in `verb_plan()` | 1.2 | rad/s (body) | `robot/hardware_robot.py` | The same as `robot/ros_drive.py`'s `TURN_RATE_RAD_S`. |
 | `SETTLE_TOLERANCE_DEG`, `SETTLE_TOLERANCE_M` | 0.5, 0.003 | deg, m | `robot/safety.py` | The ROS path's tolerances (3.29). |
 | `SETTLE_TURN_RAD_S`, `SETTLE_LINEAR_M_S` | 0.1, 0.02 | rad/s, m/s | `robot/safety.py` | A stop arriving 10 ms late then costs 0.06 deg or 0.2 mm. |
