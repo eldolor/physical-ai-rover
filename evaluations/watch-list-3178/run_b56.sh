@@ -8,7 +8,7 @@
 #   PICAR_BOARD_TOKEN=... bash evaluations/watch-list-3178/run_b56.sh OUT_DIR
 #
 # Run from a checkout with .venv, recordings/, yoloe-11s-seg.pt and
-# mobileclip_blt.ts beside it, and keys.json (set.json's frame keys). Like
+# mobileclip_blt.ts beside it (keys.json is built from set.json below). Like
 # tools/jetson/headroom_mission.sh: the board lock, the desktop and the twin's
 # units stopped, the VLM held off (3.108), all put back as found.
 set -u
@@ -17,6 +17,7 @@ OUT="${1:?OUT_DIR}"; mkdir -p "$OUT"
 source tools/jetson/board_lock_check.sh
 source tools/jetson/vlm_hold.sh || { echo "STOP: no vlm_hold.sh"; exit 2; }
 PY=.venv/bin/python
+"$PY" -c "import json; d=json.load(open('evaluations/visual-promise-3177/set.json')); assert d['n']==2261; json.dump({f['key']:1 for f in d['frames']}, open('keys.json','w'))" || { echo "STOP: no keys.json"; exit 2; }
 SAMPLER=
 teardown() {
   [ -n "$SAMPLER" ] && kill "$SAMPLER" 2>/dev/null
@@ -30,7 +31,7 @@ sudo systemctl isolate multi-user.target; sleep 5
 sudo systemctl stop picar-stack picar-ngrok picar-local-vlm 2>/dev/null; sleep 3
 { echo "== $(date +%T) rev $(cat REV 2>/dev/null) $(sudo nvpmodel -q | head -1) gdm $(systemctl is-active gdm) stack $(systemctl is-active picar-stack)"
   echo "== MemAvailable before: $(awk '/MemAvailable/{print int($2/1024)}' /proc/meminfo) MB"
-  echo "== oom kills before: $(sudo dmesg | grep -ci 'out of memory\|oom-kill')"; } | tee "$OUT/run.log"
+  echo "== oom kills before: $(sudo dmesg | grep -ci 'out of memory\|oom-kill')"; } | tee -a "$OUT/run.log"
 
 # One arm: a 1 Hz MemAvailable sampler around one scoring run.
 arm() {  # name, extra args...
@@ -50,7 +51,7 @@ arm() {  # name, extra args...
 
 # First frame after a new target, empty text cache (a fresh dir each).
 for mode in off on; do
-  d=$(mktemp -d "$HOME/tc-1202-XXXX")
+  d=$(mktemp -d "$HOME/tc-1202-XXXX") || { echo "STOP: mktemp"; exit 2; }
   echo "== first $mode cold cache $(date +%T)" | tee -a "$OUT/run.log"
   PYTHONPATH=. PICAR_TEXT_CACHE="$d" "$PY" evaluations/watch-list-3178/board_b56.py first "$mode" 2>"$OUT/first-$mode-cold.err" | tee "$OUT/first-$mode-cold.json"
   echo "== first $mode warm cache $(date +%T)" | tee -a "$OUT/run.log"
