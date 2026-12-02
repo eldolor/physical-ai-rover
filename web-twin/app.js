@@ -299,10 +299,6 @@ import { createLastSeen, lastSeenView } from "./js/last_seen.js";
     if (action === "STOP") return apiPost("/stop", {}, headers);
     return apiPost("/action", Object.assign({ action: action }, extra || {}), headers);
   }
-  async function fetchDistance() {
-    const data = await apiGet("/distance");
-    return data.distance_cm;
-  }
   async function fetchFrame() {
     let raw;
     try {
