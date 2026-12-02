@@ -81,7 +81,8 @@ def test_the_mirror_cleans_as_the_brain_does():
     here, so the cases are written out, the same ones test_trace_header.py
     pins on the brain's side)."""
     cases = {"20261202T221500.1Z-red backpack": "20261202T221500.1Z-red_backpack",
-             "café": "caf", "  ": None, None: None, "a\nb": "a_b"}
+             "café": "caf", "  ": None, None: None, "a\nb": "a_b",
+             "box {lid}": "box__lid", 'a="b"': "a__b", "ok-1.2:3": "ok-1.2:3"}
     for raw, want in cases.items():
         assert app_module.clean_mission_id(raw) == want, raw
 

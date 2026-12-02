@@ -74,9 +74,11 @@ def root_logging():
 def test_an_id_is_cleaned_the_same_way_on_both_sides():
     """The vision service keeps a hand mirror of this rule
     (`service/vision_analyze/tests/test_mission_trace.py` pins the same
-    cases): printable ASCII, no spaces, capped."""
+    cases): letters, digits and `-._:`, capped -- no brace, so a reader that
+    takes an `explore {...}` line's JSON from its first `{` still finds it."""
     cases = {"20261202T221500.1Z-red backpack": "20261202T221500.1Z-red_backpack",
-             "café": "caf", "  ": None, None: None, "a\nb": "a_b"}
+             "café": "caf", "  ": None, None: None, "a\nb": "a_b",
+             "box {lid}": "box__lid", 'a="b"': "a__b", "ok-1.2:3": "ok-1.2:3"}
     for raw, want in cases.items():
         assert clean_mission_id(raw) == want, raw
     assert len(clean_mission_id("x" * 1000)) == identity.MISSION_ID_MAX
@@ -301,6 +303,17 @@ def test_the_robot_server_joins_its_mission_counter_to_the_brains_id(monkeypatch
         assert current_mission_id() == "M-7"
         client.post("/autonomy/mission-closed", headers=h, json={"mission_id": opened})
         assert f"robot mission {opened} closed by brain (brain mission M-7)" in caplog.text
+        assert current_mission_id() is None
+        # A request that merely carries a header -- the brain's calls after
+        # its mission ended, an unauthenticated /health -- never sets what
+        # the server stamps on its background lines (review).
+        client.get("/health", headers={MISSION_HEADER: "bogus"})
+        client.post("/action", headers=h, json={"action": "STOP"})
+        assert current_mission_id() is None
+        # A Start with no header joins nothing, and stamps nothing, even
+        # after a mission whose ID was heard.
+        nxt = client.post("/autonomy/resume", headers={"x-driver": "brain"}).json()["mission_id"]
+        assert f"robot mission {nxt} opened by brain is brain mission (none sent)" in caplog.text
         assert current_mission_id() is None
 
 

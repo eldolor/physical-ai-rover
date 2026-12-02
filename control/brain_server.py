@@ -1707,6 +1707,10 @@ def create_app(
             runner.start()
             state["fault"] = req.fault or drills.NONE
             state["runner"] = runner
+        except BaseException:
+            # Y18 (review): a start that fails here never ran either.
+            set_mission_id(previous_id)
+            raise
         finally:
             state["nogo_starting"] -= 1   # the runner is in (or the start failed)
         state["task"] = asyncio.create_task(mission_loop(runner, state["generation"]))

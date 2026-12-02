@@ -121,7 +121,8 @@ from config.schema import load as load_robot_config
 from robot.body import description_of
 from robot.factory import get_robot, robot_mode
 from robot.identity import (
-    MissionTraceMiddleware, clear_mission_id, configure_logging, current_mission_id, log_identity,
+    MissionTraceMiddleware, clear_mission_id, configure_logging, log_identity, request_mission_id,
+    set_mission_id,
 )
 from robot.battery_ladder import CHECK, CLEAR, POWEROFF, RESERVE, BatteryLadder
 from robot.interface import (
@@ -2698,8 +2699,11 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
                 state["mission_starts"] += 1
                 mission_id = state["mission_starts"]
                 # Y18 (3.309): this Start's counter joined to the brain's
-                # mission ID (its `x-mission-id`), kept for the close.
-                trace = current_mission_id()
+                # mission ID -- this request's own `x-mission-id`, never one
+                # heard earlier -- kept for the close, and stamped on the
+                # server's background lines until then (none sent: none).
+                trace = request_mission_id()
+                set_mission_id(trace)
                 state["mission"] = {"by": driver, "open": True, "moved_at": None,
                                     "stopped_at": None, "heard_at": 0.0, "id": mission_id,
                                     "trace": trace}
