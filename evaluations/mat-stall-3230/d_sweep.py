@@ -302,8 +302,11 @@ def mission(a):
         cx, cy = (b[0] + 0.5) * fs.CELL, (b[1] + 0.5) * fs.CELL
         return any(math.hypot((z["x0"] + z["x1"]) / 2 - cx, (z["y0"] + z["y1"]) / 2 - cy) <= hb.MARKED_M
                    for z in saved)
-    in_saved = [e for e in eps
-                if any(nogo_mod.inside(z, e[4], e[5], nogo_mod.HALF_WIDTH_M) for z in saved)]
+    # D2's grown zone: explore's growth (3.230.D amendment 1 named it
+    # `nogo.HALF_WIDTH_M`, 0.12 m; since 3.278 `zone_grow_m` of the body, the same).
+    from brain.explore import zone_grow_m
+    grow = zone_grow_m(agent.body.footprint)
+    in_saved = [e for e in eps if any(nogo_mod.inside(z, e[4], e[5], grow) for z in saved)]
     m = pose.get_map()
     free = sum(1 for c in m["cells"] if c == 0) * m["resolution_m"] ** 2 if m.get("usable") else 0.0
     events = list(agent.events)
