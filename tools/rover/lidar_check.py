@@ -11,8 +11,11 @@ score against the row's bars.
 
 Bars: under 0.1% CRC failures; 10 Hz +/- 10%; the taped wall within 2 cm; a
 box dead ahead at 0 +/- 2 degrees. Distances are taped from the lidar's own
-centre; bearings are the body's (`robot/lidar_ld19.LIDAR_YAW_DEG` applied, as
-the robot server applies it), so a wrong yaw reads as a box off bearing.
+centre; bearings are the body's, at the NOMINAL yaw (`LIDAR_YAW_DEG`, the
+Rover description's) unless `--yaw-deg` says otherwise. The robot server
+applies the unit's measured yaw instead (`robot.body.load_body()`: its
+calibration file, or `LIDAR_YAW_DEG` in the environment), so to score as the
+server does, pass that yaw. A wrong yaw reads as a box off bearing.
 Parsing, CRC and revolutions are the driver's own code.
 """
 
