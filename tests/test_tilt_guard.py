@@ -336,6 +336,17 @@ def test_coasting_to_a_halt_does_not_use_the_travel_but_a_pivot_does():
     assert g.update(0) == BACKING
 
 
+def test_a_resume_after_a_stop_ends_the_allowance():
+    # 3.276 amendment 2 (C4 run 1: stop-then-resume at an edge fell more).
+    b, g = _guard()
+    _drive_then(b, g, 0.3, 0.0, 1, "front", 0.0)
+    assert g.front_allow > 0                                 # stopped: allowed
+    b.v = 0.05                                               # the resume
+    b.t += 0.05
+    b.att["pitch_deg"] = _dip_deg(0.0075)
+    assert g.update(1) == BACKING and g.last_trip["allow_cm"] == 0.0
+
+
 def test_no_wheels_no_allowance():
     b, g = _guard()
     b.get_wheel_state = lambda: {"usable": False}

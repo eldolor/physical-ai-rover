@@ -260,8 +260,11 @@ motor board's IMU on the car, the sprung chassis in the sim).
   `BRAKE_HOLD_S` (1.0 s), with the distance driven so far: either wheel's
   measured travel between reads whose earlier command was non-zero (so a
   pivot counts, and coasting to a halt under a zero command does not). Of
-  the samples driven at most `BRAKE_TRAVEL_M` (4 cm) ago, the largest drop
-  to the speed now raises the front's trip, the largest rise the rear's, by
+  the samples driven at most `BRAKE_TRAVEL_M` (2 cm) ago, the largest drop
+  to the speed now raises the front's trip, the largest rise the rear's,
+  counting a sample only if the command never went back past the speed now
+  since it (by more than `BRAKE_BACK_TOL_M_S`, 0.02 m/s: a stop then a
+  resume gets none once the resume starts; 3.276 amendment 2), by
   `BRAKE_ALLOW_M_PER_M_S` (3.0 cm per m/s) x the change, at most
   `BRAKE_ALLOW_MAX_M` (0.9 cm, so never above 1.5 cm); a change under
   `BRAKE_MIN_CHANGE_M_S` (0.05 m/s: a command's jitter) earns none. A read

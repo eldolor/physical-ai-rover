@@ -90,8 +90,12 @@ TRIP_DROP_M = 0.006
 BRAKE_HOLD_S = 1.0
 BRAKE_ALLOW_M_PER_M_S = 0.03
 BRAKE_ALLOW_MAX_M = 0.009
-BRAKE_TRAVEL_M = 0.04
+BRAKE_TRAVEL_M = 0.02                  # amendment 2: was 4 cm
 BRAKE_MIN_CHANGE_M_S = 0.05
+# A change counts only from a sample after which the command never moved
+# back past the speed now by more than this (3.276 amendment 2): a stop
+# then a resume gets no allowance once the resume starts.
+BRAKE_BACK_TOL_M_S = 0.02
 # The level baseline.
 BASELINE_TAU_S = 5.0
 BASELINE_FOLLOW_DEG = 1.0      # updated only within this of it...
@@ -200,10 +204,15 @@ class TiltGuard:
         while self._speeds and now - self._speeds[0][0] > BRAKE_HOLD_S:
             self._speeds.popleft()
         drop = rise = 0.0
-        for _t, vs, driven in self._speeds:     # within the travel since each sample
-            if self._driven_m - driven <= BRAKE_TRAVEL_M:
-                drop = max(drop, vs - v)
+        lo_after = hi_after = v                 # the extremes of the samples after each
+        for _t, vs, driven in reversed(self._speeds):
+            if self._driven_m - driven > BRAKE_TRAVEL_M:
+                break                           # driven too far since this one, and all older
+            if lo_after >= v - BRAKE_BACK_TOL_M_S:
+                drop = max(drop, vs - v)        # never back below now since it
+            if hi_after <= v + BRAKE_BACK_TOL_M_S:
                 rise = max(rise, v - vs)
+            lo_after, hi_after = min(lo_after, vs), max(hi_after, vs)
 
         def allow(change: float) -> float:
             if change < BRAKE_MIN_CHANGE_M_S:
