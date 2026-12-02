@@ -81,6 +81,8 @@ def reproduce():
 
 def analyse(log_dir):
     ex, end = timeline(log_dir)
+    if ex is not None and end is None:       # a truncated run: the log's last line ends the window
+        end = max(t for t, _ in _lines(os.path.join(log_dir, "explore_brain.log")))
     rows = []
     notable = ("preempted", "keepout", "Blocked")
     robot = list(_lines(os.path.join(log_dir, "explore_robot.log")))
