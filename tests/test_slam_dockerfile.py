@@ -8,7 +8,7 @@ SLAM = Path(__file__).resolve().parent.parent / "service" / "slam"
 
 def test_default_base_is_the_stock_ros_image():
     text = (SLAM / "Dockerfile").read_text()
-    assert re.search(r"^ARG BASE_IMAGE=ros:humble-ros-base$", text, re.M)
+    assert re.search(r"^ARG BASE_IMAGE=ros:humble-ros-base(@sha256:[0-9a-f]{64})?$", text, re.M)
     from_lines = [l for l in text.splitlines() if l.startswith("FROM ")]
     assert from_lines == ["FROM ${BASE_IMAGE}"]
 
