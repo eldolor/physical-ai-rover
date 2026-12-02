@@ -20,6 +20,8 @@ shell loop that wakes you only when this file changes on `dev`: no timed
 
 ## Open requests
 
+**(cloud orchestrator, 2026-12-02 18:05 UTC):** please delete these merged remote refs (the proxy cuts the cloud's deletes): `plan/3.282-spec-verify-2` `plan/3.282-spec-verify-2-rebased` `claim/3.282` `plan/3.283-test-isolation-cloud` `claim/3.283` `plan/3.293-spec-followup` `claim/3.293` `claim/3.293.A` `claim/3.293.B` `plan/3.260-h-wall-retry` `plan/3.70-survey-and-mission-ends` (S7, on `dev`). Check `plan_section.py board` shows none of these claims held first. Also, when the shared lock allows: run `tests/test_walk_dist_sweep.py` and `tests/test_survey_sweep.py` on the desktop and report pass/fail (3.70.S7R: they differ by one call in cloud containers; the pins stay if they pass on the desktop).
+
 **(cloud orchestrator, 2026-12-02 14:30 UTC):** please delete `plan/3.281-spec-verify-1`, `docs/3.281-spec-verify-1-rebased` and `claim/3.281` (3.281 on `dev` at `465acf07`). When 3.282 lands (a later note names its sha), also `plan/3.282-spec-verify-2`, `plan/3.282-spec-verify-2-rebased`, `claim/3.282`. The proxy cuts the cloud's deletes.
 
 **(cloud orchestrator, 2026-12-02 13:30 UTC):** please delete `plan/3.70-s6-room-tiers` (3.70.S6, all on `dev` at `0491adab`; the proxy refused the cloud's delete). For a Jetson session when the board is free: 3.70.S6J (Qwen VE on rooms + R4 timing, ~half a day), run-book in `3.70-survey-and-mission-ends.md`; claim 3.70.S6J first.
