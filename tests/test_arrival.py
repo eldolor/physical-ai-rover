@@ -109,8 +109,8 @@ def test_jamb_starts_never_claim_an_arrival_they_did_not_make():
 
 # ---------- criterion 4: refuse to judge rather than guess ----------
 
-class _NoScan:
-    """The body with its lidar removed -- teleop and replay look like this."""
+class _BlindMover:
+    """A body that moves on measured wheels with its lidar removed (3.279)."""
 
     def __init__(self, robot):
         self._robot = robot
@@ -123,6 +123,10 @@ class _NoScan:
 
     def scan_expected(self):
         return False        # 3.274: no lidar at all, as teleop and replay say
+
+
+class _NoScan(_BlindMover):
+    """The body with its lidar removed -- teleop and replay look like this."""
 
     def get_wheel_state(self):
         # 3.283: and no encoders, no standing-wheel verb either: what teleop
@@ -151,8 +155,13 @@ def test_no_range_sensor_never_ends_found_locally():
 def test_a_blind_body_from_a_far_start_does_not_drive_there():
     """3.279: the other half of the test above, pinned on purpose: a body that
     moves and has no usable scan refuses FORWARD (3.144), so from the long
-    start it stays away and ends anything but `found`."""
-    outcome, cells = _run(CLEAR_STARTS[0], FrameReportedPipeline(TARGET), robot_wrapper=_NoScan)
+    start it stays away and ends anything but `found`. 3.314: written beside
+    the wheeled no-scan body; 3.283 made `_NoScan` teleop-like (no wheels, so
+    it does drive there) and both landed on one wrapper, so the two tests
+    asserted opposite things of the same run. This one keeps its own body."""
+    body = _BlindMover(MockRobot(_build(), render=False))
+    assert body.get_wheel_state()["usable"] and not body.get_scan()["usable"]
+    outcome, cells = _run(CLEAR_STARTS[0], FrameReportedPipeline(TARGET), robot_wrapper=_BlindMover)
     assert outcome != FOUND
     assert cells > ARRIVED_CELLS
 
