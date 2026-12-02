@@ -470,8 +470,38 @@ these settings are listed; the numbers behind them are 3.78's.
   scripts written "as VE is built" (`evaluations/tiered-380/K/board_build.sh`,
   3.80.K). The engines' own `config.json` files under `q25VE/engines/{llm,visual}`
   on the board are the ground truth; a rebuild records its command lines here.
-* A request is about 455 prompt tokens (image plus text) plus at most 64
-  generated, well inside the 1,024 caps.
+* **The prompts.** A request is one user message: the image, then the
+  text. Greedy (`top_k` 1), top-20 logprobs, stopped at the deciding token.
+  The code is canonical; the text is copied here for reading.
+  * Identity (every sighting and arrival question; `PROMPT` in
+    `tools/jetson/bench_identity_llama.py`, imported by the bench and the
+    service), at most 64 tokens: `Output the bounding box of the {target} as
+    JSON: [{"bbox_2d": [x1, y1, x2, y2]}]. If it is not visible, output [].
+    Output JSON only.` The score is the probability the reply opens an
+    object (`{`) rather than closing the list (`]`), from the logprobs
+    (`p_localised`); the box is read only when asked for (`box=True`).
+  * Direction (`DIRECTION_PROMPT` in `service/local_vlm/driver.py`; off
+    unless `tier_local_direction`), at most 8 tokens: `You are the camera of
+    a small indoor robot searching a house for a {target}. Which single move
+    brings the robot closer to finding the {target}: turn left, turn right, or
+    go forward? Go forward only if the way ahead is open. Reply with one line
+    in the form "Move: <word>", where <word> is one of left, right or
+    forward.`
+* **Image tokens by source** (`model_size()` in `brain/local_vlm.py`: each
+  side to a multiple of 28, the area then held between VE's 128 and 512
+  tokens of 28 x 28 px; computed 2026-12-02):
+
+  | Source | Frame | Seen as | Image tokens | Prompt in all (about) |
+  |---|---|---|---|---|
+  | Simulator (`sim/renderer.py` default; every board run in sim mode) | 320x200 | 420x252, scaled up to the floor | 135 | 195 |
+  | Phone walks, 3.78's corpus | 640x480 | 644x476 | 391 | 455 (3.78) |
+  | The Rover's camera (`robot/camera_stream.py` default) | 1280x720 | 840x448, scaled down to the cap | 480 | 545 |
+
+  The text and chat template add about 60 tokens; every row is inside the
+  1,024 caps. Sim latencies are therefore cheaper than the Rover's will
+  be (about 3.5x fewer image tokens to prefill), and a Rover frame is held
+  at the 512 cap; llama.cpp warns that Qwen grounding wants at least 1,024
+  image tokens (3.48), which would need a rebuild with larger caps.
 * **Why a batch of 1** (2026-12-02, from the code and 3.272.A's records):
   the brain asks one question at a time and never queues frames
   (`_who_one_at_a_time` in `brain/tiered.py`: a frame that arrives while a
