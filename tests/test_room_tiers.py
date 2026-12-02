@@ -296,3 +296,34 @@ def test_r3_as_measured_failed_on_labels():
     # The reported variants: the cloud on the first unable ask.
     assert _sweep("sweep-houses_tiers-unable0.jsonl")[1:3] == (15, 37)
     assert _sweep("sweep-procthor_tiers-unable0.jsonl")[1:3] == (7.0, 277)
+
+
+# ---------- 3.70.S7, pinned from the records ----------
+
+def _sweep_kind(name, kind=None):
+    rows = [json.loads(line) for line in (EVAL / name).read_text().splitlines()
+            if line.startswith("{")]
+    rows = [r for r in rows if r.get("survey") == kind]
+    calls = sorted(r["label_calls"] for r in rows)
+    mid = len(calls) // 2
+    median = calls[mid] if len(calls) % 2 else (calls[mid - 1] + calls[mid]) / 2
+    ok = sum(len(r["per_room"]) - len(r["rooms_below_95"]) for r in rows)
+    return (len(rows), median, ok, sum(len(r["per_room"]) for r in rows),
+            sum(r["wrong_deep"] for r in rows))
+
+
+def test_s7_run2_as_measured_failed_on_labels():
+    # Bars: L1 >= 46 / 358, L2 <= 605 / 2291, C1 <= 17.4 / 10.5, W <= 11.6 / 7.0.
+    assert _sweep_kind("sweep-houses_s7a1.jsonl", "cold") == (9, 22, 42, 90, 733)
+    assert _sweep_kind("sweep-houses_s7a1.jsonl", "warm") == (9, 10, 42, 90, 773)
+    assert _sweep_kind("sweep-procthor_s7a1.jsonl", "cold") == (100, 8.0, 341, 505, 3045)
+    assert _sweep_kind("sweep-procthor_s7a1.jsonl", "warm") == (100, 4.0, 328, 505, 4239)
+
+
+def test_s7_reported_runs_as_measured():
+    assert _sweep_kind("sweep-houses_s7-run1.jsonl", "cold")[1:] == (6, 15, 90, 723)
+    assert _sweep_kind("sweep-procthor_s7-run1.jsonl", "cold")[1:] == (4.0, 194, 505, 4533)
+    assert _sweep_kind("sweep-houses_s7-control-s6.jsonl")[1:] == (0, 1, 90, 96)
+    assert _sweep_kind("sweep-procthor_s7-control-s6.jsonl")[1:] == (1.0, 4, 505, 865)
+    assert _sweep_kind("sweep-houses_s7a1-pessimistic.jsonl")[1:] == (15, 24, 90, 1932)
+    assert _sweep_kind("sweep-procthor_s7a1-pessimistic.jsonl")[1:] == (8.0, 255, 505, 11749)
