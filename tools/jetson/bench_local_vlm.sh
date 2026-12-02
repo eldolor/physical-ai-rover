@@ -17,6 +17,10 @@
 # production unit is now only stopped for the run and started again after
 # if it was running. picar-stack's unit is not touched from a branch.
 set -uo pipefail
+# Y19 item 5: the secrets file is 600, checked before the board is taken
+source "$(dirname "${BASH_SOURCE[0]}")/secrets_mode.sh"
+[ -f ~/.vision-picar-local-secrets ] || { echo "missing ~/.vision-picar-local-secrets"; exit 1; }
+owner_only ~/.vision-picar-local-secrets
 # 3.93: not under another session's hold on the board
 source "$(dirname "${BASH_SOURCE[0]}")/board_lock_check.sh"
 source "$(dirname "${BASH_SOURCE[0]}")/vlm_hold.sh" || { echo "STOP: no vlm_hold.sh"; exit 2; }   # 3.108: the VLM is enabled at boot
