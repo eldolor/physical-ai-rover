@@ -314,13 +314,19 @@ own header holds its command. From the repo root:
 ```bash
 G="uv pip compile --generate-hashes"
 L="--python-platform aarch64-manylinux_2_28 --python-version 3.12"
-$G --universal --python-version 3.10 requirements.txt -o requirements.lock
+$G --universal --python-version 3.10 -c lock-constraints.txt requirements.txt -o requirements.lock
 $G $L service/vision_analyze/requirements.txt service/lambda/requirements-vision.txt -o service/lambda/requirements-vision.lock
 $G $L service/lambda/requirements-walks.txt -o service/lambda/requirements-walks.lock
 $G --universal --python-version 3.12 service/vision_analyze/requirements.txt -o service/vision_analyze/requirements.lock
 ```
 
-Add `-P <package>` to move one pin only; a plain rerun takes the newest of
+`lock-constraints.txt` pins `playwright` to 1.63.0, the version the cloud
+image ships (`/opt/node-tools/node_modules/playwright-core`; the session-start
+hook's `image_playwright()` installs the same), so a locked venv launches the
+image's Chromium; desktop sessions run `playwright install` for it. If the
+hook later installs another image version, change the constraint and
+regenerate in the same commit (a test compares it with the image where the
+image exists). Add `-P <package>` to move one pin only; a plain rerun takes the newest of
 everything. `tests/test_lockfiles.py` fails when a requirement is missing
 from, or ruled out by, its lock. Install with
 `pip install --require-hashes -r requirements.lock`. `service/lambda/build.sh`

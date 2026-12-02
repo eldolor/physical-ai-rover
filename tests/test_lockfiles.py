@@ -127,3 +127,21 @@ def test_every_base_image_is_pinned_by_digest():
         if not re.search(r"@sha256:[0-9a-f]{64}$", ref):
             bad.append((f, ln))
     assert not bad, f"base images without @sha256: {bad}"
+
+
+def test_the_lock_honours_its_constraints_and_playwright_matches_the_image():
+    """lock-constraints.txt pins playwright to the version the cloud image
+    ships (/opt/node-tools/.../playwright-core), so the locked venv can
+    launch the image's Chromium. If the image moves, both move together."""
+    pins = locked("requirements.lock")
+    for req in wanted("lock-constraints.txt"):
+        name = canonicalize_name(req.name)
+        assert any(req.specifier.contains(Version(v)) for v, _ in pins[name]), (
+            f"requirements.lock does not honour lock-constraints.txt: {req}")
+    image = Path("/opt/node-tools/node_modules/playwright-core/package.json")
+    if image.exists():
+        import json
+        have = json.loads(image.read_text())["version"]
+        assert [v for v, _ in pins["playwright"]] == [have], (
+            f"the image ships playwright {have}; update lock-constraints.txt "
+            f"and regenerate requirements.lock in the same commit")
