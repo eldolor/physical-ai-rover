@@ -1,0 +1,53 @@
+{
+  "policy": "vision",
+  "max_steps": 15,
+  "logs": {
+    "robot": "/tmp/vision-picar-3.309/y18_robot.log",
+    "brain": "/tmp/vision-picar-3.309/y18_brain.log",
+    "cloud": "/tmp/vision-picar-3.309/y18_cloud.log"
+  },
+  "outcome": "out_of_budget",
+  "steps": 15,
+  "cloud_calls_by_mission": 15,
+  "mission_id": "20261202T224301.561418Z-red_backpack",
+  "brain": {
+    "lines": 68,
+    "with_id": 68,
+    "without_id": 0,
+    "examples_without": [],
+    "not_log_lines": 0,
+    "examples_not_log": [],
+    "access_lines": 11
+  },
+  "cloud_calls_source": "the brain's `vision policy chose` lines",
+  "robot_join": {
+    "opened": 1,
+    "closed": 1,
+    "line": "1796251381.568 INFO server mission=20261202T224301.561418Z-red_backpack robot mission 1 opened by brain is brain mission 20261202T224301.561418Z-red_backpack"
+  },
+  "robot": {
+    "lines": 191,
+    "with_id": 191,
+    "without_id": 0,
+    "examples_without": [],
+    "not_log_lines": 0,
+    "examples_not_log": [],
+    "access_lines": 119
+  },
+  "cloud": {
+    "navigate_calls": 15,
+    "with_id": 15,
+    "examples": [
+      "1796251381.619 INFO vision_analyze POST /navigate -> 200 in 1 ms mission=20261202T224301.561418Z-red_backpack",
+      "1796251381.907 INFO vision_analyze POST /navigate -> 200 in 1 ms mission=20261202T224301.561418Z-red_backpack"
+    ],
+    "models_checks": 0,
+    "models_with_id": 0
+  },
+  "bars": {
+    "a_robot_every_line": true,
+    "a_brain_every_line": true,
+    "a_every_cloud_call": true,
+    "b_service_logs_it": true
+  }
+}

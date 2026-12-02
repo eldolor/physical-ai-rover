@@ -118,9 +118,20 @@ a 400 since 3.76 H2-3.
 
 **CORS.** `allow_origins` comes from `ALLOWED_ORIGINS`, defaulting to
 `http://localhost:5173` and `http://localhost:8000`. Methods are `POST`
-and `OPTIONS`; headers are `Content-Type` and `x-app-secret`. The deployed
-function sets no `ALLOWED_ORIGINS`. It relies on same-origin through
-CloudFront.
+and `OPTIONS`; headers are `Content-Type`, `x-app-secret` and (Y18)
+`x-mission-id`. The deployed function sets no `ALLOWED_ORIGINS`. It relies
+on same-origin through CloudFront.
+
+**The mission ID (Y18, 3.309).** The brain sends `x-mission-id` on every
+call. `MissionLogMiddleware` (pure ASGI, added last so outermost) holds the
+request's ID and logs one line per request on the `vision_analyze` logger,
+which is set to INFO so the line survives Lambda's WARNING root:
+`<METHOD> <path> -> <status> in <ms> ms mission=<id>` (`-` with no header;
+a preflight is not logged); `_vision_call`'s failure line ends with the same
+`mission=<id>`. `MISSION_HEADER`, `MISSION_ID_MAX` (160) and
+`clean_mission_id()` are a hand mirror of `robot/identity.py`'s (this
+directory imports nothing from the repo); `tests/test_trace_header.py` reads
+the constants here and both test files pin the same cleaning cases.
 
 **Edge routing** (`cloudformation/serverless.yaml`). API Gateway routes
 `POST /analyze`, `POST /describe`, `POST /navigate`,
@@ -351,6 +362,7 @@ constants equal; the parse cases run through both copies).
 
 | Test | What it proves |
 |---|---|
+| `service/vision_analyze/tests/test_mission_trace.py` (Y18, 6 tests) | A `/navigate` call's line, a refused call's and a model failure's each carry the request's `x-mission-id`; no header logs `-`; a bad header is cleaned and capped; the mirror cleans as `robot/identity.py` does; the preflight allows the header |
 | `service/vision_analyze/tests/test_app.py` (129 collected, passing 2026-11-22) | Each route's validation and status codes (400/401/413/502); every `describe_*` judges the image before it makes a Bedrock client, so a too-large image is a 413 even where no client can be made (the Jetson, no AWS region: was a 502, 2026-11-01); searched rooms forwarded and sanitised; `model_id` and `prompt_variant` rejected off-list before any model call; `/navigate/models` publishes both lists; each variant changes only what it claims (string-surgery tests); `distance_estimate` and `path_ahead` always present and coerced; `obstacle_ahead` stripped under `bearing-only` even when volunteered; region pins and per-region client caching; pins emptied by env; `/room` (3.70 S2): the name verbatim, no target needed, 400/401/502 as the others, a reply cut to one short lowercase name or `unclear` (with `_raw`); 3.70 S2b: low effort and a 256-512 cap on `ROOM_MODEL_ID`, effort only to `ROOM_EFFORT_MODELS` (near misses and unconfirmed spellings pinned without it; both defaults pinned on it; a warning at start-up otherwise), a reply not ending cleanly is `unclear` with `_stop` and one warning, the id stripped and never empty; `/room-prior` (3.190.C): the reply returned raw with the service's reading of it, a malformed reply a 200 with `prior` null, a model error a 502, a bad target a 400 with no call, the secret enforced |
 | `service/vision_analyze/tests/test_review_376h2.py` (86) | 3.76 H2: non-object JSON replies and fenced replies with trailing prose parse; unreadable or oversized (3.75 MB, also after conversion) images are 400/413 with no Bedrock call; any `important_objects` survives `/analyze`; `identify_room()` ignores empty and non-string items; non-object bodies and a non-string `media_type` are 400; an unknown default variant and a default model missing from the picker are corrected; target and room lengths bounded; the client's timeouts fit in Lambda's. Round 2: a read timeout is attempted once (local socket); unhashable `model_id`/`prompt_variant` are 400; converted images are shrunk under the byte and 8000 px limits; JSON with prose around it parses; the navigate call refuses an unknown variant; one image limit; a blank target is 400. Round 3: every Bedrock refusal (ValidationException, AccessDenied) is 502 on all four routes; a throttle or ServiceUnavailable is retried once, only once, not for other codes, and not when the budget is spent (stub client); a 4.2 MB BMP declared non-native is shrunk and sent; the request gate is the Lambda bound and fits 6 MB; shrinking takes at most 3 encodes. Round 4: the retry budget counts a slow conversion before the call (a clock stub); a native image over 8000 px or over the byte limit is shrunk to JPEG; a small one is sent untouched; unreadable native bytes are sent as before. Round 5: an image over Pillow's bomb limit is still measured and shrunk; over `MAX_DECODE_PIXELS` is a 413 (native and converted); a JPEG is decoded at reduced size |
 | `tests/test_review_376h2.py` | 3.76 H2: the deploy bucket keeps Lambda zips at least 365 days (rollback; the text only -- the live value needs the explicit deploy in the operations spec), `sync.sh` waits for the invalidation to complete, attempts x Bedrock timeouts fit the template's `Timeout`; round 2: the `brain/rooms.py` and `brain/vision.py` mirrors, and (round 3 P4) `/mission/start` refusing a blank target or one over `brain.navigate.MAX_TARGET_CHARS` for the cloud policies (`vision`, `tiered`) with 400, while a 250-character `frontier` target still starts |

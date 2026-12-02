@@ -28,8 +28,8 @@ from brain.explore import VETO_STALL_S  # noqa: E402
 from robot.veto_run import (VETO_GAP_S, WALL_TAGS, VetoRun, counted_tag,  # noqa: E402
                             counts_as_halt, edge_tag, source_tag)
 
-REFUSED = re.compile(r"^(\d+\.\d+) WARNING server refused \(safety_distance\) for ros: (.*)$")
-EVENT = re.compile(r"^(\d+\.\d+) INFO explore explore (\{.*\})\s*$")
+REFUSED = re.compile(r"^(\d+\.\d+) WARNING server (?:mission=\S+ )?refused \(safety_distance\) for ros: (.*)$")
+EVENT = re.compile(r"^(\d+\.\d+) INFO explore (?:mission=\S+ )?explore (\{.*\})\s*$")
 MAX_S, MAX_N = 5.0, 100         # C6's bars, per drop_edge stretch
 C2_BY_N = 70                    # C2: a stretch over 3 s reads for_s >= 3 by its 70th refusal
 
