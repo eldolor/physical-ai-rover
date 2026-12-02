@@ -21,9 +21,11 @@ Each env variable keeps the empty-value meaning it had before Y7:
 * `ROBOT_LIDAR_SELF_BOX_CM`: "" switches a box off (3.218's review), so it
   also switches off the unit file's box.
 
-The self box is resolved here and VALIDATED by `robot.safety.self_box()` when
-the robot server builds its controller (the outline check needs the
-footprint and the lidar's place, and this module imports nothing of safety).
+The self box is resolved here and VALIDATED by `robot.safety`
+(`SafetyController._set_body`: its shape, then inside the body's own outline)
+when the robot server builds its controller with this body (the outline check
+needs the footprint and the lidar's place, and this module imports nothing of
+safety).
 
 Who reads it: `robot/safety.py`, `robot/motion.py`, `robot/lidar_mount.py`
 and `robot/hardware_robot.py` take their module constants from `nominal()`
@@ -281,7 +283,7 @@ def _parse(data: Mapping, calibration: Optional[Calibration]) -> BodyDescription
 def _box(value, what: str) -> Optional[Tuple[float, ...]]:
     """A self box from yaml (a list) or env (a string): None, or four floats.
     Whether it is a valid box (inside the outline, behind the lidar) is
-    `robot.safety.self_box()`'s to say, at the controller's start."""
+    `robot.safety`'s to say: `SafetyController._set_body` checks it against the body's outline, at the controller's start or, when the body cannot be read then, on its first use."""
     if value is None or value == "":
         return None
     parts = value.split(",") if isinstance(value, str) else value

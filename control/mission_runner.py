@@ -728,7 +728,7 @@ class _HaltGate(RobotInterface):
         found no method on the gate, the brain's controller had no box, and
         on the Rover the mast read as an obstacle at 0.0 cm: every escape
         and back-off was refused in the brain. None when the body reports
-        none (a read, so never gated); `self_box()` still validates it."""
+        none (a read, so never gated); the controller still checks it (`SafetyController._set_body`, against the body's own outline)."""
         probe = getattr(type(self._robot), "lidar_self_box_cm", None)
         return self._robot.lidar_self_box_cm() if callable(probe) else None
 
