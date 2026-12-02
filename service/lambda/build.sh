@@ -65,6 +65,9 @@ deps "$BUILD/vision" "$ROOT/service/lambda/requirements-vision.txt"
 cp "$ROOT/service/vision_analyze/app.py"           "$BUILD/vision/"
 cp "$ROOT/service/vision_analyze/vision_core.py"   "$BUILD/vision/"
 cp "$ROOT/service/vision_analyze/rooms_core.py"    "$BUILD/vision/"
+# The model ids, region pins and choices (Y17, 3.284), flat beside
+# vision_core.py, which looks there first and refuses to start without it.
+cp "$ROOT/config/models.json"                      "$BUILD/vision/"
 cp "$ROOT/service/lambda/vision_handler.py"        "$BUILD/vision/"
 
 echo "==> walks"
@@ -79,6 +82,8 @@ cp "$ROOT/control/lab.html" "$ROOT/control/lab.css" "$ROOT/control/lab.js" \
    "$ROOT/control/admin.js" "$ROOT/control/metrics.js" "$BUILD/walks/control/"
 cp "$ROOT/web-shared/ui.css"                       "$BUILD/walks/web-shared/"
 cp "$ROOT/config/robot.yaml"                       "$BUILD/walks/config/"
+# admin_prices.py reads the prices and the judge's model from here (Y17).
+cp "$ROOT/config/models.json"                      "$BUILD/walks/config/"
 cp "$ROOT/service/lambda/walks_handler.py"         "$BUILD/walks/"
 
 for name in vision walks; do

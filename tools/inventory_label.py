@@ -47,18 +47,21 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 from typing import Optional
 
+from brain.model_config import MODELS
+
 # A worktree has no walks of its own: point these at the main checkout's.
 ROOT = Path(os.environ.get("RECORDINGS_DIR", "recordings"))
 OUT = ROOT / "inventory_eval"
 WEIGHTS = os.environ.get("INVENTORY_PF_WEIGHTS", "yoloe-11s-seg-pf.pt")
-JUDGE_MODEL = "anthropic.claude-opus-5-5"
-# Opus 5.5 answers on Bedrock from us-east-1 (a real call, 2026-10-09);
-# us-east-2 returned 404 for the same id.
-JUDGE_REGION = "us-east-1"
-# Dollars per million tokens. The first-party list price, used as the
-# estimate: Bedrock bills separately and its rate is not read here, so the
-# running total is an ESTIMATE and the budget is enforced against it.
-PRICE_IN, PRICE_OUT = 4.00, 20.00
+# The judge, from config/models.json's inventory_judge (Y17): Opus 5.5, which
+# answers on Bedrock from us-east-1 (a real call, 2026-10-09; us-east-2
+# returned 404 for the same id). The price is dollars per million tokens, the
+# first-party list price, used as the estimate: Bedrock bills separately and
+# its rate is not read here, so the running total is an ESTIMATE and the
+# budget is enforced against it.
+JUDGE_MODEL = MODELS["inventory_judge"]["model"]
+JUDGE_REGION = MODELS["inventory_judge"]["region"]
+PRICE_IN, PRICE_OUT = MODELS["inventory_judge"]["price_per_mtok"]
 DETECT_CONF = 0.05          # kept low so the threshold can be chosen later
 JUDGE_FLOOR = 0.10          # boxes below this are not sent to the judge
 MAX_BOXES = 20              # the most confident object boxes per frame

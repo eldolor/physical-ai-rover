@@ -40,6 +40,8 @@ import time
 from pathlib import Path
 from typing import Callable, Optional
 
+from brain.model_config import MODELS
+
 logger = logging.getLogger(__name__)
 
 TYPES = ("kitchen", "living room", "bedroom", "bathroom")
@@ -49,8 +51,9 @@ MAX_TOKENS = 512
 # decides which model answers (vision_core.ROOM_MODEL_ID); this is the id the
 # cache is read under until the service has answered once (`read_model`).
 # A reply is cached under the model that gave it, never as another's
-# (tests/test_room_prior.py pins the two defaults equal).
-MODEL_ID = "us.anthropic.claude-opus-5-5"
+# (tests/test_room_prior.py pins the two defaults equal). Both read
+# config/models.json's bedrock.routes.room (Y17).
+MODEL_ID = MODELS["bedrock"]["routes"]["room"]
 
 # The target as sent: a few words (the service refuses over 200 characters,
 # app.py's MAX_TARGET_CHARS).

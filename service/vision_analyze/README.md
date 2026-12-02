@@ -11,7 +11,7 @@ local and container runs.
 | `app.py` | The FastAPI app: routes `GET /health`, `POST /analyze`, `/describe`, `/navigate`, `/room`, `/room-prior`, `/guidance`, `GET /navigate/models` |
 | `vision_core.py` | Prompts, the Bedrock calls and the model and region tables |
 | `rooms_core.py` | Room recognition |
-| `Dockerfile` | `python:3.12-slim`; build context is this directory; copies `app.py`, `vision_core.py`, `rooms_core.py` flat into `/app`; serves on :8080 |
+| `Dockerfile` | `python:3.12-slim`; build context is this directory, plus the repo's `config/` as the named context `config`; copies `app.py`, `vision_core.py`, `rooms_core.py` and `models.json` flat into `/app`; serves on :8080 |
 | `requirements.txt` | The service's own list; `service/lambda/build.sh` installs it too |
 | `tests/` | The service's own suite |
 
@@ -21,12 +21,19 @@ directly where this calls Bedrock), so this directory stays a
 self-contained build context. Mirror a prompt or room-logic change by hand
 (`CLAUDE.md` section 6).
 
+**The model ids, region pins and `/navigate` choices are `config/models.json`**
+(Y17, section 3.284), the one file the brain, the admin and this service
+read. `vision_core.py` looks for it beside itself (the Lambda zip and the
+Docker image are flat) and then in the repo's `config/`, and refuses to
+import without it. The env vars (`BEDROCK_*_MODEL_ID`,
+`BEDROCK_NAVIGATE_MODEL_CHOICES`, `BEDROCK_MODEL_REGIONS`) still override.
+
 ## Run
 
 ```bash
 pytest service/vision_analyze/tests/ -q        # its own suite, not `tests/`
 cd service/vision_analyze && uvicorn app:app --port 8080   # flat imports: run from here
-docker build -t vision-picar-vision service/vision_analyze
+docker build --build-context config=config -t vision-picar-vision service/vision_analyze
 ```
 
 ## Environment (read from the code)
