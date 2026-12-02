@@ -326,6 +326,8 @@ working days for one session.
 
 #### Y8: Consumers read the description; copies deleted [risky]
 
+**Done 2026-12-02 as section 3.278:** (a) FAILED by exactly the two names kept for the frozen `tests/pivot_reference.py` (the user's decision), every other hit gone; (b), (c) (sweep, cone and mission digests identical) and (d) met. `robot/tilt_guard.py` `HALF_TRACK_M` and `hardware_robot.py` `MOVE_M` done; `HALF_BASE_M`, `hazards.KEEPOUT_R_M` and the sim's tilt limits are recorded for later (`ros-alignment/3.278-y8-description-consumers.md`).
+
 * **Change:**
   * These read the description: `brain/explore.py`, `arrival.py`, `hazards.py`, `dock.py` and
     `felt.py` (over `GET /body` via `RemoteRobot`); `world/nogo.py`; `robot/stairs_guard.py` and
