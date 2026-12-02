@@ -179,8 +179,22 @@ def mission(a):
     (the start the boards were laid from; the start when absent), climb
     (None, True, False), keep (D on), store (a store directory or None),
     load (bool: the saved zones loaded at the start), saved (zones to judge
-    episodes against: mission 1's), noise_m."""
+    episodes against: mission 1's), noise_m.
+    `SIM_FLOOR_BAND=0` holds only for the survey (restored after, as 3.279
+    did for felt_sweep: a leaked value fails the floor-band tests).
+    """
+    saved_band = os.environ.get("SIM_FLOOR_BAND")
     os.environ["SIM_FLOOR_BAND"] = "0"
+    try:
+        return _mission(a)
+    finally:
+        if saved_band is None:
+            os.environ.pop("SIM_FLOOR_BAND", None)
+        else:
+            os.environ["SIM_FLOOR_BAND"] = saved_band
+
+
+def _mission(a):
     from control.mission_runner import MissionRunner
     from control.nogo_store import NoGoStore
     from sim.maps import build_world
