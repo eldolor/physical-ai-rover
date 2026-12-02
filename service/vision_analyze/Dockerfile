@@ -1,3 +1,5 @@
+# syntax=docker/dockerfile:1.4
+# (1.4+: COPY --from a named build context, below.)
 FROM python:3.12-slim
 
 WORKDIR /app
