@@ -440,7 +440,10 @@ if __name__ == "__main__":
         argv = argv[1:]
     out_path = argv[0] if argv else None
     with ProcessPoolExecutor(max(1, (os.cpu_count() or 2) // 2)) as ex:
-        rows = list(ex.map(mission, args_list(low_steps=steps, held=held, climb=climb, tilt=tilt)))
+        work = args_list(low_steps=steps, held=held, climb=climb, tilt=tilt)
+        if not held and climb is None:
+            work = [a[:6] for a in work]   # B's form: B's counter and rows (review)
+        rows = list(ex.map(mission, work))
     v = verdict(rows)
     if climb is not None:
         v["climb"] = climb_verdict(rows)

@@ -13,7 +13,8 @@ C4 (i): 3.263's own instrument (`tests/felt_sweep.py`) with 3.230.C on.
   `test_ros_verb_safety.py`'s 10 a house, 12 headings, both ways, speeds 50
   and 100: 1,440 verbs through `RosDriveRobot`, the fake chain and the robot
   server's vet), with the wheel loop's hold run fed each period as
-  `robot/server.py` feeds it: 0 traction verdicts. And explore's own-verb
+  `robot/server.py` feeds it: 0 traction verdicts. (Seeds from a stable
+  digest, not `hash()`, so a re-run repeats.) And explore's own-verb
   rule (`_verb_held()`'s: a ROS refusal "the wheels did not carry it out"
   with the way now open past `min_distance_cm`) applied to every result: 0.
 * `level`: 3.263's criterion-4 run (the four houses, nothing low laid, the
@@ -28,6 +29,7 @@ SlipNav is HeldNav), and the agent's counts are read back.
 """
 import json
 import math
+import zlib
 import os
 import sys
 
@@ -125,7 +127,7 @@ def vet_rows():
                     for action in ("FORWARD", "REVERSE"):
                         for speed in rv.SPEEDS:
                             r = rv.run(house, x, y, math.radians(h), action, speed,
-                                       seed=hash((house, x, y, h, action, speed)) & 0xffff)
+                                       seed=zlib.crc32(repr((house, x, y, h, action, speed)).encode()) & 0xffff)
                             ch = chains[-1]
                             cm, _src = (ch.safety.forward_clearance() if action == "FORWARD"
                                         else ch.safety.reverse_clearance())
@@ -137,7 +139,7 @@ def vet_rows():
                                          "own_verb_mark": bool(ros and (cm is None or cm >= max(
                                              ch.safety.required_clearance_cm(
                                                  verb_speed_m_s(speed), verb_speed_m_s(speed) <= CREEP_M_S),
-                                             20.0) + FORWARD_GAIN_CM)),
+                                             ch.safety.min_distance_cm) + FORWARD_GAIN_CM)),
                                          "vet_refused": bool(r["refused"])})
     finally:
         rv.SafeChain = base

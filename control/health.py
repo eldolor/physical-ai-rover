@@ -163,6 +163,9 @@ def check_robot(url: str, secret=None, timeout=DEFAULT_TIMEOUT_S) -> dict:
             # cable, a flat battery), and the body already refuses to drive
             # without it -- `no_feedback` in last_refusal says so.
             "motor_board": body.get("motor_board"),
+            # 3.230.C: the wheel loop's hold run (driven and held). Description:
+            # a doormat's lip is the house's, never a release fault.
+            "wheel_hold": body.get("wheel_hold"),
             # 3.90 A: the camera stream. Description, for the board's reason.
             "camera": body.get("camera"),
             # 3.218: the lidar's self box (the car's own mast). Description:

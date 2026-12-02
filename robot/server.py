@@ -128,6 +128,7 @@ from robot.interface import (
     WheelFeedbackLost, driver_priority, scan_expected_of)
 
 # The ROS container's driver name on POST /wheels (R2b, R4).
+ROUTE_LOOK_S = 0.25     # 3.230.C: how often the hold run asks the board's route
 DRIVER_ROS = "ros"
 from robot.safety import SafetyController, SafetyViolation, path_zone_indices
 from robot.hold_run import HoldRun, hold_line
@@ -771,26 +772,41 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
     # `GET /world/goal` beside `vetoed`. Read-only: it vetoes nothing.
     wheel_hold = HoldRun()
 
+    route_seen = {"at": -math.inf, "ok": None, "zeroed": None}
+
     def route_delivering() -> Optional[bool]:
         """3.230.C (A's H2): whether the board's command route is delivering
-        right now -- False while a setpoint over the web route is undelivered
-        past its staleness, or a stale-feedback zero landed; None when the body
-        cannot say (the serial route, the simulator), read as delivered."""
+        -- False while a setpoint over the web route is undelivered past its
+        staleness, or when a stale-feedback zero landed since the last look
+        (`stale_zeroed` rose); None when the body cannot say (no
+        `feedback_status`, or no web route: the serial board, the simulator),
+        read as delivered. Read at most every ROUTE_LOOK_S (review: the
+        whole `feedback_status()` takes the board's lock), so a stretch's
+        verdict lags it by at most that."""
+        now_ = time.monotonic()
+        if now_ - route_seen["at"] < ROUTE_LOOK_S:
+            return route_seen["ok"]
+        route_seen["at"] = now_
+        ok = None
         fs = getattr(robot, "feedback_status", None)
-        if fs is None:
-            return None
         try:
-            st = fs() or {}
+            st = (fs() or {}) if fs is not None else {}
         except Exception:  # noqa: BLE001 -- unknown is not a fault
-            return None
+            st = {}
+        zeroed = st.get("stale_zeroed")
         cmd = st.get("command")
-        if not isinstance(cmd, dict):
-            return None
-        age, stale = cmd.get("undelivered_age_s"), cmd.get("stale_after_s")
-        try:
-            return not (age is not None and stale is not None and float(age) > float(stale))
-        except (TypeError, ValueError):
-            return None
+        if isinstance(cmd, dict):
+            age, stale = cmd.get("undelivered_age_s"), cmd.get("stale_after_s")
+            try:
+                ok = not (age is not None and stale is not None and float(age) > float(stale))
+            except (TypeError, ValueError):
+                ok = None
+        if (isinstance(zeroed, int) and isinstance(route_seen["zeroed"], int)
+                and zeroed > route_seen["zeroed"]):
+            ok = False
+        route_seen["zeroed"] = zeroed if isinstance(zeroed, int) else None
+        route_seen["ok"] = ok
+        return ok
 
     def hold_clearance(v: float):
         return safety.forward_clearance() if v > 0 else safety.reverse_clearance()
@@ -1525,6 +1541,9 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
                     stops0 = getattr(robot, "stop_count", 0)
                     w = robot.get_wheel_state()
                     if not w.get("usable"):
+                        # 3.230.C: stale feedback ends a hold stretch (counted
+                        # `no_feedback`), never extends one across the gap.
+                        wheel_hold.sample(now, 0.0, w)
                         continue
                     back = tilt_guard.backoff_command(w)
                     if back is not None:

@@ -143,6 +143,7 @@ CLIMB_DURATION_S = 0.5
 CLIMB_LENGTH_M = 0.30
 CLIMB_PLACE_M = 0.45
 CLIMB_CROSSED_M = 0.10
+CLIMB_AT_M = 0.10            # a queued climb runs only this near where it was queued
 # 3.260.E: a goal that ends without succeeding while the robot server reports
 # nav2 pressing a CONFIRMED drop edge (`vetoed` with source `drop_edge`, a run
 # at least EDGE_PRESS_S long, last seen within EDGE_RECENT_S of the end) has
@@ -2833,6 +2834,8 @@ class ExploreAgent(MissionAgent):
                                "delivered (%s): a fault, not marked", h.get("verdict"))
             return False
         sign = -1.0 if (_num_or(h.get("setpoint_m_s"), 1.0) < 0) else 1.0
+        if self._held_at_target(pose, sign):
+            return False         # what holds it may be the target: left to the other rules
         self.held_events += 1
         if sign > 0 and self._climb_ok(pose):
             # 3.230.C: one climb before the mark; `_goal_ended` queues it.
@@ -2873,6 +2876,8 @@ class ExploreAgent(MissionAgent):
             pose = self._pose()
             if not pose.get("usable"):
                 return
+            if self._held_at_target(pose, 1.0 if action == "FORWARD" else -1.0):
+                return
             self.held_events += 1
             if action == "FORWARD" and self._climb_ok(pose):
                 # 3.230.C: one climb before the mark, ahead of what was queued.
@@ -2885,6 +2890,20 @@ class ExploreAgent(MissionAgent):
         except Exception:  # noqa: BLE001 -- steering only
             logger.warning("held: a straight move could not be judged", exc_info=True)
 
+    def _held_at_target(self, pose: dict, sign: float) -> bool:
+        """3.230.C (review): the place a hold would be marked is within
+        APPROACH_STANDOFF_M of the target's live sighting or approach: a
+        low target (a slipper) may be what holds the wheels, and neither a
+        mark over it nor a climb onto it is wanted."""
+        try:
+            x, y = felt_mod.felt_point(pose, sign)
+        except (KeyError, TypeError, ValueError):
+            return False
+        for t in (self._approach, self._last_seen):
+            if t is not None and math.hypot(t[0] - x, t[1] - y) <= APPROACH_STANDOFF_M:
+                return True
+        return False
+
     def _climb_ok(self, pose: dict) -> bool:
         """3.230.C: a climb may be queued here -- on, the pose usable, no
         climb before within CLIMB_PLACE_M this mission (C6), and the way
@@ -2895,6 +2914,11 @@ class ExploreAgent(MissionAgent):
         here = (pose["x_m"], pose["y_m"])
         if any(math.hypot(here[0] - c[0], here[1] - c[1]) < CLIMB_PLACE_M for c in self._climbs):
             return False
+        return self._climb_clear()
+
+    def _climb_clear(self) -> bool:
+        """C7: the forward clearance unbounded or at least the bar at the
+        climb's speed plus CLIMB_LENGTH_M."""
         try:
             cm, _ = self.safety.forward_clearance()
             bar = self.safety.required_clearance_cm(verb_speed_m_s(CLIMB_SPEED))
@@ -2915,22 +2939,35 @@ class ExploreAgent(MissionAgent):
         the robot goes on; not, the hold is marked (ahead), a goal's place
         charged as 3.263's felt goal is, and the escape queued."""
         _tag, target, kind, info = item
-        odo0, _p0 = self._odo_pose()
-        self._climbing = True              # the climb is judged here, not by _verb_held
-        try:
-            out = self._verb("FORWARD", speed=CLIMB_SPEED, duration=CLIMB_DURATION_S)
-        finally:
-            self._climbing = False
-        if out[0] == "WAIT":
-            self._requeue("FORWARD", item)
-            return out
+        odo0, p0 = self._odo_pose()
+        start = info.get("pose") or p0
+        # Review: only from the lip it was queued at, and only with the way
+        # still open (C7); else no push, and the hold is marked as below.
+        here_ok = (p0.get("usable") and start.get("usable") and math.hypot(
+            p0["x_m"] - start["x_m"], p0["y_m"] - start["y_m"]) <= CLIMB_AT_M)
+        if here_ok and self._climb_clear():
+            self._climbing = True          # the climb is judged here, not by _verb_held
+            try:
+                out = self._verb("FORWARD", speed=CLIMB_SPEED, duration=CLIMB_DURATION_S)
+            finally:
+                self._climbing = False
+            if out[0] == "WAIT":
+                self._requeue("FORWARD", item)
+                return out
+        else:
+            out = ("FORWARD", False, "climb not sent: moved off the lip or the way closed")
         odo1, pose = self._odo_pose()
         try:
             moved = float(odo1["distance_m"]) - float(odo0["distance_m"])
         except (KeyError, TypeError, ValueError):
             moved = 0.0
+        # Review: wheels spinning on the lip count path the body never made;
+        # the world's pose must move too (half the bar: SLAM lags), when usable.
+        world_m = (math.hypot(pose["x_m"] - p0["x_m"], pose["y_m"] - p0["y_m"])
+                   if pose.get("usable") and p0.get("usable") else None)
         stalled = isinstance(out[2], dict) and out[2].get("stopped_short") == "stalled"
-        crossed = bool(out[1]) and not stalled and moved >= CLIMB_CROSSED_M
+        crossed = (bool(out[1]) and not stalled and moved >= CLIMB_CROSSED_M
+                   and (world_m is None or world_m >= CLIMB_CROSSED_M / 2.0))
         rec = self._climbs[info["n"]] if 0 <= info.get("n", -1) < len(self._climbs) else None
         if rec is not None:
             rec[3] = crossed
@@ -2943,15 +2980,22 @@ class ExploreAgent(MissionAgent):
             self.last_event = "held at a low step; one climb crossed it"
             return out
         now = self.clock()
-        start = info.get("pose") or pose
         mark = None
-        at = pose if pose.get("usable") else start
+        at = start if start.get("usable") else pose     # the lip, where it was held
         if at.get("usable"):
             mark = self._mark_felt(at, 1.0, now, during="climb", cause="held", climbed=True)
+        goal = info.get("goal")
         if target is not None:
+            # Charged as 3.263's felt goal is (`_goal_ended`): the place, its
+            # held book, the room; `_felt_goals` keyed on the GOAL's point
+            # (an approach's standoff), which `_through_felt` compares.
             self.retry.fail(target[0], target[1], now, known=self._known_at)
-            if mark is not None:
-                self._felt_goals.append([target[0], target[1], *mark, now])
+            self._wedged.append(target)
+            self._note_held(target, False)
+            if goal is not None:
+                self._room_failed(goal)
+                if mark is not None:
+                    self._felt_goals.append([goal["x_m"], goal["y_m"], *mark, now])
         self._queue_escape("held", charged=True, climbed=True)
         self.last_event = "held at a low step; the climb did not cross; marked, backing out"
         return out
@@ -3184,7 +3228,7 @@ class ExploreAgent(MissionAgent):
             # its failure charges the place and backs out (`_do_climb`).
             if g["kind"] == "approach":
                 self._approach = None
-            self._pending = [("CLIMB", target, g["kind"], g["climb"])]
+            self._pending = [("CLIMB", target, g["kind"], {**g["climb"], "goal": g})]
             self.last_event = f"{g['kind']} goal held at a low step; one climb"
             logger.info(self.last_event)
             return
@@ -3668,11 +3712,12 @@ class ExploreAgent(MissionAgent):
             out = action, True, self.safety.check_and_execute(action, **kwargs)
             if straight:
                 self._verb_felt(action, before, self._odo_pose())
-            if getattr(self, "held_on", False) and action in ("FORWARD", "REVERSE"):
-                self._verb_held(action, result=out[2], speed=kwargs.get("speed", 50))   # 3.230.C
+            if getattr(self, "held_on", False) and gate and action in ("FORWARD", "REVERSE"):
+                # 3.230.C (not a close-in's move, gate off: the target itself may hold it)
+                self._verb_held(action, result=out[2], speed=kwargs.get("speed", 50))
         except SafetyViolation as exc:
             out = action, False, str(exc)
-            if getattr(self, "held_on", False) and action in ("FORWARD", "REVERSE"):
+            if getattr(self, "held_on", False) and gate and action in ("FORWARD", "REVERSE"):
                 self._verb_held(action, refusal=str(exc), speed=kwargs.get("speed", 50))
         except Preempted as exc:
             if not is_own_goal_refusal(exc):

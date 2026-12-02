@@ -176,9 +176,13 @@ class HoldRun:
                 return None
             delivered_all = all(s[3] for s in self._samples)
             verdict = TRACTION if delivered_all else NOT_DELIVERED
-            if self._run is not None and self._run["verdict"] == verdict:
+            if self._run is not None:
+                # One stretch, one run, counted and logged once (review): a
+                # later undelivered sample only marks it not delivered.
                 self._run["last"] = t
                 self._run["for_s"] = round(t - self._run["start"], 2)
+                if not delivered_all and self._run["delivered"]:
+                    self._run.update(verdict=NOT_DELIVERED, delivered=False)
                 return None
             cm, source = None, None
             if clearance is not None:

@@ -471,3 +471,64 @@ def test_two_seeded_held_missions_repeat(seed, monkeypatch):
     for k in ("episodes", "episode_s", "hold_s", "returns", "held_events", "latencies",
               "free_m2", "goals_reached", "ticks"):
         assert row[k] == rec[k], k
+
+
+# ---------------- review fixes ----------------
+
+def test_one_stretch_is_one_run_however_its_delivery_reads():
+    run = HoldRun()
+    _feed(run, 0.03, 1.2)
+    found, t, _ = _feed(run, 0.03, 0.1, t0=1.2, delivered=False)
+    found2, _, _ = _feed(run, 0.03, 1.5, t0=t)
+    assert not found and not found2
+    assert run.holds == 1 and run.not_delivered == 0
+    assert run.snapshot(t)["verdict"] == NOT_DELIVERED       # marked, not counted again
+
+
+def test_a_close_in_move_or_a_hold_at_the_target_is_never_marked(monkeypatch):
+    monkeypatch.setenv("SIM_FLOOR_BAND", "0")
+    grid = GridWorld(ROOM, {"r": set()}, objects={(8, 4): "mat"}, object_heights={"mat": 0.02})
+    grid.x, grid.y, grid.theta = 7.2, 4.5, 0.0
+    robot = MockRobot(grid, render=False, low_steps=math.inf)
+    agent = ExploreAgent(robot, MissionMemory(mission="m", target_object="x"),
+                         navigator=FakeNav(robot), clock=lambda: grid.sim_time,
+                         world=MockWorld(grid))
+    agent.held_on = agent.climb_on = True
+    agent._verb("FORWARD", gate=False, speed=5)              # close-in: not judged
+    assert agent.held_events == 0
+    agent._last_seen = (8.5 * 0.3, 4.5 * 0.3)                # the target on the lip
+    agent._verb_held("FORWARD", result={"stopped_short": "stalled"}, speed=5)
+    assert agent.held_events == 0 and not agent._pending
+
+
+def test_a_climb_whose_body_did_not_move_is_not_crossed(monkeypatch):
+    """Wheels spinning on the lip: the odometry grows, the pose does not."""
+    monkeypatch.setenv("SIM_FLOOR_BAND", "0")
+    grid, robot, agent = _at_the_lip(0.25)
+    agent._verb("FORWARD", speed=5)
+    real = agent._odo_pose
+    calls = {"n": 0}
+
+    def fake():
+        odo, pose = real()
+        calls["n"] += 1
+        if calls["n"] > 1:                                   # after the push
+            odo = dict(odo, distance_m=odo["distance_m"] + 0.2)
+            pose = dict(pose, x_m=agent._climbs[-1][0], y_m=agent._climbs[-1][1])
+        return odo, pose
+    agent._odo_pose = fake
+    agent._do_pending()
+    climb = [e for e in agent.events if e["event"] == "climb"][-1]
+    assert not climb["crossed"] and [e for e in agent.events if e["event"] == "felt"]
+
+
+def test_a_climb_queued_at_one_place_is_not_pushed_from_another(monkeypatch):
+    monkeypatch.setenv("SIM_FLOOR_BAND", "0")
+    grid, robot, agent = _at_the_lip(0.25)
+    agent._verb("FORWARD", speed=5)
+    grid.x -= 1.0                                            # backed off 0.30 m meanwhile
+    agent._do_pending()
+    climb = [e for e in agent.events if e["event"] == "climb"][-1]
+    assert not climb["executed"] and not climb["crossed"]
+    felt = [e for e in agent.events if e["event"] == "felt"]
+    assert felt and felt[0]["during"] == "climb"
