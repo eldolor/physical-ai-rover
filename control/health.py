@@ -49,6 +49,13 @@ it in one of those two lists deliberately -- the drift this rule prevents
 is a health check that goes red because a robot is sitting still, which
 teaches everyone to ignore it.
 
+**The release tag is description** (Y20 part B, 3.310): `identity.version`,
+from the repo's `VERSION` file, is printed on the `build` line and never
+judged -- a release is not unhealthy by its own number, and a robot and
+brain on different releases may be a person's deliberate choice. It rides
+in `identity`, not in either list, because it says which build answered,
+not how the robot is.
+
 A rate is the one specified input that is deliberately description here:
 there is no knowable target for it. See
 `control/mission_runner.py:_tick_rate_hz()`.
@@ -252,7 +259,9 @@ def render(report: dict) -> str:
         lines.append(f"{part['name']}  {part['status']}  {part['url']}")
         ident = part.get("identity")
         if ident:
-            lines.append(f"  build     git={ident.get('git_revision')} "
+            # 3.310: the release tag, description only (module docstring).
+            lines.append(f"  build     version={ident.get('version', 'unknown')} "
+                         f"git={ident.get('git_revision')} "
                          f"exe={ident.get('executable')}")
         for problem in part.get("problems", []):
             lines.append(f"  PROBLEM   {problem}")

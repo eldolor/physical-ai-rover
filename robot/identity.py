@@ -34,6 +34,7 @@ robot-specific.
 
 import logging
 import os
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -63,9 +64,30 @@ def git_revision() -> str:
     return "unknown"
 
 
+# Y20 part B (3.310): the release tag, one line at the repo root, CalVer
+# YYYY.MM.N. The git revision says which commit; this says which release a
+# person shipped. Description only (control/health.py): a release is never
+# unhealthy by its own number.
+VERSION_FILE = Path(__file__).resolve().parent.parent / "VERSION"
+VERSION_PATTERN = re.compile(r"^\d{4}\.\d{1,2}\.\d+$")
+UNKNOWN_VERSION = "unknown"
+
+
+def release_version(path: Optional[Path] = None) -> str:
+    """The tag in `VERSION`, or `unknown` when the file is absent, unreadable
+    or malformed. Never raises: a bad file must not keep the robot server
+    (and its watchdog) from starting."""
+    try:
+        text = (path or VERSION_FILE).read_text(encoding="utf-8").strip()
+    except (OSError, UnicodeDecodeError):
+        return UNKNOWN_VERSION
+    return text if VERSION_PATTERN.match(text) else UNKNOWN_VERSION
+
+
 def identity(service: str, config_path: Optional[str] = None) -> dict:
     return {
         "service": service,
+        "version": release_version(),
         "git_revision": git_revision(),
         # sys.executable rather than argv[0]: under `python -m uvicorn` the
         # latter is uvicorn's own path, which says nothing about which
@@ -115,7 +137,8 @@ def configure_logging() -> Optional[int]:
 def log_identity(service: str, config_path: Optional[str] = None) -> dict:
     ident = identity(service, config_path)
     logger.warning(
-        "%s starting -- git=%s executable=%s config=%s",
-        ident["service"], ident["git_revision"], ident["executable"], ident["config_path"],
+        "%s starting -- version=%s git=%s executable=%s config=%s",
+        ident["service"], ident["version"], ident["git_revision"], ident["executable"],
+        ident["config_path"],
     )
     return ident
