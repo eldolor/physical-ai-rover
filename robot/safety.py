@@ -815,7 +815,10 @@ class SafetyController:
                 # at build or on a deferred first use alike (review), said so.
                 logger.warning("lidar self box %s reported by the body does not fit its "
                                "outline (%s): this controller runs without one", box, e)
-                self.self_box_cm, self._retrace = None, None
+                # One attribute write; the retrace track is left alone (it is
+                # read only while a box is set), so a thread already past its
+                # `is not None` check never meets a None (Thermos review).
+                self.self_box_cm = None
         self._bg = (body, geometry)               # one write: no half-set pair (review)
 
     @property
