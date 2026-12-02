@@ -27,6 +27,7 @@ changes it.
 | `control/remote_robot.py` | Maps refusal reasons to `Preempted` / `StoppedByPerson` / `AutonomyLapsed` / `BatteryReserve` / `RobotTransportError` / `SafetyViolation` |
 | `brain/agent.py` | The brain's own `SafetyController` (an early out; the server's is authoritative). Its `min_distance_cm` comes from the `brain:` block |
 | `tests/footprint_sweep.py`, `tests/verb_sweep.py`, `tests/ros_verb_sweep.py` | Ground-truth instruments: the URDF rectangle against the house's occupied cells, sharing no geometry code with `robot/safety.py` |
+| `tests/body_conformance.py` | 3.294 (Y9): footprint_sweep's sweep and pivots per body. The controller judges by the body's description (`SafetyController(body=description)`); the simulator collides, and the truth is measured against, the body's TRUE outer size, written apart from it (`GridWorld.set_outline`). Bodies, with no registry (D-1): the Rover (`bodies/rover/`, truth footprint_sweep's URDF outline) and every `tests/fixtures/bodies/<name>/` (`body.yaml` + `truth.yaml` with `expect: pass|fail`). Imports footprint_sweep's primitives and bars unchanged; for the Rover its runs equal `fs.run()`/`fs.pivot_run()`. A test body may vary its footprint only (another drive or lidar is refused: the sim could not honour it) |
 
 ### What each motion is vetted against
 
@@ -810,6 +811,7 @@ worst runs with their house, pose, `T` (travel-to-contact) and `G` (gap).
 ```bash
 python -m tests.demo_footprint_sweep              # 40 starts/house x 24 headings x 2 directions
 python -m tests.demo_footprint_sweep --unclamped  # no clamp: judges the sim's own collision (no run > 0.5 cm deep)
+python evaluations/body-y9-3294/record.py [body ...]  # 3.294: the same sweep (and pivots) per body, on its true outline
 python -m tests.demo_verb_sweep
 python -m tests.demo_mover_sweep
 ```
@@ -869,6 +871,7 @@ recorded as such (3.27 did this for `PIVOT_MARGIN_CM`).
 | `tests/test_pan_safety.py` (6) | 3.18 part 2: zones by body bearing; `path_not_observed` |
 | `tests/test_stale_scan_forward.py` (8) | 3.144 (FMEA F9): `ahead_not_observed` with the cone seeing open floor; a verb under way stops within 2 cm of true path once the scan goes; through the wheel loop, a standing `/wheels` stops and stays stopped when the scan returns; 3.274: a standing turn is refused too |
 | `tests/test_pivot_safety.py` (4) | 3.19: no contact from turning; turns with room complete |
+| `tests/test_body_geometry_conformance.py` (10) | 3.294 (Y9): per body, on its true outline (432 runs, 60 pivots each): the Rover and a correctly described 320 x 270 mm body pass 3.18's criteria 1-3 and 3.19's 1-2; a body described 3 cm short per dimension and one 3 cm short per face are caught on a safety criterion; the suite's Rover runs are footprint_sweep's own; the sim collides a test body at its size; a test body with another lidar or drive is refused |
 | `tests/test_blind_pivot_sweep.py` (7) | 3.271 / 3.274: pivots with the scan dropped part-way, on ground truth (`tests/blind_pivot_sweep.py`): the dropout arm 0 of 600 touching, `min(G0, 1.0 cm)` kept on 600 (518 touched before 3.274), no turn in a blind period, never closer than its never-blind twin; control and blind-throughout arms; the progress pair (criterion-3 starts freed once the scan is back as often as never blind, 91 of 100; all held while blind). `SLOW_FILES` |
 | `tests/test_pivot_3141.py` (12) | 3.141: the shared rows give the frozen reference's answers on random scans; five planted bugs caught; rows of another scan are never used; the no-scan answer frozen for a body that expects none, and refused for one that expects a scan (3.274) |
 | `tests/test_lidar_safety.py` (4) | 3.42 criterion 4: the 3.18/3.19 samples with the vet reading the D500's timed scan (no depth grid): straight runs pass; pivots 0/120 within 1 cm with the rotation aged, and fail without it |
