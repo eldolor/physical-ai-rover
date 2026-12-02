@@ -372,6 +372,7 @@ def test_the_factory_reads_the_command_url(monkeypatch):
     monkeypatch.setenv("ROBOT_SERIAL", board.path)
     monkeypatch.setenv("ROBOT_COMMAND_URL", face.url)
     monkeypatch.delenv("SIM_MOTOR_BOARD", raising=False)
+    monkeypatch.setenv("PICAR_UNIT", "rover-1")      # Y7: a real board names its unit
     robot = _backend({"mode": "hardware"})
     try:
         assert robot.feedback_status()["command_route"] == "http"
