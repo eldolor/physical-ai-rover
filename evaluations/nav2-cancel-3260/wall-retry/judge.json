@@ -1,0 +1,87 @@
+{
+ "C": {
+  "coverage_mean": [
+   0.569,
+   0.5587
+  ],
+  "H4_bar": 0.564,
+  "H4_met": false,
+  "contacts": [
+   30,
+   44
+  ],
+  "H3_met": false,
+  "goals_succeeded": [
+   266,
+   265
+  ],
+  "H5_met": false,
+  "capped": [
+   0,
+   0
+  ],
+  "errors": [
+   0,
+   0
+  ],
+  "events_cut": [
+   0,
+   0
+  ],
+  "held": [
+   0,
+   521
+  ],
+  "retries": 199,
+  "retries_succeeded": 9,
+  "places_over_1_send_after_held": 13,
+  "limit_sends_unspent": [
+   0,
+   0
+  ],
+  "H2_met": true
+ },
+ "P": {
+  "coverage_mean": [
+   0.267,
+   0.2691
+  ],
+  "H4_bar": 0.277,
+  "H4_met": false,
+  "contacts": [
+   13,
+   13
+  ],
+  "H3_met": true,
+  "goals_succeeded": [
+   0,
+   0
+  ],
+  "H5_met": true,
+  "capped": [
+   0,
+   0
+  ],
+  "errors": [
+   0,
+   0
+  ],
+  "events_cut": [
+   0,
+   0
+  ],
+  "held": [
+   0,
+   555
+  ],
+  "retries": 115,
+  "retries_succeeded": 0,
+  "places_over_1_send_after_held": 25,
+  "limit_sends_unspent": [
+   0,
+   0
+  ],
+  "H2_met": true
+ },
+ "retries_all_arms": 314
+}

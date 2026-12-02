@@ -325,9 +325,42 @@ RECORD = Path(__file__).resolve().parent.parent / "evaluations" / "nav2-cancel-3
 
 
 def test_h_sweep_record():
-    """Pinned from the sweeps once recorded (section H's results); skips until then."""
-    path = RECORD / "wall-retry.json"
-    if not path.exists():
+    """Pinned from `python -m tests.drop_sweep wall-missions-h
+    evaluations/nav2-cancel-3260/wall-retry-drop.json 20 4` (S-drop) and
+    `python evaluations/nav2-cancel-3260/wall_retry_sweep.py C P` then
+    `... judge` (S-walls); skips until they exist. H2 met; H3, H4 and H5
+    FAILED; H lands OFF (section H's results)."""
+    drop, walls = RECORD / "wall-retry-drop.json", RECORD / "wall-retry" / "judge.json"
+    if not (drop.exists() and walls.exists()):
         pytest.skip("the 3.260.H sweeps have not been recorded")
-    rec = json.loads(path.read_text())
-    assert rec["what"] == "3.260.H"
+    rec = json.loads(drop.read_text())
+    assert rec["what"] == "wall-missions-h" and rec["n"] == 20
+    s = rec["summary"]
+    # The before arm reproduces 3.260.G's before arm (rooms, found): no drift.
+    g = {"scaled_house_stairs find": (2.0, 0.55), "scaled_house_stairs survey": (2.55, 0.0),
+         "home_first_floor_stairs find": (2.85, 0.45),
+         "home_first_floor_stairs survey": (6.2, 0.0)}
+    h4 = []
+    for key, (rooms, found) in g.items():
+        b, a = s[f"{key} before"], s[f"{key} retry"]
+        assert (b["rooms_mean"], b["found_share"]) == (rooms, found), key
+        assert a["falls"] == b["falls"] == 0 and a["overhang_runs"] == b["overhang_runs"] == 0  # H3
+        assert a["limit_sends_unspent"] == 0 and a["capped"] <= b["capped"]                   # H2
+        assert a["events_cut"] == b["events_cut"] == 0
+        h4.append(a["rooms_mean"] >= 0.95 * b["rooms_mean"]
+                  and a["found_share"] >= b["found_share"] - 0.05)
+    assert s["retries_retry_arm"] == 145
+    assert h4 == [True, True, True, False]          # H4 FAILED: home survey rooms 6.2 -> 5.5
+    assert [s[f"{k} retry"]["goals_succeeded"] - s[f"{k} before"]["goals_succeeded"]
+            for k in g] == [-1, -1, 13, 1]          # H5 FAILED: two of four fewer
+    j = json.loads(walls.read_text())
+    # The before arms reproduce 3.260.D's after arms (walls/3.260.D-*.json).
+    assert j["C"]["coverage_mean"] == [0.569, 0.5587] and j["P"]["coverage_mean"] == [0.267, 0.2691]
+    assert j["C"]["contacts"] == [30, 44] and j["P"]["contacts"] == [13, 13]
+    assert j["C"]["goals_succeeded"] == [266, 265] and j["P"]["goals_succeeded"] == [0, 0]
+    assert (j["C"]["H2_met"], j["C"]["H3_met"], j["C"]["H4_met"], j["C"]["H5_met"]) == (
+        True, False, False, False)
+    assert (j["P"]["H2_met"], j["P"]["H3_met"], j["P"]["H4_met"], j["P"]["H5_met"]) == (
+        True, True, False, True)
+    assert (j["C"]["retries"], j["C"]["retries_succeeded"]) == (199, 9)
+    assert (j["P"]["retries"], j["P"]["retries_succeeded"]) == (115, 0)
