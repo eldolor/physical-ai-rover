@@ -39,6 +39,7 @@ from __future__ import annotations
 import functools
 import math
 import os
+import re
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Mapping, Optional, Tuple
@@ -52,6 +53,10 @@ DEFAULT_BODY = "rover"          # Tier 1: the one body (D-1, D-3)
 DRIVE_KINDS = ("diff", "holonomic", "legged", "none")
 SENSOR_KINDS = ("lidar2d", "depth", "rgb", "imu", "wheel_odom")
 CALIBRATION_KEYS = ("lidar_yaw_deg", "track_scrub", "lidar_self_box_cm")
+# What body.yaml's `calibration:` block holds: the lidar yaw's nominal value is
+# its sensor mount's `yaw_deg` (one number, review).
+NOMINAL_CALIBRATION_KEYS = ("track_scrub", "lidar_self_box_cm")
+_UNIT_NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.-]*")
 # Where each calibration value came from, for GET /body and the logs.
 NOMINAL, UNIT_FILE, ENV = "nominal", "calibration", "env"
 
@@ -114,7 +119,8 @@ class Verbs:
 @dataclass(frozen=True)
 class Calibration:
     """The per-unit measurements, resolved (D-5). `unit` is None when no
-    unit's file was read; `sources` says, per key, `nominal`, `calibration`
+    unit's file was read; `sources` says, per key, `nominal`, `calibration`,
+    `constructor` (a HardwareRobot built without a description)
     or `env`."""
     unit: Optional[str]
     lidar_yaw_deg: float
@@ -287,11 +293,24 @@ def _box(value, what: str) -> Optional[Tuple[float, ...]]:
         raise BodyError(f"{what} is x_min,x_max,y_min,y_max in cm, got {value!r}") from e
 
 
+def _env_number(name: str, raw: str, positive: bool = False) -> float:
+    """An env override, held to the file's checks (finite; > 0 for a scrub)."""
+    try:
+        value = float(raw)
+    except ValueError as e:
+        raise BodyError(f"{name} must be a number, got {raw!r}") from e
+    return _number(value, name, positive)
+
+
 def body_dir(name: str = DEFAULT_BODY) -> Path:
     return BODIES_DIR / name
 
 
 def calibration_path(unit: str, name: str = DEFAULT_BODY) -> Path:
+    """`bodies/<name>/calibration/<unit>.yaml`. A unit is a plain name
+    (letters, digits, `_ . -`, no `..`): never a path (review)."""
+    if unit != "<unit>" and (not _UNIT_NAME.fullmatch(unit) or ".." in unit):
+        raise BodyError(f"a unit is a plain name (letters, digits, _ . -), got {unit!r}")
     return body_dir(name) / "calibration" / f"{unit}.yaml"
 
 
@@ -304,12 +323,13 @@ def _yaml_of(path: Path) -> dict:
     return data
 
 
-def _nominal_calibration(data: Mapping, path: Path) -> dict:
+def _nominal_calibration(data: Mapping, path: Path, lidar) -> dict:
     cal = data.get("calibration") or {}
-    unknown = set(cal) - set(CALIBRATION_KEYS)
+    unknown = set(cal) - set(NOMINAL_CALIBRATION_KEYS)
     if unknown:
-        raise BodyError(f"{path}: unknown calibration keys {sorted(unknown)}")
-    return {"lidar_yaw_deg": _number(cal.get("lidar_yaw_deg"), "calibration.lidar_yaw_deg"),
+        raise BodyError(f"{path}: unknown calibration keys {sorted(unknown)} "
+                        f"(the lidar yaw's nominal value is its mount's yaw_deg)")
+    return {"lidar_yaw_deg": lidar.yaw_deg if lidar is not None else 0.0,
             "track_scrub": _number(cal.get("track_scrub"), "calibration.track_scrub", True),
             "lidar_self_box_cm": _box(cal.get("lidar_self_box_cm"), "calibration.lidar_self_box_cm")}
 
@@ -322,10 +342,11 @@ def nominal(name: str = DEFAULT_BODY) -> BodyDescription:
     data = _yaml_of(path)
     if data.get("name") != name:
         raise BodyError(f"{path} names the body {data.get('name')!r}, not {name!r}")
-    cal = _nominal_calibration(data, path)
-    return _parse(data, Calibration(None, cal["lidar_yaw_deg"], cal["track_scrub"],
-                                    cal["lidar_self_box_cm"],
-                                    {k: NOMINAL for k in CALIBRATION_KEYS}))
+    parsed = _parse(data, calibration=None)
+    cal = _nominal_calibration(data, path, parsed.lidar)
+    return replace(parsed, calibration=Calibration(
+        None, cal["lidar_yaw_deg"], cal["track_scrub"], cal["lidar_self_box_cm"],
+        {k: NOMINAL for k in CALIBRATION_KEYS}))
 
 
 def read_unit_file(unit: str, name: str = DEFAULT_BODY) -> dict:
@@ -345,9 +366,12 @@ def read_unit_file(unit: str, name: str = DEFAULT_BODY) -> dict:
     if unknown:
         raise BodyError(f"{path}: unknown calibration keys {sorted(unknown)}")
     out = {}
-    if data.get("lidar_yaw_deg") is not None:
+    # A yaw or scrub line left empty is refused, not read as nominal: an
+    # operator who wrote the key believes it set (review). Delete the line
+    # for the nominal value. (An empty self box is a value: no box.)
+    if "lidar_yaw_deg" in data:
         out["lidar_yaw_deg"] = _number(data["lidar_yaw_deg"], f"{path}: lidar_yaw_deg")
-    if data.get("track_scrub") is not None:
+    if "track_scrub" in data:
         out["track_scrub"] = _number(data["track_scrub"], f"{path}: track_scrub", True)
     if "lidar_self_box_cm" in data:                 # null is a value: no box on this unit
         out["lidar_self_box_cm"] = _box(data["lidar_self_box_cm"], f"{path}: lidar_self_box_cm")
@@ -376,10 +400,10 @@ def load_body(name: str = DEFAULT_BODY, unit: Optional[str] = None) -> BodyDescr
             cal[key], sources[key] = value, UNIT_FILE
     yaw = os.environ.get("LIDAR_YAW_DEG") or None          # "" is unset (3.76 N1)
     if yaw is not None:
-        cal["lidar_yaw_deg"], sources["lidar_yaw_deg"] = float(yaw), ENV
+        cal["lidar_yaw_deg"], sources["lidar_yaw_deg"] = _env_number("LIDAR_YAW_DEG", yaw), ENV
     scrub = os.environ.get("TRACK_SCRUB") or None           # "" is unset (3.76 N1)
     if scrub is not None:
-        cal["track_scrub"], sources["track_scrub"] = float(scrub), ENV
+        cal["track_scrub"], sources["track_scrub"] = _env_number("TRACK_SCRUB", scrub, True), ENV
     box = os.environ.get("ROBOT_LIDAR_SELF_BOX_CM")
     if box is not None:                                     # "" switches a box off (3.218)
         cal["lidar_self_box_cm"], sources["lidar_self_box_cm"] = (
@@ -388,11 +412,26 @@ def load_body(name: str = DEFAULT_BODY, unit: Optional[str] = None) -> BodyDescr
                                                  cal["lidar_self_box_cm"], sources))
 
 
+def sim_body() -> BodyDescription:
+    """The body a simulated chassis runs as -- the simulator, the fake board,
+    teleop, replay: no unit file, the env overrides applied, but track scrub
+    nominal whatever TRACK_SCRUB says: the sim body does not scrub, so the
+    car's correction would make it turn wrong (3.35), and GET /body must not
+    describe a correction the body does not have (review)."""
+    body = load_body()
+    cal = body.calibration
+    if cal.sources["track_scrub"] == NOMINAL:
+        return body
+    base = nominal(body.name).calibration
+    return replace(body, calibration=replace(
+        cal, track_scrub=base.track_scrub, sources={**cal.sources, "track_scrub": NOMINAL}))
+
+
 def description_of(robot) -> BodyDescription:
-    """`robot.describe()`, or the nominal-plus-env body for a duck-typed
+    """`robot.describe()`, or the simulated body (`sim_body()`) for a duck-typed
     double that has no `describe()` (not a RobotInterface). An error from a
     body that has one propagates: a description is not guessed."""
     ask = getattr(robot, "describe", None)
     if not callable(ask):
-        return load_body()
+        return sim_body()
     return ask()

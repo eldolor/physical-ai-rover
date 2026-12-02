@@ -618,7 +618,12 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
     body = description_of(robot)
     body_response = body.to_dict()
     self_box_cm = body.calibration.lidar_self_box_cm
-    self_box_cm = None if self_box_cm is None else list(self_box_cm)
+    if self_box_cm is not None:
+        self_box_cm = list(self_box_cm)
+    elif body.calibration.sources.get("lidar_self_box_cm") == "env":
+        # ROBOT_LIDAR_SELF_BOX_CM="" switched a box OFF: "" (not None) keeps
+        # the controller from asking the body for one (as before Y7, review).
+        self_box_cm = ""
     safety = SafetyController(robot, min_distance_cm=min_distance,
                               sensor_to_bumper_cm=sensor_to_bumper, self_box_cm=self_box_cm)
     # R4: under `drive: ros` every verb is velocities through the ROS
