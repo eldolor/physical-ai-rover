@@ -214,13 +214,18 @@ def main(argv=None) -> int:
             except (ValueError, struct.error):   # a torn read: try again next tick
                 snap = None
             if snap is not None:
-                if snap["house"] != house:
+                new_house = snap["house"] != house
+                if new_house:
                     world, house = build_world(snap["house"]), snap["house"]
                 world.objects = snap["objects"]
                 state.update(snap)
                 if emitter is None:
                     emitter = Emitter(world_caster(world, yaw_deg, pose_at=pose_at),
                                       t0=time.monotonic())
+                elif new_house:
+                    # 3.297.4: the caster holds its world, so a new house needs a
+                    # new caster; the emitter's clock and point count run on.
+                    emitter.cast_mm = world_caster(world, yaw_deg, pose_at=pose_at)
             if emitter is not None:
                 data = b"".join(emitter.due(time.monotonic()))
                 if data:
