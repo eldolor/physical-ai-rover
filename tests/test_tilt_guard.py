@@ -193,7 +193,7 @@ class Body:
 
 
 def _dip_deg(drop_m):
-    return -math.degrees(math.asin(drop_m / 0.0855))
+    return -math.degrees(math.asin(drop_m / rg.HALF_BASE_M))
 
 
 def _guard():
@@ -202,9 +202,9 @@ def _guard():
 
 
 def test_the_dip_is_a_corner_wheels_drop():
-    front, rear = dips(_dip_deg(0.01), 0.0, rg.HALF_TRACK_M)
+    front, rear = dips(_dip_deg(0.01), 0.0, rg.HALF_TRACK_M, rg.AXLES_X_M)
     assert front == pytest.approx(0.01) and rear == pytest.approx(-0.01)
-    front, rear = dips(0.0, 5.0, rg.HALF_TRACK_M)                              # one side down: both ends' corners
+    front, rear = dips(0.0, 5.0, rg.HALF_TRACK_M, rg.AXLES_X_M)                              # one side down: both ends' corners
     assert front == pytest.approx(rear) and front > 0.007
 
 

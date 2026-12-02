@@ -35,3 +35,8 @@ TILT_LIMITS_DEG = (BODY.gimbal.tilt_min_deg, BODY.gimbal.tilt_max_deg)
 HALF_TRACK_M = BODY.drive.diff.track_m / 2
 # world/nogo.py's HALF_WIDTH_M (0.12) until Y8: explore's zone_grow_m(footprint).
 ZONE_GROW_M = __import__("brain.explore", fromlist=["zone_grow_m"]).zone_grow_m(BODY.footprint)
+# 3.312: robot/tilt_guard.py's HALF_BASE_M (0.171 / 2) and sim/chassis_tilt.py's
+# axle_x_m until 3.312: the description's drive.diff.axle_x_m.
+AXLE_X_M = BODY.drive.diff.axle_x_m
+AXLES_X_M = (BODY.drive.diff.front_axle_x_m, BODY.drive.diff.rear_axle_x_m)
+HALF_BASE_M = BODY.drive.diff.wheelbase_m / 2

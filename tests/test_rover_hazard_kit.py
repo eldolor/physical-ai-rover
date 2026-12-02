@@ -15,6 +15,7 @@ from fastapi.testclient import TestClient
 from brain import floor_eye as fe
 from brain import hazards as hz
 from brain.perceive import Box, Detection
+import tests.rover_geometry as rg
 
 
 # ---------- the floor-contact range (brain/floor_eye.py) ----------
@@ -278,7 +279,7 @@ def test_hazards_reach_the_navigator_on_every_change():
     agent.hazards.add(5.0, 5.0, agent.clock(), "camera", "sock")
     agent._update_hazards({"detections": []}, agent.clock())
     assert len(nav.posts) == n + 1
-    assert all(s["r_m"] == hz.KEEPOUT_R_M and 0 < s["ttl_s"] <= hz.TTL_S for s in nav.posts[-1])
+    assert all(s["r_m"] == hz.keepout_r_m(rg.ZONE_GROW_M) == 0.27 and 0 < s["ttl_s"] <= hz.TTL_S for s in nav.posts[-1])
     assert len(nav.posts[-1]) == len(agent.hazards) >= 1
     agent._update_hazards({"detections": []}, agent.clock())
     assert len(nav.posts) == n + 1                  # no change, no post

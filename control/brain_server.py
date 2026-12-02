@@ -1914,6 +1914,25 @@ def create_app(
                 return runner
         return None
 
+    def _dock_clear(dock) -> tuple:
+        """3.312: (dock, clearance) -- how far a zone keeps from the dock's
+        last leg is the body's (`nogo.dock_clear_m` of the footprint the robot
+        server describes, `GET /body`; RemoteRobot keeps it once read). A body
+        that cannot be read gives (None, None): no zone is left out for the
+        dock, as when none is known, so every zone a person drew stays in
+        force (the runner does the same, `MissionRunner._dock_clear_m`)."""
+        if not dock:
+            return None, None
+        try:
+            return dock, nogo_mod.dock_clear_m(robot().describe().footprint)
+        except Exception as e:  # noqa: BLE001 -- keep the zones in force, say so
+            logger.warning("no-go zones: the body's description cannot be read (%s); "
+                           "none is left out for the dock", e)
+            return None, None
+
+    def _split_for_dock(zones, dock) -> tuple:
+        return nogo_store_mod.split_for_dock(zones, *_dock_clear(dock))
+
     def _known_dock(frame_id, pose=None):
         """3.161.B part 2 (E2): the dock for `frame_id` -- the saved map's (a
         matched reload's pose carries it), else the trip-home dock of the
@@ -1952,7 +1971,7 @@ def create_app(
             # by its own route under this lock, and never undone by this one.
             zones = nogo_store_mod.default_store().zones(frame_id)
             state["nogo_sent"] = _nogo_send(
-                frame_id, nogo_store_mod.split_for_dock(zones, dock)[0])
+                frame_id, _split_for_dock(zones, dock)[0])
 
     nogo_keeper = {"stop": None, "thread": None}
 
@@ -2022,7 +2041,7 @@ def create_app(
                 if getattr(live, "nogo_frame", None) != frame_id:
                     return None
                 return list(live.nogo_zones)
-            return nogo_store_mod.split_for_dock(
+            return _split_for_dock(
                 nogo_store_mod.default_store().zones(frame_id), _known_dock(frame_id, pose))[0]
 
     def _nogo_keeper(stop: threading.Event) -> None:
@@ -2086,7 +2105,7 @@ def create_app(
                 live.set_nogo(frame_id, zones)
                 zones = list(live.nogo_zones)
             else:
-                zones = nogo_store_mod.split_for_dock(zones, dock)[0]
+                zones = _split_for_dock(zones, dock)[0]
             state["nogo_sent"] = _nogo_send(frame_id, zones)
             return state["nogo_sent"]
 
@@ -2096,7 +2115,7 @@ def create_app(
             out = set(getattr(live, "nogo_dock_refused", ()))
             return [{"id": z["id"], "reason": nogo_store_mod.DOCK_CONFLICT}
                     for z in zones if z["id"] in out]
-        return nogo_store_mod.dock_report(zones, dock)
+        return nogo_store_mod.dock_report(zones, *_dock_clear(dock))
 
     def nogo_view(frame_id, doc=None, dock=None) -> dict:
         if not frame_id:
@@ -2144,10 +2163,17 @@ def create_app(
                 zone = nogo_mod.wall_from_line(xa, ya, xb, yb)
             except (TypeError, ValueError, nogo_mod.ZoneRefused) as e:
                 raise HTTPException(status_code=422, detail=f"a wall is two points: {e}")
-        dock = _known_dock(frame_id, pose) if frame_id else None
+        known = _known_dock(frame_id, pose) if frame_id else None
+        dock, clear_m = _dock_clear(known)
+        if known and dock is None and req.op == "add":
+            # 3.312: a draw over the dock is refused by the body's clearance;
+            # with the body unreadable it cannot be judged, so it is not taken.
+            raise HTTPException(status_code=503, detail="the robot's body can't be read now "
+                                "(its size decides how near the dock a zone may go): try again")
         try:
             doc = nogo_store_mod.default_store().edit(frame_id, req.op, rev=req.rev, zone=zone,
-                                                      zone_id=req.zone_id, dock=dock)
+                                                      zone_id=req.zone_id, dock=dock,
+                                                      clear_m=clear_m)
         except nogo_store_mod.NoGoRefused as e:
             raise HTTPException(status_code=409, detail=str(e))
         _nogo_apply(state["runner"], frame_id, doc["zones"], dock)

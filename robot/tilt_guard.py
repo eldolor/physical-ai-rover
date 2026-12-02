@@ -72,11 +72,10 @@ from typing import Optional
 
 from robot import attitude
 
-# The Rover's axle spacing (3.27 CAD). Not in the body description yet:
-# a recorded leftover of 3.278 (Y8), for the step that adds a wheelbase.
-HALF_BASE_M = 0.171 / 2         # front and rear axles at +/-0.0855 (the xacro's comment)
-# The half-track is the description's: `drive.diff.track_m / 2` (Y8, 3.278;
-# it was HALF_TRACK_M = 0.086, the firmware's 0.172 m track halved).
+# The geometry is the body description's: the half-track `drive.diff.track_m
+# / 2` (Y8, 3.278; it was HALF_TRACK_M = 0.086) and the front and rear axles'
+# x, `drive.diff.axle_x_m` (3.312; it was HALF_BASE_M = 0.171 / 2, the
+# Rover's axles at +/-0.0855).
 # A trip: a leading corner wheel this far below level -- 3.247.A's
 # amendment 1, chosen from the sim's trade-off before the bar run: low
 # enough to catch a straight edge at 0.05 m/s on every body but the stiff
@@ -125,13 +124,23 @@ def half_track_m(body) -> float:
     return body.drive.diff.track_m / 2
 
 
-def dips(pitch_dev_deg: float, roll_dev_deg: float, half_track: float) -> tuple:
+def axles_x_m(body) -> tuple:
+    """(front, rear) axle x of the body (`drive.diff.axle_x_m`), metres
+    ahead of the rotation centre (the rear's is negative)."""
+    return body.drive.diff.front_axle_x_m, body.drive.diff.rear_axle_x_m
+
+
+def dips(pitch_dev_deg: float, roll_dev_deg: float, half_track: float, axles: tuple) -> tuple:
     """(front, rear) corner-wheel drop below level, metres, for an attitude
     this far off the baseline (pitch nose up, roll left up positive), on a
-    body whose wheels sit `half_track` either side (`half_track_m()`)."""
+    body whose wheels sit `half_track` either side (`half_track_m()`) on
+    front and rear axles at `axles` = (front x, rear x) (`axles_x_m()`). An
+    axle at x drops by -x sin(pitch) (3.312: the Rover's +/-0.0855 give
+    exactly what HALF_BASE_M did)."""
     side = half_track * abs(math.sin(math.radians(roll_dev_deg)))
-    along = HALF_BASE_M * math.sin(math.radians(pitch_dev_deg))
-    return -along + side, along + side
+    s = math.sin(math.radians(pitch_dev_deg))
+    front_x, rear_x = axles
+    return -(front_x * s) + side, -(rear_x * s) + side
 
 
 class TiltGuard:
@@ -142,7 +151,9 @@ class TiltGuard:
     def __init__(self, robot, trip_drop_m: float = TRIP_DROP_M, clock=None):
         self.robot = robot
         from robot.body import description_of
-        self.half_track_m = half_track_m(description_of(robot))     # Y8: the body's
+        body = description_of(robot)
+        self.half_track_m = half_track_m(body)      # Y8: the body's
+        self.axles_x_m = axles_x_m(body)            # 3.312: the body's
         self.trip_drop_m = float(trip_drop_m)
         self._clock = clock or getattr(robot, "sim_clock", None) or time.monotonic
         self._lock = threading.Lock()
@@ -262,7 +273,7 @@ class TiltGuard:
             if self.base_pitch is None:
                 self.base_pitch, self.base_roll, self._base_at = pitch, roll, now
             dp, dr = pitch - self.base_pitch, roll - self.base_roll
-            self.front_drop, self.rear_drop = dips(dp, dr, self.half_track_m)
+            self.front_drop, self.rear_drop = dips(dp, dr, self.half_track_m, self.axles_x_m)
             rate = max(abs(att.get("pitch_rate_dps") or 0.0), abs(att.get("roll_rate_dps") or 0.0))
             if self.state == WATCHING:
                 if (abs(dp) <= BASELINE_FOLLOW_DEG and abs(dr) <= BASELINE_FOLLOW_DEG

@@ -339,6 +339,18 @@ class MockRobot(RobotInterface):
         # ask for, as the car's do, not whole cells (the legacy rounding every
         # other harness keeps): a final approach closes on centimetres.
         self.exact_verbs = exact_verbs
+        # 3.312: what the body description says of the verbs and the gimbal
+        # (read once: a body does not change while it runs). A verb's move is
+        # `verbs.step_m` (was DEFAULT_CELL_M, the grid's cell: equal on the
+        # Rover), at speed 100 two moves a second.
+        _desc = self.describe()
+        self.verb_step_m = _desc.verbs.step_m
+        self._verb_wheel_max_rad_s = (CELLS_PER_SECOND_AT_FULL_SPEED * self.verb_step_m
+                                      / _desc.drive.diff.wheel_radius_m)
+        self.tilt_limits_deg = ((_desc.gimbal.tilt_min_deg, _desc.gimbal.tilt_max_deg)
+                                if _desc.gimbal is not None else (0.0, 0.0))
+        if body_params is None:
+            body_params = BodyParams.from_body(_desc)
         self.realtime = realtime
         # R5's opt-in odometry drift (`sim.odom_drift`): what each ENCODER
         # reports, as a multiple of what its wheel actually turned. The robot
@@ -860,10 +872,10 @@ class MockRobot(RobotInterface):
                 cells = self._speed_duration_to_cells(speed, duration)
             if cells == 0:
                 return None
-            w = max(1, min(100, speed)) / 100.0 * WHEEL_MAX_RAD_S
+            w = max(1, min(100, speed)) / 100.0 * self._verb_wheel_max_rad_s
             sign = 1.0 if action == "FORWARD" else -1.0
             return {"kind": "straight", "left_rad_s": sign * w, "right_rad_s": sign * w,
-                    "target": cells * DEFAULT_CELL_M, "wall_clock": False,
+                    "target": cells * self.verb_step_m, "wall_clock": False,
                     "cells": sign * cells, "path_m0": self._path_m}
         if action in ("LEFT", "RIGHT"):
             if not angle:
@@ -880,7 +892,7 @@ class MockRobot(RobotInterface):
                  if outcome["ended"] != "complete" else {})
         if plan["kind"] == "straight":
             sign = 1.0 if plan["cells"] > 0 else -1.0
-            moved_cells = sign * (self._path_m - plan["path_m0"]) / DEFAULT_CELL_M
+            moved_cells = sign * (self._path_m - plan["path_m0"]) / self.verb_step_m
             self.world._record(
                 f"MOVE requested={plan['cells']:g} moved={moved_cells:.3f} "
                 f"pos=({self.world.x:.2f},{self.world.y:.2f}) "
@@ -951,10 +963,8 @@ class MockRobot(RobotInterface):
     def tilt_deg(self, degrees: float) -> None:
         self.world.camera_tilt_deg = float(degrees)
 
-    TILT_LIMITS_DEG = (-30.0, 30.0)
-
     def tilt_step(self, degrees: float) -> dict:
-        lo, hi = self.TILT_LIMITS_DEG
+        lo, hi = self.tilt_limits_deg          # 3.312: the description's gimbal
         self.tilt_deg = max(lo, min(hi, self.tilt_deg + float(degrees)))
         self.world._record(f"TILT_STEP {degrees:+g}")
         pan = round(float(self.world.pan) * 90.0, 4)

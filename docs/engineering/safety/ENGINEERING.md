@@ -273,10 +273,13 @@ the Jetson's figure is B3's, open.
 `robot/tilt_guard.py`, from the body's attitude (`get_attitude()`: the
 motor board's IMU on the car, the sprung chassis in the sim).
 
-* **The dip:** a leading corner wheel's drop below level, `HALF_BASE_M`
-  (0.0855) x sin(pitch below the baseline) + half the body's track
+* **The dip:** a leading corner wheel's drop below level: -(its axle's x)
+  x sin(pitch off the baseline) + half the body's track
   (`drive.diff.track_m / 2`, 0.086, from its description since Y8) x
-  |sin(roll off it)|; the front's forward and turning, the rear's reversing.
+  |sin(roll off it)|, for the front axle and the rear (`dips()`, the
+  description's `drive.diff.axle_x_m` front and rear since 3.312, the Rover's
+  +/-0.0855, which was `HALF_BASE_M`); the front's forward and turning, the
+  rear's reversing.
 * **The baseline:** a `BASELINE_TAU_S` (5 s) average, moved only within
   `BASELINE_FOLLOW_DEG` (1 deg) of it and below `BASELINE_STILL_DPS`
   (5 deg/s). The wheel loop's idle ticks feed it (`observe()`, never a trip),
