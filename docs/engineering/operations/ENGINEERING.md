@@ -91,20 +91,25 @@ process's mission (`set_mission_id()`) before the robot's
 brain merges `mission_headers()`, `{"x-mission-id": <id>}` (robot, world,
 navigator, no-go zones, the cloud's `/navigate`, `/room`, `/room-prior`,
 the model check, the metrics row, the local VLM). The header carries
-`clean_mission_id()` of the name: printable ASCII, no spaces (each becomes
-`_`: `...Z-red backpack` is sent as `...Z-red_backpack`), at most
-`MISSION_ID_MAX` 160 characters. The runner keeps the name itself (its
+`clean_mission_id()` of the name: letters, digits and `-._:` (anything else
+becomes `_`: `...Z-red backpack` is sent as `...Z-red_backpack`; no brace,
+so a reader that takes an `explore {...}` line's JSON from its first `{`
+still finds it), at most `MISSION_ID_MAX` 160 characters. The runner keeps the name itself (its
 files and S3 keys are unchanged). The brain keeps the ID after the mission
 ends (a late confirmation, a report written after the end) until the next
-start names another. A server that receives the header holds it for the
-request (`MissionTraceMiddleware`, pure ASGI, so the route's thread and
-uvicorn's access line see it) and keeps the last one heard for its
-background lines (the wheel loop, the watchdog). The robot server joins its
-3.171 counter to it at `/autonomy/resume` (`robot mission <N> opened by
-<driver> is brain mission <id>`, kept as the mission's `trace`) and, at the
-brain's `/autonomy/mission-closed` for that mission (open or already closed
-by a person's Stop), logs the pair again and clears the held ID only if it
-is still that mission's. The cloud logs it too (the cloud-vision spec).
+start names another; a start refused before its runner is in puts the
+previous ID back. A server that receives the header holds it for that
+request only (`MissionTraceMiddleware`, pure ASGI, so the route's thread and
+uvicorn's access line see it). The robot server adopts an ID for its
+background lines (the wheel loop, the watchdog, a person's D-pad) only at
+its authenticated `/autonomy/resume`, from that request's own header: it
+joins its 3.171 counter to it (`robot mission <N> opened by <driver> is
+brain mission <id>`, kept as the mission's `trace`; a Start with no header
+joins and stamps nothing). At the brain's `/autonomy/mission-closed` for that
+mission (open, or already closed by a person's Stop) it logs the pair again
+and drops the ID if it is still that mission's. A request that merely
+carries the header (the brain's calls after its mission ended, an
+unauthenticated `/health`) never changes what the process stamps. The cloud logs it too (the cloud-vision spec).
 `evaluations/mission-trace-3309/live.py` measures it on one live mission.
 
 **Mission metrics:**
@@ -464,6 +469,14 @@ The open design questions (B5, CORS on the serverless stack, replay as a
 job, map backup, M11 rollback) are in the
 [architecture spec's open questions](../../operations/ARCHITECTURE.md#open-questions)
 and are not repeated here. These are the implementation gaps:
+
+- **The brain's mission ID is one process-wide value (Y18, 3.309).** A start
+  names its mission before it waits (up to `PREVIOUS_CLOSE_WAIT_S`) for the
+  last runner to finish closing, so that runner's last calls -- its final
+  stop, its navigator's end, its metrics row -- can carry the new mission's
+  ID. A per-runner ID (a context variable copied into the runner's threads)
+  would close it; not done, because the runner starts threads of its own
+  that a context variable does not reach.
 
 - **Deployed replay is off unless the stack is given `ReplayVisionUrl`.**
   The parameter's default is empty, so the walks function has no

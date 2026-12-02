@@ -128,16 +128,24 @@ UVICORN_LOGGERS = ("uvicorn", "uvicorn.error", "uvicorn.access")
 # brain's current ID is a process-wide value, set at a mission's start and
 # kept until the next start: a late confirmation (3.53) or a report written
 # after the end still belongs to the mission that asked for it. A server
-# that receives the header holds it for the request (a context variable)
-# and keeps the last one it saw for its background lines (the wheel loop,
-# the watchdog), until that mission is closed.
+# that receives the header holds it for that request only (a context
+# variable). The robot server adopts it for its background lines (the wheel
+# loop, the watchdog, a person's D-pad) only where a mission opens -- its
+# authenticated `/autonomy/resume` -- and drops it at that mission's close:
+# a request that merely carries a header (an unauthenticated `/health`, the
+# brain's calls after its mission ended) never sets what the process stamps
+# (3.309 review).
 
 MISSION_HEADER = "x-mission-id"
 NO_MISSION = "-"
 # Long enough for `<UTC stamp>-<target>`; a header longer than this, or one
-# with a control character, is cut and cleaned rather than refused: the ID
+# with any other character, is cut and cleaned rather than refused: the ID
 # is a log field, never an access decision.
 MISSION_ID_MAX = 160
+# Kept as they are; anything else becomes `_`. No space, brace, quote or `=`,
+# so the token never splits a line's fields or is mistaken for the JSON an
+# `explore {...}` reader looks for from the first `{` (3.309 review).
+_MISSION_ID_CHARS = frozenset("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._:")
 
 _current_lock = threading.Lock()
 _current: Optional[str] = None
@@ -146,13 +154,12 @@ _request_mission: contextvars.ContextVar = contextvars.ContextVar(
 
 
 def clean_mission_id(value) -> Optional[str]:
-    """A value as a header- and log-safe ID: printable ASCII with no spaces
-    (anything else becomes `_`; "red backpack" -> "red_backpack"), at most
-    MISSION_ID_MAX characters. None or blank: None."""
+    """A value as a header- and log-safe ID: letters, digits and `-._:`
+    (anything else becomes `_`; "red backpack" -> "red_backpack"), no `_` at
+    either end, at most MISSION_ID_MAX characters. None or blank: None."""
     if value is None:
         return None
-    text = "".join(c if c.isascii() and c.isprintable() and not c.isspace() else "_"
-                   for c in str(value))
+    text = "".join(c if c in _MISSION_ID_CHARS else "_" for c in str(value))
     text = text.strip("_")[:MISSION_ID_MAX]
     return text or None
 
@@ -181,6 +188,12 @@ def current_mission_id() -> Optional[str]:
     return _request_mission.get() or _current
 
 
+def request_mission_id() -> Optional[str]:
+    """Only the ID the current request carried (None outside a request, or
+    for one sent with no header): what a mission's open may adopt."""
+    return _request_mission.get()
+
+
 def mission_headers() -> dict:
     """`{"x-mission-id": <id>}` while there is a mission, else `{}`: every
     outbound client of the brain merges this into its headers."""
@@ -189,13 +202,12 @@ def mission_headers() -> dict:
 
 
 def bind_request_mission(value):
-    """Holds a received header's ID for this request (and, as the last one
-    heard, for the process). Returns the token `unbind_request_mission`
-    takes, or None when the request carried none."""
+    """Holds a received header's ID for this request only (never for the
+    process: see above). Returns the token `unbind_request_mission` takes,
+    or None when the request carried none."""
     mid = clean_mission_id(value)
     if mid is None:
         return None
-    set_mission_id(mid)
     return _request_mission.set(mid)
 
 

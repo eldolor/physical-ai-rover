@@ -201,18 +201,19 @@ logger.setLevel(logging.INFO)
 # every call, logged on this service's line for that call. A hand-kept mirror
 # of `robot/identity.py`'s MISSION_HEADER / clean_mission_id (this directory
 # is its own build context and imports nothing from the repo; CLAUDE.md
-# section 6): printable ASCII, no spaces, at most 160 characters.
+# section 6): letters, digits and `-._:` (anything else `_`), no `_` at
+# either end, at most 160 characters.
 MISSION_HEADER = "x-mission-id"
 NO_MISSION = "-"
 MISSION_ID_MAX = 160
+_MISSION_ID_CHARS = frozenset("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._:")
 _mission = contextvars.ContextVar("vision_analyze_mission", default=None)
 
 
 def clean_mission_id(value):
     if value is None:
         return None
-    text = "".join(c if c.isascii() and c.isprintable() and not c.isspace() else "_"
-                   for c in str(value))
+    text = "".join(c if c in _MISSION_ID_CHARS else "_" for c in str(value))
     text = text.strip("_")[:MISSION_ID_MAX]
     return text or None
 
