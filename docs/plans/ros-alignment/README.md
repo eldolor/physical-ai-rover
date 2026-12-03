@@ -327,4 +327,5 @@ numbered 3.18 here. New sections: `python tools/plan_section.py new`
 | [3.323](3.323-orphan-claims.md) | The orchestrator frees its own dead workers' claims (the user, 2026-12-03) |
 | [3.324](3.324-y4-shutdown-goal-wait.md) | 3.268 follow-up 1: the nav2 goal end waited for at shutdown |
 | [3.327](3.327-fakenav-end-thread.md) | FakeNav's end-thread poll and its cancel reply (3.307.N follow-ups) |
+| [3.325](3.325-y8-round3-outline.md) | Y8 round 3: small-room clearance and wedge spot ahead read the body |
 <!-- /sections -->
