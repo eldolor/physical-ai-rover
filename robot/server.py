@@ -1787,11 +1787,10 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
         `wait_shutdown_goal_end()` waits on, or None."""
         if not hasattr(world_model, "cancel_goal"):
             return None
-        started_at = time.monotonic()
         with goal_gen_lock:
             ending = goal_stop["ending"]
         if ending is not None:
-            return {"gen": ending, "thread": None, "at": started_at}
+            return {"gen": ending, "thread": None}
         found = {"gen": None}
 
         def kick():
@@ -1801,16 +1800,20 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
                 logger.exception("shutdown: could not read the nav2 goal")
         thread = threading.Thread(target=kick, daemon=True, name="shutdown-goal-end")
         thread.start()
-        return {"gen": found, "thread": thread, "at": started_at}
+        return {"gen": found, "thread": thread}
 
     def wait_shutdown_goal_end(handle) -> bool:
-        """3.324: wait, up to SHUTDOWN_GOAL_WAIT_S from the goal end's start,
-        until its loop saw nav2 report the goal over (or a newer loop
-        superseded it). Whether it did; past the bound it is logged and the
-        daemon threads die with the process."""
+        """3.324: wait, up to SHUTDOWN_GOAL_WAIT_S from the wait's own start
+        (after close(): a drain that used its budget must not leave the
+        cancel none -- review), until the loop saw nav2 report the goal over
+        (or a newer loop superseded it). Whether it did; past the bound it is
+        logged and the daemon threads die with the process. True also when
+        no loop was started: no goal pending or active as the bridge read
+        it, or an unreadable bridge (`goal_in_progress()`'s None), or ROS
+        down under `drive: ros` (3.97's skip)."""
         if handle is None:
             return True
-        deadline = handle["at"] + SHUTDOWN_GOAL_WAIT_S
+        deadline = time.monotonic() + SHUTDOWN_GOAL_WAIT_S
         gen = handle["gen"]
         if handle["thread"] is not None:
             handle["thread"].join(timeout=max(0.0, deadline - time.monotonic()))

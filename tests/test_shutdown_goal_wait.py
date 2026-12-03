@@ -108,6 +108,7 @@ def test_a_sigterm_shutdown_waits_for_the_goal_end(monkeypatch, stand_in_handler
     assert bridge.cancelled >= 1 and bridge.goal is None, (bridge.cancelled, bridge.goal)
 
 
+@pytest.mark.timing
 def test_a_shutdown_with_no_goal_does_not_wait(monkeypatch):
     app, _, bridge, _ = _served(monkeypatch)
     took = _shut(app, lambda client: None)
@@ -115,9 +116,29 @@ def test_a_shutdown_with_no_goal_does_not_wait(monkeypatch):
     assert took < SLOW_CANCEL_S, took
 
 
+def test_a_slow_close_does_not_use_up_the_goal_wait(monkeypatch):
+    """Review: the bound ran from the goal end's start, before the drain
+    and close(); a close slower than the bound left the wait none, and the
+    process exited with the cancel unconfirmed. It runs from the wait's own
+    start now."""
+    app, world, bridge, built = _served(monkeypatch)
+    world.cancel_goal_real = world.cancel_goal
+
+    def body(client):
+        _goal(client)
+        # The cancel lands only after close() (0.1 s later): inside the bound from the wait, past it from the start.
+        world.cancel_goal = lambda: (time.sleep(server.SHUTDOWN_GOAL_WAIT_S + 0.3),
+                                     world.cancel_goal_real())[1]
+        built["robot"].close = lambda: time.sleep(server.SHUTDOWN_GOAL_WAIT_S + 0.2)
+
+    _shut(app, body)
+    assert bridge.cancelled >= 1 and bridge.goal is None, (bridge.cancelled, bridge.goal)
+
+
 # ---------- criterion 2: the wait is bounded ----------
 
 
+@pytest.mark.timing
 def test_a_hung_cancel_holds_shutdown_no_longer_than_the_bound(monkeypatch):
     app, world, bridge, _ = _served(monkeypatch)
 
@@ -130,6 +151,7 @@ def test_a_hung_cancel_holds_shutdown_no_longer_than_the_bound(monkeypatch):
     assert took >= server.SHUTDOWN_GOAL_WAIT_S * 0.9, f"never waited: {took}"
 
 
+@pytest.mark.timing
 def test_a_hung_goal_read_holds_shutdown_no_longer_than_the_bound(monkeypatch):
     app, world, bridge, _ = _served(monkeypatch)
 
