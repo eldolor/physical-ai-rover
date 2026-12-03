@@ -33,6 +33,9 @@ been building the starter house around scaled-house coordinates since
     detector 1 in 1   sized 6.36 / 0.2 (hold 6.36 / 0.2)   quarter -0.29 / 12.3
     detector 1 in 3   sized 4.48 / 0.2 (hold 4.95 / 0.2)   quarter  0.69 / 8.2
 
+Re-run 2026-12-02 (3.306): every row the same except hold at 1 in 3, now
+4.88 / 0.2; the conclusion is unchanged.
+
 Dead-reckoning (`tier_hold_bearing`) is worth little once turns are sized:
 each sighting fully corrects the heading, so there is less for memory to
 bridge. It stays OFF.
