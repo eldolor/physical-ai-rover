@@ -137,7 +137,8 @@ from robot.safety import SafetyController, SafetyViolation, path_zone_indices
 from robot.hold_run import HoldRun, hold_line
 from robot.veto_run import VetoRun
 from robot.wedge_watch import (HOLD_S, HazardSpots, SpotBook, WedgeWatch,
-                               hazard_spots_from, spot_ahead, spot_r_m)
+                               hazard_spots_from, spot_ahead, spot_ahead_m,
+                               spot_r_m)
 from world.bridge_faults import classify as bridge_fault, headers_for, hold_reason
 from world.factory import get_world
 from world import nogo as nogo_mod
@@ -1157,28 +1158,24 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
     # around it. Fed under motion_lock; the mark itself goes out on its own
     # thread so the plugin's 20 Hz post never waits on the bridge.
     wedge = WedgeWatch()
-    # 3.316: the spot's radius is the body's (`spot_r_m`); a body too long
-    # for any spot SPOT_AHEAD_M ahead marks none (said once, here).
-    try:
-        spot_r = spot_r_m(body.footprint)
-    except ValueError as e:
-        spot_r = None
-        logger.warning(f"keepout: wedge spots off for this body ({e})")
-    spot_book = SpotBook(r_m=spot_r)
+    # 3.316/3.325: the spot's centre and radius are the body's -- its centre
+    # `spot_ahead_m` ahead (the Rover's 0.30 m), its radius `spot_r_m` there
+    # (0.15 m for every body), so every body gets a spot.
+    spot_ahead_at = spot_ahead_m(body.footprint)
+    spot_book = SpotBook(r_m=spot_r_m(body.footprint, spot_ahead_at))
     # 3.239: the brain's floor hazards ride every keepout post beside the
     # wedge spots (PUT /world/hazards); under spot_lock, as the book is.
     hazard_book = HazardSpots()
     spot_lock = threading.Lock()
 
     def mark_wedge():
-        if (spot_book.r_m is None or not hasattr(world_model, "set_keepout")
-                or goal_in_progress() is None):
+        if not hasattr(world_model, "set_keepout") or goal_in_progress() is None:
             return
         try:
             pose = world_model.get_pose()
             if not pose.get("usable") or pose.get("heading_deg") is None:
                 return
-            x, y = spot_ahead(pose["x_m"], pose["y_m"], pose["heading_deg"])
+            x, y = spot_ahead(pose["x_m"], pose["y_m"], pose["heading_deg"], spot_ahead_at)
             # The session this pose (so this spot) is on, as the pose itself
             # names it -- never re-read from the world, which another request
             # may have re-anchored since. The book is tagged with it and

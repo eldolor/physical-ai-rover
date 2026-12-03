@@ -205,7 +205,7 @@ def test_the_robot_server_marks_spots_its_bodys_size(monkeypatch):
     assert bridge.keepout[0]["r_m"] == ww.spot_r_m(LARGE.footprint, ww.spot_ahead_m(LARGE.footprint))
 
 
-def test_a_body_too_long_for_any_spot_marks_none():
+def test_an_ahead_too_near_the_front_has_no_spot():
     from robot.body import Footprint
     with pytest.raises(ValueError):
         ww.spot_r_m(Footprint(0.56, 0.3), 0.30)     # 3.325: at a fixed 0.30 m ahead only;
