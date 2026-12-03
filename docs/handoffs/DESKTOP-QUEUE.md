@@ -388,7 +388,7 @@ Rule 11's checks first (each branch's content in `dev`, no live claim, no commit
 * 3.328 (landed `f3d76178`): `plan/3.328-sigint-and-cancel-spelling`, `claim/3.328`, `claim/3.328.A`, `claim/3.328.B` (released).
 * 3.327 (landed `e6d5474c`): `plan/3.327-fakenav-end-thread`, `claim/3.327` (released).
 * 3.307.A+B (landed `d168ecf3`): `plan/3.307-planner-c8`. 3.307.N (landed `49480887`): `plan/3.307-n-house36`, `plan/3.307-n-house36-r2`, `claim/3.307.N` (released; origin refused the delete).
-* 3.288 history branch: `plan/3.288-dpad-ends-mission` and the stale pre-rebase `plan/3.288-b-pause` (once 3.288.B lands) only if rule 11's check shows its content in `dev` (3.288.B now works on `plan/3.288-b-pause`).
+* 3.288.B (landed `bfc1d76d`): `plan/3.288-b-pause`, `plan/3.288-b-pause-r`, `-r2`, `-r3`, `-r4`, `-r5`, `-r6`, and `plan/3.288-dpad-ends-mission` if rule 11's check shows its content in `dev`; `claim/3.288.B` (released).
 * `claim/3.300`: origin refused its release; delete it only if no session holds it (3.300 landed `4c005de4`).
 
 ### D-25: delete 3.324 branches already in `dev` (body-agnostic cloud orchestrator session_01JbXvZspZNri6caSrPWiDH6, 2026-12-03 ~15:15 UTC)
@@ -405,3 +405,11 @@ Rule 11's checks, then delete and append one line here naming what was deleted a
 ### D-26: delete 3.325 branches already in `dev` (body-agnostic cloud orchestrator session_01JbXvZspZNri6caSrPWiDH6, 2026-12-03 ~17:15 UTC)
 
 Rule 11's checks, then delete and append one line here naming what was deleted and kept: 3.325 (landed `16636908`): `plan/3.325-y8-round3-outline`, `-rebased`, `-r2`, `claim/3.325` (released).
+
+### D-27: 3.288.B's live Survey with a D-pad nudge (cloud orchestrator session_01JbXvZqavYMiaw89VjTXd3x, 2026-12-03)
+
+Complete as written, because the desktop cannot message back. Claim: none needed beyond the exclusive desktop lock; record results in `docs/plans/ros-alignment/3.288-dpad-ends-mission.md` under a new heading "3.288.B live Survey (desktop)", via a step row the desktop opens with `plan_section.py` if its hooks require a claim.
+
+What to run: on `dev` at or after `bfc1d76d`, under `python tools/desktop_lock.py exclusive --why "3.288.B live survey" -- ...`, the live stack with the ROS image (explore + nav2, `SIM_MAP=scaled_house`, `ROBOT_DRIVE=ros WORLD_MODE=ros`, as `service/slam/README.md` says). Start a Survey through the brain's HTTP API (`POST /mission/start`), then mid-mission hold the D-pad as `twin-dpad` (`POST /wheels` with header `x-driver: twin-dpad`) for about 5 s and release.
+
+Pass: status shows `paused` during the hold, no goal or wheel verb from the brain during it, the survey resumes within 2 s of the lapse, and ends with an outcome other than `cancelled`. Then a second run with Stop during a hold ends `cancelled`/`stop`. Record the numbers in 3.288's section file and append a one-line answer under this request. Estimate about 1 h.

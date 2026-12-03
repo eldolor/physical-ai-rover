@@ -154,6 +154,7 @@ board` lists open steps. **Whoever merges moves the section's line to
 
 **Open now** (claim first)
 
+* 3.288 (the D-pad pauses the mission, B landed 12-03): D re-judge arrival after a hold, E the trip home; C on the Rover.
 * 3.136.B-E, R: the board's steady state, latencies, heat, power; the sudo revert.
 * 3.151 (F2's new record).
 * 3.143: V3's slippers miss; the soak keeps no brain log.
