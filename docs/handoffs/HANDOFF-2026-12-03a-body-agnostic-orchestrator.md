@@ -114,3 +114,12 @@ Quota: no /usage reading this session; the five-hour window read `allowed`, no o
      any host. Test: an allow made on one host is seen by another.
   Touches: tools/plan_claims.py, tools/plan_section.py (the gate), tools/hooks, their tests and
   PARALLEL-SESSIONS.md. Check `overlap` with the other orchestrators first, since tools/ is shared.
+
+## Update ~03:30 UTC (same session after /clear; context small again)
+
+* The tooling step from the user's answers runs: session_01JbXvZtK2twagDx9EjtKoqy, Opus, 5 h, started
+  03:10 (it opens its section with `new`). Building: 3.267 items 2-3 and this one (2 of 2).
+* 3.317's diff reviewed by the orchestrator: fine; it waits for its "go" in turn.
+* 3.309's 03:00 attempt was lost to two desktop docs pushes (43714ab5, 71883820). D-17 asks the
+  desktop to push docs only at :00-:05 UTC; "go" is given at :05-:10 after this docs push lands.
+* Landed here: 3.311's MERGED-STATE line, D-17 (3.311's deletes).
