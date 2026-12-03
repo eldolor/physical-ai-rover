@@ -1202,8 +1202,8 @@ def create_app(
                 stairs_vlm_fn = vlm_confirmer(client, no_below=config["tier_local_no_below"])
         elif (config["stairs_watch"] == "on" and config["stairs_vlm_confirm"]
               and explores):
-            logger.warning("stairs_vlm_confirm is for plain explore only; this tiered "
-                           "search confirms stairs by a second look alone")
+            logger.warning("stairs_vlm_confirm is for plain explore only; this %s "
+                           "mission confirms stairs by a second look alone", req.policy)
 
         kwargs = dict(
             target_object=req.target_object,
@@ -1396,16 +1396,18 @@ def create_app(
     # 3.56: `status.cloud`. Probes the vision service's free /health only
     # while a cloud-policy mission runs; 3.53's late check records into it
     # afterwards, so one thing probes at a time. Never the robot, never B3.2.
-    def _cloud_mission_running() -> bool:
-        r = state["runner"]
-        if r is None or not r.is_running():
-            return False
+    def _runner_needs_cloud(r) -> bool:
         # The policy the runner resolved at start (review), not the name
         # looked up again: a re-registration cannot change a running mission.
-        spec = getattr(r, "mission_policy", None)
-        if spec is not None:
-            return bool(spec.needs_vision_fn)
+        # A runner a test hands in may hold no resolved policy: its name, then.
+        needs = getattr(getattr(r, "mission_policy", None), "needs_vision_fn", None)
+        if isinstance(needs, bool):
+            return needs
         return _policy_needs_cloud(getattr(r, "policy", None))
+
+    def _cloud_mission_running() -> bool:
+        r = state["runner"]
+        return bool(r is not None and r.is_running() and _runner_needs_cloud(r))
 
     cloud_watch = (
         CloudWatch(health_probe(config["vision_url"], vision_secret,
@@ -1805,7 +1807,7 @@ def create_app(
                       "policy": req.policy, "frame_vote": req.frame_vote},
                 settle_s=float(state["tick_timeout_s"]) + 1.0,
             ).start(after=record_from)
-        if cloud_watch is not None and _policy_needs_cloud(req.policy):
+        if cloud_watch is not None and _runner_needs_cloud(runner):
             cloud_watch.start()  # idempotent; probes only while such a mission runs
         return {"started": True, "status": {**runner.status(), "cloud": cloud_status()}}
 
