@@ -923,8 +923,9 @@ move changed no decision.
     ranker's network over seventeen.
 
   **Decided by the user (2026-10-20): corrections are goal taps, never
-  takeovers.** A person's Stop and D-pad still end explore and keep the
-  brain out (the safety domain), unchanged. A person instead taps another
+  takeovers.** A person's Stop ends explore and the D-pad pauses it until
+  they let go (3.288.B, the user 2026-12-02); either keeps the brain out
+  while it lasts (the safety domain), unchanged. A person instead taps another
   candidate while explore runs; explore sends that goal and logs the pick
   as a training example, so the correction needs no exception to the
   safety rule. It must be its own explicit message, not the person's map
