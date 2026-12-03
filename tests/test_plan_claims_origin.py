@@ -558,3 +558,18 @@ def test_review2_a_failed_recheck_keeps_the_claim_it_won(repo, owners, monkeypat
     monkeypatch.setattr(pc, "remote_claims", flaky)
     c = pc.claim("3.90.A", cwd=repo, me=a)
     assert remote_refs(repo) == {"3.90.A": c["sha"]} and c["unchecked"]
+
+
+def test_new_worktree_is_on_its_plan_branch_and_commits_move_it(tmp_path, monkeypatch):
+    """3.320 F-1: the worktree `new` makes is on `plan/3.N-<slug>`, not a
+    detached HEAD, and a commit there moves that branch."""
+    from tests.test_review_376i import _with_origin
+    repo, g = _with_origin(tmp_path, monkeypatch)
+    ps.cmd_new("foo", "Foo")
+    wt = os.path.join(ps.main_checkout(str(repo)), ".claude", "worktrees", "plan-3.1")
+    assert _out(wt, "symbolic-ref", "HEAD") == "refs/heads/plan/3.1-foo"
+    before = _out(str(repo), "rev-parse", "plan/3.1-foo")
+    open(os.path.join(wt, "x.txt"), "w").write("x")
+    _git(wt, "add", "x.txt")
+    _git(wt, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", "x")
+    assert _out(str(repo), "rev-parse", "plan/3.1-foo") == _out(wt, "rev-parse", "HEAD") != before
