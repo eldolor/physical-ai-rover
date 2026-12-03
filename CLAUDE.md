@@ -491,7 +491,7 @@ project coherent. Their full narrative is in the archive copy.
 
 **Tests and coverage**
 
-- **Coverage is about 93%** of `brain/`, `control/`, `robot/`, `sim/` and
+- **Coverage is about 93%** (without the `timing` tests) of `brain/`, `control/`, `robot/`, `sim/` and
   `world/`. Quote what the command prints, not this line:
   ```bash
   pytest tests/ -m "not timing" --cov=brain --cov=control --cov=robot --cov=sim --cov=world --cov-report=term-missing
