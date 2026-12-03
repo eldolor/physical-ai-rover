@@ -1,0 +1,22 @@
+{"house": "scaled_house", "start": "living room", "hold_s": null, "press_after": null, "outcome": "exhausted", "cancelled_by": null, "sim_s": 36.0, "capped": false, "goals": 17, "coverage": 1.0, "paused_s": 0.0}
+{"house": "scaled_house", "start": "kitchen", "hold_s": null, "press_after": null, "outcome": "exhausted", "cancelled_by": null, "sim_s": 27.9, "capped": false, "goals": 13, "coverage": 1.0, "paused_s": 0.0}
+{"house": "scaled_house", "start": "hallway", "hold_s": null, "press_after": null, "outcome": "exhausted", "cancelled_by": null, "sim_s": 36.5, "capped": false, "goals": 17, "coverage": 1.0, "paused_s": 0.0}
+{"house": "scaled_house", "start": "bedroom", "hold_s": null, "press_after": null, "outcome": "exhausted", "cancelled_by": null, "sim_s": 37.5, "capped": false, "goals": 18, "coverage": 1.0, "paused_s": 0.0}
+{"house": "scaled_house", "start": "study", "hold_s": null, "press_after": null, "outcome": "exhausted", "cancelled_by": null, "sim_s": 33.6, "capped": false, "goals": 16, "coverage": 1.0, "paused_s": 0.0}
+{"house": "scaled_house", "start": "living room", "hold_s": null, "press_after": null, "outcome": "exhausted", "cancelled_by": null, "sim_s": 40.0, "capped": false, "goals": 19, "coverage": 1.0, "paused_s": 0.0}
+{"house": "scaled_house", "start": "kitchen", "hold_s": null, "press_after": null, "outcome": "exhausted", "cancelled_by": null, "sim_s": 29.5, "capped": false, "goals": 14, "coverage": 1.0, "paused_s": 0.0}
+{"house": "home_first_floor", "start": "garage", "hold_s": null, "press_after": null, "outcome": "exhausted", "cancelled_by": null, "sim_s": 157.8, "capped": false, "goals": 78, "coverage": 0.9867, "paused_s": 0.0}
+{"house": "home_first_floor", "start": "family room", "hold_s": null, "press_after": null, "outcome": "exhausted", "cancelled_by": null, "sim_s": 169.9, "capped": false, "goals": 83, "coverage": 0.9853, "paused_s": 0.0}
+{"house": "home_first_floor", "start": "living room", "hold_s": null, "press_after": null, "outcome": "exhausted", "cancelled_by": null, "sim_s": 160.4, "capped": false, "goals": 79, "coverage": 0.9803, "paused_s": 0.0}
+{"house": "home_first_floor", "start": "foyer", "hold_s": null, "press_after": null, "outcome": "exhausted", "cancelled_by": null, "sim_s": 178.5, "capped": false, "goals": 87, "coverage": 0.9846, "paused_s": 0.0}
+{"house": "home_first_floor", "start": "breakfast", "hold_s": null, "press_after": null, "outcome": "exhausted", "cancelled_by": null, "sim_s": 159.1, "capped": false, "goals": 78, "coverage": 0.9853, "paused_s": 0.0}
+{"house": "home_first_floor", "start": "kitchen", "hold_s": null, "press_after": null, "outcome": "exhausted", "cancelled_by": null, "sim_s": 164.5, "capped": false, "goals": 80, "coverage": 0.9853, "paused_s": 0.0}
+{"house": "home_first_floor", "start": "den", "hold_s": null, "press_after": null, "outcome": "exhausted", "cancelled_by": null, "sim_s": 178.1, "capped": false, "goals": 87, "coverage": 0.9853, "paused_s": 0.0}
+{"house": "complex_house", "start": "living room", "hold_s": null, "press_after": null, "outcome": "exhausted", "cancelled_by": null, "sim_s": 208.8, "capped": false, "goals": 100, "coverage": 1.0, "paused_s": 0.0}
+{"house": "complex_house", "start": "kitchen", "hold_s": null, "press_after": null, "outcome": "exhausted", "cancelled_by": null, "sim_s": 207.3, "capped": false, "goals": 100, "coverage": 1.0, "paused_s": 0.0}
+{"house": "complex_house", "start": "bedroom 2", "hold_s": null, "press_after": null, "outcome": "exhausted", "cancelled_by": null, "sim_s": 194.3, "capped": false, "goals": 93, "coverage": 1.0, "paused_s": 0.0}
+{"house": "complex_house", "start": "dining room", "hold_s": null, "press_after": null, "outcome": "exhausted", "cancelled_by": null, "sim_s": 211.9, "capped": false, "goals": 102, "coverage": 1.0, "paused_s": 0.0}
+{"house": "complex_house", "start": "entry", "hold_s": null, "press_after": null, "outcome": "exhausted", "cancelled_by": null, "sim_s": 209.3, "capped": false, "goals": 100, "coverage": 1.0, "paused_s": 0.0}
+{"house": "complex_house", "start": "main bedroom", "hold_s": null, "press_after": null, "outcome": "exhausted", "cancelled_by": null, "sim_s": 194.4, "capped": false, "goals": 94, "coverage": 1.0, "paused_s": 0.0}
+{"house": "complex_house", "start": "bedroom 1", "hold_s": null, "press_after": null, "outcome": "exhausted", "cancelled_by": null, "sim_s": 200.5, "capped": false, "goals": 97, "coverage": 1.0, "paused_s": 0.0}
+baseline: 21 of 21 exhausted
