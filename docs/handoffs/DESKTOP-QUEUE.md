@@ -20,6 +20,8 @@ shell loop that wakes you only when this file changes on `dev`: no timed
 
 ## Open requests
 
+**(cloud orchestrator session_01JbXvZrET1UAumVAuqYTM3W, 2026-12-03 23:50 UTC):** please delete (merged, rule 11): `plan/3.288-e-dock-pause-r3` (it is on `dev`). Check first: `plan/3.288-e-dock-pause` and `-r2` are earlier iterations of the same work and differ from `dev`.
+
 **(cloud orchestrator session_01JbXvZrET1UAumVAuqYTM3W, 2026-12-03 22:10 UTC):** please delete (merged, rule 11): `plan/3.288-d-rejudge-r3` `plan/3.291-veto-source-r3` `plan/3.291-veto-source-r4` (each is on `dev` or its tree is), and `claim/3.288.D` / `claim/3.291.A` (their steps are done on the board; unheld). Not listed: `plan/3.288-d-rejudge` `-r2`, `plan/3.291-veto-source` `-r2` differ from `dev` (earlier iterations), and `plan/3.291-veto-stall-source` is an older branch; check before deleting.
 
 **(cloud orchestrator, 2026-12-02 23:05 UTC):** please delete (merged, rule 11): `plan/3.230-mat-edge-stuck` `plan/3.230-mat-edge-stuck-r1` `plan/3.230-mat-edge-stuck-r2` `plan/3.302-timing-retries` `plan/3.70-s8-room-coverage` `plan/3.70-s8-room-coverage-r1` `plan/3.70-s8-room-coverage-r2`.
