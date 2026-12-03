@@ -113,7 +113,8 @@ from world import nogo as nogo_mod
 from control.brain_config import load_allowed_origins, load_brain_config
 from control.inventory_store import _slug, inventory_store_from_config
 from control import inventory_store as inventory_store_mod
-from control.mission_runner import MAX_REQUEST_CHARS, VISION_POLICIES, MissionRunner
+from control import mission_policies
+from control.mission_runner import MAX_REQUEST_CHARS, MissionRunner
 from control.reconfirm import CloudWatch, Reconfirmer, health_probe
 from control.recording_routes import (  # noqa: F401 -- re-exported, see above
     FRAME_SUFFIX,
@@ -378,11 +379,20 @@ def _validate_navigate_choices(model_id: Optional[str], prompt_variant: Optional
         )
 
 
-# The policies that reach the cloud vision service, and therefore need a
-# vision_url, a target object and a validated model/wording. "tiered"
-# reaches it far less often (that is the whole point of P2), but "less
-# often" is not "never" -- mission_start alone guarantees one call.
-CLOUD_POLICIES = ("vision", "tiered")
+# Which policies reach the cloud vision service, and therefore need a
+# vision_url, a target object and a validated model/wording: those whose
+# registered `MissionPolicy` says `needs_vision_fn` (control/mission_policies.py;
+# 3.317 asks the live registry, so a policy registered later is served too).
+# "tiered" reaches it far less often (that is the whole point of P2), but
+# "less often" is not "never" -- mission_start alone guarantees one call.
+def _policy_needs_cloud(name) -> bool:
+    """Whether the policy registered under `name` hands its decisions to the
+    vision service. An unknown name is not a cloud mission (it is refused at
+    start; a runner a test hands in may name anything)."""
+    try:
+        return bool(mission_policies.policy_for(name).needs_vision_fn)
+    except ValueError:
+        return False
 
 
 async def _tick_within(work, timeout_s: float):
@@ -911,7 +921,7 @@ def create_app(
         """
         return remote_world_for(robot, config, robot_secret)
 
-    def _room_prior_at_start(req, tier_search: str, find_labels: bool,
+    def _room_prior_at_start(req, explores: bool, find_labels: bool,
                              vision_secret: Optional[str]) -> dict:
         """3.190.C: this find's room prior, as `status.room_prior` reports it.
         A call is made only for a find whose explore search chooses goals
@@ -926,7 +936,7 @@ def create_app(
         target = " ".join((req.target_object or "").split())
         if req.job != "find":
             return none("none", "not a find")
-        if not (req.policy == "explore" or tier_search == "explore"):
+        if not explores:
             return none("none", "no explore search")
         if config["explore_goal_policy"] != "rooms":
             return none("none", "explore_goal_policy is not 'rooms'")
@@ -948,6 +958,10 @@ def create_app(
             deadline_s=float(config["find_prior_timeout_s"]))
 
     def default_runner_factory(robot: RobotInterface, req: MissionStartRequest) -> MissionRunner:
+        # 3.317: what the policy means here is asked of its registered
+        # MissionPolicy (control/mission_policies.py), never of its name; an
+        # unknown name is refused before anything is built.
+        spec = mission_policies.policy_for(req.policy)
         # 3.90 E: "combine frames" changes the tier's candidate rule; any
         # other policy has none, and an unknown name is refused, not ignored.
         parse_frame_vote(req.frame_vote)
@@ -956,9 +970,9 @@ def create_app(
         room_hint = check_hint(req.room_hint)
         if room_hint is not None and "name" in room_hint:
             check_hint(room_hint, _map_room_names(strict=True))
-        if req.frame_vote not in (None, "off") and req.policy != "tiered":
+        if req.frame_vote not in (None, "off") and not spec.takes_tier_search:
             raise ValueError("frame_vote combines the tiered policy's frames: it needs "
-                             "policy 'tiered'.")
+                             f"policy {mission_policies.quoted('takes_tier_search')}.")
         if req.record_walk is not None:
             if not WALK_NAME.match(req.record_walk) or req.record_walk.startswith(METRICS_PREFIX):
                 raise ValueError("record_walk must be 1-64 letters, digits, dot, dash or "
@@ -981,7 +995,7 @@ def create_app(
         # leaves none open (review, 2026-10-16).
         navigator = None
         # 3.80.G: a tiered mission whose search is explore's needs nav2 too.
-        tier_search = config["tier_search"] if req.policy == "tiered" else "cloud"
+        tier_search = config["tier_search"] if spec.takes_tier_search else "cloud"
         if tier_search == "explore" and not config["tier_local_vlm_url"]:
             # Explore ignores the cloud's direction: with no local tier every
             # question would be a paid call that buys nothing (review,
@@ -989,20 +1003,25 @@ def create_app(
             raise ValueError("tier_search 'explore' needs the local tier "
                              "(brain.tier_local_vlm_url / LOCAL_VLM_URL): without it "
                              "every question is a cloud call whose direction is unused.")
-        policy_name = "explore policy" if req.policy == "explore" else "explore search"
+        # Whether the mission runs explore's goal loop over nav2, and whether
+        # it does so as its own policy ("plain", explore's) rather than as a
+        # tiered mission's search.
+        explores = spec.explores(tier_search)
+        plain = spec.explores(None)
+        policy_name = f"{req.policy} policy" if plain else "explore search"
         # Not a tiered search: its questions (perception, the local VLM, a
         # paid cloud call on cold search) would keep running through a pause
         # on the same frame, and skipping them breaks its arrival (review).
-        plain = req.policy == "explore"
-        if req.explore_ask and not plain:
+        if req.explore_ask and not spec.asks_by_goal:
             raise ValueError("explore_ask pauses explore's goal choice: it needs policy "
-                             "'explore' (a find or a survey); a tiered search does not ask.")
-        asks = plain and (config["explore_ask"] if req.explore_ask is None
-                          else req.explore_ask)
-        if config["explore_ask"] and req.explore_ask is None and not plain:
+                             f"{mission_policies.quoted('asks_by_goal')} (a find or a "
+                             "survey); a tiered search does not ask.")
+        asks = spec.asks_by_goal and (config["explore_ask"] if req.explore_ask is None
+                                      else req.explore_ask)
+        if config["explore_ask"] and req.explore_ask is None and not spec.asks_by_goal:
             logger.warning("explore_ask is on in the config, but a %s mission does not ask "
                            "(plain explore only): no choices are recorded", req.policy)
-        if req.policy == "explore" or tier_search == "explore":
+        if explores:
             # 3.31. Goals go to nav2 through the robot server; checked here so
             # a world with no planner refuses at start, not on the first tick.
             if not (req.target_object or "").strip() and req.job != "survey":
@@ -1031,7 +1050,7 @@ def create_app(
         vision_fn = None
         hazard_eye = None          # 3.239: a real camera's floor eye, owned by the runner once built
         try:
-            if req.policy in CLOUD_POLICIES:
+            if spec.needs_vision_fn:
                 # The policy exists (brain/vision_agent.py); what it needs is an
                 # endpoint to ask and a target to look for. Both are checked here
                 # rather than failing on the first tick, so a misconfigured brain
@@ -1078,7 +1097,7 @@ def create_app(
                     model_id=model_id,
                     prompt_variant=prompt_variant,
                 )
-                if req.policy == "tiered":
+                if spec.takes_tier_search:
                     # 3.56: the arrival confirmation gets its own client, whose
                     # HTTP deadline is the confirmation's, so a hang ends in
                     # httpx (CloudUnavailable) rather than an abandoned thread.
@@ -1097,7 +1116,7 @@ def create_app(
                         simulated=_frames_are_simulated(robot), confirm_vision_fn=confirm_fn,
                         local_secret=_local_vlm_secret(config, secret))
 
-            if (req.policy == "explore" and req.job == "find"
+            if (plain and req.job == "find"
                     and (req.target_object or "").strip()):
                 # 3.227: a plain explore find sees with on-board perception
                 # on a real camera (`auto`), or everywhere (`perception`); a
@@ -1108,14 +1127,14 @@ def create_app(
                     # camera. Loading models (a render's, 1.12) or running a
                     # find that can never see (a real camera's) are both
                     # wrong; the start is refused and can be tried again.
-                    raise ValueError("The explore policy could not read the camera at "
+                    raise ValueError(f"The {req.policy} policy could not read the camera at "
                                      "start, so it cannot tell a simulated camera from a "
                                      "real one; try the start again.")
                 if config["explore_sight"] == "perception" or source != "sim":
                     vision_fn = _explore_sight_fn(req.target_object, config,
                                                   simulated=source == "sim")
 
-            if ((req.policy == "explore" or tier_search == "explore")
+            if (explores
                     and (config["explore_hazards"] in ("camera", "both")
                          or config["stairs_watch"] == "on")):
                 # 3.244: the stairs watch looks through the same eye.
@@ -1130,7 +1149,7 @@ def create_app(
             # 3.116 amendment 7: and not for a target whose room prior is
             # flat (nothing built, no vision service needed, metrics "off").
             find_labels = (req.job == "find" and config["find_room_labels"] != "off"
-                           and (req.policy == "explore" or tier_search == "explore")
+                           and explores
                            and rooms_prior_informative(req.target_object))
             label_source = (config["find_room_labels"] if find_labels
                             else config["room_label_source"] if req.job == "survey" else None)
@@ -1159,7 +1178,7 @@ def create_app(
         # prior, only when it can act; after every refusal above, so a
         # refused start pays nothing. Off: None, and the mission is dev's.
         try:
-            room_prior = (_room_prior_at_start(req, tier_search, find_labels, vision_secret)
+            room_prior = (_room_prior_at_start(req, explores, find_labels, vision_secret)
                           if config["find_prior_source"] == "cloud" else None)
         except BaseException:
             if navigator is not None:
@@ -1175,7 +1194,7 @@ def create_app(
         # Plain explore only (review): under a tiered search the tier's own
         # local-VLM questions would meet a busy service and fall to the cloud.
         if (config["stairs_watch"] == "on" and config["stairs_vlm_confirm"]
-                and req.policy == "explore"):
+                and plain):
             client = _local_identity_fn(VLM_TARGET, config, _local_vlm_secret(config, secret))
             if client is not None:
                 stairs_vlm_fn = vlm_confirmer(client, no_below=config["tier_local_no_below"])
@@ -1347,7 +1366,7 @@ def create_app(
             # where this mission's prior came from, as one string.
             runner.metrics_config["room_prior"] = (
                 room_prior["source"] + (f" ({room_prior['why']})" if room_prior.get("why") else ""))
-        if req.policy == "tiered":
+        if spec.takes_tier_search:
             # The mission's own vote, not only the config's (3.90 E).
             runner.metrics_config["tier_frame_vote"] = req.frame_vote or config["tier_frame_vote"]
         return runner
@@ -1378,7 +1397,7 @@ def create_app(
     def _cloud_mission_running() -> bool:
         r = state["runner"]
         return bool(r is not None and r.is_running()
-                    and getattr(r, "policy", None) in VISION_POLICIES)
+                    and _policy_needs_cloud(getattr(r, "policy", None)))
 
     cloud_watch = (
         CloudWatch(health_probe(config["vision_url"], vision_secret,
@@ -1778,7 +1797,7 @@ def create_app(
                       "policy": req.policy, "frame_vote": req.frame_vote},
                 settle_s=float(state["tick_timeout_s"]) + 1.0,
             ).start(after=record_from)
-        if cloud_watch is not None and req.policy in VISION_POLICIES:
+        if cloud_watch is not None and _policy_needs_cloud(req.policy):
             cloud_watch.start()  # idempotent; probes only while such a mission runs
         return {"started": True, "status": {**runner.status(), "cloud": cloud_status()}}
 

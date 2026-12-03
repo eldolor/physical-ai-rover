@@ -20,7 +20,7 @@ threads; where it and this file disagree, check the code.
 | File | What it does |
 |---|---|
 | `control/brain_server.py` | FastAPI app (`create_app()`, module-level `app`). One mission slot in a `state` dict, the asyncio `mission_loop()` that runs `runner.tick` on a worker thread under B3.3's deadline (awaited through `_tick_within`, never `asyncio.wait_for`: Python 3.10's, the Jetson's, swallows a cancel that lands as the tick ends, so a brain Stop was lost; 2026-11-01), start-time validation, the policy wiring (`vision_fn_for`, `_tiered_vision_fn`), and the health route. |
-| `control/mission_runner.py` | `MissionRunner` (lifecycle, outcomes, status, B3.2), `_HaltGate` (a `RobotInterface` wrapper), `call_with_timeout()` (daemon-thread timeout), the outcome constants and `POLICIES` / `VISION_POLICIES` (derived from the registry at import). |
+| `control/mission_runner.py` | `MissionRunner` (lifecycle, outcomes, status, B3.2), `_HaltGate` (a `RobotInterface` wrapper), `call_with_timeout()` (daemon-thread timeout), the outcome constants and `POLICIES` / `VISION_POLICIES` (the built-ins, copied from the registry at import; nothing in `control/` reads them since 3.317). |
 | `control/mission_policies.py` | 3.295 (Y16): the `MissionPolicy` protocol, `BuiltinPolicy` (a policy from fields), the four built-ins (`BUILTINS`: `frontier`, `vision`, `tiered`, `explore`) and the registry (`register()`, refusing a taken name or a non-policy; `unregister()`, refusing a built-in; `names()`, `vision_policies()`, `policy_for()`, whose unknown-name `ValueError` is the runner's message from before). |
 | `control/reconfirm.py` | 3.53: `Reconfirmer` (one late identity check for one finished runner, on a daemon thread: free `GET <vision_url>/health` probes, then ONE paid `runner.late_ask()`; bounded by `reconfirm_window_s` and two paid attempts; `cancel(reason)` records `dropped`) and `health_probe()`. 3.56: `CloudWatch` (`status.cloud`: `unknown` / `reachable` / `unreachable` since a time, from the same free probe, only while a cloud-policy mission runs). Never touches the robot. |
 | `control/brain_config.py` | `load_brain_config()`: reads only the `brain:` block of `config/robot.yaml`, merges it over `DEFAULTS`, applies env overrides, and raises `ValueError` on an unknown key. Deliberately does not import `robot/factory.py`. |
@@ -40,6 +40,26 @@ and its navigator), `asks_by_goal` (ask mode), `agent_class(explores)` and
 `control/mission_runner.py` holds no `policy ==` comparison
 (`tests/test_policy_registry.py`, which also runs a mission under a toy
 policy registered in the test). The answers below are the built-ins'.
+
+**The brain server asks the same registry (3.317).** `POST /mission/start`'s
+runner factory looks the policy up once, first (an unknown name is a 400
+before any client is built), and decides from its answers, never its name:
+`needs_vision_fn` builds the `/navigate` client and its checks (vision_url,
+target, model and wording) and starts the cloud watch; `takes_tier_search`
+reads `tier_search`, wraps the client in brain/tiered.py's tiers with its
+arrival-confirm client, and allows `frame_vote`; `explores(tier_search)`
+builds the nav2 navigator, the hazard eye, a find's room labels and its
+room prior; `explores(None)` ("plain", explore's own goal loop rather than
+a tiered search) gives explore's on-board sight (3.227) and the stairs VLM
+confirmer; `asks_by_goal` allows ask mode. Refusals name the policies
+from the registry (`quoted()`), so the built-ins' texts are unchanged.
+`_policy_needs_cloud(name)` reads the live registry at use (the cloud
+watch's `active`), false for an unknown name. `control/brain_server.py`
+compares no policy name (`tests/test_server_policies.py`, which also runs a
+paid toy policy and refuses an explore toy without nav2 through the route).
+Known limit: `brain.schedule_find_policy` / `schedule_survey_policy`
+are still checked against the four built-in names in `control/brain_config.py`,
+which the walks Lambda loads without the agents the registry imports.
 
 **Agent selection.** `MissionRunner` builds `VisionAgent` for `policy` in
 `VISION_POLICIES` (`"vision"`, `"tiered"`) and `ObjectSearchAgent` for

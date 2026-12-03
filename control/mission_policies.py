@@ -29,12 +29,12 @@ Everything here is a decision about which agent class runs and what the
 runner hands it; the mission loop, its failsafes (B3.1-B3.3) and the
 safety path are the runner's and the robot server's, whatever the policy.
 
-Known limit (3.295): the brain server (`control/brain_server.py`) still
-names its cloud policies itself (`CLOUD_POLICIES`, which decides whether it
-builds a `vision_fn`) and reads `VISION_POLICIES` as copied at import. A
-policy registered here runs through `MissionRunner`; serving one through
-`POST /mission/start` also needs those two read from the registry, left
-for after 3.285 (which owns that file now).
+The brain server (`control/brain_server.py`) asks this registry too
+(3.317): a policy registered here is served by `POST /mission/start`, which
+builds what its answers call for (a `vision_fn`, the tiers, a navigator).
+Known limit: a schedule (`brain.schedule_*_policy`) may name only the
+four built-ins; `control/brain_config.py` checks names without importing
+this module.
 """
 from dataclasses import dataclass, field
 from typing import Callable, Dict, Optional, Protocol, Tuple, runtime_checkable

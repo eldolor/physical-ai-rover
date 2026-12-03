@@ -211,9 +211,10 @@ LOG_TAIL_LINES = 20
 
 # Which policy decides the moves: control/mission_policies.py's registry
 # (3.295, Y16), where each policy says what it means to this loop. These two
-# tuples are derived from it at import, for callers that list the built-ins
-# (the brain server's VISION_POLICIES); MissionRunner itself asks the live
-# registry, so a policy registered later is known to it.
+# tuples are the BUILT-INS, copied from it at import: a policy registered
+# later is not in them (tests/test_server_policies.py). MissionRunner and the
+# brain server (3.317) ask the live registry instead; nothing in control/
+# reads these.
 POLICIES = mission_policies.names()
 
 # The ones that hand the decision to a model (`needs_vision_fn`).
