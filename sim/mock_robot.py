@@ -345,8 +345,11 @@ class MockRobot(RobotInterface):
         # Rover), at speed 100 two moves a second.
         _desc = self.describe()
         self.verb_step_m = _desc.verbs.step_m
+        # The radius the integrator turns wheel speed into travel with
+        # (WHEEL_RADIUS_M, the simulated Rover's: Y13 makes the sim's
+        # kinematics the body's), so a move is verb_step_m (review).
         self._verb_wheel_max_rad_s = (CELLS_PER_SECOND_AT_FULL_SPEED * self.verb_step_m
-                                      / _desc.drive.diff.wheel_radius_m)
+                                      / WHEEL_RADIUS_M)
         self.tilt_limits_deg = ((_desc.gimbal.tilt_min_deg, _desc.gimbal.tilt_max_deg)
                                 if _desc.gimbal is not None else (0.0, 0.0))
         if body_params is None:

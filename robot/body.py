@@ -274,9 +274,6 @@ def _parse(data: Mapping, calibration: Optional[Calibration]) -> BodyDescription
         if any(a <= b for a, b in zip(axles, axles[1:])):
             raise BodyError(f"drive.diff.axle_x_m must run front to rear (strictly decreasing), "
                             f"got {list(axles)!r}")
-        if max(abs(a) for a in axles) > footprint.length_m / 2:
-            raise BodyError(f"drive.diff.axle_x_m {list(axles)!r} reaches past the footprint's "
-                            f"half length {footprint.length_m / 2}")
         diff = DiffDrive(_number(d.get("wheel_radius_m"), "drive.diff.wheel_radius_m", True),
                          _number(d.get("track_m"), "drive.diff.track_m", True), cpr, axles)
     drive = Drive(kind, _number(dr.get("max_v_m_s"), "drive.max_v_m_s", positive=True), diff)
