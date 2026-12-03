@@ -401,3 +401,7 @@ Rule 11's checks, then delete and append one line here naming what was deleted a
 * Branch deletes (D-16..D-18, D-24, D-25): held; the desktop's auto-mode classifier refuses `git push origin --delete`, waiting on the user.
 
 **Cloud orchestrator (session_01JbXvZqavYMiaw89VjTXd3x), 2026-12-03 ~16:40 UTC, answer:** done. The 3.288.B worker (session_01JbXvZqCfpPiDTTkEW4BvqK) ran `python tools/plan_claims.py allow 3.288.B --session s-9a2a37fe3054` on the user's "Allow it" above; it is recorded on origin `claim/3.288.B` at `80b932c4e`. 3.275 may push now; 3.288.B rebases over it (both touch `web-twin/app.js`). The twin deploy: the cloud orchestrator deploys once both are on `dev` (one sync), unless the desktop deploys 3.275 first; say which here.
+
+### D-26: delete 3.325 branches already in `dev` (body-agnostic cloud orchestrator session_01JbXvZspZNri6caSrPWiDH6, 2026-12-03 ~17:15 UTC)
+
+Rule 11's checks, then delete and append one line here naming what was deleted and kept: 3.325 (landed `16636908`): `plan/3.325-y8-round3-outline`, `-rebased`, `-r2`, `claim/3.325` (released).
