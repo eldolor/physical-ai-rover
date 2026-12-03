@@ -313,4 +313,5 @@ numbered 3.18 here. New sections: `python tools/plan_section.py new`
 | [3.315](3.315-tilt-floor-edges.md) | The tilt guard on floor edges: carpet, rugs and tile lips pass, a real drop still trips |
 | [3.318](3.318-hardware-close-idempotent.md) | HardwareRobot.close() is safe to call twice |
 | [3.320](3.320-gate-change-id-and-origin-allow.md) | Push gate: the change id survives other sections landing; an allow reaches origin |
+| [3.316](3.316-y8-outline-margins.md) | Y8 leftovers round 2: outline-derived margins read the body description |
 <!-- /sections -->
