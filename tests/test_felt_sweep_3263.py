@@ -9,7 +9,11 @@ from `evaluations/felt-3263/`. A measurement sweep: in SLOW_FILES."""
 from tests import felt_sweep
 
 
-def test_one_paired_start_felt_beats_today():
+def test_one_paired_start_felt_beats_today(monkeypatch):
+    # `mission()` sets SIM_FLOOR_BAND=0 in os.environ and never restores it; under
+    # xdist the next test on this worker (`test_near_field_3252`) then ran with no
+    # floor band. Setting it through monkeypatch first has it put back at teardown.
+    monkeypatch.setenv("SIM_FLOOR_BAND", "0")
     args = [a for a in felt_sweep.paired_args(12) if a[0] == "home_first_floor" and a[7] == 1]
     rows = {a[4]: felt_sweep.mission(a) for a in args}
     today, felt = rows[False], rows[True]
