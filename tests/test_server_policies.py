@@ -145,6 +145,48 @@ def test_an_explore_toy_policy_asks_for_nav2_as_explore_does(tmp_path, registere
     assert "it needs policy 'explore' or 'toy-explore'" in ask.text
 
 
+def test_a_plain_explore_policy_that_asks_the_model_keeps_its_client(tmp_path, registered,
+                                                                     monkeypatch):
+    """Review: explore's on-board sight (3.227) replaced the vision_fn of a
+    policy that both explores and asks the model, leaking its client."""
+    from tests.test_explore import FakeNav
+    registered(BuiltinPolicy("toy-cloud-explore", ExploreAgent, needs_vision_fn=True,
+                             paid_call_per_step=True, always_explores=True))
+    built = []
+    monkeypatch.setattr(bs, "vision_fn_for",
+                        lambda target, **kw: built.append(target) or (lambda f: dict(SCENE)))
+    monkeypatch.setattr(bs, "_validate_navigate_choices", lambda *a, **k: None)
+    monkeypatch.setattr(bs, "_frame_source", lambda robot: "real")
+    monkeypatch.setattr(bs, "_explore_sight_fn",
+                        lambda *a, **k: pytest.fail("explore's sight replaced the client"))
+
+    class Nav(FakeNav):
+        base_url = "http://robot.invalid"
+
+        def available(self):
+            return True
+
+        def close(self):
+            pass
+    monkeypatch.setattr(bs, "_new_navigator", lambda config, robot, secret: Nav(robot.delegate))
+    seen = {}
+    real_apply = bs.drills.apply
+
+    def spy(fault, kwargs, config):
+        seen.update(kwargs)
+        return real_apply(fault, kwargs, config)
+    monkeypatch.setattr(bs.drills, "apply", spy)
+    app = _app(_config(tmp_path, "  vision_url: http://vision.invalid",
+                       "  explore_sight: perception"))
+    with TestClient(app) as client:
+        r = client.post("/mission/start", json={"target_object": "red backpack",
+                                                "policy": "toy-cloud-explore"})
+        client.post("/mission/stop")
+    assert r.status_code == 200, r.text
+    assert built == ["red backpack"]
+    assert seen["vision_fn"] is not None and seen["navigator"] is not None
+
+
 def test_an_unknown_policy_is_refused_before_anything_is_built(tmp_path, monkeypatch):
     monkeypatch.setattr(bs, "_new_navigator",
                         lambda *a, **k: pytest.fail("a navigator was built"))
@@ -160,9 +202,12 @@ def test_no_policy_name_list_or_comparison_is_left_in_the_brain_server():
     src = (ROOT / "control" / "brain_server.py").read_text()
     code = [ln for ln in src.splitlines() if not ln.lstrip().startswith("#")]
     names = "|".join(mission_policies.names())
-    compare = re.compile(r"\bpolicy\b\s*(?:==|!=|\bnot in\b|\bin\b)"
+    compare = re.compile(r"""\bpolicy\b["']?\]?\)?\s*(?:==|!=|\bnot in\b|\bin\b)"""
                          r"|(?:==|!=)\s*\S*\bpolicy\b")
-    bad = [ln for ln in code if compare.search(ln)]
+    # A built-in's name compared to anything but a tier_search value.
+    named = re.compile(rf"""(?:==|!=)\s*["'](?:{names})["']|["'](?:{names})["']\s*(?:==|!=)""")
+    bad = [ln for ln in code if compare.search(ln)
+           or (named.search(ln) and "tier_search" not in ln)]
     assert bad == [], bad
     # No tuple or set of policy names, and no copy of the runner's.
     listed = re.compile(rf"""\(\s*["'](?:{names})["']\s*,""")
@@ -171,6 +216,13 @@ def test_no_policy_name_list_or_comparison_is_left_in_the_brain_server():
 
 
 # ---------- d: the runner's tuples are the built-ins at import ----------
+
+def test_a_tier_search_policy_must_ask_the_model():
+    """Review: the tiers wrap the model client; without one a tier search is blind."""
+    with pytest.raises(ValueError, match="takes a tier search but needs no vision_fn"):
+        mission_policies.register(BuiltinPolicy("blind-tier", ToyAgent, takes_tier_search=True))
+    assert "blind-tier" not in mission_policies.names()
+
 
 def test_the_runner_s_policy_tuples_are_the_builtins_and_the_server_reads_the_registry(
         registered):

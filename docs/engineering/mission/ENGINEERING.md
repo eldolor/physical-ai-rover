@@ -51,10 +51,15 @@ arrival-confirm client, and allows `frame_vote`; `explores(tier_search)`
 builds the nav2 navigator, the hazard eye, a find's room labels and its
 room prior; `explores(None)` ("plain", explore's own goal loop rather than
 a tiered search) gives explore's on-board sight (3.227) and the stairs VLM
-confirmer; `asks_by_goal` allows ask mode. Refusals name the policies
+confirmer, unless the policy also `needs_vision_fn` (its model client is
+kept); `asks_by_goal` allows ask mode. `explores()` is asked with
+`tier_search` None for a policy that takes none, as the runner asks it, and
+`register()` refuses `takes_tier_search` without `needs_vision_fn` (the
+tiers wrap the model client). Refusals name the policies
 from the registry (`quoted()`), so the built-ins' texts are unchanged.
-`_policy_needs_cloud(name)` reads the live registry at use (the cloud
-watch's `active`), false for an unknown name. `control/brain_server.py`
+The cloud watch's `active` reads the running runner's resolved
+`mission_policy`; `_policy_needs_cloud(name)` reads the live registry at
+use (the start, and a runner a test hands in), false for an unknown name. `control/brain_server.py`
 compares no policy name (`tests/test_server_policies.py`, which also runs a
 paid toy policy and refuses an explore toy without nav2 through the route).
 Known limit: `brain.schedule_find_policy` / `schedule_survey_policy`
