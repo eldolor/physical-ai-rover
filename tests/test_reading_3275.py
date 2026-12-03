@@ -11,6 +11,8 @@ from types import SimpleNamespace
 from fastapi.testclient import TestClient
 
 from brain import reading as R
+from brain.floor_eye import FloorEye
+from brain.hazards import CAP, HazardList
 from brain.perceive import Box, Candidate, Detection, Perception, DETECTED
 from control import brain_server
 from tests.conftest import fresh_mock_runner
@@ -50,16 +52,41 @@ def test_content_names_the_frame_the_candidates_the_tier_and_what_it_did():
     assert r["says"] == "a mug ahead"
 
 
+def _real_eye_read(frame):
+    """What the real `FloorEye` keeps of `frame`: only its detector is faked."""
+    class Backend:
+        def detect_text(self, image, classes):
+            return [Detection(Box(280, 360, 360, 440), "sock", 0.7)]
+    eye = FloorEye(Backend(), height_m=0.21, ahead_m=0.04, mount_pitch_deg=15.0,
+                   hfov_deg=60.0, max_range_m=2.0, classes=("sock",))
+    try:
+        assert eye.detections(frame)
+        return eye.last_read
+    finally:
+        eye.close()
+
+
 def test_hazard_boxes_only_of_the_same_frame_and_live_hazards_listed():
-    class HL:
-        _items = [["hazard-4", 1.0, 2.0, 0.0, "camera", "sock", 60.0]]
-    eye = {"captured_at": 100.5, "detections": [{"label": "sock", "confidence": 0.7,
-                                                  "bearing_deg": 5, "range_m": 0.4}]}
-    r = R.build(_result(), perception=None, eye_read=eye, hazard_list=HL(), step_now=1, mono_now=1)
-    assert r["hazard_boxes"][0]["label"] == "sock" and r["hazards"][0]["id"] == "hazard-4"
+    result = _result()
+    eye = _real_eye_read(result.frame)
+    hl = HazardList()
+    assert hl.add(1.0, 2.0, 0.0, "camera", "sock")
+    r = R.build(result, perception=None, eye_read=eye, hazard_list=hl, step_now=1, mono_now=1)
+    box, seen = r["hazard_boxes"][0], eye["detections"][0]
+    assert box["label"] == "sock" and box["bearing_deg"] == round(seen["bearing_deg"], 1)
+    assert box["range_m"] == round(seen["distance_m"], 2) and box["range_m"] > 0
+    assert r["hazards"][0]["label"] == "sock" and r["hazards"][0]["source"] == "camera"
     other = dict(eye, captured_at=99.0)         # the eye's last frame is an earlier one
-    r = R.build(_result(), perception=None, eye_read=other, hazard_list=None, step_now=1, mono_now=1)
+    r = R.build(result, perception=None, eye_read=other, hazard_list=None, step_now=1, mono_now=1)
     assert r["hazard_boxes"] == []
+
+
+def test_every_live_hazard_is_listed_up_to_the_lists_own_cap():
+    hl = HazardList()
+    for i in range(CAP):
+        assert hl.add(2.0 * i, 0.0, 0.0, "camera", f"thing-{i}")
+    r = R.build(_result(), perception=None, eye_read=None, hazard_list=hl, step_now=1, mono_now=1)
+    assert [h["label"] for h in r["hazards"]] == [f"thing-{i}" for i in range(CAP)]
 
 
 def test_states_none_waiting_reading_ended_and_stale():

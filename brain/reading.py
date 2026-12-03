@@ -17,11 +17,12 @@ import threading
 import time
 from typing import Optional
 
+from brain.hazards import CAP as MAX_HAZARDS    # every live hazard: the newest is last
+
 STALE_S = 10.0          # a reading older than this is marked stale
 THUMB_PX = 320          # the stored copy of the frame: long side, pixels
 MAX_CANDIDATES = 12
 MAX_BOXES = 24
-MAX_HAZARDS = 16
 TEXT_MAX = 400
 
 
@@ -73,7 +74,7 @@ def boxes_of(read: Optional[dict], captured_at) -> list:
     for d in read.get("detections") or ():
         if isinstance(d, dict):
             out.append({"label": _text(d.get("label")), "confidence": _num(d.get("confidence")),
-                        "bearing_deg": _num(d.get("bearing_deg"), 1), "range_m": _num(d.get("range_m"), 2)})
+                        "bearing_deg": _num(d.get("bearing_deg"), 1), "range_m": _num(d.get("distance_m"), 2)})
     return out
 
 
