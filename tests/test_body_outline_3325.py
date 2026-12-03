@@ -17,6 +17,7 @@ from pathlib import Path
 import pytest
 
 import brain.explore as E
+from robot import wedge_watch as ww
 from robot.body import Footprint, describe_file
 from sim.mock_robot import MockRobot
 from tests.rover_geometry import BODY as ROVER
@@ -33,6 +34,10 @@ BODIES = [("rover", ROVER)] + [(str(p.parent.relative_to(ROOT / "tests/fixtures/
 def test_each_derivation_is_the_old_constant_on_the_rover():
     fp = ROVER.footprint
     assert E.small_room_clearance_m(fp) == 0.25      # SMALL_ROOM_CLEARANCE_M (3.173.B)
+    ahead = ww.spot_ahead_m(fp)
+    assert ahead == 0.30                             # SPOT_AHEAD_M (3.68 amendment 1)
+    assert ww.spot_r_m(fp, ahead) == 0.15
+    assert ww.SpotBook(ww.spot_r_m(fp, ahead)).dedupe_m == 0.30   # SPOT_DEDUPE_M (3.83)
 
 
 # ---------- c: a larger body changes each consumer ----------
@@ -40,6 +45,34 @@ def test_each_derivation_is_the_old_constant_on_the_rover():
 def test_the_large_body_gets_its_own():
     fp = LARGE.footprint
     assert E.small_room_clearance_m(fp) == 0.28
+    assert ww.spot_ahead_m(fp) == 0.33
+    assert ww.spot_r_m(fp, ww.spot_ahead_m(fp)) == 0.15
+
+
+@pytest.mark.parametrize("length_m", [0.253, 0.32, 0.54, 0.56, 0.60, 1.20])
+def test_no_body_is_too_long_for_a_spot(length_m):
+    """3.316 kept the centre 0.30 m ahead, so past ~0.54 m no spot fitted
+    and the robot server turned spots off. At the body's own ahead every
+    body gets a 0.15 m spot."""
+    fp = Footprint(length_m, 0.3)
+    ahead = ww.spot_ahead_m(fp)
+    assert ww.spot_r_m(fp, ahead) == 0.15
+    book = ww.SpotBook(ww.spot_r_m(fp, ahead))
+    assert book.add(0.0, *ww.spot_ahead(1.0, 1.0, 0.0, ahead)) is not None
+
+
+@pytest.mark.parametrize("name,body", BODIES, ids=[n for n, _ in BODIES])
+def test_the_spot_clears_the_chassis_of_every_body(name, body):
+    """The disc must not reach under the robot's own footprint, or the
+    robot stands on lethal cells the moment it is marked (3.68 amendment 1;
+    `tests/test_wedge_watch.py` checked the Rover only)."""
+    fp = body.footprint
+    ahead = ww.spot_ahead_m(fp)
+    r = ww.spot_r_m(fp, ahead)
+    half_len, half_w = fp.length_m / 2, fp.width_m / 2
+    nearest = math.hypot(ahead - half_len, 0.0)                # the nose's centre
+    corner = math.hypot(ahead - half_len, half_w)
+    assert min(nearest, corner) >= r + ww.SPOT_GAP_M - 1e-9
 
 
 @pytest.mark.parametrize("name,body", BODIES, ids=[n for n, _ in BODIES])
@@ -124,3 +157,37 @@ def test_the_small_room_reach_takes_the_agents_value_not_a_constant():
     kw = {k.arg: k.value for k in calls[0].keywords}
     assert isinstance(kw.get("clearance_m"), ast.Name) and kw["clearance_m"].id in reads
     assert not hasattr(E, "SMALL_ROOM_CLEARANCE_M")
+
+
+# ---------- c: the robot server marks at the body's ahead ----------
+
+@pytest.mark.parametrize("body,ahead", [
+    (ROVER, 0.30), (LARGE, 0.33),
+    (__import__("dataclasses").replace(ROVER, footprint=Footprint(0.60, 0.30)), 0.47)],
+    ids=["rover", "large", "long_0.60"])
+def test_the_robot_server_marks_the_spot_at_its_bodys_ahead(monkeypatch, body, ahead):
+    """The robot stands at the session's start (ROS origin) facing ROS +x:
+    the spot is the body's ahead straight ahead, 0.15 m across. A 0.60 m
+    body, which 3.316's fixed 0.30 m left with no spot at all, marks one."""
+    from fastapi.testclient import TestClient
+
+    import tests.test_wedge_watch as tw
+    from robot import server
+    from robot.safety import SafetyController
+    from tests.test_ros_goals import world_with
+    from tests.test_ros_world import FakeTruth
+    monkeypatch.delenv("APP_SHARED_SECRET", raising=False)
+    monkeypatch.setattr(server, "description_of", lambda robot: body)
+    bridge = tw.KeepoutBridge(start_truth={"x_m": 1.0, "y_m": 1.0, "heading_deg": 90.0})
+    world, _ = world_with(truth=FakeTruth(1.0, 1.0, 90.0), bridge=bridge)
+    monkeypatch.setattr(server, "get_world", lambda *a, **kw: world)
+    monkeypatch.setattr(server, "WedgeWatch", lambda: ww.WedgeWatch(hold_s=0.2))
+    monkeypatch.setattr(SafetyController, "vet_wheel_velocity",
+                        lambda self, l, r, **kw: (0.0, 0.0, tw.CLAMP) if l + r > 0 else (l, r, None))
+    client = TestClient(server.create_app())
+    assert client.post("/world/goal", json={"x_m": 3.0, "y_m": 1.0}).json()["accepted"]
+    tw.drive_refused(client, 0.5)
+    assert tw.wait_for(lambda: bridge.keepout)
+    s = bridge.keepout[0]
+    assert (s["x_m"], s["y_m"]) == pytest.approx((ahead, 0.0), abs=1e-3)
+    assert s["r_m"] == 0.15
