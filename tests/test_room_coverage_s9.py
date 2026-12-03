@@ -145,3 +145,33 @@ def test_the_tier_off_is_s8s_finder_exactly():
     a = rl.door_cells(free, occ, 0.3)
     b = rl.door_cells(free, occ, 0.3, wide_chord_m=None, wide_jamb_m=1.8)
     assert (a == b).all()
+
+
+def test_a_chord_at_the_limit_counts_at_fine_resolution():
+    """1.2 m at 0.05 m is 24 cells, not 23.999...: an opening exactly at the
+    limit is a door (review, S9)."""
+    m = _map(WIDE_OPENING)
+    c = np.asarray(m["cells"]).reshape(m["height"], m["width"])
+    c[9, 11] = O                                # the opening is now 4 cells, 1.2 m
+    big = np.kron(c, np.ones((6, 6), dtype=c.dtype))
+    door = rl.door_cells(big == F, big == O, 0.05, wide_chord_m=1.2, wide_jamb_m=WIDE[1])
+    assert door.any()
+
+
+@pytest.mark.parametrize("chord,jamb", [(0.0, 1.2), (-1.0, 1.2), (1.5, 0.0)])
+def test_a_bad_wide_tier_is_refused(chord, jamb):
+    m = _map(WIDE_OPENING)
+    free, occ = _arr(m)
+    with pytest.raises(ValueError):
+        rl.door_cells(free, occ, 0.3, wide_chord_m=chord, wide_jamb_m=jamb)
+
+
+def test_s9_tuning_as_measured():
+    """The tuning grid on S8's sets (seeds fixed), and the rule's pick."""
+    with open(os.path.join(S9, "tuning.json")) as fh:
+        got = json.load(fh)
+    g = got["grid"]
+    assert (g["None"]["houses"]["rooms_ok"], g["None"]["procthor"]["rooms_ok"]) == (55, 380)
+    assert (g["(1.8, 0.9)"]["houses"]["rooms_ok"], g["(1.8, 0.9)"]["procthor"]["rooms_ok"]) == (57, 400)
+    assert (g["(1.8, 0.9)"]["houses"]["wrong_deep"], g["(1.8, 0.9)"]["procthor"]["wrong_deep"]) == (470, 1721)
+    assert got["pick"] == [1.8, 0.9]

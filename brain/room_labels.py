@@ -348,9 +348,14 @@ def door_cells(free: np.ndarray, occ: np.ndarray, res: float, chord_m: float = D
     # Never fewer cells than the metres stand for (0.45 / 0.1 is 4.4999...).
     dep = max(1, math.ceil(depth_m / res - 1e-9))
     jamb = max(1, math.ceil(jamb_m / res - 1e-9))
-    tiers = [(chord_m / res, jamb)]
-    if wide_chord_m:
-        tiers.append((wide_chord_m / res, max(1, math.ceil(wide_jamb_m / res - 1e-9))))
+    # A chord is whole cells: never fewer than the metres stand for (1.2 /
+    # 0.05 is 23.999...), the same tolerance as the depth and the jambs.
+    tiers = [(math.floor(chord_m / res + 1e-9), jamb)]
+    if wide_chord_m is not None:
+        if wide_chord_m <= 0 or wide_jamb_m <= 0:
+            raise ValueError(f"wide tier: chord and jamb must be > 0 m, got {wide_chord_m}, {wide_jamb_m}")
+        tiers.append((math.floor(wide_chord_m / res + 1e-9),
+                      max(1, math.ceil(wide_jamb_m / res - 1e-9))))
     most = max(j for _c, j in tiers)
     hz, hz_j = _row_chords(free, occ, most)
     vt, vt_j = _row_chords(free.T, occ.T, most)

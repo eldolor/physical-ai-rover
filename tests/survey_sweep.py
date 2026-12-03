@@ -218,7 +218,7 @@ def run(house: str, start=None, label_max_calls=None, mode="rooms", tiers=False,
 def _wide():
     """3.70.S9: the door finder's wide tier as [chord, jamb] metres, or None."""
     from brain import room_labels as rl
-    return [rl.DOOR_WIDE_CHORD_M, rl.DOOR_WIDE_JAMB_M] if rl.DOOR_WIDE_CHORD_M else None
+    return [rl.DOOR_WIDE_CHORD_M, rl.DOOR_WIDE_JAMB_M] if rl.DOOR_WIDE_CHORD_M is not None else None
 
 
 def run_pair(house, start=None, warm=False, salt=None, **kw) -> list:
@@ -239,6 +239,7 @@ def main(argv):
     label_mode, tiers, scope, max_unable = "rooms", False, "space", None
     rule, salt, pessimistic, warm = "s7", None, False, False
     doors, seed, keep, cap = False, 370, False, None
+    wide_given = False
     while argv and argv[0].startswith("--"):
         if argv[0].startswith("--mode="):
             label_mode = argv[0].split("=", 1)[1]
@@ -265,12 +266,15 @@ def main(argv):
             doors = True
         elif argv[0].startswith("--wide="):
             from brain import room_labels as rl
+            wide_given = True
             val = argv[0].split("=", 1)[1]
             try:
                 rl.DOOR_WIDE_CHORD_M, rl.DOOR_WIDE_JAMB_M = (
                     (None, rl.DOOR_WIDE_JAMB_M) if val == "off" else tuple(float(x) for x in val.split(",")))
             except ValueError:
                 sys.exit("--wide: CHORD,JAMB in metres, or off")
+            if rl.DOOR_WIDE_CHORD_M is not None and min(rl.DOOR_WIDE_CHORD_M, rl.DOOR_WIDE_JAMB_M) <= 0:
+                sys.exit("--wide: CHORD,JAMB must be > 0")
         elif argv[0].startswith("--seed="):
             seed = int(argv[0].split("=", 1)[1])
         elif argv[0] == "--unable-any":
@@ -280,6 +284,8 @@ def main(argv):
         argv = argv[1:]
     if warm and not tiers:
         sys.exit("--warm needs --tiers")
+    if wide_given and not doors:
+        sys.exit("--wide needs --doors (the wide tier is part of the door finder)")
     mode = argv[0] if argv else "houses"
     t = time.time()
     kw = dict(mode=label_mode, tiers=tiers, unable_scope=scope, max_unable=max_unable,
