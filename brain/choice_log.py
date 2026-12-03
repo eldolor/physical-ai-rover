@@ -131,6 +131,15 @@ class GoalAsk:
         self._pick = None
         return waited
 
+    def defer(self, by_s: float) -> None:
+        """3.288.B: a person's D-pad hold paused the mission for `by_s` while
+        this question was open: its wait leaves the hold out (its timeout,
+        and its paused time, which the runner counts as the hold's)."""
+        with self._lock:
+            if self._open is not None and by_s > 0:
+                waited = max(0.0, self.clock() - self._open["opened_at"])
+                self._open["opened_at"] += min(by_s, waited)
+
     def paused_s(self) -> float:
         """Every pause so far, the open one included."""
         with self._lock:

@@ -181,16 +181,48 @@ class _TakenOver(RobotInterface):
         return self.inner.get_scan(max_range_m=max_range_m)
 
 
-def test_a_dpad_takeover_ends_cancelled_by_dpad():
-    from tests.conftest import fresh_mock_robot, mock_world_for
-    inner = fresh_mock_robot()
-    robot = _TakenOver(inner)
-    runner = MissionRunner(robot, target_object="red backpack", world=mock_world_for(inner))
+class _Held(_TakenOver):
+    """3.288.B: the person still holds it, so the pause's probe is refused too."""
+
+    def look_center(self):
+        raise Preempted(self.message)
+
+
+def _until_paused_or_ended(robot, inner, limit=200):
+    from tests.conftest import mock_world_for
+    clock = [0.0]
+    runner = MissionRunner(robot, target_object="red backpack", world=mock_world_for(inner),
+                           clock=lambda: clock[0],
+                           idle=lambda dt: clock.__setitem__(0, clock[0] + dt))
     runner.start()
-    s = _drive(runner)
-    assert s["outcome"] == CANCELLED, s["log_tail"]
-    assert s["cancelled_by"] == "dpad"
-    assert robot.stops >= 1
+    for _ in range(limit):
+        if not runner.tick() or runner.status()["paused"]:
+            break
+    return runner
+
+
+def test_a_dpad_takeover_pauses_the_mission_and_only_stop_ends_it():
+    """3.288.B (the user's option 2, 2026-12-02): a D-pad take-over no longer
+    ends the mission `cancelled`/`dpad`; it pauses, sends the robot nothing
+    (not even the stop an end sends: the person is driving), and is not timed.
+    A Stop then ends it `cancelled`/`stop`."""
+    from tests.conftest import fresh_mock_robot
+    inner = fresh_mock_robot()
+    robot = _Held(inner)
+    runner = _until_paused_or_ended(robot, inner)
+    s = runner.status()
+    assert s["running"] and s["outcome"] is not CANCELLED, s["log_tail"]
+    assert s["paused"]["by"] == "twin-dpad", s
+    stops = robot.stops
+    for _ in range(50):
+        assert runner.tick()
+    s = runner.status()
+    assert s["paused"]["for_s"] >= 5.0, s["paused"]
+    assert s["budget"]["paused_s"] >= 5.0, s["budget"]
+    assert robot.stops == stops, "a paused mission sent a stop under the person's hand"
+    runner.stop()
+    s = runner.status()
+    assert (s["outcome"], s["cancelled_by"], s["paused"]) == (CANCELLED, "stop", None), s
 
 
 def test_cancelled_carries_where_it_looked():
@@ -595,26 +627,28 @@ def test_elapsed_stops_at_the_end():
 # ---------- review fixes (2026-10-12) ----------
 
 @pytest.mark.parametrize("message, outcome, by", [
-    ("twin-dpad is driving -- brain is lower priority and was refused", CANCELLED, "dpad"),
+    ("twin-dpad is driving -- brain is lower priority and was refused", "paused", None),
     ("a nav2 goal is active -- one autonomous driver at a time, so brain was refused "
-     "until it ends or is cancelled", CANCELLED, "dpad"),
+     "until it ends or is cancelled", "paused", None),
     ("ros is driving -- one autonomous driver at a time, so brain was refused until "
      "it lapses", FAILED, None),
     ("brain is driving -- one autonomous driver at a time, so brain was refused until "
      "it lapses", FAILED, None),
 ])
-def test_only_a_person_s_takeover_is_a_cancel(message, outcome, by):
+def test_only_a_person_s_takeover_pauses(message, outcome, by):
     """Code review: every refusal for authority ended `cancelled` by the
     D-pad, including one that names another AUTONOMOUS holder -- an
-    arbitration fault, which ends `failed` (red first: those two ended cancelled)."""
-    from tests.conftest import fresh_mock_robot, mock_world_for
+    arbitration fault, which ends `failed` (red first: those two ended cancelled).
+    3.288.B: a person's (the D-pad, a goal the mission never sent) pauses."""
+    from tests.conftest import fresh_mock_robot
     inner = fresh_mock_robot()
-    robot = _TakenOver(inner)
+    robot = _Held(inner)
     robot.message = message
-    runner = MissionRunner(robot, target_object="red backpack", world=mock_world_for(inner))
-    runner.start()
-    s = _drive(runner)
-    assert (s["outcome"], s["cancelled_by"]) == (outcome, by), s["log_tail"]
+    runner = _until_paused_or_ended(robot, inner)
+    s = runner.status()
+    got = "paused" if s["paused"] else s["outcome"]
+    assert (got, s["cancelled_by"]) == (outcome, by), s["log_tail"]
+    runner.stop()
 
 
 class _SlowMapWorld(MockWorld):
