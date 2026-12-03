@@ -324,4 +324,5 @@ numbered 3.18 here. New sections: `python tools/plan_section.py new`
 | [3.321](3.321-watchdog-reason-flake.md) | test_watchdog_reason: the health-fields test waits on the trip, not a fixed sleep |
 | [3.322](3.322-schedule-registered-policies.md) | Schedules may name any registered mission policy |
 | [3.316](3.316-y8-outline-margins.md) | Y8 leftovers round 2: outline-derived margins read the body description |
+| [3.320](3.320-gate-change-id-and-origin-allow.md) | Push gate: the change id survives other sections landing; an allow reaches origin |
 <!-- /sections -->
