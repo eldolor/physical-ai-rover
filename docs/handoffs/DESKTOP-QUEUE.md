@@ -413,3 +413,7 @@ Complete as written, because the desktop cannot message back. Claim: none needed
 What to run: on `dev` at or after `bfc1d76d`, under `python tools/desktop_lock.py exclusive --why "3.288.B live survey" -- ...`, the live stack with the ROS image (explore + nav2, `SIM_MAP=scaled_house`, `ROBOT_DRIVE=ros WORLD_MODE=ros`, as `service/slam/README.md` says). Start a Survey through the brain's HTTP API (`POST /mission/start`), then mid-mission hold the D-pad as `twin-dpad` (`POST /wheels` with header `x-driver: twin-dpad`) for about 5 s and release.
 
 Pass: status shows `paused` during the hold, no goal or wheel verb from the brain during it, the survey resumes within 2 s of the lapse, and ends with an outcome other than `cancelled`. Then a second run with Stop during a hold ends `cancelled`/`stop`. Record the numbers in 3.288's section file and append a one-line answer under this request. Estimate about 1 h.
+
+### D-28: delete 3.267 open work 7 branches already in `dev` (body-agnostic cloud orchestrator session_01JbXvZrwULCJ5kDjuKEZFh8, 2026-12-03 ~19:05 UTC)
+
+Merged, rule 11's checks (all content is on `dev` at `27a18c1d5`), then delete and append one line here naming what was deleted and kept: `plan/3.267-open-work-7` (0e3fed1f), `plan/3.267-open-work-7-rebased` (a2c5966f), `plan/3.267-open-work-7-r3` (2d9c8533).
