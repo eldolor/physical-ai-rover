@@ -282,6 +282,96 @@ def test_reversing_trips_on_the_tail_dipping():
     assert g.update(-1) == BACKING and g.last_trip["end"] == "rear"
 
 
+# ---- 3.315: the climb latch (steps up) ----
+
+def _roll_deg(side_m):
+    """The roll that puts a corner `side_m` below the centre's level."""
+    return math.degrees(math.asin(side_m / rg.HALF_TRACK_M))
+
+
+def test_a_climb_does_not_trip_the_tail_on_a_pivot_but_a_tail_dropping_past_it_does():
+    b, g = _guard()
+    g.update(1)
+    b.att["pitch_deg"] = -_dip_deg(0.012)        # the nose 1.2 cm up: a carpet's edge
+    assert g.update(1) == WATCHING and g.climb_latched()
+    assert g.update(0) == WATCHING              # dev: the tail "dips" 1.2 cm, a trip
+    assert g.rear_drop == pytest.approx(0.0, abs=1e-6)
+    b.att["pitch_deg"] = -_dip_deg(0.012 + TRIP_DROP_M * 1.2)    # the tail really going down
+    assert g.update(0) == BACKING and g.last_trip["end"] == "rear"
+
+
+def test_the_leading_ends_pitch_is_never_softened_by_a_climb():
+    b, g = _guard()
+    g.update(1)
+    b.att["pitch_deg"] = -_dip_deg(0.012)
+    g.update(1)
+    assert g.climb_latched()
+    b.att["pitch_deg"] = _dip_deg(TRIP_DROP_M * 1.2)             # the nose below level
+    assert g.update(1) == BACKING and g.last_trip["end"] == "front"
+
+
+def test_a_lip_under_one_side_is_no_dip_but_the_other_side_dropping_past_it_is():
+    b, g = _guard()
+    g.update(1)
+    b.att["roll_deg"] = _roll_deg(0.0075)        # one side up a 1.5 cm lip: dev reads 0.75 cm
+    assert g.update(1) == WATCHING and g.climb_latched()
+    assert g.front_drop == pytest.approx(0.0, abs=1e-6)
+    # The other side's corner going down by the trip, past the lip's roll,
+    # nose down with it (the corner leading over a slanted edge).
+    b.att["roll_deg"] = _roll_deg(0.0075 + 0.004)
+    b.att["pitch_deg"] = _dip_deg(0.003)
+    assert g.update(1) == BACKING and g.last_trip["end"] == "front"
+    assert g.last_trip["drop_cm"] == pytest.approx(0.7, abs=0.02)
+
+
+def test_a_nose_down_is_never_a_climb():
+    """A roll that comes with the leading end's centre down is a corner
+    going over: no latch, judged as on dev."""
+    b, g = _guard()
+    g.update(1)
+    b.att["pitch_deg"] = _dip_deg(0.0035)
+    b.att["roll_deg"] = _roll_deg(0.003)
+    assert g.update(1) == BACKING and not g.climb_latched()
+
+
+def test_a_roll_on_a_pivot_latches_only_with_both_ends_level():
+    b, g = _guard()
+    g.update(0)
+    b.att["roll_deg"] = _roll_deg(0.0075)
+    assert g.update(0) == WATCHING and g.climb_latched()
+    b2, g2 = _guard()
+    g2.update(0)
+    b2.att["roll_deg"] = _roll_deg(0.0075)
+    b2.att["pitch_deg"] = _dip_deg(0.0025)       # a corner going over pitches it: no latch
+    assert g2.update(0) == BACKING and not g2.climb_latched()
+
+
+def test_the_latch_expires_by_travel_by_time_and_on_a_clear_or_a_trip():
+    b, g = _guard()
+    g.update(1)
+    b.att["pitch_deg"] = -_dip_deg(0.012)
+    g.update(1)
+    b.att["pitch_deg"] = 0.0
+    b.v = 0.1
+    for _ in range(40):                          # 40 cm driven, level: no new climb
+        b.pos += 0.01
+        b.t += 0.1
+        g.update(1)
+    assert not g.climb_latched()
+    b.att["pitch_deg"] = -_dip_deg(0.012)
+    g.update(1)
+    assert g.climb_latched()
+    b.att["pitch_deg"] = 0.0
+    b.t += 10.5                                  # standing: time
+    g.observe()
+    assert not g.climb_latched()
+    b.att["pitch_deg"] = -_dip_deg(0.012)
+    g.update(1)
+    b.att["pitch_deg"] = _dip_deg(TRIP_DROP_M * 1.5)
+    g.update(1)                                  # a trip ends it
+    assert g.trips == 1 and not g.climb_latched()
+
+
 # ---- 3.276: the braking allowance ----
 
 def _drive_then(b, g, v_from, v_to, direction, dip_end, drop_m, travel_m=0.0):
