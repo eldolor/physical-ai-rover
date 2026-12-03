@@ -1243,7 +1243,9 @@ def test_3267_2_the_secret_is_compared_in_constant_time(recordings, monkeypatch)
     import inspect
     src = inspect.getsource(admin_server.require_secret)
     assert "_secret_matches(" in src
-    assert "hmac.compare_digest" in inspect.getsource(admin_server._secret_matches)
+    matcher = inspect.getsource(admin_server._secret_matches)
+    assert "hmac.compare_digest" in matcher
+    assert "!=" not in matcher and "==" not in matcher
     assert "!=" not in src and "==" not in src
     seen = []
     real = admin_server.hmac.compare_digest
