@@ -2,7 +2,7 @@
 
 *(Retitled 2026-11-15 by the user. This file began on 2026-09-25 as the plan to adopt ROS 2 properly, "ROS 2, proved on the sim's data", and has been the project's governing plan since; its 3.N sections now cover everything from perception to the phone app. The file and its section folder keep the name `ros-alignment`, because about 1,000 references and the claim tool use that path.)*
 
-**Open steps (2026-12-03, `plan_section.py board --all` on `dev` at `bfc1d76d`):** 11 free, 162 waiting (on the Rover, the desktop, the Jetson or the user), 12 blocked, 15 claimed (3.302.B among them), 6 in conflict (3.288.D, 3.288.E and 3.307.B2 on 3.302.B's claim of `control/mission_runner.py`, and others), 423 done, 14 dropped. Free steps a cloud session can do: 3.302.B is being claimed by a worker, then 3.307.B2; 3.288.D/E wait on 3.302.B's file. Not cloud-doable: 3.116.D and 3.140.B (the Rover), 3.135.D, 3.136.B/C, 3.137.D, 3.308.A (the Jetson), 3.228.C and 3.250.B (desktop live runs), 3.272.BJ (the board). Updated at merge.
+**Open steps (2026-12-03, `plan_section.py board --all` on `dev` at `b0cc296d3`):** 13 free, 166 waiting (on the Rover, the desktop, the Jetson or the user), 14 blocked, 3 held, 9 claimed (6 by other sessions, 3 by the orchestrator), 4 in conflict, 424 done, 14 dropped. Which free steps a cloud session can do: read the board's free rows (3.302.B is claimed by a worker). Not cloud-doable: 3.116.D and 3.140.B (the Rover), 3.135.D, 3.136.B/C, 3.137.D, 3.308.A (the Jetson), 3.228.C and 3.250.B (desktop live runs), 3.272.BJ (the board). Updated at merge.
 
 *(Retitled 2026-10-01: it was "with the twin still doing the proving", from
 the watched-on-a-phone rule retired the day it was written -- see section 0.)*

@@ -182,7 +182,7 @@ met; this unit's board ignores serial: defective, replaced with the same kit by 
 * **On arrival:** `HARDWARE-READINESS.md` section 5, "Arrival checklist (moved from
   CLAUDE.md 2026-12-01)": criterion 8 first, disable Waveshare's stock app (it bypasses
   safety), serial route, lidar on the D500, 15 W stress, charger and battery ladder, `[PLACEHOLDER]`s, B5, 3.81.F.
-* Next Rover session (the user present): 3.248.B with 3.253.B (corner, real lidar timing), 3.252.B (N-B, no motion), then D-2's items; 3.249.B (B1) FAILED 11-30, D6 off.
+* Next Rover session (the user present): 3.248.C first (trust the lidar astern, built in the simulator), then 3.248.B/3.253.B again (NOT MET 12-01 and 12-02), 3.252.B (N-B, no motion), D-2's items; 3.249.B (B1) FAILED 11-30, D6 off.
 * 3.204.C: `inventory_edge_gate` on the Rover's scans.
 * 3.223: the board never reads the pan-tilt (3.220 criterion 6 not met); `ROBOT_GIMBAL` stays off.
 * Then, on its data: 3.247.B, 3.263.B (the felt board, carpet and hard floor), 3.140.B-J, 3.80.U (`evaluations/tiered-380/U/`),
