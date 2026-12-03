@@ -326,4 +326,5 @@ numbered 3.18 here. New sections: `python tools/plan_section.py new`
 | [3.322](3.322-schedule-registered-policies.md) | Schedules may name any registered mission policy |
 | [3.323](3.323-orphan-claims.md) | The orchestrator frees its own dead workers' claims (the user, 2026-12-03) |
 | [3.324](3.324-y4-shutdown-goal-wait.md) | 3.268 follow-up 1: the nav2 goal end waited for at shutdown |
+| [3.327](3.327-fakenav-end-thread.md) | FakeNav's end-thread poll and its cancel reply (3.307.N follow-ups) |
 <!-- /sections -->
