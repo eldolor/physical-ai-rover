@@ -91,3 +91,5 @@ window `allowed`, no overage, at 04:58 UTC 12-03.
 * CLAUDE.md 3b says the twin is live from 1b527640 (3.314, another orchestrator's deploy). 3.303 still owes its own deploy after it lands.
 * 3.303 LANDED at 26e74a8b (app.js: dead fetchDistance() removed; 3.303.D has no Thermos record, a 4-line deletion, accepted). Twin DEPLOYED from 26e74a8b: invalidation I6IOF6YPYIA6NN5EBC2TM00CIQ Completed; `<base>` = v/2026.12.0-26e74a8b1fa5/, app.js parity OK. Add `plan/3.303-small-fixes-1202b` to the desktop deletes.
 * Next push turn: 3.307.B (session_01JbXvZsnpxMcXD7XzYXyA86), not yet told.
+* 3.307.A+B LANDED at d168ecf3 (planner off, unwired; bars 6 and 9 FAILED as written). Open: B2 (wiring; fenced by 3.263 and 3.304's rows), N (house-36 nondeterminism), C (the user: spending + POST /plan), D (rover). Desktop delete: `plan/3.307-planner-c8`.
+* 3.230.D told "push to dev" ~06:27 UTC; 3.313 next, then 3.305 (after 3.314), then 3.70.S9.
