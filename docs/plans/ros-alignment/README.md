@@ -313,6 +313,7 @@ numbered 3.18 here. New sections: `python tools/plan_section.py new`
 | [3.310](3.310-y20b-version.md) | Y20 part B: VERSION in /health and a versioned twin prefix |
 | [3.311](3.311-retrace-outline-from-body.md) | robot/retrace.py reads the Rover's outline from the BodyDescription |
 | [3.312](3.312-y8-leftovers.md) | Y8's leftovers: the last Rover geometry copies outside the description |
+| [3.313](3.313-spec-verify-twin-cells.md) | Spec verify: the twin ENG's big cells (GET /mission/status, GET /battery) |
 | [3.314](3.314-full-suite-failures.md) | Full-suite failures on dev that ready passes |
 | [3.315](3.315-tilt-floor-edges.md) | The tilt guard on floor edges: carpet, rugs and tile lips pass, a real drop still trips |
 | [3.317](3.317-y16-server-policies.md) | Y16 follow-up: the brain server asks the policy registry |
