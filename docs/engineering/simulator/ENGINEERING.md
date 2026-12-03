@@ -204,8 +204,10 @@ floor (the sweeps' truth).
   `SUBSTEP_S` (2 ms, semi-implicit Euler). Horizontal motion is the body's
   own kinematics, unchanged. Each wheel is a disc against the floor
   (`WHEEL_SAMPLES` 17 points across it, and the corner between two samples at
-  different heights found exactly by bisection, so the support moves
-  continuously as a step passes: `_support()`), on a spring that carries a sixth of
+  different heights found by bisection, the floor's own height either side
+  of the point found counting (3.315): at a step its corner, exactly, so
+  the support moves continuously as a step passes; on a slope nothing past
+  the profile, within 0.2 mm under it: `_support()`), on a spring that carries a sixth of
   the weight at exactly its `travel_m` of droop, with as much bump travel
   then a `K_STOP_N_M` stop; the belly is three rows of points every 1 cm at
   `K_BELLY_POINT_N_M`. Damping is on each contact's own vertical speed,
@@ -237,10 +239,12 @@ floor (the sweeps' truth).
   and under `SIM_MOTOR_BOARD=fake` the frames' `L`/`R` are the fake board's
   ideal PID (stepped) while the IMU rides the ramp (measured: no false trip,
   3.261 S-fake).
-* **The floor's height:** 0, `-DROP_DEPTH_M` (0.20 m) over a `v` cell, plus
+* **The floor's height:** 0, `-DROP_DEPTH_M` (0.20 m; a world's
+  `drop_depth_m` instead, 3.315's 15 cm stair) over a `v` cell, plus
   `world.bumps` strips (`add_bump()`, `add_doormat()`; `THRESHOLD` 2 cm x
-  5 cm, `CABLE` 1 cm, `MAT_LIP` 1.5 cm x 2 cm, a doormat 1.5 cm thick); a
-  strip laid over a `v` cell adds nothing (`Terrain.height()`).
+  5 cm, `CABLE` 1 cm, `MAT_LIP` 1.5 cm x 2 cm, a doormat 1.5 cm thick; a
+  strip's `bevel_m` tapers its edges linearly, a carpet's soft edge, 3.315);
+  a strip laid over a `v` cell adds nothing (`Terrain.height()`).
 * **At rest** it starts and snaps to the springs' static answer (a centre
   of mass off the middle axle pitches it by `-1.5 * com_x * travel / a^2`,
   `a` the axle offset 0.0855 m: `_rest()`, `_settled()`), and a settled body

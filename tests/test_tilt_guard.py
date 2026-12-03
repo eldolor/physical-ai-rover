@@ -748,3 +748,67 @@ def test_the_recorded_numbers_hold_where_they_were_met():
     assert s["T1_braking"]["1.0"]["highest_clean_band_nominal"] == 0.05
     assert all(d["falls"] == d["runs"] for b in s["T1"]["corner"].values() for d in b.values())
     assert s["T4"]["worst_nominal_up_to_0.3_per_10_min"] == 60.0
+
+
+# ---------------- 3.315: floor edges (recorded) ----------------
+
+EDGES = SUMMARY.parent.parent / "tilt-edges-3315"
+
+
+def _edges(name):
+    return json.loads((EDGES / name).read_text())
+
+
+def test_3315_the_before_run_is_dev_as_recorded_by_3247_and_3276():
+    """3.315.A's before run on dev (C2's baseline) equals the records it
+    is judged against: 3.247's T1-T5 as 3.276 left them, and 3.276's C4."""
+    before = _edges("before/summary.json")
+    after_3276 = json.loads((SUMMARY.parent.parent / "tilt-brake-3276" / "after"
+                             / "summary.json").read_text())
+    for k in ("T1", "T1_braking", "T2", "T3", "T4", "T5"):
+        assert before[k] == after_3276[k], k
+    brake = _edges("before/brake.json")["summary"]
+    assert brake["C4_total"] == {"runs": 3584, "falls": 1467}
+    assert brake["C2_total"] == {"runs": 720, "trips": 0}
+
+
+def test_3315_a_later_trip_costs_falls_at_a_real_edge():
+    """Option 1 on data (`options.py`): 3.247's T1 and T2 rows, the same
+    seeds, falls per cell. The 0.6 cm control equals the before run; every
+    later trip adds falls (C2 FAILED for any of them)."""
+    t = _edges("options.json")["totals"]
+    assert t["0.6"]["falls"] == 879 and t["0.6"]["cells_worse_than_0.6"] == 0
+    assert (t["0.8"]["falls"], t["0.8"]["cells_worse_than_0.6"]) == (924, 13)
+    assert (t["0.9"]["falls"], t["0.9"]["cells_worse_than_0.6"]) == (949, 16)
+    assert (t["1.3"]["falls"], t["1.3"]["cells_worse_than_0.6"]) == (1029, 29)
+
+
+def test_3315_the_stairwell_on_dev_as_recorded():
+    """C3's baseline: the cells dev catches in every run are the bar."""
+    s = _edges("before/c3.json")["summary"]
+    assert (s["runs"], s["falls"]) == (768, 324)
+    assert len(s["cells_all_caught"]) == 102
+
+
+def test_3315_a_step_down_reads_as_a_drop_until_its_wheels_land():
+    """The finding (`trace.py`), re-run live: the same body, speed and noise
+    seed straight onto a 20 cm drop and off a 1.5 cm carpet give the guard
+    the same front dip (within 0.01 cm), sample for sample, until the step's
+    wheels land; the step itself then reads past 0.8 cm. So a rule that lets
+    the step pass trips at the drop no sooner than a plain trip at 0.8 cm
+    would -- which already costs falls (above)."""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("trace3315", EDGES / "trace.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    _, cliff = mod.trace(("cliff", 0, "nominal", 0.1, 0, 1))
+    _, step = mod.trace(("down", 0.015, "nominal", 0.1, 0, 1))
+    same = 0
+    for a, b in zip(cliff, step):
+        if abs(a[2] - b[2]) > 0.01:
+            break
+        same += 1
+    assert cliff[same][2] > step[same][2]               # the drop keeps falling
+    assert 0.8 <= max(r[2] for r in step) < 1.0         # the step settles, past 0.8 cm
+    first_08 = next(i for i, r in enumerate(cliff) if r[2] >= 0.8)
+    assert first_08 <= same                             # a 0.8 cm trip is no later

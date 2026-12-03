@@ -1,0 +1,86 @@
+{
+ "runs": 3840,
+ "trips_le_1.5cm": 1012,
+ "runs_le_1.5cm": 3072,
+ "trips_2.0cm": 578,
+ "by_height": {
+  "0.3cm up": {
+   "runs": 384,
+   "tripped": 0
+  },
+  "0.3cm down": {
+   "runs": 384,
+   "tripped": 0
+  },
+  "0.6cm up": {
+   "runs": 384,
+   "tripped": 1
+  },
+  "0.6cm down": {
+   "runs": 384,
+   "tripped": 0
+  },
+  "1.0cm up": {
+   "runs": 384,
+   "tripped": 108
+  },
+  "1.0cm down": {
+   "runs": 384,
+   "tripped": 357
+  },
+  "1.5cm up": {
+   "runs": 384,
+   "tripped": 162
+  },
+  "1.5cm down": {
+   "runs": 384,
+   "tripped": 384
+  },
+  "2.0cm up": {
+   "runs": 384,
+   "tripped": 194
+  },
+  "2.0cm down": {
+   "runs": 384,
+   "tripped": 384
+  }
+ },
+ "le_1.5cm_by_maneuver": {
+  "up forward": {
+   "runs": 384,
+   "tripped": 39
+  },
+  "up reverse": {
+   "runs": 384,
+   "tripped": 44
+  },
+  "up stop_go": {
+   "runs": 384,
+   "tripped": 29
+  },
+  "up pivot": {
+   "runs": 384,
+   "tripped": 159
+  },
+  "down forward": {
+   "runs": 384,
+   "tripped": 192
+  },
+  "down reverse": {
+   "runs": 384,
+   "tripped": 170
+  },
+  "down stop_go": {
+   "runs": 384,
+   "tripped": 187
+  },
+  "down pivot": {
+   "runs": 384,
+   "tripped": 192
+  }
+ },
+ "label": "before",
+ "quick": true,
+ "trip_drop_cm": 0.6,
+ "wall_s": 2549.3
+}
