@@ -37,8 +37,10 @@ from tests.rover_geometry import BODY as ROVER
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "service/slam/src/picar_bridge"))
 from picar_bridge import keepout  # noqa: E402
 
-# 3.316: the spot's radius is the body's; the Rover's is 0.15 m.
-ROVER_SPOT_R_M = ww.spot_r_m(ROVER.footprint)
+# 3.316/3.325: the spot's centre and radius are the body's; the Rover's are
+# 0.30 m ahead and 0.15 m.
+ROVER_SPOT_AHEAD_M = ww.spot_ahead_m(ROVER.footprint)
+ROVER_SPOT_R_M = ww.spot_r_m(ROVER.footprint, ROVER_SPOT_AHEAD_M)
 
 CLAMP = "forward clamped: 12cm <= 23cm (scan)"
 
@@ -120,7 +122,7 @@ def test_only_a_refused_forward_move_counts(left, right, reason):
 @pytest.mark.parametrize("heading,expected", [
     (0.0, (1.0, 0.7)), (90.0, (1.3, 1.0)), (180.0, (1.0, 1.3)), (270.0, (0.7, 1.0))])
 def test_the_spot_is_ahead_on_the_compass(heading, expected):
-    assert ww.spot_ahead(1.0, 1.0, heading) == pytest.approx(expected)
+    assert ww.spot_ahead(1.0, 1.0, heading, ROVER_SPOT_AHEAD_M) == pytest.approx(expected)
 
 
 def test_spots_expire_and_are_capped():
@@ -137,14 +139,17 @@ def test_spots_expire_and_are_capped():
 def test_a_spot_near_a_live_one_is_not_marked_again():
     """3.83: 3.68 re-marked one spot up to 30 times (the robot sat still
     and the watch re-fired every 3 s), which evicted useful marks and made
-    the count mean nothing. Within SPOT_DEDUPE_M of a live spot: nothing."""
+    the count mean nothing. Within two radii of a live spot (`dedupe_m`,
+    0.30 m on the Rover; 3.325): nothing."""
     book = ww.SpotBook(ROVER_SPOT_R_M, ttl_s=10.0)
+    dedupe = book.dedupe_m
+    assert dedupe == 2 * ROVER_SPOT_R_M
     assert book.add(0.0, 1.0, 1.0) is not None
-    assert book.add(3.0, 1.0 + ww.SPOT_DEDUPE_M * 0.9, 1.0) is None
+    assert book.add(3.0, 1.0 + dedupe * 0.9, 1.0) is None
     assert len(book.live(3.0)) == 1
     assert book.live(3.0)[0]["ttl_s"] == pytest.approx(7.0)    # the old one is not renewed
-    far = book.add(3.0, 1.0 + ww.SPOT_DEDUPE_M * 1.1, 1.0)
-    assert [s["x_m"] for s in far] == [1.0, pytest.approx(1.0 + ww.SPOT_DEDUPE_M * 1.1)]
+    far = book.add(3.0, 1.0 + dedupe * 1.1, 1.0)
+    assert [s["x_m"] for s in far] == [1.0, pytest.approx(1.0 + dedupe * 1.1)]
 
 
 def test_a_new_slam_session_forgets_the_old_marks():
@@ -185,13 +190,9 @@ def test_an_expired_spot_does_not_block_a_new_mark():
     assert book.add(10.5, 1.0, 1.0) is not None
 
 
-def test_the_spot_clears_the_chassis_it_is_marked_for():
-    """The disc must not reach under the robot's own footprint, or the
-    robot stands on lethal cells the moment it is marked."""
-    half_len, half_w = ROVER.footprint.length_m / 2, ROVER.footprint.width_m / 2
-    nearest = math.hypot(ww.SPOT_AHEAD_M - half_len, 0.0)      # the nose's centre
-    corner = math.hypot(ww.SPOT_AHEAD_M - half_len, half_w)
-    assert min(nearest, corner) > ROVER_SPOT_R_M
+# 3.325: the spot clears the chassis of every fixture body, not the Rover
+# only: tests/test_body_outline_3325.py
+# `test_the_spot_clears_the_chassis_of_every_body`.
 
 
 # ---------- the wall ----------
@@ -317,9 +318,9 @@ def test_a_wedge_during_a_goal_marks_a_spot_ahead(wedged_server):
     drive_refused(client, 0.5)
     assert wait_for(lambda: bridge.keepout)
     # The robot stands at the session's start (ROS origin) facing ROS +x:
-    # the spot is SPOT_AHEAD_M straight ahead.
+    # the spot is the body's ahead (0.30 m) straight ahead.
     s = bridge.keepout[0]
-    assert (s["x_m"], s["y_m"]) == pytest.approx((ww.SPOT_AHEAD_M, 0.0), abs=1e-3)
+    assert (s["x_m"], s["y_m"]) == pytest.approx((ROVER_SPOT_AHEAD_M, 0.0), abs=1e-3)
     assert s["r_m"] == ROVER_SPOT_R_M
 
 
