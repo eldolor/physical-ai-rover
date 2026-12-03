@@ -1243,9 +1243,7 @@ def test_3267_2_the_secret_is_compared_in_constant_time(recordings, monkeypatch)
     import inspect
     src = inspect.getsource(admin_server.require_secret)
     assert "hmac.compare_digest" in src
-    for line in inspect.getsource(admin_server).splitlines():
-        if "secret" in line.lower():
-            assert "!=" not in line and "==" not in line, line
+    assert "!=" not in src and "==" not in src
     seen = []
     real = admin_server.hmac.compare_digest
     monkeypatch.setattr(admin_server.hmac, "compare_digest",
@@ -1257,6 +1255,18 @@ def test_3267_2_the_secret_is_compared_in_constant_time(recordings, monkeypatch)
     assert seen == [(b"right", b"right")]
     # A non-ASCII header is a 401, not compare_digest's TypeError (a 500).
     assert c.get("/recording/walks", headers={"x-app-secret": "r\u00e9ght".encode()}
+                 ).status_code == 401
+
+
+def test_3267_2_a_non_ascii_secret_matches_its_utf8_bytes(recordings, monkeypatch):
+    """Review: Starlette decodes a header as latin-1; the gate compares the
+    bytes the client sent with the secret's UTF-8 bytes."""
+    root, config_path = recordings
+    monkeypatch.setenv("APP_SHARED_SECRET", "p\u00e4sswort")
+    c = TestClient(admin_server.create_app(config_path=config_path))
+    ok = "p\u00e4sswort".encode("utf-8")
+    assert c.get("/recording/walks", headers={"x-app-secret": ok}).status_code == 200
+    assert c.get("/recording/walks", headers={"x-app-secret": "p\u00f6sswort".encode()}
                  ).status_code == 401
 
 

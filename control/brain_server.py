@@ -87,6 +87,7 @@ from pathlib import Path
 from typing import Callable, Optional
 
 import httpx
+import yaml
 from fastapi import Depends, FastAPI, Header, HTTPException, Response
 from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
@@ -828,6 +829,20 @@ def new_mission_id(req) -> str:
                      or ("survey" if req.job == "survey" else "mission")))
 
 
+def _warn_without_brain_block(config_path) -> None:
+    """3.267 item 3 (review): ROBOT_CONFIG_PATH now moves the brain too, and a
+    robot-only file (`mode: teleop` and nothing else) has no `brain:` block, so
+    every brain key runs at its code default. Legal, but said once, loudly."""
+    try:
+        with open(config_path) as f:
+            data = yaml.safe_load(f) or {}
+    except OSError:
+        return                       # load_brain_config already read it
+    if isinstance(data, dict) and not data.get("brain"):
+        logger.warning("%s has no brain: block: every brain setting is its code "
+                       "default, not config/robot.yaml's", config_path)
+
+
 def create_app(
     config_path: Optional[str] = None,
     robot_factory: Optional[Callable[[], RobotInterface]] = None,
@@ -843,10 +858,14 @@ def create_app(
     configure_logging()                # PLAN 3.45: PICAR_LOG_LEVEL, unset = unchanged
     refuse_open_lan()                  # Y19 item 1: before anything is built
     ident = log_identity("vision-picar brain server", config_path)
-    config = load_brain_config(config_path)
-    # 3.267 item 3: read (and refused) before anything is built, as the robot
-    # server refuses a malformed list in its first load.
+    # 3.267 item 3: read (and refused) first, before anything is built, as the
+    # robot server refuses a malformed list in its first load. First also
+    # gives a file that is not a mapping the robot server's ConfigError rather
+    # than load_brain_config's AttributeError (review).
     allowed_origins = load_allowed_origins(config_path)
+    config = load_brain_config(config_path)
+    if config_path:
+        _warn_without_brain_block(config_path)
     # 3.162: beside the inventory unless named. Made at first use: an app that
     # never runs a mission starts no writer thread.
     saw = {}

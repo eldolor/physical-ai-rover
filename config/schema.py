@@ -64,8 +64,10 @@ WATCHDOG_TIMEOUT_S_BOUNDS = (0.0, 5.0)       # (0, 5]
 # 3.164 trip (TRIP_FRACTION of it). The robot server may not import control/,
 # so it cannot read brain_config.DEFAULTS; pinned equal to it by
 # tests/test_config_schema.py and tests/test_config_parity.py. Y3 (3.273) kept
-# it two: one definition would make control/ import config/, a package cycle
-# with the brain delegation below, and put config/ in the walks Lambda.
+# it two, and 3.267 item 3's lazy edge does not change that: brain_config's
+# DEFAULTS are built at import, so one definition needs a MODULE-LEVEL
+# control -> config import (a cycle with the brain delegation below) and puts
+# config/schema.py in the walks Lambda, which imports brain_config.
 BRAIN_TICK_TIMEOUT_S = 30.0
 
 
@@ -284,8 +286,13 @@ def allowed_origins(data: Optional[Mapping], *, path: Optional[Path] = None) -> 
     data = {} if data is None else data
     if not isinstance(data, Mapping):
         raise ConfigError(f"{where}: the top level must be a mapping of keys, got {data!r}")
-    return list(_typed(ServerConfig, _block(data, "server", where), "server", where)
-                .allowed_origins)
+    return list(_server(data, where).allowed_origins)
+
+
+def _server(data: Mapping, where: str) -> ServerConfig:
+    """The `server:` block: from_dict() and allowed_origins() both build it
+    here and nowhere else, so a check added to it binds both servers."""
+    return _typed(ServerConfig, _block(data, "server", where), "server", where)
 
 
 def from_dict(data: Optional[Mapping], *, path: Optional[Path] = None) -> RobotConfig:
@@ -300,7 +307,8 @@ def from_dict(data: Optional[Mapping], *, path: Optional[Path] = None) -> RobotC
             _check_value(data[key], kind, key, where)
     for name, spec in _PLAIN_BLOCKS.items():
         _check_plain(_block(data, name, where), spec, f"{name}.", where)
-    typed = {name: _typed(cls, _block(data, name, where), name, where)
+    typed = {name: (_server(data, where) if cls is ServerConfig
+                    else _typed(cls, _block(data, name, where), name, where))
              for name, cls in _TYPED_BLOCKS.items()}
     _check_bounds(typed["safety"], where)
     brain = _block(data, "brain", where)

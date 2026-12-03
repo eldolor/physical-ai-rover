@@ -430,12 +430,13 @@ def require_secret(x_app_secret: str = Header(default="")):
     expected = os.environ.get("APP_SHARED_SECRET", "")
     if not expected:
         return                     # unset or empty: inert, as local dev and the suite run
-    # 3.267 item 2: constant time, as bytes (a non-ASCII header is a 401, not
-    # compare_digest's TypeError). A blank secret is never a secret: on this
-    # public Lambda it would admit anyone who sends the same spaces, so it
-    # admits no one -- closed, not open.
-    if not expected.strip() or not hmac.compare_digest(x_app_secret.encode(),
-                                                       expected.encode()):
+    # 3.267 item 2: constant time, on the bytes the client sent. Starlette
+    # decodes a header as latin-1, so encoding it back as latin-1 recovers
+    # them exactly (a UTF-8 non-ASCII secret matches; no TypeError, no 500).
+    # A blank secret is never a secret: on this public Lambda it would admit
+    # anyone who sends the same spaces, so it admits no one -- closed.
+    if not expected.strip() or not hmac.compare_digest(x_app_secret.encode("latin-1"),
+                                                       expected.encode("utf-8")):
         raise HTTPException(status_code=401, detail="Missing or invalid x-app-secret header.")
 
 

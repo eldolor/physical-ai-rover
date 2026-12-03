@@ -1010,8 +1010,10 @@ server's own parser, imported lazily (the walks Lambda imports
 `brain_config` but never calls it, and ships no `config/schema.py`): a value
 that is not a non-empty list of origins, an origin blank or with spaces around
 it, a `server:` that is not a mapping or an unknown `server.` key is the same
-`ConfigError` (a `ValueError`) at both servers' start, raised in `create_app()`
-right after `load_brain_config()`. The module-level `app` loads
+`ConfigError` (a `ValueError`) at both servers' start, raised first in
+`create_app()` (before `load_brain_config()`, so a file that is not a mapping is
+the same `ConfigError` too). A `config_path` whose file has no `brain:` block
+logs a warning: every brain key then runs at its code default. The module-level `app` loads
 `ROBOT_CONFIG_PATH` when set and non-empty, else the shipped yaml: the robot
 server's rule, so one launch's two servers read one file (3.267 item 3).
 

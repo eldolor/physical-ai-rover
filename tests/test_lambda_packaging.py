@@ -57,9 +57,11 @@ def test_the_walks_function_never_reaches_config_schema():
     """3.267 item 3: build.sh ships config/robot.yaml and models.json, not
     config/schema.py. The one control/ import of it is lazy, inside
     load_allowed_origins(), which the walks function's code never names."""
-    for rel in ("control/admin_server.py", "control/recording_routes.py",
-                "control/metrics_routes.py", "service/lambda/walks_handler.py"):
-        assert "load_allowed_origins" not in (REPO_ROOT / rel).read_text(), rel
+    # Every control/ file build.sh ships, but the brain's own two.
+    shipped = [p for p in sorted((REPO_ROOT / "control").glob("*.py"))
+               if p.name not in ("brain_server.py", "brain_config.py")]
+    for p in [*shipped, LAMBDA / "walks_handler.py"]:
+        assert "load_allowed_origins" not in p.read_text(), p.name
     assert "schema.py" not in (LAMBDA / "build.sh").read_text()
 
 
