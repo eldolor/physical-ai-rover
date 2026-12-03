@@ -370,3 +370,21 @@ Rule 11's checks, then delete and report to session_01JbXvZrtYTYm12arJmkiNUb: 3.
 ### D-23: delete 3.316 branches already in `dev` (body-agnostic cloud orchestrator, 2026-12-03 ~12:05 UTC)
 
 Rule 11's checks, then delete and report to the body-agnostic orchestrator: 3.316 (landed `e37f05ca`): `plan/3.316-y8-outline-margins`, `-r2` .. `-r6`, `claim/3.316` (released).
+
+### D-24: delete ros-alignment branches already in `dev` (ros-alignment cloud orchestrator session_01JbXvZr2MVb3zxLBMKx3GFz, 2026-12-03 ~13:40 UTC; the cloud git proxy refuses ref deletes)
+
+Rule 11's checks first (each branch's content in `dev`, no live claim, no commit for 2 h; keep and report any that fails), then
+`git push origin --delete <branch>`, and append one line here naming what was deleted and what was kept (cloud messages into the desktop are refused, and the desktop's into this session work):
+* 3.230 (C and D landed, D at `da9c9c04`): `plan/3.230-mat-edge-stuck`, `-r1`, `-r2`, `plan/3.230-d-keepout`, `plan/3.230-d-keepout-r1`.
+* 3.302.A (landed): `plan/3.302-timing-retries`.
+* 3.70.S8 / S9 (S9 landed `5cf310c0`): `plan/3.70-s8-room-coverage`, `-r1`, `plan/3.70-s9-chord-limit`.
+* 3.305 (landed `2356b218`): `plan/3.305-coverage-run-failures`, `-r1`, `claim/3.305`, `claim/3.305.A`, `claim/3.305.B`, `claim/3.305.C`.
+* 3.313 (landed `cd4f2788`): `plan/3.313-spec-verify-twin-cells`.
+* 3.318 (landed `c1ef0381`): `plan/3.318-hardware-close-idempotent`, `-r2`, `claim/3.318`.
+* 3.304 + 3.306 (landed `b608aa3f`): `plan/3.304-spec-verify-3`, `plan/3.306-small-fixes-1202c`.
+* 3.319 (landed `06893106`): `plan/3.319-index-rebase-dupes`, `-r1`.
+* 3.178.B close-out (landed `6b35a328`): `plan/3.178-b-closeout`.
+* 3.303 (landed `26e74a8b`): `plan/3.303-small-fixes-1202b`.
+* 3.307.A+B (landed `d168ecf3`): `plan/3.307-planner-c8` (3.307.N now works on `plan/3.307-n-house36`).
+* 3.288 history branch: `plan/3.288-dpad-ends-mission` only if rule 11's check shows its content in `dev` (3.288.B now works on `plan/3.288-b-pause`).
+* `claim/3.300`: origin refused its release; delete it only if no session holds it (3.300 landed `4c005de4`).
