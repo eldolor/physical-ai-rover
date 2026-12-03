@@ -18,6 +18,7 @@ import math
 import pytest
 
 from robot import retrace
+from robot.body import nominal
 from robot.safety import SafetyController, SafetyViolation, verb_speed_m_s
 from sim.grid_world import GridWorld
 from sim.mock_robot import MockRobot
@@ -160,7 +161,7 @@ def test_a_body_without_plans_is_asked_speed_times_duration():
 def test_a_line_up_turn_keeps_the_outline_on_covered_floor():
     # 3.256 amendment 1: every heading a chosen turn passes keeps the outline
     # (inset by PIVOT_COVER_INSET_CM) on covered cells.
-    track = retrace.RetraceTrack()
+    track = retrace.RetraceTrack(nominal())
     t, s = 0.0, 0.0
     for _ in range(60):                       # 30 cm straight at heading 0
         track.update(t, s, 0.0)
@@ -221,7 +222,7 @@ def test_a_later_legs_back_out_is_cut_to_the_deadline_after_its_line_up():
 
 def test_a_line_up_is_not_silenced_by_its_own_starting_cells():
     # Review: the starting heading's own cells are not tested.
-    track = retrace.RetraceTrack()
+    track = retrace.RetraceTrack(nominal())
     t, s = 0.0, 0.0
     for _ in range(60):
         track.update(t, s, 0.0)

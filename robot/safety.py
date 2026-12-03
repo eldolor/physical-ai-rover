@@ -770,11 +770,21 @@ class SafetyController:
             self._set_body(body)
         # 3.224: with the rear hidden, the body's own recent track is the
         # only ground known clear astern (robot/retrace.py). Kept only with
-        # a self box: without one nothing about reverse changes.
+        # a self box: without one nothing about reverse changes. 3.311: its
+        # outline is this controller's body's; a body not read yet hands it
+        # over on first use (`_set_body`, from any vet's `geometry`), and until
+        # then no floor is covered (never the Rover's guessed).
         self._retrace = None
         if self.self_box_cm is not None:
             from robot.retrace import RetraceTrack     # lazy: the brain's imports are pinned
-            self._retrace = RetraceTrack()
+            track = RetraceTrack(None)
+            bg = getattr(self, "_bg", None)
+            if bg is not None:
+                try:
+                    track.set_body(bg[0])
+                except ValueError as e:           # a duck-typed body's bad footprint
+                    logger.warning("retrace: no covered floor for this body (%s)", e)
+            self._retrace = track
         self._sample_lock = threading.Lock()
         # 3.228.B (3.229 follow-up (d)): a body that vets every move again
         # behind this controller (the robot server over HTTP, `RemoteRobot`)
@@ -806,6 +816,13 @@ class SafetyController:
 
     def _set_body(self, body) -> None:
         geometry = Geometry(body)                 # raises before anything is kept
+        # 3.311: the retrace track's outline is checked here too, before
+        # anything is kept (review); handed over below.
+        retrace = getattr(self, "_retrace", None)
+        outline = None
+        if retrace is not None:
+            from robot.retrace import outline_of
+            outline = outline_of(body)
         box = getattr(self, "self_box_cm", None)
         if box is not None:
             try:
@@ -822,6 +839,8 @@ class SafetyController:
                 # read only while a box is set), so a thread already past its
                 # `is not None` check never meets a None (Thermos review).
                 self.self_box_cm = None
+        if retrace is not None:
+            retrace.set_outline(outline)          # 3.311: the covered floor's outline
         self._bg = (body, geometry)               # one write: no half-set pair (review)
 
     @property

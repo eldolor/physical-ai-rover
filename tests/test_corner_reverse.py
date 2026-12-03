@@ -16,6 +16,7 @@ import pytest
 
 import robot.safety as safety_mod
 from robot import retrace
+from robot.body import nominal
 from robot.retrace import RetraceTrack
 from robot.safety import (LINE_UP_POLL_S, LINE_UP_SETTLE_MAX_S, LINE_UP_STILL_S, SafetyController,
                           SafetyViolation)
@@ -186,13 +187,13 @@ def test_an_unseen_rear_refusal_says_what_the_track_held():
 
 
 def test_the_best_lane_is_the_most_covered_room_within_the_bound():
-    track = RetraceTrack()
+    track = RetraceTrack(nominal())
     t, s = _straight(track, 40)
     for k in range(1, 26):
         track.update(t + 0.05 * k, s, float(k))           # turned 25 deg clockwise
     room, turn = track.best_lane(t + 2.0)
     assert room >= 30.0 and turn == pytest.approx(-25.0, abs=2.0)
-    assert RetraceTrack().best_lane(0.0) == (0.0, 0.0)
+    assert RetraceTrack(nominal()).best_lane(0.0) == (0.0, 0.0)
 
 
 @pytest.mark.parametrize("how, reason", [
@@ -201,7 +202,7 @@ def test_the_best_lane_is_the_most_covered_room_within_the_bound():
     ("gap", "unwatched motion"),
 ])
 def test_a_dropped_track_says_why(how, reason):
-    track = RetraceTrack()
+    track = RetraceTrack(nominal())
     t, s = _straight(track, 20)
     if how == "unusable":
         track.update(t + 0.05, None, 0.0)
