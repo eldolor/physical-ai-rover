@@ -472,7 +472,9 @@ INTO it is refused, from cloud and desktop workers alike
   refused unless you are its parent; a desktop worker's claim has no link), note it in the section file and the
   ledger, and give the step to a fresh worker from its pushed branch. A
   claim the tool refuses stays for the user's `--force`; list it in the
-  day's report and plan around it.
+  day's report and plan around it. (An `allow` run from a checkout older
+  than 3.323 rewrites a claim without its link, so such a claim is refused
+  too.)
 * **A failing gate** (`ready` or the pre-push hook) is never skipped. Run
   the failing test once on `origin/dev` alone: if it fails there too, open
   a triage step for it (section 1's "a bug found by a test") in a fresh

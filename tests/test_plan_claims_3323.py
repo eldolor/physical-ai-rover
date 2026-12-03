@@ -216,3 +216,26 @@ def test_child_release_refuses_when_the_claim_moved_meanwhile(repo, owners, monk
     with pytest.raises(pc.ClaimRefused, match="changed on origin"):
         pc.release("3.90.A", cwd=repo, me=o, child=WORKER)
     assert calls == ["child"] and remote_refs(repo)["3.90.A"] == c["sha"]
+
+
+# ---------- Thermos bug pass fixes ----------
+
+def test_a_second_child_release_finds_the_step_already_free(repo, owners, monkeypatch, capsys):
+    worker_claim(repo, owners, monkeypatch)
+    refuse_deletes(repo)
+    _, o = owners()
+    as_cloud(monkeypatch, ORCH)
+    assert pc.release("3.90.A", cwd=repo, me=o, child=WORKER) == ["3.90.A"]
+    assert pc.release("3.90.A", cwd=repo, me=o, child=WORKER) == []
+    assert "already a released record" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("argv", [
+    ["release", "--child", "--force", "3.90.A"],
+    ["release", "--child", WORKER, "--force", "3.90.A"],
+    ["release", "--child", WORKER, "--unpushed", "3.90.A"],
+    ["release", "--child", WORKER],
+])
+def test_child_with_other_flags_is_a_usage_error(argv):
+    with pytest.raises(SystemExit, match="usage"):
+        pc.main(argv)

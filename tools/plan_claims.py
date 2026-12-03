@@ -1294,10 +1294,15 @@ def release(sid=None, cwd=None, me=None, force=False, unpushed=False, child="") 
         procs = processes()           # under the lock: an owner started since is alive (J7)
         me = me or owner(procs)
         local = read_claims(common)
-        remote, err = remote_claims(top)
+        freed = []
+        remote, err = remote_claims(top, released=freed)
         if err:
             raise SystemExit(f"release: cannot read the claims on origin ({err}); nothing released")
         if child and not any(c["step"] == sid for c in remote):
+            if any(x["step"] == sid for x in freed):  # a retry, or the worker beat us to it
+                print(f"release: claim/{sid} is already a released record; nothing to do",
+                      file=sys.stderr)
+                return []
             raise ClaimRefused(f"release --child refused: {sid} -- claim/{sid} is not on origin")
         for step in sorted({c["step"] for c in local + remote if not sid or c["step"] == sid}):
             loc = [c for c in local if c["step"] == step]
@@ -1878,7 +1883,8 @@ def main(argv):
     elif cmd == "release" and "--child" in args:
         i = args.index("--child")
         rest = args[:i] + args[i + 2:]
-        if i + 1 >= len(args) or len(rest) != 1 or rest[0].startswith("--"):
+        if (i + 1 >= len(args) or args[i + 1].startswith("--") or len(rest) != 1
+                or rest[0].startswith("--")):
             raise SystemExit("usage: release --child <worker session id> <step>")
         gone = release(rest[0], child=args[i + 1])
         print("released " + (", ".join(gone) if gone else "nothing"))
