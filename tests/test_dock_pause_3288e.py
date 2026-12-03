@@ -433,3 +433,13 @@ def test_each_reserve_hold_starts_its_stillness_afresh():
     grid.x += 1.5
     assert runner.tick()
     assert runner.is_running(), "ended on the first probe: the first hold's stillness was reused"
+
+
+def test_a_reserve_hold_keeps_the_battery_on_the_status():
+    runner, nav, grid, robot, bat = charge_mission(v0=11.0, charge=0.05, charge_stall_s=30.0)
+    to_charging(runner)
+    _reserve_hold(runner, robot)
+    runner._battery_v = None
+    for _ in range(5):                  # the next probe (HOLD_PROBE_S) reads it
+        assert runner.tick()
+    assert runner._battery_v is not None and runner.status()["paused"] is not None

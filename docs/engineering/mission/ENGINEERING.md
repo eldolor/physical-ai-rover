@@ -1017,9 +1017,15 @@ runner passes `wedged(agent.safety)`, asked only in that window) says so;
   nothing charges there and autonomy is refused, so no drive back -- but
   only once the robot has stood within `RESERVE_STILL_M` (5 cm) for
   `RESERVE_STILL_S` (3 s) since a usable pose last showed it moving (an
-  unknown pose never restarts or settles that clock), so the end's stop
-  never lands on a person still driving it (at Reserve the probe cannot
-  tell). Outside a Reserve hold
+  unknown pose never restarts that clock, and a move restarts the
+  voltage's too: a sag recovering after the person's driving is no charge),
+  so the end's stop does not land on a person still driving it (at Reserve
+  the probe cannot tell). Known limits: a pose unusable for the whole time
+  the person drives cannot show the motion, so the end (after the stall
+  time with no rise) may still stop them; one such tick reads the probe,
+  the battery and the pose, each bounded (2 s), so a robot server slow on
+  all three takes up to 6 s, past a drill's 3 s `tick_timeout_s`. The
+  battery read keeps the status's `battery_v` current in such a hold. Outside a Reserve hold
   the battery is not read during a hold (nothing moves). Drive-backs are not capped: each needs a
   person's hold. A hold on the charger
   is paused time once (`_held_charging_s`: the charge's seconds already are).

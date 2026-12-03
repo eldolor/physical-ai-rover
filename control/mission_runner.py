@@ -3573,28 +3573,32 @@ class MissionRunner:
             return False
         rec = self._reserve_hold
         if rec is None:
-            rec = self._reserve_hold = {"since": now, "v0": None, "rose_at": now,
-                                        "xy": None, "still_at": now}
+            rec = self._reserve_hold = {"v0": None, "rose_at": now, "xy": None, "still_at": now}
         try:
             reading = call_with_timeout(self.robot.get_battery, timeout_s=PERSON_PROBE_S) or {}
             v = reading.get("v") if reading.get("usable") else None
         except Exception:  # noqa: BLE001 -- no reading: no rise seen
             v = None
         if isinstance(v, (int, float)):
-            if rec["v0"] is None:
-                rec["v0"] = v
-            elif v >= rec["v0"] + docking.CHARGE_RISE_V:
-                rec["v0"], rec["rose_at"] = v, now
+            self._battery_v, self._battery_level = float(v), reading.get("level")   # the status's
         try:
             pose = call_with_timeout(self.world.get_pose, timeout_s=POSE_READ_S) or {}
         except Exception:  # noqa: BLE001 -- no pose: the clocks run on
             pose = {}
         off = None
-        if pose.get("usable") and self._dock is not None:
+        if pose.get("usable"):
             xy = (pose["x_m"], pose["y_m"])
             if rec["xy"] is None or math.dist(xy, rec["xy"]) > RESERVE_STILL_M:
-                rec["xy"], rec["still_at"] = xy, now
-            off = docking.pose_error(self._dock, pose)[0]
+                # Moved (or first seen): stillness from now, and the voltage
+                # judged afresh -- a pack sagging under the person's driving
+                # recovers when it stops, which is no charge.
+                rec.update(xy=xy, still_at=now, v0=None, rose_at=now)
+            off = docking.pose_error(charge.dock, pose)[0]
+        if isinstance(v, (int, float)):
+            if rec["v0"] is None:
+                rec["v0"] = v
+            elif v >= rec["v0"] + docking.CHARGE_RISE_V:
+                rec["v0"], rec["rose_at"] = v, now
         if now - rec["still_at"] < RESERVE_STILL_S:
             return False
         if off is not None and off > docking.LEFT_DOCK_M:
