@@ -114,19 +114,6 @@ BACKOFF_TOL_M = 0.01           # held this close: the chain's lag carries ~0.5 c
 # A back-off that has not finished in this long (the reverse vet refused it:
 # a wall astern, a blind rear) holds where it stands.
 BACKOFF_MAX_S = 8.0
-# 3.315 (option 2, steps UP): the climb latch. While driving straight, a
-# reading in which a LEADING corner sits at least CLIMB_RISE_M above level
-# and the leading end's centre is not below it by more than CLIMB_DOWN_TOL_M
-# (a nose down is a drop, never a climb) latches that attitude. Then every
-# corner not leading (the tail driving straight; both ends turning in
-# place) is judged against the lower of the baseline and the latch, and the
-# leading corners' ROLL part likewise; the leading end's PITCH part is
-# always the baseline's. The latch expires after CLIMB_HOLD_M driven or
-# CLIMB_HOLD_S since it was last set, and on a trip or a clear.
-CLIMB_RISE_M = 0.003
-CLIMB_DOWN_TOL_M = 0.002
-CLIMB_HOLD_M = 0.30
-CLIMB_HOLD_S = 10.0
 # A body that has gone this long without a usable attitude after having
 # one is `tilt_unusable` (a few frames: one missed frame is not blindness).
 UNUSABLE_AFTER_S = 0.3
@@ -201,7 +188,6 @@ class TiltGuard:
         self.front_allow = 0.0
         self.rear_allow = 0.0
         self._last_att: Optional[tuple] = None   # (pitch, roll) of the last usable read
-        self._climb: Optional[tuple] = None      # 3.315: (pitch, roll, driven m, t) latched
 
     # -- reading ---------------------------------------------------------
 
@@ -299,7 +285,6 @@ class TiltGuard:
                 self.base_pitch, self.base_roll, self._base_at = pitch, roll, now
             dp, dr = pitch - self.base_pitch, roll - self.base_roll
             self.front_drop, self.rear_drop = dips(dp, dr, self.half_track_m, self.axles_x_m)
-            self._climb_dips(pitch, roll, dp, dr, direction, now)
             rate = max(abs(att.get("pitch_rate_dps") or 0.0), abs(att.get("roll_rate_dps") or 0.0))
             if self.state == WATCHING:
                 if (abs(dp) <= BASELINE_FOLLOW_DEG and abs(dr) <= BASELINE_FOLLOW_DEG
@@ -315,50 +300,6 @@ class TiltGuard:
                 if front or rear:
                     self._trip("front" if front else "rear", pitch, roll, now)
             return self.state
-
-    def _climb_dips(self, pitch: float, roll: float, dp: float, dr: float,
-                    direction: Optional[int], now: float) -> None:
-        """3.315: move the climb latch and, while it holds, lower the dips by
-        it (never the leading end's pitch part). Caller holds `_lock`."""
-        c = self._climb
-        if c is not None and (self._driven_m - c[2] > CLIMB_HOLD_M or now - c[3] > CLIMB_HOLD_S):
-            self._climb = c = None
-        front_x, rear_x = self.axles_x_m
-        w = self.half_track_m
-        sp, sr = math.sin(math.radians(dp)), math.sin(math.radians(dr))
-        lead = None
-        if direction in (1, -1) and self.state == WATCHING:
-            lead = front_x if direction > 0 else rear_x
-            centre = -lead * sp                     # the leading end's centre below level
-            if centre - w * abs(sr) <= -CLIMB_RISE_M and centre <= CLIMB_DOWN_TOL_M:
-                self._climb = c = (pitch, roll, self._driven_m, now)
-        elif direction == 0 and self.state == WATCHING:
-            # Turning in place no end leads: only a roll with neither end's
-            # centre off level by more than CLIMB_DOWN_TOL_M (one side up a
-            # lip; a corner going over an edge pitches the chassis first).
-            if (max(abs(front_x), abs(rear_x)) * abs(sp) <= CLIMB_DOWN_TOL_M
-                    and w * abs(sr) >= CLIMB_RISE_M):
-                self._climb = c = (pitch, roll, self._driven_m, now)
-        if c is None:
-            return
-        spl = math.sin(math.radians(pitch - c[0]))
-        srl = math.sin(math.radians(roll - c[1]))
-        out = []
-        for x in (front_x, rear_x):
-            worst = -math.inf
-            for y in (w, -w):
-                if x == lead:
-                    d = -x * sp + min(-y * sr, -y * srl)
-                else:
-                    d = min(-x * sp - y * sr, -x * spl - y * srl)
-                worst = max(worst, d)
-            out.append(worst)
-        self.front_drop, self.rear_drop = min(self.front_drop, out[0]), min(self.rear_drop, out[1])
-
-    def climb_latched(self) -> bool:
-        """3.315: whether the climb latch holds (status, tests)."""
-        with self._lock:
-            return self._climb is not None
 
     def confirm(self, v_m_s: float) -> Optional[str]:
         """3.276.C: the final vetted forward speed of a wheel command (after
@@ -395,7 +336,6 @@ class TiltGuard:
 
     def _trip(self, end: str, pitch: float, roll: float, now: float) -> None:
         self.trips += 1
-        self._climb = None                  # 3.315: no latch through a trip
         self.state = BACKING
         self._away = -1 if end == "front" else 1
         self._trip_travel = self._travel_m()
@@ -500,7 +440,6 @@ class TiltGuard:
                 return {"cleared": False, "was": was}
             self.state = WATCHING
             self.clears += 1
-            self._climb = None              # 3.315
             self._trip_travel = None
             return {"cleared": True, "was": was}
 
@@ -520,7 +459,6 @@ class TiltGuard:
                     "rear_drop_cm": round(100 * self.rear_drop, 2),
                     "front_allow_cm": round(100 * self.front_allow, 2),    # 3.276
                     "rear_allow_cm": round(100 * self.rear_allow, 2),
-                    "climb_latched": self._climb is not None,               # 3.315
                     "baseline_pitch_deg": None if self.base_pitch is None else round(self.base_pitch, 2),
                     "baseline_roll_deg": None if self.base_roll is None else round(self.base_roll, 2),
                     "trips": self.trips, "clears": self.clears,
