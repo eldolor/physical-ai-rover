@@ -48,7 +48,7 @@ def health_probe(vision_url: str, secret: str = "", timeout_s: float = 3.0
                  ) -> Callable[[], bool]:
     """A free reachability check against the vision service's /health."""
     url = vision_url.rstrip("/") + "/health"
-    headers = {"x-app-secret": secret} if secret else {}
+    headers = {"x-app-secret": secret.encode("utf-8")} if secret else {}
 
     def probe() -> bool:
         try:

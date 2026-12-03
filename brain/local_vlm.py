@@ -144,7 +144,7 @@ class LocalVLMClient:
             return {"status": "error", "score": None, "reason": f"frame not encodable: {e}"}
         if jpeg is None:
             return {"status": "error", "score": None, "reason": "frame has no image"}
-        headers = {**({"x-app-secret": self.secret} if self.secret else {}),
+        headers = {**({"x-app-secret": self.secret.encode("utf-8")} if self.secret else {}),
                    **mission_headers()}          # Y18 (3.309): x-mission-id
         body = {"image_b64": base64.b64encode(jpeg).decode(), "target": self.target,
                 "deadline_s": self.deadline_s}

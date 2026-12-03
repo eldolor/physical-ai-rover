@@ -147,7 +147,7 @@ class RosDriveRobot(RobotInterface):
                  timeout_s: float = 2.0):
         self.inner = inner
         self.bridge_url = bridge_url.rstrip("/")
-        headers = {"x-app-secret": secret} if secret else {}
+        headers = {"x-app-secret": secret.encode("utf-8")} if secret else {}
         self._http = httpx.Client(base_url=self.bridge_url, headers=headers, timeout=timeout_s)
         self._local = threading.local()
         # A verb in progress is superseded by the next one to START --

@@ -19,16 +19,20 @@ body and sensor programs, the local VLM, and the brain's start-up check.
   (`secret_matches`, open work 6): a browser's latin-1 bytes or a client's
   UTF-8.
 
-`robot/server.py`, `control/brain_server.py` and `control/admin_server.py`
-keep their own copies of the matcher (the walks Lambda ships no `robot/`);
-`tests/test_secret_gates_3267.py` pins this one to theirs.
+`robot/server.py`, `control/brain_server.py`, `control/admin_server.py`,
+the vision service and the ROS bridge keep their own copies of the matcher
+(the walks Lambda, the vision build context and the ROS image ship no
+`robot/`); `tests/test_secret_gates_3267.py` and `tests/test_bridge_auth.py`
+pin every copy to this one, and the brain's `_encodable` too.
 """
 
 import hmac
+import logging
 import os
 from typing import Mapping, Optional
 
 ENV = "APP_SHARED_SECRET"
+logger = logging.getLogger("secret_gate")
 
 
 def secret_matches(header: str, expected: str) -> bool:
@@ -82,3 +86,7 @@ def refuse_unusable_secret(environ: Optional[Mapping[str, str]] = None,
         raise RuntimeError(
             f"{name} is not valid UTF-8 (a stray byte in the secrets file?): every "
             f"gated request would be refused. Rewrite it as UTF-8 text.")
+    if value and not value.strip():
+        # Review: closed, not refused (the walks gate's rule), but said once at
+        # start, so a 401 on every route has a line that explains it.
+        logger.warning("%s is blank: every gated route answers 401 until it is set", name)

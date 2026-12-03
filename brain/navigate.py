@@ -163,7 +163,7 @@ def navigate_scene(
         body["prompt_variant"] = prompt_variant
     headers = {"Content-Type": "application/json"}
     if secret:
-        headers["x-app-secret"] = secret
+        headers["x-app-secret"] = secret.encode("utf-8")
 
     result = _post(vision_url.rstrip("/") + "/navigate", body, headers, timeout_s, client)
     return to_scene(result, target_object)
@@ -350,7 +350,7 @@ def room_name(frame: dict, vision_url: str, secret: Optional[str] = None,
     body = {"image_base64": image_base64, "media_type": frame.get("media_type", "image/jpeg")}
     headers = {"Content-Type": "application/json"}
     if secret:
-        headers["x-app-secret"] = secret
+        headers["x-app-secret"] = secret.encode("utf-8")
     from brain.room_labels import clean_room_name
 
     result = _post(vision_url.rstrip("/") + "/room", body, headers, timeout_s, client)

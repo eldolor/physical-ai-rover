@@ -217,7 +217,7 @@ def _json_object(r: httpx.Response, body=_UNPARSED) -> dict:
 class RosWorld(WorldInterface):
     def __init__(self, bridge_url: str, secret: str = "", truth: Optional[WorldInterface] = None,
                  timeout_s: float = 2.0, client: Optional[httpx.Client] = None):
-        headers = {"x-app-secret": secret} if secret else {}
+        headers = {"x-app-secret": secret.encode("utf-8")} if secret else {}
         self._http = client or httpx.Client(base_url=bridge_url.rstrip("/"), headers=headers,
                                             timeout=timeout_s)
         self._truth = truth

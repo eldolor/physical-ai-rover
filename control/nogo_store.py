@@ -327,7 +327,7 @@ def push(base_url: str, secret: Optional[str], frame_id: Optional[str], zones: l
     the zones, and the next start or edit sends them again."""
     import httpx
     body = {"frame_id": frame_id, "zones": [dict(z) for z in zones]}
-    headers = {**({"x-app-secret": secret} if secret else {}),
+    headers = {**({"x-app-secret": secret.encode("utf-8")} if secret else {}),
                **mission_headers()}              # Y18 (3.309): x-mission-id
     try:
         if client is not None:
@@ -351,7 +351,7 @@ def held(base_url: str, secret: Optional[str], timeout: float = 5.0) -> Optional
     answer). None when it cannot be read -- no reason to send (the brain's
     keeper). Never raises."""
     import httpx
-    headers = {**({"x-app-secret": secret} if secret else {}),
+    headers = {**({"x-app-secret": secret.encode("utf-8")} if secret else {}),
                **mission_headers()}              # Y18 (3.309): x-mission-id
     try:
         r = httpx.get(base_url.rstrip("/") + "/world/nogo", headers=headers, timeout=timeout)

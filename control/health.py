@@ -88,7 +88,7 @@ UNREACHABLE = "unreachable"
 TICK_SLACK_S = 1.0
 
 def _get(url: str, path: str, secret: Optional[str], timeout: float) -> dict:
-    headers = {"x-app-secret": secret} if secret else {}
+    headers = {"x-app-secret": secret.encode("utf-8")} if secret else {}
     response = httpx.get(f"{url.rstrip('/')}{path}", headers=headers, timeout=timeout)
     response.raise_for_status()
     return response.json()

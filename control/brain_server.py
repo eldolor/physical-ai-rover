@@ -195,6 +195,8 @@ def refuse_unusable_secret(environ=None) -> None:
         raise RuntimeError(
             "APP_SHARED_SECRET is not valid UTF-8 (a stray byte in the secrets file?): every "
             "gated request would be refused. Rewrite it as UTF-8 text.")
+    if value and not value.strip():
+        logger.warning("APP_SHARED_SECRET is blank: every gated route answers 401 until it is set")
 
 
 def require_secret(x_app_secret: str = Header(default="")):
@@ -404,7 +406,7 @@ def _validate_navigate_choices(model_id: Optional[str], prompt_variant: Optional
     if not model_id and not prompt_variant:
         return
     url = vision_url.rstrip("/") + "/navigate/models"
-    headers = {**({"x-app-secret": secret} if secret else {}),
+    headers = {**({"x-app-secret": secret.encode("utf-8")} if secret else {}),
                **mission_headers()}              # Y18 (3.309): x-mission-id
     try:
         with httpx.Client(timeout=timeout_s) as client:
@@ -2799,7 +2801,7 @@ def create_app(
         url = config["recording_proxy_url"].rstrip("/") + route
         headers = {}
         if config["recording_proxy_secret"]:
-            headers["x-app-secret"] = config["recording_proxy_secret"]
+            headers["x-app-secret"] = config["recording_proxy_secret"]  # str: tests pin it (3.267 ow7, left)
 
         def _forward() -> httpx.Response:
             # Sync client run in a thread, not httpx.AsyncClient, matching

@@ -221,3 +221,60 @@ def test_ow7_the_tunnel_forwards_the_secrets_bytes_untouched(monkeypatch):
     for sent, want in ((NON_ASCII.encode("utf-8"), 200), (NON_ASCII.encode("latin-1"), 200),
                        (OTHER.encode("utf-8"), 401)):
         assert asgi_status(proxy.app, "/gated", sent) == want, sent
+
+
+def test_ow7_every_copy_is_pinned():
+    """Review (both reviewers): the walks service's and the vision service's
+    matchers, and the brain's `_encodable`, are this module's (the bridge's is
+    pinned in tests/test_bridge_auth.py)."""
+    import ast
+    from pathlib import Path
+    import control.admin_server as admin
+    import control.brain_server as brain
+    from robot import secret_gate
+
+    def body(src: str) -> str:
+        fn = ast.parse(src).body[0]
+        fn.name = "_"
+        if fn.body and isinstance(fn.body[0], ast.Expr):
+            fn.body = fn.body[1:]                # the docstring may differ
+        return ast.dump(fn)
+
+    want = body(inspect.getsource(secret_gate.secret_matches))
+    assert body(inspect.getsource(admin._secret_matches)) == want
+    vision = Path(__file__).resolve().parent.parent / "service/vision_analyze/app.py"
+    tree = ast.parse(vision.read_text())
+    fns = {n.name: ast.get_source_segment(vision.read_text(), n) for n in tree.body
+           if isinstance(n, ast.FunctionDef)}
+    assert body(fns["_secret_matches"]) == want
+    assert body(fns["_encodable"]) == body(inspect.getsource(secret_gate.encodable))
+    assert body(inspect.getsource(brain._encodable)) == body(inspect.getsource(secret_gate.encodable))
+
+
+def test_ow7_a_blank_secret_is_said_at_start(monkeypatch, caplog):
+    import logging
+    from robot.secret_gate import refuse_unusable_secret
+    with caplog.at_level(logging.WARNING):
+        refuse_unusable_secret({"APP_SHARED_SECRET": "   "})
+    assert "blank" in caplog.text
+
+
+def test_ow7_no_runtime_client_sends_the_secret_as_a_str():
+    """Review: every in-repo runtime client sends the secret's UTF-8 bytes
+    (httpx refuses a non-ASCII str header). `control/admin_server.py` (the
+    walks Lambda) is left for its own deploy: recorded in 3.267."""
+    import re
+    from pathlib import Path
+    root = Path(__file__).resolve().parent.parent
+    bad = []
+    for pkg in ("robot", "world", "brain", "control", "sim", "service/tunnel"):
+        for f in (root / pkg).rglob("*.py"):
+            rel = f.relative_to(root).as_posix()
+            if rel == "control/admin_server.py":
+                continue
+            for n, line in enumerate(f.read_text().splitlines(), 1):
+                if re.search(r'"x-app-secret"\]?\s*[:=]\s*[\w.\[\]"]+', line) \
+                        and "encode(" not in line and "Header(" not in line \
+                        and "(3.267 ow7, left)" not in line:
+                    bad.append(f"{rel}:{n}: {line.strip()}")
+    assert not bad, bad

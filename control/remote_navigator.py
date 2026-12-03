@@ -57,7 +57,7 @@ class RemoteNavigator:
         # 3.145: and name this navigator, whose beats lease its goals -- a
         # restarted brain beating as `brain` never keeps a dead one's lease.
         self.headers = {"x-driver": driver, "x-lease-id": uuid.uuid4().hex,
-                        **({"x-app-secret": secret} if secret else {})}
+                        **({"x-app-secret": secret.encode("utf-8")} if secret else {})}
         # An injected client is how tests mount the app in-process.
         self._owns_client = client is None
         self._client = client or httpx.Client(base_url=self.base_url, timeout=timeout)
