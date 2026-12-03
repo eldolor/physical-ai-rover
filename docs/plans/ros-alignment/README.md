@@ -322,7 +322,4 @@ numbered 3.18 here. New sections: `python tools/plan_section.py new`
 | [3.320](3.320-gate-change-id-and-origin-allow.md) | Push gate: the change id survives other sections landing; an allow reaches origin |
 | [3.321](3.321-watchdog-reason-flake.md) | test_watchdog_reason: the health-fields test waits on the trip, not a fixed sleep |
 | [3.322](3.322-schedule-registered-policies.md) | Schedules may name any registered mission policy |
-| [3.295](3.295-y16-policy-registry.md) | Y16: mission policy registry |
-| [3.289](3.289-y20a-lockfiles.md) | Y20 part A: lockfiles with hashes, base images by digest |
-| [3.313](3.313-spec-verify-twin-cells.md) | Spec verify: the twin ENG's big cells (GET /mission/status, GET /battery) |
 <!-- /sections -->
