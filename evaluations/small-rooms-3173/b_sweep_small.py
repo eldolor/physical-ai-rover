@@ -22,7 +22,7 @@ from tests.test_explore import FakeNav  # noqa: E402
 
 
 def one(house, start, on):
-    ex.SMALL_ROOM_CLEARANCE_M = 0.25 if on else 0.0
+    ex.SMALL_ROOMS = on                 # 3.325: was SMALL_ROOM_CLEARANCE_M 0.25 or 0.0
     grid = build_world(house)
     (cx, cy), theta, _ = start
     grid.x, grid.y, grid.theta = cx + 0.5, cy + 0.5, theta
