@@ -116,6 +116,7 @@ def test_a_shutdown_with_no_goal_does_not_wait(monkeypatch):
     assert took < SLOW_CANCEL_S, took
 
 
+@pytest.mark.timing
 def test_a_slow_close_does_not_use_up_the_goal_wait(monkeypatch):
     """Review: the bound ran from the goal end's start, before the drain
     and close(); a close slower than the bound left the wait none, and the
@@ -126,7 +127,8 @@ def test_a_slow_close_does_not_use_up_the_goal_wait(monkeypatch):
 
     def body(client):
         _goal(client)
-        # The cancel lands only after close() (0.1 s later): inside the bound from the wait, past it from the start.
+        # The cancel lands ~0.3 s after close() returns (1.5 s: this 1.3 s and the stub's
+        # 0.2 s, against close()'s 1.2 s): inside the bound from the wait, past it from the start.
         world.cancel_goal = lambda: (time.sleep(server.SHUTDOWN_GOAL_WAIT_S + 0.3),
                                      world.cancel_goal_real())[1]
         built["robot"].close = lambda: time.sleep(server.SHUTDOWN_GOAL_WAIT_S + 0.2)
