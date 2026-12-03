@@ -29,6 +29,12 @@ this run.
    and why it is blocked.
 4. `docs/handoffs/DESKTOP-QUEUE.md` -- what the cloud side has asked of the
    desktop, and the desktop's answers.
+5. `docs/handoffs/ORCHESTRATORS.md` -- who orchestrates what (below).
+
+**Taking over** from a predecessor named in your prompt: read its handoff,
+confirm to it by `send_message`, update its row in `ORCHESTRATORS.md` to
+your session id, and once your first batch is running, `archive_session`
+the predecessor (the user's word of 2026-12-03 is the acknowledgement).
 
 **Precedence, highest first:** the user's word in this conversation; the
 newest dated standing order (a handoff or a standing file); CLAUDE.md and
@@ -46,6 +52,14 @@ your scope: the Y steps also live in `docs/plans/ros-alignment/` (3.266
 on), so the board shows both; take only your scope's steps. The weekly
 quota is shared: count the other orchestrators' workers when pacing
 (section 2).
+
+**`docs/handoffs/ORCHESTRATORS.md` is the registry** (2026-12-03): one row
+per orchestrator (scope, session id, model, worker slots, running workers,
+last update). Read it at every start; update **your own row only**, in a
+docs-only push, when you start, hand over, or change your worker count.
+Before starting a worker, check the sum of all rows' running workers
+against the week's pace (section 2). A row not updated for 24 h is the
+daily check's to act on (section 5).
 
 **The desktop orchestrator** runs this skill for the home machines. It
 takes requests from `DESKTOP-QUEUE.md` (the cloud orchestrator owns that file; the
@@ -99,11 +113,31 @@ newer one before switching).
   evaluation when one appears, as a spending question if it costs money;
   you never switch yourself.
 
+**A second opinion before the decisions the user used to check**
+(2026-12-03). No person reviews your decisions now, so before any of
+these, spawn a fresh reviewer agent (Agent tool, the session's model) with
+the evidence -- the diff, the section file, the numbers -- and not your
+conclusion, and ask for a verdict:
+
+* a change to the safety or motion path, the watchdogs or who-drives
+  arbitration (CLAUDE.md 2 rule 4, 6 "Safety");
+* a default turned ON, a threshold or gate changed, a feature shipped that
+  was off;
+* an amendment to a criterion (written before the run it affects), or
+  closing a step whose criteria are not all met;
+* a deploy other than the twin's routine sync.
+
+Go ahead only if it agrees; if it does not, either fix what it found or
+park the decision as not taken and record both views in the section file.
+A reviewer's agreement is no licence for what the "still never" list or
+CLAUDE.md forbid.
+
 **The orchestrator decides** (2026-11-21; 2026-11-29: "You are approved to
 proceed with your recommended options").
 
 * What it recommends counts as approved, with no pop-up: send-backs,
-  closing or re-scoping a step on its recorded data, opening a free step,
+  closing a step on its recorded data (never re-scoping a failed
+  criterion: CLAUDE.md 7 records it as failed), opening a free step,
   narrowing a Touches row, the number of workers and their pacing, and the
   twin's deploy after a web-twin change lands on `dev` (confirm what ships,
   CLAUDE.md 3b). Record each in the step's section file as "the
@@ -173,17 +207,39 @@ brief and let **the worker** run `python tools/plan_section.py new <slug>
 "<title>"`. `new` claims the section for whoever runs it, so a section the
 orchestrator opened would refuse its own worker's claim.
 
+**Where new work may come from** (2026-12-03), so that a free hand does not
+become invented work. Open a step only for:
+
+* an item in CLAUDE.md 3b's open list or your scope's plan file;
+* a follow-up a section file names (a failed criterion's next step, a
+  review finding left open, "not built" items);
+* a bug found by a test, a review or a live run, with its evidence.
+
+Never a new feature, refactor or tool nobody asked for. With none of these
+left, write a handoff saying so, set your row's slots to 0 in
+`ORCHESTRATORS.md`, and go idle: an idle orchestrator costs nothing.
+
 ## 2. Pacing: the quota and the orchestrator's own size
 
-You cannot read the weekly quota. The user sees it with `/usage`;
-`get_session`'s `rate_limit_info` shows only one window (usually the five
-hours), with `status` and `isUsingOverage`.
+The user sees the quota with `/usage`. You see it through `get_session`'s
+`external_metadata.rate_limit_info`: `rateLimitType` names the window it
+reports (`five_hour`, or `seven_day` when the week is the nearer limit),
+with `status` (`allowed`, `allowed_warning`, ...), `isUsingOverage` and
+`resetsAt`. Read it for yourself and each running worker before each start;
+that is the pacing signal when the user gives no reading:
+
+* `seven_day` at `allowed_warning`: refill no slot; let running workers
+  finish.
+* `seven_day` at anything worse, or any overage: interrupt nothing that is
+  about to push, start nothing, write a handoff and go idle until
+  `resetsAt`.
+* `five_hour` not `allowed`: start nothing until its `resetsAt`.
 
 **The number of workers:**
 
-* **A standing order that names a count governs** (2026-12-02: "four cloud
-  agents working at all times, this week"; check the newest handoff). Keep
-  that many running and refill a slot as one ends.
+* **A standing order that names a count governs** (the newest handoff
+  holds it: four on 2026-12-02, two from 23:55 UTC that day). Keep that many
+  running and refill a slot as one ends.
 * With no such order, choose by judgement and the usage data (2026-11-28;
   2026-11-25 replaced the old fixed cap):
   * Start from 2.
@@ -200,10 +256,8 @@ hours), with `status` and `isUsingOverage`.
     reserve for the user's own sessions), even under a count order; say so
     in the day's report.
   * Use the latest reading the user gives (in the conversation or a
-    handoff). Do not ask for one (2026-11-28). With no reading, the 85%
-    rule can't be checked: a window reading `allowed_warning`, or any
-    overage, counts as close to it, so refill no slot and note it in the
-    day's report.
+    handoff). Do not ask for one (2026-11-28). With no reading, the
+    `seven_day` signal above stands in for the 85% rule.
   * Never spend more than 2 days' pace in one day.
   * The locks cap the count: one timing job per desktop (the exclusive
     lock), one job per board.
@@ -248,23 +302,37 @@ and after each batch: `get_session` (no id) gives
   worker's session id, step, model and state, decisions waiting on the
   user, the last quota reading and its time, the week's ledger rows, and
   anything learned. Docs only: push it directly.
-* Then a message to the user with the fresh orchestrator's first prompt.
-* Once the user has started it, tell each running worker the new
-  orchestrator's session id by `send_message`.
+* **Start your successor yourself** (2026-12-03): `create_session` on your
+  own `configured_model` with `effort` "high" (section 0's model rule),
+  source `dev`, title "Orchestrator (<scope>)", prompt: `/orchestrate`,
+  your scope, "take over from <your session id>; read <the handoff file>
+  first; confirm to <your session id> by send_message when you have read
+  it".
+* When it confirms: update your row in `ORCHESTRATORS.md` to the new id
+  (or let it do so), tell each running worker the new id by
+  `send_message`, then stop: answer nothing more, start nothing more. Your
+  session is archived by the successor once its first batch runs.
+* If it does not confirm by the next event, start one more; never two
+  successors at once.
+* Tell the user in one line, in the day's report, not as a question.
 
 ## 3. Brief each worker
 
 **Every new step starts in a FRESH session** (2026-11-16). Never hand a new
 step to a session that worked on another one: its history is re-read on
 every turn. Follow-up on the same step (review fixes, a re-run, the push)
-stays with its session. A finished worker stands by until the user retires
-it.
+stays with its session. A finished worker is archived by you
+(`archive_session`, the user's standing word of 2026-12-03 counts as the
+acknowledgement) once its work is on `dev`, its claim released and its
+report checked.
 
 * **In the cloud:** `create_session` (this repository, source `dev`, title
   = step id and name, the brief as its prompt, model per section 2).
 * **From the desktop:** start a new Claude Code session.
-* A started session may ask the user to confirm the assignment: tell the
-  user at once, since nothing starts until they tap.
+* Start it in your own permission mode (leave `permission_mode` unset; never
+  "plan", which stalls without a person). If it still waits on a
+  confirmation from the user, it is parked like any other wait (section 4)
+  and its slot refilled.
 
 **Batch small steps into one worker** (2026-12-01) when all hold:
 
@@ -311,8 +379,10 @@ INTO it is refused, from cloud and desktop workers alike
    (`docs/plans/ros-alignment/3.N-*.md`) or, for a new step, slug, title
    and bars. The worker's first command is `python tools/plan_section.py
    claim <step>` (`claim 3.N` for a section with no Steps table; `new` for
-   a new one). If refused, it stops and reports (rule 12). The brief also
-   gives the orchestrator's session id to report to.
+   a new one), run as `PICAR_PARENT_SESSION=<your session id> python
+   tools/plan_section.py claim <step>` so you can free it if the worker
+   dies (3.323). If refused, it stops and reports (rule 12). The brief also
+   gives your session id to report to.
 2. **Where to work:**
    * **In the cloud:** the clone the session starts in. Make or check out
      `plan/3.N-<slug>` (`git fetch origin` first; continue an existing
@@ -352,8 +422,9 @@ INTO it is refused, from cloud and desktop workers alike
    rebases on `origin/dev`, runs `ready`, pushes `HEAD:dev`, releases its
    own claim (`plan_section.py release <step>`), deletes its branch where
    origin allows (rule 11), and reports the dev sha.
-7. **What it must not do:** deploy, spend, force push, or start a step not
-   in its brief.
+7. **What it must not do:** deploy, spend, force push, skip a failing gate,
+   or start a step not in its brief. Before it stops for any reason, it
+   pushes its commits and releases or parks its claim.
 8. **The report:** commits (sha, one line each), criteria met or failed
    with the numbers, review findings and what was fixed, what is left, and
    its estimate of the remaining work. A question goes to the orchestrator
@@ -391,7 +462,21 @@ INTO it is refused, from cloud and desktop workers alike
     (CLAUDE.md 6);
   * if the worker's branch delete was refused (the cloud proxy refuses
     deletes), add the branch names to `DESKTOP-QUEUE.md` for the desktop
-    to delete (rule 11's checks apply).
+    to delete (rule 11's checks apply);
+  * archive the worker (section 3).
+* **A dead worker** (its session `failed`, archived, or gone with its claim
+  held): when an event wakes you, `get_session` it once. If its status
+  bucket is `failed` or it is archived, free its claim with `python
+  tools/plan_section.py release --child <worker session id> <step>` (3.323;
+  refused unless you are its parent), note it in the section file and the
+  ledger, and give the step to a fresh worker from its pushed branch. A
+  claim the tool refuses stays for the user's `--force`; list it in the
+  day's report and plan around it.
+* **A failing gate** (`ready` or the pre-push hook) is never skipped. Run
+  the failing test once on `origin/dev` alone: if it fails there too, open
+  a triage step for it (section 1's "a bug found by a test") in a fresh
+  worker, and the blocked worker waits or parks; if it passes there, the
+  fault is the worker's branch: send it back.
 * **Send back** what does not pass (`send_message` to the same worker, with
   the specific gap), at most twice. Then stop the step, have the worker
   record why in the section file and release its claim, and report it.
@@ -421,7 +506,9 @@ When the day's pace is spent or nothing claimable is left:
    the reserve or a window's limit stops you, or nothing is claimable.
 2. Release any claim this session itself holds whose work is on `dev` or
    abandoned; name any a worker still holds.
-3. Report to the user, short:
+3. Report to the user, short, and send it as a push notification too
+   (`PushNotification`, loaded with ToolSearch; one a day, no more) so the
+   user can audit without opening the session:
    * pushed today (step, sha, one line, criteria met / failed);
    * stopped, sent back or parked, and why;
    * decisions taken under the user's approval (2026-12-03), one line each;
@@ -429,7 +516,15 @@ When the day's pace is spent or nothing claimable is left:
    * quota: runs today, this week, the last reading, and the next batch's
      first steps;
    * in the cloud, the day's ledger rows.
-4. If the user asked for a running orchestrator, schedule ONE wake for the
-   next day's batch (`ScheduleWakeup` or `send_later`, outside 06:00-09:00
-   Pacific), never a recurring check. A wake re-reads section 0 before
-   choosing work: the board will have changed.
+4. Schedule ONE wake for the next day's batch (`send_later`, outside
+   06:00-09:00 Pacific), never a recurring check. A wake re-reads section 0
+   before choosing work: the board will have changed.
+
+**The daily check** (2026-12-03). One scheduled task, "Orchestrator daily
+check", starts a fresh session each day that reads `ORCHESTRATORS.md`,
+looks at each cloud orchestrator with `get_session`, and starts a
+successor (as in section 2's handoff, from the newest handoff for that
+scope) for one that is failed, archived, over 200K tokens, or whose row is
+24 h old. It changes nothing else. Before creating one, `list_triggers`:
+there is only ever one, and it is not a timed check on workers (section 4
+still holds).

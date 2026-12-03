@@ -18,6 +18,7 @@ sessions never collide (docs/guides/PARALLEL-SESSIONS.md).
     python tools/plan_section.py claim <step>           take a step for this session (tools/plan_claims.py)
     python tools/plan_section.py release [<step>]       give back this session's claims
     python tools/plan_section.py release --force <step> free anyone's claim (the user's word only)
+    python tools/plan_section.py release --child <session> <step>  an orchestrator frees its own dead worker's claim (3.323)
 
 Sections live in `docs/plans/ros-alignment/<number>-<slug>.md`; the number is
 reserved by the BRANCH NAME `plan/<number>-<slug>`. Worktrees share one .git,

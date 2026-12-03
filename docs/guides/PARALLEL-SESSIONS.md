@@ -371,6 +371,15 @@ Continuing an existing section: work in its worktree
      branches have had no commit for 24 h, `board` shows `claimed
      (stale?)`; only the user may free it, with `release --force <step>`.
      A session never runs `--force` without the user's word.
+   * **An orchestrator's own dead worker** (3.323, the user 2026-12-03). A
+     worker an orchestrator starts claims with
+     `PICAR_PARENT_SESSION=<orchestrator session id> python tools/plan_section.py claim <step>`;
+     the claim then carries digests of both cloud sessions (`parent`,
+     `worker`). Once `get_session` reads that worker archived or failed,
+     the orchestrator may run `release --child <worker session id> <step>`.
+     The tool refuses unless the caller is the claim's parent and the
+     named session its holder; any other claim still needs the user's
+     `--force`.
    * The hooks fence what another session holds, and a section's own
      work (each refusal names the claim or `allow` command). Since 3.241
      (the user, 2026-11-29) a path in the Touches of an open step that

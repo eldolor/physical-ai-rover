@@ -15,6 +15,9 @@ docs/guides/PARALLEL-SESSIONS.md rules 8 and 12).
     python tools/plan_section.py release [<step>]  give back this session's claims (or one)
     python tools/plan_section.py release --force <step>
                                                    free anyone's claim: THE USER'S WORD ONLY
+    python tools/plan_section.py release --child <worker session id> <step>
+                                                   an orchestrator frees its own archived or failed
+                                                   worker's claim (3.323)
 
     python tools/plan_claims.py allow <step>       the USER agreed this session may edit inside that claim
     python tools/plan_claims.py hook-edit          PreToolUse hook: refuse an edit to a section's file
@@ -251,6 +254,33 @@ def who(c: dict) -> str:
 
 # ---------- claims on origin (3.139) ----------
 
+# 3.323: an orchestrator's worker records who started it, so that
+# orchestrator alone may free the claim once the worker is dead
+# (`release --child`). Both are digests: origin is public.
+PARENT_KEYS = ("parent", "worker")
+PARENT_ENV = "PICAR_PARENT_SESSION"
+
+
+def session_core(raw: str) -> str:
+    """One cloud session's id without its prefix: `session_01X` (the API)
+    and `cse_01X` (the container's environment) name the same session."""
+    raw = (raw or "").strip()
+    for pre in ("session_", "cse_"):
+        if raw.startswith(pre):
+            return raw[len(pre):]
+    return raw
+
+
+def cloud_digest(raw: str) -> str:
+    core = session_core(raw)
+    return _digest("s-", core) if core else ""
+
+
+def own_cloud_session() -> str:
+    """This cloud session's digest, '' outside a Claude Code cloud session."""
+    return cloud_digest(os.environ.get("CLAUDE_CODE_REMOTE_SESSION_ID", ""))
+
+
 def _clean(v) -> str:
     return re.sub(r"[\r\n]+", " ", str(v if v is not None else "")).strip()
 
@@ -265,6 +295,10 @@ def claim_message(c: dict) -> str:
     allowed = [t for t in (allowed_token(a) for a in c.get("allowed") or []) if t]
     if allowed:                   # 3.320: only when there is one; older readers skip the key
         body += f"\nallowed: {ALLOWED_SEP.join(allowed)}"
+    for k in PARENT_KEYS:         # 3.323: only when set; older readers skip the keys
+        v = _clean(c.get(k))
+        if SESSION_TOKEN_RE.fullmatch(v):
+            body += f"\n{k}: {v}"
     return f"claim {_clean(c['step'])}\n\n" + body
 
 
@@ -346,6 +380,8 @@ def parse_claim_message(text: str) -> dict:
             out[k] = v.strip()
         elif sep and k == ALLOWED_KEY:
             out["allowed"] = parse_allowed(v)
+        elif sep and k in PARENT_KEYS and SESSION_TOKEN_RE.fullmatch(v.strip()):
+            out[k] = v.strip()
     try:
         out["pid"] = int(out.get("pid", ""))
     except ValueError:
@@ -1105,6 +1141,10 @@ def claim(sid: str, cwd=None, me=None, accept_overlap=False) -> dict:
              "session": b.me.get("session") or "", "host": b.me.get("host") or host(),
              "worktree": b.top, "branch": b.here, "accepted_overlap": accepted or [],
              "claimed_at": time.strftime("%Y-%m-%dT%H:%M:%S"), "at": _utc()}
+        parent = cloud_digest(os.environ.get(PARENT_ENV, ""))
+        if parent:                                    # 3.323: started by an orchestrator
+            c["parent"] = parent
+            c["worker"] = own_cloud_session()
         ours = next((x for x in b.remote if x["step"] == sid and same_owner(x, b.me)), None)
         if ours:                                      # already published: the file follows origin
             local = next((x for x in b.claims if x["step"] == sid and same_owner(x, b.me)), None)
@@ -1198,7 +1238,7 @@ def unpushed_files(top: str) -> list:
     return git("diff", "--name-only", base, "HEAD", cwd=top, check=False).splitlines() if base else []
 
 
-def release(sid=None, cwd=None, me=None, force=False, unpushed=False) -> list:
+def release(sid=None, cwd=None, me=None, force=False, unpushed=False, child="") -> list:
     """Give back this session's claims (or one), on origin first, then the
     local file. Without a step only this session's own (3.139: no longer
     every claim of the same process, nor every one whose process reads
@@ -1206,16 +1246,22 @@ def release(sid=None, cwd=None, me=None, force=False, unpushed=False) -> list:
     force: anyone's -- the user's
     word only. Origin's ref is deleted with a lease on the sha read, so a
     claim someone made since is never deleted; where origin refuses deletes
-    it becomes a released record under the same lease (3.179.B)."""
+    it becomes a released record under the same lease (3.179.B).
+    child (3.323): the cloud session id of a worker this session started;
+    frees that worker's claim on `sid` when the claim names this session as
+    its parent and that worker as its holder. That the worker is archived
+    or failed is the caller's check (the orchestrate skill)."""
     rp = repo(cwd)
     if not rp:
         raise SystemExit("not in a git repository")
     if force and not sid:
         raise SystemExit("release --force names one step")
+    if child and (not sid or force):
+        raise SystemExit("release --child names one worker and one step")
     top, common = rp
     gone = []
     m = BRANCH_RE.match(git("rev-parse", "--abbrev-ref", "HEAD", cwd=top, check=False))
-    pending = unpushed_files(top) if m and not (force or unpushed) else []
+    pending = unpushed_files(top) if m and not (force or unpushed or child) else []
     steps = quick_steps(top) if pending else []
     with _Lock(common):
         procs = processes()           # under the lock: an owner started since is alive (J7)
@@ -1227,7 +1273,20 @@ def release(sid=None, cwd=None, me=None, force=False, unpushed=False) -> list:
         for step in sorted({c["step"] for c in local + remote if not sid or c["step"] == sid}):
             loc = [c for c in local if c["step"] == step]
             rem = next((c for c in remote if c["step"] == step), None)
-            if force:
+            if child:
+                mine = own_cloud_session()
+                why = ("this session has no cloud session id" if not mine
+                       else f"claim/{step} is not on origin" if not rem
+                       else f"claim/{step} names no parent session" if not rem.get("parent")
+                       else "this session is not its parent" if rem["parent"] != mine
+                       else f"its holder is not {child}" if rem.get("worker") != cloud_digest(child)
+                       else "")
+                if why:
+                    raise ClaimRefused(f"release --child refused: {step} -- {why}. Only the user "
+                                       f"frees another session's claim (release --force {step})")
+                ok_r = rem
+                ok_l = [c for c in loc if c.get("sha") == rem["sha"]]
+            elif force:
                 ok_l, ok_r = loc, rem
             else:
                 ok_l = [c for c in loc if same_owner(c, me) or (sid and not held(c, procs, me))]
@@ -1488,7 +1547,7 @@ def allow(sid: str, cwd=None, me=None, session: str = "") -> dict:
                 warning = ("this session is not named by its digest (s-<hex>, as the refusal "
                            "prints it), so the allow is not published on origin")
             elif not any(same_owner(a, me) for a in allowed):
-                pub = {k: rem.get(k) for k in MSG_KEYS}
+                pub = {k: rem.get(k) for k in MSG_KEYS + PARENT_KEYS}   # 3.323: keep the link
                 pub["allowed"] = allowed + [entry]
                 sha = _orphan_commit(top, claim_message(pub), when=rem.get("committed") or 0)
                 ok, rejected, e = _push_replace(top, sid, sha, rem["sha"])
@@ -1784,6 +1843,13 @@ def main(argv):
               f"  on origin: claim/{c['step']} ({c.get('sha', '')[:9]})\n"
               f"  touches: {', '.join(c['touches']) or '--'}"
               + "".join(f"\n  accepted overlap: {x}" for x in c.get("accepted_overlap", [])))
+    elif cmd == "release" and "--child" in args:
+        i = args.index("--child")
+        rest = args[:i] + args[i + 2:]
+        if i + 1 >= len(args) or len(rest) != 1 or rest[0].startswith("--"):
+            raise SystemExit("usage: release --child <worker session id> <step>")
+        gone = release(rest[0], child=args[i + 1])
+        print("released " + (", ".join(gone) if gone else "nothing"))
     elif cmd == "release" and len([a for a in args if a not in ("--force", "--unpushed")]) <= 1:
         rest = [a for a in args if a not in ("--force", "--unpushed")]
         gone = release(rest[0] if rest else None, force="--force" in args,
