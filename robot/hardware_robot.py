@@ -1166,37 +1166,44 @@ class HardwareRobot(RobotInterface):
         twice (3.318): only the first call does anything, so the second neither
         raises nor touches the closed fd. An error closing one part never skips
         the rest."""
+        # The lock is held for the whole teardown: a second caller (a signal
+        # handler racing the shutdown) waits for the first, then returns.
         with self._close_lock:
             if self._closed:
                 return
             self._closed = True
-        try:
-            self.stop()
-        finally:
-            self._running = False
-            self._reader_thread.join(timeout=1.0)
-            if self._http is not None:
-                # The stop above and, after a failure, its repeats: a request
-                # given up on may still land after it. Past this the board's
-                # heartbeat is what stops the wheels.
-                self._http.flush(0.3, settled=True)
-                self._http.close()
             try:
-                os.close(self._fd)
+                self.stop()
             finally:
-                # A late write or read on the old number now fails (caught),
-                # rather than landing on a file that was given it since.
-                self._fd = -1
+                self._running = False
                 try:
-                    if self.lidar is not None and hasattr(self.lidar, "close"):
-                        self.lidar.close()
+                    self._reader_thread.join(timeout=1.0)
                 finally:
                     try:
-                        if self.camera is not None:
-                            self.camera.close()
+                        if self._http is not None:
+                            # The stop above and, after a failure, its repeats: a
+                            # request given up on may still land after it. Past
+                            # this the board's heartbeat is what stops the wheels.
+                            self._http.flush(0.3, settled=True)
+                            self._http.close()
                     finally:
-                        if self.depth is not None:
-                            self.depth.close()
+                        # Poison the number BEFORE closing it: a late write or
+                        # read now fails (caught), never landing on a file that
+                        # was handed the number since.
+                        fd, self._fd = self._fd, -1
+                        try:
+                            os.close(fd)
+                        finally:
+                            try:
+                                if self.lidar is not None and hasattr(self.lidar, "close"):
+                                    self.lidar.close()
+                            finally:
+                                try:
+                                    if self.camera is not None:
+                                        self.camera.close()
+                                finally:
+                                    if self.depth is not None:
+                                        self.depth.close()
 
     def __getattr__(self, name):
         # The sim's body extras (`world`, for the world model's truth) when

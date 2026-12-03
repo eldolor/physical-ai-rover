@@ -451,6 +451,7 @@ class Ld19Lidar(Ld19Scanner):
         # port left at the wrong baud with echo on never drains: the robot
         # server would hang at boot. `open_serial` never waits on the line.
         self._fd = open_serial(port, baud, read_only=True)
+        self._close_lock = threading.Lock()
         self._running = True
         self._thread = threading.Thread(target=self._reader, name="ld19-reader", daemon=True)
         self._thread.start()
@@ -480,12 +481,13 @@ class Ld19Lidar(Ld19Scanner):
     def close(self):
         """Safe to call twice (3.318): a second os.close would close whatever
         file was handed the number since the first."""
-        if not self._running:
-            return
-        self._running = False
-        self._thread.join(timeout=1.0)
-        fd, self._fd = self._fd, -1
-        try:
-            os.close(fd)
-        except OSError:
-            pass
+        with self._close_lock:
+            if not self._running:
+                return
+            self._running = False
+            self._thread.join(timeout=1.0)
+            fd, self._fd = self._fd, -1
+            try:
+                os.close(fd)
+            except OSError:
+                pass

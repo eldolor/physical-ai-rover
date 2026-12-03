@@ -85,3 +85,23 @@ def test_the_lidar_closes_twice_without_closing_a_reused_fd():
             os.close(r), os.close(w)
     finally:
         os.close(master), os.close(slave)
+
+
+def test_an_http_teardown_error_still_closes_the_line_and_sensors(car):
+    class Boom:
+        def flush(self, *a, **k):
+            raise RuntimeError("flush")
+
+        def close(self):
+            pass
+
+    closed = []
+
+    class Part:
+        def close(self):
+            closed.append(1)
+
+    car._http, car.lidar = Boom(), Part()
+    with pytest.raises(RuntimeError):
+        car.close()
+    assert car._fd == -1 and closed == [1]
