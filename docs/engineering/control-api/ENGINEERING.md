@@ -256,12 +256,15 @@ stalled, nothing seen ahead) is neither a clamp nor progress: the run is left
 as it stands. On a wedge the server starts a thread (`mark_wedge`, so
 the 20 Hz post never waits) that, only while `goal_in_progress()` and on a
 world with `set_keepout`, reads the pose and adds a disc of the body's
-`spot_r_m(footprint)` (3.316: `SPOT_AHEAD_M` less the half-length less `SPOT_GAP_M` 0.02 m,
-down to the cm: 0.15 m on the Rover; a body too long for any spot marks none, said once at start)
-centred `SPOT_AHEAD_M` (0.30 m) ahead -- clear of the chassis' own nose and corners -- to `SpotBook` (`SPOT_TTL_S`
+`spot_r_m(footprint, ahead)` (3.316: the ahead less the half-length less `SPOT_GAP_M` 0.02 m,
+down to the cm: 0.15 m for every body at its own ahead) centred the body's `spot_ahead_m(footprint)`
+ahead (3.325: the half-length + `SPOT_GAP_M` + `SPOT_REACH_M` 0.15 m, up to the cm: 0.30 m on the
+Rover, 0.33 m on `tests/fixtures/bodies/large`; with it no body is too long for a spot, where
+3.316's fixed 0.30 m left one longer than ~0.54 m with none) -- clear of the chassis' own nose and
+corners (`tests/test_body_outline_3325.py`, every fixture body) -- to `SpotBook` (`SPOT_TTL_S`
 300 s, at most `MAX_SPOTS` 8), then sends the whole live set through
 `RosWorld.set_keepout` to the bridge's `POST /nav/keepout`. Since 3.83 a
-spot within `SPOT_DEDUPE_M` (0.30 m) of a live one sends nothing (3.68 had
+spot within two radii (`SpotBook.dedupe_m`, 0.30 m on the Rover; 3.83's `SPOT_DEDUPE_M` until 3.325) of a live one sends nothing (3.68 had
 re-marked one spot up to 30 times), a spot the bridge did not take
 (an error, or `accepted: false`) is undone (`drop_last` restores the book
 as it was, including a spot the add trimmed), so the next wedge there can
