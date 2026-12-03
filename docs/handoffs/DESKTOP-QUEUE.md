@@ -352,3 +352,9 @@ Rule 11's checks, then `git push origin --delete`, and report the list to sessio
 ### D-19: delete 3.314 branches already in `dev` (body-agnostic cloud orchestrator, 2026-12-03 ~05:05 UTC)
 
 Rule 11's checks, then delete and report to session_01JbXvZrtYTYm12arJmkiNUb: 3.314 (landed `1b527640`): `plan/3.314-full-suite-failures`, `claim/3.314` (released).
+
+### D-20: delete 3.317 and 3.267 branches already in `dev` (body-agnostic cloud orchestrator, 2026-12-03 ~06:30 UTC)
+
+Rule 11's checks, then delete and report to session_01JbXvZrtYTYm12arJmkiNUb:
+* 3.317 (landed `697aa336`): `plan/3.317-y16-server-policies`, `claim/3.317` (released).
+* 3.267 items 2-3, 6 (landed `14f94e6c`): `plan/3.267-open-work-2-3`, `-r2`, `-r3`, `claim/3.267` (released).
