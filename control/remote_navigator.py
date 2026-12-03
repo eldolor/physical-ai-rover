@@ -164,7 +164,7 @@ class RemoteNavigator:
     def cancel_goal(self) -> dict:
         r = self._call("DELETE")
         if r.status_code == 501:
-            return {"canceled": False, "reason": "unsupported"}
+            return {"cancelled": False, "reason": "unsupported"}
         r.raise_for_status()
         return r.json()
 
