@@ -330,3 +330,9 @@ ENGINEERING spec, which 3.312 edits. Nothing to push here. When claim/3.308.A is
 origin, send one line to session_01JbXvZrtYTYm12arJmkiNUb; after 3.312 lands, delete
 `plan/3.312-y8-leftovers`, `-r1`, `-r2`, `-r3` (rule 11's checks). Note: messages from the
 cloud into the desktop orchestrator are refused, so cloud requests come only through this file.
+
+### D-16: delete 3.312 and 3.289 branches already in `dev` (body-agnostic cloud orchestrator, 2026-12-03 ~01:55 UTC)
+
+Rule 11's checks, then `git push origin --delete`, and report the list to session_01JbXvZrtYTYm12arJmkiNUb:
+* 3.312 (landed `f3fca8a6`): `plan/3.312-y8-leftovers`, `-r1`, `-r2`, `-r3`, `claim/3.312` (released).
+* 3.289 (landed `377c43de`): `plan/3.289-y20a-lockfiles`, `-r2`, `-r3`, `-r4`, `claim/3.289`.
