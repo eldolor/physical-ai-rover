@@ -329,4 +329,5 @@ numbered 3.18 here. New sections: `python tools/plan_section.py new`
 | [3.324](3.324-y4-shutdown-goal-wait.md) | 3.268 follow-up 1: the nav2 goal end waited for at shutdown |
 | [3.326](3.326-suite-memory-cap.md) | At most two fast tiers at once, a free-memory gate, and test runs die before the app |
 | [3.327](3.327-fakenav-end-thread.md) | FakeNav's end-thread poll and its cancel reply (3.307.N follow-ups) |
+| [3.328](3.328-sigint-and-cancel-spelling.md) | Tests that need SIGINT under a background run; remote_navigator's cancel spelling |
 <!-- /sections -->
