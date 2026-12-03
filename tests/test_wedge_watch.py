@@ -32,9 +32,13 @@ from robot import wedge_watch as ww
 from robot.safety import SafetyController
 from tests.test_ros_goals import GoalBridge, world_with
 from tests.test_ros_world import FakeTruth
+from tests.rover_geometry import BODY as ROVER
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "service/slam/src/picar_bridge"))
 from picar_bridge import keepout  # noqa: E402
+
+# 3.316: the spot's radius is the body's; the Rover's is 0.15 m.
+ROVER_SPOT_R_M = ww.spot_r_m(ROVER.footprint)
 
 CLAMP = "forward clamped: 12cm <= 23cm (scan)"
 
@@ -120,7 +124,7 @@ def test_the_spot_is_ahead_on_the_compass(heading, expected):
 
 
 def test_spots_expire_and_are_capped():
-    book = ww.SpotBook(ttl_s=10.0, max_spots=2)
+    book = ww.SpotBook(ROVER_SPOT_R_M, ttl_s=10.0, max_spots=2)
     book.add(0.0, 1.0, 1.0)
     book.add(1.0, 2.0, 2.0)
     live = book.add(2.0, 3.0, 3.0)
@@ -134,7 +138,7 @@ def test_a_spot_near_a_live_one_is_not_marked_again():
     """3.83: 3.68 re-marked one spot up to 30 times (the robot sat still
     and the watch re-fired every 3 s), which evicted useful marks and made
     the count mean nothing. Within SPOT_DEDUPE_M of a live spot: nothing."""
-    book = ww.SpotBook(ttl_s=10.0)
+    book = ww.SpotBook(ROVER_SPOT_R_M, ttl_s=10.0)
     assert book.add(0.0, 1.0, 1.0) is not None
     assert book.add(3.0, 1.0 + ww.SPOT_DEDUPE_M * 0.9, 1.0) is None
     assert len(book.live(3.0)) == 1
@@ -147,7 +151,7 @@ def test_a_new_slam_session_forgets_the_old_marks():
     """3.83 review: a restarted bridge (a new SLAM session) starts with no
     spots; a book still holding them would dedupe the next wedge there
     against a mark nav2 no longer has, for up to SPOT_TTL_S."""
-    book = ww.SpotBook(ttl_s=300.0)
+    book = ww.SpotBook(ROVER_SPOT_R_M, ttl_s=300.0)
     assert book.add(0.0, 1.0, 1.0, session="slam-a") is not None
     live = book.add(5.0, 1.0, 1.0, session="slam-b")
     assert live is not None and len(live) == 1
@@ -157,7 +161,7 @@ def test_undoing_a_stale_session_mark_restores_the_newer_book():
     """3.83 review round 4: a mark placed on an old session's pose, sent
     after the book moved to the new session, is refused; undoing it must
     give back the new session's spots, or the next post drops them."""
-    book = ww.SpotBook(ttl_s=300.0)
+    book = ww.SpotBook(ROVER_SPOT_R_M, ttl_s=300.0)
     book.add(0.0, 1.0, 1.0, session="slam-b")
     assert book.add(1.0, 5.0, 5.0, session="slam-a") is not None   # stale: empties the book
     book.drop_last()                                                # the bridge refused it
@@ -168,7 +172,7 @@ def test_undoing_a_stale_session_mark_restores_the_newer_book():
 def test_an_accepted_mark_cannot_be_undone_later():
     """3.83 bug pass round 2: once the bridge took a set, a stray
     drop_last must not roll the book back over it."""
-    book = ww.SpotBook(ttl_s=300.0)
+    book = ww.SpotBook(ROVER_SPOT_R_M, ttl_s=300.0)
     book.add(0.0, 1.0, 1.0)
     book.accepted()
     book.drop_last()
@@ -176,7 +180,7 @@ def test_an_accepted_mark_cannot_be_undone_later():
 
 
 def test_an_expired_spot_does_not_block_a_new_mark():
-    book = ww.SpotBook(ttl_s=10.0)
+    book = ww.SpotBook(ROVER_SPOT_R_M, ttl_s=10.0)
     book.add(0.0, 1.0, 1.0)
     assert book.add(10.5, 1.0, 1.0) is not None
 
@@ -184,10 +188,10 @@ def test_an_expired_spot_does_not_block_a_new_mark():
 def test_the_spot_clears_the_chassis_it_is_marked_for():
     """The disc must not reach under the robot's own footprint, or the
     robot stands on lethal cells the moment it is marked."""
-    half_len, half_w = 0.1265, 0.1155
+    half_len, half_w = ROVER.footprint.length_m / 2, ROVER.footprint.width_m / 2
     nearest = math.hypot(ww.SPOT_AHEAD_M - half_len, 0.0)      # the nose's centre
     corner = math.hypot(ww.SPOT_AHEAD_M - half_len, half_w)
-    assert min(nearest, corner) > ww.SPOT_R_M
+    assert min(nearest, corner) > ROVER_SPOT_R_M
 
 
 # ---------- the wall ----------
@@ -316,7 +320,7 @@ def test_a_wedge_during_a_goal_marks_a_spot_ahead(wedged_server):
     # the spot is SPOT_AHEAD_M straight ahead.
     s = bridge.keepout[0]
     assert (s["x_m"], s["y_m"]) == pytest.approx((ww.SPOT_AHEAD_M, 0.0), abs=1e-3)
-    assert s["r_m"] == ww.SPOT_R_M
+    assert s["r_m"] == ROVER_SPOT_R_M
 
 
 def test_a_mark_names_the_session_it_was_converted_for():
@@ -349,7 +353,7 @@ def test_a_mark_for_another_session_is_not_sent():
 def test_a_refused_mark_does_not_lose_the_spot_it_trimmed():
     """3.83 review: at MAX_SPOTS, add() trims the oldest before the post;
     undoing a refused post must bring that one back, not only drop the new."""
-    book = ww.SpotBook(ttl_s=300.0, max_spots=2)
+    book = ww.SpotBook(ROVER_SPOT_R_M, ttl_s=300.0, max_spots=2)
     book.add(0.0, 1.0, 1.0)
     book.add(1.0, 2.0, 2.0)
     book.add(2.0, 3.0, 3.0)                  # trims (1, 1)

@@ -41,6 +41,7 @@ from brain import frontier as fr                              # noqa: E402
 from brain.goal_policy import features, goal_context          # noqa: E402
 from features import room_features                            # noqa: E402
 from tests import frontier_compare as fc                      # noqa: E402
+import tests.rover_geometry as _rg  # noqa: E402
 
 F_ROWS = os.path.join(ROOT_REPO, "evaluations", "goal-learn-3101", "run", "test")
 SEED = 3103
@@ -180,7 +181,7 @@ def lean_choice(m, x, y, heading, trail, P, score=score_np) -> int:
     """One whole choice on F-lean's 18 facts (3.96's 17 plus lidar_gain),
     scored by `score(P, "F", X)`; returns the pool's size (0: no choice)."""
     pose = {"x_m": x, "y_m": y, "heading_deg": heading}
-    r = fr.reach(m, x, y, clearance_m=fc.LEAVE)
+    r = fr.reach(m, x, y, clearance_m=fc.LEAVE, pass_m=_rg.PASS_CLEARANCE_M)
     fs = fr.find_frontiers(m, x, y, clearance_m=fc.LEAVE, reach_map=r)
     gs = fr.find_view_gaps(m, x, y, set(), clearance_m=fc.LEAVE, reach_map=r)
     ctx = goal_context(m)                # 3.109: once per choice, as explore does

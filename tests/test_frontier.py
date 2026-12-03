@@ -12,6 +12,7 @@ import pytest
 
 from brain.frontier import (RetryBook, find_frontiers, frontier_cells, known_near)
 from world.interface import CELL_FREE as F, CELL_OCCUPIED as O, CELL_UNKNOWN as U
+import tests.rover_geometry as _rg
 
 
 def grid(rows, res=0.05):
@@ -44,7 +45,7 @@ def test_a_frontier_is_seen_floor_next_to_unknown():
 
 def test_the_doorway_is_offered_with_a_goal_on_known_floor():
     m = grid(ROOM)
-    found = find_frontiers(m, centre(3), centre(10))
+    found = find_frontiers(m, centre(3), centre(10), clearance_m=_rg.GOAL_CLEARANCE_M, pass_m=_rg.PASS_CLEARANCE_M)
     assert len(found) == 1
     gx, gy = found[0].goal
     col, row = int(gx / 0.05), int(gy / 0.05)
@@ -57,7 +58,7 @@ def test_a_crack_narrower_than_the_robot_is_not_a_frontier():
     rows = list(ROOM)
     for y in range(5, 17):
         rows[y] = rows[y][:-1] + ("?" if y in (10, 11) else "#")
-    assert find_frontiers(grid(rows), centre(3), centre(10)) == []
+    assert find_frontiers(grid(rows), centre(3), centre(10), clearance_m=_rg.GOAL_CLEARANCE_M, pass_m=_rg.PASS_CLEARANCE_M) == []
 
 
 def test_a_frontier_the_chassis_cannot_reach_is_not_offered():
@@ -67,7 +68,7 @@ def test_a_frontier_the_chassis_cannot_reach_is_not_offered():
     for y in range(1, 21):
         rows[y][15] = "." if y in (9, 10, 11) else "#"
     m = grid(["".join(r) for r in rows])
-    assert find_frontiers(m, centre(3), centre(10)) == []
+    assert find_frontiers(m, centre(3), centre(10), clearance_m=_rg.GOAL_CLEARANCE_M, pass_m=_rg.PASS_CLEARANCE_M) == []
 
 
 def test_nearer_and_larger_frontiers_rank_first():
@@ -75,13 +76,13 @@ def test_nearer_and_larger_frontiers_rank_first():
     for y in range(1, 8):      # a second opening (0.35 m) in the west wall
         rows[y][0] = "?"
     m = grid(["".join(r) for r in rows])
-    near_west = find_frontiers(m, centre(4), centre(4))
+    near_west = find_frontiers(m, centre(4), centre(4), clearance_m=_rg.GOAL_CLEARANCE_M, pass_m=_rg.PASS_CLEARANCE_M)
     assert len(near_west) == 2
     assert near_west[0].score <= near_west[1].score
 
 
 def test_an_unusable_map_has_no_frontiers():
-    assert find_frontiers({"usable": False}, 0.0, 0.0) == []
+    assert find_frontiers({"usable": False}, 0.0, 0.0, clearance_m=_rg.GOAL_CLEARANCE_M, pass_m=_rg.PASS_CLEARANCE_M) == []
 
 
 def test_known_near_counts_seen_cells():
@@ -143,5 +144,5 @@ def test_a_door_narrower_than_a_stopping_place_can_still_be_passed():
     m = grid(["".join(r) for r in rows])
     # Start in open floor (8 cells from every wall), so the leave-a-tight-
     # spot rule does not lower the clearance on its own.
-    found = find_frontiers(m, centre(8), centre(10))
+    found = find_frontiers(m, centre(8), centre(10), clearance_m=_rg.GOAL_CLEARANCE_M, pass_m=_rg.PASS_CLEARANCE_M)
     assert found and found[0].goal[0] > centre(15)

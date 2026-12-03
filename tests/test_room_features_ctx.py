@@ -17,6 +17,7 @@ from brain import frontier as fr
 from tests import frontier_compare as fc
 from tests import room_features_reference as ref
 from world.interface import CELL_FREE
+import tests.rover_geometry as _rg
 
 PRIOR = {"kitchen": 0.3, "bedroom": 0.1, "office": 0.0}
 TYPES = (None, "kitchen", "bedroom", "office")
@@ -48,7 +49,7 @@ def test_the_benchmark_maps_give_the_old_room_features(path):
     assert G.coarse(m) == want
     assert G.coarse(m, cells=G.goal_context(m)["cells"]) == want
     for x, y in fc.poses(m, 20, rng):
-        r = fr.reach(m, x, y, clearance_m=fc.LEAVE)
+        r = fr.reach(m, x, y, clearance_m=fc.LEAVE, pass_m=_rg.PASS_CLEARANCE_M)
         goals = [f.goal for f in fr.find_frontiers(m, x, y, clearance_m=fc.LEAVE, reach_map=r)]
         goals += [g.goal for g in fr.find_view_gaps(m, x, y, set(), clearance_m=fc.LEAVE,
                                                     reach_map=r)]
@@ -99,7 +100,7 @@ def test_the_policy_hands_its_context_through(monkeypatch):
     path) and changes no answer."""
     m = fc.load(fc.MAPS[1])
     x, y = fc.poses(m, 1, random.Random(1))[0]
-    goals = [f.goal for f in fr.find_frontiers(m, x, y, clearance_m=fc.LEAVE)]
+    goals = [f.goal for f in fr.find_frontiers(m, x, y, clearance_m=fc.LEAVE, pass_m=_rg.PASS_CLEARANCE_M)]
     pose = {"x_m": x, "y_m": y, "heading_deg": 0.0}
     feats = [[0.0] * len(G.FEATURES) for _ in goals]
     pol = G.goal_policy_for("rooms")
