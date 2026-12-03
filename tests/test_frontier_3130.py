@@ -13,11 +13,14 @@ import pytest
 from brain import frontier as new
 from tests import frontier_compare as fc
 from tests import frontier_dev as dev
+from tests import rover_geometry as rg
 from world.interface import CELL_FREE, CELL_OCCUPIED, CELL_UNKNOWN
 
 
 def answers(fr, m, x, y, clearance, seen):
-    r = fr.reach(m, x, y, clearance)
+    # 3.316: the code takes the body's pass clearance; dev's copy keeps the
+    # Rover's as its default.
+    r = fr.reach(m, x, y, clearance, **({"pass_m": rg.PASS_CLEARANCE_M} if fr is new else {}))
     return ([(int(i), float(d)) for i, d in zip(r.order, r.dist)], r.start, r.need,
             [vars(f) for f in fr.find_frontiers(m, x, y, clearance_m=clearance, reach_map=r)],
             [vars(g) for g in fr.find_view_gaps(m, x, y, seen, clearance_m=clearance,
@@ -155,6 +158,8 @@ def test_a_map_with_no_frontier_or_no_free_floor_answers_as_before():
 def test_a_seen_set_that_is_not_cell_pairs_is_refused_as_before():
     m = fc.load(fc.MAPS[0])
     x, y = fc.poses(m, 1, random.Random(4))[0]
-    for fr in (new, dev):
-        with pytest.raises(ValueError):
-            fr.find_view_gaps(m, x, y, {(1, 2, 3)}, clearance_m=fc.LEAVE)
+    with pytest.raises(ValueError, match="seen"):       # the seen set's, not a missing pass_m
+        new.find_view_gaps(m, x, y, {(1, 2, 3)}, clearance_m=fc.LEAVE,
+                           pass_m=rg.PASS_CLEARANCE_M)
+    with pytest.raises(ValueError):
+        dev.find_view_gaps(m, x, y, {(1, 2, 3)}, clearance_m=fc.LEAVE)

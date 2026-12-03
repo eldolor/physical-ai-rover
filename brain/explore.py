@@ -1533,7 +1533,7 @@ class ExploreAgent(MissionAgent):
             grid = np.fromiter(floor["cells"], dtype=np.int8, count=w * h).reshape(h, w)
             self._floor_grid = (key, floor["cells"], grid)     # review: once per map
         both = Reach(rch.w, rch.h, rch.start, rch.need, rch.order, rch.dist,
-                     grid=self._floor_grid[2])
+                     grid=self._floor_grid[2], pass_need=rch.pass_need)
         out = find_frontiers(floor, pose["x_m"], pose["y_m"], clearance_m=leave,
                              reach_map=both, pass_m=self.pass_m)
         masked = (rch.grid if rch.grid is not None

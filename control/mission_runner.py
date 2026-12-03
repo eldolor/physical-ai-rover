@@ -3830,12 +3830,15 @@ class MissionRunner:
 
     def _pass_m(self) -> float:
         """3.316: the room the trip home's path passes through -- the body's
-        (`frontier.pass_clearance_m` of the footprint `describe()` gives,
-        `GET /body` through `RemoteRobot`, which keeps it once read). A
-        failure raises: `HomeBudget.path_m` then plans no path this time
-        (the straight line, as for a lost map) and asks again at its next
-        replan."""
-        return pass_clearance_m(self.robot.describe().footprint)
+        (`frontier.pass_clearance_m` of its footprint), read where explore
+        reads it: the agent's controller's body (`GET /body` through
+        `RemoteRobot` in the brain; a duck-typed double is the simulated
+        Rover), else the robot's `describe()`. A failure raises:
+        `HomeBudget.path_m` then plans no path this time (the straight line,
+        as for a lost map) and asks again at its next replan."""
+        safety = getattr(self.agent, "safety", None)
+        body = safety.body if safety is not None else self.robot.describe()
+        return pass_clearance_m(body.footprint)
 
     def _lidar_x_m(self) -> float:
         """Y8 (3.278): the lidar's offset ahead of the centre on the robot's

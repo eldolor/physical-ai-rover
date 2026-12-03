@@ -17,6 +17,11 @@ from sim.mock_world import MockWorld
 from tests.test_dock_return import RecNav
 
 
+def ROVER_PASS():          # 3.316: the trip home's pass clearance, the Rover's
+    from tests.rover_geometry import PASS_CLEARANCE_M
+    return PASS_CLEARANCE_M
+
+
 def mission(v0=10.9, drain=0.004, charge=0.05, house="home_first_floor", target="unicorn",
             job=None, recharge=True, **kw):
     grid = build_world(house)
@@ -331,7 +336,8 @@ def test_no_charge_rate_no_pad():
 
 
 def test_the_drain_known_before_a_charge_stands_after_it():
-    b = HomeBudget({"x_m": 0.0, "y_m": 0.0, "theta": 0.0, "source": "start"})
+    b = HomeBudget({"x_m": 0.0, "y_m": 0.0, "theta": 0.0, "source": "start"},
+                   pass_m=ROVER_PASS)
     b.observe_battery(12.0, 0.0)
     b.observe_battery(11.4, 60.0)
     assert b.drain_v_s() == pytest.approx(0.01)

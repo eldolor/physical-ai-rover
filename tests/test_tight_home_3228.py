@@ -20,6 +20,11 @@ import pytest
 import brain.dock as docking
 from robot.safety import SafetyController, SafetyViolation
 
+
+def ROVER_PASS():          # 3.316: the trip home's pass clearance, the Rover's
+    from tests.rover_geometry import PASS_CLEARANCE_M
+    return PASS_CLEARANCE_M
+
 ROVER_BOX = (-7.1, 3.2, -10.7, 8.5)
 
 
@@ -272,7 +277,7 @@ def test_off_means_no_wedge_check(monkeypatch):
 
 
 def test_the_reserve_counts_the_escape_only_when_wedged_and_close():
-    budget = docking.HomeBudget({"x_m": 0.0, "y_m": 0.0, "heading_deg": 0.0})
+    budget = docking.HomeBudget({"x_m": 0.0, "y_m": 0.0, "heading_deg": 0.0}, pass_m=ROVER_PASS)
     pose = {"usable": True, "x_m": 1.0, "y_m": 0.0}
     asked = []
 

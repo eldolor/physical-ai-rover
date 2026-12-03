@@ -70,7 +70,9 @@ def parts(m, x, y, heading, trail, P) -> dict:
     ms = {}
     t = time.perf_counter()
     pose = {"x_m": x, "y_m": y, "heading_deg": heading}
-    r = fr.reach(m, x, y, clearance_m=fc.LEAVE)
+    # 3.316: the code takes the body's pass clearance; dev's copy keeps the Rover's default.
+    r = fr.reach(m, x, y, clearance_m=fc.LEAVE,
+                 **({"pass_m": fc.rg.PASS_CLEARANCE_M} if hasattr(fr, "pass_clearance_m") else {}))
     fs = fr.find_frontiers(m, x, y, clearance_m=fc.LEAVE, reach_map=r)
     gs = fr.find_view_gaps(m, x, y, set(), clearance_m=fc.LEAVE, reach_map=r)
     ms["map_work"], t = (time.perf_counter() - t) * 1000, time.perf_counter()

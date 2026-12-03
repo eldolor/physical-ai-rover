@@ -25,6 +25,11 @@ from sim.mock_robot import MockRobot
 from sim.mock_world import MockWorld
 from tests.test_explore import FakeNav
 
+
+def ROVER_PASS():          # 3.316: the trip home's pass clearance, the Rover's
+    from tests.rover_geometry import PASS_CLEARANCE_M
+    return PASS_CLEARANCE_M
+
 CELL = 0.30
 
 
@@ -253,7 +258,7 @@ def test_the_battery_reserve_ends_the_search_early():
 
 def test_home_budget_units():
     dock = {"x_m": 1.0, "y_m": 1.0, "theta": 90.0, "source": "start"}
-    b = HomeBudget(dock)
+    b = HomeBudget(dock, pass_m=ROVER_PASS)
     assert b.v_obs() == 0.10                        # before 30 s of driving
     for k in range(9):                              # 6 m in 40 s, read every 5 s
         b.observe_pose({"usable": True, "x_m": 1.0 + 0.75 * k, "y_m": 1.0}, 5.0 * k)

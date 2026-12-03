@@ -242,11 +242,14 @@ class Reach:
     tree from it: `order` (flat cell indices, in BFS order) and `dist` (path
     length in cells). `steps` is the same as the dict `reachable` returns,
     built on first use. Compute it once per decision and pass it to
-    `find_frontiers` and `find_view_gaps` (3.77)."""
+    `find_frontiers` and `find_view_gaps` (3.77). `pass_need` (3.316): the
+    clearance in cells it was walked with, so a reach built for one body's
+    pass clearance is never used for another's (None: not recorded)."""
 
     def __init__(self, w: int, h: int, start: Optional[tuple], need: int,
-                 order=None, dist=None, grid=None):
+                 order=None, dist=None, grid=None, pass_need: Optional[int] = None):
         self.w, self.h, self.start, self.need = w, h, start, need
+        self.pass_need = pass_need
         self.grid = grid                # the map's cells as an (h, w) array
         self.order = order if order is not None else np.zeros(0, dtype=np.int64)
         self.dist = dist if dist is not None else np.zeros(0)
@@ -297,7 +300,7 @@ def reach(m: dict, x_m: float, y_m: float, clearance_m: float, pass_m: float) ->
     need = max(1, min(need, int(math.ceil(pass_m / res))))
     start = _cell_of(m, x_m, y_m)
     if not (0 <= start[0] < w and 0 <= start[1] < h):
-        return Reach(w, h, None, need)
+        return Reach(w, h, None, need, pass_need=need)
     # A robot parked closer to a wall than `clearance_m` (normal: its
     # half-width is 11.5 cm) must still be able to leave, so cells as clear
     # as the one it stands in count too -- never anything nearer an
@@ -336,14 +339,15 @@ def reach(m: dict, x_m: float, y_m: float, clearance_m: float, pass_m: float) ->
     d = np.concatenate(dists)
     flat = (p // pw - 1) * w + (p % pw - 1)
     stop = occupied.clear(goal_need).ravel()[flat]
-    return Reach(w, h, start, goal_need, flat[stop], d[stop], grid=cells)
+    return Reach(w, h, start, goal_need, flat[stop], d[stop], grid=cells, pass_need=need)
 
 
 def _reach_for(m: dict, x_m: float, y_m: float, clearance_m: float,
                given: Optional[Reach], pass_m: Optional[float] = None) -> Reach:
-    """`given` if it was built for this pose and clearance, else a fresh one.
-    A Reach from another pose or clearance would silently change the answer,
-    so it is refused rather than used."""
+    """`given` if it was built for this pose and clearance (and, when both
+    say, this pass clearance: 3.316), else a fresh one. A Reach from another
+    pose or clearance would silently change the answer, so it is refused
+    rather than used. With no `given`, `pass_m` is required."""
     if given is None:
         if pass_m is None:
             raise ValueError("a reach is built with the body's pass clearance (pass_m)")
@@ -354,6 +358,9 @@ def _reach_for(m: dict, x_m: float, y_m: float, clearance_m: float,
         if given.start is not None and (given.start != start or given.need != need
                                         or (given.w, given.h) != (m["width"], m["height"])):
             raise ValueError("reach_map was built for another pose, clearance or map")
+        if pass_m is not None and given.pass_need is not None and given.start is not None \
+                and given.pass_need != max(1, min(need, int(math.ceil(pass_m / m["resolution_m"])))):
+            raise ValueError("reach_map was built for another pass clearance")
     return given
 
 
@@ -521,7 +528,8 @@ def find_frontiers(m: dict, x_m: float, y_m: float,
     two clearances of the frontier and is connected to the robot through
     such cells. The goal is the reachable cell nearest the frontier's
     middle. An unusable map has no frontiers. `reach_map`, if given, is
-    `reach(m, x_m, y_m, clearance_m)` already computed."""
+    `reach(m, x_m, y_m, clearance_m, pass_m)` already computed; without
+    one, `pass_m` (the body's) is required."""
     r = _reach_for(m, x_m, y_m, clearance_m, reach_map, pass_m)
     if r.start is None:
         return []
@@ -943,7 +951,8 @@ def find_view_gaps(m: dict, x_m: float, y_m: float, seen: set,
     """Patches of known floor the camera has not seen, nearest first, each
     with a reachable place to look at it from: the reachable cell nearest
     `look_from_m` short of the patch's middle. `reach_map`, if given, is
-    `reach(m, x_m, y_m, clearance_m)` already computed."""
+    `reach(m, x_m, y_m, clearance_m, pass_m)` already computed; without
+    one, `pass_m` (the body's) is required."""
     r = _reach_for(m, x_m, y_m, clearance_m, reach_map, pass_m)
     if r.start is None:
         return []
