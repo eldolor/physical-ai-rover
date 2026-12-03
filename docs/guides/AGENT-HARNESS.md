@@ -311,7 +311,9 @@ the rooms entered, the coverage estimate, the goals reached and the map.
 no goal, and it probes with LOOK_CENTER every 0.5 s; once the robot
 server's arbitration gives the brain the robot back (the person's
 authority lapsed, §4.1 rule 4) the mission runs on from where they left
-it. Only Stop ends it.
+it. Only Stop ends it. The same holds on the trip home and on the charger
+(3.288.E): the trip starts again from where the person left the robot,
+and a robot left off the dock is driven back to charge.
 
 **`cancelled` is deliberately not `failed`.** Nothing went wrong; a person
 ended it, at Stop or by taking the robot. Filing a normal human

@@ -1499,6 +1499,10 @@ class MissionRunner:
         self._held_s = 0.0
         self._holds = 0
         self._held_probe_at = 0.0
+        # 3.288.E: of `_held_s`, the holds opened on the charger (already
+        # paused as the charge's time: counted once); the last closed hold.
+        self._held_charging_s = 0.0
+        self._last_hold_s = 0.0
         # 3.288.D: a hold opened once the find was confirmed (any so far, for
         # the status and the report); `_rejudge_due` until its release is
         # handled; `_rejudge` (the confirmed verdict, its place under
@@ -2169,8 +2173,10 @@ class MissionRunner:
         asked = ask.paused_s() if ask is not None else 0.0
         # 3.156.D7d: time on the charger is not the search's either.
         charging = max(0.0, self.clock() - self._charge_from) if self._charge_from is not None else 0.0
-        total = asked + self._charged_s + charging + self._person_held_s()
+        total = (asked + self._charged_s + charging + self._person_held_s()
+                 - self._held_charging_s - self._open_hold_s(charging_only=True))
         # 3.288.B: a person's hold while a pick's question is open is both;
+        # 3.288.E: one on the charger is the charge's time, counted there;
         # never more paused than elapsed.
         elapsed = self._elapsed_s()
         return min(total, elapsed) if elapsed is not None else total
@@ -2178,13 +2184,18 @@ class MissionRunner:
     def _person_held_s(self) -> float:
         """3.288.B: time paused under a person's hand, the open hold included
         -- less what an open pick's question counted meanwhile (`ask0`)."""
+        return self._held_s + self._open_hold_s()
+
+    def _open_hold_s(self, charging_only: bool = False) -> float:
+        """The open hold's paused seconds (none open: 0), less an open pick's
+        question's; with `charging_only`, only a hold opened on the charger."""
         held = self._held
-        if held is None:
-            return self._held_s
+        if held is None or (charging_only and not held.get("charging")):
+            return 0.0
         span = max(0.0, self.clock() - held["since"])
         ask = self._ask()
         asked = (ask.paused_s() - held["ask0"]) if ask is not None else 0.0
-        return self._held_s + max(0.0, span - max(0.0, asked))
+        return max(0.0, span - max(0.0, asked))
 
     def _close_hold_locked(self) -> float:
         """3.288.B, under the lock: the open hold ends (the brain has the
@@ -2199,7 +2210,10 @@ class MissionRunner:
         if ask is not None:
             ask.defer(span)
         self._held_s += span
+        if held.get("charging"):
+            self._held_charging_s += span
         self._held = None
+        self._last_hold_s = span
         return span
 
     def pick_goal(self, choice, candidate_id) -> tuple:
@@ -2415,9 +2429,10 @@ class MissionRunner:
                 # `ask0`: a pick's question open meanwhile counts the same
                 # seconds (`_person_held_s` leaves them to it until the close).
                 self._held = {"by": by, "since": self.clock(), "detail": detail,
-                              "ask0": ask.paused_s() if ask is not None else 0.0}
+                              "ask0": ask.paused_s() if ask is not None else 0.0,
+                              "charging": self._charging is not None}
                 self._holds += 1
-                if self.memory.found:
+                if self.memory.found and self._pending_end is None:
                     # 3.288.D: opened at the end's probe (or after): the
                     # identity was confirmed before this hold.
                     self._held_since_confirm = True
@@ -2529,8 +2544,12 @@ class MissionRunner:
                 with self._lock:
                     self._held_probe_at = self.clock() + HOLD_PROBE_S
                 # A person still holding it stays paused (`_hold`); a Stop, the
-                # battery, a lapse or an autonomous holder ends it, as before.
-                self._finish_preempted(e)
+                # battery, a lapse or an autonomous holder ends it, as before
+                # -- on the trip home or the charger, that phase (3.288.E).
+                if self._pending_end is not None:
+                    self._phase_refused(e)
+                else:
+                    self._finish_preempted(e)
                 return False
             # The goal in progress may be the mission's own (3.104's rule, as
             # `_hear_a_person` reads it): resumed, its policy watches it.
@@ -3385,10 +3404,7 @@ class MissionRunner:
                 why = self._return_wanted(outcome)
                 if why == "go":
                     self._pending_end = (outcome, note, kw)
-                    self._return_trip = docking.ReturnTrip(
-                        self._dock, self._navigator, self.agent.safety, self.world.get_pose,
-                        self.clock, wait_s=self.return_wait_s, idle=self.idle,
-                        get_map=self.world.get_map)
+                    self._return_trip = self._new_return_trip()
                     self._return = {"state": "returning", "after": outcome,
                                     "decided_at_s": self._elapsed_s(),
                                     **self._return_trip.summary()}
@@ -3447,6 +3463,74 @@ class MissionRunner:
         return (docking.CANCELLED, f"preempted: {e}"), {
             "note": str(e), "cancelled_by": "dpad", "via": VIA_PREEMPTED,
             "by": holder.group(1) if holder else None}
+
+    def _new_return_trip(self) -> docking.ReturnTrip:
+        return docking.ReturnTrip(
+            self._dock, self._navigator, self.agent.safety, self.world.get_pose,
+            self.clock, wait_s=self.return_wait_s, idle=self.idle,
+            get_map=self.world.get_map)
+
+    @staticmethod
+    def _person_holder(e: BaseException) -> Optional[tuple]:
+        """3.288.E: (detail, by) when the refusal `e` is a person taking the
+        robot -- a plain `Preempted` naming a MANUAL holder, or no holder
+        (read as a person, as `_finish_preempted` reads it) -- else None: a
+        Stop, the battery, a lapsed autonomy and an autonomous holder are no
+        hold, and end the phase as `_refusal` says."""
+        if not isinstance(e, Preempted) or isinstance(
+                e, (StoppedByPerson, AutonomyLapsed, BatteryReserve)):
+            return None
+        detail = str(e)
+        holder = _PREEMPTED_BY.match(detail)
+        if holder and driver_priority(holder.group(1)) != DRIVER_MANUAL:
+            return None
+        return detail, (holder.group(1) if holder else None)
+
+    def _phase_refused(self, e: BaseException) -> None:
+        """3.288.E: a refusal heard by the pause's probe on the trip home or
+        the charger: a person still holding it keeps it paused; anything
+        else ends that phase as a refusal of its own step would."""
+        held = self._person_holder(e)
+        if held is not None:
+            self._hold(*held)
+            return
+        got, person = self._refusal(e)
+        if self._charging is not None:
+            self._charge_over(self._charging, got, person, self.clock())
+        elif self._return_trip is not None:
+            self._return_over(self._return_trip, got, person)
+
+    def _resume_return(self, trip) -> None:
+        """3.288.E: the person let go on the trip home. The trip's own goal,
+        if still live, is ended, and the trip starts again from here."""
+        if self._navigator is not None:
+            self._navigator.cancel_own()
+        trip.resume(self._last_hold_s)
+        with self._lock:
+            if self._running and self._return_trip is trip:
+                self._return = {**(self._return or {}), **trip.summary()}
+
+    def _charge_rehome(self, charge, reason: str) -> None:
+        """3.288.E: a person held the robot on the charger and left it off
+        the dock (`left_dock`): driven back -- a new trip home, and the
+        charge begins again there, counted as the same cycle -- rather than
+        ending the mission there."""
+        with self._lock:
+            if not self._running or self._charging is not charge:
+                return
+            self._charged_s += max(0.0, self.clock() - self._charge_from)
+            self._charge_from = None
+            self._charging = None
+            self._charges -= 1                  # `_start_charge` counts it again at the dock
+            self._charge_wanted = True
+            self._charge = {**self._charge, "state": "returning",
+                            "reason": f"left the dock in a person's hold ({reason}); "
+                                      "driving back to it"}
+            self._return_trip = self._new_return_trip()
+            self._return = {**(self._return or {}), "state": "returning",
+                            **self._return_trip.summary()}
+            self._log_line(f"a person left the robot off the dock ({reason}): "
+                           "driving back to charge")
 
     # -- 3.156.D: recharge and resume (D7) --------------------------------
 
@@ -3507,6 +3591,12 @@ class MissionRunner:
         charge = self._charging
         if charge is None:
             return self._running
+        if self._held is not None:
+            # 3.288.E: a person holds the robot on the charger -- paused, as
+            # the search is (B's probe); the wait goes on once they let go.
+            if not self._held_tick():
+                return self._running
+            charge.held(self._last_hold_s)
         got = person = None
         now = self.clock()
         if self._charge_probed_at is None or now - self._charge_probed_at >= docking.CHARGE_PROBE_S:
@@ -3518,6 +3608,10 @@ class MissionRunner:
             except BatteryReserve:
                 pass        # the ladder at Reserve on the charger: what charging is for
             except (AutonomyLapsed, StoppedByPerson, Preempted) as e:
+                held = self._person_holder(e)
+                if held is not None:
+                    self._hold(*held)           # 3.288.E: paused, not ended
+                    return self._running
                 got, person = self._refusal(e)
             except Exception as e:  # noqa: BLE001 -- see docstring
                 logger.warning("charge probe failed: %s", e)
@@ -3540,6 +3634,15 @@ class MissionRunner:
                                 "charging_s": round(now - charge.t0, 1)}
             self.idle(docking.CHARGE_POLL_S)
             return self._running
+        if got[0] == "left_dock" and charge.holds:
+            # 3.288.E: off the dock after a person's hold on it: back to it.
+            self._charge_rehome(charge, got[1])
+            return self._running
+        return self._charge_over(charge, got, person, now)
+
+    def _charge_over(self, charge, got: tuple, person: Optional[dict], now: float) -> bool:
+        """The wait on the charger is over (`got`: its state and reason):
+        resumed, or the mission ends with the outcome decided before it."""
         state, reason = got
         with self._lock:
             if self._charging is not charge:
@@ -3584,16 +3687,35 @@ class MissionRunner:
         with self._lock:
             self._last_tick_at = time.monotonic()
         trip = self._return_trip
+        if self._held is not None:
+            # 3.288.E: a person holds the robot on the way home -- paused, as
+            # the search is (B's probe); the trip starts again from where the
+            # person leaves it.
+            if not self._held_tick():
+                return self._running
+            self._resume_return(trip)
         person = None
         try:
             got = trip.step()
         except MissionHalted:
             return False
         except (BatteryReserve, AutonomyLapsed, StoppedByPerson, Preempted) as e:
+            held = self._person_holder(e)
+            if held is not None:
+                self._hold(*held)               # 3.288.E: paused, not ended
+                with self._lock:
+                    if self._running:
+                        self._return = {**(self._return or {}), **trip.summary()}
+                return self._running
             got, person = self._refusal(e)
         except Exception as e:  # noqa: BLE001 -- a fault on the way home ends the return
             logger.exception("return step failed")
             got = (docking.FAILED, f"error: {e}")
+        return self._return_over(trip, got, person)
+
+    def _return_over(self, trip, got: Optional[tuple], person: Optional[dict]) -> bool:
+        """After one step of the drive home: under way (`got` None), or the
+        return is over -- a charge begins, or the decided end is final."""
         with self._lock:
             if not self._running:
                 return False

@@ -738,7 +738,8 @@ finished map at mission start; N1's discovered map replaced it.)
   collision protection an AI decision does. Every command names its driver
   (`x-driver: twin-dpad`), and M4's authority order means a tap preempts a
   running mission -- which pauses ("Paused: you are driving") and carries on
-  about a second after the person lets go; only STOP ends it (3.288.B).
+  about a second after the person lets go; only STOP ends it (3.288.B),
+  on the trip home and the charger too (3.288.E).
   **Press and hold to drive** (3.219): FORWARD, REVERSE, LEFT and RIGHT
   drive for as long as they are held (past 0.3 s) and stop on release, like
   Waveshare's own page; a quick tap is still one step. A hold is the

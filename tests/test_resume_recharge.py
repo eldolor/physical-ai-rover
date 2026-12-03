@@ -231,8 +231,7 @@ def test_a_resumed_mission_goes_on_and_ends_home():
 
 # -- D7f, E7: a person still wins ----------------------------------------------
 
-@pytest.mark.parametrize("exc,why", [(StoppedByPerson("person_stop: a person pressed Stop"), "stop"),
-                                     (Preempted("twin-dpad is driving -- brain is lower"), "preempted")])
+@pytest.mark.parametrize("exc,why", [(StoppedByPerson("person_stop: a person pressed Stop"), "stop")])
 def test_a_person_while_charging(exc, why):
     runner, nav, grid, robot, bat = mission(v0=11.0, charge=0.001, charge_stall_s=5000.0)
     to_charging(runner)
@@ -245,6 +244,30 @@ def test_a_person_while_charging(exc, why):
     assert not runner.is_running()
     assert s["outcome"] == OUT_OF_BUDGET and s["charge"]["state"] == "cancelled"
     assert why in s["charge"]["reason"] and (grid.x, grid.y) == (x, y)
+
+
+def test_a_dpad_while_charging_pauses_the_charge():
+    """3.288.E (the user's option 2, rewritten from D7f's end): a person's
+    D-pad take-over on the charger PAUSES the wait -- it used to end the
+    charge `cancelled`/`dpad` -- and the wait goes on once they let go."""
+    runner, nav, grid, robot, bat = mission(v0=11.0, charge=0.001, charge_stall_s=5000.0)
+    to_charging(runner)
+    x, y = grid.x, grid.y
+    look = robot.look_center
+
+    def refused():
+        raise Preempted("twin-dpad is driving -- brain is lower")
+    robot.look_center = refused
+    for _ in range(20):
+        assert runner.tick()
+    s = runner.status()
+    assert s["paused"]["by"] == "twin-dpad" and s["charge"]["state"] == "charging"
+    assert (grid.x, grid.y) == (x, y)
+    robot.look_center = look
+    for _ in range(5):
+        assert runner.tick()
+    s = runner.status()
+    assert s["paused"] is None and s["charge"]["state"] == "charging", s["log_tail"]
 
 
 def test_the_brains_stop_while_charging():

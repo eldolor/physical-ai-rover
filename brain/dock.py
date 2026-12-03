@@ -465,6 +465,14 @@ class Charge:
         self._anchor_v = None
         self._rose_at = t0
         self.over = 0
+        self.holds = 0                  # 3.288.E: a person's holds during this wait
+
+    def held(self, span_s: float) -> None:
+        """3.288.E: a person held the robot for `span_s` during the wait. The
+        stall clock moves on by it (no rise is looked for under a person's
+        hand); the voltage samples stand."""
+        self.holds += 1
+        self._rose_at += max(0.0, span_s)
 
     def observe(self, v: Optional[float], pose: Optional[dict], now: float) -> Optional[tuple]:
         if pose and pose.get("usable") and pose_error(self.dock, pose)[0] > LEFT_DOCK_M:
@@ -535,12 +543,14 @@ class ReturnTrip:
         self._escaping = 0              # escape REVERSEs left to try
         self.escapes = 0                # escapes begun (the start's and after unmoved aborts)
         self._goal_from = None          # where the current goal was sent from
+        self.holds = 0                  # 3.288.E: a person's holds during the trip
+        self._act0 = 0                  # `actions` when the current approach began (a hold restarts it)
 
     def summary(self) -> dict:
         return {"phase": self.state, "actions": self.actions, "reversals": self.reversals,
                 "metres": round(self.metres, 2), "elapsed_s": round(self.clock() - self.t0, 1),
                 "goal_id": self.goal_id, "direct": self.direct, "fine_goals": self.fine_tries,
-                "escapes": self.escapes}
+                "escapes": self.escapes, "holds": self.holds}
 
     def _pose(self) -> dict:
         p = self.get_pose() or {}
@@ -550,6 +560,32 @@ class ReturnTrip:
                 self.metres += math.hypot(xy[0] - self._last_xy[0], xy[1] - self._last_xy[1])
             self._last_xy = xy
         return p
+
+    def resume(self, held_s: float) -> None:
+        """3.288.E: a person held the robot for `held_s` (the runner paused
+        the trip: no goal, no verb) and has let go. The person may have
+        driven it anywhere, so the trip starts again from here: queued moves
+        and the escape dropped, every stall, refusal and approach count
+        cleared, and a goal to the current target -- the staging point, or
+        the dock once the staging point was given up (`direct`). The hold is
+        not the trip's time (`max_s`). The runner has ended the trip's own
+        goal, if one was still live."""
+        self.holds += 1
+        self.t0 += max(0.0, held_s)
+        self.target = (self.dock["x_m"], self.dock["y_m"]) if self.direct else staging_point(self.dock)
+        self.state, self.tries, self.fine, self.fine_tries = "goal", 0, False, 0
+        self._moves, self._escaping, self._holds = [], 0, 0
+        self.refused, self._fine_refused, self._fine_clock = 0, 0, None
+        self._still = self._veto_anchor = self._veto_why = self._stuck_at = None
+        self.stuck_rounds = 0
+        self._last_along = self._asked_m = None
+        self._nudged = []
+        self.goal_id = self.goal_sent_at = self._goal_from = None
+        self.steps, self._act0 = 0, self.actions
+        # The start's wedge check is not run again: the goal goes first (a
+        # wedged robot's unmoved abort still backs out, `_driving`).
+        self._wait_from = self.clock()
+        self.log.append(f"a person held the robot {held_s:.1f} s; a goal from here")
 
     def step(self) -> Optional[tuple]:
         if self.clock() - self.t0 > self.max_s:
@@ -874,7 +910,7 @@ class ReturnTrip:
 
     def _approach_step(self):
         self.steps += 1
-        if self.actions >= MAX_ACTIONS or self.steps >= 3 * MAX_ACTIONS:
+        if self.actions - self._act0 >= MAX_ACTIONS or self.steps >= 3 * MAX_ACTIONS:
             return FAILED, "not_aligned"
         if self.refused >= MAX_REFUSED:
             if not self.direct:

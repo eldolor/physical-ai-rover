@@ -196,17 +196,31 @@ def test_a_stop_during_the_return_cancels_it_and_keeps_the_outcome():
     assert (grid.x, grid.y) == (x, y), "no motion after the Stop"
 
 
-def test_a_dpad_preempts_the_return():
+def test_a_dpad_pauses_the_return_and_it_docks_after():
+    """3.288.E (the user's option 2, rewritten from 3.156's end): a person's
+    D-pad take-over on the trip home PAUSES it -- it used to end the return
+    `cancelled`/`dpad` -- and once the person lets go the trip starts again
+    from where it was left, and docks; the decided outcome is kept."""
     runner, nav, grid, robot = _returning()
     nav.raise_on_set = Preempted("twin-dpad is driving")
     nav.goal = None                     # the goal ended under the D-pad: the next set raises
     runner._return_trip.state = "goal"
+    look = robot.look_center
+
+    def held():
+        raise Preempted("twin-dpad is driving -- brain is lower priority and was refused")
+    robot.look_center = held
+    for _ in range(20):
+        assert runner.tick()
+    s = runner.status()
+    assert s["paused"]["by"] == "twin-dpad" and s["return"]["state"] == "returning", s["log_tail"]
+    nav.raise_on_set, robot.look_center = None, look       # the person let go
     n = 0
-    while runner.tick() and n < 50:
+    while runner.tick() and n < 3000:
         n += 1
     s = runner.status()
-    assert s["outcome"] == EXHAUSTED and s["return"]["state"] == "cancelled"
-    assert "dpad" in s["return"]["reason"] or "preempted" in s["return"]["reason"]
+    assert s["outcome"] == EXHAUSTED and s["return"]["state"] == "docked", s["log_tail"]
+    assert s["return"]["holds"] == 1 and s["holds"]["count"] == 1
 
 
 def test_reserve_mid_return_ends_it_failed():

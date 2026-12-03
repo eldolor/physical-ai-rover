@@ -8,6 +8,7 @@ the trip home and on the charger, in process
     .venv/bin/python -m tests.dock_pause_sweep_3288e baseline <out.jsonl>
     .venv/bin/python -m tests.dock_pause_sweep_3288e paired <out.jsonl>
     .venv/bin/python -m tests.dock_pause_sweep_3288e charge <out.jsonl>
+    .venv/bin/python -m tests.dock_pause_sweep_3288e verdict <dir>   # <dir>/{baseline,paired,charge}.jsonl
 
 The trip home (E1, E2): 3.156.B's harness (`tests/dock_sweep.py`:
 `MissionRunner` -> explore -> SafetyController -> `MockRobot` with
@@ -271,8 +272,47 @@ def cases(arm: str) -> list:
     return out
 
 
+def verdict(base: list, paired: list, charge: list) -> dict:
+    """E1-E3's numbers from the three arms' rows (the same starts, in order)."""
+    pressed = [(b, p) for b, p in zip(base, paired) if p.get("pressed")]
+    resume = [p["resume_s"] for _, p in pressed if p.get("resume_s") is not None]
+    out = {"E1": {"runs": len(paired), "pressed": len(pressed),
+                  "cancelled": sum(p.get("return") == "cancelled" or p["outcome"] == "cancelled"
+                                   for _, p in pressed),
+                  "moves_in_hold": sum(p.get("wheel_after_refusal") or 0 for _, p in pressed),
+                  "held_ticks": sum(p.get("held_ticks") or 0 for _, p in pressed),
+                  "paused_seen": sum(p.get("paused_seen") or 0 for _, p in pressed),
+                  "decided_differs": sum(b.get("decided") != p.get("decided") for b, p in pressed),
+                  "exceptions": sum(p["outcome"] == "exception" for p in paired)},
+           "E2": {"resume_s": [min(resume), max(resume)] if resume else None,
+                  "resumed": len(resume), "under_2s": sum(r < 2.0 for r in resume),
+                  "docked_paired": sum(p.get("return") == "docked" for _, p in pressed),
+                  "docked_baseline": sum(b.get("return") == "docked" for b, _ in pressed),
+                  "new_timeouts": sum("timeout" in str(p.get("return_reason"))
+                                      and "timeout" not in str(b.get("return_reason"))
+                                      for b, p in pressed)}}
+    if charge:
+        out["E3"] = {arm: {"runs": len(rs := [r for r in charge if r["arm"] == arm]),
+                           "cancelled": sum(r.get("charge") == "cancelled" for r in rs),
+                           "resumed": sum(r.get("charge") == "resumed" for r in rs),
+                           "cycles": sorted({r.get("cycles") for r in rs}, key=str),
+                           "drove_back": sum("returning" in (r.get("states") or []) for r in rs),
+                           "moves_in_hold": sum(r.get("wheel_after_refusal") or 0 for r in rs),
+                           "held_ticks": sum(r.get("held_ticks") or 0 for r in rs),
+                           "paused_seen": sum(r.get("paused_seen") or 0 for r in rs),
+                           "moved_m": sorted({r.get("moved_m") for r in rs}, key=str)}
+                     for arm in ("stationary", "moved")}
+    return out
+
+
 def main(argv):
     import multiprocessing as mp
+    if len(argv) == 2 and argv[0] == "verdict":
+        def rows(name):
+            f = Path(argv[1]) / f"{name}.jsonl"
+            return [json.loads(x) for x in f.read_text().splitlines()] if f.exists() else []
+        print(json.dumps(verdict(rows("baseline"), rows("paired"), rows("charge")), indent=1))
+        return
     if len(argv) < 2 or argv[0] not in ("baseline", "paired", "charge"):
         sys.exit(__doc__)
     arm, out = argv[0], Path(argv[1])
