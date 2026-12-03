@@ -45,7 +45,11 @@ SET_ASIDE_MISSIONS = 3
 # doorway says nothing about a frontier 3 m away, and everything about one
 # 20 cm along the same edge.
 RETRY_RADIUS_M = 0.6
-# A frontier shorter than the robot is wide is a crack, not a way in.
+# A frontier shorter than this is a sliver of unknown, not worth a goal: its
+# length is its cells' count times the map's resolution, an edge of what the
+# map has not seen, not a gap the body passes. Not the body's (3.325):
+# whether the body fits through to a frontier is `reach(..., pass_m)`'s
+# question (3.316), asked of every goal.
 MIN_FRONTIER_M = 0.25
 # Room for the chassis around a goal: its half-diagonal (the turning circle;
 # the Rover's 0.171 m) plus GOAL_MARGIN_M, rounded up to the centimetre, so

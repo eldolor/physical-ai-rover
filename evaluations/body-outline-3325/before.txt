@@ -1,0 +1,3 @@
+wedge    1b896794ea198acfd9ec88eb820835d3284527ff49c3aad58f16a8566ebb9fb9  16 adds, ahead 0.3 r 0.15, 5 deduped
+survey   770789c942a51f19d30b460e1eaf4e6ec6984aa9debe368aff5c9ff088cfa594  9 surveys: [('scaled_house', 'exhausted', 1), ('scaled_house', 'exhausted', 1), ('scaled_house', 'exhausted', 1), ('home_first_floor', 'exhausted', 6), ('home_first_floor', 'exhausted', 9), ('home_first_floor', 'exhausted', 7), ('complex_house', 'exhausted', 2), ('complex_house', 'exhausted', 4), ('complex_house', 'exhausted', 3)]
+frontier a54df92e58776bfa495c9636c410fea5186b2d5c5e9889b73f7604ecb78dc514  48 starts, goal 0.22 pass 0.15
