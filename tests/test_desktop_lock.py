@@ -432,9 +432,16 @@ def test_a_slot_holders_child_passes_through_and_a_stale_one_does_not(slots, mon
             assert child == mine
     dead = subprocess.Popen([sys.executable, "-c", "pass"])
     dead.wait()
-    monkeypatch.setenv(dl.SLOT_ENV, str(dead.pid))
-    with dl.suite_slot("after a dead holder") as got:
-        assert got == str(os.getpid())
+    stranger = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(30)"])
+    try:
+        # a dead pid, and a live process that is not an ancestor (a reused pid)
+        for pid in (dead.pid, stranger.pid):
+            monkeypatch.setenv(dl.SLOT_ENV, str(pid))
+            with dl.suite_slot("not a holder of ours") as got:
+                assert got == str(os.getpid())
+    finally:
+        stranger.kill()
+        stranger.wait()
 
 
 def test_the_memory_gate_waits_below_the_floor(slots, monkeypatch, capsys):
@@ -457,11 +464,72 @@ def test_the_memory_gate_waits_below_the_floor(slots, monkeypatch, capsys):
         assert dl.MEM_WAIT_LINE not in capsys.readouterr().out
 
 
+def test_the_memory_gate_gives_up_and_lets_the_slot_go(slots, monkeypatch):
+    """3.326 (review): memory that never frees fails the fast tier after
+    PICAR_SUITE_MEM_WAIT_S, saying why, instead of holding a slot for ever."""
+    monkeypatch.setenv("PICAR_SUITE_SLOTS", "1")
+    monkeypatch.setenv("PICAR_SUITE_MIN_FREE_MB", "4096")
+    monkeypatch.setenv("PICAR_SUITE_MEM_WAIT_S", "0")
+    monkeypatch.setattr(dl, "mem_available_mb", lambda: 100)
+    with pytest.raises(dl.Busy, match="100 MB"):
+        with dl.suite_slot("starved", poll_s=0.01):
+            pytest.fail("ran without the memory")
+    monkeypatch.setenv("PICAR_SUITE_MIN_FREE_MB", "0")
+    with dl.suite_slot("next", poll_s=0.01) as got:     # the one slot was let go
+        assert got == str(os.getpid())
+
+
+def _own_score() -> int:
+    return int(open("/proc/self/oom_score_adj").read())
+
+
 @pytest.mark.skipif(not os.path.exists("/proc/self/oom_score_adj"), reason="Linux only")
-def test_commands_the_tool_runs_die_first(box):
+def test_commands_the_tool_runs_die_first(box, monkeypatch):
     """3.326 criterion 4: a command run by `desktop_lock.py shared` starts
-    with oom_score_adj 1000, so the kernel kills it before the app."""
-    out = subprocess.run([sys.executable, TOOL, "shared", "--why", "oom", "--",
-                          "cat", "/proc/self/oom_score_adj"],
-                         env=env(), capture_output=True, text=True, timeout=30)
-    assert out.returncode == 0 and out.stdout.strip() == str(dl.OOM_SCORE)
+    with oom_score_adj 1000, so the kernel kills it before the app. Under
+    `ready` this process is at 1000 already and a child inherits it, so the
+    real probe proves nothing there; the call is checked directly too."""
+    if _own_score() < dl.OOM_SCORE:
+        out = subprocess.run([sys.executable, TOOL, "shared", "--why", "oom", "--",
+                              "cat", "/proc/self/oom_score_adj"],
+                             env=env(), capture_output=True, text=True, timeout=30)
+        assert out.returncode == 0 and out.stdout.strip() == str(dl.OOM_SCORE)
+    seen = {}
+
+    class P:
+        def __init__(self, cmd, env=None, preexec_fn=None):
+            seen.update(cmd=cmd, preexec_fn=preexec_fn)
+
+        def wait(self):
+            return 0
+    monkeypatch.setattr(dl, "_SCOPE", [False])      # no systemd-run probe through the fake
+    monkeypatch.setattr(dl.subprocess, "Popen", P)
+    monkeypatch.setattr(dl.signal, "signal", lambda *a: None)
+    assert dl.cmd_run("shared", "oom", ["true"], True) == 0
+    assert seen["preexec_fn"] is dl.oom_first and seen["cmd"][-1] == "true"
+
+
+def test_own_scope_is_off_on_request_and_wraps_in_place(monkeypatch):
+    """3.326 (review): PICAR_OWN_SCOPE=0 leaves the command alone; with a
+    scope the command is the last thing systemd-run is given, after `--`."""
+    monkeypatch.setenv("PICAR_OWN_SCOPE", "0")
+    assert dl.own_scope(["pytest", "-q"]) == ["pytest", "-q"]
+    monkeypatch.delenv("PICAR_OWN_SCOPE")
+    monkeypatch.setattr(dl, "_SCOPE", [True])
+    assert dl.own_scope(["pytest", "-q"])[-3:] == ["--", "pytest", "-q"]
+    monkeypatch.setattr(dl, "_SCOPE", [False])
+    assert dl.own_scope(["pytest", "-q"]) == ["pytest", "-q"]
+
+
+def test_a_scoped_command_leaves_its_parents_cgroup(monkeypatch):
+    """3.326 (review): where systemd-run works, the command runs in a cgroup
+    of its own, so systemd-oomd killing it does not kill its parent (the
+    Claude app on 2026-12-02)."""
+    monkeypatch.delenv("PICAR_OWN_SCOPE", raising=False)
+    monkeypatch.setattr(dl, "_SCOPE", [])
+    cmd = dl.own_scope(["cat", "/proc/self/cgroup"])
+    if cmd[0] != "systemd-run":
+        pytest.skip("no systemd user scope here")
+    mine = open("/proc/self/cgroup").read()
+    theirs = subprocess.run(cmd, capture_output=True, text=True, timeout=30).stdout
+    assert theirs.strip() and theirs != mine and ".scope" in theirs

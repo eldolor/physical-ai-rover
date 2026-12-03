@@ -33,9 +33,10 @@ excludes and is excluded.
     python tools/desktop_lock.py exclusive --why "3.126 live run" -- <command...>
 
 3.326: the fast tier also takes one of two suite slots (`suite_slot()`)
-and waits for 4 GB of free memory; every command this tool runs, and every
-pytest `plan_section.py` starts, has `oom_score_adj` 1000, so when memory
-runs out the kernel kills a test run, not the app the sessions run in.
+and waits for 6 GB of free memory; every command this tool runs, and every
+pytest `plan_section.py` starts, runs in a systemd user scope of its own
+(`own_scope()`) with `oom_score_adj` 1000, so when memory runs out the
+kernel or systemd-oomd kills a test run, not the app the sessions run in.
 
 `--no-wait` exits 75 when the lock is busy. The lock is held by this
 wrapper, not inherited by the command (daemons the command starts would
@@ -436,7 +437,9 @@ def step_aside(out=None) -> bool:
 # with the highest OOM score, so the kernel kills them first.
 
 SUITE_SLOTS = 2                 # two fast tiers fill 12 cores (6 workers each)
-SUITE_MIN_FREE_MB = 4096        # a fast tier took 2.3-3.5 GB on 2026-12-02
+# A fast tier took 2.3-3.5 GB on 2026-12-02: room for one more, and margin.
+SUITE_MIN_FREE_MB = 6144
+SUITE_MEM_WAIT_S = 1800         # then fail, saying so, rather than hold a slot for ever
 SLOT_ENV = "PICAR_SUITE_SLOT"
 SLOT_WAIT_LINE = "waiting for a suite slot"
 MEM_WAIT_LINE = "waiting for free memory"
@@ -463,6 +466,33 @@ def mem_available_mb():
     return None
 
 
+_SCOPE = []
+
+
+def own_scope(cmd: list) -> list:
+    """`cmd` run in a systemd user scope of its own, where one can be made,
+    else `cmd`. Started from a Claude session, a test run otherwise sits in
+    the app's cgroup, and systemd-oomd kills a whole cgroup, the app with
+    it (2026-11-02, 2026-12-02). PICAR_OWN_SCOPE=0 turns it off. The scope
+    runs the command in place: same pid, environment and working directory."""
+    if os.environ.get("PICAR_OWN_SCOPE") == "0":
+        return list(cmd)
+    if not _SCOPE:
+        import shutil
+        ok = False
+        if shutil.which("systemd-run"):
+            try:
+                ok = subprocess.run(["systemd-run", "--user", "--scope", "--quiet", "--collect",
+                                     "--", "true"], capture_output=True,
+                                    timeout=15).returncode == 0
+            except (OSError, subprocess.TimeoutExpired):
+                ok = False
+        _SCOPE.append(ok)
+    if not _SCOPE[0]:
+        return list(cmd)
+    return ["systemd-run", "--user", "--scope", "--quiet", "--collect", "--", *cmd]
+
+
 def oom_first() -> None:
     """Make this process (and the children it starts) the kernel's first
     choice when memory runs out. An unprivileged process may raise its own
@@ -475,15 +505,19 @@ def oom_first() -> None:
 
 
 def _slot_inherited() -> bool:
+    """PICAR_SUITE_SLOT names this process or an ancestor (which holds a
+    slot for as long as it lives): a reused pid or a value carried out of
+    its holder's tree does not pass."""
     pid = os.environ.get(SLOT_ENV, "")
-    return pid.isdigit() and _alive(int(pid))
+    return pid.isdigit() and (int(pid) == os.getpid() or int(pid) in _ancestors())
 
 
 @contextmanager
 def suite_slot(why: str = "", out=None, poll_s: float = SLOT_POLL_S):
     """Hold one of PICAR_SUITE_SLOTS (default SUITE_SLOTS) suite slots, then
     wait for PICAR_SUITE_MIN_FREE_MB (default SUITE_MIN_FREE_MB; 0 = no
-    gate) of MemAvailable. Yields PICAR_SUITE_SLOT's value for children (a
+    gate) of MemAvailable, for at most PICAR_SUITE_MEM_WAIT_S (default
+    SUITE_MEM_WAIT_S; then Busy, the slot let go). Yields PICAR_SUITE_SLOT's value for children (a
     child of a holder passes through), or None when nothing was taken
     (PICAR_HEAVY_LOCK=0, or a parent holds a slot)."""
     out = out or sys.stderr
@@ -515,15 +549,21 @@ def suite_slot(why: str = "", out=None, poll_s: float = SLOT_POLL_S):
                     print(f"{SLOT_WAIT_LINE} ({n} fast tiers at most, 3.326)", file=out, flush=True)
                     told = True
                 time.sleep(poll_s)
-        floor, told = _env_int("PICAR_SUITE_MIN_FREE_MB", SUITE_MIN_FREE_MB), False
+        floor = _env_int("PICAR_SUITE_MIN_FREE_MB", SUITE_MIN_FREE_MB)
+        end = time.monotonic() + _env_int("PICAR_SUITE_MEM_WAIT_S", SUITE_MEM_WAIT_S)
+        next_line = 0.0
         while floor > 0:
             free = mem_available_mb()
             if free is None or free >= floor:
                 break
-            if not told:
+            if time.monotonic() >= end:
+                raise Busy(f"only {free} MB of memory available after waiting; a fast tier "
+                           f"starts at {floor} MB (3.326): find what holds memory "
+                           f"(sar -r, ps aux --sort=-rss), or set PICAR_SUITE_MIN_FREE_MB")
+            if time.monotonic() >= next_line:   # again every 5 minutes
                 print(f"{MEM_WAIT_LINE}: {free} MB available, a fast tier starts at "
                       f"{floor} MB (3.326)", file=out, flush=True)
-                told = True
+                next_line = time.monotonic() + 300
             time.sleep(poll_s)
         yield str(os.getpid())
     finally:
@@ -613,7 +653,7 @@ def cmd_run(mode: str, why: str, cmd: list, wait: bool) -> int:
     if h is not None:
         env[ENV] = token(mode)
     try:
-        p = subprocess.Popen(cmd, env=env, preexec_fn=oom_first)   # 3.326
+        p = subprocess.Popen(own_scope(cmd), env=env, preexec_fn=oom_first)   # 3.326
         signal.signal(signal.SIGTERM, lambda *_: p.send_signal(signal.SIGTERM))
         while True:
             try:

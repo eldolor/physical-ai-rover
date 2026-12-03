@@ -132,6 +132,11 @@ def gate(tmp_path, monkeypatch):
         return rc
 
     monkeypatch.setattr(desktop_lock, "held", fake)
+
+    @contextlib.contextmanager
+    def slot(why="", out=None, poll_s=1.0):     # 3.326: no real slot or memory wait
+        yield None
+    monkeypatch.setattr(desktop_lock, "suite_slot", slot)
     # The suite itself may run under `ready`'s shared hold: its own lock
     # file, so the up-front exclusive check sees no parent's hold.
     monkeypatch.setenv("PICAR_DESKTOP_LOCK_DIR", str(tmp_path))

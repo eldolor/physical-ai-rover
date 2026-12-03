@@ -185,7 +185,7 @@ Continuing an existing section: work in its worktree
    exclusive job go first (the goal-learn PPO loops do); and the nightly
    holds the lock exclusive for its full suite, SKIPPED after 2 h of a busy
    desktop. Since 3.326: **at most two fast tiers at once**, and each starts
-   only with 4 GB free (`desktop_lock.suite_slot()`; `PICAR_SUITE_SLOTS`,
+   only with 6 GB free (`desktop_lock.suite_slot()`; `PICAR_SUITE_SLOTS`,
    `PICAR_SUITE_MIN_FREE_MB`). Every pytest `plan_section.py` starts, and
    every command `desktop_lock.py` runs, has `oom_score_adj` 1000, so when
    memory runs out the kernel kills the test run, not the Claude app. On

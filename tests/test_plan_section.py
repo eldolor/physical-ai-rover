@@ -133,6 +133,8 @@ def _no_desktop_lock(monkeypatch, held):
         yield "4242"
     monkeypatch.setattr(desktop_lock, "held", fake)
     monkeypatch.setattr(desktop_lock, "suite_slot", slot)
+    # 3.326's own scope: tests read the pytest command line as it was.
+    monkeypatch.setattr(desktop_lock, "_SCOPE", [False])
     # 3.255's up-front exclusive check reads the real lock: a file of its
     # own, so `ready`'s shared hold over this suite is not a parent's.
     import tempfile
@@ -548,10 +550,17 @@ def test_the_suites_pytest_dies_first(monkeypatch, tmp_path):
     """3.326 criterion 4: the pytest `plan_section` starts has
     oom_score_adj 1000 (a real child process reads its own)."""
     out = tmp_path / "score"
-    probe = tmp_path / "probe.py"
-    probe.write_text(f"open({str(out)!r}, 'w').write(open('/proc/self/oom_score_adj').read())\n")
-    # `python -m pytest ...` with `pytest` swapped for the probe's module.
-    monkeypatch.setenv("PYTHONPATH", str(tmp_path))
-    (tmp_path / "pytest.py").write_text(probe.read_text())
-    assert ps._pytest(sys.executable, str(tmp_path), [], None) == 0
-    assert out.read_text().strip() == "1000"
+    # `python -m pytest ...` run in tmp_path finds this `pytest` first.
+    (tmp_path / "pytest.py").write_text(
+        f"open({str(out)!r}, 'w').write(open('/proc/self/oom_score_adj').read())\n")
+    if int(open("/proc/self/oom_score_adj").read()) < 1000:   # else a child inherits it anyway
+        assert ps._pytest(sys.executable, str(tmp_path), [], None) == 0
+        assert out.read_text().strip() == "1000"
+    import desktop_lock
+    seen = {}
+    monkeypatch.setattr(desktop_lock, "_SCOPE", [False])
+    monkeypatch.setattr(ps.subprocess, "run", lambda cmd, **kw: seen.update(cmd=cmd, **kw) or
+                        type("R", (), {"returncode": 0, "stdout": ""})())
+    assert ps._pytest(sys.executable, str(tmp_path), ["-x"], None) == 0
+    assert seen["preexec_fn"] is desktop_lock.oom_first
+    assert seen["cmd"][-1] == "-x" and "pytest" in seen["cmd"]
