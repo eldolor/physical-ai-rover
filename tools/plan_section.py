@@ -135,6 +135,8 @@ def refresh_index(root: str) -> bool:
 
 def refuse_stale_index(root: str) -> None:
     """The gate's check: the committed index is what `index` writes."""
+    if not os.path.isdir(os.path.join(root, DIR)):
+        return
     committed = git("show", f"HEAD:{INDEX}", cwd=root, check=False)
     if committed.rstrip("\n") != index_text(root).rstrip("\n"):
         raise SystemExit(f"{INDEX} is stale: run `plan_section.py ready` (it regenerates "
