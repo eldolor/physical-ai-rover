@@ -1,0 +1,40 @@
+{
+ "missions": 118,
+ "fixed_equals_end_lost": 118,
+ "racing": [
+  {
+   "house": "procthor:val:36",
+   "target": "red backpack",
+   "end_won_m": 38.11,
+   "end_lost_m": 37.81,
+   "recorded_m": 38.11,
+   "fixed_m": 37.81
+  },
+  {
+   "house": "procthor:val:83",
+   "target": "red backpack",
+   "end_won_m": 20.4,
+   "end_lost_m": 20.1,
+   "recorded_m": 20.4,
+   "fixed_m": 20.1
+  },
+  {
+   "house": "procthor:val:102",
+   "target": "red backpack",
+   "end_won_m": 53.7,
+   "end_lost_m": 53.4,
+   "recorded_m": 53.7,
+   "fixed_m": 53.4
+  },
+  {
+   "house": "procthor:val:162",
+   "target": "red backpack",
+   "end_won_m": 7.8,
+   "end_lost_m": 7.5,
+   "recorded_m": 7.8,
+   "fixed_m": 7.5
+  }
+ ],
+ "fixed_differs_from_recorded": 4,
+ "exceptions": 0
+}
