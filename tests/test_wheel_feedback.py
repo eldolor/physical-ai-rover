@@ -219,7 +219,9 @@ def car_server(monkeypatch, sim_programs):
     with TestClient(app) as client:
         assert _wait(lambda: robot.get_wheel_state()["usable"]), "no first frame"
         yield client, robot
-    robot.close()
+    # 3.268: the app's lifespan stops and closes the body as the client exits;
+    # a second close() here closed its fd twice (EBADF at teardown, 3.314).
+    # The body's close leaves the sensors, which are this fixture's.
     robot.sensors.close()
 
 
