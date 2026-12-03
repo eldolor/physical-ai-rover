@@ -269,6 +269,9 @@ Continuing an existing section: work in its worktree
      inside that claim; the claim records it, locally and (since 3.320)
      on origin's `claim/<step>`, so the push gate on any host sees it,
      and a claim held on another machine can be allowed from this one.
+     The edit hook reads local claim files only: on the holder's machine
+     it sees an allow run there (run `allow` on that machine to let in a
+     session working beside the holder).
      The session is named by its digest (`s-...`, as refusals print it);
      origin not reached, `allow` writes the local claim and warns. Every refusal prints the
      command with the holding claim's step and the asking session's id, so

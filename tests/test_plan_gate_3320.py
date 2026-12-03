@@ -7,6 +7,7 @@ it. Every origin here is a local bare repo; no test reaches the real one."""
 
 import os
 import subprocess as sp
+import time
 import types
 
 import pytest
@@ -298,3 +299,73 @@ def test_criterion_6_origin_unreachable_writes_the_local_file_and_warns(repo, ow
 def test_an_allow_on_a_claim_nobody_holds_is_refused(repo):
     with pytest.raises(SystemExit, match="no claim on 3.90.A"):
         pc.allow("3.90.A", cwd=repo, session="s-bbbbbbbb")
+
+
+# ---------- review fixes ----------
+
+def test_review_allow_never_rewrites_a_claim_whose_holder_cannot_be_read(repo, owners, monkeypatch):
+    _, a = owners()
+    pc.claim("3.90.A", cwd=repo, me=dict(a, session="s-aaaaaaaa"))
+    real = pc.remote_claims
+    sha = real(repo)[0][0]["sha"]
+
+    def blank(top, *k, **kw):
+        cs, err = real(top, *k, **kw)
+        return [{"step": c["step"], "section": c["section"], "sha": c["sha"], "host": "?"}
+                for c in cs], "could not read the holder of 3.90.A"
+    monkeypatch.setattr(pc, "remote_claims", blank)
+    with pytest.raises(SystemExit, match="could not be read"):
+        pc.allow("3.90.A", cwd=repo, session="s-bbbbbbbb")
+    assert real(repo)[0][0]["sha"] == sha
+
+
+def test_review_an_allow_keeps_the_claim_s_age(repo, owners):
+    _, a = owners()
+    pc.claim("3.90.A", cwd=repo, me=dict(a, session="s-aaaaaaaa"))
+    before = pc.remote_claims(repo)[0][0]["committed"]
+    time.sleep(1.1)
+    pc.allow("3.90.A", cwd=repo, session="s-bbbbbbbb")
+    after = pc.remote_claims(repo)[0][0]
+    assert after["committed"] == before and after["allowed"]
+
+
+def test_review_release_wins_a_race_with_an_allow(repo, owners, monkeypatch):
+    """release read sha S1; an allow (another host) moved the ref to S2 meanwhile."""
+    _, a = owners()
+    a = dict(a, session="s-aaaaaaaa")
+    pc.claim("3.90.A", cwd=repo, me=a)
+    real = pc.remote_claims
+    stale = real(repo)
+    pc.allow("3.90.A", cwd=repo, session="s-bbbbbbbb")
+    calls = []
+
+    def first_stale(top, *k, **kw):
+        calls.append(1)
+        return stale if len(calls) == 1 else real(top, *k, **kw)
+    monkeypatch.setattr(pc, "remote_claims", first_stale)
+    assert pc.release("3.90.A", cwd=repo, me=a) == ["3.90.A"]
+    monkeypatch.setattr(pc, "remote_claims", real)
+    assert real(repo)[0] == []                                         # really gone on origin
+
+
+def test_review_claim_again_after_a_far_allow_keeps_the_local_allows(repo, owners, tmp_path):
+    _, a = owners()
+    a = dict(a, session="s-aaaaaaaa")
+    pc.claim("3.90.A", cwd=repo, me=a)
+    pc.allow("3.90.A", cwd=repo, session="s-bbbbbbbb")
+    far = other_machine(repo, tmp_path)
+    with as_host("h-far"):
+        pc.allow("3.90.A", cwd=far, session="s-cccccccc")
+    c = pc.claim("3.90.A", cwd=repo, me=a)
+    assert {x["session"] for x in c["allowed"]} == {"s-bbbbbbbb", "s-cccccccc"}
+    assert c["sha"] == pc.remote_claims(repo)[0][0]["sha"]
+
+
+def test_review_a_review_recorded_before_3320_still_counts(plan, monkeypatch):
+    mine = plan.clone("mine")
+    monkeypatch.chdir(mine)
+    _section(mine, "3.2", "mine", ("tool.py", TOOL + "more\n"))
+    old_id = ps.diff_id(ps.tree_diff(str(mine), "HEAD", exclude=()))
+    with open(os.path.join(ps.gate_dir(), f"review-{old_id}"), "w") as fh:
+        fh.write("code-review then x\n")
+    assert ps.review_warnings("HEAD~1", "HEAD", str(mine)) == []
