@@ -271,7 +271,25 @@ never starts).
    leave the hold out and nothing is counted twice), `resumed: ... let go
    after N s` is logged and the tick runs the step at once, the policy
    deciding afresh from the robot's pose then (a completed mission, paused
-   at its end, is decided again by `_complete()`). An end that lands in a
+   at its end, is decided again by `_complete()`). **After a hold since the
+   confirmation (3.288.D).** A hold that opens while `memory.found` is set
+   (at the end's probe, after the arrival's identity was confirmed) sets
+   `_held_since_confirm` and `_rejudge_due`. On its release
+   `_reopen_find()` sets the find aside when it was judged by the arrival
+   rule (`_arrival` `arrived` with a confirmed identity, and the agent's
+   `ArrivalCheck`): `memory.found` cleared, `ArrivalCheck.reset()`, `_arrival`
+   `rejudging`, `re-judging the arrival ...` logged, and the step runs: the
+   arrival rule (centred, the lidar under 0.40 m, two frames) is judged
+   afresh from where the person left the robot and the search resumes until
+   it holds. Its identity question then goes to `_reused_identity()`, never to
+   a model: the confirmed verdict comes back (`tier: reused`,
+   `cloud_called`/`local_called` false) where the re-arrival's house point
+   (`_arrival_point_now()`, the agent's `_arrival_point` of
+   `ArrivalCheck.last`) lies within `REJUDGE_PLACE_M` (0.5 m) of the point
+   recorded by `_judged_confirm()` before the confirmation's call (or
+   where either pose is unusable); farther, it is undecided (`checking`,
+   no call). A find no arrival rule judged (no local perception) ends as
+   before, with `held_since_confirm` recorded. An end that lands in a
    hold (`_finish`) closes it first. The brain's battery floor and time
    limit are not checked while held; both run on the resumed tick before
    any move.
@@ -1139,7 +1157,8 @@ null), `end_reason`, `cancelled_by` (`stop`, `dpad` or null; since 3.288.B
 `dpad` is only read from an older record or the dock return), `paused`
 (3.288.B: `{by, reason: "you are driving", for_s, detail}` while a person
 holds the robot and the mission waits, else null), `holds` (`{count,
-held_s}`: every hold so far, the open one included), `report`
+held_s}`: every hold so far, the open one included), `held_since_confirm`
+(3.288.D: a hold opened after the arrival's identity was confirmed), `report`
 (above; null until built, and for other outcomes), `budget`
 (`time_limit_s`, `elapsed_s`, `paused_s` -- 3.88 A: of the elapsed time,
 how much was paused on a person's pick or, 3.288.B, under a person's D-pad
@@ -1260,7 +1279,7 @@ cancelled_by)` (`stopped` -> `cancelled`/`stop`, `preempted` ->
   end in UTC epoch seconds, `autonomous_s` = elapsed minus 3.88's pauses
   (and 3.288.B's holds), outcome, `end_via`, `person_picks`,
   `person_holds` and `held_s` (3.288.B: the D-pad holds that paused the
-  mission, and their time), and `intervention` -- null unless the
+  mission, and their time), `held_since_confirm` (3.288.D), and `intervention` -- null unless the
   end is `cancelled` and not `loop_cancelled`, then `kind` (=
   `cancelled_by`), `via`, `by`, `detail`, `at_s`, `step`, `last_action`,
   `explore_event`). The start and end are wall-clock; `autonomous_s` and
@@ -1492,7 +1511,7 @@ tests/test_mission_guarded_verbs.py -q`.
 | Test file (count on 2026-11-22) | What it pins |
 |---|---|
 | `tests/test_mission_ends.py` (61) | 3.70 E1-E5: the four end states named, the retired names gone and read as the new ones, `end_state`/`end_reason` per outcome; Stop (and, before 3.288.B, a D-pad takeover) ends `cancelled` with `cancelled_by`, the wheels at zero within 0.5 s; the time limit ends `out_of_budget` within one tick, the derived backstop with a stuck clock, an explicit `max_steps`; the battery under its floor twice (not once) within 2 s, no reading never ends one; the fake board drains `v` and `HardwareRobot.get_battery()` reads it; the report (rooms, coverage, map); a labelled room never entered keeps a mission from ending `exhausted`; coverage within 2 points of truth at the end of a search |
-| `tests/test_arrival_hears_stop.py` (15) | 3.104: a person's Stop latched while the arrival's confirmation waits (the cloud then says yes) ends `cancelled`/`stop` with a `stop`/`robot_stop` intervention line, a D-pad take-over there pauses the end, which is `found` once the person lets go (3.288.B); without a press `found`; a veto, an autonomous holder (review) and an unreachable robot server each keep `found` after one probe; a goal pending, active or lapsing keeps it when the mission sent one, and pauses the end (a person's tap; 3.288.B) when it never did -- the server's real refusal texts; a goal whose reply was lost counts as sent and one the server refused does not, end to end through `_GatedNavigator` |
+| `tests/test_arrival_hears_stop.py` (15) | 3.104: a person's Stop latched while the arrival's confirmation waits (the cloud then says yes) ends `cancelled`/`stop` with a `stop`/`robot_stop` intervention line, a D-pad take-over there pauses the end, which is `found` once the person lets go without moving the robot (3.288.B; 3.288.D re-judges the arrival, no call); without a press `found`; a veto, an autonomous holder (review) and an unreachable robot server each keep `found` after one probe; a goal pending, active or lapsing keeps it when the mission sent one, and pauses the end (a person's tap; 3.288.B) when it never did -- the server's real refusal texts; a goal whose reply was lost counts as sent and one the server refused does not, end to end through `_GatedNavigator` |
 | `tests/test_mission_pause_3288.py` (7), `tests/pause_sweep_3288.py` | 3.288.B: a D-pad hold of 1, 8 and 300 s on three `scaled_house` surveys -- 0 wheel verbs or goals after the refusal that told the brain, `paused` on every held tick, `exhausted`, the next goal < 2 s after the lapse; the recorded 21+21 sweep (`evaluations/pause-3288/`) pinned; Stop during a hold `cancelled`/`stop`, an autonomous holder `failed`; through the real robot server a paused brain sends only LOOK_CENTER and the body does not move, then resumes within the lapse and a probe |
 | `tests/test_intervention_log.py` (22) | 3.99: one line per started mission; a brain Stop is `stop`/`brain_stop` with the step and a pose, a D-pad takeover `dpad`/`preempted` naming the driver, 3.84's latch `stop`/`robot_stop`; an autonomous preemption, an abort and a time limit carry no intervention; a second end and an unstarted mission write nothing; a failed pose read still writes the line, an unwritable log changes no outcome and skips no stop, the stop never waits on the pose; the report's counts, hours and rate (per policy), a cut last line skipped, no file "no missions recorded"; the config key and its env; the brain server writes the line for a stopped mission; review round 1: a loop cancelled without a person's Stop (in process and through the brain server's task) is none, the writer is no daemon, the pose says why it is missing, the report's default directory is the brain config's; round 2: a hung pose read holds the writer only `POSE_READ_S`, the brain server shares one log between missions |
 | `tests/test_saved_map_mission.py` (16) | 3.70 M1: through `RosWorld` on a fake bridge and `MissionRunner`, a matched reload runs on the saved map's id, `reloaded`; a first visit on a new id, not reloaded; after the bridge's check, a fall-back is a new map and a match a reload; the note's own pose reads stop after `NOTE_GIVE_UP_S` on either clock, and a failed one is not an inventory warning; the live record (`evaluations/survey-370/M1/`) met every bar in both houses; a new session on the same saved map keeps its id; the map read is the bridge's cells only, both cases; an older bridge names no saved map; a dock on no saved frame is no reload; nothing is named before a usable pose; a runner with no store still names it |

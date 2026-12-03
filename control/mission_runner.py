@@ -322,6 +322,13 @@ LATE_DOCK_EVERY_S = 1.0
 LATE_DOCK_MOVED_M = 0.05
 LATE_DOCK_TURNED_DEG = 5.0
 
+# 3.288.D: a hold that opened after the arrival's identity was confirmed
+# sets the find aside; the arrival rule is judged afresh, and a re-arrival
+# reuses the confirmed identity (no call) only within this of the confirmed
+# arrival's point (house frame, when both poses are usable): the target's
+# face from another side, plus the range's and the pose's error, still
+# matches; a second object across the room does not.
+REJUDGE_PLACE_M = 0.5
 # 3.104: the probe that hears a person's Stop before a mission is finished
 # found waits this long; no answer keeps the found (logged).
 PERSON_PROBE_S = 2.0
@@ -1482,6 +1489,15 @@ class MissionRunner:
         self._held_s = 0.0
         self._holds = 0
         self._held_probe_at = 0.0
+        # 3.288.D: a hold opened once the find was confirmed (any so far, for
+        # the status and the report); `_rejudge_due` until its release is
+        # handled; `_rejudge` (the confirmed verdict and its place) while the
+        # arrival is judged afresh; `_confirm_point`, the house point of the
+        # arrival frame the last identity question was put on.
+        self._held_since_confirm = False
+        self._rejudge_due = False
+        self._rejudge: Optional[dict] = None
+        self._confirm_point: Optional[tuple] = None
         self._failed_arrival: Optional[dict] = None
         # 3.53: the frame that arrival was judged on, held with it, and kept
         # by _finish for a late confirmation (control/reconfirm.py).
@@ -1787,7 +1803,14 @@ class MissionRunner:
             # person's hand.
             if not self._held_tick():
                 return False
-            if self.memory.is_complete():
+            if self._rejudge_due:
+                # 3.288.D: held since the identity was confirmed -- the person
+                # may have driven it away. The arrival is judged afresh (the
+                # step runs now); a find no rule can re-judge ends as before.
+                self._rejudge_due = False
+                if not self._reopen_find():
+                    return self._complete()
+            elif self.memory.is_complete():
                 return self._complete()
 
         # The step backstop is checked at the END of a tick, below, where
@@ -2379,6 +2402,11 @@ class MissionRunner:
                 self._held = {"by": by, "since": self.clock(), "detail": detail,
                               "ask0": ask.paused_s() if ask is not None else 0.0}
                 self._holds += 1
+                if self.memory.found:
+                    # 3.288.D: opened at the end's probe (or after): the
+                    # identity was confirmed before this hold.
+                    self._held_since_confirm = True
+                    self._rejudge_due = True
                 self._held_probe_at = self.clock() + HOLD_PROBE_S
             else:
                 self._held["detail"] = detail
@@ -2386,6 +2414,67 @@ class MissionRunner:
         if first:
             self._log_line(f"paused: {by or 'a person'} is driving -- the mission resumes "
                            f"when they let go ({detail})")
+
+    def _reopen_find(self) -> bool:
+        """3.288.D: set a confirmed find aside after a hold that opened once it
+        was confirmed, so the arrival rule (brain/arrival.py) is judged
+        afresh from where the person left the robot. True when it was set
+        aside; False when this find was not judged by the arrival rule
+        (nothing here can judge it again: it ends as before)."""
+        arrival = self._arrival or {}
+        identity = arrival.get("identity") or {}
+        check = getattr(self.agent, "arrival", None)
+        if (arrival.get("state") != "arrived" or not identity.get("confirmed")
+                or check is None or not callable(getattr(check, "reset", None))):
+            return False
+        with self._lock:
+            if not self._running:
+                return False
+            self._rejudge = {"verdict": dict(identity), "point": self._confirm_point}
+            self.memory.found = False
+            self.memory.found_sighting = None
+            self._judged_frame = None
+            self._arrival = {**arrival, "state": "rejudging",
+                             "reason": "held since the identity was confirmed; "
+                                       "judging the arrival again"}
+        check.reset()
+        self._log_line("re-judging the arrival: a person held the robot after its "
+                       "identity was confirmed -- found only where the arrival "
+                       "rule holds again")
+        return True
+
+    def _arrival_point_now(self) -> Optional[tuple]:
+        """3.288.D: the house point of the arrival readout being judged (the
+        agent's arrival check's last), or None (no check, no readout, no
+        usable pose, or the world fails)."""
+        check = getattr(self.agent, "arrival", None)
+        point_of = getattr(self.agent, "_arrival_point", None)
+        last = getattr(check, "last", None) if check is not None else None
+        if not last or point_of is None:
+            return None
+        try:
+            return point_of(last)
+        except Exception as e:  # noqa: BLE001 -- a place is advisory here
+            logger.warning("could not place the arrival: %s", e)
+            return None
+
+    def _reused_identity(self, rejudge: dict) -> dict:
+        """3.288.D: a re-arrival after a hold reuses the identity confirmed
+        before it -- no call, local or cloud -- where it lands within
+        REJUDGE_PLACE_M of the confirmed arrival's point (or where either
+        pose cannot say); elsewhere it stays undecided and nothing is asked."""
+        then, now = rejudge.get("point"), self._arrival_point_now()
+        if then is not None and now is not None and math.dist(then, now) > REJUDGE_PLACE_M:
+            return {"confirmed": False, "undecided": True, "cloud_called": False,
+                    "reason": (f"re-arrived {math.dist(then, now):.2f} m from where the "
+                               "identity was confirmed before the hold; not asked again")}
+        with self._lock:
+            self._rejudge = None
+        was = rejudge["verdict"]
+        return {"confirmed": True, "cloud_called": False, "local_called": False,
+                "tier": "reused", "reused_tier": was.get("tier"),
+                "reason": "the arrival holds again where its identity was confirmed "
+                          f"before the hold ({was.get('reason')}); not asked again"}
 
     def _held_tick(self) -> bool:
         """3.288.B: one tick of a pause. True once the robot server accepted
@@ -2617,6 +2706,8 @@ class MissionRunner:
                             "detail": self._held["detail"]}
                            if self._held is not None and self._running else None),
                 "holds": {"count": self._holds, "held_s": round(self._person_held_s(), 1)},
+                # 3.288.D: a hold opened after the arrival's identity was confirmed.
+                "held_since_confirm": self._held_since_confirm,
                 "dock": dict(self._dock) if self._dock else None,
                 # 3.70 M1: the map it runs on (None before a usable pose).
                 "saved_map": dict(self._saved_map) if self._saved_map else None,
@@ -2858,8 +2949,20 @@ class MissionRunner:
         return functools.partial(confirm, local_ok=False) if _takes_local_ok(confirm) else None
 
     def _judged_confirm(self, frame: dict, local_ok: bool = True) -> dict:
-        """3.162: `_guarded_confirm`, remembering the frame a yes was given on."""
-        verdict = self._guarded_confirm(frame, local_ok)
+        """3.162: `_guarded_confirm`, remembering the frame a yes was given on.
+        3.288.D: after a hold since a confirmation, the confirmed identity is
+        reused (`_reused_identity`), never asked again."""
+        with self._lock:
+            rejudge = self._rejudge
+        if rejudge is not None:
+            verdict = self._reused_identity(rejudge)
+        else:
+            # The place it is asked about, before the call: a person may
+            # drive the robot away while it is out.
+            point = self._arrival_point_now()
+            with self._lock:
+                self._confirm_point = point
+            verdict = self._guarded_confirm(frame, local_ok)
         if isinstance(verdict, dict) and verdict.get("confirmed"):
             with self._lock:
                 if not self._ended():         # an abandoned tick's answer holds nothing
@@ -3626,6 +3729,8 @@ class MissionRunner:
             # 3.288.B: a person's D-pad holds that paused the mission, not ended it.
             "person_holds": self._holds,
             "held_s": round(self._person_held_s(), 2),
+            # 3.288.D: a hold opened after the arrival's identity was confirmed.
+            "held_since_confirm": self._held_since_confirm,
             "intervention": intervention,
         }
 

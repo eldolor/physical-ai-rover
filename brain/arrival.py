@@ -164,6 +164,21 @@ class ArrivalCheck:
         if self.clock is not None and self.streak > 0:
             self._local_at = self.clock()
 
+    @property
+    def last(self) -> Optional[dict]:
+        """The last frame that counted toward a streak (its readout), or
+        None. 3.288.D places an arrival by it."""
+        return dict(self._last) if self._last is not None else None
+
+    def reset(self) -> None:
+        """3.288.D: forget the streak and its last frame, so an arrival is
+        judged afresh on frames from now (after a person moved the robot)."""
+        self.streak = 0
+        self.source = None
+        self._local_at = None
+        self._streak_since = None
+        self._last = None
+
     def _holding(self) -> bool:
         return (self.clock is not None and self._local_at is not None and self.streak > 0
                 and self.source == SOURCE_LOCAL and self._last is not None
