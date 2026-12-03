@@ -101,19 +101,62 @@ def test_states_none_waiting_reading_ended_and_stale():
     assert h.view(running=False, ended=True, now_wall=103.0)["state"] == "ended"
 
 
-def test_a_frames_jpeg_is_served_for_its_own_step_only():
+def _read(step, **frame):
+    return R.build(_result(step=step, **frame), perception=None, eye_read=None, hazard_list=None,
+                   step_now=1.0)
+
+
+def test_the_words_and_their_own_picture_travel_in_one_answer():
+    """explore repeats a step number across its WAIT ticks, so a picture asked
+    for by step could be another frame's: it rides in the reading's answer."""
     h = R.ReadingHolder()
-    h.put(R.build(_result(step=1), perception=None, eye_read=None, hazard_list=None,
-                  step_now=1, mono_now=1), b"one")
-    h.put(R.build(_result(step=2), perception=None, eye_read=None, hazard_list=None,
-                  step_now=1, mono_now=1), b"two")
-    assert h.jpeg_for(1) is None and h.jpeg_for(2) == b"two"
+    h.put(_read(3, seq=1, cap=1.0), b"one")
+    a = h.view(running=True, ended=False, now_wall=1.0)
+    h.put(_read(3, seq=2, cap=2.0), b"two")               # same step, a new frame
+    b = h.view(running=True, ended=False, now_wall=1.0, have=a["picture_id"])
+    assert base64.b64decode(a["image_jpeg_base64"]) == b"one"
+    assert b["picture_id"] != a["picture_id"]
+    assert base64.b64decode(b["image_jpeg_base64"]) == b"two"
+    # A picture the page already holds is not sent again.
+    c = h.view(running=True, ended=False, now_wall=1.0, have=b["picture_id"])
+    assert c["picture_id"] == b["picture_id"] and "image_jpeg_base64" not in c
+
+
+def test_frames_with_no_time_or_number_are_told_apart_by_their_pixels():
+    h = R.ReadingHolder()
+    ids = []
+    for jpeg in (b"one", b"one", b"two"):
+        h.put(_read(0, seq=None, cap=None), jpeg)
+        ids.append(h.view(running=True, ended=False, now_wall=1.0)["picture_id"])
+    assert ids[0] == ids[1] != ids[2]
+    other = R.ReadingHolder()                             # the next mission's runner
+    other.put(_read(0, seq=None, cap=None), b"one")
+    assert other.view(running=True, ended=False, now_wall=1.0)["picture_id"] not in ids
+
+
+def test_the_cloud_per_step_policy_is_read_by_the_cloud():
+    nav = {"_navigate": {"reasoning": "open floor", "target_direction": "not_visible"}}
+    r = R.build(_result(scene=nav), perception=None, eye_read=None, hazard_list=None, step_now=1.0)
+    assert r["read_by"] == "cloud"
+    note = {"_navigate": {"reasoning": "arrival refused"}}      # a local note, no cloud answer
+    r = R.build(_result(scene=note), perception=None, eye_read=None, hazard_list=None, step_now=1.0)
+    assert r["read_by"] == "none"
 
 
 def test_every_step_of_a_sim_mission_files_the_frame_it_decided_on():
     """Criterion 2: reading.frame == the decided frame, JPEG shrunk from it."""
     runner = fresh_mock_runner(target_object="red backpack", max_steps=60)
     seen = []
+    # The mock stamps no frame time or number; a real camera does.
+    look, count = runner.agent.robot.get_camera_frame, [0]
+
+    def stamped(*a, **k):
+        frame = look(*a, **k)
+        count[0] += 1
+        frame["captured_at"] = 1000.0 + count[0]
+        frame["metadata"] = dict(frame.get("metadata") or {}, seq=count[0])
+        return frame
+    runner.agent.robot.get_camera_frame = stamped
     real = runner.agent.step
 
     def spy():
@@ -128,7 +171,9 @@ def test_every_step_of_a_sim_mission_files_the_frame_it_decided_on():
         res = seen[-1]
         reading, jpeg = runner.reading.snapshot()
         assert reading["step"] == res.step
-        assert reading["frame"]["captured_at"] == R._num(res.frame.get("captured_at"), 3)
+        assert res.frame["captured_at"] is not None
+        assert reading["frame"]["captured_at"] == R._num(res.frame["captured_at"], 3)
+        assert reading["frame"]["seq"] == res.frame["metadata"]["seq"]
         assert reading["did"]["action"] == res.action
         assert jpeg == R.thumbnail(res.frame) and jpeg is not None
     assert n >= 5
@@ -139,7 +184,6 @@ def test_the_routes_serve_it_and_say_none_before_any_mission():
     c = TestClient(app)
     got = c.get("/mission/reading").json()
     assert got == {"state": "none", "reading": None}
-    assert c.get("/mission/reading/frame", params={"step": 1}).status_code == 404
 
 
 def test_the_route_over_a_running_runner_is_small_and_read_only():
@@ -151,6 +195,7 @@ def test_the_route_over_a_running_runner_is_small_and_read_only():
     t0 = time.perf_counter()
     for _ in range(200):
         h.view(running=True, ended=False, now_wall=time.time())
+    assert "image_jpeg_base64" in h.view(running=True, ended=False, now_wall=time.time())
     assert (time.perf_counter() - t0) / 200 < 0.025
     import json
     assert len(json.dumps(h.view(running=True, ended=False, now_wall=time.time()))) < 120_000

@@ -3961,30 +3961,15 @@ import { createReading, readingView } from "./js/reading.js";
   }
   // ---------- 3.275: what the robot read (Drive) ----------
   const READING_POLL_MS = 2000;
-  const readingPoller = createReading(function () { return brainApi("GET", "/mission/reading"); },
-    function () { renderReading(); });
-  const readingImg = { step: null, url: null, seq: 0 };
+  const readingPoller = createReading(function (have) {
+    return brainApi("GET", "/mission/reading" + (have ? "?have=" + encodeURIComponent(have) : ""));
+  }, function () { renderReading(); });
   let readingTimer = null, readingDrawn = null;
-  function setReadingImage(step, key) {
+  function setReadingImage(src) {
     const img = document.getElementById("reading-img");
-    if (!img || key === readingImg.step) return;
-    const mine = ++readingImg.seq;
-    if (readingImg.url) URL.revokeObjectURL(readingImg.url);
-    readingImg.step = key;
-    readingImg.url = null;
-    img.hidden = true;
-    img.removeAttribute("src");
-    if (step == null) return;
-    fetch(state.brainUrl + "/mission/reading/frame?step=" + encodeURIComponent(step),
-          { headers: brainAuthHeaders({}) })
-      .then(function (res) { if (!res.ok) throw new Error("HTTP " + res.status); return res.blob(); })
-      .then(function (blob) {
-        if (mine !== readingImg.seq) return;
-        readingImg.url = URL.createObjectURL(blob);
-        img.src = readingImg.url;
-        img.hidden = false;
-      })
-      .catch(function () { if (mine === readingImg.seq) readingImg.step = null; /* retried on the next poll */ });
+    if (!img || img.getAttribute("src") === src) return;
+    if (src) img.src = src; else img.removeAttribute("src");
+    img.hidden = !src;
   }
   function renderReading() {
     const box = document.getElementById("reading");
@@ -3996,7 +3981,7 @@ import { createReading, readingView } from "./js/reading.js";
     title.textContent = t("reading.title");
     if (readingDrawn !== v.text) { text.innerHTML = v.text; readingDrawn = v.text; }
     box.classList.toggle("stale", !!v.stale);
-    setReadingImage(v.nothing ? null : v.step, v.nothing ? null : v.key);
+    setReadingImage(v.src);
   }
   function readingTick() {
     if (document.hidden || document.body.dataset.tab !== "drive") return;
@@ -5206,6 +5191,7 @@ import { createReading, readingView } from "./js/reading.js";
     if (!state.brainConnected) return;
     state.brainConnected = false;
     state.brainLost = true;
+    readingPoller.clear();
     state.lastBrainStatus = null;     // 3.132: revoice() must not redraw it
     stopBrainPolling();
     setBrainText("brain-tel-outcome", t("state.brainLost"), "alert");
@@ -5929,6 +5915,7 @@ import { createReading, readingView } from "./js/reading.js";
     }
     state.brainUrl = url;
     state.brainSecret = document.getElementById("cfg-brain-secret").value.trim();
+    readingPoller.clear();      // 3.275: nothing of the last brain's is shown
     state.brainConnecting = true;
     setButtonBusy(btn, true, "Connecting\u2026");
     try {

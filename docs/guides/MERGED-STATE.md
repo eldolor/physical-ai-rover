@@ -239,9 +239,9 @@ section's own file has the numbers, failed criteria and review rounds.
 
 ## The twin, consoles and tooling
 
-* 3.275 (the user, 2026-12-01): the Drive tab shows "What the robot read" under the camera: `GET /mission/reading` and
-  `/mission/reading/frame?step=N` on the brain (read-only, no movement path), one reading per decided step with its own
-  frame (`brain/reading.py`); stale after 10 s, and a repeated frame keeps its first age. Not shown: the robot server's
+* 3.275 (the user, 2026-12-01): the Drive tab shows "What the robot read" under the camera: `GET /mission/reading?have=<picture_id>`
+  on the brain (read-only, no movement path), one reading per decided step, its picture in the same answer as its
+  words (`brain/reading.py`); a poll unanswered in 8 s clears the panel; stale after 10 s, and a repeated frame keeps its first age. Not shown: the robot server's
   tilt-guard trip. Late ticks were not measured live. The twin deploy and a brain restart are needed to see it.
 * 3.162: what a mission saw: a report written once at `MissionRunner._end`, kept on the robot's disk, on Home (the judged frame, each thing's thumbnail); room labels 81 of 123 (bar 95%: FAILED), the Jetson's RSS owed; not deployed.
 * 3.132 Stages 0-4: tokens in `web-shared/ui.css`, Engineer mode, every

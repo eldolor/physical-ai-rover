@@ -6,13 +6,15 @@ One *reading* per decided step: the frame it came from (seq, capture time and
 its own shrunken JPEG), the detector's candidates, which tier answered, the
 floor eye's boxes and the live hazards, and what the policy did with it. Kept
 by `ReadingHolder`, served read-only by `control/brain_server.py`
-(`GET /mission/reading`, `/mission/reading/frame`). Nothing here calls the
+(`GET /mission/reading`, the picture in the same answer). Nothing here calls the
 robot, the cloud or a model, and nothing moves.
 """
 from __future__ import annotations
 
 import base64
 import io
+import itertools
+import secrets
 import threading
 import time
 from typing import Optional
@@ -108,6 +110,8 @@ def build(result, *, perception, eye_read, hazard_list, step_now: float, mono_no
         read_by = "local_vlm"
     elif pj:
         read_by = "detector"
+    elif "target_direction" in nav and not tier:
+        read_by = "cloud"        # the `vision` policy: `brain/navigate.py`'s answer, no tiers
     else:
         read_by = "none"
     return {
@@ -149,6 +153,10 @@ class ReadingHolder:
         self._lock = threading.Lock()
         self._reading: Optional[dict] = None
         self._jpeg: Optional[bytes] = None
+        # Names the held picture; the token keeps one mission's ids apart from
+        # the next one's on a page that is still holding the old picture.
+        self._token, self._count = secrets.token_hex(4), itertools.count(1)
+        self._picture: Optional[str] = None
 
     def holds(self, frame: dict) -> bool:
         """True when the held reading is of this very picture (so a repeat
@@ -172,31 +180,34 @@ class ReadingHolder:
                 # a second; a frozen camera repeats one): its age is from the
                 # first time it was read, so a stuck feed goes stale.
                 reading["read_at"] = prev["read_at"]
+            # A new id for any new picture. The step number cannot name it:
+            # explore repeats one across its WAIT ticks.
+            if jpeg is None:
+                self._picture = None
+            elif jpeg != self._jpeg or self._picture is None:
+                self._picture = f"{self._token}-{next(self._count)}"
             self._reading, self._jpeg = reading, jpeg
 
     def clear(self) -> None:
         with self._lock:
-            self._reading = self._jpeg = None
+            self._reading = self._jpeg = self._picture = None
 
-    def view(self, *, running: bool, ended: bool, now_wall: float) -> dict:
+    def view(self, *, running: bool, ended: bool, now_wall: float, have: str = "") -> dict:
         """The route's answer. `state`: none (no mission yet), waiting
-        (running, no step decided), reading, ended (the last reading, kept)."""
+        (running, no step decided), reading, ended (the last reading, kept).
+        The picture rides in the same answer as the words, so they are never of
+        two frames; `have` (the `picture_id` the page holds) leaves it out."""
         with self._lock:
-            r, has_img = self._reading, self._jpeg is not None
+            r, jpeg, picture = self._reading, self._jpeg, self._picture
         if r is None:
             return {"state": "waiting" if running else "none", "reading": None}
         age = max(0.0, now_wall - r["read_at"])
-        return {"state": "reading" if running else "ended",
-                "age_s": round(age, 1), "stale": age > STALE_S, "stale_after_s": STALE_S,
-                "has_image": has_img, "reading": r}
-
-    def jpeg_for(self, step: int) -> Optional[bytes]:
-        """The JPEG of reading `step`, and of no other: a request for a step
-        that has since been replaced gets None, never a later frame."""
-        with self._lock:
-            r = self._reading
-            return self._jpeg if r is not None and r["step"] == step else None
-
+        out = {"state": "reading" if running else "ended",
+               "age_s": round(age, 1), "stale": age > STALE_S, "stale_after_s": STALE_S,
+               "has_image": jpeg is not None, "picture_id": picture, "reading": r}
+        if jpeg is not None and have != picture:
+            out["image_jpeg_base64"] = base64.b64encode(jpeg).decode("ascii")
+        return out
 
     def snapshot(self) -> tuple:
         """(reading, jpeg) taken together, so a caller never pairs two frames."""

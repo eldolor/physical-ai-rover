@@ -260,6 +260,7 @@
     "reading.byNone": "Read by: nothing (no analysis ran on this picture)",
     "reading.saw": "Saw: {what}",
     "reading.sawNothing": "Saw: nothing that looks like the target",
+    "reading.couldNot": "Couldn't check this picture: {why}",
     "reading.objects": "Noted objects: {what}",
     "reading.floorSaw": "Floor camera saw: {what}",
     "reading.hazards": "Low things it is steering around: {what}",

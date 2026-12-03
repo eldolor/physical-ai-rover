@@ -3,10 +3,12 @@
 """3.275: the Drive tab's "What the robot read" under the camera frame, at the
 390 px phone viewport. `UI_SHOTS=<dir>` keeps the screenshots."""
 
+import base64
 import io
 import json
 import os
 from pathlib import Path
+from urllib.parse import parse_qs
 
 import pytest
 
@@ -26,13 +28,19 @@ def _jpeg():
     return buf.getvalue()
 
 
-def _reading(step, *, age=2.0, state="reading", stale=False, label="mug"):
+def _b64():
+    return base64.b64encode(_jpeg()).decode()
+
+
+def _reading(step, *, age=2.0, state="reading", stale=False, label="mug", perception=None, picture=None):
     return {"state": state, "age_s": age, "stale": stale, "stale_after_s": 10.0, "has_image": True,
+            "picture_id": picture or f"p-{step}", "image_jpeg_base64": _b64(),
             "reading": {"step": step, "read_by": "local_vlm",
                         "frame": {"seq": step * 3, "captured_at": 10.0},
-                        "perception": {"status": "detected",
-                                       "candidates": [{"label": label, "confidence": 0.91, "p": 0.82,
-                                                       "box": [1, 2, 3, 4]}]},
+                        "perception": perception or {
+                            "status": "detected",
+                            "candidates": [{"label": label, "confidence": 0.91, "p": 0.82,
+                                            "box": [1, 2, 3, 4]}]},
                         "hazards": [{"id": "hazard-4", "label": "sock", "source": "camera"}],
                         "hazard_boxes": [], "says": "a mug ahead",
                         "did": {"action": "FORWARD", "executed": True, "detail": "ok"}}}
@@ -40,12 +48,12 @@ def _reading(step, *, age=2.0, state="reading", stale=False, label="mug"):
 
 def _open(browser, twin_server, payload, *, connect=True):
     page, errors = open_twin(browser, twin_server, engineer=False, tab="settings")
-    calls = {"reading": 0, "frames": []}
-    box = {"payload": payload}
+    calls = {"reading": 0, "haves": []}
+    box = {"payload": payload, "hang": False, "held": []}
 
     def stub(route):
         full = route.request.url.split("/brain-stub", 1)[1]
-        path = full.split("?")[0]
+        path, _, query = full.partition("?")
         if path == "/health":
             return route.fulfill(status=200, content_type="application/json",
                                  body=json.dumps(TIERED_BRAIN_HEALTH))
@@ -53,11 +61,15 @@ def _open(browser, twin_server, payload, *, connect=True):
             return route.fulfill(status=200, content_type="application/json", body=json.dumps(IDLE))
         if path == "/mission/reading":
             calls["reading"] += 1
-            return route.fulfill(status=200, content_type="application/json",
-                                 body=json.dumps(box["payload"]))
-        if path == "/mission/reading/frame":
-            calls["frames"].append(full)
-            return route.fulfill(status=200, content_type="image/jpeg", body=_jpeg())
+            if box["hang"]:
+                box["held"].append(route)           # never answered: a stalled tunnel
+                return None
+            have = (parse_qs(query).get("have") or [""])[0]
+            calls["haves"].append(have)
+            answer = dict(box["payload"])
+            if have and have == answer.get("picture_id"):
+                answer.pop("image_jpeg_base64", None)
+            return route.fulfill(status=200, content_type="application/json", body=json.dumps(answer))
         route.fulfill(status=404, content_type="application/json", body='{"detail":"Not Found"}')
 
     page.route("**/brain-stub/**", stub)
@@ -83,16 +95,55 @@ def test_a_reading_is_worded_with_its_own_frames_picture(browser, twin_server):
     sync_api.expect(text).to_contain_text("mug 82%", timeout=6000)
     sync_api.expect(text).to_contain_text("hazard-4 (sock)")
     sync_api.expect(text).to_contain_text("Then it did: FORWARD")
-    sync_api.expect(page.locator("#reading-img")).to_be_visible(timeout=5000)
-    assert calls["frames"] == ["/mission/reading/frame?step=5"], calls
+    img = page.locator("#reading-img")
+    sync_api.expect(img).to_be_visible(timeout=5000)
+    assert img.get_attribute("src").startswith("data:image/jpeg;base64,")
     assert page.evaluate("() => document.documentElement.scrollWidth") <= 390
     _shot(page, "reading")
-    # A newer reading brings ITS frame's picture and words together.
-    box["payload"] = _reading(6, label="cup")
+    # The picture it holds is not sent again, and stays on screen.
+    page.wait_for_timeout(2600)
+    assert calls["haves"][-1] == "p-5", calls
+    sync_api.expect(img).to_be_visible()
+    # A newer reading brings its words and its picture in one answer, even on a
+    # repeated step number.
+    box["payload"] = _reading(5, label="cup", picture="p-new")
     sync_api.expect(text).to_contain_text("cup 82%", timeout=6000)
-    page.wait_for_timeout(300)
-    assert calls["frames"][-1] == "/mission/reading/frame?step=6", calls
+    page.wait_for_timeout(2600)
+    assert calls["haves"][-1] == "p-new", calls
     assert not errors, errors
+    page.context.close()
+
+
+def test_a_detected_target_with_no_candidate_list_is_still_said(browser, twin_server):
+    """Plain explore's sight hands over the verdict, not the detector's crops."""
+    page, errors, calls, box = _open(browser, twin_server, _reading(
+        2, perception={"status": "detected", "label": "mug", "match_probability": 0.9,
+                       "candidates": []}))
+    sync_api.expect(page.locator("#reading-text")).to_contain_text("Saw: mug 90%", timeout=6000)
+    box["payload"] = _reading(3, perception={"status": "unavailable", "label": "mug",
+                                             "reason": "the scorer failed", "candidates": []})
+    text = page.locator("#reading-text")
+    sync_api.expect(text).to_contain_text("Couldn't check this picture", timeout=6000)
+    sync_api.expect(text).not_to_contain_text("nothing that looks like")
+    assert not errors, errors
+    page.context.close()
+
+
+def test_a_stalled_poll_does_not_leave_the_panel_looking_fresh(browser, twin_server):
+    page, errors, calls, box = _open(browser, twin_server, _reading(5))
+    text = page.locator("#reading-text")
+    sync_api.expect(text).to_contain_text("mug 82%", timeout=6000)
+    box["hang"] = True
+    sync_api.expect(text).to_contain_text("Couldn't get the robot's reading", timeout=14000)
+    sync_api.expect(page.locator("#reading-img")).to_be_hidden()
+    box["hang"] = False                                    # and it comes back by itself
+    sync_api.expect(text).to_contain_text("mug 82%", timeout=8000)
+    sync_api.expect(page.locator("#reading-img")).to_be_visible()
+    for route in box["held"]:
+        try:
+            route.abort()
+        except Exception:  # noqa: BLE001 -- already gone with its page
+            pass
     page.context.close()
 
 
@@ -116,5 +167,5 @@ def test_no_brain_connected_says_so_and_asks_nothing(browser, twin_server):
     page, errors, calls, box = _open(browser, twin_server, _reading(1), connect=False)
     sync_api.expect(page.locator("#reading-text")).to_contain_text("brain isn't connected", timeout=6000)
     page.wait_for_timeout(2500)
-    assert calls["reading"] == 0 and calls["frames"] == [], calls
+    assert calls["reading"] == 0, calls
     page.context.close()
