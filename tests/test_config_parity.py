@@ -256,3 +256,46 @@ def test_3267_3_a_malformed_list_stops_both_module_apps_alike(tmp_path):
         assert ran.returncode != 0
         errs.append([ln for ln in ran.stderr.splitlines() if "ConfigError" in ln][-1])
     assert errs[0] == errs[1] and "server.allowed_origins" in errs[0]
+
+
+@pytest.mark.parametrize("text", ["- a\n- b\n", "just a string\n"])
+def test_3267_3_a_non_mapping_file_fails_both_start_ups_alike(text, tmp_path):
+    """Review: the brain reads the origins first, so a file that is not a
+    mapping is the robot server's ConfigError, not an AttributeError."""
+    from config import schema
+    from control import brain_server
+    from robot import server
+
+    path = tmp_path / "robot.yaml"
+    path.write_text(text)
+    with pytest.raises(schema.ConfigError) as robot_err:
+        server.create_app(str(path))
+    with pytest.raises(schema.ConfigError) as brain_err:
+        brain_server.create_app(str(path))
+    assert str(robot_err.value) == str(brain_err.value)
+
+
+def test_3267_3_the_robot_server_parses_server_with_the_same_function(monkeypatch):
+    """Review: from_dict() builds `server` through the one helper
+    allowed_origins() uses, so a check added there binds both servers."""
+    from config import schema
+
+    calls = []
+    real = schema._server
+    monkeypatch.setattr(schema, "_server", lambda d, w: calls.append(w) or real(d, w))
+    schema.from_dict({"server": {"allowed_origins": ["*"]}})
+    schema.allowed_origins({"server": {"allowed_origins": ["*"]}})
+    assert len(calls) == 2
+
+
+def test_3267_3_a_robot_only_file_warns_the_brain(tmp_path, caplog):
+    """Review: ROBOT_CONFIG_PATH at a file with no brain: block runs every
+    brain key at its default; the brain says so."""
+    import logging
+    from control import brain_server
+
+    path = tmp_path / "robot.yaml"
+    path.write_text("mode: sim\n")
+    with caplog.at_level(logging.WARNING, logger="brain_server"):
+        brain_server.create_app(str(path))
+    assert any("no brain: block" in r.getMessage() for r in caplog.records)
