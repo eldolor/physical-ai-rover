@@ -31,17 +31,36 @@ from typing import Optional
 
 VETO_GAP_S = 1.0    # quiet longer than this: the run is over (twists come at ~20 Hz)
 
-_TAG = re.compile(r"\(([a-z_]+)[ )]")
+# 3.291: a tag is a code name in parentheses, closed at once or followed by
+# its own detail -- "(floor_band)", "(scan_footprint (retrace))",
+# "(stairs_pivot: a corner ...)" (a colon only after a snake_case name, so
+# "(note: ...)" is prose) -- never a parenthesis that opens prose:
+# "(the rear dipped 0.72cm)" was read as source `the`, "(line 30cm" as
+# `line`, "(oldest 2s)" as `oldest`. A tag followed by a comma, the aged turn
+# clamp's "(scan_footprint, aged 3.0 deg)", still reads none, as before: read
+# as `scan_footprint` it would turn a halted run explore keeps as plain into
+# a wall run (`brain/explore.py` `WALL_SOURCES`), a change of behaviour.
+_TAG = re.compile(r"\((?:([a-z][a-z_]*)(?=\)| \()|([a-z]+_[a-z_]+)(?=:))")
+# 3.291: a guard whose prose names itself first, with no tag in parentheses:
+# the tilt guard's "tilt: backing away (...)", "tilt hold (...)", "tilt
+# backing (...)", "tilt_unusable: ...", "tilt guard failed", and the stairs
+# guard's "stairs near, ...", "stairs file damaged: ...". At the start of the
+# detail or of a clause (after ":", ";" or "("), so "of stairs zone" is not one.
+GUARD_NAMES = ("tilt_unusable", "tilt", "stairs")
+_LEAD = re.compile(r"(?:^|[:;(])\s*(" + "|".join(GUARD_NAMES) + r")(?![a-z_])")
 
 
 def source_tag(detail: str) -> Optional[str]:
-    """The refusal's source tag, the first `(name)` of its prose (a later
-    clause, a pivot's, is not what stopped the move):
+    """The refusal's source tag, the first in its prose (a later clause, a
+    pivot's, is not what stopped the move): a `(name)` tag, or a guard that
+    names itself (`GUARD_NAMES`), whichever comes first --
     "forward clamped: 0.5cm <= 20cm (floor_band)" -> "floor_band";
     "rear clearance=0.0cm < min=20cm (scan_footprint (retrace))" ->
-    "scan_footprint". None when it has none."""
-    m = _TAG.search((detail or "") + " ")
-    return m.group(1) if m else None
+    "scan_footprint"; "tilt: backing away (the rear dipped 0.72cm)" ->
+    "tilt" (3.291). None when it has none: never an English word."""
+    d = detail or ""
+    hits = [(m.start(), m.group(m.lastindex)) for m in (_TAG.search(d), _LEAD.search(d)) if m]
+    return min(hits)[1] if hits else None
 
 
 # 3.260: a translation refused at one of these counts as a halt even when the
