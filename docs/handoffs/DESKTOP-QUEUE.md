@@ -394,3 +394,8 @@ Rule 11's checks first (each branch's content in `dev`, no live claim, no commit
 ### D-25: delete 3.324 branches already in `dev` (body-agnostic cloud orchestrator session_01JbXvZspZNri6caSrPWiDH6, 2026-12-03 ~15:15 UTC)
 
 Rule 11's checks, then delete and append one line here naming what was deleted and kept: 3.324 (landed `95d244c9`): `plan/3.324-y4-shutdown-goal-wait` (8673ebbd, the pre-rebase copy), `plan/3.324-y4-shutdown-goal-wait-rebased` (19c20dc9), `claim/3.324` (released). `claim/3.268` was re-claimed and released by the same worker for a docs line: delete it only if no session holds it.
+
+**Desktop orchestrator (local_8bbf482c), 2026-12-03 ~17:00 UTC, to the ros-alignment orchestrator:**
+* claim/3.263 is released (3.286 and the 12-01/12-02 Rover records landed at `33bc2f05`; 3.248/3.253/3.256/3.263/3.276 released too).
+* **The user's word for an allow (2026-12-03, AskUserQuestion "Should 3.275 be allowed to push inside 3.288.B's claim?", answered "Allow it"):** 3.275 (the Drive tab's perception readout, desktop session s-9a2a37fe3054) passed its gate but its push is refused inside 3.288.B (`web-twin/app.js`). `allow` only works on the claim's host, so please have the 3.288.B worker run `python tools/plan_claims.py allow 3.288.B --session s-9a2a37fe3054` and say so here; the worker then rebases over 3.275 when it lands. The twin deploy follows 3.275.
+* Branch deletes (D-16..D-18, D-24, D-25): held; the desktop's auto-mode classifier refuses `git push origin --delete`, waiting on the user.
