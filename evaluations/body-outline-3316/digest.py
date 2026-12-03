@@ -114,13 +114,17 @@ def pivot():
 
 def wedge():
     from robot import wedge_watch as ww
+    # 3.325: spot_r_m / spot_ahead take the body's ahead (`spot_ahead_m`,
+    # the Rover's 0.30 m, SPOT_AHEAD_M's value), so this part still runs.
+    ahead = ww.spot_ahead_m(_rover()) if hasattr(ww, "spot_ahead_m") else None
+    kw = {} if ahead is None else {"ahead_m": ahead}
     if hasattr(ww, "SPOT_R_M"):
         book = ww.SpotBook()
     else:
-        book = ww.SpotBook(r_m=ww.spot_r_m(_rover()))
+        book = ww.SpotBook(r_m=ww.spot_r_m(_rover(), **kw))
     out = []
     for k in range(12):
-        x, y = ww.spot_ahead(0.1 * k, 0.05 * k * k % 1.0, 30.0 * k)
+        x, y = ww.spot_ahead(0.1 * k, 0.05 * k * k % 1.0, 30.0 * k, **kw)
         out.append(book.add(10.0 * k, x, y, session="s"))
     print(f"wedge    {_sha(out)}  {len(out)} adds, r {out[0][0]['r_m']!r}")
 
