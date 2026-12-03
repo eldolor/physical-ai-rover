@@ -37,6 +37,7 @@ from features import coarse, room_features                    # noqa: E402
 from model import score_np, to_np                             # noqa: E402
 from tests import frontier_compare as fc                      # noqa: E402
 from world.interface import CELL_FREE                         # noqa: E402
+import tests.rover_geometry as _rg  # noqa: E402
 
 POSES = 20
 BEST = os.path.join(HERE, "cloud", "ckpt", "F-large", "best.json")
@@ -58,7 +59,7 @@ def trail_near(m, x, y, n=30):
 
 def choice(m, x, y, heading, P, trail):
     pose = {"x_m": x, "y_m": y, "heading_deg": heading}
-    r = fr.reach(m, x, y, clearance_m=fc.LEAVE)
+    r = fr.reach(m, x, y, clearance_m=fc.LEAVE, pass_m=_rg.PASS_CLEARANCE_M)
     fs = fr.find_frontiers(m, x, y, clearance_m=fc.LEAVE, reach_map=r)
     gs = fr.find_view_gaps(m, x, y, set(), clearance_m=fc.LEAVE, reach_map=r)
     ctx = goal_context(m)                # 3.109: once per choice, as explore does

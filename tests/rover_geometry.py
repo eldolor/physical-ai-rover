@@ -40,3 +40,7 @@ ZONE_GROW_M = __import__("brain.explore", fromlist=["zone_grow_m"]).zone_grow_m(
 AXLE_X_M = BODY.drive.diff.axle_x_m
 AXLES_X_M = (BODY.drive.diff.front_axle_x_m, BODY.drive.diff.rear_axle_x_m)
 HALF_BASE_M = BODY.drive.diff.wheelbase_m / 2
+# brain/frontier.py's GOAL_CLEARANCE_M (0.22) and PASS_CLEARANCE_M (0.15) until
+# 3.316: the body's goal_clearance_m / pass_clearance_m, with no default.
+GOAL_CLEARANCE_M = __import__("brain.frontier", fromlist=["x"]).goal_clearance_m(BODY.footprint)
+PASS_CLEARANCE_M = __import__("brain.frontier", fromlist=["x"]).pass_clearance_m(BODY.footprint)

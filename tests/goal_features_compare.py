@@ -7,12 +7,13 @@ from brain import frontier as fr
 from brain.goal_policy import features, goal_context
 from tests import frontier_compare as fc
 from tests import goal_features_reference as ref
+import tests.rover_geometry as _rg
 
 
 def candidates(m: dict, x: float, y: float, seen: set) -> list:
     """Every frontier and view gap a choice at (x, y) would score, as
     (goal, kwargs) -- the calls explore's `_pool` makes."""
-    r = fr.reach(m, x, y, clearance_m=fc.LEAVE)
+    r = fr.reach(m, x, y, clearance_m=fc.LEAVE, pass_m=_rg.PASS_CLEARANCE_M)
     out = [(f.goal, {"kind": "frontier", "path_m": f.distance_m, "size_m": f.size_m})
            for f in fr.find_frontiers(m, x, y, clearance_m=fc.LEAVE, reach_map=r)]
     out += [(g.goal, {"kind": "view", "path_m": g.distance_m, "area_m2": g.area_m2})

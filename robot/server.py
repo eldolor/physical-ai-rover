@@ -133,8 +133,8 @@ DRIVER_ROS = "ros"
 from robot.safety import SafetyController, SafetyViolation, path_zone_indices
 from robot.hold_run import HoldRun, hold_line
 from robot.veto_run import VetoRun
-from robot.wedge_watch import (HOLD_S, SPOT_R_M, HazardSpots, SpotBook, WedgeWatch,
-                               hazard_spots_from, spot_ahead)
+from robot.wedge_watch import (HOLD_S, HazardSpots, SpotBook, WedgeWatch,
+                               hazard_spots_from, spot_ahead, spot_r_m)
 from world.bridge_faults import classify as bridge_fault, headers_for, hold_reason
 from world.factory import get_world
 from world import nogo as nogo_mod
@@ -1124,14 +1124,22 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
     # around it. Fed under motion_lock; the mark itself goes out on its own
     # thread so the plugin's 20 Hz post never waits on the bridge.
     wedge = WedgeWatch()
-    spot_book = SpotBook()
+    # 3.316: the spot's radius is the body's (`spot_r_m`); a body too long
+    # for any spot SPOT_AHEAD_M ahead marks none (said once, here).
+    try:
+        spot_r = spot_r_m(body.footprint)
+    except ValueError as e:
+        spot_r = None
+        logger.warning(f"keepout: wedge spots off for this body ({e})")
+    spot_book = SpotBook(r_m=spot_r)
     # 3.239: the brain's floor hazards ride every keepout post beside the
     # wedge spots (PUT /world/hazards); under spot_lock, as the book is.
     hazard_book = HazardSpots()
     spot_lock = threading.Lock()
 
     def mark_wedge():
-        if not hasattr(world_model, "set_keepout") or goal_in_progress() is None:
+        if (spot_book.r_m is None or not hasattr(world_model, "set_keepout")
+                or goal_in_progress() is None):
             return
         try:
             pose = world_model.get_pose()
@@ -1175,7 +1183,7 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
                            f"{': ' + reply['detail'] if reply.get('detail') else ''})")
             return
         logger.warning(
-            f"keepout: marked ({x:.2f}, {y:.2f}) r {SPOT_R_M:g} m after {HOLD_S:g} s of "
+            f"keepout: marked ({x:.2f}, {y:.2f}) r {spot_book.r_m:g} m after {HOLD_S:g} s of "
             f"refused forward moves; robot at ({pose['x_m']:.2f}, {pose['y_m']:.2f}) "
             f"heading {pose['heading_deg']:.0f}; {len(spots)} live")
 

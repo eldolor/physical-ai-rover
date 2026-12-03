@@ -27,7 +27,7 @@ Headings are compass bearings (clockwise from north, `get_pose()`'s
 import math
 from typing import Callable, Optional
 
-from brain.frontier import CELL_FREE, PASS_CLEARANCE_M, _cell_of, _grid, reach
+from brain.frontier import CELL_FREE, _cell_of, _grid, reach
 
 # D3's design constants (held to the data by C4/C5).
 K = 1.5
@@ -187,11 +187,14 @@ def clear_on_map(m: dict, x_m: float, y_m: float, radius_m: float = STAGING_CLEA
     return bool((cells[cy - r:cy + r + 1, cx - r:cx + r + 1] == CELL_FREE).all())
 
 
-def home_path_m(m: dict, dock: dict, x_m: float, y_m: float) -> Optional[float]:
+def home_path_m(m: dict, dock: dict, x_m: float, y_m: float,
+                pass_m: float) -> Optional[float]:
     """The path length from (x, y) to the dock on the map (from the dock's
     side: `reach` keeps where a robot can be), or None if the map does not
-    connect them."""
-    r = reach(m, dock["x_m"], dock["y_m"], clearance_m=PASS_CLEARANCE_M)
+    connect them. `pass_m`: the body's pass clearance
+    (`frontier.pass_clearance_m` of its footprint, 3.316), kept both to pass
+    and to stand."""
+    r = reach(m, dock["x_m"], dock["y_m"], clearance_m=pass_m, pass_m=pass_m)
     if not len(r):
         return None
     cx, cy = _cell_of(m, x_m, y_m)
@@ -266,8 +269,13 @@ class HomeBudget:
     """D3: what the trip home is predicted to cost, and whether the search
     must end now to afford it."""
 
-    def __init__(self, dock: dict):
+    def __init__(self, dock: dict, pass_m: Optional[Callable[[], float]] = None):
+        """`pass_m`: asked for the body's pass clearance when the path home
+        is planned (3.316: `MissionRunner` reads it from `describe()`). A
+        failure, or none given, plans no path: the straight line, as for a
+        lost map."""
         self.dock = dock
+        self.pass_m = pass_m
         self.metres = 0.0
         self.driving_s = 0.0
         self._last = None               # (x, y, t)
@@ -385,8 +393,8 @@ class HomeBudget:
             L = None
             try:
                 m = get_map()
-                if m and m.get("usable"):
-                    L = home_path_m(m, self.dock, x, y)
+                if m and m.get("usable") and self.pass_m is not None:
+                    L = home_path_m(m, self.dock, x, y, pass_m=self.pass_m())
             except Exception:  # noqa: BLE001 -- a map read lost, the straight line kept
                 L = None
             if L is None:

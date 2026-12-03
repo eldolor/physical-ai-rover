@@ -1,0 +1,4 @@
+frontier a54df92e58776bfa495c9636c410fea5186b2d5c5e9889b73f7604ecb78dc514  48 starts, goal 0.22 pass 0.15
+explore  20082692f0c13fa8552ae937eedc38ee6813219cf422d011f29a49f91ef324b8  10 houses: [(0, 'found', 6), (2, 'found', 20), (3, 'found', 5), (4, 'found', 9), (5, 'found', 2), (9, 'found', 25), (10, 'found', 9), (11, 'found', 8), (12, 'found', 35), (13, 'found', 8)]
+pivot    0884a61ce61b4bddba7dad3774bab71f0ddf843689b58212660bae4c002854dd  80 runs, 21 refused first
+wedge    3d94b5f2354950430280b65c4eaeeda1870ebe7e517d9306a4f3651d735e7a7f  12 adds, r 0.15

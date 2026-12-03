@@ -25,12 +25,27 @@ import math
 HOLD_S = 3.0          # forward clamps this long, unbroken, is a wedge
 GAP_S = 1.0           # a silence longer than this ends a run
 SPOT_AHEAD_M = 0.30   # the spot's centre, ahead of the robot's centre
-SPOT_R_M = 0.15       # the centre's next 0.15-0.45 m: clear of the chassis'
-                      # own front (0.1265 m) and corners (0.208 m from the centre)
+SPOT_GAP_M = 0.02     # 3.316: the spot keeps this clear of the chassis' front
+                      # (its radius is `spot_r_m()` of the body's footprint)
 SPOT_TTL_S = 300.0    # a wrong mark blocks a real passage only this long
 MAX_SPOTS = 8         # the oldest is dropped first
 SPOT_DEDUPE_M = 0.30  # 3.83: a wedge whose spot is this near a live one marks
                       # nothing -- 3.68 re-marked one spot up to 30 times
+
+
+def spot_r_m(footprint, ahead_m: float = SPOT_AHEAD_M) -> float:
+    """3.316: the keepout spot's radius -- the spot (its centre `ahead_m`
+    ahead of the robot's centre) reaches back to SPOT_GAP_M short of the
+    chassis' front face, down to the centimetre, so nav2 never plans from
+    inside it (the front is the outline's nearest point to a spot on the
+    centre line; its corners are farther). The Rover's: 0.30 - 0.1265 - 0.02
+    -> 0.15 m. Raises ValueError for a body whose front reaches within a
+    centimetre and SPOT_GAP_M of the spot's centre: no spot fits there."""
+    r = math.floor(round((ahead_m - footprint.length_m / 2 - SPOT_GAP_M) * 100.0, 6)) / 100.0
+    if r < 0.01:
+        raise ValueError(f"no wedge spot fits {ahead_m:g} m ahead of a body "
+                         f"{footprint.length_m:g} m long")
+    return r
 
 
 def forward_clamped(left_cmd: float, right_cmd: float, reason) -> bool:
@@ -83,13 +98,14 @@ def spot_ahead(x_m: float, y_m: float, heading_deg: float,
 class SpotBook:
     """The live keepout spots: each with an expiry, at most MAX_SPOTS."""
 
-    def __init__(self, ttl_s: float = SPOT_TTL_S, max_spots: int = MAX_SPOTS):
-        self.ttl_s, self.max_spots = ttl_s, max_spots
+    def __init__(self, r_m: float, ttl_s: float = SPOT_TTL_S, max_spots: int = MAX_SPOTS):
+        """`r_m`: each spot's radius, the body's (`spot_r_m`, 3.316)."""
+        self.r_m, self.ttl_s, self.max_spots = r_m, ttl_s, max_spots
         self.spots = []                  # [{"x_m","y_m","r_m","until"}]
         self.session = None
         self._before = None              # the book before the last add, for drop_last
 
-    def add(self, now: float, x_m: float, y_m: float, r_m: float = SPOT_R_M, session=None):
+    def add(self, now: float, x_m: float, y_m: float, session=None):
         """Add one; return the live set as the bridge takes it, or None when
         a live spot already lies within SPOT_DEDUPE_M (nothing to send: the
         robot still sitting at a marked spot is the brain's to back out of).
@@ -102,7 +118,7 @@ class SpotBook:
         if any(math.hypot(s["x_m"] - x_m, s["y_m"] - y_m) < SPOT_DEDUPE_M for s in self.spots):
             return None
         self._before = before
-        self.spots.append({"x_m": x_m, "y_m": y_m, "r_m": r_m, "until": now + self.ttl_s})
+        self.spots.append({"x_m": x_m, "y_m": y_m, "r_m": self.r_m, "until": now + self.ttl_s})
         self.spots = self.spots[-self.max_spots:]
         return self.live(now)
 
