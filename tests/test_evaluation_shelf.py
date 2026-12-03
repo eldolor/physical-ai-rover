@@ -1,0 +1,255 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (C) 2026 Anshu Gaind
+"""
+tests/test_evaluation_shelf.py
+
+3.330 criteria 1, 2, 3 and 7: the evaluation media under the recordings
+bucket's `evaluations/` prefix, listed and opened through the walks
+service (`control/evaluation_shelf.py`, `control/admin_server.py`).
+Against an in-memory S3 double (`tests/test_walk_store.py`'s FakeS3) and a
+temporary directory; nothing touches AWS.
+"""
+
+import datetime as dt
+import time
+from urllib.parse import parse_qs, urlparse
+
+import pytest
+from fastapi.testclient import TestClient
+
+from control import admin_server, evaluation_shelf as es
+from control.walk_store import LocalWalkStore
+from tests.test_walk_store import FakeS3
+
+
+class FakeS3Dated(FakeS3):
+    """FakeS3 with LastModified, and the presign parameters kept."""
+
+    def __init__(self):
+        super().__init__()
+        self.presigned = []
+
+    def list_objects_v2(self, **kw):
+        out = super().list_objects_v2(**kw)
+        for o in out["Contents"]:
+            o["LastModified"] = dt.datetime(2026, 12, 3, tzinfo=dt.timezone.utc)
+        return out
+
+    def generate_presigned_url(self, op, Params, ExpiresIn):
+        self.presigned.append((op, dict(Params), ExpiresIn))
+        return super().generate_presigned_url(op, Params, ExpiresIn)
+
+
+@pytest.fixture
+def s3():
+    fake = FakeS3Dated()
+    for key in ["evaluations/mujoco-3329/videos/drake/board.mp4",
+                "evaluations/mujoco-3329/videos/drake/meshcat-board.html",
+                "evaluations/mujoco-3329/videos/mujoco/lip.mp4",
+                "evaluations/inventory-namers-2026-10-10/full-res/frame1.jpg",
+                "evaluations/inventory-namers-2026-10-10/README.md",
+                "evaluations/odd name with spaces.mp4",
+                "recordings/walk-1/frame-0000.jpg",
+                "exports/walk-1.zip"]:
+        fake.objects[key] = b"x" * 10
+    return fake
+
+
+# ---------- criterion 1: lists what is there ----------
+
+
+def test_s3_lists_only_the_evaluations_prefix_across_pages(s3):
+    listing = es.S3EvaluationShelf("test-bucket", client=s3).list()
+    keys = [o["key"] for o in listing["objects"]]
+    assert keys == sorted(k for k in s3.objects
+                          if k.startswith("evaluations/") and " " not in k)
+    assert s3.calls.count("list_objects_v2") > 1           # FakeS3 pages at 2
+    assert listing["truncated"] is False
+    assert listing["location"] == "s3://test-bucket/evaluations/"
+    board = next(o for o in listing["objects"] if o["name"] == "board.mp4")
+    assert board == {"key": "evaluations/mujoco-3329/videos/drake/board.mp4",
+                     "folder": "evaluations/mujoco-3329/videos/drake",
+                     "name": "board.mp4", "size": 10, "kind": "video",
+                     "modified": dt.datetime(2026, 12, 3, tzinfo=dt.timezone.utc).timestamp()}
+    kinds = {o["name"]: o["kind"] for o in listing["objects"]}
+    assert kinds["meshcat-board.html"] == "page"
+    assert kinds["frame1.jpg"] == "image"
+    assert kinds["README.md"] == "text"
+
+
+def test_s3_stops_at_the_cap_and_says_so(monkeypatch, s3):
+    monkeypatch.setattr(es, "MAX_OBJECTS", 3)
+    listing = es.S3EvaluationShelf("test-bucket", client=s3).list()
+    assert len(listing["objects"]) == 3 and listing["truncated"] is True
+
+
+def test_local_lists_the_directory_beside_recording_dir(tmp_path, monkeypatch):
+    (tmp_path / "evaluations" / "a" / "b").mkdir(parents=True)
+    (tmp_path / "evaluations" / "a" / "b" / "v.mp4").write_bytes(b"123")
+    (tmp_path / "evaluations" / "a" / "page.html").write_text("<p>")
+    (tmp_path / "recordings").mkdir()
+    shelf = es.shelf_from_config({"recording_dir": str(tmp_path / "recordings")})
+    listing = shelf.list()
+    assert [(o["key"], o["size"], o["kind"]) for o in listing["objects"]] == [
+        ("evaluations/a/b/v.mp4", 3, "video"), ("evaluations/a/page.html", 3, "page")]
+    monkeypatch.setattr(es, "MAX_OBJECTS", 1)
+    assert shelf.list()["truncated"] is True
+
+
+def test_local_with_no_directory_lists_nothing(tmp_path):
+    assert es.LocalEvaluationShelf(tmp_path).list()["objects"] == []
+
+
+def test_the_backend_follows_recording_backend():
+    assert isinstance(es.shelf_from_config({"recording_backend": "s3", "recording_bucket": "b"}),
+                      es.S3EvaluationShelf)
+    with pytest.raises(es.EvaluationShelfError):
+        es.shelf_from_config({"recording_backend": "s3", "recording_bucket": ""})
+
+
+# ---------- criterion 2: a link that works, and only for what is listed ----------
+
+
+@pytest.mark.parametrize("key,ct", [
+    ("evaluations/x/board.mp4", "video/mp4"),
+    ("evaluations/x/meshcat.html", "text/html; charset=utf-8"),
+    ("evaluations/x/f.png", "image/png"),
+    ("evaluations/x/r.json", "application/json"),
+])
+def test_the_link_is_typed_by_extension(s3, key, ct):
+    es.S3EvaluationShelf("test-bucket", client=s3).url(key)
+    op, params, expires = s3.presigned[-1]
+    assert (op, params["Key"], params["ResponseContentType"], expires) == \
+        ("get_object", key, ct, 900)
+    assert "ResponseContentDisposition" not in params
+
+
+def test_an_unknown_type_is_downloaded(s3):
+    es.S3EvaluationShelf("test-bucket", client=s3).url("evaluations/x/data.npz")
+    params = s3.presigned[-1][1]
+    assert params["ResponseContentDisposition"] == 'attachment; filename="data.npz"'
+    assert "ResponseContentType" not in params
+
+
+HOSTILE = [
+    "", "recordings/walk-1/frame-0000.jpg", "exports/walk-1.zip", "evaluations",
+    "evaluations/", "/evaluations/x.mp4", "evaluations//x.mp4", "evaluations/x/",
+    "evaluations/../recordings/w/f.jpg", "evaluations/./x.mp4", "evaluations/a\\b.mp4",
+    "evaluations/a\x00.mp4", "evaluations/a b.mp4", "evaluations/" + "a" * 510,
+    "evaluations/" + "/".join(["d"] * 8) + "/x.mp4", "Evaluations/x.mp4",
+]
+
+
+@pytest.mark.parametrize("key", HOSTILE)
+def test_a_hostile_key_never_reaches_s3(s3, key):
+    with pytest.raises(es.EvaluationShelfError):
+        es.S3EvaluationShelf("test-bucket", client=s3).url(key)
+    assert s3.presigned == []
+
+
+# ---------- the routes ----------
+
+
+@pytest.fixture
+def app_client(tmp_path):
+    (tmp_path / "recordings").mkdir()
+    ev = tmp_path / "evaluations" / "sim"
+    ev.mkdir(parents=True)
+    (ev / "board.mp4").write_bytes(b"MP4")
+    (ev / "replay.html").write_text("<script>1</script>")
+    (ev / "blob.npz").write_bytes(b"NPZ")
+    config = tmp_path / "robot.yaml"
+    config.write_text(f"brain:\n  recording_dir: {tmp_path / 'recordings'}\n")
+    return TestClient(admin_server.create_app(config_path=str(config)))
+
+
+def test_the_routes_list_and_open_through_the_local_backend(app_client):
+    listing = app_client.get("/recording/evaluations").json()
+    assert [o["name"] for o in listing["objects"]] == ["blob.npz", "board.mp4", "replay.html"]
+    link = app_client.get("/recording/evaluations/url",
+                          params={"key": "evaluations/sim/board.mp4"}).json()
+    assert link["expires_in"] == 900
+    assert link["url"].startswith("/recording/evaluations/file?key=evaluations/sim/board.mp4")
+    r = app_client.get(link["url"])
+    assert r.status_code == 200 and r.content == b"MP4"
+    assert r.headers["content-type"] == "video/mp4"
+    assert "content-security-policy" not in r.headers
+
+
+def test_a_bad_key_is_a_400_on_both_routes(app_client):
+    for key in HOSTILE:
+        assert app_client.get("/recording/evaluations/url", params={"key": key}).status_code == 400
+        assert app_client.get("/recording/evaluations/file", params={"key": key}).status_code == 400
+
+
+def test_a_missing_object_is_a_404(app_client):
+    assert app_client.get("/recording/evaluations/file",
+                          params={"key": "evaluations/sim/none.mp4"}).status_code == 404
+
+
+def test_the_s3_backend_answers_with_a_presigned_link(tmp_path, s3):
+    store = LocalWalkStore(tmp_path)
+    c = TestClient(admin_server.create_app(
+        store=store, shelf=es.S3EvaluationShelf("test-bucket", client=s3)))
+    assert len(c.get("/recording/evaluations").json()["objects"]) == 5
+    url = c.get("/recording/evaluations/url",
+                params={"key": "evaluations/mujoco-3329/videos/drake/board.mp4"}).json()["url"]
+    assert url.startswith("https://presigned/evaluations/mujoco-3329/videos/drake/board.mp4")
+    # The file route is the local backend's only.
+    assert c.get("/recording/evaluations/file",
+                 params={"key": "evaluations/mujoco-3329/videos/drake/board.mp4"}).status_code == 404
+
+
+# ---------- criterion 7: a local page never runs on the console's origin ----------
+
+
+def test_a_local_page_is_sandboxed_and_other_types_are_not(app_client):
+    page = app_client.get("/recording/evaluations/file",
+                          params={"key": "evaluations/sim/replay.html"})
+    assert page.headers["content-security-policy"] == "sandbox allow-scripts"
+    assert page.headers["content-type"].startswith("text/html")
+    blob = app_client.get("/recording/evaluations/file", params={"key": "evaluations/sim/blob.npz"})
+    assert "content-security-policy" not in blob.headers
+    assert "attachment" in blob.headers["content-disposition"]
+
+
+# ---------- criterion 3: behind the secret ----------
+
+
+def test_the_routes_are_behind_the_secret(app_client, monkeypatch):
+    monkeypatch.setenv("APP_SHARED_SECRET", "right")
+    key = {"key": "evaluations/sim/board.mp4"}
+    for path, params in [("/recording/evaluations", {}),
+                         ("/recording/evaluations/url", key),
+                         ("/recording/evaluations/file", key)]:
+        assert app_client.get(path, params=params).status_code == 401
+        assert app_client.get(path, params=params,
+                              headers={"x-app-secret": "wrong"}).status_code == 401
+        assert app_client.get(path, params=params,
+                              headers={"x-app-secret": "right"}).status_code == 200
+
+
+def test_a_local_link_carries_a_token_a_video_tag_can_use(app_client, monkeypatch):
+    """A <video src> sends no header: the link's token stands in for it,
+    for that key and until it expires."""
+    monkeypatch.setenv("APP_SHARED_SECRET", "right")
+    url = app_client.get("/recording/evaluations/url", params={"key": "evaluations/sim/board.mp4"},
+                         headers={"x-app-secret": "right"}).json()["url"]
+    assert app_client.get(url).status_code == 200
+    token = parse_qs(urlparse(url).query)["t"][0]
+    # Not for another key.
+    assert app_client.get("/recording/evaluations/file",
+                          params={"key": "evaluations/sim/replay.html", "t": token}).status_code == 401
+    # Not once expired, and not forged.
+    monkeypatch.setattr(admin_server.time, "time", lambda: time.time_ns() / 1e9 + 901)
+    assert app_client.get(url).status_code == 401
+    assert app_client.get("/recording/evaluations/file",
+                          params={"key": "evaluations/sim/board.mp4",
+                                  "t": "99999999999.deadbeef"}).status_code == 401
+
+
+def test_no_token_is_minted_without_a_secret(app_client):
+    url = app_client.get("/recording/evaluations/url",
+                         params={"key": "evaluations/sim/board.mp4"}).json()["url"]
+    assert url.endswith("&t=")
+    assert app_client.get(url).status_code == 200

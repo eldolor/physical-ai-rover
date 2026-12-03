@@ -68,6 +68,9 @@ frames it already holds on local disk over HTTP to have them read back.
     GET    /recording/walks/{walk}/replays          every stored replay of it
     DELETE /recording/walks/{walk}                  delete a whole walk
     DELETE /recording/walks/{walk}/frames/{file}    delete one frame
+    GET    /recording/evaluations                  evaluation media under evaluations/ (3.330)
+    GET    /recording/evaluations/url?key=         a fresh short-lived link to one of them
+    GET    /recording/evaluations/file?key=        its bytes, local backend only
     GET    /stats                                   walk/frame/byte totals
     GET    /health
 """
@@ -86,13 +89,15 @@ from typing import Optional
 
 from fastapi import Depends, FastAPI, Header, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse, RedirectResponse, Response
+from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, Response
 from pydantic import BaseModel
 
 from control.brain_config import load_brain_config
 from control.metrics_routes import register_metrics_routes
 from control.recording_routes import mount_recording_routes
 from control import admin_prices, walk_eval, walk_replay
+from control.evaluation_shelf import (EvaluationShelfError, LocalEvaluationShelf,
+                                      content_type as shelf_content_type, shelf_from_config)
 from control.walk_store import METRICS_PREFIX, WalkStoreError, walk_store_from_config
 
 logger = logging.getLogger("admin_server")
@@ -441,6 +446,25 @@ def _secret_matches(header: str, expected: str) -> bool:
     return as_text | as_wire
 
 
+def _file_token(key: str, expires: int) -> str:
+    """3.330: `<expiry>.<hmac>` for one evaluation object, keyed by this
+    service's secret; "" when no secret is set (nothing to stand in for)."""
+    secret = os.environ.get("APP_SHARED_SECRET", "")
+    if not secret.strip():
+        return ""
+    mac = hmac.new(secret.encode("utf-8"), f"{key}|{expires}".encode("utf-8"),
+                   "sha256").hexdigest()
+    return f"{expires}.{mac}"
+
+
+def _file_token_ok(key: str, token: str) -> bool:
+    exp, _, _ = (token or "").partition(".")
+    if not exp.isdigit() or int(exp) < time.time():
+        return False
+    want = _file_token(key, int(exp))
+    return bool(want) and hmac.compare_digest(want.encode(), token.encode())
+
+
 def require_secret(x_app_secret: str = Header(default="")):
     """This service's own secret -- deliberately not the brain's. Being
     able to review or delete recorded walks is a different privilege than
@@ -457,12 +481,14 @@ def require_secret(x_app_secret: str = Header(default="")):
         raise HTTPException(status_code=401, detail="Missing or invalid x-app-secret header.")
 
 
-def create_app(config_path=None, store=None) -> FastAPI:
+def create_app(config_path=None, store=None, shelf=None) -> FastAPI:
     config = load_brain_config(config_path)
     # The one place this service decides where walks live. Injectable so a
     # test can hand in a store without a config file, the same way the
     # Bedrock client factory is injectable.
     store = store if store is not None else walk_store_from_config(config)
+    # 3.330: the evaluation media beside the walks, read only.
+    shelf = shelf if shelf is not None else shelf_from_config(config)
 
     app = FastAPI(title="vision-picar admin server")
     app.add_middleware(
@@ -509,6 +535,60 @@ def create_app(config_path=None, store=None) -> FastAPI:
     # Tier metrics: same store, same service, same argument the
     # recording write path makes -- the write follows the storage.
     register_metrics_routes(app, store, require_secret)
+
+    # ---------- 3.330: evaluation media (control/evaluation_shelf.py) ----------
+    # Read only, behind the secret like every walks route, under /recording/
+    # so the API's `ANY /recording/{proxy+}` and CloudFront's /recording/*
+    # already carry it (no CloudFormation change). Each "open" mints a fresh
+    # link, so the bucket stays private and the console works at any time.
+
+    @app.get("/recording/evaluations", dependencies=[Depends(require_secret)])
+    def list_evaluations():
+        try:
+            listing = shelf.list()
+        except EvaluationShelfError as e:
+            raise HTTPException(status_code=503, detail=str(e))
+        # A built response (3.87): up to 5,000 rows must not be re-validated
+        # by FastAPI on the way out.
+        return JSONResponse(listing)
+
+    @app.get("/recording/evaluations/url", dependencies=[Depends(require_secret)])
+    def evaluation_url(key: str = ""):
+        try:
+            url = shelf.url(key)
+        except EvaluationShelfError:
+            raise HTTPException(status_code=400, detail="Bad key.")
+        if isinstance(shelf, LocalEvaluationShelf):
+            # A <video> or a new tab cannot send x-app-secret, so the local
+            # link carries a token in its place, as a presigned S3 link does.
+            url += "&t=" + _file_token(key, int(time.time()) + 900)
+        return {"url": url, "expires_in": 900}
+
+    # Not behind require_secret: the header OR the link's token (above).
+    @app.get("/recording/evaluations/file")
+    def evaluation_file(key: str = "", t: str = "",
+                        x_app_secret: str = Header(default="")):
+        if not isinstance(shelf, LocalEvaluationShelf):
+            raise HTTPException(status_code=404, detail="Served by a link on this backend.")
+        if not _file_token_ok(key, t):
+            require_secret(x_app_secret)
+        try:
+            path = shelf.path(key)
+        except EvaluationShelfError:
+            raise HTTPException(status_code=400, detail="Bad key.")
+        if not path.is_file() or path.is_symlink():
+            raise HTTPException(status_code=404, detail="No such object.")
+        ct = shelf_content_type(key)
+        headers = {}
+        if ct and ct.startswith("text/html"):
+            # The console keeps the walks secret in localStorage: a page
+            # served from this origin runs in an opaque one, so its scripts
+            # (a Meshcat replay's) run and cannot read the secret.
+            headers["Content-Security-Policy"] = "sandbox allow-scripts"
+        if not ct:
+            return FileResponse(path, media_type="application/octet-stream",
+                                filename=path.name, headers=headers)
+        return FileResponse(path, media_type=ct, headers=headers)
 
     @app.get("/recording/health")
     async def recording_health():
