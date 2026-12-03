@@ -165,6 +165,22 @@ def test_coming_back_to_drive_does_not_show_an_old_reading_as_fresh(browser, twi
     page.context.close()
 
 
+def test_unhiding_the_page_does_not_show_an_old_reading_as_fresh(browser, twin_server):
+    """A phone locked on Drive and unlocked later: no wait for the next tick."""
+    page, errors, calls, box = _open(browser, twin_server, _reading(5))
+    text = page.locator("#reading-text")
+    sync_api.expect(text).to_contain_text("mug 82%", timeout=6000)
+    page.evaluate("""() => { window.__hidden = true;
+        Object.defineProperty(document, 'hidden', { configurable: true, get: () => window.__hidden }); }""")
+    page.wait_for_timeout(9000)
+    box["hang"] = True
+    seen = page.evaluate("""() => { window.__hidden = false;
+        document.dispatchEvent(new Event('visibilitychange'));
+        return document.getElementById('reading-text').innerText; }""")      # in the same task
+    assert "mug 82%" not in seen
+    page.context.close()
+
+
 def test_a_stalled_poll_does_not_leave_the_panel_looking_fresh(browser, twin_server):
     page, errors, calls, box = _open(browser, twin_server, _reading(5))
     text = page.locator("#reading-text")

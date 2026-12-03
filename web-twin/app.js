@@ -3991,6 +3991,7 @@ import { createReading, readingView } from "./js/reading.js";
     readingPoller.poll();
   }
   readingTimer = setInterval(readingTick, READING_POLL_MS);
+  document.addEventListener("visibilitychange", readingTick);   // an unlocked phone does not wait a tick
   renderReading();
 
   function renderLastSeen() {

@@ -32,12 +32,12 @@ export function createReading(ask, onChange, limitMs) {
   }
   function forget() { set({ status: "idle", answer: null, picture: null, error: null }); }
   async function poll() {
-    if (busy) return;                          // a slow tunnel is not outrun by the timer
-    busy = true;
-    const mine = ++seq;
     // An answer not refreshed for that long (the tab or the page was away)
     // carries an age that has stopped counting: it is not drawn again.
     if (r.status === "ok" && Date.now() - heardAt > limit) forget();
+    if (busy) return;                          // a slow tunnel is not outrun by the timer
+    busy = true;
+    const mine = ++seq;
     try {
       const got = await bounded(r.picture ? r.picture.id : "");
       if (mine !== seq) return;                // an older poll's reply is never shown
