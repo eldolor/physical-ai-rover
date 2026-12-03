@@ -485,7 +485,8 @@ ROWS = {
     "REPLAY_DEADLINE_S": ("How long a replay keeps starting calls (600 s; the Lambda dies at "
                           "900)", NO_YAML_TWIN),
     # the robot server and its backends (robot/)
-    "ROBOT_CONFIG_PATH": ("The config file the robot server (and the body server) loads",
+    "ROBOT_CONFIG_PATH": ("The config file the robot server, the brain server and the body "
+                          "server load (the brain since 3.267)",
                           NO_YAML_TWIN),
     "ROBOT_MODE": ("The backend: sim, hardware, teleop, replay", "mode"),
     "ROBOT_DRIVE": ("`direct` or `ros`: who turns verbs into wheel commands", "drive.mode"),

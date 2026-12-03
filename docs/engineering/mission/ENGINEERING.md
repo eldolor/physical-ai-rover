@@ -1004,13 +1004,16 @@ Every route is prefixed with `ROUTE_PREFIX` (empty by default). All but
 `/health` require `x-app-secret` when `APP_SHARED_SECRET` is set (401
 otherwise; compared in constant time, Y19 S1). CORS allows the origins in
 `config/robot.yaml`'s `server.allowed_origins` (`load_allowed_origins()`, the
-robot server's list; `["*"]` as shipped and when absent; a value that is not a
-non-empty list of origins, an origin with spaces around it (it never matches a
-browser's `Origin`) or a `server:` that is not a mapping is a `ValueError` at
-start; Y19 S3, 3.267; 3.273). The robot server's `config/schema.py` refuses and
-accepts the same (`tests/test_config_parity.py`). Two parsers on purpose:
-`control/` importing `config/` would close a package cycle and add `config/`
-to the walks Lambda (3.273).
+robot server's list; `["*"]` as shipped and when absent; Y19 S3, 3.267). Since
+3.267 item 3 it is parsed by `config/schema.allowed_origins()`, the robot
+server's own parser, imported lazily (the walks Lambda imports
+`brain_config` but never calls it, and ships no `config/schema.py`): a value
+that is not a non-empty list of origins, an origin blank or with spaces around
+it, a `server:` that is not a mapping or an unknown `server.` key is the same
+`ConfigError` (a `ValueError`) at both servers' start, raised in `create_app()`
+right after `load_brain_config()`. The module-level `app` loads
+`ROBOT_CONFIG_PATH` when set and non-empty, else the shipped yaml: the robot
+server's rule, so one launch's two servers read one file (3.267 item 3).
 
 | Method, path | Body | Success | Errors |
 |---|---|---|---|
@@ -1303,7 +1306,7 @@ The `TIER_*` and `LOCAL_VLM_URL` rows belong to the [policy
 spec](../policy/ENGINEERING.md), the `RECORDING_*` rows to
 [recordings](../recordings/ENGINEERING.md). No other key has a variable.
 
-The brain server reads its own: `APP_SHARED_SECRET` gates callers of the brain;
+The brain server reads its own: `ROBOT_CONFIG_PATH` (the config file, as the robot server reads it; 3.267); `APP_SHARED_SECRET` gates callers of the brain;
 `ROBOT_SHARED_SECRET` and `VISION_SHARED_SECRET` gate the brain's own
 outbound calls and default to `APP_SHARED_SECRET`; `WALKS_SHARED_SECRET` is
 the metrics fallback secret; `ROUTE_PREFIX` prefixes every route (the tunnel

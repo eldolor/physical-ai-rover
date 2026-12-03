@@ -20,9 +20,12 @@ ignored and the 20 cm code default ran. Now:
   checked for names and types, and keep their defaults in that consumer.
 
 A leaf on purpose: yaml and the standard library only. robot/ and world/
-import it (the simulator's programs through robot.factory); brain/ and
-control/ do not (tests/test_layering.py's table: control -> config would close
-a cycle with the lazy config -> control edge below; Y3, 3.273, kept it so).
+import it (the simulator's programs through robot.factory); brain/ does not.
+control/ reaches it at ONE place, lazily: `control.brain_config.
+load_allowed_origins()` calls `allowed_origins()` below (3.267 item 3), so
+`server.allowed_origins` has one parser for both servers. Lazy on both sides,
+so neither package imports the other at import time, and the walks Lambda
+(which never builds CORS from the yaml) does not ship this file.
 
 The `brain:` block is delegated to `control.brain_config.load_brain_config()`
 (which keeps its own validation) only with `load(..., brain=True)`. The robot
@@ -89,7 +92,8 @@ URL = _Kind("a non-empty string", lambda v: isinstance(v, str) and bool(v.strip(
 NULL = _Kind("empty", lambda v: v is None)
 ANY = _Kind("anything", lambda v: True)
 LIST = _Kind("a list", lambda v: isinstance(v, list))
-# Y19 (3.267): the brain refuses the same (control/brain_config.load_allowed_origins):
+# Y19 (3.267): one parser for both servers (allowed_origins() below; the brain
+# calls it from control/brain_config.load_allowed_origins, 3.267 item 3):
 # a bare string is read a character at a time, an empty list refuses the twin,
 # and an origin with spaces around it never matches a browser's Origin (3.273).
 ORIGINS = _Kind("a non-empty list of origins, none blank or with spaces around it",
@@ -269,6 +273,19 @@ def _check_bounds(safety: SafetyConfig, where: str) -> None:
     if not lo < safety.watchdog_timeout_s <= hi:
         raise ConfigError(f"{where}: `safety.watchdog_timeout_s` must be in ({lo:g}, {hi:g}] s, "
                           f"got {safety.watchdog_timeout_s!r}")
+
+
+def allowed_origins(data: Optional[Mapping], *, path: Optional[Path] = None) -> list:
+    """`server.allowed_origins` from an already-parsed file: the ONE parser of
+    the CORS list both servers answer (3.267 item 3). The robot server reaches
+    it through from_dict(); the brain through
+    control.brain_config.load_allowed_origins(). Same checks, same message."""
+    where = _where(path)
+    data = {} if data is None else data
+    if not isinstance(data, Mapping):
+        raise ConfigError(f"{where}: the top level must be a mapping of keys, got {data!r}")
+    return list(_typed(ServerConfig, _block(data, "server", where), "server", where)
+                .allowed_origins)
 
 
 def from_dict(data: Optional[Mapping], *, path: Optional[Path] = None) -> RobotConfig:

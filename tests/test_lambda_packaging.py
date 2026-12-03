@@ -47,8 +47,20 @@ IN_RUNTIME = {"boto3", "botocore"}
 # First-party packages. Not "third party" and so never a requirements
 # line -- `world` joined the list when N1 split world state out of
 # RobotInterface and control/remote_world.py started importing it.
+# `config` (3.267 item 3): control/brain_config.load_allowed_origins() imports
+# config.schema lazily; the walks function never calls it (pinned below).
 LOCAL = {"control", "robot", "brain", "sim", "world", "tests", "service",
-         "app", "vision_core", "rooms_core"}
+         "app", "vision_core", "rooms_core", "config"}
+
+
+def test_the_walks_function_never_reaches_config_schema():
+    """3.267 item 3: build.sh ships config/robot.yaml and models.json, not
+    config/schema.py. The one control/ import of it is lazy, inside
+    load_allowed_origins(), which the walks function's code never names."""
+    for rel in ("control/admin_server.py", "control/recording_routes.py",
+                "control/metrics_routes.py", "service/lambda/walks_handler.py"):
+        assert "load_allowed_origins" not in (REPO_ROOT / rel).read_text(), rel
+    assert "schema.py" not in (LAMBDA / "build.sh").read_text()
 
 
 def third_party_imports(paths):

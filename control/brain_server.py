@@ -844,6 +844,9 @@ def create_app(
     refuse_open_lan()                  # Y19 item 1: before anything is built
     ident = log_identity("vision-picar brain server", config_path)
     config = load_brain_config(config_path)
+    # 3.267 item 3: read (and refused) before anything is built, as the robot
+    # server refuses a malformed list in its first load.
+    allowed_origins = load_allowed_origins(config_path)
     # 3.162: beside the inventory unless named. Made at first use: an app that
     # never runs a mission starts no writer thread.
     saw = {}
@@ -1542,7 +1545,7 @@ def create_app(
     # with require_secret() still the actual access control.
     app.add_middleware(
         CORSMiddleware,
-        allow_origins=load_allowed_origins(config_path),
+        allow_origins=allowed_origins,
         allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"],
         allow_headers=["*"],
     )
@@ -2840,4 +2843,8 @@ def _idle_status() -> dict:
     return {"running": False, "outcome": "idle", "step": 0, "log_tail": [], "fault": drills.NONE}
 
 
-app = create_app()
+# 3.267 item 3: the same file the robot server loads, by the same rule. Both
+# servers read config/robot.yaml (the brain its `brain:` and `server:` blocks),
+# so a launch that points ROBOT_CONFIG_PATH at another file moves both, and
+# their two CORS lists cannot come from two files. "" is unset (3.273).
+app = create_app(os.environ.get("ROBOT_CONFIG_PATH") or None)

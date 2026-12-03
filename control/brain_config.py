@@ -553,27 +553,21 @@ def load_allowed_origins(config_path=None) -> list:
     `server.allowed_origins`, the SAME list robot/server.py reads, because
     both servers are called by the same twin. Outside the `brain:` block on
     purpose, so that block's strict key check is unchanged. Absent means
-    `["*"]`, the brain's behaviour before Y19; require_secret() is the
-    access control, CORS only keeps other sites' pages out."""
+    `["*"]`; require_secret() is the access control, CORS only keeps other
+    sites' pages out.
+
+    3.267 item 3: parsed by config/schema.py's `allowed_origins()`, the robot
+    server's own parser, so a malformed list fails both servers with the same
+    `ConfigError` (a ValueError). Imported here, lazily: the walks Lambda
+    imports this module but never calls this function, and ships no
+    `config/schema.py`; and no import-time cycle with schema's lazy
+    `load(brain=True)` edge back to this module (tests/test_layering.py)."""
+    from config import schema     # lazy: see the docstring
+
     path = Path(config_path) if config_path else _DEFAULT_CONFIG
     with open(path) as f:
-        config = yaml.safe_load(f) or {}
-    if not isinstance(config, dict):
-        raise ValueError(f"{path}: the config must be a mapping of blocks, got {config!r}")
-    server = config.get("server") or {}
-    if not isinstance(server, dict):
-        raise ValueError(f"server must be a mapping of keys, got {server!r}")
-    origins = server.get("allowed_origins", ["*"])
-    # A bare string would be read a character at a time by the middleware's
-    # `in` check, and an empty list would refuse the twin itself. An origin
-    # with whitespace around it never equals a browser's Origin header, so
-    # CORS would quietly refuse the twin: refused by name (3.273), as
-    # config/schema.py refuses it for the robot server.
-    if (not isinstance(origins, list) or not origins
-            or not all(isinstance(o, str) and o.strip() and o == o.strip() for o in origins)):
-        raise ValueError(f"server.allowed_origins must be a non-empty list of origins, "
-                         f"none blank or with spaces around it, got {origins!r}")
-    return origins
+        data = yaml.safe_load(f)
+    return schema.allowed_origins(data, path=path)
 
 
 def load_brain_config(config_path=None) -> dict:
