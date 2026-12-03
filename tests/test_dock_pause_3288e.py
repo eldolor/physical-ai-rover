@@ -12,7 +12,7 @@ nav2 stood in for by `tests/test_dock_return.py`'s RecNav, and pinned runs of
 import pytest
 
 from brain.dock import ReturnTrip, staging_point
-from control.mission_runner import EXHAUSTED, OUT_OF_BUDGET
+from control.mission_runner import EXHAUSTED, OUT_OF_BUDGET, RESERVE_STILL_S
 from robot.interface import BatteryReserve, Preempted, StoppedByPerson
 from tests import dock_pause_sweep_3288e as sweep
 from tests.test_dock_return import _returning
@@ -335,7 +335,44 @@ def test_reserve_in_a_charger_hold_off_the_dock_ends_the_charge_left_dock():
     def reserve():
         raise BatteryReserve("battery_reserve: 10.15 V")
     robot.look_center = reserve
-    s = _drain(runner, 20)
+    t0 = grid.sim_time
+    s = _drain(runner, 60)
     assert not runner.is_running(), s["log_tail"]
     assert s["outcome"] == OUT_OF_BUDGET and s["charge"]["state"] == "left_dock"
     assert "Reserve" in s["charge"]["reason"] and s["paused"] is None and runner._held is None
+    assert grid.sim_time - t0 >= RESERVE_STILL_S       # only once it stood still
+
+
+def test_reserve_in_a_charger_hold_waits_while_the_person_still_drives():
+    """Review: at Reserve the probe cannot tell whether the person still
+    drives; while the robot moves, the end (and its stop) waits."""
+    runner, nav, grid, robot, bat = charge_mission(v0=11.0, charge=0.001, charge_stall_s=5000.0)
+    to_charging(runner)
+
+    def reserve():
+        raise BatteryReserve("battery_reserve: 10.15 V")
+    robot.look_center = lambda *a, **k: (_ for _ in ()).throw(Preempted(PERSON))
+    for _ in range(5):
+        assert runner.tick()
+    robot.look_center = reserve
+    grid.x += 1.5
+    for _ in range(20):                 # the person keeps driving it about
+        grid.x += 0.3
+        assert runner.tick(), runner.status()["log_tail"]
+    assert runner.status()["paused"] is not None
+
+
+def test_reserve_in_a_charger_hold_with_no_pose_ends_by_the_stall_clock():
+    """Review: an unknown pose is bounded by the charge's stall rule."""
+    runner, nav, grid, robot, bat = charge_mission(v0=11.0, charge=0.0, charge_stall_s=30.0)
+    to_charging(runner)
+
+    def reserve():
+        raise BatteryReserve("battery_reserve: 10.15 V")
+    robot.look_center = lambda *a, **k: (_ for _ in ()).throw(Preempted(PERSON))
+    for _ in range(5):
+        assert runner.tick()
+    robot.look_center = reserve
+    runner.world.get_pose = lambda: {"usable": False}
+    s = _drain(runner, 500)
+    assert not runner.is_running() and s["charge"]["state"] == "no_charge", s["log_tail"]

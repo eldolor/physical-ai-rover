@@ -356,6 +356,12 @@ GOAL_IN_PROGRESS = "a nav2 goal is "
 # limit on a hold; only Stop ends the mission (3.84's latch, heard by the
 # same probe).
 HOLD_PROBE_S = 0.5
+# 3.288.E (second opinion): a charger hold that hears Reserve ends the charge
+# by the charge's own rule only once the robot has stood within this of one
+# place for this long -- past the arbitration's 1 s lapse and a tap, so the
+# end's stop never lands on a person still driving it.
+RESERVE_STILL_M = 0.05
+RESERVE_STILL_S = 3.0
 HOLD_REASON = "you are driving"
 
 
@@ -1504,6 +1510,7 @@ class MissionRunner:
         self._held_charging_s = 0.0
         self._last_hold_s = 0.0
         self._charge_again = False      # 3.288.E: the next charge is the cycle a hold interrupted
+        self._reserve_still: Optional[tuple] = None   # 3.288.E: (xy, since) in a Reserve hold
         # 3.288.D: a hold opened once the find was confirmed (any so far, for
         # the status and the report); `_rejudge_due` until its release is
         # handled; `_rejudge` (the confirmed verdict, its place under
@@ -2545,15 +2552,15 @@ class MissionRunner:
             # whoever holds the robot -- so it says nothing of the person: no
             # answer. The hold stays open (its words say why) and is asked
             # again a probe on; a pack on the dock charges past Reserve.
-            # Off the dock (second opinion) it would never end -- no charge,
-            # and autonomy refused, so no drive back: the charge ends
-            # `left_dock`, its own end for a robot off the dock, as before E.
-            off = self._off_dock_m()
-            if off is not None and off > docking.LEFT_DOCK_M:
-                charge = self._charging
-                self._charge_over(charge, ("left_dock", f"moved {off:.2f} m from the dock in a "
-                                           f"person's hold, at Reserve: no drive back ({e})"),
-                                  None, self.clock())
+            # Off the dock or off its contacts (second opinion; review) it
+            # would never end -- nothing charges, and autonomy is refused, so
+            # no drive back -- so the charge's own rule judges it here (the
+            # battery and pose read, nothing sent): `left_dock` or
+            # `no_charge` (no rise in the stall time, which also bounds an
+            # unknown pose) end the charge as before E, once the robot has
+            # stood still RESERVE_STILL_S (a person still driving it is not
+            # stopped mid-drive by the end's stop).
+            if self._reserve_hold_over(str(e)):
                 return False
             with self._lock:
                 if self._held is not None:
@@ -3544,16 +3551,32 @@ class MissionRunner:
             if self._running and self._return_trip is trip:
                 self._return = {**(self._return or {}), **trip.summary()}
 
-    def _off_dock_m(self) -> Optional[float]:
-        """How far the robot is from the dock now; None when the pose (or
-        the dock) is not known."""
+    def _reserve_hold_over(self, words: str) -> bool:
+        """3.288.E (second opinion): a charger hold whose probe hears Reserve.
+        The charge's rule (`Charge.observe`) on the battery and the pose (a
+        bounded read) ends the charge `left_dock` or `no_charge` -- once the
+        robot has stood still RESERVE_STILL_S -- and True is returned; else
+        False (the hold stays: on the dock the pack charges past Reserve)."""
+        charge, now = self._charging, self.clock()
+        if charge is None:
+            return False
         try:
-            pose = self.world.get_pose()
-        except Exception:  # noqa: BLE001 -- not known: decides nothing
-            return None
-        if self._dock is None or not (pose or {}).get("usable"):
-            return None
-        return docking.pose_error(self._dock, pose)[0]
+            pose = call_with_timeout(self.world.get_pose, timeout_s=POSE_READ_S)
+        except Exception:  # noqa: BLE001 -- no pose: the stall clock still bounds it
+            pose = None
+        got = charge.observe(self._read_charge_v(), pose, now)
+        if (pose or {}).get("usable"):
+            xy, still = (pose["x_m"], pose["y_m"]), self._reserve_still
+            if still is None or math.dist(xy, still[0]) > RESERVE_STILL_M:
+                self._reserve_still = still = (xy, now)
+            settled = now - still[1] >= RESERVE_STILL_S
+        else:
+            self._reserve_still, settled = None, True
+        if got is None or got[0] not in ("left_dock", "no_charge") or not settled:
+            return False
+        self._charge_over(charge, (got[0], f"{got[1]}, in a person's hold at Reserve: "
+                                           f"no drive back ({words})"), None, now)
+        return True
 
     def _charge_rehome(self, charge, reason: str) -> None:
         """3.288.E: a person held the robot on the charger and left it off
