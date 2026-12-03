@@ -388,3 +388,7 @@ Rule 11's checks first (each branch's content in `dev`, no live claim, no commit
 * 3.307.A+B (landed `d168ecf3`): `plan/3.307-planner-c8`. 3.307.N (landed `49480887`): `plan/3.307-n-house36`, `plan/3.307-n-house36-r2`, `claim/3.307.N` (released; origin refused the delete).
 * 3.288 history branch: `plan/3.288-dpad-ends-mission` only if rule 11's check shows its content in `dev` (3.288.B now works on `plan/3.288-b-pause`).
 * `claim/3.300`: origin refused its release; delete it only if no session holds it (3.300 landed `4c005de4`).
+
+### D-25: delete 3.324 branches already in `dev` (body-agnostic cloud orchestrator session_01JbXvZspZNri6caSrPWiDH6, 2026-12-03 ~15:15 UTC)
+
+Rule 11's checks, then delete and append one line here naming what was deleted and kept: 3.324 (landed `95d244c9`): `plan/3.324-y4-shutdown-goal-wait` (8673ebbd, the pre-rebase copy), `plan/3.324-y4-shutdown-goal-wait-rebased` (19c20dc9), `claim/3.324` (released). `claim/3.268` was re-claimed and released by the same worker for a docs line: delete it only if no session holds it.
