@@ -631,9 +631,12 @@ TIMING_LOG = "timing-retries.log"
 
 
 def _pytest(py: str, root: str, args: list, seen, extra_env=None) -> int:
-    env = {**scrubbed_env(), **({_desktop_lock().ENV: seen} if seen else {}), **(extra_env or {})}
+    """pytest under the desktop lock's token, with the highest OOM score
+    (3.326): when memory runs out, the kernel kills a test worker first."""
+    dl = _desktop_lock()
+    env = {**scrubbed_env(), **({dl.ENV: seen} if seen else {}), **(extra_env or {})}
     return subprocess.run([py, "-m", "pytest", "-q", "-p", "no:cacheprovider", *args],
-                          cwd=root, env=env).returncode
+                          cwd=root, env=env, preexec_fn=dl.oom_first).returncode
 
 
 def _desktop_lock():
@@ -706,7 +709,8 @@ def run_tests(root: str, full: bool) -> bool:
     serial, everything: its live and browser tests are timed. The fast tier
     shared, so it waits for a live run but not for another session's suite,
     and not in the queue (3.129) -- less its `timing` tests, which then run
-    alone (3.255, `run_timing_pass`)."""
+    alone (3.255, `run_timing_pass`). The fast tier first takes one of two
+    suite slots and waits for free memory (3.326, `suite_slot`)."""
     dl = _desktop_lock()
     py = venv_python(root)
     try:
@@ -723,10 +727,13 @@ def run_tests(root: str, full: bool) -> bool:
             with dl.held("exclusive", f"plan_section full suite in {root}", queue=True) as seen:
                 return _pytest(py, root, ["tests/"], seen) == 0
         # The fast tier skips the queue (3.129); its timing pass does not
-        # (3.255): a quiet machine is what it is for.
-        with dl.held("shared", f"plan_section fast tier in {root}", queue=False) as seen:
+        # (3.255): a quiet machine is what it is for. 3.326: first one of
+        # two suite slots and 4 GB free, so fast tiers never fill memory.
+        with dl.suite_slot(f"plan_section fast tier in {root}") as slot, \
+                dl.held("shared", f"plan_section fast tier in {root}", queue=False) as seen:
             if _pytest(py, root, ["tests/", *SLOW_TESTS, "-m", f"not {TIMING_MARK}",
-                                  *parallel_args(py, root)], seen):
+                                  *parallel_args(py, root)], seen,
+                       {dl.SLOT_ENV: slot} if slot else None):
                 return False
         return run_timing_pass(py, root)
     except dl.Nested as e:      # only acquiring raises it

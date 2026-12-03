@@ -32,6 +32,11 @@ excludes and is excluded.
     python tools/desktop_lock.py shared --why "3.125 sweep" -- <command...>
     python tools/desktop_lock.py exclusive --why "3.126 live run" -- <command...>
 
+3.326: the fast tier also takes one of two suite slots (`suite_slot()`)
+and waits for 4 GB of free memory; every command this tool runs, and every
+pytest `plan_section.py` starts, has `oom_score_adj` 1000, so when memory
+runs out the kernel kills a test run, not the app the sessions run in.
+
 `--no-wait` exits 75 when the lock is busy. The lock is held by this
 wrapper, not inherited by the command (daemons the command starts would
 keep it, as the nightly's once did), so a `kill -9` of the wrapper frees it
@@ -422,6 +427,110 @@ def step_aside(out=None) -> bool:
     return h.step_aside(out) if h is not None else False
 
 
+# ---------- 3.326: suite slots, a free-memory gate, OOM order ----------
+#
+# On 2026-12-02 four fast tiers ran together (shared holds have no count),
+# filled 15 GB of RAM and 4 GB of swap, and the kernel killed the Claude
+# app the sessions run in. A fast tier now takes one of SUITE_SLOTS slots
+# and waits for SUITE_MIN_FREE_MB of free memory, and test runs start
+# with the highest OOM score, so the kernel kills them first.
+
+SUITE_SLOTS = 2                 # two fast tiers fill 12 cores (6 workers each)
+SUITE_MIN_FREE_MB = 4096        # a fast tier took 2.3-3.5 GB on 2026-12-02
+SLOT_ENV = "PICAR_SUITE_SLOT"
+SLOT_WAIT_LINE = "waiting for a suite slot"
+MEM_WAIT_LINE = "waiting for free memory"
+SLOT_POLL_S = 1.0
+OOM_SCORE = 1000
+
+
+def _env_int(name: str, default: int) -> int:
+    try:
+        return int(os.environ.get(name, "").strip() or default)
+    except ValueError:
+        return default
+
+
+def mem_available_mb():
+    """MemAvailable in MB, or None without /proc/meminfo (macOS)."""
+    try:
+        with open("/proc/meminfo") as f:
+            for line in f:
+                if line.startswith("MemAvailable:"):
+                    return int(line.split()[1]) // 1024
+    except (OSError, ValueError, IndexError):
+        pass
+    return None
+
+
+def oom_first() -> None:
+    """Make this process (and the children it starts) the kernel's first
+    choice when memory runs out. An unprivileged process may raise its own
+    score; a failure (no /proc) changes nothing. Used as a `preexec_fn`."""
+    try:
+        with open("/proc/self/oom_score_adj", "w") as f:
+            f.write(str(OOM_SCORE))
+    except OSError:
+        pass
+
+
+def _slot_inherited() -> bool:
+    pid = os.environ.get(SLOT_ENV, "")
+    return pid.isdigit() and _alive(int(pid))
+
+
+@contextmanager
+def suite_slot(why: str = "", out=None, poll_s: float = SLOT_POLL_S):
+    """Hold one of PICAR_SUITE_SLOTS (default SUITE_SLOTS) suite slots, then
+    wait for PICAR_SUITE_MIN_FREE_MB (default SUITE_MIN_FREE_MB; 0 = no
+    gate) of MemAvailable. Yields PICAR_SUITE_SLOT's value for children (a
+    child of a holder passes through), or None when nothing was taken
+    (PICAR_HEAVY_LOCK=0, or a parent holds a slot)."""
+    out = out or sys.stderr
+    if os.environ.get("PICAR_HEAVY_LOCK") == "0":
+        yield None
+        return
+    if _slot_inherited():
+        yield os.environ[SLOT_ENV]
+        return
+    d = lock_dir()
+    os.makedirs(d, exist_ok=True)
+    n = max(1, _env_int("PICAR_SUITE_SLOTS", SUITE_SLOTS))
+    fd, told = None, False
+    try:
+        while fd is None:
+            for i in range(n):
+                f = os.open(os.path.join(d, f"heavy-run.suite.{i}"), os.O_CREAT | os.O_RDWR, 0o644)
+                try:
+                    fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                except BlockingIOError:
+                    os.close(f)
+                    continue
+                fd = f
+                os.ftruncate(fd, 0)
+                os.pwrite(fd, f"pid {os.getpid()} {why} since {time.ctime()}\n".encode(), 0)
+                break
+            if fd is None:
+                if not told:
+                    print(f"{SLOT_WAIT_LINE} ({n} fast tiers at most, 3.326)", file=out, flush=True)
+                    told = True
+                time.sleep(poll_s)
+        floor, told = _env_int("PICAR_SUITE_MIN_FREE_MB", SUITE_MIN_FREE_MB), False
+        while floor > 0:
+            free = mem_available_mb()
+            if free is None or free >= floor:
+                break
+            if not told:
+                print(f"{MEM_WAIT_LINE}: {free} MB available, a fast tier starts at "
+                      f"{floor} MB (3.326)", file=out, flush=True)
+                told = True
+            time.sleep(poll_s)
+        yield str(os.getpid())
+    finally:
+        if fd is not None:
+            os.close(fd)                # closing lets the slot go
+
+
 def state(d: str) -> str:
     """FREE, SHARED or EXCLUSIVE, probed without waiting."""
     path = os.path.join(d, LOCK)
@@ -504,7 +613,7 @@ def cmd_run(mode: str, why: str, cmd: list, wait: bool) -> int:
     if h is not None:
         env[ENV] = token(mode)
     try:
-        p = subprocess.Popen(cmd, env=env)
+        p = subprocess.Popen(cmd, env=env, preexec_fn=oom_first)   # 3.326
         signal.signal(signal.SIGTERM, lambda *_: p.send_signal(signal.SIGTERM))
         while True:
             try:

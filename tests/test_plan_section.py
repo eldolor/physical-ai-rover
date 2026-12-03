@@ -126,7 +126,13 @@ def _no_desktop_lock(monkeypatch, held):
     def fake(mode, why="", wait=True, queue=True):
         held.append(mode if queue else f"{mode}, unqueued")
         yield mode
+
+    @contextlib.contextmanager
+    def slot(why="", out=None, poll_s=1.0):         # 3.326's suite slot
+        held.append("slot")
+        yield "4242"
     monkeypatch.setattr(desktop_lock, "held", fake)
+    monkeypatch.setattr(desktop_lock, "suite_slot", slot)
     # 3.255's up-front exclusive check reads the real lock: a file of its
     # own, so `ready`'s shared hold over this suite is not a parent's.
     import tempfile
@@ -148,8 +154,11 @@ def test_the_suite_runs_under_the_desktop_lock(monkeypatch):
     assert ps.run_tests(ROOT, full=False) and ps.run_tests(ROOT, full=True)
     # 3.129: a push's fast tier skips the queue; 3.255: its timing pass then
     # queues for the lock exclusive, as `ready --full` does.
-    assert held == ["shared, unqueued", "exclusive", "exclusive"]
+    # 3.326: only the fast tier takes a suite slot, before its shared hold,
+    # and its pytest is told so; the exclusive runs are alone anyway.
+    assert held == ["slot", "shared, unqueued", "exclusive", "exclusive"]
     assert [e["PICAR_DESKTOP_LOCK"] for e in envs] == ["shared", "exclusive", "exclusive"]
+    assert [e.get("PICAR_SUITE_SLOT") for e in envs] == ["4242", None, None]
 
 
 def test_only_the_fast_tier_runs_in_parallel(monkeypatch):
@@ -532,3 +541,17 @@ def test_the_gate_refuses_a_genuinely_stale_index(tmp_path):
         ps.refuse_stale_index(str(d))
     ps.refresh_index(str(d))
     ps.refuse_stale_index(str(d))                     # fixed: no refusal
+
+
+@pytest.mark.skipif(not os.path.exists("/proc/self/oom_score_adj"), reason="Linux only")
+def test_the_suites_pytest_dies_first(monkeypatch, tmp_path):
+    """3.326 criterion 4: the pytest `plan_section` starts has
+    oom_score_adj 1000 (a real child process reads its own)."""
+    out = tmp_path / "score"
+    probe = tmp_path / "probe.py"
+    probe.write_text(f"open({str(out)!r}, 'w').write(open('/proc/self/oom_score_adj').read())\n")
+    # `python -m pytest ...` with `pytest` swapped for the probe's module.
+    monkeypatch.setenv("PYTHONPATH", str(tmp_path))
+    (tmp_path / "pytest.py").write_text(probe.read_text())
+    assert ps._pytest(sys.executable, str(tmp_path), [], None) == 0
+    assert out.read_text().strip() == "1000"

@@ -184,7 +184,13 @@ Continuing an existing section: work in its worktree
    calls `desktop_lock.step_aside()` between its steps, letting a queued
    exclusive job go first (the goal-learn PPO loops do); and the nightly
    holds the lock exclusive for its full suite, SKIPPED after 2 h of a busy
-   desktop. *Why:* late ticks, scan skew and
+   desktop. Since 3.326: **at most two fast tiers at once**, and each starts
+   only with 4 GB free (`desktop_lock.suite_slot()`; `PICAR_SUITE_SLOTS`,
+   `PICAR_SUITE_MIN_FREE_MB`). Every pytest `plan_section.py` starts, and
+   every command `desktop_lock.py` runs, has `oom_score_adj` 1000, so when
+   memory runs out the kernel kills the test run, not the Claude app. On
+   2026-12-02 four fast tiers together filled 15 GB plus swap, and the app
+   was killed. *Why:* late ticks, scan skew and
    nav2 smoothness are timing measurements; on 2026-10-31 one session's
    fast tier ran beside another's live run (load 3.7-5.8 for ~4 minutes)
    and the run had to be redone. Long runs can go to the Jetson instead

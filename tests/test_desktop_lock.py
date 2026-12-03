@@ -345,3 +345,123 @@ def test_step_aside_is_a_no_op_without_a_hold_of_its_own(box):
                         "print(dl.step_aside())"],
                        env=env(), capture_output=True, text=True, timeout=20)
     assert r.returncode == 0 and r.stdout.strip() == "False", r.stderr
+
+
+# ---------- 3.326: suite slots, the free-memory gate, OOM order ----------
+
+SLOT_HOLDER = """
+import os, sys, time
+sys.path.insert(0, sys.argv[1])
+import desktop_lock as dl
+log, name, go = sys.argv[2:5]
+def w(s):
+    fd = os.open(log, os.O_WRONLY | os.O_APPEND | os.O_CREAT)
+    os.write(fd, (s + "\\n").encode())
+    os.close(fd)
+with dl.suite_slot(name, poll_s=0.05):
+    w(name + " start")
+    while not os.path.exists(go):
+        time.sleep(0.02)
+    w(name + " end")
+"""
+
+
+@pytest.fixture
+def slots(box, monkeypatch):
+    monkeypatch.delenv(dl.SLOT_ENV, raising=False)
+    monkeypatch.setenv("PICAR_SUITE_SLOTS", "2")
+    monkeypatch.setenv("PICAR_SUITE_MIN_FREE_MB", "0")
+    (box / "slot.py").write_text(SLOT_HOLDER)
+    return box
+
+
+def _slot_proc(box, name):
+    return subprocess.Popen([sys.executable, str(box / "slot.py"), os.path.join(ROOT, "tools"),
+                             str(box / "log"), name, str(box / f"go-{name}")],
+                            env=env(), stderr=subprocess.PIPE, text=True)
+
+
+def _log(box):
+    p = box / "log"
+    return p.read_text().split("\n")[:-1] if p.exists() else []
+
+
+def _until(cond, timeout=20.0):
+    end = time.monotonic() + timeout
+    while time.monotonic() < end:
+        if cond():
+            return True
+        time.sleep(0.02)
+    return False
+
+
+def test_a_third_suite_waits_for_one_of_two_slots(slots):
+    """3.326 criterion 1: two suite slots; a third request waits until one
+    of the first two lets go, then runs."""
+    a, b = _slot_proc(slots, "a"), _slot_proc(slots, "b")
+    procs = [a, b]
+    try:
+        assert _until(lambda: {"a start", "b start"} <= set(_log(slots)))
+        c = _slot_proc(slots, "c")
+        procs.append(c)
+        time.sleep(0.6)
+        assert "c start" not in _log(slots)          # both slots taken
+        (slots / "go-a").touch()
+        assert _until(lambda: "c start" in _log(slots))
+        log = _log(slots)
+        assert log.index("a end") < log.index("c start")
+        (slots / "go-b").touch()
+        (slots / "go-c").touch()
+        for p in procs:
+            assert p.wait(timeout=20) == 0
+        assert dl.SLOT_WAIT_LINE in c.stderr.read()
+    finally:
+        for p in procs:
+            if p.poll() is None:
+                p.kill()
+
+
+def test_a_slot_holders_child_passes_through_and_a_stale_one_does_not(slots, monkeypatch):
+    """3.326 criterion 2: PICAR_SUITE_SLOT naming a live holder passes at
+    once (a suite under `ready`); a dead pid's value takes a slot."""
+    monkeypatch.setenv("PICAR_SUITE_SLOTS", "1")
+    with dl.suite_slot("parent") as mine:
+        assert mine == str(os.getpid())
+        monkeypatch.setenv(dl.SLOT_ENV, mine)
+        with dl.suite_slot("child") as child:          # would deadlock if it waited
+            assert child == mine
+    dead = subprocess.Popen([sys.executable, "-c", "pass"])
+    dead.wait()
+    monkeypatch.setenv(dl.SLOT_ENV, str(dead.pid))
+    with dl.suite_slot("after a dead holder") as got:
+        assert got == str(os.getpid())
+
+
+def test_the_memory_gate_waits_below_the_floor(slots, monkeypatch, capsys):
+    """3.326 criterion 3: below the floor the holder waits and says so;
+    at or above it, or with no floor, or no /proc/meminfo, it does not."""
+    readings = iter([1000, 2000, 5000])
+    monkeypatch.setattr(dl, "mem_available_mb", lambda: next(readings))
+    monkeypatch.setenv("PICAR_SUITE_MIN_FREE_MB", "4096")
+    with dl.suite_slot("low", out=sys.stdout, poll_s=0.01):
+        pass
+    out = capsys.readouterr().out
+    assert out.count(dl.MEM_WAIT_LINE) == 1 and "1000 MB available" in out
+    with pytest.raises(StopIteration):
+        next(readings)                                   # it read until 5000
+    for floor, reading in (("4096", 9000), ("0", 10), ("4096", None)):
+        monkeypatch.setenv("PICAR_SUITE_MIN_FREE_MB", floor)
+        monkeypatch.setattr(dl, "mem_available_mb", lambda r=reading: r)
+        with dl.suite_slot("free", out=sys.stdout, poll_s=0.01):
+            pass
+        assert dl.MEM_WAIT_LINE not in capsys.readouterr().out
+
+
+@pytest.mark.skipif(not os.path.exists("/proc/self/oom_score_adj"), reason="Linux only")
+def test_commands_the_tool_runs_die_first(box):
+    """3.326 criterion 4: a command run by `desktop_lock.py shared` starts
+    with oom_score_adj 1000, so the kernel kills it before the app."""
+    out = subprocess.run([sys.executable, TOOL, "shared", "--why", "oom", "--",
+                          "cat", "/proc/self/oom_score_adj"],
+                         env=env(), capture_output=True, text=True, timeout=30)
+    assert out.returncode == 0 and out.stdout.strip() == str(dl.OOM_SCORE)
