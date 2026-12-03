@@ -211,11 +211,14 @@ def test_the_hold_on_the_trip_home_is_on_the_record():
 
 # -- the reviews' findings ---------------------------------------------------------
 
-def test_reserve_heard_by_the_hold_on_the_charger_lets_the_wait_go_on():
-    """Review: on the charger Reserve is what charging is for; the hold's
-    probe hearing it is the person gone, not the charge's end."""
+def test_reserve_heard_by_the_hold_on_the_charger_is_no_answer():
+    """Review 2: the robot server's ladder refuses autonomy at Reserve
+    whoever holds the robot, so Reserve in a charger hold says nothing of the
+    person: the hold stays (its words say why) and is asked again; once the
+    probe is accepted the wait goes on (Reserve does not end the charge)."""
     runner, nav, grid, robot, bat = charge_mission(v0=11.0, charge=0.001, charge_stall_s=5000.0)
     to_charging(runner)
+    look = robot.look_center
 
     def held():
         raise Preempted(PERSON)
@@ -227,6 +230,12 @@ def test_reserve_heard_by_the_hold_on_the_charger_lets_the_wait_go_on():
         raise BatteryReserve("battery_reserve: 10.15 V")
     robot.look_center = reserve
     for _ in range(10):
+        assert runner.tick()
+    s = runner.status()
+    assert s["paused"]["detail"].startswith("battery_reserve"), s["paused"]
+    assert s["charge"]["state"] == "charging" and s["holds"]["count"] == 1
+    robot.look_center = look
+    for _ in range(5):
         assert runner.tick()
     s = runner.status()
     assert s["paused"] is None and s["charge"]["state"] == "charging", s["log_tail"]
@@ -250,7 +259,10 @@ def test_a_stop_heard_by_the_hold_closes_the_hold():
 
 def test_the_trips_own_goal_past_its_wait_is_no_persons_hold():
     """Review: `a nav2 goal is active` while the goal is the trip's own is
-    no person: the goal is cancelled and the trip starts again, no hold."""
+    no person: the goal is cancelled and the trip's wait starts again where
+    it is (review 2: its approach and budgets kept), at most OWN_CANCELS_MAX
+    times; then the return has failed."""
+    from brain.dock import OWN_CANCELS_MAX
     runner, nav, grid, robot = _returning()
     trip = runner._return_trip
     runner._navigator.own_goal_live = lambda: True
@@ -259,28 +271,40 @@ def test_the_trips_own_goal_past_its_wait_is_no_persons_hold():
     real = trip.step
 
     def own(*a, **k):
-        trip.step = real
         raise Preempted("a nav2 goal is active -- one autonomous driver at a time")
     trip.step = own
-    assert runner.tick()
-    s = runner.status()
-    assert s["paused"] is None and s["holds"]["count"] == 0 and trip.holds == 0
-    assert cancelled == [1] and trip.state == "goal"
+    trip.state, trip.tries = "creep", 1
+    for n in range(OWN_CANCELS_MAX):
+        assert runner.tick()
+        s = runner.status()
+        assert s["paused"] is None and s["holds"]["count"] == 0 and trip.holds == 0
+        assert len(cancelled) == n + 1 and trip.own_cancels == n + 1
+        assert (trip.state, trip.tries) == ("creep", 1), "the approach and its budgets kept"
     assert "own goal held the robot" in trip.log[-1]
+    assert not runner.tick()
+    s = runner.status()
+    assert s["outcome"] == EXHAUSTED and s["return"]["state"] == "failed"
+    assert s["return"]["reason"].startswith("own_goal_held"), s["return"]
+    assert real is not None
 
 
 def test_a_drive_back_that_fails_keeps_the_charge_counted():
     """Review: the cycle a hold interrupted is counted once whether or not
-    the drive back docks."""
+    the drive back docks (review 2: a drive back that really fails)."""
     runner, nav, grid, robot, bat = charge_mission(v0=11.0, charge=0.001, charge_stall_s=5000.0)
     to_charging(runner)
     assert runner.status()["charge"]["cycles"] == 1
     runner._charging.holds = 1
     runner._charge_rehome(runner._charging, "moved 1.20 m from the dock")
-    assert runner.status()["charge"]["cycles"] == 1 and runner._charge_again
-    assert runner.status()["return"]["reason"] is None
-    runner.stop("a person")
-    assert runner.status()["charge"]["cycles"] == 1
+    s = runner.status()
+    assert s["charge"]["cycles"] == 1 and s["charge"]["state"] == "returning"
+    assert s["return"]["state"] == "returning" and s["return"]["reason"] is None
+    runner._return_trip.step = lambda: ("failed", "error: the drive back failed")
+    assert not runner.tick()
+    s = runner.status()
+    assert s["outcome"] == OUT_OF_BUDGET and s["return"]["state"] == "failed"
+    assert s["charge"]["cycles"] == 1 and s["charge"]["state"] == "not_docked"
+    assert not runner._charge_again
 
 
 def test_what_the_person_drove_is_not_the_trips_metres():

@@ -2540,9 +2540,16 @@ class MissionRunner:
                 else:
                     self._finish_preempted(e)
                 return False
-            # 3.288.E (review): Reserve on the charger is what charging is for
-            # (as `_charge_tick`'s probe reads it) -- and no person's hold:
-            # the person let go, the wait goes on.
+            # 3.288.E (review 2): on the charger Reserve is what charging is
+            # for, and the robot server's ladder refuses autonomy at Reserve
+            # whoever holds the robot -- so it says nothing of the person: no
+            # answer. The hold stays open (its words say why) and is asked
+            # again a probe on; a pack on the dock charges past Reserve.
+            with self._lock:
+                if self._held is not None:
+                    self._held["detail"] = str(e)
+                self._held_probe_at = self.clock() + HOLD_PROBE_S
+            return False
         except Preempted as e:
             # The goal in progress is the mission's own only if it is its
             # last accepted goal, read now (Thermos: `sent_goal` stays true
@@ -3722,11 +3729,13 @@ class MissionRunner:
         except (BatteryReserve, AutonomyLapsed, StoppedByPerson, Preempted) as e:
             if self._own_goal_refusal(e):
                 # 3.288.E (review): the trip's own goal still holds the robot
-                # past `_move`'s/`_approach`'s wait -- no person: it is ended
-                # and the trip starts again from here (no hold counted).
+                # past `_approach`'s wait -- no person, no hold: it is cancelled
+                # and the wait starts again where the trip is, at most
+                # OWN_CANCELS_MAX times; then the return has failed.
+                if trip.own_cancels >= docking.OWN_CANCELS_MAX:
+                    return self._return_over(trip, (docking.FAILED, f"own_goal_held: {e}"), None)
                 self._navigator.cancel_own()
-                trip.restart("the trip's own goal held the robot past its wait; "
-                             "cancelled, a goal from here")
+                trip.own_goal_cancelled()
                 return self._return_over(trip, None, None)
             held = self._person_holder(e)
             if held is not None:
@@ -3761,6 +3770,7 @@ class MissionRunner:
                 if why is None:
                     self._start_charge()
                     return True
+                self._charge_again = False      # 3.288.E (review 2): no charge begins
                 self._charge = {**self._charge_record(), **why}
                 self._log_line(f"no charge: {why['state']}: {why['reason']}")
             outcome, note, kw = self._pending_end

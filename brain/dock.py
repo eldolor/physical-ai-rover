@@ -67,6 +67,7 @@ RETURN_WAIT_S = 30.0        # D2: nav2's hold never clears -> skipped, no_nav2
 GOAL_RETRY_S = 1.0          # between refused goals (through the runner's idle)
 POLL_S = 0.5                # between polls of a goal under way
 RETURN_MAX_S = 600.0        # a return that never ends is a failed one
+OWN_CANCELS_MAX = 2         # 3.288.E: own goals cancelled past the wait, then `failed`
 # 3.172 F2. nav2 driving less than STUCK_M in STUCK_S is a stall: cancel, back
 # off (a refused back-off: explore's bounded creep forward), send the goal again.
 # STUCK_ROUNDS shifts that leave it within STUCK_PLACE_M end the return at the next
@@ -544,6 +545,7 @@ class ReturnTrip:
         self.escapes = 0                # escapes begun (the start's and after unmoved aborts)
         self._goal_from = None          # where the current goal was sent from
         self.holds = 0                  # 3.288.E: a person's holds during the trip
+        self.own_cancels = 0            # 3.288.E: own goals cancelled past the approach's wait
         self._act0 = 0                  # `actions` when the current approach began (a hold restarts it)
 
     def summary(self) -> dict:
@@ -573,12 +575,6 @@ class ReturnTrip:
         self.holds += 1
         self.t0 += max(0.0, held_s)
         self._last_xy = None            # what the person drove is not the trip's metres (Thermos)
-        self.restart(f"a person held the robot {held_s:.1f} s; a goal from here")
-
-    def restart(self, why: str) -> None:
-        """The trip from a goal to its current target, from here (`resume`'s
-        reset; also the runner's after its own goal held the robot past
-        MAX_HOLDS polls and was cancelled)."""
         self.target = (self.dock["x_m"], self.dock["y_m"]) if self.direct else staging_point(self.dock)
         self.state, self.tries, self.fine, self.fine_tries = "goal", 0, False, 0
         self._moves, self._escaping, self._holds = [], 0, 0
@@ -592,7 +588,16 @@ class ReturnTrip:
         # The start's wedge check is not run again: the goal goes first (a
         # wedged robot's unmoved abort still backs out, `_driving`).
         self._wait_from = self.clock()
-        self.log.append(why)
+        self.log.append(f"a person held the robot {held_s:.1f} s; a goal from here")
+
+    def own_goal_cancelled(self) -> None:
+        """3.288.E (review): the trip's own goal held the robot past the
+        approach's MAX_HOLDS wait and the runner cancelled it: the wait
+        starts again where the trip is (its approach, target and budgets
+        kept). `own_cancels` counts them; the runner bounds them."""
+        self.own_cancels += 1
+        self._holds = 0
+        self.log.append("the trip's own goal held the robot past its wait; cancelled")
 
     def step(self) -> Optional[tuple]:
         if self.clock() - self.t0 > self.max_s:
