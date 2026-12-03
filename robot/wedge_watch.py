@@ -15,7 +15,8 @@ ROS, when that has happened: a run of forward commands zeroed by the
 safety layer, with no forward command executed in between and no gap
 longer than GAP_S, lasting HOLD_S. The robot made no forward progress in
 that run by definition; it can only have turned. The robot server then
-marks a keepout spot ahead of the robot (`spot_ahead`) for nav2's planner.
+marks a keepout spot ahead of the robot (`spot_ahead`, at the body's
+`spot_ahead_m`) for nav2's planner.
 
 Plain Python and clock-injected, so it is tested without a server.
 """
@@ -24,23 +25,40 @@ import math
 
 HOLD_S = 3.0          # forward clamps this long, unbroken, is a wedge
 GAP_S = 1.0           # a silence longer than this ends a run
-SPOT_AHEAD_M = 0.30   # the spot's centre, ahead of the robot's centre
 SPOT_GAP_M = 0.02     # 3.316: the spot keeps this clear of the chassis' front
-                      # (its radius is `spot_r_m()` of the body's footprint)
+SPOT_REACH_M = 0.15   # 3.325: the spot's centre sits this far beyond SPOT_GAP_M past
+                      # the chassis' front (`spot_ahead_m()`), so with its radius
+                      # (`spot_r_m()`, 0.15 m) it covers the next ~0.30 m past the
+                      # nose -- 3.68 amendment 1's shape (the Rover's centre's next
+                      # 0.15-0.45 m)
 SPOT_TTL_S = 300.0    # a wrong mark blocks a real passage only this long
 MAX_SPOTS = 8         # the oldest is dropped first
-SPOT_DEDUPE_M = 0.30  # 3.83: a wedge whose spot is this near a live one marks
-                      # nothing -- 3.68 re-marked one spot up to 30 times
+# 3.83: a wedge whose spot is nearer a live one than two radii (the spots
+# would overlap; 0.30 m on the Rover, 3.83's constant until 3.325) marks
+# nothing -- 3.68 re-marked one spot up to 30 times. `SpotBook.dedupe_m`.
 
 
-def spot_r_m(footprint, ahead_m: float = SPOT_AHEAD_M) -> float:
+def spot_ahead_m(footprint) -> float:
+    """3.325: the keepout spot's centre, ahead of the robot's centre -- the
+    chassis' front (half the length) plus SPOT_GAP_M plus SPOT_REACH_M, UP
+    to the centimetre (rounded to a micrometre first). The Rover's:
+    0.1265 + 0.02 + 0.15 = 0.2965 -> 0.30 m, 3.68 amendment 1's constant.
+    With it the spot's radius (`spot_r_m` at this ahead) is 0.15 m for every
+    body, so no body is too long for a spot (3.316 kept 0.30 m fixed: past
+    ~0.54 m long none fitted)."""
+    return math.ceil(round((footprint.length_m / 2 + SPOT_GAP_M + SPOT_REACH_M) * 100.0, 6)) / 100.0
+
+
+def spot_r_m(footprint, ahead_m: float) -> float:
     """3.316: the keepout spot's radius -- the spot (its centre `ahead_m`
-    ahead of the robot's centre) reaches back to SPOT_GAP_M short of the
-    chassis' front face, down to the centimetre, so nav2 never plans from
-    inside it (the front is the outline's nearest point to a spot on the
-    centre line; its corners are farther). The Rover's: 0.30 - 0.1265 - 0.02
-    -> 0.15 m. Raises ValueError for a body whose front reaches within a
-    centimetre and SPOT_GAP_M of the spot's centre: no spot fits there."""
+    ahead of the robot's centre; 3.325: `spot_ahead_m()` of the body)
+    reaches back to SPOT_GAP_M short of the chassis' front face, down to the
+    centimetre, so nav2 never plans from inside it (the front is the
+    outline's nearest point to a spot on the centre line; its corners are
+    farther). The Rover's: 0.30 - 0.1265 - 0.02 -> 0.15 m; at the body's
+    own ahead, 0.15 m for every body. Raises ValueError for an `ahead_m`
+    whose spot centre lies within a centimetre and SPOT_GAP_M of the front:
+    no spot fits there."""
     r = math.floor(round((ahead_m - footprint.length_m / 2 - SPOT_GAP_M) * 100.0, 6)) / 100.0
     if r < 0.01:
         raise ValueError(f"no wedge spot fits {ahead_m:g} m ahead of a body "
@@ -87,8 +105,7 @@ class WedgeWatch:
         return False
 
 
-def spot_ahead(x_m: float, y_m: float, heading_deg: float,
-               ahead_m: float = SPOT_AHEAD_M) -> tuple:
+def spot_ahead(x_m: float, y_m: float, heading_deg: float, ahead_m: float) -> tuple:
     """The point `ahead_m` in front of a pose, in the house frame (x east,
     y south; compass heading, 0 = north = -y, 90 = +x)."""
     h = math.radians(heading_deg)
@@ -99,15 +116,18 @@ class SpotBook:
     """The live keepout spots: each with an expiry, at most MAX_SPOTS."""
 
     def __init__(self, r_m: float, ttl_s: float = SPOT_TTL_S, max_spots: int = MAX_SPOTS):
-        """`r_m`: each spot's radius, the body's (`spot_r_m`, 3.316)."""
+        """`r_m`: each spot's radius, the body's (`spot_r_m`, 3.316). A wedge
+        whose spot lies within `dedupe_m`, two radii (3.325), of a live one
+        marks nothing."""
         self.r_m, self.ttl_s, self.max_spots = r_m, ttl_s, max_spots
+        self.dedupe_m = None if r_m is None else 2.0 * r_m
         self.spots = []                  # [{"x_m","y_m","r_m","until"}]
         self.session = None
         self._before = None              # the book before the last add, for drop_last
 
     def add(self, now: float, x_m: float, y_m: float, session=None):
         """Add one; return the live set as the bridge takes it, or None when
-        a live spot already lies within SPOT_DEDUPE_M (nothing to send: the
+        a live spot already lies within `dedupe_m` (nothing to send: the
         robot still sitting at a marked spot is the brain's to back out of).
         A different `session` (a restarted bridge, 3.83 review) starts the
         book empty: the new bridge has none of the old marks."""
@@ -115,7 +135,7 @@ class SpotBook:
         if session != self.session:
             self.spots, self.session = [], session
         self.spots = [s for s in self.spots if s["until"] > now]
-        if any(math.hypot(s["x_m"] - x_m, s["y_m"] - y_m) < SPOT_DEDUPE_M for s in self.spots):
+        if any(math.hypot(s["x_m"] - x_m, s["y_m"] - y_m) < self.dedupe_m for s in self.spots):
             return None
         self._before = before
         self.spots.append({"x_m": x_m, "y_m": y_m, "r_m": self.r_m, "until": now + self.ttl_s})

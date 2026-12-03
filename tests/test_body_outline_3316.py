@@ -37,7 +37,7 @@ def test_each_derivation_is_the_old_constant_on_the_rover():
     assert fr.goal_clearance_m(fp) == 0.22          # 3.31's GOAL_CLEARANCE_M
     assert fr.pass_clearance_m(fp) == 0.15          # PASS_CLEARANCE_M
     assert dg.pivot_gap_cm(fp.length_m * 50.0, fp.width_m * 50.0) == 8.0   # PIVOT_GAP_CM
-    assert ww.spot_r_m(fp) == 0.15                  # SPOT_R_M
+    assert ww.spot_r_m(fp, 0.30) == 0.15            # SPOT_R_M (at 3.68's ahead; 3.325's test pins the body's)
     assert tg.backoff_m(ROVER) == 0.15              # robot/tilt_guard.py BACKOFF_M
 
 
@@ -73,7 +73,7 @@ def test_the_large_body_gets_other_margins():
     fp = LARGE.footprint
     assert (fr.goal_clearance_m(fp), fr.pass_clearance_m(fp)) == (0.25, 0.17)
     assert dg.pivot_gap_cm(fp.length_m * 50.0, fp.width_m * 50.0) == 10.0
-    assert ww.spot_r_m(fp) == 0.12
+    assert ww.spot_r_m(fp, 0.30) == 0.12            # at 3.316's fixed ahead (3.325: the body's, 0.33 -> 0.15)
 
 
 def _door_map(open_cells: int) -> dict:
@@ -180,7 +180,9 @@ def test_the_drop_guards_pivot_gap_is_its_bodys():
 
 def test_the_robot_server_marks_spots_its_bodys_size(monkeypatch):
     """The wedge spot posted to nav2 is the body's: 0.12 m for the large
-    body, whose front reaches 0.16 m ahead of the centre."""
+    body at 3.316's fixed 0.30 m ahead; since 3.325 its centre is the body's
+    too (0.33 m), so its radius is 0.15 m (`tests/test_body_outline_3325.py`
+    checks the centre)."""
     from fastapi.testclient import TestClient
 
     import tests.test_wedge_watch as tw
@@ -200,14 +202,14 @@ def test_the_robot_server_marks_spots_its_bodys_size(monkeypatch):
     assert client.post("/world/goal", json={"x_m": 3.0, "y_m": 1.0}).json()["accepted"]
     tw.drive_refused(client, 0.5)
     assert tw.wait_for(lambda: bridge.keepout)
-    assert bridge.keepout[0]["r_m"] == 0.12
+    assert bridge.keepout[0]["r_m"] == ww.spot_r_m(LARGE.footprint, ww.spot_ahead_m(LARGE.footprint))
 
 
 def test_a_body_too_long_for_any_spot_marks_none():
     from robot.body import Footprint
     with pytest.raises(ValueError):
-        ww.spot_r_m(Footprint(0.56, 0.3))
-    assert ww.spot_r_m(Footprint(0.50, 0.3)) == 0.03
+        ww.spot_r_m(Footprint(0.56, 0.3), 0.30)     # 3.325: at a fixed 0.30 m ahead only;
+    assert ww.spot_r_m(Footprint(0.50, 0.3), 0.30) == 0.03   # at the body's own, every body fits
 
 
 def test_the_tilt_guard_backs_off_past_its_bodys_axle():
