@@ -24,10 +24,13 @@ Headings are compass bearings (clockwise from north, `get_pose()`'s
 `heading_deg`); a robot facing `h` moves along (sin h, -cos h) in (x_m, y_m).
 """
 
+import logging
 import math
 from typing import Callable, Optional
 
 from brain.frontier import CELL_FREE, _cell_of, _grid, reach
+
+logger = logging.getLogger(__name__)
 
 # D3's design constants (held to the data by C4/C5).
 K = 1.5
@@ -276,6 +279,7 @@ class HomeBudget:
         map."""
         self.dock = dock
         self.pass_m = pass_m
+        self._pass_warned = False        # 3.316: a failed body read, said once a streak
         self.metres = 0.0
         self.driving_s = 0.0
         self._last = None               # (x, y, t)
@@ -394,7 +398,17 @@ class HomeBudget:
             try:
                 m = get_map()
                 if m and m.get("usable"):
-                    L = home_path_m(m, self.dock, x, y, pass_m=self.pass_m())
+                    try:
+                        pass_m = self.pass_m()
+                    except Exception as e:  # noqa: BLE001 -- the straight line, said once
+                        if not self._pass_warned:
+                            self._pass_warned = True
+                            logger.warning("trip home: the body's pass clearance cannot be "
+                                           "read (%s); planning on the straight line until "
+                                           "it can be", e)
+                        raise
+                    self._pass_warned = False
+                    L = home_path_m(m, self.dock, x, y, pass_m=pass_m)
             except Exception:  # noqa: BLE001 -- a map read lost, the straight line kept
                 L = None
             if L is None:
