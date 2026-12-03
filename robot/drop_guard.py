@@ -619,7 +619,8 @@ class DropGuard:
         samples' line (amendment 4), not the 5 cm cells, which refused turns
         that opened the gap, B's D4). A turn that opens the gap, or keeps it at
         `pivot_gap_cm` (the Rover's 8 cm) or more, is never refused. Unseen floor does not refuse a turn
-        (amendment 2): a corner swings at most 5.6 cm past the outline, so
+        (amendment 2): a corner swings at most the half-diagonal less the
+        smaller half-size past the outline (the Rover's 5.6 cm), so
         the worst it can do is overhang, never fall -- and the turn sweep
         judges that on truth (D2)."""
         if omega_rad_s == 0:
