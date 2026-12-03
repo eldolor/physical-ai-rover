@@ -289,6 +289,12 @@ numbered 3.18 here. New sections: `python tools/plan_section.py new`
 | [3.284](3.284-y17-models-config.md) | Y17: models in one config file |
 | [3.285](3.285-y19-followups.md) | Y19 follow-ups: brain refusal, compare_digest, secrets mode |
 | [3.289](3.289-y20a-lockfiles.md) | Y20 part A: lockfiles with hashes, base images by digest |
+| [3.287](3.287-motor-board-wifi-timeout.md) | The motor board's Wi-Fi route times out |
+| [3.288](3.288-dpad-ends-mission.md) | A D-pad press ends the mission |
+| [3.289](3.289-y20a-lockfiles.md) | Y20 part A: lockfiles with hashes, base images by digest |
+| [3.285](3.285-y19-followups.md) | Y19 follow-ups: brain refusal, compare_digest, secrets mode |
+| [3.290](3.290-low-obstacle-manual.md) | A low obstacle or overhang under manual driving |
+| [3.291](3.291-veto-stall-source.md) | Explore's veto_stall source text is truncated |
 | [3.292](3.292-followups-twin-words-pan-race.md) | Follow-ups: twin refusal words, sim-body pan race |
 | [3.293](3.293-spec-followup.md) | Follow-up to 3.281/3.282: safety ENGINEERING vs 3.274, ARCHITECTURE drift, small code findings |
 | [3.294](3.294-y9-geometry-conformance.md) | Y9: geometry conformance, per body |
