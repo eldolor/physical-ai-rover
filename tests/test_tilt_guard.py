@@ -20,7 +20,7 @@ from robot.attitude import AttitudeEstimator, body_reading, raw_from_body
 from robot.hardware_robot import HardwareRobot
 from robot.interface import RobotInterface, unusable_attitude
 from robot.safety import SafetyController, SafetyViolation
-from robot.tilt_guard import BACKING, BACKOFF_M, BACKOFF_M_S, BRAKE_ALLOW_M_PER_M_S, \
+from robot.tilt_guard import BACKING, BACKOFF_M_S, BRAKE_ALLOW_M_PER_M_S, \
     BRAKE_ALLOW_MAX_M, BRAKE_HOLD_S, BRAKE_TRAVEL_M, HOLDING, OFF, TRIP_DROP_M, WATCHING, \
     TiltGuard, dips
 from sim.chassis_tilt import BodyParams, ChassisTilt, Terrain, add_bump
@@ -424,7 +424,7 @@ def test_backing_allows_only_a_slow_straight_retreat_then_holds():
     v, w, why = g.limit(-0.4, 0.5)
     assert v == -BACKOFF_M_S and w == 0.0 and "backing" in why
     assert g.backoff_command(b.get_wheel_state()) == (-BACKOFF_M_S / 0.04,) * 2
-    b.pos = -(BACKOFF_M - 0.005)
+    b.pos = -(g.backoff_m - 0.005)
     assert g.limit(-0.05, 0.0)[:2] == (0.0, 0.0) and g.state == HOLDING
     assert g.limit(-0.05, 0.0)[:2] == (0.0, 0.0)              # holding: nothing
     assert g.refuses_verb()

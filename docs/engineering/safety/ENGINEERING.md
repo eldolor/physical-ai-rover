@@ -290,7 +290,7 @@ motor board's IMU on the car, the sprung chassis in the sim).
   refused outright. The robot server's wheel loop drives the back-off itself
   (`backoff_command()`, vetted like any standing command, feeding the
   watchdog), and `/wheels` from anyone else is refused `tilt` while it runs
-  (ROS's posts answered quietly). After `BACKOFF_M` (0.15 m, within
+  (ROS's posts answered quietly). After the guard's `backoff_m` (3.316: `backoff_m(body)`, the farther axle's distance from the centre plus `BACKOFF_MARGIN_M` 0.06 m, up to the cm: 0.15 m on the Rover, within
   `BACKOFF_TOL_M` 1 cm), or `BACKOFF_MAX_S` (8 s: a refused reverse), it
   `holding`s: nothing moves. A person's Stop during the back-off holds at
   once; the brain's Stop (a mission's teardown) does not end it, the wheel
