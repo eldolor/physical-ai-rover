@@ -58,6 +58,27 @@ allows it.
 
 ## Standing decisions (the user)
 
+**The user, 2026-12-03: "I approve the orchestrator to proceed with any
+options that it recommends, and only reach out to me if it's about spending
+money on AWS. Everything else should be managed by the orchestrator."**
+Asked the same day, the user extended it to spending of any kind (paid GPU
+hosts, Anthropic API calls with a key): ask before money is spent, AWS or
+not. This order governs the blocks below where they differ:
+
+* **The one question for the user is spending.** Bedrock or any paid model
+  call, paid GPU hosts, an AWS deploy or resource that bills, anything else
+  billed. One AskUserQuestion, recommendation first. A step whose spend the
+  user already approved in its section file may start on that approval.
+* **Everything else is yours to decide and manage**, workers' questions
+  included: answer them on the evidence, record the decision in the step's
+  section file as "the orchestrator, under the user's approval
+  (2026-12-03)", and list it in the day's report. That covers a Lambda or
+  CloudFormation deploy that adds no cost (it overrides PARALLEL-SESSIONS
+  rule 10 for the orchestrator; a cloud session's IAM role may still allow
+  only the twin's sync, CLAUDE.md 3b).
+* **Not changed:** the "still never" list below. Those are the user's own
+  switches in CLAUDE.md 3c, not options to recommend.
+
 **The orchestrator decides** (2026-11-21; 2026-11-29: "You are approved to
 proceed with your recommended options").
 
@@ -68,30 +89,29 @@ proceed with your recommended options").
   CLAUDE.md 3b). Record each in the step's section file as "the
   orchestrator, under the user's delegation (2026-11-21)" and list it in
   the day's report.
-* **Ask the user first** (one question, recommendation first): any
-  spending (Bedrock or any paid model call, paid GPU hosts, anything
-  billed) and any Lambda or CloudFormation deploy. A step whose spend the
-  user already approved in its section file may start on that approval.
-* **Only the orchestrator deploys the twin.** Every other session, a
-  worker included, asks the user before any deploy.
+* **Only the orchestrator deploys.** Every other session, a worker
+  included, asks the orchestrator, never deploys itself.
 * **Still never**, delegation or not: a force push, `PICAR_CLAIM_BYPASS`,
   `PICAR_SKIP_GATE`, `PICAR_CLAIM_PID`/`PICAR_CLAIM_SESSION`, `release
   --force`, `plan_claims.py allow` without the user's word, or a claim
   taken from another session. Plan around them.
 
-**Every question reaches the user, one at a time** (2026-12-02: "Ask me any
-questions one at a time that either you or your agents have for me, along
-with the recommendations").
+**Questions: the orchestrator answers them; spending reaches the user, one
+at a time** (2026-12-02: "Ask me any questions one at a time that either you
+or your agents have for me, along with the recommendations"; narrowed to
+spending on 2026-12-03, above).
 
-* Gather the questions: your own, every worker's ("PARKED:" reports, a
-  question in a report or section file) and the desktop's
-  (`DESKTOP-QUEUE.md`).
-* Ask each **as soon as it is known**, as its own AskUserQuestion pop-up,
+* Gather the questions: your own, every worker's ("QUESTION:" or "PARKED:"
+  reports, a question in a report or section file) and the desktop's
+  (`DESKTOP-QUEUE.md`). Decide every one that is not about spending, and
+  send the worker the answer.
+* Ask each spending question **as soon as it is known**, as its own
+  AskUserQuestion pop-up,
   recommended option first and marked "(Recommended)", self-contained
   (step id, the evidence, what each answer does). Never several in one
   pop-up or one paragraph.
-* While the user is away, park the work (section 4) and ask when they are
-  back. Record each answer in the step's section file as "the user,
+* While the user is away, park the spending work (section 4) and ask when
+  they are back. Record each answer in the step's section file as "the user,
   <date>" and pass it to the worker that asked.
 
 **Evaluations are the orchestrator's** (2026-11-27: "I want to make sure
@@ -113,9 +133,9 @@ From the board, keep a step only if **all** of these hold:
 
 1. **Its state is `free`:** not claimed, not `Waits: user` or `Waits: rover`,
    its `Needs` done, and in your scope.
-2. **It can be finished without the user:** no spending, no deploy by the
-   worker, no force push, no `PICAR_SKIP_GATE`. List the rest as questions
-   for the user (section 0's standing decisions).
+2. **It can be finished without the user:** no unapproved spending, no
+   deploy by the worker, nothing on the "still never" list. Ask the
+   spending ones (section 0's standing decisions).
 3. **It needs no machine the worker can't reach:** the Rover, the Jetson,
    or anything else section 3 sends to the desktop. A step that is only
    partly like that is split (section 3).
@@ -158,11 +178,12 @@ hours), with `status` and `isUsingOverage`.
 * **Hold either way:**
   * At **85% of the week used**, start no new worker (15% stays in
     reserve for the user's own sessions), even under a count order; say so
-    in a question to the user.
+    in the day's report.
   * Use the latest reading the user gives (in the conversation or a
     handoff). Do not ask for one (2026-11-28). With no reading, the 85%
     rule can't be checked: a window reading `allowed_warning`, or any
-    overage, counts as close to it, so refill no slot and tell the user.
+    overage, counts as close to it, so refill no slot and note it in the
+    day's report.
   * Never spend more than 2 days' pace in one day.
   * The locks cap the count: one timing job per desktop (the exclusive
     lock), one job per board.
@@ -289,9 +310,10 @@ INTO it is refused, from cloud and desktop workers alike
    section 2's six rules; section 7 (bars before measuring, the real path,
    a failed criterion recorded as failed); `overlap` before editing a
    shared file; the desktop lock and the board lock; shared status
-   (CLAUDE.md 3b, ARCHITECTURE status) is not edited on a branch; one
-   question per pop-up with its recommendation first, and a question it
-   cannot get answered comes to the orchestrator.
+   (CLAUDE.md 3b, ARCHITECTURE status) is not edited on a branch; its
+   questions go to the orchestrator, not the user (2026-12-03), with its
+   recommendation, and it carries on with that recommendation unless the
+   question is about spending.
 4. **The estimate:** the brief gives your estimate in hours (the ledger
    records it; section 4's overrun rule is measured against it). The worker
    writes its own in the section file with its bars, and messages you only
@@ -314,9 +336,10 @@ INTO it is refused, from cloud and desktop workers alike
    in its brief.
 8. **The report:** commits (sha, one line each), criteria met or failed
    with the numbers, review findings and what was fixed, what is left, and
-   its estimate of the remaining work. A question for the user is sent as
-   "PARKED: <question>", with the work's state written in the section file
-   and its commits pushed.
+   its estimate of the remaining work. A question goes to the orchestrator
+   as "QUESTION: <question> -- recommend <option>". One about spending is
+   sent as "PARKED: <question>", with the work's state written in the
+   section file and its commits pushed.
 
 ## 4. Manage the work
 
@@ -352,7 +375,8 @@ INTO it is refused, from cloud and desktop workers alike
 * **Send back** what does not pass (`send_message` to the same worker, with
   the specific gap), at most twice. Then stop the step, have the worker
   record why in the section file and release its claim, and report it.
-* **Park** a worker waiting on the user (2026-12-02):
+* **Park** a worker waiting on the user, which now means a spending
+  question (2026-12-02; 2026-12-03):
   * its question goes to the user (section 0);
   * the work's state is written in the section file;
   * its claim is released if nothing is committed, otherwise its commits
@@ -380,7 +404,8 @@ When the day's pace is spent or nothing claimable is left:
 3. Report to the user, short:
    * pushed today (step, sha, one line, criteria met / failed);
    * stopped, sent back or parked, and why;
-   * questions still open (each was already asked as its own pop-up);
+   * decisions taken under the user's approval (2026-12-03), one line each;
+   * spending questions still open (each already asked as its own pop-up);
    * quota: runs today, this week, the last reading, and the next batch's
      first steps;
    * in the cloud, the day's ledger rows.

@@ -304,7 +304,9 @@ Continuing an existing section: work in its worktree
    (`.claude/skills/orchestrate/SKILL.md`) may deploy the twin without
    asking, after a web-twin change has landed on `dev` and having
    confirmed what ships. Every other session asks before any deploy, and
-   a Lambda or CloudFormation deploy is asked of everyone.
+   a Lambda or CloudFormation deploy is asked of everyone. Since 2026-12-03
+   (the user) the orchestrator asks only about spending; it decides any
+   deploy that adds no cost (the skill's standing decisions).
    Merge `origin/dev` in (or rebase) first.
 11. **Delete a branch once its work is in `dev`** (the user, 2026-10-15).
    After your push lands, delete your section's branch on `origin`
