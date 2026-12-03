@@ -444,3 +444,91 @@ def test_a_far_out_branch_elsewhere_does_not_break_env():
     full resources, so a worktree on 3.2400 made `env` fail everywhere."""
     text = ps.env_text("3.50", others=["3.2400", "3.150"])
     assert "export PICAR_ROBOT_PORT=9500" in text and "3.150" in text
+
+
+# ---- 3.319: the section index survives stacked rebases ----
+
+def _igit(cwd, *a):
+    import subprocess
+    r = subprocess.run(["git", *a], cwd=cwd, capture_output=True, text=True)
+    return r
+
+
+def _idx_repo(tmp_path):
+    """A throwaway repo with dev's .gitattributes and tool."""
+    import shutil
+    d = tmp_path / "r"
+    (d / "tools").mkdir(parents=True)
+    (d / ps.DIR).mkdir(parents=True)
+    shutil.copy(os.path.join(ROOT, "tools", "plan_section.py"), d / "tools")
+    shutil.copy(os.path.join(ROOT, ".gitattributes"), d)
+    _igit(d, "init", "-q", "-b", "dev")
+    _igit(d, "config", "user.email", "t@t")
+    _igit(d, "config", "user.name", "t")
+    _igit(d, "config", "core.hooksPath", "/dev/null")
+    return d
+
+
+def _idx_section(d, n, title, msg):
+    import subprocess
+    (d / ps.DIR / f"3.{n}-s{n}.md").write_text(f"# 3.{n} {title}\n")
+    subprocess.run([sys.executable, "tools/plan_section.py", "index"], cwd=d, check=True,
+                   capture_output=True)
+    _igit(d, "add", "-A")
+    _igit(d, "commit", "-qm", msg)
+
+
+def _stacked_rebase(tmp_path):
+    """Branch B adds a row, then retitles it; dev meanwhile gains A's row.
+    B is rebased onto dev: git replays B's two commits one at a time."""
+    d = _idx_repo(tmp_path)
+    _idx_section(d, 1, "one", "1")
+    _idx_section(d, 2, "two", "2")
+    _igit(d, "checkout", "-qb", "A")
+    _idx_section(d, 3, "a-first", "A")
+    _igit(d, "checkout", "-q", "dev")
+    _igit(d, "checkout", "-qb", "B")
+    _idx_section(d, 4, "b-first", "B1")
+    _idx_section(d, 4, "b-renamed", "B2")
+    _igit(d, "checkout", "-q", "dev")
+    _igit(d, "merge", "-q", "A")
+    _igit(d, "checkout", "-q", "B")
+    r = _igit(d, "rebase", "dev")
+    assert r.returncode == 0, r.stdout + r.stderr
+    return d
+
+
+def _fresh(d):
+    return ps.render_index(ps.sections(str(d)))
+
+
+def test_the_stacked_rebase_really_duplicates_rows(tmp_path):
+    """B1: dev's `merge=union` plus a replayed retitle leaves two rows for
+    one section, so the committed index is not what `index` writes."""
+    d = _stacked_rebase(tmp_path)
+    text = (d / ps.INDEX).read_text()
+    assert text.count("[3.4]") == 2, text
+    assert text != _fresh(d)
+
+
+def test_ready_repairs_the_index_after_a_rebase_without_a_manual_step(tmp_path):
+    """B2: the repair `ready` runs leaves the file equal to a fresh `index`,
+    committed, with nothing else touched."""
+    d = _stacked_rebase(tmp_path)
+    assert ps.refresh_index(str(d)) is True
+    assert (d / ps.INDEX).read_text() == _fresh(d)
+    assert _igit(d, "status", "--porcelain").stdout == ""
+    assert ps.refresh_index(str(d)) is False          # nothing left to do
+
+
+def test_the_gate_refuses_a_genuinely_stale_index(tmp_path):
+    """B3: a section file with no row is stale, and the gate says so."""
+    d = _idx_repo(tmp_path)
+    _idx_section(d, 1, "one", "1")
+    (d / ps.DIR / "3.2-s2.md").write_text("# 3.2 two\n")     # no `index` run
+    _igit(d, "add", "-A")
+    _igit(d, "commit", "-qm", "forgot the index")
+    with pytest.raises(SystemExit, match="stale"):
+        ps.refuse_stale_index(str(d))
+    ps.refresh_index(str(d))
+    ps.refuse_stale_index(str(d))                     # fixed: no refusal
