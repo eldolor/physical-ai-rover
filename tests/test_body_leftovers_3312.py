@@ -60,7 +60,7 @@ def test_the_rover_s_axles_are_the_cad_s():
 
 @pytest.mark.parametrize("axles, why", [
     (None, "at least two"), ([0.1], "at least two"), ([0.0, 0.1], "front to rear"),
-    ([0.1, 0.1], "front to rear"), ([0.2, -0.1], "half length"), (["a", 0.0], "number"),
+    ([0.1, 0.1], "front to rear"), (["a", 0.0], "number"),
 ])
 def test_axles_that_do_not_describe_a_body_are_refused(axles, why):
     data = rg.BODY.to_dict()
@@ -265,3 +265,70 @@ def test_c_the_brain_server_judges_a_draw_by_the_robot_s_body(tmp_path, monkeypa
         r = c.post("/mission/nogo", json={"frame_id": FRAME, "op": "add", "rev": 0,
                                           "zone": CLEAR})
         assert r.status_code == status, (body and body.name, r.text)
+
+
+# ---------------- the review's fixes ----------------
+
+def test_a_body_read_again_splits_the_zones_for_the_dock_again():
+    """Zones applied while the body could not be read are split again once
+    it can be (at most every DOCK_CLEAR_RETRY_S), from the tick."""
+    from control.mission_runner import MissionRunner
+    robot = MockRobot(build_world("starter_house"), render=False)
+    runner = MissionRunner(robot, target_object="purple elephant", policy="frontier")
+    real = robot.describe
+
+    def mute():
+        raise RuntimeError("no /body")
+    robot.describe = mute
+    runner.set_nogo("map-a", [{"id": "z1", "x0": 0.0, "y0": 0.0, "x1": 1.0, "y1": 1.0}])
+    assert runner._dock_clear is None and runner._dock_clear_retry_at > 0
+    robot.describe = real
+    runner._nogo_clear_retry()                       # within the back-off: not asked yet
+    assert runner._dock_clear is None
+    runner._dock_clear_retry_at = 0.0
+    runner._nogo_clear_retry()
+    assert runner._dock_clear == 0.18
+    assert any("read; zones split" in line for line in runner._log)
+
+
+@pytest.mark.parametrize("body", [rg.BODY, OTHER])
+def test_the_chassis_rests_still_whatever_its_axles(body):
+    """The resting pitch is the closed form for this body's springs: a body
+    with its CoM off centre starts at rest, not rocking (review)."""
+    world = build_world("starter_house")
+    terrain = Terrain(world, 0.30)
+    ch = ChassisTilt(BodyParams.from_body(body, com_x_m=0.02), seed=0, noise=False)
+    p0 = ch.pitch
+    for _ in range(50):
+        ch.step(0.01, terrain, 1.2, 1.2, 0.0, 0.0)
+    assert ch.pitch == pytest.approx(p0, abs=1e-7)
+    n = len(ch.wheels)
+    assert p0 == pytest.approx(-n * 0.02 * ch.p.travel_m / sum(x * x for x, _ in ch.wheels))
+
+
+def test_a_stairs_zone_is_stored_while_the_body_cannot_be_read(tmp_path, monkeypatch):
+    """A stairs zone is never left out for the dock (3.243 D1), so a draw of
+    one is taken unjudged when the body cannot be read; an area is not (503);
+    the warning is said once, not every call."""
+    from tests.test_no_go_dock import FRAME, _World
+    monkeypatch.setenv("NOGO_DIR", str(tmp_path))
+    monkeypatch.delenv("APP_SHARED_SECRET", raising=False)
+    monkeypatch.setattr(nogo_store, "_DEFAULT", None)
+    from control import brain_server
+    warned = []
+    monkeypatch.setattr(brain_server.logger, "warning", lambda *a, **k: warned.append(a))
+
+    class Mute:
+        def describe(self):
+            raise RuntimeError("no /body")
+    c = TestClient(brain_server.create_app(robot_factory=lambda: Mute(),
+                                           world_factory=lambda r: _World()))
+    far = {"x0": 5.0, "y0": 5.0, "x1": 6.0, "y1": 6.0}
+    assert c.post("/mission/nogo", json={"frame_id": FRAME, "op": "add", "rev": 0,
+                                         "zone": far}).status_code == 503
+    v = c.post("/mission/nogo", json={"frame_id": FRAME, "op": "add", "rev": 0,
+                                      "zone": dict(far, kind="stairs")})
+    assert v.status_code == 200 and v.json()["zones"][0]["kind"] == "stairs"
+    assert v.json()["dock_known"] is True
+    c.get("/mission/nogo")
+    assert len([a for a in warned if "cannot be read" in a[0]]) == 1

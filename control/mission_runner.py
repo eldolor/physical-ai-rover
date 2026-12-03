@@ -1014,6 +1014,7 @@ class MissionRunner:
         self.nogo_dock_refused: list = []
         self._nogo_dock_logged: set = set()
         self._dock_clear: Optional[float] = None     # 3.312: the body's, once read
+        self._dock_clear_retry_at = 0.0               # 3.312: a failed read is retried after
         self._dock_read: Optional[tuple] = None      # (dock, frame_id, saved) once `read_dock()` ran
         self._dock_frame: Optional[str] = None       # the saved map `_dock` was read on
         self._dock_saved: Optional[dict] = None      # that saved map's own dock, if it names one
@@ -1530,6 +1531,8 @@ class MissionRunner:
             self._apply_nogo()
         return dock
 
+    DOCK_CLEAR_RETRY_S = 5.0
+
     def _dock_clear_m(self) -> Optional[float]:
         """3.312: how far a zone must keep from the dock's last leg -- the
         body's circumscribed radius (`nogo.dock_clear_m`), its footprint read
@@ -1537,16 +1540,31 @@ class MissionRunner:
         body does not change while it runs). Called outside `_lock` (a first
         read is a network call). None when the body cannot be read: no zone
         is then left out for the dock (as when no dock is known), so every
-        zone a person drew stays in force; logged once."""
-        if self._dock_clear is None:
+        zone a person drew stays in force; logged once, asked again at most
+        every DOCK_CLEAR_RETRY_S (`_nogo_clear_retry()`, from the tick,
+        splits the zones again once it is read)."""
+        if self._dock_clear is None and time.monotonic() >= self._dock_clear_retry_at:
             try:
                 self._dock_clear = nogo.dock_clear_m(self.robot.describe().footprint)
             except Exception as exc:  # noqa: BLE001 -- keep the zones, say so
+                self._dock_clear_retry_at = time.monotonic() + self.DOCK_CLEAR_RETRY_S
                 if not getattr(self, "_dock_clear_logged", False):
                     self._dock_clear_logged = True
                     self._log_line(f"no-go zones: the body's description cannot be read "
-                                   f"({exc}); none is left out for the dock")
+                                   f"({exc}); none is left out for the dock until it can be")
         return self._dock_clear
+
+    def _nogo_clear_retry(self) -> None:
+        """3.312 (review): zones applied while the body could not be read
+        are split for the dock again once it can be, so a moment's outage at
+        the start does not keep a zone over the dock in force all mission."""
+        if self._dock_clear is None and self._nogo_all and self._dock_clear_m() is not None:
+            self._log_line("no-go zones: the body's description is read; zones split "
+                           "for the dock again")
+            before = [z["id"] for z in self.nogo_zones]
+            self._apply_nogo()
+            if self.nogo_sink is not None and [z["id"] for z in self.nogo_zones] != before:
+                self.nogo_sink(self.nogo_frame, list(self.nogo_zones))   # the robot server too
 
     def _nogo_dock(self) -> Optional[dict]:
         """E2/E4: the dock a zone must keep clear of -- the one the trip home
@@ -1700,6 +1718,7 @@ class MissionRunner:
             return self._charge_tick()
         if self._pending_end is not None:
             return self._return_tick()
+        self._nogo_clear_retry()
         # 3.208: this step tick's own tally of unanswered robot requests (its
         # context: this thread and the vision call's). Only a step tick is
         # gated on it (the trip home and the charge wait are not).
