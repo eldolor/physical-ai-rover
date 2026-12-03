@@ -365,7 +365,10 @@ motor board's IMU on the car, the sprung chassis in the sim).
   357 of 384 at 1.0 cm; steps up only at 60 deg or on a pivot). A step down
   reads as a drop, sample for sample, until its wheels land, at a dip where a
   later trip already adds falls at real edges (0.8 cm: 13 of 3.247's cells
-  worse), so nothing on the IMU alone fixes it; 3.315 is parked on that.
+  worse), so nothing on the IMU alone fixes it. Steps up: a climb latch
+  (3.315 option 2) was built and dropped -- dev's trip at a step is what
+  stops it before a drop just past the step, and without it the falls rose
+  in every climb-then-drop row (3.315's section file).
 
 ### The speed cap (3.250)
 
