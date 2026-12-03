@@ -17,6 +17,9 @@ Parts (all by default):
             pivot check on the wheel loop (PIVOT_GAP_CM)
   wedge     the spot sets robot/wedge_watch.SpotBook posts for a fixed series
             of wedges (SPOT_R_M), at the radius the robot server gives it
+  backoff   tests/tilt_sweep.py one() over its edge (n=3), bump (n=1) and reverse
+            (n=1) runs: the tilt guard's trip and back-off (BACKOFF_M), added
+            after 3.312 landed (before: dev f3fca8a6)
 """
 import hashlib
 import inspect
@@ -122,7 +125,13 @@ def wedge():
     print(f"wedge    {_sha(out)}  {len(out)} adds, r {out[0][0]['r_m']!r}")
 
 
+def backoff():
+    from tests import tilt_sweep as ts
+    runs = [ts.one(a) for a in (ts.edge_args(n=3) + ts.bump_args(n=1) + ts.reverse_args(n=1))]
+    print(f"backoff  {_sha(runs)}  {len(runs)} sweep runs")
+
+
 if __name__ == "__main__":
-    parts = sys.argv[1:] or ["frontier", "explore", "pivot", "wedge"]
+    parts = sys.argv[1:] or ["frontier", "explore", "pivot", "wedge", "backoff"]
     for p in parts:
         globals()[p]()

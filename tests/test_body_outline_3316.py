@@ -19,6 +19,7 @@ import brain.explore as E
 from brain import dock as docking
 from brain import frontier as fr
 from robot import drop_guard as dg
+from robot import tilt_guard as tg
 from robot import wedge_watch as ww
 from robot.body import describe_file
 from sim.mock_robot import MockRobot
@@ -26,6 +27,7 @@ from tests.rover_geometry import BODY as ROVER
 
 ROOT = Path(__file__).resolve().parent.parent
 LARGE = describe_file(ROOT / "tests/fixtures/bodies/large/body.yaml")
+OTHER_AXLES = describe_file(ROOT / "tests/fixtures/bodies/not_simulable/other_axles/body.yaml")
 
 
 # ---------- b: the Rover's numbers, exactly ----------
@@ -36,6 +38,7 @@ def test_each_derivation_is_the_old_constant_on_the_rover():
     assert fr.pass_clearance_m(fp) == 0.15          # PASS_CLEARANCE_M
     assert dg.pivot_gap_cm(fp.length_m * 50.0, fp.width_m * 50.0) == 8.0   # PIVOT_GAP_CM
     assert ww.spot_r_m(fp) == 0.15                  # SPOT_R_M
+    assert tg.backoff_m(ROVER) == 0.15              # robot/tilt_guard.py BACKOFF_M
 
 
 def test_the_frozen_references_keep_the_rovers_numbers():
@@ -205,6 +208,21 @@ def test_a_body_too_long_for_any_spot_marks_none():
     with pytest.raises(ValueError):
         ww.spot_r_m(Footprint(0.56, 0.3))
     assert ww.spot_r_m(Footprint(0.50, 0.3)) == 0.03
+
+
+def test_the_tilt_guard_backs_off_past_its_bodys_axle():
+    """3.312's fixture with axles at +/-0.110 m backs off 0.17 m (0.110 +
+    0.06, up): it stops 0.17 m back, where the Rover's guard stopped at 0.15."""
+    from tests.test_body_leftovers_3312 import _Tilting
+    for body, want in ((ROVER, 0.15), (OTHER_AXLES, 0.17)):
+        b = _Tilting(body)
+        g = tg.TiltGuard(b, clock=b.clock)
+        assert g.backoff_m == want
+        g.update(1)                                  # level, driving ahead: the baseline
+        b.att["pitch_deg"], b.t = -10.0, 0.05        # the nose drops past the trip
+        g.update(1)
+        assert g.state == tg.BACKING
+        assert g._backoff_left_m() == pytest.approx(want)
 
 
 # ---------- every production call passes its body's ----------

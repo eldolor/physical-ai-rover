@@ -23,7 +23,7 @@ a ramp and freezes during an event.
 
 **A trip** (`TRIP_DROP_M`): every motion is refused at once, in every vet,
 and the robot server backs the robot away by itself (`backoff_command()`):
-straight away from the dip, at `BACKOFF_M_S`, for `BACKOFF_M`, vetted like
+straight away from the dip, at `BACKOFF_M_S`, for `backoff_m`, vetted like
 any move. Then it holds: nothing moves until a person clears it on the twin
 (`clear()`). Not cleared by itself when level: the lidar does not see the
 edge and neither does the brain, so an auto-clear would let autonomy drive
@@ -104,9 +104,11 @@ BRAKE_BACK_TOL_M_S = 0.02
 BASELINE_TAU_S = 5.0
 BASELINE_FOLLOW_DEG = 1.0      # updated only within this of it...
 BASELINE_STILL_DPS = 5.0       # ...and turning slower than this
-# The back-off: past half the wheelbase, so the front axle is back on the
-# floor with margin, at a crawl.
-BACKOFF_M = 0.15
+# The back-off: past the farther axle's distance from the centre (half the
+# wheelbase on a symmetric body), so the axle that dipped is back on the floor,
+# plus BACKOFF_MARGIN_M, up to the centimetre (`backoff_m()`: the Rover's
+# 0.0855 + 0.06 -> 0.15 m; 3.316, it was the constant BACKOFF_M), at a crawl.
+BACKOFF_MARGIN_M = 0.06
 BACKOFF_M_S = 0.05
 BACKOFF_TOL_M = 0.01           # held this close: the chain's lag carries ~0.5 cm more
 # A back-off that has not finished in this long (the reverse vet refused it:
@@ -128,6 +130,14 @@ def axles_x_m(body) -> tuple:
     """(front, rear) axle x of the body (`drive.diff.axle_x_m`), metres
     ahead of the rotation centre (the rear's is negative)."""
     return body.drive.diff.front_axle_x_m, body.drive.diff.rear_axle_x_m
+
+
+def backoff_m(body) -> float:
+    """3.316: how far the back-off drives -- the farther axle's distance from
+    the centre (`axles_x_m()`) plus BACKOFF_MARGIN_M, up to the centimetre
+    (rounded to a micrometre first). The Rover's: 0.15 m."""
+    front, rear = axles_x_m(body)
+    return math.ceil(round((max(front, -rear) + BACKOFF_MARGIN_M) * 100.0, 6)) / 100.0
 
 
 def dips(pitch_dev_deg: float, roll_dev_deg: float, half_track: float, axles: tuple) -> tuple:
@@ -154,6 +164,7 @@ class TiltGuard:
         body = description_of(robot)
         self.half_track_m = half_track_m(body)      # Y8: the body's
         self.axles_x_m = axles_x_m(body)            # 3.312: the body's
+        self.backoff_m = backoff_m(body)            # 3.316: the body's
         self.trip_drop_m = float(trip_drop_m)
         self._clock = clock or getattr(robot, "sim_clock", None) or time.monotonic
         self._lock = threading.Lock()
@@ -354,13 +365,13 @@ class TiltGuard:
         travel = self._travel_m()
         if travel is not None and self._trip_travel is not None:
             self._backed_m = max(0.0, (travel - self._trip_travel) * self._away)
-        return max(0.0, BACKOFF_M - self._backed_m)
+        return max(0.0, self.backoff_m - self._backed_m)
 
     def limit(self, v_m_s: float, omega: float) -> tuple:
         """(v, omega, reason): what a motion may do now. Watching: as asked
         (or a straight move refused if the IMU went quiet). Backing: only a
         straight move away from the dip, at most `BACKOFF_M_S` and what is
-        left of `BACKOFF_M` in one period. Holding: nothing."""
+        left of `backoff_m` in one period. Holding: nothing."""
         quiet = self.unusable()
         with self._lock:
             state = self.state
@@ -436,7 +447,7 @@ class TiltGuard:
         with self._lock:
             left = None
             if self.state == BACKING:
-                left = round(100 * max(0.0, BACKOFF_M - self._backed_m), 1)
+                left = round(100 * max(0.0, self.backoff_m - self._backed_m), 1)
             unusable = (self._last_usable_at is not None
                         and self._clock() - self._last_usable_at > UNUSABLE_AFTER_S)
             return {"state": self.state, "unusable": unusable,
