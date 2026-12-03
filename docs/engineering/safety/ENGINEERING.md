@@ -381,7 +381,12 @@ motor board's IMU on the car, the sprung chassis in the sim).
   runs 3 and 4 of 2026-12-01). `tilt` is not a counted tag (`COUNTED_TAGS`):
   a tilt refusal extends the run only when the twist was halted, as before.
   A tag followed by a comma (the aged turn clamp's `(scan_footprint, aged N
-  deg)`) still reads none, as before, so explore's wall runs are unchanged.
+  deg)`, and `_aged()`'s `(depth_grid, aged N ms)` on a translation clamp)
+  still reads none, as before, so explore's wall runs and 3.260's counting
+  are unchanged (that an aged wall clamp is not counted predates 3.291 and
+  is left open). Other readings that changed: a stairs pivot refusal
+  `(stairs_pivot: ... (line 30cm))` reads `stairs_pivot` (was `line`), and
+  `pivot clamped (turn toward the stairs line)` none (was `turn`).
   Bookkeeping only: no guard's text, decision or threshold changed.
 
 ### The speed cap (3.250)
