@@ -119,8 +119,10 @@ mechanical steps and all reviewers; the session's model for design or
 safety work.
 
 **Your size:** `get_session` (no id) `context_usage.used_tokens`, checked
-after each batch. Above **150K**, finish what is in flight and hand over;
-never start a batch above **200K**. If it reads 0, hand over after about
+after each batch. Above **200K**, finish what is in flight and hand over;
+never start a batch above **250K** (the user, 2026-12-03: a fresh session
+starts near 107K, and 200K is where a handoff's one-off cost balances the
+cost of re-reading a bigger context every turn; REFERENCE G). If it reads 0, hand over after about
 10 worker reports.
 
 **The handoff** (no owed records):

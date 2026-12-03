@@ -151,3 +151,8 @@ only ever one (`list_triggers` before creating one).
   logs read to rebuild its predecessor's owed records: 168K after six
   minutes. Hence `SKILL.md`'s reading budget and the no-owed-records
   handoff.
+* Size limits, 2026-12-03 (the user chose 200K/250K over 150K/200K): the
+  window is not the constraint (400K reported, compaction near 900K); quota
+  is. A handoff costs about 1.3M tokens of cache reads (writing ~107K at
+  ~12x a read); a turn adds ~2.5K. Average cost per turn, handoff included:
+  ~195K at a 150K limit, ~190K at 200K, ~202K at 250K, ~221K at 300K.
