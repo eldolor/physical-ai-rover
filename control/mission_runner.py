@@ -2236,33 +2236,38 @@ class MissionRunner:
         return self._battery_low >= BATTERY_LOW_READINGS
 
     def _battery_confirm_wait(self) -> bool:
-        """3.302.B: True when this tick is the confirming wait -- nothing
-        moved, time passed. A low reading counted and not yet read again
-        holds the next step until the next read is due (`BATTERY_CHECK_S`
-        after it), in idle steps of at most 0.25 s, so a Stop lands within
-        one. Without it the confirming read waited out a whole step (a
-        FORWARD is ~1 s on the hardware path), and a crossing just after a
-        read ended the mission ~2.1 s on (3.302.A). One confirming read per
-        low sample: whatever it says (low again, the board's same sample
+        """3.302.B: True when this tick is the confirming wait -- no step,
+        time passed. A low reading counted and not yet read again holds the
+        next step until the next read is due (`BATTERY_CHECK_S` after it),
+        in idle steps of at most 0.25 s so a Stop lands within one, and the
+        read is taken in the same tick once due (brain_server sleeps
+        `tick_interval_s` between ticks; a read left to the next tick would
+        add it). Without it the confirming read waited out a whole step (a
+        FORWARD is ~1.04 s on the hardware path), and a crossing just after
+        a read ended the mission ~2.1 s on (3.302.A). Nothing is sent to the
+        robot; a nav2 goal it already accepted drives on under nav2 and the
+        robot server's safety, as through the cooldown. One confirming read
+        per low sample: whatever it says (low again, the board's same sample
         repeated (M2.7), back over the floor, unreadable), the next tick
-        steps or ends as before -- a repeated sag never stalls the robot."""
+        steps or ends as before -- a repeated sample never stalls the robot.
+        "Due" is `_battery_spent()`'s own test, so the two never disagree."""
         if not (self.battery_floor_v and 0 < self._battery_low < BATTERY_LOW_READINGS
                 and self._battery_low_read == self._battery_reads):
             return False
-        remaining = self._battery_checked_at + BATTERY_CHECK_S - self.clock()
-        if remaining <= 0:
-            # Due (the tick's own check above normally took it): read now,
-            # and step only if that did not end the mission.
-            return self._out_of_budget()
-        if self._battery_confirm_logged != self._battery_reads:
-            self._battery_confirm_logged = self._battery_reads
-            self._log_line(f"battery {self._battery_v:.2f} V, under the "
-                           f"{self.battery_floor_v:g} V floor once: reading it again "
-                           "before the next move")
-        with self._lock:
-            self._last_tick_at = time.monotonic()     # M5: a waiting loop is alive
-        self.idle(min(0.25, remaining))
-        return True
+        waited = self.clock() - self._battery_checked_at
+        if waited < BATTERY_CHECK_S:
+            if self._battery_confirm_logged != self._battery_reads:
+                self._battery_confirm_logged = self._battery_reads
+                self._log_line(f"battery {self._battery_v:.2f} V, under the "
+                               f"{self.battery_floor_v:g} V floor once: reading it again "
+                               "before the next move")
+            with self._lock:
+                self._last_tick_at = time.monotonic()     # M5: a waiting loop is alive
+            self.idle(min(0.25, BATTERY_CHECK_S - waited))
+            if not self._running or self.clock() - self._battery_checked_at < BATTERY_CHECK_S:
+                return True
+        # Due: read now; step on in this tick only if that did not end it.
+        return self._out_of_budget()
 
     def _back_off(self) -> None:
         """3.31: one vetted REVERSE to give whatever is in the way room, then

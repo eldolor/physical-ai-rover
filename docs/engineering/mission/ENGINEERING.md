@@ -328,17 +328,23 @@ Rover's board refreshes its reading every 10 s and repeats it between, so a
 repeat inside that is the same sag read twice); any read at or over the
 floor resets the count. **The confirming wait (3.302.B):** a tick that
 begins with one low sample counted and not yet read again
-(`_battery_confirm_wait()`, right after the top-of-tick budget check) sends
-the robot nothing and idles, at most 0.25 s a tick, until the next read is
-due `BATTERY_CHECK_S` after the low one; that read ends the mission or the
-next tick steps as before. Without it the confirming read waited out a
-whole step (a FORWARD is ~1.04 s on the hardware path), so a crossing just
-after a read ended ~2.1 s on (3.302.A). One wait per low sample (counted by
-`_battery_reads`): a sag that recovers, an unreadable read or the board's
-same sample repeated costs one wait of at most 0.5 s, never a stall; it is
-logged once (`... reading it again before the next move`). A moving reading
-(the fake board's drain) ends inside 2 s at any tick phase (worst 1.59 s at
-a 1.04 s tick); a value that holds ends 12-12.5 s after its first read.
+(`_battery_confirm_wait()`, right after the top-of-tick budget check) takes
+no step: it idles, at most 0.25 s a tick, until the next read is due
+`BATTERY_CHECK_S` after the low one (due by `_battery_spent()`'s own test),
+and takes that read in the same tick (brain_server's `tick_interval_s`
+sleep between ticks would otherwise be added); the read ends the mission
+or the tick steps as before. It sends the robot nothing; a nav2 goal
+already accepted drives on under nav2 and the robot server's safety for
+those <= 0.5 s, as through the cooldown. Without it the confirming read
+waited out a whole step (a FORWARD is ~1.04 s on the hardware path), so a
+crossing just after a read ended ~2.1 s on (3.302.A). One wait per low
+sample (`_battery_reads`): a sag that recovers, an unreadable read or the
+board's same sample repeated costs one wait of at most 0.5 s, never a
+stall; a voltage flapping across the floor waits 0.5 s per new low sample.
+Logged once per wait (`... reading it again before the next move`). A
+moving reading (the fake board's drain) ends inside 2 s at any tick phase
+(fake clock, 1.04 s steps: worst 1.59 s; with a 0.25 s `tick_interval_s`,
+1.85 s); a value that holds ends 12-12.5 s after its first read.
 A held mission (3.288.B) reads no battery; the resumed tick's check and
 this wait both come before its first move.
 `robot.get_battery()` with `usable: false`, or a read that raises, never

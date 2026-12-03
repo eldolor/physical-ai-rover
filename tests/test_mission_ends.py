@@ -414,7 +414,6 @@ class _SteppedClock:
         self.t, self.crossing, self.floor, self.drain = 0.0, crossing, floor, drain
         self.moves_after_low = 0
         self.low_seen_at = None
-        self.battery_reads_while = []
         runner.clock = lambda: self.t
         runner.idle = self.idle
         robot.get_battery = self.battery
@@ -438,24 +437,30 @@ class _SteppedClock:
         return {"usable": True, "v": v}
 
 
-def _phase_run(crossing):
+def _phase_run(crossing, gap_s=0.0):
+    """`gap_s`: the brain server's `tick_interval_s` sleep between ticks."""
     runner, robot, grid = _battery_runner([12.0])
     clock = _SteppedClock(runner, robot, crossing)
     runner.start()
     while runner.tick():
+        clock.t += gap_s
         assert clock.t < crossing + 30, "never ended"
     return runner, clock
 
 
-def test_a_crossing_at_any_tick_phase_ends_within_two_seconds_and_moves_nothing_after():
+@pytest.mark.parametrize("gap_s", [0.0, 0.25])
+def test_a_crossing_at_any_tick_phase_ends_within_two_seconds_and_moves_nothing_after(gap_s):
     """3.302.B B2: E4's 2 s at every phase of a 1.04 s tick -- the confirming
     read is taken in an idle wait, not across another step. 3.302.A's miss
     was the crossing just after a read: the next read a step later sees the
-    first low, the read that confirms it another step on (~2.1 s)."""
+    first low, the read that confirms it another step on (~2.1 s). 0.25 s:
+    brain_server's `tick_interval_s` between ticks (Thermos 3), which makes
+    the tick 1.29 s."""
     worst = 0.0
-    for i in range(105):
-        crossing = 5.0 + i * 0.01               # across one tick (1.04 s) and a bit
-        runner, clock = _phase_run(crossing)
+    period = 1.04 + gap_s
+    for i in range(int(round(period / 0.01)) + 1):
+        crossing = 5.0 + i * 0.01               # across one tick period
+        runner, clock = _phase_run(crossing, gap_s)
         s = runner.status()
         assert s["outcome"] == OUT_OF_BUDGET and "battery" in s["end_reason"], s["log_tail"]
         assert clock.moves_after_low == 0, (crossing, clock.moves_after_low)
@@ -475,9 +480,18 @@ def test_one_low_reading_waits_once_then_the_mission_steps_on():
     for volts in ([12.0, 12.0, 10.0] + [12.0] * 200,      # a sag that recovers
                   [12.0, 12.0] + [10.0] * 200):           # one board sample, repeated
         runner, robot, grid = _battery_runner(volts)
-        idles = []
+        idles, waiting = [], [False]
         idle = runner.idle
-        runner.idle = lambda dt: (idles.append(dt), idle(dt))
+        runner.idle = lambda dt: (idles.append(dt) if waiting[0] else None, idle(dt))
+        wait = runner._battery_confirm_wait
+
+        def counted():
+            waiting[0] = True
+            try:
+                return wait()
+            finally:
+                waiting[0] = False
+        runner._battery_confirm_wait = counted
         runner.start()
         for _ in range(40):
             if not runner.tick():
@@ -486,8 +500,7 @@ def test_one_low_reading_waits_once_then_the_mission_steps_on():
         assert runner.status()["step"] >= plain.status()["step"] - 1   # the wait's tick
         confirm = [line for line in runner.status()["log_tail"] if "reading it again" in line]
         assert len(confirm) == 1, runner.status()["log_tail"]
-        waits = [dt for dt in idles if dt != 0.25]
-        assert sum(waits) <= BATTERY_CHECK_S, idles
+        assert 0 < sum(idles) <= BATTERY_CHECK_S, idles
 
 
 def test_no_drain_takes_no_confirming_wait():
