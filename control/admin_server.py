@@ -73,6 +73,7 @@ frames it already holds on local disk over HTTP to have them read back.
 """
 
 import asyncio
+import hmac
 import io
 import json
 import logging
@@ -427,7 +428,14 @@ def require_secret(x_app_secret: str = Header(default="")):
     being able to start a mission, and the two processes are independently
     deployed, so there is no reason for them to share one."""
     expected = os.environ.get("APP_SHARED_SECRET", "")
-    if expected and x_app_secret != expected:
+    if not expected:
+        return                     # unset or empty: inert, as local dev and the suite run
+    # 3.267 item 2: constant time, as bytes (a non-ASCII header is a 401, not
+    # compare_digest's TypeError). A blank secret is never a secret: on this
+    # public Lambda it would admit anyone who sends the same spaces, so it
+    # admits no one -- closed, not open.
+    if not expected.strip() or not hmac.compare_digest(x_app_secret.encode(),
+                                                       expected.encode()):
         raise HTTPException(status_code=401, detail="Missing or invalid x-app-secret header.")
 
 
