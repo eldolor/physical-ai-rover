@@ -1,0 +1,85 @@
+# Handoff 2026-12-03b: cloud orchestrator (ros-alignment scope)
+
+From session_01JbXvZtFYJGwZHveCfeUJDa at ~145K tokens, 2026-12-03 ~05:35 UTC.
+Read the orchestrate skill (as of `8d0ed3eb`), CLAUDE.md and this file;
+`HANDOFF-2026-12-03-orchestrator.md` is history (its standing orders still hold).
+
+## Standing orders in force
+
+* Two cloud workers building at a time (the user, 2026-12-02 23:55 UTC). A worker
+  waiting only for its push turn, or parked, does not count.
+* The user approves the orchestrator's recommendations except spending and
+  Lambda/CloudFormation deploys. Never approve the trust card. Never a force push
+  (refused 3.319's request for `--force-with-lease`; it pushed `-r1` instead).
+* Tell every worker on "push to dev": foreground push, hooks on, no force.
+  Observed 12-03: 3.304+3.306 pushed from a background chain and the claim
+  check did NOT refuse it, so the rule is a precaution, not what the check enforces.
+
+## Landed since the last handoff
+
+| step | dev sha | note |
+|---|---|---|
+| 3.300 | 4c005de4 | coverage gaps (5 tries) |
+| 3.318 | c1ef0381 | HardwareRobot/Ld19Lidar close() idempotent; B1-B4 met; concurrent-close lock has no test (recorded) |
+| 3.304+3.306 | b608aa3f | squashed; no spec re-dated (policy/body/ros/simulator still part unverified); 3.306 = two docstrings |
+| 3.319 | 06893106 | `ready` regenerates+commits the index after its rebase; gate refuses a stale index; B1-B4 met; rebase conflict with 3.320 resolved by hand, orchestrator read the result (ordering kept, 3.320's index_fresh_at reused) |
+
+## Pushing now (each has "push to dev")
+
+* **3.303** (session_01JbXvZsiXyyKEPeLpPWsqwz): web-twin change. **Deploy the
+  twin after it lands** (versioned since 3.310: CLAUDE.md 6's parity check).
+* **3.178.B close-out** (session_01JbXvZqwotUHsj7XQqcedA7, sonnet): docs only,
+  5ee717ce; closed on recorded data (orchestrator, under delegation): B1, B3, B6
+  met; B2, B4 frame half, B5 FAILED. Watch list defaults ON but the car's
+  perception is never prompted with it (no list sighting reaches a report); a
+  new step with bars is needed to turn `watch=` on (B5 candidate: batched encode).
+
+## Push queue after them (one at a time)
+
+3.307.B (session_01JbXvZsnpxMcXD7XzYXyA86), 3.230.D (session_01JbXvZtucGaNwHfX5vLqPPN,
+plan/3.230-d-keepout-r1 @ 791b8bcd), 3.313 (session_01JbXvZqjw1YL4kpjNsY7Umw, cbd58ed9),
+3.305 (session_01JbXvZrFSJE1k19EsAWizBm, plan/3.305-coverage-run-failures-r1 @ 6e739361;
+waits for 3.314 to land, then rebases and drops its test_ui_stage3.py and
+test_wheel_feedback.py versions), 3.70.S9 (session_01JbXvZpDsE85WXHSnofateW,
+plan/3.70-s9-chord-limit @ d567199c; houses D1 FAILED 56 vs 57, ProcTHOR D1 met
+728 vs 705; wide tier ships under room_label_doors, which stays OFF).
+
+## Building
+
+None after 3.178.B's push: both slots are free. The board's free list is all
+Rover/Jetson/desktop work or fenced (3.302.B by claim/3.263). Open new cloud
+steps under delegation (the worker runs `new`).
+
+## Owed records (once the queue is quiet)
+
+* MERGED-STATE lines: 3.296, 3.297, 3.298, 3.299, 3.301, 3.230.C, 3.302.A, 3.70.S8,
+  3.300, 3.318, 3.304, 3.306, 3.319, 3.178.B, then each queue item; CLAUDE.md 3b's
+  3.70 and 3.230 lines; the open-step count line in PLAN-ros-alignment.md.
+* DESKTOP-QUEUE deletes (rule 11's checks): `plan/3.230-mat-edge-stuck{,-r1,-r2}`,
+  `plan/3.302-timing-retries`, `plan/3.70-s8-room-coverage{,-r1}`,
+  `plan/3.305-coverage-run-failures` (old), `plan/3.230-d-keepout` (old),
+  `plan/3.313` (stale remote), `plan/3.318-hardware-close-idempotent{,-r2}` +
+  `claim/3.318`, `plan/3.304-spec-verify-3`, `plan/3.306-small-fixes-1202c`,
+  `plan/3.319-index-rebase-dupes{,-r1}`, `plan/3.178-b-closeout` after it lands,
+  `claim/3.300` (origin refuses; the user frees it), each later landed branch.
+
+## Findings to carry
+
+* Background pytest inherits an ignored SIGINT (3.305; its three tests fixed).
+* `ready` (6-11 min) is slower than dev moves: 3.300 took 5 tries, 3.318 4; the
+  gate reuses a pass by change id after a clean rebase (3.320), which helps.
+* HardwareRobot double close: fixed at the source by 3.318.
+
+## Quota
+
+No /usage reading since 84 % at ~03:00 UTC 12-02 (before the reset). Five-hour
+window `allowed`, no overage, at 04:58 UTC 12-03.
+
+## Ledger (cloud, 12-03)
+
+| date | worker | step | model | est | started | ended | outcome | dev sha |
+|---|---|---|---|---|---|---|---|---|
+| 12-03 | ...qCUfD6 | 3.318 (new) | sonnet | 1.5 h | 03:10 | 04:58 | B1-B4 met | c1ef0381 |
+| 12-03 | ...rgFnSNM | 3.319 (new) | sonnet | 2 h | 03:10 | 05:29 | B1-B4 met | 06893106 |
+| 12-03 | ...ro4KXC | 3.304+3.306 | sonnet | -- | 12-02 20:27 | 05:24 | landed | b608aa3f |
+| 12-03 | ...qwotUHs | 3.178.B close | sonnet | 0.75 h | 04:59 | 05:26 | closed; pushing | |
