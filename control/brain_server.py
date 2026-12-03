@@ -1005,8 +1005,9 @@ def create_app(
                              "every question is a cloud call whose direction is unused.")
         # Whether the mission runs explore's goal loop over nav2, and whether
         # it does so as its own policy ("plain", explore's) rather than as a
-        # tiered mission's search.
-        explores = spec.explores(tier_search)
+        # tiered mission's search. Asked as the runner asks it: `tier_search`
+        # is None for a policy that does not take one (review).
+        explores = spec.explores(tier_search if spec.takes_tier_search else None)
         plain = spec.explores(None)
         policy_name = f"{req.policy} policy" if plain else "explore search"
         # Not a tiered search: its questions (perception, the local VLM, a
@@ -1116,7 +1117,8 @@ def create_app(
                         simulated=_frames_are_simulated(robot), confirm_vision_fn=confirm_fn,
                         local_secret=_local_vlm_secret(config, secret))
 
-            if (plain and req.job == "find"
+            # A policy that also asks the model keeps its client (review).
+            if (plain and not spec.needs_vision_fn and req.job == "find"
                     and (req.target_object or "").strip()):
                 # 3.227: a plain explore find sees with on-board perception
                 # on a real camera (`auto`), or everywhere (`perception`); a
@@ -1194,12 +1196,12 @@ def create_app(
         # Plain explore only (review): under a tiered search the tier's own
         # local-VLM questions would meet a busy service and fall to the cloud.
         if (config["stairs_watch"] == "on" and config["stairs_vlm_confirm"]
-                and plain):
+                and plain and not spec.needs_vision_fn):
             client = _local_identity_fn(VLM_TARGET, config, _local_vlm_secret(config, secret))
             if client is not None:
                 stairs_vlm_fn = vlm_confirmer(client, no_below=config["tier_local_no_below"])
         elif (config["stairs_watch"] == "on" and config["stairs_vlm_confirm"]
-              and tier_search == "explore"):
+              and explores):
             logger.warning("stairs_vlm_confirm is for plain explore only; this tiered "
                            "search confirms stairs by a second look alone")
 
@@ -1396,8 +1398,14 @@ def create_app(
     # afterwards, so one thing probes at a time. Never the robot, never B3.2.
     def _cloud_mission_running() -> bool:
         r = state["runner"]
-        return bool(r is not None and r.is_running()
-                    and _policy_needs_cloud(getattr(r, "policy", None)))
+        if r is None or not r.is_running():
+            return False
+        # The policy the runner resolved at start (review), not the name
+        # looked up again: a re-registration cannot change a running mission.
+        spec = getattr(r, "mission_policy", None)
+        if spec is not None:
+            return bool(spec.needs_vision_fn)
+        return _policy_needs_cloud(getattr(r, "policy", None))
 
     cloud_watch = (
         CloudWatch(health_probe(config["vision_url"], vision_secret,

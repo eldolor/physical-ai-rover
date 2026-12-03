@@ -153,6 +153,11 @@ def register(policy: MissionPolicy) -> MissionPolicy:
         # does not run it they would get another agent and no navigator.
         raise ValueError(f"policy {policy.name!r} takes surveys or ask mode but does not "
                          "run explore's goal loop")
+    if policy.takes_tier_search and not policy.needs_vision_fn:
+        # The tiers wrap the caller's `vision_fn` (brain/tiered.py): with no
+        # model client there is no tier, and a tier search would be blind
+        # (3.317 review).
+        raise ValueError(f"policy {policy.name!r} takes a tier search but needs no vision_fn")
     _REGISTRY[policy.name] = policy
     return policy
 
