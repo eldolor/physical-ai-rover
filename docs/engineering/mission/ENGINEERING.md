@@ -1008,15 +1008,19 @@ runner passes `wedged(agent.safety)`, asked only in that window) says so;
   robot server's ladder refuses autonomy at Reserve whoever holds the
   robot): the hold stays open, its `detail` the Reserve words, and is asked
   again a probe on -- never an end of the charge; a pack on the dock charges
-  past Reserve; otherwise (`_reserve_hold_over()`) the charge's own rule,
-  `Charge.observe` on the battery and a bounded pose read (nothing sent),
-  ends the charge `left_dock` (more than `LEFT_DOCK_M` off) or `no_charge`
-  (no rise in the stall time: off the contacts, or an unknown pose), as
-  before 3.288.E -- nothing charges there and autonomy is refused, so no
-  drive back -- but only once the robot has stood within `RESERVE_STILL_M`
-  (5 cm) for `RESERVE_STILL_S` (3 s), so the end's stop never lands on a
-  person still driving it (at Reserve the probe cannot tell). The battery is not read
-  during a hold (nothing moves). Drive-backs are not capped: each needs a
+  past Reserve; otherwise `_reserve_hold_over()` -- bounded battery and
+  pose reads, nothing sent, `Charge` untouched (its own record,
+  `_reserve_hold`, reset with each hold) -- ends the charge `left_dock`
+  (a usable pose more than `LEFT_DOCK_M` off) or `no_charge` (no rise of
+  `CHARGE_RISE_V` in the charge's stall time since the hold first heard
+  Reserve: off the contacts, or an unknown pose), as before 3.288.E --
+  nothing charges there and autonomy is refused, so no drive back -- but
+  only once the robot has stood within `RESERVE_STILL_M` (5 cm) for
+  `RESERVE_STILL_S` (3 s) since a usable pose last showed it moving (an
+  unknown pose never restarts or settles that clock), so the end's stop
+  never lands on a person still driving it (at Reserve the probe cannot
+  tell). Outside a Reserve hold
+  the battery is not read during a hold (nothing moves). Drive-backs are not capped: each needs a
   person's hold. A hold on the charger
   is paused time once (`_held_charging_s`: the charge's seconds already are).
   `mission_wall_limit_s` still counts a hold (a total, charges and all).

@@ -1510,7 +1510,7 @@ class MissionRunner:
         self._held_charging_s = 0.0
         self._last_hold_s = 0.0
         self._charge_again = False      # 3.288.E: the next charge is the cycle a hold interrupted
-        self._reserve_still: Optional[tuple] = None   # 3.288.E: (xy, since) in a Reserve hold
+        self._reserve_hold: Optional[dict] = None    # 3.288.E: this hold's Reserve record
         # 3.288.D: a hold opened once the find was confirmed (any so far, for
         # the status and the report); `_rejudge_due` until its release is
         # handled; `_rejudge` (the confirmed verdict, its place under
@@ -2221,6 +2221,7 @@ class MissionRunner:
         if held.get("charging"):
             self._held_charging_s += span
         self._held = None
+        self._reserve_hold = None
         self._last_hold_s = span
         return span
 
@@ -2433,6 +2434,7 @@ class MissionRunner:
                 return
             first = self._held is None
             if first:
+                self._reserve_hold = None       # 3.288.E: each hold's Reserve record its own
                 ask = self._ask()
                 # `ask0`: a pick's question open meanwhile counts the same
                 # seconds (`_person_held_s` leaves them to it until the close).
@@ -3552,27 +3554,54 @@ class MissionRunner:
                 self._return = {**(self._return or {}), **trip.summary()}
 
     def _reserve_hold_over(self, words: str) -> bool:
-        """3.288.E (second opinion): a charger hold whose probe hears Reserve.
-        The charge's rule (`Charge.observe`) on the battery and the pose (a
-        bounded read) ends the charge `left_dock` or `no_charge` -- once the
-        robot has stood still RESERVE_STILL_S -- and True is returned; else
-        False (the hold stays: on the dock the pack charges past Reserve)."""
+        """3.288.E (second opinion; reviews): a charger hold whose probe hears
+        Reserve. Off the dock or off its contacts nothing charges and
+        autonomy is refused (no drive back), so the hold would never end. Its
+        own record (`_reserve_hold`, opened at the first such probe of this
+        hold; `Charge` itself is not touched, so its samples and stall clock
+        stay the wait's): the charge ends `left_dock` (a usable pose more
+        than `LEFT_DOCK_M` off the dock) or `no_charge` (no rise of
+        `CHARGE_RISE_V` in the charge's stall time since that first probe),
+        with the decided outcome -- but only once the robot has stood within
+        RESERVE_STILL_M for RESERVE_STILL_S since a usable pose last showed
+        it moving (an unknown pose never counts as still moving or still
+        standing: the clock runs on from the last one seen), so the end's
+        stop never lands on a person still driving it. Reads only (bounded),
+        nothing sent. True when it ended the charge."""
         charge, now = self._charging, self.clock()
         if charge is None:
             return False
+        rec = self._reserve_hold
+        if rec is None:
+            rec = self._reserve_hold = {"since": now, "v0": None, "rose_at": now,
+                                        "xy": None, "still_at": now}
         try:
-            pose = call_with_timeout(self.world.get_pose, timeout_s=POSE_READ_S)
-        except Exception:  # noqa: BLE001 -- no pose: the stall clock still bounds it
-            pose = None
-        got = charge.observe(self._read_charge_v(), pose, now)
-        if (pose or {}).get("usable"):
-            xy, still = (pose["x_m"], pose["y_m"]), self._reserve_still
-            if still is None or math.dist(xy, still[0]) > RESERVE_STILL_M:
-                self._reserve_still = still = (xy, now)
-            settled = now - still[1] >= RESERVE_STILL_S
+            reading = call_with_timeout(self.robot.get_battery, timeout_s=PERSON_PROBE_S) or {}
+            v = reading.get("v") if reading.get("usable") else None
+        except Exception:  # noqa: BLE001 -- no reading: no rise seen
+            v = None
+        if isinstance(v, (int, float)):
+            if rec["v0"] is None:
+                rec["v0"] = v
+            elif v >= rec["v0"] + docking.CHARGE_RISE_V:
+                rec["v0"], rec["rose_at"] = v, now
+        try:
+            pose = call_with_timeout(self.world.get_pose, timeout_s=POSE_READ_S) or {}
+        except Exception:  # noqa: BLE001 -- no pose: the clocks run on
+            pose = {}
+        off = None
+        if pose.get("usable") and self._dock is not None:
+            xy = (pose["x_m"], pose["y_m"])
+            if rec["xy"] is None or math.dist(xy, rec["xy"]) > RESERVE_STILL_M:
+                rec["xy"], rec["still_at"] = xy, now
+            off = docking.pose_error(self._dock, pose)[0]
+        if now - rec["still_at"] < RESERVE_STILL_S:
+            return False
+        if off is not None and off > docking.LEFT_DOCK_M:
+            got = ("left_dock", f"moved {off:.2f} m from the dock")
+        elif now - rec["rose_at"] >= charge.stall_s:
+            got = ("no_charge", f"no rise of {docking.CHARGE_RISE_V:g} V in {charge.stall_s:.0f} s")
         else:
-            self._reserve_still, settled = None, True
-        if got is None or got[0] not in ("left_dock", "no_charge") or not settled:
             return False
         self._charge_over(charge, (got[0], f"{got[1]}, in a person's hold at Reserve: "
                                            f"no drive back ({words})"), None, now)

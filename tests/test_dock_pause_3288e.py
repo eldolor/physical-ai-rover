@@ -376,3 +376,60 @@ def test_reserve_in_a_charger_hold_with_no_pose_ends_by_the_stall_clock():
     runner.world.get_pose = lambda: {"usable": False}
     s = _drain(runner, 500)
     assert not runner.is_running() and s["charge"]["state"] == "no_charge", s["log_tail"]
+
+
+def _reserve_hold(runner, robot):
+    robot.look_center = lambda *a, **k: (_ for _ in ()).throw(Preempted(PERSON))
+    for _ in range(5):
+        assert runner.tick()
+
+    def reserve(*a, **k):
+        raise BatteryReserve("battery_reserve: 10.15 V")
+    robot.look_center = reserve
+
+
+def test_a_reserve_hold_on_the_dock_that_charges_does_not_end():
+    """Review: on the dock the pack charges past Reserve -- a rise keeps the
+    hold, the charge's own samples untouched."""
+    runner, nav, grid, robot, bat = charge_mission(v0=11.0, charge=0.05, charge_stall_s=30.0)
+    to_charging(runner)
+    charge = runner._charging
+    samples = (charge.over, charge._rose_at)
+    _reserve_hold(runner, robot)
+    for _ in range(300):
+        assert runner.tick(), runner.status()["log_tail"]
+    assert runner.status()["paused"] is not None and runner._charging is charge
+    assert (charge.over, charge._rose_at) == samples
+
+
+def test_a_pose_lost_for_a_moment_while_driving_does_not_end_it():
+    runner, nav, grid, robot, bat = charge_mission(v0=11.0, charge=0.0, charge_stall_s=5.0)
+    to_charging(runner)
+    _reserve_hold(runner, robot)
+    real, n = runner.world.get_pose, [0]
+
+    def flaky():
+        n[0] += 1
+        return {"usable": False} if n[0] % 2 else real()
+    runner.world.get_pose = flaky
+    grid.x += 1.5
+    for _ in range(40):
+        grid.x += 0.1 if n[0] % 4 < 2 else -0.1      # the person drives it to and fro
+        assert runner.tick(), runner.status()["log_tail"]
+
+
+def test_each_reserve_hold_starts_its_stillness_afresh():
+    runner, nav, grid, robot, bat = charge_mission(v0=11.0, charge=0.0, charge_stall_s=5000.0)
+    to_charging(runner)
+    look = robot.look_center
+    _reserve_hold(runner, robot)
+    for _ in range(30):                 # held at Reserve, still, on the dock
+        assert runner.tick()
+    robot.look_center = look            # let go
+    for _ in range(5):
+        assert runner.tick()
+    assert runner.status()["paused"] is None and runner._reserve_hold is None
+    _reserve_hold(runner, robot)        # a second hold; the person drives it off
+    grid.x += 1.5
+    assert runner.tick()
+    assert runner.is_running(), "ended on the first probe: the first hold's stillness was reused"
