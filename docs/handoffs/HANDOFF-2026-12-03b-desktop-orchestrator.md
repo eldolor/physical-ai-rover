@@ -36,6 +36,11 @@ approve dev after reading it (a second reviewer before dev, safety path).
 * 3.275: blocked again, by cloud claim 3.302.B (s-b069da). The user said "Allow it" (2026-12-03 ~20:30); the request is in DESKTOP-QUEUE for the 3.302.B worker to run the allow. 3.275 must also re-record its Thermos pass (a rebase conflict fix in `assets.json` changed the main commit's id). Then push, twin deploy.
 * Both slots are now free.
 
+## Update ~21:35 UTC
+
+* **3.275 landed `d01422c2`; the twin is deployed from it** (with 3.288.B), parity checked. Archive the 3.275 session (local_cd241b72) after reading its MERGED-STATE line. Its open items: criterion 2 as written (N=200, a faster pushed-frame stream) NOT RUN; late ticks not measured live; no real slow link tried; the tilt trip not in the reading. The board's brain needs `GET /mission/reading` to show it: an update only when the user asks.
+* Both slots free. 3.315.B is free for a fresh worker.
+
 ## Next, in order
 
 1. When 3.275 lands: deploy the twin (`service/static/sync.sh`, parity per
