@@ -328,6 +328,18 @@ PERSON_PROBE_S = 2.0
 # The robot server's refusal while any nav2 goal is pending or active
 # (robot/server.py); it names no owner.
 GOAL_IN_PROGRESS = "a nav2 goal is "
+# 3.288.B (the user, 2026-12-02: option 2): a person taking the robot (the
+# D-pad, the phone's tap-to-goal) PAUSES the mission instead of ending it.
+# While paused the brain sends no wheel command and no goal; it asks this
+# often (runner clock) with the camera's centring -- a command that moves no
+# wheel -- whether the person still holds the robot. The robot server
+# refuses it `preempted` until the person's authority lapses on silence
+# (M4, `watchdog_timeout_s`); the first one accepted resumes the mission,
+# which then decides afresh from where the person left the robot. No time
+# limit on a hold; only Stop ends the mission (3.84's latch, heard by the
+# same probe).
+HOLD_PROBE_S = 0.5
+HOLD_REASON = "you are driving"
 
 
 def derived_max_steps(time_limit_s: Optional[float]) -> int:
@@ -1441,6 +1453,13 @@ class MissionRunner:
         self._link_answers_seen: Optional[int] = None
         self._link_answered_at: Optional[float] = None
         self._link_paused_at: float = 0.0            # _paused_s() when that was set
+        # 3.288.B: a person holding the robot (None when not paused): who,
+        # since when (runner clock), the refusal's words. Closed holds add
+        # to `_held_s`; `_holds` counts them, the open one included.
+        self._held: Optional[dict] = None
+        self._held_s = 0.0
+        self._holds = 0
+        self._held_probe_at = 0.0
         self._failed_arrival: Optional[dict] = None
         # 3.53: the frame that arrival was judged on, held with it, and kept
         # by _finish for a late confirmation (control/reconfirm.py).
@@ -1726,7 +1745,28 @@ class MissionRunner:
                 self._link.end_tick(token)
         return self._running
 
+    def _complete(self) -> bool:
+        """The target (or room) is reached: hear a person first (3.104),
+        then end found. A person holding the robot pauses the end (3.288.B);
+        it is decided again when they let go."""
+        try:
+            self._hear_a_person()
+        except Preempted as e:
+            self._finish_preempted(e)
+            return False
+        self._finish(FOUND if self.memory.found else ROOM_REACHED, self.memory.summary())
+        return False
+
     def _step_tick(self) -> bool:
+        if self._held is not None:
+            # 3.288.B: before the budget, the dock and the cooldown -- a
+            # paused mission is not timed (no limit on a hold) and sends the
+            # robot nothing, not even the stop an end would send under the
+            # person's hand.
+            if not self._held_tick():
+                return False
+            if self.memory.is_complete():
+                return self._complete()
 
         # The step backstop is checked at the END of a tick, below, where
         # _finish() then sets _running False -- so a duplicate check here
@@ -1782,11 +1822,12 @@ class MissionRunner:
             # Phase M4. Not counted against any budget and not retried:
             # a preemption is not a transient fault, it is the answer to
             # "who is driving", and it will keep being the answer for as
-            # long as the person keeps tapping. _finish() stops the car,
-            # which is correct even though the robot is already doing what
-            # the other driver said -- a stop from the loser of an
-            # arbitration is one more command from a driver that has been
-            # outranked, and the server refuses nobody's stop.
+            # long as the person keeps tapping. 3.288.B: a PERSON's take-over
+            # pauses the mission (`_hold`, no stop sent: the person is
+            # driving); any other refusal of authority ends it, and _finish()
+            # stops the car -- a stop from the loser of an arbitration is one
+            # more command from a driver that has been outranked, and the
+            # server refuses nobody's stop.
             self._finish_preempted(e)
             return False
         except Exception as e:  # noqa: BLE001
@@ -1898,13 +1939,7 @@ class MissionRunner:
         # remote -- so decide outside the lock rather than holding it across
         # the network.
         if self.memory.is_complete():
-            try:
-                self._hear_a_person()
-            except Preempted as e:
-                self._finish_preempted(e)
-                return False
-            self._finish(FOUND if self.memory.found else ROOM_REACHED, self.memory.summary())
-            return False
+            return self._complete()
         if self._untiered_arrival is not None and link_end is None:
             # 3.227: the arrival rule held and nothing on this policy can say
             # whose object it is -- never `found` on perception alone (3.47).
@@ -2016,7 +2051,7 @@ class MissionRunner:
                 and elapsed - paused >= self.mission_time_limit_s):
             self._finish(OUT_OF_BUDGET, f"time limit of {self.mission_time_limit_s:g} s "
                          f"reached ({elapsed - paused:.1f} s"
-                         + (f", plus {paused:.1f} s paused on picks)" if paused else ")"))
+                         + (f", plus {paused:.1f} s paused)" if paused else ")"))
             return True
         if self._charges and elapsed is not None and elapsed >= self.mission_wall_limit_s:
             self._finish(OUT_OF_BUDGET, f"wall limit of {self.mission_wall_limit_s:g} s reached")
@@ -2070,7 +2105,38 @@ class MissionRunner:
         asked = ask.paused_s() if ask is not None else 0.0
         # 3.156.D7d: time on the charger is not the search's either.
         charging = max(0.0, self.clock() - self._charge_from) if self._charge_from is not None else 0.0
-        return asked + self._charged_s + charging
+        total = asked + self._charged_s + charging + self._person_held_s()
+        # 3.288.B: a person's hold while a pick's question is open is both;
+        # never more paused than elapsed.
+        elapsed = self._elapsed_s()
+        return min(total, elapsed) if elapsed is not None else total
+
+    def _person_held_s(self) -> float:
+        """3.288.B: time paused under a person's hand, the open hold included
+        -- less what an open pick's question counted meanwhile (`ask0`)."""
+        held = self._held
+        if held is None:
+            return self._held_s
+        span = max(0.0, self.clock() - held["since"])
+        ask = self._ask()
+        asked = (ask.paused_s() - held["ask0"]) if ask is not None else 0.0
+        return self._held_s + max(0.0, span - max(0.0, asked))
+
+    def _close_hold_locked(self) -> float:
+        """3.288.B, under the lock: the open hold ends (the brain has the
+        robot back, or the mission ended in it). Its seconds go to `_held_s`,
+        and a pick's question open through it is deferred by them (review):
+        its timeout and its paused time leave the hold out, counted once."""
+        held = self._held
+        if held is None:
+            return 0.0
+        span = max(0.0, self.clock() - held["since"])
+        ask = self._ask()
+        if ask is not None:
+            ask.defer(span)
+        self._held_s += span
+        self._held = None
+        return span
 
     def pick_goal(self, choice, candidate_id) -> tuple:
         """3.88 A: a person's pick among the open choice's candidates, from
@@ -2233,8 +2299,85 @@ class MissionRunner:
         if holder and driver_priority(holder.group(1)) != DRIVER_MANUAL:
             self._finish(FAILED, f"preempted by an autonomous driver: {detail}")
             return
-        self._finish(CANCELLED, detail, cancelled_by="dpad", via=VIA_PREEMPTED,
-                     by=holder.group(1) if holder else None)
+        # 3.288.B: a person took the robot -- paused, not ended.
+        self._hold(detail, holder.group(1) if holder else None)
+
+    def _hold(self, detail: str, by: Optional[str]) -> None:
+        """3.288.B: a person holds the robot. The mission pauses: no wheel
+        command and no goal until the robot server gives the brain the robot
+        back (`_held_tick`). Nothing is stopped: the person is driving."""
+        with self._lock:
+            if not self._running:
+                return
+            first = self._held is None
+            if first:
+                ask = self._ask()
+                # `ask0`: a pick's question open meanwhile counts the same
+                # seconds (`_person_held_s` leaves them to it until the close).
+                self._held = {"by": by, "since": self.clock(), "detail": detail,
+                              "ask0": ask.paused_s() if ask is not None else 0.0}
+                self._holds += 1
+                self._held_probe_at = self.clock() + HOLD_PROBE_S
+            else:
+                self._held["detail"] = detail
+            self._last_reasoning = f"paused: {HOLD_REASON}"
+        if first:
+            self._log_line(f"paused: {by or 'a person'} is driving -- the mission resumes "
+                           f"when they let go ({detail})")
+
+    def _held_tick(self) -> bool:
+        """3.288.B: one tick of a pause. True once the robot server accepted
+        the brain's probe (the person let go: resumed, the step runs now);
+        False while the person still holds it, or when the probe ended the
+        mission (a person's Stop, the battery, an autonomous holder)."""
+        now = self.clock()
+        with self._lock:
+            self._last_tick_at = time.monotonic()     # M5: a paused loop is alive
+            wait = self._held_probe_at - now
+        if wait > 0:
+            self.idle(min(0.25, wait))
+            return False
+        try:
+            call_with_timeout(self._gated.look_center, timeout_s=PERSON_PROBE_S)
+        except MissionHalted:
+            return False
+        except Preempted as e:
+            own = self._navigator is not None and self._navigator.sent_goal
+            if not (own and str(e).startswith(GOAL_IN_PROGRESS)):
+                with self._lock:
+                    self._held_probe_at = self.clock() + HOLD_PROBE_S
+                # A person still holding it stays paused (`_hold`); a Stop, the
+                # battery, a lapse or an autonomous holder ends it, as before.
+                self._finish_preempted(e)
+                return False
+            # The goal in progress may be the mission's own (3.104's rule, as
+            # `_hear_a_person` reads it): resumed, its policy watches it.
+        except SafetyViolation:
+            pass                    # a veto is no person's hand: the brain may drive
+        except Exception as e:  # noqa: BLE001 -- judged below
+            if not self._is_link_failure(e):
+                # As a step that raises (review): the robot is not answering
+                # in a way a wait mends.
+                logger.exception("the pause's probe failed")
+                self._finish(FAILED, f"the pause's probe failed: {e}")
+                return False
+            # 3.208: counted against the link's budget -- but no stop is sent
+            # (review): the person is driving.
+            with self._lock:
+                end = self._count_link_failure(e) if self._running else None
+                self._held_probe_at = self.clock() + HOLD_PROBE_S
+            if end is not None:
+                self._finish(FAILED, end)
+            return False
+        with self._lock:
+            if not self._running or self._held is None:
+                return False
+            by = self._held["by"]
+            held = self._close_hold_locked()
+            self._camera_centred = True
+        self._log_line(f"resumed: {by or 'the person'} let go after {held:.1f} s -- "
+                       "deciding again from here")
+        return True
 
     def stop(self, reason: str = "stopped by operator") -> None:
         """Operator stop: ends the mission Cancelled, `cancelled_by: "stop"`
@@ -2391,6 +2534,13 @@ class MissionRunner:
                     "cloud_call_limit": self.vision_max_calls,
                 },
                 "error": self._error,
+                # 3.288.B: a person holds the robot and the mission waits
+                # (None otherwise); `holds`, every hold so far and their time.
+                "paused": ({"by": self._held["by"], "reason": HOLD_REASON,
+                            "for_s": round(max(0.0, self.clock() - self._held["since"]), 1),
+                            "detail": self._held["detail"]}
+                           if self._held is not None and self._running else None),
+                "holds": {"count": self._holds, "held_s": round(self._person_held_s(), 1)},
                 "dock": dict(self._dock) if self._dock else None,
                 # 3.70 M1: the map it runs on (None before a usable pose).
                 "saved_map": dict(self._saved_map) if self._saved_map else None,
@@ -3000,6 +3150,7 @@ class MissionRunner:
         with self._lock:
             if self._ended():
                 return
+            self._close_hold_locked()       # 3.288.B: ended in a hold (review)
             pending = self._pending_end
             if pending is None:
                 why = self._return_wanted(outcome)
@@ -3396,6 +3547,9 @@ class MissionRunner:
             "outcome": outcome,
             "end_via": via,
             "person_picks": sum(1 for c in self.choices if c.get("by") == BY_PERSON),
+            # 3.288.B: a person's D-pad holds that paused the mission, not ended it.
+            "person_holds": self._holds,
+            "held_s": round(self._person_held_s(), 2),
             "intervention": intervention,
         }
 

@@ -6,13 +6,15 @@ intervention_log.py -- 3.99: did a person step in, and how often per hour?
 **The record.** One JSON line per mission end, interventions or not -- the
 missions nobody touched are the rate's denominator -- appended to one file
 (`<intervention_dir>/interventions.jsonl`), durably, by 3.88's appender. A
-mission holds at most one intervention, because every one ends it today: a
-person's Stop (`stop`, through the brain's `POST /mission/stop` or 3.84's
-latch on the robot server) or a person taking the wheel (`dpad`, the D-pad
-or the phone's tap-to-goal preempting the brain). A 3.88 goal pick answers
-a question the robot asked, so it is counted beside the intervention
-(`person_picks`), never as one; an autonomous preemption and B3.3's abort
-are faults, never a person's.
+mission holds at most one intervention, the one that ended it: a person's
+Stop (`stop`, through the brain's `POST /mission/stop` or 3.84's latch on
+the robot server); before 3.288.B also a person taking the wheel (`dpad`,
+the D-pad or the phone's tap-to-goal preempting the brain), which since
+pauses the mission instead and is counted beside the intervention
+(`person_holds`, and their seconds `held_s`, left out of the autonomous
+time). A 3.88 goal pick answers a question the robot asked, so it is
+counted beside it too (`person_picks`), never as one; an autonomous
+preemption and B3.3's abort are faults, never a person's.
 
 The context kept is what a learner would need to ask "what was it doing
 when the person stepped in": the step, the last action, explore's last
@@ -65,7 +67,8 @@ def _tally(lines: list) -> dict:
     return {"missions": len(lines), "hours": round(hours, 3), "interventions": count,
             **{k: kinds.count(k) for k in KINDS},
             "per_hour": round(count / hours, 3) if hours > 0 else None,
-            "person_picks": sum(int(x.get("person_picks") or 0) for x in lines)}
+            "person_picks": sum(int(x.get("person_picks") or 0) for x in lines),
+            "person_holds": sum(int(x.get("person_holds") or 0) for x in lines)}
 
 
 def summarise(lines: list) -> dict:
@@ -80,7 +83,8 @@ def _row(name: str, t: dict) -> str:
     rate = f"{t['per_hour']:.2f} per hour" if t["per_hour"] is not None else "no time recorded"
     return (f"{name}: {t['missions']} missions, {t['hours']:.2f} h of autonomy, "
             f"{t['interventions']} interventions (stop {t['stop']}, dpad {t['dpad']}), "
-            f"{rate}; {t['person_picks']} goal picks asked for")
+            f"{rate}; {t['person_picks']} goal picks asked for, "
+            f"{t['person_holds']} D-pad holds that paused a mission")
 
 
 def report(directory) -> str:

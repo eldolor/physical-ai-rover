@@ -737,7 +737,8 @@ finished map at mission start; N1's discovered map replaced it.)
   collar on the server, so a person driving over Wi-Fi gets the same
   collision protection an AI decision does. Every command names its driver
   (`x-driver: twin-dpad`), and M4's authority order means a tap preempts a
-  running mission.
+  running mission -- which pauses ("Paused: you are driving") and carries on
+  about a second after the person lets go; only STOP ends it (3.288.B).
   **Press and hold to drive** (3.219): FORWARD, REVERSE, LEFT and RIGHT
   drive for as long as they are held (past 0.3 s) and stop on release, like
   Waveshare's own page; a quick tap is still one step. A hold is the
@@ -950,7 +951,7 @@ not a camera pan) ends it too, under either drive (3.97, the user
 2026-10-24) -- tap the goal again to resume. **A goal tapped here is a
 person driving** (the user, 2026-10-05, handoff 3b): the tap goes out as
 `x-driver: twin-dpad`, so during a mission it takes the robot and the
-mission ends Cancelled, as a D-pad press does. A goal sent with no driver
+mission pauses until the goal is over, as on a D-pad press (3.288.B). A goal sent with no driver
 named (a program's) is still an autonomous one (`ros`,
 `PLAN-ros-alignment.md` 3.23), refused `preempted` while a mission holds
 the robot. A goal the server does refuse (`accepted: false`) shows its

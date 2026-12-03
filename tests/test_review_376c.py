@@ -174,14 +174,18 @@ class _PersonHolds(_StuckNav):
                 "detail": "twin-dpad is driving -- ros is lower priority and was refused"}
 
 
-def test_a_person_at_the_dpad_ends_an_explore_mission():
+def test_a_person_at_the_dpad_pauses_an_explore_mission():
     """A goal refused because a person holds the robot read as "wait and
-    ask again", so the mission resumed under the person the moment their
-    authority lapsed (AGENT-HARNESS.md section 4: a person ends it)."""
+    ask again" inside explore, which kept sending goals under the person.
+    It is the runner's: 3.70 ended the mission `cancelled`/`dpad`; 3.288.B
+    (the user, 2026-12-02) pauses it -- the runner, not explore, waits, and
+    sends no goal until the robot server gives the brain the robot back."""
     runner, nav = _explore_runner(_PersonHolds)
-    _tick_until(runner, lambda: not runner.is_running(), limit=60)
+    assert _tick_until(runner, lambda: bool(runner.status()["paused"]), limit=60)
     st = runner.status()
-    assert st["outcome"] == CANCELLED and st.get("cancelled_by") == "dpad", st
+    assert st["running"] and st["cancelled_by"] is None, st
+    assert st["paused"]["by"] == "twin-dpad", st
+    runner.stop()
 
 
 # ---------- C5: the refusals the mission must read correctly ----------

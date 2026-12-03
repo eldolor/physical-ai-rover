@@ -284,9 +284,9 @@ it is the only one a compromised or buggy brain cannot skip.
                                │                  look (explore; 3.70)
                                ├── out_of_budget  time limit, battery floor,
                                │                  or the step backstop (3.70)
-                               ├── cancelled      stop() (cancelled_by stop),
-                               │                  or a D-pad takeover
-                               │                  (cancelled_by dpad; §4.1)
+                               ├── cancelled      stop() or a person's Stop
+                               │                  (cancelled_by stop); a D-pad
+                               │                  takeover only PAUSES (3.288.B)
                                ├── room_reached   target room entered
                                ├── blocked        stuck_after FORWARDs in a
                                │                  row refused (R1b)
@@ -305,6 +305,13 @@ pre-3.70 names: never written now, read as `exhausted`, `out_of_budget`,
 `cancelled`/`stop` and `cancelled`/`dpad` (`read_outcome()`).
 `out_of_budget` and `cancelled` (and `exhausted`) carry `status.report`:
 the rooms entered, the coverage estimate, the goals reached and the map.
+
+**A person taking the robot pauses the mission** (3.288.B, the user
+2026-12-02): `status.paused` is set, the brain sends no wheel command and
+no goal, and it probes with LOOK_CENTER every 0.5 s; once the robot
+server's arbitration gives the brain the robot back (the person's
+authority lapsed, §4.1 rule 4) the mission runs on from where they left
+it. Only Stop ends it.
 
 **`cancelled` is deliberately not `failed`.** Nothing went wrong; a person
 ended it, at Stop or by taking the robot. Filing a normal human

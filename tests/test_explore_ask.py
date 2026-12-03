@@ -299,7 +299,6 @@ def plain(monkeypatch):
 @pytest.mark.parametrize("who,how,by", [
     ("twin-dpad", "stop", "stop"),
     ("unnamed", "stop", "stop"),
-    ("twin-dpad", "dpad", "dpad"),
 ])
 def test_a_persons_stop_or_dpad_during_a_pause_ends_the_mission_as_on_dev(plain, who, how, by):
     """Red-first: a pause sends nothing, so the latch was heard only when
@@ -321,6 +320,25 @@ def test_a_persons_stop_or_dpad_during_a_pause_ends_the_mission_as_on_dev(plain,
     assert st["outcome"] == CANCELLED and st["cancelled_by"] == by, st
     assert len(_sets(nav)) == sets and _truth(grid) == at
     assert not runner.pick_goal(ask["choice"], ask["candidates"][0]["id"])[0]
+
+
+def test_a_persons_dpad_during_a_pause_is_heard_and_pauses_for_the_person(plain):
+    """3.288.B: the D-pad during the pick's pause was heard within the probe
+    and ended the mission `cancelled`/`dpad`; it now pauses the mission for
+    the person (option 2): no goal sent, the robot where the person left it."""
+    runner, nav, grid = _runner(robot_hook=_latched_robot_hook(plain))
+    runner.start()
+    _until_asked(runner)
+    sets, at = len(_sets(nav)), _truth(grid)
+    plain.post("/action", json={"action": "LOOK_LEFT"}, headers={"x-driver": "twin-dpad"})
+    t0 = grid.sim_time
+    while not runner.status()["paused"]:
+        assert runner.tick()
+        assert grid.sim_time - t0 < 2 * ASK_PROBE_S + 1, "the pause did not hear the person"
+    st = runner.status()
+    assert st["running"] and st["paused"]["by"] == "twin-dpad", st
+    assert len(_sets(nav)) == sets and _truth(grid) == at
+    runner.stop()
 
 
 def test_a_policy_or_a_person_can_only_pick_what_the_rules_allow():

@@ -68,18 +68,25 @@ def test_a_brain_stop_is_one_stop_intervention_line(tmp_path):
     assert line["person_picks"] == 0
 
 
-def test_a_dpad_takeover_names_the_driver(tmp_path):
+def test_a_dpad_takeover_is_a_hold_on_the_line_not_the_end(tmp_path):
+    """3.288.B: a D-pad take-over pauses the mission (it used to end it
+    `dpad`/`preempted`); the end that follows -- here a person's Stop -- is
+    the intervention, and the line counts the hold."""
     inner = fresh_mock_robot()
     runner = MissionRunner(_TakenOver(inner), target_object="red backpack",
                            world=mock_world_for(inner))
     path = _logged(runner, tmp_path)
     runner.start()
-    _drive(runner)
+    for _ in range(50):
+        if not runner.tick() or runner.status()["paused"]:
+            break
+    assert runner.status()["paused"]["by"] == "twin-dpad", runner.status()["log_tail"]
+    runner.stop()
     _wait(runner)
     [line] = _lines(path)
+    assert line["person_holds"] == 1 and line["held_s"] >= 0.0, line
     iv = line["intervention"]
-    assert (iv["kind"], iv["via"], iv["by"]) == ("dpad", "preempted", "twin-dpad")
-    assert "twin-dpad is driving" in iv["detail"]
+    assert (iv["kind"], iv["via"]) == ("stop", "brain_stop"), iv
 
 
 class _Latched(_TakenOver):
@@ -238,7 +245,7 @@ FIXTURE = [
     {"mission_id": "a", "policy": "explore", "outcome": "cancelled", "autonomous_s": 1800.0,
      "intervention": {"kind": "dpad"}, "person_picks": 2},
     {"mission_id": "b", "policy": "explore", "outcome": "found", "autonomous_s": 1800.0,
-     "intervention": None, "person_picks": 0},
+     "intervention": None, "person_picks": 0, "person_holds": 3},     # 3.288.B
     {"mission_id": "c", "policy": "tiered", "outcome": "cancelled", "autonomous_s": 900.0,
      "intervention": {"kind": "stop"}, "person_picks": 0},
     {"mission_id": "d", "policy": "tiered", "outcome": "exhausted", "autonomous_s": 2700.0,
@@ -249,11 +256,11 @@ FIXTURE = [
 def test_the_report_counts_interventions_per_hour(tmp_path):
     s = summarise(FIXTURE)
     assert s["all"] == {"missions": 4, "hours": 2.0, "interventions": 2, "stop": 1,
-                        "dpad": 1, "per_hour": 1.0, "person_picks": 2}
+                        "dpad": 1, "per_hour": 1.0, "person_picks": 2, "person_holds": 3}
     assert s["by_policy"]["explore"]["per_hour"] == 1.0
     assert s["by_policy"]["tiered"] == {"missions": 2, "hours": 1.0, "interventions": 1,
                                         "stop": 1, "dpad": 0, "per_hour": 1.0,
-                                        "person_picks": 0}
+                                        "person_picks": 0, "person_holds": 0}
 
 
 def test_the_report_skips_a_cut_line_and_reads_no_file_as_none(tmp_path):
@@ -271,6 +278,7 @@ def test_the_report_runs_as_a_module(tmp_path, capsys):
     intervention_report.main([str(tmp_path)])
     out = capsys.readouterr().out
     assert "1.00 per hour" in out and "explore" in out and "tiered" in out
+    assert "3 D-pad holds" in out           # 3.288.B: a hold is a person, counted
 
 
 # ---------- the brain server wires it ----------
