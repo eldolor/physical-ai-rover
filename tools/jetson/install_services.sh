@@ -22,6 +22,8 @@ set -euo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 [ -f "$HOME/.vision-picar-local-secrets" ] || { echo "missing ~/.vision-picar-local-secrets"; exit 1; }
+source "$HERE/secrets_mode.sh"
+owner_only "$HOME/.vision-picar-local-secrets"      # Y19 item 5: 600, as run.sh insists
 command -v ngrok >/dev/null || { echo "ngrok is not installed"; exit 1; }
 # Not under another session's bench (3.108 review): this restarts the stack,
 # the tunnel and the VLM. Pass PICAR_BOARD_TOKEN when you hold the board.

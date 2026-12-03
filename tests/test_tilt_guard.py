@@ -28,6 +28,7 @@ from sim.fake_esp32 import FakeEsp32
 from sim.grid_world import GridWorld
 from sim.maps import build_world
 from sim.mock_robot import MockRobot
+import tests.rover_geometry as rg
 
 SUMMARY = Path(__file__).resolve().parent.parent / "evaluations" / "tilt-3247" / "summary.json"
 G = 9.80665
@@ -192,7 +193,7 @@ class Body:
 
 
 def _dip_deg(drop_m):
-    return -math.degrees(math.asin(drop_m / 0.0855))
+    return -math.degrees(math.asin(drop_m / rg.HALF_BASE_M))
 
 
 def _guard():
@@ -201,9 +202,9 @@ def _guard():
 
 
 def test_the_dip_is_a_corner_wheels_drop():
-    front, rear = dips(_dip_deg(0.01), 0.0)
+    front, rear = dips(_dip_deg(0.01), 0.0, rg.HALF_TRACK_M, rg.AXLES_X_M)
     assert front == pytest.approx(0.01) and rear == pytest.approx(-0.01)
-    front, rear = dips(0.0, 5.0)                              # one side down: both ends' corners
+    front, rear = dips(0.0, 5.0, rg.HALF_TRACK_M, rg.AXLES_X_M)                              # one side down: both ends' corners
     assert front == pytest.approx(rear) and front > 0.007
 
 

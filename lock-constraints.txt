@@ -1,0 +1,4 @@
+# Pins applied only when the locks are generated (Y20, 3.289); not a requirements file.
+# playwright: the version the cloud image ships and session-start.sh installs, so
+# it launches the image's Chromium. If the image changes, change this in the same commit.
+playwright==1.63.0

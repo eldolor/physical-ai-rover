@@ -135,15 +135,15 @@ def _frame_row(geom, mount, depth):
             "near_thing_pixels": int(near.sum()),
             "near_thing_bottom_share": None if bottom is None else round(bottom, 3),
             "near_thing_row_min": int(rows.min()) if rows.size else None,
-            "marked_3252": len(band_points(band, OPEN_SCAN, POSE)),
-            "marked_before": len(band_points(band, OPEN_SCAN, POSE, near_cm=0.0)),
+            "marked_3252": len(band_points(band, OPEN_SCAN, POSE, __import__("tests.rover_geometry", fromlist=["BODY"]).BODY.lidar.x_m)),
+            "marked_before": len(band_points(band, OPEN_SCAN, POSE, __import__("tests.rover_geometry", fromlist=["BODY"]).BODY.lidar.x_m, near_cm=0.0)),
             "return_share": round(float(np.count_nonzero(d2)) / d2.size, 3)}, band
 
 
 def _sock_hit(band, mount, sock_cm):
     """Any band range zone within 10 cm of a sock taped `sock_cm` ahead of
     the lens on the centre line, marked by 3.252's rule."""
-    pts = band_points(band, OPEN_SCAN, POSE)
+    pts = band_points(band, OPEN_SCAN, POSE, __import__("tests.rover_geometry", fromlist=["BODY"]).BODY.lidar.x_m)
     # POSE faces -y; the lens is mount.x_cm ahead of the centre.
     want = (0.0, -(mount.x_cm + sock_cm) / 100.0)
     return any(math.hypot(x - want[0], y - want[1]) <= 0.10 for x, y in pts)

@@ -40,6 +40,7 @@ from sim.maps import build_world
 from sim.mock_robot import MockRobot, WHEEL_RADIUS_M
 from tests import footprint_sweep as fs
 from tests import verb_sweep as vs
+import tests.rover_geometry as rg
 
 HOUSES = ("starter_house", "scaled_house", "home_first_floor")
 NEAR_CM = 25.0                 # starts with something this close ahead
@@ -53,7 +54,7 @@ MAX_VERBS = 3                  # a creep verb plans a whole cell; repeat until r
 PERIOD_S = fs.PERIOD_S
 WHEEL_RUN_S = 12.0             # NEAR_CM at 3 cm/s, with room to spare
 
-assert verb_speed_m_s(CREEP_SPEED) <= CREEP_M_S
+assert verb_speed_m_s(CREEP_SPEED, rg.VERB_STEP_M) <= CREEP_M_S
 
 
 def near_starts(house, n, seed=0):
@@ -109,8 +110,8 @@ def run(house, x, y, theta, direction, path="verb", lidar=False):
                 refused = str(e)
                 break
     else:
-        w = direction * verb_speed_m_s(CREEP_SPEED) / WHEEL_RADIUS_M
-        with safety._asking(direction * verb_speed_m_s(CREEP_SPEED)):
+        w = direction * verb_speed_m_s(CREEP_SPEED, rg.VERB_STEP_M) / WHEEL_RADIUS_M
+        with safety._asking(direction * verb_speed_m_s(CREEP_SPEED, rg.VERB_STEP_M)):
             for _ in range(int(WHEEL_RUN_S / PERIOD_S)):
                 if lidar:
                     sensed.record()

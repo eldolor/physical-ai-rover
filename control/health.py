@@ -49,6 +49,13 @@ it in one of those two lists deliberately -- the drift this rule prevents
 is a health check that goes red because a robot is sitting still, which
 teaches everyone to ignore it.
 
+**The release tag is description** (Y20 part B, 3.310): `identity.version`,
+from the repo's `VERSION` file, is printed on the `build` line and never
+judged -- a release is not unhealthy by its own number, and a robot and
+brain on different releases may be a person's deliberate choice. It rides
+in `identity`, not in either list, because it says which build answered,
+not how the robot is.
+
 A rate is the one specified input that is deliberately description here:
 there is no knowable target for it. See
 `control/mission_runner.py:_tick_rate_hz()`.
@@ -163,6 +170,9 @@ def check_robot(url: str, secret=None, timeout=DEFAULT_TIMEOUT_S) -> dict:
             # cable, a flat battery), and the body already refuses to drive
             # without it -- `no_feedback` in last_refusal says so.
             "motor_board": body.get("motor_board"),
+            # 3.230.C: the wheel loop's hold run (driven and held). Description:
+            # a doormat's lip is the house's, never a release fault.
+            "wheel_hold": body.get("wheel_hold"),
             # 3.90 A: the camera stream. Description, for the board's reason.
             "camera": body.get("camera"),
             # 3.218: the lidar's self box (the car's own mast). Description:
@@ -249,7 +259,11 @@ def render(report: dict) -> str:
         lines.append(f"{part['name']}  {part['status']}  {part['url']}")
         ident = part.get("identity")
         if ident:
-            lines.append(f"  build     git={ident.get('git_revision')} "
+            # 3.310: the release tag, description only (module docstring).
+            # A server older than 3.310 sends no version: "(not reported)",
+            # so it is not read as a broken VERSION file ("unknown").
+            lines.append(f"  build     version={ident.get('version', '(not reported)')} "
+                         f"git={ident.get('git_revision')} "
                          f"exe={ident.get('executable')}")
         for problem in part.get("problems", []):
             lines.append(f"  PROBLEM   {problem}")

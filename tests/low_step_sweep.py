@@ -40,7 +40,7 @@ import time
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from robot.interface import carry_out_verb                                  # noqa: E402
-from sim.grid_world import FOOTPRINT_HALF_LENGTH, GridWorld                 # noqa: E402
+from sim.grid_world import OUTLINE_HALF_LENGTH, GridWorld                 # noqa: E402
 from sim.mock_robot import DEFAULT_CELL_M, WHEEL_RADIUS_M, MockRobot        # noqa: E402
 
 ROOM = ["#" * 14] + ["#" + "." * 12 + "#" for _ in range(12)] + ["#" * 14]
@@ -85,7 +85,7 @@ def _world(a: dict) -> GridWorld:
     theta = math.radians(a["off_deg"])           # 0 is +x, square to the step's west face
     ext = abs(math.cos(theta)) + abs(math.sin(theta))
     cx, cy = STEP[0] + 0.5, STEP[1] + 0.5
-    back = ext / 2 + FOOTPRINT_HALF_LENGTH + a["gap"]
+    back = ext / 2 + OUTLINE_HALF_LENGTH + a["gap"]
     nx, ny = -math.sin(theta), math.cos(theta)
     w.x = cx - math.cos(theta) * back + nx * a["side"]
     w.y = cy - math.sin(theta) * back + ny * a["side"]
@@ -100,7 +100,7 @@ def _overlaps(w: GridWorld) -> bool:
 def _distance_m(a: dict) -> float:
     theta = math.radians(a["off_deg"])
     ext = abs(math.cos(theta)) + abs(math.sin(theta))
-    return (a["gap"] + ext + 2 * FOOTPRINT_HALF_LENGTH + 0.15) * DEFAULT_CELL_M
+    return (a["gap"] + ext + 2 * OUTLINE_HALF_LENGTH + 0.15) * DEFAULT_CELL_M
 
 
 def _plan(a: dict, target_m: float, wall_clock: bool) -> dict:
@@ -210,7 +210,7 @@ def run(a: dict, body: str = "mock") -> dict:
                 "turned_deg": None if turned is None else round(turned, 2),
                 "turn_ended": turn_end,
                 "across_cells": None if across_cells is None else round(across_cells, 4),
-                "across_bar_cells": round(ext + 2 * FOOTPRINT_HALF_LENGTH + SLACK_CELLS, 4),
+                "across_bar_cells": round(ext + 2 * OUTLINE_HALF_LENGTH + SLACK_CELLS, 4),
                 "step_hold_s": round(mock.step_hold_s, 3),
                 "crossings": mock.step_crossings}
     finally:

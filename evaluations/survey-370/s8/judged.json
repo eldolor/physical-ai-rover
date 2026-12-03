@@ -1,0 +1,173 @@
+{
+ "houses-3708": {
+  "bars": {
+   "D1": {
+    "bar": 53,
+    "got": 54,
+    "met": true
+   },
+   "D2": {
+    "bar": 518,
+    "got": 496,
+    "met": true
+   },
+   "D3": {
+    "bar": [
+     36.0,
+     0
+    ],
+    "got": [
+     31,
+     0
+    ],
+    "met": true
+   },
+   "D4": {
+    "bar": [
+     9,
+     1.0
+    ],
+    "got": [
+     9,
+     1.0
+    ],
+    "met": true
+   }
+  },
+  "ceiling": 61,
+  "control": {
+   "capped": 0,
+   "exhausted": 9,
+   "median_calls": 30,
+   "median_coverage": 1.0,
+   "rooms": 90,
+   "rooms_ok": 44,
+   "surveys": 9,
+   "wrong_deep": 518
+  },
+  "doors": {
+   "capped": 0,
+   "exhausted": 9,
+   "median_calls": 31,
+   "median_coverage": 1.0,
+   "rooms": 90,
+   "rooms_ok": 54,
+   "surveys": 9,
+   "wrong_deep": 496
+  }
+ },
+ "procthor-200": {
+  "bars": {
+   "D1": {
+    "bar": 381,
+    "got": 380,
+    "met": false
+   },
+   "D2": {
+    "bar": 2322,
+    "got": 2096,
+    "met": true
+   },
+   "D3": {
+    "bar": [
+     21.599999999999998,
+     1
+    ],
+    "got": [
+     17.0,
+     0
+    ],
+    "met": true
+   },
+   "D4": {
+    "bar": [
+     100,
+     1.0
+    ],
+    "got": [
+     100,
+     1.0
+    ],
+    "met": true
+   }
+  },
+  "ceiling": 404,
+  "control": {
+   "capped": 1,
+   "exhausted": 100,
+   "median_calls": 18.0,
+   "median_coverage": 1.0,
+   "rooms": 505,
+   "rooms_ok": 358,
+   "surveys": 100,
+   "wrong_deep": 2322
+  },
+  "doors": {
+   "capped": 0,
+   "exhausted": 100,
+   "median_calls": 17.0,
+   "median_coverage": 1.0,
+   "rooms": 505,
+   "rooms_ok": 380,
+   "surveys": 100,
+   "wrong_deep": 2096
+  }
+ },
+ "procthor-300": {
+  "bars": {
+   "D1": {
+    "bar": 382,
+    "got": 377,
+    "met": false
+   },
+   "D2": {
+    "bar": 2302,
+    "got": 1982,
+    "met": true
+   },
+   "D3": {
+    "bar": [
+     22.8,
+     0
+    ],
+    "got": [
+     19.0,
+     0
+    ],
+    "met": true
+   },
+   "D4": {
+    "bar": [
+     100,
+     1.0
+    ],
+    "got": [
+     100,
+     1.0
+    ],
+    "met": true
+   }
+  },
+  "ceiling": 404,
+  "control": {
+   "capped": 0,
+   "exhausted": 100,
+   "median_calls": 19.0,
+   "median_coverage": 1.0,
+   "rooms": 510,
+   "rooms_ok": 359,
+   "surveys": 100,
+   "wrong_deep": 2302
+  },
+  "doors": {
+   "capped": 0,
+   "exhausted": 100,
+   "median_calls": 19.0,
+   "median_coverage": 1.0,
+   "rooms": 510,
+   "rooms_ok": 377,
+   "surveys": 100,
+   "wrong_deep": 1982
+  }
+ }
+}

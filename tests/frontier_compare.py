@@ -12,11 +12,12 @@ from brain import frontier as new
 from brain.explore import leave_clearance_m
 from tests import frontier_reference as old
 from world.interface import CELL_FREE
+import tests.rover_geometry as rg
 
 MAPS = sorted((Path(__file__).parent.parent / "evaluations" / "goal-choice-377" / "maps")
               .glob("*.json.gz"))
 SEED = 3770
-LEAVE = leave_clearance_m(20)          # config/robot.yaml safety.min_distance_cm
+LEAVE = leave_clearance_m(20, rg.FOOTPRINT_LENGTH_M)          # config/robot.yaml safety.min_distance_cm
 
 
 def load(path) -> dict:

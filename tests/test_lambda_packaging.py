@@ -95,9 +95,11 @@ def test_the_vision_function_installs_the_services_own_requirements():
     build = (LAMBDA / "build.sh").read_text()
     code = "\n".join(ln for ln in build.splitlines()
                      if not ln.lstrip().startswith("#"))
-    assert "service/vision_analyze/requirements.txt" in code, (
-        "build.sh must install the vision service's own requirements rather "
-        "than a hand-maintained copy")
+    # Since 3.289 build.sh installs a hash lock; tests/test_lockfiles.py
+    # checks that the lock covers the service's own requirements.txt.
+    assert "service/lambda/requirements-vision.lock" in code, (
+        "build.sh must install the vision lock, which is derived from the "
+        "service's own requirements rather than a hand-maintained copy")
 
 
 def test_the_vision_services_requirements_still_cover_its_imports():

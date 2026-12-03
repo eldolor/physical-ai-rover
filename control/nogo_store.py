@@ -53,34 +53,38 @@ def dock_leg(dock: dict) -> tuple:
     return staging_point(dock), (float(dock["x_m"]), float(dock["y_m"]))
 
 
-def covers_dock(z: dict, dock: Optional[dict]) -> bool:
-    """E1: the zone comes within DOCK_CLEAR_M of the trip home's last leg."""
+def covers_dock(z: dict, dock: Optional[dict], clear_m: Optional[float]) -> bool:
+    """E1: the zone comes within `clear_m` of the trip home's last leg --
+    `nogo.dock_clear_m()` of the body's footprint (3.312; it was the Rover's
+    DOCK_CLEAR_M, 0.18 m). With a dock known, `clear_m` is required."""
     if not dock:
         return False
+    if clear_m is None:
+        raise ValueError("a dock's clearance is the body's (nogo.dock_clear_m); none was given")
     a, b = dock_leg(dock)
-    return nogo.segment_distance(z, a, b) <= nogo.DOCK_CLEAR_M + 1e-9
+    return nogo.segment_distance(z, a, b) <= clear_m + 1e-9
 
 
-def dock_conflicts(zones, dock: Optional[dict]) -> list:
-    """E1: the ids of the zones that cover the dock (within DOCK_CLEAR_M of
+def dock_conflicts(zones, dock: Optional[dict], clear_m: Optional[float]) -> list:
+    """E1: the ids of the zones that cover the dock (within `clear_m` of
     its last leg) and are left out for it (E4). No dock known: none. A
     stairs zone is never one (3.243 D1): it is a hard stop in the robot
     server, and a robot that cannot get home is safe where one let into the
     stairs is not -- so it stays in force, and is refused only at the draw."""
     return [z["id"] for z in zones or ()
-            if z.get("kind") != "stairs" and covers_dock(z, dock)]
+            if z.get("kind") != "stairs" and covers_dock(z, dock, clear_m)]
 
 
-def split_for_dock(zones, dock: Optional[dict]) -> tuple:
+def split_for_dock(zones, dock: Optional[dict], clear_m: Optional[float]) -> tuple:
     """E4: (the zones in force, the ids left out for covering the dock)."""
     zones = list(zones or ())
-    out = set(dock_conflicts(zones, dock))
+    out = set(dock_conflicts(zones, dock, clear_m))
     return [z for z in zones if z["id"] not in out], [z["id"] for z in zones if z["id"] in out]
 
 
-def dock_report(zones, dock: Optional[dict]) -> list:
+def dock_report(zones, dock: Optional[dict], clear_m: Optional[float]) -> list:
     """E4/E6: GET /mission/nogo's `dock_conflicts`."""
-    return [{"id": i, "reason": DOCK_CONFLICT} for i in dock_conflicts(zones, dock)]
+    return [{"id": i, "reason": DOCK_CONFLICT} for i in dock_conflicts(zones, dock, clear_m)]
 
 
 def default_dir() -> Path:
@@ -166,14 +170,14 @@ class NoGoStore:
             pass
 
     def edit(self, frame_id: Optional[str], op: str, rev=None, zone=None, zone_id=None,
-             dock: Optional[dict] = None) -> dict:
+             dock: Optional[dict] = None, clear_m: Optional[float] = None) -> dict:
         """One person's edit, saved; returns the new doc.
         * add    {zone}     -- a rectangle (or a wall from `wall_from_line`)
         * delete {zone_id}  -- remove one
         * clear             -- remove all
         Raises NoGoRefused (no saved map, an unreadable file, a stale rev,
         a bad zone, too many, an unknown id, or -- with `dock` known -- an add
-        that covers the dock, E3)."""
+        that covers the dock, E3: within `clear_m`, the body's `nogo.dock_clear_m`)."""
         self._path(frame_id)
         with self._lock:
             doc = self.load(frame_id)
@@ -191,7 +195,7 @@ class NoGoStore:
                                          if k in ("x0", "y0", "x1", "y1", "kind")})
                 except nogo.ZoneRefused as e:
                     raise NoGoRefused(str(e)) from None
-                if covers_dock(z, dock):
+                if covers_dock(z, dock, clear_m):
                     raise NoGoRefused(DOCK_REFUSED)
                 zones.append(z)
             elif op == "delete":

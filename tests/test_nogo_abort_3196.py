@@ -137,7 +137,7 @@ def test_a_zone_over_a_wall_corner_closes_no_pinch_on_the_real_path():
 
 def test_close_pinches_closes_both_ends_and_keeps_the_type():
     m = _map()
-    masked = nogo.masked_map(m, [ZONE], nogo.CELL_NOGO, grow=nogo.HALF_WIDTH_M)
+    masked = nogo.masked_map(m, [ZONE], nogo.CELL_NOGO, grow=rg.ZONE_GROW_M)
     out = nogo.close_pinches(masked, [ZONE], nogo.CELL_NOGO, free=CELL_FREE,
                              occupied=CELL_OCCUPIED)
     assert out is not masked and isinstance(out["cells"], list)
@@ -183,6 +183,7 @@ def test_without_zones_an_unmoved_abort_is_forgiven_once():
 
 import json                                              # noqa: E402
 import os                                                # noqa: E402
+import tests.rover_geometry as rg
 
 _SUMMARY = os.path.join(os.path.dirname(__file__), "..", "evaluations", "nogo-3196",
                         "summary.json")

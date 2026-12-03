@@ -23,6 +23,7 @@ from sim.grid_world import GridWorld
 from sim.mock_robot import MockRobot
 from tests import corner_reverse_sweep as crs
 from tests import covered_floor_sweep as cfs
+import tests.rover_geometry as rg
 
 ASKED_CM = 30.0          # a creep REVERSE plans one whole 30 cm move (sim/mock_robot.py)
 
@@ -153,7 +154,7 @@ def test_a_body_without_plans_is_asked_speed_times_duration():
     world, robot, safety = _nudged()
     robot.verb_plan = lambda *a, **kw: None
     assert safety._asked_reverse_m("REVERSE", {"speed": 50, "duration": 0.5}) == pytest.approx(
-        verb_speed_m_s(50) * 0.5)
+        verb_speed_m_s(50, rg.VERB_STEP_M) * 0.5)
 
 
 def test_a_line_up_turn_keeps_the_outline_on_covered_floor():

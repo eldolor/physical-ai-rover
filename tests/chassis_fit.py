@@ -46,7 +46,7 @@ HEADINGS = 72                       # every 5 degrees
 OLD_CHASSIS = (0.228, 0.198)        # the 2WD Yahboom build, 3.18-3.19
 UGV_ROVER = (0.253, 0.231)          # Waveshare UGV Rover, 253 x 231 mm [V]
 
-# The safety layer's side margin (robot/safety.py FOOTPRINT_SIDE_MARGIN_CM):
+# The safety layer's side margin (robot/safety.py CORRIDOR_SIDE_MARGIN_CM):
 # a passage narrower than the body plus this on each side is one the
 # corridor check will refuse to drive through.
 SAFETY_MARGIN_M = 0.03

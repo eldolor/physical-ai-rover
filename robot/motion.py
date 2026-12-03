@@ -10,44 +10,51 @@ robot.motion.SafetyViolation`, one class, never a copy. A pure move.
 
 Why a new module, not `robot/interface.py`: interface.py is the body contract;
 these are the safety layer's vocabulary and two numbers that go with it, and
-`scan_points_cm` / `verb_speed_m_s` need `LIDAR_X_M` and `VERB_FULL_SPEED_M_S`.
-Y7 (3.277) made both numbers reads of the body description.
+`scan_points_cm` / `verb_speed_m_s` need a lidar offset and a verb step.
+Y7 (3.277) made both numbers reads of the body description; Y8 (3.278) removed
+the aliases: each caller passes its own body's (`describe()`'s `lidar.x_m`,
+`verbs.step_m`), the brain's from `GET /body`.
 """
 
 import math
 
 from robot.body import nominal as _nominal_body
 
-# Y7 (3.277): both numbers are reads of the Rover's description
-# (bodies/rover/body.yaml); the names stay as aliases until Y8 (D-8).
-# The lidar sits this far ahead of base_link (3.27). The same number is
-# `laser_x` in the xacro and the sim's scan origin (`tests/test_wall_linters.py`).
-# Re-measure on the car.
-LIDAR_X_M = _nominal_body().lidar.x_m
+# Y8 (3.278): what `scan_points_cm()` uses when no offset is passed -- for the
+# frozen references alone (`tests/pivot_reference.py`, `tests/vet_reference.py`
+# call it with the scan only, and are never edited). Live code passes its
+# body's offset; tests/test_layering.py checks every live call does.
+_NOMINAL_LIDAR_OFFSET_M = _nominal_body().lidar.x_m
 
-# A verb's `speed` 0-100 is a fraction of 2 moves of `verbs.step_m` (0.30 m)
-# a second -- the rule every backend's verbs share (`moves_for()`).
-VERB_FULL_SPEED_M_S = 2.0 * _nominal_body().verbs.step_m
+# Y7's two creep numbers the brain shares (3.44), moved here from
+# robot/safety.py by Y8 so brain/explore.py need not import the veto's module
+# (re-exported there: one object). A verb asked at or under CREEP_M_S needs
+# only CREEP_MARGIN_CM of room.
+CREEP_M_S = 0.03
+CREEP_MARGIN_CM = 3.0       # the swept corridor's side margin (3.18)
 
 
 class SafetyViolation(Exception):
     """Raised when an action is blocked by the safety layer."""
 
 
-def verb_speed_m_s(speed) -> float:
-    """A straight verb's `speed` (0-100) as metres per second."""
-    return max(0.0, min(100.0, float(speed))) / 100.0 * VERB_FULL_SPEED_M_S
+def verb_speed_m_s(speed, step_m: float) -> float:
+    """A straight verb's `speed` (0-100) as metres per second: a fraction of
+    2 moves of `step_m` (the body's `verbs.step_m`) a second -- the rule every
+    backend's verbs share (`moves_for()`)."""
+    return max(0.0, min(100.0, float(speed))) / 100.0 * (2.0 * step_m)
 
 
-def scan_points_cm(scan: dict):
+def scan_points_cm(scan: dict, lidar_x_m: float = None):
     """Every return of a scan as a point in the BODY frame (`base_link`):
     `(x, y)` in cm, x ahead and y to the LEFT (REP-103), with the lidar's
-    `LIDAR_X_M` offset applied -- 3.27. Scan angles are clockwise-positive
+    offset ahead of base_link (`lidar_x_m`, the body's `lidar.x_m`) applied
+    -- 3.27. Scan angles are clockwise-positive
     with 0 ahead, the project's bearing convention. Beams with no return are
     skipped. The one place a scan is moved off the lidar; every distance-to-
     chassis judgement goes through it."""
     a0, inc = scan["angle_min_deg"], scan["angle_increment_deg"]
-    off = LIDAR_X_M * 100.0
+    off = (_NOMINAL_LIDAR_OFFSET_M if lidar_x_m is None else lidar_x_m) * 100.0
     for i, r in enumerate(scan["ranges_m"]):
         if r is None:
             continue

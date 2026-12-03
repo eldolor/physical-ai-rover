@@ -28,7 +28,7 @@ in the same commit as the code. For a button-by-button walkthrough, see
 | `web-twin/manifest.json`, `web-twin/icons/` | PWA manifest and the three home-screen icons |
 | `web-twin/README.md` | How to run, reach, deploy and test the page |
 | `service/static/assets.json` | Every file published to the static bucket, with its S3 key, content type and cache policy (`none` = `no-cache, must-revalidate`, `day` = `public, max-age=86400`, as `service/static/sync.sh` writes them). It also lists the admin and metrics consoles. |
-| `service/static/sync.sh` | Uploads exactly that list with `put-object` (never `aws s3 sync`), then invalidates `/*` |
+| `service/static/sync.sh` | Uploads exactly that list with `put-object` (never `aws s3 sync`), then invalidates `/*`. Since 3.310 (`service/static/release.py`) the twin goes under `v/<VERSION>-<sha12>/` and the root `index.html` -- the twin's own with `<base href="/v/<prefix>/">` -- is put last, so a deploy flips atomically and an open page keeps its own files. The twin must therefore keep every reference relative and have no `#` link (the base would resolve it to another page); the Lab console has `#` tabs and stays at the root |
 | `robot/server.py` | Serves the page locally: `GET /`, `/app.js`, `/strings.js`, `/ui.css`, `/twin.css`, `/js/{name}`, `/manifest.json`, `/icons/*.png`. The page, the scripts and the stylesheets all send `Cache-Control: no-cache`. `GET /` is not a plain file: it injects the `picar-robot-origin` marker (3.203, below) and answers an `HTMLResponse`, so locally the page and its script are revalidated together. |
 
 **`app.js` sections, in file order:** tester error capture (registered
@@ -243,9 +243,11 @@ parity check). They are not repeated here. What is the twin's own:
   only to hosts matching `NGROK_HOST`; a tunnel on any other provider's
   domain gets the interstitial HTML and fails with a JSON parse error.
 - **Publishing a page change:** the change is not shipped until the
-  deployed `app.js`, and every `js/<name>.js`, matches `HEAD`. The stack's `SiteUrl` output already
+  deployed root page's `<base>` names this commit's prefix and the
+  prefix's `app.js`, and every `js/<name>.js`, matches `HEAD`. The stack's `SiteUrl` output already
   carries the scheme and the trailing slash, so the deployed script is
-  `<SiteUrl>app.js`. A diff after the invalidation reports `Completed`
+  `<SiteUrl>v/<VERSION>-<sha12>/app.js` (3.310; the root `app.js` no longer
+  changes). A diff after the invalidation reports `Completed`
   means the wrong commit was synced.
 
 **Add a file the page references.** Add it to `service/static/assets.json`
@@ -291,7 +293,8 @@ neighbours.
 | `tests/test_ui_stage3b.py` | 19 | 3.132 Stage 3B: the first-run card (the robot step on a first visit to a page served elsewhere, one field and one tap, the autopilot guessed for a LAN and a tunnel address, a wrong address, Skip and a connected autopilot giving the ordinary Home, a saved robot or a setup link never showing it, a brain connecting first, a robot or autopilot refusing the code); F1 against a live robot and brain (a mission started through the API shown within 6 s, this page's own Drive via brain walk not adopted); F2 against the live stack (a Start 0.3 s after FORWARD waits and the mission is still running 3 s on; a STOP cancels a waiting Start) and stubbed holders (a map goal waited out, a hold past 10 s starting nothing); the Guide fullscreen's codes only in Engineer mode. Red first, on the Stage 3A page and on the page before the reviews |
 | `tests/test_ui_engineer_mode.py` | 3 | Operator mode hides every `.eng-only` element and shows the `.op-only` wording; Engineer mode, flipped live, shows them all in the old words and back again; the setting keeps `vp_debug_readouts`. |
 | `tests/test_frame_source.py` | 3 | The readout says `server` for a real frame, and `none` (with nothing drawn) for a frame with no pixels |
-| `tests/test_static_assets.py` | 16 | Every file both pages and the manifest reference is published; keys mirror paths; `admin` stays extensionless; pages and scripts are no-cache; `sync.sh` reads the same manifest |
+| `tests/test_static_assets.py` | 19 | Every file both pages and the manifest reference is published; keys mirror paths; `admin` stays extensionless; pages and scripts are no-cache; `sync.sh` reads the same manifest; the twin's references are versioned and the Lab's at the root (3.310) |
+| `tests/test_ui_versioned_prefix.py` | 1 | 3.310: the twin as published (prefix plus `<base>`d root page) loads at 390 px with every asset 200 from its prefix |
 | `tests/test_ui_admin.py` | 16 | The admin console at phone width (recordings domain) |
 | `tests/test_review_376o.py` | 13 | 3.76 O: a toast is seen over Guide's fullscreen; the env banner does not scroll the page sideways; the URL and secret fields are sent as typed; the Robot-view countdown keeps its time under reduced motion; the action badge clears the telemetry in portrait; Resume searching stays readable under hover; each keyframes name is defined once; the safety readout is set like the others; round 1: the badge, with its target line, stays above the chevron at 320x568, 360x640, 375x553 and 390x844, and VETOED reads red |
 | `tests/test_ui_review_376d.py` | 10 | 3.76 batch D: a setup link moving a service does not carry its saved secret (robot, brain), and one to the same address keeps it; Close while Start awaits starts nothing; an older failure is not drawn over a newer answer; the Sim panel keeps watching after a status error and after a failed Stop; a long model and prompt give a walk name the brain accepts; a walk whose saves are in flight at Stop is still finished, after its frames; a STOP that never reached the robot says so |

@@ -74,6 +74,38 @@ def test_every_file_the_lab_console_references_is_published():
         f"{missing}.")
 
 
+def test_every_file_the_twin_references_is_in_its_versioned_prefix():
+    """3.310: the deployed root index.html carries a <base> into
+    v/<VERSION>-<sha>/, so every relative reference resolves there. A twin
+    file published at the root only would 404 behind the base."""
+    keys = {a["key"] for a in manifest() if a["publish"] in ("versioned", "both")}
+    refs = referenced_paths(REPO_ROOT / "web-twin" / "index.html")
+    missing = sorted(r for r in refs if r not in keys)
+    assert not missing, f"twin references not published 'versioned' or 'both': {missing}"
+
+
+def test_the_lab_console_stays_at_the_root():
+    """3.310: the lab's tabs are #walks links, which a <base> would send to
+    another page, so the lab is never versioned: every file it references
+    is put at the root."""
+    keys = {a["key"] for a in manifest() if a["publish"] in ("root", "both")}
+    refs = referenced_paths(REPO_ROOT / "control" / "lab.html")
+    missing = sorted(r for r in refs if r not in keys)
+    assert not missing, f"lab references not published at the root: {missing}"
+    assert all(a["publish"] == "root" for a in manifest() if a["src"] == "control/lab.html")
+
+
+def test_the_pwa_manifest_names_its_icons_and_start_by_absolute_path():
+    """3.310: the manifest is loaded from the prefix (the <base>) but must
+    keep the app's identity and icons at the root: start_url "/" and
+    /icons/..., which 'both' keeps published there."""
+    pwa = json.loads((REPO_ROOT / "web-twin" / "manifest.json").read_text())
+    assert pwa["start_url"] == "/"
+    assert all(i["src"].startswith("/") for i in pwa["icons"])
+    root = {a["key"] for a in manifest() if a["publish"] in ("root", "both")}
+    assert {i["src"].lstrip("/") for i in pwa["icons"]} <= root
+
+
 def test_every_icon_the_pwa_manifest_references_is_published():
     """manifest.json is a third referencing file and the easiest to forget:
     nothing on screen changes when an icon it names is missing, the install

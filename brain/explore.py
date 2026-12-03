@@ -66,8 +66,7 @@ from brain import felt as felt_mod
 from brain import hazards as hazards_mod
 from brain.memory import MissionMemory
 from robot.interface import VERB_MAX_TAG, ZONE_UNUSABLE, Preempted, RobotInterface
-from robot.motion import SafetyViolation, verb_speed_m_s
-from robot.safety import CREEP_MARGIN_CM, FOOTPRINT_LENGTH_M, FOOTPRINT_WIDTH_M
+from robot.motion import CREEP_M_S, CREEP_MARGIN_CM, SafetyViolation, verb_speed_m_s
 from world.bridge_faults import fault_from_headers, response_detail, setup_fault_message
 from world import nogo
 from world.interface import CELL_FREE, CELL_OCCUPIED, CELL_UNKNOWN
@@ -127,6 +126,23 @@ VETO_STALL_S = 3.0
 # refusal, so at least 1 s after its start; with age_s counted, a poll's
 # jitter is the request's latency (reviews).
 VETO_RESTART_S = 0.75
+# 3.230.C: the bounded climb (`explore_climb`, off by default). A traction
+# hold facing open floor gets ONE straight push at CLIMB_SPEED (verb speed;
+# 50 is 0.30 m/s, under the ~0.34 m/s at which tests/footprint_sweep.py's
+# 18 cm stopping distance holds on ground truth -- faster waits on 3.236's
+# measured braking) for CLIMB_DURATION_S (one 0.30 m verb step: at most
+# 0.45 m and 2.0 s, C6), through the safety layer like every move (rule 4).
+# It is sent only with the forward clearance open past the bar at that speed
+# plus CLIMB_LENGTH_M (C7), and at most once within CLIMB_PLACE_M of any
+# earlier climb in the mission (C6). Crossed: the wheels carried it at least
+# CLIMB_CROSSED_M and the verb was not stalled. Otherwise the place is
+# marked and backed out of, as with the climb off.
+CLIMB_SPEED = 50
+CLIMB_DURATION_S = 0.5
+CLIMB_LENGTH_M = 0.30
+CLIMB_PLACE_M = 0.45
+CLIMB_CROSSED_M = 0.10
+CLIMB_AT_M = 0.10            # a queued climb runs only this near where it was queued
 # 3.260.E: a goal that ends without succeeding while the robot server reports
 # nav2 pressing a CONFIRMED drop edge (`vetoed` with source `drop_edge`, a run
 # at least EDGE_PRESS_S long, last seen within EDGE_RECENT_S of the end) has
@@ -205,7 +221,8 @@ OPEN_ANGLES = (90, 45, 20, 10, 5)
 # is, so a robot touching one may still move away -- is refused here as the
 # safety layer refuses one, and the escape's fallbacks run. The sweep is
 # sampled every HAZARD_STEP_DEG of a turn and HAZARD_STEP_M of a straight
-# move, which runs its whole plan: VERB_STEP_M steps, at least one, a creep
+# move, which runs its whole plan: whole verb steps (the body's
+# `verbs.step_m`, Y8), at least one, a creep
 # and a nudge included (both bodies' `verb_plan`).
 HAZARD_MARGIN_M = 0.15            # a listed point may sit anywhere in its thing's zone (val:4: 15 cm off)
 HAZARD_STEP_DEG = 5.0
@@ -220,8 +237,7 @@ HAZARD_STEP_DEG = 5.0
 SELF_INSET_M = 0.03
 SWEPT_SOURCES = ("camera", "floor_band", felt_mod.SOURCE)
 HAZARD_STEP_M = 0.02
-VERB_STEP_M = 0.30
-# 3.44: a verb asked this slowly (0-100; 0.03 m/s = robot.safety.CREEP_M_S)
+# 3.44: a verb asked this slowly (0-100; 0.03 m/s = robot.motion.CREEP_M_S)
 # needs only CREEP_MARGIN_CM (3 cm) of room, so a robot wedged at 19 cm can
 # still creep out. The escape creeps only toward an end the full bar
 # already refuses -- at most 17 cm to the 3 cm line, ~6 s at the asked speed
@@ -348,17 +364,27 @@ VIEW_BEARING_MIN_M = 0.3
 VIEW_REUSE_BUDGET = 4
 
 
+def _num_or(v, default: float) -> float:
+    """A finite float from `v`, else `default`."""
+    try:
+        f = float(v)
+    except (TypeError, ValueError):
+        return default
+    return f if math.isfinite(f) else default
+
+
 def _is_hazard(z: dict) -> bool:
     """3.231.C1: a zone `brain/hazards.py` made, not a person's."""
     return str(z.get("id", "")).startswith(hazards_mod.ID_PREFIX)
 
 
-def _chassis(x: float, y: float, heading_deg: float) -> tuple:
-    """3.237.E: the chassis outline (robot.safety's footprint) at a pose,
-    in the house frame. Heading 0 faces -y, 90 faces +x (FACE's rule)."""
+def _chassis(x: float, y: float, heading_deg: float, footprint) -> tuple:
+    """3.237.E: the chassis outline (the body's `footprint`, Y8: from the
+    robot server's `GET /body`) at a pose, in the house frame. Heading 0
+    faces -y, 90 faces +x (FACE's rule)."""
     fx, fy = math.sin(math.radians(heading_deg)), -math.cos(math.radians(heading_deg))
     lx, ly = -fy, fx
-    a, b = FOOTPRINT_LENGTH_M / 2.0, FOOTPRINT_WIDTH_M / 2.0
+    a, b = footprint.length_m / 2.0, footprint.width_m / 2.0
     return tuple((x + fx * u + lx * v, y + fy * u + ly * v)
                  for u, v in ((a, b), (a, -b), (-a, -b), (-a, b)))
 
@@ -378,7 +404,18 @@ def _point_gap(c: tuple, poly: tuple) -> float:
     return -d if inside else d
 
 
-def leave_clearance_m(min_distance_cm: float) -> float:
+def zone_grow_m(footprint) -> float:
+    """D3 (3.161): how far a no-go zone is grown before a candidate is
+    dropped -- the body's half-width rounded UP to the centimetre (the
+    Rover's 0.1155 m: 0.12 m, the constant world/nogo.py held until Y8, 3.278,
+    which reads it from the description; world/ may not import robot/)."""
+    # Rounded to a micrometre before the ceil, so a width a whole number of
+    # centimetres wide is not pushed up one by binary floating point (0.28 m:
+    # 14.000000000000002 -> 15; review).
+    return math.ceil(round(footprint.width_m * 50.0, 6)) / 100.0
+
+
+def leave_clearance_m(min_distance_cm: float, length_m: float) -> float:
     """3.45: the room a frontier or view goal keeps from anything occupied on
     the map -- the chassis' half-length plus the safety layer's stopping
     distance. Stood there, at ANY heading, the move straight ahead and the
@@ -389,8 +426,9 @@ def leave_clearance_m(min_distance_cm: float) -> float:
     every heading on ground truth, and 0.30 m still only 52% (0.33 m rounds
     up to the map's next 5 cm cell, 0.35 m: 98%). `evaluations/slam-345/goal_sweep.py`.
     Approach points toward a seen target keep 0.22 m: they are judged by
-    the arrival rule, at the lidar's 0.40 m, not left again."""
-    return FOOTPRINT_LENGTH_M / 2 + min_distance_cm / 100.0
+    the arrival rule, at the lidar's 0.40 m, not left again. `length_m`:
+    the body's footprint length (Y8: from `GET /body`)."""
+    return length_m / 2 + min_distance_cm / 100.0
 
 
 # 3.45: decisions kept for a run's record (`events`), newest last.
@@ -417,6 +455,11 @@ class Navigator(Protocol):
 
 class ExploreAgent(MissionAgent):
     """Frontier search over nav2. See the module docstring."""
+
+    @property
+    def zone_grow_m(self) -> float:
+        """D3: a no-go zone grown by the body's half-width (`zone_grow_m()`)."""
+        return zone_grow_m(self.body.footprint)
 
     def __init__(
         self,
@@ -497,6 +540,19 @@ class ExploreAgent(MissionAgent):
         self.felt_events = 0               # verdicts (a mark inside a live one refreshes it)
         self.felt_resends_refused = 0      # goals not sent across a fresh mark (`_send`)
         self._felt_goals: list = []        # [goal x, goal y, mark x, mark y, t]: goals that ended felt
+        # 3.230.C: driven and held (`explore_held`; `robot/hold_run.py`): False
+        # is off and nothing below runs. On, a goal the robot server reports
+        # `held` (traction: the setpoint delivered, the wheels still) ends
+        # `stalled` at once, and one of explore's own straight moves that the
+        # wheels did not carry out with the way open is noted; either is marked
+        # as a felt obstacle (3.263's mark, `cause` "held").
+        self.held_on = False
+        self.held_events = 0               # traction verdicts acted on (goals and own moves)
+        self.held_faults = 0               # holds reported not delivered: a fault, never marked
+        # 3.230.C: the bounded climb (`explore_climb`; needs `held_on`). False
+        # is off. `_climbs`: [x, y, t, crossed (None while queued)] per climb.
+        self.climb_on = False
+        self._climbs: list = []
         self._drop_failed = False
         self._hazard_map = None
         self._nav_hazard_rev = None
@@ -770,6 +826,7 @@ class ExploreAgent(MissionAgent):
                 self._goal_ended(state or "lost", now)
                 ended = self.last_event
             elif state != "unreadable" and (self._vetoed_stall(pose, now)
+                                            or self._held_stall(pose, now)
                                             or self._felt_stall()
                                             or self._stalled(pose, now)):
                 self._goal_ended("stalled", now)
@@ -791,7 +848,7 @@ class ExploreAgent(MissionAgent):
         # panned bearing is not a body bearing), so turn the BODY to where
         # it was and look again centred; the next frame decides.
         # Never over an escape still queued: a wedged robot backs out first.
-        escaping = any(p == "REVERSE" or (isinstance(p, tuple) and p[0] in ("OPEN", "CREEP"))
+        escaping = any(p == "REVERSE" or (isinstance(p, tuple) and p[0] in ("OPEN", "CREEP", "CLIMB"))
                        for p in self._pending)
         self._note_refusal(scene)
         glimpse = self._glimpse(frame) if self._goal is None and not escaping else None
@@ -896,6 +953,9 @@ class ExploreAgent(MissionAgent):
         # twists right now (absent when it is not, or from an older server).
         vetoed = reply.get("vetoed")
         self._goal["vetoed"] = vetoed if isinstance(vetoed, dict) else None
+        # 3.230.C: and its word that the wheels are driven and held.
+        held = reply.get("held")
+        self._goal["held"] = held if isinstance(held, dict) else None
         self._note_edge_press(self._goal["vetoed"])
         # 3.76 round 7: a goal with no house position (RosWorld's
         # `unanchored`) is never the mission's own -- its goals are sent on
@@ -954,7 +1014,7 @@ class ExploreAgent(MissionAgent):
                 # 3.161 D3: no goal into a zone, whatever chose it (an approach,
                 # a recall, a room goal). The place counts as failed, so it is
                 # not offered again at once.
-                z = nogo.zone_at(self.zones, x_m, y_m, nogo.HALF_WIDTH_M)
+                z = nogo.zone_at(self.zones, x_m, y_m, self.zone_grow_m)
                 hazard = z is not None and _is_hazard(z)
                 if hazard:
                     self.hazard_refusals += 1        # 3.231.C1: apart from a person's (review)
@@ -1063,7 +1123,7 @@ class ExploreAgent(MissionAgent):
         """3.161 D3: the goal itself when it is clear of every zone grown by
         the robot's half-width; else the nearest point just outside the one
         it is in, if that point is clear of every zone; else None."""
-        grow = nogo.HALF_WIDTH_M
+        grow = self.zone_grow_m
         z = nogo.zone_at(self.zones, x_m, y_m, grow)
         if z is None:
             return (x_m, y_m)
@@ -1133,7 +1193,8 @@ class ExploreAgent(MissionAgent):
             self._hazard_map = pose.get("map_id")
         if pose.get("usable"):
             try:
-                body = _chassis(pose["x_m"], pose["y_m"], pose["heading_deg"])
+                body = _chassis(pose["x_m"], pose["y_m"], pose["heading_deg"],
+                                self.body.footprint)
                 # 3.252: what the chassis now covers was not there to hit.
                 swept = self.hazards.drop_where(
                     lambda hx, hy, src: (src is None or src in SWEPT_SOURCES)
@@ -1179,7 +1240,8 @@ class ExploreAgent(MissionAgent):
                     # exact cast never overstates a range (review).
                     scan = (self.robot.get_scan(max_range_m=hazards_mod.SCAN_HINT_M)
                             if band else None)
-                    for x, y in hazards_mod.band_points(band, scan, pose):
+                    for x, y in hazards_mod.band_points(band, scan, pose,
+                                                        self.body.lidar.x_m):
                         if self._under_body(x, y, body):
                             self.hazards_inside += 1
                             continue
@@ -1345,7 +1407,8 @@ class ExploreAgent(MissionAgent):
             return
         self._nav_hazard_rev = self.hazards.rev
         self._nav_told_at = now
-        spots = [{"x_m": round(x, 3), "y_m": round(y, 3), "r_m": hazards_mod.KEEPOUT_R_M,
+        r_m = hazards_mod.keepout_r_m(self.zone_grow_m, self.hazards.half_m)     # 3.312: the body's
+        spots = [{"x_m": round(x, 3), "y_m": round(y, 3), "r_m": r_m,
                   "ttl_s": min(max(round(left, 1), 0.1), hazards_mod.NAV_MAX_TTL_S)}
                  for x, y, left in live]
         try:
@@ -1385,7 +1448,7 @@ class ExploreAgent(MissionAgent):
                 self._no_way_out = False
                 return self._send(gx, gy, "leave_zone", now,
                                   zone=nogo.zone_at(self.zones, pose["x_m"], pose["y_m"],
-                                                    nogo.HALF_WIDTH_M)["id"])
+                                                    self.zone_grow_m)["id"])
         if not self._no_way_out:             # once a stretch (review)
             self._no_way_out = True
             self._event("zone_no_way_out", reachable_cells=len(rch))
@@ -1429,7 +1492,7 @@ class ExploreAgent(MissionAgent):
                tuple(z["id"] for z in zones))         # which zones, not how many (review 2)
         if self._masked is not None and self._masked[:4] == key and m.get("map_version") is not None:
             return self._masked[5]
-        out = nogo.masked_map(m, zones, nogo.CELL_NOGO, grow=nogo.HALF_WIDTH_M)
+        out = nogo.masked_map(m, zones, nogo.CELL_NOGO, grow=self.zone_grow_m)
         # 3.196 D1: and no diagonal step past a zone's corner (a gap of no
         # width: val:15's reach went round a zone that filled the only door).
         out = nogo.close_pinches(out, zones, nogo.CELL_NOGO, free=CELL_FREE,
@@ -1876,7 +1939,7 @@ class ExploreAgent(MissionAgent):
             raise _setup_fault("the map", m)
         if not pose.get("usable") or not m.get("usable"):
             return "WAIT", False, "no map yet"
-        leave = leave_clearance_m(self.safety.min_distance_cm)
+        leave = leave_clearance_m(self.safety.min_distance_cm, self.body.footprint.length_m)
         frame = pose.get("frame_id")
         if (getattr(self, "zone_source", None) is not None and frame
                 and frame != self._zone_frame_asked):
@@ -1908,15 +1971,15 @@ class ExploreAgent(MissionAgent):
                 # (the band marks from 20 cm) is left off the mask, never a
                 # leave_zone goal: a person's zones alone send it out.
                 zones = [z for z in zones if not (
-                    _is_hazard(z) and nogo.inside(z, pose["x_m"], pose["y_m"], nogo.HALF_WIDTH_M))]
-            if nogo.zone_at(zones, pose["x_m"], pose["y_m"], nogo.HALF_WIDTH_M) is not None:
+                    _is_hazard(z) and nogo.inside(z, pose["x_m"], pose["y_m"], self.zone_grow_m))]
+            if nogo.zone_at(zones, pose["x_m"], pose["y_m"], self.zone_grow_m) is not None:
                 out = self._leave_zone(m, pose, now, leave)
                 if out is not None:
                     return out
                 # No way out (review): the zone it stands in is left off the
                 # mask, so it is not boxed in by its own zone; the others hold.
                 zones = [z for z in zones
-                         if not nogo.inside(z, pose["x_m"], pose["y_m"], nogo.HALF_WIDTH_M)]
+                         if not nogo.inside(z, pose["x_m"], pose["y_m"], self.zone_grow_m)]
             else:
                 self._no_way_out = False
             m = self._zone_map(m, zones)
@@ -2182,7 +2245,8 @@ class ExploreAgent(MissionAgent):
         free cell within that radius; none there, no region."""
         from scipy import ndimage
         h, w = free.shape
-        need = max(1, int(math.ceil(leave_clearance_m(self.safety.min_distance_cm) / m["resolution_m"])))
+        need = max(1, int(math.ceil(leave_clearance_m(
+            self.safety.min_distance_cm, self.body.footprint.length_m) / m["resolution_m"])))
         j0, j1, i0, i1 = max(0, j - need), min(h, j + need + 1), max(0, i - need), min(w, i + need + 1)
         jj, ii = np.mgrid[j0:j1, i0:i1]
         d2 = (jj - j) ** 2 + (ii - i) ** 2
@@ -2201,7 +2265,8 @@ class ExploreAgent(MissionAgent):
         `reach` itself keeps clear -- split 8-connected."""
         from scipy import ndimage
         w, h, res = m["width"], m["height"], m["resolution_m"]
-        need = max(1, int(math.ceil(leave_clearance_m(self.safety.min_distance_cm) / res)))
+        need = max(1, int(math.ceil(leave_clearance_m(
+            self.safety.min_distance_cm, self.body.footprint.length_m) / res)))
         stops = np.zeros(w * h, dtype=bool)
         if len(rch):
             stops[rch.order] = True
@@ -2768,6 +2833,209 @@ class ExploreAgent(MissionAgent):
                          f"{verdict['world_m']:.2f} m in {verdict['span_s']:.1f} s")
         return True
 
+    def _held_stall(self, pose: dict, now: float) -> bool:
+        """3.230.C: the robot server reports this goal's wheels driven and
+        held (`held`, `robot/hold_run.py`): a setpoint delivered, the wheels
+        still, for HOLD_S. Traction, so a place, not a fault: marked as a felt
+        obstacle ahead of the bumper (astern for a held backup) and the goal
+        ended `stalled` at once. A hold the route did not deliver is a fault:
+        recorded once, never marked, and left to the other rules. Off, an
+        unusable pose or no report decides nothing."""
+        if not getattr(self, "held_on", False):
+            return False
+        g = self._goal
+        h = g.get("held")
+        if not h or not pose.get("usable"):
+            return False
+        if h.get("verdict") != "traction" or not h.get("delivered", True):
+            if not g.get("held_fault"):
+                g["held_fault"] = True
+                self.held_faults += 1
+                self._event("held_fault", verdict=h.get("verdict"), held=h, pose=pose)
+                logger.warning("held: the wheels are held but the setpoint was not "
+                               "delivered (%s): a fault, not marked", h.get("verdict"))
+            return False
+        sign = -1.0 if (_num_or(h.get("setpoint_m_s"), 1.0) < 0) else 1.0
+        if self._held_at_target(pose, sign):
+            return False         # what holds it may be the target: left to the other rules
+        self.held_events += 1
+        if sign > 0 and self._climb_ok(pose):
+            # 3.230.C: one climb before the mark; `_goal_ended` queues it.
+            g["climb"] = self._climb_queue(pose, now, during="goal", held=h)
+            g["veto_why"] = (f"held: setpoint {h.get('setpoint_m_s')} m/s delivered, the "
+                             f"wheels {h.get('wheel_m')} m in {h.get('for_s')} s; one climb")
+            return True
+        mark = self._mark_felt(pose, sign, now, during="goal", cause="held",
+                               for_s=h.get("for_s"), setpoint_m_s=h.get("setpoint_m_s"),
+                               wheel_m=h.get("wheel_m"), clearance_cm=h.get("clearance_cm"),
+                               clearance_source=h.get("clearance_source"))
+        g["felt"] = mark
+        g["veto_why"] = (f"held: setpoint {h.get('setpoint_m_s')} m/s delivered, the wheels "
+                         f"{h.get('wheel_m')} m in {h.get('for_s')} s")
+        return True
+
+    def _verb_held(self, action: str, result=None, refusal: Optional[str] = None,
+                   speed=50) -> None:
+        """3.230.C: one of explore's own straight moves the wheels did not
+        carry out -- the body's verb ended `stalled` (3.35, direct), or the
+        ROS path's "the wheels did not carry it out" -- with the way it went
+        open past the bar the safety layer vetted it at (its own speed's)
+        plus FORWARD_GAIN_CM now (a vet stop leaves it under that, C4 (ii)):
+        marked ahead (astern for a REVERSE). Never raises."""
+        if getattr(self, "_climbing", False):
+            return                             # 3.230.C: `_do_climb` judges its own push
+        try:
+            stalled = (isinstance(result, dict) and result.get("stopped_short") == "stalled")
+            ros = bool(refusal) and "did not carry it out" in refusal
+            if not (stalled or ros):
+                return
+            cm, source = (self.safety.forward_clearance() if action == "FORWARD"
+                          else self.safety.reverse_clearance())
+            v = verb_speed_m_s(speed, self.body.verbs.step_m)
+            bar = self.safety.required_clearance_cm(v, v <= CREEP_M_S)
+            if cm is not None and cm < max(bar, self.safety.min_distance_cm) + FORWARD_GAIN_CM:
+                return                         # near the vet's line: the vet's, not a hold
+            pose = self._pose()
+            if not pose.get("usable"):
+                return
+            if self._held_at_target(pose, 1.0 if action == "FORWARD" else -1.0):
+                return
+            self.held_events += 1
+            if action == "FORWARD" and self._climb_ok(pose):
+                # 3.230.C: one climb before the mark, ahead of what was queued.
+                info = self._climb_queue(pose, self.clock(), during=action)
+                self._pending.insert(0, ("CLIMB", None, None, info))
+                return
+            self._mark_felt(pose, 1.0 if action == "FORWARD" else -1.0, self.clock(),
+                            during=action, cause="held", clearance_cm=cm,
+                            clearance_source=source, by="stalled" if stalled else "ros")
+        except Exception:  # noqa: BLE001 -- steering only
+            logger.warning("held: a straight move could not be judged", exc_info=True)
+
+    def _held_way_open(self, action: str, speed=50) -> bool:
+        """Whether the way `action` goes is open past the bar at its speed
+        plus FORWARD_GAIN_CM now (`_verb_held`'s test). Asked before the move
+        too (bug pass): something that crossed ahead, stopped the move and
+        left reads open only after it, never before AND after."""
+        try:
+            cm, _ = (self.safety.forward_clearance() if action == "FORWARD"
+                     else self.safety.reverse_clearance())
+            v = verb_speed_m_s(speed, self.body.verbs.step_m)
+            bar = self.safety.required_clearance_cm(v, v <= CREEP_M_S)
+        except Exception:  # noqa: BLE001 -- unknown: not open
+            return False
+        return cm is None or cm >= max(bar, self.safety.min_distance_cm) + FORWARD_GAIN_CM
+
+    def _held_at_target(self, pose: dict, sign: float) -> bool:
+        """3.230.C (review): the place a hold would be marked is within
+        APPROACH_STANDOFF_M of the target's live sighting or approach: a
+        low target (a slipper) may be what holds the wheels, and neither a
+        mark over it nor a climb onto it is wanted."""
+        try:
+            x, y = felt_mod.felt_point(pose, sign, felt_mod.felt_ahead_m(self.body.footprint.length_m))
+        except (KeyError, TypeError, ValueError):
+            return False
+        for t in (self._approach, self._last_seen):
+            if t is not None and math.hypot(t[0] - x, t[1] - y) <= APPROACH_STANDOFF_M:
+                return True
+        return False
+
+    def _climb_ok(self, pose: dict) -> bool:
+        """3.230.C: a climb may be queued here -- on, the pose usable, no
+        climb before within CLIMB_PLACE_M this mission (C6), and the way
+        ahead open past the bar at the climb's speed plus CLIMB_LENGTH_M
+        (C7; the safety layer vets the move itself again)."""
+        if not (getattr(self, "climb_on", False) and pose.get("usable")):
+            return False
+        here = (pose["x_m"], pose["y_m"])
+        if any(math.hypot(here[0] - c[0], here[1] - c[1]) < CLIMB_PLACE_M for c in self._climbs):
+            return False
+        return self._climb_clear()
+
+    def _climb_clear(self) -> bool:
+        """C7: the forward clearance unbounded or at least the bar at the
+        climb's speed plus CLIMB_LENGTH_M."""
+        try:
+            cm, _ = self.safety.forward_clearance()
+            bar = self.safety.required_clearance_cm(verb_speed_m_s(CLIMB_SPEED, self.body.verbs.step_m))
+        except Exception:  # noqa: BLE001 -- unknown: no climb on a guess
+            return False
+        return cm is None or cm >= bar + CLIMB_LENGTH_M * 100.0
+
+    def _climb_queue(self, pose: dict, now: float, **info) -> dict:
+        """Record a climb at this place (the place is spent now, whatever
+        follows) and return what the CLIMB item carries."""
+        self._climbs.append([pose["x_m"], pose["y_m"], now, None])
+        self._event("climb_queued", pose=pose, n=len(self._climbs), **info)
+        return {"n": len(self._climbs) - 1, "pose": pose, **info}
+
+    def _do_climb(self, item):
+        """3.230.C: the one push (`CLIMB_SPEED`, `CLIMB_DURATION_S`) through
+        `_verb` -- the hazard gate and the safety layer as any move. Crossed,
+        the robot goes on; not, the hold is marked (ahead), a goal's place
+        charged as 3.263's felt goal is, and the escape queued."""
+        _tag, target, kind, info = item
+        odo0, p0 = self._odo_pose()
+        start = info.get("pose") or p0
+        # Review: only from the lip it was queued at, and only with the way
+        # still open (C7); else no push, and the hold is marked as below.
+        here_ok = (p0.get("usable") and start.get("usable") and math.hypot(
+            p0["x_m"] - start["x_m"], p0["y_m"] - start["y_m"]) <= CLIMB_AT_M)
+        if here_ok and self._climb_clear():
+            self._climbing = True          # the climb is judged here, not by _verb_held
+            try:
+                out = self._verb("FORWARD", speed=CLIMB_SPEED, duration=CLIMB_DURATION_S)
+            finally:
+                self._climbing = False
+            if out[0] == "WAIT":
+                self._requeue("FORWARD", item)
+                return out
+        else:
+            out = ("FORWARD", False, "climb not sent: moved off the lip or the way closed")
+        odo1, pose = self._odo_pose()
+        try:
+            moved = float(odo1["distance_m"]) - float(odo0["distance_m"])
+        except (KeyError, TypeError, ValueError):
+            moved = 0.0
+        # Review: wheels spinning on the lip count path the body never made;
+        # the world's pose must move too (half the bar: SLAM lags), when usable.
+        world_m = (math.hypot(pose["x_m"] - p0["x_m"], pose["y_m"] - p0["y_m"])
+                   if pose.get("usable") and p0.get("usable") else None)
+        stalled = isinstance(out[2], dict) and out[2].get("stopped_short") == "stalled"
+        crossed = (bool(out[1]) and not stalled and moved >= CLIMB_CROSSED_M
+                   and (world_m is None or world_m >= CLIMB_CROSSED_M / 2.0))
+        rec = self._climbs[info["n"]] if 0 <= info.get("n", -1) < len(self._climbs) else None
+        if rec is not None:
+            rec[3] = crossed
+        self._event("climb", crossed=crossed, executed=bool(out[1]), moved_m=round(moved, 3),
+                    stalled=stalled, during=info.get("during"), pose=pose,
+                    detail=str(out[2])[:120])
+        logger.info("climb: %s (%.3f m%s)", "crossed" if crossed else "held",
+                    moved, ", stalled" if stalled else "")
+        if crossed:
+            self.last_event = "held at a low step; one climb crossed it"
+            return out
+        now = self.clock()
+        mark = None
+        at = start if start.get("usable") else pose     # the lip, where it was held
+        if at.get("usable"):
+            mark = self._mark_felt(at, 1.0, now, during="climb", cause="held", climbed=True)
+        goal = info.get("goal")
+        if target is not None:
+            # Charged as 3.263's felt goal is (`_goal_ended`): the place, its
+            # held book, the room; `_felt_goals` keyed on the GOAL's point
+            # (an approach's standoff), which `_through_felt` compares.
+            self.retry.fail(target[0], target[1], now, known=self._known_at)
+            self._wedged.append(target)
+            self._note_held(target, False)
+            if goal is not None:
+                self._room_failed(goal)
+                if mark is not None:
+                    self._felt_goals.append([goal["x_m"], goal["y_m"], *mark, now])
+        self._queue_escape("held", charged=True, climbed=True)
+        self.last_event = "held at a low step; the climb did not cross; marked, backing out"
+        return out
+
     def _travel_sign(self) -> float:
         """-1 when the wheels turn backwards now (nav2's BackUp recovery
         drives astern inside a goal; review), else +1 -- forward is nav2's
@@ -2785,7 +3053,7 @@ class ExploreAgent(MissionAgent):
         """3.263: a hazard (source "felt", `felt_mod.FELT_TTL_S`) just ahead
         of the bumper, astern for `sign` -1, published to explore's zones and
         nav2 at once (an escape's moves this tick consult it). Steers only."""
-        x, y = felt_mod.felt_point(pose, sign)
+        x, y = felt_mod.felt_point(pose, sign, felt_mod.felt_ahead_m(self.body.footprint.length_m))
         if self.hazards is None:
             self.hazards = hazards_mod.HazardList()
         if self._hazard_map is None:
@@ -2813,7 +3081,8 @@ class ExploreAgent(MissionAgent):
         self.felt_marks += int(new)
         self._event("felt", x_m=round(x, 3), y_m=round(y, 3), new=new,
                     way="ahead" if sign >= 0 else "astern", pose=pose, **info)
-        logger.info("felt: stuck with the wheels turning (%s); marked (%.2f, %.2f)",
+        logger.info("felt: stuck with the wheels %s (%s); marked (%.2f, %.2f)",
+                    "held" if info.get("cause") == "held" else "turning",
                     ", ".join(f"{k} {v}" for k, v in info.items()), x, y)
         self._publish_hazards(now)
         return (x, y)
@@ -2856,16 +3125,19 @@ class ExploreAgent(MissionAgent):
             if (math.hypot(x_m - gx, y_m - gy) <= self.retry.radius_m
                     and self._felt_live(mx, my, now)
                     and felt_mod.crosses(here, (x_m, y_m), (mx, my), self.hazards.half_m,
-                                         FOOTPRINT_WIDTH_M / 2.0)):
+                                         self.body.footprint.width_m / 2.0)):
                 return (mx, my)
         return None
 
     def felt_stats(self) -> Optional[dict]:
-        """3.263's counts for the mission's status, or None when off."""
-        if getattr(self, "felt", None) is None:
+        """3.263's counts for the mission's status, or None when off (both
+        3.263's slip and 3.230.C's hold)."""
+        held = getattr(self, "held_on", False)
+        if getattr(self, "felt", None) is None and not held:
             return None
         return {"events": self.felt_events, "marks": self.felt_marks,
-                "resends_refused": self.felt_resends_refused}
+                "resends_refused": self.felt_resends_refused,
+                **({"held": self.held_events, "held_faults": self.held_faults} if held else {})}
 
     def _stalled(self, pose: dict, now: float) -> bool:
         """3.83: no STALL_M of progress over the last STALL_S of this goal.
@@ -2987,6 +3259,15 @@ class ExploreAgent(MissionAgent):
             return
         target = g.get("target") or (g["x_m"], g["y_m"])
         self.goals_failed += 1
+        if g.get("climb"):
+            # 3.230.C: held at a low step with the way open: one climb first;
+            # its failure charges the place and backs out (`_do_climb`).
+            if g["kind"] == "approach":
+                self._approach = None
+            self._pending = [("CLIMB", target, g["kind"], {**g["climb"], "goal": g})]
+            self.last_event = f"{g['kind']} goal held at a low step; one climb"
+            logger.info(self.last_event)
+            return
         edge = self._edge_set_aside(g, state, press, end)
         if wall and WALL_RETRY_FROM_M is not None:
             self.retry.note_wall_end(target[0], target[1], end)
@@ -3079,7 +3360,7 @@ class ExploreAgent(MissionAgent):
             return False
         here = ((pose["x_m"], pose["y_m"]) if pose.get("usable") else None)
         return any(nogo.distance(z, x_m, y_m) <= NEAR_ZONE_M for z in zones
-                   if here is None or nogo.distance(z, *here) > nogo.HALF_WIDTH_M)
+                   if here is None or nogo.distance(z, *here) > self.zone_grow_m)
 
     def _room_failed(self, g: dict) -> None:
         """A room goal's failure counts against the room only when it counts
@@ -3158,6 +3439,8 @@ class ExploreAgent(MissionAgent):
                 self._pending.insert(0, ("OPEN", [(side, a) for a in OPEN_ANGLES]
                                          + [(other, a) for a in OPEN_ANGLES], turned + angle))
             return out
+        if isinstance(item, tuple) and item[0] == "CLIMB":
+            return self._do_climb(item)
         if isinstance(item, tuple) and item[0] == "CREEP":
             # 3.44: still wedged after the reverse -- creep toward the
             # roomier end (the other if that is refused), which frees the
@@ -3308,7 +3591,7 @@ class ExploreAgent(MissionAgent):
         it moves half a centimetre (3.85 review)."""
         try:
             f, _ = self.safety.forward_clearance()
-            bar = self.safety.required_clearance_cm(verb_speed_m_s(50))
+            bar = self.safety.required_clearance_cm(verb_speed_m_s(50, self.body.verbs.step_m))
         except Exception:  # noqa: BLE001 -- unknown: not open
             return False
         return f is not None and f >= bar + FORWARD_GAIN_CM
@@ -3449,6 +3732,7 @@ class ExploreAgent(MissionAgent):
             asked = float(kwargs.get("speed", 50))
             if asked > self.stairs.verb_speed:
                 kwargs["speed"] = self.stairs.verb_speed
+        open_before = None                 # 3.230.C: set just before the move
         try:
             refused = self._onto_hazard(action, kwargs) if gate else None
         except (KeyError, TypeError, ValueError):  # a reading it cannot use: the safety layer still vets
@@ -3462,11 +3746,18 @@ class ExploreAgent(MissionAgent):
                 raise SafetyViolation(refused)
             straight = getattr(self, "felt", None) is not None and action in ("FORWARD", "REVERSE")
             before = self._odo_pose() if straight else None
+            judged = getattr(self, "held_on", False) and gate and action in ("FORWARD", "REVERSE")
+            open_before = self._held_way_open(action, kwargs.get("speed", 50)) if judged else None
             out = action, True, self.safety.check_and_execute(action, **kwargs)
             if straight:
                 self._verb_felt(action, before, self._odo_pose())
+            if judged and open_before:
+                # 3.230.C (not a close-in's move, gate off: the target itself may hold it)
+                self._verb_held(action, result=out[2], speed=kwargs.get("speed", 50))
         except SafetyViolation as exc:
             out = action, False, str(exc)
+            if open_before:
+                self._verb_held(action, refusal=str(exc), speed=kwargs.get("speed", 50))
         except Preempted as exc:
             if not is_own_goal_refusal(exc):
                 raise
@@ -3521,7 +3812,7 @@ class ExploreAgent(MissionAgent):
             n = max(1, int(math.ceil(abs(turn) / HAZARD_STEP_DEG)))
             path = [(x, y, h + turn * k / n) for k in range(1, n + 1)]
         else:
-            # Both bodies' straight verbs plan whole VERB_STEP_M steps, at
+            # Both bodies' straight verbs plan whole steps (`verbs.step_m`), at
             # least one, at 2 steps a second at full speed (MockRobot's and
             # HardwareRobot's verb_plan); the safety layer stops them short,
             # but not for a low thing its lidar cannot see.
@@ -3529,13 +3820,14 @@ class ExploreAgent(MissionAgent):
             if speed <= 0 or float(kwargs.get("duration", 0.5)) <= 0:
                 return None                    # a verb that plans no move
             steps = max(1, round(speed / 100.0 * 2.0 * float(kwargs.get("duration", 0.5))))
-            dist = steps * VERB_STEP_M
+            dist = steps * self.body.verbs.step_m
             sign = 1.0 if action == "FORWARD" else -1.0
             fx, fy = math.sin(math.radians(h)), -math.cos(math.radians(h))
             n = max(1, int(math.ceil(dist / HAZARD_STEP_M)))
             path = [(x + sign * fx * dist * k / n, y + sign * fy * dist * k / n, h)
                     for k in range(1, n + 1)]
-        here = _chassis(x, y, h)
+        footprint = self.body.footprint
+        here = _chassis(x, y, h, footprint)
         for z in boxes:
             if action in ("LEFT", "RIGHT") and z.get("source") == felt_mod.SOURCE:
                 # 3.263: a felt mark gates straight moves only. It is placed
@@ -3553,7 +3845,7 @@ class ExploreAgent(MissionAgent):
             cx, cy = (z["x0"] + z["x1"]) / 2.0, (z["y0"] + z["y1"]) / 2.0
             reach = (z["x1"] - z["x0"]) / 2.0 + HAZARD_MARGIN_M
             now = _point_gap((cx, cy), here)
-            worst = min(_point_gap((cx, cy), _chassis(*p)) for p in path)
+            worst = min(_point_gap((cx, cy), _chassis(*p, footprint)) for p in path)
             if worst < reach and worst < now - 1e-3:
                 self._event("hazard_move_refused", action=action, hazard=z.get("id"),
                             gap_cm=round(worst * 100, 1), now_cm=round(now * 100, 1))
@@ -3672,7 +3964,8 @@ class ExploreAgent(MissionAgent):
             return None
         if not scan.get("usable"):
             return None
-        window = ArrivalCheck._window(scan, bearing)
+        lidar_x_m = self.body.lidar.x_m
+        window = ArrivalCheck._window(scan, bearing, lidar_x_m)
         if ArrivalCheck._is_edge(window):
             # 3.69 C: returns that disagree are two surfaces -- something in
             # front of the target and the wall behind it -- and the median
@@ -3688,7 +3981,7 @@ class ExploreAgent(MissionAgent):
             band = APPROACH_FAR_M + 0.1
             finite = [x for x in window if not math.isinf(x)]
             near = min(finite) if finite else None
-            middle = ArrivalCheck._range_at(scan, bearing)
+            middle = ArrivalCheck._range_at(scan, bearing, lidar_x_m)
             if near is None:
                 return None
             if near > band:
@@ -3698,7 +3991,7 @@ class ExploreAgent(MissionAgent):
             else:
                 return None
         else:
-            r = ArrivalCheck._range_at(scan, bearing)
+            r = ArrivalCheck._range_at(scan, bearing, lidar_x_m)
         pose = self._pose()
         if r is None or not pose.get("usable"):
             return None

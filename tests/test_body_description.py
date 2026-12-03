@@ -74,38 +74,63 @@ def test_body_yaml_holds_todays_numbers_exactly():
             b.calibration.lidar_self_box_cm) == (-90.0, 1.0, None)
 
 
-def test_the_old_names_are_aliases_of_the_description():
-    """D-8: the constants stay importable, each read from the description,
-    with the value it had before Y7."""
-    from robot import hardware_robot, lidar_mount, motion, safety
+# Y8 (3.278, D-8): the aliases are gone; each consumer reads the description.
+Y7_ALIASES = {
+    "robot.safety": ("MAX_LINEAR_M_S", "CHASSIS_WIDTH_CM", "LIDAR_X_M", "VERB_FULL_SPEED_M_S",
+                     "LIDAR_TO_REAR_BUMPER_CM", "LIDAR_TO_FRONT_BUMPER_CM", "PATH_HALF_ANGLE_DEG"),
+    "robot.motion": ("LIDAR_X_M", "VERB_FULL_SPEED_M_S"),
+    "robot.hardware_robot": ("WHEEL_RADIUS_M", "TRACK_WIDTH_M", "COUNTS_PER_REV", "PAN_LIMIT_DEG",
+                             "PAN_MIN_DEG", "TILT_LIMITS_DEG", "MOVE_M"),
+    "robot.ros_drive": ("MOVE_M",),
+    "robot.stairs_guard": ("LENGTH_M", "WIDTH_M"),
+    "robot.mover_tracker": ("LIDAR_X_M",),
+    "robot.tilt_guard": ("HALF_TRACK_M",),
+    "robot.speed_limit": ("VERB_FULL_SPEED_M_S",),
+    "world.nogo": ("HALF_WIDTH_M",),
+    "brain.felt": ("FELT_AHEAD_M",),
+    "brain.explore": ("VERB_STEP_M",),
+}
+
+
+def test_the_y7_aliases_and_copies_are_gone():
+    """D-8, decided 2026-12-01: aliases until Y8, then removed (3.278)."""
+    import importlib
+    left = [f"{m}.{n}" for m, names in Y7_ALIASES.items()
+            for n in names if hasattr(importlib.import_module(m), n)]
+    assert not left, left
+
+
+def test_the_two_reference_only_names_are_read_by_no_live_code():
+    """3.278 decision 1 (the user, 2026-12-02): robot/safety.py keeps
+    FOOTPRINT_LENGTH_M and FOOTPRINT_WIDTH_M for the frozen
+    tests/pivot_reference.py alone; no module outside tests/ reads them."""
+    import ast
+    from robot import safety
     b = nominal()
-    pairs = {
-        "safety.FOOTPRINT_LENGTH_M": (safety.FOOTPRINT_LENGTH_M, b.footprint.length_m, 0.253),
-        "safety.FOOTPRINT_WIDTH_M": (safety.FOOTPRINT_WIDTH_M, b.footprint.width_m, 0.231),
-        "safety.MAX_LINEAR_M_S": (safety.MAX_LINEAR_M_S, b.drive.max_v_m_s, 0.6),
-        "safety.CHASSIS_WIDTH_CM": (safety.CHASSIS_WIDTH_CM, b.cone_width_cm, 16.5),
-        "motion.LIDAR_X_M": (motion.LIDAR_X_M, b.lidar.x_m, 0.040),
-        "motion.VERB_FULL_SPEED_M_S": (motion.VERB_FULL_SPEED_M_S, 2.0 * b.verbs.step_m, 2.0 * 0.30),
-        "lidar_mount.LIDAR_YAW_DEG": (lidar_mount.LIDAR_YAW_DEG, b.lidar.yaw_deg, -90.0),
-        "hardware_robot.WHEEL_RADIUS_M": (hardware_robot.WHEEL_RADIUS_M, b.drive.diff.wheel_radius_m, 0.040),
-        "hardware_robot.TRACK_WIDTH_M": (hardware_robot.TRACK_WIDTH_M, b.drive.diff.track_m, 0.172),
-        "hardware_robot.COUNTS_PER_REV": (hardware_robot.COUNTS_PER_REV, b.drive.diff.counts_per_rev, 660),
-        "hardware_robot.PAN_LIMIT_DEG": (hardware_robot.PAN_LIMIT_DEG, b.gimbal.pan_max_deg, 90.0),
-        "hardware_robot.TILT_LIMITS_DEG": (hardware_robot.TILT_LIMITS_DEG,
-                                           (b.gimbal.tilt_min_deg, b.gimbal.tilt_max_deg), (-30.0, 30.0)),
-    }
-    for name, (alias, described, before) in pairs.items():
-        assert alias == described == before, name
-    assert safety.LIDAR_X_M is motion.LIDAR_X_M
+    assert (safety.FOOTPRINT_LENGTH_M, safety.FOOTPRINT_WIDTH_M) == (
+        b.footprint.length_m, b.footprint.width_m) == (0.253, 0.231)
+    users = []
+    for pkg in ("robot", "brain", "control", "world", "sim", "config", "service", "tools"):
+        for path in sorted((body.ROOT / pkg).rglob("*.py")):
+            rel = str(path.relative_to(body.ROOT))
+            for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+                name = (node.id if isinstance(node, ast.Name)
+                        else node.attr if isinstance(node, ast.Attribute)
+                        else node.name if isinstance(node, ast.alias) else None)
+                if name in ("FOOTPRINT_LENGTH_M", "FOOTPRINT_WIDTH_M") and not (
+                        rel == "robot/safety.py" and isinstance(node, ast.Name)
+                        and isinstance(node.ctx, ast.Store)):
+                    users.append(f"{rel}:{getattr(node, 'lineno', '?')}")
+    assert not users, users
 
 
 def test_the_cone_width_has_a_stated_source_and_is_kept():
-    """Criterion f: CHASSIS_WIDTH_CM is body.yaml's `cone_width_cm`, KEPT at
+    """Criterion f: the cone's width is body.yaml's `cone_width_cm`, KEPT at
     16.5 rather than derived from the footprint (23.1), which would widen
-    the cone and change its answers."""
+    the cone and change its answers. Y8: read per controller (Geometry)."""
     from robot import safety
     b = nominal()
-    assert safety.CHASSIS_WIDTH_CM == b.cone_width_cm == 16.5
+    assert safety.Geometry(b).cone_width_cm == b.cone_width_cm == 16.5
     assert b.cone_width_cm != b.footprint.width_m * 100.0
     text = (body.ROOT / "bodies/rover/body.yaml").read_text()
     assert "cone_width_cm: 16.5" in text and "decision f" in text
@@ -460,3 +485,20 @@ def test_an_empty_self_box_variable_keeps_the_server_from_asking_the_body(tmp_pa
     monkeypatch.setenv("ROBOT_LIDAR_SELF_BOX_CM", "")
     with _server(tmp_path, monkeypatch, Boxed(build_world("starter_house"))) as client:
         assert client.get("/health").json()["lidar_self_box_cm"] is None
+
+
+def test_y8_the_cone_and_corridor_answers_are_dev_s():
+    """3.278 criterion c: path_zone_indices() over 210 cases and the corridor
+    rule over 2,080 points, with the body passed as Y8 passes it, give the
+    digest measured on dev 1769fcf6 before Y8 (evaluations/body-y8-3278)."""
+    import hashlib
+    from robot import safety
+    g = safety.Geometry(nominal())
+    out = []
+    for rows, cols in ((1, 8), (8, 8), (4, 16), (1, 64), (1, 360)):
+        for fov in (None, 45.0, 60.0, 73.0, 120.0, 360.0):
+            for pan in (None, -40.0, -15.0, 0.0, 7.5, 20.0, 90.0):
+                out.append(safety.path_zone_indices(rows, cols, fov, pan, g.path_half_angle_deg))
+    pts = [safety._corridor_room(-10.0 + i * 1.3, j * 0.9, g) for i in range(52) for j in range(40)]
+    digest = hashlib.sha256(json.dumps([out, pts], sort_keys=True, default=repr).encode()).hexdigest()
+    assert digest == "28fd425dc56dbf28f615857a7112a01a63a6e4b2dcb57a7dc048ffeb4eedfe22"

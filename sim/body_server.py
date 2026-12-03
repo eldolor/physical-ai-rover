@@ -28,6 +28,7 @@ vars as ever (`SIM_MAP`, `SIM_MOVERS`, `SIM_BOARD_FIRMWARE`,
 `SIM_BOARD_SILENT_S`); `SIM_BODY_SHM` names the shared state block.
 """
 
+import hmac
 import os
 import threading
 import time
@@ -47,7 +48,7 @@ PUBLISH_S = 0.005
 
 def require_secret(x_app_secret: str = Header(default="")):
     expected = os.environ.get("APP_SHARED_SECRET", "")
-    if expected and x_app_secret != expected:
+    if expected and not hmac.compare_digest(x_app_secret.encode(), expected.encode()):
         raise HTTPException(status_code=401, detail="Missing or invalid x-app-secret header.")
 
 

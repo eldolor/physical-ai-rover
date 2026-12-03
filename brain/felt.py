@@ -32,8 +32,6 @@ import math
 from collections import deque
 from typing import Optional
 
-from robot.safety import FOOTPRINT_LENGTH_M
-
 # The window the wheels' claim and the pose's net displacement are compared
 # over, and how much of it must be sampled before a verdict.
 SLIP_WINDOW_S = 4.0
@@ -54,11 +52,10 @@ SLIP_TURN_MAX_DEG = 45.0
 # whole extent, from SLIP_VERB_WHEEL_M of claimed travel: a short creep
 # (about 10 cm) never counts, the SLAM lag being near its size.
 SLIP_VERB_WHEEL_M = 0.20
-# The mark: a hazard zone whose centre is this far ahead of the pose (astern
-# for a reverse) -- its near face at the bumper, `brain/hazards.py` HALF_M
-# (0.15 m) each way: 0.30 m across, wider than the 0.231 m chassis.
+# The mark: a hazard zone whose centre is `felt_ahead_m()` ahead of the pose
+# (astern for a reverse) -- its near face at the bumper, `brain/hazards.py`
+# HALF_M (0.15 m) each way: 0.30 m across, wider than the 0.231 m chassis.
 FELT_HALF_M = 0.15
-FELT_AHEAD_M = FOOTPRINT_LENGTH_M / 2.0 + FELT_HALF_M
 # How long a felt mark lives (`brain/hazards.py` NAV_MAX_TTL_S: nav2's
 # longest keepout), and how long it is fresh: a goal that ended felt is not
 # sent again across a mark this young (`ExploreAgent._send`).
@@ -170,12 +167,19 @@ def verb_slip(odo_before: Optional[dict], odo_after: Optional[dict],
     return {"wheel_m": round(wheel_m, 3), "world_m": round(world_m, 3)}
 
 
-def felt_point(pose: dict, sign: float = 1.0) -> tuple:
-    """The felt mark's centre: FELT_AHEAD_M ahead of the pose along its
-    heading (astern for `sign` -1), in the house frame (compass heading,
-    0 = -y, as `brain/hazards.py` `_point`)."""
+def felt_ahead_m(length_m: float) -> float:
+    """How far ahead of the pose a felt mark's centre sits: half the body's
+    footprint length (`length_m`, Y8: from the robot server's `GET /body`)
+    to the bumper, then the mark's half-size."""
+    return length_m / 2.0 + FELT_HALF_M
+
+
+def felt_point(pose: dict, sign: float, ahead_m: float) -> tuple:
+    """The felt mark's centre: `ahead_m` (`felt_ahead_m()`) ahead of the
+    pose along its heading (astern for `sign` -1), in the house frame
+    (compass heading, 0 = -y, as `brain/hazards.py` `_point`)."""
     h = math.radians(pose["heading_deg"])
-    d = FELT_AHEAD_M * (1.0 if sign >= 0 else -1.0)
+    d = ahead_m * (1.0 if sign >= 0 else -1.0)
     return pose["x_m"] + d * math.sin(h), pose["y_m"] - d * math.cos(h)
 
 

@@ -92,7 +92,7 @@ def measure(m, pose, out):
     for (cx, cy), n in room.items():
         sel = (xs >= cx * TRUTH_CELL) & (xs < (cx + 1) * TRUTH_CELL) & (ys >= cy * TRUTH_CELL) & (ys < (cy + 1) * TRUTH_CELL)
         names[sel] = n
-    leave = leave_clearance_m(MIN_DISTANCE_CM)
+    leave = leave_clearance_m(MIN_DISTANCE_CM, __import__("tests.rover_geometry", fromlist=["BODY"]).BODY.footprint.length_m)
     clear = [0.20, SMALL_ROOM_CLEARANCE_M, 0.30, leave]
     rows = {n: {"stops": {}, "best_m": None, "free_cells": 0} for n in sorted(truth.rooms)}
     flat = names.ravel()

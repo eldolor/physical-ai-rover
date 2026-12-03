@@ -51,7 +51,7 @@ POSE = {"usable": True, "x_m": 1.5, "y_m": 1.5, "heading_deg": 0.0}
 
 def _goal(agent, m=None, pose=POSE):
     m = m or _map()
-    rch = reach(m, pose["x_m"], pose["y_m"], clearance_m=leave_clearance_m(agent.safety.min_distance_cm))
+    rch = reach(m, pose["x_m"], pose["y_m"], clearance_m=leave_clearance_m(agent.safety.min_distance_cm, agent.body.footprint.length_m))
     return agent._small_room_goal(m, pose, rch, agent.clock())
 
 
@@ -252,7 +252,7 @@ def test_amendment3_review2_a_tried_goal_never_marks_the_room_behind_a_wall():
     m = _back_to_back_map()
     agent = _agent()
     rch = reach(m, HALL_POSE["x_m"], HALL_POSE["y_m"],
-                clearance_m=leave_clearance_m(agent.safety.min_distance_cm))
+                clearance_m=leave_clearance_m(agent.safety.min_distance_cm, agent.body.footprint.length_m))
     seg, _ = segment(m)
     reg = agent._small_regions(m, seg, rch)
     south, north = int(reg[int(3.0 / RES), int(1.4 / RES)]), int(reg[int(4.6 / RES), int(1.4 / RES)])

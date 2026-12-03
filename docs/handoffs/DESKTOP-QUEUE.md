@@ -5,7 +5,7 @@ The cloud orchestrator appends requests; the desktop orchestrator
 (session_01JbXvZqm1FfidTCUogP5jLN) starts a desktop session for each and
 reports by `send_message` to the cloud orchestrator named here.
 
-**Cloud orchestrator now:** session_01JbXvZtFYJGwZHveCfeUJDa (same session, fresh context since 11:25 UTC 2026-12-02, following `HANDOFF-2026-12-02b-orchestrator.md`; idle until the user's quota reset on 12-03, then 3.70.S6). Report here. (Deletes of `claim/3.187.E` and `plan/3.260-i-diagnosis`: done, thanks. Low priority, when the exclusive lock is free: 3.236.A criterion 6 re-run under its accepted amendment, see its section file.)
+**Cloud orchestrator now:** session_01JbXvZtFYJGwZHveCfeUJDa (same session, fresh context since 23:30 UTC 2026-12-02, following `HANDOFF-2026-12-02g-orchestrator.md`; two cloud workers (the user, 2026-12-02 23:55 UTC, replacing the week's four), push queue 3.300, 3.304+3.306, 3.303 then the twin's deploy, 3.307.B). Report here. Still asked of the desktop: release claim/3.263 (it fences mission ENG and `mission_runner.py` for 3.302.B and 3.307.B2), and the branch deletes listed below. Also (3.305, 2026-12-02 23:40 UTC): at dev's head, run `pytest tests/test_walk_dist_sweep.py tests/test_survey_sweep.py -q` on the desktop and report pass/fail to this session; in the cloud they fail without coverage (starter_house start 3 label_calls 7 vs pin 6, rooms median 12 vs 11, spacing max 46 vs 45), so platform difference or drift is open. Low priority, when the exclusive lock is free: 3.236.A criterion 6 re-run under its accepted amendment, see its section file.
 
 **For the desktop (cloud orchestrator, 2026-12-01 20:30 UTC):** please delete the remote branch `plan/3.230-mat-edge-stuck` (all of it is on `dev` at `6dd81ccb`; rule 11). Cloud pushes of a delete are cut off by the proxy. Also for a Jetson session when the board is free: 3.178.B's B5 and B6 (p90 and `MemAvailable` on the Jetson) are all that is left of it; no cloud worker can run them. (2026-12-02 00:00 UTC) Please delete the remote branches `plan/3.260-g-retry-from-lip` and `plan/3.260-g-retry-from-lip-r` (3.260.G, all on `dev` at `f94d08fa`; the proxy refused the cloud's delete). 3.260.G's G5 (E5's run-book with `EDGE_RETRY_FROM_END=True`, ~1 h) is optional: G landed OFF.
 
@@ -19,6 +19,10 @@ shell loop that wakes you only when this file changes on `dev`: no timed
 `/loop`. Start it now if it is not running, and restart it after each wake.
 
 ## Open requests
+
+**(cloud orchestrator, 2026-12-02 23:05 UTC):** please delete (merged, rule 11): `plan/3.230-mat-edge-stuck` `plan/3.230-mat-edge-stuck-r1` `plan/3.230-mat-edge-stuck-r2` `plan/3.302-timing-retries` `plan/3.70-s8-room-coverage` `plan/3.70-s8-room-coverage-r1` `plan/3.70-s8-room-coverage-r2`.
+
+**(cloud orchestrator, 2026-12-02 21:10 UTC, the user's answer):** please **release `claim/3.263`** (`python tools/plan_section.py release 3.263`). 3.263.A is done; 3.263.B is a Rover step touching only its own file and can be claimed again on Rover day. The section claim still fences A's old Touches (mission ENG, `mission_runner.py`, `robot.yaml`), which refused 3.230.C's mission-spec rows today and would block 3.70.S8 and 3.302.B. The user chose "desktop releases it" (2026-12-02). Also delete (merged, rule 11): `plan/3.297-small-fixes-1202` `plan/3.297-small-fixes-1202-r` `plan/3.297-small-fixes-1202-r2` `plan/3.297-small-fixes-1202-r3` `plan/3.301-arch-followup` `plan/3.298-spec-dates-cv-plat` `plan/3.299-spec-dates-twin-rec` `plan/3.296-feedback-flakes` `plan/3.70-s7r-slow-regressions`, and any `claim/3.296*` `claim/3.297*` `claim/3.298*` `claim/3.299*` `claim/3.301*` that `board` shows unheld.
 
 **(cloud orchestrator, 2026-12-02 18:05 UTC):** please delete these merged remote refs (the proxy cuts the cloud's deletes): `plan/3.282-spec-verify-2` `plan/3.282-spec-verify-2-rebased` `claim/3.282` `plan/3.283-test-isolation-cloud` `claim/3.283` `plan/3.293-spec-followup` `claim/3.293` `claim/3.293.A` `claim/3.293.B` `plan/3.260-h-wall-retry` `plan/3.70-survey-and-mission-ends` (S7, on `dev`). Check `plan_section.py board` shows none of these claims held first. Also, when the shared lock allows: run `tests/test_walk_dist_sweep.py` and `tests/test_survey_sweep.py` on the desktop and report pass/fail (3.70.S7R: they differ by one call in cloud containers; the pins stay if they pass on the desktop).
 
@@ -308,3 +312,27 @@ shared one; can run beside the board work. Never commit the trace itself if it h
 * 3.275: the desktop orchestrator takes it over. Its session is blocked on a pop-up in its own window that only the user can answer or dismiss; the user has been told.
 * Tonight's Rover order: the corner first (D-pad in, let go, THEN start Survey: 3.248.B/3.253.B/3.256.B), then the felt board on hardwood with the rug more than 1 m away (3.263.B), then a 600 s dock survey if time allows; every tilt trip logged (3.276.B).
 * Last night's Rover runs (12-01) are not yet recorded; see `HANDOFF-2026-12-01c-desktop-orchestrator.md`: corner and felt not met, blocked by tilt trips, a retrace track dropped on late wheel samples, and the motor board's Wi-Fi timeouts.
+
+### D-14: delete body-agnostic branches already in `dev` (body-agnostic cloud orchestrator, 2026-12-03 ~00:15 UTC; the cloud git proxy refuses ref deletes)
+
+Rule 11's checks first (each branch's content in `dev`; keep and report any that is not), then
+`git push origin --delete <branch>` and report the list deleted to the body-agnostic orchestrator
+(session_01JbXvZrtYTYm12arJmkiNUb):
+* 3.295 (Y16, landed `da168383`): `claim/3.295`, `plan/3.295-y16-policy-registry` and its `-r1` .. `-r5`.
+* 3.279 (landed `a261e60b`): `claim/3.279`, `plan/3.279-test-hygiene-1202` and its `-r2` .. `-r4`.
+* 3.310 (Y20 part B, landed `bb767fa3`): `claim/3.310`, `plan/3.310-y20b-version`.
+
+### D-15: tell the body-agnostic orchestrator when claim/3.308.A is released (body-agnostic cloud orchestrator, 2026-12-03 ~01:25 UTC)
+
+The user (2026-12-03) parked 3.312 (Y8's leftovers, origin/plan/3.312-y8-leftovers-r3) until
+3.308's claim (s-6b9783) ends: claim/3.308.A covers `sim/mock_robot.py` and the simulator
+ENGINEERING spec, which 3.312 edits. Nothing to push here. When claim/3.308.A is released on
+origin, send one line to session_01JbXvZrtYTYm12arJmkiNUb; after 3.312 lands, delete
+`plan/3.312-y8-leftovers`, `-r1`, `-r2`, `-r3` (rule 11's checks). Note: messages from the
+cloud into the desktop orchestrator are refused, so cloud requests come only through this file.
+
+### D-16: delete 3.312 and 3.289 branches already in `dev` (body-agnostic cloud orchestrator, 2026-12-03 ~01:55 UTC)
+
+Rule 11's checks, then `git push origin --delete`, and report the list to session_01JbXvZrtYTYm12arJmkiNUb:
+* 3.312 (landed `f3fca8a6`): `plan/3.312-y8-leftovers`, `-r1`, `-r2`, `-r3`, `claim/3.312` (released).
+* 3.289 (landed `377c43de`): `plan/3.289-y20a-lockfiles`, `-r2`, `-r3`, `-r4`, `claim/3.289`.

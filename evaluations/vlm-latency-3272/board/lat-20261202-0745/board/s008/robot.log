@@ -1,0 +1,23 @@
+robot server memory lock: {"locked": true, "errno": null, "error": null, "limit_soft_kb": "unlimited", "limit_hard_kb": "unlimited", "vm_lck_kb": 20720, "vm_rss_kb": 9864}
+1796224567.618 WARNING identity vision-picar robot server starting -- git=d00b009c10 executable=/home/picar/bench-3272/.venv/bin/python config=(default)
+1796224569.288 WARNING ros_drive a send to the bridge failed -- ROS marked down until it answers
+1796224576.152 WARNING server nogo: 0 zone(s) for map-0542f3a9
+1796224587.008 WARNING server refused (preempted) for ros: brain is driving -- one autonomous driver at a time, so ros was refused until it lapses
+1796224604.555 WARNING server refused (preempted) for ros: brain is driving -- one autonomous driver at a time, so ros was refused until it lapses
+1796224620.307 WARNING server refused (preempted) for ros: brain is driving -- one autonomous driver at a time, so ros was refused until it lapses
+1796224624.989 WARNING server refused (safety_distance) for brain: forward clamped: 20.0cm <= 20cm (depth_grid, aged 201 ms)
+1796224625.516 WARNING server refused (safety_distance) for ros: forward clamped: 19.2cm <= 20cm (depth_grid, aged 129 ms)
+1796224625.566 WARNING server refused (safety_distance) for ros: forward clamped: 19.5cm <= 20cm (depth_grid)
+1796224625.619 WARNING server refused (safety_distance) for ros: forward clamped: 19.5cm <= 20cm (depth_grid)
+1796224625.670 WARNING server refused (safety_distance) for ros: forward clamped: 19.5cm <= 20cm (depth_grid)
+1796224625.724 WARNING server refused (safety_distance) for ros: forward clamped: 19.5cm <= 20cm (depth_grid)
+1796224625.773 WARNING server refused (safety_distance) for ros: forward clamped: 19.5cm <= 20cm (depth_grid)
+1796224625.820 WARNING server refused (safety_distance) for ros: forward clamped: 19.5cm <= 20cm (depth_grid)
+1796224625.869 WARNING server refused (safety_distance) for ros: forward clamped: 19.5cm <= 20cm (depth_grid)
+1796224625.921 WARNING server refused (safety_distance) for ros: forward clamped: 19.5cm <= 20cm (depth_grid)
+1796224625.966 WARNING server refused (safety_distance) for ros: forward clamped: 19.5cm <= 20cm (depth_grid)
+1796224628.781 WARNING server refused (preempted) for ros: brain is driving -- one autonomous driver at a time, so ros was refused until it lapses
+1796224666.345 WARNING server refused (preempted) for ros: brain is driving -- one autonomous driver at a time, so ros was refused until it lapses
+1796224674.887 WARNING server shutdown: signal 15 -- the wheels commanded to stop; every move is refused from here (shutting_down)
+1796224674.887 WARNING ros_drive a send to the bridge failed -- ROS marked down until it answers
+1796224674.889 WARNING server stop: could not end the nav2 goal yet, retrying: [Errno 111] Connection refused

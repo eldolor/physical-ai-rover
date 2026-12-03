@@ -210,18 +210,20 @@ def turn_room_cm(safety) -> Optional[float]:
     chassis' corners sweep in a turn on the spot, in cm (the self box's own
     returns left out). None: no usable scan."""
     from robot.motion import scan_points_cm
-    from robot.safety import FOOTPRINT_LENGTH_M, FOOTPRINT_WIDTH_M
     try:
         scan = safety.robot.get_scan() or {}
+        # Y8 (3.278): the body's footprint and lidar, the controller's (in
+        # the brain, the robot server's `GET /body`), never a constant.
+        body = safety.body
     except Exception:  # noqa: BLE001 -- unknown: not judged wedged on a guess
         return None
     if not scan.get("usable"):
         return None
-    corner = math.hypot(FOOTPRINT_LENGTH_M * 50.0, FOOTPRINT_WIDTH_M * 50.0)
+    corner = math.hypot(body.footprint.length_m * 50.0, body.footprint.width_m * 50.0)
     box = getattr(safety, "self_box_cm", None)
     near = None
     try:
-        for x, y in scan_points_cm(scan):
+        for x, y in scan_points_cm(scan, body.lidar.x_m):
             if box is not None and box[0] <= x <= box[1] and box[2] <= y <= box[3]:
                 continue
             d = math.hypot(x, y)
@@ -893,7 +895,7 @@ class ReturnTrip:
                 self.state = "turn"
                 return None
             from robot.motion import verb_speed_m_s
-            v = verb_speed_m_s(CREEP_SPEED)
+            v = verb_speed_m_s(CREEP_SPEED, self.safety.body.verbs.step_m)
             dur = round(min(CREEP_VERB_MAX_S, abs(along) / v), 2)
             self._last_along = along
             before = self.refused

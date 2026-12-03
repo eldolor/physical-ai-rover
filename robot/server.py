@@ -128,8 +128,10 @@ from robot.interface import (
     WheelFeedbackLost, driver_priority, scan_expected_of)
 
 # The ROS container's driver name on POST /wheels (R2b, R4).
+ROUTE_LOOK_S = 0.25     # 3.230.C: how often the hold run asks the board's route
 DRIVER_ROS = "ros"
 from robot.safety import SafetyController, SafetyViolation, path_zone_indices
+from robot.hold_run import HoldRun, hold_line
 from robot.veto_run import VetoRun
 from robot.wedge_watch import (HOLD_S, SPOT_R_M, HazardSpots, SpotBook, WedgeWatch,
                                hazard_spots_from, spot_ahead)
@@ -625,7 +627,8 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
         # the controller from asking the body for one (as before Y7, review).
         self_box_cm = ""
     safety = SafetyController(robot, min_distance_cm=min_distance,
-                              sensor_to_bumper_cm=sensor_to_bumper, self_box_cm=self_box_cm)
+                              sensor_to_bumper_cm=sensor_to_bumper, self_box_cm=self_box_cm,
+                              body=body)        # Y8: its geometry; the box checked at start
     # R4: under `drive: ros` every verb is velocities through the ROS
     # container (robot/ros_drive.py), which is then the one wheel writer.
     by_velocity = bool(getattr(robot, "drives_by_velocity", False))
@@ -635,7 +638,7 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
     # SafetyController, re-vetted every period -- and autonomy is refused.
     fallback_safety = (SafetyController(robot.inner, min_distance_cm=min_distance,
                                         sensor_to_bumper_cm=sensor_to_bumper,
-                                        self_box_cm=self_box_cm)
+                                        self_box_cm=self_box_cm, body=body)
                        if by_velocity else None)
     # 3.243: the stairs a person marked on the saved map -- a hard stop in
     # both controllers, judged on the world's pose carried forward by the
@@ -646,7 +649,8 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
     stairs_guard = StairsGuard(getattr(world_model, "get_pose_aged", None)
                                or getattr(world_model, "get_pose", None)
                                or (lambda: {"usable": False}),
-                               getattr(robot, "get_wheel_state", None))
+                               getattr(robot, "get_wheel_state", None),
+                               footprint=safety.body.footprint)
     safety.stairs = stairs_guard
     if fallback_safety is not None:
         fallback_safety.stairs = stairs_guard
@@ -765,6 +769,49 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
     # 3.245: the current run of the safety refusing nav2's twists, which
     # `GET /world/goal` reports so explore gives a refused goal up in seconds.
     ros_veto = VetoRun()
+    # 3.230.C: wheels driven and held (traction-stuck): the applied setpoint
+    # against the measured travel, fed by the wheel loop, reported on
+    # `GET /world/goal` beside `vetoed`. Read-only: it vetoes nothing.
+    wheel_hold = HoldRun()
+
+    route_seen = {"at": -math.inf, "ok": None, "zeroed": None}
+
+    def route_delivering() -> Optional[bool]:
+        """3.230.C (A's H2): whether the board's command route is delivering
+        -- False while a setpoint over the web route is undelivered past its
+        staleness, or when a stale-feedback zero landed since the last look
+        (`stale_zeroed` rose); None when the body cannot say (no
+        `feedback_status`, or no web route: the serial board, the simulator),
+        read as delivered. Read at most every ROUTE_LOOK_S (review: the
+        whole `feedback_status()` takes the board's lock), so a stretch's
+        verdict lags it by at most that."""
+        now_ = time.monotonic()
+        if now_ - route_seen["at"] < ROUTE_LOOK_S:
+            return route_seen["ok"]
+        route_seen["at"] = now_
+        ok = None
+        fs = getattr(robot, "feedback_status", None)
+        try:
+            st = (fs() or {}) if fs is not None else {}
+        except Exception:  # noqa: BLE001 -- unknown is not a fault
+            st = {}
+        zeroed = st.get("stale_zeroed")
+        cmd = st.get("command")
+        if isinstance(cmd, dict):
+            age, stale = cmd.get("undelivered_age_s"), cmd.get("stale_after_s")
+            try:
+                ok = not (age is not None and stale is not None and float(age) > float(stale))
+            except (TypeError, ValueError):
+                ok = None
+        if (isinstance(zeroed, int) and isinstance(route_seen["zeroed"], int)
+                and zeroed > route_seen["zeroed"]):
+            ok = False
+        route_seen["zeroed"] = zeroed if isinstance(zeroed, int) else None
+        route_seen["ok"] = ok
+        return ok
+
+    def hold_clearance(v: float):
+        return safety.forward_clearance() if v > 0 else safety.reverse_clearance()
 
     def refuse(reason: str, detail: str, driver: str, halted: bool = True):
         """Record a refusal and answer with it.
@@ -1496,6 +1543,9 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
                     stops0 = getattr(robot, "stop_count", 0)
                     w = robot.get_wheel_state()
                     if not w.get("usable"):
+                        # 3.230.C: stale feedback ends a hold stretch (counted
+                        # `no_feedback`), never extends one across the gap.
+                        wheel_hold.sample(now, 0.0, w)
                         continue
                     back = tilt_guard.backoff_command(w)
                     if back is not None:
@@ -1515,6 +1565,7 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
                     if (left or right) and back is None and ros_silent_stop(now):
                         continue
                     if left == 0 and right == 0:
+                        wheel_hold.idle()                # 3.230.C: no push, no hold
                         safety.forget_cap_bar()          # 3.250: the next move is new
                         # 3.247: standing, the tilt guard learns level.
                         tilt_guard.observe()
@@ -1550,6 +1601,19 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
                                 and last_ref["at"] >= state["last_command_at"]):
                             refuse("safety_distance", reason, state["driver"] or DRIVER_UNKNOWN,
                                    halted=not (new_left or new_right))
+                    # 3.230.C: the vetted setpoint against this period's wheel
+                    # reading (taken above, before the vet: the travel it shows
+                    # is the last period's setpoint's). Never raises into the
+                    # loop: a record, not a decision.
+                    try:
+                        found = wheel_hold.sample(
+                            now, (new_left + new_right) / 2.0 * float(w["wheel_radius_m"]), w,
+                            delivered=route_delivering(), driver=state["driver"],
+                            clearance=hold_clearance)
+                        if found is not None:
+                            logger.warning(hold_line(found))
+                    except Exception:  # noqa: BLE001
+                        logger.warning("hold: a period could not be judged", exc_info=True)
                     robot.advance(dt)
             except Exception:  # noqa: BLE001 -- the loop must outlive one bad tick
                 logger.exception("wheel loop tick failed")
@@ -2215,7 +2279,8 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
                         state["last_command_at"] = time.monotonic()
             out = {"executed": True, "result": result, "driver": driver}
             if cap is not None and req.action in ("FORWARD", "REVERSE"):
-                ran, ran_s = cap_verb(req.speed, req.duration, cap)
+                ran, ran_s = cap_verb(req.speed, req.duration, cap,
+                                      2.0 * safety.geometry.step_m)
                 if ran != req.speed:
                     out["speed_cap"] = {"cap_m_s": cap, "asked_speed": req.speed,
                                         "ran_speed": ran, "ran_duration_s": round(ran_s, 3),
@@ -2860,6 +2925,7 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
             "indices": path_zone_indices(
                 int(grid.get("rows", 1)), int(grid.get("cols", 0)),
                 grid.get("fov_deg"), grid.get("pan_deg"),
+                safety.geometry.path_half_angle_deg,
             ),
             "clearance_cm": clearance,
             "source": source,
@@ -3117,6 +3183,7 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
                         # 3.245: a new goal's refusals are its own; only once
                         # it is taken (a refused post leaves the live run be).
                         ros_veto.reset()
+                        wheel_hold.reset()          # 3.230.C: and its holds
                     return reply
         finally:
             if not accepted:
@@ -3145,6 +3212,13 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
         goal = reply.get("goal") if isinstance(reply, dict) else None
         if vetoed is not None and isinstance(goal, dict) and goal.get("state") == "active":
             reply = {**reply, "vetoed": vetoed}
+        # 3.230.C: likewise while the wheels are driven and held.
+        held = wheel_hold.snapshot(time.monotonic())
+        # Only nav2's own wheel posts (bug pass): a person's D-pad or the tilt
+        # guard's back-off pushing a lip is not the goal's hold.
+        if (held is not None and held.get("driver") == DRIVER_ROS
+                and isinstance(goal, dict) and goal.get("state") == "active"):
+            reply = {**reply, "held": held}
         return reply
 
     @app.delete(prefix + "/world/goal", dependencies=[Depends(require_secret)])
@@ -3152,6 +3226,7 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
         # 3.145: a cancel keeps the brain's lease -- one nav2 refused or that
         # failed must not free its goal; the navigator's close releases it.
         ros_veto.reset()        # 3.245: the next goal's refusals are its own
+        wheel_hold.reset()      # 3.230.C: and its holds
         return _bridge_call(_goals().cancel_goal)
 
     @app.post(prefix + "/world/remap", dependencies=[Depends(require_secret)])
@@ -3484,14 +3559,19 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
         twin's "Random house" button). A reset, so kept narrow: the plain
         in-process simulator only, never while anyone drives, never a name
         from the caller. Every refusal changes nothing."""
-        from robot.factory import plain_sim_house_swapper
+        from robot.factory import NoOtherHouse, plain_sim_house_swapper
         swapper = plain_sim_house_swapper(robot, world_model)
         if swapper is None:
             raise HTTPException(status_code=409, detail={
                 "reason": "not_sim",
                 "detail": "only the plain in-process simulator can change house"})
         current = swapper.current
-        name = swapper.pick(RANDOM_HOUSES)
+        try:
+            name = swapper.pick(RANDOM_HOUSES)
+        except NoOtherHouse:
+            raise HTTPException(status_code=409, detail={
+                "reason": "no_other_house",
+                "detail": "no other usable house to change to"})
         # Built before the lock (it takes a while); the check and the swap
         # are under it, so no verb, wheel command or wheel-loop tick can
         # land between "nobody drives" and the new house (3.72 review).
@@ -3669,6 +3749,7 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
             # or None. A schedule reads it to skip, and never lifts it.
             "autonomy_latch": _latch_view(autonomy_latch()),
             "refusal_counts": dict(state["refusal_counts"]),
+            "wheel_hold": wheel_hold.status(),             # 3.230.C
             "last_refusal": aged(state["last_refusal"]),
             # 3.164: why it last stopped, kept beside the watchdog's record,
             # and whether the watchdog caught the brain hung mid-mission.
@@ -3696,6 +3777,8 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
 
     # 3.137: the ladder's internals, for tests to drive and read (no route).
     app.state.tilt_guard = tilt_guard          # 3.247, for tests and drills
+    app.state.safety = safety                  # 3.278 (Y8), for tests: the body it judges by
+    app.state.stairs_guard = stairs_guard      # 3.278 (Y8), for tests
     app.state.speed_limit = speed_limit        # 3.250, for tests
     app.state.battery = {"ladder": ladder, "poll": battery_poll, "batt": batt,
                          "settings": battery_cfg, "robot": robot}

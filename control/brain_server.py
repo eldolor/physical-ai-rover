@@ -161,6 +161,56 @@ def require_secret(x_app_secret: str = Header(default="")):
         raise HTTPException(status_code=401, detail="Missing or invalid x-app-secret header.")
 
 
+def _bind_host(argv, environ) -> str:
+    """The host uvicorn was told to bind: `--host H` / `--host=H` on its
+    command line, else UVICORN_HOST, else its default. The app cannot see
+    its own socket, so the command line is what there is. Best effort: a
+    programmatic `uvicorn.run(host=...)`, `--uds`/`--fd` or gunicorn is
+    not seen and reads as loopback."""
+    for i, arg in enumerate(argv):
+        if arg == "--host" and i + 1 < len(argv):
+            return argv[i + 1].strip()
+        if arg.startswith("--host="):
+            return arg[len("--host="):].strip()
+    return (environ.get("UVICORN_HOST") or "127.0.0.1").strip()
+
+
+def _is_loopback(host: str) -> bool:
+    import ipaddress
+    host = host.strip("[]").lower()
+    if host == "localhost":
+        return True
+    try:
+        return ipaddress.ip_address(host).is_loopback
+    except ValueError:             # a hostname (`127.example.com`) may resolve anywhere
+        return False
+
+
+def refuse_open_lan(argv=None, environ=None) -> None:
+    """Y19 item 1 (3.285): the brain, like the robot's `refuse_open_hardware`,
+    is never served open to the LAN by accident. Anyone who can start a
+    mission here drives the robot through the robot's own gate, so a bind
+    that is not loopback refuses to start without APP_SHARED_SECRET, unless
+    the person says so in exactly `PICAR_INSECURE=1`. A loopback bind (the
+    suite, local dev, service/tunnel/run.sh) is unchanged. Imports nothing
+    from robot/ (CLAUDE.md rule 5)."""
+    import sys
+    argv = sys.argv if argv is None else argv
+    environ = os.environ if environ is None else environ
+    host = _bind_host(argv, environ)
+    if _is_loopback(host) or environ.get("APP_SHARED_SECRET", "").strip():
+        return
+    if environ.get("PICAR_INSECURE") == "1":
+        logger.warning("brain bound to %s with no APP_SHARED_SECRET: every route is OPEN "
+                       "(PICAR_INSECURE=1)", host)
+        return
+    raise RuntimeError(
+        f"the brain refuses to start on {host} without APP_SHARED_SECRET: anyone who can "
+        "reach this port could start a mission and drive the robot. Set APP_SHARED_SECRET "
+        "(service/tunnel/run.sh does, from ~/.vision-picar-local-secrets), bind to "
+        "127.0.0.1, or set PICAR_INSECURE=1 to run open on purpose.")
+
+
 # A Robot-view walk, arriving one frame at a time from the phone. The
 # frames land in a directory sim/replay_robot.py can play back, and each
 # one's live /navigate answer is appended to walk.jsonl beside them -- so a
@@ -768,6 +818,7 @@ def create_app(
     serves."""
     # Phase M5, same reason as robot/server.py's: first line out.
     configure_logging()                # PLAN 3.45: PICAR_LOG_LEVEL, unset = unchanged
+    refuse_open_lan()                  # Y19 item 1: before anything is built
     ident = log_identity("vision-picar brain server", config_path)
     config = load_brain_config(config_path)
     # 3.162: beside the inventory unless named. Made at first use: an app that
@@ -1135,6 +1186,7 @@ def create_app(
             room_label_max_calls=(config["find_room_label_max_calls"] if find_labels
                                   else config["room_label_max_calls"]) or None,
             room_label_mode=config["room_label_mode"],
+            room_label_doors=config["room_label_doors"],
             room_label_fn=room_label_fn,
             room_label_timeout_s=room_label_timeout_s,
             find_room_labels=find_labels,
@@ -1171,6 +1223,8 @@ def create_app(
             stairs_watch=config["stairs_watch"],
             explore_drops=config["explore_drops"],
             explore_felt=config["explore_felt"],     # 3.263: felt obstacles (off: nothing built)
+            explore_held=config["explore_held"],     # 3.230.C: driven and held (off: nothing built)
+            explore_climb=config["explore_climb"],   # 3.230.C: the bounded climb (off)
             stairs_settings=stairs_settings(config),
             stairs_vlm_fn=stairs_vlm_fn,
         )
@@ -1260,7 +1314,7 @@ def create_app(
                 "perception_floor_mask", "perception_crop_path",
                 "navigate_model_id", "navigate_prompt_variant",
                 "explore_goal_policy", "explore_hazards", "stairs_watch", "explore_drops",
-                "explore_felt",
+                "explore_felt", "explore_held", "explore_climb",
                 # 3.91.C (review): a no remembered, and the disagreement call.
                 "tier_remember_no", "tier_reject_hold_s", "tier_reject_move_m",
                 "tier_reject_turn_deg", "tier_no_box_range",
@@ -1860,6 +1914,30 @@ def create_app(
                 return runner
         return None
 
+    def _body_clear_m() -> Optional[float]:
+        """3.312: how far a zone keeps from the dock's last leg -- the body's
+        (`nogo.dock_clear_m` of the footprint the robot server describes,
+        `GET /body`; RemoteRobot keeps it once read). Read OUTSIDE the send
+        lock (a first read is a network call). None when the body cannot be
+        read: then no zone is left out for the dock (`_split_for_dock`), as
+        when none is known, so every zone a person drew stays in force (the
+        runner does the same, `MissionRunner._dock_clear_m`). Warned once a
+        failing streak, not every keeper poll."""
+        try:
+            clear = nogo_mod.dock_clear_m(robot().describe().footprint)
+        except Exception as e:  # noqa: BLE001 -- keep the zones in force, say so
+            if not state.get("body_clear_warned"):
+                state["body_clear_warned"] = True
+                logger.warning("no-go zones: the body's description cannot be read (%s); "
+                               "none is left out for the dock until it can be", e)
+            return None
+        state["body_clear_warned"] = False
+        return clear
+
+    def _split_for_dock(zones, dock, clear_m) -> tuple:
+        return nogo_store_mod.split_for_dock(zones, dock if clear_m is not None else None,
+                                             clear_m)
+
     def _known_dock(frame_id, pose=None):
         """3.161.B part 2 (E2): the dock for `frame_id` -- the saved map's (a
         matched reload's pose carries it), else the trip-home dock of the
@@ -1890,6 +1968,7 @@ def create_app(
         if now != frame_id:
             return
         dock = _known_dock(frame_id, pose)
+        clear_m = _body_clear_m() if dock else None
         with nogo_push_lock:
             if state.get("runner") is not runner or (
                     generation is not None and state["generation"] != generation):
@@ -1898,7 +1977,7 @@ def create_app(
             # by its own route under this lock, and never undone by this one.
             zones = nogo_store_mod.default_store().zones(frame_id)
             state["nogo_sent"] = _nogo_send(
-                frame_id, nogo_store_mod.split_for_dock(zones, dock)[0])
+                frame_id, _split_for_dock(zones, dock, clear_m)[0])
 
     nogo_keeper = {"stop": None, "thread": None}
 
@@ -1960,6 +2039,7 @@ def create_app(
         over its reduced one), else the stored set split for the saved dock.
         None while a start is between its generation bump and its runner, or
         a mission runs that has no saved map yet."""
+        clear_m = _body_clear_m()
         with nogo_push_lock:
             if state.get("nogo_starting"):
                 return None
@@ -1968,8 +2048,9 @@ def create_app(
                 if getattr(live, "nogo_frame", None) != frame_id:
                     return None
                 return list(live.nogo_zones)
-            return nogo_store_mod.split_for_dock(
-                nogo_store_mod.default_store().zones(frame_id), _known_dock(frame_id, pose))[0]
+            return _split_for_dock(
+                nogo_store_mod.default_store().zones(frame_id), _known_dock(frame_id, pose),
+                clear_m)[0]
 
     def _nogo_keeper(stop: threading.Event) -> None:
         """3.161.B K2: a new stack must not run with an empty keepout mask
@@ -2026,13 +2107,14 @@ def create_app(
         # 3.161.B review: decided and sent under the send lock, so an edit
         # begun while a mission ran never lands that mission's reduced set
         # after the restore that followed its Stop.
+        clear_m = _body_clear_m() if dock else None
         with nogo_push_lock:
             live = _nogo_running(runner, frame_id)
             if live is not None:
                 live.set_nogo(frame_id, zones)
                 zones = list(live.nogo_zones)
             else:
-                zones = nogo_store_mod.split_for_dock(zones, dock)[0]
+                zones = _split_for_dock(zones, dock, clear_m)[0]
             state["nogo_sent"] = _nogo_send(frame_id, zones)
             return state["nogo_sent"]
 
@@ -2042,7 +2124,8 @@ def create_app(
             out = set(getattr(live, "nogo_dock_refused", ()))
             return [{"id": z["id"], "reason": nogo_store_mod.DOCK_CONFLICT}
                     for z in zones if z["id"] in out]
-        return nogo_store_mod.dock_report(zones, dock)
+        clear_m = _body_clear_m() if dock else None
+        return nogo_store_mod.dock_report(zones, dock if clear_m is not None else None, clear_m)
 
     def nogo_view(frame_id, doc=None, dock=None) -> dict:
         if not frame_id:
@@ -2091,9 +2174,20 @@ def create_app(
             except (TypeError, ValueError, nogo_mod.ZoneRefused) as e:
                 raise HTTPException(status_code=422, detail=f"a wall is two points: {e}")
         dock = _known_dock(frame_id, pose) if frame_id else None
+        clear_m = _body_clear_m() if dock else None
+        judge = dock if clear_m is not None else None
+        if dock and judge is None and req.op == "add" \
+                and (zone or {}).get("kind") != "stairs":
+            # 3.312: a draw over the dock is refused by the body's clearance;
+            # with the body unreadable it cannot be judged, so it is not taken.
+            # A stairs zone is (a hard stop in the robot server, never left
+            # out for the dock: 3.243 D1): stored and sent unjudged.
+            raise HTTPException(status_code=503, detail="the robot's body can't be read now "
+                                "(its size decides how near the dock a zone may go): try again")
         try:
             doc = nogo_store_mod.default_store().edit(frame_id, req.op, rev=req.rev, zone=zone,
-                                                      zone_id=req.zone_id, dock=dock)
+                                                      zone_id=req.zone_id, dock=judge,
+                                                      clear_m=clear_m)
         except nogo_store_mod.NoGoRefused as e:
             raise HTTPException(status_code=409, detail=str(e))
         _nogo_apply(state["runner"], frame_id, doc["zones"], dock)

@@ -57,7 +57,7 @@ from sim.grid_world import (
 from sim.sensors import DistanceSensorModel
 from sim import renderer
 from robot.interface import RobotInterface, carry_out_verb
-from robot.safety import LIDAR_X_M
+from robot.body import nominal as _nominal_body
 from robot.attitude import AttitudeEstimator, raw_from_body
 from sim.chassis_tilt import BodyParams, ChassisTilt, Terrain
 
@@ -94,12 +94,15 @@ IMU_STALE_S = 0.5
 # this robot -- `ROS_Driver/movtion_module.h`, `mm_settings()`, mainType 2,
 # "UGV Rover" (`waveshareteam/ugv_base_ros`, the board the kit ships, 3.25)
 # -- and the tyre agrees with the product page:
-WHEEL_RADIUS_M = 0.040  # 80mm tyres [V]
+# Y8 (3.278): the three chassis numbers are the body description's
+# (bodies/rover/body.yaml's `drive.diff`), no longer copies here.
+_BODY = _nominal_body()
+WHEEL_RADIUS_M = _BODY.drive.diff.wheel_radius_m  # 80mm tyres [V]
 BOARD_MAX_WHEEL_M_S = 2.0  # the board's per-wheel limit, as robot/hardware_robot.py
 # ONE_CIRCLE_PLUSES for mainType 2 [V]: 11 lines x 2 (half quad) x 30:1, and
 # Waveshare support says the same. The General Driver's 1650, carried until
 # 3.25, was a stale constant that firmware never used for control.
-ENCODER_COUNTS_PER_REV = 660
+ENCODER_COUNTS_PER_REV = _BODY.drive.diff.counts_per_rev
 # The firmware's TRACK_WIDTH for mainType 2 [V]. This was a flagged
 # PLACEHOLDER while the chassis was the Yahboom's -- Waveshare's number,
 # "the right shape and the wrong robot". It is the right robot now. What is
@@ -107,7 +110,10 @@ ENCODER_COUNTS_PER_REV = 660
 # geometric one because the wheels scrub on every turn: that is
 # `wheel_separation_multiplier` in controllers.yaml, set on the car (R8).
 # It scales pivot rate only (a straight line does not depend on it).
-TRACK_WIDTH_M = 0.172
+TRACK_WIDTH_M = _BODY.drive.diff.track_m
+# The lidar's offset ahead of the rotation centre (3.27): the description's
+# `lidar.x_m` (the xacro's laser_x; Y8 -- it was robot.safety's alias).
+LIDAR_OFFSET_M = _BODY.lidar.x_m
 
 # What speed=100 means at the wheel. Derived from the cell rate the verbs
 # have always used rather than from the motor's datasheet rpm, so that
@@ -125,7 +131,7 @@ LIDAR_RANGE_M = 12.0
 # is fixed to the chassis and level, 6.5 cm ahead of `base_link`, so the
 # band is cast from there along the BODY, not the pan-tilt, and its ranges
 # are from the lens: the block publishes `origin_x_cm` so a consumer can put
-# each return in the body frame, as `LIDAR_X_M` does for the scan. Its
+# each return in the body frame, as the lidar's offset does for the scan. Its
 # horizontal field is 73 deg. Its minimum depth is ~20 cm at 400P with
 # extended disparity (about 14 cm past the bumper): nearer zones read
 # UNUSABLE, never clear (M3). The 29 deg half-angle down from ~10.2 cm sees
@@ -333,6 +339,21 @@ class MockRobot(RobotInterface):
         # ask for, as the car's do, not whole cells (the legacy rounding every
         # other harness keeps): a final approach closes on centimetres.
         self.exact_verbs = exact_verbs
+        # 3.312: what the body description says of the verbs and the gimbal
+        # (read once: a body does not change while it runs). A verb's move is
+        # `verbs.step_m` (was DEFAULT_CELL_M, the grid's cell: equal on the
+        # Rover), at speed 100 two moves a second.
+        _desc = self.describe()
+        self.verb_step_m = _desc.verbs.step_m
+        # The radius the integrator turns wheel speed into travel with
+        # (WHEEL_RADIUS_M, the simulated Rover's: Y13 makes the sim's
+        # kinematics the body's), so a move is verb_step_m (review).
+        self._verb_wheel_max_rad_s = (CELLS_PER_SECOND_AT_FULL_SPEED * self.verb_step_m
+                                      / WHEEL_RADIUS_M)
+        self.tilt_limits_deg = ((_desc.gimbal.tilt_min_deg, _desc.gimbal.tilt_max_deg)
+                                if _desc.gimbal is not None else (0.0, 0.0))
+        if body_params is None:
+            body_params = BodyParams.from_body(_desc)
         self.realtime = realtime
         # R5's opt-in odometry drift (`sim.odom_drift`): what each ENCODER
         # reports, as a multiple of what its wheel actually turned. The robot
@@ -854,10 +875,10 @@ class MockRobot(RobotInterface):
                 cells = self._speed_duration_to_cells(speed, duration)
             if cells == 0:
                 return None
-            w = max(1, min(100, speed)) / 100.0 * WHEEL_MAX_RAD_S
+            w = max(1, min(100, speed)) / 100.0 * self._verb_wheel_max_rad_s
             sign = 1.0 if action == "FORWARD" else -1.0
             return {"kind": "straight", "left_rad_s": sign * w, "right_rad_s": sign * w,
-                    "target": cells * DEFAULT_CELL_M, "wall_clock": False,
+                    "target": cells * self.verb_step_m, "wall_clock": False,
                     "cells": sign * cells, "path_m0": self._path_m}
         if action in ("LEFT", "RIGHT"):
             if not angle:
@@ -874,7 +895,7 @@ class MockRobot(RobotInterface):
                  if outcome["ended"] != "complete" else {})
         if plan["kind"] == "straight":
             sign = 1.0 if plan["cells"] > 0 else -1.0
-            moved_cells = sign * (self._path_m - plan["path_m0"]) / DEFAULT_CELL_M
+            moved_cells = sign * (self._path_m - plan["path_m0"]) / self.verb_step_m
             self.world._record(
                 f"MOVE requested={plan['cells']:g} moved={moved_cells:.3f} "
                 f"pos=({self.world.x:.2f},{self.world.y:.2f}) "
@@ -945,10 +966,8 @@ class MockRobot(RobotInterface):
     def tilt_deg(self, degrees: float) -> None:
         self.world.camera_tilt_deg = float(degrees)
 
-    TILT_LIMITS_DEG = (-30.0, 30.0)
-
     def tilt_step(self, degrees: float) -> dict:
-        lo, hi = self.TILT_LIMITS_DEG
+        lo, hi = self.tilt_limits_deg          # 3.312: the description's gimbal
         self.tilt_deg = max(lo, min(hi, self.tilt_deg + float(degrees)))
         self.world._record(f"TILT_STEP {degrees:+g}")
         pan = round(float(self.world.pan) * 90.0, 4)
@@ -1315,7 +1334,7 @@ class MockRobot(RobotInterface):
         `get_depth_grid()`, which is the camera's field. Ranges come from
         `renderer.cast_ray()`, the geometry the picture is drawn from and
         the ring `MockWorld` builds its map out of, measured from the
-        LIDAR's position, `robot.safety.LIDAR_X_M` ahead of the centre --
+        LIDAR's position, `LIDAR_OFFSET_M` ahead of the centre --
         the URDF's `laser` frame (3.27). Consumers that judge distance to
         the chassis move returns into the body frame
         (`robot.safety.scan_points_cm()`).
@@ -1345,11 +1364,11 @@ class MockRobot(RobotInterface):
         cast = renderer.cast_ray if max_range_m is None else renderer.cast_ray_exact
         # The lidar's plane only: a sock is under every beam (3.74).
         solid = self.world.lidar_solid_cells
-        # Cast from the LIDAR, not the centre: it sits `LIDAR_X_M` ahead of
+        # Cast from the LIDAR, not the centre: it sits `LIDAR_OFFSET_M` ahead of
         # the rotation centre on the Rover (3.27), which is where the URDF's
         # `laser` frame puts every beam SLAM and the safety layer read.
-        ox = self.world.x + LIDAR_X_M / DEFAULT_CELL_M * math.cos(self.world.theta)
-        oy = self.world.y + LIDAR_X_M / DEFAULT_CELL_M * math.sin(self.world.theta)
+        ox = self.world.x + LIDAR_OFFSET_M / DEFAULT_CELL_M * math.cos(self.world.theta)
+        oy = self.world.y + LIDAR_OFFSET_M / DEFAULT_CELL_M * math.sin(self.world.theta)
         ranges = []
         for i in range(rays):
             rel = math.radians(-180 + i)

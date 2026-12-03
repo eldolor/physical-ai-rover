@@ -68,7 +68,7 @@ def open_floor(world, x, y):
 
 
 def inside(pt, pose):
-    body = ex._chassis(pose[0], pose[1], pose[2])
+    body = ex._chassis(pose[0], pose[1], pose[2], __import__("tests.rover_geometry", fromlist=["BODY"]).BODY.footprint)
     return ex._point_gap(pt, body) < -INSET_M
 
 

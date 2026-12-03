@@ -36,8 +36,9 @@ directory's README agree).
 | File | What it does |
 |---|---|
 | `service/lambda/build.sh` | Builds two zips with `pip --platform manylinux2014_aarch64 --only-binary=:all:` for cp3.12. The vision zip is flat: `service/vision_analyze/` app files plus `service/lambda/vision_handler.py` and `config/models.json` (Y17: `vision_core.py` refuses to import without it). The walks zip carries all of `control/*.py`, the Lab console's page and files (`control/lab.html`, `lab.css`, `lab.js`, `admin.js`, `metrics.js`, and `web-shared/ui.css`), `config/robot.yaml`, `config/models.json` (the prices and the judge's model, read by `control/admin_prices.py`; Y17) and `service/lambda/walks_handler.py`. Uploads to `s3://<bucket>/lambda/<name>-<UTC stamp>.zip` and prints the deploy command |
-| `service/static/sync.sh` | Uploads each file in `service/static/assets.json` with `put-object` and an explicit content type and cache policy, then invalidates `/*`. It does not use `aws s3 sync`, which would guess a type for the extensionless `admin` and `metrics` keys |
-| `service/static/assets.json` | The site: the twin's files, `manifest.json`, icons, and the Lab console: `control/lab.html` at the keys `admin`, `metrics` and `lab` (3.132 Stage 4), `lab.css`, `lab.js`, `admin.js`, `metrics.js`. Deploy the walks function before the page: without `GET .../estimate` every confirm reads "the cost could not be worked out" (it still asks). Cache `none` = `no-cache, must-revalidate`; `day` = `public, max-age=86400` |
+| `service/static/sync.sh` | Uploads the rows `service/static/release.py` prints, each with `put-object` and an explicit content type and cache policy, then invalidates `/*` and waits for `Completed`. It does not use `aws s3 sync`, which would guess a type for the extensionless `admin` and `metrics` keys |
+| `service/static/release.py` | 3.310 (Y20 part B): the upload rows, in order. The twin (`publish` `versioned` or `both`) under `v/<VERSION>-<sha12>/<key>` with `public, max-age=31536000, immutable`; then the root objects (`root` or `both`: the Lab console, `ui.css`, the PWA manifest and icons) with their own cache policy; then, LAST, the root `index.html`: `web-twin/index.html` with `<base href="/v/<prefix>/">` inserted after `<head>` -- the one put that flips every new page load. Refuses (exit 1, nothing put) on a malformed `VERSION`, no git, a twin file, `VERSION` or `assets.json` modified or untracked against `HEAD`, a page with its own `<base>` or not one `<head>`. `release.py prefix` prints the prefix |
+| `service/static/assets.json` | The site: the twin's files, `manifest.json`, icons, and the Lab console: `control/lab.html` at the keys `admin`, `metrics` and `lab` (3.132 Stage 4), `lab.css`, `lab.js`, `admin.js`, `metrics.js`. Deploy the walks function before the page: without `GET .../estimate` every confirm reads "the cost could not be worked out" (it still asks). Cache `none` = `no-cache, must-revalidate`; `day` = `public, max-age=86400` (a versioned key is always `immutable`, whatever its row says). `publish`: `versioned`, `root` or `both` (3.310; `release.py`) |
 
 **The tunnel** (`service/tunnel/`):
 
@@ -55,7 +56,8 @@ user's own ngrok config, pointing at :8080.
 | File | What it does |
 |---|---|
 | `control/health.py` | `python -m control.health`. `check_robot()`, `check_brain()`, `check()`, `render()`. Exit 0 on OK, 1 otherwise |
-| `robot/identity.py` | `identity(service, config_path)` -> `{service, git_revision, executable, config_path}`; `log_identity()` logs it at WARNING. Revision from `GIT_REVISION`, else `git rev-parse --short HEAD`, else `unknown` |
+| `robot/identity.py` | `identity(service, config_path)` -> `{service, version, git_revision, executable, config_path}`; `log_identity()` logs it at WARNING. Revision from `GIT_REVISION`, else `git rev-parse --short HEAD`, else `unknown`. `version` (3.310, Y20 part B): `release_version()`, the repo's `VERSION` file (one line, CalVer `YYYY.M.N`, month 1-12, `VERSION_PATTERN`), `unknown` when absent, unreadable or malformed; never raises |
+| `VERSION` | The release tag (3.310), bumped by hand at a release. Read by `robot/identity.py` (into `/health`'s `identity.version` on both servers) and `service/static/release.py` (the twin's prefix). `control/health.py` prints it on the `build` line as description, never a verdict input |
 
 `robot/server.py` and `control/brain_server.py` each call `log_identity()`
 at start-up and publish the result as `identity` on `GET /health`. Before
@@ -109,10 +111,15 @@ description}]}`.
 
 **Authentication.** `require_secret()` on the robot server, the brain, the
 walks service and the vision service compares the `x-app-secret` header
-with that process's `APP_SHARED_SECRET` (the robot's and the brain's with
-`hmac.compare_digest`, Y19 S1). It is inert when the variable is
-unset, which a robot server in `mode: hardware` refuses unless
-`PICAR_INSECURE=1` (Y19 S2). `/health` stays open on both servers, and so does `/` (the twin
+with that process's `APP_SHARED_SECRET` (the robot's, the brain's, the local VLM's and the two sim servers' with
+`hmac.compare_digest`, Y19 S1 and 3.285; the walks service's not yet). It is
+inert when the variable is unset, which a robot server in `mode: hardware`
+refuses unless `PICAR_INSECURE=1` (Y19 S2), and so does the brain on a
+bind that is not loopback (`refuse_open_lan()` reads uvicorn's `--host` or
+`UVICORN_HOST`; a bind set any other way, `uvicorn.run(host=)`, `--uds`
+or gunicorn, is not seen; 3.285). The Jetson scripts that source
+`~/.vision-picar-local-secrets` refuse it unless it is mode 600
+(`tools/jetson/secrets_mode.sh`). `/health` stays open on both servers, and so does `/` (the twin
 page) on the robot server.
 
 ## Parameters and configuration
@@ -238,10 +245,18 @@ Expected: one line per asset, then the invalidation id, `waiting for
 Completed`, and `Completed`: the script waits (`aws cloudfront wait
 invalidation-completed`, about 10 min at most; 3.76 H2-12) and exits
 non-zero if it never completes. `MISSING: <src>` means the manifest
-names a file that does not exist. Check parity afterwards by diffing
-`curl -s <SiteUrl>app.js` against `git show HEAD:web-twin/app.js`. The
-`SiteUrl` output already carries the `https://` scheme and the trailing
-slash, so do not add either.
+names a file that does not exist; `release.py refused -- nothing uploaded`
+means `VERSION` is malformed or a twin file is not committed (commit it:
+the prefix names the commit). Since 3.310 the twin lives under
+`v/<VERSION>-<sha12>/` and the root `index.html` points at it with a
+`<base>`, uploaded last; earlier prefixes stay in the bucket, so a page
+opened before a deploy keeps its own files. Check parity afterwards:
+`curl -s <SiteUrl> | grep '<base href'` names this commit's prefix, and
+`curl -s <SiteUrl><prefix>/app.js` (the prefix without its leading `/`)
+diffs clean against `git show HEAD:web-twin/app.js`; the script prints
+both commands. The root `app.js` and `js/*` are the last pre-3.310 deploy's
+and no longer change. The `SiteUrl` output already carries the `https://`
+scheme and the trailing slash, so do not add either.
 
 **Run the local half for the deployed twin:**
 
@@ -281,8 +296,9 @@ python -m control.health --robot-url http://127.0.0.1:8000 \
 Under `service/tunnel/run.sh` the brain serves under `ROUTE_PREFIX=/brain`,
 so the bare command's default brain URL gets a 404 and reports the brain
 `unreachable`: pass `--brain-url .../brain` as above. Add `--json` for the
-machine-readable form. Expected first line `OK`, then each part with `build git=<rev>
-exe=<python>`. `UNHEALTHY  (brain)` with the robot ok when the brain is
+machine-readable form. Expected first line `OK`, then each part with `build version=<VERSION> git=<rev>
+exe=<python>` (`version=(not reported)` from a server older than 3.310,
+`unknown` from one whose `VERSION` file is missing or malformed). `UNHEALTHY  (brain)` with the robot ok when the brain is
 down. A robot parked against a wall stays `OK`.
 
 **B5 on the Jetson (first half built, 3.71).** Since 2026-10-11
@@ -376,7 +392,9 @@ platform domain's procedure (`tools/jetson/README.md`).
 | Test | What it proves |
 |---|---|
 | `tests/test_serverless_routes.py` | Every public route crosses both the CloudFront behaviour and the API Gateway route to the right function; the vision zip's flat layout imports (7 tests) |
-| `tests/test_static_assets.py` | Every file `web-twin/index.html` and `control/lab.html` reference is in `service/static/assets.json` (the Lab page is both consoles since 3.132 Stage 4), plus the PWA manifest's icons, the manifest's keys and cache policies, and that `sync.sh` reads the same manifest |
+| `tests/test_static_assets.py` | Every file `web-twin/index.html` and `control/lab.html` reference is in `service/static/assets.json` (the Lab page is both consoles since 3.132 Stage 4), plus the PWA manifest's icons, the manifest's keys and cache policies, and that `sync.sh` reads the same manifest; since 3.310 the twin's references are versioned, the Lab's stay at the root, and the PWA manifest names its start and icons by absolute path |
+| `tests/test_release_version.py` | 3.310: `VERSION` is one CalVer line; both servers' `/health` report it as `identity.version`, `unknown` without a file (the server still starts); `control.health` prints it and never fails on it; `sync.sh`, run in a throwaway git repo against a fake `aws`, puts the whole prefix (immutable) before any root key and the `<base>`d root `index.html` last, writes disjoint prefixes for two commits, and puts nothing on a modified or untracked twin file or a bad `VERSION` |
+| `tests/test_ui_versioned_prefix.py` | 3.310: the staged bucket layout, behind a static server, loads the twin at 390 px against a real robot server: every asset 200 from the prefix, none from the root or an older (poisoned) prefix, no page error |
 | `tests/test_board_lock.py` | 3.93: a second hold is refused with the owner's line, by hand or by the tool; the lock frees on SIGKILL, on a silent heartbeat and at `--max`; the board-side check refuses a missing, wrong or expired token; review fixes: unreachable is not busy, SIGTERM ends the command first, a waiting or abandoned `hold` never takes the board later, a reused pid is not a hold, a bench keeps the board on its own, after its session's hold ends and against a waiting session, an orphan of the bench holds nothing, a Ctrl-C or SIGTERM reaches the command once and the hold outlasts its teardown, `run` never leaves its group, `release` reports a keeper that did not stop (30 tests, ~70 s, a local shell for ssh; on `SLOW_FILES`) |
 | `tests/test_alb_routes.py` | The same check against the deleted ECS templates. History, still green |
 | `tests/test_tunnel_proxy.py` | The proxy's prefix routing and header handling, no network (8 tests) |

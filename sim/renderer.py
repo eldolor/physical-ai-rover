@@ -324,7 +324,7 @@ def wall_profile(layout, px: float, py: float, base_angle: float, width=DEFAULT_
     return out
 
 
-_ROBOT_FOOTPRINT_CELLS = 0.5
+_ROBOT_REACH_CELLS = 0.5
 
 
 VISIBLE_EXTENT_RAYS = 9
@@ -401,7 +401,7 @@ def _visible_objects(layout, objects, px: float, py: float, base_angle: float):
         # golden image had been blessed with it. Half a cell because that is
         # the footprint `sim/grid_world.py`'s mover uses (ROBOT_HALF_CELL;
         # not imported -- grid_world imports this module).
-        if dist_to_obj <= _ROBOT_FOOTPRINT_CELLS:
+        if dist_to_obj <= _ROBOT_REACH_CELLS:
             continue
         angle_to_obj = math.atan2(ddy, ddx)
         rel_angle = normalize_angle(angle_to_obj - base_angle)

@@ -1662,3 +1662,135 @@ def test_an_explore_search_still_needs_a_target(tmp_path, monkeypatch):
     with TestClient(app) as client:
         resp = client.post("/mission/start", json={"policy": "explore"})
     assert resp.status_code in (400, 422), resp.text
+
+
+# ---------- Y8 (3.278) criterion b: the brain's controller reads GET /body ----------
+
+def _counting_remote(client):
+    """A RemoteRobot on the robot server's TestClient that records each path."""
+    from control.remote_robot import RemoteRobot
+    bot = RemoteRobot("http://testserver", client=client)
+    seen, ask = [], bot._request
+
+    def request(method, path, json=None):
+        seen.append(path)
+        return ask(method, path, json=json)
+    bot._request = request
+    return bot, seen
+
+
+def test_the_brains_controller_takes_its_geometry_from_get_body(tmp_path, monkeypatch):
+    """D-7: brain/agent.py's in-process SafetyController judges by the body
+    the robot server serves on GET /body (RemoteRobot.describe()), read once
+    -- equal to the server's own controller's -- never by a constant."""
+    from brain.agent import ConstrainedAgent
+    from tests.test_body_description import _server
+    with _server(tmp_path, monkeypatch, None) as client:
+        bot, seen = _counting_remote(client)
+        agent = ConstrainedAgent(bot)
+        assert "/body" not in seen                        # read on first use, not at build
+        server_safety = client.app.state.safety
+        assert agent.safety.body == server_safety.body
+        assert agent.safety.geometry == server_safety.geometry
+        assert agent.body is agent.safety.body
+        agent.safety.forward_clearance()
+        agent.safety.scan_hint_m()
+        assert seen.count("/body") == 1, seen             # once per controller
+
+
+def test_a_server_serving_another_body_changes_the_brains_geometry(tmp_path, monkeypatch):
+    """Not a constant that happens to agree: a robot server whose body is 30 cm
+    wide with a 0.25 m verb step gives the brain's controller and every brain
+    consumer that geometry (explore's zone grow, its leave clearance, the felt
+    mark, the verb step), and the server's own controller and stairs guard
+    the same."""
+    from dataclasses import replace
+    from brain.explore import ExploreAgent, leave_clearance_m
+    from brain import felt
+    from brain.memory import MissionMemory
+    from robot.body import nominal
+    from robot.safety import Geometry
+    from sim.maps import build_world
+    from sim.mock_robot import MockRobot
+    from tests.test_body_description import _server
+
+    b = nominal()
+    other = replace(b, footprint=replace(b.footprint, length_m=0.30, width_m=0.30),
+                    verbs=replace(b.verbs, step_m=0.25))
+
+    class Other(MockRobot):
+        def describe(self):
+            return other
+
+    body_robot = Other(build_world("starter_house"))
+    with _server(tmp_path, monkeypatch, body_robot) as client:
+        assert client.app.state.safety.body == other
+        assert client.app.state.stairs_guard.footprint == other.footprint
+        bot, seen = _counting_remote(client)
+        from tests.test_explore import FakeNav
+        agent = ExploreAgent(bot, MissionMemory(mission="m", target_object="x"),
+                             navigator=FakeNav(body_robot))
+        assert agent.safety.geometry == Geometry(other) == client.app.state.safety.geometry
+        assert agent.safety.geometry != Geometry(b)
+        assert agent.zone_grow_m == 0.15                               # 0.30 / 2, to the cm
+        assert agent.body.verbs.step_m == 0.25
+        assert leave_clearance_m(20.0, agent.body.footprint.length_m) == 0.15 + 0.20
+        assert felt.felt_ahead_m(agent.body.footprint.length_m) == 0.15 + felt.FELT_HALF_M
+        assert seen.count("/body") == 1, seen
+
+
+def test_a_brain_controller_with_a_self_box_is_built_when_get_body_fails():
+    """Y8 review (both reviewers): with the Rover's mast box on /health and
+    GET /body failing (a server older than Y7, a blip), building the agent
+    must not raise -- the outline check waits for the first use, which raises
+    and is asked again (never a guessed geometry)."""
+    import pytest
+    from brain.agent import ConstrainedAgent
+    from control.remote_robot import RemoteRobot, RobotTransportError
+    from robot.body import nominal
+    bot = RemoteRobot("http://robot.test")
+    body_ok = {"ok": False}
+
+    def request(method, path, json=None):
+        if path == "/health":
+            return {"lidar_self_box_cm": [-7.1, 3.2, -10.7, 8.5]}
+        if path == "/body" and body_ok["ok"]:
+            return nominal().to_dict()
+        raise RobotTransportError(f"{method} {path} -> HTTP 404")
+    bot._request = request
+    agent = ConstrainedAgent(bot)                       # red before the fix: raised here
+    assert agent.safety.self_box_cm == (-7.1, 3.2, -10.7, 8.5)
+    with pytest.raises(RobotTransportError):
+        agent.safety.geometry
+    body_ok["ok"] = True
+    assert agent.safety.body == nominal()               # asked again, then kept
+    bot.close()
+
+
+def test_a_body_box_that_does_not_fit_is_dropped_on_a_deferred_first_use_too():
+    """Y8 review: /body unreadable at build, then a body whose outline the
+    reported box does not fit -- the box is dropped (no box, refuses more),
+    exactly as at build, never a ValueError on every vet."""
+    from dataclasses import replace
+    from brain.agent import ConstrainedAgent
+    from control.remote_robot import RemoteRobot, RobotTransportError
+    from robot.body import nominal
+    b = nominal()
+    small = replace(b, footprint=replace(b.footprint, length_m=0.12))   # x within +/-5.5 cm
+    bot = RemoteRobot("http://robot.test")
+    up = {"body": False}
+
+    def request(method, path, json=None):
+        if path == "/health":
+            return {"lidar_self_box_cm": [-7.1, 3.2, -10.7, 8.5]}
+        if path == "/body" and up["body"]:
+            return small.to_dict()
+        raise RobotTransportError(f"{method} {path} -> HTTP 404")
+    bot._request = request
+    agent = ConstrainedAgent(bot)
+    assert agent.safety.self_box_cm is not None
+    up["body"] = True
+    assert agent.safety.body == small
+    assert agent.safety.self_box_cm is None
+    assert agent.safety.geometry.length_m == 0.12           # and again: kept
+    bot.close()

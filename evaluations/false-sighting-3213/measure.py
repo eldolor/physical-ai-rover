@@ -106,7 +106,7 @@ def _setup(chooser, arm):
             try:
                 scan = self.robot.get_scan()
                 if bearing is not None and scan.get("usable"):
-                    edge = bool(ArrivalCheck._is_edge(ArrivalCheck._window(scan, bearing)))
+                    edge = bool(ArrivalCheck._is_edge(ArrivalCheck._window(scan, bearing, __import__("tests.rover_geometry", fromlist=["BODY"]).BODY.lidar.x_m)))
             except Exception:  # noqa: BLE001 -- a record only
                 pass
             state["sightings"].append({

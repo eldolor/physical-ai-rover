@@ -194,14 +194,14 @@ none is answered or changed here.
 4. **The stack's two secrets default to empty, which the template itself
    calls "NO AUTH".** Nothing in the template refuses an empty one, as
    `run.sh` does for the local secret.
-5. **The secret is compared in constant time in two checks and with `!=`
-   in the rest.** Constant time (`hmac.compare_digest`): the vision
-   service's `_check_secret()` (`service/vision_analyze/app.py`, 3.76
-   H2-9) and the robot server's `require_shutdown_secret()`
-   (`robot/server.py`, 3.170). With `!=`: `require_secret()` in
-   `robot/server.py`, `control/brain_server.py`,
-   `control/admin_server.py`, `service/local_vlm/server.py`,
-   `sim/body_server.py` and `sim/sensor_server.py`, and the ROS bridge's
+5. **The secret is compared in constant time almost everywhere.**
+   Constant time (`hmac.compare_digest`): the vision service's
+   `_check_secret()` (`service/vision_analyze/app.py`, 3.76 H2-9) and
+   `require_shutdown_secret()` (3.170), `require_secret()` in
+   `robot/server.py` and `control/brain_server.py` (Y19 S1, 3.267), and in
+   `service/local_vlm/server.py`, `sim/body_server.py` and
+   `sim/sensor_server.py` (3.285). With `!=`: `control/admin_server.py`
+   (the public walks Lambda: the fix needs a deploy) and the ROS bridge's
    handler (`bridge.py`).
 6. **Any web origin may call the brain** (`allow_origins=["*"]` in
    `control/brain_server.py`; the robot server's default is the same), so

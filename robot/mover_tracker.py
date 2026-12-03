@@ -34,9 +34,13 @@ ahead of it. Pure Python: about 360 points a scan.
 import math
 from typing import Callable, List, Optional, Sequence, Union
 
+from robot.body import nominal as _nominal_body
 from robot.lidar_mount import LIDAR_YAW_DEG
 
-LIDAR_X_M = 0.04            # robot.safety.LIDAR_X_M (not imported: safety imports nothing of this)
+# The lidar's offset ahead of the rotation centre: the body description's
+# `lidar.x_m` (Y8, 3.278: it was a copy, 0.04). A tracker is handed its
+# body's (`MoverTracker(lidar_x_m=)`); without one, the nominal Rover's.
+_NOMINAL_LIDAR_OFFSET_M = _nominal_body().lidar.x_m
 MAX_RANGE_M = 6.0           # beyond this a mover is no hazard inside the horizon
 JUMP_M = 0.12               # a range jump this large between adjacent bins splits a segment
 JUMP_PER_M = 0.06           # ... plus this per metre of range (bins spread out with range)
@@ -146,7 +150,7 @@ class Track:
 
 
 def scan_points(ranges: Sequence[Optional[float]], angle_min_deg: float = -180.0,
-                increment_deg: float = 1.0, lidar_x_m: float = LIDAR_X_M,
+                increment_deg: float = 1.0, lidar_x_m: float = _NOMINAL_LIDAR_OFFSET_M,
                 max_range_m: float = MAX_RANGE_M) -> List[Optional[tuple]]:
     """Per bin, (range, x, y) in the body frame, or None for no return or
     one past `max_range_m`. Bearings are clockwise positive."""
@@ -161,7 +165,7 @@ def scan_points(ranges: Sequence[Optional[float]], angle_min_deg: float = -180.0
 
 
 def clusters(pts: List[Optional[tuple]], angle_min_deg: float = -180.0,
-             increment_deg: float = 1.0, lidar_x_m: float = LIDAR_X_M,
+             increment_deg: float = 1.0, lidar_x_m: float = _NOMINAL_LIDAR_OFFSET_M,
              seam: Optional[int] = None) -> List[tuple]:
     """(x, y, n, extent, bin, near_x, near_y) in the body frame for each
     segment of person or pet size whose edges are not hidden by a nearer
@@ -257,8 +261,10 @@ class MoverTracker:
     revolution, a beam grazing a corner read as clear and freed the corner
     on the development starts."""
 
-    def __init__(self, yaw_deg: float = LIDAR_YAW_DEG, revolution_s: float = REVOLUTION_S):
+    def __init__(self, yaw_deg: float = LIDAR_YAW_DEG, revolution_s: float = REVOLUTION_S,
+                 lidar_x_m: Optional[float] = None):
         self.yaw_deg, self.revolution_s = yaw_deg, revolution_s
+        self.lidar_x_m = _NOMINAL_LIDAR_OFFSET_M if lidar_x_m is None else float(lidar_x_m)
         self.tracks: List[Track] = []
         self._next_id = 1
         self.scans = 0
@@ -293,11 +299,11 @@ class MoverTracker:
             turn = self._turn_deg(pose, t, rev_s)
             a0 = scan.get("angle_min_deg", -180.0)
             inc = scan.get("angle_increment_deg", 1.0)
-            pts = scan_points(scan["ranges_m"], a0, inc)
+            pts = scan_points(scan["ranges_m"], a0, inc, self.lidar_x_m)
             olds = self._olds(t)
             steady = turn <= STEADY_TURN_DEG
             seam = int(round(((self.yaw_deg - a0) % 360.0) / inc)) % len(pts)
-            for bx, by, _n, _e, mid, nx, ny in clusters(pts, a0, inc, seam=seam):
+            for bx, by, _n, _e, mid, nx, ny in clusters(pts, a0, inc, self.lidar_x_m, seam=seam):
                 frac = ((a0 + mid * inc - self.yaw_deg) % 360.0) / 360.0
                 tk = t + (frac - 0.5) * rev_s
                 px, py, yaw = pose(tk) if callable(pose) else pose
@@ -342,7 +348,7 @@ class MoverTracker:
         pose = poses[1]
         for _ in range(2):
             px, py, yaw = pose
-            lx, ly = px + LIDAR_X_M * math.cos(yaw), py + LIDAR_X_M * math.sin(yaw)
+            lx, ly = px + self.lidar_x_m * math.cos(yaw), py + self.lidar_x_m * math.sin(yaw)
             bearing = math.degrees(yaw - math.atan2(y - ly, x - lx))     # clockwise positive
             i = int(round(((bearing - a0 + 180.0) % 360.0 - 180.0) / inc)) % n
             frac = ((a0 + i * inc - self.yaw_deg) % 360.0) / 360.0

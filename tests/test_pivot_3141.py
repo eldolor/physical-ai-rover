@@ -15,6 +15,7 @@ import pytest
 import robot.safety as safety
 from robot.safety import PIVOT_MARGIN_CM, SafetyController
 from tests.pivot_reference import ReferenceSafety
+import tests.rover_geometry as rg
 
 R, TRACK = 0.04, 0.17
 
@@ -79,7 +80,7 @@ def case(rng: random.Random):
         lo, hi = 0.0, 1.0
         for _ in range(60):
             mid = (lo + hi) / 2
-            x = mid * 100 * math.cos(a) + safety.LIDAR_X_M * 100
+            x = mid * 100 * math.cos(a) + rg.LIDAR_X_M * 100
             y = -mid * 100 * math.sin(a)
             d = math.hypot(max(abs(x) - hl, 0.0), max(abs(y) - hw, 0.0))
             lo, hi = (mid, hi) if d < gap else (lo, mid)
@@ -155,16 +156,16 @@ def test_no_scan_and_no_turn_unchanged():
 # Planted bugs in the one-pass rows (3.141.E): each must be caught.
 
 class _ArcShortened(safety._PivotRows):
-    def __init__(self, scan, missed):
-        super().__init__(scan, missed * PIVOT_AGE_SAMPLES_SHORT)
+    def __init__(self, scan, missed, geom):
+        super().__init__(scan, missed * PIVOT_AGE_SAMPLES_SHORT, geom)
 
 
 PIVOT_AGE_SAMPLES_SHORT = (safety.PIVOT_AGE_SAMPLES - 1) / safety.PIVOT_AGE_SAMPLES
 
 
 class _DropsNearestRows(safety._PivotRows):
-    def __init__(self, scan, missed):
-        super().__init__(scan, missed)
+    def __init__(self, scan, missed, geom):
+        super().__init__(scan, missed, geom)
         keep = self._nows > 2.0
         self._xs, self._ys, self._nows = self._xs[keep], self._ys[keep], self._nows[keep]
 
@@ -179,16 +180,16 @@ class _RecheckClosesOnEqual(safety._PivotRows):
 
 
 class _ReachWithoutTheChassis(safety._PivotRows):
-    def __init__(self, scan, missed):
-        super().__init__(scan, missed)
+    def __init__(self, scan, missed, geom):
+        super().__init__(scan, missed, geom)
         keep = np.hypot(self._xs, self._ys) <= math.hypot(self._hl, self._hw) + 1.0
         self._xs, self._ys, self._nows = self._xs[keep], self._ys[keep], self._nows[keep]
 
 
 class _RowsOutOfOrder(safety._PivotRows):
     """Rows out of scan order."""
-    def __init__(self, scan, missed):
-        super().__init__(scan, missed)
+    def __init__(self, scan, missed, geom):
+        super().__init__(scan, missed, geom)
         self._xs, self._ys, self._nows = self._xs[::-1].copy(), self._ys[::-1].copy(), \
             self._nows[::-1].copy()
 
@@ -198,7 +199,7 @@ def _first_beams_case():
     astern, -180 deg), so the first chunk's exact path decides: a turn
     that would bring the rear edge onto it is scaled."""
     ranges = [3.0] * 360
-    ranges[0] = (safety.FOOTPRINT_LENGTH_M / 2 + safety.LIDAR_X_M) + (PIVOT_MARGIN_CM + 0.02) / 100
+    ranges[0] = (safety.FOOTPRINT_LENGTH_M / 2 + rg.LIDAR_X_M) + (PIVOT_MARGIN_CM + 0.02) / 100
     ranges[1] = ranges[0] + 0.001
     return ranges, 0.0, 2.5, (-5.3125, 5.3125)
 
@@ -219,7 +220,7 @@ def test_planted_bugs_are_caught(monkeypatch, mutant):
 def test_rows_of_another_scan_are_not_used():
     near, far = [0.14] * 360, [3.0] * 360
     s = SafetyController(Body(near, 0.0))
-    stale = safety._PivotRows(scan_of(far), 0.0)
+    stale = safety._PivotRows(scan_of(far), 0.0, rg.GEOMETRY)
     assert s.pivot_blocked(3.0, scan_of(near), _rows=stale) is not None
 
 
@@ -235,12 +236,12 @@ def test_a_stale_points_cache_is_caught(monkeypatch):
     stale answer; a cache keyed without the ranges is caught."""
     cls = safety._ScanPoints
 
-    def of(scan):
+    def of(scan, lidar_x_m):
         key = (scan["angle_min_deg"], scan["angle_increment_deg"])     # no ranges: stale
         last = cls._last
         if last is not None and last[0] == key:
             return last[1]
-        arr = np.array(list(safety.scan_points_cm(scan)), dtype=float).reshape(-1, 2)
+        arr = np.array(list(safety.scan_points_cm(scan, lidar_x_m)), dtype=float).reshape(-1, 2)
         val = (arr[:, 0].copy(), arr[:, 1].copy())
         cls._last = (key, val)
         return val

@@ -41,7 +41,6 @@ import math
 from typing import Optional
 
 from brain.perceive import DETECTED
-from robot.motion import LIDAR_X_M
 
 # Measured, not chosen (3.11): over the 3.5/3.6b starts the scan at the
 # target's bearing reads 0.465 m one move out and 0.165 m where the collar
@@ -133,6 +132,16 @@ class ArrivalCheck:
         self.source: Optional[str] = None   # the running streak's: local if any frame was
         self._local_at: Optional[float] = None   # when the streak last counted a frame
         self._last: Optional[dict] = None
+        self._lidar_x: Optional[float] = None    # Y8: the robot's, read once (`_lidar_x_m`)
+
+    def _lidar_x_m(self, robot) -> float:
+        """Y8 (3.278): the lidar's offset ahead of the centre on this robot's
+        body -- its `describe()` (the brain's `RemoteRobot` reads `GET /body`),
+        never a constant. Read once per check (one per mission, one robot);
+        a failure raises and is asked again next frame."""
+        if self._lidar_x is None:
+            self._lidar_x = robot.describe().lidar.x_m
+        return self._lidar_x
 
     def _local_answer(self, scene: dict):
         """This frame's landed local answer: a body bearing for a located
@@ -181,7 +190,7 @@ class ArrivalCheck:
             scan = robot.get_scan()
             if not scan.get("usable") or not scan.get("ranges_m"):
                 return self._not_judged("no range sensor")
-            window = self._window(scan, self._last["bearing_deg"])
+            window = self._window(scan, self._last["bearing_deg"], self._lidar_x_m(robot))
             middle = sorted(window)[len(window) // 2]
             if math.isinf(middle) or middle > self.radius_m or self._is_edge(window):
                 return self._miss("the held arrival no longer holds at the lidar")
@@ -202,7 +211,7 @@ class ArrivalCheck:
         scan = robot.get_scan()
         if not scan.get("usable") or not scan.get("ranges_m"):
             return self._not_judged("no range sensor")
-        window = self._window(scan, bearing)
+        window = self._window(scan, bearing, self._lidar_x_m(robot))
         middle = sorted(window)[len(window) // 2]
         range_m = None if math.isinf(middle) else round(middle, 4)
         edge = self._is_edge(window)
@@ -250,8 +259,8 @@ class ArrivalCheck:
                 "bearing_deg": None, "range_m": None, "radius_m": self.radius_m}
 
     @staticmethod
-    def _range_at(scan: dict, bearing_deg: float) -> Optional[float]:
-        window = ArrivalCheck._window(scan, bearing_deg)
+    def _range_at(scan: dict, bearing_deg: float, lidar_x_m: float) -> Optional[float]:
+        window = ArrivalCheck._window(scan, bearing_deg, lidar_x_m)
         middle = sorted(window)[len(window) // 2]
         return None if math.isinf(middle) else round(middle, 4)
 
@@ -268,7 +277,7 @@ class ArrivalCheck:
         return max(finite) - min(finite) > ARRIVAL_EDGE_M
 
     @staticmethod
-    def _window(scan: dict, bearing_deg: float) -> list:
+    def _window(scan: dict, bearing_deg: float, lidar_x_m: float) -> list:
         """The returns of the beams within ARRIVAL_BEAM_HALF_DEG of the
         bearing, read as a MEDIAN by `_range_at` -- a missing return counting
         as far. Scan angles are body-frame, clockwise-positive, 0 ahead --
@@ -281,14 +290,15 @@ class ArrivalCheck:
         window is whatever is nearest NEAR the target; the median is the
         target unless something covers most of the window -- in which case
         the camera could not be seeing past it either."""
-        # In the BODY frame (3.27): the lidar sits LIDAR_X_M ahead of the
+        # In the BODY frame (3.27): the lidar sits `lidar_x_m` (the body's,
+        # Y8: the robot's `describe()`, `GET /body` in the brain) ahead of the
         # centre, so each beam is re-expressed as a bearing and range from
         # `base_link`, and the window takes the beam nearest each body
         # bearing. A beam with no return keeps its own angle. With the lidar
         # at the centre this is exactly the old beam-index lookup.
         ranges = scan["ranges_m"]
         start, step = scan["angle_min_deg"], scan["angle_increment_deg"]
-        off = LIDAR_X_M
+        off = lidar_x_m
         body = []
         for i, r in enumerate(ranges):
             a = start + i * step

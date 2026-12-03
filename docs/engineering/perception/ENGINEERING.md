@@ -365,6 +365,39 @@ led (91% vs 90% at 3 FP). On all 1234 frames the order inverted: `11s` 82%,
 at the 0.8 gate (2) and the lowest latency (139 ms vs 296 ms for `26l`).
 The verifier is OpenAI CLIP RN50 via `open_clip`.
 
+**The survey's room cut: doorways first (3.70.S8, `room_label_doors`,
+default off).** Written here because the mission spec, which owns the
+survey's `RoomLabeller` (`brain/room_labels.py`), was held by 3.263 when S8
+landed; owed to mission ENG, beside `room_label_mode` (3.70's section file,
+"3.70.S8"). With the key on (`MissionRunner(room_label_doors=...)`,
+`RoomLabeller(doors=True)`) both asking and `layer()` cut with
+`segment_doors()` instead of `segment()`: `door_cells()` marks a free cell
+as a doorway when it lies on a wall-to-wall chord (occupied, or `CELL_NOGO`,
+at both ends; a run ending in unknown floor or at the map's edge is not one)
+of at most `DOOR_CHORD_M` 1.05 m, the floor is wider than that within
+`DOOR_DEPTH_M` 0.45 m on both sides along the passage (a gap in a wall, not
+a corridor), and both jambs go on as occupied for `DOOR_JAMB_M` 0.6 m beyond
+the gap (a wall, not two pieces of furniture); metres rounded up to cells,
+numpy over the map. Doorway cells are walls for `segment()` (unchanged; its
+frozen reference stands), then each joins a neighbouring piece (the first
+of rows j+1, j-1, columns i+1, i-1 that had one at the start of the pass)
+and keeps clearance 0, so `rooms` mode never asks from one; a piece left
+under `MIN_ROOM_M2` (a nook only doorways touched) then joins the piece it
+touches most. With no doorway found the cut is `segment()`'s exactly.
+`status()["doors"]` says which cut. Why: the watershed sees no neck at a
+0.9 m door into a 1.2 m-deep room, and S8 found the cut joining true rooms
+to be 88-93% of the cells S2 missed with a source that is always right.
+Measured: rooms >= 95% up 44 -> 54 of 90 in the houses, 358 -> 380 and
+359 -> 377 in ProcTHOR, fewer `wrong_deep` cells and no more calls; the
+finder takes 18% of `segment()`'s time on a 400 x 400 map at 0.05 m
+(laptop). S8's bar was met on the houses only, so the key is off (refused
+at load unless a boolean; `config/robot.yaml` and `control/brain_config.py`
+together). **Only the labeller follows the key:** the room-name editor
+(`room_names.editor_view`, the edit route's `cut_hash`), `goal_policy`'s
+room cut and explore's small-room pass still cut with `segment()`, so with
+the key on a person would name pieces of another cut than the labels'
+(both reviewers, S8). Wire them to the same cut before the key goes on.
+
 **Config keys** (`brain:` block of `config/robot.yaml`; empty or 0 means the
 module default):
 
@@ -644,6 +677,7 @@ on `--seed 3463`.
 
 | Test file (collected 2026-11-22, where a count is given) | What it pins |
 |---|---|
+| `tests/test_room_coverage_s8.py` (15) | 3.70.S8 (the survey's room cut; owed to mission ENG): the watershed alone joins two 1.2 m-deep rooms through a 0.9 m door; the door finder splits them at the door, gives every doorway cell to a piece with clearance 0, finds nothing in a corridor, between two short blocks or where a chord ends in unknown floor, works in metres (the same house at 0.05 m), cuts exactly as `segment()` with no doorway, and merges a nook only doorway cells touched; the labeller cuts with doors only when asked; `room_label_doors` is off in the yaml and the config, refuses a non-boolean and reaches the runner's labeller; the judged sweeps, ceilings and bars as measured (houses met; ProcTHOR FAILED on D1); the doors sweeps ran capped |
 | `tests/test_perceive.py` (57) | tri-state (an empty good frame is `absent`; missing, undecodable, wedged detector or scorer is `unavailable`); open vocabulary is the default and `auto` still means 4.2's rule (for a closed-vocabulary detector; a text-prompted one gates only a target that is its COCO word, 3.76 L1); probability over every score; margin override; crop cap and its growth with a second source; bearing from centre, pan added, width read from the image; soft gate and vocabulary verdict; real backends say what to install |
 | `tests/test_review_376l1.py` (8) | 3.76 L1: a frame still in perception keeps the next one out (`unavailable`, the detector entered once) and the pipeline opens again after it; past `BUSY_WEDGED_S` it raises `PerceptionWedged`; `auto` with a text-prompted detector takes the open-vocabulary path; `label_gate` and `soft_gate` on one are refused for a multi-word target, a one-word target keeps the label gate; a closed-vocabulary detector keeps it too |
 | `tests/test_perceive_lab.py` (22) | lab backends and `pipeline_for_spec()` on fakes |

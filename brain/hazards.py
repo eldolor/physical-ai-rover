@@ -33,7 +33,6 @@ expire after `ttl_s` (socks move); one seen again is refreshed.
 import math
 from typing import Iterable, Optional
 
-from robot.motion import LIDAR_X_M      # the lidar ahead of the centre (the xacro's laser_x)
 
 # The sim's low labels (`sim/maps/complex_house.py` HAZARDS_FT and
 # `sim/maps/__init__.py` SCATTER_LABELS): 3.74 C's five classes and the
@@ -55,11 +54,6 @@ CONFIRM_S = 3.0
 # by more than this: 5 cm, plus 5 % of the range (stereo depth's error grows
 # with range; the review's grazing wall read a point 15 cm from any beam).
 EXPLAIN_BASE_M, EXPLAIN_PER_M = 0.05, 0.05
-# 3.239: a hazard as a keepout disc for nav2 (the bridge's /nav/keepout): its
-# zone's half-size plus the chassis' half-width (world/nogo.py HALF_WIDTH_M),
-# as the sim's planner stand-in grows a zone, so a planned centre line keeps
-# the chassis off the thing.
-KEEPOUT_R_M = 0.27
 NAV_RESEND_S = 30.0        # the live set is posted again this often, changed or not
 # 3.244 (review): the robot server refuses a whole post holding a spot that
 # lives longer than this (robot/wedge_watch.py HAZARD_MAX_TTL_S; the two are
@@ -88,6 +82,17 @@ DROP_BASE_M = 0.15
 DROP_PENDING_S = 10.0
 DROP_TTL_S = 3600.0
 DROP_PENDING_CAP = 512
+
+
+def keepout_r_m(grow_m: float, half_m: float = HALF_M) -> float:
+    """3.239: a hazard as a keepout disc for nav2 (the bridge's /nav/keepout):
+    its zone's half-size plus the chassis' half-width (`grow_m`: explore's
+    `zone_grow_m`, from the body description), as the sim's planner stand-in
+    grows a zone, so a planned centre line keeps the chassis off the thing.
+    3.312: derived (0.15 + 0.12 = 0.27 m on the Rover, the constant it
+    replaces); rounded to a micrometre so a sum's binary noise never reaches
+    the wire."""
+    return round(half_m + grow_m, 6)
 
 
 def _point(pose: dict, bearing_deg: float, r_m: float, ahead_m: float = 0.0) -> tuple:
@@ -136,12 +141,13 @@ def _scan_range_at(scan: dict, bearing_deg: float) -> float:
     return out
 
 
-def band_points(band: Optional[dict], scan: Optional[dict], pose: dict,
+def band_points(band: Optional[dict], scan: Optional[dict], pose: dict, lidar_x_m: float,
                 near_cm: float = BAND_NEAR_CM) -> list:
     """(x, y) for each floor-band zone with a range that the lidar sees past:
     under the lidar's plane. No band, or no usable scan to tell low from
     tall, marks nothing; nor does a zone nearer the lens than `near_cm`
-    (3.252)."""
+    (3.252). `lidar_x_m`: the lidar ahead of the centre, the body's (Y8:
+    from the robot server's `GET /body`; the xacro's laser_x)."""
     if not isinstance(band, dict) or not isinstance(scan, dict) or not scan.get("usable"):
         return []
     ahead = float(band.get("origin_x_cm") or 0.0) / 100.0
@@ -151,7 +157,7 @@ def band_points(band: Optional[dict], scan: Optional[dict], pose: dict,
     if cols and len(zones) != cols:
         return []                         # a block that disagrees with itself marks nothing
     h = math.radians(pose["heading_deg"])
-    lx, ly = pose["x_m"] + LIDAR_X_M * math.sin(h), pose["y_m"] - LIDAR_X_M * math.cos(h)
+    lx, ly = pose["x_m"] + lidar_x_m * math.sin(h), pose["y_m"] - lidar_x_m * math.cos(h)
     out = []
     for i, z in enumerate(zones):
         if z.get("status") != "range" or z.get("distance_cm") is None:

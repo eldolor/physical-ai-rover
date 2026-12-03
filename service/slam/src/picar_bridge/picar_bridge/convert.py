@@ -19,8 +19,9 @@ them. Never +inf: that is "no return", which reads as clear.
 
 import math
 
-# The lidar ahead of base_link: the xacro's laser_x and robot/safety.py's
-# LIDAR_X_M (tests/test_wall_linters.py keeps the three equal).
+# The lidar ahead of base_link: the xacro's laser_x and the body description's
+# lidar mount x_m (bodies/rover/body.yaml; tests/test_wall_linters.py keeps
+# the three equal).
 LASER_X_M = 0.040
 
 

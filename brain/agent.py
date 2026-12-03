@@ -146,6 +146,15 @@ class ConstrainedAgent:
         self.max_consecutive_stops = max_consecutive_stops
         self.history: list[StepResult] = []
 
+    @property
+    def body(self):
+        """Y8 (3.278): the body this agent judges by -- its in-process
+        controller's description, which is the robot's `describe()`: in the
+        brain, `RemoteRobot`'s `GET /body`, never a constant (D-7). Read on
+        first use and kept; brain/ consumers (explore, felt, hazards,
+        arrival, dock) take their geometry from here."""
+        return self.safety.body
+
     def sensed_scene(self, frame: dict) -> dict:
         """A scene built from the robot's own sensors -- the free policy's eyes.
 

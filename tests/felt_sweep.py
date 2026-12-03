@@ -311,9 +311,22 @@ def _episodes(pushes):
 
 
 def mission(args):
-    """One survey. args: (house, x, y, heading, felt, boards, noise, seed)."""
-    house, x, y, heading, felt, boards, noise, seed = args
+    """One survey. args: (house, x, y, heading, felt, boards, noise, seed).
+    `SIM_FLOOR_BAND=0` holds only for the survey: 3.279 restores it, because
+    a leaked value failed 13 floor-band tests that ran after this one."""
+    saved = os.environ.get("SIM_FLOOR_BAND")
     os.environ["SIM_FLOOR_BAND"] = "0"
+    try:
+        return _mission(args)
+    finally:
+        if saved is None:
+            os.environ.pop("SIM_FLOOR_BAND", None)
+        else:
+            os.environ["SIM_FLOOR_BAND"] = saved
+
+
+def _mission(args):
+    house, x, y, heading, felt, boards, noise, seed = args
     from control.mission_runner import MissionRunner
     from sim.maps import build_world
     world = build_world(house)

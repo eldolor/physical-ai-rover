@@ -63,7 +63,7 @@ specified by the motor-board domain (docs/engineering/motor-board/ENGINEERING.md
 | `service/slam/src/picar_description/urdf/picar.urdf.xacro` | The robot description. Every dimension sits in one block, tagged `[BOM]`, `[CAD]` or `[PLACEHOLDER]` |
 | `service/slam/src/picar_bringup/config/controllers.yaml` | `diff_drive_controller`'s wheel radius and separation |
 | `bodies/rover/body.yaml` | 3.277 (Y7): the Rover's description, the project's one source of the chassis constants below (footprint, lidar mount, wheel radius, track, pulses per rev, speed cap, verb step, gimbal limits), loaded by `robot/body.py` ([body](../body/ENGINEERING.md)); `bodies/rover/calibration/<unit>.yaml` holds a unit's measurements |
-| `robot/safety.py` | `LIDAR_X_M`, `FOOTPRINT_LENGTH_M`, `FOOTPRINT_WIDTH_M` (since Y7 aliases read from body.yaml, until Y8), the margins the chassis is vetted with (safety domain) |
+| `robot/safety.py` | `Geometry` (3.278, Y8): the footprint, lidar offset, cone width, chassis cap and verb step of the controller's own robot (`describe()`; in the brain, `GET /body`), and the margins the chassis is vetted with (safety domain). Y7's aliases are gone; `FOOTPRINT_LENGTH_M` / `FOOTPRINT_WIDTH_M` stay for the frozen `tests/pivot_reference.py` alone, read by no live code |
 | `sim/mock_robot.py`, `robot/hardware_robot.py` | The same chassis constants in the simulator and in the serial backend (`hardware_robot.py`'s read from body.yaml since Y7; the simulator's move to it in Y8) |
 
 ## Interfaces
@@ -106,11 +106,11 @@ safety spec owns the margins the chassis is vetted with.
 
 | Fact | Copies | Pinned by |
 |---|---|---|
-| Wheel radius | xacro `wheel_radius`, `controllers.yaml`, `sim/mock_robot.py` `WHEEL_RADIUS_M`, `bodies/rover/body.yaml` `drive.diff.wheel_radius_m` (read by `robot/hardware_robot.py` `WHEEL_RADIUS_M`), `sim/fake_esp32.py` `MAIN_TYPES[2]` (as the diameter) | `tests/test_wall_linters.py` (xacro, `controllers.yaml`, the sim and `body.yaml`; not the fake board); `tests/test_urdf.py` (xacro, yaml, sim only); `tests/test_ros_driver_board.py` (the fake board's diameter against the sim); `tests/test_body_description.py` (`body.yaml` and `hardware_robot.py`'s alias against 0.040) |
+| Wheel radius | xacro `wheel_radius`, `controllers.yaml`, `sim/mock_robot.py` `WHEEL_RADIUS_M`, `bodies/rover/body.yaml` `drive.diff.wheel_radius_m` (read per board by `robot/hardware_robot.py` `wheel_radius_m` since Y8), `sim/fake_esp32.py` `MAIN_TYPES[2]` (as the diameter) | `tests/test_wall_linters.py` (xacro, `controllers.yaml`, the sim and `body.yaml`; not the fake board); `tests/test_urdf.py` (xacro, yaml, sim only); `tests/test_ros_driver_board.py` (the fake board's diameter against the sim); `tests/test_body_description.py` (`body.yaml` against 0.040) |
 | Wheel separation | the same four, plus `MAIN_TYPES[2]`'s track | as above |
-| Encoder pulses per rev | `sim/mock_robot.py` `ENCODER_COUNTS_PER_REV`, `bodies/rover/body.yaml` `counts_per_rev` (read by `robot/hardware_robot.py` `COUNTS_PER_REV`), `MAIN_TYPES[2]` | `tests/test_ros_driver_board.py` (criterion 2: the sim, `hardware_robot.py` and `MAIN_TYPES[2]`); `tests/test_body_description.py` (`body.yaml` and the `hardware_robot.py` alias against 660); `tests/test_continuous_pose.py` (the sim's state against its constant) |
-| Footprint | `bodies/rover/body.yaml` `footprint` (read by `robot/safety.py` `FOOTPRINT_LENGTH_M` / `FOOTPRINT_WIDTH_M`, imported by `sim/grid_world.py`), the xacro body, and three copies in `nav2.yaml`: the local costmap's and the global costmap's `footprint`, and `collision_monitor`'s `FootprintApproach` points | `tests/test_wall_linters.py` |
-| Lidar offset | xacro `laser_x`, `bodies/rover/body.yaml` lidar `mount.x_m` (read by `robot/motion.py` `LIDAR_X_M`, re-exported by `robot/safety.py`; the sim's scan origin imports it) | `tests/test_cad_geometry.py`, `tests/test_wall_linters.py` |
+| Encoder pulses per rev | `sim/mock_robot.py` `ENCODER_COUNTS_PER_REV`, `bodies/rover/body.yaml` `counts_per_rev` (read per board by `robot/hardware_robot.py` `counts_per_rev` since Y8), `MAIN_TYPES[2]` | `tests/test_ros_driver_board.py` (criterion 2: the sim, the description and `MAIN_TYPES[2]`); `tests/test_body_description.py` (`body.yaml` against 660); `tests/test_continuous_pose.py` (the sim's state against its constant) |
+| Footprint | `bodies/rover/body.yaml` `footprint` (read per robot through `describe()` since Y8: `robot/safety.py` `Geometry`, `robot/stairs_guard.py`, `sim/grid_world.py` `OUTLINE_*`, the brain over `GET /body`), the xacro body, and three copies in `nav2.yaml`: the local costmap's and the global costmap's `footprint`, and `collision_monitor`'s `FootprintApproach` points | `tests/test_wall_linters.py` |
+| Lidar offset | xacro `laser_x`, `bodies/rover/body.yaml` lidar `mount.x_m` (read per robot since Y8: `robot/safety.py` `Geometry.lidar_x_m`, `sim/mock_robot.py` `LIDAR_OFFSET_M` for the scan origin, the brain's arrival, hazards and inventory over `GET /body`) | `tests/test_cad_geometry.py`, `tests/test_wall_linters.py` |
 | Lidar range | `sim/mock_robot.py` `LIDAR_RANGE_M`, `slam.yaml` `max_laser_range` | `tests/test_wall_linters.py` |
 
 The two YAML files are `service/slam/src/picar_bringup/config/nav2.yaml`
@@ -121,12 +121,12 @@ and `slam.yaml` beside it.
 | `wheel_radius` / `WHEEL_RADIUS_M` | 0.040 m | [BOM] | xacro, `controllers.yaml`, `sim/mock_robot.py`, `robot/hardware_robot.py`, `sim/fake_esp32.py` (diameter) | 80 mm tyres; firmware mainType 2 `WHEEL_D`. One number (copies table above) |
 | `wheel_separation` / `TRACK_WIDTH_M` | 0.172 m | [BOM] | same five | Firmware `TRACK_WIDTH`. CAD's wheel centres are 0.1745 m apart (1.5%); the effective skid-steer track is measured on the car |
 | `wheel_separation_multiplier` | 1.0 (set explicitly; the launch file overrides it from `TRACK_SCRUB`) | [PLACEHOLDER] | `controllers.yaml` | 3.35, R8: set from a measured pivot on the car |
-| Encoder pulses per wheel rev (`ENCODER_COUNTS_PER_REV`, `COUNTS_PER_REV`) | 660 | [V] Waveshare support | `sim/mock_robot.py`, `bodies/rover/body.yaml` (read by `robot/hardware_robot.py`), `sim/fake_esp32.py` | Two channels, left and right (3.25). Pins: the copies table above |
-| `body_length` x `body_width` / `FOOTPRINT_LENGTH_M` x `FOOTPRINT_WIDTH_M` | 0.253 x 0.231 m | [BOM] | xacro; `robot/safety.py` (imported by `sim/grid_world.py`) | Product page |
+| Encoder pulses per wheel rev (`ENCODER_COUNTS_PER_REV`, body.yaml `counts_per_rev`) | 660 | [V] Waveshare support | `sim/mock_robot.py`, `bodies/rover/body.yaml` (read per board by `robot/hardware_robot.py`), `sim/fake_esp32.py` | Two channels, left and right (3.25). Pins: the copies table above |
+| `body_length` x `body_width` / body.yaml `footprint` | 0.253 x 0.231 m | [BOM] | xacro; `bodies/rover/body.yaml` (read through `robot/body.py`) | Product page |
 | Corner radius from the rotation centre | 17.1 cm | derived | not a constant; follows from the footprint | What a pivot sweeps; the old 2WD chassis was 15.1 cm (3.19, 3.21) |
-| `LIDAR_TO_REAR_BUMPER_CM` | 16.65 cm | derived | `robot/safety.py` | Half the length plus `LIDAR_X_M`: how far astern the body reaches from the scan origin |
+| `Geometry.lidar_to_rear_bumper_cm` | 16.65 cm | derived | `robot/safety.py` | Half the length plus the lidar offset: how far astern the body reaches from the scan origin |
 | Wheelbase (driven wheels) | 0.171 m | [CAD] | not in the xacro | Rotation centre assumed at its middle [I] |
-| `laser_x` / `LIDAR_X_M` | 0.040 m | [CAD] | xacro, `bodies/rover/body.yaml`, `robot/motion.py` (re-exported by `robot/safety.py`), sim scan origin | One number (`tests/test_cad_geometry.py`, wall-linter registry) |
+| `laser_x` / body.yaml lidar `mount.x_m` | 0.040 m | [CAD] | xacro, `bodies/rover/body.yaml` (safety's `Geometry`, the sim's scan origin) | One number (`tests/test_cad_geometry.py`, wall-linter registry) |
 | `laser_z` | 0.080 m (0.120 m off the floor) | [CAD] | xacro | The lidar's scan plane. Anything lower is invisible to it |
 | Lidar range (`LIDAR_RANGE_M`) | 12.0 m | [V] datasheet | `sim/mock_robot.py`, `slam.yaml` `max_laser_range` | D500 rated range; the sim's scan and SLAM use it |
 | Lidar mounting yaw | +90 deg in the URDF (zero faces left); -90 deg in the body's clockwise-positive frame, the value the code uses | [CAD] | not in the xacro or the sim; body.yaml's lidar `mount.yaw_deg` (-90.0, nominal; `robot/lidar_mount.py` `LIDAR_YAW_DEG`), a unit's calibration file or `LIDAR_YAW_DEG` overriding it (Y7), applied in the driver | Checked on the real unit: a bottle on a measured centre line read +1.0 deg (bar 0 +/- 2), 3.140 L0.6, 2026-11-26. The xacro's comment on `laser_x` says it is not modelled there |
@@ -299,6 +299,53 @@ chain suite's first test fails if the bridge has not heard `/odom` within
    the restore path are the motor-board spec's flash procedure; do not
    copy them here.
 
+**Lockfiles and pinned images** (Y20 part A, 3.289). Four hash locks, made
+with uv 0.11 (`pip install uv`), each with `--generate-hashes`. The root lock
+is `--universal --python-version 3.10` (the lowest Python in use; a name
+may be pinned several times under markers, and the test allows it). The
+Lambda locks are resolved for the Lambda's own target
+(`--python-platform aarch64-manylinux_2_28 --python-version 3.12`), so no
+host-marker pin can leak into `build.sh`'s `--platform` install, whatever
+machine runs it. The vision_analyze lock is universal for 3.12. The Jetson's
+`tools/jetson/setup.sh` installs with its own constraints file and does not
+use the root lock. Each lock's
+own header holds its command. From the repo root:
+
+```bash
+G="uv pip compile --generate-hashes"
+L="--python-platform aarch64-manylinux_2_28 --python-version 3.12"
+$G --universal --python-version 3.10 -c lock-constraints.txt requirements.txt -o requirements.lock
+$G $L service/vision_analyze/requirements.txt service/lambda/requirements-vision.txt -o service/lambda/requirements-vision.lock
+$G $L service/lambda/requirements-walks.txt -o service/lambda/requirements-walks.lock
+$G --universal --python-version 3.12 service/vision_analyze/requirements.txt -o service/vision_analyze/requirements.lock
+```
+
+`lock-constraints.txt` pins `playwright` to 1.63.0, the version the cloud
+image ships (`/opt/node-tools/node_modules/playwright-core`; the session-start
+hook's `image_playwright()` installs the same), so a locked venv launches the
+image's Chromium; desktop sessions run `playwright install` for it. If the
+hook later installs another image version, change the constraint and
+regenerate in the same commit (a test compares it with the image where the
+image exists). Add `-P <package>` to move one pin only; a plain rerun takes the newest of
+everything. `tests/test_lockfiles.py` fails when a requirement is missing
+from, or ruled out by, its lock. Install with
+`pip install --require-hashes -r requirements.lock`. `service/lambda/build.sh`
+and `service/vision_analyze/Dockerfile` do; the two service locks sit inside
+their build contexts, so those stay self-contained. No lock, by choice:
+`requirements-perception.txt` (torch is a per-machine build: CUDA on the
+Jetson, MPS on a Mac), the deleted ECS stacks' files (`service/admin`,
+`brain`, `twin`), and `.claude/hooks/session-start.sh`, which keeps
+`pip install -r requirements.txt` because it installs Playwright by version
+fallback; the lock is for a reproducible install by hand or in CI.
+Base images (`python:3.12-slim`, `ros:humble-ros-base`) carry `@sha256:`,
+the multi-arch index digest the tag resolved to on 2026-12-02, read from
+the Docker Hub registry API (`HEAD /v2/library/<name>/manifests/<tag>` with
+the index Accept types, header `Docker-Content-Digest`). To move one,
+repeat that read and edit every `FROM` and `ARG BASE_IMAGE=` that names it.
+`tests/test_lockfiles.py` requires a digest on every one. No image was
+rebuilt by 3.289. Part B (open, behind Y8): a `VERSION` file in `/health`
+and a versioned twin prefix.
+
 ## Verification
 
 | Test or record | What it proves | Status |
@@ -308,6 +355,7 @@ chain suite's first test fails if the bridge has not heard `/odom` within
 | `tests/test_wall_linters.py` | Constants defined on both sides of the ROS wall agree; no unlisted copied physical constant | [built] |
 | `tests/test_footprint_safety.py`, `tests/test_pivot_safety.py` | 3.18 and 3.19 bars hold for the 253 x 231 mm body with the lidar 4 cm ahead (3.27: 0 of 2880 sweep runs under 18 cm, 0 of 120 close pivots touched) | [built] |
 | `tests/chassis_fit.py` | The Rover fits every room the old chassis reached (13 of 13 in the furnished home) | [built] |
+| `tests/test_lockfiles.py` | Each lock covers and satisfies its requirements files; every pin has hashes; every base image has a digest (3.289) | [built] |
 | Python 3.10 suite in Docker on Arm Linux | 1436 passed, 0 failed, 5 errors (3 browser tests without a browser, 2 needing `pillow-heif`) | recorded 2026-10-02 |
 | Laptop bench (M1 MacBook Air), defaults | 119 / 156 ms median / p90; detector inference 108 ms; CLIP 31 ms a crop | recorded 2026-10-02 |
 | Laptop bench, both models on MPS | 36 / 66 ms; detector 22 ms | recorded 2026-10-02 |

@@ -31,6 +31,7 @@ from sim import fake_esp32, mock_robot
 from sim.fake_esp32 import FakeEsp32
 from sim.maps import build_world
 from sim.mock_robot import MockRobot
+import tests.rover_geometry as rg
 
 ROVER_PULSES = 660
 WHEEL_D = 0.080
@@ -190,7 +191,7 @@ def test_1_t900_loads_the_main_type_s_constants(board, main_type, constants):
 def test_2_one_encoder_constant_and_it_is_660():
     values = {
         "sim/mock_robot.py": mock_robot.ENCODER_COUNTS_PER_REV,
-        "robot/hardware_robot.py": hardware_robot.COUNTS_PER_REV,
+        "robot/hardware_robot.py": rg.COUNTS_PER_REV,
         "sim/fake_esp32.py mainType 2": fake_esp32.MAIN_TYPES[2][1],
     }
     assert set(values.values()) == {ROVER_PULSES}, values
@@ -338,7 +339,7 @@ def test_4_a_board_reboot_is_not_a_jump(rebooted):
     (w0, o0), (w1, o1), _ = rebooted["anchored_reboot"]
     for side in ("left", "right"):
         jump_cm = abs(w1[side]["position_rad"] - w0[side]["position_rad"]) * \
-            hardware_robot.WHEEL_RADIUS_M * 100
+            rg.WHEEL_RADIUS_M * 100
         assert jump_cm <= 1.0, (side, jump_cm)
     assert abs(o1["distance_m"] - o0["distance_m"]) * 100 <= 1.0
     robot, board = rebooted["anchored"]

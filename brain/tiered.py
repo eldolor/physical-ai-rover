@@ -1097,6 +1097,7 @@ class TieredVision:
         # so every sighting asks for its box, as before).
         self._sighting_q: Optional["_Question"] = None
         self._scan_fn: Optional[Callable[[], dict]] = None
+        self._body_fn: Optional[Callable[[], object]] = None    # Y8: the robot's describe
         self._local_landed: Optional[dict] = None  # shown on the frame it landed
         self._local_track = False   # 3.80.O: set by explore (`set_local_track`)
         # Counts the worker thread changes too (an absent local tier's
@@ -2278,13 +2279,18 @@ class TieredVision:
         detect the target asks the local VLM (`local_track`)."""
         self._local_track = bool(on)
 
-    def set_scan_reader(self, fn: Optional[Callable[[], dict]]) -> None:
+    def set_scan_reader(self, fn: Optional[Callable[[], dict]],
+                        body_fn: Optional[Callable[[], object]] = None) -> None:
         """3.272.B: the robot's `get_scan`, so a frame question knows an
         arrival frame (`_arrival_frame`). `MissionRunner._guarded_vision`
         hands it over, as it does the searched rooms. A closed policy takes
-        none (an abandoned frame's late hand-over, bug pass)."""
+        none (an abandoned frame's late hand-over, bug pass). Y8 (3.278):
+        `body_fn` is the robot's `describe` (`GET /body` in the brain), whose
+        lidar offset puts the scan in the body frame; without one the frame
+        is unknown, as with no scan."""
         if not self._closed:
             self._scan_fn = fn
+            self._body_fn = body_fn
 
     def _arrival_frame(self, perception: Perception, frame: dict) -> bool:
         """3.272.B: does this frame meet the arrival rule's geometry
@@ -2305,7 +2311,10 @@ class TieredVision:
             scan = fn()
             if not scan.get("usable") or not scan.get("ranges_m"):
                 return False
-            window = ArrivalCheck._window(scan, float(bearing))
+            body_fn = self._body_fn
+            if body_fn is None:
+                return False
+            window = ArrivalCheck._window(scan, float(bearing), body_fn().lidar.x_m)
         except Exception as e:  # noqa: BLE001 -- unknown is "ask for the box"
             logger.debug("no scan for the arrival frame check: %s", e)
             return False
@@ -2833,6 +2842,7 @@ class TieredVision:
             self.local_sighting_fn = None
             self.local_direction_fn = None
             self._scan_fn = None   # 3.272.B: no robot read for an ended mission
+            self._body_fn = None
             self._sighting_q = None   # nor its last frame's pixels held
             # 3.152: the probe ends with the mission. It is not joined (review):
             # a probe in its /health GET ends within PROBE_TIMEOUT_S, and a

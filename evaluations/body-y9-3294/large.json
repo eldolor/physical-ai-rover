@@ -1,0 +1,34 @@
+{
+  "body": "large",
+  "caught": false,
+  "closest_T_after_move_cm": 19.655843281855145,
+  "criteria": {
+    "1 stopping distance": {
+      "detail": "0/5760 runs under 18.0cm",
+      "ok": true
+    },
+    "2 no contact": {
+      "detail": "0/5760 runs touched",
+      "ok": true
+    },
+    "3 progress": {
+      "detail": "2935/2992 = 98.1% eligible runs covered 25.0cm",
+      "ok": true
+    },
+    "4 pivot no contact": {
+      "detail": "0/600 pivots touched",
+      "ok": true
+    },
+    "5 pivot progress": {
+      "detail": "186/186 = 100.0% pivots with room turned into it",
+      "ok": true
+    }
+  },
+  "expect": "pass",
+  "passed": true,
+  "pivots": 600,
+  "runs": 5760,
+  "seconds": 525.5,
+  "unclamped_deepest_cm": 0.28284047245822563,
+  "unclamped_runs": 720
+}

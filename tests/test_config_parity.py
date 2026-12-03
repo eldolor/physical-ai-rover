@@ -94,10 +94,13 @@ def test_pair_brain_tick_timeout_default():
 
 
 def test_pair_move_m_in_both_drivers():
-    """A verb's quantum is the same in direct mode and through ROS."""
+    """A verb's quantum is the same in direct mode and through ROS: both read
+    the body description's `verbs.step_m` (Y8, 3.278: no copy in either)."""
     import robot.hardware_robot as hw
     import robot.ros_drive as rd
-    assert hw.MOVE_M == rd.MOVE_M == 0.30
+    from robot.body import nominal
+    assert not hasattr(hw, "MOVE_M") and not hasattr(rd, "MOVE_M")
+    assert nominal().verbs.step_m == 0.30
     assert hw.MOVES_PER_SECOND_AT_FULL_SPEED == rd.MOVES_PER_SECOND_AT_FULL_SPEED == 2.0
 
 
@@ -112,7 +115,8 @@ def test_pair_the_dpad_hold_speeds_are_the_verbs():
     """web-twin/app.js drives a held D-pad press at a verb's own speeds:
     FORWARD at speed 50 and a turn at ros_drive's pivot rate."""
     import robot.ros_drive as rd
-    straight = 50 / 100.0 * rd.MOVES_PER_SECOND_AT_FULL_SPEED * rd.MOVE_M
+    from robot.body import nominal
+    straight = 50 / 100.0 * rd.MOVES_PER_SECOND_AT_FULL_SPEED * nominal().verbs.step_m
     assert _app_js_number("HOLD_STRAIGHT_M_S") == pytest.approx(straight, abs=1e-12)
     assert _app_js_number("HOLD_TURN_RAD_S") == rd.TURN_RATE_RAD_S
 

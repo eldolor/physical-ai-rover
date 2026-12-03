@@ -24,7 +24,9 @@ from typing import Callable, Optional, Tuple
 # The longest a cap may be asked for: the hazards' own limit (3.239), so the
 # brain's renewal is what keeps a long one alive.
 MAX_TTL_S = 600.0
-VERB_FULL_SPEED_M_S = 0.60        # a straight verb's speed 100 (`robot.safety`)
+# A straight verb's speed 100 is the body's: 2 moves of `verbs.step_m` a
+# second (`robot.motion.verb_speed_m_s`), passed to `cap_verb()` by its caller
+# (Y8, 3.278: was a copy, 0.60).
 # The slowest cap accepted: `drive: ros`'s own floor for a verb's twist
 # (`robot.ros_drive.MIN_LINEAR_M_S`), below which motors sit in their
 # deadband and nav2's progress checker aborts a goal instead of slowing it
@@ -71,15 +73,17 @@ def scale_wheels(v: float, omega: float, cap: Optional[float]) -> Tuple[float, f
     return v * k, omega * k
 
 
-def cap_verb(speed: int, duration: float, cap: Optional[float]) -> Tuple[int, float]:
-    """A straight verb's `(speed, duration)` under `cap`: the speed lowered to
+def cap_verb(speed: int, duration: float, cap: Optional[float],
+             full_speed_m_s: float) -> Tuple[int, float]:
+    """A straight verb's `(speed, duration)` under `cap`, on a body whose
+    speed 100 is `full_speed_m_s` (2 x `verbs.step_m`): the speed lowered to
     the fastest whole step at or under the cap, the duration stretched so it
     covers the same ground -- up to `VERB_STRETCH_MAX_S`, past which it
     covers less. Unchanged when already at or under it."""
     asked = max(0, min(100, int(speed)))
-    if cap is None or asked == 0 or asked / 100.0 * VERB_FULL_SPEED_M_S <= cap:
+    if cap is None or asked == 0 or asked / 100.0 * full_speed_m_s <= cap:
         return speed, duration
-    capped = max(1, int(math.floor(cap / VERB_FULL_SPEED_M_S * 100.0 + 1e-9)))
+    capped = max(1, int(math.floor(cap / full_speed_m_s * 100.0 + 1e-9)))
     if capped >= asked:
         return speed, duration
     stretched = duration * asked / capped

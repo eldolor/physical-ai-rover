@@ -281,16 +281,27 @@ numbered 3.18 here. New sections: `python tools/plan_section.py new`
 | [3.274](3.274-y1c-blind-pivot-refusal.md) | Y1C: refuse closing pivots when an expected scan is unusable |
 | [3.276](3.276-tilt-brake.md) | The tilt guard on real floors: braking and reversing dips do not stop the Rover mid-run |
 | [3.277](3.277-y7-body-description.md) | Y7: BodyDescription, Rover only |
+| [3.278](3.278-y8-description-consumers.md) | Y8: consumers read the description; copies deleted |
+| [3.279](3.279-test-hygiene-1202.md) | Test hygiene: an env leak, a failing arrival test, a swapper IndexError |
 | [3.281](3.281-spec-verify-1.md) | Spec freshness batch 1: cloud-vision, recordings, twin, operations, platform ENGINEERING |
 | [3.282](3.282-spec-verify-2.md) | Spec freshness batch 2: body, ros, simulator ENGINEERING |
 | [3.283](3.283-test-isolation-cloud.md) | Tests that pass in the suite but fail alone in a cloud container |
 | [3.284](3.284-y17-models-config.md) | Y17: models in one config file |
+| [3.285](3.285-y19-followups.md) | Y19 follow-ups: brain refusal, compare_digest, secrets mode |
+| [3.289](3.289-y20a-lockfiles.md) | Y20 part A: lockfiles with hashes, base images by digest |
 | [3.292](3.292-followups-twin-words-pan-race.md) | Follow-ups: twin refusal words, sim-body pan race |
 | [3.293](3.293-spec-followup.md) | Follow-up to 3.281/3.282: safety ENGINEERING vs 3.274, ARCHITECTURE drift, small code findings |
+| [3.294](3.294-y9-geometry-conformance.md) | Y9: geometry conformance, per body |
+| [3.295](3.295-y16-policy-registry.md) | Y16: mission policy registry |
 | [3.296](3.296-feedback-flakes.md) | Board-feedback timing tests that fail under xdist load |
 | [3.297](3.297-small-fixes-1202.md) | Small fixes from 3.70.S7, 3.282 and 3.293's findings |
 | [3.298](3.298-spec-dates-cv-plat.md) | Earn the verified dates: cloud-vision and platform ENGINEERING |
 | [3.299](3.299-spec-dates-twin-rec.md) | Earn the verified dates: twin and recordings ENGINEERING |
+| [3.300](3.300-coverage-gaps.md) | Coverage gaps on the safety, server and mission paths (tests only) |
 | [3.301](3.301-arch-followup.md) | ARCHITECTURE follow-up from 3.298/3.299 |
 | [3.304](3.304-spec-verify-3.md) | Spec verify 3: policy, body, ros, simulator ENGINEERING |
+| [3.302](3.302-timing-retries.md) | Timing-pass retries: triage today's retried tests |
+| [3.308](3.308-vlm-frame-size.md) | The local VLM on the Rover's frames: latency at 480 image tokens, frame size, pace and crops |
+| [3.310](3.310-y20b-version.md) | Y20 part B: VERSION in /health and a versioned twin prefix |
+| [3.312](3.312-y8-leftovers.md) | Y8's leftovers: the last Rover geometry copies outside the description |
 <!-- /sections -->

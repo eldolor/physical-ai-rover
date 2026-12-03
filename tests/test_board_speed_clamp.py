@@ -15,7 +15,8 @@ import time
 
 import pytest
 
-from robot.hardware_robot import BOARD_MAX_WHEEL_M_S, WHEEL_RADIUS_M, HardwareRobot
+from robot.hardware_robot import BOARD_MAX_WHEEL_M_S, HardwareRobot
+from tests.rover_geometry import WHEEL_RADIUS_M
 from sim.fake_esp32 import FakeEsp32
 from sim.maps.scaled_house import build_scaled_world
 from sim.mock_robot import MockRobot

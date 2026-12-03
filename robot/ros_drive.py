@@ -58,8 +58,8 @@ logger = logging.getLogger("ros_drive")
 # What a verb MEANS, mirrored from sim/mock_robot.py so a verb through ROS
 # covers exactly what the same verb covers without it (tests pin the pair):
 # `speed` 0-100 is a fraction of 2 moves per second, `duration` is quantised
-# into whole moves, a move is 0.30 m.
-MOVE_M = 0.30
+# into whole moves, a move is the body's `verbs.step_m` (0.30 m on the Rover;
+# Y8, 3.278: read from what this wraps, `describe()`, not copied).
 MOVES_PER_SECOND_AT_FULL_SPEED = 2.0
 # Pivot rate for a turn verb, and the ramps. Chosen from R4's first live
 # run, not by taste: the chain from this loop to the wheels (bridge ->
@@ -353,11 +353,12 @@ class RosDriveRobot(RobotInterface):
             l, r, _, _ = self._encoders()
             return radius * ((l - l0) + (r - r0)) / 2.0
 
-        v = max(1, min(100, speed)) / 100.0 * MOVES_PER_SECOND_AT_FULL_SPEED * MOVE_M
-        moved, timed_out = self._run(gen, moves * MOVE_M, v, MIN_LINEAR_M_S,
+        move_m = self.describe().verbs.step_m
+        v = max(1, min(100, speed)) / 100.0 * MOVES_PER_SECOND_AT_FULL_SPEED * move_m
+        moved, timed_out = self._run(gen, moves * move_m, v, MIN_LINEAR_M_S,
                                      LINEAR_TOLERANCE_M, travelled, linear=True,
                                      gain=LINEAR_GAIN_PER_S)
-        return {"requested": moves, "moved": round(moved / MOVE_M, 4), "moved_m": round(moved, 4),
+        return {"requested": moves, "moved": round(moved / move_m, 4), "moved_m": round(moved, 4),
                 **self._cut_off(gen), **_timed_out(timed_out)}
 
     def _turn(self, degrees_right: float) -> dict:

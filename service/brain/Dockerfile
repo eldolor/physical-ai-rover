@@ -13,7 +13,7 @@
 # the Pi and this image stops being deployed (ROBOT_URL points at localhost
 # instead).
 
-FROM python:3.12-slim
+FROM python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016
 
 WORKDIR /app
 
@@ -28,4 +28,6 @@ COPY config/ /app/config/
 
 EXPOSE 8001
 
+# 3.285: this binds 0.0.0.0, so the brain refuses to start unless the task sets
+# APP_SHARED_SECRET (or PICAR_INSECURE=1, open on purpose). Kept for B5.
 CMD ["uvicorn", "control.brain_server:app", "--host", "0.0.0.0", "--port", "8001"]

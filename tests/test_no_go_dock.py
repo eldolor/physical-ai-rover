@@ -24,6 +24,10 @@ from sim.mock_robot import MockRobot
 from sim.mock_world import MockWorld
 from tests.test_explore import FakeNav
 from world import nogo
+import tests.rover_geometry as rg
+
+# 3.312: the body's clearance (was nogo.DOCK_CLEAR_M, 0.18 m on the Rover).
+CLEAR_M = nogo.dock_clear_m(rg.BODY.footprint)
 
 FRAME = "map-d0c4beef"
 DOCK = {"x_m": 2.0, "y_m": 2.0, "theta": 0.0, "source": docking.SAVED_MAP}
@@ -49,7 +53,7 @@ CLEAR = _z(2.19, 1.0, 2.6, 3.0)          # 0.19 m from the leg
 
 def test_the_margin_covers_the_chassis():
     r = math.hypot(FOOTPRINT_LENGTH_M / 2, FOOTPRINT_WIDTH_M / 2)
-    assert r <= nogo.DOCK_CLEAR_M < r + 0.02
+    assert r <= CLEAR_M < r + 0.02 and CLEAR_M == 0.18
 
 
 def test_the_leg_is_staging_to_dock():
@@ -61,11 +65,11 @@ def test_the_leg_is_staging_to_dock():
 @pytest.mark.parametrize("name", sorted(COVERING))
 def test_covering_zones_cover_the_leg(name):
     z = nogo.clean_zone(COVERING[name])
-    assert nogo_store.dock_conflicts([z], DOCK) == [z["id"]]
+    assert nogo_store.dock_conflicts([z], DOCK, CLEAR_M) == [z["id"]]
 
 
 def test_a_zone_019_clear_does_not_cover_it():
-    assert nogo_store.dock_conflicts([nogo.clean_zone(CLEAR)], DOCK) == []
+    assert nogo_store.dock_conflicts([nogo.clean_zone(CLEAR)], DOCK, CLEAR_M) == []
 
 
 def test_segment_distance_is_exact():
@@ -79,8 +83,8 @@ def test_segment_distance_is_exact():
 
 def test_no_dock_no_conflict():
     z = nogo.clean_zone(COVERING["over_the_dock"])
-    assert nogo_store.dock_conflicts([z], None) == []
-    assert nogo_store.split_for_dock([z], None) == ([z], [])
+    assert nogo_store.dock_conflicts([z], None, CLEAR_M) == []
+    assert nogo_store.split_for_dock([z], None, CLEAR_M) == ([z], [])
 
 
 # ---------- E3: the store at the draw (E-a, E-b) ----------
@@ -89,7 +93,7 @@ def test_no_dock_no_conflict():
 def test_an_add_covering_a_known_dock_is_refused_and_nothing_stored(tmp_path, name):
     store = nogo_store.NoGoStore(tmp_path)
     with pytest.raises(nogo_store.NoGoRefused) as e:
-        store.edit(FRAME, "add", zone=COVERING[name], dock=DOCK)
+        store.edit(FRAME, "add", zone=COVERING[name], dock=DOCK, clear_m=CLEAR_M)
     assert str(e.value) == nogo_store.DOCK_REFUSED
     assert "dock" in str(e.value) and "home" in str(e.value)
     assert not (tmp_path / f"{FRAME}.json").exists()
@@ -97,7 +101,7 @@ def test_an_add_covering_a_known_dock_is_refused_and_nothing_stored(tmp_path, na
 
 def test_an_add_clear_of_the_dock_is_stored_as_on_dev(tmp_path):
     store = nogo_store.NoGoStore(tmp_path)
-    doc = store.edit(FRAME, "add", zone=CLEAR, dock=DOCK)
+    doc = store.edit(FRAME, "add", zone=CLEAR, dock=DOCK, clear_m=CLEAR_M)
     assert doc["rev"] == 1 and len(doc["zones"]) == 1
 
 
@@ -122,6 +126,17 @@ class _World:
         return p
 
 
+class _Body:
+    """A robot that only says what body it is (3.312: the dock's clearance
+    is the body's footprint, read through `describe()`)."""
+
+    def __init__(self, body=None):
+        self.body = body or rg.BODY
+
+    def describe(self):
+        return self.body
+
+
 @pytest.fixture
 def brain(tmp_path, monkeypatch):
     monkeypatch.setenv("NOGO_DIR", str(tmp_path))
@@ -130,7 +145,7 @@ def brain(tmp_path, monkeypatch):
     from control import brain_server
 
     def make(dock=SAVED_DOCK):
-        return TestClient(brain_server.create_app(robot_factory=lambda: object(),
+        return TestClient(brain_server.create_app(robot_factory=lambda: _Body(),
                                                   world_factory=lambda r: _World(dock)))
     return make
 
@@ -178,7 +193,7 @@ def test_the_robot_server_is_sent_only_zones_in_force(brain, tmp_path, monkeypat
                         or {"accepted": True})
     from control import brain_server
 
-    class R:
+    class R(_Body):
         base_url = "http://robot.invalid"
     c = TestClient(brain_server.create_app(robot_factory=lambda: R(),
                                            world_factory=lambda r: _World()))
@@ -255,7 +270,7 @@ def test_the_lookup_sends_the_robot_server_only_zones_in_force():
 
 def test_dock_conflicts_report_is_json_plain():
     z = nogo.clean_zone(COVERING["over_the_dock"])
-    json.dumps(nogo_store.dock_report([z], DOCK))
+    json.dumps(nogo_store.dock_report([z], DOCK, CLEAR_M))
 
 
 # ---------- review round 1 ----------

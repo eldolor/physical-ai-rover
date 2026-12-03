@@ -23,7 +23,8 @@ import time
 import pytest
 
 from robot import hardware_robot
-from robot.hardware_robot import TRACK_WIDTH_M, WHEEL_RADIUS_M, HardwareRobot
+from robot.hardware_robot import HardwareRobot
+from tests.rover_geometry import TRACK_WIDTH_M, WHEEL_RADIUS_M
 from robot.interface import VERB_STALL_S, RobotInterface, carry_out_verb
 from robot.safety import SafetyController
 from sim.fake_esp32 import FakeEsp32

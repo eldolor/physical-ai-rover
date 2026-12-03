@@ -1296,10 +1296,14 @@ twin sends `ngrok-skip-browser-warning` to ngrok hostnames only, or ngrok's
 free tier answers `fetch()` with an HTML interstitial.
 
 **Parity check.** A `web-twin/` change is not shipped until it is synced.
-Wait for `sync.sh`'s invalidation to complete, then
-`curl -s https://<dist>/app.js | diff - <(git show HEAD:web-twin/app.js)`,
+Wait for `sync.sh`'s invalidation to complete. Since 3.310 the twin is
+published under `v/<VERSION>-<sha12>/` and the root page points at it with
+a `<base>`: `curl -s https://<dist>/ | grep '<base href'` names this
+commit's prefix, then
+`curl -s https://<dist>/<prefix>/app.js | diff - <(git show HEAD:web-twin/app.js)`,
 and the same for every `js/<name>.js` (a module that fails to load stops
-the whole page).
+the whole page). The root `/app.js` is a pre-3.310 leftover, kept for pages
+open across that switch: it no longer changes, so do not compare it.
 
 **Secrets:** three, never assumed to match. `VisionSharedSecret` and
 `WalksSharedSecret` are `serverless` stack parameters (deliberately

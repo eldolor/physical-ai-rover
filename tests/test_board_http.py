@@ -15,7 +15,8 @@ import time
 
 import pytest
 from robot.board_http import COMMAND_STALE_S, COMMAND_TIMEOUT_S, HttpCommandSender
-from robot.hardware_robot import HEARTBEAT_MS, WHEEL_RADIUS_M, HardwareRobot
+from robot.hardware_robot import HEARTBEAT_MS, HardwareRobot
+from tests.rover_geometry import WHEEL_RADIUS_M
 from robot.interface import WheelFeedbackLost
 from sim.fake_esp32 import FakeEsp32, FakeEsp32Http
 from sim.maps.scaled_house import build_scaled_world

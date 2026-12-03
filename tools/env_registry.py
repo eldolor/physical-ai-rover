@@ -413,6 +413,8 @@ ROWS = {
     "STAIRS_WATCH": ("off/on: the stairs watch (3.244)", "brain.stairs_watch"),
     "EXPLORE_DROPS": ("off/on: drop evidence as hazards (3.249)", "brain.explore_drops"),
     "EXPLORE_FELT": ("off/on: felt obstacles (3.263)", "brain.explore_felt"),
+    "EXPLORE_HELD": ("off/on: driven and held, marked (3.230.C)", "brain.explore_held"),
+    "EXPLORE_CLIMB": ("off/on: one bounded climb at a hold (3.230.C)", "brain.explore_climb"),
     "SIM_ARRIVAL_CONFIRM": ("`geometry` or `cloud`: how a simulated arrival is confirmed",
                             "brain.sim_arrival_confirm"),
     "NAVIGATE_MODEL_ID": ("The /navigate model a mission naming none asks for",
@@ -516,8 +518,8 @@ ROWS = {
     "TRACK_SCRUB": ("The chassis' effective/geometric track ratio (3.35); wins over the unit's "
                     "calibration file (Y7); the ROS container reads it too", NO_YAML_TWIN),
     "ROBOT_STAIRS_DIR": ("Where the stairs guard keeps its frames (3.244)", NO_YAML_TWIN),
-    "PICAR_INSECURE": ("`1`: let `mode: hardware` start with no APP_SHARED_SECRET (every route "
-                       "open)", NO_YAML_TWIN),
+    "PICAR_INSECURE": ("`1`: let `mode: hardware`, or the brain on a non-loopback bind, start with "
+                       "no APP_SHARED_SECRET (every route open)", NO_YAML_TWIN),
     "PICAR_MEMLOCK": ("`0`: skip locking the robot server's memory (robot/locked_serve.py)",
                       NO_YAML_TWIN),
     "PICAR_MEMLOCK_WAIT_S": ("How long locked_serve waits for the memory lock", NO_YAML_TWIN),

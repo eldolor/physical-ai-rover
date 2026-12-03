@@ -55,16 +55,16 @@ from concurrent.futures import CancelledError
 import time
 from typing import Callable, Optional, Sequence, Tuple
 
-from brain.agent import ObjectSearchAgent, _held_no_route, _takes_local_ok
+from brain.agent import _held_no_route, _takes_local_ok
 from brain.arrival import ARRIVAL_RADIUS_M, SOURCE_LOCAL
-from brain.explore import OWN_GOAL_TOLERANCE_M, ExploreAgent  # one tolerance for both (3.76)
+from brain.explore import OWN_GOAL_TOLERANCE_M  # one tolerance for both (3.76)
 from brain.explore_sight import NO_IDENTITY_TIER
 from brain.felt import SlipWatch
 from brain.hazards import DropConfirm, HazardList
 from brain.stairs import STAIRS_CLASSES, StairsWatch
 from brain.choice_log import BY_PERSON, GoalAsk
 from brain import dock as docking
-from control import nogo_store
+from control import mission_policies, nogo_store
 from control.brain_config import HAZARD_SOURCES
 from brain.intervention_log import (VIA_BRAIN_STOP, VIA_LOOP_CANCELLED, VIA_PREEMPTED,
                                     VIA_ROBOT_STOP)
@@ -85,7 +85,6 @@ from brain import room_names
 from brain import room_labels as room_labels_mod
 from brain.room_labels import RoomLabeller, frame_room
 from brain.request import check_hint
-from brain.vision_agent import VisionAgent
 from control.remote_robot import RobotUnreachable
 from control.remote_world import WorldUnreachable
 from robot.interface import (AUTONOMY_LAPSED, BATTERY_CHECK, BATTERY_POWEROFF, BATTERY_RESERVE,
@@ -93,6 +92,7 @@ from robot.interface import (AUTONOMY_LAPSED, BATTERY_CHECK, BATTERY_POWEROFF, B
                              AutonomyLapsed, BatteryReserve, Preempted, RobotInterface, StoppedByPerson,
                              driver_priority)
 from robot.motion import SafetyViolation
+from world import nogo
 from world.interface import NullWorld, WorldInterface
 
 logger = logging.getLogger("mission_runner")
@@ -209,19 +209,15 @@ LINK_FAILING = "robot link failing"
 
 LOG_TAIL_LINES = 20
 
-# Which policy decides the moves. "frontier" is the rule-based explorer
-# (free, deterministic, not on the hardware path); "vision" hands each
-# decision to the model through the caller's vision_fn; "tiered" is the
-# same seam with brain/tiered.py's trigger discipline in front of it, so
-# perception runs locally on every frame and the model is asked only on
-# an event (PLAN-onboard-perception.md 2.4, phase P2).
-POLICIES = ("frontier", "vision", "tiered", "explore")
+# Which policy decides the moves: control/mission_policies.py's registry
+# (3.295, Y16), where each policy says what it means to this loop. These two
+# tuples are derived from it at import, for callers that list the built-ins
+# (the brain server's VISION_POLICIES); MissionRunner itself asks the live
+# registry, so a policy registered later is known to it.
+POLICIES = mission_policies.names()
 
-# The two that hand the decision to a model. They differ only in what is
-# bound into vision_fn -- which is the point of P2: `control/` never
-# learns that perception grew a tier (2.6's first invariant), it only
-# learns that this policy, like "vision", cannot run without one.
-VISION_POLICIES = ("vision", "tiered")
+# The ones that hand the decision to a model (`needs_vision_fn`).
+VISION_POLICIES = mission_policies.vision_policies()
 # 3.80.G: who chooses where a `tiered` mission searches -- the cloud's
 # direction (`cloud`, as before) or explore's nav2 goals (`explore`), with
 # the tiers deciding identity and the last approach.
@@ -728,7 +724,7 @@ class _HaltGate(RobotInterface):
         found no method on the gate, the brain's controller had no box, and
         on the Rover the mast read as an obstacle at 0.0 cm: every escape
         and back-off was refused in the brain. None when the body reports
-        none (a read, so never gated); `self_box()` still validates it."""
+        none (a read, so never gated); the controller still checks it (`SafetyController._set_body`, against the body's own outline)."""
         probe = getattr(type(self._robot), "lidar_self_box_cm", None)
         return self._robot.lidar_self_box_cm() if callable(probe) else None
 
@@ -804,9 +800,9 @@ class _HaltGate(RobotInterface):
         return scan_expected_of(self._robot)
 
     def describe(self):
-        """Y7 (3.277): the gated body's description."""
-        from robot.body import description_of
-        return description_of(self._robot)
+        """Y7 (3.277): the gated body's description (Y8: the brain's robot is
+        `RemoteRobot`, whose answer is `GET /body`; no import of robot.body)."""
+        return self._robot.describe()
 
     def get_battery(self) -> dict:
         return self._robot.get_battery()
@@ -928,6 +924,7 @@ class MissionRunner:
         room_label_fn: Optional[Callable[[dict], Optional[str]]] = None,
         room_label_max_calls: Optional[int] = None,
         room_label_mode: str = "spacing",
+        room_label_doors: bool = False,
         room_label_timeout_s: Optional[float] = None,
         find_room_labels: bool = False,
         explore_ask_timeout_s: Optional[float] = None,
@@ -935,6 +932,8 @@ class MissionRunner:
         hazard_eye=None,
         explore_drops: str = "off",
         explore_felt: str = "off",
+        explore_held: str = "off",
+        explore_climb: str = "off",
         stairs_watch: str = "off",
         stairs_settings: Optional[dict] = None,
         stairs_vlm_fn=None,
@@ -950,9 +949,8 @@ class MissionRunner:
         if tier_search not in TIER_SEARCHES:
             raise ValueError(f"Unknown tier_search: {tier_search!r}. "
                              f"Known: {', '.join(TIER_SEARCHES)}")
-        if policy not in POLICIES:
-            raise ValueError(f"Unknown policy: {policy!r}. Known: {', '.join(POLICIES)}")
-        if policy in VISION_POLICIES and vision_fn is None:
+        spec = mission_policies.policy_for(policy)    # an unknown name: ValueError
+        if spec.needs_vision_fn and vision_fn is None:
             # The default vision_fn is the free sensor-built scene. Running
             # the vision policy on top of it would produce a mission that
             # looks like it used the model and did not.
@@ -962,9 +960,9 @@ class MissionRunner:
                 " (and brain/tiered.py's tiered_vision_fn_for(), which wraps one)."
             )
         if job == "survey":
-            if policy != "explore":
+            if not spec.runs_survey:
                 raise ValueError("A survey runs explore's frontier loop: policy must be "
-                                 f"'explore', not {policy!r}")
+                                 f"{mission_policies.quoted('runs_survey')}, not {policy!r}")
             if target_object or target_room:
                 raise ValueError("A survey has no target: it maps the house and labels "
                                  "its rooms, and never ends Found")
@@ -1009,6 +1007,8 @@ class MissionRunner:
         self._nogo_all: list = []
         self.nogo_dock_refused: list = []
         self._nogo_dock_logged: set = set()
+        self._dock_clear: Optional[float] = None     # 3.312: the body's, once read
+        self._dock_clear_retry_at = 0.0               # 3.312: a failed read is retried after
         self._dock_read: Optional[tuple] = None      # (dock, frame_id, saved) once `read_dock()` ran
         self._dock_frame: Optional[str] = None       # the saved map `_dock` was read on
         self._dock_saved: Optional[dict] = None      # that saved map's own dock, if it names one
@@ -1047,6 +1047,7 @@ class MissionRunner:
         self.room_labeller = (RoomLabeller(room_label_fn or frame_room,
                                            max_calls=room_label_max_calls,
                                            mode=room_label_mode,
+                                           doors=room_label_doors,
                                            clock=lambda: self.clock())
                               if job == "survey" or (find_room_labels and not self._labels_skipped)
                               else None)
@@ -1158,6 +1159,7 @@ class MissionRunner:
         self.seed_wall_clock: Callable[[], float] = time.monotonic   # a test may replace it
         self._seed_error_logged = False
         self.policy = policy
+        self.mission_policy = spec       # 3.295: what the policy means to this loop
         # 3.70 E4: the budget is a time limit (on `self.clock`, so sim time in
         # process) and a battery floor. The step count is only a backstop
         # derived from the time limit; an explicit `max_steps` (a harness,
@@ -1208,7 +1210,7 @@ class MissionRunner:
         # `tiered` rations its own calls (`tier_max_calls`); no other policy
         # makes a paid call per step.
         self.vision_max_calls = (vision_max_calls
-                                 if policy == "vision" and vision_max_calls else None)
+                                 if spec.paid_call_per_step and vision_max_calls else None)
         self._cloud_calls = 0
         self._started_clock: Optional[float] = None
         self._ended_clock: Optional[float] = None    # elapsed stops at the end
@@ -1268,14 +1270,13 @@ class MissionRunner:
         # 3.80.G: explore's goal loop also drives a tiered mission whose
         # search is explore's; its sightings then come from the tiers'
         # perception, never from the frame's simulator detections.
-        self.tier_search = tier_search if policy == "tiered" else None
-        self.explores = policy == "explore" or self.tier_search == "explore"
+        self.tier_search = tier_search if spec.takes_tier_search else None
+        self.explores = spec.explores(self.tier_search)
         if self.find_room_labels and (explore_goal_policy != "rooms" or not self.explores):
             raise ValueError("find_room_labels feeds explore_goal_policy 'rooms' only; "
                              f"got policy {policy!r}, tier_search {tier_search!r}, "
                              f"explore_goal_policy {explore_goal_policy!r}")
-        agent_class = (ExploreAgent if self.explores
-                       else VisionAgent if policy in VISION_POLICIES else ObjectSearchAgent)
+        agent_class = spec.agent_class(self.explores)
         extra = {}
         self._navigator: Optional[_GatedNavigator] = None
         if self.explores:
@@ -1302,25 +1303,21 @@ class MissionRunner:
             elif self._names_only:
                 extra["goal_labels"] = self._name_labels
             if explore_ask_timeout_s:
-                if policy != "explore":
+                if not spec.asks_by_goal:
                     # A tiered search's questions run on through a pause, and
                     # skipping them breaks its arrival (3.88 A review).
                     raise ValueError("explore_ask_timeout_s (ask mode) is for policy "
-                                     f"'explore' only, not {policy!r}")
+                                     f"{mission_policies.quoted('asks_by_goal')} only, "
+                                     f"not {policy!r}")
                 # 3.88 A: ask mode -- each goal choice waits for a person's
                 # pick (POST /mission/explore/pick), and is recorded.
                 extra["ask"] = GoalAsk(clock=lambda: self.clock(),
                                        timeout_s=explore_ask_timeout_s)
                 extra["choice_sink"] = self._record_choice
-            if policy == "explore" and getattr(vision_fn, "explore_sight_from", None) == "perception":
-                # 3.227: the plain policy on frames with no detections -- its
-                # sightings from on-board perception (brain/explore_sight.py).
-                extra["sight_from"] = "perception"
-            if policy == "tiered":
-                extra["sight_from"] = "perception"
-                # 3.80.O: the agent's vision_fn is the guarded wrapper below,
-                # so the tier's tracking switch is handed over by name.
-                extra["local_track_fn"] = getattr(vision_fn, "set_local_track", None)
+            # 3.227 (explore's sightings from on-board perception) and
+            # 3.80.G/O (a tiered search's: the tiers', and its tracking
+            # switch by name): the policy says (control/mission_policies.py).
+            extra.update(spec.explore_extras(vision_fn))
         elif navigator is not None and self.return_to_dock:
             # 3.156.E (D2): no explore search, so the navigator is the trip
             # home's alone: no goal before the return phase, the agent never
@@ -1389,6 +1386,21 @@ class MissionRunner:
         self.explore_felt = explore_felt if self.explores else "off"
         if self.explore_felt == "on":
             self.agent.felt = SlipWatch()
+        # 3.230.C: driven and held (traction-stuck) read from the robot
+        # server's `held`, and own straight moves the wheels did not carry
+        # out, marked as felt obstacles. `off` (here and the brain's default)
+        # builds nothing.
+        if explore_held not in ("off", "on"):
+            raise ValueError(f"explore_held must be 'off' or 'on'; got {explore_held!r}")
+        self.explore_held = explore_held if self.explores else "off"
+        if self.explore_held == "on":
+            self.agent.held_on = True
+        # 3.230.C: one bounded climb before the mark (needs explore_held).
+        if explore_climb not in ("off", "on"):
+            raise ValueError(f"explore_climb must be 'off' or 'on'; got {explore_climb!r}")
+        self.explore_climb = explore_climb if self.explore_held == "on" else "off"
+        if self.explore_climb == "on":
+            self.agent.climb_on = True
         self.stairs = None
         if self.stairs_watch == "on":
             self.stairs = StairsWatch(**(stairs_settings or {}), vlm_fn=stairs_vlm_fn)
@@ -1508,6 +1520,41 @@ class MissionRunner:
         if self._nogo_all:
             self._apply_nogo()
         return dock
+
+    DOCK_CLEAR_RETRY_S = 5.0
+
+    def _dock_clear_m(self) -> Optional[float]:
+        """3.312: how far a zone must keep from the dock's last leg -- the
+        body's circumscribed radius (`nogo.dock_clear_m`), its footprint read
+        through `describe()` (`GET /body` on `RemoteRobot`) once and kept (a
+        body does not change while it runs). Called outside `_lock` (a first
+        read is a network call). None when the body cannot be read: no zone
+        is then left out for the dock (as when no dock is known), so every
+        zone a person drew stays in force; logged once, asked again at most
+        every DOCK_CLEAR_RETRY_S (`_nogo_clear_retry()`, from the tick,
+        splits the zones again once it is read)."""
+        if self._dock_clear is None and time.monotonic() >= self._dock_clear_retry_at:
+            try:
+                self._dock_clear = nogo.dock_clear_m(self.robot.describe().footprint)
+            except Exception as exc:  # noqa: BLE001 -- keep the zones, say so
+                self._dock_clear_retry_at = time.monotonic() + self.DOCK_CLEAR_RETRY_S
+                if not getattr(self, "_dock_clear_logged", False):
+                    self._dock_clear_logged = True
+                    self._log_line(f"no-go zones: the body's description cannot be read "
+                                   f"({exc}); none is left out for the dock until it can be")
+        return self._dock_clear
+
+    def _nogo_clear_retry(self) -> None:
+        """3.312 (review): zones applied while the body could not be read
+        are split for the dock again once it can be, so a moment's outage at
+        the start does not keep a zone over the dock in force all mission."""
+        if self._dock_clear is None and self._nogo_all and self._dock_clear_m() is not None:
+            self._log_line("no-go zones: the body's description is read; zones split "
+                           "for the dock again")
+            before = [z["id"] for z in self.nogo_zones]
+            self._apply_nogo()
+            if self.nogo_sink is not None and [z["id"] for z in self.nogo_zones] != before:
+                self.nogo_sink(self.nogo_frame, list(self.nogo_zones))   # the robot server too
 
     def _nogo_dock(self) -> Optional[dict]:
         """E2/E4: the dock a zone must keep clear of -- the one the trip home
@@ -1661,6 +1708,7 @@ class MissionRunner:
             return self._charge_tick()
         if self._pending_end is not None:
             return self._return_tick()
+        self._nogo_clear_retry()
         # 3.208: this step tick's own tally of unanswered robot requests (its
         # context: this thread and the vision call's). Only a step tick is
         # gated on it (the trip home and the charge wait are not).
@@ -2292,8 +2340,10 @@ class MissionRunner:
         self._apply_nogo()
 
     def _apply_nogo(self) -> None:
+        clear_m = self._dock_clear_m()
         with self._lock:
-            zones, refused = nogo_store.split_for_dock(self._nogo_all, self._nogo_dock())
+            dock = self._nogo_dock() if clear_m is not None else None
+            zones, refused = nogo_store.split_for_dock(self._nogo_all, dock, clear_m)
             self.nogo_zones, self.nogo_dock_refused = zones, refused
             fresh = [i for i in refused if i not in self._nogo_dock_logged]
             self._nogo_dock_logged.update(fresh)
@@ -2333,7 +2383,8 @@ class MissionRunner:
                     "battery_floor_v": self.battery_floor_v,
                     "battery_v": self._battery_v,
                     "home": dict(self._home.last) if self._home is not None else None,
-                    "cloud_calls": self._cloud_calls if self.policy == "vision" else None,
+                    "cloud_calls": (self._cloud_calls if self.mission_policy.paid_call_per_step
+                                    else None),
                     "cloud_call_limit": self.vision_max_calls,
                 },
                 "error": self._error,
@@ -2444,7 +2495,8 @@ class MissionRunner:
                              **({"stairs": self.stairs.status()} if self.stairs is not None else {}),
                              # 3.263: only with felt obstacles on.
                              **({"felt": self.agent.felt_stats()}
-                                if getattr(self.agent, "felt", None) is not None else {})}
+                                if (getattr(self.agent, "felt", None) is not None
+                                    or getattr(self.agent, "held_on", False)) else {})}
                             if self.explores else None),
                 "tier_search": self.tier_search,
                 # 3.46: counts only; the list is GET /mission/inventory.
@@ -2500,7 +2552,8 @@ class MissionRunner:
         set_scan_reader = getattr(self.vision_fn, "set_scan_reader", None)
         if set_scan_reader is not None:
             set_scan_reader(functools.partial(self.robot.get_scan,
-                                              max_range_m=ARRIVAL_SCAN_RANGE_M))
+                                              max_range_m=ARRIVAL_SCAN_RANGE_M),
+                            getattr(self.robot, "describe", None))
 
         # Phase C's seam. Odometry rides IN THE FRAME, the way pan/tilt
         # already do (1.15.3), rather than being handed to the policy as a
@@ -2520,7 +2573,7 @@ class MissionRunner:
             frame = {**frame, "odometry": self.robot.get_odometry()}
         except Exception as e:  # noqa: BLE001
             logger.debug("odometry unavailable this frame: %s", e)
-        if self.policy == "vision":
+        if self.mission_policy.paid_call_per_step:
             with self._lock:
                 self._cloud_calls += 1
         try:
@@ -3723,6 +3776,7 @@ class MissionRunner:
             pose = self.world.get_pose()
             self._seed_inventory(pose)
             scan = self.robot.get_scan(max_range_m=INVENTORY_RANGE_M + 0.5)
+            lidar_x_m = self._lidar_x_m()       # Y8: GET /body, never under the lock (review)
             with self._lock:
                 if self._ended():
                     return                    # ended meanwhile: the report is saved
@@ -3730,7 +3784,8 @@ class MissionRunner:
                     detections, pose, scan,
                     pan_deg=float(frame.get("pan_deg") or 0.0),
                     fov_deg=float(frame.get("fov_deg") or DEFAULT_FOV_DEG),
-                    room=frame.get("room", "unknown"), step=self._ticks)
+                    room=frame.get("room", "unknown"), step=self._ticks,
+                    lidar_x_m=lidar_x_m)
                 if self.saw_sink is not None:
                     self._keep_looks(frame, pose, detections)
         except Exception as e:  # noqa: BLE001
@@ -3769,6 +3824,16 @@ class MissionRunner:
             self._log_line(f"map: on the saved map {frame_id}, reloaded")
         else:
             self._log_line(f"map: a new map {frame_id} (not a matched reload)")
+
+    def _lidar_x_m(self) -> float:
+        """Y8 (3.278): the lidar's offset ahead of the centre on the robot's
+        body -- `describe()` (`GET /body` through `RemoteRobot`), read once
+        per mission and kept; a failure raises (the frame is not recorded,
+        `inventory: frame not recorded`) and is asked again."""
+        x = getattr(self, "_lidar_x", None)
+        if x is None:
+            x = self._lidar_x = self.robot.describe().lidar.x_m
+        return x
 
     def _seed_inventory(self, pose: dict) -> None:
         """3.50.D5: once, on the first usable pose: the head of the chain

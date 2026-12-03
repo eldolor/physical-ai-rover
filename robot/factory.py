@@ -420,6 +420,10 @@ def _backend(config) -> RobotInterface:
     raise ValueError(f"Unknown robot mode in config: {mode!r}")
 
 
+class NoOtherHouse(LookupError):
+    """3.279: no usable house other than the current one to swap to."""
+
+
 class PlainSimHouseSwapper:
     """3.266 / Y5 (audit L1): the `/sim/house/random` route's sim half, kept
     here beside the other backend choices so `robot/server.py` imports no
@@ -435,11 +439,15 @@ class PlainSimHouseSwapper:
 
     def pick(self, count: int) -> str:
         """A random ProcTHOR house among the first `count` usable ones, not
-        the current one."""
+        the current one. Raises `NoOtherHouse` when there is none (3.279: it
+        was an `IndexError`, a 500)."""
         import random
         from sim.maps.procthor import usable
         choices = [f"procthor:val:{i}" for i in usable()[:count]]
-        return random.choice([c for c in choices if c != self.current])
+        others = [c for c in choices if c != self.current]
+        if not others:
+            raise NoOtherHouse(f"no usable house other than {self.current!r}")
+        return random.choice(others)
 
     def build(self, name: str):
         """The new house's grid, with `SIM_MOVERS` applied. Slow: call it

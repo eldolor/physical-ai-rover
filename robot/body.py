@@ -21,9 +21,11 @@ Each env variable keeps the empty-value meaning it had before Y7:
 * `ROBOT_LIDAR_SELF_BOX_CM`: "" switches a box off (3.218's review), so it
   also switches off the unit file's box.
 
-The self box is resolved here and VALIDATED by `robot.safety.self_box()` when
-the robot server builds its controller (the outline check needs the
-footprint and the lidar's place, and this module imports nothing of safety).
+The self box is resolved here and VALIDATED by `robot.safety`
+(`SafetyController._set_body`: its shape, then inside the body's own outline)
+when the robot server builds its controller with this body (the outline check
+needs the footprint and the lidar's place, and this module imports nothing of
+safety).
 
 Who reads it: `robot/safety.py`, `robot/motion.py`, `robot/lidar_mount.py`
 and `robot/hardware_robot.py` take their module constants from `nominal()`
@@ -81,9 +83,26 @@ class Footprint:
 
 @dataclass(frozen=True)
 class DiffDrive:
+    """`axle_x_m`: each axle's x (body frame, metres ahead of the rotation
+    centre), front to rear (3.312: the tilt guard's and the simulated
+    chassis' axle spacing; the Rover's three at +/-0.0855 and 0)."""
     wheel_radius_m: float
     track_m: float
     counts_per_rev: int
+    axle_x_m: Tuple[float, ...]
+
+    @property
+    def front_axle_x_m(self) -> float:
+        return self.axle_x_m[0]
+
+    @property
+    def rear_axle_x_m(self) -> float:
+        return self.axle_x_m[-1]
+
+    @property
+    def wheelbase_m(self) -> float:
+        """Front axle to rear axle, metres."""
+        return self.axle_x_m[0] - self.axle_x_m[-1]
 
 
 @dataclass(frozen=True)
@@ -159,7 +178,8 @@ class BodyDescription:
                       "diff": None if self.drive.diff is None else {
                           "wheel_radius_m": self.drive.diff.wheel_radius_m,
                           "track_m": self.drive.diff.track_m,
-                          "counts_per_rev": self.drive.diff.counts_per_rev}},
+                          "counts_per_rev": self.drive.diff.counts_per_rev,
+                          "axle_x_m": list(self.drive.diff.axle_x_m)}},
             "sensors": [{"kind": s.kind, "name": s.name,
                          "mount": {"x_m": s.x_m, "y_m": s.y_m, "yaw_deg": s.yaw_deg}}
                         for s in self.sensors],
@@ -246,8 +266,16 @@ def _parse(data: Mapping, calibration: Optional[Calibration]) -> BodyDescription
         cpr = d.get("counts_per_rev")
         if isinstance(cpr, bool) or not isinstance(cpr, int) or cpr <= 0:
             raise BodyError(f"drive.diff.counts_per_rev must be a positive integer, got {cpr!r}")
+        axles = d.get("axle_x_m")
+        if not isinstance(axles, (list, tuple)) or len(axles) < 2:
+            raise BodyError(f"drive.diff.axle_x_m must list at least two axles' x, front to rear, "
+                            f"got {axles!r}")
+        axles = tuple(_number(v, "drive.diff.axle_x_m") for v in axles)
+        if any(a <= b for a, b in zip(axles, axles[1:])):
+            raise BodyError(f"drive.diff.axle_x_m must run front to rear (strictly decreasing), "
+                            f"got {list(axles)!r}")
         diff = DiffDrive(_number(d.get("wheel_radius_m"), "drive.diff.wheel_radius_m", True),
-                         _number(d.get("track_m"), "drive.diff.track_m", True), cpr)
+                         _number(d.get("track_m"), "drive.diff.track_m", True), cpr, axles)
     drive = Drive(kind, _number(dr.get("max_v_m_s"), "drive.max_v_m_s", positive=True), diff)
     sensors = []
     for i, s in enumerate(data.get("sensors") or []):
@@ -281,7 +309,7 @@ def _parse(data: Mapping, calibration: Optional[Calibration]) -> BodyDescription
 def _box(value, what: str) -> Optional[Tuple[float, ...]]:
     """A self box from yaml (a list) or env (a string): None, or four floats.
     Whether it is a valid box (inside the outline, behind the lidar) is
-    `robot.safety.self_box()`'s to say, at the controller's start."""
+    `robot.safety`'s to say: `SafetyController._set_body` checks it against the body's outline, at the controller's start or, when the body cannot be read then, on its first use."""
     if value is None or value == "":
         return None
     parts = value.split(",") if isinstance(value, str) else value
@@ -342,6 +370,17 @@ def nominal(name: str = DEFAULT_BODY) -> BodyDescription:
     data = _yaml_of(path)
     if data.get("name") != name:
         raise BodyError(f"{path} names the body {data.get('name')!r}, not {name!r}")
+    return describe_file(path)
+
+
+@functools.lru_cache(maxsize=None)
+def describe_file(path) -> BodyDescription:
+    """A body.yaml read from any path, with its nominal calibration: what
+    `nominal()` reads for `bodies/<name>/`, and what Y9's conformance suite
+    (3.294) reads a test body's description from (`tests/fixtures/bodies/`:
+    no body registry exists, D-1). Parsed once per path."""
+    path = Path(path)
+    data = _yaml_of(path)
     parsed = _parse(data, calibration=None)
     cal = _nominal_calibration(data, path, parsed.lidar)
     return replace(parsed, calibration=Calibration(

@@ -31,10 +31,12 @@ their own variables and are not listed here.
 | `ENV_LABEL` | The deployment's name, for the twin's banner | no yaml twin | unset | `control/admin_server.py`, `robot/server.py` |
 | `EXPLORE_ASK` | 0/1/true/false: explore asks a person at each goal (3.88) | `brain.explore_ask` | unset | `control/brain_config.py` |
 | `EXPLORE_CHOICE_DIR` | Where ask mode's choices are written | `brain.explore_choice_dir` | unset | `control/brain_config.py` |
+| `EXPLORE_CLIMB` | off/on: one bounded climb at a hold (3.230.C) | `brain.explore_climb` | unset | `control/brain_config.py` |
 | `EXPLORE_DROPS` | off/on: drop evidence as hazards (3.249) | `brain.explore_drops` | unset | `control/brain_config.py` |
 | `EXPLORE_FELT` | off/on: felt obstacles (3.263) | `brain.explore_felt` | unset | `control/brain_config.py` |
 | `EXPLORE_GOAL_POLICY` | rule/learned/network/rooms: explore's goal choice (3.65) | `brain.explore_goal_policy` | unset | `control/brain_config.py` |
 | `EXPLORE_HAZARDS` | off/depth/camera/both: what feeds explore's hazard list (3.239) | `brain.explore_hazards` | unset | `control/brain_config.py` |
+| `EXPLORE_HELD` | off/on: driven and held, marked (3.230.C) | `brain.explore_held` | unset | `control/brain_config.py` |
 | `EXPLORE_SIGHT` | `auto` or `perception`: what explore sees with | `brain.explore_sight` | unset | `control/brain_config.py` |
 | `FIND_PRIOR_SOURCE` | off/cloud: a find's cloud room prior (3.190.C) | `brain.find_prior_source` | unset | `control/brain_config.py` |
 | `FIND_ROOM_LABELS` | off/frame/cloud: a find's own room labels (3.116.B) | `brain.find_room_labels` | unset | `control/brain_config.py` |
@@ -51,7 +53,7 @@ their own variables and are not listed here.
 | `NAVIGATE_MODEL_ID` | The /navigate model a mission naming none asks for | `brain.navigate_model_id` | unset | `control/brain_config.py` |
 | `NAVIGATE_PROMPT_VARIANT` | The /navigate prompt wording a mission naming none asks for | `brain.navigate_prompt_variant` | unset | `control/brain_config.py` |
 | `NOGO_DIR` | Where the no-go zones are kept | no yaml twin | unset | `control/nogo_store.py` |
-| `PICAR_INSECURE` | `1`: let `mode: hardware` start with no APP_SHARED_SECRET (every route open) | no yaml twin | unset | `robot/server.py` |
+| `PICAR_INSECURE` | `1`: let `mode: hardware`, or the brain on a non-loopback bind, start with no APP_SHARED_SECRET (every route open) | no yaml twin | unset | `robot/server.py` |
 | `PICAR_LOG_LEVEL` | A stderr log handler at this level (3.45); unset leaves logging as found | no yaml twin | unset | `robot/identity.py` |
 | `PICAR_MEMLOCK` | `0`: skip locking the robot server's memory (robot/locked_serve.py) | no yaml twin | unset | `robot/locked_serve.py` |
 | `PICAR_MEMLOCK_WAIT_S` | How long locked_serve waits for the memory lock | no yaml twin | unset | `robot/locked_serve.py` |

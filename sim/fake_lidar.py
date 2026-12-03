@@ -25,7 +25,7 @@ real lidar's timing the safety layer has never been tested against
                            `service/tunnel/run.sh` starts it under SIM_LIDAR=fake.
 
 Geometry is `renderer.cast_ray_exact()` from the lidar's own position,
-`LIDAR_X_M` ahead of the rotation centre -- the exact traversal, never
+`sim.mock_robot.LIDAR_OFFSET_M` (the body description's `lidar.x_m`) ahead of the rotation centre -- the exact traversal, never
 further than the truth (3.18), at ~2 microseconds a ray. The mounting yaw
 is the driver's in reverse: the program mounts at the simulated body's
 calibrated yaw (`program_yaw_deg()`, the `LIDAR_YAW_DEG` override included),
@@ -104,12 +104,11 @@ def world_caster(world, yaw_deg: float = LIDAR_YAW_DEG,
     the world's pose now. The default yaw is the nominal one, which the
     in-process decoders (`Ld19Lidar`, `bin_scan`) default to as well; the
     program passes `program_yaw_deg()`."""
-    from robot.safety import LIDAR_X_M
     from sim import renderer
-    from sim.mock_robot import DEFAULT_CELL_M
+    from sim.mock_robot import DEFAULT_CELL_M, LIDAR_OFFSET_M
 
     max_cells = RANGE_MAX_M / DEFAULT_CELL_M
-    off = LIDAR_X_M / DEFAULT_CELL_M
+    off = LIDAR_OFFSET_M / DEFAULT_CELL_M
 
     def cast_mm(angle_deg: float, t: float) -> int:
         x, y, theta = pose_at(t) if pose_at else (world.x, world.y, world.theta)

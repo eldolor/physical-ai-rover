@@ -99,10 +99,9 @@ HORIZON_M = 1.2
 # The smallest step when following a move: a graze shallower than this may be
 # stepped over (well under the margin's slack).
 MIN_STEP_M = 0.005
-# The chassis' URDF outline. Copies of robot/safety.py's FOOTPRINT_* (this
-# module is imported by it); tests/test_stairs_guard.py keeps them equal.
-LENGTH_M = 0.253
-WIDTH_M = 0.231
+# The chassis' outline is the body description's `footprint` (Y8, 3.278: it
+# was a copy, 0.253 x 0.231): the robot server hands the guard its robot's
+# (`StairsGuard(footprint=)`), and every geometry function below takes one.
 STATES = ("none", "armed", "stale", "lost", "unplaced", "no_pose", "not_current")
 FRAME_ID_RE = re.compile(r"[A-Za-z0-9_.:-]{1,64}")
 MAX_FILE_BYTES = 256_000
@@ -119,12 +118,13 @@ def stairs_only(zones) -> list:
 
 # ---------------- geometry (metres, house frame) ----------------
 
-def outline(x: float, y: float, heading_deg: float) -> list:
-    """The chassis' four corners at a pose (x east, y south, compass heading)."""
+def outline(x: float, y: float, heading_deg: float, footprint) -> list:
+    """The chassis' four corners at a pose (x east, y south, compass heading),
+    `footprint` the body's (`robot.body.Footprint`)."""
     h = math.radians(heading_deg)
     fx, fy = math.sin(h), -math.cos(h)       # forward
     rx, ry = math.cos(h), math.sin(h)        # to the right
-    a, b = LENGTH_M / 2, WIDTH_M / 2
+    a, b = footprint.length_m / 2, footprint.width_m / 2
     return [(x + fx * s * a + rx * t * b, y + fy * s * a + ry * t * b)
             for s, t in ((1, 1), (1, -1), (-1, -1), (-1, 1))]
 
@@ -177,7 +177,7 @@ def _signed_centre(x: float, y: float, z: dict) -> float:
     return -min(x - z["x0"], z["x1"] - x, y - z["y0"], z["y1"] - y)
 
 
-def travel_to_line(x, y, heading_deg, direction: int, z: dict, grow: float,
+def travel_to_line(x, y, heading_deg, direction: int, z: dict, grow: float, footprint,
                    horizon: float = HORIZON_M) -> Optional[float]:
     """Metres the outline may travel straight (`direction` +1 ahead, -1
     astern) before it comes within `grow` of zone `z`. 0.0 when already
@@ -189,7 +189,7 @@ def travel_to_line(x, y, heading_deg, direction: int, z: dict, grow: float,
     ux, uy = direction * math.sin(h), -direction * math.cos(h)
 
     def d(t):
-        return poly_rect_distance(outline(x + ux * t, y + uy * t, heading_deg), z)
+        return poly_rect_distance(outline(x + ux * t, y + uy * t, heading_deg, footprint), z)
     d0 = d(0.0)
     if d0 <= grow:
         if d(MIN_STEP_M) < d0 - 1e-6:
@@ -256,12 +256,13 @@ def _settle(d, t0: float, t1: float, grow: float) -> Optional[float]:
     return lo
 
 
-def turn_closes(x, y, heading_deg, turn_deg: float, z: dict, grow: float) -> Optional[float]:
+def turn_closes(x, y, heading_deg, turn_deg: float, z: dict, grow: float,
+                footprint) -> Optional[float]:
     """After turning `turn_deg` (compass: positive is clockwise, a right
     turn) in place: the outline's distance to zone `z` if it ends within
     `grow` AND closer than now, else None."""
-    now = poly_rect_distance(outline(x, y, heading_deg), z)
-    after = poly_rect_distance(outline(x, y, heading_deg + turn_deg), z)
+    now = poly_rect_distance(outline(x, y, heading_deg, footprint), z)
+    after = poly_rect_distance(outline(x, y, heading_deg + turn_deg, footprint), z)
     return after if after <= grow and after < now - 1e-6 else None
 
 
@@ -272,7 +273,15 @@ class StairsGuard:
     thread and the refresh thread all ask it."""
 
     def __init__(self, pose_fn: Callable[[], dict], wheels_fn: Optional[Callable[[], dict]] = None,
-                 directory=None, clock: Callable[[], float] = time.monotonic):
+                 directory=None, clock: Callable[[], float] = time.monotonic,
+                 footprint=None):
+        # Y8 (3.278): the outline judged, the robot's description's footprint
+        # (the robot server passes its robot's); built without one, the
+        # simulated Rover's (robot/body.py), never a copy.
+        if footprint is None:
+            from robot.body import sim_body
+            footprint = sim_body().footprint
+        self.footprint = footprint
         self.pose_fn = pose_fn
         self.wheels_fn = wheels_fn
         self.dir = Path(directory) if directory else default_dir()
@@ -567,7 +576,7 @@ class StairsGuard:
             return 0.0, "stairs file damaged: re-send the zones"
         best, which = None, None
         for z in zones:
-            t = travel_to_line(x, y, h, direction, z, grow)
+            t = travel_to_line(x, y, h, direction, z, grow, self.footprint)
             if t is not None and (best is None or t < best):
                 best, which = t, z
         if best is None:
@@ -589,7 +598,7 @@ class StairsGuard:
             return None                  # a turn moves no centre; translation is refused
         turn_deg = -math.degrees(turn_ccw_rad)
         for z in zones:
-            after = turn_closes(x, y, h, turn_deg, z, grow)
+            after = turn_closes(x, y, h, turn_deg, z, grow, self.footprint)
             if after is not None:
                 return (f"stairs_pivot: a corner would come within {after * 100:.1f}cm of "
                         f"stairs zone {z['id']} (line {grow * 100:.0f}cm"

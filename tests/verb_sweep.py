@@ -28,6 +28,7 @@ from robot.safety import SafetyController, SafetyViolation, verb_speed_m_s
 from sim.maps import build_world
 from sim.mock_robot import MockRobot
 from tests import footprint_sweep as fs
+import tests.rover_geometry as rg
 
 HOUSES = ("starter_house", "scaled_house", "home_first_floor")
 SPEEDS = (50, 100)            # a verb's speed: 0.3 and 0.6 m/s; both one cell
@@ -158,7 +159,7 @@ def turn_sweep(houses=HOUSES, starts_per_house=4, seed=0, angles=TURN_ANGLES):
 def full_move_start_cm(speed) -> float:
     """Truth's travel-to-contact from which a verb at `speed` has room for
     the whole cell (3.44's amendment to 4a)."""
-    need = SafetyController(None, 20.0).required_clearance_cm(verb_speed_m_s(speed))
+    need = SafetyController(None, 20.0).required_clearance_cm(verb_speed_m_s(speed, rg.VERB_STEP_M))
     return need + FULL_MOVE_CM + FULL_MOVE_SLACK_CM
 
 

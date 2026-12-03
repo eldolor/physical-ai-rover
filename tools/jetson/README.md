@@ -139,6 +139,7 @@ failure:
 ```bash
 cd ~/vision-picar
 docker build -t vision-picar-ros service/slam                  # once; long the first time
+chmod 600 ~/.vision-picar-local-secrets                        # run.sh and the install scripts refuse any wider mode (Y19)
 set -a; source ~/.vision-picar-local-secrets; set +a           # LOCAL_SECRET (16+ characters, run.sh refuses less); VISION_SECRET optional
 export APP_SHARED_SECRET="$LOCAL_SECRET"
 

@@ -19,8 +19,8 @@ from pathlib import Path
 
 import pytest
 
-from robot.safety import (FOOTPRINT_LENGTH_M, FOOTPRINT_WIDTH_M, LIDAR_X_M,
-                          SELF_BOX_EDGE_MIN_CM, SafetyController, self_box)
+from robot.safety import FOOTPRINT_LENGTH_M, FOOTPRINT_WIDTH_M, SELF_BOX_EDGE_MIN_CM, SafetyController, self_box
+from tests.rover_geometry import LIDAR_X_M
 
 ROVER_BOX = (-7.1, 3.2, -10.7, 8.5)
 RECORD = Path(__file__).resolve().parents[1] / "evaluations/lidar-self-box-3218/selfhits-20261126.json"
