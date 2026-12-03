@@ -181,7 +181,7 @@ the signal over 20 runs at `2c3bcf11`.
     `server-shutdown`, unless a person's shutdown set it), then the `/stop` route's function
     as a person's Stop. Its `last_stop_reason` keeps `person_stop` with that driver; the
     detail reads `the robot server is shutting down (signal N)`. A nav2 goal's end is
-    started on its own thread and not waited for.
+    started on its own thread; the lifespan's `finally` waits for it (step 3, 3.324).
   * It runs on a thread because the handler runs on the event-loop thread, which may hold
     `goal_gen_lock`, the body's write lock or threading's own lock.
 * **Why at the signal.** uvicorn reaches the lifespan's shutdown only after its 0.1 s tick
@@ -213,7 +213,18 @@ the signal over 20 runs at `2c3bcf11`.
      stop is still running past `SIGNAL_STOP_WAIT_S`, `close()` is skipped (logged) and the
      process exit closes the body. The whole `finally` is synchronous on purpose: while it
      runs, no loop can touch the body.
-  3. Then the loops are cancelled.
+  3. **A nav2 goal's end (3.324).** Right after `shutdown_stop()`'s `robot.stop()` (also when
+     it raised), before the drain, `start_shutdown_goal_end()` makes sure the Stop's
+     goal-ending loop (`_end_goal_after_stop`) runs: the one already running (the signal's
+     Stop, or a person's Stop just before), else 3.97's `begin_goal_end()`, only while a goal
+     is pending or active and skipped under `drive: ros` with ROS down. Its goal read is a
+     bridge request, so it runs on its own thread. After `close()`,
+     `wait_shutdown_goal_end()` waits until that loop has seen nav2 report the goal neither
+     pending nor active (`goal_stop["over"]`) or a newer loop superseded it, at most
+     `SHUTDOWN_GOAL_WAIT_S` (1 s, no longer than `SIGNAL_STOP_WAIT_S`) from its start. Past
+     that it logs and goes on; the daemon threads die with the process. The wheels never wait
+     on the bridge: the cancel comes after the stop.
+  4. Then the loops are cancelled.
 
   So a shutdown that arrives without a signal still stops. Neither call takes `motion_lock`,
   so a direct verb holding it ends on the `stop_count` change (3.22) and does not delay the
@@ -348,6 +359,7 @@ body but the plain in-process simulator, whose `POST /sim/house/random`
 |---|---|
 | `tests/test_auth_gate.py` | Y19 (3.267): both gates compare in constant time, a hardware robot refuses to start open, the brain's CORS from config, Bedrock's IAM scope, `run.sh`'s secrets-file mode |
 | `tests/test_server.py` (24) | Routes, 400 on unknown action, the secret gate (protected routes 401, `/health` and `/` open), CORS headers, `ROUTE_PREFIX`, teleop push/pull and 503 on a stall, sensing does not feed the watchdog, the twin's script |
+| `tests/test_shutdown_goal_wait.py` (7) | 3.324: under the stub bridge with its cancel slowed to 0.2 s, a shutdown with a live goal, with SIGTERM and with no signal, has reached the bridge's cancel when the lifespan returns (both red at `816533e8`); with no goal it does not wait; a hung cancel and a hung goal read hold the shutdown at most `SHUTDOWN_GOAL_WAIT_S` + 0.5 s; the bound is no longer than `SIGNAL_STOP_WAIT_S`; the body's stop is recorded before the cancel |
 | `tests/test_shutdown_stops.py` (19) | 3.268: through the real app, a shutdown stops then closes the body (red at `2c3bcf11`); a stop or close that raises does not stop the shutdown; a wrapper's `inner` is closed; a verb holding `motion_lock` ends on the stop. On the main thread: a SIGTERM stops the wheels at once and still reaches the replaced handler; inside the window a brain, a person and a verb are refused (a person `shutting_down`), ROS's post is held at zero, and `/stop` answers; SIGINT and a second SIGTERM reach the replaced handler, with one stop; a failing stop still lets it through; `SIG_DFL` and a portal thread are left alone; a person's Shut down inside the window is a 409 `server_restarting`; a running power-off keeps the body open; a signal stop slower than its wait is never closed under. Live (the drill, both launchers): the board's zero is a command (`T:1`), not the heartbeat; `timing`: max <= 100 ms over 5 runs |
 | `tests/test_watchdog_integration.py` (6) | The watchdog and its liveness against a live `uvicorn` subprocess, `sim.realtime`, and the health command against it |
 | `tests/test_authority.py` (13), `tests/test_wheels_command.py` (8), `tests/test_goal_arbitration.py` (12), `tests/test_ros_fallback.py` (10), `tests/test_stop_cancels_goal.py` (13) | Arbitration, `/wheels`, goals and the ROS fallback through a real app |
@@ -373,9 +385,10 @@ path to this server except `/brain`, `/brain/...`, `/vision` and
 
 ## Known gaps
 
-- **3.268: a nav2 goal may outlive a robot server's restart.** The signal's Stop starts the
-  goal's end on a daemon thread that nobody waits for, and a shutdown with no signal only
-  stops the body. Before 3.268 no cancel was attempted at all.
+- **3.324: a nav2 goal may still outlive a restart when the bridge is slow.** The lifespan
+  waits at most `SHUTDOWN_GOAL_WAIT_S` (1 s) for the goal's end; a bridge that does not answer
+  in that time leaves the cancel to a daemon thread the exit kills. A SIGKILL or a power cut
+  waits for nothing. (3.268 left the end unwaited, and a shutdown with no signal started none.)
 - **3.268: a person's Shut down inside a signal's 100-200 ms exit window is refused** with
   409 `server_restarting`. The twin says "The robot is restarting. Try again in a moment." (3.292) and clears its
   banner. The server is exiting; a power-off started then would be cut off part-way, or

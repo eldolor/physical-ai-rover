@@ -408,6 +408,10 @@ DRIVER_SHUTDOWN = "server-shutdown"
 SIGNAL_STOP_WAIT_S = 1.0
 # ...and how long it waits for a running verb or battery poll before close().
 SHUTDOWN_DRAIN_S = 1.0
+# 3.324: how long the lifespan waits for a nav2 goal's end (the Stop's
+# goal-ending loop seeing nav2 report it over) before going down. No longer
+# than SIGNAL_STOP_WAIT_S: a hung bridge never holds the exit past it.
+SHUTDOWN_GOAL_WAIT_S = 1.0
 # The refusals a power-off level answers with (3.137): the brain ends its
 # mission on the first two; the third holds it for a reading at rest. 3.170's
 # never reaches the brain.
@@ -1122,8 +1126,11 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
     # once it settled (3.84: a verb's hold lift lasts only as long as the verb).
     # `lifted` counts the verbs running with the hold lifted, per stop count:
     # a verb that lifted it before the newest stop does not hold its re-hold.
+    # `over` is the newest generation whose loop saw nav2 report the goal
+    # neither pending nor active (3.324: what a shutdown waits for).
     goal_stop = {"gen": 0, "hold": False, "stops": 0, "autonomy_stopped": None,
-                 "ending": None, "lifted": {"stops": 0, "count": 0}, "resumed_from": None}
+                 "ending": None, "lifted": {"stops": 0, "count": 0}, "resumed_from": None,
+                 "over": None}
     # 3.145: a goal the brain sent lives only while the brain does. `beats`
     # is each autonomous navigator's last `POST /autonomy/heartbeat`, keyed
     # by (driver, its `x-lease-id`): one per process, so a restarted brain
@@ -1668,7 +1675,7 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
         finally:
             batt["loop"] = False
 
-    def shutdown_stop(close_body: bool = True) -> None:
+    def shutdown_stop(close_body: bool = True, after_stop=None) -> None:
         """3.268 Y4: the body stopped, then closed, as the server goes down.
 
         The stop is the backend's own `robot.stop()` -- the call `POST /stop`
@@ -1689,13 +1696,22 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
         the requests are drained before the lifespan's shutdown; a `/stop` in
         flight in an app stopped in process is not waited for. A power-off
         asked for or running (3.137/3.170) keeps the body open: it stops the
-        wheels itself, and the process exit closes it."""
+        wheels itself, and the process exit closes it.
+
+        `after_stop` (3.324) runs right after the stop, whether or not it
+        raised, and before the drain: the nav2 goal's end starts there, so
+        the wheels never wait on the bridge."""
         try:
             robot.stop()
             logger.info("shutdown: the wheels commanded to stop")
         except Exception:  # noqa: BLE001 -- the board's heartbeat is what stops them now
             logger.exception("shutdown: robot.stop() failed -- the board's heartbeat "
                              "is the stop left")
+        if after_stop is not None:
+            try:
+                after_stop()
+            except Exception:  # noqa: BLE001 -- the close still runs
+                logger.exception("shutdown: starting the nav2 goal's end failed")
         body = robot if hasattr(robot, "close") else getattr(robot, "inner", None)
         close = getattr(body, "close", None)
         if close is None:
@@ -1760,6 +1776,61 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
         except Exception:  # noqa: BLE001 -- the lifespan's stop, then the heartbeat
             logger.exception("shutdown: the signal's stop failed -- the lifespan's stop "
                              "and the board's heartbeat are what is left")
+
+    def start_shutdown_goal_end():
+        """3.324: make sure a nav2 goal's end is running as the server goes
+        down, after the body's stop. A goal-ending loop already running (the
+        signal's Stop, a person's Stop just before) is the one waited for;
+        else 3.97's `begin_goal_end()` -- the loop a person's move starts,
+        only while a goal is pending or active -- on its own thread, since
+        its goal read is a bridge request. Returns what
+        `wait_shutdown_goal_end()` waits on, or None."""
+        if not hasattr(world_model, "cancel_goal"):
+            return None
+        started_at = time.monotonic()
+        with goal_gen_lock:
+            ending = goal_stop["ending"]
+        if ending is not None:
+            return {"gen": ending, "thread": None, "at": started_at}
+        found = {"gen": None}
+
+        def kick():
+            try:
+                found["gen"] = begin_goal_end(time.monotonic())
+            except Exception:  # noqa: BLE001 -- an unreadable bridge: nothing to wait on
+                logger.exception("shutdown: could not read the nav2 goal")
+        thread = threading.Thread(target=kick, daemon=True, name="shutdown-goal-end")
+        thread.start()
+        return {"gen": found, "thread": thread, "at": started_at}
+
+    def wait_shutdown_goal_end(handle) -> bool:
+        """3.324: wait, up to SHUTDOWN_GOAL_WAIT_S from the goal end's start,
+        until its loop saw nav2 report the goal over (or a newer loop
+        superseded it). Whether it did; past the bound it is logged and the
+        daemon threads die with the process."""
+        if handle is None:
+            return True
+        deadline = handle["at"] + SHUTDOWN_GOAL_WAIT_S
+        gen = handle["gen"]
+        if handle["thread"] is not None:
+            handle["thread"].join(timeout=max(0.0, deadline - time.monotonic()))
+            if handle["thread"].is_alive():
+                logger.warning("shutdown: the bridge did not answer the goal read within "
+                               f"{SHUTDOWN_GOAL_WAIT_S}s -- a nav2 goal may outlive the restart")
+                return False
+            gen = gen["gen"]
+            if gen is None:
+                return True                      # no goal pending or active
+        while True:
+            with goal_gen_lock:
+                if goal_stop["over"] == gen or goal_stop["ending"] != gen:
+                    logger.info("shutdown: the nav2 goal is ended")
+                    return True
+            if time.monotonic() >= deadline:
+                logger.warning(f"shutdown: the nav2 goal not seen ended within "
+                               f"{SHUTDOWN_GOAL_WAIT_S}s -- it may outlive the restart")
+                return False
+            time.sleep(0.01)
 
     def install_signal_stop():
         """3.268: chain a stop in front of the server's own SIGTERM/SIGINT
@@ -1846,8 +1917,12 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
             # shutdown came some other way than a signal.
             settled = uninstall_signal_stop(signals)
             # Synchronous on purpose (review): while it runs no loop can touch
-            # the body, so nothing races its close().
-            shutdown_stop(close_body=settled)
+            # the body, so nothing races its close(). 3.324: a nav2 goal's end
+            # starts after the stop and is waited for, bounded, after close().
+            goal_end = {}
+            shutdown_stop(close_body=settled,
+                          after_stop=lambda: goal_end.update(h=start_shutdown_goal_end()))
+            wait_shutdown_goal_end(goal_end.get("h"))
             task.cancel()
             wheels_task.cancel()
             battery_task.cancel()
@@ -2681,7 +2756,7 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
             return {"mission_live": mission_live(), "last_fired": aged(state["last_fired"]),
                     "trip": aged(state["watchdog_trip"]), "trip_after_s": trip_after_s}
 
-    def begin_goal_end(now: float) -> None:
+    def begin_goal_end(now: float) -> Optional[int]:
         """3.97: end a nav2 goal for a person's move -- a Stop's goal-ending
         loop (re-cancels until nav2 reports it over; `ros` wheel posts held
         at zero meanwhile and lifted for a verb's length, 3.84) without its
@@ -2692,14 +2767,16 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
         it is skipped under `drive: ros` while the ROS stack is down, where
         a hung bridge would hold the person's fallback move for its timeout.
         Any move counts, even one the safety layer then refuses: a person's
-        press is the take-over."""
+        press is the take-over. Returns the loop's generation, None when no
+        loop was started (3.324: a shutdown waits for it)."""
         if not hasattr(world_model, "cancel_goal") or (by_velocity and not ros_up(now)):
-            return
+            return None
         if goal_in_progress() is None:
-            return
+            return None
         with goal_gen_lock:
             gen = _count_goal_end()
         _start_goal_end(gen)
+        return gen
 
     @app.post(prefix + "/autonomy/resume", dependencies=[Depends(require_secret)])
     def autonomy_resume(req: Optional[ResumeRequest] = None, x_driver: str = Header(default="")):
@@ -2850,6 +2927,7 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
                         world_model.cancel_goal()
                     elif settled_at is None:
                         settled_at = time.monotonic()
+                        goal_stop["over"] = gen          # 3.324: a shutdown's wait ends
                     elif time.monotonic() - settled_at >= GOAL_STOP_SETTLE_S:
                         with goal_gen_lock:
                             # A newer stop owns the hold now; never lift it.
