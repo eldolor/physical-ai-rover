@@ -506,8 +506,13 @@ def test_a_video_plays_in_place_from_a_fresh_link(browser, admin_server):
     row.get_by_role("button", name="Play").click()
     video = row.locator("video")
     sync_api.expect(video).to_have_count(1)
-    assert asked == ["evaluations%2Fmujoco-3329%2Fvideos%2Fdrake%2Fboard.mp4"]
-    assert video.get_attribute("src").endswith("obj=evaluations%2Fmujoco-3329%2Fvideos%2Fdrake%2Fboard.mp4")
+    key = "evaluations%2Fmujoco-3329%2Fvideos%2Fdrake%2Fboard.mp4"
+    assert asked[0] == key
+    assert video.get_attribute("src").endswith("obj=" + key)
+    # The stub's link is not a video, so the player errors: as with an
+    # expired link it asks for one fresh link, once, never in a loop.
+    page.wait_for_timeout(1500)
+    assert asked == [key, key]
     assert errors == []
     page.context.close()
 

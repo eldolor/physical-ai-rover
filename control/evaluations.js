@@ -53,9 +53,12 @@
     objects = listing.objects || [];
     var gs = groups(objects);
     var bytes = objects.reduce(function (a, o) { return a + (o.size || 0); }, 0);
-    $("ev-stats").textContent = objects.length
-      ? objects.length + " file(s), " + fmtSize(bytes) + (listing.truncated ? " (first 5,000 only)" : "")
-      : "";
+    var notes = [];
+    if (listing.truncated) notes.push("the newest 5,000 only");
+    if (listing.skipped) notes.push(listing.skipped + " with an unusual name not shown");
+    $("ev-stats").textContent = (objects.length
+      ? objects.length + " file(s), " + fmtSize(bytes) : "")
+      + (notes.length ? " (" + notes.join("; ") + ")" : "");
     if (!objects.length) {
       $("ev-list").innerHTML = '<p class="empty">No evaluation media yet.</p>';
       return;
@@ -105,6 +108,21 @@
         v.playsInline = true;
         v.preload = "metadata";
         v.src = url;
+        // A link lives 15 minutes; a later seek or buffer on an expired one
+        // fails, so the first error mints a fresh link and resumes there.
+        var reminted = false;
+        v.addEventListener("error", function () {
+          if (reminted) return;
+          reminted = true;
+          var at = v.currentTime;
+          linkFor(o).then(function (fresh) {
+            v.src = fresh;
+            v.addEventListener("loadedmetadata", function seek() {
+              v.removeEventListener("loadedmetadata", seek);
+              try { v.currentTime = at; } catch (e) { /* not seekable yet */ }
+            });
+          }).catch(function () { /* the controls show the failure */ });
+        });
         view.appendChild(v);
         v.play().catch(function () { /* autoplay refused: the controls are there */ });
       } else if (o.kind === "image") {
@@ -116,9 +134,11 @@
       } else if (tab) {
         tab.location.href = url;
       } else {
-        // A download: the link names the file (attachment).
+        // A download (the link names the file), or a page whose tab a
+        // popup blocker refused: never in the console's own tab.
         var a = document.createElement("a");
         a.href = url;
+        a.target = "_blank";
         a.rel = "noopener";
         document.body.appendChild(a);
         a.click();

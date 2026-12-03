@@ -38,7 +38,8 @@ from pathlib import Path
 from typing import Optional
 
 PREFIX = "evaluations"
-MAX_OBJECTS = 5000
+MAX_OBJECTS = 5000       # the newest this many are listed
+MAX_SCAN = 100000        # keys read before a listing gives up on the rest
 MAX_KEY_CHARS = 512
 MAX_DEPTH = 8            # segments, the prefix included
 URL_EXPIRES_S = 900
@@ -57,11 +58,16 @@ CONTENT_TYPES = {
     ".csv": "text/plain; charset=utf-8", ".log": "text/plain; charset=utf-8",
     ".pdf": "application/pdf",
 }
-KINDS = {"video/": "video", "image/": "image", "text/html": "page"}
+KINDS = {"video/": "video", "image/": "image", "text/html": "page",
+         "application/pdf": "page"}
 
 
 class EvaluationShelfError(Exception):
-    """A key outside the shelf, or a backend that cannot serve the request."""
+    """A backend that cannot serve the request (the routes answer 503)."""
+
+
+class BadKeyError(EvaluationShelfError):
+    """A key that names nothing on the shelf (the routes answer 400)."""
 
 
 def content_type(key: str) -> Optional[str]:
@@ -85,13 +91,13 @@ def check_key(key: str) -> str:
     leading, trailing or doubled slash), at most MAX_DEPTH deep and
     MAX_KEY_CHARS long."""
     if not isinstance(key, str) or not key or len(key) > MAX_KEY_CHARS:
-        raise EvaluationShelfError("Bad key.")
+        raise BadKeyError("Bad key.")
     parts = key.split("/")
     if parts[0] != PREFIX or len(parts) < 2 or len(parts) > MAX_DEPTH:
-        raise EvaluationShelfError("Bad key.")
+        raise BadKeyError("Bad key.")
     for p in parts[1:]:
         if not SEGMENT.match(p) or p in (".", ".."):
-            raise EvaluationShelfError("Bad key.")
+            raise BadKeyError("Bad key.")
     return key
 
 
@@ -101,11 +107,21 @@ def _entry(key: str, size: int, modified: Optional[float]) -> dict:
             "modified": modified, "kind": kind(key)}
 
 
+def _finish(found: list, skipped: int, scanned_all: bool, location: str) -> dict:
+    """The newest MAX_OBJECTS of what was found (by modified time, then key),
+    so a cap never hides the latest evaluation behind older ones that sort
+    first; `skipped` counts keys check_key() refused, which the tab shows."""
+    found.sort(key=lambda o: (-(o["modified"] or 0), o["key"]))
+    truncated = len(found) > MAX_OBJECTS or not scanned_all
+    return {"objects": found[:MAX_OBJECTS], "truncated": truncated,
+            "skipped": skipped, "location": location}
+
+
 class EvaluationShelf(ABC):
     @abstractmethod
     def list(self) -> dict:
-        """{"objects": [entry...], "truncated": bool, "location": str}, the
-        objects in key order, at most MAX_OBJECTS."""
+        """{"objects": [entry...], "truncated": bool, "skipped": int,
+        "location": str}: the newest MAX_OBJECTS objects, newest first."""
 
     @abstractmethod
     def url(self, key: str) -> str:
@@ -128,29 +144,36 @@ class S3EvaluationShelf(EvaluationShelf):
         return self._client
 
     def list(self) -> dict:
-        objects, token, truncated = [], None, False
-        while True:
-            kwargs = {"Bucket": self.bucket, "Prefix": PREFIX + "/"}
-            if token:
-                kwargs["ContinuationToken"] = token
-            page = self.client.list_objects_v2(**kwargs)
-            for o in page.get("Contents", []):
-                key = o["Key"]
-                try:
-                    check_key(key)
-                except EvaluationShelfError:
-                    continue          # a "folder" marker or an odd name: not offered
-                if len(objects) >= MAX_OBJECTS:
-                    truncated = True
+        found, skipped, scanned, token = [], 0, 0, None
+        scanned_all = False
+        try:
+            while scanned < MAX_SCAN:
+                kwargs = {"Bucket": self.bucket, "Prefix": PREFIX + "/"}
+                if token:
+                    kwargs["ContinuationToken"] = token
+                page = self.client.list_objects_v2(**kwargs)
+                for o in page.get("Contents", []):
+                    scanned += 1
+                    key = o["Key"]
+                    if key.endswith("/"):
+                        continue          # a console-made "folder" marker
+                    try:
+                        check_key(key)
+                    except EvaluationShelfError:
+                        skipped += 1      # an odd name: counted, not offered
+                        continue
+                    lm = o.get("LastModified")
+                    found.append(_entry(key, int(o.get("Size", 0)),
+                                        lm.timestamp() if hasattr(lm, "timestamp") else None))
+                token = page.get("NextContinuationToken")
+                if not page.get("IsTruncated") or not token:
+                    scanned_all = True
                     break
-                lm = o.get("LastModified")
-                objects.append(_entry(key, int(o.get("Size", 0)),
-                                      lm.timestamp() if hasattr(lm, "timestamp") else None))
-            token = page.get("NextContinuationToken")
-            if truncated or not page.get("IsTruncated") or not token:
-                break
-        return {"objects": objects, "truncated": truncated,
-                "location": f"s3://{self.bucket}/{PREFIX}/"}
+        except EvaluationShelfError:
+            raise
+        except Exception as e:            # botocore: AccessDenied, throttling, no bucket
+            raise EvaluationShelfError(f"S3 listing failed: {type(e).__name__}") from e
+        return _finish(found, skipped, scanned_all, f"s3://{self.bucket}/{PREFIX}/")
 
     def url(self, key: str) -> str:
         check_key(key)
@@ -161,8 +184,11 @@ class S3EvaluationShelf(EvaluationShelf):
         else:
             name = key.rpartition("/")[2]
             params["ResponseContentDisposition"] = f'attachment; filename="{name}"'
-        return self.client.generate_presigned_url(
-            "get_object", Params=params, ExpiresIn=URL_EXPIRES_S)
+        try:
+            return self.client.generate_presigned_url(
+                "get_object", Params=params, ExpiresIn=URL_EXPIRES_S)
+        except Exception as e:            # no credentials in this process
+            raise EvaluationShelfError(f"Could not sign a link: {type(e).__name__}") from e
 
 
 class LocalEvaluationShelf(EvaluationShelf):
@@ -176,28 +202,40 @@ class LocalEvaluationShelf(EvaluationShelf):
         self.root = Path(root)
 
     def path(self, key: str) -> Path:
+        """The object's file, which must lie inside the shelf once every
+        symlink on the way is resolved (a linked folder cannot reach out)."""
         check_key(key)
-        return self.root.joinpath(*key.split("/"))
+        p = self.root.joinpath(*key.split("/"))
+        base = (self.root / PREFIX).resolve()
+        resolved = p.resolve()
+        if base not in resolved.parents:
+            raise BadKeyError("Bad key.")
+        return resolved
 
     def list(self) -> dict:
         base = self.root / PREFIX
-        objects, truncated = [], False
+        found, skipped, scanned = [], 0, 0
+        scanned_all = True
         if base.is_dir():
-            for p in sorted(base.rglob("*")):
-                if not p.is_file() or p.is_symlink():
+            real = base.resolve()
+            for p in base.rglob("*"):
+                if scanned >= MAX_SCAN:
+                    scanned_all = False
+                    break
+                if not p.is_file():
                     continue
+                scanned += 1
                 key = p.relative_to(self.root).as_posix()
                 try:
                     check_key(key)
+                    if real not in p.resolve().parents:
+                        raise EvaluationShelfError("outside")
                 except EvaluationShelfError:
+                    skipped += 1
                     continue
-                if len(objects) >= MAX_OBJECTS:
-                    truncated = True
-                    break
                 st = p.stat()
-                objects.append(_entry(key, st.st_size, st.st_mtime))
-        return {"objects": objects, "truncated": truncated,
-                "location": str(base)}
+                found.append(_entry(key, st.st_size, st.st_mtime))
+        return _finish(found, skipped, scanned_all, str(base))
 
     def url(self, key: str) -> str:
         from urllib.parse import quote

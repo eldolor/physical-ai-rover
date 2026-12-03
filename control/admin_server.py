@@ -97,7 +97,7 @@ from control.brain_config import load_brain_config
 from control.metrics_routes import register_metrics_routes
 from control.recording_routes import mount_recording_routes
 from control import admin_prices, walk_eval, walk_replay
-from control.evaluation_shelf import (EvaluationShelfError, LocalEvaluationShelf,
+from control.evaluation_shelf import (BadKeyError, EvaluationShelfError, LocalEvaluationShelf,
                                       content_type as shelf_content_type, shelf_from_config)
 from control.walk_store import METRICS_PREFIX, WalkStoreError, walk_store_from_config
 
@@ -558,8 +558,10 @@ def create_app(config_path=None, store=None, shelf=None) -> FastAPI:
     def evaluation_url(key: str = ""):
         try:
             url = shelf.url(key)
-        except EvaluationShelfError:
+        except BadKeyError:
             raise HTTPException(status_code=400, detail="Bad key.")
+        except EvaluationShelfError as e:
+            raise HTTPException(status_code=503, detail=str(e))
         if isinstance(shelf, LocalEvaluationShelf):
             # A <video> or a new tab cannot send x-app-secret, so the local
             # link carries a token in its place, as a presigned S3 link does.
@@ -576,17 +578,17 @@ def create_app(config_path=None, store=None, shelf=None) -> FastAPI:
             require_secret(x_app_secret)
         try:
             path = shelf.path(key)
-        except EvaluationShelfError:
+        except BadKeyError:
             raise HTTPException(status_code=400, detail="Bad key.")
-        if not path.is_file() or path.is_symlink():
+        if not path.is_file():
             raise HTTPException(status_code=404, detail="No such object.")
         ct = shelf_content_type(key)
-        headers = {}
-        if ct and ct.startswith("text/html"):
-            # The console keeps the walks secret in localStorage: a page
-            # served from this origin runs in an opaque one, so its scripts
-            # (a Meshcat replay's) run and cannot read the secret.
-            headers["Content-Security-Policy"] = "sandbox allow-scripts"
+        # The console keeps the walks secret in localStorage. Anything served
+        # here that a browser can open as a document (an HTML replay, an SVG
+        # with a script) runs in an opaque origin, so its scripts run and
+        # cannot read the secret; nosniff stops a type being guessed past it.
+        headers = {"Content-Security-Policy": "sandbox allow-scripts",
+                   "X-Content-Type-Options": "nosniff"}
         if not ct:
             return FileResponse(path, media_type="application/octet-stream",
                                 filename=path.name, headers=headers)

@@ -11,6 +11,7 @@ temporary directory; nothing touches AWS.
 """
 
 import datetime as dt
+import os
 import time
 from urllib.parse import parse_qs, urlparse
 
@@ -81,17 +82,54 @@ def test_s3_stops_at_the_cap_and_says_so(monkeypatch, s3):
     monkeypatch.setattr(es, "MAX_OBJECTS", 3)
     listing = es.S3EvaluationShelf("test-bucket", client=s3).list()
     assert len(listing["objects"]) == 3 and listing["truncated"] is True
+    assert listing["skipped"] == 1                     # the name with spaces
+
+
+def test_the_cap_keeps_the_newest_not_the_first_by_name(monkeypatch):
+    """Review finding: a cap in key order hid a late-sorting new folder."""
+    class Dated(FakeS3Dated):
+        def list_objects_v2(self, **kw):
+            out = FakeS3.list_objects_v2(self, **kw)
+            for o in out["Contents"]:
+                day = 20 if o["Key"].startswith("evaluations/zz-new/") else 1
+                o["LastModified"] = dt.datetime(2026, 11, day, tzinfo=dt.timezone.utc)
+            return out
+    fake = Dated()
+    for i in range(6):
+        fake.objects[f"evaluations/aa-old/f{i}.png"] = b"x"
+    fake.objects["evaluations/zz-new/board.mp4"] = b"x"
+    monkeypatch.setattr(es, "MAX_OBJECTS", 3)
+    keys = [o["key"] for o in es.S3EvaluationShelf("test-bucket", client=fake).list()["objects"]]
+    assert keys[0] == "evaluations/zz-new/board.mp4" and len(keys) == 3
+
+
+def test_an_s3_failure_is_a_503_not_a_500(tmp_path):
+    class Refusing(FakeS3Dated):
+        def list_objects_v2(self, **kw):
+            raise RuntimeError("AccessDenied")
+
+        def generate_presigned_url(self, *a, **kw):
+            raise RuntimeError("NoCredentials")
+    c = TestClient(admin_server.create_app(
+        store=LocalWalkStore(tmp_path), shelf=es.S3EvaluationShelf("b", client=Refusing())))
+    assert c.get("/recording/evaluations").status_code == 503
+    assert c.get("/recording/evaluations/url",
+                 params={"key": "evaluations/x/a.mp4"}).status_code == 503
 
 
 def test_local_lists_the_directory_beside_recording_dir(tmp_path, monkeypatch):
     (tmp_path / "evaluations" / "a" / "b").mkdir(parents=True)
     (tmp_path / "evaluations" / "a" / "b" / "v.mp4").write_bytes(b"123")
     (tmp_path / "evaluations" / "a" / "page.html").write_text("<p>")
+    (tmp_path / "evaluations" / "a" / "odd name.mp4").write_bytes(b"1")
+    os.utime(tmp_path / "evaluations" / "a" / "b" / "v.mp4", (2_000_000_000, 2_000_000_000))
+    os.utime(tmp_path / "evaluations" / "a" / "page.html", (1_000_000_000, 1_000_000_000))
     (tmp_path / "recordings").mkdir()
     shelf = es.shelf_from_config({"recording_dir": str(tmp_path / "recordings")})
     listing = shelf.list()
     assert [(o["key"], o["size"], o["kind"]) for o in listing["objects"]] == [
         ("evaluations/a/b/v.mp4", 3, "video"), ("evaluations/a/page.html", 3, "page")]
+    assert listing["skipped"] == 1
     monkeypatch.setattr(es, "MAX_OBJECTS", 1)
     assert shelf.list()["truncated"] is True
 
@@ -115,6 +153,7 @@ def test_the_backend_follows_recording_backend():
     ("evaluations/x/meshcat.html", "text/html; charset=utf-8"),
     ("evaluations/x/f.png", "image/png"),
     ("evaluations/x/r.json", "application/json"),
+    ("evaluations/x/report.pdf", "application/pdf"),
 ])
 def test_the_link_is_typed_by_extension(s3, key, ct):
     es.S3EvaluationShelf("test-bucket", client=s3).url(key)
@@ -165,7 +204,7 @@ def app_client(tmp_path):
 
 def test_the_routes_list_and_open_through_the_local_backend(app_client):
     listing = app_client.get("/recording/evaluations").json()
-    assert [o["name"] for o in listing["objects"]] == ["blob.npz", "board.mp4", "replay.html"]
+    assert sorted(o["name"] for o in listing["objects"]) == ["blob.npz", "board.mp4", "replay.html"]
     link = app_client.get("/recording/evaluations/url",
                           params={"key": "evaluations/sim/board.mp4"}).json()
     assert link["expires_in"] == 900
@@ -173,7 +212,6 @@ def test_the_routes_list_and_open_through_the_local_backend(app_client):
     r = app_client.get(link["url"])
     assert r.status_code == 200 and r.content == b"MP4"
     assert r.headers["content-type"] == "video/mp4"
-    assert "content-security-policy" not in r.headers
 
 
 def test_a_bad_key_is_a_400_on_both_routes(app_client):
@@ -203,14 +241,32 @@ def test_the_s3_backend_answers_with_a_presigned_link(tmp_path, s3):
 # ---------- criterion 7: a local page never runs on the console's origin ----------
 
 
-def test_a_local_page_is_sandboxed_and_other_types_are_not(app_client):
-    page = app_client.get("/recording/evaluations/file",
-                          params={"key": "evaluations/sim/replay.html"})
-    assert page.headers["content-security-policy"] == "sandbox allow-scripts"
-    assert page.headers["content-type"].startswith("text/html")
+def test_every_local_object_is_sandboxed(app_client):
+    """Amendment 1 (review): an SVG opened as a document runs scripts too,
+    so every type gets the sandbox, not only HTML."""
+    for key in ["evaluations/sim/replay.html", "evaluations/sim/blob.npz",
+                "evaluations/sim/board.mp4"]:
+        r = app_client.get("/recording/evaluations/file", params={"key": key})
+        assert r.headers["content-security-policy"] == "sandbox allow-scripts", key
+        assert r.headers["x-content-type-options"] == "nosniff"
     blob = app_client.get("/recording/evaluations/file", params={"key": "evaluations/sim/blob.npz"})
-    assert "content-security-policy" not in blob.headers
     assert "attachment" in blob.headers["content-disposition"]
+    assert es.kind("evaluations/x/report.pdf") == "page"
+
+
+def test_a_symlinked_folder_cannot_reach_outside_the_shelf(tmp_path):
+    (tmp_path / "recordings").mkdir()
+    (tmp_path / "evaluations").mkdir()
+    secret = tmp_path / "outside"
+    secret.mkdir()
+    (secret / "keys.txt").write_text("secret")
+    (tmp_path / "evaluations" / "out").symlink_to(secret, target_is_directory=True)
+    config = tmp_path / "robot.yaml"
+    config.write_text(f"brain:\n  recording_dir: {tmp_path / 'recordings'}\n")
+    c = TestClient(admin_server.create_app(config_path=str(config)))
+    assert c.get("/recording/evaluations/file",
+                 params={"key": "evaluations/out/keys.txt"}).status_code == 400
+    assert c.get("/recording/evaluations").json()["objects"] == []
 
 
 # ---------- criterion 3: behind the secret ----------
