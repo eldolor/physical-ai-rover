@@ -108,7 +108,9 @@ def test_each_cancel_the_brain_sends_is_recorded_with_its_goal_id_first():
     assert [c[0] for c in cancels] == list(range(len(nav.cancelled_ids) - len(cancels) + 1,
                                                  len(nav.cancelled_ids) + 1))
     assert all(isinstance(c[2], float) and len(c) == 4 for c in cancels)
-    assert all(c[3] is False for c in cancels)     # FakeNav answers no bridge `cancelled`
+    # FakeNav answers the bridge's {"cancelled": <a goal was live>} (3.327), so a
+    # cancel of a live goal is taken and one of an ended goal is not.
+    assert all(isinstance(c[3], bool) for c in cancels) and any(c[3] for c in cancels)
 
 
 def test_a_cancel_is_recorded_with_the_time_before_it_went_out_once_it_returned():
