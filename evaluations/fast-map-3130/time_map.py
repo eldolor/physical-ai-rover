@@ -42,7 +42,9 @@ def p90(xs):
 
 
 def map_work(fr, m, x, y, seen):
-    r = fr.reach(m, x, y, clearance_m=fc.LEAVE)
+    # 3.316: the code takes the body's pass clearance; dev's copy keeps the Rover's default.
+    r = fr.reach(m, x, y, clearance_m=fc.LEAVE,
+                 **({"pass_m": fc.rg.PASS_CLEARANCE_M} if hasattr(fr, "pass_clearance_m") else {}))
     fs = fr.find_frontiers(m, x, y, clearance_m=fc.LEAVE, reach_map=r)
     gs = fr.find_view_gaps(m, x, y, seen, clearance_m=fc.LEAVE, reach_map=r)
     return [vars(f) for f in fs], [vars(g) for g in gs]
