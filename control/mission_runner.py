@@ -71,7 +71,8 @@ from brain.intervention_log import (VIA_BRAIN_STOP, VIA_LOOP_CANCELLED, VIA_PREE
 from brain.goal_policy import coarse, goal_policy_for
 from brain.goal_policy import rooms_prior_informative as flat_prior_ok
 from brain.room_prior import valid_rates as valid_prior_rates
-from brain.frontier import RETRY_COOLDOWN_S, RETRY_LIMIT, SET_ASIDE_MIN_FAILURES, SET_ASIDE_MISSIONS
+from brain.frontier import (RETRY_COOLDOWN_S, RETRY_LIMIT, SET_ASIDE_MIN_FAILURES, SET_ASIDE_MISSIONS,
+                            pass_clearance_m)
 from brain.inventory import MAX_RANGE_M as INVENTORY_RANGE_M
 from brain.what_i_saw import MAX_THUMBS
 from brain.inventory import (DEFAULT_FOV_DEG, EDGE_GAP_M, REPORT_BELIEF, Inventory,
@@ -1645,7 +1646,7 @@ class MissionRunner:
             dock = {**found, "late_s": late_s}
             self._dock, self._dock_frame, self._dock_saved = dock, frame, saved
             self._dock_read = (dock, frame, saved)
-            self._home = docking.HomeBudget(dock)
+            self._home = docking.HomeBudget(dock, pass_m=self._pass_m)
             self._log_line(f"dock read late ({late_s:g} s after the start, source "
                            f"{found['source']}): the trip home drives to it")
         if self._nogo_all:
@@ -1682,7 +1683,8 @@ class MissionRunner:
             if self.vision_max_calls:
                 limits.append(f"cloud call cap {self.vision_max_calls}")
             self._dock, self._dock_frame, self._dock_saved = dock, frame, saved
-            self._home = docking.HomeBudget(dock) if dock is not None else None
+            self._home = (docking.HomeBudget(dock, pass_m=self._pass_m)
+                          if dock is not None else None)
             self._log_line(f"mission started: {self.memory.mission} ({', '.join(limits)})")
             late = self.return_to_dock and dock is None and self._navigator is not None
             if late:
@@ -3825,6 +3827,15 @@ class MissionRunner:
             self._log_line(f"map: on the saved map {frame_id}, reloaded")
         else:
             self._log_line(f"map: a new map {frame_id} (not a matched reload)")
+
+    def _pass_m(self) -> float:
+        """3.316: the room the trip home's path passes through -- the body's
+        (`frontier.pass_clearance_m` of the footprint `describe()` gives,
+        `GET /body` through `RemoteRobot`, which keeps it once read). A
+        failure raises: `HomeBudget.path_m` then plans no path this time
+        (the straight line, as for a lost map) and asks again at its next
+        replan."""
+        return pass_clearance_m(self.robot.describe().footprint)
 
     def _lidar_x_m(self) -> float:
         """Y8 (3.278): the lidar's offset ahead of the centre on the robot's

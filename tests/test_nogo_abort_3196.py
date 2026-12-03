@@ -74,7 +74,7 @@ def test_a_door_filled_by_a_zone_reaches_nothing_behind_it():
     agent = _agent()
     m = agent.world.get_map()
     masked = agent._zone_map(m, agent.zones)
-    rch = reach(masked, *ROBOT)
+    rch = reach(masked, *ROBOT, clearance_m=_rg.GOAL_CLEARANCE_M, pass_m=_rg.PASS_CLEARANCE_M)
     assert _below_door(rch) == []
     # The room above, and the door itself away from its corners, still reach.
     assert (5, 4) in rch.steps and (1, 5) in rch.steps and (8, 5) in rch.steps
@@ -82,7 +82,7 @@ def test_a_door_filled_by_a_zone_reaches_nothing_behind_it():
 
 def test_without_the_zone_the_room_behind_the_door_reaches():
     """The control: the same door with no zone leads to the room below."""
-    rch = reach(_map(), *ROBOT)
+    rch = reach(_map(), *ROBOT, clearance_m=_rg.GOAL_CLEARANCE_M, pass_m=_rg.PASS_CLEARANCE_M)
     assert (2, 2) in rch.steps and (5, 2) in rch.steps
 
 
@@ -94,7 +94,7 @@ def test_a_side_in_the_grown_band_only_is_no_pinch():
     zone, and (3, 3) still reaches; (6, 3) is zone, so (7, 3) does not."""
     agent = _agent(zones=(dict(ZONE, x0=1.45),))
     masked = agent._zone_map(agent.world.get_map(), agent.zones)
-    rch = reach(masked, *ROBOT)
+    rch = reach(masked, *ROBOT, clearance_m=_rg.GOAL_CLEARANCE_M, pass_m=_rg.PASS_CLEARANCE_M)
     assert (3, 3) in rch.steps
     assert (7, 3) not in rch.steps
 
@@ -184,6 +184,7 @@ def test_without_zones_an_unmoved_abort_is_forgiven_once():
 import json                                              # noqa: E402
 import os                                                # noqa: E402
 import tests.rover_geometry as rg
+import tests.rover_geometry as _rg
 
 _SUMMARY = os.path.join(os.path.dirname(__file__), "..", "evaluations", "nogo-3196",
                         "summary.json")

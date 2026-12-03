@@ -29,6 +29,7 @@ from brain.explore import leave_clearance_m                    # noqa: E402
 from brain.frontier import find_frontiers, find_view_gaps     # noqa: E402
 from brain.goal_policy import NetGoalPolicy, features         # noqa: E402
 from world.interface import CELL_FREE                         # noqa: E402
+import tests.rover_geometry as _rg  # noqa: E402
 
 POSES, SEED = 20, 3655
 LEAVE = leave_clearance_m(20, __import__("tests.rover_geometry", fromlist=["BODY"]).BODY.footprint.length_m)      # config/robot.yaml safety.min_distance_cm
@@ -51,13 +52,13 @@ def main(paths):
             y = m["origin_y_m"] + (i // w + 0.5) * res
             pose = {"x_m": x, "y_m": y, "heading_deg": rng.uniform(0, 360)}
             t = time.perf_counter()
-            fr = find_frontiers(m, x, y, clearance_m=LEAVE)
+            fr = find_frontiers(m, x, y, clearance_m=LEAVE, pass_m=_rg.PASS_CLEARANCE_M)
             if not fr:
-                find_view_gaps(m, x, y, set(), clearance_m=LEAVE)
+                find_view_gaps(m, x, y, set(), clearance_m=LEAVE, pass_m=_rg.PASS_CLEARANCE_M)
             rule_ms.append((time.perf_counter() - t) * 1000)
             t = time.perf_counter()
-            fr = find_frontiers(m, x, y, clearance_m=LEAVE)
-            gaps = find_view_gaps(m, x, y, set(), clearance_m=LEAVE)
+            fr = find_frontiers(m, x, y, clearance_m=LEAVE, pass_m=_rg.PASS_CLEARANCE_M)
+            gaps = find_view_gaps(m, x, y, set(), clearance_m=LEAVE, pass_m=_rg.PASS_CLEARANCE_M)
             feats = [features(m, pose, f.goal, kind="frontier", path_m=f.distance_m,
                               size_m=f.size_m) for f in fr]
             feats += [features(m, pose, g.goal, kind="view", path_m=g.distance_m,

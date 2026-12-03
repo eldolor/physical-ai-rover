@@ -45,6 +45,12 @@ def test_every_call_a_mission_makes_gives_devs_answer(house, monkeypatch):
             got = real[name](m, x, y, *a, **kw)
             if "reach_map" in kw:                   # dev's own reach, same pose
                 kw = {**kw, "reach_map": None}
+            if name != "reach" and "pass_m" in kw:
+                # 3.316: explore passes its body's pass clearance; dev's
+                # frontier and view-gap calls take the Rover's 0.15 m as fixed.
+                kw = dict(kw)
+                if kw.pop("pass_m") != dev.PASS_CLEARANCE_M:
+                    bad.append((name, "pass_m", calls[name]))
             want = getattr(dev, name)(m, x, y, *a, **kw)
             if name == "reach":
                 same = (got.order.tolist(), got.dist.tolist(), got.start, got.need) == \

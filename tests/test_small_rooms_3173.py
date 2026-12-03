@@ -13,6 +13,7 @@ from sim.mock_robot import MockRobot
 from sim.mock_world import MockWorld
 from tests.test_explore import FakeNav
 from world.interface import CELL_FREE, CELL_OCCUPIED
+import tests.rover_geometry as _rg
 
 RES = 0.05
 
@@ -51,7 +52,7 @@ POSE = {"usable": True, "x_m": 1.5, "y_m": 1.5, "heading_deg": 0.0}
 
 def _goal(agent, m=None, pose=POSE):
     m = m or _map()
-    rch = reach(m, pose["x_m"], pose["y_m"], clearance_m=leave_clearance_m(agent.safety.min_distance_cm, agent.body.footprint.length_m))
+    rch = reach(m, pose["x_m"], pose["y_m"], clearance_m=leave_clearance_m(agent.safety.min_distance_cm, agent.body.footprint.length_m), pass_m=_rg.PASS_CLEARANCE_M)
     return agent._small_room_goal(m, pose, rch, agent.clock())
 
 
@@ -252,7 +253,7 @@ def test_amendment3_review2_a_tried_goal_never_marks_the_room_behind_a_wall():
     m = _back_to_back_map()
     agent = _agent()
     rch = reach(m, HALL_POSE["x_m"], HALL_POSE["y_m"],
-                clearance_m=leave_clearance_m(agent.safety.min_distance_cm, agent.body.footprint.length_m))
+                clearance_m=leave_clearance_m(agent.safety.min_distance_cm, agent.body.footprint.length_m), pass_m=_rg.PASS_CLEARANCE_M)
     seg, _ = segment(m)
     reg = agent._small_regions(m, seg, rch)
     south, north = int(reg[int(3.0 / RES), int(1.4 / RES)]), int(reg[int(4.6 / RES), int(1.4 / RES)])
