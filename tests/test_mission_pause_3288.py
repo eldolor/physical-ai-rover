@@ -312,3 +312,111 @@ def test_a_pick_question_open_through_a_hold_is_deferred_and_counted_once():
     now[0] = 50.0
     ask.defer(20.0)                      # a 20 s hold inside the wait
     assert ask.snapshot()["remaining_s"] == 40.0 and ask.paused_s() == 20.0
+
+
+# -- 3.288.G: a goal a person's press cancelled is no wedge ------------------------
+
+def _agent_with_goal(look_center=None, start=(16.5, 4.5)):
+    """An explore agent with one frontier goal under way (FakeNav), which a
+    hand other than explore's then ends `canceled`."""
+    import math as _m
+
+    from brain.explore import ExploreAgent
+    from brain.memory import MissionMemory
+    from sim.maps import build_world
+    from sim.mock_robot import MockRobot
+    from sim.mock_world import MockWorld
+    from tests.test_explore import FakeNav
+    grid = build_world("scaled_house")
+    grid.x, grid.y, grid.theta = start[0], start[1], _m.radians(5)
+    robot = MockRobot(grid, render=False)
+    if look_center is not None:
+        robot.look_center = look_center
+    nav = FakeNav(robot)
+    agent = ExploreAgent(robot, MissionMemory(mission="m", target_object="unicorn"),
+                         navigator=nav, clock=lambda: grid.sim_time, world=MockWorld(grid))
+    px, py = grid.x * 0.3, grid.y * 0.3
+    agent._goal = {"x_m": px + 1.5, "y_m": py, "kind": "frontier", "from": (px, py),
+                   "sent_at": grid.sim_time - 2.0}
+    nav.goal = {"state": "canceled", "x_m": px + 1.5, "y_m": py}
+    return agent, nav, grid
+
+
+def _refuse(words):
+    def look_center(*a, **k):
+        raise Preempted(words)
+    return look_center
+
+
+def test_a_goal_a_persons_press_canceled_is_set_aside_unjudged():
+    """G1/G4: the probe refused by a person -- the goal is set aside, no
+    failure, no wedge, no escape, the place not charged; the refusal goes on
+    to the runner (which pauses)."""
+    agent, nav, grid = _agent_with_goal(
+        _refuse("twin-dpad is driving -- brain is lower priority and was refused"))
+    place = (agent._goal["x_m"], agent._goal["y_m"])
+    with pytest.raises(Preempted):
+        agent.step()
+    assert agent._goal is None and agent.goals_failed == 0 and agent.escapes == 0
+    assert agent._pending == [] and agent._wedged == []
+    assert agent.retry.failures_near(*place) == 0
+    [e] = [e for e in agent.events if e["event"] == "goal_ended"]
+    assert (e["state"], e["by"]) == ("canceled", "person")
+
+
+def test_a_goal_canceled_with_no_person_holding_is_judged_as_before():
+    """G3: the probe accepted -- the end is judged as on dev (never left:
+    the robot is read as wedged and backs out)."""
+    agent, nav, grid = _agent_with_goal()
+    agent.step()
+    assert agent.goals_failed == 1 and agent.escapes == 1
+    [e] = [e for e in agent.events if e["event"] == "goal_ended"]
+    assert e["state"] == "canceled" and "by" not in e
+
+
+@pytest.mark.parametrize("words,raised", [
+    ("ros is driving -- brain is lower priority and was refused", None),        # own goal's lapse
+    ("a nav2 goal is active -- one autonomous driver at a time", None),         # own goal
+    ("twin-local-brain is driving -- brain is lower priority and was refused", Preempted),
+])
+def test_a_canceled_goal_whose_probe_names_no_person_is_not_set_aside(words, raised):
+    """G3: the mission's own goal holding the robot is ignored by the probe
+    (judged as before); an autonomous holder is raised for the runner's
+    fault, the goal not set aside as a person's."""
+    agent, nav, grid = _agent_with_goal(_refuse(words))
+    if raised is None:
+        agent.step()
+        assert agent.goals_failed == 1
+    else:
+        with pytest.raises(raised):
+            agent.step()
+        assert agent._goal is not None and agent.goals_failed == 0
+    assert not any(e.get("by") == "person" for e in agent.events)
+
+
+def test_a_stop_heard_by_the_canceled_goals_probe_ends_the_mission():
+    def stopped(*a, **k):
+        raise StoppedByPerson("person_stop: a person pressed Stop")
+    agent, nav, grid = _agent_with_goal(stopped)
+    with pytest.raises(StoppedByPerson):
+        agent.step()
+    assert not any(e.get("by") == "person" for e in agent.events)
+
+
+def test_the_press_sweep_is_no_wedge():
+    """G1/G2 pinned: the recorded paired sweep (`evaluations/press-wedge-
+    3288g/`): on dev 21 of 21 presses were failures and 2 queued an escape;
+    on the branch none; 21 of 21 exhausted; the next goal < 2 s after the
+    lapse; and one run of it again here."""
+    from tests import press_wedge_sweep_3288g as pw
+    root = Path(__file__).resolve().parent.parent / "evaluations" / "press-wedge-3288g"
+    rows = lambda n: [json.loads(x) for x in (root / n).read_text().splitlines()]   # noqa: E731
+    dev, branch = pw.verdict(rows("dev.jsonl")), pw.verdict(rows("branch.jsonl"))
+    assert (dev["with_press_failure"], dev["with_press_escape"]) == (21, 2)
+    assert branch["pressed"] == 21 and branch["with_press_failure"] == 0
+    assert branch["with_press_escape"] == 0 and branch["with_verbs_before_goal"] == 0
+    assert branch["exhausted"] == 21 and branch["coverage_min"] >= 0.95
+    assert branch["under_2s"] == 21
+    row = pw.run(*pw.cases()[3])             # the run dev queued an escape in
+    assert row["press_failed"] == 0 and row["press_escapes"] == 0 and row["person_ended"] == 1
+    assert row["outcome"] == EXHAUSTED and row["resume_s"] < RESUME_BAR_S

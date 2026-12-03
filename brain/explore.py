@@ -41,6 +41,7 @@ import collections
 import json
 import logging
 import math
+import re
 
 import httpx
 import numpy as np
@@ -66,7 +67,9 @@ from brain.goal_policy import ROOM_FEATURES, ROOM_RES_M, RoomGoalPolicy, hint_ma
 from brain import felt as felt_mod
 from brain import hazards as hazards_mod
 from brain.memory import MissionMemory
-from robot.interface import VERB_MAX_TAG, ZONE_UNUSABLE, Preempted, RobotInterface
+from robot.interface import (DRIVER_MANUAL, VERB_MAX_TAG, ZONE_UNUSABLE, AutonomyLapsed,
+                             BatteryReserve, Preempted, RobotInterface, StoppedByPerson,
+                             driver_priority)
 from robot.motion import CREEP_M_S, CREEP_MARGIN_CM, SafetyViolation, verb_speed_m_s
 from world.bridge_faults import fault_from_headers, response_detail, setup_fault_message
 from world import nogo
@@ -77,6 +80,9 @@ logger = logging.getLogger("explore")
 # nav2's goal states, as `/world/goal` reports them.
 ACTIVE_STATES = ("pending", "active")
 TERMINAL_STATES = ("succeeded", "aborted", "canceled", "rejected")
+# 3.288.G: the holder a refusal names (the robot server's words, as the
+# runner reads them: `<driver> is driving ...` or `<driver> took over ...`).
+_HOLDER = re.compile(r"^(\S+) (?:is driving|took over)\b")
 # A goal nav2 has been driving for this long is treated as failed: the 3.30
 # standoff showed nav2 will wait on a person indefinitely.
 GOAL_TIMEOUT_S = 120.0
@@ -887,6 +893,11 @@ class ExploreAgent(MissionAgent):
         if self._goal is not None and state == "unreadable":
             self._goal["gap"] = True        # 3.83: an outage is not a stall
         if self._goal is not None:
+            if state == "canceled":
+                # 3.288.G: not this mission's cancel (`_cancel()` forgets the
+                # goal first): another hand's. A person's raises from here,
+                # the goal set aside unjudged; anything else is judged below.
+                self._ask_who_canceled(now)
             if state in TERMINAL_STATES or state is None:
                 self._goal_ended(state or "lost", now)
                 ended = self.last_event
@@ -2682,6 +2693,36 @@ class ExploreAgent(MissionAgent):
         except Preempted as exc:
             if not is_own_goal_refusal(exc):
                 raise
+
+    def _ask_who_canceled(self, now: float) -> None:
+        """3.288.G: the live goal reads `canceled`, and explore did not cancel
+        it. A person's D-pad press (3.97) or tap-to-goal ends nav2's goal --
+        the place did not fail and the robot is not wedged -- so before the
+        end is judged, the authority probe asks (LOOK_CENTER, nothing moves).
+        Refused by a person (a MANUAL holder, or one named by no one, as the
+        runner reads it): the goal is set aside as ended by that person --
+        no `goals_failed`, no retry failure, no wedge, no escape -- and the
+        refusal is raised for the runner, which pauses (3.288.B). Accepted, or
+        refused by the mission's own goal, judged by the caller as before."""
+        try:
+            self._probe_authority()
+        except (StoppedByPerson, AutonomyLapsed, BatteryReserve):
+            raise                       # the mission's end, as on the next command
+        except Preempted as exc:
+            holder = _HOLDER.match(str(exc))
+            if holder and driver_priority(holder.group(1)) != DRIVER_MANUAL:
+                raise                   # an autonomous holder: the runner's fault, as before
+            g, self._goal = self._goal, None
+            pose = self._pose()
+            moved = (round(math.hypot(pose["x_m"] - g["from"][0], pose["y_m"] - g["from"][1]), 2)
+                     if g.get("from") and pose.get("usable") else None)
+            self._event("goal_ended", pose=pose, kind=g["kind"], state="canceled", by="person",
+                        goal=[round(g["x_m"], 2), round(g["y_m"], 2)],
+                        seconds=round(now - g["sent_at"], 1), moved_m=moved)
+            self.last_event = (f"{g['kind']} goal canceled by a person taking the robot; "
+                               "not the place's failure")
+            logger.info(self.last_event)
+            raise
 
     def _record_choice(self, a: dict, by: str, cid: str, waited: Optional[float]) -> None:
         rec = {"choice": a["choice"], "step": a["step"], "pose": a["pose"],
