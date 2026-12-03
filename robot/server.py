@@ -231,7 +231,8 @@ def refuse_open_hardware(mode: str) -> None:
         "mode: hardware refuses to start without APP_SHARED_SECRET: every movement "
         "route would be open to anyone who can reach this port. Set APP_SHARED_SECRET "
         "(service/tunnel/run.sh does, from ~/.vision-picar-local-secrets), or "
-        "PICAR_INSECURE=1 to run open on purpose.")
+        "PICAR_INSECURE=1 to run open on purpose (with APP_SHARED_SECRET unset: a blank "
+        "one admits no one).")
 
 
 async def require_secret_on_loop(x_app_secret: str = Header(default="")):

@@ -296,8 +296,9 @@ def test_ow8_a_surrogate_secret_refuses_the_robot_at_start(monkeypatch):
 
 
 def _shutdown_app(monkeypatch, secret):
-    """The robot app with a power-off command set (harmless: `true`), so its
-    shutdown gate is the stricter one (3.170)."""
+    """The robot app as a car that can power off (harmless: `true`). With a
+    secret set the gate's branch does not depend on it; it keeps the route as
+    the Rover's would be (3.170)."""
     import robot.server as server
     monkeypatch.setenv("APP_SHARED_SECRET", "ok-at-start")
     monkeypatch.setenv("BATTERY_POWEROFF_CMD", "true")
@@ -315,3 +316,25 @@ def test_ow8_the_shutdown_gate_admits_no_one_on_a_blank_or_unusable_secret(monke
         r = client.post("/power/shutdown",
                         headers=[("x-driver", "twin-dpad"), ("x-app-secret", sent.encode("latin-1"))])
     assert r.status_code == 401, r.text
+
+
+def test_ow8_the_robot_gate_is_the_shared_rule(monkeypatch):
+    """Both reviewers: `robot/server.py`'s `_gate_closed` re-expresses
+    `gate_admits`' closed rule, so the robot's whole gate is pinned to
+    `gate_admits` by behaviour over the odd secrets and headers."""
+    from fastapi import HTTPException
+    from robot import secret_gate
+    import robot.server as server
+    secrets = ["", " ", "   ", "\t\n", SURROGATE, " \udcff", NON_ASCII, OTHER, " s ", "s" * 20]
+    headers = ["", " ", "   ", NON_ASCII, NON_ASCII.encode("utf-8").decode("latin-1"),
+               OTHER, " s ", "s", "s" * 20, "geheim\xff-geheim"]
+    for expected in secrets:
+        for header in headers:
+            want = secret_gate.gate_admits(header, expected)
+            monkeypatch.setenv("APP_SHARED_SECRET", expected)
+            try:
+                server.require_secret(header)
+                got = True
+            except HTTPException:
+                got = False
+            assert got == want, (expected, header)
