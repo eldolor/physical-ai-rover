@@ -180,12 +180,25 @@ def test_a_soft_edge_rises_over_its_bevel_and_a_hard_one_at_once():
 
 
 def test_a_world_may_set_its_drops_depth():
-    """3.315's C3: a 15 cm stair; a world that says nothing keeps 20 cm."""
+    """3.315's C3: a 15 cm stair; a world that says nothing (or None) keeps
+    20 cm; read when asked, so a depth set after the terrain is built holds,
+    and 0 is a flush cell, not the default (review)."""
     w = _flat()
     w.layout = ["....." + "vvvvv" for _ in range(5)]
-    assert Terrain(w).height(1.6, 0.75) == pytest.approx(-0.20)
+    t = Terrain(w)
+    assert t.height(1.6, 0.75) == pytest.approx(-0.20)
+    w.drop_depth_m = None
+    assert t.height(1.6, 0.75) == pytest.approx(-0.20)
     w.drop_depth_m = 0.15
-    assert Terrain(w).height(1.6, 0.75) == pytest.approx(-0.15)
+    assert t.height(1.6, 0.75) == pytest.approx(-0.15)
+    w.drop_depth_m = 0.0
+    assert t.height(1.6, 0.75) == 0.0
+
+
+def test_a_taper_wider_than_half_the_strip_is_refused():
+    w = _flat()
+    with pytest.raises(ValueError):
+        add_bump(w, (0.0, 1.0), (3.0, 1.0), 0.04, 0.015, "carpet", bevel_m=0.03)
 
 
 def test_a_wheel_on_a_slope_rests_on_the_slope_and_on_a_step_at_its_corner():
@@ -783,6 +796,17 @@ def test_3315_a_later_trip_costs_falls_at_a_real_edge():
     assert (t["1.3"]["falls"], t["1.3"]["cells_worse_than_0.6"]) == (1029, 29)
 
 
+def test_3315_floor_steps_on_dev_as_recorded():
+    """C1's rows on dev (`before/c1.json`, one seed per cell: `--quick`):
+    NOT met (the bar is 0 trips at steps <= 1.5 cm), pinned at its number."""
+    s = _edges("before/c1.json")["summary"]
+    assert s["quick"] and s["runs"] == 3840
+    assert (s["trips_le_1.5cm"], s["runs_le_1.5cm"], s["trips_2.0cm"]) == (1012, 3072, 578)
+    h = s["by_height"]
+    assert h["1.5cm down"]["tripped"] == 384 and h["1.0cm down"]["tripped"] == 357
+    assert h["0.3cm up"]["tripped"] == h["0.3cm down"]["tripped"] == 0
+
+
 def test_3315_the_stairwell_on_dev_as_recorded():
     """C3's baseline: the cells dev catches in every run are the bar."""
     s = _edges("before/c3.json")["summary"]
@@ -798,9 +822,14 @@ def test_3315_a_step_down_reads_as_a_drop_until_its_wheels_land():
     the step pass trips at the drop no sooner than a plain trip at 0.8 cm
     would -- which already costs falls (above)."""
     import importlib.util
-    spec = importlib.util.spec_from_file_location("trace3315", EDGES / "trace.py")
-    mod = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(mod)
+    import sys
+    path = list(sys.path)
+    try:                                    # trace.py puts the repo root on sys.path
+        spec = importlib.util.spec_from_file_location("trace3315", EDGES / "trace.py")
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+    finally:
+        sys.path[:] = path
     _, cliff = mod.trace(("cliff", 0, "nominal", 0.1, 0, 1))
     _, step = mod.trace(("down", 0.015, "nominal", 0.1, 0, 1))
     same = 0
@@ -808,7 +837,8 @@ def test_3315_a_step_down_reads_as_a_drop_until_its_wheels_land():
         if abs(a[2] - b[2]) > 0.01:
             break
         same += 1
+    assert same < len(cliff), "the drop and the step never parted"
     assert cliff[same][2] > step[same][2]               # the drop keeps falling
     assert 0.8 <= max(r[2] for r in step) < 1.0         # the step settles, past 0.8 cm
-    first_08 = next(i for i, r in enumerate(cliff) if r[2] >= 0.8)
-    assert first_08 <= same                             # a 0.8 cm trip is no later
+    first_08 = next((i for i, r in enumerate(cliff) if r[2] >= 0.8), None)
+    assert first_08 is not None and first_08 <= same    # a 0.8 cm trip is no later

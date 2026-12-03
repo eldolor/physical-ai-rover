@@ -155,6 +155,9 @@ class Bump:
         dx, dy = self.p1[0] - self.p0[0], self.p1[1] - self.p0[1]
         self._len = math.hypot(dx, dy)
         self._ux, self._uy = (dx / self._len, dy / self._len) if self._len else (1.0, 0.0)
+        if not 0.0 <= self.bevel_m <= self.width_m / 2.0:
+            # A taper wider than half the strip never reaches its height.
+            raise ValueError(f"bevel_m {self.bevel_m} must be 0..width_m/2 ({self.width_m / 2})")
 
     def height(self, x: float, y: float) -> float:
         rx, ry = x - self.p0[0], y - self.p0[1]
@@ -203,9 +206,6 @@ class Terrain:
     def __init__(self, world, cell_m: float = 0.30):
         self.world = world
         self.cell_m = cell_m
-        # 3.315: a world may set its drops' depth (a 15 cm stair); else
-        # DROP_DEPTH_M.
-        self.drop_depth_m = float(getattr(world, "drop_depth_m", None) or DROP_DEPTH_M)
 
     def bumps(self):
         return getattr(self.world, "bumps", None) or ()
@@ -215,7 +215,10 @@ class Terrain:
         cx, cy = math.floor(x / self.cell_m), math.floor(y / self.cell_m)
         h = 0.0
         if 0 <= cy < len(layout) and 0 <= cx < len(layout[cy]) and layout[cy][cx] == CELL_DROP:
-            h = -self.drop_depth_m
+            # 3.315: a world may set its drops' depth (a 15 cm stair), read
+            # here so it holds whenever it is set; None: DROP_DEPTH_M.
+            depth = getattr(self.world, "drop_depth_m", None)
+            h = -(DROP_DEPTH_M if depth is None else float(depth))
         for b in self.bumps():
             bh = b.height(x, y)
             if bh:
