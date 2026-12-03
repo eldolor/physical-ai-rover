@@ -83,3 +83,9 @@ window `allowed`, no overage, at 04:58 UTC 12-03.
 | 12-03 | ...rgFnSNM | 3.319 (new) | sonnet | 2 h | 03:10 | 05:29 | B1-B4 met | 06893106 |
 | 12-03 | ...ro4KXC | 3.304+3.306 | sonnet | -- | 12-02 20:27 | 05:24 | landed | b608aa3f |
 | 12-03 | ...qwotUHs | 3.178.B close | sonnet | 0.75 h | 04:59 | 05:26 | closed; pushing | |
+
+## Addendum ~05:55 UTC
+
+* 3.178.B close-out LANDED at 6b35a328 (claim released; remote branch delete unconfirmed, keep it on the desktop list).
+* The board now lists 3.304.A-E and 3.306.A/B/E as `free`: they landed in b608aa3f but their Steps rows were not set to done. Fix the rows in the owed-records docs push.
+* CLAUDE.md 3b says the twin is live from 1b527640 (3.314, another orchestrator's deploy). 3.303 still owes its own deploy after it lands.
