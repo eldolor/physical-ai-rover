@@ -317,12 +317,11 @@ numbered 3.18 here. New sections: `python tools/plan_section.py new`
 | [3.313](3.313-spec-verify-twin-cells.md) | Spec verify: the twin ENG's big cells (GET /mission/status, GET /battery) |
 | [3.314](3.314-full-suite-failures.md) | Full-suite failures on dev that ready passes |
 | [3.315](3.315-tilt-floor-edges.md) | The tilt guard on floor edges: carpet, rugs and tile lips pass, a real drop still trips |
+| [3.316](3.316-y8-outline-margins.md) | Y8 leftovers round 2: outline-derived margins read the body description |
 | [3.317](3.317-y16-server-policies.md) | Y16 follow-up: the brain server asks the policy registry |
 | [3.318](3.318-hardware-close-idempotent.md) | HardwareRobot.close() is safe to call twice |
 | [3.319](3.319-index-rebase-dupes.md) | The section index survives stacked rebases without duplicate lines |
 | [3.320](3.320-gate-change-id-and-origin-allow.md) | Push gate: the change id survives other sections landing; an allow reaches origin |
 | [3.321](3.321-watchdog-reason-flake.md) | test_watchdog_reason: the health-fields test waits on the trip, not a fixed sleep |
 | [3.322](3.322-schedule-registered-policies.md) | Schedules may name any registered mission policy |
-| [3.316](3.316-y8-outline-margins.md) | Y8 leftovers round 2: outline-derived margins read the body description |
-| [3.320](3.320-gate-change-id-and-origin-allow.md) | Push gate: the change id survives other sections landing; an allow reaches origin |
 <!-- /sections -->
