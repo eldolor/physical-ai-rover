@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (C) 2026 Anshu Gaind
-/* control/lab.js -- what the Lab console's two tabs share (3.132 Stage 4).
+/* control/lab.js -- what the Lab console's tabs share (3.132 Stage 4; the
+ * Evaluations tab, evaluations.js, since 3.330).
  *
  * The walks console (admin.js) and the metrics console (metrics.js) were two
  * pages behind ONE secret (WALKS_SECRET guards /recording/*, /stats and
@@ -142,7 +143,7 @@
 
   // ---------- the tabs ----------
 
-  var TABS = ["walks", "metrics"];
+  var TABS = ["walks", "metrics", "evaluations"];
   var tabListeners = [];
   Lab.onTab = function (fn) { tabListeners.push(fn); };
   Lab.tab = null;

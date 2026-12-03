@@ -451,3 +451,92 @@ def test_a_walks_details_stay_readable_under_the_pointer(browser, admin_server, 
     }""")
     assert _contrast(fg, bg) >= 4.5, (scheme, fg, bg)
     page.context.close()
+
+
+# ---------- 3.330: the Evaluations tab ----------
+
+EVALUATIONS = {"location": "s3://bucket/evaluations/", "truncated": False, "objects": [
+    {"key": "evaluations/mujoco-3329/videos/drake/board.mp4", "folder": "evaluations/mujoco-3329/videos/drake",
+     "name": "board.mp4", "size": 2400000, "modified": 1764800000, "kind": "video"},
+    {"key": "evaluations/mujoco-3329/videos/drake/meshcat-board.html",
+     "folder": "evaluations/mujoco-3329/videos/drake", "name": "meshcat-board.html",
+     "size": 900000, "modified": 1764800000, "kind": "page"},
+    {"key": "evaluations/inventory-namers-2026-10-10/full-res/frame1.jpg",
+     "folder": "evaluations/inventory-namers-2026-10-10/full-res", "name": "frame1.jpg",
+     "size": 259047, "modified": 1760088166, "kind": "image"},
+]}
+
+
+def _evaluation_routes(admin_server, asked):
+    def link(route):
+        key = route.request.url.split("key=", 1)[1]
+        asked.append(key)
+        _json(route, {"url": admin_server + "/health?obj=" + key, "expires_in": 900})
+    return [("**/recording/evaluations", lambda r: _json(r, EVALUATIONS)),
+            ("**/recording/evaluations/url*", link)]
+
+
+def test_the_evaluations_tab_lists_by_folder_and_fetches_nothing_before_it_opens(
+        browser, admin_server):
+    """3.330 criterion 5. Red on dev: the console had no Evaluations tab."""
+    asked = []
+    page, requests, errors = _lab(browser, admin_server,
+                                  routes=_evaluation_routes(admin_server, asked))
+    sync_api.expect(page.locator("#conn-status")).to_have_text("Connected.")
+    assert not [r for r in requests if "/recording/evaluations" in r]
+    page.locator("#tab-evaluations").click()
+    sync_api.expect(page.locator(".ev-folder")).to_have_count(2)
+    # Newest folder first, and open.
+    first = page.locator(".ev-folder").first
+    sync_api.expect(first.locator(".ev-folder-name")).to_have_text("mujoco-3329/videos/drake")
+    assert first.evaluate("el => el.open")
+    sync_api.expect(page.locator("#ev-stats")).to_contain_text("3 file(s)")
+    assert asked == []                                   # listing mints no link
+    assert errors == []
+    page.context.close()
+
+
+def test_a_video_plays_in_place_from_a_fresh_link(browser, admin_server):
+    """3.330 criterion 5: tapping Play asks for that object's link and puts
+    a <video> with it in the row."""
+    asked = []
+    page, _, errors = _lab(browser, admin_server, path="/admin#evaluations",
+                           routes=_evaluation_routes(admin_server, asked))
+    row = page.locator(".ev-item", has_text="board.mp4")
+    row.get_by_role("button", name="Play").click()
+    video = row.locator("video")
+    sync_api.expect(video).to_have_count(1)
+    assert asked == ["evaluations%2Fmujoco-3329%2Fvideos%2Fdrake%2Fboard.mp4"]
+    assert video.get_attribute("src").endswith("obj=evaluations%2Fmujoco-3329%2Fvideos%2Fdrake%2Fboard.mp4")
+    assert errors == []
+    page.context.close()
+
+
+def test_an_html_replay_opens_in_a_new_tab(browser, admin_server):
+    """3.330 criterion 5: a Meshcat page is not put inside the console."""
+    asked = []
+    page, _, _ = _lab(browser, admin_server, path="/admin#evaluations",
+                      routes=_evaluation_routes(admin_server, asked))
+    row = page.locator(".ev-item", has_text="meshcat-board.html")
+    with page.context.expect_page() as new:
+        row.get_by_role("button", name="Open").click()
+    tab = new.value
+    tab.wait_for_url("**/health?obj=*")
+    assert "meshcat-board.html" in tab.url
+    assert row.locator("video, iframe").count() == 0
+    page.context.close()
+
+
+def test_the_evaluations_tab_fits_a_phone(browser, admin_server, tmp_path):
+    """3.330 criteria 5 and 6: no sideways scroll with a folder open and a
+    video in place; the screenshot is criterion 6's evidence."""
+    asked = []
+    page, _, _ = _lab(browser, admin_server, path="/admin#evaluations",
+                      routes=_evaluation_routes(admin_server, asked))
+    page.locator(".ev-item", has_text="board.mp4").get_by_role("button", name="Play").click()
+    sync_api.expect(page.locator(".ev-view video")).to_have_count(1)
+    overflow = page.evaluate(
+        "() => document.documentElement.scrollWidth - document.documentElement.clientWidth")
+    assert overflow <= 1
+    page.screenshot(path=str(tmp_path / "evaluations-tab.png"), full_page=True)
+    page.context.close()

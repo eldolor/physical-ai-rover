@@ -85,7 +85,8 @@ cp "$ROOT/control/"*.py                            "$BUILD/walks/control/"
 # looks for it, beside control/.
 mkdir -p "$BUILD/walks/web-shared"
 cp "$ROOT/control/lab.html" "$ROOT/control/lab.css" "$ROOT/control/lab.js" \
-   "$ROOT/control/admin.js" "$ROOT/control/metrics.js" "$BUILD/walks/control/"
+   "$ROOT/control/admin.js" "$ROOT/control/metrics.js" "$ROOT/control/evaluations.js" \
+   "$BUILD/walks/control/"
 cp "$ROOT/web-shared/ui.css"                       "$BUILD/walks/web-shared/"
 cp "$ROOT/config/robot.yaml"                       "$BUILD/walks/config/"
 # admin_prices.py reads the prices and the judge's model from here (Y17).

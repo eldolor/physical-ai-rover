@@ -88,9 +88,16 @@ detail.
   so a person can adjudicate the uncertain band. It never writes ground
   truth.
 - **Review console.** A static page served beside the twin:
-  the Lab console (3.132 Stage 4), with the walks and the metrics as two
-  tabs behind one secret. It spends nothing until a person confirms an
-  action whose paid calls and estimated cost it names.
+  the Lab console (3.132 Stage 4), with the walks, the metrics and the
+  evaluation media (3.330) as three tabs behind one secret. It spends
+  nothing until a person confirms an action whose paid calls and estimated
+  cost it names.
+- **Evaluation shelf (3.330).** Media an evaluation keeps beside the walks
+  (videos, replay pages, images) under the bucket's `evaluations/` prefix,
+  read only through the walks service. The bucket stays private: each
+  open mints a fresh short-lived link, so the console reaches the media at
+  any time without a public object or a long-lived URL. Evaluations write
+  their media themselves; nothing in the console writes or deletes it.
 
 **What a walk holds, by kind of judgement.** These four are kept in
 separate files on purpose:

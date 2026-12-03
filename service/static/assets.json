@@ -73,6 +73,7 @@
     {"src": "control/lab.css",                  "key": "lab.css",                 "type": "text/css; charset=utf-8",        "cache": "none", "publish": "root"},
     {"src": "control/lab.js",                   "key": "lab.js",                  "type": "application/javascript",         "cache": "none", "publish": "root"},
     {"src": "control/admin.js",                 "key": "admin.js",                "type": "application/javascript",         "cache": "none", "publish": "root"},
-    {"src": "control/metrics.js",               "key": "metrics.js",              "type": "application/javascript",         "cache": "none", "publish": "root"}
+    {"src": "control/metrics.js",               "key": "metrics.js",              "type": "application/javascript",         "cache": "none", "publish": "root"},
+    {"src": "control/evaluations.js",           "key": "evaluations.js",          "type": "application/javascript",         "cache": "none", "publish": "root"}
   ]
 }

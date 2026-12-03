@@ -180,6 +180,7 @@ NOT_PUBLIC = {
     ("walks", "GET", "/admin.js"),
     ("walks", "GET", "/metrics.js"),
     ("walks", "GET", "/lab.js"),
+    ("walks", "GET", "/evaluations.js"),   # 3.330: the Evaluations tab
     ("walks", "GET", "/lab.css"),
     ("walks", "GET", "/ui.css"),
 }

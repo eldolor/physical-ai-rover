@@ -1286,7 +1286,7 @@ the Pi, B5) and the deployed page reaches them through a tunnel.
 |---|---|---|
 | The twin's files and the `/admin` / `/metrics` consoles | `web-twin/`, `control/admin.html`, `control/metrics.html` | `bash service/static/sync.sh <static-bucket> <distribution-id>`, uploading exactly `service/static/assets.json`; both values are outputs of the `vision-picar-serverless` stack |
 | Vision (`/analyze`, `/describe`, `/navigate`, `/navigate/models`, `/guidance`, `/health`) | `service/vision_analyze/`, wrapped by `service/lambda/vision_handler.py` | `service/lambda/build.sh`, then the `serverless` stack |
-| Walks (`/recording/*`, `/stats`, `/metrics/*`) | `control/admin_server.py`, `control/recording_routes.py`, `control/walk_store.py`, wrapped by `service/lambda/walks_handler.py` | same |
+| Walks (`/recording/*`, `/stats`, `/metrics/*`; the Lab console's Evaluations tab reads `/recording/evaluations*`, 3.330) | `control/admin_server.py`, `control/recording_routes.py`, `control/walk_store.py`, `control/evaluation_shelf.py`, wrapped by `service/lambda/walks_handler.py` | same |
 | Robot server and brain | `robot/server.py`, `control/brain_server.py` | not deployed: `bash service/tunnel/run.sh`, then `ngrok start picar` |
 
 **Why the functions sit behind API Gateway rather than a Function URL:**

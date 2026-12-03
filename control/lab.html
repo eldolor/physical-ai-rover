@@ -20,7 +20,7 @@
 <main class="lab">
   <header class="lab-head">
     <h1>Lab</h1>
-    <p class="lab-sub">Recorded walks, their scores and replays, and every mission's metrics.</p>
+    <p class="lab-sub">Recorded walks, their scores and replays, every mission's metrics, and evaluation media.</p>
   </header>
 
   <section class="panel" aria-labelledby="conn-title">
@@ -44,6 +44,8 @@
        aria-selected="true">Walks</a>
     <a class="tab" role="tab" id="tab-metrics" href="#metrics" aria-controls="panel-metrics"
        aria-selected="false" tabindex="-1">Metrics</a>
+    <a class="tab" role="tab" id="tab-evaluations" href="#evaluations" aria-controls="panel-evaluations"
+       aria-selected="false" tabindex="-1">Evaluations</a>
   </nav>
 
   <!-- ---------------- Walks ---------------- -->
@@ -164,6 +166,23 @@
       <p class="note" id="footnote"></p>
     </section>
   </div>
+
+  <!-- ---------------- Evaluations (3.330) ---------------- -->
+  <div class="tab-panel" role="tabpanel" id="panel-evaluations" aria-labelledby="tab-evaluations" hidden>
+    <section class="panel" aria-labelledby="ev-title">
+      <div class="row toolbar">
+        <h2 class="section-label" id="ev-title">Evaluation media</h2>
+        <span class="stats" id="ev-stats"></span>
+        <button type="button" id="ev-refresh">Refresh</button>
+      </div>
+      <p class="hint">Videos, replays and images that evaluations keep in the
+        recordings bucket. Each one opens through a fresh link, so the bucket
+        stays private.</p>
+      <p class="prompt" id="ev-prompt">Connect above to see the evaluations.</p>
+      <div id="ev-error" class="err" role="alert" hidden></div>
+      <div id="ev-list"></div>
+    </section>
+  </div>
 </main>
 
 <!-- The slideshow: a modal dialog over the walk's frames. lab.js keeps the
@@ -198,5 +217,6 @@
 <script src="lab.js"></script>
 <script src="admin.js"></script>
 <script src="metrics.js"></script>
+<script src="evaluations.js"></script>
 </body>
 </html>
