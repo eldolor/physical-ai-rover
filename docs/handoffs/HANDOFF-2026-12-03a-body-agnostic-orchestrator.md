@@ -83,3 +83,12 @@ any branch deletes the cloud proxy refused into DESKTOP-QUEUE.md.
 | 12-03 | …Zriavc | 3.267 items 2-3 | opus | 2.5 h | 02:42 | building | - |
 
 Quota: no /usage reading this session; the five-hour window read `allowed`, no overage, at 02:42.
+
+## Update ~03:01 UTC
+
+* **3.311 landed: `f4c3533b`**, its claim released. Owed by the orchestrator in one docs push,
+  once no worker push is in flight:
+  * 3.311's MERGED-STATE line (it is in its section file);
+  * DESKTOP-QUEUE deletes: `plan/3.311-retrace-outline-from-body`, `-r1`, `claim/3.311`;
+  * landing this handoff on dev.
+* **3.309 was given "go" at 03:00.** Next: 3.314, then 3.316.
