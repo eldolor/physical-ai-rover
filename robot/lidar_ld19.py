@@ -478,9 +478,14 @@ class Ld19Lidar(Ld19Scanner):
         return dict(super().status(), port=self.port, link_error=self.link_error)
 
     def close(self):
+        """Safe to call twice (3.318): a second os.close would close whatever
+        file was handed the number since the first."""
+        if not self._running:
+            return
         self._running = False
         self._thread.join(timeout=1.0)
+        fd, self._fd = self._fd, -1
         try:
-            os.close(self._fd)
+            os.close(fd)
         except OSError:
             pass

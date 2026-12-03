@@ -735,3 +735,18 @@ def test_a_wrapper_describes_what_it_WRAPS():
     inner = Other(build_starter_world())
     for outer in (_HaltGate(inner, lambda: True), RosDriveRobot(inner, "http://bridge")):
         assert outer.describe() is other, type(outer).__name__
+
+
+# ---------- close twice (3.318) ----------
+
+# Backends with no `close()` of their own: nothing to be idempotent.
+# mock, replay, teleop: in-process state, no fd or thread to release;
+# halt_gate: a wrapper over a MockRobot, the same. The rest close twice below.
+
+
+def test_close_twice_is_safe(robot):
+    close = getattr(robot, "close", None)
+    if close is None:
+        pytest.skip("this backend holds nothing to close (see the note above)")
+    close()
+    close()

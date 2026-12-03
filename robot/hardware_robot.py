@@ -295,6 +295,10 @@ class HardwareRobot(RobotInterface):
                 self._http.close()      # its thread, or it idles for good
             raise
         self._lock = threading.Lock()
+        # 3.318: close() runs once. A second os.close(fd) would close whatever
+        # file was handed that number since the first.
+        self._closed = False
+        self._close_lock = threading.Lock()
         # 3.76 B1: deciding a wheel command and writing it are one step, so
         # the board's last command is always `_cmd`. Taken before `_lock`.
         self._write_lock = threading.RLock()
@@ -1158,6 +1162,14 @@ class HardwareRobot(RobotInterface):
         return self.depth.status() if self.depth is not None else None
 
     def close(self) -> None:
+        """Stop the wheels, then release the line and the sensors. Safe to call
+        twice (3.318): only the first call does anything, so the second neither
+        raises nor touches the closed fd. An error closing one part never skips
+        the rest."""
+        with self._close_lock:
+            if self._closed:
+                return
+            self._closed = True
         try:
             self.stop()
         finally:
@@ -1172,6 +1184,9 @@ class HardwareRobot(RobotInterface):
             try:
                 os.close(self._fd)
             finally:
+                # A late write or read on the old number now fails (caught),
+                # rather than landing on a file that was given it since.
+                self._fd = -1
                 try:
                     if self.lidar is not None and hasattr(self.lidar, "close"):
                         self.lidar.close()
