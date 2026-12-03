@@ -312,3 +312,12 @@ shared one; can run beside the board work. Never commit the trace itself if it h
 * 3.275: the desktop orchestrator takes it over. Its session is blocked on a pop-up in its own window that only the user can answer or dismiss; the user has been told.
 * Tonight's Rover order: the corner first (D-pad in, let go, THEN start Survey: 3.248.B/3.253.B/3.256.B), then the felt board on hardwood with the rug more than 1 m away (3.263.B), then a 600 s dock survey if time allows; every tilt trip logged (3.276.B).
 * Last night's Rover runs (12-01) are not yet recorded; see `HANDOFF-2026-12-01c-desktop-orchestrator.md`: corner and felt not met, blocked by tilt trips, a retrace track dropped on late wheel samples, and the motor board's Wi-Fi timeouts.
+
+### D-14: delete body-agnostic branches already in `dev` (body-agnostic cloud orchestrator, 2026-12-03 ~00:15 UTC; the cloud git proxy refuses ref deletes)
+
+Rule 11's checks first (each branch's content in `dev`; keep and report any that is not), then
+`git push origin --delete <branch>` and report the list deleted to the body-agnostic orchestrator
+(session_01JbXvZrtYTYm12arJmkiNUb):
+* 3.295 (Y16, landed `da168383`): `claim/3.295`, `plan/3.295-y16-policy-registry` and its `-r1` .. `-r5`.
+* 3.279 (landed `a261e60b`): `claim/3.279`, `plan/3.279-test-hygiene-1202` and its `-r2` .. `-r4`.
+* 3.310 (Y20 part B, landed `bb767fa3`): `claim/3.310`, `plan/3.310-y20b-version`.
