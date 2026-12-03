@@ -1242,7 +1242,8 @@ def test_3267_2_the_secret_is_compared_in_constant_time(recordings, monkeypatch)
     Lambda's gate, as 3.285 did for the local VLM and the body server."""
     import inspect
     src = inspect.getsource(admin_server.require_secret)
-    assert "hmac.compare_digest" in src
+    assert "_secret_matches(" in src
+    assert "hmac.compare_digest" in inspect.getsource(admin_server._secret_matches)
     assert "!=" not in src and "==" not in src
     seen = []
     real = admin_server.hmac.compare_digest
@@ -1252,7 +1253,7 @@ def test_3267_2_the_secret_is_compared_in_constant_time(recordings, monkeypatch)
     monkeypatch.setenv("APP_SHARED_SECRET", "right")
     c = TestClient(admin_server.create_app(config_path=config_path))
     assert c.get("/recording/walks", headers={"x-app-secret": "right"}).status_code == 200
-    assert seen == [(b"right", b"right")]
+    assert (b"right", b"right") in seen and len(seen) == 2   # both forms, always
     # A non-ASCII header is a 401, not compare_digest's TypeError (a 500).
     assert c.get("/recording/walks", headers={"x-app-secret": "r\u00e9ght".encode()}
                  ).status_code == 401
@@ -1268,6 +1269,12 @@ def test_3267_2_a_non_ascii_secret_matches_its_utf8_bytes(recordings, monkeypatc
     assert c.get("/recording/walks", headers={"x-app-secret": ok}).status_code == 200
     assert c.get("/recording/walks", headers={"x-app-secret": "p\u00f6sswort".encode()}
                  ).status_code == 401
+    # A browser (the Lab console's fetch) sends latin-1 bytes: admitted too.
+    # The test client re-encodes header bytes, so straight to the ASGI app.
+    from tests.test_auth_gate import asgi_status
+    app = admin_server.create_app(config_path=config_path)
+    assert asgi_status(app, "/recording/walks", "pässwort".encode("latin-1")) == 200
+    assert asgi_status(app, "/recording/walks", "pösswort".encode("latin-1")) == 401
 
 
 @pytest.mark.parametrize("blank", [" ", "   ", "\t", " \n "])

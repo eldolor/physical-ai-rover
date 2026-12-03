@@ -353,6 +353,25 @@ def test_s5_restart_says_so_before_it_stops_anything(tmp_path, mode, ok):
 NON_ASCII = "pässwort-für-das-tor"
 
 
+def asgi_status(app, path: str, secret: bytes) -> int:
+    """One GET with raw `x-app-secret` bytes, straight to the ASGI app."""
+    import asyncio
+    scope = {"type": "http", "asgi": {"version": "3.0"}, "http_version": "1.1",
+             "method": "GET", "scheme": "http", "path": path, "raw_path": path.encode(),
+             "root_path": "", "query_string": b"", "server": ("test", 80),
+             "client": ("test", 1), "headers": [(b"host", b"test"), (b"x-app-secret", secret)]}
+    sent = []
+
+    async def receive():
+        return {"type": "http.request", "body": b"", "more_body": False}
+
+    async def send(message):
+        sent.append(message)
+
+    asyncio.run(app(scope, receive, send))
+    return next(m["status"] for m in sent if m["type"] == "http.response.start")
+
+
 def _wire(value: str) -> str:
     """What a FastAPI Header parameter holds for a client sending `value` as
     UTF-8: Starlette decodes the header's bytes as latin-1."""
@@ -364,10 +383,30 @@ def test_ow6_a_non_ascii_secret_is_admitted_from_its_utf8_bytes(which, monkeypat
     monkeypatch.setenv("APP_SHARED_SECRET", NON_ASCII)
     gate = dict(_gates())[which]
     gate(_wire(NON_ASCII))                                       # no raise
-    for wrong in (_wire(NON_ASCII.replace("ä", "ö")), NON_ASCII, "€" * 3, ""):
+    for wrong in (_wire(NON_ASCII.replace("ä", "ö")), "€" * 3, ""):
         with pytest.raises(HTTPException) as e:                 # "€" is no header: still a 401
             gate(wrong)
         assert e.value.status_code == 401
+
+
+@pytest.mark.parametrize("which", ["robot", "brain"])
+def test_ow6_a_browsers_latin1_form_is_admitted_too(which, monkeypatch):
+    """Review: a browser's fetch sends U+0080-U+00FF as one latin-1 byte each,
+    so Starlette's text IS the secret. Admitted before open work 6; still."""
+    monkeypatch.setenv("APP_SHARED_SECRET", NON_ASCII)
+    gate = dict(_gates())[which]
+    gate(NON_ASCII.encode("latin-1").decode("latin-1"))         # no raise
+
+
+def test_ow6_the_three_gates_share_one_matcher():
+    """robot/, the brain and the walks service each keep a copy (the walks
+    Lambda ships no robot/); the copies are the same function."""
+    import inspect
+    import control.admin_server as admin
+    import control.brain_server as brain
+    import robot.server as robot
+    srcs = {inspect.getsource(m._secret_matches) for m in (robot, brain, admin)}
+    assert len(srcs) == 1
 
 
 @pytest.mark.parametrize("which", ["robot", "brain"])
@@ -379,5 +418,9 @@ def test_ow6_a_non_ascii_secret_over_http(which, monkeypatch, tmp_path):
     app.get("/gated", dependencies=[Depends(dict(_gates())[which])])(lambda: {"ok": True})
     c = TestClient(app)
     assert c.get("/gated", headers={"x-app-secret": NON_ASCII.encode()}).status_code == 200
+    # A browser's form, latin-1 bytes on the wire. The test client re-encodes
+    # header bytes, so these go straight to the ASGI app.
+    assert asgi_status(app, "/gated", NON_ASCII.encode("latin-1")) == 200
+    assert asgi_status(app, "/gated", "pö".encode("latin-1")) == 401
     assert c.get("/gated", headers={"x-app-secret": "pö".encode()}).status_code == 401
     assert c.get("/gated", headers={"x-app-secret": SECRET}).status_code == 401
