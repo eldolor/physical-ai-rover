@@ -50,6 +50,7 @@ from robot.interface import (AUTONOMY_LAPSED, BATTERY_CHECK, BATTERY_POWEROFF, B
                              unusable_battery, unusable_grid, unusable_scan,
                              unusable_wheels, unusable_odometry)
 from robot.motion import SafetyViolation
+from robot.identity import mission_headers  # Y18 (3.309): x-mission-id
 
 logger = logging.getLogger("remote_robot")
 
@@ -507,7 +508,8 @@ class RemoteRobot(RobotInterface):
     def _request(self, method: str, path: str, json: Optional[dict] = None) -> dict:
         try:
             response = self._client.request(
-                method, f"{self.base_url}{path}", json=json, headers=self.headers
+                method, f"{self.base_url}{path}", json=json,
+                headers={**self.headers, **mission_headers()},  # Y18
             )
         except httpx.HTTPError as e:
             if is_unanswered(e):            # 3.208: the link, not our URL or code

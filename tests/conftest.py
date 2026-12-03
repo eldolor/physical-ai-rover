@@ -444,3 +444,15 @@ def pytest_collection_modifyitems(config, items):
     for item in items:
         if is_listed(item.nodeid):
             item.add_marker(pytest.mark.timing)
+
+
+@pytest.fixture(autouse=True)
+def _no_mission_id_carried_over():
+    """Y18 (3.309): the process's mission ID is a module global
+    (`robot/identity.py`); a test that starts a mission leaves it set, and
+    the next test's clients would send it and its lines would carry it.
+    Every test starts with none."""
+    from robot import identity
+    identity.clear_mission_id()
+    identity._request_mission.set(None)   # a request ID bound and never unbound
+    yield

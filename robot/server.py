@@ -120,7 +120,10 @@ from pydantic import BaseModel, Field, model_validator
 from config.schema import load as load_robot_config
 from robot.body import description_of
 from robot.factory import get_robot, robot_mode
-from robot.identity import configure_logging, log_identity
+from robot.identity import (
+    MissionTraceMiddleware, clear_mission_id, configure_logging, log_identity, request_mission_id,
+    set_mission_id,
+)
 from robot.battery_ladder import CHECK, CLEAR, POWEROFF, RESERVE, BatteryLadder
 from robot.interface import (
     BATTERY_CHECK, BATTERY_POWEROFF, BATTERY_RESERVE, DRIVER_AUTONOMOUS, DRIVER_MANUAL,
@@ -1857,6 +1860,8 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
     # default, with require_secret() as the actual access control once this
     # is reachable from the public internet, not CORS.
     allowed_origins = list(cfg.server.allowed_origins)
+    # Y18 (3.309): the brain's `x-mission-id` on every line a request logs.
+    app.add_middleware(MissionTraceMiddleware)
     app.add_middleware(
         CORSMiddleware,
         allow_origins=allowed_origins,
@@ -2693,9 +2698,19 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
             if is_autonomy(driver):     # 3.164: a Start: the last trip was the last mission's
                 state["mission_starts"] += 1
                 mission_id = state["mission_starts"]
+                # Y18 (3.309): this Start's counter joined to the brain's
+                # mission ID -- this request's own `x-mission-id`, never one
+                # heard earlier -- kept for the close, and stamped on the
+                # server's background lines until then (none sent: none).
+                trace = request_mission_id()
+                set_mission_id(trace)
                 state["mission"] = {"by": driver, "open": True, "moved_at": None,
-                                    "stopped_at": None, "heard_at": 0.0, "id": mission_id}
+                                    "stopped_at": None, "heard_at": 0.0, "id": mission_id,
+                                    "trace": trace}
                 state["watchdog_trip"] = None
+        if mission_id is not None:
+            logger.info("robot mission %d opened by %s is brain mission %s",
+                        mission_id, driver, trace or "(none sent)")
         if was is not None:
             logger.info(f"autonomy resumed by {driver} (stopped by {was['by']})")
         return {"resumed": was is not None, "driver": driver,
@@ -2712,9 +2727,19 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
         driver = (x_driver or "").strip() or DRIVER_UNKNOWN
         with goal_gen_lock:
             m = state["mission"]
-            closed = bool(m and m["open"] and m["by"] == driver and m["id"] == req.mission_id)
+            ours = bool(m and m["by"] == driver and m["id"] == req.mission_id)
+            closed = bool(ours and m["open"])
             if closed:
                 m["open"] = False
+        if ours:
+            logger.info("robot mission %d %s by %s (brain mission %s)", req.mission_id,
+                        "closed" if closed else "already closed, now ended", driver,
+                        m.get("trace") or "(none sent)")
+            # Y18 (3.309): background lines stop carrying its ID -- also for
+            # a mission a person's Stop already closed -- and only while it
+            # is still this mission's (a late close never clears the next's).
+            if m.get("trace"):
+                clear_mission_id(only=m["trace"])
         return {"closed": closed, "driver": driver}
 
     @app.post(prefix + "/autonomy/heartbeat", dependencies=[Depends(require_secret_on_loop)])

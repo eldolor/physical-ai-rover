@@ -261,7 +261,42 @@ def claim_message(c: dict) -> str:
     public: the worktree is its folder name only, host and session are
     digests (`host()`, `session_id()`)."""
     pub = {**c, "worktree": os.path.basename(str(c.get("worktree") or "").rstrip("/"))}
-    return f"claim {_clean(c['step'])}\n\n" + "\n".join(f"{k}: {_clean(pub.get(k))}" for k in MSG_KEYS)
+    body = "\n".join(f"{k}: {_clean(pub.get(k))}" for k in MSG_KEYS)
+    allowed = [t for t in (allowed_token(a) for a in c.get("allowed") or []) if t]
+    if allowed:                   # 3.320: only when there is one; older readers skip the key
+        body += f"\nallowed: {ALLOWED_SEP.join(allowed)}"
+    return f"claim {_clean(c['step'])}\n\n" + body
+
+
+# 3.320: who the user let into a claim (`allow`), on origin, so a gate on
+# another host sees it. Public: a session digest as `ident()` prints it
+# (s-<hex>), or a process-named one as pid|host digest|start.
+ALLOWED_KEY = "allowed"
+ALLOWED_SEP = "; "
+SESSION_TOKEN_RE = re.compile(r"s-[0-9a-f]{6,64}")
+
+
+def allowed_token(a: dict) -> str:
+    """One allowed session, as published; '' for one that cannot be
+    published (a session named by anything but its digest)."""
+    sess = str(a.get("session") or "")
+    if sess:
+        return sess if SESSION_TOKEN_RE.fullmatch(sess) else ""
+    if isinstance(a.get("pid"), int) and a.get("start"):
+        return f"pid:{a['pid']}|{_clean(a.get('host') or host())}|{_clean(a['start'])}"
+    return ""
+
+
+def parse_allowed(value: str) -> list:
+    out = []
+    for t in (x.strip() for x in value.split(ALLOWED_SEP.strip())):
+        if SESSION_TOKEN_RE.fullmatch(t):
+            out.append({"session": t})
+        elif t.startswith("pid:") and t.count("|") == 2:
+            n, h, start = t[4:].split("|")
+            if n.isascii() and n.isdigit():
+                out.append({"session": "", "host": h, "pid": int(n), "start": start})
+    return out
 
 
 RELEASED_KEYS = ("by", "forced", "was", "at")
@@ -309,6 +344,8 @@ def parse_claim_message(text: str) -> dict:
         k, sep, v = line.partition(": ")
         if sep and k in MSG_KEYS:
             out[k] = v.strip()
+        elif sep and k == ALLOWED_KEY:
+            out["allowed"] = parse_allowed(v)
     try:
         out["pid"] = int(out.get("pid", ""))
     except ValueError:
@@ -387,11 +424,14 @@ def _identity_args(top: str) -> list:
     return ["-c", "user.name=plan-claims", "-c", "user.email=plan-claims@localhost"]
 
 
-def _orphan_commit(top: str, msg: str) -> str:
+def _orphan_commit(top: str, msg: str, when: int = 0) -> str:
+    """`when` (3.320): keep this committer time (seconds), so a rewritten
+    claim keeps the age the board's stale check reads."""
     tree = subprocess.run(["git", "hash-object", "-t", "tree", "-w", "--stdin"], cwd=top, input="",
                           capture_output=True, text=True, check=True).stdout.strip()
+    env = {**os.environ, "GIT_COMMITTER_DATE": f"@{int(when)} +0000"} if when else None
     r = subprocess.run(["git", *_identity_args(top), "commit-tree", tree, "-m", msg],
-                       cwd=top, capture_output=True, text=True)
+                       cwd=top, capture_output=True, text=True, env=env)
     if r.returncode:
         raise SystemExit(f"could not make a claim-branch commit: {r.stderr.strip()}")
     return r.stdout.strip()
@@ -925,8 +965,7 @@ class Board:
         takes them over."""
         touches = {s["id"]: s["touches"] for s in self.steps}
         for c in self.remote:
-            loc = next((x for x in self.claims if x["step"] == c["step"]
-                        and x.get("sha") == c["sha"]), None)
+            loc = on_origin_local(c, self.claims)
             c["touches"] = (touches[c["step"]] if c["step"] in touches      # 3.166 F1: the row now
                             else (loc or {}).get("touches", []))
         for c in self.claims:
@@ -1072,6 +1111,15 @@ def claim(sid: str, cwd=None, me=None, accept_overlap=False) -> dict:
             if local and local.get("sha") == ours["sha"]:
                 return local
             c.update({"sha": ours["sha"], "at": ours.get("at") or c["at"]})
+            if local:                                 # 3.320: an allow from another host moved the
+                for k in ("claimed_at", "accepted_overlap"):          # sha; keep what the file had
+                    if k in local:
+                        c[k] = local[k]
+                allowed = list(local.get("allowed") or [])
+                allowed += [a for a in ours.get("allowed") or []
+                            if not any(same_owner(x, a) or same_owner(a, x) for x in allowed)]
+                if allowed:
+                    c["allowed"] = allowed
             _write_claim(path, c)
             return c
         # 3.179.B: a released record is replaced, under a lease on its sha.
@@ -1203,6 +1251,14 @@ def release(sid=None, cwd=None, me=None, force=False, unpushed=False) -> list:
                         f"far: {', '.join(gone) or 'nothing'}")
             if ok_r:
                 done, rejected, e = _withdraw(top, step, ok_r["sha"], me, forced=force)
+                if rejected:                  # 3.320: an `allow` may have rewritten the same claim
+                    now, _ = remote_claims(top)
+                    again = next((x for x in now if x["step"] == step and same_owner(x, ok_r)), None)
+                    if again:
+                        done, rejected, e = _withdraw(top, step, again["sha"], me, forced=force)
+                        if not done:
+                            raise SystemExit(f"release: claim/{step} keeps changing on origin "
+                                             f"({e or 'lease refused'}); nothing released for it")
                 if not done and not rejected:
                     raise SystemExit(f"release: could not give back claim/{step} on origin ({e}); "
                                      f"released so far: {', '.join(gone) or 'nothing'}")
@@ -1377,14 +1433,23 @@ def allow(sid: str, cwd=None, me=None, session: str = "") -> dict:
     """The user agreed this session may edit inside another session's claim:
     recorded in that claim, for as long as it lives. `session` (3.166 F5)
     names the session to let in -- its id, or `pid:<n>` -- so the user can
-    run this from any shell; without it, the Claude process above."""
+    run this from any shell; without it, the Claude process above.
+
+    3.320: recorded on origin too -- `claim/<step>` is replaced by the same
+    claim with an `allowed:` line, under a lease on the sha read -- so the
+    push gate on any host sees it. A claim held on another machine (on
+    origin only) can be allowed from here. The local claim file, when this
+    host has one, is written as before and follows origin's new sha. Origin
+    not reached: the local file alone, and a warning (`warning` in the
+    result)."""
     if not (STEP_ID_RE.fullmatch(sid) or SECTION_ID_RE.fullmatch(sid)):
         raise SystemExit(f"allow: {sid!r} is not a step id")
     rp = repo(cwd)
     if not rp:
         raise SystemExit("not in a git repository")
-    path = os.path.join(claims_dir(rp[1]), f"{sid}.json")
-    with _Lock(rp[1]):
+    top, common = rp
+    path = os.path.join(claims_dir(common), f"{sid}.json")
+    with _Lock(common):
         procs = processes()           # under the lock, as claim() and release()
         if session.startswith("pid:"):
             n = session[4:]
@@ -1400,14 +1465,55 @@ def allow(sid: str, cwd=None, me=None, session: str = "") -> dict:
             with open(path) as fh:
                 c = json.load(fh)
         except (OSError, ValueError):
-            raise SystemExit(f"allow: no claim on {sid} on this host (a claim held on another "
-                             "machine is allowed there)")
-        if not alive(c, procs):
+            c = None
+        remote, err = remote_claims(top)
+        rem = next((x for x in remote if x["step"] == sid), None)
+        if c is not None and rem is not None and not same_owner(rem, c):
+            c = None                  # the local file is an older holder's; origin's governs
+        if rem is not None and (rem.get("host") == "?" or not (rem.get("session") or rem.get("pid"))):
+            raise SystemExit(f"allow: the holder of claim/{sid} on origin could not be read; "
+                             "nothing rewritten: run it again")
+        if c is None and rem is None:
+            raise SystemExit(f"allow: no claim on {sid}" + (
+                f" on this host, and origin could not be read ({err})" if err else
+                " (none on this host, none on origin)"))
+        holder = c if c is not None else rem
+        if _here(holder) and not alive(holder, procs):
             raise SystemExit(f"allow: {sid}'s owner has exited; the claim is free")
-        if not any(same_owner(a, me) for a in c.get("allowed", [])):
-            c.setdefault("allowed", []).append({**me, "at": time.strftime("%Y-%m-%dT%H:%M:%S")})
-        _write_claim(path, c)
-    return c
+        entry = {**me, "at": time.strftime("%Y-%m-%dT%H:%M:%S")}
+        warning = ""
+        if rem is not None:
+            allowed = list(rem.get("allowed") or [])
+            if not allowed_token(entry):
+                warning = ("this session is not named by its digest (s-<hex>, as the refusal "
+                           "prints it), so the allow is not published on origin")
+            elif not any(same_owner(a, me) for a in allowed):
+                pub = {k: rem.get(k) for k in MSG_KEYS}
+                pub["allowed"] = allowed + [entry]
+                sha = _orphan_commit(top, claim_message(pub), when=rem.get("committed") or 0)
+                ok, rejected, e = _push_replace(top, sid, sha, rem["sha"])
+                if ok:
+                    if c is not None:
+                        c["sha"] = sha
+                    rem = {**rem, "sha": sha, "allowed": pub["allowed"]}
+                elif rejected:
+                    raise SystemExit(f"allow: claim/{sid} changed on origin meanwhile; nothing "
+                                     "recorded: run it again")
+                else:
+                    warning = f"origin not reached ({e})"
+        else:
+            warning = f"origin could not be read ({err})" if err else f"claim/{sid} is not on origin"
+        if c is not None:
+            if not any(same_owner(a, me) for a in c.get("allowed", [])):
+                c.setdefault("allowed", []).append(entry)
+            _write_claim(path, c)
+        out = dict(c if c is not None else rem)
+    if warning:
+        out["warning"] = (f"{warning}: recorded {'on this host only' if c is not None else 'nowhere'}"
+                          " -- a push gate on another host will not see it")
+        if c is None:
+            raise SystemExit(f"allow: {out['warning']}")
+    return out
 
 
 # Modes in which Claude Code shows the user an "ask"; in the others (auto,
@@ -1522,6 +1628,20 @@ def hook_commit(cwd=None) -> str:
     return "\n".join(commit_check(cwd)[0])
 
 
+def on_origin_local(r: dict, claims: list):
+    """The local claim file origin's record `r` stands for (on_origin's converse)."""
+    return next((c for c in claims if c["step"] == r["step"]
+                 and (c.get("sha") == r["sha"] or same_owner(r, c))), None)
+
+
+def on_origin(c: dict, remote: list):
+    """Origin's record of local claim `c`: its step, held there by the same
+    holder (3.320: matched by sha until an `allow` replaced the commit; a
+    claim freed and taken by someone else still never matches)."""
+    return next((r for r in remote if r["step"] == c["step"]
+                 and (r["sha"] == c.get("sha") or same_owner(r, c))), None)
+
+
 def push_refusals(base: str, sha: str, cwd=None, me=None, warnings=None) -> list:
     """For the pre-push gate (3.139, 3.241): each file a push to dev changes
     that is a section's file of a section this session holds no claim in,
@@ -1563,14 +1683,17 @@ def push_refusals(base: str, sha: str, cwd=None, me=None, warnings=None) -> list
     holders = {c["step"]: c for c in live}
     fenced = [(f, *tracked(f, steps, set(holders))) for f in files]
     fenced = [x for x in fenced if x[1]]
-    on_origin = {(c["step"], c["sha"]) for c in remote}
     claims = read_claims(common)
     local = [c for c in claims if same_owner(c, me)]
-    mine = [c for c in local if (c["step"], c.get("sha")) in on_origin]
+    mine = [c for c in local if on_origin(c, remote)]
     # 3.166 F5: a claim whose holder the user let this session into (`allow`), still
-    # on origin, counts as the edit hook counts it.
-    let_in = [c for c in claims if not same_owner(c, me) and (c["step"], c.get("sha")) in on_origin
+    # on origin, counts as the edit hook counts it. 3.320: the allow as origin
+    # records it counts too, so one made on another host lets this push through.
+    let_in = [c for c in claims if not same_owner(c, me) and on_origin(c, remote)
               and held(c, procs, me) and any(same_owner(a, me) for a in c.get("allowed", []))]
+    let_in += [c for c in live if not same_owner(c, me)
+               and c["step"] not in {x["step"] for x in let_in}
+               and any(same_owner(a, me) for a in c.get("allowed") or [])]
     mine_or_let = mine + let_in
     pushed = quick_steps(top, ref=sha, here=False)      # the pusher's own tables, as pushed
     if warnings is not None:                            # 3.241: unclaimed open steps warn
@@ -1667,9 +1790,13 @@ def main(argv):
                        unpushed="--unpushed" in args)
         print("released " + (", ".join(gone) if gone else "nothing"))
     elif cmd == "allow" and (len(args) == 1 or (len(args) == 3 and args[1] == "--session")):
-        allow(args[0], session=args[2] if len(args) == 3 else "")
+        c = allow(args[0], session=args[2] if len(args) == 3 else "")
         print(f"{'session ' + args[2] if len(args) == 3 else 'this session'} may now edit inside "
-              f"{args[0]} (recorded in its claim)")
+              f"{args[0]} (recorded in its claim"
+              + (f"; on origin: claim/{args[0]} {str(c.get('sha', ''))[:9]})" if "warning" not in c
+                 else ")"))
+        if "warning" in c:
+            print(f"allow: WARNING {c['warning']}", file=sys.stderr)
     elif cmd == "hook-edit":
         out = hook_edit(sys.stdin.read())
         if out:

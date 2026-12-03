@@ -168,9 +168,11 @@ A model error is a 502, as on every route.
 """
 
 import base64
+import contextvars
 import hmac
 import logging
 import os
+import time
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
@@ -191,6 +193,67 @@ from vision_core import (
 from rooms_core import identify_room
 
 logger = logging.getLogger("vision_analyze")
+# Y18 (3.309): INFO on this logger, whatever the host's root level (Lambda's
+# is WARNING), so the one line a request logs below is kept.
+logger.setLevel(logging.INFO)
+
+# Y18 (3.309, finding O1): the brain's mission ID, sent as `x-mission-id` on
+# every call, logged on this service's line for that call. A hand-kept mirror
+# of `robot/identity.py`'s MISSION_HEADER / clean_mission_id (this directory
+# is its own build context and imports nothing from the repo; CLAUDE.md
+# section 6): letters, digits and `-._:` (anything else `_`), no `_` at
+# either end, at most 160 characters.
+MISSION_HEADER = "x-mission-id"
+NO_MISSION = "-"
+MISSION_ID_MAX = 160
+_MISSION_ID_CHARS = frozenset("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._:")
+_mission = contextvars.ContextVar("vision_analyze_mission", default=None)
+
+
+def clean_mission_id(value):
+    if value is None:
+        return None
+    text = "".join(c if c in _MISSION_ID_CHARS else "_" for c in str(value))
+    text = text.strip("_")[:MISSION_ID_MAX]
+    return text or None
+
+
+def current_mission_id() -> str:
+    return _mission.get() or NO_MISSION
+
+
+class MissionLogMiddleware:
+    """Pure ASGI: holds the request's mission ID for its lines, and logs one
+    line per request -- method, path, status, milliseconds and the ID."""
+
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        if scope.get("type") != "http":
+            return await self.app(scope, receive, send)
+        raw = None
+        for name, value in scope.get("headers") or ():
+            if name == MISSION_HEADER.encode():
+                raw = value.decode("latin-1")
+                break
+        token = _mission.set(clean_mission_id(raw))
+        started = time.monotonic()
+        status = {"code": 500}
+
+        async def send_seen(message):
+            if message.get("type") == "http.response.start":
+                status["code"] = message.get("status", 500)
+            await send(message)
+
+        try:
+            await self.app(scope, receive, send_seen)
+        finally:
+            if scope.get("method") != "OPTIONS":
+                logger.info("%s %s -> %s in %.0f ms mission=%s", scope.get("method"),
+                            scope.get("path"), status["code"],
+                            1000.0 * (time.monotonic() - started), current_mission_id())
+            _mission.reset(token)
 
 # The request gate is the LAMBDA payload, not Bedrock: a sync invocation
 # carries at most 6 MB (6,291,456 bytes), and base64 grows bytes by 4/3, so
@@ -288,7 +351,7 @@ def _vision_call(what: str, fn, *args, **kwargs):
     except vision_core.ImageRejected as e:  # read at call time: one class
         raise HTTPException(status_code=e.status, detail=str(e))
     except Exception as e:
-        logger.exception("Vision API call failed")
+        logger.exception("Vision API call failed mission=%s", current_mission_id())
         raise HTTPException(status_code=502, detail=f"Vision {what} failed: {e}")
 
 
@@ -299,8 +362,11 @@ def create_app() -> FastAPI:
         CORSMiddleware,
         allow_origins=_allowed_origins(),
         allow_methods=["POST", "OPTIONS"],
-        allow_headers=["Content-Type", "x-app-secret"],
+        allow_headers=["Content-Type", "x-app-secret", MISSION_HEADER],
     )
+    # Y18 (3.309): added last, so outermost: it times the whole request (a
+    # preflight is answered inside it and not logged).
+    app.add_middleware(MissionLogMiddleware)
 
     @app.get("/health")
     def health():

@@ -638,7 +638,13 @@ class GridWorld:
 
     def _record(self, event: str):
         self.log.append(event)
-        logger.info(event)
+        # Y18 (3.309): the servers log INFO always now, and the wheel loop's
+        # STOP alone was ~9 lines a second on an idle sim robot server, so
+        # the routine events are DEBUG. A contact (BLOCKED) or a moved object
+        # (MOVED) is rare and is what a person reads a live run's log for:
+        # those stay INFO. `self.log` is the record; no tool parses these.
+        logger.log(logging.INFO if event.startswith(("BLOCKED", "MOVED")) else logging.DEBUG,
+                   event)
 
     # ---------- movement ----------
 

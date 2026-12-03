@@ -33,6 +33,7 @@ from typing import Callable, Optional
 from fastapi import Depends, FastAPI, Header, HTTPException
 from pydantic import BaseModel, Field
 
+from robot.identity import MissionTraceMiddleware, configure_logging
 from service.local_vlm.driver import DriverGone, EdgeDriver
 
 logger = logging.getLogger("local_vlm")
@@ -128,6 +129,8 @@ def create_app(make_driver: Callable[[], EdgeDriver], *, info: Optional[dict] = 
             state["driver"].close()
 
     app = FastAPI(title="vision-picar local VLM", lifespan=lifespan)
+    # Y18 (3.309): the brain's `x-mission-id` on every line a question logs.
+    app.add_middleware(MissionTraceMiddleware)
 
     @app.get("/health")
     def health() -> dict:
@@ -147,13 +150,20 @@ def create_app(make_driver: Callable[[], EdgeDriver], *, info: Optional[dict] = 
             raise HTTPException(status_code=400, detail="image_b64 is not base64")
         if not jpeg.startswith(b"\xff\xd8"):
             raise HTTPException(status_code=400, detail="image is not a JPEG")
+        started = time.monotonic()
         try:
             if question == "direction":
-                return drv.ask(jpeg, req.target, req.deadline_s, question="direction")
-            return drv.ask(jpeg, req.target, req.deadline_s, box=req.box)
+                got = drv.ask(jpeg, req.target, req.deadline_s, question="direction")
+            else:
+                got = drv.ask(jpeg, req.target, req.deadline_s, box=req.box)
         except DriverGone as e:
             died(str(e))
             raise HTTPException(status_code=503, detail="local VLM absent")
+        # Y18 (3.309): one line a question, carrying the asking mission's ID.
+        logger.info("%s %r: %s in %.0f ms", question, req.target,
+                    got.get("status") if isinstance(got, dict) else type(got).__name__,
+                    1000.0 * (time.monotonic() - started))
+        return got
 
     @app.post("/identity", dependencies=[Depends(require_secret)])
     def identity(req: IdentityRequest) -> dict:
@@ -203,7 +213,7 @@ def main() -> None:
 def _serve(engines: Path, edgellm: Path) -> None:  # pragma: no cover -- needs the board
     import uvicorn
 
-    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(levelname)s %(message)s")
+    configure_logging()     # Y18 (3.309): the servers' handler, mission ID on every line
     driver = edgellm / "build/examples/llm/edgellm_identity"
     plugin = edgellm / "build/libNvInfer_edgellm_plugin.so"
     tokenizer = engines / "llm/tokenizer.json"
@@ -215,8 +225,10 @@ def _serve(engines: Path, edgellm: Path) -> None:  # pragma: no cover -- needs t
                           dict(os.environ, EDGELLM_PLUGIN_PATH=str(plugin)), decode, stderr=log)
 
     app = create_app(make, info={"engines": str(engines), "pid": os.getpid()})
+    # log_config=None: uvicorn keeps its hands off logging, so its lines go
+    # through the handler above (with the mission ID) rather than its own.
     uvicorn.run(app, host="127.0.0.1", port=int(os.environ.get("LOCAL_VLM_PORT", DEFAULT_PORT)),
-                log_level="info")
+                log_level="info", log_config=None)
 
 
 if __name__ == "__main__":  # pragma: no cover

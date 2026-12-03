@@ -23,7 +23,7 @@ HERE = Path(__file__).resolve().parent
 LOGDIR = Path(sys.argv[1] if len(sys.argv) > 1 else "/tmp/vision-picar-3.76")
 TTL_S = 300.0
 MARK = re.compile(r"^(\d+\.\d+) .*keepout: marked")
-ENDED = re.compile(r"^(\d+\.\d+) .*mission_runner mission ended")
+ENDED = re.compile(r"^(\d+\.\d+) .*mission_runner (?:mission=\S+ )?mission ended")
 CLEAR = re.compile(r"^(\d+\.\d+) .*keepout: (\d+) mark\(s\) cleared at a mission's end(.*)")
 
 
