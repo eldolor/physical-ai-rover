@@ -1,0 +1,152 @@
+{
+ "houses-3709": {
+  "bars": {
+   "D1": {
+    "bar": 57,
+    "got": 56,
+    "met": false
+   },
+   "D2": {
+    "bar": [
+     384,
+     394
+    ],
+    "got": 372,
+    "met": true
+   },
+   "D3": {
+    "bar": [
+     44.4,
+     0
+    ],
+    "got": [
+     38,
+     0
+    ],
+    "met": true
+   },
+   "D4": {
+    "bar": [
+     9,
+     1.0
+    ],
+    "got": [
+     9,
+     1.0
+    ],
+    "met": true
+   },
+   "W1": {
+    "bar": 55,
+    "got": 56,
+    "met": true
+   }
+  },
+  "ceiling": 66,
+  "control": {
+   "capped": 0,
+   "exhausted": 9,
+   "median_calls": 37,
+   "median_coverage": 1.0,
+   "rooms": 90,
+   "rooms_ok": 48,
+   "surveys": 9,
+   "wrong_deep": 384
+  },
+  "s8": {
+   "capped": 0,
+   "exhausted": 9,
+   "median_calls": 37,
+   "median_coverage": 1.0,
+   "rooms": 90,
+   "rooms_ok": 55,
+   "surveys": 9,
+   "wrong_deep": 394
+  },
+  "s9": {
+   "capped": 0,
+   "exhausted": 9,
+   "median_calls": 38,
+   "median_coverage": 1.0,
+   "rooms": 90,
+   "rooms_ok": 56,
+   "surveys": 9,
+   "wrong_deep": 372
+  }
+ },
+ "procthor-400": {
+  "bars": {
+   "D1": {
+    "bar": 705,
+    "got": 728,
+    "met": true
+   },
+   "D2": {
+    "bar": [
+     3767,
+     3475
+    ],
+    "got": 2989,
+    "met": true
+   },
+   "D3": {
+    "bar": [
+     24.0,
+     0
+    ],
+    "got": [
+     20.0,
+     0
+    ],
+    "met": true
+   },
+   "D4": {
+    "bar": [
+     170,
+     1.0
+    ],
+    "got": [
+     170,
+     1.0
+    ],
+    "met": true
+   },
+   "W1": {
+    "bar": 708,
+    "got": 728,
+    "met": true
+   }
+  },
+  "ceiling": 735,
+  "control": {
+   "capped": 0,
+   "exhausted": 170,
+   "median_calls": 20.0,
+   "median_coverage": 1.0,
+   "rooms": 890,
+   "rooms_ok": 675,
+   "surveys": 170,
+   "wrong_deep": 3767
+  },
+  "s8": {
+   "capped": 0,
+   "exhausted": 170,
+   "median_calls": 20.0,
+   "median_coverage": 1.0,
+   "rooms": 890,
+   "rooms_ok": 707,
+   "surveys": 170,
+   "wrong_deep": 3475
+  },
+  "s9": {
+   "capped": 0,
+   "exhausted": 170,
+   "median_calls": 20.0,
+   "median_coverage": 1.0,
+   "rooms": 890,
+   "rooms_ok": 728,
+   "surveys": 170,
+   "wrong_deep": 2989
+  }
+ }
+}

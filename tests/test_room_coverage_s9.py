@@ -175,3 +175,55 @@ def test_s9_tuning_as_measured():
     assert (g["(1.8, 0.9)"]["houses"]["rooms_ok"], g["(1.8, 0.9)"]["procthor"]["rooms_ok"]) == (57, 400)
     assert (g["(1.8, 0.9)"]["houses"]["wrong_deep"], g["(1.8, 0.9)"]["procthor"]["wrong_deep"]) == (470, 1721)
     assert got["pick"] == [1.8, 0.9]
+
+
+def test_the_tier_ships_at_the_tuned_values_under_the_off_key():
+    """W1, D2 and D5 met on both held-out sets: the tier is on in
+    `segment_doors()` (1.8 m, 0.9 m); `room_label_doors` itself stays off
+    (S8's test pins it)."""
+    assert (rl.DOOR_WIDE_CHORD_M, rl.DOOR_WIDE_JAMB_M) == (1.8, 0.9)
+    m = _map(WIDE_OPENING)
+    seg, _ = rl.segment_doors(m)
+    assert seg[3, 3] != seg[3, 18]
+
+
+def _sweep(name):
+    with open(os.path.join(S9, name)) as fh:
+        rs = [json.loads(line) for line in fh if line.strip()]
+    return (len(rs), sum(len(r["per_room"]) - len(r["rooms_below_95"]) for r in rs),
+            sum(len(r["per_room"]) for r in rs), sum(r["wrong_deep"] for r in rs),
+            statistics.median(r["label_calls"] for r in rs),
+            sum(r["label_calls"] >= 60 for r in rs),
+            sum(r["outcome"] == "exhausted" for r in rs))
+
+
+def test_s9_held_out_sweeps_as_measured():
+    assert _sweep("sweep-houses-3709-control.jsonl") == (9, 48, 90, 384, 37, 0, 9)
+    assert _sweep("sweep-houses-3709-s8.jsonl") == (9, 55, 90, 394, 37, 0, 9)
+    assert _sweep("sweep-houses-3709-s9.jsonl") == (9, 56, 90, 372, 38, 0, 9)
+    assert _sweep("sweep-procthor-400-control.jsonl") == (170, 675, 890, 3767, 20.0, 0, 170)
+    assert _sweep("sweep-procthor-400-s8.jsonl") == (170, 707, 890, 3475, 20.0, 0, 170)
+    assert _sweep("sweep-procthor-400-s9.jsonl") == (170, 728, 890, 2989, 20.0, 0, 170)
+    with open(os.path.join(S9, "ceiling.json")) as fh:
+        assert json.load(fh) == {"houses-3709": 66, "procthor-400": 735}
+
+
+def test_s9_the_arms_ran_as_named():
+    for name in ("houses-3709", "procthor-400"):
+        with open(os.path.join(S9, f"sweep-{name}-control.jsonl")) as fh:
+            assert not any(json.loads(line).get("doors") for line in fh)
+        with open(os.path.join(S9, f"sweep-{name}-s8.jsonl")) as fh:
+            assert all(json.loads(line).get("doors") and "wide" not in json.loads(line) for line in fh)
+        with open(os.path.join(S9, f"sweep-{name}-s9.jsonl")) as fh:
+            assert all(json.loads(line).get("wide") == [1.8, 0.9] for line in fh)
+
+
+def test_s9_bars_procthor_met_houses_failed_on_d1():
+    with open(os.path.join(S9, "judged.json")) as fh:
+        got = json.load(fh)
+    met = {name: {bar: v["met"] for bar, v in j["bars"].items()} for name, j in got.items()}
+    assert met["procthor-400"] == {"D1": True, "W1": True, "D2": True, "D3": True, "D4": True}
+    assert met["houses-3709"] == {"D1": False, "W1": True, "D2": True, "D3": True, "D4": True}
+    assert (got["houses-3709"]["bars"]["D1"]["bar"], got["procthor-400"]["bars"]["D1"]["bar"]) == (57, 705)
+    with open(os.path.join(S9, "bench.json")) as fh:
+        assert json.load(fh)["met"]

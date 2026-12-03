@@ -291,9 +291,11 @@ DOOR_JAMB_M = 0.6
 # that limit within DOOR_DEPTH_M on both sides, and both jambs walls for at
 # least DOOR_WIDE_JAMB_M (a gap in a long wall, not two cupboards). None
 # turns the tier off. Tuned on S8's sets, judged on held-out houses (the
-# section file, "3.70.S9"). Module constants: the config is fenced (3.263).
-DOOR_WIDE_CHORD_M = None
-DOOR_WIDE_JAMB_M = 1.2
+# section file, "3.70.S9": W1, D2 and D5 met on both held-out sets, so the
+# tier is on whenever `room_label_doors` is). Module constants: the config
+# is fenced (3.263).
+DOOR_WIDE_CHORD_M = 1.8
+DOOR_WIDE_JAMB_M = 0.9
 
 
 def _row_chords(free: np.ndarray, occ: np.ndarray, jamb: int):
