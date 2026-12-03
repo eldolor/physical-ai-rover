@@ -23,7 +23,6 @@ import base64
 import contextlib
 import binascii
 import logging
-import hmac
 import os
 import threading
 import time
@@ -34,6 +33,7 @@ from fastapi import Depends, FastAPI, Header, HTTPException
 from pydantic import BaseModel, Field
 
 from robot.identity import MissionTraceMiddleware, configure_logging
+from robot.secret_gate import gate_admits, refuse_unusable_secret
 from service.local_vlm.driver import DriverGone, EdgeDriver
 
 logger = logging.getLogger("local_vlm")
@@ -57,10 +57,10 @@ class IdentityRequest(BaseModel):
 
 
 def require_secret(x_app_secret: str = Header(default="")):
-    """The same gate as robot/server.py's and the brain's: inert when
-    APP_SHARED_SECRET is unset. /health stays open."""
-    expected = os.environ.get("APP_SHARED_SECRET")
-    if expected and not hmac.compare_digest(x_app_secret.encode(), expected.encode()):
+    """The gate's one rule (`robot/secret_gate.py`, 3.267 open work 7): inert
+    when APP_SHARED_SECRET is unset or empty, closed when it is blank, and a
+    non-ASCII secret in either form a client sends it. /health stays open."""
+    if not gate_admits(x_app_secret, os.environ.get("APP_SHARED_SECRET", "")):
         raise HTTPException(status_code=401, detail="Missing or invalid x-app-secret header.")
 
 
@@ -80,6 +80,7 @@ def create_app(make_driver: Callable[[], EdgeDriver], *, info: Optional[dict] = 
                ready_timeout_s: float = READY_TIMEOUT_S,
                watch_interval_s: float = 1.0,
                death_delay_s: float = DEATH_DELAY_S) -> FastAPI:
+    refuse_unusable_secret()           # 3.267 open work 7: before the driver starts
     state: dict = {"driver": None, "load_s": None, "dead": False}
 
     def died(why: str) -> None:

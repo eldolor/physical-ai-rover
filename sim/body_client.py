@@ -59,7 +59,9 @@ class SimBodyClient:
 
     def __init__(self, body_url: str, sensors_url: str, secret: str = "",
                  start_timeout_s: float = START_TIMEOUT_S, poll: bool = True):
-        headers = {"x-app-secret": secret} if secret else {}
+        # UTF-8 bytes: httpx refuses a non-ASCII str header, and every gate
+        # admits a secret's UTF-8 form (3.267 open work 7).
+        headers = {"x-app-secret": secret.encode("utf-8")} if secret else {}
         self._body = httpx.Client(base_url=body_url.rstrip("/"), headers=headers,
                                   timeout=READ_TIMEOUT_S)
         # `sensors_url` may name several sensor programs, comma-separated.

@@ -85,7 +85,9 @@ class RemoteWorld(WorldInterface):
         self.link = link if link is not None else LinkHealth()
         self.headers = {}
         if secret:
-            self.headers["x-app-secret"] = secret
+            # UTF-8 bytes: httpx refuses a non-ASCII str header, and every
+            # gate admits a secret's UTF-8 form (3.267 open work 7).
+            self.headers["x-app-secret"] = secret.encode("utf-8")
         # An injected client is how tests mount the app in-process
         # (httpx.ASGITransport) with no socket; production passes nothing.
         self._client = client or httpx.Client(base_url=self.base_url, timeout=timeout)

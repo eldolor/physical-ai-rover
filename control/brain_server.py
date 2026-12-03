@@ -174,8 +174,32 @@ def _secret_matches(header: str, expected: str) -> bool:
     return as_text | as_wire
 
 
+def _encodable(secret: str) -> bool:
+    """False for a str with a lone surrogate (a stray non-UTF-8 byte in the
+    secrets file, which POSIX decodes as `\\udcXX`): it has no UTF-8 bytes.
+    The brain's copy of `robot/secret_gate.encodable` (the brain loads no
+    robot module beyond its contracts, tests/test_brain_server.py)."""
+    try:
+        secret.encode("utf-8")
+    except UnicodeEncodeError:
+        return False
+    return True
+
+
+def refuse_unusable_secret(environ=None) -> None:
+    """3.267 open work 7: refuse to start on an APP_SHARED_SECRET with no
+    UTF-8 bytes; every gated request would be refused."""
+    environ = os.environ if environ is None else environ
+    value = environ.get("APP_SHARED_SECRET", "")
+    if value and not _encodable(value):
+        raise RuntimeError(
+            "APP_SHARED_SECRET is not valid UTF-8 (a stray byte in the secrets file?): every "
+            "gated request would be refused. Rewrite it as UTF-8 text.")
+
+
 def require_secret(x_app_secret: str = Header(default="")):
-    """Same gate, same env var, same semantics as robot/server.py's --
+    """Same gate, same env var as robot/server.py's (a blank secret differs:
+    closed here, gated on the spaces there, 3.267 open work 7) --
     this process is reachable on the LAN too, and anyone who can start a
     mission can drive the robot. Inert when APP_SHARED_SECRET is unset,
     which is how local dev and the test suite run. /health stays open.
@@ -183,7 +207,11 @@ def require_secret(x_app_secret: str = Header(default="")):
     secret in either form a client sends it (`_secret_matches`, 3.267 open
     work 6)."""
     expected = os.environ.get("APP_SHARED_SECRET", "")
-    if expected and not _secret_matches(x_app_secret, expected):
+    if not expected:
+        return
+    # 3.267 open work 7: blank or with no UTF-8 bytes admits no one (the walks
+    # gate's rule), never a 500; else either form (`_secret_matches`).
+    if not expected.strip() or not _encodable(expected) or not _secret_matches(x_app_secret, expected):
         raise HTTPException(status_code=401, detail="Missing or invalid x-app-secret header.")
 
 
@@ -878,6 +906,7 @@ def create_app(
     # Phase M5, same reason as robot/server.py's: first line out.
     configure_logging()                # PLAN 3.45: PICAR_LOG_LEVEL, unset = unchanged
     refuse_open_lan()                  # Y19 item 1: before anything is built
+    refuse_unusable_secret()           # 3.267 open work 7: a secret with no UTF-8 bytes
     ident = log_identity("vision-picar brain server", config_path)
     # 3.267 item 3: read (and refused) first, before anything is built, as the
     # robot server refuses a malformed list in its first load. First also

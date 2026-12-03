@@ -22,7 +22,6 @@ layer asks for, the depth grid and the distance cast from ONE snapshot, so
 the robot server's vet never mixes two instants.
 """
 
-import hmac
 import os
 import time
 import threading
@@ -30,12 +29,15 @@ from typing import Optional
 
 from fastapi import Depends, FastAPI, Header, HTTPException
 
+from robot.secret_gate import gate_admits, refuse_unusable_secret
 from sim.body_state import DEFAULT_NAME, StateReader
 
 
 def require_secret(x_app_secret: str = Header(default="")):
-    expected = os.environ.get("APP_SHARED_SECRET", "")
-    if expected and not hmac.compare_digest(x_app_secret.encode(), expected.encode()):
+    """The gate's one rule (`robot/secret_gate.py`, 3.267 open work 7): inert
+    when APP_SHARED_SECRET is unset or empty, closed when it is blank, and a
+    non-ASCII secret in either form a client sends it."""
+    if not gate_admits(x_app_secret, os.environ.get("APP_SHARED_SECRET", "")):
         raise HTTPException(status_code=401, detail="Missing or invalid x-app-secret header.")
 
 
@@ -44,6 +46,7 @@ def create_app() -> FastAPI:
     from robot.factory import _sim_drop_mode
     from sim.mock_robot import MockRobot
 
+    refuse_unusable_secret()           # 3.267 open work 7: before anything is built
     reader = StateReader(os.environ.get("SIM_BODY_SHM") or DEFAULT_NAME)
     lock = threading.Lock()          # one replica per worker; casts are serialised within it
     replica = {"house": None, "body": None}

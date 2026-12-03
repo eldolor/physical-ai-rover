@@ -97,6 +97,7 @@ from unique_identifier_msgs.msg import UUID
 from tf2_ros import Buffer, TransformListener
 from visualization_msgs.msg import Marker, MarkerArray
 
+from picar_bridge import auth as auth_rules
 from picar_bridge import (brain_view, convert, keepout, mapstore, mapversion, relocalise, remap,
                           slam_process)
 from picar_bridge.keepalive import KeepAliveClient
@@ -251,11 +252,13 @@ class Bridge(Node):
         super().__init__("picar_bridge")
         self.robot_url = os.environ.get("ROBOT_URL", "http://host.docker.internal:8000")
         self.secret = os.environ.get("APP_SHARED_SECRET", "")
+        auth_rules.refuse_unusable_secret(self.secret)     # 3.267 open work 7
         # Kept-open connections (keepalive.py, PLAN-ros-alignment.md 3.24 G1):
         # a new connection per poll through Docker Desktop's port-forwarding
         # stalled past the timeout ~1 time in 10, and each stall was a scan
         # never published.
-        auth = {"x-app-secret": self.secret} if self.secret else {}
+        # UTF-8 bytes, which every gate admits (3.267 open work 7).
+        auth = {"x-app-secret": auth_rules.header_value(self.secret)} if self.secret else {}
         self.robot_http = KeepAliveClient(self.robot_url, auth, timeout=0.5)
         self.lock = threading.Lock()
         self.pubs = {d: self.create_publisher(Twist, t, 10) for d, t in DRIVER_TOPICS.items()}
@@ -2060,7 +2063,8 @@ def _handler(bridge):
             self.wfile.write(data)
 
         def _authorised(self):
-            if bridge.secret and self.headers.get("x-app-secret") != bridge.secret:
+            # 3.267 open work 7: constant time, either form (auth.py).
+            if not auth_rules.gate_admits(self.headers.get("x-app-secret"), bridge.secret):
                 self._send(401, {"error": "bad or missing x-app-secret"})
                 return False
             return True

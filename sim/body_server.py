@@ -28,7 +28,6 @@ vars as ever (`SIM_MAP`, `SIM_MOVERS`, `SIM_BOARD_FIRMWARE`,
 `SIM_BOARD_SILENT_S`); `SIM_BODY_SHM` names the shared state block.
 """
 
-import hmac
 import os
 import threading
 import time
@@ -39,6 +38,7 @@ from pydantic import BaseModel
 
 from robot.factory import _DEFAULT_CONFIG, build_fake_body, load_config
 from robot.identity import log_identity
+from robot.secret_gate import gate_admits, refuse_unusable_secret
 from sim.body_state import DEFAULT_NAME, StateWriter
 
 # The board loop runs at ~100 Hz; publishing at twice that means a sensor
@@ -47,8 +47,10 @@ PUBLISH_S = 0.005
 
 
 def require_secret(x_app_secret: str = Header(default="")):
-    expected = os.environ.get("APP_SHARED_SECRET", "")
-    if expected and not hmac.compare_digest(x_app_secret.encode(), expected.encode()):
+    """The gate's one rule (`robot/secret_gate.py`, 3.267 open work 7): inert
+    when APP_SHARED_SECRET is unset or empty, closed when it is blank, and a
+    non-ASCII secret in either form a client sends it."""
+    if not gate_admits(x_app_secret, os.environ.get("APP_SHARED_SECRET", "")):
         raise HTTPException(status_code=401, detail="Missing or invalid x-app-secret header.")
 
 
@@ -60,6 +62,7 @@ class MoveObjectRequest(BaseModel):
 def create_app(config_path: Optional[str] = None) -> FastAPI:
     from sim.mock_world import MockWorld
 
+    refuse_unusable_secret()           # 3.267 open work 7: before anything is built
     config_path = config_path or os.environ.get("ROBOT_CONFIG_PATH") or str(_DEFAULT_CONFIG)
     ident = log_identity("vision-picar sim body server", config_path)
     body, board = build_fake_body(load_config(config_path))

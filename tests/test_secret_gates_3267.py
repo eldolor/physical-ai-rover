@@ -1,0 +1,223 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (C) 2026 Anshu Gaind
+"""3.267 open work 7: the other `x-app-secret` gates and the clients.
+
+* Bar a: the body, sensor and local VLM gates admit a non-ASCII secret in
+  both forms (a browser's latin-1 bytes, a client's UTF-8) and refuse a
+  different one, through an app with raw header bytes.
+* Bar b: a secret with a lone surrogate (a stray non-UTF-8 byte the OS
+  decodes as `\\udcXX`) is refused at start, and a gate that sees one anyway
+  answers 401, never 500.
+* Bar d: `RemoteRobot`, `RemoteWorld`, `SimBodyClient` and the tunnel proxy
+  carry a non-ASCII secret end to end.
+* Bar e: a blank (whitespace-only) secret admits no one.
+
+The vision service's copy is tested in `service/vision_analyze/tests/`, the
+bridge's in `tests/test_bridge_auth.py`.
+"""
+
+import inspect
+
+import httpx
+import pytest
+from fastapi import Depends, FastAPI
+from fastapi.testclient import TestClient
+
+from tests.test_auth_gate import asgi_status
+
+NON_ASCII = "pässwort-für-das-tor"
+OTHER = "pässwort-für-das-tör"
+SURROGATE = "geheim\udcff-geheim"     # what POSIX makes of a stray 0xff byte
+
+
+def _gate(which):
+    if which == "body":
+        from sim.body_server import require_secret
+    elif which == "sensor":
+        from sim.sensor_server import require_secret
+    elif which == "local_vlm":
+        from service.local_vlm.server import require_secret
+    else:
+        from control.brain_server import require_secret
+    return require_secret
+
+
+def _gated_app(which):
+    app = FastAPI()
+    app.get("/gated", dependencies=[Depends(_gate(which))])(lambda: {"ok": True})
+    return app
+
+
+GATES = ["body", "sensor", "local_vlm", "brain"]
+
+
+# ---------- bar a: both forms ----------
+
+@pytest.mark.parametrize("which", GATES)
+def test_ow7_a_non_ascii_secret_in_both_forms(which, monkeypatch):
+    monkeypatch.setenv("APP_SHARED_SECRET", NON_ASCII)
+    app = _gated_app(which)
+    assert asgi_status(app, "/gated", NON_ASCII.encode("utf-8")) == 200      # a client
+    assert asgi_status(app, "/gated", NON_ASCII.encode("latin-1")) == 200    # a browser
+    assert asgi_status(app, "/gated", OTHER.encode("utf-8")) == 401
+    assert asgi_status(app, "/gated", OTHER.encode("latin-1")) == 401
+    assert asgi_status(app, "/gated", b"") == 401
+
+
+@pytest.mark.parametrize("which", GATES)
+def test_ow7_ascii_unchanged(which, monkeypatch):
+    monkeypatch.setenv("APP_SHARED_SECRET", "abcdefghijklmnop")
+    app = _gated_app(which)
+    assert asgi_status(app, "/gated", b"abcdefghijklmnop") == 200
+    assert asgi_status(app, "/gated", b"abcdefghijklmnoq") == 401
+    monkeypatch.delenv("APP_SHARED_SECRET")
+    assert asgi_status(app, "/gated", b"") == 200                            # unset: inert
+    monkeypatch.setenv("APP_SHARED_SECRET", "")
+    assert asgi_status(app, "/gated", b"") == 200                            # "": inert
+
+
+def test_ow7_the_shared_matcher_is_the_robots():
+    """`robot/secret_gate.secret_matches` is the robot server's, the brain's
+    and the walks service's `_secret_matches`, under another name."""
+    import control.brain_server as brain
+    import robot.server as robot
+    from robot import secret_gate
+    shared = inspect.getsource(secret_gate.secret_matches).replace(
+        "def secret_matches(", "def _secret_matches(")
+    assert shared == inspect.getsource(robot._secret_matches)
+    assert shared == inspect.getsource(brain._secret_matches)
+
+
+def test_ow7_no_bare_compare_left_in_the_gates():
+    from pathlib import Path
+    root = Path(__file__).resolve().parent.parent
+    for rel in ("sim/body_server.py", "sim/sensor_server.py", "service/local_vlm/server.py"):
+        text = (root / rel).read_text()
+        assert "compare_digest(x_app_secret.encode()" not in text, rel
+        assert "gate_admits(" in text, rel
+
+
+# ---------- bar b: a lone surrogate ----------
+
+@pytest.mark.parametrize("which", GATES)
+def test_ow7_a_surrogate_secret_is_a_401_not_a_500(which, monkeypatch):
+    """The variable changed after start: the gate refuses, it does not crash."""
+    app = _gated_app(which)
+    monkeypatch.setenv("APP_SHARED_SECRET", SURROGATE)
+    assert asgi_status(app, "/gated", b"geheim\xff-geheim") == 401
+    assert asgi_status(app, "/gated", "geheim\udcff-geheim".encode("utf-8", "surrogateescape")) == 401
+
+
+def test_ow7_a_surrogate_secret_refuses_the_body_at_start(monkeypatch):
+    import sim.body_server as body
+    monkeypatch.setenv("APP_SHARED_SECRET", SURROGATE)
+    monkeypatch.setattr(body, "build_fake_body",
+                        lambda *a, **k: pytest.fail("built a body before refusing"))
+    with pytest.raises(RuntimeError, match="APP_SHARED_SECRET is not valid UTF-8"):
+        body.create_app()
+
+
+def test_ow7_a_surrogate_secret_refuses_the_sensors_at_start(monkeypatch):
+    import sim.sensor_server as sensors
+    monkeypatch.setenv("APP_SHARED_SECRET", SURROGATE)
+    monkeypatch.setattr(sensors, "StateReader",
+                        lambda *a, **k: pytest.fail("opened the state before refusing"))
+    with pytest.raises(RuntimeError, match="APP_SHARED_SECRET is not valid UTF-8"):
+        sensors.create_app()
+
+
+def test_ow7_a_surrogate_secret_refuses_the_local_vlm_at_start(monkeypatch):
+    from service.local_vlm.server import create_app
+    monkeypatch.setenv("APP_SHARED_SECRET", SURROGATE)
+    with pytest.raises(RuntimeError, match="APP_SHARED_SECRET is not valid UTF-8"):
+        create_app(lambda: pytest.fail("started a driver before refusing"))
+
+
+def test_ow7_a_surrogate_secret_refuses_the_brain_at_start(monkeypatch):
+    import control.brain_server as brain
+    monkeypatch.setenv("APP_SHARED_SECRET", SURROGATE)
+    monkeypatch.setattr(brain, "log_identity",
+                        lambda *a, **k: pytest.fail("got past the start checks"))
+    with pytest.raises(RuntimeError, match="APP_SHARED_SECRET is not valid UTF-8"):
+        brain.create_app()
+
+
+def test_ow7_a_usable_secret_passes_the_start_check():
+    from robot.secret_gate import refuse_unusable_secret
+    for ok in ({}, {"APP_SHARED_SECRET": ""}, {"APP_SHARED_SECRET": NON_ASCII},
+               {"APP_SHARED_SECRET": "   "}):
+        refuse_unusable_secret(ok)
+
+
+# ---------- bar e: a blank secret admits no one ----------
+
+@pytest.mark.parametrize("which", GATES)
+def test_ow7_a_blank_secret_admits_no_one(which, monkeypatch):
+    monkeypatch.setenv("APP_SHARED_SECRET", "   ")
+    app = _gated_app(which)
+    assert asgi_status(app, "/gated", b"   ") == 401
+    assert asgi_status(app, "/gated", b"") == 401
+
+
+# ---------- bar d: the clients ----------
+
+def test_ow7_remote_robot_and_world_carry_a_non_ascii_secret(monkeypatch):
+    """Against the real robot app: its gate admits the UTF-8 form (open work
+    6); httpx refused the str header before."""
+    from control.remote_robot import RemoteRobot
+    from control.remote_world import RemoteWorld
+    from robot.server import create_app
+    from tests.conftest import ASGI_BASE_URL, asgi_client
+
+    monkeypatch.setenv("APP_SHARED_SECRET", NON_ASCII)
+    client = asgi_client(create_app())
+    try:
+        robot = RemoteRobot(ASGI_BASE_URL, secret=NON_ASCII, client=client)
+        world = RemoteWorld(ASGI_BASE_URL, secret=NON_ASCII, client=client)
+        assert robot.get_distance() is not None
+        assert world.get_pose() is not None
+        # And a wrong one is still refused (the robot's own client errors).
+        wrong = RemoteRobot(ASGI_BASE_URL, secret=OTHER, client=client)
+        with pytest.raises(Exception):
+            wrong.get_distance()
+    finally:
+        client.close()
+
+
+def test_ow7_the_body_client_carries_a_non_ascii_secret(monkeypatch):
+    """The robot server's client of the body and sensor programs: the gates'
+    real rule answers each request, from the bytes on the wire."""
+    from robot.secret_gate import gate_admits
+    from sim import body_client
+    seen = []
+
+    def handler(request):
+        raw = request.headers.raw
+        sent = dict(raw).get(b"x-app-secret", b"").decode("latin-1")
+        seen.append(sent)
+        if not gate_admits(sent, NON_ASCII):
+            return httpx.Response(401)
+        return httpx.Response(200, json={"board_path": "/dev/null", "sim_map": None})
+
+    real = httpx.Client
+    monkeypatch.setattr(body_client.httpx, "Client",
+                        lambda *a, **k: real(*a, transport=httpx.MockTransport(handler), **k))
+    body_client.SimBodyClient("http://body", "http://sensors", secret=NON_ASCII, poll=False,
+                              start_timeout_s=1.0)
+    assert len(seen) == 2 and set(seen) == {NON_ASCII.encode("utf-8").decode("latin-1")}
+
+
+def test_ow7_the_tunnel_forwards_the_secrets_bytes_untouched(monkeypatch):
+    """A browser's latin-1 form and a client's UTF-8 both reach a gated
+    upstream as sent, and both are admitted; a str dict made httpx refuse
+    either."""
+    from service.tunnel import proxy
+
+    monkeypatch.setenv("APP_SHARED_SECRET", NON_ASCII)
+    upstream = _gated_app("brain")
+    monkeypatch.setattr(proxy, "client", httpx.AsyncClient(
+        transport=httpx.ASGITransport(app=upstream), base_url="http://up"))
+    monkeypatch.setattr(proxy, "ROBOT", "http://up")
+    for sent, want in ((NON_ASCII.encode("utf-8"), 200), (NON_ASCII.encode("latin-1"), 200),
+                       (OTHER.encode("utf-8"), 401)):
+        assert asgi_status(proxy.app, "/gated", sent) == want, sent

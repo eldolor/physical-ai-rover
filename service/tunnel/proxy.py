@@ -131,8 +131,12 @@ async def proxy(path: str, request: Request):
     # Host must not be forwarded -- it is ngrok's, and passing it upstream
     # makes uvicorn's own redirects point back out through the tunnel.
     named = {t.strip().lower() for t in request.headers.get("connection", "").split(",")}
-    headers = {k: v for k, v in request.headers.items()
-               if k.lower() not in {"host", "content-length"} | HOP_BY_HOP | named}
+    # The raw bytes, untouched (3.267 open work 7): a browser's latin-1
+    # x-app-secret stays latin-1 and a client's UTF-8 stays UTF-8 (every gate
+    # admits both), where a str would make httpx refuse any non-ASCII value.
+    headers = httpx.Headers([(k, v) for k, v in request.headers.raw
+                             if k.decode("latin-1").lower()
+                             not in {"host", "content-length"} | HOP_BY_HOP | named])
     declared = request.headers.get("content-length", "")
     if declared.isdigit() and int(declared) > MAX_BODY_BYTES:
         return _too_large()

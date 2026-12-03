@@ -284,7 +284,10 @@ Sim-only routes on the robot server (the object routes answer 501 on a backend w
 | `POST /sim/house/random` | -- | `{sim_map, previous}`: the plain in-process simulator moves, in place, to a random one of the first `RANDOM_HOUSES` (100) usable `procthor:val` houses, not the current one (3.72; `robot/factory.py` `PlainSimHouseSwapper`, 3.266): `MockRobot.load_house()` and `MockWorld.load_house()` (the map starts unknown). 409 `not_sim` on any other body, `driving` while a driver or verb holds the wheels, `mission` within `MISSION_QUIET_S` (30 s) of the brain driving |
 
 Routes of the split simulator's programs (3.36; all but `/health` behind
-`APP_SHARED_SECRET` when it is set):
+`APP_SHARED_SECRET` when it is set: `robot/secret_gate.gate_admits()`, a
+non-ASCII secret in either form, a blank one admits no one, and `create_app()`
+refuses a secret with no UTF-8 bytes; `sim/body_client.py` sends the secret's
+UTF-8 bytes; 3.267 open work 7):
 
 | Program, method, path | Response |
 |---|---|

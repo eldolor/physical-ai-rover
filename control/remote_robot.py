@@ -179,7 +179,9 @@ class RemoteRobot(RobotInterface):
         self.driver = driver
         self.headers = {"x-driver": driver}
         if secret:
-            self.headers["x-app-secret"] = secret
+            # UTF-8 bytes: httpx refuses a non-ASCII str header, and every
+            # gate admits a secret's UTF-8 form (3.267 open work 7).
+            self.headers["x-app-secret"] = secret.encode("utf-8")
         # An injected client is how tests mount the robot app in-process
         # (httpx.ASGITransport) without a real socket; production passes
         # nothing and gets a plain pooled client.

@@ -133,7 +133,9 @@ service cannot drift from what was measured. `tools/jetson/bench_local_vlm.sh` (
   `target` (1-200 characters), `deadline_s` (default 3.0, at most
   `MAX_DEADLINE_S` 30), `box` (default false). Both are gated by
   `require_secret()` (header `x-app-secret`), inert when `APP_SHARED_SECRET`
-  is unset. A 503 on either means not ready or the driver gone.
+  is unset or empty; `robot/secret_gate.gate_admits()`: a non-ASCII secret in
+  either form, a blank one admits no one, and `create_app()` refuses a secret
+  with no UTF-8 bytes before the driver starts (3.267 open work 7). A 503 on either means not ready or the driver gone.
 * `POST /identity` `{image_b64, target, deadline_s}` (secret-gated):
   `status` `answered` with the raw `score`, or `timeout`, `unparsed`,
   `busy`, `error` (each an *unable* answer). 503: absent.

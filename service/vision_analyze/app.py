@@ -282,13 +282,55 @@ def _allowed_origins() -> list:
     return _DEFAULT_ALLOWED_ORIGINS
 
 
+def _secret_matches(header: str, expected: str) -> bool:
+    """Whether an `x-app-secret` header carries `expected`, in constant time
+    (3.267 open work 6). Starlette decodes a header's bytes as latin-1, and a
+    non-ASCII secret reaches it in either of two forms, both accepted:
+    a browser's fetch sends each character as one latin-1 byte (so the decoded
+    text IS the secret), and curl or an httpx client sends UTF-8 bytes (so the
+    header's latin-1 bytes ARE the secret's UTF-8). Both compares always run.
+    A str outside latin-1 (no header can carry one; only a direct caller's)
+    has no wire form, so only its text form is compared."""
+    want = expected.encode("utf-8")
+    try:
+        wire = header.encode("latin-1")
+    except UnicodeEncodeError:
+        wire = b""
+    as_text = hmac.compare_digest(header.encode("utf-8"), want)
+    as_wire = hmac.compare_digest(wire, want)
+    return as_text | as_wire
+
+
+def _encodable(secret: str) -> bool:
+    """False for a str with a lone surrogate (a stray non-UTF-8 byte the OS
+    decoded as `\\udcXX`), which has no UTF-8 bytes to compare."""
+    try:
+        secret.encode("utf-8")
+    except UnicodeEncodeError:
+        return False
+    return True
+
+
 def _check_secret(request: Request):
+    """Inert when APP_SHARED_SECRET is unset or empty. A blank secret, or one
+    with no UTF-8 bytes, admits no one (the walks gate's rule; never a 500).
+    Else a non-ASCII secret in either form a client sends it, in constant time
+    (3.76 H2-9; this service's copy of the repo's matcher, 3.267 open work 7)."""
     expected_secret = os.environ.get("APP_SHARED_SECRET")
     if expected_secret:
         provided = request.headers.get("x-app-secret", "")
-        # 3.76 H2-9: constant time, so the comparison leaks no prefix length.
-        if not hmac.compare_digest(provided.encode(), expected_secret.encode()):
+        if (not expected_secret.strip() or not _encodable(expected_secret)
+                or not _secret_matches(provided, expected_secret)):
             raise HTTPException(status_code=401, detail="Missing or invalid x-app-secret header.")
+
+
+def _refuse_unusable_secret() -> None:
+    """3.267 open work 7: a secret with no UTF-8 bytes refuses the service at
+    start; every gated request would be refused."""
+    value = os.environ.get("APP_SHARED_SECRET", "")
+    if value and not _encodable(value):
+        raise RuntimeError("APP_SHARED_SECRET is not valid UTF-8: every gated request "
+                           "would be refused. Rewrite it as UTF-8 text.")
 
 
 async def _decode_image(request: Request) -> tuple:
@@ -356,6 +398,7 @@ def _vision_call(what: str, fn, *args, **kwargs):
 
 
 def create_app() -> FastAPI:
+    _refuse_unusable_secret()
     app = FastAPI(title="vision-picar photo analysis service")
 
     app.add_middleware(
