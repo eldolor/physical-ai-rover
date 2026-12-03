@@ -10,7 +10,7 @@ failed. Session ids are cloud session ids (`get_session`); the model is
 
 | Scope | Plan | Kind | Session | Worker slots | Running workers | Last update (UTC) |
 |---|---|---|---|---|---|---|
-| ros-alignment | `PLAN-ros-alignment.md` | cloud | session_01JbXvZtFYJGwZHveCfeUJDa | 2 | see `HANDOFF-2026-12-03b-orchestrator.md` | 2026-12-03 05:35 (from its handoff; the orchestrator updates) |
+| ros-alignment | `PLAN-ros-alignment.md` | cloud | session_01JbXvZtFYJGwZHveCfeUJDa (handing over: over 150K; successor being started) | 2 | none (queue empty since 08:36; all 12-03 workers landed, see `HANDOFF-2026-12-03b-orchestrator.md`) | 2026-12-03 13:00 |
 | body-agnostic | `PLAN-body-agnostic.md` (Y steps, 3.266 on) | cloud | session_01JbXvZrtYTYm12arJmkiNUb (handing over at ~260K; successor starting) | 2 | none (push queue empty; both slots free) | 2026-12-03 12:25 |
 | desktop | home machines, `DESKTOP-QUEUE.md` | desktop | see `HANDOFF-2026-12-03-desktop-orchestrator.md` | locks decide | -- | 2026-12-03 (from its handoff; the orchestrator updates) |
 
