@@ -2603,9 +2603,16 @@ def create_app(
         return config["schedule_find_policy" if s["job"] == "find" else "schedule_survey_policy"]
 
     def _check_schedule_policies(body: dict) -> None:
-        """3.322: each schedule's policy is registered and fits its job (a
-        survey's takes surveys), or ValueError naming the schedule."""
+        """3.322: each schedule that can fire has a registered policy that
+        fits its job (a survey's takes surveys), or ValueError naming the
+        schedule. A disabled schedule, or all of them switched off, is not
+        asked: that is how a person stops one this brain cannot run (the
+        twin sends the whole list), and its due time is asked at start."""
+        if not body["enabled"]:
+            return
         for s in body["schedules"]:
+            if not s["enabled"]:
+                continue
             try:
                 mission_policies.schedule_policy(s["job"], _schedule_policy(s))
             except ValueError as e:

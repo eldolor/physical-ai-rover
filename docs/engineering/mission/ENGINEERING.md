@@ -71,9 +71,15 @@ before anything is built and refuses an unknown one as
 `brain.<key>: Unknown policy: ... Known: ...`; and
 `mission_policies.schedule_policy(job, name)` refuses a survey under a
 policy without `runs_survey` where a survey schedule meets it: `PUT
-/schedules` answers 422 (`schedule <id>: ...`), and a stored one's due time
+/schedules` answers 422 (`schedule <id>: ...`) for an enabled schedule
+while schedules are on (a disabled one, or all switched off, is saved, so
+a person can stop one this brain cannot run), and a stored one's due time
 is skipped `start_refused` with that detail before any start
-(`tests/test_schedule_policies.py`).
+(`tests/test_schedule_policies.py`). The name is known only if registered
+before `create_app` runs: the module-level `app` is built when
+`control.brain_server` is imported, so a policy for
+`uvicorn control.brain_server:app` must be registered by code imported
+before it (no loader hook exists yet).
 
 **Agent selection.** `MissionRunner` builds `VisionAgent` for `policy` in
 `VISION_POLICIES` (`"vision"`, `"tiered"`) and `ObjectSearchAgent` for

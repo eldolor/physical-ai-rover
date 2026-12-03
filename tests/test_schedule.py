@@ -238,7 +238,7 @@ def test_the_sim_pack_is_set_only_in_the_simulator(robot_client, monkeypatch):
 
 def brain_config(tmp_path, **brain):
     cfg = {"tick_interval_s": 0.0, "schedule_dir": str(tmp_path / "sched"),
-           "schedule_find_policy": "frontier", "schedule_survey_policy": "frontier",
+           "schedule_find_policy": "frontier", "schedule_survey_policy": "explore",   # 3.322: a survey's policy must take surveys
            "intervention_dir": str(tmp_path / "iv"), **brain}
     path = tmp_path / "robot.yaml"
     path.write_text("brain:\n" + "".join(f"  {k}: {json.dumps(v)}\n" for k, v in cfg.items()))

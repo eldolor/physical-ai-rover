@@ -888,8 +888,10 @@ def load_brain_config(config_path=None) -> dict:
     # (control/mission_policies.py), asked by the brain server when it starts;
     # this module is loaded by the walks Lambda, which ships no agents.
     for key in ("schedule_find_policy", "schedule_survey_policy"):
-        if not isinstance(merged[key], str) or not merged[key].strip():
-            raise ValueError(f"brain.{key} must be a policy name; got {merged[key]!r}")
+        name = merged[key]
+        if not isinstance(name, str) or not name.strip() or name != name.strip():
+            raise ValueError(f"brain.{key} must be a policy name (no spaces around it); "
+                             f"got {name!r}")
     wait = merged["return_wait_s"]
     if (isinstance(wait, bool) or not isinstance(wait, (int, float))
             or not 0 < wait < float("inf")):
