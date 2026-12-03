@@ -377,6 +377,7 @@ Rule 11's checks first (each branch's content in `dev`, no live claim, no commit
 `git push origin --delete <branch>`, and append one line here naming what was deleted and what was kept (cloud messages into the desktop are refused, and the desktop's into this session work):
 * 3.230 (C and D landed, D at `da9c9c04`): `plan/3.230-mat-edge-stuck`, `-r1`, `-r2`, `plan/3.230-d-keepout`, `plan/3.230-d-keepout-r1`.
 * 3.302.A (landed): `plan/3.302-timing-retries`.
+* 3.302.B (landed `2465620e`): `plan/3.302-b-battery-idle`, `-r2`, `-r3`, `-r4`; `claim/3.302.B` (released).
 * 3.70.S8 / S9 (S9 landed `5cf310c0`): `plan/3.70-s8-room-coverage`, `-r1`, `plan/3.70-s9-chord-limit`.
 * 3.305 (landed `2356b218`): `plan/3.305-coverage-run-failures`, `-r1`, `claim/3.305`, `claim/3.305.A`, `claim/3.305.B`, `claim/3.305.C`.
 * 3.313 (landed `cd4f2788`): `plan/3.313-spec-verify-twin-cells`.
