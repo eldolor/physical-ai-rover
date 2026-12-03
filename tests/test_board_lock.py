@@ -35,6 +35,14 @@ def env(tmp_path):
     subprocess.run(["pkill", "-f", "^sleep 63.71$"], capture_output=True)
 
 
+def _sigint_default():
+    """preexec_fn for a child that is sent SIGINT. A pytest started in the
+    background of a non-interactive shell (`cmd &`, a nohup'd or agent-run
+    suite) has SIGINT ignored, and a child inherits that across exec: the
+    SIGINT these tests send would then do nothing (3.305)."""
+    signal.signal(signal.SIGINT, signal.default_int_handler)
+
+
 def tool(env, *args, timeout=30):
     return subprocess.run([sys.executable, TOOL, *args], env=env, capture_output=True,
                           text=True, timeout=timeout)
@@ -297,7 +305,7 @@ def test_release_stops_a_hold_still_waiting(env):
 def test_hold_that_gives_up_leaves_no_keeper(env):
     hand = hand_hold(env)
     h = subprocess.Popen([sys.executable, TOOL, "hold", "--wait", "60"], env=env,
-                         stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+                         stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, preexec_fn=_sigint_default)
     try:
         time.sleep(2)
         h.send_signal(signal.SIGINT)            # Ctrl-C on `hold` while it waits
@@ -409,7 +417,7 @@ def test_ctrl_c_reaches_the_command_once_and_the_hold_outlasts_it(env, tmp_path)
                        'while :; do sleep 0.1; done')
     p = subprocess.Popen([sys.executable, TOOL, "run", "--", *cmd], env=env,
                          stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
-                         start_new_session=True)
+                         start_new_session=True, preexec_fn=_sigint_default)
     end = time.monotonic() + 15
     while not ("token " in owner(env) and not lock_free(env)) and time.monotonic() < end:
         time.sleep(0.1)
@@ -465,7 +473,7 @@ def test_hold_giving_up_returns_promptly(env):
     try:
         t0 = time.monotonic()
         h = subprocess.Popen([sys.executable, TOOL, "hold", "--wait", "60"], env=env,
-                             stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+                             stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, preexec_fn=_sigint_default)
         time.sleep(2)
         h.send_signal(signal.SIGINT)
         h.wait(timeout=30)
