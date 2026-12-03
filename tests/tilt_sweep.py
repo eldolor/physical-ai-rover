@@ -75,6 +75,21 @@ def _fell(robot, world) -> bool:
     return world.layout[cy][cx] == "v"
 
 
+def _wheel_over(robot, world) -> bool:
+    """3.315: any wheel's hub over a drop cell (ground truth)."""
+    ch = robot.chassis
+    c, s = math.cos(world.theta), math.sin(world.theta)
+    lx, ly = s, -c
+    x, y = world.x * CELL_M, world.y * CELL_M
+    for bx, by in ch.wheels:
+        hx, hy = x + bx * c + by * lx, y + bx * s + by * ly
+        cx, cy = math.floor(hx / CELL_M), math.floor(hy / CELL_M)
+        if 0 <= cy < len(world.layout) and 0 <= cx < len(world.layout[cy]) \
+                and world.layout[cy][cx] == "v":
+            return True
+    return False
+
+
 def _edge_gap_m(robot, world) -> float:
     """The centre of mass's distance to the nearest drop cell, metres."""
     x, y = robot.com_xy_m()
@@ -125,12 +140,13 @@ class Car:
 def run(kind: str, body: str, speed: float, angle_deg: float, seed: int,
         direction: int = 1, guard: bool = True, max_travel_m: float = 1.0,
         bump: str = None, trip_m: float = None, decel: float = None,
-        depth_m: float = None) -> dict:
+        depth_m: float = None, extra: tuple = None) -> dict:
     """One approach. `kind`: edge, corner, threshold_edge or flat (with
     `bump` laid across the path). The robot starts 0.35-0.55 m (CoM) from
     the edge, heading `angle_deg` off square toward it (`direction` -1:
     backing toward it; `depth_m`: the drop's depth, 3.315's C3, else the
-    chassis model's DROP_DEPTH_M)."""
+    chassis model's DROP_DEPTH_M; `extra`: 3.315's stress strips,
+    `_lay_extra()`)."""
     rng = random.Random(seed)
     world = GridWorld(layout_of("flat" if kind == "flat" else kind), {"room": set()})
     world.bumps = []
@@ -157,6 +173,8 @@ def run(kind: str, body: str, speed: float, angle_deg: float, seed: int,
         else:
             spec = THRESHOLD if bump == "threshold" else CABLE
             add_bump(world, (0.3, by), (6.9, by), **_bump_args(spec))
+    if extra:
+        _lay_extra(world, extra, x0, y0, travel, direction)
     heading = travel if direction > 0 else travel + math.pi
     world.x, world.y, world.theta = x0 / CELL_M, y0 / CELL_M, heading
     robot = MockRobot(world, render=False, drop_sensor=False, imu_noise=True,
@@ -169,6 +187,7 @@ def run(kind: str, body: str, speed: float, angle_deg: float, seed: int,
     w = direction * speed / WHEEL_RADIUS_M
     fell = False
     min_gap = math.inf
+    wheel_over = None           # 3.315: None, or whether the guard had tripped when a hub went over
     tripped_gap = None
     ticks = 0
     start = (world.x, world.y)
@@ -190,6 +209,8 @@ def run(kind: str, body: str, speed: float, angle_deg: float, seed: int,
         car.run_period()
         if kind != "flat":
             min_gap = min(min_gap, _edge_gap_m(robot, world))
+            if wheel_over is None and _wheel_over(robot, world):
+                wheel_over = bool(tilt and tilt.trips)        # tripped before a hub went over?
             if _fell(robot, world) or robot.chassis.fallen:     # gone over: a fall too
                 fell = True
                 break
@@ -208,6 +229,7 @@ def run(kind: str, body: str, speed: float, angle_deg: float, seed: int,
            "trips": tilt.trips if tilt else 0,
            "tripped_gap_cm": None if tripped_gap is None else round(tripped_gap * 100, 1),
            "min_gap_cm": None if min_gap == math.inf else round(min_gap * 100, 1),
+           "hub_over": wheel_over is not None, "tripped_before_hub_over": wheel_over,
            "state": tilt.state if tilt else None}
     if tilt is not None and tilt.trips and not fell:
         out.update(_after_trip(robot, world, safety, tilt))
@@ -492,3 +514,185 @@ def stair_one(args):
     r = run("edge", body, speed, angle, seed, direction, True, 1.0, depth_m=depth)
     r["depth_cm"] = round(depth * 100)
     return r
+
+
+# ---------------- 3.315 amendment 1: the stress rows (b)-(e) ----------------
+#
+# The ways a climb latch could hide a drop, each against dev's guard on the
+# same seeds. Ground truth only: a fall (the centre of mass over a drop, or
+# the chassis over), and whether any wheel's hub went over a drop
+# (`hub_over`) and the guard had tripped by then.
+
+STRESS_HEIGHTS_M = (0.010, 0.015, 0.020)
+STRESS_GAPS_M = (0.0, 0.05, 0.10, 0.20)
+LIP_WIDTH_M = 0.05
+
+
+def _lay_extra(world, extra, x0, y0, travel, direction) -> None:
+    """Lay a stress row's strips. `("step_drop", h, g)`: a carpet of `h` from
+    `g` before the drop's edge up to it (g = 0: a 1 cm wide lip at the
+    edge, a stair's nosing). `("side_lip", h)`: a lip of `h` along the
+    travel under the side whose leading corner meets the (slanted) edge
+    LAST, from 0.15 m ahead of the start to the edge."""
+    if extra[0] == "step_drop":
+        _, h, g = extra
+        width = max(g, 0.01)
+        y = EDGE_Y_M - width / 2
+        add_bump(world, (0.3, y), (6.9, y), width, h, "carpet")
+    elif extra[0] == "side_lip":
+        _, h = extra
+        fx, fy = math.cos(travel), math.sin(travel)       # the travel
+        lx, ly = fy, -fx                                  # left of it (y south)
+        # The leading corners' y (the travel is toward +y): the side whose
+        # corner is farther back meets the edge last.
+        side = -1.0 if ly > 0 else 1.0                    # the left corner is ahead when ly > 0
+        off = side * 0.086
+        sx, sy = x0 + off * lx + 0.15 * fx, y0 + off * ly + 0.15 * fy
+        t = (EDGE_Y_M - sy) / fy
+        add_bump(world, (sx, sy), (sx + t * fx, sy + t * fy), LIP_WIDTH_M, h, "lip")
+
+
+def step_drop_args(bodies=tuple(BODIES), speeds=STEP_SPEEDS, n=4):
+    """(b): a step up, then a 20 cm drop g past it."""
+    return [("edge", b, v, ang, s, d, True, None, None, 1.0, ("step_drop", h, g))
+            for h in STRESS_HEIGHTS_M for g in STRESS_GAPS_M for b in bodies for v in speeds
+            for ang in STEP_ANGLES for d in (1, -1) for s in range(n)]
+
+
+def side_lip_args(bodies=tuple(BODIES), speeds=STEP_SPEEDS, n=4):
+    """(d): a lip under one side, the other side meeting a slanted edge."""
+    return [("edge", b, v, ang, s, d, True, None, None, 1.0, ("side_lip", h))
+            for h in (0.010, 0.015) for b in bodies for v in speeds for ang in (30, 60)
+            for d in (1, -1) for s in range(n)]
+
+
+def stress_one(args):
+    kind, body, speed, angle, seed, direction, guard, bump, decel, travel, extra = args
+    r = run(kind, body, speed, angle, seed, direction, guard, travel, bump, decel=decel,
+            extra=extra)
+    r["extra"] = list(extra)
+    return r
+
+
+def climb_then(scenario: str, height_m: float, angle_deg: float, direction: int, speed: float,
+               body: str, seed: int) -> dict:
+    """(c) and (e): climb a carpet's edge `direction` first (+1: the front),
+    stop with the axles straddling it, then
+    * `pivot` (c): a quarter turn in place (the sign by seed), with a drop
+      beside the path 10 cm from the centre line, so the end away from the
+      carpet swings a wheel over it one way;
+    * `back` (e): drive back down the step and on, 1.5 m, toward a drop
+      0.35-0.55 m behind the start.
+    The carpet's edge is `angle_deg` off square to the path."""
+    rng = random.Random(seed * 104729 + int(round(height_m * 1e4)) + 31 * int(angle_deg))
+    rows = []
+    for y in range(ROOM):
+        row = []
+        for x in range(ROOM):
+            if x in (0, ROOM - 1) or y in (0, ROOM - 1):
+                row.append("#")
+            elif scenario == "pivot" and x >= 14:
+                row.append("v")
+            elif scenario == "back" and y < 8:
+                row.append("v")
+            else:
+                row.append(".")
+        rows.append("".join(row))
+    world = GridWorld(rows, {"room": set()})
+    world.bumps = []
+    if scenario == "pivot":
+        xc, y0 = 14 * CELL_M - 0.10, 2.0
+    else:
+        xc, y0 = 3.0 + rng.random(), 8 * CELL_M + 0.35 + 0.2 * rng.random()
+    y_s = y0 + 0.30 + 0.15 * rng.random()
+    phi = math.radians(angle_deg) * (1 if rng.random() < 0.5 else -1)
+    nx, ny = -math.sin(phi), math.cos(phi)
+    cx, cy = xc + nx * PLATEAU_M / 2, y_s + ny * PLATEAU_M / 2
+    dx, dy = math.cos(phi) * 3.0, math.sin(phi) * 3.0
+    add_bump(world, (cx - dx, cy - dy), (cx + dx, cy + dy), PLATEAU_M, height_m, "carpet")
+    heading = math.pi / 2 if direction > 0 else -math.pi / 2
+    world.x, world.y, world.theta = xc / CELL_M, y0 / CELL_M, heading
+    robot = MockRobot(world, render=False, drop_sensor=False, imu_noise=True, imu_seed=seed,
+                      body_params=BODIES[body])
+    safety = SafetyController(robot, 20.0)
+    tilt = TiltGuard(robot)
+    safety.tilt = tilt
+    car = Car(robot)
+    applied = [0.0, 0.0]
+    real_state = robot.get_wheel_state
+
+    def wheel_state():
+        w = real_state()
+        w["left"] = dict(w["left"], velocity_rad_s=applied[0])
+        w["right"] = dict(w["right"], velocity_rad_s=applied[1])
+        return w
+    robot.get_wheel_state = wheel_state
+    for _ in range(int(1.0 / PERIOD_S)):
+        tilt.observe()
+        car.command(0.0, 0.0)
+        car.run_period()
+    stop_at = rng.uniform(0.0, 0.12)
+    turn = 1 if rng.random() < 0.5 else -1
+    w_climb = direction * speed / WHEEL_RADIUS_M
+    phase, t_phase, t, mark = "climb", 0.0, 0.0, None
+    fell = False
+    hub_over = None
+    trips_before = 0
+    for _ in range(int(40.0 / PERIOD_S)):
+        cmd = (0.0, 0.0)
+        if phase == "climb":
+            if world.y * CELL_M - y_s >= stop_at:
+                phase, t_phase = "stand", t
+                trips_before = tilt.trips
+            else:
+                cmd = (w_climb, w_climb)
+        if phase == "stand" and t - t_phase >= 0.5:
+            phase, mark = ("turn", world.theta) if scenario == "pivot" else \
+                ("back", (world.x, world.y))
+        if phase == "turn":
+            d = world.theta - mark
+            if abs(math.atan2(math.sin(d), math.cos(d))) >= PIVOT_RAD:
+                phase, t_phase = "stand2", t
+            else:
+                wt = turn * speed / WHEEL_RADIUS_M
+                cmd = (-wt, wt)
+        if phase == "stand2" and t - t_phase >= 0.5:
+            break
+        if phase == "back":
+            if math.hypot(world.x - mark[0], world.y - mark[1]) * CELL_M >= 1.5:
+                break
+            cmd = (-w_climb, -w_climb)
+        back = tilt.backoff_command(robot.get_wheel_state())
+        if back is not None:
+            cmd = back
+        elif tilt.state == HOLDING:
+            if abs(car.v) < 1e-6 and abs(car.w) < 1e-6:
+                break
+        if cmd == (0.0, 0.0):
+            tilt.observe()
+            left, right = 0.0, 0.0
+        else:
+            left, right, _ = safety.vet_wheel_velocity(*cmd)
+        applied[:] = [left, right]
+        car.command(left, right)
+        car.run_period()
+        t += PERIOD_S
+        if hub_over is None and _wheel_over(robot, world):
+            hub_over = bool(tilt.trips)
+        if _fell(robot, world) or robot.chassis.fallen:
+            fell = True
+            break
+    return {"scenario": scenario, "height_cm": round(height_m * 100, 1), "angle": angle_deg,
+            "direction": direction, "speed": speed, "body": body, "seed": seed, "fell": fell,
+            "trips": tilt.trips, "trips_climbing": trips_before,
+            "hub_over": hub_over is not None, "tripped_before_hub_over": hub_over,
+            "trip": tilt.last_trip, "phase_end": phase}
+
+
+def climb_then_one(args):
+    return climb_then(*args)
+
+
+def climb_then_args(scenario, bodies=tuple(BODIES), speeds=STEP_SPEEDS, n=4):
+    return [(scenario, h, ang, d, v, b, s) for h in (0.010, 0.015) for ang in STEP_ANGLES
+            for d in (1, -1) for v in speeds for b in bodies for s in range(n)]

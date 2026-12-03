@@ -91,6 +91,39 @@ def c3_summary(rows):
             "cells": dict(cells)}
 
 
+def _tag_b(r):
+    return f"{r['extra'][1] * 100:.1f}cm g{r['extra'][2] * 100:.0f}"
+
+
+def _tag_d(r):
+    return f"{r['extra'][1] * 100:.1f}cm"
+
+
+def _tag_ce(r):
+    return f"{r['height_cm']}cm"
+
+
+def stress_summary(rows, tag):
+    """(b)-(e): per cell (the row's tag, body, speed, angle, direction):
+    runs, falls, runs a hub went over a drop, and of those the runs the
+    guard tripped in. The rows keep the seed for the run-by-run comparison
+    with dev (`compare.py`)."""
+    cells = defaultdict(lambda: {"runs": 0, "falls": 0, "hub_over": 0, "tripped_hub_over": 0,
+                                 "tripped": 0})
+    for r in rows:
+        k = (f"{tag(r)} {r['body']} v{r['speed']} a{r['angle']} "
+             f"{'fwd' if r['direction'] > 0 else 'rev'}")
+        d = cells[k]
+        d["runs"] += 1
+        d["falls"] += r["fell"]
+        d["tripped"] += r["trips"] > 0
+        if r["hub_over"]:
+            d["hub_over"] += 1
+            d["tripped_hub_over"] += r["trips"] > 0
+    return {"runs": len(rows), "falls": sum(r["fell"] for r in rows),
+            "tripped": sum(r["trips"] > 0 for r in rows), "cells": dict(cells)}
+
+
 def main(label, what, quick=False):
     t0 = time.time()
     out = os.path.join(HERE, label)
@@ -102,8 +135,21 @@ def main(label, what, quick=False):
     elif what == "c3":
         rows = _pool(ts.stair_one, ts.stair_args(n=2 if quick else 4))
         summ = c3_summary(rows)
+    elif what == "c1a":
+        rows = _pool(ts.transition_one, [a for a in ts.transition_args(n=4) if a[1]])
+        summ = c1_summary(rows)
+    elif what == "b":
+        rows = _pool(ts.stress_one, ts.step_drop_args(n=2 if quick else 4))
+        summ = stress_summary(rows, _tag_b)
+    elif what == "d":
+        rows = _pool(ts.stress_one, ts.side_lip_args(n=2 if quick else 4))
+        summ = stress_summary(rows, _tag_d)
+    elif what in ("c", "e"):
+        scen = "pivot" if what == "c" else "back"
+        rows = _pool(ts.climb_then_one, ts.climb_then_args(scen, n=2 if quick else 4))
+        summ = stress_summary(rows, _tag_ce)
     else:
-        sys.exit(f"unknown sweep {what!r}: c1 or c3")
+        sys.exit(f"unknown sweep {what!r}: c1, c1a, c3, b, c, d or e")
     summ.update({"label": label, "quick": quick, "trip_drop_cm": TRIP_DROP_M * 100,
                  "wall_s": round(time.time() - t0, 1)})
     with open(os.path.join(out, f"{what}.json"), "w") as fh:

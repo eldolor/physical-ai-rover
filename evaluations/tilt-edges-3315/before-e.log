@@ -1,0 +1,9 @@
+{
+ "runs": 768,
+ "falls": 21,
+ "tripped": 768,
+ "label": "before",
+ "quick": false,
+ "trip_drop_cm": 0.6,
+ "wall_s": 261.6
+}
