@@ -38,6 +38,7 @@ from brain.room_labels import segment  # noqa: E402
 from sim.maps import build_world  # noqa: E402
 from tests import demo_explore as de  # noqa: E402
 from world.interface import CELL_FREE, CELL_OCCUPIED  # noqa: E402
+import tests.rover_geometry as _rg  # noqa: E402
 
 HOUSE = "home_first_floor_stairs"
 SETTLE_S = 20.0
@@ -97,7 +98,7 @@ def measure(m, pose, out):
     rows = {n: {"stops": {}, "best_m": None, "free_cells": 0} for n in sorted(truth.rooms)}
     flat = names.ravel()
     for c in clear:
-        r = reach(m, pose["x_m"], pose["y_m"], clearance_m=c)
+        r = reach(m, pose["x_m"], pose["y_m"], clearance_m=c, pass_m=_rg.PASS_CLEARANCE_M)
         for n in rows:
             rows[n]["stops"][f"{c:.4g}"] = 0
         for cell in r.order.tolist():

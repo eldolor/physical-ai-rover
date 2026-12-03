@@ -13,6 +13,7 @@ from brain.explore import leave_clearance_m
 from tests import frontier_reference as old
 from world.interface import CELL_FREE
 import tests.rover_geometry as rg
+import tests.rover_geometry as _rg
 
 MAPS = sorted((Path(__file__).parent.parent / "evaluations" / "goal-choice-377" / "maps")
               .glob("*.json.gz"))
@@ -46,12 +47,12 @@ def seen_set(m: dict, n: int, rng: random.Random) -> set:
 def differences(m: dict, x: float, y: float, clearance_m: float, seens) -> list:
     """Every way the new code's answer differs from the reference's."""
     bad = []
-    a, b = old.reachable(m, x, y, clearance_m), new.reachable(m, x, y, clearance_m)
+    a, b = old.reachable(m, x, y, clearance_m), new.reachable(m, x, y, clearance_m, pass_m=_rg.PASS_CLEARANCE_M)
     if list(a[0].items()) != list(b[0].items()) or a[1:] != b[1:]:
         bad.append("reachable")
-    r = new.reach(m, x, y, clearance_m)
+    r = new.reach(m, x, y, clearance_m, pass_m=_rg.PASS_CLEARANCE_M)
     fa = old.find_frontiers(m, x, y, clearance_m=clearance_m)
-    for fb in (new.find_frontiers(m, x, y, clearance_m=clearance_m),
+    for fb in (new.find_frontiers(m, x, y, clearance_m=clearance_m, pass_m=_rg.PASS_CLEARANCE_M),
                new.find_frontiers(m, x, y, clearance_m=clearance_m, reach_map=r)):
         if [vars(f) for f in fa] != [vars(f) for f in fb]:
             bad.append("find_frontiers")
