@@ -1077,7 +1077,8 @@ otherwise; compared in constant time, Y19 S1; a non-ASCII secret in either
 form, 3.267 open work 6). A blank (whitespace-only) secret admits no one, and
 `create_app()` refuses a secret with no UTF-8 bytes (`refuse_unusable_secret()`,
 after `refuse_open_lan()`; 3.267 open work 7). `RemoteRobot` and `RemoteWorld`
-send the secret as UTF-8 bytes (httpx refuses a non-ASCII str header). CORS allows the origins in
+send the secret as UTF-8 bytes (httpx refuses a non-ASCII str header), as does
+`_proxy_recording`'s forward to a peer brain since 3.267 open work 8. CORS allows the origins in
 `config/robot.yaml`'s `server.allowed_origins` (`load_allowed_origins()`, the
 robot server's list; `["*"]` as shipped and when absent; Y19 S3, 3.267). Since
 3.267 item 3 it is parsed by `config/schema.allowed_origins()`, the robot

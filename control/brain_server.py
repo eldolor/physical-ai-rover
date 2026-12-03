@@ -200,8 +200,8 @@ def refuse_unusable_secret(environ=None) -> None:
 
 
 def require_secret(x_app_secret: str = Header(default="")):
-    """Same gate, same env var as robot/server.py's (a blank secret differs:
-    closed here, gated on the spaces there, 3.267 open work 7) --
+    """Same gate, same env var as robot/server.py's (a blank secret admits
+    no one at both, 3.267 open work 7 here, open work 8 there) --
     this process is reachable on the LAN too, and anyone who can start a
     mission can drive the robot. Inert when APP_SHARED_SECRET is unset,
     which is how local dev and the test suite run. /health stays open.
@@ -2801,7 +2801,9 @@ def create_app(
         url = config["recording_proxy_url"].rstrip("/") + route
         headers = {}
         if config["recording_proxy_secret"]:
-            headers["x-app-secret"] = config["recording_proxy_secret"]  # str: tests pin it (3.267 ow7, left)
+            # UTF-8 bytes, like every other client (3.267 open work 8): httpx
+            # raises UnicodeEncodeError on a non-ASCII str, uncaught here.
+            headers["x-app-secret"] = config["recording_proxy_secret"].encode("utf-8")
 
         def _forward() -> httpx.Response:
             # Sync client run in a thread, not httpx.AsyncClient, matching

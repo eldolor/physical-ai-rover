@@ -37,6 +37,8 @@ def _gate(which):
         from sim.sensor_server import require_secret
     elif which == "local_vlm":
         from service.local_vlm.server import require_secret
+    elif which == "robot":
+        from robot.server import require_secret    # open work 8
     else:
         from control.brain_server import require_secret
     return require_secret
@@ -48,7 +50,7 @@ def _gated_app(which):
     return app
 
 
-GATES = ["body", "sensor", "local_vlm", "brain"]
+GATES = ["body", "sensor", "local_vlm", "brain", "robot"]   # robot: open work 8
 
 
 # ---------- bar a: both forms ----------
@@ -249,6 +251,8 @@ def test_ow7_every_copy_is_pinned():
     assert body(fns["_secret_matches"]) == want
     assert body(fns["_encodable"]) == body(inspect.getsource(secret_gate.encodable))
     assert body(inspect.getsource(brain._encodable)) == body(inspect.getsource(secret_gate.encodable))
+    import robot.server as robot_server           # open work 8
+    assert body(inspect.getsource(robot_server._secret_matches)) == want
 
 
 def test_ow7_a_blank_secret_is_said_at_start(monkeypatch, caplog):
@@ -274,7 +278,40 @@ def test_ow7_no_runtime_client_sends_the_secret_as_a_str():
                 continue
             for n, line in enumerate(f.read_text().splitlines(), 1):
                 if re.search(r'"x-app-secret"\]?\s*[:=]\s*[\w.\[\]"]+', line) \
-                        and "encode(" not in line and "Header(" not in line \
-                        and "(3.267 ow7, left)" not in line:
+                        and "encode(" not in line and "Header(" not in line:
                     bad.append(f"{rel}:{n}: {line.strip()}")
     assert not bad, bad
+
+
+# ---------- open work 8: the robot server's gate ----------
+
+def test_ow8_a_surrogate_secret_refuses_the_robot_at_start(monkeypatch):
+    """Before any backend (serial port, lidar) is built, in any mode."""
+    import robot.server as server
+    monkeypatch.setenv("APP_SHARED_SECRET", SURROGATE)
+    monkeypatch.setattr(server, "get_robot",
+                        lambda *a, **k: pytest.fail("built a backend before refusing"))
+    with pytest.raises(RuntimeError, match="APP_SHARED_SECRET is not valid UTF-8"):
+        server.create_app()
+
+
+def _shutdown_app(monkeypatch, secret):
+    """The robot app with a power-off command set (harmless: `true`), so its
+    shutdown gate is the stricter one (3.170)."""
+    import robot.server as server
+    monkeypatch.setenv("APP_SHARED_SECRET", "ok-at-start")
+    monkeypatch.setenv("BATTERY_POWEROFF_CMD", "true")
+    monkeypatch.setenv("BATTERY_SHUTDOWN_CMDS", "[]")
+    monkeypatch.setattr(server, "POWEROFF_NOTICE_S", 0.0)
+    app = server.create_app()
+    monkeypatch.setenv("APP_SHARED_SECRET", secret)   # changed after start
+    return app
+
+
+@pytest.mark.parametrize("secret,sent", [("   ", "   "), (SURROGATE, "geheim\xff-geheim")])
+def test_ow8_the_shutdown_gate_admits_no_one_on_a_blank_or_unusable_secret(monkeypatch, secret, sent):
+    app = _shutdown_app(monkeypatch, secret)
+    with TestClient(app) as client:
+        r = client.post("/power/shutdown",
+                        headers=[("x-driver", "twin-dpad"), ("x-app-secret", sent.encode("latin-1"))])
+    assert r.status_code == 401, r.text

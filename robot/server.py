@@ -133,6 +133,7 @@ from robot.interface import (
 # The ROS container's driver name on POST /wheels (R2b, R4).
 ROUTE_LOOK_S = 0.25     # 3.230.C: how often the hold run asks the board's route
 DRIVER_ROS = "ros"
+from robot.secret_gate import encodable as _encodable, refuse_unusable_secret
 from robot.safety import SafetyController, SafetyViolation, path_zone_indices
 from robot.hold_run import HoldRun, hold_line
 from robot.veto_run import VetoRun
@@ -193,10 +194,19 @@ def require_secret(x_app_secret: str = Header(default="")):
     run. Compared in constant time (Y19 S1), as bytes so a non-ASCII
     header is a 401 rather than compare_digest's TypeError. A non-ASCII
     secret is matched in either form a client sends it, a browser's
-    latin-1 bytes or curl's UTF-8 (`_secret_matches`, 3.267 open work 6)."""
+    latin-1 bytes or curl's UTF-8 (`_secret_matches`, 3.267 open work 6).
+    A blank secret, or one with no UTF-8 bytes (set after start; at start it
+    is refused), admits no one: `_gate_closed` (3.267 open work 8)."""
     expected = os.environ.get("APP_SHARED_SECRET", "")
-    if expected and not _secret_matches(x_app_secret, expected):
+    if expected and (_gate_closed(expected) or not _secret_matches(x_app_secret, expected)):
         raise HTTPException(status_code=401, detail="Missing or invalid x-app-secret header.")
+
+
+def _gate_closed(expected: str) -> bool:
+    """3.267 open work 8, the other gates' rule (`robot/secret_gate.py`): a
+    set secret that is blank (whitespace only) or has no UTF-8 bytes (a lone
+    surrogate) admits no one -- never the same spaces, never a 500."""
+    return not expected.strip() or not _encodable(expected)
 
 
 def refuse_open_hardware(mode: str) -> None:
@@ -207,12 +217,15 @@ def refuse_open_hardware(mode: str) -> None:
     anyone on the LAN. So `mode: hardware` refuses to start without one,
     before any backend (serial port, lidar) is opened, unless the person
     says so in exactly `PICAR_INSECURE=1`."""
-    # A blank secret counts as none: it would gate every route on " ".
-    if mode != "hardware" or os.environ.get("APP_SHARED_SECRET", "").strip():
+    # A blank secret counts as none here: the car is refused, as before
+    # (since 3.267 open work 8 the gate admits no one on one, not " ").
+    secret = os.environ.get("APP_SHARED_SECRET", "")
+    if mode != "hardware" or secret.strip():
         return
     if os.environ.get("PICAR_INSECURE") == "1":
-        logger.warning("mode: hardware with no APP_SHARED_SECRET: every route is OPEN "
-                    "(PICAR_INSECURE=1)")
+        if not secret:                 # a blank one is closed, not open: said at start
+            logger.warning("mode: hardware with no APP_SHARED_SECRET: every route is OPEN "
+                           "(PICAR_INSECURE=1)")
         return
     raise RuntimeError(
         "mode: hardware refuses to start without APP_SHARED_SECRET: every movement "
@@ -628,6 +641,7 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
     # brain" pointed at a mode: sim server) apart from "not reachable at
     # all", which a bare connectivity check can't distinguish.
     mode = robot_mode(cfg)
+    refuse_unusable_secret()            # 3.267 open work 8: no UTF-8 bytes; warns on a blank one
     refuse_open_hardware(mode)          # Y19 S2: before any backend is built
 
     robot = get_robot(cfg)
@@ -1318,7 +1332,7 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
         local dev and the suite)."""
         expected = os.environ.get("APP_SHARED_SECRET", "")
         if expected:
-            if not _secret_matches(x_app_secret, expected):
+            if _gate_closed(expected) or not _secret_matches(x_app_secret, expected):
                 raise HTTPException(status_code=401, detail="Missing or invalid x-app-secret header.")
         elif battery_cfg["poweroff_cmd"]:
             raise HTTPException(status_code=403,

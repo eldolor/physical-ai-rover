@@ -448,7 +448,8 @@ def test_recording_proxies_to_a_peer_brain_when_disabled_locally(tmp_path, monke
     assert resp.json()["dir"] == "peer-dir"
     assert len(calls) == 1
     assert calls[0]["url"] == "http://peer-brain.internal/recording/frame"
-    assert calls[0]["headers"] == {"x-app-secret": "peer-secret"}
+    # UTF-8 bytes, the other clients' form (3.267 open work 8).
+    assert calls[0]["headers"] == {"x-app-secret": b"peer-secret"}
     assert calls[0]["json"]["walk"] == "walk-1"
 
 
