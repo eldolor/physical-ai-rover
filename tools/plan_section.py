@@ -978,10 +978,10 @@ def cmd_ready(full: bool = False) -> None:
     dup = {n for n in nums if nums.count(n) > 1}
     if dup:
         raise SystemExit(f"duplicate section numbers: {sorted(dup)}")
-    if refresh_index(root):
-        print(f"{INDEX}: regenerated and committed (a rebase leaves duplicate rows)", flush=True)
     refuse_uncommitted(root, "uncommitted or untracked files: commit (or remove) them "
                              "first, so the pass names the tree the suite ran on")
+    if refresh_index(root):
+        print(f"{INDEX}: regenerated and committed (a rebase leaves duplicate rows)", flush=True)
     sha = git("rev-parse", "HEAD", cwd=root)
     print(f"running the {'full suite' if full else 'fast tier and timing pass'} on {sha[:9]} ...", flush=True)
     if not run_tests(root, full):
