@@ -93,3 +93,5 @@ window `allowed`, no overage, at 04:58 UTC 12-03.
 * Next push turn: 3.307.B (session_01JbXvZsnpxMcXD7XzYXyA86), not yet told.
 * 3.307.A+B LANDED at d168ecf3 (planner off, unwired; bars 6 and 9 FAILED as written). Open: B2 (wiring; fenced by 3.263 and 3.304's rows), N (house-36 nondeterminism), C (the user: spending + POST /plan), D (rover). Desktop delete: `plan/3.307-planner-c8`.
 * 3.230.D told "push to dev" ~06:27 UTC; 3.313 next, then 3.305 (after 3.314), then 3.70.S9.
+* 3.230.D LANDED at da9c9c04 (held_keep OFF; rebased past 3.312, conflict in explore._tell_nav resolved by the worker and reviewed). Board now shows 3.230.D and 3.307.B2/N as free: fix 3.230.D's Steps row to done in the owed-records push. D7 (desktop) needs the owed wiring first (fenced by 3.263). Desktop deletes: `plan/3.230-d-keepout`, `plan/3.230-d-keepout-r1`.
+* 3.313 told "push to dev" ~07:02 UTC.
