@@ -225,18 +225,21 @@ def test_a_server_older_than_m4_still_reads_as_a_safety_veto():
 # ---------- a mission, preempted ----------
 
 
-def test_a_foreign_driver_between_ticks_ends_the_mission_preempted():
+def test_a_foreign_driver_between_ticks_pauses_the_mission_until_they_let_go():
     """M4's own test, end to end: a person taps the D-pad while a mission
     is running.
 
-    The mission must end `preempted` -- not `failed`, which is where a dead
-    AWS link goes; nothing went wrong here, the brain was outranked. And
-    the robot must be stopped, because a brain that has lost an arbitration
-    does not get to keep driving.
+    3.288.B (the user, 2026-12-02, option 2): the mission PAUSES -- not
+    `failed`, which is where a dead AWS link goes, and no longer `cancelled`:
+    the brain was outranked, and a person nudging the robot does not end a
+    mission; only Stop does. While the person holds the robot the brain is
+    refused (the arbitration is the robot server's, unchanged); once their
+    authority lapses on silence the brain is given the robot back and the
+    mission runs on.
 
     Remove the arbitration from `/action` (let the last writer win) and the
-    brain's next tick succeeds instead, the mission runs to completion, and
-    this goes red on the outcome.
+    brain's next tick succeeds instead: the mission never reads paused, and
+    this goes red.
     """
     from control.mission_runner import MissionRunner
 
@@ -252,14 +255,26 @@ def test_a_foreign_driver_between_ticks_ends_the_mission_preempted():
                             headers={"x-driver": "twin-dpad"}).json()
         assert taken["executed"] is True
 
+        assert runner.tick() is True
+        status = runner.status()
+        assert status["running"] is True, status
+        assert status["paused"]["by"] == "twin-dpad", status
+        assert status["paused"]["reason"] == "you are driving"
+        assert "twin-dpad" in status["log_tail"][-1], status["log_tail"][-1]
+        steps = status["step"]
+
+        while runner.tick() and runner.status()["paused"]:
+            pass
+        status = runner.status()
+        assert status["paused"] is None and status["running"] is True, status
+        assert "resumed" in " ".join(status["log_tail"]), status["log_tail"]
+        assert status["holds"]["count"] == 1 and status["holds"]["held_s"] >= 0.5, status
+
         while runner.tick():
             pass
-
         status = runner.status()
-        assert status["outcome"] == CANCELLED, status
-        assert status["cancelled_by"] == "dpad", status
-        assert status["running"] is False
-        assert "twin-dpad" in status["log_tail"][-1], status["log_tail"][-1]
+        assert status["outcome"] != CANCELLED, status
+        assert status["step"] > steps, "the mission did not run on after the pause"
     finally:
         client.close()
 
