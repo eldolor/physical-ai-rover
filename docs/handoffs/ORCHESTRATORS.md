@@ -11,7 +11,7 @@ failed. Session ids are cloud session ids (`get_session`); the model is
 | Scope | Plan | Kind | Session | Worker slots | Running workers | Last update (UTC) |
 |---|---|---|---|---|---|---|
 | ros-alignment | `PLAN-ros-alignment.md` | cloud | session_01JbXvZqavYMiaw89VjTXd3x (took over from session_01JbXvZr2MVb3zxLBMKx3GFz, 2026-12-03 16:40; `HANDOFF-2026-12-03d-orchestrator.md`) | 2 | 3.288.B (session_01JbXvZqCfpPiDTTkEW4BvqK); second slot empty: nothing cloud-doable until 3.288.B frees `mission_runner.py` (then 3.302.B, 3.307.B2) | 2026-12-03 16:40 |
-| body-agnostic | `PLAN-body-agnostic.md` (Y steps, 3.266 on) | cloud | session_01JbXvZspZNri6caSrPWiDH6 (handing over at 250K; successor starting; `HANDOFF-2026-12-03d-body-agnostic-orchestrator.md`) | 2 | 3.324 landed `95d244c9`, 3.325 landed `16636908`; 3.267 open work 7 pushing (session_01JbXvZtUxCJHb46yyWK2ZY2, from 15:11) | 2026-12-03 17:20 |
+| body-agnostic | `PLAN-body-agnostic.md` (Y steps, 3.266 on) | cloud | session_01JbXvZrwULCJ5kDjuKEZFh8 (took over from session_01JbXvZspZNri6caSrPWiDH6, 2026-12-03 17:25; `HANDOFF-2026-12-03d-body-agnostic-orchestrator.md`) | 2 | 3.267 open work 7 pushing (session_01JbXvZtUxCJHb46yyWK2ZY2, from 15:11); second slot: choosing | 2026-12-03 17:25 |
 | desktop | home machines, `DESKTOP-QUEUE.md` | desktop | local_8bbf482c-6a95-4877-b236-b3fe23f19d8a (took over from local_7cb276b1 on 2026-12-03) | 2 (one full suite at a time: 14 GB RAM) | 3.315.A (tilt guard, resuming after the reboot); recovering 3.236.A6, 3.275, 3.286 pushes | 2026-12-03 13:30 |
 
 Rows seeded 2026-12-03 from the newest handoffs by the session that wrote
