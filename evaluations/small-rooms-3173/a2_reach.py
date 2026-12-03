@@ -35,7 +35,7 @@ sys.path.insert(0, str(ROOT / "tools"))
 import desktop_lock  # noqa: E402
 from sim.grid_world import CELL_WALL  # noqa: E402
 from sim.maps import build_world  # noqa: E402
-from brain.frontier import PASS_CLEARANCE_M as PASS_M  # noqa: E402
+from tests.rover_geometry import PASS_CLEARANCE_M as PASS_M  # noqa: E402  (3.316: the Rover's, derived)
 from tests.footprint_sweep import CELL_CM, G_BAR_CM, HALF_LENGTH, HALF_WIDTH  # noqa: E402
 
 CELL = CELL_CM / 100.0
