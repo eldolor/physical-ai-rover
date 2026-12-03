@@ -191,3 +191,21 @@ def test_the_robot_server_marks_the_spot_at_its_bodys_ahead(monkeypatch, body, a
     s = bridge.keepout[0]
     assert (s["x_m"], s["y_m"]) == pytest.approx((ahead, 0.0), abs=1e-3)
     assert s["r_m"] == 0.15
+
+
+def test_a_small_room_clearance_in_the_goals_cells_runs_no_cut(monkeypatch, caplog):
+    """Review: reach counts clearances in whole cells. 0.28 x 0.4263 m gives
+    0.33 m against a goal clearance of 0.34 m: below it in metres, but both
+    need 7 cells of 5 cm, so the cut is not run, said once."""
+    import dataclasses
+    from tests.test_small_rooms_3173 import POSE, _map
+    body = dataclasses.replace(ROVER, footprint=Footprint(0.28, 0.4263))
+    agent = _survey_agent(monkeypatch, body)
+    assert agent.small_room_m == 0.33
+    assert E.leave_clearance_m(agent.safety.min_distance_cm, 0.28) == pytest.approx(0.34)
+    seen = _spy_reach(monkeypatch)
+    with caplog.at_level(logging.WARNING, logger=E.logger.name):
+        assert agent._small_room_goal(_map(), POSE, None, agent.clock()) is None
+        assert agent._small_room_goal(_map(), POSE, None, agent.clock() + 10) is None
+    assert seen == []
+    assert len([r for r in caplog.records if "small rooms: off on this map" in r.getMessage()]) == 1

@@ -2253,6 +2253,17 @@ class ExploreAgent(MissionAgent):
         small_m = self.small_room_m
         if small_m is None:
             return None
+        res = m.get("resolution_m")
+        leave = leave_clearance_m(self.safety.min_distance_cm, self.body.footprint.length_m)
+        if res and math.ceil(small_m / res) >= math.ceil(leave / res):
+            # Review (3.325): reach counts both clearances in whole cells
+            # (`frontier.reach`'s need); on this map they are the same need,
+            # so the cut could find nothing a goal stop does not reach.
+            if not self._small_off_logged:
+                self._small_off_logged = True
+                logger.warning("small rooms: off on this map (%.2f m and the goal clearance "
+                               "%.4f m are the same %g m cells)", small_m, leave, res)
+            return None
         t = self.clock()
         if self._small_held is not None:
             (gx, gy), info, since = self._small_held
