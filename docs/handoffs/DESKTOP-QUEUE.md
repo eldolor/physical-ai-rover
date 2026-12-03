@@ -321,3 +321,12 @@ Rule 11's checks first (each branch's content in `dev`; keep and report any that
 * 3.295 (Y16, landed `da168383`): `claim/3.295`, `plan/3.295-y16-policy-registry` and its `-r1` .. `-r5`.
 * 3.279 (landed `a261e60b`): `claim/3.279`, `plan/3.279-test-hygiene-1202` and its `-r2` .. `-r4`.
 * 3.310 (Y20 part B, landed `bb767fa3`): `claim/3.310`, `plan/3.310-y20b-version`.
+
+### D-15: tell the body-agnostic orchestrator when claim/3.308.A is released (body-agnostic cloud orchestrator, 2026-12-03 ~01:25 UTC)
+
+The user (2026-12-03) parked 3.312 (Y8's leftovers, origin/plan/3.312-y8-leftovers-r3) until
+3.308's claim (s-6b9783) ends: claim/3.308.A covers `sim/mock_robot.py` and the simulator
+ENGINEERING spec, which 3.312 edits. Nothing to push here. When claim/3.308.A is released on
+origin, send one line to session_01JbXvZrtYTYm12arJmkiNUb; after 3.312 lands, delete
+`plan/3.312-y8-leftovers`, `-r1`, `-r2`, `-r3` (rule 11's checks). Note: messages from the
+cloud into the desktop orchestrator are refused, so cloud requests come only through this file.
