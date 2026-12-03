@@ -166,6 +166,51 @@ def test_a_centre_of_mass_off_the_middle_axle_starts_settled():
         assert ch.pitch == pytest.approx(p0, abs=math.radians(0.05))
 
 
+def test_a_soft_edge_rises_over_its_bevel_and_a_hard_one_at_once():
+    """3.315: a carpet's tapered edge (`bevel_m`)."""
+    w = _flat()
+    add_bump(w, (0.0, 1.0), (3.0, 1.0), 0.40, 0.015, "carpet", bevel_m=0.03)
+    add_bump(w, (0.0, 2.0), (3.0, 2.0), 0.40, 0.015, "carpet")
+    t = Terrain(w)
+    assert t.height(1.0, 0.79) == 0.0
+    assert t.height(1.0, 0.815) == pytest.approx(0.0075)     # half way up the taper
+    assert t.height(1.0, 0.85) == pytest.approx(0.015)
+    assert t.height(1.0, 1.185) == pytest.approx(0.0075)     # and down the far one
+    assert t.height(1.0, 1.81) == pytest.approx(0.015)       # hard: full height at the lip
+
+
+def test_a_world_may_set_its_drops_depth():
+    """3.315's C3: a 15 cm stair; a world that says nothing keeps 20 cm."""
+    w = _flat()
+    w.layout = ["....." + "vvvvv" for _ in range(5)]
+    assert Terrain(w).height(1.6, 0.75) == pytest.approx(-0.20)
+    w.drop_depth_m = 0.15
+    assert Terrain(w).height(1.6, 0.75) == pytest.approx(-0.15)
+
+
+def test_a_wheel_on_a_slope_rests_on_the_slope_and_on_a_step_at_its_corner():
+    """3.315: the support between two samples is the floor's own height at
+    the point found, so a slope (a soft edge) adds nothing past the profile,
+    and a step's corner is exact (the old rule's answer, unchanged)."""
+    ch = ChassisTilt(BodyParams())
+    r = ch.p.wheel_r_m
+
+    def exact(t, hx):
+        return max(t.height(hx + u, 0.75) + math.sqrt(max(0.0, r * r - u * u))
+                   for u in (-r + 2 * r * k / 20000 for k in range(20001)))
+    soft, hard = _flat(), _flat()
+    add_bump(soft, (1.6, 0.0), (1.6, 1.5), 0.20, 0.015, "carpet", bevel_m=0.03)   # x 1.5-1.7
+    add_bump(hard, (1.6, 0.0), (1.6, 1.5), 0.20, 0.015, "carpet")
+    for hx in (1.47, 1.49, 1.505, 1.515, 1.53, 1.55):
+        t = Terrain(hard)
+        assert ch._support(t, hx, 0.75, 1.0, 0.0, r) == pytest.approx(exact(t, hx), abs=2e-5)
+        # On the slope the disc is sampled every 5 mm: never above the
+        # profile, and within 0.2 mm under it.
+        t = Terrain(soft)
+        got, want = ch._support(t, hx, 0.75, 1.0, 0.0, r), exact(t, hx)
+        assert want - 2e-4 <= got <= want + 1e-6, (hx, got, want)
+
+
 # ---------------- the guard on a stand-in body ----------------
 
 class Body:

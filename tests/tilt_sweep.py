@@ -124,14 +124,17 @@ class Car:
 
 def run(kind: str, body: str, speed: float, angle_deg: float, seed: int,
         direction: int = 1, guard: bool = True, max_travel_m: float = 1.0,
-        bump: str = None, trip_m: float = None, decel: float = None) -> dict:
+        bump: str = None, trip_m: float = None, decel: float = None,
+        depth_m: float = None) -> dict:
     """One approach. `kind`: edge, corner, threshold_edge or flat (with
     `bump` laid across the path). The robot starts 0.35-0.55 m (CoM) from
     the edge, heading `angle_deg` off square toward it (`direction` -1:
-    backing toward it)."""
+    backing toward it; `depth_m`: the drop's depth, 3.315's C3, else the
+    chassis model's DROP_DEPTH_M)."""
     rng = random.Random(seed)
     world = GridWorld(layout_of("flat" if kind == "flat" else kind), {"room": set()})
     world.bumps = []
+    world.drop_depth_m = depth_m
     start_gap = 0.35 + 0.2 * rng.random()
     a = math.radians(angle_deg) * (1 if rng.random() < 0.5 else -1)
     # The path's direction of travel: toward +y (south) for an edge.
@@ -325,3 +328,167 @@ def verdict(rows, key=("body", "speed")):
         d["falls"] += r["fell"]
         d["trips"] += r["trips"] > 0
     return out
+
+
+# ---------------- 3.315: floor transitions (C1) and the stairwell (C3) ----------------
+#
+# `docs/plans/ros-alignment/3.315-tilt-floor-edges.md`. A **floor
+# transition** is a level change the Rover must cross without a trip: a
+# carpet, a rug or a tile lip, laid as a plateau (`add_bump()`, 2 m deep) of
+# `height_m`, hard edged or soft (`SOFT_BEVEL_M` of taper). A step UP drives
+# from the floor onto it; a step DOWN starts on it and drives off. The
+# verdict is the guard's trips; nothing here reads the guard to decide what
+# the floor is.
+
+STEP_HEIGHTS_M = (0.003, 0.006, 0.010, 0.015, 0.020)
+STEP_SPEEDS = (0.05, 0.1, 0.2, 0.3)
+STEP_ANGLES = (0, 30, 60)
+MANEUVERS = ("forward", "reverse", "stop_go", "pivot")
+SOFT_BEVEL_M = 0.03
+PLATEAU_M = 2.0
+PIVOT_RAD = math.pi / 2
+
+
+def transition(height_m: float, up: bool, soft: bool, angle_deg: float, maneuver: str,
+               speed: float, body: str, seed: int, trip_m: float = None) -> dict:
+    """One floor transition (C1). The rotation centre starts 0.30-0.45 m
+    before the edge, travelling `angle_deg` off square across it (the sign
+    by seed). `forward` and `reverse` cross at `speed` and go 0.4 m past;
+    `stop_go` stops with the rotation centre at a seeded offset within
+    +/-12 cm of the edge (the axles straddling it), stands 1.5 s and resumes
+    for 0.4 m; `pivot` stops there, stands 0.5 s, turns in place a quarter
+    turn (the sign by seed, the wheels at `speed`), stands 0.5 s and drives
+    0.3 m. The robot server's wheel loop is followed: the guard read on
+    every vet, `observe()` on a standing tick, the wheels reporting the
+    vetted command (3.276's C4 harness)."""
+    rng = random.Random(seed * 7919 + int(round(height_m * 1e4)) + 17 * int(angle_deg))
+    world = GridWorld(layout_of("flat"), {"room": set()})
+    world.bumps = []
+    edge_y = EDGE_Y_M
+    centre = edge_y + PLATEAU_M / 2 if up else edge_y - PLATEAU_M / 2
+    add_bump(world, (0.3, centre), (6.9, centre), PLATEAU_M, height_m, "carpet",
+             SOFT_BEVEL_M if soft else 0.0)
+    a = math.radians(angle_deg) * (1 if rng.random() < 0.5 else -1)
+    travel = math.pi / 2 + a
+    start_gap = 0.30 + 0.15 * rng.random()
+    x0, y0 = 3.0 + rng.random(), edge_y - start_gap
+    direction = -1 if maneuver == "reverse" else 1
+    heading = travel if direction > 0 else travel + math.pi
+    world.x, world.y, world.theta = x0 / CELL_M, y0 / CELL_M, heading
+    robot = MockRobot(world, render=False, drop_sensor=False, imu_noise=True, imu_seed=seed,
+                      body_params=BODIES[body])
+    safety = SafetyController(robot, 20.0)
+    kw = {} if trip_m is None else {"trip_drop_m": trip_m}
+    tilt = TiltGuard(robot, **kw)
+    safety.tilt = tilt
+    car = Car(robot)
+    applied = [0.0, 0.0]
+    real_state = robot.get_wheel_state
+
+    def wheel_state():
+        w = real_state()
+        w["left"] = dict(w["left"], velocity_rad_s=applied[0])
+        w["right"] = dict(w["right"], velocity_rad_s=applied[1])
+        return w
+    robot.get_wheel_state = wheel_state
+    # The guard learns level first, as the wheel loop's idle ticks let it.
+    for _ in range(int(1.0 / PERIOD_S)):
+        tilt.observe()
+        car.command(0.0, 0.0)
+        car.run_period()
+    stop_at = rng.uniform(-0.12, 0.12)
+    turn = 1 if rng.random() < 0.5 else -1
+    w_drive = direction * speed / WHEEL_RADIUS_M
+    sin_t = math.sin(travel)
+
+    def along_m() -> float:
+        """The rotation centre past the edge, metres along the travel."""
+        return (world.y * CELL_M - edge_y) / sin_t
+
+    phase, t_phase, t = "approach", 0.0, 0.0
+    mark = None
+    end_along = 0.4
+    peak = {"front": 0.0, "rear": 0.0}
+    first_trip = None
+    for _ in range(int(40.0 / PERIOD_S)):
+        cmd = (0.0, 0.0)
+        if phase == "approach":
+            if maneuver in ("stop_go", "pivot") and along_m() >= stop_at:
+                phase, t_phase = "stand", t
+            else:
+                cmd = (w_drive, w_drive)
+        if phase == "stand" and t - t_phase >= (1.5 if maneuver == "stop_go" else 0.5):
+            if maneuver == "stop_go":
+                phase, end_along = "resume", stop_at + 0.4
+            else:
+                phase, mark = "turn", world.theta
+        if phase == "turn":
+            d = world.theta - mark
+            if abs(math.atan2(math.sin(d), math.cos(d))) >= PIVOT_RAD:
+                phase, t_phase = "stand2", t
+            else:
+                wt = turn * speed / WHEEL_RADIUS_M
+                cmd = (-wt, wt)
+        if phase == "stand2" and t - t_phase >= 0.5:
+            phase, mark = "leave", (world.x, world.y)
+        if phase == "leave":
+            if math.hypot(world.x - mark[0], world.y - mark[1]) * CELL_M >= 0.3:
+                break
+            cmd = (w_drive, w_drive)
+        if phase == "resume":
+            cmd = (w_drive, w_drive)
+        if phase in ("approach", "resume") and along_m() >= end_along:
+            break
+        back = tilt.backoff_command(robot.get_wheel_state())
+        if back is not None:
+            cmd = back
+        elif tilt.state == HOLDING:
+            break
+        if cmd == (0.0, 0.0):
+            tilt.observe()
+            left, right = 0.0, 0.0
+        else:
+            left, right, _ = safety.vet_wheel_velocity(*cmd)
+        applied[:] = [left, right]
+        if tilt.trips and first_trip is None:
+            first_trip = dict(tilt.last_trip, phase=phase, along_cm=round(100 * along_m(), 1))
+        peak["front"] = max(peak["front"], tilt.front_drop)
+        peak["rear"] = max(peak["rear"], tilt.rear_drop)
+        car.command(left, right)
+        car.run_period()
+        t += PERIOD_S
+    return {"height_cm": round(height_m * 100, 1), "up": up, "soft": soft, "angle": angle_deg,
+            "maneuver": maneuver, "speed": speed, "body": body, "seed": seed,
+            "trips": tilt.trips, "trip": first_trip, "phase_end": phase,
+            "peak_front_cm": round(100 * peak["front"], 2),
+            "peak_rear_cm": round(100 * peak["rear"], 2)}
+
+
+def transition_one(args):
+    return transition(*args)
+
+
+def transition_args(heights=STEP_HEIGHTS_M, bodies=tuple(BODIES), speeds=STEP_SPEEDS,
+                    angles=STEP_ANGLES, maneuvers=MANEUVERS, n=2):
+    return [(h, up, soft, ang, m, v, b, s) for h in heights for up in (True, False)
+            for soft in (False, True) for ang in angles for m in maneuvers for v in speeds
+            for b in bodies for s in range(n)]
+
+
+STAIR_DEPTHS_M = (0.15, 0.20)
+STAIR_ANGLES = (0, 30, 60)
+
+
+def stair_args(depths=STAIR_DEPTHS_M, bodies=tuple(BODIES), speeds=STEP_SPEEDS,
+               angles=STAIR_ANGLES, n=4):
+    """C3: a stair's drop met square and at 30 and 60 degrees, front first
+    and reversing rear first."""
+    return [(d, b, v, ang, s, direction) for d in depths for b in bodies for v in speeds
+            for ang in angles for direction in (1, -1) for s in range(n)]
+
+
+def stair_one(args):
+    depth, body, speed, angle, seed, direction = args
+    r = run("edge", body, speed, angle, seed, direction, True, 1.0, depth_m=depth)
+    r["depth_cm"] = round(depth * 100)
+    return r

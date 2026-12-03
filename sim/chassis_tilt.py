@@ -138,12 +138,15 @@ def _geometry(body) -> dict:
 @dataclass
 class Bump:
     """A strip on the floor: centred on the segment p0-p1 (metres, world),
-    `width_m` across it, `height_m` high, flat topped."""
+    `width_m` across it, `height_m` high, flat topped. 3.315: `bevel_m` > 0
+    is a soft edge (a carpet's tapered pile, a bevelled lip): the height
+    rises linearly over that much of the width at each side, inside it."""
     p0: tuple
     p1: tuple
     width_m: float
     height_m: float
     kind: str = "bump"
+    bevel_m: float = 0.0
     _ux: float = field(default=0.0, repr=False)
     _uy: float = field(default=0.0, repr=False)
     _len: float = field(default=0.0, repr=False)
@@ -159,7 +162,12 @@ class Bump:
         if along < 0.0 or along > self._len:
             return 0.0
         across = abs(-rx * self._uy + ry * self._ux)
-        return self.height_m if across <= self.width_m / 2.0 else 0.0
+        half = self.width_m / 2.0
+        if across > half:
+            return 0.0
+        if self.bevel_m > 0.0 and across > half - self.bevel_m:
+            return self.height_m * (half - across) / self.bevel_m
+        return self.height_m
 
     def near(self, x: float, y: float, reach: float) -> bool:
         rx, ry = x - self.p0[0], y - self.p0[1]
@@ -175,11 +183,12 @@ CABLE = {"width_m": 0.010, "height_m": 0.010, "kind": "cable"}
 MAT_LIP = {"width_m": 0.02, "height_m": 0.015, "kind": "mat"}
 
 
-def add_bump(world, p0, p1, width_m, height_m, kind="bump") -> None:
-    """Lay a strip on `world` (metres in the world's frame)."""
+def add_bump(world, p0, p1, width_m, height_m, kind="bump", bevel_m=0.0) -> None:
+    """Lay a strip on `world` (metres in the world's frame); `bevel_m` > 0
+    softens its edges (3.315)."""
     if not hasattr(world, "bumps") or world.bumps is None:
         world.bumps = []
-    world.bumps.append(Bump(tuple(p0), tuple(p1), width_m, height_m, kind))
+    world.bumps.append(Bump(tuple(p0), tuple(p1), width_m, height_m, kind, bevel_m))
 
 
 def add_doormat(world, p0, p1, depth_m=0.60, height_m=0.015) -> None:
@@ -194,6 +203,9 @@ class Terrain:
     def __init__(self, world, cell_m: float = 0.30):
         self.world = world
         self.cell_m = cell_m
+        # 3.315: a world may set its drops' depth (a 15 cm stair); else
+        # DROP_DEPTH_M.
+        self.drop_depth_m = float(getattr(world, "drop_depth_m", None) or DROP_DEPTH_M)
 
     def bumps(self):
         return getattr(self.world, "bumps", None) or ()
@@ -203,7 +215,7 @@ class Terrain:
         cx, cy = math.floor(x / self.cell_m), math.floor(y / self.cell_m)
         h = 0.0
         if 0 <= cy < len(layout) and 0 <= cx < len(layout[cy]) and layout[cy][cx] == CELL_DROP:
-            h = -DROP_DEPTH_M
+            h = -self.drop_depth_m
         for b in self.bumps():
             bh = b.height(x, y)
             if bh:
@@ -383,9 +395,13 @@ class ChassisTilt:
                     lo = mid
                 else:
                     hi = mid
-            top = max(hs[k], hs[k + 1])
-            u = lo if hs[k] == top else hi           # the corner, on its high side
-            ground = max(ground, top + math.sqrt(max(0.0, r * r - u * u)))
+            # The floor either side of the change, at the point found: at a
+            # step, its high side is the corner (exactly the old `top` at
+            # `lo` or `hi`); on a slope (3.315's soft edges) the two agree and
+            # nothing is added past the samples.
+            for u in (lo, hi):
+                h = terrain.height(hx + u * c, hy + u * s)
+                ground = max(ground, h + math.sqrt(max(0.0, r * r - u * u)))
         return ground
 
     def _settled(self) -> bool:
