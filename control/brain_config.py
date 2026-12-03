@@ -884,9 +884,12 @@ def load_brain_config(config_path=None) -> dict:
     if not isinstance(merged["schedules_on_robot"], bool):
         raise ValueError(f"brain.schedules_on_robot must be true or false; "
                          f"got {merged['schedules_on_robot']!r}")
+    # 3.322: a name only. Which policies exist is the registry's
+    # (control/mission_policies.py), asked by the brain server when it starts;
+    # this module is loaded by the walks Lambda, which ships no agents.
     for key in ("schedule_find_policy", "schedule_survey_policy"):
-        if merged[key] not in ("frontier", "vision", "tiered", "explore"):
-            raise ValueError(f"brain.{key} must be a policy; got {merged[key]!r}")
+        if not isinstance(merged[key], str) or not merged[key].strip():
+            raise ValueError(f"brain.{key} must be a policy name; got {merged[key]!r}")
     wait = merged["return_wait_s"]
     if (isinstance(wait, bool) or not isinstance(wait, (int, float))
             or not 0 < wait < float("inf")):

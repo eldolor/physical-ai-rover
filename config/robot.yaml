@@ -521,7 +521,8 @@ brain:
   # schedule_dir (local only: a home's routine, never uploaded). Only a
   # simulated robot runs them until schedules_on_robot is true, which stays
   # false until 3.158.D (unattended) is met, on the user's word. A scheduled
-  # find runs schedule_find_policy, a survey schedule_survey_policy.
+  # find runs schedule_find_policy, a survey schedule_survey_policy: any
+  # registered policy (3.322); a survey's must take surveys (explore).
   schedules_on_robot: false
   schedule_dir: recordings/schedules
   schedule_find_policy: tiered

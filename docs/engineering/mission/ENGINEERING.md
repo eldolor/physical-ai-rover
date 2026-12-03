@@ -21,7 +21,7 @@ threads; where it and this file disagree, check the code.
 |---|---|
 | `control/brain_server.py` | FastAPI app (`create_app()`, module-level `app`). One mission slot in a `state` dict, the asyncio `mission_loop()` that runs `runner.tick` on a worker thread under B3.3's deadline (awaited through `_tick_within`, never `asyncio.wait_for`: Python 3.10's, the Jetson's, swallows a cancel that lands as the tick ends, so a brain Stop was lost; 2026-11-01), start-time validation, the policy wiring (`vision_fn_for`, `_tiered_vision_fn`), and the health route. |
 | `control/mission_runner.py` | `MissionRunner` (lifecycle, outcomes, status, B3.2), `_HaltGate` (a `RobotInterface` wrapper), `call_with_timeout()` (daemon-thread timeout), the outcome constants and `POLICIES` / `VISION_POLICIES` (the built-ins, copied from the registry at import; nothing in `control/` reads them since 3.317). |
-| `control/mission_policies.py` | 3.295 (Y16): the `MissionPolicy` protocol, `BuiltinPolicy` (a policy from fields), the four built-ins (`BUILTINS`: `frontier`, `vision`, `tiered`, `explore`) and the registry (`register()`, refusing a taken name or a non-policy; `unregister()`, refusing a built-in; `names()`, `vision_policies()`, `policy_for()`, whose unknown-name `ValueError` is the runner's message from before). |
+| `control/mission_policies.py` | 3.295 (Y16): the `MissionPolicy` protocol, `BuiltinPolicy` (a policy from fields), the four built-ins (`BUILTINS`: `frontier`, `vision`, `tiered`, `explore`) and the registry (`register()`, refusing a taken name or a non-policy; `unregister()`, refusing a built-in; `names()`, `vision_policies()`, `policy_for()`, whose unknown-name `ValueError` is the runner's message from before; `schedule_policy(job, name)`, 3.322: a schedule's policy, a survey's refused without `runs_survey`). |
 | `control/reconfirm.py` | 3.53: `Reconfirmer` (one late identity check for one finished runner, on a daemon thread: free `GET <vision_url>/health` probes, then ONE paid `runner.late_ask()`; bounded by `reconfirm_window_s` and two paid attempts; `cancel(reason)` records `dropped`) and `health_probe()`. 3.56: `CloudWatch` (`status.cloud`: `unknown` / `reachable` / `unreachable` since a time, from the same free probe, only while a cloud-policy mission runs). Never touches the robot. |
 | `control/brain_config.py` | `load_brain_config()`: reads only the `brain:` block of `config/robot.yaml`, merges it over `DEFAULTS`, applies env overrides, and raises `ValueError` on an unknown key. Deliberately does not import `robot/factory.py`. |
 | `control/drills.py` | `FAULTS`, `apply()` (folds a fault into the runner kwargs), `TickHangRunner` (its own tick count, `_drill_ticks`: sharing the runner's `_ticks` skipped the first tick's camera centring and counted every tick twice, 3.76 N1), the stand-in vision functions. 3.268: the robot server's **SIGTERM drill**, not a mission fault, and so not in `FAULTS`. Run it with `python -m control.drills sigterm --runs N [--launcher uvicorn\|locked_serve] [--log F]`; `sigterm_drill()` / `sigterm_run()` are the same in code. It starts the body and sensor programs, then for each run a robot server under `ROBOT_MODE=hardware SIM_MOTOR_BOARD=fake`. It drives by `POST /wheels`, sends SIGTERM, and reads the fake board's setpoint log (`GET /board/setpoints` on the body program, on the host's monotonic clock) for the first zero after the signal. Each run records `latency_ms`, its `cause` (`T:1` is a command, `heartbeat` the board's own stop) and its host. The bar is `SIGTERM_BAR_S` (0.1 s). Every program is a subprocess: the brain server imports this module. |
@@ -63,9 +63,17 @@ use for a runner a test hands in, false for an unknown name; the watch is
 started on the same answer. `control/brain_server.py`
 compares no policy name (`tests/test_server_policies.py`, which also runs a
 paid toy policy and refuses an explore toy without nav2 through the route).
-Known limit: `brain.schedule_find_policy` / `schedule_survey_policy`
-are still checked against the four built-in names in `control/brain_config.py`,
-which the walks Lambda loads without the agents the registry imports.
+A schedule may name any registered policy (3.322):
+`control/brain_config.py` checks only that `brain.schedule_find_policy` /
+`schedule_survey_policy` are names (the walks Lambda loads it without the
+agents the registry imports); `create_app` looks both up in the registry
+before anything is built and refuses an unknown one as
+`brain.<key>: Unknown policy: ... Known: ...`; and
+`mission_policies.schedule_policy(job, name)` refuses a survey under a
+policy without `runs_survey` where a survey schedule meets it: `PUT
+/schedules` answers 422 (`schedule <id>: ...`), and a stored one's due time
+is skipped `start_refused` with that detail before any start
+(`tests/test_schedule_policies.py`).
 
 **Agent selection.** `MissionRunner` builds `VisionAgent` for `policy` in
 `VISION_POLICIES` (`"vision"`, `"tiered"`) and `ObjectSearchAgent` for
@@ -1246,7 +1254,7 @@ are equal.
 | `return_to_dock` | true | True (`MissionRunner`'s own: False) | -- | 3.156 D2: drive home after the end | the runner's own default is off so the in-process harnesses keep today's end; the brain config turns it on |
 | `schedules_on_robot` | False | false | -- | 3.163.B: a robot server whose mode is not `sim` runs schedules only when true (`not_allowed_here`) | stays false until 3.158.D is met, on the user's word |
 | `schedule_dir` | recordings/schedules | recordings/schedules | -- | 3.163.B: `schedules.json` and `runs.jsonl`, local only (git-ignored, never uploaded) | `SCHEDULE_DIR` |
-| `schedule_find_policy`, `schedule_survey_policy` | tiered, explore | tiered, explore | -- | 3.163.B: the policy a scheduled find or survey runs | refused at load unless a policy |
+| `schedule_find_policy`, `schedule_survey_policy` | tiered, explore | tiered, explore | -- | 3.163.B: the policy a scheduled find or survey runs | a name at load; a registered policy at brain start; a survey's must take surveys, else its save 422s and its due time skips `start_refused` (3.322) |
 | `return_wait_s` | 30.0 | 30.0 | s | 3.156 D2: a return goal nav2 never takes is `skipped` | refused at load unless a finite number > 0 |
 | `watch_list` | keys, wallet, phone, glasses, remote | same | names | 3.178: the inventory report's `watch` block (`MissionRunner(watch_list=...)`) | at most 8, refused at load otherwise (`_watch_list()` restates `brain.watch_list.normalise`'s rules: the walks Lambda ships no `brain/`); `[]` off; not passed to the car's perception until 3.178 B4-B6 |
 | `inventory_edge_gate` | False | false | -- | 3.204.B: the inventory leaves a detection whose range gate straddles a depth edge unplaced (`MissionRunner(inventory_edge_gate=...)`, `brain.inventory.EDGE_GAP_M`) | refused at load unless true or false; OFF: dev's ranging rule is the user's (2026-11-17), and only the user's word turns it on |

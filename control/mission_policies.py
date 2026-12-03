@@ -32,9 +32,10 @@ safety path are the runner's and the robot server's, whatever the policy.
 The brain server (`control/brain_server.py`) asks this registry too
 (3.317): a policy registered here is served by `POST /mission/start`, which
 builds what its answers call for (a `vision_fn`, the tiers, a navigator).
-Known limit: a schedule (`brain.schedule_*_policy`) may name only the
-four built-ins; `control/brain_config.py` checks names without importing
-this module.
+A schedule (`brain.schedule_find_policy` / `schedule_survey_policy`) may
+name any registered policy (3.322): the brain server looks both names up
+here when it starts, and `schedule_policy()` when a schedule is saved or
+fires; `control/brain_config.py` checks only that each is a name.
 """
 from dataclasses import dataclass, field
 from typing import Callable, Dict, Optional, Protocol, Tuple, runtime_checkable
@@ -192,3 +193,15 @@ def policy_for(name: str) -> MissionPolicy:
         return _REGISTRY[name]
     except (KeyError, TypeError):
         raise ValueError(f"Unknown policy: {name!r}. Known: {', '.join(names())}") from None
+
+
+def schedule_policy(job: str, name: str) -> MissionPolicy:
+    """The policy a schedule of `job` ("find" or "survey") runs under
+    `name` (3.322). An unknown name is `policy_for`'s ValueError; a survey
+    under a policy that takes no surveys is refused as the runner refuses
+    it, before anything starts. A find takes any registered policy."""
+    spec = policy_for(name)
+    if job == "survey" and not spec.runs_survey:
+        raise ValueError(f"a survey runs under a policy that takes surveys "
+                         f"({quoted('runs_survey')}), not {name!r}")
+    return spec

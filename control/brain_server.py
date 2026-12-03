@@ -887,6 +887,15 @@ def create_app(
     config = load_brain_config(config_path)
     if config_path:
         _warn_without_brain_block(config_path)
+    # 3.322: the schedules' policies, in the live registry, before anything is
+    # built (brain_config checks only that each is a name: the walks Lambda
+    # loads it without the agents). Whether a survey policy takes surveys is
+    # asked where a survey schedule meets it (saved, firing).
+    for key in ("schedule_find_policy", "schedule_survey_policy"):
+        try:
+            mission_policies.policy_for(config[key])
+        except ValueError as e:
+            raise ValueError(f"brain.{key}: {e}") from None
     # 3.162: beside the inventory unless named. Made at first use: an app that
     # never runs a mission starts no writer thread.
     saw = {}
@@ -2593,6 +2602,15 @@ def create_app(
     def _schedule_policy(s: dict) -> str:
         return config["schedule_find_policy" if s["job"] == "find" else "schedule_survey_policy"]
 
+    def _check_schedule_policies(body: dict) -> None:
+        """3.322: each schedule's policy is registered and fits its job (a
+        survey's takes surveys), or ValueError naming the schedule."""
+        for s in body["schedules"]:
+            try:
+                mission_policies.schedule_policy(s["job"], _schedule_policy(s))
+            except ValueError as e:
+                raise ValueError(f"schedule {s['id']}: {e}") from None
+
     def _check_sync(sched_state: dict, s: dict) -> Optional[tuple]:
         """D3's checks, in order: (reason, detail) or None. Blocking reads."""
         if not sched_state.get("enabled") or not s.get("enabled"):
@@ -2646,6 +2664,11 @@ def create_app(
         return got[0]
 
     async def schedule_start(s: dict) -> Optional[str]:
+        try:
+            # 3.322: the runner's own rule, asked first, so the skip names it.
+            mission_policies.schedule_policy(s["job"], _schedule_policy(s))
+        except ValueError as e:
+            raise SkipStart(START_REFUSED, str(e))
         req = MissionStartRequest(job=s["job"], target_object=s["target"],
                                   policy=_schedule_policy(s))
         try:
@@ -2705,6 +2728,7 @@ def create_app(
     async def put_schedules(body: dict):
         try:
             clean = validate_schedules(body)
+            _check_schedule_policies(clean)
         except ValueError as e:
             raise HTTPException(status_code=422, detail=str(e))
         async with scheduler.lock:      # never in the middle of a tick's pass
