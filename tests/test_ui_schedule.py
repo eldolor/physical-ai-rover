@@ -171,13 +171,18 @@ def test_a_robot_that_does_not_run_schedules_says_so(browser, twin_server, stack
     _shot(page, "not-here")
 
 
+@pytest.mark.parametrize("body", [
+    {},                                                               # no list at all
+    {"schedules": [{"id": 1}], "enabled": True},                      # a row with no days
+    {"schedules": [], "enabled": True, "next": {"in_s": 60}},         # a next with no time
+], ids=["no-list", "row-without-days", "next-without-at"])
 def test_a_schedules_answer_without_a_list_hides_the_panel_and_the_poll_goes_on(
-        browser, twin_server, stack):  # noqa: F811
-    """3.314: a 200 on /schedules with no `schedules` list was kept as the
-    view, and the next render threw on its length -- inside the mission
-    card, on every brain poll, so the page stopped drawing the brain (six
-    3.76 D tests failed on it from 3.163.B on). Such an answer is now no
-    schedules: the panel stays hidden, as for an older brain's 404."""
+        browser, twin_server, stack, body):  # noqa: F811
+    """3.314: a 200 on /schedules the renders cannot read was kept as the
+    view, and the next render threw -- inside the mission card, on every
+    brain poll, so the page stopped drawing the brain (six 3.76 D tests
+    failed on it from 3.163.B on). Such an answer is now no schedules: the
+    panel stays hidden, as for an older brain's 404."""
     brain, _ = stack
     page, errors = open_twin(browser, twin_server, engineer=False)
     polls = {"status": 0}
@@ -186,21 +191,28 @@ def test_a_schedules_answer_without_a_list_hides_the_panel_and_the_poll_goes_on(
         req = route.request
         path = req.url.split("/brain-stub", 1)[1]
         if path.startswith("/schedules"):
-            return route.fulfill(status=200, content_type="application/json", body="{}")
+            return route.fulfill(status=200, content_type="application/json", body=json.dumps(body))
         if path.startswith("/mission/status"):
             polls["status"] += 1
         r = brain.client.request(req.method, path, content=req.post_data,
                                  headers={"content-type": "application/json"})
         route.fulfill(status=r.status_code, content_type="application/json", body=r.text)
+
+    def until(cond, timeout_ms=10000):
+        for _ in range(timeout_ms // 100):
+            if cond():
+                return True
+            page.wait_for_timeout(100)
+        return cond()
     page.route("**/brain-stub/**", handler)
     page.click("#btn-settings")
     page.fill("#cfg-brain-url", twin_server + "/brain-stub")
     page.click("#btn-brain-connect")
-    page.wait_for_timeout(2500)
+    assert until(lambda: polls["status"] >= 2), polls           # past the first schedules load
     before = polls["status"]
-    page.wait_for_timeout(2500)
-    assert before > 0 and polls["status"] > before, polls
+    assert until(lambda: polls["status"] >= before + 2), polls  # and the poll goes on after it
     assert page.locator("#schedules-panel").is_hidden()
+    _shot(page, "malformed-" + ("-".join(body) or "empty"))
     assert not errors, errors
 
 

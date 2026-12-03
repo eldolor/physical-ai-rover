@@ -3193,12 +3193,23 @@ import { createLastSeen, lastSeenView } from "./js/last_seen.js";
     return schedClock(String(line.due || "").slice(11, 16));
   }
 
-  // 3.314: only a view with a schedules list is kept. Any other 200 (a brain
+  // 3.314: only a view the renders can read is kept. Any other 200 (a brain
   // or proxy that answers the path with something else) was stored, and the
   // next render threw on `schedules.length` -- inside renderMissionCard, so
   // on every brain poll: the panel stopped watching and Close stopped nothing.
+  // Checked: what renderSchedules and renderMissionSchedule read unguarded.
   function schedShaped(view) {
-    return view && typeof view === "object" && Array.isArray(view.schedules) ? view : null;
+    const obj = function (x) { return !!x && typeof x === "object"; };
+    const listOrNone = function (x) { return x == null || Array.isArray(x); };
+    if (!obj(view) || !Array.isArray(view.schedules)) return null;
+    const rowsOk = view.schedules.every(function (s) {
+      return obj(s) && Array.isArray(s.days) && typeof s.at === "string";
+    });
+    const nextOk = view.next == null
+      || (obj(view.next) && typeof view.next.at === "string" && typeof view.next.in_s === "number");
+    const linesOk = listOrNone(view.runs) && listOrNone(view.waiting)
+      && (view.runs || []).every(obj) && (view.waiting || []).every(obj);
+    return rowsOk && nextOk && linesOk ? view : null;
   }
 
   async function loadSchedules(force) {
@@ -3211,7 +3222,14 @@ import { createLastSeen, lastSeenView } from "./js/last_seen.js";
     try {
       const view = await brainApi("GET", "/schedules");
       if (url !== state.brainUrl || seq !== schedSeq) return;   // another brain, or a save since
-      schedView = schedShaped(view);     // not a schedules view: the panel stays hidden, as a 404
+      const shaped = schedShaped(view);
+      if (!shaped && schedView) {
+        // A malformed reload keeps this brain's last list and says so, as
+        // any other failed load does (below); with no list yet, the panel
+        // stays hidden, as for a 404.
+        throw new Error("not a schedules answer");
+      }
+      schedView = shaped;
       schedViewUrl = url;
       schedLoadedAt = Date.now();
       document.getElementById("sched-error").textContent = "";
@@ -3246,6 +3264,7 @@ import { createLastSeen, lastSeenView } from "./js/last_seen.js";
       document.getElementById("sched-error").textContent = "";
       return true;
     } catch (e) {
+      if (url !== state.brainUrl) return false;     // another brain since: not its failure
       document.getElementById("sched-error").textContent = t("sched.failed", { why: e.message });
       return false;
     } finally {

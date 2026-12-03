@@ -216,13 +216,20 @@ def car_server(monkeypatch, sim_programs):
     app = server.create_app()
     robot = built["r"]
     robot.programs = programs
-    with TestClient(app) as client:
-        assert _wait(lambda: robot.get_wheel_state()["usable"]), "no first frame"
-        yield client, robot
-    # 3.268: the app's lifespan stops and closes the body as the client exits;
-    # a second close() here closed its fd twice (EBADF at teardown, 3.314).
-    # The body's close leaves the sensors, which are this fixture's.
-    robot.sensors.close()
+    try:
+        with TestClient(app) as client:
+            assert _wait(lambda: robot.get_wheel_state()["usable"]), "no first frame"
+            yield client, robot
+    finally:
+        # 3.268: the app's lifespan stops and closes the body as the client
+        # exits; a second close() closed its fd twice (EBADF at teardown,
+        # 3.314). It is closed here only where the lifespan left it open (a
+        # power-off, a signal's stop in flight). The sensors are this fixture's.
+        try:
+            if robot._running:
+                robot.close()
+        finally:
+            robot.sensors.close()
 
 
 def _silence_board_of(robot):
