@@ -136,14 +136,20 @@ def test_the_trip_homes_budget_plans_with_the_runners_body(monkeypatch):
     assert rover.path_m(lambda: m, pose, 0.0) != pytest.approx(straight)
 
 
-def test_a_failed_body_read_plans_the_straight_line(monkeypatch):
+def test_a_failed_body_read_plans_the_straight_line(caplog):
     m = _door_map(8)
     dock = {"x_m": 0.5, "y_m": 0.75, "theta": 0.0}
 
     def unreadable():
         raise RuntimeError("GET /body unreachable")
     b = docking.HomeBudget(dock, pass_m=unreadable)
-    assert b.path_m(lambda: m, {"x_m": 2.5, "y_m": 0.75}, 0.0) == pytest.approx(docking.K * 2.0)
+    with caplog.at_level("WARNING"):
+        assert b.path_m(lambda: m, {"x_m": 2.5, "y_m": 0.75}, 0.0) == \
+            pytest.approx(docking.K * 2.0)
+        assert b.path_m(lambda: m, {"x_m": 3.5, "y_m": 0.75}, 0.0) == \
+            pytest.approx(docking.K * 3.0)
+    said = [r for r in caplog.records if "pass clearance cannot be read" in r.getMessage()]
+    assert len(said) == 1                       # once a streak, not every replan
 
 
 def _lip_guard(half_len_cm, half_wid_cm, gap_cm):
