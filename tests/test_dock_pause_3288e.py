@@ -207,3 +207,88 @@ def test_the_hold_on_the_trip_home_is_on_the_record():
     nav.raise_on_set, robot.look_center = None, look
     s = _drain(runner)
     assert s["holds"]["count"] == 1 and s["return"]["holds"] == 1
+
+
+# -- the reviews' findings ---------------------------------------------------------
+
+def test_reserve_heard_by_the_hold_on_the_charger_lets_the_wait_go_on():
+    """Review: on the charger Reserve is what charging is for; the hold's
+    probe hearing it is the person gone, not the charge's end."""
+    runner, nav, grid, robot, bat = charge_mission(v0=11.0, charge=0.001, charge_stall_s=5000.0)
+    to_charging(runner)
+
+    def held():
+        raise Preempted(PERSON)
+    robot.look_center = held
+    for _ in range(10):
+        assert runner.tick()
+
+    def reserve():
+        raise BatteryReserve("battery_reserve: 10.15 V")
+    robot.look_center = reserve
+    for _ in range(10):
+        assert runner.tick()
+    s = runner.status()
+    assert s["paused"] is None and s["charge"]["state"] == "charging", s["log_tail"]
+
+
+def test_a_stop_heard_by_the_hold_closes_the_hold():
+    """Review: the probe's Stop ends the return through `_end`; the hold is
+    closed with it, so the ended mission's held seconds stop growing."""
+    runner, nav, grid, robot = _returning()
+    _hold_return(runner, nav, robot)
+
+    def stopped():
+        raise StoppedByPerson("person_stop: a person pressed Stop")
+    robot.look_center = stopped
+    _drain(runner, 50)
+    assert not runner.is_running() and runner._held is None
+    held = runner.status()["holds"]["held_s"]
+    grid.sim_time += 30.0
+    assert runner.status()["holds"]["held_s"] == held
+
+
+def test_the_trips_own_goal_past_its_wait_is_no_persons_hold():
+    """Review: `a nav2 goal is active` while the goal is the trip's own is
+    no person: the goal is cancelled and the trip starts again, no hold."""
+    runner, nav, grid, robot = _returning()
+    trip = runner._return_trip
+    runner._navigator.own_goal_live = lambda: True
+    cancelled = []
+    runner._navigator.cancel_own = lambda: cancelled.append(1)
+    real = trip.step
+
+    def own(*a, **k):
+        trip.step = real
+        raise Preempted("a nav2 goal is active -- one autonomous driver at a time")
+    trip.step = own
+    assert runner.tick()
+    s = runner.status()
+    assert s["paused"] is None and s["holds"]["count"] == 0 and trip.holds == 0
+    assert cancelled == [1] and trip.state == "goal"
+    assert "own goal held the robot" in trip.log[-1]
+
+
+def test_a_drive_back_that_fails_keeps_the_charge_counted():
+    """Review: the cycle a hold interrupted is counted once whether or not
+    the drive back docks."""
+    runner, nav, grid, robot, bat = charge_mission(v0=11.0, charge=0.001, charge_stall_s=5000.0)
+    to_charging(runner)
+    assert runner.status()["charge"]["cycles"] == 1
+    runner._charging.holds = 1
+    runner._charge_rehome(runner._charging, "moved 1.20 m from the dock")
+    assert runner.status()["charge"]["cycles"] == 1 and runner._charge_again
+    assert runner.status()["return"]["reason"] is None
+    runner.stop("a person")
+    assert runner.status()["charge"]["cycles"] == 1
+
+
+def test_what_the_person_drove_is_not_the_trips_metres():
+    dock = {"x_m": 1.0, "y_m": 2.0, "theta": 90.0}
+    pose = {"usable": True, "x_m": 0.0, "y_m": 0.0, "heading_deg": 0.0}
+    trip = ReturnTrip(dock, object(), None, lambda: dict(pose), _Clock())
+    trip._pose()
+    pose["x_m"] = 5.0                   # the person drove it 5 m in a hold
+    trip.resume(10.0)
+    trip._pose()
+    assert trip.metres == 0.0

@@ -1503,6 +1503,7 @@ class MissionRunner:
         # paused as the charge's time: counted once); the last closed hold.
         self._held_charging_s = 0.0
         self._last_hold_s = 0.0
+        self._charge_again = False      # 3.288.E: the next charge is the cycle a hold interrupted
         # 3.288.D: a hold opened once the find was confirmed (any so far, for
         # the status and the report); `_rejudge_due` until its release is
         # handled; `_rejudge` (the confirmed verdict, its place under
@@ -2532,14 +2533,22 @@ class MissionRunner:
             call_with_timeout(self._gated.look_center, timeout_s=PERSON_PROBE_S)
         except MissionHalted:
             return False
+        except BatteryReserve as e:
+            if self._charging is None:
+                if self._pending_end is not None:
+                    self._phase_refused(e)
+                else:
+                    self._finish_preempted(e)
+                return False
+            # 3.288.E (review): Reserve on the charger is what charging is for
+            # (as `_charge_tick`'s probe reads it) -- and no person's hold:
+            # the person let go, the wait goes on.
         except Preempted as e:
             # The goal in progress is the mission's own only if it is its
             # last accepted goal, read now (Thermos: `sent_goal` stays true
             # for good, and a person's tap-to-goal after it resumed and
             # re-paused the mission every probe).
-            own = (str(e).startswith(GOAL_IN_PROGRESS) and self._navigator is not None
-                   and callable(getattr(self._navigator, "own_goal_live", None))
-                   and self._navigator.own_goal_live())
+            own = self._own_goal_refusal(e)
             if not own:
                 with self._lock:
                     self._held_probe_at = self.clock() + HOLD_PROBE_S
@@ -3486,6 +3495,14 @@ class MissionRunner:
             return None
         return detail, (holder.group(1) if holder else None)
 
+    def _own_goal_refusal(self, e: BaseException) -> bool:
+        """The robot server's `a nav2 goal is ...` refusal while the goal in
+        progress is this mission's own last accepted one (read now)."""
+        return (isinstance(e, Preempted) and str(e).startswith(GOAL_IN_PROGRESS)
+                and self._navigator is not None
+                and callable(getattr(self._navigator, "own_goal_live", None))
+                and self._navigator.own_goal_live())
+
     def _phase_refused(self, e: BaseException) -> None:
         """3.288.E: a refusal heard by the pause's probe on the trip home or
         the charger: a person still holding it keeps it paused; anything
@@ -3521,13 +3538,13 @@ class MissionRunner:
             self._charged_s += max(0.0, self.clock() - self._charge_from)
             self._charge_from = None
             self._charging = None
-            self._charges -= 1                  # `_start_charge` counts it again at the dock
+            self._charge_again = True           # the charge at the dock is this cycle (`_start_charge`)
             self._charge_wanted = True
             self._charge = {**self._charge, "state": "returning",
                             "reason": f"left the dock in a person's hold ({reason}); "
                                       "driving back to it"}
             self._return_trip = self._new_return_trip()
-            self._return = {**(self._return or {}), "state": "returning",
+            self._return = {**(self._return or {}), "state": "returning", "reason": None,
                             **self._return_trip.summary()}
             self._log_line(f"a person left the robot off the dock ({reason}): "
                            "driving back to charge")
@@ -3554,7 +3571,10 @@ class MissionRunner:
 
     def _start_charge(self) -> None:
         now = self.clock()
-        self._charges += 1
+        if self._charge_again:
+            self._charge_again = False          # 3.288.E: driven back after a hold; the same cycle
+        else:
+            self._charges += 1
         self._charge_from, self._charge_probed_at = now, None
         self._charging = docking.Charge(self._dock, self.resume_v, now, self.charge_stall_s)
         self._charge = {**self._charge_record(), "state": "charging", "reason": None,
@@ -3700,6 +3720,14 @@ class MissionRunner:
         except MissionHalted:
             return False
         except (BatteryReserve, AutonomyLapsed, StoppedByPerson, Preempted) as e:
+            if self._own_goal_refusal(e):
+                # 3.288.E (review): the trip's own goal still holds the robot
+                # past `_move`'s/`_approach`'s wait -- no person: it is ended
+                # and the trip starts again from here (no hold counted).
+                self._navigator.cancel_own()
+                trip.restart("the trip's own goal held the robot past its wait; "
+                             "cancelled, a goal from here")
+                return self._return_over(trip, None, None)
             held = self._person_holder(e)
             if held is not None:
                 self._hold(*held)               # 3.288.E: paused, not ended
@@ -3756,6 +3784,12 @@ class MissionRunner:
         with self._lock:
             if self._ended():
                 return
+            # 3.288.E (review): a phase ended by the hold's probe comes here
+            # without `_finish`; the hold ends with the mission either way.
+            try:
+                self._close_hold_locked()
+            except Exception as e:  # noqa: BLE001 -- nothing before the stop may raise (3.55)
+                logger.warning("the hold was not closed: %s", e)
             # 3.91 A: answers that landed after the last decision was noted
             # (an arrival's wait, the last frame's call). Taken before the
             # end is visible, so the stream recorder's finish can read them.

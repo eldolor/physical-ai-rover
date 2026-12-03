@@ -572,6 +572,13 @@ class ReturnTrip:
         goal, if one was still live."""
         self.holds += 1
         self.t0 += max(0.0, held_s)
+        self._last_xy = None            # what the person drove is not the trip's metres (Thermos)
+        self.restart(f"a person held the robot {held_s:.1f} s; a goal from here")
+
+    def restart(self, why: str) -> None:
+        """The trip from a goal to its current target, from here (`resume`'s
+        reset; also the runner's after its own goal held the robot past
+        MAX_HOLDS polls and was cancelled)."""
         self.target = (self.dock["x_m"], self.dock["y_m"]) if self.direct else staging_point(self.dock)
         self.state, self.tries, self.fine, self.fine_tries = "goal", 0, False, 0
         self._moves, self._escaping, self._holds = [], 0, 0
@@ -585,7 +592,7 @@ class ReturnTrip:
         # The start's wedge check is not run again: the goal goes first (a
         # wedged robot's unmoved abort still backs out, `_driving`).
         self._wait_from = self.clock()
-        self.log.append(f"a person held the robot {held_s:.1f} s; a goal from here")
+        self.log.append(why)
 
     def step(self) -> Optional[tuple]:
         if self.clock() - self.t0 > self.max_s:
