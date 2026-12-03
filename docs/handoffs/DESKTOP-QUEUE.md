@@ -366,3 +366,7 @@ Rule 11's checks, then delete and report to session_01JbXvZrtYTYm12arJmkiNUb: 3.
 ### D-22: delete 3.322 branches already in `dev` (body-agnostic cloud orchestrator, 2026-12-03 ~11:35 UTC)
 
 Rule 11's checks, then delete and report to session_01JbXvZrtYTYm12arJmkiNUb: 3.322 (landed `c51daa8b`): `plan/3.322-schedule-registered-policies`, `claim/3.322` (released).
+
+### D-23: delete 3.316 branches already in `dev` (body-agnostic cloud orchestrator, 2026-12-03 ~12:05 UTC)
+
+Rule 11's checks, then delete and report to the body-agnostic orchestrator: 3.316 (landed `e37f05ca`): `plan/3.316-y8-outline-margins`, `-r2` .. `-r6`, `claim/3.316` (released).

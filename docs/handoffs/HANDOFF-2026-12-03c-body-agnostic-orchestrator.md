@@ -70,6 +70,11 @@ has since deployed from 26e74a8b); 3.317 Y16 server `697aa336`; 3.267 items 2-3,
 | 12-03 | …ZtK2tw | 3.320 gate tooling | opus | 5 h | 03:10 | landed (~3 h) | 7f79994e |
 | 12-03 | …Zu1YxG | 3.321 watchdog test | sonnet | 1.5 h | 03:54 | landed (1 send-back) | 2441ddf8 |
 | 12-03 | …Zqw9wu | 3.322 schedules | opus | 2.5 h | 06:27 | landed | c51daa8b |
-| 12-03 | …ZqZ2SR | 3.316 Y8 round 2 | opus | 4 h | 01:02 | pushing | - |
+| 12-03 | …ZqZ2SR | 3.316 Y8 round 2 | opus | 4 h | 01:02 | landed (allows) | e37f05ca |
 
 Quota: no /usage reading this session; the five-hour window read `allowed`, no overage, at 11:35.
+
+## Update ~12:05 UTC
+
+* **3.316 landed: `e37f05ca`**; MERGED-STATE line added, deletes in D-23. The push queue is empty;
+  both slots are free. 3.316's worker (…ZqZ2SR) is done.
