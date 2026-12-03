@@ -323,8 +323,10 @@ def push(base_url: str, secret: Optional[str], frame_id: Optional[str], zones: l
          timeout: float = 5.0, client=None) -> dict:
     """D2: the whole set for the saved map the robot is on, to the robot
     server (`PUT /world/nogo`), which passes it on to the bridge. Its answer,
-    or {"accepted": False, "detail": why} -- never raises: the store keeps
-    the zones, and the next start or edit sends them again."""
+    or {"accepted": False, "detail": why} -- never raises once the request is
+    built: the store keeps the zones, and the next start or edit sends them
+    again. A secret with a lone surrogate raises at its `.encode()`, before the
+    `try`; the brain refuses such a secret at start first (3.267 open work 7)."""
     import httpx
     body = {"frame_id": frame_id, "zones": [dict(z) for z in zones]}
     headers = {**({"x-app-secret": secret.encode("utf-8")} if secret else {}),
