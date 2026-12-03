@@ -22,8 +22,11 @@ This module checks its own keys instead (`check_key`).
 Picked by the same `recording_backend` as the walk store, with no config
 key of its own:
 * `s3`: `evaluations/` at the root of `recording_bucket`.
-* `local`: an `evaluations/` directory beside `recording_dir`, so a laptop
-  run shows whatever is put there and needs no bucket.
+* `local`: the directory named by the `EVALUATIONS_DIR` environment
+  variable (it holds `evaluations/`), and nothing when it is unset. Never a
+  default path: beside `recording_dir` on a checkout is the repo's own
+  `evaluations/` tree, which a dev server (no secret) would then serve to
+  anyone who can reach it (the Thermos pass, 3.330).
 
 Nothing here writes or deletes: evaluations put their media in the bucket
 themselves (3.329 K8), and this is only the way back to it.
@@ -198,13 +201,16 @@ class LocalEvaluationShelf(EvaluationShelf):
     FILE_ROUTE = "/recording/evaluations/file"
 
     def __init__(self, root):
-        # The directory that HOLDS `evaluations/`, so a key maps to root/key.
-        self.root = Path(root)
+        # The directory that HOLDS `evaluations/`, so a key maps to root/key;
+        # None: not configured, so nothing is listed or served.
+        self.root = Path(root) if root else None
 
     def path(self, key: str) -> Path:
         """The object's file, which must lie inside the shelf once every
         symlink on the way is resolved (a linked folder cannot reach out)."""
         check_key(key)
+        if self.root is None:
+            raise BadKeyError("Bad key.")
         p = self.root.joinpath(*key.split("/"))
         base = (self.root / PREFIX).resolve()
         resolved = p.resolve()
@@ -213,6 +219,8 @@ class LocalEvaluationShelf(EvaluationShelf):
         return resolved
 
     def list(self) -> dict:
+        if self.root is None:
+            return _finish([], 0, True, "not configured: set EVALUATIONS_DIR")
         base = self.root / PREFIX
         found, skipped, scanned = [], 0, 0
         scanned_all = True
@@ -250,4 +258,4 @@ def shelf_from_config(config: dict) -> EvaluationShelf:
     backend = str(config.get("recording_backend", "local")).lower()
     if backend == "s3":
         return S3EvaluationShelf(config.get("recording_bucket", ""))
-    return LocalEvaluationShelf(Path(config["recording_dir"]).parent)
+    return LocalEvaluationShelf(os.environ.get("EVALUATIONS_DIR") or None)

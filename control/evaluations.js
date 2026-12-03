@@ -96,7 +96,9 @@
     var view = btn.closest(".ev-item").querySelector(".ev-view");
     // A new tab must be opened inside the click, or a phone blocks it; its
     // address follows once the link is minted.
-    var tab = (o.kind === "page" || o.kind === "text") ? window.open("", "_blank") : null;
+    // Downloads too: a link clicked after the fetch is outside the tap, and
+    // a phone's popup blocker drops it without a word.
+    var tab = (o.kind === "video" || o.kind === "image") ? null : window.open("", "_blank");
     if (tab) { try { tab.opener = null; } catch (e) { /* cross-origin */ } }
     btn.disabled = true;
     linkFor(o).then(function (url) {
@@ -120,6 +122,7 @@
             v.addEventListener("loadedmetadata", function seek() {
               v.removeEventListener("loadedmetadata", seek);
               try { v.currentTime = at; } catch (e) { /* not seekable yet */ }
+              v.play().catch(function () { /* the controls are there */ });
             });
           }).catch(function () { /* the controls show the failure */ });
         });

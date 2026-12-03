@@ -117,7 +117,7 @@ def test_an_s3_failure_is_a_503_not_a_500(tmp_path):
                  params={"key": "evaluations/x/a.mp4"}).status_code == 503
 
 
-def test_local_lists_the_directory_beside_recording_dir(tmp_path, monkeypatch):
+def test_local_lists_the_directory_evaluations_dir_names(tmp_path, monkeypatch):
     (tmp_path / "evaluations" / "a" / "b").mkdir(parents=True)
     (tmp_path / "evaluations" / "a" / "b" / "v.mp4").write_bytes(b"123")
     (tmp_path / "evaluations" / "a" / "page.html").write_text("<p>")
@@ -125,6 +125,7 @@ def test_local_lists_the_directory_beside_recording_dir(tmp_path, monkeypatch):
     os.utime(tmp_path / "evaluations" / "a" / "b" / "v.mp4", (2_000_000_000, 2_000_000_000))
     os.utime(tmp_path / "evaluations" / "a" / "page.html", (1_000_000_000, 1_000_000_000))
     (tmp_path / "recordings").mkdir()
+    monkeypatch.setenv("EVALUATIONS_DIR", str(tmp_path))
     shelf = es.shelf_from_config({"recording_dir": str(tmp_path / "recordings")})
     listing = shelf.list()
     assert [(o["key"], o["size"], o["kind"]) for o in listing["objects"]] == [
@@ -136,6 +137,28 @@ def test_local_lists_the_directory_beside_recording_dir(tmp_path, monkeypatch):
 
 def test_local_with_no_directory_lists_nothing(tmp_path):
     assert es.LocalEvaluationShelf(tmp_path).list()["objects"] == []
+
+
+def test_local_is_opt_in_and_never_reads_beside_recording_dir(tmp_path, monkeypatch):
+    """Amendment 2 (Thermos): with EVALUATIONS_DIR unset a dev server lists
+    and serves nothing, even with an evaluations/ folder beside recordings/
+    (on a checkout, the repo's own)."""
+    monkeypatch.delenv("EVALUATIONS_DIR", raising=False)
+    (tmp_path / "evaluations" / "x").mkdir(parents=True)
+    (tmp_path / "evaluations" / "x" / "map.png").write_bytes(b"floor plan")
+    (tmp_path / "recordings").mkdir()
+    config = tmp_path / "robot.yaml"
+    config.write_text(f"brain:\n  recording_dir: {tmp_path / 'recordings'}\n")
+    c = TestClient(admin_server.create_app(config_path=str(config)))
+    assert c.get("/recording/evaluations").json()["objects"] == []
+    assert c.get("/recording/evaluations/file",
+                 params={"key": "evaluations/x/map.png"}).status_code == 400
+
+
+def test_a_unicode_digit_token_is_a_401_not_a_500(app_client, monkeypatch):
+    monkeypatch.setenv("APP_SHARED_SECRET", "right")
+    assert app_client.get("/recording/evaluations/file",
+                          params={"key": "evaluations/sim/board.mp4", "t": "\u00b2.ab"}).status_code == 401
 
 
 def test_the_backend_follows_recording_backend():
@@ -190,7 +213,8 @@ def test_a_hostile_key_never_reaches_s3(s3, key):
 
 
 @pytest.fixture
-def app_client(tmp_path):
+def app_client(tmp_path, monkeypatch):
+    monkeypatch.setenv("EVALUATIONS_DIR", str(tmp_path))
     (tmp_path / "recordings").mkdir()
     ev = tmp_path / "evaluations" / "sim"
     ev.mkdir(parents=True)
@@ -254,13 +278,14 @@ def test_every_local_object_is_sandboxed(app_client):
     assert es.kind("evaluations/x/report.pdf") == "page"
 
 
-def test_a_symlinked_folder_cannot_reach_outside_the_shelf(tmp_path):
+def test_a_symlinked_folder_cannot_reach_outside_the_shelf(tmp_path, monkeypatch):
     (tmp_path / "recordings").mkdir()
     (tmp_path / "evaluations").mkdir()
     secret = tmp_path / "outside"
     secret.mkdir()
     (secret / "keys.txt").write_text("secret")
     (tmp_path / "evaluations" / "out").symlink_to(secret, target_is_directory=True)
+    monkeypatch.setenv("EVALUATIONS_DIR", str(tmp_path))
     config = tmp_path / "robot.yaml"
     config.write_text(f"brain:\n  recording_dir: {tmp_path / 'recordings'}\n")
     c = TestClient(admin_server.create_app(config_path=str(config)))

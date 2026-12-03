@@ -461,7 +461,7 @@ def _file_token(key: str, expires: int) -> str:
 
 def _file_token_ok(key: str, token: str) -> bool:
     exp, _, _ = (token or "").partition(".")
-    if not exp.isdigit() or int(exp) < time.time():
+    if not (exp.isascii() and exp.isdigit()) or int(exp) < time.time():
         return False
     want = _file_token(key, int(exp))
     return bool(want) and hmac.compare_digest(want.encode(), token.encode())
