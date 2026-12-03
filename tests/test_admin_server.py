@@ -1237,6 +1237,51 @@ def test_the_secret_gate_refuses_a_wrong_one(recordings, monkeypatch):
     assert c.get("/admin").status_code == 200
 
 
+def test_3267_2_the_secret_is_compared_in_constant_time(recordings, monkeypatch):
+    """3.267 item 2: hmac.compare_digest, never `!=`/`==`, on the walks
+    Lambda's gate, as 3.285 did for the local VLM and the body server."""
+    import inspect
+    src = inspect.getsource(admin_server.require_secret)
+    assert "hmac.compare_digest" in src
+    for line in inspect.getsource(admin_server).splitlines():
+        if "secret" in line.lower():
+            assert "!=" not in line and "==" not in line, line
+    seen = []
+    real = admin_server.hmac.compare_digest
+    monkeypatch.setattr(admin_server.hmac, "compare_digest",
+                        lambda a, b: seen.append((a, b)) or real(a, b))
+    root, config_path = recordings
+    monkeypatch.setenv("APP_SHARED_SECRET", "right")
+    c = TestClient(admin_server.create_app(config_path=config_path))
+    assert c.get("/recording/walks", headers={"x-app-secret": "right"}).status_code == 200
+    assert seen == [(b"right", b"right")]
+    # A non-ASCII header is a 401, not compare_digest's TypeError (a 500).
+    assert c.get("/recording/walks", headers={"x-app-secret": "r\u00e9ght".encode()}
+                 ).status_code == 401
+
+
+@pytest.mark.parametrize("blank", [" ", "   ", "\t", " \n "])
+def test_3267_2_a_blank_secret_admits_no_one(blank, recordings, monkeypatch):
+    """A blank APP_SHARED_SECRET is never counted as a secret: it would admit
+    anyone sending the same spaces. On the public Lambda it closes the gate."""
+    root, config_path = recordings
+    monkeypatch.setenv("APP_SHARED_SECRET", blank)
+    c = TestClient(admin_server.create_app(config_path=config_path))
+    assert c.get("/recording/walks").status_code == 401
+    # The very spaces (sent raw: a client may strip them, so both are tried).
+    for sent in (blank.encode(), b" ", b"x"):
+        assert c.get("/recording/walks", headers={"x-app-secret": sent}).status_code == 401
+    assert c.get("/health").status_code == 200
+
+
+def test_3267_2_an_empty_secret_is_still_inert(recordings, monkeypatch):
+    """Unset or empty stays the local-dev gate it always was (open)."""
+    root, config_path = recordings
+    monkeypatch.setenv("APP_SHARED_SECRET", "")
+    c = TestClient(admin_server.create_app(config_path=config_path))
+    assert c.get("/recording/walks").status_code == 200
+
+
 @pytest.mark.parametrize("route", [
     "/recording/walks/../secrets",
     "/recording/walks/bad%20name/replays",
