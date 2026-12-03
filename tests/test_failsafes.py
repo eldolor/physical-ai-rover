@@ -228,6 +228,7 @@ def test_a_hung_tick_stops_the_robot_and_fails_the_mission(fast_deadman_config):
         HungRunner.release.set()
 
 
+@pytest.mark.timing
 def test_a_healthy_mission_is_not_killed_by_the_deadman(fast_deadman_config):
     """0.3s is a tight dead-man, and a real tick is far quicker than it --
     the guard must not fire on a working mission."""
