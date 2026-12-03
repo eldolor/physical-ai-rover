@@ -94,7 +94,7 @@ def sections(root: str):
     return sorted(out, key=lambda s: sort_key(s[0]))
 
 
-def write_index(root: str) -> None:
+def index_text(root: str) -> str:
     rows = [f"| [{n}]({f}) | {t} |" for n, t, f in sections(root)]
     body = "\n".join([
         "# PLAN-ros-alignment.md, section 3 -- one file per section",
@@ -111,8 +111,34 @@ def write_index(root: str) -> None:
         SECTIONS_END,
         "",
     ])
+    return body
+
+
+def write_index(root: str) -> None:
     with open(os.path.join(root, INDEX), "w") as fh:
-        fh.write(body)
+        fh.write(index_text(root))
+
+
+def refresh_index(root: str) -> bool:
+    """3.319: regenerate the index and commit just that file if it changed.
+    `merge=union` (.gitattributes) keeps both sides of a hunk, so a stacked
+    rebase leaves duplicate or misordered rows; only a regeneration repairs
+    them. True if a commit was made."""
+    write_index(root)
+    if not git("status", "--porcelain", "--", INDEX, cwd=root):
+        return False
+    git("add", "--", INDEX, cwd=root)
+    git("commit", "-q", "--no-verify", "-m",
+        "section index regenerated (rebase repair, plan_section.py ready)", "--", INDEX, cwd=root)
+    return True
+
+
+def refuse_stale_index(root: str) -> None:
+    """The gate's check: the committed index is what `index` writes."""
+    committed = git("show", f"HEAD:{INDEX}", cwd=root, check=False)
+    if committed.rstrip("\n") != index_text(root).rstrip("\n"):
+        raise SystemExit(f"{INDEX} is stale: run `plan_section.py ready` (it regenerates "
+                         "and commits the index), then push")
 
 
 def cmd_index() -> None:
@@ -846,6 +872,9 @@ def cmd_gate(base: str, sha: str) -> None:
             "(PARALLEL-SESSIONS.md rule 12):\n  " + "\n  ".join(refused) + "\n  Claim first "
             "(python tools/plan_section.py claim <step>); if refused, stop and report. A person, "
             "never an agent, may override with PICAR_CLAIM_BYPASS=1.")
+    if sha == git("rev-parse", "HEAD", cwd=root) and not git(
+            "status", "--porcelain", "--", DIR, cwd=root):
+        refuse_stale_index(root)          # 3.319: even a commit with a recorded pass
     if os.path.exists(os.path.join(gate_dir(), sha)):
         return
     cid = change_id(base, sha, root) if base else ""
@@ -886,9 +915,8 @@ def cmd_ready(full: bool = False) -> None:
     dup = {n for n in nums if nums.count(n) > 1}
     if dup:
         raise SystemExit(f"duplicate section numbers: {sorted(dup)}")
-    write_index(root)
-    if git("status", "--porcelain", "--", INDEX, cwd=root):
-        raise SystemExit(f"{INDEX} is stale: commit the regenerated index")
+    if refresh_index(root):
+        print(f"{INDEX}: regenerated and committed (a rebase leaves duplicate rows)", flush=True)
     refuse_uncommitted(root, "uncommitted or untracked files: commit (or remove) them "
                              "first, so the pass names the tree the suite ran on")
     sha = git("rev-parse", "HEAD", cwd=root)
