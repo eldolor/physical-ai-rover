@@ -11,7 +11,7 @@ failed. Session ids are cloud session ids (`get_session`); the model is
 | Scope | Plan | Kind | Session | Worker slots | Running workers | Last update (UTC) |
 |---|---|---|---|---|---|---|
 | ros-alignment | `PLAN-ros-alignment.md` | cloud | session_01JbXvZtFYJGwZHveCfeUJDa | 2 | see `HANDOFF-2026-12-03b-orchestrator.md` | 2026-12-03 05:35 (from its handoff; the orchestrator updates) |
-| body-agnostic | `PLAN-body-agnostic.md` (Y steps, 3.266 on) | cloud | session_01JbXvZrtYTYm12arJmkiNUb | 2 | see `HANDOFF-2026-12-03c-body-agnostic-orchestrator.md` | 2026-12-03 11:40 (from its handoff; the orchestrator updates) |
+| body-agnostic | `PLAN-body-agnostic.md` (Y steps, 3.266 on) | cloud | session_01JbXvZrtYTYm12arJmkiNUb (handing over at ~260K; successor starting) | 2 | none (push queue empty; both slots free) | 2026-12-03 12:25 |
 | desktop | home machines, `DESKTOP-QUEUE.md` | desktop | see `HANDOFF-2026-12-03-desktop-orchestrator.md` | locks decide | -- | 2026-12-03 (from its handoff; the orchestrator updates) |
 
 Rows seeded 2026-12-03 from the newest handoffs by the session that wrote

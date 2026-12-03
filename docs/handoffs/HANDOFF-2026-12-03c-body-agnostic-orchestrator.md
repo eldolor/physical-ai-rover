@@ -78,3 +78,14 @@ Quota: no /usage reading this session; the five-hour window read `allowed`, no o
 
 * **3.316 landed: `e37f05ca`**; MERGED-STATE line added, deletes in D-23. The push queue is empty;
   both slots are free. 3.316's worker (…ZqZ2SR) is done.
+
+## Update ~12:25 UTC: skill 0e6586dc
+
+* The orchestrate skill changed (dev 0e6586dc): the user approves the orchestrator's
+  recommendations and is asked only about spending; the orchestrator's model is fixed; it starts
+  its own successor at 150K; a fresh reviewer agent before safety/default/threshold/criteria
+  decisions; workers claim with `PICAR_PARENT_SESSION=<orchestrator id>`; pace on
+  `rate_limit_info` (seven_day `allowed_warning` = no refills). Read the skill in full.
+* This session starts its successor now (over 150K). Finished workers archived by it at handover:
+  3.311 …ZpD6Li, 3.309 …ZsUFWD, 3.314 …ZpvYDi, 3.317 …ZtZrsL, 3.267 …Zriavc, 3.320 …ZtK2tw,
+  3.321 …Zu1YxG, 3.322 …Zqw9wu, 3.316 …ZqZ2SR.
