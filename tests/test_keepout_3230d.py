@@ -80,7 +80,8 @@ def test_the_held_reach_is_the_mark_and_a_turning_chassis():
     fp = load_body().footprint
     r = hz.held_keepout_r_m(fp)
     assert r == round(hz.HALF_M + math.hypot(fp.length_m / 2, fp.width_m / 2), 3) == 0.321
-    assert hz.HELD_CORE_M == hz.HALF_M < hz.KEEPOUT_R_M < r <= hz_max()
+    from brain.explore import zone_grow_m
+    assert hz.HELD_CORE_M == hz.HALF_M < hz.keepout_r_m(zone_grow_m(fp)) < r <= hz_max()
     # The saved zone keeps the centre as far off on its axes (the bridge grows it),
     # and the store's default reach is the Rover's.
     assert nogo_store.HELD_REACH_M == r
@@ -231,8 +232,10 @@ def test_a_damaged_file_is_never_overwritten_by_a_mark(tmp_path):
 
 
 def test_a_mark_over_the_dock_is_not_saved(tmp_path):
+    from robot.body import load_body
     r = NoGoStore(tmp_path).keep_held(FRAME, add=[(1.0, 1.0)],
-                                      dock={"x_m": 1.0, "y_m": 1.1, "theta": 0.0})
+                                      dock={"x_m": 1.0, "y_m": 1.1, "theta": 0.0},
+                                      clear_m=nogo.dock_clear_m(load_body().footprint))
     assert r["added"] == [] and "dock" in r["skipped"][0]
 
 
@@ -286,7 +289,8 @@ def test_off_a_held_mark_is_3230c_exactly(tmp_path):
     st = NoGoStore(tmp_path)
     grid, nav, agent, _ = _agent(keep=False, store=st)
     _run_goal(grid, agent)
-    assert nav.posts and all(s["r_m"] == hz.KEEPOUT_R_M and "core_m" not in s for s in nav.posts[-1])
+    plain = hz.keepout_r_m(agent.zone_grow_m, agent.hazards.half_m)      # 3.312: the body's
+    assert nav.posts and all(s["r_m"] == plain and "core_m" not in s for s in nav.posts[-1])
     assert st.zones(FRAME) == [] and agent.held_saved == 0
 
 

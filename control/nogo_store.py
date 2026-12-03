@@ -249,12 +249,14 @@ class NoGoStore:
             return new
 
     def keep_held(self, frame_id: Optional[str], add=(), drop=(), now: Optional[float] = None,
-                  dock: Optional[dict] = None, reach_m: float = HELD_REACH_M) -> dict:
+                  dock: Optional[dict] = None, reach_m: float = HELD_REACH_M,
+                  clear_m: Optional[float] = None) -> dict:
         """3.230.D: the robot's own edit -- held marks (house-frame points)
         saved as zones (`held_zone`), and robot-made zones dropped by id
         (`drop`; a person's zone is never dropped here). A point within
         HELD_SAME_M of a robot zone's centre adds nothing; one that would
-        cover the dock (E1) is skipped. At MAX_ZONES the oldest ROBOT zone is
+        cover the dock (E1: within `clear_m`, the body's `nogo.dock_clear_m`,
+        required with a dock, 3.312) is skipped. At MAX_ZONES the oldest ROBOT zone is
         dropped first (D5), never a person's: with none to drop the point is
         skipped. Every drop and skip is logged. Returns {"doc", "added",
         "dropped", "capped", "skipped"} (ids; skipped as reasons). Raises
@@ -280,7 +282,7 @@ class NoGoStore:
                 except nogo.ZoneRefused as e:
                     skipped.append(f"({x:.2f}, {y:.2f}): {e}")
                     continue
-                if covers_dock(z, dock):
+                if covers_dock(z, dock, clear_m):
                     skipped.append(f"({x:.2f}, {y:.2f}): covers the dock")
                     continue
                 if len(zones) >= nogo.MAX_ZONES:
