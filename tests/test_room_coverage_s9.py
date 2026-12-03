@@ -158,7 +158,7 @@ def test_a_chord_at_the_limit_counts_at_fine_resolution():
     assert door.any()
 
 
-@pytest.mark.parametrize("chord,jamb", [(0.0, 1.2), (-1.0, 1.2), (1.5, 0.0)])
+@pytest.mark.parametrize("chord,jamb", [(0.0, 1.2), (-1.0, 1.2), (1.5, 0.0), (float("nan"), 1.2)])
 def test_a_bad_wide_tier_is_refused(chord, jamb):
     m = _map(WIDE_OPENING)
     free, occ = _arr(m)

@@ -352,7 +352,7 @@ def door_cells(free: np.ndarray, occ: np.ndarray, res: float, chord_m: float = D
     # 0.05 is 23.999...), the same tolerance as the depth and the jambs.
     tiers = [(math.floor(chord_m / res + 1e-9), jamb)]
     if wide_chord_m is not None:
-        if wide_chord_m <= 0 or wide_jamb_m <= 0:
+        if not (wide_chord_m > 0 and wide_jamb_m > 0):        # NaN too
             raise ValueError(f"wide tier: chord and jamb must be > 0 m, got {wide_chord_m}, {wide_jamb_m}")
         tiers.append((math.floor(wide_chord_m / res + 1e-9),
                       max(1, math.ceil(wide_jamb_m / res - 1e-9))))

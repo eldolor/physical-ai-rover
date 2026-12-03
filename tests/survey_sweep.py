@@ -273,7 +273,7 @@ def main(argv):
                     (None, rl.DOOR_WIDE_JAMB_M) if val == "off" else tuple(float(x) for x in val.split(",")))
             except ValueError:
                 sys.exit("--wide: CHORD,JAMB in metres, or off")
-            if rl.DOOR_WIDE_CHORD_M is not None and min(rl.DOOR_WIDE_CHORD_M, rl.DOOR_WIDE_JAMB_M) <= 0:
+            if rl.DOOR_WIDE_CHORD_M is not None and not (rl.DOOR_WIDE_CHORD_M > 0 and rl.DOOR_WIDE_JAMB_M > 0):
                 sys.exit("--wide: CHORD,JAMB must be > 0")
         elif argv[0].startswith("--seed="):
             seed = int(argv[0].split("=", 1)[1])
