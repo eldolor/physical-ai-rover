@@ -403,6 +403,163 @@ def test_one_low_reading_is_a_sag_not_an_empty_battery():
     assert runner.is_running(), runner.status()["log_tail"]
 
 
+class _SteppedClock:
+    """3.302.B: a mission clock on which every agent step costs `step_s`
+    (a FORWARD on the hardware path is ~1.04 s, 3.302.A) and the battery
+    drains linearly, read one board frame late. No wall clock."""
+
+    FRAME_S = 0.05
+
+    def __init__(self, runner, robot, crossing, floor=10.5, drain=0.5, step_s=1.04):
+        self.t, self.crossing, self.floor, self.drain = 0.0, crossing, floor, drain
+        self.moves_after_low = 0
+        self.low_seen_at = None
+        self.battery_reads_while = []
+        runner.clock = lambda: self.t
+        runner.idle = self.idle
+        robot.get_battery = self.battery
+        step = runner.agent.step
+
+        def stepped():
+            if self.low_seen_at is not None:
+                self.moves_after_low += 1
+            self.t += step_s
+            return step()
+        runner.agent.step = stepped
+
+    def idle(self, dt):
+        self.t += dt
+
+    def battery(self):
+        frame_t = math.floor(self.t / self.FRAME_S) * self.FRAME_S - self.FRAME_S
+        v = round(self.floor + self.drain * (self.crossing - frame_t), 2)
+        if v < self.floor and self.low_seen_at is None:
+            self.low_seen_at = self.t
+        return {"usable": True, "v": v}
+
+
+def _phase_run(crossing):
+    runner, robot, grid = _battery_runner([12.0])
+    clock = _SteppedClock(runner, robot, crossing)
+    runner.start()
+    while runner.tick():
+        assert clock.t < crossing + 30, "never ended"
+    return runner, clock
+
+
+def test_a_crossing_at_any_tick_phase_ends_within_two_seconds_and_moves_nothing_after():
+    """3.302.B B2: E4's 2 s at every phase of a 1.04 s tick -- the confirming
+    read is taken in an idle wait, not across another step. 3.302.A's miss
+    was the crossing just after a read: the next read a step later sees the
+    first low, the read that confirms it another step on (~2.1 s)."""
+    worst = 0.0
+    for i in range(105):
+        crossing = 5.0 + i * 0.01               # across one tick (1.04 s) and a bit
+        runner, clock = _phase_run(crossing)
+        s = runner.status()
+        assert s["outcome"] == OUT_OF_BUDGET and "battery" in s["end_reason"], s["log_tail"]
+        assert clock.moves_after_low == 0, (crossing, clock.moves_after_low)
+        worst = max(worst, clock.t - crossing)
+    assert worst <= 2.0, worst
+
+
+def test_one_low_reading_waits_once_then_the_mission_steps_on():
+    """3.302.B B3: a sag the next read does not confirm costs one wait of at
+    most BATTERY_CHECK_S, and the mission steps on; the board's same sample
+    read again (M2.7) gets its one confirming read, then steps on too."""
+    from control.mission_runner import BATTERY_CHECK_S
+    plain, _, _ = _battery_runner([12.0])
+    plain.start()
+    for _ in range(40):
+        plain.tick()
+    for volts in ([12.0, 12.0, 10.0] + [12.0] * 200,      # a sag that recovers
+                  [12.0, 12.0] + [10.0] * 200):           # one board sample, repeated
+        runner, robot, grid = _battery_runner(volts)
+        idles = []
+        idle = runner.idle
+        runner.idle = lambda dt: (idles.append(dt), idle(dt))
+        runner.start()
+        for _ in range(40):
+            if not runner.tick():
+                break
+        assert runner.is_running(), runner.status()["log_tail"]
+        assert runner.status()["step"] >= plain.status()["step"] - 1   # the wait's tick
+        confirm = [line for line in runner.status()["log_tail"] if "reading it again" in line]
+        assert len(confirm) == 1, runner.status()["log_tail"]
+        waits = [dt for dt in idles if dt != 0.25]
+        assert sum(waits) <= BATTERY_CHECK_S, idles
+
+
+def test_no_drain_takes_no_confirming_wait():
+    runner, robot, grid = _battery_runner([12.0])
+    runner.start()
+    for _ in range(40):
+        assert runner.tick()
+    assert not [line for line in runner.status()["log_tail"] if "reading it again" in line]
+
+
+def test_nothing_is_sent_during_the_confirming_wait_and_a_stop_lands_in_it():
+    """3.302.B B4: the confirming wait sends the robot nothing; a Stop during
+    it ends the mission Cancelled at the next tick boundary."""
+    runner, robot, grid = _battery_runner([12.0, 12.0, 10.0] + [12.0] * 200)
+    sent = []
+    for verb in ("drive_forward", "reverse", "turn_left", "turn_right", "look_left",
+                 "look_right", "look_center", "verb_plan", "set_wheel_velocity"):
+        real = getattr(robot, verb)
+        setattr(robot, verb, lambda *a, _v=verb, _r=real, **k: (sent.append(_v), _r(*a, **k))[1])
+    runner.start()
+    for _ in range(40):
+        runner.tick()
+        if runner._battery_low:
+            break
+    assert runner._battery_low == 1
+    before = len(sent)
+    assert runner.tick()                        # the wait: one idle step
+    assert len(sent) == before, sent[before:]
+    assert any("reading it again" in line for line in runner.status()["log_tail"])
+    runner.stop()
+    assert not runner.tick()
+    assert runner.status()["outcome"] == CANCELLED
+
+
+def test_a_drain_during_a_hold_is_not_read_and_ends_with_no_move_after_the_resume():
+    """3.302.B B5, keeping 3.288.B: a held mission reads no battery; on the
+    resumed tick the first low reading starts the confirming wait and the
+    second ends the mission, with no move between."""
+    runner, robot, grid = _battery_runner([12.0])
+    hold = {"on": False}
+    reads_held = []
+    clock = _SteppedClock(runner, robot, crossing=1e9)       # no drain yet
+    battery = robot.get_battery
+    robot.get_battery = lambda: (reads_held.append(1) if hold["on"] else None, battery())[1]
+    real_center = robot.look_center
+
+    def center():
+        if hold["on"]:
+            raise Preempted("twin-dpad is driving -- brain is lower priority and was refused")
+        return real_center()
+    robot.look_center = center
+    runner.start()
+    for _ in range(5):
+        assert runner.tick()
+    runner._finish_preempted(Preempted(
+        "twin-dpad is driving -- brain is lower priority and was refused"))
+    hold["on"] = True
+    assert runner.status()["paused"], runner.status()
+    clock.crossing = clock.t + 1.0                  # drains under the person's hand
+    for _ in range(40):
+        assert runner.tick()
+    assert reads_held == [], "a held mission read the battery"
+    assert runner.status()["paused"]
+    hold["on"] = False
+    clock.low_seen_at = None
+    while runner.tick():
+        assert clock.t < clock.crossing + 60, "never ended"
+    s = runner.status()
+    assert s["outcome"] == OUT_OF_BUDGET and "battery" in s["end_reason"], s["log_tail"]
+    assert clock.low_seen_at is not None and clock.moves_after_low == 0
+
+
 def test_no_battery_reading_never_ends_a_mission():
     runner = fresh_mock_runner(target_object="red backpack", max_steps=150,
                                battery_floor_v=10.5)

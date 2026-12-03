@@ -326,8 +326,21 @@ A low read counts as a new sample only when its value differs from the last
 one counted or `BATTERY_SAMPLE_S` (12 s) has passed since it (3.76 M2.7: the
 Rover's board refreshes its reading every 10 s and repeats it between, so a
 repeat inside that is the same sag read twice); any read at or over the
-floor resets the count. A moving reading (the fake board's drain) still
-ends inside 2 s; a value that holds ends 12-12.5 s after its first read.
+floor resets the count. **The confirming wait (3.302.B):** a tick that
+begins with one low sample counted and not yet read again
+(`_battery_confirm_wait()`, right after the top-of-tick budget check) sends
+the robot nothing and idles, at most 0.25 s a tick, until the next read is
+due `BATTERY_CHECK_S` after the low one; that read ends the mission or the
+next tick steps as before. Without it the confirming read waited out a
+whole step (a FORWARD is ~1.04 s on the hardware path), so a crossing just
+after a read ended ~2.1 s on (3.302.A). One wait per low sample (counted by
+`_battery_reads`): a sag that recovers, an unreadable read or the board's
+same sample repeated costs one wait of at most 0.5 s, never a stall; it is
+logged once (`... reading it again before the next move`). A moving reading
+(the fake board's drain) ends inside 2 s at any tick phase (worst 1.59 s at
+a 1.04 s tick); a value that holds ends 12-12.5 s after its first read.
+A held mission (3.288.B) reads no battery; the resumed tick's check and
+this wait both come before its first move.
 `robot.get_battery()` with `usable: false`, or a read that raises, never
 ends a mission (logged once). **The robot server's battery ladder (3.137)** ends
 it too: a read whose `level` is `reserve` or `poweroff` ends it at once
@@ -1221,7 +1234,8 @@ cancelled_by)` (`stopped` -> `cancelled`/`stop`, `preempted` ->
   "mission_ended"}` once the mission has ended, cancels a goal accepted
   while it ended, and raises `Preempted` when a goal is refused because a
   person (`DRIVER_MANUAL`) holds the robot; `cancel_goal` does nothing once
-  ended. `_finish` starts `end()` on a thread (`mission-goal-end`) before
+  ended (`{"cancelled": false, "reason": "mission_ended"}`, spelled as
+  3.327/3.328's replies are since 3.302.B). `_finish` starts `end()` on a thread (`mission-goal-end`) before
   its stop: it cancels the mission's OWN goal if nav2 still holds one
   within `OWN_GOAL_TOLERANCE_M` (0.05 m) of it -- the robot server spares a
   goal on the brain's stop -- then closes the client once no goal is on its

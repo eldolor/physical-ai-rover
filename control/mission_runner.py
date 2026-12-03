@@ -575,7 +575,7 @@ class _GatedNavigator:
             if not self._is_running() or self._ending:
                 # The goal on the server may be a person's by now; the
                 # mission's own is ended by cancel_own().
-                return {"canceled": False, "reason": "mission_ended"}
+                return {"cancelled": False, "reason": "mission_ended"}
             self._in_flight += 1
         try:
             return self._sent_cancel()
@@ -1250,6 +1250,12 @@ class MissionRunner:
         self._battery_low = 0
         self._battery_low_v: Optional[float] = None     # the last low reading counted
         self._battery_low_at: Optional[float] = None    # ... and when
+        # 3.302.B: reads taken (attempts, a failed one included), and the
+        # count when the last low reading was counted -- equal means that
+        # reading has not had its confirming read yet (`_battery_confirm_wait`).
+        self._battery_reads = 0
+        self._battery_low_read: Optional[int] = None
+        self._battery_confirm_logged: Optional[int] = None
         self._battery_error_logged = False
         # None means "the agent's own sensor-built scene" -- resolved after
         # the agent exists, below, because that scene reads the agent's
@@ -1795,6 +1801,10 @@ class MissionRunner:
         # -- and at the end as well, so the mission ends within one tick of it.
         if self._out_of_budget():
             return False
+        if self._battery_confirm_wait():
+            # 3.302.B: one low reading waits for its confirming read here,
+            # moving nothing, rather than across a step (E4's 2 s).
+            return self._running
         self._late_dock()
         if self._cooldown_until is not None:
             # 3.31: waiting out a stuck retry. Nothing moves; time passes.
@@ -2191,6 +2201,7 @@ class MissionRunner:
                 and now - self._battery_checked_at < BATTERY_CHECK_S):
             return False
         self._battery_checked_at = now
+        self._battery_reads += 1
         try:
             reading = self.robot.get_battery() or {}
         except Exception as e:  # noqa: BLE001 -- see docstring
@@ -2221,7 +2232,37 @@ class MissionRunner:
                 or now - self._battery_low_at >= BATTERY_SAMPLE_S):
             self._battery_low += 1
             self._battery_low_v, self._battery_low_at = float(v), now
+            self._battery_low_read = self._battery_reads
         return self._battery_low >= BATTERY_LOW_READINGS
+
+    def _battery_confirm_wait(self) -> bool:
+        """3.302.B: True when this tick is the confirming wait -- nothing
+        moved, time passed. A low reading counted and not yet read again
+        holds the next step until the next read is due (`BATTERY_CHECK_S`
+        after it), in idle steps of at most 0.25 s, so a Stop lands within
+        one. Without it the confirming read waited out a whole step (a
+        FORWARD is ~1 s on the hardware path), and a crossing just after a
+        read ended the mission ~2.1 s on (3.302.A). One confirming read per
+        low sample: whatever it says (low again, the board's same sample
+        repeated (M2.7), back over the floor, unreadable), the next tick
+        steps or ends as before -- a repeated sag never stalls the robot."""
+        if not (self.battery_floor_v and 0 < self._battery_low < BATTERY_LOW_READINGS
+                and self._battery_low_read == self._battery_reads):
+            return False
+        remaining = self._battery_checked_at + BATTERY_CHECK_S - self.clock()
+        if remaining <= 0:
+            # Due (the tick's own check above normally took it): read now,
+            # and step only if that did not end the mission.
+            return self._out_of_budget()
+        if self._battery_confirm_logged != self._battery_reads:
+            self._battery_confirm_logged = self._battery_reads
+            self._log_line(f"battery {self._battery_v:.2f} V, under the "
+                           f"{self.battery_floor_v:g} V floor once: reading it again "
+                           "before the next move")
+        with self._lock:
+            self._last_tick_at = time.monotonic()     # M5: a waiting loop is alive
+        self.idle(min(0.25, remaining))
+        return True
 
     def _back_off(self) -> None:
         """3.31: one vetted REVERSE to give whatever is in the way room, then

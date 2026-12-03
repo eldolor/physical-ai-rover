@@ -290,7 +290,8 @@ def test_an_explore_cancel_past_the_running_check_keeps_the_gate_open():
     running[0] = False
     g.end()
     assert g.cancels_snapshot()["goal_end_done"] is False and not closed
-    assert g.cancel_goal()["reason"] == "mission_ended"        # none starts now
+    # 3.302.B fold-in: spelled `cancelled`, as 3.327/3.328's replies are.
+    assert g.cancel_goal() == {"cancelled": False, "reason": "mission_ended"}  # none starts now
     running[0] = True                                           # even if it still read running:
     assert g.cancel_goal()["reason"] == "mission_ended"        # the end has begun
     running[0] = False
