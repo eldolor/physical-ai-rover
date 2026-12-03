@@ -95,3 +95,5 @@ window `allowed`, no overage, at 04:58 UTC 12-03.
 * 3.230.D told "push to dev" ~06:27 UTC; 3.313 next, then 3.305 (after 3.314), then 3.70.S9.
 * 3.230.D LANDED at da9c9c04 (held_keep OFF; rebased past 3.312, conflict in explore._tell_nav resolved by the worker and reviewed). Board now shows 3.230.D and 3.307.B2/N as free: fix 3.230.D's Steps row to done in the owed-records push. D7 (desktop) needs the owed wiring first (fenced by 3.263). Desktop deletes: `plan/3.230-d-keepout`, `plan/3.230-d-keepout-r1`.
 * 3.313 told "push to dev" ~07:02 UTC.
+* 3.313 LANDED at cd4f2788 (113 checked / 6 corrected / 1 unverifiable; twin + control-api ENG re-dated though only the checked cells were re-checked). Desktop delete: its stale remote plan branch (`plan/3.313-spec-verify-twin-cells`).
+* 3.305 told "push to dev" ~07:34 UTC (3.314 landed 1b527640): drop its test_ui_stage3/test_wheel_feedback versions; EBADF forgiveness likely moot after 3.318. Then 3.70.S9 is the last queue item.
