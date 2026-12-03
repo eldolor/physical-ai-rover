@@ -807,6 +807,35 @@ def test_3315_floor_steps_on_dev_as_recorded():
     assert h["0.3cm up"]["tripped"] == h["0.3cm down"]["tripped"] == 0
 
 
+def test_3315_option_2_dropped_on_the_stress_rows_as_recorded():
+    """Amendment 1's drop rule (`compare.py`, `verdict.json`): the climb
+    latch added falls in every climb-then-drop row, so it was dropped and
+    the guard is dev's (no climb latch in it)."""
+    v = _edges("verdict.json")
+    got = {k: (v[k]["falls_before"], v[k]["falls_after"],
+               len(v[k]["dev_tripped_before_hub_over_this_did_not"])) for k in "bcde"}
+    assert got == {"b": (2372, 2669, 171), "c": (3, 38, 3), "d": (16, 172, 25),
+                   "e": (21, 252, 0)}
+    assert not any(v[k]["met"] for k in "bcde")
+    assert not hasattr(TiltGuard, "climb_latched")
+
+
+def test_3315_the_side_lip_lies_under_the_side_that_meets_the_edge_last():
+    import tests.tilt_sweep as ts
+    for ang in (30, -30, 60, -60):
+        w = GridWorld(ts.layout_of("edge"), {"room": set()})
+        w.bumps = []
+        travel = math.pi / 2 + math.radians(ang)
+        ts._lay_extra(w, ("side_lip", 0.01), 3.5, ts.EDGE_Y_M - 0.45, travel, 1)
+        (b,) = w.bumps
+        fx, fy = math.cos(travel), math.sin(travel)
+        lx, ly = fy, -fx                        # left of the travel
+        side = (b.p0[0] - 3.5 - 0.15 * fx) * lx + (b.p0[1] - (ts.EDGE_Y_M - 0.45) - 0.15 * fy) * ly
+        # The lip's side has its leading corner farther from the edge.
+        assert side * ly < 0, ang
+        assert b.p1[1] == pytest.approx(ts.EDGE_Y_M)
+
+
 def test_3315_the_stairwell_on_dev_as_recorded():
     """C3's baseline: the cells dev catches in every run are the bar."""
     s = _edges("before/c3.json")["summary"]

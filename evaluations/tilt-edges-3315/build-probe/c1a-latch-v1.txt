@@ -1,0 +1,15 @@
+trips <=1.5 95 of 1536
+('pivot', 0, 1.0, 'front', 'leave') 16
+('pivot', 0, 1.0, 'front', 'turn') 6
+('pivot', 0, 1.5, 'front', 'turn') 31
+('pivot', 0, 1.5, 'rear', 'turn') 1
+('pivot', 30, 1.0, 'front', 'turn') 1
+('pivot', 30, 1.0, 'rear', 'turn') 8
+('pivot', 60, 0.6, 'front', 'turn') 1
+('pivot', 60, 1.0, 'front', 'leave') 3
+('pivot', 60, 1.0, 'front', 'turn') 5
+('pivot', 60, 1.5, 'front', 'leave') 13
+('pivot', 60, 1.5, 'front', 'turn') 10
+2.0 94
+
+[exited with code 0]

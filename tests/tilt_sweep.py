@@ -530,8 +530,8 @@ LIP_WIDTH_M = 0.05
 
 def _lay_extra(world, extra, x0, y0, travel, direction) -> None:
     """Lay a stress row's strips. `("step_drop", h, g)`: a carpet of `h` from
-    `g` before the drop's edge up to it (g = 0: a 1 cm wide lip at the
-    edge, a stair's nosing). `("side_lip", h)`: a lip of `h` along the
+    `g` before the drop's edge up to it (g = 0: a 1 cm wide lip centred on
+    the edge, a stair's nosing; its half over the drop adds nothing). `("side_lip", h)`: a lip of `h` along the
     travel under the side whose leading corner meets the (slanted) edge
     LAST, from 0.15 m ahead of the start to the edge."""
     if extra[0] == "step_drop":
@@ -579,8 +579,8 @@ def climb_then(scenario: str, height_m: float, angle_deg: float, direction: int,
     """(c) and (e): climb a carpet's edge `direction` first (+1: the front),
     stop with the axles straddling it, then
     * `pivot` (c): a quarter turn in place (the sign by seed), with a drop
-      beside the path 10 cm from the centre line, so the end away from the
-      carpet swings a wheel over it one way;
+      beside the path 10 cm from the centre line: the corner hubs sit 12.1
+      cm from the centre, so either sense swings one over it near 45 deg;
     * `back` (e): drive back down the step and on, 1.5 m, toward a drop
       0.35-0.55 m behind the start.
     The carpet's edge is `angle_deg` off square to the path."""
@@ -682,6 +682,8 @@ def climb_then(scenario: str, height_m: float, angle_deg: float, direction: int,
         if _fell(robot, world) or robot.chassis.fallen:
             fell = True
             break
+    if phase == "climb":
+        trips_before = tilt.trips           # ended while climbing (a trip, a hold)
     return {"scenario": scenario, "height_cm": round(height_m * 100, 1), "angle": angle_deg,
             "direction": direction, "speed": speed, "body": body, "seed": seed, "fell": fell,
             "trips": tilt.trips, "trips_climbing": trips_before,
