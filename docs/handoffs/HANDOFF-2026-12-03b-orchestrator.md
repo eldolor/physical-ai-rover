@@ -89,3 +89,5 @@ window `allowed`, no overage, at 04:58 UTC 12-03.
 * 3.178.B close-out LANDED at 6b35a328 (claim released; remote branch delete unconfirmed, keep it on the desktop list).
 * The board now lists 3.304.A-E and 3.306.A/B/E as `free`: they landed in b608aa3f but their Steps rows were not set to done. Fix the rows in the owed-records docs push.
 * CLAUDE.md 3b says the twin is live from 1b527640 (3.314, another orchestrator's deploy). 3.303 still owes its own deploy after it lands.
+* 3.303 LANDED at 26e74a8b (app.js: dead fetchDistance() removed; 3.303.D has no Thermos record, a 4-line deletion, accepted). Twin DEPLOYED from 26e74a8b: invalidation I6IOF6YPYIA6NN5EBC2TM00CIQ Completed; `<base>` = v/2026.12.0-26e74a8b1fa5/, app.js parity OK. Add `plan/3.303-small-fixes-1202b` to the desktop deletes.
+* Next push turn: 3.307.B (session_01JbXvZsnpxMcXD7XzYXyA86), not yet told.
