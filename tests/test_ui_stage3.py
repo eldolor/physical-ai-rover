@@ -282,7 +282,8 @@ def test_an_idle_robot_is_neutral_and_a_fired_watchdog_in_a_mission_is_amber(bro
         body = resp.json()
         if fired["on"]:
             body["seconds_since_last_command"] = body["watchdog_timeout_s"] + 4.0
-        body.setdefault("watchdog", {})["mission_live"] = live["on"]
+        assert isinstance(body.get("watchdog"), dict), "/health lost its watchdog block"
+        body["watchdog"]["mission_live"] = live["on"]
         route.fulfill(response=resp, body=_json(body))
     page.route(twin_server + "/health", health)
     status = {"body": tiered_status(running=False)}
