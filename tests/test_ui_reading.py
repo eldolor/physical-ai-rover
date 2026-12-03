@@ -181,6 +181,32 @@ def test_unhiding_the_page_does_not_show_an_old_reading_as_fresh(browser, twin_s
     page.context.close()
 
 
+def test_a_reply_to_a_poll_older_than_the_dropped_reading_is_not_drawn(browser, twin_server):
+    """Dropping an old reading also drops the poll in flight: its late reply
+    carries the old words, and no picture (the page had named it)."""
+    page, errors, calls, box = _open(browser, twin_server, _reading(5))
+    text = page.locator("#reading-text")
+    sync_api.expect(text).to_contain_text("mug 82%", timeout=6000)
+    box["hang"] = True
+    for _ in range(60):
+        if box["held"]:
+            break
+        page.wait_for_timeout(100)
+    # The reading becomes older than the limit while its poll is still young
+    # (the page's clock jumps, as a frozen phone's does).
+    page.evaluate("""() => { const real = Date.now.bind(Date); Date.now = () => real() + 9000;
+        document.dispatchEvent(new Event('visibilitychange')); }""")
+    late = _reading(5)
+    late.pop("image_jpeg_base64")
+    try:
+        box["held"][0].fulfill(status=200, content_type="application/json", body=json.dumps(late))
+    except Exception:  # noqa: BLE001 -- the page aborted it: that is the fix
+        pass
+    page.wait_for_timeout(300)
+    assert "mug 82%" not in text.inner_text()
+    page.context.close()
+
+
 def test_a_stalled_poll_does_not_leave_the_panel_looking_fresh(browser, twin_server):
     page, errors, calls, box = _open(browser, twin_server, _reading(5))
     text = page.locator("#reading-text")
@@ -192,8 +218,8 @@ def test_a_stalled_poll_does_not_leave_the_panel_looking_fresh(browser, twin_ser
     page.wait_for_timeout(300)
     assert aborted, "the abandoned request was left open"
     sync_api.expect(page.locator("#reading-img")).to_be_hidden()
-    box["hang"] = False                                    # and it comes back by itself
-    sync_api.expect(text).to_contain_text("mug 82%", timeout=8000)
+    box["hang"] = False                                    # and it comes back by itself,
+    sync_api.expect(text).to_contain_text("mug 82%", timeout=13000)   # at worst the 8 s limit and a tick
     sync_api.expect(page.locator("#reading-img")).to_be_visible()
     for route in box["held"]:
         try:

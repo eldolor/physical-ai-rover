@@ -30,11 +30,22 @@ export function createReading(ask, onChange, limitMs) {
                                   function (e) { clearTimeout(timer); reject(e); });
     });
   }
-  function forget() { set({ status: "idle", answer: null, picture: null, error: null }); }
+  // Nothing held, and nothing in flight can still land: a late reply was asked
+  // with the dropped picture's name, so it would bring words with no picture.
+  function drop(status, error) {
+    seq++; busy = false;
+    if (flight) flight.abort();
+    set({ status: status, answer: null, picture: null, error: error });
+  }
+  function clear() { drop("idle", null); }
   async function poll() {
     // An answer not refreshed for that long (the tab or the page was away)
     // carries an age that has stopped counting: it is not drawn again.
-    if (r.status === "ok" && Date.now() - heardAt > limit) forget();
+    // With a poll still out, nothing has been heard for the limit: that is a
+    // miss, and that poll is given up too. With none out, just ask afresh.
+    if (r.status === "ok" && Date.now() - heardAt > limit) {
+      if (busy) drop("error", "no answer in time"); else drop("idle", null);
+    }
     if (busy) return;                          // a slow tunnel is not outrun by the timer
     busy = true;
     const mine = ++seq;
@@ -60,7 +71,7 @@ export function createReading(ask, onChange, limitMs) {
     } finally { if (mine === seq) busy = false; }
   }
   return { reading: r, poll: poll,
-           clear: function () { seq++; busy = false; if (flight) flight.abort(); forget(); } };
+           clear: clear };
 }
 
 function pct(v) { return typeof v === "number" ? Math.round(v * 100) + "%" : "?"; }
