@@ -12,7 +12,7 @@ failed. Session ids are cloud session ids (`get_session`); the model is
 |---|---|---|---|---|---|---|
 | ros-alignment | `PLAN-ros-alignment.md` | cloud | session_01JbXvZtFYJGwZHveCfeUJDa (handing over: over 150K; successor being started) | 2 | none (queue empty since 08:36; all 12-03 workers landed, see `HANDOFF-2026-12-03b-orchestrator.md`) | 2026-12-03 13:00 |
 | body-agnostic | `PLAN-body-agnostic.md` (Y steps, 3.266 on) | cloud | session_01JbXvZrtYTYm12arJmkiNUb (handing over at ~260K; successor starting) | 2 | none (push queue empty; both slots free) | 2026-12-03 12:25 |
-| desktop | home machines, `DESKTOP-QUEUE.md` | desktop | see `HANDOFF-2026-12-03-desktop-orchestrator.md` | locks decide | -- | 2026-12-03 (from its handoff; the orchestrator updates) |
+| desktop | home machines, `DESKTOP-QUEUE.md` | desktop | local_8bbf482c-6a95-4877-b236-b3fe23f19d8a (took over from local_7cb276b1 on 2026-12-03) | 2 (one full suite at a time: 14 GB RAM) | 3.315.A (tilt guard, resuming after the reboot); recovering 3.236.A6, 3.275, 3.286 pushes | 2026-12-03 13:30 |
 
 Rows seeded 2026-12-03 from the newest handoffs by the session that wrote
 3.323; each orchestrator corrects its own on its next start. At 12:20 UTC
