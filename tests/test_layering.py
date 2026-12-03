@@ -34,8 +34,9 @@ ALLOWED_PACKAGE_EDGES = {
     "sim": {"robot", "world"},     # the simulator implements the robot's contracts
     "config": set(),               # a leaf: yaml and the standard library (Y2)
 }
-# brain/, control/ and sim/ do not import config/ (yet): control -> config would
-# close a cycle with config -> control below; Y3 decides the brain's side.
+# brain/ and sim/ do not import config/. control/ reaches it at one file, lazily
+# (below): an import-time control -> config edge would close a cycle with
+# config -> control.
 
 # 2. Edges that are allowed only from named files (the factories, by design:
 #    they pick a backend, so they are the one place a core package may name sim).
@@ -46,6 +47,10 @@ FILE_ONLY_EDGES = {
     # LAZY ONLY, and never in the robot server's process (tests/test_offline_mode.py
     # forbids `control` there); test_config_reaches_control_only_lazily pins it.
     ("config", "control"): {"config/schema.py"},
+    # 3.267 item 3: the brain's CORS list through the schema's one parser.
+    # LAZY ONLY (test_control_reaches_config_only_lazily): the walks Lambda
+    # imports brain_config and ships no config/schema.py.
+    ("control", "config"): {"control/brain_config.py"},
 }
 
 # 3. Driver modules: reached only by the factory (and the simulator's fake of
@@ -236,6 +241,20 @@ def test_config_reaches_control_only_lazily():
         for mod, line, lazy in imports_of(text, rel):
             if mod.split(".")[0] == "control":
                 assert lazy, f"{rel}:{line} imports {mod} at module level"
+
+
+def test_control_reaches_config_only_lazily():
+    """3.267 item 3: control/brain_config.py's one edge to config/ stays inside
+    load_allowed_origins(), so neither package imports the other at import."""
+    seen = []
+    for rel, text in _sources().items():
+        if _package(rel) != "control":
+            continue
+        for mod, line, lazy in imports_of(text, rel):
+            if mod.split(".")[0] == "config":
+                assert lazy, f"{rel}:{line} imports {mod} at module level"
+                seen.append(rel)
+    assert set(seen) == {"control/brain_config.py"}
 
 
 def test_config_names_control_by_string_nowhere():

@@ -170,3 +170,89 @@ def test_y2_4_a_non_mapping_file_is_a_value_error(text, tmp_path):
     path.write_text(text)
     with pytest.raises(ValueError, match="mapping"):
         load_allowed_origins(path)
+
+
+# --- 3.267 item 3: one reader of server.allowed_origins, one path rule ---------------
+def _shipped_with(tmp_path, origins):
+    data = yaml.safe_load((ROOT / "config" / "robot.yaml").read_text())
+    data["server"] = {**(data.get("server") or {}), "allowed_origins": origins}
+    path = tmp_path / "robot.yaml"
+    path.write_text(yaml.safe_dump(data))
+    return path
+
+
+@pytest.mark.parametrize("origins", [[], "*", [1], [" https://a.example"], None, [""]])
+def test_3267_3_a_malformed_list_fails_both_start_ups_with_the_same_error(origins, tmp_path):
+    """Both create_app()s refuse it, with the same exception type and text:
+    one parser (config/schema.allowed_origins), not two that agree."""
+    from config import schema
+    from control import brain_server
+    from robot import server
+
+    path = _shipped_with(tmp_path, origins)
+    with pytest.raises(schema.ConfigError) as robot_err:
+        server.create_app(str(path))
+    with pytest.raises(schema.ConfigError) as brain_err:
+        brain_server.create_app(str(path))
+    assert str(robot_err.value) == str(brain_err.value)
+    assert "server.allowed_origins" in str(brain_err.value)
+
+
+def test_3267_3_the_brain_parses_the_list_with_the_schemas_parser(monkeypatch, tmp_path):
+    """The brain's reader IS the schema's: replacing the schema's parser
+    replaces the brain's answer."""
+    from config import schema
+    from control.brain_config import load_allowed_origins
+
+    path = _shipped_with(tmp_path, ["https://a.example"])
+    monkeypatch.setattr(schema, "allowed_origins", lambda data, path=None: ["sentinel"])
+    assert load_allowed_origins(path) == ["sentinel"]
+
+
+_PREFLIGHT = """
+import sys
+from fastapi.testclient import TestClient
+import importlib
+app = importlib.import_module(sys.argv[1]).app
+c = TestClient(app)
+for origin in sys.argv[2:]:
+    r = c.options("/health", headers={"Origin": origin, "Access-Control-Request-Method": "GET"})
+    print(origin, r.headers.get("access-control-allow-origin"))
+"""
+
+
+def _module_app(module, env_path, *origins):
+    import os
+    import subprocess
+    import sys
+    env = {k: v for k, v in os.environ.items()
+           if k not in ("APP_SHARED_SECRET", "ROBOT_CONFIG_PATH", "UVICORN_HOST")}
+    if env_path is not None:
+        env["ROBOT_CONFIG_PATH"] = env_path
+    return subprocess.run([sys.executable, "-c", _PREFLIGHT, module, *origins], cwd=ROOT,
+                          env=env, capture_output=True, text=True, timeout=120)
+
+
+@pytest.mark.parametrize("module", ["robot.server", "control.brain_server"])
+def test_3267_3_both_module_apps_take_robot_config_path(module, tmp_path):
+    """The rule, the same on both sides: the module-level app loads
+    ROBOT_CONFIG_PATH when it is set and non-empty, else the shipped yaml."""
+    path = _shipped_with(tmp_path, ["https://only.example"])
+    ran = _module_app(module, str(path), "https://only.example", "https://evil.example")
+    assert ran.returncode == 0, ran.stderr[-2000:]
+    assert "https://only.example https://only.example" in ran.stdout
+    assert "https://evil.example None" in ran.stdout
+    # "" is unset: the shipped ["*"] answers any origin.
+    ran = _module_app(module, "", "https://evil.example")
+    assert ran.returncode == 0, ran.stderr[-2000:]
+    assert "https://evil.example None" not in ran.stdout
+
+
+def test_3267_3_a_malformed_list_stops_both_module_apps_alike(tmp_path):
+    path = _shipped_with(tmp_path, "*")
+    errs = []
+    for module in ("robot.server", "control.brain_server"):
+        ran = _module_app(module, str(path))
+        assert ran.returncode != 0
+        errs.append([ln for ln in ran.stderr.splitlines() if "ConfigError" in ln][-1])
+    assert errs[0] == errs[1] and "server.allowed_origins" in errs[0]
