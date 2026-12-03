@@ -79,6 +79,26 @@ not. This order governs the blocks below where they differ:
 * **Not changed:** the "still never" list below. Those are the user's own
   switches in CLAUDE.md 3c, not options to recommend.
 
+**The orchestrator's model is fixed** (the user, 2026-12-03: the orchestrator
+always runs on a high-reasoning model; the user names it and evaluates any
+newer one before switching).
+
+* Run on the model the user set for this orchestrator: `get_session`'s
+  `configured_model`. Start every successor orchestrator with
+  `create_session` on that same model id (not a family alias, which can
+  move to an unevaluated model) and `effort` "high" or above. This rule is
+  the standing instruction that lets you set `effort`.
+* Never a smaller or faster model for the orchestrator, to save quota or
+  otherwise. Pacing (section 2) saves quota by the worker count and the
+  workers' models, never by the orchestrator's.
+* A fallback: when `last_served_model` differs from `configured_model`,
+  record it in the ledger, decide nothing irreversible on that turn
+  (approvals to push, deploys, closing a step), and hand over to a fresh
+  session on the configured model if it lasts past one turn.
+* A newer model is the user's to evaluate and adopt. You may propose an
+  evaluation when one appears, as a spending question if it costs money;
+  you never switch yourself.
+
 **The orchestrator decides** (2026-11-21; 2026-11-29: "You are approved to
 proceed with your recommended options").
 
