@@ -29,6 +29,7 @@ their own variables and are not listed here.
 | `DEPTH_PITCH_DEG` | The depth camera's mount pitch | `hardware.depth_mount.pitch_deg` | unset | `robot/factory.py` |
 | `DEPTH_X_CM` | The depth camera's mount, ahead of centre | `hardware.depth_mount.x_cm` | unset | `robot/factory.py` |
 | `ENV_LABEL` | The deployment's name, for the twin's banner | no yaml twin | unset | `control/admin_server.py`, `robot/server.py` |
+| `EVALUATIONS_DIR` | The Lab console's local Evaluations shelf: a folder holding `evaluations/`; unset lists nothing (3.330) | no yaml twin | unset | `control/evaluation_shelf.py` |
 | `EXPLORE_ASK` | 0/1/true/false: explore asks a person at each goal (3.88) | `brain.explore_ask` | unset | `control/brain_config.py` |
 | `EXPLORE_CHOICE_DIR` | Where ask mode's choices are written | `brain.explore_choice_dir` | unset | `control/brain_config.py` |
 | `EXPLORE_CLIMB` | off/on: one bounded climb at a hold (3.230.C) | `brain.explore_climb` | unset | `control/brain_config.py` |

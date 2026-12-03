@@ -440,6 +440,8 @@ ROWS = {
     "RECORDING_BACKEND": ("`local` or `s3`: where walks are kept", "brain.recording_backend"),
     "RECORDING_BUCKET": ("The walks' S3 bucket", "brain.recording_bucket"),
     "RECORDING_PREFIX": ("The walks' key prefix", "brain.recording_prefix"),
+    "EVALUATIONS_DIR": ("The Lab console's local Evaluations shelf: a folder holding "
+                        "`evaluations/`; unset lists nothing (3.330)", NO_YAML_TWIN),
     "INVENTORY_BUCKET": ("The private bucket a mission's inventory is uploaded to (3.46)",
                          "brain.inventory_bucket"),
     "INVENTORY_DIR": ("Where a mission's inventory is written locally", "brain.inventory_dir"),
