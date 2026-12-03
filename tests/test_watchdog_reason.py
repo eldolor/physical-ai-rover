@@ -311,7 +311,11 @@ def test_health_describes_the_new_fields_and_never_judges_them(url):
     """M5: only what a release can be blamed for reaches a verdict."""
     _start(url)
     _move(url)
-    time.sleep(TRIP_AFTER_S + SLACK_S)
+    # Wait on the trip itself, not a fixed sleep: under load (the xdist fast
+    # tier) it lands late. Same assertions after it (3.321).
+    deadline = time.monotonic() + 10.0
+    while time.monotonic() < deadline and _wd(url)["trip"] is None:
+        time.sleep(0.05)
     report = check_robot(url)
     assert report["description"]["watchdog"]["trip"]["how"] == "silence", report
     assert report["description"]["last_stop_reason"] is not None
