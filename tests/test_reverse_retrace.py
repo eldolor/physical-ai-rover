@@ -301,7 +301,7 @@ def test_an_idle_gap_keeps_the_track():
 def test_a_gap_with_a_little_motion_across_it_still_starts_afresh():
     """Net travel and heading do not bound a path (a code-review scenario:
     out, pivot, back, pivot back), so no gap over GAP_S is bridged."""
-    track = RetraceTrack()
+    track = RetraceTrack(nominal())
     t, s = _straight(track, 40)
     track.update(t + 1.0, s + 0.010, 0.0)            # 1 cm over a 1 s silence
     assert track.room_cm(t + 1.0) == 0.0
@@ -309,7 +309,7 @@ def test_a_gap_with_a_little_motion_across_it_still_starts_afresh():
 
 
 def test_only_an_unwatched_drop_carries_a_gap():
-    track = RetraceTrack()
+    track = RetraceTrack(nominal())
     t, s = _straight(track, 40)
     track.update(t + 1.0, s + 0.10, 0.0)
     assert track.last_gap_s == pytest.approx(1.0)
