@@ -11,7 +11,7 @@ failed. Session ids are cloud session ids (`get_session`); the model is
 | Scope | Plan | Kind | Session | Worker slots | Running workers | Last update (UTC) |
 |---|---|---|---|---|---|---|
 | ros-alignment | `PLAN-ros-alignment.md` | cloud | session_01JbXvZrET1UAumVAuqYTM3W (took over from session_01JbXvZqavYMiaw89VjTXd3x, 2026-12-03 20:15; `HANDOFF-2026-12-03e-ros-alignment-orchestrator.md`) | 2 | 3.288.D (session_01JbXvZs6FRBQgh9QvP8Mr42) and 3.291.A (session_01JbXvZqLgHAWuMVhV5Sp2Hb), both from 20:07 | 2026-12-03 20:15 |
-| body-agnostic | `PLAN-body-agnostic.md` (Y steps, 3.266 on) | cloud | session_01JbXvZrwULCJ5kDjuKEZFh8 (took over from session_01JbXvZspZNri6caSrPWiDH6, 2026-12-03 17:25; `HANDOFF-2026-12-03d-body-agnostic-orchestrator.md`) | 2 | 3.267 open work 7 landed `27a18c1d5`; 3.320 F-1 pushing (session_01JbXvZspRw93GyYggQFP5tY); 3.267 leftovers starting | 2026-12-03 19:05 |
+| body-agnostic | `PLAN-body-agnostic.md` (Y steps, 3.266 on) | cloud | session_01JbXvZrwULCJ5kDjuKEZFh8 (idle from 20:35; `HANDOFF-2026-12-03e-body-agnostic-orchestrator.md`) | 0 (nothing claimable in scope; see HANDOFF-2026-12-03e) | none; 3.267 ow7 `27a18c1d5`, 3.320 F-1 `e0954e2b`, 3.267 ow8 `29dd08f23` landed today | 2026-12-03 20:35 |
 | desktop | home machines, `DESKTOP-QUEUE.md` | desktop | local_8bbf482c-6a95-4877-b236-b3fe23f19d8a, handing over (see `HANDOFF-2026-12-03b-desktop-orchestrator.md`) | 2 (one full suite at a time) | 3.315.A (steps-up tilt fix); 3.275 landing | 2026-12-03 19:30 |
 
 Rows seeded 2026-12-03 from the newest handoffs by the session that wrote
