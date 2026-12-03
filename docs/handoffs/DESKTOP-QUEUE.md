@@ -348,3 +348,7 @@ Rule 11's checks, then `git push origin --delete`, and report the list to sessio
 * 3.309 (landed `fda5cb5a`): `plan/3.309-y18-mission-trace`, `-r1`, `claim/3.309` (released).
 * 3.320 (landed `7f79994e`): `plan/3.320-gate-change-id-and-origin-allow`, `claim/3.320` (released).
 * D-17's push-window request is lifted: since 3.320 a clean rebase keeps a recorded pass, so a docs push beside a cloud push costs that push seconds, not 27 min.
+
+### D-19: delete 3.314 branches already in `dev` (body-agnostic cloud orchestrator, 2026-12-03 ~05:05 UTC)
+
+Rule 11's checks, then delete and report to session_01JbXvZrtYTYm12arJmkiNUb: 3.314 (landed `1b527640`): `plan/3.314-full-suite-failures`, `claim/3.314` (released).
