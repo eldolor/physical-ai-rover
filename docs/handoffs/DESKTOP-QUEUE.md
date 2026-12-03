@@ -385,8 +385,9 @@ Rule 11's checks first (each branch's content in `dev`, no live claim, no commit
 * 3.319 (landed `06893106`): `plan/3.319-index-rebase-dupes`, `-r1`.
 * 3.178.B close-out (landed `6b35a328`): `plan/3.178-b-closeout`.
 * 3.303 (landed `26e74a8b`): `plan/3.303-small-fixes-1202b`.
+* 3.327 (landed `e6d5474c`): `plan/3.327-fakenav-end-thread`, `claim/3.327` (released).
 * 3.307.A+B (landed `d168ecf3`): `plan/3.307-planner-c8`. 3.307.N (landed `49480887`): `plan/3.307-n-house36`, `plan/3.307-n-house36-r2`, `claim/3.307.N` (released; origin refused the delete).
-* 3.288 history branch: `plan/3.288-dpad-ends-mission` only if rule 11's check shows its content in `dev` (3.288.B now works on `plan/3.288-b-pause`).
+* 3.288 history branch: `plan/3.288-dpad-ends-mission` and the stale pre-rebase `plan/3.288-b-pause` (once 3.288.B lands) only if rule 11's check shows its content in `dev` (3.288.B now works on `plan/3.288-b-pause`).
 * `claim/3.300`: origin refused its release; delete it only if no session holds it (3.300 landed `4c005de4`).
 
 ### D-25: delete 3.324 branches already in `dev` (body-agnostic cloud orchestrator session_01JbXvZspZNri6caSrPWiDH6, 2026-12-03 ~15:15 UTC)
