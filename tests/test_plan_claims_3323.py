@@ -23,6 +23,7 @@ OTHER = "session_01SOMEONEELSE"
 
 def as_cloud(monkeypatch, sid, parent=""):
     """Run as the cloud session `sid` (its container exports the cse_ form)."""
+    monkeypatch.setenv("CLAUDE_CODE_REMOTE", "true")
     monkeypatch.setenv("CLAUDE_CODE_REMOTE_SESSION_ID", "cse_" + pc.session_core(sid))
     if parent:
         monkeypatch.setenv(pc.PARENT_ENV, parent)
@@ -83,7 +84,7 @@ def test_criterion_2_where_deletes_are_refused_it_leaves_a_released_record(repo,
     as_cloud(monkeypatch, ORCH)
     assert pc.release("3.90.A", cwd=repo, me=o, child=WORKER) == ["3.90.A"]
     rec = released(repo, "3.90.A")
-    assert rec is not None and rec["was"] == c["sha"] and rec["forced"] == "no"
+    assert rec is not None and rec["was"] == c["sha"] and rec["forced"] == "child"
     remote, err = pc.remote_claims(repo)
     assert err is None and [x for x in remote if x["step"] == "3.90.A"] == []
 
@@ -154,3 +155,64 @@ def test_an_allow_keeps_the_parent_link(repo, owners, monkeypatch):
     parsed = pc.parse_claim_message(message(repo, remote_refs(repo)["3.90.A"]))
     assert parsed.get("parent") == pc.cloud_digest(ORCH)
     assert parsed.get("worker") == pc.cloud_digest(WORKER)
+
+
+# ---------- review fixes ----------
+
+def test_outside_the_cloud_the_parent_env_links_nothing_and_warns(repo, owners, monkeypatch, capsys):
+    _, w = owners()
+    monkeypatch.setenv(pc.PARENT_ENV, ORCH)
+    monkeypatch.delenv("CLAUDE_CODE_REMOTE", raising=False)
+    monkeypatch.delenv("CLAUDE_CODE_REMOTE_SESSION_ID", raising=False)
+    c = pc.claim("3.90.A", cwd=repo, me=w)
+    assert "parent" not in c and "worker" not in c
+    assert "not a cloud session" in capsys.readouterr().err
+    assert "parent:" not in message(repo, remote_refs(repo)["3.90.A"])
+
+
+def test_a_cloud_id_without_the_cloud_flag_is_no_cloud_session(monkeypatch):
+    monkeypatch.delenv("CLAUDE_CODE_REMOTE", raising=False)
+    monkeypatch.setenv("CLAUDE_CODE_REMOTE_SESSION_ID", "cse_01X")
+    assert pc.own_cloud_session() == ""
+
+
+def test_a_later_plain_claim_inherits_the_sessions_parent(repo, owners, monkeypatch):
+    """A hook's hint prints plain `claim <step>`; the link must survive it."""
+    _, w = owners()
+    as_cloud(monkeypatch, WORKER, parent=ORCH)
+    pc.claim("3.90.A", cwd=repo, me=w)
+    monkeypatch.delenv(pc.PARENT_ENV)
+    c2 = pc.claim("3.91.A", cwd=repo, me=w)
+    assert c2["parent"] == pc.cloud_digest(ORCH) and c2["worker"] == pc.cloud_digest(WORKER)
+    parsed = pc.parse_claim_message(message(repo, remote_refs(repo)["3.91.A"]))
+    assert parsed["parent"] == pc.cloud_digest(ORCH)
+
+
+def test_a_reclaim_keeps_what_origin_published(repo, owners, monkeypatch):
+    _, w = owners()
+    as_cloud(monkeypatch, WORKER)
+    pc.claim("3.90.A", cwd=repo, me=w)
+    as_cloud(monkeypatch, WORKER, parent=ORCH)
+    c = pc.claim("3.90.A", cwd=repo, me=w)
+    assert "parent" not in c and "worker" not in c
+
+
+def test_child_release_of_a_step_with_no_claim_is_refused(repo, monkeypatch):
+    as_cloud(monkeypatch, ORCH)
+    with pytest.raises(pc.ClaimRefused, match="not on origin"):
+        pc.release("3.90.A", cwd=repo, child=WORKER)
+
+
+def test_child_release_refuses_when_the_claim_moved_meanwhile(repo, owners, monkeypatch):
+    c = worker_claim(repo, owners, monkeypatch)
+    calls = []
+
+    def moved(top, step, sha, me, forced=False):
+        calls.append(forced)
+        return False, True, "lease refused"
+    monkeypatch.setattr(pc, "_withdraw", moved)
+    _, o = owners()
+    as_cloud(monkeypatch, ORCH)
+    with pytest.raises(pc.ClaimRefused, match="changed on origin"):
+        pc.release("3.90.A", cwd=repo, me=o, child=WORKER)
+    assert calls == ["child"] and remote_refs(repo)["3.90.A"] == c["sha"]

@@ -276,8 +276,36 @@ def cloud_digest(raw: str) -> str:
     return _digest("s-", core) if core else ""
 
 
+def _link_parent(c: dict, ours, mine: list):
+    """3.323: set `parent` and `worker` on a new claim. A claim already on
+    origin keeps what it published; else PICAR_PARENT_SESSION names the
+    orchestrator, or, unset, this session's earlier claims do (a hint's
+    plain `claim` keeps the link). Both or neither: a parent with no cloud
+    session of its own to name could never be freed by it."""
+    if ours is not None:
+        for k in PARENT_KEYS:
+            if ours.get(k):
+                c[k] = ours[k]
+        return
+    parent = cloud_digest(os.environ.get(PARENT_ENV, "")) or next(
+        (x["parent"] for x in mine if x.get("parent")), "")
+    if not parent:
+        return
+    worker = own_cloud_session()
+    if not worker:
+        print(f"claim: WARNING {PARENT_ENV} is set but this is not a cloud session; the claim "
+              "carries no parent link, so only `release` by this session or the user's "
+              "`--force` frees it", file=sys.stderr)
+        return
+    c["parent"], c["worker"] = parent, worker
+
+
 def own_cloud_session() -> str:
-    """This cloud session's digest, '' outside a Claude Code cloud session."""
+    """This cloud session's digest, '' outside a Claude Code cloud session
+    (`CLAUDE_CODE_REMOTE=true`, as `host()` reads it). Advisory, like every
+    claim identity: it keeps honest sessions apart and authenticates no one."""
+    if os.environ.get("CLAUDE_CODE_REMOTE", "").lower() != "true":
+        return ""
     return cloud_digest(os.environ.get("CLAUDE_CODE_REMOTE_SESSION_ID", ""))
 
 
@@ -353,7 +381,8 @@ def released_message(step: str, by: str, forced: bool, was: str) -> str:
     held by another machine (`h-released`), so it blocks that step and, by
     its one-session-per-section rule, that section until it updates,
     instead of failing every claim with "could not read the holder"."""
-    vals = {"by": by or "", "forced": "yes" if forced else "no", "was": was}
+    vals = {"by": by or "", "was": was,          # 3.323: "child" -- freed by its orchestrator
+            "forced": "child" if forced == "child" else ("yes" if forced else "no")}
     old = {"step": step, "section": section_of(step), "title": "released (free on dev: update this checkout)",
            "session": RELEASED_SESSION, "worktree": "", "branch": "",
            "host": RELEASED_HOST, "pid": "", "start": "", "at": _utc()}
@@ -503,13 +532,13 @@ def _push_replace(top: str, step: str, sha: str, expect: str):
     return code == 0, code != 0 and _rejected(err), err
 
 
-def _push_released(top: str, step: str, was: str, me, forced: bool):
+def _push_released(top: str, step: str, was: str, me, forced):
     """Turn the claim `was` into a released record, under a lease on `was`."""
     rec = _orphan_commit(top, released_message(step, (me or {}).get("session") or "", forced, was))
     return _push_replace(top, step, rec, was)
 
 
-def _withdraw(top: str, step: str, sha: str, me, forced: bool = False):
+def _withdraw(top: str, step: str, sha: str, me, forced=False):
     """Give back the claim `sha` on origin: deleted where origin allows it
     (3.139), else -- the cloud refuses deletes (HTTP 403) -- replaced by a
     released record (3.179.B). Either push is leased on `sha`, so a claim
@@ -1141,11 +1170,8 @@ def claim(sid: str, cwd=None, me=None, accept_overlap=False) -> dict:
              "session": b.me.get("session") or "", "host": b.me.get("host") or host(),
              "worktree": b.top, "branch": b.here, "accepted_overlap": accepted or [],
              "claimed_at": time.strftime("%Y-%m-%dT%H:%M:%S"), "at": _utc()}
-        parent = cloud_digest(os.environ.get(PARENT_ENV, ""))
-        if parent:                                    # 3.323: started by an orchestrator
-            c["parent"] = parent
-            c["worker"] = own_cloud_session()
         ours = next((x for x in b.remote if x["step"] == sid and same_owner(x, b.me)), None)
+        _link_parent(c, ours, [x for x in b.claims if same_owner(x, b.me)])
         if ours:                                      # already published: the file follows origin
             local = next((x for x in b.claims if x["step"] == sid and same_owner(x, b.me)), None)
             if local and local.get("sha") == ours["sha"]:
@@ -1258,6 +1284,7 @@ def release(sid=None, cwd=None, me=None, force=False, unpushed=False, child="") 
         raise SystemExit("release --force names one step")
     if child and (not sid or force):
         raise SystemExit("release --child names one worker and one step")
+    withdraw_as = "child" if child else force
     top, common = rp
     gone = []
     m = BRANCH_RE.match(git("rev-parse", "--abbrev-ref", "HEAD", cwd=top, check=False))
@@ -1270,6 +1297,8 @@ def release(sid=None, cwd=None, me=None, force=False, unpushed=False, child="") 
         remote, err = remote_claims(top)
         if err:
             raise SystemExit(f"release: cannot read the claims on origin ({err}); nothing released")
+        if child and not any(c["step"] == sid for c in remote):
+            raise ClaimRefused(f"release --child refused: {sid} -- claim/{sid} is not on origin")
         for step in sorted({c["step"] for c in local + remote if not sid or c["step"] == sid}):
             loc = [c for c in local if c["step"] == step]
             rem = next((c for c in remote if c["step"] == step), None)
@@ -1309,12 +1338,15 @@ def release(sid=None, cwd=None, me=None, force=False, unpushed=False, child="") 
                         f"`release --unpushed {step}` to give the claim back anyway; released so "
                         f"far: {', '.join(gone) or 'nothing'}")
             if ok_r:
-                done, rejected, e = _withdraw(top, step, ok_r["sha"], me, forced=force)
+                done, rejected, e = _withdraw(top, step, ok_r["sha"], me, forced=withdraw_as)
+                if rejected and child:        # 3.323: the ref moved; it is someone's now
+                    raise ClaimRefused(f"release --child refused: claim/{step} changed on origin "
+                                       "since it was read; nothing released")
                 if rejected:                  # 3.320: an `allow` may have rewritten the same claim
                     now, _ = remote_claims(top)
                     again = next((x for x in now if x["step"] == step and same_owner(x, ok_r)), None)
                     if again:
-                        done, rejected, e = _withdraw(top, step, again["sha"], me, forced=force)
+                        done, rejected, e = _withdraw(top, step, again["sha"], me, forced=withdraw_as)
                         if not done:
                             raise SystemExit(f"release: claim/{step} keeps changing on origin "
                                              f"({e or 'lease refused'}); nothing released for it")

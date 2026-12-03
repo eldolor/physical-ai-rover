@@ -379,7 +379,11 @@ Continuing an existing section: work in its worktree
      the orchestrator may run `release --child <worker session id> <step>`.
      The tool refuses unless the caller is the claim's parent and the
      named session its holder; any other claim still needs the user's
-     `--force`.
+     `--force`. Cloud sessions only (`CLAUDE_CODE_REMOTE=true`): a desktop
+     claim gets no link, and the tool warns. The session's later claims
+     inherit the link without the variable. Like every claim identity it
+     is advisory: it keeps honest sessions apart and authenticates no one,
+     so a session that poses as its parent breaks this rule.
    * The hooks fence what another session holds, and a section's own
      work (each refusal names the claim or `allow` command). Since 3.241
      (the user, 2026-11-29) a path in the Touches of an open step that

@@ -381,7 +381,8 @@ INTO it is refused, from cloud and desktop workers alike
    claim <step>` (`claim 3.N` for a section with no Steps table; `new` for
    a new one), run as `PICAR_PARENT_SESSION=<your session id> python
    tools/plan_section.py claim <step>` so you can free it if the worker
-   dies (3.323). If refused, it stops and reports (rule 12). The brief also
+   dies (3.323; cloud orchestrator and cloud worker only, and the worker's
+   later claims inherit the link). If refused, it stops and reports (rule 12). The brief also
    gives your session id to report to.
 2. **Where to work:**
    * **In the cloud:** the clone the session starts in. Make or check out
@@ -468,7 +469,7 @@ INTO it is refused, from cloud and desktop workers alike
   held): when an event wakes you, `get_session` it once. If its status
   bucket is `failed` or it is archived, free its claim with `python
   tools/plan_section.py release --child <worker session id> <step>` (3.323;
-  refused unless you are its parent), note it in the section file and the
+  refused unless you are its parent; a desktop worker's claim has no link), note it in the section file and the
   ledger, and give the step to a fresh worker from its pushed branch. A
   claim the tool refuses stays for the user's `--force`; list it in the
   day's report and plan around it.
