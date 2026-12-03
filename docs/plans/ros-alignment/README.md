@@ -304,6 +304,6 @@ numbered 3.18 here. New sections: `python tools/plan_section.py new`
 | [3.306](3.306-small-fixes-1202c.md) | Small fixes batch 3: code findings from the spec passes |
 | [3.308](3.308-vlm-frame-size.md) | The local VLM on the Rover's frames: latency at 480 image tokens, frame size, pace and crops |
 | [3.310](3.310-y20b-version.md) | Y20 part B: VERSION in /health and a versioned twin prefix |
-| [3.312](3.312-y8-leftovers.md) | Y8's leftovers: the last Rover geometry copies outside the description |
 | [3.311](3.311-retrace-outline-from-body.md) | robot/retrace.py reads the Rover's outline from the BodyDescription |
+| [3.312](3.312-y8-leftovers.md) | Y8's leftovers: the last Rover geometry copies outside the description |
 <!-- /sections -->
