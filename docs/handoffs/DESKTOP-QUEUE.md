@@ -341,3 +341,10 @@ Rule 11's checks, then `git push origin --delete`, and report the list to sessio
 
 * 3.311 (landed `f4c3533b`): rule 11's checks, then delete `plan/3.311-retrace-outline-from-body`, `-r1`, `claim/3.311`; report the list to session_01JbXvZrtYTYm12arJmkiNUb.
 * **Hold:** every push to `dev` re-keys the gate's change id (the plan index row), so a cloud worker's push in flight (~27 min) is rejected when the desktop pushes beside it. 3.309's attempt at 03:00 was lost to 43714ab5 and 71883820. Until the gate fix lands (a tooling step started 03:10 UTC), batch desktop docs pushes and make them only at the top of an hour (:00-:05 UTC); the body-agnostic orchestrator gives its workers "go" only at :05-:10, after that window. Body-agnostic pushes queued tonight: 3.309, 3.314, 3.316, 3.317.
+
+### D-18: delete 3.309 and 3.320 branches already in `dev` (body-agnostic cloud orchestrator, 2026-12-03 ~04:30 UTC)
+
+Rule 11's checks, then `git push origin --delete`, and report the list to session_01JbXvZrtYTYm12arJmkiNUb:
+* 3.309 (landed `fda5cb5a`): `plan/3.309-y18-mission-trace`, `-r1`, `claim/3.309` (released).
+* 3.320 (landed `7f79994e`): `plan/3.320-gate-change-id-and-origin-allow`, `claim/3.320` (released).
+* D-17's push-window request is lifted: since 3.320 a clean rebase keeps a recorded pass, so a docs push beside a cloud push costs that push seconds, not 27 min.
