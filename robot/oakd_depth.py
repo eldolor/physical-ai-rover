@@ -661,7 +661,10 @@ class DepthGeometry:
         past a real lip none does, while a glossy floor's reflection reads
         below beside the floor it is seen in. A run is judged on its pixels
         together: mostly unreturned, it is unseen floor (M3), never a lip;
-        else an edge if more of them read below than a thing, else a thing."""
+        else an edge if below is at least as many as the rest of the returned
+        pixels that are not floor (anything above the plane, counted as a
+        thing; a tie is an edge: `below * 2 >= returned - floor`), else a
+        thing."""
         cols = self.cols
         # Cumulative pixel counts outward, so a run's are two lookups each.
         px = np.asarray(px, dtype=np.float64)

@@ -304,6 +304,8 @@ numbered 3.18 here. New sections: `python tools/plan_section.py new`
 | [3.300](3.300-coverage-gaps.md) | Coverage gaps on the safety, server and mission paths (tests only) |
 | [3.301](3.301-arch-followup.md) | ARCHITECTURE follow-up from 3.298/3.299 |
 | [3.302](3.302-timing-retries.md) | Timing-pass retries: triage today's retried tests |
+| [3.304](3.304-spec-verify-3.md) | Spec verify 3: policy, body, ros, simulator ENGINEERING |
+| [3.306](3.306-small-fixes-1202c.md) | Small fixes batch 3: code findings from the spec passes |
 | [3.308](3.308-vlm-frame-size.md) | The local VLM on the Rover's frames: latency at 480 image tokens, frame size, pace and crops |
 | [3.309](3.309-y18-mission-trace.md) | Y18: one mission ID end to end; logging always on |
 | [3.310](3.310-y20b-version.md) | Y20 part B: VERSION in /health and a versioned twin prefix |
