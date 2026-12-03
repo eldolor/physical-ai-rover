@@ -99,3 +99,18 @@ Quota: no /usage reading this session; the five-hour window read `allowed`, no o
   names the 4 built-ins, so a registered policy cannot be scheduled.
 * One building slot is free (only 3.267 items 2-3 is building). It was not filled, because this
   orchestrator is over its size limit. The fresh orchestrator fills it from "Next for a free slot".
+
+## The user's answers, 2026-12-03 ~03:10 UTC
+
+* **Open a tooling step: both fixes in one worker** (about 5 h, fresh session, Opus; the worker
+  opens it with `plan_section.py new`). Fill the free slot with it first.
+  1. **The change id survives other sections landing.** A clean rebase over another section's
+     plan-index row must keep the recorded `ready` pass: leave generated index hunks
+     (docs/plans/ros-alignment/README.md) out of the change id, or stop "reserved" commits
+     editing the shared index. Test: a pass recorded, then another section lands, then a clean
+     rebase, and the pass is still found.
+  2. **An allow reaches the cloud.** `plan_claims.py allow` also records the allowed session on
+     origin's `claim/<step>` (pushed the same way claims are), and the push gate honours it on
+     any host. Test: an allow made on one host is seen by another.
+  Touches: tools/plan_claims.py, tools/plan_section.py (the gate), tools/hooks, their tests and
+  PARALLEL-SESSIONS.md. Check `overlap` with the other orchestrators first, since tools/ is shared.
