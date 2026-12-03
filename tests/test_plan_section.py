@@ -140,6 +140,9 @@ def _no_desktop_lock(monkeypatch, held):
     import tempfile
     monkeypatch.setenv("PICAR_DESKTOP_LOCK_DIR", tempfile.mkdtemp(prefix="picar-lock-"))
     monkeypatch.delenv(desktop_lock.ENV, raising=False)
+    # Under `ready` this suite runs in a slot: its token would reach the
+    # exclusive runs' environments too (and does, by design).
+    monkeypatch.delenv(desktop_lock.SLOT_ENV, raising=False)
 
 
 def test_the_suite_runs_under_the_desktop_lock(monkeypatch):
