@@ -215,11 +215,13 @@ def test_a_probe_that_fails_for_no_link_reason_ends_the_mission_failed():
     assert st["outcome"] == FAILED and "probe failed" in st["end_reason"], st
 
 
-def test_the_missions_own_goal_at_the_probe_resumes_it():
-    """3.104's rule, as `_hear_a_person` reads it: `a nav2 goal is active`
-    when this mission sent one may be its own goal -- not a person holding
-    the robot (review: the pause read it as the person's and held on while
-    nav2 drove)."""
+@pytest.mark.parametrize("whose", ["own", "persons"])
+def test_a_goal_at_the_probe_resumes_only_if_it_is_the_missions_own(whose):
+    """`a nav2 goal is active` at the probe: the mission's own last accepted
+    goal resumes it (review: the pause held on while nav2 drove it); any
+    other goal -- a person's tap-to-goal after the mission's own (Thermos:
+    `sent_goal` stays true, and it resumed and re-paused every probe) --
+    keeps it paused."""
     house, start = ps.sweep_starts()[0]
     grid = ps.build_world(house)
     (cx, cy), theta, _room = start
@@ -236,12 +238,31 @@ def test_the_missions_own_goal_at_the_probe_resumes_it():
         pass
     robot.then = Preempted("a nav2 goal is active -- one autonomous driver at a time, so "
                            "brain was refused until it ends or is cancelled")
+    gate = runner._navigator
+    ox, oy = gate._own
+    at = (ox, oy) if whose == "own" else (ox + 1.0, oy)
+    gate._nav.get_goal = lambda: {"goal": {"state": "active", "x_m": at[0], "y_m": at[1]}}
     t0 = grid.sim_time
-    # Resumed; the person still holds the robot, so its next goal pauses it again.
-    while not any("resumed" in x for x in runner.status()["log_tail"]):
-        assert runner.tick()
-        assert grid.sim_time - t0 < 3 * HOLD_PROBE_S, runner.status()["log_tail"]
+    if whose == "own":
+        # Resumed; the person still holds the robot, so its next command pauses it again.
+        while not any("resumed" in x for x in runner.status()["log_tail"]):
+            assert runner.tick()
+            assert grid.sim_time - t0 < 3 * HOLD_PROBE_S, runner.status()["log_tail"]
+    else:
+        while grid.sim_time - t0 < 6 * HOLD_PROBE_S:
+            assert runner.tick()
+        st = runner.status()
+        assert st["paused"] and st["holds"]["count"] == 1, st
+        assert not any("resumed" in x for x in st["log_tail"]), st["log_tail"]
     runner.stop()
+
+
+def test_a_probe_with_no_answer_in_time_keeps_the_pause():
+    """Thermos: call_with_timeout's TimeoutError (a robot server slow past
+    PERSON_PROBE_S) ended a paused mission `failed`; `_hear_a_person` reads
+    the same as no answer."""
+    with pytest.raises(AssertionError, match="did not hear"):
+        _held_survey(TimeoutError("call exceeded 2.0s"))
 
 
 def test_a_link_blip_in_a_hold_is_counted_and_sends_no_stop():

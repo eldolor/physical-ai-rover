@@ -257,9 +257,12 @@ never starts).
    `call_with_timeout(PERSON_PROBE_S)` -- a camera verb, no wheel command and
    no goal. A `Preempted` goes back through `_finish_preempted()` (a person
    still holding: still paused; `StoppedByPerson`, the battery, a lapse or an
-   autonomous holder end it as above), except `a nav2 goal is ...` when this
-   mission sent a goal (`_GatedNavigator.sent_goal`, 3.104's rule): that may
-   be its own goal, and it resumes; a link failure is counted against the
+   autonomous holder end it as above), except `a nav2 goal is ...` when the
+   goal in progress is this mission's own last accepted one
+   (`_GatedNavigator.own_goal_live()`, read then, `cancel_own`'s test): it
+   resumes; any other goal (a person's tap-to-goal) keeps it paused; no
+   answer within `PERSON_PROBE_S` (`TimeoutError`) keeps it paused and asks
+   again a probe on; a link failure is counted against the
    link's budget (3.208) with NO stop sent (the person is driving) and the
    pause holds; any other probe error ends the mission `failed`, as a step
    that raises does; a veto or an accepted probe resumes:

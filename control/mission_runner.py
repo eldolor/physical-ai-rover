@@ -614,6 +614,22 @@ class _GatedNavigator:
         cleared): one of its own may still hold the robot."""
         return self._sent
 
+    def own_goal_live(self) -> bool:
+        """3.288.B (Thermos): is the goal in progress on the server this
+        mission's own last accepted one (`cancel_own`'s test)? A read that
+        fails answers False: not known to be its own."""
+        own = self._own
+        if own is None:
+            return False
+        try:
+            goal = (self._nav.get_goal() or {}).get("goal") or {}
+        except Exception as e:  # noqa: BLE001 -- unknown is not its own
+            logger.warning("could not read the nav2 goal: %s", e)
+            return False
+        return (goal.get("state") in ("pending", "active")
+                and math.hypot(goal.get("x_m", math.inf) - own[0],
+                               goal.get("y_m", math.inf) - own[1]) < OWN_GOAL_TOLERANCE_M)
+
     def cancel_own(self) -> None:
         own = self._own
         if own is None:
@@ -2342,8 +2358,14 @@ class MissionRunner:
         except MissionHalted:
             return False
         except Preempted as e:
-            own = self._navigator is not None and self._navigator.sent_goal
-            if not (own and str(e).startswith(GOAL_IN_PROGRESS)):
+            # The goal in progress is the mission's own only if it is its
+            # last accepted goal, read now (Thermos: `sent_goal` stays true
+            # for good, and a person's tap-to-goal after it resumed and
+            # re-paused the mission every probe).
+            own = (str(e).startswith(GOAL_IN_PROGRESS) and self._navigator is not None
+                   and callable(getattr(self._navigator, "own_goal_live", None))
+                   and self._navigator.own_goal_live())
+            if not own:
                 with self._lock:
                     self._held_probe_at = self.clock() + HOLD_PROBE_S
                 # A person still holding it stays paused (`_hold`); a Stop, the
@@ -2354,6 +2376,14 @@ class MissionRunner:
             # `_hear_a_person` reads it): resumed, its policy watches it.
         except SafetyViolation:
             pass                    # a veto is no person's hand: the brain may drive
+        except TimeoutError as e:
+            # Thermos: call_with_timeout's own (the robot server slow past
+            # PERSON_PROBE_S) -- no answer is no resume, and no fault: as
+            # `_hear_a_person` reads it. Asked again a probe on.
+            logger.warning("the pause's probe got no answer in time: %s", e)
+            with self._lock:
+                self._held_probe_at = self.clock() + HOLD_PROBE_S
+            return False
         except Exception as e:  # noqa: BLE001 -- judged below
             if not self._is_link_failure(e):
                 # As a step that raises (review): the robot is not answering
