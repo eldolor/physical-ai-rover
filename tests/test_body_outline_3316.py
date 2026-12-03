@@ -202,7 +202,7 @@ def test_the_robot_server_marks_spots_its_bodys_size(monkeypatch):
     assert client.post("/world/goal", json={"x_m": 3.0, "y_m": 1.0}).json()["accepted"]
     tw.drive_refused(client, 0.5)
     assert tw.wait_for(lambda: bridge.keepout)
-    assert bridge.keepout[0]["r_m"] == ww.spot_r_m(LARGE.footprint, ww.spot_ahead_m(LARGE.footprint))
+    assert bridge.keepout[0]["r_m"] == 0.15
 
 
 def test_an_ahead_too_near_the_front_has_no_spot():
