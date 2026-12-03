@@ -360,6 +360,7 @@ def test_a_goal_a_persons_press_canceled_is_set_aside_unjudged():
     assert agent._goal is None and agent.goals_failed == 0 and agent.escapes == 0
     assert agent._pending == [] and agent._wedged == []
     assert agent.retry.failures_near(*place) == 0
+    assert agent.retry.available(*place, grid.sim_time)        # it can be sent again
     [e] = [e for e in agent.events if e["event"] == "goal_ended"]
     assert (e["state"], e["by"]) == ("canceled", "person")
 
@@ -420,3 +421,52 @@ def test_the_press_sweep_is_no_wedge():
     row = pw.run(*pw.cases()[3])             # the run dev queued an escape in
     assert row["press_failed"] == 0 and row["press_escapes"] == 0 and row["person_ended"] == 1
     assert row["outcome"] == EXHAUSTED and row["resume_s"] < RESUME_BAR_S
+
+
+PERSON_WORDS = "twin-dpad is driving -- brain is lower priority and was refused"
+
+
+def test_an_approach_or_recall_a_press_canceled_is_sent_again():
+    """Review (both): as `set_aside()` -- an approach's record is cleared so
+    the sighting sends it again, a recall's place is put back first."""
+    agent, nav, grid = _agent_with_goal(_refuse(PERSON_WORDS))
+    agent._goal.update(kind="approach", target=(9.0, 1.5))
+    agent._approach = (9.0, 1.5)
+    with pytest.raises(Preempted):
+        agent.step()
+    assert agent._approach is None and agent.goals_failed == 0
+    agent, nav, grid = _agent_with_goal(_refuse(PERSON_WORDS))
+    agent._goal["recall"] = (3.0, 2.0)
+    with pytest.raises(Preempted):
+        agent.step()
+    assert agent.recall[0] == (3.0, 2.0) and agent.goals_failed == 0
+
+
+def test_a_tap_to_goal_that_replaced_the_goal_pauses_once_not_for_good():
+    """Review: a person's goal replacing the mission's raises once and the
+    mission's goal is forgotten -- kept, every resume read the same goal and
+    paused again, for good."""
+    agent, nav, grid = _agent_with_goal()
+    nav.goal = {"state": "succeeded", "x_m": 1.0, "y_m": 1.0}       # the person's, finished
+    with pytest.raises(Preempted):
+        agent.step()
+    assert agent._goal is None and agent.goals_failed == 0
+    [e] = [e for e in agent.events if e["event"] == "goal_ended"]
+    assert (e["state"], e["by"]) == ("replaced", "person")
+    agent.step()                                    # the resume: no second raise
+
+
+def test_a_probe_with_no_answer_judges_the_cancel_as_before():
+    """Review: a link error on the probe is no person's; the end is judged
+    as on dev rather than raised out of the step."""
+    def lost(*a, **k):
+        raise ConnectionError("robot server unreachable")
+    agent, nav, grid = _agent_with_goal(lost)
+    agent.step()
+    assert agent.goals_failed == 1 and not any(e.get("by") == "person" for e in agent.events)
+
+
+def test_explore_reads_a_holder_as_the_runner_does():
+    from brain.explore import _HOLDER
+    from control.mission_runner import _PREEMPTED_BY
+    assert _HOLDER.pattern == _PREEMPTED_BY.pattern
