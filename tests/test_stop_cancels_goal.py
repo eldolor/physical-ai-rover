@@ -125,8 +125,10 @@ def test_a_person_stop_still_ends_the_goal(served, driver):
 
 
 def test_a_mission_preempted_by_a_goal_leaves_the_goal_running(monkeypatch):
-    """The whole path: MissionRunner over RemoteRobot, refused by the goal,
-    finishes `preempted` and stops the robot on its way out."""
+    """The whole path: MissionRunner over RemoteRobot, refused by a person's
+    goal, finished `preempted` and stopped the robot on its way out; since
+    3.288.B it pauses while the goal holds the robot, and a Stop then ends
+    it -- the brain's stop sparing the goal, as before."""
     from control.mission_runner import MissionRunner
     from control.remote_robot import RemoteRobot
     from tests.conftest import ASGI_BASE_URL, asgi_client
@@ -140,8 +142,12 @@ def test_a_mission_preempted_by_a_goal_leaves_the_goal_running(monkeypatch):
     runner = MissionRunner(RemoteRobot(ASGI_BASE_URL, client=client),
                            target_object="red backpack", max_steps=20)
     runner.start()
-    while runner.tick():
-        pass
+    for _ in range(20):
+        assert runner.tick()
+        if runner.status()["paused"]:
+            break
+    assert runner.status()["paused"], runner.status()["log_tail"]
+    runner.stop()
     assert runner.status()["outcome"] == "cancelled", runner.status()
     _wait_settled()
     assert bridge.goal is not None and bridge.goal["state"] == "active"

@@ -93,12 +93,17 @@ def test_criterion_3_a_centred_start_is_unchanged():
     assert [h.action for h in runner.agent.history] == pinned["actions"]
 
 
-def test_criterion_4_a_refused_centring_ends_the_mission_like_any_refused_move():
+def test_criterion_4_a_refused_centring_is_read_like_any_refused_move():
+    """A person's refusal of the first centring is read as any refused move
+    is: it ended the mission `cancelled`; since 3.288.B it pauses it."""
     class Outranked(MockRobot):
         def look_center(self):
             raise Preempted("twin-dpad holds the robot")
 
     runner, _ = _runner(-1.0, robot_cls=Outranked)
     runner.start()
-    assert runner.tick() is False
+    assert runner.tick() is True
+    st = runner.status()
+    assert st["running"] and st["paused"] is not None, st
+    runner.stop()
     assert runner.status()["outcome"] == "cancelled"
