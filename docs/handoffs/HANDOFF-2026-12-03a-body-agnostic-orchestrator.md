@@ -92,3 +92,10 @@ Quota: no /usage reading this session; the five-hour window read `allowed`, no o
   * DESKTOP-QUEUE deletes: `plan/3.311-retrace-outline-from-body`, `-r1`, `claim/3.311`;
   * landing this handoff on dev.
 * **3.309 was given "go" at 03:00.** Next: 3.314, then 3.316.
+* **3.317 (Y16 follow-up, brain server asks the registry) is DONE**: session_01JbXvZtZrsLjorrgUY7NQUT,
+  branch plan/3.317-y16-server-policies @ 3fad53ce, criteria a-d met. Approved on its report;
+  **the diff is not yet reviewed by the orchestrator: review it before its "go"**. Push order is
+  now 3.309 -> 3.314 -> 3.316 -> 3.317. Follow-up: brain_config's schedule_*_policy check still
+  names the 4 built-ins, so a registered policy cannot be scheduled.
+* One building slot is free (only 3.267 items 2-3 is building). It was not filled, because this
+  orchestrator is over its size limit. The fresh orchestrator fills it from "Next for a free slot".
