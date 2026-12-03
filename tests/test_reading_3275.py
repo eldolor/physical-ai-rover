@@ -8,6 +8,7 @@ import io
 import time
 from types import SimpleNamespace
 
+import pytest
 from fastapi.testclient import TestClient
 
 from brain import reading as R
@@ -186,17 +187,20 @@ def test_the_routes_serve_it_and_say_none_before_any_mission():
     assert got == {"state": "none", "reading": None}
 
 
+@pytest.mark.timing
 def test_the_route_over_a_running_runner_is_small_and_read_only():
     runner = fresh_mock_runner(target_object="red backpack", max_steps=60)
     runner.start()
     for _ in range(3):
         runner.tick()
     h = runner.reading
-    t0 = time.perf_counter()
+    took = []
     for _ in range(200):
+        t0 = time.perf_counter()
         h.view(running=True, ended=False, now_wall=time.time())
+        took.append(time.perf_counter() - t0)
     assert "image_jpeg_base64" in h.view(running=True, ended=False, now_wall=time.time())
-    assert (time.perf_counter() - t0) / 200 < 0.025
+    assert sorted(took)[int(0.95 * len(took))] < 0.025           # p95, the written bar
     import json
     assert len(json.dumps(h.view(running=True, ended=False, now_wall=time.time()))) < 120_000
 

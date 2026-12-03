@@ -3846,9 +3846,10 @@ import { createReading, readingView } from "./js/reading.js";
     if (state.brainSecret) headers["x-app-secret"] = state.brainSecret;
     return tunnelHeaders(state.brainUrl, headers);
   }
-  async function brainApi(method, path, body) {
+  async function brainApi(method, path, body, signal) {
     const res = await fetch(state.brainUrl + path, {
       method: method,
+      signal: signal,
       headers: brainAuthHeaders(body ? { "content-type": "application/json" } : {}),
       body: body ? JSON.stringify(body) : undefined,
     });
@@ -3961,8 +3962,9 @@ import { createReading, readingView } from "./js/reading.js";
   }
   // ---------- 3.275: what the robot read (Drive) ----------
   const READING_POLL_MS = 2000;
-  const readingPoller = createReading(function (have) {
-    return brainApi("GET", "/mission/reading" + (have ? "?have=" + encodeURIComponent(have) : ""));
+  const readingPoller = createReading(function (have, signal) {
+    return brainApi("GET", "/mission/reading" + (have ? "?have=" + encodeURIComponent(have) : ""),
+                    undefined, signal);
   }, function () { renderReading(); });
   let readingTimer = null, readingDrawn = null;
   function setReadingImage(src) {

@@ -929,7 +929,8 @@ model, cloud), what it saw and how sure, the low things it is steering around,
 what it said and what it then did. It refreshes every 2 s, goes dim and says
 "Out of date" past 10 s, and says "Not analysing" with the reason when no brain
 is connected or no search is running. If the robot does not answer within 8 s it
-says so and clears; if a picture could not be checked it says why. Read-only;
+says so and clears; a picture that could not be checked is said to be so
+(Engineer mode adds why). Read-only;
 nothing moves.
 
 ### What the robot senses

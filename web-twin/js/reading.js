@@ -15,23 +15,31 @@
 export function createReading(ask, onChange, limitMs) {
   let seq = 0;
   const r = { status: "idle", answer: null, picture: null, error: null };
+  const limit = limitMs || 8000;
+  let busy = false, flight = null, heardAt = 0;
   function set(fields) { Object.assign(r, fields); onChange(r); }
-  let busy = false;
   // A request that never settles (a stalled tunnel) must not leave the last
-  // reading on screen looking fresh: past the limit it is a miss.
-  function bounded(p) {
+  // reading on screen looking fresh: past the limit it is a miss, and it is
+  // aborted -- left open, each one would hold one of the browser's few
+  // connections to the brain, which a Stop also needs.
+  function bounded(have) {
+    const mine = flight = new AbortController();
     return new Promise(function (resolve, reject) {
-      const timer = setTimeout(function () { reject(new Error("no answer in time")); }, limitMs || 8000);
-      p.then(function (v) { clearTimeout(timer); resolve(v); },
-             function (e) { clearTimeout(timer); reject(e); });
+      const timer = setTimeout(function () { mine.abort(); reject(new Error("no answer in time")); }, limit);
+      ask(have, mine.signal).then(function (v) { clearTimeout(timer); resolve(v); },
+                                  function (e) { clearTimeout(timer); reject(e); });
     });
   }
+  function forget() { set({ status: "idle", answer: null, picture: null, error: null }); }
   async function poll() {
     if (busy) return;                          // a slow tunnel is not outrun by the timer
     busy = true;
     const mine = ++seq;
+    // An answer not refreshed for that long (the tab or the page was away)
+    // carries an age that has stopped counting: it is not drawn again.
+    if (r.status === "ok" && Date.now() - heardAt > limit) forget();
     try {
-      const got = await bounded(ask(r.picture ? r.picture.id : ""));
+      const got = await bounded(r.picture ? r.picture.id : "");
       if (mine !== seq) return;                // an older poll's reply is never shown
       if (!got || typeof got.state !== "string") throw new Error("not an answer from the robot");
       let picture = null;
@@ -40,6 +48,7 @@ export function createReading(ask, onChange, limitMs) {
       } else if (r.picture && got.picture_id === r.picture.id) {
         picture = r.picture;
       }
+      heardAt = Date.now();
       set({ status: "ok", answer: got, picture: picture, error: null });
     } catch (e) {
       if (mine !== seq) return;
@@ -51,7 +60,7 @@ export function createReading(ask, onChange, limitMs) {
     } finally { if (mine === seq) busy = false; }
   }
   return { reading: r, poll: poll,
-           clear: function () { seq++; busy = false; set({ status: "idle", answer: null, picture: null, error: null }); } };
+           clear: function () { seq++; busy = false; if (flight) flight.abort(); forget(); } };
 }
 
 function pct(v) { return typeof v === "number" ? Math.round(v * 100) + "%" : "?"; }
@@ -80,7 +89,7 @@ export function readingView(r, connected, t, esc, engineer) {
   if (p) {
     const c = (p.candidates || []);
     if (p.status === "unavailable") {
-      lines.push(esc(t("reading.couldNot", { why: p.reason || "?" })));
+      lines.push(esc(t("reading.couldNot") + (engineer && p.reason ? ": " + p.reason : "")));
     } else if (c.length) {
       lines.push(esc(t("reading.saw", { what: c.slice(0, 5).map(function (k) {
         return k.label + " " + pct(k.p) + (engineer ? " (detector " + pct(k.confidence) + ", box " + k.box.join(",") + ")" : "");

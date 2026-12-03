@@ -15,6 +15,9 @@ import pytest
 pytest.importorskip("playwright")
 from playwright import sync_api  # noqa: E402
 
+from brain import reading as R  # noqa: E402
+from tests.test_perceive import FakeDetector, FakeScorer, det  # noqa: E402
+from tests.test_reading_real_3275 import sight_reading  # noqa: E402
 from tests.test_ui import TIERED_BRAIN_HEALTH, browser, open_twin, twin_server  # noqa: F401,E402
 
 IDLE = {"running": False, "outcome": None, "job": "find", "policy": "tiered",
@@ -129,12 +132,49 @@ def test_a_detected_target_with_no_candidate_list_is_still_said(browser, twin_se
     page.context.close()
 
 
+def test_plain_explores_real_readings_are_worded(browser, twin_server):
+    """The payloads are the brain's own: the real sight over a real pipeline."""
+    def answer(reading, n):
+        holder = R.ReadingHolder()
+        holder.put(reading, _jpeg())
+        return dict(holder.view(running=True, ended=False, now_wall=reading["read_at"]),
+                    picture_id=f"real-{n}")
+    good = sight_reading(FakeDetector([det("backpack")]), FakeScorer({"_default": (0.9, 0.01)}))
+    page, errors, calls, box = _open(browser, twin_server, answer(good, 1))
+    text = page.locator("#reading-text")
+    sync_api.expect(text).to_contain_text("Saw: backpack", timeout=6000)
+    box["payload"] = answer(sight_reading(FakeDetector(fail=RuntimeError("cuda gone"))), 2)
+    sync_api.expect(text).to_contain_text("Couldn't check this picture", timeout=6000)
+    sync_api.expect(text).not_to_contain_text("nothing that looks like")
+    sync_api.expect(text).not_to_contain_text("cuda gone")        # Engineer mode's, not an operator's
+    assert not errors, errors
+    page.context.close()
+
+
+def test_coming_back_to_drive_does_not_show_an_old_reading_as_fresh(browser, twin_server):
+    page, errors, calls, box = _open(browser, twin_server, _reading(5))
+    text = page.locator("#reading-text")
+    sync_api.expect(text).to_contain_text("mug 82%", timeout=6000)
+    page.click('.tab-btn[data-tab="settings"]')
+    page.wait_for_timeout(9000)
+    box["hang"] = True
+    page.click('.tab-btn[data-tab="drive"]')
+    page.wait_for_timeout(500)
+    assert "mug 82%" not in text.inner_text()
+    sync_api.expect(page.locator("#reading-img")).to_be_hidden()
+    page.context.close()
+
+
 def test_a_stalled_poll_does_not_leave_the_panel_looking_fresh(browser, twin_server):
     page, errors, calls, box = _open(browser, twin_server, _reading(5))
     text = page.locator("#reading-text")
     sync_api.expect(text).to_contain_text("mug 82%", timeout=6000)
+    aborted = []
+    page.on("requestfailed", lambda req: aborted.append(req.url) if "/mission/reading" in req.url else None)
     box["hang"] = True
     sync_api.expect(text).to_contain_text("Couldn't get the robot's reading", timeout=14000)
+    page.wait_for_timeout(300)
+    assert aborted, "the abandoned request was left open"
     sync_api.expect(page.locator("#reading-img")).to_be_hidden()
     box["hang"] = False                                    # and it comes back by itself
     sync_api.expect(text).to_contain_text("mug 82%", timeout=8000)
