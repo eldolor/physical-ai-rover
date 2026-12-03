@@ -120,7 +120,7 @@ class SpotBook:
         whose spot lies within `dedupe_m`, two radii (3.325), of a live one
         marks nothing."""
         self.r_m, self.ttl_s, self.max_spots = r_m, ttl_s, max_spots
-        self.dedupe_m = None if r_m is None else 2.0 * r_m
+        self.dedupe_m = 2.0 * r_m
         self.spots = []                  # [{"x_m","y_m","r_m","until"}]
         self.session = None
         self._before = None              # the book before the last add, for drop_last
