@@ -293,7 +293,6 @@ numbered 3.18 here. New sections: `python tools/plan_section.py new`
 | [3.289](3.289-y20a-lockfiles.md) | Y20 part A: lockfiles with hashes, base images by digest |
 | [3.290](3.290-low-obstacle-manual.md) | A low obstacle or overhang under manual driving |
 | [3.291](3.291-veto-stall-source.md) | Explore's veto_stall source text is truncated |
-| [3.289](3.289-y20a-lockfiles.md) | Y20 part A: lockfiles with hashes, base images by digest |
 | [3.292](3.292-followups-twin-words-pan-race.md) | Follow-ups: twin refusal words, sim-body pan race |
 | [3.293](3.293-spec-followup.md) | Follow-up to 3.281/3.282: safety ENGINEERING vs 3.274, ARCHITECTURE drift, small code findings |
 | [3.294](3.294-y9-geometry-conformance.md) | Y9: geometry conformance, per body |
@@ -310,8 +309,7 @@ numbered 3.18 here. New sections: `python tools/plan_section.py new`
 | [3.310](3.310-y20b-version.md) | Y20 part B: VERSION in /health and a versioned twin prefix |
 | [3.311](3.311-retrace-outline-from-body.md) | robot/retrace.py reads the Rover's outline from the BodyDescription |
 | [3.312](3.312-y8-leftovers.md) | Y8's leftovers: the last Rover geometry copies outside the description |
+| [3.314](3.314-full-suite-failures.md) | Full-suite failures on dev that ready passes |
 | [3.315](3.315-tilt-floor-edges.md) | The tilt guard on floor edges: carpet, rugs and tile lips pass, a real drop still trips |
 | [3.320](3.320-gate-change-id-and-origin-allow.md) | Push gate: the change id survives other sections landing; an allow reaches origin |
-| [3.312](3.312-y8-leftovers.md) | Y8's leftovers: the last Rover geometry copies outside the description |
-| [3.314](3.314-full-suite-failures.md) | Full-suite failures on dev that ready passes |
 <!-- /sections -->
