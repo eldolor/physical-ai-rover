@@ -1008,8 +1008,9 @@ runner passes `wedged(agent.safety)`, asked only in that window) says so;
   robot server's ladder refuses autonomy at Reserve whoever holds the
   robot): the hold stays open, its `detail` the Reserve words, and is asked
   again a probe on -- never an end of the charge; a pack on the dock charges
-  past Reserve, one a person left off the dock keeps the mission paused
-  until Stop (autonomy is refused there anyway). The battery is not read
+  past Reserve; one a person left more than `LEFT_DOCK_M` off the dock
+  (`_off_dock_m()`) ends the charge `left_dock`, as before 3.288.E (nothing
+  charges there, and autonomy is refused, so no drive back). The battery is not read
   during a hold (nothing moves). Drive-backs are not capped: each needs a
   person's hold. A hold on the charger
   is paused time once (`_held_charging_s`: the charge's seconds already are).

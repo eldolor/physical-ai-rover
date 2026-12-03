@@ -316,3 +316,26 @@ def test_what_the_person_drove_is_not_the_trips_metres():
     trip.resume(10.0)
     trip._pose()
     assert trip.metres == 0.0
+
+
+def test_reserve_in_a_charger_hold_off_the_dock_ends_the_charge_left_dock():
+    """Second opinion: off the dock at Reserve nothing charges and autonomy
+    is refused (no drive back), so the hold would never end: the charge ends
+    `left_dock`, as before E; on the dock the hold stays (the pack charges)."""
+    runner, nav, grid, robot, bat = charge_mission(v0=11.0, charge=0.001, charge_stall_s=5000.0)
+    to_charging(runner)
+
+    def held():
+        raise Preempted(PERSON)
+    robot.look_center = held
+    for _ in range(10):
+        assert runner.tick()
+    grid.x += 1.5                       # the person drove it ~0.45 m off the dock
+
+    def reserve():
+        raise BatteryReserve("battery_reserve: 10.15 V")
+    robot.look_center = reserve
+    s = _drain(runner, 20)
+    assert not runner.is_running(), s["log_tail"]
+    assert s["outcome"] == OUT_OF_BUDGET and s["charge"]["state"] == "left_dock"
+    assert "Reserve" in s["charge"]["reason"] and s["paused"] is None and runner._held is None

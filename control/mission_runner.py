@@ -2545,6 +2545,16 @@ class MissionRunner:
             # whoever holds the robot -- so it says nothing of the person: no
             # answer. The hold stays open (its words say why) and is asked
             # again a probe on; a pack on the dock charges past Reserve.
+            # Off the dock (second opinion) it would never end -- no charge,
+            # and autonomy refused, so no drive back: the charge ends
+            # `left_dock`, its own end for a robot off the dock, as before E.
+            off = self._off_dock_m()
+            if off is not None and off > docking.LEFT_DOCK_M:
+                charge = self._charging
+                self._charge_over(charge, ("left_dock", f"moved {off:.2f} m from the dock in a "
+                                           f"person's hold, at Reserve: no drive back ({e})"),
+                                  None, self.clock())
+                return False
             with self._lock:
                 if self._held is not None:
                     self._held["detail"] = str(e)
@@ -3533,6 +3543,17 @@ class MissionRunner:
         with self._lock:
             if self._running and self._return_trip is trip:
                 self._return = {**(self._return or {}), **trip.summary()}
+
+    def _off_dock_m(self) -> Optional[float]:
+        """How far the robot is from the dock now; None when the pose (or
+        the dock) is not known."""
+        try:
+            pose = self.world.get_pose()
+        except Exception:  # noqa: BLE001 -- not known: decides nothing
+            return None
+        if self._dock is None or not (pose or {}).get("usable"):
+            return None
+        return docking.pose_error(self._dock, pose)[0]
 
     def _charge_rehome(self, charge, reason: str) -> None:
         """3.288.E: a person held the robot on the charger and left it off
