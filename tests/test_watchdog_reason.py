@@ -309,6 +309,10 @@ def test_the_live_runs_of_3171_are_pinned():
 
 def test_health_describes_the_new_fields_and_never_judges_them(url):
     """M5: only what a release can be blamed for reaches a verdict."""
+    # Its own precondition (3.321): a trip does not set `last_stop_reason`, so
+    # a person's Stop gives it something to describe instead of relying on an
+    # earlier test; `_start`'s resume lifts the Stop's latch.
+    _stop(url, PERSON)
     _start(url)
     _move(url)
     # Wait on the trip itself, not a fixed sleep: under load (the xdist fast
