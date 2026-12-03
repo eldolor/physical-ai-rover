@@ -10,6 +10,11 @@ import pytest
 
 from brain.dock import K, REST_WINDOW_S, HomeBudget
 
+
+def ROVER_PASS():          # 3.316: the trip home's pass clearance, the Rover's
+    from tests.rover_geometry import PASS_CLEARANCE_M
+    return PASS_CLEARANCE_M
+
 TRACES = Path(__file__).resolve().parents[1] / "evaluations/battery-sag-3225/survey-traces-20261126.json"
 FLOOR_V = 10.5
 DOCK = {"x_m": 0.0, "y_m": 0.0, "theta": 90.0, "source": "start"}
@@ -21,7 +26,7 @@ class FixedTrip(HomeBudget):
     so only the battery half is under test."""
 
     def __init__(self, t_home_s: float):
-        super().__init__(dock=DOCK)
+        super().__init__(dock=DOCK, pass_m=ROVER_PASS)
         self._t = t_home_s
 
     def t_home(self, L: float) -> float:
@@ -91,7 +96,7 @@ def test_rested_then_driving_without_a_pause_is_not_a_drain():
 
 
 def test_the_rested_voltage_is_the_windows_highest_reading():
-    b = HomeBudget(DOCK)
+    b = HomeBudget(DOCK, pass_m=ROVER_PASS)
     assert b.rested_v() is None
     b.observe_battery(11.8, 0.0)
     b.observe_battery(11.13, 5.0)                   # a sagged reading
@@ -137,7 +142,7 @@ def test_a_real_drain_at_rest_ends_the_search_within_one_sample():
 def test_the_rested_voltage_at_rest_is_projected_to_now():
     """Amendment 1: the latest reading at rest, carried forward by the
     drain; the window ends at the time asked, not the last sample."""
-    b = HomeBudget(DOCK)
+    b = HomeBudget(DOCK, pass_m=ROVER_PASS)
     b.observe_battery(11.6, 0.0, True)
     b.observe_battery(11.0, 30.0, False)            # a sag: never counted
     b.observe_battery(11.48, 60.0, True)
@@ -148,7 +153,7 @@ def test_the_rested_voltage_at_rest_is_projected_to_now():
 def test_a_fresh_rate_after_a_charge_is_measured_not_inherited():
     """Review 1: the recharge test passes on its prior rate by chance;
     here the new span's rate differs from the prior one."""
-    b = HomeBudget(DOCK)
+    b = HomeBudget(DOCK, pass_m=ROVER_PASS)
     b.observe_battery(12.0, 0.0)
     b.observe_battery(11.4, 60.0)
     assert b.drain_v_s() == pytest.approx(0.01)
@@ -175,7 +180,7 @@ def test_a_real_drain_while_driving_without_a_pause_still_ends_the_search():
 def test_a_body_that_does_not_say_windows_on_its_last_reading():
     """Review 2: with no `at_rest`, a repeated sagged value is no new time:
     the window ends at the last distinct reading, not at the clock."""
-    b = HomeBudget(DOCK)
+    b = HomeBudget(DOCK, pass_m=ROVER_PASS)
     b.observe_battery(11.80, 0.0)
     b.observe_battery(11.13, 5.0)
     b.observe_battery(11.13, 80.0)                  # the same measurement: dropped

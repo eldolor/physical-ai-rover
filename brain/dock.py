@@ -269,11 +269,11 @@ class HomeBudget:
     """D3: what the trip home is predicted to cost, and whether the search
     must end now to afford it."""
 
-    def __init__(self, dock: dict, pass_m: Optional[Callable[[], float]] = None):
+    def __init__(self, dock: dict, pass_m: Callable[[], float]):
         """`pass_m`: asked for the body's pass clearance when the path home
-        is planned (3.316: `MissionRunner` reads it from `describe()`). A
-        failure, or none given, plans no path: the straight line, as for a
-        lost map."""
+        is planned (3.316: `MissionRunner._pass_m`, the agent's body). A
+        failure plans no path this time: the straight line, as for a lost
+        map."""
         self.dock = dock
         self.pass_m = pass_m
         self.metres = 0.0
@@ -393,7 +393,7 @@ class HomeBudget:
             L = None
             try:
                 m = get_map()
-                if m and m.get("usable") and self.pass_m is not None:
+                if m and m.get("usable"):
                     L = home_path_m(m, self.dock, x, y, pass_m=self.pass_m())
             except Exception:  # noqa: BLE001 -- a map read lost, the straight line kept
                 L = None
