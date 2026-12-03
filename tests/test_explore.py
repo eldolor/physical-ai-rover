@@ -14,6 +14,7 @@ come from real nav2 (`python -m tests.demo_explore`), never from this fake.
 """
 
 import math
+import threading
 from collections import deque
 
 import pytest
@@ -28,6 +29,9 @@ from sim.mock_robot import MockRobot
 from sim.mock_world import MockWorld
 
 CELL = 0.30
+# `MissionRunner._end` cancels the mission's own goal on a daemon thread of
+# this name, polling `get_goal()` first (3.76 C1).
+END_THREAD = "mission-goal-end"
 
 
 class FakeNav:
@@ -62,7 +66,20 @@ class FakeNav:
                     q.append(n)
         return False
 
+    def _end_poll(self):
+        """3.327: on the mission's end thread a poll reports the goal as it
+        stands and drives nothing -- nav2 would be mid-drive and take the
+        cancel that follows. Otherwise whichever thread won the race against
+        the caller's read of pose, sim_time or metres would decide them
+        (3.307.N). None off that thread."""
+        if threading.current_thread().name == END_THREAD:
+            self.calls.append(("get",))
+            return {"goal": self.goal, "plan": []}
+        return None
+
     def get_goal(self):
+        if (held := self._end_poll()) is not None:
+            return held
         self.calls.append(("get",))
         if self.goal and self.goal["state"] == "active":
             g = self.grid
@@ -80,9 +97,12 @@ class FakeNav:
 
     def cancel_goal(self):
         self.calls.append(("cancel",))
-        if self.goal and self.goal["state"] == "active":
+        live = bool(self.goal and self.goal["state"] == "active")
+        if live:
             self.goal["state"] = "canceled"
-        return {"canceled": True}
+        # The bridge's DELETE /goal answers {"cancelled": <a goal was live>}
+        # (bridge.py do_DELETE); the runner reads that spelling (3.327).
+        return {"cancelled": live}
 
 
 
@@ -110,6 +130,8 @@ class WalkingNav(FakeNav):
         return None
 
     def get_goal(self):
+        if (held := self._end_poll()) is not None:
+            return held
         self.calls.append(("get",))
         if self.goal and self.goal["state"] == "active":
             g = self.grid

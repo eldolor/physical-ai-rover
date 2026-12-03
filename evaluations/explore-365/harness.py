@@ -10,7 +10,6 @@ floor, plus what the verbs drove (`MockRobot`'s odometer).
 import math
 import os
 import sys
-import threading
 from collections import deque
 
 # 3.186: this checkout's root, never "." -- "." loaded the LAUNCH directory's
@@ -40,7 +39,7 @@ from sim.mock_robot import MockRobot                      # noqa: E402
 from sim.mock_world import MockWorld                      # noqa: E402
 from tests.procthor_sweep import MAX_STEPS, TICK_CAP      # noqa: E402
 from sim.grid_world import CELL_WALL                       # noqa: E402
-from tests.test_explore import CELL, FakeNav              # noqa: E402
+from tests.test_explore import CELL, END_THREAD as _END_THREAD, FakeNav              # noqa: E402
 
 # Every harness that imports this one records the brain it ran.
 _own_checkout(imported_only=False)
@@ -55,7 +54,7 @@ CRASH_COST = 100.0
 
 # The thread `MissionRunner._end` cancels the mission's own nav2 goal on
 # (tests/test_metered_nav.py fails if it is renamed).
-END_THREAD = "mission-goal-end"
+END_THREAD = _END_THREAD   # FakeNav.get_goal bypasses it itself (3.327)
 
 
 class MeteredNav(FakeNav):
@@ -79,15 +78,6 @@ class MeteredNav(FakeNav):
         return 0
 
     def get_goal(self):
-        # 3.307.N: the mission's end cancels its own goal on a thread of its
-        # own (`MissionRunner`'s "mission-goal-end", 3.76 C1), polling first.
-        # FakeNav would carry the goal out on that poll -- and this would
-        # meter it -- whenever the thread beat the harness's read of
-        # `metres`: a race, 0.30 m on procthor:val:36. nav2 would be mid-drive
-        # and take the cancel, so that poll reports the goal as it stands.
-        if threading.current_thread().name == END_THREAD:
-            self.calls.append(("get",))
-            return {"goal": self.goal, "plan": []}
         g = self.grid
         start = (g.robot_x, g.robot_y)
         active = bool(self.goal and self.goal["state"] == "active")
