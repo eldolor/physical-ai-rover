@@ -55,9 +55,15 @@ REFUSALS = {
 }
 
 
+# 3.288.B: a person holding the robot pauses the mission, which probes until
+# they let go; the person here lets go after this many probes.
+RELEASE_AFTER = 2
+
+
 class PressedDuringConfirm(MockRobot):
-    """Once `press()` is called, every brain verb gets `refusal`; the stop
-    the runner sends at its end still lands."""
+    """Once `press()` is called, every brain verb gets `refusal` until
+    RELEASE_AFTER probes have been refused; the stop the runner sends at its
+    end still lands."""
 
     def __init__(self, grid, refusal=None):
         super().__init__(grid, render=False)
@@ -67,7 +73,7 @@ class PressedDuringConfirm(MockRobot):
         self.pressed = True
 
     def _refuse(self):
-        if self.pressed and self.refusal is not None:
+        if self.pressed and self.refusal is not None and self.probes <= RELEASE_AFTER:
             raise self.refusal
 
     def look_center(self):
@@ -117,10 +123,16 @@ def test_a_persons_stop_during_the_confirmation_ends_cancelled_not_found(tmp_pat
     assert (line["intervention"]["kind"], line["intervention"]["via"]) == ("stop", "robot_stop")
 
 
-def test_a_persons_take_over_during_the_confirmation_ends_cancelled_by_the_dpad():
-    status, _, _ = _mission(REFUSALS["dpad"])
-    assert status["outcome"] == CANCELLED, status["log_tail"][-3:]
-    assert status["cancelled_by"] == "dpad", status
+def test_a_persons_take_over_during_the_confirmation_pauses_then_ends_found():
+    """3.288.B (option 2): a D-pad take-over during the confirmation no longer
+    ends the mission `cancelled`; the end waits for the person to let go,
+    and is then decided again -- `found`, the identity was confirmed."""
+    status, robot, _ = _mission(REFUSALS["dpad"])
+    assert status["outcome"] == FOUND, status["log_tail"][-3:]
+    assert status["holds"]["count"] == 1, status["holds"]
+    # The end's probe, the pause's (the last one accepted), the end's again.
+    assert robot.probes == RELEASE_AFTER + 2, robot.probes
+    assert any("paused: twin-dpad is driving" in x for x in status["log_tail"]), status["log_tail"]
 
 
 # ---------- criterion 2: nothing else changes a found ----------
@@ -152,10 +164,13 @@ def test_a_goal_the_mission_sent_still_holding_keeps_the_found(kind):
 @pytest.mark.parametrize("kind", ["goal active", "goal pending"])
 def test_a_goal_in_progress_the_mission_never_sent_is_a_persons_tap(kind):
     """A tiered mission sends no nav2 goal; one in progress at its end is
-    the phone's tap-to-goal, which 3.70 E5 ends `cancelled`/`dpad`."""
-    status, _, _ = _mission(REFUSALS[kind])
-    assert status["outcome"] == CANCELLED, (kind, status["log_tail"][-3:])
-    assert status["cancelled_by"] == "dpad", status
+    the phone's tap-to-goal, which 3.70 E5 ended `cancelled`/`dpad` and
+    3.288.B pauses on, as on a D-pad press: `found` once it is over."""
+    status, robot, _ = _mission(REFUSALS[kind])
+    assert status["outcome"] == FOUND, (kind, status["log_tail"][-3:])
+    assert status["holds"]["count"] == 1, status["holds"]
+    # The end's probe, the pause's (the last one accepted), the end's again.
+    assert robot.probes == RELEASE_AFTER + 2, robot.probes
 
 
 def test_a_goal_sent_whose_reply_was_lost_counts_as_sent():

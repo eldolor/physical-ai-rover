@@ -4058,6 +4058,14 @@ import { createLastSeen, lastSeenView } from "./js/last_seen.js";
       && readOutcome(status).outcome === "exhausted";
   }
 
+  // 3.288.B: a running mission a person's D-pad is holding (it resumes when
+  // they let go; only Stop ends it), or null.
+  function pausedText(status) {
+    const p = status && status.running ? status.paused : null;
+    if (!p) return null;
+    return t("state.paused", {by: p.by || "a person", s: Math.round(p.for_s || 0)});
+  }
+
   function surveyStateText(status) {
     if (status.job !== "survey") return null;
     if (status.running) return "Surveying the house";
@@ -4312,6 +4320,8 @@ import { createLastSeen, lastSeenView } from "./js/last_seen.js";
     const r = readOutcome(status);
     const target = status.target_object || t("word.target");
     if (status.running) {
+      // 3.288.B: a person's D-pad holds the robot; the mission waits for them.
+      if (status.paused) return { text: t("card.paused"), kind: "warn" };
       if (status.job === "survey") return { text: t("card.surveying"), kind: "running" };
       const n = (status.rooms_searched || []).length;
       const key = n === 0 ? "card.searching" : n === 1 ? "card.searchingRoom" : "card.searchingRooms";
@@ -4570,10 +4580,10 @@ import { createLastSeen, lastSeenView } from "./js/last_seen.js";
     document.getElementById("brain-job").value = job;
     renderBrainJob();   // every caller, not only those that also update controls
     setBrainText("brain-tel-outcome",
-      (surveyStateText(status) || endStateText(status) || outcomeWords(outcome))
+      (pausedText(status) || surveyStateText(status) || endStateText(status) || outcomeWords(outcome))
         + (status.fault && status.fault !== "none" && engineerMode() ? " (" + status.fault + " drill)" : "")
         + (late ? " — " + late.charAt(0).toLowerCase() + late.slice(1) : ""),
-      surveyDone(status) ? "safe" : BRAIN_OUTCOME_CLASS[outcome]);
+      pausedText(status) ? "warn" : surveyDone(status) ? "safe" : BRAIN_OUTCOME_CLASS[outcome]);
     // 3.70 E6: where an Out of budget or Cancelled mission looked.
     const report = (outcome === "out_of_budget" || outcome === "cancelled" || outcome === "exhausted")
       ? reportText(status.report) : null;

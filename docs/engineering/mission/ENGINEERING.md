@@ -234,16 +234,48 @@ never starts).
    all of it. Any answer the server gave (an `executed: false` reason, 400,
    any other 4xx or 5xx) keeps its meaning. Every other robot
    error still ends the mission at once; `Preempted` ->
-   `_finish_preempted()` (3.70 E5): `cancelled` with `cancelled_by: "dpad"`;
+   `_finish_preempted()` (3.70 E5; since 3.288.B a person's take-over
+   PAUSES the mission, below, where it used to end `cancelled` with
+   `cancelled_by: "dpad"`);
    a `StoppedByPerson` (the robot server refused the brain `person_stop`: a
    person pressed Stop, the D-pad's included; 3.84) ends `cancelled` with
    `cancelled_by: "stop"` and `end_reason` `stopped by a person: <detail>`;
-   otherwise `dpad`,
+   otherwise a pause (`_hold()`),
    unless the refusal names an autonomous holder (`"<holder> is driving"`,
    or `"<holder> took over"` for a verb cut off under `drive: ros`, 3.76,
    holder `brain` or `ros`) -- then `failed`, an arbitration fault. A goal in
-   progress (the phone's tap-to-goal) and a refusal naming no holder stay
-   `cancelled`; anything else -> finish `failed` ("step failed: ...").
+   progress (the phone's tap-to-goal) and a refusal naming no holder are a
+   person's too and pause; anything else -> finish `failed` ("step failed: ...").
+   **The pause (3.288.B, the user's option 2, 2026-12-02).** `_hold()` sets
+   `_held` (`by`, `since` on the runner clock, the refusal's words), logs
+   `paused: <by> is driving ...` and sends nothing -- no stop either: the
+   person is driving. While `_held` is set, `_step_tick()` runs
+   `_held_tick()` first, before the budget, the late dock and the cooldown
+   (no time limit on a hold, nothing sent under the person's hand): it idles
+   (<= 0.25 s) until `HOLD_PROBE_S` (0.5 s, runner clock) has passed, then
+   probes with one `look_center()` through the halt gate under
+   `call_with_timeout(PERSON_PROBE_S)` -- a camera verb, no wheel command and
+   no goal. A `Preempted` goes back through `_finish_preempted()` (a person
+   still holding: still paused; `StoppedByPerson`, the battery, a lapse or an
+   autonomous holder end it as above), except `a nav2 goal is ...` when this
+   mission sent a goal (`_GatedNavigator.sent_goal`, 3.104's rule): that may
+   be its own goal, and it resumes; a link failure is counted against the
+   link's budget (3.208) with NO stop sent (the person is driving) and the
+   pause holds; any other probe error ends the mission `failed`, as a step
+   that raises does; a veto or an accepted probe resumes:
+   `_close_hold_locked()` moves the hold to `_held_s` (and defers a pick's
+   open question by it, `GoalAsk.defer`, so its timeout and its paused time
+   leave the hold out and nothing is counted twice), `resumed: ... let go
+   after N s` is logged and the tick runs the step at once, the policy
+   deciding afresh from the robot's pose then (a completed mission, paused
+   at its end, is decided again by `_complete()`). An end that lands in a
+   hold (`_finish`) closes it first. The brain's battery floor and time
+   limit are not checked while held; both run on the resumed tick before
+   any move.
+   The robot server's arbitration is unchanged: it refuses the brain until
+   the person's authority lapses `watchdog_timeout_s` after their last
+   command (M4), so that lapse is the resume's N. `_paused_s()` counts the
+   holds (the time limit does not run while a person drives).
    Each person's end tells `_finish` how it came (`via`: `robot_stop` for
    `StoppedByPerson`, `preempted` with the holder as `by`; `stop()` passes
    `brain_stop`, or `loop_cancelled` when the brain server set
@@ -1076,10 +1108,15 @@ server's rule, so one launch's two servers read one file (3.267 item 3).
 ### `MissionRunner.status()` fields
 
 `running`, `outcome`, `end_state` (3.70: one of the four end states, or
-null), `end_reason`, `cancelled_by` (`stop`, `dpad` or null), `report`
+null), `end_reason`, `cancelled_by` (`stop`, `dpad` or null; since 3.288.B
+`dpad` is only read from an older record or the dock return), `paused`
+(3.288.B: `{by, reason: "you are driving", for_s, detail}` while a person
+holds the robot and the mission waits, else null), `holds` (`{count,
+held_s}`: every hold so far, the open one included), `report`
 (above; null until built, and for other outcomes), `budget`
 (`time_limit_s`, `elapsed_s`, `paused_s` -- 3.88 A: of the elapsed time,
-how much was paused on a person's pick, which the time limit leaves out --
+how much was paused on a person's pick or, 3.288.B, under a person's D-pad
+hold, which the time limit leaves out --
 `battery_floor_v`, `battery_v`, `home` -- 3.156 D3's last prediction, null
 with no dock --,
 `cloud_calls`, `cloud_call_limit`; both null except under `vision`, and
@@ -1192,8 +1229,10 @@ cancelled_by)` (`stopped` -> `cancelled`/`stop`, `preempted` ->
 - The intervention line (3.99, `brain/intervention_log.py`): `_finish`
   builds one record per started mission under its lock
   (`_intervention_line()`: mission id, house, policy, job, target, start and
-  end in UTC epoch seconds, `autonomous_s` = elapsed minus 3.88's pauses,
-  outcome, `end_via`, `person_picks`, and `intervention` -- null unless the
+  end in UTC epoch seconds, `autonomous_s` = elapsed minus 3.88's pauses
+  (and 3.288.B's holds), outcome, `end_via`, `person_picks`,
+  `person_holds` and `held_s` (3.288.B: the D-pad holds that paused the
+  mission, and their time), and `intervention` -- null unless the
   end is `cancelled` and not `loop_cancelled`, then `kind` (=
   `cancelled_by`), `via`, `by`, `detail`, `at_s`, `step`, `last_action`,
   `explore_event`). The start and end are wall-clock; `autonomous_s` and
@@ -1424,8 +1463,9 @@ tests/test_mission_guarded_verbs.py -q`.
 
 | Test file (count on 2026-11-22) | What it pins |
 |---|---|
-| `tests/test_mission_ends.py` (61) | 3.70 E1-E5: the four end states named, the retired names gone and read as the new ones, `end_state`/`end_reason` per outcome; Stop and a D-pad takeover end `cancelled` with `cancelled_by`, the wheels at zero within 0.5 s; the time limit ends `out_of_budget` within one tick, the derived backstop with a stuck clock, an explicit `max_steps`; the battery under its floor twice (not once) within 2 s, no reading never ends one; the fake board drains `v` and `HardwareRobot.get_battery()` reads it; the report (rooms, coverage, map); a labelled room never entered keeps a mission from ending `exhausted`; coverage within 2 points of truth at the end of a search |
-| `tests/test_arrival_hears_stop.py` (15) | 3.104: a person's Stop latched while the arrival's confirmation waits (the cloud then says yes) ends `cancelled`/`stop` with a `stop`/`robot_stop` intervention line, a D-pad take-over there `cancelled`/`dpad`; without a press `found`; a veto, an autonomous holder (review) and an unreachable robot server each keep `found` after one probe; a goal pending, active or lapsing keeps it when the mission sent one, and ends it `cancelled`/`dpad` (a person's tap) when it never did -- the server's real refusal texts; a goal whose reply was lost counts as sent and one the server refused does not, end to end through `_GatedNavigator` |
+| `tests/test_mission_ends.py` (61) | 3.70 E1-E5: the four end states named, the retired names gone and read as the new ones, `end_state`/`end_reason` per outcome; Stop (and, before 3.288.B, a D-pad takeover) ends `cancelled` with `cancelled_by`, the wheels at zero within 0.5 s; the time limit ends `out_of_budget` within one tick, the derived backstop with a stuck clock, an explicit `max_steps`; the battery under its floor twice (not once) within 2 s, no reading never ends one; the fake board drains `v` and `HardwareRobot.get_battery()` reads it; the report (rooms, coverage, map); a labelled room never entered keeps a mission from ending `exhausted`; coverage within 2 points of truth at the end of a search |
+| `tests/test_arrival_hears_stop.py` (15) | 3.104: a person's Stop latched while the arrival's confirmation waits (the cloud then says yes) ends `cancelled`/`stop` with a `stop`/`robot_stop` intervention line, a D-pad take-over there pauses the end, which is `found` once the person lets go (3.288.B); without a press `found`; a veto, an autonomous holder (review) and an unreachable robot server each keep `found` after one probe; a goal pending, active or lapsing keeps it when the mission sent one, and pauses the end (a person's tap; 3.288.B) when it never did -- the server's real refusal texts; a goal whose reply was lost counts as sent and one the server refused does not, end to end through `_GatedNavigator` |
+| `tests/test_mission_pause_3288.py` (7), `tests/pause_sweep_3288.py` | 3.288.B: a D-pad hold of 1, 8 and 300 s on three `scaled_house` surveys -- 0 wheel verbs or goals after the refusal that told the brain, `paused` on every held tick, `exhausted`, the next goal < 2 s after the lapse; the recorded 21+21 sweep (`evaluations/pause-3288/`) pinned; Stop during a hold `cancelled`/`stop`, an autonomous holder `failed`; through the real robot server a paused brain sends only LOOK_CENTER and the body does not move, then resumes within the lapse and a probe |
 | `tests/test_intervention_log.py` (22) | 3.99: one line per started mission; a brain Stop is `stop`/`brain_stop` with the step and a pose, a D-pad takeover `dpad`/`preempted` naming the driver, 3.84's latch `stop`/`robot_stop`; an autonomous preemption, an abort and a time limit carry no intervention; a second end and an unstarted mission write nothing; a failed pose read still writes the line, an unwritable log changes no outcome and skips no stop, the stop never waits on the pose; the report's counts, hours and rate (per policy), a cut last line skipped, no file "no missions recorded"; the config key and its env; the brain server writes the line for a stopped mission; review round 1: a loop cancelled without a person's Stop (in process and through the brain server's task) is none, the writer is no daemon, the pose says why it is missing, the report's default directory is the brain config's; round 2: a hung pose read holds the writer only `POSE_READ_S`, the brain server shares one log between missions |
 | `tests/test_saved_map_mission.py` (16) | 3.70 M1: through `RosWorld` on a fake bridge and `MissionRunner`, a matched reload runs on the saved map's id, `reloaded`; a first visit on a new id, not reloaded; after the bridge's check, a fall-back is a new map and a match a reload; the note's own pose reads stop after `NOTE_GIVE_UP_S` on either clock, and a failed one is not an inventory warning; the live record (`evaluations/survey-370/M1/`) met every bar in both houses; a new session on the same saved map keeps its id; the map read is the bridge's cells only, both cases; an older bridge names no saved map; a dock on no saved frame is no reload; nothing is named before a usable pose; a runner with no store still names it |
 | `tests/test_saved_rooms_s4.py` (17) | 3.70 S4: a survey's labels and inventory are one file on its `frame_id`, the labels cell for cell as the survey's model layer on the coarse grid; a map seen on another frame, a layer naming nothing (the carried block stays) and a detached survey save no labels; the lazy block is built off the caller's thread; a survey cut short keeps the earlier survey's labels; a first survey with no detections still saves on its frame; the live record (`evaluations/survey-370/S4/`) met every bar in both houses; the S3 copy has no label grid; a lazy sink builds the block on the save thread; a restart (a new store) returns labels and landmarks (id, label, position, belief, votes) as written, the next missions on the map carry the block on; a fall-back carries no label or landmark; a newer survey replaces the labels; a damaged block is not carried (landmarks still are); a failing block never costs the inventory; `rle`/`read_saved` refuse bad input |
