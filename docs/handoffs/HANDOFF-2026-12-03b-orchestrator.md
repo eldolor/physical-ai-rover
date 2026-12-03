@@ -97,3 +97,5 @@ window `allowed`, no overage, at 04:58 UTC 12-03.
 * 3.313 told "push to dev" ~07:02 UTC.
 * 3.313 LANDED at cd4f2788 (113 checked / 6 corrected / 1 unverifiable; twin + control-api ENG re-dated though only the checked cells were re-checked). Desktop delete: its stale remote plan branch (`plan/3.313-spec-verify-twin-cells`).
 * 3.305 told "push to dev" ~07:34 UTC (3.314 landed 1b527640): drop its test_ui_stage3/test_wheel_feedback versions; EBADF forgiveness likely moot after 3.318. Then 3.70.S9 is the last queue item.
+* 3.305 LANDED at 2356b218 (felt-sweep SIM_FLOOR_BAND leak, board_lock SIGINT, ui_shutdown wait, CLAUDE.md 6 coverage command `-m "not timing"`); took 3.314's test files (EBADF forgiveness gone, moot after 3.318). Criterion 2 FAILED as written: the 3 survey/walk-dist pins wait on the desktop's check (platform vs drift), not re-pinned. Desktop deletes: `plan/3.305-coverage-run-failures{,-r1}`, `claim/3.305{,.A,.B,.C}`.
+* 3.70.S9 told "push to dev" ~08:02 UTC: the last queue item.
