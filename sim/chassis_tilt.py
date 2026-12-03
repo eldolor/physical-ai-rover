@@ -353,8 +353,13 @@ class ChassisTilt:
 
     def _rest(self) -> tuple:
         p = self.p
+        # Equal springs at droop: the static pitch that moves the load centre
+        # onto the CoM is -n com_x travel / sum(x_i^2) over the wheels. As
+        # coef / a^2 (a: the farthest axle), so the Rover's 6 / 4 = 1.5 is
+        # exactly the closed form this held before 3.312 (review).
         a = max(abs(x) for x in p.axle_x_m)
-        pitch0 = -1.5 * p.com_x_m * p.travel_m / (a * a)
+        coef = len(self.wheels) / sum((x / a) ** 2 for x, _ in self.wheels)
+        pitch0 = -coef * p.com_x_m * p.travel_m / (a * a)
         return p.com_z_m + p.com_x_m * pitch0, pitch0
 
     def _support(self, terrain: Terrain, hx: float, hy: float, c: float, s: float,
