@@ -124,7 +124,11 @@ Continuing an existing section: work in its worktree
    imports). A pass is recorded for the CHANGE (its diff without blob ids
    or line numbers, whitespace kept -- not `git patch-id`, which ignores
    indentation), so a clean rebase onto another session's push does not
-   rerun the tier. A push that deletes `dev` is refused (only the user
+   rerun the tier. Since 3.320 `ready` records its pass under that id too
+   (against origin/dev), and the id leaves out the generated plan index,
+   whose context lines move each time another section lands its row; a
+   pass found by the id is used only if the pushed index is what `index`
+   generates (a union merge can misorder rows: run `index`, commit, push). A push that deletes `dev` is refused (only the user
    overrides that too, with `PICAR_SKIP_GATE=1`). Review records use the
    same id; ones written before 2026-10-14 used `git patch-id`, so re-run
    `reviewed` on a branch that had them. A new
@@ -262,7 +266,11 @@ Continuing an existing section: work in its worktree
      bypass mode no one would see that question, so the edit is denied with
      the reason. Since 3.139 the hooks also refuse unclaimed section work (rule 12). Only if the user agrees, `python3 tools/plan_claims.py
      allow <step> --session <id>` lets the named session edit (and push)
-     inside that claim; the claim records it. Every refusal prints the
+     inside that claim; the claim records it, locally and (since 3.320)
+     on origin's `claim/<step>`, so the push gate on any host sees it,
+     and a claim held on another machine can be allowed from this one.
+     The session is named by its digest (`s-...`, as refusals print it);
+     origin not reached, `allow` writes the local claim and warns. Every refusal prints the
      command with the holding claim's step and the asking session's id, so
      the user can run it from any shell (without `--session`, it names the
      Claude process above). **This is on trust:** nothing can check that the user was
