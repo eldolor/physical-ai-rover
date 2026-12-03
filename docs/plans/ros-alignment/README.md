@@ -291,15 +291,14 @@ numbered 3.18 here. New sections: `python tools/plan_section.py new`
 | [3.292](3.292-followups-twin-words-pan-race.md) | Follow-ups: twin refusal words, sim-body pan race |
 | [3.293](3.293-spec-followup.md) | Follow-up to 3.281/3.282: safety ENGINEERING vs 3.274, ARCHITECTURE drift, small code findings |
 | [3.294](3.294-y9-geometry-conformance.md) | Y9: geometry conformance, per body |
+| [3.295](3.295-y16-policy-registry.md) | Y16: mission policy registry |
 | [3.296](3.296-feedback-flakes.md) | Board-feedback timing tests that fail under xdist load |
 | [3.297](3.297-small-fixes-1202.md) | Small fixes from 3.70.S7, 3.282 and 3.293's findings |
 | [3.298](3.298-spec-dates-cv-plat.md) | Earn the verified dates: cloud-vision and platform ENGINEERING |
 | [3.299](3.299-spec-dates-twin-rec.md) | Earn the verified dates: twin and recordings ENGINEERING |
 | [3.301](3.301-arch-followup.md) | ARCHITECTURE follow-up from 3.298/3.299 |
 | [3.302](3.302-timing-retries.md) | Timing-pass retries: triage today's retried tests |
+| [3.305](3.305-coverage-run-failures.md) | Tests that fail under coverage |
 | [3.308](3.308-vlm-frame-size.md) | The local VLM on the Rover's frames: latency at 480 image tokens, frame size, pace and crops |
 | [3.310](3.310-y20b-version.md) | Y20 part B: VERSION in /health and a versioned twin prefix |
-| [3.295](3.295-y16-policy-registry.md) | Y16: mission policy registry |
-| [3.289](3.289-y20a-lockfiles.md) | Y20 part A: lockfiles with hashes, base images by digest |
-| [3.305](3.305-coverage-run-failures.md) | Tests that fail under coverage |
 <!-- /sections -->
