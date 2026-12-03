@@ -30,6 +30,12 @@ Skill: `.claude/skills/orchestrate/` at dev `2caf41ea` (read SKILL.md; REFERENCE
 asks "READY-SLOT? 3.315" before its `ready`, and pushes the branch only: you
 approve dev after reading it (a second reviewer before dev, safety path).
 
+## Update ~20:30 UTC
+
+* 3.315.A **landed `95f58fa6`**: option 2 (steps-up climb latch) was built, measured and dropped by amendment 1's drop rule (every climb-then-drop row gained falls: (b) 2,372->2,669, (c) 3->38, (d) 16->172, (e) 21->252); guard unchanged; C1/C1a/C1b NOT MET; State "waits on 3.222". No further IMU-only attempt. 3.315.B (replay dev's guard against the 12-01/12-02 Rover logs, ~3 h, a check on the sim's `travel_m` placeholder) is free for a fresh worker. The 3.315.A background agent is finished.
+* 3.275: blocked again, by cloud claim 3.302.B (s-b069da). The user said "Allow it" (2026-12-03 ~20:30); the request is in DESKTOP-QUEUE for the 3.302.B worker to run the allow. 3.275 must also re-record its Thermos pass (a rebase conflict fix in `assets.json` changed the main commit's id). Then push, twin deploy.
+* Both slots are now free.
+
 ## Next, in order
 
 1. When 3.275 lands: deploy the twin (`service/static/sync.sh`, parity per
