@@ -5,7 +5,7 @@ clearance can stand (docs/plans/ros-alignment/3.173-surveys-small-rooms.md)."""
 
 import math
 
-from brain.explore import SMALL_ROOM_CLEARANCE_M, leave_clearance_m
+from brain.explore import leave_clearance_m
 from brain.frontier import reach
 from control.mission_runner import MissionRunner
 from sim.maps import build_world
@@ -67,7 +67,7 @@ def test_a_survey_sends_one_goal_into_the_room_no_goal_can_stand_in():
     i, j = int(g["x_m"] / RES), int(g["y_m"] / RES)
     near = [(a, b) for a in range(i - 6, i + 7) for b in range(j - 6, j + 7)
             if m["cells"][b * m["width"] + a] == CELL_OCCUPIED]
-    assert min(math.hypot((a - i) * RES, (b - j) * RES) for a, b in near) >= SMALL_ROOM_CLEARANCE_M - RES
+    assert min(math.hypot((a - i) * RES, (b - j) * RES) for a, b in near) >= agent.small_room_m - RES
 
 
 def test_each_room_once():

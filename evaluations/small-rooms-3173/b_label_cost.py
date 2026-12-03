@@ -20,7 +20,7 @@ def main():
     for mode in ("rooms", "spacing"):
         for on in (False, True):
             desktop_lock.step_aside()
-            ex.SMALL_ROOM_CLEARANCE_M = 0.25 if on else 0.0
+            ex.SMALL_ROOMS = on         # 3.325: was SMALL_ROOM_CLEARANCE_M 0.25 or 0.0
             rs = [sw.run(h, st, mode=mode) for h in sw.HOUSES for st in sw.starts(h)]
             calls = [r["label_calls"] for r in rs]
             good = sum(v >= 0.95 for r in rs for v in r["per_room"].values())

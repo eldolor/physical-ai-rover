@@ -13,7 +13,7 @@ the stack stopped, and per truth room (a map cell's centre in the room's 0.30 m
 truth cells) it reports:
 
 * `stops`: reachable stops from the dock (`brain.frontier.reach`, its PASS
-  clearance) at each clearance: 0.20, `SMALL_ROOM_CLEARANCE_M` (0.25), 0.30 and
+  clearance) at each clearance: 0.20, the small-room clearance (0.25, 3.325: `small_room_clearance_m`), 0.30 and
   the goal clearance `leave_clearance_m` (0.3265, 7 cells, 0.35 m on 5 cm cells);
 * `best_m`: the most clearance any of its free cells keeps from an occupied cell
   (centre to centre; not limited to reachable cells).
@@ -32,7 +32,7 @@ from scipy import ndimage
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 
-from brain.explore import SMALL_ROOM_CLEARANCE_M, leave_clearance_m  # noqa: E402
+from brain.explore import leave_clearance_m, small_room_clearance_m  # noqa: E402
 from brain.frontier import reach  # noqa: E402
 from brain.room_labels import segment  # noqa: E402
 from sim.maps import build_world  # noqa: E402
@@ -93,8 +93,9 @@ def measure(m, pose, out):
     for (cx, cy), n in room.items():
         sel = (xs >= cx * TRUTH_CELL) & (xs < (cx + 1) * TRUTH_CELL) & (ys >= cy * TRUTH_CELL) & (ys < (cy + 1) * TRUTH_CELL)
         names[sel] = n
-    leave = leave_clearance_m(MIN_DISTANCE_CM, __import__("tests.rover_geometry", fromlist=["BODY"]).BODY.footprint.length_m)
-    clear = [0.20, SMALL_ROOM_CLEARANCE_M, 0.30, leave]
+    rover = __import__("tests.rover_geometry", fromlist=["BODY"]).BODY.footprint
+    leave = leave_clearance_m(MIN_DISTANCE_CM, rover.length_m)
+    clear = [0.20, small_room_clearance_m(rover), 0.30, leave]     # 3.325: the Rover's 0.25
     rows = {n: {"stops": {}, "best_m": None, "free_cells": 0} for n in sorted(truth.rooms)}
     flat = names.ravel()
     for c in clear:

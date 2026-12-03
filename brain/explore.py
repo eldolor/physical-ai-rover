@@ -270,9 +270,16 @@ RESEEN_ROUNDS = 2               # 3.192.B: an exhausted find looks again where i
 SIGHT_KEEP_M = 0.6
 # 3.173.B: a survey's goal into a room of its map that holds no cell at the
 # goal clearance (laundry and pantry: 0.366 m on truth, the goal's 0.35 m on
-# SLAM's map) may stand at this clearance -- over the chassis' 0.181 m, at which
-# it touches nothing at any heading. The cut runs at most every SMALL_ROOM_S.
-SMALL_ROOM_CLEARANCE_M = 0.25
+# SLAM's map) may stand at a smaller clearance, `small_room_clearance_m()`:
+# 3.173 A3's floor -- the body's half-diagonal plus SMALL_ROOM_BODY_GAP_M, at
+# which it touches nothing at any heading (the Rover's 0.181 m) -- plus
+# SMALL_ROOM_MARGIN_M, fitted to one house's laundry and pantry on SLAM's map
+# (not a body fact), down to the centimetre: the Rover's 0.25 m (3.325; the
+# constant until then). SMALL_ROOMS False switches the goal off (the 3.173
+# sweeps' "off"). The cut runs at most every SMALL_ROOM_S.
+SMALL_ROOMS = True
+SMALL_ROOM_BODY_GAP_M = 0.01
+SMALL_ROOM_MARGIN_M = 0.07
 SMALL_ROOM_S = 5.0
 # A piece of the cut smaller than this is a gap between furniture, not a room:
 # in-process (0.30 m cells) the pantry's piece is 0.72-0.90 m2 and the laundry's
@@ -416,6 +423,17 @@ def zone_grow_m(footprint) -> float:
     return math.ceil(round(footprint.width_m * 50.0, 6)) / 100.0
 
 
+def small_room_clearance_m(footprint) -> float:
+    """3.325: the room a survey's small-room goal keeps (3.173.B) -- the
+    footprint's half-diagonal plus SMALL_ROOM_BODY_GAP_M plus
+    SMALL_ROOM_MARGIN_M, DOWN to the centimetre (rounded to a micrometre
+    first, as `frontier._ceil_cm`): the Rover's 0.1713 + 0.08 -> 0.25 m.
+    Down, not up: it stays at least A3's floor plus 0.06 m, and the Rover's
+    stays 3.173.B's measured 0.25 m."""
+    return math.floor(round((math.hypot(footprint.length_m, footprint.width_m) / 2
+                             + SMALL_ROOM_BODY_GAP_M + SMALL_ROOM_MARGIN_M) * 100.0, 6)) / 100.0
+
+
 def leave_clearance_m(min_distance_cm: float, length_m: float) -> float:
     """3.45: the room a frontier or view goal keeps from anything occupied on
     the map -- the chassis' half-length plus the safety layer's stopping
@@ -467,6 +485,24 @@ class ExploreAgent(MissionAgent):
         """3.316: room to pass through on the way to a goal -- the body's
         (`frontier.pass_clearance_m`; the Rover's 0.15 m)."""
         return pass_clearance_m(self.body.footprint)
+
+    @property
+    def small_room_m(self) -> Optional[float]:
+        """3.325: the clearance a survey's small-room goal keeps -- the
+        body's (`small_room_clearance_m`; the Rover's 0.25 m) -- or None when
+        it is not below the goal clearance (`leave_clearance_m`): such a
+        goal could stand nowhere a goal stop cannot, so the small-room goal
+        is off for this body, said once (at the survey's first small-room
+        choice: the body is read lazily, over GET /body in the brain)."""
+        small = small_room_clearance_m(self.body.footprint)
+        leave = leave_clearance_m(self.safety.min_distance_cm, self.body.footprint.length_m)
+        if small < leave:
+            return small
+        if not self._small_off_logged:
+            self._small_off_logged = True
+            logger.warning("small rooms: off for this body (clearance %.2f m is not below "
+                           "the goal clearance %.4f m)", small, leave)
+        return None
 
     def __init__(
         self,
@@ -705,6 +741,7 @@ class ExploreAgent(MissionAgent):
         self._small_held = None             # 3.172.E: (pick, info, first held refusal's time)
         self._small_none_on = None          # review: the map a cut last found nothing on
         self._small_error_logged = False
+        self._small_off_logged = False      # 3.325: said once, `small_room_m`
         self._glimpse_backoffs: list = []   # where the robot stood when a glimpse did
         self._glimpse_spent: list = []      # where a glimpse's turns were given up (3.80.O)
         # Frontier goals already reached, with how often. A frontier still
@@ -2208,10 +2245,13 @@ class ExploreAgent(MissionAgent):
         reaches (amendment 3, `_small_regions`: per piece of `segment`'s cut,
         as SLAM's cut puts small rooms in one piece with a bigger one) that the
         robot has not stood in, at the most open cell in it that keeps
-        SMALL_ROOM_CLEARANCE_M and that passes reach; the nearest such region
-        first, each once. Only a goal: nav2 plans it and the robot server
-        vets every move."""
-        if not self._survey() or SMALL_ROOM_CLEARANCE_M <= 0:
+        `small_room_m` (the body's) and that passes reach; the nearest such
+        region first, each once. Only a goal: nav2 plans it and the robot
+        server vets every move."""
+        if not self._survey() or not SMALL_ROOMS:
+            return None
+        small_m = self.small_room_m
+        if small_m is None:
             return None
         t = self.clock()
         if self._small_held is not None:
@@ -2232,7 +2272,7 @@ class ExploreAgent(MissionAgent):
                 cells = np.asarray(m["cells"]).reshape(m["height"], m["width"])
                 d = clearance(cells == CELL_FREE,
                               (cells == CELL_OCCUPIED) | (cells == nogo.CELL_NOGO))
-            small = reach(m, pose["x_m"], pose["y_m"], clearance_m=SMALL_ROOM_CLEARANCE_M,
+            small = reach(m, pose["x_m"], pose["y_m"], clearance_m=small_m,
                           pass_m=self.pass_m)
         except Exception:  # noqa: BLE001 -- a by-product never ends a survey
             if not self._small_error_logged:
