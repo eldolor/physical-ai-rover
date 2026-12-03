@@ -155,26 +155,35 @@ NOGO_BACKOFF_S = (1.0, 2.0, 4.0, 8.0, 16.0, 30.0)
 NOGO_REPEAT_LOG_S = 60.0
 
 
-def _header_bytes(value: str) -> bytes:
-    """A header's bytes as the client sent them: Starlette decodes a header as
-    latin-1, so encoding it back as latin-1 recovers them (3.267 open work 6).
-    A str no header can carry (outside latin-1, so only a direct caller's)
-    is no secret: b"" never equals a set one."""
+def _secret_matches(header: str, expected: str) -> bool:
+    """Whether an `x-app-secret` header carries `expected`, in constant time
+    (3.267 open work 6). Starlette decodes a header's bytes as latin-1, and a
+    non-ASCII secret reaches it in either of two forms, both accepted:
+    a browser's fetch sends each character as one latin-1 byte (so the decoded
+    text IS the secret), and curl or an httpx client sends UTF-8 bytes (so the
+    header's latin-1 bytes ARE the secret's UTF-8). Both compares always run.
+    A str outside latin-1 (no header can carry one; only a direct caller's)
+    has no wire form, so only its text form is compared."""
+    want = expected.encode("utf-8")
     try:
-        return value.encode("latin-1")
+        wire = header.encode("latin-1")
     except UnicodeEncodeError:
-        return b""
+        wire = b""
+    as_text = hmac.compare_digest(header.encode("utf-8"), want)
+    as_wire = hmac.compare_digest(wire, want)
+    return as_text | as_wire
+
 
 def require_secret(x_app_secret: str = Header(default="")):
     """Same gate, same env var, same semantics as robot/server.py's --
     this process is reachable on the LAN too, and anyone who can start a
     mission can drive the robot. Inert when APP_SHARED_SECRET is unset,
     which is how local dev and the test suite run. /health stays open.
-    Constant time, as bytes (Y19 S1), like the robot's: the header's wire
-    bytes (latin-1, as Starlette decoded them) against the secret's UTF-8
-    bytes, so a non-ASCII secret matches (3.267 open work 6)."""
+    Constant time, as bytes (Y19 S1), like the robot's, and a non-ASCII
+    secret in either form a client sends it (`_secret_matches`, 3.267 open
+    work 6)."""
     expected = os.environ.get("APP_SHARED_SECRET", "")
-    if expected and not hmac.compare_digest(_header_bytes(x_app_secret), expected.encode("utf-8")):
+    if expected and not _secret_matches(x_app_secret, expected):
         raise HTTPException(status_code=401, detail="Missing or invalid x-app-secret header.")
 
 

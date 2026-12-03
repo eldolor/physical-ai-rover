@@ -162,15 +162,24 @@ _TWIN_MANIFEST_JSON = Path(__file__).resolve().parent.parent / "web-twin" / "man
 _TWIN_ICONS_DIR = Path(__file__).resolve().parent.parent / "web-twin" / "icons"
 
 
-def _header_bytes(value: str) -> bytes:
-    """A header's bytes as the client sent them: Starlette decodes a header as
-    latin-1, so encoding it back as latin-1 recovers them (3.267 open work 6).
-    A str no header can carry (outside latin-1, so only a direct caller's)
-    is no secret: b"" never equals a set one."""
+def _secret_matches(header: str, expected: str) -> bool:
+    """Whether an `x-app-secret` header carries `expected`, in constant time
+    (3.267 open work 6). Starlette decodes a header's bytes as latin-1, and a
+    non-ASCII secret reaches it in either of two forms, both accepted:
+    a browser's fetch sends each character as one latin-1 byte (so the decoded
+    text IS the secret), and curl or an httpx client sends UTF-8 bytes (so the
+    header's latin-1 bytes ARE the secret's UTF-8). Both compares always run.
+    A str outside latin-1 (no header can carry one; only a direct caller's)
+    has no wire form, so only its text form is compared."""
+    want = expected.encode("utf-8")
     try:
-        return value.encode("latin-1")
+        wire = header.encode("latin-1")
     except UnicodeEncodeError:
-        return b""
+        wire = b""
+    as_text = hmac.compare_digest(header.encode("utf-8"), want)
+    as_wire = hmac.compare_digest(wire, want)
+    return as_text | as_wire
+
 
 def require_secret(x_app_secret: str = Header(default="")):
     """Gate for movement/sensing routes once this server is reachable from
@@ -181,12 +190,11 @@ def require_secret(x_app_secret: str = Header(default="")):
     headers, and stays open on purpose. Inert (no-op) when
     APP_SHARED_SECRET is unset, which is how local dev and the test suite
     run. Compared in constant time (Y19 S1), as bytes so a non-ASCII
-    header is a 401 rather than compare_digest's TypeError. The header's
-    bytes are the ones the client sent: Starlette decodes a header as
-    latin-1, so `.encode("latin-1")` recovers them, and a non-ASCII secret
-    matches its UTF-8 bytes (3.267 open work 6)."""
+    header is a 401 rather than compare_digest's TypeError. A non-ASCII
+    secret is matched in either form a client sends it, a browser's
+    latin-1 bytes or curl's UTF-8 (`_secret_matches`, 3.267 open work 6)."""
     expected = os.environ.get("APP_SHARED_SECRET", "")
-    if expected and not hmac.compare_digest(_header_bytes(x_app_secret), expected.encode("utf-8")):
+    if expected and not _secret_matches(x_app_secret, expected):
         raise HTTPException(status_code=401, detail="Missing or invalid x-app-secret header.")
 
 
@@ -1296,7 +1304,7 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
         local dev and the suite)."""
         expected = os.environ.get("APP_SHARED_SECRET", "")
         if expected:
-            if not hmac.compare_digest(_header_bytes(x_app_secret), expected.encode("utf-8")):
+            if not _secret_matches(x_app_secret, expected):
                 raise HTTPException(status_code=401, detail="Missing or invalid x-app-secret header.")
         elif battery_cfg["poweroff_cmd"]:
             raise HTTPException(status_code=403,

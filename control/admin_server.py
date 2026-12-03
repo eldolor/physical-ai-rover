@@ -422,15 +422,24 @@ FRAME_PREFIX = "frame-"
 # tags.json briefly would have under a suffix-exclusion check.
 
 
-def _header_bytes(value: str) -> bytes:
-    """A header's bytes as the client sent them: Starlette decodes a header as
-    latin-1, so encoding it back as latin-1 recovers them (3.267 open work 6).
-    A str no header can carry (outside latin-1, so only a direct caller's)
-    is no secret: b"" never equals a set one."""
+def _secret_matches(header: str, expected: str) -> bool:
+    """Whether an `x-app-secret` header carries `expected`, in constant time
+    (3.267 open work 6). Starlette decodes a header's bytes as latin-1, and a
+    non-ASCII secret reaches it in either of two forms, both accepted:
+    a browser's fetch sends each character as one latin-1 byte (so the decoded
+    text IS the secret), and curl or an httpx client sends UTF-8 bytes (so the
+    header's latin-1 bytes ARE the secret's UTF-8). Both compares always run.
+    A str outside latin-1 (no header can carry one; only a direct caller's)
+    has no wire form, so only its text form is compared."""
+    want = expected.encode("utf-8")
     try:
-        return value.encode("latin-1")
+        wire = header.encode("latin-1")
     except UnicodeEncodeError:
-        return b""
+        wire = b""
+    as_text = hmac.compare_digest(header.encode("utf-8"), want)
+    as_wire = hmac.compare_digest(wire, want)
+    return as_text | as_wire
+
 
 def require_secret(x_app_secret: str = Header(default="")):
     """This service's own secret -- deliberately not the brain's. Being
@@ -440,13 +449,11 @@ def require_secret(x_app_secret: str = Header(default="")):
     expected = os.environ.get("APP_SHARED_SECRET", "")
     if not expected:
         return                     # unset or empty: inert, as local dev and the suite run
-    # 3.267 item 2: constant time, on the bytes the client sent. Starlette
-    # decodes a header as latin-1, so encoding it back as latin-1 recovers
-    # them exactly (a UTF-8 non-ASCII secret matches; no TypeError, no 500).
+    # 3.267 item 2: constant time, and either form of a non-ASCII secret
+    # (_secret_matches: a browser's latin-1 bytes or a client's UTF-8).
     # A blank secret is never a secret: on this public Lambda it would admit
     # anyone who sends the same spaces, so it admits no one -- closed.
-    if not expected.strip() or not hmac.compare_digest(_header_bytes(x_app_secret),
-                                                       expected.encode("utf-8")):
+    if not expected.strip() or not _secret_matches(x_app_secret, expected):
         raise HTTPException(status_code=401, detail="Missing or invalid x-app-secret header.")
 
 

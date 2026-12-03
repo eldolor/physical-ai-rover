@@ -157,7 +157,7 @@ description}]}`.
 **Authentication.** `require_secret()` on the robot server, the brain, the
 walks service and the vision service compares the `x-app-secret` header
 with that process's `APP_SHARED_SECRET` (the robot's, the brain's, the local VLM's and the two sim servers' with
-`hmac.compare_digest`, Y19 S1 and 3.285; the walks service's not yet). It is
+`hmac.compare_digest`, Y19 S1 and 3.285; the walks service's since 3.267 item 2). The robot's, the brain's and the walks service's admit a non-ASCII secret in either form a client sends it, a browser's latin-1 bytes or curl's UTF-8 (`_secret_matches()`, 3.267 open work 6); the local VLM's and the sim servers' admit only the browser form. It is
 inert when the variable is unset, which a robot server in `mode: hardware`
 refuses unless `PICAR_INSECURE=1` (Y19 S2), and so does the brain on a
 bind that is not loopback (`refuse_open_lan()` reads uvicorn's `--host` or
