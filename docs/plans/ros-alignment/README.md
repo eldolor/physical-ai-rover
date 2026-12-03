@@ -301,9 +301,6 @@ numbered 3.18 here. New sections: `python tools/plan_section.py new`
 | [3.302](3.302-timing-retries.md) | Timing-pass retries: triage today's retried tests |
 | [3.308](3.308-vlm-frame-size.md) | The local VLM on the Rover's frames: latency at 480 image tokens, frame size, pace and crops |
 | [3.310](3.310-y20b-version.md) | Y20 part B: VERSION in /health and a versioned twin prefix |
-| [3.295](3.295-y16-policy-registry.md) | Y16: mission policy registry |
-| [3.289](3.289-y20a-lockfiles.md) | Y20 part A: lockfiles with hashes, base images by digest |
-| [3.285](3.285-y19-followups.md) | Y19 follow-ups: brain refusal, compare_digest, secrets mode |
 | [3.312](3.312-y8-leftovers.md) | Y8's leftovers: the last Rover geometry copies outside the description |
 | [3.316](3.316-y8-outline-margins.md) | Y8 leftovers round 2: outline-derived margins read the body description |
 <!-- /sections -->
