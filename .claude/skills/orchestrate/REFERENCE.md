@@ -31,8 +31,10 @@ The brief is all a worker knows. It states:
    section 7 (bars before measuring, the real path, a failed criterion
    recorded as failed); `overlap` before a shared file; the desktop and
    board locks; shared status is not edited on a branch. Questions go to
-   you, not the user (2026-12-03), with its recommendation, and it carries
-   on with that recommendation unless the question is about spending.
+   you, never to the user (no AskUserQuestion in a worker; 2026-12-03),
+   one question per message, with its recommendation; it carries on with
+   that recommendation unless the question needs the user (spending, the
+   user's hands or presence, a call reserved to the user's word).
 4. **The estimate:** yours, in hours (the ledger records it; the overrun
    rule uses it). The worker writes its own with its bars, and messages you
    only if it is over twice yours: every message wakes you.
@@ -50,9 +52,10 @@ The brief is all a worker knows. It states:
    commits and releases or parks its claim.
 8. **The report:** commits (sha, one line each), criteria met or failed
    with the numbers, review findings and fixes, what is left, its estimate
-   of the rest. A question: "QUESTION: <q> -- recommend <option>". A
-   spending question: "PARKED: <q>", with the state in the section file and
-   its commits pushed.
+   of the rest. A question: "QUESTION: <q> -- recommend <option>
+   -- because <evidence>". One that needs the user: "PARKED: <q> --
+   recommend <option>", with the state in the section file and its commits
+   pushed; you ask the user and send the answer back.
 9. **Reading:** the same budget as yours (`SKILL.md` section 0): CLAUDE.md
    is already loaded; read section files by grep and line range, never
    whole; delegate wide reading to a Sonnet subagent.

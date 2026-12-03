@@ -57,11 +57,25 @@ when you start, hand over or change your worker count.
   that it recommends, and only reach out to me if it's about spending money
   on AWS. Everything else should be managed by the orchestrator."**
   Extended the same day to spending of any kind.
-  * **The one question for the user is spending**: Bedrock or any paid
-    model call, paid GPU hosts, a billed AWS deploy or resource. One
-    AskUserQuestion, recommendation first, as soon as it is known; park the
-    work while the user is away. A spend already approved in a section file
-    may start on that approval.
+  * **Ask the user only what you cannot settle without them:** spending
+    (Bedrock or any paid model call, paid GPU hosts, a billed AWS deploy or
+    resource; a spend already approved in a section file may start on that
+    approval); what needs the user's hands or presence (the Rover, the
+    desktop's hardware); and what this skill or a standing order reserves
+    to the user's word (`release --force`, `allow`, a model change).
+  * **How you ask** (the user, 2026-11-23 and 2026-12-03), yours and your
+    workers' alike: one AskUserQuestion pop-up per question, never several
+    in one pop-up or a paragraph; your recommendation as the first option,
+    marked "(Recommended)"; the question standing on its own (step, the
+    evidence in a line, what each answer leads to). With several waiting,
+    ask the most blocking first and the next only after it is answered.
+    **Workers never ask the user:** a worker's question comes to you; you
+    decide it, or, if it is one of the kinds above, ask it as your own
+    pop-up and send the answer back to the worker.
+  * A pop-up holds your turn until answered, so first answer the reports
+    already waiting and park what depends on the question; send one
+    `PushNotification` (via ToolSearch) saying a question waits. A question
+    unanswered at the end of the day goes in the report and the handoff.
   * **Everything else you decide**, workers' questions included, on the
     evidence. Record it in the step's section file as "the orchestrator,
     under the user's approval (2026-12-03)"; list it in the day's report.
@@ -131,7 +145,7 @@ cost of re-reading a bigger context every turn; REFERENCE G). If it reads 0, han
   leaves records owed makes the successor read the same files again.
 * Write `docs/handoffs/HANDOFF-<date><letter>-<scope>-orchestrator.md` on
   `dev`: standing orders in force; each worker's session id, step, model,
-  state and estimate; spending questions open; the last quota reading; the
+  state and estimate; questions for the user open; the last quota reading; the
   week's ledger rows (REFERENCE C); what you learned. Short: the successor
   reads it whole.
 * `create_session` your successor: your `configured_model`, `effort`
@@ -181,7 +195,7 @@ cost of re-reading a bigger context every turn; REFERENCE G). If it reads 0, han
 * **A failing gate** is never skipped: run the test once on `origin/dev`;
   failing there too, it is a triage step for a fresh worker; passing
   there, send the worker back.
-* **Park** a worker on a spending question: state in the section file,
+* **Park** a worker on a question for the user: state in the section file,
   claim released if nothing is committed, slot refilled.
 * Ledger at every start and end (REFERENCE C).
 
@@ -192,7 +206,7 @@ nothing is claimable. Release your own claims whose work is on `dev`.
 Report to the user, short, also as one push notification (`PushNotification`
 via ToolSearch, one a day): pushed today (step, sha, criteria met or
 failed); stopped, sent back or parked and why; decisions taken under the
-user's approval, one line each; spending questions open; quota and the
+user's approval, one line each; questions for the user open; quota and the
 next batch's first steps; in the cloud, the day's ledger rows. Then ONE
 `send_later` wake for the next day's batch (outside 06:00-09:00 Pacific).
 The scheduled task "Orchestrator daily check" restarts a dead orchestrator
