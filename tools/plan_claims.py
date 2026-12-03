@@ -424,11 +424,14 @@ def _identity_args(top: str) -> list:
     return ["-c", "user.name=plan-claims", "-c", "user.email=plan-claims@localhost"]
 
 
-def _orphan_commit(top: str, msg: str) -> str:
+def _orphan_commit(top: str, msg: str, when: int = 0) -> str:
+    """`when` (3.320): keep this committer time (seconds), so a rewritten
+    claim keeps the age the board's stale check reads."""
     tree = subprocess.run(["git", "hash-object", "-t", "tree", "-w", "--stdin"], cwd=top, input="",
                           capture_output=True, text=True, check=True).stdout.strip()
+    env = {**os.environ, "GIT_COMMITTER_DATE": f"@{int(when)} +0000"} if when else None
     r = subprocess.run(["git", *_identity_args(top), "commit-tree", tree, "-m", msg],
-                       cwd=top, capture_output=True, text=True)
+                       cwd=top, capture_output=True, text=True, env=env)
     if r.returncode:
         raise SystemExit(f"could not make a claim-branch commit: {r.stderr.strip()}")
     return r.stdout.strip()
@@ -962,8 +965,7 @@ class Board:
         takes them over."""
         touches = {s["id"]: s["touches"] for s in self.steps}
         for c in self.remote:
-            loc = next((x for x in self.claims if x["step"] == c["step"]
-                        and x.get("sha") == c["sha"]), None)
+            loc = on_origin_local(c, self.claims)
             c["touches"] = (touches[c["step"]] if c["step"] in touches      # 3.166 F1: the row now
                             else (loc or {}).get("touches", []))
         for c in self.claims:
@@ -1109,6 +1111,15 @@ def claim(sid: str, cwd=None, me=None, accept_overlap=False) -> dict:
             if local and local.get("sha") == ours["sha"]:
                 return local
             c.update({"sha": ours["sha"], "at": ours.get("at") or c["at"]})
+            if local:                                 # 3.320: an allow from another host moved the
+                for k in ("claimed_at", "accepted_overlap"):          # sha; keep what the file had
+                    if k in local:
+                        c[k] = local[k]
+                allowed = list(local.get("allowed") or [])
+                allowed += [a for a in ours.get("allowed") or []
+                            if not any(same_owner(x, a) or same_owner(a, x) for x in allowed)]
+                if allowed:
+                    c["allowed"] = allowed
             _write_claim(path, c)
             return c
         # 3.179.B: a released record is replaced, under a lease on its sha.
@@ -1240,6 +1251,14 @@ def release(sid=None, cwd=None, me=None, force=False, unpushed=False) -> list:
                         f"far: {', '.join(gone) or 'nothing'}")
             if ok_r:
                 done, rejected, e = _withdraw(top, step, ok_r["sha"], me, forced=force)
+                if rejected:                  # 3.320: an `allow` may have rewritten the same claim
+                    now, _ = remote_claims(top)
+                    again = next((x for x in now if x["step"] == step and same_owner(x, ok_r)), None)
+                    if again:
+                        done, rejected, e = _withdraw(top, step, again["sha"], me, forced=force)
+                        if not done:
+                            raise SystemExit(f"release: claim/{step} keeps changing on origin "
+                                             f"({e or 'lease refused'}); nothing released for it")
                 if not done and not rejected:
                     raise SystemExit(f"release: could not give back claim/{step} on origin ({e}); "
                                      f"released so far: {', '.join(gone) or 'nothing'}")
@@ -1451,6 +1470,9 @@ def allow(sid: str, cwd=None, me=None, session: str = "") -> dict:
         rem = next((x for x in remote if x["step"] == sid), None)
         if c is not None and rem is not None and not same_owner(rem, c):
             c = None                  # the local file is an older holder's; origin's governs
+        if rem is not None and (rem.get("host") == "?" or not (rem.get("session") or rem.get("pid"))):
+            raise SystemExit(f"allow: the holder of claim/{sid} on origin could not be read; "
+                             "nothing rewritten: run it again")
         if c is None and rem is None:
             raise SystemExit(f"allow: no claim on {sid}" + (
                 f" on this host, and origin could not be read ({err})" if err else
@@ -1468,7 +1490,7 @@ def allow(sid: str, cwd=None, me=None, session: str = "") -> dict:
             elif not any(same_owner(a, me) for a in allowed):
                 pub = {k: rem.get(k) for k in MSG_KEYS}
                 pub["allowed"] = allowed + [entry]
-                sha = _orphan_commit(top, claim_message(pub))
+                sha = _orphan_commit(top, claim_message(pub), when=rem.get("committed") or 0)
                 ok, rejected, e = _push_replace(top, sid, sha, rem["sha"])
                 if ok:
                     if c is not None:
@@ -1604,6 +1626,12 @@ def commit_check(cwd=None):
 def hook_commit(cwd=None) -> str:
     """The warnings alone (3.75's interface)."""
     return "\n".join(commit_check(cwd)[0])
+
+
+def on_origin_local(r: dict, claims: list):
+    """The local claim file origin's record `r` stands for (on_origin's converse)."""
+    return next((c for c in claims if c["step"] == r["step"]
+                 and (c.get("sha") == r["sha"] or same_owner(r, c))), None)
 
 
 def on_origin(c: dict, remote: list):

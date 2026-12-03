@@ -90,7 +90,7 @@ def sections(root: str):
         with open(os.path.join(root, DIR, f)) as fh:
             first = fh.readline()
         out.append((m.group(1), _title(first), f))
-    return sorted(out, key=lambda s: sort_key(s[0]))
+    return sorted(out, key=lambda s: (sort_key(s[0]), s[2]))   # 3.320: ties by name, as git lists
 
 
 def _title(first_line: str) -> str:
@@ -119,7 +119,7 @@ def sections_at(root: str, rev: str):
         i += size + 1
         first = blob.split("\n", 1)[0]          # as readline(): \n only, \r stripped by _title
         out.append((FILE_RE.match(f).group(1), _title(first), f))
-    return sorted(out, key=lambda s: sort_key(s[0]))
+    return sorted(out, key=lambda s: (sort_key(s[0]), s[2]))   # 3.320: ties by name, as git lists
 
 
 def render_index(secs) -> str:
@@ -152,7 +152,13 @@ def index_fresh_at(root: str, rev: str) -> bool:
     pass found by it is used only on a commit whose index is right)."""
     r = subprocess.run(["git", "cat-file", "blob", f"{rev}:{INDEX}"], cwd=root,
                        capture_output=True)
-    return r.returncode == 0 and r.stdout.decode("utf-8", "replace") == render_index(sections_at(root, rev))
+    if r.returncode:
+        return False
+    try:
+        want = render_index(sections_at(root, rev))
+    except SystemExit:                    # no section directory at rev
+        return False
+    return r.stdout.decode("utf-8", "replace") == want
 
 
 def cmd_index() -> None:
@@ -836,7 +842,9 @@ def review_warnings(base: str, sha: str, root: str) -> list:
     """What the push carries without its recorded reviews. Never blocks."""
     out = []
     for c, subject, files in code_commits(f"{base}..{sha}", root):
-        have = review_record(commit_diff_id(c, root))
+        # 3.320: the id left the index out; a record made before keys the whole diff.
+        have = review_record(commit_diff_id(c, root)) | review_record(
+            diff_id(tree_diff(root, c, exclude=())))
         if "code-review" not in have:
             out.append(f"{c[:9]} {subject[:60]} -- no /code-review recorded")
         elif risky(files) and "thermos" not in have:
@@ -935,7 +943,10 @@ def cmd_gate(base: str, sha: str) -> None:
 def cmd_ready(full: bool = False) -> None:
     root = top()
     git("fetch", "-q", "origin", cwd=root)
-    if subprocess.run(["git", "merge-base", "--is-ancestor", "origin/dev", "HEAD"], cwd=root).returncode:
+    # 3.320: the base the change id is keyed on, read now: another worktree's
+    # fetch during the suite would move origin/dev.
+    dev = git("rev-parse", "origin/dev", cwd=root, check=False)
+    if subprocess.run(["git", "merge-base", "--is-ancestor", dev or "origin/dev", "HEAD"], cwd=root).returncode:
         raise SystemExit("not rebased on origin/dev: `git rebase origin/dev` first")
     nums = [n for n, _, _ in sections(root)]
     dup = {n for n in nums if nums.count(n) > 1}
@@ -953,7 +964,7 @@ def cmd_ready(full: bool = False) -> None:
     verdict = "passed full\n" if full else "passed fast+timing\n"
     # 3.320: under the change id too (against origin/dev, the base the gate
     # keys on), so a clean rebase onto another session's push keeps it.
-    cid = change_id(git("rev-parse", "origin/dev", cwd=root), sha, root)
+    cid = change_id(dev, sha, root) if dev else ""
     for key in (sha, cid):
         if key:
             open(os.path.join(gate_dir(), key), "w").write(verdict)
