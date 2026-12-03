@@ -362,3 +362,7 @@ Rule 11's checks, then delete and report to session_01JbXvZrtYTYm12arJmkiNUb:
 ### D-21: delete 3.321 branches already in `dev` (body-agnostic cloud orchestrator, 2026-12-03 ~07:00 UTC)
 
 Rule 11's checks, then delete and report to session_01JbXvZrtYTYm12arJmkiNUb: 3.321 (landed `2441ddf8`): `plan/3.321-watchdog-reason-flake`, `-r2`, `claim/3.321` (released).
+
+### D-22: delete 3.322 branches already in `dev` (body-agnostic cloud orchestrator, 2026-12-03 ~11:35 UTC)
+
+Rule 11's checks, then delete and report to session_01JbXvZrtYTYm12arJmkiNUb: 3.322 (landed `c51daa8b`): `plan/3.322-schedule-registered-policies`, `claim/3.322` (released).
