@@ -47,16 +47,19 @@ SET_ASIDE_MISSIONS = 3
 RETRY_RADIUS_M = 0.6
 # A frontier shorter than the robot is wide is a crack, not a way in.
 MIN_FRONTIER_M = 0.25
-# Room for the chassis around a goal: its half-diagonal (0.171 m, the
-# turning circle) plus a margin, so nav2's inflated costmap (0.12 m) does
-# not reject the goal outright.
-GOAL_CLEARANCE_M = 0.22
-# Room to PASS through on the way: the chassis' half-width (0.1155 m) plus a
-# margin. Lower than a goal's, because a doorway is somewhere to go through,
-# not to stop in -- and nav2, not this, decides whether it really can. With
-# one clearance for both, the furnished home's 0.6 m den door (narrower
-# still on SLAM's thick walls) read as a wall and the den was never mapped.
-PASS_CLEARANCE_M = 0.15
+# Room for the chassis around a goal: its half-diagonal (the turning circle;
+# the Rover's 0.171 m) plus GOAL_MARGIN_M, rounded up to the centimetre, so
+# nav2's inflated costmap does not reject the goal outright (3.31: the Rover's
+# 0.22 m). Room to PASS through on the way: the half-width (the Rover's
+# 0.1155 m) plus PASS_MARGIN_M, rounded up (the Rover's 0.15 m). Lower than a
+# goal's, because a doorway is somewhere to go through, not to stop in -- and
+# nav2, not this, decides whether it really can. With one clearance for both,
+# the furnished home's 0.6 m den door (narrower still on SLAM's thick walls)
+# read as a wall and the den was never mapped. 3.316: both are the body's
+# (`goal_clearance_m`, `pass_clearance_m` of its footprint), no longer the
+# Rover's numbers; the margins are not body facts.
+GOAL_MARGIN_M = 0.04
+PASS_MARGIN_M = 0.03
 # Larger frontiers are worth a longer drive: a whole unseen room against a
 # sliver behind a chair.
 SIZE_WEIGHT = 1.0
@@ -67,6 +70,26 @@ SIZE_WEIGHT = 1.0
 MAX_FRONTIER_M = 1.5
 # A goal this close is no goal: the lidar already covers it.
 MIN_GOAL_M = 0.4
+
+
+def _ceil_cm(m: float) -> float:
+    """Up to the next whole centimetre, after rounding to a micrometre so a
+    sum's binary noise never pushes a whole centimetre up one (as
+    `brain.explore.zone_grow_m`)."""
+    return math.ceil(round(m * 100.0, 6)) / 100.0
+
+
+def goal_clearance_m(footprint) -> float:
+    """3.316: the room a goal keeps -- the footprint's half-diagonal plus
+    GOAL_MARGIN_M, up to the centimetre (the Rover's 0.22 m, 3.31's)."""
+    return _ceil_cm(math.hypot(footprint.length_m, footprint.width_m) / 2 + GOAL_MARGIN_M)
+
+
+def pass_clearance_m(footprint) -> float:
+    """3.316: the room a path passes through -- the footprint's half-width
+    plus PASS_MARGIN_M, up to the centimetre (the Rover's 0.15 m)."""
+    return _ceil_cm(footprint.width_m / 2 + PASS_MARGIN_M)
+
 
 
 @dataclass
@@ -251,9 +274,7 @@ class Reach:
         return self._dense
 
 
-def reach(m: dict, x_m: float, y_m: float,
-          clearance_m: float = GOAL_CLEARANCE_M,
-          pass_m: float = PASS_CLEARANCE_M) -> Reach:
+def reach(m: dict, x_m: float, y_m: float, clearance_m: float, pass_m: float) -> Reach:
     """`reachable`'s answer as a `Reach`. The BFS runs one level at a time:
     a level's neighbours are generated in queue order (parent, then
     `_OFFSETS`), and the first occurrence of each new cell wins -- which is
@@ -262,7 +283,10 @@ def reach(m: dict, x_m: float, y_m: float,
     lengths (not shortest paths), to the bit. (Measured on the Jetson, this
     beat a pure-Python queue, 30 vs 49 ms, and a sort-free variant keeping
     each cell's least-ranked parent, 38 ms; 3.130's running minimum beats
-    3.77's `np.unique` per level, 16.5 vs 19.3 ms p50.)"""
+    3.77's `np.unique` per level, 16.5 vs 19.3 ms p50.) `clearance_m` and
+    `pass_m` are the body's (`goal_clearance_m`, `pass_clearance_m`, or
+    explore's leave clearance; 3.316: no default, so no caller gets the
+    Rover's by leaving one out)."""
     if not m.get("usable") or not m.get("resolution_m"):
         return Reach(0, 0, None, 1)
     res, w, h = m["resolution_m"], m["width"], m["height"]
@@ -316,12 +340,14 @@ def reach(m: dict, x_m: float, y_m: float,
 
 
 def _reach_for(m: dict, x_m: float, y_m: float, clearance_m: float,
-               given: Optional[Reach]) -> Reach:
+               given: Optional[Reach], pass_m: Optional[float] = None) -> Reach:
     """`given` if it was built for this pose and clearance, else a fresh one.
     A Reach from another pose or clearance would silently change the answer,
     so it is refused rather than used."""
     if given is None:
-        return reach(m, x_m, y_m, clearance_m)
+        if pass_m is None:
+            raise ValueError("a reach is built with the body's pass clearance (pass_m)")
+        return reach(m, x_m, y_m, clearance_m, pass_m)
     if m.get("usable") and m.get("resolution_m"):
         need = max(1, int(math.ceil(clearance_m / m["resolution_m"])))
         start = _cell_of(m, x_m, y_m)
@@ -331,9 +357,7 @@ def _reach_for(m: dict, x_m: float, y_m: float, clearance_m: float,
     return given
 
 
-def reachable(m: dict, x_m: float, y_m: float,
-              clearance_m: float = GOAL_CLEARANCE_M,
-              pass_m: float = PASS_CLEARANCE_M) -> tuple:
+def reachable(m: dict, x_m: float, y_m: float, clearance_m: float, pass_m: float) -> tuple:
     """(steps, start, need): path length in cells from the robot to every
     free cell it can get to, walking through cells with `pass_m` of room;
     only cells with `clearance_m` of room -- somewhere to STOP -- are kept.
@@ -487,9 +511,10 @@ def _shortlist(ids, pid, gx, gy, x0, y0, span_x: int, span_y: int, mx, my,
 
 
 def find_frontiers(m: dict, x_m: float, y_m: float,
-                   clearance_m: float = GOAL_CLEARANCE_M,
+                   clearance_m: float,
                    min_size_m: float = MIN_FRONTIER_M,
-                   reach_map: Optional[Reach] = None) -> list:
+                   reach_map: Optional[Reach] = None,
+                   pass_m: Optional[float] = None) -> list:
     """Every reachable frontier on `m`, best first.
 
     Reachable means: some free cell with `clearance_m` of room lies within
@@ -497,7 +522,7 @@ def find_frontiers(m: dict, x_m: float, y_m: float,
     such cells. The goal is the reachable cell nearest the frontier's
     middle. An unusable map has no frontiers. `reach_map`, if given, is
     `reach(m, x_m, y_m, clearance_m)` already computed."""
-    r = _reach_for(m, x_m, y_m, clearance_m, reach_map)
+    r = _reach_for(m, x_m, y_m, clearance_m, reach_map, pass_m)
     if r.start is None:
         return []
     res, need = m["resolution_m"], r.need
@@ -910,15 +935,16 @@ class ViewGap:
 
 
 def find_view_gaps(m: dict, x_m: float, y_m: float, seen: set,
-                   clearance_m: float = GOAL_CLEARANCE_M,
+                   clearance_m: float,
                    min_area_m2: float = MIN_GAP_M2,
                    look_from_m: float = 1.0,
-                   reach_map: Optional[Reach] = None) -> list:
+                   reach_map: Optional[Reach] = None,
+                   pass_m: Optional[float] = None) -> list:
     """Patches of known floor the camera has not seen, nearest first, each
     with a reachable place to look at it from: the reachable cell nearest
     `look_from_m` short of the patch's middle. `reach_map`, if given, is
     `reach(m, x_m, y_m, clearance_m)` already computed."""
-    r = _reach_for(m, x_m, y_m, clearance_m, reach_map)
+    r = _reach_for(m, x_m, y_m, clearance_m, reach_map, pass_m)
     if r.start is None:
         return []
     res, w, h = m["resolution_m"], m["width"], m["height"]

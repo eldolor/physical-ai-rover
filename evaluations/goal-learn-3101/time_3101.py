@@ -33,6 +33,7 @@ from model import score_np, to_np                             # noqa: E402
 from rich import rich_features                                # noqa: E402
 from brain.room_labels import segment                         # noqa: E402
 from tests import frontier_compare as fc                      # noqa: E402
+import tests.rover_geometry as _rg  # noqa: E402
 
 F_RICH = os.path.join(os.environ.get("RUN_3101", os.path.join(HERE, "run")), "F-rich", "best.json")
 
@@ -40,7 +41,7 @@ F_RICH = os.path.join(os.environ.get("RUN_3101", os.path.join(HERE, "run")), "F-
 def rich_choice(m, x, y, heading, P, trail):
     """3.96's choice, then the 25 features and F-rich's score."""
     pose = {"x_m": x, "y_m": y, "heading_deg": heading}
-    r = fr.reach(m, x, y, clearance_m=fc.LEAVE)
+    r = fr.reach(m, x, y, clearance_m=fc.LEAVE, pass_m=_rg.PASS_CLEARANCE_M)
     fs = fr.find_frontiers(m, x, y, clearance_m=fc.LEAVE, reach_map=r)
     gs = fr.find_view_gaps(m, x, y, set(), clearance_m=fc.LEAVE, reach_map=r)
     feats = [features(m, pose, f.goal, kind="frontier", path_m=f.distance_m, size_m=f.size_m)

@@ -821,9 +821,12 @@ runner passes `wedged(agent.safety)`, asked only in that window) says so;
   sag (measured on the Rover, 3.137.E). The runner's floor check and the
   robot server's ladder still read raw voltages. Within 0.5 m of the dock there is no reserve (`at_dock`): nothing to
   drive home, so a short limit is not ended at once. `T_home = 1.5 * L_home / v + 30 s`,
-  `L_home` the path home on the brain's map (`reach` from the dock at
-  `PASS_CLEARANCE_M`, recomputed after 0.5 m or 30 s; 1.5 x the straight line
-  when the map does not connect them). The search ends `out_of_budget`,
+  `L_home` the path home on the brain's map (`reach` from the dock at the
+  body's pass clearance, `frontier.pass_clearance_m` of `describe()`'s
+  footprint, 0.15 m on the Rover: `MissionRunner._pass_m`, handed to
+  `HomeBudget(dock, pass_m=)`, 3.316; recomputed after 0.5 m or 30 s; 1.5 x
+  the straight line when the map does not connect them, or the body cannot
+  be read). The search ends `out_of_budget`,
   `return reserve -- time: ...` when `T_home` exceeds the time left, or
   `-- battery: ...` when `rested_v - 1.5 * r * T_home` is under
   `battery_floor_v + 0.1`. `status.budget.home` carries the last prediction.

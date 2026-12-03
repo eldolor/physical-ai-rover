@@ -35,3 +35,7 @@ TILT_LIMITS_DEG = (BODY.gimbal.tilt_min_deg, BODY.gimbal.tilt_max_deg)
 HALF_TRACK_M = BODY.drive.diff.track_m / 2
 # world/nogo.py's HALF_WIDTH_M (0.12) until Y8: explore's zone_grow_m(footprint).
 ZONE_GROW_M = __import__("brain.explore", fromlist=["zone_grow_m"]).zone_grow_m(BODY.footprint)
+# brain/frontier.py's GOAL_CLEARANCE_M (0.22) and PASS_CLEARANCE_M (0.15) until
+# 3.316: the body's goal_clearance_m / pass_clearance_m, with no default.
+GOAL_CLEARANCE_M = __import__("brain.frontier", fromlist=["x"]).goal_clearance_m(BODY.footprint)
+PASS_CLEARANCE_M = __import__("brain.frontier", fromlist=["x"]).pass_clearance_m(BODY.footprint)

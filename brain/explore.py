@@ -54,7 +54,8 @@ from brain.perceive import DETECTED
 from brain.tiered import STEER_BAND_DEG, located_local_bearing, turn_for
 from brain.tiered import candidate_refused as _refused
 from brain.frontier import (CAMERA_FOV_DEG, Reach, RetryBook, camera_seen, find_frontiers,
-                            find_view_gaps, known_near, reach, reachable)
+                            find_view_gaps, goal_clearance_m, known_near, pass_clearance_m, reach,
+                            reachable)
 from brain.room_labels import clearance, segment
 from brain.choice_log import BY_RULE_TIMEOUT, GoalAsk
 from brain.goal_policy import FEATURES as GOAL_FEATURES
@@ -420,7 +421,7 @@ def leave_clearance_m(min_distance_cm: float, length_m: float) -> float:
     the map -- the chassis' half-length plus the safety layer's stopping
     distance. Stood there, at ANY heading, the move straight ahead and the
     one straight back each have the full bar, so the robot can always drive
-    away. 3.31's 0.22 m (`frontier.GOAL_CLEARANCE_M`) was sized to clear
+    away. 3.31's 0.22 m (`frontier.goal_clearance_m`, the Rover's) was sized to clear
     nav2's 0.12 m inflation, not the 20 cm bar: on the furnished-home maps
     explore really had, only 36% of the goals it chose could be left at
     every heading on ground truth, and 0.30 m still only 52% (0.33 m rounds
@@ -460,6 +461,12 @@ class ExploreAgent(MissionAgent):
     def zone_grow_m(self) -> float:
         """D3: a no-go zone grown by the body's half-width (`zone_grow_m()`)."""
         return zone_grow_m(self.body.footprint)
+
+    @property
+    def pass_m(self) -> float:
+        """3.316: room to pass through on the way to a goal -- the body's
+        (`frontier.pass_clearance_m`; the Rover's 0.15 m)."""
+        return pass_clearance_m(self.body.footprint)
 
     def __init__(
         self,
@@ -1427,7 +1434,7 @@ class ExploreAgent(MissionAgent):
         the nearest place it can stop, along the floor, that is LEAVE_GOAL_M
         clear of every zone (the bridge draws a zone again once the robot is
         LEAVE_M clear of it), found on the map WITHOUT the zones."""
-        rch = reach(m, pose["x_m"], pose["y_m"], clearance_m=leave)
+        rch = reach(m, pose["x_m"], pose["y_m"], clearance_m=leave, pass_m=self.pass_m)
         res, ox, oy, w = m["resolution_m"], m["origin_x_m"], m["origin_y_m"], m["width"]
         if len(rch):
             by = np.argsort(rch.dist, kind="stable")
@@ -1469,7 +1476,7 @@ class ExploreAgent(MissionAgent):
         half-width; a frontier whose cells all lie in grown zones is dropped."""
         if floor is m:
             return find_frontiers(m, pose["x_m"], pose["y_m"], clearance_m=leave,
-                                  reach_map=rch)
+                                  reach_map=rch, pass_m=self.pass_m)
         w, h = floor["width"], floor["height"]
         key = (id(floor["cells"]), floor.get("map_version"))
         if self._floor_grid is None or self._floor_grid[0] != key \
@@ -1479,7 +1486,7 @@ class ExploreAgent(MissionAgent):
         both = Reach(rch.w, rch.h, rch.start, rch.need, rch.order, rch.dist,
                      grid=self._floor_grid[2])
         out = find_frontiers(floor, pose["x_m"], pose["y_m"], clearance_m=leave,
-                             reach_map=both)
+                             reach_map=both, pass_m=self.pass_m)
         masked = (rch.grid if rch.grid is not None
                   else np.asarray(m["cells"]).reshape(h, w)) == nogo.CELL_NOGO
         return [f for f in out if not all(masked[y, x] for x, y in f.cells)]
@@ -1857,7 +1864,8 @@ class ExploreAgent(MissionAgent):
             m = self.world.get_map()
         except Exception:  # noqa: BLE001
             m = {}
-        steps, start, _need = reachable(m, pose["x_m"], pose["y_m"])
+        steps, start, _need = reachable(m, pose["x_m"], pose["y_m"],      # 3.316: the body's
+                                        goal_clearance_m(self.body.footprint), self.pass_m)
         if start is None:
             return None
         res = m["resolution_m"]
@@ -1991,7 +1999,7 @@ class ExploreAgent(MissionAgent):
             return known_near(raw, x, y, self.retry.radius_m)
 
         # One reachability search per choice, shared by every step below (3.77).
-        rch = reach(m, pose["x_m"], pose["y_m"], clearance_m=leave)
+        rch = reach(m, pose["x_m"], pose["y_m"], clearance_m=leave, pass_m=self.pass_m)
         frontiers = self._frontiers(m, floor, pose, leave, rch)
         skipped = {"reached twice": 0, "set aside": 0}
         small = self._small_room_goal(m, pose, rch, now)
@@ -2020,7 +2028,7 @@ class ExploreAgent(MissionAgent):
             self._note_aside(f.goal)
         seen_cells = {self._to_cell(m, c) for c in self.seen}
         for g in find_view_gaps(m, pose["x_m"], pose["y_m"], seen_cells, clearance_m=leave,
-                                reach_map=rch):
+                                reach_map=rch, pass_m=self.pass_m):
             if not self._view_allowed(g):
                 continue
             if not self.retry.available(g.goal[0], g.goal[1], now, known):
@@ -2175,7 +2183,8 @@ class ExploreAgent(MissionAgent):
                 cells = np.asarray(m["cells"]).reshape(m["height"], m["width"])
                 d = clearance(cells == CELL_FREE,
                               (cells == CELL_OCCUPIED) | (cells == nogo.CELL_NOGO))
-            small = reach(m, pose["x_m"], pose["y_m"], clearance_m=SMALL_ROOM_CLEARANCE_M)
+            small = reach(m, pose["x_m"], pose["y_m"], clearance_m=SMALL_ROOM_CLEARANCE_M,
+                          pass_m=self.pass_m)
         except Exception:  # noqa: BLE001 -- a by-product never ends a survey
             if not self._small_error_logged:
                 self._small_error_logged = True
@@ -2395,7 +2404,7 @@ class ExploreAgent(MissionAgent):
                                        failures=self.retry.failures_near(*f.goal),
                                        reached=reached, goals_sent=self.goals_sent, ctx=ctx))
         for g in find_view_gaps(m, pose["x_m"], pose["y_m"], seen_cells, clearance_m=leave,
-                                reach_map=rch):
+                                reach_map=rch, pass_m=self.pass_m):
             if not self._view_allowed(g):
                 continue
             if not self.retry.available(g.goal[0], g.goal[1], now, known):

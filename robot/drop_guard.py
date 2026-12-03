@@ -75,10 +75,21 @@ LATERAL_STEP_CM = 3.0
 PIVOT_STEP_DEG = 5.0
 PIVOT_HORIZON_S = 0.1
 # A turn is refused only when it shrinks the outline's gap to a remembered
-# lip and ends under this: a corner swings at most 5.6 cm past the outline
-# (the half-diagonal 17.13 cm less the half-width 11.55), and the lip
-# samples lie up to 2.4 cm apart (amendment 3).
-PIVOT_GAP_CM = 8.0
+# lip and ends under the guard's `pivot_gap_cm` (`pivot_gap_cm()`): how far a
+# corner swings past the outline (the half-diagonal less the half-width; the
+# Rover's 17.13 - 11.55 = 5.6 cm) plus how far apart the lip samples lie
+# (LIP_SPACING_CM, amendment 3), up to the whole centimetre (the Rover's 8 cm;
+# 3.316: the body's, no longer the Rover's number).
+LIP_SPACING_CM = 2.4
+
+
+def pivot_gap_cm(half_len_cm: float, half_wid_cm: float) -> float:
+    """3.316: the pivot check's gap for an outline of these half-sizes --
+    a corner's swing past it plus LIP_SPACING_CM, up to the whole
+    centimetre (rounded to a micrometre first, so binary noise never pushes
+    a whole centimetre up one). The Rover's: 8.0."""
+    swing = math.hypot(half_len_cm, half_wid_cm) - min(half_len_cm, half_wid_cm)
+    return float(math.ceil(round(swing + LIP_SPACING_CM, 4)))
 # Two lip samples this close are one lip, and the floor ends on the line
 # between them (amendment 4: at most one sample per cell, so they lie 2-7 cm
 # apart, and a corner's nearest point on a lip is usually between two).
@@ -145,6 +156,7 @@ class DropGuard:
     def __init__(self, half_len_cm: float, half_wid_cm: float, side_margin_cm: float):
         self.half_len = half_len_cm
         self.half_wid = half_wid_cm
+        self.pivot_gap_cm = pivot_gap_cm(half_len_cm, half_wid_cm)    # 3.316
         self.side_margin = side_margin_cm
         # Taken off the room before an edge or unseen floor, so that the
         # bar a straight move keeps from a drop is never below the full
@@ -603,10 +615,10 @@ class DropGuard:
 
     def pivot_blocked(self, omega_rad_s: float) -> Optional[str]:
         """A turn that would shrink the outline's gap to a remembered lip
-        and end under `PIVOT_GAP_CM` (amendment 3: measured on the lip
+        and end under `pivot_gap_cm` (amendment 3: measured on the lip
         samples' line (amendment 4), not the 5 cm cells, which refused turns
-        that opened the gap, B's D4). A turn that opens the gap, or keeps it at 8 cm or
-        more, is never refused. Unseen floor does not refuse a turn
+        that opened the gap, B's D4). A turn that opens the gap, or keeps it at
+        `pivot_gap_cm` (the Rover's 8 cm) or more, is never refused. Unseen floor does not refuse a turn
         (amendment 2): a corner swings at most 5.6 cm past the outline, so
         the worst it can do is overhang, never fall -- and the turn sweep
         judges that on truth (D2)."""
@@ -619,7 +631,7 @@ class DropGuard:
                 return "drop_unusable"
             reach = max(PIVOT_STEP_DEG, math.degrees(abs(omega_rad_s)) * PIVOT_HORIZON_S)
             looks = int(math.ceil(reach / PIVOT_STEP_DEG - 1e-9))
-            lips = self._lips_near(math.hypot(self.half_len, self.half_wid) + PIVOT_GAP_CM)
+            lips = self._lips_near(math.hypot(self.half_len, self.half_wid) + self.pivot_gap_cm)
             if not lips:
                 return None
             # Lip by lip: a lip the turn opens, or one already inside the
@@ -638,7 +650,7 @@ class DropGuard:
                 c, s = math.cos(step), math.sin(step)
                 for line, g0 in zip(lines, now):
                     after = self._line_gap(line, c, s)
-                    if after < PIVOT_GAP_CM and after < g0 - 1e-6:
+                    if after < self.pivot_gap_cm and after < g0 - 1e-6:
                         return "drop_pivot_edge"
             return None
 

@@ -29,6 +29,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from brain import frontier as new                    # noqa: E402
 from tests import frontier_compare as fc             # noqa: E402
 from tests import frontier_reference as old          # noqa: E402
+import tests.rover_geometry as _rg  # noqa: E402
 
 POSES = 20
 
@@ -45,7 +46,7 @@ def run_old(m, x, y):
 
 
 def run_new(m, x, y):
-    r = new.reach(m, x, y, clearance_m=fc.LEAVE)
+    r = new.reach(m, x, y, clearance_m=fc.LEAVE, pass_m=_rg.PASS_CLEARANCE_M)
     new.find_frontiers(m, x, y, clearance_m=fc.LEAVE, reach_map=r)
     new.find_view_gaps(m, x, y, set(), clearance_m=fc.LEAVE, reach_map=r)
     len(r)
