@@ -163,7 +163,7 @@ board` lists open steps. **Whoever merges moves the section's line to
 * 3.70: room labels 46 of 90 (bar 95%); S6's tiers R2/R3 FAILED, S7 undid the collapse but FAILED labels 42/90 (12-02); S8, S9 FAILED D1 in the houses (56/57), the door finder's wide tier is OFF (`room_label_doors`); S6J on the Jetson; S4 and M1-M3 wait on a saved map.
 * 3.175-3.178 (the user, 2026-11-12): 3.175 a moved target's memory; 3.176
   a find in plain words (the model arm asks first); 3.178 a watch list (B closed, FAILED bars kept; C, G, H on the Rover).
-* 3.307: B2 (wire the planner), N, C (the user: spending, `POST /plan`), D (Rover); planner off, unwired.
+* 3.307: B2 (wire the planner), C (the user: spending, `POST /plan`), D (Rover); planner off, unwired.
 * 3.190: a cloud room prior (off by default); D, F FAILED, nothing ships. E: the Rover.
 * 3.202.C soak: waits on the desktop's exclusive lock.
 * ROS image: rebuild `:latest` and the Jetson's after 3.211's `scaled_house` check.
