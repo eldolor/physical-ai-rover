@@ -1,0 +1,56 @@
+{
+ "hold_s": 4.0,
+ "person_posts": 16,
+ "person_posts_executed": 16,
+ "status_polls_while_held": 16,
+ "paused_on_polls": 15,
+ "paused_at_release": {
+  "by": "twin-dpad",
+  "reason": "you are driving",
+  "for_s": 3.9,
+  "detail": "twin-dpad is driving -- brain is lower priority and was refused"
+ },
+ "resumed_after_release_s": 1.39,
+ "steps_before_press": 6,
+ "steps_at_resume": 6,
+ "steps_end": 761,
+ "odometry_before": {
+  "usable": true,
+  "distance_m": 0.6,
+  "heading_deg": 0.0
+ },
+ "odometry_after_hold": {
+  "usable": true,
+  "distance_m": 0.6,
+  "heading_deg": 349.2741
+ },
+ "outcome": "out_of_budget",
+ "cancelled_by": null,
+ "end_reason": "time limit of 240 s reached (240.2 s, plus 5.3 s paused on picks)",
+ "holds": {
+  "count": 1,
+  "held_s": 5.3
+ },
+ "log_tail": [
+  "step 743: STOP (ok) -- hallway, facing ?, free space none, sees nothing of note",
+  "step 744: RIGHT (blocked) -- hallway, facing ?, free space none, sees nothing of note",
+  "step 745: STOP (ok) -- hallway, facing ?, free space none, sees nothing of note",
+  "step 746: STOP (ok) -- hallway, facing ?, free space none, sees nothing of note",
+  "step 747: STOP (ok) -- hallway, facing ?, free space none, sees nothing of note",
+  "step 748: RIGHT (blocked) -- hallway, facing ?, free space none, sees nothing of note",
+  "step 749: STOP (ok) -- hallway, facing ?, free space none, sees nothing of note",
+  "step 750: STOP (ok) -- hallway, facing ?, free space none, sees nothing of note",
+  "step 751: STOP (ok) -- hallway, facing ?, free space none, sees nothing of note",
+  "step 752: RIGHT (blocked) -- hallway, facing ?, free space none, sees nothing of note",
+  "step 753: STOP (ok) -- hallway, facing ?, free space none, sees nothing of note",
+  "step 754: STOP (ok) -- hallway, facing ?, free space none, sees nothing of note",
+  "step 755: STOP (ok) -- hallway, facing ?, free space none, sees nothing of note",
+  "step 756: RIGHT (blocked) -- hallway, facing ?, free space none, sees nothing of note",
+  "step 757: STOP (ok) -- hallway, facing ?, free space none, sees nothing of note",
+  "step 758: STOP (ok) -- hallway, facing ?, free space none, sees nothing of note",
+  "step 759: STOP (ok) -- hallway, facing ?, free space none, sees nothing of note",
+  "step 760: RIGHT (blocked) -- hallway, facing ?, free space none, sees nothing of note",
+  "inventory: 0 reported, 1 candidates from 762 frames",
+  "mission ended (out_of_budget): time limit of 240 s reached (240.2 s, plus 5.3 s paused on picks)"
+ ]
+}
