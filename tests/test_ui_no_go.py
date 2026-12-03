@@ -46,6 +46,15 @@ class _DockWorld(_World):
         return dict(super().get_pose(), dock=dict(self.dock))
 
 
+class _Body:
+    """A robot that only says what body it is: the dock's clearance is the
+    body's footprint, read through `describe()` (3.312)."""
+
+    def describe(self):
+        from robot.body import nominal
+        return nominal()
+
+
 @pytest.fixture
 def brain(tmp_path, monkeypatch):
     monkeypatch.setenv("NOGO_DIR", str(tmp_path))
@@ -56,7 +65,7 @@ def brain(tmp_path, monkeypatch):
 
     def make(m, frame_id=FRAME, dock=None):
         w = _World(m, frame_id) if dock is None else _DockWorld(m, frame_id, dock)
-        app = brain_server.create_app(robot_factory=lambda: object(),
+        app = brain_server.create_app(robot_factory=lambda: _Body(),
                                       world_factory=lambda robot: w)
         return TestClient(app)
     return make
