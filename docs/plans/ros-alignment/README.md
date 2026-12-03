@@ -314,7 +314,6 @@ numbered 3.18 here. New sections: `python tools/plan_section.py new`
 | [3.314](3.314-full-suite-failures.md) | Full-suite failures on dev that ready passes |
 | [3.315](3.315-tilt-floor-edges.md) | The tilt guard on floor edges: carpet, rugs and tile lips pass, a real drop still trips |
 | [3.318](3.318-hardware-close-idempotent.md) | HardwareRobot.close() is safe to call twice |
-| [3.320](3.320-gate-change-id-and-origin-allow.md) | Push gate: the change id survives other sections landing; an allow reaches origin |
 | [3.319](3.319-index-rebase-dupes.md) | The section index survives stacked rebases without duplicate lines |
 | [3.320](3.320-gate-change-id-and-origin-allow.md) | Push gate: the change id survives other sections landing; an allow reaches origin |
 <!-- /sections -->
