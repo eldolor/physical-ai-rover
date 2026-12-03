@@ -278,3 +278,17 @@ def test_a_person_stop_is_on_the_record(served):  # noqa: F811
     shut_down(client)
     assert client.get("/health").json()["last_stop_reason"]["reason"] == PERSON_STOP
     assert bat["batt"]["shutdown_done"].wait(WAIT_S)
+
+
+def test_3267_ow6_a_non_ascii_secret_is_served(monkeypatch, tmp_path):
+    """3.267 open work 6: the shutdown gate compares the header's wire bytes
+    with the secret's UTF-8 bytes, as require_secret does."""
+    log = tmp_path / "off"
+    secret = "s\u00e9cr\u00e8t-" * 3
+    client, bat = app_with(monkeypatch, f"echo poweroff >> {log}", secret=secret)
+    wrong = {**PERSON, "x-app-secret": secret.replace("\u00e9", "e").encode()}
+    assert client.post("/power/shutdown", headers=wrong).status_code == 401
+    untouched(bat, log)
+    r = client.post("/power/shutdown", headers={**PERSON, "x-app-secret": secret.encode()})
+    assert r.status_code == 200 and r.json()["started"] is True
+    assert bat["batt"]["shutdown_done"].wait(WAIT_S)

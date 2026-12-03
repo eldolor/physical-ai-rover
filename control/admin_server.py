@@ -422,6 +422,16 @@ FRAME_PREFIX = "frame-"
 # tags.json briefly would have under a suffix-exclusion check.
 
 
+def _header_bytes(value: str) -> bytes:
+    """A header's bytes as the client sent them: Starlette decodes a header as
+    latin-1, so encoding it back as latin-1 recovers them (3.267 open work 6).
+    A str no header can carry (outside latin-1, so only a direct caller's)
+    is no secret: b"" never equals a set one."""
+    try:
+        return value.encode("latin-1")
+    except UnicodeEncodeError:
+        return b""
+
 def require_secret(x_app_secret: str = Header(default="")):
     """This service's own secret -- deliberately not the brain's. Being
     able to review or delete recorded walks is a different privilege than
@@ -435,7 +445,7 @@ def require_secret(x_app_secret: str = Header(default="")):
     # them exactly (a UTF-8 non-ASCII secret matches; no TypeError, no 500).
     # A blank secret is never a secret: on this public Lambda it would admit
     # anyone who sends the same spaces, so it admits no one -- closed.
-    if not expected.strip() or not hmac.compare_digest(x_app_secret.encode("latin-1"),
+    if not expected.strip() or not hmac.compare_digest(_header_bytes(x_app_secret),
                                                        expected.encode("utf-8")):
         raise HTTPException(status_code=401, detail="Missing or invalid x-app-secret header.")
 

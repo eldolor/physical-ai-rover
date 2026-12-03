@@ -346,3 +346,38 @@ def test_s5_restart_says_so_before_it_stops_anything(tmp_path, mode, ok):
     assert (r.returncode == 0) == ok, r.stderr
     if not ok:
         assert "chmod 600" in r.stderr
+
+
+# ---------- 3.267 open work 6: a non-ASCII secret matches its UTF-8 bytes ----------
+
+NON_ASCII = "pässwort-für-das-tor"
+
+
+def _wire(value: str) -> str:
+    """What a FastAPI Header parameter holds for a client sending `value` as
+    UTF-8: Starlette decodes the header's bytes as latin-1."""
+    return value.encode("utf-8").decode("latin-1")
+
+
+@pytest.mark.parametrize("which", ["robot", "brain"])
+def test_ow6_a_non_ascii_secret_is_admitted_from_its_utf8_bytes(which, monkeypatch):
+    monkeypatch.setenv("APP_SHARED_SECRET", NON_ASCII)
+    gate = dict(_gates())[which]
+    gate(_wire(NON_ASCII))                                       # no raise
+    for wrong in (_wire(NON_ASCII.replace("ä", "ö")), NON_ASCII, "€" * 3, ""):
+        with pytest.raises(HTTPException) as e:                 # "€" is no header: still a 401
+            gate(wrong)
+        assert e.value.status_code == 401
+
+
+@pytest.mark.parametrize("which", ["robot", "brain"])
+def test_ow6_a_non_ascii_secret_over_http(which, monkeypatch, tmp_path):
+    """End to end through Starlette, the real header decoding."""
+    from fastapi import Depends, FastAPI
+    monkeypatch.setenv("APP_SHARED_SECRET", NON_ASCII)
+    app = FastAPI()
+    app.get("/gated", dependencies=[Depends(dict(_gates())[which])])(lambda: {"ok": True})
+    c = TestClient(app)
+    assert c.get("/gated", headers={"x-app-secret": NON_ASCII.encode()}).status_code == 200
+    assert c.get("/gated", headers={"x-app-secret": "pö".encode()}).status_code == 401
+    assert c.get("/gated", headers={"x-app-secret": SECRET}).status_code == 401

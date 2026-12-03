@@ -155,14 +155,26 @@ NOGO_BACKOFF_S = (1.0, 2.0, 4.0, 8.0, 16.0, 30.0)
 NOGO_REPEAT_LOG_S = 60.0
 
 
+def _header_bytes(value: str) -> bytes:
+    """A header's bytes as the client sent them: Starlette decodes a header as
+    latin-1, so encoding it back as latin-1 recovers them (3.267 open work 6).
+    A str no header can carry (outside latin-1, so only a direct caller's)
+    is no secret: b"" never equals a set one."""
+    try:
+        return value.encode("latin-1")
+    except UnicodeEncodeError:
+        return b""
+
 def require_secret(x_app_secret: str = Header(default="")):
     """Same gate, same env var, same semantics as robot/server.py's --
     this process is reachable on the LAN too, and anyone who can start a
     mission can drive the robot. Inert when APP_SHARED_SECRET is unset,
     which is how local dev and the test suite run. /health stays open.
-    Constant time, as bytes (Y19 S1), like the robot's."""
+    Constant time, as bytes (Y19 S1), like the robot's: the header's wire
+    bytes (latin-1, as Starlette decoded them) against the secret's UTF-8
+    bytes, so a non-ASCII secret matches (3.267 open work 6)."""
     expected = os.environ.get("APP_SHARED_SECRET", "")
-    if expected and not hmac.compare_digest(x_app_secret.encode(), expected.encode()):
+    if expected and not hmac.compare_digest(_header_bytes(x_app_secret), expected.encode("utf-8")):
         raise HTTPException(status_code=401, detail="Missing or invalid x-app-secret header.")
 
 
