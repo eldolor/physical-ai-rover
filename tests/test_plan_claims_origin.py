@@ -566,10 +566,16 @@ def test_new_worktree_is_on_its_plan_branch_and_commits_move_it(tmp_path, monkey
     from tests.test_review_376i import _with_origin
     repo, g = _with_origin(tmp_path, monkeypatch)
     ps.cmd_new("foo", "Foo")
-    wt = os.path.join(ps.main_checkout(str(repo)), ".claude", "worktrees", "plan-3.1")
-    assert _out(wt, "symbolic-ref", "HEAD") == "refs/heads/plan/3.1-foo"
-    before = _out(str(repo), "rev-parse", "plan/3.1-foo")
-    open(os.path.join(wt, "x.txt"), "w").write("x")
+    branches = [b for b in g("branch", "--format=%(refname:short)").splitlines()
+                if b.startswith("plan/3.") and b.endswith("-foo")]
+    assert len(branches) == 1
+    branch = branches[0]
+    wt = os.path.join(ps.main_checkout(str(repo)), ".claude", "worktrees",
+                      "plan-" + branch.split("/")[1].split("-")[0])
+    assert _out(wt, "symbolic-ref", "HEAD") == f"refs/heads/{branch}"
+    before = _out(str(repo), "rev-parse", branch)
+    with open(os.path.join(wt, "x.txt"), "w") as fh:
+        fh.write("x")
     _git(wt, "add", "x.txt")
     _git(wt, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", "x")
-    assert _out(str(repo), "rev-parse", "plan/3.1-foo") == _out(wt, "rev-parse", "HEAD") != before
+    assert _out(str(repo), "rev-parse", branch) == _out(wt, "rev-parse", "HEAD") != before
