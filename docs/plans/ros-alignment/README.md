@@ -306,9 +306,9 @@ numbered 3.18 here. New sections: `python tools/plan_section.py new`
 | [3.302](3.302-timing-retries.md) | Timing-pass retries: triage today's retried tests |
 | [3.303](3.303-small-fixes-1202b.md) | Small fixes batch 2 (2026-12-02) |
 | [3.304](3.304-spec-verify-3.md) | Spec verify 3: policy, body, ros, simulator ENGINEERING |
+| [3.305](3.305-coverage-run-failures.md) | Tests that fail under coverage |
 | [3.306](3.306-small-fixes-1202c.md) | Small fixes batch 3: code findings from the spec passes |
 | [3.307](3.307-planner-c8.md) | brain/planner.py: the deliberation tier (C8) |
-| [3.305](3.305-coverage-run-failures.md) | Tests that fail under coverage |
 | [3.308](3.308-vlm-frame-size.md) | The local VLM on the Rover's frames: latency at 480 image tokens, frame size, pace and crops |
 | [3.309](3.309-y18-mission-trace.md) | Y18: one mission ID end to end; logging always on |
 | [3.310](3.310-y20b-version.md) | Y20 part B: VERSION in /health and a versioned twin prefix |
@@ -323,7 +323,4 @@ numbered 3.18 here. New sections: `python tools/plan_section.py new`
 | [3.320](3.320-gate-change-id-and-origin-allow.md) | Push gate: the change id survives other sections landing; an allow reaches origin |
 | [3.321](3.321-watchdog-reason-flake.md) | test_watchdog_reason: the health-fields test waits on the trip, not a fixed sleep |
 | [3.322](3.322-schedule-registered-policies.md) | Schedules may name any registered mission policy |
-| [3.295](3.295-y16-policy-registry.md) | Y16: mission policy registry |
-| [3.289](3.289-y20a-lockfiles.md) | Y20 part A: lockfiles with hashes, base images by digest |
-| [3.305](3.305-coverage-run-failures.md) | Tests that fail under coverage |
 <!-- /sections -->
