@@ -17,7 +17,8 @@ import types
 
 import pytest
 
-from control.mission_runner import FOUND, REJUDGE_PLACE_M, MissionRunner
+from control.mission_runner import (ARRIVED_UNCONFIRMED, CONFIRMED_PLACE, FOUND, REJUDGE_PLACE_M,
+                                    REJUDGE_UNPLACED, MissionRunner)
 from sim.mock_robot import MockRobot
 from tests.conftest import mock_world_for
 from tests.rejudge_sweep_3288d import run
@@ -150,32 +151,76 @@ def _bare_runner():
     return runner
 
 
-def test_a_re_arrival_away_from_the_confirmed_place_is_undecided_and_asks_nothing():
-    runner = _bare_runner()
-    here = {"p": (5.0, 5.0)}
+def _placed_agent(runner, here):
     runner.agent = types.SimpleNamespace(
         arrival=types.SimpleNamespace(last={"range_m": 0.3, "bearing_deg": 0.0}),
         _arrival_point=lambda readout: here["p"])
-    rejudge = {"verdict": {"confirmed": True, "tier": "cloud", "reason": "yes"},
-               "point": (5.0 + REJUDGE_PLACE_M + 0.2, 5.0)}
+
+
+def test_a_re_arrival_away_from_the_confirmed_place_asks_nothing_and_is_unplaced():
+    runner = _bare_runner()
+    runner.start()
+    here = {"p": (5.0, 5.0)}
+    _placed_agent(runner, here)
+    rejudge = {"verdict": {"confirmed": True, "tier": "cloud", "reason": "yes",
+                           CONFIRMED_PLACE: (5.0 + REJUDGE_PLACE_M + 0.2, 5.0)}}
     runner._rejudge = rejudge
     v = runner._reused_identity(rejudge)
-    assert v["confirmed"] is False and v["undecided"] and not v["cloud_called"], v
+    assert v["confirmed"] is False and v[REJUDGE_UNPLACED] and not v["cloud_called"], v
     assert runner._rejudge is rejudge          # still re-judging
     here["p"] = (5.0 + REJUDGE_PLACE_M - 0.1, 5.0)
     v = runner._reused_identity(rejudge)
     assert v["confirmed"] is True and v["tier"] == "reused", v
+    assert v["reused_tier"] == "cloud" and v[CONFIRMED_PLACE] == here["p"], v
     assert not v["cloud_called"] and not v["local_called"], v
     assert runner._rejudge is None
+    # A second hold reuses the reuse: the confirming tier is kept (review).
+    again = runner._reused_identity({"verdict": v})
+    assert again["reused_tier"] == "cloud", again
 
 
-def test_no_pose_either_side_reuses_the_identity():
+@pytest.mark.parametrize("then, now", [(None, (1.0, 1.0)), ((1.0, 1.0), None), (None, None)])
+def test_no_place_either_side_is_unplaced_never_reused(then, now):
+    """Review: reusing where a place cannot be compared would let a
+    look-alike in another room end `found` (D1's fault, without a pose)."""
     runner = _bare_runner()
-    runner.agent = types.SimpleNamespace(
-        arrival=types.SimpleNamespace(last={"range_m": 0.3, "bearing_deg": 0.0}),
-        _arrival_point=lambda readout: None)
-    rejudge = {"verdict": {"confirmed": True, "tier": "cloud"}, "point": (1.0, 1.0)}
-    assert runner._reused_identity(rejudge)["confirmed"] is True
+    runner.start()
+    _placed_agent(runner, {"p": now})
+    v = runner._reused_identity({"verdict": {"confirmed": True, "tier": "cloud",
+                                             CONFIRMED_PLACE: then}})
+    assert v["confirmed"] is False and v[REJUDGE_UNPLACED] and not v["cloud_called"], v
+
+
+def test_an_ended_mission_reuses_nothing():
+    runner = _bare_runner()                     # never started: not running
+    _placed_agent(runner, {"p": (1.0, 1.0)})
+    rejudge = {"verdict": {"confirmed": True, CONFIRMED_PLACE: (1.0, 1.0)}}
+    runner._rejudge = rejudge
+    v = runner._reused_identity(rejudge)
+    assert v["confirmed"] is False and not v.get(REJUDGE_UNPLACED), v
+    assert runner._rejudge is rejudge
+
+
+def test_a_re_arrival_away_from_the_confirmed_place_ends_arrived_unconfirmed_with_no_call():
+    """End to end: the confirmed place recorded 3 m off (as if the person
+    left it at a look-alike), the re-arrival is not reused and not asked
+    about: `arrived_unconfirmed`, with no late confirmation queued."""
+    def shift(runner):
+        real = runner._judged_confirm
+
+        def shifted(frame, local_ok=True):
+            v = real(frame, local_ok)
+            if v.get("confirmed") and v.get(CONFIRMED_PLACE) and v.get("tier") != "reused":
+                x, y = v[CONFIRMED_PLACE]
+                v = {**v, CONFIRMED_PLACE: (x + 3.0, y)}
+            return v
+        runner._judged_confirm = shifted
+        runner.agent.arrival_confirm_fn = shifted
+
+    r = run(CLEAR_STARTS[0], "moved", tweak=shift)
+    assert r["outcome"] == ARRIVED_UNCONFIRMED, r
+    assert r["calls_after_hold"] == 0 and r["calls"] == 1, r
+    assert r["late_pending"] is False, r
 
 
 def test_a_find_no_arrival_rule_judged_is_not_set_aside():

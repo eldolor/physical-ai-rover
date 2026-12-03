@@ -81,8 +81,9 @@ def cells_from_target(robot) -> float:
     return math.hypot(g.x - GOAL[0], g.y - GOAL[1])
 
 
-def run(start, arm, log_to=None) -> dict:
-    """One run; `log_to`, a path for its intervention line (3.99)."""
+def run(start, arm, log_to=None, tweak=None) -> dict:
+    """One run; `log_to`, a path for its intervention line (3.99); `tweak`,
+    called with the runner before it starts (tests)."""
     robot = Person(_placed(start), arm)
     calls = {"all": 0, "after_hold": 0}
 
@@ -100,6 +101,8 @@ def run(start, arm, log_to=None) -> dict:
     if log_to is not None:
         from brain.intervention_log import InterventionLog
         runner.intervention_log = InterventionLog(log_to)
+    if tweak is not None:
+        tweak(runner)
     runner.start()
     while runner.tick():
         pass
@@ -113,7 +116,8 @@ def run(start, arm, log_to=None) -> dict:
             else round(robot.away, 2), "end_cells": round(end, 2),
             "at_target": end <= ARRIVED_CELLS, "calls": calls["all"],
             "calls_after_hold": calls["after_hold"], "holds": st["holds"]["count"],
-            "held_since_confirm": st.get("held_since_confirm"), "steps": st.get("step")}
+            "held_since_confirm": st.get("held_since_confirm"), "steps": st.get("step"),
+            "late_pending": runner.late_confirmation_pending()}
 
 
 def main(argv=None) -> int:

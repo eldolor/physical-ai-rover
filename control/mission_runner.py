@@ -329,6 +329,15 @@ LATE_DOCK_TURNED_DEG = 5.0
 # face from another side, plus the range's and the pose's error, still
 # matches; a second object across the room does not.
 REJUDGE_PLACE_M = 0.5
+# 3.288.D: the confirmed verdict carries its arrival's house point under this
+# key (`_judged_confirm`); a re-arrival that cannot be placed against it --
+# no point then or now, or farther than REJUDGE_PLACE_M -- is not asked
+# about (a re-ask is the user's call) and ends `arrived_unconfirmed` under
+# this key (no late confirmation either: it reuses 3.227's untiered slot).
+CONFIRMED_PLACE = "place"
+REJUDGE_UNPLACED = "rejudge_unplaced"
+# The place's pose read waits this long (a slow world bridge), else no place.
+PLACE_READ_S = 0.5
 # 3.104: the probe that hears a person's Stop before a mission is finished
 # found waits this long; no answer keeps the found (logged).
 PERSON_PROBE_S = 2.0
@@ -1491,13 +1500,11 @@ class MissionRunner:
         self._held_probe_at = 0.0
         # 3.288.D: a hold opened once the find was confirmed (any so far, for
         # the status and the report); `_rejudge_due` until its release is
-        # handled; `_rejudge` (the confirmed verdict and its place) while the
-        # arrival is judged afresh; `_confirm_point`, the house point of the
-        # arrival frame the last identity question was put on.
+        # handled; `_rejudge` (the confirmed verdict, its place under
+        # CONFIRMED_PLACE) while the arrival is judged afresh.
         self._held_since_confirm = False
         self._rejudge_due = False
         self._rejudge: Optional[dict] = None
-        self._confirm_point: Optional[tuple] = None
         self._failed_arrival: Optional[dict] = None
         # 3.53: the frame that arrival was judged on, held with it, and kept
         # by _finish for a late confirmation (control/reconfirm.py).
@@ -1934,7 +1941,8 @@ class MissionRunner:
             self._perception = scene.get("_perception") or self._perception
             self._arrival = scene.get("_arrival") or self._arrival
             arrival_now = scene.get("_arrival") or {}
-            if (arrival_now.get("identity") or {}).get(NO_IDENTITY_TIER):
+            ident_now = arrival_now.get("identity") or {}
+            if ident_now.get(NO_IDENTITY_TIER) or ident_now.get(REJUDGE_UNPLACED):
                 self._untiered_arrival = (arrival_now, result.frame)
             # WHICH frame this decision was made on.
             #
@@ -1999,7 +2007,10 @@ class MissionRunner:
                 f"{readout.get('streak')}) but identity unconfirmed: "
                 f"{(readout.get('identity') or {}).get('reason')}"),
                 arrival={**readout, "state": "unconfirmed",
-                         "reason": "arrived; this policy has no identity tier"},
+                         "reason": ("arrived again after a hold, not where its identity "
+                                    "was confirmed; not asked (3.288.D)"
+                                    if (readout.get("identity") or {}).get(REJUDGE_UNPLACED)
+                                    else "arrived; this policy has no identity tier")},
                 tier_stats=self._policy_stats(), arrival_frame=frame)
             return False
         if link_end is not None:
@@ -2430,10 +2441,9 @@ class MissionRunner:
         with self._lock:
             if not self._running:
                 return False
-            self._rejudge = {"verdict": dict(identity), "point": self._confirm_point}
+            self._rejudge = {"verdict": dict(identity)}
             self.memory.found = False
             self.memory.found_sighting = None
-            self._judged_frame = None
             self._arrival = {**arrival, "state": "rejudging",
                              "reason": "held since the identity was confirmed; "
                                        "judging the arrival again"}
@@ -2453,28 +2463,39 @@ class MissionRunner:
         if not last or point_of is None:
             return None
         try:
-            return point_of(last)
-        except Exception as e:  # noqa: BLE001 -- a place is advisory here
+            point = call_with_timeout(point_of, last, timeout_s=PLACE_READ_S)
+        except Exception as e:  # noqa: BLE001 -- no place: the re-judge asks nothing
             logger.warning("could not place the arrival: %s", e)
             return None
+        return tuple(point) if point is not None else None
 
     def _reused_identity(self, rejudge: dict) -> dict:
         """3.288.D: a re-arrival after a hold reuses the identity confirmed
         before it -- no call, local or cloud -- where it lands within
-        REJUDGE_PLACE_M of the confirmed arrival's point (or where either
-        pose cannot say); elsewhere it stays undecided and nothing is asked."""
-        then, now = rejudge.get("point"), self._arrival_point_now()
-        if then is not None and now is not None and math.dist(then, now) > REJUDGE_PLACE_M:
+        REJUDGE_PLACE_M of the confirmed arrival's point. Elsewhere, or where
+        either point is unknown, nothing is asked either: undecided, marked
+        REJUDGE_UNPLACED, which ends the mission `arrived_unconfirmed`."""
+        was = rejudge["verdict"]
+        then, now = was.get(CONFIRMED_PLACE), self._arrival_point_now()
+        with self._lock:
+            running = self._running
+        if not running:
             return {"confirmed": False, "undecided": True, "cloud_called": False,
-                    "reason": (f"re-arrived {math.dist(then, now):.2f} m from where the "
-                               "identity was confirmed before the hold; not asked again")}
+                    "reason": "the mission ended during the identity check"}
+        far = (math.dist(then, now) if then is not None and now is not None else None)
+        if far is None or far > REJUDGE_PLACE_M:
+            where = ("its place cannot be compared (no usable pose)" if far is None
+                     else f"{far:.2f} m from where the identity was confirmed")
+            return {"confirmed": False, "undecided": True, "cloud_called": False,
+                    REJUDGE_UNPLACED: True,
+                    "reason": f"arrived again after a hold, {where}; not asked again"}
         with self._lock:
             self._rejudge = None
-        was = rejudge["verdict"]
         return {"confirmed": True, "cloud_called": False, "local_called": False,
-                "tier": "reused", "reused_tier": was.get("tier"),
+                "tier": "reused", "reused_tier": was.get("reused_tier") or was.get("tier"),
+                CONFIRMED_PLACE: now,
                 "reason": "the arrival holds again where its identity was confirmed "
-                          f"before the hold ({was.get('reason')}); not asked again"}
+                          "before the hold; not asked again"}
 
     def _held_tick(self) -> bool:
         """3.288.B: one tick of a pause. True once the robot server accepted
@@ -2960,10 +2981,13 @@ class MissionRunner:
             # The place it is asked about, before the call: a person may
             # drive the robot away while it is out.
             point = self._arrival_point_now()
-            with self._lock:
-                self._confirm_point = point
             verdict = self._guarded_confirm(frame, local_ok)
-        if isinstance(verdict, dict) and verdict.get("confirmed"):
+            if isinstance(verdict, dict) and verdict.get("confirmed"):
+                verdict = {**verdict, CONFIRMED_PLACE: point}
+        if (isinstance(verdict, dict) and verdict.get("confirmed")
+                and verdict.get("tier") != "reused"):
+            # Thermos (3.288.D): a reused identity was put to no model; the
+            # frame a yes was given on stays the confirmed one.
             with self._lock:
                 if not self._ended():         # an abandoned tick's answer holds nothing
                     self._judged_frame = frame

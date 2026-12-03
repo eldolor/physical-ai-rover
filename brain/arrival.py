@@ -167,8 +167,9 @@ class ArrivalCheck:
     @property
     def last(self) -> Optional[dict]:
         """The last frame that counted toward a streak (its readout), or
-        None. 3.288.D places an arrival by it."""
-        return dict(self._last) if self._last is not None else None
+        None, also once the streak has ended (it is kept for `_holding`
+        only while one runs). 3.288.D places an arrival by it."""
+        return dict(self._last) if self._last is not None and self.streak > 0 else None
 
     def reset(self) -> None:
         """3.288.D: forget the streak and its last frame, so an arrival is

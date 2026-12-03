@@ -282,14 +282,22 @@ never starts).
    arrival rule (centred, the lidar under 0.40 m, two frames) is judged
    afresh from where the person left the robot and the search resumes until
    it holds. Its identity question then goes to `_reused_identity()`, never to
-   a model: the confirmed verdict comes back (`tier: reused`,
-   `cloud_called`/`local_called` false) where the re-arrival's house point
-   (`_arrival_point_now()`, the agent's `_arrival_point` of
-   `ArrivalCheck.last`) lies within `REJUDGE_PLACE_M` (0.5 m) of the point
-   recorded by `_judged_confirm()` before the confirmation's call (or
-   where either pose is unusable); farther, it is undecided (`checking`,
-   no call). A find no arrival rule judged (no local perception) ends as
-   before, with `held_since_confirm` recorded. An end that lands in a
+   a model: the confirmed verdict comes back (`tier: reused`, `reused_tier`
+   the confirming tier, `cloud_called`/`local_called` false) where the
+   re-arrival's house point (`_arrival_point_now()`: the agent's
+   `_arrival_point` of `ArrivalCheck.last`, which is None once the streak
+   has ended; the pose read bounded by `PLACE_READ_S`, 0.5 s) lies within
+   `REJUDGE_PLACE_M` (0.5 m) of the point `_judged_confirm()` read before
+   the confirmation's call and put on the confirmed verdict
+   (`CONFIRMED_PLACE`). Farther, or with either point unknown (no usable
+   pose; a verdict that bypassed `_judged_confirm`), nothing is asked either:
+   the verdict is undecided and marked `REJUDGE_UNPLACED`, which the step
+   puts in 3.227's untiered slot, so the mission ends `arrived_unconfirmed`
+   with no late confirmation queued (a re-ask is the user's call). A
+   mission that ended meanwhile reuses nothing. The frame a yes was given on
+   (`_judged_frame`) stays the model's. A find no arrival rule judged (no
+   local perception) ends as before; `held_since_confirm` is set by any
+   hold that opens once `memory.found` is set. An end that lands in a
    hold (`_finish`) closes it first. The brain's battery floor and time
    limit are not checked while held; both run on the resumed tick before
    any move.
@@ -1512,6 +1520,7 @@ tests/test_mission_guarded_verbs.py -q`.
 |---|---|
 | `tests/test_mission_ends.py` (61) | 3.70 E1-E5: the four end states named, the retired names gone and read as the new ones, `end_state`/`end_reason` per outcome; Stop (and, before 3.288.B, a D-pad takeover) ends `cancelled` with `cancelled_by`, the wheels at zero within 0.5 s; the time limit ends `out_of_budget` within one tick, the derived backstop with a stuck clock, an explicit `max_steps`; the battery under its floor twice (not once) within 2 s, no reading never ends one; the fake board drains `v` and `HardwareRobot.get_battery()` reads it; the report (rooms, coverage, map); a labelled room never entered keeps a mission from ending `exhausted`; coverage within 2 points of truth at the end of a search |
 | `tests/test_arrival_hears_stop.py` (15) | 3.104: a person's Stop latched while the arrival's confirmation waits (the cloud then says yes) ends `cancelled`/`stop` with a `stop`/`robot_stop` intervention line, a D-pad take-over there pauses the end, which is `found` once the person lets go without moving the robot (3.288.B; 3.288.D re-judges the arrival, no call); without a press `found`; a veto, an autonomous holder (review) and an unreachable robot server each keep `found` after one probe; a goal pending, active or lapsing keeps it when the mission sent one, and pauses the end (a person's tap; 3.288.B) when it never did -- the server's real refusal texts; a goal whose reply was lost counts as sent and one the server refused does not, end to end through `_GatedNavigator` |
+| `tests/test_rejudge_3288d.py` (12), `tests/rejudge_sweep_3288d.py` | 3.288.D: a D-pad hold during the arrival's identity call; driven 180 degrees and up to 1 m away, the find is set aside and found again only back at the target, with no identity call after the hold; a hold that does not move it is `found` as before; the recorded 12+12 sweep (`evaluations/rejudge-3288d/`, `dev` red first) pinned; `held_since_confirm` false with no hold or a hold before the confirmation, true in the status and the intervention line after it; the place gate (0.5 m, either point unknown -> unplaced, the confirming tier kept on a second reuse, nothing reused once ended); a re-arrival away from the confirmed place ends `arrived_unconfirmed` with no call and no late confirmation; a find no arrival rule judged is not set aside |
 | `tests/test_mission_pause_3288.py` (7), `tests/pause_sweep_3288.py` | 3.288.B: a D-pad hold of 1, 8 and 300 s on three `scaled_house` surveys -- 0 wheel verbs or goals after the refusal that told the brain, `paused` on every held tick, `exhausted`, the next goal < 2 s after the lapse; the recorded 21+21 sweep (`evaluations/pause-3288/`) pinned; Stop during a hold `cancelled`/`stop`, an autonomous holder `failed`; through the real robot server a paused brain sends only LOOK_CENTER and the body does not move, then resumes within the lapse and a probe |
 | `tests/test_intervention_log.py` (22) | 3.99: one line per started mission; a brain Stop is `stop`/`brain_stop` with the step and a pose, a D-pad takeover `dpad`/`preempted` naming the driver, 3.84's latch `stop`/`robot_stop`; an autonomous preemption, an abort and a time limit carry no intervention; a second end and an unstarted mission write nothing; a failed pose read still writes the line, an unwritable log changes no outcome and skips no stop, the stop never waits on the pose; the report's counts, hours and rate (per policy), a cut last line skipped, no file "no missions recorded"; the config key and its env; the brain server writes the line for a stopped mission; review round 1: a loop cancelled without a person's Stop (in process and through the brain server's task) is none, the writer is no daemon, the pose says why it is missing, the report's default directory is the brain config's; round 2: a hung pose read holds the writer only `POSE_READ_S`, the brain server shares one log between missions |
 | `tests/test_saved_map_mission.py` (16) | 3.70 M1: through `RosWorld` on a fake bridge and `MissionRunner`, a matched reload runs on the saved map's id, `reloaded`; a first visit on a new id, not reloaded; after the bridge's check, a fall-back is a new map and a match a reload; the note's own pose reads stop after `NOTE_GIVE_UP_S` on either clock, and a failed one is not an inventory warning; the live record (`evaluations/survey-370/M1/`) met every bar in both houses; a new session on the same saved map keeps its id; the map read is the bridge's cells only, both cases; an older bridge names no saved map; a dock on no saved frame is no reload; nothing is named before a usable pose; a runner with no store still names it |
