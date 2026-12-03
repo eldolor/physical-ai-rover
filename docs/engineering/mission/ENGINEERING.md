@@ -57,9 +57,10 @@ kept); `asks_by_goal` allows ask mode. `explores()` is asked with
 `register()` refuses `takes_tier_search` without `needs_vision_fn` (the
 tiers wrap the model client). Refusals name the policies
 from the registry (`quoted()`), so the built-ins' texts are unchanged.
-The cloud watch's `active` reads the running runner's resolved
+The cloud watch (its start and its `active`) reads the runner's resolved
 `mission_policy`; `_policy_needs_cloud(name)` reads the live registry at
-use (the start, and a runner a test hands in), false for an unknown name. `control/brain_server.py`
+use for a runner a test hands in, false for an unknown name; the watch is
+started on the same answer. `control/brain_server.py`
 compares no policy name (`tests/test_server_policies.py`, which also runs a
 paid toy policy and refuses an explore toy without nav2 through the route).
 Known limit: `brain.schedule_find_policy` / `schedule_survey_policy`
