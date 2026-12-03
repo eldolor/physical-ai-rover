@@ -533,3 +533,17 @@ def test_a_scoped_command_leaves_its_parents_cgroup(monkeypatch):
     mine = open("/proc/self/cgroup").read()
     theirs = subprocess.run(cmd, capture_output=True, text=True, timeout=30).stdout
     assert theirs.strip() and theirs != mine and ".scope" in theirs
+
+
+def test_the_memory_floor_scales_down_on_a_smaller_host(monkeypatch):
+    """3.326 (Thermos): the floor is 6 GB on the 15 GB desktop and 40% of
+    RAM on a smaller host, so the 8 GB Jetson's pushes are not refused; an
+    explicit PICAR_SUITE_MIN_FREE_MB wins."""
+    monkeypatch.delenv("PICAR_SUITE_MIN_FREE_MB", raising=False)
+    for total, floor in ((15214, 6085), (7620, 3048), (65536, dl.SUITE_MIN_FREE_MB)):
+        monkeypatch.setattr(dl, "_meminfo_mb", lambda key, t=total: t)
+        assert dl.mem_floor_mb() == floor
+    monkeypatch.setattr(dl, "_meminfo_mb", lambda key: None)
+    assert dl.mem_floor_mb() == dl.SUITE_MIN_FREE_MB
+    monkeypatch.setenv("PICAR_SUITE_MIN_FREE_MB", "0")
+    assert dl.mem_floor_mb() == 0

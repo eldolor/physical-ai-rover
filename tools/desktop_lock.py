@@ -439,6 +439,7 @@ def step_aside(out=None) -> bool:
 SUITE_SLOTS = 2                 # two fast tiers fill 12 cores (6 workers each)
 # A fast tier took 2.3-3.5 GB on 2026-12-02: room for one more, and margin.
 SUITE_MIN_FREE_MB = 6144
+SUITE_FLOOR_SHARE = 0.4         # of total RAM: 6.1 GB on the desktop, 3.1 GB on the Jetson
 SUITE_MEM_WAIT_S = 1800         # then fail, saying so, rather than hold a slot for ever
 SLOT_ENV = "PICAR_SUITE_SLOT"
 SLOT_WAIT_LINE = "waiting for a suite slot"
@@ -454,16 +455,33 @@ def _env_int(name: str, default: int) -> int:
         return default
 
 
-def mem_available_mb():
-    """MemAvailable in MB, or None without /proc/meminfo (macOS)."""
+def _meminfo_mb(key: str):
     try:
         with open("/proc/meminfo") as f:
             for line in f:
-                if line.startswith("MemAvailable:"):
+                if line.startswith(key + ":"):
                     return int(line.split()[1]) // 1024
     except (OSError, ValueError, IndexError):
         pass
     return None
+
+
+def mem_available_mb():
+    """MemAvailable in MB, or None without /proc/meminfo (macOS)."""
+    return _meminfo_mb("MemAvailable")
+
+
+def mem_floor_mb() -> int:
+    """The free memory a fast tier waits for: PICAR_SUITE_MIN_FREE_MB if
+    set, else SUITE_MIN_FREE_MB capped at SUITE_FLOOR_SHARE of total RAM,
+    so a smaller host (the 8 GB Jetson, a cloud container) is not held to
+    the 15 GB desktop's floor and refused every push (Thermos, 3.326)."""
+    if os.environ.get("PICAR_SUITE_MIN_FREE_MB", "").strip():
+        return _env_int("PICAR_SUITE_MIN_FREE_MB", SUITE_MIN_FREE_MB)
+    total = _meminfo_mb("MemTotal")
+    if total is None:
+        return SUITE_MIN_FREE_MB
+    return min(SUITE_MIN_FREE_MB, int(total * SUITE_FLOOR_SHARE))
 
 
 _SCOPE = []
@@ -515,8 +533,8 @@ def _slot_inherited() -> bool:
 @contextmanager
 def suite_slot(why: str = "", out=None, poll_s: float = SLOT_POLL_S):
     """Hold one of PICAR_SUITE_SLOTS (default SUITE_SLOTS) suite slots, then
-    wait for PICAR_SUITE_MIN_FREE_MB (default SUITE_MIN_FREE_MB; 0 = no
-    gate) of MemAvailable, for at most PICAR_SUITE_MEM_WAIT_S (default
+    wait for `mem_floor_mb()` (PICAR_SUITE_MIN_FREE_MB, 0 = no gate; else
+    the lesser of SUITE_MIN_FREE_MB and 40% of RAM) of MemAvailable, for at most PICAR_SUITE_MEM_WAIT_S (default
     SUITE_MEM_WAIT_S; then Busy, the slot let go). Yields PICAR_SUITE_SLOT's value for children (a
     child of a holder passes through), or None when nothing was taken
     (PICAR_HEAVY_LOCK=0, or a parent holds a slot)."""
@@ -549,7 +567,7 @@ def suite_slot(why: str = "", out=None, poll_s: float = SLOT_POLL_S):
                     print(f"{SLOT_WAIT_LINE} ({n} fast tiers at most, 3.326)", file=out, flush=True)
                     told = True
                 time.sleep(poll_s)
-        floor = _env_int("PICAR_SUITE_MIN_FREE_MB", SUITE_MIN_FREE_MB)
+        floor = mem_floor_mb()
         end = time.monotonic() + _env_int("PICAR_SUITE_MEM_WAIT_S", SUITE_MEM_WAIT_S)
         next_line = 0.0
         while floor > 0:
@@ -559,7 +577,8 @@ def suite_slot(why: str = "", out=None, poll_s: float = SLOT_POLL_S):
             if time.monotonic() >= end:
                 raise Busy(f"only {free} MB of memory available after waiting; a fast tier "
                            f"starts at {floor} MB (3.326): find what holds memory "
-                           f"(sar -r, ps aux --sort=-rss), or set PICAR_SUITE_MIN_FREE_MB")
+                           f"(sar -r, ps aux --sort=-rss), or set PICAR_SUITE_MIN_FREE_MB "
+                           f"(0 turns the gate off)")
             if time.monotonic() >= next_line:   # again every 5 minutes
                 print(f"{MEM_WAIT_LINE}: {free} MB available, a fast tier starts at "
                       f"{floor} MB (3.326)", file=out, flush=True)
