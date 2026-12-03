@@ -180,8 +180,8 @@ def refuse_stale_index(root: str) -> None:
     if not os.path.isdir(os.path.join(root, DIR)):
         return
     if not index_fresh_at(root, "HEAD"):
-        raise SystemExit(f"{INDEX} is stale: run `plan_section.py ready` (it regenerates "
-                         "and commits the index), then push")
+        raise SystemExit(f"{INDEX} is stale: run `python tools/plan_section.py index` and "
+                         "commit it (`ready` does both), then push")
 
 
 def cmd_index() -> None:
