@@ -210,6 +210,11 @@ sweeps. One deliberate exception: the scan the safety layer reads is cast
 more exactly than the picture and the map, which keep the cast their tests
 are pinned to (`PLAN-ros-alignment.md` 3.18). Both still read the same
 house.
+A second, under the MuJoCo body (3.329, above): its collision, scan,
+depth grid and distance come from MuJoCo's geometry, but its discovered
+map and camera picture still come from the grid house it was built from.
+A contact scene or a board that has moved is then in the scan and not in
+the map or the picture. That is recorded as a limit, not hidden.
 
 ### Continuous pose and wheel velocities as the primitive (R0)
 
