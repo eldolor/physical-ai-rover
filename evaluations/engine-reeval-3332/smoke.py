@@ -4,7 +4,7 @@
 floor for 2 s of simulated time, renders one 640x480 frame, and prints what
 the round needs to know the install works.
 
-    .engines/venv-<engine>/bin/python evaluations/engine-reeval-3332/smoke.py <mujoco|drake|genesis>
+    .engines/venv-<engine>/bin/python evaluations/engine-reeval-3332/smoke.py <mujoco|drake|genesis|chrono>
 
 Writes <engine>/smoke.png and <engine>/smoke.json. Drive: 0.2 m/s forward
 (the same wheel-speed law as rover-cad-sim's animate scripts, kv 10 and torque
@@ -203,7 +203,81 @@ def genesis_run():
             "timed_span": "control_dofs_velocity + scene.step, per step, first step included (kernel compile)"}, rgb
 
 
-RUNNERS = {"mujoco": mujoco_run, "drake": drake_run, "genesis": genesis_run}
+def chrono_run():
+    """DRAFT, UNTESTED: written without a pychrono to run it against (the cloud install is
+    blocked, see chrono/SETUP.md). Run from the desktop through micromamba's env:
+      .engines/mamba/micromamba run -r .engines/mamba/root -n chrono python smoke.py chrono
+    Expect to fix API names (Chrono 10: ChVector3d, ChFramed, ChParserURDF in pychrono.parsers).
+    Chrono renders through Irrlicht/VSG (a display) or its sensor module (a GPU), neither of
+    which a cloud container has; the frame here is a matplotlib projection of the STL meshes
+    at the poses Chrono computed, NOT a Chrono render, and is labelled so."""
+    import re
+    import numpy as np
+    import pychrono as chrono
+    import pychrono.parsers as parsers
+    import build_rover as B
+
+    urdf = (CAD / "ugv_rover_local.urdf").read_text()
+    urdf = re.sub(r'filename="(?:meshes/)?([^"]+\.stl)"', lambda m: f'filename="{CAD / "meshes" / m.group(1)}"', urdf)
+    tmp = HERE / ".engines" / "rover_chrono.urdf"
+    tmp.parent.mkdir(exist_ok=True)
+    tmp.write_text(urdf)
+
+    sys_ = chrono.ChSystemNSC()
+    sys_.SetGravitationalAcceleration(chrono.ChVector3d(0, 0, -9.81))
+    mat = chrono.ChContactMaterialNSC()
+    mat.SetFriction(B.FRICTION)
+    floor = chrono.ChBodyEasyBox(8, 8, 0.1, 1000, True, True, mat)
+    floor.SetPos(chrono.ChVector3d(0, 0, -0.05))
+    floor.SetFixed(True)
+    sys_.Add(floor)
+    parser = parsers.ChParserURDF(str(tmp))
+    parser.SetRootInitPose(chrono.ChFramed(chrono.ChVector3d(0, 0, 0.02), chrono.QUNIT))
+    for n in ("left_up_wheel_link_joint", "left_down_wheel_link_joint",
+              "right_up_wheel_link_joint", "right_down_wheel_link_joint"):
+        parser.SetJointActuationType(n, parsers.ChParserURDF.ActuationType_SPEED)
+    parser.PopulateSystem(sys_)
+    root = parser.GetRootChBody()
+    mass = sum(b.GetMass() for b in sys_.GetBodies() if not b.IsFixed())
+    for n in ("left_up_wheel_link_joint", "left_down_wheel_link_joint",
+              "right_up_wheel_link_joint", "right_down_wheel_link_joint"):
+        parser.GetChMotor(n).SetSpeedFunction(chrono.ChFunctionConst(V / WHEEL_R))
+    dt = 0.001
+    t0 = time.perf_counter()
+    while sys_.GetChTime() < SIM_S:
+        sys_.DoStepDynamics(dt)
+    wall = time.perf_counter() - t0
+    x = float(root.GetPos().x)
+    rgb = _pose_preview(sys_, root)
+    return {"engine": "chrono", "version": getattr(chrono, "CHRONO_VERSION", "?"), "dt": dt,
+            "mass_kg": float(mass), "sim_s": sys_.GetChTime(), "sim_wall_s": wall, "x_m": x,
+            "timed_span": "DoStepDynamics loop only, NSC",
+            "frame_note": "matplotlib projection of body poses, not a Chrono render"}, rgb
+
+
+def _pose_preview(sys_, root):
+    """640x480 scatter of each body's position at its Chrono pose (a stand-in for a render)."""
+    import io
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    import numpy as np
+    from PIL import Image
+    fig = plt.figure(figsize=(6.4, 4.8), dpi=100)
+    ax = fig.add_subplot(projection="3d")
+    for b in sys_.GetBodies():
+        p = b.GetPos()
+        ax.scatter([p.x], [p.y], [p.z], s=20)
+    c = root.GetPos()
+    ax.set_xlim(c.x - 0.5, c.x + 0.5); ax.set_ylim(-0.5, 0.5); ax.set_zlim(0, 0.4)
+    ax.set_title("Chrono body positions (not a render)")
+    buf = io.BytesIO()
+    fig.savefig(buf, format="png")
+    plt.close(fig)
+    return np.asarray(Image.open(buf).convert("RGB"))
+
+
+RUNNERS = {"mujoco": mujoco_run, "drake": drake_run, "genesis": genesis_run, "chrono": chrono_run}
 
 
 def main():
