@@ -1,0 +1,53 @@
+{
+  "_doc": "3.329.A1: the one parameter file every engine's adapter reads. Values tagged CAD/BOM come from service/slam/src/picar_description/urdf/picar.urdf.xacro and bodies/rover/body.yaml; every other value is a [PLACEHOLDER] until 3.329.D measures it, and is the same in every engine. A1 judges behaviour, not accuracy.",
+  "gravity": 9.81,
+  "chassis": {
+    "_doc": "a box; outer 253 x 231 mm [BOM]; height and clearance [PLACEHOLDER]; mass is the whole Rover less its wheels [PLACEHOLDER]",
+    "length": 0.253,
+    "width": 0.231,
+    "height": 0.060,
+    "bottom_z": 0.025,
+    "mass": 3.2
+  },
+  "wheel": {
+    "_doc": "six wheels, four driven (the outer axles; the xacro: driven wheels at +/-0.0855 m), the middle pair free; skid steer; radius, track and width [BOM]; axles [CAD]; mass [PLACEHOLDER]; no suspension in A1 (3.247's springs are A's)",
+    "radius": 0.040,
+    "width": 0.0425,
+    "mass": 0.08,
+    "axle_x": [0.0855, 0.0, -0.0855],
+    "track": 0.172,
+    "driven_axles": [0, 2]
+  },
+  "motor": {
+    "_doc": "per wheel: torque = clip(kv * (w_cmd - w), -tau_max, tau_max), applied at every physics step [PLACEHOLDER]",
+    "tau_max": 0.5,
+    "kv": 1.0
+  },
+  "floor": {"friction": 0.7},
+  "lip": {
+    "_doc": "a hard-edged 12 mm step up onto a platform, square to the Rover's path",
+    "x0": 0.6, "height": 0.012, "length": 1.5, "width": 2.0
+  },
+  "patch": {
+    "_doc": "a 20 mm compliant shag patch; its compliance is the Rover's static sinkage at rest on it, each engine's own compliant contact calibrated to it (recorded)",
+    "x0": 0.6, "thickness": 0.020, "length": 2.0, "width": 2.0,
+    "sink_mm_default": 5.0, "damping_ratio": 0.7
+  },
+  "board": {
+    "_doc": "a rocker balance board: a deck on a convex arc segment, rocking about y; a free body [PLACEHOLDER]",
+    "deck_length": 0.60, "deck_width": 0.40, "deck_thickness": 0.018,
+    "arc_radius": 0.50, "arc_chord": 0.36,
+    "mass": 1.8, "friction": 0.6,
+    "near_edge_x": 0.45
+  },
+  "scan": {"z": 0.12, "rays": 450, "max_range": 12.0},
+  "sweep": {
+    "friction": [0.3, 0.5, 0.7, 1.0],
+    "speed": [0.05, 0.1, 0.2, 0.3, 0.5],
+    "sink_mm": [2.0, 5.0, 10.0, 15.0]
+  },
+  "camera": {
+    "_doc": "K8: the same pose in every engine, offset from the scene's target (the lip's edge or the board's centre)",
+    "offset": [-0.45, -0.70, 0.35], "fovy_deg": 45.0, "width": 960, "height": 540, "fps": 30
+  }
+}
