@@ -425,3 +425,13 @@ def test_an_unusable_sim_render_is_refused(raw, monkeypatch):
 
     with pytest.raises(ValueError, match="SIM_RENDER"):
         render_setting(raw)
+
+
+def test_bad_sim_render_does_not_stop_a_robot_that_does_not_need_it(monkeypatch):
+    """3.308.A code review: SIM_RENDER is read only where a size is needed."""
+    from sim.maps import build_world
+    from sim.mock_robot import MockRobot
+    monkeypatch.setenv("SIM_RENDER", "720p")
+    world = build_world("starter_house")
+    assert MockRobot(world, render=False).render_width == 320
+    assert MockRobot(world, render_width=160, render_height=100).render_width == 160

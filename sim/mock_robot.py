@@ -431,7 +431,11 @@ class MockRobot(RobotInterface):
         # 3.308: SIM_RENDER=WxH sizes the picture where no size was passed;
         # read here so sim/sensor_server.py's replica (the split body's
         # camera) follows it too. Unset: the renderer's own 320x200.
-        env_width, env_height = render_setting(os.environ.get("SIM_RENDER", ""))
+        # Parsed only when a size is needed, so a bad value cannot stop a
+        # robot that does not render or was given its size (code review).
+        env_width, env_height = renderer.DEFAULT_WIDTH, renderer.DEFAULT_HEIGHT
+        if self.render and (render_width is None or render_height is None):
+            env_width, env_height = render_setting(os.environ.get("SIM_RENDER", ""))
         self.render_width = env_width if render_width is None else render_width
         self.render_height = env_height if render_height is None else render_height
         # A picture wider than the renderer's default is cast at the default's
