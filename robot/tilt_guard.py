@@ -156,8 +156,11 @@ def record_at_start(mode: str, environ=None, token_path: Optional[str] = None) -
     """3.331.G: (record, refused) for a robot server starting now. Record
     mode only when `RECORD_KEY` is set (by `test_day board --tilt-record`
     in the `/run` drop-in), its value matches the one-shot token file
-    `test_day` wrote beside it, the body is `mode: hardware`, and the IMU's
-    axes are measured (3.247.B). The token file is removed on every read
+    `test_day` wrote beside it, the body is `mode: hardware`, the OAK-D
+    drop guard is armed (`ROBOT_DEPTH=oakd` in the environment, as test_day
+    sends it -- stricter than the factory, which also reads the yaml -- and
+    `ROBOT_DEPTH_DROP` unset or on), and the IMU's axes are measured
+    (3.247.B). The token file is removed on every read
     with the key set, so a restart of the server with the same drop-in
     comes back with the guard as without record mode: record mode ends on
     any restart, a reboot (the drop-in is in /run) and putback. `refused`:
@@ -193,9 +196,9 @@ def record_at_start(mode: str, environ=None, token_path: Optional[str] = None) -
     # nothing at a drop, so the OAK-D's drop block must be armed: its driver
     # on (env, as test_day sends it) and its block "on" (unset is on, as
     # robot/factory.py reads it; "off" and 3.249's weaker "evidence" refused).
-    if depth.strip() != "oakd" or (drop.strip().lower() or "on") != "on":
+    if depth != "oakd" or (drop.strip().lower() or "on") != "on":    # depth as the factory
         return False, (f"{RECORD_KEY}: needs the drop guard armed (ROBOT_DEPTH=oakd, "
-                       f"ROBOT_DEPTH_DROP on; this start has ROBOT_DEPTH={depth.strip()!r}, "
+                       f"ROBOT_DEPTH_DROP on, in the environment; this start has ROBOT_DEPTH={depth!r}, "
                        f"ROBOT_DEPTH_DROP={drop.strip() or 'on'!r})")
     if not attitude.IMU_AXES_MEASURED:
         return False, f"{RECORD_KEY}: the IMU's axes are not measured (3.247.B)"

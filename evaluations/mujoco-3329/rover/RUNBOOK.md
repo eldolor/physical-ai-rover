@@ -706,8 +706,9 @@ checks, and ends with the put-back.
 | OAK-D check (for P7) | HW-lane, then a rug and a shag edge | `test_day putback`, then `board --with-kit` (the drop guard armed, the tilt guard armed as always); by hand at 0.1 m/s, the user holding STOP: 3 D-pad presses along HW-lane in daylight, 3 at the rug edge and 3 at the shag edge (0.6-2 cm); for each, whether the drop block refused (`/health` `depth`, the server log's refusals) and where. Written in the run log; record mode on days 3a and 3b waits on it being read (the orchestrator, the user) | 25 |
 | Put back | desktop | copy logs and videos, `test_day putback` | 15 |
 
-117 minutes of runs (and the OAK-D check), 129 with the allowance. About **7.7 h** (three
-charges, the static block inside the first). If the flash is done on an
+142 minutes of runs with the OAK-D check (its own `putback` and
+`board --with-kit` inside its 25), 156 with the allowance. About **8.2 h**
+(three charges, the static block inside the first). If the flash is done on an
 earlier day, 30 minutes less.
 
 ### Day 2: the rug (P1 and P2)

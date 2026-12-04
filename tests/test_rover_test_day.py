@@ -20,13 +20,14 @@ class FakeBoard(td.Board):
 
     def __init__(self, dry=False, fail_on=None, devices_missing=(), sudo=True,
                  dropin=False, state=None, rev="abc1234", mode="hardware", containers="",
-                 drop=None, tilt=None):
+                 drop=None, tilt=None, fresh=True):
         super().__init__(ssh="ssh fake", dry=dry)
         self.fail_on, self.missing, self.sudo = fail_on, devices_missing, sudo
         self.dropin, self.state, self.rev = dropin, state, rev
         self.mode, self.containers = mode, containers
         self.drop = drop                 # the depth driver's drop state in /health (None: no driver)
         self.tilt = tilt                 # 3.331.G: /health's tilt block (None: none)
+        self.fresh = fresh               # 3.331.G: the OAK-D's frames fresh
         self.copied = []
 
     def sh(self, script, change=True, check=True, timeout=300):
@@ -62,7 +63,8 @@ class FakeBoard(td.Board):
         if "/health" in script:
             return json.dumps({"status": "ok", "mode": self.mode,
                                "identity": {"git_revision": self.rev},
-                               **({"depth": {"drop": self.drop}} if self.drop else {}),
+                               **({"depth": {"drop": self.drop, "fresh": self.fresh, "frames": 9}}
+                                  if self.drop else {}),
                                **({"tilt": self.tilt} if self.tilt is not None else {})})
         if f"printf %s" in script and td.STATE in script:
             self.state = json.loads(script.split("printf %s ", 1)[1].rsplit(" > ", 1)[0].strip("'"))
@@ -495,7 +497,7 @@ def test_the_board_says_recording_and_writes_the_token_before_the_start(locks, n
     out = capsys.readouterr().out
     assert out.startswith("!! THE TILT GUARD IS RECORDING") and out.rstrip().endswith("putback.")
     assert "tilt=RECORDING (would_trips 0)" in out
-    waits = [s for kind, s in b.log if '"watching"' in s]          # review: polled, not one read
+    waits = [s for kind, s in b.log if "'watching'" in s and "fresh" in s]   # review: polled
     assert waits and "echo up || echo down" in waits[0]
     start = next(c for c in b.changes() if td.DROPIN in c and "systemctl start picar-stack" in c)
     assert f'Environment="ROBOT_TILT_RECORD={token}"' in start
@@ -586,3 +588,24 @@ def test_a_board_recording_without_an_armed_drop_guard_is_put_back(locks, no_bun
     assert td.board_run(b, "origin/dev", "abc1234" + "0" * 33, keys, "vision-picar-ros:plan-3.221") == 1
     out = capsys.readouterr().out
     assert ("drop" in out) and "back as found" in out
+
+
+def test_a_recording_board_whose_oakd_sees_nothing_is_put_back(locks, no_bundle, capsys, can_record):
+    """Review: depth.drop "on" is the drop block's mode; record mode needs
+    the camera's frames fresh too."""
+    keys = {**KIT_KEYS, **td.tilt_record_keys("x", {}, True, False, KIT_KEYS)}
+    b = FakeBoard(rev="abc1234", tilt=dict(RECORDING), drop="on", fresh=False)
+    assert td.board_run(b, "origin/dev", "abc1234" + "0" * 33, keys, "vision-picar-ros:plan-3.221") == 1
+    out = capsys.readouterr().out
+    assert "the OAK-D is not seeing" in out and "back as found" in out
+
+
+def test_the_live_probe_reads_both_guards():
+    import subprocess
+    import sys
+    run = lambda h: subprocess.run([sys.executable, "-c", td.LIVE_PROBE], input=json.dumps(h),  # noqa: E731
+                                   text=True).returncode
+    assert run({"tilt": {"state": "watching"}, "depth": {"fresh": True}}) == 0
+    assert run({"tilt": {"state": "no_imu"}, "depth": {"fresh": True}}) == 1
+    assert run({"tilt": {"state": "watching"}, "depth": {"fresh": False}}) == 1
+    assert run({"tilt": {"state": "watching"}}) == 1

@@ -387,9 +387,10 @@ motor board's IMU on the car, the sprung chassis in the sim).
   docstring) refuses `--tilt-record` with `--attended`, without the keys
   sending `ROBOT_DEPTH=oakd` with the drop block on (so `--with-kit`),
   through `--key`, outside hardware mode, at a revision without the key or without measured axes,
-  waits up to 30 s for the guard to leave `no_imu` (its first IMU reading),
-  and puts the board back unless `/health` then reports `record` true with
-  the axes measured, `depth.drop` "on", and the guard `watching`, not `unusable` (a guard with
+  puts the board back unless `/health` reports `record` true with the axes
+  measured and `depth.drop` "on", and then, within 30 s (`LIVE_PROBE`), the
+  guard `watching`, not `unusable`, and the OAK-D's frames `fresh`
+  (`depth.drop` is the block's mode, not a camera seeing) (a guard with
   no IMU reading trips at no dip at all); `putback` answers 1 if the
   server still reports recording. 3.331.C's driver reads `would_trips` and aborts a run
   at its third. **What it costs** (`evaluations/tilt-record-3331G/`): in

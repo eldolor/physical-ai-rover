@@ -248,6 +248,12 @@ def tilt_record_keys(rev, extra: dict, tilt_record: bool, attended: bool, keys: 
     return {TILT_RECORD: secrets.token_hex(16)}
 
 
+# Both guards live for record mode: the tilt guard watching, the OAK-D fresh.
+LIVE_PROBE = ("import json,sys; h=json.load(sys.stdin); t=h.get('tilt') or {}; "
+              "d=h.get('depth') or {}; "
+              "sys.exit(0 if t.get('state')=='watching' and d.get('fresh') is True else 1)")
+
+
 def tilt_banner(keys: dict) -> str:
     if not keys.get(TILT_RECORD):
         return ""
@@ -504,12 +510,6 @@ def _bring_up(b: Board, rev: str, sha: str, keys: dict, image: str, found: dict)
              f"-e BRAIN_URL=http://127.0.0.1:8001/brain {shlex.quote(image)} "
              "ros2 launch picar_bringup picar.launch.py >/dev/null")
         wait_for(b, "curl -sf -m 3 localhost:8090/health >/dev/null", "the ROS bridge", 180)
-    if keys.get(TILT_RECORD):
-        # 3.331.G: the guard leaves no_imu on its first IMU reading (review:
-        # one read straight after the start can come before it).
-        wait_for(b, "curl -s -m 3 localhost:8000/health | "
-                    "grep -qE '\"tilt\": *\\{\"state\": *\"watching\"'",
-                 "the tilt guard watching (its first IMU reading)", 30)
     print("== health")
     robot = b.sh("curl -s -m 5 localhost:8000/health", change=False, check=False)
     brain = b.sh("curl -s -m 5 localhost:8001/brain/health", change=False, check=False)
@@ -549,11 +549,23 @@ def _bring_up(b: Board, rev: str, sha: str, keys: dict, image: str, found: dict)
                 # The user, 2026-12-04: the drop guard armed, as reported.
                 raise BoardError("the tilt guard records but /health reports no armed drop "
                                  f"guard (depth {json.loads(raw).get('depth')!r})")
-            if recording and (tilt.get("state") != "watching" or tilt.get("unusable") is not False):
-                # Review: a guard with no IMU reading trips at no dip at all.
-                raise BoardError(f"the tilt guard records but is not watching (state "
-                                 f"{tilt.get('state')!r}, unusable {tilt.get('unusable')!r}): "
-                                 "no IMU reading, so no hard limit either")
+            if recording:
+                # Reviews: both guards live, not only configured -- the tilt
+                # guard leaves no_imu on its first IMU reading, and depth.drop
+                # is the drop block's mode, not a camera seeing. After the
+                # checks above, so their own messages come first.
+                wait_for(b, f"curl -s -m 3 localhost:8000/health | python3 -c {shlex.quote(LIVE_PROBE)}",
+                         "the tilt guard watching and the OAK-D's frames fresh", 30)
+                h = json.loads(b.sh("curl -s -m 5 localhost:8000/health", change=False, check=False))
+                tilt, depth = h.get("tilt") or {}, h.get("depth") or {}
+                if tilt.get("state") != "watching" or tilt.get("unusable") is not False:
+                    raise BoardError(f"the tilt guard records but is not watching (state "
+                                     f"{tilt.get('state')!r}, unusable {tilt.get('unusable')!r}): "
+                                     "no IMU reading, so no hard limit either")
+                if depth.get("fresh") is not True:
+                    raise BoardError(f"the drop guard is armed but the OAK-D is not seeing "
+                                     f"(fresh {depth.get('fresh')!r}, frames {depth.get('frames')!r}, "
+                                     f"last_error {depth.get('last_error')!r})")
     domain = found.get("ngrok_domain") or "<the ngrok domain>"
     print(f"""
 OK: the Rover is up at {sha[:8]} in {keys.get("ROBOT_MODE", "sim")} mode.

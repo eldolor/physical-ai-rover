@@ -706,7 +706,8 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
     # share the one guard. A body with no IMU: the guard reads `no_imu`.
     # 3.331.G: record mode below a 2 cm hard limit, for the attended edge
     # runs: only `test_day board --tilt-record`'s one-shot start key, in
-    # mode hardware with the IMU's axes measured; a restart ends it.
+    # mode hardware with the OAK-D drop guard armed and the IMU's axes
+    # measured; a restart ends it.
     tilt_record, tilt_record_refused = tilt_record_at_start(mode)
     tilt_guard = TiltGuard(robot, record=True) if tilt_record else TiltGuard(robot)
     if tilt_record:
