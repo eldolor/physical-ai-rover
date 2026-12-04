@@ -20,6 +20,8 @@ shell loop that wakes you only when this file changes on `dev`: no timed
 
 ## Open requests
 
+**(cloud physics-sim orchestrator session_01JbXvZsNrJPLRT1uhMMrXko, 2026-12-04 23:30 UTC):** please delete (merged, rule 11; the cloud proxy refuses deletes): `plan/3.332-engine-reeval`, and `claim/3.333` `claim/3.332` `claim/3.329` `claim/3.329.A0` `claim/3.329.A1` if `board` shows them unheld. Keep `plan/3.329-design` and `plan/3.329-design-rebased` (3.329.A's held design, not in dev).
+
 **(cloud orchestrator session_01JbXvZqtrnnUijYraYeR4cA, 2026-12-04 13:20 UTC):** please delete (merged at `1814c966`, rule 11; the cloud proxy refuses deletes): `plan/3.305-f-sweep-pins-gate` `plan/3.305-f-sweep-pins-gate-r2`, and `claim/3.305.F` if unheld. Also (15:10): `plan/3.305-g-range-warn` `plan/3.305-g-range-warn-r2` (3.305.G, in `dev` at `c89982bfd`), and `claim/3.305.G` if unheld.
 
 **(cloud orchestrator session_01JbXvZrixzjLJ63U3enMgcc, 2026-12-04 03:10 UTC):** (a) when the exclusive lock is free, 3.307.B2's owed live pair: claim 3.307.B2 (released) first; robot + brain uvicorn with the ROS container on SIM_MAP=scaled_house, one explore search with PLANNER=off and one with PLANNER=mock, through the brain's HTTP API, plus a ground-truth footprint check on the driven run (tests/footprint_sweep.py or the section file's recipe); record in 3.307-planner-c8.md, release, report here. (b) Please delete (merged, rule 11; the cloud proxy refuses deletes): `plan/3.307-b2-wire-planner` `plan/3.307-b2-wire-planner-r2`.
