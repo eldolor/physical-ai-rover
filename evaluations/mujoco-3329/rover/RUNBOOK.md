@@ -111,7 +111,8 @@ log (a name and a photo kept on the desktop, never a map):
 * **Rover markers** (ids 10 front, 11 rear, 6 cm) flat on the top plate
   ahead of and behind the D500, lower than its window so no beam is
   blocked; their positions from the rotation centre (`base_link`) and their
-  height over the floor measured with calipers once (D7) and kept.
+  height over the floor measured with calipers on session 1's day, and
+  kept.
 * **Scale at the markers' height.** At each camera set-up, the Rover parked
   for 5 s with its centre on each of two tape marks 1.000 m apart. The
   markers ride ~0.12 m over the floor, so without this the video reads
@@ -291,17 +292,33 @@ hardwood, RUG the low rug, SHAG the shag rug.
 ### D7. The Rover itself (stands alone: the user, this weekend, on the current unit)
 
 **Decided** (the user, 2026-12-04, "Yes, D7 only"): D7 is measured on the
-current unit this weekend, before it goes back, and the replacement gets a
+current unit this weekend, before it goes back; the replacement gets a
 re-weigh (below). This page needs nothing else in the run-book: no motor
-board, no stack, no code, no laptop. About 40 minutes with the optional
-height; 25 without.
+board, no stack, no code, no laptop. About 15 minutes.
+
+**Only what the URDF cannot give** (the orchestrator, under the user's
+approval, 2026-12-04). `service/slam/src/picar_description/urdf/picar.urdf.xacro`
+has no `<inertial>` at all, and 3.329.A1's 3.2 kg was a uniform box assumed
+for the bake-off. So:
+* **Mass:** not in the URDF. Taken with the Jetson, battery, D500 and
+  camera on.
+* **Centre of mass, x and y:** not in the URDF (no `<inertial>`).
+* **Loaded tyre diameter:** the URDF's `wheel_radius` (0.040) is the BOM's
+  80 mm nominal; the rubber under the Rover's weight is smaller.
+* **The top plate's height:** the URDF's `deck_height` (0.040) is a
+  `[PLACEHOLDER]`.
+
+Taken from the xacro, not measured here: the track (`wheel_separation`,
+0.172, BOM), the axle positions (`axle_x` and the +/-0.0855 m in its
+comment, CAD), and the D500's height (`laser_z`, 0.080 above `base_link`,
+0.120 m off the floor, CAD). Not asked by 3.329.D: the height of the centre
+of mass.
 
 **Tools.** A kitchen scale that reads to 5 kg or more in 1 g steps (else a
 bathroom scale: weigh yourself holding the Rover, then without, and write
-"bathroom" beside the mass). Digital calipers. A tape measure. A rigid flat
-board larger than the Rover (a shelf or a large chopping board). A round
-dowel or broom handle. A pencil. A set square, or a book's corner. A phone
-for photos. For the optional height: a stack of books about 10 cm high.
+"bathroom" beside the mass). Digital calipers. A tape measure or ruler. A
+rigid flat board larger than the Rover (a shelf or a large chopping board).
+A round dowel or broom handle. A pencil. A set square, or a book's corner.
 
 **The Rover as it drives.** The battery in. The Jetson, the D500, the
 OAK-D, the pan-tilt camera and every cable fitted as on 12-02. The pan-tilt
@@ -314,47 +331,31 @@ centred. Switched **off** (nothing here moves). On a hard, level floor.
    * Balance the empty board on the dowel, and draw the balance line
      across the board.
    * Put the dowel under that line. Set the Rover on the board, its length
-     square to the dowel, nose to one side, wheels on the board.
+     square to the dowel, wheels on the board.
    * Slide the Rover along the board until board and Rover balance. The
-     Rover's centre of mass is now over the dowel's line.
-   * With the set square, mark on the board the middle wheels' hub
-     centre, and measure from the line to it in mm. Write it **+** if the
-     line is ahead of the middle hub (towards the nose), **-** if behind.
-   * Do it three times, re-placing the Rover each time.
-3. **The centre of mass across (y).** The same, with the Rover turned 90
+     Rover's centre of mass is now over the line.
+   * With the set square, mark on the board below the middle wheels' hub
+     centre, and measure from the line to that mark in mm. Write it **+**
+     if the line is ahead of the middle hub (towards the nose), **-** if
+     behind.
+   * Three times, re-placing the Rover each time.
+3. **The centre of mass across (y).** The same with the Rover turned 90
    degrees (its length along the dowel). Measure from the line to the
    chassis' centreline: half-way between the two middle tyres' outer
    faces. **+** if the line is to the Rover's left. Three times.
-4. **The height (optional, 15 min).** With the Rover level on the floor,
-   the front pair of wheels on the kitchen scale and the other wheels on
-   books the scale's height: the front reading. Then the rear wheels raised
-   on the ~10 cm stack (measure its height), the front pair still on the
-   scale: the front reading again. Note whether the middle wheels still
-   touch. Only raw readings are needed; the formula is applied in 3.329.E.
-5. **Loaded tyre diameter.** On the floor, the height of each wheel's hub
-   centre (the axle bolt's centre) above the floor, with the calipers,
-   for all six wheels. Twice that is the loaded diameter.
-6. **Track and axle spacing.** At each axle (front, middle, rear), the
-   left and right tyres' outer-to-outer and inner-to-inner distances (the
-   track is their mean). Front hub to middle hub, and middle to rear, on
-   both sides.
-7. **Heights above the floor.** Measure the top face of the top plate, the
-   centre of the D500's window (the scan plane), and the highest point
-   (the camera). Measure the chassis' underside at the front, middle and
-   rear.
-8. **Photos**, side and top, with the tape measure in view. They stay on
-   the desktop and are never committed or uploaded unasked.
+4. **Loaded tyre diameter.** On the floor, with the calipers, the height
+   of each wheel's hub centre (the axle bolt's centre) above the floor, all
+   six wheels. Twice that is the loaded diameter.
+5. **The top plate's height.** The top face of the top plate above the
+   floor, at the front and at the rear.
 
-**The table to fill in** (mm unless said; print it, or copy it into a
-message):
+**The table to fill in** (mm unless said):
 
 | Item | Reading 1 | Reading 2 | Reading 3 |
 |---|---|---|---|
 | Mass (g; kitchen or bathroom?) | | | |
 | CoM x: line to middle hub (+ ahead) | | | |
 | CoM y: line to centreline (+ left) | | | |
-| (opt.) Front pair on scale, level (g) | | -- | -- |
-| (opt.) Front pair on scale, rear raised (g); stack height (mm); middle wheels touching? | | | |
 
 | Wheel | Hub height left | Hub height right |
 |---|---|---|
@@ -362,20 +363,9 @@ message):
 | Middle | | |
 | Rear | | |
 
-| Axle | Tyres outer-to-outer | Tyres inner-to-inner |
+| Top plate's top face | Front | Rear |
 |---|---|---|
-| Front | | |
-| Middle | | |
-| Rear | | |
-
-| Spacing or height | Left | Right |
-|---|---|---|
-| Front hub to middle hub | | |
-| Middle hub to rear hub | | |
-| Top plate's top face | | -- |
-| D500 window centre | | -- |
-| Highest point (camera) | | -- |
-| Underside: front / middle / rear | | -- |
+| Height above the floor | | |
 
 Battery in: yes / no. Pan-tilt centred: yes / no. Date: ____. Anything
 fitted that is not on the 12-02 Rover: ____.
@@ -383,8 +373,9 @@ fitted that is not on the 12-02 Rover: ____.
 **Where the numbers go.** Paste the filled table to the physics-sim
 orchestrator's session. It is committed as
 `evaluations/mujoco-3329/rover/D7-<YYYYMMDD>.md`, the unit named "the
-first Rover, returned 2026-12-05", with no photos. 3.329.A's model takes
-the mass and centre of mass from it in place of its `[PLACEHOLDER]`s.
+first Rover, returned 2026-12-05". 3.329.A's model takes the mass, the
+centre of mass, the loaded radius and the plate height from it in place
+of its assumptions and `[PLACEHOLDER]`s.
 
 **On the replacement (5 minutes, on session 1's day):** the mass, three
 times. If its mean differs from this unit's by more than 2 % (a different
