@@ -1,10 +1,16 @@
-# The attended Rover session for the MuJoCo body (3.329.D)
+# The attended Rover session for the contact body (3.329.D)
 
 The run-book for [3.329](../../../docs/plans/ros-alignment/3.329-mujoco-contact-body.md)
 step D, written in [3.331](../../../docs/plans/ros-alignment/3.331-mujoco-rover-runbook.md)
 on 2026-12-04, before anything is measured. D's text (D1-D8, the 15 % rule)
 and E's needs are 3.329's; this file makes them concrete. Where this file
 and 3.329 disagree, 3.329 governs and this file is fixed.
+
+**The engine is under re-evaluation** (the user, 2026-12-04: MuJoCo, Drake,
+Genesis and Chrono again, in a new section, its number to follow;
+3.329.A's MuJoCo design is held). **Every measurement here is of the Rover
+and the house, not of an engine**, so this run-book stands whichever engine
+is chosen. The one engine-dependent line is marked **[engine]**.
 
 **Firmware: the fork, flashed on the replacement board before D** (the
 user, 2026-12-04: "Flash it"; P5). Stock is the fallback only if the flash
@@ -369,7 +375,8 @@ hardwood, RUG the low rug, SHAG the shag rug.
 **Decided** (the user, 2026-12-04, "Yes, D7 only"): D7 is measured on the
 current unit this weekend, before it goes back; the replacement gets a
 re-weigh (below). This page needs nothing else in the run-book: no motor
-board, no stack, no code, no laptop. About 15 minutes.
+board, no stack, no code, no laptop. About 20 minutes (the per-axle loads
+are 5 of them).
 
 **Only what the URDF cannot give** (the orchestrator, under the user's
 approval, 2026-12-04). `service/slam/src/picar_description/urdf/picar.urdf.xacro`
@@ -378,6 +385,13 @@ for the bake-off. So:
 * **Mass:** not in the URDF. Taken with the Jetson, battery, D500 and
   camera on.
 * **Centre of mass, x and y:** not in the URDF (no `<inertial>`).
+* **Per-axle loads:** not in the URDF, and now the deciding number. A
+  rebuild of the Rover from its CAD (3.92 kg, the middle wheels free, the
+  centre of mass 0.5 mm behind the middle axle) high-centred on a rigid
+  6 mm rug edge in both MuJoCo and Drake, where the real Rover crossed 7
+  of 7 (3.230; the orchestrator, 2026-12-04). How the weight splits
+  between the front, middle and rear wheels decides whether a chassis
+  high-centres, and the CAD's split is unmeasured.
 * **Loaded tyre diameter:** the URDF's `wheel_radius` (0.040) is the BOM's
   80 mm nominal; the rubber under the Rover's weight is smaller.
 * **The top plate's height:** the URDF's `deck_height` (0.040) is a
@@ -394,6 +408,10 @@ bathroom scale: weigh yourself holding the Rover, then without, and write
 "bathroom" beside the mass). Digital calipers. A tape measure or ruler. A
 rigid flat board larger than the Rover (a shelf or a large chopping board).
 A round dowel or broom handle. A pencil. A set square, or a book's corner.
+For the axle loads: a stiff strip (a ruler or a thin board) about 30 cm
+long to lay across the scale, and books with card shims stacked to the
+scale-plus-strip height within 1 mm (checked with the calipers or a
+straight edge), enough for two wheels on each of two stacks.
 
 **The Rover as it drives.** The battery in. The Jetson, the D500, the
 OAK-D, the pan-tilt camera and every cable fitted as on 12-02. The pan-tilt
@@ -402,6 +420,12 @@ centred. Switched **off** (nothing here moves). On a hard, level floor.
 **Steps.**
 
 1. **Mass.** Weigh it three times, lifting it off and back each time.
+1b. **Per-axle loads.** Lay the strip across the scale and tare it. Put one
+   axle's two wheels on the strip, and the other four wheels on the stacks,
+   the Rover level. Read the scale. Do it for the front, middle and rear
+   axles in turn, once each. The three readings should add up to the mass
+   within 1 %; if not, the stacks are not level with the strip, so adjust
+   the shims and repeat.
 2. **The centre of mass along the Rover (x).**
    * Balance the empty board on the dowel, and draw the balance line
      across the board.
@@ -433,6 +457,7 @@ centred. Switched **off** (nothing here moves). On a hard, level floor.
 | Mass (g; kitchen or bathroom?) | | | |
 | CoM x: line to middle hub (+ ahead) | | | |
 | CoM y: line to centreline (+ left) | | | |
+| Axle loads (g): front / middle / rear | | | -- |
 
 | Wheel | Hub height left | Hub height right |
 |---|---|---|
@@ -450,8 +475,10 @@ fitted that is not on the 12-02 Rover: ____.
 **Where the numbers go.** Paste the filled table to the physics-sim
 orchestrator's session. It is committed as
 `evaluations/mujoco-3329/rover/D7-<YYYYMMDD>.md`, the unit named "the
-first Rover, returned 2026-12-05". 3.329.A's model takes the mass, the
-centre of mass, the loaded radius and the plate height from it in place
+first Rover, returned 2026-12-05". **[engine]** The contact body's model
+(3.329.A's, on whichever engine is chosen) takes the mass, the axle
+loads, the centre of mass, the loaded radius and the plate height from it
+in place
 of its assumptions and `[PLACEHOLDER]`s.
 
 **On the replacement (5 minutes, on day 1):** the mass, three
@@ -506,9 +533,9 @@ progress for 1.0 s; "held" includes a run that would have crossed after
 longer, which 3.230 E3's 1.0 s bar forbids); **tripped** (the tilt guard
 stopped it, recorded with which wheels were over the edge); **stopped
 short** (a veto); **person stop**. With the guard armed (the default), a
-trip is an outcome of the stack, not a lost run. The MuJoCo body runs
-behind the same robot server and the same guard (3.329's "What stays":
-rule 4), so the body must predict trips too. E's "the same outcome in 4 of
+trip is an outcome of the stack, not a lost run. The contact body,
+whichever engine it is built on, runs behind the same robot server and the
+same guard (3.329's "What stays": rule 4), so it must predict trips too. E's "the same outcome in 4 of
 5" is read over these classes. A run with a person's stop is redone, not
 scored. A tripped run costs about 15 s more (the 0.15 m back-off, then
 Clear), in section 8's edge-run time.
