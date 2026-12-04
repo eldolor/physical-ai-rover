@@ -44,6 +44,15 @@ def test_successor_prompts_do_not_open_with_a_slash():
     assert found >= 2, "expected the handoff prompt (SKILL) and the daily check's (REFERENCE F)"
 
 
+def test_every_take_over_prompt_is_a_checked_template():
+    """A 'Take over from' prompt anywhere else would escape the checks above."""
+    for path in (SKILL, REFERENCE):
+        text = path.read_text()
+        inside = sum(p.count("Take over from") for p in _prompt_templates(text))
+        assert text.count("Take over from") == inside, path.name
+        assert not re.search(r'"/orchestrate[^"\n]*Take over', text), path.name
+
+
 def test_successor_prompts_name_the_skill_tool():
     for path in (SKILL, REFERENCE):
         for p in _prompt_templates(path.read_text()):
