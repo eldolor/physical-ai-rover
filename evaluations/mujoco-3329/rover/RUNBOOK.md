@@ -41,7 +41,7 @@ start without the ones marked **hard**.
 | P4 | 3.331.B (the frame log) and 3.331.C (the driver) landed on `dev` and in the revision `test_day` bundles | this section | **hard** (without B there is no IMU record; without C, D-pad by hand only, section 9) |
 | P5 | **The fork flashed** on the replacement board after its stock checks (3.140 L0.4: the stock image dumped and kept first), on the day before D, by the user's hands (the user, 2026-12-04: "Flash it"). `/health` `fork_firmware: true` confirms it. If the flash fails: stock, section 5's stock rule and 3.331's amendment 1 | the user | decided; a Rover-day item |
 | P6 | 3.247.B, the IMU's axis map, read off the Rover (`/health` `imu_axes_measured: true`). Without it the 5-minute axis check in section 4 is done first; the frame log keeps raw `ax..gz`, so the map can be applied afterwards | 3.247 | no |
-| P7 | 3.331.G (the tilt guard's record mode), approved by the user and landed, for session 2. Without it the guard stays armed (section 4) | the user | no |
+| P7 | 3.331.G (the tilt guard's record mode), approved by the user and landed, for day 3. Without it the guard stays armed (section 4) | the user | no |
 | P8 | 3.331.V's rehearsal clip: one minute filmed with the overhead set-up, read by the video reader before the day | this section | no |
 | P9 | Spare cells and a charger for them (section 8). Without them the day is about twice as long | the user (spending) | no |
 | P10 | The orchestrator decides whether D shares a day with CLAUDE.md 3b's "next Rover session" items (3.248.C first). This run-book assumes D has the session to itself | the orchestrator | no |
@@ -111,7 +111,7 @@ log (a name and a photo kept on the desktop, never a map):
 * **Rover markers** (ids 10 front, 11 rear, 6 cm) flat on the top plate
   ahead of and behind the D500, lower than its window so no beam is
   blocked; their positions from the rotation centre (`base_link`) and their
-  height over the floor measured with calipers on session 1's day, and
+  height over the floor measured with calipers on day 1, and
   kept.
 * **Scale at the markers' height.** At each camera set-up, the Rover parked
   for 5 s with its centre on each of two tape marks 1.000 m apart. The
@@ -130,9 +130,21 @@ log (a name and a photo kept on the desktop, never a map):
   to see whether the deck ends over the top plate); 60 fps, or 240 fps if
   the device has it. Also on the lanes for 3.236.B's tape cross-check where
   a third device exists.
-* **Sync.** Every run starts from rest, so the frame where the Rover first
-  moves is matched to the frame log's first wheel motion (3.331.V); no
-  clapper is needed. The phones' clocks give the coarse match.
+* **Framing.** At 1.9-2.0 m a phone's main lens holds roughly 2.4 x 1.35 m
+  of floor (unverified for the user's phone: the rehearsal clip, P8,
+  checks it). So each lane is filmed in the framing its numbers need, not
+  whole: D1 and D8's stop runs frame the stop zone, 0.8-2.0 m past the
+  start (the Rover at the stop's send and at rest); D3 frames the end zone,
+  1.6-2.6 m (the offset and heading are read against the taped lane at the
+  end; the start is the mark). The floor markers are re-laid in each
+  framing.
+* **Sync.** Coarse: the phones' clocks and the run order. Fine: 3.331.V
+  aligns each run's video track to its wheel track on the steady-speed
+  stretch before the stop (least squares over about 1 s; a hard floor does
+  not slip at steady speed), not on the visible first motion, whose lag
+  from rest would put tens of ms (1.5 cm at 0.5 m/s) into the stop's
+  position. Its error bar is measured on the synthetic clip and the
+  rehearsal (3.331's criterion V2).
 * **File names**, on the desktop after each block:
   `<YYYYMMDD>-<block>-top.mov` and `<YYYYMMDD>-<block>-side.mov`, e.g.
   `20261208-B1-top.mov`; the block's run log names its files.
@@ -164,64 +176,114 @@ python -m tools.rover.test_day board <the same keys>     # ends "OK: the Rover i
 * `board` takes the board lock for the day (`hold --max`, 8 h). A day that
   runs longer re-holds before it lapses:
   `python tools/jetson/board_lock.py status`, then `hold --why "3.329.D"`.
-* With 3.331.G landed and approved, session 2 adds `--attended` and its
-  key, and every board line says the guard is recording.
+* With 3.331.G landed and approved, day 3 adds G's own flag
+  (`--tilt-record`, not `--attended`: that flag already turns the OAK-D
+  drop guard off, 3.222 amendment 8). `test_day` refuses the two together,
+  so the tilt guard is never recording while the drop guard is off. Every
+  board line says the guard is recording.
+* `test_day` sends a `--key` without checking that the revision reads it
+  (only the kit's keys are probed), so `ROBOT_FRAME_LOG` on a revision
+  without 3.331.B is silently ignored: section 4.2 check 3b catches that.
 
 ### 4.2 Checks before the first run (10 minutes; each recorded in the log)
 
 1. **The stock app is off** (P2):
-   `ssh picar-jetson 'systemctl list-units --all | grep -iE "ugv|waveshare"; pgrep -af "ugv|app.py"'`
-   shows nothing running. Anything running: stop, report, no run.
+   `ssh picar-jetson 'systemctl list-units --all | grep -iE "ugv|waveshare"; pgrep -af "[u]gv|[a]pp\.py"; sudo fuser -v /dev/picar-board'`
+   shows no stock unit or process (the bracketed pattern does not match
+   its own shell), and the serial device held by the robot server's
+   process alone. Anything else: stop, report, no run.
    Nobody joins the motor board's own Wi-Fi or opens its web page today:
    it drives the wheels without `robot/safety.py`.
 2. **The lock is ours:** `python tools/jetson/board_lock.py status`.
 3. **The board talks:** `/wheels` `usable: true`; `/health`'s feedback
    `fresh`, `frames` rising at about 20 Hz, `imu_frames` rising,
    `fork_firmware` written down (true: the fork; false: the flash failed,
-   so section 5's stock rule); `/scan` usable at 10 Hz.
+   so section 5's stock rule); `track_scrub` written down (D2's wheel
+   heading uses it); `/scan` usable at 10 Hz.
+3b. **The frame log is real** (3.331.B): the file under `ROBOT_FRAME_LOG`
+   exists and grows; it holds a frame line with `ax..gz` and a command
+   line; `frame_log_dropped` is 0. No frame log: no run except the
+   static measurements (there would be no IMU record).
 4. **The IMU axes** (only if P6 is not met): 3.240's step 0b, nose down on
    a book about 10 degrees, then the left side up; which axis and sign
    moves, against the phone level. A wrong sign is a code fix, not
    improvised: record it and carry on only with STOP in hand.
-5. **The STOP works, latched:** a 0.1 m/s run from the driver (section 5);
-   the user presses the twin's STOP mid-run; the wheels stop, the server
-   logs a person's stop, the driver records `person_stop` and refuses to go
-   on until the user types `yes` (which sends `POST /autonomy/resume`).
+5. **The STOP works, latched, and fast enough.** The twin on phone A
+   opened at the **LAN address** (`http://<jetson address>:8000/`, the
+   phone on the same Wi-Fi), not the ngrok URL. A 0.1 m/s run from the
+   driver; the user presses STOP mid-run with phone A held in the overhead
+   camera's frame. The wheels stop, the server logs a person's stop, the
+   driver records `person_stop` and refuses to go on until the user types
+   `yes` (which sends `POST /autonomy/resume`). Measured and written down:
+   the server's receipt of the STOP to the frame log's first zero command,
+   and the tap to the wheels' stop on the video. **Bar, written now:** tap
+   to stop at most **0.5 s**. Over it: no run above 0.3 m/s until the lane's
+   run-out is lengthened by v x the measured time.
+5b. **A dead driver stops the wheels:** a 0.1 m/s run, the driver killed
+   (`kill -9` from a second tmux pane); the frame log's first zero command
+   within **1.2 s** of the last post (the 1.0 s watchdog and the 0.2 s
+   heartbeat). Over it: stop, report, no run.
 6. **The battery:** `/battery` at rest, at or above the floor (section 8).
 
 ### 4.3 The stops, in order
 
-1. **The user's STOP on the twin**, phone A in hand during every run. The
-   twin reaches the robot through the usual ngrok URL; on the same Wi-Fi
-   the LAN address (`http://<jetson address>:8000/`) is faster. The
-   driver's runs are autonomous rank (`brain`), so a person's STOP latches
-   them out on the server until the user resumes (3.84), and the user's
-   D-pad overrides them at any moment.
-2. **The robot server's own safety**, unchanged: the scan and corridor
+1. **The user's STOP on the twin**, phone A in hand during every run, the
+   twin at the LAN address (check 5). The driver's runs are autonomous rank
+   (`brain`), so a person's STOP latches them out on the server until the
+   user resumes (3.84), and the user's D-pad overrides them at any moment.
+2. **The driver's own hold abort** (section 5): measured wheel speed under
+   25 % of the setpoint for 1.0 s, or `/health` `wheel_hold` reporting a
+   hold, and it sends `/stop`. A standing `/wheels` command has **no** stall
+   rule in the server: 3.35's is for verbs (`VERB_STALL_S` 0.6 s), and the
+   wheel loop's hold record (`robot/hold_run.py`) records, never decides.
+   Without the abort, a wheel held at a lip would push until the run's cap
+   (3.230 E3: "a stalled motor can brown the board out"; a push against a
+   hold at most 1.0 s).
+3. **The robot server's own safety**, unchanged: the scan and corridor
    vetoes (3.18), the pivot guard (3.19), no motion without fresh wheel
-   feedback (3.34), stall detection (3.35), the tilt guard (3.247), the
-   battery ladder (3.137).
-3. **The watchdog and the board's heartbeat:** a driver that dies stops
-   the wheels within 1.0 s plus 0.2 s (B3.1, 3.216).
-4. **A hand:** lift the Rover (the wheels stop when commands stop), or its
-   power switch.
+   feedback (3.34), 3.35's stall rule for the `/action` presses, the tilt
+   guard (3.247), the battery ladder (3.137).
+4. **Ctrl-C in the driver's pane** sends `/stop` and exits; a driver that
+   dies any other way stops the wheels within 1.0 s plus 0.2 s (the
+   watchdog, B3.1, and the heartbeat, 3.216; check 5b).
+5. **From the laptop**, a line kept ready to paste:
+   `curl -s -X POST -H "x-app-secret: $LOCAL_SECRET" -H "x-driver: twin-dpad" http://<jetson address>:8000/stop`
+   (`LOCAL_SECRET` from `~/.vision-picar-local-secrets`; a person's stop,
+   so it latches the driver out too).
+6. **The Rover's power switch**, last. **Never lift a driving Rover:**
+   the driver keeps posting, the server keeps the standing command, and a
+   lifted Rover's wheels spin free in the hands (that is no stall).
 
 **Rules for the day:**
 
 * Nobody else, child or pet in the room during runs.
-* **No drop is driven.** No edge over 2 cm, every station 1.5 m from a
-  stair top (3.315 C5 judges drops in the simulator).
+* **No drop is driven.** No edge over 2 cm. Every station's far end, plus
+  the longest travel its runs' time caps allow (section 5), at least 1.5 m
+  from any stair top (3.315 C5 judges drops in the simulator). The Rover
+  runs without the OAK-D drop guard (no `--with-kit`), and the tilt guard
+  is a last line for slow speeds, not a cliff sensor (its docstring).
 * **The tilt guard stays armed** unless 3.331.G is approved and landed. A
   trip backs the Rover off 0.15 m and holds it; the user presses **Clear**
   on the twin's banner, the driver records `tilt` and waits for the guard
   to read clear before the next run. The driver never clears it.
 * **The board (D6):** the deck's raised edge sits at the top plate's
-  height (3.290's photo), where the D500 and the pan-tilt camera stand.
-  Each approach runs slowest first; if at 0.1 m/s the deck's edge touches
-  the lidar or the camera, the faster speeds on that approach are skipped
-  and recorded, not run.
+  height (3.290's photo), where the D500 (window 0.120 m off the floor,
+  xacro `laser_z`) and the pan-tilt camera (lens ~0.210 m) stand.
+  * **Go/no-go from the static sheet:** if the deck's raised edge at rest
+    or rocked over lies between the top plate's height and the camera
+    lens's, approach P is run only with a strip of foam (its thickness
+    recorded) taped on the deck's edge.
+  * Each approach starts with two short presses (0.05 and 0.10 m of
+    travel at 0.1 m/s) before the full 0.30 m.
+  * Each approach runs slowest first; if at 0.1 m/s the deck's edge
+    reaches the lidar or the camera, the faster speeds on that approach
+    are skipped and recorded, not run.
 * **The load (D8)** is strapped down, centred behind the D500 and lower
   than its window; its position on the plate is measured.
+* **A battery swap** (section 8) is done with the Jetson shut down by its
+  normal path and the stack stopped, never by pulling cells under a live
+  stack: the charger-bridged swap waits on 3.137.D's plug and unplug
+  cycles, which are still owed. The board lock stays held across it.
 * A STOP ends the run; the run is recorded with why, and redone only if
   the user says so.
 * Any board reboot (`board_reboots` rising), smell, noise or heat: STOP,
@@ -243,8 +305,15 @@ python -m tools.rover.contact_runs --block B1 --out ~/runs-3331/<YYYYMMDD>/
 Per run it prints the run's name (e.g. `D1 HW 0.30 r3`) and where to put
 the Rover; waits for **Enter** (`s` skips, `n` adds a note, `q` ends the
 block); checks the battery against the floor, the tilt guard clear, no
-person's stop latched, `/wheels` and `/scan` usable; counts down 3 s (time
-to take up STOP); drives; records; and prints the run's wheel numbers. It
+person's stop latched, `/wheels` and `/scan` usable, the frame log growing;
+counts down 3 s (time to take up STOP); drives; records; and prints the
+run's wheel numbers. **Its hold abort:** in every `/wheels` run, measured
+wheel speed under 25 % of the setpoint for 1.0 s (`robot/hold_run.py`'s
+`HOLD_RATIO` and `HOLD_S`), or a hold in `/health`'s `wheel_hold`, ends
+the run with `/stop`, recorded as "held, aborted at t". **Ctrl-C** sends
+`/stop` before it exits. Every `/wheels` answer's `applied` and `clamped`
+fields are logged; a run whose applied speed fell below its nominal speed
+(a vet slowed it) is flagged, never silently kept. It
 calls only `POST /wheels`, `POST /action`, `POST /stop`,
 `POST /autonomy/resume` (after the user types `yes`) and GET routes; every
 move is vetted by `robot/safety.py` (rule 4). Driver name `brain`
@@ -253,10 +322,10 @@ watchdog is 1.0 s). Wheel rates are v / 0.040 m (the wheel radius).
 
 | Run type | Used by | Command | Ends | Cap |
 |---|---|---|---|---|
-| **stop** | D1, D8 | `POST /wheels` both wheels at v | `/odometry` 1.00 m past the start (0.60 m on a short rug), then `POST /stop` (3.236.B step 3; `/action STOP` is the same call); recorded until two wheel samples agree within 0.5 mm (rest) | 1.0 / v + 5 s |
-| **drift** | D3 | `/wheels` both at 0.2 m/s (5.0 rad/s) | 2.00 m by odometry, then `/stop` | 15 s |
-| **pivot** | D2 | `/wheels` at -w and +w (left turn), w = 2.5 or 5.0 rad/s (0.1 or 0.2 m/s at the tyre) | the wheel odometry's heading reaches the angle (the fork's 0.1 mm odometers), then `/stop`. **Only if the flash failed** (stock, amendment 1): by time, the rate held for angle x 0.172 / (2 v); the wheel angle is the board's `L`/`R` speeds integrated over the frames, checked against the end odometers (within one count, 6.7 degrees) | angle time + 3 s |
-| **edge** | D4, C5, D8 | `/wheels` both at v (negative for C5's reverse) from the 0.30 m mark | 0.60 m of wheel travel, a server stop (stall, tilt, veto) or the cap, then `/stop` | 0.60 / v + 5 s |
+| **stop** | D1, D8 | `POST /wheels` both wheels at v | `/odometry` 1.00 m past the start (0.60 m on a short rug, recorded), then `POST /stop` (3.236.B step 3; `/action STOP` is the same call). Logged at the stop's send: the measured wheel speeds (the stop distance belongs to that speed, not the setpoint). Rest: both measured wheel speeds under 0.005 m/s for three frames | 1.2 x 1.0 / v + 1 s |
+| **drift** | D3 | `/wheels` both at 0.2 m/s (5.0 rad/s) | 2.00 m by odometry, then `/stop` | 13 s |
+| **pivot** | D2 | `/wheels` at -w and +w (left turn), w = 2.5 or 5.0 rad/s (0.1 or 0.2 m/s at the tyre) | the wheel odometry's heading reaches the angle (the fork's 0.1 mm odometers), then `/stop`. **Only if the flash failed** (stock, amendment 1): by time, the rate held for angle x 0.172 / (2 v); the wheel angle is the board's `L`/`R` speeds integrated over the frames, checked against the end odometers (within one count, 6.7 degrees) | 1.2 x angle time + 1 s |
+| **edge** | D4, C5, D8 | `/wheels` both at v (negative for C5's reverse) from the 0.30 m mark | 0.60 m of wheel travel, the hold abort, a server stop (tilt, veto) or the cap, then `/stop` | 1.2 x 0.60 / v + 1 s |
 | **press** | E0, D6, D8 | `POST /action FORWARD`, `speed` 50 (0.30 m/s, the D-pad's), 33 (0.20) or 17 (0.10), `duration` for 0.30 m of travel (the D-pad's press; checked on the fakes in 3.331.C); E0's creep: `speed` 5 (0.03 m/s, explore's CREEP, 3.230.A) for 3 s | the verb's end, or a server stop | the verb's own |
 
 During every run the driver also polls, on the Jetson: `/odometry` and
@@ -264,6 +333,12 @@ During every run the driver also polls, on the Jetson: `/odometry` and
 within 30 degrees of ahead; whole scans only in D6), `/health` at 2 Hz
 (`tilt`, `wheel_hold`, `last_stop_reason`, feedback), `/battery` at rest
 before each run.
+
+**Caps and lanes.** A time cap is 1.2 x the run's nominal time plus 1 s,
+so a run whose odometry stopped advancing cannot leave its lane: the
+longest cap travel is 1.7 m for a stop run at 0.5 m/s and 2.6 m for a
+drift run, inside the 3.0 m lane and its 1.5 m run-out. (If wheel feedback
+itself goes stale, 3.34 stops the wheels first.)
 
 **Without 3.331.C** (it has not landed): D-pad presses by hand only
 (0.30 m/s, the press), so only E0, D6 at 0.3 m/s and the static
@@ -274,7 +349,7 @@ measurements can run; the rest waits for the driver (section 9).
 | Record | Where (board) | What | Copied to (desktop) |
 |---|---|---|---|
 | Frame log (3.331.B) | `<board home>/runs-3331/frames-<start>.jsonl` | every motor-board frame (odometers, the fork's 0.1 mm odometers and timestamp, wheel speeds, IMU `ax..gz`, volts) and every command sent, with monotonic and wall time | `~/picar-rover-3329/<date>/board/` |
-| Driver log (3.331.C) | `~/runs-3331/<date>/<block>.jsonl` | per run: name, condition, station, floor, edge and its height, angle, speed, load, battery at rest, monotonic times (start, onset, stop sent, rest), outcome, the user's note; the polls above | the same |
+| Driver log (3.331.C) | `~/runs-3331/<date>/<block>.jsonl` | per run: name, condition, station, floor, edge and its height, angle, speed, load, run-up, battery at rest, `track_scrub` and `fork_firmware`, monotonic times (start, onset, stop sent, rest), measured wheel speeds at the stop's send, each `/wheels` answer's `applied` and `clamped`, outcome (section 7's classes), the user's note; the polls above | the same |
 | Robot server log | `~/.vision-picar-tunnel.log` (`picar-stack`, INFO) | refusals and vetoes, `hold` lines (3.230.C1: setpoint, delivered, measured speed, clearance), tilt trips and clears, stalls, the person's stops | the same |
 | Videos | the phones | section 3.4 | `~/picar-rover-3329/<date>/video/` |
 | Static sheet | paper, then typed | D7, D5's pile, D6's board, the edges' heights, the stations' sizes, camera heights | `evaluations/mujoco-3329/rover/<date>/static.md` (committed: no poses, no plan of the house) |
@@ -330,8 +405,10 @@ centred. Switched **off** (nothing here moves). On a hard, level floor.
 2. **The centre of mass along the Rover (x).**
    * Balance the empty board on the dowel, and draw the balance line
      across the board.
-   * Put the dowel under that line. Set the Rover on the board, its length
-     square to the dowel, wheels on the board.
+   * Put the dowel under that line, the board low on the floor with a
+     folded towel under each end, so a tip drops the Rover a few cm onto
+     cloth. Set the Rover on the board, its length square to the dowel,
+     wheels on the board.
    * Slide the Rover along the board until board and Rover balance. The
      Rover's centre of mass is now over the line.
    * With the set square, mark on the board below the middle wheels' hub
@@ -377,7 +454,7 @@ first Rover, returned 2026-12-05". 3.329.A's model takes the mass, the
 centre of mass, the loaded radius and the plate height from it in place
 of its assumptions and `[PLACEHOLDER]`s.
 
-**On the replacement (5 minutes, on session 1's day):** the mass, three
+**On the replacement (5 minutes, on day 1):** the mass, three
 times. If its mean differs from this unit's by more than 2 % (a different
 battery, a part not moved over), the whole of D7 is taken again on the
 replacement, and the replacement's numbers are the ones E fits.
@@ -422,6 +499,19 @@ sort the four edges by measured height; hold out the second highest,
 unless it is M (M carries E0 and 3.230's E), then the second lowest. Its
 runs are never fitted (C5's runs on it included). So D4's fitted grid is
 three edges, 36 conditions, 180 runs; the held-out edge runs D8's part.
+
+**Outcome classes, written now** (one per run, from the video and the
+logs): **crossed** (all wheels over); **held** (the hold abort fired: no
+progress for 1.0 s; "held" includes a run that would have crossed after
+longer, which 3.230 E3's 1.0 s bar forbids); **tripped** (the tilt guard
+stopped it, recorded with which wheels were over the edge); **stopped
+short** (a veto); **person stop**. With the guard armed (the default), a
+trip is an outcome of the stack, not a lost run. The MuJoCo body runs
+behind the same robot server and the same guard (3.329's "What stays":
+rule 4), so the body must predict trips too. E's "the same outcome in 4 of
+5" is read over these classes. A run with a person's stop is redone, not
+scored. A tripped run costs about 15 s more (the 0.15 m back-off, then
+Clear), in section 8's edge-run time.
 
 Split for the order (section 8): **D4-core** = the three fitted edges at
 0 and 30 degrees, 0.1 and 0.3 (12 conditions, 60 runs); **D4-rest** = the
@@ -472,8 +562,12 @@ so any later guard can be replayed against them, as 3.315.B did with the
   raised, the Rover going under it; the user confirms by the photo which
   side that is, written in the log), and **Q**, square into the board's
   end that rests on the floor.
+* First, per approach, the two short presses of section 4.3's board rule
+  (0.05 and 0.10 m at 0.1 m/s).
 * `press` runs at `speed` 17, 33, 50 (0.1, 0.2, 0.3), slowest first, P
-  and Q, on HW then RUG, 3 runs each: 12 conditions, 36 runs. Per run:
+  and Q, on HW then RUG: 12 conditions. **5 runs each, 60 runs**, not
+  3.329.D's 3: E1 and E3 judge outcomes "in at least 4 of 5", which 3
+  runs cannot give (the orchestrator links this at merge). Per run:
   whether it rocks, whether the deck ends over the top plate and by how
   much (the side video), wheels stalled or slipping (frame log against
   video), pitch and roll, the scan's nearest return ahead through the run,
@@ -488,9 +582,16 @@ so any later guard can be replayed against them, as 3.315.B did with the
 | D4 with the load: each fitted edge, square, 0.1 and 0.3, once | 1 each | 6 |
 | D4 at the held-out edge: 0 and 30 degrees, 0.1 and 0.3 (E3 needs 4 of 5) | 5 each | 20 |
 | D6 from a third approach: 45 degrees to the board's long side, `speed` 33, HW (E3 needs 4 of 5) | 5 | 5 |
+| D2 with the load: each angle and wheel speed, HW, RUG and SHAG, once (3.73 m4: "the same three") | 1 each | 18 |
+| D2 at w 3.75 rad/s (0.15 m/s, between the fitted speeds), each angle, HW, RUG and SHAG, once | 1 each | 9 |
+| D3 with the load, HW, RUG and SHAG, once | 1 each | 3 |
 
 "Once" is read as one run per condition, as 3.73's measurement 4 says
-("the same three, once, with a 0.5 kg load").
+("the same three, once, with a 0.5 kg load"). The three D2 and D3 rows go
+beyond 3.329's D8 text: 3.73's measurement 4 held out pivots and drift too,
+and E2's simple alternative ("one scrub factor per floor") has nothing
+held out to be judged on without them (the orchestrator links this at
+merge).
 
 ### The 15 % rule
 
@@ -498,79 +599,111 @@ Per condition of stop distance (D1, D8's 0.35) and pivot angle (D2), and
 D5's slip ratio: the coefficient of variation of the five runs, from the
 video. Over 15 %: re-measured once, then recorded and left out of E (3.73's
 rule, widened by 3.329). Outcomes (D4, D6, E0) and D3's offsets (spread
-about zero) have no CV; they are counted. During the day the driver prints
-the wheel-based CV after the fifth run of a condition as an early warning;
-a condition over 15 % on the wheels is re-run at the end of its block
-while the station is still laid. The video's CV, read after the day,
-decides; a condition that fails it on the video alone is re-run at the
-next session.
+about zero) have no CV; they are counted.
+
+* **"Re-measured once" means five new runs that replace the five** (the
+  first five kept as a record, never pooled). If the new five pass, they
+  are the condition's; if not, the condition is recorded with both sets and
+  left out of E.
+* **When.** The driver prints the wheel-based CV after a condition's fifth
+  run as an early warning; a condition over 15 % on the wheels is re-run
+  at the end of its block while the station is laid. The video's CV, read
+  after the day, decides. A condition that fails on the video alone is
+  re-run on a later day, with that day's battery and station state
+  recorded beside it.
+* **The instrument.** The video reads to about 2 mm; a 0.1 m/s stop of a
+  few cm can fail 15 % on that alone. Its resolution is recorded beside the
+  CV, and the rule is applied as written, not re-scoped.
+* **Time.** Each day's budget carries a 10 % re-run allowance (section 8).
 
 ## 8. The order and the time
 
 **The battery sets the day, not the clock.** Full is 12.2 V at rest
 (the user, 2026-12-01). The floor is **11.2 V at rest**
-(`[PLACEHOLDER]` until 3.137.E): 3.73's "above 50 %" from 3.137's measured
-curve (~0.023 V/min parked, ~101 min from full to Power-off), with margin;
-volts are recorded before each run (3.73). About 40 minutes of session from
-full. The driver refuses a run below the floor; then:
+(`[PLACEHOLDER]` until 3.137.E): 3.73's "above 50 %" read from 3.137's
+curve (~0.023 V/min parked, ~101 min from full to Power-off; extrapolated),
+with margin. Volts are recorded before each run (3.73). Driving draws more
+than parking (~20 W against ~16 W, 3.137), so this run-book plans **about
+35 minutes of session a pack**, and less for a pack charged only to
+12.0 V. The driver refuses a run below the floor; then:
 
-* **with spare cells (P9):** charger in (the UPS carries the stack with no
-  dip, 3.137.D), swap the cells, charger out: about 5 minutes;
+* **with spare cells (P9):** shut the Jetson down by its normal path, swap
+  the cells, power on, then `test_day putback` and `board` again with the
+  same keys (a reboot drops `board`'s `/run` drop-in): **about 12
+  minutes**, the board lock held throughout. Pulling cells under a live
+  stack with the charger bridging waits on 3.137.D's owed plug and unplug
+  cycles; once those pass, a swap is about 5 minutes;
 * **without:** charge on the charger, about 75 minutes (12.0 V after 69
   minutes on 12-01); the static measurements, the video copy and the next
   station's tape fill it.
 
-**Per-run times are estimates** (a stop run 50 s with the Rover carried
-back, a pivot 25 s, an edge run 40 s, a board run 75 s with the board put
-back), corrected after B1 from the driver's real times. Each station
-change adds ~5 minutes (cameras, markers, the 1.000 m calibration).
+**Per-run times are estimates**, corrected after B1 from the driver's real
+times: a stop or drift run 50 s with the Rover carried back, a pivot 25 s,
+a shag straight 45 s, an edge run or press 50 s (a trip's back-off and
+Clear included, with the guard armed), a board run 75 s with the board put
+back. Each station change adds ~5 minutes (cameras, markers, the 1.000 m
+calibration); fitting or removing the load, 2 minutes. **Each day carries
+a 10 % re-run allowance** (section 7's 15 % rule). Four days, because the
+battery and the user's time do not fit more in one; each day starts with
+the stack up and section 4.2's checks and ends with the put-back.
 
-### Session 1: hardwood and the rug (P1 and P2)
+### Day 1: hardwood (P1 and P2)
 
 | Block | Station | Runs (count) | Minutes |
 |---|---|---|---|
 | Set-up | charger | P5: the stock image dumped and kept (`tools/rover/dump_firmware.py`), the fork flashed (`firmware/`), ~30 min; stack up, section 4.2's checks, HW-lane laid, cameras, calibration | 90 |
-| Static | charger | D7's re-weigh on the replacement (D7 itself is taken on the first unit, section 7); RUG and SHAG pile heights; D6's board static | 20 (inside a charge if there are no spares) |
-| B1 | HW-lane | D1 HW (25), D8 0.35 HW (5), D8 load HW (5), D3 HW (5) | 38 |
-| B2 | PIVOT HW, BOARD HW | D2 HW (30), D6 HW (18), D8 board 45 degrees (5) | 51 |
-| B3 | RUG-lane | D1 RUG (25), D8 0.35 RUG (5), D8 load RUG (5), D3 RUG (5) | 38 |
-| B4 | PIVOT RUG, BOARD RUG | D2 RUG (30), D6 RUG (18) | 45 |
+| Static | charger | D7's re-weigh (D7 itself is taken on the first unit, section 7); RUG and SHAG pile heights; D6's board static | 20 |
+| B1 | HW-lane | D1 HW (25), D8 0.35 HW (5), D8 loaded D1 HW (5), D3 HW (5), D8 loaded D3 HW (1) | 41 |
+| B2 | PIVOT HW, then BOARD HW | D2 HW (30), D8 loaded D2 HW (6), D8 D2 at 0.15 HW (3); the board's short presses (4); D6 HW (30); D8 board at 45 degrees (5) | 76 |
 | Put back | desktop | copy logs and videos, `test_day putback` | 15 |
 
-Session 1: 172 minutes of runs. About **5.3 h** with spare cells (four
-swaps), about **9.6 h** without (four charges, the static block inside the
-first); without spares, split it into two days after B2. If the flash is
-done on an earlier day, take 30 minutes off.
+117 minutes of runs, 129 with the allowance. About **4.8 h** with spare
+cells (three swaps), **7.7 h** without (three charges, the static block
+inside the first). If the flash is done on an earlier day, 30 minutes
+less.
 
-### Session 2: the edges and the shag (P1 and P2)
+### Day 2: the rug (P1 and P2)
 
 | Block | Station | Runs (count) | Minutes |
 |---|---|---|---|
-| Set-up | charger | stack up (with 3.331.G's key if approved), checks; the four edges measured; the held-out edge chosen by section 7's rule; D5 static | 45 |
-| B5 | EDGE-M | E0 (20 presses), D4-core M (20), D8 load M (2) | 33 |
-| B6 | EDGE-R, EDGE-S | per edge: D4-core or D8 held-out (20), C5 (10), D8 load if fitted (2) | 53 |
-| B7 | EDGE-T, then SHAG | EDGE-T as above (27); D2 SHAG (30), D3 SHAG (5), D5 runs (10) | 57 |
-| Put back | desktop | as session 1 | 15 |
+| Set-up | charger | stack up, checks, RUG-lane laid, cameras, calibration | 45 |
+| B3 | RUG-lane | D1 RUG (25), D8 0.35 RUG (5), D8 loaded D1 RUG (5), D3 RUG (5), D8 loaded D3 RUG (1) | 41 |
+| B4 | PIVOT RUG, then BOARD RUG | D2 RUG (30), D8 loaded D2 RUG (6), D8 D2 at 0.15 RUG (3); the board's short presses (4); D6 RUG (30) | 70 |
+| Put back | desktop | as day 1 | 15 |
 
-Session 2: 143 minutes of runs. About **3.6 h** with spare cells (three
-swaps), about **7.1 h** without (split after B6 if wanted). The blocks overrun 40 minutes on purpose; the floor ends
-a block and the next battery picks up the same table.
+111 minutes of runs, 122 with the allowance. About **3.6 h** with spare
+cells (three swaps), **6.8 h** without.
 
-### Session 3 (only if wanted): the rest (P3)
+### Day 3: the edges and the shag (P1 and P2)
+
+| Block | Station | Runs (count) | Minutes |
+|---|---|---|---|
+| Set-up | charger | stack up (with 3.331.G's `--tilt-record` if approved and landed), checks; the four edges measured; the held-out edge chosen by section 7's rule; D5 static | 45 |
+| B5 | EDGE-M | E0 (20 presses), D4-core M (20), D8 loaded D4 M (2) | 42 |
+| B6 | EDGE-R, EDGE-S | per edge: D4-core, or D8's held-out edge (20); C5 (10); D8 loaded D4 if fitted (2) | 67 |
+| B7 | EDGE-T, then SHAG | EDGE-T as in B6 (30-32); D2 SHAG (30), D8 loaded D2 SHAG (6), D8 D2 at 0.15 SHAG (3), D3 SHAG (5), D8 loaded D3 SHAG (1), D5 runs (10) | 70 |
+| Put back | desktop | as day 1 | 15 |
+
+179 minutes of runs, 197 with the allowance. About **5.3 h** with spare
+cells (five swaps), **10.5 h** without; without spares, split it into two
+days after B6.
+
+### Day 4 (only if wanted): the rest (P3)
 
 | Block | Runs | Minutes |
 |---|---|---|
 | Set-up | stack up, checks | 30 |
-| B8-B9 | D4-rest on the three fitted edges (about 22 conditions, 110 runs) | 88 |
-| B10 | 3.290.A's depth block (section 9's X1): restart with `--with-kit --attended`, 6 presses | 20 |
+| B8-B9 | D4-rest on the three fitted edges (22 conditions, 110 runs; three stations) | 107 |
+| B10 | 3.290.A's depth block (section 9's X1): `test_day putback`, then `board --with-kit --attended` (the drop guard OFF, its banner's 0.2 m/s), the lock re-held; presses at `speed` 17 and 33 at P and Q on HW (4) | 20 |
 | Put back | | 15 |
 
-About **2.7 h** with spare cells, **5 h** without.
+127 minutes of runs, 140 with the allowance. About **3.7 h** with spare
+cells (three swaps), **6.8 h** without.
 
-**Total:** about 7.0 h of runs in all (423 minutes). Sessions 1 and 2
-(everything E needs to fit and judge, and all five carried sections' runs):
-about **9.0 h** of the user's time with spare cells, about **16.8 h**
-without. All three: about 11.7 h, or 21.8 h.
+**Total:** about 8.9 h of runs (534 minutes; 9.8 h with the allowances).
+Days 1-3 (everything E needs to fit and judge, and all five carried
+sections' runs): about **13.8 h** of the user's time with spare cells,
+about **25.0 h** without. All four days: about 17.4 h, or 31.8 h.
 
 ## 9. What to drop first
 
@@ -579,13 +712,16 @@ condition is recorded as not run, and E flags it (3.329's Terms), never
 fits around it.
 
 1. **X1, 3.290.A's depth block** (the OAK-D's depth at the board's edge):
-   a restart with the kit and the drop guard off; 3.290.A's criterion 1 is
-   otherwise served by D6.
+   a restart with the kit and the drop guard off, at 0.2 m/s at most, so
+   two of 3.290's three speeds; 3.290.A's criterion 1 is otherwise served
+   by D6. Never with 3.331.G's record mode on (`test_day` refuses the
+   two together).
 2. **D4-rest's 60 degree runs** (one wheel first, steepest).
 3. **D4-rest's 0.05 and 0.2 runs** at 0 and 30 degrees (C5's 0.2 square
    runs stay: they are in C5's block).
 4. **D8's loaded D4 runs** (6 runs; E2 still has the loaded D1 runs).
-5. **D6 on the rug** (B4's 18 runs): D6 on hardwood is 3.290's floor.
+5. **D6 on the rug** (B4's 30 runs and its short presses): D6 on hardwood
+   is 3.290's floor.
 6. **D3 drift** on any floor (a cross-check on the encoders, R5, not a
    fitted quantity).
 7. **The side camera** (device C), if there is no third device.
@@ -593,8 +729,8 @@ fits around it.
 Never dropped, because E cannot fit or judge without them, another
 section's criterion rests on them, or they are one of the four problems
 3.329 was opened for: D7; D1 on both floors (3.236.B); D2 on all three
-floors and D5 (shag); D4-core; E0; C5; D6 on hardwood at P and Q; D8's
-0.35, loaded D1, held-out edge and third approach.
+floors and D5 (shag); D4-core; E0; C5; D6 on hardwood at P and Q; D8
+except its loaded D4 runs.
 
 **Without the driver (3.331.C):** the static measurements, E0 (the D-pad's
 press is E0's own command), D6 at 0.3 m/s only, and C5 forward by D-pad
@@ -660,12 +796,19 @@ marks on S, R, T) · board outline, P and Q marks
 
 **Start (desktop):** `test_day board --check` with the four keys, then
 `board` · check: stock app off · lock ours · `/wheels` usable, frames ~20
-Hz, `imu_frames` rising, `fork_firmware` true (false: the flash failed, stock rules) · `/scan` 10 Hz · axes (if
-needed) · STOP test latched, resumed by `yes` · battery ___ V (floor 11.2)
+Hz, `imu_frames` rising, `fork_firmware` true (false: the flash failed,
+stock rules), `track_scrub` ___ · frame log growing, IMU and command lines
+in it · `/scan` 10 Hz · axes (if needed) · twin at the LAN address · STOP
+test latched, resumed by `yes`, tap to stop ___ s (bar 0.5) · driver
+killed: wheels zero in ___ s (bar 1.2) · battery ___ V (floor 11.2)
 
 **Every run:** Rover on its mark · lane clear, nobody in the room ·
 cameras recording · Enter · take STOP in the countdown · watch · STOP if
 anything is wrong · note anything odd (`n`)
+
+**Stops, in order:** twin STOP (LAN address) · Ctrl-C in the driver's
+pane · the laptop's `curl .../stop` line · the power switch. **Never lift
+a driving Rover** (its wheels spin free in your hands)
 
 **Stop at once for:** contact with anything not in the test · the deck's
 edge at the lidar or camera (skip that approach's faster speeds) · a board
@@ -674,15 +817,19 @@ reboot · smell, noise, heat · anyone entering the lane
 **Tilt trip:** the Rover backs 0.15 m and holds · press Clear on the
 twin · the driver waits, then goes on
 
-**Battery under 11.2 V:** charger in · swap cells (or charge ~75 min,
-doing the static sheet) · charger out · go on with the same table
+**Battery under 11.2 V:** shut the Jetson down · swap cells · power on ·
+`test_day putback`, then `board` with the same keys (or charge ~75 min,
+doing the static sheet) · section 4.2's checks 3 and 3b · go on with the
+same table
 
-**Order:** Session 1: set-up (dump stock, flash the fork, confirm `fork_firmware`) · static (D7 re-weigh, piles, board) · B1 HW-lane · B2 pivots
-HW + board HW · B3 RUG-lane · B4 pivots RUG + board RUG · put back.
-Session 2: set-up (edges measured, held-out edge chosen) · B5 mat (E0
-first) · B6 rug and shag edges · B7 tile, then shag pivots and runs · put
-back. Drop first: X1 · 60 degrees · 0.05/0.2 edges · loaded edges · board
-on the rug · drift · side camera
+**Order:** Day 1: set-up (dump stock, flash the fork, confirm
+`fork_firmware`) · static (D7 re-weigh, piles, board) · B1 HW-lane · B2
+pivots HW, then board HW (short presses first) · put back. Day 2: B3
+RUG-lane · B4 pivots RUG, then board RUG · put back. Day 3: set-up (edges
+measured, held-out edge chosen) · B5 mat (E0 first) · B6 rug and shag
+edges · B7 tile, then shag pivots and runs · put back. Day 4 if wanted:
+the rest. Drop first: X1 · 60 degrees · 0.05/0.2 edges · loaded edges ·
+board on the rug · drift · side camera
 
 **End:** copy logs and videos to the desktop · `test_day putback` (ends
 "OK: the board is back as found") · type the static sheet · switch off
