@@ -1,0 +1,1 @@
+{"test": "k6", "median_ms": 1.2916690002384712, "p90_ms": 2.053583899578371, "agree_min": 0.88, "agree_mean": 0.9827555555555556, "pass": true, "engine": "chrono", "quick": false, "wall_s": 0.22525527700054226, "load_before": [1.0, 1.0, 1.0], "load_after": [1.0, 1.0, 1.0], "run_wall_s": 0.6774933338165283}
