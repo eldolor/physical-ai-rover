@@ -372,12 +372,20 @@ motor board's IMU on the car, the sprung chassis in the sim).
   **Only while the drop guard is armed and fresh** (the orchestrator's
   review): the robot server passes `record_gate` = `drop_guard_armed(robot)`
   (the body's `depth_status()`, in memory: a driver, `drop` "on", `fresh`
-  true); `update()` and `confirm()` read it before taking `_lock`. While it
-  fails (or raises) record mode is suspended -- `record_active` false,
-  `record_suspended` the reason, one WARNING line at each change -- and the
-  guard trips exactly as without record mode (0.6 cm plus the allowance)
-  until the drop guard is fresh again. A guard with no gate (the sweeps,
-  the unit tests) always applies it.
+  true); `update()` and `confirm()` read it (`_gate()`) before taking
+  `_lock` and decide on the answer they read themselves, never on another
+  thread's; an answer read before one already written (a sequence number)
+  never overwrites it. A no (or a raise) suspends record mode at once; a
+  yes resumes it only after `RECORD_RESUME_S` (1 s) of yeses, so a camera
+  flapping about its 0.5 s staleness stays suspended. Suspended --
+  `record_active` false, `record_suspended` the reason ("not checked yet"
+  before the first read), one WARNING line at each change, the would-be
+  latches cleared -- the guard trips exactly as without record mode (0.6
+  cm plus the allowance), its `last_trip` carrying `record_suspended`
+  instead of `hard_limit_cm`. `fresh` means a frame within the driver's
+  0.5 s; a frame whose drop zones are unusable still counts as fresh, and
+  those zones refuse motion themselves (`drop_unusable`). A guard with no
+  gate (the sweeps, the unit tests) always applies it.
   **Set only at start:** `record_at_start(mode)`, called once by
   `create_app()`. With `ROBOT_TILT_RECORD` unset it answers off and touches
   nothing (`TiltGuard(robot)` as before). Set, it reads and then removes

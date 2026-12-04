@@ -84,7 +84,8 @@ trips then, with no tag after it; `tilt.recordingSuspended` with
 `tilt.recordingSuspendedTag` after another state's text -- and adds
 `tilt.recordingTag` after any other state's text (`data-record="1"`). An unanswered poll
 keeps the last state shown. `tests/test_ui_tilt.py` (red first);
-`docs/evaluations/twin-3.247-tilt.png`, `docs/evaluations/twin-3.331G-recording.png`.
+`docs/evaluations/twin-3.247-tilt.png`, `docs/evaluations/twin-3.331G-recording.png`,
+`docs/evaluations/twin-3.331G-recording-suspended.png`.
 
 ## Interfaces
 

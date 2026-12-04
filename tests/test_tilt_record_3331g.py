@@ -403,6 +403,7 @@ def recording_server(monkeypatch, tilt_server):
     yes -- the sim body has no OAK-D; everything else the real server."""
     monkeypatch.setattr(server, "tilt_record_at_start", lambda mode: (True, None))
     monkeypatch.setattr(server, "tilt_drop_armed", lambda robot: (True, None))
+    monkeypatch.setattr(tg, "RECORD_RESUME_S", 0.0)      # armed from the first read
     return tilt_server
 
 
@@ -437,18 +438,23 @@ def test_the_drop_guard_gate_passes_armed_and_fresh():
 
 def test_a_stale_drop_guard_suspends_record_mode_and_fresh_resumes_it(caplog):
     """The orchestrator's review: record mode only while the drop guard is
-    armed and fresh, read on every update; suspended, the guard is dev's."""
+    armed and fresh, read on every update; suspended, the guard is dev's.
+    Suspended at once, resumed after RECORD_RESUME_S of fresh."""
     caplog.set_level(logging.WARNING, logger="robot.tilt_guard")
     gate = {"now": (False, "depth stale")}
     b0, b1 = Body(), Body()
     dev = TiltGuard(b0, clock=b0.clock)
     rec = TiltGuard(b1, clock=b1.clock, record=True, record_gate=lambda: gate["now"])
+    assert rec.status()["record_active"] is False                       # review: not yet checked
+    assert rec.status()["record_suspended"] == "not checked yet"
     for b, g in ((b0, dev), (b1, rec)):
         g.update(1)
         _dip(b, "front", 0.008)                                 # in the band
         b.t = 0.05
         assert g.update(1) == BACKING                            # trips at 0.6 cm, as dev
-    assert {k: v for k, v in rec.last_trip.items() if k != "hard_limit_cm"} == dev.last_trip
+    assert {k: v for k, v in rec.last_trip.items() if k != "record_suspended"} == dev.last_trip
+    assert rec.last_trip["record_suspended"] == "depth stale"            # review: says why
+    assert "hard_limit_cm" not in rec.last_trip
     st = rec.status()
     assert st["record"] is True and st["record_active"] is False
     assert st["record_suspended"] == "depth stale" and rec.would_trips == 0
@@ -460,18 +466,74 @@ def test_a_stale_drop_guard_suspends_record_mode_and_fresh_resumes_it(caplog):
     rec.clear()
     gate["now"] = (True, None)                                   # fresh again
     b1.t = 0.10
+    rec.observe()
+    b1.t = 0.10 + tg.RECORD_RESUME_S - 0.05                      # not yet resumed: dev's
+    assert rec.status()["record_active"] is False
+    b1.t = 0.10 + tg.RECORD_RESUME_S
     assert rec.update(1) == WATCHING and rec.would_trips == 1   # the same dip: recorded
     assert rec.status()["record_active"] is True and rec.status()["record_suspended"] is None
     gate["now"] = (False, "depth stale")                         # stale mid-dip: dev again
-    _dip(b1, "front", 0.0)
-    b1.t = 0.15
-    rec.update(1)
-    _dip(b1, "front", 0.007)
-    b1.t = 0.20
+    b1.t += 0.05
     assert rec.update(1) == BACKING
     lines = [r.getMessage() for r in caplog.records if "recording" in r.getMessage()]
-    suspended = "tilt guard recording SUSPENDED (depth stale): it trips as always"
-    assert lines == [suspended, "tilt guard recording resumed", suspended]   # changes only
+    assert lines == ["tilt guard recording active",
+                     "tilt guard recording SUSPENDED (depth stale): it trips as always"]
+
+
+def test_a_flapping_drop_guard_never_resumes_record_mode():
+    """Review: a camera flapping about its staleness suspends at once and
+    resumes only after a full RECORD_RESUME_S of fresh."""
+    states = iter([(True, None), (False, "depth stale")] * 20)
+    b = Body()
+    g = TiltGuard(b, clock=b.clock, record=True, record_gate=lambda: next(states))
+    for i in range(40):
+        b.t = 0.05 * i
+        g.observe()
+        assert g.status()["record_active"] is False
+
+
+def test_an_older_gate_answer_never_overwrites_a_newer_one():
+    """Review (both): two threads read the gate; the one that read "armed"
+    first and wrote last must not turn record mode back on, nor be treated
+    as recording itself."""
+    b = Body()
+    g = TiltGuard(b, clock=b.clock, record=True, record_gate=lambda: (True, None))
+    b.t = 0.0
+    g.observe()
+    b.t = tg.RECORD_RESUME_S
+    g.observe()
+    assert g.record_active is True
+    seq_old = next(g._gate_seq)                  # thread A has read "armed"...
+    g._record_gate = lambda: (False, "depth stale")
+    assert g._gate() is False                     # ...thread B reads stale and writes
+    g._record_gate = lambda: (True, None)
+    with g._lock:                                 # thread A's write, replayed by hand
+        assert seq_old < g._gate_seen
+    g._gate_seq = iter([seq_old])                 # the next read carries A's older number
+    assert g._gate() is False and g.record_active is False
+
+
+def test_a_suspension_clears_the_would_be_latches():
+    """Review (both): a latch set before a suspension must not swallow the
+    first would-be trip after it."""
+    gate = {"now": (True, None)}
+    b = Body()
+    g = TiltGuard(b, clock=b.clock, record=True, record_gate=lambda: gate["now"])
+    g.update(1)
+    b.t = tg.RECORD_RESUME_S
+    g.update(1)
+    _dip(b, "front", 0.009)
+    b.t += 0.05
+    assert g.update(1) == WATCHING and g.would_trips == 1      # latched
+    gate["now"] = (False, "depth stale")
+    b.t += 0.05
+    g.observe()                                                # suspended: the latch goes
+    gate["now"] = (True, None)
+    b.t += 0.05
+    g.observe()
+    b.t += tg.RECORD_RESUME_S
+    _dip(b, "front", 0.012)
+    assert g.update(1) == WATCHING and g.would_trips == 2      # counted again
 
 
 def test_a_failing_gate_suspends_record_mode():
@@ -503,6 +565,8 @@ def test_the_server_suspends_record_mode_without_a_fresh_drop_guard(monkeypatch,
     tilt = c.get("/health").json()["tilt"]
     assert tilt["record"] is True and tilt["record_active"] is False
     assert tilt["record_suspended"] == "no depth driver"
+    assert "tilt=RECORDING SUSPENDED (no depth driver" in __import__(
+        "tools.rover.test_day", fromlist=["health_line"]).health_line(json.dumps({"tilt": tilt}))
     _tip(_inner(robot), 0.010)
     w = 0.2 / 0.04
     r = c.post("/wheels", json={"left_rad_s": w, "right_rad_s": w},

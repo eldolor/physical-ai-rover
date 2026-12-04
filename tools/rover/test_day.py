@@ -360,7 +360,9 @@ def health_line(raw: str) -> str:
     out = [f"revision={revision(h) or '?'}"]
     out += [f"{k}={h[k]}" for k in ("status", "mode", "sim_map") if k in h]
     tilt = h.get("tilt") if isinstance(h.get("tilt"), dict) else {}
-    if tilt.get("record") is True:
+    if tilt.get("record") is True and tilt.get("record_active") is False:
+        out.append(f"tilt=RECORDING SUSPENDED ({tilt.get('record_suspended')}; trips as always)")
+    elif tilt.get("record") is True:
         out.append(f"tilt=RECORDING (would_trips {tilt.get('would_trips', '?')})")   # 3.331.G
     elif tilt.get("record_refused"):
         out.append(f"tilt=not recording ({tilt['record_refused']})")
