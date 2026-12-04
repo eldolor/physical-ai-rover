@@ -6,16 +6,17 @@ on 2026-12-04, before anything is measured. D's text (D1-D8, the 15 % rule)
 and E's needs are 3.329's; this file makes them concrete. Where this file
 and 3.329 disagree, 3.329 governs and this file is fixed.
 
-**Stock firmware** (the user, 2026-12-04: the board is defective and cannot
-be flashed). D runs on stock, with the limits of that instrument written
-before any run in 3.331's amendment 1. Pivots stop by time. The wheel angle
-is the board's speeds integrated over the frames. The odometers count
-whole centimetres: one count is 6.7 degrees of pivot heading.
+**Firmware: the fork, flashed on the replacement board before D** (the
+user, 2026-12-04: "Flash it"; P5). Stock is the fallback only if the flash
+fails on the day. Its limits are written before any run in 3.331's
+amendment 1: pivots stop by time; the wheel angle is the board's speeds
+integrated over the frames; one stock odometer count is 6.7 degrees of
+pivot heading.
 
-**Which Rover.** The current unit goes back the weekend of 12-05 (the user,
-2026-12-04); whether a replacement comes, and when, is not known. Only D7
-belongs to a unit; everything else here is the house's and waits for
-whichever Rover drives.
+**Which Rover.** The current unit's board is defective and the unit goes
+back the weekend of 12-05 (the user, 2026-12-04); D runs on its
+replacement. Only D7 belongs to a unit; everything else here is the
+house's.
 
 The last page is the checklist to print.
 
@@ -38,7 +39,7 @@ start without the ones marked **hard**.
 | P2 | Waveshare's stock app and its ROS nodes disabled on the Jetson (they hold the serial port and drive without `robot/safety.py`), checked again on the day (section 4) | the same checklist; `JETSON-BOM.md` | **hard** |
 | P3 | The D500 verified on the Rover (3.42 criterion 7: 10 Hz, a taped wall, the mounting yaw). Since 3.274 the Rover cannot turn without a running lidar | the same checklist | **hard** |
 | P4 | 3.331.B (the frame log) and 3.331.C (the driver) landed on `dev` and in the revision `test_day` bundles | this section | **hard** (without B there is no IMU record; without C, D-pad by hand only, section 9) |
-| P5 | Firmware: **stock** (decided 2026-12-04, no flash: the board is defective). Section 5's stock rules and 3.331's amendment 1 apply. A replacement board that could take the fork is the user's call, and would change only the pivot stop rule | the user | decided |
+| P5 | **The fork flashed** on the replacement board after its stock checks (3.140 L0.4: the stock image dumped and kept first), on the day before D, by the user's hands (the user, 2026-12-04: "Flash it"). `/health` `fork_firmware: true` confirms it. If the flash fails: stock, section 5's stock rule and 3.331's amendment 1 | the user | decided; a Rover-day item |
 | P6 | 3.247.B, the IMU's axis map, read off the Rover (`/health` `imu_axes_measured: true`). Without it the 5-minute axis check in section 4 is done first; the frame log keeps raw `ax..gz`, so the map can be applied afterwards | 3.247 | no |
 | P7 | 3.331.G (the tilt guard's record mode), approved by the user and landed, for session 2. Without it the guard stays armed (section 4) | the user | no |
 | P8 | 3.331.V's rehearsal clip: one minute filmed with the overhead set-up, read by the video reader before the day | this section | no |
@@ -175,7 +176,8 @@ python -m tools.rover.test_day board <the same keys>     # ends "OK: the Rover i
 2. **The lock is ours:** `python tools/jetson/board_lock.py status`.
 3. **The board talks:** `/wheels` `usable: true`; `/health`'s feedback
    `fresh`, `frames` rising at about 20 Hz, `imu_frames` rising,
-   `fork_firmware` true or false (P5) written down; `/scan` usable at 10 Hz.
+   `fork_firmware` written down (true: the fork; false: the flash failed,
+   so section 5's stock rule); `/scan` usable at 10 Hz.
 4. **The IMU axes** (only if P6 is not met): 3.240's step 0b, nose down on
    a book about 10 degrees, then the left side up; which axis and sign
    moves, against the phone level. A wrong sign is a code fix, not
@@ -252,7 +254,7 @@ watchdog is 1.0 s). Wheel rates are v / 0.040 m (the wheel radius).
 |---|---|---|---|---|
 | **stop** | D1, D8 | `POST /wheels` both wheels at v | `/odometry` 1.00 m past the start (0.60 m on a short rug), then `POST /stop` (3.236.B step 3; `/action STOP` is the same call); recorded until two wheel samples agree within 0.5 mm (rest) | 1.0 / v + 5 s |
 | **drift** | D3 | `/wheels` both at 0.2 m/s (5.0 rad/s) | 2.00 m by odometry, then `/stop` | 15 s |
-| **pivot** | D2 | `/wheels` at -w and +w (left turn), w = 2.5 or 5.0 rad/s (0.1 or 0.2 m/s at the tyre) | **by time** (stock, amendment 1): the rate held for angle x 0.172 / (2 v), then `/stop`; the wheel angle is the board's `L`/`R` speeds integrated over the frames, checked against the end odometers (within one count, 6.7 degrees). With the fork it would stop on the odometry's heading | angle time + 3 s |
+| **pivot** | D2 | `/wheels` at -w and +w (left turn), w = 2.5 or 5.0 rad/s (0.1 or 0.2 m/s at the tyre) | the wheel odometry's heading reaches the angle (the fork's 0.1 mm odometers), then `/stop`. **Only if the flash failed** (stock, amendment 1): by time, the rate held for angle x 0.172 / (2 v); the wheel angle is the board's `L`/`R` speeds integrated over the frames, checked against the end odometers (within one count, 6.7 degrees) | angle time + 3 s |
 | **edge** | D4, C5, D8 | `/wheels` both at v (negative for C5's reverse) from the 0.30 m mark | 0.60 m of wheel travel, a server stop (stall, tilt, veto) or the cap, then `/stop` | 0.60 / v + 5 s |
 | **press** | E0, D6, D8 | `POST /action FORWARD`, `speed` 50 (0.30 m/s, the D-pad's), 33 (0.20) or 17 (0.10), `duration` for 0.30 m of travel (the D-pad's press; checked on the fakes in 3.331.C); E0's creep: `speed` 5 (0.03 m/s, explore's CREEP, 3.230.A) for 3 s | the verb's end, or a server stop | the verb's own |
 
@@ -270,7 +272,7 @@ measurements can run; the rest waits for the driver (section 9).
 
 | Record | Where (board) | What | Copied to (desktop) |
 |---|---|---|---|
-| Frame log (3.331.B) | `<board home>/runs-3331/frames-<start>.jsonl` | every motor-board frame (odometers, wheel speeds, IMU `ax..gz`, volts; stock frames carry no board timestamp) and every command sent, with monotonic and wall time | `~/picar-rover-3329/<date>/board/` |
+| Frame log (3.331.B) | `<board home>/runs-3331/frames-<start>.jsonl` | every motor-board frame (odometers, the fork's 0.1 mm odometers and timestamp, wheel speeds, IMU `ax..gz`, volts) and every command sent, with monotonic and wall time | `~/picar-rover-3329/<date>/board/` |
 | Driver log (3.331.C) | `~/runs-3331/<date>/<block>.jsonl` | per run: name, condition, station, floor, edge and its height, angle, speed, load, battery at rest, monotonic times (start, onset, stop sent, rest), outcome, the user's note; the polls above | the same |
 | Robot server log | `~/.vision-picar-tunnel.log` (`picar-stack`, INFO) | refusals and vetoes, `hold` lines (3.230.C1: setpoint, delivered, measured speed, clearance), tilt trips and clears, stalls, the person's stops | the same |
 | Videos | the phones | section 3.4 | `~/picar-rover-3329/<date>/video/` |
@@ -318,12 +320,12 @@ are 0.2-0.5; 0.1 is 3.329's.
 
 `pivot` runs of 45, 90 and 180 degrees at w 2.5 and 5.0 rad/s on HW, RUG
 and SHAG at PIVOT: 18 conditions, 90 runs. The angle from the video
-against the wheel angle gives `track_scrub`. On stock (amendment 1) the
-wheel angle is the integrated speeds. If those disagree with the end
-odometers by more than a count, the run takes the odometers' angle with
-its 6.7 degree band (15 % of a 45 degree pivot). E1's 8 % is judged on
-the video angle as 3.329 wrote it, with that band noted where it is
-larger.
+against the wheel angle gives `track_scrub`. The wheel angle is the
+fork's odometers (0.07 degrees a count). Only if the flash failed (stock,
+amendment 1): the integrated speeds, and a run whose speeds and end
+odometers disagree by more than a count takes the odometers' angle with its
+6.7 degree band (15 % of a 45 degree pivot). E1's 8 % is judged on the
+video angle as 3.329 wrote it, with that band noted where it is larger.
 
 ### D3. Drift (3.73 measurement 3)
 
@@ -453,7 +455,7 @@ change adds ~5 minutes (cameras, markers, the 1.000 m calibration).
 
 | Block | Station | Runs (count) | Minutes |
 |---|---|---|---|
-| Set-up | charger | stack up, section 4.2's checks, HW-lane laid, cameras, calibration | 60 |
+| Set-up | charger | P5: the stock image dumped and kept (`tools/rover/dump_firmware.py`), the fork flashed (`firmware/`), ~30 min; stack up, section 4.2's checks, HW-lane laid, cameras, calibration | 90 |
 | Static | charger | D7; RUG and SHAG pile heights; D6's board static | 40 (inside a charge if there are no spares) |
 | B1 | HW-lane | D1 HW (25), D8 0.35 HW (5), D8 load HW (5), D3 HW (5) | 38 |
 | B2 | PIVOT HW, BOARD HW | D2 HW (30), D6 HW (18), D8 board 45 degrees (5) | 51 |
@@ -461,9 +463,10 @@ change adds ~5 minutes (cameras, markers, the 1.000 m calibration).
 | B4 | PIVOT RUG, BOARD RUG | D2 RUG (30), D6 RUG (18) | 45 |
 | Put back | desktop | copy logs and videos, `test_day putback` | 15 |
 
-Session 1: 172 minutes of runs. About **5.1 h** with spare cells (four
-swaps), about **9.1 h** without (four charges, the static block inside the
-first); without spares, split it into two days after B2.
+Session 1: 172 minutes of runs. About **5.6 h** with spare cells (four
+swaps), about **9.6 h** without (four charges, the static block inside the
+first); without spares, split it into two days after B2. If the flash is
+done on an earlier day, take 30 minutes off.
 
 ### Session 2: the edges and the shag (P1 and P2)
 
@@ -492,8 +495,8 @@ About **2.7 h** with spare cells, **5 h** without.
 
 **Total:** about 7.0 h of runs in all (423 minutes). Sessions 1 and 2
 (everything E needs to fit and judge, and all five carried sections' runs):
-about **8.8 h** of the user's time with spare cells, about **16.3 h**
-without. All three: about 11.5 h, or 21.3 h.
+about **9.3 h** of the user's time with spare cells, about **16.8 h**
+without. All three: about 12.0 h, or 21.8 h.
 
 ## 9. What to drop first
 
@@ -567,7 +570,7 @@ Not served by this session, said plainly: 3.290.A's "SLAM's travel"
 ## 12. The checklist (print this page)
 
 **Before:** P1 board in, serial heard · P2 stock app off · P3 lidar
-verified · P4 driver and frame log on the board's revision · P5 stock (pivots by time) ·
+verified · P4 driver and frame log on the board's revision · P5 fork flashed (stock only if it failed: pivots by time) ·
 P6 IMU axes? ___ · P7 tilt record mode? ___ · P9 spare cells? ___
 
 **Have:** phone A (twin, STOP) · phone B + overhead mount · device C + low
@@ -583,7 +586,7 @@ marks on S, R, T) · board outline, P and Q marks
 
 **Start (desktop):** `test_day board --check` with the four keys, then
 `board` · check: stock app off · lock ours · `/wheels` usable, frames ~20
-Hz, `imu_frames` rising, `fork_firmware` false · `/scan` 10 Hz · axes (if
+Hz, `imu_frames` rising, `fork_firmware` true (false: the flash failed, stock rules) · `/scan` 10 Hz · axes (if
 needed) · STOP test latched, resumed by `yes` · battery ___ V (floor 11.2)
 
 **Every run:** Rover on its mark · lane clear, nobody in the room ·
@@ -600,7 +603,7 @@ twin · the driver waits, then goes on
 **Battery under 11.2 V:** charger in · swap cells (or charge ~75 min,
 doing the static sheet) · charger out · go on with the same table
 
-**Order:** Session 1: set-up · static (D7, piles, board) · B1 HW-lane · B2 pivots
+**Order:** Session 1: set-up (dump stock, flash the fork, confirm `fork_firmware`) · static (D7, piles, board) · B1 HW-lane · B2 pivots
 HW + board HW · B3 RUG-lane · B4 pivots RUG + board RUG · put back.
 Session 2: set-up (edges measured, held-out edge chosen) · B5 mat (E0
 first) · B6 rug and shag edges · B7 tile, then shag pivots and runs · put
