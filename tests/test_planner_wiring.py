@@ -389,3 +389,51 @@ def test_under_the_rule_a_silent_planner_builds_no_pool(monkeypatch):
     goals = r.agent.goals_sent
     assert goals >= 3
     assert calls["pool"] == len(r.agent.planner_ms) < goals
+
+
+@pytest.mark.parametrize("seed", range(8))
+def test_wants_candidates_false_means_choose_changes_nothing(seed):
+    """Review of 7d4123c0d: the gate copies `_maybe_call`'s checks; this ties
+    them. Random replies (good, null, garbage, raise), latencies and pools over
+    many choices, with small budgets so the hold, the fail budget and the cap
+    are all reached: whenever the gate says False, `choose()` leaves the
+    planner's state as it was and returns None."""
+    import copy
+    import random
+    from tests.test_planner import cand, mem
+    rng = random.Random(seed)
+
+    def model(payload):
+        k = rng.random()
+        if k < 0.15:
+            raise RuntimeError("down")
+        if k < 0.3:
+            return "not json"
+        if k < 0.45:
+            return json.dumps({"pick": None, "why": "none"})
+        return json.dumps({"pick": rng.choice(payload["candidates"])["id"], "why": "x"})
+    p = Planner(model, executor=SimExecutor(lambda n: rng.choice((0.5, 3.0, 9.0))),
+                config=PlannerConfig(min_gap_s=5.0, stale_s=12.0, max_calls=6,
+                                     fail_budget=3, timeout_s=8.0))
+    m, pose = mem(), {"x_m": 0.0, "y_m": 0.0, "heading_deg": 0.0}
+    now, skipped, seen = 0.0, 0, set()
+
+    def state():
+        return (copy.deepcopy(p.stats.as_dict()), p.goal, p._call, p._next_trigger,
+                p._last_call_at, p._hold_until, p._fails)
+    for step in range(300):
+        now += rng.choice((0.5, 1.0, 2.0, 4.0))
+        cs = [cand(i, rng.uniform(0, 6), rng.uniform(0, 6)) for i in range(rng.randint(0, 4))]
+        if not p.wants_candidates(now):
+            before = state()
+            assert p.choose(now, m, pose, cs) is None
+            assert state() == before, step
+            skipped += 1
+        else:
+            p.choose(now, m, pose, cs)
+        seen.add(p.stats.disabled)
+        seen.update(k for k, v in p.stats.failures.items() if v)
+        if p.stats.no_opinion:
+            seen.add("no_opinion")
+    assert skipped > 0
+    assert seen & {"fail_budget", "max_calls"}, seen      # a budget was reached
