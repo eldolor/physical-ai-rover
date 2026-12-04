@@ -356,11 +356,10 @@ def test_w7_the_http_missions_as_recorded():
     assert rec["off"]["planner"] is None and not rec["off"]["planner_while_running"]
 
 
-def test_the_yaml_s_key_or_its_owed_note():
-    """The yaml line waits on 3.308.A's claim (orchestrator, 2026-12-04); D-6's
-    parity test (`tests/test_config_parity.py`) needs it before a push to dev."""
+def test_the_yaml_ships_the_key_off():
+    """D-6: the yaml's brain block is full; the planner ships off."""
     brain = yaml.safe_load((ROOT / "config" / "robot.yaml").read_text())["brain"]
-    assert brain.get("planner", "off") in (False, "off")
+    assert brain["planner"] == "off"
 
 
 # ---------- review of B2: no pool the rule does not use ----------
