@@ -4,7 +4,7 @@
 
 ## Standing orders (unchanged)
 
-* At most 2 workers building; Tier 2 of `PLAN-body-agnostic.md` waits for a second body (D-1).
+* **At most 1 worker building (the user, 2026-12-04: "Slow the work down to 1 worker.")**; was 2. Tier 2 of `PLAN-body-agnostic.md` waits for a second body (D-1).
 * The orchestrate skill on dev (2caf41ea1 or later): ask the user only for spending, the user's hands or presence, or a call reserved to the user's word (an `allow`); one pop-up per question, recommendation first. Workers never ask the user.
 * Pushes to dev one at a time.
 
