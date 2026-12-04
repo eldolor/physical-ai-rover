@@ -4,9 +4,10 @@
   "dt": 0.001,
   "mass_kg": 3.917123317718506,
   "sim_s": 2.0,
-  "sim_wall_s": 1.5019904760000031,
+  "sim_wall_s": 1.7237475760000507,
   "x_m": 0.3595317304134369,
-  "total_wall_s": 38.09836514400001,
-  "rtf": 1.3315663660706167,
+  "timed_span": "control_dofs_velocity + scene.step, per step, first step included (kernel compile)",
+  "total_wall_s": 17.965421465999952,
+  "rtf": 1.1602626903418145,
   "frame": "640x480"
 }
