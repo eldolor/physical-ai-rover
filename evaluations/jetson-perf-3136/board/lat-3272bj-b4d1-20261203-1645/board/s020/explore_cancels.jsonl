@@ -1,0 +1,28 @@
+{"t": 1796343116.149, "mission": 21, "cancels": [[1, "077229f43eeb4a809a493095ad49752f", 1796343115.95262, true]], "missing": 0}
+{"t": 1796343127.576, "mission": 22, "cancels": [[1, "c337f732d38f4136b762160c15ed2f3b", 1796343127.297292, true]], "missing": 0}
+{"t": 1796343138.801, "mission": 23, "cancels": [[1, "3f2d8cdaf7b641108b0b3c8e52a80b12", 1796343138.665116, true]], "missing": 0}
+{"t": 1796343150.148, "mission": 24, "cancels": [[1, "73a3d729d8de4dbab2e0349341c560ec", 1796343149.930534, true]], "missing": 0}
+{"t": 1796343161.403, "mission": 25, "cancels": [[1, "4d219f16595642a39f1d2fa87eb04c8b", 1796343161.254782, false]], "missing": 0}
+{"t": 1796343180.344, "mission": 26, "cancels": [[1, "e4f598e528e5429582366fef650fb105", 1796343180.164781, true]], "missing": 0}
+{"t": 1796343191.745, "mission": 27, "cancels": [[1, "7613b2ba93864dbe86295290629881dd", 1796343191.437446, true]], "missing": 0}
+{"t": 1796343208.852, "mission": 28, "cancels": [[1, "8d086440778547a5ac475bcd6b374abc", 1796343206.496319, true], [2, "8d086440778547a5ac475bcd6b374abc", 1796343206.530615, true]], "missing": 0}
+{"t": 1796343223.275, "mission": 29, "cancels": [[1, "a3a38eb445f84fd68bffed8d7f720b71", 1796343223.109767, true]], "missing": 0}
+{"t": 1796343240.884, "mission": 30, "cancels": [[1, "488bf587b7ad4e2d87d183a76c17f25e", 1796343240.633742, true]], "missing": 0}
+{"t": 1796343272.708, "mission": 32, "cancels": [[1, "20dd9437691644d0a0d1c43ad4d96f73", 1796343272.506914, true]], "missing": 0}
+{"t": 1796343286.556, "mission": 33, "cancels": [[1, "974ce3525ded4244adf2b9650ff6c766", 1796343286.334457, true]], "missing": 0}
+{"t": 1796343297.787, "mission": 34, "cancels": [[1, "7c34adb330e54802adacefb50512a974", 1796343293.601403, true], [2, "7c34adb330e54802adacefb50512a974", 1796343293.643698, false]], "missing": 0}
+{"t": 1796343315.959, "mission": 35, "cancels": [[1, "0509922717a44360ac62e8ae6ee04bc3", 1796343315.801541, true]], "missing": 0}
+{"t": 1796343332.851, "mission": 36, "cancels": [[1, "5acb0d879593487ca8401c0646136c26", 1796343332.673054, true]], "missing": 0}
+{"t": 1796343367.679, "mission": 38, "cancels": [[1, "8f9f795123dd45bba2e787681d6c71c3", 1796343367.424003, true]], "missing": 0}
+{"t": 1796343379.004, "mission": 39, "cancels": [[1, "01244ba56820485a8b26286dac0d155c", 1796343378.847763, true]], "missing": 0}
+{"t": 1796343392.751, "mission": 40, "cancels": [[1, "88f991d557074645a0018dd5a7d89dfe", 1796343392.535511, true]], "missing": 0}
+{"t": 1796343404.063, "mission": 41, "cancels": [[1, "1fdc712773434b6caf55139d3930df18", 1796343403.931581, true]], "missing": 0}
+{"t": 1796343415.469, "mission": 42, "cancels": [[1, "ac7c90500b364f29a13da978a54ad58b", 1796343415.277747, true]], "missing": 0}
+{"t": 1796343527.532, "mission": 43, "cancels": [[1, "ecff9b315392459599534ff7dd863afe", 1796343525.29108, true], [2, "ecff9b315392459599534ff7dd863afe", 1796343525.320808, false]], "missing": 0}
+{"t": 1796343544.242, "mission": 43, "cancels": [[3, "2644c878e830423ab136b11c119456f3", 1796343542.335024, true], [4, "2644c878e830423ab136b11c119456f3", 1796343542.374658, false]], "missing": 0}
+{"t": 1796343574.979, "mission": 43, "cancels": [[5, "ddc045ef4a6440bdbd209d049bc5f635", 1796343570.565365, true], [6, "ddc045ef4a6440bdbd209d049bc5f635", 1796343570.599977, false]], "missing": 0}
+{"t": 1796343793.468, "mission": 43, "cancels": [[7, "45aa7edec9ba4eea92d3c7c1697a479a", 1796343785.654306, true], [8, "45aa7edec9ba4eea92d3c7c1697a479a", 1796343785.697869, false]], "missing": 0}
+{"t": 1796343811.962, "mission": 43, "cancels": [[9, "91a32228cde749ecafdb6f8db3cae75c", 1796343804.328255, true]], "missing": 0}
+{"t": 1796343854.526, "mission": 43, "cancels": [[10, "f61654b0fed14d5a8a1dd0bda06a5745", 1796343850.908306, true], [11, "f61654b0fed14d5a8a1dd0bda06a5745", 1796343850.952413, false]], "missing": 0}
+{"t": 1796343869.366, "mission": 43, "cancels": [[12, "0eb8d48759bf4f26af016e9fc6ac7751", 1796343866.722298, true], [13, "0eb8d48759bf4f26af016e9fc6ac7751", 1796343866.764309, false]], "missing": 0}
+{"t": 1796343944.115, "mission": 43, "cancels": [[14, "0fda52bd2e1a4960ae3daffa55c20107", 1796343931.453665, true], [15, "0fda52bd2e1a4960ae3daffa55c20107", 1796343931.493797, false]], "missing": 0}

@@ -1,0 +1,28 @@
+robot server memory lock: {"locked": true, "errno": null, "error": null, "limit_soft_kb": "unlimited", "limit_hard_kb": "unlimited", "vm_lck_kb": 20720, "vm_rss_kb": 10048}
+1796338660.232 WARNING identity mission=- vision-picar robot server starting -- version=2026.12.0 git=da1ddfd3b executable=/home/picar/bench-3136/.venv/bin/python config=(default)
+1796338661.881 WARNING ros_drive mission=- a send to the bridge failed -- ROS marked down until it answers
+1796338669.089 WARNING server mission=20261203T225748.372531Z-dining_table nogo: 0 zone(s) for map-db1e2e42
+1796338669.699 WARNING server mission=20261203T225748.372531Z-dining_table refused (preempted) for ros: brain is driving -- one autonomous driver at a time, so ros was refused until it lapses
+1796338682.202 WARNING server mission=20261203T225748.372531Z-dining_table refused (preempted) for ros: brain is driving -- one autonomous driver at a time, so ros was refused until it lapses
+1796338711.184 WARNING server mission=20261203T225748.372531Z-dining_table refused (preempted) for ros: brain is driving -- one autonomous driver at a time, so ros was refused until it lapses
+1796338713.543 WARNING server mission=20261203T225748.372531Z-dining_table refused (safety_distance) for brain: forward clamped: 19.4cm <= 20cm (scan_footprint, aged 169 ms)
+1796338718.102 WARNING server mission=20261203T225748.372531Z-dining_table refused (preempted) for ros: brain is driving -- one autonomous driver at a time, so ros was refused until it lapses
+1796338730.021 WARNING server mission=20261203T225748.372531Z-dining_table refused (preempted) for ros: brain is driving -- one autonomous driver at a time, so ros was refused until it lapses
+1796338732.828 WARNING server mission=20261203T225748.372531Z-dining_table refused (safety_distance) for brain: forward clamped: 19.2cm <= 20cm (depth_grid, aged 155 ms)
+1796338732.854 WARNING server mission=20261203T225748.372531Z-dining_table refused (safety_distance) for ros: forward clamped: 19.5cm <= 20cm (depth_grid)
+1796338732.891 WARNING server mission=20261203T225748.372531Z-dining_table refused (safety_distance) for ros: forward clamped: 19.5cm <= 20cm (depth_grid)
+1796338732.956 WARNING server mission=20261203T225748.372531Z-dining_table refused (safety_distance) for ros: forward clamped: 19.5cm <= 20cm (depth_grid)
+1796338732.994 WARNING server mission=20261203T225748.372531Z-dining_table refused (safety_distance) for ros: forward clamped: 19.5cm <= 20cm (depth_grid)
+1796338733.046 WARNING server mission=20261203T225748.372531Z-dining_table refused (safety_distance) for ros: forward clamped: 19.5cm <= 20cm (depth_grid)
+1796338733.088 WARNING server mission=20261203T225748.372531Z-dining_table refused (safety_distance) for ros: forward clamped: 19.5cm <= 20cm (depth_grid)
+1796338733.145 WARNING server mission=20261203T225748.372531Z-dining_table refused (safety_distance) for ros: forward clamped: 19.5cm <= 20cm (depth_grid)
+1796338733.195 WARNING server mission=20261203T225748.372531Z-dining_table refused (safety_distance) for ros: forward clamped: 19.5cm <= 20cm (depth_grid)
+1796338733.257 WARNING server mission=20261203T225748.372531Z-dining_table refused (safety_distance) for ros: forward clamped: 19.5cm <= 20cm (depth_grid)
+1796338733.291 WARNING server mission=20261203T225748.372531Z-dining_table refused (safety_distance) for ros: forward clamped: 19.5cm <= 20cm (depth_grid)
+1796338733.348 WARNING server mission=20261203T225748.372531Z-dining_table refused (safety_distance) for ros: forward clamped: 19.5cm <= 20cm (depth_grid)
+1796338733.390 WARNING server mission=20261203T225748.372531Z-dining_table refused (safety_distance) for ros: forward clamped: 19.5cm <= 20cm (depth_grid)
+1796338736.121 WARNING server mission=20261203T225748.372531Z-dining_table refused (preempted) for ros: brain is driving -- one autonomous driver at a time, so ros was refused until it lapses
+1796338775.928 WARNING server mission=- shutdown: signal 15 -- the wheels commanded to stop; every move is refused from here (shutting_down)
+1796338775.928 WARNING ros_drive mission=- a send to the bridge failed -- ROS marked down until it answers
+1796338775.929 WARNING server mission=- stop: could not end the nav2 goal yet, retrying: [Errno 111] Connection refused
+1796338777.136 WARNING server mission=- shutdown: the nav2 goal not seen ended within 1.0s -- it may outlive the restart

@@ -1,0 +1,2 @@
+1796339065.556 WARNING identity mission=- vision-picar brain server starting -- version=2026.12.0 git=da1ddfd3b executable=/home/picar/bench-3136/.venv/bin/python config=(default)
+1796339462.465 WARNING safety mission=20261203T230431.483483Z-red_backpack Blocked FORWARD: distance=19.5cm < min=20cm (depth_grid)

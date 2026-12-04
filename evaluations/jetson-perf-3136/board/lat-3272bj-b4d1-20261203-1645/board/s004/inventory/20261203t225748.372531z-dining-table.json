@@ -1,0 +1,251 @@
+{
+ "candidates": [
+  {
+   "belief": 0.701,
+   "carried": false,
+   "disputed": false,
+   "first_step": 51,
+   "hits": 1,
+   "id": 11,
+   "label": "dining table",
+   "last_step": 51,
+   "misses": 0,
+   "points": 1,
+   "reported": false,
+   "room": "dining room",
+   "seen_seq": 0,
+   "votes": {
+    "dining table": 1
+   },
+   "x_m": 8.1,
+   "y_m": 11.56
+  },
+  {
+   "belief": 0.701,
+   "carried": false,
+   "disputed": false,
+   "first_step": 0,
+   "hits": 1,
+   "id": 2,
+   "label": "staircase",
+   "last_step": 2,
+   "misses": 0,
+   "points": 3,
+   "reported": false,
+   "room": "foyer",
+   "seen_seq": 0,
+   "votes": {
+    "staircase": 1
+   },
+   "x_m": 5.917,
+   "y_m": 9.052
+  }
+ ],
+ "carried_from": null,
+ "carry_seq": 0,
+ "counts": {
+  "carried": 0,
+  "frames": 56,
+  "landmarks": 10,
+  "no_pose": 0,
+  "observations": 156,
+  "reported": 8,
+  "unplaced": 0
+ },
+ "frame_id": "map-db1e2e42",
+ "map_id": "slam-7f3d74c3",
+ "mission": "Find the dining table.",
+ "mission_id": "20261203T225748.372531Z-dining table",
+ "outcome": "found",
+ "params": {
+  "l_hit": 0.85,
+  "l_miss": -0.4,
+  "merge_m": 0.5,
+  "new_view_deg": 30.0,
+  "new_view_m": 0.5,
+  "report_belief": 0.8
+ },
+ "reported": [
+  {
+   "belief": 0.982,
+   "carried": false,
+   "disputed": false,
+   "first_step": 19,
+   "hits": 6,
+   "id": 5,
+   "label": "chair",
+   "last_step": 40,
+   "misses": 0,
+   "points": 29,
+   "reported": true,
+   "room": "foyer",
+   "seen_seq": 0,
+   "votes": {
+    "chair": 6
+   },
+   "x_m": 7.491,
+   "y_m": 10.05
+  },
+  {
+   "belief": 0.982,
+   "carried": false,
+   "disputed": false,
+   "first_step": 19,
+   "hits": 5,
+   "id": 6,
+   "label": "chair",
+   "last_step": 44,
+   "misses": 0,
+   "points": 12,
+   "reported": true,
+   "room": "foyer",
+   "seen_seq": 0,
+   "votes": {
+    "chair": 5
+   },
+   "x_m": 7.555,
+   "y_m": 10.866
+  },
+  {
+   "belief": 0.982,
+   "carried": false,
+   "disputed": false,
+   "first_step": 23,
+   "hits": 6,
+   "id": 10,
+   "label": "chair",
+   "last_step": 55,
+   "misses": 0,
+   "points": 69,
+   "reported": true,
+   "room": "foyer",
+   "seen_seq": 0,
+   "votes": {
+    "chair": 6
+   },
+   "x_m": 8.908,
+   "y_m": 10.981
+  },
+  {
+   "belief": 0.968,
+   "carried": false,
+   "disputed": false,
+   "first_step": 21,
+   "hits": 4,
+   "id": 9,
+   "label": "dining table",
+   "last_step": 46,
+   "misses": 0,
+   "points": 10,
+   "reported": true,
+   "room": "foyer",
+   "seen_seq": 0,
+   "votes": {
+    "dining table": 4
+   },
+   "x_m": 8.74,
+   "y_m": 9.868
+  },
+  {
+   "belief": 0.968,
+   "carried": false,
+   "disputed": false,
+   "first_step": 20,
+   "hits": 4,
+   "id": 8,
+   "label": "staircase",
+   "last_step": 35,
+   "misses": 0,
+   "points": 20,
+   "reported": true,
+   "room": "foyer",
+   "seen_seq": 0,
+   "votes": {
+    "staircase": 4
+   },
+   "x_m": 6.603,
+   "y_m": 10.131
+  },
+  {
+   "belief": 0.852,
+   "carried": false,
+   "disputed": false,
+   "first_step": 20,
+   "hits": 3,
+   "id": 7,
+   "label": "dining table",
+   "last_step": 27,
+   "misses": 2,
+   "points": 5,
+   "reported": true,
+   "room": "foyer",
+   "seen_seq": 0,
+   "votes": {
+    "dining table": 3
+   },
+   "x_m": 7.632,
+   "y_m": 10.081
+  },
+  {
+   "belief": 0.846,
+   "carried": false,
+   "disputed": false,
+   "first_step": 0,
+   "hits": 3,
+   "id": 1,
+   "label": "armchair",
+   "last_step": 12,
+   "misses": 0,
+   "points": 5,
+   "reported": true,
+   "room": "foyer",
+   "seen_seq": 0,
+   "votes": {
+    "armchair": 3
+   },
+   "x_m": 3.476,
+   "y_m": 8.566
+  },
+  {
+   "belief": 0.846,
+   "carried": false,
+   "disputed": false,
+   "first_step": 3,
+   "hits": 2,
+   "id": 4,
+   "label": "coffee table",
+   "last_step": 4,
+   "misses": 0,
+   "points": 2,
+   "reported": true,
+   "room": "foyer",
+   "seen_seq": 0,
+   "votes": {
+    "coffee table": 2
+   },
+   "x_m": 2.399,
+   "y_m": 10.069
+  }
+ ],
+ "set_aside": [],
+ "watch": {
+  "gate": 0.9,
+  "held": 0,
+  "items": [
+   "keys",
+   "wallet",
+   "phone",
+   "glasses",
+   "remote"
+  ],
+  "pinned": 0,
+  "pins": {
+   "glasses": [],
+   "keys": [],
+   "phone": [],
+   "remote": [],
+   "wallet": []
+  },
+  "rule": "label"
+ }
+}

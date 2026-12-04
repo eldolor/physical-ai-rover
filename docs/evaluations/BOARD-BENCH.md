@@ -190,6 +190,7 @@ drops counted neither way). Numbers from an invalid run are information only.
 | 2026-11-07 | run 2, `f2baec29` (`dev` with 3.154; image built from `dev` `548e2545`) | **no** (11 `approach` goals ABORTED by nav2 after 0.7-6.7 s) | **2,784** (20) | 38 / 149.1 | 31 | 39 (29 of 40 stopped before the scan; sim: information) | 1,181 | 0 | 0 / 78,483 (max 83.6 ms) | 659 | 0 | 61.2 °C |
 | 2026-11-30 | run 3, `dev` `d64a25ce` (image `plan-3.221` from `dev` `7c2b270b`, same `service/slam`) | **yes** (amendments 5, 9, 11) | **2,140** (20) FAILED | 48 / 177.5 | 41 | 40 (27 of 40 stopped before the scan; sim: information) | 175 | 0 | 0 / 100,245 (max 89.6 ms) | 463 | 0 | 65.5 °C |
 | 2026-12-01 | run 4, `dev` `d64a25ce` (image `plan-3.221`, as run 3) | **yes** (amendments 5, 9, 11) | **1,983** (20) met (one outlier 4,871) | 53 / 156.5 | 31 | 35 (29 of 40 stopped before the scan; sim: information) | 160 | 0 | 0 / 125,762 (max 91.5 ms) | 358 | 0 | 65.1 °C |
+| 2026-12-03 | 3.272.BJ B4 day 1, `dev` `da1ddfd3` (the fix of 3.272.B; image `:latest` `8bb47dc8`) | **yes** (amendments 9, 11; 0 other nav2 aborts) | **826** (20) met (one outlier 2,896 `sim` tier; p50 733) | 49 / 214.5 | 37 | 24 (25 of 40 stopped before the scan; sim: information) | 152 | 0 | 0 / 72,663 (max 90.9 ms) | 561 | 0 | 63.6 °C |
 
 Bars: P7 2.0 s (20 samples, amendment 8); P6 wheels 150 ms, goal 250 ms;
 P5 100 ms and 0 contacts, judged on the Rover (amendment 8: the sim's
@@ -284,6 +285,13 @@ minutes from charger-out; volts are the board's `v` at rest.
 | 2026-12-01 | not logged | 3.137.E run 1 (power-off disabled, the user's word) | 11.66 | 52.4, 10.48 | 70.9, 10.18 | 77.8, 9.99 (no-op) | 95.8, 8.49 (brownout under a burst) | 0.12 V (a lower bound: 10 s refresh) | 6,286 mW | -- | ~1.7 h to Power-off from 12.2 V (98.9-103.0 min; Low 76, brownout 119), EXTRAPOLATED; ~~2.0 h (12.6 V generic)~~ superseded 2026-12-01 | recorded; power-off-before-UPS not tested |
 
 ## Runs
+
+### 2026-12-03, 3.272.BJ B4 day 1: 3.136.C's P7 row after 3.272.B, `dev` `da1ddfd3` (VALID; P7 met on day 1 of 2)
+
+3.136's `run.py lat` as run 4 ran it (its own mix, `lat.sh`), 16:51-18:26 CST, 20 stacks, 20 verdicts (all `found`); the board in sim mode on its wall supply (the Rover's board never opened), up 35 h; the exclusive desktop lock (desktop load <= 1.40); 15 W; 0 OOM kills; max 63.6 C; `MemAvailable` minimum 561 MB; 0 late wheel ticks in 72,663 moving (max 90.9 ms); nav2 185 goals succeeded, 0 aborts outside amendments 5, 9, 11; image `:latest` `8bb47dc8`. Left as found (0 differences, the lease released, the desktop and VLM active). Not updated: the board's brain. Record: `evaluations/jetson-perf-3136/board/lat-3272bj-b4d1-20261203-1645/`.
+* **P7 p90 of 20 = 826 ms (bar 2,000): met on day 1.** p50 733 ms, max 2,896 ms (one verdict over 2 s: a `sim`-tier `box` arrival on `procthor:val:0`; the next, 1,818 ms, a `sim`-tier `dog bed`); the 17 local-tier verdicts all 0.53-0.83 s. (Run 4: 1,983; run 3: 2,140.)
+* P6 and P5 ran in the same stacks (information here; 3.136.C's own bars: wheels zero p99 49 ms goal and 37 ms verb, goal end p99 214.5 ms; P5 scan to zero p99 24 ms, drop to zero p99 152 ms, 0 contacts).
+* **Day 2 is owed on another calendar day** (from 2026-12-04), the same command, before B4 can be called MET.
 
 ### 2026-12-02, 3.272.BJ B3: the arrival verdict after 3.272.B, `dev` `d00b009c` (VALID; B3 FAILED)
 

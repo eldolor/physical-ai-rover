@@ -1,0 +1,28 @@
+robot server memory lock: {"locked": true, "errno": null, "error": null, "limit_soft_kb": "unlimited", "limit_hard_kb": "unlimited", "vm_lck_kb": 19696, "vm_rss_kb": 10048}
+1796341859.889 WARNING identity mission=- vision-picar robot server starting -- version=2026.12.0 git=da1ddfd3b executable=/home/picar/bench-3136/.venv/bin/python config=(default)
+1796341861.591 WARNING ros_drive mission=- a send to the bridge failed -- ROS marked down until it answers
+1796341868.516 WARNING server mission=20261203T235107.954057Z-box nogo: 0 zone(s) for map-8c375473
+1796341869.063 WARNING server mission=20261203T235107.954057Z-box refused (preempted) for ros: brain is driving -- one autonomous driver at a time, so ros was refused until it lapses
+1796341886.296 WARNING server mission=20261203T235107.954057Z-box refused (preempted) for ros: brain is driving -- one autonomous driver at a time, so ros was refused until it lapses
+1796341897.481 WARNING server mission=20261203T235107.954057Z-box refused (preempted) for ros: brain is driving -- one autonomous driver at a time, so ros was refused until it lapses
+1796341905.692 WARNING server mission=20261203T235107.954057Z-box refused (safety_distance) for brain: forward clamped: 19.1cm <= 20cm (depth_grid, aged 193 ms)
+1796341905.796 WARNING server mission=20261203T235107.954057Z-box refused (safety_distance) for ros: forward clamped: 17.5cm <= 20cm (depth_grid, aged 196 ms)
+1796341905.896 WARNING server mission=20261203T235107.954057Z-box refused (safety_distance) for ros: forward clamped: 15.6cm <= 20cm (depth_grid, aged 196 ms)
+1796341905.956 WARNING server mission=20261203T235107.954057Z-box refused (safety_distance) for ros: forward clamped: 19.5cm <= 20cm (depth_grid)
+1796341905.997 WARNING server mission=20261203T235107.954057Z-box refused (safety_distance) for ros: forward clamped: 19.5cm <= 20cm (depth_grid)
+1796341906.049 WARNING server mission=20261203T235107.954057Z-box refused (safety_distance) for ros: forward clamped: 19.5cm <= 20cm (depth_grid)
+1796341906.090 WARNING server mission=20261203T235107.954057Z-box refused (safety_distance) for ros: forward clamped: 19.5cm <= 20cm (depth_grid)
+1796341906.149 WARNING server mission=20261203T235107.954057Z-box refused (safety_distance) for ros: forward clamped: 19.5cm <= 20cm (depth_grid)
+1796341906.190 WARNING server mission=20261203T235107.954057Z-box refused (safety_distance) for ros: forward clamped: 19.5cm <= 20cm (depth_grid)
+1796341906.243 WARNING server mission=20261203T235107.954057Z-box refused (safety_distance) for ros: forward clamped: 19.5cm <= 20cm (depth_grid)
+1796341906.291 WARNING server mission=20261203T235107.954057Z-box refused (safety_distance) for ros: forward clamped: 19.5cm <= 20cm (depth_grid)
+1796341906.348 WARNING server mission=20261203T235107.954057Z-box refused (safety_distance) for ros: forward clamped: 19.5cm <= 20cm (depth_grid)
+1796341906.392 WARNING server mission=20261203T235107.954057Z-box refused (safety_distance) for ros: forward clamped: 19.5cm <= 20cm (depth_grid)
+1796341906.445 WARNING server mission=20261203T235107.954057Z-box refused (safety_distance) for ros: forward clamped: 19.5cm <= 20cm (depth_grid)
+1796341906.491 WARNING server mission=20261203T235107.954057Z-box refused (safety_distance) for ros: forward clamped: 19.5cm <= 20cm (depth_grid)
+1796341906.547 WARNING server mission=20261203T235107.954057Z-box refused (safety_distance) for ros: forward clamped: 19.5cm <= 20cm (depth_grid)
+1796341908.314 WARNING server mission=20261203T235107.954057Z-box refused (preempted) for ros: brain is driving -- one autonomous driver at a time, so ros was refused until it lapses
+1796341935.951 WARNING ros_drive mission=- a send to the bridge failed -- ROS marked down until it answers
+1796341935.953 WARNING server mission=- shutdown: signal 15 -- the wheels commanded to stop; every move is refused from here (shutting_down)
+1796341935.953 WARNING server mission=- stop: could not end the nav2 goal yet, retrying: [Errno 111] Connection refused
+1796341937.152 WARNING server mission=- shutdown: the nav2 goal not seen ended within 1.0s -- it may outlive the restart

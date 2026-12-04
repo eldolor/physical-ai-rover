@@ -1,0 +1,27 @@
+robot server memory lock: {"locked": true, "errno": null, "error": null, "limit_soft_kb": "unlimited", "limit_hard_kb": "unlimited", "vm_lck_kb": 20720, "vm_rss_kb": 9964}
+1796338467.469 WARNING identity mission=- vision-picar robot server starting -- version=2026.12.0 git=da1ddfd3b executable=/home/picar/bench-3136/.venv/bin/python config=(default)
+1796338469.170 WARNING ros_drive mission=- a send to the bridge failed -- ROS marked down until it answers
+1796338476.208 WARNING server mission=20261203T225435.609384Z-box nogo: 0 zone(s) for map-ca47afda
+1796338476.756 WARNING server mission=20261203T225435.609384Z-box refused (preempted) for ros: brain is driving -- one autonomous driver at a time, so ros was refused until it lapses
+1796338487.226 WARNING server mission=20261203T225435.609384Z-box refused (preempted) for ros: brain is driving -- one autonomous driver at a time, so ros was refused until it lapses
+1796338505.373 WARNING server mission=20261203T225435.609384Z-box refused (preempted) for ros: brain is driving -- one autonomous driver at a time, so ros was refused until it lapses
+1796338521.825 WARNING server mission=20261203T225435.609384Z-box refused (preempted) for ros: brain is driving -- one autonomous driver at a time, so ros was refused until it lapses
+1796338524.730 WARNING server mission=20261203T225435.609384Z-box refused (safety_distance) for ros: forward clamped: 19.2cm <= 20cm (depth_grid, aged 157 ms)
+1796338524.794 WARNING server mission=20261203T225435.609384Z-box refused (safety_distance) for ros: forward clamped: 19.5cm <= 20cm (depth_grid)
+1796338524.831 WARNING server mission=20261203T225435.609384Z-box refused (safety_distance) for ros: forward clamped: 19.5cm <= 20cm (depth_grid)
+1796338524.887 WARNING server mission=20261203T225435.609384Z-box refused (safety_distance) for ros: forward clamped: 19.5cm <= 20cm (depth_grid)
+1796338524.934 WARNING server mission=20261203T225435.609384Z-box refused (safety_distance) for ros: forward clamped: 19.5cm <= 20cm (depth_grid)
+1796338524.984 WARNING server mission=20261203T225435.609384Z-box refused (safety_distance) for ros: forward clamped: 19.5cm <= 20cm (depth_grid)
+1796338525.027 WARNING server mission=20261203T225435.609384Z-box refused (safety_distance) for ros: forward clamped: 19.5cm <= 20cm (depth_grid)
+1796338525.081 WARNING server mission=20261203T225435.609384Z-box refused (safety_distance) for ros: forward clamped: 19.5cm <= 20cm (depth_grid)
+1796338525.129 WARNING server mission=20261203T225435.609384Z-box refused (safety_distance) for ros: forward clamped: 19.5cm <= 20cm (depth_grid)
+1796338525.196 WARNING server mission=20261203T225435.609384Z-box refused (safety_distance) for ros: forward clamped: 19.5cm <= 20cm (depth_grid)
+1796338525.232 WARNING server mission=20261203T225435.609384Z-box refused (safety_distance) for ros: forward clamped: 19.5cm <= 20cm (depth_grid)
+1796338525.282 WARNING server mission=20261203T225435.609384Z-box refused (safety_distance) for ros: forward clamped: 19.5cm <= 20cm (depth_grid)
+1796338525.327 WARNING server mission=20261203T225435.609384Z-box refused (safety_distance) for ros: forward clamped: 19.5cm <= 20cm (depth_grid)
+1796338527.988 WARNING server mission=20261203T225435.609384Z-box refused (preempted) for ros: brain is driving -- one autonomous driver at a time, so ros was refused until it lapses
+1796338564.851 WARNING server mission=20261203T225435.609384Z-box refused (preempted) for ros: brain is driving -- one autonomous driver at a time, so ros was refused until it lapses
+1796338574.043 WARNING ros_drive mission=- a send to the bridge failed -- ROS marked down until it answers
+1796338574.046 WARNING server mission=- shutdown: signal 15 -- the wheels commanded to stop; every move is refused from here (shutting_down)
+1796338574.047 WARNING server mission=- stop: could not end the nav2 goal yet, retrying: [Errno 111] Connection refused
+1796338575.204 WARNING server mission=- shutdown: the nav2 goal not seen ended within 1.0s -- it may outlive the restart
