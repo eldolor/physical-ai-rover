@@ -21,7 +21,8 @@ import time
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-RESULTS = HERE.parent / "results"
+ROUND = os.environ.get("BAKEOFF_ROUND", "1")
+RESULTS = HERE.parent / "results" / ("" if ROUND == "1" else f"round{ROUND}")
 A0 = Path("/tmp/claude-0/s/070118539966/scratchpad/a0")
 ENVS = {
     "mujoco": A0 / "v-mujoco/bin/python",

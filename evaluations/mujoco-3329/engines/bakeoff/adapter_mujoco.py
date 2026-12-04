@@ -36,8 +36,12 @@ import common as C  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
 OUT = HERE.parent / "mujoco"
-CAL = OUT / "patch_calibration.json"
-DT = 0.002
+ROUND = os.environ.get("BAKEOFF_ROUND", "1")
+# Round 1: MuJoCo's defaults. Round 2 (amendment 6, the user): the elliptic
+# cone, impratio 10, a 1 ms step; the patch recalibrated in its own cache.
+CAL = OUT / ("patch_calibration.json" if ROUND == "1" else "patch_calibration_r2.json")
+DT = 0.002 if ROUND == "1" else 0.001
+SOLVER = "" if ROUND == "1" else ' cone="elliptic" impratio="10"'
 PATCH_DAMP = None   # set from params at build
 
 
@@ -142,7 +146,7 @@ def build_xml(P, scene, friction, pose, patch_tc=None, render=False):
     return f"""
 <mujoco model="bakeoff-{scene}">
   <compiler angle="degree"/>
-  <option timestep="{DT}" integrator="implicitfast" gravity="0 0 {-P['gravity']}"/>
+  <option timestep="{DT}" integrator="implicitfast"{SOLVER} gravity="0 0 {-P['gravity']}"/>
   <visual><global offwidth="{cam['width']}" offheight="{cam['height']}" fovy="{cam['fovy_deg']}"/>
           <quality shadowsize="2048"/></visual>
   <asset>

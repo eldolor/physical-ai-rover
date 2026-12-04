@@ -403,7 +403,8 @@ def k8(Sim, quick=False, engine=None, scene="board", speed=None, friction=None,
     cam = C.camera(P, target)
     outdir = Path(outdir or HERE / "out" / engine)
     outdir.mkdir(parents=True, exist_ok=True)
-    mp4 = outdir / f"{scene}.mp4"
+    r2 = os.environ.get("BAKEOFF_ROUND", "1")
+    mp4 = outdir / (f"{scene}.mp4" if r2 == "1" else f"{scene}-r{r2}.mp4")
     W, H = cam["width"], cam["height"]
     ff = subprocess.Popen(
         ["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24",

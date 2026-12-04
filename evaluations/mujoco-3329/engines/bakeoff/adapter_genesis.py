@@ -55,8 +55,11 @@ import common as C  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
 OUT = HERE.parent / "genesis"
-CAL = OUT / "patch_calibration.json"
-DT = 0.01                 # SimOptions' documented default (hello_genesis, control_your_robot)
+ROUND = os.environ.get("BAKEOFF_ROUND", "1")
+# Round 1: SimOptions' documented default step. Round 2 (amendment 6, the
+# user): 1 ms, the patch recalibrated in its own cache.
+CAL = OUT / ("patch_calibration.json" if ROUND == "1" else "patch_calibration_r2.json")
+DT = 0.01 if ROUND == "1" else 0.001  # round 1: hello_genesis, control_your_robot
 ROVER_DR = 1.0            # the default dampratio every unsoftened geom carries
 SOLIMP = (0.9, 0.95, 0.001, 0.5, 2.0)   # Genesis's default impedance (gu.default_solver_params)
 
