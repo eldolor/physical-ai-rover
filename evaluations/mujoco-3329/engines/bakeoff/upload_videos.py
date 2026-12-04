@@ -58,12 +58,13 @@ def main(argv=None) -> int:
         rows.append((engine, f.name, key, f.stat().st_size, sha256(f)))
         print(f"{'(dry) ' if a.dry_run else ''}{key}  {f.stat().st_size} B")
     lines = ["# K8's videos (3.329.A1)", "",
-             f"Rendered at commit `{commit}`; stored private in `s3://{BUCKET}/` "
+             f"Uploaded from commit `{commit}` (each video's k8 result JSON records when it was rendered); stored private in `s3://{BUCKET}/` "
              "(amendment 3), never committed. Watch them in the Lab console's "
              "Evaluations tab (3.330), folder `mujoco-3329/videos/<engine>`.", "",
              "| engine | file | key | bytes | sha256 |", "|---|---|---|---|---|"]
     lines += [f"| {e} | {n} | `{k}` | {s} | `{h}` |" for e, n, k, s, h in rows]
-    (HERE.parent / "videos.md").write_text("\n".join(lines) + "\n")
+    if not a.dry_run:
+        (HERE.parent / "videos.md").write_text("\n".join(lines) + "\n")
     return 0
 
 

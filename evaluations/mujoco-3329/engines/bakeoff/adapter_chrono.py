@@ -7,7 +7,9 @@ Setup, as Chrono's own documentation and demos recommend it for a small
 wheeled robot on rigid ground (recorded in ../chrono/SETUP.md):
 * NSC (non-smooth, complementarity) contact, as in Chrono's own rigid
   wheeled-robot demos (demo_ROBOT_Curiosity_Rigid / Viper_Rigid /
-  Turtlebot_Rigid): Bullet collision, 2.5 mm envelope and margin, step 1 ms;
+  Turtlebot_Rigid): Bullet collision, 2.5 mm envelope and margin; their
+  step is 1 ms, but this adapter runs 0.1 ms (DT below): the motor law,
+  applied explicitly, is unstable over about 0.13 ms (SETUP.md);
   the solver and integrator SetChronoSolver.py recommends for NSC
   (Barzilai-Borwein, 100 iterations; Euler implicit linearized);
 * the motor law from Python before every physics step: a
@@ -326,7 +328,7 @@ def _rest_z(P, friction, x, compliance, dampf):
 
 def calibrate(P, sink_mm, friction):
     """The patch's compliance (m/N) that gives the asked rest sinkage."""
-    table = json.loads(CAL.read_text()) if CAL.exists() else {}
+    table = C.cal_load(CAL, P)
     key = f"{sink_mm:.3f}"
     if key in table:
         e = table[key]
@@ -350,7 +352,7 @@ def calibrate(P, sink_mm, friction):
     table[key] = {"compliance": best[0], "dampingf": df, "measured_mm": best[1],
                   "rigid_ref_z": rigid, "friction": friction, "dt": DT}
     OUT.mkdir(parents=True, exist_ok=True)
-    CAL.write_text(json.dumps(table, indent=1, sort_keys=True) + "\n")
+    C.cal_save(CAL, P, table)
     return best[0], df, best[1]
 
 

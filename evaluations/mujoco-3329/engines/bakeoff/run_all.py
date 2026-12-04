@@ -23,7 +23,9 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 ROUND = os.environ.get("BAKEOFF_ROUND", "1")
 RESULTS = HERE.parent / "results" / ("" if ROUND == "1" else f"round{ROUND}")
-A0 = Path("/tmp/claude-0/s/070118539966/scratchpad/a0")
+# A0's scratch environments (SETUP.md has each install command); another
+# session points BAKEOFF_ENVS at its own.
+A0 = Path(os.environ.get("BAKEOFF_ENVS", "/tmp/claude-0/s/070118539966/scratchpad/a0"))
 ENVS = {
     "mujoco": A0 / "v-mujoco/bin/python",
     "chrono": A0 / "env-chrono/bin/python",
@@ -39,9 +41,12 @@ def run(engine: str, test: str, extra=()) -> dict:
     out.parent.mkdir(parents=True, exist_ok=True)
     load0 = os.getloadavg()
     t0 = time.time()
-    p = subprocess.run([str(ENVS[engine]), str(HERE / "protocol.py"), engine, test,
-                        "--out", str(out), *extra], cwd=HERE, capture_output=True,
-                       text=True, timeout=TIMEOUT_S)
+    try:
+        p = subprocess.run([str(ENVS[engine]), str(HERE / "protocol.py"), engine, test,
+                            "--out", str(out), *extra], cwd=HERE, capture_output=True,
+                           text=True, timeout=TIMEOUT_S)
+    except subprocess.TimeoutExpired:
+        p = subprocess.CompletedProcess([], 1, "", f"timed out after {TIMEOUT_S} s")
     if p.returncode != 0:
         res = {"test": test, "engine": engine, "error": p.stderr[-3000:], "pass": False}
         out.write_text(json.dumps(res) + "\n")

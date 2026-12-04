@@ -174,12 +174,12 @@ def _rest_z(P, scene, friction, pose, tc):
 
 def calibrate(P, sink_mm, friction):
     """The patch's solref timeconst that gives the asked rest sinkage."""
-    table = json.loads(CAL.read_text()) if CAL.exists() else {}
+    table = C.cal_load(CAL, P)
     key = f"{sink_mm:.3f}"
     if key in table:
         return table[key]["timeconst"], table[key]["measured_mm"]
     x = P["patch"]["x0"] + 1.0
-    rigid = _rest_z(P, "patch", friction, (x, 0, 0), 0.004)   # 2 dt: as stiff as it goes
+    rigid = _rest_z(P, "patch", friction, (x, 0, 0), 2 * DT)   # 2 dt: as stiff as it goes
     lo, hi = 0.004, 1.0
     best = None
     for _ in range(30):
@@ -194,7 +194,7 @@ def calibrate(P, sink_mm, friction):
             hi = tc
     table[key] = {"timeconst": best[0], "measured_mm": best[1], "rigid_ref_z": rigid}
     OUT.mkdir(parents=True, exist_ok=True)
-    CAL.write_text(json.dumps(table, indent=1, sort_keys=True) + "\n")
+    C.cal_save(CAL, P, table)
     return best
 
 

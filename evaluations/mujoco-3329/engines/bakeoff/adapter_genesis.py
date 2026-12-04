@@ -197,7 +197,7 @@ def _rover_default_tc(sim):
 def calibrate(P, sink_mm, friction):
     """The patch geom's timeconst giving the asked rest sinkage, found by
     bisection in ONE built scene (sol_params set at run time, state reset)."""
-    table = json.loads(CAL.read_text()) if CAL.exists() else {}
+    table = C.cal_load(CAL, P)
     key = f"{sink_mm:.3f}"
     if key in table:
         return table[key]["patch_timeconst"], table[key]["measured_mm"]
@@ -233,7 +233,7 @@ def calibrate(P, sink_mm, friction):
                   "rover_timeconst": tc_rover, "pair_timeconst": 0.5 * (best[0] + tc_rover),
                   "pair_dampratio": P_DAMP[0], "patch_dampratio": 2 * P_DAMP[0] - ROVER_DR}
     OUT.mkdir(parents=True, exist_ok=True)
-    CAL.write_text(json.dumps(table, indent=1, sort_keys=True) + "\n")
+    C.cal_save(CAL, P, table)
     return best
 
 

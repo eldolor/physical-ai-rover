@@ -421,14 +421,18 @@ def k8(Sim, quick=False, engine=None, scene="board", speed=None, friction=None,
         assert img.shape == (H, W, 3), img.shape
         ff.stdin.write(img.tobytes())
         frames += 1
-    settle(sim)
-    emit()
-    drive(sim, v)
-    for _ in range(int(round(secs * fps))):
-        sim.step(per_frame)
+    try:
+        settle(sim)
         emit()
-    ff.stdin.close()
-    ff.wait()
+        drive(sim, v)
+        for _ in range(int(round(secs * fps))):
+            sim.step(per_frame)
+            emit()
+    finally:
+        ff.stdin.close()
+        ff.wait()
+    if ff.returncode != 0:
+        raise RuntimeError(f"ffmpeg exited {ff.returncode}: {mp4} is not a usable video")
     extra = {}
     if hasattr(sim, "save_extra"):
         extra = sim.save_extra(outdir, scene) or {}

@@ -352,7 +352,7 @@ def patch_dissipation(P, sink_mm):
 
 
 def calibrate(P, sink_mm, friction):
-    table = json.loads(CAL.read_text()) if CAL.exists() else {}
+    table = C.cal_load(CAL, P)
     key = f"{sink_mm:.3f}"
     if key in table:
         e = table[key]
@@ -375,7 +375,7 @@ def calibrate(P, sink_mm, friction):
     table[key] = {"hydroelastic_modulus": best[0], "dissipation": d,
                   "measured_mm": best[1], "bisection": trace}
     OUT.mkdir(parents=True, exist_ok=True)
-    CAL.write_text(json.dumps(table, indent=1, sort_keys=True) + "\n")
+    C.cal_save(CAL, P, table)
     return best[0], d, best[1]
 
 

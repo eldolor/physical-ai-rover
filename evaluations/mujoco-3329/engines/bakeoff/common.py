@@ -104,12 +104,12 @@ def _hull_faces(v: np.ndarray) -> list[tuple[int, int, int]]:
     ring = list(range(n)) + [0]
     for i in range(n):
         a, b = ring[i], ring[i + 1]
-        faces.append((a, b, b + n))
-        faces.append((a, b + n, a + n))
+        faces.append((a, b + n, b))
+        faces.append((a, a + n, b + n))
     # caps (fans), y = -wy and y = +wy
     for i in range(1, n - 1):
-        faces.append((0, i + 1, i))
-        faces.append((n, n + i, n + i + 1))
+        faces.append((0, i, i + 1))
+        faces.append((n, n + i + 1, n + i))
     return faces
 
 
@@ -151,6 +151,31 @@ def scan_poses(count: int, seed: int = 329) -> list[tuple[float, float, float]]:
                for x0, y0, x1, y1 in W["boxes"]):
             out.append((x, y, r.uniform(-math.pi, math.pi)))
     return out
+
+
+# -- the patch calibration caches --------------------------------------------
+
+def params_fingerprint(P: dict) -> str:
+    """What a patch calibration depends on: the Rover, the motor, the patch
+    and gravity. A cache made under other values is not reused (review,
+    2026-12-04: 3.329.D will replace the placeholders)."""
+    import hashlib
+    keep = {k: P[k] for k in ("gravity", "chassis", "wheel", "motor", "patch")}
+    return hashlib.sha256(json.dumps(keep, sort_keys=True).encode()).hexdigest()[:16]
+
+
+def cal_load(path: Path, P: dict) -> dict:
+    """The cache's entries, or {} when it was made under other parameters."""
+    if not path.exists():
+        return {}
+    table = json.loads(path.read_text())
+    return table if table.get("_params") == params_fingerprint(P) else {}
+
+
+def cal_save(path: Path, P: dict, table: dict) -> None:
+    table["_params"] = params_fingerprint(P)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(table, indent=1, sort_keys=True) + "\n")
 
 
 def camera(P: dict, target: tuple[float, float, float]) -> dict:
