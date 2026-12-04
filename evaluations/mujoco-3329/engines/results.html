@@ -59,42 +59,42 @@
 </tr>
 </table></div>
 <h2>Round 2 (amendment 6): MuJoCo elliptic cone, impratio 10, 1 ms; Genesis 1 ms</h2><div class='wrap'><table><tr><th>criterion</th><th>mujoco</th><th>genesis</th></tr>
-<tr><th>verdict</th><th>passes every bar</th><th>passes every bar</th></tr>
+<tr><th>verdict</th><th>passes every bar</th><th>out (K1, K5, K6)</th></tr>
 <tr><td>K1 speed: &gt;= 5x real time</td>
 <td class='ok'>31.86 (step 1 ms)</td>
-<td class=''>--</td>
+<td class='no'>3.25 (step 1 ms)</td>
 </tr>
 <tr><td>K2 stable: 40/40 runs, contact &lt;= 2 mm</td>
 <td class='ok'>drift 0.000 mm; 40/40 runs; deepest 1.98 mm (board)</td>
-<td class=''>--</td>
+<td class='ok'>drift 0.000 mm; 40/40 runs; deepest 1.02 mm (board)</td>
 </tr>
 <tr><td>K3 repeatable: 10/10</td>
 <td class='ok'>10/10</td>
-<td class=''>--</td>
+<td class='ok'>10/10</td>
 </tr>
 <tr><td>K4a braking orders right</td>
 <td class='ok'>at 0.5 m/s: 67.2 mm at friction 0.3, 21.1 mm at 1.0</td>
-<td class=''>--</td>
+<td class='ok'>at 0.5 m/s: 44.0 mm at friction 0.3, 20.1 mm at 1.0</td>
 </tr>
 <tr><td>K4b 12 mm lip: held slow, crosses fast</td>
 <td class='ok'>friction 0.3: held at 0.3, crosses at 0.5 m/s; friction 0.5: held at 0.3, crosses at 0.5 m/s</td>
-<td class=''>--</td>
+<td class='ok'>friction 0.3: held at 0.3, crosses at 0.5 m/s; friction 0.5: held at 0.3, crosses at 0.5 m/s</td>
 </tr>
 <tr><td>K4c pivot falls short, more at high friction</td>
 <td class='ok'>0.3: 23.0, 0.5: 18.3, 0.7: 15.4, 1: 9.6 degrees</td>
-<td class=''>--</td>
+<td class='ok'>0.3: 32.9, 0.5: 30.7, 0.7: 29.6, 1: 28.5 degrees</td>
 </tr>
 <tr><td>K4d shag: slip grows with softness</td>
 <td class='ok'>2 mm: 0.025, 5 mm: 0.063, 10 mm: 0.124, 15 mm: 0.180</td>
-<td class=''>--</td>
+<td class='ok'>2 mm: 0.026, 5 mm: 0.062, 10 mm: 0.108, 15 mm: 0.166</td>
 </tr>
 <tr><td>K5 board rocks: 10/10</td>
 <td class='ok'>10/10; deck rises 16.3-18.8 mm</td>
-<td class=''>--</td>
+<td class='no'>5/10; deck rises 3.6-6.5 mm</td>
 </tr>
 <tr><td>K6 scan: &lt;= 2 ms</td>
 <td class='ok'>0.14 ms; 100.0 % of rays within 1 cm</td>
-<td class=''>--</td>
+<td class='no'>2.27 ms; 100.0 % of rays within 1 cm</td>
 </tr>
 </table></div>
-<p><small>Built from the repo's results at commit 93ed1a6edf7e (evaluations/mujoco-3329/engines/results/); the plan's 3.329 file has the causes and the decision.</small></p></body></html>
+<p><small>Built from the repo's results at commit 9189158724ff (evaluations/mujoco-3329/engines/results/); the plan's 3.329 file has the causes and the decision.</small></p></body></html>
