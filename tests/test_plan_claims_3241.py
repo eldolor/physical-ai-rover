@@ -49,7 +49,7 @@ def test_a_the_gate_prints_the_warning_and_does_not_refuse(repo, owners, monkeyp
     monkeypatch.setattr(ps, "gate_dir", lambda: str(os.path.join(repo, ".git")))
     monkeypatch.setattr(ps, "warn_reviews", lambda *a_: None)
     ran = []
-    monkeypatch.setattr(ps, "run_tests", lambda root, full: ran.append(full) or True)
+    monkeypatch.setattr(ps, "run_tests", lambda root, full, files=(): ran.append(full) or True)
     monkeypatch.setattr(ps, "spec_lint_ok", lambda *a_: True, raising=False)
     try:
         ps.cmd_gate(base, sha)

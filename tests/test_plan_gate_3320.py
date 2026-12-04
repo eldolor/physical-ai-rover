@@ -79,7 +79,7 @@ def _gate(monkeypatch, path):
     monkeypatch.chdir(path)
     _git(path, "fetch", "-q", "origin")
     ran = []
-    monkeypatch.setattr(ps, "run_tests", lambda root, full: ran.append(full) or True)
+    monkeypatch.setattr(ps, "run_tests", lambda root, full, files=(): ran.append(full) or True)
     monkeypatch.setattr(ps, "_claims", lambda: types.SimpleNamespace(
         push_refusals=lambda *a, **k: []))
     ps.cmd_gate(_out(path, "rev-parse", "origin/dev"), _out(path, "rev-parse", "HEAD"))
@@ -88,7 +88,7 @@ def _gate(monkeypatch, path):
 
 def _ready(monkeypatch, path):
     monkeypatch.chdir(path)
-    monkeypatch.setattr(ps, "run_tests", lambda root, full: True)
+    monkeypatch.setattr(ps, "run_tests", lambda root, full, files=(): True)
     ps.cmd_ready()
 
 

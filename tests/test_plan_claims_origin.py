@@ -361,7 +361,7 @@ def test_criterion_6_the_push_gate_needs_the_sections_claim(repo, owners, monkey
     monkeypatch.setenv("PICAR_CLAIM_PID", str(a["pid"]))
     monkeypatch.setattr(ps, "gate_dir", lambda: str(os.path.join(repo, ".git")))
     ran = []
-    monkeypatch.setattr(ps, "run_tests", lambda root, full: ran.append(full) or True)
+    monkeypatch.setattr(ps, "run_tests", lambda root, full, files=(): ran.append(full) or True)
     with pytest.raises(SystemExit, match="plan_section.py claim"):
         ps.cmd_gate(base, sha)
     assert ran == []

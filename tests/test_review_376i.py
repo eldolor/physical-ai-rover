@@ -55,7 +55,7 @@ def test_the_gate_refuses_an_untracked_file_the_tests_would_import(tmp_path, mon
     g("add", "."); g("commit", "-qm", "a tool")
     (repo / "helper.py").write_text("x = 1\n")           # never added
     head = g("rev-parse", "HEAD")
-    monkeypatch.setattr(ps, "run_tests", lambda root, full: True)
+    monkeypatch.setattr(ps, "run_tests", lambda root, full, files=(): True)
     with pytest.raises(SystemExit) as exc:
         ps.cmd_gate(base, head)
     assert "helper.py" in str(exc.value)
@@ -72,7 +72,7 @@ def test_a_status_setting_does_not_hide_the_untracked_file(tmp_path, monkeypatch
 def test_ready_refuses_an_untracked_file_too(tmp_path, monkeypatch):
     repo, g = _with_origin(tmp_path, monkeypatch)
     (repo / "helper.py").write_text("x = 1\n")
-    monkeypatch.setattr(ps, "run_tests", lambda root, full: True)
+    monkeypatch.setattr(ps, "run_tests", lambda root, full, files=(): True)
     with pytest.raises(SystemExit) as exc:
         ps.cmd_ready()
     assert "helper.py" in str(exc.value)
@@ -149,7 +149,7 @@ def test_a_code_file_renamed_to_markdown_runs_the_tier(tmp_path, monkeypatch):
     g("mv", "eval.json", "eval.md")
     g("commit", "-qm", "rename")
     ran = []
-    monkeypatch.setattr(ps, "run_tests", lambda root, full: ran.append(full) or True)
+    monkeypatch.setattr(ps, "run_tests", lambda root, full, files=(): ran.append(full) or True)
     ps.cmd_gate(base, g("rev-parse", "HEAD"))
     assert ran == [False], "only the spec lint ran"
 
