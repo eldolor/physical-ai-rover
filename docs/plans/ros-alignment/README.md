@@ -336,4 +336,5 @@ numbered 3.18 here. New sections: `python tools/plan_section.py new`
 | [3.330](3.330-lab-evaluations-tab.md) | The Lab console's Evaluations tab: evaluation media in S3, viewable any time |
 | [3.331](3.331-mujoco-rover-runbook.md) | The attended Rover session for the MuJoCo body: D's run-book |
 | [3.332](3.332-engine-reeval.md) | The simulator engine re-evaluated on the CAD Rover and the household hurdles |
+| [3.333](3.333-otel-pin.md) | Pin opentelemetry-api: fastapi 0.165's telemetry middleware breaks every ASGI request |
 <!-- /sections -->

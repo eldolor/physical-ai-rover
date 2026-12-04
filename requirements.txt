@@ -10,6 +10,16 @@ uvicorn
 pydantic
 httpx
 
+# fastapi 0.165's telemetry middleware (fastapi/telemetry/_asgi.py) calls
+# opentelemetry._logs.get_logger(name, version, provider, schema_url=)
+# positionally. opentelemetry-api 1.46.0 made those arguments keyword-only, so
+# every ASGI request raised TypeError (903 failed tests, 2026-12-04, 3.333).
+# 1.46.1 fixed it. Exclude only the broken release, so an environment that
+# already holds 1.46.0 is upgraded and a fresh one is not held back.
+# Unpin when no supported fastapi can resolve 1.46.0. The shipped images
+# install from the hash locks, which pin 1.45.3 (3.289).
+opentelemetry-api!=1.46.0
+
 
 # UI tests (tests/test_ui.py) -- drives the real twin in a real browser at a
 # phone viewport, which is the only way to catch the class of bug that has
