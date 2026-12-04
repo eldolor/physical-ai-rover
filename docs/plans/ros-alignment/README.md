@@ -334,4 +334,5 @@ numbered 3.18 here. New sections: `python tools/plan_section.py new`
 | [3.328](3.328-sigint-and-cancel-spelling.md) | Tests that need SIGINT under a background run; remote_navigator's cancel spelling |
 | [3.329](3.329-mujoco-contact-body.md) | A MuJoCo body in the loop: contact physics for the floor, edges and the balance board |
 | [3.330](3.330-lab-evaluations-tab.md) | The Lab console's Evaluations tab: evaluation media in S3, viewable any time |
+| [3.331](3.331-mujoco-rover-runbook.md) | The attended Rover session for the MuJoCo body: D's run-book |
 <!-- /sections -->
