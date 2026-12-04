@@ -72,6 +72,10 @@ def test_every_walk_of_the_sim_surveys_gives_the_old_distances(monkeypatch):
     # and `808075da` (amendment 3: what a small room is); 3.173 raised
     # tests/test_survey_sweep.py's pins for the same 9 surveys and missed this
     # copy. 3.183.A found both by bisect (evaluations/small-fixes-3183/).
-    assert [r["label_calls"] for r in rows] == [5, 7, 6, 34, 33, 35, 44, 45, 42]
+    # 3.305.D: 6 -> 7 and 45 -> 46, by 3.180.A's view-goal reuse by design
+    # (`4fd20feb1`, landed 2026-11-15 06:49, before 3.183.A's re-pin landed
+    # unre-run); with `brain.explore.VIEW_REUSE_BUDGET = 0` today's dev gives
+    # the old list exactly.
+    assert [r["label_calls"] for r in rows] == [5, 7, 7, 34, 33, 35, 44, 46, 42]
     assert len(seen) > 50
     assert bad == []

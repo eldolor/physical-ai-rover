@@ -16,6 +16,9 @@ house, FakeNav for nav2). Recorded 2026-10-13 in 3.70's "Records: S1-S3":
 Raised by 3.173.B (small-room goals; the reasons are in the tests):
 `rooms` median 10 -> 11; `spacing` median 29 -> 31 -> 34, max 44 -> 45,
 rooms >= 95% labelled 46 -> 45 (a regression, accepted and recorded).
+Raised by 3.305.D (3.180.A's view-goal reuse, `4fd20feb1`, never re-pinned
+here): `rooms` median 11 -> 12; `spacing` max 45 -> 46; good rooms unchanged
+or better (`rooms` 24 -> 25, `spacing` 45).
 """
 
 import statistics
@@ -44,7 +47,9 @@ def test_label_calls_and_where_labels_land_do_not_regress(rows):
     if mode == "rooms":
         # 3.173.B amendment 3 (the orchestrator, 2026-11-11): median 10 -> 11 with the
         # small-room regions (off 10/19, good 22; on 11/18, good 24).
-        assert statistics.median(calls) <= 11 and max(calls) <= 20, calls
+        # 3.305.D: median 11 -> 12 by 3.180.A's view-goal reuse by design (`4fd20feb1`;
+        # reuse off, today's dev gives 11/18, good 24; on, 12/17, good 25).
+        assert statistics.median(calls) <= 12 and max(calls) <= 20, calls
         assert good >= 22, good
     else:
         # 3.173.B (the orchestrator, 2026-11-10): the median was 29, the small-room goal's
@@ -54,5 +59,7 @@ def test_label_calls_and_where_labels_land_do_not_regress(rows):
         # Amendment 3 (the orchestrator, 2026-11-11): the SECOND raise in 3.173, 29 -> 31
         # -> 34, max 44 -> 45 (off 29/44, good 46; on 34/45, good 45). Good rooms 46 -> 45
         # is a regression accepted for now, recorded in 3.173's file, not hidden.
-        assert statistics.median(calls) <= 34 and max(calls) <= 45, calls
+        # 3.305.D: max 45 -> 46 by 3.180.A's view-goal reuse by design (`4fd20feb1`;
+        # reuse off, today's dev gives 34/45, good 45; on, 34/46, good 45).
+        assert statistics.median(calls) <= 34 and max(calls) <= 46, calls
         assert good >= 45, good
