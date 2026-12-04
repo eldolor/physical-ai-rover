@@ -1,0 +1,100 @@
+<!DOCTYPE html><html><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>3.329.A1 simulator bake-off</title><style>body{font:14px/1.4 system-ui,sans-serif;margin:16px;color:#222;max-width:1100px}table{border-collapse:collapse;width:100%;margin:8px 0 24px}th,td{border:1px solid #ccc;padding:5px;font-size:13px;vertical-align:top;text-align:left}th{background:#f3f3f3}td.ok{background:#e6f4e6}td.no{background:#fbe4e4}.wrap{overflow-x:auto}small{color:#666}</style></head><body>
+<h1>Simulator bake-off (3.329.A1)</h1>
+<p>Which physics engine the Rover's simulator should use: the same Rover, lip, shag patch and balance board in each, the same procedures, bars written before measuring. Green passes its bar, red fails. An engine failing K2, K3, K4 or K5 is out. Videos: this folder's <code>videos/&lt;engine&gt;/</code> (round 2's end in <code>-r2</code>); raw numbers: <code>results/</code>.</p>
+<h2>Round 1: each engine as its documentation sets it up</h2><div class='wrap'><table><tr><th>criterion</th><th>mujoco</th><th>drake</th><th>genesis</th><th>chrono</th></tr>
+<tr><th>verdict</th><th>out (K2, K4a, K5)</th><th>out (K1, K2, K4d, K5)</th><th>out (K2, K4a, K4c, K6)</th><th>out (K1, K2, K4d)</th></tr>
+<tr><td>K1 speed: &gt;= 5x real time</td>
+<td class='ok'>112.75 (step 2 ms)</td>
+<td class='no'>0.56 (step 1 ms)</td>
+<td class='ok'>28.87 (step 10 ms)</td>
+<td class='no'>0.29 (step 0.1 ms)</td>
+</tr>
+<tr><td>K2 stable: 40/40 runs, contact &lt;= 2 mm</td>
+<td class='no'>drift 0.000 mm; 39/40 runs; deepest 2.08 mm (board)</td>
+<td class='no'>drift 0.164 mm; 39/40 runs; deepest 3.29 mm (board)</td>
+<td class='no'>drift 0.000 mm; 20/40 runs; deepest 4.31 mm (board)</td>
+<td class='no'>drift 0.079 mm; 33/40 runs; deepest 4.42 mm (patch)</td>
+</tr>
+<tr><td>K3 repeatable: 10/10</td>
+<td class='ok'>10/10</td>
+<td class='ok'>10/10</td>
+<td class='ok'>10/10</td>
+<td class='ok'>10/10</td>
+</tr>
+<tr><td>K4a braking orders right</td>
+<td class='no'>at 0.5 m/s: 94.2 mm at friction 0.3, 22.7 mm at 1.0</td>
+<td class='ok'>at 0.5 m/s: 64.7 mm at friction 0.3, 19.6 mm at 1.0</td>
+<td class='no'>at 0.5 m/s: 70.1 mm at friction 0.3, 70.0 mm at 1.0</td>
+<td class='ok'>at 0.5 m/s: 43.4 mm at friction 0.3, 14.6 mm at 1.0</td>
+</tr>
+<tr><td>K4b 12 mm lip: held slow, crosses fast</td>
+<td class='ok'>friction 0.3: held at 0.3, crosses at 0.5 m/s; friction 0.5: held at 0.3, crosses at 0.5 m/s</td>
+<td class='ok'>friction 0.3: held at 0.3, crosses at 0.5 m/s; friction 0.5: held at 0.3, crosses at 0.5 m/s</td>
+<td class='ok'>friction 0.3: held at 0.3, crosses at 0.5 m/s; friction 0.5: held at 0.3, crosses at 0.5 m/s</td>
+<td class='ok'>friction 0.3: held at 0.3, crosses at 0.5 m/s; friction 0.5: held at 0.3, crosses at 0.5 m/s</td>
+</tr>
+<tr><td>K4c pivot falls short, more at high friction</td>
+<td class='ok'>0.3: 23.9, 0.5: 13.9, 0.7: 11.5, 1: 10.2 degrees</td>
+<td class='ok'>0.3: 42.2, 0.5: 41.9, 0.7: 41.4, 1: 40.6 degrees</td>
+<td class='no'>0.3: 32.4, 0.5: 33.9, 0.7: 33.5, 1: 33.6 degrees</td>
+<td class='ok'>0.3: 37.7, 0.5: 36.9, 0.7: 36.1, 1: 26.4 degrees</td>
+</tr>
+<tr><td>K4d shag: slip grows with softness</td>
+<td class='ok'>2 mm: 0.024, 5 mm: 0.065, 10 mm: 0.124, 15 mm: 0.139</td>
+<td class='no'>2 mm: -0.002, 5 mm: -0.009, 10 mm: -0.010, 15 mm: -0.010</td>
+<td class='ok'>2 mm: 0.026, 5 mm: 0.066, 10 mm: 0.131, 15 mm: 0.197</td>
+<td class='no'>2 mm: 0.000, 5 mm: 0.000, 10 mm: 0.002, 15 mm: -0.001</td>
+</tr>
+<tr><td>K5 board rocks: 10/10</td>
+<td class='no'>2/10; deck rises 2.8-5.2 mm</td>
+<td class='no'>9/10; deck rises 0.7-40.7 mm</td>
+<td class='ok'>10/10; deck rises 16.9-26.7 mm</td>
+<td class='ok'>10/10; deck rises 10.1-13.4 mm</td>
+</tr>
+<tr><td>K6 scan: &lt;= 2 ms</td>
+<td class='ok'>0.14 ms; 100.0 % of rays within 1 cm</td>
+<td class='ok'>1.37 ms; 99.7 % of rays within 1 cm</td>
+<td class='no'>2.06 ms; 100.0 % of rays within 1 cm</td>
+<td class='ok'>1.29 ms; 98.3 % of rays within 1 cm</td>
+</tr>
+</table></div>
+<h2>Round 2 (amendment 6): MuJoCo elliptic cone, impratio 10, 1 ms; Genesis 1 ms</h2><div class='wrap'><table><tr><th>criterion</th><th>mujoco</th><th>genesis</th></tr>
+<tr><th>verdict</th><th>passes every bar</th><th>passes every bar</th></tr>
+<tr><td>K1 speed: &gt;= 5x real time</td>
+<td class='ok'>31.86 (step 1 ms)</td>
+<td class=''>--</td>
+</tr>
+<tr><td>K2 stable: 40/40 runs, contact &lt;= 2 mm</td>
+<td class='ok'>drift 0.000 mm; 40/40 runs; deepest 1.98 mm (board)</td>
+<td class=''>--</td>
+</tr>
+<tr><td>K3 repeatable: 10/10</td>
+<td class='ok'>10/10</td>
+<td class=''>--</td>
+</tr>
+<tr><td>K4a braking orders right</td>
+<td class='ok'>at 0.5 m/s: 67.2 mm at friction 0.3, 21.1 mm at 1.0</td>
+<td class=''>--</td>
+</tr>
+<tr><td>K4b 12 mm lip: held slow, crosses fast</td>
+<td class='ok'>friction 0.3: held at 0.3, crosses at 0.5 m/s; friction 0.5: held at 0.3, crosses at 0.5 m/s</td>
+<td class=''>--</td>
+</tr>
+<tr><td>K4c pivot falls short, more at high friction</td>
+<td class='ok'>0.3: 23.0, 0.5: 18.3, 0.7: 15.4, 1: 9.6 degrees</td>
+<td class=''>--</td>
+</tr>
+<tr><td>K4d shag: slip grows with softness</td>
+<td class='ok'>2 mm: 0.025, 5 mm: 0.063, 10 mm: 0.124, 15 mm: 0.180</td>
+<td class=''>--</td>
+</tr>
+<tr><td>K5 board rocks: 10/10</td>
+<td class='ok'>10/10; deck rises 16.3-18.8 mm</td>
+<td class=''>--</td>
+</tr>
+<tr><td>K6 scan: &lt;= 2 ms</td>
+<td class='ok'>0.14 ms; 100.0 % of rays within 1 cm</td>
+<td class=''>--</td>
+</tr>
+</table></div>
+<p><small>Built from the repo's results at commit 93ed1a6edf7e (evaluations/mujoco-3329/engines/results/); the plan's 3.329 file has the causes and the decision.</small></p></body></html>
