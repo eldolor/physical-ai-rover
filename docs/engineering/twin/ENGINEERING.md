@@ -77,7 +77,9 @@ line: `backing` and `holding` (front or rear) in both voices, with
 while `holding` (backing, Stop ends it first); `unusable`
 said without a button; `no_imu` only in Engineer mode. 3.331.G: with
 `tilt.record` true the banner says the guard is recording (`tilt.recording`,
-the would-be count and the hard limit) when nothing else is shown, and adds
+the would-be count and the hard limit) when nothing else is shown --
+`tilt.recordingNoImu` instead with `no_imu`, in both voices, as nothing
+trips then -- and adds
 `tilt.recordingTag` after any other state's text (`data-record="1"`). An unanswered poll
 keeps the last state shown. `tests/test_ui_tilt.py` (red first);
 `docs/evaluations/twin-3.247-tilt.png`, `docs/evaluations/twin-3.331G-recording.png`.

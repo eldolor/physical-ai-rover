@@ -141,6 +141,10 @@ UNUSABLE_AFTER_S = 0.3
 # raise the trip (TRIP_DROP_M + BRAKE_ALLOW_MAX_M, 1.5 cm), so at the hard
 # limit every trip is the one without record mode.
 HARD_DROP_M = 0.020
+# An end's would-be trip is counted again only once its dip has fallen under
+# this fraction of the trip (review: a dip wobbling about the trip on shag
+# would count each wobble).
+REARM_FRACTION = 0.5
 # Record mode's start key and its one-shot token (`record_at_start()`).
 RECORD_KEY = "ROBOT_TILT_RECORD"
 RECORD_TOKEN_PATH = "~/.picar-tilt-record"
@@ -159,8 +163,13 @@ def record_at_start(mode: str, environ=None, token_path: Optional[str] = None) -
     any restart, a reboot (the drop-in is in /run) and putback. `refused`:
     why a set key was not honoured, else None. Unset: (False, None) and the
     token file is not touched."""
-    env = os.environ if environ is None else environ
-    token = (env.get(RECORD_KEY) or "").strip()
+    if environ is None:
+        # Literal names, so tools/env_registry.py sees both reads (review).
+        token = os.environ.get("ROBOT_TILT_RECORD", "").strip()
+        drop = os.environ.get("ROBOT_DEPTH_DROP", "")
+    else:
+        token = (environ.get(RECORD_KEY) or "").strip()
+        drop = environ.get("ROBOT_DEPTH_DROP") or ""
     if not token:
         return False, None
     path = os.path.expanduser(token_path or RECORD_TOKEN_PATH)
@@ -176,6 +185,9 @@ def record_at_start(mode: str, environ=None, token_path: Optional[str] = None) -
         pass
     except OSError as e:
         return False, f"{RECORD_KEY}: its token {path} could not be removed ({e}); not recording"
+    if drop.strip() == "off":
+        return False, (f"{RECORD_KEY}: refused with ROBOT_DEPTH_DROP=off: the drop guard is "
+                       "never off while the tilt guard records")
     if mode != "hardware":
         return False, f"{RECORD_KEY}: honoured in mode hardware only (this is {mode!r})"
     if not attitude.IMU_AXES_MEASURED:
@@ -183,7 +195,7 @@ def record_at_start(mode: str, environ=None, token_path: Optional[str] = None) -
     if not held:
         return False, (f"{RECORD_KEY}: no token at {path} (spent by an earlier start: "
                        "record mode ends on a restart; set it again with test_day)")
-    if not secrets.compare_digest(held, token):
+    if not secrets.compare_digest(held.encode(), token.encode()):   # bytes: never raises
         return False, f"{RECORD_KEY}: the token at {path} does not match the key"
     return True, None
 
@@ -261,6 +273,7 @@ class TiltGuard:
         self.would_trips = 0
         self.last_would_trip: Optional[dict] = None
         self.record_refused: Optional[str] = None   # the server's, when a set key was refused
+        self._log_lines: list = []         # trip lines, written after `_lock` is released
         self._would = {"front": False, "rear": False}   # an end counted, until its dip falls
 
     # -- reading ---------------------------------------------------------
@@ -337,6 +350,13 @@ class TiltGuard:
         return self.update(None)
 
     def update(self, direction: Optional[int]) -> str:
+        """`_update()`, then any trip line written outside `_lock`."""
+        state = self._update(direction)
+        if self._log_lines:
+            self._flush_log()
+        return state
+
+    def _update(self, direction: Optional[int]) -> str:
         """Read the attitude, move the baseline, and trip if the leading end
         (`direction`: +1 forward, -1 reverse, 0 turning in place; None:
         standing, no trip) has dipped. Returns the state."""
@@ -379,6 +399,13 @@ class TiltGuard:
             return self.state
 
     def confirm(self, v_m_s: float) -> Optional[str]:
+        """`_confirm()`, then any trip line written outside `_lock`."""
+        why = self._confirm(v_m_s)
+        if self._log_lines:
+            self._flush_log()
+        return why
+
+    def _confirm(self, v_m_s: float) -> Optional[str]:
         """3.276.C: the final vetted forward speed of a wheel command (after
         every clamp), judged against the applied one this guard last read.
         A command that speeds the robot up toward the end that dipped -- a
@@ -445,16 +472,25 @@ class TiltGuard:
 
     def _log_trip(self) -> None:
         """3.331.G: one line a trip, the record /health keeps; a would-be
-        trip logs the same line with `record` (`_would_trip()`)."""
-        logger.warning("tilt trip %s", json.dumps(self.last_trip, sort_keys=True))
+        trip logs the same line with `record` (`_would_trip()`). Queued
+        under `_lock`, written by `_flush_log()` after it is released, so a
+        slow log never holds the wheel loop (review)."""
+        self._log_lines.append(json.dumps(self.last_trip, sort_keys=True))
+
+    def _flush_log(self) -> None:
+        with self._lock:
+            lines, self._log_lines = self._log_lines, []
+        for line in lines:
+            logger.warning("tilt trip %s", line)
 
     def _record(self, front: bool, rear: bool, pitch: float, roll: float, now: float) -> tuple:
         """3.331.G, record mode, caller holds `_lock`: (front, rear) that
         trip for real -- those at or over the hard limit. An end that would
         trip under it is a would-be trip, counted once until its dip falls
-        back under `trip_drop_m`."""
+        back under `REARM_FRACTION` of `trip_drop_m`; both ends new at one
+        read are one would-be trip naming both (`ends`)."""
         for end, drop in (("front", self.front_drop), ("rear", self.rear_drop)):
-            if self._would[end] and drop < self.trip_drop_m:
+            if self._would[end] and drop < REARM_FRACTION * self.trip_drop_m:
                 self._would[end] = False
         hard_f = front and self.front_drop >= self.hard_drop_m
         hard_r = rear and self.rear_drop >= self.hard_drop_m
@@ -463,7 +499,7 @@ class TiltGuard:
         for end in new:
             self._would[end] = True
         if new and not (hard_f or hard_r):
-            self._would_trip(new[0], pitch, roll, now)
+            self._would_trip(new[0], pitch, roll, now, ends=new)
         return hard_f, hard_r
 
     def _would_trip(self, end: str, pitch: float, roll: float, now: float, **extra) -> None:
@@ -481,7 +517,7 @@ class TiltGuard:
             "front_drop_cm": round(100 * self.front_drop, 2),
             "rear_drop_cm": round(100 * self.rear_drop, 2),
             "hard_limit_cm": round(100 * self.hard_drop_m, 2)}
-        logger.warning("tilt trip %s", json.dumps(self.last_would_trip, sort_keys=True))
+        self._log_lines.append(json.dumps(self.last_would_trip, sort_keys=True))
 
     def unusable(self) -> bool:
         """An IMU that reported and has gone quiet (`UNUSABLE_AFTER_S`)."""

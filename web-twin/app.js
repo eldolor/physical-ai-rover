@@ -505,6 +505,7 @@ import { createReading, readingView } from "./js/reading.js";
     else if (s && s.state === "holding") {
       key = (s.last_trip && s.last_trip.end === "rear") ? "tilt.holding.rear" : "tilt.holding";
     } else if (s && s.unusable) key = "tilt.unusable";
+    else if (recording && s.state === "no_imu") key = "tilt.recordingNoImu";   // review: nothing trips
     else if (recording) key = "tilt.recording";
     else if (s && s.state === "no_imu" && strings.engineer()) key = "tilt.no_imu";
     var trip = (s && s.last_trip) || {};

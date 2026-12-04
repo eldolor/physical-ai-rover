@@ -89,7 +89,26 @@ def test_both_ends_at_one_read_are_one_would_be_trip():
     b.att["roll_deg"] = 5.0                       # one side down: both ends' corners
     assert g.update(0) == WATCHING
     assert g.front_drop > TRIP_DROP_M and g.rear_drop > TRIP_DROP_M
+    assert g.would_trips == 1 and g.last_would_trip["ends"] == ["front", "rear"]   # review
+
+
+def test_a_dip_wobbling_about_the_trip_counts_once():
+    """Review (both reviewers): shag or noise about 0.6 cm is one would-be
+    trip; the end counts again only once its dip has fallen under half the
+    trip."""
+    b = Body()
+    g = TiltGuard(b, clock=b.clock, record=True)
+    g.update(1)
+    for i, drop in enumerate((0.0062, 0.0055, 0.0064, 0.0058, 0.0063, 0.0040, 0.0061)):
+        b.t = 0.05 * (i + 1)
+        _dip(b, "front", drop)
+        g.update(1)
     assert g.would_trips == 1
+    for drop in (0.0028, 0.0065):                    # under half the trip, then the next edge
+        b.t += 0.05
+        _dip(b, "front", drop)
+        g.update(1)
+    assert g.would_trips == 2
 
 
 @pytest.mark.parametrize("drop_m", [HARD_DROP_M + 0.0001, 0.025, 0.05])
@@ -203,6 +222,37 @@ def test_a_would_be_trip_logs_the_trips_line_with_record(caplog):
     assert {k: would[k] for k in trip} == trip                    # the same line, plus record
 
 
+def test_the_trip_line_is_written_outside_the_guards_lock():
+    """Review: a slow log write must not hold the lock the wheel loop and
+    the verbs share."""
+    held = []
+
+    class Probe(logging.Handler):
+        def emit(self, record):
+            ok = g._lock.acquire(blocking=False)
+            held.append(ok)
+            if ok:
+                g._lock.release()
+    probe = Probe()
+    log = logging.getLogger("robot.tilt_guard")
+    log.addHandler(probe)
+    try:
+        for record in (False, True):
+            b = Body()
+            g = TiltGuard(b, clock=b.clock, record=record)
+            g.update(1)
+            _dip(b, "front", 0.01)
+            b.t = 0.05
+            g.update(1)
+            b2 = Body()
+            g = TiltGuard(b2, clock=b2.clock, record=record)
+            _drive_then(b2, g, 0.3, 0.0, 1, "front", 0.0075)
+            g.confirm(0.05)                                       # a resume's line
+    finally:
+        log.removeHandler(probe)
+    assert held == [True] * 4, held
+
+
 # ---------------- 2, 5, 6: set only at start ----------------
 
 @pytest.fixture
@@ -231,6 +281,24 @@ def test_a_token_that_does_not_match_is_refused(token, monkeypatch):
     monkeypatch.setattr(attitude, "IMU_AXES_MEASURED", True)
     record, why = tg.record_at_start("hardware", {tg.RECORD_KEY: "other"}, str(token))
     assert record is False and "does not match" in why and not token.exists()
+    token.write_text("caf\u00e9")                                 # review: never raises
+    record, why = tg.record_at_start("hardware", {tg.RECORD_KEY: "abc123"}, str(token))
+    assert record is False and "does not match" in why
+
+
+def test_refused_with_the_drop_guard_off(token, monkeypatch):
+    """Review: the server refuses it too, not only test_day."""
+    monkeypatch.setattr(attitude, "IMU_AXES_MEASURED", True)
+    env = {tg.RECORD_KEY: "abc123", "ROBOT_DEPTH_DROP": "off"}
+    record, why = tg.record_at_start("hardware", env, str(token))
+    assert record is False and "ROBOT_DEPTH_DROP=off" in why and not token.exists()
+
+
+def test_the_process_environment_is_read_by_literal_name(token, monkeypatch):
+    monkeypatch.setattr(attitude, "IMU_AXES_MEASURED", True)
+    monkeypatch.setenv("ROBOT_TILT_RECORD", "abc123")
+    monkeypatch.delenv("ROBOT_DEPTH_DROP", raising=False)
+    assert tg.record_at_start("hardware", token_path=str(token)) == (True, None)
 
 
 @pytest.mark.parametrize("mode", ["sim", "teleop", "replay"])

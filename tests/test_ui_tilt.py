@@ -121,6 +121,10 @@ def test_record_mode_is_said_alone_and_beside_a_trip(browser, twin_server, engin
     sync_api.expect(page.locator("#btn-tilt-clear")).to_be_visible()
     if d and not engineer:
         page.screenshot(path=str(Path(d) / "twin-3.331G-recording-holding.png"), full_page=False)
+    # Review: recording with no IMU reading says nothing trips.
+    holder["now"] = {**RECORDING, "state": "no_imu"}
+    sync_api.expect(alert).to_contain_text("no IMU reading" if engineer else "nothing will stop it",
+                                           timeout=5000)
     holder["now"] = dict(WATCHING)                                        # record mode off
     sync_api.expect(alert).to_be_hidden(timeout=5000)
     assert errors == []

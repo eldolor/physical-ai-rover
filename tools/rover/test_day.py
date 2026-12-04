@@ -527,6 +527,11 @@ def _bring_up(b: Board, rev: str, sha: str, keys: dict, image: str, found: dict)
                 raise BoardError("the robot server is not recording the tilt guard "
                                  f"(record {tilt.get('record')!r}, imu_axes_measured "
                                  f"{tilt.get('imu_axes_measured')!r}: {tilt.get('record_refused')})")
+            if recording and (tilt.get("state") != "watching" or tilt.get("unusable") is not False):
+                # Review: a guard with no IMU reading trips at no dip at all.
+                raise BoardError(f"the tilt guard records but is not watching (state "
+                                 f"{tilt.get('state')!r}, unusable {tilt.get('unusable')!r}): "
+                                 "no IMU reading, so no hard limit either")
             if recording and not keys.get(TILT_RECORD):
                 raise BoardError("the robot server reports the tilt guard recording, "
                                  "but --tilt-record was not given")
@@ -568,12 +573,16 @@ def putback(b: Board, keep_code: bool, locked: bool = False) -> int:
         wait_for(b, "curl -sf -m 3 localhost:8000/health >/dev/null", "the robot server (sim mode)", 120)
     line = health_line(b.sh('curl -s -m 5 localhost:8000/health', change=False, check=False))
     print(f"  robot: {line}")
-    if "RECORDING" in line:
+    still = "RECORDING" in line
+    if still:
         print("  PROBLEM: the robot server still reports the tilt guard recording after putback")
     b.sh(f"rm -f {STATE} {BUNDLE}; git -C {REPO} update-ref -d {FETCHED_REF} 2>/dev/null || true")
     rel = lock("release") if not b.dry else None
     if rel is not None:
         print(f"  lock: {(rel.stdout + rel.stderr).strip() or 'released'}")
+    if still:
+        print("NOT OK: the board is back but still recording; restart picar-stack and check /health")
+        return 1
     print("OK: the board is back as found" + (" (code kept)" if keep_code else ""))
     return 0
 

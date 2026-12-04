@@ -423,7 +423,7 @@ def test_the_board_must_report_the_drop_guard_as_sent(locks, no_bundle, sent, re
 
 # ---------- --tilt-record (3.331.G; the user, 2026-12-04) ----------
 
-RECORDING = {"state": "watching", "record": True, "would_trips": 0, "imu_axes_measured": True,
+RECORDING = {"state": "watching", "unusable": False, "record": True, "would_trips": 0, "imu_axes_measured": True,
              "hard_drop_cm": 2.0, "record_refused": None}
 
 
@@ -513,13 +513,15 @@ def test_without_tilt_record_a_stale_token_is_removed_and_nothing_records(locks,
     {**RECORDING, "record": False, "record_refused": "ROBOT_TILT_RECORD: no token"},
     {**RECORDING, "imu_axes_measured": False},
     None,                                                  # a server that predates G
+    {**RECORDING, "state": "no_imu"},                      # review: no IMU reading, nothing trips
+    {**RECORDING, "unusable": True},
 ])
 def test_a_board_not_reporting_recording_is_put_back(locks, no_bundle, capsys, can_record, reported):
     keys = {**td.BASE_KEYS, **td.tilt_record_keys("x", {}, True, False, "hardware")}
     b = FakeBoard(rev="abc1234", tilt=reported)
     assert td.board_run(b, "origin/dev", "abc1234" + "0" * 33, keys, "vision-picar-ros:plan-3.221") == 1
     out = capsys.readouterr().out
-    assert "not recording the tilt guard" in out and "back as found" in out
+    assert ("not recording the tilt guard" in out or "not watching" in out) and "back as found" in out
     assert any(f"rm -f {td.TILT_TOKEN}" in c for c in b.changes())
     assert locks[-1] == "release"
 
@@ -541,8 +543,10 @@ def test_putback_spends_the_token_before_the_restart(locks):
 
 def test_putback_says_if_the_board_still_records(locks, capsys):
     b = FakeBoard(state={"service_head": "1" * 40, "units": {}}, tilt=dict(RECORDING))
-    td.putback(b, keep_code=True)
-    assert "PROBLEM: the robot server still reports the tilt guard recording" in capsys.readouterr().out
+    assert td.putback(b, keep_code=True) == 1                      # review: never reads as OK
+    out = capsys.readouterr().out
+    assert "PROBLEM: the robot server still reports the tilt guard recording" in out
+    assert "\nOK: the board is back" not in out
 
 
 def test_health_line_says_recording_and_why_not():

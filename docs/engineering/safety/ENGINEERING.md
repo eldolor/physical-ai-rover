@@ -352,7 +352,9 @@ motor board's IMU on the car, the sprung chassis in the sim).
   trips exactly as without record mode (the same read, `_trip()`, back-off,
   hold, Clear; `last_trip` gains only `hard_limit_cm`); an end under it is
   a **would-be trip** -- counted once (`would_trips`) until that end's dip
-  falls back under `trip_drop_m` (both ends at one read count once), kept
+  falls back under `REARM_FRACTION` (0.5) of `trip_drop_m` (review: a dip
+  wobbling about the trip counted each wobble; both ends new at one read
+  count once, `ends` naming both), kept
   as `last_would_trip` (the trip's record plus `record: true`,
   `would_trip` (the count), both ends' dips, `hard_limit_cm`) and not acted
   on: the state stays `watching`, so no vet refuses, no back-off, no hold.
@@ -363,14 +365,18 @@ motor board's IMU on the car, the sprung chassis in the sim).
   unchanged: a tripped guard in record mode backs off and holds as on dev,
   and a quiet IMU refuses straight moves as on dev. Every trip and would-be
   trip logs one WARNING `tilt trip {json}` (the record /health keeps; a
-  would-be trip's carries `record: true`), with or without record mode.
+  would-be trip's carries `record: true`), with or without record mode,
+  queued under `_lock` and written after it is released (`update()` and
+  `confirm()` wrap `_update()` and `_confirm()`), so a slow log never
+  holds the wheel loop.
   **Set only at start:** `record_at_start(mode)`, called once by
   `create_app()`. With `ROBOT_TILT_RECORD` unset it answers off and touches
   nothing (`TiltGuard(robot)` as before). Set, it reads and then removes
   the one-shot token file `RECORD_TOKEN_PATH` (`~/.picar-tilt-record`,
   written by `test_day board --tilt-record` beside its `/run` drop-in), and
-  records only if the mode is `hardware`, `attitude.IMU_AXES_MEASURED` is
-  true (3.247.B) and the token equals the key; otherwise it logs an ERROR
+  records only if `ROBOT_DEPTH_DROP` is not `off`, the mode is `hardware`,
+  `attitude.IMU_AXES_MEASURED` is true (3.247.B) and the token equals the
+  key (compared as bytes); otherwise it logs an ERROR
   and the guard trips as always, `record_refused` saying why. The token is
   spent by the first start, so a restart of the server with the same
   drop-in comes back not recording (a reboot drops the drop-in; putback
@@ -379,7 +385,9 @@ motor board's IMU on the car, the sprung chassis in the sim).
   never off while the tilt guard records), through `--key`, outside
   hardware mode, at a revision without the key or without measured axes,
   and puts the board back unless `/health` then reports `record` true with
-  the axes measured. 3.331.C's driver reads `would_trips` and aborts a run
+  the axes measured and the guard `watching`, not `unusable` (a guard with
+  no IMU reading trips at no dip at all); `putback` answers 1 if the
+  server still reports recording. 3.331.C's driver reads `would_trips` and aborts a run
   at its third. **What it costs** (`evaluations/tilt-record-3331G/`): in
   the sim, at a real drop edge the 2.0 cm trip comes after the centre of
   mass is over (3.247's slow edges that dev catches fall in record mode),

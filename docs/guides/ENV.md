@@ -77,7 +77,7 @@ their own variables and are not listed here.
 | `ROBOT_DEPTH` | The depth camera driver (`oakd`) | `hardware.depth` | unset | `robot/factory.py` |
 | `ROBOT_DEPTH_ALIGN` | The depth camera's alignment | `hardware.depth_align` | unset | `robot/factory.py` |
 | `ROBOT_DEPTH_DECIMATE` | The depth camera's on-device decimation | `hardware.depth_decimate` | unset | `robot/factory.py` |
-| `ROBOT_DEPTH_DROP` | on/off/evidence: the OAK-D's drop block (amendment 8: env only; `hardware.depth_drop` is refused by name since 3.269) | no yaml twin | unset | `robot/factory.py` |
+| `ROBOT_DEPTH_DROP` | on/off/evidence: the OAK-D's drop block (amendment 8: env only; `hardware.depth_drop` is refused by name since 3.269) | no yaml twin | unset | `robot/factory.py`, `robot/tilt_guard.py` |
 | `ROBOT_DEPTH_FPS` | The depth camera's frame rate (15) | `hardware.depth_fps` | unset | `robot/factory.py` |
 | `ROBOT_DRIVE` | `direct` or `ros`: who turns verbs into wheel commands | `drive.mode` | unset | `robot/factory.py` |
 | `ROBOT_GIMBAL` | on/off: drive the pan-tilt through the board (3.220) | `hardware.gimbal` | unset | `robot/factory.py` |
@@ -87,6 +87,7 @@ their own variables and are not listed here.
 | `ROBOT_SERIAL` | The motor board's serial device | `hardware.serial_port` | unset | `robot/factory.py` |
 | `ROBOT_SHARED_SECRET` | The secret the brain sends to the robot (else APP_SHARED_SECRET) | no yaml twin | *exception* | `control/brain_server.py` |
 | `ROBOT_STAIRS_DIR` | Where the stairs guard keeps its frames (3.244) | no yaml twin | unset | `robot/stairs_guard.py` |
+| `ROBOT_TILT_RECORD` | 3.331.G: the tilt guard's record mode below a 2.0 cm hard limit; a one-shot token, set only by `test_day board --tilt-record`, spent by the start (`robot/tilt_guard.py` `record_at_start()`) | no yaml twin | unset | `robot/tilt_guard.py` |
 | `ROBOT_URL` | Where the brain reaches the robot server | `brain.robot_url` | unset | `control/brain_config.py` |
 | `ROOM_NAMES_DIR` | Where the rooms' given names are kept | no yaml twin | unset | `brain/room_names.py` |
 | `ROOM_PRIOR_CACHE` | The cloud room prior's cache file (3.190.C) | no yaml twin | unset | `brain/room_prior.py` |
