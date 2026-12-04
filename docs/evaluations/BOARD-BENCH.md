@@ -173,6 +173,8 @@ run are information only.
 | 2026-11-25 | run 6, `dev` `1cb77eec` (image `:latest` from `86c56910`) | **yes** (amendments 5, 9, 11) | 148 | 147 | **1.95** | 0 / 27,495 (max 93.4 ms) | 20.06 | 0.2% | 655 | 0 | 66.8 °C |
 | 2026-11-25 | run 7, `dev` `1cb77eec` (as run 6) | **no** (1 late tick) | 146 | 148 | **1.98** | **1** / 26,211 (max 115.5 ms) | 20.04 | 0.2% | 692 | 0 | 66.9 °C |
 | 2026-11-30 | run 8, `dev` `1cb77eec` (as run 6; wall supply) | **no** (4 late ticks) | 149 | 148 | **1.97** | **4** / 24,914 (max 105.9 ms) | 20.04 | 0.25% | 640 | 0 | 68.7 °C |
+| 2026-12-03 | 3.308.A A1 run 1, `6cc6772c` (`dev` + `SIM_RENDER=1280x720`; P8 frames resized to 1280x720) | **no** (7 late ticks) | 155 | 165 | **3.01** FAILED (p50 2.76; 8 answer flips, 42 scores off) | **7** / 31,083 (max 150 ms) | 20.05 | 0.18% | 724 | 0 | 68.5 °C |
+| 2026-12-04 | 3.308.A A1 run 2 (the repeat), `6cc6772c` (as run 1) | **yes** (amendments 5, 9, 11) | 159 | 165 | **2.97** FAILED (p50 2.68; 8 flips, 42 off) | 0 / 26,669 (max 98.1 ms) | 20.06 | 0.23% | 657 | 0 | 68.8 °C |
 
 Bars: P1, P2 250 ms; P2 memory +100 MB; P8 1.5 s and the same answers as
 3.78; P4 0 late; P11 >= 18 Hz; P12 pause <= 10%.
@@ -208,6 +210,7 @@ holding VE, `c` = the arrival's own `/identity` call. Its P7 p90 is not
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | 2026-12-01 | run 1, `0ccd0af1` (`dev` `1dd60dc8` + the harness; image `:latest` `8bb47dc8`) | **yes** | 20 (3) | 753 / 2,647 | 2.05 + 0.79; 1.87 + 0.78; 3.52 = two undecided band answers (0.49) re-asked | 726 / 793 (21) | 529 / 602 (5,415); 137 (2.5%) read on +1.20 s p50 to 1.5-2.2 s | 49% | 663 | 0 | 63.9 °C |
 | 2026-12-02 | 3.272.BJ B3, `d00b009c` (`dev`; the fix of 3.272.B) | **yes** | 20 (3, all `sim` tier on `dog bed`) | 746 / 1,882 | local split max 1.00 (s008: a no-box sighting 0.79 + the arrival's own call 0.87); sim tier unsplit: 2.79 (two band answers 0.49), 1.90 and 1.88 (a `local_track` sighting with a box, VE reading on ~1.9 s) | 719 / 829 (21) | 518 / 596 (3,991 `identity+box`) | 47% | 386 | 0 | 64.1 °C |
+| 2026-12-04 | 3.308.A A2, `6cc6772c` (`dev` + `SIM_RENDER=1280x720`: 480 image tokens) | **yes** by 3.136's rules (0 late in 92,396 moving; A3's `MemAvailable` item NOT met: 447 MB) | 20 (14 over 1.5 s: 2 over 2.3 s) | 1,574 / **2,357** (bar 2,000: FAILED) | local verdicts ~1.5-1.7 s (`c` p50 1.54 s, `w` ~0); `r` within 1.4 ms but only 15 of 20 split | 1,576 / 1,685 (23) | 1,374 / 1,489 (2,387 `identity+box`) | 62% | 447 | 0 | 65.7 °C |
 
 ### Memory soak, 4 h (3.135.C)
 

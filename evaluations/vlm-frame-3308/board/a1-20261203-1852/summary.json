@@ -1,0 +1,225 @@
+{
+ "sha": "6cc6772cb0278d54fcb73d4705305a66aa4f48c2",
+ "stamps": {
+  "window_start": 1796346051.2499099,
+  "window_end": 1796348146.3033586,
+  "p1_start": 1796346051.258492,
+  "p1_end": 1796346651.2705631,
+  "p8_start": 1796346651.2789185,
+  "p8_end": 1796347503.434257,
+  "p2_start": 1796347546.1469905,
+  "p2_end": 1796348146.154618
+ },
+ "window_s": 2095.1,
+ "uptime_at_start_s": 134785.18,
+ "wheel": {
+  "moving": 31083,
+  "late": 7,
+  "max_dt_s": 0.1496,
+  "max_dt_s_before": 0.0701
+ },
+ "nav2_goals": {
+  "n": 65,
+  "succeeded": 48,
+  "canceled": 8,
+  "aborted": 9,
+  "aborted_frontier": 9,
+  "aborted_other": 0,
+  "aborted_cancelled": 0,
+  "unmatched": 7,
+  "aborted_by_kind": {
+   "recall": 2,
+   "frontier": 6,
+   "approach": 1
+  },
+  "cancels_missing": 0,
+  "sends_missing": 0,
+  "aborted_approach": 1,
+  "amendment_11": true,
+  "aborted_recall": 2
+ },
+ "nav2_rule": "amendments 5, 9 and 11, by goal id",
+ "amendment_9": true,
+ "amendment_11": true,
+ "desktop_lock": "exclusive",
+ "telemetry": {
+  "samples": 1786,
+  "temps": 1786,
+  "clocks": 1786,
+  "max_temp_c": 68.5,
+  "oom_kills": 0,
+  "mem_available_min_mb": 724,
+  "cpu_below_max_samples": 458,
+  "gpu_below_max_samples": 410
+ },
+ "dmesg_oom_kills": 0,
+ "power_mode": "NV Power Mode: 15W",
+ "validity": {
+  "valid": false,
+  "reasons": [
+   "7 late wheel ticks"
+  ]
+ },
+ "desktop_load_max": 2.99,
+ "missions": {
+  "n": 5,
+  "refused_starts": 0,
+  "outcomes": {
+   "cancelled": 1,
+   "out_of_budget": 1,
+   "found": 3
+  },
+  "label_calls": 60
+ },
+ "cloud_calls": 0,
+ "rows": {
+  "P1": {
+   "n": 2396,
+   "p50_ms": 97,
+   "p90_ms": 155,
+   "mem_available_min_mb": 795,
+   "valid": false,
+   "reasons": [
+    "7 late wheel ticks"
+   ],
+   "met": true
+  },
+  "P2": {
+   "n": 2392,
+   "p50_ms": 101,
+   "p90_ms": 155,
+   "mem_available_min_mb": 859,
+   "valid": false,
+   "reasons": [
+    "7 late wheel ticks"
+   ],
+   "hazard_boxes_per_frame": 1.079,
+   "added_mem_mb": -64,
+   "met": true
+  },
+  "P8": {
+   "n": 299,
+   "p50": 2759.381334995851,
+   "p90": 3007.381245988654,
+   "max": 4075.547931017354,
+   "statuses": {
+    "answered": 299
+   },
+   "answers_identical": false,
+   "flips": [
+    "blue-bottle-20260907-185007/frame-0019.jpg",
+    "blue-bottle-20260907-185007/frame-0060.jpg",
+    "blue-bottle-20260907-185007/frame-0202.jpg",
+    "blue-bottle-20260907-185007/frame-0212.jpg",
+    "red-backpack-20260907-144856/frame-0003.jpg",
+    "red-backpack-20260907-144856/frame-0013.jpg",
+    "red-backpack-20260907-144856/frame-0016.jpg",
+    "red-backpack-20260907-144856/frame-0018.jpg"
+   ],
+   "off": 42,
+   "missing": 0,
+   "valid": false,
+   "reasons": [
+    "7 late wheel ticks"
+   ],
+   "met": false
+  },
+  "P4": {
+   "late_ticks": 7,
+   "moving_ticks": 31083,
+   "max_dt_s_since_start": 0.1496,
+   "window_s": 2095.1,
+   "overlap": {
+    "all_spans": 0,
+    "all_s": 0,
+    "all_with_map_update": 0,
+    "per_group": {
+     "map_fetch": 2024,
+     "ve_question": 710,
+     "perception": 8254,
+     "room_cut": 172
+    }
+   },
+   "valid": false,
+   "reasons": [
+    "7 late wheel ticks"
+   ],
+   "met": false
+  },
+  "P11": {
+   "controller": {
+    "spans": 66,
+    "intervals": 31000,
+    "executing_s": 1546.2,
+    "rate_hz": 20.05,
+    "mean_period_ms": 49.88,
+    "period_p50_ms": 49.97897148132324,
+    "period_p90_ms": 52.047014236450195
+   },
+   "ratio": 1.002,
+   "scan_lag": {
+    "n": 20951,
+    "p50_ms": 107.90014266967773,
+    "p90_ms": 125.5035400390625,
+    "max_ms": 272.5565433502197
+   },
+   "valid": false,
+   "reasons": [
+    "7 late wheel ticks"
+   ],
+   "met": true
+  },
+  "P12": {
+   "segment_by_caller": {
+    "goal_policy.py": {
+     "n": 85,
+     "p50_ms": 7.89189338684082,
+     "p90_ms": 9.631156921386719,
+     "max_ms": 15.514850616455078
+    },
+    "room_labels.py": {
+     "n": 172,
+     "p50_ms": 8.673906326293945,
+     "p90_ms": 12.454032897949219,
+     "max_ms": 25.616884231567383
+    }
+   },
+   "segment": {
+    "n": 257,
+    "p50_ms": 8.141040802001953,
+    "p90_ms": 11.737823486328125,
+    "max_ms": 25.616884231567383
+   },
+   "walk": {
+    "n": 183,
+    "p50_ms": 7.883787155151367,
+    "p90_ms": 13.83209228515625,
+    "max_ms": 21.82292938232422
+   },
+   "pause_share": 0.0018,
+   "map_reply": {
+    "n": 1973,
+    "ok": 1973,
+    "p50_ms": 27.35619299346581,
+    "p90_ms": 152.97912497771904,
+    "full_replies": 1075,
+    "bytes_max": 249554
+   },
+   "mappoll_on": true,
+   "explore_map_fetch": {
+    "n": 2024,
+    "p50_ms": 27.54521369934082,
+    "p90_ms": 152.98199653625488
+   },
+   "valid": false,
+   "reasons": [
+    "7 late wheel ticks"
+   ],
+   "met": true
+  }
+ },
+ "cmd_exit": 0,
+ "restore_actions": [],
+ "as_found_differences": [],
+ "left_as_found": true
+}

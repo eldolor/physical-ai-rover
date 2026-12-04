@@ -125,6 +125,7 @@ their own variables and are not listed here.
 | `SIM_MOVERS` | People and pets that move (3.30) | no yaml twin | unset | `robot/factory.py` |
 | `SIM_ODOM_DRIFT` | `left,right` encoder scales | `sim.odom_drift` | unset | `robot/factory.py` |
 | `SIM_PERCEPTION_BLIND` | `1`: perception blind to the target, so only the local tier finds it (3.80.O, an evaluation switch) | no yaml twin | unset | `control/brain_server.py` |
+| `SIM_RENDER` | `WIDTHxHEIGHT` of the simulated camera's picture (3.308); unset, 320x200 | no yaml twin | unset | `sim/mock_robot.py` |
 | `SIM_SENSORS_URL` | The sensor server (SIM_MOTOR_BOARD=fake) | no yaml twin | unset | `robot/factory.py` |
 | `SIM_SLIP_LOW` | `1`: wheels slip on low things | no yaml twin | unset | `sim/mock_robot.py` |
 | `SIM_START_TURN_DEG` | Turn the start pose by this much (against the costmap's lattice) | no yaml twin | unset | `sim/maps/__init__.py` |

@@ -145,7 +145,7 @@ board` lists open steps. **Whoever merges moves the section's line to
 * **Deploys:** the twin is live from `dev` `057e469c` (2026-12-04, 3.330.C; under `v/<VERSION>-<sha12>/` since 3.310). Both Lambda functions from `e3736502c` (2026-12-04, change set `code-only-e3736502c`; 3.267, 3.309). Cloud sessions deploy the
   twin only (IAM `vision-picar-deployer`); the orchestrator does so unasked after a twin change
   lands, others ask (the user, 2026-11-21).
-* **The board's brain is `591d348e`** (2026-11-29): update it only when asked (`tools/jetson/README.md`).
+* **The board's brain is `c1b43d59`** (2026-12-04, D-30): update it only when asked (`tools/jetson/README.md`).
 
 **Decided, each waiting on its trigger** (the user, 2026-11-07)
 
@@ -167,7 +167,7 @@ board` lists open steps. **Whoever merges moves the section's line to
 * 3.307: B2 landed 12-04 (`planner` key, off; live pair owed on the desktop); C (the user: spending, `POST /plan`), D (Rover).
 * 3.190: a cloud room prior (off by default); D, F FAILED, nothing ships. E: the Rover.
 * 3.202.C soak: waits on the desktop's exclusive lock.
-* ROS image: rebuild `:latest` and the Jetson's after 3.211's `scaled_house` check.
+* ROS image: 3.211's check is met; the shared `:latest` is `dev` `c1b43d59` (D-30, 12-04); the Jetson's is `0980b3b55900` from `dev` `c1b43d59` (D-30, 12-04).
 * 3.206 (amendment 4): B2's check, C: the user; D: 3.188.B. 3.234: B2 next, then C.
 * 3.237 (explore on three sensors): sim half done, nothing ships; D waits on the Rover.
 * 3.228.C: C1 not met, C2 FAILED; lidar-only explore is not working (the user): 3.237.

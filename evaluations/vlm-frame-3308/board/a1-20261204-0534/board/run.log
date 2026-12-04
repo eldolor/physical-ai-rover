@@ -1,0 +1,20 @@
+== run 05:34:27 rev 6cc6772cb0 image vision-picar-ros:latest house procthor:val:12
+== NV Power Mode: 15W; boot 2026-12-02 05:32:09; uptime 172938.78 s
+== desktop: inactive; twin units: inactive inactive inactive
+== MemAvailable before anything: 5982 MB
+== VE ready 05:34:38; MemAvailable 2999 MB
+OK: robot and brain both running 6cc6772cb0 (log: /home/picar/.vision-picar-tunnel.log)
+WARNING: ngrok is not running -- the deployed twin cannot reach this machine. Start it with: ngrok start picar
+== stack up 05:34:52; MemAvailable 2452 MB
+== window_start 05:36:02
+== p1_start 05:36:02
+== p1_end 05:46:02
+== p8_start 05:46:02
+== p8_end 05:57:42
+== p2_start 05:58:24
+== p2_end 06:08:24
+== window_end 06:08:24
+== MemAvailable at the end 893 MB; VE alive
+== done 06:08:24
+vlm_restore 06:08:33: active (was active)
+== torn down 06:08:33; desktop: active

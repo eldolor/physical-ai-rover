@@ -47,9 +47,9 @@ start without the ones marked **hard**.
 | P4 | 3.331.B (the frame log) and 3.331.C (the driver) landed on `dev` and in the revision `test_day` bundles | this section | **hard** (without B there is no IMU record; without C, D-pad by hand only, section 9) |
 | P5 | **The fork flashed** on the replacement board after its stock checks (3.140 L0.4: the stock image dumped and kept first), on the day before D, by the user's hands (the user, 2026-12-04: "Flash it"). `/health` `fork_firmware: true` confirms it. If the flash fails: stock, section 5's stock rule and 3.331's amendment 1 | the user | decided; a Rover-day item |
 | P6 | 3.247.B, the IMU's axis map, read off the Rover (`/health` `imu_axes_measured: true`). Without it the 5-minute axis check in section 4 is done first; the frame log keeps raw `ax..gz`, so the map can be applied afterwards | 3.247 | no |
-| P7 | 3.331.G (the tilt guard's record mode), approved by the user and landed, for day 3. Without it the guard stays armed (section 4) | the user | no |
+| P7 | 3.331.G (the tilt guard's record mode below a 2.0 cm hard limit; approved by the user 2026-12-04), landed, for days 3a and 3b. It needs P6: `--tilt-record` is refused without measured IMU axes. Without it the guard stays armed (section 4) | 3.331.G | no |
 | P8 | 3.331.V's rehearsal clip: one minute filmed with the overhead set-up, read by the video reader before the day | this section | no |
-| P9 | Spare cells and a charger for them (section 8). Without them the day is about twice as long | the user (spending) | no |
+| P9 | Spare cells: **not taken** (the user, 2026-12-04: "No spares"). Every battery break is a charge, about 75 minutes (section 8) | the user | decided |
 | P10 | The orchestrator decides whether D shares a day with CLAUDE.md 3b's "next Rover session" items (3.248.C first). This run-book assumes D has the session to itself | the orchestrator | no |
 
 ## 2. What to have
@@ -71,8 +71,7 @@ start without the ones marked **hard**.
 * **Tape and markers.** Painter's tape; six printed markers from 3.331.V's
   `markers.pdf` (four 15 cm floor markers, ids 0-3; two 6 cm Rover
   markers, ids 10 and 11); a pen for the tape.
-* **Power.** The Rover's charger; the spare cells and their charger if
-  bought (P9).
+* **Power.** The Rover's charger (no spare cells: P9).
 
 ## 3. The house: stations, tape, markers, cameras
 
@@ -182,7 +181,7 @@ python -m tools.rover.test_day board <the same keys>     # ends "OK: the Rover i
 * `board` takes the board lock for the day (`hold --max`, 8 h). A day that
   runs longer re-holds before it lapses:
   `python tools/jetson/board_lock.py status`, then `hold --why "3.329.D"`.
-* With 3.331.G landed and approved, day 3 adds G's own flag
+* With 3.331.G landed, days 3a and 3b add G's own flag
   (`--tilt-record`, not `--attended`: that flag already turns the OAK-D
   drop guard off, 3.222 amendment 8). `test_day` refuses the two together,
   so the tilt guard is never recording while the drop guard is off. Every
@@ -268,10 +267,16 @@ python -m tools.rover.test_day board <the same keys>     # ends "OK: the Rover i
   from any stair top (3.315 C5 judges drops in the simulator). The Rover
   runs without the OAK-D drop guard (no `--with-kit`), and the tilt guard
   is a last line for slow speeds, not a cliff sensor (its docstring).
-* **The tilt guard stays armed** unless 3.331.G is approved and landed. A
-  trip backs the Rover off 0.15 m and holds it; the user presses **Clear**
-  on the twin's banner, the driver records `tilt` and waits for the guard
-  to read clear before the next run. The driver never clears it.
+* **The tilt guard stays armed** unless 3.331.G has landed and day 3
+  starts with `--tilt-record`. A trip backs the Rover off 0.15 m and holds
+  it; the user presses **Clear** on the twin's banner, the driver records
+  `tilt` and waits for the guard to read clear before the next run. The
+  driver never clears it.
+* **With `--tilt-record` (G):** a dip under the 2.0 cm hard limit is logged
+  as a would-be trip and the run goes on; at or over 2.0 cm the guard trips
+  exactly as above. The twin and `/health` say "recording". The driver
+  aborts a run at its third would-be trip. A server restart, reboot or
+  putback ends record mode: the next `board` must ask for it again.
 * **The board (D6):** the deck's raised edge sits at the top plate's
   height (3.290's photo), where the D500 (window 0.120 m off the floor,
   xacro `laser_z`) and the pan-tilt camera (lens ~0.210 m) stand.
@@ -286,10 +291,9 @@ python -m tools.rover.test_day board <the same keys>     # ends "OK: the Rover i
     are skipped and recorded, not run.
 * **The load (D8)** is strapped down, centred behind the D500 and lower
   than its window; its position on the plate is measured.
-* **A battery swap** (section 8) is done with the Jetson shut down by its
-  normal path and the stack stopped, never by pulling cells under a live
-  stack: the charger-bridged swap waits on 3.137.D's plug and unplug
-  cycles, which are still owed. The board lock stays held across it.
+* **A battery break is a charge** (section 8; no spare cells): the Rover
+  parked on its charger with the stack up, as on 12-01, the board lock
+  held. Nobody pulls cells under a live stack.
 * A STOP ends the run; the run is recorded with why, and redone only if
   the user says so.
 * Any board reboot (`board_reboots` rising), smell, noise or heat: STOP,
@@ -532,7 +536,9 @@ logs): **crossed** (all wheels over); **held** (the hold abort fired: no
 progress for 1.0 s; "held" includes a run that would have crossed after
 longer, which 3.230 E3's 1.0 s bar forbids); **tripped** (the tilt guard
 stopped it, recorded with which wheels were over the edge); **stopped
-short** (a veto); **person stop**. With the guard armed (the default), a
+short** (a veto); **person stop**. Under G's record mode, a would-be trip
+is logged beside the run's class and does not set it; "tripped" then means
+the 2.0 cm hard limit. With the guard armed (the default), a
 trip is an outcome of the stack, not a lost run. The contact body,
 whichever engine it is built on, runs behind the same robot server and the
 same guard (3.329's "What stays": rule 4), so it must predict trips too. E's "the same outcome in 4 of
@@ -652,17 +658,13 @@ curve (~0.023 V/min parked, ~101 min from full to Power-off; extrapolated),
 with margin. Volts are recorded before each run (3.73). Driving draws more
 than parking (~20 W against ~16 W, 3.137), so this run-book plans **about
 35 minutes of session a pack**, and less for a pack charged only to
-12.0 V. The driver refuses a run below the floor; then:
-
-* **with spare cells (P9):** shut the Jetson down by its normal path, swap
-  the cells, power on, then `test_day putback` and `board` again with the
-  same keys (a reboot drops `board`'s `/run` drop-in): **about 12
-  minutes**, the board lock held throughout. Pulling cells under a live
-  stack with the charger bridging waits on 3.137.D's owed plug and unplug
-  cycles; once those pass, a swap is about 5 minutes;
-* **without:** charge on the charger, about 75 minutes (12.0 V after 69
-  minutes on 12-01); the static measurements, the video copy and the next
-  station's tape fill it.
+12.0 V. The driver refuses a run below the floor; then **the Rover
+charges** on its charger, about 75 minutes (12.0 V after 69 minutes on
+12-01), the stack up and the lock held. The static measurements, the video
+copy and the next station's tape fill the break. **No spare cells** (the
+user, 2026-12-04, P9): the figures below are the charging plan. (A spare
+set would have saved about 11 h over days 1-3 at about 12 minutes a swap;
+not taken.)
 
 **Per-run times are estimates**, corrected after B1 from the driver's real
 times: a stop or drift run 50 s with the Rover carried back, a pivot 25 s,
@@ -670,9 +672,10 @@ a shag straight 45 s, an edge run or press 50 s (a trip's back-off and
 Clear included, with the guard armed), a board run 75 s with the board put
 back. Each station change adds ~5 minutes (cameras, markers, the 1.000 m
 calibration); fitting or removing the load, 2 minutes. **Each day carries
-a 10 % re-run allowance** (section 7's 15 % rule). Four days, because the
-battery and the user's time do not fit more in one; each day starts with
-the stack up and section 4.2's checks and ends with the put-back.
+a 10 % re-run allowance** (section 7's 15 % rule). Days 1-3b carry
+everything E and the carried sections need; day 4 is optional. Each day
+starts with the Rover charged overnight, the stack up and section 4.2's
+checks, and ends with the put-back.
 
 ### Day 1: hardwood (P1 and P2)
 
@@ -684,10 +687,9 @@ the stack up and section 4.2's checks and ends with the put-back.
 | B2 | PIVOT HW, then BOARD HW | D2 HW (30), D8 loaded D2 HW (6), D8 D2 at 0.15 HW (3); the board's short presses (4); D6 HW (30); D8 board at 45 degrees (5) | 76 |
 | Put back | desktop | copy logs and videos, `test_day putback` | 15 |
 
-117 minutes of runs, 129 with the allowance. About **4.8 h** with spare
-cells (three swaps), **7.7 h** without (three charges, the static block
-inside the first). If the flash is done on an earlier day, 30 minutes
-less.
+117 minutes of runs, 129 with the allowance. About **7.7 h** (three
+charges, the static block inside the first). If the flash is done on an
+earlier day, 30 minutes less.
 
 ### Day 2: the rug (P1 and P2)
 
@@ -698,22 +700,26 @@ less.
 | B4 | PIVOT RUG, then BOARD RUG | D2 RUG (30), D8 loaded D2 RUG (6), D8 D2 at 0.15 RUG (3); the board's short presses (4); D6 RUG (30) | 70 |
 | Put back | desktop | as day 1 | 15 |
 
-111 minutes of runs, 122 with the allowance. About **3.6 h** with spare
-cells (three swaps), **6.8 h** without.
+111 minutes of runs, 122 with the allowance. About **6.8 h** (three
+charges).
 
-### Day 3: the edges and the shag (P1 and P2)
+### Days 3a and 3b: the edges and the shag (P1 and P2)
 
-| Block | Station | Runs (count) | Minutes |
-|---|---|---|---|
-| Set-up | charger | stack up (with 3.331.G's `--tilt-record` if approved and landed), checks; the four edges measured; the held-out edge chosen by section 7's rule; D5 static | 45 |
-| B5 | EDGE-M | E0 (20 presses), D4-core M (20), D8 loaded D4 M (2) | 42 |
-| B6 | EDGE-R, EDGE-S | per edge: D4-core, or D8's held-out edge (20); C5 (10); D8 loaded D4 if fitted (2) | 67 |
-| B7 | EDGE-T, then SHAG | EDGE-T as in B6 (30-32); D2 SHAG (30), D8 loaded D2 SHAG (6), D8 D2 at 0.15 SHAG (3), D3 SHAG (5), D8 loaded D3 SHAG (1), D5 runs (10) | 70 |
-| Put back | desktop | as day 1 | 15 |
+One day of edges and shag would be about 10.5 h on charges, so it is two.
 
-179 minutes of runs, 197 with the allowance. About **5.3 h** with spare
-cells (five swaps), **10.5 h** without; without spares, split it into two
-days after B6.
+| Day | Block | Station | Runs (count) | Minutes |
+|---|---|---|---|---|
+| 3a | Set-up | charger | stack up (with 3.331.G's `--tilt-record` once it has landed; it needs P6), checks; the four edges measured; the held-out edge chosen by section 7's rule; D5 static | 45 |
+| 3a | B5 | EDGE-M | E0 (20 presses), D4-core M (20), D8 loaded D4 M (2) | 42 |
+| 3a | B6 | EDGE-R, EDGE-S | per edge: D4-core, or D8's held-out edge (20); C5 (10); D8 loaded D4 if fitted (2) | 67 |
+| 3a | Put back | desktop | as day 1 | 15 |
+| 3b | Set-up | charger | stack up, checks | 30 |
+| 3b | B7 | EDGE-T, then SHAG | EDGE-T as in B6 (30-32); D2 SHAG (30), D8 loaded D2 SHAG (6), D8 D2 at 0.15 SHAG (3), D3 SHAG (5), D8 loaded D3 SHAG (1), D5 runs (10) | 70 |
+| 3b | Put back | desktop | as day 1 | 15 |
+
+Day 3a: 109 minutes of runs, 120 with the allowance, about **6.8 h**
+(three charges). Day 3b: 70, 77 with the allowance, about **4.5 h** (two
+charges).
 
 ### Day 4 (only if wanted): the rest (P3)
 
@@ -724,13 +730,13 @@ days after B6.
 | B10 | 3.290.A's depth block (section 9's X1): `test_day putback`, then `board --with-kit --attended` (the drop guard OFF, its banner's 0.2 m/s), the lock re-held; presses at `speed` 17 and 33 at P and Q on HW (4) | 20 |
 | Put back | | 15 |
 
-127 minutes of runs, 140 with the allowance. About **3.7 h** with spare
-cells (three swaps), **6.8 h** without.
+127 minutes of runs, 140 with the allowance. About **6.8 h** (three
+charges).
 
 **Total:** about 8.9 h of runs (534 minutes; 9.8 h with the allowances).
-Days 1-3 (everything E needs to fit and judge, and all five carried
-sections' runs): about **13.8 h** of the user's time with spare cells,
-about **25.0 h** without. All four days: about 17.4 h, or 31.8 h.
+Days 1, 2, 3a and 3b (everything E needs to fit and judge, and all five
+carried sections' runs): about **25.8 h** of the user's time over four
+visits, most of it charging breaks. With day 4: about 32.6 h.
 
 ## 9. What to drop first
 
@@ -808,7 +814,7 @@ Not served by this session, said plainly: 3.290.A's "SLAM's travel"
 
 **Before:** P1 board in, serial heard · P2 stock app off · P3 lidar
 verified · P4 driver and frame log on the board's revision · P5 fork flashed (stock only if it failed: pivots by time) ·
-P6 IMU axes? ___ · P7 tilt record mode? ___ · P9 spare cells? ___
+P6 IMU axes? ___ · P7 tilt record mode (needs P6)? ___ · P9 no spares (charging breaks)
 
 **Have:** phone A (twin, STOP) · phone B + overhead mount · device C + low
 mount · laptop (ssh to the Jetson) · tape measure · calipers · kitchen and
@@ -844,17 +850,17 @@ reboot · smell, noise, heat · anyone entering the lane
 **Tilt trip:** the Rover backs 0.15 m and holds · press Clear on the
 twin · the driver waits, then goes on
 
-**Battery under 11.2 V:** shut the Jetson down · swap cells · power on ·
-`test_day putback`, then `board` with the same keys (or charge ~75 min,
-doing the static sheet) · section 4.2's checks 3 and 3b · go on with the
-same table
+**Battery under 11.2 V:** the Rover on its charger, stack up, ~75 min
+(do the static sheet, copy video, tape the next station) · unplug · check
+`/battery` · go on with the same table
 
 **Order:** Day 1: set-up (dump stock, flash the fork, confirm
 `fork_firmware`) · static (D7 re-weigh, piles, board) · B1 HW-lane · B2
 pivots HW, then board HW (short presses first) · put back. Day 2: B3
-RUG-lane · B4 pivots RUG, then board RUG · put back. Day 3: set-up (edges
+RUG-lane · B4 pivots RUG, then board RUG · put back. Day 3a: set-up (edges
 measured, held-out edge chosen) · B5 mat (E0 first) · B6 rug and shag
-edges · B7 tile, then shag pivots and runs · put back. Day 4 if wanted:
+edges · put back. Day 3b: B7 tile, then shag pivots and runs · put
+back. Day 4 if wanted:
 the rest. Drop first: X1 · 60 degrees · 0.05/0.2 edges · loaded edges ·
 board on the rug · drift · side camera
 

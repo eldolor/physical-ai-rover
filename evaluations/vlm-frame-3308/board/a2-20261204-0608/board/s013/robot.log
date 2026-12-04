@@ -1,0 +1,47 @@
+robot server memory lock: {"locked": true, "errno": null, "error": null, "limit_soft_kb": "unlimited", "limit_hard_kb": "unlimited", "vm_lck_kb": 19624, "vm_rss_kb": 9972}
+1796389943.219 WARNING identity mission=- vision-picar robot server starting -- version=2026.12.0 git=6cc6772cb0 executable=/home/picar/bench-3308/.venv/bin/python config=(default)
+1796389944.930 WARNING ros_drive mission=- a send to the bridge failed -- ROS marked down until it answers
+1796389951.925 WARNING server mission=20261204T131231.300073Z-red_backpack nogo: 0 zone(s) for map-7467d4bd
+1796389952.563 WARNING server mission=20261204T131231.300073Z-red_backpack refused (preempted) for ros: brain is driving -- one autonomous driver at a time, so ros was refused until it lapses
+1796389963.291 WARNING server mission=20261204T131231.300073Z-red_backpack refused (preempted) for ros: brain is driving -- one autonomous driver at a time, so ros was refused until it lapses
+1796389985.668 WARNING server mission=20261204T131231.300073Z-red_backpack refused (preempted) for ros: brain is driving -- one autonomous driver at a time, so ros was refused until it lapses
+1796390016.628 WARNING server mission=20261204T131231.300073Z-red_backpack refused (preempted) for ros: brain is driving -- one autonomous driver at a time, so ros was refused until it lapses
+1796390038.734 WARNING server mission=20261204T131231.300073Z-red_backpack refused (preempted) for ros: brain is driving -- one autonomous driver at a time, so ros was refused until it lapses
+1796390089.422 WARNING server mission=20261204T131231.300073Z-red_backpack refused (safety_distance) for brain: forward clamped: 20.0cm <= 20cm (floor_band, aged 186 ms)
+1796390089.478 WARNING server mission=20261204T131231.300073Z-red_backpack refused (safety_distance) for brain: forward clamped: 19.6cm <= 20cm (floor_band, aged 141 ms)
+1796390093.423 WARNING server mission=20261204T131231.300073Z-red_backpack refused (preempted) for ros: brain is driving -- one autonomous driver at a time, so ros was refused until it lapses
+1796390105.814 WARNING server mission=20261204T131231.300073Z-red_backpack refused (preempted) for ros: brain is driving -- one autonomous driver at a time, so ros was refused until it lapses
+1796390117.145 WARNING server mission=20261204T131231.300073Z-red_backpack refused (preempted) for ros: brain is driving -- one autonomous driver at a time, so ros was refused until it lapses
+1796390166.367 WARNING server mission=20261204T131231.300073Z-red_backpack refused (preempted) for ros: brain is driving -- one autonomous driver at a time, so ros was refused until it lapses
+1796390185.079 WARNING server mission=20261204T131231.300073Z-red_backpack refused (preempted) for ros: brain is driving -- one autonomous driver at a time, so ros was refused until it lapses
+1796390208.880 WARNING server mission=20261204T131231.300073Z-red_backpack refused (preempted) for ros: brain is driving -- one autonomous driver at a time, so ros was refused until it lapses
+1796390235.765 WARNING server mission=20261204T131231.300073Z-red_backpack refused (safety_distance) for brain: forward clamped: 19.3cm <= 20cm (depth_grid, aged 132 ms)
+1796390235.818 WARNING server mission=20261204T131231.300073Z-red_backpack refused (safety_distance) for brain: forward clamped: 17.3cm <= 20cm (depth_grid, aged 185 ms)
+1796390235.871 WARNING server mission=20261204T131231.300073Z-red_backpack refused (safety_distance) for brain: forward clamped: 18.2cm <= 20cm (depth_grid, aged 138 ms)
+1796390235.925 WARNING server mission=20261204T131231.300073Z-red_backpack refused (safety_distance) for brain: forward clamped: 17.2cm <= 20cm (depth_grid, aged 191 ms)
+1796390235.957 WARNING server mission=20261204T131231.300073Z-red_backpack refused (safety_distance) for ros: forward clamped: 19.5cm <= 20cm (depth_grid)
+1796390235.998 WARNING server mission=20261204T131231.300073Z-red_backpack refused (safety_distance) for ros: forward clamped: 19.5cm <= 20cm (depth_grid)
+1796390236.051 WARNING server mission=20261204T131231.300073Z-red_backpack refused (safety_distance) for ros: forward clamped: 19.5cm <= 20cm (depth_grid)
+1796390236.101 WARNING server mission=20261204T131231.300073Z-red_backpack refused (safety_distance) for ros: forward clamped: 19.5cm <= 20cm (depth_grid)
+1796390236.160 WARNING server mission=20261204T131231.300073Z-red_backpack refused (safety_distance) for ros: forward clamped: 19.5cm <= 20cm (depth_grid)
+1796390236.195 WARNING server mission=20261204T131231.300073Z-red_backpack refused (safety_distance) for ros: forward clamped: 19.5cm <= 20cm (depth_grid)
+1796390236.245 WARNING server mission=20261204T131231.300073Z-red_backpack refused (safety_distance) for ros: forward clamped: 19.5cm <= 20cm (depth_grid)
+1796390236.298 WARNING server mission=20261204T131231.300073Z-red_backpack refused (safety_distance) for ros: forward clamped: 19.5cm <= 20cm (depth_grid)
+1796390236.352 WARNING server mission=20261204T131231.300073Z-red_backpack refused (safety_distance) for ros: forward clamped: 19.5cm <= 20cm (depth_grid)
+1796390236.397 WARNING server mission=20261204T131231.300073Z-red_backpack refused (safety_distance) for ros: forward clamped: 19.5cm <= 20cm (depth_grid)
+1796390236.449 WARNING server mission=20261204T131231.300073Z-red_backpack refused (safety_distance) for ros: forward clamped: 19.5cm <= 20cm (depth_grid)
+1796390236.496 WARNING server mission=20261204T131231.300073Z-red_backpack refused (safety_distance) for ros: forward clamped: 19.5cm <= 20cm (depth_grid)
+1796390236.563 WARNING server mission=20261204T131231.300073Z-red_backpack refused (safety_distance) for ros: forward clamped: 19.5cm <= 20cm (depth_grid)
+1796390236.597 WARNING server mission=20261204T131231.300073Z-red_backpack refused (safety_distance) for ros: forward clamped: 19.5cm <= 20cm (depth_grid)
+1796390236.662 WARNING server mission=20261204T131231.300073Z-red_backpack refused (safety_distance) for ros: forward clamped: 19.5cm <= 20cm (depth_grid)
+1796390239.925 WARNING server mission=20261204T131231.300073Z-red_backpack refused (preempted) for ros: brain is driving -- one autonomous driver at a time, so ros was refused until it lapses
+1796390243.102 WARNING server mission=20261204T131231.300073Z-red_backpack refused (safety_distance) for brain: forward clamped: 19.1cm <= 20cm (scan_footprint, aged 165 ms)
+1796390243.149 WARNING server mission=20261204T131231.300073Z-red_backpack refused (safety_distance) for ros: forward clamped: 20.0cm <= 20cm (scan_footprint, aged 113 ms)
+1796390243.206 WARNING server mission=20261204T131231.300073Z-red_backpack refused (safety_distance) for brain: forward clamped: 18.7cm <= 20cm (scan_footprint, aged 172 ms)
+1796390243.259 WARNING server mission=20261204T131231.300073Z-red_backpack refused (safety_distance) for brain: forward clamped: 19.1cm <= 20cm (scan_footprint, aged 126 ms)
+1796390243.312 WARNING server mission=20261204T131231.300073Z-red_backpack refused (safety_distance) for brain: forward clamped: 18.3cm <= 20cm (scan_footprint, aged 178 ms)
+1796390288.956 WARNING server mission=20261204T131231.300073Z-red_backpack refused (preempted) for ros: brain is driving -- one autonomous driver at a time, so ros was refused until it lapses
+1796390296.699 WARNING ros_drive mission=- a send to the bridge failed -- ROS marked down until it answers
+1796390296.700 WARNING server mission=- shutdown: signal 15 -- the wheels commanded to stop; every move is refused from here (shutting_down)
+1796390296.703 WARNING server mission=- stop: could not end the nav2 goal yet, retrying: [Errno 111] Connection refused
+1796390297.927 WARNING server mission=- shutdown: the nav2 goal not seen ended within 1.0s -- it may outlive the restart
