@@ -82,7 +82,7 @@ inst_chrono() {
   fi
   if ! "$mm" run -r "$root" -n chrono python -c 'import pychrono' >/dev/null 2>&1; then
     rm -rf "$root/envs/chrono"      # a half-made env from an interrupted run
-    "$mm" create -y -r "$root" -n chrono -c projectchrono -c conda-forge python=3.11 pychrono numpy pillow
+    "$mm" create -y -r "$root" -n chrono -c projectchrono -c conda-forge python=3.11 pychrono numpy pillow matplotlib
   fi
 }
 
