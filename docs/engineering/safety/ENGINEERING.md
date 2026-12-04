@@ -374,26 +374,29 @@ motor board's IMU on the car, the sprung chassis in the sim).
   nothing (`TiltGuard(robot)` as before). Set, it reads and then removes
   the one-shot token file `RECORD_TOKEN_PATH` (`~/.picar-tilt-record`,
   written by `test_day board --tilt-record` beside its `/run` drop-in), and
-  records only if `ROBOT_DEPTH_DROP` is not `off` (in any case, as the
-  factory reads it), the mode is `hardware`,
+  records only if the mode is `hardware`, the OAK-D drop guard is armed
+  (the user, 2026-12-04: "Require the drop guard": `ROBOT_DEPTH=oakd` and
+  `ROBOT_DEPTH_DROP` unset or `on` in any case, as the factory reads it;
+  `off` and `evidence` refused),
   `attitude.IMU_AXES_MEASURED` is true (3.247.B) and the token equals the
   key (compared as bytes); otherwise it logs an ERROR
   and the guard trips as always, `record_refused` saying why. The token is
   spent by the first start, so a restart of the server with the same
   drop-in comes back not recording (a reboot drops the drop-in; putback
   removes both). No config key, no route, no default. `test_day` (its
-  docstring) refuses `--tilt-record` with `--attended` (the drop guard is
-  never off while the tilt guard records), through `--key`, outside
-  hardware mode, at a revision without the key or without measured axes,
+  docstring) refuses `--tilt-record` with `--attended`, without the keys
+  sending `ROBOT_DEPTH=oakd` with the drop block on (so `--with-kit`),
+  through `--key`, outside hardware mode, at a revision without the key or without measured axes,
   waits up to 30 s for the guard to leave `no_imu` (its first IMU reading),
   and puts the board back unless `/health` then reports `record` true with
-  the axes measured and the guard `watching`, not `unusable` (a guard with
+  the axes measured, `depth.drop` "on", and the guard `watching`, not `unusable` (a guard with
   no IMU reading trips at no dip at all); `putback` answers 1 if the
   server still reports recording. 3.331.C's driver reads `would_trips` and aborts a run
   at its third. **What it costs** (`evaluations/tilt-record-3331G/`): in
   the sim, at a real drop edge the 2.0 cm trip comes after the centre of
   mass is over (3.247's slow edges that dev catches fall in record mode),
-  which is why it is attended and no edge over 2 cm is driven.
+  which is why it is attended, no edge over 2 cm is driven, and the drop
+  guard must be armed (with it on, 0 of those 14 rows fall in the sim).
 * **Known gaps:** a robot standing on a rug edge or a threshold (one end
   up) reads the other end as dipped; a pivot or a reverse from there trips
   (3.276 leaves it). A real edge met while the command is dropping (a

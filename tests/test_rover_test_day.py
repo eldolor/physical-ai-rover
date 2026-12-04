@@ -423,6 +423,7 @@ def test_the_board_must_report_the_drop_guard_as_sent(locks, no_bundle, sent, re
 
 # ---------- --tilt-record (3.331.G; the user, 2026-12-04) ----------
 
+KIT_KEYS = {**td.BASE_KEYS, "ROBOT_DEPTH": "oakd"}     # the drop guard armed (the kit's driver)
 RECORDING = {"state": "watching", "unusable": False, "record": True, "would_trips": 0, "imu_axes_measured": True,
              "hard_drop_cm": 2.0, "record_refused": None}
 
@@ -434,11 +435,11 @@ def can_record(monkeypatch):
 
 
 def test_tilt_record_adds_a_fresh_one_shot_token(can_record):
-    a = td.tilt_record_keys("x", {}, True, False, "hardware")
-    b = td.tilt_record_keys("x", {}, True, False, "hardware")
+    a = td.tilt_record_keys("x", {}, True, False, KIT_KEYS)
+    b = td.tilt_record_keys("x", {}, True, False, KIT_KEYS)
     assert set(a) == {"ROBOT_TILT_RECORD"} and a != b
     assert len(a["ROBOT_TILT_RECORD"]) == 32 and int(a["ROBOT_TILT_RECORD"], 16) >= 0
-    assert td.tilt_record_keys("x", {}, False, False, "hardware") == {}
+    assert td.tilt_record_keys("x", {}, False, False, KIT_KEYS) == {}
 
 
 def test_tilt_record_never_goes_through_key(can_record):
@@ -449,26 +450,26 @@ def test_tilt_record_never_goes_through_key(can_record):
 
 def test_tilt_record_is_refused_with_attended(can_record):
     with pytest.raises(SystemExit, match="refused with --attended"):
-        td.tilt_record_keys("x", {}, True, True, "hardware")
+        td.tilt_record_keys("x", {}, True, True, KIT_KEYS)
 
 
 def test_tilt_record_is_refused_outside_hardware_mode(can_record):
     with pytest.raises(SystemExit, match="hardware only"):
-        td.tilt_record_keys("x", {}, True, False, "sim")
+        td.tilt_record_keys("x", {}, True, False, {**KIT_KEYS, "ROBOT_MODE": "sim"})
 
 
 def test_tilt_record_is_refused_unless_the_axes_are_measured(monkeypatch):
     monkeypatch.setattr(td, "code_has", lambda rev, path, name: True)
     monkeypatch.setattr(td, "axes_measured", lambda rev: False)
     with pytest.raises(SystemExit, match="axes are not measured"):
-        td.tilt_record_keys("x", {}, True, False, "hardware")
+        td.tilt_record_keys("x", {}, True, False, KIT_KEYS)
 
 
 def test_tilt_record_is_refused_at_a_revision_without_the_key(monkeypatch):
     monkeypatch.setattr(td, "code_has", lambda rev, path, name: name != "ROBOT_TILT_RECORD")
     monkeypatch.setattr(td, "axes_measured", lambda rev: True)
     with pytest.raises(SystemExit, match="not read at this revision"):
-        td.tilt_record_keys("x", {}, True, False, "hardware")
+        td.tilt_record_keys("x", {}, True, False, KIT_KEYS)
 
 
 def test_axes_measured_reads_the_revision():
@@ -485,11 +486,11 @@ def test_the_token_and_key_are_the_servers():
 
 def test_the_board_says_recording_and_writes_the_token_before_the_start(locks, no_bundle, capsys,
                                                                         can_record):
-    keys = {**td.BASE_KEYS, **td.tilt_record_keys("x", {}, True, False, "hardware")}
+    keys = {**KIT_KEYS, **td.tilt_record_keys("x", {}, True, False, KIT_KEYS)}
     token = keys["ROBOT_TILT_RECORD"]
     td.board_check(FakeBoard(dry=True), "origin/dev", keys, [], "vision-picar-ros:plan-3.221")
     assert capsys.readouterr().out.startswith("!! THE TILT GUARD IS RECORDING")
-    b = FakeBoard(rev="abc1234", tilt=dict(RECORDING))
+    b = FakeBoard(rev="abc1234", tilt=dict(RECORDING), drop="on")
     assert td.board_run(b, "origin/dev", "abc1234" + "0" * 33, keys, "vision-picar-ros:plan-3.221") == 0
     out = capsys.readouterr().out
     assert out.startswith("!! THE TILT GUARD IS RECORDING") and out.rstrip().endswith("putback.")
@@ -519,8 +520,8 @@ def test_without_tilt_record_a_stale_token_is_removed_and_nothing_records(locks,
     {**RECORDING, "unusable": True},
 ])
 def test_a_board_not_reporting_recording_is_put_back(locks, no_bundle, capsys, can_record, reported):
-    keys = {**td.BASE_KEYS, **td.tilt_record_keys("x", {}, True, False, "hardware")}
-    b = FakeBoard(rev="abc1234", tilt=reported)
+    keys = {**KIT_KEYS, **td.tilt_record_keys("x", {}, True, False, KIT_KEYS)}
+    b = FakeBoard(rev="abc1234", tilt=reported, drop="on")
     assert td.board_run(b, "origin/dev", "abc1234" + "0" * 33, keys, "vision-picar-ros:plan-3.221") == 1
     out = capsys.readouterr().out
     assert ("not recording the tilt guard" in out or "not watching" in out) and "back as found" in out
@@ -557,3 +558,31 @@ def test_health_line_says_recording_and_why_not():
     assert "not recording (no token)" in td.health_line(
         json.dumps({"status": "ok", "tilt": {"record": False, "record_refused": "no token"}}))
     assert "tilt=" not in td.health_line(json.dumps({"status": "ok", "tilt": {"record": False}}))
+
+
+@pytest.mark.parametrize("keys", [
+    td.BASE_KEYS,                                                 # no --with-kit: no drop guard
+    {**KIT_KEYS, "ROBOT_DEPTH": ""},                              # a --key dropped the driver
+    {**KIT_KEYS, "ROBOT_DEPTH_DROP": "off"},
+    {**KIT_KEYS, "ROBOT_DEPTH_DROP": "evidence"},
+])
+def test_tilt_record_is_refused_unless_the_drop_guard_is_armed(can_record, keys):
+    """The user, 2026-12-04: "Require the drop guard"."""
+    with pytest.raises(SystemExit, match="drop guard armed"):
+        td.tilt_record_keys("x", {}, True, False, dict(keys))
+
+
+def test_tilt_record_without_with_kit_is_refused_on_the_command_line(can_record, monkeypatch):
+    monkeypatch.setattr(td, "resolve", lambda rev: "a" * 40)
+    with pytest.raises(SystemExit, match="drop guard armed"):
+        td.main(["board", "--check", "--tilt-record"])
+
+
+@pytest.mark.parametrize("reported", ["off", "evidence", None])
+def test_a_board_recording_without_an_armed_drop_guard_is_put_back(locks, no_bundle, capsys,
+                                                                   can_record, reported):
+    keys = {**KIT_KEYS, **td.tilt_record_keys("x", {}, True, False, KIT_KEYS)}
+    b = FakeBoard(rev="abc1234", tilt=dict(RECORDING), drop=reported)
+    assert td.board_run(b, "origin/dev", "abc1234" + "0" * 33, keys, "vision-picar-ros:plan-3.221") == 1
+    out = capsys.readouterr().out
+    assert ("drop" in out) and "back as found" in out

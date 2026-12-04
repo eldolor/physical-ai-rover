@@ -60,7 +60,7 @@ back-off, no hold. A dip at or over the hard limit trips exactly as
 above. An end counts once until its dip falls back under `trip_drop_m`.
 Set only at the robot server's start (`record_at_start()`: the
 `ROBOT_TILT_RECORD` key with its one-shot token, `mode: hardware`, the
-IMU's axes measured); never in config, never by a route; off by default.
+IMU's axes measured, the OAK-D drop guard armed); never in config, never by a route; off by default.
 
 **What it cannot do** (3.247's numbers): a chassis whose centre of mass is
 behind the middle axle stays level on its middle and rear wheels until the
@@ -167,9 +167,11 @@ def record_at_start(mode: str, environ=None, token_path: Optional[str] = None) -
         # Literal names, so tools/env_registry.py sees both reads (review).
         token = os.environ.get("ROBOT_TILT_RECORD", "").strip()
         drop = os.environ.get("ROBOT_DEPTH_DROP", "")
+        depth = os.environ.get("ROBOT_DEPTH", "")
     else:
         token = (environ.get(RECORD_KEY) or "").strip()
         drop = environ.get("ROBOT_DEPTH_DROP") or ""
+        depth = environ.get("ROBOT_DEPTH") or ""
     if not token:
         return False, None
     path = os.path.expanduser(token_path or RECORD_TOKEN_PATH)
@@ -185,11 +187,16 @@ def record_at_start(mode: str, environ=None, token_path: Optional[str] = None) -
         pass
     except OSError as e:
         return False, f"{RECORD_KEY}: its token {path} could not be removed ({e}); not recording"
-    if drop.strip().lower() == "off":                 # as robot/factory.py parses it
-        return False, (f"{RECORD_KEY}: refused with ROBOT_DEPTH_DROP=off: the drop guard is "
-                       "never off while the tilt guard records")
     if mode != "hardware":
         return False, f"{RECORD_KEY}: honoured in mode hardware only (this is {mode!r})"
+    # The user, 2026-12-04: "Require the drop guard" -- record mode protects
+    # nothing at a drop, so the OAK-D's drop block must be armed: its driver
+    # on (env, as test_day sends it) and its block "on" (unset is on, as
+    # robot/factory.py reads it; "off" and 3.249's weaker "evidence" refused).
+    if depth.strip() != "oakd" or (drop.strip().lower() or "on") != "on":
+        return False, (f"{RECORD_KEY}: needs the drop guard armed (ROBOT_DEPTH=oakd, "
+                       f"ROBOT_DEPTH_DROP on; this start has ROBOT_DEPTH={depth.strip()!r}, "
+                       f"ROBOT_DEPTH_DROP={drop.strip() or 'on'!r})")
     if not attitude.IMU_AXES_MEASURED:
         return False, f"{RECORD_KEY}: the IMU's axes are not measured (3.247.B)"
     if not held:

@@ -41,7 +41,8 @@ OAK-D cannot see the floor) adds `ROBOT_DEPTH_DROP=off`, the drop guard off
 beside the Rover with the STOP bar, stairs out of reach.
 
 `--tilt-record` (3.331.G, the user 2026-12-04: "Record below 2 cm hard
-limit") puts the tilt guard in record mode for D's attended edge, shag and
+limit"; "Require the drop guard") needs `--with-kit` with the OAK-D drop
+guard armed (`ROBOT_DEPTH=oakd`, `ROBOT_DEPTH_DROP` on), and puts the tilt guard in record mode for D's attended edge, shag and
 board runs: a dip under 2.0 cm is logged as a would-be trip, not acted on;
 at or over it the guard trips as always. Only on `board`, never with
 `--attended`, never through `--key`, only in mode hardware, and only at a
@@ -216,10 +217,11 @@ def axes_measured(rev) -> bool:
                                               re.M) is not None
 
 
-def tilt_record_keys(rev, extra: dict, tilt_record: bool, attended: bool, mode: str) -> dict:
+def tilt_record_keys(rev, extra: dict, tilt_record: bool, attended: bool, keys: dict) -> dict:
     """`--tilt-record`'s one key with a fresh one-shot token, or a refusal
-    (3.331.G): attended edge runs only, never with the drop guard off,
-    hardware mode, measured IMU axes, a revision that reads the key."""
+    (3.331.G): attended edge runs only, the OAK-D drop guard armed (the
+    user, 2026-12-04: "Require the drop guard"), hardware mode, measured
+    IMU axes, a revision that reads the key. `keys`: as they will be sent."""
     if TILT_RECORD in extra:
         raise SystemExit(f"{TILT_RECORD} is set only by --tilt-record, never by --key")
     if not tilt_record:
@@ -227,8 +229,15 @@ def tilt_record_keys(rev, extra: dict, tilt_record: bool, attended: bool, mode: 
     if attended:
         raise SystemExit("--tilt-record is refused with --attended: the drop guard is never "
                          "off while the tilt guard records (3.331.G)")
+    mode = keys.get("ROBOT_MODE", "sim")
     if mode != "hardware":
         raise SystemExit(f"--tilt-record: honoured in mode hardware only (the keys send {mode!r})")
+    drop = (keys.get("ROBOT_DEPTH_DROP") or "on").strip().lower()
+    if keys.get("ROBOT_DEPTH") != "oakd" or drop != "on":
+        raise SystemExit("--tilt-record needs the OAK-D drop guard armed: --with-kit sending "
+                         f"ROBOT_DEPTH=oakd with ROBOT_DEPTH_DROP on (the keys send ROBOT_DEPTH="
+                         f"{keys.get('ROBOT_DEPTH')!r}, drop {drop!r}); record mode protects "
+                         "nothing at a drop (3.331.G)")
     if not code_has(rev, "robot/tilt_guard.py", TILT_RECORD):
         raise SystemExit(f"--tilt-record: {TILT_RECORD} is not read at this revision "
                          "(3.331.G is not in it)")
@@ -533,14 +542,18 @@ def _bring_up(b: Board, rev: str, sha: str, keys: dict, image: str, found: dict)
                 raise BoardError("the robot server is not recording the tilt guard "
                                  f"(record {tilt.get('record')!r}, imu_axes_measured "
                                  f"{tilt.get('imu_axes_measured')!r}: {tilt.get('record_refused')})")
+            if recording and not keys.get(TILT_RECORD):
+                raise BoardError("the robot server reports the tilt guard recording, "
+                                 "but --tilt-record was not given")
+            if recording and (json.loads(raw).get("depth") or {}).get("drop") != "on":
+                # The user, 2026-12-04: the drop guard armed, as reported.
+                raise BoardError("the tilt guard records but /health reports no armed drop "
+                                 f"guard (depth {json.loads(raw).get('depth')!r})")
             if recording and (tilt.get("state") != "watching" or tilt.get("unusable") is not False):
                 # Review: a guard with no IMU reading trips at no dip at all.
                 raise BoardError(f"the tilt guard records but is not watching (state "
                                  f"{tilt.get('state')!r}, unusable {tilt.get('unusable')!r}): "
                                  "no IMU reading, so no hard limit either")
-            if recording and not keys.get(TILT_RECORD):
-                raise BoardError("the robot server reports the tilt guard recording, "
-                                 "but --tilt-record was not given")
     domain = found.get("ngrok_domain") or "<the ngrok domain>"
     print(f"""
 OK: the Rover is up at {sha[:8]} in {keys.get("ROBOT_MODE", "sim")} mode.
@@ -828,7 +841,7 @@ def main(argv=None) -> int:
     # 3.331.G: on the keys as they will be sent (a --key may change the mode).
     keys.update(tilt_record_keys(sha if a.cmd == "board" else None, extra,
                                  a.cmd == "board" and a.tilt_record,
-                                 a.cmd == "board" and a.attended, keys.get("ROBOT_MODE", "sim")))
+                                 a.cmd == "board" and a.attended, keys))
     if a.cmd == "rehearse":
         if a.ros and a.seconds < 90:
             raise SystemExit("--ros wants --seconds 90 or more (nav2's start-up, then a mission)")

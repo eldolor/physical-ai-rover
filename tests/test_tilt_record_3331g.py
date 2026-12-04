@@ -294,6 +294,9 @@ def test_the_trip_line_is_written_outside_the_guards_lock():
 
 # ---------------- 2, 5, 6: set only at start ----------------
 
+ARMED = {"ROBOT_DEPTH": "oakd"}           # the drop guard armed: its driver on, the block unset (on)
+
+
 @pytest.fixture
 def token(tmp_path):
     path = tmp_path / "token"
@@ -309,7 +312,7 @@ def test_unset_is_off_and_leaves_any_token_alone(token):
 
 def test_set_records_once_and_a_restart_ends_it(token, monkeypatch):
     monkeypatch.setattr(attitude, "IMU_AXES_MEASURED", True)
-    env = {tg.RECORD_KEY: "abc123"}
+    env = {tg.RECORD_KEY: "abc123", **ARMED}
     assert tg.record_at_start("hardware", env, str(token)) == (True, None)
     assert not token.exists()                                     # spent by the start
     record, why = tg.record_at_start("hardware", env, str(token))  # the same drop-in, restarted
@@ -318,26 +321,38 @@ def test_set_records_once_and_a_restart_ends_it(token, monkeypatch):
 
 def test_a_token_that_does_not_match_is_refused(token, monkeypatch):
     monkeypatch.setattr(attitude, "IMU_AXES_MEASURED", True)
-    record, why = tg.record_at_start("hardware", {tg.RECORD_KEY: "other"}, str(token))
+    record, why = tg.record_at_start("hardware", {tg.RECORD_KEY: "other", **ARMED}, str(token))
     assert record is False and "does not match" in why and not token.exists()
     token.write_text("caf\u00e9")                                 # review: never raises
-    record, why = tg.record_at_start("hardware", {tg.RECORD_KEY: "abc123"}, str(token))
+    record, why = tg.record_at_start("hardware", {tg.RECORD_KEY: "abc123", **ARMED}, str(token))
     assert record is False and "does not match" in why
 
 
-def test_refused_with_the_drop_guard_off(token, monkeypatch):
-    """Review: the server refuses it too, not only test_day."""
+@pytest.mark.parametrize("depth,drop", [
+    ("oakd", "off"), ("oakd", "OFF"), ("oakd", " Off "),          # as robot/factory.py reads it
+    ("oakd", "evidence"), ("oakd", "Evidence"),                   # 3.249's weaker block
+    ("", ""), ("", "on"), ("OAKD-x", "on"),                       # no depth driver: no drop guard
+])
+def test_refused_unless_the_drop_guard_is_armed(token, monkeypatch, depth, drop):
+    """The user, 2026-12-04: "Require the drop guard" -- in the server too."""
     monkeypatch.setattr(attitude, "IMU_AXES_MEASURED", True)
-    for off in ("off", "OFF", " Off "):                           # as robot/factory.py reads it
-        token.write_text("abc123")
-        env = {tg.RECORD_KEY: "abc123", "ROBOT_DEPTH_DROP": off}
-        record, why = tg.record_at_start("hardware", env, str(token))
-        assert record is False and "ROBOT_DEPTH_DROP=off" in why and not token.exists(), off
+    env = {tg.RECORD_KEY: "abc123", "ROBOT_DEPTH": depth, "ROBOT_DEPTH_DROP": drop}
+    record, why = tg.record_at_start("hardware", env, str(token))
+    assert record is False and "drop guard armed" in why and not token.exists()
+
+
+@pytest.mark.parametrize("drop", [None, "", "on", "ON"])
+def test_an_armed_drop_guard_is_on_or_unset(token, monkeypatch, drop):
+    monkeypatch.setattr(attitude, "IMU_AXES_MEASURED", True)
+    env = {tg.RECORD_KEY: "abc123", "ROBOT_DEPTH": "oakd",
+           **({} if drop is None else {"ROBOT_DEPTH_DROP": drop})}
+    assert tg.record_at_start("hardware", env, str(token)) == (True, None)
 
 
 def test_the_process_environment_is_read_by_literal_name(token, monkeypatch):
     monkeypatch.setattr(attitude, "IMU_AXES_MEASURED", True)
     monkeypatch.setenv("ROBOT_TILT_RECORD", "abc123")
+    monkeypatch.setenv("ROBOT_DEPTH", "oakd")
     monkeypatch.delenv("ROBOT_DEPTH_DROP", raising=False)
     assert tg.record_at_start("hardware", token_path=str(token)) == (True, None)
 
@@ -345,13 +360,13 @@ def test_the_process_environment_is_read_by_literal_name(token, monkeypatch):
 @pytest.mark.parametrize("mode", ["sim", "teleop", "replay"])
 def test_only_in_hardware_mode(token, monkeypatch, mode):
     monkeypatch.setattr(attitude, "IMU_AXES_MEASURED", True)
-    record, why = tg.record_at_start(mode, {tg.RECORD_KEY: "abc123"}, str(token))
+    record, why = tg.record_at_start(mode, {tg.RECORD_KEY: "abc123", **ARMED}, str(token))
     assert record is False and "hardware only" in why and not token.exists()
 
 
 def test_refused_unless_the_imu_axes_are_measured(token, monkeypatch):
     monkeypatch.setattr(attitude, "IMU_AXES_MEASURED", False)
-    record, why = tg.record_at_start("hardware", {tg.RECORD_KEY: "abc123"}, str(token))
+    record, why = tg.record_at_start("hardware", {tg.RECORD_KEY: "abc123", **ARMED}, str(token))
     assert record is False and "axes are not measured" in why and not token.exists()
 
 

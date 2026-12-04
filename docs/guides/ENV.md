@@ -74,7 +74,7 @@ their own variables and are not listed here.
 | `ROBOT_CAMERA_TILT_DEG` | The open-loop camera tilt with the gimbal off (3.239) | `hardware.camera_tilt_deg` | unset | `robot/factory.py` |
 | `ROBOT_COMMAND_URL` | A board's web route for commands, when its serial receive is dead (3.217, a stopgap) | `hardware.command_url` | unset | `robot/factory.py` |
 | `ROBOT_CONFIG_PATH` | The config file the robot server, the brain server and the body server load (the brain since 3.267) | no yaml twin | unset | `control/brain_server.py`, `robot/server.py`, `sim/body_server.py` |
-| `ROBOT_DEPTH` | The depth camera driver (`oakd`) | `hardware.depth` | unset | `robot/factory.py` |
+| `ROBOT_DEPTH` | The depth camera driver (`oakd`) | `hardware.depth` | unset | `robot/factory.py`, `robot/tilt_guard.py` |
 | `ROBOT_DEPTH_ALIGN` | The depth camera's alignment | `hardware.depth_align` | unset | `robot/factory.py` |
 | `ROBOT_DEPTH_DECIMATE` | The depth camera's on-device decimation | `hardware.depth_decimate` | unset | `robot/factory.py` |
 | `ROBOT_DEPTH_DROP` | on/off/evidence: the OAK-D's drop block (amendment 8: env only; `hardware.depth_drop` is refused by name since 3.269) | no yaml twin | unset | `robot/factory.py`, `robot/tilt_guard.py` |
