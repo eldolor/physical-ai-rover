@@ -494,6 +494,8 @@ def test_the_board_says_recording_and_writes_the_token_before_the_start(locks, n
     out = capsys.readouterr().out
     assert out.startswith("!! THE TILT GUARD IS RECORDING") and out.rstrip().endswith("putback.")
     assert "tilt=RECORDING (would_trips 0)" in out
+    waits = [s for kind, s in b.log if '"watching"' in s]          # review: polled, not one read
+    assert waits and "echo up || echo down" in waits[0]
     start = next(c for c in b.changes() if td.DROPIN in c and "systemctl start picar-stack" in c)
     assert f'Environment="ROBOT_TILT_RECORD={token}"' in start
     assert start.index(f"> {td.TILT_TOKEN}") < start.index("systemctl start picar-stack")

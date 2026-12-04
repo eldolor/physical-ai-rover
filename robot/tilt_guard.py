@@ -185,7 +185,7 @@ def record_at_start(mode: str, environ=None, token_path: Optional[str] = None) -
         pass
     except OSError as e:
         return False, f"{RECORD_KEY}: its token {path} could not be removed ({e}); not recording"
-    if drop.strip() == "off":
+    if drop.strip().lower() == "off":                 # as robot/factory.py parses it
         return False, (f"{RECORD_KEY}: refused with ROBOT_DEPTH_DROP=off: the drop guard is "
                        "never off while the tilt guard records")
     if mode != "hardware":
@@ -474,7 +474,9 @@ class TiltGuard:
         """3.331.G: one line a trip, the record /health keeps; a would-be
         trip logs the same line with `record` (`_would_trip()`). Queued
         under `_lock`, written by `_flush_log()` after it is released, so a
-        slow log never holds the wheel loop (review)."""
+        slow log never holds the wheel loop (review). Two threads flushing
+        at once may write two lines out of order; each carries its guard
+        clock `at`, which orders them."""
         self._log_lines.append(json.dumps(self.last_trip, sort_keys=True))
 
     def _flush_log(self) -> None:

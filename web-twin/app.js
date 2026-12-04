@@ -514,7 +514,7 @@ import { createReading, readingView } from "./js/reading.js";
     var text = key ? t(key, {end: trip.end || "-", drop: trip.drop_cm == null ? "-" : trip.drop_cm,
                              left: s.backoff_left_cm == null ? "-" : s.backoff_left_cm,
                              held: trip.held || "-", n: rec.n, hard: rec.hard}) : "";
-    if (recording && key !== "tilt.recording") text = text + " " + t("tilt.recordingTag", rec);
+    if (recording && key !== "tilt.recording" && key !== "tilt.recordingNoImu") text = text + " " + t("tilt.recordingTag", rec);
     el.hidden = !text;
     el.dataset.state = (s && s.state) || "";
     el.dataset.record = recording ? "1" : "";

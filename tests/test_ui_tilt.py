@@ -125,6 +125,7 @@ def test_record_mode_is_said_alone_and_beside_a_trip(browser, twin_server, engin
     holder["now"] = {**RECORDING, "state": "no_imu"}
     sync_api.expect(alert).to_contain_text("no IMU reading" if engineer else "nothing will stop it",
                                            timeout=5000)
+    sync_api.expect(alert).not_to_contain_text("[recording" if engineer else "recording small dips")
     holder["now"] = dict(WATCHING)                                        # record mode off
     sync_api.expect(alert).to_be_hidden(timeout=5000)
     assert errors == []

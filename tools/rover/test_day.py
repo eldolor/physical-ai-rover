@@ -495,6 +495,12 @@ def _bring_up(b: Board, rev: str, sha: str, keys: dict, image: str, found: dict)
              f"-e BRAIN_URL=http://127.0.0.1:8001/brain {shlex.quote(image)} "
              "ros2 launch picar_bringup picar.launch.py >/dev/null")
         wait_for(b, "curl -sf -m 3 localhost:8090/health >/dev/null", "the ROS bridge", 180)
+    if keys.get(TILT_RECORD):
+        # 3.331.G: the guard leaves no_imu on its first IMU reading (review:
+        # one read straight after the start can come before it).
+        wait_for(b, "curl -s -m 3 localhost:8000/health | "
+                    "grep -qE '\"tilt\": *\\{\"state\": *\"watching\"'",
+                 "the tilt guard watching (its first IMU reading)", 30)
     print("== health")
     robot = b.sh("curl -s -m 5 localhost:8000/health", change=False, check=False)
     brain = b.sh("curl -s -m 5 localhost:8001/brain/health", change=False, check=False)

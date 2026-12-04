@@ -374,7 +374,8 @@ motor board's IMU on the car, the sprung chassis in the sim).
   nothing (`TiltGuard(robot)` as before). Set, it reads and then removes
   the one-shot token file `RECORD_TOKEN_PATH` (`~/.picar-tilt-record`,
   written by `test_day board --tilt-record` beside its `/run` drop-in), and
-  records only if `ROBOT_DEPTH_DROP` is not `off`, the mode is `hardware`,
+  records only if `ROBOT_DEPTH_DROP` is not `off` (in any case, as the
+  factory reads it), the mode is `hardware`,
   `attitude.IMU_AXES_MEASURED` is true (3.247.B) and the token equals the
   key (compared as bytes); otherwise it logs an ERROR
   and the guard trips as always, `record_refused` saying why. The token is
@@ -384,6 +385,7 @@ motor board's IMU on the car, the sprung chassis in the sim).
   docstring) refuses `--tilt-record` with `--attended` (the drop guard is
   never off while the tilt guard records), through `--key`, outside
   hardware mode, at a revision without the key or without measured axes,
+  waits up to 30 s for the guard to leave `no_imu` (its first IMU reading),
   and puts the board back unless `/health` then reports `record` true with
   the axes measured and the guard `watching`, not `unusable` (a guard with
   no IMU reading trips at no dip at all); `putback` answers 1 if the

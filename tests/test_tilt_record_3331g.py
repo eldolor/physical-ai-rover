@@ -289,9 +289,11 @@ def test_a_token_that_does_not_match_is_refused(token, monkeypatch):
 def test_refused_with_the_drop_guard_off(token, monkeypatch):
     """Review: the server refuses it too, not only test_day."""
     monkeypatch.setattr(attitude, "IMU_AXES_MEASURED", True)
-    env = {tg.RECORD_KEY: "abc123", "ROBOT_DEPTH_DROP": "off"}
-    record, why = tg.record_at_start("hardware", env, str(token))
-    assert record is False and "ROBOT_DEPTH_DROP=off" in why and not token.exists()
+    for off in ("off", "OFF", " Off "):                           # as robot/factory.py reads it
+        token.write_text("abc123")
+        env = {tg.RECORD_KEY: "abc123", "ROBOT_DEPTH_DROP": off}
+        record, why = tg.record_at_start("hardware", env, str(token))
+        assert record is False and "ROBOT_DEPTH_DROP=off" in why and not token.exists(), off
 
 
 def test_the_process_environment_is_read_by_literal_name(token, monkeypatch):
