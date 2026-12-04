@@ -2,7 +2,7 @@
 kind: architecture
 domain: simulator
 status: current
-verified: 2026-11-22
+verified: 2026-12-04
 ---
 
 # Simulator -- architecture
@@ -124,6 +124,76 @@ a floor that can drop or rise (stair cells 3.159, bumps 3.247), and
 nothing has mass or friction, but for the opt-in slip against a low thing
 (3.263) and the chassis' tilt on its sprung wheels with an IMU reading
 (3.247) (`PLAN-ros-alignment.md` section 4).
+
+**Reversed for contact** by the decision below (3.329, approved in
+principle by the user 2026-12-04): the grid stays the navigation
+simulator; contact gets a second body.
+
+### Contact physics in a second body: MuJoCo beside the grid (3.329)
+
+**Status: approved in principle by the user 2026-12-04; process layout
+pending (3.329.AU).** Nothing is built before B of 3.329, which waits on
+the layout.
+
+**Decision.** The grid stays the simulator for navigation: the
+1,000-house sweeps, the frozen references, every pinned sweep and the
+camera picture. Contact gets a second body, built on MuJoCo
+(`mode: mujoco`, one more backend behind `robot/factory.py`):
+* braking and slip on a floor;
+* a skid-steer pivot's scrub;
+* an edge that holds or is crossed;
+* shag;
+* the chassis on its springs;
+* the balance board as a free body that rocks.
+
+The body builds each house from the same map modules, so the two cannot
+disagree about a layout. Collision, the scan, the depth grid, the
+distance and contact all come from MuJoCo's own geometry, by ray and by
+contact. Ground truth for safety is its contacts against obstacles,
+never the readings the veto uses. It passes the body contract, holds no
+ROS and changes nothing in `robot/safety.py`. A result from it counts
+as evidence only in a condition that 3.329.E trusts against the Rover.
+
+**Why reversed.** Each force-carried problem the Rover has hit is, in the
+grid, a hand-written rule on a `[PLACEHOLDER]`, and several of those
+rules carry failed bars:
+* slip against a low thing (3.263);
+* a step that holds a slow push (3.230);
+* the sprung chassis (3.247);
+* the speed ramp (3.261);
+* step edges (3.315);
+* braking (3.44).
+
+The grid cannot pose the balance board at all: a deck that rises over
+the top plate while its fulcrum stays under the lidar's plane (3.290). A
+physics engine produces these from mass, friction and contact, with
+constants the attended Rover session (3.329.D) can measure.
+
+**Alternatives rejected.**
+* Keeping one simulator and fitting the rules offline (3.73's premise,
+  superseded).
+* Moving the navigation sweeps onto the physics body: a separate
+  decision, not taken.
+* Drake and Chrono: in 3.329.A1's bake-off they were 9x and 17x short
+  of the real-time bar.
+* Genesis: it failed the board and the speed bars in round 2.
+* Isaac Sim: it needs an RTX-class GPU, and its extra is the picture,
+  which 3.246 showed does not reproduce the Rover's failures.
+* Gazebo: rejected twice, as above.
+
+MuJoCo (round 2: elliptic cone, `impratio` 10, 1 ms, `implicitfast`)
+was the only engine to meet every bake-off bar
+(`evaluations/mujoco-3329/engines/RESULTS.md`).
+
+**Trade-off.** "A second thing to disagree with the first" is now true
+on purpose. 3.329.F turns each disagreement between the two into a
+recorded finding, with the Rover's data deciding where D measured it.
+The physics body is slower than the grid, so it is used for contact
+scenes and missions, not thousand-house sweeps. Its contact constants
+are placeholders until 3.329.D. Its camera frame is still the grid's
+picture of the body's pose, with no tilt and no contact scenes. MuJoCo
+is an optional install (`requirements-mujoco.txt`), and the suite runs
+without it. The design is 3.329's section A.
 
 ### One geometry for the picture, collision and every range
 
@@ -301,7 +371,7 @@ note).
 
 | Failure | What the simulator does | Target (the commitment) |
 |---|---|---|
-| A sim result is read as a statement about real rooms | The renderer carries a fidelity note. Detections are marked synthesised. The plans list what the sim cannot show (`PLAN-sim-hardening.md` section 7, `PLAN-ros-alignment.md` section 4) | No claim about detector accuracy, VLM accuracy on photographs, slip, lidar on glass, or stopping distance is ever made from sim data |
+| A sim result is read as a statement about real rooms | The renderer carries a fidelity note. Detections are marked synthesised. The plans list what the sim cannot show (`PLAN-sim-hardening.md` section 7, `PLAN-ros-alignment.md` section 4) | No claim about detector accuracy, VLM accuracy on photographs, slip, lidar on glass, or stopping distance is ever made from sim data; from the MuJoCo body (3.329), slip and stopping distance only in a condition 3.329.E trusts |
 | The robot's body ends up inside a wall or object | Moves are checked against the chassis outline along the way, not only at the end. Pivots stop where a corner would touch | 0 contacts and 0 penetration in the ground-truth sweeps of 3.18, 3.19 and 3.30 |
 | The safety layer lets the robot get too close | Not the simulator's job to prevent. Its job is to measure it honestly on ground truth | Sweeps judge travel-to-contact on truth, never on the readings the veto uses. Accepted bar: 0 runs under 18 cm (3.18, 3.30) |
 | The picture changes silently | A golden image pins the picture | Any render change fails the suite until re-blessed after a person looks at it |
@@ -322,8 +392,8 @@ note).
   floor band in the sim's depth grid). Open: whether flat things (a cable)
   should be invisible to the simulated band, as they may be to the real
   one; decide on the car's numbers (3.74 B3).
-- **Wheel slip.** Not modelled in general, because the coefficient is
-  unknown; it lands at R8 calibration on the car. One opt-in exception
+- **Wheel slip.** Not modelled in general in the grid, because the coefficient is
+  unknown (the MuJoCo body of 3.329 models it, approved in principle); it lands at R8 calibration on the car. One opt-in exception
   (3.263, opt-in): a translation held by a low thing counts all
   of the commanded travel on the encoders, the worst case of the Rover's
   tracks on shag carpet against a balance board. A wall or a tall thing
