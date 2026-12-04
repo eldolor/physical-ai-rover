@@ -1,0 +1,61 @@
+{
+ "off": {
+  "end_state": "found",
+  "error": null,
+  "goals": 3,
+  "house": "scaled_house",
+  "outcome": "found",
+  "planner": null,
+  "planner_key": "off",
+  "planner_while_running": false,
+  "report_has_planner": null,
+  "start": 200,
+  "step": 3,
+  "target": "red backpack",
+  "wall_s": 0.5
+ },
+ "on": {
+  "end_state": "found",
+  "error": null,
+  "goals": 6,
+  "house": "scaled_house",
+  "outcome": "found",
+  "planner": {
+   "active": false,
+   "applied": 4,
+   "built": true,
+   "calls": 1,
+   "cost_ms": {
+    "max_ms": 8.83,
+    "n": 6,
+    "p50_ms": 3.27,
+    "p90_ms": 8.83
+   },
+   "disabled": null,
+   "dropped_triggers": 0,
+   "ended": {
+    "goal_achieved": 1,
+    "goal_impossible": 0,
+    "stale": 0
+   },
+   "failures": {
+    "deadline": 0,
+    "invalid": 0,
+    "raised": 0
+   },
+   "goal": null,
+   "goals": 1,
+   "mode": "mock",
+   "no_opinion": 0,
+   "stale_answers": 0,
+   "why_not": null
+  },
+  "planner_key": "mock",
+  "planner_while_running": true,
+  "report_has_planner": null,
+  "start": 200,
+  "step": 6,
+  "target": "red backpack",
+  "wall_s": 0.8
+ }
+}

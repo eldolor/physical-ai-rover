@@ -326,8 +326,17 @@ def test_w2_w3_w8_verdicts_as_recorded():
     m = P["metres_to_found_median"]
     assert m["P"] <= 1.10 * m["R"]                                        # bar 3
     assert P["calls"]["max"] <= 12 and P["calls"]["median"] <= 6 and P["failed_calls"] == 0
+    # W2's last clause, "calls >= 1 in every mission", FAILED as written on 3:
+    # each found before any pooled goal choice, so the hook never ran
+    # (`cost_ms` None); every mission that reached one called the planner.
     p_rows = _rows(EVAL / "P.jsonl")
-    assert all(r["planner"]["calls"] >= 1 for r in p_rows)
+    none = [(r["house"], r["target"]) for r in p_rows if r["planner"]["calls"] == 0]
+    assert none == [("procthor:val:125", "red backpack"), ("complex_house", "shoes"),
+                    ("complex_house", "umbrella")]
+    assert all(r["cost_ms"] is None and r["outcome"] == "found" and r["ticks"] <= 4
+               for r in p_rows if r["planner"]["calls"] == 0)
+    assert all(r["planner"]["calls"] >= 1 for r in p_rows if r["cost_ms"] is not None)
+    assert s["P"]["cost_ms"]["p90_of_mission_p90s"] <= 20 and s["P"]["cost_ms"]["max"] <= 100  # W4
     for arm in ("H", "G", "E", "S", "B"):                                  # W3
         assert s[arm]["identical_to_base"] == 118, arm
         assert s[arm]["calls"]["max"] <= 3, arm

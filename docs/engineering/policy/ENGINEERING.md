@@ -1451,7 +1451,7 @@ metrics row without the key -- `dev`'s mission (3.190.C criterion 8: 0 of
 **The planner in front of explore's goal choice (3.307.B2).** Behind
 `planner` (`off` | `mock`, `control/brain_config.py`, env `PLANNER`;
 `brain_server` passes it as `MissionRunner(planner=)`). Off builds nothing
-and the mission is `dev`'s (3.307.B2 W1).
+and the mission is `dev`'s (3.307.B2 W1: 118 of 118 sweep rows identical).
 On, the runner builds `planner_for(mode)` for an explore search only --
 none for a policy that does not explore, and none under ask mode, where a
 person picks each goal (`status.planner.why_not` says which) -- with a
