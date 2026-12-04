@@ -150,6 +150,7 @@ REARM_FRACTION = 0.5
 # resumes only after the gate has answered yes this long without a break
 # (review: a camera flapping about its 0.5 s staleness flapped the mode).
 RECORD_RESUME_S = 1.0
+RESUME_WAIT = "waiting 1 s after the drop guard came back"
 # Record mode's start key and its one-shot token (`record_at_start()`).
 RECORD_KEY = "ROBOT_TILT_RECORD"
 RECORD_TOKEN_PATH = "~/.picar-tilt-record"
@@ -323,6 +324,7 @@ class TiltGuard:
         self._gate_seq = itertools.count(1)   # read order: an older answer never overwrites
         self._gate_seen = 0
         self._gate_ok_since: Optional[float] = None
+        self._logged_why: Optional[str] = None
 
     # -- reading ---------------------------------------------------------
 
@@ -404,17 +406,20 @@ class TiltGuard:
             self._flush_log()
         return state
 
-    def _gate(self) -> bool:
-        """Is record mode to apply to the read that follows? Its gate is read
-        before `_lock` is taken (it reads the depth driver's own lock), and
-        the caller decides on THIS answer, never on another thread's (review:
-        a stale "armed" written last must not count). A no stops it at once;
-        a yes resumes it after `RECORD_RESUME_S` of yeses. Every change
-        clears the would-be latches, so the first event after it counts."""
+    def _gate(self) -> tuple:
+        """(active, reason): is record mode to apply to the read that
+        follows, and if not, why. Its gate is read before `_lock` is taken
+        (it reads the depth driver's own lock), and the caller decides on
+        THIS answer, never on another thread's (review). A no suspends at
+        once and always wins; a yes resumes after `RECORD_RESUME_S` of yeses,
+        and a yes read before one already written never overwrites it. Every
+        change clears the would-be latches, so the first event after it
+        counts; the first suspension and every change of its reason log one
+        line (the wait to resume does not, so a flapping camera stays quiet)."""
         if not self.record:
-            return False
+            return False, None
         if self._record_gate is None:
-            return True
+            return True, None
         seq = next(self._gate_seq)
         try:
             ok, why = self._record_gate()
@@ -422,10 +427,12 @@ class TiltGuard:
             ok, why = False, "record gate failed"
         ok = bool(ok)
         now = self._clock()
+        line = None
         with self._lock:
-            if seq < self._gate_seen:        # a newer answer is already in
-                return ok and self.record_active
-            self._gate_seen = seq
+            if ok and seq < self._gate_seen:
+                # An older yes: never overwrites, and never counts as one.
+                return self.record_active, self.record_suspended
+            self._gate_seen = max(self._gate_seen, seq)
             if not ok:
                 self._gate_ok_since = None
                 active, reason = False, why
@@ -433,21 +440,25 @@ class TiltGuard:
                 if self._gate_ok_since is None:
                     self._gate_ok_since = now
                 active = now - self._gate_ok_since >= RECORD_RESUME_S
-                reason = None if active else "the drop guard fresh, waiting to resume"
-            changed = active != self.record_active
-            if changed:
+                reason = None if active else RESUME_WAIT
+            if active != self.record_active:
                 self._would = {"front": False, "rear": False}
+                if active:
+                    line = "tilt guard recording active"
+            if not ok and why != self._logged_why:
+                line = f"tilt guard recording SUSPENDED ({why}): it trips as always"
+            if not ok or active:
+                self._logged_why = None if active else why
             self.record_active, self.record_suspended = active, reason
-        if changed:                          # outside the lock, as the trip lines
-            logger.warning("tilt guard recording %s", "active" if active
-                           else f"SUSPENDED ({why}): it trips as always")
-        return active
+        if line:                             # outside the lock, as the trip lines
+            logger.warning(line)
+        return active, reason
 
     def _update(self, direction: Optional[int]) -> str:
         """Read the attitude, move the baseline, and trip if the leading end
         (`direction`: +1 forward, -1 reverse, 0 turning in place; None:
         standing, no trip) has dipped. Returns the state."""
-        active = self._gate()
+        active, reason = self._gate()
         try:
             att = self.robot.get_attitude()
         except Exception:  # noqa: BLE001 -- a body that cannot say has none
@@ -482,7 +493,7 @@ class TiltGuard:
                 if active:
                     front, rear = self._record(front, rear, pitch, roll, now)
                 if front or rear:
-                    self._trip("front" if front else "rear", pitch, roll, now, active)
+                    self._trip("front" if front else "rear", pitch, roll, now, active, reason)
                     self._log_trip()
             return self.state
 
@@ -501,7 +512,7 @@ class TiltGuard:
         is there, so that end is judged WITHOUT its braking allowance. A
         command that holds or lowers the speed (a clamp still holding, a
         slowdown) keeps it. Returns the refusal on a trip, else None."""
-        active = self._gate()
+        active, reason = self._gate()
         wheels = self._wheels()                 # the applied command now, fresh
         if wheels is None or self.unusable():
             return None                         # no allowance / limit()'s tilt_unusable
@@ -531,14 +542,14 @@ class TiltGuard:
                                      resume=True, allow_withdrawn_cm=round(100 * withdrawn, 2))
                 return None
             self.front_allow = self.rear_allow = 0.0        # judged without it
-            self._trip(end, self._last_att[0], self._last_att[1], self._clock(), active)
+            self._trip(end, self._last_att[0], self._last_att[1], self._clock(), active, reason)
             self.last_trip["resume"] = True
             self.last_trip["allow_withdrawn_cm"] = round(100 * withdrawn, 2)
             self._log_trip()
             return f"tilt: backing away ({self._why()}, on a resume)"
 
     def _trip(self, end: str, pitch: float, roll: float, now: float,
-              record_active: bool = False) -> None:
+              record_active: bool = False, record_reason: Optional[str] = None) -> None:
         self.trips += 1
         self.state = BACKING
         self._away = -1 if end == "front" else 1
@@ -558,7 +569,7 @@ class TiltGuard:
             if record_active:
                 self.last_trip["hard_limit_cm"] = round(100 * self.hard_drop_m, 2)
             else:
-                self.last_trip["record_suspended"] = self.record_suspended
+                self.last_trip["record_suspended"] = record_reason    # the caller's own read
             self._would = {"front": False, "rear": False}
         if self._trip_travel is None:
             # No wheels to measure a back-off by: hold where it stands.

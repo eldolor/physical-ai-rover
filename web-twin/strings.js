@@ -494,7 +494,7 @@
     "tilt.recording": "tilt guard RECORDING (3.331.G, attended only): {n} would-be trips, not acted on; trips at {hard} cm",
     "tilt.recordingTag": "[recording: {n} would-be trips]",
     "tilt.recordingNoImu": "tilt guard RECORDING with no IMU reading (no_imu): nothing trips, not even at {hard} cm -- stop",
-    "tilt.recordingSuspended": "tilt guard record SUSPENDED ({why}): trips at {trip} cm as always until the drop guard is fresh",
+    "tilt.recordingSuspended": "tilt guard record SUSPENDED ({why}): trips at {trip} cm as always until the drop guard has been fresh for 1 s",
     "tilt.recordingSuspendedTag": "[record suspended: {why}]",
     "goal.sending": "Sending the robot there",
     "goal.failed": "Could not send the goal ({why})",

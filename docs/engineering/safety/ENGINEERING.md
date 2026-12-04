@@ -374,12 +374,15 @@ motor board's IMU on the car, the sprung chassis in the sim).
   (the body's `depth_status()`, in memory: a driver, `drop` "on", `fresh`
   true); `update()` and `confirm()` read it (`_gate()`) before taking
   `_lock` and decide on the answer they read themselves, never on another
-  thread's; an answer read before one already written (a sequence number)
-  never overwrites it. A no (or a raise) suspends record mode at once; a
+  thread's (a trip records the reason its own read gave); a yes read before
+  one already written (a sequence number) never overwrites it, and a no
+  always does. A no (or a raise) suspends record mode at once; a
   yes resumes it only after `RECORD_RESUME_S` (1 s) of yeses, so a camera
   flapping about its 0.5 s staleness stays suspended. Suspended --
   `record_active` false, `record_suspended` the reason ("not checked yet"
-  before the first read), one WARNING line at each change, the would-be
+  before the first read, `RESUME_WAIT` during the wait), one WARNING line
+  at the first suspension, at each new reason and at each resumption (not
+  for the wait, so a flapping camera stays quiet), the would-be
   latches cleared -- the guard trips exactly as without record mode (0.6
   cm plus the allowance), its `last_trip` carrying `record_suspended`
   instead of `hard_limit_cm`. `fresh` means a frame within the driver's

@@ -468,7 +468,9 @@ def test_a_stale_drop_guard_suspends_record_mode_and_fresh_resumes_it(caplog):
     b1.t = 0.10
     rec.observe()
     b1.t = 0.10 + tg.RECORD_RESUME_S - 0.05                      # not yet resumed: dev's
+    rec.observe()                                                # review: the gate read here
     assert rec.status()["record_active"] is False
+    assert rec.status()["record_suspended"] == tg.RESUME_WAIT
     b1.t = 0.10 + tg.RECORD_RESUME_S
     assert rec.update(1) == WATCHING and rec.would_trips == 1   # the same dip: recorded
     assert rec.status()["record_active"] is True and rec.status()["record_suspended"] is None
@@ -476,8 +478,8 @@ def test_a_stale_drop_guard_suspends_record_mode_and_fresh_resumes_it(caplog):
     b1.t += 0.05
     assert rec.update(1) == BACKING
     lines = [r.getMessage() for r in caplog.records if "recording" in r.getMessage()]
-    assert lines == ["tilt guard recording active",
-                     "tilt guard recording SUSPENDED (depth stale): it trips as always"]
+    suspended = "tilt guard recording SUSPENDED (depth stale): it trips as always"
+    assert lines == [suspended, "tilt guard recording active", suspended]   # the first one too
 
 
 def test_a_flapping_drop_guard_never_resumes_record_mode():
@@ -505,12 +507,48 @@ def test_an_older_gate_answer_never_overwrites_a_newer_one():
     assert g.record_active is True
     seq_old = next(g._gate_seq)                  # thread A has read "armed"...
     g._record_gate = lambda: (False, "depth stale")
-    assert g._gate() is False                     # ...thread B reads stale and writes
+    assert g._gate()[0] is False                  # ...thread B reads stale and writes
     g._record_gate = lambda: (True, None)
     with g._lock:                                 # thread A's write, replayed by hand
         assert seq_old < g._gate_seen
     g._gate_seq = iter([seq_old])                 # the next read carries A's older number
-    assert g._gate() is False and g.record_active is False
+    assert g._gate()[0] is False and g.record_active is False
+    # Review: an older NO still wins over a newer yes.
+    g._gate_seq = iter([g._gate_seen - 1])
+    g._record_gate = lambda: (False, "depth stale")
+    g.record_active = True
+    assert g._gate()[0] is False and g.record_active is False
+
+
+def test_a_trip_while_suspended_names_the_callers_reason():
+    """Review: the trip record carries the reason its own read decided on,
+    not one another thread wrote since."""
+    b = Body()
+    g = TiltGuard(b, clock=b.clock, record=True, record_gate=lambda: (False, "depth stale"))
+    g.update(1)
+    g.record_suspended = None                     # another thread's write, in between
+    _dip(b, "front", 0.008)
+    b.t = 0.05
+    real = g._gate
+    g._gate = lambda: (real(), setattr(g, "record_suspended", None))[0]
+    assert g.update(1) == BACKING
+    assert g.last_trip["record_suspended"] == "depth stale" and "hard_limit_cm" not in g.last_trip
+
+
+def test_a_drop_guard_never_armed_is_logged_once_and_each_new_reason(caplog):
+    """Review: the first suspension is said, and a change of reason; the
+    wait to resume and a repeated reason are not."""
+    caplog.set_level(logging.WARNING, logger="robot.tilt_guard")
+    answers = iter([(False, "depth stale")] * 5 + [(False, "drop guard 'off'")] * 3
+                   + [(True, None), (False, "drop guard 'off'")] * 3)
+    b = Body()
+    g = TiltGuard(b, clock=b.clock, record=True, record_gate=lambda: next(answers))
+    for i in range(14):
+        b.t = 0.05 * i
+        g.observe()
+    lines = [r.getMessage() for r in caplog.records if "recording" in r.getMessage()]
+    assert lines == ["tilt guard recording SUSPENDED (depth stale): it trips as always",
+                     "tilt guard recording SUSPENDED (drop guard 'off'): it trips as always"]
 
 
 def test_a_suspension_clears_the_would_be_latches():
