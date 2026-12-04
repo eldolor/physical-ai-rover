@@ -485,7 +485,7 @@ SLOW_TESTS = [
 
 
 # 3.305.F: the sweep pins that sit in SLOW_FILES but pin what explore's goal
-# choice does. A range that touches one of TRIGGERS runs them (~5 min); no
+# choice does. A range that touches one of TRIGGERS runs them (6-8 min); no
 # gate ran them after 3.173.B and 3.180.A, and the drift surfaced weeks later.
 SWEEP_PIN_TRIGGERS = ("brain/explore.py", "brain/frontier.py", "brain/room_labels.py")
 SWEEP_PINS = ("tests/test_walk_dist_sweep.py", "tests/test_survey_sweep.py")
@@ -497,10 +497,22 @@ def sweeps_for(files) -> list:
 
 
 def range_files(root: str, base: str, sha: str) -> list:
-    """Files the range base..sha touches (no rename detection, as the gate's docs-only test)."""
+    """Files the range base..sha touches (no rename detection, as the gate's docs-only test).
+
+    3.305.G: when the range cannot be computed (empty base, failed diff) this
+    still returns [] -- nothing is blocked that was not -- but says so on
+    stderr, so the sweep pins are never skipped silently."""
     if not base:
+        print(f"WARNING: range base is empty (sha {sha}): sweep-pin check could not run",
+              file=sys.stderr, flush=True)
         return []
-    return git("diff", "--name-only", "--no-renames", base, sha, cwd=root, check=False).splitlines()
+    r = subprocess.run(["git", "diff", "--name-only", "--no-renames", base, sha],
+                       capture_output=True, text=True, cwd=root)
+    if r.returncode != 0:
+        print(f"WARNING: git diff {base}..{sha} failed ({r.stderr.strip()}): "
+              "sweep-pin check could not run", file=sys.stderr, flush=True)
+        return []
+    return r.stdout.strip().splitlines()
 
 
 DOC_IMAGES = (".png", ".jpg", ".jpeg", ".gif", ".svg", ".pdf")
@@ -759,7 +771,7 @@ def run_tests(root: str, full: bool, files=()) -> bool:
             sweeps = sweeps_for(files)
             if sweeps:
                 print(f"sweep pins: the range touches {', '.join(SWEEP_PIN_TRIGGERS)}; "
-                      f"running {', '.join(sweeps)} (~5 min)", flush=True)
+                      f"running {', '.join(sweeps)} (6-8 min)", flush=True)
                 if _pytest(py, root, [*sweeps, "-m", f"not {TIMING_MARK}"], seen):
                     return False
         return run_timing_pass(py, root)

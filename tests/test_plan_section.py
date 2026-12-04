@@ -580,6 +580,23 @@ def test_sweeps_for_selects_by_touched_file():
     assert all(os.path.exists(os.path.join(ROOT, f)) for f in ps.SWEEP_PINS)
 
 
+def test_range_files_warns_when_it_cannot_compute_the_range(capsys):
+    """3.305.G (G1, G2): a missing base or empty base gives [] and a stderr
+    warning; a good range gives its files and no warning."""
+    assert ps.range_files(ROOT, "no-such-ref-3305g", "HEAD") == []
+    err = capsys.readouterr().err
+    assert "no-such-ref-3305g" in err and "sweep-pin check could not run" in err
+    assert ps.range_files(ROOT, "", "abc123") == []
+    err = capsys.readouterr().err
+    assert "abc123" in err and "sweep-pin check could not run" in err
+    assert ps.range_files(ROOT, "HEAD", "HEAD") == []
+    assert capsys.readouterr().err == ""
+    if ps.git("rev-parse", "--is-shallow-repository", cwd=ROOT) == "false":
+        first = ps.git("rev-list", "--max-parents=0", "HEAD", cwd=ROOT).splitlines()[-1]
+        assert ps.range_files(ROOT, first, "HEAD") != []
+        assert capsys.readouterr().err == ""
+
+
 def test_run_tests_runs_the_sweep_pins_after_the_fast_tier(monkeypatch):
     """3.305.F (a, c): one extra pytest call, between the fast tier and the
     timing pass, only when the range touches a trigger; `full` never adds it."""
