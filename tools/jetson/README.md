@@ -251,6 +251,12 @@ ssh picar-jetson 'cd ~/vision-picar-service && git checkout -q --detach dev \
 curl -s https://<domain>/brain/health    # git_revision is the new commit
 ```
 
+Push to `refs/heads/board-dev` (`git push jetson origin/dev:refs/heads/board-dev`, then
+`git checkout -q --detach <sha>` in the service worktree): the pre-push hook gates
+`refs/heads/dev` and demands claims, so the push to `dev` above is refused for
+any commit not yet on the board (D-30, 2026-12-04). With the board held, pass
+`PICAR_BOARD_TOKEN` to `install_services.sh`.
+
 `install_services.sh` again so a changed unit file is applied (3.76 P1: the
 restart alone kept the old units); it restarts the stack, the tunnel and,
 since 3.108, the local VLM, so the update restarts nothing again (each VLM
