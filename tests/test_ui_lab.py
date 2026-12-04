@@ -496,6 +496,30 @@ def test_the_evaluations_tab_lists_by_folder_and_fetches_nothing_before_it_opens
     page.context.close()
 
 
+def test_folders_with_something_to_watch_come_before_newer_raw_data(browser, admin_server):
+    """3.330.C. Red before it: 3.329's result JSON, uploaded after its
+    videos, became the newest folder, so the tab opened a folder of JSON
+    and the videos sat closed below it (the user, 2026-12-04)."""
+    listing = dict(EVALUATIONS, objects=EVALUATIONS["objects"] + [
+        {"key": "evaluations/mujoco-3329/results/mujoco/k1.json",
+         "folder": "evaluations/mujoco-3329/results/mujoco", "name": "k1.json",
+         "size": 600, "modified": 1764900000, "kind": "text"}])
+    asked = []
+    routes = _evaluation_routes(admin_server, asked)
+    routes[0] = ("**/recording/evaluations", lambda r: _json(r, listing))
+    page, _, errors = _lab(browser, admin_server, path="/admin#evaluations", routes=routes)
+    names = page.locator(".ev-folder-name")
+    sync_api.expect(names).to_have_count(3)
+    # Media first (newest of those first), raw data last; only the first open.
+    assert names.all_inner_texts() == ["mujoco-3329/videos/drake",
+                                       "inventory-namers-2026-10-10/full-res",
+                                       "mujoco-3329/results/mujoco"]
+    assert page.locator(".ev-folder").evaluate_all("els => els.map(e => e.open)") == [
+        True, False, False]
+    assert errors == []
+    page.context.close()
+
+
 def test_a_video_plays_in_place_from_a_fresh_link(browser, admin_server):
     """3.330 criterion 5: tapping Play asks for that object's link and puts
     a <video> with it in the row."""

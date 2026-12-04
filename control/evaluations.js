@@ -38,15 +38,22 @@
 
   var ACTION = { video: "Play", image: "View", page: "Open", text: "Open", file: "Download" };
 
-  // Folders newest first (by their newest object), objects by name inside.
+  // Folders with something to watch (a video, page or image) before raw
+  // data, newest first within each (by their newest object); objects by
+  // name inside. Without the first rule an evaluation's result JSON,
+  // uploaded after its videos, opened on top and hid them (3.330.C).
+  var WATCH = { video: 1, page: 1, image: 1 };
   function groups(list) {
     var by = {};
     list.forEach(function (o) { (by[o.folder] = by[o.folder] || []).push(o); });
     return Object.keys(by).map(function (f) {
       var items = by[f].sort(function (a, b) { return a.name < b.name ? -1 : 1; });
       var newest = Math.max.apply(null, items.map(function (o) { return o.modified || 0; }));
-      return { folder: f, items: items, newest: newest };
-    }).sort(function (a, b) { return b.newest - a.newest || (a.folder < b.folder ? -1 : 1); });
+      var watch = items.some(function (o) { return WATCH[o.kind]; }) ? 1 : 0;
+      return { folder: f, items: items, newest: newest, watch: watch };
+    }).sort(function (a, b) {
+      return b.watch - a.watch || b.newest - a.newest || (a.folder < b.folder ? -1 : 1);
+    });
   }
 
   function render(listing) {
