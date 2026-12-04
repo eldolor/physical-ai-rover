@@ -270,16 +270,19 @@ def k4c(Sim, quick=False):
 
 def k4d(Sim, quick=False):
     """The patch: 0.2 m/s across it at each compliance (the Rover's rest
-    sinkage); slip = 1 - body travel / wheel-rim travel while the chassis
-    centre goes from 1.2 to 2.0 m (fully on the patch). Grows with
-    compliance within 0.005, and slip(15 mm) > slip(2 mm) + 0.01."""
+    sinkage), starting ON the patch (amendment 5: from the floor, the 20 mm
+    edge is a step the Rover may not climb, and K4b already judges steps);
+    slip = 1 - body travel / wheel-rim travel while the chassis centre goes
+    from 1.2 to 2.0 m. Grows with compliance within 0.005, and
+    slip(15 mm) > slip(2 mm) + 0.01."""
     sinks = P["sweep"]["sink_mm"]
     if quick:
         sinks = [sinks[0], sinks[-1]]
     r = P["wheel"]["radius"]
     slip, sinkage = {}, {}
     for sk in sinks:
-        sim = Sim(P, "patch", friction=P["floor"]["friction"], sink_mm=sk)
+        sim = Sim(P, "patch", friction=P["floor"]["friction"], sink_mm=sk,
+                  pose=(P["patch"]["x0"] + 0.4, 0.0, 0.0))
         settle(sim)
         drive(sim, 0.2)
         a0 = b0 = None
