@@ -1,0 +1,38 @@
+{
+ "10.000": {
+  "measured_mm": 9.969114805826045,
+  "pair_dampratio": 0.7,
+  "pair_timeconst": 0.8226644742330257,
+  "patch_dampratio": 0.3999999999999999,
+  "patch_timeconst": 1.6253289484660514,
+  "rigid_ref_z": 0.07497072223229094,
+  "rover_timeconst": 0.02
+ },
+ "15.000": {
+  "measured_mm": 14.945620125202057,
+  "pair_dampratio": 0.7,
+  "pair_timeconst": 1.0099999999958116,
+  "patch_dampratio": 0.3999999999999999,
+  "patch_timeconst": 1.9999999999916231,
+  "rigid_ref_z": 0.07497072223229094,
+  "rover_timeconst": 0.02
+ },
+ "2.000": {
+  "measured_mm": 1.9662637284562217,
+  "pair_dampratio": 0.7,
+  "pair_timeconst": 0.3622694651473102,
+  "patch_dampratio": 0.3999999999999999,
+  "patch_timeconst": 0.7045389302946203,
+  "rigid_ref_z": 0.07497072223229094,
+  "rover_timeconst": 0.02
+ },
+ "5.000": {
+  "measured_mm": 5.0048792932112365,
+  "pair_dampratio": 0.7,
+  "pair_timeconst": 0.5851294743787695,
+  "patch_dampratio": 0.3999999999999999,
+  "patch_timeconst": 1.150258948757539,
+  "rigid_ref_z": 0.07497072223229094,
+  "rover_timeconst": 0.02
+ }
+}
