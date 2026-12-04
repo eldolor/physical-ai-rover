@@ -307,6 +307,7 @@ def test_the_live_runs_of_3171_are_pinned():
         "normal_end": 3, "control_close_lost_too": 3}
 
 
+@pytest.mark.timing
 def test_health_describes_the_new_fields_and_never_judges_them(url):
     """M5: only what a release can be blamed for reaches a verdict."""
     # Its own precondition (3.321): a trip does not set `last_stop_reason`, so

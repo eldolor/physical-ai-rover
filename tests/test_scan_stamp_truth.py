@@ -55,6 +55,7 @@ def test_the_scan_stamp_is_the_capture_time_on_ground_truth(tmp_path):
     assert _bars(s) is None, s
 
 
+@pytest.mark.timing
 def test_a_stamp_a_whole_revolution_stale_is_caught(tmp_path, monkeypatch):
     """Red check: the previous revolution's stamp sent with this scan reads
     as ~100 ms off and fails the bars (before the review's fix it read ~0)."""
