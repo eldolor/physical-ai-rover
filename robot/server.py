@@ -144,7 +144,8 @@ from world.bridge_faults import classify as bridge_fault, headers_for, hold_reas
 from world.factory import get_world
 from world import nogo as nogo_mod
 from robot.stairs_guard import REFRESH_S as STAIRS_REFRESH_S, StairsGuard
-from robot.tilt_guard import BACKING as TILT_BACKING, TiltGuard, record_at_start as tilt_record_at_start
+from robot.tilt_guard import BACKING as TILT_BACKING, TiltGuard, \
+    drop_guard_armed as tilt_drop_armed, record_at_start as tilt_record_at_start
 from robot.speed_limit import SpeedLimit, cap_verb, parse as parse_speed_limit, MIN_CAP_M_S
 
 logger = logging.getLogger("server")
@@ -709,7 +710,10 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
     # mode hardware with the OAK-D drop guard armed and the IMU's axes
     # measured; a restart ends it.
     tilt_record, tilt_record_refused = tilt_record_at_start(mode)
-    tilt_guard = TiltGuard(robot, record=True) if tilt_record else TiltGuard(robot)
+    # The orchestrator's review: record mode only while the drop guard is
+    # armed and fresh, re-read on every update (a stale OAK-D suspends it).
+    tilt_guard = (TiltGuard(robot, record=True, record_gate=lambda: tilt_drop_armed(robot))
+                  if tilt_record else TiltGuard(robot))
     if tilt_record:
         logger.warning("tilt guard RECORDING (3.331.G, attended runs only): a dip under "
                        f"{100 * tilt_guard.hard_drop_m:.1f} cm is a would-be trip, logged and "

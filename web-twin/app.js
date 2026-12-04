@@ -506,15 +506,23 @@ import { createReading, readingView } from "./js/reading.js";
       key = (s.last_trip && s.last_trip.end === "rear") ? "tilt.holding.rear" : "tilt.holding";
     } else if (s && s.unusable) key = "tilt.unusable";
     else if (recording && s.state === "no_imu") key = "tilt.recordingNoImu";   // review: nothing trips
+    else if (recording && s.record_active === false) key = "tilt.recordingSuspended";
     else if (recording) key = "tilt.recording";
     else if (s && s.state === "no_imu" && strings.engineer()) key = "tilt.no_imu";
     var trip = (s && s.last_trip) || {};
     var rec = {n: recording && s.would_trips != null ? s.would_trips : "-",
-               hard: recording && s.hard_drop_cm != null ? s.hard_drop_cm : "-"};
+               hard: recording && s.hard_drop_cm != null ? s.hard_drop_cm : "-",
+               why: (s && s.record_suspended) || "-",
+               trip: s && s.trip_drop_cm != null ? s.trip_drop_cm : "-"};
     var text = key ? t(key, {end: trip.end || "-", drop: trip.drop_cm == null ? "-" : trip.drop_cm,
                              left: s.backoff_left_cm == null ? "-" : s.backoff_left_cm,
-                             held: trip.held || "-", n: rec.n, hard: rec.hard}) : "";
-    if (recording && key !== "tilt.recording" && key !== "tilt.recordingNoImu") text = text + " " + t("tilt.recordingTag", rec);
+                             held: trip.held || "-", n: rec.n, hard: rec.hard, why: rec.why,
+                             trip: rec.trip}) : "";
+    if (recording && key !== "tilt.recording" && key !== "tilt.recordingNoImu"
+        && key !== "tilt.recordingSuspended") {
+      text = text + " " + t(s.record_active === false ? "tilt.recordingSuspendedTag"
+                                                      : "tilt.recordingTag", rec);
+    }
     el.hidden = !text;
     el.dataset.state = (s && s.state) || "";
     el.dataset.record = recording ? "1" : "";

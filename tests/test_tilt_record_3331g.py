@@ -399,9 +399,118 @@ def test_the_server_honours_the_key_in_hardware_mode_only(monkeypatch, tmp_path,
 @pytest.fixture
 def recording_server(monkeypatch, tilt_server):
     """The robot server as `--tilt-record` starts it on the board: the start
-    gate (tested above) answering yes; everything else the real server."""
+    gate and the run-time drop-guard gate (tested above and below) answering
+    yes -- the sim body has no OAK-D; everything else the real server."""
     monkeypatch.setattr(server, "tilt_record_at_start", lambda mode: (True, None))
+    monkeypatch.setattr(server, "tilt_drop_armed", lambda robot: (True, None))
     return tilt_server
+
+
+# ---------------- the run-time gate: the drop guard armed and fresh ----------------
+
+class _Depth:
+    def __init__(self, status):
+        self.status = status
+
+    def depth_status(self):
+        if isinstance(self.status, Exception):
+            raise self.status
+        return self.status
+
+
+@pytest.mark.parametrize("robot,why", [
+    (object(), "no depth driver"),
+    (_Depth(None), "no depth driver"),
+    (_Depth(RuntimeError("usb")), "depth status failed"),
+    (_Depth({"drop": "off", "fresh": True}), "drop guard 'off'"),
+    (_Depth({"drop": "evidence", "fresh": True}), "drop guard 'evidence'"),
+    (_Depth({"drop": "on", "fresh": False}), "depth stale"),
+    (_Depth({"drop": "on"}), "depth stale"),
+])
+def test_the_drop_guard_gate_fails_closed(robot, why):
+    assert tg.drop_guard_armed(robot) == (False, why)
+
+
+def test_the_drop_guard_gate_passes_armed_and_fresh():
+    assert tg.drop_guard_armed(_Depth({"drop": "on", "fresh": True, "frames": 9})) == (True, None)
+
+
+def test_a_stale_drop_guard_suspends_record_mode_and_fresh_resumes_it(caplog):
+    """The orchestrator's review: record mode only while the drop guard is
+    armed and fresh, read on every update; suspended, the guard is dev's."""
+    caplog.set_level(logging.WARNING, logger="robot.tilt_guard")
+    gate = {"now": (False, "depth stale")}
+    b0, b1 = Body(), Body()
+    dev = TiltGuard(b0, clock=b0.clock)
+    rec = TiltGuard(b1, clock=b1.clock, record=True, record_gate=lambda: gate["now"])
+    for b, g in ((b0, dev), (b1, rec)):
+        g.update(1)
+        _dip(b, "front", 0.008)                                 # in the band
+        b.t = 0.05
+        assert g.update(1) == BACKING                            # trips at 0.6 cm, as dev
+    assert {k: v for k, v in rec.last_trip.items() if k != "hard_limit_cm"} == dev.last_trip
+    st = rec.status()
+    assert st["record"] is True and st["record_active"] is False
+    assert st["record_suspended"] == "depth stale" and rec.would_trips == 0
+    for g, b in ((dev, b0), (rec, b1)):                          # back off and hold as dev
+        b.pos = -0.2
+        for args in ((0.3, 0.0), (-0.04, 0.0)):
+            g.limit(*args)
+    assert rec.state == dev.state == HOLDING
+    rec.clear()
+    gate["now"] = (True, None)                                   # fresh again
+    b1.t = 0.10
+    assert rec.update(1) == WATCHING and rec.would_trips == 1   # the same dip: recorded
+    assert rec.status()["record_active"] is True and rec.status()["record_suspended"] is None
+    gate["now"] = (False, "depth stale")                         # stale mid-dip: dev again
+    _dip(b1, "front", 0.0)
+    b1.t = 0.15
+    rec.update(1)
+    _dip(b1, "front", 0.007)
+    b1.t = 0.20
+    assert rec.update(1) == BACKING
+    lines = [r.getMessage() for r in caplog.records if "recording" in r.getMessage()]
+    suspended = "tilt guard recording SUSPENDED (depth stale): it trips as always"
+    assert lines == [suspended, "tilt guard recording resumed", suspended]   # changes only
+
+
+def test_a_failing_gate_suspends_record_mode():
+    b = Body()
+
+    def broken():
+        raise RuntimeError("driver")
+    g = TiltGuard(b, clock=b.clock, record=True, record_gate=broken)
+    g.update(1)
+    _dip(b, "front", 0.008)
+    b.t = 0.05
+    assert g.update(1) == BACKING and g.record_suspended == "record gate failed"
+
+
+def test_a_resume_with_a_stale_drop_guard_is_judged_as_dev():
+    gate = {"now": (False, "depth stale")}
+    b = Body()
+    g = TiltGuard(b, clock=b.clock, record=True, record_gate=lambda: gate["now"])
+    assert _drive_then(b, g, 0.3, 0.0, 1, "front", 0.0075) == WATCHING     # the allowance
+    assert "on a resume" in g.confirm(0.05) and g.state == BACKING and g.would_trips == 0
+
+
+def test_the_server_suspends_record_mode_without_a_fresh_drop_guard(monkeypatch, tilt_server):
+    """The real gate on the sim body (no OAK-D): suspended; a 1 cm dip trips."""
+    monkeypatch.setattr(server, "tilt_record_at_start", lambda mode: (True, None))
+    app, robot = tilt_server()
+    c = TestClient(app)
+    app.state.tilt_guard.observe()
+    tilt = c.get("/health").json()["tilt"]
+    assert tilt["record"] is True and tilt["record_active"] is False
+    assert tilt["record_suspended"] == "no depth driver"
+    _tip(_inner(robot), 0.010)
+    w = 0.2 / 0.04
+    r = c.post("/wheels", json={"left_rad_s": w, "right_rad_s": w},
+               headers={"x-driver": "twin-dpad"}).json()
+    assert r.get("reason") == "tilt" or "tilt" in (r.get("clamped") or ""), r
+    tilt = c.get("/health").json()["tilt"]
+    assert tilt["state"] in ("backing", "holding") and tilt["would_trips"] == 0
+    c.post("/stop", headers={"x-driver": "twin-dpad"})
 
 
 def test_health_says_recording_and_counts(recording_server):

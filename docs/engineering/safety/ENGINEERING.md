@@ -369,6 +369,15 @@ motor board's IMU on the car, the sprung chassis in the sim).
   queued under `_lock` and written after it is released (`update()` and
   `confirm()` wrap `_update()` and `_confirm()`), so a slow log never
   holds the wheel loop.
+  **Only while the drop guard is armed and fresh** (the orchestrator's
+  review): the robot server passes `record_gate` = `drop_guard_armed(robot)`
+  (the body's `depth_status()`, in memory: a driver, `drop` "on", `fresh`
+  true); `update()` and `confirm()` read it before taking `_lock`. While it
+  fails (or raises) record mode is suspended -- `record_active` false,
+  `record_suspended` the reason, one WARNING line at each change -- and the
+  guard trips exactly as without record mode (0.6 cm plus the allowance)
+  until the drop guard is fresh again. A guard with no gate (the sweeps,
+  the unit tests) always applies it.
   **Set only at start:** `record_at_start(mode)`, called once by
   `create_app()`. With `ROBOT_TILT_RECORD` unset it answers off and touches
   nothing (`TiltGuard(robot)` as before). Set, it reads and then removes
@@ -412,7 +421,7 @@ motor board's IMU on the car, the sprung chassis in the sim).
   `trip_drop_cm`, `front_drop_cm`, `rear_drop_cm`, `front_allow_cm` and
   `rear_allow_cm` (3.276), the baseline, `trips`, `clears`, `backoff_left_cm`,
   `last_trip` (with `allow_cm`, the allowance that trip was judged against),
-  and 3.331.G's `record`, `would_trips`, `hard_drop_cm` (None unless
+  and 3.331.G's `record`, `record_active`, `record_suspended`, `would_trips`, `hard_drop_cm` (None unless
   recording), `last_would_trip` and `record_refused` (why a set key was not
   honoured, else None).
 * **What it can do** (3.247's numbers, `evaluations/tilt-3247/`): see the

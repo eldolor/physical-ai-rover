@@ -569,7 +569,9 @@ never before the IMU's axes are measured on the car, and shown on the twin
 and in every health line while it lasts. In the simulator a real drop edge
 reaches 2 cm only after the centre of mass is over it, so record mode
 protects nothing at a stair or a ledge; that is why it needs the drop
-guard on and runs attended, beside no drop.
+guard on and runs attended, beside no drop. If the depth camera stops
+seeing mid-run, record mode pauses by itself and the tilt guard stops at
+small dips again until it sees.
 
 ### The brain may slow autonomy, never a person, and never past a bar
 

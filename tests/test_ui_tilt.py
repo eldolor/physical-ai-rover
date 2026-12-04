@@ -121,6 +121,14 @@ def test_record_mode_is_said_alone_and_beside_a_trip(browser, twin_server, engin
     sync_api.expect(page.locator("#btn-tilt-clear")).to_be_visible()
     if d and not engineer:
         page.screenshot(path=str(Path(d) / "twin-3.331G-recording-holding.png"), full_page=False)
+    # The orchestrator's review: a stale drop guard suspends record mode.
+    holder["now"] = {**RECORDING, "record_active": False, "record_suspended": "depth stale"}
+    sync_api.expect(alert).to_contain_text("SUSPENDED (depth stale)" if engineer
+                                           else "Edge test paused", timeout=5000)
+    holder["now"] = {**HOLDING, "record": True, "record_active": False,
+                     "record_suspended": "depth stale"}
+    sync_api.expect(alert).to_contain_text("[record suspended" if engineer
+                                           else "floor camera isn't seeing", timeout=5000)
     # Review: recording with no IMU reading says nothing trips.
     holder["now"] = {**RECORDING, "state": "no_imu"}
     sync_api.expect(alert).to_contain_text("no IMU reading" if engineer else "nothing will stop it",
