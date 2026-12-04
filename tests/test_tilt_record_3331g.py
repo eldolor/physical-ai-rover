@@ -1,0 +1,401 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (C) 2026 Anshu Gaind
+"""
+3.331.G: the tilt guard's record mode below a 2.0 cm hard limit, for the
+attended edge runs (`docs/plans/ros-alignment/3.331-mujoco-rover-runbook.md`
+section G; the user, 2026-12-04: "Record below 2 cm hard limit").
+
+Criterion by criterion:
+1. under the hard limit a would-be trip is counted and not acted on; at or
+   over it the guard trips at the same read, with the same record, as on
+   dev (unit, and every read of the pinned sweep rows);
+2. set only at start (`record_at_start()`: its one-shot token is spent by
+   the start, so a restart ends it), never in config nor by a route;
+3. `/health`'s `tilt` carries `record` and `would_trips`;
+4. a hard-limit trip still refuses every path, backs off and holds, through
+   the real robot server; a quiet IMU is refused as on dev;
+5. refused unless the IMU's axes are measured;
+6. hardware mode only; with the key unset the sweep's answers are dev's to
+   the bit (`evaluations/tilt-record-3331G/dev.json`, written by `pin.py` at
+   `origin/dev` 046e6f129 before any of G's code); a would-be trip logs the
+   trip's line with `record`.
+"""
+
+import importlib.util
+import json
+import logging
+import time
+from pathlib import Path
+
+import pytest
+from fastapi.testclient import TestClient
+
+from robot import attitude, server
+from robot import tilt_guard as tg
+from robot.interface import unusable_attitude
+from robot.tilt_guard import BACKING, HARD_DROP_M, HOLDING, TRIP_DROP_M, WATCHING, TiltGuard
+from tests.test_tilt_guard import Body, _dip_deg, _drive_then, _inner, _tip, tilt_server  # noqa: F401
+
+EVAL = Path(__file__).resolve().parent.parent / "evaluations" / "tilt-record-3331G"
+_spec = importlib.util.spec_from_file_location("tilt_record_pin_3331g", EVAL / "pin.py")
+pin = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(pin)
+
+
+def _pair():
+    """A guard as on dev and one recording, each on its own stand-in body."""
+    b0, b1 = Body(), Body()
+    return (b0, TiltGuard(b0, clock=b0.clock)), (b1, TiltGuard(b1, clock=b1.clock, record=True))
+
+
+def _dip(b, end, drop_m):
+    deg = _dip_deg(drop_m)
+    b.att["pitch_deg"] = deg if end == "front" else -deg
+
+
+# ---------------- 1: under the hard limit, a would-be trip ----------------
+
+@pytest.mark.parametrize("end,direction", [("front", 1), ("rear", -1)])
+def test_under_the_hard_limit_a_trip_is_counted_and_not_acted_on(end, direction):
+    b, g = Body(), None
+    g = TiltGuard(b, clock=b.clock, record=True)
+    g.update(direction)
+    _dip(b, end, 0.010)
+    assert g.update(direction) == WATCHING and g.trips == 0 and g.would_trips == 1
+    v = 0.3 * direction
+    assert g.limit(v, 0.0) == (v, 0.0, None)                     # no refusal
+    assert g.limit(0.0, 1.0) == (0.0, 1.0, None)                 # turns too
+    assert g.refuses_verb() is None
+    assert g.backoff_command(b.get_wheel_state()) is None        # no back-off
+    w = g.last_would_trip
+    assert w["record"] is True and w["end"] == end and w["drop_cm"] == pytest.approx(1.0, abs=0.01)
+    assert w["would_trip"] == 1 and w["hard_limit_cm"] == 2.0
+    for _ in range(5):                                           # one event, read on
+        b.t += 0.05
+        g.update(direction)
+    assert g.would_trips == 1
+    _dip(b, end, 0.0)                                            # back on the floor
+    b.t += 0.05
+    g.update(direction)
+    _dip(b, end, 0.008)                                          # the next edge
+    b.t += 0.05
+    assert g.update(direction) == WATCHING and g.would_trips == 2
+
+
+def test_both_ends_at_one_read_are_one_would_be_trip():
+    b = Body()
+    g = TiltGuard(b, clock=b.clock, record=True)
+    g.update(0)
+    b.att["roll_deg"] = 5.0                       # one side down: both ends' corners
+    assert g.update(0) == WATCHING
+    assert g.front_drop > TRIP_DROP_M and g.rear_drop > TRIP_DROP_M
+    assert g.would_trips == 1
+
+
+@pytest.mark.parametrize("drop_m", [HARD_DROP_M + 0.0001, 0.025, 0.05])
+@pytest.mark.parametrize("end,direction", [("front", 1), ("rear", -1)])
+def test_at_or_over_the_hard_limit_it_trips_at_the_same_read_as_on_dev(drop_m, end, direction):
+    (b0, dev), (b1, rec) = _pair()
+    for b, g in ((b0, dev), (b1, rec)):
+        g.update(direction)
+        _dip(b, end, drop_m)
+        b.t = 0.05
+        assert g.update(direction) == BACKING
+    assert rec.would_trips == 0 and rec.trips == dev.trips == 1
+    assert {k: v for k, v in rec.last_trip.items() if k != "hard_limit_cm"} == dev.last_trip
+    # Backing and holding as on dev, call for call.
+    for pos in (0.0, -0.05 * direction, -0.20 * direction):
+        b0.pos = b1.pos = pos
+        for args in ((0.3, 0.0), (-0.3, 0.0), (0.0, 1.0), (-0.04 * direction, 0.0)):
+            assert rec.limit(*args) == dev.limit(*args)
+        assert rec.refuses_verb() == dev.refuses_verb()
+        assert rec.backoff_command(b1.get_wheel_state()) == dev.backoff_command(b0.get_wheel_state())
+        assert rec.state == dev.state
+    assert rec.state == HOLDING
+    assert rec.clear() == dev.clear()
+
+
+def test_a_dip_rising_through_the_band_trips_on_the_read_it_reaches_the_limit():
+    (b0, dev), (b1, rec) = _pair()
+    dev.update(1)
+    rec.update(1)
+    for i, drop in enumerate((0.007, 0.012, 0.0199, 0.0201)):
+        b1.t = 0.05 * (i + 1)
+        _dip(b1, "front", drop)
+        rec.update(1)
+        assert rec.state == (BACKING if drop >= HARD_DROP_M else WATCHING), drop
+    assert rec.would_trips == 1 and rec.trips == 1
+    assert rec.last_trip["drop_cm"] == pytest.approx(2.01)
+
+
+def test_a_braking_dip_dev_does_not_trip_is_no_would_be_trip():
+    b = Body()
+    g = TiltGuard(b, clock=b.clock, record=True)
+    assert _drive_then(b, g, 0.3, 0.0, 1, "front", 0.0082) == WATCHING   # 3.276's allowance
+    assert g.would_trips == 0
+    b = Body()
+    g = TiltGuard(b, clock=b.clock, record=True)                         # at a steady speed
+    assert _drive_then(b, g, 0.3, 0.3, 1, "front", 0.0082) == WATCHING
+    assert g.would_trips == 1 and g.trips == 0
+
+
+def test_a_resume_under_the_limit_is_a_would_be_trip_and_over_it_trips():
+    b = Body()
+    g = TiltGuard(b, clock=b.clock, record=True)
+    assert _drive_then(b, g, 0.3, 0.0, 1, "front", 0.0075) == WATCHING
+    assert g.would_trips == 0 and g.front_allow > 0
+    assert g.confirm(0.05) is None and g.state == WATCHING               # not refused
+    assert g.would_trips == 1 and g.last_would_trip["resume"] is True
+    assert g.last_would_trip["allow_withdrawn_cm"] > 0
+    assert g.confirm(0.05) is None and g.would_trips == 1                 # the same event
+    # Over the limit, confirm() trips exactly as on dev.
+    (b0, dev), (b1, rec) = _pair()
+    for b, g in ((b0, dev), (b1, rec)):
+        _drive_then(b, g, 0.3, 0.0, 1, "front", 0.0)
+        g.front_drop = 0.021                     # a reading over the limit, kept for confirm
+        assert g.confirm(0.05) and g.state == BACKING
+    assert {k: v for k, v in rec.last_trip.items() if k != "hard_limit_cm"} == dev.last_trip
+
+
+# ---------------- 4: a quiet IMU as on dev ----------------
+
+def test_a_quiet_imu_is_refused_as_on_dev_in_record_mode():
+    (b0, dev), (b1, rec) = _pair()
+    for b, g in ((b0, dev), (b1, rec)):
+        g.update(1)
+        b.att = unusable_attitude()
+        b.t = 1.0
+        g.update(1)
+    for args in ((0.3, 0.5), (-0.3, 0.0), (0.0, 1.0)):
+        assert rec.limit(*args) == dev.limit(*args)
+    assert rec.limit(0.3, 0.5)[2].startswith("tilt_unusable")
+    assert rec.unusable() and rec.confirm(0.3) is None and rec.would_trips == 0
+
+
+# ---------------- 6: off is dev; the log line ----------------
+
+def test_off_the_guard_carries_no_record_and_says_so():
+    b = Body()
+    g = TiltGuard(b, clock=b.clock)
+    g.update(1)
+    _dip(b, "front", 0.01)
+    b.t = 0.05
+    assert g.update(1) == BACKING
+    assert "record" not in g.last_trip and "hard_limit_cm" not in g.last_trip
+    st = g.status()
+    assert st["record"] is False and st["would_trips"] == 0 and st["hard_drop_cm"] is None
+    assert st["last_would_trip"] is None and st["record_refused"] is None
+
+
+def test_a_would_be_trip_logs_the_trips_line_with_record(caplog):
+    caplog.set_level(logging.WARNING, logger="robot.tilt_guard")
+    (b0, dev), (b1, rec) = _pair()
+    for b, g in ((b0, dev), (b1, rec)):
+        g.update(1)
+        _dip(b, "front", 0.01)
+        b.t = 0.05
+        g.update(1)
+    lines = [r.getMessage() for r in caplog.records if r.name == "robot.tilt_guard"]
+    assert len(lines) == 2 and all(line.startswith("tilt trip {") for line in lines)
+    trip, would = (json.loads(line.split(" ", 2)[2]) for line in lines)
+    assert trip == dev.last_trip and would == rec.last_would_trip
+    assert set(trip) < set(would) and would["record"] is True and "record" not in trip
+    assert {k: would[k] for k in trip} == trip                    # the same line, plus record
+
+
+# ---------------- 2, 5, 6: set only at start ----------------
+
+@pytest.fixture
+def token(tmp_path):
+    path = tmp_path / "token"
+    path.write_text("abc123\n")
+    return path
+
+
+def test_unset_is_off_and_leaves_any_token_alone(token):
+    assert tg.record_at_start("hardware", {}, str(token)) == (False, None)
+    assert tg.record_at_start("hardware", {tg.RECORD_KEY: " "}, str(token)) == (False, None)
+    assert token.exists()
+
+
+def test_set_records_once_and_a_restart_ends_it(token, monkeypatch):
+    monkeypatch.setattr(attitude, "IMU_AXES_MEASURED", True)
+    env = {tg.RECORD_KEY: "abc123"}
+    assert tg.record_at_start("hardware", env, str(token)) == (True, None)
+    assert not token.exists()                                     # spent by the start
+    record, why = tg.record_at_start("hardware", env, str(token))  # the same drop-in, restarted
+    assert record is False and "restart" in why
+
+
+def test_a_token_that_does_not_match_is_refused(token, monkeypatch):
+    monkeypatch.setattr(attitude, "IMU_AXES_MEASURED", True)
+    record, why = tg.record_at_start("hardware", {tg.RECORD_KEY: "other"}, str(token))
+    assert record is False and "does not match" in why and not token.exists()
+
+
+@pytest.mark.parametrize("mode", ["sim", "teleop", "replay"])
+def test_only_in_hardware_mode(token, monkeypatch, mode):
+    monkeypatch.setattr(attitude, "IMU_AXES_MEASURED", True)
+    record, why = tg.record_at_start(mode, {tg.RECORD_KEY: "abc123"}, str(token))
+    assert record is False and "hardware only" in why and not token.exists()
+
+
+def test_refused_unless_the_imu_axes_are_measured(token, monkeypatch):
+    monkeypatch.setattr(attitude, "IMU_AXES_MEASURED", False)
+    record, why = tg.record_at_start("hardware", {tg.RECORD_KEY: "abc123"}, str(token))
+    assert record is False and "axes are not measured" in why and not token.exists()
+
+
+def test_never_in_config_and_never_by_a_route(tilt_server):
+    root = Path(__file__).resolve().parent.parent
+    for f in ("config/robot.yaml", "config/schema.py", "control/brain_config.py"):
+        text = (root / f).read_text()
+        assert tg.RECORD_KEY not in text and "tilt_record" not in text, f
+    app, _ = tilt_server()
+    tilt_routes = sorted(r.path for r in app.routes if "tilt" in getattr(r, "path", ""))
+    assert tilt_routes == ["/safety/tilt/clear"]
+
+
+def test_the_server_honours_the_key_in_hardware_mode_only(monkeypatch, tmp_path, tilt_server):
+    """A sim server with the key and a good token: not recording, says why,
+    and the token is spent all the same."""
+    path = tmp_path / "token"
+    path.write_text("abc123")
+    monkeypatch.setattr(tg, "RECORD_TOKEN_PATH", str(path))
+    monkeypatch.setattr(attitude, "IMU_AXES_MEASURED", True)
+    monkeypatch.setenv(tg.RECORD_KEY, "abc123")
+    app, _ = tilt_server()
+    tilt = TestClient(app).get("/health").json()["tilt"]
+    assert tilt["record"] is False and "hardware only" in tilt["record_refused"]
+    assert not path.exists()
+
+
+# ---------------- 3, 4: through the real robot server ----------------
+
+@pytest.fixture
+def recording_server(monkeypatch, tilt_server):
+    """The robot server as `--tilt-record` starts it on the board: the start
+    gate (tested above) answering yes; everything else the real server."""
+    monkeypatch.setattr(server, "tilt_record_at_start", lambda mode: (True, None))
+    return tilt_server
+
+
+def test_health_says_recording_and_counts(recording_server):
+    app, robot = recording_server()
+    c = TestClient(app)
+    app.state.tilt_guard.observe()
+    tilt = c.get("/health").json()["tilt"]
+    assert tilt["record"] is True and tilt["would_trips"] == 0 and tilt["hard_drop_cm"] == 2.0
+    _tip(_inner(robot), 0.010)
+    w = 0.2 / 0.04
+    r = c.post("/wheels", json={"left_rad_s": w, "right_rad_s": w},
+               headers={"x-driver": "twin-dpad"}).json()
+    assert r["applied"]["left_rad_s"] > 0 and "tilt" not in (r.get("clamped") or ""), r
+    tilt = c.get("/health").json()["tilt"]
+    assert tilt["state"] == "watching" and tilt["would_trips"] == 1 and tilt["trips"] == 0
+    assert tilt["last_would_trip"]["record"] is True
+    c.post("/stop")
+
+
+@pytest.mark.parametrize("record", [False, True])
+def test_a_hard_limit_trip_refuses_every_path_as_on_dev(monkeypatch, tilt_server, record):
+    """test_tilt_guard's five paths, dev's guard and the recording one, at a
+    dip over the hard limit: the same answers."""
+    if record:
+        monkeypatch.setattr(server, "tilt_record_at_start", lambda mode: (True, None))
+    w = 0.2 / 0.04
+    outcomes = {}
+    app, robot = tilt_server()
+    c = TestClient(app)
+    app.state.tilt_guard.observe()
+    assert c.get("/health").json()["tilt"]["record"] is record
+    _tip(_inner(robot), 0.025)
+    r = c.post("/action", json={"action": "FORWARD"}, headers={"x-driver": "brain"}).json()
+    outcomes["action-brain"] = r.get("reason") == "safety_distance" and "tilt" in r["detail"]
+    tilt = c.get("/health").json()["tilt"]
+    outcomes["tripped"] = tilt["state"] in ("backing", "holding") and tilt["trips"] == 1
+    outcomes["no-would-be"] = tilt["would_trips"] == 0
+    r = c.post("/wheels", json={"left_rad_s": w, "right_rad_s": w},
+               headers={"x-driver": "twin-dpad"}).json()
+    outcomes["wheels-dpad"] = r.get("reason") == "tilt" or (
+        r.get("applied") == {"left_rad_s": 0.0, "right_rad_s": 0.0} and "tilt" in (r.get("clamped") or ""))
+    r = c.post("/action", json={"action": "FORWARD"}, headers={"x-driver": "twin-dpad"}).json()
+    outcomes["action-dpad"] = r.get("reason") == "safety_distance" and "tilt" in r["detail"]
+    r = c.post("/action", json={"action": "LEFT"}, headers={"x-driver": "twin-dpad"}).json()
+    outcomes["turn-dpad"] = r.get("reason") == "safety_distance" and "tilt" in r["detail"]
+    app2, robot2 = tilt_server()
+    c2 = TestClient(app2)
+    app2.state.tilt_guard.observe()
+    _tip(_inner(robot2), 0.025)
+    r = c2.post("/wheels", json={"left_rad_s": w, "right_rad_s": w}, headers={"x-driver": "ros"}).json()
+    outcomes["wheels-ros"] = (r.get("applied") == {"left_rad_s": 0.0, "right_rad_s": 0.0}
+                              and "tilt" in (r.get("clamped") or ""))
+    assert all(v is True for v in outcomes.values()), outcomes
+
+
+def test_a_hard_limit_trip_backs_away_holds_and_clears_in_record_mode(recording_server):
+    """The wheel loop on wall-clock time, recording: the trip at the hard
+    limit, the server's own back-off, the hold refusing, the clear."""
+    app, robot = recording_server()
+    inner = _inner(robot)
+    w = 0.1 / 0.04
+    with TestClient(app) as c:
+        c.post("/wheels", json={"left_rad_s": w, "right_rad_s": w}, headers={"x-driver": "twin-dpad"})
+        time.sleep(0.3)
+        pos0 = inner.get_wheel_state()["left"]["position_rad"]
+        _tip(inner, 0.025)
+        end = time.monotonic() + 8.0
+        while time.monotonic() < end and c.get("/health").json()["tilt"]["state"] != "holding":
+            c.post("/wheels", json={"left_rad_s": w, "right_rad_s": w},
+                   headers={"x-driver": "twin-dpad"})
+            time.sleep(0.1)
+        tilt = c.get("/health").json()["tilt"]
+        assert tilt["state"] == "holding" and tilt["record"] is True, tilt
+        assert tilt["last_trip"]["hard_limit_cm"] == 2.0 and tilt["would_trips"] == 0
+        backed = (pos0 - inner.get_wheel_state()["left"]["position_rad"]) * 0.04
+        assert 0.10 <= backed <= 0.20, backed
+        for driver in ("twin-dpad", "brain"):
+            r = c.post("/wheels", json={"left_rad_s": w, "right_rad_s": w},
+                       headers={"x-driver": driver}).json()
+            assert r.get("applied") == {"left_rad_s": 0.0, "right_rad_s": 0.0} or \
+                r.get("reason") in ("tilt", "preempted"), r
+        r = c.post("/action", json={"action": "REVERSE"}, headers={"x-driver": "twin-dpad"}).json()
+        assert r.get("reason") == "safety_distance" and "tilt" in r["detail"]
+        assert c.post("/safety/tilt/clear", headers={"x-driver": "brain"}).status_code == 403
+        inner.get_attitude = type(inner).get_attitude.__get__(inner)
+        r = c.post("/safety/tilt/clear", headers={"x-driver": "twin-dpad"}).json()
+        assert r["cleared"] and r["tilt"]["state"] == "watching" and r["tilt"]["record"] is True
+        c.post("/stop")
+
+
+# ---------------- 1, 6: the sweep rows ----------------
+
+def _rows(kind):
+    return [r for r in pin.ROWS if r[0] == kind]
+
+
+@pytest.mark.parametrize("kind", ["run", "transition", "stair"])
+def test_with_the_key_unset_every_sweep_answer_is_devs_to_the_bit(kind):
+    dev = {json.dumps(d["row"]): d for d in json.loads((EVAL / "dev.json").read_text())}
+    for row in _rows(kind):
+        got = json.loads(json.dumps(pin.run_row(row, record=False)))
+        want = dev[json.dumps(got["row"])]
+        assert got == want, row
+
+
+@pytest.mark.parametrize("kind", ["run", "transition", "stair"])
+def test_record_mode_on_the_sweep_rows_trips_every_read_at_the_hard_limit(kind):
+    """Every read with the leading end at or over 2.0 cm trips on that read
+    (`missed_hard` empty); every trip is at or over it; a row with no
+    would-be trip is dev's call for call; and the rows as recorded."""
+    dev = {json.dumps(d["row"]): d for d in json.loads((EVAL / "dev.json").read_text())}
+    recorded = {json.dumps(d["row"]): d for d in json.loads((EVAL / "record.json").read_text())}
+    for row in _rows(kind):
+        got = json.loads(json.dumps(pin.run_row(row, record=True)))
+        key = json.dumps(got["row"])
+        assert got["missed_hard"] == [], row
+        if got["real_trips"]:
+            assert got["trip_drop_cm"] >= 100 * HARD_DROP_M, row
+        if got["would_trips"] == 0:
+            assert got["trace"] == dev[key]["trace"], row
+        assert got == recorded[key], row

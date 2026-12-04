@@ -144,7 +144,7 @@ from world.bridge_faults import classify as bridge_fault, headers_for, hold_reas
 from world.factory import get_world
 from world import nogo as nogo_mod
 from robot.stairs_guard import REFRESH_S as STAIRS_REFRESH_S, StairsGuard
-from robot.tilt_guard import BACKING as TILT_BACKING, TiltGuard
+from robot.tilt_guard import BACKING as TILT_BACKING, TiltGuard, record_at_start as tilt_record_at_start
 from robot.speed_limit import SpeedLimit, cap_verb, parse as parse_speed_limit, MIN_CAP_M_S
 
 logger = logging.getLogger("server")
@@ -704,7 +704,18 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
     # stops every motion, the wheel loop below backs the robot away, and it
     # holds until a person clears it (robot/tilt_guard.py). Both controllers
     # share the one guard. A body with no IMU: the guard reads `no_imu`.
-    tilt_guard = TiltGuard(robot)
+    # 3.331.G: record mode below a 2 cm hard limit, for the attended edge
+    # runs: only `test_day board --tilt-record`'s one-shot start key, in
+    # mode hardware with the IMU's axes measured; a restart ends it.
+    tilt_record, tilt_record_refused = tilt_record_at_start(mode)
+    tilt_guard = TiltGuard(robot, record=True) if tilt_record else TiltGuard(robot)
+    if tilt_record:
+        logger.warning("tilt guard RECORDING (3.331.G, attended runs only): a dip under "
+                       f"{100 * tilt_guard.hard_drop_m:.1f} cm is a would-be trip, logged and "
+                       "not acted on; at or over it the guard trips as always")
+    elif tilt_record_refused:
+        tilt_guard.record_refused = tilt_record_refused
+        logger.error(f"tilt guard NOT recording: {tilt_record_refused}; it trips as always")
     safety.tilt = tilt_guard
     if fallback_safety is not None:
         fallback_safety.tilt = tilt_guard

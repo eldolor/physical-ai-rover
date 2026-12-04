@@ -343,6 +343,47 @@ motor board's IMU on the car, the sprung chassis in the sim).
   `watching` (turns not), and a tripped guard stays tripped.
 * **Not judged on the attitude during the back-off:** a chassis coming
   back level rebounds past it, which read as the far end dipping.
+* **Record mode** (3.331.G; the user, 2026-12-04: "Record below 2 cm hard
+  limit"), for 3.329.D's attended edge, shag and board runs only.
+  `TiltGuard(record=True)` adds `HARD_DROP_M` (2.0 cm, above the most the
+  braking allowance raises a trip, 1.5 cm). In `update()`, a read whose
+  trip condition holds as above (`trip_drop_m` plus the end's allowance)
+  is judged by `_record()`: an end whose dip is at or over the hard limit
+  trips exactly as without record mode (the same read, `_trip()`, back-off,
+  hold, Clear; `last_trip` gains only `hard_limit_cm`); an end under it is
+  a **would-be trip** -- counted once (`would_trips`) until that end's dip
+  falls back under `trip_drop_m` (both ends at one read count once), kept
+  as `last_would_trip` (the trip's record plus `record: true`,
+  `would_trip` (the count), both ends' dips, `hard_limit_cm`) and not acted
+  on: the state stays `watching`, so no vet refuses, no back-off, no hold.
+  `confirm()` (a resume) the same way: under the hard limit, a would-be
+  trip with `resume` and `allow_withdrawn_cm`, the allowance and the
+  command untouched, None returned; at or over it, the trip as without.
+  `limit()`, `refuses_verb()`, `unusable()`, the back-off and `clear()` are
+  unchanged: a tripped guard in record mode backs off and holds as on dev,
+  and a quiet IMU refuses straight moves as on dev. Every trip and would-be
+  trip logs one WARNING `tilt trip {json}` (the record /health keeps; a
+  would-be trip's carries `record: true`), with or without record mode.
+  **Set only at start:** `record_at_start(mode)`, called once by
+  `create_app()`. With `ROBOT_TILT_RECORD` unset it answers off and touches
+  nothing (`TiltGuard(robot)` as before). Set, it reads and then removes
+  the one-shot token file `RECORD_TOKEN_PATH` (`~/.picar-tilt-record`,
+  written by `test_day board --tilt-record` beside its `/run` drop-in), and
+  records only if the mode is `hardware`, `attitude.IMU_AXES_MEASURED` is
+  true (3.247.B) and the token equals the key; otherwise it logs an ERROR
+  and the guard trips as always, `record_refused` saying why. The token is
+  spent by the first start, so a restart of the server with the same
+  drop-in comes back not recording (a reboot drops the drop-in; putback
+  removes both). No config key, no route, no default. `test_day` (its
+  docstring) refuses `--tilt-record` with `--attended` (the drop guard is
+  never off while the tilt guard records), through `--key`, outside
+  hardware mode, at a revision without the key or without measured axes,
+  and puts the board back unless `/health` then reports `record` true with
+  the axes measured. 3.331.C's driver reads `would_trips` and aborts a run
+  at its third. **What it costs** (`evaluations/tilt-record-3331G/`): in
+  the sim, at a real drop edge the 2.0 cm trip comes after the centre of
+  mass is over (3.247's slow edges that dev catches fall in record mode),
+  which is why it is attended and no edge over 2 cm is driven.
 * **Known gaps:** a robot standing on a rug edge or a threshold (one end
   up) reads the other end as dipped; a pivot or a reverse from there trips
   (3.276 leaves it). A real edge met while the command is dropping (a
@@ -356,7 +397,10 @@ motor board's IMU on the car, the sprung chassis in the sim).
 * `/health` carries `tilt` (`status()`): `state`, `unusable`, `imu_axes_measured`,
   `trip_drop_cm`, `front_drop_cm`, `rear_drop_cm`, `front_allow_cm` and
   `rear_allow_cm` (3.276), the baseline, `trips`, `clears`, `backoff_left_cm`,
-  `last_trip` (with `allow_cm`, the allowance that trip was judged against).
+  `last_trip` (with `allow_cm`, the allowance that trip was judged against),
+  and 3.331.G's `record`, `would_trips`, `hard_drop_cm` (None unless
+  recording), `last_would_trip` and `record_refused` (why a set key was not
+  honoured, else None).
 * **What it can do** (3.247's numbers, `evaluations/tilt-3247/`): see the
   section file. In short, a last-ditch guard at walking-pace-or-less speeds,
   which stops for most door thresholds and doormats too. **Floor steps**
@@ -913,6 +957,7 @@ recorded as such (3.27 did this for `PIVOT_MARGIN_CM`).
 | `tests/test_drop_evidence_3249.py` (26) | 3.249: the driver's evidence block (flat floor none, a lip at 60-150 cm within a row step, unreturned pixels none, the count rule alone red on mismatches, by mode, a stale camera's unusable evidence block, the camera and the factory in evidence mode, `SIM_DROP`); the guard's evidence mode (unseen floor never refuses forward, astern or a turn; a live candidate stops a straight move and lapses; one spot never confirms; two spots 15 cm apart make a sticky edge; a reflection moving with the camera never confirms; noisy flat frames while moving confirm nothing; a block without `mode` keeps 3.159's rules); the simulator's evidence block; the brain's drop points, `DropConfirm` and the `explore_drops` switch; a mission marking drop zones that explore keeps out of and nav2 is told; the E1/E2 records. `tests/drop_evidence_synth.py` is the synthetic stereo instrument, `tests/drop_sweep.py evidence-missions` / `evidence-flat` the sweeps |
 | `tests/test_drop_guard_3222.py` (10) | 3.222 amendment 7: a block without per-zone reach folds the memory a block carrying the block's own reach does; a wedge column is judged at its own near and its gap filled (at rest room past the bar), the same wedge without its own near breaks the ring; a wedge past `WEDGE_CM` inside the corridor fails the ring; a block that sees no floor never passes it; columns past the image beside the corridor do not break it; a real edge at a wedge column's own near does; floor to a zone's own far is all it claims; floor remembered past an unreturned run is forgotten |
 | `tests/test_tilt_guard.py` | 3.247: the attitude from raw counts (round trip, a still tilt within 0.5 deg, braking not read as a lift, the gyro carrying a fast dip, no gravity and stale unusable); the sim chassis (level, a book under the rear, an edge, settled at rest); the guard (the dip, front and rear trips, backing then holding, the time limit, a person's Stop, no IMU and a quiet one, the baseline on a ramp); the safety paths (`vet_wheel_velocity`, verbs refused, a dip mid-verb, no guard no change); the fake board through `HardwareRobot` within 0.5 deg; through the robot server (red first with the guard unhooked) `/action` from the brain and the D-pad, `/wheels` from the D-pad and nav2, and the wheel loop's trip, back-off, hold and clear; the sweep's record; 3.276's braking allowance (a braking dip does not trip and the same dip at a steady speed does, in proportion and capped, the tail only on a stopped reverse, its time and travel limits, none for a jittering command, a brake after a slowdown judged on the recent drop, coasting not counted and a pivot counted, none without wheels, a resume judged without it through `confirm()` and `vet_wheel_velocity()` (3.276.C); red first with it off); 3.315: the sim's soft edges, a world's drop depth and a wheel on a slope or a step, 3.315.A's recorded before run, option 1's cost and the stairwell on dev, and a step down read as a drop until its wheels land (re-run live). `tests/tilt_sweep.py` is the instrument (3.315's `transition()` and `stair_one()` rows too); `tests/test_ui_tilt.py` the twin's banner |
+| `tests/test_tilt_record_3331g.py` | 3.331.G's record mode: under the hard limit a would-be trip counted once per end and not acted on (no refusal, no back-off; front and rear; both ends at one read once; a braking dip dev allows is none; a resume through `confirm()`); at or over it the same read, record, back-off, hold and clear as dev's guard, call for call; a dip rising through the band trips on the read it reaches 2.0 cm; a quiet IMU as on dev; off carries no record; the log line; `record_at_start()` (unset touches nothing, a token spent by the start so a restart ends it, a wrong token, hardware only, measured axes only), never in config or a route, a sim server with the key not recording; through the real robot server, `/health` saying recording and counting, every path refused at a 2.5 cm dip as dev's guard, and the wheel loop's back-off, hold and clear while recording; the sweep rows (`evaluations/tilt-record-3331G/pin.py`): with the key unset every guard call and answer dev's to the bit (`dev.json`, written at `origin/dev` before G's code), with it set no read at or over the hard limit untripped and the rows as recorded (`record.json`). Red first: two mutations of `_record()` (acting as dev; never tripping) fail 10 and 18 of them. `tests/test_rover_test_day.py` has `--tilt-record`'s refusals, token and board checks; `tests/test_ui_tilt.py` the twin saying "recording" |
 | `tests/test_veto_source_3291.py` (39) | 3.291: every string the four guards' source builds, swept with prose in each placeholder (as it stands, as a verb's refusal, and a whole one as a clamp's source), reads a code name or none, never an English word; the real messages pin their tags (tilt's five, stairs' pivot and clearances, drop's, safety's); the tilt guard's own messages in BACKING and HOLDING read `tilt`; 3.260's counted tags read as before, tilt not counted unless halted; the real app with its tilt guard tripped and held reports `vetoed.source: tilt` and explore logs `"source": "tilt"` and `refused N s (tilt)`. Red first: 17 of 39 fail on the old reader. The end-to-end test is `timing` |
 | `tests/test_speed_limit_3250.py` | 3.250: the cap's clock, body checks, wheel scaling and verb stretching; through the robot server on ground truth (the body's ride speed): brain verbs, `ros` posts straight and on an arc (and the tick after a PUT), the lapse, the mission-end clear, a cap above the speed, a person's verb and standing command, the bar kept (a capped move stops no closer, a wheel command between two bars still clamped), the secret, `drive: ros` (brain capped, person not), and the brain's stairs watch getting the cap through `RemoteNavigator` |
 | `tests/test_stairs_guard.py` (30) | 3.243: the geometry (travel to the line ahead, astern and away; deeper over the zone refused; a turn closing on the line); the states (`none`, `no_pose`, `armed`, `stale`, `lost`, `not_current`); dead reckoning between reads; a stale pose refuses toward within 1.0 m and lets away; kept per map across a new guard, a set without stairs removing the file, a damaged file refusing; never in git, on no upload path; a stairs zone kept by the brain and never left out for the dock. Through the robot server (red first with the guard unhooked): `/action` from the brain and the D-pad, `/wheels` from the D-pad and nav2, and the 20 Hz loop's re-vet of a standing command, each stopped at the line; a restarted server with no brain arms from its own file; an area is still no veto. The sweep's record (`evaluations/stairs-3243/summary.json`) and a slice re-run. `tests/stairs_sweep.py` is the instrument (ground truth: `scaled_house_stairs`' stairwell and the URDF outline, the drop guard off) |

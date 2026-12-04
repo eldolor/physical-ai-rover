@@ -75,9 +75,12 @@ of every tab (`twin.css` `.tilt-alert`, `--accent-alert`), filled by
 line: `backing` and `holding` (front or rear) in both voices, with
 `#btn-tilt-clear` (`POST /safety/tilt/clear` as `twin-dpad`) shown only
 while `holding` (backing, Stop ends it first); `unusable`
-said without a button; `no_imu` only in Engineer mode. An unanswered poll
+said without a button; `no_imu` only in Engineer mode. 3.331.G: with
+`tilt.record` true the banner says the guard is recording (`tilt.recording`,
+the would-be count and the hard limit) when nothing else is shown, and adds
+`tilt.recordingTag` after any other state's text (`data-record="1"`). An unanswered poll
 keeps the last state shown. `tests/test_ui_tilt.py` (red first);
-`docs/evaluations/twin-3.247-tilt.png`.
+`docs/evaluations/twin-3.247-tilt.png`, `docs/evaluations/twin-3.331G-recording.png`.
 
 ## Interfaces
 

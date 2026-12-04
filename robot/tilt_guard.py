@@ -51,6 +51,17 @@ is judged without the allowance (`confirm()`, asked by
 An IMU that has reported and stops: straight moves are refused
 (`tilt_unusable`), turns are not -- as for a blind lidar.
 
+**Record mode** (3.331.G, the user 2026-12-04: "Record below 2 cm hard
+limit"), for the attended edge runs only. A second threshold,
+`HARD_DROP_M` (2.0 cm). A read that would trip as above but whose dipped
+end is under it is a **would-be trip**: logged and counted
+(`would_trips`, `last_would_trip`), not acted on -- no refusal, no
+back-off, no hold. A dip at or over the hard limit trips exactly as
+above. An end counts once until its dip falls back under `trip_drop_m`.
+Set only at the robot server's start (`record_at_start()`: the
+`ROBOT_TILT_RECORD` key with its one-shot token, `mode: hardware`, the
+IMU's axes measured); never in config, never by a route; off by default.
+
 **What it cannot do** (3.247's numbers): a chassis whose centre of mass is
 behind the middle axle stays level on its middle and rear wheels until the
 middle axle reaches the edge, and a 2 cm door threshold dips the nose as far
@@ -64,13 +75,19 @@ has no tilt veto. It imports nothing of the robot server.
 
 from __future__ import annotations
 
+import json
+import logging
 import math
+import os
+import secrets
 import threading
 import time
 from collections import deque
 from typing import Optional
 
 from robot import attitude
+
+logger = logging.getLogger(__name__)
 
 # The geometry is the body description's: the half-track `drive.diff.track_m
 # / 2` (Y8, 3.278; it was HALF_TRACK_M = 0.086) and the front and rear axles'
@@ -118,7 +135,57 @@ BACKOFF_MAX_S = 8.0
 # one is `tilt_unusable` (a few frames: one missed frame is not blindness).
 UNUSABLE_AFTER_S = 0.3
 
+# 3.331.G: record mode's hard limit. Under it a dip that would trip is a
+# would-be trip (logged, counted, not acted on); at or over it the guard
+# trips as without record mode. Above the most the braking allowance can
+# raise the trip (TRIP_DROP_M + BRAKE_ALLOW_MAX_M, 1.5 cm), so at the hard
+# limit every trip is the one without record mode.
+HARD_DROP_M = 0.020
+# Record mode's start key and its one-shot token (`record_at_start()`).
+RECORD_KEY = "ROBOT_TILT_RECORD"
+RECORD_TOKEN_PATH = "~/.picar-tilt-record"
+
 OFF, WATCHING, BACKING, HOLDING = "no_imu", "watching", "backing", "holding"
+
+
+def record_at_start(mode: str, environ=None, token_path: Optional[str] = None) -> tuple:
+    """3.331.G: (record, refused) for a robot server starting now. Record
+    mode only when `RECORD_KEY` is set (by `test_day board --tilt-record`
+    in the `/run` drop-in), its value matches the one-shot token file
+    `test_day` wrote beside it, the body is `mode: hardware`, and the IMU's
+    axes are measured (3.247.B). The token file is removed on every read
+    with the key set, so a restart of the server with the same drop-in
+    comes back with the guard as without record mode: record mode ends on
+    any restart, a reboot (the drop-in is in /run) and putback. `refused`:
+    why a set key was not honoured, else None. Unset: (False, None) and the
+    token file is not touched."""
+    env = os.environ if environ is None else environ
+    token = (env.get(RECORD_KEY) or "").strip()
+    if not token:
+        return False, None
+    path = os.path.expanduser(token_path or RECORD_TOKEN_PATH)
+    held = None
+    try:
+        with open(path) as f:
+            held = f.read().strip()
+    except OSError:
+        pass
+    try:
+        os.remove(path)
+    except FileNotFoundError:
+        pass
+    except OSError as e:
+        return False, f"{RECORD_KEY}: its token {path} could not be removed ({e}); not recording"
+    if mode != "hardware":
+        return False, f"{RECORD_KEY}: honoured in mode hardware only (this is {mode!r})"
+    if not attitude.IMU_AXES_MEASURED:
+        return False, f"{RECORD_KEY}: the IMU's axes are not measured (3.247.B)"
+    if not held:
+        return False, (f"{RECORD_KEY}: no token at {path} (spent by an earlier start: "
+                       "record mode ends on a restart; set it again with test_day)")
+    if not secrets.compare_digest(held, token):
+        return False, f"{RECORD_KEY}: the token at {path} does not match the key"
+    return True, None
 
 
 def half_track_m(body) -> float:
@@ -158,7 +225,7 @@ class TiltGuard:
     the wheel loop and a verb read it from two threads, so every read and
     write holds `_lock`."""
 
-    def __init__(self, robot, trip_drop_m: float = TRIP_DROP_M, clock=None):
+    def __init__(self, robot, trip_drop_m: float = TRIP_DROP_M, clock=None, record: bool = False):
         self.robot = robot
         from robot.body import description_of
         body = description_of(robot)
@@ -188,6 +255,13 @@ class TiltGuard:
         self.front_allow = 0.0
         self.rear_allow = 0.0
         self._last_att: Optional[tuple] = None   # (pitch, roll) of the last usable read
+        # 3.331.G: record mode (`record_at_start()`); off, none of it acts.
+        self.record = bool(record)
+        self.hard_drop_m = HARD_DROP_M
+        self.would_trips = 0
+        self.last_would_trip: Optional[dict] = None
+        self.record_refused: Optional[str] = None   # the server's, when a set key was refused
+        self._would = {"front": False, "rear": False}   # an end counted, until its dip falls
 
     # -- reading ---------------------------------------------------------
 
@@ -297,8 +371,11 @@ class TiltGuard:
                     and self.front_drop >= self.trip_drop_m + self.front_allow
                 rear = direction is not None and direction <= 0 \
                     and self.rear_drop >= self.trip_drop_m + self.rear_allow
+                if self.record:
+                    front, rear = self._record(front, rear, pitch, roll, now)
                 if front or rear:
                     self._trip("front" if front else "rear", pitch, roll, now)
+                    self._log_trip()
             return self.state
 
     def confirm(self, v_m_s: float) -> Optional[str]:
@@ -328,10 +405,20 @@ class TiltGuard:
             if end is None:
                 return None
             withdrawn = self.front_allow if end == "front" else self.rear_allow
+            drop = self.front_drop if end == "front" else self.rear_drop
+            if self.record and drop < self.hard_drop_m:
+                # 3.331.G: under the hard limit a resume's trip is a would-be
+                # one too: logged, the allowance and the command untouched.
+                if not self._would[end]:
+                    self._would[end] = True
+                    self._would_trip(end, self._last_att[0], self._last_att[1], self._clock(),
+                                     resume=True, allow_withdrawn_cm=round(100 * withdrawn, 2))
+                return None
             self.front_allow = self.rear_allow = 0.0        # judged without it
             self._trip(end, self._last_att[0], self._last_att[1], self._clock())
             self.last_trip["resume"] = True
             self.last_trip["allow_withdrawn_cm"] = round(100 * withdrawn, 2)
+            self._log_trip()
             return f"tilt: backing away ({self._why()}, on a resume)"
 
     def _trip(self, end: str, pitch: float, roll: float, now: float) -> None:
@@ -348,10 +435,53 @@ class TiltGuard:
                           "allow_cm": round(100 * (self.front_allow if end == "front"
                                                    else self.rear_allow), 2),
                           "at": round(now, 3), "held": None}
+        if self.record:
+            self.last_trip["hard_limit_cm"] = round(100 * self.hard_drop_m, 2)
+            self._would = {"front": False, "rear": False}
         if self._trip_travel is None:
             # No wheels to measure a back-off by: hold where it stands.
             self.state = HOLDING
             self.last_trip["held"] = "no wheel travel to measure a back-off"
+
+    def _log_trip(self) -> None:
+        """3.331.G: one line a trip, the record /health keeps; a would-be
+        trip logs the same line with `record` (`_would_trip()`)."""
+        logger.warning("tilt trip %s", json.dumps(self.last_trip, sort_keys=True))
+
+    def _record(self, front: bool, rear: bool, pitch: float, roll: float, now: float) -> tuple:
+        """3.331.G, record mode, caller holds `_lock`: (front, rear) that
+        trip for real -- those at or over the hard limit. An end that would
+        trip under it is a would-be trip, counted once until its dip falls
+        back under `trip_drop_m`."""
+        for end, drop in (("front", self.front_drop), ("rear", self.rear_drop)):
+            if self._would[end] and drop < self.trip_drop_m:
+                self._would[end] = False
+        hard_f = front and self.front_drop >= self.hard_drop_m
+        hard_r = rear and self.rear_drop >= self.hard_drop_m
+        new = [end for end, would, hard in (("front", front, hard_f), ("rear", rear, hard_r))
+               if would and not hard and not self._would[end]]
+        for end in new:
+            self._would[end] = True
+        if new and not (hard_f or hard_r):
+            self._would_trip(new[0], pitch, roll, now)
+        return hard_f, hard_r
+
+    def _would_trip(self, end: str, pitch: float, roll: float, now: float, **extra) -> None:
+        """3.331.G: a would-be trip's record -- the trip's own (`_trip()`),
+        with `record` -- counted and logged. Caller holds `_lock`."""
+        self.would_trips += 1
+        self.last_would_trip = {
+            "end": end, "drop_cm": round(100 * max(self.front_drop, self.rear_drop), 2),
+            "pitch_deg": round(pitch, 2), "roll_deg": round(roll, 2),
+            "baseline_pitch_deg": round(self.base_pitch, 2),
+            "baseline_roll_deg": round(self.base_roll, 2),
+            "allow_cm": round(100 * (self.front_allow if end == "front" else self.rear_allow), 2),
+            "at": round(now, 3), "held": None, **extra,
+            "record": True, "would_trip": self.would_trips,
+            "front_drop_cm": round(100 * self.front_drop, 2),
+            "rear_drop_cm": round(100 * self.rear_drop, 2),
+            "hard_limit_cm": round(100 * self.hard_drop_m, 2)}
+        logger.warning("tilt trip %s", json.dumps(self.last_would_trip, sort_keys=True))
 
     def unusable(self) -> bool:
         """An IMU that reported and has gone quiet (`UNUSABLE_AFTER_S`)."""
@@ -462,4 +592,10 @@ class TiltGuard:
                     "baseline_pitch_deg": None if self.base_pitch is None else round(self.base_pitch, 2),
                     "baseline_roll_deg": None if self.base_roll is None else round(self.base_roll, 2),
                     "trips": self.trips, "clears": self.clears,
-                    "backoff_left_cm": left, "last_trip": dict(self.last_trip) if self.last_trip else None}
+                    "backoff_left_cm": left, "last_trip": dict(self.last_trip) if self.last_trip else None,
+                    # 3.331.G: record mode (attended edge runs); off on every
+                    # start but test_day's --tilt-record.
+                    "record": self.record, "would_trips": self.would_trips,
+                    "hard_drop_cm": round(100 * self.hard_drop_m, 2) if self.record else None,
+                    "last_would_trip": dict(self.last_would_trip) if self.last_would_trip else None,
+                    "record_refused": self.record_refused}

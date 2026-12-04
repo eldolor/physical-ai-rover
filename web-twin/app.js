@@ -493,22 +493,30 @@ import { createReading, readingView } from "./js/reading.js";
   // 3.247 D4: the tilt guard, from the same /health poll. Tripped (backing
   // away, then holding) it is shown on every tab with Clear until a person
   // clears it; a quiet IMU is said; no IMU at all only in Engineer mode.
+  // 3.331.G: record mode (an attended edge test) is always said, alone or
+  // after any other state's text.
   function renderTiltState() {
     var el = document.getElementById("tilt-alert");
     if (!el) return;
     var s = state.tiltStatus;
+    var recording = !!(s && s.record === true);
     var key = null;
     if (s && s.state === "backing") key = "tilt.backing";
     else if (s && s.state === "holding") {
       key = (s.last_trip && s.last_trip.end === "rear") ? "tilt.holding.rear" : "tilt.holding";
     } else if (s && s.unusable) key = "tilt.unusable";
+    else if (recording) key = "tilt.recording";
     else if (s && s.state === "no_imu" && strings.engineer()) key = "tilt.no_imu";
     var trip = (s && s.last_trip) || {};
+    var rec = {n: recording && s.would_trips != null ? s.would_trips : "-",
+               hard: recording && s.hard_drop_cm != null ? s.hard_drop_cm : "-"};
     var text = key ? t(key, {end: trip.end || "-", drop: trip.drop_cm == null ? "-" : trip.drop_cm,
                              left: s.backoff_left_cm == null ? "-" : s.backoff_left_cm,
-                             held: trip.held || "-"}) : "";
+                             held: trip.held || "-", n: rec.n, hard: rec.hard}) : "";
+    if (recording && key !== "tilt.recording") text = text + " " + t("tilt.recordingTag", rec);
     el.hidden = !text;
     el.dataset.state = (s && s.state) || "";
+    el.dataset.record = recording ? "1" : "";
     document.getElementById("tilt-alert-text").textContent = text;
     // Clear only once it holds: while backing, Stop ends the back-off first.
     document.getElementById("btn-tilt-clear").hidden = !(s && s.state === "holding");

@@ -557,6 +557,19 @@ reverse is stopped) the end that dips may dip a little further before it
 trips; a real edge met at a steady speed is judged as before
 (`docs/plans/ros-alignment/3.276-tilt-brake.md`).
 
+For the attended runs that measure how the Rover meets rug edges, shag and
+a board (3.329.D), the guard can be started in a record mode (3.331.G, the
+user's decision of 2026-12-04): a dip under a 2 cm hard limit is logged as a
+would-be trip and the run goes on, so the edge's crossing is measured
+rather than cut short; at 2 cm or more the guard trips exactly as always.
+It is a test instrument, not a setting: one start of the robot server only,
+asked for by name by the test-day tool, never with the drop guard off,
+never before the IMU's axes are measured on the car, and shown on the twin
+and in every health line while it lasts. In the simulator a real drop edge
+reaches 2 cm only after the centre of mass is over it, so record mode
+protects nothing at a stair or a ledge; that is why it runs attended,
+beside no drop.
+
 ### The brain may slow autonomy, never a person, and never past a bar
 
 (3.250) The brain can ask the robot server to hold the chassis under a
