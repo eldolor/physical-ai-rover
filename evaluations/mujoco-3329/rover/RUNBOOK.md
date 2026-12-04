@@ -288,25 +288,108 @@ section 6: a home's floor plan is never committed or uploaded unasked).
 Five runs a condition unless said (3.329.D). Speeds in m/s. Floors: HW
 hardwood, RUG the low rug, SHAG the shag rug.
 
-### D7. The Rover itself (static; on the charger except the weighing)
+### D7. The Rover itself (stands alone: the user, this weekend, on the current unit)
 
-Needs no motor board, no stack and no code, so it can be taken on any unit
-the user has, the current one included before it goes back. On a
-replacement of the same kit with the same Jetson, lidar, camera and
-battery, a 5-minute re-weigh and centre-of-mass check confirms it.
+**Decided** (the user, 2026-12-04, "Yes, D7 only"): D7 is measured on the
+current unit this weekend, before it goes back, and the replacement gets a
+re-weigh (below). This page needs nothing else in the run-book: no motor
+board, no stack, no code, no laptop. About 40 minutes with the optional
+height; 25 without.
 
-* Mass: the Rover as driven (battery, Jetson, lidar, camera), on the
-  bathroom scale holding the kitchen scale's reading, or the kitchen scale
-  if it reads to 5 kg; three readings.
-* Centre of mass in x and y: balanced on the dowel across the chassis,
-  then along it; the balance line's distance from the middle axle and from
-  the centreline, three times each. (Optional, 10 min: the height, by
-  weighing the front axle with the rear raised a measured height.)
-* Tyre diameter loaded: twice the axle centre's height over the floor
-  (calipers), at each of the six wheels. The track between the tyres'
-  centres, front, middle and rear.
-* Heights: the top plate, the D500's window centre, the Rover markers;
-  the markers' positions from the rotation centre.
+**Tools.** A kitchen scale that reads to 5 kg or more in 1 g steps (else a
+bathroom scale: weigh yourself holding the Rover, then without, and write
+"bathroom" beside the mass). Digital calipers. A tape measure. A rigid flat
+board larger than the Rover (a shelf or a large chopping board). A round
+dowel or broom handle. A pencil. A set square, or a book's corner. A phone
+for photos. For the optional height: a stack of books about 10 cm high.
+
+**The Rover as it drives.** The battery in. The Jetson, the D500, the
+OAK-D, the pan-tilt camera and every cable fitted as on 12-02. The pan-tilt
+centred. Switched **off** (nothing here moves). On a hard, level floor.
+
+**Steps.**
+
+1. **Mass.** Weigh it three times, lifting it off and back each time.
+2. **The centre of mass along the Rover (x).**
+   * Balance the empty board on the dowel, and draw the balance line
+     across the board.
+   * Put the dowel under that line. Set the Rover on the board, its length
+     square to the dowel, nose to one side, wheels on the board.
+   * Slide the Rover along the board until board and Rover balance. The
+     Rover's centre of mass is now over the dowel's line.
+   * With the set square, mark on the board the middle wheels' hub
+     centre, and measure from the line to it in mm. Write it **+** if the
+     line is ahead of the middle hub (towards the nose), **-** if behind.
+   * Do it three times, re-placing the Rover each time.
+3. **The centre of mass across (y).** The same, with the Rover turned 90
+   degrees (its length along the dowel). Measure from the line to the
+   chassis' centreline: half-way between the two middle tyres' outer
+   faces. **+** if the line is to the Rover's left. Three times.
+4. **The height (optional, 15 min).** With the Rover level on the floor,
+   the front pair of wheels on the kitchen scale and the other wheels on
+   books the scale's height: the front reading. Then the rear wheels raised
+   on the ~10 cm stack (measure its height), the front pair still on the
+   scale: the front reading again. Note whether the middle wheels still
+   touch. Only raw readings are needed; the formula is applied in 3.329.E.
+5. **Loaded tyre diameter.** On the floor, the height of each wheel's hub
+   centre (the axle bolt's centre) above the floor, with the calipers,
+   for all six wheels. Twice that is the loaded diameter.
+6. **Track and axle spacing.** At each axle (front, middle, rear), the
+   left and right tyres' outer-to-outer and inner-to-inner distances (the
+   track is their mean). Front hub to middle hub, and middle to rear, on
+   both sides.
+7. **Heights above the floor.** Measure the top face of the top plate, the
+   centre of the D500's window (the scan plane), and the highest point
+   (the camera). Measure the chassis' underside at the front, middle and
+   rear.
+8. **Photos**, side and top, with the tape measure in view. They stay on
+   the desktop and are never committed or uploaded unasked.
+
+**The table to fill in** (mm unless said; print it, or copy it into a
+message):
+
+| Item | Reading 1 | Reading 2 | Reading 3 |
+|---|---|---|---|
+| Mass (g; kitchen or bathroom?) | | | |
+| CoM x: line to middle hub (+ ahead) | | | |
+| CoM y: line to centreline (+ left) | | | |
+| (opt.) Front pair on scale, level (g) | | -- | -- |
+| (opt.) Front pair on scale, rear raised (g); stack height (mm); middle wheels touching? | | | |
+
+| Wheel | Hub height left | Hub height right |
+|---|---|---|
+| Front | | |
+| Middle | | |
+| Rear | | |
+
+| Axle | Tyres outer-to-outer | Tyres inner-to-inner |
+|---|---|---|
+| Front | | |
+| Middle | | |
+| Rear | | |
+
+| Spacing or height | Left | Right |
+|---|---|---|
+| Front hub to middle hub | | |
+| Middle hub to rear hub | | |
+| Top plate's top face | | -- |
+| D500 window centre | | -- |
+| Highest point (camera) | | -- |
+| Underside: front / middle / rear | | -- |
+
+Battery in: yes / no. Pan-tilt centred: yes / no. Date: ____. Anything
+fitted that is not on the 12-02 Rover: ____.
+
+**Where the numbers go.** Paste the filled table to the physics-sim
+orchestrator's session. It is committed as
+`evaluations/mujoco-3329/rover/D7-<YYYYMMDD>.md`, the unit named "the
+first Rover, returned 2026-12-05", with no photos. 3.329.A's model takes
+the mass and centre of mass from it in place of its `[PLACEHOLDER]`s.
+
+**On the replacement (5 minutes, on session 1's day):** the mass, three
+times. If its mean differs from this unit's by more than 2 % (a different
+battery, a part not moved over), the whole of D7 is taken again on the
+replacement, and the replacement's numbers are the ones E fits.
 
 ### D1. Braking (3.73 measurement 1; 3.236.B criteria 1-3)
 
@@ -456,14 +539,14 @@ change adds ~5 minutes (cameras, markers, the 1.000 m calibration).
 | Block | Station | Runs (count) | Minutes |
 |---|---|---|---|
 | Set-up | charger | P5: the stock image dumped and kept (`tools/rover/dump_firmware.py`), the fork flashed (`firmware/`), ~30 min; stack up, section 4.2's checks, HW-lane laid, cameras, calibration | 90 |
-| Static | charger | D7; RUG and SHAG pile heights; D6's board static | 40 (inside a charge if there are no spares) |
+| Static | charger | D7's re-weigh on the replacement (D7 itself is taken on the first unit, section 7); RUG and SHAG pile heights; D6's board static | 20 (inside a charge if there are no spares) |
 | B1 | HW-lane | D1 HW (25), D8 0.35 HW (5), D8 load HW (5), D3 HW (5) | 38 |
 | B2 | PIVOT HW, BOARD HW | D2 HW (30), D6 HW (18), D8 board 45 degrees (5) | 51 |
 | B3 | RUG-lane | D1 RUG (25), D8 0.35 RUG (5), D8 load RUG (5), D3 RUG (5) | 38 |
 | B4 | PIVOT RUG, BOARD RUG | D2 RUG (30), D6 RUG (18) | 45 |
 | Put back | desktop | copy logs and videos, `test_day putback` | 15 |
 
-Session 1: 172 minutes of runs. About **5.6 h** with spare cells (four
+Session 1: 172 minutes of runs. About **5.3 h** with spare cells (four
 swaps), about **9.6 h** without (four charges, the static block inside the
 first); without spares, split it into two days after B2. If the flash is
 done on an earlier day, take 30 minutes off.
@@ -495,8 +578,8 @@ About **2.7 h** with spare cells, **5 h** without.
 
 **Total:** about 7.0 h of runs in all (423 minutes). Sessions 1 and 2
 (everything E needs to fit and judge, and all five carried sections' runs):
-about **9.3 h** of the user's time with spare cells, about **16.8 h**
-without. All three: about 12.0 h, or 21.8 h.
+about **9.0 h** of the user's time with spare cells, about **16.8 h**
+without. All three: about 11.7 h, or 21.8 h.
 
 ## 9. What to drop first
 
@@ -603,7 +686,7 @@ twin · the driver waits, then goes on
 **Battery under 11.2 V:** charger in · swap cells (or charge ~75 min,
 doing the static sheet) · charger out · go on with the same table
 
-**Order:** Session 1: set-up (dump stock, flash the fork, confirm `fork_firmware`) · static (D7, piles, board) · B1 HW-lane · B2 pivots
+**Order:** Session 1: set-up (dump stock, flash the fork, confirm `fork_firmware`) · static (D7 re-weigh, piles, board) · B1 HW-lane · B2 pivots
 HW + board HW · B3 RUG-lane · B4 pivots RUG + board RUG · put back.
 Session 2: set-up (edges measured, held-out edge chosen) · B5 mat (E0
 first) · B6 rug and shag edges · B7 tile, then shag pivots and runs · put
