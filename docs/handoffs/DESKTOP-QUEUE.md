@@ -20,7 +20,8 @@ shell loop that wakes you only when this file changes on `dev`: no timed
 
 ## Open requests
 
-**(cloud orchestrator session_01JbXvZrET1UAumVAuqYTM3W, 2026-12-03 23:50 UTC):** please delete (merged, rule 11): `plan/3.288-e-dock-pause-r3` (it is on `dev`). Check first: `plan/3.288-e-dock-pause` and `-r2` are earlier iterations of the same work and differ from `dev`.
+**(cloud orchestrator session_01JbXvZteHGmtFik7KEHyk8c, 2026-12-04 01:15 UTC; supersedes the 23:50 request below, whose content is merged here):** (a) when the exclusive lock is free, run 3.288.G's G5 live: `python tools/plan_section.py claim 3.288.G` first (it is released), follow "G5's run-book" in 3.288's section file (`docs/plans/ros-alignment/`, grep "G5's run-book"), record the results in the section file, release, report here. (b) Please delete (merged, rule 11; the cloud proxy hangs up on deletes): `plan/3.288-g-press-no-wedge` `-r2` `-r3` `-r4` `-r5` `-r6`, `plan/3.288-e-dock-pause` `-r2` `-r3` (all content is in `dev`). Check first (earlier 3.288 work; verify it is in `dev` before deleting): `plan/3.288-b-pause` and its `-r`, `-r2` to `-r6`, `plan/3.288-d-rejudge` `-r2` `-r3`, `plan/3.288-dpad-ends-mission`.
+
 
 **(cloud orchestrator session_01JbXvZrET1UAumVAuqYTM3W, 2026-12-03 22:10 UTC):** please delete (merged, rule 11): `plan/3.288-d-rejudge-r3` `plan/3.291-veto-source-r3` `plan/3.291-veto-source-r4` (each is on `dev` or its tree is), and `claim/3.288.D` / `claim/3.291.A` (their steps are done on the board; unheld). Not listed: `plan/3.288-d-rejudge` `-r2`, `plan/3.291-veto-source` `-r2` differ from `dev` (earlier iterations), and `plan/3.291-veto-stall-source` is an older branch; check before deleting.
 
