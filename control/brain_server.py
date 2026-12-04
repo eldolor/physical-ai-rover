@@ -1432,11 +1432,13 @@ def create_app(
                 "perception_floor_mask", "perception_crop_path",
                 "navigate_model_id", "navigate_prompt_variant",
                 "explore_goal_policy", "explore_hazards", "stairs_watch", "explore_drops",
-                "explore_felt", "explore_held", "explore_climb", "planner",
+                "explore_felt", "explore_held", "explore_climb",
                 # 3.91.C (review): a no remembered, and the disagreement call.
                 "tier_remember_no", "tier_reject_hold_s", "tier_reject_move_m",
                 "tier_reject_turn_deg", "tier_no_box_range",
             ) if k in config},
+            # 3.307.B2: the planner, only when on, so an off mission's row is dev's.
+            **({"planner": config["planner"]} if config.get("planner", "off") != "off" else {}),
             # 3.94.D: the tree as one compact string -- the console prints each
             # config value as `k=v`, and a nested mapping read `[object Object]`.
             "tier_tree": json.dumps(config.get("tier_tree") or {}, sort_keys=True,

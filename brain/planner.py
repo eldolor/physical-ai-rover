@@ -422,6 +422,26 @@ class Planner:
     def active(self) -> bool:
         return not self._closed and self.stats.disabled is None
 
+    def wants_candidates(self, now: float) -> bool:
+        """Whether a `choose()` at `now` could read this choice's candidates:
+        a live goal or a call in flight is checked against them, and a call
+        that is due is built from them. False means `choose()` would change
+        nothing (3.307.B2: explore then skips building its pool under the
+        rule, which the rule's own loop builds again)."""
+        with self._lock:
+            if self._closed or self._in_choose or self.stats.disabled is not None:
+                return False
+            if self.goal is not None or self._call is not None:
+                return True
+            if self._next_trigger is None:
+                return False
+            if self.stats.calls >= self.config.max_calls:
+                return True                      # choose() records the cap
+            if (self._last_call_at is not None
+                    and now - self._last_call_at < self.config.min_gap_s):
+                return False
+            return now >= self._hold_until
+
     def _event(self, now: float, what: str, **info) -> None:
         self.stats.log.append({"t": round(now, 2), "event": what, **info})
 

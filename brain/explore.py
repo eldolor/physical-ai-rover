@@ -2675,6 +2675,11 @@ class ExploreAgent(MissionAgent):
         this returns None and the rule's own loop runs, as without a planner.
         The planner never blocks (its call runs elsewhere) and never fails a
         choice (an exception from it is logged and the choice goes on)."""
+        if self.goal_policy is None and not self.planner.wants_candidates(now):
+            # Under the rule with nothing for the planner to read: no pool is
+            # built (the rule's loop below builds its own), and choose() would
+            # change nothing (review of 3.307.B2).
+            return None
         t0 = time.perf_counter()
         scratch = {"reached twice": 0, "set aside": 0}
         aside = list(self._aside_at)

@@ -352,3 +352,40 @@ def test_the_yaml_s_key_or_its_owed_note():
     parity test (`tests/test_config_parity.py`) needs it before a push to dev."""
     brain = yaml.safe_load((ROOT / "config" / "robot.yaml").read_text())["brain"]
     assert brain.get("planner", "off") in (False, "off")
+
+
+# ---------- review of B2: no pool the rule does not use ----------
+
+def test_wants_candidates_mirrors_choose_s_gates():
+    from tests.test_planner import cand, mem, pick, script
+    p = Planner(script(pick(0)), executor=SimExecutor(lambda n: 1.0),
+                config=PlannerConfig(min_gap_s=20.0))
+    cs = [cand(0, 1.0, 1.0)]
+    assert p.wants_candidates(0.0)                  # mission_start is due
+    p.choose(0.0, mem(), {"x_m": 0, "y_m": 0, "heading_deg": 0}, cs)
+    assert p.wants_candidates(0.5)                  # a call in flight
+    p.choose(1.0, mem(), {"x_m": 0, "y_m": 0, "heading_deg": 0}, cs)
+    assert p.goal is not None and p.wants_candidates(2.0)     # a live goal
+    p.choose(3.0, mem(), {"x_m": 0, "y_m": 0, "heading_deg": 0}, [])   # achieved
+    assert p.goal is None
+    assert not p.wants_candidates(10.0)             # inside the gap
+    assert p.wants_candidates(20.0)                 # the gap is over: a call is due
+    p.close()
+    assert not p.wants_candidates(30.0)
+
+
+def test_under_the_rule_a_silent_planner_builds_no_pool(monkeypatch):
+    from brain import explore as explore_mod
+    calls = {"pool": 0}
+    real = explore_mod.ExploreAgent._pool
+
+    def counting(self, *a, **k):
+        calls["pool"] += 1
+        return real(self, *a, **k)
+    monkeypatch.setattr(explore_mod.ExploreAgent, "_pool", counting)
+    r, _nav, _g = runner_on("procthor:val:2", planner="mock",
+                            planner_executor=SimExecutor(lambda n: 4.0))
+    run_out(r)
+    goals = r.agent.goals_sent
+    assert goals >= 3
+    assert calls["pool"] == len(r.agent.planner_ms) < goals
