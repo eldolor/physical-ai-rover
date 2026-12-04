@@ -1,0 +1,15 @@
+{
+ "MainPID": "1504877",
+ "NRestarts": "0",
+ "ActiveState": "active",
+ "ActiveEnterTimestamp": "Fri 2026-12-04 06:08:33 CST",
+ "health": {
+  "service": "local_vlm",
+  "ready": true,
+  "alive": true,
+  "load_s": 8.398851869016653,
+  "served": 0,
+  "engines": "/home/picar/bench-378/ws91/q25VE/engines",
+  "pid": 1504877
+ }
+}

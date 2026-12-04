@@ -1,0 +1,37 @@
+robot server memory lock: {"locked": true, "errno": null, "error": null, "limit_soft_kb": "unlimited", "limit_hard_kb": "unlimited", "vm_lck_kb": 19624, "vm_rss_kb": 9992}
+1796390921.094 WARNING identity mission=- vision-picar robot server starting -- version=2026.12.0 git=6cc6772cb0 executable=/home/picar/bench-3308/.venv/bin/python config=(default)
+1796390922.756 WARNING ros_drive mission=- a send to the bridge failed -- ROS marked down until it answers
+1796390929.734 WARNING server mission=20261204T132849.180096Z-dog_bed nogo: 0 zone(s) for map-04f59b88
+1796390930.387 WARNING server mission=20261204T132849.180096Z-dog_bed refused (preempted) for ros: brain is driving -- one autonomous driver at a time, so ros was refused until it lapses
+1796390940.410 WARNING server mission=20261204T132849.180096Z-dog_bed refused (preempted) for ros: brain is driving -- one autonomous driver at a time, so ros was refused until it lapses
+1796390961.897 WARNING server mission=20261204T132849.180096Z-dog_bed refused (preempted) for ros: brain is driving -- one autonomous driver at a time, so ros was refused until it lapses
+1796390977.546 WARNING server mission=20261204T132849.180096Z-dog_bed refused (preempted) for ros: brain is driving -- one autonomous driver at a time, so ros was refused until it lapses
+1796390988.890 WARNING server mission=20261204T132849.180096Z-dog_bed refused (preempted) for ros: brain is driving -- one autonomous driver at a time, so ros was refused until it lapses
+1796391016.261 WARNING server mission=20261204T132849.180096Z-dog_bed refused (preempted) for ros: brain is driving -- one autonomous driver at a time, so ros was refused until it lapses
+1796391023.588 WARNING server mission=20261204T132849.180096Z-dog_bed refused (safety_distance) for brain: forward clamped: 19.3cm <= 20cm (depth_grid, aged 156 ms)
+1796391023.642 WARNING server mission=20261204T132849.180096Z-dog_bed refused (safety_distance) for brain: forward clamped: 19.9cm <= 20cm (depth_grid, aged 113 ms)
+1796391023.696 WARNING server mission=20261204T132849.180096Z-dog_bed refused (safety_distance) for brain: forward clamped: 19.4cm <= 20cm (depth_grid, aged 166 ms)
+1796391023.750 WARNING server mission=20261204T132849.180096Z-dog_bed refused (safety_distance) for brain: forward clamped: 19.7cm <= 20cm (scan_footprint, aged 119 ms)
+1796391023.803 WARNING server mission=20261204T132849.180096Z-dog_bed refused (safety_distance) for brain: forward clamped: 19.3cm <= 20cm (scan_footprint, aged 172 ms)
+1796391023.855 WARNING server mission=20261204T132849.180096Z-dog_bed refused (safety_distance) for brain: forward clamped: 18.6cm <= 20cm (depth_grid, aged 126 ms)
+1796391023.863 WARNING server mission=20261204T132849.180096Z-dog_bed refused (safety_distance) for ros: forward clamped: 19.5cm <= 20cm (depth_grid)
+1796391023.921 WARNING server mission=20261204T132849.180096Z-dog_bed refused (safety_distance) for ros: forward clamped: 19.5cm <= 20cm (depth_grid)
+1796391023.980 WARNING server mission=20261204T132849.180096Z-dog_bed refused (safety_distance) for ros: forward clamped: 19.5cm <= 20cm (depth_grid)
+1796391024.017 WARNING server mission=20261204T132849.180096Z-dog_bed refused (safety_distance) for ros: forward clamped: 19.5cm <= 20cm (depth_grid)
+1796391024.075 WARNING server mission=20261204T132849.180096Z-dog_bed refused (safety_distance) for ros: forward clamped: 19.5cm <= 20cm (depth_grid)
+1796391024.129 WARNING server mission=20261204T132849.180096Z-dog_bed refused (safety_distance) for ros: forward clamped: 19.5cm <= 20cm (depth_grid)
+1796391024.166 WARNING server mission=20261204T132849.180096Z-dog_bed refused (safety_distance) for ros: forward clamped: 19.5cm <= 20cm (depth_grid)
+1796391024.215 WARNING server mission=20261204T132849.180096Z-dog_bed refused (safety_distance) for ros: forward clamped: 19.5cm <= 20cm (depth_grid)
+1796391024.265 WARNING server mission=20261204T132849.180096Z-dog_bed refused (safety_distance) for ros: forward clamped: 19.5cm <= 20cm (depth_grid)
+1796391024.314 WARNING server mission=20261204T132849.180096Z-dog_bed refused (safety_distance) for ros: forward clamped: 19.5cm <= 20cm (depth_grid)
+1796391024.368 WARNING server mission=20261204T132849.180096Z-dog_bed refused (safety_distance) for ros: forward clamped: 19.5cm <= 20cm (depth_grid)
+1796391024.432 WARNING server mission=20261204T132849.180096Z-dog_bed refused (safety_distance) for ros: forward clamped: 19.5cm <= 20cm (depth_grid)
+1796391024.472 WARNING server mission=20261204T132849.180096Z-dog_bed refused (safety_distance) for ros: forward clamped: 19.5cm <= 20cm (depth_grid)
+1796391024.516 WARNING server mission=20261204T132849.180096Z-dog_bed refused (safety_distance) for ros: forward clamped: 19.5cm <= 20cm (depth_grid)
+1796391024.566 WARNING server mission=20261204T132849.180096Z-dog_bed refused (safety_distance) for ros: forward clamped: 19.5cm <= 20cm (depth_grid)
+1796391028.283 WARNING server mission=20261204T132849.180096Z-dog_bed refused (preempted) for ros: brain is driving -- one autonomous driver at a time, so ros was refused until it lapses
+1796391087.970 WARNING server mission=20261204T132849.180096Z-dog_bed refused (preempted) for ros: brain is driving -- one autonomous driver at a time, so ros was refused until it lapses
+1796391096.264 WARNING server mission=- shutdown: signal 15 -- the wheels commanded to stop; every move is refused from here (shutting_down)
+1796391096.265 WARNING ros_drive mission=- a send to the bridge failed -- ROS marked down until it answers
+1796391096.265 WARNING server mission=- stop: could not end the nav2 goal yet, retrying: [Errno 111] Connection refused
+1796391097.408 WARNING server mission=- shutdown: the nav2 goal not seen ended within 1.0s -- it may outlive the restart

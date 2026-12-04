@@ -1,0 +1,209 @@
+{
+ "sha": "6cc6772cb0278d54fcb73d4705305a66aa4f48c2",
+ "stamps": {
+  "window_start": 1796384162.0498478,
+  "window_end": 1796386104.4633443,
+  "p1_start": 1796384162.0713584,
+  "p1_end": 1796384762.0837002,
+  "p8_start": 1796384762.0901287,
+  "p8_end": 1796385462.7904694,
+  "p2_start": 1796385504.3442879,
+  "p2_end": 1796386104.3527327
+ },
+ "window_s": 1942.4,
+ "uptime_at_start_s": 172919.32,
+ "wheel": {
+  "moving": 26669,
+  "late": 0,
+  "max_dt_s": 0.0981,
+  "max_dt_s_before": 0.0666
+ },
+ "nav2_goals": {
+  "n": 59,
+  "succeeded": 33,
+  "canceled": 16,
+  "aborted": 10,
+  "aborted_frontier": 10,
+  "aborted_other": 0,
+  "aborted_cancelled": 0,
+  "unmatched": 5,
+  "aborted_by_kind": {
+   "recall": 1,
+   "frontier": 9
+  },
+  "cancels_missing": 0,
+  "sends_missing": 0,
+  "aborted_approach": 0,
+  "amendment_11": true,
+  "aborted_recall": 1
+ },
+ "nav2_rule": "amendments 5, 9 and 11, by goal id",
+ "amendment_9": true,
+ "amendment_11": true,
+ "desktop_lock": "exclusive",
+ "telemetry": {
+  "samples": 1674,
+  "temps": 1674,
+  "clocks": 1674,
+  "max_temp_c": 68.812,
+  "oom_kills": 0,
+  "mem_available_min_mb": 657,
+  "cpu_below_max_samples": 570,
+  "gpu_below_max_samples": 327
+ },
+ "dmesg_oom_kills": 0,
+ "power_mode": "NV Power Mode: 15W",
+ "validity": {
+  "valid": true,
+  "reasons": []
+ },
+ "desktop_load_max": 1.08,
+ "missions": {
+  "n": 4,
+  "refused_starts": 0,
+  "outcomes": {
+   "cancelled": 1,
+   "found": 3
+  },
+  "label_calls": 59
+ },
+ "cloud_calls": 0,
+ "rows": {
+  "P1": {
+   "n": 2396,
+   "p50_ms": 98,
+   "p90_ms": 159,
+   "mem_available_min_mb": 711,
+   "valid": true,
+   "reasons": [],
+   "met": true
+  },
+  "P2": {
+   "n": 2392,
+   "p50_ms": 105,
+   "p90_ms": 165,
+   "mem_available_min_mb": 886,
+   "valid": true,
+   "reasons": [],
+   "hazard_boxes_per_frame": 1.08,
+   "added_mem_mb": -175,
+   "met": true
+  },
+  "P8": {
+   "n": 299,
+   "p50": 2678.2887800072785,
+   "p90": 2974.099354003556,
+   "max": 4255.863138998393,
+   "statuses": {
+    "answered": 299
+   },
+   "answers_identical": false,
+   "flips": [
+    "blue-bottle-20260907-185007/frame-0019.jpg",
+    "blue-bottle-20260907-185007/frame-0060.jpg",
+    "blue-bottle-20260907-185007/frame-0202.jpg",
+    "blue-bottle-20260907-185007/frame-0212.jpg",
+    "red-backpack-20260907-144856/frame-0003.jpg",
+    "red-backpack-20260907-144856/frame-0013.jpg",
+    "red-backpack-20260907-144856/frame-0016.jpg",
+    "red-backpack-20260907-144856/frame-0018.jpg"
+   ],
+   "off": 42,
+   "missing": 0,
+   "valid": true,
+   "reasons": [],
+   "met": false
+  },
+  "P4": {
+   "late_ticks": 0,
+   "moving_ticks": 26669,
+   "max_dt_s_since_start": 0.0981,
+   "window_s": 1942.4,
+   "overlap": {
+    "all_spans": 0,
+    "all_s": 0,
+    "all_with_map_update": 0,
+    "per_group": {
+     "map_fetch": 1807,
+     "ve_question": 683,
+     "perception": 7652,
+     "room_cut": 197
+    }
+   },
+   "valid": true,
+   "reasons": [],
+   "met": true
+  },
+  "P11": {
+   "controller": {
+    "spans": 86,
+    "intervals": 23741,
+    "executing_s": 1183.5,
+    "rate_hz": 20.059,
+    "mean_period_ms": 49.85,
+    "period_p50_ms": 49.99589920043945,
+    "period_p90_ms": 51.5599250793457
+   },
+   "ratio": 1.003,
+   "scan_lag": {
+    "n": 19424,
+    "p50_ms": 122.08104133605957,
+    "p90_ms": 133.66270065307617,
+    "max_ms": 269.8321342468262
+   },
+   "valid": true,
+   "reasons": [],
+   "met": true
+  },
+  "P12": {
+   "segment_by_caller": {
+    "goal_policy.py": {
+     "n": 81,
+     "p50_ms": 7.864952087402344,
+     "p90_ms": 9.245872497558594,
+     "max_ms": 17.161130905151367
+    },
+    "room_labels.py": {
+     "n": 197,
+     "p50_ms": 9.066104888916016,
+     "p90_ms": 14.287948608398438,
+     "max_ms": 30.26604652404785
+    }
+   },
+   "segment": {
+    "n": 278,
+    "p50_ms": 8.421897888183594,
+    "p90_ms": 14.060020446777344,
+    "max_ms": 30.26604652404785
+   },
+   "walk": {
+    "n": 226,
+    "p50_ms": 7.946968078613281,
+    "p90_ms": 12.423992156982422,
+    "max_ms": 37.77813911437988
+   },
+   "pause_share": 0.0023,
+   "map_reply": {
+    "n": 1841,
+    "ok": 1841,
+    "p50_ms": 24.559587996918708,
+    "p90_ms": 140.71110100485384,
+    "full_replies": 874,
+    "bytes_max": 245947
+   },
+   "mappoll_on": true,
+   "explore_map_fetch": {
+    "n": 1807,
+    "p50_ms": 23.353099822998047,
+    "p90_ms": 141.98899269104004
+   },
+   "valid": true,
+   "reasons": [],
+   "met": true
+  }
+ },
+ "cmd_exit": 0,
+ "restore_actions": [],
+ "as_found_differences": [],
+ "left_as_found": true
+}
