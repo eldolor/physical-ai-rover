@@ -1,0 +1,1503 @@
+{
+ "guard": {
+  "trip_cm": 0.6,
+  "allow_cm_per_m_s": 3.0,
+  "allow_max_cm": 0.8999999999999999,
+  "brake_travel_m": 0.02,
+  "brake_min_change_m_s": 0.05
+ },
+ "events": [
+  {
+   "day": "12-01",
+   "run": "run1",
+   "line": 109,
+   "t": 1796167626.876,
+   "end": "front",
+   "dip_cm": 0.82,
+   "driver": "twin-dpad",
+   "resume": false,
+   "lead_stop_within_1s": 3,
+   "cleared_s_before": null,
+   "event": "flat_braking_or_dpad",
+   "source": "3.276: front 0.82/0.70 within 0.05 s of forward clamps that stopped the robot; 0.63 a D-pad move",
+   "verdict": {
+    "dev": "undecidable",
+    "why": "a logged stop of the leading direction in the second before; the applied speed is not logged",
+    "need_change_m_s": 0.073
+   }
+  },
+  {
+   "day": "12-01",
+   "run": "run1",
+   "line": 178,
+   "t": 1796167652.608,
+   "end": "front",
+   "dip_cm": 0.7,
+   "driver": "ros",
+   "resume": false,
+   "lead_stop_within_1s": 5,
+   "cleared_s_before": null,
+   "event": "flat_braking_or_dpad",
+   "source": "3.276: front 0.82/0.70 within 0.05 s of forward clamps that stopped the robot; 0.63 a D-pad move",
+   "verdict": {
+    "dev": "undecidable",
+    "why": "a logged stop of the leading direction in the second before; the applied speed is not logged",
+    "need_change_m_s": 0.05
+   }
+  },
+  {
+   "day": "12-01",
+   "run": "run1",
+   "line": 282,
+   "t": 1796167710.325,
+   "end": "front",
+   "dip_cm": 0.63,
+   "driver": "twin-dpad",
+   "resume": false,
+   "lead_stop_within_1s": 0,
+   "cleared_s_before": null,
+   "event": "flat_braking_or_dpad",
+   "source": "3.276: front 0.82/0.70 within 0.05 s of forward clamps that stopped the robot; 0.63 a D-pad move",
+   "verdict": {
+    "dev": "trip",
+    "why": "no logged stop of the leading direction in the second before: no allowance",
+    "need_change_m_s": 0.05
+   }
+  },
+  {
+   "day": "12-01",
+   "run": "run3",
+   "line": 14,
+   "t": 1796170674.5,
+   "end": "rear",
+   "dip_cm": 0.72,
+   "driver": "ros",
+   "resume": false,
+   "lead_stop_within_1s": 0,
+   "cleared_s_before": null,
+   "event": "rug",
+   "source": "3.315: shag rug edge under the rear, reversing",
+   "verdict": {
+    "dev": "trip",
+    "why": "no logged stop of the leading direction in the second before: no allowance",
+    "need_change_m_s": 0.05
+   }
+  },
+  {
+   "day": "12-01",
+   "run": "run3",
+   "line": 111,
+   "t": 1796170680.072,
+   "end": "rear",
+   "dip_cm": 0.75,
+   "driver": "ros",
+   "resume": false,
+   "lead_stop_within_1s": 0,
+   "cleared_s_before": 0.7,
+   "event": "rug",
+   "source": "3.315: shag rug edge under the rear, reversing",
+   "verdict": {
+    "dev": "trip",
+    "why": "no logged stop of the leading direction in the second before: no allowance",
+    "need_change_m_s": 0.05
+   }
+  },
+  {
+   "day": "12-01",
+   "run": "run3",
+   "line": 218,
+   "t": 1796170693.676,
+   "end": "rear",
+   "dip_cm": 0.6,
+   "driver": "brain",
+   "resume": false,
+   "lead_stop_within_1s": 0,
+   "cleared_s_before": null,
+   "event": "rug",
+   "source": "3.315: shag rug edge under the rear, reversing",
+   "verdict": {
+    "dev": "trip",
+    "why": "no logged stop of the leading direction in the second before: no allowance",
+    "need_change_m_s": 0.05
+   }
+  },
+  {
+   "day": "12-01",
+   "run": "run3",
+   "line": 517,
+   "t": 1796170774.406,
+   "end": "rear",
+   "dip_cm": 0.66,
+   "driver": "ros",
+   "resume": false,
+   "lead_stop_within_1s": 0,
+   "cleared_s_before": null,
+   "event": "rug",
+   "source": "3.315: shag rug edge under the rear, reversing",
+   "verdict": {
+    "dev": "trip",
+    "why": "no logged stop of the leading direction in the second before: no allowance",
+    "need_change_m_s": 0.05
+   }
+  },
+  {
+   "day": "12-01",
+   "run": "run4",
+   "line": 1666,
+   "t": 1796171081.675,
+   "end": "front",
+   "dip_cm": 1.12,
+   "driver": "brain",
+   "resume": false,
+   "lead_stop_within_1s": 0,
+   "cleared_s_before": null,
+   "event": "unattributed",
+   "source": "3.276: 1.12 possibly a balance board (a real lip); 0.76 under nav2",
+   "verdict": {
+    "dev": "trip",
+    "why": "no logged stop of the leading direction in the second before: no allowance",
+    "need_change_m_s": 0.173
+   }
+  },
+  {
+   "day": "12-01",
+   "run": "run4",
+   "line": 1962,
+   "t": 1796171109.759,
+   "end": "front",
+   "dip_cm": 0.76,
+   "driver": "ros",
+   "resume": false,
+   "lead_stop_within_1s": 0,
+   "cleared_s_before": null,
+   "event": "unattributed",
+   "source": "3.276: 1.12 possibly a balance board (a real lip); 0.76 under nav2",
+   "verdict": {
+    "dev": "trip",
+    "why": "no logged stop of the leading direction in the second before: no allowance",
+    "need_change_m_s": 0.053
+   }
+  },
+  {
+   "day": "12-02",
+   "run": "Survey 1 (corner)",
+   "line": 15962,
+   "t": 1796258947.226,
+   "end": "rear",
+   "dip_cm": 0.95,
+   "driver": null,
+   "resume": false,
+   "lead_stop_within_1s": 0,
+   "cleared_s_before": null,
+   "event": "carpet",
+   "source": "3.315: front on carpet, rear on hardwood",
+   "verdict": {
+    "dev": "trip",
+    "why": "the board ran dev's trip rule (1099a237): the same IMU stream trips the same"
+   }
+  },
+  {
+   "day": "12-02",
+   "run": "Survey 1 (corner)",
+   "line": 16455,
+   "t": 1796258996.782,
+   "end": "rear",
+   "dip_cm": 0.91,
+   "driver": "ros",
+   "resume": false,
+   "lead_stop_within_1s": 0,
+   "cleared_s_before": 0.95,
+   "event": "carpet",
+   "source": "3.315: front on carpet, rear on hardwood",
+   "verdict": {
+    "dev": "trip",
+    "why": "the board ran dev's trip rule (1099a237): the same IMU stream trips the same"
+   }
+  },
+  {
+   "day": "12-02",
+   "run": "Survey 1 (corner)",
+   "line": 16598,
+   "t": 1796259004.962,
+   "end": "rear",
+   "dip_cm": 0.94,
+   "driver": null,
+   "resume": false,
+   "lead_stop_within_1s": 0,
+   "cleared_s_before": 0.36,
+   "event": "carpet",
+   "source": "3.315: front on carpet, rear on hardwood",
+   "verdict": {
+    "dev": "trip",
+    "why": "the board ran dev's trip rule (1099a237): the same IMU stream trips the same"
+   }
+  },
+  {
+   "day": "12-02",
+   "run": "Survey 1 (corner)",
+   "line": 16674,
+   "t": 1796259009.728,
+   "end": "rear",
+   "dip_cm": 0.91,
+   "driver": null,
+   "resume": false,
+   "lead_stop_within_1s": 0,
+   "cleared_s_before": 0.47,
+   "event": "carpet",
+   "source": "3.315: front on carpet, rear on hardwood",
+   "verdict": {
+    "dev": "trip",
+    "why": "the board ran dev's trip rule (1099a237): the same IMU stream trips the same"
+   }
+  },
+  {
+   "day": "12-02",
+   "run": "Survey 2",
+   "line": 17593,
+   "t": 1796259149.137,
+   "end": "front",
+   "dip_cm": 0.64,
+   "driver": "ros",
+   "resume": false,
+   "lead_stop_within_1s": 0,
+   "cleared_s_before": null,
+   "event": "tile_lip",
+   "source": "3.315: left wheels on a tile lip",
+   "verdict": {
+    "dev": "trip",
+    "why": "the board ran dev's trip rule (1099a237): the same IMU stream trips the same"
+   }
+  },
+  {
+   "day": "12-02",
+   "run": "Survey 2",
+   "line": 18040,
+   "t": 1796259249.835,
+   "end": "front",
+   "dip_cm": 0.6,
+   "driver": "ros",
+   "resume": false,
+   "lead_stop_within_1s": 0,
+   "cleared_s_before": null,
+   "event": "tile_lip",
+   "source": "3.315: left wheels on a tile lip",
+   "verdict": {
+    "dev": "trip",
+    "why": "the board ran dev's trip rule (1099a237): the same IMU stream trips the same"
+   }
+  },
+  {
+   "day": "12-02",
+   "run": "Survey 3 (felt board)",
+   "line": 18699,
+   "t": 1796259375.714,
+   "end": "front",
+   "dip_cm": 0.66,
+   "driver": "brain",
+   "resume": false,
+   "lead_stop_within_1s": 0,
+   "cleared_s_before": null,
+   "event": "floor_edge",
+   "source": "3.276.B: floor edges by the felt board",
+   "verdict": {
+    "dev": "trip",
+    "why": "the board ran dev's trip rule (1099a237): the same IMU stream trips the same"
+   }
+  },
+  {
+   "day": "12-02",
+   "run": "Survey 3 (felt board)",
+   "line": 19479,
+   "t": 1796259453.081,
+   "end": "front",
+   "dip_cm": 0.62,
+   "driver": "brain",
+   "resume": false,
+   "lead_stop_within_1s": 0,
+   "cleared_s_before": null,
+   "event": "floor_edge",
+   "source": "3.276.B: floor edges by the felt board",
+   "verdict": {
+    "dev": "trip",
+    "why": "the board ran dev's trip rule (1099a237): the same IMU stream trips the same"
+   }
+  },
+  {
+   "day": "12-02",
+   "run": "Survey 3 (felt board)",
+   "line": 19661,
+   "t": 1796259465.5,
+   "end": "front",
+   "dip_cm": 0.68,
+   "driver": "ros",
+   "resume": false,
+   "lead_stop_within_1s": 0,
+   "cleared_s_before": 1.71,
+   "event": "floor_edge",
+   "source": "3.276.B: floor edges by the felt board",
+   "verdict": {
+    "dev": "trip",
+    "why": "the board ran dev's trip rule (1099a237): the same IMU stream trips the same"
+   }
+  }
+ ],
+ "summary": {
+  "by_event": {
+   "12-01 flat_braking_or_dpad": {
+    "events": 3,
+    "dev_trip": 1,
+    "dev_undecidable": 2,
+    "dev_pass": 0,
+    "dips_cm": [
+     0.82,
+     0.7,
+     0.63
+    ]
+   },
+   "12-01 rug": {
+    "events": 4,
+    "dev_trip": 4,
+    "dev_undecidable": 0,
+    "dev_pass": 0,
+    "dips_cm": [
+     0.72,
+     0.75,
+     0.6,
+     0.66
+    ]
+   },
+   "12-01 unattributed": {
+    "events": 2,
+    "dev_trip": 2,
+    "dev_undecidable": 0,
+    "dev_pass": 0,
+    "dips_cm": [
+     1.12,
+     0.76
+    ]
+   },
+   "12-02 carpet": {
+    "events": 4,
+    "dev_trip": 4,
+    "dev_undecidable": 0,
+    "dev_pass": 0,
+    "dips_cm": [
+     0.95,
+     0.91,
+     0.94,
+     0.91
+    ]
+   },
+   "12-02 tile_lip": {
+    "events": 2,
+    "dev_trip": 2,
+    "dev_undecidable": 0,
+    "dev_pass": 0,
+    "dips_cm": [
+     0.64,
+     0.6
+    ]
+   },
+   "12-02 floor_edge": {
+    "events": 3,
+    "dev_trip": 3,
+    "dev_undecidable": 0,
+    "dev_pass": 0,
+    "dips_cm": [
+     0.66,
+     0.62,
+     0.68
+    ]
+   }
+  },
+  "c4_events": 10,
+  "c4_dev_trips": 10,
+  "c4_dev_undecidable": 0,
+  "c4_first_half": "NOT MET"
+ },
+ "attitudes": [
+  {
+   "case": "12-02 Survey 1, carpet, roll level",
+   "base": [
+    -0.06,
+    0.0
+   ],
+   "att": [
+    4.81,
+    0.0
+   ],
+   "direction": -1,
+   "front_cm": -0.726,
+   "rear_cm": 0.726,
+   "trip": {
+    "end": "rear",
+    "drop_cm": 0.73,
+    "pitch_deg": 4.81,
+    "roll_deg": 0.0,
+    "baseline_pitch_deg": -0.06,
+    "baseline_roll_deg": 0.0,
+    "allow_cm": 0.0,
+    "at": 3.05,
+    "held": null
+   }
+  },
+  {
+   "case": "12-02 Survey 1, carpet, roll 1.227 deg (the logged rear 0.91 cm)",
+   "base": [
+    -0.06,
+    0.0
+   ],
+   "att": [
+    4.81,
+    1.227
+   ],
+   "direction": -1,
+   "front_cm": -0.542,
+   "rear_cm": 0.91,
+   "trip": {
+    "end": "rear",
+    "drop_cm": 0.91,
+    "pitch_deg": 4.81,
+    "roll_deg": 1.23,
+    "baseline_pitch_deg": -0.06,
+    "baseline_roll_deg": 0.0,
+    "allow_cm": 0.0,
+    "at": 3.05,
+    "held": null
+   }
+  },
+  {
+   "case": "12-02 Survey 1, carpet, roll 1.493 deg (the logged rear 0.95 cm)",
+   "base": [
+    -0.06,
+    0.0
+   ],
+   "att": [
+    4.81,
+    1.493
+   ],
+   "direction": -1,
+   "front_cm": -0.502,
+   "rear_cm": 0.95,
+   "trip": {
+    "end": "rear",
+    "drop_cm": 0.95,
+    "pitch_deg": 4.81,
+    "roll_deg": 1.49,
+    "baseline_pitch_deg": -0.06,
+    "baseline_roll_deg": 0.0,
+    "allow_cm": 0.0,
+    "at": 3.05,
+    "held": null
+   }
+  },
+  {
+   "case": "12-02 Survey 1, carpet, driving forward",
+   "base": [
+    -0.06,
+    0.0
+   ],
+   "att": [
+    4.81,
+    0.0
+   ],
+   "direction": 1,
+   "front_cm": -0.726,
+   "rear_cm": 0.726,
+   "trip": null
+  },
+  {
+   "case": "12-02 Survey 2, tile lip, baseline pitch 0",
+   "base": [
+    0.0,
+    -1.27
+   ],
+   "att": [
+    -1.27,
+    1.67
+   ],
+   "direction": 1,
+   "front_cm": 0.631,
+   "rear_cm": 0.252,
+   "trip": {
+    "end": "front",
+    "drop_cm": 0.63,
+    "pitch_deg": -1.27,
+    "roll_deg": 1.67,
+    "baseline_pitch_deg": 0.0,
+    "baseline_roll_deg": -1.27,
+    "allow_cm": 0.0,
+    "at": 3.05,
+    "held": null
+   }
+  },
+  {
+   "case": "12-02 Survey 2, tile lip, pitch unchanged",
+   "base": [
+    -1.27,
+    -1.27
+   ],
+   "att": [
+    -1.27,
+    1.67
+   ],
+   "direction": 1,
+   "front_cm": 0.441,
+   "rear_cm": 0.441,
+   "trip": null
+  },
+  {
+   "case": "11-30 trip 1, near a wall (out of C4's scope)",
+   "base": [
+    -0.28,
+    0.0
+   ],
+   "att": [
+    -3.99,
+    0.0
+   ],
+   "direction": 1,
+   "front_cm": 0.553,
+   "rear_cm": -0.553,
+   "trip": null
+  }
+ ],
+ "flat": {
+  "raw": {
+   "file": "rover-2026-11-30/raw_tilt.log",
+   "frames": 178,
+   "flat_frames": 115,
+   "flat_worst_dip_cm": 0.327,
+   "flat_trips_either_way": 0,
+   "note": "standing, 1 Hz frames (each through the estimator afresh: gaps > 0.5 s)"
+  },
+  "tilt0b": [
+   {
+    "file": "rover-2026-11-30/tilt0b.log",
+    "flat_samples": 342,
+    "flat_worst_dip_cm": 0.04,
+    "flat_trips_either_way": 0,
+    "excluded_s": []
+   },
+   {
+    "file": "rover-2026-11-30/tilt0b-2.log",
+    "flat_samples": 283,
+    "flat_worst_dip_cm": 0.05,
+    "flat_trips_either_way": 0,
+    "excluded_s": [
+     [
+      54.0,
+      72.0
+     ],
+     [
+      87.0,
+      104.0
+     ]
+    ]
+   }
+  ]
+ },
+ "travel": {
+  "offsets_m": [
+   -0.12,
+   -0.1,
+   -0.08,
+   -0.06,
+   -0.04,
+   -0.02,
+   0.0,
+   0.02,
+   0.04,
+   0.06,
+   0.08,
+   0.1,
+   0.12
+  ],
+  "rows": [
+   {
+    "travel_m": 0.002,
+    "h_cm": 0.3,
+    "step_max_pitch_deg": 1.005,
+    "step_at_offset_m": -0.08,
+    "step_pitch_by_offset": [
+     0.0,
+     0.086,
+     1.005,
+     1.005,
+     1.005,
+     1.005,
+     1.005,
+     1.005,
+     1.005,
+     1.005,
+     0.132,
+     0.0,
+     0.0
+    ],
+    "lip_roll_deg": -0.999
+   },
+   {
+    "travel_m": 0.002,
+    "h_cm": 0.5,
+    "step_max_pitch_deg": 1.676,
+    "step_at_offset_m": -0.08,
+    "step_pitch_by_offset": [
+     0.0,
+     0.698,
+     1.676,
+     1.676,
+     1.676,
+     1.676,
+     1.676,
+     1.676,
+     1.676,
+     1.676,
+     0.132,
+     0.0,
+     0.0
+    ],
+    "lip_roll_deg": -1.666
+   },
+   {
+    "travel_m": 0.002,
+    "h_cm": 0.6,
+    "step_max_pitch_deg": 2.011,
+    "step_at_offset_m": -0.02,
+    "step_pitch_by_offset": [
+     0.0,
+     1.003,
+     2.011,
+     2.011,
+     2.011,
+     2.011,
+     2.011,
+     2.011,
+     2.011,
+     2.011,
+     0.132,
+     0.0,
+     0.0
+    ],
+    "lip_roll_deg": -1.999
+   },
+   {
+    "travel_m": 0.002,
+    "h_cm": 0.8,
+    "step_max_pitch_deg": 2.681,
+    "step_at_offset_m": -0.02,
+    "step_pitch_by_offset": [
+     0.0,
+     1.611,
+     2.681,
+     2.681,
+     2.681,
+     2.681,
+     2.681,
+     2.681,
+     2.681,
+     2.681,
+     0.132,
+     0.0,
+     0.0
+    ],
+    "lip_roll_deg": -2.666
+   },
+   {
+    "travel_m": 0.002,
+    "h_cm": 1.0,
+    "step_max_pitch_deg": 3.722,
+    "step_at_offset_m": 0.0,
+    "step_pitch_by_offset": [
+     0.0,
+     2.216,
+     3.353,
+     3.353,
+     3.353,
+     3.353,
+     3.722,
+     3.444,
+     3.444,
+     2.836,
+     0.132,
+     0.0,
+     0.0
+    ],
+    "lip_roll_deg": -3.333
+   },
+   {
+    "travel_m": 0.002,
+    "h_cm": 1.2,
+    "step_max_pitch_deg": 62.738,
+    "step_at_offset_m": 0.06,
+    "step_pitch_by_offset": [
+     0.0,
+     2.818,
+     4.024,
+     4.024,
+     4.024,
+     4.024,
+     62.335,
+     62.333,
+     62.333,
+     62.738,
+     0.132,
+     0.0,
+     0.0
+    ],
+    "lip_roll_deg": -64.673
+   },
+   {
+    "travel_m": 0.002,
+    "h_cm": 1.5,
+    "step_max_pitch_deg": 63.72,
+    "step_at_offset_m": -0.02,
+    "step_pitch_by_offset": [
+     0.0,
+     3.715,
+     61.063,
+     61.063,
+     61.063,
+     63.72,
+     63.719,
+     63.717,
+     63.717,
+     62.446,
+     -62.445,
+     0.0,
+     0.0
+    ],
+    "lip_roll_deg": -62.343
+   },
+   {
+    "travel_m": 0.002,
+    "h_cm": 2.0,
+    "step_max_pitch_deg": 65.103,
+    "step_at_offset_m": -0.08,
+    "step_pitch_by_offset": [
+     0.058,
+     63.861,
+     65.103,
+     65.103,
+     65.103,
+     61.571,
+     64.959,
+     64.956,
+     64.956,
+     63.848,
+     -60.515,
+     0.0,
+     0.0
+    ],
+    "lip_roll_deg": -60.508
+   },
+   {
+    "travel_m": 0.002,
+    "h_cm": 2.5,
+    "step_max_pitch_deg": 67.165,
+    "step_at_offset_m": -0.02,
+    "step_pitch_by_offset": [
+     1.228,
+     61.524,
+     63.162,
+     63.162,
+     63.162,
+     67.165,
+     63.697,
+     63.694,
+     63.694,
+     60.836,
+     -63.261,
+     0.0,
+     0.0
+    ],
+    "lip_roll_deg": -65.807
+   },
+   {
+    "travel_m": 0.002,
+    "h_cm": 3.0,
+    "step_max_pitch_deg": 68.806,
+    "step_at_offset_m": -0.02,
+    "step_pitch_by_offset": [
+     2.345,
+     66.511,
+     64.158,
+     64.165,
+     64.165,
+     68.806,
+     65.844,
+     65.84,
+     65.84,
+     62.14,
+     -61.215,
+     0.0,
+     0.0
+    ],
+    "lip_roll_deg": -64.676
+   },
+   {
+    "travel_m": 0.005,
+    "h_cm": 0.3,
+    "step_max_pitch_deg": 1.005,
+    "step_at_offset_m": 0.0,
+    "step_pitch_by_offset": [
+     0.0,
+     0.086,
+     1.005,
+     1.005,
+     1.005,
+     1.005,
+     1.005,
+     1.005,
+     1.005,
+     1.005,
+     0.132,
+     0.0,
+     0.0
+    ],
+    "lip_roll_deg": -0.999
+   },
+   {
+    "travel_m": 0.005,
+    "h_cm": 0.5,
+    "step_max_pitch_deg": 1.676,
+    "step_at_offset_m": -0.08,
+    "step_pitch_by_offset": [
+     0.0,
+     0.698,
+     1.676,
+     1.676,
+     1.676,
+     1.676,
+     1.676,
+     1.676,
+     1.676,
+     1.676,
+     0.132,
+     0.0,
+     0.0
+    ],
+    "lip_roll_deg": -1.666
+   },
+   {
+    "travel_m": 0.005,
+    "h_cm": 0.6,
+    "step_max_pitch_deg": 2.011,
+    "step_at_offset_m": 0.0,
+    "step_pitch_by_offset": [
+     0.0,
+     1.003,
+     2.011,
+     2.011,
+     2.011,
+     2.011,
+     2.011,
+     2.011,
+     2.011,
+     2.011,
+     0.132,
+     0.0,
+     0.0
+    ],
+    "lip_roll_deg": -1.999
+   },
+   {
+    "travel_m": 0.005,
+    "h_cm": 0.8,
+    "step_max_pitch_deg": 2.681,
+    "step_at_offset_m": 0.02,
+    "step_pitch_by_offset": [
+     0.0,
+     1.611,
+     2.681,
+     2.681,
+     2.681,
+     2.681,
+     2.681,
+     2.681,
+     2.681,
+     2.681,
+     0.132,
+     0.0,
+     0.0
+    ],
+    "lip_roll_deg": -2.666
+   },
+   {
+    "travel_m": 0.005,
+    "h_cm": 1.0,
+    "step_max_pitch_deg": 3.353,
+    "step_at_offset_m": 0.06,
+    "step_pitch_by_offset": [
+     0.0,
+     2.216,
+     3.353,
+     3.353,
+     3.353,
+     3.353,
+     3.353,
+     3.353,
+     3.353,
+     3.353,
+     0.132,
+     0.0,
+     0.0
+    ],
+    "lip_roll_deg": -3.333
+   },
+   {
+    "travel_m": 0.005,
+    "h_cm": 1.2,
+    "step_max_pitch_deg": 4.024,
+    "step_at_offset_m": 0.02,
+    "step_pitch_by_offset": [
+     0.0,
+     2.818,
+     4.024,
+     4.024,
+     4.024,
+     4.024,
+     4.024,
+     4.024,
+     4.024,
+     3.827,
+     0.132,
+     0.0,
+     0.0
+    ],
+    "lip_roll_deg": -4.001
+   },
+   {
+    "travel_m": 0.005,
+    "h_cm": 1.5,
+    "step_max_pitch_deg": 62.829,
+    "step_at_offset_m": 0.0,
+    "step_pitch_by_offset": [
+     0.0,
+     3.715,
+     5.032,
+     5.032,
+     5.032,
+     5.032,
+     62.829,
+     62.828,
+     62.828,
+     62.756,
+     0.132,
+     0.0,
+     0.0
+    ],
+    "lip_roll_deg": -63.168
+   },
+   {
+    "travel_m": 0.005,
+    "h_cm": 2.0,
+    "step_max_pitch_deg": 65.398,
+    "step_at_offset_m": -0.08,
+    "step_pitch_by_offset": [
+     0.058,
+     62.219,
+     65.398,
+     65.398,
+     65.398,
+     65.089,
+     61.31,
+     61.309,
+     61.309,
+     63.44,
+     -63.289,
+     0.0,
+     0.0
+    ],
+    "lip_roll_deg": -67.349
+   },
+   {
+    "travel_m": 0.005,
+    "h_cm": 2.5,
+    "step_max_pitch_deg": 67.483,
+    "step_at_offset_m": -0.02,
+    "step_pitch_by_offset": [
+     1.228,
+     65.714,
+     63.642,
+     63.642,
+     63.642,
+     67.483,
+     64.405,
+     64.403,
+     64.403,
+     61.416,
+     -62.749,
+     0.0,
+     0.0
+    ],
+    "lip_roll_deg": -70.344
+   },
+   {
+    "travel_m": 0.005,
+    "h_cm": 3.0,
+    "step_max_pitch_deg": 69.711,
+    "step_at_offset_m": 0.0,
+    "step_pitch_by_offset": [
+     2.345,
+     67.591,
+     68.929,
+     68.929,
+     68.929,
+     61.795,
+     69.711,
+     69.708,
+     69.708,
+     61.845,
+     -60.46,
+     0.0,
+     0.0
+    ],
+    "lip_roll_deg": -74.607
+   },
+   {
+    "travel_m": 0.01,
+    "h_cm": 0.3,
+    "step_max_pitch_deg": 1.005,
+    "step_at_offset_m": 0.0,
+    "step_pitch_by_offset": [
+     0.0,
+     0.086,
+     1.005,
+     1.005,
+     1.005,
+     1.005,
+     1.005,
+     1.005,
+     1.005,
+     1.005,
+     0.132,
+     0.0,
+     0.0
+    ],
+    "lip_roll_deg": -0.999
+   },
+   {
+    "travel_m": 0.01,
+    "h_cm": 0.5,
+    "step_max_pitch_deg": 1.676,
+    "step_at_offset_m": 0.0,
+    "step_pitch_by_offset": [
+     0.0,
+     0.698,
+     1.676,
+     1.676,
+     1.676,
+     1.676,
+     1.676,
+     1.676,
+     1.676,
+     1.676,
+     0.132,
+     0.0,
+     0.0
+    ],
+    "lip_roll_deg": -1.666
+   },
+   {
+    "travel_m": 0.01,
+    "h_cm": 0.6,
+    "step_max_pitch_deg": 2.011,
+    "step_at_offset_m": -0.02,
+    "step_pitch_by_offset": [
+     0.0,
+     1.003,
+     2.011,
+     2.011,
+     2.011,
+     2.011,
+     2.011,
+     2.011,
+     2.011,
+     2.011,
+     0.132,
+     0.0,
+     0.0
+    ],
+    "lip_roll_deg": -1.999
+   },
+   {
+    "travel_m": 0.01,
+    "h_cm": 0.8,
+    "step_max_pitch_deg": 2.681,
+    "step_at_offset_m": -0.08,
+    "step_pitch_by_offset": [
+     0.0,
+     1.611,
+     2.681,
+     2.681,
+     2.681,
+     2.681,
+     2.681,
+     2.681,
+     2.681,
+     2.681,
+     0.132,
+     0.0,
+     0.0
+    ],
+    "lip_roll_deg": -2.666
+   },
+   {
+    "travel_m": 0.01,
+    "h_cm": 1.0,
+    "step_max_pitch_deg": 3.353,
+    "step_at_offset_m": 0.0,
+    "step_pitch_by_offset": [
+     0.0,
+     2.216,
+     3.353,
+     3.353,
+     3.353,
+     3.353,
+     3.353,
+     3.353,
+     3.353,
+     3.353,
+     0.132,
+     0.0,
+     0.0
+    ],
+    "lip_roll_deg": -3.333
+   },
+   {
+    "travel_m": 0.01,
+    "h_cm": 1.2,
+    "step_max_pitch_deg": 4.024,
+    "step_at_offset_m": 0.02,
+    "step_pitch_by_offset": [
+     0.0,
+     2.818,
+     4.024,
+     4.024,
+     4.024,
+     4.024,
+     4.024,
+     4.024,
+     4.024,
+     3.827,
+     0.132,
+     0.0,
+     0.0
+    ],
+    "lip_roll_deg": -4.001
+   },
+   {
+    "travel_m": 0.01,
+    "h_cm": 1.5,
+    "step_max_pitch_deg": 5.032,
+    "step_at_offset_m": 0.0,
+    "step_pitch_by_offset": [
+     0.0,
+     3.715,
+     5.032,
+     5.032,
+     5.032,
+     5.032,
+     5.032,
+     5.032,
+     5.032,
+     3.827,
+     0.132,
+     0.0,
+     0.0
+    ],
+    "lip_roll_deg": -5.003
+   },
+   {
+    "travel_m": 0.01,
+    "h_cm": 2.0,
+    "step_max_pitch_deg": 63.222,
+    "step_at_offset_m": 0.0,
+    "step_pitch_by_offset": [
+     0.058,
+     5.194,
+     6.717,
+     6.717,
+     6.717,
+     6.717,
+     63.222,
+     63.222,
+     63.222,
+     62.21,
+     0.132,
+     0.0,
+     0.0
+    ],
+    "lip_roll_deg": -61.41
+   },
+   {
+    "travel_m": 0.01,
+    "h_cm": 2.5,
+    "step_max_pitch_deg": 65.088,
+    "step_at_offset_m": -0.08,
+    "step_pitch_by_offset": [
+     1.228,
+     62.839,
+     65.088,
+     65.088,
+     65.088,
+     65.069,
+     61.81,
+     61.808,
+     61.808,
+     64.025,
+     -62.171,
+     0.0,
+     0.0
+    ],
+    "lip_roll_deg": -60.295
+   },
+   {
+    "travel_m": 0.01,
+    "h_cm": 3.0,
+    "step_max_pitch_deg": 67.712,
+    "step_at_offset_m": -0.02,
+    "step_pitch_by_offset": [
+     2.345,
+     65.817,
+     63.858,
+     63.858,
+     63.858,
+     67.712,
+     64.976,
+     64.974,
+     64.974,
+     61.466,
+     -63.003,
+     0.0,
+     0.0
+    ],
+    "lip_roll_deg": -72.017
+   },
+   {
+    "travel_m": 0.02,
+    "h_cm": 0.3,
+    "step_max_pitch_deg": 1.005,
+    "step_at_offset_m": 0.0,
+    "step_pitch_by_offset": [
+     0.0,
+     0.086,
+     1.005,
+     1.005,
+     1.005,
+     1.005,
+     1.005,
+     1.005,
+     1.005,
+     1.005,
+     0.132,
+     0.0,
+     0.0
+    ],
+    "lip_roll_deg": -0.999
+   },
+   {
+    "travel_m": 0.02,
+    "h_cm": 0.5,
+    "step_max_pitch_deg": 1.676,
+    "step_at_offset_m": 0.0,
+    "step_pitch_by_offset": [
+     0.0,
+     0.698,
+     1.676,
+     1.676,
+     1.676,
+     1.676,
+     1.676,
+     1.676,
+     1.676,
+     1.676,
+     0.132,
+     0.0,
+     0.0
+    ],
+    "lip_roll_deg": -1.666
+   },
+   {
+    "travel_m": 0.02,
+    "h_cm": 0.6,
+    "step_max_pitch_deg": 2.011,
+    "step_at_offset_m": 0.0,
+    "step_pitch_by_offset": [
+     0.0,
+     1.003,
+     2.011,
+     2.011,
+     2.011,
+     2.011,
+     2.011,
+     2.011,
+     2.011,
+     2.011,
+     0.132,
+     0.0,
+     0.0
+    ],
+    "lip_roll_deg": -1.999
+   },
+   {
+    "travel_m": 0.02,
+    "h_cm": 0.8,
+    "step_max_pitch_deg": 2.681,
+    "step_at_offset_m": 0.02,
+    "step_pitch_by_offset": [
+     0.0,
+     1.611,
+     2.681,
+     2.681,
+     2.681,
+     2.681,
+     2.681,
+     2.681,
+     2.681,
+     2.681,
+     0.132,
+     0.0,
+     0.0
+    ],
+    "lip_roll_deg": -2.666
+   },
+   {
+    "travel_m": 0.02,
+    "h_cm": 1.0,
+    "step_max_pitch_deg": 3.353,
+    "step_at_offset_m": 0.06,
+    "step_pitch_by_offset": [
+     0.0,
+     2.216,
+     3.353,
+     3.353,
+     3.353,
+     3.353,
+     3.353,
+     3.353,
+     3.353,
+     3.353,
+     0.132,
+     0.0,
+     0.0
+    ],
+    "lip_roll_deg": -3.333
+   },
+   {
+    "travel_m": 0.02,
+    "h_cm": 1.2,
+    "step_max_pitch_deg": 4.024,
+    "step_at_offset_m": -0.02,
+    "step_pitch_by_offset": [
+     0.0,
+     2.818,
+     4.024,
+     4.024,
+     4.024,
+     4.024,
+     4.024,
+     4.024,
+     4.024,
+     3.827,
+     0.132,
+     0.0,
+     0.0
+    ],
+    "lip_roll_deg": -4.001
+   },
+   {
+    "travel_m": 0.02,
+    "h_cm": 1.5,
+    "step_max_pitch_deg": 5.032,
+    "step_at_offset_m": 0.0,
+    "step_pitch_by_offset": [
+     0.0,
+     3.715,
+     5.032,
+     5.032,
+     5.032,
+     5.032,
+     5.032,
+     5.032,
+     5.032,
+     3.827,
+     0.132,
+     0.0,
+     0.0
+    ],
+    "lip_roll_deg": -5.003
+   },
+   {
+    "travel_m": 0.02,
+    "h_cm": 2.0,
+    "step_max_pitch_deg": 6.717,
+    "step_at_offset_m": -0.06,
+    "step_pitch_by_offset": [
+     0.058,
+     5.194,
+     6.717,
+     6.717,
+     6.717,
+     6.717,
+     6.717,
+     6.717,
+     6.717,
+     3.827,
+     0.132,
+     0.0,
+     0.0
+    ],
+    "lip_roll_deg": -6.677
+   },
+   {
+    "travel_m": 0.02,
+    "h_cm": 2.5,
+    "step_max_pitch_deg": 8.407,
+    "step_at_offset_m": 0.02,
+    "step_pitch_by_offset": [
+     1.228,
+     6.652,
+     8.4,
+     8.407,
+     8.407,
+     8.407,
+     8.407,
+     8.407,
+     8.407,
+     3.827,
+     0.132,
+     0.0,
+     0.0
+    ],
+    "lip_roll_deg": -8.357
+   },
+   {
+    "travel_m": 0.02,
+    "h_cm": 3.0,
+    "step_max_pitch_deg": 63.409,
+    "step_at_offset_m": 0.0,
+    "step_pitch_by_offset": [
+     2.345,
+     8.088,
+     10.07,
+     10.104,
+     10.104,
+     60.867,
+     63.409,
+     63.409,
+     63.409,
+     63.018,
+     0.132,
+     0.0,
+     0.0
+    ],
+    "lip_roll_deg": -62.354
+   }
+  ],
+  "logged": {
+   "carpet_pitch_dev_deg": 4.87,
+   "tile_lip_roll_dev_deg": 2.94
+  }
+ }
+}
