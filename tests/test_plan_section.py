@@ -599,7 +599,8 @@ def test_run_tests_runs_the_sweep_pins_after_the_fast_tier(monkeypatch):
     assert len(plain) == 2                                   # fast tier, timing pass: as before
     swept = calls(full=False, files=["brain/explore.py"])
     assert len(swept) == 3 and all(p in swept[1] for p in ps.SWEEP_PINS)
-    assert swept[2][swept[2].index("-m", 3) + 1] == ps.TIMING_MARK
+    assert not any(p in swept[0] for p in ps.SWEEP_PINS)     # the fast tier ignores them
+    assert ps.TIMING_MARK in swept[2] and not any(p in swept[2] for p in ps.SWEEP_PINS)
     assert len(calls(full=True, files=["brain/explore.py"])) == 1
 
 

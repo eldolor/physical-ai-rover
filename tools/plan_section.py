@@ -1021,7 +1021,7 @@ def cmd_ready(full: bool = False) -> None:
         print(f"{INDEX}: regenerated and committed (a rebase leaves duplicate rows)", flush=True)
     sha = git("rev-parse", "HEAD", cwd=root)
     print(f"running the {'full suite' if full else 'fast tier and timing pass'} on {sha[:9]} ...", flush=True)
-    files = [] if full else range_files(root, dev, sha)
+    files = [] if full else range_files(root, dev or "origin/dev", sha)
     if not run_tests(root, full, files):
         raise SystemExit("suite failed: no pass recorded")
     verdict = "passed full\n" if full else "passed fast+timing\n"
