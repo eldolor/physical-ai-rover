@@ -10,7 +10,7 @@ failed. Session ids are cloud session ids (`get_session`); the model is
 
 | Scope | Plan | Kind | Session | Worker slots | Running workers | Last update (UTC) |
 |---|---|---|---|---|---|---|
-| ros-alignment | `PLAN-ros-alignment.md` | cloud | session_01JbXvZqtrnnUijYraYeR4cA (took over from session_01JbXvZrixzjLJ63U3enMgcc 2026-12-04 ~11:50; `HANDOFF-2026-12-04b-ros-alignment-orchestrator.md`) | 1 (the user, 2026-12-04: one worker) | 3.305.F (session_01JbXvZraupCv5pcEivkSD9W, sonnet), started 03:06; landed 12-04: 3.307.B2 `8739b5fe9` | 2026-12-04 11:55 |
+| ros-alignment | `PLAN-ros-alignment.md` | cloud | session_01JbXvZqtrnnUijYraYeR4cA (took over from session_01JbXvZrixzjLJ63U3enMgcc 2026-12-04 ~11:50; `HANDOFF-2026-12-04b-ros-alignment-orchestrator.md`) | 1 (the user, 2026-12-04: one worker) | 3.305.G (session_01JbXvZsSTMU4CFTdGC2RFvx, sonnet), started 13:20; landed 12-04: 3.307.B2 `8739b5fe9`, 3.305.F `1814c966` | 2026-12-04 13:21 |
 | body-agnostic | `PLAN-body-agnostic.md` (Y steps, 3.266 on) | cloud | session_01JbXvZrwULCJ5kDjuKEZFh8 (idle from 20:35; `HANDOFF-2026-12-03e-body-agnostic-orchestrator.md`) | 0 now (nothing claimable in scope); at most 1 (the user, 2026-12-04) | none; 3.267 ow7 `27a18c1d5`, 3.320 F-1 `e0954e2b`, 3.267 ow8 `29dd08f23` landed 12-03 | 2026-12-04 |
 | desktop | home machines, `DESKTOP-QUEUE.md` | desktop | local_5f37b690-1b7a-4909-8c3d-6e1e8b734887 (took over from local_8bbf482c-6a95-4877-b236-b3fe23f19d8a, 2026-12-03 22:45; `HANDOFF-2026-12-03b-desktop-orchestrator.md`) | 1 (the user, 2026-12-04: "slow the work down to 1 worker") | 3.308.A (render size, then A1-A3 on the board); 3.315.B finishing its push (C4 NOT MET); 3.272.BJ day 1 `69ffb637`, day 2 due from 12-04 | 2026-12-04 01:00 |
 
