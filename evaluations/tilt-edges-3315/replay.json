@@ -60,7 +60,8 @@
    "source": "3.276: front 0.82/0.70 within 0.05 s of forward clamps that stopped the robot; 0.63 a D-pad move",
    "verdict": {
     "dev": "trip",
-    "why": "no logged stop of the leading direction in the second before: no allowance",
+    "basis": "written_rule",
+    "why": "no logged stop of the leading direction in the second before: no allowance (unless an unlogged slowdown came first)",
     "need_change_m_s": 0.05
    }
   },
@@ -79,7 +80,8 @@
    "source": "3.315: shag rug edge under the rear, reversing",
    "verdict": {
     "dev": "trip",
-    "why": "no logged stop of the leading direction in the second before: no allowance",
+    "basis": "written_rule",
+    "why": "no logged stop of the leading direction in the second before: no allowance (unless an unlogged slowdown came first)",
     "need_change_m_s": 0.05
    }
   },
@@ -98,7 +100,8 @@
    "source": "3.315: shag rug edge under the rear, reversing",
    "verdict": {
     "dev": "trip",
-    "why": "no logged stop of the leading direction in the second before: no allowance",
+    "basis": "written_rule",
+    "why": "no logged stop of the leading direction in the second before: no allowance (unless an unlogged slowdown came first)",
     "need_change_m_s": 0.05
    }
   },
@@ -117,7 +120,8 @@
    "source": "3.315: shag rug edge under the rear, reversing",
    "verdict": {
     "dev": "trip",
-    "why": "no logged stop of the leading direction in the second before: no allowance",
+    "basis": "written_rule",
+    "why": "no logged stop of the leading direction in the second before: no allowance (unless an unlogged slowdown came first)",
     "need_change_m_s": 0.05
    }
   },
@@ -136,7 +140,8 @@
    "source": "3.315: shag rug edge under the rear, reversing",
    "verdict": {
     "dev": "trip",
-    "why": "no logged stop of the leading direction in the second before: no allowance",
+    "basis": "written_rule",
+    "why": "no logged stop of the leading direction in the second before: no allowance (unless an unlogged slowdown came first)",
     "need_change_m_s": 0.05
    }
   },
@@ -155,7 +160,8 @@
    "source": "3.276: 1.12 possibly a balance board (a real lip); 0.76 under nav2",
    "verdict": {
     "dev": "trip",
-    "why": "no logged stop of the leading direction in the second before: no allowance",
+    "basis": "written_rule",
+    "why": "no logged stop of the leading direction in the second before: no allowance (unless an unlogged slowdown came first)",
     "need_change_m_s": 0.173
    }
   },
@@ -174,7 +180,8 @@
    "source": "3.276: 1.12 possibly a balance board (a real lip); 0.76 under nav2",
    "verdict": {
     "dev": "trip",
-    "why": "no logged stop of the leading direction in the second before: no allowance",
+    "basis": "written_rule",
+    "why": "no logged stop of the leading direction in the second before: no allowance (unless an unlogged slowdown came first)",
     "need_change_m_s": 0.053
    }
   },
@@ -193,6 +200,7 @@
    "source": "3.315: front on carpet, rear on hardwood",
    "verdict": {
     "dev": "trip",
+    "basis": "board_rule",
     "why": "the board ran dev's trip rule (1099a237): the same IMU stream trips the same"
    }
   },
@@ -211,6 +219,7 @@
    "source": "3.315: front on carpet, rear on hardwood",
    "verdict": {
     "dev": "trip",
+    "basis": "board_rule",
     "why": "the board ran dev's trip rule (1099a237): the same IMU stream trips the same"
    }
   },
@@ -229,6 +238,7 @@
    "source": "3.315: front on carpet, rear on hardwood",
    "verdict": {
     "dev": "trip",
+    "basis": "board_rule",
     "why": "the board ran dev's trip rule (1099a237): the same IMU stream trips the same"
    }
   },
@@ -247,6 +257,7 @@
    "source": "3.315: front on carpet, rear on hardwood",
    "verdict": {
     "dev": "trip",
+    "basis": "board_rule",
     "why": "the board ran dev's trip rule (1099a237): the same IMU stream trips the same"
    }
   },
@@ -265,6 +276,7 @@
    "source": "3.315: left wheels on a tile lip",
    "verdict": {
     "dev": "trip",
+    "basis": "board_rule",
     "why": "the board ran dev's trip rule (1099a237): the same IMU stream trips the same"
    }
   },
@@ -283,6 +295,7 @@
    "source": "3.315: left wheels on a tile lip",
    "verdict": {
     "dev": "trip",
+    "basis": "board_rule",
     "why": "the board ran dev's trip rule (1099a237): the same IMU stream trips the same"
    }
   },
@@ -301,6 +314,7 @@
    "source": "3.276.B: floor edges by the felt board",
    "verdict": {
     "dev": "trip",
+    "basis": "board_rule",
     "why": "the board ran dev's trip rule (1099a237): the same IMU stream trips the same"
    }
   },
@@ -319,6 +333,7 @@
    "source": "3.276.B: floor edges by the felt board",
    "verdict": {
     "dev": "trip",
+    "basis": "board_rule",
     "why": "the board ran dev's trip rule (1099a237): the same IMU stream trips the same"
    }
   },
@@ -337,6 +352,7 @@
    "source": "3.276.B: floor edges by the felt board",
    "verdict": {
     "dev": "trip",
+    "basis": "board_rule",
     "why": "the board ran dev's trip rule (1099a237): the same IMU stream trips the same"
    }
   }
@@ -412,6 +428,8 @@
   },
   "c4_events": 10,
   "c4_dev_trips": 10,
+  "c4_dev_trips_board_rule": 6,
+  "c4_dev_trips_written_rule": 4,
   "c4_dev_undecidable": 0,
   "c4_first_half": "NOT MET"
  },

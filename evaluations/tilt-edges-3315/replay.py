@@ -181,8 +181,9 @@ def need_change_m_s(dip_cm: float):
 def verdict(e: dict) -> dict:
     need = need_change_m_s(e["dip_cm"])
     if e["day"] == "12-02":
-        return {"dev": "trip", "why": "the board ran dev's trip rule (1099a237): the same IMU "
-                                      "stream trips the same"}
+        return {"dev": "trip", "basis": "board_rule",
+                "why": "the board ran dev's trip rule (1099a237): the same IMU stream trips "
+                       "the same"}
     if e["dip_cm"] < TRIP_CM:
         return {"dev": "pass", "why": "below the trip"}
     if need is None:
@@ -190,8 +191,14 @@ def verdict(e: dict) -> dict:
     if e["resume"]:
         return {"dev": "trip", "why": "a resume is judged without the allowance (3.276.C)"}
     if e["lead_stop_within_1s"] == 0:
-        return {"dev": "trip", "why": "no logged stop of the leading direction in the second "
-                                      "before: no allowance", "need_change_m_s": need}
+        # The written rule (the section file, before the run): no logged stop,
+        # no allowance. Review: a slowdown nav2 or the brain applied is not
+        # logged as a clamp, so this is "trip unless an unlogged change of
+        # `need_change_m_s` came first" -- weaker than 12-02's.
+        return {"dev": "trip", "basis": "written_rule",
+                "why": "no logged stop of the leading direction in the second before: no "
+                       "allowance (unless an unlogged slowdown came first)",
+                "need_change_m_s": need}
     return {"dev": "undecidable", "why": "a logged stop of the leading direction in the second "
                                          "before; the applied speed is not logged",
             "need_change_m_s": need}
@@ -284,7 +291,10 @@ def attitudes() -> list:
 # ---------------------------------------------------------------- 4. flat floor
 
 RAW = re.compile(r"^\s*([0-9.]+) n=\d+ a=\[(-?\d+), (-?\d+), (-?\d+)\].*g=\[(-?\d+), (-?\d+), (-?\d+)\]")
-FLAT_LSB = 300        # |ax|, |ay| under this: level (the hand tilts are ~900-1500 LSB)
+# |ax|, |ay| under this: level (the hand tilts are ~900-1500 LSB). Review: the
+# filter itself bounds the dip (both axes at it: ~0.63 cm), so the flat
+# frames' 0 trips is weak evidence; tilt0b's dips are not selected so.
+FLAT_LSB = 300
 
 
 def flat_raw() -> dict:
@@ -356,7 +366,9 @@ def _static(h: float, travel: float, kind: str, c: float) -> float:
         add_bump(world, (0.3, e + 1.0), (6.9, e + 1.0), 2.0, h, "carpet")
         world.x, world.y = x0 / ts.CELL_M, (e + c) / ts.CELL_M
     else:
-        # A lip along the travel under the left wheels (facing +y, left is -x).
+        # A lip along the travel under one side's wheels (facing +y, which is
+        # south in the grid's frame: x0 - wheel_y is the RIGHT side; the roll
+        # comes out negative, right up; dips() takes its size).
         add_bump(world, (x0 - params.wheel_y_m, e - 1.0), (x0 - params.wheel_y_m, e + 1.0),
                  0.05, h, "lip")
         world.x, world.y = x0 / ts.CELL_M, e / ts.CELL_M
@@ -413,7 +425,10 @@ def summary(ev: list) -> dict:
     c4 = [e for e in ev if e["event"] in C4_EVENTS]
     c4_trips = sum(e["verdict"]["dev"] == "trip" for e in c4)
     c4_und = sum(e["verdict"]["dev"] == "undecidable" for e in c4)
+    c4_board = sum(e["verdict"].get("basis") == "board_rule" for e in c4)
     return {"by_event": by, "c4_events": len(c4), "c4_dev_trips": c4_trips,
+            "c4_dev_trips_board_rule": c4_board,
+            "c4_dev_trips_written_rule": c4_trips - c4_board,
             "c4_dev_undecidable": c4_und,
             "c4_first_half": "NOT MET" if c4_trips else ("UNKNOWN" if c4_und else "MET")}
 
