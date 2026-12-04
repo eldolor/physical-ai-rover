@@ -24,9 +24,10 @@ The design and its bars are `docs/plans/ros-alignment/3.307-planner-c8.md`
   budget and a call cap (B3.2's failsafes) bound it; `close()` at the
   mission's end discards an answer in flight.
 
-The key is `planner: off | mock` (`MODES`, `DEFAULT_MODE` off). Its wiring
-into `config/robot.yaml`, `control/brain_config.py`, explore and the runner is
-step 3.307.B2; until then only `tests/planner_sweep.py` installs a planner.
+The key is `planner: off | mock` (`MODES`, `DEFAULT_MODE` off), read by
+`control/brain_config.py` and built by `MissionRunner` for an explore search;
+explore's hook is `ExploreAgent._planner_goal()` (3.307.B2).
+`tests/planner_sweep.py` still installs one by hand: B's record.
 `MockPlannerModel` is a rule over the payload alone; the cloud model and its
 route (`POST /plan`) are step C and need the user's spending approval.
 

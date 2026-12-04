@@ -527,9 +527,19 @@ class ExploreAgent(MissionAgent):
         choice_sink: Optional[Callable[[dict], None]] = None,
         goal_labels: Optional[Callable[[dict], Optional[dict]]] = None,
         room_hint: Optional[dict] = None,
+        planner=None,
         **kwargs,
     ):
         super().__init__(robot, memory, **kwargs)
+        # 3.307.B2: the deliberation tier (brain/planner.py), built by
+        # MissionRunner from the `planner` key; None (the default, key `off`)
+        # changes nothing. It sits in front of the goal policy at the pooled
+        # choice (`_planner_goal`); `planner_ms`, the wall time it adds to
+        # each choice it sees (the pool, its candidates and `choose`).
+        self.planner = planner
+        self.planner_ms: collections.deque = collections.deque(maxlen=CHOICE_TIMES_KEPT)
+        self._planner_choice = 0
+        self._pool_types: Optional[list] = None
         # 3.176: a find's room hint ({"type": t} or {"name": n}), read by the
         # room goal policy only, as that room's prior 1.0. It orders goals; it
         # never ends a search by itself (3.176.B S7 measured 3 `exhausted`
@@ -2113,6 +2123,12 @@ class ExploreAgent(MissionAgent):
             out = self._open_ask(m, pose, frontiers, leave, known, now, skipped, rch)
             if out is not None:
                 return out
+        elif self.planner is not None and self.planner.active:
+            # 3.307.B2: the planner's standing goal, else the policy or the
+            # rule below, exactly as without it.
+            out = self._planner_goal(m, pose, frontiers, leave, known, now, skipped, rch)
+            if out is not None:
+                return out
         elif self.goal_policy is not None:
             out = self._learned_goal(m, pose, frontiers, leave, known, now, skipped, rch)
             if out is not None:
@@ -2501,6 +2517,7 @@ class ExploreAgent(MissionAgent):
         the rule's order, then view gaps in theirs. The rule's own pick is the
         first (3.88 A's default)."""
         r = self.retry.radius_m
+        self._pool_types = None             # 3.307.B2: the pool's room types, when typed below
         seen_cells = {self._to_cell(m, c) for c in self.seen}
         fm = self._floor(m)                 # 3.192: the features read the map without the zones
         ctx = goal_context(fm, seen_cells)  # 3.109: once per choice, not per candidate
@@ -2536,8 +2553,10 @@ class ExploreAgent(MissionAgent):
             goals = [c.goal for _, c, _ in pool]
             room_hint = getattr(self, "room_hint", None)
             hint = {"hint": room_hint} if room_hint else {}
+            types = self._goal_types(fm, goals)
+            self._pool_types = types
             feats = self.goal_policy.extend(fm, pose, goals, feats, trail=self._trail,
-                                            types=self._goal_types(fm, goals),
+                                            types=types,
                                             target=self.memory.target_object, ctx=ctx,
                                             **hint)
         return pool, feats
@@ -2612,6 +2631,95 @@ class ExploreAgent(MissionAgent):
         kind, c, rank = pool[i]
         score = round(self.goal_policy.score(feats[i]), 3)
         return self._send_pooled(kind, c, rank, now, len(pool), skipped, learned=score)
+
+    # ---------- 3.307.B2: the planner's hook ----------
+
+    def _planner_candidates(self, m, pool, feats) -> list:
+        """The pool as the planner's candidate dicts (`brain/planner.py`
+        CANDIDATE_KEYS): the features `_pool()` computed, unscaled, and each
+        goal's room type where the robot's own map has labels. Ids are minted
+        per choice (`<choice>.<index>`), so an answer names one call's pool."""
+        types = self._pool_types
+        if types is None and pool:
+            # Not typed by the pool (no room policy): typed here without
+            # touching what the find reports (`hint_cells`, Thermos 3).
+            kept = self.hint_cells
+            try:
+                types = self._goal_types(self._floor(m), [c.goal for _, c, _ in pool])
+            finally:
+                self.hint_cells = kept
+        fi = {k: GOAL_FEATURES.index(k) for k in ("unknown_near", "unseen_near", "failed",
+                                                  "reached")}
+        out = []
+        for i, ((kind, c, _rank), f) in enumerate(zip(pool, feats)):
+            out.append({
+                "id": f"{self._planner_choice}.{i}", "kind": kind,
+                "x_m": round(c.goal[0], 2), "y_m": round(c.goal[1], 2),
+                "path_m": round(c.distance_m, 2),
+                "size_m": round(getattr(c, "size_m", 0.0), 2) if kind == "frontier" else 0.0,
+                "area_m2": round(getattr(c, "area_m2", 0.0), 2) if kind == "view" else 0.0,
+                "unknown_near": round(f[fi["unknown_near"]], 3),
+                "unseen_near": round(f[fi["unseen_near"]], 3),
+                "failed": int(round(f[fi["failed"]] * 2)),
+                "reached": int(round(f[fi["reached"]] * 2)),
+                "room_type": types[i] if types else None,
+            })
+        return out
+
+    def _planner_goal(self, m, pose, frontiers, leave, known, now, skipped, rch=None):
+        """3.307.B2 (design A5/A7): the pool computed once; the planner
+        names a candidate while its goal is live, and it is sent through
+        `_send_pooled` (the retry book, zones, nav2 and the robot server's
+        safety are untouched). With no planner goal the configured policy
+        chooses over the same pool, as `_learned_goal` would; under the rule
+        this returns None and the rule's own loop runs, as without a planner.
+        The planner never blocks (its call runs elsewhere) and never fails a
+        choice (an exception from it is logged and the choice goes on)."""
+        t0 = time.perf_counter()
+        scratch = {"reached twice": 0, "set aside": 0}
+        aside = list(self._aside_at)
+        pool, feats = self._pool(m, pose, frontiers, leave, known, now, scratch, rch)
+        pick = None
+        cands: list = []
+        try:
+            self._planner_choice += 1
+            cands = self._planner_candidates(m, pool, feats)
+            retry = self.retry
+            pick = self.planner.choose(
+                now, self.memory, pose, cands,
+                blocked=lambda x, y: retry.failures_near(x, y) > 0 or retry.is_set_aside(x, y),
+                rooms_entered=sorted(self.rooms_entered))
+        except Exception:  # noqa: BLE001 -- the planner is advisory: the choice goes on
+            logger.warning("planner failed at a choice; the rule chooses", exc_info=True)
+            pick = None
+        finally:
+            self.planner_ms.append(round((time.perf_counter() - t0) * 1000.0, 2))
+        i = next((k for k, c in enumerate(cands) if c["id"] == pick), None) \
+            if pick is not None else None
+        if i is not None:
+            skipped.update(scratch)
+            kind, c, rank = pool[i]
+            return self._send_pooled(kind, c, rank, now, len(pool), skipped, planner=pick)
+        if self.goal_policy is not None:
+            skipped.update(scratch)
+            j = self.goal_policy.best(feats)
+            if j is None:
+                return None
+            kind, c, rank = pool[j]
+            score = round(self.goal_policy.score(feats[j]), 3)
+            return self._send_pooled(kind, c, rank, now, len(pool), skipped, learned=score)
+        self._aside_at = aside          # the rule's own loop notes them, as without a planner
+        return None
+
+    def planner_cost(self) -> Optional[dict]:
+        """3.307.B2: the wall time the planner's hook added to the choices it
+        saw, as `choice_stats` gives a choice's (p90 = sorted[int(0.9 n)])."""
+        xs = sorted(self.planner_ms)
+        if not xs:
+            return None
+        return {"n": len(xs), "p50_ms": round(xs[len(xs) // 2], 2),
+                "p90_ms": round(xs[min(len(xs) - 1, int(0.9 * len(xs)))], 2),
+                "max_ms": round(xs[-1], 2)}
 
     # ---------- 3.88 A: ask mode ----------
 

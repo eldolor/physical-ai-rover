@@ -61,6 +61,7 @@ their own variables and are not listed here.
 | `PICAR_MEMLOCK_WAIT_S` | How long locked_serve waits for the memory lock | no yaml twin | unset | `robot/locked_serve.py` |
 | `PICAR_TEXT_CACHE` | The CLIP text encoder's cache directory | no yaml twin | unset | `brain/text_encoder.py` |
 | `PICAR_UNIT` | Which Rover unit this is: names its calibration file, read on a real board (Y7, D-5) | `hardware.unit` | unset | `robot/body.py` |
+| `PLANNER` | off/mock: the deliberation tier in front of explore's goal choice (3.307.B2) | `brain.planner` | unset | `control/brain_config.py` |
 | `RECHARGE_RESUME` | `1`: resume a mission after a recharge (3.156.D) | `brain.recharge_resume` | unset | `control/brain_config.py` |
 | `RECORDING_BACKEND` | `local` or `s3`: where walks are kept | `brain.recording_backend` | unset | `control/brain_config.py` |
 | `RECORDING_BUCKET` | The walks' S3 bucket | `brain.recording_bucket` | unset | `control/brain_config.py` |

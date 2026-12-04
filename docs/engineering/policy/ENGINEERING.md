@@ -31,6 +31,7 @@ file is true only until the code changes and is updated in the same commit.
 | `brain/explore_sight.py` | 3.227: `PerceptionSight`, plain explore's vision_fn on frames with no `detections`: the agent's `sensed_scene` (bound by the runner, `bind_base()`) plus one frame's `pipeline.perceive(frame).as_dict()` as `_perception`; `explore_sight_from = "perception"` tells the runner to build `ExploreAgent(sight_from="perception")`. `confirm_arrival()` answers undecided with `NO_IDENTITY_TIER` (no call), or, given `identity_fn` (the simulator's `geometry_identity`), a decided `tier: sim` verdict; `close()` closes the pipeline. |
 | `brain/frontier.py` | `find_frontiers()`, `reachable()`, `RetryBook`, `camera_seen()`, `find_view_gaps()`: pure functions over `get_map()`'s grid (3.31). `RetryBook.fail(known=)` takes a count or a callable measured at the entry's own position; explore passes its map since 3.76, which turns on the early retry (`early_growth`, 25% more known cells around a failed place) that had never run. Since 3.77 the grid work is numpy and gives exactly the answers of the pure-Python version it replaced (frozen in `tests/frontier_reference.py`, compared by `tests/test_frontier_fast*.py`), where an order or a tie decides an answer, the old order is kept. `reach()` returns a `Reach` (the stops in BFS order, their path lengths, `steps` as a dict on demand); explore computes it once per goal choice and passes it to `find_frontiers(..., reach_map=)`, `find_view_gaps(..., reach_map=)` and the boxed-in check. Since 3.130 the map work is faster again with exactly 3.77's answers (dev's file frozen as `tests/frontier_dev.py`, compared by `tests/test_frontier_3130*.py`; board map work p90 -30 to -36%): `reach()`'s level step keeps each cell's first occurrence by a running minimum, not a sort; box dilations are windowed ORs built by doubling (equal to the old int16 running sums for r <= 90); the camera's rays in `find_view_gaps` walk 16 steps at a time and stop when blocked or once their pair has seen the patch; `_components` pairs touching runs by `searchsorted` and joins them by union to the lower root (the same labels). numpy only: scipy was measured at +22.6 MB in the brain on the board and not used. |
 | `brain/choice_log.py` | 3.88 A: `GoalAsk` (one open goal choice at a time: `open()`, `pick()` from the brain's HTTP thread, `poll()` from the tick, `close()`, `end()`, `paused_s()`, `defer()` (3.288.B: a person's D-pad hold leaves the open question's timeout and paused time), `snapshot()`; one lock, nothing called out under it), `ChoiceLog` (one mission's JSON lines, each flushed and fsynced; the file made at the first record), `read_choices()` (skips a cut-off last line). |
+| `brain/planner.py` | 3.307 (C8): the deliberation tier, at triggers only. `Planner.choose(now, memory, pose, candidates, blocked=, rooms_entered=)` returns the id of a current candidate its standing `Goal` (verb `search`, a place, the trigger, `why`) wants sent, or None for the rule's choice; never blocks (a call runs on an executor and is polled) and never raises on a model's failure. Triggers `mission_start`, `goal_achieved` (no candidate within `place_m`, 1.5 m, of the goal's place), `goal_impossible` (the place failed or was set aside), `stale` (`stale_s`, 90 s); `min_gap_s` (20 s) between calls, one in flight, `timeout_s` (8 s) a call, `fail_budget` (3) consecutive failures then `disabled: fail_budget`, `max_calls` (12) then `disabled: max_calls`; `close()` at the end, under a lock with `choose()`. `build_payload()` (text only, the keys pinned: `PAYLOAD_KEYS`, `CANDIDATE_KEYS`; rooms only from the robot's own map), `parse_reply()` (exactly `{"pick", "why"}`, an id offered in that call), `MockPlannerModel` (a rule over the payload; faults `hang`, `garbage`, `bad_id`, `raise`, `slow`), `SimExecutor` (answers on the sim clock), `ThreadExecutor` (a daemon thread, timed on the clock it is given), `planner_for(mode)`. Imports no backend and no simulator. See "The planner in front of explore's goal choice" below |
 | `brain/rooms.py` | `ROOM_FEATURES`, `identify_room()`. Tested, but nothing in the mission path calls it: sim frames carry a room label and real frames take the cloud's `room_guess`. |
 
 **Which agent runs.** `control/mission_runner.py` (`MissionRunner.__init__`)
@@ -741,6 +742,7 @@ described in its own section of this file.
 | `explore_drops` | `on`, inert unless the body publishes a drop block in evidence mode | brain key, env `EXPLORE_DROPS` | "Drop zones" (3.249) |
 | `explore_felt` | `on` | brain key, env `EXPLORE_FELT` | "Felt obstacles" (3.263) |
 | `find_prior_source` | `off` (3.190: D, F FAILED, nothing ships) | brain key, env `FIND_PRIOR_SOURCE`; `find_prior_timeout_s` 4.0 | "A find's cloud room prior" |
+| `planner` | `off` (`mock`; a cloud model is 3.307.C, the user's spending call) | brain key, env `PLANNER` | "The planner in front of explore's goal choice" (3.307.B2) |
 | `explore_ask` | `False`, `explore_ask_timeout_s` 60 | brain key, env `EXPLORE_ASK` | "Explore asks a person" |
 | `EDGE_PRESS_S` | `None` (3.260.E, E3 FAILED) | `brain/explore.py` constant, no key | the constants table above |
 | `EDGE_RETRY_FROM_M` / `EDGE_RETRY_FROM_END` | 1.0 m / `False` (3.260.F, F3 FAILED; 3.260.G measures from the end of the first press) | `brain/explore.py` constants, no key | the constants table above |
@@ -1446,6 +1448,41 @@ cloud's rates). Off: no call, `status.room_prior` null, the report and the
 metrics row without the key -- `dev`'s mission (3.190.C criterion 8: 0 of
 200 differ). `tests/test_room_prior.py`, `tests/test_room_prior_start.py`.
 
+**The planner in front of explore's goal choice (3.307.B2).** Behind
+`planner` (`off` | `mock`, `control/brain_config.py`, env `PLANNER`;
+`brain_server` passes it as `MissionRunner(planner=)`). Off builds nothing
+and the mission is `dev`'s (3.307.B2 W1).
+On, the runner builds `planner_for(mode)` for an explore search only --
+none for a policy that does not explore, and none under ask mode, where a
+person picks each goal (`status.planner.why_not` says which) -- with a
+`ThreadExecutor` timed on the mission's own clock (the clock its deadlines
+are read on; a sweep passes `planner_executor=SimExecutor(...)`, and the
+drills `planner_fault=`), and hands it to `ExploreAgent(planner=)`. The
+hook, `ExploreAgent._planner_goal()`, sits in `_choose_next()`'s pooled
+branch after the small-room goal and in front of the goal policy (ask mode,
+first, never reaches it): it computes the pool once (`_pool()`), turns it
+into the planner's candidates (`_planner_candidates()`: ids `<choice>.<i>`,
+the pool's features unscaled, room types from the robot's own map -- the
+pool's own under a room policy, else typed with `hint_cells` kept as it was)
+and asks `choose()` with `blocked` = a retry failure or a set-aside place
+there. A named candidate is sent through `_send_pooled()` (its `goal_sent`
+carries `planner: <id>`), so the retry book, zones, hazards, nav2 and the
+robot server's safety are untouched. No planner goal: the goal policy
+chooses over the same pool (as `_learned_goal()`, without computing it
+again), or under the rule the pool's set-aside notes are dropped and the
+rule's own loop runs, exactly as without a planner. An exception from the
+planner is logged and the choice goes on. `planner_ms` keeps the wall time
+the hook adds to each choice (`planner_cost()`). The runner closes the
+planner in `_end()`, in the same locked step as the outcome (no answer is
+applied after it). `status.planner` is null with the key off, else `{mode,
+built, why_not}` and, when built, `PlannerStats.as_dict()` (`calls`,
+`failures`, `no_opinion`, `stale_answers`, `dropped_triggers`, `goals`,
+`ended`, `applied`, `disabled`), `active`, the live `goal` and `cost_ms`; a
+reported end's report carries the same block only with the key on. The model
+is the mock: a statement about the plumbing and the mock's rule, never a
+language model (3.307 A8). `tests/test_planner.py`,
+`tests/test_planner_wiring.py`, `evaluations/planner-3307-b2/`.
+
 **A find's room hint (3.176).** A start's `room_hint` (`{"type": t}` or
 `{"name": n}`, `brain/request.py` `check_hint`) reaches `ExploreAgent.room_hint`
 and, at each choice, `RoomGoalPolicy.extend(..., hint=)`. `hinted_prior()`
@@ -1642,6 +1679,15 @@ metric (distance closed, arrival); if a step size changes, re-check every
 threshold counted in steps.
 
 ## Known gaps
+
+- **3.307's planner (B2).** A goal is held by a fixed place, and a
+  frontier's goal point moves as the map grows, so a goal usually ends
+  `goal_achieved` after two or three sends when its region recentres, not
+  when it is searched (Thermos on 3.307.B; carried to 3.307.C, where a real
+  model's goals are measured). `close()` cannot cancel a call already sent
+  (a paid call's cost, 3.307.C). With the mock on an unlabelled map the
+  room arm never fires. The live-stack pair (uvicorn + nav2, key on and off)
+  is owed: 3.307.B2 ran the brain's HTTP routes in process.
 
 - **3.263's felt marks.** Only time (600 s) and the chassis covering the
   place clear a mark: the lidar passes over what was felt, and no floor-band

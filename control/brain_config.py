@@ -353,6 +353,11 @@ DEFAULTS = {
     # most `find_prior_timeout_s`; a late reply is cached, not applied.
     "find_prior_source": "off",
     "find_prior_timeout_s": 4.0,
+    # 3.307.B2: the deliberation tier (brain/planner.py) in front of explore's
+    # goal choice, at triggers only: "off" (dev's) or "mock" (a rule over the
+    # payload, no model call). A cloud model is 3.307.C, after the user's
+    # spending OK. An explore search only; none under ask mode.
+    "planner": "off",
     # End a mission `blocked` after this many FORWARDs in a row refused by
     # the safety layer (control/mission_runner.py's BLOCKED). 0 disables.
     # Five because a policy that is merely unlucky gets one or two refusals
@@ -456,6 +461,9 @@ DEFAULTS = {
 # control/.
 # 3.239: what feeds the hazard list (`explore_hazards`); the sources each names.
 EXPLORE_HAZARDS = ("off", "depth", "camera", "both")
+# 3.307.B2: brain/planner.py's MODES (a test pins the two equal; not imported,
+# so the walks Lambda's config load does not import the planner).
+PLANNER_MODES = ("off", "mock")
 HAZARD_SOURCES = {"off": (), "depth": ("floor_band",), "camera": ("camera",),
                   "both": ("camera", "floor_band")}
 # 3.244: the stairs watch (`stairs_watch`).
@@ -651,6 +659,9 @@ def load_brain_config(config_path=None) -> dict:
     # 3.190.C: the same, for a find's cloud room prior.
     if os.environ.get("FIND_PRIOR_SOURCE"):
         merged["find_prior_source"] = os.environ["FIND_PRIOR_SOURCE"]
+    # 3.307.B2: the same, for the planner (a live run without editing the yaml).
+    if os.environ.get("PLANNER", "").strip():
+        merged["planner"] = os.environ["PLANNER"].strip().lower()
     # 3.88 A: the same, for ask mode and where its choices are written.
     if os.environ.get("EXPLORE_ASK"):
         raw = os.environ["EXPLORE_ASK"].strip().lower()
@@ -735,6 +746,13 @@ def load_brain_config(config_path=None) -> dict:
     if merged["explore_sight"] not in ("auto", "perception"):
         raise ValueError(f"brain.explore_sight must be 'auto' or 'perception'; "
                          f"got {merged['explore_sight']!r}")
+    if merged["planner"] is False:
+        merged["planner"] = "off"              # YAML 1.1 reads a bare `off` as false
+    if isinstance(merged["planner"], str):
+        merged["planner"] = merged["planner"].strip().lower()
+    if merged["planner"] not in PLANNER_MODES:
+        raise ValueError(f"brain.planner must be one of {PLANNER_MODES}; got "
+                         f"{merged['planner']!r} (a cloud model is 3.307.C)")
     if merged["explore_hazards"] is False:
         merged["explore_hazards"] = "off"      # YAML 1.1 reads a bare `off` as false
     if isinstance(merged["explore_hazards"], str):

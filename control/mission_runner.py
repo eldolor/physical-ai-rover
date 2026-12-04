@@ -72,6 +72,7 @@ from brain.intervention_log import (VIA_BRAIN_STOP, VIA_LOOP_CANCELLED, VIA_PREE
 from brain.goal_policy import coarse, goal_policy_for
 from brain.goal_policy import rooms_prior_informative as flat_prior_ok
 from brain.room_prior import valid_rates as valid_prior_rates
+from brain import planner as planner_mod      # 3.307.B2
 from brain.frontier import (RETRY_COOLDOWN_S, RETRY_LIMIT, SET_ASIDE_MIN_FAILURES, SET_ASIDE_MISSIONS,
                             pass_clearance_m)
 from brain.inventory import MAX_RANGE_M as INVENTORY_RANGE_M
@@ -996,6 +997,9 @@ class MissionRunner:
         room_hint: Optional[dict] = None,
         request: Optional[str] = None,
         room_prior: Optional[dict] = None,
+        planner: str = planner_mod.DEFAULT_MODE,
+        planner_executor=None,
+        planner_fault: Optional[str] = None,
     ):
         if job not in JOBS:
             raise ValueError(f"Unknown job: {job!r}. Known: {', '.join(JOBS)}")
@@ -1051,6 +1055,14 @@ class MissionRunner:
         self.robot = robot
         self.room_hint = room_hint
         self.room_prior = room_prior
+        # 3.307.B2: the deliberation tier (brain/planner.py). `off` (the
+        # default) builds nothing and the mission is dev's. Built below for an
+        # explore search only; `_planner_why` says why one was not.
+        if planner not in planner_mod.MODES:
+            raise ValueError(f"planner must be one of {planner_mod.MODES}; got {planner!r}")
+        self.planner_mode = planner
+        self._planner: Optional[planner_mod.Planner] = None
+        self._planner_why: Optional[str] = None
         # 3.161: a person's no-go zones for the saved map the mission runs on
         # (house frame) and that map's frame_id; [] is off (`set_nogo`).
         self.nogo_zones: list = []
@@ -1377,6 +1389,20 @@ class MissionRunner:
             # 3.80.G/O (a tiered search's: the tiers', and its tracking
             # switch by name): the policy says (control/mission_policies.py).
             extra.update(spec.explore_extras(vision_fn))
+            if planner != "off":
+                if "ask" in extra:
+                    # A person picks each goal in ask mode: nothing to plan.
+                    self._planner_why = "ask mode: a person picks each goal"
+                else:
+                    # 3.307.B2: a live brain's calls run on a daemon thread
+                    # timed on the mission's clock, the one the deadline is
+                    # read on (Thermos 5). The simulator's sweeps pass a
+                    # SimExecutor; `planner_fault` is the drills' (A8).
+                    executor = planner_executor if planner_executor is not None \
+                        else planner_mod.ThreadExecutor(clock=lambda: self.clock())
+                    self._planner = planner_mod.planner_for(planner, executor=executor,
+                                                            fault=planner_fault)
+                    extra["planner"] = self._planner
         elif navigator is not None and self.return_to_dock:
             # 3.156.E (D2): no explore search, so the navigator is the trip
             # home's alone: no goal before the return phase, the agent never
@@ -1388,6 +1414,8 @@ class MissionRunner:
                 # resume): no string of status's to keep in step (review).
                 goals_allowed=lambda: self._return_trip is not None,
                 clears_keepout=False, link_check=self._check_link)
+        if planner != "off" and not self.explores:
+            self._planner_why = "the policy does not search by explore"
         self._gated = _HaltGate(robot, self.is_running,
                                 on_frame=self._observe if self.inventory else None,
                                 link_check=self._check_link)
@@ -2832,6 +2860,8 @@ class MissionRunner:
                 "room_hint": self._room_hint_status(),
                 # 3.190.C: the start's room prior (None with the key off).
                 "room_prior": self._room_prior_status(),
+                # 3.307.B2: the deliberation tier (None with the key off).
+                "planner": self._planner_status(),
                 # 3.162: the name its report is kept under (the twin's match).
                 "mission_id": self.report_id,
                 "mission": self.memory.mission,
@@ -3897,6 +3927,12 @@ class MissionRunner:
                     ask.end()
                 except Exception:  # noqa: BLE001 -- nothing before the stop may raise
                     pass
+            if self._planner is not None:
+                # 3.307.B2 (A6): no call is made and no answer applied after this.
+                try:
+                    self._planner.close()
+                except Exception:  # noqa: BLE001 -- nothing before the stop may raise
+                    pass
             # 3.47: set with the outcome, in the same locked step, so a
             # stop() that wins the race never finds them rewritten.
             if arrival is not None:
@@ -4089,6 +4125,9 @@ class MissionRunner:
         if self.room_prior is not None:
             # 3.190.C: only with the key on, so an off mission's report is dev's.
             report["room_prior"] = self._room_prior_status()
+        if self.planner_mode != "off":
+            # 3.307.B2: the same: only with the key on.
+            report["planner"] = self._planner_status()
         try:
             m = self.world.get_map()
             report.update(map_coverage(m, self.nogo_zones))
@@ -4883,6 +4922,29 @@ class MissionRunner:
             self._goal_layer = (key, cm, layer)
         _key, cm, layer = self._goal_layer
         return (cm, layer) if layer else None
+
+    def _planner_status(self) -> Optional[dict]:
+        """3.307.B2: the planner's mode, whether this mission built one (and
+        why not), its counts (`PlannerStats.as_dict()`: calls, failures,
+        goals, how they ended, `disabled`), the live goal and the wall time
+        it added to the choices it saw. None with the key off."""
+        if self.planner_mode == "off":
+            return None
+        out = {"mode": self.planner_mode, "built": self._planner is not None,
+               "why_not": self._planner_why}
+        p = self._planner
+        if p is None:
+            return out
+        out.update(p.stats.as_dict())
+        out["active"] = p.active
+        g = p.goal                         # read once: the tick may end it meanwhile
+        out["goal"] = ({"verb": g.verb, "candidate_id": g.candidate_id,
+                        "place": [round(v, 2) for v in g.place], "why": g.why,
+                        "trigger": g.trigger, "issued_at": round(g.issued_at, 2)}
+                       if g is not None else None)
+        cost = getattr(self.agent, "planner_cost", None)
+        out["cost_ms"] = cost() if callable(cost) else None
+        return out
 
     def _room_prior_status(self) -> Optional[dict]:
         """3.190.C: where this find's room prior came from (shipped, cloud,

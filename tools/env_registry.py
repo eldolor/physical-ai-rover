@@ -427,6 +427,8 @@ ROWS = {
                          "brain.find_room_labels"),
     "FIND_PRIOR_SOURCE": ("off/cloud: a find's cloud room prior (3.190.C)",
                           "brain.find_prior_source"),
+    "PLANNER": ("off/mock: the deliberation tier in front of explore's goal choice "
+                "(3.307.B2)", "brain.planner"),
     "EXPLORE_ASK": ("0/1/true/false: explore asks a person at each goal (3.88)",
                     "brain.explore_ask"),
     "EXPLORE_CHOICE_DIR": ("Where ask mode's choices are written", "brain.explore_choice_dir"),

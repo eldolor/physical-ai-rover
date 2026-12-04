@@ -871,10 +871,17 @@ move changed no decision.
 ## Open questions
 
 - **The room-level planner** -- an LLM reasoning over mission memory to
-  choose which room to search next -- is not built as a planner, and since
-  3.80.I it is not meant to be one: it became the second-to-last layer of
-  "where to look is chosen from the map" (above), a room prior fed to
-  explore's goal ranker (decided by the user). That layer is built for
+  choose which room to search next -- was not meant to be one from 3.80.I:
+  it became the second-to-last layer of "where to look is chosen from the
+  map" (above), a room prior fed to explore's goal ranker (decided by the
+  user). The user's decision of 2026-12-02 reopened it as
+  `brain/planner.py` (3.307, C8 of the onboard-perception plan): text over
+  the robot's own map and memory, never a frame, choosing only among the
+  candidates explore's rules already allow, at triggers, and holding the
+  choice as a standing goal -- a prior reorders goals, a goal commits one.
+  It is wired behind `planner: off` (3.307.B2) with a mocked model; whether a
+  real model chooses better than the rule is 3.307.C's (the user's spending
+  call) and the Rover's (3.307.D). That layer is built for
   the ten targets the ranker's prior was learned for on the training houses
   (3.96). For any other target, one text-only cloud question at a find's
   start is wired in the code and off by default (3.190; 3.116.C measured
