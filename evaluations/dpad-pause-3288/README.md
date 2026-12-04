@@ -314,3 +314,20 @@ if __name__ == "__main__":
         stop_sampling.set()
         teardown()
 ```
+
+## G5 (3.288.H, 2026-12-04): run 1 again on the branch with G
+
+Same harness (above, unchanged), the run-book of 3.288.G; numbers and the
+verdict (every bar met; first accepted goal 1.51 s after the lapse against
+4.44 s in run 1; no escape in the press; `goal_ended` `by: person`) are in
+`docs/plans/ros-alignment/3.288-dpad-ends-mission.md`, "3.288.H results". The
+lines that decide it, brain, 12-04 16:24 CST:
+
+```
+explore {"event": "goal_ended", "kind": "frontier", "state": "canceled", "by": "person", "goal": [1.3, 0.62], "seconds": 3.6, "moved_m": 0.01, ...}
+explore frontier goal canceled by a person taking the robot; not the place's failure
+mission_runner paused: twin-dpad is driving -- the mission resumes when they let go (...)
+mission_runner resumed: twin-dpad let go after 7.7 s -- deciding again from here
+explore {"event": "goal_refused", ... "reason": "preempted", ...}   (x2, the brain's own authority from the probe)
+explore {"event": "goal_sent", "kind": "frontier", "goal": [1.3, 0.62], ...}   (accepted)
+```
