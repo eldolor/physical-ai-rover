@@ -222,6 +222,45 @@ def test_a_would_be_trip_logs_the_trips_line_with_record(caplog):
     assert {k: would[k] for k in trip} == trip                    # the same line, plus record
 
 
+@pytest.mark.parametrize("record", [False, True])
+def test_a_held_trip_logs_one_line_built_from_the_health_record(caplog, record):
+    """The orchestrator's condition: one WARNING per trip event, not per
+    20 Hz tick while backing off or holding; the line is the record
+    `/health` serves (`status()["last_trip"]`). And one per would-be
+    event over a held dip."""
+    caplog.set_level(logging.WARNING, logger="robot.tilt_guard")
+    b = Body()
+    g = TiltGuard(b, clock=b.clock, record=record)
+    g.update(1)
+    _dip(b, "front", 0.025)                                      # over the hard limit
+    for i in range(200):                                         # 10 s of 20 Hz ticks
+        b.t = 0.05 * (i + 1)
+        g.update(1)
+        g.limit(0.3, 0.0)
+        g.limit(-0.05, 0.0)
+        g.refuses_verb()
+        g.backoff_command(b.get_wheel_state())
+        g.confirm(0.3)
+        b.pos -= 0.002
+    assert g.state == HOLDING and g.trips == 1
+    lines = [r.getMessage() for r in caplog.records if r.name == "robot.tilt_guard"]
+    assert len(lines) == 1, lines
+    assert json.loads(lines[0].split(" ", 2)[2]) == {**g.status()["last_trip"], "held": None}
+    if record:                                                   # a would-be dip held 10 s
+        caplog.clear()
+        g.clear()
+        b.att["pitch_deg"] = 0.0
+        g.update(1)
+        _dip(b, "front", 0.012)
+        for i in range(200):
+            b.t += 0.05
+            g.update(1)
+            g.limit(0.3, 0.0)
+        lines = [r.getMessage() for r in caplog.records if r.name == "robot.tilt_guard"]
+        assert len(lines) == 1 and g.would_trips == 1
+        assert json.loads(lines[0].split(" ", 2)[2]) == g.status()["last_would_trip"]
+
+
 def test_the_trip_line_is_written_outside_the_guards_lock():
     """Review: a slow log write must not hold the lock the wheel loop and
     the verbs share."""
