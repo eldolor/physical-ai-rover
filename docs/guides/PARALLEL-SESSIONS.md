@@ -108,6 +108,12 @@ Continuing an existing section: work in its worktree
    test file whole on one worker; without xdist in the venv it runs
    serially and says so. `ready --full` and the nightly stay serial. On
    the Jetson beside the stack, `PICAR_TEST_WORKERS=1` (memory).
+   **Sweep pins (3.305.F).** When the range (`origin/dev..HEAD` for `ready`,
+   `base..sha` for the gate) touches `brain/explore.py`, `brain/frontier.py` or
+   `brain/room_labels.py`, `ready` and the gate also run
+   `tests/test_walk_dist_sweep.py` and `tests/test_survey_sweep.py` (both in
+   `SLOW_FILES`) after the fast tier and before the timing pass, about 5 min
+   (`SWEEP_PIN_TRIGGERS`, `SWEEP_PINS` in `tools/plan_section.py`).
    **The timing pass (3.255).** Tests whose verdict is a wall-clock number
    (a stop within X s, a cost under X ms) carry the `timing` marker
    (listed in `tests/timing_tests.py`, or `@pytest.mark.timing` inline on a

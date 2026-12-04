@@ -567,3 +567,46 @@ def test_the_suites_pytest_dies_first(monkeypatch, tmp_path):
     assert ps._pytest(sys.executable, str(tmp_path), ["-x"], None) == 0
     assert seen["preexec_fn"] is desktop_lock.oom_first
     assert seen["cmd"][-1] == "-x" and "pytest" in seen["cmd"]
+
+
+def test_sweeps_for_selects_by_touched_file():
+    """3.305.F (a): a range touching explore, frontier or room_labels runs
+    both sweep pins; one touching none runs neither."""
+    for f in ("brain/explore.py", "brain/frontier.py", "brain/room_labels.py"):
+        assert ps.sweeps_for(["docs/x.md", f]) == ["tests/test_walk_dist_sweep.py",
+                                                    "tests/test_survey_sweep.py"]
+    assert ps.sweeps_for(["brain/agent.py", "tools/plan_section.py", "tests/test_explore.py"]) == []
+    assert ps.sweeps_for([]) == []
+    assert all(os.path.exists(os.path.join(ROOT, f)) for f in ps.SWEEP_PINS)
+
+
+def test_run_tests_runs_the_sweep_pins_after_the_fast_tier(monkeypatch):
+    """3.305.F (a, c): one extra pytest call, between the fast tier and the
+    timing pass, only when the range touches a trigger; `full` never adds it."""
+    ran = []
+    monkeypatch.setattr(ps, "parallel_args", lambda py, root: [])
+    monkeypatch.setattr(ps, "venv_python", lambda root: sys.executable)
+    monkeypatch.setattr(ps.subprocess, "run", lambda cmd, **kw: ran.append(cmd) or
+                        type("R", (), {"returncode": 0, "stdout": ""})())
+    _no_desktop_lock(monkeypatch, [])
+
+    def calls(**kw):
+        ran.clear()
+        assert ps.run_tests(ROOT, **kw)
+        return [c for c in ran if c[1:3] == ["-m", "pytest"]]
+
+    plain = calls(full=False, files=["brain/agent.py"])
+    assert len(plain) == 2                                   # fast tier, timing pass: as before
+    swept = calls(full=False, files=["brain/explore.py"])
+    assert len(swept) == 3 and all(p in swept[1] for p in ps.SWEEP_PINS)
+    assert swept[2][swept[2].index("-m", 3) + 1] == ps.TIMING_MARK
+    assert len(calls(full=True, files=["brain/explore.py"])) == 1
+
+
+def test_a_failing_sweep_pin_fails_the_run(monkeypatch):
+    monkeypatch.setattr(ps, "parallel_args", lambda py, root: [])
+    monkeypatch.setattr(ps, "venv_python", lambda root: sys.executable)
+    monkeypatch.setattr(ps.subprocess, "run", lambda cmd, **kw: type(
+        "R", (), {"returncode": 1 if ps.SWEEP_PINS[0] in cmd else 0, "stdout": ""})())
+    _no_desktop_lock(monkeypatch, [])
+    assert not ps.run_tests(ROOT, full=False, files=["brain/frontier.py"])

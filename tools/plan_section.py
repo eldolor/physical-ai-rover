@@ -484,6 +484,25 @@ SLOW_TESTS = [
 ]
 
 
+# 3.305.F: the sweep pins that sit in SLOW_FILES but pin what explore's goal
+# choice does. A range that touches one of TRIGGERS runs them (~5 min); no
+# gate ran them after 3.173.B and 3.180.A, and the drift surfaced weeks later.
+SWEEP_PIN_TRIGGERS = ("brain/explore.py", "brain/frontier.py", "brain/room_labels.py")
+SWEEP_PINS = ("tests/test_walk_dist_sweep.py", "tests/test_survey_sweep.py")
+
+
+def sweeps_for(files) -> list:
+    """The sweep files a range touching `files` must run (3.305.F)."""
+    return list(SWEEP_PINS) if any(f in SWEEP_PIN_TRIGGERS for f in files) else []
+
+
+def range_files(root: str, base: str, sha: str) -> list:
+    """Files the range base..sha touches (no rename detection, as the gate's docs-only test)."""
+    if not base:
+        return []
+    return git("diff", "--name-only", "--no-renames", base, sha, cwd=root, check=False).splitlines()
+
+
 DOC_IMAGES = (".png", ".jpg", ".jpeg", ".gif", ".svg", ".pdf")
 # What a docs-only push runs: the spec lint, and the tests that read the
 # real section files, index and plan (3.76 I4).
@@ -705,13 +724,14 @@ def run_timing_pass(py: str, root: str) -> bool:
             os.unlink(out)
 
 
-def run_tests(root: str, full: bool) -> bool:
+def run_tests(root: str, full: bool, files=()) -> bool:
     """The suite under the desktop lock (3.128). The full suite exclusive,
     serial, everything: its live and browser tests are timed. The fast tier
     shared, so it waits for a live run but not for another session's suite,
     and not in the queue (3.129) -- less its `timing` tests, which then run
     alone (3.255, `run_timing_pass`). The fast tier first takes one of two
-    suite slots and waits for free memory (3.326, `suite_slot`)."""
+    suite slots and waits for free memory (3.326, `suite_slot`). `files` are the
+    range's touched files: after the fast tier, `sweeps_for(files)` run (3.305.F)."""
     dl = _desktop_lock()
     py = venv_python(root)
     try:
@@ -736,6 +756,12 @@ def run_tests(root: str, full: bool) -> bool:
                                   *parallel_args(py, root)], seen,
                        {dl.SLOT_ENV: slot} if slot else None):
                 return False
+            sweeps = sweeps_for(files)
+            if sweeps:
+                print(f"sweep pins: the range touches {', '.join(SWEEP_PIN_TRIGGERS)}; "
+                      f"running {', '.join(sweeps)} (~5 min)", flush=True)
+                if _pytest(py, root, [*sweeps, "-m", f"not {TIMING_MARK}"], seen):
+                    return False
         return run_timing_pass(py, root)
     except dl.Nested as e:      # only acquiring raises it
         raise SystemExit(f"desktop lock: {e}")
@@ -970,8 +996,8 @@ def cmd_gate(base: str, sha: str) -> None:
             raise SystemExit("pre-push: spec lint failed")
         return
     print(f"pre-push: running the fast tier, then the timing pass, on {sha[:9]} ...", flush=True)
-    if not run_tests(root, full=False):
-        raise SystemExit("pre-push: fast tier or timing pass failed")
+    if not run_tests(root, full=False, files=files):
+        raise SystemExit("pre-push: fast tier, sweep pins or timing pass failed")
     for key in (sha, cid):
         if key:
             open(os.path.join(gate_dir(), key), "w").write("passed fast+timing\n")
@@ -995,7 +1021,8 @@ def cmd_ready(full: bool = False) -> None:
         print(f"{INDEX}: regenerated and committed (a rebase leaves duplicate rows)", flush=True)
     sha = git("rev-parse", "HEAD", cwd=root)
     print(f"running the {'full suite' if full else 'fast tier and timing pass'} on {sha[:9]} ...", flush=True)
-    if not run_tests(root, full):
+    files = [] if full else range_files(root, dev, sha)
+    if not run_tests(root, full, files):
         raise SystemExit("suite failed: no pass recorded")
     verdict = "passed full\n" if full else "passed fast+timing\n"
     # 3.320: under the change id too (against origin/dev, the base the gate
