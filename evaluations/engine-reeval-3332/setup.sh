@@ -24,11 +24,12 @@ PY="${PYTHON:-python3}"
 SUDO=""; [ "$(id -u)" -ne 0 ] && SUDO="sudo"
 mkdir -p "$ENG"
 
-# Versions recorded 2026-12-04 (R0's probes); override in the environment to re-pin.
-MUJOCO_SPEC="${MUJOCO_SPEC:-mujoco}"
-DRAKE_SPEC="${DRAKE_SPEC:-drake}"
-GENESIS_SPEC="${GENESIS_SPEC:-genesis-world}"
-TORCH_SPEC="${TORCH_SPEC:-torch}"      # PyPI's wheel: download.pytorch.org is blocked by the proxy
+# Pinned to the versions R1I recorded on 2026-12-04, so R1 and R2 compare like with like;
+# override in the environment to try another.
+MUJOCO_SPEC="${MUJOCO_SPEC:-mujoco==4.1.0}"
+DRAKE_SPEC="${DRAKE_SPEC:-drake==1.58.0}"
+GENESIS_SPEC="${GENESIS_SPEC:-genesis-world==1.5.0}"
+TORCH_SPEC="${TORCH_SPEC:-torch==2.15.0}"      # PyPI's wheel: download.pytorch.org is blocked by the proxy
 # Chrono: micromamba's official release binary, then conda-forge/projectchrono's pychrono.
 # micro.mamba.pm is denied by the egress proxy; the GitHub releases repo serves the same binary.
 MICROMAMBA_URL="${MICROMAMBA_URL:-https://github.com/mamba-org/micromamba-releases/releases/latest/download/micromamba-linux-64}"
@@ -53,11 +54,12 @@ mkvenv() {  # mkvenv <engine>: create the venv if it is missing
 }
 
 timed() {   # timed <engine> <function>: run it, append seconds and disk to the record
-  local e="$1" t0 t1 dir="$ENG/venv-$1"; t0=$(date +%s)
+  local e="$1" t0 t1 dir="$ENG/venv-$1" kind=fresh; t0=$(date +%s)
   [ "$e" = chrono ] && dir="$ENG/mamba"
+  [ -e "$dir" ] && kind=rerun       # a rerun only checks what is there: not an install time
   "$2"
   t1=$(date +%s)
-  printf '%s\t%s\t%ss\t%s\n' "$(date -u +%FT%TZ)" "$e" "$((t1 - t0))" "$(du -sh "$dir" | cut -f1)" >> "$ENG/install-times.tsv"
+  printf '%s\t%s\t%ss\t%s\t%s\n' "$(date -u +%FT%TZ)" "$e" "$((t1 - t0))" "$(du -sh "$dir" | cut -f1)" "$kind" >> "$ENG/install-times.tsv"
   log "$e: $((t1 - t0)) s"
 }
 
@@ -67,13 +69,19 @@ inst_genesis() { mkvenv genesis; "$ENG/venv-genesis/bin/pip" install -q "$TORCH_
 
 inst_chrono() {
   # NOT RUN in the session that wrote this (3.332.R1I): the session's permission
-  # check refused the micromamba download. Untested here; see SETUP.md.
+  # check refused the micromamba download. Untested here; see chrono/SETUP.md.
+  # Set MICROMAMBA_SHA256 to verify the binary before it is made executable.
   local mm="$ENG/mamba/micromamba" root="$ENG/mamba/root"
   mkdir -p "$ENG/mamba"
   if [ ! -x "$mm" ]; then
-    curl -fsSL -o "$mm" "$MICROMAMBA_URL" && chmod +x "$mm"
+    curl -fsSL -o "$mm.part" "$MICROMAMBA_URL" || { echo "micromamba download failed" >&2; return 1; }
+    if [ -n "${MICROMAMBA_SHA256:-}" ]; then
+      echo "$MICROMAMBA_SHA256  $mm.part" | sha256sum -c - || { rm -f "$mm.part"; return 1; }
+    fi
+    chmod +x "$mm.part" && mv "$mm.part" "$mm"
   fi
-  if [ ! -d "$root/envs/chrono" ]; then
+  if ! "$mm" run -r "$root" -n chrono python -c 'import pychrono' >/dev/null 2>&1; then
+    rm -rf "$root/envs/chrono"      # a half-made env from an interrupted run
     "$mm" create -y -r "$root" -n chrono -c projectchrono -c conda-forge python=3.11 pychrono numpy pillow
   fi
 }

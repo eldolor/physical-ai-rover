@@ -35,6 +35,10 @@ def save_png(rgb, path):
     Image.fromarray(rgb).save(path)
 
 
+def to_np(a):
+    return a.cpu().numpy() if hasattr(a, "cpu") else __import__("numpy").asarray(a)
+
+
 def mujoco_run():
     os.environ.setdefault("MUJOCO_GL", "egl")
     import mujoco
@@ -62,7 +66,8 @@ def mujoco_run():
     cam.distance, cam.elevation, cam.azimuth = 1.0, -25, 35
     r.update_scene(d, cam)
     return {"engine": "mujoco", "version": mujoco.__version__, "dt": m.opt.timestep,
-            "mass_kg": mass, "sim_s": d.time, "sim_wall_s": wall, "x_m": x}, r.render()
+            "mass_kg": mass, "sim_s": d.time, "sim_wall_s": wall, "x_m": x,
+            "timed_span": "mj_step loop only"}, r.render()
 
 
 def drake_run():
@@ -151,7 +156,8 @@ def drake_run():
     xm = float(plant.EvalBodyPoseInWorld(pctx, fb).translation()[0])
     img = cam.color_image_output_port().Eval(cam.GetMyContextFromRoot(ctx)).data[:, :, :3]
     return {"engine": "drake", "version": importlib.metadata.version("drake"), "dt": 0.001, "mass_kg": float(mass),
-            "sim_s": SIM_S, "sim_wall_s": wall, "x_m": xm}, np.ascontiguousarray(img)
+            "sim_s": SIM_S, "sim_wall_s": wall, "x_m": xm,
+            "timed_span": "Simulator.AdvanceTo after Initialize"}, np.ascontiguousarray(img)
 
 
 def genesis_run():
@@ -165,7 +171,7 @@ def genesis_run():
     # Genesis resolves mesh paths itself: write a copy of the URDF with absolute STL paths
     # (the file in rover-cad-sim says meshdir="meshes" for MuJoCo's compiler block).
     urdf = (CAD / "ugv_rover_local.urdf").read_text()
-    urdf = re.sub(r'filename="([^"/]+\.stl)"', lambda m: f'filename="{CAD / "meshes" / m.group(1)}"', urdf)
+    urdf = re.sub(r'filename="(?:meshes/)?([^"]+\.stl)"', lambda m: f'filename="{CAD / "meshes" / m.group(1)}"', urdf)
     tmp = HERE / ".engines" / "rover_genesis.urdf"
     tmp.parent.mkdir(exist_ok=True)
     tmp.write_text(urdf)
@@ -182,19 +188,19 @@ def genesis_run():
     rover.set_dofs_kv(np.full(len(wheels), B.KV), wheels)
     rover.set_dofs_force_range(np.full(len(wheels), -B.TAU), np.full(len(wheels), B.TAU), wheels)
     # the CAD URDF has no middle wheels (MuJoCo and Drake add them): mass is the CAD's 3.92 kg
-    mass = float(np.sum(rover.get_links_mass().cpu().numpy())) if hasattr(rover.get_links_mass(), "cpu") \
-        else float(np.sum(rover.get_links_mass()))
+    mass = float(np.sum(to_np(rover.get_links_mass())))
     n = int(round(SIM_S / 0.001))
     t0 = time.perf_counter()
     for _ in range(n):
         rover.control_dofs_velocity(np.full(len(wheels), V / WHEEL_R), wheels)
         sc.step()
     wall = time.perf_counter() - t0
-    x = float(np.asarray(rover.get_pos().cpu() if hasattr(rover.get_pos(), "cpu") else rover.get_pos()).reshape(-1)[0])
+    x = float(to_np(rover.get_pos()).reshape(-1)[0])
     rgb = cam.render()[0]
     rgb = np.ascontiguousarray(np.asarray(rgb)[:, :, :3])
     return {"engine": "genesis", "version": gs.__version__, "dt": 0.001, "mass_kg": mass,
-            "sim_s": SIM_S, "sim_wall_s": wall, "x_m": x}, rgb
+            "sim_s": SIM_S, "sim_wall_s": wall, "x_m": x,
+            "timed_span": "control_dofs_velocity + scene.step, per step, first step included (kernel compile)"}, rgb
 
 
 RUNNERS = {"mujoco": mujoco_run, "drake": drake_run, "genesis": genesis_run}
