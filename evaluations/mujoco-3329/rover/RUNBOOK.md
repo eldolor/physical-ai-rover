@@ -47,7 +47,7 @@ start without the ones marked **hard**.
 | P4 | 3.331.B (the frame log) and 3.331.C (the driver) landed on `dev` and in the revision `test_day` bundles | this section | **hard** (without B there is no IMU record; without C, D-pad by hand only, section 9) |
 | P5 | **The fork flashed** on the replacement board after its stock checks (3.140 L0.4: the stock image dumped and kept first), on the day before D, by the user's hands (the user, 2026-12-04: "Flash it"). `/health` `fork_firmware: true` confirms it. If the flash fails: stock, section 5's stock rule and 3.331's amendment 1 | the user | decided; a Rover-day item |
 | P6 | 3.247.B, the IMU's axis map, read off the Rover (`/health` `imu_axes_measured: true`). Without it the 5-minute axis check in section 4 is done first; the frame log keeps raw `ax..gz`, so the map can be applied afterwards | 3.247 | no |
-| P7 | 3.331.G (the tilt guard's record mode), approved by the user and landed, for day 3. Without it the guard stays armed (section 4) | the user | no |
+| P7 | 3.331.G (the tilt guard's record mode below a 2.0 cm hard limit; approved by the user 2026-12-04), landed, for day 3. It needs P6: `--tilt-record` is refused without measured IMU axes. Without it the guard stays armed (section 4) | 3.331.G | no |
 | P8 | 3.331.V's rehearsal clip: one minute filmed with the overhead set-up, read by the video reader before the day | this section | no |
 | P9 | Spare cells and a charger for them (section 8). Without them the day is about twice as long | the user (spending) | no |
 | P10 | The orchestrator decides whether D shares a day with CLAUDE.md 3b's "next Rover session" items (3.248.C first). This run-book assumes D has the session to itself | the orchestrator | no |
@@ -268,10 +268,16 @@ python -m tools.rover.test_day board <the same keys>     # ends "OK: the Rover i
   from any stair top (3.315 C5 judges drops in the simulator). The Rover
   runs without the OAK-D drop guard (no `--with-kit`), and the tilt guard
   is a last line for slow speeds, not a cliff sensor (its docstring).
-* **The tilt guard stays armed** unless 3.331.G is approved and landed. A
-  trip backs the Rover off 0.15 m and holds it; the user presses **Clear**
-  on the twin's banner, the driver records `tilt` and waits for the guard
-  to read clear before the next run. The driver never clears it.
+* **The tilt guard stays armed** unless 3.331.G has landed and day 3
+  starts with `--tilt-record`. A trip backs the Rover off 0.15 m and holds
+  it; the user presses **Clear** on the twin's banner, the driver records
+  `tilt` and waits for the guard to read clear before the next run. The
+  driver never clears it.
+* **With `--tilt-record` (G):** a dip under the 2.0 cm hard limit is logged
+  as a would-be trip and the run goes on; at or over 2.0 cm the guard trips
+  exactly as above. The twin and `/health` say "recording". The driver
+  aborts a run at its third would-be trip. A server restart, reboot or
+  putback ends record mode: the next `board` must ask for it again.
 * **The board (D6):** the deck's raised edge sits at the top plate's
   height (3.290's photo), where the D500 (window 0.120 m off the floor,
   xacro `laser_z`) and the pan-tilt camera (lens ~0.210 m) stand.
@@ -532,7 +538,9 @@ logs): **crossed** (all wheels over); **held** (the hold abort fired: no
 progress for 1.0 s; "held" includes a run that would have crossed after
 longer, which 3.230 E3's 1.0 s bar forbids); **tripped** (the tilt guard
 stopped it, recorded with which wheels were over the edge); **stopped
-short** (a veto); **person stop**. With the guard armed (the default), a
+short** (a veto); **person stop**. Under G's record mode, a would-be trip
+is logged beside the run's class and does not set it; "tripped" then means
+the 2.0 cm hard limit. With the guard armed (the default), a
 trip is an outcome of the stack, not a lost run. The contact body,
 whichever engine it is built on, runs behind the same robot server and the
 same guard (3.329's "What stays": rule 4), so it must predict trips too. E's "the same outcome in 4 of
@@ -808,7 +816,7 @@ Not served by this session, said plainly: 3.290.A's "SLAM's travel"
 
 **Before:** P1 board in, serial heard · P2 stock app off · P3 lidar
 verified · P4 driver and frame log on the board's revision · P5 fork flashed (stock only if it failed: pivots by time) ·
-P6 IMU axes? ___ · P7 tilt record mode? ___ · P9 spare cells? ___
+P6 IMU axes? ___ · P7 tilt record mode (needs P6)? ___ · P9 spare cells? ___
 
 **Have:** phone A (twin, STOP) · phone B + overhead mount · device C + low
 mount · laptop (ssh to the Jetson) · tape measure · calipers · kitchen and
