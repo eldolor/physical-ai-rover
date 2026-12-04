@@ -37,9 +37,17 @@ def load(d: Path, engine: str, test: str):
     return json.loads(f.read_text()) if f.exists() else None
 
 
+NEEDED = ("K1", "K2", "K3", "K4a", "K4b", "K4c", "K4d", "K5", "K6")
+
+
 def cells(d: Path, e: str) -> dict:
-    """criterion -> (pass or None, text)."""
+    """criterion -> (pass or None, text). A test that errored is a red cell."""
     out = {}
+    for t in ("k1", "k2", "k3", "k4a", "k4b", "k4c", "k4d", "k5", "k6"):
+        f = d / e / f"{t}.error.json"
+        if f.exists() and not (d / e / f"{t}.json").exists():
+            out["K" + t[1:]] = (
+                False, "error: " + json.loads(f.read_text()).get("error", "")[-120:])
     r = load(d, e, "k1")
     if r:
         out["K1 speed: >= 5x real time"] = (
@@ -91,7 +99,11 @@ def cells(d: Path, e: str) -> dict:
 
 def verdict(c: dict) -> str:
     """The decision rule: out on K2, K3, K4 or K5; K1/K6 out unless all fail."""
-    bad = [k.split()[0] for k, (ok, _) in c.items() if ok is False]
+    have = {k.split()[0].rstrip(":") for k in c}
+    missing = [n for n in NEEDED if n not in have]
+    if missing:
+        return "incomplete (" + ", ".join(missing) + " missing)"
+    bad = [k.split()[0].rstrip(":") for k, (ok, _) in c.items() if ok is False]
     hard = [b for b in bad if b[:2] in ("K2", "K3", "K4", "K5")]
     if hard:
         return "out (" + ", ".join(bad) + ")"
@@ -152,6 +164,8 @@ def main(argv=None) -> int:
     jobs = [(out, f"{PREFIX}/results.html", "text/html")]
     for f in sorted((ROOT / "results").rglob("*.json")):
         rel = f.relative_to(ROOT / "results")
+        if f.name.endswith(".error.json"):
+            continue   # stderr with local paths: kept in the repo, never uploaded
         jobs.append((f, f"{PREFIX}/results/{rel.as_posix()}", "application/json"))
     for f, key, ctype in jobs:
         p = subprocess.run(["aws", "s3", "cp", str(f), f"s3://{BUCKET}/{key}", "--region", REGION,

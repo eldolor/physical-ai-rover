@@ -80,11 +80,13 @@ def k1(Sim, quick=False):
         t0 = time.perf_counter()
         run_for(sim, secs)
         wall = time.perf_counter() - t0
-        out[scene] = {"rtf": secs / wall, "sim_s": secs, "wall_s": wall}
+        out[scene] = {"rtf": secs / wall, "sim_s": secs, "wall_s": wall,
+                      "blowup": blown(sim.chassis())}
     rtfs = [v["rtf"] for v in out.values()]
+    sane = not any(v["blowup"] for v in out.values())
     return {"test": "k1", "scenes": out, "dt": Sim(P, "flat", friction=0.7).dt,
             "threads": os.environ.get("OMP_NUM_THREADS"), "min_rtf": min(rtfs),
-            "pass": min(rtfs) >= 5.0}
+            "pass": min(rtfs) >= 5.0 and sane}
 
 
 # -- K2 stable --------------------------------------------------------------
@@ -213,22 +215,29 @@ def k4b(Sim, quick=False):
     if quick:
         fr, sp = [fr[0], fr[-1]], [sp[0], sp[-1]]
     edge = P["lip"]["x0"]
-    res, thresholds = {}, {}
+    res, thresholds, blowups = {}, {}, []
     for mu in fr:
         crossed = {}
         for v in sp:
             sim = Sim(P, "lip", friction=mu)
             settle(sim)
             drive(sim, v)
-            run_for(sim, 10.0)
-            crossed[v] = sim.chassis()["x"] > edge + 0.2
+            bad = [False]
+
+            def watch(s):
+                if blown(s.chassis()):
+                    bad[0] = True
+            run_for(sim, 10.0, watch)
+            if bad[0]:
+                blowups.append(f"{mu}|{v}")
+            crossed[v] = (not bad[0]) and sim.chassis()["x"] > edge + 0.2
             res[f"{mu}|{v}"] = {"crossed": crossed[v], "x_end": sim.chassis()["x"]}
         held = [v for v in sp if not crossed[v]]
         over = [v for v in sp if crossed[v]]
         if held and over and max(held) < min(over):
             thresholds[str(mu)] = {"held_below": max(held), "crosses_at": min(over)}
-    return {"test": "k4b", "runs": res, "thresholds": thresholds,
-            "pass": bool(thresholds)}
+    return {"test": "k4b", "runs": res, "thresholds": thresholds, "blowups": blowups,
+            "pass": bool(thresholds) and not blowups}
 
 
 def k4c(Sim, quick=False):
@@ -322,10 +331,12 @@ def k5(Sim, quick=False):
         sim = Sim(P, "board", friction=P["floor"]["friction"], pose=C.seed_pose(seed))
         settle(sim)
         b0 = sim.board()
-        peak = {"tilt": 0.0, "move": 0.0, "rise": 0.0}
+        peak = {"tilt": 0.0, "move": 0.0, "rise": 0.0, "blowup": False}
 
         def watch(s):
             b = s.board()
+            if blown(s.chassis()) or not finite(b) or not (-0.05 < b["z"] < 1.0):
+                peak["blowup"] = True
             tilt = math.degrees(max(abs(b["roll"] - b0["roll"]), abs(b["pitch"] - b0["pitch"])))
             peak["tilt"] = max(peak["tilt"], tilt)
             peak["move"] = max(peak["move"], math.hypot(b["x"] - b0["x"], b["y"] - b0["y"]))
@@ -334,10 +345,11 @@ def k5(Sim, quick=False):
         run_for(sim, 8.0, watch)
         moved = peak["tilt"] >= 2.0 or peak["move"] >= 0.010
         rose = peak["rise"] >= 0.005
-        ok &= moved and rose
+        sane = not peak["blowup"]
+        ok &= moved and rose and sane
         runs.append({"seed": seed, "tilt_deg": peak["tilt"], "move_mm": peak["move"] * 1000,
                      "rise_mm": peak["rise"] * 1000, "rover_x_end": sim.chassis()["x"],
-                     "pass": moved and rose})
+                     "blowup": peak["blowup"], "pass": moved and rose and sane})
     return {"test": "k5", "runs": runs, "pass": ok}
 
 

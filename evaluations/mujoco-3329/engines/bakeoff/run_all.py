@@ -32,6 +32,7 @@ ENVS = {
     "drake": A0 / "v-drake/bin/python",
     "genesis": A0 / "v-genesis/bin/python",
 }
+ROUNDED = {"mujoco", "genesis"}   # the adapters that read BAKEOFF_ROUND
 TESTS = ["calib", "k1", "k2", "k3", "k4a", "k4b", "k4c", "k4d", "k5", "k6"]
 TIMEOUT_S = 4 * 3600
 
@@ -48,10 +49,14 @@ def run(engine: str, test: str, extra=()) -> dict:
     except subprocess.TimeoutExpired:
         p = subprocess.CompletedProcess([], 1, "", f"timed out after {TIMEOUT_S} s")
     if p.returncode != 0:
+        # never over a good result: the failure goes beside it
+        out = out.with_name(out.stem + ".error.json")
         res = {"test": test, "engine": engine, "error": p.stderr[-3000:], "pass": False}
-        out.write_text(json.dumps(res) + "\n")
     else:
         res = json.loads(out.read_text())
+        stale = out.with_name(out.stem + ".error.json")
+        if stale.exists():
+            stale.unlink()
     res["load_before"] = load0
     res["load_after"] = os.getloadavg()
     res["run_wall_s"] = time.time() - t0
@@ -80,6 +85,11 @@ def main(argv=None):
     ap.add_argument("--tests", default=",".join(TESTS))
     ap.add_argument("--videos", action="store_true")
     a = ap.parse_args(argv)
+    if ROUND != "1":
+        wrong = [e for e in a.engines if e not in ROUNDED]
+        if wrong:
+            ap.error(f"BAKEOFF_ROUND={ROUND}: {wrong} have no round-{ROUND} settings "
+                     f"(only {sorted(ROUNDED)} read it; amendment 6)")
     for e in a.engines:
         for t in [t for t in a.tests.split(",") if t]:
             run(e, t)
