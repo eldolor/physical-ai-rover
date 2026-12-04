@@ -167,7 +167,7 @@ board` lists open steps. **Whoever merges moves the section's line to
 * 3.307: B2 landed 12-04 (`planner` key, off; live pair owed on the desktop); C (the user: spending, `POST /plan`), D (Rover).
 * 3.190: a cloud room prior (off by default); D, F FAILED, nothing ships. E: the Rover.
 * 3.202.C soak: waits on the desktop's exclusive lock.
-* ROS image: 3.211's check is met; the shared `:latest` is `dev` `c1b43d59` (D-30, 12-04); the Jetson's is still `86c56910` (a build needs its services stopped: ask).
+* ROS image: 3.211's check is met; the shared `:latest` is `dev` `c1b43d59` (D-30, 12-04); the Jetson's is `0980b3b55900` from `dev` `c1b43d59` (D-30, 12-04).
 * 3.206 (amendment 4): B2's check, C: the user; D: 3.188.B. 3.234: B2 next, then C.
 * 3.237 (explore on three sensors): sim half done, nothing ships; D waits on the Rover.
 * 3.228.C: C1 not met, C2 FAILED; lidar-only explore is not working (the user): 3.237.
