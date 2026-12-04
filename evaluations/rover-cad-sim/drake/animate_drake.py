@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (C) 2026 Anshu Gaind
 """The same CAD Rover and the same script as animate_mujoco.py, in Drake.
 
 Visuals: Waveshare's meshes (STL converted to OBJ). Collision: the same
@@ -195,7 +197,7 @@ NOSE = 0.1226
 stop_x = (2.35 - 0.30) - 0.18 - NOSE
 state = {"phase": 0, "t0": 0.0, "x0": 0.0, "yaw0": 0.0}
 LABELS = ["Settling on its six wheels", "Forward at 0.2 m/s over a 6 mm rug",
-          "Stopped 18 cm short of the balance board", "Pan-tilt camera looks back: left, then right",
+          "Stopped 18 cm short of the balance board", "Pan-tilt camera looks to each side: right, then left",
           "Reversing 0.30 m along its own track, camera sweeping", "Turning 90 degrees in place (closed loop on heading)",
           "Driving on", "Done"]
 
@@ -244,6 +246,20 @@ def main():
     ff = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24",
                            "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-", "-c:v", "libx264", "-pix_fmt",
                            "yuv420p", "-movflags", "+faststart", "-crf", "22", str(mp4)], stdin=subprocess.PIPE)
+    try:
+        t, frame = run(ff)
+    finally:
+        if ff.stdin and not ff.stdin.closed:
+            ff.stdin.close()
+        ff.wait()
+    p, yw = pose()
+    print("frames", frame, "sim s", round(t, 2), "phase", state["phase"], "->", mp4)
+    print("final x %.3f y %.3f yaw %.1f" % (p[0], p[1], math.degrees(yw)))
+    if state["phase"] < 7:
+        print(f"NOTE: the script ended in phase {state['phase']} of 7 (stuck or time limit), not done")
+
+
+def run(ff):
     sim.Initialize()
     t, dt_ctrl, frame = 0.0, 0.005, 0
     next_frame = 0.0
@@ -261,7 +277,7 @@ def main():
             im.paste(Image.fromarray(inset), (W - 400, 16))
             dr = ImageDraw.Draw(im)
             dr.rectangle([W - 400, 16, W - 16, 232], outline=(255, 255, 255), width=2)
-            dr.text((W - 394, 236), "pan-tilt camera view", font=SMALL, fill=(30, 30, 30))
+            dr.text((W - 394, 236), "pan-tilt camera view", font=SMALL, fill=(255, 255, 255))
             p, yw = pose()
             v = plant.EvalBodySpatialVelocityInWorld(pctx, fb).translational()
             dr.rectangle([0, 0, 860, 92], fill=(16, 32, 29))
@@ -269,23 +285,22 @@ def main():
             if state["phase"] == 1 and t > 4.0 and abs(v[0]) < 0.03:
                 stuck[0] += 1.0 / FPS
                 lab = "Stuck: middle wheels on the rug edge, driven wheels spinning unloaded"
+            else:
+                stuck[0] = 0.0                      # 5 s stuck in a row, not in total
             dr.text((18, 12), lab, font=FONT, fill=(255, 255, 255))
             pan = plant.GetJointByName("pt_base_link_to_pt_link1").get_angle(pctx)
             dr.text((18, 50), f"t {t:4.1f} s   x {p[0]:.2f} m   speed {math.hypot(v[0], v[1]):.2f} m/s   "
                     f"heading {math.degrees(yw):+.0f} deg   pan {math.degrees(pan):+.0f} deg",
                     font=SMALL, fill=(200, 215, 210))
             dr.rectangle([0, H - 40, W, H], fill=(16, 32, 29))
-            dr.text((18, H - 32), "Waveshare UGV Rover, CAD meshes (ugv_ws), same collision shapes and script as "
+            dr.text((18, H - 32), "Waveshare UGV Rover, CAD meshes (ugv_ws), the same script and collision shapes (no pan-tilt head collider) as "
                     "the MuJoCo clip. Drake (SAP, hydroelastic tyres, 1 ms).", font=SMALL, fill=(200, 215, 210))
             out = np.asarray(im)
             ff.stdin.write(out.tobytes())
             if frame % 150 == 0:
                 Image.fromarray(out).save(OUT / f"drake_f{frame:04d}.jpg", quality=85)
             frame += 1
-    ff.stdin.close(); ff.wait()
-    p, yw = pose()
-    print("frames", frame, "sim s", round(t, 2), "phase", state["phase"], "->", mp4)
-    print("final x %.3f y %.3f yaw %.1f" % (p[0], p[1], math.degrees(yw)))
+    return t, frame
 
 
 if __name__ == "__main__":

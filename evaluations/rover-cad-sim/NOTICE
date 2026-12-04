@@ -1,0 +1,9 @@
+This folder includes material from waveshareteam/ugv_ws (commit 2680d2d),
+licensed under the Apache License, Version 2.0 (full text: meshes/LICENSE-ugv_ws).
+
+* meshes/*.stl: Waveshare's UGV Rover meshes, unchanged.
+* drake/meshes/*.obj: the same meshes converted from STL to OBJ (modified: file format only).
+* ugv_rover_local.urdf, drake/ugv_rover_drake.urdf: Waveshare's ugv_rover.urdf, modified
+  (local mesh paths; a MuJoCo compiler block; no mesh colliders for Drake).
+
+The Python scripts and documents in this folder are this project's own (AGPL-3.0-only).

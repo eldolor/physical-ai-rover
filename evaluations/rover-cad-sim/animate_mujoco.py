@@ -1,11 +1,12 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (C) 2026 Anshu Gaind
 """Animate the CAD Rover in MuJoCo: cross a 6 mm rug, stop 18 cm short of a
-balance board, look back with the pan-tilt camera, reverse along its track,
+balance board, look to each side with the pan-tilt camera, reverse along its track,
 turn 90 degrees closed loop, drive on. The D500's 450 rays are drawn at 12 cm;
 an inset shows the pan-tilt camera's own view. Ground truth drives the script:
 this shows the model and its dimensions, not the brain."""
 import math
 import subprocess
-import sys
 from pathlib import Path
 
 import mujoco
@@ -15,7 +16,7 @@ from PIL import Image, ImageDraw, ImageFont
 import os
 import build_rover as B
 
-STALL = bool(os.environ.get("STALL"))
+STALL = os.environ.get("STALL") == "1"
 if STALL:                          # the rug's far edge right behind the stop: reversing climbs onto it
     B.RUG_X = (0.70, 1.50)
 
@@ -71,7 +72,7 @@ def phase_logic(t):
         drive(0); look(0)
         if t - state["t0"] > 1.2:
             nxt()
-    elif p == 3:                                # look back, left then right
+    elif p == 3:                                # look to each side: pan +90 is right (axis 0 0 -1), then left
         drive(0)
         s = t - state["t0"]
         look(90 if s < 1.4 else -90)
@@ -99,7 +100,7 @@ def phase_logic(t):
 
 
 LABELS = ["Settling on its six wheels", "Forward at 0.2 m/s over a 6 mm rug",
-          "Stopped 18 cm short of the balance board", "Pan-tilt camera looks back: left, then right",
+          "Stopped 18 cm short of the balance board", "Pan-tilt camera looks to each side: right, then left",
           "Reversing 0.30 m along its own track, camera sweeping", "Turning 90 degrees in place (closed loop on heading)",
           "Driving on", "Done"]
 
@@ -165,7 +166,7 @@ def overlay(img, inset, t):
             f"camera pan {pan:+.0f} deg", font=SMALL, fill=(200, 215, 210))
     dr.rectangle([0, H - 40, W, H], fill=(16, 32, 29))
     dr.text((18, H - 32), "Waveshare UGV Rover, CAD meshes (ugv_ws): 245 x 230 x 121 mm shell, "
-            "six 80 mm wheels, belly 23 mm up, lidar 12 cm (red rays), 3.92 kg. MuJoCo 4.1.",
+            "six 80 mm wheels, belly 23 mm up, lidar 12 cm (red rays), 4.02 kg. MuJoCo 4.1.",
             font=SMALL, fill=(200, 215, 210))
     return np.asarray(im)
 
@@ -175,6 +176,20 @@ def main():
     ff = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24",
                            "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-", "-c:v", "libx264", "-pix_fmt",
                            "yuv420p", "-movflags", "+faststart", "-crf", "22", str(mp4)], stdin=subprocess.PIPE)
+    try:
+        frame = run(ff)
+    finally:
+        if ff.stdin and not ff.stdin.closed:
+            ff.stdin.close()
+        ff.wait()
+        r.close(); ri.close()
+    print("frames", frame, "sim s", round(d.time, 2), "->", mp4)
+    print("final x %.3f y %.3f yaw %.1f" % (d.qpos[0], d.qpos[1], math.degrees(yaw())))
+    if not STALL and state["phase"] < 7:
+        print(f"WARNING: the script ended in phase {state['phase']} of 7 (time limit), not done")
+
+
+def run(ff):
     mujoco.mj_forward(m, d)
     steps_per_frame = int(round(1.0 / FPS / m.opt.timestep))
     frame = 0
@@ -196,9 +211,7 @@ def main():
             stills[state["phase"]] = frame
             Image.fromarray(out).save(OUT / f"{'stall_' if STALL else ''}still_phase{state['phase']}.jpg", quality=88)
         frame += 1
-    ff.stdin.close(); ff.wait()
-    print("frames", frame, "sim s", round(d.time, 2), "->", mp4)
-    print("final x %.3f y %.3f yaw %.1f" % (d.qpos[0], d.qpos[1], math.degrees(yaw())))
+    return frame
 
 
 if __name__ == "__main__":

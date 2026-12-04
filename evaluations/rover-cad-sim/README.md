@@ -12,14 +12,14 @@ draft are kept, at the user's request (2026-12-04).*
 | `build_rover.py` | The Rover as a MuJoCo model (MuJoCo 4.1), from Waveshare's URDF and meshes, plus a room (6 mm rug, balance board, walls) |
 | `animate_mujoco.py` | The scripted run rendered to MP4 (`STALL=1`: the rug where the reverse climbs onto it) |
 | `check.py` | Settle, drive and pivot checks of the model |
-| `drake/animate_drake.py` | The same Rover, collision shapes and script in Drake (SAP, hydroelastic tyres) |
+| `drake/animate_drake.py` | The same Rover, collision shapes (less the pan-tilt head's) and script in Drake (SAP, hydroelastic tyres) |
 | `ugv_rover_local.urdf`, `drake/ugv_rover_drake.urdf` | Waveshare's `ugv_rover.urdf` with local mesh paths (and a MuJoCo compiler block / no mesh colliders) |
 | `meshes/`, `drake/meshes/` | Waveshare's STL meshes, unchanged, and the same as OBJ for Drake |
 | `stills/` | Frames from the three clips |
 | `DRAFT-hurdle-criteria.md` | v4 of the hurdle criteria (sensor fusion, bumps, recovery, glare, battery); a draft for the user to accept or change, unfiled |
 
 The meshes and URDF are from `waveshareteam/ugv_ws` at `2680d2d`, licensed
-Apache-2.0 (`meshes/LICENSE-ugv_ws`; 3.27 records the repo as BSD, but its
+Apache-2.0 (`NOTICE`, `meshes/LICENSE-ugv_ws`; 3.27 records the repo as BSD, but its
 LICENSE file is Apache-2.0). The videos are not committed (11 MB); the
 scripts regenerate them.
 
@@ -37,8 +37,10 @@ container; OSMesa did not.
 
 ## The dimensions, measured from the CAD
 
-* Shell 245 x 230 x 121 mm. Total mass 3.92 kg (chassis 2.78 kg, each outer
-  wheel 0.207 kg).
+* Shell 245 x 230 x 121 mm. Total mass 3.92 kg in the CAD (chassis 2.78 kg,
+  each outer wheel 0.207 kg); the models weigh 4.02 kg, because each free
+  middle wheel adds 0.05 kg the CAD chassis already holds (kept so the clips
+  reproduce).
 * Six wheels, 80 mm diameter, 42.5 mm wide, at x 0 and +/-85.5 mm, y
   +/-87.26 mm (track 174.5 mm). The outer four are driven; the middle pair,
   fused into the chassis mesh in the CAD, spins free in the model.
@@ -53,7 +55,8 @@ container; OSMesa did not.
 ## What it showed
 
 * **MuJoCo, rug before the stop:** the whole script runs: across the rug,
-  stop 18 cm short of the board, look back with the pan-tilt camera, reverse
+  stop 18 cm short of the board, look to each side with the pan-tilt camera (pan
+  +/-90 degrees: sideways, not astern), reverse
   0.30 m, turn 90 degrees closed loop, drive on. Forward at 0.2 m/s it
   covers 0.393 m in 2 s. An open-loop pivot turns 33 of 131 degrees asked
   (skid-steer scrub, placeholder values).

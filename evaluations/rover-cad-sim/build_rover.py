@@ -1,14 +1,18 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (C) 2026 Anshu Gaind
 """The Waveshare UGV Rover as a MuJoCo model, from Waveshare's own URDF and CAD
 meshes (waveshareteam/ugv_ws @ 2680d2d, Apache-2.0), plus a small room.
 
 Looks: Waveshare's STL meshes, unchanged. Physics: simple shapes measured from
-those meshes (measure_cad.py's ray casts): six wheel cylinders (r 40 mm,
+those meshes (ray casts against the STLs; the measuring script was not kept): six wheel cylinders (r 40 mm,
 42.5 mm wide, at x 0 / +/-85.5 mm, y +/-87.26 mm), a belly 23.4 mm off the
 floor rising to 37.6 mm at the sloped nose and tail, the deck top at 120 mm,
 the wheel shells, the lidar puck and the pan-tilt column. The outer four wheels
 are driven (velocity servos), the middle pair spins free (as the project's docs
 say; the CAD fuses the middle wheels into the chassis mesh). Masses and
-inertias are Waveshare's (3.92 kg in all). Motor gain and torque, friction and
+inertias are Waveshare's (3.92 kg in all), plus 0.05 kg for each free middle
+wheel, which the CAD already counts inside the chassis: the model weighs 4.02 kg
+(double-counted by 0.1 kg, kept so the recorded clips stay reproducible). Motor gain and torque, friction and
 contact softness are [PLACEHOLDER]s until 3.329.D measures them.
 """
 import math
@@ -79,7 +83,7 @@ def rover_spec():
             wheel_collider(spec.body(f"{side}_{pos}_wheel_link"), f"c_{side}_{pos}")
         y = 0.08726 if side == "left" else -0.08726
         mid = base.add_body(name=f"{side}_mid_wheel_link", pos=[0, y, -0.041212],
-                            quat=[0.707105, 0.707108, 0, 0], mass=0.05,  # the CAD chassis mass already holds the fused middle wheels
+                            quat=[0.707105, 0.707108, 0, 0], mass=0.05,  # double-counts: the CAD chassis mass already holds the fused middle wheels
                             inertia=[0.00002, 0.00002, 0.00004])
         mid.add_joint(name=f"{side}_mid_wheel_joint", axis=[0, 0, -1], damping=[0.0005, 0, 0])
         wheel_collider(mid, f"c_{side}_mid")

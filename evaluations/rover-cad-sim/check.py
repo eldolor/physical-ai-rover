@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (C) 2026 Anshu Gaind
+"""Settle, drive and pivot checks of build_rover.py's model (prints, no bars)."""
 import math, mujoco, numpy as np, build_rover as B
 m=B.build().compile(); d=mujoco.MjData(m)
 def yaw(): q=d.qpos[3:7]; return math.degrees(math.atan2(2*(q[0]*q[3]+q[1]*q[2]),1-2*(q[2]**2+q[3]**2)))
