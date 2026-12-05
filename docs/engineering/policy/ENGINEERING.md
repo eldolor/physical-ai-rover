@@ -372,6 +372,12 @@ and `__call__` puts every question to the local tier first:
   `local_ms`. The simulator's pipeline reads boxes in the render's 60 deg
   (`control/brain_server.py` `SIM_HFOV_DEG`).
 
+**The local VLM's frame (3.308.B).** `tier_local_frame_640` (env
+`TIER_LOCAL_FRAME_640`, **default false**) makes the client send the model an
+area-preserving 640x480 copy of a larger frame (`brain/local_vlm.py`
+`vlm_copy`); the policy, YOLOE + CLIP and `box_frac` keep the full frame. See
+the perception spec.
+
 **The local tiers steer (3.80.F).** Two additions, each off unless the
 brain has a local tier (`local_identity_fn`):
 * **The local VLM's direction** (`local_direction_fn`, the client's
