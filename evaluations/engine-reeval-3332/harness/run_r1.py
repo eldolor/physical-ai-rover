@@ -1,0 +1,122 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (C) 2026 Anshu Gaind
+"""3.332.R1 (harness 3.338.B): the recorded run for ONE engine, untimed.
+A1's run_all pattern: one test per subprocess, in the engine's own venv
+(R1I's .engines/venv-<engine>, common.engine_python), the machine's load
+recorded before and after, and a failure written beside a good result as
+<test>-<variant>.error.json, never over it.
+
+    python3 run_r1.py <engine> [--tests pivot,H1,...] [--variants point,...]
+                      [--quick] [--points plausible|all|ID,...] [--results DIR]
+    python3 run_r1.py <engine> --timed ...     # the timed-runs worker's timed.py
+
+Results: R1/results/<engine>/<test>-<variant>.json (schema.json). The pivot
+narrowing runs first: every scene reads its plausible points (3.332: "The
+pivot narrows P before any J is judged"). Nothing here is a timed number:
+3.332 takes every timed number one engine at a time on a quiet container,
+which is timed.py's job.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+import common as C  # noqa: E402
+import scenes as S  # noqa: E402
+
+TESTS = ["pivot", *S.SCENES, "hold", "hash", "e1", "e1b", "e5", "e7", "e8"]
+TIMEOUT_S = 12 * 3600
+
+
+def python_for(engine: str) -> str:
+    return sys.executable if engine == "fake" else str(C.engine_python(engine))
+
+
+def variants(engine: str) -> dict:
+    p = subprocess.run([python_for(engine), str(HERE / "protocol.py"), engine, "variants"],
+                       cwd=HERE, capture_output=True, text=True, check=True)
+    return json.loads(p.stdout.strip().splitlines()[-1])
+
+
+def run(engine: str, test: str, variant: str, results: Path, extra=()) -> dict:
+    out = results / engine / f"{test}-{variant}.json"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    env = dict(os.environ, R1_RESULTS=str(results))
+    load0 = os.getloadavg()
+    t0 = time.time()
+    try:
+        p = subprocess.run([python_for(engine), str(HERE / "protocol.py"), engine, test,
+                            "--variant", variant, "--out", str(out), *extra], cwd=HERE,
+                           capture_output=True, text=True, timeout=TIMEOUT_S, env=env)
+    except subprocess.TimeoutExpired:
+        p = subprocess.CompletedProcess([], 1, "", f"timed out after {TIMEOUT_S} s")
+    err = out.with_name(out.stem + ".error.json")
+    if p.returncode != 0:
+        # never over a good result: the failure goes beside it
+        res = {"test": test, "engine": engine, "variant": variant,
+               "error": p.stderr[-3000:] or p.stdout[-3000:], "pass": False}
+        target = err
+    else:
+        res = json.loads(out.read_text())
+        target = out
+        if err.exists():
+            err.unlink()
+    res["load_before"] = list(load0)
+    res["load_after"] = list(os.getloadavg())
+    res["run_wall_s"] = time.time() - t0
+    target.write_text(json.dumps(res) + "\n")
+    print(f"{engine:8} {variant:12} {test:6} pass={res.get('pass', '--')} "
+          f"{res['run_wall_s']:.0f}s load {load0[0]:.1f}->{res['load_after'][0]:.1f}"
+          + (f"  ERROR {res['error'][-200:]!r}" if "error" in res else ""), flush=True)
+    return res
+
+
+def main(argv=None) -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("engine", choices=C.ENGINES + ("fake",))
+    ap.add_argument("--tests", default=",".join(TESTS))
+    ap.add_argument("--variants")
+    ap.add_argument("--quick", action="store_true")
+    ap.add_argument("--points", default="plausible")
+    ap.add_argument("--results", default=str(C.ROUND_DIR / "results"))
+    ap.add_argument("--timed", action="store_true",
+                    help="hand over to harness/timed.py (the timed-runs worker's)")
+    a, rest = ap.parse_known_args(argv)
+    if a.timed:
+        try:
+            import timed  # noqa: F401  (the timed-runs worker's module)
+        except ImportError:
+            ap.error("--timed: harness/timed.py is not on this branch; timed numbers are the "
+                     "timed-runs worker's, one engine at a time on a quiet container (3.332)")
+        return int(timed.main([a.engine, *rest]) or 0)
+    if rest:
+        ap.error(f"unrecognised arguments: {' '.join(rest)}")
+    info = variants(a.engine)
+    vs = a.variants.split(",") if a.variants else info["variants"]
+    unknown = [v for v in vs if v not in info["variants"]]
+    if unknown:
+        ap.error(f"{a.engine} has no variant {unknown} (it has {info['variants']})")
+    tests = [t for t in a.tests.split(",") if t]
+    bad = [t for t in tests if t not in TESTS]
+    if bad:
+        ap.error(f"unknown tests {bad}; known: {TESTS}")
+    extra = (["--quick"] if a.quick else []) + ["--points", a.points]
+    failed = 0
+    for v in vs:
+        for t in tests:
+            res = run(a.engine, t, v, Path(a.results), extra if t not in ("pivot",) else
+                      (["--quick"] if a.quick else []))
+            failed += "error" in res
+    return 1 if failed else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

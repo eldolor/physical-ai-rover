@@ -224,7 +224,7 @@
       "_doc": "3.222's glare room of 2026-11-29: polished hardwood, a bright door and windows to the right, a white column to the left. Every size and the Rover's pose and tilt from that log are [PLACEHOLDER]s.",
       "room": [4.0, 3.5, 2.5],
       "rover_pose": [1.0, 1.75, 0.0],
-      "camera_tilt_deg": -15.0,
+      "camera_tilt_deg": -1.74,
       "door": {"x": 2.6, "width": 0.9, "height": 2.0},
       "windows": [{"x": 1.2, "width": 1.0, "z0": 0.8, "height": 1.2}, {"x": 3.2, "width": 0.6, "z0": 0.8, "height": 1.2}],
       "column": {"x": 2.2, "y": 3.0, "size": [0.30, 0.30, 2.5]},
