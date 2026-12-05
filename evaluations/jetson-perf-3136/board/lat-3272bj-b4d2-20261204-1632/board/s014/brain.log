@@ -1,0 +1,3 @@
+1796427362.959 WARNING identity mission=- vision-picar brain server starting -- version=2026.12.0 git=749c64a06c executable=/home/picar/bench-3136/.venv/bin/python config=(default)
+1796427748.297 WARNING safety mission=20261204T233608.837665Z-box Blocked REVERSE: rear clearance=16.1cm < min=20cm (scan_footprint)
+1796427764.058 WARNING safety mission=20261204T233608.837665Z-box Blocked REVERSE: rear clearance=1.3cm < min=20cm (scan_footprint)

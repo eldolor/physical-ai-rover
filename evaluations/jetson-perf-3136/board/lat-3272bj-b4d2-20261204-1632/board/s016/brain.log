@@ -1,0 +1,4 @@
+1796428064.952 WARNING identity mission=- vision-picar brain server starting -- version=2026.12.0 git=749c64a06c executable=/home/picar/bench-3136/.venv/bin/python config=(default)
+1796428184.249 WARNING safety mission=20261204T234750.834532Z-dining_table Blocked REVERSE: rear clearance=19.7cm < min=20cm (scan_footprint)
+1796428510.765 WARNING safety mission=20261204T234750.834532Z-dining_table Blocked REVERSE: rear clearance=16.7cm < min=20cm (scan_footprint)
+1796428671.820 WARNING tiered mission=20261204T234750.834532Z-dining_table local VLM absent for cold_search (local VLM unreachable: [Errno 9] Bad file descriptor); asking the cloud

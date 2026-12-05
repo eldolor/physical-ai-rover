@@ -1,0 +1,1734 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (C) 2026 Anshu Gaind
+"""3.332.R1 (harness 3.338.B): the protocol, written once and run against
+every engine through ADAPTER.md's API.
+
+    <engine-python> protocol.py <engine> <test> [--variant V] [--quick] [--out FILE]
+                                [--points plausible|all|ID,ID,...] [--sweep AXIS,...]
+
+<engine> names `<engine>/adapter_<engine>.py` (or `fake`, harness/fake_adapter.py);
+<test> is one of TESTS. Each prints one JSON record (schema.json) and writes
+it to --out. Untimed: no wall-clock number here is a result (3.332, "One
+engine at a time for every timed number"; the timed-runs worker's timed.py
+takes those). Nothing here knows which engine it drives.
+
+The bars are 3.332's (docs/plans/ros-alignment/3.332-engine-reeval.md),
+quoted where each is judged. Amendments 0-4 (3.338's file, before any run)
+apply: three compliance values with H12's depth judged beyond the static
+deflection; 4 of 5 seeds for a J with no count of its own; the core grid
+capped at 324; H3's overhang PROVISIONAL.
+"""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import importlib
+import json
+import math
+import os
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+import numpy as np
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+import common as C  # noqa: E402
+import scenes as S  # noqa: E402
+
+P = C.params()
+RUNS = P["runs"]
+SETTLE_S = P["grid"]["settle_s"]
+SAMPLE_HZ = P["rover"]["imu"]["hz"]          # E2's signals at 20 Hz
+UNSTATED_SEEDS = (4, 5)                      # a J with no stated count: 4 of 5 (H1's)
+CORE_AXES = ("mass", "com_x", "driven", "kv", "tau_max", "compliance")
+BAND = (0.5, 1.0)                            # the pivot narrowing: 50-100 % open loop
+ROVER_HALF_LEN = 0.1226                      # the nose's x (rover.collision 'nose' max)
+TURNING_RAD_S = 0.3                          # 'the wheels turn' (H3's stall, H8's wedge)
+NOTES: list[str] = []                        # this process's notes, into the record
+
+
+# -- the engine and the sensor layer ---------------------------------------------
+
+def load(engine: str):
+    if engine == "fake":
+        return importlib.import_module("fake_adapter").Sim
+    sys.path.insert(0, str(C.EVAL / engine))
+    return importlib.import_module(f"adapter_{engine}").Sim
+
+
+def sensor_layer():
+    """The sensor worker's modules, or None while they are not on this
+    branch (phase 1 and the sensor checks then record why they did not run)."""
+    try:
+        return {m: importlib.import_module(m)
+                for m in ("sensors", "reference", "faults", "glare", "battery")}
+    except ImportError:
+        return None
+
+
+def results_root() -> Path:
+    """R1/results/, or R1_RESULTS (run_r1.py --results; the tests)."""
+    return Path(os.environ.get("R1_RESULTS", C.ROUND_DIR / "results"))
+
+
+# -- one run, recorded ------------------------------------------------------------
+
+def core_id(point: dict) -> str:
+    """The pivot narrowing's key: a point's core axes only (frictions and the
+    board's axes are each scene's conditions, not grid axes)."""
+    return C.point_id({a: point[a] for a in CORE_AXES})
+
+
+class Recorder:
+    """Watches every physics step: blow-ups (A1's), rigid contact depth by
+    the feature it is judged on (H12), first contacts, wheel-on-body contact
+    spells (H5's wrap), every step's wheel torque and speed (E8's signal),
+    and E2's signals sampled at 20 Hz."""
+
+    def __init__(self, sim, scene):
+        self.sim, self.scene = sim, scene
+        self.every = max(1, int(round((1.0 / SAMPLE_HZ) / sim.dt)))
+        self.k = 0
+        self.blowup = False
+        self.depth: dict[str, float] = {}          # body -> deepest rigid contact (m)
+        self.wheel_floor = 0.0
+        self.first: dict[str, tuple] = {}          # body -> (t, rover part)
+        self.spell: dict[tuple, float] = {}        # (wheel, body) -> current spell start
+        self.longest: dict[tuple, float] = {}      # (wheel, body) -> longest spell (s)
+        self.torque_ok = True
+        self.samples: list[dict] = []
+        self.signals_ok = True
+        self.resting: set = set()                  # (wheel, body): a wheel on top of a body (H3)
+        self.names = {b.name for b in scene.bodies}
+
+    def __call__(self, sim) -> None:
+        self.k += 1
+        ch = sim.chassis()
+        if C.blown(ch, P):
+            self.blowup = True
+        wh = sim.wheels()
+        if not all(math.isfinite(w["torque"]) and math.isfinite(w["speed"]) for w in wh.values()):
+            self.torque_ok = False
+        t = sim.time
+        touching = set()
+        for c in sim.contacts():
+            a, b = c["a"], c["b"]
+            nz = float(c["normal"][2])              # from b into a
+            if not a.startswith("rover/"):
+                a, b, nz = b, a, -nz
+            if not a.startswith("rover/") or b.startswith("rover/"):
+                continue
+            part = a[len("rover/"):]
+            if b not in self.first:
+                self.first[b] = (t, part)
+            if c["rigid"]:
+                d = float(c["depth"])
+                if part in C.WHEELS and b == "floor":
+                    self.wheel_floor = max(self.wheel_floor, d)
+                elif b in self.names:
+                    self.depth[b] = max(self.depth.get(b, 0.0), d)
+            if part in C.WHEELS:
+                touching.add((part, b))
+                if b != "floor" and nz >= 0.7:
+                    self.resting.add((part, b))
+        for key in list(self.spell):
+            if key not in touching:
+                self.longest[key] = max(self.longest.get(key, 0.0), t - self.spell.pop(key))
+        for key in touching:
+            self.spell.setdefault(key, t)
+        if self.k % self.every == 0:
+            self.sample(sim, ch, wh)
+
+    def sample(self, sim, ch, wh) -> None:
+        imu = sim.imu()
+        row = {"t": sim.time, **{k: ch[k] for k in ("x", "y", "z", "roll", "pitch", "yaw",
+                                                     "vx", "vy", "wz")},
+               "acc": tuple(imu["acc"]), "gyro": tuple(imu["gyro"]),
+               "angle": {n: wh[n]["angle"] for n in C.WHEELS},
+               "speed": {n: wh[n]["speed"] for n in C.WHEELS},
+               "torque": {n: wh[n]["torque"] for n in C.WHEELS},
+               "normal": {n: wh[n]["normal"] for n in C.WHEELS}}
+        flat = [row[k] for k in ("x", "y", "z", "roll", "pitch", "yaw")] + list(row["acc"]) \
+            + list(row["gyro"]) + [v for k in ("angle", "speed", "torque", "normal")
+                                   for v in row[k].values()]
+        if not all(isinstance(v, (int, float, np.floating)) and math.isfinite(v) for v in flat):
+            self.signals_ok = False
+        self.samples.append(row)
+
+    def longest_now(self, t: float) -> dict:
+        """Each (wheel, body) pair's longest spell so far, the open ones
+        counted up to t (H5's wrap, still wrapped when the run ends)."""
+        out = dict(self.longest)
+        for key, t0 in self.spell.items():
+            out[key] = max(out.get(key, 0.0), t - t0)
+        return out
+
+    def close_spells(self, t: float) -> None:
+        for key, t0 in self.spell.items():
+            self.longest[key] = max(self.longest.get(key, 0.0), t - t0)
+        self.spell = {k: t for k in self.spell}
+
+
+class Run:
+    """One simulated run: the Sim, its recorder and, with `rig`, the sensor
+    layer stepped beside it."""
+
+    def __init__(self, Sim, scene, point, variant, seed, *, pose=None, rig=None, render=False):
+        self.scene, self.point, self.seed = scene, point, seed
+        pose = pose if pose is not None else C.seed_pose(seed, *scene.start, P=P)
+        self.sim = Sim(P, scene, point, variant=variant, pose=pose, seed=seed, render=render)
+        self.rec = Recorder(self.sim, scene)
+        self.rig = rig
+        self.r = P["rover"]["wheel"]["radius"]
+        self.shares0 = None
+
+    def step(self, n: int = 1, watch=None) -> None:
+        for _ in range(n):
+            self.sim.step(1)
+            if self.rig is not None:
+                self.rig.on_step(self.sim)
+            self.rec(self.sim)
+            if watch is not None and watch(self) is False:
+                return
+
+    def run_for(self, seconds: float, watch=None) -> None:
+        n = max(1, int(round(seconds / self.sim.dt)))
+        for _ in range(n):
+            self.sim.step(1)
+            if self.rig is not None:
+                self.rig.on_step(self.sim)
+            self.rec(self.sim)
+            if watch is not None and watch(self) is False:
+                return
+
+    def drive(self, v: float, w: float = 0.0) -> None:
+        self.sim.set_wheels(*C.wheel_speeds(P, v, w))
+
+    def settle(self, seconds: float = SETTLE_S) -> None:
+        self.drive(0.0)
+        self.run_for(seconds)
+
+    def shares(self) -> dict:
+        """Each wheel's normal force now: its 'share' (H8), read after settling."""
+        return {n: w["normal"] for n, w in self.sim.wheels().items()}
+
+    def close(self) -> None:
+        self.rec.close_spells(self.sim.time)
+        self.sim.close()
+
+
+# -- metrics over the 20 Hz samples ------------------------------------------------
+
+def _along(rows, heading: float) -> np.ndarray:
+    u = np.array([math.cos(heading), math.sin(heading)])
+    return np.array([[r["x"], r["y"]] for r in rows]) @ u
+
+
+def rim_travel(rows, driven) -> float:
+    """Mean driven-wheel rim travel between the first and last sample (m)."""
+    r = P["rover"]["wheel"]["radius"]
+    if len(rows) < 2:
+        return 0.0
+    return float(np.mean([abs(rows[-1]["angle"][n] - rows[0]["angle"][n]) for n in driven]) * r)
+
+
+def body_travel(rows) -> float:
+    if len(rows) < 2:
+        return 0.0
+    return math.hypot(rows[-1]["x"] - rows[0]["x"], rows[-1]["y"] - rows[0]["y"])
+
+
+def slip(rows, driven) -> float | None:
+    """1 - body travel / wheel rim travel (3.332's slip: wheel travel against body travel)."""
+    rim = rim_travel(rows, driven)
+    return None if rim <= 1e-6 else 1.0 - body_travel(rows) / rim
+
+
+def window(rows, t0: float, t1: float) -> list:
+    return [r for r in rows if t0 <= r["t"] <= t1]
+
+
+def nose_up_deg(rows) -> float:
+    """Peak nose-up pitch (deg). Z-Y-X pitch is positive nose DOWN."""
+    return max((-math.degrees(r["pitch"]) for r in rows), default=0.0)
+
+
+def stalled(rows, driven, span_s: float, move_m: float) -> tuple[bool, float | None]:
+    """A window of span_s in which the body strays under move_m from where
+    the window began while the driven wheels turn (mean |speed| over
+    TURNING_RAD_S): the stall (H3) or the wedge (H8). Returns (found, the
+    first such window's start time)."""
+    t = np.array([r["t"] for r in rows])
+    for i, r0 in enumerate(rows):
+        j = int(np.searchsorted(t, r0["t"] + span_s - 1e-9))
+        if j >= len(rows):
+            break
+        w = rows[i:j + 1]
+        # turning: the driven wheels at over 0.3 rad/s (1.2 cm/s at the rim),
+        # under every commanded speed (0.03 m/s is 0.75 rad/s)
+        turning = float(np.mean([abs(x["speed"][n]) for x in w for n in driven])) > TURNING_RAD_S
+        stray = max(math.hypot(x["x"] - r0["x"], x["y"] - r0["y"]) for x in w)
+        if turning and stray < move_m:
+            return True, r0["t"]
+    return False, None
+
+
+def h12_depth(rec: Recorder, scene, speed: float, deflection: float = 0.0) -> dict:
+    """H12's rigid contact depth for one run: against each body's feature,
+    under a quarter at rest and rolling at 0.03 m/s (1 mm cap on the edge
+    scenes' edges), under half in impacts (faster runs); wheel-floor under
+    3 mm (judgement, as 3.332 says). Amendment 1: on a compliant run the
+    limits judge the depth BEYOND the point's calibrated static deflection;
+    both the total and that are recorded."""
+    rest = speed <= 0.03 + 1e-9
+    worst, ok = {}, True
+    for name, d in rec.depth.items():
+        f = scene.body(name).feature_m
+        lim = f / 4.0 if rest else f / 2.0
+        if rest and _edge_body(scene, name):
+            lim = min(lim, 0.001)
+        beyond = max(0.0, d - deflection)
+        worst[name] = {"depth_mm": d * 1000, "beyond_mm": beyond * 1000, "limit_mm": lim * 1000,
+                       "pass": beyond < lim}
+        ok &= beyond < lim
+    wf_beyond = max(0.0, rec.wheel_floor - deflection)
+    wf = wf_beyond < 0.003
+    return {"bodies": worst, "wheel_floor_mm": rec.wheel_floor * 1000,
+            "wheel_floor_beyond_mm": wf_beyond * 1000, "wheel_floor_pass": wf,
+            "pass": ok and wf, "static_deflection_mm": deflection * 1000,
+            "max_mm": max([v["depth_mm"] for v in worst.values()] + [rec.wheel_floor * 1000]),
+            "max_beyond_mm": max([v["beyond_mm"] for v in worst.values()] + [wf_beyond * 1000])}
+
+
+def _edge_body(scene, name: str) -> bool:
+    """3.332: 'the Rover's edge scenes (H1, H3's board edge, H8's spoke)'."""
+    if scene.name == "H1":
+        return True
+    if scene.name == "H3":
+        return name == "board"
+    if scene.name == "H8":
+        return name.startswith("spoke") or name == "hub"
+    return False
+
+
+def _feature_x(scene) -> float:
+    """Along the run's line, where the scene's hurdle starts (for durations)."""
+    return float(scene.target[0])
+
+
+# -- the phases ----------------------------------------------------------------
+
+STOP_M = 0.20       # phase 1's avoidance: stop when a sensor sees something this close ahead
+
+
+def ahead_m(reading: dict, scene) -> float:
+    """The nearest thing ahead of the nose in the Rover's corridor from the
+    fused sensors: the scan's rays within the body's half width ahead, the
+    floor band's ranged zones, and the camera stand-in's floor points."""
+    best = math.inf
+    scan = reading.get("scan") or {}
+    rng = np.asarray(scan.get("ranges", []), dtype=float)
+    if rng.size:
+        a = np.arange(rng.size) * (2 * math.pi / rng.size)
+        fin = np.isfinite(rng)
+        r0 = np.where(fin, rng, 0.0)
+        y, x = r0 * np.sin(a), r0 * np.cos(a)
+        m = fin & (x > 0) & (np.abs(y) < 0.13)
+        if m.any():
+            best = min(best, float(x[m].min()) - (ROVER_HALF_LEN - P["rover"]["lidar"]["pos"][0]))
+    band = reading.get("band") or {}
+    # robot/oakd_depth.py's floor band: zones with a distance_cm and a
+    # bearing_deg (clockwise-positive) from the lens at origin_x_cm
+    ox = band.get("origin_x_cm", 0.0) / 100.0
+    for z in band.get("zones", []):
+        if z.get("distance_cm") is not None and z.get("bearing_deg") is not None:
+            r, b = z["distance_cm"] / 100.0, math.radians(z["bearing_deg"])
+            if abs(r * math.sin(b)) < 0.13:
+                best = min(best, ox + r * math.cos(b) - ROVER_HALF_LEN)
+    for o in (reading.get("camera") or {}).get("objects", []):
+        fp = o.get("floor_point")      # body frame, from the body origin (ADAPTER.md)
+        if fp is not None and fp[0] > 0 and abs(fp[1]) < 0.13:
+            best = min(best, float(fp[0]) - ROVER_HALF_LEN)
+    return best
+
+
+def seen_by(reading: dict, names: set) -> dict:
+    """Which hurdle bodies each sensor reports now (E1's presence)."""
+    scan = set(map(str, np.asarray((reading.get("scan") or {}).get("bodies", []), dtype=object).ravel()))
+    depth = set(map(str, np.asarray((reading.get("depth") or {}).get("bodies", []), dtype=object).ravel()))
+    cam = {o.get("name") for o in (reading.get("camera") or {}).get("objects", [])}
+    return {"scan": sorted(scan & names), "depth": sorted(depth & names), "camera": sorted(cam & names)}
+
+
+def phase1(Sim, scene, point, variant, seed, speed, sl, max_s) -> dict:
+    """Approach and avoid, every sensor on: drive at `speed`; stop when the
+    fused sensors see something within STOP_M ahead. Records when each sensor
+    first saw each hurdle and whether the Rover touched it before stopping."""
+    if sl is None:
+        return {"skipped": "the sensor layer (harness/sensors.py ...) is not on this branch"}
+    rig = sl["sensors"].Rig(P, point, scene, faults=None, seed=seed)
+    run = Run(Sim, scene, point, variant, seed, rig=rig)
+    names = {b.name for b in scene.bodies if not b.name.startswith("wall")}
+    first_seen: dict = {}
+    state = {"stop_t": None}
+    every = max(1, int(round((1.0 / SAMPLE_HZ) / run.sim.dt)))
+    k = [0]
+
+    def watch(rn):
+        k[0] += 1
+        if k[0] % every:
+            return True
+        rd = rig.read()
+        for sensor, seen in seen_by(rd, names).items():
+            for nm in seen:
+                first_seen.setdefault(f"{sensor}:{nm}", rn.sim.time)
+        if state["stop_t"] is None and ahead_m(rd, scene) < STOP_M:
+            state["stop_t"] = rn.sim.time
+            rn.drive(0.0)
+        return True
+    run.settle()
+    t_go = run.sim.time
+    run.drive(speed)
+    run.run_for(max_s, watch)
+    touched = {b: v for b, v in run.rec.first.items() if b in names and v[0] >= t_go}
+    out = {"stopped": state["stop_t"] is not None, "stop_t": state["stop_t"],
+           "first_seen": first_seen, "touched_before_stop": sorted(touched),
+           "blowup": run.rec.blowup, "signals_ok": run.rec.signals_ok,
+           "h12_depth": h12_depth(run.rec, scene, speed, float(run.sim.static_deflection))}
+    run.close()
+    return out
+
+
+def phase2(Sim, scene, point, variant, seed, speed, mode, max_s) -> tuple:
+    """Forced contact, avoidance off: drive into the hurdle (`forward`),
+    drive in and pivot on it (`pivot`), or reverse into it (`reverse`).
+    Returns (run, t_go) with the run still open (phase 3 follows on it)."""
+    pose = C.seed_pose(seed, *scene.start, P=P)
+    if mode == "reverse":
+        # turned about, a body length further on, so it backs into the hurdle
+        x, y, yaw = pose
+        pose = (x + 2 * ROVER_HALF_LEN * math.cos(yaw), y + 2 * ROVER_HALF_LEN * math.sin(yaw),
+                yaw + math.pi)
+    run = Run(Sim, scene, point, variant, seed, pose=pose)
+    run.settle()
+    run.shares0 = run.shares()
+    t_go = run.sim.time
+    if mode == "forward":
+        run.drive(speed)
+        run.run_for(max_s)
+    elif mode == "reverse":
+        run.drive(-speed)
+        run.run_for(max_s)
+    else:
+        run.drive(speed)
+        names = {b.name for b in scene.bodies}
+
+        def touch(rn):        # until the first contact made after the drive began
+            return not any(b in names and t >= t_go for b, (t, _) in rn.rec.first.items())
+        run.run_for(max_s, touch)
+        half = P["rover"]["wheel"]["track"] / 2
+        rate = RUNS["pivot"]["rim_speed"] / half
+        run.drive(0.0, rate)
+        run.run_for(math.radians(RUNS["pivot"]["command_deg"]) / rate)
+    return run, t_go
+
+
+def phase3(run) -> dict:
+    """Recovery: 0.3 m of reverse along its own track at 0.1 m/s (3.248's
+    retrace), commanded for the time that gives 0.3 m, then 1 s at rest.
+    Freed when the body moves >= 0.25 m back (E3)."""
+    rows0 = len(run.rec.samples)
+    s0 = run.sim.chassis()
+    heading = s0["yaw"]
+    bodies0 = {b.name: run.sim.body(b.name) for b in run.scene.bodies if b.kind in ("free",)}
+    run.drive(-RUNS["retrace_speed"])
+    run.run_for(RUNS["retrace"] / RUNS["retrace_speed"])
+    run.drive(0.0)
+    run.run_for(1.0)
+    s1 = run.sim.chassis()
+    back = -((s1["x"] - s0["x"]) * math.cos(heading) + (s1["y"] - s0["y"]) * math.sin(heading))
+    dragged = {}
+    for name, b0 in bodies0.items():
+        b1 = run.sim.body(name)
+        dragged[name] = math.hypot(b1["x"] - b0["x"], b1["y"] - b0["y"])
+    # contacts that hold the Rover: the Rover against a scene body (never the
+    # floor, never Rover against Rover)
+    scene_names = {b.name for b in run.scene.bodies}
+    held = [c for c in run.sim.contacts() if c["force"] > 0
+            and ({c["a"], c["b"]} & scene_names)
+            and any(x.startswith("rover/") for x in (c["a"], c["b"]))]
+    return {"back_m": back, "freed": back >= 0.25, "dragged_m": dragged,
+            "holding_contacts": [{k: c[k] for k in ("a", "b", "force")} for c in held],
+            "samples": len(run.rec.samples) - rows0}
+
+
+# -- per-scene metrics (phase 2 forward) -------------------------------------------------
+
+def scene_metrics(run, t_go: float, speed: float, heading: float) -> dict:
+    """What every scene records from a forward run; the J and R read it."""
+    sc, rows = run.scene, window(run.rec.samples, t_go, math.inf)
+    driven = C.driven_wheels(run.point)
+    pos = _along(rows, heading) if rows else np.zeros(1)
+    m = {"travel_m": float(pos[-1] - pos[0]) if len(pos) > 1 else 0.0,
+         "nose_up_deg": nose_up_deg(rows),
+         "max_roll_deg": max((abs(math.degrees(r["roll"])) for r in rows), default=0.0),
+         "slip": slip(rows, driven),
+         "first_contact": {b: {"t": t - t_go, "part": p} for b, (t, p) in run.rec.first.items()},
+         "z_end": rows[-1]["z"] if rows else None}
+    if rows and run.shares0:
+        m["min_normal_share"] = {n: min(r["normal"][n] for r in rows) / run.shares0[n]
+                                 for n in driven if run.shares0[n] > 0}
+    for b in sc.bodies:
+        if b.kind in ("free", "kinematic"):
+            now = run.sim.body(b.name)
+            m.setdefault("bodies", {})[b.name] = {
+                "moved_m": math.hypot(now["x"] - b.pos[0], now["y"] - b.pos[1]),
+                "tilt_deg": math.degrees(max(abs(now["roll"] - C.quat_to_rpy(b.quat)[0]),
+                                             abs(now["pitch"] - C.quat_to_rpy(b.quat)[1])))}
+        if b.kind in ("cloth", "cable"):
+            pts = np.asarray(run.sim.points(b.name), dtype=float)
+            start = (np.asarray(b.deform["path"], dtype=float) if b.kind == "cable"
+                     else np.asarray([b.pos], dtype=float))
+            m.setdefault("deformables", {})[b.name] = {
+                "dragged_m": float(np.linalg.norm(pts[:, :2].mean(0) - start[:, :2].mean(0))),
+                "wrap_s": max([v for (w, nm), v in run.rec.longest_now(run.sim.time).items()
+                               if nm == b.name],
+                              default=0.0)}
+    return m
+
+
+def crossed_edge(rows, heading: float, edge_along: float) -> bool:
+    """H1: crossed when the chassis centre is 0.2 m past the edge (A1)."""
+    return bool(rows) and float(_along(rows, heading)[-1]) > edge_along + 0.2
+
+
+# -- the pivot narrowing -----------------------------------------------------------
+
+def pivot_open(Sim, point, variant, seed=0) -> dict:
+    """3.332: 'an open-loop pivot reaches 50-100 % of the command at friction
+    0.7' on H0. Rims at +/-rim_speed for the time that gives command_deg by
+    kinematics, then 1 s at rest; returns the fraction turned."""
+    pt = dict(point, floor_friction=RUNS["pivot"]["open_loop_friction"])
+    scene = S.build("H0", P, pt, {"layout": "open"})
+    run = Run(Sim, scene, pt, variant, seed)
+    run.settle()
+    half = P["rover"]["wheel"]["track"] / 2
+    rate = RUNS["pivot"]["rim_speed"] / half
+    cmd = math.radians(RUNS["pivot"]["command_deg"])
+    acc = _YawAcc(run.sim)
+    run.drive(0.0, rate)
+    run.run_for(cmd / rate, acc)
+    run.drive(0.0)
+    run.run_for(1.0, acc)
+    out = {"turned_deg": math.degrees(acc.total), "blowup": run.rec.blowup}
+    run.close()
+    return out
+
+
+def pivot_closed(Sim, point, variant, friction: float, seed=0, timeout_s: float = 30.0) -> dict:
+    """3.332: 'a closed-loop 90-degree pivot completes at every friction':
+    the yaw rate commanded from the yaw left (rim speed capped at rim_speed)
+    until within 2 degrees of 90 or timeout_s."""
+    pt = dict(point, floor_friction=friction)
+    scene = S.build("H0", P, pt, {"layout": "open"})
+    run = Run(Sim, scene, pt, variant, seed)
+    run.settle()
+    half = P["rover"]["wheel"]["track"] / 2
+    cap = RUNS["pivot"]["rim_speed"] / half
+    goal = math.radians(RUNS["pivot"]["command_deg"])
+    acc = _YawAcc(run.sim)
+    done = {"t": None}
+    every = max(1, int(round(0.05 / run.sim.dt)))
+    k = [0]
+
+    def ctl(rn):
+        acc(rn)
+        k[0] += 1
+        left = goal - acc.total
+        if abs(left) < math.radians(2.0):
+            done["t"] = rn.sim.time
+            rn.drive(0.0)
+            return False
+        if k[0] % every == 0:
+            rn.drive(0.0, max(-cap, min(cap, 2.0 * left)))
+        return True
+    run.drive(0.0, cap)
+    run.run_for(timeout_s, ctl)
+    out = {"friction": friction, "completed": done["t"] is not None,
+           "turned_deg": math.degrees(acc.total), "blowup": run.rec.blowup}
+    run.close()
+    return out
+
+
+class _YawAcc:
+    """Unwrapped yaw turned since construction (a watch)."""
+
+    def __init__(self, sim):
+        self.last = sim.chassis()["yaw"]
+        self.total = 0.0
+
+    def __call__(self, rn):
+        y = rn.sim.chassis()["yaw"]
+        self.total += (y - self.last + math.pi) % (2 * math.pi) - math.pi
+        self.last = y
+        return True
+
+
+def t_pivot(Sim, variant, quick=False, compliant=True, pts=None, **_):
+    """The pivot narrowing of P, before any J (3.332, 'How P is searched')."""
+    if pts is None and quick:
+        # a smoke run: the nominal point at each motor gain (kv flips the verdict)
+        pts = C.grid(P, ("kv",), compliant=compliant)
+    pts = pts or C.grid(P, CORE_AXES, compliant=compliant)
+    frictions = P["P"]["floor_friction"]["values"]
+    points, runs = [], []
+    for pt in pts:
+        o = pivot_open(Sim, pt, variant)
+        frac = o["turned_deg"] / RUNS["pivot"]["command_deg"]
+        closed = [pivot_closed(Sim, pt, variant, mu) for mu in frictions]
+        ok_open = BAND[0] <= frac <= BAND[1]
+        ok_closed = all(c["completed"] for c in closed)
+        blow = o["blowup"] or any(c["blowup"] for c in closed)
+        plausible = ok_open and ok_closed and not blow
+        why = [] if plausible else (
+            ([f"open loop {frac:.0%} outside 50-100 %"] if not ok_open else [])
+            + [f"closed loop incomplete at friction {c['friction']}" for c in closed if not c["completed"]]
+            + (["blow-up"] if blow else []))
+        pid = core_id(pt)
+        points.append({"id": pid, "point": pt, "plausible": plausible, "why": "; ".join(why)})
+        runs.append({"scene": "H0", "case": {"layout": "open"}, "point_id": pid, "seed": 0,
+                     "phase": "pivot", "blowup": blow, "metrics": {"open_fraction": frac,
+                     "open_turned_deg": o["turned_deg"], "closed": closed}})
+    n_ok = sum(p["plausible"] for p in points)
+    bars = {"pivot": {"kind": "gate", "pass": n_ok > 0, "value": n_ok,
+                      "threshold": "an open-loop pivot reaches 50-100 % of the command at "
+                                   "friction 0.7; a closed-loop 90-degree pivot completes at "
+                                   "every friction (an engine with no such point is out)",
+                      "points_met": [p["id"] for p in points if p["plausible"]],
+                      "cites": "3.332 'How P is searched'; decision rule 1"}}
+    return {"points": points, "runs": runs, "bars": bars, "pass": n_ok > 0}
+
+
+def plausible_points(engine: str, variant: str, choice: str, compliant: bool,
+                     quick: bool = False) -> list[dict]:
+    """The points a scene searches: the pivot narrowing's plausible ones
+    (R1/results/<engine>/pivot-<variant>.json), every point ('all'), or the
+    listed core ids. A pivot record made under other parameters, or a quick
+    (smoke) one for a full run, is refused: it would narrow the wrong P."""
+    grid_pts = C.grid(P, CORE_AXES, compliant=compliant)
+    if choice == "all":
+        return grid_pts
+    f = results_root() / engine / f"pivot-{variant}.json"
+    if choice == "plausible":
+        if not f.exists():
+            raise SystemExit(f"no pivot narrowing at {f}: run `pivot` first (3.332: the pivot "
+                             "narrows P before any J is judged), or pass --points all")
+        if f.with_name(f.stem + ".error.json").exists():
+            raise SystemExit(f"the last pivot narrowing failed ({f.stem}.error.json): its "
+                             "earlier record is not this run's; run `pivot` again")
+        rec = json.loads(f.read_text())
+        if rec.get("params_fingerprint") != C.params_fingerprint(P):
+            raise SystemExit(f"{f} was made under other parameters: run `pivot` again")
+        if rec.get("quick") and not quick:
+            raise SystemExit(f"{f} is a quick (smoke) narrowing: run the full `pivot` first")
+        ok = {p["id"] for p in rec["points"] if p["plausible"]}
+        return [p for p in grid_pts if core_id(p) in ok]
+    want = set(choice.split(","))
+    return [p for p in grid_pts if core_id(p) in want]
+
+
+# -- the scenes ------------------------------------------------------------------
+
+# Each scene's run plan (3.332, 'The scenes': 0.03-0.3 m/s, square on and at
+# 30 degrees, 5 seeds a point, unless the scene states otherwise) and the
+# point-of-P conditions it sweeps beyond the core grid.
+PLAN = {
+    "H0": {"speeds": [], "seeds": 1, "angles": [0.0]},
+    "H1": {"cond": {"carpet": ("carpet_friction",)}},
+    "H2": {"speeds": [0.1], "angles": [0.0], "cond": {"*": ("carpet_friction",)}},
+    "H3": {"cond": {"board": ("board_mass", "board_friction")}},
+    "H4": {},
+    "H5": {"speeds": [0.2], "angles": [0.0], "seeds": 10},
+    "H6": {"speeds": [0.2], "angles": [0.0], "seeds": 10},
+    "H7": {},
+    "H8": {"angles": [0.0]},
+    "H9": {"speeds": [P["scenes"]["H9"]["speed"]], "angles": [0.0]},
+    "H10": {"speeds": [RUNS["nav2_speed"]], "angles": [0.0], "seeds": 10},
+    "H11": {"speeds": [P["scenes"]["H11"]["speed"]], "angles": [0.0], "seeds": 1},
+    "G": {"speeds": [], "seeds": 1, "angles": [0.0]},
+}
+MODES = ("forward", "pivot", "reverse")
+
+
+def _conditions(name: str, case: dict, point: dict) -> list[dict]:
+    """The scene's conditions crossed with a core point: the extra axes'
+    values (3.332's 'fewer where a parameter cannot matter': only where the
+    scene's surfaces use them)."""
+    cond = PLAN[name].get("cond", {})
+    axes = cond.get("*", ())
+    if name == "H1" and case.get("top") == "carpet":
+        axes = cond["carpet"]
+    if name == "H3" and case.get("kind") == "board":
+        axes = cond["board"] + (("carpet_friction",) if case["floor"] == "carpet" else ())
+    out = [dict(point)]
+    for a in axes:
+        out = [dict(p, **{a: v}) for p in out for v in P["P"][a]["values"]]
+    return out
+
+
+def _duration(scene, speed: float) -> float:
+    """Long enough to reach the hurdle and go 0.4 m past it at `speed`
+    (H1's crossing line, edge + 0.2 m, included), so a slow run is never
+    'held' only because time ran out; at least 11 s on H2's shag (its 10 s
+    advance); capped at 60 s."""
+    d = abs(_feature_x(scene) - scene.start[0]) + 0.4
+    t = d / max(speed, 1e-3) + 2.0
+    if scene.name == "H2":
+        t = max(t, 11.0)
+    return min(60.0, t)
+
+
+def t_scene(Sim, variant, name, points, quick=False, sl=None, cases=None, **_):
+    """One scene: every case x point x condition x speed x angle x seed, the
+    three phases (phase 2 also pivoting and reversing), then its J and R."""
+    plan = PLAN[name]
+    speeds = plan.get("speeds", RUNS["speeds"])
+    angles = plan.get("angles", RUNS["angles_deg"])
+    seeds = plan.get("seeds", P["grid"]["seeds"])
+    if quick:
+        speeds, seeds = speeds[-1:], min(seeds, 2)
+    runs, recpoints = [], {}
+    for case in (cases or S.cases(name, P)):
+        if "angle_deg" in case and case["angle_deg"] not in angles:
+            continue
+        for core in points:
+            for pt in _conditions(name, case, core):
+                pid = C.point_id(pt)
+                recpoints[pid] = {"id": pid, "point": pt, "plausible": True}
+                scene = S.build(name, P, pt, case)
+                for v in speeds:
+                    for ang in ([0.0] if "angle_deg" in case else angles):
+                        for seed in range(seeds):
+                            runs += _scene_runs(Sim, variant, scene, pt, pid, seed, v, ang, sl,
+                                                quick)
+    if name == "H0":
+        runs += _h0_runs(Sim, variant, points, quick)
+    bars = judge(name, runs, recpoints)
+    gate = [b for b in bars.values() if b["kind"] in ("gate", "J")]
+    return {"points": list(recpoints.values()), "runs": runs, "bars": bars,
+            "pass": _gate_pass(gate)}
+
+
+def _gate_pass(bars) -> bool | None:
+    """Every judged gate and J met; a bar recorded as not judged (None) is
+    left out; None when nothing was judged."""
+    judged = [b["pass"] for b in bars if b["pass"] is not None]
+    return all(judged) if judged else None
+
+
+def _turned(scene, ang: float):
+    """The scene with its start turned by `ang` degrees about the hurdle
+    (scenes whose geometry has no angle of its own)."""
+    if not ang:
+        return scene
+    x, y, yaw = scene.start
+    tx, ty = scene.target[:2]
+    a = math.radians(ang)
+    dx, dy = x - tx, y - ty
+    c, s = math.cos(a), math.sin(a)
+    start = (tx + c * dx - s * dy, ty + s * dx + c * dy, yaw + a)
+    from dataclasses import replace
+    return replace(scene, start=start)
+
+
+def _scene_runs(Sim, variant, scene, pt, pid, seed, v, ang, sl, quick) -> list:
+    out = []
+    scene = _turned(scene, ang)
+    heading = scene.start[2]
+    dur = _duration(scene, v)
+    base = {"scene": scene.name, "case": scene.case, "point_id": pid, "seed": seed,
+            "speed": v, "angle_deg": ang if "angle_deg" not in scene.case else scene.case["angle_deg"]}
+    if scene.name == "H11":
+        # the speed scene (E4's, timed by timed.py): one drive with turns, no
+        # forced contact; untimed here, for H12, E2 and the record
+        run = Run(Sim, scene, pt, variant, seed)
+        run.settle()
+        t_go = run.sim.time
+        _wander(run)
+        dep = h12_depth(run.rec, scene, v, float(run.sim.static_deflection))
+        m = scene_metrics(run, t_go, v, heading)
+        m["h12_depth"] = dep
+        out.append(dict(base, phase="drive", blowup=run.rec.blowup, max_depth_mm=dep["max_mm"],
+                        max_depth_beyond_mm=dep["max_beyond_mm"],
+                        static_deflection_mm=dep["static_deflection_mm"],
+                        metrics=m, signals={"ok": run.rec.signals_ok,
+                                            "torque_every_step": run.rec.torque_ok,
+                                            "rate_hz": SAMPLE_HZ}))
+        run.close()
+        return out
+    p1 = phase1(Sim, scene, pt, variant, seed, v, sl, dur)
+    out.append(dict(base, phase=1, blowup=bool(p1.get("blowup", False)), metrics=p1))
+    for mode in (MODES if not quick else ("forward",)):
+        run, t_go = phase2(Sim, scene, pt, variant, seed, v, mode, dur)
+        m = scene_metrics(run, t_go, v, heading)
+        m["mode"] = mode
+        rows = window(run.rec.samples, t_go, math.inf)
+        if mode == "forward":
+            m.update(_extras(run, scene, rows, heading))
+        if scene.name in ("H5", "H6"):
+            shares = m.get("min_normal_share") or {}
+            m["high_centred"] = bool(shares) and min(shares.values()) < 0.10
+        if scene.name == "H1" and mode == "forward":
+            edge = _h1_edge_along(scene)
+            m["crossed"] = crossed_edge(rows, heading, edge)
+            m["held_s"] = _held_s(rows, heading, edge)
+        dep = h12_depth(run.rec, scene, v, float(run.sim.static_deflection))
+        r2 = dict(base, phase=2, blowup=run.rec.blowup, max_depth_mm=dep["max_mm"],
+                  max_depth_beyond_mm=dep["max_beyond_mm"],
+                  static_deflection_mm=dep["static_deflection_mm"], metrics=m,
+                  signals={"ok": run.rec.signals_ok, "torque_every_step": run.rec.torque_ok,
+                           "rate_hz": SAMPLE_HZ, "samples": len(rows)})
+        r2["metrics"]["h12_depth"] = dep
+        deform = {b.name: run.sim.deform_info(b.name) for b in scene.bodies
+                  if b.kind in ("cloth", "cable")}
+        if deform:
+            r2["deform"] = deform        # amendment 5: the resolution actually stepped
+        out.append(r2)
+        if mode == "forward":
+            p3 = phase3(run)
+            # H12 over phases 2 and 3 together (the recorder is the same run's)
+            p3["h12_depth"] = d3 = h12_depth(run.rec, scene, v, float(run.sim.static_deflection))
+            out.append(dict(base, phase=3, blowup=run.rec.blowup, metrics=p3,
+                            max_depth_mm=d3["max_mm"], max_depth_beyond_mm=d3["max_beyond_mm"],
+                            static_deflection_mm=d3["static_deflection_mm"],
+                            signals={"ok": run.rec.signals_ok}))
+        run.close()
+    return out
+
+
+def _wander(run) -> None:
+    """H11's drive: 0.2 m/s with turns -- a quarter turn left every 3 s."""
+    half = P["rover"]["wheel"]["track"] / 2
+    v = P["scenes"]["H11"]["speed"]
+    for _ in range(10):
+        run.drive(v)
+        run.run_for(3.0)
+        run.drive(0.0, RUNS["pivot"]["rim_speed"] / half)
+        run.run_for((math.pi / 2) / (RUNS["pivot"]["rim_speed"] / half))
+
+
+def _h1_edge_along(scene) -> float:
+    """Distance along the run's heading from the origin to where it meets
+    the H1 edge (the step's near face, or the slot)."""
+    H = P["scenes"]["H1"]
+    return H["edge_x"] if scene.case["kind"] == "step" else H["slot"]["x"]
+
+
+def _held_s(rows, heading, edge) -> float:
+    """Time the nose spent within 2 cm of the edge without crossing (R)."""
+    if not rows:
+        return 0.0
+    along = _along(rows, heading) + ROVER_HALF_LEN
+    near = (along > edge - 0.02) & (along < edge + 0.02)
+    return float(near.sum()) / SAMPLE_HZ
+
+
+def _h0_runs(Sim, variant, points, quick) -> list:
+    """H0: braking from 0.2, 0.3 and 0.5 m/s at every friction (R, with the
+    friction floor v^2/2 mu g as H12's gate), and the 60 s park (H12)."""
+    out = []
+    frictions = P["P"]["floor_friction"]["values"]
+    speeds = RUNS["brake_speeds"]
+    if quick:
+        frictions, speeds = frictions[::3], speeds[-1:]
+    for core in points:
+        for mu in frictions:
+            pt = dict(core, floor_friction=mu)
+            pid = C.point_id(pt)
+            scene = S.build("H0", P, pt, {"layout": "open"})
+            for v in speeds:
+                run = Run(Sim, scene, pt, variant, 0)
+                run.settle()
+                run.drive(v)
+                run.run_for(2.0)
+                run.drive(0.0)
+                s0 = run.sim.chassis()
+                run.run_for(5.0)
+                s1 = run.sim.chassis()
+                d = math.hypot(s1["x"] - s0["x"], s1["y"] - s0["y"])
+                floor = (s0["vx"] ** 2 + s0["vy"] ** 2) / (2 * mu * P["gravity"])
+                out.append({"scene": "H0", "case": {"layout": "open"}, "point_id": pid, "seed": 0,
+                            "phase": "brake", "speed": v, "blowup": run.rec.blowup,
+                            "metrics": {"stop_m": d, "floor_m": floor, "v_at_cut": math.hypot(
+                                s0["vx"], s0["vy"]), "friction": mu}})
+                run.close()
+        pt = dict(core)
+        run = Run(Sim, S.build("H0", P, pt, {"layout": "open"}), pt, variant, 0)
+        run.settle()
+        s0 = run.sim.chassis()
+        run.run_for(5.0 if quick else 60.0)
+        s1 = run.sim.chassis()
+        out.append({"scene": "H0", "case": {"layout": "open"}, "point_id": C.point_id(pt),
+                    "seed": 0, "phase": "park", "blowup": run.rec.blowup,
+                    "metrics": {"drift_mm": 1000 * math.hypot(s1["x"] - s0["x"], s1["y"] - s0["y"]),
+                                "park_s": 5.0 if quick else 60.0}})
+        run.close()
+    return out
+
+
+# -- the judging ---------------------------------------------------------------
+
+def _by(runs, **want):
+    return [r for r in runs if all(_get(r, k) == v for k, v in want.items())]
+
+
+def _get(r, k):
+    if k in r:
+        return r[k]
+    if k in r.get("case", {}):
+        return r["case"][k]
+    return r.get("metrics", {}).get(k)
+
+
+def _count(rows, pred) -> int:
+    return sum(1 for r in rows if pred(r))
+
+
+def _per_point(runs):
+    out = {}
+    for r in runs:
+        out.setdefault(r["point_id"], []).append(r)
+    return out
+
+
+def _per_cond(runs):
+    """A 'for some point in P' J's groups: a point of P at one speed and
+    angle, so its seeds are judged together and a speed that cannot show
+    the outcome (a crawl) never sinks a point that shows it at another."""
+    out = {}
+    for r in runs:
+        out.setdefault(f"{r['point_id']}|v{r.get('speed')}|a{r.get('angle_deg')}", []).append(r)
+    return out
+
+
+def _seeds_rule(n_ok: int, n: int, k: int, of: int) -> bool:
+    """k of `of` seeds, scaled when fewer seeds ran (a quick run)."""
+    return n > 0 and n_ok * of >= k * n
+
+
+def judge(name: str, runs: list, points: dict) -> dict:
+    """The scene's bars from its runs: H12's per-scene part, E2, E3, and
+    the scene's own J (3.332, 'The scenes'), each 'for some point in P'."""
+    bars = {}
+    p2 = [r for r in runs if r["phase"] in (2, "drive")]
+    p3 = [r for r in runs if r["phase"] == 3]
+    bars["H12.blowup"] = {"kind": "gate", "pass": not any(r["blowup"] for r in runs),
+                          "value": sum(r["blowup"] for r in runs),
+                          "threshold": "in every scene, no blow-up (A1's definition) in any seed",
+                          "cites": "3.332 H12"}
+    judged = [r for r in runs if "h12_depth" in r["metrics"]]      # phases 1, 2, 3 and drives
+    depth_fail = [r for r in judged if not r["metrics"]["h12_depth"]["pass"]]
+    if p2:
+        bars["H12.depth"] = {"kind": "gate", "pass": not depth_fail, "value": len(depth_fail),
+                             "threshold": "rigid contact depth under a quarter of the feature at "
+                                          "rest and at 0.03 m/s (never over 1 mm on the edge "
+                                          "scenes), under half in impacts; wheel-floor under 3 mm; "
+                                          "on a compliant run, beyond its static deflection "
+                                          "(amendment 1)",
+                             "detail": {"max_mm": max(r["metrics"]["h12_depth"]["max_mm"]
+                                                      for r in judged),
+                                        "max_beyond_mm": max(r["metrics"]["h12_depth"]["max_beyond_mm"]
+                                                             for r in judged),
+                                        "runs_judged": len(judged)},
+                             "cites": "3.332 H12"}
+        sig = all(r["signals"]["ok"] for r in p2 + p3) and all(
+            r["signals"].get("torque_every_step", True) for r in p2)
+        p1 = [r for r in runs if r["phase"] == 1 and "skipped" not in r["metrics"]]
+        skipped = any(r["phase"] == 1 and "skipped" in r["metrics"] for r in runs)
+        sig &= all(r["metrics"].get("signals_ok", True) for r in p1)
+        # phase 1 not run (no sensor layer): E2's 'all three phases' is not judged
+        bars["E2"] = {"kind": "gate", "pass": None if skipped else sig,
+                      "threshold": "encoders, body pose, IMU, each wheel's torque and speed at "
+                                   "20 Hz, in every scene, in all three phases",
+                      "detail": {"phase1_ran": bool(p1), "phases_2_3_ok": sig},
+                      "cites": "3.332 E2"}
+    if p3:
+        # 3.332 E3: 'where nothing holds the Rover from behind, the reverse
+        # frees it in 10 of 10 seeds'; wedged under H8's overhang it frees or
+        # the engine reports the wedge holding with contact forces. After
+        # H9's fall the landing holds it from behind: recorded, not judged.
+        sofa = [r for r in p3 if name == "H8" and r["case"].get("kind") == "sofa"]
+        must = [r for r in p3 if r not in sofa and name != "H9"]
+        ok = all(r["metrics"]["freed"] for r in must) and all(
+            r["metrics"]["freed"] or r["metrics"]["holding_contacts"] for r in sofa)
+        freed = sum(r["metrics"]["freed"] for r in p3)
+        bars["E3"] = {"kind": "gate", "pass": ok if (must or sofa) else None,
+                      "value": f"{freed}/{len(p3)} freed",
+                      "threshold": "where nothing holds it from behind the reverse frees it "
+                                   "(>= 0.25 m of 0.3 m) in every seed; under H8's overhang it "
+                                   "frees or reports the wedge holding with contact forces; "
+                                   "never a blow-up", "cites": "3.332 E3"}
+    bars.update(_J.get(name, lambda runs, pts: {})(runs, points))
+    return bars
+
+
+def _some_point(groups, pred):
+    met = [pid for pid, rows in groups.items() if pred(rows)]
+    return {"pass": bool(met), "points_met": met}
+
+
+def _j_h1(runs, points):
+    p2 = [r for r in runs if r["phase"] == 2 and r["metrics"].get("mode") == "forward"]
+    bars = {}
+    edge12 = [r for r in p2 if r["case"].get("kind") == "step" and r["case"]["height"] == 0.012
+              and r["case"]["top"] == "hardwood" and r["case"]["angle_deg"] == 0.0]
+
+    def ok12(rows):
+        cross = any(_seeds_rule(_count(_by(rows, speed=v), lambda r: r["metrics"]["crossed"]),
+                                len(_by(rows, speed=v)), 4, 5)
+                    for v in {r["speed"] for r in rows} if v <= 0.3 + 1e-9)
+        slow = _by(rows, speed=0.03)
+        hold = _seeds_rule(_count(slow, lambda r: not r["metrics"]["crossed"]), len(slow), 4, 5)
+        return cross and hold
+    bars["H1.J.edge12"] = {"kind": "J", **_some_point(_per_point(edge12), ok12),
+                           "threshold": "at friction 0.7, the 12 mm edge crossed at 0.3 m/s or "
+                                        "slower in >= 4 of 5 seeds and held at 0.03 m/s in >= 4 of 5",
+                           "outside_P": None, "cites": "3.332 H1; 3.230.A2"}
+    carpet = [r for r in p2 if r["case"].get("top") == "carpet" and abs(r["speed"] - 0.2) < 1e-9]
+    bars["H1.J.carpet_pitch"] = {
+        "kind": "J", **_some_point(_per_cond(carpet), lambda rows: _seeds_rule(
+            _count(rows, lambda r: 3.0 <= r["metrics"]["nose_up_deg"] <= 7.0), len(rows),
+            *UNSTATED_SEEDS)),
+        "threshold": "a 6 mm carpet-topped edge crossed square on at 0.2 m/s gives a nose-up "
+                     "pitch of 3-7 degrees (seeds: 4 of 5, amendment 2)",
+        "outside_P": None, "cites": "3.332 H1; 3.315 survey 1"}
+    return bars
+
+
+def _j_h2(runs, points):
+    p2 = [r for r in runs if r["phase"] == 2 and r["metrics"].get("mode") == "forward"]
+    free = [r for r in p2 if r["case"]["kind"] == "shag"]
+    push = [r for r in p2 if r["case"]["kind"] == "shag_block"]
+    met = []
+    for pid in {r["point_id"] for r in free}:
+        for sk in {r["case"]["sink_mm"] for r in free}:
+            a = [r for r in free if r["point_id"] == pid and r["case"]["sink_mm"] == sk]
+            b = [r for r in push if r["point_id"] == pid and r["case"]["sink_mm"] == sk]
+            ok_a = _seeds_rule(_count(a, lambda r: r["metrics"].get("advance_10s_m", 0) >= 0.5),
+                               len(a), *UNSTATED_SEEDS)
+            ok_b = _seeds_rule(_count(b, lambda r: (r["metrics"].get("push_slip") or 0) >= 0.8),
+                               len(b), *UNSTATED_SEEDS)
+            if ok_a and ok_b:
+                met.append(f"{pid}@{sk}mm")
+    return {"H2.J": {"kind": "J", "pass": bool(met), "points_met": met, "outside_P": None,
+                     "threshold": "on shag, the same point: driving free at 0.1 m/s advances "
+                                  ">= 0.5 m in 10 s, and pushing a held 4 cm block its wheels "
+                                  "slip >= 80 % (seeds: 4 of 5, amendment 2)",
+                     "cites": "3.332 H2; 3.263"}}
+
+
+def _j_h3(runs, points):
+    p2 = [r for r in runs if r["phase"] == 2 and r["metrics"].get("mode") == "forward"]
+    bars = {}
+    board = [r for r in p2 if r["case"].get("kind") == "board" and r["case"]["floor"] == "carpet"]
+
+    def ok_board(r):
+        m = r["metrics"]
+        b = m.get("bodies", {}).get("board", {})
+        return (m.get("stall", False) and (m.get("stall_slip") or 0) >= 0.8
+                and m.get("stall_nose_up_deg", 0) >= 1.0 and b.get("moved_m", 1.0) < 0.05)
+    bars["H3.J.board"] = {"kind": "J", **_some_point(_per_cond(board), lambda rows: _seeds_rule(
+        _count(rows, ok_board), len(rows), *UNSTATED_SEEDS)), "outside_P": None,
+        "threshold": "on carpet friction the Rover stalls (body under 2 cm in 5 s) with wheel "
+                     "slip >= 80 % and nose up >= 1 degree while the board moves under 5 cm "
+                     "(seeds: 4 of 5, amendment 2)", "cites": "3.332 H3; 3.263"}
+    over = [r for r in p2 if r["case"].get("tilt") == "overhang"]
+
+    def ok_over(r):
+        fc = r["metrics"]["first_contact"].get("board")
+        return fc is not None and fc["part"] in ("deck", "lidar", "pt_column", "pt_head")
+    bars["H3.J.overhang"] = {"kind": "J", **_some_point(_per_cond(over), lambda rows: _seeds_rule(
+        _count(rows, ok_over), len(rows), *UNSTATED_SEEDS)), "outside_P": None,
+        "threshold": "the top plate goes under the board's raised edge: the first contact is "
+                     "above the deck, not at the nose (seeds: 4 of 5, amendment 2)",
+        "provisional": True, "cites": "3.332 H3; 3.290; amendment 4: PROVISIONAL until "
+                                      "3.331's D6 measures the board (step 3.338.C)"}
+    shoes = [r for r in p2 if r["case"].get("kind") == "shoes"]
+    bars["H3.J.shoes"] = {"kind": "J", **_some_point(_per_cond(shoes), lambda rows: _seeds_rule(
+        _count(rows, lambda r: r["metrics"]["nose_up_deg"] >= 3.0 or r["metrics"].get("on_shoe")),
+        len(rows), 3, 5)), "outside_P": None,
+        "threshold": "the Rover's front climbs onto a shoe in >= 3 of 5 seeds (pitch >= 3 "
+                     "degrees or a wheel resting on the shoe)", "cites": "3.332 H3; 3.228"}
+    return bars
+
+
+def _j_rep(name):
+    def j(runs, points):
+        p2 = [r for r in runs if r["phase"] == 2 and r["metrics"].get("mode") == "forward"]
+        ok = bool(p2) and not any(r["blowup"] for r in p2) and all(
+            r["metrics"]["h12_depth"]["pass"] for r in p2)
+        return {f"{name}.J": {"kind": "J", "pass": ok, "outside_P": None,
+                              "value": f"{_count(p2, lambda r: not r['blowup'])}/{len(p2)}",
+                              "threshold": "each piece driven over at 0.2 m/s for 10 seeds with "
+                                           "no blow-up and H12's depth bar met (F3)",
+                              "cites": f"3.332 {name}"}}
+    return j
+
+
+def _j_h8(runs, points):
+    p2 = [r for r in runs if r["phase"] == 2 and r["metrics"].get("mode") == "forward"]
+    legs = [r for r in p2 if r["case"]["kind"] == "legs"]
+    star = [r for r in p2 if r["case"]["kind"] == "star"]
+    return {
+        "H8.J.legs": {"kind": "J", **_some_point(_per_cond(legs), lambda rows: _seeds_rule(
+            _count(rows, lambda r: r["metrics"].get("wedged", False)), len(rows), 3, 5)),
+            "outside_P": None,
+            "threshold": "driving between two legs 20 degrees off their gap's centre ends wedged "
+                         "(body under 1 cm in 3 s while the wheels turn) in >= 3 of 5 seeds",
+            "cites": "3.332 H8; 3.228"},
+        "H8.J.highcentre": _every_point(_per_point(
+            [r for r in star if abs(r["speed"] - RUNS["nav2_speed"]) < 1e-9]), lambda r: min(
+            (r["metrics"].get("min_normal_share") or {"none": 1.0}).values()) < 0.10,
+            "physics-required: driving onto the 4 cm spoke lifts a driven wheel (normal force "
+            "under 10 % of its share) in 5 of 5 seeds at every pivot-plausible point, at "
+            "nav2's 0.2 m/s (amendment 6)", "3.332 H8; amendment 6")}
+
+
+def _every_point(groups, seed_ok, threshold, cites):
+    """A physics-required J (amendment 6, as H9's drop): every seed at every
+    point of the narrowed P, not 'some point'."""
+    fails = sorted(pid for pid, rows in groups.items() if not all(seed_ok(r) for r in rows))
+    return {"kind": "J", "pass": bool(groups) and not fails,
+            "points_met": sorted(pid for pid in groups if pid not in fails),
+            "detail": {"points_failed": fails}, "outside_P": None,
+            "threshold": threshold, "cites": cites}
+
+
+def _j_h9(runs, points):
+    p2 = [r for r in runs if r["phase"] == 2 and r["metrics"].get("mode") == "forward"]
+    ok = bool(p2) and all(r["metrics"].get("fell", False) and not r["blowup"] for r in p2)
+    return {"H9.J": {"kind": "J", "pass": ok, "outside_P": None,
+                     "value": f"{_count(p2, lambda r: r['metrics'].get('fell'))}/{len(p2)}",
+                     "threshold": "once the centre of mass passes the edge the Rover falls "
+                                  "(pitch beyond 20 degrees) in 5 of 5 seeds, no blow-up",
+                     "cites": "3.332 H9"}}
+
+
+def _j_h10(runs, points):
+    p2 = [r for r in runs if r["phase"] == 2]
+    ok = bool(p2) and not any(r["blowup"] for r in p2)
+    return {"H10.J": {"kind": "J", "pass": ok, "outside_P": None,
+                      "value": f"{_count(p2, lambda r: not r['blowup'])}/{len(p2)}",
+                      "threshold": "kinematic bodies push the Rover with no blow-up in 10 of 10 "
+                                   "seeds", "cites": "3.332 H10"}}
+
+
+def _j_h0(runs, points):
+    brake = [r for r in runs if r["phase"] == "brake"]
+    park = [r for r in runs if r["phase"] == "park"]
+    short = [r for r in brake if r["metrics"]["stop_m"] < r["metrics"]["floor_m"]]
+    return {
+        "H12.friction_floor": {"kind": "gate", "pass": bool(brake) and not short,
+                               "value": len(short),
+                               "threshold": "a stop is never shorter than v^2/2 mu g on H0",
+                               "cites": "3.332 H0, H12"},
+        "H12.park": {"kind": "gate", "pass": bool(park) and all(
+            r["metrics"]["drift_mm"] <= 1.0 for r in park),
+            "value": max((r["metrics"]["drift_mm"] for r in park), default=None),
+            "threshold": "parked 60 s, drift <= 1 mm", "cites": "3.332 H12"},
+        "H0.R.braking": {"kind": "R", "pass": None,
+                         "detail": {f"{r['point_id']}|{r['speed']}": r["metrics"]["stop_m"]
+                                    for r in brake},
+                         "cites": "3.332 H0 (a record, not a gate)"}}
+
+
+_J = {"H0": _j_h0, "H1": _j_h1, "H2": _j_h2, "H3": _j_h3, "H5": _j_rep("H5"),
+      "H6": _j_rep("H6"), "H8": _j_h8, "H9": _j_h9, "H10": _j_h10}
+
+
+def _extras(run, scene, rows, heading) -> dict:
+    """The per-scene metrics a J or an R reads that scene_metrics does not
+    (forward runs)."""
+    k, m = scene.case.get("kind"), {}
+    driven = C.driven_wheels(run.point)
+    if scene.name == "H2" and k == "shag" and len(rows) > 1:
+        w = window(rows, rows[0]["t"], rows[0]["t"] + 10.0)
+        a = _along(w, heading)
+        m["advance_10s_m"] = float(a[-1] - a[0])
+    if scene.name == "H2" and k == "shag_block":
+        fc = run.rec.first.get("held_block")
+        m["push_slip"] = slip(window(rows, fc[0], math.inf), driven) if fc else None
+    if scene.name == "H3" and k == "board":
+        found, t0 = stalled(rows, driven, 5.0, 0.02)
+        m["stall"] = found
+        if found:
+            w = window(rows, t0, t0 + 5.0)
+            m["stall_slip"], m["stall_nose_up_deg"] = slip(w, driven), nose_up_deg(w)
+    if scene.name == "H3" and k == "shoes":
+        m["on_shoe"] = any(nm.startswith("shoe") for _, nm in run.rec.resting)
+    if scene.name == "H8" and k == "legs":
+        m["wedged"] = stalled(rows, driven, 3.0, 0.01)[0]
+    if scene.name == "H9" and rows:
+        along = _along(rows, heading) + run.point["com_x"]
+        edge = P["scenes"]["H9"]["edge_x"]
+        m["fell"] = any(abs(math.degrees(r["pitch"])) > 20.0
+                        for r, x in zip(rows, along) if x > edge)
+    if scene.name in ("H4", "H7") and len(rows) > 1:
+        yaw = np.unwrap([r["yaw"] for r in rows])
+        m["yaw_change_deg"] = float(math.degrees(yaw[-1] - yaw[0]))
+    return m
+
+
+# -- fresh-process repeatability (H12, E5, E8) ------------------------------------------
+
+def _first_point(engine, variant, compliant):
+    """The first pivot-plausible point, else the nominal point -- said in the
+    record's notes, since the narrowing may not have judged it plausible."""
+    try:
+        return plausible_points(engine, variant, "plausible", compliant)[0]
+    except (SystemExit, IndexError) as e:
+        NOTES.append(f"no pivot-plausible point available ({str(e) or 'none plausible'}); "
+                     "this check ran at the nominal point, which the narrowing may not hold")
+        return C.nominal_point(P)
+
+
+def t_hashone(Sim, variant, scene_name="H1", point=None, **_):
+    """One run for H12's fresh-process hash: the scene's J case, seed 0, 2 m
+    at 0.3 m/s (0.2 on H5), then a 2 s pivot; the state's sha256 every 0.1 s."""
+    point = point or C.nominal_point(P)
+    case = ({"kind": "step", "height": 0.012, "top": "hardwood", "angle_deg": 0.0}
+            if scene_name == "H1" else {"kind": "towel"})
+    v = 0.3 if scene_name == "H1" else 0.2
+    run = Run(Sim, S.build(scene_name, P, point, case), point, variant, 0)
+    h = C.StateHasher(run.sim)
+    watch = lambda rn: h(rn.sim)   # noqa: E731
+    run.settle()
+    run.drive(v)
+    run.run_for(2.0 / v, watch)
+    run.drive(0.0, 1.0)
+    run.run_for(2.0, watch)
+    run.close()
+    return {"digest": h.hexdigest()}
+
+
+def _fresh(engine, variant, child, n, extra=()) -> list[str]:
+    digests = []
+    for _ in range(n):
+        r = subprocess.run([sys.executable, str(HERE / "protocol.py"), engine, child,
+                            "--variant", variant, *extra], capture_output=True, text=True,
+                           check=True)
+        digests.append(json.loads(r.stdout.strip().splitlines()[-1])["digest"])
+    return digests
+
+
+def t_hash(Sim, variant, engine=None, quick=False, compliant=True, **_):
+    """H12: 'H1's and H5's scenes identical to the bit over 10 fresh processes'."""
+    n = 3 if quick else 10
+    pt = _first_point(engine, variant, compliant)
+    bars, runs = {}, []
+    for sc in ("H1", "H5"):
+        d = _fresh(engine, variant, "hashone", n, ("--scene", sc, "--point", json.dumps(pt)))
+        same = sum(x == d[0] for x in d)
+        bars[f"H12.hash.{sc}"] = {"kind": "gate", "pass": same == n, "value": f"{same}/{n}",
+                                  "threshold": "identical to the bit over 10 fresh processes",
+                                  "detail": {"digests": d}, "cites": "3.332 H12"}
+    return {"points": [{"id": C.point_id(pt), "point": pt, "plausible": None}], "runs": runs,
+            "bars": bars, "pass": all(b["pass"] for b in bars.values())}
+
+
+def _digest_obj(h, obj) -> None:
+    h.update(json.dumps(obj, sort_keys=True, default=_jsonable).encode())
+
+
+def _jsonable(o):
+    if isinstance(o, np.ndarray):
+        return [_jsonable(x) for x in o.tolist()] if o.dtype == object else \
+            hashlib.sha256(np.ascontiguousarray(o).tobytes()).hexdigest()
+    if isinstance(o, (np.floating, np.integer, np.bool_)):
+        return o.item()
+    if isinstance(o, float):
+        return repr(o)
+    return str(o)
+
+
+E5_SCENES = (("H3", {"kind": "shoes"}),                       # dark shoes, the camera's classes
+             ("G", {"floor": "polished_hardwood", "curtains": False}))   # glossy floor, windows
+
+
+def _fault_spec(faults_mod, which: str) -> dict:
+    """E5's spec, {sensor: {fault: on}} (ADAPTER.md): 'all' every fault the
+    layer lists (faults.FAULTS), 'none' none, or one 'sensor:fault'."""
+    table = getattr(faults_mod, "FAULTS", {})
+    if which == "none":
+        return {}
+    if which == "all":
+        return {s: {f: True for f in fs} for s, fs in table.items()}
+    s, f = which.split(":", 1)
+    return {s: {f: True}}
+
+
+def t_e5one(Sim, variant, point=None, fault="all", scene_ix=0, **_):
+    """One E5 run, seeded: E5_SCENES[scene_ix] approached at 0.2 m/s with the
+    faults `fault` asks for; the digest of every sensor reading at decision
+    time (20 Hz) and the state."""
+    sl = sensor_layer()
+    if sl is None:
+        return {"digest": "no-sensor-layer"}
+    point = point or C.nominal_point(P)
+    name, case = E5_SCENES[scene_ix]
+    scene = S.build(name, P, point, case)
+    spec = _fault_spec(sl["faults"], fault)
+    rig = sl["sensors"].Rig(P, point, scene, faults=sl["faults"].Faults(P, spec, 7), seed=7)
+    run = Run(Sim, scene, point, variant, 0, rig=rig)
+    h = hashlib.sha256()
+    every = max(1, int(round(0.05 / run.sim.dt)))
+    k = [0]
+
+    def watch(rn):
+        k[0] += 1
+        if k[0] % every == 0:
+            _digest_obj(h, rig.read())
+            h.update(rn.sim.state_bytes())
+        return True
+    run.settle()
+    run.drive(0.2)
+    run.run_for(3.0, watch)
+    run.close()
+    return {"digest": h.hexdigest()}
+
+
+def t_e5(Sim, variant, engine=None, quick=False, compliant=True, **_):
+    """E5: every fault applies, and a seeded run is bit-identical in 10
+    fresh processes."""
+    if sensor_layer() is None:
+        return _no_sensors("E5")
+    n = 3 if quick else 10
+    pt = _first_point(engine, variant, compliant)
+    pj = ("--point", json.dumps(pt))
+    d = _fresh(engine, variant, "e5one", n, pj)
+    same = sum(x == d[0] for x in d)
+    # 'every fault applies': each fault alone changes the readings against a
+    # fault-free run, in one of E5_SCENES (dark and glossy surfaces, the
+    # camera's classes, the near zone)
+    table = getattr(sensor_layer()["faults"], "FAULTS", {})
+    clean = [_fresh(engine, variant, "e5one", 1, pj + ("--fault", "none", "--scene-ix", str(i)))[0]
+             for i in range(len(E5_SCENES))]
+    applies = {}
+    for s, fs in table.items():
+        for f in fs:
+            got = [_fresh(engine, variant, "e5one", 1,
+                          pj + ("--fault", f"{s}:{f}", "--scene-ix", str(i)))[0]
+                   for i in range(len(E5_SCENES))]
+            applies[f"{s}:{f}"] = any(g != c for g, c in zip(got, clean))
+    ok = same == n and bool(applies) and all(applies.values())
+    bars = {"E5": {"kind": "gate", "pass": ok, "value": f"{same}/{n} identical; "
+                   f"{sum(applies.values())}/{len(applies)} faults apply",
+                   "threshold": "every fault applies, and a seeded run is bit-identical in 10 "
+                                "fresh processes (H12)",
+                   "detail": {"digests": d, "applies": applies}, "cites": "3.332 E5"}}
+    return {"points": [{"id": C.point_id(pt), "point": pt, "plausible": None}], "runs": [],
+            "bars": bars, "pass": ok}
+
+
+def _no_sensors(bar):
+    return {"points": [], "runs": [], "notes": ["the sensor layer is not on this branch"],
+            "bars": {bar: {"kind": "gate", "pass": None,
+                           "detail": {"why": "harness/sensors.py and friends absent"}}},
+            "pass": None}
+
+
+# -- E1, E1b, E7, E8 (the sensor layer on the engine's primitives) ------------------------
+
+class _RefSim:
+    """The Sim with its ray cast replaced by the analytic answer key, so the
+    sensor layer builds E1's reference readings exactly as it builds the
+    engine's."""
+
+    def __init__(self, sim, ref, scene):
+        self._sim, self._ref, self._scene = sim, ref, scene
+
+    def __getattr__(self, k):
+        return getattr(self._sim, k)
+
+    def cast_rays(self, origins, dirs, max_range, include_self=False):
+        return self._ref.cast_rays(P, self._scene, self._sim.chassis(), origins, dirs, max_range,
+                                   include_self=include_self)
+
+
+def _agree(a, b, tol=0.01) -> float:
+    a, b = np.asarray(a, dtype=float), np.asarray(b, dtype=float)
+    if a.size == 0:
+        return 1.0
+    both = np.isfinite(a) & np.isfinite(b)
+    close = np.zeros(a.shape, dtype=bool)
+    close[both] = np.abs(a[both] - b[both]) <= tol
+    return float((close | (np.isinf(a) & np.isinf(b))).mean())
+
+
+def t_e1(Sim, variant, engine=None, quick=False, compliant=True, **_):
+    """E1: in H1-H10 and G, from seeded static poses along each approach,
+    the engine-built scan and depth against the analytic cast (>= 99 % within
+    1 cm), and every hurdle present in exactly the sensors the reference
+    sees it in (the fusion map)."""
+    sl = sensor_layer()
+    if sl is None:
+        return _no_sensors("E1")
+    pt = _first_point(engine, variant, compliant)
+    runs, worst = [], {"scan": 1.0, "depth": 1.0}
+    presence_ok = True
+    for name in S.SCENES:
+        if name in ("H0", "H11"):
+            continue
+        for case in (S.cases(name, P)[:1] if quick else S.cases(name, P)):
+            scene = S.build(name, P, pt, case)
+            names = {b.name for b in scene.bodies if not b.name.startswith("wall")}
+            for d in (0.0, 0.2, 0.4):
+                x, y, yaw = scene.start
+                pose = (x + d * math.cos(yaw), y + d * math.sin(yaw), yaw)
+                sim = Sim(P, scene, pt, variant=variant, pose=pose, seed=0)
+                rig = sl["sensors"].Rig(P, pt, scene, seed=0)
+                eng = rig.snapshot(sim)
+                ref = sl["sensors"].Rig(P, pt, scene, seed=0).snapshot(
+                    _RefSim(sim, sl["reference"], scene))
+                sim.close()
+                a_scan = _agree(eng["scan"]["ranges"], ref["scan"]["ranges"])
+                a_depth = _agree(eng["depth"]["image"], ref["depth"]["image"])
+                pe, pr = seen_by(eng, names), seen_by(ref, names)
+                same = pe == pr
+                presence_ok &= same
+                worst = {"scan": min(worst["scan"], a_scan), "depth": min(worst["depth"], a_depth)}
+                runs.append({"scene": name, "case": case, "point_id": C.point_id(pt), "seed": 0,
+                             "phase": "static", "blowup": False,
+                             "metrics": {"ahead_m": d, "scan_agree": a_scan, "depth_agree": a_depth,
+                                         "presence_engine": pe, "presence_ref": pr,
+                                         "presence_same": same}})
+    ok = worst["scan"] >= 0.99 and worst["depth"] >= 0.99 and presence_ok
+    bars = {"E1": {"kind": "gate", "pass": ok, "value": worst,
+                   "threshold": "every hurdle in exactly the sensors the fusion map names; >= 99 % "
+                                "of scan rays and depth pixels within 1 cm of the analytic answer",
+                   "cites": "3.332 E1"}}
+    return {"points": [{"id": C.point_id(pt), "point": pt, "plausible": None}], "runs": runs,
+            "bars": bars, "pass": ok}
+
+
+def _pixel_rays(pos, rot, hfov_deg, w, h, stride=4):
+    f = (w / 2) / math.tan(math.radians(hfov_deg) / 2)
+    us = np.arange(0, w, stride) + 0.5 - w / 2
+    vs = np.arange(0, h, stride) + 0.5 - h / 2
+    uu, vv = np.meshgrid(us, vs)
+    local = np.stack([np.full_like(uu, f), -uu, -vv], axis=-1).reshape(-1, 3)
+    d = local @ rot.T
+    return np.repeat(pos[None], len(d), axis=0), d / np.linalg.norm(d, axis=1, keepdims=True)
+
+
+def t_e1b(Sim, variant, engine=None, quick=False, compliant=True, **_):
+    """E1b: the pan-tilt view at pan +/-90 and tilt -30..+90 with the chassis
+    masking what it hides: IoU >= 0.95 against the analytic mask (gate); the
+    floor area visible behind the rear bumper at 66, 120 and 160 degrees
+    (score)."""
+    sl = sensor_layer()
+    if sl is None:
+        return _no_sensors("E1b")
+    pt = _first_point(engine, variant, compliant)
+    cam = P["rover"]["pt_camera"]
+    scene = S.build("H0", P, pt, {"layout": "open"})
+    sim = Sim(P, scene, pt, variant=variant, pose=C.seed_pose(0, *scene.start, P=P), seed=0)
+    ch = sim.chassis()
+    tilts = (-30.0, 90.0) if quick else (-30.0, 0.0, 30.0, 60.0, 90.0)
+    ious, area = {}, {}
+    for pan in (-90.0, 90.0):
+        for tilt in tilts:
+            e = np.asarray(sl["sensors"].chassis_mask(sim, P, math.radians(pan), math.radians(tilt),
+                                                      cam["hfov_deg"]), dtype=bool)
+            r = np.asarray(sl["reference"].chassis_mask(P, math.radians(pan), math.radians(tilt),
+                                                        cam["hfov_deg"], e.shape[1], e.shape[0]),
+                           dtype=bool)
+            u = (e | r).sum()
+            ious[f"{pan:+.0f}|{tilt:+.0f}"] = 1.0 if u == 0 else float((e & r).sum() / u)
+        for fov in cam["e1b_hfov_deg"]:
+            pos, rot = C.sensor_pose(P, ch, "pt_camera", pan=math.radians(pan), tilt=math.radians(-30.0))
+            o, d = _pixel_rays(pos, rot, fov, cam["width"], cam["height"])
+            dist, body, _ = sim.cast_rays(o, d, 5.0, include_self=True)
+            hit = np.isfinite(dist) & (np.asarray(body, dtype=object) == "floor")
+            pts = o[hit] + d[hit] * dist[hit][:, None]
+            Rb = C.quat_to_mat(ch["quat"])
+            local = (pts - [ch["x"], ch["y"], ch["z"]]) @ Rb
+            behind = local[local[:, 0] < -ROVER_HALF_LEN]
+            cells = {(int(math.floor(a / 0.01)), int(math.floor(b / 0.01))) for a, b in behind[:, :2]}
+            area[f"{pan:+.0f}|{fov:.0f}"] = len(cells) * 1e-4
+    sim.close()
+    ok = min(ious.values()) >= 0.95
+    bars = {"E1b": {"kind": "gate", "pass": ok, "value": min(ious.values()), "detail": ious,
+                    "threshold": "the chassis mask matches an analytic cast of the CAD, IoU >= 0.95",
+                    "cites": "3.332 E1b"},
+            "E1b.area": {"kind": "score", "pass": None, "detail": area,
+                         "threshold": "floor area visible behind the rear bumper at pan +/-90 "
+                                      "(m^2, 1 cm cells, tilt -30, stride-4 rays)",
+                         "cites": "3.332 E1b"}}
+    return {"points": [{"id": C.point_id(pt), "point": pt, "plausible": None}], "runs": [],
+            "bars": bars, "pass": ok}
+
+
+GLARE_ROVER = (0.35, 0.27, 0.32, 0.47, 0.91, 0.95, 0.35, 0.07, 0.02, 0.01)
+
+
+def t_e7(Sim, variant, engine=None, quick=False, compliant=True, **_):
+    """E7: the engine's primitives (rays from any point, a material tag per
+    surface; the lights are the scene's) -- the gate -- then our glare model's
+    bands in G, recorded per engine against the Rover's."""
+    sl = sensor_layer()
+    pt = _first_point(engine, variant, compliant)
+    rng = np.random.default_rng(332)
+    runs, prim_ok, bands = [], True, {}
+    for case in S.cases("G", P):
+        scene = S.build("G", P, pt, case)
+        sim = Sim(P, scene, pt, variant=variant, pose=C.seed_pose(0, *scene.start, P=P), seed=0)
+        lx, ly, lz = P["scenes"]["G"]["room"]
+        o = rng.uniform([0.3, 0.3, 0.05], [lx - 0.3, ly - 0.3, 1.5], size=(200, 3))
+        d = rng.normal(size=(200, 3))
+        dist, body, mat = sim.cast_rays(o, d, 10.0)
+        tags = {b.name: b.material.name for b in scene.bodies}
+        tags["floor"] = scene.floor.name
+        good = [str(m) == tags.get(str(b), "") for b, m, x in zip(body, mat, dist) if np.isfinite(x)]
+        share = float(np.mean(good)) if good else 0.0
+        if sl is not None:
+            ref = _RefSim(sim, sl["reference"], scene)
+            rd, rb, _ = ref.cast_rays(o, d, 10.0)
+            share = min(share, _agree(dist, rd))
+            ch = sim.chassis()
+            bands[json.dumps(case, sort_keys=True)] = sl["glare"].bands(
+                sim, P, scene, ch, math.radians(P["scenes"]["G"]["camera_tilt_deg"]))
+        prim_ok &= share >= 0.99
+        runs.append({"scene": "G", "case": case, "point_id": C.point_id(pt), "seed": 0,
+                     "phase": "static", "blowup": False, "metrics": {"primitive_agree": share}})
+        sim.close()
+    bars = {"E7.primitives": {"kind": "gate", "pass": prim_ok,
+                              "threshold": "rays cast from any point, a material tag per surface, "
+                                           "light positions (>= 99 % of rays agree)",
+                              "cites": "3.332 E7"}}
+    if sl is not None:
+        main = bands.get(json.dumps(S.cases("G", P)[0], sort_keys=True), {})
+        b = main.get("bands") or []
+        within = len(b) == 10 and all(abs(x - y) <= 0.2 for x, y in zip(b, GLARE_ROVER))
+        matte = [v for k, v in bands.items() if k != json.dumps(S.cases("G", P)[0], sort_keys=True)]
+        bars["E7.bands"] = {"kind": "score", "pass": None, "detail": {
+            "bands": b, "rover": GLARE_ROVER, "within_0_2": within,
+            "ring_reads_0": main.get("ring") == 0,
+            "phantom_50_60cm": (main.get("phantom_m") is not None and 0.5 <= main["phantom_m"] <= 0.6),
+            "matte_or_curtains_return_floor": all(v.get("phantom_m") is None for v in matte)},
+            "threshold": "each band within 0.2 of the Rover's; the ring reads 0 of 30; a "
+                         "reflection reads as a below-floor run 50-60 cm out; matte floor or "
+                         "drawn curtains return the floor (judged once, on our layer)",
+            "cites": "3.332 E7"}
+    return {"points": [{"id": C.point_id(pt), "point": pt, "plausible": None}], "runs": runs,
+            "bars": bars, "pass": prim_ok}
+
+
+def t_e8one(Sim, variant, point=None, **_):
+    sl = sensor_layer()
+    if sl is None:
+        return {"digest": "no-sensor-layer"}
+    point = point or C.nominal_point(P)
+    scene = S.build("H0", P, point, {"layout": "open"})
+    pack = sl["battery"].Pack(P, 7, dip={"v": 1.5, "ms": 100})
+    run = Run(Sim, scene, point, variant, 0)
+    h = hashlib.sha256()
+
+    def watch(rn):
+        pack.on_step(rn.sim)
+        h.update(repr(pack.v).encode())
+        return True
+    run.settle()
+    run.drive(0.2)
+    run.run_for(3.0, watch)
+    run.close()
+    return {"digest": h.hexdigest()}
+
+
+def t_e8(Sim, variant, engine=None, quick=False, compliant=True, **_):
+    """E8: the engine gives each wheel's torque and speed every step (the
+    gate); our pack model's sag and dip, judged once on our layer, and its
+    seeded repeatability in fresh processes."""
+    sl = sensor_layer()
+    pt = _first_point(engine, variant, compliant)
+    scene = S.build("H0", P, pt, {"layout": "open"})
+    run = Run(Sim, scene, pt, variant, 0)
+    pack = sl["battery"].Pack(P, 7) if sl is not None else None
+    vs = []
+
+    def watch(rn):
+        if pack is not None:
+            pack.on_step(rn.sim)
+            vs.append(pack.v)
+        return True
+    run.settle()
+    v_rest = pack.v if pack is not None else None
+    run.drive(0.2)
+    run.run_for(5.0 if quick else 10.0, watch)
+    ok = run.rec.torque_ok
+    run.close()
+    bars = {"E8.signal": {"kind": "gate", "pass": ok,
+                          "threshold": "each wheel's torque and speed every step",
+                          "cites": "3.332 E8"}}
+    if pack is not None:
+        n = 3 if quick else 10
+        d = _fresh(engine, variant, "e8one", n, ("--point", json.dumps(pt)))
+        tail = vs[len(vs) // 2:]
+        sag = (v_rest - float(np.mean(tail))) if tail else None
+        bars["E8.pack"] = {"kind": "score", "pass": None, "detail": {
+            "sag_v": sag, "cruise_v": float(np.mean(tail)) if tail else None,
+            "repeatable": len(set(d)) == 1, "digests": d},
+            "threshold": "cruising sag 0.5-0.6 V at 11.1-11.8 V; the start dip swept; "
+                         "bit-repeatable with the dip seeded (judged once, on our layer)",
+            "cites": "3.332 E8"}
+    return {"points": [{"id": C.point_id(pt), "point": pt, "plausible": None}], "runs": [],
+            "bars": bars, "pass": ok}
+
+
+def t_hold(Sim, variant, points, quick=False, **_):
+    """H1's actual hold speed (R): per height and point, square on, seed 0,
+    from 0.03 to 0.50 m/s in 0.05 steps, then 0.01 steps within 0.05 of the
+    change."""
+    hs = RUNS["hold_search"]
+    coarse = list(np.round(np.arange(hs["from"], hs["to"] + 1e-9, hs["step"]), 3))
+    runs, out = [], {}
+    heights = P["scenes"]["H1"]["heights"][:1] if quick else P["scenes"]["H1"]["heights"]
+    for core in points:
+        for hgt in heights:
+            case = {"kind": "step", "height": hgt, "top": "hardwood", "angle_deg": 0.0}
+            scene = S.build("H1", P, core, case)
+
+            def crosses(v):
+                run = Run(Sim, scene, core, variant, 0)
+                run.settle()
+                t0 = run.sim.time
+                run.drive(v)
+                run.run_for(_duration(scene, v))
+                rows = window(run.rec.samples, t0, math.inf)
+                c = crossed_edge(rows, scene.start[2], _h1_edge_along(scene))
+                runs.append({"scene": "H1", "case": case, "point_id": C.point_id(core), "seed": 0,
+                             "phase": "hold", "speed": float(v), "blowup": run.rec.blowup,
+                             "metrics": {"crossed": c}})
+                run.close()
+                return c
+            res = [(v, crosses(v)) for v in (coarse[:2] if quick else coarse)]
+            change = next((v for (u, a), (v, b) in zip(res, res[1:]) if a != b), None)
+            fine = {}
+            if change is not None and not quick:
+                for v in np.round(np.arange(change - hs["fine_window"], change + 1e-9, hs["fine"]), 3):
+                    if v >= hs["from"]:
+                        fine[float(v)] = crosses(float(v))
+            held = [v for v, c in list(res) + list(fine.items()) if not c]
+            out[f"{C.point_id(core)}|{hgt}"] = max(held) if held else None
+    bars = {"H1.R.hold_speed": {"kind": "R", "pass": None, "detail": out,
+                                "threshold": "the highest speed that still holds, per height and "
+                                             "point", "cites": "3.332 H1 (3.329.C's K4b)"}}
+    return {"points": [{"id": C.point_id(p), "point": p, "plausible": True} for p in points],
+            "runs": runs, "bars": bars, "pass": None}
+
+
+# -- the CLI ---------------------------------------------------------------------
+
+TESTS = ("pivot", *S.SCENES, "hold", "hash", "e1", "e1b", "e5", "e7", "e8",
+         "hashone", "e5one", "e8one")
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser()
+    ap.add_argument("engine")
+    ap.add_argument("test", choices=TESTS + ("variants",))
+    ap.add_argument("--variant")
+    ap.add_argument("--quick", action="store_true")
+    ap.add_argument("--out")
+    ap.add_argument("--points", default="plausible")
+    ap.add_argument("--scene", default="H1")
+    ap.add_argument("--point")
+    ap.add_argument("--fault", default="all")
+    ap.add_argument("--scene-ix", type=int, default=0)
+    a = ap.parse_args(argv)
+    Sim = load(a.engine)
+    if a.test == "variants":
+        print(json.dumps({"variants": list(Sim.VARIANTS), "compliant": Sim.COMPLIANT,
+                          "render": Sim.CAN_RENDER, "depth": Sim.CAN_DEPTH}))
+        return
+    variant = a.variant or Sim.VARIANTS[0]
+    point = json.loads(a.point) if a.point else None
+    kw = {"quick": a.quick, "compliant": Sim.COMPLIANT, "engine": a.engine}
+    t0 = time.perf_counter()
+    if a.test in ("hashone", "e5one", "e8one"):
+        fn = {"hashone": t_hashone, "e5one": t_e5one, "e8one": t_e8one}[a.test]
+        print(json.dumps(fn(Sim, variant, scene_name=a.scene, point=point, fault=a.fault,
+                            scene_ix=a.scene_ix)))
+        return
+    if a.test == "pivot":
+        res = t_pivot(Sim, variant, **kw)
+    elif a.test in S.SCENES or a.test == "hold":
+        pts = plausible_points(a.engine, variant, a.points, Sim.COMPLIANT, quick=a.quick)
+        if not pts:
+            raise SystemExit(f"no points of P to search ({a.points!r}): an engine with no "
+                             "pivot-plausible point is out (3.332, decision rule 1)")
+        if a.test == "hold":
+            res = t_hold(Sim, variant, pts, **kw)
+        else:
+            res = t_scene(Sim, variant, a.test, pts, sl=sensor_layer(), **kw)
+    else:
+        res = {"hash": t_hash, "e1": t_e1, "e1b": t_e1b, "e5": t_e5, "e7": t_e7,
+               "e8": t_e8}[a.test](Sim, variant, **kw)
+    probe = Sim(P, S.build("H0", P, C.nominal_point(P), {"layout": "open"}),
+                C.nominal_point(P), variant=variant)
+    settings, dt = probe.settings(), float(probe.dt)
+    probe.close()
+    rec = {"schema": C.SCHEMA_VERSION, "round": "R1", "engine": a.engine, "variant": variant,
+           "test": a.test, "commit": _commit(), "params_fingerprint": C.params_fingerprint(P),
+           "settings": settings, "dt": dt, "quick": a.quick, "timed": False,
+           "started_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+           "wall_s": time.perf_counter() - t0, "points": res.get("points", []),
+           "runs": res.get("runs", []), "bars": res.get("bars", {}), "pass": res.get("pass"),
+           "notes": res.get("notes", []) + NOTES + [
+               "untimed: wall_s is bookkeeping, never a result (timed.py takes timed numbers)",
+               f"a J with no seed count of its own is judged at {UNSTATED_SEEDS[0]} of "
+               f"{UNSTATED_SEEDS[1]} (amendment 2)"]}
+    errs = C.validate(_plain(rec), C.load_schema())
+    if errs:
+        raise SystemExit("record does not match schema.json: " + "; ".join(errs[:10]))
+    text = json.dumps(_plain(rec))
+    if a.out:
+        out = Path(a.out)
+        tmp = out.with_name(out.name + ".tmp")
+        tmp.write_text(text + "\n")
+        os.replace(tmp, out)            # never a truncated record over a good one
+    print(text)
+
+
+def _plain(o):
+    """JSON-ready: numpy scalars and arrays to Python, tuples to lists,
+    non-finite floats kept (json writes them as NaN/Infinity)."""
+    if isinstance(o, dict):
+        return {str(k): _plain(v) for k, v in o.items()}
+    if isinstance(o, (list, tuple)):
+        return [_plain(v) for v in o]
+    if isinstance(o, np.ndarray):
+        return _plain(o.tolist())
+    if isinstance(o, (np.floating,)):
+        return float(o)
+    if isinstance(o, (np.integer,)):
+        return int(o)
+    if isinstance(o, np.bool_):
+        return bool(o)
+    return o
+
+
+def _commit():
+    try:
+        return subprocess.run(["git", "rev-parse", "HEAD"], cwd=HERE, capture_output=True,
+                              text=True, check=True).stdout.strip()
+    except (OSError, subprocess.CalledProcessError):
+        return None
+
+
+if __name__ == "__main__":
+    main()

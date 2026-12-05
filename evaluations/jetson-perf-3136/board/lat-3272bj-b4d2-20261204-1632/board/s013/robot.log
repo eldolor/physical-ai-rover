@@ -1,0 +1,37 @@
+robot server memory lock: {"locked": true, "errno": null, "error": null, "limit_soft_kb": "unlimited", "limit_hard_kb": "unlimited", "vm_lck_kb": 19696, "vm_rss_kb": 9792}
+1796427036.666 WARNING identity mission=- vision-picar robot server starting -- version=2026.12.0 git=749c64a06c executable=/home/picar/bench-3136/.venv/bin/python config=(default)
+1796427038.371 WARNING ros_drive mission=- a send to the bridge failed -- ROS marked down until it answers
+1796427045.231 WARNING server mission=20261204T233044.734332Z-red_backpack nogo: 0 zone(s) for map-f14d348c
+1796427045.741 WARNING server mission=20261204T233044.734332Z-red_backpack refused (preempted) for ros: brain is driving -- one autonomous driver at a time, so ros was refused until it lapses
+1796427055.764 WARNING server mission=20261204T233044.734332Z-red_backpack refused (preempted) for ros: brain is driving -- one autonomous driver at a time, so ros was refused until it lapses
+1796427070.665 WARNING server mission=20261204T233044.734332Z-red_backpack refused (preempted) for ros: brain is driving -- one autonomous driver at a time, so ros was refused until it lapses
+1796427090.919 WARNING server mission=20261204T233044.734332Z-red_backpack refused (preempted) for ros: brain is driving -- one autonomous driver at a time, so ros was refused until it lapses
+1796427102.597 WARNING server mission=20261204T233044.734332Z-red_backpack refused (preempted) for ros: brain is driving -- one autonomous driver at a time, so ros was refused until it lapses
+1796427110.084 WARNING server mission=20261204T233044.734332Z-red_backpack refused (preempted) for ros: brain is driving -- one autonomous driver at a time, so ros was refused until it lapses
+1796427119.247 WARNING server mission=20261204T233044.734332Z-red_backpack refused (preempted) for ros: brain is driving -- one autonomous driver at a time, so ros was refused until it lapses
+1796427144.714 WARNING server mission=20261204T233044.734332Z-red_backpack refused (preempted) for ros: brain is driving -- one autonomous driver at a time, so ros was refused until it lapses
+1796427216.263 WARNING server mission=20261204T233044.734332Z-red_backpack refused (preempted) for ros: brain is driving -- one autonomous driver at a time, so ros was refused until it lapses
+1796427234.484 WARNING server mission=20261204T233044.734332Z-red_backpack refused (preempted) for ros: brain is driving -- one autonomous driver at a time, so ros was refused until it lapses
+1796427254.829 WARNING server mission=20261204T233044.734332Z-red_backpack refused (preempted) for ros: brain is driving -- one autonomous driver at a time, so ros was refused until it lapses
+1796427279.105 WARNING server mission=20261204T233044.734332Z-red_backpack refused (preempted) for ros: brain is driving -- one autonomous driver at a time, so ros was refused until it lapses
+1796427293.052 WARNING server mission=20261204T233044.734332Z-red_backpack refused (preempted) for ros: brain is driving -- one autonomous driver at a time, so ros was refused until it lapses
+1796427295.643 WARNING server mission=20261204T233044.734332Z-red_backpack refused (safety_distance) for ros: forward clamped: 19.1cm <= 20cm (depth_grid, aged 155 ms)
+1796427295.679 WARNING server mission=20261204T233044.734332Z-red_backpack refused (safety_distance) for ros: forward clamped: 19.5cm <= 20cm (depth_grid)
+1796427295.732 WARNING server mission=20261204T233044.734332Z-red_backpack refused (safety_distance) for ros: forward clamped: 19.5cm <= 20cm (depth_grid)
+1796427295.784 WARNING server mission=20261204T233044.734332Z-red_backpack refused (safety_distance) for ros: forward clamped: 19.5cm <= 20cm (depth_grid)
+1796427295.834 WARNING server mission=20261204T233044.734332Z-red_backpack refused (safety_distance) for ros: forward clamped: 19.5cm <= 20cm (depth_grid)
+1796427295.887 WARNING server mission=20261204T233044.734332Z-red_backpack refused (safety_distance) for ros: forward clamped: 19.5cm <= 20cm (depth_grid)
+1796427295.936 WARNING server mission=20261204T233044.734332Z-red_backpack refused (safety_distance) for ros: forward clamped: 19.5cm <= 20cm (depth_grid)
+1796427295.981 WARNING server mission=20261204T233044.734332Z-red_backpack refused (safety_distance) for ros: forward clamped: 19.5cm <= 20cm (depth_grid)
+1796427296.040 WARNING server mission=20261204T233044.734332Z-red_backpack refused (safety_distance) for ros: forward clamped: 19.5cm <= 20cm (depth_grid)
+1796427296.078 WARNING server mission=20261204T233044.734332Z-red_backpack refused (safety_distance) for ros: forward clamped: 19.5cm <= 20cm (depth_grid)
+1796427296.131 WARNING server mission=20261204T233044.734332Z-red_backpack refused (safety_distance) for ros: forward clamped: 19.5cm <= 20cm (depth_grid)
+1796427296.178 WARNING server mission=20261204T233044.734332Z-red_backpack refused (safety_distance) for ros: forward clamped: 19.5cm <= 20cm (depth_grid)
+1796427296.228 WARNING server mission=20261204T233044.734332Z-red_backpack refused (safety_distance) for ros: forward clamped: 19.5cm <= 20cm (depth_grid)
+1796427296.279 WARNING server mission=20261204T233044.734332Z-red_backpack refused (safety_distance) for ros: forward clamped: 19.5cm <= 20cm (depth_grid)
+1796427299.005 WARNING server mission=20261204T233044.734332Z-red_backpack refused (preempted) for ros: brain is driving -- one autonomous driver at a time, so ros was refused until it lapses
+1796427348.296 WARNING server mission=20261204T233044.734332Z-red_backpack refused (preempted) for ros: brain is driving -- one autonomous driver at a time, so ros was refused until it lapses
+1796427354.447 WARNING server mission=- shutdown: signal 15 -- the wheels commanded to stop; every move is refused from here (shutting_down)
+1796427354.447 WARNING ros_drive mission=- a send to the bridge failed -- ROS marked down until it answers
+1796427354.448 WARNING server mission=- stop: could not end the nav2 goal yet, retrying: [Errno 111] Connection refused
+1796427355.697 WARNING server mission=- shutdown: the nav2 goal not seen ended within 1.0s -- it may outlive the restart

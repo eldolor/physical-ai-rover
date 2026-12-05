@@ -1,0 +1,443 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (C) 2026 Anshu Gaind
+"""3.338.B: R1's protocol and runner against the fake adapter.
+
+The sensor layer (harness/sensors.py and friends) is another worker's; here a
+stub written by ADAPTER.md's names stands in for it, so these tests also pin
+the calls the protocol makes. Nothing here judges an engine: the fake's
+numbers mean nothing.
+"""
+
+from __future__ import annotations
+
+import json
+import math
+import os
+import subprocess
+import sys
+import textwrap
+from pathlib import Path
+
+import numpy as np
+import pytest
+
+HARNESS = Path(__file__).resolve().parents[1] / "evaluations" / "engine-reeval-3332" / "harness"
+_NAMES = ("common", "scenes", "fake_adapter", "protocol", "run_r1",
+          "sensors", "reference", "faults", "glare", "battery")
+
+STUB = {
+    "sensors.py": '''
+        import math, zlib, numpy as np
+        import common as C
+
+        def _scan(sim, P, rig_faults=None):
+            pos, rot = C.sensor_pose(P, sim.chassis(), "lidar")
+            n = P["sensors"]["scan"]["rays"]
+            a = np.arange(n) * 2 * math.pi / n
+            d = np.stack([np.cos(a), np.sin(a), np.zeros(n)], 1) @ rot.T
+            dist, body, mat = sim.cast_rays(np.repeat(pos[None], n, 0), d, 12.0)
+            if rig_faults is not None and rig_faults.spec:
+                # each fault on drops its own seeded tenth of the rays
+                for s, fs in sorted(rig_faults.spec.items()):
+                    for f in sorted(fs):
+                        if f not in rig_faults.noop:
+                            r = np.random.default_rng(zlib.crc32(f"{s}:{f}".encode()))
+                            dist = np.where(r.random(n) < 0.1, np.inf, dist)
+            return {"ranges": dist, "bodies": body, "astern_occluded": True}
+
+        def _depth(sim, P):
+            pos, rot = C.sensor_pose(P, sim.chassis(), "oakd")
+            u = np.linspace(-0.5, 0.5, 8)
+            uu, vv = np.meshgrid(u, u)
+            d = np.stack([np.ones_like(uu), -uu, -vv - 0.3], -1).reshape(-1, 3) @ rot.T
+            dist, body, _ = sim.cast_rays(np.repeat(pos[None], len(d), 0), d, 1.5)
+            return {"image": dist.reshape(8, 8), "bodies": np.asarray(body).reshape(8, 8)}
+
+        class Rig:
+            def __init__(self, P, point, scene, faults=None, seed=0):
+                self.P, self.faults, self.last, self.t = P, faults, None, -1.0
+            def set_pan_tilt(self, pan, tilt):
+                pass
+            def on_step(self, sim):
+                if sim.time - self.t >= 0.1 - 1e-9:
+                    self.t = sim.time
+                    self.last = self.snapshot(sim)
+                    self.last["scan"] = _scan(sim, self.P, self.faults)
+            def read(self):
+                return dict(self.last or {}, imu={}, wheels={})
+            def snapshot(self, sim):
+                return {"scan": _scan(sim, self.P), "depth": _depth(sim, self.P), "band": {},
+                        "camera": {"objects": []}}
+
+        def chassis_mask(sim, P, pan, tilt, hfov_deg):
+            pos, rot = C.sensor_pose(P, sim.chassis(), "pt_camera", pan=pan, tilt=tilt)
+            u = np.linspace(-1, 1, 12)
+            uu, vv = np.meshgrid(u, u)
+            d = np.stack([np.ones_like(uu), -uu, -vv], -1).reshape(-1, 3) @ rot.T
+            _, body, _ = sim.cast_rays(np.repeat(pos[None], len(d), 0), d, 2.0, include_self=True)
+            return np.array([str(b).startswith("rover/") for b in body]).reshape(12, 12)
+    ''',
+    "reference.py": '''
+        import fake_adapter, scenes as S, common as C
+
+        def _sim(P, scene, chassis):
+            pt = C.nominal_point(P)
+            return fake_adapter.Sim(P, scene, pt, pose=(chassis["x"], chassis["y"], chassis["yaw"]))
+
+        def cast_rays(P, scene, chassis, origins, dirs, max_range, include_self=False):
+            return _sim(P, scene, chassis).cast_rays(origins, dirs, max_range, include_self)
+
+        def chassis_mask(P, pan, tilt, hfov_deg, width, height):
+            import sensors
+            pt = C.nominal_point(P)
+            sc = S.build("H0", P, pt, {"layout": "open"})
+            return sensors.chassis_mask(fake_adapter.Sim(P, sc, pt), P, pan, tilt, hfov_deg)
+    ''',
+    "faults.py": '''
+        import numpy as np
+
+        import os
+        FAULTS = {"scan": ("dropout_dark", "age"), "camera": ("recall",)}
+
+        class Faults:
+            def __init__(self, P, spec, seed):
+                for sensor, faults in spec.items():          # the real layer's shape check
+                    assert sensor in FAULTS and all(f in FAULTS[sensor] for f in faults)
+                self.spec = spec
+                self.noop = set(os.environ.get("STUB_NOOP_FAULTS", "").split(","))
+    ''',
+    "glare.py": '''
+        def bands(sim, P, scene, chassis, tilt):
+            polished = scene.floor.name == "polished_hardwood"
+            lit = scene.lights and scene.lights[0].intensity > 0.5
+            return {"bands": [0.35, 0.27, 0.32, 0.47, 0.91, 0.95, 0.35, 0.07, 0.02, 0.01],
+                    "ring": 0, "phantom_m": 0.55 if polished and lit else None}
+    ''',
+    "battery.py": '''
+        class Pack:
+            def __init__(self, P, seed, dip=None):
+                self.v = 12.0
+            def on_step(self, sim):
+                self.v = 12.0 - 0.05 * sum(abs(w["torque"]) for w in sim.wheels().values())
+    ''',
+}
+
+
+@pytest.fixture(scope="module")
+def stub_dir(tmp_path_factory):
+    d = tmp_path_factory.mktemp("sensor_stub")
+    for name, src in STUB.items():
+        (d / name).write_text(textwrap.dedent(src))
+    return d
+
+
+@pytest.fixture(scope="module")
+def H(stub_dir):
+    """The harness's modules (and the stub) on sys.path for this module only;
+    other evaluations ship a `common` too, so both are given back after."""
+    saved_mods = {n: sys.modules.pop(n, None) for n in _NAMES}
+    saved_path = list(sys.path)
+    sys.path[:0] = [str(stub_dir), str(HARNESS)]
+    import fake_adapter  # noqa: F401
+    import protocol  # noqa: F401
+    import run_r1  # noqa: F401
+    mods = {n: sys.modules[n] for n in ("common", "scenes", "fake_adapter", "protocol", "run_r1")}
+    yield type("H", (), mods)
+    sys.path[:] = saved_path
+    for n, m in saved_mods.items():
+        if m is None:
+            sys.modules.pop(n, None)
+        else:
+            sys.modules[n] = m
+
+
+@pytest.fixture()
+def env(stub_dir, tmp_path, monkeypatch):
+    """Children (fresh processes) see the stub; results go to tmp."""
+    monkeypatch.setenv("PYTHONPATH", os.pathsep.join([str(stub_dir), os.environ.get("PYTHONPATH", "")]))
+    monkeypatch.setenv("R1_RESULTS", str(tmp_path / "results"))
+    return tmp_path / "results"
+
+
+def _pt(H, **kw):
+    return dict(H.common.nominal_point(H.protocol.P), **kw)
+
+
+# -- helpers over samples ----------------------------------------------------------
+
+def _rows(xs, speeds, pitch=0.0, dt=0.05):
+    return [{"t": i * dt, "x": x, "y": 0.0, "z": 0.0, "roll": 0.0, "pitch": pitch, "yaw": 0.0,
+             "angle": {n: s * i * dt for n in ("L0", "L2", "R0", "R2")},
+             "speed": {n: s for n in ("L0", "L2", "R0", "R2")}}
+            for i, (x, s) in enumerate(zip(xs, speeds))]
+
+
+def test_stall_slip_and_pitch_helpers(H):
+    pr = H.protocol
+    driven = ("L0", "L2", "R0", "R2")
+    still = _rows([0.0] * 120, [5.0] * 120, pitch=-math.radians(2.0))
+    found, t0 = pr.stalled(still, driven, 5.0, 0.02)
+    assert found and t0 == 0.0
+    assert pr.slip(still, driven) == pytest.approx(1.0)
+    assert pr.nose_up_deg(still) == pytest.approx(2.0)
+    rolling = _rows([0.04 * i * 0.05 * 5 for i in range(120)], [5.0] * 120)
+    assert not pr.stalled(rolling, driven, 5.0, 0.02)[0]
+    assert pr.slip(rolling, driven) == pytest.approx(0.0, abs=1e-9)
+    stopped = _rows([0.0] * 120, [0.0] * 120)
+    assert not pr.stalled(stopped, driven, 3.0, 0.01)[0]     # wheels not turning: no wedge
+
+
+def test_ahead_reads_scan_and_camera(H):
+    pr = H.protocol
+    n = 450
+    rng = np.full(n, np.inf)
+    rng[0] = 0.3                                             # straight ahead of the lidar
+    d = pr.ahead_m({"scan": {"ranges": rng}}, None)
+    assert d == pytest.approx(0.3 - (0.1226 - 0.0398))
+    assert pr.ahead_m({"camera": {"objects": [{"floor_point": (0.5, 0.0)}]}}, None) == \
+        pytest.approx(0.5 - 0.1226)
+    assert pr.ahead_m({}, None) == math.inf
+    band = {"origin_x_cm": 6.53, "zones": [{"status": "range", "distance_cm": 40.0, "bearing_deg": 0.0},
+                                            {"status": "range", "distance_cm": 25.0, "bearing_deg": 60.0},
+                                            {"status": "no_target", "distance_cm": None}]}
+    assert pr.ahead_m({"band": band}, None) == pytest.approx(0.0653 + 0.40 - 0.1226)
+
+
+# -- the judging, on made-up runs ----------------------------------------------------
+
+def _run(scene, case, pid, seed, speed, phase=2, **m):
+    base = {"mode": "forward", "h12_depth": {"pass": True, "max_mm": 0.1, "max_beyond_mm": 0.1}}
+    base.update(m)
+    return {"scene": scene, "case": case, "point_id": pid, "seed": seed, "speed": speed,
+            "phase": phase, "blowup": False, "max_depth_mm": 0.1, "max_depth_beyond_mm": 0.1,
+            "static_deflection_mm": 0.0, "metrics": base,
+            "signals": {"ok": True, "torque_every_step": True}}
+
+
+EDGE12 = {"kind": "step", "height": 0.012, "top": "hardwood", "angle_deg": 0.0}
+
+
+def test_h1_j_needs_cross_and_hold_at_the_same_point(H):
+    pr = H.protocol
+    runs = []
+    for s in range(5):     # point a: crosses at 0.3 in 4/5, holds at 0.03 in 5/5
+        runs.append(_run("H1", EDGE12, "a", s, 0.3, crossed=s != 0))
+        runs.append(_run("H1", EDGE12, "a", s, 0.03, crossed=False))
+        # point b: crosses everywhere (never holds)
+        runs.append(_run("H1", EDGE12, "b", s, 0.3, crossed=True))
+        runs.append(_run("H1", EDGE12, "b", s, 0.03, crossed=True))
+    bars = pr.judge("H1", runs, {})
+    assert bars["H1.J.edge12"]["pass"] and bars["H1.J.edge12"]["points_met"] == ["a"]
+    runs = [r for r in runs if r["point_id"] == "b"]
+    assert not pr.judge("H1", runs, {})["H1.J.edge12"]["pass"]
+
+
+def test_e3_lets_only_the_sofa_report_a_holding_wedge(H):
+    pr = H.protocol
+    held = {"freed": False, "back_m": 0.01, "holding_contacts": [{"a": "rover/pt_head", "b": "sofa",
+                                                                 "force": 12.0}]}
+    sofa = _run("H8", {"kind": "sofa"}, "a", 0, 0.2, phase=3, **held)
+    legs = _run("H8", {"kind": "legs"}, "a", 0, 0.2, phase=3, **held)
+    assert pr.judge("H8", [sofa], {})["E3"]["pass"] is True
+    assert pr.judge("H8", [sofa, legs], {})["E3"]["pass"] is False
+    fell = _run("H9", {"kind": "drop"}, "a", 0, 0.1, phase=3, freed=False, holding_contacts=[])
+    assert pr.judge("H9", [fell], {})["E3"]["pass"] is None      # recorded, not judged
+
+
+def test_h12_depth_caps_edge_scenes_at_1mm(H):
+    pr, S = H.protocol, H.scenes
+    sc = S.build("H1", pr.P, _pt(H), {"kind": "step", "height": 0.020, "top": "hardwood",
+                                      "angle_deg": 0.0})
+
+    class R:
+        depth, wheel_floor = {"step": 0.0012}, 0.0
+    assert not pr.h12_depth(R, sc, 0.03)["pass"]       # a quarter of 20 mm is 5, the cap 1
+    assert pr.h12_depth(R, sc, 0.3)["pass"]            # impacts: under half (10 mm)
+    R.wheel_floor = 0.004
+    assert not pr.h12_depth(R, sc, 0.3)["pass"]        # wheel-floor under 3 mm
+    # amendment 1: a compliant run is judged beyond its static deflection
+    R.depth, R.wheel_floor = {"step": 0.0035}, 0.0055
+    d = pr.h12_depth(R, sc, 0.03, deflection=0.003)
+    assert d["pass"] and d["max_mm"] == pytest.approx(5.5) and d["max_beyond_mm"] == pytest.approx(2.5)
+    assert not pr.h12_depth(R, sc, 0.03, deflection=0.0)["pass"]
+
+
+# -- end to end on the fake --------------------------------------------------------
+
+def test_pivot_narrowing_on_the_fake(H):
+    pr = H.protocol
+    pts = [_pt(H, kv=kv) for kv in (1.0, 10.0, 50.0)]
+    res = pr.t_pivot(H.fake_adapter.Sim, "default", pts=pts)
+    by_kv = {p["point"]["kv"]: p for p in res["points"]}
+    assert by_kv[1.0]["plausible"] is False and "open loop" in by_kv[1.0]["why"]
+    assert by_kv[10.0]["plausible"] is True
+    assert res["bars"]["pivot"]["pass"]
+
+
+def test_h1_scene_runs_every_phase_and_validates(H, env):
+    pr, C = H.protocol, H.common
+    cases = [dict(EDGE12), dict(EDGE12, height=0.020),
+             {"kind": "step", "height": 0.006, "top": "carpet", "angle_deg": 0.0}]
+    res = pr.t_scene(H.fake_adapter.Sim, "default", "H1", [_pt(H)], quick=True,
+                     sl=pr.sensor_layer(), cases=cases)
+    phases = {r["phase"] for r in res["runs"]}
+    assert phases == {1, 2, 3}
+    p1 = [r for r in res["runs"] if r["phase"] == 1]
+    assert all("skipped" not in r["metrics"] for r in p1)
+    tall = [r for r in res["runs"] if r["phase"] == 2 and r["case"].get("height") == 0.020]
+    assert tall and not any(r["metrics"]["crossed"] for r in tall)   # the fake stops at 20 mm
+    for bar in ("H12.blowup", "H12.depth", "E2", "E3", "H1.J.edge12", "H1.J.carpet_pitch"):
+        assert bar in res["bars"], bar
+    assert res["bars"]["E2"]["pass"] and res["bars"]["H12.blowup"]["pass"]
+    rec = {"schema": "r1/1", "round": "R1", "engine": "fake", "variant": "default", "test": "H1",
+           "params_fingerprint": "x", "settings": {}, "dt": 0.002, "quick": True, "timed": False,
+           **{k: res[k] for k in ("points", "runs", "bars", "pass")}}
+    assert C.validate(pr._plain(rec), C.load_schema()) == []
+
+
+def test_phase1_is_recorded_as_skipped_without_the_sensor_layer(H):
+    pr, S = H.protocol, H.scenes
+    sc = S.build("H4", pr.P, _pt(H), {"kind": "ball"})
+    out = pr.phase1(H.fake_adapter.Sim, sc, _pt(H), "default", 0, 0.2, None, 1.0)
+    assert "skipped" in out
+
+
+def test_e1_and_e1b_against_the_stub(H, env):
+    pr = H.protocol
+    e1 = pr.t_e1(H.fake_adapter.Sim, "default", engine="fake", quick=True, compliant=False)
+    assert e1["bars"]["E1"]["pass"], e1["bars"]["E1"]
+    assert {r["scene"] for r in e1["runs"]} == set(H.scenes.SCENES) - {"H0", "H11"}
+    e1b = pr.t_e1b(H.fake_adapter.Sim, "default", engine="fake", quick=True, compliant=False)
+    assert e1b["bars"]["E1b"]["pass"]
+    assert set(e1b["bars"]["E1b.area"]["detail"]) == {f"{p:+.0f}|{f:.0f}" for p in (-90, 90)
+                                                       for f in (66, 120, 160)}
+
+
+def test_e7_primitives_and_bands(H, env):
+    pr = H.protocol
+    res = pr.t_e7(H.fake_adapter.Sim, "default", engine="fake", compliant=False)
+    assert res["bars"]["E7.primitives"]["pass"]
+    det = res["bars"]["E7.bands"]["detail"]
+    assert det["within_0_2"] and det["ring_reads_0"] and det["phantom_50_60cm"]
+    assert det["matte_or_curtains_return_floor"]
+
+
+def test_fresh_process_hashes_repeat(H, env):
+    pr = H.protocol
+    res = pr.t_hash(H.fake_adapter.Sim, "default", engine="fake", quick=True, compliant=False)
+    assert res["bars"]["H12.hash.H1"]["pass"] and res["bars"]["H12.hash.H5"]["pass"]
+    e5 = pr.t_e5(H.fake_adapter.Sim, "default", engine="fake", quick=True, compliant=False)
+    assert e5["bars"]["E5"]["pass"], e5["bars"]["E5"]
+    assert set(e5["bars"]["E5"]["detail"]["applies"]) == {"scan:dropout_dark", "scan:age",
+                                                          "camera:recall"}
+
+
+def test_e5_fails_a_fault_that_changes_nothing(H, env, monkeypatch):
+    monkeypatch.setenv("STUB_NOOP_FAULTS", "recall")
+    pr = H.protocol
+    e5 = pr.t_e5(H.fake_adapter.Sim, "default", engine="fake", quick=True, compliant=False)
+    assert not e5["bars"]["E5"]["pass"]
+    assert e5["bars"]["E5"]["detail"]["applies"]["camera:recall"] is False
+
+
+def test_run_r1_writes_records_and_never_overwrites_a_good_one(H, env, tmp_path):
+    runner = HARNESS / "run_r1.py"
+    res = tmp_path / "results"
+    p = subprocess.run([sys.executable, str(runner), "fake", "--tests", "pivot", "--quick",
+                        "--results", str(res)], capture_output=True, text=True)
+    assert p.returncode == 0, p.stderr
+    rec = json.loads((res / "fake" / "pivot-default.json").read_text())
+    assert rec["schema"] == "r1/1" and rec["timed"] is False
+    assert "load_before" in rec and "load_after" in rec
+    # a scene with no pivot record for its points fails: the error goes beside
+    good = res / "fake" / "H4-default.json"
+    good.write_text('{"keep": true}\n')
+    p = subprocess.run([sys.executable, str(runner), "fake", "--tests", "H4", "--points", "zzz",
+                        "--quick", "--results", str(res)], capture_output=True, text=True)
+    assert p.returncode != 0
+    assert json.loads(good.read_text()) == {"keep": True}
+    err = json.loads((res / "fake" / "H4-default.error.json").read_text())
+    assert err["pass"] is False and "no points" in err["error"] and err["earlier_result_kept"]
+    p = subprocess.run([sys.executable, str(runner), "fake", "--tests", "nope",
+                        "--results", str(res)], capture_output=True, text=True)
+    assert p.returncode != 0 and "unknown tests" in p.stderr
+
+
+def test_run_r1_hands_timed_runs_to_timed_py(H):
+    p = subprocess.run([sys.executable, str(HARNESS / "run_r1.py"), "fake", "--timed"],
+                       capture_output=True, text=True)
+    if (HARNESS / "timed.py").exists():
+        pytest.skip("timed.py is on this branch")
+    assert p.returncode != 0 and "timed.py" in p.stderr
+
+
+def test_cloth_runs_record_the_resolution_used(H, env):
+    pr = H.protocol
+    res = pr.t_scene(H.fake_adapter.Sim, "default", "H5", [_pt(H)], quick=True, sl=None,
+                     cases=[{"kind": "towel"}])
+    p2 = [r for r in res["runs"] if r["phase"] == 2]
+    assert p2 and all(r["deform"]["towel"]["resolution"] <= 0.05 for r in p2)
+
+
+def test_h8_high_centring_is_every_seed_at_every_point(H):
+    """Amendment 6: physics-required, 5 of 5 at every pivot-plausible point."""
+    pr = H.protocol
+    lifted = {"min_normal_share": {"L0": 0.05, "R0": 0.9}}
+    level = {"min_normal_share": {"L0": 0.8, "R0": 0.9}}
+    good = [_run("H8", {"kind": "star"}, p, s, 0.2, **lifted) for p in "ab" for s in range(5)]
+    assert pr.judge("H8", good, {})["H8.J.highcentre"]["pass"]
+    one_miss = good[:-1] + [_run("H8", {"kind": "star"}, "b", 4, 0.2, **level)]
+    bar = pr.judge("H8", one_miss, {})["H8.J.highcentre"]
+    assert not bar["pass"] and bar["detail"]["points_failed"] == ["b"]
+
+
+def test_review_fixes_b(H, env, tmp_path):
+    """3.338.B's review: slow runs long enough to cross; open wrap spells
+    counted; only scene bodies hold the Rover; a quick or stale pivot is
+    refused for a full scene run; camera floor points only in the corridor."""
+    pr, S, C = H.protocol, H.scenes, H.common
+    sc = S.build("H1", pr.P, _pt(H), dict(EDGE12))
+    assert 0.03 * pr._duration(sc, 0.03) > H.protocol.P["scenes"]["H1"]["edge_x"] + 0.2
+    h2 = S.build("H2", pr.P, _pt(H), {"kind": "shag", "sink_mm": 5.0})
+    assert pr._duration(h2, 0.1) >= 11.0
+    rec = pr.Recorder.__new__(pr.Recorder)
+    rec.longest, rec.spell = {("L0", "towel"): 1.0}, {("L0", "towel"): 3.0}
+    assert rec.longest_now(10.0)[("L0", "towel")] == 7.0
+    off = {"camera": {"objects": [{"floor_point": (0.3, 0.25)}]}}
+    assert pr.ahead_m(off, None) == math.inf
+    piv = env / "fake" / "pivot-default.json"
+    piv.parent.mkdir(parents=True, exist_ok=True)
+    piv.write_text(json.dumps({"quick": True, "params_fingerprint": C.params_fingerprint(pr.P),
+                               "points": []}))
+    with pytest.raises(SystemExit, match="quick"):
+        pr.plausible_points("fake", "default", "plausible", False, quick=False)
+    assert pr.plausible_points("fake", "default", "plausible", False, quick=True) == []
+    (env / "fake" / "pivot-default.error.json").write_text("{}")
+    with pytest.raises(SystemExit, match="last pivot narrowing failed"):
+        pr.plausible_points("fake", "default", "plausible", False, quick=True)
+    (env / "fake" / "pivot-default.error.json").unlink()
+    piv.write_text(json.dumps({"quick": False, "params_fingerprint": "old", "points": []}))
+    with pytest.raises(SystemExit, match="other parameters"):
+        pr.plausible_points("fake", "default", "plausible", False)
+
+
+def test_bug_pass_fixes_b(H):
+    """3.338.B's bug pass: a crawl that cannot show a stall never sinks a
+    point that shows it at another speed; a scene whose only E3 is 'not
+    judged' (H9) is not recorded as failed; E2 is not judged without phase 1."""
+    pr = H.protocol
+    board = {"kind": "board", "floor": "carpet", "tilt": "level"}
+    stall = {"stall": True, "stall_slip": 0.9, "stall_nose_up_deg": 2.0,
+             "bodies": {"board": {"moved_m": 0.01}}}
+    runs = [_run("H3", board, "a", s, 0.2, **stall) for s in range(5)]
+    runs += [_run("H3", board, "a", s, 0.03, stall=False) for s in range(5)]
+    bar = pr.judge("H3", runs, {})["H3.J.board"]
+    assert bar["pass"] and bar["points_met"] == ["a|v0.2|aNone"]
+    fell = [_run("H9", {"kind": "drop"}, "a", s, 0.1, fell=True) for s in range(5)]
+    fell += [_run("H9", {"kind": "drop"}, "a", s, 0.1, phase=3, freed=False,
+                  holding_contacts=[]) for s in range(5)]
+    bars = pr.judge("H9", fell, {})
+    assert bars["E3"]["pass"] is None and pr._gate_pass(list(bars.values())) is True
+    skipped = [dict(_run("H4", {"kind": "ball"}, "a", 0, 0.2, phase=1), metrics={"skipped": "x"}),
+               _run("H4", {"kind": "ball"}, "a", 0, 0.2)]
+    assert pr.judge("H4", skipped, {})["E2"]["pass"] is None

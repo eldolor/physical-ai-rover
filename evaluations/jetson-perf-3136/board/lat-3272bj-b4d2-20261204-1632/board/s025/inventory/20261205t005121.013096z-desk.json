@@ -1,0 +1,130 @@
+{
+ "candidates": [],
+ "carried_from": "20261205T005116.461211Z-coffee table",
+ "carry_seq": 20,
+ "counts": {
+  "carried": 4,
+  "frames": 8,
+  "landmarks": 4,
+  "no_pose": 0,
+  "observations": 19,
+  "reported": 4,
+  "unplaced": 0
+ },
+ "frame_id": "map-399a331d",
+ "map_id": "slam-0ee01c52",
+ "mission": "Find the desk.",
+ "mission_id": "20261205T005121.013096Z-desk",
+ "outcome": "cancelled",
+ "params": {
+  "l_hit": 0.85,
+  "l_miss": -0.4,
+  "merge_m": 0.5,
+  "new_view_deg": 30.0,
+  "new_view_m": 0.5,
+  "report_belief": 0.8
+ },
+ "reported": [
+  {
+   "belief": 0.982,
+   "carried": true,
+   "disputed": false,
+   "first_step": 0,
+   "hits": 22,
+   "id": 1,
+   "label": "armchair",
+   "last_step": 7,
+   "misses": 0,
+   "points": 12,
+   "reported": true,
+   "room": "foyer",
+   "seen_seq": 20,
+   "votes": {
+    "armchair": 22
+   },
+   "x_m": 3.435,
+   "y_m": 8.661
+  },
+  {
+   "belief": 0.982,
+   "carried": true,
+   "disputed": false,
+   "first_step": 0,
+   "hits": 16,
+   "id": 2,
+   "label": "coffee table",
+   "last_step": 7,
+   "misses": 0,
+   "points": 9,
+   "reported": true,
+   "room": "foyer",
+   "seen_seq": 20,
+   "votes": {
+    "coffee table": 16
+   },
+   "x_m": 2.433,
+   "y_m": 9.578
+  },
+  {
+   "belief": 0.968,
+   "carried": true,
+   "disputed": false,
+   "first_step": null,
+   "hits": 4,
+   "id": 3,
+   "label": "staircase",
+   "last_step": null,
+   "misses": 0,
+   "points": 1,
+   "reported": true,
+   "room": "foyer",
+   "seen_seq": 3,
+   "votes": {
+    "staircase": 4
+   },
+   "x_m": 5.905,
+   "y_m": 8.577
+  },
+  {
+   "belief": 0.928,
+   "carried": true,
+   "disputed": false,
+   "first_step": null,
+   "hits": 3,
+   "id": 4,
+   "label": "staircase",
+   "last_step": null,
+   "misses": 0,
+   "points": 1,
+   "reported": true,
+   "room": "foyer",
+   "seen_seq": 5,
+   "votes": {
+    "staircase": 3
+   },
+   "x_m": 5.962,
+   "y_m": 7.846
+  }
+ ],
+ "set_aside": [],
+ "watch": {
+  "gate": 0.9,
+  "held": 0,
+  "items": [
+   "keys",
+   "wallet",
+   "phone",
+   "glasses",
+   "remote"
+  ],
+  "pinned": 0,
+  "pins": {
+   "glasses": [],
+   "keys": [],
+   "phone": [],
+   "remote": [],
+   "wallet": []
+  },
+  "rule": "label"
+ }
+}

@@ -1,0 +1,29 @@
+robot server memory lock: {"locked": true, "errno": null, "error": null, "limit_soft_kb": "unlimited", "limit_hard_kb": "unlimited", "vm_lck_kb": 20720, "vm_rss_kb": 9792}
+1796427978.713 WARNING identity mission=- vision-picar robot server starting -- version=2026.12.0 git=749c64a06c executable=/home/picar/bench-3136/.venv/bin/python config=(default)
+1796427980.375 WARNING ros_drive mission=- a send to the bridge failed -- ROS marked down until it answers
+1796427987.374 WARNING server mission=20261204T234626.800991Z-box nogo: 0 zone(s) for map-8799e0a1
+1796427988.074 WARNING server mission=20261204T234626.800991Z-box refused (preempted) for ros: brain is driving -- one autonomous driver at a time, so ros was refused until it lapses
+1796428006.508 WARNING server mission=20261204T234626.800991Z-box refused (preempted) for ros: brain is driving -- one autonomous driver at a time, so ros was refused until it lapses
+1796428019.009 WARNING server mission=20261204T234626.800991Z-box refused (preempted) for ros: brain is driving -- one autonomous driver at a time, so ros was refused until it lapses
+1796428026.644 WARNING server mission=20261204T234626.800991Z-box refused (safety_distance) for brain: forward clamped: 19.7cm <= 20cm (depth_grid, aged 116 ms)
+1796428026.698 WARNING server mission=20261204T234626.800991Z-box refused (safety_distance) for brain: forward clamped: 18.4cm <= 20cm (depth_grid, aged 170 ms)
+1796428026.756 WARNING server mission=20261204T234626.800991Z-box refused (safety_distance) for ros: forward clamped: 19.4cm <= 20cm (depth_grid, aged 128 ms)
+1796428026.810 WARNING server mission=20261204T234626.800991Z-box refused (safety_distance) for brain: forward clamped: 17.3cm <= 20cm (depth_grid, aged 183 ms)
+1796428026.864 WARNING server mission=20261204T234626.800991Z-box refused (safety_distance) for brain: forward clamped: 18.3cm <= 20cm (depth_grid, aged 137 ms)
+1796428026.905 WARNING server mission=20261204T234626.800991Z-box refused (safety_distance) for ros: forward clamped: 19.5cm <= 20cm (depth_grid)
+1796428026.967 WARNING server mission=20261204T234626.800991Z-box refused (safety_distance) for ros: forward clamped: 19.5cm <= 20cm (depth_grid)
+1796428027.003 WARNING server mission=20261204T234626.800991Z-box refused (safety_distance) for ros: forward clamped: 19.5cm <= 20cm (depth_grid)
+1796428027.062 WARNING server mission=20261204T234626.800991Z-box refused (safety_distance) for ros: forward clamped: 19.5cm <= 20cm (depth_grid)
+1796428027.101 WARNING server mission=20261204T234626.800991Z-box refused (safety_distance) for ros: forward clamped: 19.5cm <= 20cm (depth_grid)
+1796428027.172 WARNING server mission=20261204T234626.800991Z-box refused (safety_distance) for ros: forward clamped: 19.5cm <= 20cm (depth_grid)
+1796428027.201 WARNING server mission=20261204T234626.800991Z-box refused (safety_distance) for ros: forward clamped: 19.5cm <= 20cm (depth_grid)
+1796428027.256 WARNING server mission=20261204T234626.800991Z-box refused (safety_distance) for ros: forward clamped: 19.5cm <= 20cm (depth_grid)
+1796428027.301 WARNING server mission=20261204T234626.800991Z-box refused (safety_distance) for ros: forward clamped: 19.5cm <= 20cm (depth_grid)
+1796428027.353 WARNING server mission=20261204T234626.800991Z-box refused (safety_distance) for ros: forward clamped: 19.5cm <= 20cm (depth_grid)
+1796428027.402 WARNING server mission=20261204T234626.800991Z-box refused (safety_distance) for ros: forward clamped: 19.5cm <= 20cm (depth_grid)
+1796428027.460 WARNING server mission=20261204T234626.800991Z-box refused (safety_distance) for ros: forward clamped: 19.5cm <= 20cm (depth_grid)
+1796428029.471 WARNING server mission=20261204T234626.800991Z-box refused (preempted) for ros: brain is driving -- one autonomous driver at a time, so ros was refused until it lapses
+1796428056.769 WARNING server mission=- shutdown: signal 15 -- the wheels commanded to stop; every move is refused from here (shutting_down)
+1796428056.769 WARNING ros_drive mission=- a send to the bridge failed -- ROS marked down until it answers
+1796428056.769 WARNING server mission=- stop: could not end the nav2 goal yet, retrying: [Errno 111] Connection refused
+1796428057.932 WARNING server mission=- shutdown: the nav2 goal not seen ended within 1.0s -- it may outlive the restart

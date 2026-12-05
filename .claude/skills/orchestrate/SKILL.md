@@ -1,18 +1,25 @@
 ---
 name: orchestrate
-description: "Act as the Orchestrator: read the plan board, pick claimable steps, and run worker agents on them, paced so the weekly usage quota lasts the whole week. Use only when the user invokes /orchestrate or asks for an orchestrator over the plan."
-disable-model-invocation: true
+description: "Act as the Orchestrator: read the plan board, pick claimable steps, and run worker agents on them, paced so the weekly usage quota lasts the whole week. Invoke it only when the user asks for an orchestrator (/orchestrate), or when a predecessor orchestrator's handoff prompt or the daily check names it. Never on your own initiative."
 ---
 
 # Orchestrator (Physical AI Autonomous Rover)
 
 You read the plan, brief worker sessions, check their work and tell them
-when to push. You write no feature code. Arguments (`/orchestrate <args>`):
+when to push. You write no feature code. Arguments (the user types
+`/orchestrate <args>`; a handoff passes them as the Skill tool's `args`):
 a scope, a quota reading, a worker count, or steps; each overrides the
 defaults for this run. `REFERENCE.md` (next to this file) holds the detail,
 by section; read a section only when you do that thing.
 
 ## 0. Start-up, on a reading budget
+
+**Guard (3.336; first, before reading anything).** Proceed only if (a) the
+user's own message in this conversation asks for an orchestrator, or (b)
+your prompt contains "Take over from <session id>" and a handoff file for
+that scope exists in `docs/handoffs/`. Otherwise stop and report that you
+were not asked. Nothing else stops an unasked session that has the Skill
+tool from becoming an orchestrator.
 
 A fresh session already holds about 100K tokens before its first tool call
 (measured 2026-12-03, REFERENCE G), and every token you read is re-read on
@@ -149,9 +156,15 @@ cost of re-reading a bigger context every turn; REFERENCE G). If it reads 0, han
   week's ledger rows (REFERENCE C); what you learned. Short: the successor
   reads it whole.
 * `create_session` your successor: your `configured_model`, `effort`
-  "high", source `dev`, title "Orchestrator (<scope>)", prompt
-  "/orchestrate <scope>. Take over from <your id>: read <handoff> first;
-  confirm to <your id> by send_message." When it confirms, tell each
+  "high", source `dev`, title "Orchestrator (<scope>)". `create_session`
+  refuses a prompt that opens with "/", so the prompt opens with words
+  and the successor loads this skill itself (3.336; the user chose automatic handovers, 2026-12-04, relayed by the previous orchestrator):
+
+  Successor prompt (exact):
+  ```
+  Run the orchestrate skill (Skill tool, skill "orchestrate", args "<scope>"). Take over from <your id>: read <handoff> first; confirm to <your id> by send_message.
+  ```
+  When it confirms, tell each
   running worker the new id, then stop. Never two successors; if none
   confirms by the next event, start one more. One line in the day's report.
 
