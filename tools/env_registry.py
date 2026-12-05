@@ -401,6 +401,8 @@ ROWS = {
     "TIER_SEARCH": ("The tiered policy's search when nothing is seen", "brain.tier_search"),
     "TIER_LOCAL_DIRECTION": ("true/false: the local VLM may give a direction (3.80.F)",
                              "brain.tier_local_direction"),
+    "TIER_LOCAL_FRAME_640": ("true/false: send the local VLM a 640x480-area copy of a larger "
+                             "frame (3.308.B)", "brain.tier_local_frame_640"),
     "TIER_STEER_ON_CANDIDATE": ("true/false: steer on a candidate sighting (3.80.F)",
                                 "brain.tier_steer_on_candidate"),
     "TIER_COLD_SEARCH_AFTER": ("Frames before a cold cloud question, a whole number >= 1 "

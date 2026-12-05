@@ -409,6 +409,10 @@ brain:
   # (the user, 2026-10-16). Off: criterion F4 failed (VE said `forward` on
   # 10 of 10 frames). TIER_LOCAL_DIRECTION overrides.
   tier_local_direction: false
+  # 3.308.B -- the local VLM is sent an area-preserving 640x480 copy of a
+  # larger frame (391 image tokens, not 480); perception keeps the full one.
+  # TIER_LOCAL_FRAME_640 overrides.
+  tier_local_frame_640: false
   # 3.80.F -- YOLOE + CLIP steer toward a best crop in the uncertain band
   # while the local VLM is asked about it. On since criterion F5 (the target
   # in view on 26 of 27 such real frames). TIER_STEER_ON_CANDIDATE overrides.
