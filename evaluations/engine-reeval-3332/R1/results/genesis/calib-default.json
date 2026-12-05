@@ -32,6 +32,22 @@
   "measured_m": 0.001501329396411566,
   "timeconst": 0.03431135659518887
  },
+ "compliance:a10:d=0.6312:compliant_3mm:mass=3.9:com_x=-0.02": {
+  "asked_m": 0.003,
+  "drop_bracket_m": [
+   0.006176612806077466,
+   0.02366515540689603
+  ],
+  "drop_in_bracket": "inside",
+  "drop_linear_critical_m": 0.007266603301267607,
+  "drop_linear_undamped_m": 0.02057839600599655,
+  "drop_peak_m": 0.014177034280200028,
+  "impedance": 0.6312,
+  "implied_zeta": 0.2651888686232269,
+  "k_harness": 12753.0,
+  "measured_m": 0.003067098426423623,
+  "timeconst": 0.04802231854211058
+ },
  "compliance:a10:d=0.6312:compliant_3mm:mass=3.9:com_x=0.0": {
   "asked_m": 0.003,
   "drop_bracket_m": [
@@ -48,6 +64,11 @@
   "measured_m": 0.002940615551725742,
   "timeconst": 0.04802231854211058
  },
+ "soft:a10:cushion:30.0:0.1:compliant_1.5mm:mass=3.9:com_x=-0.02": {
+  "asked_m": 0.03,
+  "measured_m": 0.02961529239657551,
+  "timeconst": 0.5537316875153995
+ },
  "soft:a10:cushion:30.0:0.1:rigid:mass=3.9:com_x=-0.02": {
   "asked_m": 0.03,
   "measured_m": 0.02937449062818176,
@@ -58,10 +79,20 @@
   "measured_m": 0.009883058037695625,
   "timeconst": 0.28267598059664956
  },
+ "soft:a10:shag:10.0:0.02:compliant_3mm:mass=3.9:com_x=-0.02": {
+  "asked_m": 0.01,
+  "measured_m": 0.009996032536224483,
+  "timeconst": 0.29144869198795237
+ },
  "soft:a10:shag:10.0:0.02:rigid:mass=3.9:com_x=-0.02": {
   "asked_m": 0.01,
   "measured_m": 0.009976045904158473,
   "timeconst": 0.7990571000627739
+ },
+ "soft:a10:shag:15.0:0.02:compliant_1.5mm:mass=3.9:com_x=-0.02": {
+  "asked_m": 0.015,
+  "measured_m": 0.0150388936304858,
+  "timeconst": 0.3501074316353566
  },
  "soft:a10:shag:15.0:0.02:rigid:mass=3.9:com_x=-0.02": {
   "asked_m": 0.015,
@@ -72,6 +103,11 @@
   "asked_m": 0.005,
   "measured_m": 0.004857390610192205,
   "timeconst": 0.20196851517365455
+ },
+ "soft:a10:shag:5.0:0.02:compliant_3mm:mass=3.9:com_x=-0.02": {
+  "asked_m": 0.005,
+  "measured_m": 0.0050184172026202095,
+  "timeconst": 0.2180051135359098
  },
  "soft:a10:shag:5.0:0.02:rigid:mass=3.9:com_x=-0.02": {
   "asked_m": 0.005,
