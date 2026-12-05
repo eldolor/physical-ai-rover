@@ -699,3 +699,41 @@ def test_compliant_adapter_needs_slopes_and_drop(H, env):
     assert run["drop"]["implied_zeta"] == pytest.approx(0.3, abs=0.02)
     res = pr.t_pivot(soft, "default", pts=[_pt(H, compliance="compliant_1.5mm")])
     assert res["points"][0]["plausible"] is False and "amendment 10" in res["points"][0]["why"]
+
+
+def test_unverified_is_never_a_pass_nor_a_failure(H):
+    """Amendments 10-11's reviews: an unverified H12 leaves the scene and the
+    piece J 'unverified' (None), never True, never FAILED."""
+    pr = H.protocol
+    unv = {"pass": None, "max_mm": 0.1, "max_beyond_mm": 0.1, "unverified": ["no sample"]}
+    runs = [_run("H5", {"kind": "towel"}, "a", s, 0.2, h12_depth=dict(unv) if s == 0 else
+                 {"pass": True, "max_mm": 0.1, "max_beyond_mm": 0.1, "unverified": []})
+            for s in range(10)]
+    bars = pr.judge("H5", runs, {})
+    assert bars["H12.depth"]["pass"] is None and bars["H5.J"]["pass"] is None
+    assert pr._gate_pass(list(bars.values())) is None
+    runs[1]["metrics"]["h12_depth"] = dict(unv, **{"pass": False})
+    bars = pr.judge("H5", runs, {})
+    assert bars["H12.depth"]["pass"] is False and pr._gate_pass(list(bars.values())) is False
+
+
+def test_push_bound_needs_a_contact_against_not_on(H):
+    pr, S = H.protocol, H.scenes
+    pt = _pt(H, compliance="compliant_3mm")
+    sc = S.build("H1", pr.P, pt, {"kind": "slot", "angle_deg": 0.0})   # starts ON slab_near
+    share = 3.9 * 9.81 / 6
+    on_slab = [_contact(f"rover/{w}", "slab_near", 0.003, share) for w in ("L0", "L1", "L2", "R0", "R1", "R2")]
+
+    class Rolling(_Contacts):
+        def chassis(self):
+            return dict(super().chassis(), vx=0.1)
+    d = pr.h12_depth(_record(H, Rolling(on_slab), sc, pt), sc, 0.1)
+    assert d["push_bound"]["applicable"] is False and d["pass"] is True
+
+
+def test_drop_wheel_must_be_a_most_loaded_one(H):
+    C, pr = H.common, H.protocol
+    pt = _pt(H, compliance="compliant_1.5mm", com_x=0.02)              # the front axle loaded
+    good = C.check_drop(pr.P, pt, {"p": 0.010, "wheel": "L0"})
+    lighter = C.check_drop(pr.P, pt, {"p": 0.010, "wheel": "L2"})
+    assert good[0] == [] and any("most-loaded" in e for e in lighter[0])

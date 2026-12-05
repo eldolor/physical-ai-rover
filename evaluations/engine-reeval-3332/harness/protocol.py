@@ -79,14 +79,22 @@ def sensor_layer():
 
 
 def adapter_hash(Sim) -> str:
-    """The sha256 (12 hex) of the adapter's source file and class name."""
+    """The sha256 (12 hex) of the source of every class in the adapter's MRO
+    (its base classes too) and of common.py (which maps compliance), with
+    the class's name; 'nosource' when a source cannot be read, and then no
+    cache is used (amendment 10: an older mapping is never reused)."""
     import inspect
+    h = hashlib.sha256()
     try:
-        src = Path(inspect.getsourcefile(Sim)).read_bytes()
+        for cls in Sim.__mro__:
+            if cls is object:
+                continue
+            h.update(Path(inspect.getsourcefile(cls)).read_bytes())
+        h.update((HERE / "common.py").read_bytes())
     except (TypeError, OSError):
-        src = b""
-    # the class too: two adapters in one file never share a cache
-    return hashlib.sha256(src + Sim.__module__.encode() + Sim.__qualname__.encode()).hexdigest()[:12]
+        return "nosource"
+    h.update(Sim.__module__.encode() + Sim.__qualname__.encode())
+    return h.hexdigest()[:12]
 
 
 def results_root() -> Path:
@@ -189,7 +197,7 @@ class Recorder:
                 sgn = 1.0 if c["a"] == a else -1.0     # orient the normal into the Rover
                 self.fh[b] = self.fh.get(b, np.zeros(2)) + sgn * fn * np.array(
                     [float(c["normal"][0]), float(c["normal"][1])])
-                if t >= SETTLE_S:
+                if t >= SETTLE_S and abs(nz) < 0.7:   # against it, not standing on it
                     self.push_applicable = True
             elif b != "floor":
                 self.touch_moving = True
@@ -761,7 +769,10 @@ def t_pivot(Sim, variant, quick=False, compliant=True, pts=None, engine=None, **
     cache_f = results_root() / engine / f"drop-{variant}.json" if engine else None
     # keyed by the adapter's source too: a drop measured under an older
     # mapping is never reused (amendment 10)
-    ckey = f"{variant}|{adapter_hash(Sim)}"
+    ckey = "|".join([variant, adapter_hash(Sim), hashlib.sha256(json.dumps(
+        [P["compliance_check"], P["P"]["compliance"]], sort_keys=True).encode()).hexdigest()[:12]])
+    if ckey.split("|")[1] == "nosource":
+        cache_f = None             # no source to key on: measure every time
     cache = C.cal_load(cache_f, P, None, ckey) if cache_f else {}
     for pt in pts:
         key = f"{pt['compliance']}|{pt['mass']}|{pt['com_x']}"
@@ -779,7 +790,10 @@ def t_pivot(Sim, variant, quick=False, compliant=True, pts=None, engine=None, **
         slope_errs, drop_rec = [], None
         if C.compliant_variant(Sim, variant) and C.contact_k(P, pt) is not None:
             slope_errs = C.check_compliance(P, pt, o.get("slopes"))
-            drop_errs, drop_rec = C.check_drop(P, pt, o.get("drop"))
+            try:
+                drop_errs, drop_rec = C.check_drop(P, pt, o.get("drop"))
+            except (ValueError, ZeroDivisionError) as e:   # e.g. a share at or under zero
+                drop_errs, drop_rec = [f"drop check failed: {e} (amendment 10)"], None
             slope_errs += drop_errs                       # amendment 10, beside the slopes
         plausible = ok_open and ok_closed and not blow and not slope_errs
         why = [] if plausible else (
@@ -920,10 +934,15 @@ def t_scene(Sim, variant, name, points, quick=False, sl=None, cases=None, **_):
 
 
 def _gate_pass(bars) -> bool | None:
-    """Every judged gate and J met; a bar recorded as not judged (None) is
-    left out; None when nothing was judged."""
+    """False if any judged gate or J failed; None if none failed but one is
+    'unverified' (amendment 11: never a pass) or nothing was judged; else
+    True. A bar merely not judged (None, no 'unverified') is left out."""
     judged = [b["pass"] for b in bars if b["pass"] is not None]
-    return all(judged) if judged else None
+    if not all(judged):
+        return False
+    if any(b["pass"] is None and b.get("detail", {}).get("unverified") for b in bars):
+        return None
+    return True if judged else None
 
 
 def _turned(scene, ang: float):
@@ -1276,9 +1295,14 @@ def _j_h3(runs, points):
 def _j_rep(name):
     def j(runs, points):
         p2 = [r for r in runs if r["phase"] == 2 and r["metrics"].get("mode") == "forward"]
-        ok = bool(p2) and not any(r["blowup"] for r in p2) and all(
-            r["metrics"]["h12_depth"]["pass"] for r in p2)
+        depth = [r["metrics"]["h12_depth"]["pass"] for r in p2]
+        if not p2 or any(r["blowup"] for r in p2) or any(d is False for d in depth):
+            ok = False
+        else:
+            ok = None if any(d is None for d in depth) else True    # unverified, not failed
+        unv = [f"{r['case']} seed {r['seed']}" for r, d in zip(p2, depth) if d is None]
         return {f"{name}.J": {"kind": "J", "pass": ok, "outside_P": None,
+                              "detail": {"unverified": unv},
                               "value": f"{_count(p2, lambda r: not r['blowup'])}/{len(p2)}",
                               "threshold": "each piece driven over at 0.2 m/s for 10 seeds with "
                                            "no blow-up and H12's depth bar met (F3)",
@@ -1539,6 +1563,10 @@ def t_e5(Sim, variant, engine=None, quick=False, compliant=True, **_):
     # fault-free run, in one of E5_SCENES (dark and glossy surfaces, the
     # camera's classes, the near zone)
     table = getattr(sensor_layer()["faults"], "FAULTS", {})
+    known = {f"{s}:{f}" for s, fs in table.items() for f in fs}
+    for missing in sorted(set(E5_FAULT_SCENES) - known):
+        NOTES.append(f"E5's scene choice names {missing!r}, which the sensor layer's FAULTS "
+                     "does not list: its mapping does not apply")
     clean = {}                     # (scene, every-step?) -> the fault-free digest
     applies, where = {}, {}
     for s, fs in table.items():

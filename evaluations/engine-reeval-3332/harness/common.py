@@ -403,7 +403,10 @@ def cal_load(path: Path, P: dict, point: dict | None = None, variant: str | None
     """The cache's entries, or {} when it was made under other parameters."""
     if not path.exists():
         return {}
-    table = json.loads(path.read_text())
+    try:
+        table = json.loads(path.read_text())
+    except ValueError:             # a truncated cache is re-measured, never trusted
+        return {}
     return table if table.get("_params") == params_fingerprint(P, point, variant) else {}
 
 
@@ -411,7 +414,9 @@ def cal_save(path: Path, P: dict, table: dict, point: dict | None = None,
              variant: str | None = None) -> None:
     table["_params"] = params_fingerprint(P, point, variant)
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(table, indent=1, sort_keys=True) + "\n")
+    tmp = path.with_name(path.name + ".tmp")
+    tmp.write_text(json.dumps(table, indent=1, sort_keys=True) + "\n")
+    os.replace(tmp, path)          # never a truncated cache
 
 
 # -- renders and the video pipe ------------------------------------------------
@@ -615,9 +620,13 @@ def check_adapter(Sim, P: dict | None = None, scene=None, variant: str | None = 
                 csim = Sim(P, scene, cpt, variant=variant, pose=seed_pose(0, *scene.start, P=P),
                            seed=0)
                 errs += check_compliance(P, cpt, csim.contact_slopes())
-                errs += check_drop(P, cpt, csim.drop_peak())[0]      # amendment 10
             except Exception as e:      # report it, as every other check here does
                 errs.append(f"{value} (amendment 8) failed: {type(e).__name__}: {e}")
+            try:
+                if csim is not None:
+                    errs += check_drop(P, cpt, csim.drop_peak())[0]
+            except Exception as e:
+                errs.append(f"{value} (amendment 10) failed: {type(e).__name__}: {e}")
             finally:
                 if csim is not None:
                     csim.close()
@@ -722,13 +731,14 @@ def implied_zeta(P: dict, ds: float, p: float) -> float | None:
     """The damping ratio in [0, 1] whose model peak is p (the peak falls as
     zeta rises); None when p lies outside [p(1), p(0)]."""
     h, g = P["compliance_check"]["drop_gap"], P["gravity"]
-    lo_p, hi_p = drop_peak_model(ds, 1.0, h, g)[0], drop_peak_model(ds, 0.0, h, g)[0]
+    dt = 1e-5                      # the end points and the bisection on one model
+    lo_p, hi_p = drop_peak_model(ds, 1.0, h, g, dt)[0], drop_peak_model(ds, 0.0, h, g, dt)[0]
     if not (lo_p <= p <= hi_p):
         return None
     a, b = 0.0, 1.0
     for _ in range(40):
         m = (a + b) / 2
-        a, b = (m, b) if drop_peak_model(ds, m, h, g, dt=1e-5)[0] > p else (a, m)
+        a, b = (m, b) if drop_peak_model(ds, m, h, g, dt)[0] > p else (a, m)
     return (a + b) / 2
 
 
@@ -740,12 +750,20 @@ def check_drop(P: dict, point: dict, drop) -> tuple[list[str], dict | None]:
         return [], None
     if not (isinstance(drop, dict) and _real(drop.get("p")) and drop.get("wheel") in WHEELS):
         return [f"drop_peak() must give p (m) and the wheel, got {drop!r} (amendment 10)"], None
+    shares = wheel_shares(P, point)
+    if shares[drop["wheel"]] < 0.98 * max(shares.values()):
+        return [f"drop_peak()'s deepest wheel {drop['wheel']!r} is not a most-loaded wheel "
+                f"({max(shares, key=shares.get)!r}): its bracket would be lower "
+                "(amendment 10)"], None
     br = drop_bracket(P, point, drop["wheel"])
     p = float(drop["p"])
     rec = {"p_mm": p * 1000, "low_mm": br["low"] * 1000, "high_mm": br["high"] * 1000,
            "p_crit_mm": br["p_crit"] * 1000, "p_undamped_mm": br["p_undamped"] * 1000,
            "d_s_mm": br["d_s"] * 1000, "wheel": drop["wheel"],
            "implied_zeta": implied_zeta(P, br["d_s"], p),
+           # inside the bracket but outside [p_crit, p_undamped]: no zeta in [0, 1]
+           "zeta_note": ("stiffer than critical damping" if p < br["p_crit"] else
+                         "softer than undamped" if p > br["p_undamped"] else None),
            "peak_t": drop.get("peak_t"), "settle_t": drop.get("settle_t")}
     errs = [] if br["low"] <= p <= br["high"] else [
         f"drop peak {p * 1000:.2f} mm on {drop['wheel']} outside [{br['low'] * 1000:.2f}, "
