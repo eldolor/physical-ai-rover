@@ -66,11 +66,21 @@ ROVER_DAMPRATIO = 1.0      # the Rover's geoms' dampratio (Genesis's default)
 CAL_TOLERANCE = 0.30       # ADAPTER.md: a soft layer's sink within 30 %
 IMPEDANCE_RANGE = (0.05, 0.9)  # amendment 8: solimp dmin = dmax on compliant runs, calibrated in this range
 DROP_H = 0.05              # m: the impact calibration's flat drop (amendment 8's dynamic half)
+CAL_VERSION = "a8"         # the calibration's meaning: a cache entry of another version is a miss
 SOLIMP_WIDTH = 0.001       # m: MuJoCo's default width (irrelevant with dmin = dmax)
 # m: the cloth tile and cable segment actually stepped (amendment 5's bounds
 # are params.json's; the orchestrator's rule picks the finest whose untimed
 # real-time factor for the piece is >= 0.1, SETTINGS.md). None: the bound.
 RESOLUTION = {"cloth": None, "cable": None}
+# The rule's choice per piece (probe of 2026-12-05, SETTINGS.md), by body
+# name prefix (H11's clutter names its charger loops "cable<i>"):
+PIECE_RESOLUTION = {"sock_flat": 0.03, "towel": 0.05, "charger": 0.02, "cable": 0.02, "cord": 0.03}
+
+
+def _piece_resolution(name: str, kind: str):
+    if RESOLUTION[kind] is not None:          # a probe's override
+        return RESOLUTION[kind]
+    return next((v for k, v in PIECE_RESOLUTION.items() if name.startswith(k)), None)
 VISUAL_PART = {"base_link": "deck", "3d_camera_link": "oakd", "base_lidar_link": "lidar",
                "pt_base_link": "pt_column", "pt_link1": "pt_column", "pt_link2": "pt_head",
                "pt_camera_link": "pt_head"}
@@ -472,7 +482,7 @@ class Sim:
     def _add_cloth(self, wb, b, groups):
         """F3: a tree of rigid tiles joined by ball joints (SETTINGS.md)."""
         d = b.deform
-        res = min(d["max_resolution"], RESOLUTION["cloth"] or d["max_resolution"])
+        res = min(d["max_resolution"], _piece_resolution(b.name, "cloth") or d["max_resolution"])
         mat = b.material
         self._deform = getattr(self, "_deform", {})
         if d.get("form") == "ball":
@@ -549,7 +559,7 @@ class Sim:
         path = np.asarray(d["path"], dtype=float)
         seg_len = np.linalg.norm(np.diff(path, axis=0), axis=1)
         L = float(seg_len.sum())
-        seg_max = min(d["max_segment"], RESOLUTION["cable"] or d["max_segment"])
+        seg_max = min(d["max_segment"], _piece_resolution(b.name, "cable") or d["max_segment"])
         n = max(1, math.ceil(L / seg_max - 1e-9))
         # resample the path into n equal segments
         s = np.concatenate([[0.0], np.cumsum(seg_len)])
@@ -612,7 +622,7 @@ class Sim:
         rest = f"mass={self.point['mass']!r}:com_x={self.point['com_x']!r}"
         changed = False
         if target > 0:
-            key = f"compliance:{self.point['compliance']}:{rest}"
+            key = f"compliance:{CAL_VERSION}:{self.point['compliance']}:{rest}"
             if key not in table:
                 table[key] = self._calibrate_compliance(target)
                 changed = True
@@ -620,7 +630,7 @@ class Sim:
             self._timeconst_rover = table[key]["timeconst"]
             self.static_deflection = table[key]["measured_m"]
         for b in softs:
-            key = (f"soft:{b.name}:{b.soft['sink_mm']!r}:{b.soft['thickness']!r}:"
+            key = (f"soft:{CAL_VERSION}:{b.name}:{b.soft['sink_mm']!r}:{b.soft['thickness']!r}:"
                    f"{self.point['compliance']}:{rest}")
             if key not in table:
                 table[key] = self._bisect(lambda tc, b=b: self._settle_sink(soft=(b, tc)),
@@ -638,12 +648,12 @@ class Sim:
         m, g = self.point["mass"], self.P["gravity"]
         c = 2.0 * math.sqrt(k * m)
         x, v, xmin, h = DROP_H, 0.0, 0.0, 1e-5
-        while v <= 0.0 or x < 0.0:
+        for _ in range(int(2.0 / h)):          # 2 s: far past any peak
             f = -m * g + ((-k * x - c * v) if x < 0.0 else 0.0)
             v += f / m * h
             x += v * h
             xmin = min(xmin, x)
-            if x < 0.0 and v > 0.0:
+            if x < 0.0 and v >= 0.0:
                 break
         return -xmin
 
@@ -659,7 +669,12 @@ class Sim:
         for _ in range(10):
             d = 0.5 * (lo + hi)
             self._impedance = d
-            st = self._bisect(lambda tc: self._settle_sink(rover_tc=tc), target)
+            try:
+                st = self._bisect(lambda tc: self._settle_sink(rover_tc=tc), target)
+            except RuntimeError:
+                # no timeconst gives the sag at this d: move toward the middle
+                lo, hi = (d, hi) if d < 0.5 * sum(IMPEDANCE_RANGE) else (lo, d)
+                continue
             peak = self._drop_peak(st["timeconst"])
             row = dict(st, impedance=d, drop_peak_m=peak, drop_target_m=want, k_harness=k)
             if best is None or abs(peak - want) < abs(best["drop_peak_m"] - want):
@@ -667,21 +682,28 @@ class Sim:
             if abs(peak - want) <= 0.05 * want:
                 break
             lo, hi = (d, hi) if peak < want else (lo, d)
-        if abs(best["drop_peak_m"] - want) > 0.15 * want:
-            raise RuntimeError(f"impact calibration missed: drop peak {1000 * best['drop_peak_m']:.2f} mm, "
-                               f"linear {1000 * want:.2f} mm")
+        if best is None or abs(best["drop_peak_m"] - want) > 0.15 * want:
+            got = "none" if best is None else f"{1000 * best['drop_peak_m']:.2f} mm"
+            raise RuntimeError(f"impact calibration missed: drop peak {got}, linear {1000 * want:.2f} mm")
         return best
 
-    def _drop_peak(self, tc: float) -> float:
-        """The Rover's peak sink below its rigid rest after a flat drop from
-        DROP_H at this timeconst (and the current impedance)."""
-        rigid = self._probe(None, start_z=0.0, seconds=1.0)[-1]
-        z = self._probe(tc, start_z=DROP_H, seconds=0.6)
-        return float(rigid - z.min())
+    def _rigid_rest(self) -> float:
+        """The centre of mass's rest height on the rigid floor at this point
+        (computed once a calibration)."""
+        if getattr(self, "_rigid_z", None) is None:
+            self._rigid_z = float(self._probe(None)[-1])
+        return self._rigid_z
 
-    def _probe(self, rtc, start_z=0.0, seconds=1.0, soft_body=None, stc=None):
+    def _drop_peak(self, tc: float) -> float:
+        """The peak sink of the centre of mass below its rigid rest after a
+        flat drop from DROP_H at this timeconst and the current impedance (at
+        the centre of mass: an off-centre one pitches the chassis origin)."""
+        z = self._probe(tc, start_z=DROP_H, seconds=0.6, every=True)
+        return float(self._rigid_rest() - z.min())
+
+    def _probe(self, rtc, start_z=0.0, seconds=1.0, soft_body=None, stc=None, every=False):
         """A calibration run: the Rover alone (or on one soft layer) at this
-        point, its chassis z every step."""
+        point; its centre of mass's z at the end (every step with `every`)."""
         sim = object.__new__(Sim)
         sim.P, sim.point, sim.variant, sim.seed = self.P, dict(self.point), self.variant, 0
         sim.dt, sim.time = DT, 0.0
@@ -702,12 +724,24 @@ class Sim:
                                     bodies=(sb,), start=(sb.pos[0], sb.pos[1], 0.0),
                                     start_z=sb.soft["thickness"])
             sim.pose = (sb.pos[0], sb.pos[1], 0.0)
+        com = np.asarray(C.mass_model(self.P, self.point)["chassis"]["com"], dtype=float)
+
+        def com_z():
+            ch = sim.chassis()
+            return ch["z"] + float((C.quat_to_mat(ch["quat"]) @ com)[2])
         sim._build(False)
         zs = []
-        for _ in range(int(round(seconds / DT))):
-            sim.step(1)
-            zs.append(sim.chassis()["z"])
-        sim.close()
+        try:
+            n = int(round(seconds / DT))
+            if every:
+                for _ in range(n):
+                    sim.step(1)
+                    zs.append(com_z())
+            else:
+                sim.step(n)
+                zs.append(com_z())
+        finally:
+            sim.close()
         return np.array(zs)
 
     def _bisect(self, sink_of, target, lo=2 * DT, hi=5.0, iters=24):
@@ -733,9 +767,12 @@ class Sim:
         """The Rover's rest height on flat floor (or on a soft layer) against
         the rigid floor's, after 1 s at rest."""
         if soft is None:
-            return self._probe(None)[-1] - self._probe(rover_tc)[-1]
+            return self._rigid_rest() - self._probe(rover_tc)[-1]
         b, tc = soft
-        return b.soft["thickness"] - self._probe(self._timeconst_rover, soft_body=b, stc=tc)[-1]
+        # the centre of mass on the layer against where it would rest on a rigid
+        # surface at the layer's top
+        return (self._rigid_rest() + b.soft["thickness"]
+                - self._probe(self._timeconst_rover, soft_body=b, stc=tc)[-1])
 
     # -- build -----------------------------------------------------------------------
     def _build(self, render):

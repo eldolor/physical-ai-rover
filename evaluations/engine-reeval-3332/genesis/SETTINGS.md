@@ -231,9 +231,24 @@ tiles' per-group copies at `scenes.pair_friction` too. No step.
   render contexts only (`genesis/utils/raycast_qd.py`, `RaycastContext`
   in `engine/sensors/raycaster.py`). A PBD cloth is invisible to every
   ray, and E1 needs "a cloth or cable hit at its current shape".
-* "Finest it can step" (amendment 5): the bounds are used. A finer tile or
-  segment is tried in step C before H5's and H6's runs; if one steps
-  stably, it is the one allowed revision, written down first.
+* **Resolution** (amendment 5's bounds; the orchestrator's rule of
+  2026-12-05, from Drake's arm: "the finest resolution whose untimed RTF for
+  the piece alone is >= 0.1, at or under params.json's bounds"). Probe of
+  2026-12-05, before any recorded run: each piece in its scene with the
+  Rover parked (so the RTF is a little under the piece's alone), 0.5 s
+  stepped, the container busy with calibration runs beside it (untimed, a
+  selection, not a score). The Rover alone stepped at 1.8 x real time.
+
+  | Piece | Tried (m) and untimed RTF | Chosen |
+  |---|---|---|
+  | flat sock | 0.05: 0.83; 0.036: 0.36; 0.03: 0.27; 0.019: 0.042 | **0.03** |
+  | towel | 0.05: 0.033 | **0.05** (the bound: no tile meets 0.1) |
+  | charger loop (and H11's cables) | 0.029: 0.24; 0.02: 0.104; 0.015: 0.046 | **0.02** |
+  | cord | 0.03: 0.046 | **0.03** (the bound: no segment meets 0.1) |
+
+  The balled sock is three spheres (no resolution to choose). The towel and
+  the cord step under 0.1 x real time even at the coarsest allowed: recorded
+  for E4 (H11 has a towel and two charger cables), not changed.
 
 ## Rays, depth and the camera (E1, E1b, E7)
 
