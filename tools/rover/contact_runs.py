@@ -341,6 +341,8 @@ class Sample:
     heading_deg: Optional[float]
     pos_l: Optional[float]
     pos_r: Optional[float]
+    t_odo: Optional[float] = None       # when /odometry answered
+    t_wh: Optional[float] = None        # when /wheels answered (the positions' time)
 
 
 @dataclass
@@ -397,14 +399,17 @@ class Driver:
         runs between the two (the standing command's re-post when due)."""
         t = self.clock()
         odo = self.s.get("/odometry", timeout=LOOP_TIMEOUT_S) or {}
+        t_odo = self.clock()
         if between is not None:
             between()
         wh = self.s.get("/wheels", timeout=LOOP_TIMEOUT_S) or {}
+        t_wh = self.clock()
         ok_o, ok_w = odo.get("usable"), wh.get("usable")
         return Sample(t, odo.get("distance_m") if ok_o else None,
                       odo.get("heading_deg") if ok_o else None,
                       (wh.get("left") or {}).get("position_rad") if ok_w else None,
-                      (wh.get("right") or {}).get("position_rad") if ok_w else None)
+                      (wh.get("right") or {}).get("position_rad") if ok_w else None,
+                      t_odo, t_wh)
 
     def _scan(self, run: "Run", c: "Condition") -> Optional[float]:
         """One /scan: the whole scan logged on the runs that keep it (D6),
@@ -605,7 +610,7 @@ class Driver:
                             break
                     # The stop rule, with the crossing predicted inside the next tick.
                     if not by_time:
-                        done, wait = reached(c.type, s0, hist, target)
+                        done, wait = reached(c.type, s0, hist, target, self.clock())
                         if done:
                             if wait > 0:
                                 self.sleep(wait)
@@ -928,24 +933,35 @@ def held(track: list, now: float) -> bool:
     return travel < HOLD_RATIO * asked
 
 
-def reached(kind: str, s0: Sample, hist: list, target: float):
+def reached(kind: str, s0: Sample, hist: list, target: float, now: Optional[float] = None):
     """(done, seconds to wait): done when the stop rule's quantity has reached
-    the target, or will within the next tick at its current rate."""
+    the target, or will within the next tick at its current rate -- the
+    crossing timed from when each reading was answered (a pivot's positions
+    by `/wheels`, a straight run's distance by `/odometry`), waited for on
+    the clock as it reads now."""
+    pivot = kind == "pivot"
+
     def q(s):
-        if kind == "pivot":
+        if pivot:
             return abs(((s.pos_r - s0.pos_r) - (s.pos_l - s0.pos_l)) * WHEEL_RADIUS_M / TRACK_M)
         return abs(s.odo_m - s0.odo_m)
+
+    def when(s):
+        t = s.t_wh if pivot else s.t_odo
+        return s.t if t is None else t
+
     now_q = q(hist[-1])
     if now_q >= target:
         return True, 0.0
     if len(hist) >= 2:
         a, b = hist[-2], hist[-1]
-        dt = b.t - a.t
+        dt = when(b) - when(a)
         rate = (q(b) - q(a)) / dt if dt > 0 else 0.0
         if rate > 0:
-            left = (target - now_q) / rate
-            if left <= TICK_S:
-                return True, left
+            cross = when(b) + (target - now_q) / rate
+            wait = cross - (when(b) if now is None else now)
+            if wait <= TICK_S:
+                return True, max(0.0, wait)
     return False, 0.0
 
 

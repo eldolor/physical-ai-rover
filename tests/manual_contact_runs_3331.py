@@ -194,6 +194,9 @@ def drive_blocks(stack, out, blocks, *, once, first_run, heldout="S"):
 
 
 def main():
+    # A SIGTERM (a killed lock holder) unwinds the stack's `with`, so no
+    # program is left serving.
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit(143))
     ap = argparse.ArgumentParser()
     ap.add_argument("what", choices=("all", "first", "press"))
     ap.add_argument("--firmware", choices=("fork", "stock"), default="fork")
