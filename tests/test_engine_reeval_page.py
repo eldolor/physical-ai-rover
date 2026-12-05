@@ -498,3 +498,83 @@ def test_a_corrupt_error_file_is_listed_and_a_changed_still_stales_the_page(rp, 
     (rd / "frames" / "mujoco").mkdir(parents=True)
     (rd / "frames" / "mujoco" / "a.png").write_bytes(b"x")
     assert rp.records_digest(rd) != before
+
+
+# -- 3.340.C: unverified, coverage, partial pages ----------------------------------
+
+def _put(rd, engine, test, bars, variant="default"):
+    d = {"schema": "r1/1", "round": "R1", "engine": engine, "variant": variant, "test": test,
+         "commit": "0123456789ab", "params_fingerprint": "fake", "settings": {"variant": variant, "dt": 0.002},
+         "dt": 0.002, "quick": False, "timed": False, "wall_s": 1.0, "points": [], "runs": [],
+         "bars": bars, "pass": None}
+    p = rd / "results" / engine / f"{test}-{variant}.json"
+    p.parent.mkdir(parents=True, exist_ok=True)
+    p.write_text(json.dumps(d))
+    return d
+
+
+def test_an_unchecked_judged_bar_is_unverified_never_recorded_or_met(rp, rd):
+    for kind in ("gate", "J"):
+        bar = {"kind": kind, "pass": None, "value": "no sample",
+               "detail": {"unverified": ["no evaluable sample"]}}
+        cell = rp.bar_cell("genesis", "H12.depth", [("default", {}, bar)])
+        assert cell.state == "unverified"
+        assert "UNVERIFIED" in cell.text and not cell.text.startswith("recorded") and "no evaluable sample" in cell.text
+    # a True and an unverified variant never read met
+    mixed = rp.bar_cell("drake", "H12.depth", [("point", {}, {"kind": "gate", "pass": True}),
+                                               ("hydroelastic", {}, {"kind": "gate", "pass": None})])
+    assert mixed.state == "unverified"
+
+
+def test_unverified_reaches_the_overview_and_the_verdict(rp, rd):
+    _put(rd, "mujoco", "h12", {"H12.depth": {"kind": "gate", "pass": None, "value": "x"}}, "default2")
+    page = rp.build(rd)
+    assert "UNVERIFIED" in page and "class='unverified'" in page
+    assert "unverified: 1 of" in page or "unverified: 1 bar" in page
+
+
+def test_a_none_on_an_r_or_score_bar_stays_recorded(rp):
+    cell = rp.bar_cell("mujoco", "H1.holdspeed", [("default", {}, {"kind": "R", "pass": None})])
+    assert cell.state == "recorded" and "UNVERIFIED" not in cell.text
+
+
+def test_coverage_is_on_every_bar_or_its_absence_is_said(rp):
+    cov = {"text": "tier B: 16 points", "tiers": ["B"]}
+    with_cov = rp.bar_cell("mujoco", "H1.edge12", [("default", {}, {"kind": "J", "pass": True, "scope": "run_set",
+                                                                      "coverage": cov})])
+    assert "tier B: 16 points" in with_cov.text and "scope: run set" in with_cov.text
+    without = rp.bar_cell("mujoco", "H1.edge12", [("default", {}, {"kind": "J", "pass": True})])
+    assert "coverage: not recorded" in without.text
+    r = rp.bar_cell("mujoco", "H1.holdspeed", [("default", {}, {"kind": "R", "pass": None})])
+    assert "coverage: not recorded" in r.text
+
+
+def test_a_partial_page_names_its_variants_scenes_and_build_time(rp, tmp_path):
+    rd = tmp_path / "R1"
+    _put(rd, "drake", "H1", {"H1.edge12": {"kind": "J", "pass": True}}, "point")
+    page = rp.build(rd)
+    assert "What this page covers" in page and "PARTIAL" in page
+    assert "hydroelastic</td><td class='notrun'" in page          # the variant not run
+    assert "mujoco</td><td>default</td><td class='notrun'" in page
+    assert "Built 20" in page and "UTC" in page
+    empty = rp.build(tmp_path / "none" / "R1")
+    assert "PARTIAL" not in empty and "class='failed'" not in empty and "class='met'" not in empty
+
+
+def test_nothing_not_run_is_painted_failed_or_met(rp, tmp_path):
+    rd = tmp_path / "R1"
+    _put(rd, "drake", "H1", {"H1.edge12": {"kind": "J", "pass": True}}, "point")
+    page = rp.build(rd)
+    row = page.split("hydroelastic</td>")[1].split("</tr>")[0]
+    assert "failed" not in row and "class='met'" not in row
+
+
+def test_a_scene_with_no_runs_by_design_is_said_so_not_failed_pending_or_met(rp, tmp_path):
+    rd = tmp_path / "R1"
+    d = _put(rd, "drake", "G", {}, "point")
+    d.update({"points": [], "runs": [], "bars": {}, "pass": None, "plan": "amendment13"})
+    (rd / "results" / "drake" / "G-point.json").write_text(json.dumps(d))
+    page = rp.build(rd)
+    assert "g: no runs by design" in page
+    row = page.split("g: no runs by design")[1].split("</tr>")[0]
+    assert "class='failed'" not in row and "PENDING" not in row and "class='met'" not in row and "class='pending'" not in row
