@@ -84,6 +84,8 @@ WOULD_TRIP_ABORT = 3            # record mode: the third would-be trip in a run
 CV_LIMIT = 0.15                 # the 15 % rule's early warning (wheels)
 COUNTDOWN_S = 3
 LINK_ERRORS_END = 3             # consecutive failed /wheels posts end a run
+STOP_TRIES = 3                  # /stop sent until executed, at most this often
+TILT_WAIT_AUTO_S = 60.0         # --auto only: how long a trip is waited on
 GATE_TRIES_AUTO = 20            # --auto: gate retries, 0.5 s apart
 # robot/hardware_robot.py's MOVES_PER_SECOND_AT_FULL_SPEED: a FORWARD press
 # is round(speed / 100 x 2.0 x duration) moves of the body's `verbs.step_m`
@@ -560,7 +562,11 @@ class Driver:
             st["link_errors"] = 0
             if got is None:
                 return "refused:no_applied", "the answer carried no applied command"
-            st["applied"] = applied = (float(got["left_rad_s"]), float(got["right_rad_s"]))
+            try:
+                applied = (float(got["left_rad_s"]), float(got["right_rad_s"]))
+            except (KeyError, TypeError, ValueError):
+                return "refused:bad_applied", f"an answer the driver cannot read: {got!r}"
+            st["applied"] = applied
             if applied == (0.0, 0.0):
                 return "stopped_short", ans.get("clamped") or "the vet answered zero"
             if abs(applied[0]) < abs(left) - 1e-9 or abs(applied[1]) < abs(right) - 1e-9:
@@ -634,16 +640,14 @@ class Driver:
         finally:
             # Every way out sends the stop first, Ctrl-C included.
             t_stop = self.clock()
-            stop_ans = self.s.stop()
             r["t_stop_sent"] = t_stop
-            r["stop_answer"] = stop_ans
+            r["stop_answer"] = self.stop_hard(r)
             if outcome is None:
                 outcome = "interrupted"
             r["outcome"], r["detail"] = outcome, detail
         r["scan_nearest_ahead_min_m"] = scan_min
         r["at_stop"] = at_send(hist, r["t_stop_sent"])
-        rest = self._rest(run, hist)
-        r.update(rest)
+        r.update(self.rest_or_interrupted(run, r, hist))
         self._numbers(r, s0, c)
 
     def _health_check(self, run: Run, holds0, would0, trips0):
@@ -705,7 +709,7 @@ class Driver:
             r["drive_s"] = round(r["t_rest"] - r["t_start"], 3)
         sp = c.speed_m_s
         if sp and r.get("slowed"):
-            r["flag"] = "slowed: the vet applied less than the nominal speed"
+            add_flag(r, "slowed: the vet applied less than the nominal speed")
 
     def _press(self, run: Run, r: dict, h0: dict) -> None:
         c = run.cond
@@ -771,10 +775,14 @@ class Driver:
         finally:
             if outcome is not None or th.is_alive():
                 r["t_stop_sent"] = self.clock()
-                r["stop_answer"] = self.s.stop()
+                r["stop_answer"] = self.stop_hard(r)
                 if outcome is None:
                     outcome = "interrupted"
-        th.join(timeout=2.0)
+        # The stop ends the verb in the server; its call returns soon after.
+        th.join(timeout=backstop + 3.0 if outcome is None else 3.0)
+        if th.is_alive():
+            r["verb_alive_at_end"] = True
+            add_flag(r, "the /action call had not returned when the run was recorded")
         ans = box.get("answer")
         r["action_answer"] = ans
         r["scan_nearest_ahead_min_m"] = scan_min
@@ -789,7 +797,7 @@ class Driver:
         r["outcome"], r["detail"] = outcome, detail
         last = hist[-1]
         r["at_stop"] = at_send(hist, r.get("t_stop_sent") or r.get("t_verb_end") or last.t)
-        r.update(self._rest(run, hist))
+        r.update(self.rest_or_interrupted(run, r, hist))
         self._numbers(r, s0, c)
 
     # ----- around the runs -----
@@ -809,13 +817,44 @@ class Driver:
 
     def wait_tilt_clear(self) -> bool:
         """After a trip: wait for the guard to read clear (a person presses
-        Clear on the twin; the driver never clears it)."""
-        self.say("The tilt guard tripped. Press Clear on the twin's banner; waiting for it to read clear.")
+        Clear on the twin; the driver never clears it). Ctrl-C ends the
+        wait; under --auto (the fakes) it gives up after TILT_WAIT_AUTO_S
+        and the block ends. False: the block ends."""
+        self.say("The tilt guard tripped. Press Clear on the twin's banner; waiting for it "
+                 "to read clear (Ctrl-C ends the block).")
+        t_end = self.clock() + TILT_WAIT_AUTO_S
         while True:
             h = self.s.get("/health", timeout=2.0) or {}
             if (h.get("tilt") or {}).get("state") not in TILT_HELD:
                 return True
+            if self.auto and self.clock() >= t_end:
+                return False
             self.sleep(0.5)
+
+    def stop_hard(self, r: dict) -> Optional[dict]:
+        """POST /stop, tried up to STOP_TRIES times until the server says it
+        executed; a run whose stop never got through is flagged (the wheels
+        then stop on the watchdog, 1.0 s plus the board's 0.2 s, and the
+        rest numbers are not the stop's)."""
+        ans = None
+        for k in range(STOP_TRIES):
+            ans = self.s.stop()
+            if (ans or {}).get("executed") is True:
+                if k:
+                    r["stop_tries"] = k + 1
+                return ans
+        r["stop_failed"] = True
+        add_flag(r, "the stop never got through: the watchdog stopped the wheels")
+        return ans
+
+    def rest_or_interrupted(self, run: "Run", r: dict, hist: list) -> dict:
+        """The rest wait; Ctrl-C during it marks the run interrupted (its
+        stop is already sent) rather than leaving it `done` with no rest."""
+        try:
+            return self._rest(run, hist)
+        except (KeyboardInterrupt, Interrupted):
+            r["outcome"], r["detail"] = "interrupted", "during the rest wait"
+            raise
 
     def return_lane(self, run: Run, row: dict) -> None:
         """Rehearsal only: drive back what the run drove, so the fakes'
@@ -838,6 +877,10 @@ class Driver:
             back = Condition(c.block, "return", "drift", p, 1, c.station, "return")
         rr = Run(back, 1, 1, kind="return", name=f"return after {run.name}", id=f"{run.id}-return")
         self.drive(rr)
+
+
+def add_flag(r: dict, msg: str) -> None:
+    r["flag"] = f"{r['flag']}; {msg}" if r.get("flag") else msg
 
 
 def nearest_ahead(sc: Optional[dict]) -> Optional[float]:
@@ -1095,8 +1138,9 @@ def run_block(drv: Driver, name: str, conds: list, *, once=False, first_run=Fals
             if not drv.auto and drv.ask("Redo this run? y/N: ").strip().lower() == "y":
                 queue.insert(i, (c, n))
             continue
-        if row["outcome"] == "tripped":
-            drv.wait_tilt_clear()
+        if row["outcome"] == "tripped" and not drv.wait_tilt_clear():
+            drv.log.write({"type": "block_end", "t": drv.clock(), "why": "the tilt guard never cleared"})
+            return rows
         if drv.rehearse_return:
             drv.return_lane(run, row)
     drv.log.write({"type": "block_end", "t": drv.clock(), "why": "done"})

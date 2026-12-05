@@ -654,6 +654,54 @@ def test_a_press_condition_with_speed_zero_is_refused_at_load(tmp_path):
         cr.load_conditions(str(bad))
 
 
+def test_an_unreadable_applied_ends_the_run_refused(tmp_path):
+    drv, stub, clock, *_ = make(tmp_path)
+    real = stub.post
+    stub.post = lambda path, body: ({"executed": True, "applied": {"left": 1}} if path == "/wheels"
+                                    else real(path, body))
+    r = drive(drv, cond("stop", v=0.3))
+    assert r["outcome"] == "refused:bad_applied" and stub.posts[-1][1] == "/stop"
+
+
+def test_a_stop_that_fails_is_retried_then_flagged(tmp_path):
+    drv, stub, clock, *_ = make(tmp_path)
+    real = stub.post
+    fails = {"n": 2}
+
+    def post(path, body):
+        if path == "/stop" and fails["n"]:
+            fails["n"] -= 1
+            return {"executed": False, "reason": "http_error"}
+        return real(path, body)
+    stub.post = post
+    r = drive(drv, cond("stop", v=0.3))
+    assert r["stop_tries"] == 3 and not r.get("stop_failed")
+    fails["n"] = 9
+    r = drive(drv, cond("stop", v=0.3))
+    assert r["stop_failed"] and "never got through" in r["flag"]
+
+
+def test_ctrl_c_in_the_rest_wait_marks_the_run_interrupted(tmp_path):
+    drv, stub, clock, *_ = make(tmp_path)
+    real = drv._rest
+
+    def rest(run, hist):
+        raise KeyboardInterrupt
+    drv._rest = rest
+    with pytest.raises(KeyboardInterrupt):
+        drive(drv, cond("stop", v=0.3))
+    last = rows(drv.log, "run")[-1]
+    assert last["outcome"] == "interrupted" and last["detail"] == "during the rest wait"
+    drv._rest = real
+
+
+def test_under_auto_a_trip_never_cleared_ends_the_block(tmp_path):
+    drv, stub, clock, asked, log = make(tmp_path, tilt_after=0.6)
+    out = cr.run_block(drv, "T", [cr.Condition("T", "X", "edge", {"v": 0.1}, 3, "lane", "X 0.10")])
+    assert [r["outcome"] for r in out] == ["tripped"]
+    assert rows(log, "block_end")[-1]["why"] == "the tilt guard never cleared"
+
+
 # ---------- the fakes ----------
 
 def _stack(**kw):
