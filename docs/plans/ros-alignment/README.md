@@ -340,5 +340,6 @@ numbered 3.18 here. New sections: `python tools/plan_section.py new`
 | [3.334](3.334-load-flakes-timing.md) | Two wall-clock tests flake under xdist load: move them to the timing pass |
 | [3.336](3.336-orchestrate-autohandoff.md) | Orchestrator handovers start the skill themselves |
 | [3.338](3.338-r1-harness.md) | R1 harness: the engine interface and the three-phase protocol (3.332.R1) |
+| [3.339](3.339-r1-genesis-sensors.md) | R1 Genesis arm and the shared sensor layer (3.332.R1) |
 | [3.340](3.340-r1-page-timed.md) | R1 results page, uploads and the serial timed runs (3.332.R1) |
 <!-- /sections -->
