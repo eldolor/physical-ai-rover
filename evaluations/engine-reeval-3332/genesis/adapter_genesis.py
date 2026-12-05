@@ -76,15 +76,25 @@ RESOLUTION = {"cloth": None, "cable": None}
 # name prefix (H11's clutter names its charger loops "cable<i>"):
 PIECE_RESOLUTION = {"sock_flat": 0.03, "towel": 0.05, "charger": 0.02, "cable": 0.02, "cord": 0.03}
 
+VISUAL_PART = {"base_link": "deck", "3d_camera_link": "oakd", "base_lidar_link": "lidar",
+               "pt_base_link": "pt_column", "pt_link1": "pt_column", "pt_link2": "pt_head",
+               "pt_camera_link": "pt_head"}
+_INITED = False
+
 
 def _piece_resolution(name: str, kind: str):
     if RESOLUTION[kind] is not None:          # a probe's override
         return RESOLUTION[kind]
     return next((v for k, v in PIECE_RESOLUTION.items() if name.startswith(k)), None)
-VISUAL_PART = {"base_link": "deck", "3d_camera_link": "oakd", "base_lidar_link": "lidar",
-               "pt_base_link": "pt_column", "pt_link1": "pt_column", "pt_link2": "pt_head",
-               "pt_camera_link": "pt_head"}
-_INITED = False
+
+
+class CalibrationMiss(RuntimeError):
+    """A bisection that could not reach its target in its range; `sag` is
+    the best it reached (m)."""
+
+    def __init__(self, msg, sag):
+        super().__init__(msg)
+        self.sag = sag
 
 
 def _init():
@@ -639,6 +649,9 @@ class Sim:
             self._timeconst_soft[b.name] = table[key]["timeconst"]
             self.calibrated_sink_mm = 1000.0 * table[key]["measured_m"]
         if changed:
+            stale = [k for k in table if not k.startswith("_") and f":{CAL_VERSION}:" not in k]
+            for k in stale:
+                del table[k]
             C.cal_save(path, self.P, table, None, self.variant)
 
     def _linear_drop_peak(self, k: float) -> float:
@@ -671,9 +684,12 @@ class Sim:
             self._impedance = d
             try:
                 st = self._bisect(lambda tc: self._settle_sink(rover_tc=tc), target)
-            except RuntimeError:
-                # no timeconst gives the sag at this d: move toward the middle
-                lo, hi = (d, hi) if d < 0.5 * sum(IMPEDANCE_RANGE) else (lo, d)
+            except CalibrationMiss as miss:
+                # no timeconst gives the sag at this d. At a fixed timeconst the
+                # sag falls as d rises (the probes: the timeconst for 1.5 mm runs
+                # 0.007 s at d 0.05 to 0.078 s at 0.9), so a sag short of the
+                # target asks for a smaller d and one past it for a larger
+                lo, hi = (lo, d) if miss.sag < target else (d, hi)
                 continue
             peak = self._drop_peak(st["timeconst"])
             row = dict(st, impedance=d, drop_peak_m=peak, drop_target_m=want, k_harness=k)
@@ -687,12 +703,18 @@ class Sim:
             raise RuntimeError(f"impact calibration missed: drop peak {got}, linear {1000 * want:.2f} mm")
         return best
 
+    def _rest_on_floor(self, rtc=None) -> float:
+        """The centre of mass's rest height on the flat floor at this point,
+        the Rover's contact rigid (None) or at timeconst rtc (cached per rtc
+        and impedance for this calibration)."""
+        cache = self.__dict__.setdefault("_rest_cache", {})
+        key = (rtc, self._impedance if rtc is not None else None)
+        if key not in cache:
+            cache[key] = float(self._probe(rtc)[-1])
+        return cache[key]
+
     def _rigid_rest(self) -> float:
-        """The centre of mass's rest height on the rigid floor at this point
-        (computed once a calibration)."""
-        if getattr(self, "_rigid_z", None) is None:
-            self._rigid_z = float(self._probe(None)[-1])
-        return self._rigid_z
+        return self._rest_on_floor(None)
 
     def _drop_peak(self, tc: float) -> float:
         """The peak sink of the centre of mass below its rigid rest after a
@@ -724,7 +746,10 @@ class Sim:
                                     bodies=(sb,), start=(sb.pos[0], sb.pos[1], 0.0),
                                     start_z=sb.soft["thickness"])
             sim.pose = (sb.pos[0], sb.pos[1], 0.0)
-        com = np.asarray(C.mass_model(self.P, self.point)["chassis"]["com"], dtype=float)
+        # the whole Rover's centre of mass in the body frame (P's com_x ahead of
+        # the middle axle, at the CAD's height); link.get_pos() is the chassis
+        # frame's origin (the body frame: E1's rays from it match the key)
+        com = np.array([self.point["com_x"], 0.0, self.P["rover"]["chassis"]["com_z"]])
 
         def com_z():
             ch = sim.chassis()
@@ -759,8 +784,8 @@ class Sim:
             if abs(s - target) <= 0.03 * target:
                 break
         if abs(best[1] - target) > CAL_TOLERANCE * target:
-            raise RuntimeError(f"calibration missed: asked {1000 * target:.2f} mm, best "
-                               f"{1000 * best[1]:.2f} mm at timeconst {best[0]:.4f} s")
+            raise CalibrationMiss(f"calibration missed: asked {1000 * target:.2f} mm, best "
+                                  f"{1000 * best[1]:.2f} mm at timeconst {best[0]:.4f} s", best[1])
         return {"timeconst": best[0], "measured_m": best[1], "asked_m": target}
 
     def _settle_sink(self, rover_tc=None, soft=None) -> float:
@@ -771,7 +796,9 @@ class Sim:
         b, tc = soft
         # the centre of mass on the layer against where it would rest on a rigid
         # surface at the layer's top
-        return (self._rigid_rest() + b.soft["thickness"]
+        # (with the Rover's own compliance in both, so the layer's sink is the
+        # layer's, not the tyres' sag too)
+        return (self._rest_on_floor(self._timeconst_rover) + b.soft["thickness"]
                 - self._probe(self._timeconst_rover, soft_body=b, stc=tc)[-1])
 
     # -- build -----------------------------------------------------------------------

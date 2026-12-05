@@ -246,7 +246,10 @@ tiles' per-group copies at `scenes.pair_friction` too. No step.
   | charger loop (and H11's cables) | 0.029: 0.24; 0.02: 0.104; 0.015: 0.046 | **0.02** |
   | cord | 0.03: 0.046 | **0.03** (the bound: no segment meets 0.1) |
 
-  The balled sock is three spheres (no resolution to choose). The towel and
+  The table is keyed by the body's name prefix (`PIECE_RESOLUTION`), the
+  scenes' names being frozen by 3.338; a cloth or cable of another name
+  steps at its bound. The balled sock is three spheres (no resolution to
+  choose). The towel and
   the cord step under 0.1 x real time even at the coarsest allowed: recorded
   for E4 (H11 has a towel and two charger cables), not changed.
 
