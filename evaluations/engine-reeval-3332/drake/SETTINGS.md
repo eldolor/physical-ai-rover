@@ -242,10 +242,13 @@ are not F1's one revision. The orchestrator was told of each.
   chassis' collision shapes take the same stiffness in the compliant
   setting (ADAPTER.md: "every Rover-to-scene and Rover-to-floor contact"),
   and are rigid at the rigid end. Any compliance value other than "rigid"
-  is read as a deflection target from `params.json` (the orchestrator's
-  three-value amendment, 2026-12-05). `settings()` carries the parameter,
-  its value and the measured deflection; `Sim.calibrated_deflection` the
-  number H12 subtracts.
+  is read as its target from `common.static_deflection(P, point)`
+  (amendment 1: "rigid" 0, "compliant_1.5mm" 1.5 mm, "compliant_3mm"
+  3 mm). `settings()` carries the parameter, its value and the measured
+  deflection; `Sim.static_deflection` is the measured sink (0.0 on a rigid
+  run) that the protocol subtracts for H12. Measured at the CAD's end of
+  the mass axis (3.9 kg), 1.5 mm: point, `point_stiffness` 4,217 N/m gives
+  1.506 mm; hydroelastic, a tyre modulus of 1.43e5 Pa gives 1.486 mm.
 * **Soft layers** (H2's shag, the cushion): ADAPTER.md's "calibrated so the
   Rover at rest on it sinks soft.sink_mm (within 30 %)". Hydroelastic: a
   compliant box twice the layer's thickness, its top the layer's top (A1's
@@ -297,9 +300,27 @@ are not F1's one revision. The orchestrator was told of each.
   axis). The inverse depth is interpolated bilinearly between the four
   pixels around the ray when they carry one label and agree within
   5 % + 2 cm, which is exact on a plane; otherwise the nearest pixel's depth
-  is used. The label image names the hit body and its material. Rays hit
-  collision shapes as `scenes.py` defines them (soft layers at their
-  unloaded box, cloth and cables at their current pieces), not meshes.
+  is used. The label image names the hit body and its material. Scene rays
+  hit the shapes as `scenes.py` defines them (soft layers at their
+  unloaded box, cloth and cables at their current pieces). **With
+  `include_self`, the Rover is its visual CAD meshes** (the orchestrator,
+  2026-12-05: E1b's key is the meshes, and the collision boxes hide 27.5 %
+  of the view against the meshes' 5.8 %). Each URDF link is its own label
+  `rover/<link>`; the wheels are `rover/L0`..`R2` (the middle pair as
+  cylinders, which the CAD fuses into the chassis); the two links that move
+  with the lens are `rover/pt_head`, which the sensor layer looks through.
+  The pan yoke (`pt_link1`) stays at pan 0, because ADAPTER.md welds the
+  pan-tilt. A probe (not a recorded run) of `sensors.chassis_mask` against
+  `reference.chassis_mask` (branch `plan/3.339-r1-genesis-sensors`
+  1f0d2f1) at pan -90, 0 and 90, tilt -30, 0 and 60, and fields of 66, 120
+  and 160 degrees, 160 x 120: IoU 0.999-1.000 in all 27 views.
+* **Ray accuracy probe** (not a recorded run): 2,000 random rays from 12 cm
+  over H1's 20 mm step at 30 degrees, against an analytic box cast: all
+  2,000 within 1 cm, median error 0.5 um, the largest 7 mm (at an edge),
+  and the hit body agrees on every ray. The code review's suggestion to
+  move the principal point to W/2 - 0.5 was tried, and it put 8.6 % of the
+  rays over 1 cm, so it was reverted: in Drake's `CameraInfo` a pixel i
+  spans [i, i + 1).
 * **`depth_image`** is native: `RenderDepthImage` with the asked pinhole,
   nearer than `near` (Drake: 0) or beyond `far` returned as inf; the Rover
   is not in it.
@@ -311,10 +332,21 @@ are not F1's one revision. The orchestrator was told of each.
   its cylinder (A1's method). Its normal is the surface's area-weighted
   face normal, and the normal force is the surface force along it.
   Contacts with a soft layer or a cloth or cable piece are `rigid: False`.
-* **Cloth** at `params.json`'s resolution, and cables at its segment length,
-  both [PLACEHOLDER]s: a 1 cm towel is 1,500 tiles in one articulated tree.
-  The cost of that is asked of the orchestrator (2026-12-05), with a
-  coarser engine setting proposed. Bending stiffness is
+* **Cloth and cable resolution** (amendment 5: `params.json` holds the
+  coarsest allowed, cloth tile <= 0.05 m and cable segment <= 0.03 m; each
+  engine steps the finest it can and reports it, `deform_info`). Drake's
+  rule, written before any recorded run: **the finest resolution whose
+  untimed real-time factor in this container is at least 0.1** for the
+  piece alone with the Rover driving at 0.2 m/s, so a 10 s run finishes in
+  at most 100 s. The probes (not recorded runs):
+  * towel (point contact, 0.5 s): 5 cm tiles 0.29; 2.5 cm 0.014; 1 cm never
+    completed a step. **Cloth tile 5 cm** (`CLOTH_TILE_M`; tiles per side
+    rounded up, so a tile is never over the bound);
+  * 1.5 m cord (hydroelastic, 1.5 s): 3 cm segments 0.24; 2 cm 0.11; 1 cm
+    0.023. **Cable segment 2 cm** (`CABLE_SEG_M`, the path resampled at
+    equal arc length, every segment at most 2 cm).
+
+  Bending stiffness is
   `LinearBushingRollPitchYaw` (an explicit force element) at `deform`'s
   `bend_stiffness` (cables also `twist_stiffness`); damping is joint
   damping at `deform`'s `damping` (implicit). A cloth or cable never
@@ -324,15 +356,23 @@ are not F1's one revision. The orchestrator was told of each.
   (pydrake 1.58 has no `BallQuaternionJoint`), singular at pitch +/-90
   degrees, so each joint's frames are turned so a piece's main bend is the
   joint's roll (a cable's twist is its pitch).
-* **The towel's cost at the params resolution** (a probe, not a recorded
-  run, 2026-12-05, point contact, the Rover driving at 0.2 m/s): 5 cm tiles
-  (60 tiles, 195 degrees of freedom) ran 0.5 s in 1.7 s, a real-time factor
-  of 0.29; 2.5 cm (240 tiles, 735) ran at 0.014. At 1 cm (1,500 tiles) the
-  conformance check had not completed one 5-step call after 10 minutes and
-  was stopped. The cost grows as the cube of the tree's size because SAP
-  factors each articulated tree's mass matrix densely. Until the
-  orchestrator settles the resolution, Drake's H5 towel and H11 cannot run
-  at `params.json`'s value.
+* **Why the cost grows so fast:** SAP factors each articulated tree's mass
+  matrix densely, so a jointed cloth or cable costs about the cube of its
+  joint count. At the old 1 cm placeholder the towel was 1,500 tiles and
+  could not step at all.
+* **Known artefacts, recorded before any run:**
+  * H7's patch splits the floor into coplanar boxes. Under point contact,
+    a tyre crossing a seam reads a speed transient of about +/-10 % (0.18
+    to 0.22 m/s at 0.2), and does so equally with the patch's material set
+    to the floor's, so the seam causes it, not the spill. Hydroelastic
+    contact shows none (a probe, not a recorded run).
+  * Two dynamic objects touching (H11) get the harmonic mean of their floor
+    pairs' halves, not `pair_friction`, and an object against a static
+    body other than the floor gets its floor pair. No single-object scene
+    is affected.
+  * Hydroelastic tyres at 5 mm tessellation ripple: on flat floor at speed
+    the IMU's z read 9.49 m/s^2 once (the bug pass's sample). The point
+    variant reads 9.81.
 * **Soft layers carry the Rover only:** no scene puts a free body on a soft
   layer (H2's held block is static), so a layer has no object-facing copy.
 

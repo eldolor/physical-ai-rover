@@ -74,6 +74,8 @@ RAY_SPLIT_RAD = math.radians(50.0)         # a ray cluster wider than this is sp
 SETTLE_CAL_S = 2.0                         # s at rest for a calibration
 SOFT_TOL = 0.02                            # a soft layer's sink within 2 % (ADAPTER: 30 %)
 DEF_TOL = 0.02                             # the compliant deflection within 2 %
+CLOTH_TILE_M = 0.05                        # m: Drake's cloth tile (at the 0.05 m bound; SETTINGS.md section 9)
+CABLE_SEG_M = 0.02                         # m: Drake's cable segment (under the 0.03 m bound; SETTINGS.md section 9)
 _UNIT = (1.0, 0.0, 0.0, 0.0)
 
 
@@ -199,6 +201,15 @@ def _look_at(pos, target):
     return RigidTransform(RotationMatrix(np.stack([x, np.cross(z, x), z], axis=1)), pos)
 
 
+def _resample(path, seg):
+    """Points along a polyline at equal arc length, the fewest segments of
+    at most `seg` (chords of a curve are no longer than its arc), ends kept."""
+    d = np.r_[0.0, np.cumsum(np.linalg.norm(np.diff(path, axis=0), axis=1))]
+    n = max(1, int(math.ceil(d[-1] / seg - 1e-9)))
+    ts = np.linspace(0.0, d[-1], n + 1)
+    return np.stack([np.interp(ts, d, path[:, k]) for k in range(3)], axis=1)
+
+
 def _floor_cells(patches):
     """The floor as boxes around the patches: (x0, x1, y0, y1, patch or None)."""
     xs = sorted({-FLOOR_HALF, FLOOR_HALF, *[p.x0 for p in patches], *[p.x1 for p in patches]})
@@ -253,34 +264,21 @@ def _urdf_visuals(P):
     return out
 
 
+_CAMERA_LINKS = ("pt_link2", "pt_camera_link")      # move with the lens (harness reference.py)
 _WHEEL_LINK = {"L0": "left_up_wheel_link", "L2": "left_down_wheel_link",
                "R0": "right_up_wheel_link", "R2": "right_down_wheel_link"}
 
 
 def _deflection_target(P, point):
-    """The static deflection (m) P's compliance value names, or None for rigid.
-    'compliant' -> P.compliance.compliant_static_deflection; any other value
-    is looked up as P.compliance[<value>] or P.compliance.deflections[<value>]
-    (the three-value axis 3.338 is adding)."""
-    v = point["compliance"]
-    if v == "rigid":
+    """The static deflection (m) the point's compliance asks for
+    (common.static_deflection, params.json P.compliance.static_deflection),
+    or None at the rigid end."""
+    t = float(C.static_deflection(P, point))
+    if t == 0.0:
         return None
-    t = _deflection_value(P, v)
     if not t > 0:
-        raise ValueError(f"compliance {v!r}: deflection {t} must be positive")
+        raise ValueError(f"compliance {point['compliance']!r}: deflection {t} must be positive")
     return t
-
-
-def _deflection_value(P, v):
-    c = P["P"]["compliance"]
-    if v == "compliant":
-        return float(c["compliant_static_deflection"])
-    if isinstance(v, (int, float)):
-        return float(v)
-    for table in (c, c.get("deflections", {})):
-        if v in table and isinstance(table[v], (int, float)):
-            return float(table[v])
-    raise ValueError(f"compliance {v!r}: no deflection in params.json")
 
 
 # -- the calibration (soft layers and the compliant tyre) ---------------------------
@@ -478,9 +476,11 @@ class Sim:
             self.tyre_value = None if cal is None else cal["value"]
             self.calibration["tyre"] = cal
             self.calibrated_deflection = None if cal is None else cal["measured_m"]
+            self.static_deflection = 0.0 if cal is None else float(cal["measured_m"])
         else:
             self.tyre_value = _cal["tyre"]
             self.calibrated_deflection = None
+            self.static_deflection = 0.0
         self._soft_override = None if _cal is None else _cal["soft"]
         self._build(pose)
         self.time = 0.0
@@ -716,11 +716,11 @@ class Sim:
             self._free[b.name] = (body, b)
             self._dyn_geoms(body, b, [(RigidTransform(), _shape(b.shapes[0]), b.name)],
                             rov_mu, obj_mu, rigid=False)
-            self._chains[b.name] = {"kind": "ball", "bodies": [body]}
+            self._chains[b.name] = {"kind": "ball", "bodies": [body], "resolution": 2 * b.shapes[0].size[0]}
             return
         lx, ly, t = b.shapes[0].size
-        res = dfm["resolution"]
-        nx, ny = max(1, int(round(lx / res))), max(1, int(round(ly / res)))
+        res = min(CLOTH_TILE_M, dfm["max_resolution"])
+        nx, ny = max(1, int(math.ceil(lx / res - 1e-9))), max(1, int(math.ceil(ly / res - 1e-9)))
         sx, sy = lx / nx, ly / ny
         m = b.mass / (nx * ny)
         G = UnitInertia.SolidBox(sx, sy, t)
@@ -753,6 +753,7 @@ class Sim:
         Rb = C.quat_to_mat(b.quat)
         root = np.asarray(b.pos, float) + Rb @ np.array([-lx / 2 + sx / 2, -ly / 2 + sy / 2 + j0 * sy, 0.0])
         self._chains[b.name] = {"kind": "sheet", "tiles": tiles, "root": tiles[0, j0],
+                                "resolution": max(sx, sy),
                                 "root_X": _X(root, b.quat)}
 
     def _add_cable(self, b):
@@ -761,7 +762,7 @@ class Sim:
         pl = self.plant
         mi = pl.AddModelInstance(b.name)
         dfm = b.deform
-        pts = np.asarray(dfm["path"], float)
+        pts = _resample(np.asarray(dfm["path"], float), min(CABLE_SEG_M, dfm["max_segment"]))
         r = dfm["diameter"] / 2
         segs = list(zip(pts[:-1], pts[1:]))
         m = b.mass / len(segs)
@@ -797,7 +798,7 @@ class Sim:
                 pl.AddForceElement(LinearBushingRollPitchYaw(Fp, Fc, [kb, kt, kb], [0, 0, 0],
                                                              [0, 0, 0], [0, 0, 0]))
         self._chains[b.name] = {"kind": "cable", "bodies": bodies, "root": bodies[0], "root_X": Xs[0],
-                                "lens": lens}
+                                "lens": lens, "resolution": max(lens)}
 
     def _add_rover(self):
         P, pt, pl = self.P, self.point, self.plant
@@ -823,16 +824,20 @@ class Sim:
                                    else ("cylinder", (part["radius"], part["length"] / 2)))
             self._groups["rover"].append(g)
             self._gid[g] = ("rover", part["name"], True)
-            if self._sensors:
-                plab = self._label(f"rover/{part['name']}", "rover")
-                self._rover_labels[plab] = part["name"]
-                self._visual(cb, X, shp, "rover_" + part["name"] + "_p", (0.2, 0.45, 0.8, 1.0),
-                             ["rays_self"], plab)
-        vis = _urdf_visuals(P) if self.render_on else {}
+        # The Rover as rays (include_self) and the video see it: the URDF's
+        # visual CAD meshes (the orchestrator, 2026-12-05: E1b's key is the
+        # meshes), each link its own label `rover/<link>`; the two links that
+        # move with the lens are `rover/pt_head`, which the sensor layer
+        # looks through (sensors.SELF_SKIP, reference.CAMERA_LINKS).
+        self_r = (["rays_self"] if self._sensors else []) + (["video"] if self.render_on else [])
+        vis = _urdf_visuals(P) if self_r else {}
         for link, (X_BV, f) in vis.items():
             if "wheel" in link:
                 continue
-            self._visual(cb, X_BV, Mesh(str(f)), "mesh_" + link, (0.25, 0.25, 0.28, 1.0), ["video"], lab)
+            part = "pt_head" if link in _CAMERA_LINKS else link
+            plab = self._label(f"rover/{part}", "rover")
+            self._rover_labels[plab] = part
+            self._visual(cb, X_BV, Mesh(str(f)), "mesh_" + link, (0.25, 0.25, 0.28, 1.0), self_r, plab)
         w = R["wheel"]
         driven = C.driven_wheels(pt)
         self._acts, self._wjoints, self.wheel_bodies = {}, {}, {}
@@ -850,17 +855,16 @@ class Sim:
             self._gid[g] = ("rover", n, True)
             self._wheel_gid[g] = n
             self._part_shape[g] = ("cylinder", (w["radius"], w["width"] / 2))
-            if self._sensors:
+            if self_r:
                 plab = self._label(f"rover/{n}", "rover")
                 self._rover_labels[plab] = n
-                self._visual(wb, Xc, cyl, f"tyre_{n}_p", (0.12, 0.12, 0.13, 1.0), ["rays_self"], plab)
-            if self.render_on:
                 if n in _WHEEL_LINK and _WHEEL_LINK[n] in vis:
                     X_BV, f = vis[_WHEEL_LINK[n]]
                     X_WV = RigidTransform(X_BV.rotation(), X_BV.translation() - np.array([x, y, z]))
-                    self._visual(wb, X_WV, Mesh(str(f)), f"mesh_{n}", (0.12, 0.12, 0.13, 1.0), ["video"], lab)
-                else:
-                    self._visual(wb, Xc, cyl, f"mesh_{n}", (0.12, 0.12, 0.13, 1.0), ["video"], lab)
+                    self._visual(wb, X_WV, Mesh(str(f)), f"mesh_{n}", (0.12, 0.12, 0.13, 1.0), self_r, plab)
+                else:        # the middle wheels: the CAD fuses them; cylinders, as reference.py
+                    self._visual(wb, Xc, cyl, f"mesh_{n}", (0.12, 0.12, 0.13, 1.0), self_r, plab)
+            if self.render_on:
                 self._visual(wb, RigidTransform(), Box(w["radius"] * 1.6, w["width"] + 0.002, 0.008),
                              f"stripe_{n}", (1.0, 0.85, 0.1, 1.0), ["video"], lab)
             F = pl.AddFrame(FixedOffsetFrame(f"axle_{n}", cb.body_frame(), RigidTransform([x, y, z])))
@@ -1083,6 +1087,13 @@ class Sim:
                 pts.append(X @ np.array([0, 0, -L / 2]))
             pts.append(X @ np.array([0, 0, L / 2]))
         return np.array(pts)
+
+    def deform_info(self, name):
+        c = self._chains[name]
+        model = {"sheet": "comb of rigid tiles on BallRpyJoints (F3 approximation)",
+                 "ball": "one rigid sphere (F3 approximation of a balled sock)",
+                 "cable": "chain of capsules on BallRpyJoints (F3 approximation)"}[c["kind"]]
+        return {"model": model, "resolution": round(float(c["resolution"]), 9)}   # arc-length float noise
 
     # -- rays, depth, render ----------------------------------------------------------
     def _camera(self, renderer, W, H, f, near, far):
