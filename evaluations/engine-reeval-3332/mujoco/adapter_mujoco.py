@@ -945,12 +945,17 @@ class Sim:
                 sim.m.opt.gravity[2] *= scale
                 sim.set_wheels(0.0, 0.0)
                 sim.step(int(round(SETTLE_CAL_S / sim.dt)))
-                F, depth = 0.0, []
-                for c in sim.contacts():
-                    if c["b"] == "floor" and c["a"][len("rover/"):] in C.WHEELS:
+                F, depth, touching = 0.0, [], set()
+                for c in sim.contacts():      # a lying cylinder meets a plane at 2 points
+                    w = c["a"][len("rover/"):]
+                    if c["b"] == "floor" and w in C.WHEELS:
                         F += c["force"]
                         depth.append(c["depth"])
+                        touching.add(w)
                 sim.close()
+                if touching != set(C.WHEELS):
+                    raise RuntimeError(f"contact_slopes: wheels {sorted(touching)} on the floor "
+                                       f"at {scale} g, wanted all six")
                 return F, float(np.mean(depth))
             out = {}
             for key, (lo, hi) in (("1x", (0.9, 1.1)), ("4x", (3.6, 4.4))):
