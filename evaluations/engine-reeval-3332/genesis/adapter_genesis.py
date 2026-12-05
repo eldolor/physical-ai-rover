@@ -69,7 +69,7 @@ IMPEDANCE = 0.6312         # amendment 10: solimp dmin = dmax on compliant runs,
                            # compliances, chosen so a 5 cm drop's first peak sits near the bracket's
                            # middle (~10 / ~15 mm); SETTINGS.md has the probe
 DROP_H = 0.05              # m: the impact calibration's flat drop (amendment 8's dynamic half)
-CAL_VERSION = "a10"        # the calibration's meaning: a cache entry of another version is a miss
+CAL_VERSION = "a10s"       # the calibration's meaning: a cache entry of another version is a miss
 SOLIMP_WIDTH = 0.001       # m: MuJoCo's default width (irrelevant with dmin = dmax)
 # m: the cloth tile and cable segment actually stepped (amendment 5's bounds
 # are params.json's; the orchestrator's rule picks the finest whose untimed
@@ -170,6 +170,7 @@ class Sim:
         self.calibrated_sink_mm = None
         self._timeconst_rover = None        # compliance: the Rover's geoms' timeconst (None: rigid)
         self._impedance = IMPEDANCE
+        self._slopes = None
         self._timeconst_soft = {}
         self._calibrate()
         self._build(render)
@@ -640,6 +641,7 @@ class Sim:
                 table[key] = self._calibrate_compliance(target)
                 changed = True
             self._impedance = table[key]["impedance"]
+            self._slopes = table[key]["slopes"]
             self._timeconst_rover = table[key]["timeconst"]
             self.static_deflection = table[key]["measured_m"]
         for b in softs:
@@ -692,10 +694,30 @@ class Sim:
             import warnings
             warnings.warn(f"drop peak {1000 * peak:.2f} mm {where} amendment 10's bracket "
                           f"{1000 * bracket[0]:.2f}..{1000 * bracket[1]:.2f} mm")
-        return dict(st, impedance=IMPEDANCE, drop_peak_m=peak, k_harness=k,
+        slopes = self._measure_slopes(st["timeconst"])
+        return dict(st, impedance=IMPEDANCE, drop_peak_m=peak, k_harness=k, slopes=slopes,
                     drop_linear_critical_m=crit, drop_linear_undamped_m=free,
                     drop_bracket_m=list(bracket), drop_in_bracket=where,
                     implied_zeta=self._implied_zeta(k, peak, crit, free))
+
+    def _measure_slopes(self, tc: float) -> dict:
+        """Amendment 8: one wheel's quasi-static contact slope dF/dx (N/m) at
+        1x and 4x its weight share: the Rover's sink against its rigid run
+        with gravity scaled 0.9/1.1 and 3.6/4.4, the load change over the sink
+        change, over six wheels (all six carry the Rover on flat floor)."""
+        W = self.point["mass"] * self.P["gravity"]
+        out = {}
+        for key, (a, b) in (("1x", (0.9, 1.1)), ("4x", (3.6, 4.4))):
+            sink = {g: self._rest_on_floor(None, g) - self._rest_on_floor(tc, g) for g in (a, b)}
+            out[key] = (b - a) * W / (sink[b] - sink[a]) / len(C.WHEELS)
+        return out
+
+    def contact_slopes(self) -> dict:
+        """ADAPTER.md (amendment 8): {"1x", "4x"} N/m, measured at
+        calibration for this point's compliance, mass and centre of mass."""
+        if self._slopes is None:
+            raise RuntimeError("contact_slopes() on a rigid point")
+        return dict(self._slopes)
 
     def _implied_zeta(self, k: float, peak: float, crit: float, free: float):
         """The damping ratio of a linear spring-damper of k whose drop peak is
@@ -708,14 +730,15 @@ class Sim:
             lo, hi = (lo, z) if self._linear_drop_peak(k, z) < peak else (z, hi)
         return 0.5 * (lo + hi)
 
-    def _rest_on_floor(self, rtc=None) -> float:
+    def _rest_on_floor(self, rtc=None, gscale: float = 1.0) -> float:
         """The centre of mass's rest height on the flat floor at this point,
-        the Rover's contact rigid (None) or at timeconst rtc (cached per rtc
-        and impedance for this calibration)."""
+        the Rover's contact rigid (None) or at timeconst rtc, under gravity
+        times gscale (cached per rtc, impedance and gscale for this
+        calibration)."""
         cache = self.__dict__.setdefault("_rest_cache", {})
-        key = (rtc, self._impedance if rtc is not None else None)
+        key = (rtc, self._impedance if rtc is not None else None, gscale)
         if key not in cache:
-            cache[key] = float(self._probe(rtc)[-1])
+            cache[key] = float(self._probe(rtc, gscale=gscale)[-1])
         return cache[key]
 
     def _rigid_rest(self) -> float:
@@ -728,11 +751,17 @@ class Sim:
         z = self._probe(tc, start_z=DROP_H, seconds=0.6, every=True)
         return float(self._rigid_rest() - z.min())
 
-    def _probe(self, rtc, start_z=0.0, seconds=1.0, soft_body=None, stc=None, every=False):
+    def _probe(self, rtc, start_z=0.0, seconds=1.0, soft_body=None, stc=None, every=False,
+               gscale: float = 1.0):
         """A calibration run: the Rover alone (or on one soft layer) at this
         point; its centre of mass's z at the end (every step with `every`)."""
         sim = object.__new__(Sim)
-        sim.P, sim.point, sim.variant, sim.seed = self.P, dict(self.point), self.variant, 0
+        P = self.P
+        if gscale != 1.0:
+            import copy
+            P = copy.deepcopy(self.P)
+            P["gravity"] = self.P["gravity"] * gscale
+        sim.P, sim.point, sim.variant, sim.seed = P, dict(self.point), self.variant, 0
         sim.dt, sim.time = DT, 0.0
         sim.driven = self.driven
         sim.static_deflection = 0.0
