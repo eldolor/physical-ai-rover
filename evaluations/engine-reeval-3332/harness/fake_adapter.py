@@ -8,7 +8,10 @@ follows its wheels, stopping at any scene box taller than it can climb.
 Its ray cast is analytic (boxes as oriented boxes; cylinders, spheres and
 convex shapes by their bounding boxes, so it disagrees with the analytic
 answer key on curved and convex shapes, by design; cloth and cables are hit
-at their rest shape). It exists to pin ADAPTER.md's
+at their rest shape). Its wheels have no slip model: blocked, the body
+stops while the driven wheels still reach their command with little torque,
+so a stall's torque and slip are not physical in the fake). It exists to pin
+ADAPTER.md's
 interface (tests/test_engine_reeval_harness.py) and to run protocol.py
 end to end without an engine. Its numbers mean nothing about any engine.
 """

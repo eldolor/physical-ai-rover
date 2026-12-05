@@ -209,7 +209,8 @@ def mass_model(P: dict, point: dict) -> dict:
     chassis takes the rest, its centre placed so the whole is where P puts
     it, its inertia base_link's scaled by mass. Each driven wheel carries
     `armature`, the motor's reflected inertia about its spin axis, which the
-    engine adds to the joint (amendment 12)."""
+    engine adds to the joint (amendment 12); so the point must carry
+    `driven` as well as `mass` and `com_x`."""
     R = P["rover"]
     w, c = R["wheel"], R["chassis"]
     wm = {n: (w["mid_mass"] if n[1] == "1" else w["outer_mass"]) for n in WHEELS}
@@ -223,6 +224,7 @@ def mass_model(P: dict, point: dict) -> dict:
     scale = m_ch / c["cad_mass"]
     inertia = [i * scale for i in c["cad_inertia"]]
     wheels = {}
+    drv = driven_wheels(point)
     for n in WHEELS:
         mid = n[1] == "1"
         wheels[n] = {"mass": wm[n],
@@ -230,7 +232,7 @@ def mass_model(P: dict, point: dict) -> dict:
                      "inertia_radial": w["mid_inertia_radial" if mid else "outer_inertia_radial"],
                      # amendment 12: the motor's reflected inertia, on the wheels
                      # the point drives only (undriven: bare inertia + free_damping)
-                     "armature": w["motor_armature"] if n in driven_wheels(point) else 0.0}
+                     "armature": w["motor_armature"] if n in drv else 0.0}
     return {"chassis": {"mass": m_ch, "com": (com_x, 0.0, com_z), "inertia": inertia},
             "wheels": wheels, "total": point["mass"]}
 

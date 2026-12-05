@@ -116,8 +116,10 @@ Seven bodies in every engine:
   `armature`; Drake, the rotor inertia x gear ratio^2 (or the joint's
   reflected inertia); Genesis, the dof's armature; Chrono, its equivalent.
   Record in SETTINGS.md the margin h < (I_wheel + armature) / kv at P's
-  largest kv, 50 N m s/rad, for an explicit servo (an implicit one says so). The chassis does not collide with its own
-  wheels.
+  largest kv, 50 N m s/rad, taken at the lightest driven wheel: 2.1e-5 s
+  under outer4 ((1.71e-4 + 9e-4) / 50), 1.88e-5 s under all6 (the middle
+  wheels, (4e-5 + 9e-4) / 50); for an explicit servo (an implicit one says
+  so). The chassis does not collide with its own wheels.
 * **The body frame:** x ahead, y left, z up; origin on the plane of the six
   wheel bottoms under the middle axle (so `chassis()["z"]` is about
   `scene.start_z` at rest). This is not the URDF's `base_footprint`, which
