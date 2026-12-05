@@ -387,7 +387,8 @@ def _backend(config) -> RobotInterface:
                 # nothing that can raise runs between them (review).
                 flog = frame_log_from_env()
                 return HardwareRobot(sensors.board_path, sensors=sensors, track_scrub=1.0,
-                                     body=body, frame_log=flog,
+                                     body=body,
+                                     **({"frame_log": flog} if flog else {}),
                                      gimbal=gimbal,
                                      **({"lidar": lidar} if lidar else {}),
                                      **({"camera": camera} if camera else {}),
@@ -416,7 +417,7 @@ def _backend(config) -> RobotInterface:
             # nothing that can raise runs between them (review).
             flog = frame_log_from_env()
             return HardwareRobot(port, track_scrub=body.calibration.track_scrub, body=body,
-                                 frame_log=flog,
+                                 **({"frame_log": flog} if flog else {}),
                                  **({"gimbal": True} if gimbal else {}),
                                  **({"camera_tilt_deg": tilt} if tilt is not None else {}),
                                  **({"command_url": command_url} if command_url else {}),
