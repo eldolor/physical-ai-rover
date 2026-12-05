@@ -132,8 +132,11 @@ bit with the other's conaffinity):
 * The timeconst is found by log bisection, so that the Rover at rest on flat
   floor at the point's mass sits 1.5 or 3 mm lower than its rigid run
   (within 3 %).
-* It is cached per point in `R1/results/genesis/calib-default.json`
-  (`common.cal_save`), and `static_deflection` is the measured sink.
+* It is cached in `R1/results/genesis/calib-default.json`
+  (`common.cal_save`, under the params' fingerprint), keyed by the point's
+  compliance, mass and centre of mass: what a rest deflection depends on (a
+  calibration costs ~30 s; the motor and friction axes do not enter it).
+  `static_deflection` is the measured sink.
 
 **Soft layers** (H2's shag and cushion): the same mechanism on the layer's
 geoms.
@@ -142,8 +145,10 @@ geoms.
   dampratio "does not control damping"; its formulas are MuJoCo's, so
   MuJoCo's reading is used.
 * It is calibrated so that the Rover at rest on the layer sinks `sink_mm`
-  (within 3 %; ADAPTER.md allows 30 %). `calibrated_sink_mm` is the
-  measured value.
+  (within 3 %; ADAPTER.md allows 30 %), keyed as above plus the layer.
+  `calibrated_sink_mm` is the measured value. The sink rises steeply with
+  the timeconst (the probe: 5 mm at 0.5 s, 20 mm, the whole layer, at
+  1 s), so the bisection runs on a log scale from 2 dt to 5 s.
 * Contacts with a layer are `rigid: False`.
 
 **Patches** (H7's spill): a box 1 cm deep, its top 1 um above the plane,
