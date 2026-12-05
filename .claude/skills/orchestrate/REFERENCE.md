@@ -139,6 +139,16 @@ the newest handoff for that scope) for one that is failed, archived, over
 its hard limit, or whose row is 24 h old. It changes nothing else. There is
 only ever one (`list_triggers` before creating one).
 
+The successor's prompt opens with words, never "/" (`create_session` refuses
+that), and loads the skill through the Skill tool (3.336). The daily check
+builds it from this template, filling in the scope, the dead session's id
+and the newest handoff for that scope:
+
+Successor prompt (exact):
+```
+Run the orchestrate skill (Skill tool, skill "orchestrate", args "<scope>"). Take over from <dead session id>: read <newest handoff for scope> first; confirm to <dead session id> by send_message.
+```
+
 ## G. History kept for the reasons it gives
 
 * One orchestrator per scope, code and docs together (2026-11-25); the
