@@ -416,8 +416,35 @@ are not F1's one revision. The orchestrator was told of each.
   | 3 mm (20.6 mm) | 19.7 (-4 %) | 16.6 (-19 %) | 14.8 (-28 %) | 12.4 (-40 %) | 9.1 (-56 %) | 3.3 (-84 %) |
 
   Hunt & Crossley multiplies the force by (1 + d v), about 50x at the drop's
-  1 m/s. No compliant run is recorded until the amendment's damping rule
-  is settled; then d is set to meet it, here, before the run.
+  1 m/s.
+* **Amendment 10 (decided 2026-12-05, before any recorded run):** a
+  compliant contact must be dynamically a linear spring-damper of the
+  harness's k, with zeta anywhere in 0..1. In a 5 cm level flat drop, the
+  deepest wheel's FIRST peak must lie in [0.85 p_crit, 1.15 p_undamped].
+  **This page's amendment: point contact's compliant Rover geometry
+  (tyres and, at a compliant point, the chassis' shapes) takes Hunt &
+  Crossley dissipation `COMPLIANT_HC` = 1 s/m**, the orchestrator's choice
+  near the bracket's middle for both keys. The floor and scene keep
+  Drake's 50 s/m; the pair's combined value is about 1.2 s/m, because
+  Drake weights each side by the other's stiffness. The rigid end keeps
+  50 s/m. The table below is the probe at the final setting (not a
+  recorded run; per-wheel depth = the wheel centre's drop below its
+  radius; the bracket uses an even share, while the harness's
+  `drop_peak` uses each wheel's own share and supersedes this once 3.338's
+  commit lands):
+
+  | key | mass, com_x | deepest wheel's first peak | p_undamped (even share) | rebound |
+  |---|---|---|---|---|
+  | 1.5 mm | 3.9 kg, -2/0/+2 cm | 10.91 / 9.57 / 10.91 mm | 13.84 mm | 8.7 / 7.0 / 8.7 mm |
+  | 3 mm | 3.9 kg, -2/0/+2 cm | 16.60 / 14.45 / 16.60 mm | 20.58 mm | 8.2 / 6.0 / 8.2 mm |
+  | 1.5 mm | 4.4 kg, -2/0/+2 cm | 10.97 / 9.39 / 10.97 mm | 13.84 mm | 8.4 / 6.7 / 8.4 mm |
+  | 3 mm | 4.4 kg, -2/0/+2 cm | 16.72 / 14.53 / 16.72 mm | 20.58 mm | 8.0 / 5.8 / 8.0 mm |
+
+  All 12 lie inside [0.85 p_crit, 1.15 p_undamped] (about [4.2, 15.9] mm at
+  1.5 mm and [6.2, 23.7] mm at 3 mm). Rebound (the chassis' highest point
+  after first contact) is a diagnostic; the implied zeta is not fitted
+  here. Amendment 8's slopes are unchanged by the dissipation (it acts on
+  velocity) and are measured per point by `contact_slopes()`, cached.
 
 ## Revision
 

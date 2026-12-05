@@ -63,6 +63,7 @@ APPROX = "lagged"                          # MultibodyPlantConfig's default appr
 MODELS = {"point": "point", "hydroelastic": "hydroelastic_with_fallback"}
 K_POINT = _DEF.point_stiffness             # 1e6 N/m, Drake's default
 HC = _DEF.hunt_crossley_dissipation        # 50 s/m, Drake's default
+COMPLIANT_HC = 1.0                         # s/m: point contact's compliant Rover geometry (amendment 10)
 E_RIGID = _DEF.hydroelastic_modulus        # 1e7 Pa, Drake's default ("a hard wheel")
 TYRE_RES = 0.005                           # m: the tyres' tessellation (A1 measured the ripple)
 BIG_MU = 1e4                               # the Rover's own coefficient: 2ab/(a+b) -> 2b
@@ -398,6 +399,32 @@ def tyre_calibration(P, point, variant):
     return entry
 
 
+def slope_calibration(P, point, variant, tyre_value):
+    """Amendment 8: the quasi-static slope dF/dx of one wheel's floor contact
+    at 1x and 4x its weight share, from rest runs at 0.9x/1.1x and 3.6x/4.4x
+    the Rover's mass with this tyre stiffness, the rigid run's own give at
+    the same loads subtracted. Cached per variant, mass, centre of mass and
+    tyre value."""
+    key = f"slopes|{_mass_key(point)}|compliance={point['compliance']}|tyre={tyre_value!r}"
+    hit = _cal_get(P, variant, key)
+    if hit:
+        return hit
+    m, g = point["mass"], P["gravity"]
+
+    def z(scale, tyre):
+        p = dict(point, mass=m * scale)
+        if tyre is None:
+            p["compliance"] = "rigid"
+        return _rest_z(P, _flat(P, p), p, variant, tyre=tyre)
+    out = {}
+    for name, s in (("1x", 1.0), ("4x", 4.0)):
+        lo, hi = 0.9 * s, 1.1 * s
+        give = (z(lo, tyre_value) - z(hi, tyre_value)) - (z(lo, None) - z(hi, None))
+        out[name] = (hi - lo) * m * g / 6 / give
+    _cal_put(P, variant, key, out)
+    return out
+
+
 def soft_calibration(P, scene, body, point, variant, tyre_value):
     """The soft layer's stiffness (Pa or N/m) so the Rover at rest on it sinks
     soft.sink_mm (wheel bottoms below the layer's unloaded top, net of the
@@ -503,7 +530,7 @@ class Sim:
             return _props(mu, hydro="compliant" if hydro else None, modulus=E_RIGID, res=TYRE_RES)
         if hydro:
             return _props(mu, hydro="compliant", modulus=self.tyre_value, res=TYRE_RES)
-        return _props(mu, k=self.tyre_value)
+        return _props(mu, k=self.tyre_value, d=COMPLIANT_HC)
 
     def _chassis_props(self, mu):
         hydro = self.variant == "hydroelastic"
@@ -511,7 +538,7 @@ class Sim:
             return _props(mu, hydro="rigid" if hydro else None)
         if hydro:
             return _props(mu, hydro="compliant", modulus=self.tyre_value, res=0.01)
-        return _props(mu, k=self.tyre_value)
+        return _props(mu, k=self.tyre_value, d=COMPLIANT_HC)
 
     def _rigid_props(self, mu, res=None):
         return _props(mu, hydro="rigid" if self.variant == "hydroelastic" else None, res=res)
@@ -1099,6 +1126,13 @@ class Sim:
             pts.append(X @ np.array([0, 0, L / 2]))
         return np.array(pts)
 
+    def contact_slopes(self):
+        """Amendment 8: {"1x", "4x"} N/m, one wheel's floor contact at 1x and 4x
+        its weight share (slope_calibration); None on a rigid run."""
+        if self.tyre_value is None:
+            return None
+        return dict(slope_calibration(self.P, self.point, self.variant, self.tyre_value))
+
     def deform_info(self, name):
         c = self._chains[name]
         model = {"sheet": "comb of rigid tiles on BallRpyJoints (F3 approximation)",
@@ -1256,6 +1290,8 @@ class Sim:
                 "not_compliant": self.NOT_COMPLIANT_WHY,
                 "tyre_parameter": None if tyre is None else tyre["parameter"],
                 "tyre_value": self.tyre_value,
+                "compliant_hunt_crossley_dissipation": COMPLIANT_HC if self.tyre_value is not None
+                and self.variant == "point" else None,
                 "compliant_deflection_m": self.calibrated_deflection,
                 "calibrated_sink_mm": self.calibrated_sink_mm,
                 "motor": "JointActuator PD (Kp 0, Kd kv, effort limit tau_max), implicit in SAP",
