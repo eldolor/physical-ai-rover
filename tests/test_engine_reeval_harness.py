@@ -88,8 +88,10 @@ def test_p_axes_have_values_and_units_and_match_3332():
     assert ax["carpet_friction"]["range"] == [1.0, 1.5]
     assert ax["board_mass"]["range"] == [1.5, 3.0]
     assert ax["board_friction"]["range"] == [0.6, 1.5]
-    assert ax["compliance"]["values"] == ["rigid", "compliant"]
-    assert ax["compliance"]["compliant_static_deflection"] == 0.0015   # the orchestrator, 12-05
+    # amendment 1 (the orchestrator, 12-05): three values, each a static deflection
+    assert ax["compliance"]["values"] == ["rigid", "compliant_1.5mm", "compliant_3mm"]
+    assert ax["compliance"]["static_deflection"] == {"rigid": 0.0, "compliant_1.5mm": 0.0015,
+                                                     "compliant_3mm": 0.003}
     for a in ("floor_friction", "carpet_friction", "board_mass", "board_friction"):
         lo, hi = ax[a]["range"]
         assert all(lo <= v <= hi for v in ax[a]["values"]), a
@@ -137,11 +139,13 @@ def test_resolve_reads_the_point():
 
 def test_grid_is_within_3332s_cap():
     pts = C.grid(P, ("mass", "com_x", "driven", "kv", "tau_max", "compliance"))
-    assert len(pts) == 2 * 3 * 2 * 3 * 3 * 2 <= P["grid"]["max_points"]
+    # amendment 3: mass 2 x com_x 3 x driven 2 x kv 3 x tau_max 3 x compliance 3, the cap exactly
+    assert len(pts) == 2 * 3 * 2 * 3 * 3 * 3 == P["grid"]["max_points"]
     assert len({C.point_id(p) for p in pts}) == len(pts)
+    assert C.static_deflection(P, dict(PT, compliance="compliant_3mm")) == 0.003
     rigid = C.grid(P, ("kv", "compliance"), compliant=False)
     assert {p["compliance"] for p in rigid} == {"rigid"} and len(rigid) == 3
-    forced = C.grid(P, ("kv",), fixed={"compliance": "compliant"}, compliant=False)
+    forced = C.grid(P, ("kv",), fixed={"compliance": "compliant_3mm"}, compliant=False)
     assert {p["compliance"] for p in forced} == {"rigid"}
     with pytest.raises(ValueError):
         C.grid(P, ("mass", "com_x", "driven", "kv", "tau_max", "compliance", "floor_friction"))
@@ -368,6 +372,12 @@ def test_check_adapter_catches_a_broken_adapter():
         pass
     assert C.check_adapter(NoAttrs, P)
 
+    class NoDeflection(F.Sim):
+        def __init__(self, *a, **k):
+            super().__init__(*a, **k)
+            del self.static_deflection
+    assert any("static_deflection" in e for e in C.check_adapter(NoDeflection, P))
+
     class OddRays(F.Sim):
         RAYS = "lasers"
     assert any("RAYS" in e for e in C.check_adapter(OddRays, P))
@@ -502,3 +512,16 @@ def test_video_pipe_leaves_no_partial_file(tmp_path):
         for _ in range(3):
             write(np.zeros((48, 64, 3), np.uint8))
     assert out.stat().st_size > 0
+
+
+def test_deformable_resolution_is_a_bound():
+    """Amendment 5: cloth tile <= 0.05 m, cable segment <= 0.03 m, the value used reported."""
+    assert P["scenes"]["H5"]["model"]["max_resolution"] == 0.05
+    assert P["scenes"]["H6"]["model"]["max_segment"] == 0.03
+    towel = S.build("H5", P, PT, {"kind": "towel"})
+
+    class Coarse(F.Sim):
+        def deform_info(self, name):
+            return {"model": "grid", "resolution": 0.08}
+    assert any("deform_info" in e for e in C.check_adapter(Coarse, P, towel))
+    assert C.check_adapter(F.Sim, P, towel) == []

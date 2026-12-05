@@ -56,9 +56,12 @@
         "speed": {"type": "number"},
         "angle_deg": {"type": "number"},
         "blowup": {"type": "boolean"},
-        "max_depth_mm": {"type": ["number", "null"], "description": "deepest rigid contact against the feature it is judged on (H12)"},
+        "max_depth_mm": {"type": ["number", "null"], "description": "deepest rigid contact, total (H12)"},
+        "static_deflection_mm": {"type": ["number", "null"], "description": "the point's calibrated static deflection (0 rigid); amendment 1"},
+        "max_depth_beyond_mm": {"type": ["number", "null"], "description": "deepest contact beyond the static deflection: what H12's limits judge on a compliant run (total on a rigid run); amendment 1"},
         "metrics": {"type": "object"},
         "signals": {"type": "object", "description": "E2's signals: which were produced, at what rate"},
+        "deform": {"type": "object", "description": "amendment 5: each cloth or cable body's Sim.deform_info -- {name: {model, resolution (m)}}"},
         "J": {"type": "object", "description": "this run's J outcomes, by bar id"},
         "R": {"type": "object", "description": "this run's recorded outcomes"},
         "frames": {"type": "array", "items": {"type": "string"}}
@@ -76,7 +79,8 @@
         "points_met": {"type": "array", "items": {"type": "string"}, "description": "ids of the points of P where it was met"},
         "outside_P": {"type": ["object", "null"], "description": "a J missed only outside P: the value that would meet it (3.332: reported, not scored as a pass)"},
         "detail": {"type": "object"},
-        "cites": {"type": "string"}
+        "cites": {"type": "string"},
+        "provisional": {"type": "boolean", "description": "a result re-run when its placeholder is measured (amendment 4: H3's overhang until 3.331's D6); shown as PROVISIONAL on the page"}
       }
     }
   }

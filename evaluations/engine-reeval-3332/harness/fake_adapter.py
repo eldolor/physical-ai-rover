@@ -39,6 +39,7 @@ class Sim:
             raise ValueError(f"variant {variant!r} not in {self.VARIANTS}")
         self.P, self.scene, self.point, self.variant = P, scene, point, variant
         self.dt = 0.002
+        self.static_deflection = 0.0     # rigid only (COMPLIANT False)
         self.time = 0.0
         self.x, self.y, self.yaw = (float(v) for v in pose)
         self.z = float(scene.start_z)
@@ -207,6 +208,12 @@ class Sim:
         if b.kind == "cable":
             return np.asarray(b.deform["path"], dtype=float)
         return np.asarray([b.pos], dtype=float)
+
+    def deform_info(self, name):
+        b = self.scene.body(name)
+        return {"model": "rest pose only (the fake does not deform)",
+                "resolution": self.P["scenes"]["H6"]["model"]["path_step"] if b.kind == "cable"
+                else self.P["scenes"]["H5"]["model"]["max_resolution"]}
 
     def cast_rays(self, origins, dirs, max_range, include_self=False):
         o = np.asarray(origins, dtype=float)

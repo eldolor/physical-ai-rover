@@ -94,13 +94,15 @@ P_AXES = ("mass", "com_x", "driven", "kv", "tau_max", "floor_friction",
 
 def nominal_point(P: dict) -> dict:
     """A point of P for a run that sweeps nothing: each axis's middle value,
-    the first of a two-valued axis (the CAD's mass end, outer4, rigid), the
-    floor friction at its judged 0.7. Used by smoke runs and the fake test."""
+    the first of a two-valued axis (the CAD's mass end, outer4), rigid
+    contact, the floor friction at its judged 0.7. Used by smoke runs and the
+    fake test."""
     out = {}
     for a in P_AXES:
         ax = P["P"][a]
         vals = ax["values"]
         out[a] = ax.get("judged", vals[(len(vals) - 1) // 2])
+    out["compliance"] = "rigid"
     return out
 
 
@@ -145,6 +147,12 @@ def wheel_positions(P: dict) -> dict[str, tuple[float, float, float]]:
         for i, x in enumerate(w["axle_x"]):
             out[f"{side}{i}"] = (x, y, w["radius"])
     return out
+
+
+def static_deflection(P: dict, point: dict) -> float:
+    """The static deflection (m) the point's compliance asks for: 0 rigid,
+    else the Rover's sink under its own weight against its rigid run."""
+    return P["P"]["compliance"]["static_deflection"][point["compliance"]]
 
 
 def driven_wheels(point: dict) -> tuple[str, ...]:
@@ -537,6 +545,8 @@ def check_adapter(Sim, P: dict | None = None, scene=None, variant: str | None = 
                 break
     if not _real(sim.max_penetration()):
         errs.append("max_penetration() is not a number")
+    if not _real(getattr(sim, "static_deflection", None)):
+        errs.append("static_deflection (m, measured; 0 on a rigid run) is not set")
     # rays in the Rover's own frame: ahead from the deck, down from 12 cm over
     # the body origin (past the Rover, to the surface it stands on), and back
     # at the nose from 20 cm ahead (onto the Rover itself)
@@ -564,6 +574,13 @@ def check_adapter(Sim, P: dict | None = None, scene=None, variant: str | None = 
             pts = np.asarray(sim.points(sc.name))
             if pts.ndim != 2 or pts.shape[1] != 3:
                 errs.append(f"points({sc.name!r}) is not (N, 3)")
+            info = sim.deform_info(sc.name)
+            bound = (P["scenes"]["H5"]["model"]["max_resolution"] if sc.kind == "cloth"
+                     else P["scenes"]["H6"]["model"]["max_segment"])
+            if not (isinstance(info, dict) and isinstance(info.get("model"), str)
+                    and _real(info.get("resolution")) and 0 < info["resolution"] <= bound):
+                errs.append(f"deform_info({sc.name!r}) must give its model and a resolution "
+                            f"0 < r <= {bound} m (amendment 5)")
     if not isinstance(sim.state_bytes(), (bytes, bytearray)):
         errs.append("state_bytes() is not bytes")
     s = sim.settings()

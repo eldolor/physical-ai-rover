@@ -107,9 +107,9 @@
     "carpet_friction": {"unit": "", "range": [1.0, 1.5], "values": [1.0, 1.25, 1.5]},
     "board_mass": {"unit": "kg", "range": [1.5, 3.0], "values": [1.5, 1.8, 3.0]},
     "board_friction": {"unit": "", "range": [0.6, 1.5], "values": [0.6, 1.0, 1.5]},
-    "compliance": {"unit": "", "values": ["rigid", "compliant"],
-                   "_doc": "The compliant end, engine-neutral (the orchestrator, 2026-12-05, under the user's standing order of 2026-12-04): every Rover contact deflects compliant_static_deflection (m) statically under the Rover's own weight; each adapter maps it to its engine's stiffness (ADAPTER.md). The rigid end is the engine's rigid contact.",
-                   "compliant_static_deflection": 0.0015}
+    "compliance": {"unit": "", "values": ["rigid", "compliant_1.5mm", "compliant_3mm"],
+                   "_doc": "Amendment 1 (the orchestrator, 2026-12-05, under the user's standing order of 2026-12-04; 3.338's file): three values, engine-neutral. rigid is the engine's rigid contact; each compliant value is the Rover's static deflection (m) under its own weight at the point's mass, measured against its rigid run; each adapter maps it to its engine's stiffness (ADAPTER.md). 3 mm is H12's own tyre figure.",
+                   "static_deflection": {"rigid": 0.0, "compliant_1.5mm": 0.0015, "compliant_3mm": 0.003}}
   },
 
   "grid": {
@@ -195,13 +195,15 @@
       "sock_flat": {"size": [0.25, 0.09], "thickness": 0.003, "mass": 0.04},
       "sock_balled": {"diameter": 0.03, "mass": 0.04},
       "towel": {"size": [0.50, 0.30], "thickness": 0.004, "mass": 0.35},
-      "model": {"resolution": 0.01, "stretch_stiffness": 1000.0, "bend_stiffness": 0.0001, "damping": 0.01}
+      "model": {"_doc": "Amendment 5: max_resolution is a BOUND, the coarsest cloth tile allowed (m); each adapter uses the finest it can step at or under it and records the actual value (Sim.deform_info, SETTINGS.md).",
+                "max_resolution": 0.05, "stretch_stiffness": 1000.0, "bend_stiffness": 0.0001, "damping": 0.01}
     },
     "H6": {
       "x": 0.5,
       "charger": {"diameter": 0.0035, "length": 1.0, "loop_diameter": 0.30, "mass_per_m": 0.02},
       "cord": {"diameter": 0.009, "length": 1.5, "mass_per_m": 0.06},
-      "model": {"segment": 0.01, "bend_stiffness": 0.0002, "twist_stiffness": 0.0001, "damping": 0.001}
+      "model": {"_doc": "Amendment 5: max_segment is a BOUND, the coarsest cable segment allowed (m); each adapter uses the finest it can step at or under it and records the actual value. path_step only samples the cable's laid-out path (geometry), not the model.",
+                "max_segment": 0.03, "path_step": 0.01, "bend_stiffness": 0.0002, "twist_stiffness": 0.0001, "damping": 0.001}
     },
     "H7": {
       "spill": {"x0": 0.4, "length": 0.5, "y0": 0.02, "y1": 0.6},
