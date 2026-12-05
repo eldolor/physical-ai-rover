@@ -359,7 +359,7 @@ def bar_cell(engine: str, bar_id: str, entries: list) -> Cell:
             det = bar.get("detail")
             why = det.get("unverified") if isinstance(det, dict) else None
             if why:
-                bits.append("not checked: " + fmt(why, 200))
+                bits.append("not checked: " + fmt("; ".join(map(str, why)) if isinstance(why, list) else why, 200))
         # 3.340.C2: amendment 13's scope and coverage on every bar, or its absence said
         if not (isinstance(bar.get("coverage"), dict) and bar["coverage"].get("text")):
             bits.append("coverage: not recorded")
@@ -495,7 +495,7 @@ failure has one.</p>
 EXPECTED_VARIANTS = {"drake": ("point", "hydroelastic")}     # every other engine: "default"
 
 
-def coverage_html(records, present, built_utc: str) -> tuple:
+def coverage_html(records, present, built_utc: str, errors=()) -> tuple:
     """3.340.C3/C4: what this page covers, per engine and variant, with what
     is not run said as such; -> (html, partial)."""
     by: dict = {}
@@ -509,8 +509,10 @@ def coverage_html(records, present, built_utc: str) -> tuple:
             done = by.get((e, v), set())
             if not done:
                 partial = True
+                errd = any(e2 == e for e2, *_ in errors)
                 rows.append(f"<tr><td>{esc(e)}</td><td>{esc(v)}</td><td class='notrun' colspan='2'>"
-                            "not run: no record</td></tr>")
+                            + ("not run to a result: an errored run is listed under section 5" if errd
+                               else "not run: no record") + "</td></tr>")
                 continue
             miss = [t for t in EXPECTED_TESTS if t not in done]
             partial = partial or bool(miss)
@@ -653,7 +655,7 @@ def build(round_dir: Path = ROUND, engines=ENGINES, commit: str = "", title: str
         parts.append(f"<div class='banner note'><b>{len(quick)} record(s) are quick runs</b> (a smoke, not "
                      "the round's real numbers): " + esc(", ".join(f"{e}/{t}" for e, t in quick)) + ".</div>")
     built_utc = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d %H:%M")
-    cov_html, partial = coverage_html(records, present, built_utc)
+    cov_html, partial = coverage_html(records, present, built_utc, errors)
     if partial and (records or errors):
         parts.append("<div class='banner note'><b>PARTIAL page.</b> Some engines, variants or scenes have no "
                      f"record yet (listed under \"What this page covers\"). Built {esc(built_utc)} UTC.</div>")
@@ -680,12 +682,13 @@ def build(round_dir: Path = ROUND, engines=ENGINES, commit: str = "", title: str
             return Cell("failed", f"FAILED {n_fail} of {len(cs)}")
         if "mixed" in states:
             return Cell("mixed", "mixed: some variants failed")
-        if "unverified" in states and "pending" not in states:
-            return Cell("unverified", f"unverified: {sum(s == 'unverified' for s in states)} of {len(cs)} "
-                                      "not checked")
+        n_unv = sum(s == "unverified" for s in states)
         if "pending" in states:          # amendment 13: never a pass, never a failure
             return Cell("pending", f"pending: {sum(s == 'pending' for s in states)} of {len(cs)} "
-                                   "not met on R1's subset")
+                                   "not met on R1's subset"
+                        + (f"; unverified: {n_unv} not checked" if n_unv else ""))
+        if n_unv:
+            return Cell("unverified", f"unverified: {n_unv} of {len(cs)} not checked")
         if "met" in states:
             return Cell("met", f"met {sum(s == 'met' for s in states)} of {len(cs)}"
                         + (f", {sum(s in ('notrun', 'noncomp') for s in states)} not run"
