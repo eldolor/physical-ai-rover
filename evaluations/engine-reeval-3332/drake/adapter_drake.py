@@ -444,6 +444,7 @@ def drop_calibration(P, point, variant, tyre_value):
     first = {n: None for n in C.WHEELS}
     prev = {n: -h for n in C.WHEELS}
     t_peak = {}
+    deepest = {n: (0.0, 0.0) for n in C.WHEELS}     # (depth, t): a monotone (overdamped) approach
     zs = []
     for k in range(int(round(2.0 / DT))):
         sim.step(1)
@@ -451,16 +452,21 @@ def drop_calibration(P, point, variant, tyre_value):
             d = r - sim.plant.EvalBodyPoseInWorld(sim.pc, wb).translation()[2]
             if first[n] is None and d > 0 and d < prev[n]:
                 first[n], t_peak[n] = prev[n], sim.time - DT
+            if d > deepest[n][0]:
+                deepest[n] = (d, sim.time)
             prev[n] = d
         zs.append(sim.chassis()["z"])
     sim.close()
-    wheel = max(first, key=lambda n: first[n] if first[n] is not None else -1.0)
+    monotone = [n for n in C.WHEELS if first[n] is None]
+    for n in monotone:            # never turned back within 2 s: its peak is its deepest
+        first[n], t_peak[n] = deepest[n]
+    wheel = max(first, key=lambda n: first[n])
     zs = np.asarray(zs)
     off = np.where(np.abs(zs - zs[-1]) >= 1e-4)[0]
     settle_t = float((off[-1] + 2) * DT) if len(off) else DT
     entry = {"p": float(first[wheel]), "wheel": wheel, "peak_t": float(t_peak[wheel]),
              "settle_t": settle_t,
-             "peaks_mm": {n: (None if v is None else v * 1000) for n, v in first.items()}}
+             "peaks_mm": {n: v * 1000 for n, v in first.items()}, "monotone": monotone}
     _cal_put(P, variant, key, entry)
     return entry
 
