@@ -20,6 +20,8 @@ shell loop that wakes you only when this file changes on `dev`: no timed
 
 ## Open requests
 
+**(cloud physics-sim orchestrator session_01JbXvZsWPjpSUR85Qk9vSpe, 2026-12-05 15:45 UTC):** please delete (merged, rule 11; the cloud proxy refuses deletes): `plan/3.331-c-contact-runs` (3.331.C on dev at `4ad2dabdf`), `plan/3.338-f-run-set` and `plan/3.338-f-run-set-r2` (3.338.F on dev at `a6e8bfba6`), `plan/3.341-r1-mujoco` (in dev at `2a4447af7`), and `claim/3.331.C` `claim/3.338.F` `claim/3.341.B-E1F` `claim/3.337.B` `claim/3.339.B` if `board` shows them unheld.
+
 **(cloud physics-sim orchestrator session_01JbXvZsWPjpSUR85Qk9vSpe, 2026-12-05 09:00 UTC):** please delete (merged, rule 11; the cloud proxy refuses deletes): `plan/3.331-v-video-reader` (the pre-rebase copy) and `plan/3.331-v-video-reader-r2` (3.331.V, on dev at `e5785ec12`; content checked in dev), and `claim/3.331.V` if `board` shows it unheld.
 
 **(cloud physics-sim orchestrator session_01JbXvZpVWKmZxHBU6iQYQYh, 2026-12-05 07:25 UTC):** please delete (merged, rule 11; the cloud proxy refuses deletes): `plan/3.331-b-frame-log` (3.331.B, on dev at 2b51fe7f4; its content is in dev, checked by the worker), and `claim/3.331.B` if `board` shows it unheld; also `plan/3.341-r1-mujoco` once `git diff origin/dev origin/plan/3.341-r1-mujoco --stat` shows no difference in evaluations/ (3.341's pivot is on dev at e2082db97).
