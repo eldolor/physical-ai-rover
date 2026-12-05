@@ -307,8 +307,9 @@ def fmt(v, limit: int = 110) -> str:
 
 
 class Cell:
-    """One engine's result on one bar: state is met, failed, mixed, recorded,
-    notrun or noncomp; text is what the page shows."""
+    """One engine's result on one bar: state is met, failed, mixed, pending
+    (amendment 13: a J not met on R1's subset), recorded, notrun or noncomp;
+    text is what the page shows."""
 
     def __init__(self, state: str, text: str, kind: str = "", detail: str = ""):
         self.state, self.text, self.kind, self.detail = state, text, kind, detail
@@ -327,13 +328,19 @@ def bar_cell(engine: str, bar_id: str, entries: list) -> Cell:
             return Cell("noncomp", "not comparable: desktop", "gate")
         entries = timed
     kind = entries[0][2].get("kind", "")
-    lines, verdicts = [], []
+    lines, verdicts, pending = [], [], False
     for variant, rec, bar in entries:
         p = bar.get("pass")
         verdicts.append(p if kind in ("J", "gate") else None)
         word = {True: "met", False: "FAILED" if kind in ("J", "gate") else "recorded: no", None: "recorded"}[p]
         if kind == "score" and p is None:
             word = "score"
+        # amendment 13 (3.338): a J not met on the subset is pending, never a
+        # failure nor a pass; a pass judged only on the run set says so
+        if p is None and bar.get("not_met_subset"):
+            word, pending = "PENDING", True
+        elif p is True and bar.get("scope") == "run_set":
+            word = "met on R1's run set"
         bits = [fmt(bar.get("value"))]
         pm = bar.get("points_met")
         if pm is not None:
@@ -342,15 +349,19 @@ def bar_cell(engine: str, bar_id: str, entries: list) -> Cell:
             bits.append("needs outside P: " + fmt(bar["outside_P"], 70))
         if rec.get("quick"):
             bits.append("quick run")
+        if isinstance(bar.get("coverage"), dict) and bar["coverage"].get("text"):
+            bits.append("coverage: " + fmt(bar["coverage"]["text"], 400))
         prefix = f"{variant}: " if len(entries) > 1 else ""
         lines.append(f"{prefix}{word}" + (" - " + "; ".join(b for b in bits if b) if any(bits) else ""))
     judged = kind in ("J", "gate")
     if True in verdicts and False in verdicts:
         state = "mixed"
-    elif True in verdicts:
-        state = "met"
     elif False in verdicts:
         state = "failed" if judged else "recorded"
+    elif pending:                      # never shown as met while a variant is pending
+        state = "pending"
+    elif True in verdicts:
+        state = "met"
     else:
         state = "recorded"
     detail = "; ".join(sorted({fmt(e[2].get("threshold"), 160) for e in entries if e[2].get("threshold")}))
@@ -411,7 +422,7 @@ p,li{max-width:70ch}.asks{color:var(--mute);margin:.1em 0 .5em}
 table{border-collapse:collapse;width:100%;min-width:560px}
 th,td{min-width:92px;border:1px solid var(--line);padding:6px 8px;font-size:13px;vertical-align:top;text-align:left;white-space:pre-line}
 th{background:var(--head)}td.met{background:var(--ok);color:var(--okfg)}td.failed{background:var(--no);color:var(--nofg);font-weight:600}
-td:first-child{min-width:140px}td.mixed{background:var(--mix);color:var(--mixfg)}td.notrun,td.noncomp,td.recorded{background:var(--idle);color:var(--mute)}
+td:first-child{min-width:140px}td.mixed,td.pending{background:var(--mix);color:var(--mixfg)}td.notrun,td.noncomp,td.recorded{background:var(--idle);color:var(--mute)}
 .banner{border:2px solid var(--nofg);background:var(--no);color:var(--nofg);padding:10px 12px;border-radius:6px;margin:.8em 0}
 .banner.note{border-color:var(--mixfg);background:var(--mix);color:var(--mixfg)}
 .banner.good{border-color:var(--okfg);background:var(--ok);color:var(--okfg)}
@@ -458,7 +469,8 @@ avoidance off; (3) recovery, 0.3 m of reverse at 0.1 m/s.</p>
 with every sensor on. It is timed one engine at a time in one container with nothing else running, and
 no other timed number is taken.</p>
 <p><b>How to read the colours.</b> Green: met. Red with <b>FAILED</b>: the bar failed. Amber: some contact
-variants met it and some failed. Grey: recorded only, not run yet, or not comparable. Every red cell
+variants met it and some failed, or <b>PENDING</b>: a J not met on R1's subset of the pivot-plausible
+points (amendment 13), neither a pass nor a failure until every plausible point is searched. Grey: recorded only, not run yet, or not comparable. Every red cell
 has a follow-up in the last column, a named step or a written reason. A round is not done until every
 failure has one.</p>
 """
@@ -613,6 +625,9 @@ def build(round_dir: Path = ROUND, engines=ENGINES, commit: str = "", title: str
             return Cell("failed", f"FAILED {n_fail} of {len(cs)}")
         if "mixed" in states:
             return Cell("mixed", "mixed: some variants failed")
+        if "pending" in states:          # amendment 13: never a pass, never a failure
+            return Cell("pending", f"pending: {sum(s == 'pending' for s in states)} of {len(cs)} "
+                                   "not met on R1's subset")
         if "met" in states:
             return Cell("met", f"met {sum(s == 'met' for s in states)} of {len(cs)}"
                         + (f", {sum(s in ('notrun', 'noncomp') for s in states)} not run"
@@ -626,9 +641,12 @@ def build(round_dir: Path = ROUND, engines=ENGINES, commit: str = "", title: str
                         key=lambda x: GROUP_IDS.index(x) if x in GROUP_IDS else 99)
         e4_fail = any(e2 == e and g == "E4" for (e2, g, _b) in hard)
         missing = [t for t in EXPECTED_TESTS if t not in ran.get(e, set())]
+        n_pend = sum(1 for (g, _b, e2), c in cells.items() if e2 == e and c.state == "pending")
         txt = []
         if out_of:
             txt.append("out (" + ", ".join(out_of) + ")")
+        if n_pend:
+            txt.append(f"pending: {n_pend} J not met on R1's subset (never ranked on, amendment 13)")
         if e4_fail:
             txt.append("fails E4: out unless every engine fails it")
         if missing:
