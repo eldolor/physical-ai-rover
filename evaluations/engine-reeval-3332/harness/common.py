@@ -18,6 +18,7 @@ import hashlib
 import itertools
 import json
 import math
+import numbers
 import os
 import random
 import subprocess
@@ -110,6 +111,8 @@ def grid(P: dict, sweep: tuple[str, ...], fixed: dict | None = None,
     without compliant contact runs rigid only (3.332, P's compliance row).
     Refuses more than grid.max_points (3.332's cap)."""
     base = dict(nominal_point(P), **(fixed or {}))
+    if not compliant:
+        base["compliance"] = "rigid"
     axes = []
     for a in sweep:
         vals = list(P["P"][a]["values"])
@@ -239,8 +242,12 @@ def sensor_pose(P: dict, chassis: dict, sensor: str, pan: float = 0.0,
     (position (3,), rotation (3, 3)) whose columns are the sensor's ahead,
     left and up axes. sensor: "lidar" | "oakd" | "pt_camera" | "imu".
     pan (rad, left-positive) and tilt (rad, up-positive) move only the
-    pan-tilt camera. Pitch in params is down-positive (robot/oakd_depth.py
-    Mount), so it is a negative rotation about the sensor's y axis."""
+    pan-tilt camera; tilt is the view's elevation in the body frame (E1b's
+    -30..+90 degrees), so rover.pt_camera.mount_pitch_deg (the servo zero's
+    elevation, down-positive) is not added here: it only converts a servo
+    reading to a tilt. The OAK-D's pitch_deg is down-positive
+    (robot/oakd_depth.py Mount): with x ahead and z up that is a POSITIVE
+    rotation about y."""
     R = P["rover"]
     Rb = quat_to_mat(chassis["quat"])
     pb = np.array([chassis["x"], chassis["y"], chassis["z"]])
@@ -372,7 +379,8 @@ def camera(P: dict, target: tuple[float, float, float]) -> dict:
 def video_pipe(path: Path, width: int, height: int, fps: int):
     """A1's k8 pipe: raw RGB frames into ffmpeg, H.264 yuv420p with
     faststart (plays on a phone). Yields write(frame); raises if ffmpeg
-    fails, so a broken file is never reported as a video."""
+    fails, and deletes the file whenever the body raised or ffmpeg failed, so
+    a broken or partial file is never left where a video is looked for."""
     path.parent.mkdir(parents=True, exist_ok=True)
     ff = subprocess.Popen(
         ["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24",
@@ -385,13 +393,19 @@ def video_pipe(path: Path, width: int, height: int, fps: int):
         if img.shape != (height, width, 3):
             raise ValueError(f"frame {img.shape}, wanted {(height, width, 3)}")
         ff.stdin.write(img.tobytes())
+    ok = False
     try:
         yield write
+        ok = True
     finally:
         try:
             ff.stdin.close()
+        except BrokenPipeError:
+            ok = False
         finally:
             ff.wait()
+        if not ok or ff.returncode != 0:
+            path.unlink(missing_ok=True)
     if ff.returncode != 0:
         raise RuntimeError(f"ffmpeg exited {ff.returncode}: {path} is not a usable video")
 
@@ -429,7 +443,7 @@ def validate(doc, schema: dict, path: str = "$", root: dict | None = None) -> li
             return isinstance(doc, _TYPES[tt])
         if not any(ok(tt) for tt in types):
             return [f"{path}: {type(doc).__name__}, wanted {t}"]
-    if "enum" in schema and doc not in schema["enum"]:
+    if "enum" in schema and not any(doc == e and type(doc) is type(e) for e in schema["enum"]):
         errs.append(f"{path}: {doc!r} not in {schema['enum']}")
     if "minimum" in schema and isinstance(doc, (int, float)) and doc < schema["minimum"]:
         errs.append(f"{path}: {doc} < {schema['minimum']}")
@@ -460,6 +474,11 @@ WHEEL_KEYS = ("angle", "speed", "torque", "normal", "driven")
 CONTACT_KEYS = ("a", "b", "a_part", "b_part", "pos", "normal", "depth", "force", "rigid")
 
 
+def _real(x) -> bool:
+    """A plain or numpy real number (not a bool)."""
+    return isinstance(x, (numbers.Real, np.floating)) and not isinstance(x, (bool, np.bool_))
+
+
 def check_adapter(Sim, P: dict | None = None, scene=None, variant: str | None = None) -> list[str]:
     """Run an adapter through every ADAPTER.md call once on a scene (H0's
     open floor by default) at the nominal point. Returns the problems found;
@@ -482,9 +501,9 @@ def check_adapter(Sim, P: dict | None = None, scene=None, variant: str | None = 
     variant = variant or Sim.VARIANTS[0]
     point = nominal_point(P)
     scene = scene or S.build("H0", P, point, {"layout": "open"})
-    sim = Sim(P, scene, point, variant=variant, pose=seed_pose(0), seed=0)
-    if not (isinstance(sim.dt, float) and 0 < sim.dt <= 0.01):
-        errs.append(f"dt {sim.dt!r}: a float, 0 < dt <= 10 ms")
+    sim = Sim(P, scene, point, variant=variant, pose=seed_pose(0, *scene.start, P=P), seed=0)
+    if not (_real(sim.dt) and 0 < sim.dt <= 0.01):
+        errs.append(f"dt {sim.dt!r}: a number, 0 < dt <= 10 ms")
     t0 = sim.time
     sim.set_wheels(*wheel_speeds(P, 0.1))
     sim.step(5)
@@ -514,8 +533,8 @@ def check_adapter(Sim, P: dict | None = None, scene=None, variant: str | None = 
             if k not in c:
                 errs.append(f"contacts() entry lacks {k!r}")
                 break
-    if not isinstance(sim.max_penetration(), float):
-        errs.append("max_penetration() is not a float")
+    if not _real(sim.max_penetration()):
+        errs.append("max_penetration() is not a number")
     # rays in the Rover's own frame: ahead from the deck, down from 12 cm over
     # the body origin (past the Rover, to the surface it stands on), and back
     # at the nose from 20 cm ahead (onto the Rover itself)

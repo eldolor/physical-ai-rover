@@ -612,23 +612,33 @@ def _h10(P, point, case, mat, seed):
 def _h11(P, point, case, mat, seed):
     """scaled_house's walls with 30 small free objects (H3's shoes and box,
     H4's pen and ball), two cables (H6's charger loop) and a towel (H5),
-    placed by the seed: each clear of the walls by half its extent, and of
-    the others and the Rover's start by `spacing` and `start_clear`."""
+    placed by the seed: the start `start_clear` from the walls; each item
+    clear of the walls by half its extent plus 5 cm, of the start by
+    `start_clear` plus half its extent, and of every other item by
+    `spacing` or both half extents plus 5 cm, whichever is more."""
     H = P["scenes"]["H11"]
     W = C.walls(P)
     base = _h0(P, point, {"layout": "walls"}, mat, seed)
     r = random.Random(H["seed"] * 1000 + seed)
     cand = iter(C.scan_poses(P, 4000, seed=H["seed"] + seed))
-    picked: list = []
 
-    def take(clear: float, gap: float):
+    def take(clear: float, half: float, sgap: float):
+        """The next candidate clear of the walls by `clear`, of the start by
+        `sgap` (the start's 0.6 m holds the Rover's 0.17 m half diagonal at
+        any yaw), and of every placed item by `spacing` or both half
+        extents plus 5 cm."""
         for x, y, yaw in cand:
             if (_wall_clearance(x, y, W["boxes"]) >= clear
-                    and all(math.hypot(x - px, y - py) >= gap for px, py, _ in picked)):
-                picked.append((x, y, yaw))
+                    and all(math.hypot(x - px, y - py) >= max(H["spacing"], half + ph + 0.05)
+                            for px, py, ph in placed)
+                    and (not placed_start or
+                         math.hypot(x - placed_start[0][0], y - placed_start[0][1]) >= sgap)):
                 return x, y, yaw
         raise RuntimeError("H11: no free place left; lower the clutter or the spacing")
-    start = take(H["start_clear"], 0.0)
+    placed: list = []
+    placed_start: list = []
+    start = take(H["start_clear"], 0.0, 0.0)
+    placed_start.append(start)
     bodies = list(base["bodies"])
     make = {"shoes": lambda: _h3(P, point, {"kind": "shoes"}, mat, 0)["bodies"][0],
             "box": lambda: _h3(P, point, {"kind": "box"}, mat, 0)["bodies"][0],
@@ -641,7 +651,9 @@ def _h11(P, point, case, mat, seed):
              + ["cable"] * H["cables"] + ["towel"] * H["towels"])
     for i, k in enumerate(items):
         one = make[k]()
-        x, y, yaw = take(_extent(one) / 2 + 0.05, max(H["spacing"], _extent(one) / 2 + 0.2))
+        half = _extent(one) / 2
+        x, y, yaw = take(half + 0.05, half, H["start_clear"] + half)
+        placed.append((x, y, half))
         bodies.append(_place(one, f"{k}{i}", x, y, yaw))
     return {"bodies": tuple(bodies), "start": start, "walls_height": W["height"],
             "target": (start[0], start[1], 0.05)}

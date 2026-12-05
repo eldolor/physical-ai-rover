@@ -80,7 +80,7 @@
       "fps": 15
     },
     "pt_camera": {
-      "_doc": "The pan-tilt camera [CAD]: pan about body z through pan_axis_xy; tilt about the head's y axis at tilt_axis_z; the lens lens_ahead along the view from the tilt axis (at pan 0, tilt 0: x 0.039, z 0.211; config/robot.yaml hazard_camera_ahead_m / _height_m agree). Positive tilt looks UP. Pan limit and tilt range as 3.332's E1b; hfov_deg is hazard_camera_hfov_deg; e1b_hfov_deg are E1b's three fields of view.",
+      "_doc": "The pan-tilt camera [CAD]: pan about body z through pan_axis_xy; tilt about the head's y axis at tilt_axis_z; the lens lens_ahead along the view from the tilt axis (at pan 0, tilt 0: x 0.039, z 0.211; config/robot.yaml hazard_camera_ahead_m / _height_m agree). Positive tilt looks UP; tilt is the view's elevation in the body frame (common.sensor_pose), and mount_pitch_deg (down-positive) is the servo zero's elevation, for converting a servo reading only. Pan limit and tilt range as 3.332's E1b; hfov_deg is hazard_camera_hfov_deg; e1b_hfov_deg are E1b's three fields of view.",
       "pan_axis_xy": [-0.00874, 0.0],
       "tilt_axis_z": 0.211,
       "lens_ahead": 0.0477,

@@ -19,11 +19,36 @@ import numpy as np
 import pytest
 
 HARNESS = Path(__file__).resolve().parents[1] / "evaluations" / "engine-reeval-3332" / "harness"
+_NAMES = ("common", "scenes", "fake_adapter")
+# Other evaluations ship a `common` too: import the harness's modules, then
+# give sys.path and sys.modules back, and put ours in place only while this
+# module's tests run (check_adapter imports `scenes` lazily).
+_SAVED = {n: sys.modules.pop(n, None) for n in _NAMES}
 sys.path.insert(0, str(HARNESS))
+try:
+    import common as C  # noqa: E402
+    import fake_adapter as F  # noqa: E402
+    import scenes as S  # noqa: E402
+finally:
+    sys.path.remove(str(HARNESS))
+    for _n, _m in _SAVED.items():
+        if _m is None:
+            sys.modules.pop(_n, None)
+        else:
+            sys.modules[_n] = _m
+_OURS = {"common": C, "scenes": S, "fake_adapter": F}
 
-import common as C  # noqa: E402
-import fake_adapter as F  # noqa: E402
-import scenes as S  # noqa: E402
+
+@pytest.fixture(autouse=True, scope="module")
+def _harness_modules():
+    saved = {n: sys.modules.get(n) for n in _NAMES}
+    sys.modules.update(_OURS)
+    yield
+    for n, m in saved.items():
+        if m is None:
+            sys.modules.pop(n, None)
+        else:
+            sys.modules[n] = m
 
 P = C.params()
 PT = C.nominal_point(P)
@@ -115,6 +140,8 @@ def test_grid_is_within_3332s_cap():
     assert len({C.point_id(p) for p in pts}) == len(pts)
     rigid = C.grid(P, ("kv", "compliance"), compliant=False)
     assert {p["compliance"] for p in rigid} == {"rigid"} and len(rigid) == 3
+    forced = C.grid(P, ("kv",), fixed={"compliance": "compliant"}, compliant=False)
+    assert {p["compliance"] for p in forced} == {"rigid"}
     with pytest.raises(ValueError):
         C.grid(P, ("mass", "com_x", "driven", "kv", "tau_max", "compliance", "floor_friction"))
 
@@ -301,6 +328,15 @@ def test_h10_motions():
 
 
 def test_h11_is_seeded_and_clear():
+    for seed in range(5):
+        sc = S.build("H11", P, PT, seed=seed)
+        sx, sy, _ = sc.start
+        for body in sc.bodies:
+            if not body.name.startswith("wall"):
+                bx, by = (np.mean(np.asarray(body.deform["path"])[:, :2], axis=0)
+                          if body.kind == "cable" else body.pos[:2])
+                assert math.hypot(bx - sx, by - sy) >= (
+                    P["scenes"]["H11"]["start_clear"] + S._extent(body) / 2 - 1e-9), body.name
     a = S.build("H11", P, PT, seed=0)
     b = S.build("H11", P, PT, seed=0)
     c = S.build("H11", P, PT, seed=1)
@@ -414,6 +450,10 @@ def test_schema_accepts_a_record_and_refuses_bad_ones():
     assert any("maybe" in e for e in errs)
     assert any("surprise" in e for e in errs)
     assert set(C.ENGINES) <= set(schema["properties"]["engine"]["enum"])
+    for wrong in (True, 1.0):                         # an enum matches the type too
+        r = _record()
+        r["runs"][0]["phase"] = wrong
+        assert C.validate(r, schema), wrong
 
 
 def test_calibration_cache_is_keyed_by_point(tmp_path):
@@ -422,3 +462,38 @@ def test_calibration_cache_is_keyed_by_point(tmp_path):
     assert C.cal_load(f, P, PT, "default")["5.0"] == 4.8
     assert C.cal_load(f, P, dict(PT, mass=4.4), "default") == {}
     assert C.cal_load(f, P, PT, "point") == {}
+
+
+def test_check_adapter_starts_at_the_scenes_start():
+    seen = []
+
+    class Recorder(F.Sim):
+        def __init__(self, *a, pose=(0.0, 0.0, 0.0), **k):
+            seen.append(pose)
+            super().__init__(*a, pose=pose, **k)
+    sc = S.build("G", P, PT, S.cases("G", P)[0])
+    assert C.check_adapter(Recorder, P, sc) == []
+    assert seen[-1] == sc.start
+
+
+def test_check_adapter_takes_numpy_numbers():
+    class Np(F.Sim):
+        def max_penetration(self):
+            return np.float32(0.0)
+    assert C.check_adapter(Np, P) == []
+
+
+def test_video_pipe_leaves_no_partial_file(tmp_path):
+    import shutil
+    if not shutil.which("ffmpeg"):
+        pytest.skip("no ffmpeg")
+    out = tmp_path / "v.mp4"
+    with pytest.raises(RuntimeError):
+        with C.video_pipe(out, 64, 48, 30) as write:
+            write(np.zeros((48, 64, 3), np.uint8))
+            raise RuntimeError("crashed mid-run")
+    assert not out.exists()
+    with C.video_pipe(out, 64, 48, 30) as write:
+        for _ in range(3):
+            write(np.zeros((48, 64, 3), np.uint8))
+    assert out.stat().st_size > 0
