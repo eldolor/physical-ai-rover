@@ -1626,11 +1626,13 @@ SHARD_SAME = ("engine", "variant", "test", "commit", "params_fingerprint", "sett
 
 
 def harness_source() -> str:
-    """sha256 (12 hex) of the harness's code and parameters (*.py and
-    params.json here): what judges a run. A merge must judge with the code
-    the shards ran under, whatever the commit or a dirty tree says."""
+    """sha256 (12 hex) of what judges a run: protocol.py, common.py,
+    scenes.py, params.json and schema.json. A merge must judge with the code
+    the shards ran under, whatever the commit or a dirty tree says; the page,
+    the uploader and the runner may change between."""
     h = hashlib.sha256()
-    for f in sorted([*HERE.glob("*.py"), HERE / "params.json"]):
+    for f in [HERE / n for n in ("common.py", "params.json", "protocol.py", "scenes.py",
+                                 "schema.json")]:
         h.update(f.name.encode() + b"\0" + f.read_bytes())
     return h.hexdigest()[:12]
 
@@ -1648,11 +1650,19 @@ def merge_shards(shards: list[dict]) -> dict:
         if not isinstance(s, dict) or s.get("schema") != SHARD_SCHEMA:
             raise SystemExit("merge: not a shard file (schema "
                              f"{s.get('schema') if isinstance(s, dict) else type(s).__name__!r})")
+        def ints(*xs):
+            return all(isinstance(x, int) and not isinstance(x, bool) for x in xs)
         if (need - set(s) or not isinstance(s["shard"], dict) or not isinstance(s["done"], list)
                 or not {"i", "n", "units"} <= set(s["shard"])
+                or not ints(s["shard"]["i"], s["shard"]["n"], s["shard"]["units"])
+                or s["shard"]["n"] < 1
+                or not isinstance(s["started_utc"], str)
+                or not isinstance(s["wall_s"], (int, float))
+                or not isinstance(s.get("load_after", []), list)
                 or any(not isinstance(u, dict) or not {"k", "key", "runs"} <= set(u)
+                       or not ints(u["k"]) or not isinstance(u["runs"], list)
                        for u in s["done"])):
-            raise SystemExit("merge: a shard file is missing fields (damaged)")
+            raise SystemExit("merge: a shard file is missing fields or has wrong types (damaged)")
     ref = shards[0]
     for k in SHARD_SAME:
         vals = {json.dumps(_plain(s.get(k)), sort_keys=True) for s in shards}
@@ -1686,7 +1696,8 @@ def merge_shards(shards: list[dict]) -> dict:
     res = _a13_finish(ref["test"], done, ref["coverage"])
     started = min(s["started_utc"] for s in shards)
     wall = sum(s["wall_s"] for s in shards)
-    loads = [s["load_after"][0] for s in shards if s.get("load_after")]
+    loads = [s["load_after"][0] for s in shards
+             if s.get("load_after") and isinstance(s["load_after"][0], (int, float))]
     note = (f"merged from {n} shards (3.338.G: units k % {n} == i, i = 0..{n - 1}) by "
             "protocol.py merge-shards; started_utc is the earliest shard's, wall_s their sum"
             + (f"; the shards' 1-min load after: max {max(loads):.1f}" if loads else ""))
@@ -2548,7 +2559,7 @@ def main(argv=None):
         except (OSError, ValueError) as e:
             raise SystemExit(f"merge: a shard file does not read: {e}")
         rec = merge_shards(docs)
-        out = Path(m.out)
+        out = Path(m.out).resolve()
         if out.name != f"{rec['test']}-{rec['variant']}.json" or out.parent.name != rec["engine"]:
             raise SystemExit(f"merge: --out must be <results>/{rec['engine']}/{rec['test']}-"
                              f"{rec['variant']}.json (the page reads a record by its folder and "

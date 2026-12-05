@@ -406,8 +406,13 @@ def params_fingerprint(P: dict, point: dict | None = None, variant: str | None =
     return hashlib.sha256(json.dumps(keep, sort_keys=True).encode()).hexdigest()[:16]
 
 
-def cal_load(path: Path, P: dict, point: dict | None = None, variant: str | None = None) -> dict:
-    """The cache's entries, or {} when it was made under other parameters."""
+class CalTable(dict):
+    """A calibration cache as loaded: `loaded` keeps what was read, so
+    cal_save writes back only what this caller added, changed or pruned."""
+    loaded: dict = {}
+
+
+def _cal_read(path: Path, P: dict, point, variant) -> dict:
     if not path.exists():
         return {}
     try:
@@ -417,20 +422,43 @@ def cal_load(path: Path, P: dict, point: dict | None = None, variant: str | None
     return table if table.get("_params") == params_fingerprint(P, point, variant) else {}
 
 
+def cal_load(path: Path, P: dict, point: dict | None = None, variant: str | None = None) -> dict:
+    """The cache's entries, or {} when it was made under other parameters."""
+    table = CalTable(_cal_read(path, P, point, variant))
+    table.loaded = json.loads(json.dumps(dict(table)))
+    return table
+
+
 def cal_save(path: Path, P: dict, table: dict, point: dict | None = None,
              variant: str | None = None) -> None:
-    """Writes the caller's table as the cache, atomically, under a lock and
-    through a per-process temporary file, so parallel processes (3.338.G's
-    shards) never race on one temporary file. The table is the caller's whole
-    cache (a caller may prune it), so a parallel writer's newer entry can be
-    lost: it is only measured again, never wrong."""
+    """Writes the cache atomically, under a lock, through a per-process
+    temporary file, so parallel processes (3.338.G's shards) never race. A
+    table from cal_load is merged: the cache is re-read under the lock, and
+    only what this caller added, changed or pruned since its load is applied;
+    an entry another process changed meanwhile keeps that process's value
+    (first writer wins). A plain dict is written as the whole cache."""
     import fcntl
-    table["_params"] = params_fingerprint(P, point, variant)
+    fp = params_fingerprint(P, point, variant)
+    table["_params"] = fp
     path.parent.mkdir(parents=True, exist_ok=True)
     with open(path.with_name(path.name + ".lock"), "a") as lk:
         fcntl.flock(lk, fcntl.LOCK_EX)
+        out = dict(table)
+        if isinstance(table, CalTable):
+            loaded, disk = table.loaded, _cal_read(path, P, point, variant)
+            out = dict(disk)
+            for k in loaded:
+                if k not in table and disk.get(k) == loaded[k]:
+                    out.pop(k, None)               # pruned here, untouched elsewhere
+            for k, v in table.items():
+                mine = k not in loaded or loaded[k] != v
+                theirs = k in disk and disk[k] != loaded.get(k)
+                if (mine and not theirs) or k not in out:
+                    out[k] = v
+            out["_params"] = fp
+            table.loaded = json.loads(json.dumps(out))
         tmp = path.with_name(f"{path.name}.{os.getpid()}.tmp")
-        tmp.write_text(json.dumps(table, indent=1, sort_keys=True) + "\n")
+        tmp.write_text(json.dumps(out, indent=1, sort_keys=True) + "\n")
         os.replace(tmp, path)      # never a truncated cache
 
 

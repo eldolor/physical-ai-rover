@@ -1301,6 +1301,13 @@ def test_g2_merge_refuses_missing_duplicate_and_foreign(stubbed):
         pr.merge_shards([dict(docs[0], schema="r1/1")] + docs[1:])
     with pytest.raises(SystemExit, match="damaged"):
         pr.merge_shards([{k: v for k, v in docs[0].items() if k != "done"}] + docs[1:])
+    for damage in (lambda d: d["shard"].update(n="3"), lambda d: d.update(shard=3),
+                   lambda d: d["done"][0].update(k=None), lambda d: d.update(wall_s="1"),
+                   lambda d: d["done"].append(7)):
+        bad = copy.deepcopy(docs)
+        damage(bad[0])
+        with pytest.raises(SystemExit, match="damaged"):
+            pr.merge_shards(bad)
     other_code = [dict(d, harness_source="0" * 12) for d in docs]  # consistent, not this harness
     with pytest.raises(SystemExit, match="merge where they ran"):
         pr.merge_shards(other_code)
@@ -1435,5 +1442,18 @@ def test_cal_save_is_safe_for_parallel_writers(H, tmp_path):
     procs = [subprocess.Popen([sys.executable, "-c", code, str(f), w]) for w in ("a", "b")]
     assert all(p.wait(timeout=120) == 0 for p in procs)
     table = json.loads(f.read_text())
-    assert table["_params"] and any(k.startswith(("a-", "b-")) for k in table)
+    assert all(f"{w}-{i}" in table for w in ("a", "b") for i in range(40))   # nothing lost
     assert not list(tmp_path.glob("*.tmp"))
+    sys.path.insert(0, str(HARNESS))
+    C = H.common
+    P = C.params()
+    t = C.cal_load(f, P, None, "default")                   # a prune is written back ...
+    del t["a-0"]
+    t["c-0"] = 1
+    other = C.cal_load(f, P, None, "default")               # ... while another writer adds
+    other["d-0"] = 2
+    other["c-0"] = 9                                        # and wins a key both wrote first
+    C.cal_save(f, P, other, None, "default")
+    C.cal_save(f, P, t, None, "default")
+    final = C.cal_load(f, P, None, "default")
+    assert "a-0" not in final and final["d-0"] == 2 and final["c-0"] == 9 and "b-39" in final

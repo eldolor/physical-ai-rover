@@ -365,9 +365,10 @@ and a unit missing or run twice; then
 judges the merged runs exactly as an unsharded run does: the record equals
 the unsharded one but for `started_utc` (the earliest shard's), `wall_s`
 (their sum) and one note naming the shards and their worst load. Parallel
-shards share an engine's calibration cache safely (`common.cal_save` writes
-under a lock through a per-process temporary file; an entry a parallel
-writer loses is only measured again). Shard files are scratch: commit
+shards share an engine's calibration cache safely: `common.cal_save`
+re-reads the cache under a lock and applies only what that caller added,
+changed or pruned since its `cal_load` (another writer's newer value wins),
+through a per-process temporary file. Shard files are scratch: commit
 the merged record, not the shards; a shard on disk fixes the subset as a
 record does.
 
