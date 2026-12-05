@@ -47,7 +47,7 @@ class Fake:
         return r, {"input_tokens": 1000, "output_tokens": 200}
 
 
-def _corpus(tmp_path: Path, baseline=ab.BASELINE_MODEL):
+def _corpus(tmp_path: Path, baseline=ab.RECORDED_MODEL):
     """Two walks: one labelled with adjudicated frames and recorded baseline
     answers, one labelled with no adjudicated frame and another model."""
     root = tmp_path / "rec"
@@ -75,7 +75,7 @@ def test_pin_takes_only_adjudicated_frames_and_baseline_walks(tmp_path):
     assert {f["frame"] for f in m["identity"]} == {"f0.jpg", "f1.jpg", "f2.jpg"}
     assert all(f["walk"] == "walk-a" for f in m["identity"])
     assert m["counts"] == {"identity_present": 2, "identity_absent": 1,
-                           "navigate_walks": 1, "navigate_frames": 4}
+                           "navigate_walks": 1, "navigate_frames": 4, "identity299": 0}
     assert [w["walk"] for w in m["navigate"]] == ["walk-a"]
     assert ab.size_check(m["counts"]) == {"identity_present": False,
                                           "identity_absent": False, "navigate_frames": False}
@@ -260,3 +260,64 @@ def test_a_negative_limit_is_refused(tmp_path, monkeypatch):
     with pytest.raises(SystemExit, match="limit"):
         ab.main(["--root", str(tmp_path / "rec"), "run", "--model", "er2", "--set",
                  "identity", "--limit", "-1", "--out", str(tmp_path / "o"), "--spend"])
+
+
+# --- the Opus 5.5 baseline, the 299 set, v1beta (2026-12-05) -----------------
+
+def test_the_299_set_takes_every_labelled_frame_of_its_walks(tmp_path, monkeypatch):
+    monkeypatch.setattr(ab, "SET_299_WALKS", ("walk-b",))
+    m = ab.pin(_corpus(tmp_path))
+    assert {f["frame"] for f in m["identity299"]} == {"f0.jpg", "f1.jpg", "f2.jpg", "f3.jpg"}
+    assert m["counts"]["identity299"] == 4          # adjudicated or not
+
+
+def test_the_same_frame_in_two_sets_is_asked_in_each(tmp_path, monkeypatch):
+    monkeypatch.setattr(ab, "SET_299_WALKS", ("walk-a",))
+    root = _corpus(tmp_path)
+    m = ab.pin(root)
+    out = tmp_path / "o.jsonl"
+    ab.run(Fake([GOOD]), m, "identity", root, 1, out)
+    fake = Fake([GOOD])
+    ab.run(fake, m, "identity299", root, 1, out)
+    assert len(fake.prompts) == 1                   # walk-a/f0.jpg again, under its own set
+    assert len(ab.load_answers(out)) == 2
+
+
+def test_the_er2_client_asks_v1beta(monkeypatch):
+    monkeypatch.setenv("GEMINI_API_KEY", "test-not-a-key")
+    c = ab.GeminiER2()
+    assert c._client._api_client._http_options.api_version == "v1beta"
+    assert c._client._api_client._http_options.timeout == int((ab.DEADLINE_S + 4) * 1000)
+
+
+class _Bedrock:
+    def __init__(self, stop):
+        self.stop, self.kwargs = stop, None
+
+    def __call__(self, client, **kwargs):
+        self.kwargs = kwargs
+        return {"stopReason": self.stop, "usage": {"inputTokens": 10, "outputTokens": 20},
+                "output": {"message": {"content": [{"text": GOOD}]}}}
+
+
+def test_the_baseline_runs_opus_55_at_low_effort(monkeypatch):
+    fake = _Bedrock("end_turn")
+    monkeypatch.setattr(ab.vision_core, "_get_client", lambda m: object())
+    monkeypatch.setattr(ab.vision_core, "_converse", fake)
+    b = ab.BedrockBaseline()
+    text, usage = b.ask(b"x", "image/jpeg", "p")
+    assert b.model == "us.anthropic.claude-opus-5-5"
+    assert fake.kwargs["additionalModelRequestFields"] == {"output_config": {"effort": "low"}}
+    assert fake.kwargs["inferenceConfig"] == {"maxTokens": 1024}
+    assert usage == {"input_tokens": 10, "output_tokens": 20}
+
+
+def test_a_cut_baseline_reply_is_a_failure_not_a_fragment(monkeypatch):
+    monkeypatch.setattr(ab.vision_core, "_get_client", lambda m: object())
+    monkeypatch.setattr(ab.vision_core, "_converse", _Bedrock("max_tokens"))
+    a = ab.ask_one(ab.BedrockBaseline(), "k", _jpeg(), "image/jpeg", "x")
+    assert a.ok is False and "max_tokens" in a.error
+
+
+def test_the_baseline_price_comes_from_models_json():
+    assert ab.baseline_price() == (4.4, 22.0)

@@ -1,6 +1,6 @@
 {
  "section": "3.348",
- "baseline_model": "us.anthropic.claude-opus-4-5-20251101-v1:0",
+ "recorded_model": "us.anthropic.claude-opus-4-5-20251101-v1:0",
  "prompt_variant": "default",
  "identity": [
   {
@@ -3948,6 +3948,2400 @@
    "sha256": "34b45502a5e5232496d304f95430d6f3a2c59e955d51718ac1d4d2e5c4c71ac8"
   }
  ],
+ "identity299": [
+  {
+   "walk": "blue-bottle-20260907-142454",
+   "frame": "frame-0000.jpg",
+   "target": "blue bottle",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "c47f6c1ad343ad75bcdaa298ff9ab6f3daac71fa1fa4c165730996a217f9287d"
+  },
+  {
+   "walk": "blue-bottle-20260907-142454",
+   "frame": "frame-0001.jpg",
+   "target": "blue bottle",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "bcb38d5bb4c51816d45ddeefd5e2600e452a7f9f7ff76f7169e304937eef4ea6"
+  },
+  {
+   "walk": "blue-bottle-20260907-142454",
+   "frame": "frame-0002.jpg",
+   "target": "blue bottle",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "45801695e7c50f6350dd2f748927664506c1243c09e0b081cacc617b48cf94c3"
+  },
+  {
+   "walk": "blue-bottle-20260907-142454",
+   "frame": "frame-0003.jpg",
+   "target": "blue bottle",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "b0b09087a761450028e77045e719099da97d98e4a3a90d04bc319c25ca92a922"
+  },
+  {
+   "walk": "blue-bottle-20260907-142454",
+   "frame": "frame-0004.jpg",
+   "target": "blue bottle",
+   "visible": true,
+   "media_type": "image/jpeg",
+   "sha256": "18736ed5fc7e6688796ab3f55e368ea65fc77884f040f9eeb3c420a0210c9656"
+  },
+  {
+   "walk": "blue-bottle-20260907-142454",
+   "frame": "frame-0005.jpg",
+   "target": "blue bottle",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "ebbd37ca40edbc0092560e801ab4ac3f9dc8dedb3e2cb4859165849b5e04736b"
+  },
+  {
+   "walk": "blue-bottle-20260907-142454",
+   "frame": "frame-0006.jpg",
+   "target": "blue bottle",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "f483c51567e04312604c00563c3b3e234c2c964afff9285e697840115e6d01a6"
+  },
+  {
+   "walk": "blue-bottle-20260907-142454",
+   "frame": "frame-0007.jpg",
+   "target": "blue bottle",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "2aa9b85bd8d1ef5100a423213972d7678d38876234f3387417878e6d17e09902"
+  },
+  {
+   "walk": "blue-bottle-20260907-142454",
+   "frame": "frame-0008.jpg",
+   "target": "blue bottle",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "a7856894fa959ddd57d277e07c4bf97d028b48bd36a80ee9debb58d64d17ac48"
+  },
+  {
+   "walk": "blue-bottle-20260907-142454",
+   "frame": "frame-0009.jpg",
+   "target": "blue bottle",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "feb9dc460f5d1eea5b01752d3e940fea8040c0d181cab9bba9ac0e67b9a435d4"
+  },
+  {
+   "walk": "blue-bottle-20260907-142454",
+   "frame": "frame-0010.jpg",
+   "target": "blue bottle",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "fde4b5a6373227cfa51e414fe253d704f55ccdeb61048937ba9cb67fefbe4e54"
+  },
+  {
+   "walk": "blue-bottle-20260907-142454",
+   "frame": "frame-0011.jpg",
+   "target": "blue bottle",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "8be2269bddf6fc074e245051f3c24a44ed4452834f8c733d8f3da59881d2e7b9"
+  },
+  {
+   "walk": "blue-bottle-20260907-142454",
+   "frame": "frame-0012.jpg",
+   "target": "blue bottle",
+   "visible": true,
+   "media_type": "image/jpeg",
+   "sha256": "b4e6b1700a70476a68501939a95737e6f74ca79f59a4df96f65036953edf4646"
+  },
+  {
+   "walk": "blue-bottle-20260907-142454",
+   "frame": "frame-0013.jpg",
+   "target": "blue bottle",
+   "visible": true,
+   "media_type": "image/jpeg",
+   "sha256": "6e99352aa3c421bb475b120dfb1c2438dc2d09bdcc4b8f5315e9fcc809b5ade9"
+  },
+  {
+   "walk": "blue-bottle-20260907-142454",
+   "frame": "frame-0014.jpg",
+   "target": "blue bottle",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "7daea5603691eaffb66985f1a0cec083f20f87344345eb0f81f88697a3983fda"
+  },
+  {
+   "walk": "blue-bottle-20260907-142454",
+   "frame": "frame-0015.jpg",
+   "target": "blue bottle",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "9b9b7ec2b8defe914f2b1293316c2e1558e99f57da650588614d62cd59399807"
+  },
+  {
+   "walk": "blue-bottle-20260907-142454",
+   "frame": "frame-0016.jpg",
+   "target": "blue bottle",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "988f369f1f0798f9c6943877de19f1923bfe2279953dd22d8aef1859d7bdbce0"
+  },
+  {
+   "walk": "blue-bottle-20260907-142454",
+   "frame": "frame-0017.jpg",
+   "target": "blue bottle",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "4e36fba44e426a225ad3e81448b5fd01d0fed9eae3978b3bdc0e112ecc7539a1"
+  },
+  {
+   "walk": "blue-bottle-20260907-142454",
+   "frame": "frame-0018.jpg",
+   "target": "blue bottle",
+   "visible": true,
+   "media_type": "image/jpeg",
+   "sha256": "d3e36a2fcd0e50a70f8f8239b5aa8637386710f130771bae3f56ed1a3b893c24"
+  },
+  {
+   "walk": "blue-bottle-20260907-142454",
+   "frame": "frame-0019.jpg",
+   "target": "blue bottle",
+   "visible": true,
+   "media_type": "image/jpeg",
+   "sha256": "6425aa41c24c45f41029ff38ed1f9a2c5084a742f9e9eb1e9ad69485db6155d5"
+  },
+  {
+   "walk": "blue-bottle-20260907-142454",
+   "frame": "frame-0020.jpg",
+   "target": "blue bottle",
+   "visible": true,
+   "media_type": "image/jpeg",
+   "sha256": "133fb0af774c9dadc40eb2ab84fb08b0669b8a9f95985e1ecf591ca8cf77c633"
+  },
+  {
+   "walk": "blue-bottle-20260907-142454",
+   "frame": "frame-0021.jpg",
+   "target": "blue bottle",
+   "visible": true,
+   "media_type": "image/jpeg",
+   "sha256": "0f691df51aaba55565cdb087fe938ce9ca6199cc2398c472fb9a81924bd59f85"
+  },
+  {
+   "walk": "blue-bottle-20260907-142454",
+   "frame": "frame-0022.jpg",
+   "target": "blue bottle",
+   "visible": true,
+   "media_type": "image/jpeg",
+   "sha256": "23da2bd2dcccc7f97d3f069b11b28cea2639ed0edf691ecb718576468bad732e"
+  },
+  {
+   "walk": "blue-bottle-20260907-142454",
+   "frame": "frame-0023.jpg",
+   "target": "blue bottle",
+   "visible": true,
+   "media_type": "image/jpeg",
+   "sha256": "576393224f0243d5960a03a7fa0b5007a0852c7368a1662610567c520ce9405d"
+  },
+  {
+   "walk": "blue-bottle-20260907-142454",
+   "frame": "frame-0024.jpg",
+   "target": "blue bottle",
+   "visible": true,
+   "media_type": "image/jpeg",
+   "sha256": "b42dac05bba6db39033795e4b2ee5e0d638f184f284d8c763c72a49c724504ac"
+  },
+  {
+   "walk": "blue-bottle-20260907-142454",
+   "frame": "frame-0025.jpg",
+   "target": "blue bottle",
+   "visible": true,
+   "media_type": "image/jpeg",
+   "sha256": "7d3f5e1b79a5c9cd6cf50a816ea5319b0f2ce343d269e90b1c5bd02b288f11c4"
+  },
+  {
+   "walk": "blue-bottle-20260907-142454",
+   "frame": "frame-0026.jpg",
+   "target": "blue bottle",
+   "visible": true,
+   "media_type": "image/jpeg",
+   "sha256": "0616a86ac84691cac1d743bc487577ebf1b2ef3e084d306fe8b015ebe0dbb6eb"
+  },
+  {
+   "walk": "blue-bottle-20260907-142454",
+   "frame": "frame-0027.jpg",
+   "target": "blue bottle",
+   "visible": true,
+   "media_type": "image/jpeg",
+   "sha256": "beaea046ea584ab02e3eb5780475200ec489e54587cf83da49709c5622a960c0"
+  },
+  {
+   "walk": "blue-bottle-20260907-142454",
+   "frame": "frame-0028.jpg",
+   "target": "blue bottle",
+   "visible": true,
+   "media_type": "image/jpeg",
+   "sha256": "cebf0f010d3aec7c45a8991e07ea9533ae488dfdfd50db7fb253d51ea72f861a"
+  },
+  {
+   "walk": "blue-bottle-20260907-142454",
+   "frame": "frame-0029.jpg",
+   "target": "blue bottle",
+   "visible": true,
+   "media_type": "image/jpeg",
+   "sha256": "a2ec811bf27cdc27f7eff6f7f406282f754f319b607e5b15f1902e631a6b7a2e"
+  },
+  {
+   "walk": "blue-bottle-20260907-142454",
+   "frame": "frame-0030.jpg",
+   "target": "blue bottle",
+   "visible": true,
+   "media_type": "image/jpeg",
+   "sha256": "50c6f2c18f24cf84d8edc31f288838ecf4dbc99a9f51ce35e2865acbe3903233"
+  },
+  {
+   "walk": "blue-bottle-20260907-142454",
+   "frame": "frame-0031.jpg",
+   "target": "blue bottle",
+   "visible": true,
+   "media_type": "image/jpeg",
+   "sha256": "74819a25422cded09f79868555af240b209b45924aba0339dc611b97a273c02d"
+  },
+  {
+   "walk": "blue-bottle-20260907-142454",
+   "frame": "frame-0032.jpg",
+   "target": "blue bottle",
+   "visible": true,
+   "media_type": "image/jpeg",
+   "sha256": "96b8d5b741b04b4722af70ee2630fe250ecf7f6d4896aa9e2172f36ce5bacf8a"
+  },
+  {
+   "walk": "blue-bottle-20260907-185007",
+   "frame": "frame-0002.jpg",
+   "target": "blue bottle",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "d02e120427863a566ff22661f9b1543768e98b00665a13b32b22729f029fc6a1"
+  },
+  {
+   "walk": "blue-bottle-20260907-185007",
+   "frame": "frame-0003.jpg",
+   "target": "blue bottle",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "d017d36f265ebfb5a83a5ac96e3e3879d940296785de2e77b5ad6feeeabf9474"
+  },
+  {
+   "walk": "blue-bottle-20260907-185007",
+   "frame": "frame-0004.jpg",
+   "target": "blue bottle",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "1439fd1dee48dab054699539f9adbcda41d3b0d5773183f812ad749f7b6ede64"
+  },
+  {
+   "walk": "blue-bottle-20260907-185007",
+   "frame": "frame-0005.jpg",
+   "target": "blue bottle",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "0049bb9c4af7fffbb1fd306c55451552475b69d5591104839a0b1bda97c3c121"
+  },
+  {
+   "walk": "blue-bottle-20260907-185007",
+   "frame": "frame-0006.jpg",
+   "target": "blue bottle",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "9cc2920909eb517efe45b663d8dad40589c6bab6fae04bf098cb6d9b31ec5f43"
+  },
+  {
+   "walk": "blue-bottle-20260907-185007",
+   "frame": "frame-0007.jpg",
+   "target": "blue bottle",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "384ed97e46008565ba1b881766b704b23f1b510fc47c746f0eb87fecfa6b0bd3"
+  },
+  {
+   "walk": "blue-bottle-20260907-185007",
+   "frame": "frame-0008.jpg",
+   "target": "blue bottle",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "c40d6bfdf952caae5a3dbd309fafce5f144819ef0cea880f8bc734cd68f7033e"
+  },
+  {
+   "walk": "blue-bottle-20260907-185007",
+   "frame": "frame-0009.jpg",
+   "target": "blue bottle",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "9ff6bac902831764d7bad9ed31a82530bd1783742fd4f3246c730a47083786a7"
+  },
+  {
+   "walk": "blue-bottle-20260907-185007",
+   "frame": "frame-0010.jpg",
+   "target": "blue bottle",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "457c25a1ad7c6e345be5d2b882f936e6bf2d82b8736dbc53ad5229237ceed486"
+  },
+  {
+   "walk": "blue-bottle-20260907-185007",
+   "frame": "frame-0011.jpg",
+   "target": "blue bottle",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "dc12f8cfc2be261fda1f84ad903f1a882d9dfa66587809832e223026183df76f"
+  },
+  {
+   "walk": "blue-bottle-20260907-185007",
+   "frame": "frame-0012.jpg",
+   "target": "blue bottle",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "ccc43e7239d3a493287268cbcfec3b1651913eb756998197d79b2c931c289ec6"
+  },
+  {
+   "walk": "blue-bottle-20260907-185007",
+   "frame": "frame-0013.jpg",
+   "target": "blue bottle",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "e5c9162585f1fdee48bb341bb70b4409c9cdaeadb8df538123252c56c8d86edf"
+  },
+  {
+   "walk": "blue-bottle-20260907-185007",
+   "frame": "frame-0014.jpg",
+   "target": "blue bottle",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "cd70cc391e900d7cf5258faa2560b655cc6dc294aff9b4fa3d8b07fed56c97d0"
+  },
+  {
+   "walk": "blue-bottle-20260907-185007",
+   "frame": "frame-0015.jpg",
+   "target": "blue bottle",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "8167dd3ab197056b6f3a162d65abb7efa6f06875e3fee32aedadb9885184ec63"
+  },
+  {
+   "walk": "blue-bottle-20260907-185007",
+   "frame": "frame-0016.jpg",
+   "target": "blue bottle",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "4ba8c6d9ed8ec66a30e681decda2879f03cc83226147ebd4998d30fa9c6a66a4"
+  },
+  {
+   "walk": "blue-bottle-20260907-185007",
+   "frame": "frame-0017.jpg",
+   "target": "blue bottle",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "0c7e353c5ac55f1debfa020cc6148f8b432ed2891012f1c7abbfdb7af788173d"
+  },
+  {
+   "walk": "blue-bottle-20260907-185007",
+   "frame": "frame-0018.jpg",
+   "target": "blue bottle",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "2a7ac659411e2c1451dc0a841338c6acbf4362cf36a289a2895029f6173e84bd"
+  },
+  {
+   "walk": "blue-bottle-20260907-185007",
+   "frame": "frame-0019.jpg",
+   "target": "blue bottle",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "3bc0d5f336af5ac955d931224f7a774934ddfbd53875adeaf688e705bc387074"
+  },
+  {
+   "walk": "blue-bottle-20260907-185007",
+   "frame": "frame-0020.jpg",
+   "target": "blue bottle",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "5d5e675b8a621ca0dddd012736971cb83b264a0047db56215b9584b85cb387c2"
+  },
+  {
+   "walk": "blue-bottle-20260907-185007",
+   "frame": "frame-0021.jpg",
+   "target": "blue bottle",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "15d1e40ccba0497ea1eb061f4eaf612a5c8114766989f9c8e540306d8c267fae"
+  },
+  {
+   "walk": "blue-bottle-20260907-185007",
+   "frame": "frame-0022.jpg",
+   "target": "blue bottle",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "6151cc92970a349f0fcd477bc5b4ce54afc7ed7ee7dfc8f8ffa529fb40f58b94"
+  },
+  {
+   "walk": "blue-bottle-20260907-185007",
+   "frame": "frame-0023.jpg",
+   "target": "blue bottle",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "1b250770b8f82861db4cd0e5770fc8f6c16e530d72e764c9d60f2683bec4dfa1"
+  },
+  {
+   "walk": "blue-bottle-20260907-185007",
+   "frame": "frame-0024.jpg",
+   "target": "blue bottle",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "9952a7932d40803d363ff6fec73af20046a028cf1e1f3d2ea8d87c092ca30a0c"
+  },
+  {
+   "walk": "blue-bottle-20260907-185007",
+   "frame": "frame-0025.jpg",
+   "target": "blue bottle",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "acb4fc1b77dbcfab70fa27091e54e69875e47de31328498011d54d7ff6076174"
+  },
+  {
+   "walk": "blue-bottle-20260907-185007",
+   "frame": "frame-0026.jpg",
+   "target": "blue bottle",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "da9dbd7f5259151e8b42a873915194ff8b2675446bd75e17f4a9706d533dd11a"
+  },
+  {
+   "walk": "blue-bottle-20260907-185007",
+   "frame": "frame-0027.jpg",
+   "target": "blue bottle",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "8e1275a6e10c52e9acafff0bd4c0243569bac74a4f4fa07bf7446557d8574572"
+  },
+  {
+   "walk": "blue-bottle-20260907-185007",
+   "frame": "frame-0028.jpg",
+   "target": "blue bottle",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "7618d1ca74adfbc10969b3c349c5d165dde702bf702a6639bb90c231a1de71e0"
+  },
+  {
+   "walk": "blue-bottle-20260907-185007",
+   "frame": "frame-0029.jpg",
+   "target": "blue bottle",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "a1164d44faf87353559259c0c249476d056aa5b00b6bdfe0676921e8ac7dbf7a"
+  },
+  {
+   "walk": "blue-bottle-20260907-185007",
+   "frame": "frame-0030.jpg",
+   "target": "blue bottle",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "11b716a09a1ca98fe8aa25df5913cc6bc0e22cafd34a612b4b38845fd9125796"
+  },
+  {
+   "walk": "blue-bottle-20260907-185007",
+   "frame": "frame-0031.jpg",
+   "target": "blue bottle",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "fb59ef9c3b821f9df328bceb752b70a1acb08899b03ef5185c01e645ecf4b8b3"
+  },
+  {
+   "walk": "blue-bottle-20260907-185007",
+   "frame": "frame-0032.jpg",
+   "target": "blue bottle",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "460db3dff08e145185444725d8b2239a32aa82c30ace7ace672245236ef89833"
+  },
+  {
+   "walk": "blue-bottle-20260907-185007",
+   "frame": "frame-0033.jpg",
+   "target": "blue bottle",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "5e6c36accafac1d2508f87d9d964968e15868c18308eed42ce64d124b1102a51"
+  },
+  {
+   "walk": "blue-bottle-20260907-185007",
+   "frame": "frame-0034.jpg",
+   "target": "blue bottle",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "0088ac23d46a6132ea48efe603ea831eb94530d00122901f49eb16ac6b599b25"
+  },
+  {
+   "walk": "blue-bottle-20260907-185007",
+   "frame": "frame-0035.jpg",
+   "target": "blue bottle",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "7735ef5cef5f341b16b6f85823d32c4f2706affc4a0b391a5194cd543e6e0ad0"
+  },
+  {
+   "walk": "blue-bottle-20260907-185007",
+   "frame": "frame-0036.jpg",
+   "target": "blue bottle",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "9275ba126bc003b5f806eaffbc9b51bdf4df5360a5e80345ecfb44d56c0de756"
+  },
+  {
+   "walk": "blue-bottle-20260907-185007",
+   "frame": "frame-0037.jpg",
+   "target": "blue bottle",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "bd2580bd045b2c543b9ccf526c6c6ad0ec2ebe9559dd531ea5c5ce7189865b60"
+  },
+  {
+   "walk": "blue-bottle-20260907-185007",
+   "frame": "frame-0038.jpg",
+   "target": "blue bottle",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "5a98ae7f19510bd9646a6e7008c8b826414de5a6120e45e39f996fc455c57436"
+  },
+  {
+   "walk": "blue-bottle-20260907-185007",
+   "frame": "frame-0039.jpg",
+   "target": "blue bottle",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "27bdf0afebe7c2a9cb6bb5ca8caf318a9399a0de25dda69e696185033eb00d96"
+  },
+  {
+   "walk": "blue-bottle-20260907-185007",
+   "frame": "frame-0040.jpg",
+   "target": "blue bottle",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "e17a7c0bfc1135c0a66ee8e723e88da7010e0a121f372b39e50fefd89b8152ce"
+  },
+  {
+   "walk": "blue-bottle-20260907-185007",
+   "frame": "frame-0041.jpg",
+   "target": "blue bottle",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "6c615467431b713d706e28c22daca14f8a94f29b6ec1db878c18c5622e076f13"
+  },
+  {
+   "walk": "blue-bottle-20260907-185007",
+   "frame": "frame-0042.jpg",
+   "target": "blue bottle",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "45504541c5416d81382f601baa323c081e2970b06a153e013b4775e0c3841f1d"
+  },
+  {
+   "walk": "blue-bottle-20260907-185007",
+   "frame": "frame-0043.jpg",
+   "target": "blue bottle",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "20746a44bf9275dc76155b64814018d0991705d0e629fc9296fa8e455c3fba83"
+  },
+  {
+   "walk": "blue-bottle-20260907-185007",
+   "frame": "frame-0044.jpg",
+   "target": "blue bottle",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "686750906edf904d8862edb35b0fe3dcdd7bdd41237ccee5462a76d961396276"
+  },
+  {
+   "walk": "blue-bottle-20260907-185007",
+   "frame": "frame-0045.jpg",
+   "target": "blue bottle",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "11162031b7a5e30d03713270ce5bae1f530b53a0b68f0f0993ba03ad480a5b03"
+  },
+  {
+   "walk": "blue-bottle-20260907-185007",
+   "frame": "frame-0046.jpg",
+   "target": "blue bottle",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "822500b6e127ff1617bf72331d1e6107f1ad95b44b996f2f7ac227c4bb158b93"
+  },
+  {
+   "walk": "blue-bottle-20260907-185007",
+   "frame": "frame-0047.jpg",
+   "target": "blue bottle",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "bbb949275ff0891a5c1d74da669fa0f5f5e5fe4f4e141cfd6af231b3a088c091"
+  },
+  {
+   "walk": "blue-bottle-20260907-185007",
+   "frame": "frame-0048.jpg",
+   "target": "blue bottle",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "1dfe8ef0ecb99965ccf9b54c685f1d284062096cba8b6a16041f9c7abfff9577"
+  },
+  {
+   "walk": "blue-bottle-20260907-185007",
+   "frame": "frame-0049.jpg",
+   "target": "blue bottle",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "b2ffed2ae0b4ddc0f7c5f261e10846b0452391bd21bc5b28072062a3618bb383"
+  },
+  {
+   "walk": "blue-bottle-20260907-185007",
+   "frame": "frame-0050.jpg",
+   "target": "blue bottle",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "716f92aa9615cc7be3d79c78622592775b8503335dfafc3178a6db09881d1ea5"
+  },
+  {
+   "walk": "blue-bottle-20260907-185007",
+   "frame": "frame-0051.jpg",
+   "target": "blue bottle",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "ca01d62d2548b06d274a1709088992b1d371f9ad428491eee4a77d2a8bf1b77f"
+  },
+  {
+   "walk": "blue-bottle-20260907-185007",
+   "frame": "frame-0052.jpg",
+   "target": "blue bottle",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "2b59379215a70db3768a87aba6f6011590ca5da8ac9a249ba8c0e7aed674bd9f"
+  },
+  {
+   "walk": "blue-bottle-20260907-185007",
+   "frame": "frame-0053.jpg",
+   "target": "blue bottle",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "34120b66671e563463423db2050c89d28ac626ee5eff663d3db1fb18114d04ad"
+  },
+  {
+   "walk": "blue-bottle-20260907-185007",
+   "frame": "frame-0054.jpg",
+   "target": "blue bottle",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "a8f05d7aa5e85e40eb78c729f8c9c464343bdcf739d6167c59481de338b0dd71"
+  },
+  {
+   "walk": "blue-bottle-20260907-185007",
+   "frame": "frame-0055.jpg",
+   "target": "blue bottle",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "d1490976eb4366a4829ecea7111f13c52e0289481856f72cdce8e7e4daa36fe7"
+  },
+  {
+   "walk": "blue-bottle-20260907-185007",
+   "frame": "frame-0056.jpg",
+   "target": "blue bottle",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "be66821ea2786d64f4dccce7da7452299ececc7364c03442008906a09ad1f7fa"
+  },
+  {
+   "walk": "blue-bottle-20260907-185007",
+   "frame": "frame-0057.jpg",
+   "target": "blue bottle",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "1c05176c6d5f426507cfca142e68a496013c02a4cbce90a6e22a934ae64194f2"
+  },
+  {
+   "walk": "blue-bottle-20260907-185007",
+   "frame": "frame-0058.jpg",
+   "target": "blue bottle",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "0c4bcd102ef67d85c32cfcc6419726c8a2c41abeab48683efb7067ea0e26ebc1"
+  },
+  {
+   "walk": "blue-bottle-20260907-185007",
+   "frame": "frame-0059.jpg",
+   "target": "blue bottle",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "788cb5b081bfb7cd82b93e25c896ad00bdde57da56c2c493ac5b2208233a3a74"
+  },
+  {
+   "walk": "blue-bottle-20260907-185007",
+   "frame": "frame-0060.jpg",
+   "target": "blue bottle",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "c1e1192c0f37693feabc04c4c744571f0ef43aac35e26641d93a8520699a394e"
+  },
+  {
+   "walk": "blue-bottle-20260907-185007",
+   "frame": "frame-0061.jpg",
+   "target": "blue bottle",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "9158dc22fff3ac3e48acf9dd340bdb9757c603121b2bd220739d06d9ce0a8d2c"
+  },
+  {
+   "walk": "blue-bottle-20260907-185007",
+   "frame": "frame-0062.jpg",
+   "target": "blue bottle",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "8c05b938658fe928d88b74f32020048b183c0d1dbdd6b8179dbb8268a887e30f"
+  },
+  {
+   "walk": "blue-bottle-20260907-185007",
+   "frame": "frame-0063.jpg",
+   "target": "blue bottle",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "e350bed904891e92a9bd4115e159a675c632221c52f36ff937b4e8f29c6ad61b"
+  },
+  {
+   "walk": "blue-bottle-20260907-185007",
+   "frame": "frame-0064.jpg",
+   "target": "blue bottle",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "cf60d5eb735f3a7ada5c1ed3c7bdb340e746044fa73f0444d279e1e503e246fc"
+  },
+  {
+   "walk": "blue-bottle-20260907-185007",
+   "frame": "frame-0065.jpg",
+   "target": "blue bottle",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "731cceb18587915810148d9777f1edfce7179a2245e937d2bcd0e43b6b05656b"
+  },
+  {
+   "walk": "blue-bottle-20260907-185007",
+   "frame": "frame-0066.jpg",
+   "target": "blue bottle",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "2556fd65b4202df5b87dfce610c31845679528ff951ee8723c48dd8ebdf5680c"
+  },
+  {
+   "walk": "blue-bottle-20260907-185007",
+   "frame": "frame-0067.jpg",
+   "target": "blue bottle",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "c55249c7590cb58b43fcf5184cf85cbd8890c3cde77e61bdb5c89887c54e2756"
+  },
+  {
+   "walk": "blue-bottle-20260907-185007",
+   "frame": "frame-0068.jpg",
+   "target": "blue bottle",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "2cdcb453648d09336d08dcc2406b39207dcdff5ae23c46fa77014d2f67ee734d"
+  },
+  {
+   "walk": "blue-bottle-20260907-185007",
+   "frame": "frame-0069.jpg",
+   "target": "blue bottle",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "32a660f0b2a75b6646e5ed75d8f6bde4013a9df6fc706a727403cfebf860386a"
+  },
+  {
+   "walk": "blue-bottle-20260907-185007",
+   "frame": "frame-0070.jpg",
+   "target": "blue bottle",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "7cb77625e23d7ae1f291b7a09792cd2d6839e75562fab7017058e45040fe67e5"
+  },
+  {
+   "walk": "blue-bottle-20260907-185007",
+   "frame": "frame-0071.jpg",
+   "target": "blue bottle",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "76bc7bebdc908f3435cfd1d2245cf13fe8437f2fcd085bdbebf46319c6ed208d"
+  },
+  {
+   "walk": "blue-bottle-20260907-185007",
+   "frame": "frame-0072.jpg",
+   "target": "blue bottle",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "5a51eb244807147782fe617adc751f83563b039578bd30eebf79dfb07bb4f1ed"
+  },
+  {
+   "walk": "blue-bottle-20260907-185007",
+   "frame": "frame-0073.jpg",
+   "target": "blue bottle",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "17a0171bd4a1c415e490c4adf97fa9c97258ff4126b27cf9127a03c0313f411f"
+  },
+  {
+   "walk": "blue-bottle-20260907-185007",
+   "frame": "frame-0074.jpg",
+   "target": "blue bottle",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "31de97f5882507185f0843e6990fffc686730e5ed5793324fe62b55c9659e66c"
+  },
+  {
+   "walk": "blue-bottle-20260907-185007",
+   "frame": "frame-0075.jpg",
+   "target": "blue bottle",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "ebab23c501e776c28b59b04688559aae394f0b46aeeea9d9815e281cec5cc0f7"
+  },
+  {
+   "walk": "blue-bottle-20260907-185007",
+   "frame": "frame-0076.jpg",
+   "target": "blue bottle",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "129faa04f1403597320761d1aadb9bb83adac6ae22ca7e73dbfa62ec0b5e648b"
+  },
+  {
+   "walk": "blue-bottle-20260907-185007",
+   "frame": "frame-0077.jpg",
+   "target": "blue bottle",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "c1084ea167ec3d063bed0294d9ebc972671a258efb96c8f13dc3d8b7f13577e8"
+  },
+  {
+   "walk": "blue-bottle-20260907-185007",
+   "frame": "frame-0078.jpg",
+   "target": "blue bottle",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "c0a6f46973e644b8bc5d68cab3cb03c9440c28217ec709f8e0e4d06d088ba42d"
+  },
+  {
+   "walk": "blue-bottle-20260907-185007",
+   "frame": "frame-0079.jpg",
+   "target": "blue bottle",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "e3701cc111117c6d1cfb08882e44e7a7764c0fc614c8a4539013b2a3bdee5884"
+  },
+  {
+   "walk": "blue-bottle-20260907-185007",
+   "frame": "frame-0080.jpg",
+   "target": "blue bottle",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "196a9a7de7ede2a84e81e9cdaf79ff243d4ce71201042f0c63951adb443742e5"
+  },
+  {
+   "walk": "blue-bottle-20260907-185007",
+   "frame": "frame-0081.jpg",
+   "target": "blue bottle",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "67c4c6d4439f114557dcf622aa3b96149c3d0ab8217bfda70903e0d968be8d56"
+  },
+  {
+   "walk": "blue-bottle-20260907-185007",
+   "frame": "frame-0082.jpg",
+   "target": "blue bottle",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "278d4bb6aed6102f583cd656b7d9618e94d29b7048ff48d373c162a148823120"
+  },
+  {
+   "walk": "blue-bottle-20260907-185007",
+   "frame": "frame-0083.jpg",
+   "target": "blue bottle",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "5ebafc5f6b813e5149179f0cd0568266fe9480b98b09438bb4c2174d3a4cba76"
+  },
+  {
+   "walk": "blue-bottle-20260907-185007",
+   "frame": "frame-0084.jpg",
+   "target": "blue bottle",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "40c9cbc5ab1393b4470308274ebdec92c3ef07ab8f98b6a147d9391d970ab2ee"
+  },
+  {
+   "walk": "blue-bottle-20260907-185007",
+   "frame": "frame-0085.jpg",
+   "target": "blue bottle",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "3b052f8c414c8c92b1f19d1894afa6f66977a93d33fdd0b685eb249dc50a345c"
+  },
+  {
+   "walk": "blue-bottle-20260907-185007",
+   "frame": "frame-0086.jpg",
+   "target": "blue bottle",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "8e3b0e9353fbaa138a16827915ebb21a4324f0955ad9d350cc8c9abed7491d7f"
+  },
+  {
+   "walk": "blue-bottle-20260907-185007",
+   "frame": "frame-0087.jpg",
+   "target": "blue bottle",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "47f496ac8a017b58b177bf603e58d39e99c93c4e35e4f80f19dd8a859789db65"
+  },
+  {
+   "walk": "blue-bottle-20260907-185007",
+   "frame": "frame-0088.jpg",
+   "target": "blue bottle",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "62ee1dcce31856cb2c620f5936f30cb8266aa405a13861877fef8d6200fd2c9c"
+  },
+  {
+   "walk": "blue-bottle-20260907-185007",
+   "frame": "frame-0089.jpg",
+   "target": "blue bottle",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "41bb593a0d7213bc8afbb87d96f451e3ca6ae7ff47d29936d773546e3edaff2f"
+  },
+  {
+   "walk": "blue-bottle-20260907-185007",
+   "frame": "frame-0090.jpg",
+   "target": "blue bottle",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "c3d054335c04015930035f0cf5d71667045abe0cc23a719ce01fb88a60794787"
+  },
+  {
+   "walk": "blue-bottle-20260907-185007",
+   "frame": "frame-0091.jpg",
+   "target": "blue bottle",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "c3d4a774aee7771ade4483caf0fa66136218e25f4f2ec5a6cc8052038e20a047"
+  },
+  {
+   "walk": "blue-bottle-20260907-185007",
+   "frame": "frame-0092.jpg",
+   "target": "blue bottle",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "b353c565a8bda65fb377bd16cf1405e62d162dff32b70f70edd90776d8762948"
+  },
+  {
+   "walk": "blue-bottle-20260907-185007",
+   "frame": "frame-0093.jpg",
+   "target": "blue bottle",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "50b7bc69ef0e1edea572ed8691d3f021ecab7540e410c978df062f80d28a9b34"
+  },
+  {
+   "walk": "blue-bottle-20260907-185007",
+   "frame": "frame-0095.jpg",
+   "target": "blue bottle",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "7783b7002def286521a98197765c33aecd466608ebf2d001aaa73d3e7635a105"
+  },
+  {
+   "walk": "blue-bottle-20260907-185007",
+   "frame": "frame-0096.jpg",
+   "target": "blue bottle",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "b2139b0017999829ab8dab7cd72684fb76845ff720680fcdbeba722b2e40f535"
+  },
+  {
+   "walk": "blue-bottle-20260907-185007",
+   "frame": "frame-0097.jpg",
+   "target": "blue bottle",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "6d1a553371c2ae8fb69596fdca959b6c7bac7ef44a57ca3b3703f238818af842"
+  },
+  {
+   "walk": "blue-bottle-20260907-185007",
+   "frame": "frame-0098.jpg",
+   "target": "blue bottle",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "c5d5f7cc8ded12bf55964ec51259abb079c4c5df4862ab497621eb63e1b6e2bd"
+  },
+  {
+   "walk": "blue-bottle-20260907-185007",
+   "frame": "frame-0099.jpg",
+   "target": "blue bottle",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "c10509d665a8bee5ff78dd37fe83761d46a15d751a9df098aac14654be794eba"
+  },
+  {
+   "walk": "blue-bottle-20260907-185007",
+   "frame": "frame-0100.jpg",
+   "target": "blue bottle",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "4bca9230890e7c46b38515a234f0d8646dcaa4c2ccf9134e46bff660abf7300e"
+  },
+  {
+   "walk": "blue-bottle-20260907-185007",
+   "frame": "frame-0101.jpg",
+   "target": "blue bottle",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "415b8cf154073c3d7d8c2427b046460227e6ed2a5a5b73ad713ee35dc4b5dabf"
+  },
+  {
+   "walk": "blue-bottle-20260907-185007",
+   "frame": "frame-0102.jpg",
+   "target": "blue bottle",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "2aac3baaf96c9790c34c8b9779f39deeb127fa23ca55afeba0c3b1614ab13a7b"
+  },
+  {
+   "walk": "blue-bottle-20260907-185007",
+   "frame": "frame-0103.jpg",
+   "target": "blue bottle",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "197322532ffc556325212ae6d12aa6ed71928c2fef9d09c824d6871d41b02453"
+  },
+  {
+   "walk": "blue-bottle-20260907-185007",
+   "frame": "frame-0104.jpg",
+   "target": "blue bottle",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "3e3caf576d4e11549d20aefb0174f5bbf96ae2e430fd7a5191357d9b97fbeb91"
+  },
+  {
+   "walk": "blue-bottle-20260907-185007",
+   "frame": "frame-0105.jpg",
+   "target": "blue bottle",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "182ac332b10344225d2d8088c87e3c794e6e3140465a0a3f783f661ecfb64d3a"
+  },
+  {
+   "walk": "blue-bottle-20260907-185007",
+   "frame": "frame-0106.jpg",
+   "target": "blue bottle",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "cb6836d6f32cfe31c8633692e4d249d64611755578c7d1d888ec7f2d9484c38c"
+  },
+  {
+   "walk": "blue-bottle-20260907-185007",
+   "frame": "frame-0107.jpg",
+   "target": "blue bottle",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "79899db8b3c85c2189ff05aa52b10881bb809adcdc70ac4131a2d2d388d44ea8"
+  },
+  {
+   "walk": "blue-bottle-20260907-185007",
+   "frame": "frame-0108.jpg",
+   "target": "blue bottle",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "18b229b2593df09a2e3dbb1a1aafe34e3bb89cae160cbd71ebcc5afc6fed2598"
+  },
+  {
+   "walk": "blue-bottle-20260907-185007",
+   "frame": "frame-0109.jpg",
+   "target": "blue bottle",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "0316e0a0dda790ba6ab64c2cdff17228b83f364d09af69684cc7ffdeae9ebfe7"
+  },
+  {
+   "walk": "blue-bottle-20260907-185007",
+   "frame": "frame-0110.jpg",
+   "target": "blue bottle",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "8af439966dbe0881bb1c4eb4e462859ddddc522cfc389d211065e148b8d9bb5f"
+  },
+  {
+   "walk": "blue-bottle-20260907-185007",
+   "frame": "frame-0111.jpg",
+   "target": "blue bottle",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "1d13305072ba76503be0f42e5e3711eda1baa911ccdd76355509312058ccbe53"
+  },
+  {
+   "walk": "blue-bottle-20260907-185007",
+   "frame": "frame-0112.jpg",
+   "target": "blue bottle",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "82dba8bd74b26dcae82e428da72d29cfb2218a6f86bec8bb487e590796f4dadb"
+  },
+  {
+   "walk": "blue-bottle-20260907-185007",
+   "frame": "frame-0113.jpg",
+   "target": "blue bottle",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "c2dc3585cd0ad5fe552a231632610351501a688e7e726e55be78b5241b895003"
+  },
+  {
+   "walk": "blue-bottle-20260907-185007",
+   "frame": "frame-0114.jpg",
+   "target": "blue bottle",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "a49d27577b9857209edcbcc038a0891a2f3555e8faacfffdfc310f1569577e08"
+  },
+  {
+   "walk": "blue-bottle-20260907-185007",
+   "frame": "frame-0115.jpg",
+   "target": "blue bottle",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "e7e3213f7a9722e810a6e359268a91ee8a0f4eeb41ff85a2ac5f4db419c14f58"
+  },
+  {
+   "walk": "blue-bottle-20260907-185007",
+   "frame": "frame-0116.jpg",
+   "target": "blue bottle",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "25f898b35481907e9029bc1ab92f632b8e8ade4e35d5e8fb992e6dad701fd5eb"
+  },
+  {
+   "walk": "blue-bottle-20260907-185007",
+   "frame": "frame-0117.jpg",
+   "target": "blue bottle",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "a0520c249205c11ea16091a4613d5355419e84ec82ddbcebbbd7c805c25c36d3"
+  },
+  {
+   "walk": "blue-bottle-20260907-185007",
+   "frame": "frame-0118.jpg",
+   "target": "blue bottle",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "2ddcf1bf3758a500b7a51ac74227f15a3ed8b6cb63bef4333a72b63401cefebf"
+  },
+  {
+   "walk": "blue-bottle-20260907-185007",
+   "frame": "frame-0119.jpg",
+   "target": "blue bottle",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "2466ecacbda82e71db66393fc9c4adc2494fae394809c8165517868b2c22718b"
+  },
+  {
+   "walk": "blue-bottle-20260907-185007",
+   "frame": "frame-0120.jpg",
+   "target": "blue bottle",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "d37602d9093058d8c00944c99b288d4031464246a847f7b466e76d0525d98575"
+  },
+  {
+   "walk": "blue-bottle-20260907-185007",
+   "frame": "frame-0121.jpg",
+   "target": "blue bottle",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "f1a1e341aea57f8e9daa525a3fccc2f1917ae115dbcee05e619fa1eee4d84894"
+  },
+  {
+   "walk": "blue-bottle-20260907-185007",
+   "frame": "frame-0122.jpg",
+   "target": "blue bottle",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "e0ad614777f99810c7db906b7fc5400b659c703506f5f0c1885b18c05cd3461b"
+  },
+  {
+   "walk": "blue-bottle-20260907-185007",
+   "frame": "frame-0123.jpg",
+   "target": "blue bottle",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "07d46463685ef8d47e398801c918b7d2a9d4c058e6e208fb0279bd6b5ca441dc"
+  },
+  {
+   "walk": "blue-bottle-20260907-185007",
+   "frame": "frame-0124.jpg",
+   "target": "blue bottle",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "5eea092db76a8cea9f2f2e92f3850fb5438dc1d04058e27661a2d8e273ab36d7"
+  },
+  {
+   "walk": "blue-bottle-20260907-185007",
+   "frame": "frame-0125.jpg",
+   "target": "blue bottle",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "717973a6566270a7451001cbb80669247e503e98347509fcbc29c42ff9083291"
+  },
+  {
+   "walk": "blue-bottle-20260907-185007",
+   "frame": "frame-0126.jpg",
+   "target": "blue bottle",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "9bb975588e524b3c2a0ea1df0289429c2fbc63d89dcd155682289437d75878da"
+  },
+  {
+   "walk": "blue-bottle-20260907-185007",
+   "frame": "frame-0127.jpg",
+   "target": "blue bottle",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "17d99018d3f5948b0d3dda2d68bf13945cab455caf2d4f34be52b53f1065de2e"
+  },
+  {
+   "walk": "blue-bottle-20260907-185007",
+   "frame": "frame-0128.jpg",
+   "target": "blue bottle",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "c4780c35f0250c157fc807087c2797eac51694bbf626f725b416b06a939ce61d"
+  },
+  {
+   "walk": "blue-bottle-20260907-185007",
+   "frame": "frame-0129.jpg",
+   "target": "blue bottle",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "433299661023a907d0672e41405c59fc0138a733031f5ab61e7d3b9089772a1e"
+  },
+  {
+   "walk": "blue-bottle-20260907-185007",
+   "frame": "frame-0130.jpg",
+   "target": "blue bottle",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "2562e9d4312a445131286438609c26e859ad4eb21e76706de1c2e5ecdaf8e522"
+  },
+  {
+   "walk": "blue-bottle-20260907-185007",
+   "frame": "frame-0131.jpg",
+   "target": "blue bottle",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "007c2812db607d6cb0cbff4097f9cdffeca2037998e4164697475be3f7cbe6c0"
+  },
+  {
+   "walk": "blue-bottle-20260907-185007",
+   "frame": "frame-0132.jpg",
+   "target": "blue bottle",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "61769b31bc7c6c76a1ccace816575cb6e08416d2d7de6296731dc2e5e579c5b9"
+  },
+  {
+   "walk": "blue-bottle-20260907-185007",
+   "frame": "frame-0133.jpg",
+   "target": "blue bottle",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "2635663030103e98b69b0e3ec5304e7462c550d3945a860e410cd1e2f258ea64"
+  },
+  {
+   "walk": "blue-bottle-20260907-185007",
+   "frame": "frame-0134.jpg",
+   "target": "blue bottle",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "ffa339beb9983974445fa8e9c41505ccc10ac8a8e4eb1bcf8c7d98b16426047f"
+  },
+  {
+   "walk": "blue-bottle-20260907-185007",
+   "frame": "frame-0135.jpg",
+   "target": "blue bottle",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "906753fe8e8548584204e3c702736071f51ab8c64788850418a080499b81ae65"
+  },
+  {
+   "walk": "blue-bottle-20260907-185007",
+   "frame": "frame-0136.jpg",
+   "target": "blue bottle",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "5eefd5832b907ce48e8faa164f3f4e667b3dd4a84349073a2168a00bae2b191f"
+  },
+  {
+   "walk": "blue-bottle-20260907-185007",
+   "frame": "frame-0137.jpg",
+   "target": "blue bottle",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "8bab8a014f247ce41380ea9c6ad505d26ed35f75f3eb261755c598ed833908a0"
+  },
+  {
+   "walk": "blue-bottle-20260907-185007",
+   "frame": "frame-0138.jpg",
+   "target": "blue bottle",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "a44b737806023cfe755bad3b7322b774bbbecd7a822945ff5da49ba394865334"
+  },
+  {
+   "walk": "blue-bottle-20260907-185007",
+   "frame": "frame-0139.jpg",
+   "target": "blue bottle",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "00fd848e2eaefa0ab3ab1984abcbf21aeccbce2fb09c758a9a494dfbd7761b6f"
+  },
+  {
+   "walk": "blue-bottle-20260907-185007",
+   "frame": "frame-0140.jpg",
+   "target": "blue bottle",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "03d793d95ec613ad8908acb4f65c3c555c44f9e4f18fe5a0cc39d000ee718392"
+  },
+  {
+   "walk": "blue-bottle-20260907-185007",
+   "frame": "frame-0141.jpg",
+   "target": "blue bottle",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "23906f9fe7acb9bb97f2cb649c9b702c9ff95a97ae377ba0a9d02edaec6b0873"
+  },
+  {
+   "walk": "blue-bottle-20260907-185007",
+   "frame": "frame-0142.jpg",
+   "target": "blue bottle",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "e166d6aa3a00d4a58a39ad0c1c861d0fffb40477e060716a5012ef6d5f0cd522"
+  },
+  {
+   "walk": "blue-bottle-20260907-185007",
+   "frame": "frame-0143.jpg",
+   "target": "blue bottle",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "e077126b7388eccb86c61530500975b932233bafc82e0504fea7decde62c251d"
+  },
+  {
+   "walk": "blue-bottle-20260907-185007",
+   "frame": "frame-0144.jpg",
+   "target": "blue bottle",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "40fd76782ef1f558262538c9d44f4c6cf9e127b9b4e293ef0d9cae1bec2b556f"
+  },
+  {
+   "walk": "blue-bottle-20260907-185007",
+   "frame": "frame-0145.jpg",
+   "target": "blue bottle",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "f583cc80a5595dab451a63f6de02c5deb267f5e3286e73f299c34bcb69d48a53"
+  },
+  {
+   "walk": "blue-bottle-20260907-185007",
+   "frame": "frame-0146.jpg",
+   "target": "blue bottle",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "8e1415aacf58364e242f185403649704b40236596a05aaac1e9d79ce07a53351"
+  },
+  {
+   "walk": "blue-bottle-20260907-185007",
+   "frame": "frame-0147.jpg",
+   "target": "blue bottle",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "f39185e90cdb6d70179b1673fbd5da16926659ba871a5ff51cf47ce2405be26f"
+  },
+  {
+   "walk": "blue-bottle-20260907-185007",
+   "frame": "frame-0148.jpg",
+   "target": "blue bottle",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "9daca4cdde76d714c596bf491750295848effabd49dec2467cd8ef2363724b98"
+  },
+  {
+   "walk": "blue-bottle-20260907-185007",
+   "frame": "frame-0149.jpg",
+   "target": "blue bottle",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "819f043aa085cadcbd68f5749afc436a8136886ded69ea7867b666e387e2a2fb"
+  },
+  {
+   "walk": "blue-bottle-20260907-185007",
+   "frame": "frame-0150.jpg",
+   "target": "blue bottle",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "acb63f4a4de2a793c60117ef30313c927ab8b2289e4786c466285e88aaecf883"
+  },
+  {
+   "walk": "blue-bottle-20260907-185007",
+   "frame": "frame-0151.jpg",
+   "target": "blue bottle",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "eac8bc7df725e5392c91636e5228f01c8739a18314c254854cf0f8d75cbe566e"
+  },
+  {
+   "walk": "blue-bottle-20260907-185007",
+   "frame": "frame-0152.jpg",
+   "target": "blue bottle",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "f6d69e8468a7adf6633fca38e5945d70379ff62e843c4776752a9f8f1932bc3a"
+  },
+  {
+   "walk": "blue-bottle-20260907-185007",
+   "frame": "frame-0153.jpg",
+   "target": "blue bottle",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "f1580c27e5a23c1e1d2dc28de56e3726676d49b5e6bfe25e795686a709a7da27"
+  },
+  {
+   "walk": "blue-bottle-20260907-185007",
+   "frame": "frame-0154.jpg",
+   "target": "blue bottle",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "c210bc08b88e3e6d81a7d58dcc6b948ea2cc270290354f0e9756eb23c00201fb"
+  },
+  {
+   "walk": "blue-bottle-20260907-185007",
+   "frame": "frame-0155.jpg",
+   "target": "blue bottle",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "010eaff91f556f9b17f57f0d2b3a01b33cc4575a78fb340fac5595830343d86c"
+  },
+  {
+   "walk": "blue-bottle-20260907-185007",
+   "frame": "frame-0156.jpg",
+   "target": "blue bottle",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "e511c59c328965e7bd370fe239434c01f9b948e0ea068fca8be89fe41ffd4815"
+  },
+  {
+   "walk": "blue-bottle-20260907-185007",
+   "frame": "frame-0157.jpg",
+   "target": "blue bottle",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "dbfd11c6189a1a16e0d3377d8e4390c257d66c557e1273f6d23a9623d9e18575"
+  },
+  {
+   "walk": "blue-bottle-20260907-185007",
+   "frame": "frame-0158.jpg",
+   "target": "blue bottle",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "26f4caa7df2cb115bdca4ab49afef02551a58c2c3acab66e6a39f8453005eda0"
+  },
+  {
+   "walk": "blue-bottle-20260907-185007",
+   "frame": "frame-0159.jpg",
+   "target": "blue bottle",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "7ee1d63b0faeaac6c32fb96e5d4c5bf3842d213c3ebeed0955862289cd566b4a"
+  },
+  {
+   "walk": "blue-bottle-20260907-185007",
+   "frame": "frame-0160.jpg",
+   "target": "blue bottle",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "c0e555ce7412b446c234f21c16eb74626d8236764695c2a8786623624ed0dae7"
+  },
+  {
+   "walk": "blue-bottle-20260907-185007",
+   "frame": "frame-0161.jpg",
+   "target": "blue bottle",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "496b8406dffa20e64dbbb1cce7cb01250fafedbe4ffeb9473b1cfa9df23b43d6"
+  },
+  {
+   "walk": "blue-bottle-20260907-185007",
+   "frame": "frame-0162.jpg",
+   "target": "blue bottle",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "61ed66367a5f0c7697d30e65bda702f8bca98bbf72d2db455b28de8b4d684326"
+  },
+  {
+   "walk": "blue-bottle-20260907-185007",
+   "frame": "frame-0163.jpg",
+   "target": "blue bottle",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "c95fe0589a9965894a25602ef24482547c6a5e1d1f9c15906a960701dcd27b75"
+  },
+  {
+   "walk": "blue-bottle-20260907-185007",
+   "frame": "frame-0164.jpg",
+   "target": "blue bottle",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "d1efe7a4560811a859e62977ec11b745d312ebcd9b62d4266e73b2217da29dd5"
+  },
+  {
+   "walk": "blue-bottle-20260907-185007",
+   "frame": "frame-0165.jpg",
+   "target": "blue bottle",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "0629d835e5def9cc2ebfd90a7b74a88bc60ef8fc95e75ecffd2f2d1ea36ef6fc"
+  },
+  {
+   "walk": "blue-bottle-20260907-185007",
+   "frame": "frame-0166.jpg",
+   "target": "blue bottle",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "e81c1021f904e9840b8f51d6c51c77a82785b458f4dc3c3c0d59a37807fb7c10"
+  },
+  {
+   "walk": "blue-bottle-20260907-185007",
+   "frame": "frame-0167.jpg",
+   "target": "blue bottle",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "47538dd4d57905c34ffd104fbf8868c80570a9fe827122a97daf47f18f51a77c"
+  },
+  {
+   "walk": "blue-bottle-20260907-185007",
+   "frame": "frame-0168.jpg",
+   "target": "blue bottle",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "5015cc68d036e3236e50fdde44baa701fe989d12ab272a874384f7b4dfd63c1e"
+  },
+  {
+   "walk": "blue-bottle-20260907-185007",
+   "frame": "frame-0169.jpg",
+   "target": "blue bottle",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "6e68acdcc8c31a69f1f7df6e124b5ccff9668e1669677cb083557a5164213457"
+  },
+  {
+   "walk": "blue-bottle-20260907-185007",
+   "frame": "frame-0170.jpg",
+   "target": "blue bottle",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "d39b01b9c8e1b019825418cf8e332d4b81e3024ae1a84fac15f03cada4d1e536"
+  },
+  {
+   "walk": "blue-bottle-20260907-185007",
+   "frame": "frame-0171.jpg",
+   "target": "blue bottle",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "0e502dfbc7f74377b276f58f6e58b79f95a9f7655fdce5bf92549021ca3dc134"
+  },
+  {
+   "walk": "blue-bottle-20260907-185007",
+   "frame": "frame-0172.jpg",
+   "target": "blue bottle",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "1c946eea38fe745bb251a49727713ebb68b2b41f51762985e526729d6adad6d8"
+  },
+  {
+   "walk": "blue-bottle-20260907-185007",
+   "frame": "frame-0173.jpg",
+   "target": "blue bottle",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "dee122cc2d18246a375848b00ffd95b62280b89ae8e2fad2f6ae765f39cf8120"
+  },
+  {
+   "walk": "blue-bottle-20260907-185007",
+   "frame": "frame-0174.jpg",
+   "target": "blue bottle",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "e7f983e6983dda37c6b4601c6e445b5bf01a6848fcfbdc45b85d34916844c90c"
+  },
+  {
+   "walk": "blue-bottle-20260907-185007",
+   "frame": "frame-0175.jpg",
+   "target": "blue bottle",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "c859cf7a9cc294eb8461e2ab39cd6bff1fa3ccbc0b37a4ae882228a6c0e6870c"
+  },
+  {
+   "walk": "blue-bottle-20260907-185007",
+   "frame": "frame-0176.jpg",
+   "target": "blue bottle",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "076008c4816563592369d1fca1af956bfff1dad722388ad977d865ff94feaadc"
+  },
+  {
+   "walk": "blue-bottle-20260907-185007",
+   "frame": "frame-0177.jpg",
+   "target": "blue bottle",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "d9fd25ab3490f0690793c5f926cd9f82450186bfe1bf00fc026b49f0f819114e"
+  },
+  {
+   "walk": "blue-bottle-20260907-185007",
+   "frame": "frame-0178.jpg",
+   "target": "blue bottle",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "19005837d3bcb2ba3195c96024b3e3b6466d3ae9f29af599ffbdc541f61f9417"
+  },
+  {
+   "walk": "blue-bottle-20260907-185007",
+   "frame": "frame-0179.jpg",
+   "target": "blue bottle",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "96d01be46f2da02c5468e931ce121f66569d81541c6ff74862b0894cb9357b6c"
+  },
+  {
+   "walk": "blue-bottle-20260907-185007",
+   "frame": "frame-0180.jpg",
+   "target": "blue bottle",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "8e61accd327a06fdd74b7af4405c42c3f909d671c6261e1e31e5d0ebd780ddc0"
+  },
+  {
+   "walk": "blue-bottle-20260907-185007",
+   "frame": "frame-0181.jpg",
+   "target": "blue bottle",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "e9db8f2f8f472cda6aaf54952efbd84d13db8f9ab540adabfb7d5c9dfe54bdd4"
+  },
+  {
+   "walk": "blue-bottle-20260907-185007",
+   "frame": "frame-0182.jpg",
+   "target": "blue bottle",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "5d76df458961e436ce4971de04772bc8d10b0f1e1c9860ad8adc1765f5fb59d2"
+  },
+  {
+   "walk": "blue-bottle-20260907-185007",
+   "frame": "frame-0183.jpg",
+   "target": "blue bottle",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "3a599e7c65c65483cf4aab11095161680d1c76e8afe1b1cb12857d82b052fbd3"
+  },
+  {
+   "walk": "blue-bottle-20260907-185007",
+   "frame": "frame-0184.jpg",
+   "target": "blue bottle",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "ea033e0c5116986545f229acb82d4c7b351e18377484f9f9dcf996b910d3791d"
+  },
+  {
+   "walk": "blue-bottle-20260907-185007",
+   "frame": "frame-0185.jpg",
+   "target": "blue bottle",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "443b0b18a3ab73e47c3d7ceedd987d1cf7e76b46c5f9d89bc82f9d515f99f886"
+  },
+  {
+   "walk": "blue-bottle-20260907-185007",
+   "frame": "frame-0186.jpg",
+   "target": "blue bottle",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "bb9246dce7fc6edb4504820380c2db9573a2c9c94d472752e738332b2c0d3a03"
+  },
+  {
+   "walk": "blue-bottle-20260907-185007",
+   "frame": "frame-0187.jpg",
+   "target": "blue bottle",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "757dd1662c2af48852b3aac5c34f7413ed77f4aeb00b5b17c559d9a931990f74"
+  },
+  {
+   "walk": "blue-bottle-20260907-185007",
+   "frame": "frame-0188.jpg",
+   "target": "blue bottle",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "98aca393788783b0baeb52c5e0d6ac4958c3305993df899cd22441930f1f310f"
+  },
+  {
+   "walk": "blue-bottle-20260907-185007",
+   "frame": "frame-0189.jpg",
+   "target": "blue bottle",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "75edeb8205ad2318d6b962fe25aa13ebec15ee3bfaa64216bfd155e1aa57c018"
+  },
+  {
+   "walk": "blue-bottle-20260907-185007",
+   "frame": "frame-0190.jpg",
+   "target": "blue bottle",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "80e3091a0492c14855d0df676cb152f0669a8bce62a10f6dd1b07d03bfc067f1"
+  },
+  {
+   "walk": "blue-bottle-20260907-185007",
+   "frame": "frame-0191.jpg",
+   "target": "blue bottle",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "391e1718f401dc2d99eb8f96d4fc2d4db847f6ae4ec8141c2112f83915f635bc"
+  },
+  {
+   "walk": "blue-bottle-20260907-185007",
+   "frame": "frame-0192.jpg",
+   "target": "blue bottle",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "7025a8c283f70e780cb11e10841b830630e2e99e44632176646c10ae962d60ba"
+  },
+  {
+   "walk": "blue-bottle-20260907-185007",
+   "frame": "frame-0193.jpg",
+   "target": "blue bottle",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "5797a5631eb7c0141e239397cf9e3a6820b397394dc7f28e33891096095c99a0"
+  },
+  {
+   "walk": "blue-bottle-20260907-185007",
+   "frame": "frame-0194.jpg",
+   "target": "blue bottle",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "1c0bd5eded1ad6653e40f844822f7b0d0877c7c5fac6c1e444eba26248ea78dc"
+  },
+  {
+   "walk": "blue-bottle-20260907-185007",
+   "frame": "frame-0195.jpg",
+   "target": "blue bottle",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "2f1b436bfd2e61816154e530f00adfe96971eb34fe9fb5590f3ad065f0f345dd"
+  },
+  {
+   "walk": "blue-bottle-20260907-185007",
+   "frame": "frame-0196.jpg",
+   "target": "blue bottle",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "1dd61b401dc7422058834255913fdfe5bdcff29d1759ccdff5fa68b02a90036c"
+  },
+  {
+   "walk": "blue-bottle-20260907-185007",
+   "frame": "frame-0197.jpg",
+   "target": "blue bottle",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "46f30eea35a4e14a31f2dd5cf6179af4bf157811177b2267f8ece5c71f1fed13"
+  },
+  {
+   "walk": "blue-bottle-20260907-185007",
+   "frame": "frame-0198.jpg",
+   "target": "blue bottle",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "b307408fb154d83b2e71d96ee460e92d09a3e3d92a4021e8aeb233c9bdd384fa"
+  },
+  {
+   "walk": "blue-bottle-20260907-185007",
+   "frame": "frame-0199.jpg",
+   "target": "blue bottle",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "f9db831519614ea0be8fed9f861e1d0b648825df142a0f07573b1a3bdc7d7be4"
+  },
+  {
+   "walk": "blue-bottle-20260907-185007",
+   "frame": "frame-0200.jpg",
+   "target": "blue bottle",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "6b1de2c17d157edcc3bfb294ffb9780053b24b0cd87d2ccf824e28cc1d1df520"
+  },
+  {
+   "walk": "blue-bottle-20260907-185007",
+   "frame": "frame-0201.jpg",
+   "target": "blue bottle",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "cd65346f3ddd841740795f190ea5a384ffd410b8b3e3afdb61f69478298e23af"
+  },
+  {
+   "walk": "blue-bottle-20260907-185007",
+   "frame": "frame-0202.jpg",
+   "target": "blue bottle",
+   "visible": true,
+   "media_type": "image/jpeg",
+   "sha256": "8f1d8357c4bccd92f4f0e1c656001d638e7e7b6a8f45ecb1a9fadc8dab79d0a3"
+  },
+  {
+   "walk": "blue-bottle-20260907-185007",
+   "frame": "frame-0203.jpg",
+   "target": "blue bottle",
+   "visible": true,
+   "media_type": "image/jpeg",
+   "sha256": "71e41af04fee60ed4158035506ba993134793a54a77e2b9bf4f0aa0347c065ed"
+  },
+  {
+   "walk": "blue-bottle-20260907-185007",
+   "frame": "frame-0204.jpg",
+   "target": "blue bottle",
+   "visible": true,
+   "media_type": "image/jpeg",
+   "sha256": "f7afd2e58a4e1646ad0eb9e675e27728677b6559bb5138c57639f7bc0eb228c4"
+  },
+  {
+   "walk": "blue-bottle-20260907-185007",
+   "frame": "frame-0205.jpg",
+   "target": "blue bottle",
+   "visible": true,
+   "media_type": "image/jpeg",
+   "sha256": "23f6bb0d466860a1185f7b86d66145558aa581f259d5ba4c403b4560fd799ecc"
+  },
+  {
+   "walk": "blue-bottle-20260907-185007",
+   "frame": "frame-0206.jpg",
+   "target": "blue bottle",
+   "visible": true,
+   "media_type": "image/jpeg",
+   "sha256": "3053aea21938179ec718d43cf27d4ee9e8551d32a6094f23ee775c67feb72d2a"
+  },
+  {
+   "walk": "blue-bottle-20260907-185007",
+   "frame": "frame-0207.jpg",
+   "target": "blue bottle",
+   "visible": true,
+   "media_type": "image/jpeg",
+   "sha256": "95d56a98517f8fa4aaa0cc748f85c29a88c30952f0442c26125bc72916f2d45c"
+  },
+  {
+   "walk": "blue-bottle-20260907-185007",
+   "frame": "frame-0208.jpg",
+   "target": "blue bottle",
+   "visible": true,
+   "media_type": "image/jpeg",
+   "sha256": "b161da528632c94ffe2452a8cdd8b6daa9d2bd24014f53913788e9875baa8603"
+  },
+  {
+   "walk": "blue-bottle-20260907-185007",
+   "frame": "frame-0209.jpg",
+   "target": "blue bottle",
+   "visible": true,
+   "media_type": "image/jpeg",
+   "sha256": "eab70783bdd40bf6a32dafdb683237f835b0b85b3cace8c3a59b6898cdf05f7c"
+  },
+  {
+   "walk": "blue-bottle-20260907-185007",
+   "frame": "frame-0211.jpg",
+   "target": "blue bottle",
+   "visible": true,
+   "media_type": "image/jpeg",
+   "sha256": "6e0f83ac75d1c3c2112716d65aa8d3b492f195c55a2e11d489b21966c1ca1be5"
+  },
+  {
+   "walk": "blue-bottle-20260907-185007",
+   "frame": "frame-0212.jpg",
+   "target": "blue bottle",
+   "visible": true,
+   "media_type": "image/jpeg",
+   "sha256": "d5dd9c310b8298fad6d50fc6aee81f3f899cd0da8b0af2f623f10cddb69d6228"
+  },
+  {
+   "walk": "blue-shoes-20260907-152528",
+   "frame": "frame-0000.jpg",
+   "target": "blue and yellow running shoes",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "7b139fd8c2b4039108e477201a0da7ec2d0e1bc4e0a77c262a1a1b660f5adcef"
+  },
+  {
+   "walk": "blue-shoes-20260907-152528",
+   "frame": "frame-0001.jpg",
+   "target": "blue and yellow running shoes",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "90b25b5116e71a0d31dd7d9155a70703ff82634a28177541c85b7afc5aa04859"
+  },
+  {
+   "walk": "blue-shoes-20260907-152528",
+   "frame": "frame-0002.jpg",
+   "target": "blue and yellow running shoes",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "1ee641c3af34a266a67586ec90a3d0d889b7e4dda5efbef8aa0ede8761ce1506"
+  },
+  {
+   "walk": "blue-shoes-20260907-152528",
+   "frame": "frame-0003.jpg",
+   "target": "blue and yellow running shoes",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "600bcd5a868b810714ff4145fe13e4986e1d5600d6040e55f37f4466c45de10d"
+  },
+  {
+   "walk": "blue-shoes-20260907-152528",
+   "frame": "frame-0004.jpg",
+   "target": "blue and yellow running shoes",
+   "visible": true,
+   "media_type": "image/jpeg",
+   "sha256": "ce043cc0710fe8d066f61ef91c7d0249e1e64e3e7e84e9af11072969af816a9e"
+  },
+  {
+   "walk": "blue-shoes-20260907-152528",
+   "frame": "frame-0005.jpg",
+   "target": "blue and yellow running shoes",
+   "visible": true,
+   "media_type": "image/jpeg",
+   "sha256": "6bb934303e5a25855e9964c7110b2ea7f6dbe5942b8f68c33f394078cf49f7f7"
+  },
+  {
+   "walk": "blue-shoes-20260907-152528",
+   "frame": "frame-0006.jpg",
+   "target": "blue and yellow running shoes",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "0b706284153e1ede3e0168837b1317026ea1a4fceac5dcad0a037be2075a4186"
+  },
+  {
+   "walk": "blue-shoes-20260907-152528",
+   "frame": "frame-0007.jpg",
+   "target": "blue and yellow running shoes",
+   "visible": true,
+   "media_type": "image/jpeg",
+   "sha256": "84130a638878d3f9106daeb2956ce4701873618fc552b3d73eae1a85961af059"
+  },
+  {
+   "walk": "blue-shoes-20260907-152528",
+   "frame": "frame-0008.jpg",
+   "target": "blue and yellow running shoes",
+   "visible": true,
+   "media_type": "image/jpeg",
+   "sha256": "b2b545e6a952c997aea17c404d9d60abc4d931db980abf260c7eb2864d767490"
+  },
+  {
+   "walk": "blue-shoes-20260907-152528",
+   "frame": "frame-0009.jpg",
+   "target": "blue and yellow running shoes",
+   "visible": true,
+   "media_type": "image/jpeg",
+   "sha256": "92fb54ea0e831f3af9f9421420bab9e07dcb9aa63cb924fb8f7eda15ccd2e01a"
+  },
+  {
+   "walk": "blue-shoes-20260907-152528",
+   "frame": "frame-0010.jpg",
+   "target": "blue and yellow running shoes",
+   "visible": true,
+   "media_type": "image/jpeg",
+   "sha256": "999f40d4bad0c92a2ae3a4cdbe8da4a64fba9c73399009b39afa68023ea6ba20"
+  },
+  {
+   "walk": "blue-shoes-20260907-152528",
+   "frame": "frame-0011.jpg",
+   "target": "blue and yellow running shoes",
+   "visible": true,
+   "media_type": "image/jpeg",
+   "sha256": "03ec921d78509e1bc6692af368e2720d7c5a3c390407a7e846f3659e2cb60166"
+  },
+  {
+   "walk": "blue-shoes-20260907-152528",
+   "frame": "frame-0012.jpg",
+   "target": "blue and yellow running shoes",
+   "visible": true,
+   "media_type": "image/jpeg",
+   "sha256": "5d311798758bf304262fef9b3eb9afcc4d7f903a4098186feb3a305bd2c41273"
+  },
+  {
+   "walk": "blue-shoes-20260907-152528",
+   "frame": "frame-0013.jpg",
+   "target": "blue and yellow running shoes",
+   "visible": true,
+   "media_type": "image/jpeg",
+   "sha256": "e85fe59779b5627201b0b19ae296d3dfb1944eba9bfc9d6ee1cec404e6ebbe11"
+  },
+  {
+   "walk": "blue-shoes-20260907-152528",
+   "frame": "frame-0014.jpg",
+   "target": "blue and yellow running shoes",
+   "visible": true,
+   "media_type": "image/jpeg",
+   "sha256": "998a3397411231790bc2f3128f6f7c9120053b437be5438ace27ebaa9219c48e"
+  },
+  {
+   "walk": "blue-shoes-20260907-152528",
+   "frame": "frame-0015.jpg",
+   "target": "blue and yellow running shoes",
+   "visible": true,
+   "media_type": "image/jpeg",
+   "sha256": "170af8753962fa8b9c2b5d0a4d0671edaca90e80a6aee86c5fc84f057f36b900"
+  },
+  {
+   "walk": "blue-shoes-20260907-152528",
+   "frame": "frame-0016.jpg",
+   "target": "blue and yellow running shoes",
+   "visible": true,
+   "media_type": "image/jpeg",
+   "sha256": "8b52a3972378b5996d4b6611b0c0583791b10f21ef49173238e1226e3668e40f"
+  },
+  {
+   "walk": "blue-shoes-20260907-152528",
+   "frame": "frame-0017.jpg",
+   "target": "blue and yellow running shoes",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "c1e6a5a20c741ced78929dac69b6e2e6a7eb1d0e6d60c60d1ea4dda37fbad6c8"
+  },
+  {
+   "walk": "blue-shoes-20260907-152528",
+   "frame": "frame-0018.jpg",
+   "target": "blue and yellow running shoes",
+   "visible": true,
+   "media_type": "image/jpeg",
+   "sha256": "dde436ab0b419598afe0233275332e3616023f061b2895f879a662c27c3b3365"
+  },
+  {
+   "walk": "red-backpack-20260907-144856",
+   "frame": "frame-0000.jpg",
+   "target": "burgundy backpack",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "eb29d42148b4fd46a806245267b65836f62c340663433497cc1ce1c131c61421"
+  },
+  {
+   "walk": "red-backpack-20260907-144856",
+   "frame": "frame-0001.jpg",
+   "target": "burgundy backpack",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "836bdf23e27a477bac8e52e089eaf1a6a44e1a6b16f215b0f9238a680a29a7e4"
+  },
+  {
+   "walk": "red-backpack-20260907-144856",
+   "frame": "frame-0002.jpg",
+   "target": "burgundy backpack",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "1429f30b14cadd4464f4f6030d5f45ab7d183529a2a5069b65c35502939bdca1"
+  },
+  {
+   "walk": "red-backpack-20260907-144856",
+   "frame": "frame-0003.jpg",
+   "target": "burgundy backpack",
+   "visible": true,
+   "media_type": "image/jpeg",
+   "sha256": "ba564e15f719b9bd4d4beb107696c0401cd5cc3aa3e00374bbe1038cd9a8d87e"
+  },
+  {
+   "walk": "red-backpack-20260907-144856",
+   "frame": "frame-0004.jpg",
+   "target": "burgundy backpack",
+   "visible": true,
+   "media_type": "image/jpeg",
+   "sha256": "32d4281d83f19bd66855484e67810948ae0c47d7c267785229a9444841b62b5b"
+  },
+  {
+   "walk": "red-backpack-20260907-144856",
+   "frame": "frame-0005.jpg",
+   "target": "burgundy backpack",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "58fec217017ac2a801e2b120332759ed9c83302ea33690acfaaa6da2b2b4600e"
+  },
+  {
+   "walk": "red-backpack-20260907-144856",
+   "frame": "frame-0006.jpg",
+   "target": "burgundy backpack",
+   "visible": false,
+   "media_type": "image/jpeg",
+   "sha256": "6aa82b1d342d2c9a57e03ad55033d1248552ee31d528dca484aedbb746d07b40"
+  },
+  {
+   "walk": "red-backpack-20260907-144856",
+   "frame": "frame-0007.jpg",
+   "target": "burgundy backpack",
+   "visible": true,
+   "media_type": "image/jpeg",
+   "sha256": "dd2d8faf40d22d8046437ceec8a63784e5a0cc998128693eafc9a10f67f890e0"
+  },
+  {
+   "walk": "red-backpack-20260907-144856",
+   "frame": "frame-0008.jpg",
+   "target": "burgundy backpack",
+   "visible": true,
+   "media_type": "image/jpeg",
+   "sha256": "b24ade75e6cfa9b1b06cac96d16f5a4b898ec14c55d6de7b608ab3b4851ed8c4"
+  },
+  {
+   "walk": "red-backpack-20260907-144856",
+   "frame": "frame-0009.jpg",
+   "target": "burgundy backpack",
+   "visible": true,
+   "media_type": "image/jpeg",
+   "sha256": "e0cb795f8c7ca9d08f4351cdd74a16337cfc9f6cabde72b9ef245b43e75f7a63"
+  },
+  {
+   "walk": "red-backpack-20260907-144856",
+   "frame": "frame-0010.jpg",
+   "target": "burgundy backpack",
+   "visible": true,
+   "media_type": "image/jpeg",
+   "sha256": "58763bc33085b5021f0df1c8f8d8d869ffc0a42bbb79b2023880aca462afad8f"
+  },
+  {
+   "walk": "red-backpack-20260907-144856",
+   "frame": "frame-0011.jpg",
+   "target": "burgundy backpack",
+   "visible": true,
+   "media_type": "image/jpeg",
+   "sha256": "abf63e713b6fe93d97f7f57f82149b0cd9ca2c34eb59ddbd2e1c2a28e5914705"
+  },
+  {
+   "walk": "red-backpack-20260907-144856",
+   "frame": "frame-0012.jpg",
+   "target": "burgundy backpack",
+   "visible": true,
+   "media_type": "image/jpeg",
+   "sha256": "59137fe577daa99048bc890a9bf982b05a7cda60da5f782d97ff9438bd64f2b3"
+  },
+  {
+   "walk": "red-backpack-20260907-144856",
+   "frame": "frame-0013.jpg",
+   "target": "burgundy backpack",
+   "visible": true,
+   "media_type": "image/jpeg",
+   "sha256": "50f6943bc156337196d35f72c660adbba21b0d7047937c4c7e43ce0a26fc242f"
+  },
+  {
+   "walk": "red-backpack-20260907-144856",
+   "frame": "frame-0014.jpg",
+   "target": "burgundy backpack",
+   "visible": true,
+   "media_type": "image/jpeg",
+   "sha256": "87c4fb544df63c047cf2cb311af795d6a467a9c8e432dcebf16f743c6d92877e"
+  },
+  {
+   "walk": "red-backpack-20260907-144856",
+   "frame": "frame-0015.jpg",
+   "target": "burgundy backpack",
+   "visible": true,
+   "media_type": "image/jpeg",
+   "sha256": "88f6ce822da8dbb9c8de8ebf3df7031400b61ec392de29d132afc05edf35a3bc"
+  },
+  {
+   "walk": "red-backpack-20260907-144856",
+   "frame": "frame-0016.jpg",
+   "target": "burgundy backpack",
+   "visible": true,
+   "media_type": "image/jpeg",
+   "sha256": "65992c02fef3c4a3571ed137649c9271bf163d26a76aa59aaa55b9c111e37ce9"
+  },
+  {
+   "walk": "red-backpack-20260907-144856",
+   "frame": "frame-0017.jpg",
+   "target": "burgundy backpack",
+   "visible": true,
+   "media_type": "image/jpeg",
+   "sha256": "6d5a15ae4e3f551d979cd36ab78836ef2f69bbe791eb94cf796066a75a576d95"
+  },
+  {
+   "walk": "red-backpack-20260907-144856",
+   "frame": "frame-0018.jpg",
+   "target": "burgundy backpack",
+   "visible": true,
+   "media_type": "image/jpeg",
+   "sha256": "79e37b6ed2acfa4bf24c96c8aa00da682a3c991314d65fb4c2bfd54c0aec9b21"
+  },
+  {
+   "walk": "red-backpack-20260907-144856",
+   "frame": "frame-0019.jpg",
+   "target": "burgundy backpack",
+   "visible": true,
+   "media_type": "image/jpeg",
+   "sha256": "c023c7e116006505b72d0802721f2707da9f8efb2a2926dac0f6bbae1e86558d"
+  },
+  {
+   "walk": "red-backpack-20260907-144856",
+   "frame": "frame-0020.jpg",
+   "target": "burgundy backpack",
+   "visible": true,
+   "media_type": "image/jpeg",
+   "sha256": "438fd0053f4d1e4ddf30a8c031081d9bcff650bf45bbdd5b4324afcf518db96b"
+  },
+  {
+   "walk": "red-backpack-20260907-144856",
+   "frame": "frame-0021.jpg",
+   "target": "burgundy backpack",
+   "visible": true,
+   "media_type": "image/jpeg",
+   "sha256": "c0df776f09149592404492228a76ab1ad7a9fb41ead21a327b8535605f57503b"
+  },
+  {
+   "walk": "red-backpack-20260907-144856",
+   "frame": "frame-0022.jpg",
+   "target": "burgundy backpack",
+   "visible": true,
+   "media_type": "image/jpeg",
+   "sha256": "8ce3c90c5c7f2b8ea2f0072da80ec3b393531761e55ad85d3cba38158e671611"
+  },
+  {
+   "walk": "red-backpack-20260907-144856",
+   "frame": "frame-0023.jpg",
+   "target": "burgundy backpack",
+   "visible": true,
+   "media_type": "image/jpeg",
+   "sha256": "029a9656e794389db515731e7e289d15a6810a2ba67eb455ffe890975348725a"
+  },
+  {
+   "walk": "red-backpack-20260907-144856",
+   "frame": "frame-0024.jpg",
+   "target": "burgundy backpack",
+   "visible": true,
+   "media_type": "image/jpeg",
+   "sha256": "6640b0f5a0ee3bfb8e50e5cc3d51eeea8cd8bbed8a7db147e9ca72ed425b3b27"
+  },
+  {
+   "walk": "red-backpack-20260907-144856",
+   "frame": "frame-0025.jpg",
+   "target": "burgundy backpack",
+   "visible": true,
+   "media_type": "image/jpeg",
+   "sha256": "d4dd252d055c8aef114aa0a015669bed41d39a305cf33090ae3fe7c29ab8d5c9"
+  },
+  {
+   "walk": "red-backpack-20260907-144856",
+   "frame": "frame-0026.jpg",
+   "target": "burgundy backpack",
+   "visible": true,
+   "media_type": "image/jpeg",
+   "sha256": "dd5e6ef9656bfc0a3e095f1b922e0ec837e99f749f0e167cda1f9933cb72ce17"
+  },
+  {
+   "walk": "red-backpack-20260907-144856",
+   "frame": "frame-0027.jpg",
+   "target": "burgundy backpack",
+   "visible": true,
+   "media_type": "image/jpeg",
+   "sha256": "6dd44fba81c76f1b6ef3f59fa7a43128433ececb70368e6ad0282f6d79220e8e"
+  },
+  {
+   "walk": "red-backpack-20260907-144856",
+   "frame": "frame-0028.jpg",
+   "target": "burgundy backpack",
+   "visible": true,
+   "media_type": "image/jpeg",
+   "sha256": "e3200644376717c9a79550d7aa03689c385ef790418b16eb8275ab1c2e095a75"
+  },
+  {
+   "walk": "red-backpack-20260907-144856",
+   "frame": "frame-0029.jpg",
+   "target": "burgundy backpack",
+   "visible": true,
+   "media_type": "image/jpeg",
+   "sha256": "cd6767eb897bcaa36c832ee8bcb017757a3c01e570f8435ed51bcb5c61d94197"
+  },
+  {
+   "walk": "red-backpack-20260907-144856",
+   "frame": "frame-0030.jpg",
+   "target": "burgundy backpack",
+   "visible": true,
+   "media_type": "image/jpeg",
+   "sha256": "60a5b2d87e7cc58365fee76ab7451f5b1da3df124b785fc6abed1d5c04066191"
+  },
+  {
+   "walk": "red-backpack-20260907-144856",
+   "frame": "frame-0031.jpg",
+   "target": "burgundy backpack",
+   "visible": true,
+   "media_type": "image/jpeg",
+   "sha256": "98b00b05d1eec37ff219a10fe34f10d486ee70e8a32cf10c7820363e6817d053"
+  },
+  {
+   "walk": "red-backpack-20260907-144856",
+   "frame": "frame-0032.jpg",
+   "target": "burgundy backpack",
+   "visible": true,
+   "media_type": "image/jpeg",
+   "sha256": "ba01300a3a65bfe3aaef01623d091b0b2c0904a1be32a1b0ebfdc4bc4ff8868c"
+  },
+  {
+   "walk": "red-backpack-20260907-144856",
+   "frame": "frame-0033.jpg",
+   "target": "burgundy backpack",
+   "visible": true,
+   "media_type": "image/jpeg",
+   "sha256": "8d81846b5c88f6051f30d534cde67e06af46117ab06876f70db77ef624ba007c"
+  },
+  {
+   "walk": "red-backpack-20260907-144856",
+   "frame": "frame-0034.jpg",
+   "target": "burgundy backpack",
+   "visible": true,
+   "media_type": "image/jpeg",
+   "sha256": "0b03996e144ce670f56d66a832126e37cbe05bee389a151dbd6b41caf9dd4cbe"
+  },
+  {
+   "walk": "red-backpack-20260907-144856",
+   "frame": "frame-0035.jpg",
+   "target": "burgundy backpack",
+   "visible": true,
+   "media_type": "image/jpeg",
+   "sha256": "5a9e9a68c8800b204acb8312913453d4792aa40d1b98ce9b5c3eb9cec7c20faf"
+  },
+  {
+   "walk": "red-backpack-20260907-144856",
+   "frame": "frame-0036.jpg",
+   "target": "burgundy backpack",
+   "visible": true,
+   "media_type": "image/jpeg",
+   "sha256": "04dfa966857d5065ce93150f5bdcf07a65ececca49fb749c03c79bbe5ad0535c"
+  },
+  {
+   "walk": "red-backpack-20260907-144856",
+   "frame": "frame-0037.jpg",
+   "target": "burgundy backpack",
+   "visible": true,
+   "media_type": "image/jpeg",
+   "sha256": "cc4c875979116dd937efa6a2c8edc9dd91e79533c8a9929b354a942081f464d3"
+  }
+ ],
  "navigate": [
   {
    "walk": "blue-bottle-20260907-142454",
@@ -6601,6 +8995,7 @@
   "identity_present": 118,
   "identity_absent": 375,
   "navigate_walks": 6,
-  "navigate_frames": 373
+  "navigate_frames": 373,
+  "identity299": 299
  }
 }

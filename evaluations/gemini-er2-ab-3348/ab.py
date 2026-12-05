@@ -61,7 +61,22 @@ from control.walk_eval import compute_metrics, decided_entries, score_walk  # no
 DEFAULT_ROOT = Path.home() / "vision-picar-data" / "recordings"
 MANIFEST = HERE / "manifest.json"
 DEADLINE_S = 8.0                     # 3.56's arrival_confirm_timeout_s
-BASELINE_MODEL = "us.anthropic.claude-opus-4-5-20251101-v1:0"
+# The baseline is Opus 5.5 (the user, 2026-12-05). The navigate walks were
+# RECORDED under Opus 4.5; their recorded answers are history only, and both
+# models are re-asked.
+BASELINE_MODEL = "us.anthropic.claude-opus-5-5"
+RECORDED_MODEL = "us.anthropic.claude-opus-4-5-20251101-v1:0"
+# Opus 5.5 always thinks and its thinking counts against maxTokens; at
+# /navigate's 300 a reply can be cut (3.70 S2b's /room failure). So the
+# baseline runs /room's confirmed effort field, low, with room to answer.
+BASELINE_EFFORT = "low"
+BASELINE_MAX_TOKENS = 1024
+# 3.48's identity set: four whole walks of 2026-09-07, every labelled frame.
+# Reported beside Qwen2.5-VL-3B's 97.2% and Opus 4.5's 67.9%; never judged
+# (most of its labels are "VLM and CLIP agreed", see amendment 2).
+SET_299_WALKS = ("blue-bottle-20260907-142454", "blue-bottle-20260907-185007",
+                 "blue-shoes-20260907-152528", "red-backpack-20260907-144856")
+SETS = ("identity", "identity299", "navigate")
 ER2_MODEL = "gemini-robotics-er-2-preview"
 ER2_THINKING = "medium"              # the robotics overview's advice
 PROMPT_VARIANT = "default"           # the deployed one (no override in serverless.yaml)
@@ -87,16 +102,21 @@ def _media_type(path: Path) -> str:
     return "image/" + path.suffix.lstrip(".").lower().replace("jpg", "jpeg")
 
 
-def pin(root: Path, baseline_model: str = BASELINE_MODEL) -> dict:
+def pin(root: Path, recorded_model: str = RECORDED_MODEL) -> dict:
     """The two frame sets, chosen before any call.
 
     identity: every adjudicated frame of every labelled walk.
     navigate: every decided row, in seq order, of each walk whose recorded
-    answers came from `baseline_model` (so the recorded run is a reference
+    answers all came from `recorded_model` (so the recorded run is a reference
     for the replay), walks with labels.json only (the target string)."""
-    identity = []
+    identity, identity299 = [], []
     targets = {}
     for walk in load_corpus(root):
+        if walk.name in SET_299_WALKS:
+            for path, visible, _adj in walk.frames:
+                identity299.append({"walk": walk.name, "frame": path.name,
+                                    "target": walk.target, "visible": visible,
+                                    "media_type": _media_type(path), "sha256": _sha(path)})
         targets[walk.name] = walk.target
         for path, visible, adjudicated in walk.frames:
             if adjudicated:
@@ -111,7 +131,7 @@ def pin(root: Path, baseline_model: str = BASELINE_MODEL) -> dict:
         rows = [json.loads(x) for x in jl.read_text().splitlines() if x.strip()]
         rows = decided_entries(rows)
         # Every decided row, so the recorded run is wholly the baseline's.
-        if not rows or not all((r.get("navigate") or {}).get("model_id") == baseline_model
+        if not rows or not all((r.get("navigate") or {}).get("model_id") == recorded_model
                                for r in rows):
             continue
         frames = []
@@ -125,10 +145,10 @@ def pin(root: Path, baseline_model: str = BASELINE_MODEL) -> dict:
                            "sha256": _sha(root / name / f)})
         if frames:
             navigate.append({"walk": name, "target": targets[name], "frames": frames})
-    return {"section": "3.348", "baseline_model": baseline_model,
+    return {"section": "3.348", "recorded_model": recorded_model,
             "prompt_variant": PROMPT_VARIANT,
-            "identity": identity, "navigate": navigate,
-            "counts": counts(identity, navigate)}
+            "identity": identity, "identity299": identity299, "navigate": navigate,
+            "counts": {**counts(identity, navigate), "identity299": len(identity299)}}
 
 
 def counts(identity: list, navigate: list) -> dict:
@@ -147,10 +167,10 @@ def size_check(c: dict) -> dict:
 
 def frames_of(manifest: dict, which: str) -> list:
     """Flat list of (key, walk, frame, target, media_type, sha256, extra)."""
-    if which == "identity":
+    if which in ("identity", "identity299"):
         return [(f"{f['walk']}/{f['frame']}", f["walk"], f["frame"], f["target"],
                  f["media_type"], f["sha256"], {"visible": f["visible"]})
-                for f in manifest["identity"]]
+                for f in manifest[which]]
     out = []
     for w in manifest["navigate"]:
         for f in w["frames"]:
@@ -162,7 +182,7 @@ def frames_of(manifest: dict, which: str) -> list:
 def check(manifest: dict, root: Path) -> list:
     """Keys whose bytes on disk no longer match the pin."""
     bad = []
-    for which in ("identity", "navigate"):
+    for which in SETS:
         for key, walk, frame, *_rest in frames_of(manifest, which):
             sha = _rest[2]
             p = root / walk / frame
@@ -264,12 +284,13 @@ def run(client: Client, manifest: dict, which: str, root: Path, limit: int,
     stopped run never counts a frame twice. A frame whose bytes no longer
     match the pin is refused, not asked."""
     answers = []
-    done = {a.key for a in load_answers(out)} if out.is_file() else set()
+    done = ({(a.extra.get("set"), a.key) for a in load_answers(out)}
+            if out.is_file() else set())
     pool = cf.ThreadPoolExecutor(max_workers=1)
     try:
         with out.open("a") as fh:
             for key, walk, frame, target, mt, sha, extra in frames_of(manifest, which)[:limit]:
-                if key in done:
+                if (which, key) in done:
                     continue
                 data = (root / walk / frame).read_bytes()
                 if hashlib.sha256(data).hexdigest() != sha:
@@ -296,9 +317,9 @@ def p95(values: list) -> Optional[float]:
     return v[max(0, math.ceil(0.95 * len(v)) - 1)]
 
 
-def identity_stats(answers: list, manifest: dict) -> dict:
-    truth = {f"{f['walk']}/{f['frame']}": f["visible"] for f in manifest["identity"]}
-    rows = [a for a in answers if a.key in truth and a.extra.get("set") == "identity"]
+def identity_stats(answers: list, manifest: dict, which: str = "identity") -> dict:
+    truth = {f"{f['walk']}/{f['frame']}": f["visible"] for f in manifest.get(which, [])}
+    rows = [a for a in answers if a.key in truth and a.extra.get("set") == which]
     present = [a for a in rows if truth[a.key]]
     absent = [a for a in rows if not truth[a.key]]
     walls = [a.wall_s for a in rows]
@@ -358,11 +379,12 @@ def cost_per_call(answers: list, price_in: float, price_out: float) -> Optional[
 def verdict(er2: list, base: list, manifest: dict, base_price: Optional[tuple] = None) -> dict:
     """Criteria 2-7 as written in 3.348, met or not; None where not judgeable.
     Both models are judged on the keys BOTH answered; the rest are counted."""
-    common = {a.key for a in er2} & {a.key for a in base}
-    left_out = {"er2_only": len({a.key for a in er2} - common),
-                "baseline_only": len({a.key for a in base} - common)}
-    er2 = [a for a in er2 if a.key in common]
-    base = [a for a in base if a.key in common]
+    def ids(xs):
+        return {(a.extra.get("set"), a.key) for a in xs}
+    common = ids(er2) & ids(base)
+    left_out = {"er2_only": len(ids(er2) - common), "baseline_only": len(ids(base) - common)}
+    er2 = [a for a in er2 if (a.extra.get("set"), a.key) in common]
+    base = [a for a in base if (a.extra.get("set"), a.key) in common]
     ie, ib = identity_stats(er2, manifest), identity_stats(base, manifest)
     ne, nb = navigate_score(er2, manifest), navigate_score(base, manifest)
     # Of the replies that came back (timeouts and raised calls are criterion
@@ -377,18 +399,30 @@ def verdict(er2: list, base: list, manifest: dict, base_price: Optional[tuple] =
     c["5_navigate"] = (ne["mean"] >= nb["mean"] - 5) if ne["mean"] is not None and nb["mean"] is not None else None
     c["6_parse"] = (parse_rate >= 0.99) if parse_rate is not None else None
     ce = cost_per_call(er2, *ER2_PRICES["2027"])
+    base_price = base_price or baseline_price()
     cb = cost_per_call(base, *base_price) if base_price else None
     c["7_cost"] = (ce <= cb) if ce is not None and cb is not None else None
-    return {"criteria": c, "identity": {"er2": ie, "baseline": ib},
+    # 3.48's set, reported, never judged.
+    i299 = {"er2": identity_stats(er2, manifest, "identity299"),
+            "baseline": identity_stats(base, manifest, "identity299")}
+    return {"criteria": c, "identity": {"er2": ie, "baseline": ib}, "identity299": i299,
             "navigate": {"er2": ne, "baseline": nb},
             "cost_per_call_usd": {"er2_2027": ce, "baseline": cb},
             "er2_parse_rate": parse_rate, "keys_left_out": left_out}
 
 
+def baseline_price(model: str = BASELINE_MODEL) -> Optional[tuple]:
+    """USD per 1M input and output tokens from config/models.json, where the
+    project keeps them (Opus 5.5: 4.4 / 22.0)."""
+    prices = json.loads((REPO / "config" / "models.json").read_text())["bedrock"].get(
+        "prices_per_mtok", {})
+    return tuple(prices[model]) if model in prices else None
+
+
 def load_answers(path: Path) -> list:
     """Refuses a file holding a key twice: it would be counted twice."""
     answers = [Answer(**json.loads(x)) for x in path.read_text().splitlines() if x.strip()]
-    keys = [a.key for a in answers]
+    keys = [(a.extra.get("set"), a.key) for a in answers]
     if len(set(keys)) != len(keys):
         raise SystemExit(f"{path}: a key appears more than once; it would be counted twice")
     return answers
@@ -411,8 +445,10 @@ class GeminiER2:
         self.model, self._types = model, types
         # HTTP timeout in ms, a little above the deadline, so a late call
         # ends and `ask_one` can wait it out (checked against the SDK at B).
+        # v1beta: google-genai 3.7.0 defaults to v1, where ER 2 is not listed
+        # and every call is a 404 (the cloud smoke test, 2026-12-05).
         self._client = genai.Client(api_key=key, http_options=types.HttpOptions(
-            timeout=int((DEADLINE_S + 4) * 1000)))
+            api_version="v1beta", timeout=int((DEADLINE_S + 4) * 1000)))
         self._config = types.GenerateContentConfig(
             thinking_config=types.ThinkingConfig(thinking_level=thinking_level))
 
@@ -428,11 +464,16 @@ class GeminiER2:
 
 
 class BedrockBaseline:
-    """The deployed route's model through the service's own call
-    (`describe_image_bytes_navigate`'s converse, same prompt, same 300-token
-    cap). Its latency is Bedrock from this machine, without the Lambda hop."""
+    """Opus 5.5 through the service's converse call and prompt. Not /navigate's
+    settings as deployed: Opus 5.5 always thinks, so it runs /room's confirmed
+    effort field (low) and a 1,024-token cap; a reply that does not end
+    cleanly (cut on max_tokens) raises, so it is recorded as a failure, never
+    parsed from a fragment. Latency is Bedrock from this machine, no Lambda."""
 
     def __init__(self, model: str = BASELINE_MODEL):
+        if model not in vision_core.ROOM_EFFORT_MODELS:
+            raise SystemExit(f"{model} has no confirmed effort field (config/models.json "
+                             "room_effort_models); confirm one with a real call first")
         self.model = model
         self._client = vision_core._get_client(model)
 
@@ -442,7 +483,11 @@ class BedrockBaseline:
             messages=[{"role": "user", "content": [
                 {"image": {"format": media_type.split("/")[1], "source": {"bytes": image_bytes}}},
                 {"text": prompt}]}],
-            inferenceConfig={"maxTokens": 300})
+            inferenceConfig={"maxTokens": BASELINE_MAX_TOKENS},
+            additionalModelRequestFields={"output_config": {"effort": BASELINE_EFFORT}})
+        stop = r.get("stopReason")
+        if stop not in vision_core._CLEAN_STOPS:
+            raise RuntimeError(f"reply did not end cleanly: {stop}")
         text = "".join(b["text"] for b in r["output"]["message"]["content"] if "text" in b)
         u = r.get("usage") or {}
         return text, {"input_tokens": u.get("inputTokens"), "output_tokens": u.get("outputTokens")}
@@ -456,7 +501,7 @@ def main(argv=None) -> int:
     sub.add_parser("check")
     r = sub.add_parser("run")
     r.add_argument("--model", choices=("er2", "baseline"), required=True)
-    r.add_argument("--set", choices=("identity", "navigate"), required=True)
+    r.add_argument("--set", choices=SETS, required=True)
     r.add_argument("--limit", type=int, required=True)
     r.add_argument("--out", type=Path, required=True)
     r.add_argument("--spend", action="store_true",
@@ -465,7 +510,7 @@ def main(argv=None) -> int:
     s.add_argument("er2", type=Path)
     s.add_argument("baseline", type=Path)
     s.add_argument("--baseline-price", type=float, nargs=2, metavar=("IN", "OUT"),
-                   help="baseline USD per 1M input and output tokens, as written in the plan")
+                   help="baseline USD per 1M input and output tokens (default: config/models.json)")
     args = ap.parse_args(argv)
 
     if args.cmd == "pin":
