@@ -60,10 +60,13 @@ DT = 0.001                 # s: SETTINGS.md (H12's depth under Genesis's soft co
 FRICTION_FLOOR = 0.01      # Genesis's smallest pair friction (collider/contact.py)
 KINEMATIC_MASS = 1.0e6     # kg: a kinematic body, reset to its path every step
 BIT_ROVER, BIT_OBJ = 1, 2  # contype bits: the Rover; object-on-object
+FLOOR_HALF = 25.0          # m: the floor's half extent when it is tiled around patches
+FLOOR_SLAB = 0.1           # m: a floor tile's depth below z = 0
+ROVER_DAMPRATIO = 1.0      # the Rover's geoms' dampratio (Genesis's default)
+CAL_TOLERANCE = 0.30       # ADAPTER.md: a soft layer's sink within 30 %
 VISUAL_PART = {"base_link": "deck", "3d_camera_link": "oakd", "base_lidar_link": "lidar",
                "pt_base_link": "pt_column", "pt_link1": "pt_column", "pt_link2": "pt_head",
                "pt_camera_link": "pt_head"}
-SELF_PASSES = 64           # a ray through the Rover's meshes (each face a hit) is cast on past it
 _INITED = False
 
 
@@ -195,37 +198,37 @@ class Sim:
             return self._meshes[key]
 
         def soft_solref(body):
+            # Genesis mixes a pair as the mean of the two geoms' parameters
+            # (collider/contact.py); the Rover's geoms carry dampratio 1, so the
+            # layer carries 2 dr - 1 for the pair to get dr
             tc = self._timeconst_soft.get(body.name)
-            return None if tc is None else (tc, body.soft.get("damping_ratio", 1.0))
+            dr = body.soft.get("damping_ratio", 1.0)
+            return None if tc is None else (tc, 2.0 * dr - ROVER_DAMPRATIO)
 
         # -- surfaces: the floor and every static, soft or kinematic body; for
         # the Rover at its material's friction, and per object group at the pair's
         floor_mat = sc.floor
-        fl = ET.SubElement(wb, "geom", name="floor", type="plane", size="25 25 0.1",
-                           friction=f"{floor_mat.friction!r} 0.005 0.0001", contype="0",
-                           conaffinity=str(BIT_ROVER), group="0", rgba=_f(floor_mat.rgba))
-        self._world_geoms = [("rover", "floor", floor_mat.name, True)]
-        for m, bit in groups.items():
-            mat_m = S.material(P, pt, m)
-            ET.SubElement(wb, "geom", name=f"floor_{m}", type="plane", size="25 25 0.1",
-                          friction=f"{S.pair_friction(sc, floor_mat, mat_m)!r} 0.005 0.0001",
-                          contype="0", conaffinity=str(bit), group="3")
-            self._world_geoms.append(("obj", "floor", floor_mat.name, True))
-        for p in sc.patches:
-            # a flush patch: a box whose top is the floor (z = 0); the plane
-            # under it still exists, so the patch is a thin box flush with it
-            # and the plane: the Rover's wheels meet the box's top first
-            sz = (p.x1 - p.x0, p.y1 - p.y0, 0.01)
-            pos = ((p.x0 + p.x1) / 2, (p.y0 + p.y1) / 2, -0.005 + 1e-6)
-            g = ET.SubElement(wb, "geom", name=f"patch_{p.material.name}", type="box",
-                              size=_f(np.asarray(sz) / 2), pos=_f(pos),
-                              friction=f"{p.material.friction!r} 0.005 0.0001",
-                              contype="0", conaffinity=str(BIT_ROVER), group="0",
-                              rgba=_f(p.material.rgba))
-            self._world_geoms.append(("rover", "floor", p.material.name, True))
-            del g
-        self._patch_note = ("a flush box 1 cm deep whose top is 1 um above the plane: its top meets "
-                            "the wheels first and its friction is the patch's") if sc.patches else None
+        self._world_geoms = []
+        tiles = self._floor_tiles()
+        for m in [None] + list(groups):
+            mat_m = None if m is None else S.material(P, pt, m)
+            for k, (rect, mat) in enumerate(tiles):
+                f = mat.friction if m is None else S.pair_friction(sc, mat, mat_m)
+                conaff = BIT_ROVER if m is None else groups[m]
+                attrs = {"friction": f"{f!r} 0.005 0.0001", "contype": "0", "conaffinity": str(conaff),
+                         "group": "0" if m is None else "3", "rgba": _f(mat.rgba)}
+                if rect is None:
+                    ET.SubElement(wb, "geom", name=f"floor{k}_{m}", type="plane", size="25 25 0.1",
+                                  **attrs)
+                else:
+                    x0, x1, y0, y1 = rect
+                    ET.SubElement(wb, "geom", name=f"floor{k}_{m}", type="box",
+                                  size=_f([(x1 - x0) / 2, (y1 - y0) / 2, FLOOR_SLAB / 2]),
+                                  pos=_f([(x0 + x1) / 2, (y0 + y1) / 2, -FLOOR_SLAB / 2]), **attrs)
+                self._world_geoms.append(("rover" if m is None else "obj", "floor", mat.name, True))
+        self._patch_note = ("the floor is boxes whose tops are z = 0, tiled around each patch, the "
+                            "patch a box of its own material: no plane under it, no step"
+                            if sc.patches else None)
 
         for b in sc.bodies:
             if b.kind in ("static", "soft"):
@@ -241,6 +244,28 @@ class Sim:
             elif b.kind == "cable":
                 self._add_cable(wb, b, groups)
         return ET.tostring(root, encoding="unicode")
+
+    def _floor_tiles(self):
+        """The floor as (rect | None, material): the infinite plane when the
+        scene has no patch; else boxes tiling FLOOR_HALF around the origin,
+        each patch one of them and the rest of the floor around it (ADAPTER.md:
+        'a box whose top is at z = 0 with the floor absent under it')."""
+        sc = self.scene_def
+        if not sc.patches:
+            return [(None, sc.floor)]
+        h = FLOOR_HALF
+        xs = sorted({-h, h} | {v for p in sc.patches for v in (p.x0, p.x1)})
+        ys = sorted({-h, h} | {v for p in sc.patches for v in (p.y0, p.y1)})
+        out = []
+        for x0, x1 in zip(xs[:-1], xs[1:]):
+            for y0, y1 in zip(ys[:-1], ys[1:]):
+                cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
+                mat = sc.floor
+                for p in sc.patches:
+                    if p.x0 <= cx <= p.x1 and p.y0 <= cy <= p.y1:
+                        mat = p.material
+                out.append(((x0, x1, y0, y1), mat))
+        return out
 
     def _add_static(self, wb, b, groups, mesh_asset, solref):
         body = ET.SubElement(wb, "body", name=b.name, pos=_f(b.pos), quat=_f(b.quat))
@@ -266,7 +291,7 @@ class Sim:
         self._geoms.append((link, lst))
         return lst
 
-    def _add_moving_geoms(self, body, link, sh, k, mat, groups, density, mesh_name=None):
+    def _add_moving_geoms(self, body, link, sh, k, mat, groups, density, mesh_name=None, rigid=True):
         """A moving object's three coincident geoms: the Rover's (its
         material's friction), the surfaces' (0.01, against the pair copies of
         its group), objects' (its friction). Only the last has mass."""
@@ -274,13 +299,13 @@ class Sim:
         bit = groups[mat.name]
         body.append(self._geom_xml(sh, f"{link}_r{k}", mat.friction, 0, BIT_ROVER, rgba=mat.rgba,
                                    group=0, mesh_name=mesh_name))
-        lst.append(("rover", f"p{k}", mat.name, True))
+        lst.append(("rover", f"p{k}", mat.name, rigid))
         body.append(self._geom_xml(sh, f"{link}_w{k}", FRICTION_FLOOR, bit, 0, group=3,
                                    mesh_name=mesh_name))
-        lst.append(("world", f"p{k}", mat.name, True))
+        lst.append(("world", f"p{k}", mat.name, rigid))
         body.append(self._geom_xml(sh, f"{link}_o{k}", mat.friction, BIT_OBJ, BIT_OBJ,
                                    density=density, group=3, mesh_name=mesh_name))
-        lst.append(("obj", f"p{k}", mat.name, True))
+        lst.append(("obj", f"p{k}", mat.name, rigid))
 
     def _add_free(self, wb, b, groups, mesh_asset):
         body = ET.SubElement(wb, "body", name=b.name, pos=_f(b.pos), quat=_f(b.quat))
@@ -318,7 +343,7 @@ class Sim:
                       diaginertia=_f(c["inertia"]))
         self._links_order.append("rover")
         lst = self._geoms_for("rover")
-        sol = None if self._timeconst_rover is None else (self._timeconst_rover, 1.0)
+        sol = (self._timeconst_rover if self._timeconst_rover is not None else 2 * DT, ROVER_DAMPRATIO)
         for part in R["collision"]:
             if part["type"] == "box":
                 lo, hi = np.array(part["min"]), np.array(part["max"])
@@ -408,8 +433,8 @@ class Sim:
         return out
 
     def _rest_lift(self) -> float:
-        """Start a hair above the surface so the first contact is a settle,
-        not an overlap: the compliant deflection plus 0.1 mm."""
+        """Start 0.1 mm above the surface so the first contact is a settle,
+        not an overlap."""
         return 1e-4
 
     def _add_cloth(self, wb, b, groups):
@@ -435,7 +460,7 @@ class Sim:
                 sh = S.Shape("sphere", (r / 2,))
                 self._links_order.append(f"{b.name}#{i}")
                 self._add_moving_geoms(body, f"{b.name}#{i}", sh, 0, mat, groups,
-                                       (b.mass / 3) / _shape_volume(sh))
+                                       (b.mass / 3) / _shape_volume(sh), rigid=False)
                 names.append(f"{b.name}#{i}")
             self._deform[b.name] = {"model": "rigid sphere chain with ball joints (F3 approximation)",
                                     "resolution": r, "links": names}
@@ -465,7 +490,7 @@ class Sim:
                               damping=repr(float(d["damping"])), armature="0")
             nm = f"{b.name}#{i}_{jmid}"
             self._links_order.append(nm)
-            self._add_moving_geoms(spine, nm, sh, 0, mat, groups, dens)
+            self._add_moving_geoms(spine, nm, sh, 0, mat, groups, dens, rigid=False)
             names.append(nm)
             for sgn in (1, -1):
                 prev = spine
@@ -478,7 +503,7 @@ class Sim:
                                   stiffness=repr(float(d["bend_stiffness"])),
                                   damping=repr(float(d["damping"])), armature="0")
                     self._links_order.append(nm)
-                    self._add_moving_geoms(tile, nm, sh, 0, mat, groups, dens)
+                    self._add_moving_geoms(tile, nm, sh, 0, mat, groups, dens, rigid=False)
                     names.append(nm)
                     prev = tile
                     j += sgn
@@ -586,6 +611,9 @@ class Sim:
                 hi = mid
             if abs(s - target) <= 0.03 * target:
                 break
+        if abs(best[1] - target) > CAL_TOLERANCE * target:
+            raise RuntimeError(f"calibration missed: asked {1000 * target:.2f} mm, best "
+                               f"{1000 * best[1]:.2f} mm at timeconst {best[0]:.4f} s")
         return {"timeconst": best[0], "measured_m": best[1], "asked_m": target}
 
     def _settle_sink(self, rover_tc=None, soft=None) -> float:
@@ -654,6 +682,7 @@ class Sim:
         self._servo()
         self._v_prev = None
         self._acc = np.zeros(3)
+        self._alpha = np.zeros(3)
         self._raycaster = None
 
     def _index(self):
@@ -712,11 +741,14 @@ class Sim:
         for _ in range(int(n)):
             if any(b.kind == "kinematic" for b in self.scene_def.bodies):
                 self._kinematic_update(self.time)
-            v0 = self._lin_vel()
+            v0, w0 = self._lin_vel(), self._ang_vel()
             self.scene.step()
             self.time += DT
-            v1 = self._lin_vel()
-            self._acc = (v1 - v0) / DT
+            self._acc = (self._lin_vel() - v0) / DT
+            self._alpha = (self._ang_vel() - w0) / DT
+
+    def _ang_vel(self):
+        return np.asarray(self._rover_link.get_ang(), dtype=float).reshape(3)
 
     def _lin_vel(self):
         return np.asarray(self._rover_link.get_vel(), dtype=float).reshape(3)
@@ -734,6 +766,8 @@ class Sim:
 
     def _contacts_raw(self):
         c = self.scene.rigid_solver.collider.get_contacts()
+        if c is None:                    # no detection since the last change (before a step)
+            return []
         n = int(c["geom_a"].shape[0])
         if n == 0:
             return []
@@ -743,7 +777,10 @@ class Sim:
         pos = np.asarray(c["position"], dtype=float)
         nor = np.asarray(c["normal"], dtype=float)
         frc = c.get("force")
-        frc = np.zeros((n, 3)) if frc is None else np.asarray(frc, dtype=float)
+        if frc is None:
+            raise RuntimeError("contact forces invalidated since the last step (a state was set "
+                               "after it): read contacts right after step()")
+        frc = np.asarray(frc, dtype=float)
         return list(zip(ga, gb, pen, pos, nor, frc))
 
     def contacts(self):
@@ -789,15 +826,15 @@ class Sim:
         Rb = C.quat_to_mat(ch["quat"])
         g = np.array([0.0, 0.0, -self.P["gravity"]])
         w = np.array([ch["wx"], ch["wy"], ch["wz"]])
-        # the IMU's own acceleration: the body's plus w x (w x r), r its mount
+        # the IMU's own acceleration: the body's plus alpha x r + w x (w x r), r its mount
         r = Rb @ np.asarray(self.P["rover"]["imu"]["pos"], dtype=float)
-        a = self._acc + np.cross(w, np.cross(w, r))
+        a = self._acc + np.cross(self._alpha, r) + np.cross(w, np.cross(w, r))
         acc = Rb.T @ (a - g)
         return {"acc": tuple(map(float, acc)), "gyro": tuple(map(float, Rb.T @ w))}
 
     def body(self, name):
         b = self.scene_def.body(name)
-        link = self.link[name if b.kind in ("free", "kinematic") else f"{name}#0"]
+        link = self.link[name if b.kind in ("free", "kinematic") else self._deform[name]["links"][0]]
         p = np.asarray(link.get_pos(), dtype=float).reshape(3)
         q = tuple(float(v) for v in np.asarray(link.get_quat(), dtype=float).reshape(4))
         r, pi, y = C.quat_to_rpy(q)
@@ -872,18 +909,33 @@ class _Caster:
         self._make(4096)
 
     def _make(self, cap):
+        from genesis.engine.render_context import StaticMeshBatch
+        from genesis.utils.raycast_qd import RaycastTarget
         self.cap = cap
         self.hits = self._RaycastResult(sizes=dict(envs=cap))
-        ctxs = (self.solver.render_context, self.sim.scene.sim.kinematic_solver.render_context)
-        self.targets = self._get(ctxs, is_visual=True, hits=self.hits)
         self._vgeoms = {v.idx: v for v in self.sim.ent.vgeoms}
-        self.names = []
-        for t in self.targets:
-            names = []
-            for key in t.meshes_seg_keys:
-                names.append(self._name_of(key))
-            self.names.append(names)
+        ctxs = (self.solver.render_context, self.sim.scene.sim.kinematic_solver.render_context)
+        # get_raycast_targets' own construction (raycast_qd.py), twice: every
+        # visual mesh, and every one but the Rover's (include_self False)
+        self.sets = {}
+        for with_self in (True, False):
+            targets, names = [], []
+            for ctx in ctxs:
+                for batch in ctx.get_shapes(debug_vis_mode=None):
+                    if not isinstance(batch, StaticMeshBatch):
+                        continue
+                    geoms = tuple(g if (g.is_ray_target and (with_self or not self._is_self(g.seg_keys)))
+                                  else None for g in batch.geometries)
+                    if any(g is not None for g in geoms):
+                        t = RaycastTarget(ctx, batch, geoms, True, self.hits)
+                        targets.append(t)
+                        names.append([self._name_of(k) for k in t.meshes_seg_keys])
+            self.sets[with_self] = (targets, names)
         self._kernel = _cast_many
+
+    def _is_self(self, key) -> bool:
+        n = self._name_of(key)
+        return n is not None and n[0] == "rover"
 
     def _name_of(self, key):
         """A mesh's segmentation key -> (body, rover part or None)."""
@@ -912,33 +964,17 @@ class _Caster:
         dist = np.full(n, np.inf)
         body = np.full(n, "", dtype=object)
         mat = np.full(n, "", dtype=object)
-        todo = np.arange(n)
-        start = o.copy()
-        travelled = np.zeros(n)
-        for _ in range(SELF_PASSES):
-            if not len(todo):
-                break
-            dd, bb = self._cast_once(o[todo], d[todo], max_range)
-            hit = np.isfinite(dd)
-            is_self = np.array([b is not None and b[0] == "rover" for b in bb])
-            again = hit & is_self & (not include_self)
-            done = ~again
-            idx = todo[done]
-            tot = travelled[idx] + dd[done]
-            ok = np.isfinite(tot) & (tot <= max_range)
-            for j, (i, t, b) in enumerate(zip(idx, tot, np.asarray(bb, dtype=object)[done])):
-                if ok[j] and b is not None:
-                    dist[i] = t
-                    if b[0] == "rover":
-                        body[i], mat[i] = b[1], "rover"
-                    else:
-                        body[i] = b[0]
-                        mat[i] = self._material(b[0], start[i] + t * d[i])
-            nxt = todo[again]
-            step = dd[again] + 1e-5
-            o[nxt] = o[nxt] + step[:, None] * d[nxt]
-            travelled[nxt] += step
-            todo = nxt
+        dd, bb = self._cast_once(o, d, max_range, include_self)
+        for i in range(n):
+            b = bb[i]
+            if not np.isfinite(dd[i]) or b is None:
+                continue
+            dist[i] = dd[i]
+            if b[0] == "rover":
+                body[i], mat[i] = b[1], "rover"
+            else:
+                body[i] = b[0]
+                mat[i] = self._material(b[0], o[i] + dd[i] * d[i])
         return dist, body, mat
 
     def _material(self, body, p):
@@ -950,21 +986,22 @@ class _Caster:
             return sc.floor.name
         return sc.body(body).material.name
 
-    def _cast_once(self, o, d, max_range):
+    def _cast_once(self, o, d, max_range, with_self):
         n = len(o)
         if n > self.cap:
             self._make(int(2 ** math.ceil(math.log2(n))))
+        targets, names_of = self.sets[bool(with_self)]
         out_d = np.full(n, np.inf)
         out_t = np.full(n, -1, dtype=np.int32)
         out_m = np.full(n, -1, dtype=np.int32)
-        for k, t in enumerate(self.targets):
+        for k, t in enumerate(targets):
             t.update()
             dk = np.zeros(n, dtype=np.float64)
             mk = np.zeros(n, dtype=np.int32)
             self._kernel(o, d, float(max_range), dk, mk, t)
             better = (mk >= 0) & (dk < out_d)
             out_d[better], out_t[better], out_m[better] = dk[better], k, mk[better]
-        names = [None if tt < 0 else self.names[tt][mm] for tt, mm in zip(out_t, out_m)]
+        names = [None if tt < 0 else names_of[tt][mm] for tt, mm in zip(out_t, out_m)]
         out_d[out_t < 0] = np.inf
         return out_d, names
 

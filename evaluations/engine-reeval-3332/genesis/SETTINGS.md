@@ -144,6 +144,9 @@ geoms.
   sqrt(k)`, from the two formulas above). Genesis's docstring says
   dampratio "does not control damping"; its formulas are MuJoCo's, so
   MuJoCo's reading is used.
+* The pair's parameters are the mean of the two geoms' (above), so the
+  layer's geoms carry dampratio `2 dr - 1` against the Rover's 1, and the
+  pair gets `dr`.
 * It is calibrated so that the Rover at rest on the layer sinks `sink_mm`
   (within 3 %; ADAPTER.md allows 30 %), keyed as above plus the layer.
   `calibrated_sink_mm` is the measured value. The sink rises steeply with
@@ -151,9 +154,11 @@ geoms.
   1 s), so the bisection runs on a log scale from 2 dt to 5 s.
 * Contacts with a layer are `rigid: False`.
 
-**Patches** (H7's spill): a box 1 cm deep, its top 1 um above the plane,
-at the patch's friction. The wheels meet its top first, and it adds no
-step (1 um).
+**Patches** (H7's spill): with a patch in the scene the floor is not a
+plane but boxes 0.1 m deep whose tops are z = 0, tiling 50 m square around
+each patch, the patch one of them at its own material (ADAPTER.md: "a box
+whose top is at z = 0 with the floor absent under it"). Objects meet the
+tiles' per-group copies at `scenes.pair_friction` too. No step.
 
 ## Bodies
 
@@ -164,7 +169,8 @@ step (1 um).
   hull.
 * **Kinematic** (H10): a free body of 1e6 kg. Before every step it is set
   to `scenes.kinematic_pose(body, t)` (`set_qpos` and `set_dofs_velocity`):
-  infinite mass for contact, as ADAPTER.md asks.
+  infinite mass for contact, as ADAPTER.md asks. It meets the Rover only
+  (H10 has no other moving object).
 
 ## Cloth and cables (F3)
 
@@ -205,8 +211,9 @@ step (1 um).
   * The Rover's meshes are named by the part they stand for. The camera's
     tilt bracket and housing (`pt_link2`, `pt_camera_link`) are
     `rover/pt_head`, which the sensor layer looks through.
-* **Without `include_self`:** a ray that meets the Rover is cast again from
-  just past the hit, up to 64 times.
+* **Without `include_self`:** the same construction as Genesis's
+  `get_raycast_targets`, with the Rover's meshes left out of the targets:
+  the Rover is not there for the ray at all.
 * **Faces:** a triangle is hit from either side. A ray starting inside a
   mesh meets its inner face (the analytic key does not hit a solid from
   inside).
@@ -219,9 +226,9 @@ step (1 um).
 
 * `chassis()`: the chassis link's pose and velocity (`get_pos`,
   `get_quat`, `get_vel`, `get_ang`).
-* `imu()`: a finite difference of the chassis' velocity over one step,
-  plus the centripetal term at the IMU's mount, as specific force in the
-  body frame.
+* `imu()`: finite differences of the chassis' velocity and angular
+  velocity over one step, carried to the IMU's mount (`alpha x r` and
+  `w x (w x r)`), as specific force in the body frame.
 * `contacts()`: `collider.get_contacts()`:
   * `depth` is its penetration;
   * `force` is the contact force along the normal;
