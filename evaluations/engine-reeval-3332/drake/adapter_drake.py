@@ -457,6 +457,14 @@ class Sim:
     ENGINE = "drake"
     VARIANTS = ("point", "hydroelastic")
     COMPLIANT = True
+    # Amendment 8 (the compliance key is a linear contact, k = load / deflection):
+    # only point contact meets it. A cylinder in hydroelastic contact carries
+    # F ~ d^1.5 (slopes +45 %/+96 % at 1.5 mm, +39 %/+44 % at 3 mm, at 1x/4x the
+    # load), so the hydroelastic variant runs the rigid end only (the
+    # orchestrator, 2026-12-05; P: "Engines without compliant contact run rigid only").
+    COMPLIANT_VARIANTS = ("point",)
+    NOT_COMPLIANT_WHY = {"hydroelastic": "not representable as amendment 8's linear contact "
+                                         "(F ~ d^1.5; slopes +45%/+96% and +39%/+44%)"}
     CAN_RENDER = True
     CAN_DEPTH = True
     RAYS = "rendered_depth"
@@ -466,6 +474,9 @@ class Sim:
                  _cal=None):
         if variant not in self.VARIANTS:
             raise ValueError(f"variant {variant!r} not in {self.VARIANTS}")
+        if point["compliance"] != "rigid" and variant not in self.COMPLIANT_VARIANTS:
+            raise ValueError(f"{variant}: compliance {point['compliance']!r} is "
+                             f"{self.NOT_COMPLIANT_WHY[variant]}; this variant runs 'rigid' only")
         self.P, self.scene, self.point, self.variant = P, scene, point, variant
         self.seed, self.render_on = seed, render
         self._sensors = _cal is None          # calibration runs need no renderer
@@ -1241,6 +1252,8 @@ class Sim:
                 "solver": "SAP", "point_stiffness": K_POINT, "hunt_crossley_dissipation": HC,
                 "tyre_hydroelastic_modulus_rigid": E_RIGID, "tyre_resolution_hint": TYRE_RES,
                 "compliance": self.point["compliance"],
+                "compliant_variants": list(self.COMPLIANT_VARIANTS),
+                "not_compliant": self.NOT_COMPLIANT_WHY,
                 "tyre_parameter": None if tyre is None else tyre["parameter"],
                 "tyre_value": self.tyre_value,
                 "compliant_deflection_m": self.calibrated_deflection,

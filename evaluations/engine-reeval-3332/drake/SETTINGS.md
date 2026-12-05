@@ -392,10 +392,18 @@ are not F1's one revision. The orchestrator was told of each.
 
   Point contact passes. Hydroelastic cannot: a cylinder in Drake's
   hydroelastic contact carries F ~ d^1.5, so its slope is 1.5 F/d and rises
-  1.59x from 1x to 4x the load, whatever the modulus. Proposed to the
-  orchestrator: the hydroelastic variant runs the rigid end only (its
-  compliant points not representable as a linear contact), the point
-  variant carrying the compliance axis; awaiting the decision.
+  1.59x from 1x to 4x the load, whatever the modulus. **Decided (the
+  orchestrator, 2026-12-05, before any run): the hydroelastic variant runs
+  the rigid end only**; its compliant points are "not representable as
+  amendment 8's linear contact (F ~ d^1.5; slopes +45%/+96% and
+  +39%/+44%)", which every record carries (`settings()["not_compliant"]`),
+  as P's rule that "Engines without compliant contact run rigid only". The
+  point variant carries Drake's compliance axis. The hydroelastic
+  properties are not stripped. The adapter declares
+  `COMPLIANT_VARIANTS = ("point",)` and refuses a compliant point in the
+  hydroelastic variant (ValueError), so a grid that ignored it would fail
+  loudly, not run something else. F1's rule stands: of point and
+  hydroelastic, the faster that meets H12 counts.
 
 ## Revision
 
