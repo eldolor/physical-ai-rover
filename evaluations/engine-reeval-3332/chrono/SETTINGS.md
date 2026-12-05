@@ -200,6 +200,23 @@ actually stepped are in every record's `deform_info`.
   Rover is transparent to the scene's cast: a hit on a Rover body is skipped
   and the ray resumed beyond it. A cloth tile is its box; a cable segment its
   capsule.
+  * **The envelope.** RayHit meets a shape inflated by its collision
+    envelope (1 mm here: a ray at the floor read 1.05 mm short, 3 mm at 20
+    degrees, 12 mm at 5). The static shapes (the floor, walls, steps, soft
+    layers) are built with **envelope 0** (`SetEnvelope(0)`; the Rover's and
+    the free bodies' keep 1 mm, which NSC needs: with 0 everywhere the Rover
+    bounced off a flat floor, a probe), and any remaining bias is measured at
+    construction with one ray straight down at the floor and subtracted along
+    the hit's normal (`bias / cos`); on a static shape it reads 0.0.
+  * **Bullet's convex ray cast ends early on a grazing hit of a thin box**
+    (found by E1): the 3 mm H1 platform at 5 degrees reads 8 mm high (0.087 m
+    short), and the answer changes with the ray segment's length (1.0124,
+    1.0286 or 1.0991 m for the same ray, true 1.0992), a fixed iteration
+    count of Bullet's `btSubsimplexConvexCast`. A re-cast from the hit point
+    was tried and dropped (it ends on another body or inside the box: the
+    front-face test of the normal did not hold). It is an engine limit,
+    recorded in each record (E1's depth agreement); the scan (horizontal
+    rays) is unaffected.
 * **`include_self`:** the Rover's collision shapes are not what E1b's IoU
   against the CAD is judged on, so the URDF's visual meshes (`.obj`) are
   loaded into a fixed **ghost** body in a family that collides with nothing,
@@ -208,7 +225,9 @@ actually stepped are in every record's `deform_info`.
   first include_self cast of a batch; the ray is cast from its origin
   shifted by the same offset, so only the ghost is there. The wheels' meshes
   are the Rover's at rest (the ghost is rigid), so a wheel mesh does not turn.
-  The hit is named `rover/<part>`: the nearest wheel or collision shape.
+  The middle wheels (no mesh in the URDF) are cylinders of the wheel's size,
+  as MuJoCo's visuals are. The hit is named `rover/<part>`: the nearest wheel
+  or collision shape.
 * **Depth and rendering:** none. `CAN_DEPTH = False` (the sensor layer casts
   rays) and `CAN_RENDER = False`: **conda-forge's `pychrono` has no render
   module**, so no stills or video can be made from the engine. R1/frames/chrono
@@ -259,9 +278,11 @@ recorded run; each is carried into R1's results by name, for R2 to judge.
 6. **A static triangle mesh shape ignores its frame in a body** and a ray
    test against a model needs the default collision group, so the CAD ghost
    is baked and placed above the world (section 5).
-7. **Cloth and cable are approximations** (section 4): a tile grid, a
+7. **Bullet's ray cast is inexact on a grazing hit of a thin box** (section
+   5), and reads the envelope's inflation (corrected).
+8. **Cloth and cable are approximations** (section 4): a tile grid, a
    capsule chain, a rigid balled sock; no self-collision or bending.
-8. **A kinematic body must be a heavy dynamic one** (section 4).
+9. **A kinematic body must be a heavy dynamic one** (section 4).
 
 ## Revision
 

@@ -586,12 +586,20 @@ class Sim:
         self._ghost_on = False
         if not self.probe:
             self._ghost_body()
+        self._ray_bias = 0.0
         self._prev = None
         self._rep = _Report()
         self._pairs = _Pairs(self)
         s.GetContactContainer().RegisterAddContactCallback(self._pairs)
         s.Setup()
         s.Update()
+        # Chrono's ray test meets a shape inflated by the collision envelope: measure the
+        # bias with one ray straight down onto the floor (its true height is 0)
+        coll = s.GetCollisionSystem()
+        res = ch.ChRayhitResult()
+        if coll.RayHit(V(-FLOOR_HALF / 2, -FLOOR_HALF / 2, 0.5), V(-FLOOR_HALF / 2, -FLOOR_HALF / 2, -0.5), res) \
+                and res.hit:
+            self._ray_bias = 0.5 - res.dist_factor * 1.0
 
     def _add_meta(self, body, label, material, kind="scene", rigid=True, shapes=None, c=None,
                   zeta=None, mat=None):
@@ -609,6 +617,7 @@ class Sim:
         b.SetPos(V(*pos))
         b.EnableCollision(True)
         b.AddCollisionShape(ch.ChCollisionShapeBox(self._material(mat.friction), *size), ch.ChFramed())
+        b.GetCollisionModel().SetEnvelope(0.0)     # a static shape: no envelope, so a ray meets its surface
         self.sys.Add(b)
         self._add_meta(b, name, mat.name, shapes=[(name, "box", np.asarray(pos), np.eye(3), tuple(size))],
                        mat=mat)
@@ -647,6 +656,7 @@ class Sim:
         for i, sh in enumerate(b.shapes):
             body.AddCollisionShape(self._shape(mat_ch, sh, sh.pos, sh.quat), _frame(sh.pos, sh.quat))
             entries.append(self._shape_entry(i, b, sh, sh.pos, _rot(sh.quat)))
+        body.GetCollisionModel().SetEnvelope(0.0)  # a static shape: no envelope (the Rover's has one)
         self.sys.Add(body)
         self._add_meta(body, b.name, b.material.name, rigid=not soft, shapes=entries, mat=b.material,
                        c=self.soft_p.get(b.name) if soft else None,
@@ -1092,6 +1102,10 @@ class Sim:
                 pi.push_back(ch.ChVector3i(int(t[0]), int(t[1]), int(t[2])))
             g.AddCollisionShape(ch.ChCollisionShapeTriangleMesh(mat, mesh, True, False, 0.0),
                                 ch.ChFramed())
+        w = self.P["rover"]["wheel"]
+        for n in ("L1", "R1"):                  # the URDF has no mesh for the middle pair (as MuJoCo's)
+            g.AddCollisionShape(ch.ChCollisionShapeCylinder(mat, w["radius"], w["width"]),
+                                _frame(C.wheel_positions(self.P)[n], RX_NEG90))
         m = g.GetCollisionModel()
         m.SetFamily(FAM_GHOST)
         # family 0 stays allowed: a ray carries Bullet's default group (the ghost, GHOST_OFFSET
@@ -1150,6 +1164,14 @@ class Sim:
                     traveled = d + 1e-6
                     start = o[k] + v[k] * traveled
                     continue
+                # RayHit meets the shape inflated by the collision envelope (a bias of the
+                # envelope along the normal, read at build from a ray at the floor): move the
+                # hit back to the surface
+                cos = abs(float(v[k] @ np.array([res.abs_hitNormal.x, res.abs_hitNormal.y,
+                                                 res.abs_hitNormal.z])))
+                d += self._ray_bias / max(cos, 0.02)
+                if d > max_range:
+                    break
                 dist[k], body[k], mat[k] = d, m["label"], m["material"]
                 break
             if include_self:                              # the CAD meshes, nearest of the two
