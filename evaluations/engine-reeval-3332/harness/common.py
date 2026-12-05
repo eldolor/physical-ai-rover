@@ -155,6 +155,48 @@ def static_deflection(P: dict, point: dict) -> float:
     return P["P"]["compliance"]["static_deflection"][point["compliance"]]
 
 
+def contact_k(P: dict, point: dict) -> float | None:
+    """Amendment 8: the compliant contact's stiffness (N/m), the harness's
+    nominal k = load / deflection for one wheel's contact: its share of the
+    Rover's weight (m g / 6) over the point's static deflection. None on a
+    rigid point. Never the engine's own number."""
+    d = static_deflection(P, point)
+    if not d:
+        return None
+    return point["mass"] * P["gravity"] / len(WHEELS) / d
+
+
+SLOPE_TOL = 0.15          # amendment 8: each measured slope within +/-15 % of k
+
+
+def check_compliance(P: dict, point: dict, slopes) -> list[str]:
+    """Amendment 8: an adapter's measured quasi-static contact slopes dF/dx
+    at 1x and 4x a wheel's weight share ({"1x": N/m, "4x": N/m}) each within
+    +/-15 % of contact_k, both ways (stiffer than that approaches rigid).
+    Returns the problems; [] on a rigid point."""
+    k = contact_k(P, point)
+    if k is None:
+        return []
+    if not isinstance(slopes, dict) or set(slopes) != {"1x", "4x"}:
+        return [f"contact_slopes() must give {{'1x', '4x'}} in N/m, got {slopes!r}"]
+    errs = []
+    for key, s in slopes.items():
+        if not _real(s) or not abs(s / k - 1.0) <= SLOPE_TOL:
+            errs.append(f"contact slope at {key} the share {s!r} N/m is not within 15 % of "
+                        f"k = {k:.0f} N/m (amendment 8)")
+    return errs
+
+
+def compliant_variant(Sim, variant: str) -> bool:
+    """Whether this variant of the adapter carries P's compliance axis: the
+    class is COMPLIANT and the variant is in its optional COMPLIANT_VARIANTS
+    (default every variant). E.g. Drake's hydroelastic contact (F ~ d^1.5)
+    cannot be amendment 8's linear contact and runs rigid only (the
+    orchestrator, 2026-12-05); NOT_COMPLIANT_WHY says why, per variant."""
+    return bool(getattr(Sim, "COMPLIANT", False)) and variant in getattr(
+        Sim, "COMPLIANT_VARIANTS", Sim.VARIANTS)
+
+
 def driven_wheels(point: dict) -> tuple[str, ...]:
     return DRIVEN[point["driven"]]
 
@@ -547,6 +589,37 @@ def check_adapter(Sim, P: dict | None = None, scene=None, variant: str | None = 
         errs.append("max_penetration() is not a number")
     if not _real(getattr(sim, "static_deflection", None)):
         errs.append("static_deflection (m, measured; 0 on a rigid run) is not set")
+    cv = getattr(Sim, "COMPLIANT_VARIANTS", None)
+    if cv is not None and not (isinstance(cv, tuple) and set(cv) <= set(Sim.VARIANTS)):
+        errs.append(f"COMPLIANT_VARIANTS {cv!r}: a tuple of names from VARIANTS")
+    why = getattr(Sim, "NOT_COMPLIANT_WHY", {})
+    if set(why) - {v for v in Sim.VARIANTS if not compliant_variant(Sim, v)}:
+        errs.append(f"NOT_COMPLIANT_WHY names a compliant or unknown variant: {sorted(why)}")
+    if getattr(Sim, "COMPLIANT", False) and not compliant_variant(Sim, variant):
+        # a rigid-only variant of a compliant engine refuses a compliant point (ADAPTER.md)
+        try:
+            Sim(P, scene, dict(point, compliance="compliant_3mm"), variant=variant,
+                pose=seed_pose(0, *scene.start, P=P), seed=0).close()
+            errs.append(f"variant {variant!r} is rigid-only but accepted a compliant point "
+                        "(it must raise ValueError)")
+        except ValueError:
+            pass
+    if compliant_variant(Sim, variant):
+        # amendment 8: a compliant point's contact is linear at k, 1x and 4x the share
+        for value in P["P"]["compliance"]["values"]:
+            if value == "rigid":
+                continue
+            cpt = dict(point, compliance=value)
+            csim = None
+            try:
+                csim = Sim(P, scene, cpt, variant=variant, pose=seed_pose(0, *scene.start, P=P),
+                           seed=0)
+                errs += check_compliance(P, cpt, csim.contact_slopes())
+            except Exception as e:      # report it, as every other check here does
+                errs.append(f"{value} (amendment 8) failed: {type(e).__name__}: {e}")
+            finally:
+                if csim is not None:
+                    csim.close()
     # rays in the Rover's own frame: ahead from the deck, down from 12 cm over
     # the body origin (past the Rover, to the surface it stands on), and back
     # at the nose from 20 cm ahead (onto the Rover itself)

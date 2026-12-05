@@ -43,6 +43,10 @@ class Sim:
                               #   False: the grid runs "rigid" only (3.332, P)
     CAN_RENDER: bool          # render() works on the container's CPU
     CAN_DEPTH: bool           # depth_image() is native (else the sensor layer casts rays)
+    COMPLIANT_VARIANTS: tuple # optional: the variants that carry P's compliance axis (default
+                              #   every variant); the others run "rigid" only and raise
+                              #   ValueError for a compliant point (Drake: ("point",))
+    NOT_COMPLIANT_WHY: dict   # optional: {variant: why it runs rigid only}, into each record's notes
     RAYS: str                 # how cast_rays is served: "cast" (a ray-cast query) or
                               #   "rendered_depth" (the engine's depth and label render,
                               #   e.g. Drake, which has no ray-cast query); same returns either way
@@ -61,6 +65,7 @@ class Sim:
     def body(self, name: str) -> dict: ...
     def points(self, name: str) -> "ndarray (N, 3)": ...
     def deform_info(self, name: str) -> dict: ...      # cloth/cable: {"model", "resolution"}
+    def contact_slopes(self) -> dict: ...              # compliant points: {"1x", "4x"} N/m
     def cast_rays(self, origins, dirs, max_range: float, include_self: bool = False
                   ) -> tuple["dist (N,)", "body (N,)", "material (N,)"]: ...
     def depth_image(self, pos, rot, hfov_deg, width, height, near, far) -> "HxW float32": ...  # CAN_DEPTH only
@@ -133,12 +138,29 @@ Seven bodies in every engine:
   0.0 on a rigid run), and record the parameter, its value and the measured
   deflection in SETTINGS.md with the engine's document cited. An engine with
   no compliant contact sets `COMPLIANT = False` and runs rigid only.
-* **H12's depth on a compliant run** (amendment 1): its limits (3 mm
-  wheel-floor; 1 mm on the edge scenes; the quarter and half of a feature)
-  apply to penetration BEYOND `self.static_deflection`; on a rigid run to the
-  total. `contacts()` reports the total depth; the protocol subtracts, and
-  each record carries both numbers (`max_depth_mm`, `max_depth_beyond_mm`,
-  `static_deflection_mm`).
+* **What "compliant" means** (amendment 8): a LINEAR contact of stiffness
+  `common.contact_k(P, point)` = a wheel's weight share (m g / 6) over the
+  point's static deflection, the harness's number, never the engine's own,
+  statically and dynamically. `contact_slopes()` returns the adapter's
+  measured quasi-static slope dF/dx of one wheel's floor contact at 1x and
+  4x that share, `{"1x": N/m, "4x": N/m}`; each must lie within +/-15 % of k
+  (`common.check_compliance`; stiffer approaches rigid and defeats P's
+  purpose). `check_adapter` checks it when `COMPLIANT`; the pivot narrowing
+  drops a compliant point that misses it, and records both slopes. A
+  vertical natural frequency against sqrt(g / deflection) is a cross-check
+  only (unreadable if overdamped). Default soft contacts can match the sag
+  at a fraction of the spring's dynamic stiffness (MuJoCo's default solimp:
+  about 10 %, an 88.7 mm H9 drop): set the model so both slopes hold.
+* **H12's depth on a compliant run** (amendment 9, replacing amendment 1's
+  "beyond the static deflection", which a tyre pushed into an edge at motor
+  torque, carrying about 4x its share, fails by construction): per contact
+  the residual max(0, depth - F_n / k), k the harness's, computed by the
+  protocol from `contacts()`' total depth and normal force; H12's limits
+  apply to the residual; and in quasi-static samples the contacts' vertical
+  forces must carry m (g + a_z) within 10 %, or the run fails H12, so an
+  inflated F_n cannot explain depth away. Rigid runs: the total depth.
+  Records carry each body's worst contact's depth, F_n, k and residual, and
+  `max_depth_beyond_mm` (the largest judged depth).
 
 ### The scene (`scenes.Scene`)
 
@@ -254,7 +276,8 @@ rig.snapshot(sim) -> dict          # every sensor cast at sim's current instant:
                                    #    "depth":  {"image": HxW m, inf = none; "bodies": HxW str},
                                    #    "band":   robot/oakd_depth.py's band reduction (a dict),
                                    #    "camera": {"objects": [{"name": body, "box": (u0, v0, u1,
-                                   #               v1) px, "floor_point": (x, y) m | None}]}}
+                                   #               v1) px, "floor_point": (x, y) m | None,
+                                   #               in the BODY frame from its origin}]}}
 sensors.chassis_mask(sim, P, pan, tilt, hfov_deg) -> bool HxW   # E1b, from cast_rays(include_self)
 reference.cast_rays(P, scene, chassis, origins, dirs, max_range, include_self=False)
                                    # the analytic answer key, same returns as Sim.cast_rays,
