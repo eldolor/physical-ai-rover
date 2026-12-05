@@ -271,7 +271,7 @@ section's own file has the numbers, failed criteria and review rounds.
   `core.hooksPath` skip on a commit or a push that can reach `dev`, and
   `vision-picar-ros:latest` built outside a clean `origin/dev` checkout
   (asks where you see it, denies in auto mode). Build `:latest` in a second
-  call after creating its checkout.
+  call after creating its checkout. Criterion 6 met live 2026-12-05 in a fresh auto-mode cloud session (the guarded call denied with its reason, an ordinary call ran): every criterion met.
 * 3.185: `RoomGoalPolicy.extend` reads a room name the prior does not name through the shared vocabulary (`canonical_room`, whole names only), so a person's "Lounge", "Master Bedroom" or "Washroom" gets its type's prior; a name hint still matches the room's own name first. On the 100-house sweep synonym names now equal canonical names (mode R goals 9.85 -> 6.32; on `dev` before they equalled no names, 175 of 200 differing); canonical and no-names arms 0 of 200 changed; near names ("Bathroom Closet") still read as none. Reported: the no-names baseline moved 15 of 200 since 3.183.B, probably 3.180.A (unbisected).
 * 3.186: the `evaluations/explore-365` harnesses (and five more scripts that put `"."` first) load the robot code of their own checkout, never the launch directory's; `harness.py` records the brain it loaded (`harness.BRAIN`, a `brain:` stderr line) and refuses `brain`/`control`/`sim`/`world`/`tests` from another checkout. Re-run from their own `dev` worktrees, 3.160.D D4 and 3.116.B criterion 7 are confirmed (200 of 200 rows each).
 * 3.201: the twin shows a toast for a tap in or beside a zone, and the Home target field follows an API find (never overwriting what a person typed); deployed 2026-11-21 from `dev` `b584df63`.
