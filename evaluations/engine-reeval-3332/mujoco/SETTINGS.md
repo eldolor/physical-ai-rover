@@ -87,7 +87,11 @@ applied here, except the two this section says why not.
   rest on H0's flat floor sinks `common.static_deflection(P, point)` below
   the rigid run's, within 2 %, after **4 s** at rest. Cached in
   `R1/results/mujoco/calib-default.json` per compliance, mass and centre of
-  mass.
+  mass (not by the whole point, as ADAPTER.md's soft-layer row puts it: the
+  sink at rest does not depend on the motor or the driven wheels, which hold
+  at zero speed). Each entry carries its target and a digest of MuJoCo's
+  version and this page's numerical settings, and is re-made when either
+  differs.
   * **Why the impedance, not the time constant alone** (the mapping chosen
     before any run, not F1's revision). MuJoCo's constraint at rest obeys
     `d k r = (1 - d) a0` (*Modeling*, "Solver parameters": "`a1 + d (b v + k
@@ -251,7 +255,7 @@ All run on this container's CPU (no GPU); rendering is EGL with Mesa.
 | **IMU (E2)** | MuJoCo's own `accelerometer` and `gyro` sensors at a site at `rover.imu.pos` (*XML reference*, sensor/accelerometer: "outputs three numbers, which are the linear acceleration of the site (including gravity) in local coordinates. The presence of this sensor in a model triggers a call to `mj_rnePostConstraint`": the solver's accelerations); parked it reads (0, 0, 9.810) (probe) |
 | **Wheel torque and speed (E2; E8 every step)** | `actuator_force` (the servo's force after `forcerange`) and the hinge's `qvel` |
 | **Contacts (H12, E2, E3)** | `mjData.contact` and `mj_contactForce`: depth = -`dist`, the normal force, the frame's normal turned to point into the Rover. Contacts with a soft layer or a cloth are `rigid: False`; cables are rigid |
-| **When the forward quantities are taken** | `mj_step` computes contacts, sensor data and actuator forces before it integrates, so `contacts()`, `imu()`, wheel normals and torques read after `step()` are those of the step just taken, from its starting state (1 ms older than `chassis()`). Recorded; no extra `mj_forward` is called, so a run's trajectory does not depend on which getters were read |
+| **When the forward quantities are taken** | `mj_step` computes contacts, sensor data, actuator forces and the Cartesian poses before it integrates. `chassis()` reads the free joint's current `qpos`/`qvel` (the body-frame origin's pose and velocity now); `body()`, `points()`, `cast_rays`, `depth_image` and `render` first recompute the kinematics (`mj_kinematics`, `mj_flex`) from the current state, with mocap bodies where the next step puts them. `contacts()`, `imu()`, wheel normals and torques are those of the step just taken, from its starting state (1 ms older than `chassis()`). Recorded; no extra `mj_forward` is called, and the kinematics recomputed are pure, so a run's trajectory does not depend on which getters were read |
 | **Material tags, lights (E7's primitives)** | every geom's material name returns from `cast_rays`; `params.json`'s gloss, emissive and colour become the render material (specular, shininess, reflectance and emission); `scene.lights` become MuJoCo lights |
 | **Faults (E5), glare (E7), battery (E8)** | the harness's layers on top of the getters above; nothing engine-side |
 | **Video and stills** | `mujoco.Renderer` (EGL) at 960 x 540 from `common.camera`'s look-at pose as a free camera, the scene and the Rover's meshes visible, the collision geoms hidden, piped to `common.video_pipe` (H.264 `yuv420p`, `+faststart`) |
