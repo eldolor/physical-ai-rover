@@ -771,7 +771,8 @@ class Sim:
     def _add_soft(self, b):
         """A compliant layer: hydroelastic, a compliant box whose medial
         surface lies `thickness` below its top (pressure E d / thickness, A1's
-        construction); point, the same box with a soft point stiffness. Calibrated to soft.sink_mm (soft_calibration)."""
+        construction); point, the same box with a soft point stiffness.
+        Calibrated to soft.sink_mm (soft_calibration)."""
         world = self.plant.world_body()
         sh = b.shapes[0]
         lx, ly, lz = sh.size
@@ -789,7 +790,7 @@ class Sim:
         # measures a box's depth to its NEAREST face, so the layer's own box
         # (H2's 20 mm shag) flipped its normal once the tyre sank past half its
         # thickness and dropped the wheel to the floor (3.337, H2-point.error.json).
-        X = RigidTransform([b.pos[0], b.pos[1], top - th])
+        X = _X(b.pos, b.quat) @ RigidTransform([0.0, 0.0, lz / 2 - th])   # in the body's own frame
         shp = Box(lx, ly, 2 * th)
         if self.variant == "hydroelastic":
             props = _props(mu, hydro="compliant", modulus=param, res=min(0.02, th), d=d)

@@ -517,7 +517,7 @@ are not F1's one revision. The orchestrator was told of each.
   ADAPTER.md's 30 % bar ("shag: sink 19.76 mm for 15.0 mm") at 4,865 s. Now
   both variants use the hydroelastic branch's box, 2 x thickness with its
   top at the layer's top, so a flip could come only at a sink of the full
-  thickness, on the floor. Rest sinks on the 15 mm shag, nominal point,
+  thickness, on the floor. Rest sinks on the 20 mm shag (asked sink 15 mm), nominal point,
   rigid tyres: old box 700 N/m 9.11 mm, 500 N/m 15.11 mm, 400 N/m 18.74 mm;
   new box 9.11, 12.75, 14.94 mm (linear in 1 / k up to the floor). The point
   calibration's cache key carries `|box=2th`, so no earlier point soft entry
@@ -525,7 +525,11 @@ are not F1's one revision. The orchestrator was told of each.
   a soft body (`grep -rn 'kind="soft"' harness/`: the shag and the cushion,
   both in `scenes.py`'s `_h2`). Pinned by
   `test_drake_soft_layer_linear_past_half_its_thickness`, which fails on
-  the old box.
+  the old box. Still true of either box (code review, 2026-12-05): a wheel
+  within one sink depth of the layer's side edge is nearer a side face, so
+  driving off or onto a layer under point contact can take a sideways
+  normal there. That was the same with the old box; the edge itself is not
+  moved, because the layer's footprint is the scene's.
 
 ## Revision
 

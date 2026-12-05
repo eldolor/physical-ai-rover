@@ -10,6 +10,9 @@ read the far chair leg in one column of H8's depth image where the analytic
 ray grazed the near one. Random rays must stay within 1 cm of the analytic
 cast. The check runs in Drake's own venv (R1I's setup.sh), and skips where it
 is not installed.
+
+3.337.F: a soft layer under point contact (H2's shag) is a box twice its
+thickness, so the sink stays linear in 1 / k past half the layer's thickness.
 """
 
 from __future__ import annotations
