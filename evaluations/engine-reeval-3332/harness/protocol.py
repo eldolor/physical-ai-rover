@@ -1634,7 +1634,11 @@ def harness_source() -> str:
     h = hashlib.sha256()
     names = ("battery.py", "common.py", "faults.py", "glare.py", "params.json", "protocol.py",
              "reference.py", "scenes.py", "schema.json", "sensors.py")
-    for f in [HERE / n for n in names if (HERE / n).exists()]:
+    # the repository code the sensor layer imports or reads (robot/oakd_depth.py,
+    # glare's robot/safety.py constant, battery's sim/battery.py)
+    repo = ("robot/oakd_depth.py", "robot/safety.py", "sim/battery.py")
+    files = [HERE / n for n in names] + [C.repo_path(r) for r in repo]
+    for f in [f for f in files if f.exists()]:
         h.update(f.name.encode() + b"\0" + f.read_bytes())
     return h.hexdigest()[:12]
 
@@ -1657,13 +1661,15 @@ def merge_shards(shards: list[dict]) -> dict:
         if (need - set(s) or not isinstance(s["shard"], dict) or not isinstance(s["done"], list)
                 or not {"i", "n", "units"} <= set(s["shard"])
                 or not ints(s["shard"]["i"], s["shard"]["n"], s["shard"]["units"])
-                or not 0 <= s["shard"]["i"] < s["shard"]["n"]
+                or not 0 <= s["shard"]["i"] < s["shard"]["n"] or s["shard"]["units"] < 0
                 or not isinstance(s["started_utc"], str)
                 or isinstance(s["wall_s"], bool) or not isinstance(s["wall_s"], (int, float))
+                or not math.isfinite(s["wall_s"])
                 or not isinstance(s.get("load_after", []), list)
                 or any(not isinstance(u, dict) or not {"k", "key", "runs"} <= set(u)
                        or not ints(u["k"]) or not isinstance(u["key"], str)
                        or not isinstance(u["runs"], list)
+                       or any(not isinstance(r, dict) for r in u["runs"])
                        for u in s["done"])):
             raise SystemExit("merge: a shard file is missing fields or has wrong types (damaged)")
     ref = shards[0]
@@ -1700,7 +1706,8 @@ def merge_shards(shards: list[dict]) -> dict:
     started = min(s["started_utc"] for s in shards)
     wall = sum(s["wall_s"] for s in shards)
     loads = [s["load_after"][0] for s in shards
-             if s.get("load_after") and isinstance(s["load_after"][0], (int, float))]
+             if s.get("load_after") and isinstance(s["load_after"][0], (int, float))
+             and not isinstance(s["load_after"][0], bool)]
     note = (f"merged from {n} shards (3.338.G: units k % {n} == i, i = 0..{n - 1}) by "
             "protocol.py merge-shards; started_utc is the earliest shard's, wall_s their sum"
             + (f"; the shards' 1-min load after: max {max(loads):.1f}" if loads else ""))

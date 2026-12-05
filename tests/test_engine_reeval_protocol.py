@@ -1304,7 +1304,9 @@ def test_g2_merge_refuses_missing_duplicate_and_foreign(stubbed):
     for damage in (lambda d: d["shard"].update(n="3"), lambda d: d.update(shard=3),
                    lambda d: d["done"][0].update(k=None), lambda d: d.update(wall_s="1"),
                    lambda d: d["done"].append(7), lambda d: d["done"][0].update(key=[1, 2]),
-                   lambda d: d["shard"].update(i=9), lambda d: d.update(wall_s=True)):
+                   lambda d: d["shard"].update(i=9), lambda d: d.update(wall_s=True),
+                   lambda d: d["shard"].update(units=-1), lambda d: d.update(wall_s=float("nan")),
+                   lambda d: d["done"][0]["runs"].append(7)):
         bad = copy.deepcopy(docs)
         damage(bad[0])
         with pytest.raises(SystemExit, match="damaged"):
@@ -1474,6 +1476,13 @@ def test_cal_save_is_safe_for_parallel_writers(H, tmp_path):
     C.cal_save(f, P, x, None, "default")
     assert "b-5" not in C.cal_load(f, P, None, "default")
     assert "y-1" not in x                                   # the caller's table is never changed
+    n0 = len(x)
+    C.cal_save(f, P, x, None, "default")
+    assert len(x) == n0                                     # no _params added to the caller's table
+    f.write_text("{trunc")                                  # unreadable: the table goes whole
+    x["x-4"] = 4
+    C.cal_save(f, P, x, None, "default")
+    assert {"x-1", "x-2", "x-3", "x-4", "b-6"} <= set(C.cal_load(f, P, None, "default"))
     plain = C.CalTable({"only": 1})                         # built directly: written whole
     C.cal_save(f, P, plain, None, "default")
     assert set(C.cal_load(f, P, None, "default")) == {"only", "_params"}

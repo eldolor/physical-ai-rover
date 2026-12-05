@@ -448,15 +448,16 @@ def cal_save(path: Path, P: dict, table: dict, point: dict | None = None,
     wrote in); its base becomes its own view. A plain dict is written whole."""
     import fcntl
     fp = params_fingerprint(P, point, variant)
-    table["_params"] = fp
     path.parent.mkdir(parents=True, exist_ok=True)
     missing = object()
     with open(path.with_name(path.name + ".lock"), "a") as lk:
         fcntl.flock(lk, fcntl.LOCK_EX)
         out = dict(table)
         base = getattr(table, "loaded", None)
-        if base is not None:
-            disk = _cal_read(path, P, point, variant)
+        disk = _cal_read(path, P, point, variant)
+        # a cache that no longer reads under these parameters (another
+        # fingerprint, truncated) is no writer's prune: the table goes whole
+        if base is not None and (disk or not path.exists()):
             out = {}
             for k in set(base) | set(table) | set(disk):
                 b, m, d = base.get(k, missing), table.get(k, missing), disk.get(k, missing)
@@ -464,8 +465,9 @@ def cal_save(path: Path, P: dict, table: dict, point: dict | None = None,
                 v = m if (mine and not theirs) else d
                 if v is not missing:
                     out[k] = v
-            out["_params"] = fp
+        if base is not None:
             table.loaded = json.loads(json.dumps(dict(table)))
+        out["_params"] = fp
         tmp = path.with_name(f"{path.name}.{os.getpid()}.tmp")
         tmp.write_text(json.dumps(out, indent=1, sort_keys=True) + "\n")
         os.replace(tmp, path)      # never a truncated cache
