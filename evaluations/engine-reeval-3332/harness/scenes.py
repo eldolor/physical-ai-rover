@@ -497,7 +497,7 @@ def _h6(P, point, case, mat, seed):
     H = P["scenes"]["H6"]
     c = H[case["kind"]]
     r = c["diameter"] / 2
-    seg = H["model"]["segment"]
+    seg = H["model"]["path_step"]
     if case["kind"] == "charger":
         R = c["loop_diameter"] / 2
         # a loop of the cable's length: a circle of the loop's size, the

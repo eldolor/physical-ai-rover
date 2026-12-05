@@ -61,6 +61,7 @@
         "max_depth_beyond_mm": {"type": ["number", "null"], "description": "deepest contact beyond the static deflection: what H12's limits judge on a compliant run (total on a rigid run); amendment 1"},
         "metrics": {"type": "object"},
         "signals": {"type": "object", "description": "E2's signals: which were produced, at what rate"},
+        "deform": {"type": "object", "description": "amendment 5: each cloth or cable body's Sim.deform_info -- {name: {model, resolution (m)}}"},
         "J": {"type": "object", "description": "this run's J outcomes, by bar id"},
         "R": {"type": "object", "description": "this run's recorded outcomes"},
         "frames": {"type": "array", "items": {"type": "string"}}

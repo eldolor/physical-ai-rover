@@ -512,3 +512,16 @@ def test_video_pipe_leaves_no_partial_file(tmp_path):
         for _ in range(3):
             write(np.zeros((48, 64, 3), np.uint8))
     assert out.stat().st_size > 0
+
+
+def test_deformable_resolution_is_a_bound():
+    """Amendment 5: cloth tile <= 0.05 m, cable segment <= 0.03 m, the value used reported."""
+    assert P["scenes"]["H5"]["model"]["max_resolution"] == 0.05
+    assert P["scenes"]["H6"]["model"]["max_segment"] == 0.03
+    towel = S.build("H5", P, PT, {"kind": "towel"})
+
+    class Coarse(F.Sim):
+        def deform_info(self, name):
+            return {"model": "grid", "resolution": 0.08}
+    assert any("deform_info" in e for e in C.check_adapter(Coarse, P, towel))
+    assert C.check_adapter(F.Sim, P, towel) == []

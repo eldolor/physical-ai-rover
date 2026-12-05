@@ -60,6 +60,7 @@ class Sim:
     def max_penetration(self) -> float: ...
     def body(self, name: str) -> dict: ...
     def points(self, name: str) -> "ndarray (N, 3)": ...
+    def deform_info(self, name: str) -> dict: ...      # cloth/cable: {"model", "resolution"}
     def cast_rays(self, origins, dirs, max_range: float, include_self: bool = False
                   ) -> tuple["dist (N,)", "body (N,)", "material (N,)"]: ...
     def depth_image(self, pos, rot, hfov_deg, width, height, near, far) -> "HxW float32": ...  # CAN_DEPTH only
@@ -154,10 +155,12 @@ are placed by `shape.pos`/`shape.quat` in the body frame, the body by
 | `free` | a free rigid body of `body.mass`, its centre of mass the solid's (uniform density over its shapes), starting at rest |
 | `kinematic` | a body moved by the engine to `scenes.kinematic_pose(body, sim.time)` (pose and velocity) every step, at infinite mass for contact; it pushes the Rover (H10) |
 | `soft` | a compliant layer (H2's shag, the cushion): the engine's own documented compliant-contact model, calibrated so the Rover at rest on it sinks `body.soft["sink_mm"]` (within 30 %), damping ratio `soft["damping_ratio"]` where the model takes one. Cache the calibration with `common.cal_load`/`cal_save` (keyed by the point and variant) under `R1/results/<engine>/calib-<variant>.json`; set `self.calibrated_sink_mm` to the measured value |
-| `cloth` | F3: the engine's native cloth, or a documented approximation (a grid of particles or capsules), of `body.mass`; `deform["form"]` is "sheet" (the box shape's extents, its thickness the box's z) or "ball" (a balled sock: the sphere); `deform`'s stiffness and resolution are `[PLACEHOLDER]`s |
-| `cable` | F3: native cable or a chain of capsules along `deform["path"]` (world points), diameter `deform["diameter"]`, total mass `body.mass` |
+| `cloth` | F3: the engine's native cloth, or a documented approximation (a grid of particles or capsules), of `body.mass`; `deform["form"]` is "sheet" (the box shape's extents, its thickness the box's z) or "ball" (a balled sock: the sphere); `deform`'s stiffnesses are `[PLACEHOLDER]`s. Its tile is the finest the engine can step, at or under `deform["max_resolution"]` (0.05 m; amendment 5) |
+| `cable` | F3: native cable or a chain of capsules along `deform["path"]` (world points, sampled every `path_step`), diameter `deform["diameter"]`, total mass `body.mass`. Its segment is the finest the engine can step, at or under `deform["max_segment"]` (0.03 m; amendment 5) |
 
-Record in SETTINGS.md which cloth and cable model was used (F3).
+Record in SETTINGS.md which cloth and cable model was used (F3) and the
+resolution actually stepped; `deform_info(name)` returns the same,
+`{"model": str, "resolution": m}`, and every record carries it.
 
 * **Patches** (`scene.patches`): flush regions of the floor (top at z = 0)
   with their own material, H7's spill. No step may be introduced: a box

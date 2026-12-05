@@ -209,6 +209,12 @@ class Sim:
             return np.asarray(b.deform["path"], dtype=float)
         return np.asarray([b.pos], dtype=float)
 
+    def deform_info(self, name):
+        b = self.scene.body(name)
+        return {"model": "rest pose only (the fake does not deform)",
+                "resolution": self.P["scenes"]["H6"]["model"]["path_step"] if b.kind == "cable"
+                else self.P["scenes"]["H5"]["model"]["max_resolution"]}
+
     def cast_rays(self, origins, dirs, max_range, include_self=False):
         o = np.asarray(origins, dtype=float)
         d = np.asarray(dirs, dtype=float)

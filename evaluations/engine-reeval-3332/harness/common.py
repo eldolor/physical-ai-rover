@@ -574,6 +574,13 @@ def check_adapter(Sim, P: dict | None = None, scene=None, variant: str | None = 
             pts = np.asarray(sim.points(sc.name))
             if pts.ndim != 2 or pts.shape[1] != 3:
                 errs.append(f"points({sc.name!r}) is not (N, 3)")
+            info = sim.deform_info(sc.name)
+            bound = (P["scenes"]["H5"]["model"]["max_resolution"] if sc.kind == "cloth"
+                     else P["scenes"]["H6"]["model"]["max_segment"])
+            if not (isinstance(info, dict) and isinstance(info.get("model"), str)
+                    and _real(info.get("resolution")) and 0 < info["resolution"] <= bound):
+                errs.append(f"deform_info({sc.name!r}) must give its model and a resolution "
+                            f"0 < r <= {bound} m (amendment 5)")
     if not isinstance(sim.state_bytes(), (bytes, bytearray)):
         errs.append("state_bytes() is not bytes")
     s = sim.settings()
