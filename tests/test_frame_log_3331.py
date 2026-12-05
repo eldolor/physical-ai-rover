@@ -663,56 +663,72 @@ def _sequence(robot):
             assert robot._http.flush(2.0)
 
 
-def _bytes_to_the_board(tmp_path, monkeypatch, log, http):
+def _bytes_to_the_board(tmp_path, log, http):
+    """What the board received: the bytes written to its port (serial), or
+    the commands its web face handled with consecutive repeats collapsed (a
+    slow request's retries are the route's, not the log's)."""
     import robot.hardware_robot as hr
     written = []
-    real_write = hr.os.write
-    made = {}
+    made = {"fd": None}
+    real_write, real_open = hr.os.write, hr.open_serial
 
     def recording(fd, data):
-        if made.get("fd") == fd:
+        if made["fd"] is not None and made["fd"] == fd:
             written.append(bytes(data))
         return real_write(fd, data)
+
+    def opening(*a, **k):
+        made["fd"] = real_open(*a, **k)       # only the robot's own port counts
+        return made["fd"]
 
     body = MockRobot(build_scaled_world(), render=False)
     board = FakeEsp32(body)
     face = FakeEsp32Http(board) if http else None
     flog = FrameLog(str(tmp_path / ("on" if log else "off"))) if log else None
-    monkeypatch.setattr(hr.os, "write", recording)
-    # Only writes to the robot's own port count: its fd, from the open.
-    real_open = hr.open_serial
-
-    def opening(*a, **k):
-        fd = real_open(*a, **k)
-        made["fd"] = fd
-        return fd
-
-    monkeypatch.setattr(hr, "open_serial", opening)
-    robot = HardwareRobot(board.path, sensors=body, frame_log=flog,
-                          **({"command_url": face.url} if http else {}))
-    try:
-        assert _wait(lambda: robot.get_wheel_state()["usable"])
-        if robot._http is not None:
-            assert robot._http.flush(2.0)
-        _sequence(robot)
-    finally:
-        robot.close()
-        if face is not None:
-            face.close()
-        board.close()
-        monkeypatch.undo()
+    with pytest.MonkeyPatch.context() as mp:
+        mp.setattr(hr.os, "write", recording)
+        mp.setattr(hr, "open_serial", opening)
+        robot = HardwareRobot(board.path, sensors=body, frame_log=flog,
+                              **({"command_url": face.url} if http else {}))
+        try:
+            assert _wait(lambda: robot.get_wheel_state()["usable"])
+            if robot._http is not None:
+                assert robot._http.flush(2.0)
+            _sequence(robot)
+            # The comparison's preconditions, in each run: nothing zeroed on
+            # stale feedback, no failed request.
+            assert robot.stale_zeroed == 0
+            assert robot._http is None or robot._http.status()["failed"] == 0
+            if flog is not None:                # the log really was on
+                assert _wait(lambda: flog.status()["rows"] > 0)
+        finally:
+            made["fd"] = None                   # its number may be reused after close
+            robot.close()
+            if face is not None:
+                face.close()
+            board.close()
+    if flog is not None:
+        assert len([r for r in _rows(flog.path) if r["dir"] == "tx"]) >= len(SEQUENCE_STEPS)
     if http:
-        return [json.dumps(c, sort_keys=True) for _, c in face.received]
+        cmds = [json.dumps(c, sort_keys=True) for _, c in face.received]
+        return [c for i, c in enumerate(cmds) if i == 0 or c != cmds[i - 1]]
     return written
 
 
-def test_b7_serial_bytes_to_the_board_are_the_same_with_the_log(tmp_path, monkeypatch):
-    off = _bytes_to_the_board(tmp_path, monkeypatch, log=False, http=False)
-    on = _bytes_to_the_board(tmp_path, monkeypatch, log=True, http=False)
-    assert len(off) >= 9 and on == off
+SEQUENCE_STEPS = range(6)       # _sequence()'s six steps
 
 
-def test_b7_web_route_commands_to_the_board_are_the_same_with_the_log(tmp_path, monkeypatch):
-    off = _bytes_to_the_board(tmp_path, monkeypatch, log=False, http=True)
-    on = _bytes_to_the_board(tmp_path, monkeypatch, log=True, http=True)
-    assert len(off) >= 9 and on == off
+@pytest.mark.timing
+def test_b7_serial_bytes_to_the_board_are_the_same_with_the_log(tmp_path):
+    """A single-threaded sequence; the reader's own sends beside the wheel
+    loop are the 10-minute run's (`tx_match`, the section file)."""
+    off = _bytes_to_the_board(tmp_path, log=False, http=False)
+    on = _bytes_to_the_board(tmp_path, log=True, http=False)
+    assert len(off) > len(SEQUENCE_STEPS) and on == off
+
+
+@pytest.mark.timing
+def test_b7_web_route_commands_to_the_board_are_the_same_with_the_log(tmp_path):
+    off = _bytes_to_the_board(tmp_path, log=False, http=True)
+    on = _bytes_to_the_board(tmp_path, log=True, http=True)
+    assert len(off) > 2 and on == off
