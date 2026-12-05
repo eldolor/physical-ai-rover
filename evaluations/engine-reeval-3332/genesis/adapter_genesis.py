@@ -65,9 +65,11 @@ FLOOR_HALF = 25.0          # m: the floor's half extent when it is tiled around 
 FLOOR_SLAB = 0.1           # m: a floor tile's depth below z = 0
 ROVER_DAMPRATIO = 1.0      # the Rover's geoms' dampratio (Genesis's default)
 CAL_TOLERANCE = 0.30       # ADAPTER.md: a soft layer's sink within 30 %
-IMPEDANCE_RANGE = (0.05, 0.9)  # amendment 8: solimp dmin = dmax on compliant runs, calibrated in this range
+IMPEDANCE = 0.6312         # amendment 10: solimp dmin = dmax on compliant runs, one value for both
+                           # compliances, chosen so a 5 cm drop's first peak sits near the bracket's
+                           # middle (~10 / ~15 mm); SETTINGS.md has the probe
 DROP_H = 0.05              # m: the impact calibration's flat drop (amendment 8's dynamic half)
-CAL_VERSION = "a8"         # the calibration's meaning: a cache entry of another version is a miss
+CAL_VERSION = "a10"         # the calibration's meaning: a cache entry of another version is a miss
 SOLIMP_WIDTH = 0.001       # m: MuJoCo's default width (irrelevant with dmin = dmax)
 # m: the cloth tile and cable segment actually stepped (amendment 5's bounds
 # are params.json's; the orchestrator's rule picks the finest whose untimed
@@ -167,7 +169,7 @@ class Sim:
         self.static_deflection = 0.0
         self.calibrated_sink_mm = None
         self._timeconst_rover = None        # compliance: the Rover's geoms' timeconst (None: rigid)
-        self._impedance = IMPEDANCE_RANGE[0]
+        self._impedance = IMPEDANCE
         self._timeconst_soft = {}
         self._calibrate()
         self._build(render)
@@ -655,12 +657,12 @@ class Sim:
                 del table[k]
             C.cal_save(path, self.P, table, None, self.variant)
 
-    def _linear_drop_peak(self, k: float) -> float:
-        """The peak sink (m) of the Rover's mass on a critically damped
-        linear spring of stiffness k, dropped flat from DROP_H (amendment 8's
-        dynamic target), integrated at 10 us."""
+    def _linear_drop_peak(self, k: float, zeta: float = 1.0) -> float:
+        """The first peak sink (m) of the Rover's mass on a linear spring of
+        stiffness k and damping ratio zeta, dropped flat from DROP_H
+        (amendment 10's bracket: zeta 1 and 0), integrated at 10 us."""
         m, g = self.point["mass"], self.P["gravity"]
-        c = 2.0 * math.sqrt(k * m)
+        c = 2.0 * zeta * math.sqrt(k * m)
         x, v, xmin, h = DROP_H, 0.0, 0.0, 1e-5
         for _ in range(int(2.0 / h)):          # 2 s: far past any peak
             f = -m * g + ((-k * x - c * v) if x < 0.0 else 0.0)
@@ -672,37 +674,28 @@ class Sim:
         return -xmin
 
     def _calibrate_compliance(self, target: float) -> dict:
-        """Amendment 8: the timeconst sets the static sag (bisection), the
-        impedance d sets the impact: d is bisected so that a flat drop from
-        DROP_H sinks as deep as a critically damped linear spring of k = W /
-        target (within 15 %); the peak grows with d."""
+        """Amendments 8 and 10: the impedance is fixed (IMPEDANCE); the
+        timeconst is bisected for the static sag; the 5 cm drop's peak and the
+        damping ratio it implies are recorded beside it (unscored)."""
         k = self.point["mass"] * self.P["gravity"] / target
-        want = self._linear_drop_peak(k)
-        lo, hi = IMPEDANCE_RANGE
-        best = None
-        for _ in range(10):
-            d = 0.5 * (lo + hi)
-            self._impedance = d
-            try:
-                st = self._bisect(lambda tc: self._settle_sink(rover_tc=tc), target)
-            except CalibrationMiss as miss:
-                # no timeconst gives the sag at this d. At a fixed timeconst the
-                # sag falls as d rises (the probes: the timeconst for 1.5 mm runs
-                # 0.007 s at d 0.05 to 0.078 s at 0.9), so a sag short of the
-                # target asks for a smaller d and one past it for a larger
-                lo, hi = (lo, d) if miss.sag < target else (d, hi)
-                continue
-            peak = self._drop_peak(st["timeconst"])
-            row = dict(st, impedance=d, drop_peak_m=peak, drop_target_m=want, k_harness=k)
-            if best is None or abs(peak - want) < abs(best["drop_peak_m"] - want):
-                best = row
-            if abs(peak - want) <= 0.05 * want:
-                break
-            lo, hi = (d, hi) if peak < want else (lo, d)
-        if best is None or abs(best["drop_peak_m"] - want) > 0.15 * want:
-            got = "none" if best is None else f"{1000 * best['drop_peak_m']:.2f} mm"
-            raise RuntimeError(f"impact calibration missed: drop peak {got}, linear {1000 * want:.2f} mm")
-        return best
+        self._impedance = IMPEDANCE
+        st = self._bisect(lambda tc: self._settle_sink(rover_tc=tc), target)
+        peak = self._drop_peak(st["timeconst"])
+        return dict(st, impedance=IMPEDANCE, drop_peak_m=peak, k_harness=k,
+                    drop_linear_critical_m=self._linear_drop_peak(k, 1.0),
+                    drop_linear_undamped_m=self._linear_drop_peak(k, 0.0),
+                    implied_zeta=self._implied_zeta(k, peak))
+
+    def _implied_zeta(self, k: float, peak: float):
+        """The damping ratio of a linear spring-damper of k whose drop peak is
+        `peak` (bisection; None outside [0, 1])."""
+        lo, hi = 0.0, 1.0
+        if not (self._linear_drop_peak(k, 1.0) <= peak <= self._linear_drop_peak(k, 0.0)):
+            return None
+        for _ in range(30):
+            z = 0.5 * (lo + hi)
+            lo, hi = (lo, z) if self._linear_drop_peak(k, z) < peak else (z, hi)
+        return 0.5 * (lo + hi)
 
     def _rest_on_floor(self, rtc=None) -> float:
         """The centre of mass's rest height on the flat floor at this point,
