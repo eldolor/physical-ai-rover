@@ -63,6 +63,15 @@ STUB = {
                     self.t = sim.time
                     self.last = self.snapshot(sim)
                     self.last["scan"] = _scan(sim, self.P, self.faults)
+                    f = self.faults
+                    if f is not None and f.spec:   # each fault also drops its own depth pixels
+                        img = np.array(self.last["depth"]["image"], dtype=float)
+                        for s_, fs in sorted(f.spec.items()):
+                            for name in sorted(fs):
+                                if name not in f.noop:
+                                    r = np.random.default_rng(zlib.crc32(f"{s_}:{name}".encode()))
+                                    img = np.where(r.random(img.shape) < 0.2, np.inf, img)
+                        self.last["depth"]["image"] = img
             def read(self):
                 return dict(self.last or {}, imu={}, wheels={})
             def snapshot(self, sim):
@@ -137,6 +146,10 @@ def H(stub_dir):
     other evaluations ship a `common` too, so both are given back after."""
     saved_mods = {n: sys.modules.pop(n, None) for n in _NAMES}
     saved_path = list(sys.path)
+    saved_env = os.environ.get("R1_SENSOR_LAYER")
+    # the stub, never harness/'s real sensor layer, for this module and its
+    # children (protocol.sensor_layer reads it; harness/ would shadow it)
+    os.environ["R1_SENSOR_LAYER"] = str(stub_dir)
     sys.path[:0] = [str(stub_dir), str(HARNESS)]
     import fake_adapter  # noqa: F401
     import protocol  # noqa: F401
@@ -144,6 +157,10 @@ def H(stub_dir):
     mods = {n: sys.modules[n] for n in ("common", "scenes", "fake_adapter", "protocol", "run_r1")}
     yield type("H", (), mods)
     sys.path[:] = saved_path
+    if saved_env is None:
+        os.environ.pop("R1_SENSOR_LAYER", None)
+    else:
+        os.environ["R1_SENSOR_LAYER"] = saved_env
     for n, m in saved_mods.items():
         if m is None:
             sys.modules.pop(n, None)
@@ -251,7 +268,9 @@ class _Contacts:
         self.dt, self.time, self._c, self._acc, self._vz = 0.002, 2.0, contacts, acc_z, vz
 
     def contacts(self):
-        return self._c
+        c = self._c(self) if callable(self._c) else self._c
+        self.time += self.dt                # the clock advances one step per contacts() call
+        return c
 
     def chassis(self):
         return {"x": 0.0, "y": 0.0, "z": 0.05, "roll": 0.0, "pitch": 0.0, "yaw": 0.0,
@@ -309,9 +328,9 @@ def test_h12_residual_and_balance_on_a_compliant_run(H):
     assert d["bodies"]["step"]["contact"]["force_n"] == pytest.approx(4 * share)
     assert d["max_mm"] == pytest.approx(12.4) and d["max_beyond_mm"] == pytest.approx(0.4)
     assert d["bodies"]["step"]["contact"]["part_kind"] == "wheel" and "rest" in d["clause"]
-    # the edge's horizontal normal leaves the balance unjudged here (friction
-    # would carry vertical load), never failed
-    assert d["balance"]["pass"] is None and d["pass"]
+    # the edge's horizontal normal leaves the balance without a sample here
+    # (friction would carry vertical load): H12 'unverified' (amendment 11)
+    assert d["balance"]["pass"] is None and d["pass"] is None and d["unverified"]
     # on flat floor the balance holds ...
     d = pr.h12_depth(_record(H, _Contacts(floor), sc, pt), sc, 0.03)
     assert d["balance"]["pass"] and d["balance"]["samples"] > 0 and d["pass"]
@@ -429,6 +448,9 @@ def test_fresh_process_hashes_repeat(H, env):
     assert e5["bars"]["E5"]["pass"], e5["bars"]["E5"]
     assert set(e5["bars"]["E5"]["detail"]["applies"]) == {"scan:dropout_dark", "scan:age",
                                                           "camera:recall"}
+    where = e5["bars"]["E5"]["detail"]["where"]
+    assert list(where["scan:dropout_dark"]) == ["H8-sofa"]          # where dark is in the scan plane
+    assert list(where["camera:recall"]) == ["H3-shoes"]
 
 
 def test_e5_fails_a_fault_that_changes_nothing(H, env, monkeypatch):
@@ -592,3 +614,88 @@ def test_pivot_record_must_match_the_compliance_axis(H, env):
     with pytest.raises(SystemExit, match="compliance axis"):
         pr.plausible_points("fake", "default", "plausible", True)
     assert pr.plausible_points("fake", "default", "plausible", False) == []
+
+
+
+def test_push_bound_on_a_compliant_run(H):
+    """Amendment 11: stalled against a static obstacle, the horizontal F_n * n
+    on it <= 1.1 n_driven tau_max / r + m |a_h|; one failing sample fails H12;
+    no evaluable sample leaves it unverified."""
+    pr, S = H.protocol, H.scenes
+    pt = _pt(H, compliance="compliant_3mm")            # outer4, tau_max 1 N m: cap 100 N
+    sc = S.build("H1", pr.P, pt, {"kind": "step", "height": 0.012, "top": "hardwood",
+                                  "angle_deg": 0.0})
+    share = 3.9 * 9.81 / 6
+    floor = [_contact(f"rover/{w}", "floor", 0.003, share) for w in ("L0", "L1", "L2", "R0", "R1", "R2")]
+
+    def stall(edge_force):
+        # floor only until 3.5 s (the stub starts at 2 s: balance samples), then the edge
+        edge = _contact("rover/L0", "step", 0.012, edge_force, nz=0.0)
+        edge["normal"] = (-1.0, 0.0, 0.0)
+        return lambda sim: floor if sim.time < 3.5 else floor + [edge]
+    honest = pr.h12_depth(_record(H, _Contacts(stall(4 * share)), sc, pt, steps=1500), sc, 0.03)
+    assert honest["push_bound"]["samples"] > 0 and honest["push_bound"]["pass"]
+    assert honest["balance"]["pass"] and honest["pass"] is True
+    fat = pr.h12_depth(_record(H, _Contacts(stall(400.0)), sc, pt, steps=1500), sc, 0.03)
+    assert fat["push_bound"]["pass"] is False and fat["pass"] is False
+    assert fat["push_bound"]["worst"]["body"] == "step"
+
+    class Moving(_Contacts):                            # never stalled: no push sample
+        def chassis(self):
+            return dict(super().chassis(), vx=0.1)
+    moving = pr.h12_depth(_record(H, Moving(stall(4 * share)), sc, pt, steps=1500), sc, 0.03)
+    assert moving["push_bound"]["applicable"] and moving["push_bound"]["samples"] == 0
+    assert moving["pass"] is None and any("push bound" in u for u in moving["unverified"])
+
+
+def test_drop_bracket_and_check(H):
+    """Amendment 10: the bracket at the CAD's even share (the orchestrator's
+    figures: p_crit 4.94 / 7.27 mm, p_undamped 13.84 / 20.58 mm), the check,
+    and the implied damping ratio."""
+    C, pr = H.common, H.protocol
+    P = pr.P
+    pt15, pt3 = _pt(H, compliance="compliant_1.5mm"), _pt(H, compliance="compliant_3mm")
+    b15, b3 = C.drop_bracket(P, pt15, "L1"), C.drop_bracket(P, pt3, "L1")
+    assert b15["d_s"] == pytest.approx(0.0015) and b3["d_s"] == pytest.approx(0.003)
+    assert b15["p_crit"] * 1000 == pytest.approx(4.94, abs=0.01)
+    assert b3["p_crit"] * 1000 == pytest.approx(7.27, abs=0.01)
+    assert b15["p_undamped"] * 1000 == pytest.approx(13.84, abs=0.01)
+    assert b3["p_undamped"] * 1000 == pytest.approx(20.58, abs=0.01)
+    assert C.drop_bracket(P, _pt(H), "L1") is None                       # rigid
+    shares = C.wheel_shares(P, dict(pt15, com_x=0.02))
+    assert sum(shares.values()) == pytest.approx(3.9 * 9.81)
+    assert shares["L0"] > shares["L1"] > shares["L2"]                    # com ahead loads the front
+    errs, rec = C.check_drop(P, pt15, {"p": 0.010, "wheel": "L1", "peak_t": 0.02, "settle_t": 0.3})
+    assert errs == [] and 0.0 < rec["implied_zeta"] < 1.0
+    p_half = C.drop_peak_model(0.0015, 0.5, 0.05, 9.81)[0]
+    assert C.implied_zeta(P, 0.0015, p_half) == pytest.approx(0.5, abs=0.01)
+    assert C.check_drop(P, pt15, {"p": 0.0415, "wheel": "L1"})[0]       # Genesis's 41.5 mm: too soft
+    assert C.check_drop(P, pt15, {"p": 0.0030, "wheel": "L1"})[0]       # stiffer than critical
+    assert C.check_drop(P, pt15, None)[0]
+    assert C.check_drop(P, _pt(H), None) == ([], None)                  # rigid: nothing to check
+
+
+def test_compliant_adapter_needs_slopes_and_drop(H, env):
+    C, pr, F = H.common, H.protocol, H.fake_adapter
+    P = pr.P
+
+    class Spring(F.Sim):
+        COMPLIANT = True
+        DROP_ZETA = 0.3
+
+        def contact_slopes(self):
+            k = C.contact_k(P, self.point)
+            return {"1x": k, "4x": k}
+
+        def drop_peak(self):
+            ds = C.wheel_shares(P, self.point)["L0"] / C.contact_k(P, self.point)
+            p, t = C.drop_peak_model(ds, self.DROP_ZETA, 0.05, 9.81)
+            return {"p": p, "wheel": "L0", "peak_t": t, "settle_t": None}
+    assert C.check_adapter(Spring, P) == []
+    soft = type("Soft", (Spring,), {"drop_peak": lambda self: {"p": 0.06, "wheel": "L0"}})
+    assert any("amendment 10" in e for e in C.check_adapter(soft, P))
+    res = pr.t_pivot(Spring, "default", pts=[_pt(H, compliance="compliant_1.5mm")])
+    run = res["runs"][0]["metrics"]
+    assert run["drop"]["implied_zeta"] == pytest.approx(0.3, abs=0.02)
+    res = pr.t_pivot(soft, "default", pts=[_pt(H, compliance="compliant_1.5mm")])
+    assert res["points"][0]["plausible"] is False and "amendment 10" in res["points"][0]["why"]

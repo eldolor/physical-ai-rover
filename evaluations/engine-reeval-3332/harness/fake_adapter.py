@@ -6,7 +6,9 @@ Pure Python and numpy, no physics engine: a kinematic Rover on the base
 floor whose wheels follow a velocity servo (kv, tau_max) and whose body
 follows its wheels, stopping at any scene box taller than it can climb.
 Its ray cast is analytic (boxes as oriented boxes; cylinders, spheres and
-convex shapes by their bounding boxes). It exists to pin ADAPTER.md's
+convex shapes by their bounding boxes, so it disagrees with the analytic
+answer key on curved and convex shapes, by design; cloth and cables are hit
+at their rest shape). It exists to pin ADAPTER.md's
 interface (tests/test_engine_reeval_harness.py) and to run protocol.py
 end to end without an engine. Its numbers mean nothing about any engine.
 """
@@ -58,12 +60,34 @@ class Sim:
 
     # -- the scene as oriented boxes, for the fake's contacts and rays --------
     def _scene_boxes(self):
+        """What the fake's contact sees: every body but cloth and cable (it
+        drives over those)."""
+        return [(b, sh) for b in self.scene.bodies if b.kind not in ("cloth", "cable")
+                for sh in b.shapes]
+
+    def _deform_boxes(self):
+        """What the fake's rays also hit (ADAPTER.md: 'a cloth or cable is hit
+        at its current shape'; the fake's never moves): a cloth's rest shape,
+        and a cable as a box per path segment, in world coordinates."""
         out = []
         for b in self.scene.bodies:
-            if b.kind in ("cloth", "cable"):
-                continue
-            for sh in b.shapes:
-                out.append((b, sh))
+            if b.kind == "cloth":
+                for sh in b.shapes:
+                    c, R, size = self._shape_box(sh)
+                    Rb = C.quat_to_mat(b.quat)
+                    out.append((b, np.asarray(b.pos) + Rb @ c, Rb @ R, size))
+            elif b.kind == "cable":
+                p = np.asarray(b.deform["path"], dtype=float)
+                d = b.deform["diameter"]
+                for a, e in zip(p[:-1], p[1:]):
+                    v = e - a
+                    L = float(np.linalg.norm(v))
+                    if L <= 0:
+                        continue
+                    yaw = math.atan2(v[1], v[0])
+                    pitch = -math.atan2(v[2], math.hypot(v[0], v[1]))
+                    R = C.quat_to_mat(C.rpy_to_quat(0.0, pitch, yaw))
+                    out.append((b, (a + e) / 2, R, np.array([L, d, d])))
         return out
 
     @staticmethod
@@ -228,6 +252,7 @@ class Sim:
         hit = (t > 0) & (t < dist)
         dist[hit], body[hit], mat[hit] = t[hit], "floor", self.scene.floor.name
         boxes = [(b.name, b.material.name, ctr, R, size) for b, ctr, R, size in self._world_boxes()]
+        boxes += [(b.name, b.material.name, ctr, R, size) for b, ctr, R, size in self._deform_boxes()]
         if include_self:
             Rb = C.quat_to_mat(self.chassis()["quat"])
             pb = np.array([self.x, self.y, self.z])
