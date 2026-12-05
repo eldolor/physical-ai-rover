@@ -195,6 +195,19 @@ def test_band_reads_a_box_ahead():
     assert "box" in snap["band_bodies"] and "box" in [o["name"] for o in snap["camera"]["objects"]]
     ob = next(o for o in snap["camera"]["objects"] if o["name"] == "box")
     assert ob["class"] == "box" and ob["floor_point"][0] == pytest.approx(0.5, abs=0.05)
+    # the floor point is in the body frame: the same box seen from a turned,
+    # displaced Rover reads the same body-frame point
+    yaw = math.radians(40.0)
+    ch = dict(R.resting_chassis(sc), x=1.0, y=-2.0, yaw=yaw, quat=C.rpy_to_quat(0, 0, yaw))
+    moved = S.Scene(name="H3", case=sc.case, floor=sc.floor, start=(1.0, -2.0, yaw),
+                    bodies=tuple(S.Body(name=b.name, kind="static", material=b.material,
+                                        shapes=b.shapes, quat=C.rpy_to_quat(0, 0, yaw),
+                                        pos=(1.0 + math.cos(yaw) * b.pos[0] - math.sin(yaw) * b.pos[1],
+                                             -2.0 + math.sin(yaw) * b.pos[0] + math.cos(yaw) * b.pos[1],
+                                             b.pos[2])) for b in sc.bodies))
+    snap2 = SN.Rig(P, PT, moved).snapshot(R.RefSim(P, moved, ch))
+    ob2 = next(o for o in snap2["camera"]["objects"] if o["name"] == "box")
+    assert ob2["floor_point"] == pytest.approx(ob["floor_point"], abs=1e-6)
 
 
 def test_a_thin_cable_is_in_no_depth_reading():

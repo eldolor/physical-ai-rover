@@ -50,8 +50,9 @@ where the engine renders, and not required"). The pan-tilt view
 `hfov_deg`, `width` x `height`, reach `max_range`), at `sensors.camera.fps`,
 cast every `CAMERA_STRIDE` px. Each scene body hit is an object: its box
 (pixel extents, widened by the stride) and the floor point, where the ray
-through the box's bottom centre meets the base floor (z = 0) within reach,
-else None; its class is `sensors.camera.classes`' whose name the body's
+through the box's bottom centre meets the ground the Rover stands on (its
+body frame's z = 0 plane) within reach, as (x, y) in the BODY frame from the
+body origin (3.338.B: phase 1's avoidance reads it so), else None; its class is `sensors.camera.classes`' whose name the body's
 starts with (`CLASS_OF` for the rest), None for walls, steps and the floor.
 
 **IMU and wheels** at `rover.imu.hz`, as the engine gives them.
@@ -247,6 +248,7 @@ class Rig:
     def _camera_cast(self, sim, ch, stride: int = CAMERA_STRIDE) -> list:
         c = self.P["rover"]["pt_camera"]
         pos, R = C.sensor_pose(self.P, ch, "pt_camera", self.pan, self.tilt)
+        Rb, pb = C.quat_to_mat(ch["quat"]), np.array([ch["x"], ch["y"], ch["z"]])
         W, H = int(c["width"]), int(c["height"])
         dirs, u, v, fx = reference.pinhole(R, c["hfov_deg"], W, H, stride)
         h, w = dirs.shape[:2]
@@ -262,14 +264,16 @@ class Rig:
             vv, uu = np.nonzero(body == name)
             u0, u1 = float(u[uu.min()]), float(min(W - 1, u[uu.max()] + stride - 1))
             v0, v1 = float(v[vv.min()]), float(min(H - 1, v[vv.max()] + stride - 1))
-            # the ray through the box's bottom centre to the base floor
+            # the ray through the box's bottom centre to the ground the Rover
+            # stands on (its body frame's z = 0 plane), in the BODY frame
             cam = np.array([1.0, -((u0 + u1) / 2 - cx) / fx, -(v1 - cy) / fx])
-            d = R @ cam
+            d = Rb.T @ (R @ cam)
+            o = Rb.T @ (pos - pb)
             fp = None
             if d[2] < 0:
-                t = -pos[2] / d[2]
-                p = pos + t * d
-                if np.linalg.norm(p - pos) <= c["max_range"]:
+                t = -o[2] / d[2]
+                p = o + t * d
+                if np.linalg.norm(p - o) <= c["max_range"]:
                     fp = (float(p[0]), float(p[1]))
             objects.append({"name": name, "class": classify(name, classes),
                             "box": (u0, v0, u1, v1), "floor_point": fp})
