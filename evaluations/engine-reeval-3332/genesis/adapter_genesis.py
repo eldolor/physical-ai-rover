@@ -784,7 +784,10 @@ class Sim:
         settle = None
         if final > 0 and float(np.ptp(tail)) <= 0.05 * final:
             off = np.flatnonzero(np.abs(d - final) > 0.05 * final)
-            settle = float(t[off[-1] + 1]) - t_touch if len(off) and off[-1] + 1 < n else None
+            if not len(off):
+                settle = 0.0                      # within the band throughout
+            elif off[-1] + 1 < n:
+                settle = float(t[off[-1] + 1]) - t_touch
         return {"p": p, "wheel": w, "peak_t": tp - t_touch, "settle_t": settle}
 
     def drop_peak(self) -> dict:
