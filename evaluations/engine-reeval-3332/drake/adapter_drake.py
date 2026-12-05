@@ -1115,6 +1115,18 @@ class Sim:
         return {"acc": tuple(float(v) for v in f), "gyro": tuple(float(v) for v in gy)}
 
     def _contact_list(self):
+        """Every contact now. Cached per step (contacts(), wheels()' normal
+        forces and max_penetration() all read it each step; the contact
+        results change only when the state does, and the state changes only in
+        step() or before the first one)."""
+        key = (self.k, self.context.get_time())
+        if getattr(self, "_cl_key", None) == key:
+            return self._cl
+        self._cl = self._contact_list_now()
+        self._cl_key = key
+        return self._cl
+
+    def _contact_list_now(self):
         cr = self.plant.get_contact_results_output_port().Eval(self.pc)
         out = []
         for i in range(cr.num_point_pair_contacts()):
