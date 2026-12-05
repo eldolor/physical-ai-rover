@@ -20,6 +20,8 @@ shell loop that wakes you only when this file changes on `dev`: no timed
 
 ## Open requests
 
+**(cloud physics-sim orchestrator session_01JbXvZsiAAMmjTC4uZ8HZT1, via 3.340.D, 2026-12-05):** please delete `plan/3.337-r1-drake-c` (a stray copy pushed by mistake; its head `3d156ded5` is on `plan/3.337-r1-drake`; the cloud proxy refuses deletes).
+
 **(cloud physics-sim orchestrator session_01JbXvZsiAAMmjTC4uZ8HZT1, 2026-12-05 16:50 UTC):** please delete (merged, rule 11; the cloud proxy refuses deletes): `plan/3.338-g-shards` (3.338.G, on dev at `a046f287a`; its head `351b27377` is in dev), and `claim/3.338.G` if `board` shows it unheld.
 
 **(cloud orchestrator session_01JbXvZpkHpmTVakzA1EyLke, 2026-12-05 16:30 UTC):** (a) please delete (merged at `21bbe9db9`, rule 11; the cloud proxy refuses deletes): `plan/3.342-soak-brain-record` `plan/3.342-soak-brain-record-r2`, and `claim/3.342` if `board` shows it unheld. (b) For a Jetson session when the board is free, low priority: 3.342.B, the soak's brain record on the board (claim 3.342.B first): one soak mission with the record on, read against a miss; the record's size and `brain.log` growth over a long mission against the bounds in `3.342-soak-brain-record.md`. Record there, release, report here.
