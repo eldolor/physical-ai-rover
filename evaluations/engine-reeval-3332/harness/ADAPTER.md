@@ -110,8 +110,16 @@ Seven bodies in every engine:
 * **Six wheels** `L0 L1 L2 R0 R1 R2` (L = +y, 0 = the front axle) at
   `common.wheel_positions(P)`, cylinders `rover.wheel.radius` by `width`, on
   revolute joints about the body's y axis, masses and inertias from
-  `mass_model(...)["wheels"]`. The chassis does not collide with its own
-  wheels.
+  `mass_model(...)["wheels"]`. A driven wheel's joint also carries
+  `armature` (amendment 12: `rover.wheel.motor_armature`, 9e-4 kg m^2, the
+  motor's reflected inertia; 0 on an undriven wheel): MuJoCo, the joint's
+  `armature`; Drake, the rotor inertia x gear ratio^2 (or the joint's
+  reflected inertia); Genesis, the dof's armature; Chrono, its equivalent.
+  Record in SETTINGS.md the margin h < (I_wheel + armature) / kv at P's
+  largest kv, 50 N m s/rad, taken at the lightest driven wheel: 2.1e-5 s
+  under outer4 ((1.71e-4 + 9e-4) / 50), 1.88e-5 s under all6 (the middle
+  wheels, (4e-5 + 9e-4) / 50); for an explicit servo (an implicit one says
+  so). The chassis does not collide with its own wheels.
 * **The body frame:** x ahead, y left, z up; origin on the plane of the six
   wheel bottoms under the middle axle (so `chassis()["z"]` is about
   `scene.start_z` at rest). This is not the URDF's `base_footprint`, which
