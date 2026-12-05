@@ -99,15 +99,21 @@ modulus to about 1/100 of Young's modulus" (the tutorial; its example,
 | P's setting | Hydroelastic model (tyre modulus) | Point model (tyre `point_stiffness`) |
 |---|---|---|
 | **rigid** | **1e7 Pa**, Drake's default (`DefaultProximityProperties().hydroelastic_modulus`): A1 measured a 0.12-0.16 mm rest sink, so near-rigid. A rigid-rigid tyre is not possible in hydroelastic contact (it would fall back to point, which is 2a) | **1e6 N/m**, the default: about 7 um at rest |
-| **compliant** | the softest step of the ladder **1e7, 3e6, 1e6, 3e5, 1e5 Pa** (1e5 Pa is the tutorial's rule applied to a 10 MPa rubber) whose rest deflection, at P's heaviest mass (4.4 kg) on flat floor, is **at most 1.5 mm** | the stiffness giving the same **1.5 mm** rest deflection at 4.4 kg (a wheel's share is m g / 6; Drake's series rule with the floor's 1e6 N/m included) |
+| **compliant** | the softest step of the ladder **1e7, 3e6, 1e6, 3e5, 1e5 Pa** (1e5 Pa is the tutorial's rule applied to a 10 MPa rubber) whose static deflection under the Rover's weight on flat floor is within `params.json`'s engine-neutral compliant-deflection target | the tyre stiffness giving that same static deflection (a wheel's share is m g / 6; Drake's series rule with the floor's 1e6 N/m included) |
 
-Why 1.5 mm: H12 caps tyre-floor depth at 3 mm ("a loaded rubber tyre
-deflects about that much"). Half of it at rest leaves the other half for
-the dynamic loads of phase 2's impacts. The ladder step is chosen by a
-2 s rest measurement before any scene runs, recorded in
-`R1/results/drake/` as a calibration (as A1 calibrated its patch), not
-as a scored run. Edges stay rigid in both settings: the hurdles' edges are
-wood, tile and steel; the carpets and shag are section 4's soft floors.
+**The target is `params.json`'s, not this page's** (the orchestrator,
+2026-12-05, before any run, under the user's standing order of
+2026-12-04): P's compliant end must mean the same thing in every engine
+(F4), so the harness holds it as one engine-neutral number, "the softest
+contact whose static deflection under the Rover's weight is <= 1.5 mm"
+at the time of writing (half of H12's 3 mm tyre figure, leaving the other
+half for phase 2's impacts). The adapter reads the key and maps this
+page's ladder to it; if its value changes, `params.json` governs. The
+ladder step is chosen by a 2 s rest measurement before any scene runs,
+recorded in `R1/results/drake/` as a calibration (as A1 calibrated its
+patch), not as a scored run. Edges stay rigid in both settings: the
+hurdles' edges are wood, tile and steel; the carpets and shag are section
+4's soft floors.
 
 ## 3. The motor inside the solver (F2)
 
@@ -172,7 +178,7 @@ to the orchestrator for R1I.
 
 | Sensor | How Drake produces it |
 |---|---|
-| **Rays (E1's scan, E7's "rays it can cast from any point")** | Drake's `QueryObject` has no ray-cast query (its methods, listed from this wheel: penetration, contact surfaces, signed distance, AABB/OBB, poses, and the three renders). Its own ray casting is **`QueryObject::RenderDepthImage`**: a group of rays from one origin is rendered by the fewest pinhole depth cameras of at most 90 degrees that cover them, each ray reading the pixel it passes through, range = depth / cos(angle off the optical axis). The D500's 450 rays at 10 Hz are cast at their own instants: each 1 ms step renders the rays due in it (about 4.5) at the lidar's pose then, so a point's time is exact to the step (3.42's per-point timing; the 222 us spacing within a step is not resolved, under 0.5 mm of travel at 0.5 m/s). The Rover's own mast and pan-tilt column are in the scene, so they occlude astern as the real ones do (`astern_occluded`). Cross-check, not the sensor: `ComputeSignedDistanceToPoint` sphere-tracing along a ray |
+| **Rays (E1's scan, E7's "rays it can cast from any point")** | **Drake's primitive for E1 is rendered depth; the harness's analytic cast is the answer key** (accepted by the orchestrator, 2026-12-05). Drake's `QueryObject` has no ray-cast query (its methods, listed from this wheel: penetration, contact surfaces, signed distance, AABB/OBB, poses, and the three renders). Its own ray casting is **`QueryObject::RenderDepthImage`**: a group of rays from one origin is rendered by the fewest pinhole depth cameras of at most 90 degrees that cover them, each ray reading the pixel it passes through, range = depth / cos(angle off the optical axis). The D500's 450 rays at 10 Hz are cast at their own instants: each 1 ms step renders the rays due in it (about 4.5) at the lidar's pose then, so a point's time is exact to the step (3.42's per-point timing; the 222 us spacing within a step is not resolved, under 0.5 mm of travel at 0.5 m/s). The Rover's own mast and pan-tilt column are in the scene, so they occlude astern as the real ones do (`astern_occluded`). Cross-check, not the sensor: `ComputeSignedDistanceToPoint` sphere-tracing along a ray |
 | **OAK-D floor band (E1)** | `RenderDepthImage` from the OAK-D's pose and intrinsics (`params.json`), its near limit as the camera's `DepthRange` minimum (Drake reports nearer pixels as 0, "too close"); reduced by the harness's floor-band code, not by the adapter |
 | **Pan-tilt stand-in detector (E1), the chassis mask (E1b)** | `RenderLabelImage` from the pan-tilt camera's link (`pt_camera_link`), every hurdle object and every Rover part given its own `RenderLabel` (`PerceptionProperties`): boxes and floor-touch points per object, and the mask of what the Rover's deck, mast and wheels hide. RGB from `RenderColorImage` where asked (recorded, not required by E1) |
 | **Wheel encoders, body pose (E2)** | joint angles and the floating base's pose from the plant's state, sampled at 20 Hz |
