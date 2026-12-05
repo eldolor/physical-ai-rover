@@ -8,6 +8,7 @@ recorded before and after, and a failure written beside a good result as
 
     python3 run_r1.py <engine> [--tests pivot,H1,...] [--variants point,...]
                       [--quick] [--points plausible|all|ID,...] [--results DIR]
+                      [--plan a13]      # amendment 13's run set (3.338): scenes and hold
     python3 run_r1.py <engine> --timed ...     # the timed-runs worker's timed.py
 
 Results: R1/results/<engine>/<test>-<variant>.json (schema.json). The pivot
@@ -95,10 +96,13 @@ def run(engine: str, test: str, variant: str, results: Path, extra=()) -> dict:
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("engine", choices=C.ENGINES + ("fake",))
-    ap.add_argument("--tests", default=",".join(TESTS))
+    ap.add_argument("--tests")
     ap.add_argument("--variants")
     ap.add_argument("--quick", action="store_true")
-    ap.add_argument("--points", default="plausible")
+    ap.add_argument("--points")
+    ap.add_argument("--plan", choices=("frozen", "a13"), default="frozen",
+                    help="a13: amendment 13's fixed run set for the scenes and hold, from the "
+                         "committed subset-<variant>.json (refused with --quick or --points)")
     ap.add_argument("--results", default=str(C.ROUND_DIR / "results"))
     ap.add_argument("--timed", action="store_true",
                     help="hand over to harness/timed.py (the timed-runs worker's)")
@@ -117,16 +121,32 @@ def main(argv=None) -> int:
     unknown = [v for v in vs if v not in info["variants"]]
     if unknown:
         ap.error(f"{a.engine} has no variant {unknown} (it has {info['variants']})")
-    tests = [t for t in a.tests.split(",") if t]
+    tests = [t for t in (a.tests or ",".join(TESTS)).split(",") if t]
     bad = [t for t in tests if t not in TESTS]
     if bad:
         ap.error(f"unknown tests {bad}; known: {TESTS}")
-    extra = (["--quick"] if a.quick else []) + ["--points", a.points]
+    a13 = a.plan == "a13"
+    if a13 and (a.quick or a.points):
+        ap.error("--plan a13 is refused with --quick or --points: amendment 13 fixes its points "
+                 "from the subset file and never rescales seeds (3.338)")
+    if a13 and "pivot" in tests:
+        if a.tests:                    # named: refused; the default list: left out
+            ap.error("--plan a13 never re-runs `pivot`: a new pivot record changes the sha256 "
+                     "the committed subset is fixed on (amendment 13)")
+        tests = [t for t in tests if t != "pivot"]
+    extra = (["--quick"] if a.quick else []) + ["--points", a.points or "plausible"]
     failed = 0
     for v in vs:
         for t in tests:
-            res = run(a.engine, t, v, Path(a.results), extra if t not in ("pivot",) else
-                      (["--quick"] if a.quick else []))
+            if t == "pivot":
+                ex = ["--quick"] if a.quick else []
+            elif a13 and (t in S.SCENES or t == "hold"):
+                ex = ["--plan", "a13"]
+            elif t in S.SCENES or t == "hold":
+                ex = extra
+            else:
+                ex = ["--quick"] if a.quick else []
+            res = run(a.engine, t, v, Path(a.results), ex)
             failed += "error" in res
             if t == "pivot" and "error" in res:
                 # never judge scenes on an older narrowing (3.332: the pivot narrows P first)

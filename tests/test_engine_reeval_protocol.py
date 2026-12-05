@@ -737,3 +737,409 @@ def test_drop_wheel_must_be_a_most_loaded_one(H):
     good = C.check_drop(pr.P, pt, {"p": 0.010, "wheel": "L0"})
     lighter = C.check_drop(pr.P, pt, {"p": 0.010, "wheel": "L2"})
     assert good[0] == [] and any("most-loaded" in e for e in lighter[0])
+
+
+# -- amendment 13: the fixed run set (3.338.F) --------------------------------------------
+
+def _core(H, p):
+    return {a: p[a] for a in H.protocol.CORE_AXES}
+
+
+def _write_pivot(H, env, plausible_ids, compliant, order=1):
+    """A pivot record as protocol.main writes one (what plausible_points
+    reads), over C.grid, the given core ids plausible; `order` -1 reverses
+    its points."""
+    pr, C = H.protocol, H.common
+    g = C.grid(pr.P, pr.CORE_AXES, compliant=compliant)
+    pts = [{"id": pr.core_id(p), "point": p, "plausible": pr.core_id(p) in plausible_ids}
+           for p in g][::order]
+    rec = {"quick": False, "params_fingerprint": C.params_fingerprint(pr.P), "points": pts,
+           "runs": [{"metrics": {"contact_k": None}} for _ in pts]}
+    f = env / "fake" / "pivot-default.json"
+    f.parent.mkdir(parents=True, exist_ok=True)
+    f.write_text(json.dumps(rec) + "\n")
+    return f
+
+
+def _cost_model():
+    """R1/amendment13_cost.py as a module (it reads its flags in main only)."""
+    import importlib.util
+    path = HARNESS.parent / "R1" / "amendment13_cost.py"
+    saved = list(sys.argv)
+    spec = importlib.util.spec_from_file_location("amendment13_cost", path)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    assert sys.argv == saved                     # importing it leaves argv alone
+    return mod
+
+
+def test_a13_condition_designs(H):
+    pr = H.protocol
+    pt = _pt(H)
+    board = {"kind": "board", "floor": "carpet", "tilt": "level"}
+    over = {"kind": "board", "floor": "hardwood", "tilt": "overhang"}
+    carpet = {"kind": "step", "height": 0.006, "top": "carpet", "angle_deg": 0.0}
+    assert len(pr._conditions("H3", board, pt)) == 27
+    cov = pr._conditions("H3", board, pt, "cover")
+    assert len(cov) == 9 and len(pr._conditions("H3", over, pt, "cover")) == 5
+    axes = ("board_mass", "board_friction", "carpet_friction")
+    corners = {tuple(c[a] for a in axes) for c in cov[:-1]}
+    assert corners == {(m, f, c) for m in (1.5, 3.0) for f in (0.6, 1.5) for c in (1.0, 1.5)}
+    assert tuple(cov[-1][a] for a in axes) == (1.8, 1.0, 1.25)          # the centre: middle values
+    assert len(pr._conditions("H1", carpet, pt, "cover")) == 3          # d = 1: all three
+    assert len(pr._conditions("H2", {"kind": "shag", "sink_mm": 5.0}, pt, "cover")) == 3
+    cen = pr._conditions("H3", board, pt, "centre")
+    assert len(cen) == 1 and tuple(cen[0][a] for a in axes) == (1.8, 1.0, 1.25)
+    assert pr._conditions("H5", {"kind": "towel"}, pt, "cover") == [pt]  # no axis: one condition
+    with pytest.raises(ValueError):
+        pr._conditions("H3", board, pt, "corners")
+
+
+def test_a13_anchors_are_the_stiff_end(H):
+    pr, C = H.protocol, H.common
+    g = C.grid(pr.P, pr.CORE_AXES, compliant=True)
+    sel = pr.select_subset(g, g)
+    assert [p["compliance"] for p in sel["anchors"]] == ["rigid", "compliant_1.5mm", "compliant_3mm"]
+    for a in sel["anchors"]:
+        assert (a["tau_max"], a["kv"], a["mass"], a["driven"], a["com_x"]) == (2.0, 50.0, 4.4, "all6", 0.02)
+    assert sel["subset"][:3] == sel["anchors"]                          # S1 first
+    assert sel["cover_count"] == 14 and len(sel["subset"]) == 16       # amendment 13: 14 on the full 324
+    rigid = C.grid(pr.P, pr.CORE_AXES, compliant=False)
+    s = pr.select_subset(rigid, rigid)
+    assert len(s["anchors"]) == 2                                      # one compliance value: S1 = 2
+    soft = s["anchors"][1]
+    assert (soft["tau_max"], soft["kv"], soft["mass"], soft["driven"], soft["com_x"]) == \
+        (0.5, 1.0, 3.9, "outer4", -0.02)
+    # tau_max decides before kv: a set whose stiffest-kv point has a lower tau_max
+    two = [dict(g[0], tau_max=1.0, kv=50.0), dict(g[0], tau_max=2.0, kv=1.0)]
+    two = [p for p in g if any(_core(H, p) == _core(H, q) for q in two)]
+    assert pr.select_subset(two, g)["anchors"][0]["tau_max"] == 2.0
+
+
+def test_a13_cover_holds_every_pair_and_extreme(H):
+    pr, C = H.protocol, H.common
+    g = C.grid(pr.P, pr.CORE_AXES, compliant=True)
+    rng = np.random.default_rng(13)
+    for n in (5, 16, 17, 54, 122, 174, 324):
+        for _ in range(4):
+            pi = [g[i] for i in sorted(rng.choice(len(g), n, replace=False))]
+            sel = pr.select_subset(pi, g)
+            s = sel["subset"]
+            need = set().union(*(pr._pairs(p) for p in pi))
+            assert need <= set().union(*(pr._pairs(p) for p in s))
+            for a in pr.CORE_AXES:                         # every value in Pi, so every extreme
+                assert {p[a] for p in pi} <= {p[a] for p in s}
+            want = n if n <= 16 else max(16, sel["cover_count"])
+            assert len(s) == want and len({pr.core_id(p) for p in s}) == want
+            roles = [sel["role"][pr.core_id(p)] for p in s]
+            assert roles == sorted(roles, key=["anchor", "cover", "pad"].index)
+            assert roles.count("anchor") == len(sel["anchors"])
+            assert sel["cover_count"] == roles.count("anchor") + roles.count("cover")
+
+
+def test_a13_padding_tie_breaks(H):
+    pr, C = H.protocol, H.common
+    g = C.grid(pr.P, pr.CORE_AXES, compliant=True)
+    order = {pr.core_id(p): i for i, p in enumerate(g)}
+
+    def pick(**kw):
+        return next(p for p in g if all(p[k] == v for k, v in kw.items()))
+    base = dict(mass=4.4, com_x=0.02, driven="all6", kv=50.0, tau_max=2.0, compliance="rigid")
+    a = pick(**base)
+    # 1. the smallest minimum shared count wins over C.grid order
+    c_two = pick(**dict(base, mass=3.9, kv=1.0, tau_max=0.5, compliance="compliant_3mm"))  # shares 2
+    c_one = pick(**dict(base, com_x=-0.02, driven="outer4", kv=1.0, tau_max=0.5,
+                        compliance="compliant_3mm"))                                       # shares 1
+    assert order[pr.core_id(c_two)] < order[pr.core_id(c_one)]       # grid order alone would differ
+    assert pr._pad([a], [c_two, c_one], order, 2) == [c_one]
+    # 2. equal minimum: the smallest sum over S wins
+    b = pick(**dict(base, mass=3.9, com_x=-0.02, driven="outer4", kv=1.0, tau_max=0.5,
+                    compliance="compliant_3mm"))                                          # shares 0 with a
+    x = pick(**dict(base, mass=3.9, com_x=-0.02, driven="outer4", kv=1.0, tau_max=1.0,
+                    compliance="compliant_1.5mm"))   # with a: 0; with b: 4 -> min 0, sum 4
+    y = pick(**dict(base, mass=3.9, com_x=0.0, driven="outer4", kv=10.0, tau_max=1.0,
+                    compliance="compliant_1.5mm"))   # with a: 0; with b: 2 -> min 0, sum 2
+    assert [sum(x[k] == q[k] for k in pr.CORE_AXES) for q in (a, b)] == [0, 4]
+    assert [sum(y[k] == q[k] for k in pr.CORE_AXES) for q in (a, b)] == [0, 2]
+    first, second = sorted([x, y], key=lambda p: order[pr.core_id(p)])
+    assert pr._pad([a, b], [first, second], order, 3) == [y]
+    # 3. equal minimum and sum: C.grid order
+    u = pick(**dict(base, com_x=0.0, kv=10.0, tau_max=1.0, compliance="compliant_1.5mm"))  # 2 with a
+    v = pick(**dict(base, com_x=-0.02, kv=1.0, tau_max=0.5, compliance="compliant_1.5mm"))  # 2 with a
+    early, late = sorted([u, v], key=lambda p: order[pr.core_id(p)])
+    assert pr._pad([a], [late, early], order, 2) == [early]
+
+
+def test_a13_subset_file_is_deterministic(H, env, tmp_path):
+    pr, C = H.protocol, H.common
+    g = C.grid(pr.P, pr.CORE_AXES, compliant=False)          # the fake has rigid contact only
+    rng = np.random.default_rng(7)
+    ids = {pr.core_id(g[i]) for i in rng.choice(len(g), 40, replace=False)}
+    _write_pivot(H, env, ids, compliant=False)
+    out = env / "fake" / "subset-default.json"
+    texts = []
+    for _ in range(2):                                        # two fresh processes
+        subprocess.run([sys.executable, str(HARNESS / "protocol.py"), "fake", "subset"],
+                       cwd=HARNESS, check=True, capture_output=True, text=True)
+        texts.append(out.read_bytes())
+    assert texts[0] == texts[1]
+    doc = json.loads(texts[0])
+    assert doc["n_plausible"] == 40 and doc["n_subset"] == 16 and doc["n_anchors"] == 2
+    assert doc["pivot_sha256"] == pr._sha256_file(env / "fake" / "pivot-default.json")
+    assert doc["params_fingerprint"] == C.params_fingerprint(pr.P)
+    assert {r["role"] for r in doc["points"]} <= {"anchor", "cover", "pad"}
+    _write_pivot(H, env, ids, compliant=False, order=-1)     # the record's points reversed
+    subprocess.run([sys.executable, str(HARNESS / "protocol.py"), "fake", "subset"],
+                   cwd=HARNESS, check=True, capture_output=True, text=True)
+    rev = json.loads(out.read_text())
+    assert rev["pivot_sha256"] != doc["pivot_sha256"]
+    rev.pop("pivot_sha256"), doc.pop("pivot_sha256")
+    assert rev == doc
+
+
+def test_a13_subset_is_fixed_on_the_record(H, env):
+    pr, C = H.protocol, H.common
+    g = C.grid(pr.P, pr.CORE_AXES, compliant=False)
+    ids = {pr.core_id(p) for p in g[:30]}
+    piv = _write_pivot(H, env, ids, compliant=False)
+    doc, sha = pr.subset_points("fake", "default", False)
+    assert pr.load_subset("fake", "default", False) == (doc, sha)
+    sub = pr.plausible_points("fake", "default", "subset", False)
+    anc = pr.plausible_points("fake", "default", "anchors", False)
+    assert len(sub) == 16 and len(anc) == 2 and all(p in sub for p in anc)
+    # the same answer may be written again while scenes have run; a new one may not
+    (env / "fake" / "H1-default.json").write_text(json.dumps({"plan": "amendmentx"}))
+    _write_pivot(H, env, {pr.core_id(p) for p in g[:31]}, compliant=False)
+    pr.subset_points("fake", "default", False)                # a frozen-plan record fixes nothing
+    _write_pivot(H, env, ids, compliant=False)
+    pr.subset_points("fake", "default", False)
+    (env / "fake" / "H1-default.json").write_text(json.dumps({"plan": "amendment13"}))
+    pr.subset_points("fake", "default", False)
+    _write_pivot(H, env, {pr.core_id(p) for p in g[:31]}, compliant=False)
+    with pytest.raises(SystemExit, match="another pivot record"):
+        pr.load_subset("fake", "default", False)
+    with pytest.raises(SystemExit, match="another pivot record"):
+        pr.plausible_points("fake", "default", "subset", False)
+    with pytest.raises(SystemExit, match="is fixed"):
+        pr.subset_points("fake", "default", False)
+    f = env / "fake" / "subset-default.json"
+    (env / "fake" / "H3-default.json").write_text(json.dumps({"quick": True}))   # a smoke: no
+    f.unlink()                                                # nor by deleting the file
+    with pytest.raises(SystemExit, match="is fixed"):
+        pr.subset_points("fake", "default", False)
+    (env / "fake" / "H1-default.json").unlink()
+    pr.subset_points("fake", "default", False)                # no scene result (a quick smoke aside)
+    # a hand-edited subset is refused even on its own pivot record
+    f = env / "fake" / "subset-default.json"
+    d = json.loads(f.read_text())
+    d["points"][-1]["role"] = "anchor"
+    f.write_text(json.dumps(d, indent=1, sort_keys=True) + "\n")
+    with pytest.raises(SystemExit, match="not amendment 13's answer"):
+        pr.load_subset("fake", "default", False)
+    piv.unlink()
+
+
+@pytest.mark.parametrize("npi,ns1", [(122, 3), (174, 3), (54, 2)])
+def test_a13_tier_counts_match_the_cost_model(H, npi, ns1):
+    pr = H.protocol
+    cm = _cost_model()
+    n = {"A": npi, "B": 16, "C": ns1, "D": ns1}
+    total = 0
+    for name in cm.SCENES:
+        got = pr.a13_counts(name, n)
+        want = {t: f(name) for t, f in (("A", cm.tier_a), ("B", cm.tier_b), ("C", cm.tier_c),
+                                        ("D", cm.tier_d))}
+        want = {t: cm.cost(items)[0] * n[t] for t, items in want.items()}
+        if name == "H0":
+            want["A"] += cm.h0(npi)[0]
+        assert got == want, name
+        total += sum(got.values())
+    assert total == {122: 34706, 174: 36474}.get(npi, total)   # the section's table
+
+
+def test_a13_runs_each_start_once(H):
+    pr, C = H.protocol, H.common
+    g = C.grid(pr.P, pr.CORE_AXES, compliant=True)
+    rng = np.random.default_rng(3)
+    pi = [g[i] for i in sorted(rng.choice(len(g), 122, replace=False))]
+    sel = pr.select_subset(pi, g)
+    sets = {"A": sel["pi"], "B": sel["subset"], "C": sel["anchors"], "D": sel["anchors"]}
+    n = {t: len(v) for t, v in sets.items()}
+    for name in pr.S.SCENES:
+        jobs = pr.a13_jobs(name, sets)
+        keys = [(json.dumps(j["case"], sort_keys=True), j["pid"], j["speed"], j["angle"], j["seed"])
+                for j in jobs]
+        assert len(keys) == len(set(keys)), name
+        ran = pr.a13_job_records(name, jobs, n["A"])
+        asked = sum(pr.a13_counts(name, n).values())
+        assert ran <= asked, name
+        if name in ("H8", "H9"):                     # tier A's forward runs at S1 meet tier C's
+            assert ran < asked
+    j = next(j for j in pr.a13_jobs("H9", sets) if j["core"] == pr.core_id(sets["C"][0]))
+    assert j["modes"]["forward"] == {"A", "C"} and j["modes"]["pivot"] == {"C"}
+
+
+def test_h4_runs_its_pens_at_45_and_90(H, monkeypatch):
+    pr = H.protocol
+    seen = []
+
+    def fake_runs(Sim, variant, scene, pt, pid, seed, v, ang, sl, quick, **kw):
+        seen.append((scene.case.get("kind"), scene.case.get("angle_deg"), ang))
+        return []
+    monkeypatch.setattr(pr, "_scene_runs", fake_runs)
+    monkeypatch.setattr(pr, "judge", lambda name, runs, pts: {})
+    pr.t_scene(H.fake_adapter.Sim, "default", "H4", [_pt(H)], quick=True)
+    assert {a for k, a, _ in seen if k == "pen"} == {0.0, 45.0, 90.0}
+    assert {ang for k, _, ang in seen if k == "ball"} == {0.0, 30.0}
+    seen.clear()
+    pr.t_scene(H.fake_adapter.Sim, "default", "H1", [_pt(H)], quick=True)
+    assert {a for k, a, _ in seen if k == "step"} == {0.0, 30.0}
+    pens = {i["case"]["angle_deg"] for i in pr.a13_tiers("H4") if i["tier"] == "C"
+            and i["case"]["kind"] == "pen"}
+    assert pens == {0.0, 45.0, 90.0}
+
+
+def _cov(subset, pi):
+    t = {"points": subset, "of_pi": pi, "point_set": "S", "conditions": {"kind=x": 1},
+         "speeds": [0.1], "angles": [0.0], "seeds": 5, "modes": ["forward"], "records": 10}
+    return {"plan": "amendment13", "pi": pi, "subset": subset, "anchors": 3,
+            "tiers": {"A": dict(t, points=pi, point_set="Pi"), "B": t}}
+
+
+def test_a13_a_j_not_met_on_the_subset_is_pending(H):
+    pr = H.protocol
+    bars = {"H1.J.edge12": {"kind": "J", "pass": False, "points_met": []},
+            "H12.depth": {"kind": "gate", "pass": True}, "E2": {"kind": "gate", "pass": True},
+            "H8.J.highcentre": {"kind": "J", "pass": True}}
+    pr.a13_scope("H1", bars, _cov(16, 122))
+    j = bars["H1.J.edge12"]
+    assert j["pass"] is None and j["not_met_subset"] and j["scope"] == "run_set"
+    assert "16 of 122" in j["value"] and j["coverage"]["tiers"] == ["B"]   # _cov has no tier C
+    assert bars["H12.depth"]["scope"] == "run_set" and bars["E2"]["scope"] == "full"
+    assert bars["H8.J.highcentre"]["scope"] == "full"
+    assert all("coverage" in b and "scope" in b for b in bars.values())
+    assert pr._gate_pass(list(bars.values())) is None          # never a pass ...
+    bars["H12.depth"]["pass"] = False
+    assert pr._gate_pass(list(bars.values())) is False         # ... and a failure still fails
+    whole = {"H1.J.edge12": {"kind": "J", "pass": False, "points_met": []}}
+    pr.a13_scope("H1", whole, _cov(12, 12))                    # S = Pi: final
+    assert whole["H1.J.edge12"]["pass"] is False and "not_met_subset" not in whole["H1.J.edge12"]
+    assert whole["H1.J.edge12"]["scope"] == "full"
+    h0 = {"H12.park": {"kind": "gate", "pass": True}}
+    pr.a13_scope("H0", h0, _cov(16, 122))
+    assert h0["H12.park"]["scope"] == "full"
+    met = {"H3.J.board": {"kind": "J", "pass": True, "points_met": ["x"]}}
+    cov = _cov(16, 122)
+    cov["tiers"]["C"] = dict(cov["tiers"]["B"], points=3, point_set="S1")
+    pr.a13_scope("H3", met, cov)                               # met at a point of S: final
+    assert met["H3.J.board"]["pass"] is True and met["H3.J.board"]["scope"] == "full"
+    assert met["H3.J.board"]["coverage"]["tiers"] == ["B", "C"]   # the anchors' runs count too
+    small = {"H3.J.board": {"kind": "J", "pass": False}}
+    pr.a13_scope("H3", small, _cov(12, 12))                    # |Pi| <= 16: a final false
+    assert small["H3.J.board"]["pass"] is False and small["H3.J.board"]["scope"] == "full"
+
+
+def test_a13_page_shows_pending_and_run_set(H):
+    sys.path.insert(0, str(HARNESS))
+    import results_page as rp
+    rec = {"quick": False}
+    pend = {"kind": "J", "pass": None, "not_met_subset": True,
+            "value": "NOT MET on R1's subset (16 of 122)", "coverage": {"text": "tier B: 16 of 122"}}
+    c = rp.bar_cell("mujoco", "H1.J.edge12", [("default", rec, pend)])
+    assert c.state == "pending" and "PENDING" in c.text and "16 of 122" in c.text
+    ok = {"kind": "gate", "pass": True, "scope": "run_set", "coverage": {"text": "tier B ..."}}
+    c = rp.bar_cell("mujoco", "H12.depth", [("default", rec, ok)])
+    assert c.state == "met" and "met on R1's run set" in c.text and "coverage: tier B" in c.text
+    assert "td.pending" in rp.CSS
+    met = {"kind": "J", "pass": True, "scope": "full"}
+    c = rp.bar_cell("drake", "H3.J.board", [("point", rec, met), ("hydroelastic", rec, pend)])
+    assert c.state == "pending"                                # never green while a variant is pending
+
+
+def test_a13_pending_never_puts_an_engine_out(H, tmp_path):
+    """The ruling (a): a pending J gives the record null, the page's PENDING
+    text, and a mechanical verdict that is not 'out'."""
+    pr = H.protocol
+    sys.path.insert(0, str(HARNESS))
+    import results_page as rp
+    bars = {"H1.J.edge12": {"kind": "J", "pass": False, "points_met": []},
+            "H12.blowup": {"kind": "gate", "pass": True}}
+    pr.a13_scope("H1", bars, _cov(16, 122))
+    assert pr._gate_pass(list(bars.values())) is None
+    rd = tmp_path / "R1"
+    (rd / "results" / "mujoco").mkdir(parents=True)
+    rec = {"schema": "r1/1", "round": "R1", "engine": "mujoco", "variant": "default", "test": "H1",
+           "commit": "0" * 12, "params_fingerprint": "f", "settings": {}, "dt": 0.0001,
+           "quick": False, "timed": False, "points": [], "runs": [], "bars": bars,
+           "pass": pr._gate_pass(list(bars.values())), "plan": "amendment13",
+           "coverage": {"plan": "amendment13"}}
+    (rd / "results" / "mujoco" / "H1-default.json").write_text(json.dumps(rec))
+    html = rp.build(rd, engines=("mujoco",))
+    assert "PENDING" in html and ("NOT MET on R1&#x27;s subset (16 of 122)" in html
+                                  or "NOT MET on R1's subset (16 of 122)" in html)
+    verdict = html.split("verdict (by the rule)")[1].split("</tr>")[0]
+    assert "out (" not in verdict and "pending: 1 J" in verdict
+
+
+def test_a13_scene_record_on_the_fake(H, env):
+    pr, C = H.protocol, H.common
+    g = C.grid(pr.P, pr.CORE_AXES, compliant=False)
+    pi = [p for p in g if p["kv"] == 10.0 and p["tau_max"] == 1.0 and p["com_x"] == 0.0
+          and p["driven"] == "all6"]                                  # 2 points (the masses)
+    sets = {"A": pi, "B": pi, "C": pi[-1:], "D": pi[-1:]}
+    with pytest.raises(SystemExit, match="quick"):
+        pr.t_scene(H.fake_adapter.Sim, "default", "H9", pi, quick=True, plan=pr.A13, sets=sets)
+    res = pr.t_scene(H.fake_adapter.Sim, "default", "H9", pi, sl=pr.sensor_layer(), plan=pr.A13,
+                     sets=sets, subset={"subset_sha256": "x" * 64})
+    assert res["plan"] == "amendment13"
+    runs = res["runs"]
+    assert all(r["tiers"] for r in runs)
+    both = [r for r in runs if r["phase"] == 2 and r["metrics"]["mode"] == "forward"
+            and r["tiers"] == ["A", "C"]]
+    assert len(both) == 5                                           # S1's forward runs, once each
+    assert {tuple(r["tiers"]) for r in runs if r["phase"] == 1} == {("D",)}
+    assert len([r for r in runs if r["phase"] == 1]) == 2           # seeds 0 and 1
+    assert pr.a13_job_records("H9", pr.a13_jobs("H9", sets), 2) == len(runs)
+    cov = res["coverage"]
+    assert cov["pi"] == 2 and cov["subset"] == 2 and cov["anchors"] == 1
+    assert cov["tiers"]["A"]["records"] == 2 * 5 * 2 and cov["subset_sha256"] == "x" * 64
+    for b in res["bars"].values():
+        assert b["scope"] in ("full", "run_set") and "coverage" in b
+    assert res["bars"]["H9.J"]["scope"] == "full"
+    rec = {"schema": "r1/1", "round": "R1", "engine": "fake", "variant": "default", "test": "H9",
+           "params_fingerprint": "x", "settings": {}, "dt": 0.002, "quick": False, "timed": False,
+           **{k: res[k] for k in ("points", "runs", "bars", "pass", "plan", "coverage")}}
+    assert C.validate(pr._plain(rec), C.load_schema()) == []
+
+
+def test_a13_cli_refusals_and_hold_at_s(H, env, monkeypatch, tmp_path):
+    pr, C = H.protocol, H.common
+    for argv in (["fake", "H1", "--plan", "a13", "--quick"],
+                 ["fake", "H1", "--plan", "a13", "--points", "all"],
+                 ["fake", "e1", "--plan", "a13"]):
+        with pytest.raises(SystemExit):
+            pr.main(argv)
+    with pytest.raises(SystemExit, match="no subset"):
+        pr.main(["fake", "H9", "--plan", "a13"])
+    g = C.grid(pr.P, pr.CORE_AXES, compliant=False)
+    _write_pivot(H, env, {pr.core_id(p) for p in g[:40]}, compliant=False)
+    pr.subset_points("fake", "default", False)
+    seen = {}
+
+    def hold(Sim, variant, points, **kw):
+        seen["n"] = len(points)
+        return {"points": [], "runs": [], "bars": {"H1.R.hold_speed": {"kind": "R", "pass": None}},
+                "pass": None}
+    monkeypatch.setattr(pr, "t_hold", hold)
+    out = tmp_path / "hold.json"
+    pr.main(["fake", "hold", "--plan", "a13", "--out", str(out)])
+    rec = json.loads(out.read_text())
+    assert seen["n"] == 16 and rec["plan"] == "amendment13" and rec["coverage"]["subset"] == 16
+    assert rec["bars"]["H1.R.hold_speed"]["scope"] == "run_set"
+    for extra in (["--quick", "--tests", "H9"], ["--tests", "pivot,H9"]):
+        r = subprocess.run([sys.executable, str(HARNESS / "run_r1.py"), "fake", "--plan", "a13",
+                            *extra], cwd=HARNESS, capture_output=True, text=True)
+        assert r.returncode != 0 and "--plan a13" in r.stderr
+    g_rec = pr.t_scene(H.fake_adapter.Sim, "default", "G", [], plan=pr.A13,
+                       sets={"A": g[:2], "B": g[:2], "C": g[:1], "D": g[:1]})
+    assert g_rec["runs"] == [] and g_rec["bars"] == {} and g_rec["pass"] is None
