@@ -103,6 +103,15 @@ class Recorder:
         self.wheel_floor_judged = 0.0
         self.fz = 0.0                              # this step's vertical contact force on the Rover
         self.vertical_only = True                  # this step's contacts all near-vertical
+        self.fh = np.zeros(2)                      # this step's horizontal contact-normal force
+        self.contacts_finite = True                # every contact's depth and force finite
+        # a recorded sanity bound (proposed to the orchestrator): stalled
+        # against something, the contacts' horizontal normal force cannot
+        # exceed what the motors can push, n_driven tau_max / r
+        self.push_cap = (len(C.driven_wheels(point)) * point["tau_max"]
+                         / P["rover"]["wheel"]["radius"]) if point is not None else None
+        self.push_worst = 0.0
+        self.push_n = 0
         self.balance_worst = 0.0                   # worst |sum F_n,z - m a| / m a, quasi-static
         self.balance_n = 0
         self.every = max(1, int(round((1.0 / SAMPLE_HZ) / sim.dt)))
@@ -130,6 +139,7 @@ class Recorder:
         t = sim.time
         touching = set()
         self.fz = 0.0
+        self.fh = np.zeros(2)
         self.vertical_only = True                  # every Rover contact's normal near vertical
         pairs: dict = {}                           # (part, body) -> [max depth, sum F_n]
         for c in sim.contacts():
@@ -143,7 +153,12 @@ class Recorder:
             if b not in self.first:
                 self.first[b] = (t, part)
             fn = float(c["force"])
+            if not (math.isfinite(fn) and math.isfinite(float(c["depth"]))):
+                self.contacts_finite = False       # NaN would pass max() and the balance silently
+                continue
             self.fz += fn * nz                     # oriented: a push down counts against
+            sgn = 1.0 if c["a"] == a else -1.0     # orient the normal into the Rover
+            self.fh += sgn * fn * np.array([float(c["normal"][0]), float(c["normal"][1])])
             if abs(nz) < 0.95:
                 self.vertical_only = False
             if c["rigid"]:
@@ -171,7 +186,9 @@ class Recorder:
                 continue                           # the chassis on the floor: not a wheel-floor contact
             if j >= self.judged.get(key, -1.0):
                 self.judged[key] = j
-                self.worst[key] = {"part": part, "depth_mm": d * 1000, "force_n": fn,
+                self.worst[key] = {"part": part,
+                                   "part_kind": "wheel" if part in C.WHEELS else "chassis",
+                                   "depth_mm": d * 1000, "force_n": fn,
                                    "k_n_per_m": self.kc, "residual_mm": j * 1000}
         for key in list(self.spell):
             if key not in touching:
@@ -189,13 +206,19 @@ class Recorder:
         # only level samples whose contacts all have near-vertical normals:
         # on a slope or against an edge, friction (which contacts() does not
         # report) carries vertical load
-        if (self.mass and self.vertical_only and abs(ch["vz"]) < 0.005
-                and abs(ch["wx"]) < 0.05 and abs(ch["wy"]) < 0.05
-                and abs(ch["roll"]) < math.radians(2.0) and abs(ch["pitch"]) < math.radians(2.0)):
-            target = self.mass * float(imu["acc"][2])
-            if target > 0:
-                self.balance_n += 1
-                self.balance_worst = max(self.balance_worst, abs(self.fz - target) / target)
+        # skip the first SETTLE_S (the drop onto the wheels) and airborne
+        # samples (no contact force, or specific force under half of g)
+        quiet = (self.mass and sim.time >= SETTLE_S and abs(ch["vz"]) < 0.005
+                 and abs(ch["wx"]) < 0.05 and abs(ch["wy"]) < 0.05
+                 and abs(ch["roll"]) < math.radians(2.0) and abs(ch["pitch"]) < math.radians(2.0))
+        target = self.mass * float(imu["acc"][2]) if self.mass else 0.0
+        if (quiet and self.vertical_only and self.fz > 0
+                and target > 0.5 * self.mass * P["gravity"]):
+            self.balance_n += 1
+            self.balance_worst = max(self.balance_worst, abs(self.fz - target) / target)
+        if quiet and self.push_cap and math.hypot(ch["vx"], ch["vy"]) < 0.01:
+            self.push_n += 1
+            self.push_worst = max(self.push_worst, float(np.hypot(*self.fh)) / self.push_cap)
         row = {"t": sim.time, **{k: ch[k] for k in ("x", "y", "z", "roll", "pitch", "yaw",
                                                      "vx", "vy", "wz")},
                "acc": tuple(imu["acc"]), "gyro": tuple(imu["gyro"]),
@@ -353,6 +376,7 @@ def h12_depth(rec: Recorder, scene, speed: float, deflection: float = 0.0) -> di
                        "contact": rec.worst.get(name), "pass": j < lim}
         ok &= j < lim
     wf = rec.wheel_floor_judged < 0.003
+    ok &= rec.contacts_finite                  # a non-finite depth or force fails H12
     balance = None
     if rec.kc:
         # no quasi-static sample: the balance is not judged (None), never a fail
@@ -363,7 +387,15 @@ def h12_depth(rec: Recorder, scene, speed: float, deflection: float = 0.0) -> di
             "wheel_floor_judged_mm": rec.wheel_floor_judged * 1000,
             "wheel_floor_contact": rec.worst.get("floor"), "wheel_floor_pass": wf,
             "compliant_k_n_per_m": rec.kc, "balance": balance,
+            "contacts_finite": rec.contacts_finite,
+            "push_bound": ({"worst_ratio": rec.push_worst, "samples": rec.push_n,
+                            "cap_n": rec.push_cap, "within": rec.push_worst <= 1.1}
+                           if rec.kc else None),       # recorded, not judged (proposed)
             "pass": ok and wf, "static_deflection_mm": deflection * 1000,
+            # which of 3.332's H12 clauses judged this run (the orchestrator, 12-05)
+            "clause": ("at rest and rolling at 0.03 m/s: under a quarter of the feature, "
+                       "never over 1 mm on the edge scenes" if rest else
+                       "in impacts: under half the feature's height"),
             "max_mm": max([v["depth_mm"] for v in worst.values()] + [rec.wheel_floor * 1000]),
             "max_beyond_mm": max([v["judged_mm"] for v in worst.values()]
                                  + [rec.wheel_floor_judged * 1000])}
@@ -581,8 +613,12 @@ def pivot_open(Sim, point, variant, seed=0) -> dict:
     scene = S.build("H0", P, pt, {"layout": "open"})
     run = Run(Sim, scene, pt, variant, seed)
     # amendment 8: the slopes from the freshly built sim, before any drive
-    slopes = (run.sim.contact_slopes()
-              if C.compliant_variant(Sim, variant) and C.contact_k(P, pt) is not None else None)
+    slopes = None
+    if C.compliant_variant(Sim, variant) and C.contact_k(P, pt) is not None:
+        try:
+            slopes = run.sim.contact_slopes()
+        except Exception as e:         # recorded as this point's failure, never the narrowing's
+            slopes = {"error": f"{type(e).__name__}: {e}"}
     run.settle()
     half = P["rover"]["wheel"]["track"] / 2
     rate = RUNS["pivot"]["rim_speed"] / half
@@ -665,8 +701,9 @@ def t_pivot(Sim, variant, quick=False, compliant=True, pts=None, **_):
         ok_closed = all(c["completed"] for c in closed)
         blow = o["blowup"] or any(c["blowup"] for c in closed)
         # amendment 8: a compliant point stands only if its contact is linear at k
-        slope_errs = C.check_compliance(P, dict(pt, floor_friction=RUNS["pivot"]["open_loop_friction"]),
-                                        o.get("slopes")) if "slopes" in o else []
+        # amendment 8: a compliant point with missing or bad slopes is not plausible
+        slope_errs = (C.check_compliance(P, pt, o.get("slopes"))
+                      if C.compliant_variant(Sim, variant) else [])
         plausible = ok_open and ok_closed and not blow and not slope_errs
         why = [] if plausible else (
             ([f"open loop {frac:.0%} outside 50-100 %"] if not ok_open else [])
@@ -710,6 +747,8 @@ def plausible_points(engine: str, variant: str, choice: str, compliant: bool,
             raise SystemExit(f"{f} was made under other parameters: run `pivot` again")
         if rec.get("quick") and not quick:
             raise SystemExit(f"{f} is a quick (smoke) narrowing: run the full `pivot` first")
+        if any("contact_k" not in r.get("metrics", {}) for r in rec.get("runs", [])):
+            raise SystemExit(f"{f} predates amendment 8's slope check: run `pivot` again")
         ok = {p["id"] for p in rec["points"] if p["plausible"]}
         return [p for p in grid_pts if core_id(p) in ok]
     want = set(choice.split(","))

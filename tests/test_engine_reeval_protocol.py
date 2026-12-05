@@ -248,7 +248,7 @@ class _Contacts:
     """A sim stub that reports given contacts, chassis and IMU."""
 
     def __init__(self, contacts, acc_z=9.81, vz=0.0):
-        self.dt, self.time, self._c, self._acc, self._vz = 0.002, 0.0, contacts, acc_z, vz
+        self.dt, self.time, self._c, self._acc, self._vz = 0.002, 2.0, contacts, acc_z, vz
 
     def contacts(self):
         return self._c
@@ -308,6 +308,7 @@ def test_h12_residual_and_balance_on_a_compliant_run(H):
     assert d["bodies"]["step"]["judged_mm"] == pytest.approx(0.4)
     assert d["bodies"]["step"]["contact"]["force_n"] == pytest.approx(4 * share)
     assert d["max_mm"] == pytest.approx(12.4) and d["max_beyond_mm"] == pytest.approx(0.4)
+    assert d["bodies"]["step"]["contact"]["part_kind"] == "wheel" and "rest" in d["clause"]
     # the edge's horizontal normal leaves the balance unjudged here (friction
     # would carry vertical load), never failed
     assert d["balance"]["pass"] is None and d["pass"]
@@ -318,6 +319,13 @@ def test_h12_residual_and_balance_on_a_compliant_run(H):
     fat = [_contact(f"rover/{w}", "floor", 0.006, 3 * share) for w in ("L0", "L1", "L2", "R0", "R1", "R2")]
     d = pr.h12_depth(_record(H, _Contacts(fat), sc, pt), sc, 0.03)
     assert not d["balance"]["pass"] and not d["pass"]
+    # a NaN force cannot pass the residual or the balance (the bug pass)
+    nan = floor + [_contact("rover/L0", "step", 0.012, float("nan"), nz=0.0)]
+    d = pr.h12_depth(_record(H, _Contacts(nan), sc, pt), sc, 0.03)
+    assert d["contacts_finite"] is False and not d["pass"]
+    # an airborne sample (no contact force) is not a balance sample
+    d = pr.h12_depth(_record(H, _Contacts([], acc_z=0.5), sc, pt), sc, 0.03)
+    assert d["balance"]["samples"] == 0 and d["balance"]["pass"] is None
     # one wheel's load split over four points is summed before the residual
     split = [_contact("rover/L0", "floor", 0.003, share / 4) for _ in range(4)]
     d = pr.h12_depth(_record(H, _Contacts(split), sc, pt), sc, 0.03)
