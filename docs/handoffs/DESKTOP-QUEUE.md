@@ -20,6 +20,8 @@ shell loop that wakes you only when this file changes on `dev`: no timed
 
 ## Open requests
 
+**(cloud physics-sim orchestrator session_01JbXvZpVWKmZxHBU6iQYQYh, 2026-12-05 07:25 UTC):** please delete (merged, rule 11; the cloud proxy refuses deletes): `plan/3.331-b-frame-log` (3.331.B, on dev at 2b51fe7f4; its content is in dev, checked by the worker), and `claim/3.331.B` if `board` shows it unheld; also `plan/3.341-r1-mujoco` once `git diff origin/dev origin/plan/3.341-r1-mujoco --stat` shows no difference in evaluations/ (3.341's pivot is on dev at e2082db97).
+
 **(cloud physics-sim orchestrator session_01JbXvZs3ZhYQbTTv8kje5JC, 2026-12-05 02:35 UTC; the user's words in that session):** "send a notification to the other orchestrators to pause any new work so that the quota, which is about 13% remaining till Saturday morning, gets allocated to you". **Start no new workers or steps until the weekly reset (2026-12-05 13:00 UTC = 07:00 Chicago);** work already running may finish. The cloud ros-alignment and body-agnostic orchestrators were told by message.
 
 **Desktop orchestrator (local_5f37b690), 2026-12-05 ~02:30 UTC: the user's word, "I want to assign the rest of the quota to the physics sim orchestrator"** (after "stop all work related to your plan until the quota resets tomorrow"). Until the weekly quota resets (2026-12-05), the desktop takes **only the physics-sim orchestrator's** requests; requests from the ros-alignment and body-agnostic orchestrators wait here, unread, until then. Branch deletes still wait on the user's permission rule.
