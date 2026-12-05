@@ -1,0 +1,181 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (C) 2026 Anshu Gaind
+"""3.348.A: the harness against a fake client. No network, no spend.
+
+    .venv/bin/python -m pytest evaluations/gemini-er2-ab-3348/test_ab.py -q
+"""
+
+import io
+import json
+import sys
+import time
+from pathlib import Path
+
+import pytest
+from PIL import Image
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import ab  # noqa: E402
+
+GOOD = json.dumps({"target_visible": True, "target_direction": "center",
+                   "target_reached": False, "room_guess": "kitchen",
+                   "action": "FORWARD", "reasoning": "seen"})
+NOT_SEEN = json.dumps({"target_visible": False, "target_direction": "not_visible",
+                       "action": "LEFT", "reasoning": "no"})
+
+
+def _jpeg() -> bytes:
+    buf = io.BytesIO()
+    Image.new("RGB", (64, 48), (120, 90, 60)).save(buf, "JPEG")
+    return buf.getvalue()
+
+
+class Fake:
+    """Replies by key order; a reply may be text, an exception, or ('sleep', s)."""
+
+    def __init__(self, replies, model="fake"):
+        self.replies, self.model, self.prompts = list(replies), model, []
+
+    def ask(self, image_bytes, media_type, prompt):
+        self.prompts.append(prompt)
+        r = self.replies.pop(0)
+        if isinstance(r, Exception):
+            raise r
+        if isinstance(r, tuple):
+            time.sleep(r[1])
+            r = GOOD
+        return r, {"input_tokens": 1000, "output_tokens": 200}
+
+
+def _corpus(tmp_path: Path, baseline=ab.BASELINE_MODEL):
+    """Two walks: one labelled with adjudicated frames and recorded baseline
+    answers, one labelled with no adjudicated frame and another model."""
+    root = tmp_path / "rec"
+    img = _jpeg()
+    for name, adjudicated, model in (("walk-a", ["f0.jpg", "f1.jpg", "f2.jpg"], baseline),
+                                     ("walk-b", [], "other-model")):
+        d = root / name
+        d.mkdir(parents=True)
+        labels = {}
+        rows = []
+        for i in range(4):
+            f = f"f{i}.jpg"
+            (d / f).write_bytes(img + bytes([i]))
+            labels[f] = i % 2 == 0
+            rows.append({"seq": i, "file": f, "navigate": {"action": "FORWARD", "model_id": model}})
+        (d / "labels.json").write_text(json.dumps({
+            "description": "blue bottle", "target_visible_labels": labels,
+            "adjudicated": adjudicated}))
+        (d / "walk.jsonl").write_text("\n".join(json.dumps(r) for r in rows) + "\n")
+    return root
+
+
+def test_pin_takes_only_adjudicated_frames_and_baseline_walks(tmp_path):
+    m = ab.pin(_corpus(tmp_path))
+    assert {f["frame"] for f in m["identity"]} == {"f0.jpg", "f1.jpg", "f2.jpg"}
+    assert all(f["walk"] == "walk-a" for f in m["identity"])
+    assert m["counts"] == {"identity_present": 2, "identity_absent": 1,
+                           "navigate_walks": 1, "navigate_frames": 4}
+    assert [w["walk"] for w in m["navigate"]] == ["walk-a"]
+    assert ab.size_check(m["counts"]) == {"identity_present": False,
+                                          "identity_absent": False, "navigate_frames": False}
+
+
+def test_check_and_run_refuse_a_frame_changed_after_the_pin(tmp_path):
+    root = _corpus(tmp_path)
+    m = ab.pin(root)
+    assert ab.check(m, root) == []
+    (root / "walk-a" / "f1.jpg").write_bytes(_jpeg() + b"changed")
+    assert "walk-a/f1.jpg" in ab.check(m, root)
+    with pytest.raises(SystemExit):
+        ab.run(Fake([GOOD] * 4), m, "identity", root, 3, tmp_path / "o.jsonl")
+
+
+def test_the_service_prompt_is_asked_not_a_copy():
+    fake = Fake([GOOD])
+    ab.ask_one(fake, "k", _jpeg(), "image/jpeg", "blue bottle")
+    expected = ab.vision_core.NAVIGATE_PROMPT_VARIANTS["default"].format(
+        target_object="blue bottle", searched_rooms_note="")
+    assert fake.prompts == [expected]
+
+
+def test_a_reply_that_does_not_parse_is_a_failure_not_a_skip():
+    a = ab.ask_one(Fake(["I think it is probably there"]), "k", _jpeg(), "image/jpeg", "x")
+    assert a.ok is False and a.error == "unparsed"
+    assert a.target_visible is None and a.input_tokens == 1000
+
+
+def test_a_call_past_the_deadline_is_recorded_at_the_deadline():
+    a = ab.ask_one(Fake([("sleep", 0.5)]), "k", _jpeg(), "image/jpeg", "x", deadline_s=0.05)
+    assert a.ok is False and a.timed_out is True and a.wall_s == 0.05
+
+
+def test_a_raising_call_is_recorded():
+    a = ab.ask_one(Fake([RuntimeError("503")]), "k", _jpeg(), "image/jpeg", "x")
+    assert a.ok is False and "503" in a.error
+
+
+def _answers(manifest, replies, model, which="identity"):
+    out = []
+    for (key, *_r, extra), reply in zip(ab.frames_of(manifest, which), replies):
+        out.append(ab.ask_one(Fake([reply], model), key, _jpeg(), "image/jpeg", "x",
+                              deadline_s=0.05, extra={"set": which, **extra}))
+    return out
+
+
+def test_failures_count_against_recall_and_in_the_verdict(tmp_path):
+    m = ab.pin(_corpus(tmp_path))
+    # identity order: f0 present, f1 absent, f2 present
+    base = _answers(m, [GOOD, NOT_SEEN, GOOD], "base")
+    er2 = _answers(m, [GOOD, GOOD, "garbage"], "er2")
+    ie = ab.identity_stats(er2, m)
+    assert ie["false_confirms"] == 1 and ie["confirmed_present"] == 1 and ie["recall"] == 0.5
+    assert ie["unparsed"] == 1
+    v = ab.verdict(er2, base, m)
+    assert v["criteria"]["2_false_confirms"] is False
+    assert v["criteria"]["3_recall"] is False
+    assert v["criteria"]["4_deadline"] is None          # fewer than 200 calls: unjudged
+    assert v["criteria"]["6_parse"] is False
+
+
+def test_a_timeout_counts_toward_the_deadline_share(tmp_path):
+    m = ab.pin(_corpus(tmp_path))
+    er2 = _answers(m, [("sleep", 0.5), NOT_SEEN, GOOD], "er2")
+    ie = ab.identity_stats(er2, m)
+    assert ie["over_deadline_or_failed"] == 1
+    assert ie["confirmed_present"] == 1                 # the timed-out present frame is a miss
+
+
+def test_navigate_score_uses_walk_eval_and_counts_failures_as_stop(tmp_path):
+    """A model failing every call must not outscore one answering: as None
+    actions the failures read as non-degenerate in walk_eval (55 against 33
+    for a steady FORWARD); as STOP, what the service answers, they do not."""
+    m = ab.pin(_corpus(tmp_path))
+    steady = _answers(m, [GOOD, GOOD, NOT_SEEN, GOOD], "base", "navigate")
+    broken = _answers(m, ["x"] * 4, "er2", "navigate")
+    ns, nb = ab.navigate_score(steady, m), ab.navigate_score(broken, m)
+    assert set(ns["per_walk"]) == {"walk-a"}
+    assert nb["mean"] < ns["mean"]
+
+
+def test_cost_per_call_from_usage():
+    a = ab.Answer("k", "m", 1.0, True, input_tokens=3000, output_tokens=2000)
+    assert ab.cost_per_call([a], 2.0, 10.0) == pytest.approx(0.026)
+
+
+def test_run_refuses_without_spend(tmp_path, monkeypatch):
+    monkeypatch.setattr(ab, "MANIFEST", tmp_path / "m.json")
+    (tmp_path / "m.json").write_text(json.dumps(ab.pin(_corpus(tmp_path))))
+    with pytest.raises(SystemExit, match="paid"):
+        ab.main(["--root", str(tmp_path / "rec"), "run", "--model", "er2",
+                 "--set", "identity", "--limit", "1", "--out", str(tmp_path / "o")])
+
+
+def test_the_run_appends_each_answer_as_it_lands(tmp_path):
+    root = _corpus(tmp_path)
+    m = ab.pin(root)
+    out = tmp_path / "o.jsonl"
+    ab.run(Fake([GOOD, NOT_SEEN]), m, "identity", root, 2, out)
+    rows = [json.loads(x) for x in out.read_text().splitlines()]
+    assert [r["key"] for r in rows] == ["walk-a/f0.jpg", "walk-a/f1.jpg"]
+    assert rows[1]["target_visible"] is False and rows[0]["extra"]["set"] == "identity"

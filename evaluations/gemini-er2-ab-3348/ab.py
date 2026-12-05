@@ -1,0 +1,452 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (C) 2026 Anshu Gaind
+"""
+ab.py -- 3.348: Gemini Robotics-ER 2 against the deployed cloud model, on
+pinned recorded frames. Offline: no mission, no motion, nothing in robot/,
+brain/, control/ or service/ changes.
+
+    python evaluations/gemini-er2-ab-3348/ab.py pin                 # writes manifest.json (free)
+    python evaluations/gemini-er2-ab-3348/ab.py check               # re-hashes every pinned frame (free)
+    python evaluations/gemini-er2-ab-3348/ab.py run --model er2 --set identity \
+        --limit 50 --out pilot-er2.jsonl --spend                     # PAID: the user's go first
+    python evaluations/gemini-er2-ab-3348/ab.py score pilot-er2.jsonl pilot-base.jsonl
+
+**One question, both uses.** The arrival's identity check is the /navigate
+call itself: `TieredVision.confirm_cloud` confirms only on the reply's
+`target_visible is True`. So both models are asked exactly the service's
+navigate prompt (`vision_core.NAVIGATE_PROMPT_VARIANTS`, imported, never
+copied -- CLAUDE.md section 6), on exactly the pixels the service would send
+(`vision_core._prepare_image`), and parsed by the service's own parser
+(`vision_core._parse_navigate_json`). Identity reads `target_visible`;
+navigate reads `action`.
+
+**The truth is the adjudicated frames only.** labels.json says frames not
+listed in `adjudicated` were labelled where "VLM and CLIP agreed": partly
+the baseline model's own opinion, which cannot judge it. `pin` therefore
+takes only frames a person opened and judged.
+
+**Failures count.** A reply that does not parse, a call that raises, and a
+call past the deadline are each recorded as not-ok and never dropped: on a
+target-present frame a not-ok reply is a miss, and in navigate it is STOP --
+what the service's empty schema answers, so what the robot would do. (Not
+None: walk_eval skips a None action, so a model failing every call would
+score 55 on a walk where one answering FORWARD throughout scores 33. The
+test that found it pins it.) `run` refuses without `--spend` and an explicit `--limit`,
+so nothing paid starts by accident.
+"""
+
+from __future__ import annotations
+
+import argparse
+import base64
+import concurrent.futures as cf
+import hashlib
+import json
+import math
+import os
+import sys
+import time
+from dataclasses import asdict, dataclass, field
+from pathlib import Path
+from typing import Callable, Optional, Protocol
+
+HERE = Path(__file__).resolve().parent
+REPO = HERE.parent.parent
+sys.path.insert(0, str(REPO))
+sys.path.insert(0, str(REPO / "service" / "vision_analyze"))
+
+import vision_core  # noqa: E402  -- the service's prompt, image prep and parser
+from control.perception_eval import load_corpus  # noqa: E402
+from control.walk_eval import compute_metrics, decided_entries, score_walk  # noqa: E402
+
+DEFAULT_ROOT = Path.home() / "vision-picar-data" / "recordings"
+MANIFEST = HERE / "manifest.json"
+DEADLINE_S = 8.0                     # 3.56's arrival_confirm_timeout_s
+BASELINE_MODEL = "us.anthropic.claude-opus-4-5-20251101-v1:0"
+ER2_MODEL = "gemini-robotics-er-2-preview"
+ER2_THINKING = "medium"              # the robotics overview's advice
+PROMPT_VARIANT = "default"           # the deployed one (no override in serverless.yaml)
+
+# Criterion 1's sizes, written in the plan before any call.
+MIN_PRESENT, MIN_ABSENT, MIN_NAVIGATE = 100, 100, 200
+
+# Per 1M tokens, robotics overview page read 2026-12-05. Output includes
+# thinking. The baseline's Bedrock price is not here on purpose: it is
+# looked up and written into the plan at step B, then passed to `score`.
+ER2_PRICES = {"2026": (1.00, 5.00), "2027": (2.00, 10.00)}
+
+
+# ---------------------------------------------------------------------------
+# Pinning. Pure filesystem.
+# ---------------------------------------------------------------------------
+
+def _sha(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def _media_type(path: Path) -> str:
+    return "image/" + path.suffix.lstrip(".").lower().replace("jpg", "jpeg")
+
+
+def pin(root: Path, baseline_model: str = BASELINE_MODEL) -> dict:
+    """The two frame sets, chosen before any call.
+
+    identity: every adjudicated frame of every labelled walk.
+    navigate: every decided row, in seq order, of each walk whose recorded
+    answers came from `baseline_model` (so the recorded run is a reference
+    for the replay), walks with labels.json only (the target string)."""
+    identity = []
+    targets = {}
+    for walk in load_corpus(root):
+        targets[walk.name] = walk.target
+        for path, visible, adjudicated in walk.frames:
+            if adjudicated:
+                identity.append({"walk": walk.name, "frame": path.name,
+                                 "target": walk.target, "visible": visible,
+                                 "media_type": _media_type(path), "sha256": _sha(path)})
+    navigate = []
+    for name in sorted(targets):
+        jl = root / name / "walk.jsonl"
+        if not jl.is_file():
+            continue
+        rows = [json.loads(x) for x in jl.read_text().splitlines() if x.strip()]
+        rows = decided_entries(rows)
+        if not any((r.get("navigate") or {}).get("model_id") == baseline_model for r in rows):
+            continue
+        frames = []
+        for r in sorted(rows, key=lambda r: r.get("seq", 0)):
+            f = r.get("file")
+            if not f or not (root / name / f).is_file():
+                continue
+            frames.append({"frame": f, "seq": r.get("seq"),
+                           "recorded_action": (r.get("navigate") or {}).get("action"),
+                           "media_type": _media_type(root / name / f),
+                           "sha256": _sha(root / name / f)})
+        if frames:
+            navigate.append({"walk": name, "target": targets[name], "frames": frames})
+    return {"section": "3.348", "baseline_model": baseline_model,
+            "prompt_variant": PROMPT_VARIANT,
+            "identity": identity, "navigate": navigate,
+            "counts": counts(identity, navigate)}
+
+
+def counts(identity: list, navigate: list) -> dict:
+    present = sum(1 for f in identity if f["visible"])
+    return {"identity_present": present, "identity_absent": len(identity) - present,
+            "navigate_walks": len(navigate),
+            "navigate_frames": sum(len(w["frames"]) for w in navigate)}
+
+
+def size_check(c: dict) -> dict:
+    """Criterion 1: met per set, never lowered."""
+    return {"identity_present": c["identity_present"] >= MIN_PRESENT,
+            "identity_absent": c["identity_absent"] >= MIN_ABSENT,
+            "navigate_frames": c["navigate_frames"] >= MIN_NAVIGATE}
+
+
+def frames_of(manifest: dict, which: str) -> list:
+    """Flat list of (key, walk, frame, target, media_type, sha256, extra)."""
+    if which == "identity":
+        return [(f"{f['walk']}/{f['frame']}", f["walk"], f["frame"], f["target"],
+                 f["media_type"], f["sha256"], {"visible": f["visible"]})
+                for f in manifest["identity"]]
+    out = []
+    for w in manifest["navigate"]:
+        for f in w["frames"]:
+            out.append((f"{w['walk']}/{f['frame']}", w["walk"], f["frame"], w["target"],
+                        f["media_type"], f["sha256"], {"seq": f["seq"]}))
+    return out
+
+
+def check(manifest: dict, root: Path) -> list:
+    """Keys whose bytes on disk no longer match the pin."""
+    bad = []
+    for which in ("identity", "navigate"):
+        for key, walk, frame, *_rest in frames_of(manifest, which):
+            sha = _rest[2]
+            p = root / walk / frame
+            if not p.is_file() or _sha(p) != sha:
+                bad.append(key)
+    return bad
+
+
+# ---------------------------------------------------------------------------
+# Asking. The client is injected; the real ones are at the bottom.
+# ---------------------------------------------------------------------------
+
+class Client(Protocol):
+    model: str
+
+    def ask(self, image_bytes: bytes, media_type: str, prompt: str) -> tuple:
+        """-> (reply text, {"input_tokens": int|None, "output_tokens": int|None})"""
+
+
+@dataclass
+class Answer:
+    key: str
+    model: str
+    wall_s: float
+    ok: bool                       # parsed, in time, no error
+    timed_out: bool = False
+    error: Optional[str] = None
+    target_visible: Optional[bool] = None
+    action: Optional[str] = None
+    target_direction: Optional[str] = None
+    input_tokens: Optional[int] = None
+    output_tokens: Optional[int] = None
+    extra: dict = field(default_factory=dict)
+
+
+def prompt_for(target: str, variant: str = PROMPT_VARIANT) -> str:
+    return vision_core.NAVIGATE_PROMPT_VARIANTS[variant].format(
+        target_object=target, searched_rooms_note="")
+
+
+def ask_one(client: Client, key: str, image_bytes: bytes, media_type: str,
+            target: str, deadline_s: float = DEADLINE_S,
+            pool: Optional[cf.ThreadPoolExecutor] = None,
+            clock: Callable[[], float] = time.perf_counter, extra: dict | None = None) -> Answer:
+    """One call, timed from send to parsed. A call past `deadline_s` is
+    recorded as timed out at the deadline and its late reply is discarded,
+    as the brain's runner would."""
+    prepared, fmt = vision_core._prepare_image(image_bytes, media_type)
+    mt = "image/" + fmt
+    prompt = prompt_for(target)
+    own = pool is None
+    pool = pool or cf.ThreadPoolExecutor(max_workers=1)
+    started = clock()
+    fut = pool.submit(client.ask, prepared, mt, prompt)
+    try:
+        text, usage = fut.result(timeout=deadline_s)
+    except cf.TimeoutError:
+        return Answer(key, client.model, deadline_s, ok=False, timed_out=True,
+                      error="deadline", extra=extra or {})
+    except Exception as exc:  # noqa: BLE001 -- a failed call is a result here
+        return Answer(key, client.model, clock() - started, ok=False,
+                      error=f"{type(exc).__name__}: {exc}"[:300], extra=extra or {})
+    finally:
+        if own:
+            pool.shutdown(wait=False, cancel_futures=True)
+    parsed = vision_core._parse_navigate_json(text or "")
+    wall = clock() - started
+    usage = usage or {}
+    if "_raw" in parsed:
+        return Answer(key, client.model, wall, ok=False, error="unparsed",
+                      input_tokens=usage.get("input_tokens"),
+                      output_tokens=usage.get("output_tokens"), extra=extra or {})
+    return Answer(key, client.model, wall, ok=True,
+                  target_visible=parsed.get("target_visible") is True,
+                  action=parsed.get("action"),
+                  target_direction=parsed.get("target_direction"),
+                  input_tokens=usage.get("input_tokens"),
+                  output_tokens=usage.get("output_tokens"), extra=extra or {})
+
+
+def run(client: Client, manifest: dict, which: str, root: Path, limit: int,
+        out: Path, deadline_s: float = DEADLINE_S) -> list:
+    """Ask up to `limit` pinned frames, one at a time (never stacked), in
+    manifest order, appending each answer to `out` as it lands. A frame
+    whose bytes no longer match the pin is refused, not asked."""
+    answers = []
+    pool = cf.ThreadPoolExecutor(max_workers=4)
+    try:
+        with out.open("a") as fh:
+            for key, walk, frame, target, mt, sha, extra in frames_of(manifest, which)[:limit]:
+                data = (root / walk / frame).read_bytes()
+                if hashlib.sha256(data).hexdigest() != sha:
+                    raise SystemExit(f"{key}: bytes differ from the pin; re-pin before measuring")
+                a = ask_one(client, key, data, mt, target, deadline_s, pool,
+                            extra={"set": which, **extra})
+                fh.write(json.dumps(asdict(a)) + "\n")
+                fh.flush()
+                answers.append(a)
+    finally:
+        pool.shutdown(wait=False, cancel_futures=True)
+    return answers
+
+
+# ---------------------------------------------------------------------------
+# Scoring: criteria 2-7, from answers alone.
+# ---------------------------------------------------------------------------
+
+def p95(values: list) -> Optional[float]:
+    """Nearest-rank."""
+    if not values:
+        return None
+    v = sorted(values)
+    return v[max(0, math.ceil(0.95 * len(v)) - 1)]
+
+
+def identity_stats(answers: list, manifest: dict) -> dict:
+    truth = {f"{f['walk']}/{f['frame']}": f["visible"] for f in manifest["identity"]}
+    rows = [a for a in answers if a.key in truth and a.extra.get("set") == "identity"]
+    present = [a for a in rows if truth[a.key]]
+    absent = [a for a in rows if not truth[a.key]]
+    walls = [a.wall_s for a in rows]
+    return {
+        "calls": len(rows),
+        "present": len(present), "absent": len(absent),
+        # A not-ok reply never confirms, so on a present frame it is a miss.
+        "confirmed_present": sum(1 for a in present if a.ok and a.target_visible),
+        "false_confirms": sum(1 for a in absent if a.ok and a.target_visible),
+        "unanswered_absent": sum(1 for a in absent if not a.ok),
+        "recall": (sum(1 for a in present if a.ok and a.target_visible) / len(present)) if present else None,
+        "p50_s": sorted(walls)[len(walls) // 2] if walls else None,
+        "p95_s": p95(walls),
+        "over_deadline_or_failed": sum(1 for a in rows if a.timed_out or a.error not in (None, "unparsed")
+                                       or a.wall_s > DEADLINE_S),
+        "unparsed": sum(1 for a in rows if a.error == "unparsed"),
+    }
+
+
+def navigate_score(answers: list, manifest: dict) -> dict:
+    """walk_eval's metrics-only score (no paid judge) on each walk's replayed
+    action sequence; the mean over walks. A not-ok answer is STOP (see the
+    module docstring: as None it would score better than a real answer)."""
+    by_key = {a.key: a for a in answers if a.extra.get("set") == "navigate"}
+    per_walk = {}
+    for w in manifest["navigate"]:
+        entries = []
+        for f in w["frames"]:
+            a = by_key.get(f"{w['walk']}/{f['frame']}")
+            if a is None:
+                continue
+            entries.append({"seq": f["seq"], "navigate": {
+                "action": a.action if a.ok else "STOP",
+                "target_visible": bool(a.ok and a.target_visible)}})
+        if entries:
+            per_walk[w["walk"]] = score_walk(compute_metrics(entries), None)["score"]
+    mean = (sum(per_walk.values()) / len(per_walk)) if per_walk else None
+    return {"per_walk": per_walk, "mean": mean}
+
+
+def cost_per_call(answers: list, price_in: float, price_out: float) -> Optional[float]:
+    used = [a for a in answers if a.input_tokens is not None and a.output_tokens is not None]
+    if not used:
+        return None
+    tot = sum(a.input_tokens * price_in + a.output_tokens * price_out for a in used) / 1e6
+    return tot / len(used)
+
+
+def verdict(er2: list, base: list, manifest: dict, base_price: Optional[tuple] = None) -> dict:
+    """Criteria 2-7 as written in 3.348, met or not; None where not judgeable."""
+    ie, ib = identity_stats(er2, manifest), identity_stats(base, manifest)
+    ne, nb = navigate_score(er2, manifest), navigate_score(base, manifest)
+    all_e = [a for a in er2]
+    parse_rate = (sum(1 for a in all_e if a.error != "unparsed") / len(all_e)) if all_e else None
+    c = {}
+    c["2_false_confirms"] = (ie["false_confirms"] <= ib["false_confirms"]) if ie["absent"] and ib["absent"] else None
+    c["3_recall"] = (ie["recall"] >= ib["recall"] - 0.05) if ie["recall"] is not None and ib["recall"] is not None else None
+    c["4_deadline"] = ((ie["p95_s"] <= DEADLINE_S and ie["over_deadline_or_failed"] <= 0.01 * ie["calls"])
+                       if ie["calls"] >= 200 else None)
+    c["5_navigate"] = (ne["mean"] >= nb["mean"] - 5) if ne["mean"] is not None and nb["mean"] is not None else None
+    c["6_parse"] = (parse_rate >= 0.99) if parse_rate is not None else None
+    ce = cost_per_call(er2, *ER2_PRICES["2027"])
+    cb = cost_per_call(base, *base_price) if base_price else None
+    c["7_cost"] = (ce <= cb) if ce is not None and cb is not None else None
+    return {"criteria": c, "identity": {"er2": ie, "baseline": ib},
+            "navigate": {"er2": ne, "baseline": nb},
+            "cost_per_call_usd": {"er2_2027": ce, "baseline": cb},
+            "er2_parse_rate": parse_rate}
+
+
+def load_answers(path: Path) -> list:
+    return [Answer(**json.loads(x)) for x in path.read_text().splitlines() if x.strip()]
+
+
+# ---------------------------------------------------------------------------
+# The real clients. Untested against the network until step B.
+# ---------------------------------------------------------------------------
+
+class GeminiER2:
+    """Robotics-ER 2 on the Gemini API. The key comes from GEMINI_API_KEY,
+    which the operator exports from ~/.vision-picar-local-secrets."""
+
+    def __init__(self, model: str = ER2_MODEL, thinking_level: str = ER2_THINKING):
+        from google import genai           # lazy: evaluations/.../requirements.txt
+        from google.genai import types
+        key = os.environ.get("GEMINI_API_KEY")
+        if not key:
+            raise SystemExit("GEMINI_API_KEY is not set")
+        self.model, self._types = model, types
+        self._client = genai.Client(api_key=key)
+        self._config = types.GenerateContentConfig(
+            thinking_config=types.ThinkingConfig(thinking_level=thinking_level))
+
+    def ask(self, image_bytes: bytes, media_type: str, prompt: str) -> tuple:
+        t = self._types
+        r = self._client.models.generate_content(
+            model=self.model,
+            contents=[t.Part.from_bytes(data=image_bytes, mime_type=media_type), prompt],
+            config=self._config)
+        u = r.usage_metadata
+        out = (u.candidates_token_count or 0) + (getattr(u, "thoughts_token_count", 0) or 0)
+        return r.text, {"input_tokens": u.prompt_token_count, "output_tokens": out}
+
+
+class BedrockBaseline:
+    """The deployed route's model through the service's own call
+    (`describe_image_bytes_navigate`'s converse, same prompt, same 300-token
+    cap). Its latency is Bedrock from this machine, without the Lambda hop."""
+
+    def __init__(self, model: str = BASELINE_MODEL):
+        self.model = model
+        self._client = vision_core._get_client(model)
+
+    def ask(self, image_bytes: bytes, media_type: str, prompt: str) -> tuple:
+        r = vision_core._converse(
+            self._client, modelId=self.model,
+            messages=[{"role": "user", "content": [
+                {"image": {"format": media_type.split("/")[1], "source": {"bytes": image_bytes}}},
+                {"text": prompt}]}],
+            inferenceConfig={"maxTokens": 300})
+        text = "".join(b["text"] for b in r["output"]["message"]["content"] if "text" in b)
+        u = r.get("usage") or {}
+        return text, {"input_tokens": u.get("inputTokens"), "output_tokens": u.get("outputTokens")}
+
+
+def main(argv=None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    ap.add_argument("--root", type=Path, default=DEFAULT_ROOT)
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    sub.add_parser("pin")
+    sub.add_parser("check")
+    r = sub.add_parser("run")
+    r.add_argument("--model", choices=("er2", "baseline"), required=True)
+    r.add_argument("--set", choices=("identity", "navigate"), required=True)
+    r.add_argument("--limit", type=int, required=True)
+    r.add_argument("--out", type=Path, required=True)
+    r.add_argument("--spend", action="store_true",
+                   help="required: this makes paid calls (the user's go first)")
+    s = sub.add_parser("score")
+    s.add_argument("er2", type=Path)
+    s.add_argument("baseline", type=Path)
+    s.add_argument("--baseline-price", type=float, nargs=2, metavar=("IN", "OUT"),
+                   help="baseline USD per 1M input and output tokens, as written in the plan")
+    args = ap.parse_args(argv)
+
+    if args.cmd == "pin":
+        m = pin(args.root)
+        MANIFEST.write_text(json.dumps(m, indent=1) + "\n")
+        print(json.dumps({"counts": m["counts"], "criterion_1": size_check(m["counts"])}))
+        return 0
+    manifest = json.loads(MANIFEST.read_text())
+    if args.cmd == "check":
+        bad = check(manifest, args.root)
+        print(f"{len(bad)} pinned frame(s) differ" + (": " + ", ".join(bad[:10]) if bad else ""))
+        return 1 if bad else 0
+    if args.cmd == "run":
+        if not args.spend:
+            raise SystemExit("refused: `run` makes paid calls; pass --spend after the user's go")
+        client = GeminiER2() if args.model == "er2" else BedrockBaseline()
+        answers = run(client, manifest, args.set, args.root, args.limit, args.out)
+        print(f"{len(answers)} answers -> {args.out}")
+        return 0
+    v = verdict(load_answers(args.er2), load_answers(args.baseline), manifest,
+                tuple(args.baseline_price) if args.baseline_price else None)
+    print(json.dumps(v, indent=1))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
