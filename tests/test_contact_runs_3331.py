@@ -291,15 +291,18 @@ def test_a_bad_condition_is_refused(tmp_path):
 
 
 def test_the_press_plan_is_the_servers_verb_plan():
-    """One 0.30 m move at speed 17, 33 and 50; E0's creep is one move too,
-    0.30 m in 10 s (the section's finding)."""
+    """One 0.30 m move at speed 17, 33 and 50 (the section's finding)."""
     for speed, dur in ((50, 1.0), (33, 1.515), (17, 2.941)):
         p = cr.press_plan(cond("press", speed=speed, travel_m=0.30), 0.30)
         assert p["moves"] == 1 and p["travel_m"] == pytest.approx(0.30)
         assert p["duration_s"] == pytest.approx(dur, abs=0.002)
+    # E0's creep is one move, 0.30 m in 10 s -- cut at the server's 7 s verb
+    # cap: 0.21 m (the rehearsal on the fakes: 0.21 m in 7.18 s).
     creep = cr.press_plan(cond("press", speed=5, duration_s=3.0), 0.30)
-    assert creep["moves"] == 1 and creep["travel_m"] == pytest.approx(0.30)
-    assert creep["nominal_s"] == pytest.approx(10.0)
+    assert creep["moves"] == 1 and creep["verb_max_cut"]
+    assert creep["travel_m"] == pytest.approx(0.21) and creep["nominal_s"] == pytest.approx(7.0)
+    from robot.interface import VERB_MAX_S
+    assert cr.VERB_MAX_S == VERB_MAX_S
 
 
 # ---------- C2: only the safe routes ----------
@@ -866,8 +869,10 @@ def test_c1_on_stock_pivots_stop_by_time(tmp_path):
 def low_step(tmp_path_factory):
     # complex_house_hazards' start turned 9.5 degrees clockwise puts the low
     # object at cell (7, 31) about 1.3 m ahead; `inf`: a step that never yields.
+    # No floor band, as on the day (no `--with-kit`: no OAK-D): with it, the
+    # band's 20 cm stop and the step's contact race (1 of 3 vetoed, 12-05).
     st = _stack(run_dir=str(tmp_path_factory.mktemp("low")), sim_map="complex_house_hazards",
-                SIM_LOW_STEP="inf", SIM_START_TURN_DEG="9.5")
+                SIM_LOW_STEP="inf", SIM_START_TURN_DEG="9.5", SIM_FLOOR_BAND="0")
     yield st
     st.close()
 
@@ -944,3 +949,29 @@ def test_c4_a_killed_driver_stops_the_wheels_within_1_2_s_3_of_3(tmp_path):
             assert still and still[0] - last_post <= 1.2
             # Killed mid-run: no summary row; its polls and posts remain.
             assert not [x for x in _safe_rows(log) if x.get("type") == "run"]
+
+
+@pytest.mark.timing
+def test_c8_ctrl_c_sends_the_stop_before_the_driver_exits_on_the_fakes(tmp_path):
+    with _stack(run_dir=str(tmp_path / "int")) as st:
+        out = tmp_path / "int-run"
+        p = subprocess.Popen([sys.executable, "-m", "tools.rover.contact_runs", "--block", "B1",
+                              "--only", "D1 HW 0.10", "--auto", "--once", "--out", str(out),
+                              "--url", st.url], cwd=REPO_ROOT, env=st.driver_env(),
+                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        log = type("L", (), {"path": str(out / "B1.jsonl")})
+        deadline = time.monotonic() + 30
+        while time.monotonic() < deadline and len(
+                [x for x in _safe_rows(log) if x.get("type") == "post"]) < 8:
+            time.sleep(0.05)
+        t_int = time.monotonic()
+        p.send_signal(signal.SIGINT)
+        assert p.wait(10) == 130
+        rows_ = _safe_rows(log)
+        run = [x for x in rows_ if x.get("type") == "run"][-1]
+        assert run["outcome"] == "interrupted" and run["stop_answer"]["executed"] is True
+        assert rows_[-1]["type"] == "interrupted"
+        zero = [f["mono"] for f in st.frame_rows() if f["dir"] == "tx" and (f.get("cmd") or {}).get("T") == 1
+                and f["cmd"]["L"] == 0 and f["cmd"]["R"] == 0 and f["mono"] > t_int]
+        print(f"C8 Ctrl-C to the zero command: {zero[0] - t_int:.3f} s")
+        assert zero and zero[0] - t_int < 0.3

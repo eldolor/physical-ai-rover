@@ -91,6 +91,10 @@ GATE_TRIES_AUTO = 20            # --auto: gate retries, 0.5 s apart
 # is round(speed / 100 x 2.0 x duration) moves of the body's `verbs.step_m`
 # (at least one). The press check on the fakes (3.331.C) pins the travel.
 MOVES_PER_SECOND_AT_FULL = 2.0
+# robot/interface.py's VERB_MAX_S: every verb is cut at 7 s (E0's speed-5
+# creep with it: 0.21 m, not its one 0.30 m move; 3.331.C's finding). A
+# test pins the two equal.
+VERB_MAX_S = 7.0
 STRAIGHT = ("stop", "drift", "edge", "short")
 TYPES = STRAIGHT + ("pivot", "press")
 GRID_KEYS = ("edge", "approach", "approach_deg", "angle_deg", "w", "v", "speed", "distance_m")
@@ -231,11 +235,14 @@ def press_plan(cond: Condition, step_m: float) -> dict:
     else:
         duration = float(cond.get("travel_m")) / step_m / per_s
     moves = max(1, round(per_s * duration)) if speed > 0 and duration > 0 else 0
-    travel = moves * step_m
     v = per_s * step_m
+    travel = moves * step_m
+    cut = v > 0 and travel / v > VERB_MAX_S
+    if cut:
+        travel = v * VERB_MAX_S
     return {"speed": speed, "duration_s": round(duration, 3), "moves": moves,
             "travel_m": round(travel, 4), "v_m_s": round(v, 4),
-            "nominal_s": round(travel / v, 3) if v > 0 else None}
+            "nominal_s": round(travel / v, 3) if v > 0 else None, "verb_max_cut": cut}
 
 
 # ---------- the server ----------

@@ -20,7 +20,8 @@
 #          move: bodies/rover/body.yaml `verbs.step_m`; 3.331.C's finding)
 #   press  POST /action FORWARD at `speed` for `duration_s` (one 0.30 m move
 #          at speed 17, 33 or 50; E0's creep at speed 5 is one move too,
-#          0.30 m in 10 s, not "3 s": 3.331.C's finding)
+#          0.30 m in 10 s, cut by the server's 7 s verb cap (robot/
+#          interface.py VERB_MAX_S) at 0.21 m, not "for 3 s": 3.331.C's finding)
 #
 # edge conditions: `fitted_only: true` is skipped at the held-out edge
 # (`--heldout R|S|T`, chosen at set-up by section 7's rule; M is never held
