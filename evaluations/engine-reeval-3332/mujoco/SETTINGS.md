@@ -306,6 +306,29 @@ All run on this container's CPU (no GPU); rendering is EGL with Mesa.
   did not foresee, the adapter follows it; a change to a setting above after
   a recorded run is the one revision, written here first.
 
+## Engine limits found (recorded, as Drake and Genesis did)
+
+Each is a property of MuJoCo 4.1.0 under these settings, found before any
+recorded run; each is carried into R1's results by name, for R2 to judge.
+
+1. **Soft-constraint stiffness falls at sub-millimetre amplitude** (the
+   orchestrator named it, 2026-12-05). The compliant contact's quasi-static
+   slope and its 5 cm drop match the harness's k (section 2), but a small
+   kick oscillates at about 0.65 of sqrt(k/m). It may matter for vibration on
+   hard floor (R2).
+2. **Kinematic bodies have no velocity** (section 4): a mocap body's
+   contacts see zero relative velocity, so H10's pet and door push through
+   penetration recovery, and the door's sweep carries no friction drag.
+3. **Static-friction creep on compliant contact** (section 2): 2 % at
+   1.5 mm and 4 % at 3 mm on flat floor at 0.2 m/s; the friction rows'
+   regularisation follows the normal's impedance.
+4. **Contacts, the IMU and the servo torque are one step old** (section 6):
+   `mj_step` computes them before it integrates.
+5. **Friction between two dynamic objects** is the lower of their two
+   materials' (`fricmix` min), which is `scenes.pair_friction` wherever
+   `params.json` has no `pairs` entry; an overridden pair between two free
+   objects would need its own `<pair>`, and no scene has one.
+
 ## Revision
 
 None yet.
