@@ -1,8 +1,10 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 # Copyright (C) 2026 Anshu Gaind
-"""3.341.B-E1F: MuJoCo's adapter moves a ray's hit on a cloth FACE to the
-cloth's radius surface (mj_rayFlex casts faces at the mid-surface; vertex and
-edge hits, and every geom, are left alone). Run in the engine's own venv
+"""3.341.B-E1F: MuJoCo's adapter casts a cloth shell at its true surface:
+mj_rayFlex casts faces at the mid-surface (only vertex spheres and edge
+capsules carry the radius), so the hit is the nearer of its answer and the
+first crossing of a face's plane offset by the radius; every geom is left
+alone. Run in the engine's own venv
 (R1I's setup.sh); skipped where MuJoCo is not installed.
 """
 
@@ -63,7 +65,8 @@ tt = (o[2] - top) / np.sin(el)
 q = o + tt[:, None] * dirs
 inside = ((q[:, 0] > lo[0] + 0.01) & (q[:, 0] < hi[0] - 0.01)
           & (q[:, 1] > lo[1] + 0.01) & (q[:, 1] < hi[1] - 0.01))
-oblique = {"n": int(inside.sum()), "max_err": float(np.abs(dd - tt)[inside].max()),
+oblique = {"n": int(inside.sum()),
+           "max_err": float(np.abs(dd - tt)[inside].max()) if inside.any() else float("inf"),
            "all_towel": bool(all(str(b) == "towel" for b in bb[inside]))}
 out = {"thick": thick, "mid": float(cen[2]), "raw_face": raw, "oblique": oblique,
        "face": z(cen[0], cen[1]), "vertex": z(xs[e[0]][0], xs[e[0]][1]),

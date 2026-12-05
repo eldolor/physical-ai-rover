@@ -1048,8 +1048,10 @@ class Sim:
             # cloth and cables: mj_multiRay casts against geoms only, so each
             # flex is cast with mj_rayFlex, for the rays that reach its box
             for f in self.flex_ids.values():
-                faces = shells.setdefault(f, self._shell_faces(f))
                 for j in self._near_flex(f, org, v[idx], np.minimum(dd, max_range)):
+                    if f not in shells:
+                        shells[f] = self._shell_faces(f)
+                    faces = shells[f]
                     ray = idx[j]
                     t = mujoco.mj_rayFlex(m, d, 0, 1, 1, 1, 0, f, org, v[ray], None, None)
                     t = self._face_lift(faces, org, v[ray], t)
@@ -1089,11 +1091,11 @@ class Sim:
         (SETTINGS.md, engine limit 6). The shell's surface is those spheres
         and capsules plus each face offset by the radius on both sides, so
         the hit is the nearer of mj_rayFlex's answer and the first crossing
-        of a face's offset plane (on the ray's side) inside that face. A
-        miss stays a miss: a ray through the shell's top always reaches its
-        mid-surface or a capsule, which mj_rayFlex reports."""
-        if faces is None or t < 0:
+        of a face's offset plane (on the ray's side) inside that face; a
+        crossing is taken even where mj_rayFlex reports a miss (-1)."""
+        if faces is None:
             return t
+        reach = t if t >= 0 else np.inf
         a, e1, e2, nrm, r = faces
         h = np.einsum("ij,ij->i", org - a, nrm)
         cos = nrm @ vec
@@ -1109,8 +1111,8 @@ class Sim:
         den = d00 * d11 - d01 * d01
         bv = (d11 * d20 - d01 * d21) / den
         bw = (d00 * d21 - d01 * d20) / den
-        tol = 1e-9
-        hit = (t2 >= 0) & (t2 < t) & (bv >= -tol) & (bw >= -tol) & (bv + bw <= 1 + tol)
+        tol = 1e-7                     # a shared edge counts for both faces; the minimum is taken
+        hit = (t2 >= 0) & (t2 < reach) & (bv >= -tol) & (bw >= -tol) & (bv + bw <= 1 + tol)
         return float(t2[hit].min()) if hit.any() else t
 
     def _near_flex(self, f, org, dirs, reach):
