@@ -30,6 +30,12 @@ waits on the network: one thread sends them, one at a time, in order.
 * **No delivery, no motion** (3.34's rule, in the other direction): with a
   command undelivered for `COMMAND_STALE_S`, `submit()` refuses a non-zero
   wheel command and queues a zero in its place. A zero is never refused.
+* **The frame log** (3.331.B, behind `on_event`): every command submitted
+  is a `tx` row (its queue time), every request a `dl` row (the queue time
+  of the command it carries, when it left, when the board answered), every
+  command that will never be sent a `gone` row. Rows are handed over under
+  this sender's lock, so a command's `tx` always precedes its `dl`; the
+  hook only queues (`robot/frame_log.py`), and its failure is ignored.
 """
 
 import collections
@@ -67,7 +73,8 @@ def _is_zero(obj: dict) -> bool:
 
 
 class HttpCommandSender:
-    def __init__(self, base_url: str, timeout_s: float = COMMAND_TIMEOUT_S):
+    def __init__(self, base_url: str, timeout_s: float = COMMAND_TIMEOUT_S,
+                 on_event=None):
         url = urllib.parse.urlsplit(base_url)
         if (url.scheme != "http" or not url.hostname or url.username or url.password
                 or url.path not in ("", "/") or url.query or url.fragment):
@@ -82,12 +89,16 @@ class HttpCommandSender:
                              f"not a host name, got {base_url!r}") from None
         self.host, self.port = url.hostname, url.port or 80
         self.timeout_s = float(timeout_s)
+        self._on_event = on_event       # 3.331.B: the frame log's put, or None
+        self._ids = 0
         self._cond = threading.Condition()
-        # Each pending item is (when it first waited, command).
+        # Each pending item is (when it first waited, command, tag); the tag
+        # is (the command's id, its own queue time) for the frame log.
         self._setup = collections.deque()
         self._wheel = None
         self._inflight_at: Optional[float] = None
         self._last_wheel: Optional[dict] = None     # the newest one issued
+        self._last_tag = None                       # ...and its tag
         self._reassert = 0
         self.sent = 0
         self.failed = 0
@@ -114,28 +125,51 @@ class HttpCommandSender:
             age = self._age_locked(time.monotonic())
         return age is not None and age > COMMAND_STALE_S
 
+    def _emit(self, row: dict) -> None:
+        """3.331.B: one row to the frame log, under `_cond`. Never raises."""
+        if self._on_event is None:
+            return
+        try:
+            self._on_event(row)
+        except Exception:  # noqa: BLE001 -- a log is never why a stop did not go out
+            pass
+
+    def _gone(self, tag, why: str, by=None) -> None:
+        if self._on_event is not None and tag is not None:
+            self._emit({"dir": "gone", "mono": time.monotonic(), "wall": time.time(),
+                        "id": tag[0], "why": why, "by": by})
+
     def submit(self, obj: dict) -> bool:
         """Queue one command. False if it was a non-zero wheel command and
         the route is stale: a zero was queued in its place."""
         now = time.monotonic()
+        wall = time.time()
         with self._cond:
             ok = True
+            self._ids += 1
+            tag = (self._ids, now)
             if _is_wheel(obj):
                 age = self._age_locked(now)
                 if age is not None and age > COMMAND_STALE_S and not _is_zero(obj):
                     obj, ok = dict(ZERO), False
                     self.refused += 1
+                self._emit({"dir": "tx", "route": "http", "mono": now, "wall": wall,
+                            "id": tag[0], "cmd": obj, "ok": ok, "refused": not ok})
                 since = now
                 if self._wheel is not None:
                     since = self._wheel[0]
                     self.coalesced += 1
-                self._wheel = (since, obj)
-                self._last_wheel = obj
+                    self._gone(self._wheel[2], "coalesced", by=tag[0])
+                self._wheel = (since, obj, tag)
+                self._last_wheel, self._last_tag = obj, tag
             else:
+                self._emit({"dir": "tx", "route": "http", "mono": now, "wall": wall,
+                            "id": tag[0], "cmd": obj, "ok": ok, "refused": False})
                 if len(self._setup) >= SETUP_QUEUE_MAX:
-                    self._setup.popleft()
+                    old = self._setup.popleft()
                     self.dropped += 1
-                self._setup.append((now, obj))
+                    self._gone(old[2], "queue_full")
+                self._setup.append((now, obj, tag))
             self._cond.notify_all()
         return ok
 
@@ -173,30 +207,32 @@ class HttpCommandSender:
     # ---------- the sender thread ----------
 
     def _take(self):
-        """The next command and its kind, or None when closing."""
+        """The next (kind, command, tag, expired), or None when closing."""
         with self._cond:
             while self._running:
                 stop_waits = self._wheel is not None and _is_zero(self._wheel[1])
                 if self._setup and not stop_waits:
-                    since, obj = self._setup.popleft()
+                    since, obj, tag = self._setup.popleft()
                     self._inflight_at = since
-                    return "setup", obj
+                    return "setup", obj, tag, False
                 if self._wheel is not None:
-                    (since, obj), self._wheel = self._wheel, None
+                    (since, obj, tag), self._wheel = self._wheel, None
+                    expired = False
                     if not _is_zero(obj) and time.monotonic() - since > COMMAND_STALE_S:
                         # It waited out a dead route: nobody may still want it.
                         obj = dict(ZERO)
-                        self._last_wheel = obj
+                        self._last_wheel, self._last_tag = obj, tag
                         self.expired += 1
+                        expired = True
                     self._inflight_at = since
-                    return "wheel", obj
+                    return "wheel", obj, tag, expired
                 if self._reassert and self._last_wheel is not None:
                     if not self._cond.wait(REASSERT_PERIOD_S):
                         # Nothing newer in a period: say the newest again.
                         self._reassert -= 1
                         self._inflight_at = time.monotonic()
                         self._cond.notify_all()         # flush(settled=True) counts these
-                        return "again", self._last_wheel
+                        return "again", self._last_wheel, self._last_tag, False
                     continue
                 self._cond.wait(0.5)
         return None
@@ -239,8 +275,11 @@ class HttpCommandSender:
             taken = self._take()
             if taken is None:
                 return
-            kind, obj = taken
+            kind, obj, tag, expired = taken
             heard = False               # the board answered, whatever it said
+            status = None
+            sent_at = time.monotonic()  # 3.331.B: when the request left
+            sent_wall = time.time()
             try:
                 status = self._request(obj)
                 heard = True
@@ -248,8 +287,14 @@ class HttpCommandSender:
             except Exception as e:  # noqa: BLE001 -- a dead sender refuses motion with no reason given
                 self._drop_connection()
                 error = f"{type(e).__name__}: {e}"[:200]
+            answered_at = time.monotonic()
             with self._cond:
                 since, self._inflight_at = self._inflight_at, None
+                if self._on_event is not None and tag is not None:
+                    self._emit({"dir": "dl", "mono": sent_at, "wall": sent_wall,
+                                "id": tag[0], "kind": kind, "cmd": obj, "expired": expired,
+                                "queued": tag[1], "sent": sent_at, "answered": answered_at,
+                                "status": status, "error": error})
                 if error is None:
                     self.sent += 1
                 else:
@@ -258,13 +303,16 @@ class HttpCommandSender:
                     self._reassert = REASSERT_SENDS
                     if kind == "setup" and heard:
                         self.dropped += 1       # refused by the board: never block the wheels on it
+                        self._gone(tag, "refused_by_board")
                     elif kind == "setup":
-                        self._setup.appendleft((since, obj))
+                        self._setup.appendleft((since, obj, tag))
                     elif self._wheel is None:
                         # Nothing newer was issued: this is still the newest.
-                        self._wheel = (since, obj)
+                        self._wheel = (since, obj, tag)
                     else:
-                        self._wheel = (min(since, self._wheel[0]), self._wheel[1])
+                        if kind == "wheel":     # a repeat's command was sent before
+                            self._gone(tag, "coalesced", by=self._wheel[2][0])
+                        self._wheel = (min(since, self._wheel[0]), self._wheel[1], self._wheel[2])
                 self._cond.notify_all()
             if error is not None and self._running:
                 time.sleep(RETRY_PAUSE_S)

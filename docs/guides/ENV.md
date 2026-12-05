@@ -80,6 +80,8 @@ their own variables and are not listed here.
 | `ROBOT_DEPTH_DROP` | on/off/evidence: the OAK-D's drop block (amendment 8: env only; `hardware.depth_drop` is refused by name since 3.269) | no yaml twin | unset | `robot/factory.py`, `robot/tilt_guard.py` |
 | `ROBOT_DEPTH_FPS` | The depth camera's frame rate (15) | `hardware.depth_fps` | unset | `robot/factory.py` |
 | `ROBOT_DRIVE` | `direct` or `ros`: who turns verbs into wheel commands | `drive.mode` | unset | `robot/factory.py` |
+| `ROBOT_FRAME_LOG` | A directory for the motor board's frame log: every frame read and command sent, as JSONL (3.331.B); unset, no log | no yaml twin | unset | `robot/frame_log.py` |
+| `ROBOT_FRAME_LOG_MAX_MB` | The frame log's size cap, MB (default 2048; 3.331.B) | no yaml twin | unset | `robot/frame_log.py` |
 | `ROBOT_GIMBAL` | on/off: drive the pan-tilt through the board (3.220) | `hardware.gimbal` | unset | `robot/factory.py` |
 | `ROBOT_LIDAR` | The D500's serial device (the fake lidar's pty link too) | `hardware.lidar_port` | unset | `robot/factory.py`, `sim/fake_lidar.py` |
 | `ROBOT_LIDAR_SELF_BOX_CM` | The part of the car its own lidar sees (3.218); wins over the unit's calibration file (Y7) | no yaml twin | *exception* | `robot/body.py` |

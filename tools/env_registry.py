@@ -499,6 +499,10 @@ ROWS = {
     "ROBOT_SERIAL": ("The motor board's serial device", "hardware.serial_port"),
     "ROBOT_COMMAND_URL": ("A board's web route for commands, when its serial receive is dead "
                           "(3.217, a stopgap)", "hardware.command_url"),
+    "ROBOT_FRAME_LOG": ("A directory for the motor board's frame log: every frame read and "
+                        "command sent, as JSONL (3.331.B); unset, no log", NO_YAML_TWIN),
+    "ROBOT_FRAME_LOG_MAX_MB": ("The frame log's size cap, MB (default 2048; 3.331.B)",
+                               NO_YAML_TWIN),
     "ROBOT_LIDAR": ("The D500's serial device (the fake lidar's pty link too)",
                     "hardware.lidar_port"),
     "LIDAR_YAW_DEG": ("The lidar's mounting yaw; wins over the unit's calibration file "

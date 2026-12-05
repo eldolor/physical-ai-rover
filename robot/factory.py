@@ -349,6 +349,7 @@ def _backend(config) -> RobotInterface:
         # drivers exist, the sim body stands in for them in the fake variant,
         # and on the car they answer "unusable".
         from robot.hardware_robot import HardwareRobot
+        from robot.frame_log import from_env as frame_log_from_env
 
         if os.environ.get("SIM_MOTOR_BOARD") == "fake":
             # 3.36: the fake board, its simulated body and the body's sensors
@@ -381,8 +382,10 @@ def _backend(config) -> RobotInterface:
                 depth = _depth(config)       # inside: a bad setting closes the others (review)
                 # 3.220: the fake board models the gimbal, so the sim drives
                 # it the car's way unless ROBOT_GIMBAL=0 says otherwise.
+                # 3.331.B: last before the body, which owns and closes it.
+                flog = frame_log_from_env()
                 return HardwareRobot(sensors.board_path, sensors=sensors, track_scrub=1.0,
-                                     body=body,
+                                     body=body, frame_log=flog,
                                      gimbal=_gimbal(config, default=True),
                                      **({"lidar": lidar} if lidar else {}),
                                      **({"camera": camera} if camera else {}),
@@ -406,7 +409,9 @@ def _backend(config) -> RobotInterface:
             depth = _depth(config)           # inside: a bad setting closes the others (review)
             # 3.220: off on a real board until its step (criterion 6) is run.
             tilt = _camera_tilt(config)
+            flog = frame_log_from_env()      # 3.331.B: the body owns and closes it
             return HardwareRobot(port, track_scrub=body.calibration.track_scrub, body=body,
+                                 frame_log=flog,
                                  **({"gimbal": True} if _gimbal(config, default=False) else {}),
                                  **({"camera_tilt_deg": tilt} if tilt is not None else {}),
                                  **({"command_url": command_url} if command_url else {}),
