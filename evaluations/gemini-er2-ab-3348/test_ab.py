@@ -179,3 +179,84 @@ def test_the_run_appends_each_answer_as_it_lands(tmp_path):
     rows = [json.loads(x) for x in out.read_text().splitlines()]
     assert [r["key"] for r in rows] == ["walk-a/f0.jpg", "walk-a/f1.jpg"]
     assert rows[1]["target_visible"] is False and rows[0]["extra"]["set"] == "identity"
+
+
+# --- code review, 2026-12-05 --------------------------------------------------
+
+def test_a_rerun_resumes_and_never_counts_a_frame_twice(tmp_path):
+    root = _corpus(tmp_path)
+    m = ab.pin(root)
+    out = tmp_path / "o.jsonl"
+    ab.run(Fake([GOOD]), m, "identity", root, 1, out)
+    fake = Fake([NOT_SEEN, GOOD])
+    ab.run(fake, m, "identity", root, 3, out)
+    assert len(fake.prompts) == 2
+    assert [a.key for a in ab.load_answers(out)] == [
+        "walk-a/f0.jpg", "walk-a/f1.jpg", "walk-a/f2.jpg"]
+
+
+def test_a_file_holding_a_key_twice_is_refused(tmp_path):
+    out = tmp_path / "o.jsonl"
+    row = json.dumps({"key": "k", "model": "m", "wall_s": 1.0, "ok": True})
+    out.write_text(row + "\n" + row + "\n")
+    with pytest.raises(SystemExit, match="twice"):
+        ab.load_answers(out)
+
+
+def test_a_slow_call_does_not_eat_the_next_calls_deadline(tmp_path):
+    root = _corpus(tmp_path)
+    m = ab.pin(root)
+    out = tmp_path / "o.jsonl"
+    ab.run(Fake([("sleep", 0.7), NOT_SEEN, GOOD]), m, "identity", root, 3, out, deadline_s=0.2)
+    rows = ab.load_answers(out)
+    assert [r.timed_out for r in rows] == [True, False, False]
+    assert all(r.wall_s < 0.2 for r in rows[1:])
+
+
+def test_the_verdict_judges_both_models_on_the_same_frames(tmp_path):
+    m = ab.pin(_corpus(tmp_path))
+    base = _answers(m, [GOOD, GOOD, GOOD], "base")            # a false confirm on f1
+    er2 = _answers(m, [GOOD], "er2")                          # f0 only
+    v = ab.verdict(er2, base, m)
+    assert v["keys_left_out"] == {"er2_only": 0, "baseline_only": 2}
+    assert v["identity"]["baseline"]["calls"] == 1
+    assert v["criteria"]["2_false_confirms"] is None          # no absent frame in common
+
+
+def test_arriving_counts_in_the_navigate_score(tmp_path):
+    m = ab.pin(_corpus(tmp_path))
+    reached = json.dumps({"target_visible": True, "target_reached": True, "action": "STOP"})
+    plain = _answers(m, [GOOD, GOOD, NOT_SEEN, GOOD], "a", "navigate")
+    arrives = _answers(m, [GOOD, GOOD, NOT_SEEN, reached], "b", "navigate")
+    assert arrives[-1].target_reached is True
+    assert ab.navigate_score(arrives, m)["mean"] > ab.navigate_score(plain, m)["mean"]
+
+
+def test_an_unreadable_frame_is_recorded_not_raised(monkeypatch):
+    def reject(*_a):
+        raise ab.vision_core.ImageRejected("unreadable")
+    monkeypatch.setattr(ab.vision_core, "_prepare_image", reject)
+    a = ab.ask_one(Fake([GOOD]), "k", b"not an image", "image/jpeg", "x")
+    assert a.ok is False and a.error.startswith("image:")
+
+
+def test_failed_calls_are_charged_in_the_cost():
+    ok = ab.Answer("a", "m", 1.0, True, input_tokens=3000, output_tokens=2000)
+    late = ab.Answer("b", "m", 8.0, False, timed_out=True)
+    assert ab.cost_per_call([ok, late], 2.0, 10.0) == pytest.approx(0.026)
+
+
+def test_timeouts_are_not_read_as_parsed(tmp_path):
+    m = ab.pin(_corpus(tmp_path))
+    base = _answers(m, [GOOD, NOT_SEEN, GOOD], "base")
+    er2 = _answers(m, [("sleep", 0.5), NOT_SEEN, "garbage"], "er2")
+    v = ab.verdict(er2, base, m)
+    assert v["er2_parse_rate"] == 0.5                       # 1 of the 2 replies parsed
+
+
+def test_a_negative_limit_is_refused(tmp_path, monkeypatch):
+    monkeypatch.setattr(ab, "MANIFEST", tmp_path / "m.json")
+    (tmp_path / "m.json").write_text(json.dumps(ab.pin(_corpus(tmp_path))))
+    with pytest.raises(SystemExit, match="limit"):
+        ab.main(["--root", str(tmp_path / "rec"), "run", "--model", "er2", "--set",
+                 "identity", "--limit", "-1", "--out", str(tmp_path / "o"), "--spend"])

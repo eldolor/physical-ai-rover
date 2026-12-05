@@ -38,7 +38,6 @@ so nothing paid starts by accident.
 from __future__ import annotations
 
 import argparse
-import base64
 import concurrent.futures as cf
 import hashlib
 import json
@@ -111,7 +110,9 @@ def pin(root: Path, baseline_model: str = BASELINE_MODEL) -> dict:
             continue
         rows = [json.loads(x) for x in jl.read_text().splitlines() if x.strip()]
         rows = decided_entries(rows)
-        if not any((r.get("navigate") or {}).get("model_id") == baseline_model for r in rows):
+        # Every decided row, so the recorded run is wholly the baseline's.
+        if not rows or not all((r.get("navigate") or {}).get("model_id") == baseline_model
+                               for r in rows):
             continue
         frames = []
         for r in sorted(rows, key=lambda r: r.get("seq", 0)):
@@ -192,6 +193,7 @@ class Answer:
     target_visible: Optional[bool] = None
     action: Optional[str] = None
     target_direction: Optional[str] = None
+    target_reached: Optional[bool] = None
     input_tokens: Optional[int] = None
     output_tokens: Optional[int] = None
     extra: dict = field(default_factory=dict)
@@ -208,8 +210,15 @@ def ask_one(client: Client, key: str, image_bytes: bytes, media_type: str,
             clock: Callable[[], float] = time.perf_counter, extra: dict | None = None) -> Answer:
     """One call, timed from send to parsed. A call past `deadline_s` is
     recorded as timed out at the deadline and its late reply is discarded,
-    as the brain's runner would."""
-    prepared, fmt = vision_core._prepare_image(image_bytes, media_type)
+    as the brain's runner would. Then it is WAITED for (the clients carry an
+    HTTP timeout a little above the deadline), so the next call never queues
+    behind it: no stacking, and no queue wait inside anyone's 8 s."""
+    extra = extra or {}
+    try:
+        prepared, fmt = vision_core._prepare_image(image_bytes, media_type)
+    except Exception as exc:  # noqa: BLE001 -- an unreadable frame is a result too
+        return Answer(key, client.model, 0.0, ok=False,
+                      error=f"image: {type(exc).__name__}: {exc}"[:300], extra=extra)
     mt = "image/" + fmt
     prompt = prompt_for(target)
     own = pool is None
@@ -219,11 +228,15 @@ def ask_one(client: Client, key: str, image_bytes: bytes, media_type: str,
     try:
         text, usage = fut.result(timeout=deadline_s)
     except cf.TimeoutError:
+        try:
+            fut.result()               # bounded by the client's own timeout
+        except Exception:  # noqa: BLE001 -- the late outcome is discarded
+            pass
         return Answer(key, client.model, deadline_s, ok=False, timed_out=True,
-                      error="deadline", extra=extra or {})
+                      error="deadline", extra=extra)
     except Exception as exc:  # noqa: BLE001 -- a failed call is a result here
         return Answer(key, client.model, clock() - started, ok=False,
-                      error=f"{type(exc).__name__}: {exc}"[:300], extra=extra or {})
+                      error=f"{type(exc).__name__}: {exc}"[:300], extra=extra)
     finally:
         if own:
             pool.shutdown(wait=False, cancel_futures=True)
@@ -233,25 +246,31 @@ def ask_one(client: Client, key: str, image_bytes: bytes, media_type: str,
     if "_raw" in parsed:
         return Answer(key, client.model, wall, ok=False, error="unparsed",
                       input_tokens=usage.get("input_tokens"),
-                      output_tokens=usage.get("output_tokens"), extra=extra or {})
+                      output_tokens=usage.get("output_tokens"), extra=extra)
     return Answer(key, client.model, wall, ok=True,
                   target_visible=parsed.get("target_visible") is True,
                   action=parsed.get("action"),
                   target_direction=parsed.get("target_direction"),
+                  target_reached=parsed.get("target_reached") is True,
                   input_tokens=usage.get("input_tokens"),
-                  output_tokens=usage.get("output_tokens"), extra=extra or {})
+                  output_tokens=usage.get("output_tokens"), extra=extra)
 
 
 def run(client: Client, manifest: dict, which: str, root: Path, limit: int,
         out: Path, deadline_s: float = DEADLINE_S) -> list:
     """Ask up to `limit` pinned frames, one at a time (never stacked), in
-    manifest order, appending each answer to `out` as it lands. A frame
-    whose bytes no longer match the pin is refused, not asked."""
+    manifest order, appending each answer to `out` as it lands. A re-run on
+    the same `out` resumes: keys already there are not asked again, so a
+    stopped run never counts a frame twice. A frame whose bytes no longer
+    match the pin is refused, not asked."""
     answers = []
-    pool = cf.ThreadPoolExecutor(max_workers=4)
+    done = {a.key for a in load_answers(out)} if out.is_file() else set()
+    pool = cf.ThreadPoolExecutor(max_workers=1)
     try:
         with out.open("a") as fh:
             for key, walk, frame, target, mt, sha, extra in frames_of(manifest, which)[:limit]:
+                if key in done:
+                    continue
                 data = (root / walk / frame).read_bytes()
                 if hashlib.sha256(data).hexdigest() != sha:
                     raise SystemExit(f"{key}: bytes differ from the pin; re-pin before measuring")
@@ -313,7 +332,8 @@ def navigate_score(answers: list, manifest: dict) -> dict:
                 continue
             entries.append({"seq": f["seq"], "navigate": {
                 "action": a.action if a.ok else "STOP",
-                "target_visible": bool(a.ok and a.target_visible)}})
+                "target_visible": bool(a.ok and a.target_visible),
+                "target_reached": bool(a.ok and a.target_reached)}})
         if entries:
             per_walk[w["walk"]] = score_walk(compute_metrics(entries), None)["score"]
     mean = (sum(per_walk.values()) / len(per_walk)) if per_walk else None
@@ -321,19 +341,34 @@ def navigate_score(answers: list, manifest: dict) -> dict:
 
 
 def cost_per_call(answers: list, price_in: float, price_out: float) -> Optional[float]:
+    """Mean over ALL calls. A timed-out or raised call was still billed but
+    carries no usage, so it is charged the median input and output tokens
+    of the calls that do (leaving it out would make a model that times out
+    often look cheap)."""
     used = [a for a in answers if a.input_tokens is not None and a.output_tokens is not None]
     if not used:
         return None
-    tot = sum(a.input_tokens * price_in + a.output_tokens * price_out for a in used) / 1e6
-    return tot / len(used)
+    med_in = sorted(a.input_tokens for a in used)[len(used) // 2]
+    med_out = sorted(a.output_tokens for a in used)[len(used) // 2]
+    tot = sum(a.input_tokens * price_in + a.output_tokens * price_out for a in used)
+    tot += (len(answers) - len(used)) * (med_in * price_in + med_out * price_out)
+    return tot / 1e6 / len(answers)
 
 
 def verdict(er2: list, base: list, manifest: dict, base_price: Optional[tuple] = None) -> dict:
-    """Criteria 2-7 as written in 3.348, met or not; None where not judgeable."""
+    """Criteria 2-7 as written in 3.348, met or not; None where not judgeable.
+    Both models are judged on the keys BOTH answered; the rest are counted."""
+    common = {a.key for a in er2} & {a.key for a in base}
+    left_out = {"er2_only": len({a.key for a in er2} - common),
+                "baseline_only": len({a.key for a in base} - common)}
+    er2 = [a for a in er2 if a.key in common]
+    base = [a for a in base if a.key in common]
     ie, ib = identity_stats(er2, manifest), identity_stats(base, manifest)
     ne, nb = navigate_score(er2, manifest), navigate_score(base, manifest)
-    all_e = [a for a in er2]
-    parse_rate = (sum(1 for a in all_e if a.error != "unparsed") / len(all_e)) if all_e else None
+    # Of the replies that came back (timeouts and raised calls are criterion
+    # 4's), the share that parsed.
+    replied = [a for a in er2 if not a.timed_out and (a.ok or a.error == "unparsed")]
+    parse_rate = (sum(1 for a in replied if a.ok) / len(replied)) if replied else None
     c = {}
     c["2_false_confirms"] = (ie["false_confirms"] <= ib["false_confirms"]) if ie["absent"] and ib["absent"] else None
     c["3_recall"] = (ie["recall"] >= ib["recall"] - 0.05) if ie["recall"] is not None and ib["recall"] is not None else None
@@ -347,11 +382,16 @@ def verdict(er2: list, base: list, manifest: dict, base_price: Optional[tuple] =
     return {"criteria": c, "identity": {"er2": ie, "baseline": ib},
             "navigate": {"er2": ne, "baseline": nb},
             "cost_per_call_usd": {"er2_2027": ce, "baseline": cb},
-            "er2_parse_rate": parse_rate}
+            "er2_parse_rate": parse_rate, "keys_left_out": left_out}
 
 
 def load_answers(path: Path) -> list:
-    return [Answer(**json.loads(x)) for x in path.read_text().splitlines() if x.strip()]
+    """Refuses a file holding a key twice: it would be counted twice."""
+    answers = [Answer(**json.loads(x)) for x in path.read_text().splitlines() if x.strip()]
+    keys = [a.key for a in answers]
+    if len(set(keys)) != len(keys):
+        raise SystemExit(f"{path}: a key appears more than once; it would be counted twice")
+    return answers
 
 
 # ---------------------------------------------------------------------------
@@ -369,7 +409,10 @@ class GeminiER2:
         if not key:
             raise SystemExit("GEMINI_API_KEY is not set")
         self.model, self._types = model, types
-        self._client = genai.Client(api_key=key)
+        # HTTP timeout in ms, a little above the deadline, so a late call
+        # ends and `ask_one` can wait it out (checked against the SDK at B).
+        self._client = genai.Client(api_key=key, http_options=types.HttpOptions(
+            timeout=int((DEADLINE_S + 4) * 1000)))
         self._config = types.GenerateContentConfig(
             thinking_config=types.ThinkingConfig(thinking_level=thinking_level))
 
@@ -436,6 +479,8 @@ def main(argv=None) -> int:
         print(f"{len(bad)} pinned frame(s) differ" + (": " + ", ".join(bad[:10]) if bad else ""))
         return 1 if bad else 0
     if args.cmd == "run":
+        if args.limit < 1:
+            raise SystemExit("refused: --limit must be at least 1")
         if not args.spend:
             raise SystemExit("refused: `run` makes paid calls; pass --spend after the user's go")
         client = GeminiER2() if args.model == "er2" else BedrockBaseline()
