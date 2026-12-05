@@ -1,0 +1,231 @@
+{
+ "candidates": [
+  {
+   "belief": 0.701,
+   "carried": true,
+   "disputed": false,
+   "first_step": null,
+   "hits": 1,
+   "id": 6,
+   "label": "coffee table",
+   "last_step": null,
+   "misses": 0,
+   "points": 1,
+   "reported": false,
+   "room": "living room",
+   "seen_seq": 22,
+   "votes": {
+    "coffee table": 1
+   },
+   "x_m": 2.416,
+   "y_m": 10.234
+  },
+  {
+   "belief": 0.701,
+   "carried": false,
+   "disputed": false,
+   "first_step": 6,
+   "hits": 1,
+   "id": 9,
+   "label": "staircase",
+   "last_step": 6,
+   "misses": 0,
+   "points": 1,
+   "reported": false,
+   "room": "living room",
+   "seen_seq": 24,
+   "votes": {
+    "staircase": 1
+   },
+   "x_m": 5.967,
+   "y_m": 9.944
+  }
+ ],
+ "carried_from": "20261205T005204.771705Z-sofa",
+ "carry_seq": 24,
+ "counts": {
+  "carried": 8,
+  "frames": 7,
+  "landmarks": 9,
+  "no_pose": 0,
+  "observations": 14,
+  "reported": 7,
+  "unplaced": 0
+ },
+ "frame_id": "map-399a331d",
+ "map_id": "slam-0ee01c52",
+ "mission": "Find the chair.",
+ "mission_id": "20261205T005216.161673Z-chair",
+ "outcome": "cancelled",
+ "params": {
+  "l_hit": 0.85,
+  "l_miss": -0.4,
+  "merge_m": 0.5,
+  "new_view_deg": 30.0,
+  "new_view_m": 0.5,
+  "report_belief": 0.8
+ },
+ "reported": [
+  {
+   "belief": 0.982,
+   "carried": true,
+   "disputed": false,
+   "first_step": null,
+   "hits": 20,
+   "id": 1,
+   "label": "armchair",
+   "last_step": null,
+   "misses": 0,
+   "points": 1,
+   "reported": true,
+   "room": "foyer",
+   "seen_seq": 21,
+   "votes": {
+    "armchair": 20.0
+   },
+   "x_m": 3.109,
+   "y_m": 8.713
+  },
+  {
+   "belief": 0.982,
+   "carried": true,
+   "disputed": false,
+   "first_step": 5,
+   "hits": 7,
+   "id": 2,
+   "label": "armchair",
+   "last_step": 6,
+   "misses": 0,
+   "points": 5,
+   "reported": true,
+   "room": "living room",
+   "seen_seq": 24,
+   "votes": {
+    "armchair": 7
+   },
+   "x_m": 2.897,
+   "y_m": 11.193
+  },
+  {
+   "belief": 0.982,
+   "carried": true,
+   "disputed": false,
+   "first_step": null,
+   "hits": 18,
+   "id": 3,
+   "label": "coffee table",
+   "last_step": null,
+   "misses": 0,
+   "points": 1,
+   "reported": true,
+   "room": "foyer",
+   "seen_seq": 21,
+   "votes": {
+    "coffee table": 18
+   },
+   "x_m": 2.409,
+   "y_m": 9.464
+  },
+  {
+   "belief": 0.968,
+   "carried": true,
+   "disputed": false,
+   "first_step": null,
+   "hits": 4,
+   "id": 4,
+   "label": "staircase",
+   "last_step": null,
+   "misses": 0,
+   "points": 1,
+   "reported": true,
+   "room": "foyer",
+   "seen_seq": 3,
+   "votes": {
+    "staircase": 4
+   },
+   "x_m": 5.905,
+   "y_m": 8.577
+  },
+  {
+   "belief": 0.928,
+   "carried": true,
+   "disputed": false,
+   "first_step": null,
+   "hits": 3,
+   "id": 5,
+   "label": "staircase",
+   "last_step": null,
+   "misses": 0,
+   "points": 1,
+   "reported": true,
+   "room": "foyer",
+   "seen_seq": 5,
+   "votes": {
+    "staircase": 3
+   },
+   "x_m": 5.962,
+   "y_m": 7.846
+  },
+  {
+   "belief": 0.846,
+   "carried": true,
+   "disputed": false,
+   "first_step": 0,
+   "hits": 2,
+   "id": 7,
+   "label": "side table",
+   "last_step": 3,
+   "misses": 0,
+   "points": 8,
+   "reported": true,
+   "room": "living room",
+   "seen_seq": 24,
+   "votes": {
+    "side table": 2
+   },
+   "x_m": 0.923,
+   "y_m": 11.388
+  },
+  {
+   "belief": 0.846,
+   "carried": true,
+   "disputed": false,
+   "first_step": 0,
+   "hits": 2,
+   "id": 8,
+   "label": "sofa",
+   "last_step": 1,
+   "misses": 0,
+   "points": 3,
+   "reported": true,
+   "room": "living room",
+   "seen_seq": 24,
+   "votes": {
+    "sofa": 2
+   },
+   "x_m": 1.11,
+   "y_m": 10.791
+  }
+ ],
+ "set_aside": [],
+ "watch": {
+  "gate": 0.9,
+  "held": 0,
+  "items": [
+   "keys",
+   "wallet",
+   "phone",
+   "glasses",
+   "remote"
+  ],
+  "pinned": 0,
+  "pins": {
+   "glasses": [],
+   "keys": [],
+   "phone": [],
+   "remote": [],
+   "wallet": []
+  },
+  "rule": "label"
+ }
+}
