@@ -180,15 +180,20 @@ for both compliances, about 10 mm at 1.5 mm and 15 mm at 3 mm).
   | implied damping ratio | 0.24 | 0.27 |
   | quasi-static slope at 1x / 4x (amendment 8) | 0.999 k / 0.999 k | 1.020 k / 1.020 k |
 
-  The peak is measured at the whole Rover's centre of mass in a level drop
-  at com_x 0 (the wheels sink alike); it is re-verified with the harness's
-  `Sim.drop_peak` (the deepest wheel) when 3.338's commit lands.
+  `drop_peak()` (ADAPTER.md, amendment 10) measures it as the harness asks:
+  the Rover dropped level from `compliance_check.drop_gap` (5 cm, read from
+  params.json) of wheel-to-floor gap, each wheel's deepest floor contact
+  from `contacts()` every 1 ms step, the deepest wheel's first peak: 9.84 mm
+  (L0) and 14.10 mm (R0), the same as the centre-of-mass probe's;
+  `common.check_drop` passes both (implied zeta 0.242 / 0.270); peak 33 /
+  47 ms and settled 0.46 / 0.52 s after touchdown (unscored).
 * It is cached in `R1/results/genesis/calib-default.json`
   (`common.cal_save`, under the params' fingerprint), keyed by the point's
   compliance, mass and centre of mass (the motor and friction axes do not
   enter a rest sag or a level drop). `static_deflection` is the measured
   sink; each entry also carries d, the drop's peak, the two linear
-  references, the implied damping ratio and `contact_slopes()` (ADAPTER.md,
+  references, the implied damping ratio, `drop_peak()` with
+  `common.check_drop`'s record, and `contact_slopes()` (ADAPTER.md,
   amendment 8: one wheel's dF/dx at 1x and 4x its share, from the compliant
   Rover's own rest height under gravity scaled 0.9/1.1 and 3.6/4.4, each the
   mean of a settle's last 0.2 s, over six wheels; eight more 1 s settles per

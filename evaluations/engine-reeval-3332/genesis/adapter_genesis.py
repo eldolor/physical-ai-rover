@@ -68,8 +68,7 @@ CAL_TOLERANCE = 0.30       # ADAPTER.md: a soft layer's sink within 30 %
 IMPEDANCE = 0.6312         # amendment 10: solimp dmin = dmax on compliant runs, one value for both
                            # compliances, chosen so a 5 cm drop's first peak sits near the bracket's
                            # middle (~10 / ~15 mm); SETTINGS.md has the probe
-DROP_H = 0.05              # m: the impact calibration's flat drop (amendment 8's dynamic half)
-COMPLIANCE_CAL_VERSION = "a10t"  # the compliance entries' meaning (a10 plus contact_slopes, own height)
+COMPLIANCE_CAL_VERSION = "a10u"  # the compliance entries' meaning (a10 plus contact_slopes, own height)
 CAL_VERSION = "a10"        # the calibration's meaning: a cache entry of another version is a miss
 SOLIMP_WIDTH = 0.001       # m: MuJoCo's default width (irrelevant with dmin = dmax)
 # m: the cloth tile and cable segment actually stepped (amendment 5's bounds
@@ -90,6 +89,14 @@ def _piece_resolution(name: str, kind: str):
     if RESOLUTION[kind] is not None:          # a probe's override
         return RESOLUTION[kind]
     return next((v for k, v in PIECE_RESOLUTION.items() if name.startswith(k)), None)
+
+
+DROP_SECONDS = 0.8         # s: the drop probe's length (touchdown at ~0.1 s, the peak ~20 ms later)
+
+
+def gap_time(gap: float, g: float) -> float:
+    """The free fall's time over the drop's gap (the touchdown)."""
+    return math.sqrt(2.0 * gap / g)
 
 
 class CalibrationMiss(RuntimeError):
@@ -172,6 +179,7 @@ class Sim:
         self._timeconst_rover = None        # compliance: the Rover's geoms' timeconst (None: rigid)
         self._impedance = IMPEDANCE
         self._slopes = None
+        self._drop = None
         self._timeconst_soft = {}
         self._calibrate()
         self._build(render)
@@ -646,6 +654,7 @@ class Sim:
                 changed = "error" not in entry["slopes"] or changed
             self._impedance = table[key]["impedance"]
             self._slopes = table[key]["slopes"]
+            self._drop = table[key]["drop"]
             self._timeconst_rover = table[key]["timeconst"]
             self.static_deflection = table[key]["measured_m"]
         for b in softs:
@@ -664,22 +673,6 @@ class Sim:
                 del table[k]
             C.cal_save(path, self.P, table, None, self.variant)
 
-    def _linear_drop_peak(self, k: float, zeta: float = 1.0) -> float:
-        """The first peak sink (m) of the Rover's mass on a linear spring of
-        stiffness k and damping ratio zeta, dropped flat from DROP_H
-        (amendment 10's bracket: zeta 1 and 0), integrated at 10 us."""
-        m, g = self.point["mass"], self.P["gravity"]
-        c = 2.0 * zeta * math.sqrt(k * m)
-        x, v, xmin, h = DROP_H, 0.0, 0.0, 1e-5
-        for _ in range(int(2.0 / h)):          # 2 s: far past any peak
-            f = -m * g + ((-k * x - c * v) if x < 0.0 else 0.0)
-            v += f / m * h
-            x += v * h
-            xmin = min(xmin, x)
-            if x < 0.0 and v >= 0.0:
-                break
-        return -xmin
-
     def _calibrate_compliance(self, target: float) -> dict:
         """Amendments 8 and 10: the impedance is fixed (IMPEDANCE); the
         timeconst is bisected for the static sag; the 5 cm drop's peak and the
@@ -690,20 +683,14 @@ class Sim:
             st = self._bisect(lambda tc: self._settle_sink(rover_tc=tc), target)
         except CalibrationMiss as miss:
             raise CalibrationMiss(f"{self.point['compliance']} at d {IMPEDANCE}: {miss}", miss.sag) from miss
-        peak = self._drop_peak(st["timeconst"])
-        crit, free = self._linear_drop_peak(k, 1.0), self._linear_drop_peak(k, 0.0)
-        bracket = (0.85 * crit, 1.15 * free)
-        where = "inside" if bracket[0] <= peak <= bracket[1] else (
-            "below" if peak < bracket[0] else "above (deeper than an undamped spring)")
-        if where != "inside":
+        drop = self._wheel_drop(st["timeconst"])
+        errs, rec = C.check_drop(self.P, self.point, drop)
+        if errs:
             import warnings
-            warnings.warn(f"drop peak {1000 * peak:.2f} mm {where} amendment 10's bracket "
-                          f"{1000 * bracket[0]:.2f}..{1000 * bracket[1]:.2f} mm")
+            warnings.warn("; ".join(errs))
         slopes = self._measure_slopes(st["timeconst"])
-        return dict(st, impedance=IMPEDANCE, drop_peak_m=peak, k_harness=k, slopes=slopes,
-                    drop_linear_critical_m=crit, drop_linear_undamped_m=free,
-                    drop_bracket_m=list(bracket), drop_in_bracket=where,
-                    implied_zeta=self._implied_zeta(k, peak, crit, free))
+        return dict(st, impedance=IMPEDANCE, k_harness=k, slopes=slopes, drop=drop,
+                    drop_check=rec, drop_errors=errs)
 
     def _measure_slopes(self, tc: float) -> dict:
         """Amendment 8: one wheel's quasi-static contact slope dF/dx (N/m) at
@@ -735,17 +722,6 @@ class Sim:
             raise RuntimeError(f"contact slopes not measured: {self._slopes['error']}")
         return dict(self._slopes)
 
-    def _implied_zeta(self, k: float, peak: float, crit: float, free: float):
-        """The damping ratio of a linear spring-damper of k whose drop peak is
-        `peak` (bisection; None outside [crit, free], the zeta 1 and 0 peaks)."""
-        if not (crit <= peak <= free):
-            return None
-        lo, hi = 0.0, 1.0
-        for _ in range(30):
-            z = 0.5 * (lo + hi)
-            lo, hi = (lo, z) if self._linear_drop_peak(k, z) < peak else (z, hi)
-        return 0.5 * (lo + hi)
-
     def _rest_on_floor(self, rtc=None, gscale: float = 1.0) -> float:
         """The centre of mass's rest height on the flat floor at this point,
         the Rover's contact rigid (None) or at timeconst rtc, under gravity
@@ -761,17 +737,55 @@ class Sim:
     def _rigid_rest(self) -> float:
         return self._rest_on_floor(None)
 
-    def _drop_peak(self, tc: float) -> float:
-        """The peak sink of the centre of mass below its rigid rest after a
-        flat drop from DROP_H at this timeconst and the current impedance (at
-        the centre of mass: an off-centre one pitches the chassis origin)."""
-        z = self._probe(tc, start_z=DROP_H, seconds=0.6, every=True)
-        return float(self._rigid_rest() - z.min())
+    def _wheel_drop(self, tc: float) -> dict:
+        """ADAPTER.md's drop (amendment 10): the Rover dropped level from
+        `compliance_check.drop_gap` of wheel-to-floor gap onto flat floor at
+        this point, every step (1 ms); each wheel's deepest floor contact
+        from `contacts()`; the deepest wheel's FIRST peak, its time, and the
+        time it settles (within 5 % of its last 0.2 s mean for good)."""
+        gap = float(self.P["compliance_check"]["drop_gap"])
+        sim = self._probe_sim(tc, start_z=gap)
+        n = int(round(DROP_SECONDS / DT))
+        depth = {w: np.zeros(n) for w in C.WHEELS}
+        try:
+            for i in range(n):
+                sim.step(1)
+                for c in sim.contacts():
+                    if c["a_part"] in depth and c["b"] == "floor":
+                        depth[c["a_part"]][i] = max(depth[c["a_part"]][i], c["depth"])
+        finally:
+            sim.close()
+        t = (np.arange(n) + 1) * DT
+        best = None
+        for w, d in depth.items():
+            on = np.flatnonzero(d > 0)
+            if not len(on):
+                continue
+            j = on[0]
+            while j + 1 < n and d[j + 1] >= d[j]:
+                j += 1                                  # up to the first maximum
+            if best is None or d[j] > best[1]:
+                best = (w, float(d[j]), float(t[j]), d)
+        if best is None:
+            raise RuntimeError("the drop never touched the floor")
+        w, p, tp, d = best
+        final = float(d[-int(round(0.2 / DT)):].mean())
+        off = np.flatnonzero(np.abs(d - final) > 0.05 * max(final, 1e-9))
+        settle = float(t[off[-1] + 1]) if len(off) and off[-1] + 1 < n else float(t[-1])
+        return {"p": p, "wheel": w, "peak_t": tp - gap_time(gap, self.P["gravity"]),
+                "settle_t": settle - gap_time(gap, self.P["gravity"])}
 
-    def _probe(self, rtc, start_z=0.0, seconds=1.0, soft_body=None, stc=None, every=False,
-               gscale: float = 1.0):
-        """A calibration run: the Rover alone (or on one soft layer) at this
-        point; its centre of mass's z at the end (every step with `every`)."""
+    def drop_peak(self) -> dict:
+        """ADAPTER.md (amendment 10): {"p", "wheel", "peak_t", "settle_t"},
+        measured at calibration for this point's compliance, mass and centre
+        of mass (times from the touchdown)."""
+        if self._drop is None:
+            raise RuntimeError("drop_peak() on a rigid point")
+        return dict(self._drop)
+
+    def _probe_sim(self, rtc, start_z=0.0, gscale: float = 1.0, soft_body=None, stc=None):
+        """A calibration world, built: the Rover alone (or on one soft
+        layer) at this point."""
         sim = object.__new__(Sim)
         P = self.P
         if gscale != 1.0:
@@ -785,6 +799,7 @@ class Sim:
         sim.calibrated_sink_mm = None
         sim._timeconst_rover = rtc
         sim._impedance = self._impedance
+        sim._slopes = sim._drop = None
         sim._timeconst_soft = {}
         if soft_body is None:
             sim.scene_def = S.Scene(name="calib", case={}, floor=self.scene_def.floor, bodies=(),
@@ -797,15 +812,22 @@ class Sim:
                                     bodies=(sb,), start=(sb.pos[0], sb.pos[1], 0.0),
                                     start_z=sb.soft["thickness"])
             sim.pose = (sb.pos[0], sb.pos[1], 0.0)
+        sim._build(False)
+        return sim
+
+    def _probe(self, rtc, start_z=0.0, seconds=1.0, soft_body=None, stc=None, every=False,
+               gscale: float = 1.0):
+        """A calibration run: the Rover alone (or on one soft layer) at this
+        point; its centre of mass's z at the end (every step with `every`)."""
         # the whole Rover's centre of mass in the body frame (P's com_x ahead of
         # the middle axle, at the CAD's height); link.get_pos() is the chassis
         # frame's origin (the body frame: E1's rays from it match the key)
         com = np.array([self.point["com_x"], 0.0, self.P["rover"]["chassis"]["com_z"]])
+        sim = self._probe_sim(rtc, start_z=start_z, gscale=gscale, soft_body=soft_body, stc=stc)
 
         def com_z():
             ch = sim.chassis()
             return ch["z"] + float((C.quat_to_mat(ch["quat"]) @ com)[2])
-        sim._build(False)
         zs = []
         try:
             n = int(round(seconds / DT))
