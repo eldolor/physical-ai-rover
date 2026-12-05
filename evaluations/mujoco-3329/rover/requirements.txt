@@ -1,0 +1,4 @@
+# 3.331.V: the video reader's own dependencies (not the project's suite's).
+# pip install -r evaluations/mujoco-3329/rover/requirements.txt
+numpy
+opencv-python-headless>=4.7   # cv2.aruco is in the main wheel from 4.7
