@@ -39,6 +39,7 @@ import argparse
 import base64
 import html
 import importlib.util
+import datetime
 import json
 import re
 import subprocess
@@ -328,7 +329,7 @@ def bar_cell(engine: str, bar_id: str, entries: list) -> Cell:
             return Cell("noncomp", "not comparable: desktop", "gate")
         entries = timed
     kind = entries[0][2].get("kind", "")
-    lines, verdicts, pending = [], [], False
+    lines, verdicts, pending, unver = [], [], False, False
     for variant, rec, bar in entries:
         p = bar.get("pass")
         verdicts.append(p if kind in ("J", "gate") else None)
@@ -339,6 +340,9 @@ def bar_cell(engine: str, bar_id: str, entries: list) -> Cell:
         # failure nor a pass; a pass judged only on the run set says so
         if p is None and bar.get("not_met_subset"):
             word, pending = "PENDING", True
+        elif p is None and kind in ("J", "gate"):
+            # 3.340.C1: a judged bar nobody checked is UNVERIFIED, never "recorded"
+            word, unver = "UNVERIFIED", True
         elif p is True and bar.get("scope") == "run_set":
             word = "met on R1's run set"
         bits = [fmt(bar.get("value"))]
@@ -351,6 +355,16 @@ def bar_cell(engine: str, bar_id: str, entries: list) -> Cell:
             bits.append("quick run")
         if isinstance(bar.get("coverage"), dict) and bar["coverage"].get("text"):
             bits.append("coverage: " + fmt(bar["coverage"]["text"], 400))
+        if p is None and kind in ("J", "gate") and not bar.get("not_met_subset"):
+            det = bar.get("detail")
+            why = det.get("unverified") if isinstance(det, dict) else None
+            if why:
+                bits.append("not checked: " + fmt(why, 200))
+        # 3.340.C2: amendment 13's scope and coverage on every bar, or its absence said
+        if not (isinstance(bar.get("coverage"), dict) and bar["coverage"].get("text")):
+            bits.append("coverage: not recorded")
+        if bar.get("scope"):
+            bits.append("scope: " + str(bar["scope"]).replace("_", " "))
         prefix = f"{variant}: " if len(entries) > 1 else ""
         lines.append(f"{prefix}{word}" + (" - " + "; ".join(b for b in bits if b) if any(bits) else ""))
     judged = kind in ("J", "gate")
@@ -360,6 +374,8 @@ def bar_cell(engine: str, bar_id: str, entries: list) -> Cell:
         state = "failed" if judged else "recorded"
     elif pending:                      # never shown as met while a variant is pending
         state = "pending"
+    elif unver:                        # never met, never recorded, while a variant is unchecked
+        state = "unverified"
     elif True in verdicts:
         state = "met"
     else:
@@ -422,7 +438,7 @@ p,li{max-width:70ch}.asks{color:var(--mute);margin:.1em 0 .5em}
 table{border-collapse:collapse;width:100%;min-width:560px}
 th,td{min-width:92px;border:1px solid var(--line);padding:6px 8px;font-size:13px;vertical-align:top;text-align:left;white-space:pre-line}
 th{background:var(--head)}td.met{background:var(--ok);color:var(--okfg)}td.failed{background:var(--no);color:var(--nofg);font-weight:600}
-td:first-child{min-width:140px}td.mixed,td.pending{background:var(--mix);color:var(--mixfg)}td.notrun,td.noncomp,td.recorded{background:var(--idle);color:var(--mute)}
+td:first-child{min-width:140px}td.mixed,td.pending{background:var(--mix);color:var(--mixfg)}td.unverified{background:var(--mix);color:var(--mixfg);font-style:italic}td.notrun,td.noncomp,td.recorded{background:var(--idle);color:var(--mute)}
 .banner{border:2px solid var(--nofg);background:var(--no);color:var(--nofg);padding:10px 12px;border-radius:6px;margin:.8em 0}
 .banner.note{border-color:var(--mixfg);background:var(--mix);color:var(--mixfg)}
 .banner.good{border-color:var(--okfg);background:var(--ok);color:var(--okfg)}
@@ -474,6 +490,39 @@ points (amendment 13), neither a pass nor a failure until every plausible point 
 has a follow-up in the last column, a named step or a written reason. A round is not done until every
 failure has one.</p>
 """
+
+
+EXPECTED_VARIANTS = {"drake": ("point", "hydroelastic")}     # every other engine: "default"
+
+
+def coverage_html(records, present, built_utc: str) -> tuple:
+    """3.340.C3/C4: what this page covers, per engine and variant, with what
+    is not run said as such; -> (html, partial)."""
+    by: dict = {}
+    for e, _rel, rec in records:
+        by.setdefault((e, rec.get("variant", "default")), set()).add(str(rec.get("test", "?")).lower())
+    rows, partial = [], False
+    for e in present:
+        want = EXPECTED_VARIANTS.get(e, ("default",))
+        have = sorted({v for (e2, v) in by if e2 == e} | set())
+        for v in list(want) + [v for v in have if v not in want]:
+            done = by.get((e, v), set())
+            if not done:
+                partial = True
+                rows.append(f"<tr><td>{esc(e)}</td><td>{esc(v)}</td><td class='notrun' colspan='2'>"
+                            "not run: no record</td></tr>")
+                continue
+            miss = [t for t in EXPECTED_TESTS if t not in done]
+            partial = partial or bool(miss)
+            rows.append(f"<tr><td>{esc(e)}</td><td>{esc(v)}</td><td>{esc(', '.join(sorted(done)))}</td>"
+                        + (f"<td class='notrun'>not run: {esc(', '.join(miss))}</td>" if miss
+                           else "<td class='met'>none</td>") + "</tr>")
+    out = ("<h2 id='covers'>What this page covers</h2>"
+           f"<p class='asks'>Built {esc(built_utc)} UTC from the records on disk at that time. A variant or "
+           "scene with no record is <b>not run</b>: not failed, not met.</p>"
+           "<div class='wrap'><table><tr><th>engine</th><th>variant</th><th>scenes recorded</th>"
+           "<th>scenes not run</th></tr>" + "".join(rows) + "</table></div>")
+    return out, partial
 
 
 def settings_html(records) -> str:
@@ -603,7 +652,13 @@ def build(round_dir: Path = ROUND, engines=ENGINES, commit: str = "", title: str
     if quick:
         parts.append(f"<div class='banner note'><b>{len(quick)} record(s) are quick runs</b> (a smoke, not "
                      "the round's real numbers): " + esc(", ".join(f"{e}/{t}" for e, t in quick)) + ".</div>")
+    built_utc = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d %H:%M")
+    cov_html, partial = coverage_html(records, present, built_utc)
+    if partial and (records or errors):
+        parts.append("<div class='banner note'><b>PARTIAL page.</b> Some engines, variants or scenes have no "
+                     f"record yet (listed under \"What this page covers\"). Built {esc(built_utc)} UTC.</div>")
     parts.append(concepts_html())
+    parts.append(cov_html)
     parts.append(settings_html(records))
 
     # overview: groups x engines
@@ -625,6 +680,9 @@ def build(round_dir: Path = ROUND, engines=ENGINES, commit: str = "", title: str
             return Cell("failed", f"FAILED {n_fail} of {len(cs)}")
         if "mixed" in states:
             return Cell("mixed", "mixed: some variants failed")
+        if "unverified" in states and "pending" not in states:
+            return Cell("unverified", f"unverified: {sum(s == 'unverified' for s in states)} of {len(cs)} "
+                                      "not checked")
         if "pending" in states:          # amendment 13: never a pass, never a failure
             return Cell("pending", f"pending: {sum(s == 'pending' for s in states)} of {len(cs)} "
                                    "not met on R1's subset")
@@ -645,6 +703,9 @@ def build(round_dir: Path = ROUND, engines=ENGINES, commit: str = "", title: str
         txt = []
         if out_of:
             txt.append("out (" + ", ".join(out_of) + ")")
+        n_unv = sum(1 for (g, _b, e2), c in cells.items() if e2 == e and c.state == "unverified")
+        if n_unv:
+            txt.append(f"unverified: {n_unv} bar(s) not checked (never met)")
         if n_pend:
             txt.append(f"pending: {n_pend} J not met on R1's subset (never ranked on, amendment 13)")
         if e4_fail:
