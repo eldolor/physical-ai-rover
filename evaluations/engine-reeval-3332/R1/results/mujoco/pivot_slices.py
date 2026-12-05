@@ -29,6 +29,7 @@ the settings, which `check` compares slice by slice.
 from __future__ import annotations
 
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -49,8 +50,21 @@ def grid(compliant: bool = True) -> list[dict]:
     return C.grid(C.params(), CORE, compliant=compliant)
 
 
+def core_id(point: dict) -> str:
+    """protocol.core_id: the narrowing's key, a point's core axes only."""
+    return C.point_id({a: point[a] for a in CORE})
+
+
+def compliant_of(parts: list[dict]) -> bool:
+    """Whether the slices ran P's compliance axis (protocol.main grids the
+    rigid end only for a variant without compliant contact)."""
+    return any(q["point"]["compliance"] != "rigid" for p in parts for q in p["points"])
+
+
 def part(k: int, n: int, out: str) -> None:
     """protocol.main's `pivot` on points[k::n] of the core grid."""
+    if not (n >= 1 and 0 <= k < n):
+        raise SystemExit(f"part: need 0 <= k < n, got k={k} n={n}")
     _grid = C.grid
 
     def sliced(P, sweep, fixed=None, compliant=True):
@@ -70,7 +84,7 @@ def _bars(points: list[dict], like: dict) -> dict:
 
 
 def merge(parts: list[dict]) -> dict:
-    order = {C.point_id(pt): i for i, pt in enumerate(grid())}
+    order = {core_id(pt): i for i, pt in enumerate(grid(compliant_of(parts)))}
     rec = {k: parts[0][k] for k in PROVENANCE}
     pts = sorted((q for p in parts for q in p["points"]), key=lambda q: order.get(q["id"], 1e9))
     runs = sorted((r for p in parts for r in p["runs"]), key=lambda r: order.get(r["point_id"], 1e9))
@@ -96,17 +110,22 @@ def check(rec: dict, parts: list[dict]) -> list[str]:
             errs.append(f"provenance {k!r} differs across slices")
         elif json.dumps(rec[k], sort_keys=True) not in vals:
             errs.append(f"provenance {k!r} of the merge is not the slices'")
-    want = [C.point_id(pt) for pt in grid()]
+    g = grid(compliant_of(parts))
+    by_id = {core_id(pt): pt for pt in g}
+    want = [core_id(pt) for pt in g]
     got = [p["id"] for p in rec["points"]]
     if got != want:
-        missing, extra = set(want) - set(got), [g for g in got if got.count(g) > 1 or g not in want]
-        errs.append(f"points: {len(got)} against the grid's {len(want)}; missing {len(missing)}, "
-                    f"duplicated or foreign {len(set(extra))}, order {'ok' if not missing and not extra else 'n/a'}")
+        missing = set(want) - set(got)
+        extra = {x for x in got if got.count(x) > 1 or x not in by_id}
+        what = (f"missing {len(missing)}, duplicated or foreign {len(extra)}" if missing or extra
+                else "every point present once, but not in the grid's order")
+        errs.append(f"points: {len(got)} against the grid's {len(want)}; {what}")
     if [r["point_id"] for r in rec["runs"]] != want:
         errs.append("runs: not exactly one per grid point in the grid's order")
     for p in rec["points"]:
-        if p["point"] != next(pt for pt in grid() if C.point_id(pt) == p["id"]):
-            errs.append(f"point {p['id']}: its values are not the grid's")
+        ref = by_id.get(p["id"])
+        if ref is None or any(p["point"].get(a) != ref[a] for a in CORE):
+            errs.append(f"point {p['id']}: its core values are not the grid's")
             break
     if sum(len(p["points"]) for p in parts) != len(rec["points"]):
         errs.append("the slices' points do not add up to the merge's")
@@ -117,6 +136,9 @@ def check(rec: dict, parts: list[dict]) -> list[str]:
 
 
 def main(argv: list[str]) -> int:
+    if not argv or argv[0] not in ("part", "merge", "check") or len(argv) < (4 if argv[0] == "part" else 3):
+        print(__doc__)
+        return 2
     cmd = argv[0]
     if cmd == "part":
         part(int(argv[1]), int(argv[2]), argv[3])
@@ -129,7 +151,14 @@ def main(argv: list[str]) -> int:
         if errs:
             print("\n".join(errs))
             return 1
-        Path(out).write_text(json.dumps(rec) + "\n")
+        o = Path(out)
+        tmp = o.with_name(o.name + ".tmp")
+        tmp.write_text(json.dumps(rec) + "\n")
+        os.replace(tmp, o)                 # never a truncated record over a good one
+        stale = o.with_name(o.stem + ".error.json")
+        if stale.exists():                 # protocol.plausible_points refuses a record beside one
+            stale.unlink()
+            print(f"removed a stale {stale.name}")
         n_ok = rec["bars"]["pivot"]["value"]
         print(f"merged {len(rec['points'])} points from {len(parts)} slices: {n_ok} plausible")
         return 0
