@@ -514,6 +514,10 @@ ROWS = {
     "ROBOT_DEPTH": ("The depth camera driver (`oakd`)", "hardware.depth"),
     "ROBOT_DEPTH_DROP": ("on/off/evidence: the OAK-D's drop block (amendment 8: env only; "
                          "`hardware.depth_drop` is refused by name since 3.269)", NO_YAML_TWIN),
+    "ROBOT_TILT_RECORD": ("3.331.G: the tilt guard's record mode below a 2.0 cm hard limit; a "
+                          "one-shot token, set only by `test_day board --tilt-record`, spent "
+                          "by the start (`robot/tilt_guard.py` `record_at_start()`)",
+                          NO_YAML_TWIN),
     "ROBOT_DEPTH_FPS": ("The depth camera's frame rate (15)", "hardware.depth_fps"),
     "ROBOT_DEPTH_DECIMATE": ("The depth camera's on-device decimation", "hardware.depth_decimate"),
     "ROBOT_DEPTH_ALIGN": ("The depth camera's alignment", "hardware.depth_align"),

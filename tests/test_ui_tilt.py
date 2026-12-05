@@ -85,3 +85,58 @@ def test_backing_away_is_shown_too_and_watching_is_not(browser, twin_server):
     sync_api.expect(alert).to_be_hidden(timeout=5000)
     assert errors == []
     page.close()
+
+
+# ---- 3.331.G: record mode is said on the twin ----
+
+RECORDING = {**WATCHING, "record": True, "would_trips": 2, "hard_drop_cm": 2.0,
+             "last_would_trip": {"end": "front", "drop_cm": 0.9, "record": True}}
+
+
+@pytest.mark.parametrize("engineer", [False, True])
+def test_record_mode_is_said_alone_and_beside_a_trip(browser, twin_server, engineer):
+    holder, asked = {"now": dict(RECORDING)}, []
+    page, errors = open_twin(browser, twin_server, engineer=engineer, tab="drive")
+    _rig(page, holder, asked)
+    alert = page.locator("#tilt-alert")
+    sync_api.expect(alert).to_be_visible(timeout=5000)
+    if engineer:
+        sync_api.expect(alert).to_contain_text("RECORDING")
+        sync_api.expect(alert).to_contain_text("2 would-be trips")
+    else:
+        sync_api.expect(alert).to_contain_text("Edge test")
+        sync_api.expect(alert).to_contain_text("2 so far")
+        sync_api.expect(alert).to_contain_text("2 cm or more")
+    sync_api.expect(page.locator("#btn-tilt-clear")).to_be_hidden()      # nothing to clear
+    assert page.evaluate("document.documentElement.scrollWidth") <= 390
+    d = os.environ.get("UI_SHOTS")
+    if d and not engineer:
+        Path(d).mkdir(parents=True, exist_ok=True)
+        page.screenshot(path=str(Path(d) / "twin-3.331G-recording.png"), full_page=False)
+    # A hard-limit trip while recording: the trip's own text, recording beside it.
+    holder["now"] = {**HOLDING, "record": True, "would_trips": 2, "hard_drop_cm": 2.0}
+    sync_api.expect(alert).to_contain_text("[recording" if engineer else "recording small dips",
+                                           timeout=5000)
+    sync_api.expect(alert).to_contain_text("Clear" if engineer else "tap Clear")
+    sync_api.expect(page.locator("#btn-tilt-clear")).to_be_visible()
+    if d and not engineer:
+        page.screenshot(path=str(Path(d) / "twin-3.331G-recording-holding.png"), full_page=False)
+    # The orchestrator's review: a stale drop guard suspends record mode.
+    holder["now"] = {**RECORDING, "record_active": False, "record_suspended": "depth stale"}
+    sync_api.expect(alert).to_contain_text("SUSPENDED (depth stale)" if engineer
+                                           else "Edge test paused", timeout=5000)
+    if d and not engineer:
+        page.screenshot(path=str(Path(d) / "twin-3.331G-recording-suspended.png"), full_page=False)
+    holder["now"] = {**HOLDING, "record": True, "record_active": False,
+                     "record_suspended": "depth stale"}
+    sync_api.expect(alert).to_contain_text("[record suspended" if engineer
+                                           else "Edge test paused: depth stale", timeout=5000)
+    # Review: recording with no IMU reading says nothing trips.
+    holder["now"] = {**RECORDING, "state": "no_imu"}
+    sync_api.expect(alert).to_contain_text("no IMU reading" if engineer else "nothing will stop it",
+                                           timeout=5000)
+    sync_api.expect(alert).not_to_contain_text("[recording" if engineer else "recording small dips")
+    holder["now"] = dict(WATCHING)                                        # record mode off
+    sync_api.expect(alert).to_be_hidden(timeout=5000)
+    assert errors == []
+    page.close()
