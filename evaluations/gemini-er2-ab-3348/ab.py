@@ -99,6 +99,12 @@ MIN_PRESENT, MIN_ABSENT, MIN_NAVIGATE = 100, 100, 200
 # thinking. The baseline's Bedrock price is not here on purpose: it is
 # looked up and written into the plan at step B, then passed to `score`.
 ER2_PRICES = {"2026": (1.00, 5.00), "2027": (2.00, 10.00)}
+# A call the provider refuses for the account's rate (HTTP 429, Bedrock's
+# throttling) is not an answer: the model never saw the frame. Step B's
+# pilot met ER 2's per-minute limit after 7 calls (amendment 16). Such a
+# frame is asked again after each of these waits, outside any timing; past
+# the last, the run stops.
+RATE_LIMIT_WAITS_S = (15.0, 30.0, 60.0)
 
 
 # ---------------------------------------------------------------------------
@@ -289,6 +295,26 @@ class Answer:
     extra: dict = field(default_factory=dict)
 
 
+def rate_limited(error: Optional[str]) -> bool:
+    """An answer's error says the provider refused the call for the
+    account's rate, before the model ran. Matches the rows step B's first
+    pilot wrote (the raw ClientError text) as well as new ones."""
+    if not error:
+        return False
+    return error.startswith(("rate_limited: ", "ClientError: 429 RESOURCE_EXHAUSTED"))
+
+
+def _refused_for_rate(exc: BaseException) -> bool:
+    """google-genai's 429 (`code`), or botocore's ThrottlingException, and
+    only when the call carries no usage (nothing was billed)."""
+    if getattr(exc, "usage", None):
+        return False
+    if getattr(exc, "code", None) == 429:
+        return True
+    resp = getattr(exc, "response", None)
+    return isinstance(resp, dict) and resp.get("Error", {}).get("Code") == "ThrottlingException"
+
+
 def prompt_for(target: str, variant: str = PROMPT_VARIANT) -> str:
     return vision_core.NAVIGATE_PROMPT_VARIANTS[variant].format(
         target_object=target, searched_rooms_note="")
@@ -326,8 +352,9 @@ def ask_one(client: Client, key: str, image_bytes: bytes, media_type: str,
                       error="deadline", extra=extra)
     except Exception as exc:  # noqa: BLE001 -- a failed call is a result here
         usage = getattr(exc, "usage", None) or {}
+        tag = "rate_limited: " if _refused_for_rate(exc) else ""
         return Answer(key, client.model, clock() - started, ok=False,
-                      error=f"{type(exc).__name__}: {exc}"[:300],
+                      error=f"{tag}{type(exc).__name__}: {exc}"[:300],
                       input_tokens=usage.get("input_tokens"),
                       output_tokens=usage.get("output_tokens"), extra=extra)
     finally:
@@ -353,8 +380,10 @@ def answer_cost(a: "Answer", prices: tuple, unknown_usd: float) -> float:
     """What one call was billed, from its usage. A frame that failed before
     any request (an unreadable image) cost nothing; any other call with no
     usage (a timeout, a raised call) is charged `unknown_usd`, the most a
-    call can cost."""
-    if a.error and a.error.startswith("image:"):
+    call can cost. A call refused for the account's rate is not billed: it
+    returns an error and no usage before the model runs."""
+    no_usage = a.input_tokens is None and a.output_tokens is None
+    if a.error and (a.error.startswith("image:") or (rate_limited(a.error) and no_usage)):
         return 0.0
     if a.input_tokens is None or a.output_tokens is None:
         return unknown_usd
@@ -364,7 +393,8 @@ def answer_cost(a: "Answer", prices: tuple, unknown_usd: float) -> float:
 def run(client: Client, manifest: dict, which: str, root: Path, limit: int,
         out: Path, deadline_s: float = DEADLINE_S, only: Optional[list] = None,
         max_usd: Optional[float] = None, prices: Optional[tuple] = None,
-        status: Optional[dict] = None) -> list:
+        status: Optional[dict] = None, waits: tuple = RATE_LIMIT_WAITS_S,
+        sleep: Callable[[float], None] = time.sleep) -> list:
     """Ask up to `limit` pinned frames, one at a time (never stacked), in
     manifest order, appending each answer to `out` as it lands. A re-run on
     the same `out` resumes: keys already there are not asked again, so a
@@ -377,14 +407,20 @@ def run(client: Client, manifest: dict, which: str, root: Path, limit: int,
     stays within it. The most a call can cost is the largest input seen
     (`INPUT_TOKENS_GUESS` before any) plus the client's `max_output_tokens`,
     at `prices`, so the cap holds whatever the model thinks. `status`, if
-    given, gets {"capped": bool, "spent_usd": float}."""
+    given, gets {"capped": bool, "spent_usd": float, "rate_limited": bool,
+    "refused": int}.
+
+    A call refused for the account's rate is written to `out` (the record)
+    but is not an answer and costs nothing: the same frame is asked again
+    after each of `waits`, and past the last the run stops, so a limit
+    never turns into a run of failures scored against the model."""
     if max_usd is not None and prices is None:
         raise ValueError("max_usd needs prices")
     if max_usd is not None and not (math.isfinite(max_usd) and max_usd > 0):
         raise ValueError(f"max_usd must be a finite amount above 0, not {max_usd}")
     answers = []
     prior = load_answers(out) if out.is_file() else []
-    others = {a.model for a in prior} - {client.model}
+    others = {a.model for a in (load_rows(out) if out.is_file() else [])} - {client.model}
     if others:
         raise SystemExit(f"{out} holds answers from {sorted(others)}, not {client.model}; "
                          "use a new --out")
@@ -405,7 +441,8 @@ def run(client: Client, manifest: dict, which: str, root: Path, limit: int,
         return (biggest_in * prices[0] + max_out * prices[1]) / 1e6 if max_usd is not None else 0.0
 
     spent = sum(answer_cost(a, prices, worst()) for a in prior) if max_usd is not None else 0.0
-    self_stopped = False
+    self_stopped = rate_stopped = False
+    refused = 0
     pool = cf.ThreadPoolExecutor(max_workers=1)
     try:
         with out.open("a") as fh:
@@ -424,10 +461,20 @@ def run(client: Client, manifest: dict, which: str, root: Path, limit: int,
                 data = (root / walk / frame).read_bytes()
                 if hashlib.sha256(data).hexdigest() != sha:
                     raise SystemExit(f"{key}: bytes differ from the pin; re-pin before measuring")
-                a = ask_one(client, key, data, mt, target, deadline_s, pool,
-                            extra={"set": which, **extra})
-                fh.write(json.dumps(asdict(a)) + "\n")
-                fh.flush()
+                for wait in (*waits, None):
+                    a = ask_one(client, key, data, mt, target, deadline_s, pool,
+                                extra={"set": which, **extra})
+                    fh.write(json.dumps(asdict(a)) + "\n")
+                    fh.flush()
+                    if not refusal(a):
+                        break
+                    refused += 1
+                    if wait is None:
+                        rate_stopped = True
+                        break
+                    sleep(wait)        # outside every timing: the model never ran
+                if rate_stopped:
+                    break
                 answers.append(a)
                 if max_usd is not None:
                     spent += answer_cost(a, prices, worst())
@@ -437,8 +484,12 @@ def run(client: Client, manifest: dict, which: str, root: Path, limit: int,
         pool.shutdown(wait=False, cancel_futures=True)
     if self_stopped:
         print(f"STOPPED at the spend cap: ${spent:.4f} spent of ${max_usd:.2f} for {out}")
+    if rate_stopped:
+        print(f"STOPPED: the provider refused {len(waits) + 1} calls in a row for the "
+              f"account's rate; {out} resumes from here")
     if status is not None:
-        status.update(capped=self_stopped, spent_usd=spent)
+        status.update(capped=self_stopped, spent_usd=spent, rate_limited=rate_stopped,
+                      refused=refused)
     return answers
 
 
@@ -561,9 +612,22 @@ def baseline_price(model: str = BASELINE_MODEL) -> Optional[tuple]:
     return tuple(prices[model]) if model in prices else None
 
 
+def load_rows(path: Path) -> list:
+    """Every row in an answers file, refusals included."""
+    return [Answer(**json.loads(x)) for x in path.read_text().splitlines() if x.strip()]
+
+
+def refusal(a: "Answer") -> bool:
+    """A row recording a call refused for the rate: no usage, so not billed."""
+    return rate_limited(a.error) and a.input_tokens is None and a.output_tokens is None
+
+
 def load_answers(path: Path) -> list:
-    """Refuses a file holding a key twice: it would be counted twice."""
-    answers = [Answer(**json.loads(x)) for x in path.read_text().splitlines() if x.strip()]
+    """The answers in a file, leaving out calls refused for the account's
+    rate (their rows stay in the file as the record; the frame is asked
+    again). Refuses a key answered twice: it would be counted twice."""
+    rows = load_rows(path)
+    answers = [a for a in rows if not refusal(a)]
     keys = [(a.extra.get("set"), a.key) for a in answers]
     if len(set(keys)) != len(keys):
         raise SystemExit(f"{path}: a key appears more than once; it would be counted twice")
@@ -702,8 +766,15 @@ def main(argv=None) -> int:
         status = {}
         answers = run(client, manifest, args.set, args.root, args.limit, args.out,
                       only=only, max_usd=args.max_usd, prices=prices, status=status)
-        print(f"{len(answers)} answers -> {args.out}; ${status['spent_usd']:.4f} spent in this file")
-        return 3 if status["capped"] else 0
+        print(f"{len(answers)} answers -> {args.out}; ${status['spent_usd']:.4f} spent in this "
+              f"file; {status['refused']} call(s) refused for the rate (each asked again unless "
+              "the run stopped on it)")
+        return 3 if status["capped"] else 4 if status["rate_limited"] else 0
+    for path in (args.er2, args.baseline):
+        n = sum(refusal(a) for a in load_rows(path))
+        if n:
+            print(f"{path}: {n} row(s) refused for the rate, left out (amendment 16)",
+                  file=sys.stderr)
     v = verdict(load_answers(args.er2), load_answers(args.baseline), manifest,
                 tuple(args.baseline_price) if args.baseline_price else None)
     print(json.dumps(v, indent=1))

@@ -511,3 +511,82 @@ def test_two_runs_on_one_file_are_refused(tmp_path):
         _f.flock(held, _f.LOCK_EX | _f.LOCK_NB)
         with pytest.raises(SystemExit, match="in use"):
             ab.run(Fake([GOOD]), m, "identity", root, 1, out)
+
+
+class _Refused(Exception):
+    """What google-genai raises for a 429: an error carrying `code`."""
+    code = 429
+
+    def __str__(self):
+        return "429 RESOURCE_EXHAUSTED. {'error': {'code': 429}}"
+
+
+def test_a_rate_limited_call_is_asked_again_not_scored_or_charged(tmp_path):
+    root = _corpus(tmp_path)
+    m = ab.pin(root)
+    out = tmp_path / "o.jsonl"
+    slept, status = [], {}
+    fake = Fake([_Refused(), _Refused(), GOOD, GOOD, GOOD])
+    got = ab.run(fake, m, "identity", root, 3, out, max_usd=1.0, prices=(1.0, 5.0),
+                 status=status, waits=(1, 2, 3), sleep=slept.append)
+    assert [a.ok for a in got] == [True, True, True]
+    assert slept == [1, 2]
+    assert status["refused"] == 2 and status["rate_limited"] is False
+    assert status["spent_usd"] == pytest.approx(3 * (1000 * 1.0 + 200 * 5.0) / 1e6)
+    rows = out.read_text().splitlines()
+    assert len(rows) == 5                       # the refusals stay as the record
+    assert len(ab.load_answers(out)) == 3       # but are not answers
+
+
+def test_the_run_stops_when_the_limit_does_not_lift(tmp_path):
+    root = _corpus(tmp_path)
+    m = ab.pin(root)
+    out = tmp_path / "o.jsonl"
+    status = {}
+    got = ab.run(Fake([GOOD] + [_Refused()] * 3), m, "identity", root, 3, out,
+                 max_usd=1.0, prices=(1.0, 5.0), status=status, waits=(1, 1), sleep=lambda s: None)
+    assert len(got) == 1 and status["rate_limited"] is True and status["refused"] == 3
+    # A resume asks the refused frame again and pays only for answers.
+    got = ab.run(Fake([GOOD, GOOD]), m, "identity", root, 3, out, max_usd=1.0,
+                 prices=(1.0, 5.0), status=status, waits=(1,), sleep=lambda s: None)
+    assert len(got) == 2 and len(ab.load_answers(out)) == 3
+    assert status["spent_usd"] == pytest.approx(3 * (1000 * 1.0 + 200 * 5.0) / 1e6)
+
+
+def test_the_first_pilots_raw_429_rows_read_as_refusals():
+    raw = "ClientError: 429 RESOURCE_EXHAUSTED. {'error': {'code': 429, 'message': 'quota'"
+    assert ab.rate_limited(raw) and ab.rate_limited("rate_limited: X")
+    assert not ab.rate_limited("deadline") and not ab.rate_limited(None)
+    assert not ab.rate_limited("CallFailed: reply mentions ThrottlingException")
+    a = ab.Answer("k", "m", 0.1, ok=False, error=raw)
+    assert ab.answer_cost(a, (1.0, 5.0), unknown_usd=9.0) == 0.0
+    # Any other failure with no usage is still charged the worst case.
+    b = ab.Answer("k", "m", 0.1, ok=False, error="ServerError: 500")
+    assert ab.answer_cost(b, (1.0, 5.0), unknown_usd=9.0) == 9.0
+
+
+def test_a_bedrock_throttle_is_a_refusal_too():
+    class Throttled(Exception):
+        response = {"Error": {"Code": "ThrottlingException"}}
+    a = ab.ask_one(Fake([Throttled("slow down")]), "k", _jpeg(), "image/jpeg", "x")
+    assert a.error.startswith("rate_limited: ")
+
+
+def test_a_billed_failure_is_never_free_whatever_its_text():
+    a = ab.Answer("k", "m", 0.1, ok=False, error="rate_limited: odd", input_tokens=1000,
+                  output_tokens=200)
+    assert ab.answer_cost(a, (1.0, 5.0), unknown_usd=9.0) == pytest.approx(0.002)
+    assert not ab.refusal(a)
+    err = ab.CallFailed("cut", {"input_tokens": 10, "output_tokens": 5})
+    err.code = 429
+    assert not ab._refused_for_rate(err)
+
+
+def test_a_file_of_only_refusals_still_belongs_to_its_model(tmp_path):
+    root = _corpus(tmp_path)
+    m = ab.pin(root)
+    out = tmp_path / "o.jsonl"
+    ab.run(Fake([_Refused()] * 2, model="er2"), m, "identity", root, 1, out,
+           waits=(1,), sleep=lambda s: None)
+    with pytest.raises(SystemExit):
+        ab.run(Fake([GOOD], model="base"), m, "identity", root, 1, out)
