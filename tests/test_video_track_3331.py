@@ -120,7 +120,7 @@ def test_stop_time_serial_brackets_the_write_and_falls_back_to_queue_time():
             {"dir": "tx", "route": "serial", "mono": 5.0, "written": 5.002, "id": 2, "cmd": {"T": 1, "L": 0, "R": 0}}]
     assert vt.stop_time(rows) == pytest.approx((5.001, 0.001))
     rows[1] = {"dir": "tx", "route": "http", "mono": 5.0, "id": 2, "cmd": {"T": 1, "L": 0, "R": 0}}
-    assert vt.stop_time(rows) == (5.0, 0.0)           # no dl: queue time, no width
+    assert vt.stop_time(rows) == (5.0, vt.UNSENT_HALFWIDTH_S)   # no dl: queue time, a WIDE width, never 0
     assert vt.stop_time(rows[:1]) is None             # no zero at all
 
 
@@ -152,6 +152,64 @@ def test_V6_slip_reads_as_slip_over_speed_and_is_not_barred():
     wt, ws = vt.wheel_track(rows)
     _, fine, _ = vt.sync_offset(t, shifted, wt, ws)
     assert abs((fine - 1000.0) - (-0.005 / v)) < 0.012   # the body lags its wheels: the video reads late
+
+
+def test_stop_time_follows_a_coalesced_zero_to_the_command_that_was_sent():
+    """Review: the first zero is often replaced (coalesced) before it is sent."""
+    rows = [{"dir": "tx", "route": "http", "mono": 1.0, "id": 1, "cmd": {"T": 1, "L": 0.3, "R": 0.3}, "ok": True},
+            {"dir": "tx", "route": "http", "mono": 5.000, "id": 2, "cmd": {"T": 1, "L": 0, "R": 0}, "ok": True},
+            {"dir": "tx", "route": "http", "mono": 5.050, "id": 3, "cmd": {"T": 1, "L": 0, "R": 0}, "ok": True},
+            {"dir": "gone", "mono": 5.050, "id": 2, "why": "coalesced", "by": 3},
+            {"dir": "dl", "id": 3, "status": 200, "queued": 5.05, "sent": 5.09, "answered": 5.13}]
+    t, hw = vt.stop_time(rows)
+    assert t == pytest.approx(5.11) and hw == pytest.approx(0.02)
+
+
+def test_stop_time_ignores_idle_zeros_before_the_run_and_refused_commands():
+    rows = [{"dir": "tx", "route": "http", "mono": 0.5, "id": 1, "cmd": {"T": 1, "L": 0, "R": 0}, "ok": True},
+            {"dir": "tx", "route": "http", "mono": 1.0, "id": 2, "cmd": {"T": 1, "L": 0.3, "R": 0.3}, "ok": True},
+            {"dir": "tx", "route": "http", "mono": 3.0, "id": 3, "cmd": {"T": 1, "L": 0, "R": 0}, "ok": False,
+             "requested": {"T": 1, "L": 0.3, "R": 0.3}},      # substituted by the stale-command rule
+            {"dir": "tx", "route": "http", "mono": 4.0, "id": 4, "cmd": {"T": 1, "L": 0, "R": 0}, "ok": True},
+            {"dir": "dl", "id": 4, "status": 200, "queued": 4.0, "sent": 4.01, "answered": 4.03}]
+    assert vt.stop_time(rows, after=0.0)[0] == pytest.approx(4.02)
+    assert vt.stop_time(rows, after=0.4)[0] == pytest.approx(4.02)   # the idle zero at 0.5 is not the stop
+
+
+def test_slice_rows_cuts_one_run_out_of_a_days_log():
+    rows = [{"dir": "tx", "mono": 1.0}, {"dir": "tx", "mono": 50.0}, {"dir": "dl", "queued": 49.9, "mono": 50.0},
+            {"dir": "rx", "mono": 99.0}]
+    assert len(vt.slice_rows(rows, 40.0, 60.0)) == 2
+
+
+@pytest.mark.parametrize("seed", range(5))
+def test_sync_a_reversing_run(seed):
+    """Review: reverse passes have negative wheel travel; the projected video
+    travel is positive."""
+    rng = np.random.default_rng(seed)
+    t, s, t_stop, _ = stop_run_truth(v=0.3, cruise=1.6)
+    dt = 321.0 + float(rng.uniform(-0.2, 0.2))
+    rows = wheel_rows(t, -s, dt, rng, t_stop + dt)
+    wt, ws = vt.wheel_track(rows)
+    xy = np.c_[0.8 - s, np.zeros_like(s)]
+    tr = synth_track(t, xy, np.zeros_like(t), seed=seed)
+    _, fine, _ = vt.sync_offset(tr.t, vt._path_s(tr)[1], wt, ws)
+    assert abs(fine - dt) <= 0.017
+
+
+def test_sync_with_bunched_equal_stamps_and_stock_centimetre_odometers():
+    """Review: rx rows read in one chunk share a `mono`; the stock odometer
+    moves in whole centimetres."""
+    rng = np.random.default_rng(2)
+    t, s, t_stop, _ = stop_run_truth(v=0.3, cruise=1.6)
+    dt = 99.0 + 0.07
+    wt = np.round((t + dt) / 0.05) * 0.05            # frames bunched onto 50 ms ticks
+    ws = np.round(s * 100) / 100                     # centimetres
+    rows = [{"dir": "rx", "frame": True, "mono": float(a), "raw": json.dumps({"T": 1001, "odl": int(round(b * 100)), "odr": int(round(b * 100))})}
+            for a, b in zip(wt, ws)]
+    w_t, w_s = vt.wheel_track(rows)
+    _, fine, _ = vt.sync_offset(t, s + rng.normal(0, 0.002, len(s)), w_t, w_s)
+    assert abs(fine - dt) <= 0.02
 
 
 def test_sync_refuses_without_motion():
@@ -275,9 +333,16 @@ class Synth:
         if rover:
             c, s = math.cos(yaw), math.sin(yaw)
             fwd = np.array([c, s])
+            left = np.array([-s, c])
+            h = vt.ROVER_MM / 2000
             for i, off in ((vt.FRONT_ID, RM.front_x), (vt.REAR_ID, RM.rear_x)):
                 ctr = np.asarray(base_xy) + off * fwd
-                self.paste(img, i, vt.marker_square(ctr[0], ctr[1], vt.ROVER_MM / 1000, yaw), RM.height)
+                # the run-book's mounting, built here from first principles
+                # (not through the reader's marker_square): the picture's UP
+                # toward the Rover's front, TL up-left as seen from above
+                corners = [ctr + h * fwd + h * left, ctr + h * fwd - h * left,
+                           ctr - h * fwd - h * left, ctr - h * fwd + h * left]
+                self.paste(img, i, corners, RM.height)
         return img
 
 
@@ -390,6 +455,23 @@ def test_end_to_end_a_rendered_stop_run_through_track_rover_sync_and_numbers():
     st, hw = vt.stop_time(rows)
     n = vt.run_numbers(tr, fine, stop_mono=st, stop_halfwidth_s=hw)
     assert abs(n.stop_distance_m - true_stop) <= 0.010, (n.stop_distance_m, true_stop)
+
+
+@needs_cv2
+def test_a_marker_mounted_per_the_runbook_reads_the_true_heading_not_ninety_off():
+    """Review: the mounting convention is pinned by an independent render
+    (UP toward the front); a heading of 0, 90 and -135 degrees reads back."""
+    synth = Synth()
+    cam = make_camera(synth)
+    for deg in (0.0, 90.0, -135.0):
+        yaw = math.radians(deg)
+        pose = vt.pose_from_markers(cam, RM, vt.detect(synth.frame((0.1, 0.0), yaw)))
+        assert abs(math.degrees(float(vt.wrap(pose[2] - yaw)))) < 0.5
+        # one marker alone (the rear one hidden) gives the same heading
+        d = vt.detect(synth.frame((0.1, 0.0), yaw))
+        d.pop(vt.REAR_ID)
+        one = vt.pose_from_markers(cam, RM, d)
+        assert abs(math.degrees(float(vt.wrap(one[2] - yaw)))) < 1.5
 
 
 @needs_cv2

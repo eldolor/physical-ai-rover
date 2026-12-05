@@ -103,14 +103,16 @@ class Camera:
     H: np.ndarray
     cam_h: float
     nadir: np.ndarray
-    image_size: tuple = (1920, 1080)
+    image_size: tuple = (1920, 1080)      # (width, height) of THE clip
 
     @classmethod
     def from_floor_markers(cls, dets: dict, layout: dict, cam_h: float,
-                           image_size=(1920, 1080)) -> "Camera":
+                           image_size: tuple) -> "Camera":
         """`layout`: {id: (cx, cy)} of the floor markers' centres in the
         lane's frame, metres, as measured with the tape (axis-aligned, 15 cm,
-        or {id: (cx, cy, yaw)})."""
+        or {id: (cx, cy, yaw)}). `image_size` (width, height) is the clip's
+        own (`gray.shape[::-1]`): the nadir is its centre, so a wrong size
+        puts the marker-height correction about the wrong point."""
         _need_cv2()
         src, dst = [], []
         for i in FLOOR_IDS:
@@ -141,10 +143,16 @@ class Camera:
 
 @dataclass
 class RoverMarkers:
-    """Measured on day 1 with calipers (run-book 3.3), from base_link."""
+    """Measured on day 1 with calipers (run-book 3.3), from base_link.
+
+    **Mounting:** each marker lies flat with the picture's UP toward the
+    Rover's front (like an arrow on it: its TL-TR edge, the marker's top,
+    is then across the Rover, TL on the left). That is `mount_yaw = -90
+    degrees`: the marker picture's +x points to the Rover's right."""
     front_x: float = 0.06       # id 10, metres ahead of the rotation centre
     rear_x: float = -0.06       # id 11, metres behind
     height: float = 0.12        # both, over the floor
+    mount_yaw: float = -math.pi / 2
 
 
 @dataclass
@@ -167,7 +175,7 @@ def pose_from_markers(cam: Camera, rm: RoverMarkers, dets: dict):
     model, meas = [], []
     for i, off in ((FRONT_ID, rm.front_x), (REAR_ID, rm.rear_x)):
         if i in dets:
-            model.append(marker_square(off, 0.0, ROVER_MM / 1000))
+            model.append(marker_square(off, 0.0, ROVER_MM / 1000, rm.mount_yaw))
             meas.append(cam.to_height(cam.to_floor(dets[i]), rm.height))
     if not model:
         return None
@@ -182,8 +190,14 @@ def pose_from_markers(cam: Camera, rm: RoverMarkers, dets: dict):
 
 
 def track_rover(frames: Iterable, fps: float, cam: Camera,
-                rm: Optional[RoverMarkers] = None, t0: float = 0.0) -> Track:
-    """`frames`: grayscale arrays, one per video frame."""
+                rm: Optional[RoverMarkers] = None, t0: float = 0.0,
+                times: Optional[list] = None) -> Track:
+    """`frames`: grayscale arrays, one per video frame. `times`: the
+    container's own per-frame timestamps in seconds (the list `read_video`
+    fills as frames are read); without them frame k is at k / fps, which
+    drifts on a variable-frame-rate phone clip."""
+    if not fps or fps <= 0:
+        raise ValueError("the clip's frame rate reads as 0: pass the real fps")
     rm = rm or RoverMarkers()
     detector = aruco_detector()
     ts, xs, yaws, ok = [], [], [], []
@@ -191,7 +205,7 @@ def track_rover(frames: Iterable, fps: float, cam: Camera,
     for k, g in enumerate(frames):
         n += 1
         pose = pose_from_markers(cam, rm, detect(g, detector))
-        ts.append(t0 + k / fps)
+        ts.append(t0 + (times[k] if times is not None and k < len(times) else k / fps))
         if pose is None:
             xs.append((np.nan, np.nan)); yaws.append(np.nan); ok.append(False)
         else:
@@ -203,21 +217,31 @@ def track_rover(frames: Iterable, fps: float, cam: Camera,
 
 
 def read_video(path: str):
-    """(frame iterator of gray images, fps) from a video file."""
+    """(gray frame iterator, fps, times): `times` is filled with each frame's
+    container timestamp (s) as the iterator is consumed. The capture is
+    released when the iterator ends or is closed."""
     _need_cv2()
     cap = cv2.VideoCapture(path)
     if not cap.isOpened():
         raise FileNotFoundError(path)
-    fps = cap.get(cv2.CAP_PROP_FPS) or 60.0
+    fps = cap.get(cv2.CAP_PROP_FPS)
+    if not fps or fps <= 0:
+        cap.release()
+        raise ValueError(f"{path}: the frame rate reads as 0")
+    times: list = []
 
     def gen():
-        while True:
-            ok, f = cap.read()
-            if not ok:
-                break
-            yield cv2.cvtColor(f, cv2.COLOR_BGR2GRAY)
-        cap.release()
-    return gen(), fps
+        try:
+            while True:
+                ms = cap.get(cv2.CAP_PROP_POS_MSEC)
+                ok, f = cap.read()
+                if not ok:
+                    break
+                times.append(ms / 1000.0)
+                yield cv2.cvtColor(f, cv2.COLOR_BGR2GRAY)
+        finally:
+            cap.release()
+    return gen(), fps, times
 
 
 # ------------------------------------------------------- the frame log
@@ -259,9 +283,30 @@ def wheel_track(rows: list):
     return np.array(t), np.array(s)
 
 
+def slice_rows(rows: list, mono_from: float, mono_to: float) -> list:
+    """The rows of one run out of a day's log (one file a server start): those
+    stamped within [mono_from, mono_to] (`dl` rows by their `queued`)."""
+    keep = []
+    for r in rows:
+        t = r.get("queued", r.get("mono")) if r.get("dir") == "dl" else r.get("mono")
+        if t is not None and mono_from <= t <= mono_to:
+            keep.append(r)
+    return keep
+
+
+def _is_wheel_cmd(r):
+    c = r.get("cmd")
+    return (r.get("dir") == "tx" and isinstance(c, dict) and c.get("T") == 1
+            and "L" in c and "R" in c)
+
+
+UNSENT_HALFWIDTH_S = 0.1        # B6's p99 reply: used when no `dl` can be found
+
+
 def stop_time(rows: list, after: Optional[float] = None):
     """(time, half_width_s) of the stop's arrival at the board: the first
-    zero wheel command after `after` (mono; default the first non-zero one).
+    zero wheel command that follows a non-zero one (at or after `after`,
+    mono). Rows are one run (`slice_rows`).
 
     Which clock, and why. Under the Wi-Fi route a command is queued, SENT
     (the request left), the board applies it, and the board's answer comes
@@ -270,31 +315,39 @@ def stop_time(rows: list, after: Optional[float] = None):
     unbiased guess with `(answered - sent)/2` as its stated uncertainty
     (carried to the stop distance as v * half_width). Queue time alone
     would add the queueing delay (0-20 ms) that never moved the wheels.
-    Under serial there is no reply to wait for: the write's `mono` and
-    `written` bracket it the same way."""
-    moving_seen = after is not None
-    zero_ids = {}
-    for r in rows:
-        if r.get("dir") == "tx" and isinstance(r.get("cmd"), dict):
-            c = r["cmd"]
-            if c.get("T") == 1 and "L" in c:
-                z = c.get("L") == 0 and c.get("R") == 0
-                if not z:
-                    moving_seen = moving_seen or True
-                elif moving_seen and (after is None or r["mono"] >= after):
-                    zero_ids[r.get("id")] = r
-                    if r.get("route") == "serial":
-                        a, b = r["mono"], r.get("written", r["mono"])
-                        return (a + b) / 2, (b - a) / 2
-                    break
-    if not zero_ids:
+    A zero that was coalesced into a newer one (`gone`, `by`) is followed to
+    the command that was sent. Under serial there is no reply to wait for:
+    the write's `mono` and `written` bracket it the same way. If no `dl`
+    can be found the queue time comes back with a wide half width
+    (`UNSENT_HALFWIDTH_S`), never 0. Refused or substituted commands
+    (`ok` False) are not the driver's stop and are skipped."""
+    moving = False
+    zero = None
+    for r in sorted((r for r in rows if _is_wheel_cmd(r) and r.get("ok", True)),
+                    key=lambda r: r["mono"]):
+        if after is not None and r["mono"] < after:
+            continue
+        c = r["cmd"]
+        if c.get("L") or c.get("R"):
+            moving = True
+        elif moving:
+            zero = r
+            break
+    if zero is None:
         return None
-    zid = next(iter(zero_ids))
-    for r in rows:
-        if r.get("dir") == "dl" and r.get("id") == zid and r.get("status") == 200:
-            return (r["sent"] + r["answered"]) / 2, (r["answered"] - r["sent"]) / 2
-    r = zero_ids[zid]                       # no `dl` (it never arrived): the queue time
-    return r["mono"], 0.0
+    if zero.get("route") == "serial":
+        a, b = zero["mono"], zero.get("written", zero["mono"])
+        return (a + b) / 2, (b - a) / 2
+    by_id = {r["id"]: r for r in rows if r.get("dir") == "dl" and r.get("status") == 200 and "id" in r}
+    gone = {r["id"]: r for r in rows if r.get("dir") == "gone" and "id" in r}
+    zid, hops = zero.get("id"), 0
+    while zid is not None and zid not in by_id and zid in gone and hops < 20:
+        zid = gone[zid].get("by")                 # coalesced into a newer command
+        hops += 1
+    if zid in by_id:
+        d = by_id[zid]
+        return (d["sent"] + d["answered"]) / 2, (d["answered"] - d["sent"]) / 2
+    return zero["mono"], UNSENT_HALFWIDTH_S
 
 
 # ------------------------------------------------------------------ sync
@@ -332,6 +385,16 @@ def onset(t, s, thresh_m=0.005, rest_s=0.25, hold=3):
     return None
 
 
+def _dedupe(t, y):
+    """Sorted by time, one value for each stamp (rx rows read in one chunk
+    share a `mono`): the last one."""
+    t, y = np.asarray(t, float), np.asarray(y, float)
+    o = np.argsort(t, kind="stable")
+    t, y = t[o], y[o]
+    keep = np.r_[t[1:] != t[:-1], True]
+    return t[keep], y[keep]
+
+
 def sync_offset(video_t, video_s, wheel_t, wheel_s, window=None,
                 span_s=0.3, steps=241):
     """The clock offset `dt` so that video time t_v lines up with wheel time
@@ -343,16 +406,25 @@ def sync_offset(video_t, video_s, wheel_t, wheel_s, window=None,
     half their peak speed. One parameter: the travel's zero is each source's
     rest before the run, so the fit cannot trade time for distance."""
     video_t, video_s = np.asarray(video_t, float), np.asarray(video_s, float)
-    wheel_t, wheel_s = np.asarray(wheel_t, float), np.asarray(wheel_s, float)
+    wheel_t, wheel_s = _dedupe(wheel_t, wheel_s)
     video_s = video_s - video_s[video_t < video_t[0] + 0.25].mean()
     wheel_s = wheel_s - wheel_s[wheel_t < wheel_t[0] + 0.25].mean()
+    # `_path_s` is positive along the run's own direction; a reversing run
+    # has negative wheel travel. Make the video's sign the wheels'.
+    if video_s[np.argmax(np.abs(video_s))] * wheel_s[np.argmax(np.abs(wheel_s))] < 0:
+        video_s = -video_s
     ov, ow = onset(video_t, video_s), onset(wheel_t, wheel_s)
     if ov is None or ow is None:
         raise ValueError("no motion onset in the video or the wheel track")
     coarse = ow - ov
     if window is None:
-        v = np.gradient(wheel_s, wheel_t)
-        fast = wheel_t[np.abs(v) > 0.5 * np.abs(v).max()]
+        # Speed over +-0.1 s on a regular grid (frames can arrive bunched,
+        # with equal stamps, and a stock odometer moves in 1 cm steps).
+        g = np.arange(wheel_t[0], wheel_t[-1], 0.01)
+        sg = np.interp(g, wheel_t, wheel_s)
+        v = np.abs(np.r_[np.zeros(10), (sg[20:] - sg[:-20]) / 0.2, np.zeros(10)])[: len(g)]
+        peak = float(np.percentile(v, 90))
+        fast = g[v > 0.5 * peak] if peak > 0 else []
         if len(fast) < 2:
             raise ValueError("no steady stretch in the wheel track")
         lo, hi = fast[0], fast[-1]
@@ -379,7 +451,7 @@ def sync_offset(video_t, video_s, wheel_t, wheel_s, window=None,
 
 # -------------------------------------------------------------- run numbers
 
-def _rest_value(t, y, t_from, t_to, v_max=0.01):
+def _rest_value(t, y, t_from, t_to):
     """The mean of y over [t_from, t_to] (a rest stretch)."""
     m = (t >= t_from) & (t <= t_to)
     return y[m].mean(axis=0) if m.any() else None
@@ -478,8 +550,7 @@ def run_numbers(track: Track, dt: float, stop_mono: Optional[float] = None,
         # approach speed is crossed symmetrically by the fall and the rise,
         # so the smoothing's lag cancels in the duration; an absolute low
         # threshold would be crossed late on the fall and early on the rise.
-        tt_m = m & (v > 0)
-        if tt_m.any():
+        if m.any():
             v_ref = float(np.percentile(v[m], 90))
             low = v < hold_frac * v_ref
             fast = np.where(m & ~low)[0]
