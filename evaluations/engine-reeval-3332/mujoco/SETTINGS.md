@@ -83,7 +83,7 @@ applied here, except the two this section says why not.
   and `solimp`. **compliant_1.5mm, compliant_3mm**: the Rover's collision
   geoms (tyres and chassis boxes: "every Rover-to-scene and Rover-to-floor
   contact") carry **`solimp` (0.1, 0.1, 0.001, 0.5, 2)** and `solref` (tau,
-  1), tau **bisected in log space** (from 2 dt) until the Rover's chassis at
+  **0.3**), tau **bisected in log space** (from 2 dt) until the Rover's chassis at
   rest on H0's flat floor sinks `common.static_deflection(P, point)` below
   the rigid run's, within 2 %, after **4 s** at rest. Cached in
   `R1/results/mujoco/calib-default.json` per compliance, mass and centre of
@@ -104,22 +104,53 @@ applied here, except the two this section says why not.
     8.3 mm, 36.5 mm and 4.9 mm. *Modeling*, "Model parameters": "rest
     penetration and static-friction creep both scale with `1 - d_0`": the
     impedance is MuJoCo's documented knob for rest penetration.
-  * **Checks** (amendment 8's, probes here; the harness's 3.338.B check
-    governs). Quasi-static slope dF/dx (the six wheels' normal forces against
-    the chassis sink, gravity scaled to 1x and 4x the weight) against the
-    harness's k = m g / deflection:
+  * **Damping (amendment 10**, the orchestrator, 2026-12-05, after a
+    second-opinion review: the compliant contact is dynamically a linear
+    spring-damper of the harness's k; a 5 cm level flat drop's deepest wheel's
+    first peak must lie in [0.85 p_crit, 1.15 p_undamped], 4.20-15.92 mm at
+    1.5 mm and 6.18-23.69 mm at 3 mm; and, as a settings choice for every
+    engine, near the bracket's middle, about 10 and 15 mm at com_x 0, so
+    damping is no hidden difference between engines). `solref`'s damping
+    ratio is **0.3**, one value for both compliances, tau re-bisected for the
+    sag; chosen before any recorded run (not F1's revision). The first
+    mapping's dampratio 1 (MuJoCo's default) was inside the bracket but
+    1.4-4.4 % above its lower edge (4.26-4.33 mm and 6.34-6.45 mm). Probes
+    (not recorded), the search at 3.9 kg, com_x 0: dampratio 0.6 gave
+    6.56 / 9.56 mm, 0.4 8.54 / 12.44, **0.3 9.94 / 14.47**, 0.25 10.74 /
+    15.88, 0.2 11.84 / 17.26, 0.15 13.00 / 19.25 (1.5 / 3 mm). At 0.3, every
+    mass and centre of mass (first peak; the implied zeta of a unit spring of
+    the wheel's sag dropped 5 cm, by integration):
 
-    | Mass, compliance | tau | Sink | k (m g / s) | dF/dx at 1x | dF/dx 1x to 4x | omega from the impulse response vs sqrt(k/m) |
+    | Mass, compliance | com_x | tau | Sink | First peak | Bracket | Implied zeta |
     |---|---|---|---|---|---|---|
-    | 3.9 kg, 1.5 mm | 0.0411 s | 1.519 mm | 25,506 N/m | -1.5 % | -1.5 % | 71 vs 81 rad/s (-12 %) |
-    | 3.9 kg, 3 mm | 0.0583 s | 3.053 mm | 12,753 N/m | -1.9 % | -1.9 % | 48 vs 57 rad/s (-17 %) |
-    | 4.4 kg, 1.5 mm | 0.0400 s | 1.478 mm | 28,776 N/m | +1.2 % | +1.2 % | 71 vs 81 rad/s (-12 %) |
-    | 4.4 kg, 3 mm | 0.0568 s | 2.971 mm | 14,388 N/m | +0.9 % | +0.9 % | 50 vs 57 rad/s (-13 %) |
+    | 3.9 kg, 1.5 mm | 0 / +-0.02 | 0.1365 / 0.1383 s | 1.509 / 1.518 mm | 9.94 / 10.95 mm | 4.20-15.92 | 0.23 / 0.16 |
+    | 3.9 kg, 3 mm | 0 / +-0.02 | 0.1912 / 0.1964 s | 2.953 / 3.050 mm | 14.47 / 16.28 mm | 6.18-23.69 | 0.25 / 0.16 |
+    | 4.4 kg, 1.5 mm | 0 / +-0.02 | 0.1346 s | 1.509 / 1.478 mm | 9.90 / 10.77 mm | 4.20-15.92 | 0.24 / 0.17 |
+    | 4.4 kg, 3 mm | 0 / +-0.02 | 0.1912 s | 3.032 / 2.969 mm | 14.65 / 16.00 mm | 6.18-23.69 | 0.24 / 0.17 |
 
-    The contact is critically damped (dampratio 1), so there is no
-    oscillation to count: omega is 1 / the time to the deepest dip after a
-    0.02 m/s downward kick, a coarse estimate on a six-wheeled body that
-    pitches; recorded as a cross-check, not a bar.
+    (At com_x +-0.02 the deepest wheel carries more than a sixth of the
+    weight, so its implied zeta from the nominal sag reads low.) Drake lands
+    10.0 / 14.8 mm at its chosen damping (the orchestrator). To be re-verified
+    with the harness's `Sim.drop_peak` once 3.338's commit lands.
+  * **Checks** (amendment 8's, probes here at dampratio 0.3; the harness's
+    3.338.B check governs). Quasi-static slope dF/dx (the six wheels' normal
+    forces against the chassis sink, gravity scaled to 1x and 4x the weight)
+    against the harness's k = m g / deflection:
+
+    | Mass, compliance | tau | Sink | k (m g / s) | dF/dx at 1x | dF/dx 1x to 4x | Small-kick bounce vs sqrt(k/m) |
+    |---|---|---|---|---|---|---|
+    | 3.9 kg, 1.5 mm | 0.1365 s | 1.509 mm | 25,506 N/m | -0.9 % | -0.9 % | 8.1 vs 12.9 Hz |
+    | 3.9 kg, 3 mm | 0.1912 s | 2.953 mm | 12,753 N/m | +1.4 % | +1.4 % | 6.0 vs 9.1 Hz |
+    | 4.4 kg, 1.5 mm | 0.1346 s | 1.509 mm | 28,776 N/m | -0.8 % | -0.8 % | 8.2 vs 12.9 Hz |
+    | 4.4 kg, 3 mm | 0.1912 s | 3.032 mm | 14,388 N/m | -1.2 % | -1.2 % | 5.9 vs 9.1 Hz |
+
+    The bounce column (zero crossings of the chassis' height after a
+    0.05 m/s downward kick from rest, 0.4 s) reads about 0.65 of sqrt(k/m):
+    at sub-millimetre amplitude MuJoCo's soft constraint is softer than the
+    spring the slopes and the 5 cm drop measure. Recorded as a cross-check,
+    not a bar; reported to the orchestrator. (With dampratio 1 there was no
+    oscillation to count; the first mapping's impulse-response estimate was
+    12-17 % under sqrt(k/m).)
   * **Static-friction creep** (the docs' warning above), recorded: on flat
     floor at 0.2 m/s commanded at the nominal point, the Rover moves at
     0.200 m/s rigid, 0.196 m/s at 1.5 mm and 0.192 m/s at 3 mm (2 % and 4 %

@@ -55,6 +55,7 @@ SOLIMP = (0.9, 0.95, 0.001, 0.5, 2.0)   # MuJoCo's default, kept (the docs: "Kee
 # deflection statically and dynamically (MuJoCo's equilibrium d k r = (1 - d) g
 # makes its dynamic stiffness (1 - d) of the static one; SETTINGS.md section 2)
 SOLIMP_ROVER = (0.1, 0.1, 0.001, 0.5, 2.0)
+ROVER_DAMPRATIO = 0.3         # solref's damping ratio on a compliant run (amendment 10; SETTINGS.md 2)
 IMPRATIO = 10.0
 ITERATIONS, TOLERANCE = 100, 1e-8        # Newton's defaults (the docs)
 BIG_MU = 1e4                  # the Rover's own coefficient: fricmix "min" picks the surface's
@@ -197,8 +198,8 @@ def _solver_fp() -> str:
     """What a calibration also depends on beyond params_fingerprint (which
     covers gravity, the Rover, H2 and the variant): MuJoCo's version and this
     adapter's numerical settings. An entry made under others is not reused."""
-    keep = [mujoco.__version__, DT, SOLREF_RIGID, SOLIMP, SOLIMP_ROVER, IMPRATIO, ITERATIONS,
-            TOLERANCE, SETTLE_CAL_S]
+    keep = [mujoco.__version__, DT, SOLREF_RIGID, SOLIMP, SOLIMP_ROVER, ROVER_DAMPRATIO, IMPRATIO,
+            ITERATIONS, TOLERANCE, SETTLE_CAL_S]
     return hashlib.sha256(json.dumps(keep).encode()).hexdigest()[:16]
 
 
@@ -268,7 +269,7 @@ def tyre_calibration(P, point, variant):
     tau, got = _bisect(sink, target, 0.002, 2.0, DEF_TOL)
     if abs(got - target) > DEF_TOL * target:
         raise RuntimeError(f"tyre calibration did not converge: {got:.5f} m for {target:.5f} m")
-    entry = {"parameter": "solref[0] of every Rover geom (time constant, s; dampratio 1), "
+    entry = {"parameter": f"solref[0] of every Rover geom (time constant, s; dampratio {ROVER_DAMPRATIO}), "
                           f"solimp {list(SOLIMP_ROVER)}",
              "value": tau, "target_m": target, "measured_m": got, "rigid_rest_z": z0}
     _cal_put(P, variant, key, entry)
@@ -392,7 +393,7 @@ class Sim:
     # -- MJCF ----------------------------------------------------------------------
 
     def _solref_rover(self):
-        return SOLREF_RIGID if self.tyre_tau is None else (self.tyre_tau, 1.0)
+        return SOLREF_RIGID if self.tyre_tau is None else (self.tyre_tau, ROVER_DAMPRATIO)
 
     def _mjcf(self, pose) -> str:
         P, sc, pt = self.P, self.scene, self.point
