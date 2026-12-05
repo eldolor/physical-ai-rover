@@ -323,6 +323,10 @@ def test_h12_residual_and_balance_on_a_compliant_run(H):
     nan = floor + [_contact("rover/L0", "step", 0.012, float("nan"), nz=0.0)]
     d = pr.h12_depth(_record(H, _Contacts(nan), sc, pt), sc, 0.03)
     assert d["contacts_finite"] is False and not d["pass"]
+    # a Rover on the floor reporting zero contact force fails the balance
+    zero = [_contact(f"rover/{w}", "floor", 0.003, 0.0) for w in ("L0", "L1", "L2", "R0", "R1", "R2")]
+    d = pr.h12_depth(_record(H, _Contacts(zero), sc, pt), sc, 0.03)
+    assert d["balance"]["pass"] is False and not d["pass"]
     # an airborne sample (no contact force) is not a balance sample
     d = pr.h12_depth(_record(H, _Contacts([], acc_z=0.5), sc, pt), sc, 0.03)
     assert d["balance"]["samples"] == 0 and d["balance"]["pass"] is None
@@ -554,3 +558,37 @@ def test_compliance_is_per_variant(H):
     assert not C.compliant_variant(H.fake_adapter.Sim, "default")      # COMPLIANT False
     pts = C.grid(H.protocol.P, H.protocol.CORE_AXES, compliant=C.compliant_variant(Two, "hydroelastic"))
     assert {p["compliance"] for p in pts} == {"rigid"} and len(pts) == 108
+
+
+
+def test_check_adapter_validates_the_variant_attributes(H):
+    C, pr = H.common, H.protocol
+
+    class Typo(H.fake_adapter.Sim):
+        COMPLIANT_VARIANTS = ("Default",)
+    assert any("COMPLIANT_VARIANTS" in e for e in C.check_adapter(Typo, pr.P))
+
+    class Lax(H.fake_adapter.Sim):            # rigid-only variant of a compliant engine
+        COMPLIANT = True
+        COMPLIANT_VARIANTS = ()
+    assert any("must raise ValueError" in e for e in C.check_adapter(Lax, pr.P))
+
+    class Strict(Lax):
+        def __init__(self, P, scene, point, **k):
+            if point["compliance"] != "rigid":
+                raise ValueError("rigid only")
+            super().__init__(P, scene, point, **k)
+    assert C.check_adapter(Strict, pr.P) == []
+
+
+def test_pivot_record_must_match_the_compliance_axis(H, env):
+    pr, C = H.protocol, H.common
+    piv = env / "fake" / "pivot-default.json"
+    piv.parent.mkdir(parents=True, exist_ok=True)
+    rigid_only = {"quick": False, "params_fingerprint": C.params_fingerprint(pr.P),
+                  "points": [{"id": "x", "point": _pt(H), "plausible": True}],
+                  "runs": [{"metrics": {"contact_k": None}}]}
+    piv.write_text(json.dumps(rigid_only))
+    with pytest.raises(SystemExit, match="compliance axis"):
+        pr.plausible_points("fake", "default", "plausible", True)
+    assert pr.plausible_points("fake", "default", "plausible", False) == []

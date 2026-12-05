@@ -589,6 +589,21 @@ def check_adapter(Sim, P: dict | None = None, scene=None, variant: str | None = 
         errs.append("max_penetration() is not a number")
     if not _real(getattr(sim, "static_deflection", None)):
         errs.append("static_deflection (m, measured; 0 on a rigid run) is not set")
+    cv = getattr(Sim, "COMPLIANT_VARIANTS", None)
+    if cv is not None and not (isinstance(cv, tuple) and set(cv) <= set(Sim.VARIANTS)):
+        errs.append(f"COMPLIANT_VARIANTS {cv!r}: a tuple of names from VARIANTS")
+    why = getattr(Sim, "NOT_COMPLIANT_WHY", {})
+    if set(why) - {v for v in Sim.VARIANTS if not compliant_variant(Sim, v)}:
+        errs.append(f"NOT_COMPLIANT_WHY names a compliant or unknown variant: {sorted(why)}")
+    if getattr(Sim, "COMPLIANT", False) and not compliant_variant(Sim, variant):
+        # a rigid-only variant of a compliant engine refuses a compliant point (ADAPTER.md)
+        try:
+            Sim(P, scene, dict(point, compliance="compliant_3mm"), variant=variant,
+                pose=seed_pose(0, *scene.start, P=P), seed=0).close()
+            errs.append(f"variant {variant!r} is rigid-only but accepted a compliant point "
+                        "(it must raise ValueError)")
+        except ValueError:
+            pass
     if compliant_variant(Sim, variant):
         # amendment 8: a compliant point's contact is linear at k, 1x and 4x the share
         for value in P["P"]["compliance"]["values"]:
