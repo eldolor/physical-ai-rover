@@ -237,7 +237,9 @@ def press_plan(cond: Condition, step_m: float) -> dict:
     moves = max(1, round(per_s * duration)) if speed > 0 and duration > 0 else 0
     v = per_s * step_m
     travel = moves * step_m
-    cut = v > 0 and travel / v > VERB_MAX_S
+    # The plan's own seconds (moves / per_s), with a tolerance: a plan of
+    # exactly 7 s is not cut by float noise.
+    cut = per_s > 0 and moves / per_s > VERB_MAX_S + 1e-9
     if cut:
         travel = v * VERB_MAX_S
     return {"speed": speed, "duration_s": round(duration, 3), "moves": moves,
@@ -806,6 +808,10 @@ class Driver:
             else:
                 outcome = "done"
                 detail = (ans or {}).get("result")
+                if "(VERB_MAX_S)" in json.dumps(ans, default=str):
+                    # The server cut the verb at its 7 s cap: done, but not its move.
+                    r["verb_max_cut"] = True
+                    add_flag(r, "the server cut the verb at VERB_MAX_S (7 s)")
         r["outcome"], r["detail"] = outcome, detail
         last = hist[-1]
         r["at_stop"] = at_send(hist, r.get("t_stop_sent") or r.get("t_verb_end") or last.t)

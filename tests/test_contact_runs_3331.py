@@ -303,6 +303,22 @@ def test_the_press_plan_is_the_servers_verb_plan():
     assert creep["travel_m"] == pytest.approx(0.21) and creep["nominal_s"] == pytest.approx(7.0)
     from robot.interface import VERB_MAX_S
     assert cr.VERB_MAX_S == VERB_MAX_S
+    seven = cr.press_plan(cond("press", speed=50, duration_s=7.0), 0.30)   # 7 moves, exactly 7 s
+    assert seven["moves"] == 7 and not seven["verb_max_cut"]
+
+
+def test_a_press_the_server_cut_at_its_verb_cap_is_flagged(tmp_path):
+    drv, stub, clock, *_ = make(tmp_path)
+    real = stub.post
+
+    def post(path, body):
+        out = real(path, body)
+        if path == "/action":
+            out["result"] = {"stopped_short": "timeout", "reason": "cut at 7s (VERB_MAX_S)"}
+        return out
+    stub.post = post
+    r = drive(drv, cond("press", speed=50, travel_m=0.30))
+    assert r["outcome"] == "done" and r["verb_max_cut"] and "VERB_MAX_S" in r["flag"]
 
 
 # ---------- C2: only the safe routes ----------
