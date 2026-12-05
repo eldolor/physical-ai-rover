@@ -69,7 +69,7 @@ IMPEDANCE = 0.6312         # amendment 10: solimp dmin = dmax on compliant runs,
                            # compliances, chosen so a 5 cm drop's first peak sits near the bracket's
                            # middle (~10 / ~15 mm); SETTINGS.md has the probe
 DROP_H = 0.05              # m: the impact calibration's flat drop (amendment 8's dynamic half)
-COMPLIANCE_CAL_VERSION = "a10s"  # the compliance entries' meaning (a10 plus contact_slopes)
+COMPLIANCE_CAL_VERSION = "a10t"  # the compliance entries' meaning (a10 plus contact_slopes, own height)
 CAL_VERSION = "a10"        # the calibration's meaning: a cache entry of another version is a miss
 SOLIMP_WIDTH = 0.001       # m: MuJoCo's default width (irrelevant with dmin = dmax)
 # m: the cloth tile and cable segment actually stepped (amendment 5's bounds
@@ -639,9 +639,11 @@ class Sim:
         if target > 0:
             key = (f"compliance:{COMPLIANCE_CAL_VERSION}:d={IMPEDANCE!r}:"
                    f"{self.point['compliance']}:{rest}")
-            if key not in table:
-                table[key] = self._calibrate_compliance(target)
-                changed = True
+            if key not in table or "error" in table[key].get("slopes", {}):
+                entry = self._calibrate_compliance(target)
+                table[key] = entry
+                # a failed slope measurement is used this run, never cached
+                changed = "error" not in entry["slopes"] or changed
             self._impedance = table[key]["impedance"]
             self._slopes = table[key]["slopes"]
             self._timeconst_rover = table[key]["timeconst"]

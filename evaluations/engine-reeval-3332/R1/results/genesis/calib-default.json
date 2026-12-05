@@ -1,6 +1,6 @@
 {
  "_params": "936baa96fedb1f24",
- "compliance:a10s:d=0.6312:compliant_1.5mm:mass=3.9:com_x=0.0": {
+ "compliance:a10t:d=0.6312:compliant_1.5mm:mass=3.9:com_x=0.0": {
   "asked_m": 0.0015,
   "drop_bracket_m": [
    0.004192908393352549,
@@ -20,7 +20,7 @@
   },
   "timeconst": 0.03431135659518887
  },
- "compliance:a10s:d=0.6312:compliant_3mm:mass=3.9:com_x=0.0": {
+ "compliance:a10t:d=0.6312:compliant_3mm:mass=3.9:com_x=0.0": {
   "asked_m": 0.003,
   "drop_bracket_m": [
    0.006176612806077466,
