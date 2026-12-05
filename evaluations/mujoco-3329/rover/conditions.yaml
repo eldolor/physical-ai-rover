@@ -1,0 +1,189 @@
+# evaluations/mujoco-3329/rover/conditions.yaml
+#
+# 3.331.C: the run-book's blocks (RUNBOOK.md sections 7 and 8) as the
+# scripted driver reads them (`python -m tools.rover.contact_runs`).
+#
+# A condition is one row of section 7's tables. A key whose value is a list
+# (v, w, angle_deg, approach_deg, speed, edge, approach, distance_m) is a
+# grid: the loader expands the cartesian product, in the order written, into
+# one condition per combination, each run `runs` times in a row (r1..rN).
+#
+# Run types (RUNBOOK.md section 5's table):
+#   stop   both wheels at v by POST /wheels; /stop at distance_m by /odometry
+#          (1.00 m; `--stop-distance 0.60` on a short rug, recorded); rest
+#   drift  the same at 0.2 m/s to 2.00 m (D5's shag straights: 1.00 m)
+#   pivot  /wheels at -w, +w (a left turn) until the wheel angle reaches
+#          angle_deg (fork); by time on stock (amendment 1)
+#   edge   both at v (reverse: true for C5's reversing runs) to 0.60 m
+#   short  the board's short presses: 0.05 and 0.10 m at 0.1 m/s by /wheels
+#          and /stop (a FORWARD press cannot be shorter than one 0.30 m
+#          move: bodies/rover/body.yaml `verbs.step_m`; 3.331.C's finding)
+#   press  POST /action FORWARD at `speed` for `duration_s` (one 0.30 m move
+#          at speed 17, 33 or 50; E0's creep at speed 5 is one move too,
+#          0.30 m in 10 s, cut by the server's 7 s verb cap (robot/
+#          interface.py VERB_MAX_S) at 0.21 m, not "for 3 s": 3.331.C's finding)
+#
+# edge conditions: `fitted_only: true` is skipped at the held-out edge
+# (`--heldout R|S|T`, chosen at set-up by section 7's rule; M is never held
+# out); every run at the held-out edge is logged `heldout: true` (D8).
+#
+# Nothing here is a pose or a plan of the house: stations are names.
+
+version: 1
+battery_floor_v: 11.2          # [PLACEHOLDER] until 3.137.E (RUNBOOK.md section 8)
+stop_distance_m: 1.00
+# Section 8's per-run estimates (seconds, a person carrying the Rover back
+# included), against which the driver's real per-run times are recorded (C7).
+estimates_s: {stop: 50, drift: 50, pivot: 25, shag_straight: 45, edge: 50, press: 50,
+              short: 50, board: 75}
+
+blocks:
+  B1:
+    day: "1"
+    station: HW-lane
+    conditions:
+      - {id: D1, type: stop, floor: HW, v: [0.1, 0.2, 0.3, 0.4, 0.5], runs: 5,
+         serves: [3.329-D1, 3.73-m1, 3.236.B]}
+      - {id: D8, type: stop, floor: HW, v: 0.35, runs: 5, heldout: true, serves: [3.329-D8]}
+      - {id: D8, type: stop, floor: HW, v: [0.1, 0.2, 0.3, 0.4, 0.5], load: true, runs: 1,
+         heldout: true, serves: [3.329-D8, 3.73-m4]}
+      - {id: D3, type: drift, floor: HW, v: 0.2, distance_m: 2.0, runs: 5, serves: [3.329-D3, 3.73-m3]}
+      - {id: D8, type: drift, floor: HW, v: 0.2, distance_m: 2.0, load: true, runs: 1,
+         heldout: true, serves: [3.329-D8, 3.73-m4]}
+
+  B2:
+    day: "1"
+    station: PIVOT-HW
+    conditions:
+      - {id: D2, type: pivot, floor: HW, angle_deg: [45, 90, 180], w: [2.5, 5.0], runs: 5,
+         serves: [3.329-D2, 3.73-m2]}
+      - {id: D8, type: pivot, floor: HW, angle_deg: [45, 90, 180], w: [2.5, 5.0], load: true,
+         runs: 1, heldout: true, serves: [3.329-D8, 3.73-m4]}
+      - {id: D8, type: pivot, floor: HW, angle_deg: [45, 90, 180], w: 3.75, runs: 1,
+         heldout: true, serves: [3.329-D8]}
+      - {id: D6s, type: short, station: BOARD-HW, floor: HW, approach: P, v: 0.1,
+         distance_m: [0.05, 0.10], runs: 1, serves: [3.329-D6]}
+      - {id: D6, type: press, station: BOARD-HW, floor: HW, approach: P, speed: [17, 33, 50],
+         travel_m: 0.30, runs: 5, whole_scan: true, serves: [3.329-D6, 3.290.A-1]}
+      - {id: D6s, type: short, station: BOARD-HW, floor: HW, approach: Q, v: 0.1,
+         distance_m: [0.05, 0.10], runs: 1, serves: [3.329-D6]}
+      - {id: D6, type: press, station: BOARD-HW, floor: HW, approach: Q, speed: [17, 33, 50],
+         travel_m: 0.30, runs: 5, whole_scan: true, serves: [3.329-D6, 3.290.A-1]}
+      - {id: D8, type: press, station: BOARD-HW, floor: HW, approach: "45deg", speed: 33,
+         travel_m: 0.30, runs: 5, whole_scan: true, heldout: true, serves: [3.329-D8]}
+
+  B3:
+    day: "2"
+    station: RUG-lane
+    conditions:
+      - {id: D1, type: stop, floor: RUG, v: [0.1, 0.2, 0.3, 0.4, 0.5], runs: 5,
+         serves: [3.329-D1, 3.73-m1, 3.236.B]}
+      - {id: D8, type: stop, floor: RUG, v: 0.35, runs: 5, heldout: true, serves: [3.329-D8]}
+      - {id: D8, type: stop, floor: RUG, v: [0.1, 0.2, 0.3, 0.4, 0.5], load: true, runs: 1,
+         heldout: true, serves: [3.329-D8, 3.73-m4]}
+      - {id: D3, type: drift, floor: RUG, v: 0.2, distance_m: 2.0, runs: 5, serves: [3.329-D3, 3.73-m3]}
+      - {id: D8, type: drift, floor: RUG, v: 0.2, distance_m: 2.0, load: true, runs: 1,
+         heldout: true, serves: [3.329-D8, 3.73-m4]}
+
+  B4:
+    day: "2"
+    station: PIVOT-RUG
+    conditions:
+      - {id: D2, type: pivot, floor: RUG, angle_deg: [45, 90, 180], w: [2.5, 5.0], runs: 5,
+         serves: [3.329-D2, 3.73-m2]}
+      - {id: D8, type: pivot, floor: RUG, angle_deg: [45, 90, 180], w: [2.5, 5.0], load: true,
+         runs: 1, heldout: true, serves: [3.329-D8, 3.73-m4]}
+      - {id: D8, type: pivot, floor: RUG, angle_deg: [45, 90, 180], w: 3.75, runs: 1,
+         heldout: true, serves: [3.329-D8]}
+      - {id: D6s, type: short, station: BOARD-RUG, floor: RUG, approach: P, v: 0.1,
+         distance_m: [0.05, 0.10], runs: 1, serves: [3.329-D6]}
+      - {id: D6, type: press, station: BOARD-RUG, floor: RUG, approach: P, speed: [17, 33, 50],
+         travel_m: 0.30, runs: 5, whole_scan: true, serves: [3.329-D6]}
+      - {id: D6s, type: short, station: BOARD-RUG, floor: RUG, approach: Q, v: 0.1,
+         distance_m: [0.05, 0.10], runs: 1, serves: [3.329-D6]}
+      - {id: D6, type: press, station: BOARD-RUG, floor: RUG, approach: Q, speed: [17, 33, 50],
+         travel_m: 0.30, runs: 5, whole_scan: true, serves: [3.329-D6]}
+
+  B5:
+    day: "3a"
+    station: EDGE-M
+    conditions:
+      # E0 (3.230's E): the stack as it is, 3.230's keys off.
+      - {id: E0, type: press, edge: M, from_m: 0.0, approach_deg: 0, speed: 50, travel_m: 0.30,
+         runs: 5, serves: [3.230-E0]}
+      - {id: E0, type: press, edge: M, from_m: 0.0, approach_deg: 30, speed: 50, travel_m: 0.30,
+         runs: 5, serves: [3.230-E0]}
+      - {id: E0, type: press, edge: M, from_m: 0.15, approach_deg: 0, speed: 50, travel_m: 0.30,
+         runs: 5, serves: [3.230-E0]}
+      - {id: E0c, type: press, edge: M, from_m: 0.0, approach_deg: 0, speed: 5, duration_s: 3.0,
+         runs: 5, serves: [3.230-E0]}
+      - {id: D4, type: edge, edge: M, approach_deg: [0, 30], v: [0.1, 0.3], runs: 5,
+         serves: [3.329-D4]}
+      - {id: D8, type: edge, edge: M, approach_deg: 0, v: [0.1, 0.3], load: true, runs: 1,
+         heldout: true, fitted_only: true, serves: [3.329-D8]}
+
+  B6:
+    day: "3a"
+    station: EDGE-R, then EDGE-S
+    conditions:
+      - {id: D4, type: edge, edge: R, approach_deg: [0, 30], v: [0.1, 0.3], runs: 5,
+         serves: [3.329-D4]}
+      - {id: C5, type: edge, edge: R, approach_deg: 0, v: 0.2, runs: 5, serves: [3.315-C5]}
+      - {id: C5, type: edge, edge: R, approach_deg: 0, v: 0.2, reverse: true, runs: 5,
+         serves: [3.315-C5]}
+      - {id: D8, type: edge, edge: R, approach_deg: 0, v: [0.1, 0.3], load: true, runs: 1,
+         heldout: true, fitted_only: true, serves: [3.329-D8]}
+      - {id: D4, type: edge, edge: S, approach_deg: [0, 30], v: [0.1, 0.3], runs: 5,
+         serves: [3.329-D4]}
+      - {id: C5, type: edge, edge: S, approach_deg: 0, v: 0.2, runs: 5, serves: [3.315-C5]}
+      - {id: C5, type: edge, edge: S, approach_deg: 0, v: 0.2, reverse: true, runs: 5,
+         serves: [3.315-C5]}
+      - {id: D8, type: edge, edge: S, approach_deg: 0, v: [0.1, 0.3], load: true, runs: 1,
+         heldout: true, fitted_only: true, serves: [3.329-D8]}
+
+  B7:
+    day: "3b"
+    station: EDGE-T, then SHAG
+    conditions:
+      - {id: D4, type: edge, edge: T, approach_deg: [0, 30], v: [0.1, 0.3], runs: 5,
+         serves: [3.329-D4]}
+      - {id: C5, type: edge, edge: T, approach_deg: 0, v: 0.2, runs: 5, serves: [3.315-C5]}
+      - {id: C5, type: edge, edge: T, approach_deg: 0, v: 0.2, reverse: true, runs: 5,
+         serves: [3.315-C5]}
+      - {id: D8, type: edge, edge: T, approach_deg: 0, v: [0.1, 0.3], load: true, runs: 1,
+         heldout: true, fitted_only: true, serves: [3.329-D8]}
+      - {id: D2, type: pivot, station: SHAG, floor: SHAG, angle_deg: [45, 90, 180], w: [2.5, 5.0],
+         runs: 5, serves: [3.329-D2, 3.329-D5, 3.73-m2]}
+      - {id: D8, type: pivot, station: SHAG, floor: SHAG, angle_deg: [45, 90, 180], w: [2.5, 5.0],
+         load: true, runs: 1, heldout: true, serves: [3.329-D8, 3.73-m4]}
+      - {id: D8, type: pivot, station: SHAG, floor: SHAG, angle_deg: [45, 90, 180], w: 3.75,
+         runs: 1, heldout: true, serves: [3.329-D8]}
+      - {id: D3, type: drift, station: SHAG, floor: SHAG, v: 0.2, distance_m: 2.0, runs: 5,
+         serves: [3.329-D3, 3.73-m3]}
+      - {id: D8, type: drift, station: SHAG, floor: SHAG, v: 0.2, distance_m: 2.0, load: true,
+         runs: 1, heldout: true, serves: [3.329-D8, 3.73-m4]}
+      - {id: D5, type: drift, station: SHAG, floor: SHAG, v: [0.1, 0.3], distance_m: 1.0, runs: 5,
+         estimate: shag_straight, serves: [3.329-D5]}
+
+  B8-B9:
+    day: "4"
+    station: the three fitted edges
+    conditions:
+      # D4-rest: the 24 conditions D4-core leaves, less 0 degrees at 0.2 on
+      # R, S and T (C5's square 0.2 runs serve them): 22 at the fitted edges.
+      - {id: D4r, type: edge, edge: [M, R, S, T], approach_deg: [0, 30], v: 0.05, runs: 5,
+         fitted_only: true, serves: [3.329-D4]}
+      - {id: D4r, type: edge, edge: M, approach_deg: 0, v: 0.2, runs: 5, fitted_only: true,
+         serves: [3.329-D4]}
+      - {id: D4r, type: edge, edge: [M, R, S, T], approach_deg: 30, v: 0.2, runs: 5,
+         fitted_only: true, serves: [3.329-D4]}
+      - {id: D4r, type: edge, edge: [M, R, S, T], approach_deg: 60, v: [0.05, 0.1, 0.2, 0.3],
+         runs: 5, fitted_only: true, serves: [3.329-D4]}
+
+  B10:
+    day: "4"
+    station: BOARD-HW
+    requires: "test_day putback, then board --with-kit --attended (X1: the drop guard OFF, 0.2 m/s banner)"
+    conditions:
+      - {id: X1, type: press, floor: HW, approach: [P, Q], speed: [17, 33], travel_m: 0.30,
+         runs: 1, whole_scan: true, serves: [3.290.A-1]}

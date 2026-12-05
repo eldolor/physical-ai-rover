@@ -1,0 +1,273 @@
+{
+ "compliant": false,
+ "cover_count": 12,
+ "engine": "drake",
+ "n_anchors": 2,
+ "n_pairs": 68,
+ "n_plausible": 54,
+ "n_subset": 16,
+ "params_fingerprint": "974c2b528d3d3e89",
+ "pivot_record": "pivot-hydroelastic.json",
+ "pivot_sha256": "0760ebfefba312a9803c60a82e00c7d761a6df931f24e56aeaffb5c5ab89d5ac",
+ "points": [
+  {
+   "id": "646566e9bb",
+   "point": {
+    "board_friction": 1.0,
+    "board_mass": 1.8,
+    "carpet_friction": 1.25,
+    "com_x": 0.02,
+    "compliance": "rigid",
+    "driven": "all6",
+    "floor_friction": 0.7,
+    "kv": 50.0,
+    "mass": 4.4,
+    "tau_max": 2.0
+   },
+   "role": "anchor"
+  },
+  {
+   "id": "56f2570229",
+   "point": {
+    "board_friction": 1.0,
+    "board_mass": 1.8,
+    "carpet_friction": 1.25,
+    "com_x": -0.02,
+    "compliance": "rigid",
+    "driven": "all6",
+    "floor_friction": 0.7,
+    "kv": 1.0,
+    "mass": 3.9,
+    "tau_max": 0.5
+   },
+   "role": "anchor"
+  },
+  {
+   "id": "aaf148ab44",
+   "point": {
+    "board_friction": 1.0,
+    "board_mass": 1.8,
+    "carpet_friction": 1.25,
+    "com_x": 0.0,
+    "compliance": "rigid",
+    "driven": "all6",
+    "floor_friction": 0.7,
+    "kv": 10.0,
+    "mass": 3.9,
+    "tau_max": 1.0
+   },
+   "role": "cover"
+  },
+  {
+   "id": "f1361f7689",
+   "point": {
+    "board_friction": 1.0,
+    "board_mass": 1.8,
+    "carpet_friction": 1.25,
+    "com_x": -0.02,
+    "compliance": "rigid",
+    "driven": "all6",
+    "floor_friction": 0.7,
+    "kv": 1.0,
+    "mass": 4.4,
+    "tau_max": 1.0
+   },
+   "role": "cover"
+  },
+  {
+   "id": "b3451928bd",
+   "point": {
+    "board_friction": 1.0,
+    "board_mass": 1.8,
+    "carpet_friction": 1.25,
+    "com_x": 0.0,
+    "compliance": "rigid",
+    "driven": "all6",
+    "floor_friction": 0.7,
+    "kv": 10.0,
+    "mass": 4.4,
+    "tau_max": 0.5
+   },
+   "role": "cover"
+  },
+  {
+   "id": "aa226df855",
+   "point": {
+    "board_friction": 1.0,
+    "board_mass": 1.8,
+    "carpet_friction": 1.25,
+    "com_x": -0.02,
+    "compliance": "rigid",
+    "driven": "all6",
+    "floor_friction": 0.7,
+    "kv": 10.0,
+    "mass": 3.9,
+    "tau_max": 2.0
+   },
+   "role": "cover"
+  },
+  {
+   "id": "12918ec0e8",
+   "point": {
+    "board_friction": 1.0,
+    "board_mass": 1.8,
+    "carpet_friction": 1.25,
+    "com_x": 0.02,
+    "compliance": "rigid",
+    "driven": "all6",
+    "floor_friction": 0.7,
+    "kv": 50.0,
+    "mass": 3.9,
+    "tau_max": 0.5
+   },
+   "role": "cover"
+  },
+  {
+   "id": "5a513ffa07",
+   "point": {
+    "board_friction": 1.0,
+    "board_mass": 1.8,
+    "carpet_friction": 1.25,
+    "com_x": 0.0,
+    "compliance": "rigid",
+    "driven": "all6",
+    "floor_friction": 0.7,
+    "kv": 1.0,
+    "mass": 3.9,
+    "tau_max": 2.0
+   },
+   "role": "cover"
+  },
+  {
+   "id": "fd68d84d1b",
+   "point": {
+    "board_friction": 1.0,
+    "board_mass": 1.8,
+    "carpet_friction": 1.25,
+    "com_x": -0.02,
+    "compliance": "rigid",
+    "driven": "all6",
+    "floor_friction": 0.7,
+    "kv": 50.0,
+    "mass": 3.9,
+    "tau_max": 1.0
+   },
+   "role": "cover"
+  },
+  {
+   "id": "ace496ced8",
+   "point": {
+    "board_friction": 1.0,
+    "board_mass": 1.8,
+    "carpet_friction": 1.25,
+    "com_x": 0.02,
+    "compliance": "rigid",
+    "driven": "all6",
+    "floor_friction": 0.7,
+    "kv": 1.0,
+    "mass": 3.9,
+    "tau_max": 1.0
+   },
+   "role": "cover"
+  },
+  {
+   "id": "7f67c9ec72",
+   "point": {
+    "board_friction": 1.0,
+    "board_mass": 1.8,
+    "carpet_friction": 1.25,
+    "com_x": 0.0,
+    "compliance": "rigid",
+    "driven": "all6",
+    "floor_friction": 0.7,
+    "kv": 50.0,
+    "mass": 3.9,
+    "tau_max": 0.5
+   },
+   "role": "cover"
+  },
+  {
+   "id": "6c531874b0",
+   "point": {
+    "board_friction": 1.0,
+    "board_mass": 1.8,
+    "carpet_friction": 1.25,
+    "com_x": 0.02,
+    "compliance": "rigid",
+    "driven": "all6",
+    "floor_friction": 0.7,
+    "kv": 10.0,
+    "mass": 3.9,
+    "tau_max": 0.5
+   },
+   "role": "cover"
+  },
+  {
+   "id": "f0c2bbbea7",
+   "point": {
+    "board_friction": 1.0,
+    "board_mass": 1.8,
+    "carpet_friction": 1.25,
+    "com_x": -0.02,
+    "compliance": "rigid",
+    "driven": "all6",
+    "floor_friction": 0.7,
+    "kv": 1.0,
+    "mass": 4.4,
+    "tau_max": 2.0
+   },
+   "role": "pad"
+  },
+  {
+   "id": "941098cadf",
+   "point": {
+    "board_friction": 1.0,
+    "board_mass": 1.8,
+    "carpet_friction": 1.25,
+    "com_x": 0.0,
+    "compliance": "rigid",
+    "driven": "all6",
+    "floor_friction": 0.7,
+    "kv": 10.0,
+    "mass": 4.4,
+    "tau_max": 1.0
+   },
+   "role": "pad"
+  },
+  {
+   "id": "5d0be7e959",
+   "point": {
+    "board_friction": 1.0,
+    "board_mass": 1.8,
+    "carpet_friction": 1.25,
+    "com_x": -0.02,
+    "compliance": "rigid",
+    "driven": "all6",
+    "floor_friction": 0.7,
+    "kv": 50.0,
+    "mass": 4.4,
+    "tau_max": 2.0
+   },
+   "role": "pad"
+  },
+  {
+   "id": "1f09e56d0b",
+   "point": {
+    "board_friction": 1.0,
+    "board_mass": 1.8,
+    "carpet_friction": 1.25,
+    "com_x": 0.02,
+    "compliance": "rigid",
+    "driven": "all6",
+    "floor_friction": 0.7,
+    "kv": 1.0,
+    "mass": 4.4,
+    "tau_max": 0.5
+   },
+   "role": "pad"
+  }
+ ],
+ "rule": "amendment 13 (3.338, 'Amendments to 3.332')",
+ "schema": "subset/1",
+ "variant": "hydroelastic"
+}
