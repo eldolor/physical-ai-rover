@@ -956,7 +956,7 @@ class Sim:
             j = pl.AddJoint(RevoluteJoint(f"joint_{n}", F, wb.body_frame(), [0.0, 1.0, 0.0],
                                           damping=0.0 if n in driven else w["free_damping"]))
             self._wjoints[n] = j
-            arm = w.get("motor_armature", 0.0)    # params.json (amendment 12; 0 until it lands)
+            arm = wm["armature"]                  # amendment 12: common.mass_model (0 on an undriven wheel)
             if n in driven:
                 a = pl.AddJointActuator(f"motor_{n}", j, effort_limit=pt["tau_max"])
                 a.set_controller_gains(PdControllerGains(p=0.0, d=pt["kv"]))

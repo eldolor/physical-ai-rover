@@ -454,9 +454,14 @@ are not F1's one revision. The orchestrator was told of each.
   `JointActuator::set_default_rotor_inertia` on each motor's actuator, with
   gear ratio 1 (the key is already reflected to the wheel), so the solver
   adds rho^2 I_r to the joint's diagonal of the mass matrix
-  (`reflected_inertia`). Read with a default of 0 until the key lands. An
-  earlier draft also put it on the undriven wheels through a
-  controller-less actuator; it was withdrawn before any run.
+  (`reflected_inertia`). Read from `common.mass_model(P, point)["wheels"][n]["armature"]`
+  (`a56eef748`: 9e-4 on a driven wheel, 0 on an undriven one). An earlier
+  draft also put it on the undriven wheels through a controller-less
+  actuator; it was withdrawn before any run. **ADAPTER.md's step margin**
+  h < (I_wheel + armature) / kv (2.1e-5 s under outer4, 1.88e-5 s under all6
+  at kv 50) is the stability limit of an EXPLICIT servo. Drake's PD
+  actuator is implicit, solved inside SAP's step, so the 1 ms step is not
+  bound by it.
 
 * **`drop_peak()`** (3.338's amendment 10 follow-up, `6595c7bed`): the
   Rover dropped level from `compliance_check.drop_gap` (5 cm wheel-to-floor
