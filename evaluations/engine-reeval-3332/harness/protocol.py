@@ -65,12 +65,36 @@ def load(engine: str):
 
 def sensor_layer():
     """The sensor worker's modules, or None while they are not on this
-    branch (phase 1 and the sensor checks then record why they did not run)."""
+    branch (phase 1 and the sensor checks then record why they did not run).
+    R1_SENSOR_LAYER=<dir> puts another layer first (the tests' stub, which
+    harness/ would otherwise shadow, in this process and its children)."""
+    alt = os.environ.get("R1_SENSOR_LAYER")
+    if alt and (not sys.path or sys.path[0] != alt):
+        sys.path.insert(0, alt)
     try:
         return {m: importlib.import_module(m)
                 for m in ("sensors", "reference", "faults", "glare", "battery")}
     except ImportError:
         return None
+
+
+def adapter_hash(Sim) -> str:
+    """The sha256 (12 hex) of the source of every class in the adapter's MRO
+    (its base classes too) and of common.py (which maps compliance), with
+    the class's name; 'nosource' when a source cannot be read, and then no
+    cache is used (amendment 10: an older mapping is never reused)."""
+    import inspect
+    h = hashlib.sha256()
+    try:
+        for cls in Sim.__mro__:
+            if cls is object:
+                continue
+            h.update(Path(inspect.getsourcefile(cls)).read_bytes())
+        h.update((HERE / "common.py").read_bytes())
+    except (TypeError, OSError):
+        return "nosource"
+    h.update(Sim.__module__.encode() + Sim.__qualname__.encode())
+    return h.hexdigest()[:12]
 
 
 def results_root() -> Path:
@@ -103,15 +127,19 @@ class Recorder:
         self.wheel_floor_judged = 0.0
         self.fz = 0.0                              # this step's vertical contact force on the Rover
         self.vertical_only = True                  # this step's contacts all near-vertical
-        self.fh = np.zeros(2)                      # this step's horizontal contact-normal force
+        self.fh: dict[str, np.ndarray] = {}        # this step: static body -> horizontal F_n * n
+        self.touch_moving = False                  # this step touches a free/kinematic/deformable body
         self.contacts_finite = True                # every contact's depth, force and normal finite
         self.n_contacts = 0
-        # a recorded sanity bound (proposed to the orchestrator): stalled
-        # against something, the contacts' horizontal normal force cannot
-        # exceed what the motors can push, n_driven tau_max / r
+        # amendment 11: stalled against a static obstacle, the vector sum of
+        # the horizontal F_n * n on it <= 1.1 n_driven tau_max / r + m |a_h|
+        # (the point's tau_max and the harness's r, never the engine's torque)
         self.push_cap = (len(C.driven_wheels(point)) * point["tau_max"]
                          / P["rover"]["wheel"]["radius"]) if point is not None else None
-        self.push_worst = 0.0
+        self.static_names = {b.name for b in scene.bodies if b.kind in ("static", "soft")}
+        self.push_applicable = False               # a static obstacle touched after settling
+        self.push_worst = 0.0                      # worst norm / bound
+        self.push_worst_detail = None
         self.push_n = 0
         self.balance_worst = 0.0                   # worst |sum F_n,z - m a| / m a, quasi-static
         self.balance_n = 0
@@ -140,7 +168,8 @@ class Recorder:
         t = sim.time
         touching = set()
         self.fz = 0.0
-        self.fh = np.zeros(2)
+        self.fh = {}
+        self.touch_moving = False
         self.n_contacts = 0
         self.vertical_only = True                  # every Rover contact's normal near vertical
         pairs: dict = {}                           # (part, body) -> [max depth, sum F_n]
@@ -164,8 +193,14 @@ class Recorder:
                 self.contacts_finite = False       # NaN would pass max() and the balance silently
                 continue
             self.fz += fn * nz                     # oriented: a push down counts against
-            sgn = 1.0 if c["a"] == a else -1.0     # orient the normal into the Rover
-            self.fh += sgn * fn * np.array([float(c["normal"][0]), float(c["normal"][1])])
+            if b in self.static_names:
+                sgn = 1.0 if c["a"] == a else -1.0     # orient the normal into the Rover
+                self.fh[b] = self.fh.get(b, np.zeros(2)) + sgn * fn * np.array(
+                    [float(c["normal"][0]), float(c["normal"][1])])
+                if t >= SETTLE_S and abs(nz) < 0.7:   # against it, not standing on it
+                    self.push_applicable = True
+            elif b != "floor":
+                self.touch_moving = True
             if abs(nz) < 0.95:
                 self.vertical_only = False
             if c["rigid"]:
@@ -220,9 +255,21 @@ class Recorder:
                 and target > 0.5 * self.mass * P["gravity"]):
             self.balance_n += 1
             self.balance_worst = max(self.balance_worst, abs(self.fz - target) / target)
-        if quiet and self.push_cap and math.hypot(ch["vx"], ch["vy"]) < 0.01:
+        # amendment 11: level, stalled (|v| < 5 mm/s, every wheel under
+        # 0.05 rad/s, |a_x|, |a_y| < 0.2 m/s^2), against static obstacles only
+        ax, ay = float(imu["acc"][0]), float(imu["acc"][1])
+        if (quiet and self.push_cap and self.fh and not self.touch_moving
+                and math.hypot(ch["vx"], ch["vy"]) < 0.005
+                and all(abs(w["speed"]) < 0.05 for w in wh.values())
+                and abs(ax) < 0.2 and abs(ay) < 0.2):
             self.push_n += 1
-            self.push_worst = max(self.push_worst, float(np.hypot(*self.fh)) / self.push_cap)
+            bound = PUSH_MARGIN * self.push_cap + self.mass * math.hypot(ax, ay)
+            for body, f in self.fh.items():
+                ratio = float(np.hypot(*f)) / bound
+                if ratio > self.push_worst:
+                    self.push_worst = ratio
+                    self.push_worst_detail = {"body": body, "norm_n": float(np.hypot(*f)),
+                                              "bound_n": bound, "t": sim.time}
         row = {"t": sim.time, **{k: ch[k] for k in ("x", "y", "z", "roll", "pitch", "yaw",
                                                      "vx", "vy", "wz")},
                "acc": tuple(imu["acc"]), "gyro": tuple(imu["gyro"]),
@@ -356,6 +403,7 @@ def stalled(rows, driven, span_s: float, move_m: float) -> tuple[bool, float | N
 
 
 BALANCE_TOL = 0.10        # amendment 9: contact forces carry m (g + a_z) within 10 %
+PUSH_MARGIN = 1.1         # amendment 11: pre-declared, written before any push value was read
 
 
 def h12_depth(rec: Recorder, scene, speed: float, deflection: float = 0.0) -> dict:
@@ -381,22 +429,34 @@ def h12_depth(rec: Recorder, scene, speed: float, deflection: float = 0.0) -> di
         ok &= j < lim
     wf = rec.wheel_floor_judged < 0.003
     ok &= rec.contacts_finite                  # a non-finite depth or force fails H12
-    balance = None
+    balance = push = None
+    unverified = []
     if rec.kc:
-        # no quasi-static sample: the balance is not judged (None), never a fail
+        # amendment 11: zero evaluable samples leave H12 'unverified', never a pass
         balance = {"pass": (rec.balance_worst <= BALANCE_TOL) if rec.balance_n else None,
                    "worst_error": rec.balance_worst, "samples": rec.balance_n}
+        if balance["pass"] is None:
+            unverified.append("no evaluable sample for amendment 9's vertical balance")
         ok &= balance["pass"] is not False
+        push = {"applicable": rec.push_applicable, "samples": rec.push_n,
+                "cap_n": rec.push_cap, "worst_ratio": rec.push_worst,
+                "worst": rec.push_worst_detail,
+                "pass": ((rec.push_worst <= 1.0) if rec.push_n else None)
+                if rec.push_applicable else True}
+        if push["pass"] is None:
+            unverified.append("a static obstacle touched, but no evaluable stalled sample for "
+                              "amendment 11's push bound")
+        ok &= push["pass"] is not False
     return {"bodies": worst, "wheel_floor_mm": rec.wheel_floor * 1000,
             "wheel_floor_judged_mm": rec.wheel_floor_judged * 1000,
             "wheel_floor_contact": rec.worst.get("floor"), "wheel_floor_pass": wf,
             "compliant_k_n_per_m": rec.kc, "balance": balance,
             "contacts_finite": rec.contacts_finite,
-            "push_bound": ({"worst_ratio": rec.push_worst, "samples": rec.push_n,
-                            "cap_n": rec.push_cap,
-                            "within": (rec.push_worst <= 1.1) if rec.push_n else None}
-                           if rec.kc else None),       # recorded, not judged (proposed)
-            "pass": ok and wf, "static_deflection_mm": deflection * 1000,
+            "push_bound": push, "unverified": unverified,
+            # False on any failure; None ('unverified') when nothing failed but
+            # a check had no evaluable sample; True otherwise
+            "pass": (False if not (ok and wf) else (None if unverified else True)),
+            "static_deflection_mm": deflection * 1000,
             # which of 3.332's H12 clauses judged this run (the orchestrator, 12-05)
             "clause": ("at rest and rolling at 0.03 m/s: under a quarter of the feature, "
                        "never over 1 mm on the edge scenes" if rest else
@@ -610,7 +670,7 @@ def crossed_edge(rows, heading: float, edge_along: float) -> bool:
 
 # -- the pivot narrowing -----------------------------------------------------------
 
-def pivot_open(Sim, point, variant, seed=0) -> dict:
+def pivot_open(Sim, point, variant, seed=0, drop=None) -> dict:
     """3.332: 'an open-loop pivot reaches 50-100 % of the command at friction
     0.7' on H0. Rims at +/-rim_speed for the time that gives command_deg by
     kinematics, then 1 s at rest; returns the fraction turned."""
@@ -624,6 +684,11 @@ def pivot_open(Sim, point, variant, seed=0) -> dict:
             slopes = run.sim.contact_slopes()
         except Exception as e:         # recorded as this point's failure, never the narrowing's
             slopes = {"error": f"{type(e).__name__}: {e}"}
+        if drop is None:               # amendment 10's drop, unless cached for this point
+            try:
+                drop = run.sim.drop_peak()
+            except Exception as e:
+                drop = {"error": f"{type(e).__name__}: {e}"}
     run.settle()
     half = P["rover"]["wheel"]["track"] / 2
     rate = RUNS["pivot"]["rim_speed"] / half
@@ -636,6 +701,7 @@ def pivot_open(Sim, point, variant, seed=0) -> dict:
     out = {"turned_deg": math.degrees(acc.total), "blowup": run.rec.blowup}
     if slopes is not None:
         out["slopes"] = slopes
+        out["drop"] = drop
     run.close()
     return out
 
@@ -689,7 +755,7 @@ class _YawAcc:
         return True
 
 
-def t_pivot(Sim, variant, quick=False, compliant=True, pts=None, **_):
+def t_pivot(Sim, variant, quick=False, compliant=True, pts=None, engine=None, **_):
     """The pivot narrowing of P, before any J (3.332, 'How P is searched')."""
     compliant = compliant and C.compliant_variant(Sim, variant)
     if pts is None and quick:
@@ -698,16 +764,37 @@ def t_pivot(Sim, variant, quick=False, compliant=True, pts=None, **_):
     pts = pts or C.grid(P, CORE_AXES, compliant=compliant)
     frictions = P["P"]["floor_friction"]["values"]
     points, runs = [], []
+    # amendment 10: the measured drop, cached per compliance|mass|com_x (the
+    # drop does not depend on the motor or the frictions)
+    cache_f = results_root() / engine / f"drop-{variant}.json" if engine else None
+    # keyed by the adapter's source too: a drop measured under an older
+    # mapping is never reused (amendment 10)
+    ckey = "|".join([variant, adapter_hash(Sim), hashlib.sha256(json.dumps(
+        [P["compliance_check"], P["P"]["compliance"]], sort_keys=True).encode()).hexdigest()[:12]])
+    if ckey.split("|")[1] == "nosource":
+        cache_f = None             # no source to key on: measure every time
+    cache = C.cal_load(cache_f, P, None, ckey) if cache_f else {}
     for pt in pts:
-        o = pivot_open(Sim, pt, variant)
+        key = f"{pt['compliance']}|{pt['mass']}|{pt['com_x']}"
+        o = pivot_open(Sim, pt, variant, drop=cache.get(key))
+        if "drop" in o and "error" not in (o["drop"] or {}):
+            cache[key] = o["drop"]
+            if cache_f:
+                C.cal_save(cache_f, P, cache, None, ckey)
         frac = o["turned_deg"] / RUNS["pivot"]["command_deg"]
         closed = [pivot_closed(Sim, pt, variant, mu) for mu in frictions]
         ok_open = BAND[0] <= frac <= BAND[1]
         ok_closed = all(c["completed"] for c in closed)
         blow = o["blowup"] or any(c["blowup"] for c in closed)
         # amendment 8: a compliant point with missing or bad slopes is not plausible
-        slope_errs = (C.check_compliance(P, pt, o.get("slopes"))
-                      if C.compliant_variant(Sim, variant) else [])
+        slope_errs, drop_rec = [], None
+        if C.compliant_variant(Sim, variant) and C.contact_k(P, pt) is not None:
+            slope_errs = C.check_compliance(P, pt, o.get("slopes"))
+            try:
+                drop_errs, drop_rec = C.check_drop(P, pt, o.get("drop"))
+            except (ValueError, ZeroDivisionError) as e:   # e.g. a share at or under zero
+                drop_errs, drop_rec = [f"drop check failed: {e} (amendment 10)"], None
+            slope_errs += drop_errs                       # amendment 10, beside the slopes
         plausible = ok_open and ok_closed and not blow and not slope_errs
         why = [] if plausible else (
             ([f"open loop {frac:.0%} outside 50-100 %"] if not ok_open else [])
@@ -718,7 +805,8 @@ def t_pivot(Sim, variant, quick=False, compliant=True, pts=None, **_):
         runs.append({"scene": "H0", "case": {"layout": "open"}, "point_id": pid, "seed": 0,
                      "phase": "pivot", "blowup": blow, "metrics": {"open_fraction": frac,
                      "open_turned_deg": o["turned_deg"], "closed": closed,
-                     "contact_slopes": o.get("slopes"), "contact_k": C.contact_k(P, pt)}})
+                     "contact_slopes": o.get("slopes"), "contact_k": C.contact_k(P, pt),
+                     "drop": drop_rec}})
     n_ok = sum(p["plausible"] for p in points)
     bars = {"pivot": {"kind": "gate", "pass": n_ok > 0, "value": n_ok,
                       "threshold": "an open-loop pivot reaches 50-100 % of the command at "
@@ -846,10 +934,15 @@ def t_scene(Sim, variant, name, points, quick=False, sl=None, cases=None, **_):
 
 
 def _gate_pass(bars) -> bool | None:
-    """Every judged gate and J met; a bar recorded as not judged (None) is
-    left out; None when nothing was judged."""
+    """False if any judged gate or J failed; None if none failed but one is
+    'unverified' (amendment 11: never a pass) or nothing was judged; else
+    True. A bar merely not judged (None, no 'unverified') is left out."""
     judged = [b["pass"] for b in bars if b["pass"] is not None]
-    return all(judged) if judged else None
+    if not all(judged):
+        return False
+    if any(b["pass"] is None and b.get("detail", {}).get("unverified") for b in bars):
+        return None
+    return True if judged else None
 
 
 def _turned(scene, ang: float):
@@ -1053,19 +1146,30 @@ def judge(name: str, runs: list, points: dict) -> dict:
                           "threshold": "in every scene, no blow-up (A1's definition) in any seed",
                           "cites": "3.332 H12"}
     judged = [r for r in runs if "h12_depth" in r["metrics"]]      # phases 1, 2, 3 and drives
-    depth_fail = [r for r in judged if not r["metrics"]["h12_depth"]["pass"]]
+    depth_fail = [r for r in judged if r["metrics"]["h12_depth"]["pass"] is False]
+    unverified = [r for r in judged if r["metrics"]["h12_depth"]["pass"] is None]
     if p2:
-        bars["H12.depth"] = {"kind": "gate", "pass": not depth_fail, "value": len(depth_fail),
+        # a failure fails it; with none, an unverified run leaves it 'unverified'
+        # (None, listed in the follow-ups), never a pass (amendment 11)
+        bars["H12.depth"] = {"kind": "gate",
+                             "pass": False if depth_fail else (None if unverified else True),
+                             "value": f"{len(depth_fail)} failed, {len(unverified)} unverified",
                              "threshold": "rigid contact depth under a quarter of the feature at "
                                           "rest and at 0.03 m/s (never over 1 mm on the edge "
                                           "scenes), under half in impacts; wheel-floor under 3 mm; "
                                           "on a compliant run, the residual depth - F_n / k with "
-                                          "the contact forces in balance (amendment 9)",
+                                          "the contact forces in balance (amendment 9) and "
+                                          "within the push bound (amendment 11)",
                              "detail": {"max_mm": max(r["metrics"]["h12_depth"]["max_mm"]
                                                       for r in judged),
                                         "max_beyond_mm": max(r["metrics"]["h12_depth"]["max_beyond_mm"]
                                                              for r in judged),
-                                        "runs_judged": len(judged)},
+                                        "runs_judged": len(judged),
+                                        "unverified": [f"{r['scene']} {r['case']} seed {r['seed']} "
+                                                       f"phase {r['phase']}: "
+                                                       + "; ".join(r["metrics"]["h12_depth"]
+                                                                   ["unverified"])
+                                                       for r in unverified]},
                              "cites": "3.332 H12"}
         sig = all(r["signals"]["ok"] for r in p2 + p3) and all(
             r["signals"].get("torque_every_step", True) for r in p2)
@@ -1191,9 +1295,14 @@ def _j_h3(runs, points):
 def _j_rep(name):
     def j(runs, points):
         p2 = [r for r in runs if r["phase"] == 2 and r["metrics"].get("mode") == "forward"]
-        ok = bool(p2) and not any(r["blowup"] for r in p2) and all(
-            r["metrics"]["h12_depth"]["pass"] for r in p2)
+        depth = [r["metrics"]["h12_depth"]["pass"] for r in p2]
+        if not p2 or any(r["blowup"] for r in p2) or any(d is False for d in depth):
+            ok = False
+        else:
+            ok = None if any(d is None for d in depth) else True    # unverified, not failed
+        unv = [f"{r['case']} seed {r['seed']}" for r, d in zip(p2, depth) if d is None]
         return {f"{name}.J": {"kind": "J", "pass": ok, "outside_P": None,
+                              "detail": {"unverified": unv},
                               "value": f"{_count(p2, lambda r: not r['blowup'])}/{len(p2)}",
                               "threshold": "each piece driven over at 0.2 m/s for 10 seeds with "
                                            "no blow-up and H12's depth bar met (F3)",
@@ -1377,15 +1486,31 @@ def _jsonable(o):
     return str(o)
 
 
-E5_SCENES = (("H3", {"kind": "shoes"}),                       # dark shoes, the camera's classes
-             ("G", {"floor": "polished_hardwood", "curtains": False}))   # glossy floor, windows
+# E5: each fault judged in scenes where it can act (the orchestrator,
+# 2026-12-05): an inert scene is 'not applicable here', never 'applies'
+E5_SCENES = {
+    "H3-shoes": ("H3", {"kind": "shoes"}),                     # dark shoes, detector classes, near zone
+    "G": ("G", {"floor": "polished_hardwood", "curtains": False}),   # glossy floor, windows
+    "H8-sofa": ("H8", {"kind": "sofa"}),                       # dark fabric in the scan plane
+}
+E5_DEFAULT = ("H3-shoes", "G")
+E5_FAULT_SCENES = {
+    "scan:dropout_dark": ("H8-sofa",),     # nothing dark in the 12 cm scan plane of H3 or G
+    "scan:dropout_glossy": ("G",),
+    "depth:dropout_dark": ("H3-shoes",),
+    "camera:recall": ("H3-shoes",),        # no detector-class object within 1.8 m in G
+}
+
+
+def _e5_scenes(key: str) -> tuple:
+    return E5_FAULT_SCENES.get(key, E5_DEFAULT)
 
 
 def _fault_spec(faults_mod, which: str) -> dict:
     """E5's spec, {sensor: {fault: on}} (ADAPTER.md): 'all' every fault the
     layer lists (faults.FAULTS), 'none' none, or one 'sensor:fault'."""
     table = getattr(faults_mod, "FAULTS", {})
-    if which == "none":
+    if which in ("none", "none:age"):          # none:age: no fault, sampled every step
         return {}
     if which == "all":
         return {s: {f: True for f in fs} for s, fs in table.items()}
@@ -1393,21 +1518,22 @@ def _fault_spec(faults_mod, which: str) -> dict:
     return {s: {f: True}}
 
 
-def t_e5one(Sim, variant, point=None, fault="all", scene_ix=0, **_):
-    """One E5 run, seeded: E5_SCENES[scene_ix] approached at 0.2 m/s with the
-    faults `fault` asks for; the digest of every sensor reading at decision
-    time (20 Hz) and the state."""
+def t_e5one(Sim, variant, point=None, fault="all", scene_key="H3-shoes", **_):
+    """One E5 run, seeded: E5_SCENES[scene_key] approached at 0.2 m/s with
+    the faults `fault` asks for; the digest of every sensor reading at
+    decision time (20 Hz; every physics step for an `age` fault, so a
+    shifted frame grid shows) and the state."""
     sl = sensor_layer()
     if sl is None:
         return {"digest": "no-sensor-layer"}
     point = point or C.nominal_point(P)
-    name, case = E5_SCENES[scene_ix]
+    name, case = E5_SCENES[scene_key]
     scene = S.build(name, P, point, case)
     spec = _fault_spec(sl["faults"], fault)
     rig = sl["sensors"].Rig(P, point, scene, faults=sl["faults"].Faults(P, spec, 7), seed=7)
     run = Run(Sim, scene, point, variant, 0, rig=rig)
     h = hashlib.sha256()
-    every = max(1, int(round(0.05 / run.sim.dt)))
+    every = 1 if fault.endswith(":age") else max(1, int(round(0.05 / run.sim.dt)))
     k = [0]
 
     def watch(rn):
@@ -1437,21 +1563,32 @@ def t_e5(Sim, variant, engine=None, quick=False, compliant=True, **_):
     # fault-free run, in one of E5_SCENES (dark and glossy surfaces, the
     # camera's classes, the near zone)
     table = getattr(sensor_layer()["faults"], "FAULTS", {})
-    clean = [_fresh(engine, variant, "e5one", 1, pj + ("--fault", "none", "--scene-ix", str(i)))[0]
-             for i in range(len(E5_SCENES))]
-    applies = {}
+    known = {f"{s}:{f}" for s, fs in table.items() for f in fs}
+    for missing in sorted(set(E5_FAULT_SCENES) - known):
+        NOTES.append(f"E5's scene choice names {missing!r}, which the sensor layer's FAULTS "
+                     "does not list: its mapping does not apply")
+    clean = {}                     # (scene, every-step?) -> the fault-free digest
+    applies, where = {}, {}
     for s, fs in table.items():
         for f in fs:
-            got = [_fresh(engine, variant, "e5one", 1,
-                          pj + ("--fault", f"{s}:{f}", "--scene-ix", str(i)))[0]
-                   for i in range(len(E5_SCENES))]
-            applies[f"{s}:{f}"] = any(g != c for g, c in zip(got, clean))
+            key = f"{s}:{f}"
+            where[key] = {}
+            for sk in _e5_scenes(key):
+                ck = (sk, f == "age")
+                if ck not in clean:
+                    clean[ck] = _fresh(engine, variant, "e5one", 1, pj + (
+                        "--fault", "none:age" if f == "age" else "none", "--scene-key", sk))[0]
+                got = _fresh(engine, variant, "e5one", 1,
+                             pj + ("--fault", key, "--scene-key", sk))[0]
+                where[key][sk] = "applies" if got != clean[ck] else "not applicable here"
+            applies[key] = "applies" in where[key].values()
     ok = same == n and bool(applies) and all(applies.values())
     bars = {"E5": {"kind": "gate", "pass": ok, "value": f"{same}/{n} identical; "
                    f"{sum(applies.values())}/{len(applies)} faults apply",
                    "threshold": "every fault applies, and a seeded run is bit-identical in 10 "
                                 "fresh processes (H12)",
-                   "detail": {"digests": d, "applies": applies}, "cites": "3.332 E5"}}
+                   "detail": {"digests": d, "applies": applies, "where": where},
+                   "cites": "3.332 E5; scenes per fault, the orchestrator 2026-12-05"}}
     return {"points": [{"id": C.point_id(pt), "point": pt, "plausible": None}], "runs": [],
             "bars": bars, "pass": ok}
 
@@ -1770,7 +1907,7 @@ def main(argv=None):
     ap.add_argument("--scene", default="H1")
     ap.add_argument("--point")
     ap.add_argument("--fault", default="all")
-    ap.add_argument("--scene-ix", type=int, default=0)
+    ap.add_argument("--scene-key", default="H3-shoes", choices=sorted(E5_SCENES))
     a = ap.parse_args(argv)
     Sim = load(a.engine)
     if a.test == "variants":
@@ -1790,7 +1927,7 @@ def main(argv=None):
     if a.test in ("hashone", "e5one", "e8one"):
         fn = {"hashone": t_hashone, "e5one": t_e5one, "e8one": t_e8one}[a.test]
         print(json.dumps(fn(Sim, variant, scene_name=a.scene, point=point, fault=a.fault,
-                            scene_ix=a.scene_ix)))
+                            scene_key=a.scene_key)))
         return
     if a.test == "pivot":
         res = t_pivot(Sim, variant, **kw)
