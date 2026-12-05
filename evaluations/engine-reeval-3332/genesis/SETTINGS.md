@@ -1,0 +1,231 @@
+# Genesis: settings for R1 (3.332.R1, section 3.339.B)
+
+Written 2026-12-05, **before Genesis's first recorded run** (F1: "best
+documented settings ... written down per engine before its first recorded
+run, with the documentation cited"; "One revision is allowed per engine,
+written down before the run it affects"). Probes run while writing this
+(check_adapter on H0 and H3's box, a settle, rays down and ahead) are not
+recorded runs.
+
+**The documentation cited** is Genesis 1.5.0's own, as installed by R1I's
+`setup.sh genesis` (`.engines/venv-genesis/lib/python3.13/site-packages/genesis/`):
+the docstrings of the options and API it ships (cited below by file and
+name), and the MuJoCo page those docstrings point to for the constraint
+parameters (https://mujoco.readthedocs.io/en/latest/modeling.html#solver-parameters).
+Where a setting is a reading of Genesis's source rather than a docstring,
+it says so.
+
+## Version and process
+
+| | |
+|---|---|
+| Engine | genesis-world 1.5.0 (`gs.__version__`), quadrants 1.4.0 (its kernel language), torch 2.15.0 from PyPI (`download.pytorch.org` is blocked), mujoco 4.1.0 (Genesis compiles MJCF with it) |
+| Backend | `gs.init(backend=gs.cpu, precision="64", seed=0)`: the container's CPU, double precision (H12's sub-millimetre depths) |
+| Determinism | `use_deterministic_algorithms` left to its default, which is on outside performance mode (`genesis/__init__.py`: "Deterministic algorithms make a rollout repeat bit for bit from one run to the next") |
+| Rendering | the Rasterizer camera (`scene.add_camera`) on Mesa's EGL (R1I installed it): works on the CPU (`CAN_RENDER`) |
+| Depth | not native (`CAN_DEPTH` False): the sensor layer casts rays |
+
+## The step
+
+* **`dt` = 1 ms, one substep** (`SimOptions`: dt "Time duration for each
+  simulation step"; default 1e-2).
+* **Why:** Genesis's contacts are MuJoCo-style soft constraints. The
+  `RigidOptions.constraint_timeconst` docstring: "The smaller it is, the
+  stiffer the constraint, down to a floor of twice the integration
+  interval". `genesis.utils.geom.default_solver_params`: stiffness
+  `k = 1 / (dmax^2 timeconst^2 dampratio^2)`.
+  * At rest the penetration is about `g / k`. At the default 10 ms step
+    (timeconst floor 20 ms, dmax 0.95) that is about 3.5 mm, over H12's
+    1 mm cap on the edge scenes.
+  * At 1 ms (floor 2 ms) it is about 0.04 mm; the probe read 0.0015 mm on
+    flat floor.
+  * R1I's smoke ran at 1 ms too.
+
+## The rigid solver (`gs.options.RigidOptions`)
+
+| Setting | Value | Why (the docstring) |
+|---|---|---|
+| `integrator` | `implicitfast` | "'Euler' and 'implicitfast' are consistent with their Mujoco counterpart"; the default `approximate_implicitfast` "is wrong in theory". Under `implicitfast` a velocity-controlled dof's gain is integrated implicitly (F2, below) |
+| `constraint_solver` | `Newton` (the default) | -- |
+| `iterations` | 100 (default 25) | "raising the bound buys accuracy on the steps whose hardest contacts never converge": wheels on edges and wedges are those contacts. One environment, so no batch waits on it |
+| `tolerance`, `ls_iterations`, `ls_tolerance` | defaults (1e-8 in double precision; 50; 1e-2) | -- |
+| `friction_cone` | `elliptic` | "the exact isotropic cone ... paired with a high 'impratio' it holds resting stacks without slow tangential creep": a stall (H3), a wedge (H8) and parking (H12's drift) are resting contacts under shear |
+| `impratio` | default (100 with the elliptic cone) | -- |
+| `contact_resolution` | default (`signorini` with the elliptic cone and Newton) | "bounds friction against the normal force the contact has developed, so sliding never inflates it and a body launched horizontally decelerates at mu * g": H12's braking floor v^2/2 mu g |
+| `constraint_timeconst` | `None` | "Set it to None to leave those geoms at that floor: as stiff as the timestep allows": P's rigid end |
+| torsional, rolling friction | off (the defaults) | recorded: ADAPTER.md asks for the engine's documented defaults |
+| `enable_self_collision` / `enable_adjacent_collision` | True / False (defaults) | the chassis never collides with its own wheels (parent and child); contype bits keep the Rover's parts apart too (below) |
+| `max_collision_pairs` | 4000 | H11's clutter has thousands of candidate pairs (the default 150 halts the run) |
+| `noslip_iterations`, hibernation | off (defaults) | "experimental"; "hasn't been robustly tested" |
+
+## The Rover (ADAPTER.md: seven bodies, the CAD geometry)
+
+**R1I loaded the URDF's convex meshes with no middle wheels**
+(`genesis/SETUP.md`). This adapter does not load the URDF. It writes one
+MJCF from params.json and loads it with `gs.morphs.MJCF` (one rigid entity
+holding the Rover and the scene):
+* the chassis: `rover.collision`'s nine shapes; mass, centre of mass and
+  inertia from `common.mass_model`;
+* **all six wheels**, the middle pair free with `rover.wheel.free_damping`
+  and the outer four driven (or all six, P's `driven`);
+* Waveshare's meshes (`rover.urdf`'s links, posed by its joints, lowered
+  1.2 mm to the body frame) as visual-only geoms (contype 0). The outer
+  wheels carry their own meshes; the middle wheels are cylinders, which the
+  CAD lacks.
+
+The probe weighed 3.9 kg as loaded, the point's mass, and its six wheels
+carried 38 N between them at rest. **Recorded:** the free middle wheels are
+present, so 3.332's high-centring finding can show. Nothing about the
+loading is a defect.
+
+## The motor (F2)
+
+* **Each driven wheel is Genesis's own velocity controller.**
+  * `RigidEntity.set_dofs_kv` ("velocity gains for the PD controller") at
+    P's `kv`, with `set_dofs_kp` at 0.
+  * `set_dofs_force_range` at +/-`tau_max`.
+  * `control_dofs_velocity` sets the target ("Set the PD controller's
+    target velocity").
+* **The force is computed inside the step, implicitly in its gain.** From
+  the source: `genesis/engine/solvers/rigid/abd/forward_dynamics.py`,
+  `func_mass_mat_add_diag`, adds `-act_bias[2] * dt` to the mass matrix for
+  a velocity-controlled dof under `implicitfast`, as MuJoCo does for a
+  velocity actuator. No torque is computed in Python, and `kv` 50 needs no
+  smaller step.
+* **Armature 0.** The MJCF morph's `default_armature` defaults to 0.1
+  ("Default ... 0.1"): 0.1 kg m^2 on every wheel, ~600 times the outer
+  wheel's own 0.000171. That was A1's "phantom wheel inertia" (3.329,
+  A1's "Causes"). Here every joint's armature is 0.
+* `wheels()["torque"]` is `get_dofs_control_force`.
+
+## Contact: friction, compliance, soft layers
+
+**Pair friction.** Genesis combines two geoms' friction as the larger of
+the two, at least 0.01. That is from the source,
+`collider/contact.py`: `qd.max(qd.max(friction_a, friction_b), 1e-2)`.
+ADAPTER.md asks the Rover's tyres to meet each surface at exactly that
+surface's friction, and objects to meet each other at
+`scenes.pair_friction`. So, with contype/conaffinity bits (the
+`Primitive` docstring: "two geoms can collide" when one's contype shares a
+bit with the other's conaffinity):
+* The Rover's geoms carry 0.01. Every surface the Rover can touch carries
+  its material's friction, so the pair is the surface's exactly.
+* **Each moving object (free, cloth or cable) is three coincident geoms:**
+  * one the Rover meets, at its material's friction;
+  * one at 0.01, which meets a copy of every surface (the floor, static and
+    soft bodies) at `scenes.pair_friction(surface, its material)`, the copy
+    seen only by its material group's bit;
+  * one other objects meet, at its material's friction, which alone carries
+    its mass.
+* **Not as the harness asks:** object on object is the larger of the two
+  materials' friction, where `scenes.pair_friction` takes the lower or a
+  `pairs` entry. It applies only where two different moving objects touch:
+  H11's clutter, and H3's two shoes. Recorded, not fixable without
+  per-pair friction, which Genesis 1.5.0 does not have.
+
+**P's compliance** (ADAPTER.md amendment 1).
+* "rigid": every geom at the timeconst floor (`constraint_timeconst=None`).
+* "compliant_1.5mm" and "compliant_3mm": the Rover's geoms carry their own
+  solref timeconst (dampratio 1). Genesis mixes a pair's parameters as their
+  mean, floored at 2 dt (from the source, `collider/contact.py`); the
+  `set_sol_params` docstring points to MuJoCo's solver parameters.
+* The timeconst is found by log bisection, so that the Rover at rest on flat
+  floor at the point's mass sits 1.5 or 3 mm lower than its rigid run
+  (within 3 %).
+* It is cached per point in `R1/results/genesis/calib-default.json`
+  (`common.cal_save`), and `static_deflection` is the measured sink.
+
+**Soft layers** (H2's shag and cushion): the same mechanism on the layer's
+geoms.
+* `dampratio` is the layer's `damping_ratio`, in MuJoCo's sense (`b / 2
+  sqrt(k)`, from the two formulas above). Genesis's docstring says
+  dampratio "does not control damping"; its formulas are MuJoCo's, so
+  MuJoCo's reading is used.
+* It is calibrated so that the Rover at rest on the layer sinks `sink_mm`
+  (within 3 %; ADAPTER.md allows 30 %). `calibrated_sink_mm` is the
+  measured value.
+* Contacts with a layer are `rigid: False`.
+
+**Patches** (H7's spill): a box 1 cm deep, its top 1 um above the plane,
+at the patch's friction. The wheels meet its top first, and it adds no
+step (1 um).
+
+## Bodies
+
+* **Static:** fixed geoms.
+* **Free:** an MJCF free body. Its mass comes from a density (mass over
+  the solid's volume) on its mass-carrying geom only. MuJoCo's compiler
+  then gives the solid's centre of mass and inertia; a convex shape is its
+  hull.
+* **Kinematic** (H10): a free body of 1e6 kg. Before every step it is set
+  to `scenes.kinematic_pose(body, t)` (`set_qpos` and `set_dofs_velocity`):
+  infinite mass for contact, as ADAPTER.md asks.
+
+## Cloth and cables (F3)
+
+* **Sheets** (the flat sock, the towel): a documented approximation, not
+  Genesis's native cloth. A tree of rigid box tiles, the sheet's thickness,
+  joined by ball joints: a spine row along x, each column hanging off it
+  along y. Ball-joint stiffness is `deform["bend_stiffness"]`, damping is
+  `deform["damping"]`. The tile is at the bound, `max_resolution` 0.05 m
+  (amendment 5); `deform_info` reports the tile actually used.
+* **The balled sock:** three rigid spheres of half its radius, in a short
+  chain with ball joints.
+* **Cables:** a chain of capsules of the cable's diameter along its path,
+  resampled into equal segments at most `max_segment` (0.03 m) long, joined
+  by ball joints with `bend_stiffness` and `damping`.
+* **Why not native:** Genesis has PBD cloth (`gs.materials.PBD.Cloth`).
+  But its ray-cast targets are built from the rigid and kinematic solvers'
+  render contexts only (`genesis/utils/raycast_qd.py`, `RaycastContext`
+  in `engine/sensors/raycaster.py`). A PBD cloth is invisible to every
+  ray, and E1 needs "a cloth or cable hit at its current shape".
+* "Finest it can step" (amendment 5): the bounds are used. A finer tile or
+  segment is tried in step C before H5's and H6's runs; if one steps
+  stably, it is the one allowed revision, written down first.
+
+## Rays, depth and the camera (E1, E1b, E7)
+
+* **`cast_rays` is Genesis's own ray casting** (`RAYS = "cast"`):
+  * a small quadrants kernel calls `RaycastTarget.cast`, the bounding-volume
+    walk Genesis's `Raycaster` sensor uses (`genesis/utils/raycast_qd.py`);
+  * each ray gets its own query slot of a `RaycastResult`, so its hit mesh
+    is recorded;
+  * the mesh's segmentation key names its link, and so the body.
+* **It casts on the VISUAL meshes:** `use_visual_raycasting=True` on the
+  entity spec (`gs.entities.Rigid`). So the Rover is Waveshare's meshes, as
+  a camera sees it. Every scene body's visual is its collision shape
+  (tessellated by Genesis).
+  * Why: the sensor layer found that `rover.collision`'s boxes cannot meet
+    E1b's 0.95 IoU against the CAD meshes (3.339's log).
+  * The Rover's meshes are named by the part they stand for. The camera's
+    tilt bracket and housing (`pt_link2`, `pt_camera_link`) are
+    `rover/pt_head`, which the sensor layer looks through.
+* **Without `include_self`:** a ray that meets the Rover is cast again from
+  just past the hit, up to 64 times.
+* **Faces:** a triangle is hit from either side. A ray starting inside a
+  mesh meets its inner face (the analytic key does not hit a solid from
+  inside).
+* **Materials:** the body's material from the scene, and a patch's on the
+  floor inside it.
+* All of it runs on the CPU, on the same targets the `Raycaster` sensor
+  and `DepthCamera` use.
+
+## The getters
+
+* `chassis()`: the chassis link's pose and velocity (`get_pos`,
+  `get_quat`, `get_vel`, `get_ang`).
+* `imu()`: a finite difference of the chassis' velocity over one step,
+  plus the centripetal term at the IMU's mount, as specific force in the
+  body frame.
+* `contacts()`: `collider.get_contacts()`:
+  * `depth` is its penetration;
+  * `force` is the contact force along the normal;
+  * Genesis's normal runs from b to a, and the Rover is put first.
+* `state_bytes()`: the time, every qpos and every dof velocity, in float64.
+
+## Not as written, and what was done instead
+
+* Object-on-object friction is the larger of the two, not the lower
+  (above).
+* Cloth and cables are rigid approximations (above, F3).
+* No revision used.
