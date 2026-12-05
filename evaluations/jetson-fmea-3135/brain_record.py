@@ -56,11 +56,11 @@ class BrainRecord:
             cur = {k: arr.get(k) for k in ARRIVAL_KEYS}
             if cur != self._last_arrival:
                 self._last_arrival = cur
-                rows.append({"kind": "arrival", "t": t, **cur})
+                rows.append({**cur, "kind": "arrival", "t": t})
         for v in status.get("arrival_verdicts") or []:
             if isinstance(v, dict) and (v.get("n") or 0) > self._verdict_n:
                 self._verdict_n = v["n"]
-                rows.append({"kind": "verdict", "t": t, **v})
+                rows.append({**v, "kind": "verdict", "t": t})
         self._write(rows)
         return len(rows)
 
@@ -70,7 +70,9 @@ class BrainRecord:
         if not (self.enabled and log_path.exists()):
             return 0
         rows = []
-        for line in log_path.read_text(errors="replace").splitlines():
+        with open(log_path, errors="replace") as f:   # streamed: the log can be large
+            lines = [x for x in f if _EXPLORE_MARK in x]
+        for line in lines:
             i = line.find(_EXPLORE_MARK)
             if i < 0:
                 continue
@@ -78,7 +80,8 @@ class BrainRecord:
                 rec = json.loads(line[i + len(_EXPLORE_MARK) - 1:])
             except ValueError:
                 continue
-            t = rec.get("t")
+            t = rec.get("t")                         # explore's own clock, kept as `explore_t`
+            explore_t = t
             head = line[:i].split(" ", 1)[0]
             try:
                 t = float(head)                      # the log line's epoch stamp
@@ -86,6 +89,6 @@ class BrainRecord:
                 pass
             # The record's own `kind` (a goal's kind) must not shadow ours.
             body = {("goal_kind" if k == "kind" else k): v for k, v in rec.items() if k != "t"}
-            rows.append({"kind": "explore_event", "t": t, **body})
+            rows.append({**body, "kind": "explore_event", "t": t, "explore_t": explore_t})
         self._write(rows)
         return len(rows)

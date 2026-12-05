@@ -327,7 +327,10 @@ class Soak:
                         raise StackError("the brain died mid-mission")
                     continue
                 last = s
-                brec.observe(s, round(time.time(), 3))
+                try:                  # a side record never ends a mission
+                    brec.observe(s, round(time.time(), 3))
+                except OSError as e:
+                    self.say(f"m{k:03d} brain record: {e}")
                 if not s.get("running") and s.get("outcome") not in (None, "idle", "running"):
                     break
             rec["t1"], rec["m1"] = round(time.time(), 3), round(time.monotonic(), 4)

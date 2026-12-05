@@ -409,7 +409,7 @@ def test_the_brain_record_reads_explores_info_lines_from_the_brain_log(tmp_path)
     assert r.add_brain_log(log) == 1
     (row,) = _read(tmp_path / "brain_record.jsonl")
     assert row["kind"] == "explore_event" and row["event"] == "goal_sent"
-    assert row["goal_kind"] == "frontier" and row["t"] == 1700000001.25 and row["pose"] == [1.0, 2.0, 90.0]
+    assert row["goal_kind"] == "frontier" and row["t"] == 1700000001.25 and row["explore_t"] == 3.5 and row["pose"] == [1.0, 2.0, 90.0]
 
 
 def test_with_the_record_off_nothing_is_kept(tmp_path):
