@@ -13,6 +13,8 @@ is not installed.
 
 3.337.F: a soft layer under point contact (H2's shag) is a box twice its
 thickness, so the sink stays linear in 1 / k past half the layer's thickness.
+3.337.G: a cable's or a cloth strip's twist past 90 degrees does not lock its
+chain joint.
 """
 
 from __future__ import annotations
@@ -106,4 +108,41 @@ def test_drake_soft_layer_linear_past_half_its_thickness():
     for 15 mm). With the 2*th box the sink stays linear in 1 / k (old box:
     500 N/m 15.1 mm, 400 N/m 18.7 mm; new: 12.75 and 14.94 mm, 700 N/m 9.11 mm)."""
     p = subprocess.run([str(PY), "-c", SOFT_CHECK], cwd=EVAL, capture_output=True, text=True, timeout=600)
+    assert p.returncode == 0 and p.stdout.strip().endswith("OK"), (p.stdout[-2000:] + p.stderr[-3000:])
+
+
+TWIST_CHECK = r'''
+import math, sys
+import numpy as np
+sys.path[:0] = ["harness", "drake"]
+import common as C, scenes as S, adapter_drake as A
+from pydrake.common.eigen_geometry import AngleAxis
+from pydrake.math import RollPitchYaw, RotationMatrix
+P = C.params(); pt = C.nominal_point(P)
+
+def twist(scene, case, joint, axis_P, deg=90.0):
+    """One chain joint turned `deg` about the piece's own axis (axis_P, in the
+    parent body's frame), then one step: the bushing and the joint evaluate."""
+    sc = S.build(scene, P, pt, case)
+    sim = A.Sim(P, sc, pt, variant="point", pose=sc.start)
+    j = sim.plant.GetJointByName(joint)
+    u = j.frame_on_parent().GetFixedPoseInBodyFrame().rotation().inverse().multiply(np.asarray(axis_P, float))
+    j.set_angles(sim.pc, RollPitchYaw(RotationMatrix(AngleAxis(math.radians(deg), u))).vector())
+    sim.step(1)
+
+twist("H6", {"kind": "cord"}, "cord_j1", [0, 0, 1])          # a cable segment's twist
+twist("H5", {"kind": "towel"}, "towel_j1_3", [1, 0, 0])      # the towel's spine strip twisted
+twist("H5", {"kind": "towel"}, "towel_j0_4", [0, 1, 0])      # a rib strip twisted
+print("OK")
+'''
+
+
+@pytest.mark.skipif(not PY.exists(), reason="Drake's venv is not installed (R1I's setup.sh drake)")
+def test_drake_chain_twist_past_90_degrees():
+    """3.337.G: a cable's twist and a cloth strip's twist are not the pitch of
+    their BallRpyJoint and RPY bushing, which lock at pitch +/-90 degrees.
+    H6 point crashed there (H6-point.error.json: a cable twisted 90 degrees
+    between two segments). On the old frames each of these three twists raised
+    "LinearBushingRollPitchYaw ... gimbal-lock"."""
+    p = subprocess.run([str(PY), "-c", TWIST_CHECK], cwd=EVAL, capture_output=True, text=True, timeout=600)
     assert p.returncode == 0 and p.stdout.strip().endswith("OK"), (p.stdout[-2000:] + p.stderr[-3000:])

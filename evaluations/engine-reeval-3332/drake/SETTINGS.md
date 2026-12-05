@@ -354,8 +354,12 @@ are not F1's one revision. The orchestrator was told of each.
   (`rigid: False`, as a cloth). Cable contacts are `rigid: True` (ADAPTER.md
   exempts only soft layers and cloth). The joints are `BallRpyJoint`s
   (pydrake 1.58 has no `BallQuaternionJoint`), singular at pitch +/-90
-  degrees, so each joint's frames are turned so a piece's main bend is the
-  joint's roll (a cable's twist is its pitch).
+  degrees, so each joint's frames are turned so the rotation a piece can
+  make largest is never the pitch: a cable's twist is the roll and its two
+  bends pitch and yaw; a cloth tile's bend is the roll, its normal the
+  pitch axis (in-plane shear) and its strip's twist the yaw (since
+  2026-12-05, the bullet on H6 at the end of this section; until then a
+  cable's twist was its pitch, and a cloth strip's twist too).
 * **Why the cost grows so fast:** SAP factors each articulated tree's mass
   matrix densely, so a jointed cloth or cable costs about the cube of its
   joint count. At the old 1 cm placeholder the towel was 1,500 tiles and
@@ -530,6 +534,31 @@ are not F1's one revision. The orchestrator was told of each.
   driving off or onto a layer under point contact can take a sideways
   normal there. That was the same with the old box; the edge itself is not
   moved, because the layer's footprint is the scene's.
+
+* **Chain joints keep twist off the pitch** (2026-12-05, after H6 point's
+  first recorded run, `H6-point.error.json`; the orchestrator's ruling the
+  same day). The cable's joint frames turned a segment's axis onto the
+  joint's y, so its twist was the pitch of the `BallRpyJoint` and of the
+  RPY bushing. A wheel rolling over the cable rolls the segments under it
+  while their neighbours lag, and at 2,996 s two segments reached a pitch
+  of -89.56 degrees: "LinearBushingRollPitchYaw ... within 0.008 degrees of
+  gimbal-lock", and the run stopped (the error record does not name the
+  case). Now the segment's axis is the joint's x (`MakeYRotation(-pi/2)`):
+  the twist is the roll, which has no singularity, the bends pitch and yaw,
+  and the bushing's gains `[kt, kb, kb]` (roll, pitch, yaw). The lock moved
+  to a 90-degree kink between neighbours 2 cm apart. The cloth comb had
+  the same exposure (its strips' twist was the pitch); its joints now take
+  the bend as the roll, the tile's normal as the y (in-plane shear, which
+  cloth hardly makes, is the pitch) and the strip's twist as the yaw. Its
+  bushing is isotropic, so only the singular axis moves. Pinned by
+  `test_drake_chain_twist_past_90_degrees`: a 90-degree twist of a cord
+  joint, the towel's spine and a rib, then one step; each raised the
+  gimbal-lock error on the old frames. A drive over each, 3 s at 8 rad/s,
+  old frames against new (not a record, nominal point): the towel the same
+  to 1 mm (Rover x 0.9286 / 0.9292 m), the cord 7 mm apart (0.7549 / 0.7475),
+  the charger loop 0.11 m apart (0.867 / 0.759). The physics is the same
+  (only the coordinates change); why the loop's crossing diverges this much
+  is not established.
 
 ## Revision
 

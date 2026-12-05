@@ -805,7 +805,8 @@ class Sim:
     def _chain_joint(self, mi, name, parent, X_P, child, X_C, damping, R_J=None):
         """A ball joint (BallRpyJoint: singular at pitch +/-90 degrees; Drake 1.58's
         pydrake has no BallQuaternionJoint). R_J turns both joint frames so the
-        bend the piece makes most is the joint's roll, not its pitch."""
+        rotation the piece can make largest is never the joint's pitch: a
+        cable's twist is the roll, a cloth tile's in-plane shear the pitch."""
         pl = self.plant
         if R_J is not None:
             X_P, X_C = X_P @ RigidTransform(R_J), X_C @ RigidTransform(R_J)
@@ -849,14 +850,19 @@ class Sim:
             for j in range(ny):
                 if (i, j) == (0, j0):
                     continue
-                R_J = None
-                if j == j0:      # a spine joint bends about y: turn x onto y
+                # The joint's axes: x the bend, y the tile's normal (in-plane
+                # shear, which cloth hardly makes, takes the singular pitch),
+                # z the twist about the strip (3.337.G: the twist on the pitch
+                # reached 90 degrees)
+                if j == j0:      # a spine joint (strip along x) bends about the tile's y
                     par, X_P, X_C = tiles[i - 1, j], RigidTransform([sx / 2, 0, 0]), RigidTransform([-sx / 2, 0, 0])
-                    R_J = RotationMatrix.MakeZRotation(math.pi / 2)
-                elif j > j0:
-                    par, X_P, X_C = tiles[i, j - 1], RigidTransform([0, sy / 2, 0]), RigidTransform([0, -sy / 2, 0])
-                else:
-                    par, X_P, X_C = tiles[i, j + 1], RigidTransform([0, -sy / 2, 0]), RigidTransform([0, sy / 2, 0])
+                    R_J = RotationMatrix(np.array([[0.0, 0, 1], [1, 0, 0], [0, 1, 0]]))
+                else:            # a rib joint (strip along y) bends about the tile's x
+                    if j > j0:
+                        par, X_P, X_C = tiles[i, j - 1], RigidTransform([0, sy / 2, 0]), RigidTransform([0, -sy / 2, 0])
+                    else:
+                        par, X_P, X_C = tiles[i, j + 1], RigidTransform([0, -sy / 2, 0]), RigidTransform([0, sy / 2, 0])
+                    R_J = RotationMatrix.MakeXRotation(math.pi / 2)
                 Fp, Fc = self._chain_joint(mi, f"{b.name}_j{i}_{j}", par, X_P, tiles[i, j], X_C, damp, R_J)
                 if kb > 0:
                     pl.AddForceElement(LinearBushingRollPitchYaw(Fp, Fc, [kb, kb, kb], [0, 0, 0],
@@ -901,12 +907,14 @@ class Sim:
             X_P = RigidTransform([0, 0, lens[k - 1] / 2])
             X_rel = Xs[k - 1].InvertAndCompose(Xs[k])           # child in parent
             X_C = RigidTransform(X_rel.rotation().inverse(), [0, 0, -lens[k] / 2])
-            # the segment's axis (z) turned onto the joint's y: twist is the pitch,
-            # and the two bends are roll and yaw
+            # the segment's axis (z) turned onto the joint's x: twist is the roll,
+            # which has no singularity, and the two bends are pitch and yaw
+            # (3.337.G: with the twist on the pitch, a wheel rolling the cable
+            # twisted two segments 90 degrees apart and the joint locked)
             Fp, Fc = self._chain_joint(mi, f"{b.name}_j{k}", bodies[k - 1], X_P, bodies[k], X_C,
-                                       dfm.get("damping", 0.0), RotationMatrix.MakeXRotation(-math.pi / 2))
+                                       dfm.get("damping", 0.0), RotationMatrix.MakeYRotation(-math.pi / 2))
             if kb > 0 or kt > 0:
-                pl.AddForceElement(LinearBushingRollPitchYaw(Fp, Fc, [kb, kt, kb], [0, 0, 0],
+                pl.AddForceElement(LinearBushingRollPitchYaw(Fp, Fc, [kt, kb, kb], [0, 0, 0],
                                                              [0, 0, 0], [0, 0, 0]))
         self._chains[b.name] = {"kind": "cable", "bodies": bodies, "root": bodies[0], "root_X": Xs[0],
                                 "lens": lens, "resolution": max(lens)}
