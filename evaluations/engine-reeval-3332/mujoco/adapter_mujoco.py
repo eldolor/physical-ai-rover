@@ -28,6 +28,7 @@ next to this file; in short:
 from __future__ import annotations
 
 import fcntl
+import hashlib
 import json
 import math
 import os
@@ -192,16 +193,30 @@ class _cal_lock:
         self.f.close()
 
 
-def _cal_get(P, variant, key):
+def _solver_fp() -> str:
+    """What a calibration also depends on beyond params_fingerprint (which
+    covers gravity, the Rover, H2 and the variant): MuJoCo's version and this
+    adapter's numerical settings. An entry made under others is not reused."""
+    keep = [mujoco.__version__, DT, SOLREF_RIGID, SOLIMP, SOLIMP_ROVER, IMPRATIO, ITERATIONS,
+            TOLERANCE, SETTLE_CAL_S]
+    return hashlib.sha256(json.dumps(keep).encode()).hexdigest()[:16]
+
+
+def _cal_get(P, variant, key, target):
+    """A cached entry for key, only if it was made for this target under
+    these settings."""
     with _cal_lock(variant):
-        return C.cal_load(_cal_path(variant), P, None, variant).get(key)
+        hit = C.cal_load(_cal_path(variant), P, None, variant).get(key)
+    if hit and hit.get("solver") == _solver_fp() and abs(hit.get("target_m", -1) - target) < 1e-12:
+        return hit
+    return None
 
 
 def _cal_put(P, variant, key, entry):
     path = _cal_path(variant)
     with _cal_lock(variant):
         t = C.cal_load(path, P, None, variant)
-        t[key] = entry
+        t[key] = dict(entry, solver=_solver_fp())
         t["_params"] = C.params_fingerprint(P, None, variant)
         tmp = path.with_suffix(".tmp")
         tmp.write_text(json.dumps(t, indent=1, sort_keys=True) + "\n")
@@ -242,7 +257,7 @@ def tyre_calibration(P, point, variant):
     if target <= 0:
         return None
     key = f"tyre|d{SOLIMP_ROVER[0]}|{point['compliance']}|{point['mass']}|{point['com_x']}"
-    hit = _cal_get(P, variant, key)
+    hit = _cal_get(P, variant, key, target)
     if hit:
         return hit
     flat = S.build("H0", P, point, {"layout": "open"})
@@ -257,7 +272,7 @@ def tyre_calibration(P, point, variant):
                           f"solimp {list(SOLIMP_ROVER)}",
              "value": tau, "target_m": target, "measured_m": got, "rigid_rest_z": z0}
     _cal_put(P, variant, key, entry)
-    return entry
+    return dict(entry, solver=_solver_fp())
 
 
 def soft_calibration(P, scene, body, point, variant, tyre_tau, tyre_def):
@@ -265,8 +280,8 @@ def soft_calibration(P, scene, body, point, variant, tyre_tau, tyre_def):
     the asked rest sink, net of the tyres' own deflection on hard floor."""
     target = body.soft["sink_mm"] / 1000.0
     key = (f"soft|{scene.name}|{body.name}|{body.soft['sink_mm']}|{point['compliance']}|"
-           f"{point['mass']}|{point['com_x']}")
-    hit = _cal_get(P, variant, key)
+           f"{point['mass']}|{point['com_x']}|{tyre_tau}")
+    hit = _cal_get(P, variant, key, target)
     if hit:
         return hit
     top = body.pos[2] + body.shapes[0].size[2] / 2.0
@@ -284,7 +299,7 @@ def soft_calibration(P, scene, body, point, variant, tyre_tau, tyre_def):
                           f"{body.soft['damping_ratio']}); solimp width = its thickness",
              "value": tau, "target_m": target, "measured_m": got}
     _cal_put(P, variant, key, entry)
-    return entry
+    return dict(entry, solver=_solver_fp())
 
 
 # -- the model -----------------------------------------------------------------------
@@ -353,6 +368,8 @@ class Sim:
             if cal is not None:
                 self.calibration["tyre"] = cal
             soft_tau = {}
+            if sum(b.kind == "soft" for b in scene.bodies) > 1:
+                raise ValueError("one soft layer a scene (calibrated_sink_mm is one number)")
             for b in scene.bodies:
                 if b.kind == "soft":
                     sc = soft_calibration(P, scene, b, point, variant, self.tyre_tau,
@@ -366,6 +383,8 @@ class Sim:
         self.xml = xml
         self.spec = mujoco.MjSpec.from_string(xml)
         self.m = self.spec.compile()
+        ext = self.m.stat.extent                # MuJoCo's clip planes are relative to it
+        self.m.vis.map.znear, self.m.vis.map.zfar = 0.001 / ext, 200.0 / ext   # 1 mm, 200 m
         self.d = mujoco.MjData(self.m)
         mujoco.mj_forward(self.m, self.d)
         self._index()
@@ -380,6 +399,7 @@ class Sim:
         R = P["rover"]
         mm = C.mass_model(P, pt)
         self._geom_meta = {}           # geom name -> (body label, material, part, rigid, kind)
+        self._world_sol = {}           # a soft world geom's (solref, solimp), for explicit pairs
         self._mats = {}
         out = []
         a = out.append
@@ -391,7 +411,7 @@ class Sim:
         a('<size memory="200M"/>')
         rw, rh = P["render"]["width"], P["render"]["height"]
         a(f'<visual><global offwidth="{max(rw, 1280)}" offheight="{max(rh, 960)}" '
-          f'fovy="{P["render"]["fovy_deg"]}"/><map znear="0.001" zfar="200"/>'
+          f'fovy="{P["render"]["fovy_deg"]}"/><map/>'
           '<quality shadowsize="2048"/><headlight ambient="0.35 0.35 0.35" diffuse="0.5 0.5 0.5"/>'
           '</visual>')
         a('<asset>')
@@ -450,6 +470,8 @@ class Sim:
                     a(self._shape_geom(gname, b, sh, i, pos, quat, contype=2, conaffinity=3,
                                        world=True, soft=b.kind == "soft", **extra))
                     world_geoms.append((gname, b.material))
+                    if extra:
+                        self._world_sol[gname] = (extra["solref"], extra["solimp"])
         pair_lines = []
         exclude_lines = []
         for b in sc.bodies:
@@ -578,11 +600,13 @@ class Sim:
             for g in names:
                 for wg, wm in world_geoms:
                     mu = S.pair_friction(self.scene, b.material, wm)
+                    # a soft layer keeps its own calibrated softness (series
+                    # mixing lets the softer surface dominate)
+                    sref, simp = self._world_sol.get(wg, (SOLREF_RIGID, SOLIMP))
                     pair_lines.append(
                         f'<pair geom1="{g}" geom2="{wg}" condim="3" '
                         f'friction="{mu} {mu} {TORSION} {ROLLING} {ROLLING}" '
-                        f'solref="{_f(SOLREF_RIGID)}" solimp="{_f(SOLIMP)}"/>')
-            self._explicit_pairs = True
+                        f'solref="{_f(sref)}" solimp="{_f(simp)}"/>')
 
     def _cloth(self, b, a):
         """F3: native cloth. A sheet is a 2D flexcomp grid (a shell); a balled
@@ -667,7 +691,6 @@ class Sim:
         a(f'<body name="chassis" pos="{_f((x, y, z))}" quat="{_f(_q(C.rpy_to_quat(0, 0, yaw)))}">')
         a('<freejoint name="root"/>')
         a(f'<inertial pos="{_f(ch["com"])}" mass="{ch["mass"]}" diaginertia="{_f(ch["inertia"])}"/>')
-        rover = S.Material("rover", BIG_MU)
         for c in R["collision"]:
             nm = c["name"]
             if c["type"] == "box":
@@ -682,7 +705,6 @@ class Sim:
                              part=nm, kind="rover", solref=sr, solimp=si, density=0))
             else:
                 raise ValueError(c["type"])
-        del rover
         vis = cad_visuals(P)
         for v in vis:
             if v["wheel"] is None:
@@ -733,6 +755,9 @@ class Sim:
         self._ray_mat = np.array([("" if gm is None else gm["material"]) for gm in self._gmeta]
                                  + [""], dtype=object)
         self.chassis_id = mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_BODY, "chassis")
+        root = m.joint("root").id
+        self._root_q, self._root_v = m.jnt_qposadr[root], m.jnt_dofadr[root]
+        self._stale = False
         self.wheel_jnt = {n: m.joint(f"wheel_{n}").id for n in C.WHEELS}
         self.wheel_qadr = {n: m.jnt_qposadr[j] for n, j in self.wheel_jnt.items()}
         self.wheel_vadr = {n: m.jnt_dofadr[j] for n, j in self.wheel_jnt.items()}
@@ -777,18 +802,39 @@ class Sim:
                 d.mocap_pos[mid] = pos
                 d.mocap_quat[mid] = _q(quat)
             mujoco.mj_step(m, d)
+        self._stale = True
+
+    def _fresh(self):
+        """mj_step leaves the Cartesian quantities (xpos, geom poses, flex
+        vertices) from its start, before it integrates; recompute them from
+        the current qpos for poses and rays. Pure: mj_step recomputes them
+        anyway, so the trajectory does not depend on it. Mocap bodies are put
+        where the next step will put them (kinematic_pose at d.time)."""
+        if not self._stale:
+            return
+        m, d = self.m, self.d
+        for b, mid in self.mocap:
+            pos, quat, _, _ = S.kinematic_pose(b, d.time)
+            d.mocap_pos[mid] = pos
+            d.mocap_quat[mid] = _q(quat)
+        mujoco.mj_kinematics(m, d)
+        if self.flex_ids:
+            mujoco.mj_flex(m, d)
+        self._stale = False
 
     def chassis(self) -> dict:
+        """The body-frame origin's state now, from the free joint: qpos is the
+        origin and orientation, qvel[0:3] the origin's velocity in the world,
+        qvel[3:6] the angular velocity in the body frame."""
         d = self.d
-        i = self.chassis_id
-        p = d.xpos[i]
-        q = tuple(float(v) for v in d.xquat[i])
+        a, v = self._root_q, self._root_v
+        p = d.qpos[a:a + 3]
+        q = tuple(float(x) for x in d.qpos[a + 3:a + 7])
         roll, pitch, yaw = C.quat_to_rpy(q)
-        vel = np.zeros(6)
-        mujoco.mj_objectVelocity(self.m, d, mujoco.mjtObj.mjOBJ_BODY, i, vel, 0)
+        w = C.quat_to_mat(q) @ np.asarray(d.qvel[v + 3:v + 6])
         return {"x": float(p[0]), "y": float(p[1]), "z": float(p[2]), "roll": roll, "pitch": pitch,
-                "yaw": yaw, "quat": q, "vx": float(vel[3]), "vy": float(vel[4]), "vz": float(vel[5]),
-                "wx": float(vel[0]), "wy": float(vel[1]), "wz": float(vel[2])}
+                "yaw": yaw, "quat": q, "vx": float(d.qvel[v]), "vy": float(d.qvel[v + 1]),
+                "vz": float(d.qvel[v + 2]), "wx": float(w[0]), "wy": float(w[1]), "wz": float(w[2])}
 
     def _normals(self) -> dict:
         out = {n: 0.0 for n in C.WHEELS}
@@ -848,8 +894,8 @@ class Sim:
                 continue
             mujoco.mj_contactForce(self.m, d, k, self._cf)
             nrm = sign * np.asarray(c.frame[:3])
-            soft = a_[4] == "soft" or b_[4] in ("soft", "cloth") or not b_[3]
-            out.append({"a": a_[0], "b": b_[0] if b_[0].startswith("rover/") else b_[0],
+            soft = b_[4] == "cloth" or not b_[3]       # a soft layer or a cloth
+            out.append({"a": a_[0], "b": b_[0],
                         "a_part": a_[1], "b_part": b_[1], "pos": tuple(float(v) for v in c.pos),
                         "normal": tuple(float(v) for v in nrm), "depth": float(-c.dist),
                         "force": float(self._cf[0]), "rigid": not soft})
@@ -866,6 +912,7 @@ class Sim:
         return best
 
     def body(self, name) -> dict:
+        self._fresh()
         i = self.m.body(name).id
         p = self.d.xpos[i]
         q = tuple(float(v) for v in self.d.xquat[i])
@@ -874,6 +921,7 @@ class Sim:
                 "yaw": y, "quat": q}
 
     def points(self, name):
+        self._fresh()
         f = self.flex_ids[name]
         a0, n = self.m.flex_vertadr[f], self.m.flex_vertnum[f]
         return np.array(self.d.flexvert_xpos[a0:a0 + n])
@@ -890,6 +938,7 @@ class Sim:
         gid = np.full(n, -1, dtype=np.int32)
         fid = np.full(n, -1, dtype=np.int32)
         grp = self._grp_self if include_self else self._grp_scene
+        self._fresh()
         m, d = self.m, self.d
         if n == 0:
             return dist, np.array([], dtype=object), np.array([], dtype=object)
@@ -959,6 +1008,7 @@ class Sim:
         return opt
 
     def depth_image(self, pos, rot, hfov_deg, width, height, near, far):
+        self._fresh()
         r = self._renderer(width, height)
         cam = self._free_cam(pos, rot)
         fovy = 2 * math.degrees(math.atan(math.tan(math.radians(hfov_deg) / 2) * height / width))
@@ -989,6 +1039,7 @@ class Sim:
         return cam
 
     def render(self, cam):
+        self._fresh()
         r = self._renderer(cam["width"], cam["height"])
         pos, tgt = np.asarray(cam["pos"], float), np.asarray(cam["target"], float)
         v = tgt - pos
