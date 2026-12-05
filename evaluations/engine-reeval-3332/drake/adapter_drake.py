@@ -461,6 +461,7 @@ def drop_calibration(P, point, variant, tyre_value):
     sim = Sim(P, _flat(P, point), point, variant=variant, pose=(0.0, 0.0, 0.0),
               _cal={"tyre": tyre_value, "soft": None})
     sim.plant.SetFreeBodyPose(sim.pc, sim.chassis_body, RigidTransform([0.0, 0.0, h]))
+    sim._cl_key = None
     r = P["rover"]["wheel"]["radius"]
     first = {n: None for n in C.WHEELS}
     prev = {n: -h for n in C.WHEELS}
@@ -1027,6 +1028,7 @@ class Sim:
                 pl.SetFreeBodyPose(self.pc, c["root"], c["root_X"])
 
     def _set_kinematic(self, t):
+        self._cl_key = None              # the state changes outside a step: no cached contacts
         pl = self.plant
         from pydrake.multibody.math import SpatialVelocity
         for name, (body, b) in self._kin.items():
@@ -1194,7 +1196,7 @@ class Sim:
                 "depth": float(depth), "force": float(fn), "rigid": bool(ra and rb)}
 
     def contacts(self):
-        return [c for c in self._contact_list() if c["a"].startswith("rover/")]
+        return [dict(c) for c in self._contact_list() if c["a"].startswith("rover/")]   # copies: the cache stays the cache
 
     def max_penetration(self):
         return max((c["depth"] for c in self._contact_list() if c["rigid"]), default=0.0)
