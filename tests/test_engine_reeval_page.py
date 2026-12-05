@@ -50,7 +50,7 @@ def rd(tmp_path, rp):
 def test_failures_are_marked_and_the_round_is_not_done(rp, rd):
     page = rp.build(rd)
     assert "FAILED" in page
-    assert "Round not done: 3 failures without an answer" in page   # genesis H12.depth, chrono H3.board, chrono e7 error
+    assert "Round not done: 4 failures without an answer" in page   # genesis H12.depth, chrono H3.board, chrono e7 error, drake H8 (a failed variant)
     assert "genesis: H12.depth" in page and "chrono: H3.board" in page
     assert "<b>NO ANSWER (round not done)</b>" in page
 
@@ -67,6 +67,7 @@ def test_all_answered_flips_the_banner(rp, rd):
         {"engine": "genesis", "bar": "H12.depth", "reason": "the board's depth is the engine's own tyre model"},
         {"engine": "chrono", "bar": "H3", "reason": "needs kv 100, outside P: reported to the user"},
         {"engine": "chrono", "bar": "e7", "step": "3.340.C"},
+        {"engine": "drake", "bar": "H8", "reason": "hydroelastic is slower and the point variant met it"},
         {"engine": "drake", "bar": "E4", "reason": "re-timed in R2 at the narrowed point"}],
         "artefacts": []}))
     page = rp.build(rd)
@@ -110,10 +111,10 @@ def test_quick_runs_and_errors_are_listed(rp, rd):
     assert "/root/" not in page                                      # local paths are cut
 
 
-def test_an_error_beside_a_good_result_needs_no_answer(rp, rd):
+def test_an_error_beside_a_good_result_still_needs_an_answer(rp, rd):
     (rd / "results" / "mujoco" / "H1.error.json").write_text(json.dumps({"error": "x" * 20}))
     page = rp.build(rd)
-    assert "a good result exists beside it" in page
+    assert "an older good result sits beside it" in page and "mujoco: mujoco/H1.error.json" in page
 
 
 def test_records_failing_the_schema_are_listed_not_dropped(rp, tmp_path):
@@ -209,9 +210,14 @@ def _round(tmp_path):
     (d / "videos" / "mujoco" / "H1.mp4").write_bytes(b"vid")
     (d / "frames" / "mujoco").mkdir(parents=True)
     (d / "frames" / "mujoco" / "H1.png").write_bytes(b"png")
-    (d / "results.html").write_text("<html></html>")
     (d / "RESULTS.md").write_text("# r")
+    _page(d)
     return d
+
+
+def _page(d):
+    rp = _load("results_page")
+    (d / "results.html").write_text(f"<html><meta name='records-digest' content='{rp.records_digest(d)}'></html>")
 
 
 class Runner:
@@ -249,9 +255,8 @@ def test_a_refusal_stops_and_writes_no_videos_md(up, tmp_path, capsys):
     r = Runner(fail_on="H1.png")
     rc = up.main(["--round-dir", str(d)], run=r)
     assert rc == 2 and "refused" in capsys.readouterr().err
-    assert not (d / "videos.md").exists()
-    assert not any("results.html" in " ".join(c) for c in r.calls[r.calls.index(
-        next(c for c in r.calls if "H1.png" in " ".join(c))) + 1:])   # nothing after the refusal
+    assert not (d / "videos.md").exists()           # nothing media went up before the refused file
+    assert r.calls[-1][3].endswith("H1.png")                           # nothing after the refusal
 
 
 def test_videos_md_lists_what_was_uploaded(up, tmp_path):
@@ -305,3 +310,160 @@ def test_verify_reports_keys_the_shelf_does_not_list(up):
     assert up.verify(["evaluations/engine-reeval-3332/R1/results.html"], lambda: shown) == []
     assert up.verify(["evaluations/engine-reeval-3332/R1/x.png"], lambda: shown) == [
         "evaluations/engine-reeval-3332/R1/x.png"]
+
+
+def test_a_later_media_run_merges_and_an_empty_one_leaves_videos_md(up, tmp_path):
+    d = _round(tmp_path)
+    assert up.main(["--round-dir", str(d)], run=Runner()) == 0
+    first = (d / "videos.md").read_text()
+    (d / "videos" / "mujoco" / "H1.mp4").unlink()
+    (d / "frames" / "mujoco" / "H1.png").unlink()
+    assert up.main(["--round-dir", str(d), "--only", "media"], run=Runner()) == 0
+    assert (d / "videos.md").read_text() == first                     # nothing new: nothing lost
+    (d / "videos" / "mujoco" / "H2.mp4").write_bytes(b"v2")
+    assert up.main(["--round-dir", str(d), "--only", "media"], run=Runner()) == 0
+    md = (d / "videos.md").read_text()
+    assert "H1.mp4" in md and "H2.mp4" in md                          # merged
+
+
+def test_a_refusal_midway_still_records_what_went_up(up, tmp_path):
+    d = _round(tmp_path)
+    assert up.main(["--round-dir", str(d)], run=Runner(fail_on="H1.mp4")) == 2
+    md = (d / "videos.md").read_text()
+    assert "frames/mujoco/H1.png" in md and "H1.mp4" not in md
+
+
+def test_a_symlinked_record_is_refused(up, tmp_path):
+    d = _round(tmp_path)
+    (d / "results" / "mujoco" / "x.json").symlink_to(d / "RESULTS.md")
+    assert up.main(["--round-dir", str(d)], run=Runner()) == 1
+
+
+def test_verify_says_when_the_listing_was_truncated(up):
+    got = up.verify(["evaluations/engine-reeval-3332/R1/x.png"], lambda: {"objects": [], "truncated": True})
+    assert "inconclusive" in got[0]
+
+
+def test_invalid_records_never_leave_a_green_banner(rp, tmp_path):
+    d = tmp_path / "R1"
+    (d / "results" / "mujoco").mkdir(parents=True)
+    (d / "results" / "mujoco" / "H1.json").write_text("{not json")
+    page = rp.build(d)
+    assert "Round not done: 1 failure" in page and "No records yet" not in page
+
+
+def test_a_broken_follow_ups_file_is_said_not_swallowed(rp, rd):
+    (rd / "follow-ups.json").write_text("{\"answers\": [")
+    assert "follow-ups.json could not be read" in rp.build(rd)
+    (rd / "follow-ups.json").write_text("[1, 2]")
+    assert "follow-ups.json could not be read" in rp.build(rd)         # a list: no crash
+
+
+def test_an_r_bar_that_says_false_is_not_painted_failed(rp, rd):
+    doc = json.loads((rd / "results" / "mujoco" / "e2.json").read_text())
+    doc["test"] = "H0"
+    doc["bars"] = {"H0.brake": {"kind": "R", "pass": False, "value": 1}}
+    (rd / "results" / "mujoco" / "H0.json").write_text(json.dumps(doc))
+    cell = rp.bar_cell("mujoco", "H0.brake", [("default", doc, doc["bars"]["H0.brake"])])
+    assert cell.state == "recorded" and "FAILED" not in cell.text
+
+
+def test_a_timed_error_file_finds_its_answer(rp, rd):
+    (rd / "results" / "timed").mkdir()
+    (rd / "results" / "timed" / "mujoco-H11.error.json").write_text(json.dumps({"error": "boom boom boom"}))
+    fu = json.loads((rd / "follow-ups.json").read_text())
+    fu["answers"].append({"engine": "mujoco", "bar": "H11", "reason": "the container was busy; re-timed"})
+    (rd / "follow-ups.json").write_text(json.dumps(fu))
+    page = rp.build(rd)
+    assert "mujoco: timed/mujoco-H11.error.json" not in page
+    assert "re-timed" in page
+
+
+def test_a_failed_p_bar_is_not_painted_met_in_the_overview(rp, rd):
+    f = rd / "results" / "mujoco" / "pivot.json"
+    doc = json.loads(f.read_text())
+    doc["bars"]["P.plausible"]["pass"] = False
+    f.write_text(json.dumps(doc))
+    page = rp.build(rd)
+    assert "out (P)" in page
+    row = next(r for r in page.split("<tr>") if "P: the pivot narrows" in r)
+    assert "pivot-plausible" not in row.split("</td>")[1]              # mujoco's cell is not the green one
+
+
+def test_records_of_another_round_or_the_fake_engine_are_refused(rp, rd):
+    f = rd / "results" / "mujoco" / "H1.json"
+    doc = json.loads(f.read_text())
+    doc["round"] = "R2"
+    f.write_text(json.dumps(doc))
+    g = rd / "results" / "fake"
+    g.mkdir()
+    doc["round"], doc["engine"] = "R1", "fake"
+    (g / "H1.json").write_text(json.dumps(doc))
+    recs, _e, invalid, _u = rp.read_records(rd / "results", validate=None, round_name="R1")
+    why = " ".join(" ".join(p) for _f, p in invalid)
+    assert "round R2" in why and "'fake'" in why
+
+
+def test_records_from_two_param_files_are_flagged(rp, rd):
+    f = rd / "results" / "mujoco" / "H1.json"
+    doc = json.loads(f.read_text())
+    doc["params_fingerprint"] = "other"
+    f.write_text(json.dumps(doc))
+    assert "Records disagree on the parameter file" in rp.build(rd)
+
+
+def test_a_stale_page_is_refused_and_the_page_goes_up_last(up, tmp_path, capsys):
+    d = _round(tmp_path)
+    jobs = up.plan(d)
+    assert [g for g, _f, _k in jobs][-2:] == ["page", "page"]          # the page after records and media
+    (d / "results" / "mujoco" / "H2.json").write_text("{}")             # records change after the page was built
+    r = Runner()
+    assert up.main(["--round-dir", str(d)], run=r) == 1 and r.calls == []
+    assert "built before the records" in capsys.readouterr().err
+
+
+def test_the_round_folder_must_be_named_r_n(up, tmp_path):
+    d = _round(tmp_path)
+    d2 = tmp_path / "elsewhere"
+    d.rename(d2)
+    assert up.main(["--round-dir", str(d2)], run=Runner()) == 1
+
+
+def test_a_symlinked_root_folder_is_refused(up, tmp_path):
+    d = _round(tmp_path)
+    real = tmp_path / "real_frames"
+    (d / "frames").rename(real)
+    (d / "frames").symlink_to(real)
+    assert up.main(["--round-dir", str(d)], run=Runner()) == 1
+
+
+def test_a_record_with_a_local_path_in_its_error_is_refused(up, tmp_path):
+    d = _round(tmp_path)
+    (d / "results" / "mujoco" / "H1.json").write_text(json.dumps({"error": "boom in /root/x/y.py"}))
+    _page(d)
+    assert up.main(["--round-dir", str(d)], run=Runner()) == 1
+
+
+def test_a_tracked_video_is_refused_but_a_tracked_still_is_not(up, tmp_path):
+    d = _round(tmp_path)
+    git = lambda *a: subprocess.run(["git", "-c", "user.email=a@b", "-c", "user.name=x", *a], cwd=d,
+                                    check=True, capture_output=True)
+    git("init", "-q")
+    git("add", "frames/mujoco/H1.png")
+    git("commit", "-qm", "x")
+    assert up.is_tracked(d / "frames" / "mujoco" / "H1.png")
+    assert not up.is_tracked(d / "videos" / "mujoco" / "H1.mp4")
+    up.plan(d)                                                          # a committed still is fine
+    git("add", "videos/mujoco/H1.mp4")
+    git("commit", "-qm", "v")
+    with pytest.raises(ValueError, match="tracked by git"):
+        up.plan(d)
+
+
+def test_a_missing_aws_cli_or_a_hang_is_a_refusal_not_a_crash(up, tmp_path, capsys):
+    d = _round(tmp_path)
+
+    def boom(cmd, **kw):
+        raise FileNotFoundError("aws")
+    assert up.main(["--round-dir", str(d)], run=boom) == 2
+    assert "FileNotFoundError" in capsys.readouterr().err

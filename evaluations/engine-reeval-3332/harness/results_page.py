@@ -53,7 +53,7 @@ SCENES = ("H0", "H1", "H2", "H3", "H4", "H5", "H6", "H7", "H8", "H9", "H10", "H1
 CHECKS = ("e1", "e1b", "e2", "e3", "e5", "e7", "e8", "h12", "hash")
 EXPECTED_TESTS = tuple(t.lower() for t in ("pivot",) + SCENES + CHECKS)   # schema.json's `test` description
 IMAGE_EMBED_MAX = 250_000                         # bytes per embedded still
-IMAGE_EMBED_TOTAL = 4_000_000
+IMAGE_EMBED_TOTAL = 2_000_000
 MIN_REASON = 10
 STEP = re.compile(r"^3\.\d+(\.[A-Za-z0-9]+)*$")
 
@@ -192,7 +192,7 @@ def scrub(text: str, limit: int = 240) -> str:
     return t[-limit:]
 
 
-def read_records(results: Path, validate=None):
+def read_records(results: Path, validate=None, round_name: str = "R1"):
     """-> (records, errors, invalid, unreadable). A record is (engine, path, doc);
     an error is (engine, path, doc, a good result sits beside it)."""
     records, errors, invalid, unreadable = [], [], [], []
@@ -202,7 +202,7 @@ def read_records(results: Path, validate=None):
         rel = f.relative_to(results)
         if f.name.endswith(".error.json"):
             try:
-                eng = rel.parts[0] if rel.parts[0] != "timed" else f.name.split("-", 1)[0]
+                eng = rel.parts[0] if len(rel.parts) > 1 and rel.parts[0] != "timed" else f.name.split("-", 1)[0]
                 good = f.with_name(f.name[:-len(".error.json")] + ".json").exists()
                 errors.append((eng, rel.as_posix(), json.loads(f.read_text()), good))
             except (OSError, ValueError):
@@ -217,6 +217,10 @@ def read_records(results: Path, validate=None):
             unreadable.append(rel.as_posix())
             continue
         problems = validate(doc) if validate else []
+        if doc.get("engine") == "fake":
+            problems = problems + ["engine 'fake' is the harness's own test double, not a result"]
+        if str(doc.get("round", "")).upper() != round_name.upper() and doc.get("round"):
+            problems = problems + [f"record is for round {doc.get('round')}, this page is {round_name}"]
         if problems:
             invalid.append((rel.as_posix(), problems[:3]))
             continue
@@ -224,14 +228,38 @@ def read_records(results: Path, validate=None):
     return records, errors, invalid, unreadable
 
 
+def records_digest(round_dir: Path) -> str:
+    """A hash of every input the page reads, so upload.py can refuse a page that
+    was built before the records (or follow-ups) changed."""
+    import hashlib
+    h = hashlib.sha256()
+    files = sorted((round_dir / "results").rglob("*.json")) if (round_dir / "results").exists() else []
+    files += [f for f in [round_dir / "follow-ups.json"] if f.exists()]
+    for f in files:
+        h.update(f.relative_to(round_dir).as_posix().encode() + b"\0" + f.read_bytes() + b"\0")
+    return h.hexdigest()[:16]
+
+
 def read_followups(path: Path):
+    """-> (answers, artefacts, problem). A file that cannot be read gives a
+    problem string, which the page shows; it never silently reads as empty."""
     if not path.exists():
-        return [], []
+        return [], [], ""
     try:
         d = json.loads(path.read_text())
-    except (OSError, ValueError):
-        return [], []
-    return list(d.get("answers", [])), list(d.get("artefacts", []))
+        if not isinstance(d, dict):
+            raise ValueError("the top level is not an object")
+        out = []
+        for k in ("answers", "artefacts"):
+            v = d.get(k, [])
+            if not isinstance(v, list):
+                raise ValueError(f"{k!r} is not a list")
+            out.append([x for x in v if isinstance(x, dict)])
+            if len(out[-1]) != len(v):
+                raise ValueError(f"{k!r} holds an entry that is not an object")
+        return out[0], out[1], ""
+    except (OSError, ValueError) as e:
+        return [], [], f"follow-ups.json could not be read ({type(e).__name__}: {e}): every failure reads as unanswered"
 
 
 def answer_ok(a: dict) -> bool:
@@ -297,8 +325,8 @@ def bar_cell(engine: str, bar_id: str, entries: list) -> Cell:
     lines, verdicts = [], []
     for variant, rec, bar in entries:
         p = bar.get("pass")
-        verdicts.append(p)
-        word = {True: "met", False: "FAILED", None: "recorded"}[p]
+        verdicts.append(p if kind in ("J", "gate") else None)
+        word = {True: "met", False: "FAILED" if kind in ("J", "gate") else "recorded: no", None: "recorded"}[p]
         if kind == "score" and p is None:
             word = "score"
         bits = [fmt(bar.get("value"))]
@@ -441,8 +469,8 @@ def settings_html(records) -> str:
     out = ["<h2 id='settings'>2. Settings each engine ran with (F1)</h2><div class='wrap'><table>",
            "<tr><th>engine</th><th>variant</th><th>step (ms)</th><th>solver settings</th></tr>"]
     for (engine, variant), rec in sorted(rows.items()):
-        out.append(f"<tr><td>{esc(engine)}</td><td>{esc(variant)}</td><td>{rec.get('dt', 0) * 1000:g}</td>"
-                   f"<td>{esc(fmt(rec.get('settings', {}), 300))}</td></tr>")
+        out.append(f"<tr><td>{esc(engine)}</td><td>{esc(variant)}</td><td>{float(rec.get('dt') or 0) * 1000:g}</td>"
+                   f"<td>{esc(fmt(rec.get('settings') or {}, 300))}</td></tr>")
     out.append("</table></div>")
     return "".join(out)
 
@@ -480,8 +508,8 @@ def build(round_dir: Path = ROUND, engines=ENGINES, commit: str = "", title: str
           banner_note: str = "") -> str:
     results = round_dir / "results"
     validate = _load_validator()
-    records, errors, invalid, unreadable = read_records(results, validate)
-    answers, artefacts = read_followups(round_dir / "follow-ups.json")
+    records, errors, invalid, unreadable = read_records(results, validate, round_dir.name)
+    answers, artefacts, fu_problem = read_followups(round_dir / "follow-ups.json")
     present = [e for e in engines]
     for e, _rel, *_ in records + errors:
         if e not in present and e != "timed":
@@ -490,15 +518,17 @@ def build(round_dir: Path = ROUND, engines=ENGINES, commit: str = "", title: str
 
     # failures: (engine, group, bar_id) with a failed cell
     cells: dict = {}
-    failures = []
+    failures, hard = [], []
     for g, by_bar in bars.items():
         for bar_id, by_engine in by_bar.items():
             for e in present:
                 if e in by_engine:
                     c = bar_cell(e, bar_id, by_engine[e])
                     cells[(g, bar_id, e)] = c
-                    if c.state == "failed":
+                    if c.state in ("failed", "mixed"):          # a failed variant needs an answer too
                         failures.append((e, g, bar_id))
+                    if c.state == "failed":
+                        hard.append((e, g, bar_id))
     for e in present:       # E4 for an engine with no timed record still gets a cell
         for g, by_bar in bars.items():
             for bar_id, by_engine in by_bar.items():
@@ -510,14 +540,17 @@ def build(round_dir: Path = ROUND, engines=ENGINES, commit: str = "", title: str
     error_rows = []
     for e, rel, doc, has_good in errors:
         test = Path(rel).name[:-len(".error.json")]
+        if rel.startswith("timed/") or "/" not in rel:
+            test = test.split("-", 1)[1] if "-" in test else test          # <engine>-<test>[-variant]
         err_answer = find_answer(answers, e, test, test.split("-", 1)[0].upper())
         error_rows.append((e, rel, scrub(doc.get("error", "")), has_good, err_answer))
-    err_unanswered = [r for r in error_rows if not r[3] and r[4] is None]
+    err_unanswered = [r for r in error_rows if r[4] is None]      # an errored re-run is a failure even beside an older good result
     art_unanswered = [a for a in artefacts if not answer_ok(a)]
-    n_unanswered = len(unanswered) + len(err_unanswered) + len(art_unanswered)
+    n_unanswered = len(unanswered) + len(err_unanswered) + len(art_unanswered) + len(invalid) + len(unreadable)
 
     parts = [f"<!DOCTYPE html><html lang='en'><head><meta charset='utf-8'>"
              f"<meta name='viewport' content='width=device-width,initial-scale=1'>"
+             f"<meta name='records-digest' content='{records_digest(round_dir)}'>"
              f"<title>Simulator engine re-evaluation, {esc(title)}</title><style>{CSS}</style></head><body>",
              f"<h1>Simulator engine re-evaluation, {esc(title)} (3.332)</h1>",
              "<p>Four physics engines on the CAD Rover and the household hurdles, every sensor on. "
@@ -526,7 +559,12 @@ def build(round_dir: Path = ROUND, engines=ENGINES, commit: str = "", title: str
              "listed in <code>videos.md</code>.</p>"]
     if banner_note:
         parts.append(f"<div class='banner note'>{esc(banner_note)}</div>")
-    if not records:
+    if not validate:
+        parts.append("<div class='banner note'>Records were NOT checked against the schema "
+                     "(harness/common.py was not importable here).</div>")
+    if fu_problem:
+        parts.append(f"<div class='banner'>{esc(fu_problem)}</div>")
+    if not (records or errors or invalid or unreadable):
         parts.append("<div class='banner'>No records yet: nothing here has run. Every bar below reads "
                      "<b>not run</b>. This page is the skeleton the round fills in.</div>")
     elif n_unanswered:
@@ -534,11 +572,16 @@ def build(round_dir: Path = ROUND, engines=ENGINES, commit: str = "", title: str
                      f"{'s' if n_unanswered != 1 else ''} without an answer.</b> "
                      "Every failed bar and suspected harness artefact needs a named follow-up step or a "
                      "written reason (3.332). See the follow-up column and the list at the end.</div>")
-    elif failures or error_rows:
+    elif failures or error_rows or artefacts:
         parts.append("<div class='banner good'>Every failure below has a follow-up step or a written "
                      "reason.</div>")
     else:
         parts.append("<div class='banner good'>No bar failed in the records read.</div>")
+    fps = sorted({str(rec.get("params_fingerprint")) for _e, _r, rec in records})
+    if len(fps) > 1:
+        parts.append("<div class='banner note'><b>Records disagree on the parameter file</b> "
+                     f"({len(fps)} fingerprints: {esc(', '.join(f[:12] for f in fps))}): "
+                     "they were not all run on one <code>params.json</code>, so they do not compare.</div>")
     quick = sorted({(e, rec.get("test")) for e, _r, rec in records if rec.get("quick")})
     if quick:
         parts.append(f"<div class='banner note'><b>{len(quick)} record(s) are quick runs</b> (a smoke, not "
@@ -552,7 +595,7 @@ def build(round_dir: Path = ROUND, engines=ENGINES, commit: str = "", title: str
 
     def roll(g: str, e: str) -> Cell:
         cs = [cells[(g, b, e)] for b in bars.get(g, {}) if (g, b, e) in cells]
-        if g == "P" and e in pivots:
+        if g == "P" and e in pivots and not any(c.state in ("failed", "mixed") for c in cs):
             ok, tot = pivots[e]
             word = "met" if ok else "failed"
             txt = f"{'met' if ok else 'FAILED'}: {ok} of {tot} points pivot-plausible"
@@ -573,10 +616,10 @@ def build(round_dir: Path = ROUND, engines=ENGINES, commit: str = "", title: str
                     cs[0].text.split("\n")[0] if states[0] in ("noncomp", "notrun") else "recorded only")
 
     def verdict(e: str) -> str:
-        out_of = sorted({g for (e2, g, _b) in failures if e2 == e and g != "E4"}
+        out_of = sorted({g for (e2, g, _b) in hard if e2 == e and g != "E4"}
                         | ({"P"} if e in pivots and pivots[e][0] == 0 else set()),
                         key=lambda x: GROUP_IDS.index(x) if x in GROUP_IDS else 99)
-        e4_fail = any(e2 == e and g == "E4" for (e2, g, _b) in failures)
+        e4_fail = any(e2 == e and g == "E4" for (e2, g, _b) in hard)
         missing = [t for t in EXPECTED_TESTS if t not in ran.get(e, set())]
         txt = []
         if out_of:
@@ -632,7 +675,7 @@ def build(round_dir: Path = ROUND, engines=ENGINES, commit: str = "", title: str
                     tds.append("<td class='notrun'>not run</td>")
                     continue
                 tds.append(_td(c))
-                if c.state == "failed":
+                if c.state in ("failed", "mixed"):
                     a = find_answer(answers, e, bar_id, g)
                     ups.append(f"<b>{esc(e)}</b>: " + (esc(answer_text(a)) if a
                                                         else "<b>NO ANSWER (round not done)</b>"))
@@ -645,10 +688,9 @@ def build(round_dir: Path = ROUND, engines=ENGINES, commit: str = "", title: str
         for e, rel, err, has_good, ans in error_rows:
             what = err or "(no message)"
             if has_good:
-                what += "  [a good result exists beside it]"
-            fu = (esc(answer_text(ans)) if ans else
-                  ("-" if has_good else "<b>NO ANSWER (round not done)</b>"))
-            parts.append(f"<tr><td>{esc(e)}</td><td>{esc(rel)}</td><td class='{'recorded' if has_good else 'failed'}'>"
+                what += "  [an older good result sits beside it: this run still failed]"
+            fu = esc(answer_text(ans)) if ans else "<b>NO ANSWER (round not done)</b>"
+            parts.append(f"<tr><td>{esc(e)}</td><td>{esc(rel)}</td><td class='failed'>"
                          f"{esc(what)}</td><td>{fu}</td></tr>")
         for rel, probs in invalid:
             parts.append(f"<tr><td>?</td><td>{esc(rel)}</td><td class='failed'>does not match schema r1/1: "
@@ -657,8 +699,6 @@ def build(round_dir: Path = ROUND, engines=ENGINES, commit: str = "", title: str
             parts.append(f"<tr><td>?</td><td>{esc(rel)}</td><td class='failed'>unreadable JSON</td>"
                          "<td><b>NO ANSWER (round not done)</b></td></tr>")
         parts.append("</table></div>")
-        if invalid or unreadable:
-            n_unanswered += len(invalid) + len(unreadable)
 
     if artefacts:
         parts.append("<h2 id='artefacts'>6. Suspected harness artefacts</h2><div class='wrap'><table>"
@@ -684,9 +724,6 @@ def build(round_dir: Path = ROUND, engines=ENGINES, commit: str = "", title: str
                      + "".join(f"<tr><td>{esc(e)}</td><td>{esc(v)}</td><td>{esc(t)}</td>"
                                f"<td>{esc(fmt(w))}</td><td>{esc(fmt(tm))}</td><td>{esc(c or '')}</td></tr>"
                                for e, v, t, w, tm, c in runs) + "</table></div></details>")
-    if not validate:
-        parts.append("<p class='mute'>Records were not checked against the schema (harness/common.py "
-                     "was not importable here).</p>")
     parts.append(f"<p><small>Built from the records under <code>{esc(round_dir.name)}/results/</code>"
                  + (f" at commit {esc(commit)}" if commit else "")
                  + ". The plan's 3.332 file has the frozen bars and the decision rule.</small></p>"

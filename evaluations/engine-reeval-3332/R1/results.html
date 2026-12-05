@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang='en'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>Simulator engine re-evaluation, Round 1</title><style>
+<!DOCTYPE html><html lang='en'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><meta name='records-digest' content='e3b0c44298fc1c14'><title>Simulator engine re-evaluation, Round 1</title><style>
 :root{color-scheme:light dark;--bg:#fff;--fg:#1d1d1f;--mute:#5f6368;--line:#c8ccd0;--head:#f1f3f4;
 --ok:#e3f4e3;--okfg:#14532d;--no:#fbe0e0;--nofg:#7f1d1d;--mix:#fdf0d5;--mixfg:#7c4a03;--idle:#f1f3f4;
 --accent:#1a56a0}
@@ -28,6 +28,7 @@ details{margin:.4em 0}summary{cursor:pointer}
 </style></head><body>
 <h1>Simulator engine re-evaluation, Round 1 (3.332)</h1>
 <p>Four physics engines on the CAD Rover and the household hurdles, every sensor on. Bars were frozen before any run (<code>docs/plans/ros-alignment/3.332-engine-reeval.md</code>). Raw numbers: <code>results/</code>; videos: <code>videos/&lt;engine&gt;/</code>, listed in <code>videos.md</code>.</p>
+<div class='banner note'>Records were NOT checked against the schema (harness/common.py was not importable here).</div>
 <div class='banner'>No records yet: nothing here has run. Every bar below reads <b>not run</b>. This page is the skeleton the round fills in.</div>
 
 <h2 id="concepts">1. The concepts</h2>
@@ -139,5 +140,4 @@ failure has one.</p>
 <div class='wrap'><table><tr><th>bar</th><th>mujoco</th><th>drake</th><th>genesis</th><th>chrono</th><th>follow-up</th></tr><tr><td>E8</td><td class='notrun'>not run</td><td class='notrun'>not run</td><td class='notrun'>not run</td><td class='notrun'>not run</td><td>-</td></tr></table></div>
 <h3 id='g-H12'>H12: stable and repeatable</h3><p class='asks'>No blow-up in any seed; H1&#x27;s and H5&#x27;s scenes identical to the bit over 10 fresh processes; parked 60 s, drift of 1 mm or less; rigid contact depth under a quarter of the smallest feature, never over 1 mm on the edge scenes.</p>
 <div class='wrap'><table><tr><th>bar</th><th>mujoco</th><th>drake</th><th>genesis</th><th>chrono</th><th>follow-up</th></tr><tr><td>H12</td><td class='notrun'>not run</td><td class='notrun'>not run</td><td class='notrun'>not run</td><td class='notrun'>not run</td><td>-</td></tr></table></div>
-<p class='mute'>Records were not checked against the schema (harness/common.py was not importable here).</p>
-<p><small>Built from the records under <code>R1/results/</code> at commit 5c30af964ba2. The plan's 3.332 file has the frozen bars and the decision rule.</small></p></body></html>
+<p><small>Built from the records under <code>R1/results/</code> at commit 0c95690ae2a8. The plan's 3.332 file has the frozen bars and the decision rule.</small></p></body></html>
