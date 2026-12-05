@@ -910,7 +910,12 @@ def test_a13_subset_is_fixed_on_the_record(H, env):
     anc = pr.plausible_points("fake", "default", "anchors", False)
     assert len(sub) == 16 and len(anc) == 2 and all(p in sub for p in anc)
     # the same answer may be written again while scenes have run; a new one may not
-    (env / "fake" / "H1-default.json").write_text("{}")
+    (env / "fake" / "H1-default.json").write_text(json.dumps({"plan": "amendmentx"}))
+    _write_pivot(H, env, {pr.core_id(p) for p in g[:31]}, compliant=False)
+    pr.subset_points("fake", "default", False)                # a frozen-plan record fixes nothing
+    _write_pivot(H, env, ids, compliant=False)
+    pr.subset_points("fake", "default", False)
+    (env / "fake" / "H1-default.json").write_text(json.dumps({"plan": "amendment13"}))
     pr.subset_points("fake", "default", False)
     _write_pivot(H, env, {pr.core_id(p) for p in g[:31]}, compliant=False)
     with pytest.raises(SystemExit, match="another pivot record"):
@@ -920,7 +925,7 @@ def test_a13_subset_is_fixed_on_the_record(H, env):
     with pytest.raises(SystemExit, match="is fixed"):
         pr.subset_points("fake", "default", False)
     f = env / "fake" / "subset-default.json"
-    (env / "fake" / "H3-default.json").write_text(json.dumps({"quick": True}))
+    (env / "fake" / "H3-default.json").write_text(json.dumps({"quick": True}))   # a smoke: no
     f.unlink()                                                # nor by deleting the file
     with pytest.raises(SystemExit, match="is fixed"):
         pr.subset_points("fake", "default", False)
@@ -1072,8 +1077,8 @@ def test_a13_pending_never_puts_an_engine_out(H, tmp_path):
            "coverage": {"plan": "amendment13"}}
     (rd / "results" / "mujoco" / "H1-default.json").write_text(json.dumps(rec))
     html = rp.build(rd, engines=("mujoco",))
-    assert "PENDING" in html and "NOT MET on R1&#x27;s subset (16 of 122)" in html or \
-        "NOT MET on R1's subset (16 of 122)" in html
+    assert "PENDING" in html and ("NOT MET on R1&#x27;s subset (16 of 122)" in html
+                                  or "NOT MET on R1's subset (16 of 122)" in html)
     verdict = html.split("verdict (by the rule)")[1].split("</tr>")[0]
     assert "out (" not in verdict and "pending: 1 J" in verdict
 

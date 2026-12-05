@@ -96,7 +96,7 @@ def run(engine: str, test: str, variant: str, results: Path, extra=()) -> dict:
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("engine", choices=C.ENGINES + ("fake",))
-    ap.add_argument("--tests", default=",".join(TESTS))
+    ap.add_argument("--tests")
     ap.add_argument("--variants")
     ap.add_argument("--quick", action="store_true")
     ap.add_argument("--points")
@@ -121,7 +121,7 @@ def main(argv=None) -> int:
     unknown = [v for v in vs if v not in info["variants"]]
     if unknown:
         ap.error(f"{a.engine} has no variant {unknown} (it has {info['variants']})")
-    tests = [t for t in a.tests.split(",") if t]
+    tests = [t for t in (a.tests or ",".join(TESTS)).split(",") if t]
     bad = [t for t in tests if t not in TESTS]
     if bad:
         ap.error(f"unknown tests {bad}; known: {TESTS}")
@@ -130,7 +130,7 @@ def main(argv=None) -> int:
         ap.error("--plan a13 is refused with --quick or --points: amendment 13 fixes its points "
                  "from the subset file and never rescales seeds (3.338)")
     if a13 and "pivot" in tests:
-        if a.tests != ",".join(TESTS):
+        if a.tests:                    # named: refused; the default list: left out
             ap.error("--plan a13 never re-runs `pivot`: a new pivot record changes the sha256 "
                      "the committed subset is fixed on (amendment 13)")
         tests = [t for t in tests if t != "pivot"]

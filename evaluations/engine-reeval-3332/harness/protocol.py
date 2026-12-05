@@ -1239,11 +1239,12 @@ def _pad(chosen: list[dict], candidates: list[dict], order: dict, target: int) -
 
 
 def _real_result(f: Path) -> bool:
-    """A scene result that fixes the subset: any record but a quick smoke."""
+    """A scene result that fixes the subset: a record of the run set itself
+    (plan amendment13); a frozen-plan or quick smoke record does not."""
     if not f.exists():
         return False
     try:
-        return not json.loads(f.read_text()).get("quick", False)
+        return json.loads(f.read_text()).get("plan") == A13
     except (OSError, ValueError, AttributeError):
         return True                    # unreadable: count it, never re-fix silently
 
@@ -1512,8 +1513,8 @@ def a13_scope(name: str, bars: dict, cov: dict) -> None:
             scope, ts = "full", ["A"]
         elif bid == "E2":
             scope, ts = "full", sorted(tiers)
-        elif bid in ("H5.J", "H6.J"):          # forward runs: tier B (S1's are B's too)
-            scope, ts = "run_set", ["B"]
+        elif bid in ("H5.J", "H6.J"):          # forward runs: tier B, and C's at S1
+            scope, ts = "run_set", ["B", "C"]
         else:                                  # H10.J (every phase-2 mode), H12, E3, the rest
             scope, ts = "run_set", sorted(tiers)
         ts = [t for t in ts if t in tiers]
@@ -1549,7 +1550,9 @@ def _t_scene_a13(Sim, variant, name, sets, sl, prov) -> dict:
             r["tiers"] = ["A"]
             runs.append(r)
     cov = a13_coverage(name, sets, runs, prov or {})
-    if not runs:                       # G: amendment 13 runs nothing there; nothing is judged
+    if name != "H0" and not a13_tiers(name):   # G: amendment 13 runs nothing there
+        if runs:
+            raise AssertionError(f"{name}: runs without a tier")
         return {"points": [], "runs": [], "bars": {}, "pass": None, "plan": A13, "coverage": cov}
     bars = judge(name, runs, recpoints)
     a13_scope(name, bars, cov)
