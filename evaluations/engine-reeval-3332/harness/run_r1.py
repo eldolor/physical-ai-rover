@@ -41,9 +41,15 @@ def python_for(engine: str) -> str:
 
 
 def variants(engine: str) -> dict:
-    p = subprocess.run([python_for(engine), str(HERE / "protocol.py"), engine, "variants"],
-                       cwd=HERE, capture_output=True, text=True, check=True)
-    return json.loads(p.stdout.strip().splitlines()[-1])
+    """The adapter's variants and abilities, asked in its own venv."""
+    try:
+        p = subprocess.run([python_for(engine), str(HERE / "protocol.py"), engine, "variants"],
+                           cwd=HERE, capture_output=True, text=True, check=True)
+        return json.loads(p.stdout.strip().splitlines()[-1])
+    except (OSError, subprocess.CalledProcessError, ValueError, IndexError) as e:
+        err = getattr(e, "stderr", "") or str(e)
+        raise SystemExit(f"{engine}: its adapter did not load in {python_for(engine)} "
+                         f"(R1I's setup.sh installs it):\n{err[-2000:]}")
 
 
 def run(engine: str, test: str, variant: str, results: Path, extra=()) -> dict:
@@ -59,13 +65,20 @@ def run(engine: str, test: str, variant: str, results: Path, extra=()) -> dict:
     except subprocess.TimeoutExpired:
         p = subprocess.CompletedProcess([], 1, "", f"timed out after {TIMEOUT_S} s")
     err = out.with_name(out.stem + ".error.json")
-    if p.returncode != 0:
-        # never over a good result: the failure goes beside it
+    res = None
+    if p.returncode == 0:
+        try:
+            res = json.loads(out.read_text())
+        except (OSError, ValueError) as e:
+            p = subprocess.CompletedProcess(p.args, 1, p.stdout, f"{p.stderr}\nno record: {e}")
+    if res is None:
+        # never over a good result: the failure goes beside it, and says that
+        # the result beside it (if any) is from an earlier run
         res = {"test": test, "engine": engine, "variant": variant,
-               "error": p.stderr[-3000:] or p.stdout[-3000:], "pass": False}
+               "error": p.stderr[-3000:] or p.stdout[-3000:], "pass": False,
+               "earlier_result_kept": out.exists()}
         target = err
     else:
-        res = json.loads(out.read_text())
         target = out
         if err.exists():
             err.unlink()

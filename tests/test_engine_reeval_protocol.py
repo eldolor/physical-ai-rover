@@ -27,7 +27,7 @@ _NAMES = ("common", "scenes", "fake_adapter", "protocol", "run_r1",
 
 STUB = {
     "sensors.py": '''
-        import math, numpy as np
+        import math, zlib, numpy as np
         import common as C
 
         def _scan(sim, P, rig_faults=None):
@@ -36,8 +36,13 @@ STUB = {
             a = np.arange(n) * 2 * math.pi / n
             d = np.stack([np.cos(a), np.sin(a), np.zeros(n)], 1) @ rot.T
             dist, body, mat = sim.cast_rays(np.repeat(pos[None], n, 0), d, 12.0)
-            if rig_faults is not None:
-                dist = np.where(rig_faults.rng.random(n) < 0.1, np.inf, dist)
+            if rig_faults is not None and rig_faults.spec:
+                # each fault on drops its own seeded tenth of the rays
+                for s, fs in sorted(rig_faults.spec.items()):
+                    for f in sorted(fs):
+                        if f not in rig_faults.noop:
+                            r = np.random.default_rng(zlib.crc32(f"{s}:{f}".encode()))
+                            dist = np.where(r.random(n) < 0.1, np.inf, dist)
             return {"ranges": dist, "bodies": body, "astern_occluded": True}
 
         def _depth(sim, P):
@@ -91,9 +96,15 @@ STUB = {
     "faults.py": '''
         import numpy as np
 
+        import os
+        FAULTS = {"scan": ("dropout_dark", "age"), "camera": ("recall",)}
+
         class Faults:
             def __init__(self, P, spec, seed):
-                self.spec, self.rng = spec, np.random.default_rng(seed)
+                for sensor, faults in spec.items():          # the real layer's shape check
+                    assert sensor in FAULTS and all(f in FAULTS[sensor] for f in faults)
+                self.spec = spec
+                self.noop = set(os.environ.get("STUB_NOOP_FAULTS", "").split(","))
     ''',
     "glare.py": '''
         def bands(sim, P, scene, chassis, tilt):
@@ -317,6 +328,16 @@ def test_fresh_process_hashes_repeat(H, env):
     assert res["bars"]["H12.hash.H1"]["pass"] and res["bars"]["H12.hash.H5"]["pass"]
     e5 = pr.t_e5(H.fake_adapter.Sim, "default", engine="fake", quick=True, compliant=False)
     assert e5["bars"]["E5"]["pass"], e5["bars"]["E5"]
+    assert set(e5["bars"]["E5"]["detail"]["applies"]) == {"scan:dropout_dark", "scan:age",
+                                                          "camera:recall"}
+
+
+def test_e5_fails_a_fault_that_changes_nothing(H, env, monkeypatch):
+    monkeypatch.setenv("STUB_NOOP_FAULTS", "recall")
+    pr = H.protocol
+    e5 = pr.t_e5(H.fake_adapter.Sim, "default", engine="fake", quick=True, compliant=False)
+    assert not e5["bars"]["E5"]["pass"]
+    assert e5["bars"]["E5"]["detail"]["applies"]["camera:recall"] is False
 
 
 def test_run_r1_writes_records_and_never_overwrites_a_good_one(H, env, tmp_path):
@@ -336,7 +357,7 @@ def test_run_r1_writes_records_and_never_overwrites_a_good_one(H, env, tmp_path)
     assert p.returncode != 0
     assert json.loads(good.read_text()) == {"keep": True}
     err = json.loads((res / "fake" / "H4-default.error.json").read_text())
-    assert err["pass"] is False and "no points" in err["error"]
+    assert err["pass"] is False and "no points" in err["error"] and err["earlier_result_kept"]
     p = subprocess.run([sys.executable, str(runner), "fake", "--tests", "nope",
                         "--results", str(res)], capture_output=True, text=True)
     assert p.returncode != 0 and "unknown tests" in p.stderr
@@ -391,6 +412,32 @@ def test_review_fixes_b(H, env, tmp_path):
     with pytest.raises(SystemExit, match="quick"):
         pr.plausible_points("fake", "default", "plausible", False, quick=False)
     assert pr.plausible_points("fake", "default", "plausible", False, quick=True) == []
+    (env / "fake" / "pivot-default.error.json").write_text("{}")
+    with pytest.raises(SystemExit, match="last pivot narrowing failed"):
+        pr.plausible_points("fake", "default", "plausible", False, quick=True)
+    (env / "fake" / "pivot-default.error.json").unlink()
     piv.write_text(json.dumps({"quick": False, "params_fingerprint": "old", "points": []}))
     with pytest.raises(SystemExit, match="other parameters"):
         pr.plausible_points("fake", "default", "plausible", False)
+
+
+def test_bug_pass_fixes_b(H):
+    """3.338.B's bug pass: a crawl that cannot show a stall never sinks a
+    point that shows it at another speed; a scene whose only E3 is 'not
+    judged' (H9) is not recorded as failed; E2 is not judged without phase 1."""
+    pr = H.protocol
+    board = {"kind": "board", "floor": "carpet", "tilt": "level"}
+    stall = {"stall": True, "stall_slip": 0.9, "stall_nose_up_deg": 2.0,
+             "bodies": {"board": {"moved_m": 0.01}}}
+    runs = [_run("H3", board, "a", s, 0.2, **stall) for s in range(5)]
+    runs += [_run("H3", board, "a", s, 0.03, stall=False) for s in range(5)]
+    bar = pr.judge("H3", runs, {})["H3.J.board"]
+    assert bar["pass"] and bar["points_met"] == ["a|v0.2|aNone"]
+    fell = [_run("H9", {"kind": "drop"}, "a", s, 0.1, fell=True) for s in range(5)]
+    fell += [_run("H9", {"kind": "drop"}, "a", s, 0.1, phase=3, freed=False,
+                  holding_contacts=[]) for s in range(5)]
+    bars = pr.judge("H9", fell, {})
+    assert bars["E3"]["pass"] is None and pr._gate_pass(list(bars.values())) is True
+    skipped = [dict(_run("H4", {"kind": "ball"}, "a", 0, 0.2, phase=1), metrics={"skipped": "x"}),
+               _run("H4", {"kind": "ball"}, "a", 0, 0.2)]
+    assert pr.judge("H4", skipped, {})["E2"]["pass"] is None
