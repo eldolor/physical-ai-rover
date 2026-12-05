@@ -1,0 +1,19 @@
+vlm_hold 09:14:21: was active; now inactive
+== run 09:14:31 rev 07ccea08ad image vision-picar-ros:latest house procthor:val:12
+== NV Power Mode: 15W; boot 2026-12-05 07:52:46; uptime 4905.58 s
+== desktop: inactive; twin units: inactive inactive inactive
+== MemAvailable before anything: 5963 MB
+== VE ready 09:14:42; MemAvailable 2978 MB
+== stack up 09:14:56; MemAvailable 2411 MB
+== window_start 09:16:07
+== p1_start 09:16:07
+== p1_end 09:26:07
+== p8_start 09:26:07
+== p8_end 09:34:23
+== p2_start 09:35:06
+== p2_end 09:45:06
+== window_end 09:46:08
+== MemAvailable at the end 842 MB; VE alive
+== done 09:46:08
+vlm_restore 09:46:18: active (was active)
+== torn down 09:46:18; desktop: active

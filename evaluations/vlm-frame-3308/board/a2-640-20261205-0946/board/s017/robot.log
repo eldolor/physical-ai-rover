@@ -1,0 +1,73 @@
+robot server memory lock: {"locked": true, "errno": null, "error": null, "limit_soft_kb": "unlimited", "limit_hard_kb": "unlimited", "vm_lck_kb": 19624, "vm_rss_kb": 10012}
+1796490213.120 WARNING identity mission=- vision-picar robot server starting -- version=2026.12.0 git=07ccea08ad executable=/home/picar/bench-3308/.venv/bin/python config=(default)
+1796490214.836 WARNING ros_drive mission=- a send to the bridge failed -- ROS marked down until it answers
+1796490221.788 WARNING server mission=20261205T170341.211245Z-box nogo: 0 zone(s) for map-c4611a0c
+1796490222.505 WARNING server mission=20261205T170341.211245Z-box refused (preempted) for ros: brain is driving -- one autonomous driver at a time, so ros was refused until it lapses
+1796490232.433 WARNING server mission=20261205T170341.211245Z-box refused (preempted) for ros: brain is driving -- one autonomous driver at a time, so ros was refused until it lapses
+1796490255.790 WARNING server mission=20261205T170341.211245Z-box refused (preempted) for ros: brain is driving -- one autonomous driver at a time, so ros was refused until it lapses
+1796490275.191 WARNING server mission=20261205T170341.211245Z-box refused (preempted) for ros: brain is driving -- one autonomous driver at a time, so ros was refused until it lapses
+1796490292.972 WARNING server mission=20261205T170341.211245Z-box refused (preempted) for ros: brain is driving -- one autonomous driver at a time, so ros was refused until it lapses
+1796490311.196 WARNING server mission=20261205T170341.211245Z-box refused (preempted) for ros: brain is driving -- one autonomous driver at a time, so ros was refused until it lapses
+1796490326.431 WARNING server mission=20261205T170341.211245Z-box refused (safety_distance) for brain: forward clamped: 19.8cm <= 20cm (floor_band, aged 171 ms)
+1796490353.642 WARNING server mission=20261205T170341.211245Z-box refused (preempted) for ros: brain is driving -- one autonomous driver at a time, so ros was refused until it lapses
+1796490370.538 WARNING server mission=20261205T170341.211245Z-box refused (preempted) for ros: brain is driving -- one autonomous driver at a time, so ros was refused until it lapses
+1796490392.101 WARNING server mission=20261205T170341.211245Z-box refused (preempted) for ros: brain is driving -- one autonomous driver at a time, so ros was refused until it lapses
+1796490397.909 WARNING server mission=20261205T170341.211245Z-box refused (safety_distance) for ros: forward clamped: 18.8cm <= 20cm (floor_band)
+1796490397.975 WARNING server mission=20261205T170341.211245Z-box refused (safety_distance) for ros: forward clamped: 18.2cm <= 20cm (floor_band)
+1796490398.016 WARNING server mission=20261205T170341.211245Z-box refused (safety_distance) for ros: forward clamped: 18.7cm <= 20cm (scan_footprint)
+1796490398.091 WARNING server mission=20261205T170341.211245Z-box refused (safety_distance) for brain: forward clamped: 19.2cm <= 20cm (scan_footprint, aged 136 ms)
+1796490398.144 WARNING server mission=20261205T170341.211245Z-box refused (safety_distance) for brain: forward clamped: 18.4cm <= 20cm (scan_footprint, aged 188 ms)
+1796490415.791 WARNING server mission=20261205T170341.211245Z-box refused (preempted) for ros: brain is driving -- one autonomous driver at a time, so ros was refused until it lapses
+1796490429.556 WARNING server mission=20261205T170341.211245Z-box refused (preempted) for ros: brain is driving -- one autonomous driver at a time, so ros was refused until it lapses
+1796490437.622 WARNING server mission=20261205T170341.211245Z-box refused (preempted) for ros: brain is driving -- one autonomous driver at a time, so ros was refused until it lapses
+1796490465.139 WARNING server mission=20261205T170341.211245Z-box refused (preempted) for ros: brain is driving -- one autonomous driver at a time, so ros was refused until it lapses
+1796490476.081 WARNING server mission=20261205T170341.211245Z-box refused (preempted) for ros: brain is driving -- one autonomous driver at a time, so ros was refused until it lapses
+1796490492.874 WARNING server mission=20261205T170341.211245Z-box refused (preempted) for ros: brain is driving -- one autonomous driver at a time, so ros was refused until it lapses
+1796490504.656 WARNING server mission=20261205T170341.211245Z-box refused (preempted) for ros: brain is driving -- one autonomous driver at a time, so ros was refused until it lapses
+1796490603.168 WARNING server mission=20261205T170341.211245Z-box refused (preempted) for ros: brain is driving -- one autonomous driver at a time, so ros was refused until it lapses
+1796490644.858 WARNING server mission=20261205T170341.211245Z-box refused (safety_distance) for ros: forward clamped: 19.4cm <= 20cm (depth_grid, aged 202 ms)
+1796490644.931 WARNING server mission=20261205T170341.211245Z-box refused (safety_distance) for brain: forward clamped: 19.2cm <= 20cm (depth_grid, aged 176 ms)
+1796490645.014 WARNING server mission=20261205T170341.211245Z-box refused (safety_distance) for ros: forward clamped: 20.0cm <= 20cm (depth_grid, aged 157 ms)
+1796490645.088 WARNING server mission=20261205T170341.211245Z-box refused (safety_distance) for brain: forward clamped: 19.3cm <= 20cm (depth_grid, aged 124 ms)
+1796490645.141 WARNING server mission=20261205T170341.211245Z-box refused (safety_distance) for brain: forward clamped: 18.3cm <= 20cm (depth_grid, aged 177 ms)
+1796490645.196 WARNING server mission=20261205T170341.211245Z-box refused (safety_distance) for brain: forward clamped: 19.2cm <= 20cm (depth_grid, aged 139 ms)
+1796490645.249 WARNING server mission=20261205T170341.211245Z-box refused (safety_distance) for brain: forward clamped: 17.1cm <= 20cm (depth_grid, aged 194 ms)
+1796490645.302 WARNING server mission=20261205T170341.211245Z-box refused (safety_distance) for brain: forward clamped: 18.1cm <= 20cm (depth_grid, aged 147 ms)
+1796490645.313 WARNING server mission=20261205T170341.211245Z-box refused (safety_distance) for ros: forward clamped: 19.5cm <= 20cm (depth_grid)
+1796490645.357 WARNING server mission=20261205T170341.211245Z-box refused (safety_distance) for ros: forward clamped: 19.5cm <= 20cm (depth_grid)
+1796490645.408 WARNING server mission=20261205T170341.211245Z-box refused (safety_distance) for ros: forward clamped: 19.5cm <= 20cm (depth_grid)
+1796490645.458 WARNING server mission=20261205T170341.211245Z-box refused (safety_distance) for ros: forward clamped: 19.5cm <= 20cm (depth_grid)
+1796490645.510 WARNING server mission=20261205T170341.211245Z-box refused (safety_distance) for ros: forward clamped: 19.5cm <= 20cm (depth_grid)
+1796490645.555 WARNING server mission=20261205T170341.211245Z-box refused (safety_distance) for ros: forward clamped: 19.5cm <= 20cm (depth_grid)
+1796490645.608 WARNING server mission=20261205T170341.211245Z-box refused (safety_distance) for ros: forward clamped: 19.5cm <= 20cm (depth_grid)
+1796490645.670 WARNING server mission=20261205T170341.211245Z-box refused (safety_distance) for ros: forward clamped: 19.5cm <= 20cm (depth_grid)
+1796490645.709 WARNING server mission=20261205T170341.211245Z-box refused (safety_distance) for ros: forward clamped: 19.5cm <= 20cm (depth_grid)
+1796490645.763 WARNING server mission=20261205T170341.211245Z-box refused (safety_distance) for ros: forward clamped: 19.5cm <= 20cm (depth_grid)
+1796490645.807 WARNING server mission=20261205T170341.211245Z-box refused (safety_distance) for ros: forward clamped: 19.5cm <= 20cm (depth_grid)
+1796490645.859 WARNING server mission=20261205T170341.211245Z-box refused (safety_distance) for ros: forward clamped: 19.5cm <= 20cm (depth_grid)
+1796490645.908 WARNING server mission=20261205T170341.211245Z-box refused (safety_distance) for ros: forward clamped: 19.5cm <= 20cm (depth_grid)
+1796490645.972 WARNING server mission=20261205T170341.211245Z-box refused (safety_distance) for ros: forward clamped: 19.5cm <= 20cm (depth_grid)
+1796490703.438 WARNING server mission=20261205T170341.211245Z-box refused (preempted) for ros: brain is driving -- one autonomous driver at a time, so ros was refused until it lapses
+1796490707.908 WARNING server mission=20261205T170341.211245Z-box refused (safety_distance) for ros: forward clamped: 19.7cm <= 20cm (depth_grid, aged 151 ms)
+1796490708.013 WARNING server mission=20261205T170341.211245Z-box refused (safety_distance) for ros: forward clamped: 19.9cm <= 20cm (depth_grid, aged 158 ms)
+1796490708.109 WARNING server mission=20261205T170341.211245Z-box refused (safety_distance) for ros: forward clamped: 18.6cm <= 20cm (depth_grid, aged 148 ms)
+1796490708.168 WARNING server mission=20261205T170341.211245Z-box refused (safety_distance) for ros: forward clamped: 19.5cm <= 20cm (depth_grid)
+1796490708.212 WARNING server mission=20261205T170341.211245Z-box refused (safety_distance) for ros: forward clamped: 19.5cm <= 20cm (depth_grid)
+1796490708.267 WARNING server mission=20261205T170341.211245Z-box refused (safety_distance) for ros: forward clamped: 19.5cm <= 20cm (depth_grid)
+1796490708.313 WARNING server mission=20261205T170341.211245Z-box refused (safety_distance) for ros: forward clamped: 19.5cm <= 20cm (depth_grid)
+1796490708.367 WARNING server mission=20261205T170341.211245Z-box refused (safety_distance) for ros: forward clamped: 19.5cm <= 20cm (depth_grid)
+1796490708.409 WARNING server mission=20261205T170341.211245Z-box refused (safety_distance) for ros: forward clamped: 19.5cm <= 20cm (depth_grid)
+1796490708.463 WARNING server mission=20261205T170341.211245Z-box refused (safety_distance) for ros: forward clamped: 19.5cm <= 20cm (depth_grid)
+1796490708.507 WARNING server mission=20261205T170341.211245Z-box refused (safety_distance) for ros: forward clamped: 19.5cm <= 20cm (depth_grid)
+1796490708.565 WARNING server mission=20261205T170341.211245Z-box refused (safety_distance) for ros: forward clamped: 19.5cm <= 20cm (depth_grid)
+1796490708.608 WARNING server mission=20261205T170341.211245Z-box refused (safety_distance) for ros: forward clamped: 19.5cm <= 20cm (depth_grid)
+1796490708.664 WARNING server mission=20261205T170341.211245Z-box refused (safety_distance) for ros: forward clamped: 19.5cm <= 20cm (depth_grid)
+1796490708.706 WARNING server mission=20261205T170341.211245Z-box refused (safety_distance) for ros: forward clamped: 19.5cm <= 20cm (depth_grid)
+1796490708.763 WARNING server mission=20261205T170341.211245Z-box refused (safety_distance) for ros: forward clamped: 19.5cm <= 20cm (depth_grid)
+1796490708.808 WARNING server mission=20261205T170341.211245Z-box refused (safety_distance) for ros: forward clamped: 19.5cm <= 20cm (depth_grid)
+1796490720.121 WARNING server mission=20261205T170341.211245Z-box refused (preempted) for ros: brain is driving -- one autonomous driver at a time, so ros was refused until it lapses
+1796490755.771 WARNING server mission=20261205T170341.211245Z-box refused (preempted) for ros: brain is driving -- one autonomous driver at a time, so ros was refused until it lapses
+1796490762.704 WARNING server mission=- shutdown: signal 15 -- the wheels commanded to stop; every move is refused from here (shutting_down)
+1796490762.705 WARNING ros_drive mission=- a send to the bridge failed -- ROS marked down until it answers
+1796490762.705 WARNING server mission=- stop: could not end the nav2 goal yet, retrying: [Errno 111] Connection refused
+1796490763.919 WARNING server mission=- shutdown: the nav2 goal not seen ended within 1.0s -- it may outlive the restart
