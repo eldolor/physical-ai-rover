@@ -50,7 +50,8 @@ def test_every_take_over_prompt_is_a_checked_template():
     for path in (SKILL, REFERENCE):
         text = path.read_text()
         # the section 0 guard quotes the phrase as a condition, not a prompt
-        text = re.sub(r"\*\*Guard \(3\.336;.*?\n\n", "", text, flags=re.S)
+        text, n = re.subn(r"\*\*Guard \(3\.336;.*?\n\n", "", text, flags=re.S)
+        assert n == (1 if path is SKILL else 0), path.name
         inside = sum(p.count("Take over from") for p in _prompt_templates(text))
         assert text.count("Take over from") == inside, path.name
         assert not re.search(r'"/orchestrate[^"\n]*Take over', text), path.name
@@ -66,7 +67,7 @@ def test_section_0_guard_refuses_an_unasked_start():
     text = SKILL.read_text()
     sec0 = text[text.index("## 0. Start-up") : text.index("## 1.")]
     guard, _, budget = sec0.partition("A fresh session already holds")
-    assert "Guard" in guard, "the guard must come before the reading budget"
+    assert sec0.split("\n\n", 1)[1].startswith("**Guard"), "the guard is the first paragraph"
     assert "Take over from <session id>" in guard
     assert "docs/handoffs/" in guard
     assert "asks for an orchestrator" in guard
