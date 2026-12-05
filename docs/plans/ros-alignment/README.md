@@ -338,6 +338,7 @@ numbered 3.18 here. New sections: `python tools/plan_section.py new`
 | [3.332](3.332-engine-reeval.md) | The simulator engine re-evaluated on the CAD Rover and the household hurdles |
 | [3.333](3.333-otel-pin.md) | Pin opentelemetry-api: fastapi 0.165's telemetry middleware breaks every ASGI request |
 | [3.334](3.334-load-flakes-timing.md) | Two wall-clock tests flake under xdist load: move them to the timing pass |
+| [3.335](3.335-teleop-demos.md) | Teleop demonstrations: record what a person drives, for learning |
 | [3.336](3.336-orchestrate-autohandoff.md) | Orchestrator handovers start the skill themselves |
 | [3.337](3.337-r1-drake.md) | R1 Drake arm: settings, adapter, untimed sweeps (3.332.R1) |
 | [3.338](3.338-r1-harness.md) | R1 harness: the engine interface and the three-phase protocol (3.332.R1) |
@@ -345,5 +346,4 @@ numbered 3.18 here. New sections: `python tools/plan_section.py new`
 | [3.340](3.340-r1-page-timed.md) | R1 results page, uploads and the serial timed runs (3.332.R1) |
 | [3.341](3.341-r1-mujoco.md) | R1 MuJoCo arm: settings, adapter, untimed sweeps (3.332.R1) |
 | [3.342](3.342-soak-brain-record.md) | The soak keeps a brain record: explore's goals, approaches and arrival inputs (3.143's gap) |
-| [3.335](3.335-teleop-demos.md) | Teleop demonstrations: record what a person drives, for learning |
 <!-- /sections -->
