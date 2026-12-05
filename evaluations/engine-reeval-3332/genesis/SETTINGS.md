@@ -119,9 +119,24 @@ bit with the other's conaffinity):
     its mass.
 * **Not as the harness asks:** object on object is the larger of the two
   materials' friction, where `scenes.pair_friction` takes the lower or a
-  `pairs` entry. It applies only where two different moving objects touch:
-  H11's clutter, and H3's two shoes. Recorded, not fixable without
-  per-pair friction, which Genesis 1.5.0 does not have.
+  `pairs` entry. Genesis 1.5.0 has no per-pair friction, so it cannot be
+  fixed. It only matters where two moving objects of different materials
+  touch. H3's two shoes share a material, so they get their own friction
+  exactly. Every such pair in the scenes is in H11's clutter (listed from
+  `scenes.build` at the nominal point):
+
+  | Pair (H11) | Harness | Genesis |
+  |---|---|---|
+  | cable / cardboard | 0.6 | 0.6 |
+  | cable / cloth | 0.6 | 0.8 |
+  | cable / plastic | 0.4 | 0.6 |
+  | cable / shoe | 0.6 | 0.9 |
+  | cardboard / cloth | 0.6 | 0.8 |
+  | cardboard / plastic | 0.4 | 0.6 |
+  | cardboard / shoe | 0.6 | 0.9 |
+  | cloth / plastic | 0.4 | 0.8 |
+  | cloth / shoe | 0.8 | 0.9 |
+  | plastic / shoe | 0.4 | 0.9 |
 
 **P's compliance** (ADAPTER.md amendment 1).
 * "rigid": every geom at the timeconst floor (`constraint_timeconst=None`).
