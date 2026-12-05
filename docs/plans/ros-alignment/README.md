@@ -341,5 +341,7 @@ numbered 3.18 here. New sections: `python tools/plan_section.py new`
 | [3.337](3.337-r1-drake.md) | R1 Drake arm: settings, adapter, untimed sweeps (3.332.R1) |
 | [3.336](3.336-orchestrate-autohandoff.md) | Orchestrator handovers start the skill themselves |
 | [3.338](3.338-r1-harness.md) | R1 harness: the engine interface and the three-phase protocol (3.332.R1) |
+| [3.339](3.339-r1-genesis-sensors.md) | R1 Genesis arm and the shared sensor layer (3.332.R1) |
 | [3.340](3.340-r1-page-timed.md) | R1 results page, uploads and the serial timed runs (3.332.R1) |
+| [3.341](3.341-r1-mujoco.md) | R1 MuJoCo arm: settings, adapter, untimed sweeps (3.332.R1) |
 <!-- /sections -->
