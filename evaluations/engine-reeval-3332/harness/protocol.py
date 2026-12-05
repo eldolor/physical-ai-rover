@@ -1159,20 +1159,6 @@ SOME_POINT_J = ("H1.J.edge12", "H1.J.carpet_pitch", "H2.J", "H3.J.board", "H3.J.
                 "H3.J.shoes", "H8.J.legs")
 EVERY_POINT_J = ("H8.J.highcentre", "H9.J")
 TIER_POINTS = {"A": "Pi", "B": "S", "C": "S1", "D": "S1"}
-# Each "some point" J's frozen inputs: the scene and the cases it reads, and
-# the speeds its bar names (else the scene's own). With S = Pi a miss is final
-# only where tier B ran all of them (amendment 13: elimination is concluded
-# once the J's frozen inputs are searched at every point of Pi, R1 plus D1).
-SOME_POINT_J_CASES = {
-    "H1.J.edge12": ("H1", {"kind": "step", "height": 0.012, "top": "hardwood", "angle_deg": 0.0}),
-    "H1.J.carpet_pitch": ("H1", {"kind": "step", "top": "carpet", "angle_deg": 0.0}),
-    "H2.J": ("H2", {"kind": ("shag", "shag_block")}),
-    "H3.J.board": ("H3", {"kind": "board", "floor": "carpet"}),
-    "H3.J.overhang": ("H3", {"tilt": "overhang"}),
-    "H3.J.shoes": ("H3", {"kind": "shoes"}),
-    "H8.J.legs": ("H8", {"kind": "legs"}),
-}
-SOME_POINT_J_SPEEDS = {"H1.J.carpet_pitch": (RUNS["nav2_speed"],)}
 
 
 def _sha256_file(path) -> str:
@@ -1252,6 +1238,16 @@ def _pad(chosen: list[dict], candidates: list[dict], order: dict, target: int) -
     return added
 
 
+def _real_result(f: Path) -> bool:
+    """A scene result that fixes the subset: any record but a quick smoke."""
+    if not f.exists():
+        return False
+    try:
+        return not json.loads(f.read_text()).get("quick", False)
+    except (OSError, ValueError, AttributeError):
+        return True                    # unreadable: count it, never re-fix silently
+
+
 def subset_path(engine: str, variant: str) -> Path:
     return results_root() / engine / f"subset-{variant}.json"
 
@@ -1284,7 +1280,7 @@ def subset_points(engine: str, variant: str, compliant: bool) -> tuple[dict, str
     text = _subset_text(doc)
     out = subset_path(engine, variant)
     if not out.exists() or out.read_text() != text:
-        done = sorted(t for t in FROZEN_BY if (out.parent / f"{t}-{variant}.json").exists())
+        done = sorted(t for t in FROZEN_BY if _real_result(out.parent / f"{t}-{variant}.json"))
         if done:
             raise SystemExit(f"{out} is fixed: scene results exist for {engine} {variant} "
                              f"({', '.join(done)}); a new subset is made only while none does "
@@ -1493,35 +1489,13 @@ def _tier_text(t: str, d: dict) -> str:
             f"{', '.join(d['modes'])}")
 
 
-def j_inputs_searched(bid: str) -> bool:
-    """Whether tier B runs all of a 'some point' J's frozen inputs at each
-    point it searches: every condition, the speeds its bar reads (else the
-    scene's own) and the scene's angles, for every case the J reads."""
-    name, want = SOME_POINT_J_CASES[bid]
-    plan = PLAN[name]
-    speeds = set(SOME_POINT_J_SPEEDS.get(bid, plan.get("speeds", RUNS["speeds"])))
-    angles = set(plan.get("angles", RUNS["angles_deg"]))
-    nominal = C.nominal_point(P)
-    read = [c for c in S.cases(name, P)
-            if all(c.get(k) in v if isinstance(v, tuple) else c.get(k) == v
-                   for k, v in want.items())]
-    items = [i for i in a13_tiers(name) if i["tier"] == "B" and i["case"] in read]
-    if not read or {json.dumps(i["case"], sort_keys=True) for i in items} != \
-            {json.dumps(c, sort_keys=True) for c in read}:
-        return False
-    return all(len(_conditions(name, i["case"], nominal, i["design"]))
-               == len(_conditions(name, i["case"], nominal, "all"))
-               and set(i["speeds"]) >= speeds
-               and set(i["angles"]) >= ({0.0} if "angle_deg" in i["case"] else angles)
-               for i in items)
-
-
 def a13_scope(name: str, bars: dict, cov: dict) -> None:
     """Puts `scope` (full | run_set) and `coverage` on every bar (amendment
     13, 'How each bar is judged on this set'). A 'for some point in P' J met
-    at a point of S is met, final (scope full). Not met, it is pending --
-    pass None and `not_met_subset`, never a failure and never a pass --
-    unless S = Pi and tier B ran all of its frozen inputs (then final)."""
+    at a point of S is met, final (scope full). Not met with S short of Pi,
+    it is pending -- pass None and `not_met_subset`, never a failure and
+    never a pass (the orchestrator's ruling (a), under the user's approval,
+    2026-12-03); with S = Pi (|Pi| <= 16) a miss is a final false."""
     tiers = cov["tiers"]
     whole = cov["subset"] >= cov["pi"]          # S = Pi
     for bid, bar in bars.items():
@@ -1529,9 +1503,11 @@ def a13_scope(name: str, bars: dict, cov: dict) -> None:
         if name in ("H0", "H11"):              # tier A at every point, unchanged
             scope, ts = "full", sorted(tiers)
         elif bid in SOME_POINT_J:
-            final_miss = whole and j_inputs_searched(bid)
+            final_miss = whole
             met = bar.get("pass") is True
-            scope, ts = ("full" if met or final_miss else "run_set"), ["B"]
+            # judge() reads every forward run of its cases: tier B's at S and
+            # tier C's at the anchors (every speed and angle there)
+            scope, ts = ("full" if met or final_miss else "run_set"), ["B", "C"]
         elif bid in EVERY_POINT_J:
             scope, ts = "full", ["A"]
         elif bid == "E2":
@@ -1547,9 +1523,7 @@ def a13_scope(name: str, bars: dict, cov: dict) -> None:
         if bid in SOME_POINT_J and bar.get("pass") is False and not final_miss:
             bar["pass"] = None
             bar["not_met_subset"] = True
-            bar["value"] = (f"NOT MET on R1's subset ({cov['subset']} of {cov['pi']})" if not whole
-                            else f"NOT MET on R1's run set (all {cov['pi']} points, not all of "
-                                 "its conditions and speeds: D1)")
+            bar["value"] = f"NOT MET on R1's subset ({cov['subset']} of {cov['pi']})"
 
 
 def _t_scene_a13(Sim, variant, name, sets, sl, prov) -> dict:

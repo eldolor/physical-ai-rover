@@ -920,11 +920,12 @@ def test_a13_subset_is_fixed_on_the_record(H, env):
     with pytest.raises(SystemExit, match="is fixed"):
         pr.subset_points("fake", "default", False)
     f = env / "fake" / "subset-default.json"
+    (env / "fake" / "H3-default.json").write_text(json.dumps({"quick": True}))
     f.unlink()                                                # nor by deleting the file
     with pytest.raises(SystemExit, match="is fixed"):
         pr.subset_points("fake", "default", False)
     (env / "fake" / "H1-default.json").unlink()
-    pr.subset_points("fake", "default", False)                # no scene result: a new subset
+    pr.subset_points("fake", "default", False)                # no scene result (a quick smoke aside)
     # a hand-edited subset is refused even on its own pivot record
     f = env / "fake" / "subset-default.json"
     d = json.loads(f.read_text())
@@ -1010,7 +1011,7 @@ def test_a13_a_j_not_met_on_the_subset_is_pending(H):
     pr.a13_scope("H1", bars, _cov(16, 122))
     j = bars["H1.J.edge12"]
     assert j["pass"] is None and j["not_met_subset"] and j["scope"] == "run_set"
-    assert "16 of 122" in j["value"] and j["coverage"]["tiers"] == ["B"]
+    assert "16 of 122" in j["value"] and j["coverage"]["tiers"] == ["B"]   # _cov has no tier C
     assert bars["H12.depth"]["scope"] == "run_set" and bars["E2"]["scope"] == "full"
     assert bars["H8.J.highcentre"]["scope"] == "full"
     assert all("coverage" in b and "scope" in b for b in bars.values())
@@ -1025,16 +1026,14 @@ def test_a13_a_j_not_met_on_the_subset_is_pending(H):
     pr.a13_scope("H0", h0, _cov(16, 122))
     assert h0["H12.park"]["scope"] == "full"
     met = {"H3.J.board": {"kind": "J", "pass": True, "points_met": ["x"]}}
-    pr.a13_scope("H3", met, _cov(16, 122))                     # met at a point of S: final
+    cov = _cov(16, 122)
+    cov["tiers"]["C"] = dict(cov["tiers"]["B"], points=3, point_set="S1")
+    pr.a13_scope("H3", met, cov)                               # met at a point of S: final
     assert met["H3.J.board"]["pass"] is True and met["H3.J.board"]["scope"] == "full"
-    # S = Pi, but tier B ran 9 of the carpet board's 27 conditions at 0.1-0.3 m/s: pending (D1)
-    part = {"H3.J.board": {"kind": "J", "pass": False}, "H8.J.legs": {"kind": "J", "pass": False}}
-    pr.a13_scope("H3", part, _cov(12, 12))
-    assert part["H3.J.board"]["pass"] is None and part["H3.J.board"]["not_met_subset"]
-    assert part["H8.J.legs"]["pass"] is None                   # 0.03 m/s not in tier B
-    assert {b: pr.j_inputs_searched(b) for b in pr.SOME_POINT_J} == {
-        "H1.J.edge12": True, "H1.J.carpet_pitch": True, "H2.J": True, "H3.J.board": False,
-        "H3.J.overhang": False, "H3.J.shoes": False, "H8.J.legs": False}
+    assert met["H3.J.board"]["coverage"]["tiers"] == ["B", "C"]   # the anchors' runs count too
+    small = {"H3.J.board": {"kind": "J", "pass": False}}
+    pr.a13_scope("H3", small, _cov(12, 12))                    # |Pi| <= 16: a final false
+    assert small["H3.J.board"]["pass"] is False and small["H3.J.board"]["scope"] == "full"
 
 
 def test_a13_page_shows_pending_and_run_set(H):
@@ -1052,6 +1051,31 @@ def test_a13_page_shows_pending_and_run_set(H):
     met = {"kind": "J", "pass": True, "scope": "full"}
     c = rp.bar_cell("drake", "H3.J.board", [("point", rec, met), ("hydroelastic", rec, pend)])
     assert c.state == "pending"                                # never green while a variant is pending
+
+
+def test_a13_pending_never_puts_an_engine_out(H, tmp_path):
+    """The ruling (a): a pending J gives the record null, the page's PENDING
+    text, and a mechanical verdict that is not 'out'."""
+    pr = H.protocol
+    sys.path.insert(0, str(HARNESS))
+    import results_page as rp
+    bars = {"H1.J.edge12": {"kind": "J", "pass": False, "points_met": []},
+            "H12.blowup": {"kind": "gate", "pass": True}}
+    pr.a13_scope("H1", bars, _cov(16, 122))
+    assert pr._gate_pass(list(bars.values())) is None
+    rd = tmp_path / "R1"
+    (rd / "results" / "mujoco").mkdir(parents=True)
+    rec = {"schema": "r1/1", "round": "R1", "engine": "mujoco", "variant": "default", "test": "H1",
+           "commit": "0" * 12, "params_fingerprint": "f", "settings": {}, "dt": 0.0001,
+           "quick": False, "timed": False, "points": [], "runs": [], "bars": bars,
+           "pass": pr._gate_pass(list(bars.values())), "plan": "amendment13",
+           "coverage": {"plan": "amendment13"}}
+    (rd / "results" / "mujoco" / "H1-default.json").write_text(json.dumps(rec))
+    html = rp.build(rd, engines=("mujoco",))
+    assert "PENDING" in html and "NOT MET on R1&#x27;s subset (16 of 122)" in html or \
+        "NOT MET on R1's subset (16 of 122)" in html
+    verdict = html.split("verdict (by the rule)")[1].split("</tr>")[0]
+    assert "out (" not in verdict and "pending: 1 J" in verdict
 
 
 def test_a13_scene_record_on_the_fake(H, env):
