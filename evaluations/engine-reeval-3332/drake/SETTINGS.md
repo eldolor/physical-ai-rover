@@ -365,11 +365,13 @@ are not F1's one revision. The orchestrator was told of each.
     a tyre crossing a seam reads a speed transient of about +/-10 % (0.18
     to 0.22 m/s at 0.2), and does so equally with the patch's material set
     to the floor's, so the seam causes it, not the spill. Hydroelastic
-    contact shows none (a probe, not a recorded run).
+    contact shows none (a probe, not a recorded run). The orchestrator names it
+    a **harness artefact** (2026-12-05), for R2 to fix.
   * Two dynamic objects touching (H11) get the harmonic mean of their floor
     pairs' halves, not `pair_friction`, and an object against a static
     body other than the floor gets its floor pair. No single-object scene
-    is affected.
+    is affected. Recorded as a Drake limit (the orchestrator,
+    2026-12-05).
   * Hydroelastic tyres at 5 mm tessellation ripple: on flat floor at speed
     the IMU's z read 9.49 m/s^2 once (the bug pass's sample). The point
     variant reads 9.81.
