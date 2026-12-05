@@ -567,3 +567,14 @@ def test_nothing_not_run_is_painted_failed_or_met(rp, tmp_path):
     page = rp.build(rd)
     row = page.split("hydroelastic</td>")[1].split("</tr>")[0]
     assert "failed" not in row and "class='met'" not in row
+
+
+def test_a_scene_with_no_runs_by_design_is_said_so_not_failed_pending_or_met(rp, tmp_path):
+    rd = tmp_path / "R1"
+    d = _put(rd, "drake", "G", {}, "point")
+    d.update({"points": [], "runs": [], "bars": {}, "pass": None, "plan": "amendment13"})
+    (rd / "results" / "drake" / "G-point.json").write_text(json.dumps(d))
+    page = rp.build(rd)
+    assert "g: no runs by design" in page
+    row = page.split("g: no runs by design")[1].split("</tr>")[0]
+    assert "class='failed'" not in row and "PENDING" not in row and "class='met'" not in row and "class='pending'" not in row

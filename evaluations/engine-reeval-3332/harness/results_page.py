@@ -499,8 +499,12 @@ def coverage_html(records, present, built_utc: str, errors=()) -> tuple:
     """3.340.C3/C4: what this page covers, per engine and variant, with what
     is not run said as such; -> (html, partial)."""
     by: dict = {}
+    empty: dict = {}
     for e, _rel, rec in records:
         by.setdefault((e, rec.get("variant", "default")), set()).add(str(rec.get("test", "?")).lower())
+        if not rec.get("runs") and not rec.get("bars") and not rec.get("points"):
+            # amendment 13 gives some scenes no runs (e.g. G): by design, not failed, pending or met
+            empty.setdefault((e, rec.get("variant", "default")), set()).add(str(rec.get("test", "?")).lower())
     rows, partial = [], False
     for e in present:
         want = EXPECTED_VARIANTS.get(e, ("default",))
@@ -516,7 +520,10 @@ def coverage_html(records, present, built_utc: str, errors=()) -> tuple:
                 continue
             miss = [t for t in EXPECTED_TESTS if t not in done]
             partial = partial or bool(miss)
-            rows.append(f"<tr><td>{esc(e)}</td><td>{esc(v)}</td><td>{esc(', '.join(sorted(done)))}</td>"
+            rows.append(f"<tr><td>{esc(e)}</td><td>{esc(v)}</td><td>{esc(', '.join(sorted(done)))}"
+                        + "".join(f"<br><i>{esc(t)}: no runs by design (amendment 13 runs no cases there); "
+                                  "not failed, not pending, not met</i>"
+                                  for t in sorted(empty.get((e, v), ())) if t != "pivot") + "</td>"
                         + (f"<td class='notrun'>not run: {esc(', '.join(miss))}</td>" if miss
                            else "<td class='met'>none</td>") + "</tr>")
     out = ("<h2 id='covers'>What this page covers</h2>"
