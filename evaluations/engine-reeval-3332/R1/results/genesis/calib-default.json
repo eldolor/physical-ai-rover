@@ -1,5 +1,21 @@
 {
  "_params": "936baa96fedb1f24",
+ "compliance:a10:d=0.6312:compliant_1.5mm:mass=3.9:com_x=-0.02": {
+  "asked_m": 0.0015,
+  "drop_bracket_m": [
+   0.004192908393352549,
+   0.015914807724291817
+  ],
+  "drop_in_bracket": "inside",
+  "drop_linear_critical_m": 0.004932833403944175,
+  "drop_linear_undamped_m": 0.013838963238514626,
+  "drop_peak_m": 0.009571220826212298,
+  "impedance": 0.6312,
+  "implied_zeta": 0.264807662460953,
+  "k_harness": 25506.0,
+  "measured_m": 0.0014720960865357846,
+  "timeconst": 0.03327857231058447
+ },
  "compliance:a10:d=0.6312:compliant_1.5mm:mass=3.9:com_x=0.0": {
   "asked_m": 0.0015,
   "drop_bracket_m": [
@@ -32,10 +48,30 @@
   "measured_m": 0.002940615551725742,
   "timeconst": 0.04802231854211058
  },
+ "soft:a10:cushion:30.0:0.1:rigid:mass=3.9:com_x=-0.02": {
+  "asked_m": 0.03,
+  "measured_m": 0.02937449062818176,
+  "timeconst": 1.4724544808607867
+ },
+ "soft:a10:shag:10.0:0.02:compliant_1.5mm:mass=3.9:com_x=-0.02": {
+  "asked_m": 0.01,
+  "measured_m": 0.009883058037695625,
+  "timeconst": 0.28267598059664956
+ },
  "soft:a10:shag:10.0:0.02:rigid:mass=3.9:com_x=-0.02": {
   "asked_m": 0.01,
   "measured_m": 0.009976045904158473,
   "timeconst": 0.7990571000627739
+ },
+ "soft:a10:shag:15.0:0.02:rigid:mass=3.9:com_x=-0.02": {
+  "asked_m": 0.015,
+  "measured_m": 0.014760196335015421,
+  "timeconst": 0.959880200953306
+ },
+ "soft:a10:shag:5.0:0.02:compliant_1.5mm:mass=3.9:com_x=-0.02": {
+  "asked_m": 0.005,
+  "measured_m": 0.004857390610192205,
+  "timeconst": 0.20196851517365455
  },
  "soft:a10:shag:5.0:0.02:rigid:mass=3.9:com_x=-0.02": {
   "asked_m": 0.005,
