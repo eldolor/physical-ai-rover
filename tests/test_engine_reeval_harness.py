@@ -64,7 +64,7 @@ def _id(nc):
 
 def test_params_top_level_keys_are_frozen():
     assert set(k for k in P if not k.startswith("_")) == {
-        "gravity", "rover", "P", "grid", "runs", "blowup", "materials", "pairs", "scenes",
+        "gravity", "rover", "P", "compliance_check", "grid", "runs", "blowup", "materials", "pairs", "scenes",
         "sensors", "render"}
 
 

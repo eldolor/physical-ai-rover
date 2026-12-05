@@ -66,6 +66,7 @@ class Sim:
     def points(self, name: str) -> "ndarray (N, 3)": ...
     def deform_info(self, name: str) -> dict: ...      # cloth/cable: {"model", "resolution"}
     def contact_slopes(self) -> dict: ...              # compliant points: {"1x", "4x"} N/m
+    def drop_peak(self) -> dict: ...                   # compliant points: {"p", "wheel", "peak_t", "settle_t"}
     def cast_rays(self, origins, dirs, max_range: float, include_self: bool = False
                   ) -> tuple["dist (N,)", "body (N,)", "material (N,)"]: ...
     def depth_image(self, pos, rot, hfov_deg, width, height, near, far) -> "HxW float32": ...  # CAN_DEPTH only
@@ -151,6 +152,23 @@ Seven bodies in every engine:
   only (unreadable if overdamped). Default soft contacts can match the sag
   at a fraction of the spring's dynamic stiffness (MuJoCo's default solimp:
   about 10 %, an 88.7 mm H9 drop): set the model so both slopes hold.
+* **The compliant contact's dynamics** (amendment 10): dynamically too, a
+  linear spring-damper of the harness's k, damping ratio zeta anywhere in
+  [0, 1]. `drop_peak()` drops the Rover level from a
+  `compliance_check.drop_gap` (5 cm) wheel-to-floor gap onto a flat floor at
+  this point's mass and com_x, in its own model, and returns
+  `{"p": m, "wheel": name, "peak_t": s, "settle_t": s}`: the deepest single
+  wheel contact's FIRST peak depth, the wheel, and the times of the peak and
+  of settling (unscored). Sample finely enough to catch the peak.
+  `common.check_drop` requires p in [0.85 p_crit, 1.15 p_undamped] for that
+  wheel (d_s its own share over k: `common.wheel_shares`; p_undamped = d_s +
+  sqrt(d_s^2 + 2 d_s h); p_crit the harness's integral at zeta = 1); it runs
+  in `check_adapter` and the pivot narrowing beside the slopes, and records
+  p, both ends and the implied zeta. Set ONE damping value for both
+  compliances, so the drop peaks near the bracket's middle (about 10 mm at
+  1.5 mm, 15 mm at 3 mm, com_x 0): damping is then not a hidden
+  cross-engine difference; the gate is still the bracket. An engine that
+  cannot reach the bracket runs rigid only.
 * **H12's depth on a compliant run** (amendment 9, replacing amendment 1's
   "beyond the static deflection", which a tyre pushed into an edge at motor
   torque, carrying about 4x its share, fails by construction): per contact
@@ -161,6 +179,13 @@ Seven bodies in every engine:
   inflated F_n cannot explain depth away. Rigid runs: the total depth.
   Records carry each body's worst contact's depth, F_n, k and residual, and
   `max_depth_beyond_mm` (the largest judged depth).
+* **The push bound** (amendment 11): stalled and level against a static
+  obstacle, the vector sum of the horizontal F_n * normal on that obstacle
+  must stay within 1.1 n_driven tau_max / r + m |a_h| (the point's tau_max,
+  the harness's r). One failing sample fails H12; a run with no evaluable
+  sample for this bound (having touched a static obstacle) or for the
+  vertical balance is H12 "unverified", never a pass. An adapter that reports
+  a pair wrench reports its normal component and centroid normal.
 
 ### The scene (`scenes.Scene`)
 
