@@ -11,9 +11,11 @@ settle (1 s) + protocol._duration; a pivot adds 1.37 s for the 90-degree
 turn; phase 3 is 4 s; H11's drive is 31 s. It reproduces the 2026-12-05
 full-protocol table within 1 % (H3 within 4 %). H5 and H6 take that table's
 deformable factor (x1.4). `--original` prints the frozen protocol's sizing;
-`--own-rtf` adds each engine's own measured untimed RTF (2026-12-05: Drake
-0.17 sensors / 1.7 physics, hydroelastic 0.7x of each; Genesis 1.2 physics
-from its R1I smoke, its sensors-on RTF not measured, MuJoCo's 0.2 assumed).
+`--own-rtf` adds each engine's own measured untimed RTF (2026-12-05, one
+core, nominal all6 point, H1 at 0.2 m/s and G; the slower of the two is
+used): MuJoCo 0.186 sensors / 6.23 physics; Drake point contact 0.184 /
+2.60; Drake hydroelastic 0.143 / 0.49; Genesis 1.2 physics from its R1I
+smoke, its sensors-on RTF not measured (MuJoCo's 0.186, an estimate).
 The rule is the same at every RTF; a slower engine takes longer.
 """
 import sys
@@ -231,11 +233,12 @@ def original(npts=122):
 
 
 # Each engine's own measured untimed RTF (sensors on, physics only), 2026-12-05.
+# The slower of H1 (0.2 m/s) and G, one core, nominal all6 point.
 OWN = [
-    ("MuJoCo", 122, 3, (0.2, 6.4)),
-    ("Drake default", 174, 3, (0.17, 1.7)),
-    ("Drake hydroelastic", 54, 2, (0.7 * 0.17, 0.7 * 1.7)),
-    ("Genesis (Pi pending; at 122)", 122, 3, (0.2, 1.2)),
+    ("MuJoCo", 122, 3, (min(0.212, 0.186), min(6.43, 6.23))),
+    ("Drake default (point)", 174, 3, (min(0.187, 0.184), min(2.60, 2.85))),
+    ("Drake hydroelastic", 54, 2, (min(0.143, 0.156), min(0.61, 0.49))),
+    ("Genesis (Pi pending; at 122)", 122, 3, (0.186, 1.2)),   # sensors: an estimate
 ]
 
 
