@@ -92,10 +92,25 @@ loading is a defect.
   a velocity-controlled dof under `implicitfast`, as MuJoCo does for a
   velocity actuator. No torque is computed in Python, and `kv` 50 needs no
   smaller step.
-* **Armature 0.** The MJCF morph's `default_armature` defaults to 0.1
+* **Armature: amendment 12's, on the driven wheels only.** Each driven
+  wheel's joint carries `mass_model(...)["wheels"][n]["armature"]`
+  (`rover.wheel.motor_armature`, 9e-4 kg m^2, the motor's reflected inertia)
+  as the dof's armature (the MJCF joint's `armature`, which Genesis keeps:
+  `get_dofs_armature` reads 9e-4 on L0 L2 R0 R2 under outer4, on all six
+  under all6, 0 on the free middle pair). Re-checked with it in: the drop's
+  first peak 9.83 / 14.09 mm (implied zeta 0.243 / 0.270, in the bracket),
+  the slopes 1.003 / 1.025 k; the pivot probe at kv 50 still holds +/-2.5
+  rad/s within 0.003 rad/s, no chatter.
+* **The stability margin** (amendment 12): h < (I_wheel + armature) / kv at
+  kv 50, the lightest driven wheel: 2.1e-5 s under outer4 ((1.71e-4 +
+  9e-4) / 50), 1.88e-5 s under all6 ((4e-5 + 9e-4) / 50). That is the bound
+  for an explicit servo; Genesis's is implicit in kv under `implicitfast`
+  (above), so the 1 ms step does not have to meet it, and the probes show no
+  chatter at kv 50 with or without the armature.
+* **No other armature.** The MJCF morph's `default_armature` defaults to 0.1
   ("Default ... 0.1"): 0.1 kg m^2 on every wheel, ~600 times the outer
   wheel's own 0.000171. That was A1's "phantom wheel inertia" (3.329,
-  A1's "Causes"). Here every joint's armature is 0.
+  A1's "Causes"). Here every other joint's armature is 0.
 * `wheels()["torque"]` is `get_dofs_control_force`.
 
 ## Contact: friction, compliance, soft layers

@@ -68,8 +68,8 @@ CAL_TOLERANCE = 0.30       # ADAPTER.md: a soft layer's sink within 30 %
 IMPEDANCE = 0.6312         # amendment 10: solimp dmin = dmax on compliant runs, one value for both
                            # compliances, chosen so a 5 cm drop's first peak sits near the bracket's
                            # middle (~10 / ~15 mm); SETTINGS.md has the probe
-COMPLIANCE_CAL_VERSION = "a10v"  # the compliance entries' meaning (a10, contact_slopes, the wheels' drop)
-CAL_VERSION = "a10"        # the calibration's meaning: a cache entry of another version is a miss
+COMPLIANCE_CAL_VERSION = "a12"  # the compliance entries' meaning (a10, contact_slopes, the wheels' drop)
+CAL_VERSION = "a12"        # the calibration's meaning: a cache entry of another version is a miss
 SOLIMP_WIDTH = 0.001       # m: MuJoCo's default width (irrelevant with dmin = dmax)
 # m: the cloth tile and cable segment actually stepped (amendment 5's bounds
 # are params.json's; the orchestrator's rule picks the finest whose untimed
@@ -433,9 +433,11 @@ class Sim:
         for name, (wx, wy, wz) in C.wheel_positions(P).items():
             wb_ = ET.SubElement(ch, "body", name=name, pos=_f([wx, wy, wz]))
             damping = 0.0 if name in self.driven else w["free_damping"]
-            ET.SubElement(wb_, "joint", name=f"j{name}", type="hinge", axis="0 1 0",
-                          damping=repr(float(damping)), armature="0")
             wm = mm["wheels"][name]
+            # amendment 12: a driven wheel's joint carries the motor's reflected
+            # inertia as the dof's armature (0 on an undriven wheel)
+            ET.SubElement(wb_, "joint", name=f"j{name}", type="hinge", axis="0 1 0",
+                          damping=repr(float(damping)), armature=repr(float(wm["armature"])))
             ET.SubElement(wb_, "inertial", pos="0 0 0", mass=repr(wm["mass"]),
                           diaginertia=_f([wm["inertia_radial"], wm["inertia_spin"], wm["inertia_radial"]]))
             self._links_order.append(name)
