@@ -133,6 +133,15 @@ def twist(scene, case, joint, axis_P, deg=90.0):
 twist("H6", {"kind": "cord"}, "cord_j1", [0, 0, 1])          # a cable segment's twist
 twist("H5", {"kind": "towel"}, "towel_j1_3", [1, 0, 0])      # the towel's spine strip twisted
 twist("H5", {"kind": "towel"}, "towel_j0_4", [0, 1, 0])      # a rib strip twisted
+# the axes left on the pitch (they turn least, SETTINGS.md section 9): still singular
+for args in (("H6", {"kind": "cord"}, "cord_j1", [1, 0, 0]),          # the cable's out-of-plane bend
+             ("H5", {"kind": "towel"}, "towel_j0_4", [0, 0, 1])):     # a rib's in-plane swing
+    try:
+        twist(*args)
+    except RuntimeError as e:
+        assert "gimbal" in str(e), e
+    else:
+        raise AssertionError(f"{args[2]}: the axis on the pitch moved")
 print("OK")
 '''
 
@@ -143,6 +152,8 @@ def test_drake_chain_twist_past_90_degrees():
     their BallRpyJoint and RPY bushing, which lock at pitch +/-90 degrees.
     H6 point crashed there (H6-point.error.json: a cable twisted 90 degrees
     between two segments). On the old frames each of these three twists raised
-    "LinearBushingRollPitchYaw ... gimbal-lock"."""
+    "LinearBushingRollPitchYaw ... gimbal-lock". The axes left on the pitch
+    (a cable's out-of-plane bend, a tile's in-plane swing) still lock, pinned
+    so a change that moves them shows."""
     p = subprocess.run([str(PY), "-c", TWIST_CHECK], cwd=EVAL, capture_output=True, text=True, timeout=600)
     assert p.returncode == 0 and p.stdout.strip().endswith("OK"), (p.stdout[-2000:] + p.stderr[-3000:])

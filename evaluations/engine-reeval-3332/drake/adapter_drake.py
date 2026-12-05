@@ -907,12 +907,15 @@ class Sim:
             X_P = RigidTransform([0, 0, lens[k - 1] / 2])
             X_rel = Xs[k - 1].InvertAndCompose(Xs[k])           # child in parent
             X_C = RigidTransform(X_rel.rotation().inverse(), [0, 0, -lens[k] / 2])
-            # the segment's axis (z) turned onto the joint's x: twist is the roll,
-            # which has no singularity, and the two bends are pitch and yaw
+            # the joint's x the segment's axis (z): twist is the roll, which has
+            # no singularity; y the segment's x, horizontal for a cable on the
+            # floor: the out-of-plane bend, which gravity and the floor resist,
+            # is the pitch; z the segment's y: the in-plane bend is the yaw
             # (3.337.G: with the twist on the pitch, a wheel rolling the cable
             # twisted two segments 90 degrees apart and the joint locked)
+            R_J = RotationMatrix(np.array([[0.0, 1, 0], [0, 0, 1], [1, 0, 0]]))
             Fp, Fc = self._chain_joint(mi, f"{b.name}_j{k}", bodies[k - 1], X_P, bodies[k], X_C,
-                                       dfm.get("damping", 0.0), RotationMatrix.MakeYRotation(-math.pi / 2))
+                                       dfm.get("damping", 0.0), R_J)
             if kb > 0 or kt > 0:
                 pl.AddForceElement(LinearBushingRollPitchYaw(Fp, Fc, [kt, kb, kb], [0, 0, 0],
                                                              [0, 0, 0], [0, 0, 0]))
