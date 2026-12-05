@@ -55,8 +55,7 @@ def test_each_house_list_is_the_preference_rule_and_in_the_house():
 def test_the_stack_gets_ros_the_local_tier_and_explore(tmp_path):
     env = soak.stack_env("s3cret")
     assert env == {"ROBOT_DRIVE": "ros", "WORLD_MODE": "ros", "LOCAL_VLM_URL": soak.VE_URL,
-                   "TIER_SEARCH": "explore", "LOCAL_VLM_SECRET": "s3cret",
-                   "PICAR_LOG_LEVEL": "INFO"}
+                   "TIER_SEARCH": "explore", "LOCAL_VLM_SECRET": "s3cret"}
     assert "LOCAL_VLM_SECRET" not in soak.stack_env("")
     f = tmp_path / "vlm.env"
     f.write_text("LOCAL_VLM_ENGINES=/x\nAPP_SHARED_SECRET='abc'\n")
@@ -426,3 +425,26 @@ def test_the_soak_records_by_default_and_can_be_told_not_to(tmp_path, monkeypatc
     monkeypatch.setattr(soak, "read_vlm_secret", lambda *a, **k: "")
     assert soak.Soak(tmp_path / "a", 60).brain_record is True
     assert soak.Soak(tmp_path / "b", 60, brain_record=False).brain_record is False
+
+
+def test_info_logging_reaches_the_brain_process_only(tmp_path, monkeypatch):
+    """3.342: the robot server (wheel loop, safety) keeps WARNING; only the
+    brain runs at INFO. Fails if INFO goes back into the shared env."""
+    import stack as stack_mod
+    assert soak.BRAIN_ENV == {"PICAR_LOG_LEVEL": "INFO"}
+    assert "PICAR_LOG_LEVEL" not in soak.stack_env("s3cret")
+    st = stack_mod.Stack(tmp_path / "o", extra_env=soak.stack_env(""), brain_env=soak.BRAIN_ENV)
+    spawned = {}
+    monkeypatch.setattr(st, "_spawn", lambda role, argv, env=None: spawned.__setitem__(role, env))
+    monkeypatch.setattr(st, "_wait_health", lambda *a, **k: None)
+    monkeypatch.setattr(st, "record_robot_lock", lambda *a, **k: {})
+    monkeypatch.setattr(st, "_sudo", lambda *a: False)
+    monkeypatch.setattr(st, "pid", lambda role: 1)
+    st.start_robot()
+    st.start_brain()
+    assert spawned["robot"]["PICAR_LOG_LEVEL"] == "WARNING"
+    assert spawned["brain"]["PICAR_LOG_LEVEL"] == "INFO"
+    assert st.env["PICAR_LOG_LEVEL"] == "WARNING"      # what body, sensors and lidar get
+    # Other harnesses build a Stack with no brain_env: unchanged.
+    plain = stack_mod.Stack(tmp_path / "p")
+    assert plain.brain_env == {}

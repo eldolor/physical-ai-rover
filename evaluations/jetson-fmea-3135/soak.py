@@ -111,13 +111,17 @@ def schedule(n: int, houses=HOUSES, targets=TARGETS) -> list:
     return out
 
 
+# 3.342: INFO for the brain process ONLY, so brain.log keeps explore's
+# `explore {json}` records; the robot server (wheel loop, safety), body,
+# sensors and lidar stay at stack.py's WARNING, as in every earlier soak.
+BRAIN_ENV = {"PICAR_LOG_LEVEL": "INFO"}
+
+
 def stack_env(vlm_secret: str) -> dict:
     """What the board's `picar-stack` runs with, beyond `stack.py`'s own
     environment: ROS drive and world, the local tier, explore searching."""
     env = {"ROBOT_DRIVE": "ros", "WORLD_MODE": "ros", "LOCAL_VLM_URL": VE_URL,
-           "TIER_SEARCH": "explore",
-           # 3.342: INFO, so brain.log keeps explore's `explore {json}` records.
-           "PICAR_LOG_LEVEL": "INFO"}
+           "TIER_SEARCH": "explore"}
     if vlm_secret:
         env["LOCAL_VLM_SECRET"] = vlm_secret
     return env
@@ -277,7 +281,7 @@ class Soak:
         try:
             st = self.stack = Stack(mdir, house=house,
                                     vision_url=f"http://127.0.0.1:{STUB_PORT}",
-                                    extra_env=stack_env(self.vlm_secret))
+                                    extra_env=stack_env(self.vlm_secret), brain_env=BRAIN_ENV)
             st.start()
             for p in st.procs.values():
                 self.oom_adj(p.pid, STACK_OOM_ADJ)

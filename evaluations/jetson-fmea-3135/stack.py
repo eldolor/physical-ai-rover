@@ -77,11 +77,12 @@ def http(method: str, url: str, body: Optional[dict] = None, secret: str = "",
 class Stack:
     def __init__(self, out: Path, *, house: str = "scaled_house", plant: str = "",
                  vision_url: Optional[str] = None, extra_env: Optional[dict] = None,
-                 brain_floor_off: bool = False):
+                 brain_floor_off: bool = False, brain_env: Optional[dict] = None):
         plants = {p for p in plant.split(",") if p}
         if brain_floor_off and plants & BRAIN_PLANTS:
             raise StackError("brain_floor_off runs the shipped brain: no brain plant beside it")
         self.brain_floor_off = brain_floor_off
+        self.brain_env = dict(brain_env or {})    # 3.342: the brain process only; others keep `env`
         if plants - ROBOT_PLANTS - BODY_PLANTS - BRAIN_PLANTS:
             raise StackError(f"unknown plant(s) {sorted(plants - ROBOT_PLANTS - BODY_PLANTS - BRAIN_PLANTS)}")
         self.out = Path(out)
@@ -252,7 +253,8 @@ class Stack:
             argv = [PY, str(HERE / "brain_floor_off.py"), str(PORTS["brain"])]
         else:
             argv = self._uvicorn("control.brain_server:app", PORTS["brain"])     # the shipped code
-        self._spawn("brain", argv, dict(self.env, FMEA_PLANT=",".join(sorted(self.plants & BRAIN_PLANTS))))
+        self._spawn("brain", argv, dict(self.env, **self.brain_env,
+                                        FMEA_PLANT=",".join(sorted(self.plants & BRAIN_PLANTS))))
         self._wait_health("brain", self.urls["brain"])
 
     def pid(self, role: str) -> int:
