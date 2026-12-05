@@ -187,6 +187,16 @@ def check_compliance(P: dict, point: dict, slopes) -> list[str]:
     return errs
 
 
+def compliant_variant(Sim, variant: str) -> bool:
+    """Whether this variant of the adapter carries P's compliance axis: the
+    class is COMPLIANT and the variant is in its optional COMPLIANT_VARIANTS
+    (default every variant). E.g. Drake's hydroelastic contact (F ~ d^1.5)
+    cannot be amendment 8's linear contact and runs rigid only (the
+    orchestrator, 2026-12-05); NOT_COMPLIANT_WHY says why, per variant."""
+    return bool(getattr(Sim, "COMPLIANT", False)) and variant in getattr(
+        Sim, "COMPLIANT_VARIANTS", Sim.VARIANTS)
+
+
 def driven_wheels(point: dict) -> tuple[str, ...]:
     return DRIVEN[point["driven"]]
 
@@ -579,7 +589,7 @@ def check_adapter(Sim, P: dict | None = None, scene=None, variant: str | None = 
         errs.append("max_penetration() is not a number")
     if not _real(getattr(sim, "static_deflection", None)):
         errs.append("static_deflection (m, measured; 0 on a rigid run) is not set")
-    if Sim.COMPLIANT:
+    if compliant_variant(Sim, variant):
         # amendment 8: a compliant point's contact is linear at k, 1x and 4x the share
         cpt = dict(point, compliance="compliant_3mm")
         csim = None

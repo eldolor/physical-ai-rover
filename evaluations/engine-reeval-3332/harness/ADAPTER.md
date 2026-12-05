@@ -43,6 +43,10 @@ class Sim:
                               #   False: the grid runs "rigid" only (3.332, P)
     CAN_RENDER: bool          # render() works on the container's CPU
     CAN_DEPTH: bool           # depth_image() is native (else the sensor layer casts rays)
+    COMPLIANT_VARIANTS: tuple # optional: the variants that carry P's compliance axis (default
+                              #   every variant); the others run "rigid" only and raise
+                              #   ValueError for a compliant point (Drake: ("point",))
+    NOT_COMPLIANT_WHY: dict   # optional: {variant: why it runs rigid only}, into each record's notes
     RAYS: str                 # how cast_rays is served: "cast" (a ray-cast query) or
                               #   "rendered_depth" (the engine's depth and label render,
                               #   e.g. Drake, which has no ray-cast query); same returns either way

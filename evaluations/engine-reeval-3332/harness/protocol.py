@@ -582,7 +582,7 @@ def pivot_open(Sim, point, variant, seed=0) -> dict:
     run = Run(Sim, scene, pt, variant, seed)
     # amendment 8: the slopes from the freshly built sim, before any drive
     slopes = (run.sim.contact_slopes()
-              if getattr(Sim, "COMPLIANT", False) and C.contact_k(P, pt) is not None else None)
+              if C.compliant_variant(Sim, variant) and C.contact_k(P, pt) is not None else None)
     run.settle()
     half = P["rover"]["wheel"]["track"] / 2
     rate = RUNS["pivot"]["rim_speed"] / half
@@ -650,7 +650,7 @@ class _YawAcc:
 
 def t_pivot(Sim, variant, quick=False, compliant=True, pts=None, **_):
     """The pivot narrowing of P, before any J (3.332, 'How P is searched')."""
-    compliant = compliant and getattr(Sim, "COMPLIANT", False)
+    compliant = compliant and C.compliant_variant(Sim, variant)
     if pts is None and quick:
         # a smoke run: the nominal point at each motor gain (kv flips the verdict)
         pts = C.grid(P, ("kv",), compliant=compliant)
@@ -1728,11 +1728,17 @@ def main(argv=None):
     Sim = load(a.engine)
     if a.test == "variants":
         print(json.dumps({"variants": list(Sim.VARIANTS), "compliant": Sim.COMPLIANT,
+                          "compliant_variants": [v for v in Sim.VARIANTS
+                                                 if C.compliant_variant(Sim, v)],
                           "render": Sim.CAN_RENDER, "depth": Sim.CAN_DEPTH}))
         return
     variant = a.variant or Sim.VARIANTS[0]
     point = json.loads(a.point) if a.point else None
-    kw = {"quick": a.quick, "compliant": Sim.COMPLIANT, "engine": a.engine}
+    compliant = C.compliant_variant(Sim, variant)
+    why = getattr(Sim, "NOT_COMPLIANT_WHY", {}).get(variant)
+    if why:
+        NOTES.append(f"variant {variant!r} runs P's rigid end only: {why}")
+    kw = {"quick": a.quick, "compliant": compliant, "engine": a.engine}
     t0 = time.perf_counter()
     if a.test in ("hashone", "e5one", "e8one"):
         fn = {"hashone": t_hashone, "e5one": t_e5one, "e8one": t_e8one}[a.test]
@@ -1742,7 +1748,7 @@ def main(argv=None):
     if a.test == "pivot":
         res = t_pivot(Sim, variant, **kw)
     elif a.test in S.SCENES or a.test == "hold":
-        pts = plausible_points(a.engine, variant, a.points, Sim.COMPLIANT, quick=a.quick)
+        pts = plausible_points(a.engine, variant, a.points, compliant, quick=a.quick)
         if not pts:
             raise SystemExit(f"no points of P to search ({a.points!r}): an engine with no "
                              "pivot-plausible point is out (3.332, decision rule 1)")

@@ -528,3 +528,21 @@ def test_bug_pass_fixes_b(H):
     skipped = [dict(_run("H4", {"kind": "ball"}, "a", 0, 0.2, phase=1), metrics={"skipped": "x"}),
                _run("H4", {"kind": "ball"}, "a", 0, 0.2)]
     assert pr.judge("H4", skipped, {})["E2"]["pass"] is None
+
+
+def test_compliance_is_per_variant(H):
+    """Drake's request (the orchestrator's decision on amendment 8): only the
+    COMPLIANT_VARIANTS carry the compliance axis; the rest run rigid only."""
+    C = H.common
+
+    class Two(H.fake_adapter.Sim):
+        VARIANTS = ("point", "hydroelastic")
+        COMPLIANT = True
+        COMPLIANT_VARIANTS = ("point",)
+        NOT_COMPLIANT_WHY = {"hydroelastic": "F ~ d^1.5"}
+    assert C.compliant_variant(Two, "point") and not C.compliant_variant(Two, "hydroelastic")
+    assert C.compliant_variant(type("All", (Two,), {"COMPLIANT_VARIANTS": ("point", "hydroelastic")}),
+                               "hydroelastic")
+    assert not C.compliant_variant(H.fake_adapter.Sim, "default")      # COMPLIANT False
+    pts = C.grid(H.protocol.P, H.protocol.CORE_AXES, compliant=C.compliant_variant(Two, "hydroelastic"))
+    assert {p["compliance"] for p in pts} == {"rigid"} and len(pts) == 108
