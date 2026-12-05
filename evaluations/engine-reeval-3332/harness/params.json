@@ -5,6 +5,7 @@
     "P",
     "rover.chassis.cad_inertia",
     "rover.wheel.free_damping",
+    "rover.wheel.motor_armature",
     "rover.oakd.pitch_deg",
     "rover.pt_camera.mount_pitch_deg",
     "materials",
@@ -35,7 +36,7 @@
     "urdf": "evaluations/rover-cad-sim/drake/ugv_rover_drake.urdf",
     "meshes": "evaluations/rover-cad-sim/drake/meshes",
     "wheel": {
-      "_doc": "Six 80 mm wheels at x 0 and +/-85.5 mm, track 174.5 mm [CAD]. Names L0 L1 L2 R0 R1 R2: L = +y, index 0 the front axle. Driven per P's 'driven' axis (outer4: axles 0 and 2; all6). An undriven wheel spins free with free_damping (N m s/rad). Outer wheel mass and inertia [CAD]; the middle pair's from build_rover.py (the CAD fuses them into the chassis, so their mass is taken out of the chassis: common.mass_model).",
+      "_doc": "Six 80 mm wheels at x 0 and +/-85.5 mm, track 174.5 mm [CAD]. Names L0 L1 L2 R0 R1 R2: L = +y, index 0 the front axle. Driven per P's 'driven' axis (outer4: axles 0 and 2; all6). An undriven wheel spins free with free_damping (N m s/rad). Amendment 12: a DRIVEN wheel adds motor_armature (kg m^2), the motor's reflected inertia (rotor ~1e-6 x the 1:30 gearbox squared), to its spin inertia; its effect follows P's driven axis; not swept in R1 (the range's ends are R2's, step 3.338.E). Outer wheel mass and inertia [CAD]; the middle pair's from build_rover.py (the CAD fuses them into the chassis, so their mass is taken out of the chassis: common.mass_model).",
       "radius": 0.040,
       "width": 0.0425,
       "axle_x": [0.0855, 0.0, -0.0855],
@@ -46,7 +47,9 @@
       "mid_mass": 0.05,
       "mid_inertia_spin": 0.00004,
       "mid_inertia_radial": 0.00002,
-      "free_damping": 0.0005
+      "free_damping": 0.0005,
+      "motor_armature": 9e-4,
+      "motor_armature_range": [4.5e-4, 1.8e-3]
     },
     "chassis": {
       "_doc": "The CAD's whole Rover weighs cad_total_mass (3.92 kg, no Jetson carrier or cabling); P's mass axis sets the run's whole mass and P's com_x the whole Rover's centre of mass ahead of the middle axle (common.mass_model). com_z is the CAD composite's height above the floor [CAD, computed from the URDF's inertials]. cad_inertia is base_link's (ixx iyy izz at cad_mass), scaled by mass in common.mass_model.",
