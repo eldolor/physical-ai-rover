@@ -89,6 +89,7 @@ def test_p_axes_have_values_and_units_and_match_3332():
     assert ax["board_mass"]["range"] == [1.5, 3.0]
     assert ax["board_friction"]["range"] == [0.6, 1.5]
     assert ax["compliance"]["values"] == ["rigid", "compliant"]
+    assert ax["compliance"]["compliant_static_deflection"] == 0.0015   # the orchestrator, 12-05
     for a in ("floor_friction", "carpet_friction", "board_mass", "board_friction"):
         lo, hi = ax[a]["range"]
         assert all(lo <= v <= hi for v in ax[a]["values"]), a
@@ -366,6 +367,10 @@ def test_check_adapter_catches_a_broken_adapter():
     class NoAttrs:
         pass
     assert C.check_adapter(NoAttrs, P)
+
+    class OddRays(F.Sim):
+        RAYS = "lasers"
+    assert any("RAYS" in e for e in C.check_adapter(OddRays, P))
 
     class WrongWheels(F.Sim):
         def wheels(self):

@@ -31,6 +31,7 @@ class Sim:
     COMPLIANT = False
     CAN_RENDER = True
     CAN_DEPTH = False
+    RAYS = "cast"
 
     def __init__(self, P, scene, point, *, variant="default", pose=(0.0, 0.0, 0.0), seed=0,
                  render=False):

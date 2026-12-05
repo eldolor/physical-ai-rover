@@ -43,6 +43,9 @@ class Sim:
                               #   False: the grid runs "rigid" only (3.332, P)
     CAN_RENDER: bool          # render() works on the container's CPU
     CAN_DEPTH: bool           # depth_image() is native (else the sensor layer casts rays)
+    RAYS: str                 # how cast_rays is served: "cast" (a ray-cast query) or
+                              #   "rendered_depth" (the engine's depth and label render,
+                              #   e.g. Drake, which has no ray-cast query); same returns either way
     dt: float                 # s: the engine's own documented stable step (SETTINGS.md cites it)
     time: float               # s: sim time since construction
 
@@ -115,10 +118,19 @@ Seven bodies in every engine:
   spin free on their joints with damping `rover.wheel.free_damping`. A step
   that must shrink because of how the servo is applied is a harness defect:
   record it in SETTINGS.md and report it; it is fixed, not scored.
-* **Compliance:** `point["compliance"] == "compliant"` switches every
-  Rover-to-scene and Rover-to-floor contact to the engine's softest
-  documented compliant contact (3.332's "Edge and tyre compliance" row);
-  "rigid" is its rigid contact. Cite the document in SETTINGS.md.
+* **Compliance** (3.332's "Edge and tyre compliance" row): "rigid" is the
+  engine's rigid contact. "compliant" means the same in every engine (F4;
+  the orchestrator, 2026-12-05): every Rover-to-scene and Rover-to-floor
+  contact deflects `P["P"]["compliance"]["compliant_static_deflection"]`
+  (1.5 mm) statically under the Rover's own weight. **Mapping it is the
+  adapter's duty:** derive the engine's stiffness parameter (a penalty
+  stiffness, a hydroelastic modulus, solref's time constant, ...) so the
+  Rover at rest on flat floor at this point of P sinks that much (its
+  chassis z against the rigid run's), measure it, cache the mapping with
+  `common.cal_load`/`cal_save` as for the soft layers, and record the
+  parameter, its value and the measured deflection in SETTINGS.md with the
+  engine's document cited. An engine with no compliant contact sets
+  `COMPLIANT = False` and runs rigid only.
 
 ### The scene (`scenes.Scene`)
 
@@ -188,7 +200,10 @@ Record in SETTINGS.md which cloth and cable model was used (F3).
 * `points(name)`: a cloth's or cable's current points, (N, 3).
 * `cast_rays(origins, dirs, max_range, include_self=False)`: (N, 3) origins
   and directions (any length) in the world; the ENGINE's own ray casting
-  (E1: never `reference.py`, which is the answer key). Returns `dist` (N,)
+  (E1: never `reference.py`, which is the answer key). An engine with no
+  ray-cast query may serve it from its own rendered depth and label images
+  (`RAYS = "rendered_depth"`; say how rays map to pixels in SETTINGS.md); it
+  is judged by E1 exactly as a cast. Returns `dist` (N,)
   float (m, `inf` beyond `max_range` or no hit), `body` (N,) the hit body's
   name (`floor`, a scene body, or with `include_self` `rover/<part>`; `""`
   on a miss), and `material` (N,) its material name (`"rover"` for the Rover,

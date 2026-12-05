@@ -491,13 +491,15 @@ def check_adapter(Sim, P: dict | None = None, scene=None, variant: str | None = 
     import scenes as S
     P = P or params()
     errs: list[str] = []
-    for attr in ("ENGINE", "VARIANTS", "COMPLIANT", "CAN_RENDER", "CAN_DEPTH"):
+    for attr in ("ENGINE", "VARIANTS", "COMPLIANT", "CAN_RENDER", "CAN_DEPTH", "RAYS"):
         if not hasattr(Sim, attr):
             errs.append(f"class attribute {attr} missing")
     if errs:
         return errs
     if Sim.ENGINE not in ENGINES + ("fake",):
         errs.append(f"ENGINE {Sim.ENGINE!r} unknown")
+    if Sim.RAYS not in ("cast", "rendered_depth"):
+        errs.append(f"RAYS {Sim.RAYS!r}: 'cast' or 'rendered_depth'")
     variant = variant or Sim.VARIANTS[0]
     point = nominal_point(P)
     scene = scene or S.build("H0", P, point, {"layout": "open"})
