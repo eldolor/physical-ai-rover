@@ -1050,6 +1050,7 @@ class Sim:
                 for j in self._near_flex(f, org, v[idx], np.minimum(dd, max_range)):
                     ray = idx[j]
                     t = mujoco.mj_rayFlex(m, d, 0, 1, 1, 1, 0, f, org, v[ray], None, None)
+                    t = self._face_lift(f, org, v[ray], t)
                     if 0 <= t < dist[ray]:
                         dist[ray], gid[ray], fid[ray] = t, -1, f
         dist[dist > max_range] = np.inf
@@ -1061,6 +1062,47 @@ class Sim:
             body[on] = name
             mat[on] = self._geom_meta[f"flex:{name}"]["material"]
         return dist, body, mat
+
+    def _face_lift(self, f, org, vec, t):
+        """3.341.B-E1F (the orchestrator's ruling, 2026-12-05): mj_rayFlex hits
+        a 2D flex's triangle FACES at the mid-surface and ignores its radius
+        there (vertex spheres and edge capsules honour it; SETTINGS.md, 'Engine
+        limits found'). A face hit is moved to the radius surface on the ray's
+        side: where the ray meets that face's plane offset by the radius
+        towards the ray's origin. A vertex or edge hit (already on a radius
+        surface), a miss, a 1D or 3D flex, and every geom are left alone."""
+        m, d = self.m, self.d
+        if t < 0 or m.flex_dim[f] != 2:
+            return t
+        r = float(m.flex_radius[f])
+        a0 = m.flex_vertadr[f]
+        e0, ne = m.flex_elemdataadr[f], m.flex_elemnum[f]
+        tri = d.flexvert_xpos[a0 + m.flex_elem[e0:e0 + 3 * ne].reshape(ne, 3)]   # (ne, 3, 3)
+        a, b, c = tri[:, 0], tri[:, 1], tri[:, 2]
+        nrm = np.cross(b - a, c - a)
+        nrm /= np.linalg.norm(nrm, axis=1, keepdims=True)
+        p = org + t * vec
+        off = np.einsum("ij,ij->i", p - a, nrm)            # signed distance to each face's plane
+        q = p - off[:, None] * nrm                          # the projection onto it
+        # barycentric inside-test of the projection (a small tolerance at the edges)
+        v0, v1, v2 = b - a, c - a, q - a
+        d00, d01, d11 = (np.einsum("ij,ij->i", x, y) for x, y in ((v0, v0), (v0, v1), (v1, v1)))
+        d20, d21 = np.einsum("ij,ij->i", v2, v0), np.einsum("ij,ij->i", v2, v1)
+        den = d00 * d11 - d01 * d01
+        bv = (d11 * d20 - d01 * d21) / den
+        bw = (d00 * d21 - d01 * d20) / den
+        tol = 1e-6
+        on = (bv >= -tol) & (bw >= -tol) & (bv + bw <= 1 + tol) & (np.abs(off) < 0.25 * r)
+        if not on.any():
+            return t                                        # a vertex or edge hit
+        k = np.flatnonzero(on)[np.argmin(np.abs(off[on]))]
+        nk, ak = nrm[k], a[k]
+        cos = float(np.dot(vec, nk))
+        if abs(cos) < 1e-9:
+            return t
+        h = float(np.dot(org - ak, nk))                     # the origin's height over the face
+        t2 = (np.copysign(r, h) - h) / cos
+        return t2 if 0.0 <= t2 <= t else t
 
     def _near_flex(self, f, org, dirs, reach):
         """The rays (indices into dirs) whose segment org + t dir, t <= reach,

@@ -288,7 +288,7 @@ All run on this container's CPU (no GPU); rendering is EGL with Mesa.
 
 | Sensor | How MuJoCo produces it |
 |---|---|
-| **Rays (E1's scan, depth and camera; E7's "rays it can cast from any point")** | **`mj_multiRay`** (`RAYS = "cast"`): rays from one origin in one call (*API*: "Intersect multiple rays emanating from a single point ... Similar semantics to mj_ray"; `mj_ray`: "Intersect ray `pnt+x*vec, x >= 0` with geoms"), grouped by origin; `geomgroup` selects what is hit, `cutoff` = `max_range`. Flexes are not geoms, so cloth and cables are cast with **`mj_rayFlex`** (*API*: "Intersect ray with flex") for the rays that reach the flex's bounding box. The hit geom names the body (`floor`, a scene body, `rover/<part>`) and its material (E7's tag per surface). Probe: 2,000 random rays a scene case from 12 cm over the start pose, against `reference.cast_rays`: 99.96 % within 1 cm over the 46 cases (the worst, the towel, 99.75 %: grazing rays at its rounded edge), the hit body agrees on 100 % |
+| **Rays (E1's scan, depth and camera; E7's "rays it can cast from any point")** | **`mj_multiRay`** (`RAYS = "cast"`): rays from one origin in one call (*API*: "Intersect multiple rays emanating from a single point ... Similar semantics to mj_ray"; `mj_ray`: "Intersect ray `pnt+x*vec, x >= 0` with geoms"), grouped by origin; `geomgroup` selects what is hit, `cutoff` = `max_range`. Flexes are not geoms, so cloth and cables are cast with **`mj_rayFlex`** (*API*: "Intersect ray with flex") for the rays that reach the flex's bounding box; a hit on a cloth shell's face is moved to its radius surface (engine limit 6). The hit geom names the body (`floor`, a scene body, `rover/<part>`) and its material (E7's tag per surface). Probe: 2,000 random rays a scene case from 12 cm over the start pose, against `reference.cast_rays`: 99.96 % within 1 cm over the 46 cases (the worst, the towel, 99.75 %: grazing rays at its rounded edge), the hit body agrees on 100 % |
 | **`include_self` (E1b)** | the Rover's **visual CAD meshes** (the orchestrator, 2026-12-05), as geom group 1: the URDF's OBJ meshes placed from its joint origins at the zero pose, the body frame being `base_footprint` lowered 1.2 mm to the wheel bottoms; the middle wheels (no mesh in the URDF) as cylinders. `mj_ray` intersects a mesh geom's triangles. The collision boxes (group 3) are never cast. Each link is `rover/<link>`; the wheels `rover/L0`..`R2`; the two links that move with the lens (`pt_link2`, `pt_camera_link`) are `rover/pt_head`, which the sensor layer looks through. The pan yoke stays at pan 0 (the pan-tilt is welded). Probe: `sensors.e1b` against the CAD key, 27 views (pan -90/0/90, tilt -30/0/30, fields 66/120/160 degrees): **IoU 1.000 in every view** |
 | **`depth_image`** (`CAN_DEPTH`) | native: `mujoco.Renderer` depth from a free camera at the pose, the Rover hidden (its groups off), `inf` outside near..far. The sensor layer does not use it (its depth always comes from `cast_rays`) |
 | **Wheel encoders, body pose (E2)** | the hinge `qpos` (unwrapped) and `qvel`; the chassis body's `xpos`, `xquat` and `mj_objectVelocity` (world frame) |
@@ -337,6 +337,22 @@ recorded run; each is carried into R1's results by name, for R2 to judge.
    materials' (`fricmix` min), which is `scenes.pair_friction` wherever
    `params.json` has no `pairs` entry; an overridden pair between two free
    objects would need its own `<pair>`, and no scene has one.
+6. **`mj_rayFlex` ignores a 2D flex's radius on its faces; the adapter
+   corrects face hits** (found by E1, 2026-12-05; corrected under the
+   orchestrator's ruling, under the user's approval of 2026-12-03, step
+   3.341.B-E1F). MuJoCo casts a cloth shell's triangle faces at the
+   mid-surface; only its vertex spheres and edge capsules carry the radius
+   (thickness/2), although its contacts and its renderer use the radius
+   surface. On the flat towel a vertical ray reads z = 0.002 at a face
+   centroid and 0.004 on a vertex or edge; from the OAK-D's height the
+   2 mm reads about 1 cm far at grazing angles, and E1 FAILED (depth
+   0.9882 against 0.99, H5's towel at 0.0 m; the record at 02e18cb1f).
+   `cast_rays` now moves a hit on a dim-2 flex FACE to the radius surface on
+   the ray's side (where the ray meets that face's plane offset by the
+   radius towards the origin); vertex and edge hits, cables and the balled
+   sock, and every geom are left alone (`_face_lift`;
+   `tests/test_engine_reeval_mujoco_rays.py`). **R1 reports MuJoCo as
+   needing this correction, not as clean.**
 
 ## Revision
 
