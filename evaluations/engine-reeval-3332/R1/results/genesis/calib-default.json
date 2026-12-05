@@ -1,5 +1,36 @@
 {
  "_params": "1e2eba198ae96122",
+ "compliance:a12:d=0.6312:compliant_1.5mm:mass=3.9:com_x=-0.02": {
+  "asked_m": 0.0015,
+  "drop": {
+   "p": 0.009819803009884562,
+   "peak_t": 0.032,
+   "settle_t": 0.43900000000000006,
+   "wheel": "L2"
+  },
+  "drop_check": {
+   "d_s_mm": 2.026315789473684,
+   "high_mm": 18.86538908855932,
+   "implied_zeta": 0.3906004332388875,
+   "low_mm": 4.956120323996433,
+   "p_crit_mm": 5.83072979293698,
+   "p_mm": 9.819803009884563,
+   "p_undamped_mm": 16.404686163964627,
+   "peak_t": 0.032,
+   "settle_t": 0.43900000000000006,
+   "wheel": "L2",
+   "zeta_note": null
+  },
+  "drop_errors": [],
+  "impedance": 0.6312,
+  "k_harness": 25506.0,
+  "measured_m": 0.0014665693441760358,
+  "slopes": {
+   "1x": 4342.799459267543,
+   "4x": 4326.947504133136
+  },
+  "timeconst": 0.03327857231058447
+ },
  "compliance:a12:d=0.6312:compliant_1.5mm:mass=3.9:com_x=0.0": {
   "asked_m": 0.0015,
   "drop": {
@@ -30,6 +61,37 @@
    "4x": 4262.976218540621
   },
   "timeconst": 0.03431135659518887
+ },
+ "compliance:a12:d=0.6312:compliant_3mm:mass=3.9:com_x=-0.02": {
+  "asked_m": 0.003,
+  "drop": {
+   "p": 0.014575591281774223,
+   "peak_t": 0.04799999999999999,
+   "settle_t": null,
+   "wheel": "L2"
+  },
+  "drop_check": {
+   "d_s_mm": 4.052631578947368,
+   "high_mm": 28.275797473579633,
+   "implied_zeta": 0.39472907196386586,
+   "low_mm": 7.352294563883884,
+   "p_crit_mm": 8.64975831045163,
+   "p_mm": 14.575591281774223,
+   "p_undamped_mm": 24.58764997702577,
+   "peak_t": 0.04799999999999999,
+   "settle_t": null,
+   "wheel": "L2",
+   "zeta_note": null
+  },
+  "drop_errors": [],
+  "impedance": 0.6312,
+  "k_harness": 12753.0,
+  "measured_m": 0.0030555912562012233,
+  "slopes": {
+   "1x": 2085.993258132164,
+   "4x": 2068.175354593862
+  },
+  "timeconst": 0.04802231854211058
  },
  "compliance:a12:d=0.6312:compliant_3mm:mass=3.9:com_x=0.0": {
   "asked_m": 0.003,
