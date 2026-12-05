@@ -318,7 +318,7 @@ All run on this container's CPU (no GPU); rendering is EGL with Mesa.
 ## Engine limits found (recorded, as Drake and Genesis did)
 
 Each is a property of MuJoCo 4.1.0 under these settings, found before any
-recorded run; each is carried into R1's results by name, for R2 to judge.
+recorded run unless its entry says otherwise; each is carried into R1's results by name, for R2 to judge.
 
 1. **Soft-constraint stiffness falls at sub-millimetre amplitude** (the
    orchestrator named it, 2026-12-05). The compliant contact's quasi-static
@@ -357,6 +357,14 @@ recorded run; each is carried into R1's results by name, for R2 to judge.
    vertical rays at a face centroid and a vertex, 400 oblique rays at
    11-23 degrees within 0.1 mm of the top, the floor unchanged). **R1 reports MuJoCo as
    needing this correction, not as clean.**
+
+7. **Rigid contact cannot stay under a quarter of a 0.5 mm feature**
+   (found by a recorded run, H7 at e5a3e4db7, 2026-12-05; recorded under the
+   orchestrator's ruling, under the user's approval of 2026-12-03). At
+   solref 0.004 and solimp 0.9/0.95/0.001, a rigid wheel on H7's 0.5 mm sheet
+   sinks up to 0.29 mm. H12's limit there is 0.125 mm at rest and 0.25 mm in
+   impacts, so 40/40 resting runs and 102/122 moving runs fail. R1 changes no
+   setting mid-round; a stiffer thin-body setting is an R2 candidate.
 
 ## Revision
 
