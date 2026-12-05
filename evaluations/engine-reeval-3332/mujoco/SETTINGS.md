@@ -376,7 +376,11 @@ a56eef748). The only recorded run before it, the rigid pivot narrowing at
    untimed RTF for the piece alone is >= 0.1, at or under the bounds, down to
    the piece's thickness or diameter). A tenfold step costs about tenfold in
    RTF, so the 1 ms selections no longer meet the rule; the values measured
-   at 0.1 ms replace section 5's table below.
+   at 0.1 ms replace section 5's table below. **Re-selection approved by the
+   orchestrator, 2026-12-05, as the unchanged section 5 rule applied at the
+   revised step** (session_01JbXvZpVWKmZxHBU6iQYQYh, under the user's
+   approval of 2026-12-03); the coarser towel and flat sock are a fidelity
+   cost of 0.1 ms, which E4 and the results carry.
 4. **Re-checks before any recorded run, at 0.1 ms:** the tyre and soft-layer
    calibrations re-bisected (the cache's settings digest makes it so), and
    amendments 8 and 10 re-checked (slopes, drop peaks), recorded below.
