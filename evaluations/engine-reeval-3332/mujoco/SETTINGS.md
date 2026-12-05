@@ -1,0 +1,253 @@
+# MuJoCo: settings for 3.332's Round 1 (F1), written before any recorded run
+
+Section 3.341 (step 3.341.A), 2026-12-05. The bars are 3.332's
+(`docs/plans/ros-alignment/3.332-engine-reeval.md`) with the amendments in
+3.338's file; the interface is `harness/ADAPTER.md`. This page says how
+MuJoCo is set up to meet them. **F1:** these settings are fixed before
+MuJoCo's first recorded run. One revision is allowed, written down here
+(section "Revision") before the run it affects. MuJoCo is A1's incumbent;
+the orchestrator's brief (2026-12-05) gives it no home advantage and no
+tuning beyond its documented best settings.
+
+**MuJoCo 4.1.0** (released 2026-12-01) from PyPI, installed by R1I's
+`bash evaluations/engine-reeval-3332/setup.sh mujoco` with Mesa's EGL
+(`MUJOCO_GL=egl`).
+
+**Where the documentation comes from.** mujoco.readthedocs.io does not
+answer from this container (no response, checked 2026-12-05) and github.com
+is refused (403). The documentation's own source for this release, tag
+`4.1.0` of `google-deepmind/mujoco`, is reachable on
+raw.githubusercontent.com, and every quotation below is from it: `doc/modeling.rst`
+(cited as *Modeling*, with its section), `doc/XMLreference.rst`
+(*XML reference*), `doc/computation/index.rst` (*Computation*),
+`doc/APIreference/functions.rst` (*API*) and `doc/changelog.rst`
+(*Changelog*, the 4.1.0 and 4.0.0 entries). These files are the text the
+documentation site renders. Probes in this container are cited as probes:
+they are not recorded runs.
+
+**F4.** Every physical number 3.332 puts in `params.json` (the Rover's
+geometry, masses and inertias, P's ranges, frictions, hurdle geometry,
+sensor poses and rates, the compliance targets, the cloth and cable
+placeholders and bounds) is read from `params.json` by the adapter. The
+numbers on this page are MuJoCo's own numerical settings, which no other
+engine shares.
+
+## 1. Global options
+
+MuJoCo's documentation gives one table for this, *Modeling*, "Tuning
+defaults": "Several of MuJoCo's internal defaults (e.g. `integrator="Euler"`,
+`cone="pyramidal"`, `solref="0.02 1"`, `fricmix="max"`, `solmix="average"`)
+date back to early versions of the engine and are not what we recommend for
+new models today ... Overriding these defaults at the start of a project ...
+avoids the most common modeling pitfalls". Every row of that table is
+applied here, except the two this section says why not.
+
+| Setting | Value | Documentation |
+|---|---|---|
+| `timestep` | **1 ms** | *Modeling*, "Global options": "`2 ms` is usually reasonable, or slightly high, for contact-rich manipulation (stiff grippers, high gains, or thin objects often prefer `0.5–2 ms`)". R1 has thin objects (a 0.5 mm sheet, a 3.5 mm cable), gains up to `kv` 50 and 3 mm steps; 1 ms is the middle of that band and the step A1 and R1I's smoke used |
+| `integrator` | **`implicitfast`**; **`discrete`** in a scene holding a flex (H5, H6, H11) | "Tuning defaults": `"implicitfast"` (`"discrete"` for flex elasticity or stiff springs/servos)". "Global options": "Use `implicitfast` for most models ... integrating actuator velocity feedback (`kv`, `dampratio`) ... implicitly ... Models with flex elasticity or passive flex contact require `discrete` (they raise an error under `implicit` and `implicitfast`)". *Changelog* 4.0.0 item 9: for 1D rods "use `integrator="discrete"` for implicit integration (... `implicit` and `implicitfast` are not supported for 1D rod elasticity)". The brief named `implicitfast` or `implicit`; the documentation requires `discrete` where a flex has elasticity, so those three scenes use it (section 5) |
+| `cone`, `impratio` | **`elliptic`, 10** | "Tuning defaults": `"elliptic"`, `"10"`: "Isotropic friction cones and stronger tangential resistance to slip". "Global options": "set `cone="elliptic"` and raise `impratio` (`10` for manipulation, `10–100` for legged locomotion)". The low end is taken: wheel slip is what H2 and H3 measure, and a larger `impratio` stiffens tangential resistance beyond the Coulomb law |
+| `solver`, `iterations`, `tolerance` | **Newton, 100, 1e-8** (the defaults) | "Global options": "`Newton` is the best choice for most models, converging quadratically in ~2--3 iterations ... the `100`-iteration cap is rarely reached". Not capped (that is a speed setting, and no timed number is taken here); not tightened |
+| `noslip_iterations` | 0 (default) | "Global options": it "suppresses drift strongly, at roughly 2x step time, ill-defined inverse dynamics, and occasional chatter". Not used: wheel slip is a measured outcome in H2 and H3, and a post-pass that removes slip would bias it |
+| `solmix` | **`series`** | "Tuning defaults": `"series"`: "Soft surfaces dominate physically (steel + foam behaves like foam)". *Modeling*, "Contact parameters": "Models two compliant surfaces in series" |
+| `fricmix` | **`min`** | "Tuning defaults": `"geometric"` (or `"min"`). `min` is chosen because ADAPTER.md asks the tyre-surface pair to get exactly the surface's coefficient: every Rover geom carries `BIG_MU` = 1e4, so `min` gives the surface's (section 3) |
+| `jacobian` | `auto` (default) | "dense and sparse compute identical physics" |
+| Flags | defaults (`warmstart` on, `refsafe` on, no `override`, no `sleep`) | `sleep` "freezes settled kinematic trees": not used, so a parked Rover is integrated (H12's drift bar) |
+| Threads | none (no `mju_threadpool`) | H12's bit-identity over 10 fresh processes needs a fixed order of floating-point work |
+
+## 2. Contact (P's compliance axis)
+
+* **Solver parameters on every geom** (`<default><geom>`): `solref` **(0.004, 1)**,
+  `solimp` **(0.9, 0.95, 0.001, 0.5, 2)**, `condim` **3**.
+  * `solref`: "Tuning defaults": `"0.004"` --- `"0.01"`: "Crisper rigid
+    contacts". *Modeling*, "Model parameters": "Rigid contacts usually
+    prefer lowering it to `0.004–0.01` ... keeping `solref[0] >= 2 * timestep`".
+    The crisp end, 0.004 s, is the rigid setting (H12 caps depth at 1 mm on
+    the edge scenes).
+  * `solimp`: "Tuning defaults": "Keep, or `"0.95"` if needed". Kept. A probe
+    (not a recorded run): the Rover parked on flat floor at 3.9 kg sinks
+    0.004 mm, the four outer tyres' and two middle tyres' normal forces sum
+    to m g within 0.01 N.
+  * `condim` 3: "Tuning defaults": "`"4"` or `"6"` on grasp pads and rolling
+    props"; "keeping `"3"` elsewhere". ADAPTER.md: "torsional and rolling the
+    engine's documented defaults, recorded": the geom defaults (torsional
+    0.005, rolling 0.0001) are set but unused at `condim` 3, so the pen and
+    the ball have no rolling resistance (recorded; no Rover data says
+    otherwise).
+* **P's compliance** (amendment 1; ADAPTER.md: "derive the engine's stiffness
+  parameter (... solref's time constant, ...) so the Rover at rest on flat
+  floor at this point sinks that much"). **rigid**: the Rover's geoms carry
+  the default (0.004, 1). **compliant_1.5mm, compliant_3mm**: the Rover's
+  collision geoms (tyres and chassis boxes: "every Rover-to-scene and
+  Rover-to-floor contact") carry `solref` (tau, 1), and tau is **bisected in
+  log space** until the Rover's chassis at rest on H0's flat floor sinks
+  `common.static_deflection(P, point)` below the rigid run's, within 2 %,
+  after **4 s** at rest (a probe found the sink within 0.1 % of its final
+  value by 4 s and still 2-3 % off at 2 s for the softest layers). Under
+  `solmix` series, a Rover-floor contact then combines the two time
+  constants in series (*Modeling*, "Contact parameters": "When both surfaces
+  are critically damped ... reduces to the RMS time constant"). Damping ratio
+  1, MuJoCo's default. The scenes' surfaces keep the rigid (0.004, 1): edges
+  are wood, tile and steel; carpets and shag are section 4's soft layers.
+  Cached in `R1/results/mujoco/calib-default.json` per compliance, mass and
+  centre of mass. Measured (a probe, the cache's values):
+
+  | Mass | compliant_1.5mm: tau, sink | compliant_3mm: tau, sink |
+  |---|---|---|
+  | 3.9 kg | 0.1661 s, 1.504 mm | 0.2362 s, 3.043 mm |
+  | 4.4 kg | 0.1641 s, 1.507 mm | 0.2305 s, 2.976 mm |
+
+  `Sim.static_deflection` is the measured sink (0.0 on a rigid run).
+  **What this softness also does, recorded:** in MuJoCo's model the
+  friction rows' regularisation follows the normal's (`impratio` scales it),
+  so a softer normal also softens the tangential response (slow creep under
+  a sustained tangential load: *Modeling*, "Preventing slip").
+* **Friction** (ADAPTER.md: "the Rover's tyres against a surface use that
+  surface's `material.friction` as the PAIR's coefficient (set the engine's
+  combination rule so the pair gets exactly it)"). `fricmix` `min` with
+  every Rover geom at `BIG_MU` = 1e4: a tyre's or a chassis box's pair gets
+  exactly the surface's coefficient. Object against object: `min` of the two
+  materials, which is `scenes.pair_friction` wherever `params.json`'s
+  `pairs` has no entry. Where it has one (the board on carpet or hardwood,
+  the paper sheet on hardwood or tile), the object gets **explicit
+  `<pair>`s** against every world geom with exactly `pair_friction`, and
+  `<exclude body1="world" body2=...>` removes the dynamic pairs (*Modeling*,
+  "Contact parameters": "If the geom pair is explicitly defined with the XML
+  element `pair`, it has attributes specifying all contact parameters
+  directly. In that case the parameters of the individual geoms are
+  ignored"; *Computation*, "Collision detection": explicit pairs bypass the
+  body-pair filters, `exclude` acts on the body pairs). No scene puts two
+  overridden objects against each other.
+* **Margin and gap** 0 (defaults: "leave `margin="0"` unless paired with
+  matching `gap`"). No speculative contacts.
+
+## 3. The Rover (ADAPTER.md's seven bodies) and the motor (F2)
+
+* **Chassis:** one body with a free joint, its mass, centre of mass and
+  diagonal inertia from `common.mass_model(P, point)` (`<inertial>`), the
+  pan-tilt welded; collision geoms exactly `rover.collision` (boxes and the
+  lidar cylinder), group 3, `contype` 1, `conaffinity` 0 (so the Rover never
+  collides with itself), mass 0. **Wheels:** six bodies `wheel_L0`..`R2` at
+  `common.wheel_positions`, hinge joints about body y, cylinder geoms of
+  `rover.wheel` radius and width, masses and inertias from `mass_model`.
+  Undriven wheels: joint `damping` = `rover.wheel.free_damping`; driven
+  wheels: none.
+* **The motor (F2):** each wheel in `common.driven_wheels(point)` gets a
+  `<velocity>` actuator, **`kv` = `point["kv"]`, `forcerange` = +/-
+  `point["tau_max"]`**. *XML reference*, actuator/velocity: "This element
+  creates a velocity servo ... When using this actuator, it is recommended to
+  use the implicitfast or implicit integrators", force `kv (ctrl - qvel)`
+  (`gainprm` kv, `biasprm` 0 0 -kv). *Modeling*, "Global options":
+  `implicitfast` integrates "actuator velocity feedback (`kv`, `dampratio`)
+  ... implicitly"; `discrete` keeps damping-type velocity derivatives in its
+  implicit metric (*Computation*, "Integrators": "damping-type velocity
+  derivatives ... `discrete` is a sibling of `implicitfast`"). The servo is
+  inside the step; `set_wheels` sets `ctrl` (the target speed, rad/s). A probe: flat floor at 0.2 m/s commanded reads
+  0.200 m/s after 2 s at the nominal point.
+* **Not applied from the table: wheel `armature` and light joint `damping`**
+  ("Tuning defaults": "Nonzero rotor inertia & light damping"). Armature is
+  the motor's reflected rotor inertia, a physical number `params.json` does
+  not hold and no other engine models; adding it would change the wheels'
+  dynamics against the other engines (F4). The CAD's wheel inertias stand.
+  *Modeling*, "Actuator gains and force limits", warns that while
+  `forcerange` is saturated "a single step can accelerate a light link by up
+  to `h * forcerange / M`": a middle wheel (4e-5 kg m^2) lifted off the floor
+  at 2 N m could gain 50 rad/s in one step. Recorded as a known risk; if it
+  shows as chatter in a recorded run, armature is the one revision's first
+  candidate, written here before the run it affects.
+
+## 4. Scenes: soft layers, free and kinematic bodies, patches
+
+| Part | Model |
+|---|---|
+| Soft layers (H2's shag at 5, 10, 15 mm rest sink; the 10 cm cushion) | the layer's box with its own `solref` (tau, `soft.damping_ratio`) and `solimp` width = the layer's thickness (*Modeling*, "Model parameters": "scale `width` to the compliant layer or object size"); tau bisected so the Rover at rest on the layer's centre sinks `soft.sink_mm` below its top, net of the tyres' own static deflection, within 2 % after 4 s; cached as above (ADAPTER.md asks 30 %). Probes: shag 5 / 10 / 15 mm at tau 0.34 / 0.62 / 0.74 s; cushion 30 mm at 0.94 s. These are long time constants: on the shag the Rover is still settling (about 2 mm off its rest sink) at the protocol's 1 s settle; recorded, not tuned |
+| Free bodies (board, shoes, box, pen, ball, sheet, H11's clutter) | a body with a free joint; its geoms the scene's shapes (convex shapes as mesh assets, which MuJoCo collides as their convex hull); mass by uniform density over the shapes (`density` = mass / summed volumes; the board's deck, rocker hull and ramp overlap and are counted twice, recorded) |
+| Kinematic bodies (H10's pet box and door) | **mocap bodies** whose `mocap_pos` and `mocap_quat` are set to `scenes.kinematic_pose(body, t)` before every step (*XML reference*, body/mocap: "Such bodies are fixed from the viewpoint of the dynamics, but nevertheless the forward kinematics set their position and orientation from the fields `mjData.mocap_{pos,quat}` at each time step ... they do not generate contacts with static geometry"), so infinitely massive for contact. MuJoCo gives a mocap body no velocity, so a contact sees its motion through its pose, not its velocity (the push acts through penetration recovery, and the door's sweep carries no friction velocity); recorded |
+| Patches (H7's spill) | the floor becomes boxes (top at z = 0) around the patch, and the patch is a box of its own material, so no step is introduced. Rays report the patch as `floor` with the spill's material. The seams are 3.338's known harness artefact (R2's 3.338.D) |
+| Floor elsewhere | an infinite plane |
+
+## 5. Cloth and cables (F3): all native flexes
+
+MuJoCo 4.x has no cable plugin and no `composite` (*Changelog* 4.0.0 item 9:
+"Removed the `cable` plugin (`plugin/elasticity`) and the `composite`
+element, which are superseded by 1D `flexcomp` with `elasticity`"), so the
+brief's "the cable plugin or a composite" is answered by the flexcomp rod
+that replaced them. Every piece is a native deformable (*Modeling*,
+"Deformable objects"); no approximation is used. Each flex: `selfcollide`
+none (*Modeling*, "Deformables": "Set `selfcollide="none"` unless the flex
+folds onto itself"), `condim` 3, the cloth's or cable's material friction,
+rigid `solref`; contacts not `passive` (the default).
+
+| Piece | Model | Parameters from `params.json`'s placeholders |
+|---|---|---|
+| Flat sock, towel (H5, H11) | `flexcomp type="grid" dim="2"`, a shell, `radius` = half the cloth's thickness; `elasticity elastic2d="both"` | the elastic thickness `te` and modulus `E` are solved so that both placeholders hold: membrane stiffness `E te` = `stretch_stiffness` and bending stiffness `E te^3 / 12 (1 - nu^2)` = `bend_stiffness` (*XML reference*, flex/elasticity/thickness: "The stretching stiffness of 2D flexes is proportional to the thickness t and their bending stiffness to t^3 ... exposed separately since the radius might be constrained by considerations related to collision detection"); Poisson 0.3; `damping` = `deform.damping` as Rayleigh's coefficient in seconds (*XML reference*: "units of time"; the documented range 0.002-0.05 contains 0.01) |
+| Balled sock (H5) | `flexcomp type="ellipsoid" dim="3" dof="trilinear"`, the 3 cm sphere (*Modeling*, "Deformables": "Use `trilinear` unless the body is a true thin rod or plate") | `E` = `stretch_stiffness` / diameter; Poisson 0.3; Rayleigh damping as above |
+| Cables (H6, H11) | `flexcomp type="direct" dim="1"` along `deform.path` resampled at equal arc length, `radius` = half the diameter, `edge equality="true"` (inextensible: *Changelog* 4.0.0 item 9, "Add `<edge equality="true"/>` to keep edges inextensible"), `elasticity section="circle"` (the discrete elastic rod) | `E` = `bend_stiffness` / I and `shear` = `twist_stiffness` / J with the circle's I = pi r^4 / 4, J = pi r^4 / 2 (*XML reference*, flex/elasticity/section); Rayleigh damping = `deform.damping` s. The charger's loop is laid as its path, so it rests curved ("curves defined directly in `point` are at rest in `qpos0`") |
+
+**Resolution** (amendment 5; the common rule accepted by the orchestrator on
+2026-12-05: "the finest resolution whose untimed real-time factor for the
+piece alone is >= 0.1, at or under `params.json`'s bounds"; a selection
+rule, not a scored time). MuJoCo's flexes step fine enough that the rule
+also needs a floor, written here before any recorded run: **the ladder
+stops at the piece's own thickness (cloth) or diameter (cable)**, below
+which a finer tile or segment adds no geometric detail. The ladders: cloth
+50, 40, 30, 25, 20, 15, 10, 7.5, 5 mm; cable 30, 20, 15, 10, 7.5, 5 mm.
+Each piece takes its own step (the rule reads "for the piece alone"); H11's
+towel and cables take H5's towel's and H6's charger's. Probes, the Rover
+driving into the piece at 0.2 m/s for 3 s at the nominal point, untimed RTF
+(sim time over wall time, one process, nothing else running), no blow-up in
+any:
+
+| Piece (bound) | Ladder probed: step, RTF | **Used** |
+|---|---|---|
+| Towel 50 x 30 cm, 4 mm (tile <= 5 cm) | 50 mm 2.22; 40 mm 1.09; 30 mm 0.61; 25 mm 0.40; 20 mm 0.215; 15 mm 0.082; 10 mm 0.018 | **20 mm** (RTF-limited) |
+| Flat sock 25 x 9 cm, 3 mm (tile <= 5 cm) | 50 mm 16.4; 30 mm 5.4; 20 mm 2.25; 15 mm 1.50; 10 mm 0.55; 7.5 mm 0.287; 5 mm 0.0996 | **7.5 mm** (RTF-limited, 5 mm missed 0.1 by 0.0004) |
+| Balled sock, 3 cm sphere (tile <= 5 cm) | surface spacing 30, 15, 10, 7.5, 5 mm: RTF 16-23 (24 trilinear dofs whatever the spacing; the spacing sets the collision surface) | **5 mm** (the ladder's floor: its cloth is the flat sock's 3 mm) |
+| Cord 1.5 m, 9 mm (segment <= 3 cm) | 30 mm 3.34; 20 mm 1.70; 15 mm 1.55; 10 mm 1.13; 7.5 mm 0.89; 5 mm 0.61 | **10 mm** (the floor: its 9 mm diameter) |
+| Charger 1 m loop, 3.5 mm (segment <= 3 cm) | 30 mm 4.68; 20 mm 2.51; 15 mm 2.77; 10 mm 1.76; 7.5 mm 1.35; 5 mm 0.93 | **5 mm** (the floor: its 3.5 mm diameter) |
+
+`Sim.deform_info(name)` returns the model and the step used; the cloth's
+`resolution` is its larger grid spacing (tiles per side rounded up, so never
+over the step), the cable's its longest segment after resampling.
+
+**Integrator in these scenes:** `discrete` (section 1). The Rover's servo
+and contacts are integrated as in the other scenes (`discrete` "folds ...
+actuator `kp` jointly with the constraints"; velocity feedback `kv` stays
+implicit as under `implicitfast`).
+
+## 6. Sensors (E1, E1b, E2, E5, E7, E8)
+
+All run on this container's CPU (no GPU); rendering is EGL with Mesa.
+
+| Sensor | How MuJoCo produces it |
+|---|---|
+| **Rays (E1's scan, depth and camera; E7's "rays it can cast from any point")** | **`mj_multiRay`** (`RAYS = "cast"`): rays from one origin in one call (*API*: "Intersect multiple rays emanating from a single point ... Similar semantics to mj_ray"; `mj_ray`: "Intersect ray `pnt+x*vec, x >= 0` with geoms"), grouped by origin; `geomgroup` selects what is hit, `cutoff` = `max_range`. Flexes are not geoms, so cloth and cables are cast with **`mj_rayFlex`** (*API*: "Intersect ray with flex") for the rays that reach the flex's bounding box. The hit geom names the body (`floor`, a scene body, `rover/<part>`) and its material (E7's tag per surface). Probe: 2,000 random rays a scene case from 12 cm over the start pose, against `reference.cast_rays`: 99.96 % within 1 cm over the 46 cases (the worst, the towel, 99.75 %: grazing rays at its rounded edge), the hit body agrees on 100 % |
+| **`include_self` (E1b)** | the Rover's **visual CAD meshes** (the orchestrator, 2026-12-05), as geom group 1: the URDF's OBJ meshes placed from its joint origins at the zero pose, the body frame being `base_footprint` lowered 1.2 mm to the wheel bottoms; the middle wheels (no mesh in the URDF) as cylinders. `mj_ray` intersects a mesh geom's triangles. The collision boxes (group 3) are never cast. Each link is `rover/<link>`; the wheels `rover/L0`..`R2`; the two links that move with the lens (`pt_link2`, `pt_camera_link`) are `rover/pt_head`, which the sensor layer looks through. The pan yoke stays at pan 0 (the pan-tilt is welded). Probe: `sensors.e1b` against the CAD key, 27 views (pan -90/0/90, tilt -30/0/30, fields 66/120/160 degrees): **IoU 1.000 in every view** |
+| **`depth_image`** (`CAN_DEPTH`) | native: `mujoco.Renderer` depth from a free camera at the pose, the Rover hidden (its groups off), `inf` outside near..far. The sensor layer does not use it (its depth always comes from `cast_rays`) |
+| **Wheel encoders, body pose (E2)** | the hinge `qpos` (unwrapped) and `qvel`; the chassis body's `xpos`, `xquat` and `mj_objectVelocity` (world frame) |
+| **IMU (E2)** | MuJoCo's own `accelerometer` and `gyro` sensors at a site at `rover.imu.pos` (*XML reference*, sensor/accelerometer: "outputs three numbers, which are the linear acceleration of the site (including gravity) in local coordinates. The presence of this sensor in a model triggers a call to `mj_rnePostConstraint`": the solver's accelerations); parked it reads (0, 0, 9.810) (probe) |
+| **Wheel torque and speed (E2; E8 every step)** | `actuator_force` (the servo's force after `forcerange`) and the hinge's `qvel` |
+| **Contacts (H12, E2, E3)** | `mjData.contact` and `mj_contactForce`: depth = -`dist`, the normal force, the frame's normal turned to point into the Rover. Contacts with a soft layer or a cloth are `rigid: False`; cables are rigid |
+| **When the forward quantities are taken** | `mj_step` computes contacts, sensor data and actuator forces before it integrates, so `contacts()`, `imu()`, wheel normals and torques read after `step()` are those of the step just taken, from its starting state (1 ms older than `chassis()`). Recorded; no extra `mj_forward` is called, so a run's trajectory does not depend on which getters were read |
+| **Material tags, lights (E7's primitives)** | every geom's material name returns from `cast_rays`; `params.json`'s gloss, emissive and colour become the render material (specular, shininess, reflectance and emission); `scene.lights` become MuJoCo lights |
+| **Faults (E5), glare (E7), battery (E8)** | the harness's layers on top of the getters above; nothing engine-side |
+| **Video and stills** | `mujoco.Renderer` (EGL) at 960 x 540 from `common.camera`'s look-at pose as a free camera, the scene and the Rover's meshes visible, the collision geoms hidden, piped to `common.video_pipe` (H.264 `yuv420p`, `+faststart`) |
+
+## 7. Repeatability (H12)
+
+* One process per run; single-threaded; no wall-clock or random input to the
+  physics; seeds only set the start pose and H11's placement.
+* The state hashed for bit-identity: `mj_getState(..., mjSTATE_FULLPHYSICS)`
+  (time, `qpos`, `qvel`, actuator activations, mocap poses, the flex rods'
+  plastic frames) as float64 bytes.
+
+## 8. Not set here
+
+* The scenes' geometry and P's values: `params.json` and `scenes.py`.
+* The interface: `harness/ADAPTER.md`. Where it asks for something this page
+  did not foresee, the adapter follows it; a change to a setting above after
+  a recorded run is the one revision, written here first.
+
+## Revision
+
+None yet.
