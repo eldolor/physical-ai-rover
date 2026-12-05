@@ -921,7 +921,14 @@ class Sim:
             part = "pt_head" if link in _CAMERA_LINKS else link
             plab = self._label(f"rover/{part}", "rover")
             self._rover_labels[plab] = part
-            self._visual(cb, X_BV, Mesh(str(f)), "mesh_" + link, (0.25, 0.25, 0.28, 1.0), self_r, plab)
+            # The links that move with the lens are drawn for the video only: the
+            # sensor layer looks through them (sensors.SELF_SKIP, re-casting each
+            # ray from past the hit) and reference.py leaves them out, so a ray
+            # that never meets them gives the same answer without the re-casts,
+            # whose every-ray-its-own-origin made the camera cast 35 s a frame.
+            rs = [r for r in self_r if r != "rays_self"] if link in _CAMERA_LINKS else self_r
+            if rs:
+                self._visual(cb, X_BV, Mesh(str(f)), "mesh_" + link, (0.25, 0.25, 0.28, 1.0), rs, plab)
         w = R["wheel"]
         driven = C.driven_wheels(pt)
         self._acts, self._wjoints, self.wheel_bodies = {}, {}, {}
