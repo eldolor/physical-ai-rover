@@ -69,7 +69,9 @@ class FrameLog:
         for n in range(100):
             path = os.path.join(directory, name + (f"-{n}" if n else "") + ".jsonl")
             try:
-                self._file = open(path, "x", encoding="utf-8")
+                # Line-buffered: a full disk fails the write of its row, so
+                # `rows` never counts a row that did not reach the file (review).
+                self._file = open(path, "x", encoding="utf-8", buffering=1)
                 break
             except FileExistsError:
                 continue
@@ -85,6 +87,7 @@ class FrameLog:
         self._next_id = 0
         self.dropped = 0            # rows a full queue refused
         self.capped = 0             # rows that came after the cap or an error
+        self.after_close = 0        # rows put after close() began (review)
         self.rows = 0               # rows written
         self.bytes = 0
         self.error: Optional[str] = None
@@ -107,7 +110,7 @@ class FrameLog:
                 row["seq"] = self._seq
                 self._seq += 1
                 if self._closing:
-                    self.capped += 1
+                    self.after_close += 1
                     return
                 try:
                     self._queue.put_nowait(row)
@@ -119,7 +122,8 @@ class FrameLog:
     def status(self) -> dict:
         with self._lock:
             return {"path": self.path, "rows": self.rows, "dropped": self.dropped,
-                    "capped": self.capped, "queued": self._queue.qsize(),
+                    "capped": self.capped, "after_close": self.after_close,
+                    "queued": self._queue.qsize(),
                     "bytes": self.bytes, "max_bytes": self.max_bytes, "error": self.error}
 
     def close(self, timeout_s: float = CLOSE_DRAIN_S) -> None:
@@ -208,8 +212,9 @@ class FrameLog:
                     except Exception as e:  # noqa: BLE001
                         with self._lock:
                             self.error = f"{type(e).__name__}: {e}"[:200]
-                        self._stopped = True
-                        log.warning("frame log %s stopped: %s", self.path, self.error)
+                        mono, wall = stamp()
+                        self._stop(self.error, {"seq": None, "dir": "cap", "mono": mono,
+                                                "wall": wall, "error": self.error})
         finally:
             try:
                 self._file.close()

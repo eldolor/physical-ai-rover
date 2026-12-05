@@ -323,6 +323,7 @@ class HardwareRobot(RobotInterface):
         # 3.76 B1: deciding a wheel command and writing it are one step, so
         # the board's last command is always `_cmd`. Taken before `_lock`.
         self._write_lock = threading.RLock()
+        self._log_lock = threading.Lock()   # 3.331.B: a serial write and its log row
         self._cmd = (0.0, 0.0)          # rad/s, as last commanded
         # Each wheel's travel on the BOARD's odometer, m since it booted,
         # as estimated here; and what to add to make it travel since THIS
@@ -404,19 +405,26 @@ class HardwareRobot(RobotInterface):
                                    + (f": {self._http.last_error}" if self._http.last_error else ""))
             return ok
         flog = self._frame_log
-        if flog is not None:
+        if flog is None:
+            return self._write_line(obj)
+        # 3.331.B: the write, its id and its row in one step, so the log's
+        # order is the wire's (the reader's sends take no `_write_lock`).
+        # A leaf lock: nothing is taken inside it but the log's own.
+        with self._log_lock:
             mono, wall = stamp()
+            ok = self._write_line(obj)
+            flog.put({"dir": "tx", "route": "serial", "mono": mono, "wall": wall,
+                      "written": time.monotonic(), "id": flog.command_id(),
+                      "cmd": dict(obj), "ok": ok})     # a copy: the writer serialises later
+        return ok
+
+    def _write_line(self, obj: dict) -> bool:
         try:
             os.write(self._fd, (json.dumps(obj) + "\n").encode())
-            ok = True
+            return True
         except OSError as e:
             self.link_error = str(e)
-            ok = False
-        if flog is not None:
-            flog.put({"dir": "tx", "route": "serial", "mono": mono, "wall": wall,
-                      "written": time.monotonic(), "id": flog.command_id(), "cmd": obj,
-                      "ok": ok})
-        return ok
+            return False
 
     def _fresh(self) -> bool:
         """Whether the wheels are being measured: a frame arrived within
@@ -503,7 +511,10 @@ class HardwareRobot(RobotInterface):
                     self.frames_dropped += 1
                     self.last_drop = f"{type(e).__name__}: {e}"[:200]
                 if flog is not None:
-                    # Bytes: the writer thread decodes them (3.331.B B4).
+                    # Bytes: the writer thread decodes them (3.331.B B4). Put
+                    # after the line is handled, so a command it caused (a
+                    # reboot's set-up) can precede it in the file: `mono`
+                    # orders them.
                     flog.put({"dir": "rx", "mono": heard[0], "wall": heard[1], "raw": line,
                               "frame": self.frames != counted})
 

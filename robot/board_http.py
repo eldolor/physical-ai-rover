@@ -99,6 +99,7 @@ class HttpCommandSender:
         self._inflight_at: Optional[float] = None
         self._last_wheel: Optional[dict] = None     # the newest one issued
         self._last_tag = None                       # ...and its tag
+        self._last_expired = False                  # ...sent as a zero because it went stale
         self._reassert = 0
         self.sent = 0
         self.failed = 0
@@ -135,7 +136,9 @@ class HttpCommandSender:
             pass
 
     def _gone(self, tag, why: str, by=None) -> None:
-        if self._on_event is not None and tag is not None:
+        # A tag of three is a repeat put back after it failed: its command
+        # was delivered before, so it never "will not be sent" (review).
+        if self._on_event is not None and tag is not None and len(tag) == 2:
             self._emit({"dir": "gone", "mono": time.monotonic(), "wall": time.time(),
                         "id": tag[0], "why": why, "by": by})
 
@@ -150,21 +153,24 @@ class HttpCommandSender:
             tag = (self._ids, now)
             if _is_wheel(obj):
                 age = self._age_locked(now)
+                asked = obj
                 if age is not None and age > COMMAND_STALE_S and not _is_zero(obj):
                     obj, ok = dict(ZERO), False
                     self.refused += 1
+                # Copies: the writer serialises later (review).
                 self._emit({"dir": "tx", "route": "http", "mono": now, "wall": wall,
-                            "id": tag[0], "cmd": obj, "ok": ok, "refused": not ok})
+                            "id": tag[0], "cmd": dict(obj), "ok": ok, "refused": not ok,
+                            **({} if ok else {"requested": dict(asked)})})
                 since = now
                 if self._wheel is not None:
                     since = self._wheel[0]
                     self.coalesced += 1
                     self._gone(self._wheel[2], "coalesced", by=tag[0])
                 self._wheel = (since, obj, tag)
-                self._last_wheel, self._last_tag = obj, tag
+                self._last_wheel, self._last_tag, self._last_expired = obj, tag, False
             else:
                 self._emit({"dir": "tx", "route": "http", "mono": now, "wall": wall,
-                            "id": tag[0], "cmd": obj, "ok": ok, "refused": False})
+                            "id": tag[0], "cmd": dict(obj), "ok": ok, "refused": False})
                 if len(self._setup) >= SETUP_QUEUE_MAX:
                     old = self._setup.popleft()
                     self.dropped += 1
@@ -203,6 +209,12 @@ class HttpCommandSender:
             self._cond.notify_all()
         self._thread.join(timeout=1.0)
         self._drop_connection()
+        with self._cond:
+            # 3.331.B: what is still queued will never be sent.
+            for _, _, tag in self._setup:
+                self._gone(tag, "closed")
+            if self._wheel is not None:
+                self._gone(self._wheel[2], "closed")
 
     # ---------- the sender thread ----------
 
@@ -221,7 +233,7 @@ class HttpCommandSender:
                     if not _is_zero(obj) and time.monotonic() - since > COMMAND_STALE_S:
                         # It waited out a dead route: nobody may still want it.
                         obj = dict(ZERO)
-                        self._last_wheel, self._last_tag = obj, tag
+                        self._last_wheel, self._last_tag, self._last_expired = obj, tag, True
                         self.expired += 1
                         expired = True
                     self._inflight_at = since
@@ -232,7 +244,7 @@ class HttpCommandSender:
                         self._reassert -= 1
                         self._inflight_at = time.monotonic()
                         self._cond.notify_all()         # flush(settled=True) counts these
-                        return "again", self._last_wheel, self._last_tag, False
+                        return "again", self._last_wheel, self._last_tag, self._last_expired
                     continue
                 self._cond.wait(0.5)
         return None
@@ -292,7 +304,7 @@ class HttpCommandSender:
                 since, self._inflight_at = self._inflight_at, None
                 if self._on_event is not None and tag is not None:
                     self._emit({"dir": "dl", "mono": sent_at, "wall": sent_wall,
-                                "id": tag[0], "kind": kind, "cmd": obj, "expired": expired,
+                                "id": tag[0], "kind": kind, "cmd": dict(obj), "expired": expired,
                                 "queued": tag[1], "sent": sent_at, "answered": answered_at,
                                 "status": status, "error": error})
                 if error is None:
@@ -308,9 +320,9 @@ class HttpCommandSender:
                         self._setup.appendleft((since, obj, tag))
                     elif self._wheel is None:
                         # Nothing newer was issued: this is still the newest.
-                        self._wheel = (since, obj, tag)
+                        self._wheel = (since, obj, tag if kind == "wheel" else (*tag[:2], True))
                     else:
-                        if kind == "wheel":     # a repeat's command was sent before
+                        if kind == "wheel":     # a repeat's command was delivered before
                             self._gone(tag, "coalesced", by=self._wheel[2][0])
                         self._wheel = (min(since, self._wheel[0]), self._wheel[1], self._wheel[2])
                 self._cond.notify_all()

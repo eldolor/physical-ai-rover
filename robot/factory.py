@@ -382,11 +382,13 @@ def _backend(config) -> RobotInterface:
                 depth = _depth(config)       # inside: a bad setting closes the others (review)
                 # 3.220: the fake board models the gimbal, so the sim drives
                 # it the car's way unless ROBOT_GIMBAL=0 says otherwise.
-                # 3.331.B: last before the body, which owns and closes it.
+                gimbal = _gimbal(config, default=True)
+                # 3.331.B: last before the body, which owns and closes it;
+                # nothing that can raise runs between them (review).
                 flog = frame_log_from_env()
                 return HardwareRobot(sensors.board_path, sensors=sensors, track_scrub=1.0,
                                      body=body, frame_log=flog,
-                                     gimbal=_gimbal(config, default=True),
+                                     gimbal=gimbal,
                                      **({"lidar": lidar} if lidar else {}),
                                      **({"camera": camera} if camera else {}),
                                      **({"depth": depth} if depth else {}))
@@ -409,10 +411,13 @@ def _backend(config) -> RobotInterface:
             depth = _depth(config)           # inside: a bad setting closes the others (review)
             # 3.220: off on a real board until its step (criterion 6) is run.
             tilt = _camera_tilt(config)
-            flog = frame_log_from_env()      # 3.331.B: the body owns and closes it
+            gimbal = _gimbal(config, default=False)
+            # 3.331.B: last before the body, which owns and closes it;
+            # nothing that can raise runs between them (review).
+            flog = frame_log_from_env()
             return HardwareRobot(port, track_scrub=body.calibration.track_scrub, body=body,
                                  frame_log=flog,
-                                 **({"gimbal": True} if _gimbal(config, default=False) else {}),
+                                 **({"gimbal": True} if gimbal else {}),
                                  **({"camera_tilt_deg": tilt} if tilt is not None else {}),
                                  **({"command_url": command_url} if command_url else {}),
                                  **({"lidar": lidar} if lidar else {}),

@@ -335,6 +335,7 @@ def test_a_stalled_disk_never_blocks_a_producer(tmp_path):
         flog.close()
 
 
+@pytest.mark.timing
 def test_a_stall_in_the_writer_keeps_the_wheels_measured(tmp_path):
     """500 ms stalls under driving: the reader never waits on them, so the
     feedback stays fresh, nothing is zeroed and the queue holds the rows."""
@@ -404,7 +405,7 @@ def test_a_row_put_after_close_is_counted_not_written(tmp_path):
     flog = FrameLog(str(tmp_path))
     flog.close()
     flog.put({"dir": "tx", "mono": 0.0, "wall": 0.0, "cmd": {"T": 1}})
-    assert flog.capped == 1 and _rows(flog.path) == []
+    assert flog.after_close == 1 and _rows(flog.path) == []
 
 
 def test_status_reaches_health(tmp_path):
@@ -422,3 +423,158 @@ def test_status_reaches_health(tmp_path):
 def test_the_queue_holds_a_minute_of_the_web_route():
     # B4: 60 rows a second (rx, tx, dl at 20 Hz each) for a minute.
     assert fl_mod.QUEUE_MAX >= 60 * 60 * 1.1
+
+
+# ---------- from the reviews ----------
+
+class _Script:
+    """`HttpCommandSender._request` scripted: each call takes the next step,
+    a status or an exception; a step may be a callable run first."""
+
+    def __init__(self, sender, steps):
+        self.sender, self.steps, self.calls = sender, list(steps), []
+
+    def __call__(self, obj):
+        self.calls.append(obj)
+        step = self.steps.pop(0) if self.steps else 200
+        if callable(step):
+            step = step()
+        if isinstance(step, Exception):
+            raise step
+        return step
+
+
+def _sender_with(steps):
+    from robot.board_http import HttpCommandSender
+    rows = []
+    s = HttpCommandSender("http://127.0.0.1:9", on_event=rows.append)
+    script = _Script(s, steps)
+    s._request = script
+    return s, rows, script
+
+
+def _ends(rows):
+    delivered = {r["id"] for r in rows if r["dir"] == "dl" and r["status"] == 200}
+    gone = {r["id"] for r in rows if r["dir"] == "gone"}
+    return delivered, gone
+
+
+@pytest.mark.parametrize("newer_during", ["the repeat", "the repeat's retry"])
+def test_a_delivered_command_is_never_also_gone(newer_during):
+    """A repeat of a delivered speed fails; a newer speed replaces it. The
+    delivered one ends delivered, not gone (review, 3.331.B)."""
+    a = {"T": 1, "L": 0.1, "R": 0.1}
+    c = {"T": 1, "L": 0.3, "R": 0.3}
+    holder = {}
+
+    def newer_then_fail():
+        holder["s"].submit(c)
+        return OSError("lost")
+
+    if newer_during == "the repeat":
+        # a: fails, retry 200; again(a) fails while c is submitted.
+        steps = [OSError("lost"), 200, newer_then_fail]
+    else:
+        # a: fails, retry 200; again(a) fails (put back); its retry fails
+        # while c is submitted.
+        steps = [OSError("lost"), 200, OSError("lost"), newer_then_fail]
+    s, rows, script = _sender_with(steps)
+    holder["s"] = s
+    try:
+        s.submit(a)
+        assert s.flush(3.0, settled=True)
+    finally:
+        s.close()
+    delivered, gone = _ends(rows)
+    assert 1 in delivered and 1 not in gone, rows
+    assert 2 in delivered, rows           # c got there
+
+
+def test_commands_queued_at_close_are_gone():
+    hang = threading.Event()
+    s, rows, _ = _sender_with([lambda: (hang.wait(2.0), OSError("hung"))[1]])
+    s.submit({"T": 136, "cmd": 200})      # in flight, hung
+    time.sleep(0.05)
+    s.submit({"T": 131, "cmd": 1})        # queued behind it
+    s.close()
+    hang.set()
+    assert any(r["dir"] == "gone" and r["why"] == "closed" for r in rows), rows
+
+
+def test_repeats_of_an_expired_speed_say_so():
+    from robot.board_http import COMMAND_STALE_S
+    gate = threading.Event()
+
+    def held():
+        gate.wait(2.0)
+        return OSError("slow")
+
+    s, rows, _ = _sender_with([held])
+    try:
+        s.submit({"T": 136, "cmd": 200})          # holds the line
+        time.sleep(0.05)
+        s.submit({"T": 1, "L": 0.2, "R": 0.2})    # waits past stale
+        time.sleep(COMMAND_STALE_S + 0.1)
+        gate.set()
+        assert s.flush(3.0, settled=True)
+    finally:
+        s.close()
+    two = [r for r in rows if r["dir"] == "dl" and r["id"] == 2]
+    assert two and all(r["expired"] and r["cmd"] == {"T": 1, "L": 0.0, "R": 0.0}
+                       for r in two), two
+
+
+def test_a_bad_gimbal_setting_leaves_no_log_open(monkeypatch, tmp_path):
+    """Both reviews: a setting that raises after the log was opened, before
+    the body took it, left the file and its thread behind."""
+    import robot.factory as factory
+    monkeypatch.setenv("ROBOT_FRAME_LOG", str(tmp_path))
+    monkeypatch.setenv("ROBOT_MODE", "hardware")
+    monkeypatch.delenv("SIM_MOTOR_BOARD", raising=False)
+    monkeypatch.delenv("ROBOT_COMMAND_URL", raising=False)
+    monkeypatch.setenv("ROBOT_SERIAL", "/dev/picar-board")
+    monkeypatch.setenv("ROBOT_GIMBAL", "maybe")
+    with pytest.raises(ValueError, match="on or off"):
+        factory.get_robot()
+    assert not list(tmp_path.iterdir())
+    assert not _threads_named("frame-log")
+
+
+def test_a_refused_speed_keeps_what_was_asked():
+    s, rows, _ = _sender_with([])
+    try:
+        with s._cond:
+            s._inflight_at = time.monotonic() - 1.0     # a route a second stale
+        assert s.submit({"T": 1, "L": 0.2, "R": 0.2}) is False
+    finally:
+        with s._cond:
+            s._inflight_at = None
+        s.close()
+    tx = [r for r in rows if r["dir"] == "tx"][0]
+    assert tx["refused"] and tx["cmd"] == {"T": 1, "L": 0.0, "R": 0.0}
+    assert tx["requested"] == {"T": 1, "L": 0.2, "R": 0.2}
+
+
+def test_a_logged_command_is_a_copy(tmp_path):
+    made = _car(tmp_path)
+    robot, _, _, flog = made
+    cmd = {"T": 4, "cmd": 2}
+    gate = threading.Event()
+    real = flog._write
+    flog._write = lambda text: (gate.wait(2.0), real(text))[1]
+    try:
+        robot._send(cmd)
+        cmd["cmd"] = 99                     # changed while its row is queued
+        gate.set()
+    finally:
+        gate.set()
+        _close(made)
+    sent = [r["cmd"] for r in _rows(flog.path) if r["dir"] == "tx" and r["cmd"].get("T") == 4]
+    assert sent == [{"T": 4, "cmd": 2}]
+
+
+def test_a_row_after_close_is_counted_apart_from_the_cap(tmp_path):
+    flog = FrameLog(str(tmp_path))
+    flog.close()
+    flog.put({"dir": "rx", "mono": 0.0, "wall": 0.0, "raw": b"x", "frame": True})
+    assert flog.status()["after_close"] == 1 and flog.capped == 0
