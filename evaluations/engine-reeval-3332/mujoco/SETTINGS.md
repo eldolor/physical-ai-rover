@@ -340,4 +340,51 @@ recorded run; each is carried into R1's results by name, for R2 to judge.
 
 ## Revision
 
-None yet.
+**F1's one revision, written 2026-12-05 before any recorded run it affects**
+(the orchestrator approved it, session_01JbXvZr3C6AbKQnxiwzcVT9, under the
+user's approval of 2026-12-03, after amendment 12 put
+`rover.wheel.motor_armature` = 9e-4 kg m^2 on every driven wheel, dev
+a56eef748). The only recorded run before it, the rigid pivot narrowing at
+1 ms, is VOID under F2 (3.341's section file). One change set:
+
+1. **`timestep` 1 ms -> 0.1 ms**, in every scene. *Modeling*, "Actuator gains
+   and force limits": while `forcerange` is saturated the actuator "adds no
+   implicit damping ... give such joints some armature and passive joint
+   damping ..., or use a smaller timestep". MuJoCo clamps a servo's force
+   after its implicit velocity term, so a saturated wheel is explicit under
+   every integrator; with the shared armature on dev, the 1 ms re-probe still
+   chattered at kv 10 and 50 (open-loop pivot, friction 0.7, outer4:
+   kv 10 tau 0.5 690 sign flips, 89 % of steps at the limit; kv 50 tau 0.5
+   765, 96 %; kv 10 and 50 at tau 2, 44-48 flips, wheels to 3.0 rad/s
+   against 2.5 commanded; kv 1 clean). That residual is MuJoCo's own, not
+   the harness's. A servo is clean only for h < (I_wheel + armature) / kv:
+   at P's largest kv (50 N m s/rad), 2.1e-5 s for the lightest driven wheel
+   under outer4 ((1.71e-4 + 9e-4) / 50) and 1.88e-5 s under all6 (the middle
+   wheels, (4e-5 + 9e-4) / 50). 0.1 ms is above that margin; it is the step
+   the probes found clean at every kv and torque limit in P but one:
+   **known error at kv 50, tau 0.5** (a +-0.04 rad/s residual chatter; the
+   open-loop pivot 0.390 against 0.406 at a clean 20 us, -0.016). A clean
+   20 us step was not taken: F1 asks for the best documented settings, and
+   the documented remedy at a cost E4 can judge is the smaller step
+   (the orchestrator).
+2. **No friction-cone change.** `impratio` 100 and `noslip_iterations` 2 left
+   the pivot unchanged (all6 0.469-0.472, outer4 0.448-0.451 at 0.1 ms); the
+   all-six shortfall is the six coplanar wheels' load split, not friction
+   (3.341's section file).
+3. **Cloth and cable resolutions re-selected by the same common rule at the
+   new step** (section 5's rule and ladders unchanged: the finest step whose
+   untimed RTF for the piece alone is >= 0.1, at or under the bounds, down to
+   the piece's thickness or diameter). A tenfold step costs about tenfold in
+   RTF, so the 1 ms selections no longer meet the rule; the values measured
+   at 0.1 ms replace section 5's table below.
+4. **Re-checks before any recorded run, at 0.1 ms:** the tyre and soft-layer
+   calibrations re-bisected (the cache's settings digest makes it so), and
+   amendments 8 and 10 re-checked (slopes, drop peaks), recorded below.
+
+Unchanged: everything else on this page (integrators, cones, solver,
+solref and solimp, the servo, compliance mapping and damping ratio 0.3,
+materials, rays, sensors).
+
+### The revision's measurements (filled before any recorded run)
+
+REVISION_MEASUREMENTS

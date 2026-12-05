@@ -724,7 +724,10 @@ class Sim:
             wm = mm["wheels"][n]
             a(f'<body name="wheel_{n}" pos="{_f((wx, wy, wz))}">')
             damp = 0.0 if n in C.driven_wheels(pt) else w["free_damping"]
-            a(f'<joint name="wheel_{n}" type="hinge" axis="0 1 0" damping="{damp}"/>')
+            # amendment 12: a driven wheel's joint carries the motor's reflected
+            # inertia (common.mass_model's per-wheel armature; 0 when undriven)
+            a(f'<joint name="wheel_{n}" type="hinge" axis="0 1 0" damping="{damp}" '
+              f'armature="{wm["armature"]}"/>')
             a(f'<inertial pos="0 0 0" mass="{wm["mass"]}" '
               f'diaginertia="{_f((wm["inertia_radial"], wm["inertia_spin"], wm["inertia_radial"]))}"/>')
             a(self._geom(f"rover/{n}", f"rover/{n}", None, "cylinder",
