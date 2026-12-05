@@ -378,6 +378,25 @@ are not F1's one revision. The orchestrator was told of each.
 * **Soft layers carry the Rover only:** no scene puts a free body on a soft
   layer (H2's held block is static), so a layer has no object-facing copy.
 
+* **Amendment 8 (the compliance key is a linear contact, k = load /
+  deflection), measured** before any run (a probe; 3.9 kg; slope dF/dx of
+  one tyre's share between 0.9x and 1.1x, and 3.6x and 4.4x, the weight
+  share, the rigid run's own give subtracted; the bar is +/-15 % of k):
+
+  | variant | key | k (N/m) | Drake's parameter | slope 1x | slope 4x |
+  |---|---|---|---|---|---|
+  | point | compliant_1.5mm | 4,251 | point_stiffness 4,217 N/m | 4,235 (-0 %) | 4,251 (+0 %) |
+  | point | compliant_3mm | 2,126 | 2,129 N/m | 2,133 (+0 %) | 2,265 (+7 %) |
+  | hydroelastic | compliant_1.5mm | 4,251 | tyre modulus 1.43e5 Pa | 6,173 (+45 %) | 8,312 (+96 %) |
+  | hydroelastic | compliant_3mm | 2,126 | 5.62e4 Pa | 2,957 (+39 %) | 3,065 (+44 %) |
+
+  Point contact passes. Hydroelastic cannot: a cylinder in Drake's
+  hydroelastic contact carries F ~ d^1.5, so its slope is 1.5 F/d and rises
+  1.59x from 1x to 4x the load, whatever the modulus. Proposed to the
+  orchestrator: the hydroelastic variant runs the rigid end only (its
+  compliant points not representable as a linear contact), the point
+  variant carrying the compliance axis; awaiting the decision.
+
 ## Revision
 
 None yet.
