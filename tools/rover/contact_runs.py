@@ -47,6 +47,7 @@ import statistics
 import sys
 import threading
 import time
+import uuid
 from dataclasses import dataclass, field
 from typing import Callable, Optional
 
@@ -72,6 +73,7 @@ TICK_S = 0.05                   # /odometry and /wheels polled at 20 Hz
 HEALTH_PERIOD_S = 0.5           # /health at 2 Hz
 SCAN_PERIOD_S = 0.1             # /scan at 10 Hz
 HTTP_TIMEOUT_S = 0.5
+LOOP_TIMEOUT_S = 0.15           # a GET inside a run: localhost, and never near the watchdog
 CAP_FACTOR, CAP_PAD_S = 1.2, 1.0
 REST_M_S = 0.005                # rest: both wheels under this ...
 REST_WINDOW_S = 0.15            # ... over three frames at 20 Hz
@@ -192,7 +194,9 @@ def _check(path, block, cid, ctype, p):
             raise ValueError(f"{path} {block} {cid}: {ctype} needs {key}")
     if ctype == "press" and "travel_m" not in p and "duration_s" not in p:
         raise ValueError(f"{path} {block} {cid}: a press needs travel_m or duration_s")
-    for key in ("v", "w", "distance_m", "angle_deg"):
+    if "speed" in p and not (isinstance(p["speed"], int) and 1 <= p["speed"] <= 100):
+        raise ValueError(f"{path} {block} {cid}: speed {p['speed']!r} must be a whole 1-100")
+    for key in ("v", "w", "distance_m", "angle_deg", "travel_m", "duration_s"):
         if key in p and not (isinstance(p[key], (int, float)) and math.isfinite(p[key]) and p[key] > 0):
             raise ValueError(f"{path} {block} {cid}: {key} {p[key]!r} must be a positive number")
 
@@ -279,9 +283,17 @@ class Server:
         self.posted.append(path)
         try:
             r = self.client.post(path, json=body, headers=self.headers, timeout=timeout)
-            out = r.json()
+            try:
+                out = r.json()
+            except ValueError:
+                out = None
+            if not 200 <= r.status_code < 300:
+                # A 401 (a stale secret), 422 or 500 is a refusal, never a
+                # success: FastAPI's `{"detail": ...}` carries no `executed`.
+                return {"executed": False, "reason": f"http_{r.status_code}",
+                        "detail": (out or {}).get("detail") if isinstance(out, dict) else None}
             return out if isinstance(out, dict) else {"answer": out, "status": r.status_code}
-        except (self._httpx.HTTPError, ValueError) as e:
+        except self._httpx.HTTPError as e:
             return {"executed": False, "reason": "http_error", "detail": str(e)}
 
     def wheels(self, left: float, right: float) -> Optional[dict]:
@@ -378,31 +390,27 @@ class Driver:
 
     # ----- polls -----
 
-    def sample(self) -> Sample:
+    def sample(self, between: Optional[Callable[[], None]] = None) -> Sample:
+        """/odometry and /wheels, each with the loop's short timeout; `between`
+        runs between the two (the standing command's re-post when due)."""
         t = self.clock()
-        odo = self.s.get("/odometry") or {}
-        wh = self.s.get("/wheels") or {}
+        odo = self.s.get("/odometry", timeout=LOOP_TIMEOUT_S) or {}
+        if between is not None:
+            between()
+        wh = self.s.get("/wheels", timeout=LOOP_TIMEOUT_S) or {}
         ok_o, ok_w = odo.get("usable"), wh.get("usable")
         return Sample(t, odo.get("distance_m") if ok_o else None,
                       odo.get("heading_deg") if ok_o else None,
                       (wh.get("left") or {}).get("position_rad") if ok_w else None,
                       (wh.get("right") or {}).get("position_rad") if ok_w else None)
 
-    def scan_ahead(self) -> Optional[float]:
-        sc = self.s.get("/scan")
-        if not sc or not sc.get("usable") or not sc.get("ranges_m"):
-            return None
-        a0, da = sc.get("angle_min_deg"), sc.get("angle_increment_deg")
-        if a0 is None or not da:
-            return None
-        best = None
-        for i, r in enumerate(sc["ranges_m"]):
-            if r is None:
-                continue
-            a = (a0 + i * da + 180.0) % 360.0 - 180.0
-            if abs(a) <= AHEAD_DEG and (best is None or r < best):
-                best = r
-        return best
+    def _scan(self, run: "Run", c: "Condition") -> Optional[float]:
+        """One /scan: the whole scan logged on the runs that keep it (D6),
+        and the nearest return within AHEAD_DEG of ahead."""
+        sc = self.s.get("/scan", timeout=LOOP_TIMEOUT_S)
+        if sc and c.get("whole_scan"):
+            self.log.write({"type": "scan", "run": run.id, "t": self.clock(), "scan": sc})
+        return nearest_ahead(sc)
 
     # ----- the gate before a run -----
 
@@ -447,6 +455,12 @@ class Driver:
         """One run, start to rest. Returns its row (also logged)."""
         c = run.cond
         h0 = self.s.get("/health", timeout=2.0) or {}
+        board0 = h0.get("motor_board") or {}
+        if board0.get("frames"):
+            # Per run, from frames already read: before the first frame a
+            # fork board reads as stock (`fork_firmware` is "a board
+            # timestamp seen"), and a reboot can change what it runs.
+            self.fork = board0.get("fork_firmware")
         tilt0 = h0.get("tilt") or {}
         record = bool(tilt0.get("record"))
         r = {"type": "run", "kind": run.kind, "run": run.id, "name": run.name,
@@ -507,12 +521,10 @@ class Driver:
         r["start"] = {"t": s0.t, "wall": time.time(), "odo_m": s0.odo_m,
                       "heading_deg": s0.heading_deg, "pos_rad": [s0.pos_l, s0.pos_r]}
         hist = [s0]
-        applied = None                 # the last applied (left, right)
+        st = {"applied": None, "last_post": -1e9, "link_errors": 0}
         held_track = []                # (t, pos_l, pos_r, applied mean |rad/s|)
-        last_post = -1e9
         last_health = s0.t
         last_scan = -1e9
-        link_errors = 0
         holds0 = r["holds_start"]
         would0 = r["would_trips_start"]
         trips0 = r["tilt_trips_start"]
@@ -520,42 +532,54 @@ class Driver:
         r["t_start"] = t0
         outcome = detail = None
         scan_min = None
+
+        def post_if_due():
+            """The standing command, re-posted every POST_PERIOD_S -- called
+            between the GETs too, so slow answers never stretch the gap
+            toward the 1.0 s watchdog. (outcome, detail) ends the run."""
+            now = self.clock()
+            if now - st["last_post"] < POST_PERIOD_S:
+                return None
+            ans = self.s.wheels(left, right)
+            st["last_post"] = now
+            self.log.write({"type": "post", "run": run.id, "t": now, "path": "/wheels",
+                            "body": [left, right], "answer": ans})
+            got = (ans or {}).get("applied")
+            r["answers"].append({"t": round(now, 4), "applied": got,
+                                 "clamped": (ans or {}).get("clamped"),
+                                 "executed": (ans or {}).get("executed"),
+                                 "reason": (ans or {}).get("reason")})
+            if not ans or ans.get("executed") is not True:
+                reason = (ans or {}).get("reason", "no_answer")
+                if reason == "http_error":
+                    st["link_errors"] += 1
+                    if st["link_errors"] >= LINK_ERRORS_END:
+                        return "link_lost", (ans or {}).get("detail")
+                    return None
+                return refusal_outcome(reason), (ans or {}).get("detail")
+            st["link_errors"] = 0
+            if got is None:
+                return "refused:no_applied", "the answer carried no applied command"
+            st["applied"] = applied = (float(got["left_rad_s"]), float(got["right_rad_s"]))
+            if applied == (0.0, 0.0):
+                return "stopped_short", ans.get("clamped") or "the vet answered zero"
+            if abs(applied[0]) < abs(left) - 1e-9 or abs(applied[1]) < abs(right) - 1e-9:
+                r["slowed"] = True
+            return None
+
         try:
             while outcome is None:
                 now = self.clock()
-                if now - last_post >= POST_PERIOD_S:
-                    ans = self.s.wheels(left, right)
-                    last_post = now
-                    self.log.write({"type": "post", "run": run.id, "t": now, "path": "/wheels",
-                                    "body": [left, right], "answer": ans})
-                    got = (ans or {}).get("applied")
-                    r["answers"].append({"t": round(now, 4), "applied": got,
-                                         "clamped": (ans or {}).get("clamped"),
-                                         "executed": (ans or {}).get("executed"),
-                                         "reason": (ans or {}).get("reason")})
-                    if not ans or ans.get("executed") is False:
-                        reason = (ans or {}).get("reason", "no_answer")
-                        if reason == "http_error":
-                            link_errors += 1
-                            if link_errors >= LINK_ERRORS_END:
-                                outcome, detail = "link_lost", (ans or {}).get("detail")
-                                break
-                        else:
-                            outcome = refusal_outcome(reason)
-                            detail = (ans or {}).get("detail")
-                            break
-                    else:
-                        link_errors = 0
-                        if got is not None:
-                            applied = (float(got["left_rad_s"]), float(got["right_rad_s"]))
-                            if applied == (0.0, 0.0):
-                                outcome, detail = "stopped_short", (ans.get("clamped")
-                                                                    or "the vet answered zero")
-                                break
-                            if (abs(applied[0]) < abs(left) - 1e-9
-                                    or abs(applied[1]) < abs(right) - 1e-9):
-                                r["slowed"] = True
-                s = self.sample()
+                out = post_if_due()
+                if out:
+                    outcome, detail = out
+                    break
+                pending = []
+                s = self.sample(between=lambda: pending.append(post_if_due()))
+                out = next((x for x in pending if x), None)
+                if out:
+                    outcome, detail = out
+                    break
                 if s.odo_m is None or s.pos_l is None or s.pos_r is None:
                     # 3.34 stops the wheels on stale feedback; the cap still runs.
                     self.log.write({"type": "poll", "run": run.id, "t": s.t, "usable": False})
@@ -566,6 +590,7 @@ class Driver:
                     if "t_onset" not in r and max(abs(s.pos_l - s0.pos_l),
                                                   abs(s.pos_r - s0.pos_r)) * WHEEL_RADIUS_M >= ONSET_M:
                         r["t_onset"] = s.t
+                    applied = st["applied"]
                     if applied is not None:
                         held_track.append((s.t, s.pos_l, s.pos_r,
                                            (abs(applied[0]) + abs(applied[1])) / 2))
@@ -584,15 +609,22 @@ class Driver:
                     outcome = "done"
                     break
                 if now - last_health >= HEALTH_PERIOD_S:
+                    out = post_if_due()
+                    if out:
+                        outcome, detail = out
+                        break
                     last_health = now
                     out = self._health_check(run, holds0, would0, trips0)
                     if out:
                         outcome, detail = out
                         break
                 if now - last_scan >= SCAN_PERIOD_S:
+                    out = post_if_due()
+                    if out:
+                        outcome, detail = out
+                        break
                     last_scan = now
-                    self._scan_row(run, c)
-                    ahead = self.scan_ahead()
+                    ahead = self._scan(run, c)
                     if ahead is not None:
                         scan_min = ahead if scan_min is None else min(scan_min, ahead)
                 if self.clock() - t0 >= cap:
@@ -609,7 +641,6 @@ class Driver:
                 outcome = "interrupted"
             r["outcome"], r["detail"] = outcome, detail
         r["scan_nearest_ahead_min_m"] = scan_min
-        last = hist[-1]
         r["at_stop"] = at_send(hist, r["t_stop_sent"])
         rest = self._rest(run, hist)
         r.update(rest)
@@ -640,12 +671,6 @@ class Driver:
                 run.row["last_would_trip"] = tilt.get("last_would_trip")
                 return "would_trip_abort", tilt.get("last_would_trip")
         return None
-
-    def _scan_row(self, run: Run, c: Condition) -> None:
-        if c.get("whole_scan"):
-            sc = self.s.get("/scan")
-            if sc:
-                self.log.write({"type": "scan", "run": run.id, "t": self.clock(), "scan": sc})
 
     def _rest(self, run: Run, hist: list) -> dict:
         """Wait for both wheels under REST_M_S over REST_WINDOW_S."""
@@ -714,6 +739,8 @@ class Driver:
         th.start()
         holds0, would0, trips0 = r["holds_start"], r["would_trips_start"], r["tilt_trips_start"]
         last_health = t0
+        last_scan = -1e9
+        scan_min = None
         outcome = detail = None
         try:
             while th.is_alive():
@@ -732,7 +759,11 @@ class Driver:
                     if out and out[0] != "held":         # 3.35's stall rule ends a verb itself
                         outcome, detail = out
                         break
-                self._scan_row(run, c)
+                if now - last_scan >= SCAN_PERIOD_S:
+                    last_scan = now
+                    ahead = self._scan(run, c)
+                    if ahead is not None:
+                        scan_min = ahead if scan_min is None else min(scan_min, ahead)
                 if now - t0 >= backstop:
                     outcome, detail = "cap", f"the verb outlived {backstop:.1f} s"
                     break
@@ -746,6 +777,7 @@ class Driver:
         th.join(timeout=2.0)
         ans = box.get("answer")
         r["action_answer"] = ans
+        r["scan_nearest_ahead_min_m"] = scan_min
         r["t_verb_end"] = box.get("t")
         if outcome is None:
             if not ans or ans.get("executed") is False:
@@ -806,6 +838,22 @@ class Driver:
             back = Condition(c.block, "return", "drift", p, 1, c.station, "return")
         rr = Run(back, 1, 1, kind="return", name=f"return after {run.name}", id=f"{run.id}-return")
         self.drive(rr)
+
+
+def nearest_ahead(sc: Optional[dict]) -> Optional[float]:
+    if not sc or not sc.get("usable") or not sc.get("ranges_m"):
+        return None
+    a0, da = sc.get("angle_min_deg"), sc.get("angle_increment_deg")
+    if a0 is None or not da:
+        return None
+    best = None
+    for i, r in enumerate(sc["ranges_m"]):
+        if r is None:
+            continue
+        a = (a0 + i * da + 180.0) % 360.0 - 180.0
+        if abs(a) <= AHEAD_DEG and (best is None or r < best):
+            best = r
+    return best
 
 
 def refusal_outcome(reason: str) -> str:
@@ -887,7 +935,8 @@ def at_send(hist: list, t: float) -> dict:
     if sp is None or last.odo_m is None or last.pos_l is None:
         out.update(odo_m=last.odo_m, pos_rad=[last.pos_l, last.pos_r])
         return out
-    out["odo_m"] = round(last.odo_m + (abs(sp[0]) + abs(sp[1])) / 2 * dt, 4)
+    # The path grows with the mean travel: a pivot's opposite wheels add none.
+    out["odo_m"] = round(last.odo_m + abs(sp[0] + sp[1]) / 2 * dt, 4)
     out["pos_rad"] = [last.pos_l + sp[0] / WHEEL_RADIUS_M * dt, last.pos_r + sp[1] / WHEEL_RADIUS_M * dt]
     return out
 
@@ -939,15 +988,54 @@ def run_block(drv: Driver, name: str, conds: list, *, once=False, first_run=Fals
     queue = plan_runs(conds, once, first_run)
     rerun_attempts = rerun_attempts if rerun_attempts is not None else {}
     skip_conds = set()
+    # Every run's id is unique in the log, across a redo and across a block
+    # started again into the same (appended) file: the block's start, a
+    # random tag and a count of the runs this block drove.
+    nonce = f"{int(time.time())}-{uuid.uuid4().hex[:6]}"
+    seq = itertools.count(1)
+
+    def finish(c: Condition, attempt: int) -> None:
+        """The 15 % rule's early warning, once a condition's runs are over --
+        however its last run ended (done, skipped, a person's stop)."""
+        qty = cv_quantity(c)
+        if not qty or once or first_run:
+            return
+        done = [x.get(qty) for x in by_cond.get((c.label, attempt), []) if x["outcome"] == "done"]
+        val = cv(done) if len(done) >= 5 else None
+        drv.log.write({"type": "cv", "condition": c.label, "attempt": attempt, "quantity": qty,
+                       "n": len(done), "cv": val})
+        if val is None:
+            return
+        drv.say(f"   wheel CV of {qty} over {len(done)} runs: {100 * val:.1f} %")
+        if val > CV_LIMIT and attempt == 1 and not drv.auto and drv.ask(
+                f"   over 15 %: re-run this condition's {c.runs} runs at the block's end? y/N: "
+        ).strip().lower() == "y":
+            rerun_attempts[c.label] = 2
+            queue.extend((c, k) for k in range(1, c.runs + 1))
+
+    def skipped(run, why, rest=False):
+        drv.log.write({"type": "skipped", "run": run.id, "name": run.name, "t": drv.clock(),
+                       "why": why, "rest_of_condition": rest})
+
+    current = None                  # (condition, attempt) whose runs are under way
     i = 0
-    while i < len(queue):
+    while True:
+        if i >= len(queue):
+            if current is None:
+                break
+            finish(*current)        # may queue a re-run: then the loop goes on
+            current = None
+            continue
         c, n = queue[i]
         i += 1
-        if c.label in skip_conds:
-            continue
         attempt = rerun_attempts.get(c.label, 1)
+        if current is not None and (current[0].label, current[1]) != (c.label, attempt):
+            finish(*current)
+        current = (c, attempt)
+        if c.label in skip_conds and attempt == 1:
+            continue
         run = Run(c, n, attempt, name=f"{c.label} r{n}" + (f" (attempt {attempt})" if attempt > 1 else ""),
-                  id=f"{name}|{c.label}|a{attempt}|r{n}")
+                  id=f"{name}|{c.label}|a{attempt}|r{n}|{nonce}.{next(seq)}")
         drv.say(f"\n== {run.name}   station {c.station}" + ("   HELD OUT" if c.heldout else ""))
         drv.say(f"   {where(c)}")
         if not drv.auto:
@@ -961,8 +1049,7 @@ def run_block(drv: Driver, name: str, conds: list, *, once=False, first_run=Fals
                 drv.log.write({"type": "block_end", "t": drv.clock(), "why": "q"})
                 return rows
             if a in ("s", "c"):
-                drv.log.write({"type": "skipped", "run": run.id, "t": drv.clock(),
-                               "rest_of_condition": a == "c"})
+                skipped(run, "the user", rest=a == "c")
                 if a == "c":
                     skip_conds.add(c.label)
                 continue
@@ -972,22 +1059,23 @@ def run_block(drv: Driver, name: str, conds: list, *, once=False, first_run=Fals
             drv.say(f"   not ready: {why}")
             if why == "person_stop latched":
                 if not drv.wait_person_stop():
+                    drv.log.write({"type": "block_end", "t": drv.clock(), "why": "q"})
                     return rows
             elif drv.auto:
                 tries += 1
                 if tries >= GATE_TRIES_AUTO:
-                    drv.log.write({"type": "run", "run": run.id, "name": run.name, "outcome": "gate",
-                                   "detail": why, "condition": c.label, "block": c.block})
                     break
                 drv.sleep(0.5)
             else:
                 a = drv.ask("Enter to check again, s skip, q end the block: ").strip().lower()
                 if a == "q":
+                    drv.log.write({"type": "block_end", "t": drv.clock(), "why": "q"})
                     return rows
                 if a == "s":
                     break
             why = drv.gate()
         if why:
+            skipped(run, f"gate: {why}")
             continue
         if not drv.auto:
             for k in range(COUNTDOWN_S, 0, -1):
@@ -1002,6 +1090,7 @@ def run_block(drv: Driver, name: str, conds: list, *, once=False, first_run=Fals
             drv.say(f"   FLAG: {row['flag']}")
         if row["outcome"] == "person_stop":
             if not drv.wait_person_stop():
+                drv.log.write({"type": "block_end", "t": drv.clock(), "why": "q"})
                 return rows
             if not drv.auto and drv.ask("Redo this run? y/N: ").strip().lower() == "y":
                 queue.insert(i, (c, n))
@@ -1010,23 +1099,6 @@ def run_block(drv: Driver, name: str, conds: list, *, once=False, first_run=Fals
             drv.wait_tilt_clear()
         if drv.rehearse_return:
             drv.return_lane(run, row)
-        # The 15 % rule's early warning, after the condition's last run.
-        last_of_cond = i >= len(queue) or queue[i][0].label != c.label
-        qty = cv_quantity(c)
-        if last_of_cond and qty and not once:
-            done = [x.get(qty) for x in by_cond.get((c.label, attempt), []) if x["outcome"] == "done"]
-            val = cv(done) if len(done) >= 5 else None
-            drv.log.write({"type": "cv", "condition": c.label, "attempt": attempt, "quantity": qty,
-                           "n": len(done), "cv": val})
-            if val is not None:
-                drv.say(f"   wheel CV of {qty} over {len(done)} runs: {100 * val:.1f} %")
-                if val > CV_LIMIT and attempt == 1:
-                    rerun = (not drv.auto and drv.ask(
-                        f"   over 15 %: re-run this condition's {c.runs} runs at the block's end? y/N: "
-                    ).strip().lower() == "y")
-                    if rerun:
-                        rerun_attempts[c.label] = 2
-                        queue.extend((c, k) for k in range(1, c.runs + 1))
     drv.log.write({"type": "block_end", "t": drv.clock(), "why": "done"})
     return rows
 

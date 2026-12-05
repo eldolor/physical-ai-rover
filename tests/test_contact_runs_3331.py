@@ -573,6 +573,87 @@ def test_the_fifteen_percent_warning_offers_a_rerun(tmp_path):
     assert [r["attempt"] for r in out] == [1] * 5 + [2] * 5
 
 
+# ---------- from the reviews ----------
+
+def test_a_non_2xx_answer_is_a_refusal_not_a_success(tmp_path):
+    clock = Clock()
+    stub = Stub(clock)
+
+    def handler(request):
+        if request.method == "POST" and request.url.path == "/wheels":
+            stub.posts.append((clock.t, "/wheels", None))
+            return httpx.Response(401, json={"detail": "bad secret"})
+        return stub.handler(request)
+
+    client = httpx.Client(transport=httpx.MockTransport(handler), base_url="http://stub")
+    drv = cr.Driver(cr.Server("http://stub", "x", client=client), cr.RunLog(str(tmp_path / "l.jsonl")),
+                    cr.load_conditions()["meta"], auto=True, ask=lambda p: "q", say=lambda m: None,
+                    sleep=clock.sleep, clock=clock)
+    drv.session("T", {})
+    r = drive(drv, cond("stop", v=0.3))
+    assert r["outcome"] == "refused:http_401" and r["detail"] == "bad secret"
+    assert len([p for p in stub.posts if p[1] == "/wheels"]) == 1
+
+
+def test_run_ids_are_unique_across_a_redo_and_a_restarted_block(tmp_path):
+    drv, stub, clock, asked, log = make(tmp_path, auto=False,
+                                        answers=["", "yes", "y", "", ""],
+                                        refuse_after=(0.5, "person_stop"))
+    c = cond("stop", v=0.1)
+    real = stub.post
+
+    def once(path, body):          # the person's stop on the first run only
+        out = real(path, body)
+        if out.get("reason") == "person_stop":
+            stub.refuse_after = None
+        return out
+    stub.post = once
+    out = cr.run_block(drv, "T", [c])
+    assert [r["outcome"] for r in out] == ["person_stop", "done"]
+    assert out[0]["run"] != out[1]["run"] and out[0]["name"] == out[1]["name"]
+    again = cr.run_block(drv, "T", [c], once=True)          # the same block into the same file
+    assert again[0]["run"] not in {r["run"] for r in out}
+
+
+def test_the_cv_row_is_written_when_the_last_run_is_skipped(tmp_path):
+    drv, stub, clock, asked, log = make(tmp_path, auto=False, answers=[""] * 5 + ["s"])
+    c = cond("stop", v=0.3)
+    cr.run_block(drv, "T", [cr.Condition("T", "X", "stop", c.params, 6, "lane", c.label)])
+    cvs = rows(log, "cv")
+    assert len(cvs) == 1 and cvs[0]["n"] == 5      # (the stub stops dead: no spread to compute)
+    assert rows(log, "skipped")[0]["why"] == "the user"
+
+
+def test_a_run_skipped_at_the_gate_is_logged(tmp_path):
+    drv, stub, clock, asked, log = make(tmp_path, auto=False, battery=11.0, answers=["", "s"])
+    cr.run_block(drv, "T", [cond("stop", v=0.3)])
+    sk = rows(log, "skipped")
+    assert len(sk) == 1 and "under the floor" in sk[0]["why"]
+
+
+def test_a_pivots_stop_odometry_is_not_carried_forward():
+    hist = [cr.Sample(0.0, 0.5, 0.0, 0.0, 0.0), cr.Sample(0.1, 0.5, 0.0, -0.5, 0.5)]
+    out = cr.at_send(hist, 0.14)
+    assert out["odo_m"] == pytest.approx(0.5)
+    assert out["pos_rad"][1] - 0.5 == pytest.approx(0.2, abs=1e-9)
+
+
+def test_the_firmware_is_read_per_run_from_frames_read(tmp_path):
+    drv, stub, clock, *_ = make(tmp_path, fork=False)
+    assert drv.fork is False
+    stub.fork = True
+    r = drive(drv, cond("pivot", w=2.5, angle_deg=45))
+    assert r["fork_firmware"] is True and r["stop_rule"] == "wheel_angle"
+
+
+def test_a_press_condition_with_speed_zero_is_refused_at_load(tmp_path):
+    bad = tmp_path / "c.yaml"
+    bad.write_text("version: 1\nblocks:\n  B: {station: x, conditions: "
+                   "[{id: D, type: press, speed: 0, travel_m: 0.3, runs: 1}]}\n")
+    with pytest.raises(ValueError, match="speed"):
+        cr.load_conditions(str(bad))
+
+
 # ---------- the fakes ----------
 
 def _stack(**kw):
@@ -669,6 +750,7 @@ def _safe_rows(log):
         return []
 
 
+@pytest.mark.timing
 def test_c6_the_run_log_finds_the_runs_frames(lane, tmp_path):
     drv, log = fake_driver(lane, tmp_path, "c6")
     r = cr.run_block(drv, "C6", [pick("B1", "D1 HW 0.20")], once=True)[0]
@@ -687,6 +769,7 @@ def test_c6_the_run_log_finds_the_runs_frames(lane, tmp_path):
     assert zero and zero[0]["mono"] - r["t_stop_sent"] < 0.2
 
 
+@pytest.mark.timing
 def test_c1_on_stock_pivots_stop_by_time(tmp_path):
     with _stack(run_dir=str(tmp_path / "stock"), firmware="stock") as st:
         drv, log = fake_driver(st, tmp_path, "stock")
@@ -710,6 +793,7 @@ def low_step(tmp_path_factory):
     st.close()
 
 
+@pytest.mark.timing
 def test_c8_the_hold_abort_on_the_fakes_low_step_3_of_3(low_step, tmp_path):
     drv, log = fake_driver(low_step, tmp_path, "c8")
     c = cr.Condition("C8", "L", "drift", {"v": 0.1, "distance_m": 2.2}, 3, "lane", "low step 0.10")
