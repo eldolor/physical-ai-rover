@@ -68,7 +68,7 @@ CAL_TOLERANCE = 0.30       # ADAPTER.md: a soft layer's sink within 30 %
 IMPEDANCE = 0.6312         # amendment 10: solimp dmin = dmax on compliant runs, one value for both
                            # compliances, chosen so a 5 cm drop's first peak sits near the bracket's
                            # middle (~10 / ~15 mm); SETTINGS.md has the probe
-COMPLIANCE_CAL_VERSION = "a10u"  # the compliance entries' meaning (a10 plus contact_slopes, own height)
+COMPLIANCE_CAL_VERSION = "a10v"  # the compliance entries' meaning (a10, contact_slopes, the wheels' drop)
 CAL_VERSION = "a10"        # the calibration's meaning: a cache entry of another version is a miss
 SOLIMP_WIDTH = 0.001       # m: MuJoCo's default width (irrelevant with dmin = dmax)
 # m: the cloth tile and cable segment actually stepped (amendment 5's bounds
@@ -92,11 +92,6 @@ def _piece_resolution(name: str, kind: str):
 
 
 DROP_SECONDS = 0.8         # s: the drop probe's length (touchdown at ~0.1 s, the peak ~20 ms later)
-
-
-def gap_time(gap: float, g: float) -> float:
-    """The free fall's time over the drop's gap (the touchdown)."""
-    return math.sqrt(2.0 * gap / g)
 
 
 class CalibrationMiss(RuntimeError):
@@ -647,11 +642,14 @@ class Sim:
         if target > 0:
             key = (f"compliance:{COMPLIANCE_CAL_VERSION}:d={IMPEDANCE!r}:"
                    f"{self.point['compliance']}:{rest}")
-            if key not in table or "error" in table[key].get("slopes", {}):
+            def failed(e):
+                return "error" in e.get("slopes", {}) or "error" in e.get("drop", {}) \
+                    or bool(e.get("drop_errors"))
+            if key not in table or failed(table[key]):
                 entry = self._calibrate_compliance(target)
                 table[key] = entry
-                # a failed slope measurement is used this run, never cached
-                changed = "error" not in entry["slopes"] or changed
+                # a failed measurement or drop check is used this run, never cached
+                changed = (not failed(entry)) or changed
             self._impedance = table[key]["impedance"]
             self._slopes = table[key]["slopes"]
             self._drop = table[key]["drop"]
@@ -675,16 +673,20 @@ class Sim:
 
     def _calibrate_compliance(self, target: float) -> dict:
         """Amendments 8 and 10: the impedance is fixed (IMPEDANCE); the
-        timeconst is bisected for the static sag; the 5 cm drop's peak and the
-        damping ratio it implies are recorded beside it (unscored)."""
+        timeconst is bisected for the static sag; the wheels' drop
+        (`_wheel_drop`, checked by `common.check_drop`, which also gives the
+        implied damping ratio) and the contact slopes are measured beside it."""
         k = self.point["mass"] * self.P["gravity"] / target
         self._impedance = IMPEDANCE
         try:
             st = self._bisect(lambda tc: self._settle_sink(rover_tc=tc), target)
         except CalibrationMiss as miss:
             raise CalibrationMiss(f"{self.point['compliance']} at d {IMPEDANCE}: {miss}", miss.sag) from miss
-        drop = self._wheel_drop(st["timeconst"])
-        errs, rec = C.check_drop(self.P, self.point, drop)
+        try:
+            drop = self._wheel_drop(st["timeconst"])
+            errs, rec = C.check_drop(self.P, self.point, drop)
+        except Exception as e:  # noqa: BLE001 - recorded against the point, not fatal
+            drop, errs, rec = {"error": f"{type(e).__name__}: {e}"}, [f"drop failed: {e}"], None
         if errs:
             import warnings
             warnings.warn("; ".join(errs))
@@ -741,8 +743,10 @@ class Sim:
         """ADAPTER.md's drop (amendment 10): the Rover dropped level from
         `compliance_check.drop_gap` of wheel-to-floor gap onto flat floor at
         this point, every step (1 ms); each wheel's deepest floor contact
-        from `contacts()`; the deepest wheel's FIRST peak, its time, and the
-        time it settles (within 5 % of its last 0.2 s mean for good)."""
+        from `contacts()`; the deepest wheel's FIRST peak (its first contact
+        episode's maximum), its time and the time it settles (within 5 % of
+        its last 0.2 s mean for good; None if that window still moves), both
+        from the observed touchdown."""
         gap = float(self.P["compliance_check"]["drop_gap"])
         sim = self._probe_sim(tc, start_z=gap)
         n = int(round(DROP_SECONDS / DT))
@@ -756,24 +760,32 @@ class Sim:
         finally:
             sim.close()
         t = (np.arange(n) + 1) * DT
+        touched = [np.flatnonzero(d > 0) for d in depth.values()]
+        if not any(len(o) for o in touched):
+            raise RuntimeError("the drop never touched the floor")
+        t_touch = float(t[min(o[0] for o in touched if len(o))])
         best = None
         for w, d in depth.items():
             on = np.flatnonzero(d > 0)
             if not len(on):
                 continue
-            j = on[0]
-            while j + 1 < n and d[j + 1] >= d[j]:
-                j += 1                                  # up to the first maximum
-            if best is None or d[j] > best[1]:
-                best = (w, float(d[j]), float(t[j]), d)
-        if best is None:
-            raise RuntimeError("the drop never touched the floor")
+            # the first contact episode's maximum, up to where the depth has
+            # fallen 10 % below its running maximum (solver jitter is smaller)
+            j, top = on[0], on[0]
+            while j + 1 < n and d[j + 1] > 0 and d[j + 1] >= 0.9 * d[top]:
+                j += 1
+                if d[j] > d[top]:
+                    top = j
+            if best is None or d[top] > best[1]:
+                best = (w, float(d[top]), float(t[top]), d)
         w, p, tp, d = best
-        final = float(d[-int(round(0.2 / DT)):].mean())
-        off = np.flatnonzero(np.abs(d - final) > 0.05 * max(final, 1e-9))
-        settle = float(t[off[-1] + 1]) if len(off) and off[-1] + 1 < n else float(t[-1])
-        return {"p": p, "wheel": w, "peak_t": tp - gap_time(gap, self.P["gravity"]),
-                "settle_t": settle - gap_time(gap, self.P["gravity"])}
+        tail = d[-int(round(0.2 / DT)):]
+        final = float(tail.mean())
+        settle = None
+        if final > 0 and float(np.ptp(tail)) <= 0.05 * final:
+            off = np.flatnonzero(np.abs(d - final) > 0.05 * final)
+            settle = float(t[off[-1] + 1]) - t_touch if len(off) and off[-1] + 1 < n else None
+        return {"p": p, "wheel": w, "peak_t": tp - t_touch, "settle_t": settle}
 
     def drop_peak(self) -> dict:
         """ADAPTER.md (amendment 10): {"p", "wheel", "peak_t", "settle_t"},
@@ -781,6 +793,8 @@ class Sim:
         of mass (times from the touchdown)."""
         if self._drop is None:
             raise RuntimeError("drop_peak() on a rigid point")
+        if "error" in self._drop:
+            raise RuntimeError(f"drop not measured: {self._drop['error']}")
         return dict(self._drop)
 
     def _probe_sim(self, rtc, start_z=0.0, gscale: float = 1.0, soft_body=None, stc=None):

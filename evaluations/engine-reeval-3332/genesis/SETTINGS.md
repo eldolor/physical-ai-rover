@@ -185,8 +185,9 @@ for both compliances, about 10 mm at 1.5 mm and 15 mm at 3 mm).
   params.json) of wheel-to-floor gap, each wheel's deepest floor contact
   from `contacts()` every 1 ms step, the deepest wheel's first peak: 9.84 mm
   (L0) and 14.10 mm (R0), the same as the centre-of-mass probe's;
-  `common.check_drop` passes both (implied zeta 0.242 / 0.270); peak 33 /
-  47 ms and settled 0.46 / 0.52 s after touchdown (unscored).
+  `common.check_drop` passes both (implied zeta 0.242 / 0.270); peak 32 /
+  46 ms after touchdown; settled 0.46 s after it at 1.5 mm, not within the
+  0.8 s probe at 3 mm (unscored; None in the record).
 * It is cached in `R1/results/genesis/calib-default.json`
   (`common.cal_save`, under the params' fingerprint), keyed by the point's
   compliance, mass and centre of mass (the motor and friction axes do not
