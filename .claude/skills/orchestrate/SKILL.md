@@ -14,6 +14,13 @@ by section; read a section only when you do that thing.
 
 ## 0. Start-up, on a reading budget
 
+**Guard (3.336; first, before reading anything).** Proceed only if (a) the
+user's own message in this conversation asks for an orchestrator, or (b)
+your prompt contains "Take over from <session id>" and a handoff file for
+that scope exists in `docs/handoffs/`. Otherwise stop and report that you
+were not asked. Nothing else stops an unasked session that has the Skill
+tool from becoming an orchestrator.
+
 A fresh session already holds about 100K tokens before its first tool call
 (measured 2026-12-03, REFERENCE G), and every token you read is re-read on
 every later turn. So read exactly this, nothing more:
@@ -151,7 +158,7 @@ cost of re-reading a bigger context every turn; REFERENCE G). If it reads 0, han
 * `create_session` your successor: your `configured_model`, `effort`
   "high", source `dev`, title "Orchestrator (<scope>)". `create_session`
   refuses a prompt that opens with "/", so the prompt opens with words
-  and the successor loads this skill itself (3.336; the user, 2026-12-04):
+  and the successor loads this skill itself (3.336; the user chose automatic handovers, 2026-12-04, relayed by the previous orchestrator):
 
   Successor prompt (exact):
   ```
