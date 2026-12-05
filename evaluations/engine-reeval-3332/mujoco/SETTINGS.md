@@ -76,32 +76,55 @@ applied here, except the two this section says why not.
     otherwise).
 * **P's compliance** (amendment 1; ADAPTER.md: "derive the engine's stiffness
   parameter (... solref's time constant, ...) so the Rover at rest on flat
-  floor at this point sinks that much"). **rigid**: the Rover's geoms carry
-  the default (0.004, 1). **compliant_1.5mm, compliant_3mm**: the Rover's
-  collision geoms (tyres and chassis boxes: "every Rover-to-scene and
-  Rover-to-floor contact") carry `solref` (tau, 1), and tau is **bisected in
-  log space** until the Rover's chassis at rest on H0's flat floor sinks
-  `common.static_deflection(P, point)` below the rigid run's, within 2 %,
-  after **4 s** at rest (a probe found the sink within 0.1 % of its final
-  value by 4 s and still 2-3 % off at 2 s for the softest layers). Under
-  `solmix` series, a Rover-floor contact then combines the two time
-  constants in series (*Modeling*, "Contact parameters": "When both surfaces
-  are critically damped ... reduces to the RMS time constant"). Damping ratio
-  1, MuJoCo's default. The scenes' surfaces keep the rigid (0.004, 1): edges
-  are wood, tile and steel; carpets and shag are section 4's soft layers.
-  Cached in `R1/results/mujoco/calib-default.json` per compliance, mass and
-  centre of mass. Measured (a probe, the cache's values):
+  floor at this point sinks that much"; **amendment 8**, the orchestrator,
+  2026-12-05, after a second-opinion review: the compliant contact is "a
+  linear contact of stiffness k = load / deflection, statically AND
+  dynamically"). **rigid**: the Rover's geoms carry the default (0.004, 1)
+  and `solimp`. **compliant_1.5mm, compliant_3mm**: the Rover's collision
+  geoms (tyres and chassis boxes: "every Rover-to-scene and Rover-to-floor
+  contact") carry **`solimp` (0.1, 0.1, 0.001, 0.5, 2)** and `solref` (tau,
+  1), tau **bisected in log space** (from 2 dt) until the Rover's chassis at
+  rest on H0's flat floor sinks `common.static_deflection(P, point)` below
+  the rigid run's, within 2 %, after **4 s** at rest. Cached in
+  `R1/results/mujoco/calib-default.json` per compliance, mass and centre of
+  mass.
+  * **Why the impedance, not the time constant alone** (the mapping chosen
+    before any run, not F1's revision). MuJoCo's constraint at rest obeys
+    `d k r = (1 - d) a0` (*Modeling*, "Solver parameters": "`a1 + d (b v + k
+    r) = (1 - d) a0`"), so a contact's dynamic stiffness `d k` is `(1 - d)`
+    times the static stiffness `a0 / r` that sets the sink. With the default
+    impedance (d 0.9-0.95) a 3 mm sink needs tau 0.234 s and the contact is
+    about ten times softer dynamically than its sag implies. Probes (not
+    recorded; 3 mm, 0.2 m/s, deepest contact): the default impedance gave
+    H9's drop 88.7 mm, H10's pet 125 mm, H8's spoke 6.8 mm; d = 0.1 gave
+    8.3 mm, 36.5 mm and 4.9 mm. *Modeling*, "Model parameters": "rest
+    penetration and static-friction creep both scale with `1 - d_0`": the
+    impedance is MuJoCo's documented knob for rest penetration.
+  * **Checks** (amendment 8's, probes here; the harness's 3.338.B check
+    governs). Quasi-static slope dF/dx (the six wheels' normal forces against
+    the chassis sink, gravity scaled to 1x and 4x the weight) against the
+    harness's k = m g / deflection:
 
-  | Mass | compliant_1.5mm: tau, sink | compliant_3mm: tau, sink |
-  |---|---|---|
-  | 3.9 kg | 0.1661 s, 1.504 mm | 0.2362 s, 3.043 mm |
-  | 4.4 kg | 0.1641 s, 1.507 mm | 0.2305 s, 2.976 mm |
+    | Mass, compliance | tau | Sink | k (m g / s) | dF/dx at 1x | dF/dx 1x to 4x | omega from the impulse response vs sqrt(k/m) |
+    |---|---|---|---|---|---|---|
+    | 3.9 kg, 1.5 mm | 0.0411 s | 1.519 mm | 25,506 N/m | -1.5 % | -1.5 % | 71 vs 81 rad/s (-12 %) |
+    | 3.9 kg, 3 mm | 0.0583 s | 3.053 mm | 12,753 N/m | -1.9 % | -1.9 % | 48 vs 57 rad/s (-17 %) |
+    | 4.4 kg, 1.5 mm | 0.0400 s | 1.478 mm | 28,776 N/m | +1.2 % | +1.2 % | 71 vs 81 rad/s (-12 %) |
+    | 4.4 kg, 3 mm | 0.0568 s | 2.971 mm | 14,388 N/m | +0.9 % | +0.9 % | 50 vs 57 rad/s (-13 %) |
 
-  `Sim.static_deflection` is the measured sink (0.0 on a rigid run).
-  **What this softness also does, recorded:** in MuJoCo's model the
-  friction rows' regularisation follows the normal's (`impratio` scales it),
-  so a softer normal also softens the tangential response (slow creep under
-  a sustained tangential load: *Modeling*, "Preventing slip").
+    The contact is critically damped (dampratio 1), so there is no
+    oscillation to count: omega is 1 / the time to the deepest dip after a
+    0.02 m/s downward kick, a coarse estimate on a six-wheeled body that
+    pitches; recorded as a cross-check, not a bar.
+  * **Static-friction creep** (the docs' warning above), recorded: on flat
+    floor at 0.2 m/s commanded at the nominal point, the Rover moves at
+    0.200 m/s rigid, 0.196 m/s at 1.5 mm and 0.192 m/s at 3 mm (2 % and 4 %
+    creep). The friction rows' regularisation follows the normal's
+    impedance (`impratio` scales it).
+
+  `Sim.static_deflection` is the measured sink (0.0 on a rigid run). H12's
+  compliant depth is the protocol's (amendment 9: per contact, depth beyond
+  F_n / k).
 * **Friction** (ADAPTER.md: "the Rover's tyres against a surface use that
   surface's `material.friction` as the PAIR's coefficient (set the engine's
   combination rule so the pair gets exactly it)"). `fricmix` `min` with
