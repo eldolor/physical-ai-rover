@@ -473,6 +473,18 @@ are not F1's one revision. The orchestrator was told of each.
   12 of 12 inside the bracket. Peaks 9.4-11.0 mm at 1.5 mm and 14.5-16.7 mm
   at 3 mm; implied zeta 0.245-0.297. `check_compliance` passes at all 12.
 
+* **The camera's own head is not drawn for `include_self` rays** (2026-12-05,
+  before any scene run): the two links that move with the lens
+  (`pt_link2`, `pt_camera_link`) render in the video only. The sensor layer
+  looks through them anyway (`sensors.SELF_SKIP`, re-casting a ray from
+  past the hit), and `reference.py` leaves them out, so the answer is the
+  same without the re-casts. Those re-casts gave every ray its own origin,
+  and each origin is a render here: the 5 fps camera cast took 35 s a frame,
+  and 1 s of phase 1 took 366 s of wall time. Now 1 s takes 11.7 s (RTF
+  about 0.17 with every sensor on: the scan's per-step casts and the 15 fps
+  depth take most of it). E1b against the CAD key after the change: IoU
+  0.999-1.000 in the four views checked.
+
 ## Revision
 
 None yet.

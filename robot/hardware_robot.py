@@ -67,6 +67,11 @@ which the firmware reports only in module type 2 -- the set-up's `T:4`
 turns that on for this boot, never rewriting the boot mission), never the
 angle commanded. No fresh measured angle, or a goal not reached in
 `PAN_SETTLE_TIMEOUT_S`, and the pan is unknown (`None`), never a guess.
+
+**The frame log** (3.331.B, behind `frame_log`, `ROBOT_FRAME_LOG` in
+`robot/factory.py`): every line read off the board (`rx`) and every command
+sent (`tx`; under the web route also each request, `dl`) goes to
+`robot/frame_log.py`, which only queues here; its own thread writes.
 """
 
 import collections
@@ -79,6 +84,7 @@ import time
 from typing import Optional
 
 from robot.board_http import HttpCommandSender
+from robot.frame_log import FrameLog, stamp
 from robot.interface import (
     RobotInterface, WheelFeedbackLost, unusable_attitude, unusable_battery, unusable_grid,
     unusable_odometry, unusable_scan, unusable_wheels)
@@ -210,7 +216,20 @@ class HardwareRobot(RobotInterface):
                  baud: int = 115200, track_scrub: float = 1.0, lidar=None, camera=None,
                  depth=None, command_url: Optional[str] = None, gimbal: bool = False,
                  camera_tilt_deg: Optional[float] = None,
-                 body: Optional[BodyDescription] = None):
+                 body: Optional[BodyDescription] = None,
+                 frame_log: Optional[FrameLog] = None):
+        # 3.331.B: owned from here on, closed by close() or by a failed start.
+        self._frame_log = frame_log
+        try:
+            self._init(port, sensors, baud, track_scrub, lidar, camera, depth, command_url,
+                       gimbal, camera_tilt_deg, body)
+        except BaseException:
+            if frame_log is not None:
+                frame_log.close()
+            raise
+
+    def _init(self, port, sensors, baud, track_scrub, lidar, camera, depth, command_url,
+              gimbal, camera_tilt_deg, body):
         if not track_scrub > 0:
             raise ValueError(f"track_scrub must be positive, got {track_scrub!r}")
         # Y7 (3.277): the description `describe()` serves, calibrated for
@@ -275,7 +294,9 @@ class HardwareRobot(RobotInterface):
         self.track_scrub = float(track_scrub)
         self._track_m = diff.track_m * self.track_scrub
         # 3.217: commands over the board's web route; None is the serial line.
-        self._http = HttpCommandSender(command_url) if command_url else None
+        self._http = (HttpCommandSender(command_url, on_event=(
+            self._frame_log.put if self._frame_log is not None else None))
+            if command_url else None)
         # 3.220: the pan-tilt, driven from here (off: the looks are `sensors'`).
         self.gimbal = bool(gimbal)
         self._pan_goal: Optional[float] = None      # deg, cw+, as last commanded
@@ -302,6 +323,7 @@ class HardwareRobot(RobotInterface):
         # 3.76 B1: deciding a wheel command and writing it are one step, so
         # the board's last command is always `_cmd`. Taken before `_lock`.
         self._write_lock = threading.RLock()
+        self._log_lock = threading.Lock()   # 3.331.B: a serial write and its log row
         self._cmd = (0.0, 0.0)          # rad/s, as last commanded
         # Each wheel's travel on the BOARD's odometer, m since it booted,
         # as estimated here; and what to add to make it travel since THIS
@@ -377,11 +399,26 @@ class HardwareRobot(RobotInterface):
         False when the route is stale and `obj` was a non-zero wheel
         command: a zero went in its place."""
         if self._http is not None:
-            ok = self._http.submit(obj)
+            ok = self._http.submit(obj)     # it logs its own tx, dl and gone rows (3.331.B)
             if not ok:
                 self.link_error = ("the web route to the motor board is not delivering"
                                    + (f": {self._http.last_error}" if self._http.last_error else ""))
             return ok
+        flog = self._frame_log
+        if flog is None:
+            return self._write_line(obj)
+        # 3.331.B: the write, its id and its row in one step, so the log's
+        # order is the wire's (the reader's sends take no `_write_lock`).
+        # A leaf lock: nothing is taken inside it but the log's own.
+        with self._log_lock:
+            mono, wall = stamp()
+            ok = self._write_line(obj)
+            flog.put({"dir": "tx", "route": "serial", "mono": mono, "wall": wall,
+                      "written": time.monotonic(), "id": flog.command_id(),
+                      "cmd": dict(obj), "ok": ok})     # a copy: the writer serialises later
+        return ok
+
+    def _write_line(self, obj: dict) -> bool:
         try:
             os.write(self._fd, (json.dumps(obj) + "\n").encode())
             return True
@@ -429,7 +466,12 @@ class HardwareRobot(RobotInterface):
                     "link_error": self.link_error,
                     "command_route": "serial" if self._http is None else "http",
                     "gimbal": self._gimbal_locked(time.monotonic()) if self.gimbal else None,
-                    "command": None if self._http is None else self._http.status()}
+                    "command": None if self._http is None else self._http.status(),
+                    # 3.331.B: the frame log, or None when ROBOT_FRAME_LOG is unset.
+                    "frame_log_dropped": (0 if self._frame_log is None
+                                          else self._frame_log.dropped),
+                    "frame_log": (None if self._frame_log is None
+                                  else self._frame_log.status())}
 
     def _reader(self):
         # select() with a timeout rather than a bare blocking read: on macOS,
@@ -442,6 +484,7 @@ class HardwareRobot(RobotInterface):
                 if not ready:
                     continue
                 chunk = os.read(self._fd, 4096)
+                heard = stamp()             # 3.331.B: the lines' arrival
             except (OSError, ValueError) as e:
                 # The line is gone. No more frames, so the readings go stale
                 # by themselves; what is left is to say why.
@@ -453,8 +496,10 @@ class HardwareRobot(RobotInterface):
                 self._link_lost("the serial line hung up (end of file)")
                 return
             self._buf += chunk
+            flog = self._frame_log
             while b"\n" in self._buf:
                 line, self._buf = self._buf.split(b"\n", 1)
+                counted = self.frames
                 try:
                     frame = json.loads(line)
                     if isinstance(frame, dict) and frame.get("T") == 1001:
@@ -465,6 +510,13 @@ class HardwareRobot(RobotInterface):
                     # 3.76 B2: never the end of the reader.
                     self.frames_dropped += 1
                     self.last_drop = f"{type(e).__name__}: {e}"[:200]
+                if flog is not None:
+                    # Bytes: the writer thread decodes them (3.331.B B4). Put
+                    # after the line is handled, so a command it caused (a
+                    # reboot's set-up) can precede it in the file: `mono`
+                    # orders them.
+                    flog.put({"dir": "rx", "mono": heard[0], "wall": heard[1], "raw": line,
+                              "frame": self.frames != counted})
 
     def _link_lost(self, why: str) -> None:
         """The reader is ending: say why, and zero a standing command now --
@@ -1202,8 +1254,14 @@ class HardwareRobot(RobotInterface):
                                     if self.camera is not None:
                                         self.camera.close()
                                 finally:
-                                    if self.depth is not None:
-                                        self.depth.close()
+                                    try:
+                                        if self.depth is not None:
+                                            self.depth.close()
+                                    finally:
+                                        # 3.331.B: last, so the stop and its
+                                        # delivery rows are in the file.
+                                        if self._frame_log is not None:
+                                            self._frame_log.close()
 
     def __getattr__(self, name):
         # The sim's body extras (`world`, for the world model's truth) when
