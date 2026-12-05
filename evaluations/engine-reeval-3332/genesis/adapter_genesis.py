@@ -69,7 +69,7 @@ IMPEDANCE = 0.6312         # amendment 10: solimp dmin = dmax on compliant runs,
                            # compliances, chosen so a 5 cm drop's first peak sits near the bracket's
                            # middle (~10 / ~15 mm); SETTINGS.md has the probe
 DROP_H = 0.05              # m: the impact calibration's flat drop (amendment 8's dynamic half)
-CAL_VERSION = "a10"         # the calibration's meaning: a cache entry of another version is a miss
+CAL_VERSION = "a10"        # the calibration's meaning: a cache entry of another version is a miss
 SOLIMP_WIDTH = 0.001       # m: MuJoCo's default width (irrelevant with dmin = dmax)
 # m: the cloth tile and cable segment actually stepped (amendment 5's bounds
 # are params.json's; the orchestrator's rule picks the finest whose untimed
@@ -214,9 +214,9 @@ class Sim:
         """Amendment 8: a linear contact, statically and dynamically. Every
         Rover-facing pair (the Rover's geoms and every geom they can meet,
         both carrying these, so Genesis's mean mixing changes nothing) has a
-        fixed impedance d (solimp dmin = dmax) and a timeconst, both
-        calibrated (`_calibrate`): the timeconst for the static sag, d for the
-        drop (SETTINGS.md)."""
+        fixed impedance d (solimp dmin = dmax, IMPEDANCE: amendment 10, one
+        value for both compliances) and a timeconst calibrated for the static
+        sag (`_calibrate`; SETTINGS.md)."""
         d = self._impedance
         return {"solref": _f([self._timeconst_rover, 1.0 / math.sqrt(d)]),
                 "solimp": _f([d, d, SOLIMP_WIDTH, 0.5, 2.0])}
@@ -635,7 +635,7 @@ class Sim:
         rest = f"mass={self.point['mass']!r}:com_x={self.point['com_x']!r}"
         changed = False
         if target > 0:
-            key = f"compliance:{CAL_VERSION}:{self.point['compliance']}:{rest}"
+            key = f"compliance:{CAL_VERSION}:d={IMPEDANCE!r}:{self.point['compliance']}:{rest}"
             if key not in table:
                 table[key] = self._calibrate_compliance(target)
                 changed = True
@@ -679,19 +679,30 @@ class Sim:
         damping ratio it implies are recorded beside it (unscored)."""
         k = self.point["mass"] * self.P["gravity"] / target
         self._impedance = IMPEDANCE
-        st = self._bisect(lambda tc: self._settle_sink(rover_tc=tc), target)
+        try:
+            st = self._bisect(lambda tc: self._settle_sink(rover_tc=tc), target)
+        except CalibrationMiss as miss:
+            raise CalibrationMiss(f"{self.point['compliance']} at d {IMPEDANCE}: {miss}", miss.sag) from miss
         peak = self._drop_peak(st["timeconst"])
+        crit, free = self._linear_drop_peak(k, 1.0), self._linear_drop_peak(k, 0.0)
+        bracket = (0.85 * crit, 1.15 * free)
+        where = "inside" if bracket[0] <= peak <= bracket[1] else (
+            "below" if peak < bracket[0] else "above (deeper than an undamped spring)")
+        if where != "inside":
+            import warnings
+            warnings.warn(f"drop peak {1000 * peak:.2f} mm {where} amendment 10's bracket "
+                          f"{1000 * bracket[0]:.2f}..{1000 * bracket[1]:.2f} mm")
         return dict(st, impedance=IMPEDANCE, drop_peak_m=peak, k_harness=k,
-                    drop_linear_critical_m=self._linear_drop_peak(k, 1.0),
-                    drop_linear_undamped_m=self._linear_drop_peak(k, 0.0),
-                    implied_zeta=self._implied_zeta(k, peak))
+                    drop_linear_critical_m=crit, drop_linear_undamped_m=free,
+                    drop_bracket_m=list(bracket), drop_in_bracket=where,
+                    implied_zeta=self._implied_zeta(k, peak, crit, free))
 
-    def _implied_zeta(self, k: float, peak: float):
+    def _implied_zeta(self, k: float, peak: float, crit: float, free: float):
         """The damping ratio of a linear spring-damper of k whose drop peak is
-        `peak` (bisection; None outside [0, 1])."""
-        lo, hi = 0.0, 1.0
-        if not (self._linear_drop_peak(k, 1.0) <= peak <= self._linear_drop_peak(k, 0.0)):
+        `peak` (bisection; None outside [crit, free], the zeta 1 and 0 peaks)."""
+        if not (crit <= peak <= free):
             return None
+        lo, hi = 0.0, 1.0
         for _ in range(30):
             z = 0.5 * (lo + hi)
             lo, hi = (lo, z) if self._linear_drop_peak(k, z) < peak else (z, hi)
