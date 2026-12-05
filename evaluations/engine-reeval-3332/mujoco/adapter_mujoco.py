@@ -1035,6 +1035,7 @@ class Sim:
             return dist, np.array([], dtype=object), np.array([], dtype=object)
         uniq, inv = np.unique(o, axis=0, return_inverse=True)
         inv = inv.reshape(-1)
+        shells: dict = {}                  # each cloth shell's faces, once this call
         for k, org in enumerate(uniq):
             idx = np.nonzero(inv == k)[0]
             vec = np.ascontiguousarray(v[idx]).reshape(-1)
@@ -1047,10 +1048,11 @@ class Sim:
             # cloth and cables: mj_multiRay casts against geoms only, so each
             # flex is cast with mj_rayFlex, for the rays that reach its box
             for f in self.flex_ids.values():
+                faces = shells.setdefault(f, self._shell_faces(f))
                 for j in self._near_flex(f, org, v[idx], np.minimum(dd, max_range)):
                     ray = idx[j]
                     t = mujoco.mj_rayFlex(m, d, 0, 1, 1, 1, 0, f, org, v[ray], None, None)
-                    t = self._face_lift(f, org, v[ray], t)
+                    t = self._face_lift(faces, org, v[ray], t)
                     if 0 <= t < dist[ray]:
                         dist[ray], gid[ray], fid[ray] = t, -1, f
         dist[dist > max_range] = np.inf
@@ -1063,46 +1065,53 @@ class Sim:
             mat[on] = self._geom_meta[f"flex:{name}"]["material"]
         return dist, body, mat
 
-    def _face_lift(self, f, org, vec, t):
-        """3.341.B-E1F (the orchestrator's ruling, 2026-12-05): mj_rayFlex hits
-        a 2D flex's triangle FACES at the mid-surface and ignores its radius
-        there (vertex spheres and edge capsules honour it; SETTINGS.md, 'Engine
-        limits found'). A face hit is moved to the radius surface on the ray's
-        side: where the ray meets that face's plane offset by the radius
-        towards the ray's origin. A vertex or edge hit (already on a radius
-        surface), a miss, a 1D or 3D flex, and every geom are left alone."""
+    def _shell_faces(self, f):
+        """A cloth shell's faces now: (corner a, edges b - a and c - a, unit
+        normal, radius), degenerate (collapsed) faces left out; None for a 1D
+        or 3D flex."""
         m, d = self.m, self.d
-        if t < 0 or m.flex_dim[f] != 2:
-            return t
-        r = float(m.flex_radius[f])
+        if m.flex_dim[f] != 2:
+            return None
         a0 = m.flex_vertadr[f]
         e0, ne = m.flex_elemdataadr[f], m.flex_elemnum[f]
         tri = d.flexvert_xpos[a0 + m.flex_elem[e0:e0 + 3 * ne].reshape(ne, 3)]   # (ne, 3, 3)
-        a, b, c = tri[:, 0], tri[:, 1], tri[:, 2]
-        nrm = np.cross(b - a, c - a)
-        nrm /= np.linalg.norm(nrm, axis=1, keepdims=True)
-        p = org + t * vec
-        off = np.einsum("ij,ij->i", p - a, nrm)            # signed distance to each face's plane
-        q = p - off[:, None] * nrm                          # the projection onto it
-        # barycentric inside-test of the projection (a small tolerance at the edges)
-        v0, v1, v2 = b - a, c - a, q - a
-        d00, d01, d11 = (np.einsum("ij,ij->i", x, y) for x, y in ((v0, v0), (v0, v1), (v1, v1)))
-        d20, d21 = np.einsum("ij,ij->i", v2, v0), np.einsum("ij,ij->i", v2, v1)
+        a, e1, e2 = tri[:, 0], tri[:, 1] - tri[:, 0], tri[:, 2] - tri[:, 0]
+        nrm = np.cross(e1, e2)
+        ln = np.linalg.norm(nrm, axis=1)
+        ok = ln > 1e-12
+        return a[ok], e1[ok], e2[ok], nrm[ok] / ln[ok, None], float(m.flex_radius[f])
+
+    @staticmethod
+    def _face_lift(faces, org, vec, t):
+        """3.341.B-E1F (the orchestrator's ruling, 2026-12-05): mj_rayFlex
+        casts a 2D flex's triangle faces at the mid-surface and ignores its
+        radius there; only its vertex spheres and edge capsules carry it
+        (SETTINGS.md, engine limit 6). The shell's surface is those spheres
+        and capsules plus each face offset by the radius on both sides, so
+        the hit is the nearer of mj_rayFlex's answer and the first crossing
+        of a face's offset plane (on the ray's side) inside that face. A
+        miss stays a miss: a ray through the shell's top always reaches its
+        mid-surface or a capsule, which mj_rayFlex reports."""
+        if faces is None or t < 0:
+            return t
+        a, e1, e2, nrm, r = faces
+        h = np.einsum("ij,ij->i", org - a, nrm)
+        cos = nrm @ vec
+        side = np.sign(h)
+        toward = (side != 0) & (side * cos < -1e-12)       # heading at the face from its side
+        if not toward.any():
+            return t
+        a, e1, e2, nrm, h, cos, side = (x[toward] for x in (a, e1, e2, nrm, h, cos, side))
+        t2 = (side * r - h) / cos
+        q = org + t2[:, None] * vec - side[:, None] * r * nrm - a   # the crossing, in the face's plane
+        d00, d01, d11 = (np.einsum("ij,ij->i", x, y) for x, y in ((e1, e1), (e1, e2), (e2, e2)))
+        d20, d21 = np.einsum("ij,ij->i", q, e1), np.einsum("ij,ij->i", q, e2)
         den = d00 * d11 - d01 * d01
         bv = (d11 * d20 - d01 * d21) / den
         bw = (d00 * d21 - d01 * d20) / den
-        tol = 1e-6
-        on = (bv >= -tol) & (bw >= -tol) & (bv + bw <= 1 + tol) & (np.abs(off) < 0.25 * r)
-        if not on.any():
-            return t                                        # a vertex or edge hit
-        k = np.flatnonzero(on)[np.argmin(np.abs(off[on]))]
-        nk, ak = nrm[k], a[k]
-        cos = float(np.dot(vec, nk))
-        if abs(cos) < 1e-9:
-            return t
-        h = float(np.dot(org - ak, nk))                     # the origin's height over the face
-        t2 = (np.copysign(r, h) - h) / cos
-        return t2 if 0.0 <= t2 <= t else t
+        tol = 1e-9
+        hit = (t2 >= 0) & (t2 < t) & (bv >= -tol) & (bw >= -tol) & (bv + bw <= 1 + tol)
+        return float(t2[hit].min()) if hit.any() else t
 
     def _near_flex(self, f, org, dirs, reach):
         """The rays (indices into dirs) whose segment org + t dir, t <= reach,
