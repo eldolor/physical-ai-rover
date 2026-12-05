@@ -244,22 +244,96 @@ def test_e3_lets_only_the_sofa_report_a_holding_wedge(H):
     assert pr.judge("H9", [fell], {})["E3"]["pass"] is None      # recorded, not judged
 
 
+class _Contacts:
+    """A sim stub that reports given contacts, chassis and IMU."""
+
+    def __init__(self, contacts, acc_z=9.81, vz=0.0):
+        self.dt, self.time, self._c, self._acc, self._vz = 0.002, 0.0, contacts, acc_z, vz
+
+    def contacts(self):
+        return self._c
+
+    def chassis(self):
+        return {"x": 0.0, "y": 0.0, "z": 0.05, "roll": 0.0, "pitch": 0.0, "yaw": 0.0,
+                "quat": (1, 0, 0, 0), "vx": 0.0, "vy": 0.0, "vz": self._vz,
+                "wx": 0.0, "wy": 0.0, "wz": 0.0}
+
+    def wheels(self):
+        return {n: {"angle": 0.0, "speed": 0.0, "torque": 0.0, "normal": 1.0, "driven": True}
+                for n in ("L0", "L1", "L2", "R0", "R1", "R2")}
+
+    def imu(self):
+        return {"acc": (0.0, 0.0, self._acc), "gyro": (0.0, 0.0, 0.0)}
+
+
+def _contact(a, b, depth, force, nz=1.0):
+    return {"a": a, "b": b, "a_part": a.split("/")[-1], "b_part": b, "pos": (0, 0, 0),
+            "normal": (0.0, 0.0, nz), "depth": depth, "force": force, "rigid": True}
+
+
+def _record(H, sim, scene, point, steps=60):
+    rec = H.protocol.Recorder(sim, scene, point)
+    for _ in range(steps):
+        rec(sim)
+    return rec
+
+
 def test_h12_depth_caps_edge_scenes_at_1mm(H):
     pr, S = H.protocol, H.scenes
-    sc = S.build("H1", pr.P, _pt(H), {"kind": "step", "height": 0.020, "top": "hardwood",
-                                      "angle_deg": 0.0})
+    pt = _pt(H)                                         # rigid: the total depth is judged
+    sc = S.build("H1", pr.P, pt, {"kind": "step", "height": 0.020, "top": "hardwood",
+                                  "angle_deg": 0.0})
+    rec = _record(H, _Contacts([_contact("rover/nose", "step", 0.0012, 5.0)]), sc, pt)
+    assert not pr.h12_depth(rec, sc, 0.03)["pass"]     # a quarter of 20 mm is 5, the cap 1
+    assert pr.h12_depth(rec, sc, 0.3)["pass"]          # impacts: under half (10 mm)
+    rec = _record(H, _Contacts([_contact("rover/L0", "floor", 0.004, 6.0)]), sc, pt)
+    assert not pr.h12_depth(rec, sc, 0.3)["pass"]      # wheel-floor under 3 mm
 
-    class R:
-        depth, wheel_floor = {"step": 0.0012}, 0.0
-    assert not pr.h12_depth(R, sc, 0.03)["pass"]       # a quarter of 20 mm is 5, the cap 1
-    assert pr.h12_depth(R, sc, 0.3)["pass"]            # impacts: under half (10 mm)
-    R.wheel_floor = 0.004
-    assert not pr.h12_depth(R, sc, 0.3)["pass"]        # wheel-floor under 3 mm
-    # amendment 1: a compliant run is judged beyond its static deflection
-    R.depth, R.wheel_floor = {"step": 0.0035}, 0.0055
-    d = pr.h12_depth(R, sc, 0.03, deflection=0.003)
-    assert d["pass"] and d["max_mm"] == pytest.approx(5.5) and d["max_beyond_mm"] == pytest.approx(2.5)
-    assert not pr.h12_depth(R, sc, 0.03, deflection=0.0)["pass"]
+
+def test_h12_residual_and_balance_on_a_compliant_run(H):
+    """Amendment 9: per contact max(0, depth - F_n / k), k the harness's; the
+    vertical contact forces must carry m (g + a_z) within 10 %."""
+    pr, S, C = H.protocol, H.scenes, H.common
+    pt = _pt(H, compliance="compliant_3mm")
+    k = C.contact_k(pr.P, pt)
+    assert k == pytest.approx(3.9 * 9.81 / 6 / 0.003)
+    sc = S.build("H1", pr.P, pt, {"kind": "step", "height": 0.012, "top": "hardwood",
+                                  "angle_deg": 0.0})
+    share = 3.9 * 9.81 / 6
+    floor = [_contact(f"rover/{w}", "floor", 0.003, share) for w in ("L0", "L1", "L2", "R0", "R1", "R2")]
+    # a tyre pushed into the edge at 4x its share sinks 4 x 3 mm on a linear spring: residual 0
+    edge = _contact("rover/L0", "step", 4 * 0.003 + 0.0004, 4 * share, nz=0.0)
+    rec = _record(H, _Contacts(floor + [edge]), sc, pt)
+    d = pr.h12_depth(rec, sc, 0.03)
+    assert d["bodies"]["step"]["judged_mm"] == pytest.approx(0.4)
+    assert d["bodies"]["step"]["contact"]["force_n"] == pytest.approx(4 * share)
+    assert d["balance"]["pass"] and d["pass"]
+    assert d["max_mm"] == pytest.approx(12.4) and d["max_beyond_mm"] == pytest.approx(0.4)
+    # an inflated F_n cannot explain the depth away: the balance fails
+    fat = [_contact(f"rover/{w}", "floor", 0.003, 3 * share) for w in ("L0", "L1", "L2", "R0", "R1", "R2")]
+    d = pr.h12_depth(_record(H, _Contacts(fat + [edge]), sc, pt), sc, 0.03)
+    assert not d["balance"]["pass"] and not d["pass"]
+    # rigid runs: the total depth, no balance check
+    d = pr.h12_depth(_record(H, _Contacts(floor + [edge]), sc, _pt(H)), sc, 0.3)
+    assert d["balance"] is None and not d["bodies"]["step"]["pass"]
+
+
+def test_compliance_slopes_within_15_percent(H):
+    """Amendment 8: 1x and 4x the share, each within +/-15 % of k, both ways."""
+    C, pr = H.common, H.protocol
+    pt = _pt(H, compliance="compliant_1.5mm")
+    k = C.contact_k(pr.P, pt)
+    assert C.check_compliance(pr.P, pt, {"1x": k, "4x": 1.1 * k}) == []
+    assert C.check_compliance(pr.P, pt, {"1x": k, "4x": 1.3 * k})          # too stiff at 4x
+    assert C.check_compliance(pr.P, pt, {"1x": 0.1 * k, "4x": k})          # MuJoCo's default case
+    assert C.check_compliance(pr.P, _pt(H), None) == []                    # rigid: nothing to check
+
+    class Soft(H.fake_adapter.Sim):
+        COMPLIANT = True
+
+        def contact_slopes(self):
+            return {"1x": 0.5 * C.contact_k(pr.P, self.point), "4x": C.contact_k(pr.P, self.point)}
+    assert any("amendment 8" in e for e in C.check_adapter(Soft, pr.P))
 
 
 # -- end to end on the fake --------------------------------------------------------
