@@ -13,7 +13,6 @@ fresh processes; E1b's CAD-mesh mask; E7's model and E8's pack.
 
 from __future__ import annotations
 
-import hashlib
 import math
 import subprocess
 import sys
@@ -207,6 +206,45 @@ def test_a_thin_cable_is_in_no_depth_reading():
     assert "cord" in [o["name"] for o in snap["camera"]["objects"]]
 
 
+def test_camera_does_not_see_through_the_rover():
+    """At pan +90, tilt -30, a small box beside the rear wheel is hidden by
+    the shell; one further out is seen."""
+    base = S.build("H0", P, PT, {"layout": "open"})
+    card = S.material(P, PT, "cardboard")
+    near = S.Body(name="box_near", kind="static", material=card,
+                  shapes=(S.Shape("box", (0.02, 0.02, 0.02)),), pos=(-0.05, 0.16, 0.01))
+    far = S.Body(name="box_far", kind="static", material=card,
+                 shapes=(S.Shape("box", (0.04, 0.04, 0.04)),), pos=(0.0, 0.45, 0.02))
+    sc = S.Scene(name="H0", case={}, floor=base.floor, bodies=(near, far), start=(0.0, 0.0, 0.0))
+    rig = SN.Rig(P, PT, sc)
+    rig.set_pan_tilt(math.pi / 2, math.radians(-30))
+    names = [o["name"] for o in rig.snapshot(R.RefSim(P, sc, R.resting_chassis(sc)))["camera"]["objects"]]
+    assert names == ["box_far"]
+    with pytest.raises(ValueError):
+        rig.set_pan_tilt(math.radians(100), 0.0)
+
+
+def test_small_helpers():
+    assert SN._advance(0.10, 0.05, 0.12) == pytest.approx(0.15)
+    assert SN._advance(0.10, 0.05, 0.31) == pytest.approx(0.35)        # skipped, not queued
+    P2 = dict(P, sensors=dict(P["sensors"], scan=dict(P["sensors"]["scan"],
+                                                       astern_occluded_deg=[350.0, 10.0])))
+    occ = SN.Rig(P2, PT, _scene("H0")).occluded
+    deg = np.arange(450) * 0.8
+    assert np.array_equal(occ, (deg >= 350) | (deg <= 10))
+    snap = {"scan": {"ranges": np.array([1.0, np.inf]), "occluded": np.array([False, False]),
+                     "bodies": np.array(["a", ""], dtype=object)},
+            "depth": {"image": np.array([[np.inf, np.inf]]), "bodies": np.array([["", ""]], dtype=object)},
+            "band": {"zones": [{"status": "no_target", "distance_cm": None}] * 4},
+            "band_bodies": [], "camera": {"objects": []}}
+    short = dict(snap, band={"zones": snap["band"]["zones"][:2]})
+    cmp = SN.e1_compare(snap, short)
+    assert cmp["band_zone_share"] == 0.5
+    miss = dict(snap, scan=dict(snap["scan"], ranges=np.array([np.inf, np.inf])))
+    c2 = SN.e1_compare(miss, snap)
+    assert c2["scan_share"] == 0.5 and c2["scan_share_returned"] == 0.0
+
+
 # -- E5's faults ------------------------------------------------------------------------
 
 def test_faults_validate_and_apply():
@@ -321,7 +359,14 @@ def test_engine_mask_from_cast_rays():
     ref = R.RefSim(P, sc, R.resting_chassis(sc))
     m = SN.chassis_mask(ref, P, math.pi / 2, math.radians(-30), 160.0, 160, 120)
     k = R.chassis_mask(P, math.pi / 2, math.radians(-30), 160.0, 160, 120)
-    assert m.any() and 0.0 < R.iou(m, k) <= 1.0
+    # the collision boxes (rover.collision) against the CAD meshes, measured
+    # 2026-12-05: 0.899 here, 0.21 at a 66-degree field (the shells and deck
+    # boxes hide more than the meshes do): an engine casting against the
+    # boxes alone cannot meet E1b's 0.95
+    assert R.iou(m, k) == pytest.approx(0.899, abs=0.02)
+    m66 = SN.chassis_mask(ref, P, math.pi / 2, math.radians(-30), 66.0, 160, 120)
+    k66 = R.chassis_mask(P, math.pi / 2, math.radians(-30), 66.0, 160, 120)
+    assert R.iou(m66, k66) < 0.5
     out = SN.e1b(ref, P, pans=(90.0,), tilts=(-30.0,), width=80, height=60)
     assert len(out["rows"]) == 3 and "rear_floor_m2" in out["rows"][0]
 

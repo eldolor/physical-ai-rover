@@ -518,7 +518,7 @@ def hit_triangles(o, d, tris, chunk: int = 256) -> np.ndarray:
             q = np.cross(tv, e1[None])
             v = np.einsum("ntk,nk->nt", q, d) * inv
             t = np.einsum("ntk,tk->nt", q, e2) * inv
-        ok = (np.abs(det) > 1e-14) & (u >= 0) & (v >= 0) & (u + v <= 1) & (t > EPS)
+            ok = (np.abs(det) > 1e-14) & (u >= 0) & (v >= 0) & (u + v <= 1) & (t > EPS)
         best = np.minimum(best, np.where(ok, t, np.inf).min(axis=1))
     return best
 

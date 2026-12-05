@@ -41,9 +41,17 @@ OAK-D's 480-row frame).
      "two of a mirrored wall at -100 to -120 cm").
 
    Elsewhere the floor returns. Surfaces other than the floor return.
-4. The near-floor share per band: the returned share of the pixels in the
-   frame's bottom `NEAR_ROWS` (3.222's v 380-480 of 480, scaled to the
-   frame's height) in each 64 px column band (`sensors.glare`).
+4. The near-floor share per band: the returned share of the pixels in
+   3.222's near-floor rows (v 380-480 of its 480-row frame, `REF_ROWS`),
+   mapped to this frame by their offset from the image centre (the same fx,
+   so the same rays: rows 340-400 of a 400-row frame), in each 64 px column
+   band (`sensors.glare`), on the pixels the robot code reads (every
+   `Tuning.stride`-th). The stereo's blind wedge (3.222 amendment 7: floor
+   near on the right never returns) is part of the camera the Rover's
+   numbers came from, so it is applied, by the robot code's own
+   `DepthGeometry._blind` at the board's 7.5 cm baseline
+   (`faults.NEAR_BLIND_BASELINE_CM`); the shares without it are recorded
+   beside (`bands_no_wedge`).
 5. The ring and the phantom come from the robot server's own code on that
    depth: `robot.oakd_depth.DepthGeometry.blocks()`'s drop block (at the
    same tilt), folded by `robot.drop_guard.DropGuard` (`ring_seen`: "every
@@ -67,10 +75,11 @@ import numpy as np
 
 import common as C
 import reference
+from faults import NEAR_BLIND_BASELINE_CM
 from sensors import OD, _mm
 
 F0 = 0.04                    # Schlick's normal-incidence reflectance, n = 1.5 (varnish)
-NEAR_ROWS = (380.0 / 480.0, 1.0)   # 3.222's near-floor rows, as a share of the height
+REF_ROWS, REF_HEIGHT = (380, 480), 480    # 3.222's near-floor rows of its 480-row frame
 FEATURELESS = ("plain",)
 
 
@@ -166,24 +175,40 @@ def bands(sim, P: dict, scene, chassis: dict, tilt: float) -> dict:
     g = P["sensors"]["glare"]
     depth, outcome, P2 = depth_with_glare(sim, P, scene, chassis, tilt)
     H, W = depth.shape
-    r0 = int(math.floor(NEAR_ROWS[0] * H))
-    near = np.isfinite(depth[r0:])
-    share = []
-    for b in range(int(g["bands"])):
-        u0, u1 = b * int(g["band_px"]), min(W, (b + 1) * int(g["band_px"]))
-        share.append(float(near[:, u0:u1].mean()) if u1 > u0 else float("nan"))
     o = P2["rover"]["oakd"]
     fx = (W / 2.0) / math.tan(math.radians(o["hfov_deg"]) / 2.0)
-    intr = OD.Intrinsics(width=W, height=H, fx=fx, fy=fx, cx=(W - 1) / 2.0, cy=(H - 1) / 2.0)
+    intr = OD.Intrinsics(width=W, height=H, fx=fx, fy=fx, cx=(W - 1) / 2.0, cy=(H - 1) / 2.0,
+                         baseline_cm=NEAR_BLIND_BASELINE_CM)
     mount = OD.Mount(height_cm=100.0 * o["pos"][2], pitch_deg=float(o["pitch_deg"]),
                      x_cm=100.0 * o["pos"][0], lateral_cm=100.0 * o["pos"][1])
     geom = OD.DepthGeometry(intr, mount, OD.Tuning(), cols=OD.COLS, fov_deg=o["hfov_deg"])
-    blocks = geom.blocks(_mm(depth), drop="on")
+    s_ = int(geom.tuning.stride)
+    mm = _mm(depth)
+    seen = mm[::s_, ::s_] > 0
+    blind = geom._blind                       # the robot code's wedge, on its strided grid
+    mm[::s_, ::s_][blind] = 0
+    shift = (H - 1) / 2.0 - (REF_HEIGHT - 1) / 2.0
+    r0, r1 = REF_ROWS[0] + shift, REF_ROWS[1] + shift
+    rows = np.arange(0, H, s_)
+    near_r = (rows >= r0) & (rows < r1)
+    cols = np.arange(0, W, s_)
+
+    def shares(ok):
+        out = []
+        for b in range(int(g["bands"])):
+            sel = (cols >= b * int(g["band_px"])) & (cols < (b + 1) * int(g["band_px"]))
+            px = ok[near_r][:, sel]
+            out.append(float(px.mean()) if px.size else float("nan"))
+        return out
+    share = shares(seen & ~blind)
+    share_nw = shares(seen)
+    blocks = geom.blocks(mm, drop="on")
     ring = ring_seen(P, blocks["drop"])
     edges = [z["distance_cm"] / 100.0 for z in blocks["drop"]["zones"]
              if z.get("status") == OD.ZONE_RANGE and z.get("kind") == "edge"]
-    near_out = outcome[r0:]
-    return {"bands": share, "ring": int(g["ring_points"]) if ring else 0,
+    near_out = outcome[int(math.ceil(r0)):int(math.ceil(r1))]
+    return {"bands": share, "bands_no_wedge": share_nw, "near_rows": [r0, min(r1, H)],
+            "ring": int(g["ring_points"]) if ring else 0,
             "ring_of": int(g["ring_points"]), "ring_seen": bool(ring),
             "phantom_m": min(edges) if edges else None, "edges_m": sorted(edges),
             "near_glare_share": float((near_out == 2).mean()),

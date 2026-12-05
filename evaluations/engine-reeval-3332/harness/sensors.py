@@ -101,6 +101,50 @@ def _mm(depth_m: np.ndarray) -> np.ndarray:
     return np.clip(d, 0, 65535).astype(np.uint16)
 
 
+def _advance(nxt: float, period: float, t: float) -> float:
+    """The next due time after t: never more than one frame per step, and a
+    rig that fell behind (an engine step longer than a period) skips the
+    frames it missed rather than firing late ones on every step."""
+    nxt += period
+    if nxt <= t:
+        nxt += period * (math.floor((t - nxt) / period) + 1)
+    return nxt
+
+
+def cast_seeing_self(sim, pos, dirs, max_range: float):
+    """Rays from a pan-tilt lens with the Rover's own body in view
+    (`include_self`): the head that carries the lens (`SELF_SKIP`) moves with
+    it and is looked through -- a ray that hits it is cast again from just
+    past the hit, up to three times. Returns (dist, body, material); a
+    `rover/<part>` hit is the body hiding what lies behind it."""
+    d = np.asarray(dirs, dtype=float)
+    d = d / np.linalg.norm(d, axis=1, keepdims=True)
+    o = np.broadcast_to(np.asarray(pos, dtype=float), d.shape).copy()
+    start = o.copy()
+    dist = np.full(len(d), np.inf)
+    body = np.full(len(d), "", dtype=object)
+    mat = np.full(len(d), "", dtype=object)
+    todo = np.arange(len(d))
+    for _ in range(4):
+        dd, bb, mm = sim.cast_rays(o[todo], d[todo], max_range, include_self=True)
+        dd = np.asarray(dd, dtype=float)
+        bb = np.asarray(bb, dtype=object)
+        mm = np.asarray(mm, dtype=object)
+        skip = np.isin(bb, SELF_SKIP) & np.isfinite(dd)
+        done = todo[~skip]
+        hit_at = o[done] + np.where(np.isfinite(dd[~skip]), dd[~skip], 0.0)[:, None] * d[done]
+        dist[done] = np.where(np.isfinite(dd[~skip]),
+                              np.linalg.norm(hit_at - start[done], axis=1), np.inf)
+        body[done], mat[done] = bb[~skip], mm[~skip]
+        o[todo[skip]] += (dd[skip] + 1e-4)[:, None] * d[todo[skip]]
+        todo = todo[skip]
+        if not len(todo):
+            break
+    far = dist > max_range
+    dist[far], body[far], mat[far] = np.inf, "", ""
+    return dist, body, mat
+
+
 class Rig:
     """Every sensor of one run (ADAPTER.md's sensor layer)."""
 
@@ -110,9 +154,10 @@ class Rig:
         self.n = int(sc["rays"])
         self.pps = self.n * float(sc["hz"])
         self.bearings = np.radians(np.arange(self.n) * 360.0 / self.n)
-        lo, hi = sc["astern_occluded_deg"]
+        lo, hi = (a % 360.0 for a in sc["astern_occluded_deg"])
         deg = np.degrees(self.bearings)
-        self.occluded = (deg >= lo) & (deg <= hi)
+        # an arc may cross 0 degrees ([350, 10]): then it is what lies outside hi..lo
+        self.occluded = ((deg >= lo) & (deg <= hi)) if lo <= hi else ((deg >= lo) | (deg <= hi))
         self.depth_period = 1.0 / float(P["sensors"]["depth"]["fps"])
         self.cam_period = 1.0 / float(P["sensors"]["camera"]["fps"])
         self.imu_period = 1.0 / float(R["imu"]["hz"])
@@ -206,12 +251,12 @@ class Rig:
         dirs, u, v, fx = reference.pinhole(R, c["hfov_deg"], W, H, stride)
         h, w = dirs.shape[:2]
         flat = dirs.reshape(-1, 3)
-        dist, body, _ = sim.cast_rays(np.broadcast_to(pos, flat.shape).copy(), flat,
-                                      c["max_range"])
-        body = np.asarray(body, dtype=object).reshape(h, w)
+        _, body, _ = cast_seeing_self(sim, pos, flat, c["max_range"])
+        body = body.reshape(h, w)
         classes = tuple(self.P["sensors"]["camera"]["classes"])
         objects = []
-        names = sorted(set(body.ravel().tolist()) - {"", "floor"})
+        names = sorted(n for n in set(body.ravel().tolist()) - {"", "floor"}
+                       if not n.startswith("rover/"))
         cx, cy = (W - 1) / 2.0, (H - 1) / 2.0
         for name in names:
             vv, uu = np.nonzero(body == name)
@@ -259,10 +304,10 @@ class Rig:
                     self._publish_scan()
             self._k = k_due + 1
         if t + 1e-12 >= self._next["depth"]:
-            self._next["depth"] += self.depth_period
+            self._next["depth"] = _advance(self._next["depth"], self.depth_period, t)
             self._depth_frame(sim, ch, t)
         if t + 1e-12 >= self._next["camera"]:
-            self._next["camera"] += self.cam_period
+            self._next["camera"] = _advance(self._next["camera"], self.cam_period, t)
             k = self._count["camera"]
             self._count["camera"] += 1
             objs = self._camera_cast(sim, ch)
@@ -273,7 +318,7 @@ class Rig:
             self._push("camera", {"t": t, "k": k, "pan": self.pan, "tilt": self.tilt,
                                   "objects": objs})
         if t + 1e-12 >= self._next["imu"]:
-            self._next["imu"] += self.imu_period
+            self._next["imu"] = _advance(self._next["imu"], self.imu_period, t)
             self._push("imu", dict(sim.imu(), t=t))
             self._push("wheels", {"t": t, "wheels": sim.wheels()})
 
@@ -309,6 +354,9 @@ class Rig:
                              "bodies": bodies, "band": blocks["floor"], "drop": blocks["drop"]})
 
     def _push(self, sensor: str, reading: dict) -> None:
+        for v in reading.values():          # read() hands these out: never changed in place
+            if isinstance(v, np.ndarray):
+                v.flags.writeable = False
         h = self.hist[sensor]
         h.append(reading)
         while len(h) > 1 and h[0]["t"] < reading["t"] - HISTORY_S:
@@ -367,22 +415,30 @@ class Rig:
         b = np.asarray(bodies, dtype=object)[::s, ::s].ravel()
         thing = (d >= g._thing_lo) & (d <= g._thing_hi)
         z = d.astype(np.float64) * 0.1
-        rng = z * g._rpz_f
-        inband = thing & (rng >= OD.MIN_RANGE_CM) & (rng <= g.max_range_cm) & (g._bear_col >= 0)
+        if g._bear_col is not None:            # a centred lens (blocks()' own branch)
+            rng, col = z * g._rpz_f, g._bear_col
+        else:
+            right = z * g._xn_f + self.mount.lateral_cm
+            f = z * g._fwd_f
+            rng, col = np.hypot(f, right), g._col_of(np.degrees(np.arctan2(right, f)))
+        inband = thing & (rng >= OD.MIN_RANGE_CM) & (rng <= g.max_range_cm) & (col >= 0)
         return set(b[inband].tolist()) - {""}
 
 
 # -- E1's comparison --------------------------------------------------------------
 
-def share_within(a, b, tol: float, valid=None) -> float:
+def share_within(a, b, tol: float, valid=None, returned_only: bool = False) -> float:
     """The share of entries where both read no return, or both read within
-    `tol` (m) of each other."""
+    `tol` (m) of each other. `returned_only`: over the entries where either
+    side returns (an empty sky both miss is not counted as agreement)."""
     a, b = np.asarray(a, dtype=float), np.asarray(b, dtype=float)
     fa, fb = np.isfinite(a), np.isfinite(b)
     with np.errstate(invalid="ignore"):
         ok = (~fa & ~fb) | (fa & fb & (np.abs(np.where(fa & fb, a - b, 0.0)) <= tol))
-    if valid is not None:
-        ok = ok[np.asarray(valid, dtype=bool)]
+    keep = np.ones(ok.shape, dtype=bool) if valid is None else np.asarray(valid, dtype=bool)
+    if returned_only:
+        keep = keep & (fa | fb)
+    ok = ok[keep]
     return float(ok.mean()) if ok.size else 1.0
 
 
@@ -404,8 +460,18 @@ def e1_compare(snap: dict, ref: dict, tol: float = 0.01) -> dict:
     zr = [(z["status"], z["distance_cm"]) for z in ref["band"]["zones"]]
     same = [a[0] == b[0] and (a[1] is None or b[1] is None or abs(a[1] - b[1]) <= 100 * tol)
             for a, b in zip(zs, zr)]
-    return {"scan_share": share_within(snap["scan"]["ranges"], ref["scan"]["ranges"], tol, valid),
-            "depth_share": share_within(snap["depth"]["image"], ref["depth"]["image"], tol),
+    same += [False] * abs(len(zs) - len(zr))          # a missing zone is a mismatch
+    sa, sr = snap["scan"]["ranges"], ref["scan"]["ranges"]
+    da, dr = snap["depth"]["image"], ref["depth"]["image"]
+    return {"scan_share": share_within(sa, sr, tol, valid),
+            "depth_share": share_within(da, dr, tol),
+            # the same over the rays and pixels either side returns: E1 words
+            # its bar over all of them; this is recorded beside it, so a frame
+            # mostly empty in both cannot hide a missed object
+            "scan_share_returned": share_within(sa, sr, tol, valid, returned_only=True),
+            "depth_share_returned": share_within(da, dr, tol, returned_only=True),
+            "scan_returned": int(np.count_nonzero(valid & (np.isfinite(sa) | np.isfinite(sr)))),
+            "depth_returned": int(np.count_nonzero(np.isfinite(da) | np.isfinite(dr))),
             "band_zone_share": float(np.mean(same)) if same else 1.0,
             "presence": presence(snap), "presence_ref": presence(ref),
             "presence_equal": presence(snap) == presence(ref)}
@@ -426,21 +492,9 @@ def chassis_mask(sim, P: dict, pan: float, tilt: float, hfov_deg: float,
     dirs, _, _, _ = reference.pinhole(R, hfov_deg, W, H)
     d = dirs.reshape(-1, 3)
     d = d / np.linalg.norm(d, axis=1, keepdims=True)
-    o = np.broadcast_to(pos, d.shape).copy()
     reach = 1.0                           # m: the Rover lies within 0.3 m of its lens
-    mask = np.zeros(len(d), dtype=bool)
-    todo = np.arange(len(d))
-    for _ in range(4):
-        dist, body, _ = sim.cast_rays(o[todo], d[todo], reach, include_self=True)
-        body = np.asarray(body, dtype=object)
-        dist = np.asarray(dist, dtype=float)
-        skip = np.isin(body, SELF_SKIP) & np.isfinite(dist)
-        hit = np.char.startswith(body.astype(str), "rover/") & ~skip
-        mask[todo[hit]] = True
-        o[todo[skip]] += (dist[skip] + 1e-4)[:, None] * d[todo[skip]]
-        todo = todo[skip]
-        if not len(todo):
-            break
+    _, body, _ = cast_seeing_self(sim, pos, d, reach)
+    mask = np.char.startswith(body.astype(str), "rover/")
     return mask.reshape(H, W)
 
 
