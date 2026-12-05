@@ -1,0 +1,4 @@
+1796430386.142 WARNING identity mission=- vision-picar brain server starting -- version=2026.12.0 git=749c64a06c executable=/home/picar/bench-3136/.venv/bin/python config=(default)
+1796430519.540 WARNING safety mission=20261205T002631.078490Z-dining_table Blocked REVERSE: rear clearance=19.3cm < min=20cm (scan_footprint)
+1796430812.077 WARNING safety mission=20261205T002631.078490Z-dining_table Blocked REVERSE: rear clearance=15.6cm < min=20cm (scan_footprint)
+1796430992.366 WARNING explore mission=20261205T002631.078490Z-dining_table goal call failed (1 in a row), waiting: [Errno 9] Bad file descriptor

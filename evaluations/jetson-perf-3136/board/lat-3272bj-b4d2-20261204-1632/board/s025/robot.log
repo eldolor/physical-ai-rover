@@ -1,0 +1,598 @@
+robot server memory lock: {"locked": true, "errno": null, "error": null, "limit_soft_kb": "unlimited", "limit_hard_kb": "unlimited", "vm_lck_kb": 19696, "vm_rss_kb": 10068}
+1796431779.219 WARNING identity mission=- vision-picar robot server starting -- version=2026.12.0 git=749c64a06c executable=/home/picar/bench-3136/.venv/bin/python config=(default)
+1796431780.960 WARNING ros_drive mission=- a send to the bridge failed -- ROS marked down until it answers
+1796431787.973 WARNING server mission=20261205T004947.334241Z-desk nogo: 0 zone(s) for map-399a331d
+1796431788.714 WARNING server mission=20261205T004947.334241Z-desk refused (preempted) for ros: brain is driving -- one autonomous driver at a time, so ros was refused until it lapses
+1796431791.689 WARNING server mission=20261205T004947.334241Z-desk refused (person_stop) for brain: unknown pressed Stop -- autonomy stays stopped until a new mission starts, so brain was refused
+1796431793.354 WARNING server mission=20261205T004952.724941Z-coffee_table nogo: 0 zone(s) for map-399a331d
+1796431793.880 WARNING server mission=20261205T004952.724941Z-coffee_table refused (preempted) for ros: brain is driving -- one autonomous driver at a time, so ros was refused until it lapses
+1796431795.685 WARNING server mission=20261205T004952.724941Z-coffee_table refused (person_stop) for brain: unknown pressed Stop -- autonomy stays stopped until a new mission starts, so brain was refused
+1796431797.956 WARNING server mission=20261205T004957.414764Z-armchair nogo: 0 zone(s) for map-399a331d
+1796431798.643 WARNING server mission=20261205T004957.414764Z-armchair refused (preempted) for ros: brain is driving -- one autonomous driver at a time, so ros was refused until it lapses
+1796431800.453 WARNING server mission=20261205T004957.414764Z-armchair refused (person_stop) for brain: unknown pressed Stop -- autonomy stays stopped until a new mission starts, so brain was refused
+1796431802.659 WARNING server mission=20261205T005002.102332Z-sofa nogo: 0 zone(s) for map-399a331d
+1796431803.184 WARNING server mission=20261205T005002.102332Z-sofa refused (preempted) for ros: brain is driving -- one autonomous driver at a time, so ros was refused until it lapses
+1796431805.003 WARNING server mission=20261205T005002.102332Z-sofa refused (person_stop) for brain: unknown pressed Stop -- autonomy stays stopped until a new mission starts, so brain was refused
+1796431807.357 WARNING server mission=20261205T005006.805594Z-chair nogo: 0 zone(s) for map-399a331d
+1796431807.900 WARNING server mission=20261205T005006.805594Z-chair refused (preempted) for ros: brain is driving -- one autonomous driver at a time, so ros was refused until it lapses
+1796431809.634 WARNING server mission=20261205T005006.805594Z-chair refused (person_stop) for brain: unknown pressed Stop -- autonomy stays stopped until a new mission starts, so brain was refused
+1796431811.788 WARNING server mission=20261205T005011.199532Z-toilet nogo: 0 zone(s) for map-399a331d
+1796431812.359 WARNING server mission=20261205T005011.199532Z-toilet refused (preempted) for ros: brain is driving -- one autonomous driver at a time, so ros was refused until it lapses
+1796431814.355 WARNING server mission=20261205T005011.199532Z-toilet refused (person_stop) for brain: unknown pressed Stop -- autonomy stays stopped until a new mission starts, so brain was refused
+1796431816.803 WARNING server mission=20261205T005016.241962Z-desk nogo: 0 zone(s) for map-399a331d
+1796431817.356 WARNING server mission=20261205T005016.241962Z-desk refused (preempted) for ros: brain is driving -- one autonomous driver at a time, so ros was refused until it lapses
+1796431819.315 WARNING server mission=20261205T005016.241962Z-desk refused (person_stop) for brain: unknown pressed Stop -- autonomy stays stopped until a new mission starts, so brain was refused
+1796431821.796 WARNING server mission=20261205T005021.305959Z-coffee_table nogo: 0 zone(s) for map-399a331d
+1796431822.350 WARNING server mission=20261205T005021.305959Z-coffee_table refused (preempted) for ros: brain is driving -- one autonomous driver at a time, so ros was refused until it lapses
+1796431824.259 WARNING server mission=20261205T005021.305959Z-coffee_table refused (person_stop) for brain: unknown pressed Stop -- autonomy stays stopped until a new mission starts, so brain was refused
+1796431826.322 WARNING server mission=20261205T005025.799249Z-armchair nogo: 0 zone(s) for map-399a331d
+1796431826.908 WARNING server mission=20261205T005025.799249Z-armchair refused (preempted) for ros: brain is driving -- one autonomous driver at a time, so ros was refused until it lapses
+1796431828.704 WARNING server mission=20261205T005025.799249Z-armchair refused (person_stop) for brain: unknown pressed Stop -- autonomy stays stopped until a new mission starts, so brain was refused
+1796431830.843 WARNING server mission=20261205T005030.341060Z-sofa nogo: 0 zone(s) for map-399a331d
+1796431831.455 WARNING server mission=20261205T005030.341060Z-sofa refused (preempted) for ros: brain is driving -- one autonomous driver at a time, so ros was refused until it lapses
+1796431834.262 WARNING server mission=20261205T005030.341060Z-sofa refused (person_stop) for brain: unknown pressed Stop -- autonomy stays stopped until a new mission starts, so brain was refused
+1796431835.863 WARNING server mission=20261205T005035.349751Z-chair nogo: 0 zone(s) for map-399a331d
+1796431836.385 WARNING server mission=20261205T005035.349751Z-chair refused (preempted) for ros: brain is driving -- one autonomous driver at a time, so ros was refused until it lapses
+1796431838.153 WARNING server mission=20261205T005035.349751Z-chair refused (person_stop) for brain: unknown pressed Stop -- autonomy stays stopped until a new mission starts, so brain was refused
+1796431840.309 WARNING server mission=20261205T005039.825225Z-toilet nogo: 0 zone(s) for map-399a331d
+1796431840.878 WARNING server mission=20261205T005039.825225Z-toilet refused (preempted) for ros: brain is driving -- one autonomous driver at a time, so ros was refused until it lapses
+1796431842.740 WARNING server mission=20261205T005039.825225Z-toilet refused (person_stop) for brain: unknown pressed Stop -- autonomy stays stopped until a new mission starts, so brain was refused
+1796431844.899 WARNING server mission=20261205T005044.423983Z-desk nogo: 0 zone(s) for map-399a331d
+1796431845.458 WARNING server mission=20261205T005044.423983Z-desk refused (preempted) for ros: brain is driving -- one autonomous driver at a time, so ros was refused until it lapses
+1796431847.334 WARNING server mission=20261205T005044.423983Z-desk refused (person_stop) for brain: unknown pressed Stop -- autonomy stays stopped until a new mission starts, so brain was refused
+1796431849.489 WARNING server mission=20261205T005048.966900Z-coffee_table nogo: 0 zone(s) for map-399a331d
+1796431850.119 WARNING server mission=20261205T005048.966900Z-coffee_table refused (preempted) for ros: brain is driving -- one autonomous driver at a time, so ros was refused until it lapses
+1796431851.908 WARNING server mission=20261205T005048.966900Z-coffee_table refused (person_stop) for brain: unknown pressed Stop -- autonomy stays stopped until a new mission starts, so brain was refused
+1796431854.094 WARNING server mission=20261205T005053.528086Z-armchair nogo: 0 zone(s) for map-399a331d
+1796431854.727 WARNING server mission=20261205T005053.528086Z-armchair refused (preempted) for ros: brain is driving -- one autonomous driver at a time, so ros was refused until it lapses
+1796431856.494 WARNING server mission=20261205T005053.528086Z-armchair refused (person_stop) for brain: unknown pressed Stop -- autonomy stays stopped until a new mission starts, so brain was refused
+1796431858.657 WARNING server mission=20261205T005058.100500Z-sofa nogo: 0 zone(s) for map-399a331d
+1796431859.215 WARNING server mission=20261205T005058.100500Z-sofa refused (preempted) for ros: brain is driving -- one autonomous driver at a time, so ros was refused until it lapses
+1796431861.033 WARNING server mission=20261205T005058.100500Z-sofa refused (person_stop) for brain: unknown pressed Stop -- autonomy stays stopped until a new mission starts, so brain was refused
+1796431863.194 WARNING server mission=20261205T005102.697411Z-chair nogo: 0 zone(s) for map-399a331d
+1796431863.742 WARNING server mission=20261205T005102.697411Z-chair refused (preempted) for ros: brain is driving -- one autonomous driver at a time, so ros was refused until it lapses
+1796431865.532 WARNING server mission=20261205T005102.697411Z-chair refused (person_stop) for brain: unknown pressed Stop -- autonomy stays stopped until a new mission starts, so brain was refused
+1796431867.750 WARNING server mission=20261205T005107.233837Z-toilet nogo: 0 zone(s) for map-399a331d
+1796431868.321 WARNING server mission=20261205T005107.233837Z-toilet refused (preempted) for ros: brain is driving -- one autonomous driver at a time, so ros was refused until it lapses
+1796431870.057 WARNING server mission=20261205T005107.233837Z-toilet refused (person_stop) for brain: unknown pressed Stop -- autonomy stays stopped until a new mission starts, so brain was refused
+1796431872.241 WARNING server mission=20261205T005111.741657Z-desk nogo: 0 zone(s) for map-399a331d
+1796431873.072 WARNING server mission=20261205T005111.741657Z-desk refused (preempted) for ros: brain is driving -- one autonomous driver at a time, so ros was refused until it lapses
+1796431874.855 WARNING server mission=20261205T005111.741657Z-desk refused (person_stop) for brain: unknown pressed Stop -- autonomy stays stopped until a new mission starts, so brain was refused
+1796431877.003 WARNING server mission=20261205T005116.461211Z-coffee_table nogo: 0 zone(s) for map-399a331d
+1796431877.629 WARNING server mission=20261205T005116.461211Z-coffee_table refused (preempted) for ros: brain is driving -- one autonomous driver at a time, so ros was refused until it lapses
+1796431879.401 WARNING server mission=20261205T005116.461211Z-coffee_table refused (person_stop) for brain: unknown pressed Stop -- autonomy stays stopped until a new mission starts, so brain was refused
+1796431881.523 WARNING server mission=20261205T005121.013096Z-desk nogo: 0 zone(s) for map-399a331d
+1796431882.020 WARNING server mission=20261205T005121.013096Z-desk refused (preempted) for ros: brain is driving -- one autonomous driver at a time, so ros was refused until it lapses
+1796431892.739 WARNING stairs_guard mission=20261205T005132.301865Z-coffee_table stairs guard: the wheels jumped (1.40 m, 7 deg); estimate dropped until the next pose: translation refused near stairs
+1796431892.752 WARNING server mission=20261205T005132.301865Z-coffee_table nogo: 0 zone(s) for map-399a331d
+1796431893.292 WARNING server mission=20261205T005132.301865Z-coffee_table refused (preempted) for ros: brain is driving -- one autonomous driver at a time, so ros was refused until it lapses
+1796431911.036 WARNING stairs_guard mission=20261205T005150.641413Z-armchair stairs guard: the wheels jumped (1.12 m, 102 deg); estimate dropped until the next pose: translation refused near stairs
+1796431911.048 WARNING server mission=20261205T005150.641413Z-armchair nogo: 0 zone(s) for map-399a331d
+1796431911.548 WARNING server mission=20261205T005150.641413Z-armchair refused (preempted) for ros: brain is driving -- one autonomous driver at a time, so ros was refused until it lapses
+1796431925.297 WARNING stairs_guard mission=20261205T005204.771705Z-sofa stairs guard: the wheels jumped (0.85 m, 73 deg); estimate dropped until the next pose: translation refused near stairs
+1796431925.306 WARNING server mission=20261205T005204.771705Z-sofa nogo: 0 zone(s) for map-399a331d
+1796431925.833 WARNING server mission=20261205T005204.771705Z-sofa refused (preempted) for ros: brain is driving -- one autonomous driver at a time, so ros was refused until it lapses
+1796431936.587 WARNING stairs_guard mission=20261205T005216.161673Z-chair stairs guard: the wheels jumped (0.83 m, -110 deg); estimate dropped until the next pose: translation refused near stairs
+1796431936.597 WARNING server mission=20261205T005216.161673Z-chair nogo: 0 zone(s) for map-399a331d
+1796431937.093 WARNING server mission=20261205T005216.161673Z-chair refused (preempted) for ros: brain is driving -- one autonomous driver at a time, so ros was refused until it lapses
+1796431951.042 WARNING stairs_guard mission=20261205T005230.424069Z-toilet stairs guard: the wheels jumped (0.10 m, 179 deg); estimate dropped until the next pose: translation refused near stairs
+1796431951.055 WARNING server mission=20261205T005230.424069Z-toilet nogo: 0 zone(s) for map-399a331d
+1796431951.784 WARNING server mission=20261205T005230.424069Z-toilet refused (preempted) for ros: brain is driving -- one autonomous driver at a time, so ros was refused until it lapses
+1796431960.155 WARNING safety mission=- Blocked FORWARD: stopped after 0.0cm through ROS -- the wheels did not carry it out (the safety vet, or the chain, held them)
+1796431960.156 WARNING server mission=- refused (safety_distance) for twin-dpad: Blocked FORWARD: stopped after 0.0cm through ROS -- the wheels did not carry it out (the safety vet, or the chain, held them)
+1796431964.765 WARNING stairs_guard mission=20261205T005244.366615Z-desk stairs guard: the wheels jumped (0.44 m, 171 deg); estimate dropped until the next pose: translation refused near stairs
+1796431964.789 WARNING server mission=20261205T005244.366615Z-desk nogo: 0 zone(s) for map-399a331d
+1796431965.215 WARNING server mission=20261205T005244.366615Z-desk refused (preempted) for ros: brain is driving -- one autonomous driver at a time, so ros was refused until it lapses
+1796431985.132 WARNING stairs_guard mission=20261205T005304.524192Z-coffee_table stairs guard: the wheels jumped (1.12 m, 167 deg); estimate dropped until the next pose: translation refused near stairs
+1796431985.143 WARNING server mission=20261205T005304.524192Z-coffee_table nogo: 0 zone(s) for map-399a331d
+1796431985.748 WARNING server mission=20261205T005304.524192Z-coffee_table refused (preempted) for ros: brain is driving -- one autonomous driver at a time, so ros was refused until it lapses
+1796432005.547 WARNING stairs_guard mission=20261205T005325.138877Z-armchair stairs guard: the wheels jumped (0.85 m, 178 deg); estimate dropped until the next pose: translation refused near stairs
+1796432005.556 WARNING server mission=20261205T005325.138877Z-armchair nogo: 0 zone(s) for map-399a331d
+1796432006.021 WARNING server mission=20261205T005325.138877Z-armchair refused (preempted) for ros: brain is driving -- one autonomous driver at a time, so ros was refused until it lapses
+1796432014.591 WARNING safety mission=- Blocked LEFT: stopped after 0.0deg through ROS -- the wheels did not carry it out (the safety vet, or the chain, held them)
+1796432014.592 WARNING server mission=- refused (safety_distance) for twin-dpad: Blocked LEFT: stopped after 0.0deg through ROS -- the wheels did not carry it out (the safety vet, or the chain, held them)
+1796432030.328 WARNING stairs_guard mission=20261205T005349.884222Z-sofa stairs guard: the wheels jumped (0.34 m, 372 deg); estimate dropped until the next pose: translation refused near stairs
+1796432030.335 WARNING server mission=20261205T005349.884222Z-sofa nogo: 0 zone(s) for map-399a331d
+1796432031.053 WARNING server mission=20261205T005349.884222Z-sofa refused (preempted) for ros: brain is driving -- one autonomous driver at a time, so ros was refused until it lapses
+1796432047.729 WARNING stairs_guard mission=20261205T005407.324081Z-chair stairs guard: the wheels jumped (0.61 m, 57 deg); estimate dropped until the next pose: translation refused near stairs
+1796432047.741 WARNING server mission=20261205T005407.324081Z-chair nogo: 0 zone(s) for map-399a331d
+1796432048.200 WARNING server mission=20261205T005407.324081Z-chair refused (preempted) for ros: brain is driving -- one autonomous driver at a time, so ros was refused until it lapses
+1796432059.201 WARNING stairs_guard mission=20261205T005418.549827Z-toilet stairs guard: the wheels jumped (0.77 m, 144 deg); estimate dropped until the next pose: translation refused near stairs
+1796432059.209 WARNING server mission=20261205T005418.549827Z-toilet nogo: 0 zone(s) for map-399a331d
+1796432059.901 WARNING server mission=20261205T005418.549827Z-toilet refused (preempted) for ros: brain is driving -- one autonomous driver at a time, so ros was refused until it lapses
+1796432070.433 WARNING stairs_guard mission=20261205T005429.994218Z-desk stairs guard: the wheels jumped (1.28 m, 55 deg); estimate dropped until the next pose: translation refused near stairs
+1796432070.441 WARNING server mission=20261205T005429.994218Z-desk nogo: 0 zone(s) for map-399a331d
+1796432070.942 WARNING server mission=20261205T005429.994218Z-desk refused (preempted) for ros: brain is driving -- one autonomous driver at a time, so ros was refused until it lapses
+1796432081.650 WARNING stairs_guard mission=20261205T005441.192831Z-coffee_table stairs guard: the wheels jumped (1.40 m, 41 deg); estimate dropped until the next pose: translation refused near stairs
+1796432081.660 WARNING server mission=20261205T005441.192831Z-coffee_table nogo: 0 zone(s) for map-399a331d
+1796432096.726 WARNING stairs_guard mission=20261205T005456.231179Z-armchair stairs guard: the wheels jumped (0.10 m, 154 deg); estimate dropped until the next pose: translation refused near stairs
+1796432096.737 WARNING server mission=20261205T005456.231179Z-armchair nogo: 0 zone(s) for map-399a331d
+1796432097.345 WARNING server mission=20261205T005456.231179Z-armchair refused (preempted) for ros: brain is driving -- one autonomous driver at a time, so ros was refused until it lapses
+1796432107.912 WARNING stairs_guard mission=20261205T005507.525499Z-sofa stairs guard: the wheels jumped (1.37 m, -14 deg); estimate dropped until the next pose: translation refused near stairs
+1796432107.928 WARNING server mission=20261205T005507.525499Z-sofa nogo: 0 zone(s) for map-399a331d
+1796432108.380 WARNING server mission=20261205T005507.525499Z-sofa refused (preempted) for ros: brain is driving -- one autonomous driver at a time, so ros was refused until it lapses
+1796432119.129 WARNING stairs_guard mission=20261205T005518.723159Z-chair stairs guard: the wheels jumped (1.37 m, -94 deg); estimate dropped until the next pose: translation refused near stairs
+1796432119.143 WARNING server mission=20261205T005518.723159Z-chair nogo: 0 zone(s) for map-399a331d
+1796432119.633 WARNING server mission=20261205T005518.723159Z-chair refused (preempted) for ros: brain is driving -- one autonomous driver at a time, so ros was refused until it lapses
+1796432133.391 WARNING stairs_guard mission=20261205T005532.743222Z-toilet stairs guard: the wheels jumped (0.35 m, -153 deg); estimate dropped until the next pose: translation refused near stairs
+1796432133.405 WARNING server mission=20261205T005532.743222Z-toilet nogo: 0 zone(s) for map-399a331d
+1796432134.050 WARNING server mission=20261205T005532.743222Z-toilet refused (preempted) for ros: brain is driving -- one autonomous driver at a time, so ros was refused until it lapses
+1796432144.625 WARNING stairs_guard mission=20261205T005544.150459Z-desk stairs guard: the wheels jumped (1.31 m, 65 deg); estimate dropped until the next pose: translation refused near stairs
+1796432144.643 WARNING server mission=20261205T005544.150459Z-desk nogo: 0 zone(s) for map-399a331d
+1796432145.357 WARNING server mission=20261205T005544.150459Z-desk refused (preempted) for ros: brain is driving -- one autonomous driver at a time, so ros was refused until it lapses
+1796432161.406 WARNING stairs_guard mission=20261205T005600.820598Z-coffee_table stairs guard: the wheels jumped (0.58 m, -101 deg); estimate dropped until the next pose: translation refused near stairs
+1796432161.422 WARNING server mission=20261205T005600.820598Z-coffee_table nogo: 0 zone(s) for map-399a331d
+1796432162.036 WARNING server mission=20261205T005600.820598Z-coffee_table refused (preempted) for ros: brain is driving -- one autonomous driver at a time, so ros was refused until it lapses
+1796432180.993 WARNING stairs_guard mission=20261205T005620.559593Z-armchair stairs guard: the wheels jumped (0.58 m, 281 deg); estimate dropped until the next pose: translation refused near stairs
+1796432181.004 WARNING server mission=20261205T005620.559593Z-armchair nogo: 0 zone(s) for map-399a331d
+1796432181.525 WARNING server mission=20261205T005620.559593Z-armchair refused (preempted) for ros: brain is driving -- one autonomous driver at a time, so ros was refused until it lapses
+1796432188.977 WARNING server mission=20261205T005620.559593Z-armchair refused (preempted) for ros: brain is driving -- one autonomous driver at a time, so ros was refused until it lapses
+1796432195.553 WARNING server mission=20261205T005635.058653Z-desk nogo: 0 zone(s) for map-399a331d
+1796432196.100 WARNING server mission=20261205T005635.058653Z-desk refused (preempted) for ros: brain is driving -- one autonomous driver at a time, so ros was refused until it lapses
+1796432202.984 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 7.3cm <= 20cm (floor_band, aged 143 ms)
+1796432203.029 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 10.0cm <= 20cm (floor_band)
+1796432203.081 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 2.2cm <= 20cm (scan_footprint)
+1796432203.127 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 2.2cm <= 20cm (scan_footprint)
+1796432203.190 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 1.9cm <= 20cm (scan_footprint)
+1796432203.979 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 2.3cm <= 20cm (scan_footprint)
+1796432204.024 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 2.3cm <= 20cm (scan_footprint)
+1796432204.070 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 2.3cm <= 20cm (scan_footprint)
+1796432204.134 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 2.3cm <= 20cm (scan_footprint)
+1796432204.175 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 3.1cm <= 20cm (scan_footprint)
+1796432204.225 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 3.1cm <= 20cm (scan_footprint)
+1796432204.273 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 3.9cm <= 20cm (scan_footprint)
+1796432204.321 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 3.9cm <= 20cm (scan_footprint)
+1796432204.376 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 5.3cm <= 20cm (scan_footprint)
+1796432204.420 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 5.3cm <= 20cm (scan_footprint)
+1796432204.479 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 6.4cm <= 20cm (scan_footprint)
+1796432204.544 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 10.6cm <= 20cm (scan_footprint)
+1796432204.589 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 10.6cm <= 20cm (scan_footprint)
+1796432204.634 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 10.6cm <= 20cm (scan_footprint)
+1796432216.828 WARNING server mission=20261205T005635.058653Z-desk refused (preempted) for ros: brain is driving -- one autonomous driver at a time, so ros was refused until it lapses
+1796432227.558 WARNING server mission=20261205T005635.058653Z-desk refused (preempted) for ros: brain is driving -- one autonomous driver at a time, so ros was refused until it lapses
+1796432232.776 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for brain: forward clamped: 8.8cm <= 20cm (floor_band, aged 138 ms)
+1796432232.782 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 11.6cm <= 20cm (floor_band)
+1796432232.817 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 12.8cm <= 20cm (floor_band)
+1796432232.915 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 10.0cm <= 20cm (scan_footprint)
+1796432232.931 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 10.0cm <= 20cm (scan_footprint)
+1796432232.997 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 9.3cm <= 20cm (scan_footprint)
+1796432233.022 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 9.3cm <= 20cm (scan_footprint)
+1796432233.072 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 9.3cm <= 20cm (scan_footprint)
+1796432244.845 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for brain: forward clamped: 14.7cm <= 20cm (scan_footprint, aged 108 ms)
+1796432244.868 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 10.2cm <= 20cm (floor_band)
+1796432244.924 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 10.5cm <= 20cm (depth_grid)
+1796432244.985 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 8.4cm <= 20cm (scan_footprint)
+1796432245.028 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 8.4cm <= 20cm (scan_footprint)
+1796432245.088 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 8.4cm <= 20cm (scan_footprint)
+1796432245.123 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 8.4cm <= 20cm (scan_footprint)
+1796432245.172 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 8.4cm <= 20cm (scan_footprint)
+1796432245.220 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 8.4cm <= 20cm (scan_footprint)
+1796432245.281 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 8.4cm <= 20cm (scan_footprint)
+1796432245.325 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 8.4cm <= 20cm (scan_footprint)
+1796432245.377 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 8.4cm <= 20cm (scan_footprint)
+1796432245.419 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 8.4cm <= 20cm (scan_footprint)
+1796432245.471 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 8.4cm <= 20cm (scan_footprint)
+1796432245.524 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 8.4cm <= 20cm (scan_footprint)
+1796432245.569 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 8.4cm <= 20cm (scan_footprint)
+1796432245.618 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 8.4cm <= 20cm (scan_footprint)
+1796432245.675 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 8.4cm <= 20cm (scan_footprint)
+1796432245.723 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 8.4cm <= 20cm (scan_footprint)
+1796432245.779 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 8.4cm <= 20cm (scan_footprint)
+1796432245.851 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 8.4cm <= 20cm (scan_footprint)
+1796432245.879 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 8.4cm <= 20cm (scan_footprint)
+1796432245.929 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 8.4cm <= 20cm (scan_footprint)
+1796432245.988 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 8.4cm <= 20cm (scan_footprint)
+1796432246.022 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 8.4cm <= 20cm (scan_footprint)
+1796432246.072 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 8.4cm <= 20cm (scan_footprint)
+1796432246.123 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 8.4cm <= 20cm (scan_footprint)
+1796432246.175 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 8.4cm <= 20cm (scan_footprint)
+1796432246.221 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 8.4cm <= 20cm (scan_footprint)
+1796432246.277 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 8.4cm <= 20cm (scan_footprint)
+1796432246.326 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 8.4cm <= 20cm (scan_footprint)
+1796432246.377 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 8.4cm <= 20cm (scan_footprint)
+1796432246.419 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 8.4cm <= 20cm (scan_footprint)
+1796432246.471 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 8.4cm <= 20cm (scan_footprint)
+1796432246.529 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 8.4cm <= 20cm (scan_footprint)
+1796432246.610 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 8.4cm <= 20cm (scan_footprint)
+1796432246.636 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 8.4cm <= 20cm (scan_footprint)
+1796432246.680 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 8.4cm <= 20cm (scan_footprint)
+1796432246.725 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 8.4cm <= 20cm (scan_footprint)
+1796432246.786 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 8.4cm <= 20cm (scan_footprint)
+1796432246.836 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 8.4cm <= 20cm (scan_footprint)
+1796432246.889 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 8.4cm <= 20cm (scan_footprint)
+1796432246.924 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 8.4cm <= 20cm (scan_footprint)
+1796432246.971 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 8.4cm <= 20cm (scan_footprint)
+1796432247.023 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 8.4cm <= 20cm (scan_footprint)
+1796432247.078 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 8.4cm <= 20cm (scan_footprint)
+1796432247.120 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 8.4cm <= 20cm (scan_footprint)
+1796432247.170 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 8.4cm <= 20cm (scan_footprint)
+1796432247.219 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 8.4cm <= 20cm (scan_footprint)
+1796432247.268 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 8.4cm <= 20cm (scan_footprint)
+1796432247.328 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 8.4cm <= 20cm (scan_footprint)
+1796432247.386 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 8.4cm <= 20cm (scan_footprint)
+1796432247.417 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 8.4cm <= 20cm (scan_footprint)
+1796432252.963 WARNING server mission=20261205T005635.058653Z-desk refused (preempted) for ros: brain is driving -- one autonomous driver at a time, so ros was refused until it lapses
+1796432262.377 WARNING server mission=20261205T005635.058653Z-desk refused (preempted) for ros: brain is driving -- one autonomous driver at a time, so ros was refused until it lapses
+1796432267.921 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 7.3cm <= 20cm (floor_band, aged 185 ms)
+1796432267.968 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 5.8cm <= 20cm (scan_footprint)
+1796432268.027 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 5.8cm <= 20cm (scan_footprint)
+1796432275.304 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for brain: forward clamped: 4.2cm <= 20cm (depth_grid, aged 167 ms)
+1796432275.323 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 7.5cm <= 20cm (depth_grid)
+1796432275.388 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 6.0cm <= 20cm (depth_grid)
+1796432275.459 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 6.0cm <= 20cm (depth_grid)
+1796432275.476 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 6.0cm <= 20cm (depth_grid)
+1796432275.521 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 6.0cm <= 20cm (depth_grid)
+1796432287.958 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for brain: forward clamped: 5.5cm <= 20cm (depth_grid, aged 120 ms)
+1796432287.974 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 7.5cm <= 20cm (depth_grid)
+1796432288.025 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 6.0cm <= 20cm (depth_grid)
+1796432288.072 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 6.0cm <= 20cm (depth_grid)
+1796432294.118 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for brain: forward clamped: 3.9cm <= 20cm (depth_grid, aged 182 ms)
+1796432294.134 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 6.0cm <= 20cm (depth_grid)
+1796432294.183 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 6.0cm <= 20cm (depth_grid)
+1796432294.221 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 6.0cm <= 20cm (depth_grid)
+1796432294.278 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 5.3cm <= 20cm (scan_footprint)
+1796432294.320 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 5.3cm <= 20cm (scan_footprint)
+1796432294.367 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 5.6cm <= 20cm (scan_footprint)
+1796432303.799 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for brain: forward clamped: 8.7cm <= 20cm (depth_grid, aged 163 ms)
+1796432303.816 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 12.0cm <= 20cm (depth_grid)
+1796432303.882 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 1.1cm <= 20cm (scan_footprint)
+1796432303.927 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 1.1cm <= 20cm (scan_footprint)
+1796432303.969 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 0.5cm <= 20cm (scan_footprint)
+1796432304.020 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 0.5cm <= 20cm (scan_footprint)
+1796432304.070 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 0.9cm <= 20cm (scan_footprint)
+1796432310.361 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for brain: forward clamped: 8.5cm <= 20cm (floor_band, aged 125 ms)
+1796432310.373 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 11.0cm <= 20cm (floor_band)
+1796432310.429 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 10.5cm <= 20cm (floor_band)
+1796432310.490 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 8.6cm <= 20cm (scan_footprint)
+1796432310.527 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 8.6cm <= 20cm (scan_footprint)
+1796432310.597 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 8.0cm <= 20cm (scan_footprint)
+1796432310.617 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 8.0cm <= 20cm (scan_footprint)
+1796432310.692 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 8.6cm <= 20cm (scan_footprint)
+1796432310.729 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 8.6cm <= 20cm (scan_footprint)
+1796432310.773 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 9.3cm <= 20cm (scan_footprint)
+1796432310.826 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 9.3cm <= 20cm (scan_footprint)
+1796432310.872 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 9.9cm <= 20cm (scan_footprint)
+1796432310.917 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 9.9cm <= 20cm (scan_footprint)
+1796432310.971 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 10.4cm <= 20cm (scan_footprint)
+1796432311.022 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 10.4cm <= 20cm (scan_footprint)
+1796432311.069 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 11.0cm <= 20cm (scan_footprint)
+1796432311.117 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 11.0cm <= 20cm (scan_footprint)
+1796432311.190 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 11.3cm <= 20cm (scan_footprint)
+1796432311.218 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 11.3cm <= 20cm (scan_footprint)
+1796432311.270 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 12.0cm <= 20cm (scan_footprint)
+1796432311.320 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 12.0cm <= 20cm (scan_footprint)
+1796432311.370 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 12.7cm <= 20cm (scan_footprint)
+1796432311.425 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 12.7cm <= 20cm (scan_footprint)
+1796432311.471 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 12.9cm <= 20cm (scan_footprint)
+1796432311.520 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 12.9cm <= 20cm (scan_footprint)
+1796432311.567 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 13.5cm <= 20cm (scan_footprint)
+1796432311.627 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 13.5cm <= 20cm (scan_footprint)
+1796432311.696 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 14.3cm <= 20cm (scan_footprint)
+1796432311.740 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 14.3cm <= 20cm (scan_footprint)
+1796432311.785 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 15.4cm <= 20cm (floor_band)
+1796432311.831 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 15.5cm <= 20cm (scan_footprint)
+1796432311.870 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 16.5cm <= 20cm (scan_footprint)
+1796432311.919 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 16.5cm <= 20cm (scan_footprint)
+1796432311.978 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 17.5cm <= 20cm (scan_footprint)
+1796432312.031 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 17.5cm <= 20cm (scan_footprint)
+1796432312.081 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for brain: forward clamped: 19.6cm <= 20cm (floor_band, aged 140 ms)
+1796432312.136 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for brain: forward clamped: 19.2cm <= 20cm (scan_footprint, aged 198 ms)
+1796432316.470 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 8.8cm <= 20cm (floor_band, aged 133 ms)
+1796432316.521 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 11.6cm <= 20cm (floor_band)
+1796432316.578 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 6.7cm <= 20cm (scan_footprint)
+1796432316.628 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 6.7cm <= 20cm (scan_footprint)
+1796432316.668 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 6.5cm <= 20cm (scan_footprint)
+1796432316.719 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 6.5cm <= 20cm (scan_footprint)
+1796432316.802 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 6.1cm <= 20cm (scan_footprint)
+1796432316.980 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 5.9cm <= 20cm (scan_footprint)
+1796432317.029 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 5.9cm <= 20cm (scan_footprint)
+1796432317.090 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 5.9cm <= 20cm (scan_footprint)
+1796432317.124 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 5.9cm <= 20cm (scan_footprint)
+1796432317.184 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 5.6cm <= 20cm (scan_footprint)
+1796432317.224 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 5.6cm <= 20cm (scan_footprint)
+1796432317.275 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 5.3cm <= 20cm (scan_footprint)
+1796432317.333 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 5.3cm <= 20cm (scan_footprint)
+1796432317.369 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 5.0cm <= 20cm (scan_footprint)
+1796432317.425 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 5.0cm <= 20cm (scan_footprint)
+1796432317.476 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 4.3cm <= 20cm (scan_footprint)
+1796432317.521 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 4.3cm <= 20cm (scan_footprint)
+1796432321.300 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for brain: forward clamped: 18.4cm <= 20cm (floor_band, aged 163 ms)
+1796432321.358 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for brain: forward clamped: 18.6cm <= 20cm (floor_band, aged 121 ms)
+1796432321.425 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for brain: forward clamped: 16.7cm <= 20cm (floor_band, aged 182 ms)
+1796432321.471 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 19.3cm <= 20cm (scan_footprint, aged 134 ms)
+1796432321.521 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 19.5cm <= 20cm (floor_band)
+1796432322.618 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for brain: forward clamped: 8.4cm <= 20cm (depth_grid, aged 179 ms)
+1796432322.639 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 10.5cm <= 20cm (depth_grid)
+1796432322.676 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 10.5cm <= 20cm (depth_grid)
+1796432322.732 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 10.5cm <= 20cm (depth_grid)
+1796432322.797 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 10.5cm <= 20cm (depth_grid)
+1796432332.228 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 5.2cm <= 20cm (depth_grid, aged 191 ms)
+1796432332.279 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 4.3cm <= 20cm (scan_footprint)
+1796432332.322 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 4.3cm <= 20cm (scan_footprint)
+1796432332.367 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 3.1cm <= 20cm (scan_footprint)
+1796432338.469 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 7.3cm <= 20cm (scan_footprint)
+1796432338.529 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 7.3cm <= 20cm (scan_footprint)
+1796432338.567 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 7.1cm <= 20cm (scan_footprint)
+1796432338.622 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 7.1cm <= 20cm (scan_footprint)
+1796432338.677 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 6.6cm <= 20cm (scan_footprint)
+1796432338.719 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 6.6cm <= 20cm (scan_footprint)
+1796432338.775 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 6.1cm <= 20cm (scan_footprint)
+1796432338.819 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 6.1cm <= 20cm (scan_footprint)
+1796432341.332 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 6.5cm <= 20cm (floor_band, aged 195 ms)
+1796432341.371 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 5.8cm <= 20cm (scan_footprint)
+1796432341.418 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 5.8cm <= 20cm (scan_footprint)
+1796432357.268 WARNING server mission=20261205T005635.058653Z-desk refused (preempted) for ros: brain is driving -- one autonomous driver at a time, so ros was refused until it lapses
+1796432368.864 WARNING server mission=20261205T005635.058653Z-desk refused (preempted) for ros: brain is driving -- one autonomous driver at a time, so ros was refused until it lapses
+1796432373.524 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 9.4cm <= 20cm (floor_band, aged 186 ms)
+1796432373.570 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 13.1cm <= 20cm (floor_band)
+1796432373.642 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 11.9cm <= 20cm (floor_band)
+1796432385.630 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 11.5cm <= 20cm (scan_footprint)
+1796432385.675 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 11.3cm <= 20cm (scan_footprint)
+1796432385.730 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 11.3cm <= 20cm (scan_footprint)
+1796432385.772 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 11.1cm <= 20cm (scan_footprint)
+1796432385.830 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 11.1cm <= 20cm (scan_footprint)
+1796432385.873 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 10.9cm <= 20cm (scan_footprint)
+1796432385.922 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 10.9cm <= 20cm (scan_footprint)
+1796432385.975 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 10.8cm <= 20cm (scan_footprint)
+1796432386.019 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 10.8cm <= 20cm (scan_footprint)
+1796432386.074 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 10.6cm <= 20cm (scan_footprint)
+1796432386.124 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 10.6cm <= 20cm (scan_footprint)
+1796432386.174 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 10.5cm <= 20cm (scan_footprint)
+1796432386.227 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 10.5cm <= 20cm (scan_footprint)
+1796432386.271 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 10.4cm <= 20cm (scan_footprint)
+1796432386.328 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 10.4cm <= 20cm (scan_footprint)
+1796432386.371 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 10.3cm <= 20cm (scan_footprint)
+1796432386.434 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 10.3cm <= 20cm (scan_footprint)
+1796432386.478 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 10.2cm <= 20cm (scan_footprint)
+1796432386.527 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 10.2cm <= 20cm (scan_footprint)
+1796432386.586 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 9.9cm <= 20cm (scan_footprint)
+1796432386.629 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 9.9cm <= 20cm (scan_footprint)
+1796432386.683 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 9.7cm <= 20cm (scan_footprint)
+1796432386.720 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 9.7cm <= 20cm (scan_footprint)
+1796432386.774 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 9.7cm <= 20cm (scan_footprint)
+1796432386.824 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 9.7cm <= 20cm (scan_footprint)
+1796432387.581 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 7.6cm <= 20cm (depth_grid, aged 143 ms)
+1796432387.634 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 9.0cm <= 20cm (depth_grid)
+1796432387.683 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 9.0cm <= 20cm (depth_grid)
+1796432387.719 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 9.0cm <= 20cm (depth_grid)
+1796432395.917 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 6.6cm <= 20cm (floor_band, aged 181 ms)
+1796432395.969 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 3.1cm <= 20cm (scan_footprint)
+1796432396.021 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 3.1cm <= 20cm (scan_footprint)
+1796432396.871 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 3.5cm <= 20cm (scan_footprint)
+1796432396.920 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 3.5cm <= 20cm (scan_footprint)
+1796432396.972 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 3.9cm <= 20cm (scan_footprint)
+1796432397.017 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 3.9cm <= 20cm (scan_footprint)
+1796432397.074 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 4.4cm <= 20cm (scan_footprint)
+1796432397.118 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 4.4cm <= 20cm (scan_footprint)
+1796432397.170 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 5.4cm <= 20cm (scan_footprint)
+1796432397.220 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 5.4cm <= 20cm (scan_footprint)
+1796432397.275 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 6.3cm <= 20cm (scan_footprint)
+1796432397.328 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 6.3cm <= 20cm (scan_footprint)
+1796432397.379 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 7.5cm <= 20cm (scan_footprint)
+1796432397.431 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 7.5cm <= 20cm (scan_footprint)
+1796432397.488 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 9.9cm <= 20cm (scan_footprint)
+1796432397.524 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 9.9cm <= 20cm (scan_footprint)
+1796432397.583 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 12.7cm <= 20cm (scan_footprint)
+1796432397.635 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 12.7cm <= 20cm (scan_footprint)
+1796432397.670 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 17.3cm <= 20cm (scan_footprint)
+1796432397.726 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 17.3cm <= 20cm (scan_footprint)
+1796432402.555 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for brain: forward clamped: 6.6cm <= 20cm (depth_grid, aged 119 ms)
+1796432402.566 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 9.0cm <= 20cm (depth_grid)
+1796432402.619 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 9.0cm <= 20cm (depth_grid)
+1796432402.679 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 9.0cm <= 20cm (depth_grid)
+1796432402.724 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 9.0cm <= 20cm (depth_grid)
+1796432402.784 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 9.0cm <= 20cm (depth_grid)
+1796432411.625 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 10.3cm <= 20cm (floor_band, aged 190 ms)
+1796432411.667 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 14.1cm <= 20cm (scan_footprint)
+1796432411.722 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 12.5cm <= 20cm (floor_band)
+1796432411.766 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 12.1cm <= 20cm (scan_footprint)
+1796432418.347 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for brain: forward clamped: 7.7cm <= 20cm (scan_footprint, aged 109 ms)
+1796432418.366 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 9.9cm <= 20cm (scan_footprint)
+1796432418.419 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 9.9cm <= 20cm (scan_footprint)
+1796432418.476 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 7.9cm <= 20cm (scan_footprint)
+1796432429.324 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for brain: forward clamped: 9.0cm <= 20cm (floor_band, aged 185 ms)
+1796432429.370 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 3.9cm <= 20cm (scan_footprint)
+1796432429.422 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 3.9cm <= 20cm (scan_footprint)
+1796432429.481 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 3.5cm <= 20cm (scan_footprint)
+1796432439.619 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 6.9cm <= 20cm (depth_grid, aged 181 ms)
+1796432439.680 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 9.0cm <= 20cm (depth_grid)
+1796432439.719 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 9.0cm <= 20cm (depth_grid)
+1796432439.772 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 10.5cm <= 20cm (depth_grid)
+1796432439.827 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 9.0cm <= 20cm (depth_grid)
+1796432439.871 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 9.0cm <= 20cm (depth_grid)
+1796432447.929 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 6.3cm <= 20cm (floor_band, aged 194 ms)
+1796432447.982 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 8.6cm <= 20cm (scan_footprint)
+1796432448.021 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 8.6cm <= 20cm (scan_footprint)
+1796432448.069 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 6.9cm <= 20cm (scan_footprint)
+1796432454.144 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 6.3cm <= 20cm (scan_footprint, aged 180 ms)
+1796432454.171 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 9.9cm <= 20cm (scan_footprint)
+1796432454.236 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 9.9cm <= 20cm (scan_footprint)
+1796432462.769 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for brain: forward clamped: 7.7cm <= 20cm (scan_footprint, aged 133 ms)
+1796432462.800 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 10.4cm <= 20cm (scan_footprint)
+1796432462.835 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 10.2cm <= 20cm (floor_band)
+1796432462.875 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 8.4cm <= 20cm (scan_footprint)
+1796432462.919 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 8.4cm <= 20cm (scan_footprint)
+1796432462.970 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 8.4cm <= 20cm (scan_footprint)
+1796432471.857 WARNING server mission=20261205T005635.058653Z-desk refused (preempted) for ros: brain is driving -- one autonomous driver at a time, so ros was refused until it lapses
+1796432477.027 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 0.7cm <= 20cm (depth_grid, aged 190 ms)
+1796432477.115 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 3.0cm <= 20cm (depth_grid)
+1796432477.134 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 3.0cm <= 20cm (depth_grid)
+1796432477.167 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 3.0cm <= 20cm (depth_grid)
+1796432477.224 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 3.0cm <= 20cm (depth_grid)
+1796432477.282 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 3.0cm <= 20cm (depth_grid)
+1796432483.040 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for brain: forward clamped: 0.4cm <= 20cm (depth_grid, aged 203 ms)
+1796432483.078 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 4.5cm <= 20cm (depth_grid)
+1796432483.127 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 4.5cm <= 20cm (depth_grid)
+1796432483.166 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 4.5cm <= 20cm (depth_grid)
+1796432494.322 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 8.3cm <= 20cm (depth_grid, aged 186 ms)
+1796432494.372 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 10.5cm <= 20cm (depth_grid)
+1796432494.425 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 10.5cm <= 20cm (depth_grid)
+1796432494.483 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 10.5cm <= 20cm (depth_grid)
+1796432500.829 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 6.3cm <= 20cm (floor_band, aged 193 ms)
+1796432500.890 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 0.5cm <= 20cm (scan_footprint); turn left clamped: a corner would come within 1.3cm < 1.3cm (scan_footprint, aged 0.0 deg)
+1796432500.923 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 0.5cm <= 20cm (scan_footprint); turn left clamped: a corner would come within 1.3cm < 1.3cm (scan_footprint, aged 0.0 deg)
+1796432500.982 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 0.1cm <= 20cm (scan_footprint); turn left clamped: a corner would come within 1.1cm < 1.3cm (scan_footprint, aged -0.0 deg)
+1796432501.033 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 0.1cm <= 20cm (scan_footprint); turn left clamped: a corner would come within 1.1cm < 1.3cm (scan_footprint, aged -0.0 deg)
+1796432511.325 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for brain: forward clamped: 5.3cm <= 20cm (depth_grid, aged 187 ms)
+1796432511.328 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 9.0cm <= 20cm (depth_grid)
+1796432511.371 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 7.5cm <= 20cm (depth_grid)
+1796432511.422 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 7.5cm <= 20cm (depth_grid)
+1796432511.477 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 7.5cm <= 20cm (depth_grid)
+1796432517.456 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for brain: forward clamped: 9.6cm <= 20cm (depth_grid, aged 119 ms)
+1796432517.485 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 12.0cm <= 20cm (depth_grid)
+1796432517.518 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 11.5cm <= 20cm (floor_band)
+1796432517.574 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 10.4cm <= 20cm (scan_footprint)
+1796432517.621 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 10.4cm <= 20cm (scan_footprint)
+1796432517.671 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 10.4cm <= 20cm (scan_footprint)
+1796432526.524 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 2.3cm <= 20cm (depth_grid, aged 187 ms)
+1796432526.568 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 6.0cm <= 20cm (depth_grid)
+1796432526.629 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 3.0cm <= 20cm (depth_grid)
+1796432526.671 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 3.0cm <= 20cm (depth_grid)
+1796432534.461 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for brain: forward clamped: 3.3cm <= 20cm (scan_footprint, aged 123 ms)
+1796432534.479 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 5.8cm <= 20cm (scan_footprint)
+1796432534.529 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 5.8cm <= 20cm (scan_footprint)
+1796432534.583 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 5.8cm <= 20cm (scan_footprint)
+1796432534.618 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 5.8cm <= 20cm (scan_footprint)
+1796432534.689 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 7.5cm <= 20cm (scan_footprint)
+1796432534.727 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 7.5cm <= 20cm (scan_footprint)
+1796432534.786 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 9.8cm <= 20cm (scan_footprint)
+1796432534.827 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 9.8cm <= 20cm (scan_footprint)
+1796432534.869 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 11.3cm <= 20cm (scan_footprint)
+1796432534.923 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 11.3cm <= 20cm (scan_footprint)
+1796432535.001 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 13.7cm <= 20cm (scan_footprint)
+1796432535.044 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 13.7cm <= 20cm (scan_footprint)
+1796432535.076 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 17.5cm <= 20cm (scan_footprint)
+1796432535.136 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 17.5cm <= 20cm (scan_footprint)
+1796432535.225 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 18.3cm <= 20cm (scan_footprint, aged 188 ms)
+1796432540.519 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 9.2cm <= 20cm (floor_band, aged 178 ms)
+1796432540.572 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 11.6cm <= 20cm (floor_band)
+1796432540.621 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 11.2cm <= 20cm (floor_band)
+1796432540.679 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 10.6cm <= 20cm (scan_footprint)
+1796432549.850 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for brain: forward clamped: 6.9cm <= 20cm (depth_grid, aged 113 ms)
+1796432549.875 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 9.0cm <= 20cm (depth_grid)
+1796432549.927 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 7.5cm <= 20cm (depth_grid)
+1796432549.971 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 7.5cm <= 20cm (depth_grid)
+1796432550.020 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 7.5cm <= 20cm (depth_grid)
+1796432550.072 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 7.5cm <= 20cm (depth_grid)
+1796432561.758 WARNING server mission=20261205T005635.058653Z-desk refused (preempted) for ros: brain is driving -- one autonomous driver at a time, so ros was refused until it lapses
+1796432564.954 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for brain: forward clamped: 10.1cm <= 20cm (scan_footprint, aged 114 ms)
+1796432564.977 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 11.4cm <= 20cm (floor_band)
+1796432565.021 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 11.1cm <= 20cm (floor_band)
+1796432565.080 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 10.4cm <= 20cm (scan_footprint)
+1796432565.177 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 9.0cm <= 20cm (depth_grid)
+1796432565.233 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 9.0cm <= 20cm (depth_grid)
+1796432565.283 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 9.0cm <= 20cm (depth_grid)
+1796432565.351 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 9.0cm <= 20cm (depth_grid)
+1796432565.382 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 9.0cm <= 20cm (depth_grid)
+1796432565.423 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 9.0cm <= 20cm (depth_grid)
+1796432565.487 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 9.0cm <= 20cm (depth_grid)
+1796432574.233 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 20.0cm <= 20cm (floor_band, aged 192 ms)
+1796432574.323 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 19.4cm <= 20cm (floor_band, aged 179 ms)
+1796432574.384 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for brain: forward clamped: 19.2cm <= 20cm (floor_band, aged 142 ms)
+1796432574.437 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for brain: forward clamped: 19.2cm <= 20cm (floor_band, aged 195 ms)
+1796432574.470 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 20.0cm <= 20cm (floor_band)
+1796432574.519 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 19.7cm <= 20cm (floor_band)
+1796432574.600 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 19.5cm <= 20cm (floor_band)
+1796432574.630 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 19.5cm <= 20cm (floor_band)
+1796432574.668 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 19.4cm <= 20cm (floor_band)
+1796432574.722 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 19.3cm <= 20cm (floor_band)
+1796432574.769 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 19.3cm <= 20cm (scan_footprint)
+1796432574.819 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 19.0cm <= 20cm (floor_band)
+1796432574.908 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 18.9cm <= 20cm (floor_band)
+1796432574.922 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 18.9cm <= 20cm (floor_band)
+1796432574.972 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 18.8cm <= 20cm (floor_band)
+1796432575.027 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 18.8cm <= 20cm (floor_band)
+1796432575.073 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 18.6cm <= 20cm (scan_footprint)
+1796432575.165 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 18.5cm <= 20cm (scan_footprint)
+1796432575.204 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 18.5cm <= 20cm (scan_footprint)
+1796432575.229 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 18.5cm <= 20cm (scan_footprint)
+1796432575.274 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 18.5cm <= 20cm (scan_footprint)
+1796432575.328 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 18.5cm <= 20cm (scan_footprint)
+1796432575.381 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 18.5cm <= 20cm (scan_footprint)
+1796432575.423 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 18.5cm <= 20cm (scan_footprint)
+1796432575.474 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 18.4cm <= 20cm (floor_band)
+1796432575.523 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 18.4cm <= 20cm (floor_band)
+1796432575.572 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 18.2cm <= 20cm (floor_band)
+1796432575.644 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 18.2cm <= 20cm (floor_band)
+1796432575.671 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 18.2cm <= 20cm (floor_band)
+1796432575.724 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 18.2cm <= 20cm (floor_band)
+1796432575.775 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 18.2cm <= 20cm (floor_band)
+1796432575.820 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 18.2cm <= 20cm (floor_band)
+1796432575.894 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 18.2cm <= 20cm (floor_band)
+1796432575.927 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 18.2cm <= 20cm (floor_band)
+1796432575.972 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 18.2cm <= 20cm (floor_band)
+1796432576.036 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 18.2cm <= 20cm (floor_band)
+1796432576.079 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 18.2cm <= 20cm (floor_band)
+1796432576.131 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 18.2cm <= 20cm (floor_band)
+1796432576.180 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 18.2cm <= 20cm (floor_band)
+1796432576.235 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 18.2cm <= 20cm (floor_band)
+1796432576.271 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 18.2cm <= 20cm (floor_band)
+1796432576.320 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 18.2cm <= 20cm (floor_band)
+1796432576.369 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 18.2cm <= 20cm (floor_band)
+1796432576.418 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 18.2cm <= 20cm (floor_band)
+1796432576.471 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 18.2cm <= 20cm (floor_band)
+1796432576.533 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 18.2cm <= 20cm (floor_band)
+1796432576.576 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 18.2cm <= 20cm (floor_band)
+1796432576.630 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 18.2cm <= 20cm (floor_band)
+1796432576.683 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 18.2cm <= 20cm (floor_band)
+1796432576.736 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 18.2cm <= 20cm (floor_band)
+1796432576.778 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 18.2cm <= 20cm (floor_band)
+1796432576.818 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 18.2cm <= 20cm (floor_band)
+1796432576.874 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 18.2cm <= 20cm (floor_band)
+1796432576.924 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 18.2cm <= 20cm (floor_band)
+1796432576.999 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 18.2cm <= 20cm (floor_band)
+1796432577.030 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 18.2cm <= 20cm (floor_band)
+1796432577.083 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 18.2cm <= 20cm (floor_band)
+1796432577.132 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 18.4cm <= 20cm (scan_footprint)
+1796432577.185 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 18.4cm <= 20cm (scan_footprint)
+1796432577.234 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 18.4cm <= 20cm (scan_footprint)
+1796432577.294 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 18.4cm <= 20cm (scan_footprint)
+1796432577.323 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 18.4cm <= 20cm (scan_footprint)
+1796432577.371 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 18.4cm <= 20cm (scan_footprint)
+1796432577.419 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 18.4cm <= 20cm (scan_footprint)
+1796432577.472 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 18.4cm <= 20cm (scan_footprint)
+1796432577.513 WARNING server mission=20261205T005635.058653Z-desk keepout: marked (2.63, 5.77) r 0.15 m after 3 s of refused forward moves; robot at (2.36, 5.89) heading 67; 1 live
+1796432577.525 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 18.4cm <= 20cm (scan_footprint)
+1796432577.568 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 18.4cm <= 20cm (scan_footprint)
+1796432577.624 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 18.4cm <= 20cm (scan_footprint)
+1796432577.670 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 18.4cm <= 20cm (scan_footprint)
+1796432577.720 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 18.4cm <= 20cm (scan_footprint)
+1796432577.773 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 18.4cm <= 20cm (scan_footprint)
+1796432577.820 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 18.4cm <= 20cm (scan_footprint)
+1796432577.892 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 18.4cm <= 20cm (scan_footprint)
+1796432577.937 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 18.4cm <= 20cm (scan_footprint)
+1796432577.973 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 18.4cm <= 20cm (scan_footprint)
+1796432578.030 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 18.4cm <= 20cm (scan_footprint)
+1796432578.077 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 18.4cm <= 20cm (scan_footprint)
+1796432578.127 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 18.4cm <= 20cm (scan_footprint)
+1796432578.195 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 18.4cm <= 20cm (scan_footprint)
+1796432585.049 WARNING server mission=20261205T005635.058653Z-desk refused (preempted) for ros: brain is driving -- one autonomous driver at a time, so ros was refused until it lapses
+1796432593.339 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 3.5cm <= 20cm (depth_grid, aged 202 ms)
+1796432593.395 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 6.0cm <= 20cm (depth_grid)
+1796432593.434 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 6.0cm <= 20cm (depth_grid)
+1796432593.494 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 6.0cm <= 20cm (depth_grid)
+1796432593.528 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 6.0cm <= 20cm (depth_grid)
+1796432593.575 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 6.0cm <= 20cm (depth_grid)
+1796432602.614 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for brain: forward clamped: 8.5cm <= 20cm (depth_grid, aged 177 ms)
+1796432602.634 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 12.0cm <= 20cm (depth_grid)
+1796432602.678 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 12.0cm <= 20cm (depth_grid)
+1796432602.722 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 12.0cm <= 20cm (depth_grid)
+1796432610.467 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for brain: forward clamped: 6.4cm <= 20cm (depth_grid, aged 130 ms)
+1796432610.477 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 9.0cm <= 20cm (depth_grid)
+1796432610.520 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 9.0cm <= 20cm (depth_grid)
+1796432610.592 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 7.5cm <= 20cm (depth_grid)
+1796432623.213 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for brain: forward clamped: 2.8cm <= 20cm (depth_grid, aged 177 ms)
+1796432623.221 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 6.0cm <= 20cm (depth_grid)
+1796432623.292 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 6.0cm <= 20cm (depth_grid)
+1796432623.328 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 6.0cm <= 20cm (depth_grid)
+1796432623.369 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 6.0cm <= 20cm (depth_grid)
+1796432629.882 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 7.6cm <= 20cm (depth_grid, aged 145 ms)
+1796432629.932 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 7.5cm <= 20cm (depth_grid)
+1796432630.013 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 7.5cm <= 20cm (depth_grid)
+1796432630.032 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 7.5cm <= 20cm (depth_grid)
+1796432630.092 WARNING server mission=20261205T005635.058653Z-desk refused (safety_distance) for ros: forward clamped: 7.5cm <= 20cm (depth_grid)
+1796432635.448 WARNING server mission=20261205T005635.058653Z-desk keepout: 2 mark(s) cleared at a mission's end
+1796432640.282 WARNING server mission=- shutdown: signal 15 -- the wheels commanded to stop; every move is refused from here (shutting_down)
+1796432640.283 WARNING ros_drive mission=- a send to the bridge failed -- ROS marked down until it answers
+1796432640.283 WARNING server mission=- stop: could not end the nav2 goal yet, retrying: [Errno 111] Connection refused
+1796432641.520 WARNING server mission=- shutdown: the nav2 goal not seen ended within 1.0s -- it may outlive the restart
