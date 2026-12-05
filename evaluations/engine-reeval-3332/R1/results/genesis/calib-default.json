@@ -1,0 +1,61 @@
+{
+ "_params": "936baa96fedb1f24",
+ "compliance:a8:compliant_1.5mm:mass=3.9:com_x=0.0": {
+  "asked_m": 0.0015,
+  "drop_peak_m": 0.005090066335096871,
+  "drop_target_m": 0.004932833403944175,
+  "impedance": 0.421875,
+  "k_harness": 25506.0,
+  "measured_m": 0.001496339364908797,
+  "timeconst": 0.02236727334641746
+ },
+ "compliance:a8:compliant_3mm:mass=3.9:com_x=0.0": {
+  "asked_m": 0.003,
+  "drop_peak_m": 0.007424159573269598,
+  "drop_target_m": 0.007266603301267607,
+  "impedance": 0.421875,
+  "k_harness": 12753.0,
+  "measured_m": 0.0029300757387541176,
+  "timeconst": 0.03130532955117061
+ },
+ "soft:a8:cushion:30.0:0.1:rigid:mass=3.9:com_x=-0.02": {
+  "asked_m": 0.03,
+  "measured_m": 0.02937449062818176,
+  "timeconst": 1.4724544808607867
+ },
+ "soft:a8:cushion:30.0:0.1:rigid:mass=3.9:com_x=0.0": {
+  "asked_m": 0.03,
+  "measured_m": 0.03089217906869063,
+  "timeconst": 1.5652664775585305
+ },
+ "soft:a8:shag:10.0:0.02:rigid:mass=3.9:com_x=-0.02": {
+  "asked_m": 0.01,
+  "measured_m": 0.009976045904158473,
+  "timeconst": 0.7990571000627739
+ },
+ "soft:a8:shag:10.0:0.02:rigid:mass=3.9:com_x=0.0": {
+  "asked_m": 0.01,
+  "measured_m": 0.010258862595106527,
+  "timeconst": 0.8238554480130532
+ },
+ "soft:a8:shag:15.0:0.02:rigid:mass=3.9:com_x=-0.02": {
+  "asked_m": 0.015,
+  "measured_m": 0.014760196335015421,
+  "timeconst": 0.959880200953306
+ },
+ "soft:a8:shag:15.0:0.02:rigid:mass=3.9:com_x=0.0": {
+  "asked_m": 0.015,
+  "measured_m": 0.015105336316977816,
+  "timeconst": 0.9896696155169887
+ },
+ "soft:a8:shag:5.0:0.02:rigid:mass=3.9:com_x=-0.02": {
+  "asked_m": 0.005,
+  "measured_m": 0.004925021216108522,
+  "timeconst": 0.5886345957011054
+ },
+ "soft:a8:shag:5.0:0.02:rigid:mass=3.9:com_x=0.0": {
+  "asked_m": 0.005,
+  "measured_m": 0.005055685957987208,
+  "timeconst": 0.6069025837067451
+ }
+}

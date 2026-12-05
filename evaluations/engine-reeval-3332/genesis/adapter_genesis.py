@@ -42,6 +42,7 @@ import math
 import os
 import struct
 import sys
+import tempfile
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
@@ -806,27 +807,30 @@ class Sim:
         self._deform = {}
         xml = self._mjcf()
         self._xml = xml
-        tmp = C.results_dir("genesis") / ".mjcf"
-        tmp.mkdir(parents=True, exist_ok=True)
-        f = tmp / f"world-{os.getpid()}-{id(self)}.xml"
+        # the MJCF is scratch: written outside the repository, removed after the build
+        fd, name = tempfile.mkstemp(prefix="r1-genesis-", suffix=".xml")
+        os.close(fd)
+        f = Path(name)
         f.write_text(xml)
-        self.scene = gs.Scene(
-            sim_options=gs.options.SimOptions(dt=DT, substeps=1, gravity=(0.0, 0.0, -self.P["gravity"])),
-            rigid_options=gs.options.RigidOptions(
-                integrator=gs.integrator.implicitfast, constraint_solver=gs.constraint_solver.Newton,
-                friction_cone=gs.friction_cone.elliptic, constraint_timeconst=None,
-                iterations=100, ls_iterations=50, max_collision_pairs=4000,
-                enable_self_collision=True, enable_adjacent_collision=False),
-            show_viewer=False, show_FPS=False)
-        self.ent = self.scene.add_entity(spec=gs.entities.Rigid(
-            morph=gs.morphs.MJCF(file=str(f), default_armature=0.0), use_visual_raycasting=True))
-        self.cam = None
-        if render:
-            cam = C.camera(self.P, self.scene_def.target)
-            self.cam = self.scene.add_camera(res=(cam["width"], cam["height"]), pos=cam["pos"],
-                                             lookat=cam["target"], fov=cam["fovy_deg"], GUI=False)
-        self.scene.build()
-        f.unlink(missing_ok=True)
+        try:
+            self.scene = gs.Scene(
+                sim_options=gs.options.SimOptions(dt=DT, substeps=1, gravity=(0.0, 0.0, -self.P["gravity"])),
+                rigid_options=gs.options.RigidOptions(
+                    integrator=gs.integrator.implicitfast, constraint_solver=gs.constraint_solver.Newton,
+                    friction_cone=gs.friction_cone.elliptic, constraint_timeconst=None,
+                    iterations=100, ls_iterations=50, max_collision_pairs=4000,
+                    enable_self_collision=True, enable_adjacent_collision=False),
+                show_viewer=False, show_FPS=False)
+            self.ent = self.scene.add_entity(spec=gs.entities.Rigid(
+                morph=gs.morphs.MJCF(file=str(f), default_armature=0.0), use_visual_raycasting=True))
+            self.cam = None
+            if render:
+                cam = C.camera(self.P, self.scene_def.target)
+                self.cam = self.scene.add_camera(res=(cam["width"], cam["height"]), pos=cam["pos"],
+                                                 lookat=cam["target"], fov=cam["fovy_deg"], GUI=False)
+            self.scene.build()
+        finally:
+            f.unlink(missing_ok=True)
         self._index()
         self._servo()
         self._v_prev = None
