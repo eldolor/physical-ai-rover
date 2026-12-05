@@ -138,20 +138,43 @@ bit with the other's conaffinity):
   | cloth / shoe | 0.8 | 0.9 |
   | plastic / shoe | 0.4 | 0.9 |
 
-**P's compliance** (ADAPTER.md amendment 1).
+**P's compliance** (ADAPTER.md amendment 1; amendment 8: "a linear
+contact of stiffness k = load / deflection, statically AND dynamically").
 * "rigid": every geom at the timeconst floor (`constraint_timeconst=None`).
-* "compliant_1.5mm" and "compliant_3mm": the Rover's geoms carry their own
-  solref timeconst (dampratio 1). Genesis mixes a pair's parameters as their
-  mean, floored at 2 dt (from the source, `collider/contact.py`); the
-  `set_sol_params` docstring points to MuJoCo's solver parameters.
-* The timeconst is found by log bisection, so that the Rover at rest on flat
-  floor at the point's mass sits 1.5 or 3 mm lower than its rigid run
-  (within 3 %).
+* "compliant_1.5mm" and "compliant_3mm": every Rover-facing pair (the
+  Rover's geoms and every geom they can meet, which carry the same values,
+  so Genesis's mean mixing of a pair's parameters changes nothing:
+  `collider/contact.py`) carries a solref timeconst and a fixed impedance,
+  solimp dmin = dmax = d (the `set_sol_params` docstring points to MuJoCo's
+  solver parameters for both). Two parameters, two calibrations, both by
+  bisection on the Rover alone on flat floor at the point's mass:
+  * **the timeconst for the static sag:** the Rover sits 1.5 or 3 mm lower
+    than its rigid run (within 3 %);
+  * **d for the impact:** a flat drop from 5 cm sinks as deep, at its peak,
+    as a critically damped linear spring of k = load / deflection under the
+    Rover's mass (within 5 %, a miss over 15 % raises). The harness names k
+    only; critical damping is this adapter's choice, recorded here.
+* **Why two parameters** (probes, 2026-12-05, before any recorded run):
+  * the timeconst alone (Genesis's default solimp, d ~0.95) gives the right
+    sag and a linear quasi-static slope (dF/dx 0.99-1.01 k at 1x and 4x the
+    weight), but a 5 cm drop sank 41.5 mm at 1.5 mm and 58.5 mm at 3 mm,
+    where the linear spring sinks 4.9 and 7.3 mm: dynamically ~8 times too
+    soft, MuJoCo's defect in amendment 8;
+  * the impact depth is set by d: 1.3 mm at d 0.05, 3.2 at 0.3, 9.0 at 0.6,
+    27 at 0.9, the sag held by the timeconst each time. Genesis's damping does
+    not follow MuJoCo's formulas (its own docstring: dampratio "does not
+    control damping"), so d is measured, not derived. dampratio 1/sqrt(d).
+* **Measured at the nominal mass and centre of mass:** d 0.42 for both; the
+  timeconst 0.0224 s (1.496 mm) and 0.0313 s (2.930 mm); drop peaks 5.09 and
+  7.42 mm against 4.93 and 7.27 mm; the quasi-static slope (gravity scaled
+  0.9/1.1x and 3.6/4.4x) **1.002 k** at 1x and 4x for 1.5 mm, **1.023 k**
+  for 3 mm: amendment 8's +/-15 % met at both.
 * It is cached in `R1/results/genesis/calib-default.json`
   (`common.cal_save`, under the params' fingerprint), keyed by the point's
-  compliance, mass and centre of mass: what a rest deflection depends on (a
-  calibration costs ~30 s; the motor and friction axes do not enter it).
-  `static_deflection` is the measured sink.
+  compliance, mass and centre of mass: what a rest deflection and a flat
+  drop depend on (the motor and friction axes do not enter either).
+  `static_deflection` is the measured sink; each entry also carries d, the
+  drop peak, its target and k.
 
 **Soft layers** (H2's shag and cushion): the same mechanism on the layer's
 geoms.
@@ -159,9 +182,12 @@ geoms.
   sqrt(k)`, from the two formulas above). Genesis's docstring says
   dampratio "does not control damping"; its formulas are MuJoCo's, so
   MuJoCo's reading is used.
-* The pair's parameters are the mean of the two geoms' (above), so the
-  layer's geoms carry dampratio `2 dr - 1` against the Rover's 1, and the
-  pair gets `dr`.
+* The pair's parameters are the mean of the two geoms' (above), so on a
+  rigid run the layer's geoms carry dampratio `2 dr - 1` against the
+  Rover's 1, and the pair gets `dr`. On a compliant run the Rover's geoms
+  carry amendment 8's parameters and the layer `dr`: the pair's damping is
+  their mean, not `dr` (recorded); its sink is still calibrated to the
+  layer's, with the Rover's compliance in place.
 * It is calibrated so that the Rover at rest on the layer sinks `sink_mm`
   (within 3 %; ADAPTER.md allows 30 %), keyed as above plus the layer.
   `calibrated_sink_mm` is the measured value. The sink rises steeply with

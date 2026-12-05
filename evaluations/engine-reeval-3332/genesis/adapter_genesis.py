@@ -64,6 +64,9 @@ FLOOR_HALF = 25.0          # m: the floor's half extent when it is tiled around 
 FLOOR_SLAB = 0.1           # m: a floor tile's depth below z = 0
 ROVER_DAMPRATIO = 1.0      # the Rover's geoms' dampratio (Genesis's default)
 CAL_TOLERANCE = 0.30       # ADAPTER.md: a soft layer's sink within 30 %
+IMPEDANCE_RANGE = (0.05, 0.9)  # amendment 8: solimp dmin = dmax on compliant runs, calibrated in this range
+DROP_H = 0.05              # m: the impact calibration's flat drop (amendment 8's dynamic half)
+SOLIMP_WIDTH = 0.001       # m: MuJoCo's default width (irrelevant with dmin = dmax)
 # m: the cloth tile and cable segment actually stepped (amendment 5's bounds
 # are params.json's; the orchestrator's rule picks the finest whose untimed
 # real-time factor for the piece is >= 0.1, SETTINGS.md). None: the bound.
@@ -143,6 +146,7 @@ class Sim:
         self.static_deflection = 0.0
         self.calibrated_sink_mm = None
         self._timeconst_rover = None        # compliance: the Rover's geoms' timeconst (None: rigid)
+        self._impedance = IMPEDANCE_RANGE[0]
         self._timeconst_soft = {}
         self._calibrate()
         self._build(render)
@@ -166,6 +170,8 @@ class Sim:
             a["rgba"] = _f(rgba)
         if solref is not None:
             a["solref"] = _f(solref)
+        elif self._compliant() and (contype == BIT_ROVER or conaffinity == BIT_ROVER):
+            a.update(self._compliant_attrs())
         if sh.kind == "box":
             a.update(type="box", size=_f(np.asarray(sh.size) / 2))
         elif sh.kind == "sphere":
@@ -177,6 +183,20 @@ class Sim:
         elif sh.kind == "convex":
             a.update(type="mesh", mesh=mesh_name)
         return ET.Element("geom", a)
+
+    def _compliant(self) -> bool:
+        return self._timeconst_rover is not None
+
+    def _compliant_attrs(self) -> dict:
+        """Amendment 8: a linear contact, statically and dynamically. Every
+        Rover-facing pair (the Rover's geoms and every geom they can meet,
+        both carrying these, so Genesis's mean mixing changes nothing) has a
+        fixed impedance d (solimp dmin = dmax) and a timeconst, both
+        calibrated (`_calibrate`): the timeconst for the static sag, d for the
+        drop (SETTINGS.md)."""
+        d = self._impedance
+        return {"solref": _f([self._timeconst_rover, 1.0 / math.sqrt(d)]),
+                "solimp": _f([d, d, SOLIMP_WIDTH, 0.5, 2.0])}
 
     def _mjcf(self) -> str:
         P, sc, pt = self.P, self.scene_def, self.point
@@ -205,9 +225,14 @@ class Sim:
             # Genesis mixes a pair as the mean of the two geoms' parameters
             # (collider/contact.py); the Rover's geoms carry dampratio 1, so the
             # layer carries 2 dr - 1 for the pair to get dr
+            # (on a compliant run the Rover's geoms carry amendment 8's
+            # parameters and the layer its own dr: the pair's damping ratio is
+            # their mean, not dr; its sink is still calibrated. SETTINGS.md)
             tc = self._timeconst_soft.get(body.name)
             dr = body.soft.get("damping_ratio", 1.0)
-            return None if tc is None else (tc, 2.0 * dr - ROVER_DAMPRATIO)
+            if tc is None:
+                return None
+            return (tc, dr) if self._compliant() else (tc, 2.0 * dr - ROVER_DAMPRATIO)
 
         # -- surfaces: the floor and every static, soft or kinematic body; for
         # the Rover at its material's friction, and per object group at the pair's
@@ -221,6 +246,8 @@ class Sim:
                 conaff = BIT_ROVER if m is None else groups[m]
                 attrs = {"friction": f"{f!r} 0.005 0.0001", "contype": "0", "conaffinity": str(conaff),
                          "group": "0" if m is None else "3", "rgba": _f(mat.rgba)}
+                if m is None and self._compliant():
+                    attrs.update(self._compliant_attrs())
                 if rect is None:
                     ET.SubElement(wb, "geom", name=f"floor{k}_{m}", type="plane", size="25 25 0.1",
                                   **attrs)
@@ -347,7 +374,8 @@ class Sim:
                       diaginertia=_f(c["inertia"]))
         self._links_order.append("rover")
         lst = self._geoms_for("rover")
-        sol = (self._timeconst_rover if self._timeconst_rover is not None else 2 * DT, ROVER_DAMPRATIO)
+        # rigid: the timeconst floor; compliant: _compliant_attrs (via _geom_xml)
+        sol = None if self._compliant() else (2 * DT, ROVER_DAMPRATIO)
         for part in R["collision"]:
             if part["type"] == "box":
                 lo, hi = np.array(part["min"]), np.array(part["max"])
@@ -586,8 +614,9 @@ class Sim:
         if target > 0:
             key = f"compliance:{self.point['compliance']}:{rest}"
             if key not in table:
-                table[key] = self._bisect(lambda tc: self._settle_sink(rover_tc=tc), target)
+                table[key] = self._calibrate_compliance(target)
                 changed = True
+            self._impedance = table[key]["impedance"]
             self._timeconst_rover = table[key]["timeconst"]
             self.static_deflection = table[key]["measured_m"]
         for b in softs:
@@ -602,7 +631,86 @@ class Sim:
         if changed:
             C.cal_save(path, self.P, table, None, self.variant)
 
-    def _bisect(self, sink_of, target, lo=2 * DT, hi=5.0, iters=20):
+    def _linear_drop_peak(self, k: float) -> float:
+        """The peak sink (m) of the Rover's mass on a critically damped
+        linear spring of stiffness k, dropped flat from DROP_H (amendment 8's
+        dynamic target), integrated at 10 us."""
+        m, g = self.point["mass"], self.P["gravity"]
+        c = 2.0 * math.sqrt(k * m)
+        x, v, xmin, h = DROP_H, 0.0, 0.0, 1e-5
+        while v <= 0.0 or x < 0.0:
+            f = -m * g + ((-k * x - c * v) if x < 0.0 else 0.0)
+            v += f / m * h
+            x += v * h
+            xmin = min(xmin, x)
+            if x < 0.0 and v > 0.0:
+                break
+        return -xmin
+
+    def _calibrate_compliance(self, target: float) -> dict:
+        """Amendment 8: the timeconst sets the static sag (bisection), the
+        impedance d sets the impact: d is bisected so that a flat drop from
+        DROP_H sinks as deep as a critically damped linear spring of k = W /
+        target (within 15 %); the peak grows with d."""
+        k = self.point["mass"] * self.P["gravity"] / target
+        want = self._linear_drop_peak(k)
+        lo, hi = IMPEDANCE_RANGE
+        best = None
+        for _ in range(10):
+            d = 0.5 * (lo + hi)
+            self._impedance = d
+            st = self._bisect(lambda tc: self._settle_sink(rover_tc=tc), target)
+            peak = self._drop_peak(st["timeconst"])
+            row = dict(st, impedance=d, drop_peak_m=peak, drop_target_m=want, k_harness=k)
+            if best is None or abs(peak - want) < abs(best["drop_peak_m"] - want):
+                best = row
+            if abs(peak - want) <= 0.05 * want:
+                break
+            lo, hi = (d, hi) if peak < want else (lo, d)
+        if abs(best["drop_peak_m"] - want) > 0.15 * want:
+            raise RuntimeError(f"impact calibration missed: drop peak {1000 * best['drop_peak_m']:.2f} mm, "
+                               f"linear {1000 * want:.2f} mm")
+        return best
+
+    def _drop_peak(self, tc: float) -> float:
+        """The Rover's peak sink below its rigid rest after a flat drop from
+        DROP_H at this timeconst (and the current impedance)."""
+        rigid = self._probe(None, start_z=0.0, seconds=1.0)[-1]
+        z = self._probe(tc, start_z=DROP_H, seconds=0.6)
+        return float(rigid - z.min())
+
+    def _probe(self, rtc, start_z=0.0, seconds=1.0, soft_body=None, stc=None):
+        """A calibration run: the Rover alone (or on one soft layer) at this
+        point, its chassis z every step."""
+        sim = object.__new__(Sim)
+        sim.P, sim.point, sim.variant, sim.seed = self.P, dict(self.point), self.variant, 0
+        sim.dt, sim.time = DT, 0.0
+        sim.driven = self.driven
+        sim.static_deflection = 0.0
+        sim.calibrated_sink_mm = None
+        sim._timeconst_rover = rtc
+        sim._impedance = self._impedance
+        sim._timeconst_soft = {}
+        if soft_body is None:
+            sim.scene_def = S.Scene(name="calib", case={}, floor=self.scene_def.floor, bodies=(),
+                                    start=(0.0, 0.0, 0.0), start_z=start_z)
+            sim.pose = (0.0, 0.0, 0.0)
+        else:
+            sb = soft_body
+            sim._timeconst_soft = {sb.name: stc}
+            sim.scene_def = S.Scene(name="calib", case={}, floor=self.scene_def.floor,
+                                    bodies=(sb,), start=(sb.pos[0], sb.pos[1], 0.0),
+                                    start_z=sb.soft["thickness"])
+            sim.pose = (sb.pos[0], sb.pos[1], 0.0)
+        sim._build(False)
+        zs = []
+        for _ in range(int(round(seconds / DT))):
+            sim.step(1)
+            zs.append(sim.chassis()["z"])
+        sim.close()
+        return np.array(zs)
+
+    def _bisect(self, sink_of, target, lo=2 * DT, hi=5.0, iters=24):
         """Log bisection on the timeconst: the sink grows with it."""
         best = None
         for _ in range(iters):
@@ -624,38 +732,10 @@ class Sim:
     def _settle_sink(self, rover_tc=None, soft=None) -> float:
         """The Rover's rest height on flat floor (or on a soft layer) against
         the rigid floor's, after 1 s at rest."""
-        from copy import copy
-        P = self.P
-
-        def rest_z(rtc, soft_body=None, stc=None):
-            sim = object.__new__(Sim)
-            sim.P, sim.point, sim.variant, sim.seed = P, dict(self.point), self.variant, 0
-            sim.dt, sim.time = DT, 0.0
-            sim.driven = self.driven
-            sim.static_deflection = 0.0
-            sim.calibrated_sink_mm = None
-            sim._timeconst_rover = rtc
-            sim._timeconst_soft = {}
-            if soft_body is None:
-                sim.scene_def = S.Scene(name="calib", case={}, floor=self.scene_def.floor, bodies=(),
-                                        start=(0.0, 0.0, 0.0))
-                sim.pose = (0.0, 0.0, 0.0)
-            else:
-                sb = soft_body
-                sim._timeconst_soft = {sb.name: stc}
-                sim.scene_def = S.Scene(name="calib", case={}, floor=self.scene_def.floor,
-                                        bodies=(sb,), start=(sb.pos[0], sb.pos[1], 0.0),
-                                        start_z=sb.soft["thickness"])
-                sim.pose = (sb.pos[0], sb.pos[1], 0.0)
-            sim._build(False)
-            sim.step(int(round(1.0 / DT)))
-            z = sim.chassis()["z"]
-            sim.close()
-            return z
         if soft is None:
-            return rest_z(None) - rest_z(rover_tc)
+            return self._probe(None)[-1] - self._probe(rover_tc)[-1]
         b, tc = soft
-        return b.soft["thickness"] - rest_z(self._timeconst_rover, b, tc)
+        return b.soft["thickness"] - self._probe(self._timeconst_rover, soft_body=b, stc=tc)[-1]
 
     # -- build -----------------------------------------------------------------------
     def _build(self, render):
