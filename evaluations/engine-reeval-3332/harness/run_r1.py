@@ -9,6 +9,9 @@ recorded before and after, and a failure written beside a good result as
     python3 run_r1.py <engine> [--tests pivot,H1,...] [--variants point,...]
                       [--quick] [--points plausible|all|ID,...] [--results DIR]
                       [--plan a13]      # amendment 13's run set (3.338): scenes and hold
+                      [--shard i/n]     # with --plan a13: scenes only, units k % n == i
+                                        # to <test>-<variant>.s<i>of<n>.shard (3.338.G);
+    then: python3 protocol.py merge-shards --out <test>-<variant>.json <the n .shard files>
     python3 run_r1.py <engine> --timed ...     # the timed-runs worker's timed.py
 
 Results: R1/results/<engine>/<test>-<variant>.json (schema.json). The pivot
@@ -53,8 +56,13 @@ def variants(engine: str) -> dict:
                          f"(R1I's setup.sh installs it):\n{err[-2000:]}")
 
 
-def run(engine: str, test: str, variant: str, results: Path, extra=()) -> dict:
-    out = results / engine / f"{test}-{variant}.json"
+def shard_path(results: Path, engine: str, test: str, variant: str, i: int, n: int) -> Path:
+    """A shard's file: not .json, so the page never reads it as a record."""
+    return results / engine / f"{test}-{variant}.s{i}of{n}.shard"
+
+
+def run(engine: str, test: str, variant: str, results: Path, extra=(), out=None) -> dict:
+    out = out or results / engine / f"{test}-{variant}.json"
     out.parent.mkdir(parents=True, exist_ok=True)
     env = dict(os.environ, R1_RESULTS=str(results))
     load0 = os.getloadavg()
@@ -100,6 +108,7 @@ def main(argv=None) -> int:
     ap.add_argument("--variants")
     ap.add_argument("--quick", action="store_true")
     ap.add_argument("--points")
+    ap.add_argument("--shard", help="i/n with --plan a13, scenes only (3.338.G)")
     ap.add_argument("--plan", choices=("frozen", "a13"), default="frozen",
                     help="a13: amendment 13's fixed run set for the scenes and hold, from the "
                          "committed subset-<variant>.json (refused with --quick or --points)")
@@ -134,6 +143,16 @@ def main(argv=None) -> int:
             ap.error("--plan a13 never re-runs `pivot`: a new pivot record changes the sha256 "
                      "the committed subset is fixed on (amendment 13)")
         tests = [t for t in tests if t != "pivot"]
+    shard = None
+    if a.shard:
+        try:
+            shard = tuple(int(x) for x in a.shard.split("/"))
+        except ValueError:
+            shard = ()
+        if len(shard) != 2 or not 0 <= shard[0] < shard[1]:
+            ap.error(f"--shard {a.shard!r}: want i/n with 0 <= i < n")
+        if not a13 or not a.tests or any(t not in S.SCENES for t in tests):
+            ap.error("--shard needs --plan a13 and --tests naming scenes only (3.338.G)")
     extra = (["--quick"] if a.quick else []) + ["--points", a.points or "plausible"]
     failed = 0
     for v in vs:
@@ -146,7 +165,11 @@ def main(argv=None) -> int:
                 ex = extra
             else:
                 ex = ["--quick"] if a.quick else []
-            res = run(a.engine, t, v, Path(a.results), ex)
+            out = None
+            if shard:
+                ex = ex + ["--shard", f"{shard[0]}/{shard[1]}"]
+                out = shard_path(Path(a.results), a.engine, t, v, *shard)
+            res = run(a.engine, t, v, Path(a.results), ex, out=out)
             failed += "error" in res
             if t == "pivot" and "error" in res:
                 # never judge scenes on an older narrowing (3.332: the pivot narrows P first)
