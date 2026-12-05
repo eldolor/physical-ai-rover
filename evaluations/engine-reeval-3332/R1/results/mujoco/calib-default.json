@@ -28,6 +28,14 @@
   "target_m": 0.005,
   "value": 0.33537558615333357
  },
+ "tyre|d0.1|compliant_1.5mm|3.9|-0.02": {
+  "measured_m": 0.0015180025532478263,
+  "parameter": "solref[0] of every Rover geom (time constant, s; dampratio 0.3), solimp [0.1, 0.1, 0.001, 0.5, 2.0]",
+  "rigid_rest_z": -3.813998685230234e-06,
+  "solver": "ce50a95e84417d1a",
+  "target_m": 0.0015,
+  "value": 0.1383164218978179
+ },
  "tyre|d0.1|compliant_1.5mm|3.9|0.0": {
   "measured_m": 0.0015094678317158204,
   "parameter": "solref[0] of every Rover geom (time constant, s; dampratio 0.3), solimp [0.1, 0.1, 0.001, 0.5, 2.0]",
@@ -35,6 +43,22 @@
   "solver": "ce50a95e84417d1a",
   "target_m": 0.0015,
   "value": 0.13646282909507565
+ },
+ "tyre|d0.1|compliant_1.5mm|3.9|0.02": {
+  "measured_m": 0.0015180025532443543,
+  "parameter": "solref[0] of every Rover geom (time constant, s; dampratio 0.3), solimp [0.1, 0.1, 0.001, 0.5, 2.0]",
+  "rigid_rest_z": -3.8139986887021557e-06,
+  "solver": "ce50a95e84417d1a",
+  "target_m": 0.0015,
+  "value": 0.1383164218978179
+ },
+ "tyre|d0.1|compliant_1.5mm|4.4|-0.02": {
+  "measured_m": 0.0014780387110083545,
+  "parameter": "solref[0] of every Rover geom (time constant, s; dampratio 0.3), solimp [0.1, 0.1, 0.001, 0.5, 2.0]",
+  "rigid_rest_z": -3.917985450554479e-06,
+  "solver": "ce50a95e84417d1a",
+  "target_m": 0.0015,
+  "value": 0.13463407648289963
  },
  "tyre|d0.1|compliant_1.5mm|4.4|0.0": {
   "measured_m": 0.001508687810789886,
@@ -44,6 +68,22 @@
   "target_m": 0.0015,
   "value": 0.13463407648289963
  },
+ "tyre|d0.1|compliant_1.5mm|4.4|0.02": {
+  "measured_m": 0.0014780387110092596,
+  "parameter": "solref[0] of every Rover geom (time constant, s; dampratio 0.3), solimp [0.1, 0.1, 0.001, 0.5, 2.0]",
+  "rigid_rest_z": -3.9179854496491e-06,
+  "solver": "ce50a95e84417d1a",
+  "target_m": 0.0015,
+  "value": 0.13463407648289963
+ },
+ "tyre|d0.1|compliant_3mm|3.9|-0.02": {
+  "measured_m": 0.0030496155152279587,
+  "parameter": "solref[0] of every Rover geom (time constant, s; dampratio 0.3), solimp [0.1, 0.1, 0.001, 0.5, 2.0]",
+  "rigid_rest_z": -3.813998685230234e-06,
+  "solver": "ce50a95e84417d1a",
+  "target_m": 0.003,
+  "value": 0.19643437783760756
+ },
  "tyre|d0.1|compliant_3mm|3.9|0.0": {
   "measured_m": 0.002953381759977144,
   "parameter": "solref[0] of every Rover geom (time constant, s; dampratio 0.3), solimp [0.1, 0.1, 0.001, 0.5, 2.0]",
@@ -52,10 +92,34 @@
   "target_m": 0.003,
   "value": 0.1912047802190615
  },
+ "tyre|d0.1|compliant_3mm|3.9|0.02": {
+  "measured_m": 0.0030496155152244867,
+  "parameter": "solref[0] of every Rover geom (time constant, s; dampratio 0.3), solimp [0.1, 0.1, 0.001, 0.5, 2.0]",
+  "rigid_rest_z": -3.8139986887021557e-06,
+  "solver": "ce50a95e84417d1a",
+  "target_m": 0.003,
+  "value": 0.19643437783760756
+ },
+ "tyre|d0.1|compliant_3mm|4.4|-0.02": {
+  "measured_m": 0.0029688208303432556,
+  "parameter": "solref[0] of every Rover geom (time constant, s; dampratio 0.3), solimp [0.1, 0.1, 0.001, 0.5, 2.0]",
+  "rigid_rest_z": -3.917985450554479e-06,
+  "solver": "ce50a95e84417d1a",
+  "target_m": 0.003,
+  "value": 0.1912047802190615
+ },
  "tyre|d0.1|compliant_3mm|4.4|0.0": {
   "measured_m": 0.003032018793358389,
   "parameter": "solref[0] of every Rover geom (time constant, s; dampratio 0.3), solimp [0.1, 0.1, 0.001, 0.5, 2.0]",
   "rigid_rest_z": -3.9971629023764425e-06,
+  "solver": "ce50a95e84417d1a",
+  "target_m": 0.003,
+  "value": 0.1912047802190615
+ },
+ "tyre|d0.1|compliant_3mm|4.4|0.02": {
+  "measured_m": 0.0029688208303441607,
+  "parameter": "solref[0] of every Rover geom (time constant, s; dampratio 0.3), solimp [0.1, 0.1, 0.001, 0.5, 2.0]",
+  "rigid_rest_z": -3.9179854496491e-06,
   "solver": "ce50a95e84417d1a",
   "target_m": 0.003,
   "value": 0.1912047802190615
