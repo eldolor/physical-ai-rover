@@ -213,6 +213,15 @@ applied here, except the two this section says why not.
   at 2 N m could gain 50 rad/s in one step. Recorded as a known risk; if it
   shows as chatter in a recorded run, armature is the one revision's first
   candidate, written here before the run it affects.
+  **It showed** (2026-12-05, the rigid pivot narrowing, VOID under F2 by the
+  orchestrator): at the force limit an outer wheel moves h tau / I =
+  11.7 rad/s a step against a linear band of tau / kv = 0.04 rad/s (kv 50),
+  so the wheels chatter (commanded 2.5 rad/s, read up to 14) and the pivot
+  reads 0.18-0.20 of its command. Chatter-free (small steps, or armature) it
+  reads 0.27-0.48 (the probe table and the Rover's estimated reflected motor
+  inertia, about 9e-4 kg m^2, are in 3.341's section file). The fix waits on
+  the orchestrator's ruling (a shared `params.json` key or F1's revision);
+  nothing here changes until it is written in "Revision" below.
 
 ## 4. Scenes: soft layers, free and kinematic bodies, patches
 
