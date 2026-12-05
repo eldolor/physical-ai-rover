@@ -195,6 +195,19 @@ def test_band_reads_a_box_ahead():
     assert "box" in snap["band_bodies"] and "box" in [o["name"] for o in snap["camera"]["objects"]]
     ob = next(o for o in snap["camera"]["objects"] if o["name"] == "box")
     assert ob["class"] == "box" and ob["floor_point"][0] == pytest.approx(0.5, abs=0.05)
+    # the floor point is in the body frame: the same box seen from a turned,
+    # displaced Rover reads the same body-frame point
+    yaw = math.radians(40.0)
+    ch = dict(R.resting_chassis(sc), x=1.0, y=-2.0, yaw=yaw, quat=C.rpy_to_quat(0, 0, yaw))
+    moved = S.Scene(name="H3", case=sc.case, floor=sc.floor, start=(1.0, -2.0, yaw),
+                    bodies=tuple(S.Body(name=b.name, kind="static", material=b.material,
+                                        shapes=b.shapes, quat=C.rpy_to_quat(0, 0, yaw),
+                                        pos=(1.0 + math.cos(yaw) * b.pos[0] - math.sin(yaw) * b.pos[1],
+                                             -2.0 + math.sin(yaw) * b.pos[0] + math.cos(yaw) * b.pos[1],
+                                             b.pos[2])) for b in sc.bodies))
+    snap2 = SN.Rig(P, PT, moved).snapshot(R.RefSim(P, moved, ch))
+    ob2 = next(o for o in snap2["camera"]["objects"] if o["name"] == "box")
+    assert ob2["floor_point"] == pytest.approx(ob["floor_point"], abs=1e-6)
 
 
 def test_a_thin_cable_is_in_no_depth_reading():
@@ -436,3 +449,55 @@ def test_pack_dip_and_load():
     assert np.allclose(diff[(t > 0.002) & (t < 0.099)], 1.0)
     assert np.allclose(diff[t > 0.102], 0.0)
     assert s["v_rest"] < s["v0"]           # the board's own draw at rest
+
+
+# -- E5: every fault applies (the orchestrator's backstop, 2026-12-05) --------------
+
+def _fault_scene():
+    """A scene where every E5 fault can act: a polished (glossy) floor, a
+    dark shoe-class box in the lidar's plane and in the camera's reach, and
+    a glossy pane beside it in the scan plane."""
+    mat = lambda n: S.material(P, PT, n)  # noqa: E731
+    shoe = S.Body(name="shoe_tall", kind="static", material=mat("shoe"),
+                  shapes=(S.Shape("box", (0.10, 0.30, 0.30)),), pos=(0.6, 0.0, 0.15))
+    pane = S.Body(name="window_pane", kind="static", material=mat("window"),
+                  shapes=(S.Shape("box", (0.05, 0.6, 0.5)),), pos=(0.0, 0.8, 0.25))
+    return S.Scene(name="E5", case={}, floor=mat("polished_hardwood"), bodies=(shoe, pane),
+                   start=(0.0, 0.0, 0.0))
+
+
+def _reads(sc, spec, n=300, every=37):
+    sim = _fake(sc)
+    rig = SN.Rig(P, PT, sc, faults=None if spec is None else FL.Faults(P, spec, seed=1), seed=1)
+    out = []
+    for i in range(n):
+        sim.step(1)
+        rig.on_step(sim)
+        if i % every == every - 1:        # reads off the frames' grid
+            out.append(rig.read())
+    return out
+
+
+def _content(reads, sensor):
+    keep = []
+    for r in reads:
+        v = r[sensor]
+        if v is None:
+            keep.append(None)
+            continue
+        keep.append(repr(sorted((k, repr(x.tolist() if hasattr(x, "tolist") else x))
+                                for k, x in v.items() if k not in ("age", "age_drawn"))))
+    return keep
+
+
+@pytest.mark.parametrize("sensor,fault", [(s, f) for s, fs in FL.FAULTS.items() for f in fs])
+def test_every_fault_applies(sensor, fault):
+    sc = _fault_scene()
+    base = _reads(sc, None)
+    got = _reads(sc, {sensor: {fault: True}})
+    if fault == "age":
+        # the reading handed to a decision is older (its own age, not only its content)
+        assert any(g[sensor] is not None and b[sensor] is not None and g[sensor]["age"] > b[sensor]["age"]
+                   for g, b in zip(got, base))
+    else:
+        assert _content(got, sensor) != _content(base, sensor)
