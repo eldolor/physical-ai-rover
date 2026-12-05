@@ -644,3 +644,75 @@ def test_a_command_after_close_is_gone():
     s.close()
     s.submit({"T": 1, "L": 0.0, "R": 0.0})
     assert [r["why"] for r in rows if r["dir"] == "gone"] == ["closed"]
+
+
+# ---------- B7: the log changes nothing the board receives ----------
+
+def _sequence(robot):
+    """A fixed sequence, each step left to land before the next, so the
+    board's input depends on nothing but the sequence."""
+    steps = [lambda: robot.set_wheel_velocity(SPEED, SPEED),
+             lambda: robot.set_wheel_velocity(SPEED, -SPEED),
+             lambda: robot.set_wheel_velocity(-SPEED / 2, -SPEED / 2),
+             lambda: robot._send({"T": 4, "cmd": 2}),
+             lambda: robot.set_wheel_velocity(0.0, 0.0),
+             robot.stop]
+    for step in steps:
+        step()
+        if robot._http is not None:
+            assert robot._http.flush(2.0)
+
+
+def _bytes_to_the_board(tmp_path, monkeypatch, log, http):
+    import robot.hardware_robot as hr
+    written = []
+    real_write = hr.os.write
+    made = {}
+
+    def recording(fd, data):
+        if made.get("fd") == fd:
+            written.append(bytes(data))
+        return real_write(fd, data)
+
+    body = MockRobot(build_scaled_world(), render=False)
+    board = FakeEsp32(body)
+    face = FakeEsp32Http(board) if http else None
+    flog = FrameLog(str(tmp_path / ("on" if log else "off"))) if log else None
+    monkeypatch.setattr(hr.os, "write", recording)
+    # Only writes to the robot's own port count: its fd, from the open.
+    real_open = hr.open_serial
+
+    def opening(*a, **k):
+        fd = real_open(*a, **k)
+        made["fd"] = fd
+        return fd
+
+    monkeypatch.setattr(hr, "open_serial", opening)
+    robot = HardwareRobot(board.path, sensors=body, frame_log=flog,
+                          **({"command_url": face.url} if http else {}))
+    try:
+        assert _wait(lambda: robot.get_wheel_state()["usable"])
+        if robot._http is not None:
+            assert robot._http.flush(2.0)
+        _sequence(robot)
+    finally:
+        robot.close()
+        if face is not None:
+            face.close()
+        board.close()
+        monkeypatch.undo()
+    if http:
+        return [json.dumps(c, sort_keys=True) for _, c in face.received]
+    return written
+
+
+def test_b7_serial_bytes_to_the_board_are_the_same_with_the_log(tmp_path, monkeypatch):
+    off = _bytes_to_the_board(tmp_path, monkeypatch, log=False, http=False)
+    on = _bytes_to_the_board(tmp_path, monkeypatch, log=True, http=False)
+    assert len(off) >= 9 and on == off
+
+
+def test_b7_web_route_commands_to_the_board_are_the_same_with_the_log(tmp_path, monkeypatch):
+    off = _bytes_to_the_board(tmp_path, monkeypatch, log=False, http=True)
+    on = _bytes_to_the_board(tmp_path, monkeypatch, log=True, http=True)
+    assert len(off) >= 9 and on == off

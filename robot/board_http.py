@@ -158,7 +158,7 @@ class HttpCommandSender:
         """Queue one command. False if it was a non-zero wheel command and
         the route is stale: a zero was queued in its place."""
         now = time.monotonic()
-        wall = time.time()
+        wall = time.time() if self._on_event is not None else None
         with self._cond:
             ok = True
             self._ids += 1
@@ -169,10 +169,11 @@ class HttpCommandSender:
                 if age is not None and age > COMMAND_STALE_S and not _is_zero(obj):
                     obj, ok = dict(ZERO), False
                     self.refused += 1
-                # Copies: the writer serialises later (review).
-                self._emit({"dir": "tx", "route": "http", "mono": now, "wall": wall,
-                            "id": tag.id, "cmd": dict(obj), "ok": ok, "refused": not ok,
-                            **({} if ok else {"requested": dict(asked)})})
+                if self._on_event is not None:  # off: a plain check, no row built
+                    # Copies: the writer serialises later (review).
+                    self._emit({"dir": "tx", "route": "http", "mono": now, "wall": wall,
+                                "id": tag.id, "cmd": dict(obj), "ok": ok, "refused": not ok,
+                                **({} if ok else {"requested": dict(asked)})})
                 since = now
                 if self._wheel is not None:
                     since = self._wheel[0]
@@ -181,8 +182,9 @@ class HttpCommandSender:
                 self._wheel = (since, obj, tag)
                 self._last_wheel, self._last_tag = obj, tag
             else:
-                self._emit({"dir": "tx", "route": "http", "mono": now, "wall": wall,
-                            "id": tag.id, "cmd": dict(obj), "ok": ok, "refused": False})
+                if self._on_event is not None:
+                    self._emit({"dir": "tx", "route": "http", "mono": now, "wall": wall,
+                                "id": tag.id, "cmd": dict(obj), "ok": ok, "refused": False})
                 if len(self._setup) >= SETUP_QUEUE_MAX:
                     old = self._setup.popleft()
                     self.dropped += 1
