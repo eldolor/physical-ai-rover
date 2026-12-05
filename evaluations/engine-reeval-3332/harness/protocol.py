@@ -14,9 +14,12 @@ takes those). Nothing here knows which engine it drives.
 
 The bars are 3.332's (docs/plans/ros-alignment/3.332-engine-reeval.md),
 quoted where each is judged. Amendments 0-4 (3.338's file, before any run)
-apply: three compliance values with H12's depth judged beyond the static
-deflection; 4 of 5 seeds for a J with no count of its own; the core grid
-capped at 324; H3's overhang PROVISIONAL.
+apply: three compliance values; 4 of 5 seeds for a J with no count of its
+own; the core grid capped at 324; H3's overhang PROVISIONAL; cloth and
+cable resolution as bounds; H8's high-centring at every point; G's tilt
+-1.74 degrees; a compliant contact linear at the harness's k (8); H12 on a
+compliant run judged on the residual depth - F_n / k with the forces in
+balance (9).
 """
 
 from __future__ import annotations
@@ -89,8 +92,29 @@ class Recorder:
     spells (H5's wrap), every step's wheel torque and speed (E8's signal),
     and E2's signals sampled at 20 Hz."""
 
-    def __init__(self, sim, scene):
+    def __init__(self, sim, scene, point=None):
         self.sim, self.scene = sim, scene
+        # amendment 9: on a compliant run each contact is judged on its
+        # residual, depth - F_n / k, with the harness's k (common.contact_k)
+        self.kc = C.contact_k(P, point) if point is not None else None
+        self.mass = point["mass"] if point is not None else None
+        self.judged: dict[str, float] = {}         # body -> deepest judged depth (residual or total)
+        self.worst: dict[str, dict] = {}           # body -> that contact's depth, F_n, k, residual
+        self.wheel_floor_judged = 0.0
+        self.fz = 0.0                              # this step's vertical contact force on the Rover
+        self.vertical_only = True                  # this step's contacts all near-vertical
+        self.fh = np.zeros(2)                      # this step's horizontal contact-normal force
+        self.contacts_finite = True                # every contact's depth, force and normal finite
+        self.n_contacts = 0
+        # a recorded sanity bound (proposed to the orchestrator): stalled
+        # against something, the contacts' horizontal normal force cannot
+        # exceed what the motors can push, n_driven tau_max / r
+        self.push_cap = (len(C.driven_wheels(point)) * point["tau_max"]
+                         / P["rover"]["wheel"]["radius"]) if point is not None else None
+        self.push_worst = 0.0
+        self.push_n = 0
+        self.balance_worst = 0.0                   # worst |sum F_n,z - m a| / m a, quasi-static
+        self.balance_n = 0
         self.every = max(1, int(round((1.0 / SAMPLE_HZ) / sim.dt)))
         self.k = 0
         self.blowup = False
@@ -115,6 +139,11 @@ class Recorder:
             self.torque_ok = False
         t = sim.time
         touching = set()
+        self.fz = 0.0
+        self.fh = np.zeros(2)
+        self.n_contacts = 0
+        self.vertical_only = True                  # every Rover contact's normal near vertical
+        pairs: dict = {}                           # (part, body) -> [max depth, sum F_n]
         for c in sim.contacts():
             a, b = c["a"], c["b"]
             nz = float(c["normal"][2])              # from b into a
@@ -125,16 +154,45 @@ class Recorder:
             part = a[len("rover/"):]
             if b not in self.first:
                 self.first[b] = (t, part)
-            if c["rigid"]:
-                d = float(c["depth"])
-                if part in C.WHEELS and b == "floor":
-                    self.wheel_floor = max(self.wheel_floor, d)
-                elif b in self.names:
-                    self.depth[b] = max(self.depth.get(b, 0.0), d)
-            if part in C.WHEELS:
+            self.n_contacts += 1
+            if part in C.WHEELS:                   # the spell and the resting record first
                 touching.add((part, b))
                 if b != "floor" and nz >= 0.7:
                     self.resting.add((part, b))
+            fn = float(c["force"])
+            if not all(math.isfinite(v) for v in (fn, float(c["depth"]), *map(float, c["normal"]))):
+                self.contacts_finite = False       # NaN would pass max() and the balance silently
+                continue
+            self.fz += fn * nz                     # oriented: a push down counts against
+            sgn = 1.0 if c["a"] == a else -1.0     # orient the normal into the Rover
+            self.fh += sgn * fn * np.array([float(c["normal"][0]), float(c["normal"][1])])
+            if abs(nz) < 0.95:
+                self.vertical_only = False
+            if c["rigid"]:
+                # an engine may split one pair into several points: the pair's
+                # load is their sum, its depth the deepest
+                pr_ = pairs.setdefault((part, b), [0.0, 0.0])
+                pr_[0] = max(pr_[0], float(c["depth"]))
+                pr_[1] += fn
+        for (part, b), (d, fn) in pairs.items():
+            # amendment 9: on a compliant run the residual max(0, d - F_n / k)
+            # (every Rover contact is compliant at k, ADAPTER.md); rigid: d
+            j = max(0.0, d - fn / self.kc) if self.kc else d
+            if part in C.WHEELS and b == "floor":
+                key = "floor"
+                self.wheel_floor = max(self.wheel_floor, d)
+                self.wheel_floor_judged = max(self.wheel_floor_judged, j)
+            elif b in self.names:
+                key = b
+                self.depth[b] = max(self.depth.get(b, 0.0), d)
+            else:
+                continue                           # the chassis on the floor: not a wheel-floor contact
+            if j >= self.judged.get(key, -1.0):
+                self.judged[key] = j
+                self.worst[key] = {"part": part,
+                                   "part_kind": "wheel" if part in C.WHEELS else "chassis",
+                                   "depth_mm": d * 1000, "force_n": fn,
+                                   "k_n_per_m": self.kc, "residual_mm": j * 1000}
         for key in list(self.spell):
             if key not in touching:
                 self.longest[key] = max(self.longest.get(key, 0.0), t - self.spell.pop(key))
@@ -145,6 +203,26 @@ class Recorder:
 
     def sample(self, sim, ch, wh) -> None:
         imu = sim.imu()
+        # amendment 9's balance: quasi-static (no vertical motion, no pitch
+        # or roll rate), the contacts' vertical force must carry m (g + a_z),
+        # read as the IMU's specific force
+        # only level samples whose contacts all have near-vertical normals:
+        # on a slope or against an edge, friction (which contacts() does not
+        # report) carries vertical load
+        # skip the first SETTLE_S (the drop onto the wheels) and airborne
+        # samples (no contact force, or specific force under half of g)
+        quiet = (self.mass and sim.time >= SETTLE_S and abs(ch["vz"]) < 0.005
+                 and abs(ch["wx"]) < 0.05 and abs(ch["wy"]) < 0.05
+                 and abs(ch["roll"]) < math.radians(2.0) and abs(ch["pitch"]) < math.radians(2.0))
+        target = self.mass * float(imu["acc"][2]) if self.mass else 0.0
+        # (a zero contact force on a Rover that has contacts is a sample: it fails)
+        if (quiet and self.vertical_only and self.n_contacts > 0
+                and target > 0.5 * self.mass * P["gravity"]):
+            self.balance_n += 1
+            self.balance_worst = max(self.balance_worst, abs(self.fz - target) / target)
+        if quiet and self.push_cap and math.hypot(ch["vx"], ch["vy"]) < 0.01:
+            self.push_n += 1
+            self.push_worst = max(self.push_worst, float(np.hypot(*self.fh)) / self.push_cap)
         row = {"t": sim.time, **{k: ch[k] for k in ("x", "y", "z", "roll", "pitch", "yaw",
                                                      "vx", "vy", "wz")},
                "acc": tuple(imu["acc"]), "gyro": tuple(imu["gyro"]),
@@ -181,7 +259,7 @@ class Run:
         self.scene, self.point, self.seed = scene, point, seed
         pose = pose if pose is not None else C.seed_pose(seed, *scene.start, P=P)
         self.sim = Sim(P, scene, point, variant=variant, pose=pose, seed=seed, render=render)
-        self.rec = Recorder(self.sim, scene)
+        self.rec = Recorder(self.sim, scene, point)
         self.rig = rig
         self.r = P["rover"]["wheel"]["radius"]
         self.shares0 = None
@@ -277,13 +355,19 @@ def stalled(rows, driven, span_s: float, move_m: float) -> tuple[bool, float | N
     return False, None
 
 
+BALANCE_TOL = 0.10        # amendment 9: contact forces carry m (g + a_z) within 10 %
+
+
 def h12_depth(rec: Recorder, scene, speed: float, deflection: float = 0.0) -> dict:
     """H12's rigid contact depth for one run: against each body's feature,
     under a quarter at rest and rolling at 0.03 m/s (1 mm cap on the edge
     scenes' edges), under half in impacts (faster runs); wheel-floor under
-    3 mm (judgement, as 3.332 says). Amendment 1: on a compliant run the
-    limits judge the depth BEYOND the point's calibrated static deflection;
-    both the total and that are recorded."""
+    3 mm (judgement, as 3.332 says). Amendment 9: on a compliant run each
+    contact is judged on its residual, max(0, depth - F_n / k), k the
+    harness's (rigid runs: the total), and the run fails unless its
+    quasi-static contact forces carry m (g + a_z) within 10 %. The total,
+    F_n, k and the residual of each body's worst contact are recorded;
+    `deflection` (the adapter's measured static sink) is recorded only."""
     rest = speed <= 0.03 + 1e-9
     worst, ok = {}, True
     for name, d in rec.depth.items():
@@ -291,17 +375,35 @@ def h12_depth(rec: Recorder, scene, speed: float, deflection: float = 0.0) -> di
         lim = f / 4.0 if rest else f / 2.0
         if rest and _edge_body(scene, name):
             lim = min(lim, 0.001)
-        beyond = max(0.0, d - deflection)
-        worst[name] = {"depth_mm": d * 1000, "beyond_mm": beyond * 1000, "limit_mm": lim * 1000,
-                       "pass": beyond < lim}
-        ok &= beyond < lim
-    wf_beyond = max(0.0, rec.wheel_floor - deflection)
-    wf = wf_beyond < 0.003
+        j = rec.judged.get(name, d)
+        worst[name] = {"depth_mm": d * 1000, "judged_mm": j * 1000, "limit_mm": lim * 1000,
+                       "contact": rec.worst.get(name), "pass": j < lim}
+        ok &= j < lim
+    wf = rec.wheel_floor_judged < 0.003
+    ok &= rec.contacts_finite                  # a non-finite depth or force fails H12
+    balance = None
+    if rec.kc:
+        # no quasi-static sample: the balance is not judged (None), never a fail
+        balance = {"pass": (rec.balance_worst <= BALANCE_TOL) if rec.balance_n else None,
+                   "worst_error": rec.balance_worst, "samples": rec.balance_n}
+        ok &= balance["pass"] is not False
     return {"bodies": worst, "wheel_floor_mm": rec.wheel_floor * 1000,
-            "wheel_floor_beyond_mm": wf_beyond * 1000, "wheel_floor_pass": wf,
+            "wheel_floor_judged_mm": rec.wheel_floor_judged * 1000,
+            "wheel_floor_contact": rec.worst.get("floor"), "wheel_floor_pass": wf,
+            "compliant_k_n_per_m": rec.kc, "balance": balance,
+            "contacts_finite": rec.contacts_finite,
+            "push_bound": ({"worst_ratio": rec.push_worst, "samples": rec.push_n,
+                            "cap_n": rec.push_cap,
+                            "within": (rec.push_worst <= 1.1) if rec.push_n else None}
+                           if rec.kc else None),       # recorded, not judged (proposed)
             "pass": ok and wf, "static_deflection_mm": deflection * 1000,
+            # which of 3.332's H12 clauses judged this run (the orchestrator, 12-05)
+            "clause": ("at rest and rolling at 0.03 m/s: under a quarter of the feature, "
+                       "never over 1 mm on the edge scenes" if rest else
+                       "in impacts: under half the feature's height"),
             "max_mm": max([v["depth_mm"] for v in worst.values()] + [rec.wheel_floor * 1000]),
-            "max_beyond_mm": max([v["beyond_mm"] for v in worst.values()] + [wf_beyond * 1000])}
+            "max_beyond_mm": max([v["judged_mm"] for v in worst.values()]
+                                 + [rec.wheel_floor_judged * 1000])}
 
 
 def _edge_body(scene, name: str) -> bool:
@@ -515,6 +617,13 @@ def pivot_open(Sim, point, variant, seed=0) -> dict:
     pt = dict(point, floor_friction=RUNS["pivot"]["open_loop_friction"])
     scene = S.build("H0", P, pt, {"layout": "open"})
     run = Run(Sim, scene, pt, variant, seed)
+    # amendment 8: the slopes from the freshly built sim, before any drive
+    slopes = None
+    if C.compliant_variant(Sim, variant) and C.contact_k(P, pt) is not None:
+        try:
+            slopes = run.sim.contact_slopes()
+        except Exception as e:         # recorded as this point's failure, never the narrowing's
+            slopes = {"error": f"{type(e).__name__}: {e}"}
     run.settle()
     half = P["rover"]["wheel"]["track"] / 2
     rate = RUNS["pivot"]["rim_speed"] / half
@@ -525,6 +634,8 @@ def pivot_open(Sim, point, variant, seed=0) -> dict:
     run.drive(0.0)
     run.run_for(1.0, acc)
     out = {"turned_deg": math.degrees(acc.total), "blowup": run.rec.blowup}
+    if slopes is not None:
+        out["slopes"] = slopes
     run.close()
     return out
 
@@ -580,6 +691,7 @@ class _YawAcc:
 
 def t_pivot(Sim, variant, quick=False, compliant=True, pts=None, **_):
     """The pivot narrowing of P, before any J (3.332, 'How P is searched')."""
+    compliant = compliant and C.compliant_variant(Sim, variant)
     if pts is None and quick:
         # a smoke run: the nominal point at each motor gain (kv flips the verdict)
         pts = C.grid(P, ("kv",), compliant=compliant)
@@ -593,16 +705,20 @@ def t_pivot(Sim, variant, quick=False, compliant=True, pts=None, **_):
         ok_open = BAND[0] <= frac <= BAND[1]
         ok_closed = all(c["completed"] for c in closed)
         blow = o["blowup"] or any(c["blowup"] for c in closed)
-        plausible = ok_open and ok_closed and not blow
+        # amendment 8: a compliant point with missing or bad slopes is not plausible
+        slope_errs = (C.check_compliance(P, pt, o.get("slopes"))
+                      if C.compliant_variant(Sim, variant) else [])
+        plausible = ok_open and ok_closed and not blow and not slope_errs
         why = [] if plausible else (
             ([f"open loop {frac:.0%} outside 50-100 %"] if not ok_open else [])
             + [f"closed loop incomplete at friction {c['friction']}" for c in closed if not c["completed"]]
-            + (["blow-up"] if blow else []))
+            + (["blow-up"] if blow else []) + slope_errs)
         pid = core_id(pt)
         points.append({"id": pid, "point": pt, "plausible": plausible, "why": "; ".join(why)})
         runs.append({"scene": "H0", "case": {"layout": "open"}, "point_id": pid, "seed": 0,
                      "phase": "pivot", "blowup": blow, "metrics": {"open_fraction": frac,
-                     "open_turned_deg": o["turned_deg"], "closed": closed}})
+                     "open_turned_deg": o["turned_deg"], "closed": closed,
+                     "contact_slopes": o.get("slopes"), "contact_k": C.contact_k(P, pt)}})
     n_ok = sum(p["plausible"] for p in points)
     bars = {"pivot": {"kind": "gate", "pass": n_ok > 0, "value": n_ok,
                       "threshold": "an open-loop pivot reaches 50-100 % of the command at "
@@ -635,6 +751,12 @@ def plausible_points(engine: str, variant: str, choice: str, compliant: bool,
             raise SystemExit(f"{f} was made under other parameters: run `pivot` again")
         if rec.get("quick") and not quick:
             raise SystemExit(f"{f} is a quick (smoke) narrowing: run the full `pivot` first")
+        if any("contact_k" not in r.get("metrics", {}) for r in rec.get("runs", [])):
+            raise SystemExit(f"{f} predates amendment 8's slope check: run `pivot` again")
+        had = any(p["point"].get("compliance") != "rigid" for p in rec["points"])
+        if had != bool(compliant) and rec["points"]:
+            raise SystemExit(f"{f} was made {'with' if had else 'without'} the compliance axis, "
+                             f"this run is {'with' if compliant else 'without'}: run `pivot` again")
         ok = {p["id"] for p in rec["points"] if p["plausible"]}
         return [p for p in grid_pts if core_id(p) in ok]
     want = set(choice.split(","))
@@ -937,8 +1059,8 @@ def judge(name: str, runs: list, points: dict) -> dict:
                              "threshold": "rigid contact depth under a quarter of the feature at "
                                           "rest and at 0.03 m/s (never over 1 mm on the edge "
                                           "scenes), under half in impacts; wheel-floor under 3 mm; "
-                                          "on a compliant run, beyond its static deflection "
-                                          "(amendment 1)",
+                                          "on a compliant run, the residual depth - F_n / k with "
+                                          "the contact forces in balance (amendment 9)",
                              "detail": {"max_mm": max(r["metrics"]["h12_depth"]["max_mm"]
                                                       for r in judged),
                                         "max_beyond_mm": max(r["metrics"]["h12_depth"]["max_beyond_mm"]
@@ -1653,11 +1775,17 @@ def main(argv=None):
     Sim = load(a.engine)
     if a.test == "variants":
         print(json.dumps({"variants": list(Sim.VARIANTS), "compliant": Sim.COMPLIANT,
+                          "compliant_variants": [v for v in Sim.VARIANTS
+                                                 if C.compliant_variant(Sim, v)],
                           "render": Sim.CAN_RENDER, "depth": Sim.CAN_DEPTH}))
         return
     variant = a.variant or Sim.VARIANTS[0]
     point = json.loads(a.point) if a.point else None
-    kw = {"quick": a.quick, "compliant": Sim.COMPLIANT, "engine": a.engine}
+    compliant = C.compliant_variant(Sim, variant)
+    why = getattr(Sim, "NOT_COMPLIANT_WHY", {}).get(variant)
+    if why and not compliant:
+        NOTES.append(f"variant {variant!r} runs P's rigid end only: {why}")
+    kw = {"quick": a.quick, "compliant": compliant, "engine": a.engine}
     t0 = time.perf_counter()
     if a.test in ("hashone", "e5one", "e8one"):
         fn = {"hashone": t_hashone, "e5one": t_e5one, "e8one": t_e8one}[a.test]
@@ -1667,7 +1795,7 @@ def main(argv=None):
     if a.test == "pivot":
         res = t_pivot(Sim, variant, **kw)
     elif a.test in S.SCENES or a.test == "hold":
-        pts = plausible_points(a.engine, variant, a.points, Sim.COMPLIANT, quick=a.quick)
+        pts = plausible_points(a.engine, variant, a.points, compliant, quick=a.quick)
         if not pts:
             raise SystemExit(f"no points of P to search ({a.points!r}): an engine with no "
                              "pivot-plausible point is out (3.332, decision rule 1)")
