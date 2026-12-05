@@ -344,4 +344,5 @@ numbered 3.18 here. New sections: `python tools/plan_section.py new`
 | [3.339](3.339-r1-genesis-sensors.md) | R1 Genesis arm and the shared sensor layer (3.332.R1) |
 | [3.340](3.340-r1-page-timed.md) | R1 results page, uploads and the serial timed runs (3.332.R1) |
 | [3.341](3.341-r1-mujoco.md) | R1 MuJoCo arm: settings, adapter, untimed sweeps (3.332.R1) |
+| [3.346](3.346-r1-genesis-slice-2.md) | R1 Genesis a13 sweep, slice 2: H11, H1, H7 |
 <!-- /sections -->
