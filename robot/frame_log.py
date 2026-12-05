@@ -17,9 +17,9 @@ queue drops the row and counts it (`dropped`); every row offered takes a
 
 **Bounded on disk.** The file stops at `max_bytes` with one `cap` line;
 rows past it are counted (`capped`), never written. A write error (a full
-disk) stops the writer the same way, its reason in `error`. The file is
-flushed whenever the queue runs empty, so a killed server loses at most
-the rows still queued.
+disk) stops the writer the same way, its reason in `error`. Each row is
+one unbuffered write, so a killed server loses at most the rows still
+queued.
 
 The record (3.331.B's B2): `seq`, `dir`, `mono` (`time.monotonic()` of the
 event) and `wall` (`time.time()` of the same instant) on every row; the
@@ -69,9 +69,10 @@ class FrameLog:
         for n in range(100):
             path = os.path.join(directory, name + (f"-{n}" if n else "") + ".jsonl")
             try:
-                # Line-buffered: a full disk fails the write of its row, so
-                # `rows` never counts a row that did not reach the file (review).
-                self._file = open(path, "x", encoding="utf-8", buffering=1)
+                # Unbuffered: each row is one write of its own, so a full disk
+                # fails that row's write and `rows` never counts a row the
+                # file lacks; nothing is left in a buffer to land later (review).
+                self._file = open(path, "xb", buffering=0)
                 break
             except FileExistsError:
                 continue
@@ -144,16 +145,20 @@ class FrameLog:
         return json.dumps(row, separators=(",", ":"), allow_nan=False, default=_plain) + "\n"
 
     def _write(self, text: str) -> None:
-        """One line to the file (the seam a test stalls)."""
-        self._file.write(text)
+        """One line to the file (the seam a test stalls). A short write is an
+        error: the disk took part of the row."""
+        data = text.encode("utf-8")
+        n = self._file.write(data)
+        if n != len(data):
+            raise OSError(f"a short write: {n} of {len(data)} bytes")
 
-    def _stop(self, why: str, row: dict) -> None:
-        """The last line: the cap or a write error; then no more."""
+    def _stop(self, why: str, row: dict, after_error: bool = False) -> None:
+        """The last line: the cap or a write error; then no more. After an
+        error it starts on a new line: the failed row may be partly written."""
         self._stopped = True
         log.warning("frame log %s stopped: %s", self.path, why)
         try:
-            self._write(self._line(row))
-            self._file.flush()
+            self._write(("\n" if after_error else "") + self._line(row))
         except Exception:  # noqa: BLE001
             pass
 
@@ -184,7 +189,7 @@ class FrameLog:
                 self.capped += 1
             mono, wall = stamp()
             self._stop(self.error, {"seq": None, "dir": "cap", "mono": mono, "wall": wall,
-                                    "error": self.error})
+                                    "error": self.error}, after_error=True)
             return
         with self._lock:
             self.rows += 1
@@ -200,21 +205,12 @@ class FrameLog:
                         return
                     continue
                 self._take_one(row)
-                while True:                     # drain what is there, then one flush
+                while True:                     # drain what is there
                     try:
                         row = self._queue.get_nowait()
                     except queue.Empty:
                         break
                     self._take_one(row)
-                if not self._stopped:
-                    try:
-                        self._file.flush()
-                    except Exception as e:  # noqa: BLE001
-                        with self._lock:
-                            self.error = f"{type(e).__name__}: {e}"[:200]
-                        mono, wall = stamp()
-                        self._stop(self.error, {"seq": None, "dir": "cap", "mono": mono,
-                                                "wall": wall, "error": self.error})
         finally:
             try:
                 self._file.close()

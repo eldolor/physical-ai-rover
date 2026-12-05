@@ -488,20 +488,31 @@ def test_a_delivered_command_is_never_also_gone(newer_during):
     delivered, gone = _ends(rows)
     assert 1 in delivered and 1 not in gone, rows
     assert 2 in delivered, rows           # c got there
+    ones = [r for r in rows if r["dir"] == "dl" and r["id"] == 1]
+    assert [r["repeat"] for r in ones][:2] == [False, False]      # the send and its retry
+    assert all(r["repeat"] for r in ones[2:])                     # after delivery
 
 
-def test_commands_queued_at_close_are_gone():
+@pytest.mark.timing
+def test_commands_queued_or_in_flight_at_close_are_gone():
+    """The one in flight outlives close()'s 1 s join and fails after it:
+    it is put back, never to be sent, so it too ends `gone` (review)."""
     hang = threading.Event()
-    s, rows, _ = _sender_with([lambda: (hang.wait(2.0), OSError("hung"))[1]])
+    started = threading.Event()
+    s, rows, _ = _sender_with([lambda: (started.set(), hang.wait(3.0), OSError("hung"))[2]])
     s.submit({"T": 136, "cmd": 200})      # in flight, hung
-    time.sleep(0.05)
+    assert started.wait(2.0)
     s.submit({"T": 131, "cmd": 1})        # queued behind it
     s.close()
+    closed = lambda: {r["id"] for r in rows if r["dir"] == "gone" and r["why"] == "closed"}
+    assert closed() == {2}, rows          # the queued one, at close
     hang.set()
-    assert any(r["dir"] == "gone" and r["why"] == "closed" for r in rows), rows
+    assert _wait(lambda: closed() == {1, 2}), rows
+    assert len([r for r in rows if r["dir"] == "gone"]) == 2      # never twice
 
 
-def test_repeats_of_an_expired_speed_say_so():
+@pytest.mark.timing
+def test_repeats_and_retries_of_an_expired_speed_say_so():
     from robot.board_http import COMMAND_STALE_S
     gate = threading.Event()
 
@@ -509,7 +520,9 @@ def test_repeats_of_an_expired_speed_say_so():
         gate.wait(2.0)
         return OSError("slow")
 
-    s, rows, _ = _sender_with([held])
+    # The set-up held past stale (and retried), then the expired zero's
+    # first send fails: its retry must still say expired.
+    s, rows, _ = _sender_with([held, 200, OSError("lost")])
     try:
         s.submit({"T": 136, "cmd": 200})          # holds the line
         time.sleep(0.05)
@@ -520,8 +533,9 @@ def test_repeats_of_an_expired_speed_say_so():
     finally:
         s.close()
     two = [r for r in rows if r["dir"] == "dl" and r["id"] == 2]
-    assert two and all(r["expired"] and r["cmd"] == {"T": 1, "L": 0.0, "R": 0.0}
-                       for r in two), two
+    assert len(two) >= 3, two             # the failed zero, its retry, the repeats
+    assert all(r["expired"] and r["cmd"] == {"T": 1, "L": 0.0, "R": 0.0} for r in two), two
+    assert [r["kind"] for r in two][:2] == ["wheel", "wheel"]
 
 
 def test_a_bad_gimbal_setting_leaves_no_log_open(monkeypatch, tmp_path):
