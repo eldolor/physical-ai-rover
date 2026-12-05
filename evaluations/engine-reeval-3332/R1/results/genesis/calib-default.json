@@ -69,6 +69,11 @@
   "measured_m": 0.02961529239657551,
   "timeconst": 0.5537316875153995
  },
+ "soft:a10:cushion:30.0:0.1:compliant_3mm:mass=3.9:com_x=-0.02": {
+  "asked_m": 0.03,
+  "measured_m": 0.03031870643596951,
+  "timeconst": 0.570916480763621
+ },
  "soft:a10:cushion:30.0:0.1:rigid:mass=3.9:com_x=-0.02": {
   "asked_m": 0.03,
   "measured_m": 0.02937449062818176,
@@ -93,6 +98,11 @@
   "asked_m": 0.015,
   "measured_m": 0.0150388936304858,
   "timeconst": 0.3501074316353566
+ },
+ "soft:a10:shag:15.0:0.02:compliant_3mm:mass=3.9:com_x=-0.02": {
+  "asked_m": 0.015,
+  "measured_m": 0.014558629678244353,
+  "timeconst": 0.36097284526973916
  },
  "soft:a10:shag:15.0:0.02:rigid:mass=3.9:com_x=-0.02": {
   "asked_m": 0.015,
