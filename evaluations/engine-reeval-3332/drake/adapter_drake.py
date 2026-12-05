@@ -596,8 +596,8 @@ class Sim:
         self.pc = plant.GetMyMutableContextFromRoot(self.context)
         self.sgc = sg.GetMyContextFromRoot(self.context)
         plant.get_actuation_input_port().FixValue(self.pc, np.zeros(plant.num_actuated_dofs()))
-        self._xd = np.zeros(2 * len(self._acts))
         self._xd_port = plant.get_desired_state_input_port(self.rover_mi)
+        self._xd = np.zeros(self._xd_port.size())
         self._xd_port.FixValue(self.pc, self._xd)
         x, y, yaw = pose
         plant.SetFreeBodyPose(self.pc, self.chassis_body,
@@ -879,6 +879,7 @@ class Sim:
         w = R["wheel"]
         driven = C.driven_wheels(pt)
         self._acts, self._wjoints, self.wheel_bodies = {}, {}, {}
+        self._free_acts = {}
         self._wheel_gid = {}
         for n, (x, y, z) in C.wheel_positions(P).items():
             wm = mm["wheels"][n]
@@ -909,10 +910,21 @@ class Sim:
             j = pl.AddJoint(RevoluteJoint(f"joint_{n}", F, wb.body_frame(), [0.0, 1.0, 0.0],
                                           damping=0.0 if n in driven else w["free_damping"]))
             self._wjoints[n] = j
+            arm = w.get("motor_armature", 0.0)    # params.json (3.338's amendment; 0 until it lands)
             if n in driven:
                 a = pl.AddJointActuator(f"motor_{n}", j, effort_limit=pt["tau_max"])
                 a.set_controller_gains(PdControllerGains(p=0.0, d=pt["kv"]))
                 self._acts[n] = a
+            elif arm > 0:
+                # an undriven wheel's gearbox still turns with it: an actuator with no
+                # controller and zero input, there only to carry the reflected inertia
+                a = pl.AddJointActuator(f"gearbox_{n}", j, effort_limit=pt["tau_max"])
+                self._free_acts[n] = a
+            if arm > 0:
+                # Drake's reflected inertia rho^2 I_r on the joint, in the mass matrix
+                # (JointActuator::reflected_inertia); params gives it at the wheel, rho = 1
+                a.set_default_rotor_inertia(arm)
+                a.set_default_gear_ratio(1.0)
 
     def _filters(self):
         g = self._groups
@@ -954,10 +966,14 @@ class Sim:
 
     # -- ADAPTER.md: driving ------------------------------------------------------
     def set_wheels(self, w_left, w_right):
-        order = sorted(self._acts.items(), key=lambda kv: int(kv[1].index()))
+        # the desired-state port spans every actuator of the instance, in
+        # JointActuatorIndex order (the gearbox-only ones' entries are unused)
+        order = sorted(list(self._acts.items()) + list(self._free_acts.items()),
+                       key=lambda kv: int(kv[1].index()))
         na = len(order)
         for k, (n, _a) in enumerate(order):
-            self._xd[na + k] = float(w_left if n[0] == "L" else w_right)
+            if n in self._acts:
+                self._xd[na + k] = float(w_left if n[0] == "L" else w_right)
         self._xd_port.FixValue(self.pc, self._xd)
 
     def step(self, n=1):
