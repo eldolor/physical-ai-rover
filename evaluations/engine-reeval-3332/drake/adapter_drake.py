@@ -211,6 +211,27 @@ def _resample(path, seg):
     return np.stack([np.interp(ts, d, path[:, k]) for k in range(3)], axis=1)
 
 
+def _lattice(tx, ty):
+    """(f, W, H, cx, cy) when the rays' pinhole coordinates form a regular,
+    square-pixel grid (a depth or camera image cast as rays), else None: the
+    camera that puts each ray exactly on a pixel centre."""
+    ux = np.unique(np.round(tx, 10))
+    uy = np.unique(np.round(ty, 10))
+    if len(ux) < 2 or len(ux) > RAY_MAX_PX or len(uy) > RAY_MAX_PX or len(ux) * len(uy) < len(tx):
+        return None
+    dx = np.diff(ux)
+    step = float(dx.mean())
+    if step <= 0 or np.abs(dx - step).max() > 1e-6 * step:
+        return None
+    if len(uy) > 1:
+        dy = np.diff(uy)
+        if np.abs(dy - step).max() > 1e-6 * step:
+            return None
+    f = 1.0 / step
+    W, H = len(ux), len(uy)
+    return f, W, H, 0.5 - float(ux[0]) * f, 0.5 - float(uy[0]) * f
+
+
 def _floor_cells(patches):
     """The floor as boxes around the patches: (x0, x1, y0, y1, patch or None)."""
     xs = sorted({-FLOOR_HALF, FLOOR_HALF, *[p.x0 for p in patches], *[p.x1 for p in patches]})
@@ -440,6 +461,7 @@ def drop_calibration(P, point, variant, tyre_value):
     sim = Sim(P, _flat(P, point), point, variant=variant, pose=(0.0, 0.0, 0.0),
               _cal={"tyre": tyre_value, "soft": None})
     sim.plant.SetFreeBodyPose(sim.pc, sim.chassis_body, RigidTransform([0.0, 0.0, h]))
+    sim._cl_key = None
     r = P["rover"]["wheel"]["radius"]
     first = {n: None for n in C.WHEELS}
     prev = {n: -h for n in C.WHEELS}
@@ -1006,6 +1028,7 @@ class Sim:
                 pl.SetFreeBodyPose(self.pc, c["root"], c["root_X"])
 
     def _set_kinematic(self, t):
+        self._cl_key = None              # the state changes outside a step: no cached contacts
         pl = self.plant
         from pydrake.multibody.math import SpatialVelocity
         for name, (body, b) in self._kin.items():
@@ -1094,6 +1117,18 @@ class Sim:
         return {"acc": tuple(float(v) for v in f), "gyro": tuple(float(v) for v in gy)}
 
     def _contact_list(self):
+        """Every contact now. Cached per step (contacts(), wheels()' normal
+        forces and max_penetration() all read it each step; the contact
+        results change only when the state does, and the state changes only in
+        step() or before the first one)."""
+        key = (self.k, self.context.get_time())
+        if getattr(self, "_cl_key", None) == key:
+            return self._cl
+        self._cl = self._contact_list_now()
+        self._cl_key = key
+        return self._cl
+
+    def _contact_list_now(self):
         cr = self.plant.get_contact_results_output_port().Eval(self.pc)
         out = []
         for i in range(cr.num_point_pair_contacts()):
@@ -1161,7 +1196,7 @@ class Sim:
                 "depth": float(depth), "force": float(fn), "rigid": bool(ra and rb)}
 
     def contacts(self):
-        return [c for c in self._contact_list() if c["a"].startswith("rover/")]
+        return [dict(c) for c in self._contact_list() if c["a"].startswith("rover/")]   # copies: the cache stays the cache
 
     def max_penetration(self):
         return max((c["depth"] for c in self._contact_list() if c["rigid"]), default=0.0)
@@ -1215,8 +1250,9 @@ class Sim:
         return {"model": model, "resolution": round(float(c["resolution"]), 9)}   # arc-length float noise
 
     # -- rays, depth, render ----------------------------------------------------------
-    def _camera(self, renderer, W, H, f, near, far):
-        info = CameraInfo(W, H, f, f, W / 2.0, H / 2.0)   # pixel i spans [i, i + 1): checked against analytic rays
+    def _camera(self, renderer, W, H, f, near, far, cx=None, cy=None):
+        # pixel i spans [i, i + 1): checked against analytic rays
+        info = CameraInfo(W, H, f, f, W / 2.0 if cx is None else cx, H / 2.0 if cy is None else cy)
         core = RenderCameraCore(renderer, info, ClippingRange(near * 0.5, far + 1.0), RigidTransform())
         return DepthRenderCamera(core, DepthRange(near, far)), ColorRenderCamera(core, False)
 
@@ -1278,19 +1314,27 @@ class Sim:
                 yc = np.cross(zc, xc)
                 Dz = d[ids] @ zc
                 tx, ty = (d[ids] @ xc) / Dz, (d[ids] @ yc) / Dz
-                f = 1.0 / math.tan(PIX_RAD)
-                mx, my = float(np.abs(tx).max()), float(np.abs(ty).max())
-                lim = (RAY_MAX_PX - 4) / 2.0
-                if f * max(mx, my) > lim:
-                    f = lim / max(mx, my)
-                W = 2 * int(math.ceil(f * mx)) + 4
-                H = 2 * int(math.ceil(f * my)) + 4
-                dc, cc = self._camera(renderer, W, H, f, near, far)
+                lat = _lattice(tx, ty)
+                if lat is not None:
+                    # the rays are a pinhole grid on this axis: a camera with exactly
+                    # that grid, so every ray passes through a pixel centre, where the
+                    # rasteriser samples (a silhouette edge is then the ray's own)
+                    f, W, H, cx, cy = lat
+                else:
+                    f = 1.0 / math.tan(PIX_RAD)
+                    mx, my = float(np.abs(tx).max()), float(np.abs(ty).max())
+                    lim = (RAY_MAX_PX - 4) / 2.0
+                    if f * max(mx, my) > lim:
+                        f = lim / max(mx, my)
+                    W = 2 * int(math.ceil(f * mx)) + 4
+                    H = 2 * int(math.ceil(f * my)) + 4
+                    cx, cy = W / 2.0, H / 2.0
+                dc, cc = self._camera(renderer, W, H, f, near, far, cx, cy)
                 X = RigidTransform(RotationMatrix(np.stack([xc, yc, zc], axis=1)), origin)
                 depth = np.array(qo.RenderDepthImage(dc, wf, X).data, dtype=float)[:, :, 0]
                 label = np.array(qo.RenderLabelImage(cc, wf, X).data)[:, :, 0]
-                u = f * tx + W / 2.0 - 0.5            # continuous pixel coordinates (centres at ints)
-                v = f * ty + H / 2.0 - 0.5
+                u = f * tx + cx - 0.5                 # continuous pixel coordinates (centres at ints)
+                v = f * ty + cy - 0.5
                 i0 = np.clip(np.floor(u).astype(int), 0, W - 2)
                 j0 = np.clip(np.floor(v).astype(int), 0, H - 2)
                 a, b = np.clip(u - i0, 0, 1), np.clip(v - j0, 0, 1)
