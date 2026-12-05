@@ -10,7 +10,8 @@ A cost model, not a run: per run, phase 1, phase 2 forward and reverse are
 settle (1 s) + protocol._duration; a pivot adds 1.37 s for the 90-degree
 turn; phase 3 is 4 s; H11's drive is 31 s. It reproduces the 2026-12-05
 full-protocol table within 1 % (H3 within 4 %). H5 and H6 take that table's
-deformable factor (x1.4). `--original` prints the frozen protocol's sizing;
+deformable factors (x1.4 and x1.43). `--original` prints the frozen protocol's
+sizing as the harness ran it before 3.338.F (H4's 45- and 90-degree pens dropped);
 `--own-rtf` adds each engine's own measured untimed RTF (2026-12-05, one
 core, nominal all6 point, H1 at 0.2 m/s and G; the slower of the two is
 used): MuJoCo 0.186 sensors / 6.23 physics; Drake point contact 0.184 /
@@ -22,9 +23,6 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "harness"))
-ORIGINAL = "--original" in sys.argv
-OWN_RTF = "--own-rtf" in sys.argv
-sys.argv = sys.argv[:1]
 import common as C  # noqa: E402
 import protocol as PR  # noqa: E402
 import scenes as S  # noqa: E402
@@ -220,7 +218,8 @@ def deferrals(npts, subset=SUBSET, anchors=ANCHORS):
 
 
 def original(npts=122):
-    print(f"\nThe frozen protocol at |Pi| {npts} (H4's pens as the harness runs them today)")
+    print(f"\nThe frozen protocol at |Pi| {npts} (H4's pens as the harness ran them before "
+          "3.338.F: 45 and 90 degrees dropped)")
     tot = 0.0
     for n in SCENES[1:]:
         it = [(n, c, ncond(n, c, "all"), sp(n), ang(n, c), se(n),
@@ -261,13 +260,17 @@ def own_rtf():
         print(f"{label:30s} {rtf[0]:5.3f}/{rtf[1]:4.2f} {base:11.1f} {own_ch:11.1f} {own_ch / 4:7.1f}")
 
 
-if __name__ == "__main__":
-    if ORIGINAL:
+def main(argv: list[str]) -> None:
+    if "--original" in argv:
         original()
     sweep("MuJoCo", 122)
     a = sweep("Drake default", 174)
     b = sweep("Drake hydroelastic (rigid only)", 54, anchors=2)
     print(f"\nDrake, both variants: {a + b:.1f} core-h")
     deferrals(122)
-    if OWN_RTF:
+    if "--own-rtf" in argv:
         own_rtf()
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])
