@@ -448,3 +448,34 @@ def test_info_logging_reaches_the_brain_process_only(tmp_path, monkeypatch):
     # Other harnesses build a Stack with no brain_env: unchanged.
     plain = stack_mod.Stack(tmp_path / "p")
     assert plain.brain_env == {}
+
+
+def test_the_soak_hands_its_stack_the_brain_only_env(tmp_path, monkeypatch):
+    """The wiring: dropping `brain_env=` from Soak's Stack call would leave
+    brain.log at WARNING and the record empty, and nothing else would fail."""
+    monkeypatch.setattr(soak, "read_vlm_secret", lambda *a, **k: "")
+    seen = {}
+
+    class FakeStack:
+        procs: dict = {}
+
+        def __init__(self, out, **kw):
+            seen.update(kw)
+
+        def start(self):
+            raise soak.StackError("stop here")
+
+        def stop(self):
+            pass
+
+        def robot(self, *a, **k):
+            return None, None
+
+    monkeypatch.setattr(soak, "Stack", FakeStack)
+    s = soak.Soak(tmp_path / "o", 60, perception=False)
+    monkeypatch.setattr(s, "sh", lambda *a, **k: type("R", (), {"stdout": "", "returncode": 0})())
+    monkeypatch.setattr(s, "docker_rm", lambda: None)
+    rec = s.mission(1, "scaled_house", "plunger")
+    assert "stop here" in rec["error"]
+    assert seen["brain_env"] == soak.BRAIN_ENV
+    assert "PICAR_LOG_LEVEL" not in seen["extra_env"]
