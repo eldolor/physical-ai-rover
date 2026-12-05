@@ -29,6 +29,7 @@ def _no_299_walks(monkeypatch):
     """The fake corpus has none of 3.48's walks; tests that want the set
     name their own."""
     monkeypatch.setattr(ab, "SET_299_WALKS", ())
+    monkeypatch.setattr(ab, "PILOT_EACH", 1)
 
 
 def _jpeg() -> bytes:
@@ -40,8 +41,9 @@ def _jpeg() -> bytes:
 class Fake:
     """Replies by key order; a reply may be text, an exception, or ('sleep', s)."""
 
-    def __init__(self, replies, model="fake"):
+    def __init__(self, replies, model="fake", max_output_tokens=200):
         self.replies, self.model, self.prompts = list(replies), model, []
+        self.max_output_tokens = max_output_tokens
 
     def ask(self, image_bytes, media_type, prompt):
         self.prompts.append(prompt)
@@ -410,28 +412,102 @@ def test_run_asks_only_the_sample_in_its_order(tmp_path):
     assert all(a.extra["set"] == "identity" for a in got)
 
 
-def test_the_spend_cap_stops_before_a_call_that_could_pass_it(tmp_path):
+def test_the_spend_cap_stops_before_a_call_that_could_pass_it(tmp_path, monkeypatch):
+    monkeypatch.setattr(ab, "INPUT_TOKENS_GUESS", 1000)
     root = _corpus(tmp_path)
     m = ab.pin(root)
     out = tmp_path / "o.jsonl"
-    # each Fake call is billed 1000 in + 200 out; at $10/$50 per 1M that is $0.02
+    # each Fake call: 1000 in + 200 out (its max) at $10/$50 per 1M = $0.02, worst case too
     got = ab.run(Fake([GOOD] * 3), m, "identity", root, 50, out,
-                 max_usd=0.05, prices=(10.0, 50.0), first_call_usd=0.02)
+                 max_usd=0.05, prices=(10.0, 50.0))
     assert len(got) == 2                                   # 0.04 spent; a third could reach 0.06
+    st = {}
     more = ab.run(Fake([GOOD]), m, "identity", root, 50, out,
-                  max_usd=0.05, prices=(10.0, 50.0), first_call_usd=0.02)
-    assert more == []                                      # the file's spend counts on resume
+                  max_usd=0.05, prices=(10.0, 50.0), status=st)
+    assert more == [] and st["capped"] is True             # the file's spend counts on resume
 
 
-def test_a_call_with_no_usage_is_charged_the_dearest(tmp_path):
+def test_the_cap_reserves_the_most_a_call_can_cost(tmp_path, monkeypatch):
+    """A model whose output is unbounded by the dearest call SEEN must still
+    be stopped: the reserve is input plus the client's max output."""
+    monkeypatch.setattr(ab, "INPUT_TOKENS_GUESS", 1000)
+    root = _corpus(tmp_path)
+    m = ab.pin(root)
+    # max output 2000: worst case 1000*10 + 2000*50 = $0.11 per call; replies bill $0.02
+    got = ab.run(Fake([GOOD] * 3, max_output_tokens=2000), m, "identity", root, 50,
+                 tmp_path / "o.jsonl", max_usd=0.12, prices=(10.0, 50.0))
+    assert len(got) == 1                                   # 0 + 0.11 fits; 0.02 + 0.11 does not
+
+
+def test_a_call_with_no_usage_is_charged_the_worst_case(tmp_path, monkeypatch):
+    monkeypatch.setattr(ab, "INPUT_TOKENS_GUESS", 1000)
     root = _corpus(tmp_path)
     m = ab.pin(root)
     got = ab.run(Fake([RuntimeError("503"), GOOD, GOOD]), m, "identity", root, 50,
-                 tmp_path / "o.jsonl", max_usd=0.05, prices=(10.0, 50.0), first_call_usd=0.03)
-    assert len(got) == 1                                   # charged 0.03; 0.03 more would pass 0.05
+                 tmp_path / "o.jsonl", max_usd=0.05, prices=(10.0, 50.0))
+    assert len(got) == 2                                   # 0.02 charged, then 0.04; a third passes
+
+
+def test_an_unreadable_frame_costs_nothing():
+    a = ab.Answer("k", "m", 0.0, False, error="image: ImageRejected: x")
+    assert ab.answer_cost(a, (10.0, 50.0), 1.0) == 0.0
+
+
+def test_a_cut_gemini_reply_is_a_failure_with_its_usage(monkeypatch):
+    pytest.importorskip("google.genai")
+    monkeypatch.setenv("GEMINI_API_KEY", "test-not-a-key")
+    c = ab.GeminiER2()
+    assert c._config.max_output_tokens == ab.ER2_MAX_OUTPUT_TOKENS
+
+    class R:
+        text = GOOD
+        usage_metadata = type("U", (), {"prompt_token_count": 1500, "candidates_token_count": 10,
+                                        "thoughts_token_count": 8182})()
+        candidates = [type("C", (), {"finish_reason": type("F", (), {"name": "MAX_TOKENS"})()})()]
+
+    monkeypatch.setattr(c._client.models, "generate_content", lambda **kw: R())
+    with pytest.raises(ab.CallFailed) as e:
+        c.ask(b"x", "image/jpeg", "p")
+    assert e.value.usage == {"input_tokens": 1500, "output_tokens": 8192}
+
+
+def test_a_pilot_run_on_an_old_manifest_is_refused_before_any_client(tmp_path, monkeypatch):
+    monkeypatch.setattr(ab, "MANIFEST", tmp_path / "m.json")
+    m = ab.pin(_corpus(tmp_path))
+    del m["pilot"]
+    (tmp_path / "m.json").write_text(json.dumps(m))
+    monkeypatch.setattr(ab, "GeminiER2", lambda: pytest.fail("client built"))
+    with pytest.raises(SystemExit, match="re-pin"):
+        ab.main(["--root", str(tmp_path / "rec"), "run", "--model", "er2", "--set", "identity",
+                 "--sample", "pilot", "--limit", "50", "--max-usd", "1", "--out",
+                 str(tmp_path / "o"), "--spend"])
+
+
+def test_a_short_pilot_is_refused():
+    with pytest.raises(SystemExit, match="present"):
+        ab._full_pilot(_identity(n_walks=1, per=10), n_each=25)
 
 
 def test_run_refuses_a_cap_without_prices(tmp_path):
     root = _corpus(tmp_path)
     with pytest.raises(ValueError):
         ab.run(Fake([GOOD]), ab.pin(root), "identity", root, 1, tmp_path / "o", max_usd=1.0)
+
+
+@pytest.mark.parametrize("cap", [float("nan"), float("inf"), 0.0, -1.0])
+def test_a_cap_that_is_not_a_real_amount_is_refused(tmp_path, cap):
+    root = _corpus(tmp_path)
+    with pytest.raises(ValueError):
+        ab.run(Fake([GOOD]), ab.pin(root), "identity", root, 1, tmp_path / "o",
+               max_usd=cap, prices=(1.0, 1.0))
+
+
+def test_two_runs_on_one_file_are_refused(tmp_path):
+    import fcntl as _f
+    root = _corpus(tmp_path)
+    m = ab.pin(root)
+    out = tmp_path / "o.jsonl"
+    with out.open("a") as held:
+        _f.flock(held, _f.LOCK_EX | _f.LOCK_NB)
+        with pytest.raises(SystemExit, match="in use"):
+            ab.run(Fake([GOOD]), m, "identity", root, 1, out)

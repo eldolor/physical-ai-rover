@@ -39,6 +39,7 @@ so nothing paid starts by accident.
 from __future__ import annotations
 
 import argparse
+import fcntl
 import concurrent.futures as cf
 import hashlib
 import json
@@ -82,6 +83,13 @@ SETS = ("identity", "identity299", "navigate")
 JUDGED_SETS = ("identity", "navigate")      # criteria 2-7; identity299 is reported only
 ER2_MODEL = "gemini-robotics-er-2-preview"
 ER2_THINKING = "medium"              # the robotics overview's advice
+# A hard bound on one call's cost, so the spend cap is a guarantee: thinking
+# plus answer. The smoke test's replies used 392-643; a reply cut by the cap
+# is a failure (CallFailed), never parsed from a fragment.
+ER2_MAX_OUTPUT_TOKENS = 8192
+# Before any call has reported usage, a frame's input is reserved at this
+# (the smoke test measured 1,535 for ER 2); after, the largest seen.
+INPUT_TOKENS_GUESS = 4000
 PROMPT_VARIANT = "default"           # the deployed one (no override in serverless.yaml)
 
 # Criterion 1's sizes, written in the plan before any call.
@@ -155,11 +163,12 @@ def pin(root: Path, recorded_model: str = RECORDED_MODEL) -> dict:
     return {"section": "3.348", "recorded_model": recorded_model,
             "prompt_variant": PROMPT_VARIANT,
             "identity": identity, "identity299": identity299, "navigate": navigate,
-            "pilot": pilot_keys(identity),
+            "pilot": _full_pilot(identity),
             "counts": {**counts(identity, navigate), "identity299": len(identity299)}}
 
 
 PILOT_SEED = 3348
+PILOT_EACH = 25
 TEAL_WALK = "blue-bottle-20260907-185007"     # the 34 teal-bin frames are its absent ones
 
 
@@ -190,6 +199,17 @@ def pilot_keys(identity: list, n_each: int = 25, teal: int = 5, seed: int = PILO
                     chosen.append(by_walk[w].pop(0))
         picked += chosen
     return picked
+
+
+def _full_pilot(identity: list, n_each: Optional[int] = None) -> list:
+    n_each = PILOT_EACH if n_each is None else n_each
+    keys = pilot_keys(identity, n_each)
+    vis = {f"{f['walk']}/{f['frame']}": f["visible"] for f in identity}
+    present = sum(vis[k] for k in keys)
+    if (present, len(keys) - present) != (n_each, n_each):
+        raise SystemExit(f"the pilot came out {present} present + {len(keys) - present} absent, "
+                         f"not {n_each} + {n_each}")
+    return keys
 
 
 def counts(identity: list, navigate: list) -> dict:
@@ -330,8 +350,12 @@ def ask_one(client: Client, key: str, image_bytes: bytes, media_type: str,
 
 
 def answer_cost(a: "Answer", prices: tuple, unknown_usd: float) -> float:
-    """What one call was billed, from its usage; a call with no usage (a
-    timeout, a raised call) is charged `unknown_usd`, the dearest call seen."""
+    """What one call was billed, from its usage. A frame that failed before
+    any request (an unreadable image) cost nothing; any other call with no
+    usage (a timeout, a raised call) is charged `unknown_usd`, the most a
+    call can cost."""
+    if a.error and a.error.startswith("image:"):
+        return 0.0
     if a.input_tokens is None or a.output_tokens is None:
         return unknown_usd
     return (a.input_tokens * prices[0] + a.output_tokens * prices[1]) / 1e6
@@ -340,7 +364,7 @@ def answer_cost(a: "Answer", prices: tuple, unknown_usd: float) -> float:
 def run(client: Client, manifest: dict, which: str, root: Path, limit: int,
         out: Path, deadline_s: float = DEADLINE_S, only: Optional[list] = None,
         max_usd: Optional[float] = None, prices: Optional[tuple] = None,
-        first_call_usd: float = 0.05) -> list:
+        status: Optional[dict] = None) -> list:
     """Ask up to `limit` pinned frames, one at a time (never stacked), in
     manifest order, appending each answer to `out` as it lands. A re-run on
     the same `out` resumes: keys already there are not asked again, so a
@@ -348,12 +372,16 @@ def run(client: Client, manifest: dict, which: str, root: Path, limit: int,
     match the pin is refused, not asked.
 
     `only` restricts the frames to those keys, in that order (the pilot).
-    `max_usd` stops BEFORE a call that could pass it: the spend so far (this
-    file's earlier rows included) plus the dearest call seen (or
-    `first_call_usd`, a deliberately high guess, before any) must stay
-    within it."""
+    `max_usd` is the total for the FILE `out`, earlier rows included: a
+    call is made only if the spend so far plus the most that call can cost
+    stays within it. The most a call can cost is the largest input seen
+    (`INPUT_TOKENS_GUESS` before any) plus the client's `max_output_tokens`,
+    at `prices`, so the cap holds whatever the model thinks. `status`, if
+    given, gets {"capped": bool, "spent_usd": float}."""
     if max_usd is not None and prices is None:
         raise ValueError("max_usd needs prices")
+    if max_usd is not None and not (math.isfinite(max_usd) and max_usd > 0):
+        raise ValueError(f"max_usd must be a finite amount above 0, not {max_usd}")
     answers = []
     prior = load_answers(out) if out.is_file() else []
     others = {a.model for a in prior} - {client.model}
@@ -368,20 +396,29 @@ def run(client: Client, manifest: dict, which: str, root: Path, limit: int,
         if missing:
             raise SystemExit(f"{len(missing)} sample key(s) not in set {which}: {missing[:3]}")
         frames = [by_key[k] for k in only]
-    dearest = first_call_usd
-    spent = 0.0
-    if max_usd is not None:
-        known = [answer_cost(a, prices, 0.0) for a in prior if a.input_tokens is not None]
-        dearest = max(known + [first_call_usd])
-        spent = sum(answer_cost(a, prices, dearest) for a in prior)
+    max_out = getattr(client, "max_output_tokens", None)
+    if max_usd is not None and not max_out:
+        raise ValueError("a spend cap needs a client with max_output_tokens")
+    biggest_in = max([a.input_tokens for a in prior if a.input_tokens] + [INPUT_TOKENS_GUESS])
+
+    def worst() -> float:
+        return (biggest_in * prices[0] + max_out * prices[1]) / 1e6 if max_usd is not None else 0.0
+
+    spent = sum(answer_cost(a, prices, worst()) for a in prior) if max_usd is not None else 0.0
     self_stopped = False
     pool = cf.ThreadPoolExecutor(max_workers=1)
     try:
         with out.open("a") as fh:
+            # One run per file: a second would read the same rows, ask the
+            # same frames and pay for them twice.
+            try:
+                fcntl.flock(fh, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            except BlockingIOError:
+                raise SystemExit(f"{out} is in use by another run") from None
             for key, walk, frame, target, mt, sha, extra in frames[:limit]:
                 if (which, key) in done:
                     continue
-                if max_usd is not None and spent + dearest > max_usd:
+                if max_usd is not None and spent + worst() > max_usd:
                     self_stopped = True
                     break
                 data = (root / walk / frame).read_bytes()
@@ -393,14 +430,15 @@ def run(client: Client, manifest: dict, which: str, root: Path, limit: int,
                 fh.flush()
                 answers.append(a)
                 if max_usd is not None:
-                    cost = answer_cost(a, prices, dearest)
-                    spent += cost
-                    if a.input_tokens is not None:
-                        dearest = max(dearest, cost)
+                    spent += answer_cost(a, prices, worst())
+                    if a.input_tokens:
+                        biggest_in = max(biggest_in, a.input_tokens)
     finally:
         pool.shutdown(wait=False, cancel_futures=True)
     if self_stopped:
-        print(f"stopped at the spend cap: ${spent:.4f} spent of ${max_usd:.2f}")
+        print(f"STOPPED at the spend cap: ${spent:.4f} spent of ${max_usd:.2f} for {out}")
+    if status is not None:
+        status.update(capped=self_stopped, spent_usd=spent)
     return answers
 
 
@@ -553,7 +591,9 @@ class GeminiER2:
         # and every call is a 404 (the cloud smoke test, 2026-12-05).
         self._client = genai.Client(api_key=key, http_options=types.HttpOptions(
             api_version="v1beta", timeout=int((DEADLINE_S + 4) * 1000)))
+        self.max_output_tokens = ER2_MAX_OUTPUT_TOKENS
         self._config = types.GenerateContentConfig(
+            max_output_tokens=ER2_MAX_OUTPUT_TOKENS,
             thinking_config=types.ThinkingConfig(thinking_level=thinking_level))
 
     def ask(self, image_bytes: bytes, media_type: str, prompt: str) -> tuple:
@@ -564,7 +604,11 @@ class GeminiER2:
             config=self._config)
         u = r.usage_metadata
         out = (u.candidates_token_count or 0) + (getattr(u, "thoughts_token_count", 0) or 0)
-        return r.text, {"input_tokens": u.prompt_token_count, "output_tokens": out}
+        usage = {"input_tokens": u.prompt_token_count, "output_tokens": out}
+        finish = getattr(r.candidates[0], "finish_reason", None) if r.candidates else None
+        if finish is not None and str(getattr(finish, "name", finish)) not in ("STOP", "FINISH_REASON_UNSPECIFIED"):
+            raise CallFailed(f"reply did not end cleanly: {getattr(finish, 'name', finish)}", usage)
+        return r.text, usage
 
 
 class BedrockBaseline:
@@ -579,6 +623,7 @@ class BedrockBaseline:
             raise SystemExit(f"{model} has no confirmed effort field (config/models.json "
                              "room_effort_models); confirm one with a real call first")
         self.model = model
+        self.max_output_tokens = BASELINE_MAX_TOKENS
         self._client = vision_core._get_client(model)
 
     def ask(self, image_bytes: bytes, media_type: str, prompt: str) -> tuple:
@@ -612,7 +657,8 @@ def main(argv=None) -> int:
     r.add_argument("--sample", choices=("pilot",),
                    help="ask only the manifest's seeded pilot keys (step B)")
     r.add_argument("--max-usd", type=float, required=True,
-                   help="stop before a call that could take this run's spend past it")
+                   help="the spend cap for the whole --out file, earlier rows included; "
+                        "no call is made that could take it past this")
     r.add_argument("--spend", action="store_true",
                    help="required: this makes paid calls (the user's go first)")
     s = sub.add_parser("score")
@@ -636,21 +682,28 @@ def main(argv=None) -> int:
         print(f"{len(bad)} pinned frame(s) differ" + (": " + ", ".join(bad[:10]) if bad else ""))
         return 1 if bad else 0
     if args.cmd == "run":
+        if not (math.isfinite(args.max_usd) and args.max_usd > 0):
+            raise SystemExit("refused: --max-usd must be a finite amount above 0")
         if args.limit < 1:
             raise SystemExit("refused: --limit must be at least 1")
         if not args.spend:
             raise SystemExit("refused: `run` makes paid calls; pass --spend after the user's go")
+        only = None
+        if args.sample == "pilot":
+            if "pilot" not in manifest:
+                raise SystemExit("this manifest has no pilot sample: re-pin first")
+            if args.set != "identity":
+                raise SystemExit("the pilot sample is identity frames: use --set identity")
+            only = manifest["pilot"]
         client = GeminiER2() if args.model == "er2" else BedrockBaseline()
         prices = ER2_PRICES["2026"] if args.model == "er2" else baseline_price(client.model)
         if prices is None:
             raise SystemExit(f"no price for {client.model} in config/models.json")
-        only = manifest["pilot"] if args.sample == "pilot" else None
-        if only is not None and args.set != "identity":
-            raise SystemExit("the pilot sample is identity frames: use --set identity")
+        status = {}
         answers = run(client, manifest, args.set, args.root, args.limit, args.out,
-                      only=only, max_usd=args.max_usd, prices=prices)
-        print(f"{len(answers)} answers -> {args.out}")
-        return 0
+                      only=only, max_usd=args.max_usd, prices=prices, status=status)
+        print(f"{len(answers)} answers -> {args.out}; ${status['spent_usd']:.4f} spent in this file")
+        return 3 if status["capped"] else 0
     v = verdict(load_answers(args.er2), load_answers(args.baseline), manifest,
                 tuple(args.baseline_price) if args.baseline_price else None)
     print(json.dumps(v, indent=1))
