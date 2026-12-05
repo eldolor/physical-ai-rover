@@ -762,16 +762,14 @@ def _write_pivot(H, env, plausible_ids, compliant, order=1):
 
 
 def _cost_model():
-    """R1/amendment13_cost.py, imported with sys.argv kept (it trims argv)."""
+    """R1/amendment13_cost.py as a module (it reads its flags in main only)."""
     import importlib.util
     path = HARNESS.parent / "R1" / "amendment13_cost.py"
     saved = list(sys.argv)
-    try:
-        spec = importlib.util.spec_from_file_location("amendment13_cost", path)
-        mod = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(mod)
-    finally:
-        sys.argv[:] = saved
+    spec = importlib.util.spec_from_file_location("amendment13_cost", path)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    assert sys.argv == saved                     # importing it leaves argv alone
     return mod
 
 
