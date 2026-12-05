@@ -1626,13 +1626,15 @@ SHARD_SAME = ("engine", "variant", "test", "commit", "params_fingerprint", "sett
 
 
 def harness_source() -> str:
-    """sha256 (12 hex) of what judges a run: protocol.py, common.py,
-    scenes.py, params.json and schema.json. A merge must judge with the code
-    the shards ran under, whatever the commit or a dirty tree says; the page,
-    the uploader and the runner may change between."""
+    """sha256 (12 hex) of what makes and judges a run: protocol.py,
+    common.py, scenes.py, params.json, schema.json and the sensor layer
+    (sensors, reference, faults, glare, battery, where present). Every shard
+    and the merge must share it, whatever the commit or a dirty tree says;
+    the page, the uploader and the runner may change between."""
     h = hashlib.sha256()
-    for f in [HERE / n for n in ("common.py", "params.json", "protocol.py", "scenes.py",
-                                 "schema.json")]:
+    names = ("battery.py", "common.py", "faults.py", "glare.py", "params.json", "protocol.py",
+             "reference.py", "scenes.py", "schema.json", "sensors.py")
+    for f in [HERE / n for n in names if (HERE / n).exists()]:
         h.update(f.name.encode() + b"\0" + f.read_bytes())
     return h.hexdigest()[:12]
 
@@ -1655,12 +1657,13 @@ def merge_shards(shards: list[dict]) -> dict:
         if (need - set(s) or not isinstance(s["shard"], dict) or not isinstance(s["done"], list)
                 or not {"i", "n", "units"} <= set(s["shard"])
                 or not ints(s["shard"]["i"], s["shard"]["n"], s["shard"]["units"])
-                or s["shard"]["n"] < 1
+                or not 0 <= s["shard"]["i"] < s["shard"]["n"]
                 or not isinstance(s["started_utc"], str)
-                or not isinstance(s["wall_s"], (int, float))
+                or isinstance(s["wall_s"], bool) or not isinstance(s["wall_s"], (int, float))
                 or not isinstance(s.get("load_after", []), list)
                 or any(not isinstance(u, dict) or not {"k", "key", "runs"} <= set(u)
-                       or not ints(u["k"]) or not isinstance(u["runs"], list)
+                       or not ints(u["k"]) or not isinstance(u["key"], str)
+                       or not isinstance(u["runs"], list)
                        for u in s["done"])):
             raise SystemExit("merge: a shard file is missing fields or has wrong types (damaged)")
     ref = shards[0]

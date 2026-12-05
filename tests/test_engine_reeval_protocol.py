@@ -1303,7 +1303,8 @@ def test_g2_merge_refuses_missing_duplicate_and_foreign(stubbed):
         pr.merge_shards([{k: v for k, v in docs[0].items() if k != "done"}] + docs[1:])
     for damage in (lambda d: d["shard"].update(n="3"), lambda d: d.update(shard=3),
                    lambda d: d["done"][0].update(k=None), lambda d: d.update(wall_s="1"),
-                   lambda d: d["done"].append(7)):
+                   lambda d: d["done"].append(7), lambda d: d["done"][0].update(key=[1, 2]),
+                   lambda d: d["shard"].update(i=9), lambda d: d.update(wall_s=True)):
         bad = copy.deepcopy(docs)
         damage(bad[0])
         with pytest.raises(SystemExit, match="damaged"):
@@ -1457,3 +1458,22 @@ def test_cal_save_is_safe_for_parallel_writers(H, tmp_path):
     C.cal_save(f, P, t, None, "default")
     final = C.cal_load(f, P, None, "default")
     assert "a-0" not in final and final["d-0"] == 2 and final["c-0"] == 9 and "b-39" in final
+    # a table saved twice keeps another writer's keys; another writer's prune holds
+    x, y = C.cal_load(f, P, None, "default"), C.cal_load(f, P, None, "default")
+    y["y-1"] = 1
+    C.cal_save(f, P, y, None, "default")
+    x["x-1"] = 1
+    C.cal_save(f, P, x, None, "default")
+    x["x-2"] = 2
+    C.cal_save(f, P, x, None, "default")                     # x's second save
+    y2 = C.cal_load(f, P, None, "default")
+    assert {"y-1", "x-1", "x-2"} <= set(y2)
+    del y2["b-5"]                                           # y prunes; x still holds b-5 unchanged
+    C.cal_save(f, P, y2, None, "default")
+    x["x-3"] = 3
+    C.cal_save(f, P, x, None, "default")
+    assert "b-5" not in C.cal_load(f, P, None, "default")
+    assert "y-1" not in x                                   # the caller's table is never changed
+    plain = C.CalTable({"only": 1})                         # built directly: written whole
+    C.cal_save(f, P, plain, None, "default")
+    assert set(C.cal_load(f, P, None, "default")) == {"only", "_params"}

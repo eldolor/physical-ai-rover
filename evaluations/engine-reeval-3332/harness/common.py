@@ -407,9 +407,14 @@ def params_fingerprint(P: dict, point: dict | None = None, variant: str | None =
 
 
 class CalTable(dict):
-    """A calibration cache as loaded: `loaded` keeps what was read, so
-    cal_save writes back only what this caller added, changed or pruned."""
-    loaded: dict = {}
+    """A calibration cache as loaded: `loaded` keeps the caller's base (what
+    it read, then what it last saved), so cal_save applies only what this
+    caller added, changed or pruned since. Built directly, it has no base and
+    is written whole, as a plain dict is."""
+
+    def __init__(self, *a, **kw):
+        super().__init__(*a, **kw)
+        self.loaded = None
 
 
 def _cal_read(path: Path, P: dict, point, variant) -> dict:
@@ -433,30 +438,34 @@ def cal_save(path: Path, P: dict, table: dict, point: dict | None = None,
              variant: str | None = None) -> None:
     """Writes the cache atomically, under a lock, through a per-process
     temporary file, so parallel processes (3.338.G's shards) never race. A
-    table from cal_load is merged: the cache is re-read under the lock, and
-    only what this caller added, changed or pruned since its load is applied;
-    an entry another process changed meanwhile keeps that process's value
-    (first writer wins). A plain dict is written as the whole cache."""
+    table from cal_load is merged three ways: base = what the caller last
+    read or saved, mine = the table, theirs = the cache re-read under the
+    lock. A key the caller added, changed or pruned since its base takes the
+    caller's state, unless another process changed that key too (then the
+    first writer's state stays); every other key keeps the cache's state, so
+    another writer's additions and prunes survive. The caller's table is
+    never changed (a run's calibration never depends on the order shards
+    wrote in); its base becomes its own view. A plain dict is written whole."""
     import fcntl
     fp = params_fingerprint(P, point, variant)
     table["_params"] = fp
     path.parent.mkdir(parents=True, exist_ok=True)
+    missing = object()
     with open(path.with_name(path.name + ".lock"), "a") as lk:
         fcntl.flock(lk, fcntl.LOCK_EX)
         out = dict(table)
-        if isinstance(table, CalTable):
-            loaded, disk = table.loaded, _cal_read(path, P, point, variant)
-            out = dict(disk)
-            for k in loaded:
-                if k not in table and disk.get(k) == loaded[k]:
-                    out.pop(k, None)               # pruned here, untouched elsewhere
-            for k, v in table.items():
-                mine = k not in loaded or loaded[k] != v
-                theirs = k in disk and disk[k] != loaded.get(k)
-                if (mine and not theirs) or k not in out:
+        base = getattr(table, "loaded", None)
+        if base is not None:
+            disk = _cal_read(path, P, point, variant)
+            out = {}
+            for k in set(base) | set(table) | set(disk):
+                b, m, d = base.get(k, missing), table.get(k, missing), disk.get(k, missing)
+                mine, theirs = m != b, d != b
+                v = m if (mine and not theirs) else d
+                if v is not missing:
                     out[k] = v
             out["_params"] = fp
-            table.loaded = json.loads(json.dumps(out))
+            table.loaded = json.loads(json.dumps(dict(table)))
         tmp = path.with_name(f"{path.name}.{os.getpid()}.tmp")
         tmp.write_text(json.dumps(out, indent=1, sort_keys=True) + "\n")
         os.replace(tmp, path)      # never a truncated cache
