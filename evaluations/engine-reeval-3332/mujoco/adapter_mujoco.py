@@ -381,6 +381,7 @@ class Sim:
         self.soft_tau = soft_tau
         self._deform = {}
         self._slopes = None
+        self._drop = None
         xml = self._mjcf(pose)
         self.xml = xml
         self.spec = mujoco.MjSpec.from_string(xml)
@@ -963,6 +964,55 @@ class Sim:
                 out[key] = (f1 - f0) / (len(C.WHEELS) * (x1 - x0))
             self._slopes = out
         return dict(self._slopes)
+
+    def drop_peak(self) -> dict:
+        """Amendment 10: the Rover dropped level from params' drop_gap of
+        wheel-to-floor gap onto H0's flat floor at this point's mass and com_x
+        (a fresh probe Sim; this run is not touched). Returns the deepest single
+        wheel's FIRST peak contact depth (m) against the floor, the wheel, the
+        time of that peak from release and the settling time (unscored: when
+        the chassis' vertical speed stays under 1 mm/s for 0.1 s), sampled
+        every step."""
+        if self._drop is None:
+            flat = S.build("H0", self.P, self.point, {"layout": "open"})
+            gap = self.P["compliance_check"]["drop_gap"]
+            sc = S.Scene(name=flat.name, case=flat.case, floor=flat.floor, bodies=(),
+                         start=flat.start, start_z=gap, pairs=flat.pairs)
+            sim = Sim(self.P, sc, self.point, variant=self.variant, pose=sc.start,
+                      _cal={"tyre_tau": self.tyre_tau, "soft": {}})
+            sim.set_wheels(0.0, 0.0)
+            first = {}                     # wheel -> (peak depth, its time) once it falls back
+            best = {n: (0.0, 0.0) for n in C.WHEELS}
+            quiet_since, settle_t = None, None
+            n = int(round(1.5 / sim.dt))
+            for _ in range(n):
+                sim.step(1)
+                depth = {w: 0.0 for w in C.WHEELS}
+                for c in sim.contacts():
+                    w = c["a"][len("rover/"):]
+                    if c["b"] == "floor" and w in depth:
+                        depth[w] = max(depth[w], c["depth"])
+                for w in C.WHEELS:
+                    if w in first:
+                        continue
+                    if depth[w] >= best[w][0]:
+                        best[w] = (depth[w], sim.time)
+                    elif best[w][0] > 0.0 and depth[w] < best[w][0] - 1e-7:
+                        first[w] = best[w]
+                if abs(sim.chassis()["vz"]) < 1e-3:
+                    quiet_since = sim.time if quiet_since is None else quiet_since
+                    if settle_t is None and sim.time - quiet_since >= 0.1:
+                        settle_t = quiet_since
+                else:
+                    quiet_since = None
+            sim.close()
+            for w in C.WHEELS:
+                first.setdefault(w, best[w])
+            wheel = max(first, key=lambda w: first[w][0])
+            self._drop = {"p": float(first[wheel][0]), "wheel": wheel,
+                          "peak_t": float(first[wheel][1]),
+                          "settle_t": None if settle_t is None else float(settle_t)}
+        return dict(self._drop)
 
     def deform_info(self, name) -> dict:
         return dict(self._deform[name])
