@@ -115,7 +115,10 @@ def plan(round_dir: Path, only=GROUPS) -> list[tuple[str, Path, str]]:
                 jobs.append(("page", round_dir / f, f))
         page = round_dir / "results.html"
         if page.is_file():
-            want = _results_page().records_digest(round_dir)
+            try:
+                want = _results_page().records_digest(round_dir)
+            except Exception as e:                        # noqa: BLE001 - reported as a refusal
+                raise ValueError(f"results_page.py could not be loaded to check the page ({type(e).__name__})") from e
             if f"content='{want}'" not in page.read_text():
                 raise ValueError("results.html was built before the records or follow-ups last changed: "
                                  "run results_page.py again")
@@ -151,7 +154,7 @@ def _error_path(f: Path) -> bool:
         err = json.loads(f.read_text()).get("error")
     except (OSError, ValueError, AttributeError):
         return False
-    return isinstance(err, str) and bool(re.search(r"(?:/[\w.@+-]+){2,}", err))
+    return isinstance(err, str) and bool(re.search(r"(?<![\w:/.])(?:/[\w.@+-]+){2,}", err))
 
 
 def put(f: Path, key: str, run=subprocess.run) -> tuple[bool, str]:
@@ -164,39 +167,41 @@ def put(f: Path, key: str, run=subprocess.run) -> tuple[bool, str]:
     return p.returncode == 0, (p.stderr or "")
 
 
-def media_md(rows: list[tuple[str, int, str]], commit: str, name: str) -> str:
+def media_md(rows: list[tuple[str, int, str, str]], commit: str, name: str) -> str:
+    """rows: (key, bytes, sha256, commit of the upload that put it there)."""
     head = [f"# {name} media (3.332)", ""]
     if not rows:
         return "\n".join(head + [
             "Nothing uploaded yet. `harness/upload.py` rewrites this file (key, size, sha256, commit) "
             "when it uploads the stills and videos, which are stored private in the recordings bucket "
             "and never committed."]) + "\n"
-    head += [f"Uploaded {datetime.now(timezone.utc):%Y-%m-%d %H:%M} UTC from repo commit `{commit}`; "
-             "each run's own commit is in its result record. Stored private in "
+    head += [f"Last upload {datetime.now(timezone.utc):%Y-%m-%d %H:%M} UTC from repo commit `{commit}`; "
+             "each row's commit is the repo commit of the upload that put it there, and each run's own commit is in its result record. Stored private in "
              f"`s3://{BUCKET}/`, never committed. Watch them in the Lab console's Evaluations tab, "
              f"folder `engine-reeval-3332/{name}/`.", "",
              "| key | bytes | sha256 | commit |", "|---|---|---|---|"]
-    return "\n".join(head + [f"| `{k}` | {s} | `{h}` | `{commit}` |" for k, s, h in rows]) + "\n"
+    return "\n".join(head + [f"| `{k}` | {s} | `{h}` | `{c}` |" for k, s, h, c in rows]) + "\n"
 
 
-def read_rows(md: Path) -> dict[str, tuple[int, str]]:
-    """key -> (bytes, sha256) from an existing videos.md, so a later run adds to it."""
-    rows: dict[str, tuple[int, str]] = {}
+def read_rows(md: Path) -> dict[str, tuple[int, str, str]]:
+    """key -> (bytes, sha256, commit) from an existing videos.md, so a later run adds to it."""
+    rows: dict[str, tuple[int, str, str]] = {}
     if md.exists():
         for line in md.read_text().splitlines():
             c = [x.strip(" `") for x in line.strip("|").split("|")]
-            if len(c) >= 3 and c[0].startswith(PREFIX) and c[1].isdigit():
-                rows[c[0]] = (int(c[1]), c[2])
+            if len(c) >= 4 and c[0].startswith(PREFIX) and c[1].isdigit():
+                rows[c[0]] = (int(c[1]), c[2], c[3])
     return rows
 
 
 def write_media_md(round_dir: Path, media: list[tuple[str, int, str]], commit: str) -> None:
-    """Merge this run's media rows into videos.md; an empty run leaves it alone."""
+    """Merge this run's media rows into videos.md (earlier rows keep their own
+    commit); an empty run leaves it alone."""
     if not media:
         return
     rows = read_rows(round_dir / "videos.md")
-    rows.update({k: (s, h) for k, s, h in media})
-    (round_dir / "videos.md").write_text(media_md([(k, s, h) for k, (s, h) in sorted(rows.items())],
+    rows.update({k: (s, h, commit) for k, s, h in media})
+    (round_dir / "videos.md").write_text(media_md([(k, *v) for k, v in sorted(rows.items())],
                                                   commit, round_dir.name))
 
 
@@ -229,7 +234,7 @@ def main(argv=None, run=subprocess.run, lister=None) -> int:
     except ValueError as e:
         print(f"REFUSED before any upload: {e}", file=sys.stderr)
         return 1
-    commit = git("rev-parse", "--short=12", "HEAD") + ("+dirty" if git("status", "--porcelain") else "")
+    commit = git("rev-parse", "--short=12", "HEAD") + ("+dirty" if git("status", "--porcelain", "--untracked-files=no") else "")
     media, keys = [], []
     for group, f, key in jobs:
         if not a.dry_run:

@@ -204,7 +204,10 @@ def read_records(results: Path, validate=None, round_name: str = "R1"):
             try:
                 eng = rel.parts[0] if len(rel.parts) > 1 and rel.parts[0] != "timed" else f.name.split("-", 1)[0]
                 good = f.with_name(f.name[:-len(".error.json")] + ".json").exists()
-                errors.append((eng, rel.as_posix(), json.loads(f.read_text()), good))
+                edoc = json.loads(f.read_text())
+                if not isinstance(edoc, dict):
+                    raise ValueError("not an object")
+                errors.append((eng, rel.as_posix(), edoc, good))
             except (OSError, ValueError):
                 unreadable.append(rel.as_posix())
             continue
@@ -235,6 +238,8 @@ def records_digest(round_dir: Path) -> str:
     h = hashlib.sha256()
     files = sorted((round_dir / "results").rglob("*.json")) if (round_dir / "results").exists() else []
     files += [f for f in [round_dir / "follow-ups.json"] if f.exists()]
+    if (round_dir / "frames").exists():              # stills are embedded in the page
+        files += sorted(f for f in (round_dir / "frames").rglob("*") if f.is_file())
     for f in files:
         h.update(f.relative_to(round_dir).as_posix().encode() + b"\0" + f.read_bytes() + b"\0")
     return h.hexdigest()[:16]

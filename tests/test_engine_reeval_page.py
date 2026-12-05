@@ -467,3 +467,34 @@ def test_a_missing_aws_cli_or_a_hang_is_a_refusal_not_a_crash(up, tmp_path, caps
         raise FileNotFoundError("aws")
     assert up.main(["--round-dir", str(d)], run=boom) == 2
     assert "FileNotFoundError" in capsys.readouterr().err
+
+
+def test_videos_md_keeps_each_rows_own_commit(up, tmp_path, monkeypatch):
+    d = _round(tmp_path)
+    monkeypatch.setattr(up, "git", lambda *a, **k: "aaaaaaaaaaaa")
+    assert up.main(["--round-dir", str(d)], run=Runner()) == 0
+    (d / "videos" / "mujoco" / "H1.mp4").unlink()                      # gone locally, still in the bucket
+    (d / "videos" / "mujoco" / "H2.mp4").write_bytes(b"v2")
+    monkeypatch.setattr(up, "git", lambda *a, **k: "bbbbbbbbbbbb")
+    _page(d)
+    assert up.main(["--round-dir", str(d), "--only", "media"], run=Runner()) == 0
+    rows = {l.split("`")[1]: l for l in (d / "videos.md").read_text().splitlines() if l.startswith("| `")}
+    assert "aaaaaaaaaaaa" in rows["evaluations/engine-reeval-3332/R1/videos/mujoco/H1.mp4"]
+    assert "bbbbbbbbbbbb" in rows["evaluations/engine-reeval-3332/R1/videos/mujoco/H2.mp4"]
+
+
+def test_a_url_in_a_record_error_is_not_a_local_path(up, tmp_path):
+    d = tmp_path / "e.json"
+    d.write_text(json.dumps({"error": "fetch failed http://example.com/a/b"}))
+    assert not up._error_path(d)
+    d.write_text(json.dumps({"error": "boom in /home/user/x.py"}))
+    assert up._error_path(d)
+
+
+def test_a_corrupt_error_file_is_listed_and_a_changed_still_stales_the_page(rp, rd):
+    (rd / "results" / "mujoco" / "H1.error.json").write_text("{trunc")
+    assert "unreadable JSON" in rp.build(rd) and "mujoco/H1.error.json" in rp.build(rd)
+    before = rp.records_digest(rd)
+    (rd / "frames" / "mujoco").mkdir(parents=True)
+    (rd / "frames" / "mujoco" / "a.png").write_bytes(b"x")
+    assert rp.records_digest(rd) != before
