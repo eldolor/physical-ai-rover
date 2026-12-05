@@ -1,12 +1,15 @@
 """3.340.D: harness/clips.py renders the console's clips through an adapter."""
 import importlib.util
 import json
+import shutil
 import subprocess
 import sys
 from pathlib import Path
 
 import pytest
 
+pytestmark = pytest.mark.skipif(not (shutil.which("ffmpeg") and shutil.which("ffprobe")),
+                                reason="ffmpeg/ffprobe not installed")
 HARNESS = Path(__file__).resolve().parent.parent / "evaluations" / "engine-reeval-3332" / "harness"
 
 
@@ -48,8 +51,8 @@ def test_every_clip_is_a_phone_playable_named_case(cl, Sim, tmp_path):
         assert f["case_id"] in path.name and f["scene"] in path.name       # the case id rides in the key
         seen.add(path.name)
         # faststart: the moov atom comes before the media data
-        head = path.read_bytes()[:4096]
-        assert head.find(b"moov") != -1 and 0 <= head.find(b"moov") < (head.find(b"mdat") % 10**9)
+        data = path.read_bytes()
+        assert 0 <= data.find(b"moov") < data.find(b"mdat")
     assert len(seen) == 5
 
 
@@ -120,3 +123,48 @@ def test_the_clip_names_pass_the_shelfs_key_check(cl, Sim, tmp_path):
         path, _f = cl.render_clip(Sim, "default", clip, point, tmp_path / "videos" / "fake", "fake")
         key = "evaluations/engine-reeval-3332/R1/" + str(path.relative_to(tmp_path))
         assert check_key(key) == key
+
+
+def test_the_dirty_check_runs_from_the_repo_root_and_ignores_the_videos(cl, tmp_path):
+    # a real git call, not a stub: an edited tracked file under evaluations/ shows, the videos do not
+    probe = cl.REPO / "evaluations" / "engine-reeval-3332" / "R1" / "videos" / "zz-probe" / "x.mp4"
+    probe.parent.mkdir(parents=True, exist_ok=True)
+    probe.write_bytes(b"x")
+    try:
+        assert "videos" not in cl.git("status", "--porcelain", "--", "evaluations", f":(exclude){cl.VIDEOS_DIR}")
+    finally:
+        probe.unlink()
+        probe.parent.rmdir()
+    tracked = cl.REPO / "evaluations" / "engine-reeval-3332" / "harness" / "params.json"
+    before = tracked.read_bytes()
+    tracked.write_bytes(before + b"\n")
+    try:
+        assert "params.json" in cl.git("status", "--porcelain", "--", "evaluations")
+    finally:
+        tracked.write_bytes(before)
+
+
+def test_a_clip_that_would_be_cut_short_is_refused(cl, Sim, tmp_path, monkeypatch):
+    monkeypatch.setattr(cl.PR, "_duration", lambda scene, v: 40.0)
+    point, _ = cl.pick_point(None)
+    with pytest.raises(cl.ClipError, match="cap"):
+        cl.render_clip(Sim, "default", "h1", point, tmp_path, "fake")
+
+
+def test_the_recovery_clip_needs_a_contact_before_it_reverses(cl, Sim, tmp_path):
+    # the fake's hurdle is touched (the clip renders); an adapter that never reports a contact is refused
+    class NoContact(Sim):
+        def contacts(self):
+            return []
+    point, _ = cl.pick_point(None)
+    with pytest.raises(cl.ClipError, match="never touched"):
+        cl.render_clip(NoContact, "default", "recovery", point, tmp_path, "fake")
+    assert list(tmp_path.glob("*.mp4")) == []
+
+
+def test_a_variant_that_would_leave_the_folder_or_the_key_rules_is_refused(cl, Sim, tmp_path):
+    point, _ = cl.pick_point(None)
+    for bad in ("../x", "a b", "é", "a/b", ""):
+        with pytest.raises(cl.ClipError, match="only letters"):
+            cl.render_clip(Sim, bad, "h1", point, tmp_path, "fake")
+    assert list(tmp_path.rglob("*")) == []
