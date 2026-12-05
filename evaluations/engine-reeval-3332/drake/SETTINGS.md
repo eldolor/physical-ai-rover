@@ -485,6 +485,28 @@ are not F1's one revision. The orchestrator was told of each.
   depth take most of it). E1b against the CAD key after the change: IoU
   0.999-1.000 in the four views checked.
 
+* **A pinhole grid of rays is rendered on its own grid** (2026-12-05,
+  after E1's first recorded run): when a cone's rays form a regular,
+  square-pixel grid in pinhole coordinates (a depth image or a camera image
+  cast as rays, `_lattice`), the ray camera takes exactly that grid's
+  intrinsics, so every ray passes through a pixel centre, where the
+  rasteriser samples. Before, the 0.05-degree camera put a pixel centre
+  just past a silhouette edge: in H8's chair legs one column of the 640 x 400
+  depth image read the leg behind (`leg3`, 231 of 256,000 pixels) where the
+  reference ray grazed the near leg (`leg1`), and E1's presence failed on
+  it. Now `leg3` matches the reference pixel for pixel at the three poses
+  checked (0/0, 6,203/6,204, 6,025/6,025). Other rays (the scan, random
+  directions) are unchanged: 2,000 random rays were still all within 1 cm.
+
+* **The contact list is read once a step** (2026-12-05, before any scene
+  run): `contacts()`, `wheels()` (its normal forces) and `max_penetration()`
+  share one per-step list instead of each walking Drake's contact results.
+  The hydroelastic surfaces' per-face normals and per-vertex depths made
+  that walk the hydroelastic variant's main cost. Results are identical:
+  the H1 12 mm forward drive (3 s) gives the same state hash and the same
+  max depth with and without the cache, in both variants. Phase 2's wall
+  time: hydroelastic 8.9 s to 6.0 s, point 2.3 s to 1.6 s.
+
 ## Revision
 
 None yet.
