@@ -44,7 +44,7 @@ applied here, except the two this section says why not.
 
 | Setting | Value | Documentation |
 |---|---|---|
-| `timestep` | **1 ms** | *Modeling*, "Global options": "`2 ms` is usually reasonable, or slightly high, for contact-rich manipulation (stiff grippers, high gains, or thin objects often prefer `0.5–2 ms`)". R1 has thin objects (a 0.5 mm sheet, a 3.5 mm cable), gains up to `kv` 50 and 3 mm steps; 1 ms is the middle of that band and the step A1 and R1I's smoke used |
+| `timestep` | **0.1 ms since F1's revision ("Revision" below); 1 ms as first written** | *Modeling*, "Global options": "`2 ms` is usually reasonable, or slightly high, for contact-rich manipulation (stiff grippers, high gains, or thin objects often prefer `0.5–2 ms`)". R1 has thin objects (a 0.5 mm sheet, a 3.5 mm cable), gains up to `kv` 50 and 3 mm steps; 1 ms is the middle of that band and the step A1 and R1I's smoke used |
 | `integrator` | **`implicitfast`**; **`discrete`** in a scene holding a flex (H5, H6, H11) | "Tuning defaults": `"implicitfast"` (`"discrete"` for flex elasticity or stiff springs/servos)". "Global options": "Use `implicitfast` for most models ... integrating actuator velocity feedback (`kv`, `dampratio`) ... implicitly ... Models with flex elasticity or passive flex contact require `discrete` (they raise an error under `implicit` and `implicitfast`)". *Changelog* 4.0.0 item 9: for 1D rods "use `integrator="discrete"` for implicit integration (... `implicit` and `implicitfast` are not supported for 1D rod elasticity)". The brief named `implicitfast` or `implicit`; the documentation requires `discrete` where a flex has elasticity, so those three scenes use it (section 5) |
 | `cone`, `impratio` | **`elliptic`, 10** | "Tuning defaults": `"elliptic"`, `"10"`: "Isotropic friction cones and stronger tangential resistance to slip". "Global options": "set `cone="elliptic"` and raise `impratio` (`10` for manipulation, `10–100` for legged locomotion)". The low end is taken: wheel slip is what H2 and H3 measure, and a larger `impratio` stiffens tangential resistance beyond the Coulomb law |
 | `solver`, `iterations`, `tolerance` | **Newton, 100, 1e-8** (the defaults) | "Global options": "`Newton` is the best choice for most models, converging quadratically in ~2--3 iterations ... the `100`-iteration cap is rarely reached". Not capped (that is a speed setting, and no timed number is taken here); not tightened |
@@ -387,4 +387,34 @@ materials, rays, sensors).
 
 ### The revision's measurements (filled before any recorded run)
 
-REVISION_MEASUREMENTS
+All probes, none recorded runs; the adapter at `DT = 0.0001` with the shared
+armature on the driven joints.
+
+* **Resolutions at 0.1 ms** (section 5's rule and ladders; the Rover driving
+  into the piece at 0.2 m/s for 3 s; untimed RTF):
+
+  | Piece | Ladder probed: step, RTF | **Used at 0.1 ms** (was at 1 ms) |
+  |---|---|---|
+  | Towel | 50 mm 0.271; 40 mm 0.142; 30 mm 0.081 | **40 mm** (was 20 mm) |
+  | Flat sock | 30 mm 0.87; 25 mm 0.59; 20 mm 0.33; 15 mm 0.207; 10 mm 0.082 | **15 mm** (was 7.5 mm) |
+  | Balled sock | 10 / 7.5 / 5 mm: 2.75 / 2.40 / 2.08 | **5 mm** (the floor; unchanged) |
+  | Cord | 20 mm 0.31; 15 mm 0.24; 10 mm 0.162 | **10 mm** (the floor; unchanged) |
+  | Charger | 15 mm 0.33; 10 mm 0.20; 7.5 mm 0.14; 5 mm 0.106 | **5 mm** (the floor; unchanged) |
+
+* **Compliance re-checked at 0.1 ms** (tau re-bisected; amendment 8's
+  slopes and amendment 10's drop, the harness's `check_compliance` and
+  `check_drop` [] at all 12):
+
+  | Mass, compliance | com_x | tau | Sink | Slopes 1x / 4x vs k | Drop first peak (bracket) | Implied zeta |
+  |---|---|---|---|---|---|---|
+  | 3.9 kg, 1.5 mm | 0 / +-0.02 | 0.1365 / 0.1383 s | 1.503 / 1.512 mm | -0.5 / -0.5 %; -1.1 / -0.9 % | 10.11 (4.20-15.91) / 11.12 (4.96-18.87) mm | 0.22 / 0.28 |
+  | 3.9 kg, 3 mm | 0 / +-0.02 | 0.1912 / 0.1964 s | 2.941 / 3.038 mm | +1.9 / +1.9 %; -1.4 / -1.1 % | 14.63 (6.18-23.67) / 16.44 (7.35-28.28) mm | 0.24 / 0.29 |
+  | 4.4 kg, 1.5 mm | 0 / +-0.02 | 0.1346 s | 1.503 / 1.473 mm | -0.5 / -0.5 %; +1.6 / +1.7 % | 10.08 / 10.93 mm | 0.22 / 0.30 |
+  | 4.4 kg, 3 mm | 0 / +-0.02 | 0.1912 s | 3.020 / 2.958 mm | -0.8 / -0.8 %; +1.3 / +1.6 % | 14.81 / 16.16 mm | 0.23 / 0.30 |
+
+* **The servo at 0.1 ms** (the open-loop pivot, friction 0.7, outer4; the
+  armature emulated at 9e-4 before the key landed, the same model):
+  kv 1 tau 2 0.321, clean; kv 10 tau 0.5 0.382 and tau 2 0.426, clean;
+  kv 50 tau 2 0.451, clean; **kv 50 tau 0.5 0.390, the known error**
+  (+-0.04 rad/s residual; 0.406 at 20 us).
+* `check_adapter` [] at the nominal point (its compliance checks included).

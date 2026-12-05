@@ -46,7 +46,7 @@ import scenes as S  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
 ENGINE = "mujoco"
-DT = 0.001                    # s: within the docs' 0.5-2 ms for contact-rich models (SETTINGS.md 1)
+DT = 0.0001                   # s: F1's revision (SETTINGS.md "Revision"): the wheel servo clean at P's kv
 SOLREF_RIGID = (0.004, 1.0)   # the docs' recommended 0.004-0.01 for rigid contact, >= 2 dt
 SOLIMP = (0.9, 0.95, 0.001, 0.5, 2.0)   # MuJoCo's default, kept (the docs: "Keep")
 # P's compliance (amendment 8, the orchestrator 2026-12-05, before any run): on a
@@ -67,7 +67,7 @@ SOFT_TOL = 0.02               # a soft layer's sink within 2 % (ADAPTER: 30 %)
 # F3's resolutions, per piece, by the common rule (SETTINGS.md section 5: the
 # finest step of the ladder, down to the piece's own thickness or diameter,
 # whose untimed RTF for the piece alone is >= 0.1, at or under the bounds)
-CLOTH_TILE_M = {"towel": 0.02, "sock_flat": 0.0075}
+CLOTH_TILE_M = {"towel": 0.04, "sock_flat": 0.015}
 BALL_SPACING_M = 0.005        # the balled sock's surface points
 CABLE_SEG_M = {"cord": 0.01, "charger": 0.005}
 FLOOR_HALF = 15.0             # m: the floor's half extent where it is boxes (H7's patch)
