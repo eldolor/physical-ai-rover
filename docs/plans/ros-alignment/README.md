@@ -344,4 +344,5 @@ numbered 3.18 here. New sections: `python tools/plan_section.py new`
 | [3.339](3.339-r1-genesis-sensors.md) | R1 Genesis arm and the shared sensor layer (3.332.R1) |
 | [3.340](3.340-r1-page-timed.md) | R1 results page, uploads and the serial timed runs (3.332.R1) |
 | [3.341](3.341-r1-mujoco.md) | R1 MuJoCo arm: settings, adapter, untimed sweeps (3.332.R1) |
+| [3.342](3.342-soak-brain-record.md) | The soak keeps a brain record: explore's goals, approaches and arrival inputs (3.143's gap) |
 <!-- /sections -->
