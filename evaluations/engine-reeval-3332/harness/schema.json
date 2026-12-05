@@ -1,0 +1,87 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "evaluations/engine-reeval-3332/harness/schema.json",
+  "title": "3.332.R1 record (harness 3.338.A, schema r1/1)",
+  "description": "One JSON file per engine, contact variant and test: R1/results/<engine>/<test>[-<variant>].json; a failed process writes <same>.error.json beside it, never over a good result (A1's run_all). common.validate checks this subset of JSON Schema without jsonschema installed.",
+  "type": "object",
+  "required": ["schema", "round", "engine", "variant", "test", "params_fingerprint", "settings",
+               "dt", "quick", "timed", "points", "runs", "bars", "pass"],
+  "additionalProperties": false,
+  "properties": {
+    "schema": {"enum": ["r1/1"]},
+    "round": {"enum": ["R1", "R2"]},
+    "engine": {"enum": ["mujoco", "drake", "genesis", "chrono", "fake"]},
+    "variant": {"type": "string", "description": "the engine's contact model run (F1): drake point|hydroelastic, chrono nsc|smc, else default"},
+    "test": {"type": "string", "description": "pivot, a scene (H0-H11, G), or a check (e1, e1b, e2, e3, e5, e7, e8, h12, hash)"},
+    "commit": {"type": ["string", "null"]},
+    "params_fingerprint": {"type": "string"},
+    "settings": {"type": "object", "description": "Sim.settings(): the variant, dt and every solver setting (F1)"},
+    "dt": {"type": "number", "minimum": 0},
+    "quick": {"type": "boolean"},
+    "timed": {"type": "boolean", "description": "false in every worker's container; true only from the timed-runs worker's timed.py (3.332: one engine at a time)"},
+    "started_utc": {"type": "string"},
+    "wall_s": {"type": "number"},
+    "run_wall_s": {"type": "number"},
+    "load_before": {"type": "array", "items": {"type": "number"}},
+    "load_after": {"type": "array", "items": {"type": "number"}},
+    "points": {"type": "array", "items": {"$ref": "#/$defs/point"}},
+    "runs": {"type": "array", "items": {"$ref": "#/$defs/run"}},
+    "bars": {"type": "object", "additionalProperties": {"$ref": "#/$defs/bar"}},
+    "pass": {"type": ["boolean", "null"], "description": "every gate and J bar in this record met; null when it holds only R or score"},
+    "error": {"type": "string"},
+    "notes": {"type": "array", "items": {"type": "string"}}
+  },
+  "$defs": {
+    "point": {
+      "type": "object",
+      "required": ["id", "point", "plausible"],
+      "additionalProperties": false,
+      "properties": {
+        "id": {"type": "string", "description": "common.point_id(point)"},
+        "point": {"type": "object", "description": "one value per P axis (common.P_AXES)"},
+        "plausible": {"type": ["boolean", "null"], "description": "the pivot narrowing's verdict; null before it is judged"},
+        "why": {"type": "string"}
+      }
+    },
+    "run": {
+      "type": "object",
+      "required": ["scene", "case", "point_id", "seed", "phase", "blowup", "metrics"],
+      "additionalProperties": false,
+      "properties": {
+        "scene": {"type": "string"},
+        "case": {"type": "object"},
+        "point_id": {"type": "string"},
+        "seed": {"type": "integer", "minimum": 0},
+        "phase": {"enum": [1, 2, 3, "pivot", "park", "brake", "hold", "static", "drive"]},
+        "speed": {"type": "number"},
+        "angle_deg": {"type": "number"},
+        "blowup": {"type": "boolean"},
+        "max_depth_mm": {"type": ["number", "null"], "description": "deepest rigid contact, total (H12)"},
+        "static_deflection_mm": {"type": ["number", "null"], "description": "the point's calibrated static deflection (0 rigid); amendment 1"},
+        "max_depth_beyond_mm": {"type": ["number", "null"], "description": "deepest contact beyond the static deflection: what H12's limits judge on a compliant run (total on a rigid run); amendment 1"},
+        "metrics": {"type": "object"},
+        "signals": {"type": "object", "description": "E2's signals: which were produced, at what rate"},
+        "deform": {"type": "object", "description": "amendment 5: each cloth or cable body's Sim.deform_info -- {name: {model, resolution (m)}}"},
+        "J": {"type": "object", "description": "this run's J outcomes, by bar id"},
+        "R": {"type": "object", "description": "this run's recorded outcomes"},
+        "frames": {"type": "array", "items": {"type": "string"}}
+      }
+    },
+    "bar": {
+      "type": "object",
+      "required": ["kind", "pass"],
+      "additionalProperties": false,
+      "properties": {
+        "kind": {"enum": ["J", "gate", "score", "R"]},
+        "pass": {"type": ["boolean", "null"]},
+        "value": {},
+        "threshold": {"type": "string", "description": "the bar as 3.332 words it"},
+        "points_met": {"type": "array", "items": {"type": "string"}, "description": "ids of the points of P where it was met"},
+        "outside_P": {"type": ["object", "null"], "description": "a J missed only outside P: the value that would meet it (3.332: reported, not scored as a pass)"},
+        "detail": {"type": "object"},
+        "cites": {"type": "string"},
+        "provisional": {"type": "boolean", "description": "a result re-run when its placeholder is measured (amendment 4: H3's overhang until 3.331's D6); shown as PROVISIONAL on the page"}
+      }
+    }
+  }
+}
