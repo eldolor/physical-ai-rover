@@ -99,7 +99,7 @@ modulus to about 1/100 of Young's modulus" (the tutorial; its example,
 | P's setting | Hydroelastic model (tyre modulus) | Point model (tyre `point_stiffness`) |
 |---|---|---|
 | **rigid** | **1e7 Pa**, Drake's default (`DefaultProximityProperties().hydroelastic_modulus`): A1 measured a 0.12-0.16 mm rest sink, so near-rigid. A rigid-rigid tyre is not possible in hydroelastic contact (it would fall back to point, which is 2a) | **1e6 N/m**, the default: about 7 um at rest |
-| **compliant** | the softest step of the ladder **1e7, 3e6, 1e6, 3e5, 1e5 Pa** (1e5 Pa is the tutorial's rule applied to a 10 MPa rubber) whose static deflection under the Rover's weight on flat floor is within `params.json`'s engine-neutral compliant-deflection target | the tyre stiffness giving that same static deflection (a wheel's share is m g / 6; Drake's series rule with the floor's 1e6 N/m included) |
+| **compliant** (see section 9: bisected, not a ladder) | the softest step of the ladder **1e7, 3e6, 1e6, 3e5, 1e5 Pa** (1e5 Pa is the tutorial's rule applied to a 10 MPa rubber) whose static deflection under the Rover's weight on flat floor is within `params.json`'s engine-neutral compliant-deflection target | the tyre stiffness giving that same static deflection (a wheel's share is m g / 6; Drake's series rule with the floor's 1e6 N/m included) |
 
 **The target is `params.json`'s, not this page's** (the orchestrator,
 2026-12-05, before any run, under the user's standing order of
@@ -134,7 +134,7 @@ hurdles' edges are wood, tile and steel; the carpets and shag are section
 * P's "driven wheels: the outer four; all six": the middle wheels get the
   same actuator when all six are driven, and none otherwise (they then
   turn on a revolute joint with the URDF's damping).
-* The pan-tilt joints get PD position servos (as `animate_drake.py`), so
+* (Superseded by ADAPTER.md, section 9: the pan-tilt is welded.) The pan-tilt joints get PD position servos (as `animate_drake.py`), so
   the camera's pan and tilt are commanded, not teleported.
 
 ## 4. Soft floors, free objects, cloth, cables, moving things (F3)
@@ -147,7 +147,7 @@ hurdles' edges are wood, tile and steel; the carpets and shag are section
 | Cloth: flat sock, towel (H5, H11) | **a grid of rigid tiles** (thin boxes about 2 cm a side, the cloth's thickness and areal mass from `params.json`), joined in a tree (a spine with ribs) by `BallRpyJoint`s with viscous joint damping, no bending stiffness (cloth is limp) | **approximation** ("a grid of particles", F3) |
 | Balled sock (H5, 3 cm) | one compliant-hydroelastic ellipsoid (point model: soft point stiffness), mass from `params.json` | approximation (a soft lump) |
 | Cables (H6: 3.5 mm loop, 9 mm cord) | **a chain of capsules** (one per 1-2 cm, the cable's diameter) joined by `BallRpyJoint`s with joint damping, laid in the scene's shape | **approximation** ("a chain of capsules", F3). Drake has no rod or cable model |
-| Kinematic movers (H10: pet box, door) | Drake has no kinematic body. The box rides x, y prismatic and z revolute joints, the door a revolute hinge, each with a stiff PD position servo (`PdControllerGains`, effort limit far above any contact force) tracking the scene's trajectory | approximation (a servo that the Rover cannot push back measurably; its tracking error is recorded) |
+| Kinematic movers (H10: pet box, door) | (Superseded, section 9.) Drake has no kinematic body. The box rides x, y prismatic and z revolute joints, the door a revolute hinge, each with a stiff PD position servo (`PdControllerGains`, effort limit far above any contact force) tracking the scene's trajectory | approximation (a servo that the Rover cannot push back measurably; its tracking error is recorded) |
 
 **Native cloth was probed and not chosen** (a probe, not a recorded run,
 2026-12-05). Drake's `DeformableModel` is volumetric FEM, documented as
@@ -190,6 +190,8 @@ to the orchestrator for R1I.
 
 ## 6. Mass and centre of mass (P)
 
+(Superseded by ADAPTER.md, section 9: the chassis is built from `common.mass_model` at construction.)
+
 P sweeps the Rover's mass (3.9 and 4.4 kg) and centre of mass x (-2, 0,
 +2 cm). The CAD model weighs 4.017 kg. Drake's documented per-context
 parameters do it without rebuilding the model: `RigidBody::SetMass`
@@ -214,6 +216,125 @@ equal the grid point's, checked against `CalcTotalMass` and
 * The interface: `harness/ADAPTER.md` (the harness's). Where it asks for
   something this page did not foresee, the adapter follows it, and any
   change to a setting above is the one revision, written here first.
+
+## 9. As built against ADAPTER.md (3.338.A), before any recorded run (2026-12-05)
+
+The harness's frozen contract (`harness/ADAPTER.md`) landed after
+sections 1-8 were written. Where it differs, it governs; these are
+changes to sections 1-8 made before Drake's first recorded run, so they
+are not F1's one revision. The orchestrator was told of each.
+
+* **The Rover** is ADAPTER.md's seven bodies, not the URDF's tree: one
+  chassis (mass, centre of mass and inertia from `common.mass_model`, the
+  pan-tilt welded) and six wheels on revolute joints about body y. Its
+  collision shapes are `params.json`'s `rover.collision`; the URDF's meshes
+  are visuals only (the `video` renderer), placed from the URDF's joint
+  origins at the zero pose and lowered 1.2 mm to ADAPTER.md's body frame.
+  The middle wheels have no mesh in the URDF and show as cylinders.
+* **P's compliance** (ADAPTER.md: "derive the engine's stiffness parameter
+  ... so the Rover at rest on flat floor at this point of P sinks that
+  much ... its chassis z against the rigid run's"): the tyres' stiffness
+  (hydroelastic: their modulus; point: their `point_stiffness`) is
+  **bisected in log space** to the deflection `params.json` names, within
+  2 %, after 2 s at rest, and cached in `R1/results/drake/calib-<variant>.json`
+  per mass and centre of mass. A continuous bisection replaces section
+  2c's ladder because ADAPTER.md asks for the deflection itself. The
+  chassis' collision shapes take the same stiffness in the compliant
+  setting (ADAPTER.md: "every Rover-to-scene and Rover-to-floor contact"),
+  and are rigid at the rigid end. Any compliance value other than "rigid"
+  is read as a deflection target from `params.json` (the orchestrator's
+  three-value amendment, 2026-12-05). `settings()` carries the parameter,
+  its value and the measured deflection; `Sim.calibrated_deflection` the
+  number H12 subtracts.
+* **Soft layers** (H2's shag, the cushion): ADAPTER.md's "calibrated so the
+  Rover at rest on it sinks soft.sink_mm (within 30 %)". Hydroelastic: a
+  compliant box twice the layer's thickness, its top the layer's top (A1's
+  slab construction); point: the layer's box with its own
+  `point_stiffness`. Either is bisected to within 2 % of the asked sink,
+  measured as the wheel bottoms below the layer's top net of the tyres'
+  own deflection on hard floor; Hunt & Crossley dissipation from the
+  damping ratio (hydroelastic: A1's 2 zeta / sqrt(1.5 g x0); point, a
+  linear spring: 2 zeta / sqrt(g x0)). Cached as above.
+* **Friction** (ADAPTER.md: "set the engine's combination rule so the pair
+  gets exactly it"). Drake combines 2ab/(a+b), with no per-pair override.
+  Every Rover geometry carries `BIG_MU` = 1e4 and every surface a
+  Rover-facing copy at half its material's coefficient, so a tyre's pair
+  is the material's to 1 part in 1e4 (`2ab/(a+b) -> 2b`). Each free object,
+  cloth piece and cable segment has an object-facing copy at half
+  `scenes.pair_friction(its material, the floor's)`, and the floor and
+  static bodies have object-facing copies at `BIG_MU`. So an object
+  against the floor or a static body gets its floor pair exactly. Two free
+  objects touching each other get the harmonic mean of their halves,
+  which is not `pair_friction`'s; recorded. Collision filters keep each
+  copy to its partners. Torsional and rolling friction: Drake models
+  neither (its defaults).
+* **Kinematic bodies** (ADAPTER.md: "moved by the engine to
+  `kinematic_pose` every step, at infinite mass for contact"): a free body
+  of 1e5 kg whose pose and spatial velocity are set to
+  `scenes.kinematic_pose(body, t)` before every step, not section 4's PD
+  servos. It does not touch the floor or static bodies.
+* **Patches** (H7's spill): the floor becomes boxes (top at z = 0) around
+  the patch, and the patch is a box of its own material, so no step is
+  introduced.
+* **Free bodies' mass properties:** uniform density over the body's
+  shapes (`CalcSpatialInertia` per shape). Overlapping shapes (the board's
+  deck and rocker hull) are counted twice; recorded.
+* **Rigid-hydroelastic tessellation:** Drake's 2 cm default, finer
+  (half the radius, at least 1 mm) for round shapes under 4 cm across (the
+  pen, the cables, the chair legs).
+* **Renderers:** three `RenderEngineVtk` instances: `rays` (the scene, the
+  Rover transparent), `rays_self` (the scene and the Rover's collision
+  shapes, for `include_self`) and `video` (the URDF meshes and the scene,
+  only with `render=True`). pydrake 1.58 cannot build the
+  ("renderer", "accepting") property a geometry needs to go to one renderer
+  only, so the adapter copies it from a one-visual SDF that Drake's own
+  parser reads (`<drake:accepting_renderer>`).
+* **How rays map to pixels** (ADAPTER.md asks this to be stated): the rays
+  from one origin are split into cones of at most 50 degrees; each cone is
+  one pinhole camera on its mean direction with 0.05-degree pixels (1 cm at
+  11.5 m), at most 2048 px a side (coarser pixels beyond that). A ray reads
+  the pixel it passes through: range = depth / cos(its angle off the
+  axis). The inverse depth is interpolated bilinearly between the four
+  pixels around the ray when they carry one label and agree within
+  5 % + 2 cm, which is exact on a plane; otherwise the nearest pixel's depth
+  is used. The label image names the hit body and its material. Rays hit
+  collision shapes as `scenes.py` defines them (soft layers at their
+  unloaded box, cloth and cables at their current pieces), not meshes.
+* **`depth_image`** is native: `RenderDepthImage` with the asked pinhole,
+  nearer than `near` (Drake: 0) or beyond `far` returned as inf; the Rover
+  is not in it.
+* **IMU:** the plant's body spatial accelerations port (the solver's own
+  accelerations of the last step), carried to `rover.imu.pos` with
+  `a + alpha x r + w x (w x r)`; specific force and rate in the body frame.
+* **Contacts:** point pairs (depth from the pair) and hydroelastic surfaces.
+  A tyre's hydroelastic depth is the deepest contact-surface vertex inside
+  its cylinder (A1's method). Its normal is the surface's area-weighted
+  face normal, and the normal force is the surface force along it.
+  Contacts with a soft layer or a cloth or cable piece are `rigid: False`.
+* **Cloth** at `params.json`'s resolution, and cables at its segment length,
+  both [PLACEHOLDER]s: a 1 cm towel is 1,500 tiles in one articulated tree.
+  The cost of that is asked of the orchestrator (2026-12-05), with a
+  coarser engine setting proposed. Bending stiffness is
+  `LinearBushingRollPitchYaw` (an explicit force element) at `deform`'s
+  `bend_stiffness` (cables also `twist_stiffness`); damping is joint
+  damping at `deform`'s `damping` (implicit). A cloth or cable never
+  collides with itself. The balled sock is one rigid sphere of its mass
+  (`rigid: False`, as a cloth). Cable contacts are `rigid: True` (ADAPTER.md
+  exempts only soft layers and cloth). The joints are `BallRpyJoint`s
+  (pydrake 1.58 has no `BallQuaternionJoint`), singular at pitch +/-90
+  degrees, so each joint's frames are turned so a piece's main bend is the
+  joint's roll (a cable's twist is its pitch).
+* **The towel's cost at the params resolution** (a probe, not a recorded
+  run, 2026-12-05, point contact, the Rover driving at 0.2 m/s): 5 cm tiles
+  (60 tiles, 195 degrees of freedom) ran 0.5 s in 1.7 s, a real-time factor
+  of 0.29; 2.5 cm (240 tiles, 735) ran at 0.014. At 1 cm (1,500 tiles) the
+  conformance check had not completed one 5-step call after 10 minutes and
+  was stopped. The cost grows as the cube of the tree's size because SAP
+  factors each articulated tree's mass matrix densely. Until the
+  orchestrator settles the resolution, Drake's H5 towel and H11 cannot run
+  at `params.json`'s value.
+* **Soft layers carry the Rover only:** no scene puts a free body on a soft
+  layer (H2's held block is static), so a layer has no object-facing copy.
 
 ## Revision
 
