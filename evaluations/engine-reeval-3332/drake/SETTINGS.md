@@ -405,6 +405,20 @@ are not F1's one revision. The orchestrator was told of each.
   loudly, not run something else. F1's rule stands: of point and
   hydroelastic, the faster that meets H12 counts.
 
+* **A 5 cm flat drop (the orchestrator's proposed amendment 10)**, a probe
+  before any run (point contact, 3.9 kg, released level 5 cm up; peak =
+  the deepest chassis z below the floor; against an undamped linear spring
+  of k per wheel). Peak depth by the Hunt & Crossley dissipation d (s/m):
+
+  | key (linear peak) | d 0 | 0.5 | 1 | 2 | 5 | 50 (Drake's default, set) |
+  |---|---|---|---|---|---|---|
+  | 1.5 mm (13.8 mm) | 13.1 (-5 %) | 11.2 (-19 %) | 10.0 (-28 %) | 8.4 (-39 %) | 6.2 (-55 %) | 2.3 (-83 %) |
+  | 3 mm (20.6 mm) | 19.7 (-4 %) | 16.6 (-19 %) | 14.8 (-28 %) | 12.4 (-40 %) | 9.1 (-56 %) | 3.3 (-84 %) |
+
+  Hunt & Crossley multiplies the force by (1 + d v), about 50x at the drop's
+  1 m/s. No compliant run is recorded until the amendment's damping rule
+  is settled; then d is set to meet it, here, before the run.
+
 ## Revision
 
 None yet.
