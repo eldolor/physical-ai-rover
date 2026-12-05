@@ -1379,7 +1379,7 @@ def _cal_path(variant: str) -> Path:
 def _solver_fp() -> str:
     """What a calibration also depends on beyond params_fingerprint: Chrono's
     version and this adapter's numerical settings."""
-    keep = ["pair-compliance-v2", _version(), CAL_DT, ENVELOPE, MARGIN, BIG_MU, KN_RIGID, GN_RIGID, ZETA_CAL,
+    keep = ["pair-compliance-v3", _version(), CAL_DT, ENVELOPE, MARGIN, BIG_MU, KN_RIGID, GN_RIGID, ZETA_CAL,
             NSC_SOLVER_ITERS, NSC_RECOVERY_SPEED, SETTLE_CAL_S]
     return hashlib.sha256(json.dumps(keep).encode()).hexdigest()[:16]
 
