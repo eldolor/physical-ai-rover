@@ -39,7 +39,7 @@ numerical settings, which no other engine shares.
 | Solver | `Type_BARZILAIBORWEIN`, 200 iterations, warm start | Chrono's default for SMC (the revolute joints only) |
 | Time stepper | `EULER_IMPLICIT_LINEARIZED` (Chrono's default) | the same |
 | Collision | Bullet; envelope 1 mm, margin 0.5 mm (`SetDefaultSuggestedEnvelope`, `...Margin`) | the same |
-| Penetration recovery | `SetMaxPenetrationRecoverySpeed(0.1 m/s)` (default 0.6) | n/a |
+| Penetration recovery | `SetMaxPenetrationRecoverySpeed(5 m/s)` (Chrono's default 0.6 caps the force a compliant NSC contact can hold: a soft layer crept to the floor under it, a probe) | n/a |
 | Threads | `SetNumThreads(1, 1, 1)`: one thread, for H12's determinism | the same |
 | Step `dt` | the largest of 1e-4, 5e-5, 2e-5, 1e-5, 5e-6 s at or under half the servo's chatter margin (section 3) | the same |
 
@@ -95,18 +95,38 @@ numerical settings, which no other engine shares.
 * **NSC runs rigid only** (`COMPLIANT_VARIANTS = ("smc",)`, the reason in
   `NOT_COMPLIANT_WHY`, recorded in each NSC record's notes). NSC's
   `compliance` is a constraint softness (a cfm term with `dampingf`, a
-  Rayleigh-like time constant, as damping), not a linear spring: with
-  `dampingf` zero the Rover at rest sank without bound from c = 1e-5 m/N
-  (4.7 cm in 1.5 s), and with `dampingf` set to 2 zeta sqrt(m c) it held 0.2
-  mm at c = 1e-4 but crept (1 to 9 mm over 1.5 s) from c = 5e-4, the value
-  1.5 mm needs. A probe, three compliances; recorded as an engine limit.
+  Rayleigh-like time constant, as damping), not a linear spring. Probes:
+  with `dampingf` zero the Rover at rest sank without bound from c = 1e-5
+  m/N; with it set to 2 zeta sqrt(m c) and Chrono's default recovery speed
+  (0.6 m/s) it crept from c = 5e-4; with the recovery speed raised to 5 m/s
+  it holds, **but the sink depends on the step**: the same c gave a 10 mm
+  layer sink at h = 1e-4 s and 4.9 mm at 5e-5 s, and doubling c at the
+  smaller step did not restore it in proportion (1.9 to 2.95 mm, the Rover's
+  tyre at 2.3e-4). Amendment 8's slope and amendment 10's drop would have to
+  be calibrated and measured for each of the ladder's steps (about 48
+  calibrations at 1e-5 s and under, hours of core time); not done. An engine
+  limit; P's compliance axis is judged on SMC.
 * **Soft layers (H2's shag at 5, 10, 15 mm; the 10 cm cushion), both
   variants.** The layer's body carries its own c and damping ratio
   (`soft.damping_ratio`); c is found by the same secant so the Rover at rest
   on the layer's centre sinks `soft.sink_mm` below its top, net of the
   tyres' own deflection, within 2 % asked (ADAPTER: 30 %); cached keyed by
-  scene, body, sink, compliance, mass, com_x. NSC reaches 5 and 10 mm
-  (probe); a layer it cannot hold is recorded by the run's error, not hidden.
+  scene, body, sink, compliance, mass, com_x, **and for NSC the run's step**
+  (its compliance depends on it, above). Probes at the run's step: SMC shag
+  10 mm holds 9.73 mm for 4 s; NSC shag 10 mm holds 9.98-10.0 mm for 3 s.
+  The calibration runs at 1e-4 s (SMC) or the run's step (NSC), 2.5 s at
+  rest with a heavy damping ratio and the mean over 0.3 s.
+* **Calibration probes** (the tyre and slope and drop probes, and the soft
+  layers' probes) run with every wheel on the same light damper (a quarter of
+  the chatter margin at 1e-4 s: 0.1 N m s/rad on a middle wheel, 0.43 on an
+  outer one), whatever the point's motor, so a free wheel's rock does not
+  enter the static numbers (a probe with free wheels read the slope at 1x
+  from 3500 to 6200 N/m run to run) and the cache is shared across kv and
+  `driven`. The slopes are a least-squares fit of the pair's force against
+  the chassis' height over five gravity scales (0.8-1.2 g for 1x, 3.2-4.8 g
+  for 4x), each a 0.3 s mean after 2.5 s at rest (a two-point difference at
+  0.9 and 1.1 g read 15-30 % off k from the contact points coming and
+  going); they and the drop are cached by compliance, mass and `com_x`.
 * **Patches** (H7's spill): the floor is boxes (top at z = 0, 1 m thick,
   30 m square) around the patch, which is a box of its own material, so no
   step is introduced. Rays report the patch as `floor` with the spill's

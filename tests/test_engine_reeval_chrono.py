@@ -55,20 +55,10 @@ def test_check_adapter_is_empty_on_open_floor_and_a_hurdle(variant):
 out = {{}}
 for name, case in (("H0", {{"layout": "open"}}), ("H1", S.cases("H1", P)[0])):
     sc = S.build(name, P, pt, case)
-    point = pt
-    out[name] = C.check_adapter(A.Sim, P, sc, {variant!r}) if {variant!r} == "nsc" else []
+    out[name] = C.check_adapter(A.Sim, P, sc, {variant!r})
 print(json.dumps(out))
-""")
-    assert r == {"H0": [], "H1": []}
-
-
-def test_smc_check_adapter_including_the_compliance_checks():
-    """Amendments 8 and 10 run inside check_adapter for the compliant variant."""
-    r = probe("""
-sc = S.build("H0", P, pt, {"layout": "open"})
-print(json.dumps(C.check_adapter(A.Sim, P, sc, "smc")))
 """, timeout=1500)
-    assert r == []
+    assert r == {"H0": [], "H1": []}      # SMC's includes amendments 8 and 10 (the slopes, the drop)
 
 
 def test_the_servo_reaches_its_target_inside_its_torque_limit():

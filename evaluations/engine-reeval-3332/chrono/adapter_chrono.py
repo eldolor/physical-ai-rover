@@ -49,7 +49,8 @@ STEP_LADDER = (1e-4, 5e-5, 2e-5, 1e-5, 5e-6)   # the servo's chatter margin pick
 STEP_FRACTION = 0.5            # h <= this x (I + armature) / kv, the lightest driven wheel
 ENVELOPE, MARGIN = 1e-3, 5e-4  # m: Chrono's collision envelope and margin, tuned to mm features
 NSC_SOLVER_ITERS = 200
-NSC_RECOVERY_SPEED = 0.1       # m/s: SetMaxPenetrationRecoverySpeed (default 0.6)
+NSC_RECOVERY_SPEED = 5.0       # m/s: SetMaxPenetrationRecoverySpeed (Chrono's default 0.6 caps a compliant
+                               # contact's force: a soft layer crept to the floor under it)
 BIG_MU = 1e4                   # the Rover's own coefficient: Chrono composes friction by min,
                                # so a tyre's pair is the surface's coefficient
 KN_RIGID = 1e7                 # N/m: SMC's "rigid" Hooke stiffness (0.6 microns of sink a wheel)
@@ -57,6 +58,7 @@ GN_RIGID = 2000.0              # N s/m
 KN_SOFT_FLEX = 2e5             # N/m: a flex piece's own (cloth cells, cable links) Hooke stiffness
 GN_SOFT_FLEX = 50.0
 ZETA_RET = 0.3                 # SMC compliant contact's damping ratio (amendment 10, one value)
+PROBE_DAMP = 0.25              # a probe's wheel damper, as a fraction of the chatter margin
 ZETA_CAL = 3.0                 # a calibration's damping ratio: a static sink needs no rock
 SETTLE_CAL_S = 2.5             # s at rest for a calibration
 CAL_DT = 1e-4                  # s: a probe at rest with the servos idle needs no chatter margin
@@ -317,6 +319,9 @@ class Servo(ch.TorqueFunctor):
         self._raw = None
 
     def evaluate(self, time, rest_angle, angle, vel, link):
+        if not (math.isfinite(angle) and math.isfinite(vel)):
+            self.last = 0.0               # a blown-up state: the harness sees it in chassis(), not a raise
+            return 0.0
         if self._raw is None:
             self.angle = angle
         else:
@@ -430,11 +435,14 @@ class Sim:
     VARIANTS = ("nsc", "smc")
     COMPLIANT = True
     COMPLIANT_VARIANTS = ("smc",)
-    NOT_COMPLIANT_WHY = {"nsc": "Chrono's NSC contact compliance is a constraint softness "
-                                "(a cfm term with Rayleigh-like damping), not a linear spring: a "
-                                "probe of the Rover at rest crept (its sink grew without bound "
-                                "from c = 5e-4 m/N, 0.2 mm at 1e-4) so the amendment-8 slope and "
-                                "amendment-10 drop cannot be met; NSC runs rigid only (SETTINGS.md)"}
+    NOT_COMPLIANT_WHY = {"nsc": "Chrono's NSC contact compliance is a constraint softness (a cfm "
+                                "term with Rayleigh-like damping), not a linear spring: at a fixed "
+                                "c the Rover's sink changes with the step h (a probe: 10 mm at "
+                                "1e-4 s, 4.9 mm at 5e-5 s), and under Chrono's default penetration "
+                                "recovery speed (0.6 m/s) it crept without bound. A per-step "
+                                "calibration worked for a soft layer (section 2) but was not done "
+                                "for the tyres, whose probes (amendments 8 and 10) would be needed "
+                                "for each of the ladder's steps; NSC runs rigid only (SETTINGS.md)"}
     CAN_RENDER = False          # pychrono.core has no renderer on conda-forge (no irrlicht, vsg, sensor)
     CAN_DEPTH = False           # the sensor layer casts rays (RayHit)
     RAYS = "cast"
@@ -450,7 +458,9 @@ class Sim:
         self.calibration = {}
         self.calibrated_sink_mm = None
         self.mm = C.mass_model(P, point)
-        self.dt = self._pick_dt() if _cal is None else CAL_DT
+        self.step_within_margin = True
+        self.probe = _cal is not None             # a calibration or probe Sim (no servo, no ghost)
+        self.dt = self._pick_dt() if _cal is None else _cal.get("dt", CAL_DT)
         if _cal is not None:                      # a calibration run: no recursion
             self.tyre_p = _cal["tyre"]
             self.soft_p = dict(_cal["soft"])
@@ -469,7 +479,7 @@ class Sim:
             for b in scene.bodies:
                 if b.kind == "soft":
                     sc = soft_calibration(P, scene, b, point, variant, self.tyre_p,
-                                          self.static_deflection)
+                                          self.static_deflection, dt=None if self.smc else self.dt)
                     self.soft_p[b.name] = sc["value"]
                     self.calibration[f"soft:{b.name}"] = sc
                     self.calibrated_sink_mm = 1000.0 * sc["measured_m"]
@@ -491,6 +501,7 @@ class Sim:
         for h in STEP_LADDER:
             if h <= STEP_FRACTION * margin:
                 return h
+        self.step_within_margin = False        # no ladder step fits: recorded in settings()
         return STEP_LADDER[-1]
 
     # -- materials ------------------------------------------------------------------------
@@ -573,16 +584,14 @@ class Sim:
         self._rover(pose)
         self._ghost = None
         self._ghost_on = False
-        self._ghost_body()
+        if not self.probe:
+            self._ghost_body()
         self._prev = None
         self._rep = _Report()
         self._pairs = _Pairs(self)
         s.GetContactContainer().RegisterAddContactCallback(self._pairs)
         s.Setup()
         s.Update()
-
-    def _own_mat(self, name):
-        return self.scene.floor if name == self.scene.floor.name else None
 
     def _add_meta(self, body, label, material, kind="scene", rigid=True, shapes=None, c=None,
                   zeta=None, mat=None):
@@ -635,7 +644,6 @@ class Sim:
         body.SetRot(_cq(b.quat))
         body.EnableCollision(True)
         entries = []
-        Rb = _rot(b.quat)
         for i, sh in enumerate(b.shapes):
             body.AddCollisionShape(self._shape(mat_ch, sh, sh.pos, sh.quat), _frame(sh.pos, sh.quat))
             entries.append(self._shape_entry(i, b, sh, sh.pos, _rot(sh.quat)))
@@ -644,12 +652,6 @@ class Sim:
                        c=self.soft_p.get(b.name) if soft else None,
                        zeta=b.soft["damping_ratio"] if soft else None)
         self.meta[b.name]["kind"] = "soft" if soft else "scene"
-
-    def _pair_mu(self, b):
-        """An object's friction against the floor under params.json's pair
-        rules, if it overrides the materials' own (else None)."""
-        mu_pair = S.pair_friction(self.scene, b.material, self.scene.floor)
-        return mu_pair
 
     def _free_body(self, b):
         mass, com, I = _compose_inertia(b)
@@ -892,7 +894,13 @@ class Sim:
             r = ch.ChLinkRSDA()
             r.Initialize(body, wb, fr)
             drv = n in C.driven_wheels(pt)
-            f = Servo(pt["kv"] if drv else 0.0, pt["tau_max"], w["free_damping"])
+            if self.probe:
+                # a calibration or probe Sim, at CAL_DT, holds every wheel with the same light
+                # damper (a quarter of the chatter margin, so it cannot chatter at any kv): the
+                # static numbers do not depend on the point's motor, and a free wheel rocks
+                f = Servo(PROBE_DAMP * wm["inertia_spin"] / CAL_DT, 1e3, w["free_damping"])
+            else:
+                f = Servo(pt["kv"] if drv else 0.0, pt["tau_max"], w["free_damping"])
             r.RegisterTorqueFunctor(f)
             self.sys.Add(r)
             self.servo[n], self.wbody[n], self.wlink[n] = f, wb, r
@@ -930,7 +938,6 @@ class Sim:
             s.DoStepDynamics(dt)
             if self._pairs.error is not None:
                 raise RuntimeError(f"contact callback: {self._pairs.error!r}")
-        self._ghost_pending = None
 
     def _origin_state(self):
         b = self.chassis_body
@@ -1028,7 +1035,7 @@ class Sim:
                 continue                      # an envelope contact the solver holds no force on
             soft = b_[1]["kind"] == "cloth" or not b_[1]["rigid"]
             a_part = self._part(a_[0], p_a)
-            out.append({"a": f"rover/{a_part}" if a_[0] != "rover/chassis" else f"rover/{a_part}",
+            out.append({"a": f"rover/{a_part}",
                         "b": b_[1]["label"], "a_part": a_part, "b_part": self._part(b_[0], p_b),
                         "pos": tuple(float(t) for t in (p_a + p_b) / 2),
                         "normal": tuple(float(t) for t in sign * n), "depth": float(max(0.0, -dist)),
@@ -1064,8 +1071,9 @@ class Sim:
     # -- rays ------------------------------------------------------------------------------
 
     def _ghost_body(self):
-        """The Rover's CAD meshes, one fixed body in family FAM_GHOST (built
-        on the first include_self cast)."""
+        """The Rover's CAD meshes, one fixed body in family FAM_GHOST, built
+        with the system (a body added after the first step is not in Bullet's
+        world): not in a calibration probe, which never casts a ray."""
         if self._ghost is not None:
             return self._ghost
         mat = ch.ChContactMaterialNSC() if not self.smc else ch.ChContactMaterialSMC()
@@ -1117,6 +1125,8 @@ class Sim:
         if n == 0:
             return dist, body, mat
         v = v / np.linalg.norm(v, axis=1, keepdims=True)
+        if include_self and self._ghost is None:
+            raise RuntimeError("a calibration probe has no CAD ghost (include_self rays)")
         self._set_ghost(include_self)
         coll = self.sys.GetCollisionSystem()
         s = self.sys
@@ -1164,10 +1174,7 @@ class Sim:
                 best, bn = d, n
         if bn in C.WHEELS:
             return bn
-        c = self.meta["rover/chassis"]["body"]
-        pc = _v3(c.GetPos())
-        part = self._part("rover/chassis", p)
-        return part
+        return self._part("rover/chassis", p)
 
     # -- calibration probes -----------------------------------------------------------------
 
@@ -1181,49 +1188,71 @@ class Sim:
         sim.sys.SetGravitationalAcceleration(V(0.0, 0.0, -self.P["gravity"] * gravity_scale))
         return sim
 
+    def _cache_key(self, what: str) -> str:
+        return f"{what}|{self.point['compliance']}|{self.point['mass']}|{self.point['com_x']}"
+
     def contact_slopes(self) -> dict:
         """Amendment 8: one wheel's quasi-static floor-contact slope dF/dx at 1x
-        and 4x its weight share. Fresh probe Sims, the Rover parked on H0's
-        flat floor with gravity scaled 0.9/1.1 and 3.6/4.4 of g; the slope is
-        the six wheels' summed normal-force change over six times the
-        change in the chassis' height (the chassis is level and rigid, so
-        every wheel sinks alike)."""
+        and 4x its weight share. Fresh probe Sims (every wheel on the same light
+        damper, so the numbers do not depend on the point's motor and are cached
+        by compliance, mass and com_x): the Rover parked on H0's flat floor
+        with gravity scaled over 0.8-1.2 and 3.2-4.8 of g, five scales each;
+        the slope is the least-squares fit of the six wheels' summed normal
+        force (mean over 0.3 s) against the chassis' height (its mean over 0.3 s;
+        the chassis is level and rigid, so every wheel sinks alike), over six."""
         if self._slopes is None:
+            key = self._cache_key("slopes")
+            hit = _cal_get(self.P, self.variant, key, 0.0)
+            if hit:
+                self._slopes = dict(hit["value"])
+                return dict(self._slopes)
+
             def at(scale):
                 sim = self._probe(scale)
                 sim.step(int(round(SETTLE_CAL_S / sim.dt)))
-                F, touching, zs = 0.0, set(), []
-                for _ in range(30):                  # the mean z over 0.3 s
+                Fs, zs, touching = [], [], set()
+                for _ in range(30):                  # the means over 0.3 s
                     sim.step(int(round(0.01 / sim.dt)))
                     zs.append(sim.chassis()["z"])
-                for c in sim.contacts():
-                    w = c["a"][len("rover/"):]
-                    if c["b"] == "floor" and w in C.WHEELS:
-                        F += c["force"]
-                        touching.add(w)
+                    F = 0.0
+                    for c in sim.contacts():
+                        w = c["a"][len("rover/"):]
+                        if c["b"] == "floor" and w in C.WHEELS:
+                            F += c["force"]
+                            touching.add(w)
+                    Fs.append(F)
                 sim.close()
                 if touching != set(C.WHEELS):
                     raise RuntimeError(f"contact_slopes: wheels {sorted(touching)} on the floor "
                                        f"at {scale} g, wanted all six")
-                return F, float(np.mean(zs))
+                return float(np.mean(Fs)), float(np.mean(zs))
             out = {}
-            for key, (lo, hi) in (("1x", (0.9, 1.1)), ("4x", (3.6, 4.4))):
-                (f0, x0), (f1, x1) = at(lo), at(hi)
-                out[key] = (f1 - f0) / (len(C.WHEELS) * (x0 - x1))   # the sink is the fall of z
+            for name, scales in (("1x", (0.8, 0.9, 1.0, 1.1, 1.2)), ("4x", (3.2, 3.6, 4.0, 4.4, 4.8))):
+                pts = [at(sc) for sc in scales]
+                F = np.array([p[0] for p in pts])
+                sink = -np.array([p[1] for p in pts])         # the sink is the fall of z
+                out[name] = float(np.polyfit(sink, F, 1)[0] / len(C.WHEELS))
             self._slopes = out
+            _cal_put(self.P, self.variant, key, {"value": out, "target_m": 0.0,
+                                                 "parameter": "contact slopes (N/m)"})
         return dict(self._slopes)
 
     def drop_peak(self) -> dict:
         """Amendment 10: the Rover dropped level from drop_gap onto H0's flat
         floor in its own model; the deepest wheel's FIRST peak depth."""
         if self._drop is None:
+            key = self._cache_key("drop")
+            hit = _cal_get(self.P, self.variant, key, 0.0)
+            if hit:
+                self._drop = dict(hit["value"])
+                return dict(self._drop)
             gap = self.P["compliance_check"]["drop_gap"]
             sim = self._probe(1.0, gap, static=False)
             t_fall = math.sqrt(2.0 * gap / self.P["gravity"])
             sim.step(int(max(0, round((t_fall - 0.01) / sim.dt))))
             first, best = {}, {n: (0.0, 0.0) for n in C.WHEELS}
             t0 = sim.time
-            quiet, settle_t = None, None
+            settle_t = None                      # unscored (ADAPTER.md): not measured here
             sample = max(1, int(round(2e-4 / sim.dt)))
             for _ in range(int(round(0.35 / (sim.dt * sample)))):
                 sim.step(sample)
@@ -1247,6 +1276,8 @@ class Sim:
             wheel = max(first, key=lambda w: first[w][0])
             self._drop = {"p": float(first[wheel][0]), "wheel": wheel,
                           "peak_t": float(first[wheel][1]), "settle_t": settle_t}
+            _cal_put(self.P, self.variant, key, {"value": self._drop, "target_m": 0.0,
+                                                 "parameter": "the 5 cm drop's first peak"})
         return dict(self._drop)
 
     # -- state and settings -------------------------------------------------------------------
@@ -1261,6 +1292,7 @@ class Sim:
 
     def settings(self) -> dict:
         s = {"engine": ENGINE, "version": _version(), "variant": self.variant, "dt": self.dt,
+             "step_within_servo_margin": self.step_within_margin,
              "timestepper": "EULER_IMPLICIT_LINEARIZED (Chrono's default)",
              "collision": "Bullet", "envelope_m": ENVELOPE, "margin_m": MARGIN,
              "rover_friction": BIG_MU,
@@ -1325,7 +1357,7 @@ def _cal_path(variant: str) -> Path:
 def _solver_fp() -> str:
     """What a calibration also depends on beyond params_fingerprint: Chrono's
     version and this adapter's numerical settings."""
-    keep = ["pair-compliance-v1", _version(), CAL_DT, ENVELOPE, MARGIN, BIG_MU, KN_RIGID, GN_RIGID, ZETA_CAL,
+    keep = ["pair-compliance-v2", _version(), CAL_DT, ENVELOPE, MARGIN, BIG_MU, KN_RIGID, GN_RIGID, ZETA_CAL,
             NSC_SOLVER_ITERS, NSC_RECOVERY_SPEED, SETTLE_CAL_S]
     return hashlib.sha256(json.dumps(keep).encode()).hexdigest()[:16]
 
@@ -1358,18 +1390,23 @@ def _secant(measure, target, x0, tol, scale=10.0, iters=12):
             x = x * (target / y) ** (1.0 if y > 0 else 1.0) if y > 0 else x * scale
         else:
             (xa, ya), (xb, yb) = pts[-2], pts[-1]
-            if ya <= 0 or yb <= 0 or ya == yb:
-                x = xb * scale
+            if ya <= 0 or yb <= 0 or ya == yb or xa == xb:
+                x = xb * (scale if yb < target else 1.0 / scale)
             else:
                 p = math.log(yb / ya) / math.log(xb / xa)
-                x = xb * (target / yb) ** (1.0 / p)
+                if p < 0.1:                       # a flat or non-monotone pair: step a decade instead
+                    x = xb * (scale if yb < target else 1.0 / scale)
+                else:
+                    x = xb * min(scale, max(1.0 / scale, (target / yb) ** (1.0 / p)))
     best = min(pts, key=lambda t: abs(t[1] - target))
     return best
 
 
-def _rest_z(P, point, scene, variant, tyre, soft=None):
-    sim = Sim(P, scene, point, variant=variant, pose=scene.start,
-              _cal={"tyre": tyre, "soft": soft or {}, "zeta": ZETA_CAL})
+def _rest_z(P, point, scene, variant, tyre, soft=None, dt=None):
+    cal = {"tyre": tyre, "soft": soft or {}, "zeta": ZETA_CAL}
+    if dt is not None:
+        cal["dt"] = dt
+    sim = Sim(P, scene, point, variant=variant, pose=scene.start, _cal=cal)
     sim.set_wheels(0.0, 0.0)
     sim.step(int(round(SETTLE_CAL_S / sim.dt)))
     zs = []
@@ -1415,12 +1452,12 @@ def tyre_calibration(P, point, variant):
     return dict(entry, solver=_solver_fp())
 
 
-def soft_calibration(P, scene, body, point, variant, tyre, tyre_def):
+def soft_calibration(P, scene, body, point, variant, tyre, tyre_def, dt=None):
     """A soft layer's softness (damping ratio from params.json) for the asked
     rest sink, net of the tyres' own deflection on hard floor."""
     target = body.soft["sink_mm"] / 1000.0
     key = (f"soft|{scene.name}|{body.name}|{body.soft['sink_mm']}|{point['compliance']}|"
-           f"{point['mass']}|{point['com_x']}|{tyre}")
+           f"{point['mass']}|{point['com_x']}|{tyre}" + ("" if dt is None else f"|dt{dt}"))
     hit = _cal_get(P, variant, key, target)
     if hit:
         return hit
@@ -1429,7 +1466,7 @@ def soft_calibration(P, scene, body, point, variant, tyre, tyre_def):
                    start=(body.pos[0], body.pos[1], 0.0), start_z=top, pairs=scene.pairs)
 
     def sink(x):
-        return top - _rest_z(P, point, lone, variant, tyre, {body.name: x}) - (tyre_def or 0.0)
+        return top - _rest_z(P, point, lone, variant, tyre, {body.name: x}, dt) - (tyre_def or 0.0)
     x, got = _secant(sink, target, _start_val(variant, target), DEF_TOL)
     if abs(got - target) > 0.3 * target:
         raise RuntimeError(f"soft calibration of {body.name} did not converge: {got:.5f} m")
