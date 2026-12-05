@@ -1,0 +1,31 @@
+{
+ "_params": "0bed6015e724eed5",
+ "soft|H2|cushion|30.0|rigid|3.9|0.0|None|dt5e-05": {
+  "measured_m": 0.02982124204592118,
+  "parameter": "contact compliance c (m/N; SMC: Kn = 1/c per contact, NSC: the material's compliance) of cushion, damping ratio 0.7",
+  "solver": "f12257834e5947a3",
+  "target_m": 0.03,
+  "value": 0.004901691066701829
+ },
+ "soft|H2|shag|10.0|rigid|3.9|0.0|None|dt5e-05": {
+  "measured_m": 0.009976896513979736,
+  "parameter": "contact compliance c (m/N; SMC: Kn = 1/c per contact, NSC: the material's compliance) of shag, damping ratio 0.7",
+  "solver": "f12257834e5947a3",
+  "target_m": 0.01,
+  "value": 0.001564253606402161
+ },
+ "soft|H2|shag|15.0|rigid|3.9|0.0|None|dt5e-05": {
+  "measured_m": 0.014948326394380573,
+  "parameter": "contact compliance c (m/N; SMC: Kn = 1/c per contact, NSC: the material's compliance) of shag, damping ratio 0.7",
+  "solver": "f12257834e5947a3",
+  "target_m": 0.015,
+  "value": 0.002346380409603241
+ },
+ "soft|H2|shag|5.0|rigid|3.9|0.0|None|dt5e-05": {
+  "measured_m": 0.004998098064327322,
+  "parameter": "contact compliance c (m/N; SMC: Kn = 1/c per contact, NSC: the material's compliance) of shag, damping ratio 0.7",
+  "solver": "f12257834e5947a3",
+  "target_m": 0.005,
+  "value": 0.0007821268032010805
+ }
+}
