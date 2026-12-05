@@ -582,9 +582,15 @@ def check_adapter(Sim, P: dict | None = None, scene=None, variant: str | None = 
     if Sim.COMPLIANT:
         # amendment 8: a compliant point's contact is linear at k, 1x and 4x the share
         cpt = dict(point, compliance="compliant_3mm")
-        csim = Sim(P, scene, cpt, variant=variant, pose=seed_pose(0, *scene.start, P=P), seed=0)
-        errs += check_compliance(P, cpt, csim.contact_slopes())
-        csim.close()
+        csim = None
+        try:
+            csim = Sim(P, scene, cpt, variant=variant, pose=seed_pose(0, *scene.start, P=P), seed=0)
+            errs += check_compliance(P, cpt, csim.contact_slopes())
+        except Exception as e:          # report it, as every other check here does
+            errs.append(f"a compliant point (amendment 8) failed: {type(e).__name__}: {e}")
+        finally:
+            if csim is not None:
+                csim.close()
     # rays in the Rover's own frame: ahead from the deck, down from 12 cm over
     # the body origin (past the Rover, to the surface it stands on), and back
     # at the nose from 20 cm ahead (onto the Rover itself)

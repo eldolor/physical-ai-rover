@@ -307,12 +307,25 @@ def test_h12_residual_and_balance_on_a_compliant_run(H):
     d = pr.h12_depth(rec, sc, 0.03)
     assert d["bodies"]["step"]["judged_mm"] == pytest.approx(0.4)
     assert d["bodies"]["step"]["contact"]["force_n"] == pytest.approx(4 * share)
-    assert d["balance"]["pass"] and d["pass"]
     assert d["max_mm"] == pytest.approx(12.4) and d["max_beyond_mm"] == pytest.approx(0.4)
-    # an inflated F_n cannot explain the depth away: the balance fails
-    fat = [_contact(f"rover/{w}", "floor", 0.003, 3 * share) for w in ("L0", "L1", "L2", "R0", "R1", "R2")]
-    d = pr.h12_depth(_record(H, _Contacts(fat + [edge]), sc, pt), sc, 0.03)
+    # the edge's horizontal normal leaves the balance unjudged here (friction
+    # would carry vertical load), never failed
+    assert d["balance"]["pass"] is None and d["pass"]
+    # on flat floor the balance holds ...
+    d = pr.h12_depth(_record(H, _Contacts(floor), sc, pt), sc, 0.03)
+    assert d["balance"]["pass"] and d["balance"]["samples"] > 0 and d["pass"]
+    # ... and an inflated F_n cannot explain depth away
+    fat = [_contact(f"rover/{w}", "floor", 0.006, 3 * share) for w in ("L0", "L1", "L2", "R0", "R1", "R2")]
+    d = pr.h12_depth(_record(H, _Contacts(fat), sc, pt), sc, 0.03)
     assert not d["balance"]["pass"] and not d["pass"]
+    # one wheel's load split over four points is summed before the residual
+    split = [_contact("rover/L0", "floor", 0.003, share / 4) for _ in range(4)]
+    d = pr.h12_depth(_record(H, _Contacts(split), sc, pt), sc, 0.03)
+    assert d["wheel_floor_judged_mm"] == pytest.approx(0.0, abs=1e-9)
+    # the chassis on the floor is not a wheel-floor contact
+    d = pr.h12_depth(_record(H, _Contacts([_contact("rover/deck", "floor", 0.004, 1.0)]), sc, _pt(H)),
+                     sc, 0.3)
+    assert d["wheel_floor_mm"] == 0.0 and d["wheel_floor_pass"]
     # rigid runs: the total depth, no balance check
     d = pr.h12_depth(_record(H, _Contacts(floor + [edge]), sc, _pt(H)), sc, 0.3)
     assert d["balance"] is None and not d["bodies"]["step"]["pass"]
