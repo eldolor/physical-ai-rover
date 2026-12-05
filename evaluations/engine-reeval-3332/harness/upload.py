@@ -111,16 +111,18 @@ def put(f: Path, key: str, run=subprocess.run) -> tuple[bool, str]:
 
 
 def media_md(rows: list[tuple[str, int, str]], commit: str, name: str) -> str:
-    lines = [f"# {name} media (3.332)", "",
-             f"Uploaded {datetime.now(timezone.utc):%Y-%m-%d %H:%M} UTC from repo commit `{commit}`; "
+    head = [f"# {name} media (3.332)", ""]
+    if not rows:
+        return "\n".join(head + [
+            "Nothing uploaded yet. `harness/upload.py` rewrites this file (key, size, sha256, commit) "
+            "when it uploads the stills and videos, which are stored private in the recordings bucket "
+            "and never committed."]) + "\n"
+    head += [f"Uploaded {datetime.now(timezone.utc):%Y-%m-%d %H:%M} UTC from repo commit `{commit}`; "
              "each run's own commit is in its result record. Stored private in "
              f"`s3://{BUCKET}/`, never committed. Watch them in the Lab console's Evaluations tab, "
              f"folder `engine-reeval-3332/{name}/`.", "",
              "| key | bytes | sha256 | commit |", "|---|---|---|---|"]
-    lines += [f"| `{k}` | {s} | `{h}` | `{commit}` |" for k, s, h in rows]
-    if not rows:
-        lines.append("| (none uploaded) | | | |")
-    return "\n".join(lines) + "\n"
+    return "\n".join(head + [f"| `{k}` | {s} | `{h}` | `{commit}` |" for k, s, h in rows]) + "\n"
 
 
 def verify(keys: list[str], lister=None) -> list[str]:
