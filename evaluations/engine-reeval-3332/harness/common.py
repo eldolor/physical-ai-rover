@@ -1,0 +1,552 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (C) 2026 Anshu Gaind
+"""3.332.R1 (harness 3.338.A): what every engine's adapter, the sensor layer
+and the protocol share -- the parameters, the CAD Rover's mass model, the
+grid over P, the start poses a seed gives, the sensors' mounts, the blow-up
+test, the calibration cache, the video pipe, and the adapter conformance
+check (ADAPTER.md).
+
+Pure Python and numpy, so it runs in every engine's own environment. Kept
+from 3.329.A1's bake-off (evaluations/mujoco-3329/engines/bakeoff/common.py
+and protocol.py): seed_pose, blown, scan_reference, params_fingerprint with
+the calibration cache, the fresh-process state hash and the ffmpeg pipe.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import itertools
+import json
+import math
+import os
+import random
+import subprocess
+from contextlib import contextmanager
+from pathlib import Path
+
+import numpy as np
+
+HERE = Path(__file__).resolve().parent
+EVAL = HERE.parent                      # evaluations/engine-reeval-3332/
+ROOT = EVAL.parent.parent               # the repository
+ROUND_DIR = EVAL / "R1"                 # 3.332's results layout
+ENGINES = ("mujoco", "drake", "genesis", "chrono")
+WHEELS = ("L0", "L1", "L2", "R0", "R1", "R2")   # L = +y; 0 = the front axle
+DRIVEN = {"outer4": ("L0", "L2", "R0", "R2"), "all6": WHEELS}
+SCHEMA_VERSION = "r1/1"
+
+
+# -- parameters ----------------------------------------------------------------
+
+def params() -> dict:
+    return json.loads((HERE / "params.json").read_text())
+
+
+def placeholders(P: dict) -> list[str]:
+    """The dotted keys whose values are [PLACEHOLDER]s (F4)."""
+    return list(P["_placeholder"])
+
+
+def lookup(P: dict, dotted: str):
+    node = P
+    for k in dotted.split("."):
+        node = node[k]
+    return node
+
+
+def resolve(value, point: dict | None):
+    """A params value, or 'P:<axis>' read from the run's point of P."""
+    if isinstance(value, str) and value.startswith("P:"):
+        axis = value[2:]
+        if point is None or axis not in point:
+            raise KeyError(f"{value!r} needs the point's {axis!r}")
+        return point[axis]
+    return value
+
+
+def repo_path(rel: str) -> Path:
+    return ROOT / rel
+
+
+def engine_python(engine: str) -> Path:
+    """R1I's environments (evaluations/engine-reeval-3332/setup.sh): a venv
+    per engine, Chrono's in micromamba. R1_ENVS points elsewhere."""
+    base = Path(os.environ.get("R1_ENVS", EVAL / ".engines"))
+    if engine == "chrono":
+        return base / "mamba" / "root" / "envs" / "chrono" / "bin" / "python"
+    return base / f"venv-{engine}" / "bin" / "python"
+
+
+def results_dir(engine: str) -> Path:
+    return ROUND_DIR / "results" / engine
+
+
+def frames_dir(engine: str) -> Path:
+    return ROUND_DIR / "frames" / engine
+
+
+# -- P and its grid ----------------------------------------------------------------
+
+P_AXES = ("mass", "com_x", "driven", "kv", "tau_max", "floor_friction",
+          "carpet_friction", "board_mass", "board_friction", "compliance")
+
+
+def nominal_point(P: dict) -> dict:
+    """A point of P for a run that sweeps nothing: each axis's middle value,
+    the first of a two-valued axis (the CAD's mass end, outer4, rigid), the
+    floor friction at its judged 0.7. Used by smoke runs and the fake test."""
+    out = {}
+    for a in P_AXES:
+        ax = P["P"][a]
+        vals = ax["values"]
+        out[a] = ax.get("judged", vals[(len(vals) - 1) // 2])
+    return out
+
+
+def grid(P: dict, sweep: tuple[str, ...], fixed: dict | None = None,
+         compliant: bool = True) -> list[dict]:
+    """The points of P a scene searches: the product of `sweep`'s axes'
+    values, every other axis from `fixed` or the nominal point. An engine
+    without compliant contact runs rigid only (3.332, P's compliance row).
+    Refuses more than grid.max_points (3.332's cap)."""
+    base = dict(nominal_point(P), **(fixed or {}))
+    axes = []
+    for a in sweep:
+        vals = list(P["P"][a]["values"])
+        if a == "compliance" and not compliant:
+            vals = ["rigid"]
+        axes.append((a, vals))
+    pts = []
+    for combo in itertools.product(*(v for _, v in axes)):
+        pt = dict(base)
+        pt.update({a: v for (a, _), v in zip(axes, combo)})
+        pts.append(pt)
+    if len(pts) > P["grid"]["max_points"]:
+        raise ValueError(f"{len(pts)} points over the cap {P['grid']['max_points']}")
+    return pts
+
+
+def point_id(point: dict) -> str:
+    """A short stable name for a point of P (the records key on it)."""
+    return hashlib.sha256(json.dumps(point, sort_keys=True).encode()).hexdigest()[:10]
+
+
+# -- the CAD Rover ----------------------------------------------------------------
+
+def wheel_positions(P: dict) -> dict[str, tuple[float, float, float]]:
+    """Each wheel centre in the body frame (x, y, z); z = the radius."""
+    w = P["rover"]["wheel"]
+    half = w["track"] / 2.0
+    out = {}
+    for side, y in (("L", half), ("R", -half)):
+        for i, x in enumerate(w["axle_x"]):
+            out[f"{side}{i}"] = (x, y, w["radius"])
+    return out
+
+
+def driven_wheels(point: dict) -> tuple[str, ...]:
+    return DRIVEN[point["driven"]]
+
+
+def mass_model(P: dict, point: dict) -> dict:
+    """The seven bodies' masses for this point of P. The whole Rover weighs
+    point['mass']; its centre of mass is point['com_x'] ahead of the middle
+    axle at rover.chassis.com_z. The wheels keep their CAD masses (the middle
+    pair's are taken out of the chassis, which fuses them in the CAD); the
+    chassis takes the rest, its centre placed so the whole is where P puts
+    it, its inertia base_link's scaled by mass."""
+    R = P["rover"]
+    w, c = R["wheel"], R["chassis"]
+    wm = {n: (w["mid_mass"] if n[1] == "1" else w["outer_mass"]) for n in WHEELS}
+    m_wheels = sum(wm.values())
+    m_ch = point["mass"] - m_wheels
+    if m_ch <= 0:
+        raise ValueError(f"mass {point['mass']} kg leaves nothing for the chassis")
+    # wheels sit symmetric about x = 0 and y = 0, at z = radius
+    com_x = point["com_x"] * point["mass"] / m_ch
+    com_z = (c["com_z"] * point["mass"] - m_wheels * w["radius"]) / m_ch
+    scale = m_ch / c["cad_mass"]
+    inertia = [i * scale for i in c["cad_inertia"]]
+    wheels = {}
+    for n in WHEELS:
+        mid = n[1] == "1"
+        wheels[n] = {"mass": wm[n],
+                     "inertia_spin": w["mid_inertia_spin" if mid else "outer_inertia_spin"],
+                     "inertia_radial": w["mid_inertia_radial" if mid else "outer_inertia_radial"]}
+    return {"chassis": {"mass": m_ch, "com": (com_x, 0.0, com_z), "inertia": inertia},
+            "wheels": wheels, "total": point["mass"]}
+
+
+def seed_pose(seed: int, x: float = 0.0, y: float = 0.0, yaw: float = 0.0,
+              P: dict | None = None) -> tuple[float, float, float]:
+    """A1's seeds: a start within +/-1 cm and +/-2 degrees of (x, y, yaw).
+    Seed 0 is the nominal pose, so the hash and the videos start where the
+    sweeps do."""
+    if seed == 0:
+        return (x, y, yaw)
+    j, jd = (0.01, 2.0) if P is None else (P["grid"]["start_jitter"], P["grid"]["start_jitter_deg"])
+    r = random.Random(seed)
+    return (x + r.uniform(-j, j), y + r.uniform(-j, j), yaw + math.radians(r.uniform(-jd, jd)))
+
+
+def wheel_speeds(P: dict, v: float, w: float = 0.0) -> tuple[float, float]:
+    """Kinematic wheel speeds (rad/s; left, right) for body speed v (m/s)
+    and yaw rate w (rad/s), skid steer."""
+    r, half = P["rover"]["wheel"]["radius"], P["rover"]["wheel"]["track"] / 2.0
+    return ((v - w * half) / r, (v + w * half) / r)
+
+
+# -- rotations ----------------------------------------------------------------------
+
+def quat_to_mat(q) -> np.ndarray:
+    w, x, y, z = q
+    return np.array([
+        [1 - 2 * (y * y + z * z), 2 * (x * y - z * w), 2 * (x * z + y * w)],
+        [2 * (x * y + z * w), 1 - 2 * (x * x + z * z), 2 * (y * z - x * w)],
+        [2 * (x * z - y * w), 2 * (y * z + x * w), 1 - 2 * (x * x + y * y)]])
+
+
+def rpy_to_quat(roll: float, pitch: float, yaw: float) -> tuple[float, float, float, float]:
+    """(w, x, y, z) for intrinsic Z-Y-X (yaw, then pitch, then roll)."""
+    cr, sr = math.cos(roll / 2), math.sin(roll / 2)
+    cp, sp = math.cos(pitch / 2), math.sin(pitch / 2)
+    cy, sy = math.cos(yaw / 2), math.sin(yaw / 2)
+    return (cr * cp * cy + sr * sp * sy, sr * cp * cy - cr * sp * sy,
+            cr * sp * cy + sr * cp * sy, cr * cp * sy - sr * sp * cy)
+
+
+def quat_to_rpy(q) -> tuple[float, float, float]:
+    w, x, y, z = q
+    roll = math.atan2(2 * (w * x + y * z), 1 - 2 * (x * x + y * y))
+    pitch = math.asin(max(-1.0, min(1.0, 2 * (w * y - z * x))))
+    yaw = math.atan2(2 * (w * z + x * y), 1 - 2 * (y * y + z * z))
+    return roll, pitch, yaw
+
+
+def _rot_y(a: float) -> np.ndarray:
+    c, s = math.cos(a), math.sin(a)
+    return np.array([[c, 0, s], [0, 1, 0], [-s, 0, c]])
+
+
+def _rot_z(a: float) -> np.ndarray:
+    c, s = math.cos(a), math.sin(a)
+    return np.array([[c, -s, 0], [s, c, 0], [0, 0, 1]])
+
+
+def sensor_pose(P: dict, chassis: dict, sensor: str, pan: float = 0.0,
+                tilt: float = 0.0) -> tuple[np.ndarray, np.ndarray]:
+    """A sensor's world pose from the chassis' state (`Sim.chassis()`):
+    (position (3,), rotation (3, 3)) whose columns are the sensor's ahead,
+    left and up axes. sensor: "lidar" | "oakd" | "pt_camera" | "imu".
+    pan (rad, left-positive) and tilt (rad, up-positive) move only the
+    pan-tilt camera. Pitch in params is down-positive (robot/oakd_depth.py
+    Mount), so it is a negative rotation about the sensor's y axis."""
+    R = P["rover"]
+    Rb = quat_to_mat(chassis["quat"])
+    pb = np.array([chassis["x"], chassis["y"], chassis["z"]])
+    if sensor in ("lidar", "imu"):
+        p_local, R_local = np.array(R[sensor]["pos"]), np.eye(3)
+    elif sensor == "oakd":
+        o = R["oakd"]
+        p_local = np.array(o["pos"])
+        R_local = _rot_y(math.radians(o["pitch_deg"]))
+    elif sensor == "pt_camera":
+        c = R["pt_camera"]
+        ax, ay = c["pan_axis_xy"]
+        # tilt up-positive is a NEGATIVE rotation about y (x ahead, z up)
+        R_local = _rot_z(pan) @ _rot_y(-tilt)
+        p_local = np.array([ax, ay, c["tilt_axis_z"]]) + R_local @ np.array([c["lens_ahead"], 0, 0])
+    else:
+        raise ValueError(sensor)
+    return pb + Rb @ p_local, Rb @ R_local
+
+
+# -- blow-ups, the scan's answer key, the hash ------------------------------------
+
+def finite(st: dict) -> bool:
+    return all(math.isfinite(v) for v in st.values() if isinstance(v, (int, float)))
+
+
+def blown(st: dict, P: dict | None = None) -> bool:
+    """A1's blow-up: non-finite, faster than 5 m/s, or z outside -5 cm..1 m."""
+    b = (P or params())["blowup"]
+    return (not finite(st) or math.hypot(st["vx"], st["vy"], st.get("vz", 0.0)) > b["max_speed"]
+            or not (b["z_min"] < st["z"] < b["z_max"]))
+
+
+def walls(P: dict) -> dict:
+    """scaled_house's walls as x0, y0, x1, y1 boxes (3.329.A1's export)."""
+    return json.loads(repo_path(P["scenes"]["H0"]["walls_file"]).read_text())
+
+
+def scan_reference(x: float, y: float, yaw: float, boxes: list, n: int,
+                   max_range: float) -> np.ndarray:
+    """A1's 2-D answer key, kept: rays from yaw counter-clockwise over a full
+    turn against axis-aligned wall boxes (slab test); inf past max_range.
+    The 3-D answer key for every scene is the sensor layer's reference.py."""
+    a = yaw + np.arange(n) * (2 * math.pi / n)
+    dx, dy = np.cos(a), np.sin(a)
+    best = np.full(n, np.inf)
+    with np.errstate(divide="ignore", invalid="ignore"):
+        for (x0, y0, x1, y1) in boxes:
+            tx0, tx1 = (x0 - x) / dx, (x1 - x) / dx
+            ty0, ty1 = (y0 - y) / dy, (y1 - y) / dy
+            tmin = np.maximum(np.minimum(tx0, tx1), np.minimum(ty0, ty1))
+            tmax = np.minimum(np.maximum(tx0, tx1), np.maximum(ty0, ty1))
+            hit = (tmax >= np.maximum(tmin, 0)) & (tmin > 0)
+            best = np.where(hit & (tmin < best), tmin, best)
+    best[best > max_range] = np.inf
+    return best
+
+
+def scan_poses(P: dict, count: int, seed: int = 332) -> list[tuple[float, float, float]]:
+    """Free poses in scaled_house, seeded, at least 0.2 m from a wall."""
+    W = walls(P)
+    r = random.Random(seed)
+    out = []
+    while len(out) < count:
+        x, y = r.uniform(0, W["size"][0]), r.uniform(0, W["size"][1])
+        if all(not (x0 - 0.2 < x < x1 + 0.2 and y0 - 0.2 < y < y1 + 0.2)
+               for x0, y0, x1, y1 in W["boxes"]):
+            out.append((x, y, r.uniform(-math.pi, math.pi)))
+    return out
+
+
+class StateHasher:
+    """H12's repeatability hash (A1's k3): the sha256 of the adapter's full
+    state every `every_s` of sim time. Run the same seeded run in 10 fresh
+    processes; every digest must agree."""
+
+    def __init__(self, sim, every_s: float = 0.1):
+        self.h = hashlib.sha256()
+        self.every = max(1, int(round(every_s / sim.dt)))
+        self.k = 0
+
+    def __call__(self, sim) -> None:
+        self.k += 1
+        if self.k % self.every == 0:
+            self.h.update(sim.state_bytes())
+
+    def hexdigest(self) -> str:
+        return self.h.hexdigest()
+
+
+# -- the calibration cache (A1's, keyed by the point too) ------------------------
+
+def params_fingerprint(P: dict, point: dict | None = None, variant: str | None = None) -> str:
+    """What a soft-floor calibration depends on: gravity, the Rover, the
+    soft scenes' geometry, and the point (its mass and motor) and contact
+    variant. A cache made under other values is not reused."""
+    keep = {"gravity": P["gravity"], "rover": P["rover"],
+            "H2": P["scenes"]["H2"], "point": point, "variant": variant}
+    return hashlib.sha256(json.dumps(keep, sort_keys=True).encode()).hexdigest()[:16]
+
+
+def cal_load(path: Path, P: dict, point: dict | None = None, variant: str | None = None) -> dict:
+    """The cache's entries, or {} when it was made under other parameters."""
+    if not path.exists():
+        return {}
+    table = json.loads(path.read_text())
+    return table if table.get("_params") == params_fingerprint(P, point, variant) else {}
+
+
+def cal_save(path: Path, P: dict, table: dict, point: dict | None = None,
+             variant: str | None = None) -> None:
+    table["_params"] = params_fingerprint(P, point, variant)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(table, indent=1, sort_keys=True) + "\n")
+
+
+# -- renders and the video pipe ------------------------------------------------
+
+def camera(P: dict, target: tuple[float, float, float]) -> dict:
+    """A look-at camera for videos: the same offset from the target in
+    every engine."""
+    c = P["render"]
+    pos = tuple(t + o for t, o in zip(target, c["offset"]))
+    return {"pos": pos, "target": tuple(target), "fovy_deg": c["fovy_deg"],
+            "width": c["width"], "height": c["height"]}
+
+
+@contextmanager
+def video_pipe(path: Path, width: int, height: int, fps: int):
+    """A1's k8 pipe: raw RGB frames into ffmpeg, H.264 yuv420p with
+    faststart (plays on a phone). Yields write(frame); raises if ffmpeg
+    fails, so a broken file is never reported as a video."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    ff = subprocess.Popen(
+        ["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24",
+         "-s", f"{width}x{height}", "-r", str(fps), "-i", "-", "-c:v", "libx264",
+         "-pix_fmt", "yuv420p", "-preset", "medium", "-crf", "23",
+         "-movflags", "+faststart", str(path)], stdin=subprocess.PIPE)
+
+    def write(img) -> None:
+        img = np.ascontiguousarray(img, dtype=np.uint8)
+        if img.shape != (height, width, 3):
+            raise ValueError(f"frame {img.shape}, wanted {(height, width, 3)}")
+        ff.stdin.write(img.tobytes())
+    try:
+        yield write
+    finally:
+        try:
+            ff.stdin.close()
+        finally:
+            ff.wait()
+    if ff.returncode != 0:
+        raise RuntimeError(f"ffmpeg exited {ff.returncode}: {path} is not a usable video")
+
+
+# -- the records -------------------------------------------------------------
+
+def load_schema() -> dict:
+    return json.loads((HERE / "schema.json").read_text())
+
+
+_TYPES = {"object": dict, "array": list, "string": str, "boolean": bool,
+          "null": type(None)}
+
+
+def validate(doc, schema: dict, path: str = "$", root: dict | None = None) -> list[str]:
+    """The subset of JSON Schema schema.json uses (type, required,
+    properties, additionalProperties, items, enum, $ref, minimum), so the
+    records check without jsonschema installed. Returns the problems."""
+    root = root or schema
+    if "$ref" in schema:
+        ref = schema["$ref"]
+        if not ref.startswith("#/$defs/"):
+            raise ValueError(f"unsupported $ref {ref}")
+        schema = root["$defs"][ref.split("/")[-1]]
+    errs: list[str] = []
+    t = schema.get("type")
+    if t is not None:
+        types = t if isinstance(t, list) else [t]
+
+        def ok(tt):
+            if tt == "number":
+                return isinstance(doc, (int, float)) and not isinstance(doc, bool)
+            if tt == "integer":
+                return isinstance(doc, int) and not isinstance(doc, bool)
+            return isinstance(doc, _TYPES[tt])
+        if not any(ok(tt) for tt in types):
+            return [f"{path}: {type(doc).__name__}, wanted {t}"]
+    if "enum" in schema and doc not in schema["enum"]:
+        errs.append(f"{path}: {doc!r} not in {schema['enum']}")
+    if "minimum" in schema and isinstance(doc, (int, float)) and doc < schema["minimum"]:
+        errs.append(f"{path}: {doc} < {schema['minimum']}")
+    if isinstance(doc, dict):
+        for k in schema.get("required", []):
+            if k not in doc:
+                errs.append(f"{path}: missing {k!r}")
+        props = schema.get("properties", {})
+        extra = schema.get("additionalProperties", True)
+        for k, v in doc.items():
+            if k in props:
+                errs += validate(v, props[k], f"{path}.{k}", root)
+            elif extra is False:
+                errs.append(f"{path}: unexpected key {k!r}")
+            elif isinstance(extra, dict):
+                errs += validate(v, extra, f"{path}.{k}", root)
+    if isinstance(doc, list) and "items" in schema:
+        for i, v in enumerate(doc):
+            errs += validate(v, schema["items"], f"{path}[{i}]", root)
+    return errs
+
+
+# -- the adapter's conformance check ---------------------------------------------
+
+CHASSIS_KEYS = ("x", "y", "z", "roll", "pitch", "yaw", "quat", "vx", "vy", "vz",
+                "wx", "wy", "wz")
+WHEEL_KEYS = ("angle", "speed", "torque", "normal", "driven")
+CONTACT_KEYS = ("a", "b", "a_part", "b_part", "pos", "normal", "depth", "force", "rigid")
+
+
+def check_adapter(Sim, P: dict | None = None, scene=None, variant: str | None = None) -> list[str]:
+    """Run an adapter through every ADAPTER.md call once on a scene (H0's
+    open floor by default) at the nominal point. Returns the problems found;
+    [] means it conforms. A builder runs this in the engine's own venv:
+
+        python -c "import sys; sys.path[:0] = ['evaluations/engine-reeval-3332/harness',
+                   'evaluations/engine-reeval-3332/drake']; import common, adapter_drake;
+                   print(common.check_adapter(adapter_drake.Sim))"
+    """
+    import scenes as S
+    P = P or params()
+    errs: list[str] = []
+    for attr in ("ENGINE", "VARIANTS", "COMPLIANT", "CAN_RENDER", "CAN_DEPTH"):
+        if not hasattr(Sim, attr):
+            errs.append(f"class attribute {attr} missing")
+    if errs:
+        return errs
+    if Sim.ENGINE not in ENGINES + ("fake",):
+        errs.append(f"ENGINE {Sim.ENGINE!r} unknown")
+    variant = variant or Sim.VARIANTS[0]
+    point = nominal_point(P)
+    scene = scene or S.build("H0", P, point, {"layout": "open"})
+    sim = Sim(P, scene, point, variant=variant, pose=seed_pose(0), seed=0)
+    if not (isinstance(sim.dt, float) and 0 < sim.dt <= 0.01):
+        errs.append(f"dt {sim.dt!r}: a float, 0 < dt <= 10 ms")
+    t0 = sim.time
+    sim.set_wheels(*wheel_speeds(P, 0.1))
+    sim.step(5)
+    if abs(sim.time - t0 - 5 * sim.dt) > 1e-9:
+        errs.append(f"time advanced {sim.time - t0}, wanted {5 * sim.dt}")
+    ch = sim.chassis()
+    for k in CHASSIS_KEYS:
+        if k not in ch:
+            errs.append(f"chassis() lacks {k!r}")
+    if "quat" in ch and len(ch["quat"]) != 4:
+        errs.append("chassis()['quat'] is not (w, x, y, z)")
+    wh = sim.wheels()
+    if set(wh) != set(WHEELS):
+        errs.append(f"wheels() names {sorted(wh)}, wanted {list(WHEELS)}")
+    for n, d in wh.items():
+        for k in WHEEL_KEYS:
+            if k not in d:
+                errs.append(f"wheels()[{n!r}] lacks {k!r}")
+        if d.get("driven") != (n in driven_wheels(point)):
+            errs.append(f"wheels()[{n!r}]['driven'] disagrees with point 'driven'")
+    imu = sim.imu()
+    for k in ("acc", "gyro"):
+        if k not in imu or len(imu[k]) != 3:
+            errs.append(f"imu() lacks a 3-vector {k!r}")
+    for c in sim.contacts():
+        for k in CONTACT_KEYS:
+            if k not in c:
+                errs.append(f"contacts() entry lacks {k!r}")
+                break
+    if not isinstance(sim.max_penetration(), float):
+        errs.append("max_penetration() is not a float")
+    # rays in the Rover's own frame: ahead from the deck, down from 12 cm over
+    # the body origin (past the Rover, to the surface it stands on), and back
+    # at the nose from 20 cm ahead (onto the Rover itself)
+    Rb, pb = quat_to_mat(ch["quat"]), np.array([ch["x"], ch["y"], ch["z"]])
+    o = pb + (Rb @ np.array([[0.0, 0.0, 0.12], [0.0, 0.0, 0.12]]).T).T
+    d = (Rb @ np.array([[1.0, 0.0, 0.0], [0.0, 0.0, -1.0]]).T).T
+    dist, body, mat = sim.cast_rays(o, d, 12.0)
+    if len(dist) != 2 or len(body) != 2 or len(mat) != 2:
+        errs.append("cast_rays() does not return one (dist, body, material) per ray")
+    elif not (abs(float(dist[1]) - 0.12) < 0.01 and body[1] and mat[1]):
+        errs.append(f"cast_rays() straight down from 12 cm over the Rover read {dist[1]!r} on "
+                    f"{body[1]!r}, wanted 0.12 on the surface it stands on (the Rover excluded)")
+    o2 = pb + Rb @ np.array([0.2, 0.0, 0.06])
+    dist2, body2, _ = sim.cast_rays(o2[None], -d[:1], 1.0, include_self=True)
+    if not (np.isfinite(dist2[0]) and str(body2[0]).startswith("rover/")):
+        errs.append("cast_rays(include_self=True) from ahead of the nose, looking back, "
+                    f"did not hit 'rover/<part>' ({body2[0]!r})")
+    for sc in scene.bodies:
+        if sc.kind in ("free", "kinematic"):
+            b = sim.body(sc.name)
+            for k in ("x", "y", "z", "quat"):
+                if k not in b:
+                    errs.append(f"body({sc.name!r}) lacks {k!r}")
+        elif sc.kind in ("cloth", "cable"):
+            pts = np.asarray(sim.points(sc.name))
+            if pts.ndim != 2 or pts.shape[1] != 3:
+                errs.append(f"points({sc.name!r}) is not (N, 3)")
+    if not isinstance(sim.state_bytes(), (bytes, bytearray)):
+        errs.append("state_bytes() is not bytes")
+    s = sim.settings()
+    if not isinstance(s, dict) or s.get("variant") != variant or "dt" not in s:
+        errs.append("settings() must name the variant and dt")
+    sim.close()
+    return errs
