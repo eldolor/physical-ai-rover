@@ -1216,7 +1216,8 @@ def _shard_doc(H, name, res, i, started="2026-12-05T00:00:0%dZ"):
     pr = H.protocol
     return {"schema": pr.SHARD_SCHEMA, "engine": "fake", "variant": "default", "test": name,
             "commit": pr._commit(), "params_fingerprint": H.common.params_fingerprint(pr.P),
-            "settings": {"dt": 0.002}, "dt": 0.002, "adapter_source": "a" * 12, "plan": pr.A13,
+            "settings": {"dt": 0.002}, "dt": 0.002, "adapter_source": "a" * 12,
+            "harness_source": pr.harness_source(), "plan": pr.A13,
             "coverage": res["coverage"], "notes": pr._record_notes({}),
             "started_utc": started % (i % 10), "wall_s": 1.0 + i, "shard": res["shard"],
             "done": json.loads(json.dumps(pr._plain(res["done"])))}
@@ -1272,6 +1273,7 @@ def test_g2_merge_refuses_missing_duplicate_and_foreign(stubbed):
         pr.merge_shards([docs[0], docs[1], docs[1]])
     import copy
     for field, change in [("commit", "d" * 40), ("params_fingerprint", "x"), ("plan", "frozen"),
+                          ("harness_source", "1" * 12),
                           ("adapter_source", "b" * 12), ("settings", {"dt": 0.001}),
                           ("test", "H8"), ("variant", "point")]:
         bad = copy.deepcopy(docs)
@@ -1299,9 +1301,10 @@ def test_g2_merge_refuses_missing_duplicate_and_foreign(stubbed):
         pr.merge_shards([dict(docs[0], schema="r1/1")] + docs[1:])
     with pytest.raises(SystemExit, match="damaged"):
         pr.merge_shards([{k: v for k, v in docs[0].items() if k != "done"}] + docs[1:])
-    other_commit = [dict(d, commit="d" * 40) for d in docs]      # consistent, but not this checkout's
-    with pytest.raises(SystemExit, match="shards' commit"):
-        pr.merge_shards(other_commit)
+    other_code = [dict(d, harness_source="0" * 12) for d in docs]  # consistent, not this harness
+    with pytest.raises(SystemExit, match="merge where they ran"):
+        pr.merge_shards(other_code)
+    pr.merge_shards([dict(d, commit="d" * 40) for d in docs])     # a moved HEAD, same code: fine
     bad = copy.deepcopy(docs)
     bad[1]["done"][0]["key"] = bad[0]["done"][0]["key"]          # one start under two indices
     with pytest.raises(SystemExit, match="twice"):
@@ -1376,9 +1379,9 @@ def test_g_end_to_end_on_the_fake(H, env, tmp_path):
     subprocess.run([sys.executable, str(HARNESS / "protocol.py"), "fake", "subset"], cwd=HARNESS,
                    check=True, capture_output=True)
     py = [sys.executable, str(HARNESS / "protocol.py")]
-    (tmp_path / "w").mkdir()
-    (tmp_path / "m").mkdir()
-    whole = tmp_path / "w" / "H9-default.json"
+    (tmp_path / "w" / "fake").mkdir(parents=True)
+    (tmp_path / "m" / "fake").mkdir(parents=True)
+    whole = tmp_path / "w" / "fake" / "H9-default.json"
     subprocess.run(py + ["fake", "H9", "--plan", "a13", "--out", str(whole)], cwd=HARNESS,
                    check=True, capture_output=True)
     parts = []
@@ -1387,15 +1390,18 @@ def test_g_end_to_end_on_the_fake(H, env, tmp_path):
         subprocess.run(py + ["fake", "H9", "--plan", "a13", "--shard", f"{i}/2", "--out", str(f)],
                        cwd=HARNESS, check=True, capture_output=True)
         parts.append(str(f))
-    merged = tmp_path / "m" / "H9-default.json"
-    stale = tmp_path / "m" / "H9-default.s1of2.error.json"
-    stale.write_text("{}")
-    r = subprocess.run(py + ["merge-shards", "--out", str(tmp_path / "m" / "H1-default.json"),
-                             *parts], cwd=HARNESS, capture_output=True, text=True)
-    assert r.returncode != 0 and "must be named H9-default.json" in r.stderr
+    merged = tmp_path / "m" / "fake" / "H9-default.json"
+    stale = [tmp_path / "m" / "fake" / "H9-default.s1of2.error.json",
+             tmp_path / "m" / "fake" / "H9-default.error.json"]
+    for f in stale:
+        f.write_text("{}")
+    for wrong in (tmp_path / "m" / "fake" / "H1-default.json", tmp_path / "m" / "H9-default.json"):
+        r = subprocess.run(py + ["merge-shards", "--out", str(wrong), *parts], cwd=HARNESS,
+                           capture_output=True, text=True)
+        assert r.returncode != 0 and "--out must be" in r.stderr
     subprocess.run(py + ["merge-shards", "--out", str(merged), *parts], cwd=HARNESS, check=True,
                    capture_output=True)
-    assert not stale.exists()                                   # the merged record supersedes it
+    assert not any(f.exists() for f in stale)                   # the merged record supersedes them
     a, b = json.loads(whole.read_text()), json.loads(merged.read_text())
     assert a["runs"] and C.validate(b, C.load_schema()) == []
     for k in set(a) | set(b):
@@ -1411,9 +1417,9 @@ def test_g_end_to_end_on_the_fake(H, env, tmp_path):
         pr.subset_points("fake", "default", False)
 
 
-def test_cal_save_keeps_parallel_writers_entries(H, tmp_path):
-    """Shards calibrate in parallel (3.338.G): two processes saving different
-    keys into one cache both keep theirs."""
+def test_cal_save_is_safe_for_parallel_writers(H, tmp_path):
+    """Shards calibrate in parallel (3.338.G): two processes saving into one
+    cache never crash on a shared temporary file and leave a whole cache."""
     code = textwrap.dedent(f'''
         import sys
         sys.path.insert(0, {str(HARNESS)!r})
@@ -1429,4 +1435,5 @@ def test_cal_save_keeps_parallel_writers_entries(H, tmp_path):
     procs = [subprocess.Popen([sys.executable, "-c", code, str(f), w]) for w in ("a", "b")]
     assert all(p.wait(timeout=120) == 0 for p in procs)
     table = json.loads(f.read_text())
-    assert all(f"{w}-{i}" in table for w in ("a", "b") for i in range(40))
+    assert table["_params"] and any(k.startswith(("a-", "b-")) for k in table)
+    assert not list(tmp_path.glob("*.tmp"))

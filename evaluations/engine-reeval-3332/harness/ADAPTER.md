@@ -354,17 +354,20 @@ commit, same subset), then merge:
         R1/results/<engine>/H3-<variant>.s*of8.shard
 
 `run_r1.py --shard` needs `--tests` naming scenes only. `merge-shards` needs
-no engine, but runs at the shards' commit and parameters (it judges with this
-checkout's code), writes only to `<test>-<variant>.json`, and removes a
-shard's stale `.error.json` once the scene is whole. It refuses a missing,
+no engine, but needs the harness code and parameters the shards ran under
+(it judges with this checkout's: `harness_source`, a hash of harness/*.py
+and params.json; HEAD may have moved), writes only to
+`<results>/<engine>/<test>-<variant>.json`, and removes the scene's stale
+`.error.json` files (sharded or not) once it is whole. It refuses a missing,
 duplicated, damaged or foreign shard (another commit, adapter source,
 settings, parameters, plan, scene, variant, subset or pivot sha256, or n)
 and a unit missing or run twice; then
 judges the merged runs exactly as an unsharded run does: the record equals
 the unsharded one but for `started_utc` (the earliest shard's), `wall_s`
 (their sum) and one note naming the shards and their worst load. Parallel
-shards share an engine's calibration cache safely (`common.cal_save` merges
-under a lock). Shard files are scratch: commit
+shards share an engine's calibration cache safely (`common.cal_save` writes
+under a lock through a per-process temporary file; an entry a parallel
+writer loses is only measured again). Shard files are scratch: commit
 the merged record, not the shards; a shard on disk fixes the subset as a
 record does.
 

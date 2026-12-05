@@ -1622,7 +1622,17 @@ def _t_scene_a13(Sim, variant, name, sets, sl, prov, shard=None) -> dict:
 
 SHARD_SCHEMA = "r1-shard/1"
 SHARD_SAME = ("engine", "variant", "test", "commit", "params_fingerprint", "settings", "dt",
-              "adapter_source", "plan", "coverage", "notes")
+              "adapter_source", "harness_source", "plan", "coverage", "notes")
+
+
+def harness_source() -> str:
+    """sha256 (12 hex) of the harness's code and parameters (*.py and
+    params.json here): what judges a run. A merge must judge with the code
+    the shards ran under, whatever the commit or a dirty tree says."""
+    h = hashlib.sha256()
+    for f in sorted([*HERE.glob("*.py"), HERE / "params.json"]):
+        h.update(f.name.encode() + b"\0" + f.read_bytes())
+    return h.hexdigest()[:12]
 
 
 def merge_shards(shards: list[dict]) -> dict:
@@ -1638,20 +1648,23 @@ def merge_shards(shards: list[dict]) -> dict:
         if not isinstance(s, dict) or s.get("schema") != SHARD_SCHEMA:
             raise SystemExit("merge: not a shard file (schema "
                              f"{s.get('schema') if isinstance(s, dict) else type(s).__name__!r})")
-        if need - set(s) or not {"i", "n", "units"} <= set(s["shard"]) or \
-                any(not {"k", "key", "runs"} <= set(u) for u in s["done"]):
+        if (need - set(s) or not isinstance(s["shard"], dict) or not isinstance(s["done"], list)
+                or not {"i", "n", "units"} <= set(s["shard"])
+                or any(not isinstance(u, dict) or not {"k", "key", "runs"} <= set(u)
+                       for u in s["done"])):
             raise SystemExit("merge: a shard file is missing fields (damaged)")
     ref = shards[0]
-    # the merge judges with this checkout's code and parameters: the shards' own
-    if ref["commit"] != _commit():
-        raise SystemExit(f"merge: the shards ran at {ref['commit']}, this checkout is at "
-                         f"{_commit()}: merge from the shards' commit")
-    if ref["params_fingerprint"] != C.params_fingerprint(P):
-        raise SystemExit("merge: the shards ran under other parameters than this checkout's")
     for k in SHARD_SAME:
         vals = {json.dumps(_plain(s.get(k)), sort_keys=True) for s in shards}
         if len(vals) != 1:
             raise SystemExit(f"merge: shards differ in {k!r} (a foreign shard)")
+    # the merge judges with this harness's code and parameters: the shards' own
+    if ref["harness_source"] != harness_source():
+        raise SystemExit("merge: this harness's code or parameters are not the ones the shards "
+                         f"ran under (harness source {harness_source()}, shards "
+                         f"{ref['harness_source']}): merge where they ran")
+    if ref["params_fingerprint"] != C.params_fingerprint(P):
+        raise SystemExit("merge: the shards ran under other parameters than this checkout's")
     n, total = ref["shard"]["n"], ref["shard"]["units"]
     if any((s["shard"]["n"], s["shard"]["units"]) != (n, total) for s in shards):
         raise SystemExit("merge: shards of different splits (n or the unit count differ)")
@@ -2536,14 +2549,18 @@ def main(argv=None):
             raise SystemExit(f"merge: a shard file does not read: {e}")
         rec = merge_shards(docs)
         out = Path(m.out)
-        if out.name != f"{rec['test']}-{rec['variant']}.json":
-            raise SystemExit(f"merge: --out must be named {rec['test']}-{rec['variant']}.json "
-                             f"(the page reads a record by its name), not {out.name}")
+        if out.name != f"{rec['test']}-{rec['variant']}.json" or out.parent.name != rec["engine"]:
+            raise SystemExit(f"merge: --out must be <results>/{rec['engine']}/{rec['test']}-"
+                             f"{rec['variant']}.json (the page reads a record by its folder and "
+                             f"name), not {out}")
         _write(out, json.dumps(_plain(rec)))
-        # a shard that failed earlier left an error beside it: the scene is whole now
-        for f in out.parent.glob(f"{rec['test']}-{rec['variant']}.s*of*.error.json"):
-            f.unlink()
-            print(f"removed {f.name} (the merged record supersedes it)")
+        # an earlier failure of this scene, sharded or not, is superseded now
+        stale = [*out.parent.glob(f"{rec['test']}-{rec['variant']}.s*of*.error.json"),
+                 out.with_name(out.stem + ".error.json")]
+        for f in stale:
+            if f.exists():
+                f.unlink()
+                print(f"removed {f.name} (the merged record supersedes it)")
         print(f"merged {len(m.shards)} shards into {m.out}: {len(rec['runs'])} runs, "
               f"pass {rec['pass']}")
         return
@@ -2641,6 +2658,7 @@ def main(argv=None):
         doc = {"schema": SHARD_SCHEMA, "engine": a.engine, "variant": variant, "test": a.test,
                "commit": _commit(), "params_fingerprint": C.params_fingerprint(P),
                "settings": settings, "dt": dt, "adapter_source": adapter_hash(Sim),
+               "harness_source": harness_source(),
                "plan": A13, "coverage": res["coverage"], "notes": _record_notes({}),
                "started_utc": started, "wall_s": time.perf_counter() - t0,
                "shard": res["shard"], "done": res["done"]}
