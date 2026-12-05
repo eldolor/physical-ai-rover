@@ -8,7 +8,10 @@ follows its wheels, stopping at any scene box taller than it can climb.
 Its ray cast is analytic (boxes as oriented boxes; cylinders, spheres and
 convex shapes by their bounding boxes, so it disagrees with the analytic
 answer key on curved and convex shapes, by design; cloth and cables are hit
-at their rest shape). It exists to pin ADAPTER.md's
+at their rest shape). Its wheels have no slip model: blocked, the body
+stops while the driven wheels still reach their command with little torque,
+so a stall's torque and slip are not physical in the fake). It exists to pin
+ADAPTER.md's
 interface (tests/test_engine_reeval_harness.py) and to run protocol.py
 end to end without an engine. Its numbers mean nothing about any engine.
 """
@@ -24,7 +27,6 @@ import common as C
 import scenes as S
 
 CLIMB_M = 0.008          # the fake crosses edges up to this height and stops at taller ones
-I_WHEEL = 0.002          # kg m^2: the wheel's reflected inertia in the fake's servo
 
 
 class Sim:
@@ -52,7 +54,11 @@ class Sim:
         self.ang = {n: 0.0 for n in C.WHEELS}
         self.tau = {n: 0.0 for n in C.WHEELS}
         self.driven = C.driven_wheels(point)
-        self.mass = C.mass_model(P, point)["total"]
+        mm = C.mass_model(P, point)
+        self.mass = mm["total"]
+        # a driven wheel's spin inertia with its motor's armature (amendment 12)
+        self.inertia = {n: mm["wheels"][n]["inertia_spin"] + mm["wheels"][n]["armature"]
+                        for n in C.WHEELS}
         self._touch: list[dict] = []
         self._free = {b.name: [list(b.pos), list(b.quat)] for b in scene.bodies if b.kind == "free"}
         self._boxes = self._scene_boxes()
@@ -143,9 +149,13 @@ class Sim:
         kv, tmax = self.point["kv"], self.point["tau_max"]
         for _ in range(int(n)):
             for k in self.driven:
-                tq = max(-tmax, min(tmax, kv * (self.cmd[k] - self.w[k])))
+                # the servo stepped implicitly (stable at any kv), then clamped,
+                # as a native velocity servo is (F2)
+                I = self.inertia[k]
+                w_new = (self.w[k] + self.dt * kv * self.cmd[k] / I) / (1.0 + self.dt * kv / I)
+                tq = max(-tmax, min(tmax, (w_new - self.w[k]) * I / self.dt))
                 self.tau[k] = tq
-                self.w[k] += tq / I_WHEEL * self.dt
+                self.w[k] += tq / I * self.dt
             wl = np.mean([self.w[k] for k in self.driven if k[0] == "L"])
             wr = np.mean([self.w[k] for k in self.driven if k[0] == "R"])
             # a skid-steer pivot turns less than kinematics; less at low kv
@@ -285,7 +295,10 @@ class Sim:
 
     def settings(self):
         return {"engine": self.ENGINE, "variant": self.variant, "dt": self.dt,
-                "contact": "kinematic footprint vs boxes", "climb_m": CLIMB_M}
+                "contact": "kinematic footprint vs boxes", "climb_m": CLIMB_M,
+                "servo": "implicit velocity servo, then the torque clamp",
+                "armature": self.P["rover"]["wheel"]["motor_armature"],
+                "armature_on": list(self.driven)}
 
     def close(self):
         pass

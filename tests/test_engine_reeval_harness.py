@@ -525,3 +525,30 @@ def test_deformable_resolution_is_a_bound():
             return {"model": "grid", "resolution": 0.08}
     assert any("deform_info" in e for e in C.check_adapter(Coarse, P, towel))
     assert C.check_adapter(F.Sim, P, towel) == []
+
+
+def test_motor_armature_on_the_driven_wheels_only():
+    """Amendment 12: 9e-4 kg m^2 [PLACEHOLDER], range 4.5e-4..1.8e-3, on the
+    wheels a point drives (four under outer4, six under all6)."""
+    w = P["rover"]["wheel"]
+    assert w["motor_armature"] == 9e-4 and w["motor_armature_range"] == [4.5e-4, 1.8e-3]
+    assert "rover.wheel.motor_armature" in C.placeholders(P)
+    outer = C.mass_model(P, dict(PT, driven="outer4"))["wheels"]
+    assert {n for n, v in outer.items() if v["armature"] > 0} == {"L0", "L2", "R0", "R2"}
+    assert outer["L1"]["armature"] == 0.0
+    six = C.mass_model(P, dict(PT, driven="all6"))["wheels"]
+    assert all(v["armature"] == 9e-4 for v in six.values())
+
+
+def test_fake_servo_settles_at_the_largest_gain():
+    """The fake's implicit servo with the armature: no chatter at kv 50."""
+    pt = dict(PT, kv=50.0)
+    sim = F.Sim(P, S.build("H0", P, pt, {"layout": "open"}), pt, variant="default")
+    sim.set_wheels(5.0, 5.0)
+    speeds = []
+    for _ in range(500):
+        sim.step(1)
+        speeds.append(sim.wheels()["L0"]["speed"])
+    tail = np.array(speeds[-100:])
+    assert abs(tail.mean() - 5.0) < 0.05 and tail.std() < 1e-6
+    assert sim.settings()["armature_on"] == ["L0", "L2", "R0", "R2"]
