@@ -31,5 +31,15 @@
   "k_harness": 12753.0,
   "measured_m": 0.002940615551725742,
   "timeconst": 0.04802231854211058
+ },
+ "soft:a10:shag:10.0:0.02:rigid:mass=3.9:com_x=-0.02": {
+  "asked_m": 0.01,
+  "measured_m": 0.009976045904158473,
+  "timeconst": 0.7990571000627739
+ },
+ "soft:a10:shag:5.0:0.02:rigid:mass=3.9:com_x=-0.02": {
+  "asked_m": 0.005,
+  "measured_m": 0.004925021216108522,
+  "timeconst": 0.5886345957011054
  }
 }
