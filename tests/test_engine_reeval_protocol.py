@@ -1143,3 +1143,240 @@ def test_a13_cli_refusals_and_hold_at_s(H, env, monkeypatch, tmp_path):
     g_rec = pr.t_scene(H.fake_adapter.Sim, "default", "G", [], plan=pr.A13,
                        sets={"A": g[:2], "B": g[:2], "C": g[:1], "D": g[:1]})
     assert g_rec["runs"] == [] and g_rec["bars"] == {} and g_rec["pass"] is None
+
+
+# -- 3.338.G: shards under --plan a13 -------------------------------------------------------
+
+def _h(*xs) -> int:
+    import hashlib
+    return int(hashlib.sha256(repr(xs).encode()).hexdigest()[:8], 16)
+
+
+def _stub_runs(Sim, variant, scene, pt, pid, seed, v, ang, sl, quick, modes=("forward",),
+               with_phase1=True):
+    """A deterministic stand-in for _scene_runs: every metric judge() reads,
+    varied by the start, so the bars differ across points and seeds."""
+    base = {"scene": scene.name, "case": scene.case, "point_id": pid, "seed": seed, "speed": v,
+            "angle_deg": ang if "angle_deg" not in scene.case else scene.case["angle_deg"]}
+    dep = {"pass": True, "max_mm": 0.1, "max_beyond_mm": 0.0, "static_deflection_mm": 0.0,
+           "unverified": []}
+    sig = {"ok": True, "torque_every_step": True, "rate_hz": 20}
+    if scene.name == "H11":
+        return [dict(base, phase="drive", blowup=False, metrics={"h12_depth": dep}, signals=sig)]
+    out = []
+    if with_phase1:
+        out.append(dict(base, phase=1, blowup=False, metrics={"signals_ok": True, "h12_depth": dep}))
+    for mode in modes:
+        h = _h(pid, seed, v, ang, mode, json.dumps(scene.case, sort_keys=True))
+        m = {"mode": mode, "h12_depth": dep, "crossed": h % 3 != 0, "held_s": (h % 7) / 7,
+             "nose_up_deg": (h % 90) / 10, "stall": h % 2 == 0, "stall_slip": 0.85,
+             "stall_nose_up_deg": 1.5, "bodies": {}, "on_shoe": h % 5 == 0,
+             "first_contact": {"board": {"part": "deck" if h % 4 else "nose"}},
+             "wedged": h % 3 == 1, "min_normal_share": {"L0": (h % 20) / 100},
+             "fell": True, "advance_10s_m": (h % 9) / 10, "push_slip": (h % 10) / 10}
+        out.append(dict(base, phase=2, blowup=False, max_depth_mm=0.1, max_depth_beyond_mm=0.0,
+                        static_deflection_mm=0.0, metrics=m, signals=sig))
+        if mode == "forward":
+            out.append(dict(base, phase=3, blowup=False, max_depth_mm=0.1, max_depth_beyond_mm=0.0,
+                            static_deflection_mm=0.0, signals={"ok": True},
+                            metrics={"back_m": 0.3, "freed": h % 11 != 0, "dragged_m": {},
+                                     "holding_contacts": [], "samples": 10, "h12_depth": dep}))
+    return out
+
+
+def _stub_h0(Sim, variant, points, quick):
+    out = []
+    for core in points:
+        for mu in (0.3, 0.7):
+            pid = H_C.point_id(dict(core, floor_friction=mu))
+            out.append({"scene": "H0", "case": {"layout": "open"}, "point_id": pid, "seed": 0,
+                        "phase": "brake", "speed": 0.2, "blowup": False,
+                        "metrics": {"stop_m": 0.1 + mu, "floor_m": 0.05, "v_at_cut": 0.2,
+                                    "friction": mu}})
+        out.append({"scene": "H0", "case": {"layout": "open"}, "point_id": H_C.point_id(core),
+                    "seed": 0, "phase": "park", "blowup": False,
+                    "metrics": {"drift_mm": 0.5, "park_s": 60.0}})
+    return out
+
+
+H_C = None
+
+
+def _g_sets(H):
+    pr, C = H.protocol, H.common
+    g = C.grid(pr.P, pr.CORE_AXES, compliant=True)
+    rng = np.random.default_rng(31)
+    pi = [g[i] for i in sorted(rng.choice(len(g), 20, replace=False))]
+    sel = pr.select_subset(pi, g)
+    sel["subset"] = sel["subset"][:5]            # small S and S1 keep the stub fast
+    return {"A": sel["pi"][:6], "B": sel["subset"], "C": sel["anchors"][:1], "D": sel["anchors"][:1]}
+
+
+def _shard_doc(H, name, res, i, started="2026-12-05T00:00:0%dZ"):
+    pr = H.protocol
+    return {"schema": pr.SHARD_SCHEMA, "engine": "fake", "variant": "default", "test": name,
+            "commit": "c" * 40, "params_fingerprint": H.common.params_fingerprint(pr.P),
+            "settings": {"dt": 0.002}, "dt": 0.002, "adapter_source": "a" * 12, "plan": pr.A13,
+            "coverage": res["coverage"], "notes": pr._record_notes({}),
+            "started_utc": started % (i % 10), "wall_s": 1.0 + i, "shard": res["shard"],
+            "done": json.loads(json.dumps(pr._plain(res["done"])))}
+
+
+@pytest.fixture()
+def stubbed(H, monkeypatch):
+    global H_C
+    H_C = H.common
+    monkeypatch.setattr(H.protocol, "_scene_runs", _stub_runs)
+    monkeypatch.setattr(H.protocol, "_h0_runs", _stub_h0)
+    return H
+
+
+@pytest.mark.parametrize("name", ["H3", "H9", "H0"])
+def test_g1_merged_record_equals_unsharded(stubbed, name):
+    H = stubbed
+    pr = H.protocol
+    sets = _g_sets(H)
+    prov = {"subset_sha256": "s" * 64, "pivot_sha256": "p" * 64, "cover_count": 14}
+    whole = pr._t_scene_a13(H.fake_adapter.Sim, "default", name, sets, None, prov)
+    ref = pr._plain(pr._record("fake", "default", name, whole, "c" * 40, {"dt": 0.002}, 0.002,
+                               False, "2026-12-05T00:00:00Z", 5.0, pr._record_notes(whole)))
+    assert ref["runs"] and ref["bars"]
+    if name == "H3":                              # conditions at corners plus centre ran
+        assert len({r["point_id"] for r in ref["runs"]}) > len(sets["B"])
+    for n in (1, 2, 4, 7):
+        docs = [_shard_doc(H, name, pr._t_scene_a13(H.fake_adapter.Sim, "default", name, sets,
+                                                    None, prov, shard=(i, n)), i)
+                for i in range(n)]
+        merged = pr._plain(pr.merge_shards(docs[::-1]))           # any order of files
+        for k in set(ref) | set(merged):
+            if k in ("started_utc", "wall_s"):
+                continue
+            if k == "notes":
+                assert merged[k][:-1] == ref[k] and f"merged from {n} shards" in merged[k][-1]
+                continue
+            assert merged[k] == ref[k], (name, n, k)
+        assert merged["wall_s"] == sum(1.0 + i for i in range(n))
+
+
+def test_g2_merge_refuses_missing_duplicate_and_foreign(stubbed):
+    H = stubbed
+    pr = H.protocol
+    sets = _g_sets(H)
+    prov = {"subset_sha256": "s" * 64, "pivot_sha256": "p" * 64, "cover_count": 14}
+    docs = [_shard_doc(H, "H9", pr._t_scene_a13(H.fake_adapter.Sim, "default", "H9", sets, None,
+                                                 prov, shard=(i, 3)), i) for i in range(3)]
+    pr.merge_shards(docs)
+    with pytest.raises(SystemExit, match="missing"):
+        pr.merge_shards(docs[:2])
+    with pytest.raises(SystemExit, match="duplicated"):
+        pr.merge_shards([docs[0], docs[1], docs[1]])
+    import copy
+    for field, change in [("commit", "d" * 40), ("params_fingerprint", "x"), ("plan", "frozen"),
+                          ("adapter_source", "b" * 12), ("settings", {"dt": 0.001}),
+                          ("test", "H8"), ("variant", "point")]:
+        bad = copy.deepcopy(docs)
+        bad[1][field] = change
+        with pytest.raises(SystemExit, match="foreign"):
+            pr.merge_shards(bad)
+    for key in ("subset_sha256", "pivot_sha256"):
+        bad = copy.deepcopy(docs)
+        bad[2]["coverage"][key] = "0" * 64
+        with pytest.raises(SystemExit, match="foreign"):
+            pr.merge_shards(bad)
+    other = [_shard_doc(H, "H9", pr._t_scene_a13(H.fake_adapter.Sim, "default", "H9", sets, None,
+                                                  prov, shard=(i, 2)), i) for i in range(2)]
+    with pytest.raises(SystemExit, match="different splits"):
+        pr.merge_shards([docs[0], docs[1], other[1]])
+    bad = copy.deepcopy(docs)
+    bad[1]["done"].append(bad[0]["done"].pop())                  # a unit in the wrong shard
+    with pytest.raises(SystemExit, match="another shard's unit"):
+        pr.merge_shards(bad)
+    bad = copy.deepcopy(docs)
+    bad[0]["done"].pop()
+    with pytest.raises(SystemExit, match="exactly once"):
+        pr.merge_shards(bad)
+    with pytest.raises(SystemExit, match="not a shard"):
+        pr.merge_shards([dict(docs[0], schema="r1/1")] + docs[1:])
+
+
+def test_g3_shard_units_are_deterministic_and_partition(H):
+    pr = H.protocol
+    code = textwrap.dedent(f'''
+        import json, sys
+        sys.path.insert(0, {str(HARNESS)!r})
+        import numpy as np, protocol as pr, common as C
+        g = C.grid(pr.P, pr.CORE_AXES, compliant=True)
+        rng = np.random.default_rng(31)
+        pi = [g[i] for i in sorted(rng.choice(len(g), 20, replace=False))]
+        sel = pr.select_subset(pi, g)
+        sets = {{"A": sel["pi"], "B": sel["subset"], "C": sel["anchors"], "D": sel["anchors"]}}
+        out = {{}}
+        for name in ("H3", "H0"):
+            u = pr.a13_units(name, sets)
+            out[name] = [[pr.unit_key(x) for x in u if x["k"] % 4 == i] for i in range(4)]
+        print(json.dumps(out))
+    ''')
+    runs = [subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, check=True,
+                           env=dict(os.environ, PYTHONHASHSEED=str(seed))).stdout
+            for seed in (1, 2)]
+    assert runs[0] == runs[1]
+    parts = json.loads(runs[0])
+    for name, shards in parts.items():
+        flat = [k for s in shards for k in s]
+        assert len(flat) == len(set(flat))                       # disjoint
+        assert all(shards)
+
+
+def test_g4_shard_refusals_and_unsharded_unchanged(H, env, tmp_path):
+    pr = H.protocol
+    for argv in (["fake", "H9", "--shard", "0/2", "--out", str(tmp_path / "x")],          # no a13
+                 ["fake", "hold", "--plan", "a13", "--shard", "0/2", "--out", str(tmp_path / "x")],
+                 ["fake", "e1", "--plan", "a13", "--shard", "0/2", "--out", str(tmp_path / "x")],
+                 ["fake", "H9", "--plan", "a13", "--shard", "0/2"],                      # no --out
+                 ["fake", "H9", "--plan", "a13", "--shard", "2/2", "--out", str(tmp_path / "x")],
+                 ["fake", "H9", "--plan", "a13", "--shard", "x", "--out", str(tmp_path / "x")]):
+        with pytest.raises(SystemExit):
+            pr.main(argv)
+    r = subprocess.run([sys.executable, str(HARNESS / "run_r1.py"), "fake", "--shard", "0/2",
+                        "--tests", "H9"], cwd=HARNESS, capture_output=True, text=True)
+    assert r.returncode != 0 and "--shard" in r.stderr
+    sch = json.loads((HARNESS / "schema.json").read_text())
+    assert "shard" not in sch["properties"]                     # the record format is unchanged
+
+
+def test_g_end_to_end_on_the_fake(H, env, tmp_path):
+    """Two shards of H9 run as separate processes, merged, against one
+    unsharded process: the same record but for the named fields."""
+    pr, C = H.protocol, H.common
+    g = C.grid(pr.P, pr.CORE_AXES, compliant=False)
+    ids = {pr.core_id(p) for p in g if p["kv"] == 10.0 and p["tau_max"] == 1.0
+           and p["com_x"] == 0.0}                                   # 4 points: S = Pi
+    _write_pivot(H, env, ids, compliant=False)
+    subprocess.run([sys.executable, str(HARNESS / "protocol.py"), "fake", "subset"], cwd=HARNESS,
+                   check=True, capture_output=True)
+    py = [sys.executable, str(HARNESS / "protocol.py")]
+    whole = tmp_path / "whole.json"
+    subprocess.run(py + ["fake", "H9", "--plan", "a13", "--out", str(whole)], cwd=HARNESS,
+                   check=True, capture_output=True)
+    parts = []
+    for i in range(2):
+        f = tmp_path / f"H9-default.s{i}of2.shard"
+        subprocess.run(py + ["fake", "H9", "--plan", "a13", "--shard", f"{i}/2", "--out", str(f)],
+                       cwd=HARNESS, check=True, capture_output=True)
+        parts.append(str(f))
+    merged = tmp_path / "merged.json"
+    subprocess.run(py + ["merge-shards", "--out", str(merged), *parts], cwd=HARNESS, check=True,
+                   capture_output=True)
+    a, b = json.loads(whole.read_text()), json.loads(merged.read_text())
+    assert a["runs"] and C.validate(b, C.load_schema()) == []
+    for k in set(a) | set(b):
+        if k in ("started_utc", "wall_s"):
+            continue
+        if k == "notes":
+            assert b[k][:-1] == a[k]
+            continue
+        assert a[k] == b[k], k
+    with pytest.raises(SystemExit, match="is fixed"):            # a shard fixes the subset
+        _write_pivot(H, env, {pr.core_id(p) for p in g[:30]}, compliant=False)
+        (env / "fake" / Path(parts[0]).name).write_text(Path(parts[0]).read_text())
+        pr.subset_points("fake", "default", False)

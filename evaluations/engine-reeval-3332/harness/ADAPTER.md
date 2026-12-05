@@ -335,6 +335,33 @@ before and after, and writes `R1/results/<engine>/<test>[-<variant>].json`
 a good result. Untimed: every timed number is the timed-runs worker's
 (`timed.py`), one engine at a time (3.332).
 
+**Amendment 13's run set** (3.338.F): `protocol.py <engine> subset` writes
+`subset-<variant>.json` from the pivot record (commit it, with its sha256 in
+3.338's log, before the first scene run); `run_r1.py <engine> --plan a13`
+then runs the scenes and `hold` on that fixed set (tiers A-D; never `pivot`,
+`--quick` or `--points`).
+
+**Sharding one scene** (3.338.G), for a scene too long for one core: a
+scene's run list under `--plan a13` is its units in one order (each
+de-duplicated start, then H0's braking and park per point of Pi); shard i/n
+runs the units k % n == i. Run the n shards as separate processes (same
+commit, same subset), then merge:
+
+    python3 run_r1.py <engine> --plan a13 --tests H3 --shard 0/8   # ... through 7/8
+    # each writes R1/results/<engine>/H3-<variant>.s<i>of8.shard (not .json:
+    # the page never reads a shard; a failed shard writes .s<i>of8.error.json)
+    python3 protocol.py merge-shards --out R1/results/<engine>/H3-<variant>.json \
+        R1/results/<engine>/H3-<variant>.s*of8.shard
+
+`merge-shards` needs no engine. It refuses a missing, duplicated or foreign
+shard (another commit, adapter source, settings, parameters, plan, scene,
+variant, subset or pivot sha256, or n) and a unit missing or run twice, then
+judges the merged runs exactly as an unsharded run does: the record equals
+the unsharded one but for `started_utc` (the earliest shard's), `wall_s`
+(their sum) and one note naming the shards. Shard files are scratch: commit
+the merged record, not the shards; a shard on disk fixes the subset as a
+record does.
+
 ## Record per engine (`evaluations/engine-reeval-3332/<engine>/SETTINGS.md`, F1)
 
 Written before the engine's first recorded run, the documentation cited:
