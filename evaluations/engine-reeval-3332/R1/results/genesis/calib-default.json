@@ -105,6 +105,11 @@
   "measured_m": 0.009883107658482812,
   "timeconst": 0.28267598059664956
  },
+ "soft:a10:shag:10.0:0.02:compliant_1.5mm:mass=3.9:com_x=0.0": {
+  "asked_m": 0.01,
+  "measured_m": 0.010018251604212824,
+  "timeconst": 0.29144869198795237
+ },
  "soft:a10:shag:10.0:0.02:compliant_3mm:mass=3.9:com_x=-0.02": {
   "asked_m": 0.01,
   "measured_m": 0.009997853513529803,
