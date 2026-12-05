@@ -157,6 +157,14 @@ class Recorder:
             self.signals_ok = False
         self.samples.append(row)
 
+    def longest_now(self, t: float) -> dict:
+        """Each (wheel, body) pair's longest spell so far, the open ones
+        counted up to t (H5's wrap, still wrapped when the run ends)."""
+        out = dict(self.longest)
+        for key, t0 in self.spell.items():
+            out[key] = max(out.get(key, 0.0), t - t0)
+        return out
+
     def close_spells(self, t: float) -> None:
         for key, t0 in self.spell.items():
             self.longest[key] = max(self.longest.get(key, 0.0), t - t0)
@@ -338,9 +346,9 @@ def ahead_m(reading: dict, scene) -> float:
             if abs(r * math.sin(b)) < 0.13:
                 best = min(best, ox + r * math.cos(b) - ROVER_HALF_LEN)
     for o in (reading.get("camera") or {}).get("objects", []):
-        fp = o.get("floor_point")
-        if fp is not None:
-            best = min(best, math.hypot(*fp) - ROVER_HALF_LEN)
+        fp = o.get("floor_point")      # body frame, from the body origin (ADAPTER.md)
+        if fp is not None and fp[0] > 0 and abs(fp[1]) < 0.13:
+            best = min(best, float(fp[0]) - ROVER_HALF_LEN)
     return best
 
 
@@ -385,7 +393,8 @@ def phase1(Sim, scene, point, variant, seed, speed, sl, max_s) -> dict:
     touched = {b: v for b, v in run.rec.first.items() if b in names and v[0] >= t_go}
     out = {"stopped": state["stop_t"] is not None, "stop_t": state["stop_t"],
            "first_seen": first_seen, "touched_before_stop": sorted(touched),
-           "blowup": run.rec.blowup, "signals_ok": run.rec.signals_ok}
+           "blowup": run.rec.blowup, "signals_ok": run.rec.signals_ok,
+           "h12_depth": h12_depth(run.rec, scene, speed, float(run.sim.static_deflection))}
     run.close()
     return out
 
@@ -442,7 +451,12 @@ def phase3(run) -> dict:
     for name, b0 in bodies0.items():
         b1 = run.sim.body(name)
         dragged[name] = math.hypot(b1["x"] - b0["x"], b1["y"] - b0["y"])
-    held = [c for c in run.sim.contacts() if c["force"] > 0 and not c["b"] == "floor"]
+    # contacts that hold the Rover: the Rover against a scene body (never the
+    # floor, never Rover against Rover)
+    scene_names = {b.name for b in run.scene.bodies}
+    held = [c for c in run.sim.contacts() if c["force"] > 0
+            and ({c["a"], c["b"]} & scene_names)
+            and any(x.startswith("rover/") for x in (c["a"], c["b"]))]
     return {"back_m": back, "freed": back >= 0.25, "dragged_m": dragged,
             "holding_contacts": [{k: c[k] for k in ("a", "b", "force")} for c in held],
             "samples": len(run.rec.samples) - rows0}
@@ -477,7 +491,8 @@ def scene_metrics(run, t_go: float, speed: float, heading: float) -> dict:
                      else np.asarray([b.pos], dtype=float))
             m.setdefault("deformables", {})[b.name] = {
                 "dragged_m": float(np.linalg.norm(pts[:, :2].mean(0) - start[:, :2].mean(0))),
-                "wrap_s": max([v for (w, nm), v in run.rec.longest.items() if nm == b.name],
+                "wrap_s": max([v for (w, nm), v in run.rec.longest_now(run.sim.time).items()
+                               if nm == b.name],
                               default=0.0)}
     return m
 
@@ -594,10 +609,12 @@ def t_pivot(Sim, variant, quick=False, compliant=True, pts=None, **_):
     return {"points": points, "runs": runs, "bars": bars, "pass": n_ok > 0}
 
 
-def plausible_points(engine: str, variant: str, choice: str, compliant: bool) -> list[dict]:
+def plausible_points(engine: str, variant: str, choice: str, compliant: bool,
+                     quick: bool = False) -> list[dict]:
     """The points a scene searches: the pivot narrowing's plausible ones
     (R1/results/<engine>/pivot-<variant>.json), every point ('all'), or the
-    listed core ids."""
+    listed core ids. A pivot record made under other parameters, or a quick
+    (smoke) one for a full run, is refused: it would narrow the wrong P."""
     grid_pts = C.grid(P, CORE_AXES, compliant=compliant)
     if choice == "all":
         return grid_pts
@@ -607,6 +624,10 @@ def plausible_points(engine: str, variant: str, choice: str, compliant: bool) ->
             raise SystemExit(f"no pivot narrowing at {f}: run `pivot` first (3.332: the pivot "
                              "narrows P before any J is judged), or pass --points all")
         rec = json.loads(f.read_text())
+        if rec.get("params_fingerprint") != C.params_fingerprint(P):
+            raise SystemExit(f"{f} was made under other parameters: run `pivot` again")
+        if rec.get("quick") and not quick:
+            raise SystemExit(f"{f} is a quick (smoke) narrowing: run the full `pivot` first")
         ok = {p["id"] for p in rec["points"] if p["plausible"]}
         return [p for p in grid_pts if core_id(p) in ok]
     want = set(choice.split(","))
@@ -653,9 +674,15 @@ def _conditions(name: str, case: dict, point: dict) -> list[dict]:
 
 
 def _duration(scene, speed: float) -> float:
-    """Long enough to reach the hurdle and go 0.4 m past it, capped at 20 s."""
+    """Long enough to reach the hurdle and go 0.4 m past it at `speed`
+    (H1's crossing line, edge + 0.2 m, included), so a slow run is never
+    'held' only because time ran out; at least 11 s on H2's shag (its 10 s
+    advance); capped at 60 s."""
     d = abs(_feature_x(scene) - scene.start[0]) + 0.4
-    return min(20.0, d / max(speed, 1e-3))
+    t = d / max(speed, 1e-3) + 2.0
+    if scene.name == "H2":
+        t = max(t, 11.0)
+    return min(60.0, t)
 
 
 def t_scene(Sim, variant, name, points, quick=False, sl=None, cases=None, **_):
@@ -738,6 +765,9 @@ def _scene_runs(Sim, variant, scene, pt, pid, seed, v, ang, sl, quick) -> list:
         rows = window(run.rec.samples, t_go, math.inf)
         if mode == "forward":
             m.update(_extras(run, scene, rows, heading))
+        if scene.name in ("H5", "H6"):
+            shares = m.get("min_normal_share") or {}
+            m["high_centred"] = bool(shares) and min(shares.values()) < 0.10
         if scene.name == "H1" and mode == "forward":
             edge = _h1_edge_along(scene)
             m["crossed"] = crossed_edge(rows, heading, edge)
@@ -756,7 +786,11 @@ def _scene_runs(Sim, variant, scene, pt, pid, seed, v, ang, sl, quick) -> list:
         out.append(r2)
         if mode == "forward":
             p3 = phase3(run)
+            # H12 over phases 2 and 3 together (the recorder is the same run's)
+            p3["h12_depth"] = d3 = h12_depth(run.rec, scene, v, float(run.sim.static_deflection))
             out.append(dict(base, phase=3, blowup=run.rec.blowup, metrics=p3,
+                            max_depth_mm=d3["max_mm"], max_depth_beyond_mm=d3["max_beyond_mm"],
+                            static_deflection_mm=d3["static_deflection_mm"],
                             signals={"ok": run.rec.signals_ok}))
         run.close()
     return out
@@ -872,7 +906,8 @@ def judge(name: str, runs: list, points: dict) -> dict:
                           "value": sum(r["blowup"] for r in runs),
                           "threshold": "in every scene, no blow-up (A1's definition) in any seed",
                           "cites": "3.332 H12"}
-    depth_fail = [r for r in p2 if not r["metrics"]["h12_depth"]["pass"]]
+    judged = [r for r in runs if "h12_depth" in r["metrics"]]      # phases 1, 2, 3 and drives
+    depth_fail = [r for r in judged if not r["metrics"]["h12_depth"]["pass"]]
     if p2:
         bars["H12.depth"] = {"kind": "gate", "pass": not depth_fail, "value": len(depth_fail),
                              "threshold": "rigid contact depth under a quarter of the feature at "
@@ -880,8 +915,11 @@ def judge(name: str, runs: list, points: dict) -> dict:
                                           "scenes), under half in impacts; wheel-floor under 3 mm; "
                                           "on a compliant run, beyond its static deflection "
                                           "(amendment 1)",
-                             "detail": {"max_mm": max(r["max_depth_mm"] for r in p2),
-                                        "max_beyond_mm": max(r["max_depth_beyond_mm"] for r in p2)},
+                             "detail": {"max_mm": max(r["metrics"]["h12_depth"]["max_mm"]
+                                                      for r in judged),
+                                        "max_beyond_mm": max(r["metrics"]["h12_depth"]["max_beyond_mm"]
+                                                             for r in judged),
+                                        "runs_judged": len(judged)},
                              "cites": "3.332 H12"}
         sig = all(r["signals"]["ok"] for r in p2 + p3) and all(
             r["signals"].get("torque_every_step", True) for r in p2)
@@ -1026,7 +1064,7 @@ def _j_h8(runs, points):
                          "(body under 1 cm in 3 s while the wheels turn) in >= 3 of 5 seeds",
             "cites": "3.332 H8; 3.228"},
         "H8.J.highcentre": _every_point(_per_point(star), lambda r: min(
-            r["metrics"].get("min_normal_share", {"none": 1.0}).values()) < 0.10,
+            (r["metrics"].get("min_normal_share") or {"none": 1.0}).values()) < 0.10,
             "physics-required: driving onto the 4 cm spoke lifts a driven wheel (normal force "
             "under 10 % of its share) in 5 of 5 seeds at every pivot-plausible point "
             "(amendment 6)", "3.332 H8; amendment 6")}
@@ -1114,9 +1152,6 @@ def _extras(run, scene, rows, heading) -> dict:
     if scene.name in ("H4", "H7") and len(rows) > 1:
         yaw = np.unwrap([r["yaw"] for r in rows])
         m["yaw_change_deg"] = float(math.degrees(yaw[-1] - yaw[0]))
-    if scene.name in ("H5", "H6"):
-        m["high_centred"] = bool(m.get("min_normal_share")) and min(
-            m["min_normal_share"].values()) < 0.10
     return m
 
 
@@ -1563,7 +1598,7 @@ def main(argv=None):
     if a.test == "pivot":
         res = t_pivot(Sim, variant, **kw)
     elif a.test in S.SCENES or a.test == "hold":
-        pts = plausible_points(a.engine, variant, a.points, Sim.COMPLIANT)
+        pts = plausible_points(a.engine, variant, a.points, Sim.COMPLIANT, quick=a.quick)
         if not pts:
             raise SystemExit(f"no points of P to search ({a.points!r}): an engine with no "
                              "pivot-plausible point is out (3.332, decision rule 1)")

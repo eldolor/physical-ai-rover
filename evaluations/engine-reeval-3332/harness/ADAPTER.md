@@ -254,7 +254,8 @@ rig.snapshot(sim) -> dict          # every sensor cast at sim's current instant:
                                    #    "depth":  {"image": HxW m, inf = none; "bodies": HxW str},
                                    #    "band":   robot/oakd_depth.py's band reduction (a dict),
                                    #    "camera": {"objects": [{"name": body, "box": (u0, v0, u1,
-                                   #               v1) px, "floor_point": (x, y) m | None}]}}
+                                   #               v1) px, "floor_point": (x, y) m | None,
+                                   #               in the BODY frame from its origin}]}}
 sensors.chassis_mask(sim, P, pan, tilt, hfov_deg) -> bool HxW   # E1b, from cast_rays(include_self)
 reference.cast_rays(P, scene, chassis, origins, dirs, max_range, include_self=False)
                                    # the analytic answer key, same returns as Sim.cast_rays,

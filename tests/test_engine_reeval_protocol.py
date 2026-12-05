@@ -195,7 +195,7 @@ def test_ahead_reads_scan_and_camera(H):
 # -- the judging, on made-up runs ----------------------------------------------------
 
 def _run(scene, case, pid, seed, speed, phase=2, **m):
-    base = {"mode": "forward", "h12_depth": {"pass": True}}
+    base = {"mode": "forward", "h12_depth": {"pass": True, "max_mm": 0.1, "max_beyond_mm": 0.1}}
     base.update(m)
     return {"scene": scene, "case": case, "point_id": pid, "seed": seed, "speed": speed,
             "phase": phase, "blowup": False, "max_depth_mm": 0.1, "max_depth_beyond_mm": 0.1,
@@ -368,3 +368,29 @@ def test_h8_high_centring_is_every_seed_at_every_point(H):
     one_miss = good[:-1] + [_run("H8", {"kind": "star"}, "b", 4, 0.2, **level)]
     bar = pr.judge("H8", one_miss, {})["H8.J.highcentre"]
     assert not bar["pass"] and bar["detail"]["points_failed"] == ["b"]
+
+
+def test_review_fixes_b(H, env, tmp_path):
+    """3.338.B's review: slow runs long enough to cross; open wrap spells
+    counted; only scene bodies hold the Rover; a quick or stale pivot is
+    refused for a full scene run; camera floor points only in the corridor."""
+    pr, S, C = H.protocol, H.scenes, H.common
+    sc = S.build("H1", pr.P, _pt(H), dict(EDGE12))
+    assert 0.03 * pr._duration(sc, 0.03) > H.protocol.P["scenes"]["H1"]["edge_x"] + 0.2
+    h2 = S.build("H2", pr.P, _pt(H), {"kind": "shag", "sink_mm": 5.0})
+    assert pr._duration(h2, 0.1) >= 11.0
+    rec = pr.Recorder.__new__(pr.Recorder)
+    rec.longest, rec.spell = {("L0", "towel"): 1.0}, {("L0", "towel"): 3.0}
+    assert rec.longest_now(10.0)[("L0", "towel")] == 7.0
+    off = {"camera": {"objects": [{"floor_point": (0.3, 0.25)}]}}
+    assert pr.ahead_m(off, None) == math.inf
+    piv = env / "fake" / "pivot-default.json"
+    piv.parent.mkdir(parents=True, exist_ok=True)
+    piv.write_text(json.dumps({"quick": True, "params_fingerprint": C.params_fingerprint(pr.P),
+                               "points": []}))
+    with pytest.raises(SystemExit, match="quick"):
+        pr.plausible_points("fake", "default", "plausible", False, quick=False)
+    assert pr.plausible_points("fake", "default", "plausible", False, quick=True) == []
+    piv.write_text(json.dumps({"quick": False, "params_fingerprint": "old", "points": []}))
+    with pytest.raises(SystemExit, match="other parameters"):
+        pr.plausible_points("fake", "default", "plausible", False)

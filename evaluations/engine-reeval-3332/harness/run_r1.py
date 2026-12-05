@@ -115,6 +115,10 @@ def main(argv=None) -> int:
             res = run(a.engine, t, v, Path(a.results), extra if t not in ("pivot",) else
                       (["--quick"] if a.quick else []))
             failed += "error" in res
+            if t == "pivot" and "error" in res:
+                # never judge scenes on an older narrowing (3.332: the pivot narrows P first)
+                print(f"{a.engine} {v}: pivot failed; its scenes are not run", flush=True)
+                break
     return 1 if failed else 0
 
 
