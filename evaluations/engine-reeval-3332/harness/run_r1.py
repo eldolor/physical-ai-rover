@@ -129,6 +129,11 @@ def main(argv=None) -> int:
     if a13 and (a.quick or a.points):
         ap.error("--plan a13 is refused with --quick or --points: amendment 13 fixes its points "
                  "from the subset file and never rescales seeds (3.338)")
+    if a13 and "pivot" in tests:
+        if a.tests != ",".join(TESTS):
+            ap.error("--plan a13 never re-runs `pivot`: a new pivot record changes the sha256 "
+                     "the committed subset is fixed on (amendment 13)")
+        tests = [t for t in tests if t != "pivot"]
     extra = (["--quick"] if a.quick else []) + ["--points", a.points or "plausible"]
     failed = 0
     for v in vs:

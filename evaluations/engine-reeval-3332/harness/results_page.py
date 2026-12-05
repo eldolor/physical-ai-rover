@@ -356,12 +356,12 @@ def bar_cell(engine: str, bar_id: str, entries: list) -> Cell:
     judged = kind in ("J", "gate")
     if True in verdicts and False in verdicts:
         state = "mixed"
-    elif True in verdicts:
-        state = "met"
     elif False in verdicts:
         state = "failed" if judged else "recorded"
-    elif pending:
+    elif pending:                      # never shown as met while a variant is pending
         state = "pending"
+    elif True in verdicts:
+        state = "met"
     else:
         state = "recorded"
     detail = "; ".join(sorted({fmt(e[2].get("threshold"), 160) for e in entries if e[2].get("threshold")}))
@@ -641,9 +641,12 @@ def build(round_dir: Path = ROUND, engines=ENGINES, commit: str = "", title: str
                         key=lambda x: GROUP_IDS.index(x) if x in GROUP_IDS else 99)
         e4_fail = any(e2 == e and g == "E4" for (e2, g, _b) in hard)
         missing = [t for t in EXPECTED_TESTS if t not in ran.get(e, set())]
+        n_pend = sum(1 for (g, _b, e2), c in cells.items() if e2 == e and c.state == "pending")
         txt = []
         if out_of:
             txt.append("out (" + ", ".join(out_of) + ")")
+        if n_pend:
+            txt.append(f"pending: {n_pend} J not met on R1's subset (never ranked on, amendment 13)")
         if e4_fail:
             txt.append("fails E4: out unless every engine fails it")
         if missing:

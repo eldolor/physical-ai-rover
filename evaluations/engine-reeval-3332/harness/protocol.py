@@ -1159,6 +1159,20 @@ SOME_POINT_J = ("H1.J.edge12", "H1.J.carpet_pitch", "H2.J", "H3.J.board", "H3.J.
                 "H3.J.shoes", "H8.J.legs")
 EVERY_POINT_J = ("H8.J.highcentre", "H9.J")
 TIER_POINTS = {"A": "Pi", "B": "S", "C": "S1", "D": "S1"}
+# Each "some point" J's frozen inputs: the scene and the cases it reads, and
+# the speeds its bar names (else the scene's own). With S = Pi a miss is final
+# only where tier B ran all of them (amendment 13: elimination is concluded
+# once the J's frozen inputs are searched at every point of Pi, R1 plus D1).
+SOME_POINT_J_CASES = {
+    "H1.J.edge12": ("H1", {"kind": "step", "height": 0.012, "top": "hardwood", "angle_deg": 0.0}),
+    "H1.J.carpet_pitch": ("H1", {"kind": "step", "top": "carpet", "angle_deg": 0.0}),
+    "H2.J": ("H2", {"kind": ("shag", "shag_block")}),
+    "H3.J.board": ("H3", {"kind": "board", "floor": "carpet"}),
+    "H3.J.overhang": ("H3", {"tilt": "overhang"}),
+    "H3.J.shoes": ("H3", {"kind": "shoes"}),
+    "H8.J.legs": ("H8", {"kind": "legs"}),
+}
+SOME_POINT_J_SPEEDS = {"H1.J.carpet_pitch": (RUNS["nav2_speed"],)}
 
 
 def _sha256_file(path) -> str:
@@ -1269,7 +1283,7 @@ def subset_points(engine: str, variant: str, compliant: bool) -> tuple[dict, str
     doc = _subset_doc(engine, variant, compliant)
     text = _subset_text(doc)
     out = subset_path(engine, variant)
-    if out.exists() and out.read_text() != text:
+    if not out.exists() or out.read_text() != text:
         done = sorted(t for t in FROZEN_BY if (out.parent / f"{t}-{variant}.json").exists())
         if done:
             raise SystemExit(f"{out} is fixed: scene results exist for {engine} {variant} "
@@ -1479,34 +1493,63 @@ def _tier_text(t: str, d: dict) -> str:
             f"{', '.join(d['modes'])}")
 
 
+def j_inputs_searched(bid: str) -> bool:
+    """Whether tier B runs all of a 'some point' J's frozen inputs at each
+    point it searches: every condition, the speeds its bar reads (else the
+    scene's own) and the scene's angles, for every case the J reads."""
+    name, want = SOME_POINT_J_CASES[bid]
+    plan = PLAN[name]
+    speeds = set(SOME_POINT_J_SPEEDS.get(bid, plan.get("speeds", RUNS["speeds"])))
+    angles = set(plan.get("angles", RUNS["angles_deg"]))
+    nominal = C.nominal_point(P)
+    read = [c for c in S.cases(name, P)
+            if all(c.get(k) in v if isinstance(v, tuple) else c.get(k) == v
+                   for k, v in want.items())]
+    items = [i for i in a13_tiers(name) if i["tier"] == "B" and i["case"] in read]
+    if not read or {json.dumps(i["case"], sort_keys=True) for i in items} != \
+            {json.dumps(c, sort_keys=True) for c in read}:
+        return False
+    return all(len(_conditions(name, i["case"], nominal, i["design"]))
+               == len(_conditions(name, i["case"], nominal, "all"))
+               and set(i["speeds"]) >= speeds
+               and set(i["angles"]) >= ({0.0} if "angle_deg" in i["case"] else angles)
+               for i in items)
+
+
 def a13_scope(name: str, bars: dict, cov: dict) -> None:
     """Puts `scope` (full | run_set) and `coverage` on every bar (amendment
-    13, 'How each bar is judged on this set'); a 'for some point in P' J not
-    met on S, with S short of Pi, becomes pending: pass None and
-    `not_met_subset`, never a failure and never a pass."""
+    13, 'How each bar is judged on this set'). A 'for some point in P' J met
+    at a point of S is met, final (scope full). Not met, it is pending --
+    pass None and `not_met_subset`, never a failure and never a pass --
+    unless S = Pi and tier B ran all of its frozen inputs (then final)."""
     tiers = cov["tiers"]
-    whole = cov["subset"] >= cov["pi"]          # S = Pi: every J verdict is final
+    whole = cov["subset"] >= cov["pi"]          # S = Pi
     for bid, bar in bars.items():
+        final_miss = False
         if name in ("H0", "H11"):              # tier A at every point, unchanged
             scope, ts = "full", sorted(tiers)
         elif bid in SOME_POINT_J:
-            scope, ts = ("full" if whole else "run_set"), ["B"]
+            final_miss = whole and j_inputs_searched(bid)
+            met = bar.get("pass") is True
+            scope, ts = ("full" if met or final_miss else "run_set"), ["B"]
         elif bid in EVERY_POINT_J:
             scope, ts = "full", ["A"]
         elif bid == "E2":
             scope, ts = "full", sorted(tiers)
-        elif bid in ("H5.J", "H6.J", "H10.J"):
+        elif bid in ("H5.J", "H6.J"):          # forward runs: tier B (S1's are B's too)
             scope, ts = "run_set", ["B"]
-        else:                                  # H12, E3 and anything else: the set that ran
+        else:                                  # H10.J (every phase-2 mode), H12, E3, the rest
             scope, ts = "run_set", sorted(tiers)
         ts = [t for t in ts if t in tiers]
         bar["scope"] = scope
         bar["coverage"] = {"plan": A13, "tiers": ts,
                            "text": "; ".join(_tier_text(t, tiers[t]) for t in ts)}
-        if bid in SOME_POINT_J and bar.get("pass") is False and not whole:
+        if bid in SOME_POINT_J and bar.get("pass") is False and not final_miss:
             bar["pass"] = None
             bar["not_met_subset"] = True
-            bar["value"] = f"NOT MET on R1's subset ({cov['subset']} of {cov['pi']})"
+            bar["value"] = (f"NOT MET on R1's subset ({cov['subset']} of {cov['pi']})" if not whole
+                            else f"NOT MET on R1's run set (all {cov['pi']} points, not all of "
+                                 "its conditions and speeds: D1)")
 
 
 def _t_scene_a13(Sim, variant, name, sets, sl, prov) -> dict:
@@ -1531,8 +1574,10 @@ def _t_scene_a13(Sim, variant, name, sets, sl, prov) -> dict:
         for r in _h0_runs(Sim, variant, sets["A"], False):
             r["tiers"] = ["A"]
             runs.append(r)
-    bars = judge(name, runs, recpoints)
     cov = a13_coverage(name, sets, runs, prov or {})
+    if not runs:                       # G: amendment 13 runs nothing there; nothing is judged
+        return {"points": [], "runs": [], "bars": {}, "pass": None, "plan": A13, "coverage": cov}
+    bars = judge(name, runs, recpoints)
     a13_scope(name, bars, cov)
     gate = [b for b in bars.values() if b["kind"] in ("gate", "J")]
     return {"points": list(recpoints.values()), "runs": runs, "bars": bars,

@@ -919,6 +919,10 @@ def test_a13_subset_is_fixed_on_the_record(H, env):
         pr.plausible_points("fake", "default", "subset", False)
     with pytest.raises(SystemExit, match="is fixed"):
         pr.subset_points("fake", "default", False)
+    f = env / "fake" / "subset-default.json"
+    f.unlink()                                                # nor by deleting the file
+    with pytest.raises(SystemExit, match="is fixed"):
+        pr.subset_points("fake", "default", False)
     (env / "fake" / "H1-default.json").unlink()
     pr.subset_points("fake", "default", False)                # no scene result: a new subset
     # a hand-edited subset is refused even on its own pivot record
@@ -1020,6 +1024,17 @@ def test_a13_a_j_not_met_on_the_subset_is_pending(H):
     h0 = {"H12.park": {"kind": "gate", "pass": True}}
     pr.a13_scope("H0", h0, _cov(16, 122))
     assert h0["H12.park"]["scope"] == "full"
+    met = {"H3.J.board": {"kind": "J", "pass": True, "points_met": ["x"]}}
+    pr.a13_scope("H3", met, _cov(16, 122))                     # met at a point of S: final
+    assert met["H3.J.board"]["pass"] is True and met["H3.J.board"]["scope"] == "full"
+    # S = Pi, but tier B ran 9 of the carpet board's 27 conditions at 0.1-0.3 m/s: pending (D1)
+    part = {"H3.J.board": {"kind": "J", "pass": False}, "H8.J.legs": {"kind": "J", "pass": False}}
+    pr.a13_scope("H3", part, _cov(12, 12))
+    assert part["H3.J.board"]["pass"] is None and part["H3.J.board"]["not_met_subset"]
+    assert part["H8.J.legs"]["pass"] is None                   # 0.03 m/s not in tier B
+    assert {b: pr.j_inputs_searched(b) for b in pr.SOME_POINT_J} == {
+        "H1.J.edge12": True, "H1.J.carpet_pitch": True, "H2.J": True, "H3.J.board": False,
+        "H3.J.overhang": False, "H3.J.shoes": False, "H8.J.legs": False}
 
 
 def test_a13_page_shows_pending_and_run_set(H):
@@ -1034,6 +1049,9 @@ def test_a13_page_shows_pending_and_run_set(H):
     c = rp.bar_cell("mujoco", "H12.depth", [("default", rec, ok)])
     assert c.state == "met" and "met on R1's run set" in c.text and "coverage: tier B" in c.text
     assert "td.pending" in rp.CSS
+    met = {"kind": "J", "pass": True, "scope": "full"}
+    c = rp.bar_cell("drake", "H3.J.board", [("point", rec, met), ("hydroelastic", rec, pend)])
+    assert c.state == "pending"                                # never green while a variant is pending
 
 
 def test_a13_scene_record_on_the_fake(H, env):
@@ -1091,6 +1109,10 @@ def test_a13_cli_refusals_and_hold_at_s(H, env, monkeypatch, tmp_path):
     rec = json.loads(out.read_text())
     assert seen["n"] == 16 and rec["plan"] == "amendment13" and rec["coverage"]["subset"] == 16
     assert rec["bars"]["H1.R.hold_speed"]["scope"] == "run_set"
-    r = subprocess.run([sys.executable, str(HARNESS / "run_r1.py"), "fake", "--plan", "a13",
-                        "--quick", "--tests", "H9"], cwd=HARNESS, capture_output=True, text=True)
-    assert r.returncode != 0 and "--plan a13" in r.stderr
+    for extra in (["--quick", "--tests", "H9"], ["--tests", "pivot,H9"]):
+        r = subprocess.run([sys.executable, str(HARNESS / "run_r1.py"), "fake", "--plan", "a13",
+                            *extra], cwd=HARNESS, capture_output=True, text=True)
+        assert r.returncode != 0 and "--plan a13" in r.stderr
+    g_rec = pr.t_scene(H.fake_adapter.Sim, "default", "G", [], plan=pr.A13,
+                       sets={"A": g[:2], "B": g[:2], "C": g[:1], "D": g[:1]})
+    assert g_rec["runs"] == [] and g_rec["bars"] == {} and g_rec["pass"] is None
