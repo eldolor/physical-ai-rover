@@ -219,11 +219,24 @@ rig.on_step(sim)                   # after every sim.step(1): casts what is due 
                                    #   10 Hz, astern_occluded), depth at 15 fps and its floor
                                    #   band (robot/oakd_depth.py's _band), the camera stand-in,
                                    #   the IMU and wheels at 20 Hz
-rig.read() -> dict                 # at decision time, with E5's ages applied:
-                                   #   {"scan", "depth", "band", "camera", "imu", "wheels"}
+rig.read() -> dict                 # at decision time, with E5's faults and ages applied:
+                                   #   snapshot()'s keys plus "imu" and "wheels", each reading
+                                   #   with its "t" (the sim time it was cast or sampled)
+rig.snapshot(sim) -> dict          # every sensor cast at sim's current instant: no timing,
+                                   #   no faults (E1's static comparison):
+                                   #   {"scan":   {"ranges": (450,) m, inf = none; "bodies": (450,)
+                                   #               str; "astern_occluded": bool},
+                                   #    "depth":  {"image": HxW m, inf = none; "bodies": HxW str},
+                                   #    "band":   robot/oakd_depth.py's band reduction (a dict),
+                                   #    "camera": {"objects": [{"name": body, "box": (u0, v0, u1,
+                                   #               v1) px, "floor_point": (x, y) m | None}]}}
 sensors.chassis_mask(sim, P, pan, tilt, hfov_deg) -> bool HxW   # E1b, from cast_rays(include_self)
 reference.cast_rays(P, scene, chassis, origins, dirs, max_range, include_self=False)
-                                   # the analytic answer key, same returns as Sim.cast_rays
+                                   # the analytic answer key, same returns as Sim.cast_rays,
+                                   #   against the scene as built (free bodies where they
+                                   #   start) and the Rover at `chassis`. E1 compares
+                                   #   rig.snapshot(sim) with rig.snapshot(<sim whose cast_rays is
+                                   #   this>) at seeded static poses, before any step
 reference.chassis_mask(P, pan, tilt, hfov_deg, width, height) -> bool HxW
 faults.Faults(P, spec, seed)       # E5: spec {sensor: {fault: on}}; passed to Rig(faults=)
 glare.bands(sim, P, scene, chassis, tilt) -> {"bands": [10 floats], "ring": int,
