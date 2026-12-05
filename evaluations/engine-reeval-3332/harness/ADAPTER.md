@@ -43,6 +43,9 @@ class Sim:
                               #   False: the grid runs "rigid" only (3.332, P)
     CAN_RENDER: bool          # render() works on the container's CPU
     CAN_DEPTH: bool           # depth_image() is native (else the sensor layer casts rays)
+    RAYS: str                 # how cast_rays is served: "cast" (a ray-cast query) or
+                              #   "rendered_depth" (the engine's depth and label render,
+                              #   e.g. Drake, which has no ray-cast query); same returns either way
     dt: float                 # s: the engine's own documented stable step (SETTINGS.md cites it)
     time: float               # s: sim time since construction
 
@@ -57,6 +60,7 @@ class Sim:
     def max_penetration(self) -> float: ...
     def body(self, name: str) -> dict: ...
     def points(self, name: str) -> "ndarray (N, 3)": ...
+    def deform_info(self, name: str) -> dict: ...      # cloth/cable: {"model", "resolution"}
     def cast_rays(self, origins, dirs, max_range: float, include_self: bool = False
                   ) -> tuple["dist (N,)", "body (N,)", "material (N,)"]: ...
     def depth_image(self, pos, rot, hfov_deg, width, height, near, far) -> "HxW float32": ...  # CAN_DEPTH only
@@ -73,7 +77,7 @@ class Sim:
   bodies (below). `point` is one point of P, a dict with every key of
   `common.P_AXES` (`mass` kg, `com_x` m, `driven` "outer4"|"all6", `kv`
   N m s/rad, `tau_max` N m, `floor_friction`, `carpet_friction`,
-  `board_mass` kg, `board_friction`, `compliance` "rigid"|"compliant"). The
+  `board_mass` kg, `board_friction`, `compliance` "rigid"|"compliant_1.5mm"|"compliant_3mm"). The
   friction and board axes are already resolved into the scene's materials and
   masses; the adapter reads `mass`, `com_x`, `driven`, `kv`, `tau_max` and
   `compliance` itself.
@@ -115,10 +119,26 @@ Seven bodies in every engine:
   spin free on their joints with damping `rover.wheel.free_damping`. A step
   that must shrink because of how the servo is applied is a harness defect:
   record it in SETTINGS.md and report it; it is fixed, not scored.
-* **Compliance:** `point["compliance"] == "compliant"` switches every
-  Rover-to-scene and Rover-to-floor contact to the engine's softest
-  documented compliant contact (3.332's "Edge and tyre compliance" row);
-  "rigid" is its rigid contact. Cite the document in SETTINGS.md.
+* **Compliance** (3.332's "Edge and tyre compliance" row, with amendment 1
+  in 3.338's file): three values, the same in every engine (F4). "rigid" is
+  the engine's rigid contact. "compliant_1.5mm" and "compliant_3mm" make
+  every Rover-to-scene and Rover-to-floor contact deflect
+  `common.static_deflection(P, point)` (1.5 or 3 mm) statically under the
+  Rover's own weight at the point's mass. **Mapping it is the adapter's
+  duty:** derive the engine's stiffness parameter (a penalty stiffness, a
+  hydroelastic modulus, solref's time constant, ...) so the Rover at rest on
+  flat floor at this point sinks that much (its chassis z against the rigid
+  run's), measure it, cache the mapping with `common.cal_load`/`cal_save` as
+  for the soft layers, set `self.static_deflection` to the measured sink (m;
+  0.0 on a rigid run), and record the parameter, its value and the measured
+  deflection in SETTINGS.md with the engine's document cited. An engine with
+  no compliant contact sets `COMPLIANT = False` and runs rigid only.
+* **H12's depth on a compliant run** (amendment 1): its limits (3 mm
+  wheel-floor; 1 mm on the edge scenes; the quarter and half of a feature)
+  apply to penetration BEYOND `self.static_deflection`; on a rigid run to the
+  total. `contacts()` reports the total depth; the protocol subtracts, and
+  each record carries both numbers (`max_depth_mm`, `max_depth_beyond_mm`,
+  `static_deflection_mm`).
 
 ### The scene (`scenes.Scene`)
 
@@ -135,10 +155,12 @@ are placed by `shape.pos`/`shape.quat` in the body frame, the body by
 | `free` | a free rigid body of `body.mass`, its centre of mass the solid's (uniform density over its shapes), starting at rest |
 | `kinematic` | a body moved by the engine to `scenes.kinematic_pose(body, sim.time)` (pose and velocity) every step, at infinite mass for contact; it pushes the Rover (H10) |
 | `soft` | a compliant layer (H2's shag, the cushion): the engine's own documented compliant-contact model, calibrated so the Rover at rest on it sinks `body.soft["sink_mm"]` (within 30 %), damping ratio `soft["damping_ratio"]` where the model takes one. Cache the calibration with `common.cal_load`/`cal_save` (keyed by the point and variant) under `R1/results/<engine>/calib-<variant>.json`; set `self.calibrated_sink_mm` to the measured value |
-| `cloth` | F3: the engine's native cloth, or a documented approximation (a grid of particles or capsules), of `body.mass`; `deform["form"]` is "sheet" (the box shape's extents, its thickness the box's z) or "ball" (a balled sock: the sphere); `deform`'s stiffness and resolution are `[PLACEHOLDER]`s |
-| `cable` | F3: native cable or a chain of capsules along `deform["path"]` (world points), diameter `deform["diameter"]`, total mass `body.mass` |
+| `cloth` | F3: the engine's native cloth, or a documented approximation (a grid of particles or capsules), of `body.mass`; `deform["form"]` is "sheet" (the box shape's extents, its thickness the box's z) or "ball" (a balled sock: the sphere); `deform`'s stiffnesses are `[PLACEHOLDER]`s. Its tile is the finest the engine can step, at or under `deform["max_resolution"]` (0.05 m; amendment 5) |
+| `cable` | F3: native cable or a chain of capsules along `deform["path"]` (world points, sampled every `path_step`), diameter `deform["diameter"]`, total mass `body.mass`. Its segment is the finest the engine can step, at or under `deform["max_segment"]` (0.03 m; amendment 5) |
 
-Record in SETTINGS.md which cloth and cable model was used (F3).
+Record in SETTINGS.md which cloth and cable model was used (F3) and the
+resolution actually stepped; `deform_info(name)` returns the same,
+`{"model": str, "resolution": m}`, and every record carries it.
 
 * **Patches** (`scene.patches`): flush regions of the floor (top at z = 0)
   with their own material, H7's spill. No step may be introduced: a box
@@ -188,7 +210,10 @@ Record in SETTINGS.md which cloth and cable model was used (F3).
 * `points(name)`: a cloth's or cable's current points, (N, 3).
 * `cast_rays(origins, dirs, max_range, include_self=False)`: (N, 3) origins
   and directions (any length) in the world; the ENGINE's own ray casting
-  (E1: never `reference.py`, which is the answer key). Returns `dist` (N,)
+  (E1: never `reference.py`, which is the answer key). An engine with no
+  ray-cast query may serve it from its own rendered depth and label images
+  (`RAYS = "rendered_depth"`; say how rays map to pixels in SETTINGS.md); it
+  is judged by E1 exactly as a cast. Returns `dist` (N,)
   float (m, `inf` beyond `max_range` or no hit), `body` (N,) the hit body's
   name (`floor`, a scene body, or with `include_self` `rover/<part>`; `""`
   on a miss), and `material` (N,) its material name (`"rover"` for the Rover,
