@@ -24,6 +24,13 @@ NOT_SEEN = json.dumps({"target_visible": False, "target_direction": "not_visible
                        "action": "LEFT", "reasoning": "no"})
 
 
+@pytest.fixture(autouse=True)
+def _no_299_walks(monkeypatch):
+    """The fake corpus has none of 3.48's walks; tests that want the set
+    name their own."""
+    monkeypatch.setattr(ab, "SET_299_WALKS", ())
+
+
 def _jpeg() -> bytes:
     buf = io.BytesIO()
     Image.new("RGB", (64, 48), (120, 90, 60)).save(buf, "JPEG")
@@ -264,6 +271,38 @@ def test_a_negative_limit_is_refused(tmp_path, monkeypatch):
 
 # --- the Opus 5.5 baseline, the 299 set, v1beta (2026-12-05) -----------------
 
+def test_a_missing_299_walk_refuses_the_pin(tmp_path, monkeypatch):
+    monkeypatch.setattr(ab, "SET_299_WALKS", ("walk-b", "walk-gone"))
+    with pytest.raises(SystemExit, match="walk-gone"):
+        ab.pin(_corpus(tmp_path))
+
+
+def test_the_299_set_is_never_judged(tmp_path, monkeypatch):
+    monkeypatch.setattr(ab, "SET_299_WALKS", ("walk-a",))
+    m = ab.pin(_corpus(tmp_path))
+    base = _answers(m, [GOOD, NOT_SEEN, GOOD], "base") + _answers(m, [GOOD] * 4, "base", "identity299")
+    er2 = _answers(m, [GOOD, NOT_SEEN, GOOD], "er2") + _answers(m, ["x"] * 4, "er2", "identity299")
+    v = ab.verdict(er2, base, m, (1.0, 1.0))
+    assert v["er2_parse_rate"] == 1.0
+    assert v["identity299"]["er2"]["unparsed"] == 4
+
+
+def test_a_cut_reply_is_charged_what_it_was_billed(monkeypatch):
+    monkeypatch.setattr(ab.vision_core, "_get_client", lambda m: object())
+    monkeypatch.setattr(ab.vision_core, "_converse", _Bedrock("max_tokens"))
+    a = ab.ask_one(ab.BedrockBaseline(), "k", _jpeg(), "image/jpeg", "x")
+    assert (a.input_tokens, a.output_tokens) == (10, 20)
+
+
+def test_the_baseline_is_priced_by_its_own_model(tmp_path):
+    m = ab.pin(_corpus(tmp_path))
+    er2 = _answers(m, [GOOD], "er2")
+    old = [ab.Answer(a.key, ab.RECORDED_MODEL, 1.0, True, input_tokens=1000,
+                     output_tokens=1000, extra=a.extra) for a in er2]
+    v = ab.verdict(er2, old, m)
+    assert v["cost_per_call_usd"]["baseline"] == pytest.approx((5.5 + 27.5) / 1000)
+
+
 def test_the_299_set_takes_every_labelled_frame_of_its_walks(tmp_path, monkeypatch):
     monkeypatch.setattr(ab, "SET_299_WALKS", ("walk-b",))
     m = ab.pin(_corpus(tmp_path))
@@ -284,6 +323,7 @@ def test_the_same_frame_in_two_sets_is_asked_in_each(tmp_path, monkeypatch):
 
 
 def test_the_er2_client_asks_v1beta(monkeypatch):
+    pytest.importorskip("google.genai")
     monkeypatch.setenv("GEMINI_API_KEY", "test-not-a-key")
     c = ab.GeminiER2()
     assert c._client._api_client._http_options.api_version == "v1beta"
@@ -321,3 +361,12 @@ def test_a_cut_baseline_reply_is_a_failure_not_a_fragment(monkeypatch):
 
 def test_the_baseline_price_comes_from_models_json():
     assert ab.baseline_price() == (4.4, 22.0)
+
+
+def test_a_file_from_another_model_is_not_resumed(tmp_path):
+    root = _corpus(tmp_path)
+    m = ab.pin(root)
+    out = tmp_path / "o.jsonl"
+    ab.run(Fake([GOOD], model="old-model"), m, "identity", root, 1, out)
+    with pytest.raises(SystemExit, match="old-model"):
+        ab.run(Fake([GOOD]), m, "identity", root, 2, out)

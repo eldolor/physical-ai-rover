@@ -1,8 +1,9 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 # Copyright (C) 2026 Anshu Gaind
 """
-ab.py -- 3.348: Gemini Robotics-ER 2 against the deployed cloud model, on
-pinned recorded frames. Offline: no mission, no motion, nothing in robot/,
+ab.py -- 3.348: Gemini Robotics-ER 2 against Claude Opus 5.5 (the baseline,
+amendment 12: not /navigate's deployed model or settings), on pinned
+recorded frames. Offline: no mission, no motion, nothing in robot/,
 brain/, control/ or service/ changes.
 
     python evaluations/gemini-er2-ab-3348/ab.py pin                 # writes manifest.json (free)
@@ -77,6 +78,7 @@ BASELINE_MAX_TOKENS = 1024
 SET_299_WALKS = ("blue-bottle-20260907-142454", "blue-bottle-20260907-185007",
                  "blue-shoes-20260907-152528", "red-backpack-20260907-144856")
 SETS = ("identity", "identity299", "navigate")
+JUDGED_SETS = ("identity", "navigate")      # criteria 2-7; identity299 is reported only
 ER2_MODEL = "gemini-robotics-er-2-preview"
 ER2_THINKING = "medium"              # the robotics overview's advice
 PROMPT_VARIANT = "default"           # the deployed one (no override in serverless.yaml)
@@ -123,6 +125,10 @@ def pin(root: Path, recorded_model: str = RECORDED_MODEL) -> dict:
                 identity.append({"walk": walk.name, "frame": path.name,
                                  "target": walk.target, "visible": visible,
                                  "media_type": _media_type(path), "sha256": _sha(path)})
+    missing = set(SET_299_WALKS) - set(targets)
+    if missing:
+        raise SystemExit(f"3.48's walks missing from the corpus: {sorted(missing)}; "
+                         "identity299 would not be 3.48's set")
     navigate = []
     for name in sorted(targets):
         jl = root / name / "walk.jsonl"
@@ -195,6 +201,15 @@ def check(manifest: dict, root: Path) -> list:
 # Asking. The client is injected; the real ones are at the bottom.
 # ---------------------------------------------------------------------------
 
+class CallFailed(RuntimeError):
+    """A reply that came back but cannot be used (cut on max_tokens), with
+    the usage it was billed for, so the failure is charged what it cost."""
+
+    def __init__(self, message: str, usage: dict):
+        super().__init__(message)
+        self.usage = usage
+
+
 class Client(Protocol):
     model: str
 
@@ -255,8 +270,11 @@ def ask_one(client: Client, key: str, image_bytes: bytes, media_type: str,
         return Answer(key, client.model, deadline_s, ok=False, timed_out=True,
                       error="deadline", extra=extra)
     except Exception as exc:  # noqa: BLE001 -- a failed call is a result here
+        usage = getattr(exc, "usage", None) or {}
         return Answer(key, client.model, clock() - started, ok=False,
-                      error=f"{type(exc).__name__}: {exc}"[:300], extra=extra)
+                      error=f"{type(exc).__name__}: {exc}"[:300],
+                      input_tokens=usage.get("input_tokens"),
+                      output_tokens=usage.get("output_tokens"), extra=extra)
     finally:
         if own:
             pool.shutdown(wait=False, cancel_futures=True)
@@ -284,8 +302,12 @@ def run(client: Client, manifest: dict, which: str, root: Path, limit: int,
     stopped run never counts a frame twice. A frame whose bytes no longer
     match the pin is refused, not asked."""
     answers = []
-    done = ({(a.extra.get("set"), a.key) for a in load_answers(out)}
-            if out.is_file() else set())
+    prior = load_answers(out) if out.is_file() else []
+    others = {a.model for a in prior} - {client.model}
+    if others:
+        raise SystemExit(f"{out} holds answers from {sorted(others)}, not {client.model}; "
+                         "use a new --out")
+    done = {(a.extra.get("set"), a.key) for a in prior}
     pool = cf.ThreadPoolExecutor(max_workers=1)
     try:
         with out.open("a") as fh:
@@ -389,7 +411,9 @@ def verdict(er2: list, base: list, manifest: dict, base_price: Optional[tuple] =
     ne, nb = navigate_score(er2, manifest), navigate_score(base, manifest)
     # Of the replies that came back (timeouts and raised calls are criterion
     # 4's), the share that parsed.
-    replied = [a for a in er2 if not a.timed_out and (a.ok or a.error == "unparsed")]
+    judged_e = [a for a in er2 if a.extra.get("set") in JUDGED_SETS]
+    judged_b = [a for a in base if a.extra.get("set") in JUDGED_SETS]
+    replied = [a for a in judged_e if not a.timed_out and (a.ok or a.error == "unparsed")]
     parse_rate = (sum(1 for a in replied if a.ok) / len(replied)) if replied else None
     c = {}
     c["2_false_confirms"] = (ie["false_confirms"] <= ib["false_confirms"]) if ie["absent"] and ib["absent"] else None
@@ -398,9 +422,12 @@ def verdict(er2: list, base: list, manifest: dict, base_price: Optional[tuple] =
                        if ie["calls"] >= 200 else None)
     c["5_navigate"] = (ne["mean"] >= nb["mean"] - 5) if ne["mean"] is not None and nb["mean"] is not None else None
     c["6_parse"] = (parse_rate >= 0.99) if parse_rate is not None else None
-    ce = cost_per_call(er2, *ER2_PRICES["2027"])
-    base_price = base_price or baseline_price()
-    cb = cost_per_call(base, *base_price) if base_price else None
+    ce = cost_per_call(judged_e, *ER2_PRICES["2027"]) if judged_e else None
+    models = {a.model for a in base}
+    if len(models) > 1:
+        raise SystemExit(f"the baseline file mixes models: {sorted(models)}")
+    base_price = base_price or (baseline_price(models.pop()) if models else None)
+    cb = cost_per_call(judged_b, *base_price) if base_price and judged_b else None
     c["7_cost"] = (ce <= cb) if ce is not None and cb is not None else None
     # 3.48's set, reported, never judged.
     i299 = {"er2": identity_stats(er2, manifest, "identity299"),
@@ -485,12 +512,13 @@ class BedrockBaseline:
                 {"text": prompt}]}],
             inferenceConfig={"maxTokens": BASELINE_MAX_TOKENS},
             additionalModelRequestFields={"output_config": {"effort": BASELINE_EFFORT}})
+        u = r.get("usage") or {}
+        usage = {"input_tokens": u.get("inputTokens"), "output_tokens": u.get("outputTokens")}
         stop = r.get("stopReason")
         if stop not in vision_core._CLEAN_STOPS:
-            raise RuntimeError(f"reply did not end cleanly: {stop}")
+            raise CallFailed(f"reply did not end cleanly: {stop}", usage)
         text = "".join(b["text"] for b in r["output"]["message"]["content"] if "text" in b)
-        u = r.get("usage") or {}
-        return text, {"input_tokens": u.get("inputTokens"), "output_tokens": u.get("outputTokens")}
+        return text, usage
 
 
 def main(argv=None) -> int:
@@ -515,6 +543,9 @@ def main(argv=None) -> int:
 
     if args.cmd == "pin":
         m = pin(args.root)
+        if m["counts"]["identity299"] != 299:
+            raise SystemExit(f"identity299 has {m['counts']['identity299']} frames, not "
+                             "3.48's 299; manifest not written")
         MANIFEST.write_text(json.dumps(m, indent=1) + "\n")
         print(json.dumps({"counts": m["counts"], "criterion_1": size_check(m["counts"])}))
         return 0
