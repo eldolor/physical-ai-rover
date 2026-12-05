@@ -142,7 +142,7 @@ board` lists open steps. **Whoever merges moves the section's line to
 
 **Waiting on the user**
 
-* **Deploys:** the twin is live from `dev` `057e469c` (2026-12-04, 3.330.C; under `v/<VERSION>-<sha12>/` since 3.310). Both Lambda functions from `e3736502c` (2026-12-04, change set `code-only-e3736502c`; 3.267, 3.309). Cloud sessions deploy the
+* **Deploys:** the twin is live from `dev` `ecba72792` (2026-12-05, 3.331.G; under `v/<VERSION>-<sha12>/` since 3.310). Both Lambda functions from `e3736502c` (2026-12-04, change set `code-only-e3736502c`; 3.267, 3.309). Cloud sessions deploy the
   twin only (IAM `vision-picar-deployer`); the orchestrator does so unasked after a twin change
   lands, others ask (the user, 2026-11-21).
 * **The board's brain is `c1b43d59`** (2026-12-04, D-30): update it only when asked (`tools/jetson/README.md`).

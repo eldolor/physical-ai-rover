@@ -7,7 +7,7 @@ tools/rover/test_day.py
 the Jetson over ssh, as `tools/jetson/board_lock.py` does).
 
     python -m tools.rover.test_day board --check            # read-only: what it finds, what it would do
-    python -m tools.rover.test_day board [--with-kit [--attended]] [--key K=V ...]
+    python -m tools.rover.test_day board [--with-kit [--attended]] [--tilt-record] [--key K=V ...]
     python -m tools.rover.test_day putback [--keep-code]    # the board back as found
     python -m tools.rover.test_day rehearse [--with-kit]    # the same keys, locally, on the fakes
 
@@ -39,6 +39,19 @@ OAK-D cannot see the floor) adds `ROBOT_DEPTH_DROP=off`, the drop guard off
 `ROBOT_DEPTH=oakd`, only at a revision that reads the key; never through
 `--key`. Every board line then says the run must be attended: the user
 beside the Rover with the STOP bar, stairs out of reach.
+
+`--tilt-record` (3.331.G, the user 2026-12-04: "Record below 2 cm hard
+limit"; "Require the drop guard") needs `--with-kit` with the OAK-D drop
+guard armed (`ROBOT_DEPTH=oakd`, `ROBOT_DEPTH_DROP` on), and puts the tilt guard in record mode for D's attended edge, shag and
+board runs: a dip under 2.0 cm is logged as a would-be trip, not acted on;
+at or over it the guard trips as always. Only on `board`, never with
+`--attended`, never through `--key`, only in mode hardware, and only at a
+revision whose IMU axes are measured (3.247.B) and that reads the key. The
+key carries a one-shot token written beside the drop-in and spent by the
+robot server's start, so record mode ends at any restart of picar-stack,
+at a reboot and at putback. After the start, `/health` must report
+`tilt.record` true with the axes measured, or the board is put back. Every
+board line then says the tilt guard is recording.
 """
 
 import argparse
@@ -191,6 +204,70 @@ def attended_banner(keys: dict) -> str:
             "!! picar-stack comes back with the guard off.\n")
 
 
+TILT_RECORD = "ROBOT_TILT_RECORD"
+TILT_TOKEN = "~/.picar-tilt-record"      # robot/tilt_guard.py RECORD_TOKEN_PATH
+
+
+def axes_measured(rev) -> bool:
+    """Is `IMU_AXES_MEASURED = True` in robot/attitude.py at `rev`? (3.247.B
+    flips it in the commit that writes the board's axis map.)"""
+    out = subprocess.run(["git", "show", f"{rev or 'HEAD'}:robot/attitude.py"], cwd=ROOT,
+                         capture_output=True, text=True)
+    return out.returncode == 0 and re.search(r"^IMU_AXES_MEASURED\s*=\s*True\b", out.stdout,
+                                              re.M) is not None
+
+
+def tilt_record_keys(rev, extra: dict, tilt_record: bool, attended: bool, keys: dict) -> dict:
+    """`--tilt-record`'s one key with a fresh one-shot token, or a refusal
+    (3.331.G): attended edge runs only, the OAK-D drop guard armed (the
+    user, 2026-12-04: "Require the drop guard"), hardware mode, measured
+    IMU axes, a revision that reads the key. `keys`: as they will be sent."""
+    if TILT_RECORD in extra:
+        raise SystemExit(f"{TILT_RECORD} is set only by --tilt-record, never by --key")
+    if not tilt_record:
+        return {}
+    if attended:
+        raise SystemExit("--tilt-record is refused with --attended: the drop guard is never "
+                         "off while the tilt guard records (3.331.G)")
+    mode = keys.get("ROBOT_MODE", "sim")
+    if mode != "hardware":
+        raise SystemExit(f"--tilt-record: honoured in mode hardware only (the keys send {mode!r})")
+    drop = (keys.get("ROBOT_DEPTH_DROP") or "on").strip().lower()
+    if keys.get("ROBOT_DEPTH") != "oakd" or drop != "on":
+        raise SystemExit("--tilt-record needs the OAK-D drop guard armed: --with-kit sending "
+                         f"ROBOT_DEPTH=oakd with ROBOT_DEPTH_DROP on (the keys send ROBOT_DEPTH="
+                         f"{keys.get('ROBOT_DEPTH')!r}, drop {drop!r}); record mode protects "
+                         "nothing at a drop (3.331.G)")
+    if not code_has(rev, "robot/tilt_guard.py", TILT_RECORD):
+        raise SystemExit(f"--tilt-record: {TILT_RECORD} is not read at this revision "
+                         "(3.331.G is not in it)")
+    if not axes_measured(rev):
+        raise SystemExit("--tilt-record: the IMU's axes are not measured at this revision "
+                         "(robot/attitude.py IMU_AXES_MEASURED; 3.247.B): a wrong axis map "
+                         "could put a real drop's dip under the hard limit's reach")
+    return {TILT_RECORD: secrets.token_hex(16)}
+
+
+# Both guards live for record mode: the tilt guard watching, the OAK-D fresh.
+LIVE_PROBE = ("import json,sys; h=json.load(sys.stdin); t=h.get('tilt') or {}; "
+              "d=h.get('depth') or {}; "
+              "sys.exit(0 if t.get('state')=='watching' and d.get('fresh') is True else 1)")
+
+
+def tilt_banner(keys: dict) -> str:
+    if not keys.get(TILT_RECORD):
+        return ""
+    return ("!! THE TILT GUARD IS RECORDING (--tilt-record, 3.331.G): a dip under 2.0 cm is logged\n"
+            "!! as a would-be trip, NOT acted on; at 2.0 cm it trips as always. ATTENDED edge,\n"
+            "!! shag and board runs only: the user beside the Rover with the STOP bar, no edge\n"
+            "!! over 2 cm, every station 1.5 m from a stair top. Ends at the next restart of\n"
+            "!! picar-stack, a reboot, and putback.\n")
+
+
+def banners(keys: dict) -> str:
+    return attended_banner(keys) + tilt_banner(keys)
+
+
 def dropin_text(keys: dict) -> str:
     lines = ["# 3.240 test day (tools/rover/test_day.py); /run: gone at reboot", "[Service]"]
     lines += [f'Environment="{k}={v}"' for k, v in keys.items()]
@@ -282,11 +359,18 @@ def health_line(raw: str) -> str:
         return raw[:200]
     out = [f"revision={revision(h) or '?'}"]
     out += [f"{k}={h[k]}" for k in ("status", "mode", "sim_map") if k in h]
+    tilt = h.get("tilt") if isinstance(h.get("tilt"), dict) else {}
+    if tilt.get("record") is True and tilt.get("record_active") is False:
+        out.append(f"tilt=RECORDING SUSPENDED ({tilt.get('record_suspended')}; trips as always)")
+    elif tilt.get("record") is True:
+        out.append(f"tilt=RECORDING (would_trips {tilt.get('would_trips', '?')})")   # 3.331.G
+    elif tilt.get("record_refused"):
+        out.append(f"tilt=not recording ({tilt['record_refused']})")
     return ", ".join(out)
 
 
 def board_check(b: Board, rev: str, keys: dict, notes: list, image: str):
-    print(attended_banner(keys), end="")
+    print(banners(keys), end="")
     print("== the board now (read-only)")
     try:
         found = survey(b)
@@ -335,7 +419,7 @@ SECRET_ENV = f'set -a; source {SECRETS}; set +a; export APP_SHARED_SECRET="$LOCA
 
 
 def board_run(b: Board, rev: str, sha: str, keys: dict, image: str) -> int:
-    print(attended_banner(keys), end="")
+    print(banners(keys), end="")
     held = lock("hold", "--why", "3.240 Rover test day", "--max", str(8 * 3600))
     if held.returncode != 0:
         print((held.stdout + held.stderr).strip())
@@ -408,8 +492,14 @@ def _bring_up(b: Board, rev: str, sha: str, keys: dict, image: str, found: dict)
          f"(git diff --quiet {old} {sha} -- requirements.txt || .venv/bin/pip install -q -r requirements.txt)",
          timeout=1200)
     print("== picar-stack in hardware mode (a /run drop-in)")
+    # 3.331.G: record mode's one-shot token, beside the drop-in, before the
+    # start that spends it; none without --tilt-record (a stale one goes).
+    token = keys.get(TILT_RECORD)
+    write_token = (f"(umask 077; printf %s {shlex.quote(token)} > {TILT_TOKEN})" if token
+                   else f"rm -f {TILT_TOKEN}")
     b.sh(f"sudo -n systemctl stop picar-stack && sudo -n mkdir -p {DROPIN_DIR} && "
          f"printf %s {shlex.quote(dropin_text(keys))} | sudo -n tee {DROPIN} >/dev/null && "
+         f"{write_token} && "
          "sudo -n systemctl daemon-reload && sudo -n systemctl start picar-stack")
     wait_for(b, "curl -sf -m 3 localhost:8000/health >/dev/null", "the robot server", 120)
     wait_for(b, f'{SECRET_ENV}; curl -s -m 3 -H "x-app-secret: $LOCAL_SECRET" localhost:8000/wheels '
@@ -446,13 +536,45 @@ def _bring_up(b: Board, rev: str, sha: str, keys: dict, image: str, found: dict)
             if drop != want_drop:
                 raise BoardError(f"the robot server reports the drop block {drop!r}, "
                                  f"not {want_drop!r}")
+        if name == "robot":
+            # 3.331.G: record mode as the board reports it, not as sent.
+            tilt = json.loads(raw).get("tilt") or {}
+            recording = tilt.get("record") is True
+            if keys.get(TILT_RECORD) and not (recording and tilt.get("imu_axes_measured") is True):
+                raise BoardError("the robot server is not recording the tilt guard "
+                                 f"(record {tilt.get('record')!r}, imu_axes_measured "
+                                 f"{tilt.get('imu_axes_measured')!r}: {tilt.get('record_refused')})")
+            if recording and not keys.get(TILT_RECORD):
+                raise BoardError("the robot server reports the tilt guard recording, "
+                                 "but --tilt-record was not given")
+            if recording and (json.loads(raw).get("depth") or {}).get("drop") != "on":
+                # The user, 2026-12-04: the drop guard armed, as reported.
+                raise BoardError("the tilt guard records but /health reports no armed drop "
+                                 f"guard (depth {json.loads(raw).get('depth')!r})")
+            if recording:
+                # Reviews: both guards live, not only configured -- the tilt
+                # guard leaves no_imu on its first IMU reading, and depth.drop
+                # is the drop block's mode, not a camera seeing. After the
+                # checks above, so their own messages come first.
+                wait_for(b, f"curl -s -m 3 localhost:8000/health | python3 -c {shlex.quote(LIVE_PROBE)}",
+                         "the tilt guard watching and the OAK-D's frames fresh", 30)
+                h = json.loads(b.sh("curl -s -m 5 localhost:8000/health", change=False, check=False))
+                tilt, depth = h.get("tilt") or {}, h.get("depth") or {}
+                if tilt.get("state") != "watching" or tilt.get("unusable") is not False:
+                    raise BoardError(f"the tilt guard records but is not watching (state "
+                                     f"{tilt.get('state')!r}, unusable {tilt.get('unusable')!r}): "
+                                     "no IMU reading, so no hard limit either")
+                if depth.get("fresh") is not True:
+                    raise BoardError(f"the drop guard is armed but the OAK-D is not seeing "
+                                     f"(fresh {depth.get('fresh')!r}, frames {depth.get('frames')!r}, "
+                                     f"last_error {depth.get('last_error')!r})")
     domain = found.get("ngrok_domain") or "<the ngrok domain>"
     print(f"""
 OK: the Rover is up at {sha[:8]} in {keys.get("ROBOT_MODE", "sim")} mode.
   Twin:     {TWIN_URL}
   Settings: robot https://{domain.removeprefix('https://')}   brain https://{domain.removeprefix('https://')}/brain
   Put back: python -m tools.rover.test_day putback""")
-    print(attended_banner(keys), end="")
+    print(banners(keys), end="")
 
 
 def putback(b: Board, keep_code: bool, locked: bool = False) -> int:
@@ -470,6 +592,7 @@ def putback(b: Board, keep_code: bool, locked: bool = False) -> int:
     print("== putting the board back")
     b.sh(f"docker rm -f {CONTAINER} >/dev/null 2>&1 || true")
     b.sh(f"sudo -n rm -f {DROPIN} && sudo -n systemctl daemon-reload")
+    b.sh(f"rm -f {TILT_TOKEN}")                 # 3.331.G: no record token outlives putback
     old = state.get("service_head")
     if old and not keep_code:
         b.sh(f"cd {SERVICE} && cur=$(git rev-parse HEAD) && git checkout -q --detach {old} && "
@@ -481,11 +604,18 @@ def putback(b: Board, keep_code: bool, locked: bool = False) -> int:
             b.sh(f"systemctl is-active -q {unit} || sudo -n systemctl start {unit}")
     if not b.dry:
         wait_for(b, "curl -sf -m 3 localhost:8000/health >/dev/null", "the robot server (sim mode)", 120)
-    print(f"  robot: {health_line(b.sh('curl -s -m 5 localhost:8000/health', change=False, check=False))}")
+    line = health_line(b.sh('curl -s -m 5 localhost:8000/health', change=False, check=False))
+    print(f"  robot: {line}")
+    still = "RECORDING" in line
+    if still:
+        print("  PROBLEM: the robot server still reports the tilt guard recording after putback")
     b.sh(f"rm -f {STATE} {BUNDLE}; git -C {REPO} update-ref -d {FETCHED_REF} 2>/dev/null || true")
     rel = lock("release") if not b.dry else None
     if rel is not None:
         print(f"  lock: {(rel.stdout + rel.stderr).strip() or 'released'}")
+    if still:
+        print("NOT OK: the board is back but still recording; restart picar-stack and check /health")
+        return 1
     print("OK: the board is back as found" + (" (code kept)" if keep_code else ""))
     return 0
 
@@ -694,6 +824,10 @@ def main(argv=None) -> int:
     board.add_argument("--attended", action="store_true",
                        help="the drop guard off (ROBOT_DEPTH_DROP=off): glossy floor in daylight, "
                             "the user present, stairs out of reach; needs --with-kit")
+    board.add_argument("--tilt-record", action="store_true",
+                       help="3.331.G: the tilt guard records dips under 2.0 cm instead of "
+                            "tripping (trips at 2.0 cm as always); attended edge runs only; "
+                            "never with --attended; needs measured IMU axes")
     board.add_argument("--rev", default="origin/dev")
     board.add_argument("--image", default="vision-picar-ros:plan-3.221",
                        help="the ROS image on the board (3.228.C's)")
@@ -718,6 +852,10 @@ def main(argv=None) -> int:
         kit, notes = kit_keys(None, board=False) if a.with_kit else ({}, [])
         attended_keys(None, kit, extra, False, a.with_kit)      # refuses it through --key
     keys = {k: v for k, v in {**BASE_KEYS, **kit, **extra}.items() if v != ""}
+    # 3.331.G: on the keys as they will be sent (a --key may change the mode).
+    keys.update(tilt_record_keys(sha if a.cmd == "board" else None, extra,
+                                 a.cmd == "board" and a.tilt_record,
+                                 a.cmd == "board" and a.attended, keys))
     if a.cmd == "rehearse":
         if a.ros and a.seconds < 90:
             raise SystemExit("--ros wants --seconds 90 or more (nav2's start-up, then a mission)")

@@ -47,7 +47,7 @@ start without the ones marked **hard**.
 | P4 | 3.331.B (the frame log) and 3.331.C (the driver) landed on `dev` and in the revision `test_day` bundles | this section | **hard** (without B there is no IMU record; without C, D-pad by hand only, section 9) |
 | P5 | **The fork flashed** on the replacement board after its stock checks (3.140 L0.4: the stock image dumped and kept first), on the day before D, by the user's hands (the user, 2026-12-04: "Flash it"). `/health` `fork_firmware: true` confirms it. If the flash fails: stock, section 5's stock rule and 3.331's amendment 1 | the user | decided; a Rover-day item |
 | P6 | 3.247.B, the IMU's axis map, read off the Rover (`/health` `imu_axes_measured: true`). Without it the 5-minute axis check in section 4 is done first; the frame log keeps raw `ax..gz`, so the map can be applied afterwards | 3.247 | no |
-| P7 | 3.331.G (the tilt guard's record mode below a 2.0 cm hard limit; approved by the user 2026-12-04), landed, for days 3a and 3b. It needs P6: `--tilt-record` is refused without measured IMU axes. Without it the guard stays armed (section 4) | 3.331.G | no |
+| P7 | 3.331.G (the tilt guard's record mode below a 2.0 cm hard limit; approved by the user 2026-12-04), landed, for days 3a and 3b. It needs P6: `--tilt-record` is refused without measured IMU axes. Without it the guard stays armed (section 4). It also needs `--with-kit` with the OAK-D drop guard armed (the user, 2026-12-04: "Require the drop guard"), and day 1's OAK-D check first | 3.331.G | no |
 | P8 | 3.331.V's rehearsal clip: one minute filmed with the overhead set-up, read by the video reader before the day | this section | no |
 | P9 | Spare cells: **not taken** (the user, 2026-12-04: "No spares"). Every battery break is a charge, about 75 minutes (section 8) | the user | decided |
 | P10 | The orchestrator decides whether D shares a day with CLAUDE.md 3b's "next Rover session" items (3.248.C first). This run-book assumes D has the session to itself | the orchestrator | no |
@@ -173,7 +173,8 @@ python -m tools.rover.test_day board <the same keys>     # ends "OK: the Rover i
 * `ROBOT_DRIVE=direct` and `WORLD_MODE=none`: the robot server drives the
   board itself; `test_day` starts no ROS container (section 3.331's
   finding 2). No `--with-kit`: no OAK-D floor band or drop guard, as on the
-  Rover's evenings of 12-01 and 12-02 (glossy floor in daylight).
+  Rover's evenings of 12-01 and 12-02 (glossy floor in daylight) -- except
+  the record-mode runs below, which need it.
 * `ROBOT_COMMAND_URL=` (empty) removes the Wi-Fi route the old, deaf board
   needed (3.217). If P1 found serial deaf on the new board too, leave it
   out of the command and say so in the log.
@@ -181,11 +182,15 @@ python -m tools.rover.test_day board <the same keys>     # ends "OK: the Rover i
 * `board` takes the board lock for the day (`hold --max`, 8 h). A day that
   runs longer re-holds before it lapses:
   `python tools/jetson/board_lock.py status`, then `hold --why "3.329.D"`.
-* With 3.331.G landed, days 3a and 3b add G's own flag
-  (`--tilt-record`, not `--attended`: that flag already turns the OAK-D
-  drop guard off, 3.222 amendment 8). `test_day` refuses the two together,
-  so the tilt guard is never recording while the drop guard is off. Every
-  board line says the guard is recording.
+* With 3.331.G landed, days 3a and 3b add `--with-kit --tilt-record`
+  (not `--attended`: that flag turns the OAK-D drop guard off, 3.222
+  amendment 8). `test_day` refuses `--tilt-record` unless the keys send
+  `ROBOT_DEPTH=oakd` with the drop guard on (the user, 2026-12-04: "Require
+  the drop guard"), and puts the board back unless `/health` reports
+  `depth.drop` "on"; the robot server refuses it too. The kit also sends
+  `ROBOT_CAMERA_TILT_DEG` and `EXPLORE_HAZARDS` (the driver runs no
+  explore; the camera tilt is the kit's). Every board line says the guard
+  is recording.
 * `test_day` sends a `--key` without checking that the revision reads it
   (only the kit's keys are probed), so `ROBOT_FRAME_LOG` on a revision
   without 3.331.B is silently ignored: section 4.2 check 3b catches that.
@@ -265,8 +270,9 @@ python -m tools.rover.test_day board <the same keys>     # ends "OK: the Rover i
 * **No drop is driven.** No edge over 2 cm. Every station's far end, plus
   the longest travel its runs' time caps allow (section 5), at least 1.5 m
   from any stair top (3.315 C5 judges drops in the simulator). The Rover
-  runs without the OAK-D drop guard (no `--with-kit`), and the tilt guard
-  is a last line for slow speeds, not a cliff sensor (its docstring).
+  runs without the OAK-D drop guard (no `--with-kit`) except in record
+  mode, which requires it armed, and the tilt guard is a last line for
+  slow speeds, not a cliff sensor (its docstring).
 * **The tilt guard stays armed** unless 3.331.G has landed and day 3
   starts with `--tilt-record`. A trip backs the Rover off 0.15 m and holds
   it; the user presses **Clear** on the twin's banner, the driver records
@@ -275,8 +281,20 @@ python -m tools.rover.test_day board <the same keys>     # ends "OK: the Rover i
 * **With `--tilt-record` (G):** a dip under the 2.0 cm hard limit is logged
   as a would-be trip and the run goes on; at or over 2.0 cm the guard trips
   exactly as above. The twin and `/health` say "recording". The driver
-  aborts a run at its third would-be trip. A server restart, reboot or
-  putback ends record mode: the next `board` must ask for it again.
+  aborts a run at its third would-be trip (3.331.C10; until C's driver
+  exists, record mode is used only in by-hand runs with the user holding
+  STOP). A server restart, reboot or putback ends record mode: the next
+  `board` must ask for it again. **Why the drop guard must be armed**
+  (3.331.G's sim rows, an idealized depth model): on 14 drop edges and
+  stairs, with the drop guard off, no tilt guard lets 14 fall, dev's tilt
+  guard 9, record mode 14 (a 2.0 cm dip at a real drop comes after the
+  centre of mass is over it); with the drop guard on, 0 of 14 fall in all
+  three. **Open risks for these days**, unmeasured on the Rover: (a) the
+  OAK-D's drop block (missing floor reads as a drop) false-stops on glossy
+  floor in daylight -- the reason `--attended` exists -- so hardwood runs
+  may stop on it; (b) the kit's other keys come with it; (c) whether the
+  drop block fires at the 0.6-2 cm rug and shag edges D4 measures. Day 1's
+  OAK-D check (section 8) looks at (a) and (c) before any record-mode run.
 * **The board (D6):** the deck's raised edge sits at the top plate's
   height (3.290's photo), where the D500 (window 0.120 m off the floor,
   xacro `laser_z`) and the pan-tilt camera (lens ~0.210 m) stand.
@@ -685,10 +703,12 @@ checks, and ends with the put-back.
 | Static | charger | D7's re-weigh (D7 itself is taken on the first unit, section 7); RUG and SHAG pile heights; D6's board static | 20 |
 | B1 | HW-lane | D1 HW (25), D8 0.35 HW (5), D8 loaded D1 HW (5), D3 HW (5), D8 loaded D3 HW (1) | 41 |
 | B2 | PIVOT HW, then BOARD HW | D2 HW (30), D8 loaded D2 HW (6), D8 D2 at 0.15 HW (3); the board's short presses (4); D6 HW (30); D8 board at 45 degrees (5) | 76 |
+| OAK-D check (for P7) | HW-lane, then a rug and a shag edge | `test_day putback`, then `board --with-kit` (the drop guard armed, the tilt guard armed as always); by hand at 0.1 m/s, the user holding STOP: 3 D-pad presses along HW-lane in daylight, 3 at the rug edge and 3 at the shag edge (0.6-2 cm); for each, whether the drop block refused (`/health` `depth`, the server log's refusals) and where. Written in the run log; record mode on days 3a and 3b waits on it being read (the orchestrator, the user) | 25 |
 | Put back | desktop | copy logs and videos, `test_day putback` | 15 |
 
-117 minutes of runs, 129 with the allowance. About **7.7 h** (three
-charges, the static block inside the first). If the flash is done on an
+142 minutes of runs with the OAK-D check (its own `putback` and
+`board --with-kit` inside its 25), 156 with the allowance. About **8.2 h**
+(three charges, the static block inside the first). If the flash is done on an
 earlier day, 30 minutes less.
 
 ### Day 2: the rug (P1 and P2)
@@ -856,7 +876,8 @@ twin · the driver waits, then goes on
 
 **Order:** Day 1: set-up (dump stock, flash the fork, confirm
 `fork_firmware`) · static (D7 re-weigh, piles, board) · B1 HW-lane · B2
-pivots HW, then board HW (short presses first) · put back. Day 2: B3
+pivots HW, then board HW (short presses first) · the OAK-D check (for
+P7) · put back. Day 2: B3
 RUG-lane · B4 pivots RUG, then board RUG · put back. Day 3a: set-up (edges
 measured, held-out edge chosen) · B5 mat (E0 first) · B6 rug and shag
 edges · put back. Day 3b: B7 tile, then shag pivots and runs · put

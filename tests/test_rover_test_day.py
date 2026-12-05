@@ -20,12 +20,14 @@ class FakeBoard(td.Board):
 
     def __init__(self, dry=False, fail_on=None, devices_missing=(), sudo=True,
                  dropin=False, state=None, rev="abc1234", mode="hardware", containers="",
-                 drop=None):
+                 drop=None, tilt=None, fresh=True):
         super().__init__(ssh="ssh fake", dry=dry)
         self.fail_on, self.missing, self.sudo = fail_on, devices_missing, sudo
         self.dropin, self.state, self.rev = dropin, state, rev
         self.mode, self.containers = mode, containers
         self.drop = drop                 # the depth driver's drop state in /health (None: no driver)
+        self.tilt = tilt                 # 3.331.G: /health's tilt block (None: none)
+        self.fresh = fresh               # 3.331.G: the OAK-D's frames fresh
         self.copied = []
 
     def sh(self, script, change=True, check=True, timeout=300):
@@ -61,7 +63,9 @@ class FakeBoard(td.Board):
         if "/health" in script:
             return json.dumps({"status": "ok", "mode": self.mode,
                                "identity": {"git_revision": self.rev},
-                               **({"depth": {"drop": self.drop}} if self.drop else {})})
+                               **({"depth": {"drop": self.drop, "fresh": self.fresh, "frames": 9}}
+                                  if self.drop else {}),
+                               **({"tilt": self.tilt} if self.tilt is not None else {})})
         if f"printf %s" in script and td.STATE in script:
             self.state = json.loads(script.split("printf %s ", 1)[1].rsplit(" > ", 1)[0].strip("'"))
         return ""
@@ -417,3 +421,191 @@ def test_the_board_must_report_the_drop_guard_as_sent(locks, no_bundle, sent, re
     assert td.board_run(b, "origin/dev", "abc1234" + "0" * 33, keys,
                         "vision-picar-ros:plan-3.221") == 1
     assert "drop block" in capsys.readouterr().out
+
+
+# ---------- --tilt-record (3.331.G; the user, 2026-12-04) ----------
+
+KIT_KEYS = {**td.BASE_KEYS, "ROBOT_DEPTH": "oakd"}     # the drop guard armed (the kit's driver)
+RECORDING = {"state": "watching", "unusable": False, "record": True, "would_trips": 0, "imu_axes_measured": True,
+             "hard_drop_cm": 2.0, "record_refused": None}
+
+
+@pytest.fixture
+def can_record(monkeypatch):
+    monkeypatch.setattr(td, "code_has", lambda rev, path, name: True)
+    monkeypatch.setattr(td, "axes_measured", lambda rev: True)
+
+
+def test_tilt_record_adds_a_fresh_one_shot_token(can_record):
+    a = td.tilt_record_keys("x", {}, True, False, KIT_KEYS)
+    b = td.tilt_record_keys("x", {}, True, False, KIT_KEYS)
+    assert set(a) == {"ROBOT_TILT_RECORD"} and a != b
+    assert len(a["ROBOT_TILT_RECORD"]) == 32 and int(a["ROBOT_TILT_RECORD"], 16) >= 0
+    assert td.tilt_record_keys("x", {}, False, False, KIT_KEYS) == {}
+
+
+def test_tilt_record_never_goes_through_key(can_record):
+    for cmd in (["board", "--check"], ["rehearse"]):
+        with pytest.raises(SystemExit, match="only by --tilt-record"):
+            td.main(cmd + ["--key", "ROBOT_TILT_RECORD=abc"])
+
+
+def test_tilt_record_is_refused_with_attended(can_record):
+    with pytest.raises(SystemExit, match="refused with --attended"):
+        td.tilt_record_keys("x", {}, True, True, KIT_KEYS)
+
+
+def test_tilt_record_is_refused_outside_hardware_mode(can_record):
+    with pytest.raises(SystemExit, match="hardware only"):
+        td.tilt_record_keys("x", {}, True, False, {**KIT_KEYS, "ROBOT_MODE": "sim"})
+
+
+def test_tilt_record_is_refused_unless_the_axes_are_measured(monkeypatch):
+    monkeypatch.setattr(td, "code_has", lambda rev, path, name: True)
+    monkeypatch.setattr(td, "axes_measured", lambda rev: False)
+    with pytest.raises(SystemExit, match="axes are not measured"):
+        td.tilt_record_keys("x", {}, True, False, KIT_KEYS)
+
+
+def test_tilt_record_is_refused_at_a_revision_without_the_key(monkeypatch):
+    monkeypatch.setattr(td, "code_has", lambda rev, path, name: name != "ROBOT_TILT_RECORD")
+    monkeypatch.setattr(td, "axes_measured", lambda rev: True)
+    with pytest.raises(SystemExit, match="not read at this revision"):
+        td.tilt_record_keys("x", {}, True, False, KIT_KEYS)
+
+
+def test_axes_measured_reads_the_revision():
+    from robot import attitude
+    assert td.axes_measured("HEAD") is attitude.IMU_AXES_MEASURED is False   # until 3.247.B
+    assert td.axes_measured("no-such-revision") is False
+
+
+def test_the_token_and_key_are_the_servers():
+    from robot import tilt_guard
+    assert td.TILT_RECORD == tilt_guard.RECORD_KEY
+    assert td.TILT_TOKEN == tilt_guard.RECORD_TOKEN_PATH
+
+
+def test_the_board_says_recording_and_writes_the_token_before_the_start(locks, no_bundle, capsys,
+                                                                        can_record):
+    keys = {**KIT_KEYS, **td.tilt_record_keys("x", {}, True, False, KIT_KEYS)}
+    token = keys["ROBOT_TILT_RECORD"]
+    td.board_check(FakeBoard(dry=True), "origin/dev", keys, [], "vision-picar-ros:plan-3.221")
+    assert capsys.readouterr().out.startswith("!! THE TILT GUARD IS RECORDING")
+    b = FakeBoard(rev="abc1234", tilt=dict(RECORDING), drop="on")
+    assert td.board_run(b, "origin/dev", "abc1234" + "0" * 33, keys, "vision-picar-ros:plan-3.221") == 0
+    out = capsys.readouterr().out
+    assert out.startswith("!! THE TILT GUARD IS RECORDING") and out.rstrip().endswith("putback.")
+    assert "tilt=RECORDING (would_trips 0)" in out
+    waits = [s for kind, s in b.log if "'watching'" in s and "fresh" in s]   # review: polled
+    assert waits and "echo up || echo down" in waits[0]
+    start = next(c for c in b.changes() if td.DROPIN in c and "systemctl start picar-stack" in c)
+    assert f'Environment="ROBOT_TILT_RECORD={token}"' in start
+    assert start.index(f"> {td.TILT_TOKEN}") < start.index("systemctl start picar-stack")
+    assert token in start.split(f"> {td.TILT_TOKEN}")[0].rsplit("printf %s", 1)[1]
+
+
+def test_without_tilt_record_a_stale_token_is_removed_and_nothing_records(locks, no_bundle, capsys):
+    b = FakeBoard(rev="abc1234")
+    assert td.board_run(b, "origin/dev", "abc1234" + "0" * 33, dict(td.BASE_KEYS),
+                        "vision-picar-ros:plan-3.221") == 0
+    start = next(c for c in b.changes() if "systemctl start picar-stack" in c)
+    assert f"rm -f {td.TILT_TOKEN}" in start and "ROBOT_TILT_RECORD" not in start
+    assert "RECORDING" not in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("reported", [
+    {**RECORDING, "record": False, "record_refused": "ROBOT_TILT_RECORD: no token"},
+    {**RECORDING, "imu_axes_measured": False},
+    None,                                                  # a server that predates G
+    {**RECORDING, "state": "no_imu"},                      # review: no IMU reading, nothing trips
+    {**RECORDING, "unusable": True},
+])
+def test_a_board_not_reporting_recording_is_put_back(locks, no_bundle, capsys, can_record, reported):
+    keys = {**KIT_KEYS, **td.tilt_record_keys("x", {}, True, False, KIT_KEYS)}
+    b = FakeBoard(rev="abc1234", tilt=reported, drop="on")
+    assert td.board_run(b, "origin/dev", "abc1234" + "0" * 33, keys, "vision-picar-ros:plan-3.221") == 1
+    out = capsys.readouterr().out
+    assert ("not recording the tilt guard" in out or "not watching" in out) and "back as found" in out
+    assert any(f"rm -f {td.TILT_TOKEN}" in c for c in b.changes())
+    assert locks[-1] == "release"
+
+
+def test_a_board_recording_unasked_fails_the_routine(locks, no_bundle, capsys):
+    b = FakeBoard(rev="abc1234", tilt=dict(RECORDING))
+    assert td.board_run(b, "origin/dev", "abc1234" + "0" * 33, dict(td.BASE_KEYS),
+                        "vision-picar-ros:plan-3.221") == 1
+    assert "--tilt-record was not given" in capsys.readouterr().out
+
+
+def test_putback_spends_the_token_before_the_restart(locks):
+    b = FakeBoard(state={"service_head": "1" * 40, "units": {}})
+    assert td.putback(b, keep_code=True) == 0
+    ch = b.changes()
+    first = lambda needle: next(i for i, s in enumerate(ch) if needle in s)   # noqa: E731
+    assert first(f"rm -f {td.TILT_TOKEN}") < first("systemctl restart picar-stack")
+
+
+def test_putback_says_if_the_board_still_records(locks, capsys):
+    b = FakeBoard(state={"service_head": "1" * 40, "units": {}}, tilt=dict(RECORDING))
+    assert td.putback(b, keep_code=True) == 1                      # review: never reads as OK
+    out = capsys.readouterr().out
+    assert "PROBLEM: the robot server still reports the tilt guard recording" in out
+    assert "\nOK: the board is back" not in out
+
+
+def test_health_line_says_recording_and_why_not():
+    assert "tilt=RECORDING (would_trips 2)" in td.health_line(
+        json.dumps({"status": "ok", "tilt": {**RECORDING, "would_trips": 2}}))
+    assert "not recording (no token)" in td.health_line(
+        json.dumps({"status": "ok", "tilt": {"record": False, "record_refused": "no token"}}))
+    assert "tilt=" not in td.health_line(json.dumps({"status": "ok", "tilt": {"record": False}}))
+
+
+@pytest.mark.parametrize("keys", [
+    td.BASE_KEYS,                                                 # no --with-kit: no drop guard
+    {**KIT_KEYS, "ROBOT_DEPTH": ""},                              # a --key dropped the driver
+    {**KIT_KEYS, "ROBOT_DEPTH_DROP": "off"},
+    {**KIT_KEYS, "ROBOT_DEPTH_DROP": "evidence"},
+])
+def test_tilt_record_is_refused_unless_the_drop_guard_is_armed(can_record, keys):
+    """The user, 2026-12-04: "Require the drop guard"."""
+    with pytest.raises(SystemExit, match="drop guard armed"):
+        td.tilt_record_keys("x", {}, True, False, dict(keys))
+
+
+def test_tilt_record_without_with_kit_is_refused_on_the_command_line(can_record, monkeypatch):
+    monkeypatch.setattr(td, "resolve", lambda rev: "a" * 40)
+    with pytest.raises(SystemExit, match="drop guard armed"):
+        td.main(["board", "--check", "--tilt-record"])
+
+
+@pytest.mark.parametrize("reported", ["off", "evidence", None])
+def test_a_board_recording_without_an_armed_drop_guard_is_put_back(locks, no_bundle, capsys,
+                                                                   can_record, reported):
+    keys = {**KIT_KEYS, **td.tilt_record_keys("x", {}, True, False, KIT_KEYS)}
+    b = FakeBoard(rev="abc1234", tilt=dict(RECORDING), drop=reported)
+    assert td.board_run(b, "origin/dev", "abc1234" + "0" * 33, keys, "vision-picar-ros:plan-3.221") == 1
+    out = capsys.readouterr().out
+    assert ("drop" in out) and "back as found" in out
+
+
+def test_a_recording_board_whose_oakd_sees_nothing_is_put_back(locks, no_bundle, capsys, can_record):
+    """Review: depth.drop "on" is the drop block's mode; record mode needs
+    the camera's frames fresh too."""
+    keys = {**KIT_KEYS, **td.tilt_record_keys("x", {}, True, False, KIT_KEYS)}
+    b = FakeBoard(rev="abc1234", tilt=dict(RECORDING), drop="on", fresh=False)
+    assert td.board_run(b, "origin/dev", "abc1234" + "0" * 33, keys, "vision-picar-ros:plan-3.221") == 1
+    out = capsys.readouterr().out
+    assert "the OAK-D is not seeing" in out and "back as found" in out
+
+
+def test_the_live_probe_reads_both_guards():
+    import subprocess
+    import sys
+    run = lambda h: subprocess.run([sys.executable, "-c", td.LIVE_PROBE], input=json.dumps(h),  # noqa: E731
+                                   text=True).returncode
+    assert run({"tilt": {"state": "watching"}, "depth": {"fresh": True}}) == 0
+    assert run({"tilt": {"state": "no_imu"}, "depth": {"fresh": True}}) == 1
+    assert run({"tilt": {"state": "watching"}, "depth": {"fresh": False}}) == 1
+    assert run({"tilt": {"state": "watching"}}) == 1

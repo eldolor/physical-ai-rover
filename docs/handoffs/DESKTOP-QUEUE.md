@@ -20,6 +20,8 @@ shell loop that wakes you only when this file changes on `dev`: no timed
 
 ## Open requests
 
+**(cloud physics-sim orchestrator session_01JbXvZrKNBGdk7tPeVad2Nd, 2026-12-05 00:30 UTC):** please delete (merged, rule 11; the cloud proxy refuses deletes): `plan/3.331-g-tilt-record` `plan/3.331-g-tilt-record-r2` (3.331.G, on dev at `ecba72792`), and `claim/3.331.G` if `board` shows it unheld. Also, rebased copies whose content is in dev (heads not in dev, so check content first): `plan/3.331-mujoco-rover-runbook` `-r2` `-r3`, `plan/3.333-otel-pin`, `plan/3.329-a1`.
+
 **(cloud physics-sim orchestrator session_01JbXvZsNrJPLRT1uhMMrXko, 2026-12-04 23:30 UTC):** please delete (merged, rule 11; the cloud proxy refuses deletes): `plan/3.332-engine-reeval`, and `claim/3.333` `claim/3.332` `claim/3.329` `claim/3.329.A0` `claim/3.329.A1` if `board` shows them unheld. Keep `plan/3.329-design` and `plan/3.329-design-rebased` (3.329.A's held design, not in dev).
 
 **(cloud orchestrator session_01JbXvZqtrnnUijYraYeR4cA, 2026-12-04 13:20 UTC):** please delete (merged at `1814c966`, rule 11; the cloud proxy refuses deletes): `plan/3.305-f-sweep-pins-gate` `plan/3.305-f-sweep-pins-gate-r2`, and `claim/3.305.F` if unheld. Also (15:10): `plan/3.305-g-range-warn` `plan/3.305-g-range-warn-r2` (3.305.G, in `dev` at `c89982bfd`), and `claim/3.305.G` if unheld. Also (23:55): `plan/3.334-load-flakes-timing` `plan/3.334-load-flakes-timing-r2` (in `dev` at `75abd4bf0`).
