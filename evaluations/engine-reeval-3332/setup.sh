@@ -37,7 +37,7 @@ MICROMAMBA_URL="${MICROMAMBA_URL:-https://github.com/mamba-org/micromamba-releas
 log() { printf '[setup %s] %s\n' "$(date +%H:%M:%S)" "$*"; }
 
 apt_egl() {
-  # MuJoCo and Genesis render through EGL; the container ships no libEGL.so.1.
+  # MuJoCo, Drake (VTK) and Genesis render through EGL; the container ships no libEGL.so.1.
   # ffmpeg and the DejaVu fonts are for the CAD-Rover clips (animate_*.py).
   if dpkg -s libegl1 libgles2 libegl-mesa0 libgl1-mesa-dri libgbm1 ffmpeg fonts-dejavu-core >/dev/null 2>&1; then
     log "apt packages already installed"; return
@@ -100,8 +100,8 @@ engines=("$@"); [ "$1" = all ] && engines=(mujoco drake genesis chrono)
 
 for e in "${engines[@]}"; do
   case "$e" in
-    mujoco|genesis) apt_egl ;;
-    drake|chrono) ;;
+    mujoco|drake|genesis) apt_egl ;;   # Drake's VTK renderer loads libEGL.so.1 too
+    chrono) ;;
     *) echo "unknown engine: $e" >&2; exit 2 ;;
   esac
   timed "$e" "inst_$e"
