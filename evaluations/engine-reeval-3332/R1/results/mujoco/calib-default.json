@@ -1,0 +1,27 @@
+{
+ "_params": "936baa96fedb1f24",
+ "soft|H2|cushion|30.0|rigid|3.9|0.0": {
+  "measured_m": 0.029585627431121822,
+  "parameter": "solref[0] of cushion (time constant, s; dampratio 0.7); solimp width = its thickness",
+  "target_m": 0.03,
+  "value": 0.9400083686706449
+ },
+ "soft|H2|shag|10.0|rigid|3.9|0.0": {
+  "measured_m": 0.010016395568966007,
+  "parameter": "solref[0] of shag (time constant, s; dampratio 0.7); solimp width = its thickness",
+  "target_m": 0.01,
+  "value": 0.6104126097610452
+ },
+ "soft|H2|shag|15.0|rigid|3.9|0.0": {
+  "measured_m": 0.015141357382796053,
+  "parameter": "solref[0] of shag (time constant, s; dampratio 0.7); solimp width = its thickness",
+  "target_m": 0.015,
+  "value": 0.7522345595566711
+ },
+ "soft|H2|shag|5.0|rigid|3.9|0.0": {
+  "measured_m": 0.004961155611879762,
+  "parameter": "solref[0] of shag (time constant, s; dampratio 0.7); solimp width = its thickness",
+  "target_m": 0.005,
+  "value": 0.33537558615333357
+ }
+}
