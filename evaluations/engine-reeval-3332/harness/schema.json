@@ -29,6 +29,8 @@
     "bars": {"type": "object", "additionalProperties": {"$ref": "#/$defs/bar"}},
     "pass": {"type": ["boolean", "null"], "description": "every gate and J bar in this record met; null when it holds only R or score"},
     "error": {"type": "string"},
+    "plan": {"enum": ["frozen", "amendment13"], "description": "the run set: amendment 13's fixed tiers (3.338) or, absent, the frozen protocol"},
+    "coverage": {"type": "object", "description": "amendment 13: what the run set searched -- |Pi|, |S|, |S1|, the subset file's and the pivot record's sha256, and per tier its points, conditions, speeds, angles, seeds, modes and records"},
     "notes": {"type": "array", "items": {"type": "string"}}
   },
   "$defs": {
@@ -64,7 +66,8 @@
         "deform": {"type": "object", "description": "amendment 5: each cloth or cable body's Sim.deform_info -- {name: {model, resolution (m)}}"},
         "J": {"type": "object", "description": "this run's J outcomes, by bar id"},
         "R": {"type": "object", "description": "this run's recorded outcomes"},
-        "frames": {"type": "array", "items": {"type": "string"}}
+        "frames": {"type": "array", "items": {"type": "string"}},
+        "tiers": {"type": "array", "items": {"enum": ["A", "B", "C", "D"]}, "description": "amendment 13: the tiers that asked for this run (a run asked by two tiers runs once)"}
       }
     },
     "bar": {
@@ -80,7 +83,10 @@
         "outside_P": {"type": ["object", "null"], "description": "a J missed only outside P: the value that would meet it (3.332: reported, not scored as a pass)"},
         "detail": {"type": "object"},
         "cites": {"type": "string"},
-        "provisional": {"type": "boolean", "description": "a result re-run when its placeholder is measured (amendment 4: H3's overhang until 3.331's D6); shown as PROVISIONAL on the page"}
+        "provisional": {"type": "boolean", "description": "a result re-run when its placeholder is measured (amendment 4: H3's overhang until 3.331's D6); shown as PROVISIONAL on the page"},
+        "scope": {"enum": ["full", "run_set"], "description": "amendment 13: judged over all of Pi (full) or only on the run set that ran (a pass reads 'passed on R1's run set')"},
+        "coverage": {"type": "object", "description": "amendment 13: the tiers this bar reads and what they searched"},
+        "not_met_subset": {"type": "boolean", "description": "amendment 13: a 'for some point in P' J not met on R1's subset S (|Pi| > 16): pending, never a pass and never a failure; R3 never ranks on it"}
       }
     }
   }

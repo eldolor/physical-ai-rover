@@ -4,7 +4,9 @@
 every engine through ADAPTER.md's API.
 
     <engine-python> protocol.py <engine> <test> [--variant V] [--quick] [--out FILE]
-                                [--points plausible|all|ID,ID,...] [--sweep AXIS,...]
+                                [--points plausible|all|subset|anchors|ID,ID,...]
+                                [--plan frozen|a13]
+    <engine-python> protocol.py <engine> subset [--variant V]   # amendment 13's subset file
 
 <engine> names `<engine>/adapter_<engine>.py` (or `fake`, harness/fake_adapter.py);
 <test> is one of TESTS. Each prints one JSON record (schema.json) and writes
@@ -19,7 +21,10 @@ own; the core grid capped at 324; H3's overhang PROVISIONAL; cloth and
 cable resolution as bounds; H8's high-centring at every point; G's tilt
 -1.74 degrees; a compliant contact linear at the harness's k (8); H12 on a
 compliant run judged on the residual depth - F_n / k with the forces in
-balance (9).
+balance (9). Amendment 13 (`--plan a13`): the scene sweep as a fixed run set
+over the pivot-plausible set Pi -- anchors S1, a 16-point pair-covering
+subset S committed as `subset-<variant>.json` (the `subset` command), tiers
+A-D, conditions at corners plus centre, each bar's coverage and scope.
 """
 
 from __future__ import annotations
@@ -27,6 +32,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import importlib
+import itertools
 import json
 import math
 import os
@@ -820,12 +826,18 @@ def t_pivot(Sim, variant, quick=False, compliant=True, pts=None, engine=None, **
 def plausible_points(engine: str, variant: str, choice: str, compliant: bool,
                      quick: bool = False) -> list[dict]:
     """The points a scene searches: the pivot narrowing's plausible ones
-    (R1/results/<engine>/pivot-<variant>.json), every point ('all'), or the
+    (R1/results/<engine>/pivot-<variant>.json), every point ('all'),
+    amendment 13's subset S or its anchors S1 ('subset', 'anchors': the
+    committed subset file, refused if the pivot record changed), or the
     listed core ids. A pivot record made under other parameters, or a quick
     (smoke) one for a full run, is refused: it would narrow the wrong P."""
     grid_pts = C.grid(P, CORE_AXES, compliant=compliant)
     if choice == "all":
         return grid_pts
+    if choice in ("subset", "anchors"):
+        doc, _ = load_subset(engine, variant, compliant)
+        want = {r["id"] for r in doc["points"] if choice == "subset" or r["role"] == "anchor"}
+        return [p for p in grid_pts if core_id(p) in want]
     f = results_root() / engine / f"pivot-{variant}.json"
     if choice == "plausible":
         if not f.exists():
@@ -874,19 +886,44 @@ PLAN = {
 MODES = ("forward", "pivot", "reverse")
 
 
-def _conditions(name: str, case: dict, point: dict) -> list[dict]:
-    """The scene's conditions crossed with a core point: the extra axes'
-    values (3.332's 'fewer where a parameter cannot matter': only where the
-    scene's surfaces use them)."""
+DESIGNS = ("all", "cover", "centre")
+
+
+def _cond_axes(name: str, case: dict) -> tuple:
+    """The condition axes a scene's case sweeps beyond the core grid (3.332's
+    'fewer where a parameter cannot matter': only where its surfaces use them)."""
     cond = PLAN[name].get("cond", {})
     axes = cond.get("*", ())
     if name == "H1" and case.get("top") == "carpet":
         axes = cond["carpet"]
     if name == "H3" and case.get("kind") == "board":
         axes = cond["board"] + (("carpet_friction",) if case["floor"] == "carpet" else ())
+    return tuple(axes)
+
+
+def _conditions(name: str, case: dict, point: dict, design: str = "all") -> list[dict]:
+    """The scene's conditions crossed with a core point. `all`: every value
+    of every condition axis (the frozen protocol). Amendment 13: `cover`
+    runs all three values when the case has one axis, else its 2^d corners
+    (each axis's first and last value) plus its centre; `centre` only the
+    centre (each axis's middle value). A case with no axis has one condition
+    under every design."""
+    if design not in DESIGNS:
+        raise ValueError(f"design {design!r} is not one of {DESIGNS}")
+    axes = _cond_axes(name, case)
+    vals = {a: list(P["P"][a]["values"]) for a in axes}
+    if design != "all" and any(len(v) != 3 for v in vals.values()):
+        raise ValueError(f"amendment 13's designs assume three values an axis: {vals}")
+    centre = {a: v[1] for a, v in vals.items()}
+    if design == "centre":
+        return [dict(point, **centre)]
+    if design == "cover" and len(axes) >= 2:
+        out = [dict(point, **dict(zip(axes, c)))
+               for c in itertools.product(*((vals[a][0], vals[a][-1]) for a in axes))]
+        return out + [dict(point, **centre)]
     out = [dict(point)]
     for a in axes:
-        out = [dict(p, **{a: v}) for p in out for v in P["P"][a]["values"]]
+        out = [dict(p, **{a: v}) for p in out for v in vals[a]]
     return out
 
 
@@ -902,9 +939,18 @@ def _duration(scene, speed: float) -> float:
     return min(60.0, t)
 
 
-def t_scene(Sim, variant, name, points, quick=False, sl=None, cases=None, **_):
+def t_scene(Sim, variant, name, points, quick=False, sl=None, cases=None, plan="frozen",
+            sets=None, subset=None, **_):
     """One scene: every case x point x condition x speed x angle x seed, the
-    three phases (phase 2 also pivoting and reversing), then its J and R."""
+    three phases (phase 2 also pivoting and reversing), then its J and R.
+    plan="amendment13": amendment 13's tiers over `sets` (A13_SETS) instead."""
+    if plan == A13:
+        if quick:
+            raise SystemExit("--plan a13 is refused with --quick: amendment 13 never rescales "
+                             "seeds (3.338)")
+        return _t_scene_a13(Sim, variant, name, sets, sl, subset)
+    if plan != "frozen":
+        raise ValueError(f"plan {plan!r}")
     plan = PLAN[name]
     speeds = plan.get("speeds", RUNS["speeds"])
     angles = plan.get("angles", RUNS["angles_deg"])
@@ -913,8 +959,9 @@ def t_scene(Sim, variant, name, points, quick=False, sl=None, cases=None, **_):
         speeds, seeds = speeds[-1:], min(seeds, 2)
     runs, recpoints = [], {}
     for case in (cases or S.cases(name, P)):
-        if "angle_deg" in case and case["angle_deg"] not in angles:
-            continue
+        # a case's own angle (H1's 0/30-degree crossings, H4's pens at 0, 45
+        # and 90) is its geometry, never filtered by the run angles
+        # (amendment 13's harness fix: 45 and 90 were dropped)
         for core in points:
             for pt in _conditions(name, case, core):
                 pid = C.point_id(pt)
@@ -935,12 +982,14 @@ def t_scene(Sim, variant, name, points, quick=False, sl=None, cases=None, **_):
 
 def _gate_pass(bars) -> bool | None:
     """False if any judged gate or J failed; None if none failed but one is
-    'unverified' (amendment 11: never a pass) or nothing was judged; else
-    True. A bar merely not judged (None, no 'unverified') is left out."""
+    'unverified' (amendment 11: never a pass), a J is pending as not met on
+    R1's subset (amendment 13: never a pass, never a failure), or nothing was
+    judged; else True. A bar merely not judged (None, neither) is left out."""
     judged = [b["pass"] for b in bars if b["pass"] is not None]
     if not all(judged):
         return False
-    if any(b["pass"] is None and b.get("detail", {}).get("unverified") for b in bars):
+    if any(b["pass"] is None and (b.get("detail", {}).get("unverified") or b.get("not_met_subset"))
+           for b in bars):
         return None
     return True if judged else None
 
@@ -960,7 +1009,10 @@ def _turned(scene, ang: float):
     return replace(scene, start=start)
 
 
-def _scene_runs(Sim, variant, scene, pt, pid, seed, v, ang, sl, quick) -> list:
+def _scene_runs(Sim, variant, scene, pt, pid, seed, v, ang, sl, quick, modes=MODES,
+                with_phase1=True) -> list:
+    """One start's runs: phase 1 (if `with_phase1`), then phase 2 in each of
+    `modes` (forward also runs its phase 3); H11's one drive."""
     out = []
     scene = _turned(scene, ang)
     heading = scene.start[2]
@@ -985,9 +1037,10 @@ def _scene_runs(Sim, variant, scene, pt, pid, seed, v, ang, sl, quick) -> list:
                                             "rate_hz": SAMPLE_HZ}))
         run.close()
         return out
-    p1 = phase1(Sim, scene, pt, variant, seed, v, sl, dur)
-    out.append(dict(base, phase=1, blowup=bool(p1.get("blowup", False)), metrics=p1))
-    for mode in (MODES if not quick else ("forward",)):
+    if with_phase1:
+        p1 = phase1(Sim, scene, pt, variant, seed, v, sl, dur)
+        out.append(dict(base, phase=1, blowup=bool(p1.get("blowup", False)), metrics=p1))
+    for mode in (("forward",) if quick else modes):
         run, t_go = phase2(Sim, scene, pt, variant, seed, v, mode, dur)
         m = scene_metrics(run, t_go, v, heading)
         m["mode"] = mode
@@ -1093,6 +1146,397 @@ def _h0_runs(Sim, variant, points, quick) -> list:
                                 "park_s": 5.0 if quick else 60.0}})
         run.close()
     return out
+
+
+# -- amendment 13: R1's fixed run set (3.338, 'Amendments to 3.332') ----------------------
+
+A13 = "amendment13"
+SUBSET_SIZE = 16                 # S: 16 points, or Pi when smaller, or the cover when larger
+J_SPEEDS = (0.1, 0.2, 0.3)       # tier B's speeds for a J case whose bar names none
+P1_SEEDS = 2                     # tier D: seeds 0 and 1
+FROZEN_BY = tuple(S.SCENES) + ("hold",)   # results that fix an engine variant's subset
+SOME_POINT_J = ("H1.J.edge12", "H1.J.carpet_pitch", "H2.J", "H3.J.board", "H3.J.overhang",
+                "H3.J.shoes", "H8.J.legs")
+EVERY_POINT_J = ("H8.J.highcentre", "H9.J")
+TIER_POINTS = {"A": "Pi", "B": "S", "C": "S1", "D": "S1"}
+
+
+def _sha256_file(path) -> str:
+    return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+
+
+def _pairs(pt: dict) -> set:
+    """The value pairs a point covers over the six core axes."""
+    kv = [(a, pt[a]) for a in CORE_AXES]
+    return {(kv[i], kv[j]) for i in range(len(kv)) for j in range(i + 1, len(kv))}
+
+
+def _anchor_key(pt: dict, stiff: bool, order: dict) -> tuple:
+    """The five keys in amendment 13's order (tau_max, kv, mass high; all6
+    before outer4; com_x high), reversed when not `stiff`; then C.grid order."""
+    s = -1 if stiff else 1
+    return (s * pt["tau_max"], s * pt["kv"], s * pt["mass"], s * (pt["driven"] == "all6"),
+            s * pt["com_x"], order[core_id(pt)])
+
+
+def select_subset(pi: list[dict], grid_pts: list[dict]) -> dict:
+    """Amendment 13's rule on a pivot-plausible set Pi: the anchors S1, the
+    pair cover and its count, then the padding up to SUBSET_SIZE. Pi's order
+    never matters: every choice breaks its ties by C.grid order."""
+    order = {core_id(p): i for i, p in enumerate(grid_pts)}
+    foreign = [core_id(p) for p in pi if core_id(p) not in order]
+    if foreign:
+        raise ValueError(f"{len(foreign)} points of Pi are not on the core grid")
+    pi = sorted({core_id(p): p for p in pi}.values(), key=lambda p: order[core_id(p)])
+    if not pi:
+        raise SystemExit("Pi is empty: an engine with no pivot-plausible point is out "
+                         "(3.332, decision rule 1)")
+    comps = [c for c in P["P"]["compliance"]["values"] if any(p["compliance"] == c for p in pi)]
+    s1 = [min((p for p in pi if p["compliance"] == c), key=lambda p: _anchor_key(p, True, order))
+          for c in comps]
+    if len(comps) == 1:          # one compliance value (rigid only): the soft end too
+        soft = min(pi, key=lambda p: _anchor_key(p, False, order))
+        if core_id(soft) != core_id(s1[0]):
+            s1.append(soft)
+    chosen = list(s1)
+    role = {core_id(p): "anchor" for p in s1}
+    need = set().union(*(_pairs(p) for p in pi))
+    covered = set().union(*(_pairs(p) for p in chosen))
+    while need - covered:
+        best, gain = None, 0
+        for p in pi:             # the most new pairs; ties to C.grid order
+            g = 0 if core_id(p) in role else len(_pairs(p) - covered)
+            if g > gain:
+                best, gain = p, g
+        chosen.append(best)
+        role[core_id(best)] = "cover"
+        covered |= _pairs(best)
+    cover_count = len(chosen)
+    target = cover_count if cover_count > SUBSET_SIZE else min(SUBSET_SIZE, len(pi))
+    for p in _pad(chosen, [p for p in pi if core_id(p) not in role], order, target):
+        chosen.append(p)
+        role[core_id(p)] = "pad"
+    return {"pi": pi, "anchors": s1, "subset": chosen, "role": role, "cover_count": cover_count,
+            "pairs": len(need)}
+
+
+def _pad(chosen: list[dict], candidates: list[dict], order: dict, target: int) -> list[dict]:
+    """Amendment 13's padding: until S has `target` points, the candidate
+    whose minimum over S of the shared-axis count (axes on which it equals a
+    point of S) is smallest; ties to the smallest sum of that count over S,
+    then to C.grid order. Returns the points added, in order."""
+    s, left, added = list(chosen), list(candidates), []
+
+    def shared(p, q):
+        return sum(p[a] == q[a] for a in CORE_AXES)
+    while len(s) < target and left:
+        best = min(left, key=lambda p: (min(shared(p, q) for q in s),
+                                        sum(shared(p, q) for q in s), order[core_id(p)]))
+        left.remove(best)
+        s.append(best)
+        added.append(best)
+    return added
+
+
+def subset_path(engine: str, variant: str) -> Path:
+    return results_root() / engine / f"subset-{variant}.json"
+
+
+def _subset_doc(engine: str, variant: str, compliant: bool) -> dict:
+    f = results_root() / engine / f"pivot-{variant}.json"
+    pi = plausible_points(engine, variant, "plausible", compliant)    # refuses a stale record
+    sel = select_subset(pi, C.grid(P, CORE_AXES, compliant=compliant))
+    return {"schema": "subset/1", "rule": "amendment 13 (3.338, 'Amendments to 3.332')",
+            "engine": engine, "variant": variant, "compliant": bool(compliant),
+            "pivot_record": f.name, "pivot_sha256": _sha256_file(f),
+            "params_fingerprint": C.params_fingerprint(P),
+            "n_plausible": len(sel["pi"]), "n_pairs": sel["pairs"],
+            "cover_count": sel["cover_count"], "n_subset": len(sel["subset"]),
+            "n_anchors": len(sel["anchors"]),
+            "points": [{"id": core_id(p), "role": sel["role"][core_id(p)], "point": p}
+                       for p in sel["subset"]]}
+
+
+def _subset_text(doc: dict) -> str:
+    return json.dumps(_plain(doc), indent=1, sort_keys=True) + "\n"
+
+
+def subset_points(engine: str, variant: str, compliant: bool) -> tuple[dict, str]:
+    """Writes R1/results/<engine>/subset-<variant>.json from the pivot record
+    by amendment 13's rule; returns (the document, the file's sha256). A
+    different subset is refused once a scene result exists for that engine
+    and variant (the run set is fixed on the record)."""
+    doc = _subset_doc(engine, variant, compliant)
+    text = _subset_text(doc)
+    out = subset_path(engine, variant)
+    if out.exists() and out.read_text() != text:
+        done = sorted(t for t in FROZEN_BY if (out.parent / f"{t}-{variant}.json").exists())
+        if done:
+            raise SystemExit(f"{out} is fixed: scene results exist for {engine} {variant} "
+                             f"({', '.join(done)}); a new subset is made only while none does "
+                             "(amendment 13)")
+    out.parent.mkdir(parents=True, exist_ok=True)
+    tmp = out.with_name(out.name + ".tmp")
+    tmp.write_text(text)
+    os.replace(tmp, out)
+    return doc, hashlib.sha256(text.encode()).hexdigest()
+
+
+def load_subset(engine: str, variant: str, compliant: bool) -> tuple[dict, str]:
+    """The committed subset file, refused unless it still is the rule's answer
+    on the pivot record it names (the record's sha256 and the parameters)."""
+    out = subset_path(engine, variant)
+    if not out.exists():
+        raise SystemExit(f"no subset at {out}: run `protocol.py {engine} subset` and commit it "
+                         "(amendment 13) before any scene run")
+    text = out.read_text()
+    doc = json.loads(text)
+    f = results_root() / engine / doc.get("pivot_record", f"pivot-{variant}.json")
+    if not f.exists() or _sha256_file(f) != doc.get("pivot_sha256"):
+        raise SystemExit(f"{out} was made from another pivot record (its sha256 is not "
+                         f"{f.name}'s): the run set is fixed on the record (amendment 13)")
+    if doc.get("params_fingerprint") != C.params_fingerprint(P):
+        raise SystemExit(f"{out} was made under other parameters")
+    if _subset_text(_subset_doc(engine, variant, compliant)) != text:
+        raise SystemExit(f"{out} is not amendment 13's answer on {f.name}: regenerate it "
+                         f"(`protocol.py {engine} subset`)")
+    return doc, hashlib.sha256(text.encode()).hexdigest()
+
+
+def a13_sets(engine: str, variant: str, compliant: bool) -> tuple[dict, dict]:
+    """({tier: its core points}, the subset's provenance) for --plan a13."""
+    doc, sha = load_subset(engine, variant, compliant)
+    pi = plausible_points(engine, variant, "plausible", compliant)
+    ids = {r["id"]: r["role"] for r in doc["points"]}
+    s = [p for p in pi if core_id(p) in ids]
+    s1 = [p for p in s if ids[core_id(p)] == "anchor"]
+    sets = {"A": pi, "B": s, "C": s1, "D": s1}
+    prov = {"subset_file": subset_path(engine, variant).name, "subset_sha256": sha,
+            "pivot_sha256": doc["pivot_sha256"], "cover_count": doc["cover_count"]}
+    return sets, prov
+
+
+def _case_where(name: str, **want) -> dict:
+    hit = [c for c in S.cases(name, P) if all(c.get(k) == v for k, v in want.items())]
+    if len(hit) != 1:
+        raise ValueError(f"{name}: {len(hit)} cases match {want} (amendment 13's tier table)")
+    return hit[0]
+
+
+def a13_tiers(name: str) -> list[dict]:
+    """Amendment 13's tier table for one scene: one item per tier and case,
+    with its condition design, speeds, angles, seeds, phase-2 modes (forward
+    runs its phase 3) and whether it runs phase 1. Tier A runs at every
+    point of Pi, B at S, C and D at S1. H0's braking and park are tier A
+    too (`_h0_runs`, unchanged)."""
+    plan = PLAN[name]
+    sp = list(plan.get("speeds", RUNS["speeds"]))
+    an = list(plan.get("angles", RUNS["angles_deg"]))
+    se = plan.get("seeds", P["grid"]["seeds"])
+    cases = S.cases(name, P)
+    nav2 = RUNS["nav2_speed"]
+    out = []
+
+    def it(tier, case, design, speeds, angles, seeds, modes=("forward",), with_phase1=False):
+        out.append({"tier": tier, "case": case, "design": design, "speeds": list(speeds),
+                    "angles": [0.0] if "angle_deg" in case else list(angles), "seeds": seeds,
+                    "modes": tuple(modes), "phase1": with_phase1})
+    # tier A, every point of Pi (forward plus its phase 3)
+    if name == "H8":
+        it("A", _case_where("H8", kind="star"), "all", [nav2], [0.0], se)
+    if name in ("H9", "H11"):
+        for c in cases:
+            it("A", c, "all", sp, [0.0], se)
+    # tier B, the J cases at S
+    if name == "H1":
+        it("B", _case_where("H1", kind="step", height=0.012, top="hardwood", angle_deg=0.0),
+           "all", RUNS["speeds"], [0.0], se)
+        it("B", _case_where("H1", kind="step", top="carpet", angle_deg=0.0), "cover", [nav2],
+           [0.0], se)
+    elif name == "H2":
+        for c in cases:
+            if c["kind"] != "cushion":
+                it("B", c, "cover", sp, [0.0], se)
+    elif name == "H3":
+        it("B", _case_where("H3", kind="board", floor="carpet", tilt="level"), "cover",
+           J_SPEEDS, an, se)
+        it("B", _case_where("H3", kind="board", floor="hardwood", tilt="overhang"), "cover",
+           J_SPEEDS, an, se)
+        it("B", _case_where("H3", kind="shoes"), "all", J_SPEEDS, an, se)
+    elif name == "H8":
+        it("B", _case_where("H8", kind="legs"), "all", J_SPEEDS, [0.0], se)
+    elif name in ("H5", "H6", "H10"):
+        for c in cases:
+            it("B", c, "all", sp, [0.0], se)
+    if name in ("H0", "H11", "G"):
+        return out
+    # tier C, the full protocol at S1, conditions at centre
+    for c in cases:
+        it("C", c, "centre", sp, an, se, MODES)
+    # tier D, phase 1 at S1: square on, nav2's speed (or the scene's own), seeds 0 and 1
+    v = [nav2] if nav2 in sp else sp[:1]
+    for c in cases:
+        if c.get("angle_deg", 0.0) == 0.0:
+            it("D", c, "centre", v, [0.0], P1_SEEDS, (), True)
+    return out
+
+
+def _records_per_start(name: str, modes, with_phase1: bool) -> int:
+    """Run records one start writes: phase 1, phase 2 per mode, forward's
+    phase 3 (amendment13_cost.py counts the same); H11's one drive."""
+    if name == "H11":
+        return 1
+    return int(with_phase1) + sum({"forward": 2, "pivot": 1, "reverse": 1}[m] for m in modes)
+
+
+def h0_records_per_point() -> int:
+    """H0's tier A: a brake per floor friction and brake speed, and the park."""
+    return len(P["P"]["floor_friction"]["values"]) * len(RUNS["brake_speeds"]) + 1
+
+
+def a13_counts(name: str, n: dict) -> dict:
+    """{tier: run records} the tier table asks for at n = {tier: points},
+    before de-duplication (as amendment13_cost.py counts them)."""
+    out = {t: 0 for t in TIER_POINTS}
+    nominal = C.nominal_point(P)
+    for i in a13_tiers(name):
+        k = (len(_conditions(name, i["case"], nominal, i["design"])) * len(i["speeds"])
+             * len(i["angles"]) * i["seeds"])
+        out[i["tier"]] += n[i["tier"]] * k * _records_per_start(name, i["modes"], i["phase1"])
+    if name == "H0":
+        out["A"] += n["A"] * h0_records_per_point()
+    return out
+
+
+def a13_jobs(name: str, sets: dict) -> list[dict]:
+    """The starts the tiers ask for, each once: keyed by (case, point and
+    conditions, speed, angle, seed); a start asked by two tiers runs the union
+    of their modes, each mode once, and remembers which tiers asked for it."""
+    jobs: dict = {}
+    for i in a13_tiers(name):
+        for core in sets[i["tier"]]:
+            for pt in _conditions(name, i["case"], core, i["design"]):
+                pid = C.point_id(pt)
+                for v in i["speeds"]:
+                    for ang in i["angles"]:
+                        for seed in range(i["seeds"]):
+                            key = (json.dumps(i["case"], sort_keys=True), pid, float(v),
+                                   float(ang), seed)
+                            j = jobs.setdefault(key, {"case": i["case"], "point": pt, "pid": pid,
+                                                      "core": core_id(core), "speed": v,
+                                                      "angle": ang, "seed": seed, "modes": {}})
+                            for m in i["modes"] + (("phase1",) if i["phase1"] else ()):
+                                j["modes"].setdefault(m, set()).add(i["tier"])
+    return list(jobs.values())
+
+
+def a13_job_records(name: str, jobs: list[dict], n_pi: int) -> int:
+    """Run records the de-duplicated starts write (plus H0's tier A)."""
+    k = sum(_records_per_start(name, [m for m in MODES if m in j["modes"]], "phase1" in j["modes"])
+            for j in jobs)
+    return k + (n_pi * h0_records_per_point() if name == "H0" else 0)
+
+
+def _case_label(case: dict) -> str:
+    return " ".join(f"{k}={v}" for k, v in case.items())
+
+
+def a13_coverage(name: str, sets: dict, runs: list, prov: dict) -> dict:
+    """What the run set searched, per tier: points of Pi, conditions per
+    case, speeds, angles, seeds, modes, and the records each tier's runs
+    left (a record asked by two tiers counts in both)."""
+    nominal = C.nominal_point(P)
+    tiers: dict = {}
+    for i in a13_tiers(name):
+        t = tiers.setdefault(i["tier"], {"points": len(sets[i["tier"]]), "of_pi": len(sets["A"]),
+                                         "point_set": TIER_POINTS[i["tier"]], "conditions": {},
+                                         "speeds": set(), "angles": set(), "seeds": 0,
+                                         "modes": set()})
+        t["conditions"][_case_label(i["case"])] = len(_conditions(name, i["case"], nominal,
+                                                                  i["design"]))
+        t["speeds"] |= set(i["speeds"])
+        t["angles"] |= set(i["angles"])
+        t["seeds"] = max(t["seeds"], i["seeds"])
+        t["modes"] |= set(i["modes"]) | ({"phase1"} if i["phase1"] else set())
+    if name == "H0":
+        tiers["A"] = {"points": len(sets["A"]), "of_pi": len(sets["A"]), "point_set": "Pi",
+                      "conditions": {"floor_friction": len(P["P"]["floor_friction"]["values"])},
+                      "speeds": set(RUNS["brake_speeds"]), "angles": {0.0}, "seeds": 1,
+                      "modes": {"brake", "park"}}
+    for t, d in tiers.items():
+        d["speeds"], d["angles"], d["modes"] = (sorted(d["speeds"]), sorted(d["angles"]),
+                                                sorted(d["modes"]))
+        d["records"] = sum(t in r.get("tiers", ()) for r in runs)
+    return {"plan": A13, "pi": len(sets["A"]), "subset": len(sets["B"]),
+            "anchors": len(sets["C"]), **prov, "tiers": tiers}
+
+
+def _tier_text(t: str, d: dict) -> str:
+    conds = ", ".join(f"{k} {v}" for k, v in d["conditions"].items() if v > 1)
+    return (f"tier {t}: {d['points']} of {d['of_pi']} points ({d['point_set']}); "
+            f"conditions {conds or '1'}; speeds {', '.join(f'{v:g}' for v in d['speeds'])}; "
+            f"angles {', '.join(f'{a:g}' for a in d['angles'])}; seeds {d['seeds']}; "
+            f"{', '.join(d['modes'])}")
+
+
+def a13_scope(name: str, bars: dict, cov: dict) -> None:
+    """Puts `scope` (full | run_set) and `coverage` on every bar (amendment
+    13, 'How each bar is judged on this set'); a 'for some point in P' J not
+    met on S, with S short of Pi, becomes pending: pass None and
+    `not_met_subset`, never a failure and never a pass."""
+    tiers = cov["tiers"]
+    whole = cov["subset"] >= cov["pi"]          # S = Pi: every J verdict is final
+    for bid, bar in bars.items():
+        if name in ("H0", "H11"):              # tier A at every point, unchanged
+            scope, ts = "full", sorted(tiers)
+        elif bid in SOME_POINT_J:
+            scope, ts = ("full" if whole else "run_set"), ["B"]
+        elif bid in EVERY_POINT_J:
+            scope, ts = "full", ["A"]
+        elif bid == "E2":
+            scope, ts = "full", sorted(tiers)
+        elif bid in ("H5.J", "H6.J", "H10.J"):
+            scope, ts = "run_set", ["B"]
+        else:                                  # H12, E3 and anything else: the set that ran
+            scope, ts = "run_set", sorted(tiers)
+        ts = [t for t in ts if t in tiers]
+        bar["scope"] = scope
+        bar["coverage"] = {"plan": A13, "tiers": ts,
+                           "text": "; ".join(_tier_text(t, tiers[t]) for t in ts)}
+        if bid in SOME_POINT_J and bar.get("pass") is False and not whole:
+            bar["pass"] = None
+            bar["not_met_subset"] = True
+            bar["value"] = f"NOT MET on R1's subset ({cov['subset']} of {cov['pi']})"
+
+
+def _t_scene_a13(Sim, variant, name, sets, sl, prov) -> dict:
+    """t_scene under amendment 13: the de-duplicated starts of a13_jobs, each
+    run record tagged with the tiers that asked for it; H0's braking and park
+    at every point of Pi; then judge, scope and coverage."""
+    if not sets or not all(sets.get(t) for t in TIER_POINTS):
+        raise SystemExit("--plan a13 needs Pi, S and S1 (a13_sets): none may be empty")
+    runs, recpoints = [], {}
+    for j in a13_jobs(name, sets):
+        recpoints[j["pid"]] = {"id": j["pid"], "point": j["point"], "plausible": True}
+        scene = S.build(name, P, j["point"], j["case"])
+        modes = tuple(m for m in MODES if m in j["modes"])
+        for r in _scene_runs(Sim, variant, scene, j["point"], j["pid"], j["seed"], j["speed"],
+                             j["angle"], sl, False, modes=modes,
+                             with_phase1="phase1" in j["modes"]):
+            asked = ("phase1" if r["phase"] == 1 else
+                     "forward" if r["phase"] in (3, "drive") else r["metrics"]["mode"])
+            r["tiers"] = sorted(j["modes"].get(asked) or j["modes"].get("forward", ()))
+            runs.append(r)
+    if name == "H0":
+        for r in _h0_runs(Sim, variant, sets["A"], False):
+            r["tiers"] = ["A"]
+            runs.append(r)
+    bars = judge(name, runs, recpoints)
+    cov = a13_coverage(name, sets, runs, prov or {})
+    a13_scope(name, bars, cov)
+    gate = [b for b in bars.values() if b["kind"] in ("gate", "J")]
+    return {"points": list(recpoints.values()), "runs": runs, "bars": bars,
+            "pass": _gate_pass(gate), "plan": A13, "coverage": cov}
 
 
 # -- the judging ---------------------------------------------------------------
@@ -1899,11 +2343,13 @@ TESTS = ("pivot", *S.SCENES, "hold", "hash", "e1", "e1b", "e5", "e7", "e8",
 def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("engine")
-    ap.add_argument("test", choices=TESTS + ("variants",))
+    ap.add_argument("test", choices=TESTS + ("variants", "subset"))
     ap.add_argument("--variant")
     ap.add_argument("--quick", action="store_true")
     ap.add_argument("--out")
-    ap.add_argument("--points", default="plausible")
+    ap.add_argument("--points")
+    ap.add_argument("--plan", choices=("frozen", "a13"), default="frozen",
+                    help="a13: amendment 13's fixed run set (3.338) from the committed subset")
     ap.add_argument("--scene", default="H1")
     ap.add_argument("--point")
     ap.add_argument("--fault", default="all")
@@ -1922,6 +2368,20 @@ def main(argv=None):
     why = getattr(Sim, "NOT_COMPLIANT_WHY", {}).get(variant)
     if why and not compliant:
         NOTES.append(f"variant {variant!r} runs P's rigid end only: {why}")
+    if a.test == "subset":
+        doc, sha = subset_points(a.engine, variant, compliant)
+        print(json.dumps({"subset": str(subset_path(a.engine, variant)), "sha256": sha,
+                          "n_plausible": doc["n_plausible"], "cover_count": doc["cover_count"],
+                          "n_subset": doc["n_subset"], "n_anchors": doc["n_anchors"]}))
+        return
+    a13 = a.plan == "a13"
+    if a13 and a.quick:
+        raise SystemExit("--plan a13 is refused with --quick: amendment 13 never rescales seeds")
+    if a13 and a.points:
+        raise SystemExit("--plan a13 fixes its points from the subset file; --points is refused")
+    if a13 and not (a.test in S.SCENES or a.test == "hold"):
+        raise SystemExit(f"--plan a13 applies to the scenes and hold, not {a.test!r}")
+    a.points = a.points or "plausible"
     kw = {"quick": a.quick, "compliant": compliant, "engine": a.engine}
     t0 = time.perf_counter()
     if a.test in ("hashone", "e5one", "e8one"):
@@ -1931,6 +2391,20 @@ def main(argv=None):
         return
     if a.test == "pivot":
         res = t_pivot(Sim, variant, **kw)
+    elif a13:
+        sets, prov = a13_sets(a.engine, variant, compliant)
+        if a.test == "hold":            # amendment 13: t_hold at S only
+            res = t_hold(Sim, variant, sets["B"], **kw)
+            cov = {"plan": A13, "pi": len(sets["A"]), "subset": len(sets["B"]),
+                   "anchors": len(sets["C"]), **prov}
+            res.update(plan=A13, coverage=cov)
+            for bar in res["bars"].values():
+                bar["scope"] = "run_set"
+                bar["coverage"] = {"plan": A13, "tiers": [],
+                                   "text": f"at S: {len(sets['B'])} of {len(sets['A'])} points"}
+        else:
+            res = t_scene(Sim, variant, a.test, sets["A"], sl=sensor_layer(), plan=A13,
+                          sets=sets, subset=prov, **kw)
     elif a.test in S.SCENES or a.test == "hold":
         pts = plausible_points(a.engine, variant, a.points, compliant, quick=a.quick)
         if not pts:
@@ -1953,6 +2427,7 @@ def main(argv=None):
            "started_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
            "wall_s": time.perf_counter() - t0, "points": res.get("points", []),
            "runs": res.get("runs", []), "bars": res.get("bars", {}), "pass": res.get("pass"),
+           **({"plan": res["plan"], "coverage": res["coverage"]} if "plan" in res else {}),
            "notes": res.get("notes", []) + NOTES + [
                "untimed: wall_s is bookkeeping, never a result (timed.py takes timed numbers)",
                f"a J with no seed count of its own is judged at {UNSTATED_SEEDS[0]} of "
