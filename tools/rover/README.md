@@ -53,3 +53,33 @@ Dry-run on the fakes by `tests/test_rover_tools.py`. `board_compare` reads
 the fake's real output as its reference, so the two cannot drift apart.
 What it cannot see read-only: whether the board's INPUT is deaf after a reset
 for longer than its output is silent.
+
+## The contact session's driver (3.331.C): `contact_runs.py`, ON THE JETSON
+
+The scripted driver for the attended contact session (3.329.D); its specification is
+`evaluations/mujoco-3329/rover/RUNBOOK.md` section 5, its conditions
+`evaluations/mujoco-3329/rover/conditions.yaml` (section 7's tables, a list-valued key a grid).
+Run on the Jetson in tmux (one clock with the robot server and the frame log), with the
+stack up as the run-book's section 4.1 says (`ROBOT_DRIVE=direct`, `ROBOT_FRAME_LOG` set):
+
+    python -m tools.rover.contact_runs --list [--heldout S] [--verbose]
+    python -m tools.rover.contact_runs --block B1 --out ~/runs-3331/<YYYYMMDD>/
+    python -m tools.rover.contact_runs --block B6 --heldout S --out ...   # B6, B7, B8-B9 need it
+
+Per run: the name and where to put the Rover; **Enter** drives (`s` skips, `c` skips the rest of
+the condition, `n` notes, `q` ends the block); the gate (no person's stop latched, the tilt guard
+clear, the battery at or above 11.2 V `[PLACEHOLDER]`, `/wheels` and `/scan` usable, the frame
+log growing); a 3 s countdown; the run; its wheel numbers. A person's STOP ends the run and the
+driver waits until the user types `yes` (`POST /autonomy/resume`); a tilt trip waits for the
+twin's Clear (the driver never clears it). Ctrl-C sends `/stop` and exits. The run log is
+`<out>/<block>.jsonl`, every row flushed as written: `session`, then per run `post` (every
+`/wheels` answer), `poll` (20 Hz), `health` (2 Hz), `scan` (whole scans on the board's runs), and
+the `run` row (monotonic `t_start`, `t_onset`, `t_stop_sent`, `t_rest`; outcome `done`, `held`,
+`tripped`, `stopped_short`, `person_stop`, `would_trip_abort`, `cap`, `refused:<reason>`,
+`interrupted`).
+
+It posts only `/wheels`, `/action`, `/stop` and `/autonomy/resume`, as driver `brain` (rule 4:
+`robot/safety.py` vets every move). Rehearsal flags (`--auto`, `--return`, `--once`,
+`--first-run`) are refused unless `/health` names a simulator house. On the fakes:
+`python tests/manual_contact_runs_3331.py all|first|press`; tests:
+`tests/test_contact_runs_3331.py`.
