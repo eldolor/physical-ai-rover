@@ -188,6 +188,10 @@ class HttpCommandSender:
                     self.dropped += 1
                     self._gone(old[2], "queue_full")
                 self._setup.append((now, obj, tag))
+            if not self._running:
+                # 3.331.B: after close() nothing more is sent (as before);
+                # the log says so rather than leaving a tx with no end.
+                self._gone(tag, "closed")
             self._cond.notify_all()
         return ok
 

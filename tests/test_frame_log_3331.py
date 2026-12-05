@@ -592,3 +592,55 @@ def test_a_row_after_close_is_counted_apart_from_the_cap(tmp_path):
     flog.close()
     flog.put({"dir": "rx", "mono": 0.0, "wall": 0.0, "raw": b"x", "frame": True})
     assert flog.status()["after_close"] == 1 and flog.capped == 0
+
+
+def test_a_write_error_with_nothing_written_leaves_no_blank_line(tmp_path):
+    flog = FrameLog(str(tmp_path))
+    real = flog._write
+    calls = []
+
+    def once(text):
+        calls.append(text)
+        if len(calls) == 2:
+            raise OSError(errno.EIO, "I/O error")   # nothing reached the file
+        real(text)
+
+    flog._write = once
+    for i in range(3):
+        flog.put({"dir": "rx", "mono": float(i), "wall": 0.0, "raw": b"q", "frame": True})
+    flog.close()
+    rows = _rows(flog.path)                         # a blank line would raise here
+    assert [r["dir"] for r in rows] == ["rx", "cap"]
+
+
+def test_a_partial_row_is_ended_before_the_cap_line(tmp_path):
+    flog = FrameLog(str(tmp_path))
+
+    class Half:
+        def __init__(self, f):
+            self.f = f
+
+        def write(self, data):
+            if b'"mono":1.0' in data:
+                return self.f.write(data[:10])      # the disk took ten bytes
+            return self.f.write(data)
+
+        def close(self):
+            self.f.close()
+
+    flog._file = Half(flog._file)
+    for i in range(3):
+        flog.put({"dir": "rx", "mono": float(i), "wall": 0.0, "raw": b"q", "frame": True})
+    flog.close()
+    with open(flog.path, encoding="utf-8") as f:
+        lines = f.read().splitlines()
+    assert json.loads(lines[0])["dir"] == "rx"
+    assert len(lines[1]) == 10                      # the partial row, on its own line
+    assert json.loads(lines[2])["dir"] == "cap"
+
+
+def test_a_command_after_close_is_gone():
+    s, rows, _ = _sender_with([])
+    s.close()
+    s.submit({"T": 1, "L": 0.0, "R": 0.0})
+    assert [r["why"] for r in rows if r["dir"] == "gone"] == ["closed"]

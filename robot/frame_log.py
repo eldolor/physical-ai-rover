@@ -43,6 +43,14 @@ CLOSE_DRAIN_S = 2.0             # what close() waits for the queue to reach the 
 _RESERVE = 1024                 # bytes kept under the cap for the `cap` line
 
 
+class ShortWrite(OSError):
+    """The disk took part of a row: `written` bytes of it are in the file."""
+
+    def __init__(self, written: int, size: int):
+        super().__init__(f"a short write: {written} of {size} bytes")
+        self.written = written
+
+
 def _plain(o):
     """A line read off the board arrives as bytes; anything else as its text."""
     if isinstance(o, (bytes, bytearray)):
@@ -150,11 +158,11 @@ class FrameLog:
         data = text.encode("utf-8")
         n = self._file.write(data)
         if n != len(data):
-            raise OSError(f"a short write: {n} of {len(data)} bytes")
+            raise ShortWrite(n or 0, len(data))
 
     def _stop(self, why: str, row: dict, after_error: bool = False) -> None:
         """The last line: the cap or a write error; then no more. After an
-        error it starts on a new line: the failed row may be partly written."""
+        error that left part of a row in the file it starts on a new line."""
         self._stopped = True
         log.warning("frame log %s stopped: %s", self.path, why)
         try:
@@ -188,8 +196,11 @@ class FrameLog:
                 self.error = f"{type(e).__name__}: {e}"[:200]
                 self.capped += 1
             mono, wall = stamp()
+            # A blank line would stop a JSONL reader: a newline only after a
+            # partial row (review).
             self._stop(self.error, {"seq": None, "dir": "cap", "mono": mono, "wall": wall,
-                                    "error": self.error}, after_error=True)
+                                    "error": self.error},
+                       after_error=isinstance(e, ShortWrite) and e.written > 0)
             return
         with self._lock:
             self.rows += 1
