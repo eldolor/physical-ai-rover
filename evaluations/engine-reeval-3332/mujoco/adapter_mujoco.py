@@ -380,6 +380,7 @@ class Sim:
                     self.calibrated_sink_mm = 1000.0 * sc["measured_m"]
         self.soft_tau = soft_tau
         self._deform = {}
+        self._slopes = None
         xml = self._mjcf(pose)
         self.xml = xml
         self.spec = mujoco.MjSpec.from_string(xml)
@@ -926,6 +927,37 @@ class Sim:
         f = self.flex_ids[name]
         a0, n = self.m.flex_vertadr[f], self.m.flex_vertnum[f]
         return np.array(self.d.flexvert_xpos[a0:a0 + n])
+
+    def contact_slopes(self) -> dict:
+        """Amendment 8: one wheel's quasi-static floor-contact slope dF/dx at 1x
+        and 4x its weight share, {"1x", "4x"} in N/m. Measured on fresh probe
+        Sims (this run is not touched): the Rover parked on H0's flat floor at
+        this point, gravity scaled to 0.9/1.1 and 3.6/4.4 of g, SETTLE_CAL_S at
+        rest each; the slope is the six wheels' summed normal-force change over
+        six times the change in their mean floor-contact depth (the chassis is
+        level and rigid, so every wheel's depth moves alike)."""
+        if self._slopes is None:
+            flat = S.build("H0", self.P, self.point, {"layout": "open"})
+
+            def at(scale):
+                sim = Sim(self.P, flat, self.point, variant=self.variant, pose=flat.start,
+                          _cal={"tyre_tau": self.tyre_tau, "soft": {}})
+                sim.m.opt.gravity[2] *= scale
+                sim.set_wheels(0.0, 0.0)
+                sim.step(int(round(SETTLE_CAL_S / sim.dt)))
+                F, depth = 0.0, []
+                for c in sim.contacts():
+                    if c["b"] == "floor" and c["a"][len("rover/"):] in C.WHEELS:
+                        F += c["force"]
+                        depth.append(c["depth"])
+                sim.close()
+                return F, float(np.mean(depth))
+            out = {}
+            for key, (lo, hi) in (("1x", (0.9, 1.1)), ("4x", (3.6, 4.4))):
+                (f0, x0), (f1, x1) = at(lo), at(hi)
+                out[key] = (f1 - f0) / (len(C.WHEELS) * (x1 - x0))
+            self._slopes = out
+        return dict(self._slopes)
 
     def deform_info(self, name) -> dict:
         return dict(self._deform[name])
