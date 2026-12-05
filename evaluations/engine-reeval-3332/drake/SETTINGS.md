@@ -446,19 +446,17 @@ are not F1's one revision. The orchestrator was told of each.
   here. Amendment 8's slopes are unchanged by the dissipation (it acts on
   velocity) and are measured per point by `contact_slopes()`, cached.
 
-* **The motors' reflected inertia** (3.338's amendment in progress,
-  `rover.wheel.motor_armature`, 9e-4 kg m^2 [PLACEHOLDER], the 1:30
-  gearbox, on all six wheels; the orchestrator, 2026-12-05). Drake's own
-  term: `JointActuator::set_default_rotor_inertia` with gear ratio 1 (the
-  key is already reflected to the wheel), so the solver adds rho^2 I_r to
-  the joint's diagonal of the mass matrix (`reflected_inertia`). A driven
-  wheel carries it on its motor's actuator. An undriven wheel (the middle
-  pair at `outer4`) gets an actuator with no controller and zero input,
-  there only to carry the gearbox's inertia. The desired-state port then
-  spans all six actuators in index order, and only the driven ones' speeds
-  are set. Read with a default of 0 until the key lands. A probe (not a
-  recorded run) at 9e-4: 0.200 m/s on flat floor in both `outer4` and
-  `all6`, and `check_adapter` returns [].
+* **The motors' reflected inertia** (amendment 12, `rover.wheel.motor_armature`,
+  9e-4 kg m^2 [PLACEHOLDER], the 1:30 gearbox; the orchestrator,
+  2026-12-05, after its second opinion: on the DRIVEN wheels only, four
+  under `outer4` and six under `all6`; an undriven wheel keeps its bare
+  inertia and `free_damping`). Drake's own term:
+  `JointActuator::set_default_rotor_inertia` on each motor's actuator, with
+  gear ratio 1 (the key is already reflected to the wheel), so the solver
+  adds rho^2 I_r to the joint's diagonal of the mass matrix
+  (`reflected_inertia`). Read with a default of 0 until the key lands. An
+  earlier draft also put it on the undriven wheels through a
+  controller-less actuator; it was withdrawn before any run.
 
 ## Revision
 

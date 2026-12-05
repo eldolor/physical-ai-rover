@@ -910,21 +910,18 @@ class Sim:
             j = pl.AddJoint(RevoluteJoint(f"joint_{n}", F, wb.body_frame(), [0.0, 1.0, 0.0],
                                           damping=0.0 if n in driven else w["free_damping"]))
             self._wjoints[n] = j
-            arm = w.get("motor_armature", 0.0)    # params.json (3.338's amendment; 0 until it lands)
+            arm = w.get("motor_armature", 0.0)    # params.json (amendment 12; 0 until it lands)
             if n in driven:
                 a = pl.AddJointActuator(f"motor_{n}", j, effort_limit=pt["tau_max"])
                 a.set_controller_gains(PdControllerGains(p=0.0, d=pt["kv"]))
                 self._acts[n] = a
-            elif arm > 0:
-                # an undriven wheel's gearbox still turns with it: an actuator with no
-                # controller and zero input, there only to carry the reflected inertia
-                a = pl.AddJointActuator(f"gearbox_{n}", j, effort_limit=pt["tau_max"])
-                self._free_acts[n] = a
-            if arm > 0:
-                # Drake's reflected inertia rho^2 I_r on the joint, in the mass matrix
-                # (JointActuator::reflected_inertia); params gives it at the wheel, rho = 1
-                a.set_default_rotor_inertia(arm)
-                a.set_default_gear_ratio(1.0)
+                if arm > 0:
+                    # amendment 12: on DRIVEN wheels only (an undriven wheel keeps its bare
+                    # inertia and free_damping). Drake's reflected inertia rho^2 I_r on the
+                    # joint, in the mass matrix (JointActuator::reflected_inertia); params
+                    # gives it at the wheel, so rho = 1
+                    a.set_default_rotor_inertia(arm)
+                    a.set_default_gear_ratio(1.0)
 
     def _filters(self):
         g = self._groups
