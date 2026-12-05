@@ -189,9 +189,10 @@ for both compliances, about 10 mm at 1.5 mm and 15 mm at 3 mm).
   enter a rest sag or a level drop). `static_deflection` is the measured
   sink; each entry also carries d, the drop's peak, the two linear
   references, the implied damping ratio and `contact_slopes()` (ADAPTER.md,
-  amendment 8: one wheel's dF/dx at 1x and 4x its share, from gravity-scaled
-  settles over six wheels: 4,247 / 4,247 N/m against k 4,251 at 1.5 mm,
-  2,169 / 2,169 against 2,126 at 3 mm).
+  amendment 8: one wheel's dF/dx at 1x and 4x its share, from the compliant
+  Rover's own rest height under gravity scaled 0.9/1.1 and 3.6/4.4, each the
+  mean of a settle's last 0.2 s, over six wheels; eight more 1 s settles per
+  calibration entry).
 
 **Soft layers** (H2's shag and cushion): the same mechanism on the layer's
 geoms.

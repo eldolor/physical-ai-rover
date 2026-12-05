@@ -69,7 +69,8 @@ IMPEDANCE = 0.6312         # amendment 10: solimp dmin = dmax on compliant runs,
                            # compliances, chosen so a 5 cm drop's first peak sits near the bracket's
                            # middle (~10 / ~15 mm); SETTINGS.md has the probe
 DROP_H = 0.05              # m: the impact calibration's flat drop (amendment 8's dynamic half)
-CAL_VERSION = "a10s"       # the calibration's meaning: a cache entry of another version is a miss
+COMPLIANCE_CAL_VERSION = "a10s"  # the compliance entries' meaning (a10 plus contact_slopes)
+CAL_VERSION = "a10"        # the calibration's meaning: a cache entry of another version is a miss
 SOLIMP_WIDTH = 0.001       # m: MuJoCo's default width (irrelevant with dmin = dmax)
 # m: the cloth tile and cable segment actually stepped (amendment 5's bounds
 # are params.json's; the orchestrator's rule picks the finest whose untimed
@@ -636,7 +637,8 @@ class Sim:
         rest = f"mass={self.point['mass']!r}:com_x={self.point['com_x']!r}"
         changed = False
         if target > 0:
-            key = f"compliance:{CAL_VERSION}:d={IMPEDANCE!r}:{self.point['compliance']}:{rest}"
+            key = (f"compliance:{COMPLIANCE_CAL_VERSION}:d={IMPEDANCE!r}:"
+                   f"{self.point['compliance']}:{rest}")
             if key not in table:
                 table[key] = self._calibrate_compliance(target)
                 changed = True
@@ -654,7 +656,8 @@ class Sim:
             self._timeconst_soft[b.name] = table[key]["timeconst"]
             self.calibrated_sink_mm = 1000.0 * table[key]["measured_m"]
         if changed:
-            stale = [k for k in table if not k.startswith("_") and f":{CAL_VERSION}:" not in k]
+            live = (f"compliance:{COMPLIANCE_CAL_VERSION}:", f"soft:{CAL_VERSION}:")
+            stale = [k for k in table if not k.startswith("_") and not k.startswith(live)]
             for k in stale:
                 del table[k]
             C.cal_save(path, self.P, table, None, self.variant)
@@ -702,14 +705,23 @@ class Sim:
 
     def _measure_slopes(self, tc: float) -> dict:
         """Amendment 8: one wheel's quasi-static contact slope dF/dx (N/m) at
-        1x and 4x its weight share: the Rover's sink against its rigid run
-        with gravity scaled 0.9/1.1 and 3.6/4.4, the load change over the sink
-        change, over six wheels (all six carry the Rover on flat floor)."""
+        1x and 4x its weight share: the compliant Rover's own rest height with
+        gravity scaled 0.9/1.1 and 3.6/4.4 (its floor pair is the compliant
+        one alone), the load change over the height change, over six wheels
+        (all six carry the Rover on flat floor). Each height is the mean of
+        the probe's last 0.2 s. A measurement that cannot be made is recorded
+        as {"error": ...}, which contact_slopes() raises."""
         W = self.point["mass"] * self.P["gravity"]
         out = {}
-        for key, (a, b) in (("1x", (0.9, 1.1)), ("4x", (3.6, 4.4))):
-            sink = {g: self._rest_on_floor(None, g) - self._rest_on_floor(tc, g) for g in (a, b)}
-            out[key] = (b - a) * W / (sink[b] - sink[a]) / len(C.WHEELS)
+        try:
+            for key, (a, b) in (("1x", (0.9, 1.1)), ("4x", (3.6, 4.4))):
+                za, zb = self._rest_on_floor(tc, a), self._rest_on_floor(tc, b)
+                dz = za - zb
+                if not (math.isfinite(dz) and dz > 0):
+                    raise ValueError(f"no sink change between {a} and {b} x gravity ({dz!r} m)")
+                out[key] = (b - a) * W / dz / len(C.WHEELS)
+        except Exception as e:  # noqa: BLE001 - recorded against the point, not fatal
+            return {"error": f"{type(e).__name__}: {e}"}
         return out
 
     def contact_slopes(self) -> dict:
@@ -717,6 +729,8 @@ class Sim:
         calibration for this point's compliance, mass and centre of mass."""
         if self._slopes is None:
             raise RuntimeError("contact_slopes() on a rigid point")
+        if "error" in self._slopes:
+            raise RuntimeError(f"contact slopes not measured: {self._slopes['error']}")
         return dict(self._slopes)
 
     def _implied_zeta(self, k: float, peak: float, crit: float, free: float):
@@ -738,7 +752,8 @@ class Sim:
         cache = self.__dict__.setdefault("_rest_cache", {})
         key = (rtc, self._impedance if rtc is not None else None, gscale)
         if key not in cache:
-            cache[key] = float(self._probe(rtc, gscale=gscale)[-1])
+            z = self._probe(rtc, gscale=gscale, every=True)
+            cache[key] = float(np.mean(z[-int(round(0.2 / DT)):]))
         return cache[key]
 
     def _rigid_rest(self) -> float:
