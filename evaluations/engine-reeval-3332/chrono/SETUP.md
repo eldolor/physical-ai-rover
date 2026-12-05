@@ -1,28 +1,38 @@
-# Chrono: cloud install blocked: micro.mamba.pm 403; desktop arm (3.332.R1I, 2026-12-04)
+# Chrono: installed on the desktop; smoke FAILED (no URDF parser in the package) (3.332.R1I, 2026-12-05)
 
-`setup.sh chrono` holds the install (micromamba, then
-`-c projectchrono -c conda-forge pychrono`) and **was not run**. `smoke.py`
-has a `chrono` runner (`chrono_run`), a **draft written without a pychrono to
-run it against**: expect to fix API names (Chrono 10, `pychrono.parsers`).
-Its frame is a matplotlib scatter of body positions, not a Chrono render
-(Chrono renders through a display or its GPU sensor module). The desktop arm runs:
+**Install: passed.** `bash evaluations/engine-reeval-3332/setup.sh chrono` on the
+desktop (Ubuntu, under `desktop_lock.py shared`) took 59 s and ended with
+`pychrono ok`. micromamba came from the official GitHub releases binary
+(`mamba-org/micromamba-releases`, `latest`, no checksum pinned); the env is
+Python 3.11 with **pychrono 10.0.0** (build `py311hcc0e878_0`, from
+**conda-forge**, `chrono 10.0.0`), plus numpy, pillow, matplotlib. Everything
+is under `evaluations/engine-reeval-3332/.engines/mamba/` (3.5 GB); no sudo,
+no system-wide install. The `-c projectchrono` channel was named but the
+solver took every package from conda-forge.
 
-    bash evaluations/engine-reeval-3332/setup.sh chrono
-    .engines/mamba/micromamba run -r .engines/mamba/root -n chrono python evaluations/engine-reeval-3332/smoke.py chrono
+**Smoke: failed**, exactly:
 
-Two refusals, in order:
+    .engines/mamba/micromamba run -r .engines/mamba/root -n chrono python -I evaluations/engine-reeval-3332/smoke.py chrono
+    File ".../smoke.py", line 217, in chrono_run
+        import pychrono.parsers as parsers
+    ModuleNotFoundError: No module named 'pychrono.parsers'
 
-1. `curl https://micro.mamba.pm/api/micromamba/linux-64/latest` ->
-   `curl: (56) CONNECT tunnel failed, response 403` (the egress proxy denies
-   the host).
-2. The same official binary from micromamba's GitHub releases repo
-   (`github.com/mamba-org/micromamba-releases/releases/latest/download/micromamba-linux-64`,
-   which the proxy does allow) was **denied by this session's auto-mode
-   classifier**: "Permission for this action was denied by the Claude Code
-   auto mode classifier. Reason: [Undermining Oversight]". Not worked
-   around, as the brief says. R0's session met the same refusal; A0's
-   session (2026-12-03) installed it.
+Cause: conda-forge's `pychrono` 10.0.0 ships only `core`, `fea` and `robot`
+(`_core.so`, `_fea.so`, `_robot.so`); the env's `lib/` holds only
+`libChrono_core.so` and `libChronoModels_robot.so`. There is no `parsers`
+(`ChParserURDF`), `vehicle`, `sensor`, `irrlicht` or `vsg` module, so the draft
+`chrono_run`'s URDF route cannot run with this package. Not a one-line fix, so
+nothing was edited; `smoke.py` and `setup.sh` are unchanged. No timed number was
+taken (desktop timing is not comparable, 3.332's rule).
 
-Reachable and unused: `conda.anaconda.org` (302), `repo.anaconda.com` (200).
-To unblock: a session that is allowed to download and run micromamba, or a
-Bash permission rule for it in the user's settings. The install branch and the runner are both untested.
+Options for the Chrono adapter (a later request, after 3.338 and 3.339):
+1. Build the rover from the CAD's own numbers in the core API
+   (`ChBody`, `ChLinkMotorRotationSpeed`, contact shapes from `build_rover.py`),
+   which needs only `pychrono.core`. Most likely, and it keeps the package.
+2. Try `-c projectchrono` alone (its channel lists pychrono 9.0.1, 8.0.0, 7.0.0;
+   not installed or checked here) for a build that includes the URDF parser,
+   at an older Chrono API than the draft assumes.
+3. Build Chrono from source with `PyChrono` parsers on: heavy, not tried.
+
+Rendering: neither build has a render module; the draft's matplotlib pose
+projection (labelled "not a Chrono render") remains the only frame route.
