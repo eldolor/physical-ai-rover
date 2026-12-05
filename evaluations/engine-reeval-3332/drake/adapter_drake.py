@@ -425,6 +425,46 @@ def slope_calibration(P, point, variant, tyre_value):
     return out
 
 
+def drop_calibration(P, point, variant, tyre_value):
+    """Amendment 10: the Rover dropped level from compliance_check.drop_gap
+    (wheel bottoms that far above a flat floor) at this point's mass and
+    com_x; each wheel's depth (its centre's drop below its radius) sampled
+    every 1 ms step; the deepest wheel's FIRST peak, its time, and the time
+    the chassis settles within 0.1 mm of where it ends (2 s). Cached."""
+    key = (f"drop|{_mass_key(point)}|compliance={point['compliance']}|tyre={tyre_value!r}"
+           f"|hc={COMPLIANT_HC}|gap={P['compliance_check']['drop_gap']}")
+    hit = _cal_get(P, variant, key)
+    if hit:
+        return hit
+    h = P["compliance_check"]["drop_gap"]
+    sim = Sim(P, _flat(P, point), point, variant=variant, pose=(0.0, 0.0, 0.0),
+              _cal={"tyre": tyre_value, "soft": None})
+    sim.plant.SetFreeBodyPose(sim.pc, sim.chassis_body, RigidTransform([0.0, 0.0, h]))
+    r = P["rover"]["wheel"]["radius"]
+    first = {n: None for n in C.WHEELS}
+    prev = {n: -h for n in C.WHEELS}
+    t_peak = {}
+    zs = []
+    for k in range(int(round(2.0 / DT))):
+        sim.step(1)
+        for n, wb in sim.wheel_bodies.items():
+            d = r - sim.plant.EvalBodyPoseInWorld(sim.pc, wb).translation()[2]
+            if first[n] is None and d > 0 and d < prev[n]:
+                first[n], t_peak[n] = prev[n], sim.time - DT
+            prev[n] = d
+        zs.append(sim.chassis()["z"])
+    sim.close()
+    wheel = max(first, key=lambda n: first[n] if first[n] is not None else -1.0)
+    zs = np.asarray(zs)
+    off = np.where(np.abs(zs - zs[-1]) >= 1e-4)[0]
+    settle_t = float((off[-1] + 2) * DT) if len(off) else DT
+    entry = {"p": float(first[wheel]), "wheel": wheel, "peak_t": float(t_peak[wheel]),
+             "settle_t": settle_t,
+             "peaks_mm": {n: (None if v is None else v * 1000) for n, v in first.items()}}
+    _cal_put(P, variant, key, entry)
+    return entry
+
+
 def soft_calibration(P, scene, body, point, variant, tyre_value):
     """The soft layer's stiffness (Pa or N/m) so the Rover at rest on it sinks
     soft.sink_mm (wheel bottoms below the layer's unloaded top, net of the
@@ -1145,6 +1185,14 @@ class Sim:
         if self.tyre_value is None:
             return None
         return dict(slope_calibration(self.P, self.point, self.variant, self.tyre_value))
+
+    def drop_peak(self):
+        """Amendment 10: {"p", "wheel", "peak_t", "settle_t"} (drop_calibration);
+        None on a rigid run."""
+        if self.tyre_value is None:
+            return None
+        e = drop_calibration(self.P, self.point, self.variant, self.tyre_value)
+        return {k: e[k] for k in ("p", "wheel", "peak_t", "settle_t")}
 
     def deform_info(self, name):
         c = self._chains[name]

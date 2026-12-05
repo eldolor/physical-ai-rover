@@ -458,6 +458,16 @@ are not F1's one revision. The orchestrator was told of each.
   earlier draft also put it on the undriven wheels through a
   controller-less actuator; it was withdrawn before any run.
 
+* **`drop_peak()`** (3.338's amendment 10 follow-up, `6595c7bed`): the
+  Rover dropped level from `compliance_check.drop_gap` (5 cm wheel-to-floor
+  gap) onto flat floor at the point's mass and com_x, 1 ms samples of each
+  wheel's depth (its centre below its radius), the deepest wheel's first
+  peak, its time and the chassis' settling time (within 0.1 mm of where it
+  ends, 2 s). Cached. Against the harness's `check_drop` (each wheel's own
+  share), a probe at masses 3.9 and 4.4 and com_x -2, 0 and +2 cm, both keys:
+  12 of 12 inside the bracket. Peaks 9.4-11.0 mm at 1.5 mm and 14.5-16.7 mm
+  at 3 mm; implied zeta 0.245-0.297. `check_compliance` passes at all 12.
+
 ## Revision
 
 None yet.
