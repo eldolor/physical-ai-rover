@@ -252,8 +252,8 @@ are not F1's one revision. The orchestrator was told of each.
 * **Soft layers** (H2's shag, the cushion): ADAPTER.md's "calibrated so the
   Rover at rest on it sinks soft.sink_mm (within 30 %)". Hydroelastic: a
   compliant box twice the layer's thickness, its top the layer's top (A1's
-  slab construction); point: the layer's box with its own
-  `point_stiffness`. Either is bisected to within 2 % of the asked sink,
+  slab construction); point: the same box (since 2026-12-05, the bullet
+  on H2 at the end of this section) with its own `point_stiffness`. Either is bisected to within 2 % of the asked sink,
   measured as the wheel bottoms below the layer's top net of the tyres'
   own deflection on hard floor; Hunt & Crossley dissipation from the
   damping ratio (hydroelastic: A1's 2 zeta / sqrt(1.5 g x0); point, a
@@ -506,6 +506,26 @@ are not F1's one revision. The orchestrator was told of each.
   the H1 12 mm forward drive (3 s) gives the same state hash and the same
   max depth with and without the cache, in both variants. Phase 2's wall
   time: hydroelastic 8.9 s to 6.0 s, point 2.3 s to 1.6 s.
+
+* **A soft layer's point box is twice its thickness** (2026-12-05, after
+  H2 point's first recorded run, `H2-point.error.json`; the orchestrator's
+  ruling the same day). Point contact measures a box's depth to its nearest
+  face, and the point branch gave H2's 20 mm shag its own 20 mm box: past a
+  10 mm sink the bottom face was nearer, the normal flipped and the wheel
+  fell to the floor. The calibration's bisection traces jump between about
+  10.9 and 19.3-20.0 mm and never settle between, and the run stopped on
+  ADAPTER.md's 30 % bar ("shag: sink 19.76 mm for 15.0 mm") at 4,865 s. Now
+  both variants use the hydroelastic branch's box, 2 x thickness with its
+  top at the layer's top, so a flip could come only at a sink of the full
+  thickness, on the floor. Rest sinks on the 15 mm shag, nominal point,
+  rigid tyres: old box 700 N/m 9.11 mm, 500 N/m 15.11 mm, 400 N/m 18.74 mm;
+  new box 9.11, 12.75, 14.94 mm (linear in 1 / k up to the floor). The point
+  calibration's cache key carries `|box=2th`, so no earlier point soft entry
+  is reused; the hydroelastic keys are unchanged. H2 is the only scene with
+  a soft body (`grep -rn 'kind="soft"' harness/`: the shag and the cushion,
+  both in `scenes.py`'s `_h2`). Pinned by
+  `test_drake_soft_layer_linear_past_half_its_thickness`, which fails on
+  the old box.
 
 ## Revision
 

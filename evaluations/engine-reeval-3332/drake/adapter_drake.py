@@ -500,6 +500,8 @@ def soft_calibration(P, scene, body, point, variant, tyre_value):
     s = body.soft
     key = (f"soft|{scene.name}|{body.name}|sink={s['sink_mm']}|th={s['thickness']}|"
            f"{_mass_key(point)}|compliance={point['compliance']}")
+    if variant == "point":
+        key += "|box=2th"       # 3.337: the 2*th box (_add_soft); older point entries are not reused
     hit = _cal_get(P, variant, key)
     if hit:
         return hit
@@ -769,8 +771,7 @@ class Sim:
     def _add_soft(self, b):
         """A compliant layer: hydroelastic, a compliant box whose medial
         surface lies `thickness` below its top (pressure E d / thickness, A1's
-        construction); point, the layer's own box with a soft point
-        stiffness. Calibrated to soft.sink_mm (soft_calibration)."""
+        construction); point, the same box with a soft point stiffness. Calibrated to soft.sink_mm (soft_calibration)."""
         world = self.plant.world_body()
         sh = b.shapes[0]
         lx, ly, lz = sh.size
@@ -784,12 +785,15 @@ class Sim:
             self.calibrated_sink_mm = cal["measured_mm"]
             self.calibration[f"soft:{b.name}"] = cal
         mu = b.material.friction / 2
+        # Both variants: a 2*th box whose top is the layer's top. Point contact
+        # measures a box's depth to its NEAREST face, so the layer's own box
+        # (H2's 20 mm shag) flipped its normal once the tyre sank past half its
+        # thickness and dropped the wheel to the floor (3.337, H2-point.error.json).
+        X = RigidTransform([b.pos[0], b.pos[1], top - th])
+        shp = Box(lx, ly, 2 * th)
         if self.variant == "hydroelastic":
-            X = RigidTransform([b.pos[0], b.pos[1], top - th])
-            shp = Box(lx, ly, 2 * th)
             props = _props(mu, hydro="compliant", modulus=param, res=min(0.02, th), d=d)
         else:
-            X, shp = _X(b.pos, b.quat), Box(lx, ly, lz)
             props = _props(mu, k=param, d=d)
         g = self.plant.RegisterCollisionGeometry(world, X, shp, b.name + "_rf", props)
         self._groups["rf"].append(g)

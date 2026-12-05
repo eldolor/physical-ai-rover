@@ -69,3 +69,38 @@ print("OK")
 def test_drake_ray_grid_through_pixel_centres():
     p = subprocess.run([str(PY), "-c", CHECK], cwd=EVAL, capture_output=True, text=True, timeout=600)
     assert p.returncode == 0 and p.stdout.strip().endswith("OK"), (p.stdout[-2000:] + p.stderr[-3000:])
+
+
+SOFT_CHECK = r'''
+import sys
+sys.path[:0] = ["harness", "drake"]
+import common as C, scenes as S, adapter_drake as A
+P = C.params(); pt = C.nominal_point(P)
+sc = S.build("H2", P, pt, {"kind": "shag", "sink_mm": 15.0})
+body = sc.bodies[0]
+only = S.Scene(name=sc.name, case=sc.case, floor=sc.floor, bodies=(body,), start=A._soft_start(sc, body),
+               start_z=body.pos[2] + body.shapes[0].size[2] / 2, pairs=sc.pairs)
+z_flat = A._rest_z(P, A._flat(P, pt), pt, "point")
+sink = {}
+for k in (700.0, 500.0, 400.0):
+    d = A._soft_dissipation("point", k, 0.015, 0.7, P)
+    z = A._rest_z(P, only, pt, "point", soft=(k, d))
+    sink[k] = (only.start_z - z) + z_flat
+print(sink)
+# a point contact is linear (F = k d): the sink scales as 1 / k
+assert sink[700.0] < sink[500.0] < sink[400.0], sink
+assert abs(sink[500.0] / sink[700.0] / 1.4 - 1) < 0.10, sink
+assert sink[400.0] < 0.017, sink
+print("OK")
+'''
+
+
+@pytest.mark.skipif(not PY.exists(), reason="Drake's venv is not installed (R1I's setup.sh drake)")
+def test_drake_soft_layer_linear_past_half_its_thickness():
+    """3.337: under point contact the 20 mm shag was its own 20 mm box, and a
+    box's depth is measured to its nearest face, so past 10 mm the normal
+    flipped and the sink jumped towards the floor (H2-point.error.json: 19.76 mm
+    for 15 mm). With the 2*th box the sink stays linear in 1 / k (old box:
+    500 N/m 15.1 mm, 400 N/m 18.7 mm; new: 12.75 and 14.94 mm, 700 N/m 9.11 mm)."""
+    p = subprocess.run([str(PY), "-c", SOFT_CHECK], cwd=EVAL, capture_output=True, text=True, timeout=600)
+    assert p.returncode == 0 and p.stdout.strip().endswith("OK"), (p.stdout[-2000:] + p.stderr[-3000:])
