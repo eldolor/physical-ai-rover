@@ -76,7 +76,7 @@ class Sim:
   bodies (below). `point` is one point of P, a dict with every key of
   `common.P_AXES` (`mass` kg, `com_x` m, `driven` "outer4"|"all6", `kv`
   N m s/rad, `tau_max` N m, `floor_friction`, `carpet_friction`,
-  `board_mass` kg, `board_friction`, `compliance` "rigid"|"compliant"). The
+  `board_mass` kg, `board_friction`, `compliance` "rigid"|"compliant_1.5mm"|"compliant_3mm"). The
   friction and board axes are already resolved into the scene's materials and
   masses; the adapter reads `mass`, `com_x`, `driven`, `kv`, `tau_max` and
   `compliance` itself.
@@ -118,19 +118,26 @@ Seven bodies in every engine:
   spin free on their joints with damping `rover.wheel.free_damping`. A step
   that must shrink because of how the servo is applied is a harness defect:
   record it in SETTINGS.md and report it; it is fixed, not scored.
-* **Compliance** (3.332's "Edge and tyre compliance" row): "rigid" is the
-  engine's rigid contact. "compliant" means the same in every engine (F4;
-  the orchestrator, 2026-12-05): every Rover-to-scene and Rover-to-floor
-  contact deflects `P["P"]["compliance"]["compliant_static_deflection"]`
-  (1.5 mm) statically under the Rover's own weight. **Mapping it is the
-  adapter's duty:** derive the engine's stiffness parameter (a penalty
-  stiffness, a hydroelastic modulus, solref's time constant, ...) so the
-  Rover at rest on flat floor at this point of P sinks that much (its
-  chassis z against the rigid run's), measure it, cache the mapping with
-  `common.cal_load`/`cal_save` as for the soft layers, and record the
-  parameter, its value and the measured deflection in SETTINGS.md with the
-  engine's document cited. An engine with no compliant contact sets
-  `COMPLIANT = False` and runs rigid only.
+* **Compliance** (3.332's "Edge and tyre compliance" row, with amendment 1
+  in 3.338's file): three values, the same in every engine (F4). "rigid" is
+  the engine's rigid contact. "compliant_1.5mm" and "compliant_3mm" make
+  every Rover-to-scene and Rover-to-floor contact deflect
+  `common.static_deflection(P, point)` (1.5 or 3 mm) statically under the
+  Rover's own weight at the point's mass. **Mapping it is the adapter's
+  duty:** derive the engine's stiffness parameter (a penalty stiffness, a
+  hydroelastic modulus, solref's time constant, ...) so the Rover at rest on
+  flat floor at this point sinks that much (its chassis z against the rigid
+  run's), measure it, cache the mapping with `common.cal_load`/`cal_save` as
+  for the soft layers, set `self.static_deflection` to the measured sink (m;
+  0.0 on a rigid run), and record the parameter, its value and the measured
+  deflection in SETTINGS.md with the engine's document cited. An engine with
+  no compliant contact sets `COMPLIANT = False` and runs rigid only.
+* **H12's depth on a compliant run** (amendment 1): its limits (3 mm
+  wheel-floor; 1 mm on the edge scenes; the quarter and half of a feature)
+  apply to penetration BEYOND `self.static_deflection`; on a rigid run to the
+  total. `contacts()` reports the total depth; the protocol subtracts, and
+  each record carries both numbers (`max_depth_mm`, `max_depth_beyond_mm`,
+  `static_deflection_mm`).
 
 ### The scene (`scenes.Scene`)
 

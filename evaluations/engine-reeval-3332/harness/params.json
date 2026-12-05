@@ -107,9 +107,9 @@
     "carpet_friction": {"unit": "", "range": [1.0, 1.5], "values": [1.0, 1.25, 1.5]},
     "board_mass": {"unit": "kg", "range": [1.5, 3.0], "values": [1.5, 1.8, 3.0]},
     "board_friction": {"unit": "", "range": [0.6, 1.5], "values": [0.6, 1.0, 1.5]},
-    "compliance": {"unit": "", "values": ["rigid", "compliant"],
-                   "_doc": "The compliant end, engine-neutral (the orchestrator, 2026-12-05, under the user's standing order of 2026-12-04): every Rover contact deflects compliant_static_deflection (m) statically under the Rover's own weight; each adapter maps it to its engine's stiffness (ADAPTER.md). The rigid end is the engine's rigid contact.",
-                   "compliant_static_deflection": 0.0015}
+    "compliance": {"unit": "", "values": ["rigid", "compliant_1.5mm", "compliant_3mm"],
+                   "_doc": "Amendment 1 (the orchestrator, 2026-12-05, under the user's standing order of 2026-12-04; 3.338's file): three values, engine-neutral. rigid is the engine's rigid contact; each compliant value is the Rover's static deflection (m) under its own weight at the point's mass, measured against its rigid run; each adapter maps it to its engine's stiffness (ADAPTER.md). 3 mm is H12's own tyre figure.",
+                   "static_deflection": {"rigid": 0.0, "compliant_1.5mm": 0.0015, "compliant_3mm": 0.003}}
   },
 
   "grid": {

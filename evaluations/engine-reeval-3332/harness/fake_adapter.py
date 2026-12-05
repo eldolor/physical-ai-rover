@@ -39,6 +39,7 @@ class Sim:
             raise ValueError(f"variant {variant!r} not in {self.VARIANTS}")
         self.P, self.scene, self.point, self.variant = P, scene, point, variant
         self.dt = 0.002
+        self.static_deflection = 0.0     # rigid only (COMPLIANT False)
         self.time = 0.0
         self.x, self.y, self.yaw = (float(v) for v in pose)
         self.z = float(scene.start_z)
