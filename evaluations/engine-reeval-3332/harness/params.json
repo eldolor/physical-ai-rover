@@ -112,6 +112,11 @@
                    "static_deflection": {"rigid": 0.0, "compliant_1.5mm": 0.0015, "compliant_3mm": 0.003}}
   },
 
+  "compliance_check": {
+    "_doc": "Amendment 10: the harness's drop test for a compliant contact: the Rover dropped level from drop_gap (m) of wheel-to-floor gap onto a flat floor at the point's mass and com_x; the deepest wheel's first peak depth must lie in [0.85 p_crit, 1.15 p_undamped] (common.check_drop).",
+    "drop_gap": 0.05
+  },
+
   "grid": {
     "_doc": "How P is searched (3.332): seeds as A1 (start within +/-1 cm and +/-2 deg, then settle_s at rest); max_points the per-scene cap.",
     "max_points": 324,

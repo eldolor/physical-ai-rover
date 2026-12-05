@@ -403,7 +403,10 @@ def cal_load(path: Path, P: dict, point: dict | None = None, variant: str | None
     """The cache's entries, or {} when it was made under other parameters."""
     if not path.exists():
         return {}
-    table = json.loads(path.read_text())
+    try:
+        table = json.loads(path.read_text())
+    except ValueError:             # a truncated cache is re-measured, never trusted
+        return {}
     return table if table.get("_params") == params_fingerprint(P, point, variant) else {}
 
 
@@ -411,7 +414,9 @@ def cal_save(path: Path, P: dict, table: dict, point: dict | None = None,
              variant: str | None = None) -> None:
     table["_params"] = params_fingerprint(P, point, variant)
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(table, indent=1, sort_keys=True) + "\n")
+    tmp = path.with_name(path.name + ".tmp")
+    tmp.write_text(json.dumps(table, indent=1, sort_keys=True) + "\n")
+    os.replace(tmp, path)          # never a truncated cache
 
 
 # -- renders and the video pipe ------------------------------------------------
@@ -617,6 +622,11 @@ def check_adapter(Sim, P: dict | None = None, scene=None, variant: str | None = 
                 errs += check_compliance(P, cpt, csim.contact_slopes())
             except Exception as e:      # report it, as every other check here does
                 errs.append(f"{value} (amendment 8) failed: {type(e).__name__}: {e}")
+            try:
+                if csim is not None:
+                    errs += check_drop(P, cpt, csim.drop_peak())[0]
+            except Exception as e:
+                errs.append(f"{value} (amendment 10) failed: {type(e).__name__}: {e}")
             finally:
                 if csim is not None:
                     csim.close()
@@ -661,3 +671,101 @@ def check_adapter(Sim, P: dict | None = None, scene=None, variant: str | None = 
         errs.append("settings() must name the variant and dt")
     sim.close()
     return errs
+
+
+# -- amendment 10: the compliant contact's dynamics (the harness's drop test) ----
+
+DROP_LOW, DROP_HIGH = 0.85, 1.15      # p in [0.85 p_crit, 1.15 p_undamped]
+
+
+def wheel_shares(P: dict, point: dict) -> dict:
+    """Each wheel's static share (N) of the Rover's weight on equal linear
+    springs under a rigid chassis: m g (1/6 + com_x x_i / sum_j x_j^2),
+    com_x the whole Rover's centre of mass ahead of the middle axle."""
+    pos = wheel_positions(P)
+    mg = point["mass"] * P["gravity"]
+    sxx = sum(x * x for x, _, _ in pos.values())
+    return {n: mg * (1.0 / len(WHEELS) + point["com_x"] * x / sxx) for n, (x, _, _) in pos.items()}
+
+
+def drop_peak_model(ds: float, zeta: float, h: float, g: float, dt: float = 2e-6) -> tuple:
+    """The first peak depth (m) and its time (s) of a unit mass on a linear
+    spring-damper with static deflection ds (natural frequency sqrt(g / ds))
+    and damping ratio zeta, landing at sqrt(2 g h): RK4 to the first v = 0.
+    (A push-only clamp gives the same first peak for zeta <= 1.)"""
+    w = math.sqrt(g / ds)
+    x, v, t = 0.0, math.sqrt(2.0 * g * h), 0.0
+
+    def acc(x, v):
+        return g - max(0.0, w * w * x + 2.0 * zeta * w * v)
+    while True:
+        k1x, k1v = v, acc(x, v)
+        k2x, k2v = v + dt / 2 * k1v, acc(x + dt / 2 * k1x, v + dt / 2 * k1v)
+        k3x, k3v = v + dt / 2 * k2v, acc(x + dt / 2 * k2x, v + dt / 2 * k2v)
+        k4x, k4v = v + dt * k3v, acc(x + dt * k3x, v + dt * k3v)
+        nx = x + dt / 6 * (k1x + 2 * k2x + 2 * k3x + k4x)
+        nv = v + dt / 6 * (k1v + 2 * k2v + 2 * k3v + k4v)
+        t += dt
+        if nv <= 0.0:
+            return nx, t
+        x, v = nx, nv
+
+
+def drop_bracket(P: dict, point: dict, wheel: str) -> dict | None:
+    """Amendment 10's bracket for the wheel the adapter's drop reports: d_s
+    its own share over k; p_undamped = d_s + sqrt(d_s^2 + 2 d_s h); p_crit
+    the harness's integral at zeta = 1; the band [0.85 p_crit, 1.15
+    p_undamped]. None on a rigid point."""
+    k = contact_k(P, point)
+    if k is None:
+        return None
+    h, g = P["compliance_check"]["drop_gap"], P["gravity"]
+    ds = wheel_shares(P, point)[wheel] / k
+    p_u = ds + math.sqrt(ds * ds + 2.0 * ds * h)
+    p_c = drop_peak_model(ds, 1.0, h, g)[0]
+    return {"wheel": wheel, "d_s": ds, "p_undamped": p_u, "p_crit": p_c,
+            "low": DROP_LOW * p_c, "high": DROP_HIGH * p_u}
+
+
+def implied_zeta(P: dict, ds: float, p: float) -> float | None:
+    """The damping ratio in [0, 1] whose model peak is p (the peak falls as
+    zeta rises); None when p lies outside [p(1), p(0)]."""
+    h, g = P["compliance_check"]["drop_gap"], P["gravity"]
+    dt = 1e-5                      # the end points and the bisection on one model
+    lo_p, hi_p = drop_peak_model(ds, 1.0, h, g, dt)[0], drop_peak_model(ds, 0.0, h, g, dt)[0]
+    if not (lo_p <= p <= hi_p):
+        return None
+    a, b = 0.0, 1.0
+    for _ in range(40):
+        m = (a + b) / 2
+        a, b = (m, b) if drop_peak_model(ds, m, h, g, dt)[0] > p else (a, m)
+    return (a + b) / 2
+
+
+def check_drop(P: dict, point: dict, drop) -> tuple[list[str], dict | None]:
+    """Amendment 10: the adapter's drop (`Sim.drop_peak()`: {"p": m, "wheel":
+    name, "peak_t": s, "settle_t": s}) against the bracket. Returns (the
+    problems, the record: p, both ends, the implied zeta, the times)."""
+    if contact_k(P, point) is None:
+        return [], None
+    if not (isinstance(drop, dict) and _real(drop.get("p")) and drop.get("wheel") in WHEELS):
+        return [f"drop_peak() must give p (m) and the wheel, got {drop!r} (amendment 10)"], None
+    shares = wheel_shares(P, point)
+    if shares[drop["wheel"]] < 0.98 * max(shares.values()):
+        return [f"drop_peak()'s deepest wheel {drop['wheel']!r} is not a most-loaded wheel "
+                f"({max(shares, key=shares.get)!r}): its bracket would be lower "
+                "(amendment 10)"], None
+    br = drop_bracket(P, point, drop["wheel"])
+    p = float(drop["p"])
+    rec = {"p_mm": p * 1000, "low_mm": br["low"] * 1000, "high_mm": br["high"] * 1000,
+           "p_crit_mm": br["p_crit"] * 1000, "p_undamped_mm": br["p_undamped"] * 1000,
+           "d_s_mm": br["d_s"] * 1000, "wheel": drop["wheel"],
+           "implied_zeta": implied_zeta(P, br["d_s"], p),
+           # inside the bracket but outside [p_crit, p_undamped]: no zeta in [0, 1]
+           "zeta_note": ("stiffer than critical damping" if p < br["p_crit"] else
+                         "softer than undamped" if p > br["p_undamped"] else None),
+           "peak_t": drop.get("peak_t"), "settle_t": drop.get("settle_t")}
+    errs = [] if br["low"] <= p <= br["high"] else [
+        f"drop peak {p * 1000:.2f} mm on {drop['wheel']} outside [{br['low'] * 1000:.2f}, "
+        f"{br['high'] * 1000:.2f}] mm (amendment 10)"]
+    return errs, rec
