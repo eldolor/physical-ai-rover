@@ -64,6 +64,10 @@ FLOOR_HALF = 25.0          # m: the floor's half extent when it is tiled around 
 FLOOR_SLAB = 0.1           # m: a floor tile's depth below z = 0
 ROVER_DAMPRATIO = 1.0      # the Rover's geoms' dampratio (Genesis's default)
 CAL_TOLERANCE = 0.30       # ADAPTER.md: a soft layer's sink within 30 %
+# m: the cloth tile and cable segment actually stepped (amendment 5's bounds
+# are params.json's; the orchestrator's rule picks the finest whose untimed
+# real-time factor for the piece is >= 0.1, SETTINGS.md). None: the bound.
+RESOLUTION = {"cloth": None, "cable": None}
 VISUAL_PART = {"base_link": "deck", "3d_camera_link": "oakd", "base_lidar_link": "lidar",
                "pt_base_link": "pt_column", "pt_link1": "pt_column", "pt_link2": "pt_head",
                "pt_camera_link": "pt_head"}
@@ -440,7 +444,7 @@ class Sim:
     def _add_cloth(self, wb, b, groups):
         """F3: a tree of rigid tiles joined by ball joints (SETTINGS.md)."""
         d = b.deform
-        res = d["max_resolution"]
+        res = min(d["max_resolution"], RESOLUTION["cloth"] or d["max_resolution"])
         mat = b.material
         self._deform = getattr(self, "_deform", {})
         if d.get("form") == "ball":
@@ -517,7 +521,8 @@ class Sim:
         path = np.asarray(d["path"], dtype=float)
         seg_len = np.linalg.norm(np.diff(path, axis=0), axis=1)
         L = float(seg_len.sum())
-        n = max(1, math.ceil(L / d["max_segment"] - 1e-9))
+        seg_max = min(d["max_segment"], RESOLUTION["cable"] or d["max_segment"])
+        n = max(1, math.ceil(L / seg_max - 1e-9))
         # resample the path into n equal segments
         s = np.concatenate([[0.0], np.cumsum(seg_len)])
         ts = np.linspace(0.0, L, n + 1)
