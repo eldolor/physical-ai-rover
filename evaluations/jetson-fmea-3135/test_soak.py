@@ -55,7 +55,8 @@ def test_each_house_list_is_the_preference_rule_and_in_the_house():
 def test_the_stack_gets_ros_the_local_tier_and_explore(tmp_path):
     env = soak.stack_env("s3cret")
     assert env == {"ROBOT_DRIVE": "ros", "WORLD_MODE": "ros", "LOCAL_VLM_URL": soak.VE_URL,
-                   "TIER_SEARCH": "explore", "LOCAL_VLM_SECRET": "s3cret"}
+                   "TIER_SEARCH": "explore", "LOCAL_VLM_SECRET": "s3cret",
+                   "PICAR_LOG_LEVEL": "INFO"}
     assert "LOCAL_VLM_SECRET" not in soak.stack_env("")
     f = tmp_path / "vlm.env"
     f.write_text("LOCAL_VLM_ENGINES=/x\nAPP_SHARED_SECRET='abc'\n")
@@ -358,3 +359,70 @@ def test_run2_on_the_board_scores_as_recorded(tmp_path):
     assert s["c"]["moving_ticks"] == 215038
     assert not s["d"]["met"] and (s["d"]["found"], s["d"]["missions"]) == (11, 21)
     assert s["d"]["contacts"] == 0
+
+
+# ------------------------------------------------------- 3.342: the brain record
+
+def _read(path):
+    return [json.loads(x) for x in path.read_text().splitlines()]
+
+
+def _status(sent, event, arrival, verdicts):
+    return {"explore": {"sent": sent, "last_event": event}, "arrival": arrival,
+            "arrival_verdicts": verdicts}
+
+
+def test_the_brain_record_keeps_goals_arrival_inputs_and_verdicts(tmp_path):
+    from brain_record import BrainRecord
+    path = tmp_path / "m001" / "brain_record.jsonl"
+    r = BrainRecord(path)
+    appr = {"state": "approaching", "streak": 0, "reason": "off centre", "bearing_deg": 12.0,
+            "range_m": 0.9, "radius_m": 0.4, "source": "perception", "extra": "dropped"}
+    arrd = {"state": "arrived", "streak": 2, "reason": "centred", "bearing_deg": 1.0,
+            "range_m": 0.31, "radius_m": 0.4, "source": "perception"}
+    ver = [{"n": 1, "tier": "local", "confirmed": True, "verdict_s": 1.2, "local_score": 0.9,
+            "cloud_called": False}]
+    r.observe(_status([[1, "g1", "frontier"]], "frontier goal sent", appr, []), 10.0)
+    r.observe(_status([[1, "g1", "frontier"]], "frontier goal sent", appr, []), 12.0)   # no change
+    r.observe(_status([[1, "g1", "frontier"], [2, "g2", "recall"]], "recall goal sent", arrd, ver), 14.0)
+    r.observe(_status([[2, "g2", "recall"]], "recall goal sent", arrd, ver), 16.0)      # no change
+    rows = _read(path)
+    assert [x["kind"] for x in rows] == ["goal", "event", "arrival", "goal", "event", "arrival",
+                                         "verdict"]
+    assert all("t" in x for x in rows)
+    assert rows[0] == {"kind": "goal", "t": 10.0, "n": 1, "id": "g1", "goal_kind": "frontier"}
+    a = [x for x in rows if x["kind"] == "arrival"]
+    assert a[0]["range_m"] == 0.9 and a[0]["bearing_deg"] == 12.0 and "extra" not in a[0]
+    assert a[1]["state"] == "arrived" and a[1]["streak"] == 2 and a[1]["range_m"] == 0.31
+    assert rows[-1]["confirmed"] is True and rows[-1]["n"] == 1
+
+
+def test_the_brain_record_reads_explores_info_lines_from_the_brain_log(tmp_path):
+    from brain_record import BrainRecord
+    log = tmp_path / "brain.log"
+    log.write_text(
+        '1700000001.250 INFO explore mission=m1 explore {"event": "goal_sent", "t": 3.5, '
+        '"kind": "frontier", "pose": [1.0, 2.0, 90.0]}\n'
+        '1700000002.000 WARNING tiered mission=m1 cloud call failed\n'
+        '1700000003.000 INFO explore mission=m1 explore {not json}\n')
+    r = BrainRecord(tmp_path / "brain_record.jsonl")
+    assert r.add_brain_log(log) == 1
+    (row,) = _read(tmp_path / "brain_record.jsonl")
+    assert row["kind"] == "explore_event" and row["event"] == "goal_sent"
+    assert row["goal_kind"] == "frontier" and row["t"] == 1700000001.25 and row["pose"] == [1.0, 2.0, 90.0]
+
+
+def test_with_the_record_off_nothing_is_kept(tmp_path):
+    """The gap itself (3.143): no record, no file."""
+    from brain_record import BrainRecord
+    r = BrainRecord(tmp_path / "brain_record.jsonl", enabled=False)
+    r.observe(_status([[1, "g1", "frontier"]], "x", {"state": "approaching"}, []), 1.0)
+    (tmp_path / "brain.log").write_text('1.0 INFO explore explore {"event": "e", "t": 1}\n')
+    assert r.add_brain_log(tmp_path / "brain.log") == 0
+    assert not (tmp_path / "brain_record.jsonl").exists()
+
+
+def test_the_soak_records_by_default_and_can_be_told_not_to(tmp_path, monkeypatch):
+    monkeypatch.setattr(soak, "read_vlm_secret", lambda *a, **k: "")
+    assert soak.Soak(tmp_path / "a", 60).brain_record is True
+    assert soak.Soak(tmp_path / "b", 60, brain_record=False).brain_record is False

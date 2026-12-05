@@ -53,6 +53,7 @@ ROOT = HERE.parents[1]
 sys.path.insert(0, str(HERE))
 
 import measure as m  # noqa: E402
+from brain_record import BrainRecord  # noqa: E402
 from stack import PY, Stack, StackError, http  # noqa: E402
 
 # Amendment 3: the five houses, and each one's eight targets -- the first
@@ -114,7 +115,9 @@ def stack_env(vlm_secret: str) -> dict:
     """What the board's `picar-stack` runs with, beyond `stack.py`'s own
     environment: ROS drive and world, the local tier, explore searching."""
     env = {"ROBOT_DRIVE": "ros", "WORLD_MODE": "ros", "LOCAL_VLM_URL": VE_URL,
-           "TIER_SEARCH": "explore"}
+           "TIER_SEARCH": "explore",
+           # 3.342: INFO, so brain.log keeps explore's `explore {json}` records.
+           "PICAR_LOG_LEVEL": "INFO"}
     if vlm_secret:
         env["LOCAL_VLM_SECRET"] = vlm_secret
     return env
@@ -134,7 +137,9 @@ def read_vlm_secret(path: Path = Path.home() / ".vision-picar-local-vlm.env") ->
 
 
 class Soak:
-    def __init__(self, out: Path, seconds: float, *, houses=HOUSES, perception: bool = True):
+    def __init__(self, out: Path, seconds: float, *, houses=HOUSES, perception: bool = True,
+                 brain_record: bool = True):
+        self.brain_record = brain_record
         self.out = Path(out)
         self.out.mkdir(parents=True, exist_ok=True)
         self.seconds = seconds
@@ -268,6 +273,7 @@ class Soak:
         except (OSError, subprocess.SubprocessError):
             pass
         st = None
+        brec = BrainRecord(mdir / "brain_record.jsonl", self.brain_record)   # 3.342
         try:
             st = self.stack = Stack(mdir, house=house,
                                     vision_url=f"http://127.0.0.1:{STUB_PORT}",
@@ -321,6 +327,7 @@ class Soak:
                         raise StackError("the brain died mid-mission")
                     continue
                 last = s
+                brec.observe(s, round(time.time(), 3))
                 if not s.get("running") and s.get("outcome") not in (None, "idle", "running"):
                     break
             rec["t1"], rec["m1"] = round(time.time(), 3), round(time.monotonic(), 4)
@@ -350,6 +357,10 @@ class Soak:
             self.phase("between")
             self.teardown_mission(mdir, st)
             self.stack = None
+            try:                      # 3.342: the stack is down; its log is whole
+                rec["brain_record_lines"] = brec.add_brain_log(mdir / "brain.log")
+            except OSError as e:
+                self.say(f"brain record: {e}")
         truth = mdir / "truth.jsonl"
         rows = m.read_truth(truth) if truth.exists() else []
         rec["contacts"] = m.contacts(rows)
