@@ -603,9 +603,9 @@ class Driver:
                         r["t_onset"] = s.t
                     applied = st["applied"]
                     if applied is not None:
-                        held_track.append((s.t, s.pos_l, s.pos_r,
+                        held_track.append((t_pos(s), s.pos_l, s.pos_r,
                                            (abs(applied[0]) + abs(applied[1])) / 2))
-                        if held(held_track, s.t):
+                        if held(held_track, t_pos(s)):
                             outcome, detail = "held", f"aborted at {s.t - t0:.2f} s"
                             break
                     # The stop rule, with the crossing predicted inside the next tick.
@@ -947,8 +947,7 @@ def reached(kind: str, s0: Sample, hist: list, target: float, now: Optional[floa
         return abs(s.odo_m - s0.odo_m)
 
     def when(s):
-        t = s.t_wh if pivot else s.t_odo
-        return s.t if t is None else t
+        return t_pos(s) if pivot else t_dist(s)
 
     now_q = q(hist[-1])
     if now_q >= target:
@@ -965,6 +964,16 @@ def reached(kind: str, s0: Sample, hist: list, target: float, now: Optional[floa
     return False, 0.0
 
 
+def t_pos(s: Sample) -> float:
+    """When a sample's wheel positions were answered (`/wheels`)."""
+    return s.t if s.t_wh is None else s.t_wh
+
+
+def t_dist(s: Sample) -> float:
+    """When a sample's odometry was answered (`/odometry`)."""
+    return s.t if s.t_odo is None else s.t_odo
+
+
 def speeds(hist: list) -> Optional[list]:
     """Each wheel's measured speed (m/s) over the last ~0.1 s of polls."""
     if len(hist) < 2:
@@ -973,9 +982,9 @@ def speeds(hist: list) -> Optional[list]:
     a = hist[-2]
     for s in reversed(hist[:-1]):
         a = s
-        if b.t - s.t >= 0.1:
+        if t_pos(b) - t_pos(s) >= 0.1:
             break
-    dt = b.t - a.t
+    dt = t_pos(b) - t_pos(a)
     if dt <= 0 or None in (a.pos_l, b.pos_l, a.pos_r, b.pos_r):
         return None
     return [round((b.pos_l - a.pos_l) * WHEEL_RADIUS_M / dt, 4),
@@ -990,13 +999,16 @@ def at_send(hist: list, t: float) -> dict:
     sp = speeds(hist)
     out = {"t": t, "speed_m_s": sp, "last_poll": {"t": last.t, "odo_m": last.odo_m,
                                                    "pos_rad": [last.pos_l, last.pos_r]}}
-    dt = max(0.0, t - last.t)
     if sp is None or last.odo_m is None or last.pos_l is None:
         out.update(odo_m=last.odo_m, pos_rad=[last.pos_l, last.pos_r])
         return out
+    # Each reading carried from when it was answered (review of bf9a651d5).
     # The path grows with the mean travel: a pivot's opposite wheels add none.
-    out["odo_m"] = round(last.odo_m + abs(sp[0] + sp[1]) / 2 * dt, 4)
-    out["pos_rad"] = [last.pos_l + sp[0] / WHEEL_RADIUS_M * dt, last.pos_r + sp[1] / WHEEL_RADIUS_M * dt]
+    dt_o = max(0.0, t - t_dist(last))
+    dt_w = max(0.0, t - t_pos(last))
+    out["odo_m"] = round(last.odo_m + abs(sp[0] + sp[1]) / 2 * dt_o, 4)
+    out["pos_rad"] = [last.pos_l + sp[0] / WHEEL_RADIUS_M * dt_w,
+                      last.pos_r + sp[1] / WHEEL_RADIUS_M * dt_w]
     return out
 
 
@@ -1005,12 +1017,12 @@ def at_rest(hist: list) -> bool:
     b = hist[-1]
     a = None
     for s in reversed(hist[:-1]):
-        if b.t - s.t >= REST_WINDOW_S:
+        if t_pos(b) - t_pos(s) >= REST_WINDOW_S:
             a = s
             break
     if a is None:
         return False
-    dt = b.t - a.t
+    dt = t_pos(b) - t_pos(a)
     lim = REST_M_S * dt / WHEEL_RADIUS_M
     return abs(b.pos_l - a.pos_l) <= lim and abs(b.pos_r - a.pos_r) <= lim
 

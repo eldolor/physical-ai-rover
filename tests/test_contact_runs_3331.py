@@ -638,6 +638,37 @@ def test_a_pivots_stop_odometry_is_not_carried_forward():
     assert out["pos_rad"][1] - 0.5 == pytest.approx(0.2, abs=1e-9)
 
 
+def test_the_stop_rule_times_the_crossing_by_each_readings_answer():
+    s0 = cr.Sample(0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0)
+    a = cr.Sample(1.0, 0.90, 0.0, 0.0, 0.0, t_odo=1.0, t_wh=1.0)
+    b = cr.Sample(1.05, 0.98, 0.0, 0.0, 0.0, t_odo=1.10, t_wh=1.12)   # answered late
+    # 0.8 m/s over the answers (1.0 to 1.10, not the polls' 1.0 to 1.05):
+    # the crossing at 1.125, waited for from now.
+    done, wait = cr.reached("stop", s0, [s0, a, b], 1.0, now=1.12)
+    assert done and wait == pytest.approx(0.005)
+    done, wait = cr.reached("stop", s0, [s0, a, b], 1.0, now=1.20)
+    assert done and wait == 0.0                     # never negative
+    assert cr.reached("stop", s0, [s0, a, b], 1.2, now=1.12) == (False, 0.0)
+    # A pivot: positions timed by /wheels.
+    p1 = cr.Sample(1.0, 0, 0, -1.0, 1.0, t_odo=1.0, t_wh=1.0)
+    p2 = cr.Sample(1.05, 0, 0, -1.1, 1.1, t_odo=1.06, t_wh=1.10)
+    angle = lambda s: (s.pos_r - s.pos_l) * cr.WHEEL_RADIUS_M / cr.TRACK_M
+    target = angle(p2) + (angle(p2) - angle(p1)) / 0.10 * 0.04     # 0.04 s past p2's answer
+    done, wait = cr.reached("pivot", s0, [s0, p1, p2], target, now=1.11)
+    assert done and wait == pytest.approx(0.03)
+    # No answer times (an old caller): the poll's own time.
+    q1, q2 = cr.Sample(1.0, 0.9, 0, 0, 0), cr.Sample(1.1, 0.95, 0, 0, 0)
+    assert cr.reached("stop", s0, [s0, q1, q2], 1.0, now=1.1) == (False, 0.0)
+
+
+def test_at_send_carries_each_reading_from_its_answer():
+    a = cr.Sample(1.0, 0.0, 0.0, 0.0, 0.0, t_odo=1.0, t_wh=1.0)
+    b = cr.Sample(1.1, 0.1, 0.0, 2.5, 2.5, t_odo=1.12, t_wh=1.14)
+    out = cr.at_send([a, b], 1.20)
+    assert out["odo_m"] == pytest.approx(0.1 + 0.1 / 0.14 * 0.08, abs=1e-4)
+    assert out["pos_rad"][0] == pytest.approx(2.5 + 2.5 / 0.14 * 0.06, abs=1e-3)   # speeds to 0.1 mm/s
+
+
 def test_the_firmware_is_read_per_run_from_frames_read(tmp_path):
     drv, stub, clock, *_ = make(tmp_path, fork=False)
     assert drv.fork is False
