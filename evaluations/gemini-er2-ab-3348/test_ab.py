@@ -175,7 +175,8 @@ def test_run_refuses_without_spend(tmp_path, monkeypatch):
     (tmp_path / "m.json").write_text(json.dumps(ab.pin(_corpus(tmp_path))))
     with pytest.raises(SystemExit, match="paid"):
         ab.main(["--root", str(tmp_path / "rec"), "run", "--model", "er2",
-                 "--set", "identity", "--limit", "1", "--out", str(tmp_path / "o")])
+                 "--set", "identity", "--limit", "1", "--max-usd", "1",
+                 "--out", str(tmp_path / "o")])
 
 
 def test_the_run_appends_each_answer_as_it_lands(tmp_path):
@@ -266,7 +267,8 @@ def test_a_negative_limit_is_refused(tmp_path, monkeypatch):
     (tmp_path / "m.json").write_text(json.dumps(ab.pin(_corpus(tmp_path))))
     with pytest.raises(SystemExit, match="limit"):
         ab.main(["--root", str(tmp_path / "rec"), "run", "--model", "er2", "--set",
-                 "identity", "--limit", "-1", "--out", str(tmp_path / "o"), "--spend"])
+                 "identity", "--limit", "-1", "--max-usd", "1", "--out", str(tmp_path / "o"),
+                 "--spend"])
 
 
 # --- the Opus 5.5 baseline, the 299 set, v1beta (2026-12-05) -----------------
@@ -370,3 +372,66 @@ def test_a_file_from_another_model_is_not_resumed(tmp_path):
     ab.run(Fake([GOOD], model="old-model"), m, "identity", root, 1, out)
     with pytest.raises(SystemExit, match="old-model"):
         ab.run(Fake([GOOD]), m, "identity", root, 2, out)
+
+
+# --- step B's guards: the seeded pilot and the spend cap (2026-12-05) --------
+
+def _identity(n_walks=4, per=10):
+    out = []
+    for w in range(n_walks):
+        for i in range(per):
+            out.append({"walk": f"w{w}", "frame": f"f{i}.jpg", "visible": i % 2 == 0})
+    return out
+
+
+def test_the_pilot_is_seeded_balanced_and_spread():
+    ident = _identity()
+    keys = ab.pilot_keys(ident, n_each=8, teal=0)
+    assert keys == ab.pilot_keys(ident, n_each=8, teal=0)          # same frames every time
+    vis = {f"{f['walk']}/{f['frame']}": f["visible"] for f in ident}
+    assert sum(vis[k] for k in keys) == 8 and len(keys) == 16 and len(set(keys)) == 16
+    assert {k.split("/")[0] for k in keys} == {"w0", "w1", "w2", "w3"}
+
+
+def test_the_pilot_takes_teal_bin_frames_first(monkeypatch):
+    monkeypatch.setattr(ab, "TEAL_WALK", "w2")
+    keys = ab.pilot_keys(_identity(), n_each=8, teal=3)
+    absent = keys[8:]
+    assert [k.split("/")[0] for k in absent[:3]] == ["w2"] * 3
+
+
+def test_run_asks_only_the_sample_in_its_order(tmp_path):
+    root = _corpus(tmp_path)
+    m = ab.pin(root)
+    fake = Fake([GOOD, GOOD])
+    got = ab.run(fake, m, "identity", root, 50, tmp_path / "o.jsonl",
+                 only=["walk-a/f2.jpg", "walk-a/f0.jpg"])
+    assert [a.key for a in got] == ["walk-a/f2.jpg", "walk-a/f0.jpg"]
+    assert all(a.extra["set"] == "identity" for a in got)
+
+
+def test_the_spend_cap_stops_before_a_call_that_could_pass_it(tmp_path):
+    root = _corpus(tmp_path)
+    m = ab.pin(root)
+    out = tmp_path / "o.jsonl"
+    # each Fake call is billed 1000 in + 200 out; at $10/$50 per 1M that is $0.02
+    got = ab.run(Fake([GOOD] * 3), m, "identity", root, 50, out,
+                 max_usd=0.05, prices=(10.0, 50.0), first_call_usd=0.02)
+    assert len(got) == 2                                   # 0.04 spent; a third could reach 0.06
+    more = ab.run(Fake([GOOD]), m, "identity", root, 50, out,
+                  max_usd=0.05, prices=(10.0, 50.0), first_call_usd=0.02)
+    assert more == []                                      # the file's spend counts on resume
+
+
+def test_a_call_with_no_usage_is_charged_the_dearest(tmp_path):
+    root = _corpus(tmp_path)
+    m = ab.pin(root)
+    got = ab.run(Fake([RuntimeError("503"), GOOD, GOOD]), m, "identity", root, 50,
+                 tmp_path / "o.jsonl", max_usd=0.05, prices=(10.0, 50.0), first_call_usd=0.03)
+    assert len(got) == 1                                   # charged 0.03; 0.03 more would pass 0.05
+
+
+def test_run_refuses_a_cap_without_prices(tmp_path):
+    root = _corpus(tmp_path)
+    with pytest.raises(ValueError):
+        ab.run(Fake([GOOD]), ab.pin(root), "identity", root, 1, tmp_path / "o", max_usd=1.0)

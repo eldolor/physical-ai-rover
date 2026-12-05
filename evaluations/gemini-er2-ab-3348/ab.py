@@ -43,6 +43,7 @@ import concurrent.futures as cf
 import hashlib
 import json
 import math
+import random
 import os
 import sys
 import time
@@ -154,7 +155,41 @@ def pin(root: Path, recorded_model: str = RECORDED_MODEL) -> dict:
     return {"section": "3.348", "recorded_model": recorded_model,
             "prompt_variant": PROMPT_VARIANT,
             "identity": identity, "identity299": identity299, "navigate": navigate,
+            "pilot": pilot_keys(identity),
             "counts": {**counts(identity, navigate), "identity299": len(identity299)}}
+
+
+PILOT_SEED = 3348
+TEAL_WALK = "blue-bottle-20260907-185007"     # the 34 teal-bin frames are its absent ones
+
+
+def pilot_keys(identity: list, n_each: int = 25, teal: int = 5, seed: int = PILOT_SEED) -> list:
+    """Step B's frames (the user, 2026-12-05: a seeded mix): `n_each`
+    target-present and `n_each` target-absent identity frames, spread across
+    walks round-robin in a seeded order, the absent half starting with `teal`
+    teal-bin frames. Deterministic, so both models get the same frames, and
+    asked under set "identity", so step C resumes rather than re-asking them."""
+    rng = random.Random(seed)
+    picked = []
+    for visible in (True, False):
+        by_walk = {}
+        for f in identity:
+            if f["visible"] == visible:
+                by_walk.setdefault(f["walk"], []).append(f"{f['walk']}/{f['frame']}")
+        for keys in by_walk.values():
+            rng.shuffle(keys)
+        chosen = []
+        if not visible and TEAL_WALK in by_walk:
+            chosen += by_walk[TEAL_WALK][:teal]
+            by_walk[TEAL_WALK] = by_walk[TEAL_WALK][teal:]
+        walks = sorted(by_walk)
+        rng.shuffle(walks)
+        while len(chosen) < n_each and any(by_walk[w] for w in walks):
+            for w in walks:
+                if by_walk[w] and len(chosen) < n_each:
+                    chosen.append(by_walk[w].pop(0))
+        picked += chosen
+    return picked
 
 
 def counts(identity: list, navigate: list) -> dict:
@@ -294,13 +329,31 @@ def ask_one(client: Client, key: str, image_bytes: bytes, media_type: str,
                   output_tokens=usage.get("output_tokens"), extra=extra)
 
 
+def answer_cost(a: "Answer", prices: tuple, unknown_usd: float) -> float:
+    """What one call was billed, from its usage; a call with no usage (a
+    timeout, a raised call) is charged `unknown_usd`, the dearest call seen."""
+    if a.input_tokens is None or a.output_tokens is None:
+        return unknown_usd
+    return (a.input_tokens * prices[0] + a.output_tokens * prices[1]) / 1e6
+
+
 def run(client: Client, manifest: dict, which: str, root: Path, limit: int,
-        out: Path, deadline_s: float = DEADLINE_S) -> list:
+        out: Path, deadline_s: float = DEADLINE_S, only: Optional[list] = None,
+        max_usd: Optional[float] = None, prices: Optional[tuple] = None,
+        first_call_usd: float = 0.05) -> list:
     """Ask up to `limit` pinned frames, one at a time (never stacked), in
     manifest order, appending each answer to `out` as it lands. A re-run on
     the same `out` resumes: keys already there are not asked again, so a
     stopped run never counts a frame twice. A frame whose bytes no longer
-    match the pin is refused, not asked."""
+    match the pin is refused, not asked.
+
+    `only` restricts the frames to those keys, in that order (the pilot).
+    `max_usd` stops BEFORE a call that could pass it: the spend so far (this
+    file's earlier rows included) plus the dearest call seen (or
+    `first_call_usd`, a deliberately high guess, before any) must stay
+    within it."""
+    if max_usd is not None and prices is None:
+        raise ValueError("max_usd needs prices")
     answers = []
     prior = load_answers(out) if out.is_file() else []
     others = {a.model for a in prior} - {client.model}
@@ -308,12 +361,29 @@ def run(client: Client, manifest: dict, which: str, root: Path, limit: int,
         raise SystemExit(f"{out} holds answers from {sorted(others)}, not {client.model}; "
                          "use a new --out")
     done = {(a.extra.get("set"), a.key) for a in prior}
+    frames = frames_of(manifest, which)
+    if only is not None:
+        by_key = {f[0]: f for f in frames}
+        missing = [k for k in only if k not in by_key]
+        if missing:
+            raise SystemExit(f"{len(missing)} sample key(s) not in set {which}: {missing[:3]}")
+        frames = [by_key[k] for k in only]
+    dearest = first_call_usd
+    spent = 0.0
+    if max_usd is not None:
+        known = [answer_cost(a, prices, 0.0) for a in prior if a.input_tokens is not None]
+        dearest = max(known + [first_call_usd])
+        spent = sum(answer_cost(a, prices, dearest) for a in prior)
+    self_stopped = False
     pool = cf.ThreadPoolExecutor(max_workers=1)
     try:
         with out.open("a") as fh:
-            for key, walk, frame, target, mt, sha, extra in frames_of(manifest, which)[:limit]:
+            for key, walk, frame, target, mt, sha, extra in frames[:limit]:
                 if (which, key) in done:
                     continue
+                if max_usd is not None and spent + dearest > max_usd:
+                    self_stopped = True
+                    break
                 data = (root / walk / frame).read_bytes()
                 if hashlib.sha256(data).hexdigest() != sha:
                     raise SystemExit(f"{key}: bytes differ from the pin; re-pin before measuring")
@@ -322,8 +392,15 @@ def run(client: Client, manifest: dict, which: str, root: Path, limit: int,
                 fh.write(json.dumps(asdict(a)) + "\n")
                 fh.flush()
                 answers.append(a)
+                if max_usd is not None:
+                    cost = answer_cost(a, prices, dearest)
+                    spent += cost
+                    if a.input_tokens is not None:
+                        dearest = max(dearest, cost)
     finally:
         pool.shutdown(wait=False, cancel_futures=True)
+    if self_stopped:
+        print(f"stopped at the spend cap: ${spent:.4f} spent of ${max_usd:.2f}")
     return answers
 
 
@@ -532,6 +609,10 @@ def main(argv=None) -> int:
     r.add_argument("--set", choices=SETS, required=True)
     r.add_argument("--limit", type=int, required=True)
     r.add_argument("--out", type=Path, required=True)
+    r.add_argument("--sample", choices=("pilot",),
+                   help="ask only the manifest's seeded pilot keys (step B)")
+    r.add_argument("--max-usd", type=float, required=True,
+                   help="stop before a call that could take this run's spend past it")
     r.add_argument("--spend", action="store_true",
                    help="required: this makes paid calls (the user's go first)")
     s = sub.add_parser("score")
@@ -560,7 +641,14 @@ def main(argv=None) -> int:
         if not args.spend:
             raise SystemExit("refused: `run` makes paid calls; pass --spend after the user's go")
         client = GeminiER2() if args.model == "er2" else BedrockBaseline()
-        answers = run(client, manifest, args.set, args.root, args.limit, args.out)
+        prices = ER2_PRICES["2026"] if args.model == "er2" else baseline_price(client.model)
+        if prices is None:
+            raise SystemExit(f"no price for {client.model} in config/models.json")
+        only = manifest["pilot"] if args.sample == "pilot" else None
+        if only is not None and args.set != "identity":
+            raise SystemExit("the pilot sample is identity frames: use --set identity")
+        answers = run(client, manifest, args.set, args.root, args.limit, args.out,
+                      only=only, max_usd=args.max_usd, prices=prices)
         print(f"{len(answers)} answers -> {args.out}")
         return 0
     v = verdict(load_answers(args.er2), load_answers(args.baseline), manifest,
