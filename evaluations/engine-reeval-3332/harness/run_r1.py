@@ -147,11 +147,12 @@ def main(argv=None) -> int:
     if a.shard:
         try:
             shard = tuple(int(x) for x in a.shard.split("/"))
-            assert len(shard) == 2 and 0 <= shard[0] < shard[1]
-        except (ValueError, AssertionError):
+        except ValueError:
+            shard = ()
+        if len(shard) != 2 or not 0 <= shard[0] < shard[1]:
             ap.error(f"--shard {a.shard!r}: want i/n with 0 <= i < n")
-        if not a13 or any(t not in S.SCENES for t in tests):
-            ap.error("--shard needs --plan a13 and scene tests only (3.338.G)")
+        if not a13 or not a.tests or any(t not in S.SCENES for t in tests):
+            ap.error("--shard needs --plan a13 and --tests naming scenes only (3.338.G)")
     extra = (["--quick"] if a.quick else []) + ["--points", a.points or "plausible"]
     failed = 0
     for v in vs:

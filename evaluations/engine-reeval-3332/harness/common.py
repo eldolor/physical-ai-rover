@@ -419,11 +419,21 @@ def cal_load(path: Path, P: dict, point: dict | None = None, variant: str | None
 
 def cal_save(path: Path, P: dict, table: dict, point: dict | None = None,
              variant: str | None = None) -> None:
-    table["_params"] = params_fingerprint(P, point, variant)
+    """Writes the table's entries over the cache's, under a lock, so parallel
+    processes (3.338.G's shards) never lose each other's entries or race on
+    the temporary file: the cache is re-read under the lock, its entries
+    made under the same parameters kept, the table's written over them."""
+    import fcntl
+    table["_params"] = fp = params_fingerprint(P, point, variant)
     path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_name(path.name + ".tmp")
-    tmp.write_text(json.dumps(table, indent=1, sort_keys=True) + "\n")
-    os.replace(tmp, path)          # never a truncated cache
+    with open(path.with_name(path.name + ".lock"), "a") as lk:
+        fcntl.flock(lk, fcntl.LOCK_EX)
+        merged = cal_load(path, P, point, variant)        # {} under other parameters
+        merged.update(table)
+        merged["_params"] = fp
+        tmp = path.with_name(f"{path.name}.{os.getpid()}.tmp")
+        tmp.write_text(json.dumps(merged, indent=1, sort_keys=True) + "\n")
+        os.replace(tmp, path)      # never a truncated cache
 
 
 # -- renders and the video pipe ------------------------------------------------

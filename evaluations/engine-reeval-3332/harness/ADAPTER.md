@@ -353,12 +353,18 @@ commit, same subset), then merge:
     python3 protocol.py merge-shards --out R1/results/<engine>/H3-<variant>.json \
         R1/results/<engine>/H3-<variant>.s*of8.shard
 
-`merge-shards` needs no engine. It refuses a missing, duplicated or foreign
-shard (another commit, adapter source, settings, parameters, plan, scene,
-variant, subset or pivot sha256, or n) and a unit missing or run twice, then
+`run_r1.py --shard` needs `--tests` naming scenes only. `merge-shards` needs
+no engine, but runs at the shards' commit and parameters (it judges with this
+checkout's code), writes only to `<test>-<variant>.json`, and removes a
+shard's stale `.error.json` once the scene is whole. It refuses a missing,
+duplicated, damaged or foreign shard (another commit, adapter source,
+settings, parameters, plan, scene, variant, subset or pivot sha256, or n)
+and a unit missing or run twice; then
 judges the merged runs exactly as an unsharded run does: the record equals
 the unsharded one but for `started_utc` (the earliest shard's), `wall_s`
-(their sum) and one note naming the shards. Shard files are scratch: commit
+(their sum) and one note naming the shards and their worst load. Parallel
+shards share an engine's calibration cache safely (`common.cal_save` merges
+under a lock). Shard files are scratch: commit
 the merged record, not the shards; a shard on disk fixes the subset as a
 record does.
 

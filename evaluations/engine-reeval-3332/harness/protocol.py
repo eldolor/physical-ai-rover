@@ -1286,7 +1286,7 @@ def subset_points(engine: str, variant: str, compliant: bool) -> tuple[dict, str
         if done:
             raise SystemExit(f"{out} is fixed: scene results exist for {engine} {variant} "
                              f"({', '.join(done)}); a new subset is made only while none does "
-                             "(amendment 13)")
+                             "(amendment 13; an abandoned .shard file may be deleted by hand)")
     out.parent.mkdir(parents=True, exist_ok=True)
     tmp = out.with_name(out.name + ".tmp")
     tmp.write_text(text)
@@ -1633,10 +1633,21 @@ def merge_shards(shards: list[dict]) -> dict:
     judges the merged runs exactly as an unsharded run does."""
     if not shards:
         raise SystemExit("merge: no shard files")
+    need = set(SHARD_SAME) | {"shard", "done", "started_utc", "wall_s"}
     for s in shards:
-        if s.get("schema") != SHARD_SCHEMA:
-            raise SystemExit(f"merge: not a shard file ({s.get('schema')!r})")
+        if not isinstance(s, dict) or s.get("schema") != SHARD_SCHEMA:
+            raise SystemExit("merge: not a shard file (schema "
+                             f"{s.get('schema') if isinstance(s, dict) else type(s).__name__!r})")
+        if need - set(s) or not {"i", "n", "units"} <= set(s["shard"]) or \
+                any(not {"k", "key", "runs"} <= set(u) for u in s["done"]):
+            raise SystemExit("merge: a shard file is missing fields (damaged)")
     ref = shards[0]
+    # the merge judges with this checkout's code and parameters: the shards' own
+    if ref["commit"] != _commit():
+        raise SystemExit(f"merge: the shards ran at {ref['commit']}, this checkout is at "
+                         f"{_commit()}: merge from the shards' commit")
+    if ref["params_fingerprint"] != C.params_fingerprint(P):
+        raise SystemExit("merge: the shards ran under other parameters than this checkout's")
     for k in SHARD_SAME:
         vals = {json.dumps(_plain(s.get(k)), sort_keys=True) for s in shards}
         if len(vals) != 1:
@@ -1653,14 +1664,19 @@ def merge_shards(shards: list[dict]) -> dict:
     ks = [u["k"] for u in done]
     if sorted(ks) != list(range(total)):
         raise SystemExit(f"merge: units do not cover 0..{total - 1} exactly once")
+    keys = [u["key"] for u in done]
+    if len(set(keys)) != len(keys):
+        raise SystemExit("merge: a unit (start) appears twice under two indices")
     for s in shards:
         if any(u["k"] % n != s["shard"]["i"] for u in s["done"]):
             raise SystemExit(f"merge: shard {s['shard']['i']} holds another shard's unit")
     res = _a13_finish(ref["test"], done, ref["coverage"])
     started = min(s["started_utc"] for s in shards)
     wall = sum(s["wall_s"] for s in shards)
+    loads = [s["load_after"][0] for s in shards if s.get("load_after")]
     note = (f"merged from {n} shards (3.338.G: units k % {n} == i, i = 0..{n - 1}) by "
-            "protocol.py merge-shards; started_utc is the earliest shard's, wall_s their sum")
+            "protocol.py merge-shards; started_utc is the earliest shard's, wall_s their sum"
+            + (f"; the shards' 1-min load after: max {max(loads):.1f}" if loads else ""))
     return _record(ref["engine"], ref["variant"], ref["test"], res, ref["commit"],
                    ref["settings"], ref["dt"], False, started, wall, ref["notes"] + [note])
 
@@ -2514,9 +2530,20 @@ def main(argv=None):
         mp.add_argument("--out", required=True)
         mp.add_argument("shards", nargs="+")
         m = mp.parse_args(argv[1:])
-        rec = merge_shards([json.loads(Path(f).read_text()) for f in m.shards])
-        text = json.dumps(_plain(rec))
-        _write(m.out, text)
+        try:
+            docs = [json.loads(Path(f).read_text()) for f in m.shards]
+        except (OSError, ValueError) as e:
+            raise SystemExit(f"merge: a shard file does not read: {e}")
+        rec = merge_shards(docs)
+        out = Path(m.out)
+        if out.name != f"{rec['test']}-{rec['variant']}.json":
+            raise SystemExit(f"merge: --out must be named {rec['test']}-{rec['variant']}.json "
+                             f"(the page reads a record by its name), not {out.name}")
+        _write(out, json.dumps(_plain(rec)))
+        # a shard that failed earlier left an error beside it: the scene is whole now
+        for f in out.parent.glob(f"{rec['test']}-{rec['variant']}.s*of*.error.json"):
+            f.unlink()
+            print(f"removed {f.name} (the merged record supersedes it)")
         print(f"merged {len(m.shards)} shards into {m.out}: {len(rec['runs'])} runs, "
               f"pass {rec['pass']}")
         return

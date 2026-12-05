@@ -1215,7 +1215,7 @@ def _g_sets(H):
 def _shard_doc(H, name, res, i, started="2026-12-05T00:00:0%dZ"):
     pr = H.protocol
     return {"schema": pr.SHARD_SCHEMA, "engine": "fake", "variant": "default", "test": name,
-            "commit": "c" * 40, "params_fingerprint": H.common.params_fingerprint(pr.P),
+            "commit": pr._commit(), "params_fingerprint": H.common.params_fingerprint(pr.P),
             "settings": {"dt": 0.002}, "dt": 0.002, "adapter_source": "a" * 12, "plan": pr.A13,
             "coverage": res["coverage"], "notes": pr._record_notes({}),
             "started_utc": started % (i % 10), "wall_s": 1.0 + i, "shard": res["shard"],
@@ -1238,7 +1238,7 @@ def test_g1_merged_record_equals_unsharded(stubbed, name):
     sets = _g_sets(H)
     prov = {"subset_sha256": "s" * 64, "pivot_sha256": "p" * 64, "cover_count": 14}
     whole = pr._t_scene_a13(H.fake_adapter.Sim, "default", name, sets, None, prov)
-    ref = pr._plain(pr._record("fake", "default", name, whole, "c" * 40, {"dt": 0.002}, 0.002,
+    ref = pr._plain(pr._record("fake", "default", name, whole, pr._commit(), {"dt": 0.002}, 0.002,
                                False, "2026-12-05T00:00:00Z", 5.0, pr._record_notes(whole)))
     assert ref["runs"] and ref["bars"]
     if name == "H3":                              # conditions at corners plus centre ran
@@ -1297,6 +1297,15 @@ def test_g2_merge_refuses_missing_duplicate_and_foreign(stubbed):
         pr.merge_shards(bad)
     with pytest.raises(SystemExit, match="not a shard"):
         pr.merge_shards([dict(docs[0], schema="r1/1")] + docs[1:])
+    with pytest.raises(SystemExit, match="damaged"):
+        pr.merge_shards([{k: v for k, v in docs[0].items() if k != "done"}] + docs[1:])
+    other_commit = [dict(d, commit="d" * 40) for d in docs]      # consistent, but not this checkout's
+    with pytest.raises(SystemExit, match="shards' commit"):
+        pr.merge_shards(other_commit)
+    bad = copy.deepcopy(docs)
+    bad[1]["done"][0]["key"] = bad[0]["done"][0]["key"]          # one start under two indices
+    with pytest.raises(SystemExit, match="twice"):
+        pr.merge_shards(bad)
 
 
 def test_g3_shard_units_are_deterministic_and_partition(H):
@@ -1321,10 +1330,16 @@ def test_g3_shard_units_are_deterministic_and_partition(H):
             for seed in (1, 2)]
     assert runs[0] == runs[1]
     parts = json.loads(runs[0])
+    g = H.common.grid(pr.P, pr.CORE_AXES, compliant=True)
+    rng = np.random.default_rng(31)
+    pi = [g[i] for i in sorted(rng.choice(len(g), 20, replace=False))]
+    sel = pr.select_subset(pi, g)
+    sets = {"A": sel["pi"], "B": sel["subset"], "C": sel["anchors"], "D": sel["anchors"]}
     for name, shards in parts.items():
         flat = [k for s in shards for k in s]
         assert len(flat) == len(set(flat))                       # disjoint
         assert all(shards)
+        assert sorted(flat) == sorted(pr.unit_key(u) for u in pr.a13_units(name, sets))   # whole
 
 
 def test_g4_shard_refusals_and_unsharded_unchanged(H, env, tmp_path):
@@ -1334,12 +1349,18 @@ def test_g4_shard_refusals_and_unsharded_unchanged(H, env, tmp_path):
                  ["fake", "e1", "--plan", "a13", "--shard", "0/2", "--out", str(tmp_path / "x")],
                  ["fake", "H9", "--plan", "a13", "--shard", "0/2"],                      # no --out
                  ["fake", "H9", "--plan", "a13", "--shard", "2/2", "--out", str(tmp_path / "x")],
-                 ["fake", "H9", "--plan", "a13", "--shard", "x", "--out", str(tmp_path / "x")]):
+                 ["fake", "H9", "--plan", "a13", "--shard", "x", "--out", str(tmp_path / "x")],
+                 ["fake", "H9", "--plan", "a13", "--quick", "--shard", "0/2",
+                  "--out", str(tmp_path / "x")]):
         with pytest.raises(SystemExit):
             pr.main(argv)
-    r = subprocess.run([sys.executable, str(HARNESS / "run_r1.py"), "fake", "--shard", "0/2",
-                        "--tests", "H9"], cwd=HARNESS, capture_output=True, text=True)
-    assert r.returncode != 0 and "--shard" in r.stderr
+    for extra in (["--shard", "0/2", "--tests", "H9"],                     # no --plan a13
+                  ["--plan", "a13", "--shard", "0/2"],                     # no --tests
+                  ["--plan", "a13", "--shard", "3/2", "--tests", "H9"],
+                  ["--plan", "a13", "--shard", "0/2", "--tests", "H9,hold"]):
+        r = subprocess.run([sys.executable, str(HARNESS / "run_r1.py"), "fake", *extra],
+                           cwd=HARNESS, capture_output=True, text=True)
+        assert r.returncode != 0 and "--shard" in r.stderr, extra
     sch = json.loads((HARNESS / "schema.json").read_text())
     assert "shard" not in sch["properties"]                     # the record format is unchanged
 
@@ -1355,7 +1376,9 @@ def test_g_end_to_end_on_the_fake(H, env, tmp_path):
     subprocess.run([sys.executable, str(HARNESS / "protocol.py"), "fake", "subset"], cwd=HARNESS,
                    check=True, capture_output=True)
     py = [sys.executable, str(HARNESS / "protocol.py")]
-    whole = tmp_path / "whole.json"
+    (tmp_path / "w").mkdir()
+    (tmp_path / "m").mkdir()
+    whole = tmp_path / "w" / "H9-default.json"
     subprocess.run(py + ["fake", "H9", "--plan", "a13", "--out", str(whole)], cwd=HARNESS,
                    check=True, capture_output=True)
     parts = []
@@ -1364,9 +1387,15 @@ def test_g_end_to_end_on_the_fake(H, env, tmp_path):
         subprocess.run(py + ["fake", "H9", "--plan", "a13", "--shard", f"{i}/2", "--out", str(f)],
                        cwd=HARNESS, check=True, capture_output=True)
         parts.append(str(f))
-    merged = tmp_path / "merged.json"
+    merged = tmp_path / "m" / "H9-default.json"
+    stale = tmp_path / "m" / "H9-default.s1of2.error.json"
+    stale.write_text("{}")
+    r = subprocess.run(py + ["merge-shards", "--out", str(tmp_path / "m" / "H1-default.json"),
+                             *parts], cwd=HARNESS, capture_output=True, text=True)
+    assert r.returncode != 0 and "must be named H9-default.json" in r.stderr
     subprocess.run(py + ["merge-shards", "--out", str(merged), *parts], cwd=HARNESS, check=True,
                    capture_output=True)
+    assert not stale.exists()                                   # the merged record supersedes it
     a, b = json.loads(whole.read_text()), json.loads(merged.read_text())
     assert a["runs"] and C.validate(b, C.load_schema()) == []
     for k in set(a) | set(b):
@@ -1380,3 +1409,24 @@ def test_g_end_to_end_on_the_fake(H, env, tmp_path):
         _write_pivot(H, env, {pr.core_id(p) for p in g[:30]}, compliant=False)
         (env / "fake" / Path(parts[0]).name).write_text(Path(parts[0]).read_text())
         pr.subset_points("fake", "default", False)
+
+
+def test_cal_save_keeps_parallel_writers_entries(H, tmp_path):
+    """Shards calibrate in parallel (3.338.G): two processes saving different
+    keys into one cache both keep theirs."""
+    code = textwrap.dedent(f'''
+        import sys
+        sys.path.insert(0, {str(HARNESS)!r})
+        import common as C
+        from pathlib import Path
+        P = C.params(); f = Path(sys.argv[1]); me = sys.argv[2]
+        for i in range(40):
+            t = C.cal_load(f, P, None, "default")
+            t[f"{{me}}-{{i}}"] = i
+            C.cal_save(f, P, t, None, "default")
+    ''')
+    f = tmp_path / "cal-default.json"
+    procs = [subprocess.Popen([sys.executable, "-c", code, str(f), w]) for w in ("a", "b")]
+    assert all(p.wait(timeout=120) == 0 for p in procs)
+    table = json.loads(f.read_text())
+    assert all(f"{w}-{i}" in table for w in ("a", "b") for i in range(40))
