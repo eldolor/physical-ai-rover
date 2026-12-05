@@ -185,6 +185,11 @@ DEFAULTS = {
     # Off (3.80.D: the local tier gives no direction) because its criterion
     # F4 failed: Qwen VE answered `forward` on 10 of 10 frames.
     "tier_local_direction": False,
+    # 3.308.B: the local VLM is sent an area-preserving 640x480 copy of a
+    # larger frame (391 image tokens, not the Rover's 480); YOLOE + CLIP and
+    # the box fractions stay on the full frame. Off: A at 480 tokens failed
+    # P7 and P8 on the board, B2 measures this. TIER_LOCAL_FRAME_640 overrides.
+    "tier_local_frame_640": False,
     # 3.80.F: YOLOE + CLIP steer toward a best crop in the uncertain band.
     # On since criterion F5 (2026-10-16: the target in view on 26 of 27 such
     # real frames); it cannot act in the simulator, whose perception has no
@@ -623,6 +628,7 @@ def load_brain_config(config_path=None) -> dict:
         merged["sim_arrival_confirm"] = os.environ["SIM_ARRIVAL_CONFIRM"].strip()
     # 3.80.F: the criterion-2 arms switch these per stack.
     for key, env in (("tier_local_direction", "TIER_LOCAL_DIRECTION"),
+                     ("tier_local_frame_640", "TIER_LOCAL_FRAME_640"),
                      ("tier_steer_on_candidate", "TIER_STEER_ON_CANDIDATE")):
         if os.environ.get(env, "").strip():
             value = os.environ[env].strip().lower()

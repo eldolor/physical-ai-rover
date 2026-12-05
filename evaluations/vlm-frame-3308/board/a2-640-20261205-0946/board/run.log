@@ -1,0 +1,6 @@
+== lat 09:47:08 rev 07ccea08ad image vision-picar-ros:latest (0980b3b55900)
+== NV Power Mode: 15W; boot 2026-12-05 07:52:46; uptime 6862.48 s
+== desktop: inactive; twin units: inactive inactive; vlm: active
+== MemAvailable before anything: 2936 MB
+== lat.py exit 0 11:35:39; MemAvailable 2828 MB
+== torn down 11:35:40; desktop: active; vlm: active

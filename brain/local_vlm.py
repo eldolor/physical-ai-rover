@@ -87,6 +87,32 @@ def _box_frac(box, jpeg: bytes) -> Optional[list]:
     return [min(1.0, max(0.0, v)) for v in (x1 / w, y1 / h, x2 / w, y2 / h)]
 
 
+# 3.308.B: the area of a 640x480 frame, the size 3.78's corpus was judged at
+# (644x476 seen: 391 image tokens).
+FRAME_AREA = 640 * 480
+
+
+def vlm_copy(jpeg: bytes, max_area: int = FRAME_AREA) -> bytes:
+    """An area-preserving copy of `jpeg` at no more than `max_area` pixels,
+    the same aspect (a 1280x720 frame becomes 738x416, about
+    391 image tokens). A frame already that small is returned untouched,
+    never enlarged. Any failure returns the original: the full frame is
+    slower, not wrong."""
+    try:
+        from PIL import Image
+        im = Image.open(io.BytesIO(jpeg))
+        w, h = im.size
+        if w * h <= max_area:
+            return jpeg
+        f = math.sqrt(max_area / (w * h))
+        size = (max(1, int(w * f)), max(1, int(h * f)))
+        out = io.BytesIO()
+        im.convert("RGB").resize(size, Image.LANCZOS).save(out, format="JPEG", quality=90)
+        return out.getvalue()
+    except Exception:  # noqa: BLE001
+        return jpeg
+
+
 class LocalVLMAbsent(RuntimeError):
     """No local VLM to ask: not running, still loading, or its driver died."""
 
@@ -108,12 +134,16 @@ def _jpeg(frame: dict) -> Optional[bytes]:
 
 class LocalVLMClient:
     def __init__(self, url: str, target: str, *, secret: Optional[str] = None,
-                 deadline_s: float = 3.0, client: Optional[httpx.Client] = None):
+                 deadline_s: float = 3.0, client: Optional[httpx.Client] = None,
+                 frame_640: bool = False):
         self.url = url.rstrip("/")
         self.target = target
         self.secret = secret
         self.deadline_s = float(deadline_s)
         self.timeout_s = self.deadline_s + TAIL_S
+        # 3.308.B: send the model an area-preserving 640x480 copy of a larger
+        # frame (the brain, YOLOE and CLIP keep the full one).
+        self.frame_640 = bool(frame_640)
         self._http = client or httpx.Client(timeout=self.timeout_s)
 
     def ask(self, frame: dict, box: bool = False) -> dict:
@@ -144,6 +174,8 @@ class LocalVLMClient:
             return {"status": "error", "score": None, "reason": f"frame not encodable: {e}"}
         if jpeg is None:
             return {"status": "error", "score": None, "reason": "frame has no image"}
+        if self.frame_640:
+            jpeg = vlm_copy(jpeg)
         headers = {**({"x-app-secret": self.secret.encode("utf-8")} if self.secret else {}),
                    **mission_headers()}          # Y18 (3.309): x-mission-id
         body = {"image_b64": base64.b64encode(jpeg).decode(), "target": self.target,

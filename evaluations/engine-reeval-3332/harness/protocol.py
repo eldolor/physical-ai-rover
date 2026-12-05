@@ -2592,7 +2592,7 @@ def main(argv=None):
     ap.add_argument("--quick", action="store_true")
     ap.add_argument("--out")
     ap.add_argument("--points")
-    ap.add_argument("--shard", help="i/n: amendment 13 only, one scene's units k % n == i "
+    ap.add_argument("--shard", help="i/n: amendment 13 only, one scene's units k %% n == i "
                                     "to a shard file at --out (3.338.G); merge-shards builds "
                                     "the record")
     ap.add_argument("--plan", choices=("frozen", "a13"), default="frozen",
