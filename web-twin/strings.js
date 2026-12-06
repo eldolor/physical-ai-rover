@@ -472,7 +472,7 @@
     "explore.tapNumbered": "Tap one of the numbered goals -- explore picks only among those",
     "goal.hold.nav2_starting": "nav2 is not active yet (still starting up) — try again in a few seconds",
     "goal.hold.slam_not_ready": "SLAM is not ready yet (starting, checking a saved map, or re-mapping) — try again in a few seconds",
-    "goal.nav2Stuck": "nav2 stuck: not active for 120 s while SLAM was ready — restart the ROS container",
+    "goal.nav2Stuck": "nav2 stuck: not active while SLAM was ready — restart the ROS container",
     "state.navStarting": "nav2 starting — goals held",
     "state.nav2Stuck": "failed — nav2 stuck",
     "card.navStarting": "nav2 starting — goals held until nav2 is active.",

@@ -85,6 +85,9 @@ def test_a_nav2_that_never_comes_up_is_starting_then_stuck(bridge_mod):
     body = _refusal(b)
     assert body["fault"] == "nav2_stuck" and body["hold"] is None, body
     assert "nav2 is stuck" in body["error"], body
+    # Review: the user's bar comes first -- still inside 3.133's start
+    # ceiling (START_HOLD_MAX_S, 300 s), 120 s of SLAM-ready time is stuck.
+    assert b._nav2_starting() and bridge_mod.NAV2_STUCK_S < bridge_mod.START_HOLD_MAX_S
     assert body["nav2"]["stuck"] is True and body["nav2"]["inactive_ready_s"] >= NAV2_STUCK_S
     health = b.health()[1]["nav2"]
     assert health["stuck"] is True and health["inactive_ready_s"] >= NAV2_STUCK_S, health

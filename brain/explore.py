@@ -1162,6 +1162,7 @@ class ExploreAgent(MissionAgent):
         # driving; it is still the mission's own, never "someone else's".
         held = list(self._attempts)
         self._attempts.append((x_m, y_m))
+        self.goal_refused = None           # 3.105.B (review): only this send's refusal is kept
         try:
             reply = self.navigator.set_goal(x_m, y_m) or {}
         except Preempted:
@@ -1204,7 +1205,6 @@ class ExploreAgent(MissionAgent):
             return "WAIT", False, self.last_event
         pose = self._pose()
         self._blips = 0
-        self.goal_refused = None
         self._last_sent = (x_m, y_m)
         self._goal = {"x_m": x_m, "y_m": y_m, "kind": kind, "sent_at": now,
                       "from": (pose["x_m"], pose["y_m"]) if pose.get("usable") else None}

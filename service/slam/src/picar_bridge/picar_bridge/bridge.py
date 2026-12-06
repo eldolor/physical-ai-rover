@@ -808,7 +808,7 @@ class Bridge(Node):
         self._tally_nav2()
         self._slam_state = value
 
-    def _tally_nav2(self):
+    def _tally_nav2(self, reset=False):
         """3.105.B: adds the time since the last tally to nav2's SLAM-ready
         inactive seconds if nav2 was inactive and SLAM `ready` meanwhile.
         Called before either changes, so each span is counted under the
@@ -817,6 +817,8 @@ class Bridge(Node):
             now = time.monotonic()
             if not self._nav2["active"] and getattr(self, "_slam_state", None) == "ready":
                 self._nav2_ready_inactive_s += max(0.0, now - self._nav2_tally_at)
+            if reset:                    # (review) under the same lock as the add
+                self._nav2_ready_inactive_s = 0.0
             self._nav2_tally_at = now
 
     def _nav2_stuck(self):
@@ -868,9 +870,8 @@ class Bridge(Node):
 
     def _set_nav2(self, active, why, answered=False):
         """Under self.lock. Logs a change of state."""
-        self._tally_nav2()               # 3.105.B: the span so far, under the old state
-        if active:
-            self._nav2_ready_inactive_s = 0.0
+        # 3.105.B: the span so far, under the old state; an answer of active resets it.
+        self._tally_nav2(reset=active)
         if active != self._nav2["active"]:
             self.get_logger().info("nav2 active: goals taken" if active
                                    else f"nav2 not active, goals held: {why}")
