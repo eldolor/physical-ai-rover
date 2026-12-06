@@ -420,6 +420,56 @@ def cmd_balanceprobe(a) -> int:
     return 0
 
 
+def cmd_sheetprobe(a) -> int:
+    """J6's evidence for H7's sheet failures: R1's sheet run (1aecc2f79f,
+    seed 0, forward, 0.3 m/s). Wheel L2's floor pair on bare floor before the
+    sheet and on the sheet, beside its sheet pair (depth, F_n, normal, F_spell).
+    Wraps the Recorder's per-pair judge to read; it changes no verdict."""
+    import numpy as np
+    Sim = PR.load(ENGINE)
+    rec = json.loads((R1_DIR / "H7-default.json").read_text())
+    pt = {p["id"]: p["point"] for p in rec["points"]}["1aecc2f79f"]
+    scene = PR.S.build("H7", PR.P, pt, {"kind": "sheet"})
+    floor, rows = {}, {"bare_floor": [], "on_sheet": []}
+    orig = PR.Recorder._judge_j4
+
+    def jj(self, part, b, d, fn, nv, wheel_cs, axle, t):
+        j, how = orig(self, part, b, d, fn, nv, wheel_cs, axle, t)
+        if part != "L2":
+            return j, how
+        if b == "floor":
+            floor[part] = (d * 1e3, fn)
+            if 1.5 <= t < 2.0 and (not rows["bare_floor"] or t - rows["bare_floor"][-1]["t"] >= 0.2):
+                rows["bare_floor"].append({"t": t, "floor_depth_mm": d * 1e3, "floor_fn_n": fn,
+                                           "linear_k_depth_mm": fn / self.kc * 1e3})
+        elif b == "sheet" and (not rows["on_sheet"] or t - rows["on_sheet"][-1]["t"] >= 0.5):
+            n = np.asarray(nv, dtype=float)
+            fd, ff = floor.get(part, (None, None))
+            rows["on_sheet"].append({"t": t, "sheet_depth_mm": d * 1e3, "sheet_fn_n": fn,
+                                     "sheet_normal": [round(float(x), 3) for x in n / max(np.linalg.norm(n), 1e-12)],
+                                     "floor_depth_mm": fd, "floor_fn_n": ff,
+                                     "f_spell_n": self.spell_f.get((part, b)), "judged_by": how["judged_by"]})
+        return j, how
+
+    PR.Recorder._judge_j4 = jj
+    try:
+        run, _ = PR.phase2(Sim, scene, pt, VARIANT, 0, 0.3, "forward", PR._duration(scene, 0.3))
+        try:
+            dep = PR.h12_depth(run.rec, scene, 0.3, float(run.sim.static_deflection))
+            k = run.rec.kc
+        finally:
+            run.close()
+    finally:
+        PR.Recorder._judge_j4 = orig
+    doc = {"schema": "r1-3351-sheet/1", "prov": _prov(Sim), "point_id": "1aecc2f79f",
+           "k_n_per_m": k, "sheet_feature_mm": scene.body("sheet").feature_m * 1e3,
+           "rows": rows, "sheet_verdict": dep["bodies"].get("sheet")}
+    OUT.mkdir(parents=True, exist_ok=True)
+    _write(OUT / "h7-sheet-j6.json", doc)
+    print(json.dumps(rows, indent=1, default=str))
+    return 0
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser()
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -433,9 +483,11 @@ def main(argv=None) -> int:
     sub.add_parser("h0probe")
     sub.add_parser("spill")
     sub.add_parser("balanceprobe")
+    sub.add_parser("sheetprobe")
     a = ap.parse_args(argv)
     return {"units": cmd_units, "merge": cmd_merge, "h0probe": cmd_h0probe,
-            "spill": cmd_spill, "balanceprobe": cmd_balanceprobe}[a.cmd](a)
+            "spill": cmd_spill, "balanceprobe": cmd_balanceprobe,
+            "sheetprobe": cmd_sheetprobe}[a.cmd](a)
 
 
 if __name__ == "__main__":
