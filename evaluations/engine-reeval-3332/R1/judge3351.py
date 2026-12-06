@@ -1,0 +1,302 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (C) 2026 Anshu Gaind
+"""3.351: judging R1's shared judge fixes (J1-J5) on MuJoCo, without
+touching R1's records.
+
+Run in the engine's venv, from evaluations/engine-reeval-3332:
+
+    .engines/venv-mujoco/bin/python R1/judge3351.py h0probe          # J1(a), J1(b)
+    .engines/venv-mujoco/bin/python R1/judge3351.py spill            # J4(a)
+    .engines/venv-mujoco/bin/python R1/judge3351.py units H7 --only compliant --shard 0/4
+    .engines/venv-mujoco/bin/python R1/judge3351.py merge H7 --only compliant
+
+* `units` runs amendment 13's units of a scene (protocol.a13_units, in R1's
+  order, the same Pi/S/S1 read from R1's committed subset). With --only
+  compliant it keeps the units on a compliant point. A shard i/n takes every
+  n-th of those, starting at i. Each unit is written to the shard file as
+  soon as it ends. A shard restarted with the same arguments skips the units
+  its file already holds, so a container restart loses at most one unit.
+* `merge` judges the shards' runs with the fixed judge (protocol.judge, so
+  the same bars R1 wrote) and compares each run with R1's record of the same
+  run, matched by (case, point, seed, speed, angle, phase, mode). It writes
+  `results/mujoco-3351/<scene>.json` and the before/after summary
+  `<scene>.compare.json`.
+Every record carries the branch commit and the harness and adapter hashes.
+Nothing here writes to `results/mujoco/` (R1's).
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import math
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE.parent / "harness"))
+import common as C  # noqa: E402
+import protocol as PR  # noqa: E402
+
+ENGINE, VARIANT = "mujoco", "default"
+R1_DIR = HERE / "results" / ENGINE
+OUT = HERE / "results" / "mujoco-3351"
+
+
+def _commit() -> str:
+    try:
+        return subprocess.run(["git", "rev-parse", "HEAD"], capture_output=True, text=True,
+                              cwd=HERE, check=True).stdout.strip()
+    except (OSError, subprocess.CalledProcessError):
+        return "unknown"
+
+
+def _dirty() -> bool:
+    r = subprocess.run(["git", "status", "--porcelain", "--", "../harness", "../mujoco"],
+                       capture_output=True, text=True, cwd=HERE)
+    return bool(r.stdout.strip())
+
+
+def _prov(Sim) -> dict:
+    return {"commit": _commit(), "harness_dirty": _dirty(), "harness_source": PR.harness_source(),
+            "adapter_source": PR.adapter_hash(Sim), "params_fingerprint": C.params_fingerprint(PR.P)}
+
+
+def _write(path: Path, doc: dict) -> None:
+    tmp = path.with_suffix(path.suffix + ".tmp")
+    tmp.write_text(json.dumps(PR._plain(doc) if hasattr(PR, "_plain") else doc, default=float))
+    tmp.replace(path)
+
+
+def _keep(u: dict, only: str) -> bool:
+    if only == "all":
+        return True
+    pt = u["core"] if u["kind"] == "h0" else u["job"]["point"]
+    comp = pt.get("compliance", "rigid") != "rigid"
+    return comp if only == "compliant" else not comp
+
+
+def cmd_units(a) -> int:
+    Sim = PR.load(ENGINE)
+    sets, prov = PR.a13_sets(ENGINE, VARIANT, C.compliant_variant(Sim, VARIANT))
+    units = [u for u in PR.a13_units(a.scene, sets) if _keep(u, a.only)]
+    i, n = (int(x) for x in a.shard.split("/"))
+    mine = units[i::n]
+    OUT.mkdir(parents=True, exist_ok=True)
+    path = OUT / f"{a.scene}-{a.only}.s{i}of{n}.shard.json"
+    doc = json.loads(path.read_text()) if path.exists() else None
+    if doc is None:
+        doc = {"schema": "r1-3351-shard/1", "scene": a.scene, "only": a.only, "shard": [i, n],
+               "units_total": len(units), "units_mine": len(mine), "subset": prov,
+               "prov": _prov(Sim), "started_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+               "done": []}
+    have = {d["key"] for d in doc["done"]}
+    sl = PR.sensor_layer()
+    for u in mine:
+        key = PR.unit_key(u)
+        if key in have:
+            continue
+        t0 = time.time()
+        pt = {"id": u["job"]["pid"], "point": u["job"]["point"]} if u["kind"] == "start" else None
+        runs = PR._run_unit(Sim, VARIANT, a.scene, u, sl)
+        doc["done"].append({"k": u["k"], "key": key, "point": pt, "runs": runs,
+                            "wall_s": time.time() - t0})
+        doc["prov_last"] = _prov(Sim)
+        _write(path, doc)
+        print(f"{a.scene} {i}/{n}: {len(doc['done'])}/{len(mine)} units "
+              f"({time.time() - t0:.0f} s)", flush=True)
+    doc["finished_utc"] = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+    _write(path, doc)
+    return 0
+
+
+def _run_id(r: dict) -> str:
+    m = r.get("metrics") or {}
+    return json.dumps([r.get("case"), r.get("point_id"), r.get("seed"), r.get("speed"),
+                       r.get("angle_deg"), r.get("phase"), m.get("mode")], sort_keys=True,
+                      default=str)
+
+
+def _h12_class(h: dict | None) -> list[str]:
+    """Why an H12.depth verdict is what it is: the failing clauses."""
+    if not h:
+        return []
+    out = []
+    if not h.get("wheel_floor_pass", True):
+        out.append("wheel_floor")
+    for b, v in (h.get("bodies") or {}).items():
+        if not v.get("pass", True):
+            out.append(f"body:{b}:{(v.get('contact') or {}).get('part_kind', '?')}")
+    if (h.get("balance") or {}).get("pass") is False:
+        out.append("balance")
+    if (h.get("push_bound") or {}).get("pass") is False:
+        out.append("push")
+    if h.get("pass") is None:
+        out.append("unverified")
+    return out
+
+
+def cmd_merge(a) -> int:
+    shards = sorted(OUT.glob(f"{a.scene}-{a.only}.s*of*.shard.json"))
+    if not shards:
+        raise SystemExit("no shard files")
+    docs = [json.loads(p.read_text()) for p in shards]
+    n = {d["shard"][1] for d in docs}
+    if len(n) != 1 or len(docs) != n.pop():
+        raise SystemExit(f"shards inconsistent or missing: {[p.name for p in shards]}")
+    done = [u for d in docs for u in d["done"]]
+    want = sum(d["units_mine"] for d in docs)
+    complete = len(done) == want and all("finished_utc" in d for d in docs)
+    Sim = PR.load(ENGINE)
+    sets, prov = PR.a13_sets(ENGINE, VARIANT, C.compliant_variant(Sim, VARIANT))
+    cov = PR.a13_coverage(a.scene, sets, [], prov)
+    res = PR._a13_finish(a.scene, done, cov)
+    rec = {"schema": "r1-3351/1", "engine": ENGINE, "variant": VARIANT, "test": a.scene,
+           "only": a.only, "complete": complete, "units": len(done), "units_wanted": want,
+           "prov": [d["prov"] for d in docs], "subset": docs[0]["subset"],
+           "note": "3.351: R1's units re-run under the fixed judge (J1-J5); not an R1 record",
+           "bars": res["bars"], "pass": res["pass"], "runs": res["runs"]}
+    _write(OUT / f"{a.scene}-{a.only}.json", rec)
+    before = {}
+    r1 = R1_DIR / f"{a.scene}-default.json"
+    if r1.exists():
+        for r in json.loads(r1.read_text())["runs"]:
+            before[_run_id(r)] = r
+    rows = []
+    for r in res["runs"]:
+        b = before.get(_run_id(r))
+        hb = ((b or {}).get("metrics") or {}).get("h12_depth")
+        ha = (r.get("metrics") or {}).get("h12_depth")
+        if ha is None and hb is None:
+            continue
+        rows.append({"id": _run_id(r), "before": hb and hb.get("pass"),
+                     "before_why": _h12_class(hb), "after": ha and ha.get("pass"),
+                     "after_why": _h12_class(ha), "after_a9": ha and (ha.get("a9") or {}).get("pass")})
+    tally: dict = {}
+    for x in rows:
+        k = f"{x['before']} -> {x['after']}"
+        tally[k] = tally.get(k, 0) + 1
+    why_after: dict = {}
+    for x in rows:
+        for w in x["after_why"]:
+            why_after[w] = why_after.get(w, 0) + 1
+    why_before: dict = {}
+    for x in rows:
+        for w in x["before_why"]:
+            why_before[w] = why_before.get(w, 0) + 1
+    cmp_ = {"scene": a.scene, "only": a.only, "complete": complete, "matched_runs": sum(
+        x["before"] is not None or bool(x["before_why"]) for x in rows), "runs": len(rows),
+        "h12_depth_transitions": tally, "failing_clauses_before": why_before,
+        "failing_clauses_after": why_after,
+        "bars_after": {k: {"pass": v.get("pass"), "value": v.get("value")}
+                       for k, v in res["bars"].items()},
+        "bars_r1": ({k: {"pass": v.get("pass"), "value": v.get("value")}
+                     for k, v in json.loads(r1.read_text())["bars"].items()} if r1.exists() else None),
+        "rows": rows}
+    _write(OUT / f"{a.scene}-{a.only}.compare.json", cmp_)
+    print(json.dumps({k: v for k, v in cmp_.items() if k != "rows"}, indent=1, default=str))
+    return 0
+
+
+def _h0_point(Sim, pid: str, mu: float) -> dict:
+    """The H0 brake's point: a core of Pi (H0's tier A) with the brake's floor
+    friction (a brake's point_id is C.point_id of that, protocol._h0_runs)."""
+    sets, _ = PR.a13_sets(ENGINE, VARIANT, C.compliant_variant(Sim, VARIANT))
+    for core in sets["A"]:
+        pt = dict(core, floor_friction=mu)
+        if C.point_id(pt) == pid:
+            return pt
+    raise KeyError(pid)
+
+
+def _brake(Sim, pt: dict, v: float, mu: float) -> dict:
+    """One H0 brake exactly as protocol._h0_runs makes it, with J1's floor."""
+    pt = dict(pt, floor_friction=mu)
+    scene = PR.S.build("H0", PR.P, pt, {"layout": "open"})
+    run = PR.Run(Sim, scene, pt, VARIANT, 0)
+    try:
+        run.settle()
+        run.drive(v)
+        run.run_for(2.0)
+        run.drive(0.0)
+        s0 = run.sim.chassis()
+        fl = PR.BrakeFloor(s0, pt, mu)
+        run.run_for(5.0, watch=fl)
+        s1 = run.sim.chassis()
+        m = fl.result()
+        m["stop_m"] = math.hypot(s1["x"] - s0["x"], s1["y"] - s0["y"])
+        m["floor_v2_m"] = (s0["vx"] ** 2 + s0["vy"] ** 2) / (2 * mu * PR.P["gravity"])
+        m["pass_j1"] = m["com_peak_m"] >= (1 - PR.FLOOR_TOL) * m["floor_measured_m"]
+        m["pass_half_mu"] = m["com_peak_m"] >= (1 - PR.FLOOR_TOL) * m["floor_measured_half_mu_m"]
+        return m
+    finally:
+        run.close()
+
+
+def cmd_h0probe(a) -> int:
+    Sim = PR.load(ENGINE)
+    probe = json.loads((HERE.parent / "mujoco" / "probes" / "h0-probe-default.json").read_text())
+    out = []
+    for p in probe["probes"]:
+        pid = p["point_id"]
+        base = _h0_point(Sim, pid, p["mu"])
+        m = _brake(Sim, base, p["v"], p["mu"])
+        m.update(point_id=pid, mu=p["mu"], v=p["v"], probe_com_peak_over_floor=p["com_peak_over_floor"],
+                 probe_net_m=p["net_m"])
+        out.append(m)
+        print(f"{pid} mu {p['mu']}: peak/floor_meas {m['com_peak_m'] / m['floor_measured_m']:.3f} "
+              f"pass {m['pass_j1']}  half-mu pass {m['pass_half_mu']}  net {m['stop_m'] * 1000:.2f} mm "
+              f"(probe {p['net_m'] * 1000:.2f})", flush=True)
+    doc = {"schema": "r1-3351-h0probe/1", "prov": _prov(Sim), "brakes": out,
+           "j1a": sum(b["pass_j1"] for b in out), "j1b_fail": sum(not b["pass_half_mu"] for b in out),
+           "n": len(out)}
+    OUT.mkdir(parents=True, exist_ok=True)
+    _write(OUT / "h0-probe-j1.json", doc)
+    print(f"J1(a): {doc['j1a']}/{doc['n']} pass; J1(b): {doc['j1b_fail']}/{doc['n']} fail at mu/2")
+    return 0
+
+
+def cmd_spill(a) -> int:
+    """J4(a): R1's failing H7 spill run (ae1210fc53, seed 0, forward, 0.2 m/s)."""
+    Sim = PR.load(ENGINE)
+    rec = json.loads((R1_DIR / "H7-default.json").read_text())
+    pts = {p["id"]: p["point"] for p in rec["points"]}
+    pt = pts["ae1210fc53"]
+    scene = PR.S.build("H7", PR.P, pt, {"kind": "spill"})
+    run, t_go = PR.phase2(Sim, scene, pt, VARIANT, 0, 0.2, "forward",
+                          PR._duration(scene, 0.2))
+    try:
+        dep = PR.h12_depth(run.rec, scene, 0.2, float(run.sim.static_deflection))
+    finally:
+        run.close()
+    doc = {"schema": "r1-3351-spill/1", "prov": _prov(Sim), "point_id": "ae1210fc53",
+           "h12_depth": dep}
+    OUT.mkdir(parents=True, exist_ok=True)
+    _write(OUT / "h7-spill-j4.json", doc)
+    print(json.dumps({"wheel_floor_judged_mm": dep["wheel_floor_judged_mm"],
+                      "a9": dep["a9"], "contact": dep["wheel_floor_contact"], "pass": dep["pass"]},
+                     indent=1, default=str))
+    return 0
+
+
+def main(argv=None) -> int:
+    ap = argparse.ArgumentParser()
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    u = sub.add_parser("units")
+    u.add_argument("scene")
+    u.add_argument("--only", choices=("compliant", "rigid", "all"), default="all")
+    u.add_argument("--shard", default="0/1")
+    m = sub.add_parser("merge")
+    m.add_argument("scene")
+    m.add_argument("--only", choices=("compliant", "rigid", "all"), default="all")
+    sub.add_parser("h0probe")
+    sub.add_parser("spill")
+    a = ap.parse_args(argv)
+    return {"units": cmd_units, "merge": cmd_merge, "h0probe": cmd_h0probe,
+            "spill": cmd_spill}[a.cmd](a)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

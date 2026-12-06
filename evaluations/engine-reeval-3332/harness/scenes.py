@@ -522,9 +522,12 @@ def _h7(P, point, case, mat, seed):
     H = P["scenes"]["H7"]
     if case["kind"] == "spill":
         s = H["spill"]
-        patch = Patch(s["x0"], s["x0"] + s["length"], s["y0"], s["y1"], mat("spill"))
-        return {"bodies": (), "patches": (patch,), "start": _start(P),
-                "target": (s["x0"], 0.0, 0.02)}
+        # 3.351 J3's seam check (common.check_seams): the patch built with
+        # the floor's own material, or no patch at all; R1's cases set neither
+        m = mat("hardwood") if case.get("patch_as_floor") else mat("spill")
+        patch = Patch(s["x0"], s["x0"] + s["length"], s["y0"], s["y1"], m)
+        return {"bodies": (), "patches": () if case.get("no_patch") else (patch,),
+                "start": _start(P), "target": (s["x0"], 0.0, 0.02)}
     sh = H["sheet"]
     lx, ly, lz = sh["size"]
     sheet = _box("sheet", mat("paper"), sh["size"], (sh["x"] + lx / 2, 0.0, lz / 2),

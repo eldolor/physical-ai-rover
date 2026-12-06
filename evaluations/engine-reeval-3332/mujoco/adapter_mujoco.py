@@ -11,7 +11,8 @@ next to this file; in short:
 * the motor (F2): a native `velocity` actuator per driven wheel, gain kv,
   forcerange +/- tau_max, integrated implicitly inside the step;
 * P's compliance axis: "rigid" is solref (0.004, 1) on every geom; a
-  compliant value gives the Rover's geoms impedance 0.1 and bisects their
+  compliant value gives the Rover's WHEELS (3.351 J2: the chassis stays
+  rigid) impedance 0.1 and bisects their
   solref time constant until the Rover at rest sinks params.json's static
   deflection (a linear spring statically and dynamically, amendment 8),
   cached;
@@ -694,18 +695,21 @@ class Sim:
         a(f'<body name="chassis" pos="{_f((x, y, z))}" quat="{_f(_q(C.rpy_to_quat(0, 0, yaw)))}">')
         a('<freejoint name="root"/>')
         a(f'<inertial pos="{_f(ch["com"])}" mass="{ch["mass"]}" diaginertia="{_f(ch["inertia"])}"/>')
+        # 3.351 J2: the chassis is rigid on every point (the tyre is the
+        # Rover's only compliance): its shapes keep the default class's rigid
+        # solref/solimp; only the wheels take the compliant mapping
         for c in R["collision"]:
             nm = c["name"]
             if c["type"] == "box":
                 lo, hi = np.array(c["min"]), np.array(c["max"])
                 a(self._geom(f"rover/{nm}", f"rover/{nm}", None, "box", size=tuple((hi - lo) / 2),
                              pos=tuple((hi + lo) / 2), group=G_ROVER_COL, contype=1, conaffinity=0,
-                             friction=BIG_MU, part=nm, kind="rover", solref=sr, solimp=si, density=0))
+                             friction=BIG_MU, part=nm, kind="rover", density=0))
             elif c["type"] == "cylinder":
                 a(self._geom(f"rover/{nm}", f"rover/{nm}", None, "cylinder",
                              size=(c["radius"], c["length"] / 2), pos=tuple(c["centre"]),
                              group=G_ROVER_COL, contype=1, conaffinity=0, friction=BIG_MU,
-                             part=nm, kind="rover", solref=sr, solimp=si, density=0))
+                             part=nm, kind="rover", density=0))
             else:
                 raise ValueError(c["type"])
         vis = cad_visuals(P)

@@ -136,7 +136,10 @@ Seven bodies in every engine:
 * **Compliance** (3.332's "Edge and tyre compliance" row, with amendment 1
   in 3.338's file): three values, the same in every engine (F4). "rigid" is
   the engine's rigid contact. "compliant_1.5mm" and "compliant_3mm" make
-  every Rover-to-scene and Rover-to-floor contact deflect
+  every WHEEL-to-scene and wheel-to-floor contact deflect (3.351 J2: the
+  chassis' collision shapes keep the engine's rigid contact on every point;
+  the tyre is the Rover's only compliance, and the judge takes a chassis
+  contact's raw depth)
   `common.static_deflection(P, point)` (1.5 or 3 mm) statically under the
   Rover's own weight at the point's mass. **Mapping it is the adapter's
   duty:** derive the engine's stiffness parameter (a penalty stiffness, a
@@ -220,7 +223,17 @@ resolution actually stepped; `deform_info(name)` returns the same,
 * **Patches** (`scene.patches`): flush regions of the floor (top at z = 0)
   with their own material, H7's spill. No step may be introduced: a box
   whose top is at z = 0 with the floor absent under it, or a per-contact
-  friction where the engine has one; record which.
+  friction where the engine has one; record which. **No seam either**
+  (3.351 J3, carrying 3.338.D): a patch must not change the floor's
+  geometry, only its friction. `common.check_seams` (in `check_adapter`)
+  drives the Rover across H7's spill with the patch's material set to the
+  floor's and across the same floor with no patch, and requires the two
+  to agree: the chassis' along-heading speed within 2 % of the run's speed
+  at every 20 Hz sample, the deepest wheel-floor depth within 0.1 mm, and no
+  wheel contact normal over 10 degrees off vertical. The two scenes are
+  ordinary `scenes.build("H7", ...)` cases, `{"kind": "spill",
+  "patch_as_floor": true}` and `{"kind": "spill", "no_patch": true}`; the
+  adapter builds them as it builds any patch.
 * **Friction:** the Rover's tyres against a surface use that surface's
   `material.friction` as the PAIR's coefficient (set the engine's combination
   rule so the pair gets exactly it); object against object

@@ -80,9 +80,10 @@ applied here, except the two this section says why not.
   2026-12-05, after a second-opinion review: the compliant contact is "a
   linear contact of stiffness k = load / deflection, statically AND
   dynamically"). **rigid**: the Rover's geoms carry the default (0.004, 1)
-  and `solimp`. **compliant_1.5mm, compliant_3mm**: the Rover's collision
-  geoms (tyres and chassis boxes: "every Rover-to-scene and Rover-to-floor
-  contact") carry **`solimp` (0.1, 0.1, 0.001, 0.5, 2)** and `solref` (tau,
+  and `solimp`. **compliant_1.5mm, compliant_3mm**: the Rover's tyres
+  (R1: also the chassis boxes, "every Rover-to-scene and Rover-to-floor
+  contact"; since 3.351 J2 the chassis boxes keep the rigid default on
+  every point, the tyre being the Rover's only compliance) carry **`solimp` (0.1, 0.1, 0.001, 0.5, 2)** and `solref` (tau,
   **0.3**), tau **bisected in log space** (from 2 dt) until the Rover's chassis at
   rest on H0's flat floor sinks `common.static_deflection(P, point)` below
   the rigid run's, within 2 %, after **4 s** at rest. Cached in

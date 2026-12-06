@@ -724,7 +724,84 @@ def check_adapter(Sim, P: dict | None = None, scene=None, variant: str | None = 
     if not isinstance(s, dict) or s.get("variant") != variant or "dt" not in s:
         errs.append("settings() must name the variant and dt")
     sim.close()
+    if scene.name == "H7" and scene.case.get("kind") == "spill" and not (
+            scene.case.get("patch_as_floor") or scene.case.get("no_patch")):
+        errs += check_seams(Sim, P, variant)[0]
     return errs
+
+
+# -- 3.351 J3 (carries 3.338.D): floor patches without coplanar seams ---------------
+
+SEAM_SPEED = 0.2              # m/s, the crossing
+SEAM_SPEED_TOL = 0.02         # the along-heading speed within 2 % of SEAM_SPEED, every sample
+SEAM_DEPTH_TOL = 0.0001       # the deepest wheel-floor depth within 0.1 mm
+SEAM_NORMAL_DEG = 10.0        # no wheel-floor contact normal further off vertical
+
+
+def _seam_run(Sim, P: dict, point: dict, case: dict, variant) -> dict:
+    """Drive the Rover straight across H7's spill area at SEAM_SPEED and
+    sample at the IMU's rate: along-heading speed, the deepest wheel-floor
+    depth, the worst wheel-floor normal's angle off vertical."""
+    import scenes as S
+    sc = S.build("H7", P, point, case)
+    sim = Sim(P, sc, point, variant=variant, pose=seed_pose(0, *sc.start, P=P), seed=0)
+    try:
+        hz = P["rover"]["imu"]["hz"]
+        every = max(1, int(round((1.0 / hz) / sim.dt)))
+        settle = P["grid"]["settle_s"]
+        sp = P["scenes"]["H7"]["spill"]
+        t_drive = (sp["x0"] + sp["length"] + 0.3 - sc.start[0]) / SEAM_SPEED + 1.0
+        sim.set_wheels(*wheel_speeds(P, 0.0))
+        sim.step(int(round(settle / sim.dt)))
+        sim.set_wheels(*wheel_speeds(P, SEAM_SPEED))
+        speed, depth, angle = [], 0.0, 0.0
+        for k in range(int(round(t_drive / sim.dt))):
+            sim.step(1)
+            for c in sim.contacts():
+                a, b = c["a"], c["b"]
+                if b.startswith("rover/"):
+                    a, b = b, a
+                if b == "floor" and a[len("rover/"):] in WHEELS:
+                    depth = max(depth, float(c["depth"]))
+                    nz = min(1.0, abs(float(c["normal"][2])))
+                    angle = max(angle, math.degrees(math.acos(nz)))
+            if k % every == 0:
+                ch = sim.chassis()
+                speed.append(ch["vx"] * math.cos(ch["yaw"]) + ch["vy"] * math.sin(ch["yaw"]))
+        return {"speed": speed, "depth_m": depth, "normal_deg": angle}
+    finally:
+        sim.close()
+
+
+def check_seams(Sim, P: dict | None = None, variant: str | None = None) -> tuple[list[str], dict]:
+    """3.351 J3: a patch changes the floor's friction, never its geometry.
+    The nominal point, rigid, across H7's spill twice: the patch built with
+    the floor's own material, and no patch at all. They must agree: the
+    along-heading speed within 2 % of the crossing speed at every 20 Hz
+    sample, the deepest wheel-floor depth within 0.1 mm, no wheel-floor
+    normal over 10 degrees off vertical. Returns (problems, the record)."""
+    P = P or params()
+    variant = variant or Sim.VARIANTS[0]
+    point = dict(nominal_point(P), compliance="rigid")
+    a = _seam_run(Sim, P, point, {"kind": "spill", "patch_as_floor": True}, variant)
+    b = _seam_run(Sim, P, point, {"kind": "spill", "no_patch": True}, variant)
+    n = min(len(a["speed"]), len(b["speed"]))
+    dv = max((abs(x - y) for x, y in zip(a["speed"][:n], b["speed"][:n])), default=0.0)
+    rec = {"speed_diff_max_m_s": dv, "depth_patch_mm": a["depth_m"] * 1000,
+           "depth_plain_mm": b["depth_m"] * 1000, "normal_deg_patch": a["normal_deg"],
+           "normal_deg_plain": b["normal_deg"]}
+    errs = []
+    if len(a["speed"]) != len(b["speed"]) or dv > SEAM_SPEED_TOL * SEAM_SPEED:
+        errs.append(f"seam check (3.351 J3): the speed across the patch differs from the plain "
+                    f"floor's by {dv:.4f} m/s (> {SEAM_SPEED_TOL * SEAM_SPEED:.4f})")
+    if abs(a["depth_m"] - b["depth_m"]) > SEAM_DEPTH_TOL:
+        errs.append(f"seam check (3.351 J3): the deepest wheel-floor depth is "
+                    f"{a['depth_m'] * 1000:.3f} mm with the patch, {b['depth_m'] * 1000:.3f} mm "
+                    "without (> 0.1 mm apart)")
+    if a["normal_deg"] > SEAM_NORMAL_DEG:
+        errs.append(f"seam check (3.351 J3): a wheel-floor contact normal {a['normal_deg']:.1f} "
+                    "degrees off vertical at the patch (> 10)")
+    return errs, rec
 
 
 # -- amendment 10: the compliant contact's dynamics (the harness's drop test) ----

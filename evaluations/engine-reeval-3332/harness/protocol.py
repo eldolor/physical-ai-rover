@@ -128,6 +128,19 @@ class Recorder:
         # residual, depth - F_n / k, with the harness's k (common.contact_k)
         self.kc = C.contact_k(P, point) if point is not None else None
         self.mass = point["mass"] if point is not None else None
+        # 3.351 J4: critical damping (zeta = 1, amendment 10's upper end) per
+        # wheel, c = 2 sqrt(k m_w), m_w the wheel's static share of the mass
+        self.c_damp = ({n: 2.0 * math.sqrt(self.kc * f / P["gravity"])
+                        for n, f in C.wheel_shares(P, point).items()}
+                       if self.kc else {})
+        self.prev_depth: dict[tuple, float] = {}   # (part, body) -> last step's depth (J4's rate)
+        self.spell_f: dict[tuple, float] = {}      # (part, body) -> largest F_patch this spell (J4)
+        self.judged_a9: dict[str, float] = {}      # the same judged depth under amendment 9 alone
+        self.wheel_floor_judged_a9 = 0.0
+        self.balance_worst_a9 = 0.0                # amendment 9's balance before J5 (any quiet sample)
+        self.balance_n_a9 = 0
+        self.fn_floor = 0.0                        # this step: sum of F_n on the floor (3.351 J1)
+        self.ch = None                             # this step's chassis()
         self.judged: dict[str, float] = {}         # body -> deepest judged depth (residual or total)
         self.worst: dict[str, dict] = {}           # body -> that contact's depth, F_n, k, residual
         self.wheel_floor_judged = 0.0
@@ -165,7 +178,7 @@ class Recorder:
 
     def __call__(self, sim) -> None:
         self.k += 1
-        ch = sim.chassis()
+        ch = self.ch = sim.chassis()
         if C.blown(ch, P):
             self.blowup = True
         wh = sim.wheels()
@@ -178,12 +191,16 @@ class Recorder:
         self.touch_moving = False
         self.n_contacts = 0
         self.vertical_only = True                  # every Rover contact's normal near vertical
-        pairs: dict = {}                           # (part, body) -> [max depth, sum F_n]
+        self.fn_floor = 0.0
+        pairs: dict = {}                           # (part, body) -> [max depth, sum F_n, normal]
+        wheel_cs: dict = {}                        # wheel -> [(normal into the Rover, F_n)] (J4)
         for c in sim.contacts():
             a, b = c["a"], c["b"]
             nz = float(c["normal"][2])              # from b into a
+            nvec = c["normal"]
             if not a.startswith("rover/"):
                 a, b, nz = b, a, -nz
+                nvec = tuple(-float(v) for v in nvec)
             if not a.startswith("rover/") or b.startswith("rover/"):
                 continue
             part = a[len("rover/"):]
@@ -199,6 +216,10 @@ class Recorder:
                 self.contacts_finite = False       # NaN would pass max() and the balance silently
                 continue
             self.fz += fn * nz                     # oriented: a push down counts against
+            if b == "floor":
+                self.fn_floor += fn
+            if part in C.WHEELS:
+                wheel_cs.setdefault(part, []).append((nvec, fn))
             if b in self.static_names:
                 sgn = 1.0 if c["a"] == a else -1.0     # orient the normal into the Rover
                 self.fh[b] = self.fh.get(b, np.zeros(2)) + sgn * fn * np.array(
@@ -212,28 +233,37 @@ class Recorder:
             if c["rigid"]:
                 # an engine may split one pair into several points: the pair's
                 # load is their sum, its depth the deepest
-                pr_ = pairs.setdefault((part, b), [0.0, 0.0])
-                pr_[0] = max(pr_[0], float(c["depth"]))
+                pr_ = pairs.setdefault((part, b), [0.0, 0.0, nvec])
+                if float(c["depth"]) >= pr_[0]:
+                    pr_[0], pr_[2] = float(c["depth"]), nvec
                 pr_[1] += fn
-        for (part, b), (d, fn) in pairs.items():
+        axle = C.quat_to_mat(ch["quat"])[:, 1] if self.kc else None
+        for key_ in [k_ for k_ in self.prev_depth if k_ not in pairs]:
+            del self.prev_depth[key_]              # the pair let go: its spell ends
+            self.spell_f.pop(key_, None)
+        for (part, b), (d, fn, nv) in pairs.items():
             # amendment 9: on a compliant run the residual max(0, d - F_n / k)
             # (every Rover contact is compliant at k, ADAPTER.md); rigid: d
-            j = max(0.0, d - fn / self.kc) if self.kc else d
+            j9 = max(0.0, d - fn / self.kc) if self.kc else d
+            j, how = self._judge_j4(part, b, d, fn, nv, wheel_cs, axle, sim.dt)
             if part in C.WHEELS and b == "floor":
                 key = "floor"
                 self.wheel_floor = max(self.wheel_floor, d)
                 self.wheel_floor_judged = max(self.wheel_floor_judged, j)
+                self.wheel_floor_judged_a9 = max(self.wheel_floor_judged_a9, j9)
             elif b in self.names:
                 key = b
                 self.depth[b] = max(self.depth.get(b, 0.0), d)
             else:
                 continue                           # the chassis on the floor: not a wheel-floor contact
+            self.judged_a9[key] = max(self.judged_a9.get(key, 0.0), j9)
             if j >= self.judged.get(key, -1.0):
                 self.judged[key] = j
                 self.worst[key] = {"part": part,
                                    "part_kind": "wheel" if part in C.WHEELS else "chassis",
                                    "depth_mm": d * 1000, "force_n": fn,
-                                   "k_n_per_m": self.kc, "residual_mm": j * 1000}
+                                   "k_n_per_m": self.kc, "residual_mm": j * 1000,
+                                   "a9_residual_mm": j9 * 1000, "t": sim.time, **how}
         for key in list(self.spell):
             if key not in touching:
                 self.longest[key] = max(self.longest.get(key, 0.0), t - self.spell.pop(key))
@@ -241,6 +271,41 @@ class Recorder:
             self.spell.setdefault(key, t)
         if self.k % self.every == 0:
             self.sample(sim, ch, wh)
+
+    def _judge_j4(self, part, b, d, fn, nv, wheel_cs, axle, dt) -> tuple[float, dict]:
+        """3.351 J2/J4: one rigid pair's judged depth and how it was judged.
+        Rigid run: the raw depth. Compliant run: a chassis contact (J2: the
+        chassis is rigid) the raw depth; a wheel contact whose normal is
+        consistent with the wheel (|n . axle| <= 0.5) d - delta, delta =
+        min(F_patch + c max(0, -dd/dt), F_spell) / k (F_patch: the wheel's
+        F_n over its contacts within 30 degrees of this normal; F_spell: the
+        largest F_patch since the pair last touched); any other wheel
+        contact amendment 9's d - F_n / k."""
+        key = (part, b)
+        prev = self.prev_depth.get(key)
+        self.prev_depth[key] = d
+        if not self.kc:
+            return d, {"judged_by": "raw (rigid run)"}
+        if part not in C.WHEELS:
+            return d, {"judged_by": "raw (chassis, J2)"}
+        n = np.asarray(nv, dtype=float)
+        nn = float(np.linalg.norm(n))
+        f_patch = fn
+        if nn > 0:
+            n = n / nn
+            f_patch = sum(f for m_, f in wheel_cs.get(part, ())
+                          if float(np.dot(n, np.asarray(m_, dtype=float))) >= COS_PATCH * float(
+                              np.linalg.norm(m_)))
+            f_patch = max(f_patch, fn)
+        f_spell = self.spell_f[key] = max(self.spell_f.get(key, 0.0), f_patch)
+        if nn == 0 or abs(float(np.dot(n, axle))) > AXLE_COS:
+            return max(0.0, d - fn / self.kc), {"judged_by": "a9 (normal not the wheel's)"}
+        rate = (d - prev) / dt if prev is not None else math.inf    # a new pair is loading
+        credit = self.c_damp[part] * max(0.0, -rate)
+        delta = min(f_patch + credit, f_spell) / self.kc
+        return max(0.0, d - delta), {"judged_by": "J4", "f_patch_n": f_patch,
+                                     "f_spell_n": f_spell, "rate_m_s": None if prev is None else rate,
+                                     "damping_credit_n": min(credit, max(0.0, f_spell - f_patch))}
 
     def sample(self, sim, ch, wh) -> None:
         imu = sim.imu()
@@ -252,15 +317,27 @@ class Recorder:
         # report) carries vertical load
         # skip the first SETTLE_S (the drop onto the wheels) and airborne
         # samples (no contact force, or specific force under half of g)
-        quiet = (self.mass and sim.time >= SETTLE_S and abs(ch["vz"]) < 0.005
+        level = (self.mass and abs(ch["vz"]) < 0.005
                  and abs(ch["wx"]) < 0.05 and abs(ch["wy"]) < 0.05
                  and abs(ch["roll"]) < math.radians(2.0) and abs(ch["pitch"]) < math.radians(2.0))
+        quiet = level and sim.time >= SETTLE_S
         target = self.mass * float(imu["acc"][2]) if self.mass else 0.0
         # (a zero contact force on a Rover that has contacts is a sample: it fails)
-        if (quiet and self.vertical_only and self.n_contacts > 0
-                and target > 0.5 * self.mass * P["gravity"]):
+        evaluable = (self.vertical_only and self.n_contacts > 0
+                     and target > 0.5 * self.mass * P["gravity"]) if self.mass else False
+        err = abs(self.fz - target) / target if evaluable else None
+        if quiet and evaluable:                    # amendment 9 as R1 judged it (recorded)
+            self.balance_n_a9 += 1
+            self.balance_worst_a9 = max(self.balance_worst_a9, err)
+        # 3.351 J5: at rest too (amendment 11's stall thresholds and the yaw
+        # rate), from the settle's second half: friction's vertical part,
+        # which contacts() does not report, is then nil
+        at_rest = (level and sim.time >= SETTLE_S / 2.0
+                   and math.hypot(ch["vx"], ch["vy"]) < 0.005 and abs(ch["wz"]) < 0.05
+                   and all(abs(w["speed"]) < 0.05 for w in wh.values()))
+        if at_rest and evaluable:
             self.balance_n += 1
-            self.balance_worst = max(self.balance_worst, abs(self.fz - target) / target)
+            self.balance_worst = max(self.balance_worst, err)
         # amendment 11: level, stalled (|v| < 5 mm/s, every wheel under
         # 0.05 rad/s, |a_x|, |a_y| < 0.2 m/s^2), against static obstacles only
         ax, ay = float(imu["acc"][0]), float(imu["acc"][1])
@@ -409,6 +486,8 @@ def stalled(rows, driven, span_s: float, move_m: float) -> tuple[bool, float | N
 
 
 BALANCE_TOL = 0.10        # amendment 9: contact forces carry m (g + a_z) within 10 %
+COS_PATCH = math.cos(math.radians(30.0))   # 3.351 J4: contacts in one patch of the tyre
+AXLE_COS = 0.5            # 3.351 J4: |n . axle| at most this for a tread contact
 PUSH_MARGIN = 1.1         # amendment 11: pre-declared, written before any push value was read
 
 
@@ -421,29 +500,46 @@ def h12_depth(rec: Recorder, scene, speed: float, deflection: float = 0.0) -> di
     harness's (rigid runs: the total), and the run fails unless its
     quasi-static contact forces carry m (g + a_z) within 10 %. The total,
     F_n, k and the residual of each body's worst contact are recorded;
-    `deflection` (the adapter's measured static sink) is recorded only."""
+    `deflection` (the adapter's measured static sink) is recorded only.
+    3.351 (amendments J2, J4, J5; the section file has the evidence): a
+    chassis contact is judged raw (the chassis is rigid); a wheel contact
+    consistent with the wheel on d - min(F_patch + c max(0, -dd/dt),
+    F_spell) / k (Recorder._judge_j4); the balance on samples at rest. The
+    same run judged by amendment 9 alone is kept under "a9"."""
     rest = speed <= 0.03 + 1e-9
-    worst, ok = {}, True
+    worst, ok, ok9 = {}, True, True
     for name, d in rec.depth.items():
         f = scene.body(name).feature_m
         lim = f / 4.0 if rest else f / 2.0
         if rest and _edge_body(scene, name):
             lim = min(lim, 0.001)
         j = rec.judged.get(name, d)
+        j9 = rec.judged_a9.get(name, d)
         worst[name] = {"depth_mm": d * 1000, "judged_mm": j * 1000, "limit_mm": lim * 1000,
-                       "contact": rec.worst.get(name), "pass": j < lim}
+                       "contact": rec.worst.get(name), "pass": j < lim,
+                       "a9_judged_mm": j9 * 1000, "a9_pass": j9 < lim}
         ok &= j < lim
+        ok9 &= j9 < lim
     wf = rec.wheel_floor_judged < 0.003
+    wf9 = rec.wheel_floor_judged_a9 < 0.003
     ok &= rec.contacts_finite                  # a non-finite depth or force fails H12
-    balance = push = None
-    unverified = []
+    ok9 &= rec.contacts_finite
+    balance = push = balance9 = None
+    unverified, unverified9 = [], []
     if rec.kc:
         # amendment 11: zero evaluable samples leave H12 'unverified', never a pass
+        # (3.351 J5: the balance's samples at rest; amendment 9's as R1 took them recorded)
         balance = {"pass": (rec.balance_worst <= BALANCE_TOL) if rec.balance_n else None,
-                   "worst_error": rec.balance_worst, "samples": rec.balance_n}
+                   "worst_error": rec.balance_worst, "samples": rec.balance_n,
+                   "rule": "3.351 J5: at rest, from the settle's second half"}
+        balance9 = {"pass": (rec.balance_worst_a9 <= BALANCE_TOL) if rec.balance_n_a9 else None,
+                    "worst_error": rec.balance_worst_a9, "samples": rec.balance_n_a9}
         if balance["pass"] is None:
             unverified.append("no evaluable sample for amendment 9's vertical balance")
+        if balance9["pass"] is None:
+            unverified9.append("no evaluable sample for amendment 9's vertical balance")
         ok &= balance["pass"] is not False
+        ok9 &= balance9["pass"] is not False
         push = {"applicable": rec.push_applicable, "samples": rec.push_n,
                 "cap_n": rec.push_cap, "worst_ratio": rec.push_worst,
                 "worst": rec.push_worst_detail,
@@ -452,8 +548,14 @@ def h12_depth(rec: Recorder, scene, speed: float, deflection: float = 0.0) -> di
         if push["pass"] is None:
             unverified.append("a static obstacle touched, but no evaluable stalled sample for "
                               "amendment 11's push bound")
+            unverified9.append(unverified[-1])
         ok &= push["pass"] is not False
+        ok9 &= push["pass"] is not False
     return {"bodies": worst, "wheel_floor_mm": rec.wheel_floor * 1000,
+            # 3.351: the same run judged by R1's rules (amendment 9 alone), for before/after
+            "a9": {"pass": (False if not (ok9 and wf9) else (None if unverified9 else True)),
+                   "wheel_floor_judged_mm": rec.wheel_floor_judged_a9 * 1000,
+                   "wheel_floor_pass": wf9, "balance": balance9},
             "wheel_floor_judged_mm": rec.wheel_floor_judged * 1000,
             "wheel_floor_contact": rec.worst.get("floor"), "wheel_floor_pass": wf,
             "compliant_k_n_per_m": rec.kc, "balance": balance,
@@ -1105,6 +1207,69 @@ def _held_s(rows, heading, edge) -> float:
     return float(near.sum()) / SAMPLE_HZ
 
 
+def com_world(ch: dict, point: dict) -> np.ndarray:
+    """The whole Rover's CoM in the world: the chassis pose applied to
+    (com_x, 0, rover.chassis.com_z) in the body frame (common.mass_model:
+    the Rover's CoM is com_x ahead of the middle axle at chassis.com_z;
+    the wheels spin about fixed centres, so the CoM moves with the chassis)."""
+    r = np.array([point["com_x"], 0.0, P["rover"]["chassis"]["com_z"]])
+    return np.array([ch["x"], ch["y"], ch["z"]]) + C.quat_to_mat(ch["quat"]) @ r
+
+
+def com_velocity(ch: dict, point: dict) -> np.ndarray:
+    """The CoM's world velocity: v_origin + omega x (R r)."""
+    r = C.quat_to_mat(ch["quat"]) @ np.array([point["com_x"], 0.0, P["rover"]["chassis"]["com_z"]])
+    return (np.array([ch["vx"], ch["vy"], ch["vz"]])
+            + np.cross(np.array([ch["wx"], ch["wy"], ch["wz"]]), r))
+
+
+FLOOR_TOL = 0.02          # 3.351 J1: the CoM's peak at least 0.98 of the measured-force floor
+
+
+class BrakeFloor:
+    """3.351 J1: H0's friction floor on the quantities it is about. From
+    the cut, on every physics step (a Run's watch, after the Recorder):
+    the shortest travel Coulomb friction allows given the MEASURED normal
+    force, v_lb <- max(0, v_lb - mu sum F_n dt / m), s_floor += v_lb dt,
+    against the whole-body CoM's peak travel along the brake's heading.
+    At constant F_n = m g, s_floor is v^2 / 2 mu g. Also integrated at
+    mu / 2 (the planted-defect check, J1(b))."""
+
+    def __init__(self, ch0: dict, point: dict, mu: float):
+        self.point, self.mu, self.m = point, mu, point["mass"]
+        self.c0 = com_world(ch0, point)
+        v = com_velocity(ch0, point)[:2]
+        sp = float(np.hypot(*v))
+        yaw = ch0["yaw"]
+        self.h = v / sp if sp > 1e-9 else np.array([math.cos(yaw), math.sin(yaw)])
+        self.v0 = float(v @ self.h)
+        self.v_lb = {1.0: self.v0, 0.5: self.v0}
+        self.s_floor = {1.0: 0.0, 0.5: 0.0}
+        self.peak = 0.0
+        self.fn_max = 0.0
+        self.fn_int = 0.0
+        self.t = 0.0
+
+    def __call__(self, run) -> None:
+        dt = run.sim.dt
+        fn = run.rec.fn_floor
+        self.fn_max = max(self.fn_max, fn)
+        self.fn_int += fn * dt
+        self.t += dt
+        for f in self.v_lb:
+            self.v_lb[f] = max(0.0, self.v_lb[f] - f * self.mu * fn * dt / self.m)
+            self.s_floor[f] += self.v_lb[f] * dt
+        along = float((com_world(run.rec.ch, self.point)[:2] - self.c0[:2]) @ self.h)
+        self.peak = max(self.peak, along)
+
+    def result(self) -> dict:
+        mg = self.m * P["gravity"]
+        return {"com_peak_m": self.peak, "floor_measured_m": self.s_floor[1.0],
+                "floor_measured_half_mu_m": self.s_floor[0.5], "com_v_at_cut": self.v0,
+                "fn_peak_over_mg": self.fn_max / mg,
+                "fn_mean_over_mg": self.fn_int / self.t / mg if self.t else None}
+
+
 def _h0_runs(Sim, variant, points, quick) -> list:
     """H0: braking from 0.2, 0.3 and 0.5 m/s at every friction (R, with the
     friction floor v^2/2 mu g as H12's gate), and the 60 s park (H12)."""
@@ -1125,14 +1290,15 @@ def _h0_runs(Sim, variant, points, quick) -> list:
                 run.run_for(2.0)
                 run.drive(0.0)
                 s0 = run.sim.chassis()
-                run.run_for(5.0)
+                fl = BrakeFloor(s0, pt, mu)
+                run.run_for(5.0, watch=fl)
                 s1 = run.sim.chassis()
                 d = math.hypot(s1["x"] - s0["x"], s1["y"] - s0["y"])
                 floor = (s0["vx"] ** 2 + s0["vy"] ** 2) / (2 * mu * P["gravity"])
                 out.append({"scene": "H0", "case": {"layout": "open"}, "point_id": pid, "seed": 0,
                             "phase": "brake", "speed": v, "blowup": run.rec.blowup,
                             "metrics": {"stop_m": d, "floor_m": floor, "v_at_cut": math.hypot(
-                                s0["vx"], s0["vy"]), "friction": mu}})
+                                s0["vx"], s0["vy"]), "friction": mu, **fl.result()}})
                 run.close()
         pt = dict(core)
         run = Run(Sim, S.build("H0", P, pt, {"layout": "open"}), pt, variant, 0)
@@ -2011,12 +2177,19 @@ def _j_h10(runs, points):
 def _j_h0(runs, points):
     brake = [r for r in runs if r["phase"] == "brake"]
     park = [r for r in runs if r["phase"] == "park"]
-    short = [r for r in brake if r["metrics"]["stop_m"] < r["metrics"]["floor_m"]]
+    # 3.351 J1: the CoM's peak travel against the floor from the measured
+    # normal force (BrakeFloor); R1's net-travel reading kept as a count
+    short = [r for r in brake if "com_peak_m" not in r["metrics"]
+             or r["metrics"]["com_peak_m"] < (1.0 - FLOOR_TOL) * r["metrics"]["floor_measured_m"]]
+    short_r1 = [r for r in brake if r["metrics"]["stop_m"] < r["metrics"]["floor_m"]]
     return {
         "H12.friction_floor": {"kind": "gate", "pass": bool(brake) and not short,
                                "value": len(short),
-                               "threshold": "a stop is never shorter than v^2/2 mu g on H0",
-                               "cites": "3.332 H0, H12"},
+                               "detail": {"r1_net_travel_short": len(short_r1)},
+                               "threshold": "a stop is never shorter than v^2/2 mu g on H0 "
+                                            "(3.351 J1: the CoM's peak >= 0.98 of the floor "
+                                            "integrated from the measured normal force)",
+                               "cites": "3.332 H0, H12; 3.351 J1"},
         "H12.park": {"kind": "gate", "pass": bool(park) and all(
             r["metrics"]["drift_mm"] <= 1.0 for r in park),
             "value": max((r["metrics"]["drift_mm"] for r in park), default=None),
