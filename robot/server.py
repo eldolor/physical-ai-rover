@@ -140,7 +140,7 @@ from robot.veto_run import VetoRun
 from robot.wedge_watch import (HOLD_S, HazardSpots, SpotBook, WedgeWatch,
                                hazard_spots_from, spot_ahead, spot_ahead_m,
                                spot_r_m)
-from world.bridge_faults import classify as bridge_fault, headers_for, hold_reason
+from world.bridge_faults import classify as bridge_fault, headers_for, refusal_reason
 from world.factory import get_world
 from world import nogo as nogo_mod
 from robot.stairs_guard import REFRESH_S as STAIRS_REFRESH_S, StairsGuard
@@ -3301,8 +3301,10 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
                         # prose -- a 401 from the bridge is no outage. 3.127:
                         # a goal the bridge HOLDS (nav2 starting, SLAM not
                         # ready) by that name -- a start-up wait, not ROS down.
+                        # 3.105.B: and a nav2 the bridge calls stuck as
+                        # `nav2_stuck`, which ends an explore mission.
                         return {"accepted": False,
-                                "reason": hold_reason(e) or "ros_unavailable",
+                                "reason": refusal_reason(e),
                                 "detail": f"the ROS bridge did not take the goal: {e}",
                                 **bridge_fault(e)}
                     taken = isinstance(reply, dict) and reply.get("accepted") is True

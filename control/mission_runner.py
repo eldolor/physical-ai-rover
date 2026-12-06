@@ -58,6 +58,7 @@ from typing import Callable, Optional, Sequence, Tuple
 from brain.agent import _held_no_route, _takes_local_ok
 from brain.arrival import ARRIVAL_RADIUS_M, SOURCE_LOCAL
 from brain.explore import OWN_GOAL_TOLERANCE_M  # one tolerance for both (3.76)
+from brain.explore import Nav2Stuck
 from brain.explore_sight import NO_IDENTITY_TIER
 from brain.felt import SlipWatch
 from brain.hazards import DropConfirm, HazardList
@@ -1510,6 +1511,9 @@ class MissionRunner:
         self._outcome = IDLE
         # 3.70: why it ended, who cancelled it, and where it looked.
         self._end_reason: Optional[str] = None
+        # 3.105.B: a fault ending's name as a field, never only prose
+        # (`nav2_stuck`); None for every other ending.
+        self._end_code: Optional[str] = None
         self._cancelled_by: Optional[str] = None
         self._report: Optional[dict] = None
         self._last_tick_at = None
@@ -1928,6 +1932,11 @@ class MissionRunner:
             # more command from a driver that has been outranked, and the
             # server refuses nobody's stop.
             self._finish_preempted(e)
+            return False
+        except Nav2Stuck as e:
+            # 3.105.B: nav2 never came up (or never came back); the bridge
+            # said so after NAV2_STUCK_S. Not a link failure, not a blip.
+            self._finish(FAILED, f"{e.code}: {e}", code=e.code)
             return False
         except Exception as e:  # noqa: BLE001
             if self._is_link_failure(e):
@@ -2811,6 +2820,7 @@ class MissionRunner:
                 # fault outcome); why it ended; who, if a person did.
                 "end_state": self._outcome if self._outcome in END_STATES else None,
                 "end_reason": self._end_reason,
+                "end_code": self._end_code,                 # 3.105.B
                 "cancelled_by": self._cancelled_by,
                 # Where it looked (E3-E5): set once the robot has stopped, so
                 # None for a moment after `running` turns False.
@@ -2926,6 +2936,8 @@ class MissionRunner:
                                 else {"cancels": [], "goal_end_done": True}),
                              "goals_failed": self.agent.goals_failed,
                              "last_event": self.agent.last_event,
+                             # 3.105.B: why the last goal was refused, None once one is taken.
+                             "goal_refused": getattr(self.agent, "goal_refused", None),
                              "camera_seen_m2": round(len(self.agent.seen)
                                                      * (self.agent.seen_res or 0) ** 2, 2),
                              # 3.77: goal-choice wall time, every choice.
@@ -3896,7 +3908,8 @@ class MissionRunner:
                 tier_stats: Optional[dict] = None,
                 arrival_frame: Optional[dict] = None,
                 cancelled_by: Optional[str] = None, via: Optional[str] = None,
-                by: Optional[str] = None, interrupt: Optional[dict] = None) -> None:
+                by: Optional[str] = None, interrupt: Optional[dict] = None,
+                code: Optional[str] = None) -> None:
         line = None     # 3.99: this end's intervention line, built below
         with self._lock:
             if self._ended():
@@ -3914,6 +3927,7 @@ class MissionRunner:
             self._running = False
             self._outcome = outcome
             self._end_reason = note
+            self._end_code = code
             self._cancelled_by = cancelled_by if outcome == CANCELLED else None
             if self._started_clock is not None:
                 try:

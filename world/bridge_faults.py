@@ -82,6 +82,37 @@ def hold_reason(exc: Exception) -> Optional[str]:
     return hold if isinstance(hold, str) and hold in HOLDS else None
 
 
+# 3.105.B: a nav2 the bridge has seen inactive for NAV2_STUCK_S of SLAM-ready
+# time is no hold -- waiting will not mend it -- and is named by its 503
+# body's `fault` (picar_bridge FAULT_NAV2_STUCK, the same name:
+# tests/test_nav2_stuck.py). The robot server refuses the goal by it, not as
+# `ros_unavailable`, and explore ends its mission on it. Still a 503 and so
+# `retryable` by classify(): a person may restart nav2, and a tap may be
+# tried again; the mission is what gives up.
+NAV2_STUCK = "nav2_stuck"
+FAULTS = (NAV2_STUCK,)
+
+
+def stuck_reason(exc: Exception) -> Optional[str]:
+    """`nav2_stuck` for a bridge 503 whose JSON body's `fault` names it,
+    else None (a hold, an outage, a setup fault, or an older bridge)."""
+    if not isinstance(exc, httpx.HTTPStatusError) or exc.response.status_code != 503:
+        return None
+    try:
+        body = exc.response.json()
+    except ValueError:
+        return None
+    fault = body.get("fault") if isinstance(body, dict) else None
+    return fault if isinstance(fault, str) and fault in FAULTS else None
+
+
+def refusal_reason(exc: Exception) -> str:
+    """A refused goal's `reason` for the robot server's callers: the bridge's
+    named fault (`nav2_stuck`), else its named hold (`nav2_starting`,
+    `slam_not_ready`), else `ros_unavailable`."""
+    return stuck_reason(exc) or hold_reason(exc) or "ros_unavailable"
+
+
 def headers_for(fault: dict) -> dict:
     """The fault as the robot server's response headers."""
     out = {RETRYABLE_HEADER: "true" if fault["retryable"] else "false"}

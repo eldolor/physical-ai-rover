@@ -1219,7 +1219,10 @@ server's rule, so one launch's two servers read one file (3.267 item 3).
 ### `MissionRunner.status()` fields
 
 `running`, `outcome`, `end_state` (3.70: one of the four end states, or
-null), `end_reason`, `cancelled_by` (`stop`, `dpad` or null; since 3.288.B
+null), `end_reason`, `end_code` (3.105.B: a fault ending's name as a field,
+`nav2_stuck` when explore raised `Nav2Stuck` -- the robot server refused a
+goal `nav2_stuck` -- and the mission ended `failed` with `end_reason`
+`nav2_stuck: <detail>`; else null), `cancelled_by` (`stop`, `dpad` or null; since 3.288.B
 `dpad` is only read from an older record, and since 3.288.E not from the
 dock return either), `paused`
 (3.288.B: `{by, reason: "you are driving", for_s, detail}` while a person
