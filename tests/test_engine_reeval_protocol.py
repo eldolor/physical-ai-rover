@@ -1784,6 +1784,8 @@ def test_j5b_impulse_balance_sees_through_a_per_step_swing(H):
     d = pr.h12_depth(swing, sc, 0.1)
     assert d["a9"]["balance"]["pass"] is False
     assert d["balance"]["impulse"]["pass"] is True and d["balance"]["impulse"]["samples"] > 0
+    assert d["pass_j5b"] is True
     short = _record(H, _Contacts(_seq(rows(0.8, 0.8))), sc, pt, steps=200)
     d = pr.h12_depth(short, sc, 0.1)
-    assert d["balance"]["impulse"]["pass"] is False and d["pass_j5b"] is False
+    assert d["balance"]["impulse"]["pass"] is False and d["balance"]["impulse"]["samples"] > 0
+    assert d["pass_j5b"] is False and d["a9"]["balance"]["pass"] is False

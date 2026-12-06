@@ -144,8 +144,9 @@ def _run_id(r: dict) -> str:
                       default=str)
 
 
-def _h12_class(h: dict | None) -> list[str]:
-    """Why an H12.depth verdict is what it is: the failing clauses."""
+def _h12_class(h: dict | None, j5b: bool = False) -> list[str]:
+    """Why an H12.depth verdict is what it is: the failing clauses (with j5b,
+    under pass_j5b: the impulse balance in place of J5's two checks)."""
     if not h:
         return []
     out = []
@@ -154,15 +155,18 @@ def _h12_class(h: dict | None) -> list[str]:
     for b, v in (h.get("bodies") or {}).items():
         if not v.get("pass", True):
             out.append(f"body:{b}:{(v.get('contact') or {}).get('part_kind', '?')}")
-    if (h.get("balance") or {}).get("pass") is False:
-        out.append("balance")
-    if ((h.get("balance") or {}).get("moving") or {}).get("pass") is False:
-        out.append("balance_moving")
-    if ((h.get("balance") or {}).get("impulse") or {}).get("pass") is False:
-        out.append("balance_impulse(J5b)")
+    bal = h.get("balance") or {}
+    if j5b:
+        if (bal.get("impulse") or {}).get("pass") is False:
+            out.append("balance_impulse(J5b)")
+    else:
+        if bal.get("pass") is False:
+            out.append("balance")
+        if (bal.get("moving") or {}).get("pass") is False:
+            out.append("balance_moving")
     if (h.get("push_bound") or {}).get("pass") is False:
         out.append("push")
-    if h.get("pass") is None:
+    if h.get("pass_j5b" if j5b else "pass", "absent") is None:
         out.append("unverified")
     return out
 
@@ -217,7 +221,8 @@ def cmd_merge(a) -> int:
         if ha is None and hb is None:
             continue
         rows.append({"id": _run_id(r), "before": hb and hb.get("pass"),
-                     "after_j5b": ha and ha.get("pass_j5b"),
+                     "after_j5b": (ha.get("pass_j5b", "absent") if ha else None),
+                     "after_why_j5b": _h12_class(ha, j5b=True),
                      "before_why": _h12_class(hb), "after": ha and ha.get("pass"),
                      "after_why": _h12_class(ha), "after_a9": ha and (ha.get("a9") or {}).get("pass")})
     tally: dict = {}
@@ -231,6 +236,10 @@ def cmd_merge(a) -> int:
     for x in rows:
         for w in x["after_why"]:
             why_after[w] = why_after.get(w, 0) + 1
+    why_after_b: dict = {}
+    for x in rows:
+        for w in x["after_why_j5b"]:
+            why_after_b[w] = why_after_b.get(w, 0) + 1
     why_before: dict = {}
     for x in rows:
         for w in x["before_why"]:
@@ -238,7 +247,7 @@ def cmd_merge(a) -> int:
     cmp_ = {"scene": a.scene, "only": a.only, "complete": complete, "matched_runs": sum(
         x["before"] is not None or bool(x["before_why"]) for x in rows), "runs": len(rows),
         "h12_depth_transitions": tally, "h12_depth_transitions_j5b": tally_b, "failing_clauses_before": why_before,
-        "failing_clauses_after": why_after,
+        "failing_clauses_after": why_after, "failing_clauses_after_j5b": why_after_b,
         "bars_after": {k: {"pass": v.get("pass"), "value": v.get("value")}
                        for k, v in res["bars"].items()},
         "bars_r1_same_runs": {k: {"pass": v.get("pass"), "value": v.get("value")}
