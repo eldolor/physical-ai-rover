@@ -221,11 +221,11 @@ def cmd_merge(a) -> int:
         if ha is None and hb is None:
             continue
         rows.append({"id": _run_id(r), "before": hb and hb.get("pass"),
-                     "after_j5b": (ha.get("pass_j5b", "absent") if ha else None),
+                     "after_j5b": (ha.get("pass_j5b", "absent") if ha else "absent"),
                      "after_why_j5b": _h12_class(ha, j5b=True),
                      "before_why": _h12_class(hb),
                      # J5's own verdict ("pass" is J5b's, the gate; the code review)
-                     "after": ha and ha.get("pass_j5", ha.get("pass")),
+                     "after": ha.get("pass_j5", ha.get("pass")) if ha else "absent",
                      "after_why": _h12_class(ha), "after_a9": ha and (ha.get("a9") or {}).get("pass")})
     tally: dict = {}
     tally_b: dict = {}
@@ -492,8 +492,9 @@ def cmd_dropprobe(a) -> int:
     lower floor (3.73 mm at 0.0 N, F_spell 53.6 N, still deepening). Every
     step of R0's floor pair for 20 ms either side of that sample: depth, F_n,
     F_patch and the judge's verdict, beside the F_patch averaged
-    over the trailing 2 and 5 ms. Wraps the Recorder's per-pair judge to read;
-    it changes no verdict."""
+    over the trailing 2 and 5 ms (over the steps the pair was judged on: a
+    step it was absent from is not a zero in the mean, the bug pass). Wraps
+    the Recorder's per-pair judge to read; it changes no verdict."""
     Sim = PR.load(ENGINE)
     rec = json.loads((R1_DIR / "H9-default.json").read_text())
     pid = "8e680eb4db"

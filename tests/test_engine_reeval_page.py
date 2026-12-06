@@ -626,3 +626,16 @@ def test_a_reruns_shard_files_are_neither_uploaded_nor_in_the_digest(up, rp, tmp
     keys = [k for _g, _f, k in up.plan(d)]
     assert "evaluations/engine-reeval-3332/R1/results/mujoco-3351/H7-compliant.json" in keys
     assert not any(k.endswith(".shard.json") for k in keys)
+
+
+def test_a_rerun_with_no_matched_r1_runs_says_no_baseline(rp, rd):
+    """The bug pass: an empty bars_r1_same_runs (no R1 runs matched) must read
+    "no baseline", not a blank "unverified" cell."""
+    sec = rd / "results" / "mujoco-3351"
+    sec.mkdir()
+    (sec / "H5-compliant.compare.json").write_text(json.dumps({
+        "scene": "H5", "only": "compliant", "complete": True, "runs": 4,
+        "bars_r1_same_runs": {},
+        "bars_after": {"H12.depth": {"pass": True, "value": "0 failed, 0 unverified"}}}))
+    page = rp.build(rd)
+    assert "<td>no baseline</td>" in page

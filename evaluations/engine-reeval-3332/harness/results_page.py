@@ -292,6 +292,8 @@ def sections_html(results: Path) -> str:
             for c in rows:
                 def bar(k):
                     b = (c.get(k) or {}).get("H12.depth") or {}
+                    if not b:          # no matched R1 runs: say so, never a blank "unverified"
+                        return "<td>no baseline</td>" if k == "bars_r1_same_runs" else "<td>none</td>"
                     cls = "failed" if b.get("pass") is False else ("met" if b.get("pass") else "unverified")
                     word = "FAILED: " if b.get("pass") is False else ""
                     return f"<td class='{cls}'>{esc(word + fmt(b.get('value')))}</td>"
