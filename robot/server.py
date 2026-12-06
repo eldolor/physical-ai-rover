@@ -1083,6 +1083,23 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
                "the command it left standing was stopped", DRIVER_ROS)
         return True
 
+    def wheel_writer(now: float, back) -> Optional[str]:
+        """3.230.C12: who wrote the standing command the wheel loop vets, for
+        its hold and refusal labels (records only; no veto reads it). Under
+        `drive: ros` the actuator's posts never stamp `state["driver"]` (they
+        take no authority), so the slot names whoever last claimed it -- the
+        brain's last verb -- while nav2 drives a goal. So: `ros` when this
+        drive's actuator posted within ROS_SILENCE_S, no verb is running (a
+        brain's or a person's verb reaches the wheels as those same posts,
+        and stays its own) and the tilt guard's back-off (`back`) is not the
+        command; else the slot, as before (and always under `drive: direct`,
+        where every writer stamps it)."""
+        last = state["last_ros_post_at"]
+        if (by_velocity and back is None and not state["verbs_running"]
+                and last is not None and now - last < ROS_SILENCE_S):
+            return DRIVER_ROS
+        return state["driver"]
+
     def arbitrate(driver: str, now: float):
         """Refusal dict if `driver` may not drive right now, else None.
 
@@ -1664,11 +1681,12 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
                             # ...or between that check and this write.
                             robot.set_wheel_velocity(0.0, 0.0)
                             continue
+                    writer = wheel_writer(now, back)
                     if reason:
                         last_ref = state["last_refusal"]
                         if not (last_ref and last_ref["reason"] == "safety_distance"
                                 and last_ref["at"] >= state["last_command_at"]):
-                            refuse("safety_distance", reason, state["driver"] or DRIVER_UNKNOWN,
+                            refuse("safety_distance", reason, writer or DRIVER_UNKNOWN,
                                    halted=not (new_left or new_right))
                     # 3.230.C: the vetted setpoint against this period's wheel
                     # reading (taken above, before the vet: the travel it shows
@@ -1677,7 +1695,7 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
                     try:
                         found = wheel_hold.sample(
                             now, (new_left + new_right) / 2.0 * float(w["wheel_radius_m"]), w,
-                            delivered=route_delivering(), driver=state["driver"],
+                            delivered=route_delivering(), driver=writer,
                             clearance=hold_clearance)
                         if found is not None:
                             logger.warning(hold_line(found))

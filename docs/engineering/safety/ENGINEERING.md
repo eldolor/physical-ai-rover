@@ -185,7 +185,14 @@ the top of that period (so the travel a sample shows is the last period's
 setpoint's doing), whether the board's route is delivering
 (`route_delivering()`: the body's `feedback_status()` `command`
 `undelivered_age_s` past its `stale_after_s` is not; no route, the serial
-board and the simulator, read as delivered), the driver, and a clearance
+board and the simulator, read as delivered), the driver (`wheel_writer()`,
+3.230.C12: who wrote the command, which the loop's own `safety_distance`
+refusal is labelled with too. Under `drive: ros` the actuator's posts never
+stamp `state["driver"]`, so it is `ros` when the actuator posted within
+`ROS_SILENCE_S`, no verb is running and the tilt guard's back-off is not
+the command; else, and always under `drive: direct`, `state["driver"]`.
+Before C12 nav2's holds under `drive: ros` carried the brain's stale name
+and `GET /world/goal` dropped them), and a clearance
 callable (`forward_clearance()` / `reverse_clearance()` by the setpoint's
 sign, asked only when a hold is found). A zero command calls `idle()`.
 
