@@ -74,25 +74,45 @@ def test_j6_the_sheet_does_not_hold_mujocos_wheel():
     assert d["sheet_verdict"]["pass"] is False
 
 
+def test_j6_mujocos_landing_wheel_reaches_zero_force_while_still_sinking():
+    """H9's wheel-floor failures: R0 landing on the lower floor. The force
+    trace is smooth (not chatter): it reaches 0 N while the wheel still sinks,
+    and averaging over 5 ms still leaves steps over 3 mm."""
+    d = _load("h9-drop-j6.json")
+    v = d["verdict"]
+    assert v["wheel_floor_pass"] is False
+    assert v["contact"]["depth_mm"] == pytest.approx(3.733, abs=0.002) and v["contact"]["force_n"] < 1e-6
+    st = d["steps"]
+    sinking_at_zero = [s for s in st if s["fn_n"] < 0.01 and (s["rate_m_s"] or 0) > 0.05]
+    assert len(sinking_at_zero) >= 10 and max(s["depth_mm"] for s in sinking_at_zero) > 3.7
+    assert d["summary"]["over_limit_on_mean_5ms"] == 23 and d["summary"]["over_limit_per_step"] == 39
+
+
 # -- the re-run, per scene ------------------------------------------------------------
 
 SCENES = {
-    # scene-only: (runs, R1 failed, after failed, cleared, newly failed,
-    #              failing clauses after (J5b))
-    "H7-compliant": (648, 358, 311, 47, 0, {"wheel_floor": 64, "body:sheet:wheel": 270}),
+    # scene-only: (runs, R1 (failed, unverified), after (failed, unverified),
+    #              {transition: count} (J5b), failing clauses after (J5b))
+    "H7-compliant": (648, (358, 0), (311, 0), {"False -> True": 47},
+                     {"wheel_floor": 64, "body:sheet:wheel": 270}),
+    # H9: the 12 are 6 runs' different landing under J2's rigid chassis, now
+    # unverified on amendment 11's push bound like every H9 run
+    "H9-compliant": (1104, (370, 734), (358, 746), {"False -> None": 12},
+                     {"wheel_floor": 358, "unverified": 746}),
 }
 
 
 @pytest.mark.parametrize("key", sorted(SCENES))
 def test_rerun_before_and_after(key):
-    runs, before, after, cleared, newly, clauses = SCENES[key]
+    runs, before, after, moved, clauses = SCENES[key]
     c = _load(f"{key}.compare.json")
     rec = _load(f"{key}.json")
     assert c["complete"] is True and rec["complete"] is True
     assert {p["harness_source"] for p in rec["prov"]} == {HARNESS}
     assert c["matched_runs"] == c["runs"] == runs
-    assert c["bars_r1_same_runs"]["H12.depth"]["value"] == f"{before} failed, 0 unverified"
-    assert c["bars_after"]["H12.depth"]["value"] == f"{after} failed, 0 unverified"
-    tr = c["h12_depth_transitions_j5b"]
-    assert tr.get("False -> True", 0) == cleared and tr.get("True -> False", 0) == newly
+    assert c["bars_r1_same_runs"]["H12.depth"]["value"] == "%d failed, %d unverified" % before
+    assert c["bars_after"]["H12.depth"]["value"] == "%d failed, %d unverified" % after
+    # every run whose verdict changed, and how; none newly failed
+    tr = {k: v for k, v in c["h12_depth_transitions_j5b"].items() if k.split(" -> ")[0] != k.split(" -> ")[1]}
+    assert tr == moved
     assert c["failing_clauses_after_j5b"] == clauses

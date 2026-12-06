@@ -470,6 +470,69 @@ def cmd_sheetprobe(a) -> int:
     return 0
 
 
+def cmd_dropprobe(a) -> int:
+    """J6's evidence for H9's wheel-floor failures: R1's drop run (8e680eb4db,
+    seed 0, forward, 0.1 m/s), whose judged sample is wheel R0 landing on the
+    lower floor (3.73 mm at 0.0 N, F_spell 53.6 N, still deepening). Every
+    step of R0's floor pair for 20 ms either side of that sample: depth, F_n,
+    F_patch and the judge's verdict, beside the F_patch averaged
+    over the trailing 2 and 5 ms. Wraps the Recorder's per-pair judge to read;
+    it changes no verdict."""
+    Sim = PR.load(ENGINE)
+    rec = json.loads((R1_DIR / "H9-default.json").read_text())
+    pid = "8e680eb4db"
+    pt = {p["id"]: p["point"] for p in rec["points"]}[pid]
+    scene = PR.S.build("H9", PR.P, pt, {"kind": "drop"})
+    allr: list = []
+    orig = PR.Recorder._judge_j4
+
+    def jj(self, part, b, d, fn, nv, wheel_cs, axle, t):
+        j, how = orig(self, part, b, d, fn, nv, wheel_cs, axle, t)
+        if part == "R0" and b == "floor":
+            allr.append({"t": t, "depth_mm": d * 1e3, "fn_n": fn,
+                         "f_patch_n": how.get("f_patch_n", fn), "f_spell_n": how.get("f_spell_n"),
+                         "rate_m_s": how.get("rate_m_s"), "judged_mm": j * 1e3,
+                         "judged_by": how["judged_by"]})
+        return j, how
+
+    PR.Recorder._judge_j4 = jj
+    try:
+        run, _ = PR.phase2(Sim, scene, pt, VARIANT, 0, 0.1, "forward", PR._duration(scene, 0.1))
+        try:
+            dep = PR.h12_depth(run.rec, scene, 0.1, float(run.sim.static_deflection))
+            k = run.rec.kc
+        finally:
+            run.close()
+    finally:
+        PR.Recorder._judge_j4 = orig
+    # 20 ms either side of the judged sample (the judge is called every step)
+    tj = (dep.get("wheel_floor_contact") or {}).get("t")
+    steps = [x for x in allr if tj is not None and abs(x["t"] - tj) <= 0.020 + 1e-9]
+    for x in steps:
+        x["dt_ms"] = (x["t"] - tj) * 1e3
+    for i, s in enumerate(steps):
+        for w in (2, 5):
+            win = [x["f_patch_n"] for x in steps[:i + 1] if s["t"] - x["t"] < w * 1e-3 - 1e-9]
+            s[f"f_patch_mean_{w}ms_n"] = sum(win) / len(win)
+            s[f"judged_on_mean_{w}ms_mm"] = max(0.0, s["depth_mm"] - s[f"f_patch_mean_{w}ms_n"] / k * 1e3)
+    limit = 3.0
+    doc = {"schema": "r1-3351-drop/1", "prov": _prov(Sim), "point_id": pid, "k_n_per_m": k,
+           "wheel_floor_limit_mm": limit, "steps": steps,
+           "summary": {"steps": len(steps),
+                       "over_limit_per_step": sum(s["judged_mm"] > limit for s in steps),
+                       "over_limit_on_mean_2ms": sum(s["judged_on_mean_2ms_mm"] > limit for s in steps),
+                       "over_limit_on_mean_5ms": sum(s["judged_on_mean_5ms_mm"] > limit for s in steps),
+                       "zero_force_steps": sum(s["fn_n"] < 0.01 for s in steps),
+                       "max_depth_mm": max((s["depth_mm"] for s in steps), default=None)},
+           "verdict": {"wheel_floor_judged_mm": dep.get("wheel_floor_judged_mm"),
+                       "wheel_floor_pass": dep.get("wheel_floor_pass"),
+                       "contact": dep.get("wheel_floor_contact")}}
+    OUT.mkdir(parents=True, exist_ok=True)
+    _write(OUT / "h9-drop-j6.json", doc)
+    print(json.dumps(doc["summary"], indent=1), json.dumps(doc["verdict"], default=str))
+    return 0
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser()
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -484,10 +547,11 @@ def main(argv=None) -> int:
     sub.add_parser("spill")
     sub.add_parser("balanceprobe")
     sub.add_parser("sheetprobe")
+    sub.add_parser("dropprobe")
     a = ap.parse_args(argv)
     return {"units": cmd_units, "merge": cmd_merge, "h0probe": cmd_h0probe,
             "spill": cmd_spill, "balanceprobe": cmd_balanceprobe,
-            "sheetprobe": cmd_sheetprobe}[a.cmd](a)
+            "sheetprobe": cmd_sheetprobe, "dropprobe": cmd_dropprobe}[a.cmd](a)
 
 
 if __name__ == "__main__":
