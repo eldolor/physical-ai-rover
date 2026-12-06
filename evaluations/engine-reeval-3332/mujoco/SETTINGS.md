@@ -366,6 +366,22 @@ recorded run unless its entry says otherwise; each is carried into R1's results 
    impacts, so 40/40 resting runs and 102/122 moving runs fail. R1 changes no
    setting mid-round; a stiffer thin-body setting is an R2 candidate.
 
+8. **A locked-wheel stop springs back** (found by a recorded run, H0 at
+   e5a3e4db7, 2026-12-06; traced by `h0_probe.py` under the orchestrator's
+   ruling, under the user's approval of 2026-12-03). The friction rows are
+   soft constraints (limit 3), so a braking wheel's contact stores tangential
+   energy and returns it once the rover stops. At 0.5 m/s on mu 1.0 the CoM
+   goes 0.93-0.99 of v^2/2 mu g, then is thrown back 5.8-6.6 mm at up to
+   0.34 v0 on compliant points (2.5 mm on rigid). Friction stays inside the
+   cone on every step (|F_t|/(mu F_n) <= 1.0000) and the whole rover obeys
+   Newton exactly (the contacts' impulse is m v0 horizontally and m g T
+   vertically). The wheels lock within about 10 ms of the cut, and the
+   summed normal force peaks at 2.0-2.3 mg on compliant points and 8.3 mg on
+   rigid ones, so the deceleration is front-loaded. H0's judge, the
+   chassis' net travel against v^2/2 mu g, reads both effects as a stop
+   shorter than friction allows (`probes/h0-probe-default.json`; the
+   section's file has the numbers).
+
 ## Revision
 
 **F1's one revision, written 2026-12-05 before any recorded run it affects**
