@@ -71,7 +71,7 @@ FEEDBACK_S = 0.05               # the board's feedback frames, 20 Hz (A.3): odom
 # A verb carried out in process ends with the body at rest (`verb_done`):
 # planar speed, yaw rate and both odometers still for REST_HOLD_S, within
 # REST_MAX_S. The thresholds are this module's, stated here, not measured.
-REST_SPEED_M_S = 0.001
+REST_SPEED_MM_S = 1.0
 REST_YAW_DPS = 0.5
 REST_HOLD_S = 0.05
 REST_MAX_S = 1.0
@@ -369,7 +369,7 @@ class MujocoRobot(MockRobot):
                 ran += self.ts * 10
                 now = self._travel_m()
                 w = self.body.d.qvel[self.body.root_vadr + 5]
-                if (self.body.speed() < REST_SPEED_M_S and abs(math.degrees(w)) < REST_YAW_DPS
+                if (self.body.speed() * 1000.0 < REST_SPEED_MM_S and abs(math.degrees(w)) < REST_YAW_DPS
                         and now == last):
                     still += self.ts * 10
                     if still >= REST_HOLD_S - 1e-9:
