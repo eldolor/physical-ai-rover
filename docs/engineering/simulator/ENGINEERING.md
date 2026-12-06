@@ -257,12 +257,13 @@ floor (the sweeps' truth).
 * `[PLACEHOLDER]`s, each a Rover measurement (3.247.B): mass, centre of mass,
   suspension travel and damping, belly clearance, IMU noise.
 
-### The MuJoCo body (3.329.B-1)
+### The MuJoCo body (3.329.B-1, B-2)
 
 `sim/mujoco_body/` is the Rover as a MuJoCo 4.1.0 body (3.329's design A,
-`docs/plans/ros-alignment/3.329-mujoco-contact-body.md`). **A library only:**
-nothing in `robot/` imports it, and `mode: mujoco` is B-2's step. It needs
-`requirements-mujoco.txt`; `tests/test_mujoco_body_3329.py` skips without it.
+`docs/plans/ros-alignment/3.329-mujoco-contact-body.md`). Since B-2 it is a
+backend, `mode: mujoco` (below); `robot/factory.py` is the only file outside
+the package that names it (`tests/test_mujoco_body_3329.py` pins that). It
+needs `requirements-mujoco.txt`; its tests and its contract row skip without it.
 
 * **`params.yaml`:** every physical value with no CAD or BOM source, each
   tagged `[PLACEHOLDER]` and the 3.329 D item that settles it; the starts
@@ -302,12 +303,66 @@ nothing in `robot/` imports it, and `mode: mujoco` is B-2's step. It needs
   full physics state plus the speed loop's, for B5). Every body settles
   `settle_s` (1 s) at rest before its clock reads 0. Solver: 1 ms,
   `implicitfast`, elliptic cone, `impratio` 10, Newton, one thread.
-* **Not yet:** sensors (scan, depth grid, floor band, IMU), movers, terrain
-  scenes, the heartbeat, the robot contract. Those are B-2 onwards.
+  `world=` builds from a GridWorld already made (the backend's own).
+* **`robot.py` (B-2): `MujocoRobot(MockRobot)`, `mode: mujoco`.** In process
+  (3.329.AU): `robot/factory.py` `_mujoco_body()` builds it in the house
+  `SIM_MAP` (or `sim_map`) names, with `sim.realtime` and `SIM_BATTERY_V`
+  as under `mode: sim`; it refuses MuJoCo missing, `sim.sensor_noise`,
+  `sim.odom_drift` / `SIM_ODOM_DRIFT`, `SIM_SLIP_LOW`, `SIM_LOW_STEP`, movers
+  (`SIM_MOVERS`) and a house with a drop cell, rather than drop them
+  silently. `world.mode` stays `sim`: the GridWorld takes the body's pose
+  (`pose_grid()`) after every advance, so `MockWorld` maps from where the
+  physics put the Rover. From `MockRobot` it keeps the camera (the grid's
+  render at that pose), the gimbal, the verbs' plans and the battery; the
+  rest is MuJoCo's:
+  * **Time:** `advance(dt)` / `step(dt)` / `pass_time(dt)` run whole 1 ms
+    steps, the remainder carried; a positive `dt` under one step runs one
+    (borrowed from the next call). `pass_time` steps physics too, so a body
+    coasts after a stop. `set_wheel_velocity()` keeps `MockRobot`'s cap and
+    passes the setpoint to the speed loop; `stop()` zeroes it.
+  * **A verb in process ends at rest:** `verb_done()` runs physics under the
+    zero command until the chassis is under 1 mm/s and 0.5 deg/s with both
+    odometers unchanged for 50 ms (at most 1 s; `rest_s` in the reply).
+    Without it, the next verb's `carry_out_verb` counted the coast as
+    progress (it measures |progress|).
+  * **Scan:** the D500, 450 points a revolution at 10 Hz, point k cast at
+    t0 + k/4500 s from the `lidar` site in that step (one `mj_multiRay` a
+    step), in the chassis' plane, terrain and obstacle groups seen, the
+    Rover's never, 0.02-12 m; device angle k x 0.8 deg plus the description's
+    `lidar_yaw_deg`. Each revolution is binned by the car's own
+    `robot.lidar_ld19.bin_scan()` (nearest per 1-degree beam, the previous
+    revolution's carry): 360 beams, -180..179. `max_range_m` is ignored, as
+    the car's lidar ignores it. `sensor_age_s()` is the oldest point's age on
+    the sim clock (the safety layer's `_aged()` reads it); `last_points` is
+    the revolution's raw points.
+  * **Depth grid, on call:** the level row's 8 zones over 60 deg from the
+    lens (the xacro's `pan_x` + `camera_x` ahead, panned by the world's pan,
+    0.210 m up), level in the chassis' plane (the 15 deg camera pitch is the
+    picture's, not the row's), obstacles only, reach 4.2 m; a range is from
+    the bumper line (the lens-to-bumper distance at pan 0, 8.75 cm, taken
+    off), a miss is no-target. `floor`: 96 columns over 73 deg from 6.5 cm
+    ahead at `floor_band_threshold_m` (1 cm) off the floor, obstacles only
+    (terrain faces are C's), the grid's band rules (20-150 cm, `bearing_deg`,
+    `SIM_DEPTH_PHANTOM`). No `drop` block. `get_distance()` is the row's
+    centre ray, capped at 300 cm as `MockRobot`'s.
+  * **Encoders and odometry:** whole counts on each side's encoder wheel
+    (from 0 at t = 0); positions from the fork's 0.1 mm odometers (truncated
+    toward zero); `get_odometry()` as `HardwareRobot`'s: path the odometers'
+    mean, |delta| per 20 Hz feedback frame, heading at body.yaml's nominal
+    track (track_scrub 1.0, A.3), so a turn reads about 4.3 times what the
+    body turned (B-1's fit).
+  * **IMU:** MuJoCo `accelerometer` and `gyro` on the `imu` site
+    (`params.yaml` `sensors`), each 50 ms sample the mean of its steps,
+    through `raw_from_body` and the host's `AttitudeEstimator`, on the
+    world's clock (the settle's samples fall before 0).
+  * **One lock** (`RLock`) around everything that steps or reads `MjData`:
+    the server reads sensors on its threadpool while the wheel loop steps.
+* **Not yet:** movers, terrain scenes, drops, the heartbeat, sensor noise.
 
-The bars' scripts are `evaluations/mujoco-3329/B/` (`bars.py` for S1, B2,
-B5; `drive.py` the scripted drive and its video; `results_page.py`;
-`upload.py` to the console's shelf). The video is never committed.
+The bars' scripts are `evaluations/mujoco-3329/B/` (B-1: `bars.py` for S1,
+B2, B5; `drive.py` the scripted drive and its video; `results_page.py`;
+`upload.py` to the console's shelf) and `evaluations/mujoco-3329/B2/` (B-2:
+`bars.py` for B1, B3, B6). Videos are never committed.
 
 ## Interfaces
 

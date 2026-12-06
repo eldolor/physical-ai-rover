@@ -12,7 +12,7 @@ import yaml
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 PARAMS = HERE / "params.yaml"
-SECTIONS = ("mass", "suspension", "tyre", "motor", "solver", "house")
+SECTIONS = ("mass", "suspension", "tyre", "motor", "solver", "house", "sensors")
 
 
 @dataclass(frozen=True)
@@ -23,6 +23,7 @@ class Params:
     motor: dict
     solver: dict
     house: dict
+    sensors: dict
 
 
 def load_params(path: Path = PARAMS, **overrides) -> Params:

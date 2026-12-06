@@ -47,3 +47,9 @@ solver:                    # A1 round 2's setup (design A.1)
 house:
   wall_height_m: 1.0       # [PLACEHOLDER] A1 export_walls.py's 1.0 m walls
   tall_object_height_m: 1.0  # [PLACEHOLDER] an object with no 3.74 height is tall (as the grid reads it)
+
+sensors:                   # 3.329 A.3 (B-2): where the body's sensors sit and how they read
+  imu_x_m: 0.0             # [PLACEHOLDER] not in D (A.7): the board's IMU, ahead of base_link
+  imu_z_m: 0.060           # [PLACEHOLDER] not in D (A.7): the IMU above the floor (the deck's middle)
+  imu_window_s: 0.05       # [PLACEHOLDER] the chip's own low-pass, as a 50 ms mean (A.3)
+  floor_band_threshold_m: 0.01  # [PLACEHOLDER] 3.74 B3's open question: the band's height off the floor

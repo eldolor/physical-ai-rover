@@ -182,3 +182,160 @@ def test_the_suite_needs_no_mujoco():
             if re.search(r"^\s*(import mujoco|from mujoco)", f.read_text(errors="ignore"), re.M):
                 hits.append(str(f))
     assert not hits
+
+
+# == 3.329.B-2: `mode: mujoco` (sim/mujoco_body/robot.py) =======================
+
+def _robot(house="starter_house", **kw):
+    from sim.maps import build_world
+    from sim.mujoco_body.robot import MujocoRobot
+    return MujocoRobot(build_world(house), render=False, **kw)
+
+
+def test_only_the_factory_picks_the_body():
+    """Rules 1 and 5 for this body: brain/ and control/ never import it, and
+    outside sim/mujoco_body/ only robot/factory.py names it."""
+    named = []
+    for d in ("brain", "control", "robot", "sim", "world", "service"):
+        for f in (ROOT / d).rglob("*.py"):
+            if "mujoco_body" in f.parts:
+                continue
+            if re.search(r"mujoco_body|MujocoRobot", f.read_text(errors="ignore")):
+                named.append(str(f.relative_to(ROOT)))
+    assert named == ["robot/factory.py"]
+
+
+def test_the_factory_builds_it_and_refuses_what_it_cannot_model(monkeypatch):
+    from robot.factory import get_robot
+    from sim.mujoco_body.robot import MujocoRobot
+    for k in ("SIM_MOVERS", "SIM_SLIP_LOW", "SIM_LOW_STEP", "SIM_ODOM_DRIFT", "ROBOT_DRIVE",
+              "SIM_BATTERY_V"):
+        monkeypatch.delenv(k, raising=False)
+    monkeypatch.setenv("ROBOT_MODE", "mujoco")
+    monkeypatch.setenv("SIM_MAP", "scaled_house")
+    bot = get_robot()
+    assert type(bot) is MujocoRobot and bot.world.map_name == "scaled_house"
+    for k, v in (("SIM_MOVERS", "hallway_crossing"), ("SIM_SLIP_LOW", "1"),
+                 ("SIM_ODOM_DRIFT", "1.0,0.97")):
+        monkeypatch.setenv(k, v)
+        with pytest.raises(ValueError, match="mujoco"):
+            get_robot()
+        monkeypatch.delenv(k)
+
+
+def test_the_world_takes_the_bodys_pose():
+    """A.5: `world.mode: sim` maps from the GridWorld, which follows MuJoCo."""
+    bot = _robot("scaled_house")
+    bot.set_wheel_velocity(8.0, 8.0)
+    bot.advance(1.0)
+    gx, gy, th = bot.body.pose_grid()
+    assert (bot.world.x, bot.world.y) == (gx, gy) and bot.world.x > 6.5 + 0.3
+
+
+def test_the_scan_is_the_drivers_assembly_of_the_d500s_points():
+    """450 points a revolution at 0.8 degrees, binned by the car's own
+    `bin_scan` into 360 beams; on an axis-aligned wall from the start, the
+    same ranges as the grid's exact cast (B3 measures the rest)."""
+    from sim.mock_robot import MockRobot
+    bot = _robot()
+    assert len(bot.last_points) == 450
+    sc = bot.get_scan()
+    assert sc["usable"] and sc["angle_increment_deg"] == 1.0 and len(sc["ranges_m"]) == 360
+    grid = MockRobot.get_scan(bot)["ranges_m"]
+    for i in (90, 180, 270):         # left, ahead, right
+        assert sc["ranges_m"][i] == pytest.approx(grid[i], abs=0.016), i
+    # Its age is the oldest point's, on the sim clock: under two revolutions.
+    assert 0.0 < bot.sensor_age_s() <= 0.2 + 1e-9
+
+
+def test_the_level_row_reads_from_the_bumper_like_the_grids():
+    """On the starter house's walls, the level row's zones agree with the
+    grid's to within their two reference lines' difference: the grid's range
+    is from its cell's edge less one march step (15 + 1.5 cm ahead of the
+    centre, its march over-reading up to 1.5 cm), this one's from the bumper
+    line (12.65 cm), a constant along each ray from a lens 3.9 cm ahead --
+    about 4-7 cm on an oblique zone, so 8. The scalar is the row's centre."""
+    from sim.mock_robot import MockRobot
+    bot = _robot()
+    g = bot.get_depth_grid()
+    m = MockRobot.get_depth_grid(bot)
+    assert g["cols"] == 8 and g["fov_deg"] == pytest.approx(60.0) and g["pan_deg"] == 0.0
+    for a, b in zip(g["zones"], m["zones"]):
+        assert a["status"] == b["status"]
+        if a["status"] == "range":
+            assert a["distance_cm"] == pytest.approx(b["distance_cm"], abs=8.0)
+    assert len(g["floor"]["zones"]) == 96
+    centre = min(z["distance_cm"] for z in g["zones"][3:5] if z["distance_cm"] is not None)
+    assert bot.get_distance() == pytest.approx(centre, abs=8.0)
+
+
+def test_the_imu_reads_level_at_rest():
+    att = _robot().get_attitude()
+    assert att["usable"] and abs(att["pitch_deg"]) < 0.2 and abs(att["roll_deg"]) < 0.2
+
+
+def test_stop_zeroes_the_command_and_the_body_brakes():
+    bot = _robot("scaled_house")
+    bot.set_wheel_velocity(8.0, 8.0)
+    bot.advance(0.5)
+    bot.stop()
+    w = bot.get_wheel_state()
+    assert w["left"]["velocity_rad_s"] == w["right"]["velocity_rad_s"] == 0.0
+    assert bot.body.setpoint == (0.0, 0.0)
+    bot.pass_time(2.0)
+    assert bot.body.speed() < 0.001
+
+
+def test_a_verb_reports_with_the_body_at_rest():
+    bot = _robot("scaled_house")
+    out = bot.drive_forward(50, 0.5)
+    assert 0.0 < out["rest_s"] <= 1.0
+    assert bot.body.speed() < 0.001
+
+
+def test_same_commands_same_trajectory():
+    """B5 through the backend: the sensors cast inside the steps change
+    nothing between two runs."""
+    def run():
+        bot = _robot("scaled_house")
+        bot.set_wheel_velocity(8.0, 6.0)
+        for _ in range(20):
+            bot.advance(0.05)
+            bot.get_depth_grid()
+        bot.turn_left(45)
+        return bot.body.state_bytes(), bot.get_scan()["ranges_m"]
+    assert run() == run()
+
+
+def test_reads_on_another_thread_while_the_wheel_loop_steps():
+    """The server reads sensors on its threadpool while the wheel loop
+    steps: one lock, no corrupted MjData (a crash or a NaN here)."""
+    import threading
+    bot = _robot("scaled_house")
+    bot.set_wheel_velocity(5.0, 5.0)
+    errors, done = [], threading.Event()
+
+    def reader():
+        try:
+            while not done.is_set():
+                g = bot.get_depth_grid()
+                s = bot.get_scan()
+                assert len(g["zones"]) == 8 and s["usable"]
+        except Exception as e:  # noqa: BLE001
+            errors.append(e)
+    t = threading.Thread(target=reader)
+    t.start()
+    for _ in range(40):
+        bot.advance(0.05)
+    done.set()
+    t.join()
+    assert not errors and all(math.isfinite(v) for v in bot.body.pose_world())
+
+
+def test_a_house_with_a_drop_or_movers_is_refused():
+    from sim.maps import build_world
+    from sim.mujoco_body.robot import MujocoRobot
+    w = build_world("starter_house")
+    w.layout = [row.replace(".", "v", 1) if i == 2 else row for i, row in enumerate(w.layout)]
+    with pytest.raises(ValueError, match="drop"):
+        MujocoRobot(w, render=False)

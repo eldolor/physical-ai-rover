@@ -25,13 +25,14 @@ COUNTS_PER_REV = 660            # body.yaml drive.diff.counts_per_rev (the firmw
 class MujocoBody:
     """One Rover in one scene.
 
-    `house`: a `sim.maps` name, or None for an open floor (no walls). `pose`
+    `house`: a `sim.maps` name, or None for an open floor (no walls); `world`
+    a GridWorld to build from instead (its walls and objects as they are). `pose`
     is (gx, gy, theta) in the grid's frame; None takes the house's own start.
     Every run settles `params.solver.settle_s` at rest before `t` = 0 (A.1)."""
 
     def __init__(self, house: str | None = "scaled_house", *, params: Params | None = None,
                  pose: tuple | None = None, visuals: bool = False, settle: bool = True,
-                 render_size=(960, 540)):
+                 render_size=(960, 540), world=None):
         self.P = params or load_params()
         self.geo = M.Geometry()
         self.house = house
@@ -39,9 +40,13 @@ class MujocoBody:
         self.cell_m = OUTLINE_CELL_M
         boxes = []
         floor = (0.0, 0.0, 10.0, 10.0)
-        if house is not None:
-            from sim.maps import build_world
-            w = build_world(house)
+        if house is not None or world is not None:
+            # `world`: a GridWorld already built (B-2's backend shares its
+            # robot's), else the house `house` names.
+            if world is None:
+                from sim.maps import build_world
+                world = build_world(house)
+            w = world
             self.world = w
             boxes = M.house_boxes(w, self.P, self.cell_m)
             W, H = w.width * self.cell_m, w.height * self.cell_m

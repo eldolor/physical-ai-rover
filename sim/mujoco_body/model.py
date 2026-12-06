@@ -306,6 +306,11 @@ def mjcf(P: Params, geo: Geometry, *, boxes=(), floor=(0.0, 0.0, 10.0, 10.0), po
               f'quat="{_f(v["quat"])}" group="{G_ROVER_VIS}" contype="0" conaffinity="0" density="0" '
               f'material="mat_rover"/>')
     a(f'<site name="lidar" pos="{geo.lidar_x} 0 {xacro_property("laser_z") + r}" size="0.004"/>')
+    # 3.329 A.3 (B-2): the board's IMU, its axes the body's (forward, left,
+    # up). A site and two sensors: no mass, no contact, so the physics is
+    # B-1's to the bit.
+    sen = P.sensors
+    a(f'<site name="imu" pos="{sen["imu_x_m"]} 0 {sen["imu_z_m"]}" size="0.004"/>')
     stop = P.suspension
     axis_q = (math.cos(math.pi / 4), math.sin(math.pi / 4), 0.0, 0.0)   # cylinder z along body y
     for n, (wx, wy, wz) in geo.wheel_pos().items():
@@ -339,5 +344,6 @@ def mjcf(P: Params, geo: Geometry, *, boxes=(), floor=(0.0, 0.0, 10.0, 10.0), po
         a(f'<general name="motor_{n}" joint="wheel_{n}" ctrlrange="-1 1" forcerange="{-tau} {tau}" '
           f'gainprm="{tau}" biastype="affine" biasprm="0 0 {-tau / w_nl}"/>')
     a('</actuator>')
+    a('<sensor><accelerometer name="imu_accel" site="imu"/><gyro name="imu_gyro" site="imu"/></sensor>')
     a('</mujoco>')
     return "\n".join(out)
