@@ -348,5 +348,6 @@ numbered 3.18 here. New sections: `python tools/plan_section.py new`
 | [3.342](3.342-soak-brain-record.md) | The soak keeps a brain record: explore's goals, approaches and arrival inputs (3.143's gap) |
 | [3.347](3.347-r1-chrono.md) | R1 Chrono arm: adapter and untimed a13 sweep |
 | [3.348](3.348-gemini-er2-ab.md) | Gemini Robotics-ER 2 against the cloud calls: an A/B on pinned frames |
+| [3.349](3.349-r1-mujoco-h3-shards.md) | R1 MuJoCo H3 in shards (a 3.341 slice; NOT MEASURED, stopped by the user) |
 | [3.350](3.350-contact-runs-c1a-timing.md) | 3.331.C's c1_a test runs in the timing pass (load-flaky under xdist) |
 <!-- /sections -->
