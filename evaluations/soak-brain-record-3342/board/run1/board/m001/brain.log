@@ -1,0 +1,32 @@
+1796519064.799 WARNING identity mission=- vision-picar brain server starting -- version=2026.12.0 git=f448ed2cf executable=/home/picar/bench-3135/.venv/bin/python config=(default)
+1796519070.598 INFO brain_server mission=20261206T010430.597985Z-shoes mission '20261206T010430.597985Z-shoes' starting as 20261206T010430.597985Z-shoes: policy=tiered
+1796519071.101 INFO mission_runner mission=20261206T010430.597985Z-shoes mission started: Find the shoes. (time limit 1200 s, step backstop 4800, battery floor 10.5 V)
+1796519071.101 INFO mission_runner mission=20261206T010430.597985Z-shoes dock not known at the start (no usable pose): read again while the search runs
+1796519071.340 INFO mission_runner mission=20261206T010430.597985Z-shoes map: a new map map-d97a57b7 (not a matched reload)
+1796519071.606 INFO explore mission=20261206T010430.597985Z-shoes explore {"event": "goal_refused", "t": 40305.32, "kind": "approach", "goal": [1.22, 8.58], "reason": "preempted", "pose": [1.95, 11.25, 0.0]}
+1796519071.683 INFO mission_runner mission=20261206T010430.597985Z-shoes waiting -- goal refused: preempted -- target left -- [reactive tier, local question: mission_start] asked the local tier -- steering on local sighting (left)
+1796519072.227 INFO mission_runner mission=20261206T010430.597985Z-shoes dock read late (1.1 s after the start, source start): the trip home drives to it
+1796519072.701 INFO explore mission=20261206T010430.597985Z-shoes explore {"event": "goal_sent", "t": 40306.41, "kind": "approach", "goal": [1.22, 8.58], "pose": [1.95, 11.25, 0.0]}
+1796519072.738 INFO mission_runner mission=20261206T010430.597985Z-shoes step 0: GOAL (ok) -- goal sent (approach) to (1.22, 8.58) -- target left -- [reactive tier, no cloud call] no trigger (detected) -- steering on local sighting (left)
+1796519073.514 INFO mission_runner mission=20261206T010430.597985Z-shoes waiting -- nav2 active: approach -- target left -- [reactive tier, no cloud call] no trigger (detected) -- steering on local sighting (left)
+1796519074.501 INFO mission_runner mission=20261206T010430.597985Z-shoes waiting -- nav2 active: approach -- target center -- [reactive tier, no cloud call] no trigger (detected) -- steering on local sighting (center)
+1796519080.995 INFO mission_runner mission=20261206T010430.597985Z-shoes waiting -- nav2 active: approach -- target center -- [reactive tier, local question: staleness] asked the local tier -- steering on local sighting (center)
+1796519082.009 INFO mission_runner mission=20261206T010430.597985Z-shoes waiting -- nav2 active: approach -- target center -- [reactive tier, no cloud call] no trigger (detected) -- steering on local sighting (center)
+1796519087.938 INFO explore mission=20261206T010430.597985Z-shoes explore {"event": "goal_ended", "t": 40321.65, "kind": "approach", "state": "succeeded", "goal": [1.22, 8.58], "seconds": 15.4, "moved_m": 2.68, "pose": [1.26, 8.66, 336.9]}
+1796519088.770 INFO explore mission=20261206T010430.597985Z-shoes explore {"event": "verb", "t": 40322.48, "action": "RIGHT", "angle": 6, "executed": true, "waited": false, "detail": "{'action': 'turn_right', 'angle': 6, 'via': 'ros', 'turned_deg': 3.76}", "pose": [1.26, 8.67, 340.7]}
+1796519088.798 INFO mission_runner mission=20261206T010430.597985Z-shoes step 1: RIGHT (ok) -- {'action': 'turn_right', 'angle': 6, 'via': 'ros', 'turned_deg': 3.76} -- target center -- [reactive tier, no cloud call] no trigger (detected) -- steering on local sighting (center)
+1796519089.527 INFO explore mission=20261206T010430.597985Z-shoes explore {"event": "goal_refused", "t": 40323.24, "kind": "approach", "goal": [1.26, 8.65], "reason": "preempted", "pose": [1.26, 8.67, 340.7]}
+1796519089.553 INFO mission_runner mission=20261206T010430.597985Z-shoes waiting -- goal refused: preempted -- target center -- [reactive tier, no cloud call] no trigger (detected) -- steering on local sighting (center)
+1796519092.282 INFO explore mission=20261206T010430.597985Z-shoes explore {"event": "verb", "t": 40325.99, "action": "FORWARD", "executed": true, "waited": false, "detail": "{'action': 'drive_forward', 'speed': 50, 'duration': 0.5, 'via': 'ros', 'requested': 1, 'moved': 0.7256, 'moved_m': 0.2177}", "pose": [1.19, 8.46, 341.5]}
+1796519092.298 INFO mission_runner mission=20261206T010430.597985Z-shoes step 1: FORWARD (ok) -- closing in: {'action': 'drive_forward', 'speed': 50, 'duration': 0.5, 'via': 'ros', 'requested': 1, 'moved': 0.7256, 'moved_m': 0.2177} -- target center -- [reactive tier, local question: staleness] asked the local tier -- steering on local sighting (center)
+1796519092.991 WARNING safety mission=20261206T010430.597985Z-shoes Blocked FORWARD: distance=19.5cm < min=20cm (depth_grid)
+1796519093.010 INFO explore mission=20261206T010430.597985Z-shoes explore {"event": "verb", "t": 40326.72, "action": "FORWARD", "executed": false, "waited": false, "detail": "Blocked FORWARD: distance=19.5cm < min=20cm (depth_grid)", "pose": [1.19, 8.46, 341.5]}
+1796519093.024 INFO mission_runner mission=20261206T010430.597985Z-shoes step 1: FORWARD (blocked) -- closing in: Blocked FORWARD: distance=19.5cm < min=20cm (depth_grid) -- target center -- [reactive tier, no cloud call] no trigger (detected) -- steering on local sighting (center)
+1796519094.104 INFO mission_runner mission=20261206T010430.597985Z-shoes waiting -- arrived; holding for the identity check -- target reached -- arrived -- target centred at 0.378 m, 2 frame(s) running; [reactive tier, no cloud call] no trigger (detected) -- steering on local sighting (center)
+1796519094.133 INFO mission_runner mission=20261206T010430.597985Z-shoes found: Entry searched. Found. -- returning to the dock
+1796519139.707 INFO mission_runner mission=20261206T010430.597985Z-shoes return: goal to (1.95, 11.55) accepted
+1796519139.707 INFO mission_runner mission=20261206T010430.597985Z-shoes return: 0.075 m off, under one move: a goal 0.094 m past the dock (1 of 2)
+1796519139.708 INFO mission_runner mission=20261206T010430.597985Z-shoes return: goal to (1.92, 11.34) accepted
+1796519139.708 INFO mission_runner mission=20261206T010430.597985Z-shoes return docked: 0.023 m, 0.3 deg from the dock
+1796519139.709 INFO mission_runner mission=20261206T010430.597985Z-shoes inventory: 2 reported, 1 candidates from 21 frames -- shoes, shoe bench
+1796519139.709 INFO mission_runner mission=20261206T010430.597985Z-shoes mission ended (found): Entry searched. Found.
