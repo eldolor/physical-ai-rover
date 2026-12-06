@@ -133,15 +133,50 @@ def test_b5_same_seed_same_trajectory():
 
 
 def test_b2_scrub_fit_recorded():
-    """B2's calibration pivot: the recorded fit, frozen (amendment 7)."""
+    """B2's calibration pivot: the recorded fit (4.279, above 3: the
+    amendment's finding), frozen before the 50 (amendment 7)."""
     bars = _b1("bars")
     cal = bars.fit_scrub(load_params(tyre__friction=bars.B2_FRICTION))
-    assert cal["track_scrub"] == pytest.approx(4.279, abs=0.01)
+    assert cal["track_scrub"] == pytest.approx(4.2787, abs=0.001)
 
 
-def test_v1_route_completes_without_contact():
-    drive = _b1("drive")
-    b = MujocoBody("scaled_house")
-    log, done = drive.follow(b, drive.ROUTE)
-    assert done
-    assert not any(rec["contacts"] for rec in log)
+B2_RECORDED = {   # seed: (cm, deg) as bars.json recorded them at f37f69f79
+    3329000: (11.03, 4.61), 3329001: (1.71, 1.58), 3329007: (0.75, 1.19), 3329013: (0.64, 0.59),
+    3329019: (16.70, 7.90),
+}
+
+
+@pytest.mark.parametrize("seed", sorted(B2_RECORDED))
+def test_b2_sequences_recorded(seed):
+    """Five of B2's 50 re-run and pinned (the whole 50 is bars.py's: 12 of 50
+    within 2 cm and 2 degrees, NOT MET; pivots are where it fails)."""
+    bars = _b1("bars")
+    params = load_params(tyre__friction=bars.B2_FRICTION)
+    g = M.Geometry()
+    segs = bars.sequence(seed, g.wheel_r, g.track)
+    body, ref = bars.run_sequence(segs, params, 4.278717865699332)
+    x, y, yaw = body.pose_world()
+    cm, deg = B2_RECORDED[seed]
+    assert math.hypot(x - ref.x, y - ref.y) * 100 == pytest.approx(cm, abs=0.01)
+    assert abs(math.degrees(bars.wrap(yaw - ref.yaw))) == pytest.approx(deg, abs=0.01)
+
+
+def test_v1_open_loop_drive_recorded():
+    """V1's drive (no video): no Rover-obstacle contact, and it ends in the
+    kitchen 11.4 cm from the planned cell, as recorded."""
+    summary, _ = _b1("drive").drive(None)
+    assert summary["frames_with_contact"] == 0
+    assert summary["ended_in_kitchen"]
+    assert summary["end_error_m"] == pytest.approx(0.1137, abs=0.001)
+
+
+def test_the_suite_needs_no_mujoco():
+    """Nothing outside sim/mujoco_body/ and its evaluation imports MuJoCo."""
+    hits = []
+    for d in ("brain", "control", "robot", "sim", "world"):
+        for f in (ROOT / d).rglob("*.py"):
+            if "mujoco_body" in f.parts:
+                continue
+            if re.search(r"^\s*(import mujoco|from mujoco)", f.read_text(errors="ignore"), re.M):
+                hits.append(str(f))
+    assert not hits
