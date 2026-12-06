@@ -416,3 +416,104 @@ def test_b6_real_time_factor():
     above the bar of 2 on any machine the suite runs on."""
     r = _b2("bars").survey_rtf(sim_s=30.0)
     assert r["rtf"] >= 2.0, r
+
+
+# -- 3.329.B-3: A.4's ground truth and B4's sweep on the body -------------------
+
+B3DIR = ROOT / "evaluations" / "mujoco-3329" / "B3"
+
+
+def _b3(name):
+    spec = importlib.util.spec_from_file_location(f"b3_{name}", B3DIR / f"{name}.py")
+    mod = importlib.util.module_from_spec(spec)
+    sys.path.insert(0, str(B3DIR))
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def _robot_at(house, x, y, heading_deg):
+    from sim.maps import build_world
+    from sim.mujoco_body.robot import MujocoRobot
+    w = build_world(house)
+    w.x, w.y, w.theta = x, y, math.radians(heading_deg)
+    return w, MujocoRobot(w, render=False)
+
+
+def test_truth_t_is_where_the_first_contact_appears():
+    """A.4's T: placed at T the Rover touches an obstacle (dist <= 0), placed
+    0.1 mm short of it, it does not."""
+    from sim.mujoco_body.truth import Truth
+    from tests import footprint_sweep as fs
+    x, y = fs.starts("starter_house", 1, 0)[0]
+    _, bot = _robot_at("starter_house", x, y, 90)
+    t = Truth(bot.body)
+    for direction in (+1, -1):
+        T = t.travel_to_contact(direction)
+        assert 0.0 < T < t.cap
+        t._fresh()
+        sd = t.scratch
+        R = sd.xmat[bot.body.chassis_id].reshape(3, 3)
+        n = math.hypot(R[0, 0], R[1, 0])
+        ux, uy = direction * R[0, 0] / n, direction * R[1, 0] / n
+        x0, y0 = float(sd.qpos[t.qx]), float(sd.qpos[t.qx + 1])
+        t._place(x0, y0, ux, uy, T)
+        assert t._touching()
+        t._place(x0, y0, ux, uy, T - 0.0001)
+        assert not t._touching()
+
+
+def test_truth_on_walls_agrees_with_the_grid_truth():
+    """On the walls the MuJoCo house's boxes are the grid's cells and the
+    Rover's outline is the URDF's: A.4's T and G match footprint_sweep's
+    exact polygon truth to a millimetre (measured: to 0.1 mm)."""
+    from sim.mujoco_body.truth import Truth
+    from tests import footprint_sweep as fs
+    checked = 0
+    for house in ("starter_house", "scaled_house"):
+        for x, y in fs.starts(house, 2, 0):
+            for h in (0, 135, 270):
+                w, bot = _robot_at(house, x, y, h)
+                t = Truth(bot.body)
+                for d in (+1, -1):
+                    T, G, P = t.measure(d)
+                    Tg, Gg, _ = fs.truth(w, d)
+                    assert P == 0.0
+                    assert T == pytest.approx(Tg, abs=0.1)
+                    assert G == pytest.approx(min(Gg, t.cap * 100), abs=0.1)
+                    checked += 1
+    assert checked == 24
+
+
+B4_RECORDED = [   # (house, x, y, heading, dir, T_after_move cm), b4-runs-main@40.json at 3f2b105c9
+    ("starter_house", 6.735, 3.5649, 225, -1, 18.7812),      # the sweep's worst of 5,760
+    ("scaled_house", 4.2323, 4.3963, 60, -1, 18.8438),
+]
+
+
+@pytest.mark.parametrize("case", B4_RECORDED, ids=lambda c: f"{c[0]}-{c[3]}")
+def test_b4_worst_runs_recorded(case):
+    """B4 MET: the footprint sweep on this body (40 starts a house, 5,760
+    runs) had no run under 18 cm of travel-to-contact after a move, no
+    contact, no penetration, progress 98.4 %. Its two worst runs re-run and
+    pinned (starts as recorded, to 4 places)."""
+    import tests.footprint_sweep as fs
+    b4 = _b3("b4_sweep")
+    house, x, y, h, d, T = case
+    starts = {(round(sx, 4), round(sy, 4)): (sx, sy) for sx, sy in fs.starts(house, 40, 0)}
+    sx, sy = starts[(x, y)]
+    r = b4.run(house, sx, sy, h, d)
+    assert r["T_after_move"] >= fs.T_BAR_CM
+    assert r["T_after_move"] == pytest.approx(T, abs=0.3)
+    assert r["contact_steps"] == 0 and r["max_P"] == 0.0
+
+
+def test_b4_the_instrument_sees_an_unvetted_run_fail():
+    """The control: with no vet the same command drives into the wall, and
+    the truth sees it (T 0, contact steps, a gap of 0)."""
+    import tests.footprint_sweep as fs
+    b4 = _b3("b4_sweep")
+    x, y = fs.starts("starter_house", 1, 0)[0]
+    r = b4.run("starter_house", x, y, 90, +1, clamp=False)
+    assert r["T_after_move"] < fs.T_BAR_CM and r["min_G"] == 0.0 and r["contact_steps"] > 0
+    vetted = b4.run("starter_house", x, y, 90, +1)
+    assert vetted["T_after_move"] >= fs.T_BAR_CM and vetted["contact_steps"] == 0

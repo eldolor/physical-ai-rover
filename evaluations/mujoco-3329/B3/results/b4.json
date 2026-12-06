@@ -1,0 +1,42 @@
+{
+ "main@40": {
+  "_commit": "3f2b105c9",
+  "_env": {
+   "cpus": 4,
+   "mujoco": "4.1.0",
+   "python": "3.13.18"
+  },
+  "contact_steps": 0,
+  "deepest_P_cm": 0.0,
+  "houses": [
+   "starter_house",
+   "scaled_house",
+   "home_first_floor"
+  ],
+  "runs": 5760,
+  "runs_that_moved": 4719,
+  "runs_with_contact_steps": 0,
+  "starts_per_house": 40,
+  "verdicts": {
+   "1 stopping distance": {
+    "detail": "0/5760 runs under 18.0cm",
+    "met": true
+   },
+   "2 no contact": {
+    "detail": "0/5760 runs touched",
+    "met": true
+   },
+   "3 progress": {
+    "detail": "2971/3020 = 98.4% eligible runs covered 25.0cm",
+    "met": true
+   },
+   "4 penetration": {
+    "detail": "deepest 0.000cm (bar 0.5)",
+    "met": true
+   }
+  },
+  "wall_s": 1281.0,
+  "worst_T_after_move_cm": 18.78,
+  "worst_min_G_cm": 0.049
+ }
+}
