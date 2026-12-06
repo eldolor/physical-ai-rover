@@ -390,6 +390,9 @@ ROS_SILENCE_S = 0.5
 # controller's cmd_vel_timeout, which add, plus one plugin period).
 GOAL_STOP_POLL_S = 0.25
 GOAL_STOP_SETTLE_S = 0.6
+# 3.230.C12 (review): a verb's last twist still reaches the wheels through
+# ROS this long after the verb ends -- the same chain, so the same sum.
+VERB_TAIL_S = GOAL_STOP_SETTLE_S
 # 3.72: the "Random house" button picks among the first this-many usable
 # ProcTHOR houses -- the set 3.66 and 3.69 measure explore on.
 RANDOM_HOUSES = 100
@@ -1085,18 +1088,26 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
 
     def wheel_writer(now: float, back) -> Optional[str]:
         """3.230.C12: who wrote the standing command the wheel loop vets, for
-        its hold and refusal labels (records only; no veto reads it). Under
-        `drive: ros` the actuator's posts never stamp `state["driver"]` (they
-        take no authority), so the slot names whoever last claimed it -- the
-        brain's last verb -- while nav2 drives a goal. So: `ros` when this
-        drive's actuator posted within ROS_SILENCE_S, no verb is running (a
-        brain's or a person's verb reaches the wheels as those same posts,
-        and stays its own) and the tilt guard's back-off (`back`) is not the
-        command; else the slot, as before (and always under `drive: direct`,
-        where every writer stamps it)."""
+        its hold and refusal labels. No veto reads it and it decides no
+        motion; a `ros` refusal feeds `ros_veto` (`GET /world/goal`'s
+        `vetoed`), as the loop's refusals of nav2 already do under `drive:
+        direct`. Under `drive: ros` the actuator's posts never stamp
+        `state["driver"]` (they take no authority), so the slot names whoever
+        last claimed it -- the brain's last verb -- while nav2 drives a goal.
+        So: `ros` when this drive's actuator posted within ROS_SILENCE_S, no
+        verb is running (a brain's or a person's verb reaches the wheels as
+        those same posts, and stays its own), nor ended within VERB_TAIL_S
+        (its last twist still on its way; a person's claim is restamped at
+        each verb's end, so the gaps between D-pad presses stay theirs), and
+        the tilt guard's back-off (`back`) is not the command; else the slot,
+        as before (and always under `drive: direct`, where every writer
+        stamps it). `verbs_running` is read without `verbs_lock`: one int,
+        for a label."""
         last = state["last_ros_post_at"]
         if (by_velocity and back is None and not state["verbs_running"]
-                and last is not None and now - last < ROS_SILENCE_S):
+                and last is not None and now - last < ROS_SILENCE_S
+                and (state["driver"] in (None, DRIVER_ROS)
+                     or now - state["driver_at"] >= VERB_TAIL_S)):
             return DRIVER_ROS
         return state["driver"]
 

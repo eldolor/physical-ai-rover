@@ -189,10 +189,12 @@ board and the simulator, read as delivered), the driver (`wheel_writer()`,
 3.230.C12: who wrote the command, which the loop's own `safety_distance`
 refusal is labelled with too. Under `drive: ros` the actuator's posts never
 stamp `state["driver"]`, so it is `ros` when the actuator posted within
-`ROS_SILENCE_S`, no verb is running and the tilt guard's back-off is not
-the command; else, and always under `drive: direct`, `state["driver"]`.
-Before C12 nav2's holds under `drive: ros` carried the brain's stale name
-and `GET /world/goal` dropped them), and a clearance
+`ROS_SILENCE_S`, no verb is running nor ended within `VERB_TAIL_S` (0.6 s,
+its last twist still on its way: the slot's claim is younger than that),
+and the tilt guard's back-off is not the command; else, and always under
+`drive: direct`, `state["driver"]`. A `ros` refusal feeds `vetoed` as
+under `drive: direct`. Before C12 nav2's holds under `drive: ros` carried
+the brain's stale name and `GET /world/goal` dropped them), and a clearance
 callable (`forward_clearance()` / `reverse_clearance()` by the setpoint's
 sign, asked only when a hold is found). A zero command calls `idle()`.
 
