@@ -1143,3 +1143,346 @@ def test_a13_cli_refusals_and_hold_at_s(H, env, monkeypatch, tmp_path):
     g_rec = pr.t_scene(H.fake_adapter.Sim, "default", "G", [], plan=pr.A13,
                        sets={"A": g[:2], "B": g[:2], "C": g[:1], "D": g[:1]})
     assert g_rec["runs"] == [] and g_rec["bars"] == {} and g_rec["pass"] is None
+
+
+# -- 3.338.G: shards under --plan a13 -------------------------------------------------------
+
+def _h(*xs) -> int:
+    import hashlib
+    return int(hashlib.sha256(repr(xs).encode()).hexdigest()[:8], 16)
+
+
+def _stub_runs(Sim, variant, scene, pt, pid, seed, v, ang, sl, quick, modes=("forward",),
+               with_phase1=True):
+    """A deterministic stand-in for _scene_runs: every metric judge() reads,
+    varied by the start, so the bars differ across points and seeds."""
+    base = {"scene": scene.name, "case": scene.case, "point_id": pid, "seed": seed, "speed": v,
+            "angle_deg": ang if "angle_deg" not in scene.case else scene.case["angle_deg"]}
+    dep = {"pass": True, "max_mm": 0.1, "max_beyond_mm": 0.0, "static_deflection_mm": 0.0,
+           "unverified": []}
+    sig = {"ok": True, "torque_every_step": True, "rate_hz": 20}
+    if scene.name == "H11":
+        return [dict(base, phase="drive", blowup=False, metrics={"h12_depth": dep}, signals=sig)]
+    out = []
+    if with_phase1:
+        out.append(dict(base, phase=1, blowup=False, metrics={"signals_ok": True, "h12_depth": dep}))
+    for mode in modes:
+        h = _h(pid, seed, v, ang, mode, json.dumps(scene.case, sort_keys=True))
+        m = {"mode": mode, "h12_depth": dep, "crossed": h % 3 != 0, "held_s": (h % 7) / 7,
+             "nose_up_deg": (h % 90) / 10, "stall": h % 2 == 0, "stall_slip": 0.85,
+             "stall_nose_up_deg": 1.5, "bodies": {}, "on_shoe": h % 5 == 0,
+             "first_contact": {"board": {"part": "deck" if h % 4 else "nose"}},
+             "wedged": h % 3 == 1, "min_normal_share": {"L0": (h % 20) / 100},
+             "fell": True, "advance_10s_m": (h % 9) / 10, "push_slip": (h % 10) / 10}
+        out.append(dict(base, phase=2, blowup=False, max_depth_mm=0.1, max_depth_beyond_mm=0.0,
+                        static_deflection_mm=0.0, metrics=m, signals=sig))
+        if mode == "forward":
+            out.append(dict(base, phase=3, blowup=False, max_depth_mm=0.1, max_depth_beyond_mm=0.0,
+                            static_deflection_mm=0.0, signals={"ok": True},
+                            metrics={"back_m": 0.3, "freed": h % 11 != 0, "dragged_m": {},
+                                     "holding_contacts": [], "samples": 10, "h12_depth": dep}))
+    return out
+
+
+def _stub_h0(Sim, variant, points, quick):
+    out = []
+    for core in points:
+        for mu in (0.3, 0.7):
+            pid = H_C.point_id(dict(core, floor_friction=mu))
+            out.append({"scene": "H0", "case": {"layout": "open"}, "point_id": pid, "seed": 0,
+                        "phase": "brake", "speed": 0.2, "blowup": False,
+                        "metrics": {"stop_m": 0.1 + mu, "floor_m": 0.05, "v_at_cut": 0.2,
+                                    "friction": mu}})
+        out.append({"scene": "H0", "case": {"layout": "open"}, "point_id": H_C.point_id(core),
+                    "seed": 0, "phase": "park", "blowup": False,
+                    "metrics": {"drift_mm": 0.5, "park_s": 60.0}})
+    return out
+
+
+H_C = None
+
+
+def _g_sets(H):
+    pr, C = H.protocol, H.common
+    g = C.grid(pr.P, pr.CORE_AXES, compliant=True)
+    rng = np.random.default_rng(31)
+    pi = [g[i] for i in sorted(rng.choice(len(g), 20, replace=False))]
+    sel = pr.select_subset(pi, g)
+    sel["subset"] = sel["subset"][:5]            # small S and S1 keep the stub fast
+    return {"A": sel["pi"][:6], "B": sel["subset"], "C": sel["anchors"][:1], "D": sel["anchors"][:1]}
+
+
+def _shard_doc(H, name, res, i, started="2026-12-05T00:00:0%dZ"):
+    pr = H.protocol
+    return {"schema": pr.SHARD_SCHEMA, "engine": "fake", "variant": "default", "test": name,
+            "commit": pr._commit(), "params_fingerprint": H.common.params_fingerprint(pr.P),
+            "settings": {"dt": 0.002}, "dt": 0.002, "adapter_source": "a" * 12,
+            "harness_source": pr.harness_source(), "plan": pr.A13,
+            "coverage": res["coverage"], "notes": pr._record_notes({}),
+            "started_utc": started % (i % 10), "wall_s": 1.0 + i, "shard": res["shard"],
+            "done": json.loads(json.dumps(pr._plain(res["done"])))}
+
+
+@pytest.fixture()
+def stubbed(H, monkeypatch):
+    global H_C
+    H_C = H.common
+    monkeypatch.setattr(H.protocol, "_scene_runs", _stub_runs)
+    monkeypatch.setattr(H.protocol, "_h0_runs", _stub_h0)
+    return H
+
+
+@pytest.mark.parametrize("name", ["H3", "H9", "H0"])
+def test_g1_merged_record_equals_unsharded(stubbed, name):
+    H = stubbed
+    pr = H.protocol
+    sets = _g_sets(H)
+    prov = {"subset_sha256": "s" * 64, "pivot_sha256": "p" * 64, "cover_count": 14}
+    whole = pr._t_scene_a13(H.fake_adapter.Sim, "default", name, sets, None, prov)
+    ref = pr._plain(pr._record("fake", "default", name, whole, pr._commit(), {"dt": 0.002}, 0.002,
+                               False, "2026-12-05T00:00:00Z", 5.0, pr._record_notes(whole)))
+    assert ref["runs"] and ref["bars"]
+    if name == "H3":                              # conditions at corners plus centre ran
+        assert len({r["point_id"] for r in ref["runs"]}) > len(sets["B"])
+    for n in (1, 2, 4, 7):
+        docs = [_shard_doc(H, name, pr._t_scene_a13(H.fake_adapter.Sim, "default", name, sets,
+                                                    None, prov, shard=(i, n)), i)
+                for i in range(n)]
+        merged = pr._plain(pr.merge_shards(docs[::-1]))           # any order of files
+        for k in set(ref) | set(merged):
+            if k in ("started_utc", "wall_s"):
+                continue
+            if k == "notes":
+                assert merged[k][:-1] == ref[k] and f"merged from {n} shards" in merged[k][-1]
+                continue
+            assert merged[k] == ref[k], (name, n, k)
+        assert merged["wall_s"] == sum(1.0 + i for i in range(n))
+
+
+def test_g2_merge_refuses_missing_duplicate_and_foreign(stubbed):
+    H = stubbed
+    pr = H.protocol
+    sets = _g_sets(H)
+    prov = {"subset_sha256": "s" * 64, "pivot_sha256": "p" * 64, "cover_count": 14}
+    docs = [_shard_doc(H, "H9", pr._t_scene_a13(H.fake_adapter.Sim, "default", "H9", sets, None,
+                                                 prov, shard=(i, 3)), i) for i in range(3)]
+    pr.merge_shards(docs)
+    with pytest.raises(SystemExit, match="missing"):
+        pr.merge_shards(docs[:2])
+    with pytest.raises(SystemExit, match="duplicated"):
+        pr.merge_shards([docs[0], docs[1], docs[1]])
+    import copy
+    for field, change in [("commit", "d" * 40), ("params_fingerprint", "x"), ("plan", "frozen"),
+                          ("harness_source", "1" * 12),
+                          ("adapter_source", "b" * 12), ("settings", {"dt": 0.001}),
+                          ("test", "H8"), ("variant", "point")]:
+        bad = copy.deepcopy(docs)
+        bad[1][field] = change
+        with pytest.raises(SystemExit, match="foreign"):
+            pr.merge_shards(bad)
+    for key in ("subset_sha256", "pivot_sha256"):
+        bad = copy.deepcopy(docs)
+        bad[2]["coverage"][key] = "0" * 64
+        with pytest.raises(SystemExit, match="foreign"):
+            pr.merge_shards(bad)
+    other = [_shard_doc(H, "H9", pr._t_scene_a13(H.fake_adapter.Sim, "default", "H9", sets, None,
+                                                  prov, shard=(i, 2)), i) for i in range(2)]
+    with pytest.raises(SystemExit, match="different splits"):
+        pr.merge_shards([docs[0], docs[1], other[1]])
+    bad = copy.deepcopy(docs)
+    bad[1]["done"].append(bad[0]["done"].pop())                  # a unit in the wrong shard
+    with pytest.raises(SystemExit, match="another shard's unit"):
+        pr.merge_shards(bad)
+    bad = copy.deepcopy(docs)
+    bad[0]["done"].pop()
+    with pytest.raises(SystemExit, match="exactly once"):
+        pr.merge_shards(bad)
+    with pytest.raises(SystemExit, match="not a shard"):
+        pr.merge_shards([dict(docs[0], schema="r1/1")] + docs[1:])
+    with pytest.raises(SystemExit, match="damaged"):
+        pr.merge_shards([{k: v for k, v in docs[0].items() if k != "done"}] + docs[1:])
+    for damage in (lambda d: d["shard"].update(n="3"), lambda d: d.update(shard=3),
+                   lambda d: d["done"][0].update(k=None), lambda d: d.update(wall_s="1"),
+                   lambda d: d["done"].append(7), lambda d: d["done"][0].update(key=[1, 2]),
+                   lambda d: d["shard"].update(i=9), lambda d: d.update(wall_s=True),
+                   lambda d: d["shard"].update(units=-1), lambda d: d.update(wall_s=float("nan")),
+                   lambda d: d["done"][0]["runs"].append(7)):
+        bad = copy.deepcopy(docs)
+        damage(bad[0])
+        with pytest.raises(SystemExit, match="damaged"):
+            pr.merge_shards(bad)
+    other_code = [dict(d, harness_source="0" * 12) for d in docs]  # consistent, not this harness
+    with pytest.raises(SystemExit, match="merge where they ran"):
+        pr.merge_shards(other_code)
+    pr.merge_shards([dict(d, commit="d" * 40) for d in docs])     # a moved HEAD, same code: fine
+    bad = copy.deepcopy(docs)
+    bad[1]["done"][0]["key"] = bad[0]["done"][0]["key"]          # one start under two indices
+    with pytest.raises(SystemExit, match="twice"):
+        pr.merge_shards(bad)
+
+
+def test_g3_shard_units_are_deterministic_and_partition(H):
+    pr = H.protocol
+    code = textwrap.dedent(f'''
+        import json, sys
+        sys.path.insert(0, {str(HARNESS)!r})
+        import numpy as np, protocol as pr, common as C
+        g = C.grid(pr.P, pr.CORE_AXES, compliant=True)
+        rng = np.random.default_rng(31)
+        pi = [g[i] for i in sorted(rng.choice(len(g), 20, replace=False))]
+        sel = pr.select_subset(pi, g)
+        sets = {{"A": sel["pi"], "B": sel["subset"], "C": sel["anchors"], "D": sel["anchors"]}}
+        out = {{}}
+        for name in ("H3", "H0"):
+            u = pr.a13_units(name, sets)
+            out[name] = [[pr.unit_key(x) for x in u if x["k"] % 4 == i] for i in range(4)]
+        print(json.dumps(out))
+    ''')
+    runs = [subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, check=True,
+                           env=dict(os.environ, PYTHONHASHSEED=str(seed))).stdout
+            for seed in (1, 2)]
+    assert runs[0] == runs[1]
+    parts = json.loads(runs[0])
+    g = H.common.grid(pr.P, pr.CORE_AXES, compliant=True)
+    rng = np.random.default_rng(31)
+    pi = [g[i] for i in sorted(rng.choice(len(g), 20, replace=False))]
+    sel = pr.select_subset(pi, g)
+    sets = {"A": sel["pi"], "B": sel["subset"], "C": sel["anchors"], "D": sel["anchors"]}
+    for name, shards in parts.items():
+        flat = [k for s in shards for k in s]
+        assert len(flat) == len(set(flat))                       # disjoint
+        assert all(shards)
+        assert sorted(flat) == sorted(pr.unit_key(u) for u in pr.a13_units(name, sets))   # whole
+
+
+def test_g4_shard_refusals_and_unsharded_unchanged(H, env, tmp_path):
+    pr = H.protocol
+    for argv in (["fake", "H9", "--shard", "0/2", "--out", str(tmp_path / "x")],          # no a13
+                 ["fake", "hold", "--plan", "a13", "--shard", "0/2", "--out", str(tmp_path / "x")],
+                 ["fake", "e1", "--plan", "a13", "--shard", "0/2", "--out", str(tmp_path / "x")],
+                 ["fake", "H9", "--plan", "a13", "--shard", "0/2"],                      # no --out
+                 ["fake", "H9", "--plan", "a13", "--shard", "2/2", "--out", str(tmp_path / "x")],
+                 ["fake", "H9", "--plan", "a13", "--shard", "x", "--out", str(tmp_path / "x")],
+                 ["fake", "H9", "--plan", "a13", "--quick", "--shard", "0/2",
+                  "--out", str(tmp_path / "x")]):
+        with pytest.raises(SystemExit):
+            pr.main(argv)
+    for extra in (["--shard", "0/2", "--tests", "H9"],                     # no --plan a13
+                  ["--plan", "a13", "--shard", "0/2"],                     # no --tests
+                  ["--plan", "a13", "--shard", "3/2", "--tests", "H9"],
+                  ["--plan", "a13", "--shard", "0/2", "--tests", "H9,hold"]):
+        r = subprocess.run([sys.executable, str(HARNESS / "run_r1.py"), "fake", *extra],
+                           cwd=HARNESS, capture_output=True, text=True)
+        assert r.returncode != 0 and "--shard" in r.stderr, extra
+    sch = json.loads((HARNESS / "schema.json").read_text())
+    assert "shard" not in sch["properties"]                     # the record format is unchanged
+
+
+def test_g_end_to_end_on_the_fake(H, env, tmp_path):
+    """Two shards of H9 run as separate processes, merged, against one
+    unsharded process: the same record but for the named fields."""
+    pr, C = H.protocol, H.common
+    g = C.grid(pr.P, pr.CORE_AXES, compliant=False)
+    ids = {pr.core_id(p) for p in g if p["kv"] == 10.0 and p["tau_max"] == 1.0
+           and p["com_x"] == 0.0}                                   # 4 points: S = Pi
+    _write_pivot(H, env, ids, compliant=False)
+    subprocess.run([sys.executable, str(HARNESS / "protocol.py"), "fake", "subset"], cwd=HARNESS,
+                   check=True, capture_output=True)
+    py = [sys.executable, str(HARNESS / "protocol.py")]
+    (tmp_path / "w" / "fake").mkdir(parents=True)
+    (tmp_path / "m" / "fake").mkdir(parents=True)
+    whole = tmp_path / "w" / "fake" / "H9-default.json"
+    subprocess.run(py + ["fake", "H9", "--plan", "a13", "--out", str(whole)], cwd=HARNESS,
+                   check=True, capture_output=True)
+    parts = []
+    for i in range(2):
+        f = tmp_path / f"H9-default.s{i}of2.shard"
+        subprocess.run(py + ["fake", "H9", "--plan", "a13", "--shard", f"{i}/2", "--out", str(f)],
+                       cwd=HARNESS, check=True, capture_output=True)
+        parts.append(str(f))
+    merged = tmp_path / "m" / "fake" / "H9-default.json"
+    stale = [tmp_path / "m" / "fake" / "H9-default.s1of2.error.json",
+             tmp_path / "m" / "fake" / "H9-default.error.json"]
+    for f in stale:
+        f.write_text("{}")
+    for wrong in (tmp_path / "m" / "fake" / "H1-default.json", tmp_path / "m" / "H9-default.json"):
+        r = subprocess.run(py + ["merge-shards", "--out", str(wrong), *parts], cwd=HARNESS,
+                           capture_output=True, text=True)
+        assert r.returncode != 0 and "--out must be" in r.stderr
+    subprocess.run(py + ["merge-shards", "--out", str(merged), *parts], cwd=HARNESS, check=True,
+                   capture_output=True)
+    assert not any(f.exists() for f in stale)                   # the merged record supersedes them
+    a, b = json.loads(whole.read_text()), json.loads(merged.read_text())
+    assert a["runs"] and C.validate(b, C.load_schema()) == []
+    for k in set(a) | set(b):
+        if k in ("started_utc", "wall_s"):
+            continue
+        if k == "notes":
+            assert b[k][:-1] == a[k]
+            continue
+        assert a[k] == b[k], k
+    with pytest.raises(SystemExit, match="is fixed"):            # a shard fixes the subset
+        _write_pivot(H, env, {pr.core_id(p) for p in g[:30]}, compliant=False)
+        (env / "fake" / Path(parts[0]).name).write_text(Path(parts[0]).read_text())
+        pr.subset_points("fake", "default", False)
+
+
+def test_cal_save_is_safe_for_parallel_writers(H, tmp_path):
+    """Shards calibrate in parallel (3.338.G): two processes saving into one
+    cache never crash on a shared temporary file and leave a whole cache."""
+    code = textwrap.dedent(f'''
+        import sys
+        sys.path.insert(0, {str(HARNESS)!r})
+        import common as C
+        from pathlib import Path
+        P = C.params(); f = Path(sys.argv[1]); me = sys.argv[2]
+        for i in range(40):
+            t = C.cal_load(f, P, None, "default")
+            t[f"{{me}}-{{i}}"] = i
+            C.cal_save(f, P, t, None, "default")
+    ''')
+    f = tmp_path / "cal-default.json"
+    procs = [subprocess.Popen([sys.executable, "-c", code, str(f), w]) for w in ("a", "b")]
+    assert all(p.wait(timeout=120) == 0 for p in procs)
+    table = json.loads(f.read_text())
+    assert all(f"{w}-{i}" in table for w in ("a", "b") for i in range(40))   # nothing lost
+    assert not list(tmp_path.glob("*.tmp"))
+    sys.path.insert(0, str(HARNESS))
+    C = H.common
+    P = C.params()
+    t = C.cal_load(f, P, None, "default")                   # a prune is written back ...
+    del t["a-0"]
+    t["c-0"] = 1
+    other = C.cal_load(f, P, None, "default")               # ... while another writer adds
+    other["d-0"] = 2
+    other["c-0"] = 9                                        # and wins a key both wrote first
+    C.cal_save(f, P, other, None, "default")
+    C.cal_save(f, P, t, None, "default")
+    final = C.cal_load(f, P, None, "default")
+    assert "a-0" not in final and final["d-0"] == 2 and final["c-0"] == 9 and "b-39" in final
+    # a table saved twice keeps another writer's keys; another writer's prune holds
+    x, y = C.cal_load(f, P, None, "default"), C.cal_load(f, P, None, "default")
+    y["y-1"] = 1
+    C.cal_save(f, P, y, None, "default")
+    x["x-1"] = 1
+    C.cal_save(f, P, x, None, "default")
+    x["x-2"] = 2
+    C.cal_save(f, P, x, None, "default")                     # x's second save
+    y2 = C.cal_load(f, P, None, "default")
+    assert {"y-1", "x-1", "x-2"} <= set(y2)
+    del y2["b-5"]                                           # y prunes; x still holds b-5 unchanged
+    C.cal_save(f, P, y2, None, "default")
+    x["x-3"] = 3
+    C.cal_save(f, P, x, None, "default")
+    assert "b-5" not in C.cal_load(f, P, None, "default")
+    assert "y-1" not in x                                   # the caller's table is never changed
+    n0 = len(x)
+    C.cal_save(f, P, x, None, "default")
+    assert len(x) == n0                                     # no _params added to the caller's table
+    f.write_text("{trunc")                                  # unreadable: the table goes whole
+    x["x-4"] = 4
+    C.cal_save(f, P, x, None, "default")
+    assert {"x-1", "x-2", "x-3", "x-4", "b-6"} <= set(C.cal_load(f, P, None, "default"))
+    plain = C.CalTable({"only": 1})                         # built directly: written whole
+    C.cal_save(f, P, plain, None, "default")
+    assert set(C.cal_load(f, P, None, "default")) == {"only", "_params"}

@@ -641,31 +641,44 @@ class Sim:
         table = C.cal_load(path, self.P, None, self.variant)
         rest = f"mass={self.point['mass']!r}:com_x={self.point['com_x']!r}"
         changed = False
+        trusted = True              # False: this call's compliance calibration failed
         if target > 0:
             key = (f"compliance:{COMPLIANCE_CAL_VERSION}:d={IMPEDANCE!r}:"
                    f"{self.point['compliance']}:{rest}")
             def failed(e):
                 return "error" in e.get("slopes", {}) or "error" in e.get("drop", {}) \
                     or bool(e.get("drop_errors"))
-            if key not in table or failed(table[key]):
+            entry = table.get(key)
+            if entry is None or failed(entry):
+                changed = table.pop(key, None) is not None or changed
                 entry = self._calibrate_compliance(target)
-                table[key] = entry
-                # a failed measurement or drop check is used this run, never cached
-                changed = (not failed(entry)) or changed
-            self._impedance = table[key]["impedance"]
-            self._slopes = table[key]["slopes"]
-            self._drop = table[key]["drop"]
-            self._timeconst_rover = table[key]["timeconst"]
-            self.static_deflection = table[key]["measured_m"]
+                # a failed measurement or drop check is used this run, never
+                # cached: it stays out of the table, which a soft layer's new
+                # key below may save
+                if failed(entry):
+                    trusted = False
+                else:
+                    table[key] = entry
+                    changed = True
+            self._impedance = entry["impedance"]
+            self._slopes = entry["slopes"]
+            self._drop = entry["drop"]
+            self._timeconst_rover = entry["timeconst"]
+            self.static_deflection = entry["measured_m"]
         for b in softs:
             key = (f"soft:{CAL_VERSION}:{b.name}:{b.soft['sink_mm']!r}:{b.soft['thickness']!r}:"
                    f"{self.point['compliance']}:{rest}")
-            if key not in table:
-                table[key] = self._bisect(lambda tc, b=b: self._settle_sink(soft=(b, tc)),
-                                          b.soft["sink_mm"] / 1000.0)
-                changed = True
-            self._timeconst_soft[b.name] = table[key]["timeconst"]
-            self.calibrated_sink_mm = 1000.0 * table[key]["measured_m"]
+            soft = table.get(key)
+            if soft is None:
+                soft = self._bisect(lambda tc, b=b: self._settle_sink(soft=(b, tc)),
+                                    b.soft["sink_mm"] / 1000.0)
+                # bisected on this call's Rover timeconst: cached only when
+                # that came from a calibration that passed
+                if trusted:
+                    table[key] = soft
+                    changed = True
+            self._timeconst_soft[b.name] = soft["timeconst"]
+            self.calibrated_sink_mm = 1000.0 * soft["measured_m"]
         if changed:
             live = (f"compliance:{COMPLIANCE_CAL_VERSION}:", f"soft:{CAL_VERSION}:")
             stale = [k for k in table if not k.startswith("_") and not k.startswith(live)]

@@ -39,7 +39,7 @@ every number here.
 | `tools/jetson/headroom_identity.sh`, `tools/jetson/perception_loop.py` | 3.58: 3.33's headroom window on the board (split simulator, robot server, brain, the ROS container with SLAM + nav2 goals, ONE perception pipeline at 4 Hz, desktop off, 15 W) plus `bench_identity_llama --stop-at-decision` resident for the window; samples `MemAvailable` every second, the wheel loop's late ticks, `tegrastats`, OOM events (one per `Killed process` line); perception's p90 from the window's frames only; every wait bounded; stops `picar-local-vlm` and refuses a busy :8090 (3.76 P1: a G4 container left running answered for the run's bridge); tears down and restores the desktop. `tegrastats` on JetPack 6 prints no throttle text, so `throttle_lines` is always 0: thermal headroom is read off temperature. `perception_loop.py` is 3.33's board script, now in the repo. |
 | `service/local_vlm/server.py` | 3.80.B: the local VLM service, a FastAPI app on loopback. `create_app(make_driver, ...)` loads the driver off the event loop, watches it once a second, and ends the process (`_exit_on_death`, exit 3) half a second after it finds the driver gone; `main()` reads the environment and runs uvicorn. Y18 (3.309): `MissionTraceMiddleware` holds the brain's `x-mission-id`, each question logs one line (`<question> '<target>': <status> in <ms> ms`) carrying it, and `_serve()` installs the servers' `configure_logging()` handler with uvicorn's own logging config off (`log_config=None`), so uvicorn's lines carry it too (the operations spec has the trace). See "The local VLM service" below. |
 | `service/local_vlm/driver.py` | `EdgeDriver`: one resident `edgellm_identity` process (TensorRT Edge-LLM), one request at a time under a lock; `ask()` writes the frame and a request file, reads the token stream to the deciding token or the deadline, cancels, and drains the cancelled tail in the background. `DIRECTION_PROMPT`, `direction_of()`, `parse_box()`; `DriverGone`. The prompt, request file, stopping rule and score are imported from `tools/jetson/bench_identity_llama.py` and `tools/jetson/bench_identity_trt.py`, not copied. |
-| `brain/local_vlm.py` | 3.80.C: the brain's client, `LocalVLMClient` (`ask`, `direction`, `healthy`, `close`), `LocalVLMAbsent`, and `model_size()` (the size the model sees a frame at, for a box's fractions). |
+| `brain/local_vlm.py` | 3.80.C: the brain's client, `LocalVLMClient` (`ask`, `direction`, `healthy`, `close`), `LocalVLMAbsent`, `model_size()` (the size the model sees a frame at, for a box's fractions) and `vlm_copy()` (3.308.B: the area-preserving 640x480 copy). |
 | `tools/jetson/edgellm_identity.cpp`, `tools/jetson/build_edgellm_identity.sh`, `tools/jetson/patch_edgellm_trt103.py` | 3.78: the driver's source, and the script that builds it and the engines on the board (Edge-LLM v0.9.1, patched for JetPack 6.2). |
 | `tools/jetson/systemd/picar-local-vlm.service`, `tools/jetson/install_services.sh` | The board's unit for the service, and the script that installs, enables and restarts it (after the stack answers; without its env file it is disabled with a warning). |
 | `tools/jetson/vlm_hold.sh` | 3.108: sourced by board benches; `vlm_hold` / `vlm_restore` hold the service off for a run and put it back as found. |
@@ -174,11 +174,18 @@ service cannot drift from what was measured. `tools/jetson/bench_local_vlm.sh` (
   `OOMPolicy=continue`, `KillMode=mixed`.
 
 **The brain's client (3.80.C):** `brain/local_vlm.py` `LocalVLMClient(url,
-target, secret, deadline_s)`, built per tiered mission by
+target, secret, deadline_s, frame_640)`, built per tiered mission by
 `control/brain_server.py` `_local_identity_fn()` when `tier_local_vlm_url`
 (env `LOCAL_VLM_URL`) is set; the secret is `LOCAL_VLM_SECRET`, else
 `APP_SHARED_SECRET` for a loopback URL only (none for any other host). `ask(frame)` sends the frame's `image_base64` (re-encoded
-to JPEG with Pillow when it is not one) and returns the service's dict. A
+to JPEG with Pillow when it is not one) and returns the service's dict. With
+`frame_640` (3.308.B, `tier_local_frame_640`, env `TIER_LOCAL_FRAME_640`, off)
+every question sends `vlm_copy(jpeg)`: a frame over `FRAME_AREA` (640 x 480
+pixels) is resized, same aspect, to at most that area (1280x720 becomes
+738x416, 391 image tokens instead of 480); a frame at or under it, or one
+Pillow cannot read, goes whole. YOLOE + CLIP and the brain keep the full
+frame, and `box_frac` is a fraction of the image, so it is the same on either.
+A
 refused or dropped connection or a 503 raises `LocalVLMAbsent`; the client's
 own timeout (`deadline_s` + `TAIL_S` 2 s, the cancelled tail B6 measured)
 returns status `timeout`; any other non-200, or a frame with no image,
@@ -479,7 +486,7 @@ brain's own `APP_SHARED_SECRET` is sent, to a loopback URL only
 `control/brain_config.py`: `tier_local_no_below` 0.1, `tier_local_max_unable`
 2, `tier_local_timeout_s` 3.0, `tier_local_probe_s` 5.0,
 `tier_local_band_low` 0.5, `tier_local_cold_search_after` 1,
-`tier_local_direction` false. What each does is the
+`tier_local_direction` false, `tier_local_frame_640` false. What each does is the
 [policy engineering spec](../policy/ENGINEERING.md)'s.
 
 **Local VLM constants:**

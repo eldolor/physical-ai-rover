@@ -1282,10 +1282,11 @@ def subset_points(engine: str, variant: str, compliant: bool) -> tuple[dict, str
     out = subset_path(engine, variant)
     if not out.exists() or out.read_text() != text:
         done = sorted(t for t in FROZEN_BY if _real_result(out.parent / f"{t}-{variant}.json"))
+        done += sorted(f.name for f in out.parent.glob(f"*-{variant}.s*of*.shard"))   # 3.338.G
         if done:
             raise SystemExit(f"{out} is fixed: scene results exist for {engine} {variant} "
                              f"({', '.join(done)}); a new subset is made only while none does "
-                             "(amendment 13)")
+                             "(amendment 13; an abandoned .shard file may be deleted by hand)")
     out.parent.mkdir(parents=True, exist_ok=True)
     tmp = out.with_name(out.name + ".tmp")
     tmp.write_text(text)
@@ -1527,29 +1528,64 @@ def a13_scope(name: str, bars: dict, cov: dict) -> None:
             bar["value"] = f"NOT MET on R1's subset ({cov['subset']} of {cov['pi']})"
 
 
-def _t_scene_a13(Sim, variant, name, sets, sl, prov) -> dict:
-    """t_scene under amendment 13: the de-duplicated starts of a13_jobs, each
-    run record tagged with the tiers that asked for it; H0's braking and park
-    at every point of Pi; then judge, scope and coverage."""
-    if not sets or not all(sets.get(t) for t in TIER_POINTS):
-        raise SystemExit("--plan a13 needs Pi, S and S1 (a13_sets): none may be empty")
-    runs, recpoints = [], {}
-    for j in a13_jobs(name, sets):
-        recpoints[j["pid"]] = {"id": j["pid"], "point": j["point"], "plausible": True}
-        scene = S.build(name, P, j["point"], j["case"])
-        modes = tuple(m for m in MODES if m in j["modes"])
-        for r in _scene_runs(Sim, variant, scene, j["point"], j["pid"], j["seed"], j["speed"],
-                             j["angle"], sl, False, modes=modes,
-                             with_phase1="phase1" in j["modes"]):
-            asked = ("phase1" if r["phase"] == 1 else
-                     "forward" if r["phase"] in (3, "drive") else r["metrics"]["mode"])
-            r["tiers"] = sorted(j["modes"].get(asked) or j["modes"].get("forward", ()))
-            runs.append(r)
+def a13_units(name: str, sets: dict) -> list[dict]:
+    """The scene's run list under amendment 13, in its one order: each
+    de-duplicated start of a13_jobs, then (H0) each point of Pi's braking
+    and park. A shard i/n runs the units whose index k has k % n == i."""
+    units = [{"k": k, "kind": "start", "job": j} for k, j in enumerate(a13_jobs(name, sets))]
     if name == "H0":
-        for r in _h0_runs(Sim, variant, sets["A"], False):
+        units += [{"k": len(units) + i, "kind": "h0", "core": core}
+                  for i, core in enumerate(sets["A"])]
+    return units
+
+
+def unit_key(u: dict) -> str:
+    """A unit's identity, the same in every process (G3)."""
+    if u["kind"] == "h0":
+        return f"h0|{core_id(u['core'])}"
+    j = u["job"]
+    return "|".join([json.dumps(j["case"], sort_keys=True), j["pid"], repr(float(j["speed"])),
+                     repr(float(j["angle"])), str(j["seed"])])
+
+
+def _run_unit(Sim, variant, name, u, sl) -> list:
+    """One unit's runs, each tagged with the tiers that asked for it."""
+    if u["kind"] == "h0":
+        out = _h0_runs(Sim, variant, [u["core"]], False)
+        for r in out:
             r["tiers"] = ["A"]
-            runs.append(r)
-    cov = a13_coverage(name, sets, runs, prov or {})
+        return out
+    j = u["job"]
+    scene = S.build(name, P, j["point"], j["case"])
+    modes = tuple(m for m in MODES if m in j["modes"])
+    out = _scene_runs(Sim, variant, scene, j["point"], j["pid"], j["seed"], j["speed"],
+                      j["angle"], sl, False, modes=modes, with_phase1="phase1" in j["modes"])
+    for r in out:
+        asked = ("phase1" if r["phase"] == 1 else
+                 "forward" if r["phase"] in (3, "drive") else r["metrics"]["mode"])
+        r["tiers"] = sorted(j["modes"].get(asked) or j["modes"].get("forward", ()))
+    return out
+
+
+def _recount(cov: dict, runs: list) -> dict:
+    """The coverage with each tier's record count taken from `runs`."""
+    cov = json.loads(json.dumps(cov))
+    for t, d in cov["tiers"].items():
+        d["records"] = sum(t in r.get("tiers", ()) for r in runs)
+    return cov
+
+
+def _a13_finish(name: str, done: list[dict], cov: dict) -> dict:
+    """The scene's result from its units' runs, in unit order: the points
+    (each start's point and conditions, first seen first), judge, scope,
+    coverage and pass. `done`: [{"k", "point": {id, point} | None, "runs"}]."""
+    runs, recpoints = [], {}
+    for u in sorted(done, key=lambda u: u["k"]):
+        if u.get("point"):
+            pid = u["point"]["id"]
+            recpoints[pid] = {"id": pid, "point": u["point"]["point"], "plausible": True}
+        runs += u["runs"]
+    cov = _recount(cov, runs)
     if name != "H0" and not a13_tiers(name):   # G: amendment 13 runs nothing there
         if runs:
             raise AssertionError(f"{name}: runs without a tier")
@@ -1559,6 +1595,154 @@ def _t_scene_a13(Sim, variant, name, sets, sl, prov) -> dict:
     gate = [b for b in bars.values() if b["kind"] in ("gate", "J")]
     return {"points": list(recpoints.values()), "runs": runs, "bars": bars,
             "pass": _gate_pass(gate), "plan": A13, "coverage": cov}
+
+
+def _t_scene_a13(Sim, variant, name, sets, sl, prov, shard=None) -> dict:
+    """t_scene under amendment 13: the scene's units (a13_units) run in
+    order, each run record tagged with the tiers that asked for it; then
+    judge, scope and coverage. With shard=(i, n) only units k % n == i run,
+    and the result is the shard's units (3.338.G; merge_shards builds the
+    scene's record from all n)."""
+    if not sets or not all(sets.get(t) for t in TIER_POINTS):
+        raise SystemExit("--plan a13 needs Pi, S and S1 (a13_sets): none may be empty")
+    units = a13_units(name, sets)
+    cov = a13_coverage(name, sets, [], prov or {})
+    mine = units if shard is None else [u for u in units if u["k"] % shard[1] == shard[0]]
+    done = []
+    for u in mine:
+        pt = ({"id": u["job"]["pid"], "point": u["job"]["point"]} if u["kind"] == "start"
+              else None)
+        done.append({"k": u["k"], "key": unit_key(u), "point": pt,
+                     "runs": _run_unit(Sim, variant, name, u, sl)})
+    if shard is not None:
+        return {"shard": {"i": shard[0], "n": shard[1], "units": len(units)}, "done": done,
+                "coverage": cov, "plan": A13}
+    return _a13_finish(name, done, cov)
+
+
+SHARD_SCHEMA = "r1-shard/1"
+SHARD_SAME = ("engine", "variant", "test", "commit", "params_fingerprint", "settings", "dt",
+              "adapter_source", "harness_source", "plan", "coverage", "notes")
+
+
+def harness_source() -> str:
+    """sha256 (12 hex) of what makes and judges a run: protocol.py,
+    common.py, scenes.py, params.json, schema.json and the sensor layer
+    (sensors, reference, faults, glare, battery, where present). Every shard
+    and the merge must share it, whatever the commit or a dirty tree says;
+    the page, the uploader and the runner may change between."""
+    h = hashlib.sha256()
+    names = ("battery.py", "common.py", "faults.py", "glare.py", "params.json", "protocol.py",
+             "reference.py", "scenes.py", "schema.json", "sensors.py")
+    # the repository code the sensor layer imports or reads (robot/oakd_depth.py,
+    # glare's robot/safety.py constant, battery's sim/battery.py)
+    repo = ("robot/oakd_depth.py", "robot/safety.py", "sim/battery.py")
+    files = [HERE / n for n in names] + [C.repo_path(r) for r in repo]
+    for f in [f for f in files if f.exists()]:
+        h.update(f.name.encode() + b"\0" + f.read_bytes())
+    return h.hexdigest()[:12]
+
+
+def merge_shards(shards: list[dict]) -> dict:
+    """3.338.G: the scene's normal record from its n shard files. Refuses a
+    missing, duplicated or foreign shard (any field of SHARD_SAME different:
+    the subset's and the pivot record's sha256 ride in `coverage`), a shard
+    of another n, and a unit missing, run twice or in the wrong shard; then
+    judges the merged runs exactly as an unsharded run does."""
+    if not shards:
+        raise SystemExit("merge: no shard files")
+    need = set(SHARD_SAME) | {"shard", "done", "started_utc", "wall_s"}
+    for s in shards:
+        if not isinstance(s, dict) or s.get("schema") != SHARD_SCHEMA:
+            raise SystemExit("merge: not a shard file (schema "
+                             f"{s.get('schema') if isinstance(s, dict) else type(s).__name__!r})")
+        def ints(*xs):
+            return all(isinstance(x, int) and not isinstance(x, bool) for x in xs)
+        if (need - set(s) or not isinstance(s["shard"], dict) or not isinstance(s["done"], list)
+                or not {"i", "n", "units"} <= set(s["shard"])
+                or not ints(s["shard"]["i"], s["shard"]["n"], s["shard"]["units"])
+                or not 0 <= s["shard"]["i"] < s["shard"]["n"] or s["shard"]["units"] < 0
+                or not isinstance(s["started_utc"], str)
+                or isinstance(s["wall_s"], bool) or not isinstance(s["wall_s"], (int, float))
+                or not math.isfinite(s["wall_s"])
+                or not isinstance(s.get("load_after", []), list)
+                or any(not isinstance(u, dict) or not {"k", "key", "runs"} <= set(u)
+                       or not ints(u["k"]) or not isinstance(u["key"], str)
+                       or not isinstance(u["runs"], list)
+                       or any(not isinstance(r, dict) for r in u["runs"])
+                       for u in s["done"])):
+            raise SystemExit("merge: a shard file is missing fields or has wrong types (damaged)")
+    ref = shards[0]
+    for k in SHARD_SAME:
+        vals = {json.dumps(_plain(s.get(k)), sort_keys=True) for s in shards}
+        if len(vals) != 1:
+            raise SystemExit(f"merge: shards differ in {k!r} (a foreign shard)")
+    # the merge judges with this harness's code and parameters: the shards' own
+    if ref["harness_source"] != harness_source():
+        raise SystemExit("merge: this harness's code or parameters are not the ones the shards "
+                         f"ran under (harness source {harness_source()}, shards "
+                         f"{ref['harness_source']}): merge where they ran")
+    if ref["params_fingerprint"] != C.params_fingerprint(P):
+        raise SystemExit("merge: the shards ran under other parameters than this checkout's")
+    n, total = ref["shard"]["n"], ref["shard"]["units"]
+    if any((s["shard"]["n"], s["shard"]["units"]) != (n, total) for s in shards):
+        raise SystemExit("merge: shards of different splits (n or the unit count differ)")
+    got = sorted(s["shard"]["i"] for s in shards)
+    if got != list(range(n)):
+        miss = sorted(set(range(n)) - set(got))
+        dup = sorted({i for i in got if got.count(i) > 1})
+        raise SystemExit(f"merge: shards {got} of {n}: missing {miss}, duplicated {dup}")
+    done = [u for s in shards for u in s["done"]]
+    ks = [u["k"] for u in done]
+    if sorted(ks) != list(range(total)):
+        raise SystemExit(f"merge: units do not cover 0..{total - 1} exactly once")
+    keys = [u["key"] for u in done]
+    if len(set(keys)) != len(keys):
+        raise SystemExit("merge: a unit (start) appears twice under two indices")
+    for s in shards:
+        if any(u["k"] % n != s["shard"]["i"] for u in s["done"]):
+            raise SystemExit(f"merge: shard {s['shard']['i']} holds another shard's unit")
+    res = _a13_finish(ref["test"], done, ref["coverage"])
+    started = min(s["started_utc"] for s in shards)
+    wall = sum(s["wall_s"] for s in shards)
+    loads = [s["load_after"][0] for s in shards
+             if s.get("load_after") and isinstance(s["load_after"][0], (int, float))
+             and not isinstance(s["load_after"][0], bool)]
+    note = (f"merged from {n} shards (3.338.G: units k % {n} == i, i = 0..{n - 1}) by "
+            "protocol.py merge-shards; started_utc is the earliest shard's, wall_s their sum"
+            + (f"; the shards' 1-min load after: max {max(loads):.1f}" if loads else ""))
+    return _record(ref["engine"], ref["variant"], ref["test"], res, ref["commit"],
+                   ref["settings"], ref["dt"], False, started, wall, ref["notes"] + [note])
+
+
+def _record_notes(res: dict) -> list:
+    return res.get("notes", []) + NOTES + [
+        "untimed: wall_s is bookkeeping, never a result (timed.py takes timed numbers)",
+        f"a J with no seed count of its own is judged at {UNSTATED_SEEDS[0]} of "
+        f"{UNSTATED_SEEDS[1]} (amendment 2)"]
+
+
+def _record(engine, variant, test, res, commit, settings, dt, quick, started, wall_s,
+            notes) -> dict:
+    """One test's record (schema.json), as main writes it."""
+    rec = {"schema": C.SCHEMA_VERSION, "round": "R1", "engine": engine, "variant": variant,
+           "test": test, "commit": commit, "params_fingerprint": C.params_fingerprint(P),
+           "settings": settings, "dt": dt, "quick": quick, "timed": False,
+           "started_utc": started, "wall_s": wall_s, "points": res.get("points", []),
+           "runs": res.get("runs", []), "bars": res.get("bars", {}), "pass": res.get("pass"),
+           **({"plan": res["plan"], "coverage": res["coverage"]} if "plan" in res else {}),
+           "notes": notes}
+    errs = C.validate(_plain(rec), C.load_schema())
+    if errs:
+        raise SystemExit("record does not match schema.json: " + "; ".join(errs[:10]))
+    return rec
+
+
+def _write(out, text: str) -> None:
+    out = Path(out)
+    tmp = out.with_name(out.name + ".tmp")
+    tmp.write_text(text + "\n")
+    os.replace(tmp, out)                # never a truncated file over a good one
 
 
 # -- the judging ---------------------------------------------------------------
@@ -2362,7 +2546,45 @@ TESTS = ("pivot", *S.SCENES, "hold", "hash", "e1", "e1b", "e5", "e7", "e8",
          "hashone", "e5one", "e8one")
 
 
+def _parse_shard(text: str) -> tuple[int, int]:
+    try:
+        i, n = (int(x) for x in text.split("/"))
+    except ValueError:
+        raise SystemExit(f"--shard {text!r}: want i/n, e.g. 3/8")
+    if not (n >= 1 and 0 <= i < n):
+        raise SystemExit(f"--shard {text!r}: need 0 <= i < n")
+    return i, n
+
+
 def main(argv=None):
+    argv = list(sys.argv[1:] if argv is None else argv)
+    if argv[:1] == ["merge-shards"]:
+        # protocol.py merge-shards --out RECORD SHARD... (no engine needed)
+        mp = argparse.ArgumentParser(prog="protocol.py merge-shards")
+        mp.add_argument("--out", required=True)
+        mp.add_argument("shards", nargs="+")
+        m = mp.parse_args(argv[1:])
+        try:
+            docs = [json.loads(Path(f).read_text()) for f in m.shards]
+        except (OSError, ValueError) as e:
+            raise SystemExit(f"merge: a shard file does not read: {e}")
+        rec = merge_shards(docs)
+        out = Path(m.out).resolve()
+        if out.name != f"{rec['test']}-{rec['variant']}.json" or out.parent.name != rec["engine"]:
+            raise SystemExit(f"merge: --out must be <results>/{rec['engine']}/{rec['test']}-"
+                             f"{rec['variant']}.json (the page reads a record by its folder and "
+                             f"name), not {out}")
+        _write(out, json.dumps(_plain(rec)))
+        # an earlier failure of this scene, sharded or not, is superseded now
+        stale = [*out.parent.glob(f"{rec['test']}-{rec['variant']}.s*of*.error.json"),
+                 out.with_name(out.stem + ".error.json")]
+        for f in stale:
+            if f.exists():
+                f.unlink()
+                print(f"removed {f.name} (the merged record supersedes it)")
+        print(f"merged {len(m.shards)} shards into {m.out}: {len(rec['runs'])} runs, "
+              f"pass {rec['pass']}")
+        return
     ap = argparse.ArgumentParser()
     ap.add_argument("engine")
     ap.add_argument("test", choices=TESTS + ("variants", "subset"))
@@ -2370,6 +2592,9 @@ def main(argv=None):
     ap.add_argument("--quick", action="store_true")
     ap.add_argument("--out")
     ap.add_argument("--points")
+    ap.add_argument("--shard", help="i/n: amendment 13 only, one scene's units k %% n == i "
+                                    "to a shard file at --out (3.338.G); merge-shards builds "
+                                    "the record")
     ap.add_argument("--plan", choices=("frozen", "a13"), default="frozen",
                     help="a13: amendment 13's fixed run set (3.338) from the committed subset")
     ap.add_argument("--scene", default="H1")
@@ -2397,6 +2622,10 @@ def main(argv=None):
                           "n_subset": doc["n_subset"], "n_anchors": doc["n_anchors"]}))
         return
     a13 = a.plan == "a13"
+    shard = _parse_shard(a.shard) if a.shard else None
+    if shard and not (a13 and a.test in S.SCENES and a.out):
+        raise SystemExit("--shard needs --plan a13, a scene test (not hold or a check) and --out "
+                         "(3.338.G)")
     if a13 and a.quick:
         raise SystemExit("--plan a13 is refused with --quick: amendment 13 never rescales seeds")
     if a13 and a.points:
@@ -2424,6 +2653,8 @@ def main(argv=None):
                 bar["scope"] = "run_set"
                 bar["coverage"] = {"plan": A13, "tiers": [],
                                    "text": f"at S: {len(sets['B'])} of {len(sets['A'])} points"}
+        elif shard:
+            res = _t_scene_a13(Sim, variant, a.test, sets, sensor_layer(), prov, shard=shard)
         else:
             res = t_scene(Sim, variant, a.test, sets["A"], sl=sensor_layer(), plan=A13,
                           sets=sets, subset=prov, **kw)
@@ -2443,26 +2674,25 @@ def main(argv=None):
                 C.nominal_point(P), variant=variant)
     settings, dt = probe.settings(), float(probe.dt)
     probe.close()
-    rec = {"schema": C.SCHEMA_VERSION, "round": "R1", "engine": a.engine, "variant": variant,
-           "test": a.test, "commit": _commit(), "params_fingerprint": C.params_fingerprint(P),
-           "settings": settings, "dt": dt, "quick": a.quick, "timed": False,
-           "started_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
-           "wall_s": time.perf_counter() - t0, "points": res.get("points", []),
-           "runs": res.get("runs", []), "bars": res.get("bars", {}), "pass": res.get("pass"),
-           **({"plan": res["plan"], "coverage": res["coverage"]} if "plan" in res else {}),
-           "notes": res.get("notes", []) + NOTES + [
-               "untimed: wall_s is bookkeeping, never a result (timed.py takes timed numbers)",
-               f"a J with no seed count of its own is judged at {UNSTATED_SEEDS[0]} of "
-               f"{UNSTATED_SEEDS[1]} (amendment 2)"]}
-    errs = C.validate(_plain(rec), C.load_schema())
-    if errs:
-        raise SystemExit("record does not match schema.json: " + "; ".join(errs[:10]))
+    started = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())   # as before 3.338.G
+    if shard:
+        doc = {"schema": SHARD_SCHEMA, "engine": a.engine, "variant": variant, "test": a.test,
+               "commit": _commit(), "params_fingerprint": C.params_fingerprint(P),
+               "settings": settings, "dt": dt, "adapter_source": adapter_hash(Sim),
+               "harness_source": harness_source(),
+               "plan": A13, "coverage": res["coverage"], "notes": _record_notes({}),
+               "started_utc": started, "wall_s": time.perf_counter() - t0,
+               "shard": res["shard"], "done": res["done"]}
+        text = json.dumps(_plain(doc))
+        _write(a.out, text)
+        print(f"shard {shard[0]}/{shard[1]}: {len(res['done'])} of {res['shard']['units']} units, "
+              f"{sum(len(u['runs']) for u in res['done'])} runs -> {a.out}")
+        return
+    rec = _record(a.engine, variant, a.test, res, _commit(), settings, dt, a.quick, started,
+                  time.perf_counter() - t0, _record_notes(res))
     text = json.dumps(_plain(rec))
     if a.out:
-        out = Path(a.out)
-        tmp = out.with_name(out.name + ".tmp")
-        tmp.write_text(text + "\n")
-        os.replace(tmp, out)            # never a truncated record over a good one
+        _write(a.out, text)
     print(text)
 
 

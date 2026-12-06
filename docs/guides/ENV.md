@@ -136,6 +136,7 @@ their own variables and are not listed here.
 | `TIER_COLD_SEARCH_AFTER` | Frames before a cold cloud question, a whole number >= 1 (3.80.P) | `brain.tier_cold_search_after` | unset | `control/brain_config.py` |
 | `TIER_LOCAL_COLD_SEARCH_AFTER` | Frames before a cold local question, >= 1 (3.80.P) | `brain.tier_local_cold_search_after` | unset | `control/brain_config.py` |
 | `TIER_LOCAL_DIRECTION` | true/false: the local VLM may give a direction (3.80.F) | `brain.tier_local_direction` | unset | `control/brain_config.py` |
+| `TIER_LOCAL_FRAME_640` | true/false: send the local VLM a 640x480-area copy of a larger frame (3.308.B) | `brain.tier_local_frame_640` | unset | `control/brain_config.py` |
 | `TIER_SEARCH` | The tiered policy's search when nothing is seen | `brain.tier_search` | unset | `control/brain_config.py` |
 | `TIER_STEER_ON_CANDIDATE` | true/false: steer on a candidate sighting (3.80.F) | `brain.tier_steer_on_candidate` | unset | `control/brain_config.py` |
 | `TRACK_SCRUB` | The chassis' effective/geometric track ratio (3.35); wins over the unit's calibration file (Y7); the ROS container reads it too | no yaml twin | unset | `robot/body.py` |

@@ -560,7 +560,8 @@ def _local_identity_fn(target: str, config: dict, secret: Optional[str]):
         return None
     from brain.local_vlm import LocalVLMClient
     return LocalVLMClient(url, target, secret=secret,
-                          deadline_s=config["tier_local_timeout_s"])
+                          deadline_s=config["tier_local_timeout_s"],
+                          frame_640=bool(config.get("tier_local_frame_640", False)))
 
 
 def _frames_reader(robot):

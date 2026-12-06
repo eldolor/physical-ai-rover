@@ -406,8 +406,18 @@ def params_fingerprint(P: dict, point: dict | None = None, variant: str | None =
     return hashlib.sha256(json.dumps(keep, sort_keys=True).encode()).hexdigest()[:16]
 
 
-def cal_load(path: Path, P: dict, point: dict | None = None, variant: str | None = None) -> dict:
-    """The cache's entries, or {} when it was made under other parameters."""
+class CalTable(dict):
+    """A calibration cache as loaded: `loaded` keeps the caller's base (what
+    it read, then what it last saved), so cal_save applies only what this
+    caller added, changed or pruned since. Built directly, it has no base and
+    is written whole, as a plain dict is."""
+
+    def __init__(self, *a, **kw):
+        super().__init__(*a, **kw)
+        self.loaded = None
+
+
+def _cal_read(path: Path, P: dict, point, variant) -> dict:
     if not path.exists():
         return {}
     try:
@@ -417,13 +427,50 @@ def cal_load(path: Path, P: dict, point: dict | None = None, variant: str | None
     return table if table.get("_params") == params_fingerprint(P, point, variant) else {}
 
 
+def cal_load(path: Path, P: dict, point: dict | None = None, variant: str | None = None) -> dict:
+    """The cache's entries, or {} when it was made under other parameters."""
+    table = CalTable(_cal_read(path, P, point, variant))
+    table.loaded = json.loads(json.dumps(dict(table)))
+    return table
+
+
 def cal_save(path: Path, P: dict, table: dict, point: dict | None = None,
              variant: str | None = None) -> None:
-    table["_params"] = params_fingerprint(P, point, variant)
+    """Writes the cache atomically, under a lock, through a per-process
+    temporary file, so parallel processes (3.338.G's shards) never race. A
+    table from cal_load is merged three ways: base = what the caller last
+    read or saved, mine = the table, theirs = the cache re-read under the
+    lock. A key the caller added, changed or pruned since its base takes the
+    caller's state, unless another process changed that key too (then the
+    first writer's state stays); every other key keeps the cache's state, so
+    another writer's additions and prunes survive. The caller's table is
+    never changed (a run's calibration never depends on the order shards
+    wrote in); its base becomes its own view. A plain dict is written whole."""
+    import fcntl
+    fp = params_fingerprint(P, point, variant)
     path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_name(path.name + ".tmp")
-    tmp.write_text(json.dumps(table, indent=1, sort_keys=True) + "\n")
-    os.replace(tmp, path)          # never a truncated cache
+    missing = object()
+    with open(path.with_name(path.name + ".lock"), "a") as lk:
+        fcntl.flock(lk, fcntl.LOCK_EX)
+        out = dict(table)
+        base = getattr(table, "loaded", None)
+        disk = _cal_read(path, P, point, variant)
+        # a cache that no longer reads under these parameters (another
+        # fingerprint, truncated) is no writer's prune: the table goes whole
+        if base is not None and (disk or not path.exists()):
+            out = {}
+            for k in set(base) | set(table) | set(disk):
+                b, m, d = base.get(k, missing), table.get(k, missing), disk.get(k, missing)
+                mine, theirs = m != b, d != b
+                v = m if (mine and not theirs) else d
+                if v is not missing:
+                    out[k] = v
+        if base is not None:
+            table.loaded = json.loads(json.dumps(dict(table)))
+        out["_params"] = fp
+        tmp = path.with_name(f"{path.name}.{os.getpid()}.tmp")
+        tmp.write_text(json.dumps(out, indent=1, sort_keys=True) + "\n")
+        os.replace(tmp, path)      # never a truncated cache
 
 
 # -- renders and the video pipe ------------------------------------------------

@@ -1,0 +1,143 @@
+{
+ "_params": "698b98f03b79861e",
+ "drop|compliant_1.5mm|3.9|0.0": {
+  "parameter": "the 5 cm drop's first peak",
+  "solver": "f12257834e5947a3",
+  "target_m": 0.0,
+  "value": {
+   "p": 0.012374498066492379,
+   "peak_t": 0.030200000000000865,
+   "settle_t": null,
+   "wheel": "L2"
+  }
+ },
+ "drop|compliant_3mm|3.9|0.0": {
+  "parameter": "the 5 cm drop's first peak",
+  "solver": "f12257834e5947a3",
+  "target_m": 0.0,
+  "value": {
+   "p": 0.01838679623324424,
+   "peak_t": 0.04020000000000029,
+   "settle_t": null,
+   "wheel": "L0"
+  }
+ },
+ "slopes|compliant_1.5mm|3.9|0.0": {
+  "parameter": "contact slopes (N/m)",
+  "solver": "f12257834e5947a3",
+  "target_m": 0.0,
+  "value": {
+   "1x": 4316.32927257664,
+   "4x": 4265.925288833087
+  }
+ },
+ "slopes|compliant_3mm|3.9|0.0": {
+  "parameter": "contact slopes (N/m)",
+  "solver": "f12257834e5947a3",
+  "target_m": 0.0,
+  "value": {
+   "1x": 2268.280292255548,
+   "4x": 2129.6846392793786
+  }
+ },
+ "soft|H2|cushion|30.0|compliant_1.5mm|3.9|0.0|0.00023442600390997625": {
+  "measured_m": 0.029892784764052348,
+  "parameter": "contact compliance c (m/N; SMC: Kn = 1/c per contact, NSC: the material's compliance) of cushion, damping ratio 0.7",
+  "solver": "f12257834e5947a3",
+  "target_m": 0.03,
+  "value": 0.0048905956698995215
+ },
+ "soft|H2|cushion|30.0|compliant_3mm|3.9|0.0|0.0004688520078199525": {
+  "measured_m": 0.029895795290558747,
+  "parameter": "contact compliance c (m/N; SMC: Kn = 1/c per contact, NSC: the material's compliance) of cushion, damping ratio 0.7",
+  "solver": "f12257834e5947a3",
+  "target_m": 0.03,
+  "value": 0.004938310990888067
+ },
+ "soft|H2|cushion|30.0|rigid|3.9|0.0|None": {
+  "measured_m": 0.02989501952031831,
+  "parameter": "contact compliance c (m/N; SMC: Kn = 1/c per contact, NSC: the material's compliance) of cushion, damping ratio 0.7",
+  "solver": "f12257834e5947a3",
+  "target_m": 0.03,
+  "value": 0.004850365020845111
+ },
+ "soft|H2|shag|10.0|compliant_1.5mm|3.9|0.0|0.00023442600390997625": {
+  "measured_m": 0.010005235567972108,
+  "parameter": "contact compliance c (m/N; SMC: Kn = 1/c per contact, NSC: the material's compliance) of shag, damping ratio 0.7",
+  "solver": "f12257834e5947a3",
+  "target_m": 0.01,
+  "value": 0.00157007069252805
+ },
+ "soft|H2|shag|10.0|compliant_3mm|3.9|0.0|0.0004688520078199525": {
+  "measured_m": 0.010041924949696353,
+  "parameter": "contact compliance c (m/N; SMC: Kn = 1/c per contact, NSC: the material's compliance) of shag, damping ratio 0.7",
+  "solver": "f12257834e5947a3",
+  "target_m": 0.01,
+  "value": 0.0015769821437385013
+ },
+ "soft|H2|shag|10.0|rigid|3.9|0.0|None": {
+  "measured_m": 0.009971428402310538,
+  "parameter": "contact compliance c (m/N; SMC: Kn = 1/c per contact, NSC: the material's compliance) of shag, damping ratio 0.7",
+  "solver": "f12257834e5947a3",
+  "target_m": 0.01,
+  "value": 0.001562591624703756
+ },
+ "soft|H2|shag|15.0|compliant_1.5mm|3.9|0.0|0.00023442600390997625": {
+  "measured_m": 0.01502381178347778,
+  "parameter": "contact compliance c (m/N; SMC: Kn = 1/c per contact, NSC: the material's compliance) of shag, damping ratio 0.7",
+  "solver": "f12257834e5947a3",
+  "target_m": 0.015,
+  "value": 0.0023551060387920746
+ },
+ "soft|H2|shag|15.0|compliant_3mm|3.9|0.0|0.0004688520078199525": {
+  "measured_m": 0.015072409610443713,
+  "parameter": "contact compliance c (m/N; SMC: Kn = 1/c per contact, NSC: the material's compliance) of shag, damping ratio 0.7",
+  "solver": "f12257834e5947a3",
+  "target_m": 0.015,
+  "value": 0.0023654732156077516
+ },
+ "soft|H2|shag|15.0|rigid|3.9|0.0|None": {
+  "measured_m": 0.01495552967094227,
+  "parameter": "contact compliance c (m/N; SMC: Kn = 1/c per contact, NSC: the material's compliance) of shag, damping ratio 0.7",
+  "solver": "f12257834e5947a3",
+  "target_m": 0.015,
+  "value": 0.002343887437055634
+ },
+ "soft|H2|shag|5.0|compliant_1.5mm|3.9|0.0|0.00023442600390997625": {
+  "measured_m": 0.005005526401707585,
+  "parameter": "contact compliance c (m/N; SMC: Kn = 1/c per contact, NSC: the material's compliance) of shag, damping ratio 0.7",
+  "solver": "f12257834e5947a3",
+  "target_m": 0.005,
+  "value": 0.000785035346264025
+ },
+ "soft|H2|shag|5.0|compliant_3mm|3.9|0.0|0.0004688520078199525": {
+  "measured_m": 0.0050113156974914575,
+  "parameter": "contact compliance c (m/N; SMC: Kn = 1/c per contact, NSC: the material's compliance) of shag, damping ratio 0.7",
+  "solver": "f12257834e5947a3",
+  "target_m": 0.005,
+  "value": 0.0007884910718692507
+ },
+ "soft|H2|shag|5.0|rigid|3.9|0.0|None": {
+  "measured_m": 0.004988091498449254,
+  "parameter": "contact compliance c (m/N; SMC: Kn = 1/c per contact, NSC: the material's compliance) of shag, damping ratio 0.7",
+  "solver": "f12257834e5947a3",
+  "target_m": 0.005,
+  "value": 0.000781295812351878
+ },
+ "tyre|compliant_1.5mm|3.9|0.0": {
+  "measured_m": 0.0015044521847494344,
+  "parameter": "contact compliance c (m/N; SMC: Kn = 1/c per contact, NSC: the material's compliance)",
+  "rigid_rest_z": -2.504359573172558e-07,
+  "solver": "f12257834e5947a3",
+  "target_m": 0.0015,
+  "value": 0.00023442600390997625
+ },
+ "tyre|compliant_3mm|3.9|0.0": {
+  "measured_m": 0.0030142956913661854,
+  "parameter": "contact compliance c (m/N; SMC: Kn = 1/c per contact, NSC: the material's compliance)",
+  "rigid_rest_z": -2.504359573172558e-07,
+  "solver": "f12257834e5947a3",
+  "target_m": 0.003,
+  "value": 0.0004688520078199525
+ }
+}

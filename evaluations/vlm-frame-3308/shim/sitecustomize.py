@@ -80,6 +80,12 @@ def _patch_read_bytes() -> None:
         im = Image.open(io.BytesIO(data)).convert("RGB").resize(size, Image.BILINEAR)
         buf = io.BytesIO()
         im.save(buf, "JPEG", quality=90)
+        if os.environ.get("A1_VLM_COPY") == "1":
+            # 3.308.B: the bench posts straight to the service, not through
+            # the brain's client, so it applies the client's own 640x480-area
+            # copy (brain.local_vlm.vlm_copy) after the 1280x720 resize.
+            from brain.local_vlm import vlm_copy
+            return vlm_copy(buf.getvalue())
         return buf.getvalue()
 
     pathlib.Path.read_bytes = read_bytes

@@ -82,11 +82,16 @@ def summarise(out: Path, rec: dict) -> dict:
     return summary
 
 
+def frame640_env(a) -> str:
+    """3.308.B: the brain's `tier_local_frame_640` on for the stack."""
+    return "TIER_LOCAL_FRAME_640=true " if getattr(a, "frame640", False) else ""
+
+
 def a2_inner(a) -> int:
     from run import board_run
     out = Path(a.out)
     args = " ".join(shlex.quote(x) for x in LAT_ARGS)
-    rec = board_run("a2-3308", f"SIM_RENDER={shlex.quote(a.render)} bash evaluations/vlm-frame-3308/lat_a2.sh $OUT {args}",
+    rec = board_run("b2a2-3308" if a.frame640 else "a2-3308", f"{frame640_env(a)}SIM_RENDER={shlex.quote(a.render)} bash evaluations/vlm-frame-3308/lat_a2.sh $OUT {args}",
                     out, sha=a.sha, allow_sudo=True, stop_twin=True, bench_dir=BENCH)
     rec["desktop_lock"] = "exclusive"
     (out / "record.json").write_text(json.dumps(rec, indent=1))
@@ -104,6 +109,8 @@ def main(argv=None) -> int:
         t.add_argument("--out", default=None)
         t.add_argument("--render", default="1280x720")
         t.add_argument("--wait", action="store_true", help="wait for the desktop lock")
+        t.add_argument("--frame640", action="store_true",
+                       help="3.308.B: tier_local_frame_640 on (the brain's client sends a 640x480-area copy)")
     sc = sub.add_parser("score")
     sc.add_argument("out")
     a = ap.parse_args(argv)
@@ -111,17 +118,19 @@ def main(argv=None) -> int:
         sha = subprocess.run(["git", "rev-parse", a.sha], cwd=ROOT, capture_output=True, text=True,
                              check=True).stdout.strip()
         stamp = time.strftime("%Y%m%d-%H%M")
-        out = a.out or str(HERE / "board" / f"{a.cmd}-{stamp}")
+        out = a.out or str(HERE / "board" / f"{a.cmd}{'-640' if a.frame640 else ''}-{stamp}")
     if a.cmd == "a2":
         return br.locked([PY, str(Path(__file__).resolve()), "_a2", "--sha", sha, "--out", out,
-                          "--render", a.render], "3.308.A A2", desktop_mode="exclusive",
+                          "--render", a.render,
+                          *(["--frame640"] if a.frame640 else [])], "3.308 A2", desktop_mode="exclusive",
                          desktop_wait=a.wait)
     if a.cmd == "_a2":
         return a2_inner(a)
     if a.cmd == "a1":
         env = ["--env", f"SIM_RENDER={a.render}", "--env", f"A1_RESIZE={a.render}",
-               "--env", f"PYTHONPATH=evaluations/vlm-frame-3308/shim"]
-        return subprocess.call([PY, str(LAT_DIR / "run.py"), "steady", "--sha", sha, "--label", "a1-3308",
+               "--env", f"PYTHONPATH=evaluations/vlm-frame-3308/shim",
+               *(["--env", "TIER_LOCAL_FRAME_640=true", "--env", "A1_VLM_COPY=1"] if a.frame640 else [])]
+        return subprocess.call([PY, str(LAT_DIR / "run.py"), "steady", "--sha", sha, "--label", "b2a1-3308" if a.frame640 else "a1-3308",
                                 "--out", out, *(["--wait"] if a.wait else []), *env], cwd=ROOT)
     out = Path(a.out)
     rec = json.loads((out / "record.json").read_text()) if (out / "record.json").exists() else {}
