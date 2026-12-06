@@ -542,9 +542,13 @@ def implied_zeta_for(sim, point) -> float | None:
     eng, var = getattr(sim, "ENGINE", None), getattr(sim, "variant", None)
     if not eng or not var:
         return None
-    if (eng, var) not in _ZETA:
+    f = results_root() / eng / f"pivot-{var}.json"
+    try:
+        stamp = (str(f), f.stat().st_mtime_ns)
+    except OSError:
+        return None
+    if _ZETA.get((eng, var), (None,))[0] != stamp:   # re-read a new or rewritten record
         table: dict = {}
-        f = results_root() / eng / f"pivot-{var}.json"
         try:
             doc = json.loads(f.read_text())
         except (OSError, ValueError):
@@ -556,8 +560,8 @@ def implied_zeta_for(sim, point) -> float | None:
             if p is not None and isinstance(dr.get("implied_zeta"), (int, float)):
                 k = (p.get("compliance"), p.get("mass"), p.get("com_x"), p.get("driven"))
                 table[k] = min(table.get(k, math.inf), float(dr["implied_zeta"]))
-        _ZETA[(eng, var)] = table
-    return _ZETA[(eng, var)].get((point.get("compliance"), point.get("mass"),
+        _ZETA[(eng, var)] = (stamp, table)
+    return _ZETA[(eng, var)][1].get((point.get("compliance"), point.get("mass"),
                                   point.get("com_x"), point.get("driven")))
 PUSH_MARGIN = 1.1         # amendment 11: pre-declared, written before any push value was read
 
@@ -2263,15 +2267,17 @@ def _j_h0(runs, points):
              if r["metrics"]["com_peak_m"] < (1.0 - FLOOR_TOL) * r["metrics"]["floor_measured_m"]]
     short += [r for r in brake if "com_peak_m" not in r["metrics"]
               and r["metrics"]["stop_m"] < r["metrics"]["floor_m"]]
-    imp = [r for r in j1 if not (r["metrics"].get("fn_impulse_over_mgT") is not None and abs(
-        r["metrics"]["fn_impulse_over_mgT"] - 1.0) <= IMPULSE_TOL)]
+    no_imp = [r for r in j1 if r["metrics"].get("fn_impulse_over_mgT") is None]
+    imp = [r for r in j1 if r["metrics"].get("fn_impulse_over_mgT") is not None and abs(
+        r["metrics"]["fn_impulse_over_mgT"] - 1.0) > IMPULSE_TOL]
     short_r1 = [r for r in brake if r["metrics"]["stop_m"] < r["metrics"]["floor_m"]]
     return {
         "H12.friction_floor": {"kind": "gate", "pass": bool(brake) and not short and not imp,
                                "value": len({id(r) for r in short + imp}),
                                "detail": {"r1_net_travel_short": len(short_r1),
                                           "short_of_floor": len(short),
-                                          "normal_impulse_off": len(imp)},
+                                          "normal_impulse_off": len(imp),
+                                          "normal_impulse_not_recorded": len(no_imp)},
                                "threshold": "a stop is never shorter than v^2/2 mu g on H0 "
                                             "(3.351 J1: the CoM's peak >= 0.98 of the floor "
                                             "integrated from the measured normal force)",

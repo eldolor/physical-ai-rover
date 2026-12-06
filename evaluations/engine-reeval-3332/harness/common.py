@@ -728,7 +728,9 @@ def check_adapter(Sim, P: dict | None = None, scene=None, variant: str | None = 
     if not isinstance(s, dict) or s.get("variant") != variant or "dt" not in s:
         errs.append("settings() must name the variant and dt")
     sim.close()
-    if default_scene:                  # the documented call: the seam check too (3.351 J3)
+    spill = (scene.name == "H7" and scene.case.get("kind") == "spill"
+             and not (scene.case.get("patch_as_floor") or scene.case.get("no_patch")))
+    if default_scene or spill:         # the documented call, or H7's spill: the seam check (3.351 J3)
         errs += check_seams(Sim, P, variant)[0]
     return errs
 

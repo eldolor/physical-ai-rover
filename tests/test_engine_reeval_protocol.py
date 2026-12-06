@@ -1735,3 +1735,27 @@ def test_j3_seam_check(H):
             return ch
     errs = C.check_seams(Seamed, H.protocol.P)[0]
     assert len(errs) == 3 and all("3.351 J3" in e for e in errs)
+
+
+def test_j4_zeta_comes_from_the_engines_pivot_record(H, tmp_path, monkeypatch):
+    """3.351 J4 (second opinion): the damping credit's zeta is the adapter's
+    implied zeta from its pivot record (amendment 10's drop), per point; a
+    rewritten record is re-read; no record, no zeta."""
+    pr = H.protocol
+    monkeypatch.setenv("R1_RESULTS", str(tmp_path))
+    pt = _pt(H, compliance="compliant_3mm")
+    sim = type("S", (), {"ENGINE": "eng", "variant": "v"})()
+    assert pr.implied_zeta_for(sim, pt) is None
+    (tmp_path / "eng").mkdir()
+    f = tmp_path / "eng" / "pivot-v.json"
+
+    def write(z):
+        f.write_text(json.dumps({"points": [{"id": "p", "point": pt}], "runs": [
+            {"point_id": "p", "metrics": {"drop": {"implied_zeta": z}}},
+            {"point_id": "p", "metrics": {"drop": {"implied_zeta": z + 0.1}}}]}))
+    write(0.25)
+    assert pr.implied_zeta_for(sim, pt) == pytest.approx(0.25)      # the lower of two
+    os.utime(f, ns=(1, 1))
+    write(0.3)
+    assert pr.implied_zeta_for(sim, pt) == pytest.approx(0.3)       # re-read when rewritten
+    assert pr.implied_zeta_for(sim, dict(pt, mass=99.0)) is None

@@ -178,7 +178,11 @@ def _cal_path(variant: str) -> Path:
     """R1's cache, or R1_MUJOCO_CALIB_DIR's (3.351's re-runs keep their own,
     so R1's committed entries are never overwritten)."""
     alt = os.environ.get("R1_MUJOCO_CALIB_DIR")
-    return (Path(alt) if alt else C.results_dir(ENGINE)) / f"calib-{variant}.json"
+    if alt:
+        return Path(alt) / f"calib-{variant}.json"
+    # since 3.351 J2 the fingerprint differs from R1's: a new file, so R1's
+    # committed calib-<variant>.json is never overwritten
+    return C.results_dir(ENGINE) / f"calib-{variant}-j2.json"
 
 
 class _cal_lock:

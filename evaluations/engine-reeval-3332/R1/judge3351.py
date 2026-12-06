@@ -70,11 +70,13 @@ def _dirty() -> bool | None:
 
 
 def _prov(Sim) -> dict:
+    piv = R1_DIR / f"pivot-{VARIANT}.json"           # J4's zeta source (implied_zeta_for)
     return {"commit": _commit(), "harness_dirty": _dirty(), "harness_source": PR.harness_source(),
-            "adapter_source": PR.adapter_hash(Sim), "params_fingerprint": C.params_fingerprint(PR.P)}
+            "adapter_source": PR.adapter_hash(Sim), "params_fingerprint": C.params_fingerprint(PR.P),
+            "zeta_source_sha256": PR._sha256_file(piv)[:16] if piv.exists() else None}
 
 
-SAME = ("harness_source", "adapter_source", "params_fingerprint")
+SAME = ("harness_source", "adapter_source", "params_fingerprint", "zeta_source_sha256")
 
 
 def _write(path: Path, doc: dict) -> None:
@@ -171,10 +173,15 @@ def cmd_merge(a) -> int:
         raise SystemExit(f"shards inconsistent or missing: {[p.name for p in shards]}")
     if len({tuple(d["prov"].get(k) for k in SAME) for d in docs}) != 1:
         raise SystemExit("the shards were made under different harness, adapter or params")
+    Sim = PR.load(ENGINE)
+    now = _prov(Sim)
+    if any(docs[0]["prov"].get(k) != now.get(k) for k in SAME):
+        # judged by the code that made them, never a later judge (the code review)
+        raise SystemExit(f"the shards were made under {[docs[0]['prov'].get(k) for k in SAME]}, "
+                         f"the code now is {[now.get(k) for k in SAME]}: merge from that commit")
     done = [u for d in docs for u in d["done"]]
     want = sum(d["units_mine"] for d in docs)
     complete = len(done) == want and all("finished_utc" in d for d in docs)
-    Sim = PR.load(ENGINE)
     sets, prov = PR.a13_sets(ENGINE, VARIANT, C.compliant_variant(Sim, VARIANT))
     cov = PR.a13_coverage(a.scene, sets, [], prov)
     res = PR._a13_finish(a.scene, done, cov)
@@ -371,9 +378,11 @@ def cmd_balanceprobe(a) -> int:
             scene = PR.S.build(sc, PR.P, pt, case)
             scene = PR._turned(scene, 0.0)
             run, t_go = PR.phase2(Sim, scene, pt, VARIANT, seed, v, mode, PR._duration(scene, v))
-            if mode == "forward":
-                PR.phase3(run)
-            run.close()
+            try:
+                if mode == "forward":
+                    PR.phase3(run)
+            finally:
+                run.close()
         finally:
             PR.Recorder.sample = orig
         worst = lambda k: max((r[k] for r in rows), default=None)  # noqa: E731
