@@ -87,7 +87,9 @@ applied here, except the two this section says why not.
   **0.3**), tau **bisected in log space** (from 2 dt) until the Rover's chassis at
   rest on H0's flat floor sinks `common.static_deflection(P, point)` below
   the rigid run's, within 2 %, after **4 s** at rest. Cached in
-  `R1/results/mujoco/calib-default.json` per compliance, mass and centre of
+  `R1/results/mujoco/calib-default.json` (R1's; since 3.351 J2 changed the
+  fingerprint, new entries go to `calib-default-j2.json` beside it, or to
+  `$R1_MUJOCO_CALIB_DIR`, so R1's file is never overwritten) per compliance, mass and centre of
   mass (not by the whole point, as ADAPTER.md's soft-layer row puts it: the
   sink at rest does not depend on the motor or the driven wheels, which hold
   at zero speed). Each entry carries its target and a digest of MuJoCo's

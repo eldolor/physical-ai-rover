@@ -156,6 +156,8 @@ def _h12_class(h: dict | None) -> list[str]:
             out.append(f"body:{b}:{(v.get('contact') or {}).get('part_kind', '?')}")
     if (h.get("balance") or {}).get("pass") is False:
         out.append("balance")
+    if ((h.get("balance") or {}).get("moving") or {}).get("pass") is False:
+        out.append("balance_moving")
     if (h.get("push_bound") or {}).get("pass") is False:
         out.append("push")
     if h.get("pass") is None:
