@@ -346,6 +346,7 @@ numbered 3.18 here. New sections: `python tools/plan_section.py new`
 | [3.340](3.340-r1-page-timed.md) | R1 results page, uploads and the serial timed runs (3.332.R1) |
 | [3.341](3.341-r1-mujoco.md) | R1 MuJoCo arm: settings, adapter, untimed sweeps (3.332.R1) |
 | [3.342](3.342-soak-brain-record.md) | The soak keeps a brain record: explore's goals, approaches and arrival inputs (3.143's gap) |
+| [3.343](3.343-r1-drake-hydro-b.md) | R1 Drake hydroelastic a13 sweep, slice B |
 | [3.344](3.344-r1-drake-hydro-a.md) | R1 Drake hydroelastic a13 sweep, slice A |
 | [3.347](3.347-r1-chrono.md) | R1 Chrono arm: adapter and untimed a13 sweep |
 | [3.348](3.348-gemini-er2-ab.md) | Gemini Robotics-ER 2 against the cloud calls: an A/B on pinned frames |
