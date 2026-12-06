@@ -255,6 +255,12 @@ def main():
     res = json.loads(path.read_text()) if path.exists() else {}
     import mujoco
     res["_env"] = {"mujoco": mujoco.__version__, "python": sys.version.split()[0]}
+    import subprocess
+    sha = subprocess.run(["git", "rev-parse", "--short=9", "HEAD"], cwd=ROOT, capture_output=True,
+                         text=True).stdout.strip()
+    dirty = subprocess.run(["git", "status", "--porcelain", "--", "sim/mujoco_body", str(HERE)],
+                           cwd=ROOT, capture_output=True, text=True).stdout.strip()
+    res["_commit"] = sha + ("+dirty" if dirty else "")
     for name in a.only:
         t = time.time()
         res[name] = {"s1": s1, "b2": b2, "b5": b5}[name]()
