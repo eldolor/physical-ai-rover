@@ -45,7 +45,8 @@ B6_SEED = 33296
 B6_RTF = 2.0
 INPUTS = ("sim/mujoco_body", "robot/factory.py", "robot/safety.py", "robot/lidar_ld19.py",
           "sim/mock_robot.py", "config/robot.yaml", "tests/test_robot_contract.py",
-          "tests/test_mujoco_body_3329.py", "evaluations/mujoco-3329/B2/bars.py")
+          "tests/test_mujoco_body_3329.py", "evaluations/mujoco-3329/B2/bars.py",
+          "evaluations/mujoco-3329/B2/v2_dpad.py", "robot/server.py", "web-twin")
 
 
 def provenance() -> dict:
@@ -188,9 +189,11 @@ def b3() -> dict:
 
 # -- B6 ------------------------------------------------------------------------
 
-def survey_rtf(sim_s: float = B6_SIM_S, seed: int = B6_SEED, house: str = "scaled_house") -> dict:
+def survey_rtf(sim_s: float = B6_SIM_S, seed: int = B6_SEED, house: str = "scaled_house",
+               on_tick=None, visuals: bool = False) -> dict:
     """The wheel loop's per-tick calls, the brain's 4 Hz reads, a seeded
-    wander; wall time against sim time."""
+    wander; wall time against sim time. `on_tick(bot, i, vetted_reason)`
+    (the video's) runs after each tick, outside the timed part's purpose."""
     from robot.factory import load_config
     from robot.safety import SafetyController
     from sim.maps import build_world
@@ -199,7 +202,7 @@ def survey_rtf(sim_s: float = B6_SIM_S, seed: int = B6_SEED, house: str = "scale
     sc = cfg.get("safety", {})
     rng = random.Random(seed)
     build_t = time.perf_counter()
-    bot = MujocoRobot(build_world(house))
+    bot = MujocoRobot(build_world(house), visuals=visuals)
     build_s = time.perf_counter() - build_t
     safety = SafetyController(bot, min_distance_cm=float(sc.get("min_distance_cm", 20.0)),
                               body=bot.describe())
@@ -244,6 +247,8 @@ def survey_rtf(sim_s: float = B6_SIM_S, seed: int = B6_SEED, house: str = "scale
                 pivot_left = rng.randint(10, 40)
                 pivots += 1
         tick_ms.append((time.perf_counter() - t0) * 1000.0)
+        if on_tick is not None:
+            on_tick(bot, i, clamps, pivots)
     wall = time.perf_counter() - t_start
     tick_ms.sort()
     gx, gy, _ = bot.body.pose_grid()

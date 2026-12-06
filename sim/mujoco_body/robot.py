@@ -106,7 +106,8 @@ class MujocoRobot(MockRobot):
 
     def __init__(self, world, realtime: bool = False, params: Optional[Params] = None,
                  render: bool = True, render_width: Optional[int] = None,
-                 render_height: Optional[int] = None, battery=None):
+                 render_height: Optional[int] = None, battery=None, visuals: bool = False,
+                 video_size=(960, 540)):
         refuse_grid_only(world)
         super().__init__(world, realtime=realtime, render=render, render_width=render_width,
                          render_height=render_height, battery=battery, drop_sensor=False,
@@ -117,8 +118,10 @@ class MujocoRobot(MockRobot):
         self.wheel_r = desc.drive.diff.wheel_radius_m
         self.track_m = desc.drive.diff.track_m              # nominal: track_scrub 1.0 (A.3)
         self.lidar_yaw_deg = desc.calibration.lidar_yaw_deg
+        # `visuals`: the CAD meshes, for a video only (no mass, no contact).
         self.body = MujocoBody(None, world=world, params=self.P,
-                               pose=(world.x, world.y, world.theta), settle=False)
+                               pose=(world.x, world.y, world.theta), settle=False,
+                               visuals=visuals, render_size=video_size)
         b, m = self.body, self.body.m
         self.ts = float(m.opt.timestep)
         self._chassis = b.chassis_id
