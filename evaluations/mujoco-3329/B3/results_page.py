@@ -35,6 +35,11 @@ def _b1_page():
     return mod
 
 
+def _cm(v) -> str:
+    """A worst T; None when no run in the variant moved (review)."""
+    return "n/a (nothing moved)" if v is None else f"{v:.2f} cm"
+
+
 def build(b4: dict, b7: dict | None) -> str:
     b1p = _b1_page()
     _v, _prov, e = b1p._v, b1p._prov, html.escape
@@ -60,7 +65,7 @@ def build(b4: dict, b7: dict | None) -> str:
     if main:
         ok = main["verdicts"]["1 stopping distance"]["met"]
         out.append(f'<p>{_v(ok)}: {main["runs"]:,} runs, {main["runs_that_moved"]:,} of them moved; '
-                   f'the worst travel-to-contact after a move <b>{main["worst_T_after_move_cm"]:.2f} cm'
+                   f'the worst travel-to-contact after a move <b>{_cm(main["worst_T_after_move_cm"])}'
                    f'</b>; Rover-obstacle contact in {main["contact_steps"]} physics steps; deepest '
                    f'penetration {main["deepest_P_cm"]:.3f} cm.</p>')
     else:
@@ -79,7 +84,7 @@ def build(b4: dict, b7: dict | None) -> str:
             v = r["verdicts"][name]
             cells.append(f'<td>{_v(v["met"])}<br><span class="muted">{e(v["detail"])}</span></td>')
         out.append(f'<tr><td>{e(key)}<br><span class="muted">{e(what)}</span></td>{"".join(cells)}'
-                   f'<td>{r["worst_T_after_move_cm"]:.2f} cm</td></tr>')
+                   f'<td>{_cm(r["worst_T_after_move_cm"])}</td></tr>')
     out.append('</table></div>')
     out.append('<p class="muted">B4\'s bar is the first column of the first row; the other bars and '
                'rows are 3.18\'s and A.4\'s, recorded on the same runs. The control row is expected to '
