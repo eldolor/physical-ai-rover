@@ -9,8 +9,8 @@ where the Lab console's Evaluations tab lists them (3.330).
 the content type set and **no ACL** (the bucket stays private), into the
 existing bucket only; nothing created. Refused before any upload: a video
 git tracks (videos are never committed), a symlink, a key the shelf would
-not list (`control.evaluation_shelf.check_key`), a page older than its
-records. `--verify` lists the bucket through `control/evaluation_shelf.py`,
+not list (`control.evaluation_shelf.check_key`), a missing video, a page
+that differs from what its records build. `--verify` lists the bucket through `control/evaluation_shelf.py`,
 as the console does, and checks every key put there is listed.
 """
 
@@ -46,8 +46,7 @@ def plan(video: Path) -> list:
     items = [(HERE / "results.html", f"{PREFIX}/results.html"),
              (HERE / "results" / "bars.json", f"{PREFIX}/bars.json"),
              (HERE / "results" / "drive.json", f"{PREFIX}/drive.json")]
-    if video.exists():
-        items.append((video, f"{PREFIX}/videos/{video.name}"))
+    items.append((video, f"{PREFIX}/videos/{video.name}"))     # required: the page names it
     for f, key in items:
         if not f.exists():
             raise ValueError(f"missing: {f}")
@@ -58,10 +57,10 @@ def plan(video: Path) -> list:
         if f.suffix == ".mp4" and is_tracked(f):
             raise ValueError(f"git tracks the video {f.name}: videos are never committed")
         check_key(key)
-    page = HERE / "results.html"
-    newest = max(f.stat().st_mtime for f, _ in items if f.suffix == ".json")
-    if page.stat().st_mtime < newest:
-        raise ValueError("results.html is older than its records: run results_page.py")
+    sys.path.insert(0, str(HERE))
+    import results_page
+    if (HERE / "results.html").read_text() != results_page.render():
+        raise ValueError("results.html is not what its records build: run results_page.py")
     return items
 
 

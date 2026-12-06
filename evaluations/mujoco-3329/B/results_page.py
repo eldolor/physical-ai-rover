@@ -38,6 +38,12 @@ def _v(ok):
     return '<span class="met">MET</span>' if ok else '<span class="not">NOT MET</span>'
 
 
+def _prov(rec: dict) -> str:
+    env = rec.get("_env", {})
+    return (f'<p class="muted">Run from commit {html.escape(str(rec.get("_commit", "?")))}, MuJoCo '
+            f'{html.escape(str(env.get("mujoco", "?")))}.</p>')
+
+
 def build(bars: dict, drive: dict | None) -> str:
     e = html.escape
     out = ['<!doctype html><html lang="en"><head><meta charset="utf-8">',
@@ -48,10 +54,6 @@ def build(bars: dict, drive: dict | None) -> str:
            'a library not yet wired to the robot server (that is B-2). Bars were written '
            'before measuring; a failed bar is recorded as failed. Every mass, spring, '
            'friction and motor value is a [PLACEHOLDER] until the Rover session (D).</p>']
-    env = bars.get("_env", {})
-    if env:
-        out.append(f'<p class="muted">MuJoCo {e(str(env.get("mujoco")))}, Python '
-                   f'{e(str(env.get("python")))}; commit {e(str(bars.get("_commit", "?")))}.</p>')
 
     out.append('<h2>V1 &mdash; the scripted drive</h2><div class="bar">')
     if drive:
@@ -64,9 +66,13 @@ def build(bars: dict, drive: dict | None) -> str:
                    f'pair {s["max_penetration_m"] * 1000:.2f} mm. Ended '
                    f'{s["end_error_m"] * 100:.1f} cm from the planned cell, '
                    f'{"in the kitchen" if s["ended_in_kitchen"] else "NOT in the kitchen"}.</p>')
-        out.append(f'<p class="muted">Each pivot\'s length was scripted from one calibration pivot '
-                   f'before the drive (the body turned {s["pivot_rate_deg_s"]:.1f}&deg;/s with its wheels '
-                   f'at 6 rad/s); nothing read the pose during the drive.</p>')
+        pf = s["pivot_fit"]
+        out.append(f'<p class="muted">Each pivot\'s length was scripted from two calibration pivots '
+                   f'before the drive, from rest and through the stop (the body turned '
+                   f'{pf["deg_per_s"]:.1f}&deg;/s with its wheels at {pf["wheel_rad_s"]:g} rad/s, '
+                   f'{pf["deg_offset"]:+.1f}&deg; for the spin-up and coast); nothing read the pose '
+                   f'during the drive.</p>')
+        out.append(_prov(drive))
     else:
         out.append('<p>' + _v(None) + '</p>')
     out.append('</div>')
@@ -78,6 +84,7 @@ def build(bars: dict, drive: dict | None) -> str:
         out.append(f'<p>{_v(s1["met"])}: largest displacement of any body '
                    f'{s1["max_displacement_m"] * 1000:.6f} mm; deepest interpenetration '
                    f'{s1["max_penetration_m"] * 1000:.3f} mm.</p>')
+        out.append(_prov(s1))
     else:
         out.append('<p>' + _v(None) + '</p>')
     out.append('</div>')
@@ -119,6 +126,7 @@ def build(bars: dict, drive: dict | None) -> str:
                        f'<td>{r["pos_err_m"] * 100:.1f}</td><td>{r["yaw_err_deg"]:.1f}</td>'
                        f'<td>{r["mock_pos_err_m"] * 100:.0f}</td><td>{r["mock_yaw_err_deg"]:.0f}</td></tr>')
         out.append('</table></div>')
+        out.append(_prov(b2))
     else:
         out.append('<p>' + _v(None) + '</p>')
     out.append('</div>')
@@ -129,6 +137,7 @@ def build(bars: dict, drive: dict | None) -> str:
     if b5:
         out.append(f'<p>{_v(b5["met"])}: {b5["same"]} of {b5["runs"]} runs gave the same SHA-256 of the '
                    f'full physics state every board loop (<code>{e(b5["digest"][:16])}&hellip;</code>).</p>')
+        out.append(_prov(b5))
     else:
         out.append('<p>' + _v(None) + '</p>')
     out.append('</div>')
@@ -137,11 +146,15 @@ def build(bars: dict, drive: dict | None) -> str:
     return "\n".join(out) + "\n"
 
 
-def main():
+def render() -> str:
     bars = json.loads((RESULTS / "bars.json").read_text())
     dp = RESULTS / "drive.json"
     drive = json.loads(dp.read_text()) if dp.exists() else None
-    PAGE.write_text(build(bars, drive))
+    return build(bars, drive)
+
+
+def main():
+    PAGE.write_text(render())
     print(PAGE)
 
 

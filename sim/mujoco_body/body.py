@@ -97,10 +97,17 @@ class MujocoBody:
     # -- commands and time -----------------------------------------------------
 
     def set_wheel_velocity(self, left_rad_s: float, right_rad_s: float) -> None:
-        """A standing command, as the board's T:1 sets its PID targets."""
+        """A standing command, as the board's T:1 sets its PID targets. Both
+        wheels are scaled by one factor into the board's per-wheel limit, so
+        the turn holds (as `robot/hardware_robot.py` and `MockRobot` do)."""
+        from sim.mock_robot import BOARD_MAX_WHEEL_M_S
         left, right = float(left_rad_s), float(right_rad_s)
         if not (math.isfinite(left) and math.isfinite(right)):
             left = right = 0.0
+        fastest = max(abs(left), abs(right)) * self.geo.wheel_r
+        if fastest > BOARD_MAX_WHEEL_M_S:
+            k = BOARD_MAX_WHEEL_M_S / fastest
+            left, right = left * k, right * k
         self.setpoint = (left, right)
 
     def encoder_counts(self) -> tuple:
@@ -118,8 +125,15 @@ class MujocoBody:
         self._step_count += 1
 
     def advance(self, seconds: float, each_step=None) -> None:
+        """`seconds` of physics, rounded to whole steps; a positive time
+        shorter than half a step is refused rather than silently skipped."""
         n = int(round(seconds / self.m.opt.timestep))
-        for _ in range(n):
+        if seconds > 0 and n == 0:
+            raise ValueError(f"advance({seconds}): under half a {self.m.opt.timestep} s step")
+        self.advance_steps(n, each_step)
+
+    def advance_steps(self, n: int, each_step=None) -> None:
+        for _ in range(int(n)):
             self.step()
             if each_step is not None:
                 each_step(self)

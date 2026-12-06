@@ -113,6 +113,7 @@ def wrap(a: float) -> float:
 def run_sequence(segs, params, scrub=1.0, hasher=None):
     body = MujocoBody(None, params=params)
     ref = WheelReference(body, scrub)
+    ref.start = body.pose_world()
 
     def each(b):
         ref(b)
@@ -144,6 +145,25 @@ def mock_end_pose(segs, start):
     x0, y0, yaw0 = start
     c, s = math.cos(yaw0), math.sin(yaw0)
     return x0 + c * dx - s * dy, y0 + s * dx + c * dy, yaw0 + dyaw
+
+
+# Everything a bar's numbers depend on, for the clean-tree stamp.
+INPUTS = ("sim/mujoco_body", "evaluations/mujoco-3329/B/bars.py", "evaluations/mujoco-3329/B/drive.py",
+          "robot/body.py", "bodies/rover/body.yaml", "sim/maps", "sim/grid_world.py", "sim/mock_robot.py",
+          "service/slam/src/picar_description/urdf/picar.urdf.xacro", "evaluations/rover-cad-sim/drake")
+
+
+def provenance() -> dict:
+    """The commit a record ran from (`+dirty` when any input differs from
+    it, untracked files included) and the environment."""
+    import subprocess
+    import mujoco
+    sha = subprocess.run(["git", "rev-parse", "--short=9", "HEAD"], cwd=ROOT, capture_output=True,
+                         text=True, check=True).stdout.strip()
+    dirty = subprocess.run(["git", "status", "--porcelain", "--", *INPUTS], cwd=ROOT,
+                           capture_output=True, text=True, check=True).stdout.strip()
+    return {"_commit": sha + ("+dirty" if dirty else ""),
+            "_env": {"mujoco": mujoco.__version__, "python": sys.version.split()[0]}}
 
 
 # -- the bars ------------------------------------------------------------------
@@ -195,17 +215,16 @@ def b2() -> dict:
     params = load_params(tyre__friction=B2_FRICTION)
     cal = fit_scrub(params)
     scrub = cal["track_scrub"]
-    geo_r, geo_t = None, None
+    from sim.mujoco_body.model import Geometry
+    g = Geometry()
+    geo_r, geo_t = g.wheel_r, g.track
     rows = []
     for k in range(B2_SEQUENCES):
         seed = B2_SEED0 + k
-        probe = MujocoBody(None, params=params, settle=False)
-        geo_r, geo_t = probe.geo.wheel_r, probe.geo.track
         segs = sequence(seed, geo_r, geo_t)
         body, ref = run_sequence(segs, params, scrub)
         x, y, yaw = body.pose_world()
-        start = MujocoBody(None, params=params).pose_world()
-        mx, my, myaw = mock_end_pose(segs, start)
+        mx, my, myaw = mock_end_pose(segs, ref.start)
         kinds = {"pivot": sum(1 for l, r_, _ in segs if l == -r_ and l != 0),
                  "arc": sum(1 for l, r_, _ in segs if l != r_ and l != -r_),
                  "straight": sum(1 for l, r_, _ in segs if l == r_ and l != 0)}
@@ -263,17 +282,10 @@ def main():
     out.mkdir(parents=True, exist_ok=True)
     path = out / "bars.json"
     res = json.loads(path.read_text()) if path.exists() else {}
-    import mujoco
-    res["_env"] = {"mujoco": mujoco.__version__, "python": sys.version.split()[0]}
-    import subprocess
-    sha = subprocess.run(["git", "rev-parse", "--short=9", "HEAD"], cwd=ROOT, capture_output=True,
-                         text=True).stdout.strip()
-    dirty = subprocess.run(["git", "status", "--porcelain", "--untracked-files=no", "--", "sim/mujoco_body", str(HERE)],
-                           cwd=ROOT, capture_output=True, text=True).stdout.strip()
-    res["_commit"] = sha + ("+dirty" if dirty else "")
     for name in a.only:
         t = time.time()
         res[name] = {"s1": s1, "b2": b2, "b5": b5}[name]()
+        res[name].update(provenance())
         res[name]["wall_s"] = round(time.time() - t, 1)
         path.write_text(json.dumps(res, indent=1) + "\n")
         r = res[name]

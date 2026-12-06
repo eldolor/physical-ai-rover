@@ -8,8 +8,9 @@ The route is a FIXED list of wheel setpoints (left, right, seconds), sent to
 the board's speed loop (motor.py) with no feedback from the pose: straight
 legs at CRUISE_M_S and pivots at PIVOT_RAD_S. A skid-steer body turns less
 than its wheels say (B2's finding), so each pivot's duration is scripted
-from ONE calibration pivot run before the drive, on an open floor at the
-same friction (`pivot_rate()`): the body's true yaw rate at PIVOT_RAD_S.
+from two calibration pivots run before the drive, on an open floor at the
+same friction (`pivot_fit()`): the body's true yaw against the pivot's
+length, from rest and through the stop.
 After that nothing reads the pose until the drive ends. Records every frame
 (1/30 s): pose, speed, Rover-obstacle contacts, deepest penetration. Writes
 drive.json and, unless --no-video, drive-scaled_house.mp4 (never committed).
@@ -42,48 +43,61 @@ ROUTE = [("go", 7), ("turn", -90), ("go", 6), ("turn", 90), ("go", 5), ("turn", 
          ("go", 5), ("turn", -90), ("go", 6), ("turn", -90), ("go", 7)]
 CRUISE_M_S = 0.25
 PIVOT_RAD_S = 6.0               # wheel rad/s in a pivot (0.24 m/s at the rim)
-CAL_S = 2.0                     # the calibration pivot's length
+CAL_S = (1.0, 3.0)              # the two calibration pivots' lengths, s
 SETTLE_S = 0.6                  # a stop after every leg and turn
 FPS = 30
 W, H = 960, 540
 
 
-def pivot_rate(params) -> float:
-    """The body's true yaw rate (rad/s) in a pivot at PIVOT_RAD_S, measured
-    once on an open floor: CAL_S of pivot after a 0.5 s spin-up."""
-    b = MujocoBody(None, params=params)
-    b.set_wheel_velocity(-PIVOT_RAD_S, PIVOT_RAD_S)
-    b.advance(0.5)
-    y0, total, last = b.pose_world()[2], 0.0, b.pose_world()[2]
-    for _ in range(int(CAL_S * 100)):
-        b.advance(0.01)
-        y = b.pose_world()[2]
-        total += math.atan2(math.sin(y - last), math.cos(y - last))
-        last = y
-    return total / CAL_S
+def pivot_fit(params) -> tuple:
+    """How far a pivot at PIVOT_RAD_S turns the body, as a line in its
+    length: two calibration pivots on an open floor, each from rest and
+    each followed by the SETTLE_S stop the route uses, so the spin-up and
+    the coast are inside the fit. Returns (rad/s, rad): yaw = a T + b."""
+    out = []
+    for t in CAL_S:
+        b = MujocoBody(None, params=params)
+        y0, total, last = (b.pose_world()[2],) * 3
+        for left, right, dur in ((-PIVOT_RAD_S, PIVOT_RAD_S, t), (0.0, 0.0, SETTLE_S)):
+            b.set_wheel_velocity(left, right)
+            for _ in range(int(round(dur / b.m.opt.timestep))):
+                b.step()
+                y = b.pose_world()[2]
+                total += math.atan2(math.sin(y - last), math.cos(y - last))
+                last = y
+        out.append(total)
+    a = (out[1] - out[0]) / (CAL_S[1] - CAL_S[0])
+    return a, out[0] - a * CAL_S[0]
 
 
-def script(route, rate: float, r: float) -> list:
+def script(route, fit: tuple, r: float, cell_m: float) -> list:
     """The route as [(left rad/s, right rad/s, seconds)]."""
     out = []
     w = CRUISE_M_S / r
+    a, b = fit
     for kind, amount in route:
         if kind == "go":
-            out.append((w, w, amount * 0.30 / CRUISE_M_S))
+            out.append((w, w, amount * cell_m / CRUISE_M_S))
         else:
             s = PIVOT_RAD_S if amount > 0 else -PIVOT_RAD_S
-            out.append((-s, s, abs(math.radians(amount)) / rate))
+            out.append((-s, s, max(0.0, (abs(math.radians(amount)) - b) / a)))
         out.append((0.0, 0.0, SETTLE_S))
     return out
 
 
 def run_open_loop(body, commands, *, on_tick=None, dt=1.0 / FPS):
+    """Each command for its whole number of physics steps, recorded about
+    every `dt` (the ticks share the steps out; none is lost to rounding)."""
     log = []
     for left, right, dur in commands:
         body.set_wheel_velocity(left, right)
+        steps = int(round(dur / body.m.opt.timestep))
         n = max(1, int(round(dur / dt)))
-        for _ in range(n):
-            body.advance(dur / n)
+        done = 0
+        for k in range(1, n + 1):
+            upto = steps * k // n
+            body.advance_steps(upto - done)
+            done = upto
             rec = {"t": round(body.time, 3), "pose": [round(v, 5) for v in body.pose_world()],
                    "speed": round(body.speed(), 4), "contacts": body.contacts(),
                    "penetration_m": body.max_penetration()}
@@ -159,8 +173,8 @@ PLANNED_END = (20.5, 4.5)       # the route's last cell centre, in the kitchen
 
 def drive(video: Path | None) -> dict:
     body = MujocoBody("scaled_house", visuals=video is not None, render_size=(W, H))
-    rate = pivot_rate(body.P)
-    commands = script(ROUTE, rate, body.geo.wheel_r)
+    fit = pivot_fit(body.P)
+    commands = script(ROUTE, fit, body.geo.wheel_r, body.cell_m)
     worst = {"pen": 0.0, "contacts": 0, "names": set()}
 
     def record(rec):
@@ -194,7 +208,8 @@ def drive(video: Path | None) -> dict:
             log = run_open_loop(body, commands, on_tick=tick)
     gx, gy, th = body.pose_grid()
     end_err_m = math.hypot(gx - PLANNED_END[0], gy - PLANNED_END[1]) * body.cell_m
-    return {"route": ROUTE, "pivot_rate_deg_s": math.degrees(rate),
+    return {"route": ROUTE, "pivot_fit": {"deg_per_s": math.degrees(fit[0]), "deg_offset": math.degrees(fit[1]),
+                                          "wheel_rad_s": PIVOT_RAD_S, "lengths_s": list(CAL_S)},
             "commands": [[round(v, 4) for v in c] for c in commands],
             "sim_s": round(body.time, 2), "frames_with_contact": worst["contacts"],
             "contact_geoms": sorted(worst["names"]), "max_penetration_m": worst["pen"],
@@ -216,7 +231,9 @@ def main():
     summary, log = drive(video)
     res = HERE / "results"
     res.mkdir(exist_ok=True)
-    (res / "drive.json").write_text(json.dumps({"summary": summary, "log": log[::6]}) + "\n")
+    sys.path.insert(0, str(HERE))
+    from bars import provenance
+    (res / "drive.json").write_text(json.dumps({**provenance(), "summary": summary, "log": log[::6]}) + "\n")
     print(json.dumps(summary))
 
 
