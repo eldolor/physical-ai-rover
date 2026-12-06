@@ -1,0 +1,1 @@
+{"test": "H2", "engine": "drake", "variant": "hydroelastic", "error": "timed out after 43200 s", "pass": false, "earlier_result_kept": false, "load_before": [2.3427734375, 0.646484375, 0.2216796875], "load_after": [4.0009765625, 4.00341796875, 4.0], "run_wall_s": 43200.131448984146}
