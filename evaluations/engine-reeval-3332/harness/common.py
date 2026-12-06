@@ -611,6 +611,7 @@ def check_adapter(Sim, P: dict | None = None, scene=None, variant: str | None = 
         errs.append(f"RAYS {Sim.RAYS!r}: 'cast' or 'rendered_depth'")
     variant = variant or Sim.VARIANTS[0]
     point = nominal_point(P)
+    default_scene = scene is None
     scene = scene or S.build("H0", P, point, {"layout": "open"})
     sim = Sim(P, scene, point, variant=variant, pose=seed_pose(0, *scene.start, P=P), seed=0)
     if not (_real(sim.dt) and 0 < sim.dt <= 0.01):
@@ -724,8 +725,7 @@ def check_adapter(Sim, P: dict | None = None, scene=None, variant: str | None = 
     if not isinstance(s, dict) or s.get("variant") != variant or "dt" not in s:
         errs.append("settings() must name the variant and dt")
     sim.close()
-    if scene.name == "H7" and scene.case.get("kind") == "spill" and not (
-            scene.case.get("patch_as_floor") or scene.case.get("no_patch")):
+    if default_scene:                  # the documented call: the seam check too (3.351 J3)
         errs += check_seams(Sim, P, variant)[0]
     return errs
 
@@ -791,7 +791,10 @@ def check_seams(Sim, P: dict | None = None, variant: str | None = None) -> tuple
            "depth_plain_mm": b["depth_m"] * 1000, "normal_deg_patch": a["normal_deg"],
            "normal_deg_plain": b["normal_deg"]}
     errs = []
-    if len(a["speed"]) != len(b["speed"]) or dv > SEAM_SPEED_TOL * SEAM_SPEED:
+    if len(a["speed"]) != len(b["speed"]):
+        errs.append(f"seam check (3.351 J3): {len(a['speed'])} speed samples with the patch, "
+                    f"{len(b['speed'])} without (the two runs must step alike)")
+    if dv > SEAM_SPEED_TOL * SEAM_SPEED:
         errs.append(f"seam check (3.351 J3): the speed across the patch differs from the plain "
                     f"floor's by {dv:.4f} m/s (> {SEAM_SPEED_TOL * SEAM_SPEED:.4f})")
     if abs(a["depth_m"] - b["depth_m"]) > SEAM_DEPTH_TOL:

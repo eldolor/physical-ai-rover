@@ -139,7 +139,10 @@ Seven bodies in every engine:
   every WHEEL-to-scene and wheel-to-floor contact deflect (3.351 J2: the
   chassis' collision shapes keep the engine's rigid contact on every point;
   the tyre is the Rover's only compliance, and the judge takes a chassis
-  contact's raw depth)
+  contact's raw depth). An adapter that does so declares the class
+  attribute `RIGID_CHASSIS = True`; without it the judge keeps amendment 9's
+  residual for its chassis contacts, so an adapter built before J2 is not
+  judged rigid while its chassis is still compliant)
   `common.static_deflection(P, point)` (1.5 or 3 mm) statically under the
   Rover's own weight at the point's mass. **Mapping it is the adapter's
   duty:** derive the engine's stiffness parameter (a penalty stiffness, a
@@ -225,7 +228,8 @@ resolution actually stepped; `deform_info(name)` returns the same,
   whose top is at z = 0 with the floor absent under it, or a per-contact
   friction where the engine has one; record which. **No seam either**
   (3.351 J3, carrying 3.338.D): a patch must not change the floor's
-  geometry, only its friction. `common.check_seams` (in `check_adapter`)
+  geometry, only its friction. `common.check_seams` (in `check_adapter`'s
+  default call, the one with no scene)
   drives the Rover across H7's spill with the patch's material set to the
   floor's and across the same floor with no patch, and requires the two
   to agree: the chassis' along-heading speed within 2 % of the run's speed

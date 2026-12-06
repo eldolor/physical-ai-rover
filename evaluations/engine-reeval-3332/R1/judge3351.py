@@ -30,19 +30,23 @@ from __future__ import annotations
 import argparse
 import json
 import math
+import os
 import subprocess
 import sys
 import time
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
+OUT = HERE / "results" / "mujoco-3351"
+# MuJoCo's calibration cache for these re-runs is this section's own: J2 changes
+# the fingerprint, and R1's committed entries must never be overwritten
+os.environ.setdefault("R1_MUJOCO_CALIB_DIR", str(OUT))
 sys.path.insert(0, str(HERE.parent / "harness"))
 import common as C  # noqa: E402
 import protocol as PR  # noqa: E402
 
 ENGINE, VARIANT = "mujoco", "default"
 R1_DIR = HERE / "results" / ENGINE
-OUT = HERE / "results" / "mujoco-3351"
 
 
 def _commit() -> str:
@@ -53,9 +57,14 @@ def _commit() -> str:
         return "unknown"
 
 
-def _dirty() -> bool:
-    r = subprocess.run(["git", "status", "--porcelain", "--", "../harness", "../mujoco"],
-                       capture_output=True, text=True, cwd=HERE)
+def _dirty() -> bool | None:
+    """Uncommitted changes to what makes, judges or drives these runs (None:
+    git could not say)."""
+    try:
+        r = subprocess.run(["git", "status", "--porcelain", "--", "../harness", "../mujoco",
+                            "judge3351.py"], capture_output=True, text=True, cwd=HERE, check=True)
+    except (OSError, subprocess.CalledProcessError):
+        return None
     return bool(r.stdout.strip())
 
 
@@ -164,6 +173,18 @@ def cmd_merge(a) -> int:
     if r1.exists():
         for r in json.loads(r1.read_text())["runs"]:
             before[_run_id(r)] = r
+    # R1's verdict on the SAME runs (its records of the units re-run here),
+    # so a subset is compared with the same subset, never with R1's whole scene
+    matched = [before[_run_id(r)] for r in res["runs"] if _run_id(r) in before]
+    recpoints = {p["id"]: p for p in res["points"]}
+    if a.scene == "H0":
+        # R1's brakes carry no CoM metrics: their verdict is R1's own rule
+        brakes = [r for r in matched if r.get("phase") == "brake"]
+        short = sum(r["metrics"]["stop_m"] < r["metrics"]["floor_m"] for r in brakes)
+        bars_before = {"H12.friction_floor": {"pass": bool(brakes) and not short,
+                                              "value": short}}
+    else:
+        bars_before = PR.judge(a.scene, matched, recpoints) if matched else {}
     rows = []
     for r in res["runs"]:
         b = before.get(_run_id(r))
@@ -192,8 +213,9 @@ def cmd_merge(a) -> int:
         "failing_clauses_after": why_after,
         "bars_after": {k: {"pass": v.get("pass"), "value": v.get("value")}
                        for k, v in res["bars"].items()},
-        "bars_r1": ({k: {"pass": v.get("pass"), "value": v.get("value")}
-                     for k, v in json.loads(r1.read_text())["bars"].items()} if r1.exists() else None),
+        "bars_r1_same_runs": {k: {"pass": v.get("pass"), "value": v.get("value")}
+                              for k, v in bars_before.items()},
+        "r1_runs_matched": len(matched),
         "rows": rows}
     _write(OUT / f"{a.scene}-{a.only}.compare.json", cmp_)
     print(json.dumps({k: v for k, v in cmp_.items() if k != "rows"}, indent=1, default=str))

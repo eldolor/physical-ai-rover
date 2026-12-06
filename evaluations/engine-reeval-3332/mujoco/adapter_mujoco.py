@@ -175,7 +175,10 @@ def rover_part_of_link(link: str) -> str:
 # -- the calibration cache ---------------------------------------------------------
 
 def _cal_path(variant: str) -> Path:
-    return C.results_dir(ENGINE) / f"calib-{variant}.json"
+    """R1's cache, or R1_MUJOCO_CALIB_DIR's (3.351's re-runs keep their own,
+    so R1's committed entries are never overwritten)."""
+    alt = os.environ.get("R1_MUJOCO_CALIB_DIR")
+    return (Path(alt) if alt else C.results_dir(ENGINE)) / f"calib-{variant}.json"
 
 
 class _cal_lock:
@@ -200,7 +203,10 @@ def _solver_fp() -> str:
     covers gravity, the Rover, H2 and the variant): MuJoCo's version and this
     adapter's numerical settings. An entry made under others is not reused."""
     keep = [mujoco.__version__, DT, SOLREF_RIGID, SOLIMP, SOLIMP_ROVER, ROVER_DAMPRATIO, IMPRATIO,
-            ITERATIONS, TOLERANCE, SETTLE_CAL_S]
+            ITERATIONS, TOLERANCE, SETTLE_CAL_S,
+            # 3.351 J2: the chassis rigid (a soft layer the belly touches, the
+            # cushion, calibrates differently): R1's entries are not reused
+            "J2 rigid chassis"]
     return hashlib.sha256(json.dumps(keep).encode()).hexdigest()[:16]
 
 
@@ -340,6 +346,7 @@ def _resample(path, seg):
 
 
 class Sim:
+    RIGID_CHASSIS = True        # 3.351 J2: only the wheels are compliant (ADAPTER.md)
     ENGINE = ENGINE
     VARIANTS = ("default",)
     COMPLIANT = True

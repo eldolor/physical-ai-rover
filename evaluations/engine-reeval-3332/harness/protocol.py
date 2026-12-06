@@ -242,8 +242,9 @@ class Recorder:
             del self.prev_depth[key_]              # the pair let go: its spell ends
             self.spell_f.pop(key_, None)
         for (part, b), (d, fn, nv) in pairs.items():
-            # amendment 9: on a compliant run the residual max(0, d - F_n / k)
-            # (every Rover contact is compliant at k, ADAPTER.md); rigid: d
+            # amendment 9 as R1 judged it: on a compliant run the residual
+            # max(0, d - F_n / k) on every contact; rigid: d. The judged depth
+            # is 3.351's (J2: a rigid chassis raw; J4: a wheel's patch)
             j9 = max(0.0, d - fn / self.kc) if self.kc else d
             j, how = self._judge_j4(part, b, d, fn, nv, wheel_cs, axle, sim.dt)
             if part in C.WHEELS and b == "floor":
@@ -287,7 +288,11 @@ class Recorder:
         if not self.kc:
             return d, {"judged_by": "raw (rigid run)"}
         if part not in C.WHEELS:
-            return d, {"judged_by": "raw (chassis, J2)"}
+            if getattr(self.sim, "RIGID_CHASSIS", False):
+                return d, {"judged_by": "raw (chassis, J2)"}
+            # an adapter that still makes its chassis compliant (before J2):
+            # amendment 9's residual, so its chassis is not judged rigid unfairly
+            return max(0.0, d - fn / self.kc), {"judged_by": "a9 (chassis; adapter predates J2)"}
         n = np.asarray(nv, dtype=float)
         nn = float(np.linalg.norm(n))
         f_patch = fn

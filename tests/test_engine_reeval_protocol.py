@@ -1576,10 +1576,16 @@ def test_j2_chassis_contact_is_judged_raw(H):
     pt = _pt(H, compliance="compliant_3mm")
     sc = S.build("H1", pr.P, pt, {"kind": "step", "height": 0.020, "top": "hardwood",
                                   "angle_deg": 0.0})
-    rec = _record(H, _Contacts([_contact("rover/nose", "step", 0.002, 100.0, nz=0.0)]), sc, pt)
-    d = pr.h12_depth(rec, sc, 0.03)
+    class Rigid(_Contacts):
+        RIGID_CHASSIS = True
+    nose = [_contact("rover/nose", "step", 0.002, 100.0, nz=0.0)]
+    d = pr.h12_depth(_record(H, Rigid(nose), sc, pt), sc, 0.03)
     assert d["bodies"]["step"]["a9_pass"] is True and d["bodies"]["step"]["pass"] is False
     assert d["bodies"]["step"]["contact"]["judged_by"] == "raw (chassis, J2)"
+    # an adapter that has not declared its chassis rigid keeps amendment 9's residual
+    d = pr.h12_depth(_record(H, _Contacts(nose), sc, pt), sc, 0.03)
+    assert d["bodies"]["step"]["pass"] is True
+    assert d["bodies"]["step"]["contact"]["judged_by"].startswith("a9 (chassis")
 
 
 def test_j5_balance_only_at_rest(H):
