@@ -142,7 +142,7 @@ board` lists open steps. **Whoever merges moves the section's line to
 
 **Waiting on the user**
 
-* **Deploys:** the twin is live from `dev` `ecba72792` (2026-12-05, 3.331.G; under `v/<VERSION>-<sha12>/` since 3.310). Both Lambda functions from `e3736502c` (2026-12-04, change set `code-only-e3736502c`; 3.267, 3.309). Cloud sessions deploy the
+* **Deploys:** the twin is live from `dev` `f2939cf00` (2026-12-06, 3.105.B; under `v/<VERSION>-<sha12>/` since 3.310). Both Lambda functions from `e3736502c` (2026-12-04, change set `code-only-e3736502c`; 3.267, 3.309). Cloud sessions deploy the
   twin only (IAM `vision-picar-deployer`); the orchestrator does so unasked after a twin change
   lands, others ask (the user, 2026-11-21).
 * **The board's brain is `c1b43d59`** (2026-12-04, D-30): update it only when asked (`tools/jetson/README.md`).
@@ -159,7 +159,7 @@ board` lists open steps. **Whoever merges moves the section's line to
 * 3.136.B-E, R: the board's steady state, latencies, heat, power; the sudo revert.
 * 3.151 (F2's new record).
 * 3.143: V3's slippers miss; the soak's brain record (3.342) waits on a board run (3.342.B).
-* 3.105: a nav2 never up holds explore to its limit.
+* 3.105.BL: the live `nav2_stuck` run (desktop); measure the Jetson's nav2 lag before its image is rebuilt (3.105.B).
 * The tour's goal 6 (garage exit) fails 0/3 (3.57, 3.67, 3.68).
 * 3.70: room labels 46 of 90 (bar 95%); S6's tiers R2/R3 FAILED, S7 undid the collapse but FAILED labels 42/90 (12-02); S8, S9 FAILED D1 in the houses (56/57), the door finder's wide tier is OFF (`room_label_doors`); S6J on the Jetson; S4 and M1-M3 wait on a saved map.
 * 3.175-3.178 (the user, 2026-11-12): 3.175 a moved target's memory; 3.176
