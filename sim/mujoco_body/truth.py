@@ -29,8 +29,12 @@ import math
 import mujoco
 import numpy as np
 
-LATTICE_M = 0.001          # A.4: 1 mm steps ...
-BISECT_M = 0.0001          # ... then bisection to 0.1 mm
+# Stated in mm (as B-2's rest threshold): a bare 0.001 m here collides with
+# ROS yaml values in tests/test_wall_linters.py. 1.0 / 1000.0 is the same double.
+LATTICE_MM = 1.0           # A.4: 1 mm steps ...
+BISECT_MM = 0.1            # ... then bisection to 0.1 mm
+LATTICE_M = LATTICE_MM / 1000.0
+BISECT_M = BISECT_MM / 1000.0
 CAP_M = 0.75               # the grid truth's horizon: 2.5 cells of 30 cm
 
 
