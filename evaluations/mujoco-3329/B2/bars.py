@@ -89,7 +89,11 @@ def b1() -> dict:
     contract = {k: v for k, v in tests.items() if "test_robot_contract" in k}
     not_met = sorted(k for k, v in contract.items() if v in ("failed", "xfailed"))
     imports_ok = all(v == "passed" for k, v in tests.items() if "test_robot_contract" not in k)
-    return {"met": not not_met and imports_ok, "contract_tests": len(contract),
+    # Met only on a run that ran: every contract row accounted for, none
+    # failed, at least one passed (review: an all-skipped run is not a pass).
+    ran = (len(contract) > 0 and sum(v == "passed" for v in contract.values()) > 0
+           and all(v in ("passed", "skipped", "failed", "xfailed") for v in contract.values()))
+    return {"met": ran and not not_met and imports_ok, "contract_tests": len(contract),
             "contract_passed": sum(v == "passed" for v in contract.values()),
             "contract_skipped": sorted(k for k, v in contract.items() if v == "skipped"),
             "contract_not_met": not_met, "import_checks_passed": imports_ok, "tests": tests}

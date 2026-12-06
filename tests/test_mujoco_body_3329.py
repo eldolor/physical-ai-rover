@@ -208,14 +208,14 @@ def test_only_the_factory_picks_the_body():
 def test_the_factory_builds_it_and_refuses_what_it_cannot_model(monkeypatch):
     from robot.factory import get_robot
     from sim.mujoco_body.robot import MujocoRobot
-    for k in ("SIM_MOVERS", "SIM_SLIP_LOW", "SIM_LOW_STEP", "SIM_ODOM_DRIFT", "ROBOT_DRIVE",
+    for k in ("SIM_MOVERS", "SIM_SLIP_LOW", "SIM_LOW_STEP", "SIM_ODOM_DRIFT", "ROBOT_DRIVE", "SIM_IMU_NOISE",
               "SIM_BATTERY_V"):
         monkeypatch.delenv(k, raising=False)
     monkeypatch.setenv("ROBOT_MODE", "mujoco")
     monkeypatch.setenv("SIM_MAP", "scaled_house")
     bot = get_robot()
     assert type(bot) is MujocoRobot and bot.world.map_name == "scaled_house"
-    for k, v in (("SIM_MOVERS", "hallway_crossing"), ("SIM_SLIP_LOW", "1"),
+    for k, v in (("SIM_MOVERS", "hallway_crossing"), ("SIM_SLIP_LOW", "1"), ("SIM_IMU_NOISE", "1"),
                  ("SIM_ODOM_DRIFT", "1.0,0.97")):
         monkeypatch.setenv(k, v)
         with pytest.raises(ValueError, match="mujoco"):
@@ -308,6 +308,8 @@ def test_stop_zeroes_the_setpoint_without_waiting_for_the_lock():
         t.start()
         t.join(0.2)
         assert bot.body.setpoint == (0.0, 0.0)
+        assert not t.is_alive()        # the whole stop ran: it never waits on the lock
+        assert bot.stop_count == 1 and bot._cmd_left_rad_s == 0.0
     finally:
         bot._lock.release()
     t.join(2)

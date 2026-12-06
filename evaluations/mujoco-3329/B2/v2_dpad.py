@@ -124,6 +124,7 @@ def run(port: int, shots: Path) -> dict:
                                           ("left", "#btn-left", HOLD_S, False),
                                           ("forward_to_wall", "#btn-forward", WALL_S, True)):
                 pose0, odo0 = _pose(url), _get(url, "/odometry")
+                started = time.monotonic()      # the server's `at` is the same system clock
                 held, stopped, _ = _hold(page, url, sel, secs, until_stopped=wall)
                 pose_release = _pose(url)
                 refusal = (_get(url, "/health").get("last_refusal") or {})
@@ -142,7 +143,8 @@ def run(port: int, shots: Path) -> dict:
                 steps.append({"step": name, "held_s": round(held, 2), "stopped_while_held": stopped,
                               "pose_before": pose0, "pose_at_release": pose_release,
                               "pose_2s_after_release": pose_after, "odometry_before": odo0,
-                              "odometry_after": odo1, "last_refusal": refusal})
+                              "odometry_after": odo1, "last_refusal": refusal,
+                              "refusal_in_this_step": (refusal.get("at") or 0) >= started})
             out["page_errors"] = errors
             b.close()
         out["steps"] = steps
@@ -160,10 +162,14 @@ def run(port: int, shots: Path) -> dict:
         out["left_encoder_turned_deg"] = round(abs((s2["odometry_after"]["heading_deg"]
                                                     - s2["odometry_before"]["heading_deg"] + 540)
                                                    % 360 - 180), 1)
-        out["wall_stop_reason"] = s3["last_refusal"].get("reason")
+        out["wall_stop_reason"] = (s3["last_refusal"].get("reason")
+                                   if s3["refusal_in_this_step"] else None)
+        out["wall_moved_m"] = round(moved(s3), 3)
+        # Step 3 must travel, be stopped while held, and the stop must be a
+        # refusal by the veto in THIS step (review: not a stale one).
         out["met"] = (out["forward_moved_m"] > 0.2 and out["left_turned_deg"] > 5
-                      and s3["stopped_while_held"] and out["wall_stop_reason"] == "safety_distance"
-                      and not out["page_errors"])
+                      and out["wall_moved_m"] > 0.1 and s3["stopped_while_held"]
+                      and out["wall_stop_reason"] == "safety_distance" and not out["page_errors"])
         return out
     finally:
         proc.terminate()

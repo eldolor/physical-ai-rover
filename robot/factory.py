@@ -291,9 +291,9 @@ def _mujoco_body(config: dict) -> RobotInterface:
         raise ValueError("mode: mujoco has no sensor noise yet (sim.sensor_noise.enabled)")
     if (sim_config.get("odom_drift") or {}).get("enabled", False) or os.environ.get("SIM_ODOM_DRIFT"):
         raise ValueError("mode: mujoco has no odometry drift yet (sim.odom_drift, SIM_ODOM_DRIFT)")
-    for name in ("SIM_SLIP_LOW", "SIM_LOW_STEP"):
+    for name in ("SIM_SLIP_LOW", "SIM_LOW_STEP", "SIM_IMU_NOISE"):
         if os.environ.get(name):
-            raise ValueError(f"mode: mujoco has no grid terrain rules: unset {name} (3.329.C)")
+            raise ValueError(f"mode: mujoco does not model {name} yet: unset it (3.329.C, A.3)")
     from sim.mujoco_body.robot import MujocoRobot
 
     body = MujocoRobot(_sim_world(config), realtime=bool(sim_config.get("realtime", False)))

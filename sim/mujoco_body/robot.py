@@ -239,10 +239,17 @@ class MujocoRobot(MockRobot):
         self._rev = []
         scan = bin_scan(pts, self.lidar_yaw_deg, RANGE_MIN_M, RANGE_MAX_M, prev=self._prev_bins)
         self._prev_bins = bin_points(pts, self.lidar_yaw_deg, RANGE_MIN_M, RANGE_MAX_M)
-        scan.pop("carried", None)
-        self._scan = scan
+        carried = scan.pop("carried", False)
+        prev_oldest = getattr(self, "_rev_oldest", None)
+        self._rev_oldest = pts[0][2]
         self.last_points = pts              # the revolution's raw points (truth about the sensor)
-        self._scan_oldest = pts[0][2]
+        if scan.get("ranges_m") is None:    # too much of the ring unseen: no scan (as the driver)
+            self._scan, self._scan_oldest = None, None
+            return
+        self._scan = scan
+        # Aged by the older revolution when a bin was carried from it, as
+        # robot/lidar_ld19.py ages its scan (review).
+        self._scan_oldest = prev_oldest if (carried and prev_oldest is not None) else pts[0][2]
 
     def _travel_m(self) -> tuple:
         """Each side's odometer: its encoder wheel's travel since start, in
@@ -272,13 +279,22 @@ class MujocoRobot(MockRobot):
         """Zero the command, then say so. The body's setpoint is zeroed
         FIRST and without the lock (one attribute write, which the speed loop
         reads each 10 ms): `/stop` and the watchdog never wait behind a
-        stepping wheel loop (review). `step()` zeroes it again whenever the
-        command is zero, so a racing write cannot leave the wheels driving."""
+        stepping wheel loop (reviews); so are the command and `stop_count`.
+        `step()` zeroes the setpoint again whenever the command is zero, so a
+        racing write cannot leave the wheels driving."""
+        # Lock-free, in this order: the wheels, the command, and the count a
+        # verb or the wheel loop checks after each write (3.22, 3.76 A2), so
+        # a writer racing this stop sees it and zeroes its own write.
         self.body.setpoint = (0.0, 0.0)
-        with self._lock:
-            out = super().stop()
-            self.body.set_wheel_velocity(0.0, 0.0)
-            return out
+        self._cmd_left_rad_s = 0.0
+        self._cmd_right_rad_s = 0.0
+        self.stop_count += 1
+        # Nothing here touches MjData, so no lock at all (as MockRobot.stop).
+        if self.battery is not None:
+            self.battery.driving(False)
+            self._update_charge()
+        self.world._record("STOP")
+        return {"action": "stop"}
 
     def drive_wheels(self, left_rad_s: float, right_rad_s: float, duration: float) -> dict:
         """`MockRobot`'s, ending through `set_wheel_velocity(0, 0)`: its own

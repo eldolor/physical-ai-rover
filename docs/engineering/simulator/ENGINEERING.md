@@ -308,7 +308,7 @@ needs `requirements-mujoco.txt`; its tests and its contract row skip without it.
   (3.329.AU): `robot/factory.py` `_mujoco_body()` builds it in the house
   `SIM_MAP` (or `sim_map`) names, with `sim.realtime` and `SIM_BATTERY_V`
   as under `mode: sim`; it refuses MuJoCo missing, `sim.sensor_noise`,
-  `sim.odom_drift` / `SIM_ODOM_DRIFT`, `SIM_SLIP_LOW`, `SIM_LOW_STEP`, movers
+  `sim.odom_drift` / `SIM_ODOM_DRIFT`, `SIM_SLIP_LOW`, `SIM_LOW_STEP`, `SIM_IMU_NOISE`, movers
   (`SIM_MOVERS`) and a house with a drop cell, rather than drop them
   silently. `world.mode` stays `sim`: the GridWorld takes the body's pose
   (`pose_grid()`) after every advance, so `MockWorld` maps from where the
@@ -333,8 +333,9 @@ needs `requirements-mujoco.txt`; its tests and its contract row skip without it.
     `robot.lidar_ld19.bin_scan()` (nearest per 1-degree beam, the previous
     revolution's carry): 360 beams, -180..179. `max_range_m` is ignored, as
     the car's lidar ignores it. `sensor_age_s()` is the oldest point's age on
-    the sim clock (the safety layer's `_aged()` reads it); `last_points` is
-    the revolution's raw points.
+    the sim clock, the previous revolution's when a bin was carried from it
+    (the safety layer's `_aged()` reads it); a revolution `bin_scan` finds
+    unusable leaves no scan. `last_points` is the revolution's raw points.
   * **Depth grid, on call:** the level row's 8 zones over 60 deg from the
     lens (the xacro's `pan_x` + `camera_x` ahead, panned by the world's pan,
     0.210 m up), level in the chassis' plane (the 15 deg camera pitch is the
@@ -357,6 +358,12 @@ needs `requirements-mujoco.txt`; its tests and its contract row skip without it.
     world's clock (the settle's samples fall before 0).
   * **One lock** (`RLock`) around everything that steps or reads `MjData`:
     the server reads sensors on its threadpool while the wheel loop steps.
+    `stop()` takes no lock (it touches no `MjData`): it zeroes the speed
+    loop's setpoint, the command and bumps `stop_count`, in that order, so
+    `/stop` and the watchdog never wait behind a step. Every step zeroes the
+    setpoint whenever the command is zero (only ever toward zero), so no path
+    that zeroes the command fields alone, nor a write racing a stop, leaves
+    the wheels driving.
 * **Not yet:** movers, terrain scenes, drops, the heartbeat, sensor noise.
 
 The bars' scripts are `evaluations/mujoco-3329/B/` (B-1: `bars.py` for S1,
