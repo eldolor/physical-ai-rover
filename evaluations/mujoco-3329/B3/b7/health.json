@@ -1,0 +1,2962 @@
+[
+ {
+  "t": 0.0,
+  "wheel_loop": {
+   "moving_ticks": 0,
+   "late_ticks": 0,
+   "max_dt_s": 0.0,
+   "period_s": 0.05
+  },
+  "last_refusal": {
+   "reason": "watchdog",
+   "detail": "no command for over 1.0s -- motors stopped",
+   "driver": null,
+   "at": 6070.265241627,
+   "seconds_ago": 6.69
+  }
+ },
+ {
+  "t": 10.0,
+  "wheel_loop": {
+   "moving_ticks": 152,
+   "late_ticks": 0,
+   "max_dt_s": 0.0624,
+   "period_s": 0.05
+  },
+  "last_refusal": {
+   "reason": "preempted",
+   "detail": "brain is driving -- one autonomous driver at a time, so ros was refused until it lapses",
+   "driver": "ros",
+   "at": 6077.931485433,
+   "seconds_ago": 9.04
+  }
+ },
+ {
+  "t": 20.0,
+  "wheel_loop": {
+   "moving_ticks": 294,
+   "late_ticks": 0,
+   "max_dt_s": 0.0624,
+   "period_s": 0.05
+  },
+  "last_refusal": {
+   "reason": "preempted",
+   "detail": "brain is driving -- one autonomous driver at a time, so ros was refused until it lapses",
+   "driver": "ros",
+   "at": 6094.960952591,
+   "seconds_ago": 2.02
+  }
+ },
+ {
+  "t": 30.0,
+  "wheel_loop": {
+   "moving_ticks": 477,
+   "late_ticks": 0,
+   "max_dt_s": 0.0624,
+   "period_s": 0.05
+  },
+  "last_refusal": {
+   "reason": "safety_distance",
+   "detail": "forward clamped: 19.6cm <= 20cm (floor_band, aged 160 ms)",
+   "driver": "ros",
+   "at": 6106.974179879,
+   "seconds_ago": 0.02
+  }
+ },
+ {
+  "t": 40.1,
+  "wheel_loop": {
+   "moving_ticks": 620,
+   "late_ticks": 0,
+   "max_dt_s": 0.0624,
+   "period_s": 0.05
+  },
+  "last_refusal": {
+   "reason": "preempted",
+   "detail": "brain is driving -- one autonomous driver at a time, so ros was refused until it lapses",
+   "driver": "ros",
+   "at": 6116.642007558,
+   "seconds_ago": 0.36
+  }
+ },
+ {
+  "t": 50.1,
+  "wheel_loop": {
+   "moving_ticks": 797,
+   "late_ticks": 0,
+   "max_dt_s": 0.0624,
+   "period_s": 0.05
+  },
+  "last_refusal": {
+   "reason": "preempted",
+   "detail": "brain is driving -- one autonomous driver at a time, so ros was refused until it lapses",
+   "driver": "ros",
+   "at": 6116.642007558,
+   "seconds_ago": 10.37
+  }
+ },
+ {
+  "t": 60.1,
+  "wheel_loop": {
+   "moving_ticks": 947,
+   "late_ticks": 0,
+   "max_dt_s": 0.0624,
+   "period_s": 0.05
+  },
+  "last_refusal": {
+   "reason": "preempted",
+   "detail": "brain is driving -- one autonomous driver at a time, so ros was refused until it lapses",
+   "driver": "ros",
+   "at": 6131.485226213,
+   "seconds_ago": 5.55
+  }
+ },
+ {
+  "t": 70.1,
+  "wheel_loop": {
+   "moving_ticks": 1130,
+   "late_ticks": 0,
+   "max_dt_s": 0.0624,
+   "period_s": 0.05
+  },
+  "last_refusal": {
+   "reason": "preempted",
+   "detail": "brain is driving -- one autonomous driver at a time, so ros was refused until it lapses",
+   "driver": "ros",
+   "at": 6131.485226213,
+   "seconds_ago": 15.56
+  }
+ },
+ {
+  "t": 80.1,
+  "wheel_loop": {
+   "moving_ticks": 1309,
+   "late_ticks": 0,
+   "max_dt_s": 0.0628,
+   "period_s": 0.05
+  },
+  "last_refusal": {
+   "reason": "preempted",
+   "detail": "brain is driving -- one autonomous driver at a time, so ros was refused until it lapses",
+   "driver": "ros",
+   "at": 6131.485226213,
+   "seconds_ago": 25.57
+  }
+ },
+ {
+  "t": 90.1,
+  "wheel_loop": {
+   "moving_ticks": 1448,
+   "late_ticks": 0,
+   "max_dt_s": 0.0628,
+   "period_s": 0.05
+  },
+  "last_refusal": {
+   "reason": "safety_distance",
+   "detail": "forward clamped: 17.4cm <= 20cm (scan_footprint, aged 192 ms)",
+   "driver": "ros",
+   "at": 6167.061112972,
+   "seconds_ago": 0.01
+  }
+ },
+ {
+  "t": 100.1,
+  "wheel_loop": {
+   "moving_ticks": 1530,
+   "late_ticks": 0,
+   "max_dt_s": 0.0628,
+   "period_s": 0.05
+  },
+  "last_refusal": {
+   "reason": "safety_distance",
+   "detail": "forward clamped: 19.6cm <= 20cm (scan_footprint)",
+   "driver": "ros",
+   "at": 6170.72471127,
+   "seconds_ago": 6.35
+  }
+ },
+ {
+  "t": 110.1,
+  "wheel_loop": {
+   "moving_ticks": 1682,
+   "late_ticks": 0,
+   "max_dt_s": 0.0628,
+   "period_s": 0.05
+  },
+  "last_refusal": {
+   "reason": "safety_distance",
+   "detail": "forward clamped: 19.6cm <= 20cm (scan_footprint)",
+   "driver": "ros",
+   "at": 6170.72471127,
+   "seconds_ago": 16.36
+  }
+ },
+ {
+  "t": 120.1,
+  "wheel_loop": {
+   "moving_ticks": 1833,
+   "late_ticks": 0,
+   "max_dt_s": 0.0628,
+   "period_s": 0.05
+  },
+  "last_refusal": {
+   "reason": "safety_distance",
+   "detail": "forward clamped: 19.6cm <= 20cm (scan_footprint)",
+   "driver": "ros",
+   "at": 6170.72471127,
+   "seconds_ago": 26.37
+  }
+ },
+ {
+  "t": 130.2,
+  "wheel_loop": {
+   "moving_ticks": 2017,
+   "late_ticks": 0,
+   "max_dt_s": 0.0628,
+   "period_s": 0.05
+  },
+  "last_refusal": {
+   "reason": "safety_distance",
+   "detail": "forward clamped: 19.6cm <= 20cm (scan_footprint)",
+   "driver": "ros",
+   "at": 6170.72471127,
+   "seconds_ago": 36.38
+  }
+ },
+ {
+  "t": 140.2,
+  "wheel_loop": {
+   "moving_ticks": 2200,
+   "late_ticks": 0,
+   "max_dt_s": 0.0655,
+   "period_s": 0.05
+  },
+  "last_refusal": {
+   "reason": "safety_distance",
+   "detail": "forward clamped: 18.4cm <= 20cm (scan_footprint, aged 136 ms)",
+   "driver": "ros",
+   "at": 6217.104288223,
+   "seconds_ago": 0.01
+  }
+ },
+ {
+  "t": 150.2,
+  "wheel_loop": {
+   "moving_ticks": 2364,
+   "late_ticks": 0,
+   "max_dt_s": 0.0655,
+   "period_s": 0.05
+  },
+  "last_refusal": {
+   "reason": "safety_distance",
+   "detail": "forward clamped: 19.4cm <= 20cm (floor_band, aged 122 ms)",
+   "driver": "ros",
+   "at": 6221.988845028,
+   "seconds_ago": 5.14
+  }
+ },
+ {
+  "t": 160.2,
+  "wheel_loop": {
+   "moving_ticks": 2524,
+   "late_ticks": 0,
+   "max_dt_s": 0.0655,
+   "period_s": 0.05
+  },
+  "last_refusal": {
+   "reason": "preempted",
+   "detail": "brain is driving -- one autonomous driver at a time, so ros was refused until it lapses",
+   "driver": "ros",
+   "at": 6227.837765839,
+   "seconds_ago": 9.3
+  }
+ },
+ {
+  "t": 170.2,
+  "wheel_loop": {
+   "moving_ticks": 2708,
+   "late_ticks": 0,
+   "max_dt_s": 0.0655,
+   "period_s": 0.05
+  },
+  "last_refusal": {
+   "reason": "preempted",
+   "detail": "brain is driving -- one autonomous driver at a time, so ros was refused until it lapses",
+   "driver": "ros",
+   "at": 6227.837765839,
+   "seconds_ago": 19.31
+  }
+ },
+ {
+  "t": 180.2,
+  "wheel_loop": {
+   "moving_ticks": 2791,
+   "late_ticks": 0,
+   "max_dt_s": 0.0655,
+   "period_s": 0.05
+  },
+  "last_refusal": {
+   "reason": "safety_distance",
+   "detail": "forward clamped: 20.0cm <= 20cm (floor_band, aged 157 ms)",
+   "driver": "ros",
+   "at": 6247.726277103,
+   "seconds_ago": 9.43
+  }
+ },
+ {
+  "t": 190.2,
+  "wheel_loop": {
+   "moving_ticks": 2936,
+   "late_ticks": 0,
+   "max_dt_s": 0.0655,
+   "period_s": 0.05
+  },
+  "last_refusal": {
+   "reason": "safety_distance",
+   "detail": "Blocked REVERSE: stopped after 0.0cm through ROS -- the wheels did not carry it out (the safety vet, or the chain, held them)",
+   "driver": "brain",
+   "at": 6265.641633696,
+   "seconds_ago": 1.53
+  }
+ },
+ {
+  "t": 200.2,
+  "wheel_loop": {
+   "moving_ticks": 3093,
+   "late_ticks": 0,
+   "max_dt_s": 0.0655,
+   "period_s": 0.05
+  },
+  "last_refusal": {
+   "reason": "preempted",
+   "detail": "brain is driving -- one autonomous driver at a time, so ros was refused until it lapses",
+   "driver": "ros",
+   "at": 6269.832377877,
+   "seconds_ago": 7.35
+  }
+ },
+ {
+  "t": 210.2,
+  "wheel_loop": {
+   "moving_ticks": 3278,
+   "late_ticks": 0,
+   "max_dt_s": 0.0655,
+   "period_s": 0.05
+  },
+  "last_refusal": {
+   "reason": "safety_distance",
+   "detail": "forward clamped: 19.7cm <= 20cm (floor_band, aged 117 ms)",
+   "driver": "ros",
+   "at": 6287.183238364,
+   "seconds_ago": 0.01
+  }
+ },
+ {
+  "t": 220.3,
+  "wheel_loop": {
+   "moving_ticks": 3362,
+   "late_ticks": 0,
+   "max_dt_s": 0.0655,
+   "period_s": 0.05
+  },
+  "last_refusal": {
+   "reason": "safety_distance",
+   "detail": "forward clamped: 18.9cm <= 20cm (floor_band)",
+   "driver": "ros",
+   "at": 6288.723896043,
+   "seconds_ago": 8.48
+  }
+ },
+ {
+  "t": 230.3,
+  "wheel_loop": {
+   "moving_ticks": 3488,
+   "late_ticks": 0,
+   "max_dt_s": 0.0655,
+   "period_s": 0.05
+  },
+  "last_refusal": {
+   "reason": "preempted",
+   "detail": "brain is driving -- one autonomous driver at a time, so ros was refused until it lapses",
+   "driver": "ros",
+   "at": 6306.790087905,
+   "seconds_ago": 0.43
+  }
+ },
+ {
+  "t": 240.3,
+  "wheel_loop": {
+   "moving_ticks": 3667,
+   "late_ticks": 0,
+   "max_dt_s": 0.0655,
+   "period_s": 0.05
+  },
+  "last_refusal": {
+   "reason": "preempted",
+   "detail": "brain is driving -- one autonomous driver at a time, so ros was refused until it lapses",
+   "driver": "ros",
+   "at": 6306.790087905,
+   "seconds_ago": 10.44
+  }
+ },
+ {
+  "t": 250.3,
+  "wheel_loop": {
+   "moving_ticks": 3832,
+   "late_ticks": 0,
+   "max_dt_s": 0.0655,
+   "period_s": 0.05
+  },
+  "last_refusal": {
+   "reason": "preempted",
+   "detail": "brain is driving -- one autonomous driver at a time, so ros was refused until it lapses",
+   "driver": "ros",
+   "at": 6306.790087905,
+   "seconds_ago": 20.45
+  }
+ },
+ {
+  "t": 260.3,
+  "wheel_loop": {
+   "moving_ticks": 3871,
+   "late_ticks": 0,
+   "max_dt_s": 0.0655,
+   "period_s": 0.05
+  },
+  "last_refusal": {
+   "reason": "preempted",
+   "detail": "brain is driving -- one autonomous driver at a time, so ros was refused until it lapses",
+   "driver": "ros",
+   "at": 6328.184742157,
+   "seconds_ago": 9.06
+  }
+ },
+ {
+  "t": 270.3,
+  "wheel_loop": {
+   "moving_ticks": 4024,
+   "late_ticks": 0,
+   "max_dt_s": 0.0655,
+   "period_s": 0.05
+  },
+  "last_refusal": {
+   "reason": "preempted",
+   "detail": "brain is driving -- one autonomous driver at a time, so ros was refused until it lapses",
+   "driver": "ros",
+   "at": 6328.184742157,
+   "seconds_ago": 19.07
+  }
+ },
+ {
+  "t": 280.3,
+  "wheel_loop": {
+   "moving_ticks": 4098,
+   "late_ticks": 0,
+   "max_dt_s": 0.0655,
+   "period_s": 0.05
+  },
+  "last_refusal": {
+   "reason": "preempted",
+   "detail": "brain is driving -- one autonomous driver at a time, so ros was refused until it lapses",
+   "driver": "ros",
+   "at": 6328.184742157,
+   "seconds_ago": 29.08
+  }
+ },
+ {
+  "t": 290.3,
+  "wheel_loop": {
+   "moving_ticks": 4249,
+   "late_ticks": 0,
+   "max_dt_s": 0.0655,
+   "period_s": 0.05
+  },
+  "last_refusal": {
+   "reason": "preempted",
+   "detail": "brain is driving -- one autonomous driver at a time, so ros was refused until it lapses",
+   "driver": "ros",
+   "at": 6328.184742157,
+   "seconds_ago": 39.09
+  }
+ },
+ {
+  "t": 300.3,
+  "wheel_loop": {
+   "moving_ticks": 4332,
+   "late_ticks": 0,
+   "max_dt_s": 0.0655,
+   "period_s": 0.05
+  },
+  "last_refusal": {
+   "reason": "preempted",
+   "detail": "brain is driving -- one autonomous driver at a time, so ros was refused until it lapses",
+   "driver": "ros",
+   "at": 6328.184742157,
+   "seconds_ago": 49.1
+  }
+ },
+ {
+  "t": 310.3,
+  "wheel_loop": {
+   "moving_ticks": 4474,
+   "late_ticks": 0,
+   "max_dt_s": 0.0655,
+   "period_s": 0.05
+  },
+  "last_refusal": {
+   "reason": "preempted",
+   "detail": "brain is driving -- one autonomous driver at a time, so ros was refused until it lapses",
+   "driver": "ros",
+   "at": 6384.626483641,
+   "seconds_ago": 2.67
+  }
+ },
+ {
+  "t": 320.4,
+  "wheel_loop": {
+   "moving_ticks": 4593,
+   "late_ticks": 0,
+   "max_dt_s": 0.0655,
+   "period_s": 0.05
+  },
+  "last_refusal": {
+   "reason": "preempted",
+   "detail": "brain is driving -- one autonomous driver at a time, so ros was refused until it lapses",
+   "driver": "ros",
+   "at": 6384.626483641,
+   "seconds_ago": 12.69
+  }
+ },
+ {
+  "t": 330.4,
+  "wheel_loop": {
+   "moving_ticks": 4692,
+   "late_ticks": 0,
+   "max_dt_s": 0.0754,
+   "period_s": 0.05
+  },
+  "last_refusal": {
+   "reason": "preempted",
+   "detail": "brain is driving -- one autonomous driver at a time, so ros was refused until it lapses",
+   "driver": "ros",
+   "at": 6384.626483641,
+   "seconds_ago": 22.7
+  }
+ },
+ {
+  "t": 340.4,
+  "wheel_loop": {
+   "moving_ticks": 4871,
+   "late_ticks": 0,
+   "max_dt_s": 0.0754,
+   "period_s": 0.05
+  },
+  "last_refusal": {
+   "reason": "preempted",
+   "detail": "brain is driving -- one autonomous driver at a time, so ros was refused until it lapses",
+   "driver": "ros",
+   "at": 6384.626483641,
+   "seconds_ago": 32.71
+  }
+ },
+ {
+  "t": 350.4,
+  "wheel_loop": {
+   "moving_ticks": 5055,
+   "late_ticks": 0,
+   "max_dt_s": 0.0754,
+   "period_s": 0.05
+  },
+  "last_refusal": {
+   "reason": "preempted",
+   "detail": "brain is driving -- one autonomous driver at a time, so ros was refused until it lapses",
+   "driver": "ros",
+   "at": 6384.626483641,
+   "seconds_ago": 42.72
+  }
+ },
+ {
+  "t": 360.4,
+  "wheel_loop": {
+   "moving_ticks": 5238,
+   "late_ticks": 0,
+   "max_dt_s": 0.0754,
+   "period_s": 0.05
+  },
+  "last_refusal": {
+   "reason": "preempted",
+   "detail": "brain is driving -- one autonomous driver at a time, so ros was refused until it lapses",
+   "driver": "ros",
+   "at": 6384.626483641,
+   "seconds_ago": 52.73
+  }
+ },
+ {
+  "t": 370.4,
+  "wheel_loop": {
+   "moving_ticks": 5380,
+   "late_ticks": 0,
+   "max_dt_s": 0.0754,
+   "period_s": 0.05
+  },
+  "last_refusal": {
+   "reason": "preempted",
+   "detail": "brain is driving -- one autonomous driver at a time, so ros was refused until it lapses",
+   "driver": "ros",
+   "at": 6443.942045554,
+   "seconds_ago": 3.42
+  }
+ },
+ {
+  "t": 380.4,
+  "wheel_loop": {
+   "moving_ticks": 5562,
+   "late_ticks": 0,
+   "max_dt_s": 0.0754,
+   "period_s": 0.05
+  },
+  "last_refusal": {
+   "reason": "preempted",
+   "detail": "brain is driving -- one autonomous driver at a time, so ros was refused until it lapses",
+   "driver": "ros",
+   "at": 6443.942045554,
+   "seconds_ago": 13.43
+  }
+ },
+ {
+  "t": 390.4,
+  "wheel_loop": {
+   "moving_ticks": 5605,
+   "late_ticks": 0,
+   "max_dt_s": 0.0754,
+   "period_s": 0.05
+  },
+  "last_refusal": {
+   "reason": "preempted",
+   "detail": "brain is driving -- one autonomous driver at a time, so ros was refused until it lapses",
+   "driver": "ros",
+   "at": 6458.885925452,
+   "seconds_ago": 8.5
+  }
+ },
+ {
+  "t": 400.4,
+  "wheel_loop": {
+   "moving_ticks": 5788,
+   "late_ticks": 0,
+   "max_dt_s": 0.0754,
+   "period_s": 0.05
+  },
+  "last_refusal": {
+   "reason": "preempted",
+   "detail": "brain is driving -- one autonomous driver at a time, so ros was refused until it lapses",
+   "driver": "ros",
+   "at": 6458.885925452,
+   "seconds_ago": 18.51
+  }
+ },
+ {
+  "t": 410.5,
+  "wheel_loop": {
+   "moving_ticks": 5919,
+   "late_ticks": 0,
+   "max_dt_s": 0.0754,
+   "period_s": 0.05
+  },
+  "last_refusal": {
+   "reason": "preempted",
+   "detail": "brain is driving -- one autonomous driver at a time, so ros was refused until it lapses",
+   "driver": "ros",
+   "at": 6486.027695878,
+   "seconds_ago": 1.39
+  }
+ },
+ {
+  "t": 420.5,
+  "wheel_loop": {
+   "moving_ticks": 5994,
+   "late_ticks": 0,
+   "max_dt_s": 0.0754,
+   "period_s": 0.05
+  },
+  "last_refusal": {
+   "reason": "preempted",
+   "detail": "brain is driving -- one autonomous driver at a time, so ros was refused until it lapses",
+   "driver": "ros",
+   "at": 6486.027695878,
+   "seconds_ago": 11.39
+  }
+ },
+ {
+  "t": 430.5,
+  "wheel_loop": {
+   "moving_ticks": 6134,
+   "late_ticks": 0,
+   "max_dt_s": 0.0754,
+   "period_s": 0.05
+  },
+  "last_refusal": {
+   "reason": "preempted",
+   "detail": "brain is driving -- one autonomous driver at a time, so ros was refused until it lapses",
+   "driver": "ros",
+   "at": 6486.027695878,
+   "seconds_ago": 21.4
+  }
+ },
+ {
+  "t": 440.5,
+  "wheel_loop": {
+   "moving_ticks": 6221,
+   "late_ticks": 0,
+   "max_dt_s": 0.0754,
+   "period_s": 0.05
+  },
+  "last_refusal": {
+   "reason": "preempted",
+   "detail": "brain is driving -- one autonomous driver at a time, so ros was refused until it lapses",
+   "driver": "ros",
+   "at": 6486.027695878,
+   "seconds_ago": 31.46
+  }
+ },
+ {
+  "t": 450.5,
+  "wheel_loop": {
+   "moving_ticks": 6287,
+   "late_ticks": 0,
+   "max_dt_s": 0.0754,
+   "period_s": 0.05
+  },
+  "last_refusal": {
+   "reason": "preempted",
+   "detail": "brain is driving -- one autonomous driver at a time, so ros was refused until it lapses",
+   "driver": "ros",
+   "at": 6486.027695878,
+   "seconds_ago": 41.47
+  }
+ },
+ {
+  "t": 460.6,
+  "wheel_loop": {
+   "moving_ticks": 6381,
+   "late_ticks": 0,
+   "max_dt_s": 0.0754,
+   "period_s": 0.05
+  },
+  "last_refusal": {
+   "reason": "safety_distance",
+   "detail": "reverse clamped: 19.7cm <= 20cm (scan_footprint)",
+   "driver": "ros",
+   "at": 6533.472796985,
+   "seconds_ago": 4.03
+  }
+ },
+ {
+  "t": 470.6,
+  "wheel_loop": {
+   "moving_ticks": 6508,
+   "late_ticks": 0,
+   "max_dt_s": 0.0754,
+   "period_s": 0.05
+  },
+  "last_refusal": {
+   "reason": "preempted",
+   "detail": "brain is driving -- one autonomous driver at a time, so ros was refused until it lapses",
+   "driver": "ros",
+   "at": 6547.458342684,
+   "seconds_ago": 0.06
+  }
+ },
+ {
+  "t": 480.6,
+  "wheel_loop": {
+   "moving_ticks": 6679,
+   "late_ticks": 0,
+   "max_dt_s": 0.0754,
+   "period_s": 0.05
+  },
+  "last_refusal": {
+   "reason": "preempted",
+   "detail": "brain is driving -- one autonomous driver at a time, so ros was refused until it lapses",
+   "driver": "ros",
+   "at": 6547.458342684,
+   "seconds_ago": 10.07
+  }
+ },
+ {
+  "t": 490.6,
+  "wheel_loop": {
+   "moving_ticks": 6836,
+   "late_ticks": 0,
+   "max_dt_s": 0.0754,
+   "period_s": 0.05
+  },
+  "last_refusal": {
+   "reason": "preempted",
+   "detail": "brain is driving -- one autonomous driver at a time, so ros was refused until it lapses",
+   "driver": "ros",
+   "at": 6547.458342684,
+   "seconds_ago": 20.09
+  }
+ },
+ {
+  "t": 500.6,
+  "wheel_loop": {
+   "moving_ticks": 6928,
+   "late_ticks": 0,
+   "max_dt_s": 0.0754,
+   "period_s": 0.05
+  },
+  "last_refusal": {
+   "reason": "preempted",
+   "detail": "brain is driving -- one autonomous driver at a time, so ros was refused until it lapses",
+   "driver": "ros",
+   "at": 6574.627478619,
+   "seconds_ago": 2.92
+  }
+ },
+ {
+  "t": 510.6,
+  "wheel_loop": {
+   "moving_ticks": 7032,
+   "late_ticks": 0,
+   "max_dt_s": 0.0754,
+   "period_s": 0.05
+  },
+  "last_refusal": {
+   "reason": "safety_distance",
+   "detail": "reverse clamped: 17.4cm <= 20cm (scan_footprint, aged 193 ms)",
+   "driver": "brain",
+   "at": 6587.514328429,
+   "seconds_ago": 0.05
+  }
+ },
+ {
+  "t": 520.6,
+  "wheel_loop": {
+   "moving_ticks": 7167,
+   "late_ticks": 0,
+   "max_dt_s": 0.0754,
+   "period_s": 0.05
+  },
+  "last_refusal": {
+   "reason": "preempted",
+   "detail": "brain is driving -- one autonomous driver at a time, so ros was refused until it lapses",
+   "driver": "ros",
+   "at": 6594.111710744,
+   "seconds_ago": 3.46
+  }
+ },
+ {
+  "t": 530.6,
+  "wheel_loop": {
+   "moving_ticks": 7352,
+   "late_ticks": 0,
+   "max_dt_s": 0.0754,
+   "period_s": 0.05
+  },
+  "last_refusal": {
+   "reason": "preempted",
+   "detail": "brain is driving -- one autonomous driver at a time, so ros was refused until it lapses",
+   "driver": "ros",
+   "at": 6594.111710744,
+   "seconds_ago": 13.47
+  }
+ },
+ {
+  "t": 540.6,
+  "wheel_loop": {
+   "moving_ticks": 7525,
+   "late_ticks": 0,
+   "max_dt_s": 0.0754,
+   "period_s": 0.05
+  },
+  "last_refusal": {
+   "reason": "preempted",
+   "detail": "brain is driving -- one autonomous driver at a time, so ros was refused until it lapses",
+   "driver": "ros",
+   "at": 6594.111710744,
+   "seconds_ago": 23.48
+  }
+ },
+ {
+  "t": 550.7,
+  "wheel_loop": {
+   "moving_ticks": 7682,
+   "late_ticks": 0,
+   "max_dt_s": 0.0754,
+   "period_s": 0.05
+  },
+  "last_refusal": {
+   "reason": "preempted",
+   "detail": "brain is driving -- one autonomous driver at a time, so ros was refused until it lapses",
+   "driver": "ros",
+   "at": 6618.561430186,
+   "seconds_ago": 9.05
+  }
+ },
+ {
+  "t": 560.7,
+  "wheel_loop": {
+   "moving_ticks": 7863,
+   "late_ticks": 0,
+   "max_dt_s": 0.0754,
+   "period_s": 0.05
+  },
+  "last_refusal": {
+   "reason": "preempted",
+   "detail": "brain is driving -- one autonomous driver at a time, so ros was refused until it lapses",
+   "driver": "ros",
+   "at": 6618.561430186,
+   "seconds_ago": 19.06
+  }
+ },
+ {
+  "t": 570.7,
+  "wheel_loop": {
+   "moving_ticks": 8027,
+   "late_ticks": 0,
+   "max_dt_s": 0.0754,
+   "period_s": 0.05
+  },
+  "last_refusal": {
+   "reason": "preempted",
+   "detail": "brain is driving -- one autonomous driver at a time, so ros was refused until it lapses",
+   "driver": "ros",
+   "at": 6618.561430186,
+   "seconds_ago": 29.07
+  }
+ },
+ {
+  "t": 580.7,
+  "wheel_loop": {
+   "moving_ticks": 8110,
+   "late_ticks": 0,
+   "max_dt_s": 0.0754,
+   "period_s": 0.05
+  },
+  "last_refusal": {
+   "reason": "preempted",
+   "detail": "brain is driving -- one autonomous driver at a time, so ros was refused until it lapses",
+   "driver": "ros",
+   "at": 6618.561430186,
+   "seconds_ago": 39.08
+  }
+ },
+ {
+  "t": 590.7,
+  "wheel_loop": {
+   "moving_ticks": 8290,
+   "late_ticks": 0,
+   "max_dt_s": 0.0754,
+   "period_s": 0.05
+  },
+  "last_refusal": {
+   "reason": "preempted",
+   "detail": "brain is driving -- one autonomous driver at a time, so ros was refused until it lapses",
+   "driver": "ros",
+   "at": 6618.561430186,
+   "seconds_ago": 49.09
+  }
+ },
+ {
+  "t": 600.7,
+  "wheel_loop": {
+   "moving_ticks": 8465,
+   "late_ticks": 0,
+   "max_dt_s": 0.0754,
+   "period_s": 0.05
+  },
+  "last_refusal": {
+   "reason": "preempted",
+   "detail": "brain is driving -- one autonomous driver at a time, so ros was refused until it lapses",
+   "driver": "ros",
+   "at": 6618.561430186,
+   "seconds_ago": 59.1
+  }
+ },
+ {
+  "t": 610.7,
+  "wheel_loop": {
+   "moving_ticks": 8649,
+   "late_ticks": 0,
+   "max_dt_s": 0.0754,
+   "period_s": 0.05
+  },
+  "last_refusal": {
+   "reason": "preempted",
+   "detail": "brain is driving -- one autonomous driver at a time, so ros was refused until it lapses",
+   "driver": "ros",
+   "at": 6618.561430186,
+   "seconds_ago": 69.11
+  }
+ },
+ {
+  "t": 620.7,
+  "wheel_loop": {
+   "moving_ticks": 8831,
+   "late_ticks": 0,
+   "max_dt_s": 0.0754,
+   "period_s": 0.05
+  },
+  "last_refusal": {
+   "reason": "preempted",
+   "detail": "brain is driving -- one autonomous driver at a time, so ros was refused until it lapses",
+   "driver": "ros",
+   "at": 6618.561430186,
+   "seconds_ago": 79.12
+  }
+ },
+ {
+  "t": 630.7,
+  "wheel_loop": {
+   "moving_ticks": 8976,
+   "late_ticks": 0,
+   "max_dt_s": 0.0754,
+   "period_s": 0.05
+  },
+  "last_refusal": {
+   "reason": "preempted",
+   "detail": "brain is driving -- one autonomous driver at a time, so ros was refused until it lapses",
+   "driver": "ros",
+   "at": 6618.561430186,
+   "seconds_ago": 89.13
+  }
+ },
+ {
+  "t": 640.8,
+  "wheel_loop": {
+   "moving_ticks": 9085,
+   "late_ticks": 0,
+   "max_dt_s": 0.0754,
+   "period_s": 0.05
+  },
+  "last_refusal": {
+   "reason": "preempted",
+   "detail": "brain is driving -- one autonomous driver at a time, so ros was refused until it lapses",
+   "driver": "ros",
+   "at": 6618.561430186,
+   "seconds_ago": 99.15
+  }
+ },
+ {
+  "t": 650.8,
+  "wheel_loop": {
+   "moving_ticks": 9248,
+   "late_ticks": 0,
+   "max_dt_s": 0.0754,
+   "period_s": 0.05
+  },
+  "last_refusal": {
+   "reason": "safety_distance",
+   "detail": "forward clamped: 19.4cm <= 20cm (scan_footprint)",
+   "driver": "ros",
+   "at": 6722.228289316,
+   "seconds_ago": 5.49
+  }
+ },
+ {
+  "t": 660.8,
+  "wheel_loop": {
+   "moving_ticks": 9433,
+   "late_ticks": 0,
+   "max_dt_s": 0.0754,
+   "period_s": 0.05
+  },
+  "last_refusal": {
+   "reason": "safety_distance",
+   "detail": "forward clamped: 18.7cm <= 20cm (floor_band, aged 194 ms)",
+   "driver": "ros",
+   "at": 6737.716964126,
+   "seconds_ago": 0.01
+  }
+ },
+ {
+  "t": 670.8,
+  "wheel_loop": {
+   "moving_ticks": 9552,
+   "late_ticks": 0,
+   "max_dt_s": 0.0754,
+   "period_s": 0.05
+  },
+  "last_refusal": {
+   "reason": "preempted",
+   "detail": "brain is driving -- one autonomous driver at a time, so ros was refused until it lapses",
+   "driver": "ros",
+   "at": 6746.300505795,
+   "seconds_ago": 1.44
+  }
+ },
+ {
+  "t": 680.8,
+  "wheel_loop": {
+   "moving_ticks": 9643,
+   "late_ticks": 0,
+   "max_dt_s": 0.0754,
+   "period_s": 0.05
+  },
+  "last_refusal": {
+   "reason": "preempted",
+   "detail": "brain is driving -- one autonomous driver at a time, so ros was refused until it lapses",
+   "driver": "ros",
+   "at": 6746.300505795,
+   "seconds_ago": 11.45
+  }
+ },
+ {
+  "t": 690.8,
+  "wheel_loop": {
+   "moving_ticks": 9705,
+   "late_ticks": 0,
+   "max_dt_s": 0.0754,
+   "period_s": 0.05
+  },
+  "last_refusal": {
+   "reason": "preempted",
+   "detail": "brain is driving -- one autonomous driver at a time, so ros was refused until it lapses",
+   "driver": "ros",
+   "at": 6746.300505795,
+   "seconds_ago": 21.46
+  }
+ },
+ {
+  "t": 700.9,
+  "wheel_loop": {
+   "moving_ticks": 9834,
+   "late_ticks": 1,
+   "max_dt_s": 0.1122,
+   "period_s": 0.05
+  },
+  "last_refusal": {
+   "reason": "safety_distance",
+   "detail": "reverse clamped: 18.2cm <= 20cm (scan_footprint)",
+   "driver": "ros",
+   "at": 6777.072611393,
+   "seconds_ago": 0.75
+  }
+ },
+ {
+  "t": 710.9,
+  "wheel_loop": {
+   "moving_ticks": 9964,
+   "late_ticks": 1,
+   "max_dt_s": 0.1122,
+   "period_s": 0.05
+  },
+  "last_refusal": {
+   "reason": "preempted",
+   "detail": "brain is driving -- one autonomous driver at a time, so ros was refused until it lapses",
+   "driver": "ros",
+   "at": 6781.13335306,
+   "seconds_ago": 6.69
+  }
+ },
+ {
+  "t": 720.9,
+  "wheel_loop": {
+   "moving_ticks": 10110,
+   "late_ticks": 1,
+   "max_dt_s": 0.1122,
+   "period_s": 0.05
+  },
+  "last_refusal": {
+   "reason": "preempted",
+   "detail": "brain is driving -- one autonomous driver at a time, so ros was refused until it lapses",
+   "driver": "ros",
+   "at": 6781.13335306,
+   "seconds_ago": 16.7
+  }
+ },
+ {
+  "t": 730.9,
+  "wheel_loop": {
+   "moving_ticks": 10187,
+   "late_ticks": 1,
+   "max_dt_s": 0.1122,
+   "period_s": 0.05
+  },
+  "last_refusal": {
+   "reason": "safety_distance",
+   "detail": "reverse clamped: 17.0cm <= 20cm (scan_footprint)",
+   "driver": "ros",
+   "at": 6802.072654537,
+   "seconds_ago": 5.77
+  }
+ },
+ {
+  "t": 740.9,
+  "wheel_loop": {
+   "moving_ticks": 10319,
+   "late_ticks": 1,
+   "max_dt_s": 0.1122,
+   "period_s": 0.05
+  },
+  "last_refusal": {
+   "reason": "safety_distance",
+   "detail": "forward clamped: 19.6cm <= 20cm (scan_footprint, aged 145 ms)",
+   "driver": "ros",
+   "at": 6816.368232184,
+   "seconds_ago": 1.49
+  }
+ },
+ {
+  "t": 750.9,
+  "wheel_loop": {
+   "moving_ticks": 10402,
+   "late_ticks": 1,
+   "max_dt_s": 0.1122,
+   "period_s": 0.05
+  },
+  "last_refusal": {
+   "reason": "safety_distance",
+   "detail": "forward clamped: 19.6cm <= 20cm (scan_footprint, aged 145 ms)",
+   "driver": "ros",
+   "at": 6816.368232184,
+   "seconds_ago": 11.5
+  }
+ },
+ {
+  "t": 760.9,
+  "wheel_loop": {
+   "moving_ticks": 10563,
+   "late_ticks": 1,
+   "max_dt_s": 0.1122,
+   "period_s": 0.05
+  },
+  "last_refusal": {
+   "reason": "safety_distance",
+   "detail": "forward clamped: 19.6cm <= 20cm (scan_footprint, aged 145 ms)",
+   "driver": "ros",
+   "at": 6816.368232184,
+   "seconds_ago": 21.51
+  }
+ },
+ {
+  "t": 770.9,
+  "wheel_loop": {
+   "moving_ticks": 10631,
+   "late_ticks": 1,
+   "max_dt_s": 0.1122,
+   "period_s": 0.05
+  },
+  "last_refusal": {
+   "reason": "safety_distance",
+   "detail": "forward clamped: 19.6cm <= 20cm (scan_footprint, aged 145 ms)",
+   "driver": "ros",
+   "at": 6816.368232184,
+   "seconds_ago": 31.52
+  }
+ },
+ {
+  "t": 781.0,
+  "wheel_loop": {
+   "moving_ticks": 10744,
+   "late_ticks": 1,
+   "max_dt_s": 0.1122,
+   "period_s": 0.05
+  },
+  "last_refusal": {
+   "reason": "safety_distance",
+   "detail": "Blocked REVERSE: stopped after 0.0cm through ROS -- the wheels did not carry it out (the safety vet, or the chain, held them)",
+   "driver": "brain",
+   "at": 6854.917436698,
+   "seconds_ago": 2.99
+  }
+ },
+ {
+  "t": 791.0,
+  "wheel_loop": {
+   "moving_ticks": 10818,
+   "late_ticks": 1,
+   "max_dt_s": 0.1122,
+   "period_s": 0.05
+  },
+  "last_refusal": {
+   "reason": "preempted",
+   "detail": "brain is driving -- one autonomous driver at a time, so ros was refused until it lapses",
+   "driver": "ros",
+   "at": 6861.023329791,
+   "seconds_ago": 6.89
+  }
+ },
+ {
+  "t": 801.0,
+  "wheel_loop": {
+   "moving_ticks": 10944,
+   "late_ticks": 1,
+   "max_dt_s": 0.1122,
+   "period_s": 0.05
+  },
+  "last_refusal": {
+   "reason": "preempted",
+   "detail": "brain is driving -- one autonomous driver at a time, so ros was refused until it lapses",
+   "driver": "ros",
+   "at": 6861.023329791,
+   "seconds_ago": 16.91
+  }
+ },
+ {
+  "t": 811.0,
+  "wheel_loop": {
+   "moving_ticks": 11098,
+   "late_ticks": 1,
+   "max_dt_s": 0.1122,
+   "period_s": 0.05
+  },
+  "last_refusal": {
+   "reason": "preempted",
+   "detail": "brain is driving -- one autonomous driver at a time, so ros was refused until it lapses",
+   "driver": "ros",
+   "at": 6861.023329791,
+   "seconds_ago": 26.91
+  }
+ },
+ {
+  "t": 821.0,
+  "wheel_loop": {
+   "moving_ticks": 11166,
+   "late_ticks": 1,
+   "max_dt_s": 0.1122,
+   "period_s": 0.05
+  },
+  "last_refusal": {
+   "reason": "preempted",
+   "detail": "brain is driving -- one autonomous driver at a time, so ros was refused until it lapses",
+   "driver": "ros",
+   "at": 6861.023329791,
+   "seconds_ago": 36.92
+  }
+ },
+ {
+  "t": 831.0,
+  "wheel_loop": {
+   "moving_ticks": 11250,
+   "late_ticks": 1,
+   "max_dt_s": 0.1122,
+   "period_s": 0.05
+  },
+  "last_refusal": {
+   "reason": "preempted",
+   "detail": "brain is driving -- one autonomous driver at a time, so ros was refused until it lapses",
+   "driver": "ros",
+   "at": 6861.023329791,
+   "seconds_ago": 46.94
+  }
+ },
+ {
+  "t": 841.0,
+  "wheel_loop": {
+   "moving_ticks": 11374,
+   "late_ticks": 1,
+   "max_dt_s": 0.1122,
+   "period_s": 0.05
+  },
+  "last_refusal": {
+   "reason": "safety_distance",
+   "detail": "forward clamped: 18.6cm <= 20cm (scan_footprint)",
+   "driver": "ros",
+   "at": 6915.278211716,
+   "seconds_ago": 2.69
+  }
+ },
+ {
+  "t": 851.0,
+  "wheel_loop": {
+   "moving_ticks": 11505,
+   "late_ticks": 1,
+   "max_dt_s": 0.1122,
+   "period_s": 0.05
+  },
+  "last_refusal": {
+   "reason": "preempted",
+   "detail": "brain is driving -- one autonomous driver at a time, so ros was refused until it lapses",
+   "driver": "ros",
+   "at": 6919.765319617,
+   "seconds_ago": 8.22
+  }
+ },
+ {
+  "t": 861.0,
+  "wheel_loop": {
+   "moving_ticks": 11666,
+   "late_ticks": 1,
+   "max_dt_s": 0.1122,
+   "period_s": 0.05
+  },
+  "last_refusal": {
+   "reason": "safety_distance",
+   "detail": "forward clamped: 15.4cm <= 20cm (scan_footprint)",
+   "driver": "ros",
+   "at": 6932.772672166,
+   "seconds_ago": 5.22
+  }
+ },
+ {
+  "t": 871.0,
+  "wheel_loop": {
+   "moving_ticks": 11796,
+   "late_ticks": 1,
+   "max_dt_s": 0.1122,
+   "period_s": 0.05
+  },
+  "last_refusal": {
+   "reason": "preempted",
+   "detail": "brain is driving -- one autonomous driver at a time, so ros was refused until it lapses",
+   "driver": "ros",
+   "at": 6946.43645791,
+   "seconds_ago": 1.57
+  }
+ },
+ {
+  "t": 881.1,
+  "wheel_loop": {
+   "moving_ticks": 11873,
+   "late_ticks": 1,
+   "max_dt_s": 0.1122,
+   "period_s": 0.05
+  },
+  "last_refusal": {
+   "reason": "preempted",
+   "detail": "brain is driving -- one autonomous driver at a time, so ros was refused until it lapses",
+   "driver": "ros",
+   "at": 6946.43645791,
+   "seconds_ago": 11.58
+  }
+ },
+ {
+  "t": 891.1,
+  "wheel_loop": {
+   "moving_ticks": 12030,
+   "late_ticks": 1,
+   "max_dt_s": 0.1122,
+   "period_s": 0.05
+  },
+  "last_refusal": {
+   "reason": "preempted",
+   "detail": "brain is driving -- one autonomous driver at a time, so ros was refused until it lapses",
+   "driver": "ros",
+   "at": 6946.43645791,
+   "seconds_ago": 21.59
+  }
+ },
+ {
+  "t": 901.1,
+  "wheel_loop": {
+   "moving_ticks": 12174,
+   "late_ticks": 1,
+   "max_dt_s": 0.1122,
+   "period_s": 0.05
+  },
+  "last_refusal": {
+   "reason": "preempted",
+   "detail": "brain is driving -- one autonomous driver at a time, so ros was refused until it lapses",
+   "driver": "ros",
+   "at": 6946.43645791,
+   "seconds_ago": 31.6
+  }
+ },
+ {
+  "t": 911.1,
+  "wheel_loop": {
+   "moving_ticks": 12272,
+   "late_ticks": 1,
+   "max_dt_s": 0.1122,
+   "period_s": 0.05
+  },
+  "last_refusal": {
+   "reason": "preempted",
+   "detail": "brain is driving -- one autonomous driver at a time, so ros was refused until it lapses",
+   "driver": "ros",
+   "at": 6946.43645791,
+   "seconds_ago": 41.61
+  }
+ },
+ {
+  "t": 921.1,
+  "wheel_loop": {
+   "moving_ticks": 12454,
+   "late_ticks": 1,
+   "max_dt_s": 0.1122,
+   "period_s": 0.05
+  },
+  "last_refusal": {
+   "reason": "preempted",
+   "detail": "brain is driving -- one autonomous driver at a time, so ros was refused until it lapses",
+   "driver": "ros",
+   "at": 6946.43645791,
+   "seconds_ago": 51.62
+  }
+ },
+ {
+  "t": 931.1,
+  "wheel_loop": {
+   "moving_ticks": 12578,
+   "late_ticks": 1,
+   "max_dt_s": 0.1122,
+   "period_s": 0.05
+  },
+  "last_refusal": {
+   "reason": "preempted",
+   "detail": "brain is driving -- one autonomous driver at a time, so ros was refused until it lapses",
+   "driver": "ros",
+   "at": 6946.43645791,
+   "seconds_ago": 61.63
+  }
+ },
+ {
+  "t": 941.1,
+  "wheel_loop": {
+   "moving_ticks": 12693,
+   "late_ticks": 1,
+   "max_dt_s": 0.1122,
+   "period_s": 0.05
+  },
+  "last_refusal": {
+   "reason": "preempted",
+   "detail": "brain is driving -- one autonomous driver at a time, so ros was refused until it lapses",
+   "driver": "ros",
+   "at": 6946.43645791,
+   "seconds_ago": 71.64
+  }
+ },
+ {
+  "t": 951.1,
+  "wheel_loop": {
+   "moving_ticks": 12729,
+   "late_ticks": 1,
+   "max_dt_s": 0.1122,
+   "period_s": 0.05
+  },
+  "last_refusal": {
+   "reason": "preempted",
+   "detail": "brain is driving -- one autonomous driver at a time, so ros was refused until it lapses",
+   "driver": "ros",
+   "at": 6946.43645791,
+   "seconds_ago": 81.65
+  }
+ },
+ {
+  "t": 961.1,
+  "wheel_loop": {
+   "moving_ticks": 12869,
+   "late_ticks": 1,
+   "max_dt_s": 0.1122,
+   "period_s": 0.05
+  },
+  "last_refusal": {
+   "reason": "preempted",
+   "detail": "brain is driving -- one autonomous driver at a time, so ros was refused until it lapses",
+   "driver": "ros",
+   "at": 6946.43645791,
+   "seconds_ago": 91.66
+  }
+ },
+ {
+  "t": 971.2,
+  "wheel_loop": {
+   "moving_ticks": 12960,
+   "late_ticks": 1,
+   "max_dt_s": 0.1122,
+   "period_s": 0.05
+  },
+  "last_refusal": {
+   "reason": "preempted",
+   "detail": "brain is driving -- one autonomous driver at a time, so ros was refused until it lapses",
+   "driver": "ros",
+   "at": 6946.43645791,
+   "seconds_ago": 101.67
+  }
+ },
+ {
+  "t": 981.2,
+  "wheel_loop": {
+   "moving_ticks": 13143,
+   "late_ticks": 1,
+   "max_dt_s": 0.1122,
+   "period_s": 0.05
+  },
+  "last_refusal": {
+   "reason": "preempted",
+   "detail": "brain is driving -- one autonomous driver at a time, so ros was refused until it lapses",
+   "driver": "ros",
+   "at": 6946.43645791,
+   "seconds_ago": 111.69
+  }
+ },
+ {
+  "t": 991.2,
+  "wheel_loop": {
+   "moving_ticks": 13319,
+   "late_ticks": 1,
+   "max_dt_s": 0.1122,
+   "period_s": 0.05
+  },
+  "last_refusal": {
+   "reason": "preempted",
+   "detail": "brain is driving -- one autonomous driver at a time, so ros was refused until it lapses",
+   "driver": "ros",
+   "at": 6946.43645791,
+   "seconds_ago": 121.7
+  }
+ },
+ {
+  "t": 1001.2,
+  "wheel_loop": {
+   "moving_ticks": 13475,
+   "late_ticks": 1,
+   "max_dt_s": 0.1122,
+   "period_s": 0.05
+  },
+  "last_refusal": {
+   "reason": "preempted",
+   "detail": "brain is driving -- one autonomous driver at a time, so ros was refused until it lapses",
+   "driver": "ros",
+   "at": 6946.43645791,
+   "seconds_ago": 131.71
+  }
+ },
+ {
+  "t": 1011.2,
+  "wheel_loop": {
+   "moving_ticks": 13610,
+   "late_ticks": 1,
+   "max_dt_s": 0.1122,
+   "period_s": 0.05
+  },
+  "last_refusal": {
+   "reason": "preempted",
+   "detail": "brain is driving -- one autonomous driver at a time, so ros was refused until it lapses",
+   "driver": "ros",
+   "at": 6946.43645791,
+   "seconds_ago": 141.72
+  }
+ },
+ {
+  "t": 1021.2,
+  "wheel_loop": {
+   "moving_ticks": 13767,
+   "late_ticks": 1,
+   "max_dt_s": 0.1122,
+   "period_s": 0.05
+  },
+  "last_refusal": {
+   "reason": "preempted",
+   "detail": "brain is driving -- one autonomous driver at a time, so ros was refused until it lapses",
+   "driver": "ros",
+   "at": 7098.027862263,
+   "seconds_ago": 0.14
+  }
+ },
+ {
+  "t": 1031.2,
+  "wheel_loop": {
+   "moving_ticks": 13937,
+   "late_ticks": 1,
+   "max_dt_s": 0.1122,
+   "period_s": 0.05
+  },
+  "last_refusal": {
+   "reason": "safety_distance",
+   "detail": "forward clamped: 18.8cm <= 20cm (scan_footprint, aged 199 ms)",
+   "driver": "ros",
+   "at": 7108.173258928,
+   "seconds_ago": 0.01
+  }
+ },
+ {
+  "t": 1041.2,
+  "wheel_loop": {
+   "moving_ticks": 14101,
+   "late_ticks": 1,
+   "max_dt_s": 0.1122,
+   "period_s": 0.05
+  },
+  "last_refusal": {
+   "reason": "safety_distance",
+   "detail": "forward clamped: 18.0cm <= 20cm (floor_band)",
+   "driver": "ros",
+   "at": 7113.522961154,
+   "seconds_ago": 4.67
+  }
+ },
+ {
+  "t": 1051.2,
+  "wheel_loop": {
+   "moving_ticks": 14253,
+   "late_ticks": 1,
+   "max_dt_s": 0.1122,
+   "period_s": 0.05
+  },
+  "last_refusal": {
+   "reason": "safety_distance",
+   "detail": "forward clamped: 18.9cm <= 20cm (scan_footprint, aged 156 ms)",
+   "driver": "ros",
+   "at": 7126.031731489,
+   "seconds_ago": 2.17
+  }
+ },
+ {
+  "t": 1061.3,
+  "wheel_loop": {
+   "moving_ticks": 14402,
+   "late_ticks": 1,
+   "max_dt_s": 0.1122,
+   "period_s": 0.05
+  },
+  "last_refusal": {
+   "reason": "safety_distance",
+   "detail": "forward clamped: 18.9cm <= 20cm (scan_footprint, aged 156 ms)",
+   "driver": "ros",
+   "at": 7126.031731489,
+   "seconds_ago": 12.18
+  }
+ },
+ {
+  "t": 1071.3,
+  "wheel_loop": {
+   "moving_ticks": 14517,
+   "late_ticks": 1,
+   "max_dt_s": 0.1122,
+   "period_s": 0.05
+  },
+  "last_refusal": {
+   "reason": "safety_distance",
+   "detail": "forward clamped: 18.9cm <= 20cm (scan_footprint, aged 156 ms)",
+   "driver": "ros",
+   "at": 7126.031731489,
+   "seconds_ago": 22.19
+  }
+ },
+ {
+  "t": 1081.3,
+  "wheel_loop": {
+   "moving_ticks": 14674,
+   "late_ticks": 1,
+   "max_dt_s": 0.1122,
+   "period_s": 0.05
+  },
+  "last_refusal": {
+   "reason": "safety_distance",
+   "detail": "forward clamped: 18.9cm <= 20cm (scan_footprint, aged 156 ms)",
+   "driver": "ros",
+   "at": 7126.031731489,
+   "seconds_ago": 32.2
+  }
+ },
+ {
+  "t": 1091.3,
+  "wheel_loop": {
+   "moving_ticks": 14857,
+   "late_ticks": 1,
+   "max_dt_s": 0.1122,
+   "period_s": 0.05
+  },
+  "last_refusal": {
+   "reason": "safety_distance",
+   "detail": "forward clamped: 18.9cm <= 20cm (scan_footprint, aged 156 ms)",
+   "driver": "ros",
+   "at": 7126.031731489,
+   "seconds_ago": 42.21
+  }
+ },
+ {
+  "t": 1101.3,
+  "wheel_loop": {
+   "moving_ticks": 15025,
+   "late_ticks": 1,
+   "max_dt_s": 0.1122,
+   "period_s": 0.05
+  },
+  "last_refusal": {
+   "reason": "safety_distance",
+   "detail": "forward clamped: 18.8cm <= 20cm (floor_band)",
+   "driver": "ros",
+   "at": 7175.222778637,
+   "seconds_ago": 3.03
+  }
+ },
+ {
+  "t": 1111.3,
+  "wheel_loop": {
+   "moving_ticks": 15179,
+   "late_ticks": 1,
+   "max_dt_s": 0.1122,
+   "period_s": 0.05
+  },
+  "last_refusal": {
+   "reason": "preempted",
+   "detail": "brain is driving -- one autonomous driver at a time, so ros was refused until it lapses",
+   "driver": "ros",
+   "at": 7181.134940588,
+   "seconds_ago": 7.13
+  }
+ },
+ {
+  "t": 1121.3,
+  "wheel_loop": {
+   "moving_ticks": 15314,
+   "late_ticks": 1,
+   "max_dt_s": 0.1122,
+   "period_s": 0.05
+  },
+  "last_refusal": {
+   "reason": "preempted",
+   "detail": "brain is driving -- one autonomous driver at a time, so ros was refused until it lapses",
+   "driver": "ros",
+   "at": 7193.97035592,
+   "seconds_ago": 4.31
+  }
+ },
+ {
+  "t": 1131.3,
+  "wheel_loop": {
+   "moving_ticks": 15416,
+   "late_ticks": 1,
+   "max_dt_s": 0.1122,
+   "period_s": 0.05
+  },
+  "last_refusal": {
+   "reason": "preempted",
+   "detail": "brain is driving -- one autonomous driver at a time, so ros was refused until it lapses",
+   "driver": "ros",
+   "at": 7193.97035592,
+   "seconds_ago": 14.32
+  }
+ },
+ {
+  "t": 1141.3,
+  "wheel_loop": {
+   "moving_ticks": 15558,
+   "late_ticks": 1,
+   "max_dt_s": 0.1122,
+   "period_s": 0.05
+  },
+  "last_refusal": {
+   "reason": "preempted",
+   "detail": "brain is driving -- one autonomous driver at a time, so ros was refused until it lapses",
+   "driver": "ros",
+   "at": 7193.97035592,
+   "seconds_ago": 24.33
+  }
+ },
+ {
+  "t": 1151.4,
+  "wheel_loop": {
+   "moving_ticks": 15705,
+   "late_ticks": 1,
+   "max_dt_s": 0.1122,
+   "period_s": 0.05
+  },
+  "last_refusal": {
+   "reason": "preempted",
+   "detail": "brain is driving -- one autonomous driver at a time, so ros was refused until it lapses",
+   "driver": "ros",
+   "at": 7193.97035592,
+   "seconds_ago": 34.34
+  }
+ },
+ {
+  "t": 1161.4,
+  "wheel_loop": {
+   "moving_ticks": 15817,
+   "late_ticks": 1,
+   "max_dt_s": 0.1122,
+   "period_s": 0.05
+  },
+  "last_refusal": {
+   "reason": "preempted",
+   "detail": "brain is driving -- one autonomous driver at a time, so ros was refused until it lapses",
+   "driver": "ros",
+   "at": 7193.97035592,
+   "seconds_ago": 44.35
+  }
+ },
+ {
+  "t": 1171.4,
+  "wheel_loop": {
+   "moving_ticks": 15867,
+   "late_ticks": 1,
+   "max_dt_s": 0.1122,
+   "period_s": 0.05
+  },
+  "last_refusal": {
+   "reason": "preempted",
+   "detail": "brain is driving -- one autonomous driver at a time, so ros was refused until it lapses",
+   "driver": "ros",
+   "at": 7193.97035592,
+   "seconds_ago": 54.36
+  }
+ },
+ {
+  "t": 1181.4,
+  "wheel_loop": {
+   "moving_ticks": 16012,
+   "late_ticks": 1,
+   "max_dt_s": 0.1122,
+   "period_s": 0.05
+  },
+  "last_refusal": {
+   "reason": "preempted",
+   "detail": "brain is driving -- one autonomous driver at a time, so ros was refused until it lapses",
+   "driver": "ros",
+   "at": 7193.97035592,
+   "seconds_ago": 64.37
+  }
+ },
+ {
+  "t": 1191.4,
+  "wheel_loop": {
+   "moving_ticks": 16071,
+   "late_ticks": 1,
+   "max_dt_s": 0.1122,
+   "period_s": 0.05
+  },
+  "last_refusal": {
+   "reason": "safety_distance",
+   "detail": "Blocked REVERSE: stopped after 0.0cm through ROS -- the wheels did not carry it out (the safety vet, or the chain, held them)",
+   "driver": "brain",
+   "at": 7260.250432042,
+   "seconds_ago": 8.11
+  }
+ },
+ {
+  "t": 1201.4,
+  "wheel_loop": {
+   "moving_ticks": 16197,
+   "late_ticks": 1,
+   "max_dt_s": 0.1122,
+   "period_s": 0.05
+  },
+  "last_refusal": {
+   "reason": "safety_distance",
+   "detail": "reverse clamped: 19.7cm <= 20cm (scan_footprint, aged 182 ms)",
+   "driver": "ros",
+   "at": 7276.559362578,
+   "seconds_ago": 1.81
+  }
+ },
+ {
+  "t": 1211.4,
+  "wheel_loop": {
+   "moving_ticks": 16271,
+   "late_ticks": 1,
+   "max_dt_s": 0.1122,
+   "period_s": 0.05
+  },
+  "last_refusal": {
+   "reason": "safety_distance",
+   "detail": "reverse clamped: 19.7cm <= 20cm (scan_footprint, aged 182 ms)",
+   "driver": "ros",
+   "at": 7276.559362578,
+   "seconds_ago": 11.82
+  }
+ },
+ {
+  "t": 1221.4,
+  "wheel_loop": {
+   "moving_ticks": 16411,
+   "late_ticks": 1,
+   "max_dt_s": 0.1122,
+   "period_s": 0.05
+  },
+  "last_refusal": {
+   "reason": "safety_distance",
+   "detail": "reverse clamped: 19.7cm <= 20cm (scan_footprint, aged 182 ms)",
+   "driver": "ros",
+   "at": 7276.559362578,
+   "seconds_ago": 21.83
+  }
+ },
+ {
+  "t": 1231.4,
+  "wheel_loop": {
+   "moving_ticks": 16495,
+   "late_ticks": 1,
+   "max_dt_s": 0.1122,
+   "period_s": 0.05
+  },
+  "last_refusal": {
+   "reason": "safety_distance",
+   "detail": "reverse clamped: 19.7cm <= 20cm (scan_footprint, aged 182 ms)",
+   "driver": "ros",
+   "at": 7276.559362578,
+   "seconds_ago": 31.84
+  }
+ },
+ {
+  "t": 1241.5,
+  "wheel_loop": {
+   "moving_ticks": 16657,
+   "late_ticks": 1,
+   "max_dt_s": 0.1122,
+   "period_s": 0.05
+  },
+  "last_refusal": {
+   "reason": "safety_distance",
+   "detail": "reverse clamped: 19.7cm <= 20cm (scan_footprint, aged 182 ms)",
+   "driver": "ros",
+   "at": 7276.559362578,
+   "seconds_ago": 41.85
+  }
+ },
+ {
+  "t": 1251.5,
+  "wheel_loop": {
+   "moving_ticks": 16840,
+   "late_ticks": 1,
+   "max_dt_s": 0.1122,
+   "period_s": 0.05
+  },
+  "last_refusal": {
+   "reason": "safety_distance",
+   "detail": "reverse clamped: 19.7cm <= 20cm (scan_footprint, aged 182 ms)",
+   "driver": "ros",
+   "at": 7276.559362578,
+   "seconds_ago": 51.87
+  }
+ },
+ {
+  "t": 1261.5,
+  "wheel_loop": {
+   "moving_ticks": 17006,
+   "late_ticks": 1,
+   "max_dt_s": 0.1122,
+   "period_s": 0.05
+  },
+  "last_refusal": {
+   "reason": "safety_distance",
+   "detail": "reverse clamped: 19.7cm <= 20cm (scan_footprint, aged 182 ms)",
+   "driver": "ros",
+   "at": 7276.559362578,
+   "seconds_ago": 61.88
+  }
+ },
+ {
+  "t": 1271.5,
+  "wheel_loop": {
+   "moving_ticks": 17190,
+   "late_ticks": 1,
+   "max_dt_s": 0.1122,
+   "period_s": 0.05
+  },
+  "last_refusal": {
+   "reason": "safety_distance",
+   "detail": "reverse clamped: 19.7cm <= 20cm (scan_footprint, aged 182 ms)",
+   "driver": "ros",
+   "at": 7276.559362578,
+   "seconds_ago": 71.89
+  }
+ },
+ {
+  "t": 1281.5,
+  "wheel_loop": {
+   "moving_ticks": 17313,
+   "late_ticks": 1,
+   "max_dt_s": 0.1122,
+   "period_s": 0.05
+  },
+  "last_refusal": {
+   "reason": "safety_distance",
+   "detail": "reverse clamped: 19.7cm <= 20cm (scan_footprint, aged 182 ms)",
+   "driver": "ros",
+   "at": 7276.559362578,
+   "seconds_ago": 81.9
+  }
+ },
+ {
+  "t": 1291.5,
+  "wheel_loop": {
+   "moving_ticks": 17453,
+   "late_ticks": 1,
+   "max_dt_s": 0.1122,
+   "period_s": 0.05
+  },
+  "last_refusal": {
+   "reason": "safety_distance",
+   "detail": "reverse clamped: 19.7cm <= 20cm (scan_footprint, aged 182 ms)",
+   "driver": "ros",
+   "at": 7276.559362578,
+   "seconds_ago": 91.91
+  }
+ },
+ {
+  "t": 1301.5,
+  "wheel_loop": {
+   "moving_ticks": 17618,
+   "late_ticks": 1,
+   "max_dt_s": 0.1122,
+   "period_s": 0.05
+  },
+  "last_refusal": {
+   "reason": "safety_distance",
+   "detail": "reverse clamped: 19.7cm <= 20cm (scan_footprint, aged 182 ms)",
+   "driver": "ros",
+   "at": 7276.559362578,
+   "seconds_ago": 101.92
+  }
+ },
+ {
+  "t": 1311.5,
+  "wheel_loop": {
+   "moving_ticks": 17769,
+   "late_ticks": 1,
+   "max_dt_s": 0.1122,
+   "period_s": 0.05
+  },
+  "last_refusal": {
+   "reason": "safety_distance",
+   "detail": "reverse clamped: 19.7cm <= 20cm (scan_footprint, aged 182 ms)",
+   "driver": "ros",
+   "at": 7276.559362578,
+   "seconds_ago": 111.94
+  }
+ },
+ {
+  "t": 1321.6,
+  "wheel_loop": {
+   "moving_ticks": 17887,
+   "late_ticks": 1,
+   "max_dt_s": 0.1122,
+   "period_s": 0.05
+  },
+  "last_refusal": {
+   "reason": "preempted",
+   "detail": "a nav2 goal is active -- one autonomous driver at a time, so brain was refused until it ends or is cancelled",
+   "driver": "brain",
+   "at": 7389.749963549,
+   "seconds_ago": 8.76
+  }
+ },
+ {
+  "t": 1331.6,
+  "wheel_loop": {
+   "moving_ticks": 18060,
+   "late_ticks": 1,
+   "max_dt_s": 0.1122,
+   "period_s": 0.05
+  },
+  "last_refusal": {
+   "reason": "preempted",
+   "detail": "a nav2 goal is active -- one autonomous driver at a time, so brain was refused until it ends or is cancelled",
+   "driver": "brain",
+   "at": 7389.749963549,
+   "seconds_ago": 18.77
+  }
+ },
+ {
+  "t": 1341.6,
+  "wheel_loop": {
+   "moving_ticks": 18178,
+   "late_ticks": 1,
+   "max_dt_s": 0.1122,
+   "period_s": 0.05
+  },
+  "last_refusal": {
+   "reason": "preempted",
+   "detail": "a nav2 goal is active -- one autonomous driver at a time, so brain was refused until it ends or is cancelled",
+   "driver": "brain",
+   "at": 7389.749963549,
+   "seconds_ago": 28.79
+  }
+ },
+ {
+  "t": 1351.6,
+  "wheel_loop": {
+   "moving_ticks": 18297,
+   "late_ticks": 1,
+   "max_dt_s": 0.1122,
+   "period_s": 0.05
+  },
+  "last_refusal": {
+   "reason": "preempted",
+   "detail": "a nav2 goal is active -- one autonomous driver at a time, so brain was refused until it ends or is cancelled",
+   "driver": "brain",
+   "at": 7389.749963549,
+   "seconds_ago": 38.8
+  }
+ },
+ {
+  "t": 1361.6,
+  "wheel_loop": {
+   "moving_ticks": 18328,
+   "late_ticks": 1,
+   "max_dt_s": 0.1122,
+   "period_s": 0.05
+  },
+  "last_refusal": {
+   "reason": "safety_distance",
+   "detail": "reverse clamped: 15.1cm <= 20cm (scan_footprint)",
+   "driver": "ros",
+   "at": 7438.522146538,
+   "seconds_ago": 0.04
+  }
+ },
+ {
+  "t": 1371.6,
+  "wheel_loop": {
+   "moving_ticks": 18429,
+   "late_ticks": 1,
+   "max_dt_s": 0.1122,
+   "period_s": 0.05
+  },
+  "last_refusal": {
+   "reason": "safety_distance",
+   "detail": "reverse clamped: 15.1cm <= 20cm (scan_footprint)",
+   "driver": "ros",
+   "at": 7440.873311035,
+   "seconds_ago": 7.7
+  }
+ },
+ {
+  "t": 1381.6,
+  "wheel_loop": {
+   "moving_ticks": 18541,
+   "late_ticks": 1,
+   "max_dt_s": 0.1122,
+   "period_s": 0.05
+  },
+  "last_refusal": {
+   "reason": "safety_distance",
+   "detail": "reverse clamped: 15.1cm <= 20cm (scan_footprint)",
+   "driver": "ros",
+   "at": 7440.873311035,
+   "seconds_ago": 17.75
+  }
+ },
+ {
+  "t": 1391.6,
+  "wheel_loop": {
+   "moving_ticks": 18674,
+   "late_ticks": 1,
+   "max_dt_s": 0.1122,
+   "period_s": 0.05
+  },
+  "last_refusal": {
+   "reason": "safety_distance",
+   "detail": "reverse clamped: 15.1cm <= 20cm (scan_footprint)",
+   "driver": "ros",
+   "at": 7440.873311035,
+   "seconds_ago": 27.72
+  }
+ },
+ {
+  "t": 1401.7,
+  "wheel_loop": {
+   "moving_ticks": 18856,
+   "late_ticks": 1,
+   "max_dt_s": 0.1122,
+   "period_s": 0.05
+  },
+  "last_refusal": {
+   "reason": "safety_distance",
+   "detail": "reverse clamped: 15.1cm <= 20cm (scan_footprint)",
+   "driver": "ros",
+   "at": 7440.873311035,
+   "seconds_ago": 37.74
+  }
+ },
+ {
+  "t": 1411.7,
+  "wheel_loop": {
+   "moving_ticks": 19028,
+   "late_ticks": 1,
+   "max_dt_s": 0.1122,
+   "period_s": 0.05
+  },
+  "last_refusal": {
+   "reason": "safety_distance",
+   "detail": "reverse clamped: 15.1cm <= 20cm (scan_footprint)",
+   "driver": "ros",
+   "at": 7440.873311035,
+   "seconds_ago": 47.75
+  }
+ },
+ {
+  "t": 1421.7,
+  "wheel_loop": {
+   "moving_ticks": 19171,
+   "late_ticks": 1,
+   "max_dt_s": 0.1122,
+   "period_s": 0.05
+  },
+  "last_refusal": {
+   "reason": "safety_distance",
+   "detail": "reverse clamped: 15.1cm <= 20cm (scan_footprint)",
+   "driver": "ros",
+   "at": 7440.873311035,
+   "seconds_ago": 57.76
+  }
+ },
+ {
+  "t": 1431.7,
+  "wheel_loop": {
+   "moving_ticks": 19306,
+   "late_ticks": 1,
+   "max_dt_s": 0.1122,
+   "period_s": 0.05
+  },
+  "last_refusal": {
+   "reason": "preempted",
+   "detail": "brain is driving -- one autonomous driver at a time, so ros was refused until it lapses",
+   "driver": "ros",
+   "at": 7502.853009071,
+   "seconds_ago": 5.79
+  }
+ },
+ {
+  "t": 1441.7,
+  "wheel_loop": {
+   "moving_ticks": 19438,
+   "late_ticks": 1,
+   "max_dt_s": 0.1122,
+   "period_s": 0.05
+  },
+  "last_refusal": {
+   "reason": "preempted",
+   "detail": "brain is driving -- one autonomous driver at a time, so ros was refused until it lapses",
+   "driver": "ros",
+   "at": 7502.853009071,
+   "seconds_ago": 15.8
+  }
+ },
+ {
+  "t": 1451.7,
+  "wheel_loop": {
+   "moving_ticks": 19536,
+   "late_ticks": 1,
+   "max_dt_s": 0.1122,
+   "period_s": 0.05
+  },
+  "last_refusal": {
+   "reason": "preempted",
+   "detail": "brain is driving -- one autonomous driver at a time, so ros was refused until it lapses",
+   "driver": "ros",
+   "at": 7502.853009071,
+   "seconds_ago": 25.82
+  }
+ },
+ {
+  "t": 1461.7,
+  "wheel_loop": {
+   "moving_ticks": 19597,
+   "late_ticks": 1,
+   "max_dt_s": 0.1122,
+   "period_s": 0.05
+  },
+  "last_refusal": {
+   "reason": "preempted",
+   "detail": "brain is driving -- one autonomous driver at a time, so ros was refused until it lapses",
+   "driver": "ros",
+   "at": 7530.386145226,
+   "seconds_ago": 8.3
+  }
+ },
+ {
+  "t": 1471.7,
+  "wheel_loop": {
+   "moving_ticks": 19720,
+   "late_ticks": 1,
+   "max_dt_s": 0.1122,
+   "period_s": 0.05
+  },
+  "last_refusal": {
+   "reason": "preempted",
+   "detail": "brain is driving -- one autonomous driver at a time, so ros was refused until it lapses",
+   "driver": "ros",
+   "at": 7530.386145226,
+   "seconds_ago": 18.3
+  }
+ },
+ {
+  "t": 1481.7,
+  "wheel_loop": {
+   "moving_ticks": 19881,
+   "late_ticks": 1,
+   "max_dt_s": 0.1122,
+   "period_s": 0.05
+  },
+  "last_refusal": {
+   "reason": "preempted",
+   "detail": "brain is driving -- one autonomous driver at a time, so ros was refused until it lapses",
+   "driver": "ros",
+   "at": 7530.386145226,
+   "seconds_ago": 28.32
+  }
+ },
+ {
+  "t": 1491.8,
+  "wheel_loop": {
+   "moving_ticks": 20065,
+   "late_ticks": 1,
+   "max_dt_s": 0.1122,
+   "period_s": 0.05
+  },
+  "last_refusal": {
+   "reason": "safety_distance",
+   "detail": "forward clamped: 17.9cm <= 20cm (scan_footprint)",
+   "driver": "ros",
+   "at": 7568.673044996,
+   "seconds_ago": 0.04
+  }
+ },
+ {
+  "t": 1501.8,
+  "wheel_loop": {
+   "moving_ticks": 20198,
+   "late_ticks": 1,
+   "max_dt_s": 0.1122,
+   "period_s": 0.05
+  },
+  "last_refusal": {
+   "reason": "preempted",
+   "detail": "brain is driving -- one autonomous driver at a time, so ros was refused until it lapses",
+   "driver": "ros",
+   "at": 7575.400480425,
+   "seconds_ago": 3.32
+  }
+ },
+ {
+  "t": 1511.8,
+  "wheel_loop": {
+   "moving_ticks": 20321,
+   "late_ticks": 1,
+   "max_dt_s": 0.1122,
+   "period_s": 0.05
+  },
+  "last_refusal": {
+   "reason": "preempted",
+   "detail": "brain is driving -- one autonomous driver at a time, so ros was refused until it lapses",
+   "driver": "ros",
+   "at": 7586.615142274,
+   "seconds_ago": 2.12
+  }
+ },
+ {
+  "t": 1521.8,
+  "wheel_loop": {
+   "moving_ticks": 20422,
+   "late_ticks": 1,
+   "max_dt_s": 0.1122,
+   "period_s": 0.05
+  },
+  "last_refusal": {
+   "reason": "preempted",
+   "detail": "brain is driving -- one autonomous driver at a time, so ros was refused until it lapses",
+   "driver": "ros",
+   "at": 7586.615142274,
+   "seconds_ago": 12.13
+  }
+ },
+ {
+  "t": 1531.8,
+  "wheel_loop": {
+   "moving_ticks": 20544,
+   "late_ticks": 1,
+   "max_dt_s": 0.1122,
+   "period_s": 0.05
+  },
+  "last_refusal": {
+   "reason": "safety_distance",
+   "detail": "reverse clamped: 20.0cm <= 20cm (scan_footprint)",
+   "driver": "ros",
+   "at": 7602.425582036,
+   "seconds_ago": 6.33
+  }
+ },
+ {
+  "t": 1541.8,
+  "wheel_loop": {
+   "moving_ticks": 20544,
+   "late_ticks": 1,
+   "max_dt_s": 0.1122,
+   "period_s": 0.05
+  },
+  "last_refusal": {
+   "reason": "safety_distance",
+   "detail": "reverse clamped: 20.0cm <= 20cm (scan_footprint)",
+   "driver": "ros",
+   "at": 7602.425582036,
+   "seconds_ago": 16.34
+  }
+ },
+ {
+  "t": 1551.8,
+  "wheel_loop": {
+   "moving_ticks": 20544,
+   "late_ticks": 1,
+   "max_dt_s": 0.1122,
+   "period_s": 0.05
+  },
+  "last_refusal": {
+   "reason": "safety_distance",
+   "detail": "reverse clamped: 20.0cm <= 20cm (scan_footprint)",
+   "driver": "ros",
+   "at": 7602.425582036,
+   "seconds_ago": 26.35
+  }
+ },
+ {
+  "t": 1561.8,
+  "wheel_loop": {
+   "moving_ticks": 20620,
+   "late_ticks": 1,
+   "max_dt_s": 0.1122,
+   "period_s": 0.05
+  },
+  "last_refusal": {
+   "reason": "safety_distance",
+   "detail": "reverse clamped: 20.0cm <= 20cm (scan_footprint)",
+   "driver": "ros",
+   "at": 7602.425582036,
+   "seconds_ago": 36.36
+  }
+ },
+ {
+  "t": 1571.8,
+  "wheel_loop": {
+   "moving_ticks": 20713,
+   "late_ticks": 1,
+   "max_dt_s": 0.1122,
+   "period_s": 0.05
+  },
+  "last_refusal": {
+   "reason": "safety_distance",
+   "detail": "reverse clamped: 20.0cm <= 20cm (scan_footprint)",
+   "driver": "ros",
+   "at": 7602.425582036,
+   "seconds_ago": 46.37
+  }
+ },
+ {
+  "t": 1581.9,
+  "wheel_loop": {
+   "moving_ticks": 20827,
+   "late_ticks": 1,
+   "max_dt_s": 0.1122,
+   "period_s": 0.05
+  },
+  "last_refusal": {
+   "reason": "preempted",
+   "detail": "brain is driving -- one autonomous driver at a time, so ros was refused until it lapses",
+   "driver": "ros",
+   "at": 7657.764291278,
+   "seconds_ago": 1.05
+  }
+ },
+ {
+  "t": 1591.9,
+  "wheel_loop": {
+   "moving_ticks": 20902,
+   "late_ticks": 1,
+   "max_dt_s": 0.1122,
+   "period_s": 0.05
+  },
+  "last_refusal": {
+   "reason": "preempted",
+   "detail": "brain is driving -- one autonomous driver at a time, so ros was refused until it lapses",
+   "driver": "ros",
+   "at": 7657.764291278,
+   "seconds_ago": 11.06
+  }
+ },
+ {
+  "t": 1601.9,
+  "wheel_loop": {
+   "moving_ticks": 21034,
+   "late_ticks": 1,
+   "max_dt_s": 0.1122,
+   "period_s": 0.05
+  },
+  "last_refusal": {
+   "reason": "safety_distance",
+   "detail": "reverse clamped: 19.9cm <= 20cm (scan_footprint)",
+   "driver": "ros",
+   "at": 7678.822321709,
+   "seconds_ago": 0.01
+  }
+ },
+ {
+  "t": 1611.9,
+  "wheel_loop": {
+   "moving_ticks": 21174,
+   "late_ticks": 1,
+   "max_dt_s": 0.1122,
+   "period_s": 0.05
+  },
+  "last_refusal": {
+   "reason": "preempted",
+   "detail": "brain is driving -- one autonomous driver at a time, so ros was refused until it lapses",
+   "driver": "ros",
+   "at": 7686.801224913,
+   "seconds_ago": 2.04
+  }
+ },
+ {
+  "t": 1621.9,
+  "wheel_loop": {
+   "moving_ticks": 21350,
+   "late_ticks": 1,
+   "max_dt_s": 0.1122,
+   "period_s": 0.05
+  },
+  "last_refusal": {
+   "reason": "preempted",
+   "detail": "brain is driving -- one autonomous driver at a time, so ros was refused until it lapses",
+   "driver": "ros",
+   "at": 7686.801224913,
+   "seconds_ago": 12.05
+  }
+ },
+ {
+  "t": 1631.9,
+  "wheel_loop": {
+   "moving_ticks": 21474,
+   "late_ticks": 1,
+   "max_dt_s": 0.1122,
+   "period_s": 0.05
+  },
+  "last_refusal": {
+   "reason": "preempted",
+   "detail": "brain is driving -- one autonomous driver at a time, so ros was refused until it lapses",
+   "driver": "ros",
+   "at": 7686.801224913,
+   "seconds_ago": 22.06
+  }
+ },
+ {
+  "t": 1641.9,
+  "wheel_loop": {
+   "moving_ticks": 21592,
+   "late_ticks": 1,
+   "max_dt_s": 0.1122,
+   "period_s": 0.05
+  },
+  "last_refusal": {
+   "reason": "preempted",
+   "detail": "brain is driving -- one autonomous driver at a time, so ros was refused until it lapses",
+   "driver": "ros",
+   "at": 7686.801224913,
+   "seconds_ago": 32.07
+  }
+ },
+ {
+  "t": 1651.9,
+  "wheel_loop": {
+   "moving_ticks": 21766,
+   "late_ticks": 1,
+   "max_dt_s": 0.1122,
+   "period_s": 0.05
+  },
+  "last_refusal": {
+   "reason": "preempted",
+   "detail": "brain is driving -- one autonomous driver at a time, so ros was refused until it lapses",
+   "driver": "ros",
+   "at": 7686.801224913,
+   "seconds_ago": 42.08
+  }
+ },
+ {
+  "t": 1661.9,
+  "wheel_loop": {
+   "moving_ticks": 21815,
+   "late_ticks": 1,
+   "max_dt_s": 0.1122,
+   "period_s": 0.05
+  },
+  "last_refusal": {
+   "reason": "preempted",
+   "detail": "brain is driving -- one autonomous driver at a time, so ros was refused until it lapses",
+   "driver": "ros",
+   "at": 7732.500915166,
+   "seconds_ago": 6.4
+  }
+ },
+ {
+  "t": 1672.0,
+  "wheel_loop": {
+   "moving_ticks": 21914,
+   "late_ticks": 1,
+   "max_dt_s": 0.1122,
+   "period_s": 0.05
+  },
+  "last_refusal": {
+   "reason": "safety_distance",
+   "detail": "reverse clamped: 18.5cm <= 20cm (scan_footprint)",
+   "driver": "ros",
+   "at": 7743.171899976,
+   "seconds_ago": 5.74
+  }
+ },
+ {
+  "t": 1682.0,
+  "wheel_loop": {
+   "moving_ticks": 22033,
+   "late_ticks": 1,
+   "max_dt_s": 0.1122,
+   "period_s": 0.05
+  },
+  "last_refusal": {
+   "reason": "preempted",
+   "detail": "brain is driving -- one autonomous driver at a time, so ros was refused until it lapses",
+   "driver": "ros",
+   "at": 7750.860765259,
+   "seconds_ago": 8.06
+  }
+ },
+ {
+  "t": 1692.0,
+  "wheel_loop": {
+   "moving_ticks": 22126,
+   "late_ticks": 1,
+   "max_dt_s": 0.1122,
+   "period_s": 0.05
+  },
+  "last_refusal": {
+   "reason": "preempted",
+   "detail": "brain is driving -- one autonomous driver at a time, so ros was refused until it lapses",
+   "driver": "ros",
+   "at": 7750.860765259,
+   "seconds_ago": 18.07
+  }
+ },
+ {
+  "t": 1702.0,
+  "wheel_loop": {
+   "moving_ticks": 22290,
+   "late_ticks": 1,
+   "max_dt_s": 0.1122,
+   "period_s": 0.05
+  },
+  "last_refusal": {
+   "reason": "preempted",
+   "detail": "brain is driving -- one autonomous driver at a time, so ros was refused until it lapses",
+   "driver": "ros",
+   "at": 7750.860765259,
+   "seconds_ago": 28.08
+  }
+ },
+ {
+  "t": 1712.0,
+  "wheel_loop": {
+   "moving_ticks": 22467,
+   "late_ticks": 1,
+   "max_dt_s": 0.1122,
+   "period_s": 0.05
+  },
+  "last_refusal": {
+   "reason": "preempted",
+   "detail": "brain is driving -- one autonomous driver at a time, so ros was refused until it lapses",
+   "driver": "ros",
+   "at": 7750.860765259,
+   "seconds_ago": 38.09
+  }
+ },
+ {
+  "t": 1722.0,
+  "wheel_loop": {
+   "moving_ticks": 22545,
+   "late_ticks": 1,
+   "max_dt_s": 0.1122,
+   "period_s": 0.05
+  },
+  "last_refusal": {
+   "reason": "preempted",
+   "detail": "brain is driving -- one autonomous driver at a time, so ros was refused until it lapses",
+   "driver": "ros",
+   "at": 7793.882504626,
+   "seconds_ago": 5.08
+  }
+ },
+ {
+  "t": 1732.0,
+  "wheel_loop": {
+   "moving_ticks": 22674,
+   "late_ticks": 1,
+   "max_dt_s": 0.1122,
+   "period_s": 0.05
+  },
+  "last_refusal": {
+   "reason": "preempted",
+   "detail": "brain is driving -- one autonomous driver at a time, so ros was refused until it lapses",
+   "driver": "ros",
+   "at": 7793.882504626,
+   "seconds_ago": 15.1
+  }
+ },
+ {
+  "t": 1742.0,
+  "wheel_loop": {
+   "moving_ticks": 22848,
+   "late_ticks": 1,
+   "max_dt_s": 0.1122,
+   "period_s": 0.05
+  },
+  "last_refusal": {
+   "reason": "preempted",
+   "detail": "brain is driving -- one autonomous driver at a time, so ros was refused until it lapses",
+   "driver": "ros",
+   "at": 7793.882504626,
+   "seconds_ago": 25.1
+  }
+ },
+ {
+  "t": 1752.0,
+  "wheel_loop": {
+   "moving_ticks": 22930,
+   "late_ticks": 1,
+   "max_dt_s": 0.1122,
+   "period_s": 0.05
+  },
+  "last_refusal": {
+   "reason": "preempted",
+   "detail": "brain is driving -- one autonomous driver at a time, so ros was refused until it lapses",
+   "driver": "ros",
+   "at": 7793.882504626,
+   "seconds_ago": 35.11
+  }
+ },
+ {
+  "t": 1762.1,
+  "wheel_loop": {
+   "moving_ticks": 23021,
+   "late_ticks": 1,
+   "max_dt_s": 0.1122,
+   "period_s": 0.05
+  },
+  "last_refusal": {
+   "reason": "safety_distance",
+   "detail": "Blocked REVERSE: stopped after 0.0cm through ROS -- the wheels did not carry it out (the safety vet, or the chain, held them)",
+   "driver": "brain",
+   "at": 7834.316166245,
+   "seconds_ago": 4.69
+  }
+ },
+ {
+  "t": 1772.1,
+  "wheel_loop": {
+   "moving_ticks": 23148,
+   "late_ticks": 1,
+   "max_dt_s": 0.1122,
+   "period_s": 0.05
+  },
+  "last_refusal": {
+   "reason": "preempted",
+   "detail": "brain is driving -- one autonomous driver at a time, so ros was refused until it lapses",
+   "driver": "ros",
+   "at": 7842.017471069,
+   "seconds_ago": 7.0
+  }
+ },
+ {
+  "t": 1782.1,
+  "wheel_loop": {
+   "moving_ticks": 23332,
+   "late_ticks": 1,
+   "max_dt_s": 0.1122,
+   "period_s": 0.05
+  },
+  "last_refusal": {
+   "reason": "preempted",
+   "detail": "brain is driving -- one autonomous driver at a time, so ros was refused until it lapses",
+   "driver": "ros",
+   "at": 7842.017471069,
+   "seconds_ago": 17.01
+  }
+ },
+ {
+  "t": 1792.1,
+  "wheel_loop": {
+   "moving_ticks": 23415,
+   "late_ticks": 1,
+   "max_dt_s": 0.1122,
+   "period_s": 0.05
+  },
+  "last_refusal": {
+   "reason": "preempted",
+   "detail": "brain is driving -- one autonomous driver at a time, so ros was refused until it lapses",
+   "driver": "ros",
+   "at": 7842.017471069,
+   "seconds_ago": 27.02
+  }
+ },
+ {
+  "t": 1802.1,
+  "wheel_loop": {
+   "moving_ticks": 23510,
+   "late_ticks": 1,
+   "max_dt_s": 0.1122,
+   "period_s": 0.05
+  },
+  "last_refusal": {
+   "reason": "safety_distance",
+   "detail": "reverse clamped: 19.9cm <= 20cm (scan_footprint)",
+   "driver": "ros",
+   "at": 7872.572903904,
+   "seconds_ago": 6.48
+  }
+ },
+ {
+  "t": 1812.1,
+  "wheel_loop": {
+   "moving_ticks": 23652,
+   "late_ticks": 1,
+   "max_dt_s": 0.1122,
+   "period_s": 0.05
+  },
+  "last_refusal": {
+   "reason": "safety_distance",
+   "detail": "reverse clamped: 19.9cm <= 20cm (scan_footprint)",
+   "driver": "ros",
+   "at": 7872.572903904,
+   "seconds_ago": 16.49
+  }
+ },
+ {
+  "t": 1822.1,
+  "wheel_loop": {
+   "moving_ticks": 23713,
+   "late_ticks": 1,
+   "max_dt_s": 0.1122,
+   "period_s": 0.05
+  },
+  "last_refusal": {
+   "reason": "safety_distance",
+   "detail": "reverse clamped: 20.0cm <= 20cm (scan_footprint)",
+   "driver": "ros",
+   "at": 7897.522795296,
+   "seconds_ago": 1.55
+  }
+ },
+ {
+  "t": 1832.1,
+  "wheel_loop": {
+   "moving_ticks": 23883,
+   "late_ticks": 1,
+   "max_dt_s": 0.1122,
+   "period_s": 0.05
+  },
+  "last_refusal": {
+   "reason": "safety_distance",
+   "detail": "reverse clamped: 20.0cm <= 20cm (scan_footprint)",
+   "driver": "ros",
+   "at": 7897.522795296,
+   "seconds_ago": 11.56
+  }
+ },
+ {
+  "t": 1842.1,
+  "wheel_loop": {
+   "moving_ticks": 23996,
+   "late_ticks": 1,
+   "max_dt_s": 0.1122,
+   "period_s": 0.05
+  },
+  "last_refusal": {
+   "reason": "safety_distance",
+   "detail": "reverse clamped: 20.0cm <= 20cm (scan_footprint)",
+   "driver": "ros",
+   "at": 7897.522795296,
+   "seconds_ago": 21.58
+  }
+ }
+]

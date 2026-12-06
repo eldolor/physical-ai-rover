@@ -382,8 +382,10 @@ The bars' scripts are `evaluations/mujoco-3329/B/` (B-1: `bars.py` for S1,
 B2, B5; `drive.py` the scripted drive and its video; `results_page.py`;
 `upload.py` to the console's shelf) and `evaluations/mujoco-3329/B2/` (B-2:
 `bars.py` for B1, B3, B6) and `evaluations/mujoco-3329/B3/` (B-3:
-`b4_sweep.py`, the footprint sweep on this body; B7's survey). Videos are never
-committed.
+`b4_sweep.py`, the footprint sweep on this body; `b7_survey.py`, one `explore`
+survey through the brain's HTTP API, which needs nav2: `ROBOT_MODE=mujoco` beside
+the ROS container, `tests.demo_explore.stack()`; `b7_video.py`, its pose replay).
+Videos are never committed.
 
 ## Interfaces
 

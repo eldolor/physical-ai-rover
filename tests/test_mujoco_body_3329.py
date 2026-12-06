@@ -530,3 +530,18 @@ def test_b4_lag_variant_not_met_recorded():
     r = b4.run("scaled_house", sx, sy, 240, -1, lag=b4.LAG)
     assert r["T_after_move"] == pytest.approx(17.86, abs=0.3)
     assert r["T_after_move"] < fs.T_BAR_CM and r["contact_steps"] == 0
+
+
+def test_b7_survey_recorded():
+    """B7 MET (b7/b7.json at 746ea0825): one explore survey through the
+    brain's HTTP API on `ROBOT_MODE=mujoco` with nav2, ended on its own
+    `exhausted` in 1,850 s, 46.95 m of ground-truth path, the wheels moving,
+    at a valid load (max 3.37). The record is pinned; the live run needs the
+    ROS container (`b7_survey.py`)."""
+    import json
+    r = json.loads((B3DIR / "b7" / "b7.json").read_text())
+    assert r["B7_met"] and r["load_valid"] and r["stuck"] is None
+    assert all(r["verdict"].values())
+    assert r["outcome"] == "exhausted" and r["elapsed_s"] == pytest.approx(1850.0, abs=1.0)
+    assert r["path_m"] == pytest.approx(46.95, abs=0.01)
+    assert r["moving_ticks"] == 24049 and r["load1_max"] == pytest.approx(3.37)

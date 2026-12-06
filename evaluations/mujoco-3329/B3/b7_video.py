@@ -6,8 +6,8 @@
 
 The survey ran in the robot server's process, so this does not re-simulate
 it: it places the MuJoCo model's chassis at each ground-truth pose the
-survey sampled (`b7/poses.json`, `/world/truth` at 10 Hz), on the settled
-suspension, and renders B-1's chase camera and overview inset. The wheels do
+survey sampled (`b7/poses.json.gz`, `/world/truth` at 10 Hz), on the settled
+suspension, and renders a near-overhead follow camera and B-1's overview inset. The wheels do
 not spin and the springs do not move; the label says so. Played faster than
 real time (the factor is on every frame) so a long survey stays short. The
 video goes to the console's shelf (`upload.py`), never into git.
@@ -18,6 +18,7 @@ from __future__ import annotations
 import argparse
 import bisect
 import importlib.util
+import gzip
 import json
 import math
 import os
@@ -41,12 +42,27 @@ def _b1_drive():
     return mod
 
 
+def follow_camera(body):
+    """Near-overhead and following: B-1's chase camera sits behind the body
+    and a 1 m wall between them hides it in a survey's tight rooms."""
+    import mujoco
+    x, y, yaw = body.pose_world()
+    c = mujoco.MjvCamera()
+    c.type = mujoco.mjtCamera.mjCAMERA_FREE
+    c.lookat[:] = (x, y, 0.08)
+    c.distance = 3.2
+    c.azimuth = math.degrees(yaw)
+    c.elevation = -86.0
+    return c
+
+
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--poses", default=str(HERE / "b7" / "poses.json"))
+    ap.add_argument("--poses", default=str(HERE / "b7" / "poses.json.gz"))
     ap.add_argument("--out", default=str(HERE / "out" / "survey-scaled_house.mp4"))
     a = ap.parse_args()
-    rec = json.loads(Path(a.poses).read_text())
+    with (gzip.open(a.poses, "rt") if a.poses.endswith(".gz") else open(a.poses)) as f:
+        rec = json.load(f)
     samples = rec["samples"]
     if len(samples) < 2:
         raise SystemExit("no poses to render")
@@ -86,7 +102,7 @@ def main():
             body.d.qpos[q0 + 1] = y
             body.d.qpos[q0 + 3:q0 + 7] = (math.cos(yaw / 2), 0.0, 0.0, math.sin(yaw / 2))
             mujoco.mj_kinematics(body.m, body.d)
-            rend.update_scene(body.d, camera=d1.chase_camera(body), scene_option=opt)
+            rend.update_scene(body.d, camera=follow_camera(body), scene_option=opt)
             img = rend.render().copy()
             small.update_scene(body.d, camera=d1.overview_camera(body), scene_option=opt)
             ov = small.render()

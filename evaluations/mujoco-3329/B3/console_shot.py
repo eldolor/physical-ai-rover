@@ -9,7 +9,7 @@ listing B-3's page, records and video from the real bucket.
 B-2's was), the Lab page in Chromium at 390 x 844, device scale 2. The
 listing and its links are the bucket's; walks, models, stats and metrics are
 stubbed (no walks secret here), as `tests/test_ui_lab.py` stubs them. Writes
-`screenshots/eval-tab-3329-b3.png` (the folder open) and
+`screenshots/eval-tab-3329-b3.png` (B-3's folders listed) and
 `eval-tab-3329-b3-video.png` (the video playing).
 """
 

@@ -16,13 +16,14 @@ robot server's `/health` and the 1-min load every 10 s. MET when the mission
 ends on its own in a terminal outcome within the limit, the wheel loop moved
 (`moving_ticks` > 0) and the ground-truth path is >= 1 m.
 
-Writes `b7/b7.json` (the verdict and numbers), `b7/poses.json` (the samples,
+Writes `b7/b7.json` (the verdict and numbers), `b7/poses.json.gz` (the samples,
 for the video) and `b7/status.json` (the brain's last status), and keeps the
 robot, brain and ROS logs under `b7/logs/` (gzipped, `demo_explore.keep_logs`).
 """
 
 from __future__ import annotations
 
+import gzip
 import json
 import math
 import os
@@ -184,7 +185,8 @@ def survey(house: str = "scaled_house") -> dict:
         # An INVALID run (load) is recorded, never counted (Thermos review).
         "B7_met": all(verdict.values()) and stuck is None and bool(loads) and max(loads) <= LOAD_MAX,
     }
-    (OUT / "poses.json").write_text(json.dumps({"house": house, "samples": poses}) + "\n")
+    with gzip.open(OUT / "poses.json.gz", "wt") as f:          # ~1 MB raw
+        f.write(json.dumps({"house": house, "samples": poses}) + "\n")
     (OUT / "status.json").write_text(json.dumps(status, indent=1, default=str) + "\n")
     (OUT / "health.json").write_text(json.dumps(health, indent=1) + "\n")
     text = json.dumps(rec, indent=1, default=str) + "\n"
