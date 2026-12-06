@@ -8,8 +8,8 @@ The simulator has no stairs, so the stairs watch (3.244) never sees one in a
 live run. This module is an ASGI entry point, `sim.inject_detections:app`,
 that the demo starts in place of `robot.server:app`. It wraps
 `MockRobot.get_camera_frame` so that, once the robot has asked for
-`SIM_INJECT_AFTER` frames (default 10), a flight of stairs is placed
-`SIM_INJECT_AHEAD_M` (default 1.2) m in front of the robot, fixed in the world
+`install(after=10)` frames, a flight of stairs is placed
+`ahead_m` (1.2) m in front of the robot, fixed in the world
 from then on; every later frame whose camera sees it (within 1.8 m, +-33
 degrees of the body heading) carries one extra `{"label": "stairs", ...}`
 detection, as the brain's own in-process C9 test does
@@ -22,7 +22,6 @@ Simulator only: it refuses to load when `ROBOT_MODE` is not `sim`.
 """
 
 import math
-import os
 import threading
 
 MAX_RANGE_M = 1.8
@@ -31,7 +30,8 @@ LABEL = "stairs"
 
 
 def refuse_unless_sim() -> None:
-    mode = os.environ.get("ROBOT_MODE") or "sim"
+    from robot.factory import load_config, robot_mode
+    mode = robot_mode(load_config())
     if mode != "sim":
         raise RuntimeError(f"sim.inject_detections is simulator-only; ROBOT_MODE is {mode!r}")
 
@@ -91,8 +91,7 @@ def install(after: int = 10, ahead_m: float = 1.2) -> StairsInjector:
 
 
 def _build():
-    install(int(os.environ.get("SIM_INJECT_AFTER", 10)),
-            float(os.environ.get("SIM_INJECT_AHEAD_M", 1.2)))
+    install()
     from robot.server import app as robot_app
     return robot_app
 
