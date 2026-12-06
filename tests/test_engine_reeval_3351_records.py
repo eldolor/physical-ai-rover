@@ -1,0 +1,98 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (C) 2026 Anshu Gaind
+"""3.351: the numbers of MuJoCo's re-run under the fixed judge, pinned
+(CLAUDE.md section 7: "record the numbers in the plan entry and pin them in a
+test"). The records are in evaluations/engine-reeval-3332/R1/results/mujoco-3351/;
+docs/plans/ros-alignment/3.351-r1-judge-fixes.md has each number's reading.
+
+These read committed records; they do not run an engine."""
+
+import json
+from pathlib import Path
+
+import pytest
+
+OUT = (Path(__file__).resolve().parent.parent / "evaluations" / "engine-reeval-3332" / "R1"
+       / "results" / "mujoco-3351")
+HARNESS = "33648557b492"          # every re-run record was made by this judge (2598524b9)
+
+
+def _load(name):
+    return json.loads((OUT / name).read_text())
+
+
+# -- the probes (J1, J3, J4(a), J5, J5b, J6) ------------------------------------------
+
+def test_j1_every_probe_brake_passes_and_fails_at_half_mu():
+    d = _load("h0-probe-j1.json")
+    assert d["n"] == 9 and d["j1a"] == 9 and d["j1b_fail"] == 9   # passes; fails at mu / 2
+    for b in d["brakes"]:
+        assert b["com_peak_m"] >= b["floor_measured_m"] * 0.98
+        assert b["fn_impulse_over_mgT"] == pytest.approx(1.0, abs=1e-3)
+
+
+def test_j2_j3_mujoco_passes_check_adapter_and_the_seam_check():
+    d = _load("check-adapter-j2-j3.json")
+    assert d["check_adapter"] == [] and d["seams"]["errs"] == []
+    assert d["seams"]["record"]["speed_diff_max_m_s"] < 1e-5
+
+
+def test_j4a_the_spill_run_fails_at_mujocos_own_zeta():
+    """J4(a) FAILED: 3.669 mm at 0 N, judged 3.08 mm against 3 mm at zeta 0.302."""
+    d = _load("h7-spill-j4.json")
+    c = d["h12_depth"]["wheel_floor_contact"]
+    assert c["depth_mm"] == pytest.approx(3.669, abs=0.002) and c["force_n"] == pytest.approx(0.0, abs=1e-6)
+    assert d["h12_depth"]["wheel_floor_judged_mm"] == pytest.approx(3.08, abs=0.01)
+    assert c["zeta"] == pytest.approx(0.302, abs=0.001)
+    assert d["h12_depth"]["pass"] is False
+
+
+def test_j5_fails_as_written_and_j5b_closes_on_every_probe():
+    cases = _load("balance-probe-j5.json")["cases"]
+    assert len(cases) == 6
+    h2 = [c for c in cases if c["scene"] == "H2"]
+    assert [round(c["worst_full_force_err"], 3) for c in h2] == [0.14, 0.146, 0.147]
+    assert all(not c["full_within_10pct"] for c in h2)            # friction is not the cause
+    for c in cases:
+        assert c["j5b_impulse"]["pass"] is True
+        assert c["j5b_impulse"]["worst_error"] < 2e-6
+        assert sum(c["j5b_impulse"]["dropped"].values()) == 1      # the first interval only
+
+
+def test_j6_the_sheet_does_not_hold_mujocos_wheel():
+    """H7's sheet failures: wheel L2 sits at the same depth and load on the
+    sheet as on bare floor; the sheet pair carries almost nothing."""
+    d = _load("h7-sheet-j6.json")
+    bare = d["rows"]["bare_floor"][-1]
+    on = d["rows"]["on_sheet"][-1]
+    assert bare["floor_depth_mm"] == pytest.approx(1.071, abs=0.005)
+    assert bare["floor_fn_n"] == pytest.approx(3.93, abs=0.01)
+    assert bare["linear_k_depth_mm"] == pytest.approx(0.82, abs=0.005)
+    assert on["floor_depth_mm"] == pytest.approx(bare["floor_depth_mm"], abs=0.01)
+    assert on["floor_fn_n"] == pytest.approx(bare["floor_fn_n"], abs=0.05)
+    assert on["sheet_depth_mm"] == pytest.approx(1.55, abs=0.01) and on["sheet_fn_n"] < 0.05
+    assert d["sheet_verdict"]["pass"] is False
+
+
+# -- the re-run, per scene ------------------------------------------------------------
+
+SCENES = {
+    # scene-only: (runs, R1 failed, after failed, cleared, newly failed,
+    #              failing clauses after (J5b))
+    "H7-compliant": (648, 358, 311, 47, 0, {"wheel_floor": 64, "body:sheet:wheel": 270}),
+}
+
+
+@pytest.mark.parametrize("key", sorted(SCENES))
+def test_rerun_before_and_after(key):
+    runs, before, after, cleared, newly, clauses = SCENES[key]
+    c = _load(f"{key}.compare.json")
+    rec = _load(f"{key}.json")
+    assert c["complete"] is True and rec["complete"] is True
+    assert {p["harness_source"] for p in rec["prov"]} == {HARNESS}
+    assert c["matched_runs"] == c["runs"] == runs
+    assert c["bars_r1_same_runs"]["H12.depth"]["value"] == f"{before} failed, 0 unverified"
+    assert c["bars_after"]["H12.depth"]["value"] == f"{after} failed, 0 unverified"
+    tr = c["h12_depth_transitions_j5b"]
+    assert tr.get("False -> True", 0) == cleared and tr.get("True -> False", 0) == newly
+    assert c["failing_clauses_after_j5b"] == clauses
