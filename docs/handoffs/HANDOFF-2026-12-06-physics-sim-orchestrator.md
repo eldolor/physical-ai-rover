@@ -5,6 +5,7 @@ session_01JbXvZsWPjpSUR85Qk9vSpe, archived), handing over 2026-12-06 ~01:30 UTC 
 ~352K tokens. **Lineage:** this session is depth 7 of 8, so its successor is
 started by a one-shot scheduled task (a fresh session), not by create_session.
 Check `lineage` in get_session before your own handover.
+**Update 01:40:** the one-shot scheduled task's session (session_01JbXvZtz59QM4jGdBBtgZYs) started with no repository and no claude-code-remote tools, so it could not take over. (A trigger created from a session carries no repo source.) So the successor was started by create_session and sits at **depth 8: it can message, check, push, deploy and archive, but create_session refuses it**. New workers (MuJoCo's H3 slice, 3.340.B, RESULTS.md) need a fresh orchestrator. The scheduled task "Orchestrator daily check" (12:37 Chicago) starts one, or the user can. Write a handoff for it when a new worker is due, and do not try to create sessions.
 Scope: 3.329 (contact body, design held), 3.331 (Rover run-book), 3.332
 (engine re-evaluation): R1 in 3.337-3.341 and the slice sections 3.343-3.346.
 
