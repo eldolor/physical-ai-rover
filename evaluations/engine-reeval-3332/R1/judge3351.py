@@ -166,7 +166,7 @@ def _h12_class(h: dict | None, j5b: bool = False) -> list[str]:
             out.append("balance_moving")
     if (h.get("push_bound") or {}).get("pass") is False:
         out.append("push")
-    if h.get("pass_j5b" if j5b else "pass", "absent") is None:
+    if (h.get("pass_j5b", "absent") if j5b else h.get("pass_j5", h.get("pass", "absent"))) is None:
         out.append("unverified")
     return out
 
@@ -223,7 +223,9 @@ def cmd_merge(a) -> int:
         rows.append({"id": _run_id(r), "before": hb and hb.get("pass"),
                      "after_j5b": (ha.get("pass_j5b", "absent") if ha else None),
                      "after_why_j5b": _h12_class(ha, j5b=True),
-                     "before_why": _h12_class(hb), "after": ha and ha.get("pass"),
+                     "before_why": _h12_class(hb),
+                     # J5's own verdict ("pass" is J5b's, the gate; the code review)
+                     "after": ha and ha.get("pass_j5", ha.get("pass")),
                      "after_why": _h12_class(ha), "after_a9": ha and (ha.get("a9") or {}).get("pass")})
     tally: dict = {}
     tally_b: dict = {}
@@ -287,7 +289,8 @@ def _brake(Sim, pt: dict, v: float, mu: float) -> dict:
         m = fl.result()
         m["stop_m"] = math.hypot(s1["x"] - s0["x"], s1["y"] - s0["y"])
         m["floor_v2_m"] = (s0["vx"] ** 2 + s0["vy"] ** 2) / (2 * mu * PR.P["gravity"])
-        m["pass_impulse"] = abs(m["fn_impulse_over_mgT"] - 1.0) <= PR.IMPULSE_TOL
+        imp = m["fn_impulse_over_mgT"]       # None when the floor saw no step
+        m["pass_impulse"] = imp is not None and abs(imp - 1.0) <= PR.IMPULSE_TOL
         m["pass_j1"] = (m["com_peak_m"] >= (1 - PR.FLOOR_TOL) * m["floor_measured_m"]
                         and m["pass_impulse"])
         m["pass_half_mu"] = m["com_peak_m"] >= (1 - PR.FLOOR_TOL) * m["floor_measured_half_mu_m"]
@@ -308,7 +311,7 @@ def cmd_h0probe(a) -> int:
                  probe_net_m=p["net_m"])
         out.append(m)
         print(f"{pid} mu {p['mu']}: peak/floor_meas {m['com_peak_m'] / m['floor_measured_m']:.3f} "
-              f"pass {m['pass_j1']} (impulse {m['fn_impulse_over_mgT']:.4f})  half-mu pass {m['pass_half_mu']}  net {m['stop_m'] * 1000:.2f} mm "
+              f"pass {m['pass_j1']} (impulse {m['fn_impulse_over_mgT']})  half-mu pass {m['pass_half_mu']}  net {m['stop_m'] * 1000:.2f} mm "
               f"(probe {p['net_m'] * 1000:.2f})", flush=True)
     doc = {"schema": "r1-3351-h0probe/1", "prov": _prov(Sim), "brakes": out,
            "j1a": sum(b["pass_j1"] for b in out), "j1b_fail": sum(not b["pass_half_mu"] for b in out),
@@ -405,6 +408,8 @@ def cmd_balanceprobe(a) -> int:
                 run.close()
         finally:
             PR.Recorder.sample = orig
+        if bal is None:          # a rigid run has no balance check (J5 judges compliant points)
+            raise SystemExit(f"{sc} {pid}: the run is rigid; the balance probe's cases must be compliant")
         worst = lambda k: max((r[k] for r in rows), default=None)  # noqa: E731
         res = {"scene": sc, "case": case, "point_id": pid, "seed": seed, "speed": v, "mode": mode,
                "samples": len(rows), "worst_normal_only_err": worst("normal_err"),
@@ -430,7 +435,7 @@ def cmd_sheetprobe(a) -> int:
     rec = json.loads((R1_DIR / "H7-default.json").read_text())
     pt = {p["id"]: p["point"] for p in rec["points"]}["1aecc2f79f"]
     scene = PR.S.build("H7", PR.P, pt, {"kind": "sheet"})
-    floor, rows = {}, {"bare_floor": [], "on_sheet": []}
+    floor, rows, pending = {}, {"bare_floor": [], "on_sheet": []}, {}
     orig = PR.Recorder._judge_j4
 
     def jj(self, part, b, d, fn, nv, wheel_cs, axle, t):
@@ -438,17 +443,25 @@ def cmd_sheetprobe(a) -> int:
         if part != "L2":
             return j, how
         if b == "floor":
-            floor[part] = (d * 1e3, fn)
+            floor[part] = (t, d * 1e3, fn)
+            if pending.get(part) is not None and pending[part]["t"] == t:
+                # the sheet pair came first this step: fill its floor half now
+                pending[part].update(floor_depth_mm=d * 1e3, floor_fn_n=fn)
+                pending[part] = None
             if 1.5 <= t < 2.0 and (not rows["bare_floor"] or t - rows["bare_floor"][-1]["t"] >= 0.2):
                 rows["bare_floor"].append({"t": t, "floor_depth_mm": d * 1e3, "floor_fn_n": fn,
                                            "linear_k_depth_mm": fn / self.kc * 1e3})
         elif b == "sheet" and (not rows["on_sheet"] or t - rows["on_sheet"][-1]["t"] >= 0.5):
             n = np.asarray(nv, dtype=float)
-            fd, ff = floor.get(part, (None, None))
-            rows["on_sheet"].append({"t": t, "sheet_depth_mm": d * 1e3, "sheet_fn_n": fn,
-                                     "sheet_normal": [round(float(x), 3) for x in n / max(np.linalg.norm(n), 1e-12)],
-                                     "floor_depth_mm": fd, "floor_fn_n": ff,
-                                     "f_spell_n": self.spell_f.get((part, b)), "judged_by": how["judged_by"]})
+            # the floor pair of THIS step (the code review: pairs are judged in
+            # dict order, so the floor pair may come after the sheet pair)
+            ft, fd, ff = floor.get(part, (None, None, None))
+            row = {"t": t, "sheet_depth_mm": d * 1e3, "sheet_fn_n": fn,
+                   "sheet_normal": [round(float(x), 3) for x in n / max(np.linalg.norm(n), 1e-12)],
+                   "floor_depth_mm": fd if ft == t else None, "floor_fn_n": ff if ft == t else None,
+                   "f_spell_n": self.spell_f.get((part, b)), "judged_by": how["judged_by"]}
+            rows["on_sheet"].append(row)
+            pending[part] = row if ft != t else None
         return j, how
 
     PR.Recorder._judge_j4 = jj
@@ -468,6 +481,9 @@ def cmd_sheetprobe(a) -> int:
     _write(OUT / "h7-sheet-j6.json", doc)
     print(json.dumps(rows, indent=1, default=str))
     return 0
+
+
+WHEEL_FLOOR_LIMIT_MM = 3.0     # protocol.h12_depth's wheel-floor clause (judged < 0.003 m)
 
 
 def cmd_dropprobe(a) -> int:
@@ -507,15 +523,24 @@ def cmd_dropprobe(a) -> int:
         PR.Recorder._judge_j4 = orig
     # 20 ms either side of the judged sample (the judge is called every step)
     tj = (dep.get("wheel_floor_contact") or {}).get("t")
-    steps = [x for x in allr if tj is not None and abs(x["t"] - tj) <= 0.020 + 1e-9]
+    if tj is None:
+        raise SystemExit("the run has no judged wheel-floor contact")
+    # the trailing means over every recorded step of the pair (the code review:
+    # never over the window alone, which would shorten its first means)
+    for i, st in enumerate(allr):
+        if abs(st["t"] - tj) > 0.020 + 1e-9:
+            continue
+        for w in (2, 5):
+            win, j = [], i
+            while j >= 0 and st["t"] - allr[j]["t"] < w * 1e-3 - 1e-9:
+                win.append(allr[j]["f_patch_n"])
+                j -= 1
+            st[f"f_patch_mean_{w}ms_n"] = sum(win) / len(win)
+            st[f"judged_on_mean_{w}ms_mm"] = max(0.0, st["depth_mm"] - st[f"f_patch_mean_{w}ms_n"] / k * 1e3)
+    steps = [x for x in allr if abs(x["t"] - tj) <= 0.020 + 1e-9]
     for x in steps:
         x["dt_ms"] = (x["t"] - tj) * 1e3
-    for i, s in enumerate(steps):
-        for w in (2, 5):
-            win = [x["f_patch_n"] for x in steps[:i + 1] if s["t"] - x["t"] < w * 1e-3 - 1e-9]
-            s[f"f_patch_mean_{w}ms_n"] = sum(win) / len(win)
-            s[f"judged_on_mean_{w}ms_mm"] = max(0.0, s["depth_mm"] - s[f"f_patch_mean_{w}ms_n"] / k * 1e3)
-    limit = 3.0
+    limit = WHEEL_FLOOR_LIMIT_MM
     doc = {"schema": "r1-3351-drop/1", "prov": _prov(Sim), "point_id": pid, "k_n_per_m": k,
            "wheel_floor_limit_mm": limit, "steps": steps,
            "summary": {"steps": len(steps),

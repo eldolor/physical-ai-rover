@@ -116,3 +116,14 @@ def test_rerun_before_and_after(key):
     tr = {k: v for k, v in c["h12_depth_transitions_j5b"].items() if k.split(" -> ")[0] != k.split(" -> ")[1]}
     assert tr == moved
     assert c["failing_clauses_after_j5b"] == clauses
+
+
+def test_h7_under_j5_as_written_fails_the_same_runs_and_leaves_24_unverified():
+    """J5's own verdict, beside the gate's: the same 311 fail; the 24 runs with
+    no at-rest sample are unverified (the merge read J5b's verdict as J5's
+    until the code review)."""
+    c = _load("H7-compliant.compare.json")
+    assert c["h12_depth_transitions"] == {"True -> True": 267, "True -> None": 23,
+                                          "False -> False": 311, "False -> True": 46,
+                                          "False -> None": 1}
+    assert c["failing_clauses_after"]["unverified"] == 24

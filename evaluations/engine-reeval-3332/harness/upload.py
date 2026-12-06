@@ -101,7 +101,8 @@ def plan(round_dir: Path, only=GROUPS) -> list[tuple[str, Path, str]]:
     jobs: list[tuple[str, Path, str]] = []
     if "records" in only and (round_dir / "results").exists():
         for f in sorted((round_dir / "results").rglob("*.json")):
-            if not f.name.endswith(".error.json"):
+            # a shard is a re-run's work in progress; its merged record is uploaded
+            if not f.name.endswith((".error.json", ".shard.json")):
                 jobs.append(("records", f, f.relative_to(round_dir).as_posix()))
     if "media" in only:
         for sub in ("frames", "videos"):

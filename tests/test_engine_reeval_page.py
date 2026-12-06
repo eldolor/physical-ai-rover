@@ -607,3 +607,22 @@ def test_a_sections_rerun_folder_is_its_own_block_not_r1_records(rp, rd):
     recs, _e, invalid, unreadable = rp.read_records(rd / "results")
     assert not any("mujoco-3351" in r for _eng, r, _d in recs)
     assert not any("mujoco-3351" in r for r, _p in invalid) and not unreadable
+
+
+def test_a_reruns_shard_files_are_neither_uploaded_nor_in_the_digest(up, rp, tmp_path):
+    """3.351's code review: a re-run's shards are work in progress (they change
+    while a run goes on). The page never reads them, so they must not make a
+    built page stale, and the upload carries the merged record, not them."""
+    d = _round(tmp_path)
+    sec = d / "results" / "mujoco-3351"
+    sec.mkdir()
+    (sec / "H7-compliant.json").write_text("{}")
+    digest = rp.records_digest(d)
+    (sec / "H7-compliant.s0of4.shard.json").write_text(json.dumps({"done": []}))
+    assert rp.records_digest(d) == digest
+    (sec / "H7-compliant.s0of4.shard.json").write_text(json.dumps({"done": [1]}))
+    assert rp.records_digest(d) == digest
+    _page(d)
+    keys = [k for _g, _f, k in up.plan(d)]
+    assert "evaluations/engine-reeval-3332/R1/results/mujoco-3351/H7-compliant.json" in keys
+    assert not any(k.endswith(".shard.json") for k in keys)

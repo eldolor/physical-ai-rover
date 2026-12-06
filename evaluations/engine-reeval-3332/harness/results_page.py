@@ -60,6 +60,9 @@ STEP = re.compile(r"^3\.\d+(\.[A-Za-z0-9]+)*$")
 # results/<engine>-<section>/: a later section's re-run of R1's units under a
 # changed judge (3.351: results/mujoco-3351/). Not R1 records: shown in their
 # own block, never on R1's bars.
+# a re-run's shard files: work in progress until merged; the page never reads
+# them, so neither its digest nor the upload carries them (3.351's code review)
+SHARD_SUFFIX = ".shard.json"
 SECTION_DIR = re.compile(r"^(?:mujoco|drake|genesis|chrono)-(\d{4})$")
 
 # The bars by group, as 3.332 words them. `asks` is the plain-words version;
@@ -243,7 +246,8 @@ def records_digest(round_dir: Path) -> str:
     was built before the records (or follow-ups) changed."""
     import hashlib
     h = hashlib.sha256()
-    files = sorted((round_dir / "results").rglob("*.json")) if (round_dir / "results").exists() else []
+    files = sorted(f for f in (round_dir / "results").rglob("*.json")
+                   if not f.name.endswith(SHARD_SUFFIX)) if (round_dir / "results").exists() else []
     files += [f for f in [round_dir / "follow-ups.json"] if f.exists()]
     if (round_dir / "frames").exists():              # stills are embedded in the page
         files += sorted(f for f in (round_dir / "frames").rglob("*") if f.is_file())
