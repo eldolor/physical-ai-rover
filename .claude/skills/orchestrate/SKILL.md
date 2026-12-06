@@ -155,6 +155,24 @@ cost of re-reading a bigger context every turn; REFERENCE G). If it reads 0, han
   state and estimate; questions for the user open; the last quota reading; the
   week's ledger rows (REFERENCE C); what you learned. Short: the successor
   reads it whole.
+* **Check your lineage first** (the user, 2026-12-06). Every session
+  `create_session` starts is a child of its starter, and `get_session` (no
+  id) reports `lineage` (`depth`, `limit`; the limit was 8 on 2026-12-06).
+  A session at the limit can start nothing, and your workers sit one below
+  you. So:
+  * **`depth + 2 <= limit`** (at a limit of 8: depth 6 or less): start the
+    successor yourself (next bullet). It lands at `depth + 1` and can still
+    start workers.
+  * **Otherwise** (depth 7 or more): do not start one. Ask the user to:
+    one `PushNotification` (via ToolSearch) and one AskUserQuestion that
+    names the scope and gives the successor prompt below to paste into a
+    new session they start (source `dev`, your model, effort high);
+    recommended option "I started it". A session the user starts is depth
+    0, so the chain starts again. Keep working until it confirms; the
+    rest of this handoff is the same.
+  * A session started by a scheduled task cannot do this for you: on
+    2026-12-06 one had no repository, no skills and no `create_session` or
+    `send_message`.
 * `create_session` your successor: your `configured_model`, `effort`
   "high", source `dev`, title "Orchestrator (<scope>)". `create_session`
   refuses a prompt that opens with "/", so the prompt opens with words
