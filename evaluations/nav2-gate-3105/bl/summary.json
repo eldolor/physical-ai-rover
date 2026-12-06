@@ -1,0 +1,505 @@
+{
+ "health_before": {
+  "ok": true,
+  "robot_url": "http://127.0.0.1:10050",
+  "odom_age_s": 0.05286741256713867,
+  "scan_age_s": 0.015033960342407227,
+  "scans_published": 21,
+  "scans_repeated": 0,
+  "twists": {
+   "twin-dpad": 0,
+   "brain": 0,
+   "ros": 0
+  },
+  "pan_rad": 0.0,
+  "session": "c6852b2e",
+  "map_version": 1,
+  "map_replies": {
+   "full": 1,
+   "not_modified": 0
+  },
+  "nav2": {
+   "active": true,
+   "why": null,
+   "answer_age_s": 0.1,
+   "inactive_s": null,
+   "inactive_ready_s": 0.0,
+   "stuck": false
+  },
+  "nogo": {
+   "zones": 0,
+   "suspended": [],
+   "suspended_count": 0,
+   "restored": 0,
+   "last": null,
+   "lattice_phase_m": [
+    0.0362,
+    0.035
+   ],
+   "margin_off": [],
+   "vent_cells": 0,
+   "vents": 0
+  },
+  "brain_url": "http://127.0.0.1:10051",
+  "brain_polls": 5,
+  "brain_age_s": 0.09109330177307129,
+  "brain_error": null,
+  "map": {
+   "map_id": "map-85cf866a",
+   "saving": false,
+   "store": false,
+   "saved": 0,
+   "failed": 0,
+   "skipped": 0,
+   "last_version": null,
+   "last_at": null,
+   "last_error": null
+  },
+  "slam": {
+   "state": "ready",
+   "mode": "mapping",
+   "starts": 1,
+   "reload": {
+    "result": "none"
+   },
+   "remap": {
+    "result": "none"
+   },
+   "watch": null,
+   "remap_contradiction": false,
+   "remap_latched": false,
+   "remap_stale_refused": 0,
+   "remap_deferrals": 0
+  }
+ },
+ "pause": "requester: making request: nav2_msgs.srv.ManageLifecycleNodes_Request(command=1)\n\nresponse:\nnav2_msgs.srv.ManageLifecycleNodes_Response(success=True)\n\n",
+ "health_paused": {
+  "ok": true,
+  "robot_url": "http://127.0.0.1:10050",
+  "odom_age_s": 0.021869421005249023,
+  "scan_age_s": 0.07293248176574707,
+  "scans_published": 37,
+  "scans_repeated": 0,
+  "twists": {
+   "twin-dpad": 0,
+   "brain": 0,
+   "ros": 0
+  },
+  "pan_rad": 0.0,
+  "session": "c6852b2e",
+  "map_version": 1,
+  "map_replies": {
+   "full": 1,
+   "not_modified": 0
+  },
+  "nav2": {
+   "active": false,
+   "why": "nav2's nodes are not active",
+   "answer_age_s": 0.3,
+   "inactive_s": 0.3,
+   "inactive_ready_s": 0.3,
+   "stuck": false
+  },
+  "nogo": {
+   "zones": 0,
+   "suspended": [],
+   "suspended_count": 0,
+   "restored": 0,
+   "last": null,
+   "lattice_phase_m": [
+    0.0362,
+    0.035
+   ],
+   "margin_off": [],
+   "vent_cells": 0,
+   "vents": 0
+  },
+  "brain_url": "http://127.0.0.1:10051",
+  "brain_polls": 8,
+  "brain_age_s": 0.26326417922973633,
+  "brain_error": null,
+  "map": {
+   "map_id": "map-85cf866a",
+   "saving": false,
+   "store": false,
+   "saved": 0,
+   "failed": 0,
+   "skipped": 0,
+   "last_version": null,
+   "last_at": null,
+   "last_error": null
+  },
+  "slam": {
+   "state": "ready",
+   "mode": "mapping",
+   "starts": 1,
+   "reload": {
+    "result": "none"
+   },
+   "remap": {
+    "result": "none"
+   },
+   "watch": null,
+   "remap_contradiction": false,
+   "remap_latched": false,
+   "remap_stale_refused": 0,
+   "remap_deferrals": 0
+  }
+ },
+ "run1": {
+  "result": {
+   "outcome": "failed",
+   "seconds": 120,
+   "target_at": [
+    [
+     23,
+     5
+    ]
+   ],
+   "status_file": "explore_status_explore-red_backpack-1796531116.json",
+   "steps": 0,
+   "explore": {
+    "goals_sent": 0,
+    "sent": [],
+    "cancels": [],
+    "goal_end_done": true,
+    "goals_failed": 0,
+    "last_event": "goal refused: nav2_stuck",
+    "goal_refused": "nav2_stuck",
+    "camera_seen_m2": 0.69,
+    "choice_ms": {
+     "n": 192,
+     "p50_ms": 14.4,
+     "p90_ms": 28.6,
+     "max_ms": 54.1
+    },
+    "asks": false,
+    "ask": null,
+    "choices": 0,
+    "felt": {
+     "events": 0,
+     "marks": 0,
+     "resends_refused": 0
+    }
+   },
+   "stuck_episodes": 0,
+   "travel_m": 0.0,
+   "min_gap_cm": Infinity,
+   "contact_samples": 0,
+   "inside_samples": 0,
+   "samples": 234,
+   "room_labels": null,
+   "last_log": [
+    "waiting -- goal refused: ros_unavailable -- living room, facing ?, free space clear, sees nothing of note",
+    "inventory: 0 reported, 0 candidates from 192 frames",
+    "mission ended (failed): nav2_stuck: the ROS bridge did not take the goal: the ROS bridge answered 503 to POST /goal: nav2 is stuck: not active for 120 s while SLAM was ready: nav2's nodes are not active"
+   ]
+  },
+  "capped": null,
+  "since_pause_s": 120.6,
+  "final_status": {
+   "outcome": "failed",
+   "end_code": "nav2_stuck",
+   "end_reason": "nav2_stuck: the ROS bridge did not take the goal: the ROS bridge answered 503 to POST /goal: nav2 is stuck: not active for 120 s while SLAM was ready: nav2's nodes are not active",
+   "running": false,
+   "explore": {
+    "goals_sent": 0,
+    "sent": [],
+    "cancels": [],
+    "goal_end_done": true,
+    "goals_failed": 0,
+    "last_event": "goal refused: nav2_stuck",
+    "goal_refused": "nav2_stuck",
+    "camera_seen_m2": 0.69,
+    "choice_ms": {
+     "n": 192,
+     "p50_ms": 14.4,
+     "p90_ms": 28.6,
+     "max_ms": 54.1
+    },
+    "asks": false,
+    "ask": null,
+    "choices": 0,
+    "felt": {
+     "events": 0,
+     "marks": 0,
+     "resends_refused": 0
+    }
+   }
+  }
+ },
+ "run1_health_end": {
+  "ok": true,
+  "robot_url": "http://127.0.0.1:10050",
+  "odom_age_s": 0.01999974250793457,
+  "scan_age_s": 0.01703476905822754,
+  "scans_published": 1243,
+  "scans_repeated": 0,
+  "twists": {
+   "twin-dpad": 1,
+   "brain": 1,
+   "ros": 1
+  },
+  "pan_rad": 0.0,
+  "session": "c6852b2e",
+  "map_version": 1,
+  "map_replies": {
+   "full": 1,
+   "not_modified": 389
+  },
+  "nav2": {
+   "active": false,
+   "why": "nav2's nodes are not active",
+   "answer_age_s": 0.4,
+   "inactive_s": 120.9,
+   "inactive_ready_s": 120.9,
+   "stuck": true
+  },
+  "nogo": {
+   "zones": 0,
+   "suspended": [],
+   "suspended_count": 0,
+   "restored": 0,
+   "last": null,
+   "lattice_phase_m": [
+    0.0362,
+    0.035
+   ],
+   "margin_off": [],
+   "vent_cells": 0,
+   "vents": 0
+  },
+  "brain_url": "http://127.0.0.1:10051",
+  "brain_polls": 249,
+  "brain_age_s": 0.18114113807678223,
+  "brain_error": null,
+  "map": {
+   "map_id": "map-85cf866a",
+   "saving": false,
+   "store": false,
+   "saved": 0,
+   "failed": 0,
+   "skipped": 0,
+   "last_version": null,
+   "last_at": null,
+   "last_error": null
+  },
+  "slam": {
+   "state": "ready",
+   "mode": "mapping",
+   "starts": 1,
+   "reload": {
+    "result": "none"
+   },
+   "remap": {
+    "result": "none"
+   },
+   "watch": null,
+   "remap_contradiction": false,
+   "remap_latched": false,
+   "remap_stale_refused": 0,
+   "remap_deferrals": 0
+  }
+ },
+ "resume": "requester: making request: nav2_msgs.srv.ManageLifecycleNodes_Request(command=2)\n\nresponse:\nnav2_msgs.srv.ManageLifecycleNodes_Response(success=True)\n\n",
+ "health_resumed": {
+  "ok": true,
+  "robot_url": "http://127.0.0.1:10050",
+  "odom_age_s": 0.023187637329101562,
+  "scan_age_s": 0.026594161987304688,
+  "scans_published": 1261,
+  "scans_repeated": 0,
+  "twists": {
+   "twin-dpad": 1,
+   "brain": 1,
+   "ros": 1
+  },
+  "pan_rad": 0.0,
+  "session": "c6852b2e",
+  "map_version": 1,
+  "map_replies": {
+   "full": 1,
+   "not_modified": 389
+  },
+  "nav2": {
+   "active": true,
+   "why": null,
+   "answer_age_s": 0.1,
+   "inactive_s": null,
+   "inactive_ready_s": 0.0,
+   "stuck": false
+  },
+  "nogo": {
+   "zones": 0,
+   "suspended": [],
+   "suspended_count": 0,
+   "restored": 0,
+   "last": null,
+   "lattice_phase_m": [
+    0.0362,
+    0.035
+   ],
+   "margin_off": [],
+   "vent_cells": 0,
+   "vents": 0
+  },
+  "brain_url": "http://127.0.0.1:10051",
+  "brain_polls": 252,
+  "brain_age_s": 0.4616549015045166,
+  "brain_error": null,
+  "map": {
+   "map_id": "map-85cf866a",
+   "saving": false,
+   "store": false,
+   "saved": 0,
+   "failed": 0,
+   "skipped": 0,
+   "last_version": null,
+   "last_at": null,
+   "last_error": null
+  },
+  "slam": {
+   "state": "ready",
+   "mode": "mapping",
+   "starts": 1,
+   "reload": {
+    "result": "none"
+   },
+   "remap": {
+    "result": "none"
+   },
+   "watch": null,
+   "remap_contradiction": false,
+   "remap_latched": false,
+   "remap_stale_refused": 0,
+   "remap_deferrals": 0
+  }
+ },
+ "run2": {
+  "result": {
+   "outcome": "found",
+   "seconds": 89,
+   "target_at": [
+    [
+     23,
+     5
+    ]
+   ],
+   "status_file": "explore_status_explore-red_backpack-1796531238.json",
+   "steps": 3,
+   "explore": {
+    "goals_sent": 3,
+    "sent": [
+     [
+      1,
+      "36a8cdade88a40c0b793b331dc4dd4eb",
+      "frontier"
+     ],
+     [
+      2,
+      "1e609e3c3e3e48ac93e12bd11249e499",
+      "frontier"
+     ],
+     [
+      3,
+      "4650cf8e9fc2485a882644e9241c0ecd",
+      "approach"
+     ]
+    ],
+    "cancels": [
+     [
+      1,
+      "4650cf8e9fc2485a882644e9241c0ecd",
+      1796531275.845087,
+      true
+     ]
+    ],
+    "goal_end_done": true,
+    "goals_failed": 0,
+    "last_event": "goal sent (approach) to (6.30, 1.50)",
+    "goal_refused": null,
+    "camera_seen_m2": 11.23,
+    "choice_ms": {
+     "n": 5,
+     "p50_ms": 16.0,
+     "p90_ms": 47.9,
+     "max_ms": 47.9
+    },
+    "asks": false,
+    "ask": null,
+    "choices": 0,
+    "felt": {
+     "events": 0,
+     "marks": 0,
+     "resends_refused": 0
+    }
+   },
+   "stuck_episodes": 0,
+   "travel_m": 9.6,
+   "min_gap_cm": 27.6,
+   "contact_samples": 0,
+   "inside_samples": 0,
+   "samples": 174,
+   "room_labels": null,
+   "last_log": [
+    "return docked: 0.019 m, 0.3 deg from the dock",
+    "inventory: 2 reported, 1 candidates from 63 frames -- red backpack, refrigerator",
+    "mission ended (found): Hallway, kitchen, living room searched. Found."
+   ]
+  },
+  "capped": null,
+  "final_status": {
+   "outcome": "found",
+   "end_code": null,
+   "end_reason": "Hallway, kitchen, living room searched. Found.",
+   "running": false,
+   "explore": {
+    "goals_sent": 3,
+    "sent": [
+     [
+      1,
+      "36a8cdade88a40c0b793b331dc4dd4eb",
+      "frontier"
+     ],
+     [
+      2,
+      "1e609e3c3e3e48ac93e12bd11249e499",
+      "frontier"
+     ],
+     [
+      3,
+      "4650cf8e9fc2485a882644e9241c0ecd",
+      "approach"
+     ]
+    ],
+    "cancels": [
+     [
+      1,
+      "4650cf8e9fc2485a882644e9241c0ecd",
+      1796531275.845087,
+      true
+     ]
+    ],
+    "goal_end_done": true,
+    "goals_failed": 0,
+    "last_event": "goal sent (approach) to (6.30, 1.50)",
+    "goal_refused": null,
+    "camera_seen_m2": 11.23,
+    "choice_ms": {
+     "n": 5,
+     "p50_ms": 16.0,
+     "p90_ms": 47.9,
+     "max_ms": 47.9
+    },
+    "asks": false,
+    "ask": null,
+    "choices": 0,
+    "felt": {
+     "events": 0,
+     "marks": 0,
+     "resends_refused": 0
+    }
+   }
+  }
+ }
+}
