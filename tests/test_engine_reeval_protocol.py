@@ -330,7 +330,10 @@ def test_h12_residual_and_balance_on_a_compliant_run(H):
     assert d["bodies"]["step"]["contact"]["part_kind"] == "wheel" and "rest" in d["clause"]
     # the edge's horizontal normal leaves the balance without a sample here
     # (friction would carry vertical load): H12 'unverified' (amendment 11)
-    assert d["balance"]["pass"] is None and d["pass"] is None and d["unverified"]
+    assert d["balance"]["pass"] is None and d["pass_j5"] is None and d["unverified"]
+    # 3.351 J5b (the gate): every interval is judged; this one is tilted (the
+    # edge), within its cone allowance, and the floor carries m g: a pass
+    assert d["balance"]["impulse"]["tilted"] > 0 and d["pass"] is True
     # on flat floor the balance holds ...
     d = pr.h12_depth(_record(H, _Contacts(floor), sc, pt), sc, 0.03)
     assert d["balance"]["pass"] and d["balance"]["samples"] > 0 and d["pass"]
@@ -1789,3 +1792,23 @@ def test_j5b_impulse_balance_sees_through_a_per_step_swing(H):
     d = pr.h12_depth(short, sc, 0.1)
     assert d["balance"]["impulse"]["pass"] is False and d["balance"]["impulse"]["samples"] > 0
     assert d["pass_j5b"] is False and d["a9"]["balance"]["pass"] is False
+
+
+def test_j5b_judges_every_interval_and_planted_chatter_fails(H):
+    """3.351 J5b (the orchestrator's second opinion): real chatter whose mean
+    is 20 % low fails; the dropped intervals are counted by cause; the
+    per-step swing is recorded as a finding on every run."""
+    pr, S = H.protocol, H.scenes
+    pt = _pt(H, compliance="compliant_3mm")
+    sc = S.build("H1", pr.P, pt, {"kind": "step", "height": 0.012, "top": "hardwood",
+                                  "angle_deg": 0.0})
+    share = pt["mass"] * pr.P["gravity"] / 6
+    rows = [[_contact(f"rover/{w}", "floor", 0.003, (0.6 if i % 10 < 2 else 0.85) * share)
+             for w in ("L0", "L1", "L2", "R0", "R1", "R2")] for i in range(200)]
+    d = pr.h12_depth(_record(H, _Contacts(_seq(rows)), sc, pt, steps=200), sc, 0.1)
+    assert d["balance"]["impulse"]["pass"] is False and d["pass"] is False      # mean 0.8 m g
+    assert d["balance"]["impulse"]["dropped"] == {"first interval (no start velocity)": 1}
+    assert d["force_swing"]["max_over_mg"] == pytest.approx(0.25, rel=1e-6)
+    ok = [[_contact(f"rover/{w}", "floor", 0.003, share) for w in ("L0", "L1", "L2", "R0", "R1", "R2")]]
+    d = pr.h12_depth(_record(H, _Contacts(ok[0]), sc, pt, steps=200), sc, 0.1)
+    assert d["pass"] is True and d["balance"]["impulse"]["samples"] >= 7

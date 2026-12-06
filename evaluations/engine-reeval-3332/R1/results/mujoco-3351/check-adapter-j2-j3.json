@@ -1,0 +1,15 @@
+{
+ "check_adapter": [],
+ "seams": {
+  "errs": [],
+  "record": {
+   "speed_diff_max_m_s": 8.807330799665003e-07,
+   "depth_patch_mm": 0.009135704627740021,
+   "depth_plain_mm": 0.020755228337998588,
+   "normal_deg_patch": 1.059160824152018,
+   "normal_deg_plain": 0.0
+  }
+ },
+ "wall_s": 39.165318965911865,
+ "commit": "e08e9012362af7487fdab9fe14633e8de5fa85b9"
+}

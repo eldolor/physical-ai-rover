@@ -148,12 +148,24 @@ class Recorder:
         self.balance_moving_n = 0
         # 3.351 J5b (awaiting the second opinion): the balance as momentum over
         # each sample interval, integral F_z dt against m (g T + dv_z of the CoM)
+        # (the orchestrator's second opinion, 17:54Z 12-06: every interval)
         self.imp_fz = 0.0                          # this interval: integral of sum F_n n_z dt
+        self.imp_fric = 0.0                        # integral of sum mu F_n sqrt(1 - n_z^2) dt
         self.imp_t = 0.0
         self.imp_vertical = True                   # every step of it near-vertical with contacts
+        self.imp_finite = True                     # every contact of it finite
         self.imp_vz0 = None                        # the CoM's vz at the interval's start
+        self.imp_fmin, self.imp_fmax, self.imp_touch = math.inf, -math.inf, True
         self.balance_imp_worst = 0.0
         self.balance_imp_n = 0
+        self.balance_imp_tilted = 0                # of them, with a step off near-vertical
+        self.balance_imp_dropped: dict[str, int] = {}
+        # the 1 ms chatter (the second opinion's finding (3)): per interval with
+        # contacts on every step, (max - min) of the per-step vertical force / m g
+        self.swing_n = 0
+        self.swing_max = 0.0
+        self.swing_sum = 0.0
+        self.swing_over10 = 0
         self.spell_f: dict[tuple, float] = {}      # (part, body) -> largest F_patch this spell (J4)
         self.judged_a9: dict[str, float] = {}      # the same judged depth under amendment 9 alone
         self.wheel_floor_judged_a9 = 0.0
@@ -213,6 +225,7 @@ class Recorder:
         self.vertical_only = True                  # every Rover contact's normal near vertical
         self.fn_floor = 0.0
         self.fric_vert = 0.0
+        self.step_finite = True
         pairs: dict = {}                           # (part, body) -> [max depth, sum F_n, normal]
         wheel_cs: dict = {}                        # wheel -> [(normal into the Rover, F_n)] (J4)
         for c in sim.contacts():
@@ -235,6 +248,7 @@ class Recorder:
             fn = float(c["force"])
             if not all(math.isfinite(v) for v in (fn, float(c["depth"]), *map(float, c["normal"]))):
                 self.contacts_finite = False       # NaN would pass max() and the balance silently
+                self.step_finite = False
                 continue
             self.fz += fn * nz                     # oriented: a push down counts against
             self.fric_vert += self.mu.get(b, self.mu_max) * abs(fn) * math.sqrt(max(0.0, 1.0 - nz * nz))
@@ -293,8 +307,12 @@ class Recorder:
         for key in touching:
             self.spell.setdefault(key, t)
         self.imp_fz += self.fz * sim.dt
+        self.imp_fric += self.fric_vert * sim.dt
         self.imp_t += sim.dt
         self.imp_vertical &= self.vertical_only and self.n_contacts > 0
+        self.imp_finite &= self.step_finite
+        self.imp_touch &= self.n_contacts > 0
+        self.imp_fmin, self.imp_fmax = min(self.imp_fmin, self.fz), max(self.imp_fmax, self.fz)
         if self.k % self.every == 0:
             self.sample(sim, ch, wh)
 
@@ -378,14 +396,32 @@ class Recorder:
                    and all(abs(w["speed"]) < 0.05 for w in wh.values()))
         # J5b: Newton over the interval since the last sample (one step's force
         # can alias a solver's periodic per-step swing; the impulse cannot)
+        # Every interval is judged (momentum holds moving, at rest or airborne);
+        # a step off near-vertical widens the tolerance by friction's possible
+        # vertical part, the integrated cone bound (contacts() reports F_n only)
         vz_com = float(com_velocity(ch, self.point)[2]) if self.mass else 0.0
-        if (self.mass and self.imp_vz0 is not None and quiet and self.imp_vertical
-                and self.imp_t > 0):
-            want = self.mass * (P["gravity"] * self.imp_t + vz_com - self.imp_vz0)
-            self.balance_imp_n += 1
-            self.balance_imp_worst = max(self.balance_imp_worst, abs(self.imp_fz - want) / (
-                self.mass * P["gravity"] * self.imp_t))
-        self.imp_vz0, self.imp_fz, self.imp_t, self.imp_vertical = vz_com, 0.0, 0.0, True
+        if self.mass and self.imp_t > 0:
+            mgT = self.mass * P["gravity"] * self.imp_t
+            why = ("first interval (no start velocity)" if self.imp_vz0 is None else
+                   "a non-finite contact" if not self.imp_finite else None)
+            if why:
+                self.balance_imp_dropped[why] = self.balance_imp_dropped.get(why, 0) + 1
+            else:
+                want = self.mass * (P["gravity"] * self.imp_t + vz_com - self.imp_vz0)
+                allow = 0.0 if self.imp_vertical else self.imp_fric
+                self.balance_imp_n += 1
+                self.balance_imp_tilted += not self.imp_vertical
+                self.balance_imp_worst = max(self.balance_imp_worst,
+                                             max(0.0, abs(self.imp_fz - want) - allow) / mgT)
+            if self.imp_touch:
+                sw = (self.imp_fmax - self.imp_fmin) / (self.mass * P["gravity"])
+                self.swing_n += 1
+                self.swing_sum += sw
+                self.swing_max = max(self.swing_max, sw)
+                self.swing_over10 += sw > 0.10
+        self.imp_vz0, self.imp_fz, self.imp_fric, self.imp_t = vz_com, 0.0, 0.0, 0.0
+        self.imp_vertical, self.imp_finite, self.imp_touch = True, True, True
+        self.imp_fmin, self.imp_fmax = math.inf, -math.inf
         if at_rest and evaluable:
             self.balance_n += 1
             self.balance_worst = max(self.balance_worst, err)
@@ -636,9 +672,12 @@ def h12_depth(rec: Recorder, scene, speed: float, deflection: float = 0.0) -> di
                              "rule": "3.351 J5: 10 % + sum mu F_n sqrt(1 - n_z^2)"}
         balance["impulse"] = {"pass": (rec.balance_imp_worst <= BALANCE_TOL) if rec.balance_imp_n
                               else None, "samples": rec.balance_imp_n,
+                              "tilted": rec.balance_imp_tilted,
+                              "dropped": dict(rec.balance_imp_dropped),
                               "worst_error": rec.balance_imp_worst,
-                              "rule": "3.351 J5b: integral F_z dt = m (g T + dv_z) within 10 % of "
-                                      "m g T, per 20 Hz interval (awaiting the second opinion)"}
+                              "rule": "3.351 J5b (the gate): every 20 Hz interval, |integral F_n n_z "
+                                      "dt - m (g T + dv_z)| <= 10 % of m g T, widened on a tilted "
+                                      "interval by integral sum mu F_n sqrt(1 - n_z^2) dt"}
         balance9 = {"pass": (rec.balance_worst_a9 <= BALANCE_TOL) if rec.balance_n_a9 else None,
                     "worst_error": rec.balance_worst_a9, "samples": rec.balance_n_a9}
         if balance["pass"] is None:
@@ -675,10 +714,17 @@ def h12_depth(rec: Recorder, scene, speed: float, deflection: float = 0.0) -> di
             "push_bound": push, "unverified": unverified,
             # False on any failure; None ('unverified') when nothing failed but
             # a check had no evaluable sample; True otherwise
-            "pass": (False if not (ok and wf) else (None if unverified else True)),
-            # 3.351 J5b (awaiting the second opinion): the verdict with the impulse
-            # balance in place of J5's at-rest and moving checks
+            # the gate (the orchestrator, 17:54Z 12-06): J5b's impulse balance in
+            # place of J5's at-rest and moving checks; J5's verdict kept beside it
+            "pass": (False if not (okb and wf) else (None if unverified_b else True)),
             "pass_j5b": (False if not (okb and wf) else (None if unverified_b else True)),
+            "pass_j5": (False if not (ok and wf) else (None if unverified else True)),
+            # the per-step chatter, on every run (rigid too): a finding, never a verdict
+            "force_swing": {"intervals": rec.swing_n, "max_over_mg": rec.swing_max,
+                            "mean_over_mg": rec.swing_sum / rec.swing_n if rec.swing_n else None,
+                            "intervals_over_10pct": rec.swing_over10,
+                            "what": "per 20 Hz interval with contacts on every step, (max - min) of "
+                                    "the per-step vertical contact force over m g"},
             "static_deflection_mm": deflection * 1000,
             # which of 3.332's H12 clauses judged this run (the orchestrator, 12-05)
             "clause": ("at rest and rolling at 0.03 m/s: under a quarter of the feature, "

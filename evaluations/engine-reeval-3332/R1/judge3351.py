@@ -287,7 +287,9 @@ def _brake(Sim, pt: dict, v: float, mu: float) -> dict:
         m = fl.result()
         m["stop_m"] = math.hypot(s1["x"] - s0["x"], s1["y"] - s0["y"])
         m["floor_v2_m"] = (s0["vx"] ** 2 + s0["vy"] ** 2) / (2 * mu * PR.P["gravity"])
-        m["pass_j1"] = m["com_peak_m"] >= (1 - PR.FLOOR_TOL) * m["floor_measured_m"]
+        m["pass_impulse"] = abs(m["fn_impulse_over_mgT"] - 1.0) <= PR.IMPULSE_TOL
+        m["pass_j1"] = (m["com_peak_m"] >= (1 - PR.FLOOR_TOL) * m["floor_measured_m"]
+                        and m["pass_impulse"])
         m["pass_half_mu"] = m["com_peak_m"] >= (1 - PR.FLOOR_TOL) * m["floor_measured_half_mu_m"]
         return m
     finally:
@@ -306,7 +308,7 @@ def cmd_h0probe(a) -> int:
                  probe_net_m=p["net_m"])
         out.append(m)
         print(f"{pid} mu {p['mu']}: peak/floor_meas {m['com_peak_m'] / m['floor_measured_m']:.3f} "
-              f"pass {m['pass_j1']}  half-mu pass {m['pass_half_mu']}  net {m['stop_m'] * 1000:.2f} mm "
+              f"pass {m['pass_j1']} (impulse {m['fn_impulse_over_mgT']:.4f})  half-mu pass {m['pass_half_mu']}  net {m['stop_m'] * 1000:.2f} mm "
               f"(probe {p['net_m'] * 1000:.2f})", flush=True)
     doc = {"schema": "r1-3351-h0probe/1", "prov": _prov(Sim), "brakes": out,
            "j1a": sum(b["pass_j1"] for b in out), "j1b_fail": sum(not b["pass_half_mu"] for b in out),
