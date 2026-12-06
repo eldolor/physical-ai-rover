@@ -57,6 +57,10 @@ IMAGE_EMBED_MAX = 250_000                         # bytes per embedded still
 IMAGE_EMBED_TOTAL = 2_000_000
 MIN_REASON = 10
 STEP = re.compile(r"^3\.\d+(\.[A-Za-z0-9]+)*$")
+# results/<engine>-<section>/: a later section's re-run of R1's units under a
+# changed judge (3.351: results/mujoco-3351/). Not R1 records: shown in their
+# own block, never on R1's bars.
+SECTION_DIR = re.compile(r"^(?:mujoco|drake|genesis|chrono)-(\d{4})$")
 
 # The bars by group, as 3.332 words them. `asks` is the plain-words version;
 # `kind` is the bar's usual kind (each record carries its own).
@@ -201,6 +205,8 @@ def read_records(results: Path, validate=None, round_name: str = "R1"):
         return records, errors, invalid, unreadable
     for f in sorted(results.rglob("*.json")):
         rel = f.relative_to(results)
+        if len(rel.parts) > 1 and SECTION_DIR.match(rel.parts[0]):
+            continue                               # a section's re-run: sections_html()
         if f.name.endswith(".error.json"):
             try:
                 eng = rel.parts[0] if len(rel.parts) > 1 and rel.parts[0] != "timed" else f.name.split("-", 1)[0]
@@ -244,6 +250,62 @@ def records_digest(round_dir: Path) -> str:
     for f in files:
         h.update(f.relative_to(round_dir).as_posix().encode() + b"\0" + f.read_bytes() + b"\0")
     return h.hexdigest()[:16]
+
+
+def sections_html(results: Path) -> str:
+    """Later sections' re-runs of R1's units (results/<engine>-<section>/),
+    one row per scene from its `.compare.json`: R1's verdict on the same runs
+    against the re-judged one. A file that cannot be read is listed."""
+    if not results.exists():
+        return ""
+    dirs = sorted(d for d in results.iterdir() if d.is_dir() and SECTION_DIR.match(d.name))
+    if not dirs:
+        return ""
+    out = ["<h2 id='sections'>Re-runs by later sections</h2>"
+           "<p>Not R1's records: a later section re-ran some of R1's units under a changed judge. "
+           "R1's bars above are unchanged by them. \"Before\" is R1's verdict on the same runs; "
+           "\"after\" is the re-judged one. The section's plan file has each change and its evidence.</p>"]
+    for d in dirs:
+        sec = SECTION_DIR.match(d.name).group(1)
+        rows, other, bad = [], [], []
+        for f in sorted(d.glob("*.json")):
+            if not f.name.endswith(".compare.json"):
+                if not f.name.endswith(".shard.json"):
+                    other.append(f.name)
+                continue
+            try:
+                c = json.loads(f.read_text())
+                if not isinstance(c, dict):
+                    raise ValueError("not an object")
+                rows.append(c)
+            except (OSError, ValueError):
+                bad.append(f.name)
+        out.append(f"<h3>Section {esc(sec[0])}.{esc(sec[1:])}: <code>results/{esc(d.name)}/</code></h3>")
+        if rows:
+            out.append("<div class='wrap'><table><tr><th>scene</th><th>runs</th>"
+                       "<th>H12.depth before</th><th>after</th><th>transitions</th>"
+                       "<th>failing clauses before</th><th>after</th></tr>")
+            for c in rows:
+                def bar(k):
+                    b = (c.get(k) or {}).get("H12.depth") or {}
+                    cls = "failed" if b.get("pass") is False else ("met" if b.get("pass") else "unverified")
+                    word = "FAILED: " if b.get("pass") is False else ""
+                    return f"<td class='{cls}'>{esc(word + fmt(b.get('value')))}</td>"
+                tr = c.get("h12_depth_transitions_j5b") or c.get("h12_depth_transitions") or {}
+                fa = c.get("failing_clauses_after_j5b") or c.get("failing_clauses_after") or {}
+                scope = f"{c.get('scene', '?')} ({c.get('only', '?')})" + ("" if c.get("complete") else ", PARTIAL")
+                out.append(f"<tr><td>{esc(scope)}</td><td>{esc(fmt(c.get('runs')))}</td>"
+                           f"{bar('bars_r1_same_runs')}{bar('bars_after')}"
+                           f"<td>{esc(fmt(tr))}</td><td>{esc(fmt(c.get('failing_clauses_before')))}</td>"
+                           f"<td>{esc(fmt(fa))}</td></tr>")
+            out.append("</table></div>")
+        else:
+            out.append("<p>No scene merged yet.</p>")
+        if bad:
+            out.append("<p class='failed'>Unreadable: " + esc(", ".join(bad)) + "</p>")
+        if other:
+            out.append("<p><small>Also here: " + esc(", ".join(other)) + "</small></p>")
+    return "\n".join(out)
 
 
 def read_followups(path: Path):
@@ -808,6 +870,7 @@ def build(round_dir: Path = ROUND, engines=ENGINES, commit: str = "", title: str
                      + "".join(f"<li>{esc(e)}: {esc(b)}</li>" for e, _g, b in unanswered)
                      + "".join(f"<li>{esc(r[0])}: {esc(r[1])} (errored)</li>" for r in err_unanswered)
                      + "</ul>")
+    parts.append(sections_html(results))
     parts.append(stills_html(round_dir))
     runs = sorted({(e, rec.get("variant", "default"), rec.get("test"), rec.get("wall_s"), rec.get("timed"),
                     rec.get("commit")) for e, _r, rec in records}, key=lambda r: tuple(str(x) for x in r))

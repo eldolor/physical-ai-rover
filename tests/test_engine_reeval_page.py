@@ -578,3 +578,32 @@ def test_a_scene_with_no_runs_by_design_is_said_so_not_failed_pending_or_met(rp,
     assert "g: no runs by design" in page
     row = page.split("g: no runs by design")[1].split("</tr>")[0]
     assert "class='failed'" not in row and "PENDING" not in row and "class='met'" not in row and "class='pending'" not in row
+
+
+def test_a_sections_rerun_folder_is_its_own_block_not_r1_records(rp, rd):
+    """3.351: results/mujoco-3351/ holds a later section's re-judge of R1's runs.
+    It must not be read as R1 records (they fail r1/1's schema and would mark
+    the round not done), and its verdicts must show, FAILED where they fail,
+    with an unreadable file listed, never dropped."""
+    clean = rp.build(rd)
+    sec = rd / "results" / "mujoco-3351"
+    sec.mkdir()
+    (sec / "H7-compliant.compare.json").write_text(json.dumps({
+        "scene": "H7", "only": "compliant", "complete": True, "units": 160, "runs": 648,
+        "bars_r1_same_runs": {"H12.depth": {"pass": False, "value": "358 failed, 0 unverified"}},
+        "bars_after": {"H12.depth": {"pass": False, "value": "311 failed, 0 unverified"}},
+        "h12_depth_transitions_j5b": {"False -> True": 47},
+        "failing_clauses_before": {"wheel_floor": 66}, "failing_clauses_after_j5b": {"wheel_floor": 64}}))
+    (sec / "H9-compliant.compare.json").write_text("{not json")
+    (sec / "H7-compliant.json").write_text(json.dumps({"schema": "r1-3351/1"}))
+    (sec / "H7-compliant.s0of4.shard.json").write_text(json.dumps({"schema": "r1-3351/1"}))
+    page = rp.build(rd)
+    assert "mujoco-3351/H7-compliant.json" not in page          # not an invalid R1 record
+    assert page.count("does not match schema") == clean.count("does not match schema")
+    assert "Re-runs by later sections" in page and "Section 3.351" in page
+    assert "FAILED: 358 failed" in page and "FAILED: 311 failed" in page
+    assert "Unreadable: H9-compliant.compare.json" in page
+    assert "H7-compliant.s0of4.shard.json" not in page
+    recs, _e, invalid, unreadable = rp.read_records(rd / "results")
+    assert not any("mujoco-3351" in r for _eng, r, _d in recs)
+    assert not any("mujoco-3351" in r for r, _p in invalid) and not unreadable
