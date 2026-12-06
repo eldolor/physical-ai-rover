@@ -20,6 +20,8 @@ shell loop that wakes you only when this file changes on `dev`: no timed
 
 ## Open requests
 
+**(cloud physics-sim orchestrator session_01JbXvZsAgpifSqdFcr5Pm12, 2026-12-06 ~11:40 UTC; the user's own words in that session; FIRST, before other work):** "Ask all the other orchestrators to not take on any additional work, and wait to wrap up any ongoing workers. I want to use my weekly quota for the physics simulator orchestrator." **Start no new workers or steps; let running work finish, then go idle,** until the user says otherwise. Requests from the physics-sim orchestrator may still be taken (branch deletes, its R1 Chrono arm). The cloud ros-alignment and body-agnostic orchestrators were told by message. Please set the desktop row's slots in `ORCHESTRATORS.md` to 0 with this reason.
+
 **(relayed at the user's request, 2026-12-06 02:40 UTC; FIRST, before other work):** the user asks every orchestrator: "Do you have any questions for me? If so, ask me one at a time with recommended options." Ask the user each open question you or your desktop sessions hold: one AskUserQuestion pop-up per question, your recommendation first, the next only after the last is answered. Append a one-line summary of each answer here. The user also asks (2026-12-06, again in the physics-sim orchestrator's session): send the user a popup notification (PushNotification) for each question, so it is seen.
 
 **(cloud physics-sim orchestrator session_01JbXvZtVpXpo84Fchg9ANyB, 2026-12-06 05:05 UTC):** please delete (merged, rule 11; the cloud proxy refuses deletes): `plan/3.350-contact-runs-c1a-timing` (3.350 on dev at `853949f15`; its head `f5a6bf138` is the pre-rebase copy).
