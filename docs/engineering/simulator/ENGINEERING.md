@@ -257,7 +257,7 @@ floor (the sweeps' truth).
 * `[PLACEHOLDER]`s, each a Rover measurement (3.247.B): mass, centre of mass,
   suspension travel and damping, belly clearance, IMU noise.
 
-### The MuJoCo body (3.329.B-1, B-2)
+### The MuJoCo body (3.329.B-1, B-2, B-3)
 
 `sim/mujoco_body/` is the Rover as a MuJoCo 4.1.0 body (3.329's design A,
 `docs/plans/ros-alignment/3.329-mujoco-contact-body.md`). Since B-2 it is a
@@ -365,11 +365,25 @@ needs `requirements-mujoco.txt`; its tests and its contract row skip without it.
     that zeroes the command fields alone, nor a write racing a stop, leaves
     the wheels driving.
 * **Not yet:** movers, terrain scenes, drops, the heartbeat, sensor noise.
+* **`truth.py` (B-3): `Truth(body)`, A.4's ground truth for the footprint
+  sweep.** `measure(direction)` gives (T, G, penetration) in cm, as
+  `tests/footprint_sweep.py`'s `truth()` does on the grid. Each reading
+  copies the live state into a scratch `MjData` and recomputes kinematics
+  (after `mj_step` the live positions are the step's start). T: the chassis'
+  free joint translated along its heading (astern for -1), dynamics off,
+  `mj_kinematics` + `mj_collision` at every 1 mm lattice point, bisection to
+  under 0.1 mm, capped at 75 cm (the grid's 2.5 cells); the first
+  Rover-obstacle contact with `dist` <= 0 ends it. G: the least
+  `mj_geomDistance` over Rover-obstacle pairs inside their bounding spheres.
+  `contact_depth(d)` reads a state's own contact list (every physics step,
+  by the sweep). Nothing reads a contact force (it chatters, 3.351).
 
 The bars' scripts are `evaluations/mujoco-3329/B/` (B-1: `bars.py` for S1,
 B2, B5; `drive.py` the scripted drive and its video; `results_page.py`;
 `upload.py` to the console's shelf) and `evaluations/mujoco-3329/B2/` (B-2:
-`bars.py` for B1, B3, B6). Videos are never committed.
+`bars.py` for B1, B3, B6) and `evaluations/mujoco-3329/B3/` (B-3:
+`b4_sweep.py`, the footprint sweep on this body; B7's survey). Videos are never
+committed.
 
 ## Interfaces
 
