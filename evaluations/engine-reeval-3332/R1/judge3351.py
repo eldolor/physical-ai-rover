@@ -158,6 +158,8 @@ def _h12_class(h: dict | None) -> list[str]:
         out.append("balance")
     if ((h.get("balance") or {}).get("moving") or {}).get("pass") is False:
         out.append("balance_moving")
+    if ((h.get("balance") or {}).get("impulse") or {}).get("pass") is False:
+        out.append("balance_impulse(J5b)")
     if (h.get("push_bound") or {}).get("pass") is False:
         out.append("push")
     if h.get("pass") is None:
@@ -215,12 +217,16 @@ def cmd_merge(a) -> int:
         if ha is None and hb is None:
             continue
         rows.append({"id": _run_id(r), "before": hb and hb.get("pass"),
+                     "after_j5b": ha and ha.get("pass_j5b"),
                      "before_why": _h12_class(hb), "after": ha and ha.get("pass"),
                      "after_why": _h12_class(ha), "after_a9": ha and (ha.get("a9") or {}).get("pass")})
     tally: dict = {}
+    tally_b: dict = {}
     for x in rows:
         k = f"{x['before']} -> {x['after']}"
         tally[k] = tally.get(k, 0) + 1
+        k = f"{x['before']} -> {x['after_j5b']}"
+        tally_b[k] = tally_b.get(k, 0) + 1
     why_after: dict = {}
     for x in rows:
         for w in x["after_why"]:
@@ -231,7 +237,7 @@ def cmd_merge(a) -> int:
             why_before[w] = why_before.get(w, 0) + 1
     cmp_ = {"scene": a.scene, "only": a.only, "complete": complete, "matched_runs": sum(
         x["before"] is not None or bool(x["before_why"]) for x in rows), "runs": len(rows),
-        "h12_depth_transitions": tally, "failing_clauses_before": why_before,
+        "h12_depth_transitions": tally, "h12_depth_transitions_j5b": tally_b, "failing_clauses_before": why_before,
         "failing_clauses_after": why_after,
         "bars_after": {k: {"pass": v.get("pass"), "value": v.get("value")}
                        for k, v in res["bars"].items()},
@@ -383,6 +389,7 @@ def cmd_balanceprobe(a) -> int:
             try:
                 if mode == "forward":
                     PR.phase3(run)
+                bal = PR.h12_depth(run.rec, scene, v)["balance"]
             finally:
                 run.close()
         finally:
@@ -391,7 +398,9 @@ def cmd_balanceprobe(a) -> int:
         res = {"scene": sc, "case": case, "point_id": pid, "seed": seed, "speed": v, "mode": mode,
                "samples": len(rows), "worst_normal_only_err": worst("normal_err"),
                "worst_judge_err": worst("judge_fz_err"), "worst_full_force_err": worst("full_err"),
-               "full_within_10pct": all(r["full_err"] <= PR.BALANCE_TOL for r in rows)}
+               "full_within_10pct": all(r["full_err"] <= PR.BALANCE_TOL for r in rows),
+               "j5_at_rest": {k: bal[k] for k in ("pass", "worst_error", "samples")},
+               "j5_moving": bal["moving"], "j5b_impulse": bal["impulse"]}
         out.append(res)
         print(json.dumps(res), flush=True)
     doc = {"schema": "r1-3351-balance/1", "prov": _prov(Sim), "cases": out}

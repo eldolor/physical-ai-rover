@@ -1759,3 +1759,31 @@ def test_j4_zeta_comes_from_the_engines_pivot_record(H, tmp_path, monkeypatch):
     write(0.3)
     assert pr.implied_zeta_for(sim, pt) == pytest.approx(0.3)       # re-read when rewritten
     assert pr.implied_zeta_for(sim, dict(pt, mass=99.0)) is None
+
+
+def test_j5b_impulse_balance_sees_through_a_per_step_swing(H):
+    """3.351 J5b: a solver whose vertical force dips 25 % on the sampled step
+    (a periodic per-step swing, MuJoCo's on H2's shag) but carries m g on
+    average passes the impulse balance and fails amendment 9's one-step read;
+    a 20 % deficit over every step fails both."""
+    pr, S = H.protocol, H.scenes
+    pt = _pt(H, compliance="compliant_3mm")
+    sc = S.build("H1", pr.P, pt, {"kind": "step", "height": 0.012, "top": "hardwood",
+                                  "angle_deg": 0.0})
+    share = pt["mass"] * pr.P["gravity"] / 6
+    every = 25                                       # 20 Hz at the stub's 2 ms
+
+    def rows(dip_scale, rest_scale):
+        out = []
+        for i in range(200):
+            sc_ = dip_scale if (i + 1) % every == 0 else rest_scale
+            out.append([_contact(f"rover/{w}", "floor", 0.003, sc_ * share)
+                        for w in ("L0", "L1", "L2", "R0", "R1", "R2")])
+        return out
+    swing = _record(H, _Contacts(_seq(rows(0.75, (every - 0.75) / (every - 1)))), sc, pt, steps=200)
+    d = pr.h12_depth(swing, sc, 0.1)
+    assert d["a9"]["balance"]["pass"] is False
+    assert d["balance"]["impulse"]["pass"] is True and d["balance"]["impulse"]["samples"] > 0
+    short = _record(H, _Contacts(_seq(rows(0.8, 0.8))), sc, pt, steps=200)
+    d = pr.h12_depth(short, sc, 0.1)
+    assert d["balance"]["impulse"]["pass"] is False and d["pass_j5b"] is False

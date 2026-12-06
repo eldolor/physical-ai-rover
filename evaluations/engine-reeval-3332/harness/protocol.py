@@ -137,6 +137,7 @@ class Recorder:
                        if self.kc and self.zeta is not None else {})
         self.hist: dict[tuple, list] = {}          # (part, body) -> [(t, depth)] over RATE_WINDOW_S
         # J5's moving samples: each surface's friction (the tyre's pair coefficient)
+        self.point = point
         self.mu = {b.name: float(b.material.friction) for b in scene.bodies
                    if getattr(b, "material", None) is not None}
         self.mu["floor"] = max([float(scene.floor.friction)]
@@ -145,6 +146,14 @@ class Recorder:
         self.fric_vert = 0.0                       # this step: sum mu F_n sqrt(1 - n_z^2)
         self.balance_moving_worst = 0.0            # J5: worst excess over the widened tolerance
         self.balance_moving_n = 0
+        # 3.351 J5b (awaiting the second opinion): the balance as momentum over
+        # each sample interval, integral F_z dt against m (g T + dv_z of the CoM)
+        self.imp_fz = 0.0                          # this interval: integral of sum F_n n_z dt
+        self.imp_t = 0.0
+        self.imp_vertical = True                   # every step of it near-vertical with contacts
+        self.imp_vz0 = None                        # the CoM's vz at the interval's start
+        self.balance_imp_worst = 0.0
+        self.balance_imp_n = 0
         self.spell_f: dict[tuple, float] = {}      # (part, body) -> largest F_patch this spell (J4)
         self.judged_a9: dict[str, float] = {}      # the same judged depth under amendment 9 alone
         self.wheel_floor_judged_a9 = 0.0
@@ -283,6 +292,9 @@ class Recorder:
                 self.longest[key] = max(self.longest.get(key, 0.0), t - self.spell.pop(key))
         for key in touching:
             self.spell.setdefault(key, t)
+        self.imp_fz += self.fz * sim.dt
+        self.imp_t += sim.dt
+        self.imp_vertical &= self.vertical_only and self.n_contacts > 0
         if self.k % self.every == 0:
             self.sample(sim, ch, wh)
 
@@ -364,6 +376,16 @@ class Recorder:
         at_rest = (level and sim.time >= SETTLE_S / 2.0
                    and math.hypot(ch["vx"], ch["vy"]) < 0.005 and abs(ch["wz"]) < 0.05
                    and all(abs(w["speed"]) < 0.05 for w in wh.values()))
+        # J5b: Newton over the interval since the last sample (one step's force
+        # can alias a solver's periodic per-step swing; the impulse cannot)
+        vz_com = float(com_velocity(ch, self.point)[2]) if self.mass else 0.0
+        if (self.mass and self.imp_vz0 is not None and quiet and self.imp_vertical
+                and self.imp_t > 0):
+            want = self.mass * (P["gravity"] * self.imp_t + vz_com - self.imp_vz0)
+            self.balance_imp_n += 1
+            self.balance_imp_worst = max(self.balance_imp_worst, abs(self.imp_fz - want) / (
+                self.mass * P["gravity"] * self.imp_t))
+        self.imp_vz0, self.imp_fz, self.imp_t, self.imp_vertical = vz_com, 0.0, 0.0, True
         if at_rest and evaluable:
             self.balance_n += 1
             self.balance_worst = max(self.balance_worst, err)
@@ -600,7 +622,8 @@ def h12_depth(rec: Recorder, scene, speed: float, deflection: float = 0.0) -> di
     ok &= rec.contacts_finite                  # a non-finite depth or force fails H12
     ok9 &= rec.contacts_finite
     balance = push = balance9 = None
-    unverified, unverified9 = [], []
+    unverified, unverified9, unverified_b = [], [], []
+    okb = ok                                   # J5b's verdict: the same, the impulse balance instead
     if rec.kc:
         # amendment 11: zero evaluable samples leave H12 'unverified', never a pass
         # (3.351 J5: the balance's samples at rest; amendment 9's as R1 took them recorded)
@@ -611,12 +634,20 @@ def h12_depth(rec: Recorder, scene, speed: float, deflection: float = 0.0) -> di
                              else None, "samples": rec.balance_moving_n,
                              "worst_excess_over_tolerance": rec.balance_moving_worst,
                              "rule": "3.351 J5: 10 % + sum mu F_n sqrt(1 - n_z^2)"}
+        balance["impulse"] = {"pass": (rec.balance_imp_worst <= BALANCE_TOL) if rec.balance_imp_n
+                              else None, "samples": rec.balance_imp_n,
+                              "worst_error": rec.balance_imp_worst,
+                              "rule": "3.351 J5b: integral F_z dt = m (g T + dv_z) within 10 % of "
+                                      "m g T, per 20 Hz interval (awaiting the second opinion)"}
         balance9 = {"pass": (rec.balance_worst_a9 <= BALANCE_TOL) if rec.balance_n_a9 else None,
                     "worst_error": rec.balance_worst_a9, "samples": rec.balance_n_a9}
         if balance["pass"] is None:
             unverified.append("no evaluable sample for amendment 9's vertical balance")
         if balance9["pass"] is None:
             unverified9.append("no evaluable sample for amendment 9's vertical balance")
+        if balance["impulse"]["pass"] is None:
+            unverified_b.append("no evaluable interval for J5b's impulse balance")
+        okb &= balance["impulse"]["pass"] is not False
         ok &= balance["pass"] is not False and balance["moving"]["pass"] is not False
         ok9 &= balance9["pass"] is not False
         push = {"applicable": rec.push_applicable, "samples": rec.push_n,
@@ -628,8 +659,10 @@ def h12_depth(rec: Recorder, scene, speed: float, deflection: float = 0.0) -> di
             unverified.append("a static obstacle touched, but no evaluable stalled sample for "
                               "amendment 11's push bound")
             unverified9.append(unverified[-1])
+            unverified_b.append(unverified[-1])
         ok &= push["pass"] is not False
         ok9 &= push["pass"] is not False
+        okb &= push["pass"] is not False
     return {"bodies": worst, "wheel_floor_mm": rec.wheel_floor * 1000,
             # 3.351: the same run judged by R1's rules (amendment 9 alone), for before/after
             "a9": {"pass": (False if not (ok9 and wf9) else (None if unverified9 else True)),
@@ -643,6 +676,9 @@ def h12_depth(rec: Recorder, scene, speed: float, deflection: float = 0.0) -> di
             # False on any failure; None ('unverified') when nothing failed but
             # a check had no evaluable sample; True otherwise
             "pass": (False if not (ok and wf) else (None if unverified else True)),
+            # 3.351 J5b (awaiting the second opinion): the verdict with the impulse
+            # balance in place of J5's at-rest and moving checks
+            "pass_j5b": (False if not (okb and wf) else (None if unverified_b else True)),
             "static_deflection_mm": deflection * 1000,
             # which of 3.332's H12 clauses judged this run (the orchestrator, 12-05)
             "clause": ("at rest and rolling at 0.03 m/s: under a quarter of the feature, "
