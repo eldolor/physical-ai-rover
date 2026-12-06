@@ -426,8 +426,7 @@ B3DIR = ROOT / "evaluations" / "mujoco-3329" / "B3"
 def _b3(name):
     spec = importlib.util.spec_from_file_location(f"b3_{name}", B3DIR / f"{name}.py")
     mod = importlib.util.module_from_spec(spec)
-    sys.path.insert(0, str(B3DIR))
-    spec.loader.exec_module(mod)
+    spec.loader.exec_module(mod)          # no sys.path entry: B3's module names are generic
     return mod
 
 
@@ -499,8 +498,8 @@ def test_b4_worst_runs_recorded(case):
     import tests.footprint_sweep as fs
     b4 = _b3("b4_sweep")
     house, x, y, h, d, T = case
-    starts = {(round(sx, 4), round(sy, 4)): (sx, sy) for sx, sy in fs.starts(house, 40, 0)}
-    sx, sy = starts[(x, y)]
+    sx, sy = min(fs.starts(house, 40, 0), key=lambda p: math.hypot(p[0] - x, p[1] - y))
+    assert math.hypot(sx - x, sy - y) < 1e-3, "footprint_sweep's seeded starts moved: re-measure B4"
     r = b4.run(house, sx, sy, h, d)
     assert r["T_after_move"] >= fs.T_BAR_CM
     assert r["T_after_move"] == pytest.approx(T, abs=0.3)
@@ -517,3 +516,17 @@ def test_b4_the_instrument_sees_an_unvetted_run_fail():
     assert r["T_after_move"] < fs.T_BAR_CM and r["min_G"] == 0.0 and r["contact_steps"] > 0
     vetted = b4.run("starter_house", x, y, 90, +1)
     assert vetted["T_after_move"] >= fs.T_BAR_CM and vetted["contact_steps"] == 0
+
+
+def test_b4_lag_variant_not_met_recorded():
+    """The lagged variant (readings 3 periods old, 3.36 criterion 8): NOT MET,
+    4 of 5,760 runs under 18 cm, all reverse, none touching. Its worst run
+    re-run and pinned: 17.86 cm (19.0 cm on fresh readings, the same start)."""
+    import tests.footprint_sweep as fs
+    b4 = _b3("b4_sweep")
+    x, y = 15.7085, 4.7452
+    sx, sy = min(fs.starts("scaled_house", 40, 0), key=lambda p: math.hypot(p[0] - x, p[1] - y))
+    assert math.hypot(sx - x, sy - y) < 1e-3, "footprint_sweep's seeded starts moved: re-measure B4"
+    r = b4.run("scaled_house", sx, sy, 240, -1, lag=b4.LAG)
+    assert r["T_after_move"] == pytest.approx(17.86, abs=0.3)
+    assert r["T_after_move"] < fs.T_BAR_CM and r["contact_steps"] == 0

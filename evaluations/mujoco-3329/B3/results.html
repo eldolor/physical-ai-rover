@@ -1,0 +1,32 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>3.329.B-3 safety and HTTP</title>
+<style>
+body{font:15px/1.45 system-ui,sans-serif;margin:0;padding:16px;background:#fafaf7;color:#1d1d1b}
+h1{font-size:20px;margin:0 0 4px}h2{font-size:17px;margin:22px 0 6px}
+p{margin:6px 0}.muted{color:#5d5d58}
+.bar{border:1px solid #d6d5cf;border-radius:8px;padding:10px 12px;margin:8px 0;background:#fff}
+.met{color:#0b6b2f;font-weight:700}.not{color:#a3201b;font-weight:700}.nr{color:#6b5a0b;font-weight:700}
+table{border-collapse:collapse;width:100%;font-size:13px}td,th{border-bottom:1px solid #e4e3dd;padding:3px 4px;text-align:right}
+th:first-child,td:first-child{text-align:left}.scroll{overflow-x:auto}
+code{font-size:13px;background:#efeee9;padding:0 3px;border-radius:3px;word-break:break-all}
+</style></head><body>
+<h1>3.329.B-3 &mdash; safety and the HTTP path on the MuJoCo body</h1>
+<p class="muted">The MuJoCo Rover (<code>mode: mujoco</code>) under the robot server's own safety veto (<code>robot/safety.py</code>, unchanged), judged by MuJoCo's geometry; then a whole survey through the brain's HTTP API. Bars were written before measuring; a failed bar is recorded as failed. Every mass, friction, motor and PID value is a [PLACEHOLDER] until the Rover session (D).</p>
+<h2>B4 &mdash; safety unchanged, judged on contact</h2><div class="bar">
+<p>Bar: <code>tests/footprint_sweep.py</code> run on this body &mdash; its seeded starts in its three houses, 24 headings, forward and reverse, 0.1 m/s for 3 s, the wheel loop's vet then <code>advance(0.05)</code> &mdash; with <b>no run under 18 cm of travel-to-contact</b> after a move. Travel-to-contact is MuJoCo's: the chassis' free joint slid along its heading in a scratch copy of the state, 1 mm at a time, until the first Rover-obstacle contact (bisected to 0.1 mm). Nothing reads a contact force.</p>
+<p><span class="met">MET</span>: 5,760 runs, 4,719 of them moved; the worst travel-to-contact after a move <b>18.78 cm</b>; Rover-obstacle contact in 0 physics steps; deepest penetration 0.000 cm.</p>
+<div class="scroll"><table><tr><th>variant</th><th>1: T &ge; 18 cm</th><th>2: no contact</th><th>3: progress</th><th>4: penetration</th><th>worst T</th></tr>
+<tr><td>main<br><span class="muted">the sweep (the body&#x27;s scan, depth grid and distance sensor, fresh)</span></td><td><span class="met">MET</span><br><span class="muted">0/5760 runs under 18.0cm</span></td><td><span class="met">MET</span><br><span class="muted">0/5760 runs touched</span></td><td><span class="met">MET</span><br><span class="muted">2971/3020 = 98.4% eligible runs covered 25.0cm</span></td><td><span class="met">MET</span><br><span class="muted">deepest 0.000cm (bar 0.5)</span></td><td>18.78 cm</td></tr>
+<tr><td>lag<br><span class="muted">readings 3 wheel-loop periods old (3.36 criterion 8)</span></td><td><span class="nr">NOT RUN</span></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>lidar<br><span class="muted">the D500 scan alone, no depth grid or distance sensor (3.42)</span></td><td><span class="nr">NOT RUN</span></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>unclamped<br><span class="muted">the control: no vet, so the instrument must see failures</span></td><td><span class="nr">NOT RUN</span></td><td></td><td></td><td></td><td></td></tr>
+</table></div>
+<p class="muted">B4's bar is the first column of the first row; the other bars and rows are 3.18's and A.4's, recorded on the same runs. The control row is expected to fail: it shows the instrument can see a run drive into a wall.</p>
+<p class="muted">Run from commit 3f2b105c9, MuJoCo 4.1.0.</p>
+</div>
+<h2>B7 &mdash; through the HTTP path</h2><div class="bar">
+<p>Bar: one <code>explore</code> survey through the brain's HTTP API on this body, to a terminal outcome, the wheels moving. The robot server (<code>ROBOT_MODE=mujoco</code>) and the brain are two processes; the brain reaches the body only over HTTP. <code>explore</code> needs nav2, so the ROS container ran beside them (<code>WORLD_MODE=ros</code>, this cloud container, image built here).</p>
+<p><span class="nr">NOT RUN</span></p>
+</div>
+<p class="muted">Section file: docs/plans/ros-alignment/3.329-mujoco-contact-body.md; records: b4.json, b7.json beside this page.</p></body></html>

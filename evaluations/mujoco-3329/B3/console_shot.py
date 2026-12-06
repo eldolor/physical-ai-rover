@@ -88,13 +88,14 @@ def main():
             page.screenshot(path=str(SHOTS / "eval-tab-3329-b3.png"))
             vids = page.locator(".ev-folder", has=page.locator(".ev-folder-name",
                                                                 has_text=FOLDER + "/videos")).first
-            if vids.count():
-                vids.locator("summary").first.click()
-                vids.get_by_role("button", name="Play").first.click()
-                page.locator(".ev-view video").first.wait_for(timeout=30000)
-                page.wait_for_timeout(3000)
-                page.locator(".ev-view video").first.scroll_into_view_if_needed()
-                page.screenshot(path=str(SHOTS / "eval-tab-3329-b3-video.png"))
+            if not vids.count():
+                raise SystemExit(f"no {FOLDER}/videos folder listed: upload the video first")
+            vids.locator("summary").first.click()
+            vids.get_by_role("button", name="Play").first.click()
+            page.locator(".ev-view video").first.wait_for(timeout=30000)
+            page.wait_for_timeout(3000)
+            page.locator(".ev-view video").first.scroll_into_view_if_needed()
+            page.screenshot(path=str(SHOTS / "eval-tab-3329-b3-video.png"))
             b.close()
     finally:
         srv.terminate()

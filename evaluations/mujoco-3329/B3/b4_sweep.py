@@ -35,6 +35,7 @@ control: no vet, so the instrument must see runs fail.
 from __future__ import annotations
 
 import argparse
+import gzip
 import json
 import math
 import os
@@ -57,7 +58,9 @@ STILL_S = 0.5
 LAG = 3                       # 3.36: SENSOR_STALE_S / POLL_S (asserted by its test)
 VARIANTS = {"main": {}, "lag": {"lag": LAG}, "lidar": {"lidar": True},
             "unclamped": {"clamp": False}}
-INPUTS = ("sim/mujoco_body", "robot/safety.py", "robot/lidar_ld19.py", "sim/mock_robot.py",
+INPUTS = ("sim/mujoco_body", "robot/safety.py", "robot/lidar_ld19.py", "robot/interface.py",
+          "robot/body.py", "sim/mock_robot.py", "sim/grid_world.py", "sim/renderer.py", "sim/maps",
+          "bodies/rover", "service/slam/src/picar_description", "config/robot.yaml",
           "tests/footprint_sweep.py", "evaluations/mujoco-3329/B3/b4_sweep.py")
 
 
@@ -149,7 +152,7 @@ def run(house, x, y, heading_deg, direction=+1, clamp=True, lag=0, lidar=False,
     robot._each_step = each_step
     w = direction * speed_m_s / robot.wheel_r
     T0, G0, P0 = truth.measure(direction)
-    worst_T, min_G, max_P = math.inf, G0, P0
+    worst_T, min_G, max_P = math.inf, G0, 0.0     # as footprint_sweep.run (review)
     q = body.root_qadr
     x0, y0 = float(body.d.qpos[q]), float(body.d.qpos[q + 1])
     still_s, last_cmd, periods, moves = 0.0, None, 0, 0
@@ -178,7 +181,7 @@ def run(house, x, y, heading_deg, direction=+1, clamp=True, lag=0, lidar=False,
             break
     travel = math.hypot(body.d.qpos[q] - x0, body.d.qpos[q + 1] - y0) * 100.0
     return {"house": house, "x": x, "y": y, "heading": heading_deg, "dir": direction, "pan": 0.0,
-            "T0": T0, "G0": G0, "T_after_move": worst_T, "min_G": min_G,
+            "T0": T0, "G0": G0, "P0": P0, "T_after_move": worst_T, "min_G": min_G,
             "max_P": max(max_P, step["depth"] * 100.0), "travel": travel,
             "contact_steps": step["contact_steps"], "periods": periods, "moves": moves}
 
@@ -209,10 +212,11 @@ def judge(results: list) -> dict:
     moved = [r for r in results if r["T_after_move"] != math.inf]
     return {"verdicts": {k: {"met": bool(ok), "detail": det} for k, (ok, det) in v.items()},
             "runs": len(results), "runs_that_moved": len(moved),
-            "worst_T_after_move_cm": round(min((r["T_after_move"] for r in moved), default=math.inf), 2),
+            "worst_T_after_move_cm": (round(min(r["T_after_move"] for r in moved), 2) if moved else None),
             "runs_with_contact_steps": sum(1 for r in results if r["contact_steps"] > 0),
             "contact_steps": sum(r["contact_steps"] for r in results),
-            "worst_min_G_cm": round(min(r["min_G"] for r in results), 3),
+            "worst_min_G_cm": round(min((r["min_G"] for r in results), default=math.nan), 3),
+            "deepest_P0_cm": round(max((r.get("P0", 0.0) for r in results), default=0.0), 4),
             "deepest_P_cm": round(worst_P, 4)}
 
 
@@ -223,6 +227,11 @@ def main():
     ap.add_argument("--jobs", type=int, default=os.cpu_count() or 1)
     ap.add_argument("--out", default=str(HERE / "results"))
     args = ap.parse_args()
+    # A heavy evaluation: the desktop lock, shared (CLAUDE.md 3c, PARALLEL-SESSIONS
+    # rule 7). One invocation at a time per --out: b4.json is read, then rewritten.
+    sys.path.append(str(ROOT / "tools"))
+    import desktop_lock
+    desktop_lock.hold_for_life("shared", "3.329.B-3 b4_sweep")
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
     path = out / "b4.json"
@@ -235,11 +244,14 @@ def main():
                  wall_s=round(time.time() - t, 1))
         key = f"{variant}@{args.starts}"
         rec[key] = j
-        (out / f"b4-runs-{key}.json").write_text(json.dumps(
+        with gzip.open(out / f"b4-runs-{key}.json.gz", "wt") as f:     # ~1.4 MB a variant raw
+            f.write(json.dumps(
             [{k: (round(v, 4) if isinstance(v, float) and math.isfinite(v) else
                   (None if isinstance(v, float) else v)) for k, v in r.items()} for r in results]) + "\n")
         print(key, json.dumps(j["verdicts"]), f"{j['wall_s']} s", flush=True)
-        path.write_text(json.dumps(rec, indent=1, sort_keys=True) + "\n")
+        tmp = path.with_suffix(".json.tmp")              # whole or not at all
+        tmp.write_text(json.dumps(rec, indent=1, sort_keys=True) + "\n")
+        tmp.replace(path)
 
 
 if __name__ == "__main__":

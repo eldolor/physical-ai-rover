@@ -43,10 +43,16 @@ def is_tracked(f: Path) -> bool:
 def plan(video: Path) -> list:
     """[(local path, key)] after every refusal check."""
     from control.evaluation_shelf import check_key
-    items = [(HERE / "results.html", f"{PREFIX}/results.html"),
+    sys.path.insert(0, str(HERE))
+    import results_page
+    # The video and the records first, the page last (review): a page never
+    # goes up naming a file that did not.
+    if f"{PREFIX}/videos/{video.name}" != results_page.VIDEO_KEY:
+        raise ValueError(f"the page names {results_page.VIDEO_KEY}, not videos/{video.name}")
+    items = [(video, f"{PREFIX}/videos/{video.name}"),
              (HERE / "results" / "b4.json", f"{PREFIX}/b4.json"),
-             (HERE / "b7" / "b7.json", f"{PREFIX}/b7.json")]
-    items.append((video, f"{PREFIX}/videos/{video.name}"))     # required: the page names it
+             (HERE / "b7" / "b7.json", f"{PREFIX}/b7.json"),
+             (HERE / "results.html", f"{PREFIX}/results.html")]
     for f, key in items:
         if not f.exists():
             raise ValueError(f"missing: {f}")
@@ -57,8 +63,6 @@ def plan(video: Path) -> list:
         if f.suffix == ".mp4" and is_tracked(f):
             raise ValueError(f"git tracks the video {f.name}: videos are never committed")
         check_key(key)
-    sys.path.insert(0, str(HERE))
-    import results_page
     if (HERE / "results.html").read_text() != results_page.render():
         raise ValueError("results.html is not what its records build: run results_page.py")
     return items
