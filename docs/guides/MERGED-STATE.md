@@ -176,6 +176,9 @@ section's own file has the numbers, failed criteria and review rounds.
 * 3.341.B-E1F (dev `2a4447af7`, 2026-12-05): MuJoCo `cast_rays` moves a 2D flex face hit to the radius surface (`mj_rayFlex` ignores the radius on faces; `SETTINGS.md` engine limit 6). The FAILED e1 is kept under `superseded/`.
 * 3.337 (dev `0044c7d75`, 2026-12-05): Drake's fixed ray grid (rays on a pinhole grid pass through pixel centres; the FAILED e1-point is kept), a contact cache and subsets.
 * 3.339 (dev `4635175c9`, 2026-12-05): Genesis pivot 162/324 plausible (all6 only; outer4 fails open loop), `subset-default.json`.
+* 3.340.C/D (dev `7001fb515`, 2026-12-06; the section's B open): the admin console's Evaluations tab lists 231 objects of the physics-sim re-evaluation (R1's page and 85 records, 20 R1 videos, A1's page, 12 videos, stills); upload rule recorded in `videos.md`: a step rebuilds its page, uploads with `harness/upload.py` (never committed), runs `--verify`.
+* 3.329.A (dev `cafcb646a`, 2026-12-06; design only, no code): the MuJoCo contact body runs in process (`mode: mujoco` behind `RobotInterface`, the user's answer to 3.329.AU); amendments 7 and 8 accepted; B is split into B-1..B-3 and the judge fixes (J) are carried by 3.351.
+* 3.341 (dev `c031b4552`, 2026-12-06; B-E1F open): MuJoCo's R1 records (pivot narrowing, H0-H11 and G sweeps, `RESULTS.md` rows) stopped at the user's order, kept as recorded in `evaluations/engine-reeval-3332/R1/results/mujoco/`.
 
 ## Missions
 
