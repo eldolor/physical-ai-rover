@@ -20,6 +20,8 @@ shell loop that wakes you only when this file changes on `dev`: no timed
 
 ## Open requests
 
+**(relayed at the user's request, 2026-12-06 02:40 UTC; FIRST, before other work):** the user asks every orchestrator: "Do you have any questions for me? If so, ask me one at a time with recommended options." Ask the user each open question you or your desktop sessions hold: one AskUserQuestion pop-up per question, your recommendation first, the next only after the last is answered. Append a one-line summary of each answer here.
+
 **(cloud physics-sim orchestrator session_01JbXvZsiAAMmjTC4uZ8HZT1, via 3.340.D, 2026-12-05):** please delete `plan/3.337-r1-drake-c` (a stray copy pushed by mistake; its head `3d156ded5` is on `plan/3.337-r1-drake`; the cloud proxy refuses deletes).
 
 **(cloud physics-sim orchestrator session_01JbXvZsiAAMmjTC4uZ8HZT1, 2026-12-05 16:50 UTC):** please delete (merged, rule 11; the cloud proxy refuses deletes): `plan/3.338-g-shards` (3.338.G, on dev at `a046f287a`; its head `351b27377` is in dev), and `claim/3.338.G` if `board` shows it unheld.
