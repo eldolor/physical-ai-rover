@@ -339,3 +339,50 @@ def test_a_house_with_a_drop_or_movers_is_refused():
     w.layout = [row.replace(".", "v", 1) if i == 2 else row for i, row in enumerate(w.layout)]
     with pytest.raises(ValueError, match="drop"):
         MujocoRobot(w, render=False)
+
+
+# -- B-2's bars (recorded at f5d05ef7d, results in evaluations/mujoco-3329/B2/) --
+
+B2DIR = ROOT / "evaluations" / "mujoco-3329" / "B2"
+
+
+def _b2(name):
+    spec = importlib.util.spec_from_file_location(f"b2_{name}", B2DIR / f"{name}.py")
+    mod = importlib.util.module_from_spec(spec)
+    sys.path.insert(0, str(B2DIR))
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def test_b1_not_met_numbers_recorded():
+    """B1's two contract failures, as recorded (the strict xfails in
+    tests/test_robot_contract.py): a turn_right(90) reads 120.4 once the
+    placeholder PID's wind-up has run out; a turn_left(90) adds 1.9 mm of path."""
+    from sim.maps.starter_house import build_starter_world
+    from sim.mujoco_body.robot import MujocoRobot
+    bot = MujocoRobot(build_starter_world())
+    bot.turn_right(90)
+    assert bot.get_odometry()["heading_deg"] == pytest.approx(120.39, abs=3.0)
+    bot = MujocoRobot(build_starter_world())
+    bot.turn_left(90)
+    assert bot.get_odometry()["distance_m"] == pytest.approx(0.0019, abs=0.001)
+
+
+B3_RECORDED = {"starter_house": 0.9632, "scaled_house": 0.9220}   # home 0.8265, complex 0.8519
+
+
+@pytest.mark.parametrize("house", sorted(B3_RECORDED))
+def test_b3_scan_agreement_recorded(house):
+    """B3 NOT MET (scaled, home, complex under 95 %): two of the four houses
+    re-run and pinned; the raw points against the exact ray are 100 % here."""
+    r = _b2("bars").scan_agreement(house)
+    assert r["share"] == pytest.approx(B3_RECORDED[house], abs=0.005)
+    assert r["information_raw_points_vs_exact_ray_share"] == pytest.approx(1.0, abs=0.001)
+
+
+@pytest.mark.timing
+def test_b6_real_time_factor():
+    """B6 MET at RTF 12.3 (600 s); a 30 s slice of the same wander keeps
+    above the bar of 2 on any machine the suite runs on."""
+    r = _b2("bars").survey_rtf(sim_s=30.0)
+    assert r["rtf"] >= 2.0, r
