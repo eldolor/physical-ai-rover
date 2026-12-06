@@ -83,9 +83,12 @@ not an answer: it costs nothing, is left out of scoring, and the frame is
 asked again after 15, 30 and 60 s. The re-run asked the 32 frames again
 with no further refusal. Actual Gemini spend for the pilot: $0.22.
 
-## Step C: the full run (not started)
+## Step C: dropped (2026-12-05)
 
-Waits on the user's go: it needs more than the $5 set for step B.
+The user judged a full run not needed: cloud steering is rare under the
+`tiered` policy, ER 2 is a slower preview whose price doubles in January,
+and the pilot read as a tie on identity. Nothing is judged; Opus 5.5 stays.
+The plan's 3.348.C entry has the reasons and when to reopen. Had it run:
 
 * Remaining calls per model: 443 identity + 373 navigate = 816.
 * Expected: ER 2 about $3.6 more, Opus 5.5 about $8.9 more (navigate
