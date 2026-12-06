@@ -525,7 +525,7 @@ BALANCE_TOL = 0.10        # amendment 9: contact forces carry m (g + a_z) within
 COS_PATCH = math.cos(math.radians(30.0))   # 3.351 J4: contacts in one patch of the tyre
 AXLE_COS = 0.5            # 3.351 J4: |n . axle| at most this for a tread contact
 RATE_WINDOW_S = 0.002     # 3.351 J4 (second opinion): dd/dt, the secant over the last 2 ms
-WHEEL_FLOOR_FEATURE = 0.003   # 3.351 J4's hard bound for wheel-floor: H12's 3 mm tyre figure
+WHEEL_FLOOR_FEATURE = 0.0     # 3.351 J4's hard bound on bare floor: no feature (F_spell / k is the tyre's)
 _ZETA: dict = {}
 
 
