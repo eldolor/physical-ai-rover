@@ -660,17 +660,18 @@ def test_c12_nav2_held_through_the_actuator_route_is_ros_and_reaches_the_goal(ro
 
 
 @pytest.mark.timing
-def test_c12_a_brain_verb_held_under_drive_ros_stays_the_brains(ros_held_rig, caplog):
-    """A brain verb also reaches the wheels as `ros` posts under this drive;
-    while it runs, a hold is the verb's (`_verb_held` judges it), never the
-    goal's."""
+@pytest.mark.parametrize("driver", ["brain", "twin-dpad"])
+def test_c12_a_verb_held_under_drive_ros_stays_its_drivers(ros_held_rig, caplog, driver):
+    """A brain's or a person's verb also reaches the wheels as `ros` posts
+    under this drive; while it runs, a hold is the verb's (`_verb_held`
+    judges the brain's), never the goal's."""
     client, grid, stub = ros_held_rig
     _push(client, 0.0, 0.2)                                # ROS up
     stub["gate"] = threading.Event()
     answer = {}
     verb = threading.Thread(target=lambda: answer.setdefault("r", client.post(
         "/action", json={"action": "FORWARD", "speed": 30, "duration": 0.5},
-        headers={"x-driver": "brain"})), daemon=True)
+        headers={"x-driver": driver})), daemon=True)
     verb.start()
     try:
         end = time.monotonic() + 2.0
@@ -683,5 +684,40 @@ def test_c12_a_brain_verb_held_under_drive_ros_stays_the_brains(ros_held_rig, ca
         stub["gate"].set()
         verb.join(10.0)
     lines = _hold_lines(caplog)
-    assert any(m.startswith("hold (traction) for brain") for m in lines), lines
+    assert any(m.startswith(f"hold (traction) for {driver}") for m in lines), lines
     assert not any(" for ros" in m for m in lines), lines
+
+
+def _slot(driver="brain", driver_at=0.0, verbs=0, last_post=99.9):
+    return {"driver": driver, "driver_at": driver_at, "verbs_running": verbs,
+            "last_ros_post_at": last_post}
+
+
+def test_c12_the_writer_rule():
+    """`wheel_writer_of()` row by row: nav2 only when every condition holds."""
+    now = 100.0
+    assert server.wheel_writer_of(_slot(), True, now, None) == "ros"
+    assert server.wheel_writer_of(_slot(driver=None), True, now, None) == "ros"
+    # drive: direct: the slot, always (every writer stamps it).
+    assert server.wheel_writer_of(_slot(), False, now, None) == "brain"
+    # A verb running: its own.
+    assert server.wheel_writer_of(_slot(verbs=1), True, now, None) == "brain"
+    # The tilt guard's back-off is the command: not nav2's.
+    assert server.wheel_writer_of(_slot(), True, now, (-1.0, -1.0)) == "brain"
+    # The actuator silent (ROS_SILENCE_S) or never heard: the slot.
+    silent = now - server.ROS_SILENCE_S
+    assert server.wheel_writer_of(_slot(last_post=silent), True, now, None) == "brain"
+    assert server.wheel_writer_of(_slot(last_post=None), True, now, None) == "brain"
+
+
+@pytest.mark.parametrize("driver", ["brain", "twin-dpad"])
+def test_c12_a_verbs_tail_stays_its_own_until_verb_tail_s(driver):
+    """The last twist of a verb that just ended is still on its way through
+    ROS: the label stays the claimant's for VERB_TAIL_S, then is nav2's."""
+    now = 100.0
+    tail = server.VERB_TAIL_S
+    assert tail == pytest.approx(0.6)
+    just = _slot(driver=driver, driver_at=now - tail + 1e-3)
+    assert server.wheel_writer_of(just, True, now, None) == driver
+    at = _slot(driver=driver, driver_at=now - tail - 1e-9)     # at it (float rounding)
+    assert server.wheel_writer_of(at, True, now, None) == "ros"
