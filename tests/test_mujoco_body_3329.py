@@ -286,6 +286,34 @@ def test_stop_zeroes_the_command_and_the_body_brakes():
     assert bot.body.speed() < 0.001
 
 
+def test_a_zeroed_command_never_leaves_the_body_driving():
+    """Thermos review: MockRobot's drive_wheels zeroed the command fields
+    only, and the idle path then stepped physics under the old setpoint."""
+    bot = _robot("scaled_house")
+    bot.drive_wheels(5.0, 5.0, 0.2)
+    assert bot.body.setpoint == (0.0, 0.0)
+    bot.set_wheel_velocity(5.0, 5.0)
+    bot._cmd_left_rad_s = bot._cmd_right_rad_s = 0.0     # a path that zeroes the fields alone
+    bot.pass_time(0.05)
+    assert bot.body.setpoint == (0.0, 0.0)
+
+
+def test_stop_zeroes_the_setpoint_without_waiting_for_the_lock():
+    import threading
+    bot = _robot("scaled_house")
+    bot.set_wheel_velocity(5.0, 5.0)
+    bot._lock.acquire()               # the wheel loop mid-step, on another thread
+    try:
+        t = threading.Thread(target=bot.stop)
+        t.start()
+        t.join(0.2)
+        assert bot.body.setpoint == (0.0, 0.0)
+    finally:
+        bot._lock.release()
+    t.join(2)
+    assert bot._cmd_left_rad_s == bot._cmd_right_rad_s == 0.0
+
+
 def test_a_verb_reports_with_the_body_at_rest():
     bot = _robot("scaled_house")
     out = bot.drive_forward(50, 0.5)

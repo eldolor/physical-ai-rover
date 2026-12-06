@@ -269,10 +269,25 @@ class MujocoRobot(MockRobot):
             return self.get_wheel_state()
 
     def stop(self) -> dict:
+        """Zero the command, then say so. The body's setpoint is zeroed
+        FIRST and without the lock (one attribute write, which the speed loop
+        reads each 10 ms): `/stop` and the watchdog never wait behind a
+        stepping wheel loop (review). `step()` zeroes it again whenever the
+        command is zero, so a racing write cannot leave the wheels driving."""
+        self.body.setpoint = (0.0, 0.0)
         with self._lock:
             out = super().stop()
             self.body.set_wheel_velocity(0.0, 0.0)
             return out
+
+    def drive_wheels(self, left_rad_s: float, right_rad_s: float, duration: float) -> dict:
+        """`MockRobot`'s, ending through `set_wheel_velocity(0, 0)`: its own
+        zeroes the command fields only, which left MuJoCo's setpoint standing
+        (Thermos review)."""
+        self.set_wheel_velocity(left_rad_s, right_rad_s)
+        result = self.step(duration)
+        self.set_wheel_velocity(0.0, 0.0)
+        return result
 
     def step(self, dt: float) -> dict:
         """`dt` of physics under the standing command, in whole 1 ms steps.
@@ -282,6 +297,11 @@ class MujocoRobot(MockRobot):
         with self._lock:
             if not (dt > 0):
                 return self.get_wheel_state()
+            # The body's setpoint follows a ZERO command, structurally: a
+            # path that zeroed the command fields alone (or a write racing a
+            # lock-free stop()) cannot leave it driving. Only ever toward zero.
+            if self._cmd_left_rad_s == 0.0 and self._cmd_right_rad_s == 0.0:
+                self.body.set_wheel_velocity(0.0, 0.0)
             x0, y0, th0 = self.world.x, self.world.y, self.world.theta
             self._carry_s += dt
             n = int(math.floor(self._carry_s / self.ts + 1e-9))
