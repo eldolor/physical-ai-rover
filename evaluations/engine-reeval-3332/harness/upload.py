@@ -177,7 +177,9 @@ def media_md(rows: list[tuple[str, int, str, str]], commit: str, name: str) -> s
             "and never committed."]) + "\n"
     head += [f"Last upload {datetime.now(timezone.utc):%Y-%m-%d %H:%M} UTC from repo commit `{commit}`; "
              "each row's commit is the repo commit of the upload that put it there, and each run's own commit is in its result record. Stored private in "
-             f"`s3://{BUCKET}/`, never committed. Watch them in the Lab console's Evaluations tab, "
+             f"`s3://{BUCKET}/`, never committed. **Rule (the user, 2026-12-06): every physics-sim step uploads its "
+             "results page and videos to the console and confirms they show (Evaluations tab, each item "
+             "listed and opening) before it reports done; see 3.340's Log.** Watch them in the Lab console's Evaluations tab, "
              f"folder `engine-reeval-3332/{name}/`.", "",
              "| key | bytes | sha256 | commit |", "|---|---|---|---|"]
     return "\n".join(head + [f"| `{k}` | {s} | `{h}` | `{c}` |" for k, s, h, c in rows]) + "\n"

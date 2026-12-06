@@ -1,6 +1,6 @@
 # R1 media (3.332)
 
-Last upload 2026-12-06 01:43 UTC from repo commit `a650d6ea70e2+dirty`; each row's commit is the repo commit of the upload that put it there, and each run's own commit is in its result record. Stored private in `s3://vision-picar-recordings-303351622021-us-east-2/`, never committed. Watch them in the Lab console's Evaluations tab, folder `engine-reeval-3332/R1/`.
+Last upload 2026-12-06 01:43 UTC from repo commit `a650d6ea70e2+dirty`; each row's commit is the repo commit of the upload that put it there, and each run's own commit is in its result record. Stored private in `s3://vision-picar-recordings-303351622021-us-east-2/`, never committed. **Rule (the user, 2026-12-06): every physics-sim step uploads its results page and videos to the console and confirms they show (Evaluations tab, each item listed and opening) before it reports done; see 3.340's Log.** Watch them in the Lab console's Evaluations tab, folder `engine-reeval-3332/R1/`.
 
 | key | bytes | sha256 | commit |
 |---|---|---|---|
