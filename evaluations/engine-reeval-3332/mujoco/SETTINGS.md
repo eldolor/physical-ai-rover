@@ -318,7 +318,7 @@ All run on this container's CPU (no GPU); rendering is EGL with Mesa.
 ## Engine limits found (recorded, as Drake and Genesis did)
 
 Each is a property of MuJoCo 4.1.0 under these settings, found before any
-recorded run; each is carried into R1's results by name, for R2 to judge.
+recorded run unless its entry says otherwise; each is carried into R1's results by name, for R2 to judge.
 
 1. **Soft-constraint stiffness falls at sub-millimetre amplitude** (the
    orchestrator named it, 2026-12-05). The compliant contact's quasi-static
@@ -357,6 +357,30 @@ recorded run; each is carried into R1's results by name, for R2 to judge.
    vertical rays at a face centroid and a vertex, 400 oblique rays at
    11-23 degrees within 0.1 mm of the top, the floor unchanged). **R1 reports MuJoCo as
    needing this correction, not as clean.**
+
+7. **Rigid contact cannot stay under a quarter of a 0.5 mm feature**
+   (found by a recorded run, H7 at e5a3e4db7, 2026-12-05; recorded under the
+   orchestrator's ruling, under the user's approval of 2026-12-03). At
+   solref 0.004 and solimp 0.9/0.95/0.001, a rigid wheel on H7's 0.5 mm sheet
+   sinks up to 0.29 mm. H12's limit there is 0.125 mm at rest and 0.25 mm in
+   impacts, so 40/40 resting runs and 102/122 moving runs fail. R1 changes no
+   setting mid-round; a stiffer thin-body setting is an R2 candidate.
+
+8. **A locked-wheel stop springs back** (found by a recorded run, H0 at
+   e5a3e4db7, 2026-12-06; traced by `h0_probe.py` under the orchestrator's
+   ruling, under the user's approval of 2026-12-03). The friction rows are
+   soft constraints (limit 3), so a braking wheel's contact stores tangential
+   energy and returns it once the rover stops. At 0.5 m/s on mu 1.0 the CoM
+   goes 0.93-0.99 of v^2/2 mu g, then is thrown back 5.8-6.6 mm at up to
+   0.34 v0 on compliant points (2.5 mm on rigid). Friction stays inside the
+   cone on every step (|F_t|/(mu F_n) <= 1.0000) and the whole rover obeys
+   Newton exactly (the contacts' impulse is m v0 horizontally and m g T
+   vertically). The wheels lock within about 10 ms of the cut, and the
+   summed normal force peaks at 2.0-2.3 mg on compliant points and 8.3 mg on
+   rigid ones, so the deceleration is front-loaded. H0's judge, the
+   chassis' net travel against v^2/2 mu g, reads both effects as a stop
+   shorter than friction allows (`probes/h0-probe-default.json`; the
+   section's file has the numbers).
 
 ## Revision
 
