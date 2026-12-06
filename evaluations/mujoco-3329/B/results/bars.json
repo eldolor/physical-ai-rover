@@ -1,9 +1,4 @@
 {
- "_env": {
-  "mujoco": "4.1.0",
-  "python": "3.13.18"
- },
- "_commit": "f37f69f79",
  "s1": {
   "park_s": 60.0,
   "max_displacement_m": 4.3869194507357035e-08,
@@ -13,7 +8,12 @@
    "penetration_le_m": 0.002
   },
   "met": true,
-  "wall_s": 1.4
+  "_commit": "c942db422",
+  "_env": {
+   "mujoco": "4.1.0",
+   "python": "3.13.18"
+  },
+  "wall_s": 1.7
  },
  "b2": {
   "friction": 1.0,
@@ -1075,7 +1075,12 @@
    "of": 50
   },
   "met": false,
-  "wall_s": 16.2
+  "_commit": "c942db422",
+  "_env": {
+   "mujoco": "4.1.0",
+   "python": "3.13.18"
+  },
+  "wall_s": 16.7
  },
  "b5": {
   "runs": 10,
@@ -1083,6 +1088,11 @@
   "digest": "2d439784612511cf7a04494637c33fd2e64f989460b917130f49bddf03a07c28",
   "same": 10,
   "met": true,
-  "wall_s": 2.9
+  "_commit": "c942db422",
+  "_env": {
+   "mujoco": "4.1.0",
+   "python": "3.13.18"
+  },
+  "wall_s": 2.6
  }
 }

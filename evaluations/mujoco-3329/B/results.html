@@ -13,15 +13,16 @@ code{font-size:13px;background:#efeee9;padding:0 3px;border-radius:3px;word-brea
 </style></head><body>
 <h1>3.329.B-1 &mdash; first sight: the Rover in MuJoCo</h1>
 <p class="muted">The CAD Rover as a MuJoCo body (<code>sim/mujoco_body/</code>), a library not yet wired to the robot server (that is B-2). Bars were written before measuring; a failed bar is recorded as failed. Every mass, spring, friction and motor value is a [PLACEHOLDER] until the Rover session (D).</p>
-<p class="muted">MuJoCo 4.1.0, Python 3.13.18; commit f37f69f79.</p>
 <h2>V1 &mdash; the scripted drive</h2><div class="bar">
 <p>Video: <code>evaluations/mujoco-3329/B/videos/drive-scaled_house.mp4</code> (this folder's <code>videos/</code>).</p>
-<p>Open loop through scaled_house (living room &rarr; hallway &rarr; study &rarr; about &rarr; hallway &rarr; kitchen): a fixed list of wheel setpoints, 60.8 s of sim time, 10.68 m driven. Frames with a Rover-obstacle contact: <b>0</b>; deepest penetration of any pair 0.75 mm. Ended 11.4 cm from the planned cell, in the kitchen.</p>
-<p class="muted">Each pivot's length was scripted from one calibration pivot before the drive (the body turned 46.5&deg;/s with its wheels at 6 rad/s); nothing read the pose during the drive.</p>
+<p>Open loop through scaled_house (living room &rarr; hallway &rarr; study &rarr; about &rarr; hallway &rarr; kitchen): a fixed list of wheel setpoints, 61.9 s of sim time, 10.79 m driven. Frames with a Rover-obstacle contact: <b>0</b>; deepest penetration of any pair 0.68 mm. Ended 39.5 cm from the planned cell, in the kitchen.</p>
+<p class="muted">Each pivot's length was scripted from two calibration pivots before the drive, from rest and through the stop (the body turned 47.1&deg;/s with its wheels at 6 rad/s, -6.1&deg; for the spin-up and coast); nothing read the pose during the drive.</p>
+<p class="muted">Run from commit c942db422, MuJoCo 4.1.0.</p>
 </div>
 <h2>S1 &mdash; at rest</h2><div class="bar">
 <p>Bar: parked 60 s, nothing moves more than 1 mm, no interpenetration over 2 mm.</p>
 <p><span class="met">MET</span>: largest displacement of any body 0.000044 mm; deepest interpenetration 0.483 mm.</p>
+<p class="muted">Run from commit c942db422, MuJoCo 4.1.0.</p>
 </div>
 <h2>B2 &mdash; physics reduces to kinematics (amendment 7)</h2><div class="bar">
 <p>Bar: <code>track_scrub</code> fitted once on a calibration pivot not among the 50, at friction high and no edge, then frozen; scrub &ge; 1.0 (above 3 is a finding); 50 seeded open-loop sequences end within 2 cm and 2&deg; of a reference that integrates the true wheel angles.</p>
@@ -81,9 +82,11 @@ code{font-size:13px;background:#efeee9;padding:0 3px;border-radius:3px;word-brea
 <tr><td>3329048</td><td>0/3/3</td><td>1.0</td><td>0.2</td><td>8</td><td>22</td></tr>
 <tr style="color:#a3201b"><td>3329049</td><td>5/5/2</td><td>4.9</td><td>2.9</td><td>64</td><td>0</td></tr>
 </table></div>
+<p class="muted">Run from commit c942db422, MuJoCo 4.1.0.</p>
 </div>
 <h2>B5 &mdash; deterministic</h2><div class="bar">
 <p>Bar: the same seed gives the same trajectory to the bit, 10 of 10.</p>
 <p><span class="met">MET</span>: 10 of 10 runs gave the same SHA-256 of the full physics state every board loop (<code>2d439784612511cf&hellip;</code>).</p>
+<p class="muted">Run from commit c942db422, MuJoCo 4.1.0.</p>
 </div>
 <p class="muted">Section file: docs/plans/ros-alignment/3.329-mujoco-contact-body.md; records: bars.json, drive.json beside this page. B2's red rows are outside the bar.</p></body></html>
