@@ -57,13 +57,16 @@ def build(bars: dict, drive: dict | None) -> str:
     if drive:
         s = drive["summary"]
         out.append(f'<p>Video: <code>{e(VIDEO_KEY)}</code> (this folder\'s <code>videos/</code>).</p>')
-        out.append(f'<p>Route through scaled_house (living room &rarr; hallway &rarr; study &rarr; '
-                   f'back &rarr; kitchen): {"completed" if s["completed"] else "NOT completed"} in '
-                   f'{s["sim_s"]:.1f} s of sim time, {s["path_m"]:.2f} m driven; ticks with a '
-                   f'Rover-obstacle contact: {s["ticks_with_contact"]}; deepest penetration of any '
-                   f'pair {s["max_penetration_m"] * 1000:.2f} mm.</p>')
-        out.append('<p class="muted">The route follower reads the body\'s ground-truth pose: a '
-                   'test driver, not the brain and not a sensor path.</p>')
+        out.append(f'<p>Open loop through scaled_house (living room &rarr; hallway &rarr; study &rarr; '
+                   f'about &rarr; hallway &rarr; kitchen): a fixed list of wheel setpoints, '
+                   f'{s["sim_s"]:.1f} s of sim time, {s["path_m"]:.2f} m driven. Frames with a '
+                   f'Rover-obstacle contact: <b>{s["frames_with_contact"]}</b>; deepest penetration of any '
+                   f'pair {s["max_penetration_m"] * 1000:.2f} mm. Ended '
+                   f'{s["end_error_m"] * 100:.1f} cm from the planned cell, '
+                   f'{"in the kitchen" if s["ended_in_kitchen"] else "NOT in the kitchen"}.</p>')
+        out.append(f'<p class="muted">Each pivot\'s length was scripted from one calibration pivot '
+                   f'before the drive (the body turned {s["pivot_rate_deg_s"]:.1f}&deg;/s with its wheels '
+                   f'at 6 rad/s); nothing read the pose during the drive.</p>')
     else:
         out.append('<p>' + _v(None) + '</p>')
     out.append('</div>')
@@ -94,6 +97,15 @@ def build(bars: dict, drive: dict | None) -> str:
                    f'the body turned {c["true_yaw_deg"]:.1f}&deg; while its wheels at the nominal track '
                    f'said {c["nominal_track_yaw_deg"]:.1f}&deg;: <b>track_scrub {b2["track_scrub"]:.3f}</b>'
                    + (' &mdash; <b>above 3: a finding</b>' if b2["scrub_finding"] else '') + '.</p>')
+        bk = b2.get("by_kind", {})
+        if bk:
+            wp, np_ = bk["with_pivots"], bk["without_pivots"]
+            fr = b2["arc_radii_m"]["failing"]
+            out.append(f'<p>Where it fails: sequences with a pivot {wp["within"]} of {wp["of"]} within; '
+                       f'without one {np_["within"]} of {np_["of"]}. One scrub value does not cover pivots '
+                       f'and arcs both: a finding about skid steer on this body, for E against D2. Arc radii '
+                       f'in failing sequences: {", ".join(f"{x:.2f}" for x in fr[:12])}'
+                       f'{" ..." if len(fr) > 12 else ""} m.</p>')
         out.append(f'<p class="muted">For information, against MockRobot\'s kinematic end pose '
                    f'(the bar as first written): median {b2["mock_median_pos_err_m"] * 100:.1f} cm and '
                    f'{b2["mock_median_yaw_err_deg"]:.1f}&deg;.</p>')
@@ -121,7 +133,7 @@ def build(bars: dict, drive: dict | None) -> str:
         out.append('<p>' + _v(None) + '</p>')
     out.append('</div>')
     out.append('<p class="muted">Section file: docs/plans/ros-alignment/3.329-mujoco-contact-body.md; '
-               'records: bars.json, drive.json beside this page.</p></body></html>')
+               'records: bars.json, drive.json beside this page. B2\'s red rows are outside the bar.</p></body></html>')
     return "\n".join(out) + "\n"
 
 
