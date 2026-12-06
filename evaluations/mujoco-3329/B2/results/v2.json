@@ -10,17 +10,17 @@
    "held_s": 2.03,
    "stopped_while_held": false,
    "pose_before": {
-    "x_m": 1.9499999998840793,
+    "x_m": 1.9499999998859185,
     "y_m": 1.349999779044184,
     "heading_deg": 90.0
    },
    "pose_at_release": {
-    "x_m": 2.444932574169971,
+    "x_m": 2.449714491645438,
     "y_m": 1.349999779044184,
     "heading_deg": 90.0
    },
    "pose_2s_after_release": {
-    "x_m": 2.4760321204466877,
+    "x_m": 2.4818919771641204,
     "y_m": 1.349999779044184,
     "heading_deg": 90.0
    },
@@ -31,98 +31,102 @@
    },
    "odometry_after": {
     "usable": true,
-    "distance_m": 0.5309,
+    "distance_m": 0.5368,
     "heading_deg": 0.0
    },
    "last_refusal": {
     "reason": "watchdog",
     "detail": "no command for over 1.0s -- motors stopped",
     "driver": null,
-    "at": 1244.610784356,
-    "seconds_ago": 2.25
-   }
+    "at": 1929.696375577,
+    "seconds_ago": 2.12
+   },
+   "refusal_in_this_step": false
   },
   {
    "step": "left",
    "held_s": 2.03,
    "stopped_while_held": false,
    "pose_before": {
-    "x_m": 2.4760321204660625,
+    "x_m": 2.481891977201052,
     "y_m": 1.349999779044184,
     "heading_deg": 90.0
    },
    "pose_at_release": {
-    "x_m": 2.4712783134609504,
-    "y_m": 1.3500504424078053,
-    "heading_deg": 62.0339
+    "x_m": 2.477733247554533,
+    "y_m": 1.350022951751569,
+    "heading_deg": 61.3483
    },
    "pose_2s_after_release": {
-    "x_m": 2.4712982100254846,
-    "y_m": 1.3500339595779762,
-    "heading_deg": 56.9509
+    "x_m": 2.4776396297040675,
+    "y_m": 1.350078584232808,
+    "heading_deg": 57.4097
    },
    "odometry_before": {
     "usable": true,
-    "distance_m": 0.5309,
+    "distance_m": 0.5368,
     "heading_deg": 0.0
    },
    "odometry_after": {
     "usable": true,
-    "distance_m": 0.5381,
-    "heading_deg": 258.6664
+    "distance_m": 0.543,
+    "heading_deg": 260.1321
    },
    "last_refusal": {
     "reason": "watchdog",
     "detail": "no command for over 1.0s -- motors stopped",
     "driver": "twin-dpad",
-    "at": 1247.94051276,
-    "seconds_ago": 3.18
-   }
+    "at": 1932.825539978,
+    "seconds_ago": 3.26
+   },
+   "refusal_in_this_step": false
   },
   {
    "step": "forward_to_wall",
-   "held_s": 2.51,
+   "held_s": 2.38,
    "stopped_while_held": true,
    "pose_before": {
-    "x_m": 2.4713360608288175,
-    "y_m": 1.3500092322408954,
-    "heading_deg": 56.9301
+    "x_m": 2.4776357861563194,
+    "y_m": 1.3500810533632484,
+    "heading_deg": 57.3882
    },
    "pose_at_release": {
-    "x_m": 2.9754329063640492,
-    "y_m": 1.0134066385943732,
-    "heading_deg": 55.903
+    "x_m": 2.961611334682431,
+    "y_m": 1.032346867291166,
+    "heading_deg": 56.3835
    },
    "pose_2s_after_release": {
-    "x_m": 2.9818826082396503,
-    "y_m": 1.00905387401415,
-    "heading_deg": 55.1963
+    "x_m": 2.9794487408592665,
+    "y_m": 1.0205144080907544,
+    "heading_deg": 55.6734
    },
    "odometry_before": {
     "usable": true,
-    "distance_m": 0.5381,
-    "heading_deg": 258.6664
+    "distance_m": 0.5431,
+    "heading_deg": 260.0988
    },
    "odometry_after": {
     "usable": true,
-    "distance_m": 1.1586,
-    "heading_deg": 252.0374
+    "distance_m": 1.1479,
+    "heading_deg": 253.1367
    },
    "last_refusal": {
     "reason": "safety_distance",
-    "detail": "forward clamped: 19.4cm <= 20cm (floor_band, aged 163 ms)",
+    "detail": "forward clamped: 18.9cm <= 20cm (floor_band, aged 175 ms)",
     "driver": "twin-dpad",
-    "at": 1255.621863046,
+    "at": 1940.462561241,
     "seconds_ago": 0.11
-   }
+   },
+   "refusal_in_this_step": true
   }
  ],
- "forward_moved_m": 0.526,
- "left_turned_deg": 33.0,
- "left_encoder_turned_deg": 101.3,
+ "forward_moved_m": 0.532,
+ "left_turned_deg": 32.6,
+ "left_encoder_turned_deg": 99.9,
  "wall_stop_reason": "safety_distance",
+ "wall_moved_m": 0.6,
  "met": true,
- "_commit": "f5d05ef7d",
+ "_commit": "89029504f",
  "_env": {
   "mujoco": "4.1.0",
   "python": "3.13.18",

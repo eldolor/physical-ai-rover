@@ -42,13 +42,13 @@
    "test_mujoco_body_3329::test_only_the_factory_picks_the_body": "passed",
    "test_mujoco_body_3329::test_the_suite_needs_no_mujoco": "passed"
   },
-  "_commit": "f5d05ef7d",
+  "_commit": "89029504f",
   "_env": {
    "mujoco": "4.1.0",
    "python": "3.13.18",
    "cpus": 4
   },
-  "wall_clock_s": 3.2
+  "wall_clock_s": 2.8
  },
  "b3": {
   "met": false,
@@ -320,25 +320,25 @@
     "information_raw_points_vs_exact_ray_share": 0.9966
    }
   },
-  "_commit": "f5d05ef7d",
+  "_commit": "89029504f",
   "_env": {
    "mujoco": "4.1.0",
    "python": "3.13.18",
    "cpus": 4
   },
-  "wall_clock_s": 14.8
+  "wall_clock_s": 15.6
  },
  "b6": {
   "house": "scaled_house",
   "sim_s": 600.0,
-  "wall_s": 48.89,
-  "rtf": 12.27,
+  "wall_s": 51.31,
+  "rtf": 11.69,
   "met": true,
-  "build_s": 0.07,
+  "build_s": 0.04,
   "ticks": 12000,
-  "tick_ms_p50": 2.73,
-  "tick_ms_p99": 14.42,
-  "tick_ms_max": 24.72,
+  "tick_ms_p50": 2.81,
+  "tick_ms_p99": 15.07,
+  "tick_ms_max": 30.93,
   "vet_stops": 182,
   "pivots": 182,
   "path_m": 83.6493,
@@ -349,15 +349,15 @@
   "seed": 33296,
   "information_physics_and_sensors_only": {
    "sim_s": 60.0,
-   "wall_s": 2.46,
-   "rtf": 24.36
+   "wall_s": 2.77,
+   "rtf": 21.64
   },
-  "_commit": "f5d05ef7d",
+  "_commit": "89029504f",
   "_env": {
    "mujoco": "4.1.0",
    "python": "3.13.18",
    "cpus": 4
   },
-  "wall_clock_s": 51.5
+  "wall_clock_s": 54.2
  }
 }

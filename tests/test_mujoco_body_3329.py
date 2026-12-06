@@ -371,7 +371,7 @@ def test_a_house_with_a_drop_or_movers_is_refused():
         MujocoRobot(w, render=False)
 
 
-# -- B-2's bars (recorded at f5d05ef7d, results in evaluations/mujoco-3329/B2/) --
+# -- B-2's bars (recorded at 89029504f, results in evaluations/mujoco-3329/B2/) --
 
 B2DIR = ROOT / "evaluations" / "mujoco-3329" / "B2"
 
@@ -412,7 +412,7 @@ def test_b3_scan_agreement_recorded(house):
 
 @pytest.mark.timing
 def test_b6_real_time_factor():
-    """B6 MET at RTF 12.3 (600 s); a 30 s slice of the same wander keeps
+    """B6 MET at RTF 11.7 (600 s, at 89029504f); a 30 s slice of the same wander keeps
     above the bar of 2 on any machine the suite runs on."""
     r = _b2("bars").survey_rtf(sim_s=30.0)
     assert r["rtf"] >= 2.0, r

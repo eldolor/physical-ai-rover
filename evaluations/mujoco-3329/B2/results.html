@@ -14,9 +14,9 @@ code{font-size:13px;background:#efeee9;padding:0 3px;border-radius:3px;word-brea
 <h1>3.329.B-2 &mdash; <code>mode: mujoco</code> behind the factory</h1>
 <p class="muted">The MuJoCo Rover as a robot backend (<code>MujocoRobot</code>, <code>sim/mujoco_body/robot.py</code>), in process, stepped by the robot server's wheel loop: the D500 cast every 1 ms step and binned by the car's own driver code, the depth grid by ray, the encoders and odometers, the IMU. Bars were written before measuring; a failed bar is recorded as failed. Every mass, friction, motor and PID value is a [PLACEHOLDER] until the Rover session (D).</p>
 <h2>V2 &mdash; the twin's D-pad drives it</h2><div class="bar">
-<p><span class="met">MET</span>: a robot server with <code>ROBOT_MODE=mujoco</code> in scaled_house, the twin in Chromium at 390 px. Forward held 2 s: the body moved <b>0.53 m</b>. Left held 2 s: it turned <b>33.0&deg;</b> while its encoders at the nominal track said 101.3&deg; (B-1's scrub). Forward held toward a wall: stopped while still held after 2.5 s, by <code>safety_distance</code> (<code>robot/safety.py</code>'s veto, on the D-pad's own path).</p>
+<p><span class="met">MET</span>: a robot server with <code>ROBOT_MODE=mujoco</code> in scaled_house, the twin in Chromium at 390 px. Forward held 2 s: the body moved <b>0.53 m</b>. Left held 2 s: it turned <b>32.6&deg;</b> while its encoders at the nominal track said 99.9&deg; (B-1's scrub). Forward held toward a wall: stopped while still held after 2.4 s, by <code>safety_distance</code> (<code>robot/safety.py</code>'s veto, on the D-pad's own path).</p>
 <p class="muted">Screenshots (390 px, device scale 2) beside this page in <code>evaluations/mujoco-3329/B2/screenshots/</code>: after the forward hold, and at the wall.</p>
-<p class="muted">Run from commit f5d05ef7d, MuJoCo 4.1.0.</p>
+<p class="muted">Run from commit 89029504f, MuJoCo 4.1.0.</p>
 </div>
 <h2>B1 &mdash; the contract</h2><div class="bar">
 <p>Bar: <code>tests/test_robot_contract.py</code> passes against the MuJoCo body; the import checks pass (nothing in brain/ or control/ imports it; only the factory names it).</p>
@@ -24,7 +24,7 @@ code{font-size:13px;background:#efeee9;padding:0 3px;border-radius:3px;word-brea
 <li><code>test_odometry_heading_starts_at_zero_and_turns_clockwise_positive[mujoco]</code></li>
 <li><code>test_turning_in_place_moves_the_heading_and_not_the_distance[mujoco]</code></li>
 </ul><p>Why, measured: the board's speed PID (gains [PLACEHOLDER], not the firmware's) winds up during a pivot and keeps the wheels turning for over a second after the setpoint goes to zero, so a 90&deg; turn reads 120&deg; once the body stops; and the two 0.1 mm odometers' mean wobbles 1.9 mm over a pivot, where the contract asks for exactly zero path.</p>
-<p class="muted">Run from commit f5d05ef7d, MuJoCo 4.1.0.</p>
+<p class="muted">Run from commit 89029504f, MuJoCo 4.1.0.</p>
 </div>
 <h2>B3 &mdash; the same house</h2><div class="bar">
 <p>Bar: 50 seeded poses in each of four houses, walls only; the MuJoCo scan and the grid's agree within 2 cm on at least 95% of beams, in each house.</p>
@@ -34,13 +34,13 @@ code{font-size:13px;background:#efeee9;padding:0 3px;border-radius:3px;word-brea
 <tr style="color:#a3201b"><td>home_first_floor</td><td>82.7%</td><td>71.7%</td><td>99.67%</td></tr>
 <tr style="color:#a3201b"><td>complex_house</td><td>85.2%</td><td>76.9%</td><td>99.66%</td></tr>
 </table></div><p>Where it fails: the geometry agrees (each raw D500 point against the grid's exact ray at its own bearing, the last column, information only); the published scan is 450 points at 0.8&deg; binned to 360 one-degree beams, nearest point within &plusmn;0.5&deg;, as the car's driver bins them, and on an oblique wall far away half a degree is more than 2 cm. The grid's march adds up to 1.5 cm.</p>
-<p class="muted">Run from commit f5d05ef7d, MuJoCo 4.1.0.</p>
+<p class="muted">Run from commit 89029504f, MuJoCo 4.1.0.</p>
 </div>
 <h2>B6 &mdash; fast enough</h2><div class="bar">
 <p>Bar: real-time factor at least 2 for one body in scaled_house, every sensor at its rate, through the wheel loop (a 600 s survey in 300 s or less).</p>
-<p><span class="met">MET</span>: <b>RTF 12.3</b> &mdash; 600 s of sim time in 48.9 s, on 4 cores (this cloud container; the desktop's is owed). A 50 ms tick took 2.7 ms (median), 14.4 ms (p99). The wander drove 83.6 m; the veto stopped it 182 times.</p>
-<p class="muted">Information: the body standing with its sensors cast every step, no vet and no brain reads, RTF 24.4.</p>
+<p><span class="met">MET</span>: <b>RTF 11.7</b> &mdash; 600 s of sim time in 51.3 s, on 4 cores (this cloud container; the desktop's is owed). A 50 ms tick took 2.8 ms (median), 15.1 ms (p99). The wander drove 83.6 m; the veto stopped it 182 times.</p>
+<p class="muted">Information: the body standing with its sensors cast every step, no vet and no brain reads, RTF 21.6.</p>
 <p>Video (the first 60 s of this wander, rendered): <code>evaluations/mujoco-3329/B2/videos/wander-scaled_house.mp4</code>.</p>
-<p class="muted">Run from commit f5d05ef7d, MuJoCo 4.1.0.</p>
+<p class="muted">Run from commit 89029504f, MuJoCo 4.1.0.</p>
 </div>
 <p class="muted">Section file: docs/plans/ros-alignment/3.329-mujoco-contact-body.md; records: bars.json, v2.json beside this page.</p></body></html>
