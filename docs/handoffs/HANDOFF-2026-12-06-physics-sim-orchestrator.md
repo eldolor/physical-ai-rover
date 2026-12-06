@@ -97,6 +97,7 @@ Each is in its section's log.
   12-05 16:10). The board now shows 3.347 claimed.
 
 ## Next
+* **01:31 UTC:** Drake H6 hydroelastic (3.344) crashed after 8.85 h on the same gimbal lock as 3.337.G. Ruled: the error record is committed and cited; H6 is re-run from a frozen worktree at a92adb521 (plan/3.337-r1-drake: F and G); H3 shard 3/4 starts (no chains). 3.343 is warned: its H5 (cloth comb) may crash the same way, and if so it re-runs on a92adb521.
 * As each engine variant's records reach dev, tell 3.340's worker to upload
   it. Drake point should come first (after H3 merge, H5, H2 and H6).
 * 3.340.D clips as they come.
