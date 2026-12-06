@@ -664,6 +664,9 @@ def check_adapter(Sim, P: dict | None = None, scene=None, variant: str | None = 
                         "(it must raise ValueError)")
         except ValueError:
             pass
+    if compliant_variant(Sim, variant) and not getattr(Sim, "RIGID_CHASSIS", False):
+        errs.append("a compliant adapter must keep the chassis rigid and say so with "
+                    "RIGID_CHASSIS = True (3.351 J2)")
     if compliant_variant(Sim, variant):
         # amendment 8: a compliant point's contact is linear at k, 1x and 4x the share
         for value in P["P"]["compliance"]["values"]:
@@ -794,7 +797,7 @@ def check_seams(Sim, P: dict | None = None, variant: str | None = None) -> tuple
     if len(a["speed"]) != len(b["speed"]):
         errs.append(f"seam check (3.351 J3): {len(a['speed'])} speed samples with the patch, "
                     f"{len(b['speed'])} without (the two runs must step alike)")
-    if dv > SEAM_SPEED_TOL * SEAM_SPEED:
+    elif dv > SEAM_SPEED_TOL * SEAM_SPEED:
         errs.append(f"seam check (3.351 J3): the speed across the patch differs from the plain "
                     f"floor's by {dv:.4f} m/s (> {SEAM_SPEED_TOL * SEAM_SPEED:.4f})")
     if abs(a["depth_m"] - b["depth_m"]) > SEAM_DEPTH_TOL:

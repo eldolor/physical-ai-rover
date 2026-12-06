@@ -128,12 +128,23 @@ class Recorder:
         # residual, depth - F_n / k, with the harness's k (common.contact_k)
         self.kc = C.contact_k(P, point) if point is not None else None
         self.mass = point["mass"] if point is not None else None
-        # 3.351 J4: critical damping (zeta = 1, amendment 10's upper end) per
-        # wheel, c = 2 sqrt(k m_w), m_w the wheel's static share of the mass
-        self.c_damp = ({n: 2.0 * math.sqrt(self.kc * f / P["gravity"])
+        # 3.351 J4: c = 2 zeta sqrt(k m_w) per wheel, zeta the adapter's own
+        # (amendment 10's drop test, implied_zeta_for), m_w the wheel's static
+        # share of the mass; no recorded zeta, no damping credit
+        self.zeta = implied_zeta_for(sim, point) if self.kc else None
+        self.c_damp = ({n: 2.0 * self.zeta * math.sqrt(self.kc * f / P["gravity"])
                         for n, f in C.wheel_shares(P, point).items()}
-                       if self.kc else {})
-        self.prev_depth: dict[tuple, float] = {}   # (part, body) -> last step's depth (J4's rate)
+                       if self.kc and self.zeta is not None else {})
+        self.hist: dict[tuple, list] = {}          # (part, body) -> [(t, depth)] over RATE_WINDOW_S
+        # J5's moving samples: each surface's friction (the tyre's pair coefficient)
+        self.mu = {b.name: float(b.material.friction) for b in scene.bodies
+                   if getattr(b, "material", None) is not None}
+        self.mu["floor"] = max([float(scene.floor.friction)]
+                               + [float(p.material.friction) for p in scene.patches])
+        self.mu_max = max(self.mu.values())
+        self.fric_vert = 0.0                       # this step: sum mu F_n sqrt(1 - n_z^2)
+        self.balance_moving_worst = 0.0            # J5: worst excess over the widened tolerance
+        self.balance_moving_n = 0
         self.spell_f: dict[tuple, float] = {}      # (part, body) -> largest F_patch this spell (J4)
         self.judged_a9: dict[str, float] = {}      # the same judged depth under amendment 9 alone
         self.wheel_floor_judged_a9 = 0.0
@@ -192,6 +203,7 @@ class Recorder:
         self.n_contacts = 0
         self.vertical_only = True                  # every Rover contact's normal near vertical
         self.fn_floor = 0.0
+        self.fric_vert = 0.0
         pairs: dict = {}                           # (part, body) -> [max depth, sum F_n, normal]
         wheel_cs: dict = {}                        # wheel -> [(normal into the Rover, F_n)] (J4)
         for c in sim.contacts():
@@ -216,6 +228,7 @@ class Recorder:
                 self.contacts_finite = False       # NaN would pass max() and the balance silently
                 continue
             self.fz += fn * nz                     # oriented: a push down counts against
+            self.fric_vert += self.mu.get(b, self.mu_max) * abs(fn) * math.sqrt(max(0.0, 1.0 - nz * nz))
             if b == "floor":
                 self.fn_floor += fn
             if part in C.WHEELS:
@@ -238,15 +251,15 @@ class Recorder:
                     pr_[0], pr_[2] = float(c["depth"]), nvec
                 pr_[1] += fn
         axle = C.quat_to_mat(ch["quat"])[:, 1] if self.kc else None
-        for key_ in [k_ for k_ in self.prev_depth if k_ not in pairs]:
-            del self.prev_depth[key_]              # the pair let go: its spell ends
+        for key_ in [k_ for k_ in self.hist if k_ not in pairs]:
+            del self.hist[key_]                    # the pair let go: its spell ends
             self.spell_f.pop(key_, None)
         for (part, b), (d, fn, nv) in pairs.items():
             # amendment 9 as R1 judged it: on a compliant run the residual
             # max(0, d - F_n / k) on every contact; rigid: d. The judged depth
             # is 3.351's (J2: a rigid chassis raw; J4: a wheel's patch)
             j9 = max(0.0, d - fn / self.kc) if self.kc else d
-            j, how = self._judge_j4(part, b, d, fn, nv, wheel_cs, axle, sim.dt)
+            j, how = self._judge_j4(part, b, d, fn, nv, wheel_cs, axle, sim.time)
             if part in C.WHEELS and b == "floor":
                 key = "floor"
                 self.wheel_floor = max(self.wheel_floor, d)
@@ -273,18 +286,22 @@ class Recorder:
         if self.k % self.every == 0:
             self.sample(sim, ch, wh)
 
-    def _judge_j4(self, part, b, d, fn, nv, wheel_cs, axle, dt) -> tuple[float, dict]:
+    def _judge_j4(self, part, b, d, fn, nv, wheel_cs, axle, t) -> tuple[float, dict]:
         """3.351 J2/J4: one rigid pair's judged depth and how it was judged.
-        Rigid run: the raw depth. Compliant run: a chassis contact (J2: the
-        chassis is rigid) the raw depth; a wheel contact whose normal is
-        consistent with the wheel (|n . axle| <= 0.5) d - delta, delta =
-        min(F_patch + c max(0, -dd/dt), F_spell) / k (F_patch: the wheel's
-        F_n over its contacts within 30 degrees of this normal; F_spell: the
-        largest F_patch since the pair last touched); any other wheel
-        contact amendment 9's d - F_n / k."""
+        Rigid run: the raw depth. Compliant run: a chassis contact raw when
+        the adapter declares RIGID_CHASSIS (J2), else amendment 9's residual;
+        a wheel contact whose normal is consistent with the wheel (|n . axle|
+        <= 0.5) and within the hard bound d <= feature + F_spell / k:
+        d - min(F_patch + c max(0, -dd/dt), F_spell) / k, F_patch the wheel's
+        F_n over its contacts within 30 degrees of this normal, F_spell the
+        largest F_patch since the pair last touched, dd/dt the secant over
+        the last 2 ms (none sooner: no damping credit), c from the adapter's
+        implied zeta; any other wheel contact amendment 9's d - F_n / k."""
         key = (part, b)
-        prev = self.prev_depth.get(key)
-        self.prev_depth[key] = d
+        h = self.hist.setdefault(key, [])
+        h.append((t, d))
+        while len(h) > 1 and h[1][0] <= t - RATE_WINDOW_S:
+            h.pop(0)                               # keep one sample at or before the window
         if not self.kc:
             return d, {"judged_by": "raw (rigid run)"}
         if part not in C.WHEELS:
@@ -293,6 +310,7 @@ class Recorder:
             # an adapter that still makes its chassis compliant (before J2):
             # amendment 9's residual, so its chassis is not judged rigid unfairly
             return max(0.0, d - fn / self.kc), {"judged_by": "a9 (chassis; adapter predates J2)"}
+        a9 = max(0.0, d - fn / self.kc)
         n = np.asarray(nv, dtype=float)
         nn = float(np.linalg.norm(n))
         f_patch = fn
@@ -304,12 +322,18 @@ class Recorder:
             f_patch = max(f_patch, fn)
         f_spell = self.spell_f[key] = max(self.spell_f.get(key, 0.0), f_patch)
         if nn == 0 or abs(float(np.dot(n, axle))) > AXLE_COS:
-            return max(0.0, d - fn / self.kc), {"judged_by": "a9 (normal not the wheel's)"}
-        rate = (d - prev) / dt if prev is not None else math.inf    # a new pair is loading
-        credit = self.c_damp[part] * max(0.0, -rate)
+            return a9, {"judged_by": "a9 (normal not the wheel's)"}
+        feature = WHEEL_FLOOR_FEATURE if b == "floor" else (
+            self.scene.body(b).feature_m if b in self.names else WHEEL_FLOOR_FEATURE)
+        if d > feature + f_spell / self.kc:
+            return a9, {"judged_by": "a9 (over the hard bound d <= feature + F_spell / k)",
+                        "f_spell_n": f_spell}
+        t0, d0 = h[0]
+        rate = (d - d0) / (t - t0) if t - t0 >= RATE_WINDOW_S - 1e-9 else None
+        credit = (self.c_damp[part] * max(0.0, -rate)) if (rate is not None and self.c_damp) else 0.0
         delta = min(f_patch + credit, f_spell) / self.kc
         return max(0.0, d - delta), {"judged_by": "J4", "f_patch_n": f_patch,
-                                     "f_spell_n": f_spell, "rate_m_s": None if prev is None else rate,
+                                     "f_spell_n": f_spell, "rate_m_s": rate, "zeta": self.zeta,
                                      "damping_credit_n": min(credit, max(0.0, f_spell - f_patch))}
 
     def sample(self, sim, ch, wh) -> None:
@@ -343,6 +367,13 @@ class Recorder:
         if at_rest and evaluable:
             self.balance_n += 1
             self.balance_worst = max(self.balance_worst, err)
+        elif quiet and evaluable:
+            # J5 (second opinion): a moving sample too, its tolerance widened
+            # only by friction's possible vertical part (the cone bound)
+            tol = BALANCE_TOL * target + self.fric_vert
+            self.balance_moving_n += 1
+            self.balance_moving_worst = max(self.balance_moving_worst,
+                                            (abs(self.fz - target) - tol) / target)
         # amendment 11: level, stalled (|v| < 5 mm/s, every wheel under
         # 0.05 rad/s, |a_x|, |a_y| < 0.2 m/s^2), against static obstacles only
         ax, ay = float(imu["acc"][0]), float(imu["acc"][1])
@@ -493,6 +524,41 @@ def stalled(rows, driven, span_s: float, move_m: float) -> tuple[bool, float | N
 BALANCE_TOL = 0.10        # amendment 9: contact forces carry m (g + a_z) within 10 %
 COS_PATCH = math.cos(math.radians(30.0))   # 3.351 J4: contacts in one patch of the tyre
 AXLE_COS = 0.5            # 3.351 J4: |n . axle| at most this for a tread contact
+RATE_WINDOW_S = 0.002     # 3.351 J4 (second opinion): dd/dt, the secant over the last 2 ms
+WHEEL_FLOOR_FEATURE = 0.003   # 3.351 J4's hard bound for wheel-floor: H12's 3 mm tyre figure
+_ZETA: dict = {}
+
+
+def implied_zeta_for(sim, point) -> float | None:
+    """3.351 J4 (second opinion): the adapter's own damping ratio, the
+    implied zeta amendment 10's drop test recorded for this point in the
+    engine's pivot record (`metrics.drop.implied_zeta`), keyed by the
+    point's compliance, mass, com_x and driven wheels (the drop's inputs);
+    the lowest when two disagree. A Sim may carry `drop_zeta` itself (the
+    tests). None: no record, so no damping credit."""
+    z = getattr(sim, "drop_zeta", None)
+    if z is not None or point is None:
+        return z
+    eng, var = getattr(sim, "ENGINE", None), getattr(sim, "variant", None)
+    if not eng or not var:
+        return None
+    if (eng, var) not in _ZETA:
+        table: dict = {}
+        f = results_root() / eng / f"pivot-{var}.json"
+        try:
+            doc = json.loads(f.read_text())
+        except (OSError, ValueError):
+            doc = {}
+        pts = {p["id"]: p["point"] for p in doc.get("points", [])}
+        for r in doc.get("runs", []):
+            dr = (r.get("metrics") or {}).get("drop") or {}
+            p = pts.get(r.get("point_id"))
+            if p is not None and isinstance(dr.get("implied_zeta"), (int, float)):
+                k = (p.get("compliance"), p.get("mass"), p.get("com_x"), p.get("driven"))
+                table[k] = min(table.get(k, math.inf), float(dr["implied_zeta"]))
+        _ZETA[(eng, var)] = table
+    return _ZETA[(eng, var)].get((point.get("compliance"), point.get("mass"),
+                                  point.get("com_x"), point.get("driven")))
 PUSH_MARGIN = 1.1         # amendment 11: pre-declared, written before any push value was read
 
 
@@ -537,13 +603,17 @@ def h12_depth(rec: Recorder, scene, speed: float, deflection: float = 0.0) -> di
         balance = {"pass": (rec.balance_worst <= BALANCE_TOL) if rec.balance_n else None,
                    "worst_error": rec.balance_worst, "samples": rec.balance_n,
                    "rule": "3.351 J5: at rest, from the settle's second half"}
+        balance["moving"] = {"pass": (rec.balance_moving_worst <= 0.0) if rec.balance_moving_n
+                             else None, "samples": rec.balance_moving_n,
+                             "worst_excess_over_tolerance": rec.balance_moving_worst,
+                             "rule": "3.351 J5: 10 % + sum mu F_n sqrt(1 - n_z^2)"}
         balance9 = {"pass": (rec.balance_worst_a9 <= BALANCE_TOL) if rec.balance_n_a9 else None,
                     "worst_error": rec.balance_worst_a9, "samples": rec.balance_n_a9}
         if balance["pass"] is None:
             unverified.append("no evaluable sample for amendment 9's vertical balance")
         if balance9["pass"] is None:
             unverified9.append("no evaluable sample for amendment 9's vertical balance")
-        ok &= balance["pass"] is not False
+        ok &= balance["pass"] is not False and balance["moving"]["pass"] is not False
         ok9 &= balance9["pass"] is not False
         push = {"applicable": rec.push_applicable, "samples": rec.push_n,
                 "cap_n": rec.push_cap, "worst_ratio": rec.push_worst,
@@ -563,7 +633,7 @@ def h12_depth(rec: Recorder, scene, speed: float, deflection: float = 0.0) -> di
                    "wheel_floor_pass": wf9, "balance": balance9},
             "wheel_floor_judged_mm": rec.wheel_floor_judged * 1000,
             "wheel_floor_contact": rec.worst.get("floor"), "wheel_floor_pass": wf,
-            "compliant_k_n_per_m": rec.kc, "balance": balance,
+            "compliant_k_n_per_m": rec.kc, "balance": balance, "zeta": rec.zeta,
             "contacts_finite": rec.contacts_finite,
             "push_bound": push, "unverified": unverified,
             # False on any failure; None ('unverified') when nothing failed but
@@ -1229,6 +1299,7 @@ def com_velocity(ch: dict, point: dict) -> np.ndarray:
 
 
 FLOOR_TOL = 0.02          # 3.351 J1: the CoM's peak at least 0.98 of the measured-force floor
+IMPULSE_TOL = 0.10        # 3.351 J1 (second opinion): integral sum F_n dt = m g T within 10 %
 
 
 class BrakeFloor:
@@ -1272,7 +1343,9 @@ class BrakeFloor:
         return {"com_peak_m": self.peak, "floor_measured_m": self.s_floor[1.0],
                 "floor_measured_half_mu_m": self.s_floor[0.5], "com_v_at_cut": self.v0,
                 "fn_peak_over_mg": self.fn_max / mg,
-                "fn_mean_over_mg": self.fn_int / self.t / mg if self.t else None}
+                "fn_mean_over_mg": self.fn_int / self.t / mg if self.t else None,
+                # the second opinion: the normal impulse over the window is m g T
+                "fn_impulse_over_mgT": self.fn_int / (mg * self.t) if self.t else None}
 
 
 def _h0_runs(Sim, variant, points, quick) -> list:
@@ -2184,13 +2257,21 @@ def _j_h0(runs, points):
     park = [r for r in runs if r["phase"] == "park"]
     # 3.351 J1: the CoM's peak travel against the floor from the measured
     # normal force (BrakeFloor); R1's net-travel reading kept as a count
-    short = [r for r in brake if "com_peak_m" not in r["metrics"]
-             or r["metrics"]["com_peak_m"] < (1.0 - FLOOR_TOL) * r["metrics"]["floor_measured_m"]]
+    # a brake recorded before J1 (R1's records: no CoM metrics) keeps R1's rule
+    j1 = [r for r in brake if "com_peak_m" in r["metrics"]]
+    short = [r for r in j1
+             if r["metrics"]["com_peak_m"] < (1.0 - FLOOR_TOL) * r["metrics"]["floor_measured_m"]]
+    short += [r for r in brake if "com_peak_m" not in r["metrics"]
+              and r["metrics"]["stop_m"] < r["metrics"]["floor_m"]]
+    imp = [r for r in j1 if not (r["metrics"].get("fn_impulse_over_mgT") is not None and abs(
+        r["metrics"]["fn_impulse_over_mgT"] - 1.0) <= IMPULSE_TOL)]
     short_r1 = [r for r in brake if r["metrics"]["stop_m"] < r["metrics"]["floor_m"]]
     return {
-        "H12.friction_floor": {"kind": "gate", "pass": bool(brake) and not short,
-                               "value": len(short),
-                               "detail": {"r1_net_travel_short": len(short_r1)},
+        "H12.friction_floor": {"kind": "gate", "pass": bool(brake) and not short and not imp,
+                               "value": len({id(r) for r in short + imp}),
+                               "detail": {"r1_net_travel_short": len(short_r1),
+                                          "short_of_floor": len(short),
+                                          "normal_impulse_off": len(imp)},
                                "threshold": "a stop is never shorter than v^2/2 mu g on H0 "
                                             "(3.351 J1: the CoM's peak >= 0.98 of the floor "
                                             "integrated from the measured normal force)",

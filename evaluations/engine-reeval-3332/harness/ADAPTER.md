@@ -139,10 +139,12 @@ Seven bodies in every engine:
   every WHEEL-to-scene and wheel-to-floor contact deflect (3.351 J2: the
   chassis' collision shapes keep the engine's rigid contact on every point;
   the tyre is the Rover's only compliance, and the judge takes a chassis
-  contact's raw depth). An adapter that does so declares the class
-  attribute `RIGID_CHASSIS = True`; without it the judge keeps amendment 9's
-  residual for its chassis contacts, so an adapter built before J2 is not
-  judged rigid while its chassis is still compliant)
+  contact's raw depth). Every engine's adapter does so and declares the
+  class attribute `RIGID_CHASSIS = True`; `check_adapter` refuses a
+  compliant adapter without it, so Drake's, Chrono's and Genesis's adapters
+  follow and re-pass it when next run. The judge keeps amendment 9's
+  residual for the chassis of a record made without it (R1's), so such a
+  record is not judged rigid while its chassis was compliant)
   `common.static_deflection(P, point)` (1.5 or 3 mm) statically under the
   Rover's own weight at the point's mass. **Mapping it is the adapter's
   duty:** derive the engine's stiffness parameter (a penalty stiffness, a

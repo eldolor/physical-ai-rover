@@ -28,6 +28,7 @@ Nothing here writes to `results/mujoco/` (R1's).
 from __future__ import annotations
 
 import argparse
+import fcntl
 import json
 import math
 import os
@@ -73,6 +74,9 @@ def _prov(Sim) -> dict:
             "adapter_source": PR.adapter_hash(Sim), "params_fingerprint": C.params_fingerprint(PR.P)}
 
 
+SAME = ("harness_source", "adapter_source", "params_fingerprint")
+
+
 def _write(path: Path, doc: dict) -> None:
     tmp = path.with_suffix(path.suffix + ".tmp")
     tmp.write_text(json.dumps(PR._plain(doc) if hasattr(PR, "_plain") else doc, default=float))
@@ -95,11 +99,21 @@ def cmd_units(a) -> int:
     mine = units[i::n]
     OUT.mkdir(parents=True, exist_ok=True)
     path = OUT / f"{a.scene}-{a.only}.s{i}of{n}.shard.json"
+    lock = open(path.with_suffix(".lock"), "w")
+    try:                                       # one process per shard file (the bug pass)
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError:
+        raise SystemExit(f"{path.name}: another process holds this shard")
     doc = json.loads(path.read_text()) if path.exists() else None
+    now = _prov(Sim)
+    if doc is not None and any(doc["prov"].get(k) != now.get(k) for k in SAME):
+        # a resumed shard never mixes harness, adapter or params versions (the bug pass)
+        raise SystemExit(f"{path.name} was made under {[doc['prov'].get(k) for k in SAME]}, "
+                         f"now {[now.get(k) for k in SAME]}: delete it to start over")
     if doc is None:
         doc = {"schema": "r1-3351-shard/1", "scene": a.scene, "only": a.only, "shard": [i, n],
                "units_total": len(units), "units_mine": len(mine), "subset": prov,
-               "prov": _prov(Sim), "started_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+               "prov": now, "started_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
                "done": []}
     have = {d["key"] for d in doc["done"]}
     sl = PR.sensor_layer()
@@ -155,6 +169,8 @@ def cmd_merge(a) -> int:
     n = {d["shard"][1] for d in docs}
     if len(n) != 1 or len(docs) != n.pop():
         raise SystemExit(f"shards inconsistent or missing: {[p.name for p in shards]}")
+    if len({tuple(d["prov"].get(k) for k in SAME) for d in docs}) != 1:
+        raise SystemExit("the shards were made under different harness, adapter or params")
     done = [u for d in docs for u in d["done"]]
     want = sum(d["units_mine"] for d in docs)
     complete = len(done) == want and all("finished_utc" in d for d in docs)
@@ -166,7 +182,10 @@ def cmd_merge(a) -> int:
            "only": a.only, "complete": complete, "units": len(done), "units_wanted": want,
            "prov": [d["prov"] for d in docs], "subset": docs[0]["subset"],
            "note": "3.351: R1's units re-run under the fixed judge (J1-J5); not an R1 record",
-           "bars": res["bars"], "pass": res["pass"], "runs": res["runs"]}
+           "bars": res["bars"], "runs": res["runs"],
+           # a subset or an unfinished merge is never a scene's verdict (the bug pass)
+           "pass": res["pass"] if (a.only == "all" and complete) else None,
+           "pass_on_these_runs": res["pass"]}
     _write(OUT / f"{a.scene}-{a.only}.json", rec)
     before = {}
     r1 = R1_DIR / f"{a.scene}-default.json"
@@ -177,14 +196,8 @@ def cmd_merge(a) -> int:
     # so a subset is compared with the same subset, never with R1's whole scene
     matched = [before[_run_id(r)] for r in res["runs"] if _run_id(r) in before]
     recpoints = {p["id"]: p for p in res["points"]}
-    if a.scene == "H0":
-        # R1's brakes carry no CoM metrics: their verdict is R1's own rule
-        brakes = [r for r in matched if r.get("phase") == "brake"]
-        short = sum(r["metrics"]["stop_m"] < r["metrics"]["floor_m"] for r in brakes)
-        bars_before = {"H12.friction_floor": {"pass": bool(brakes) and not short,
-                                              "value": short}}
-    else:
-        bars_before = PR.judge(a.scene, matched, recpoints) if matched else {}
+    # (R1's H0 brakes carry no CoM metrics: _j_h0 judges them by R1's own rule)
+    bars_before = PR.judge(a.scene, matched, recpoints) if matched else {}
     rows = []
     for r in res["runs"]:
         b = before.get(_run_id(r))
@@ -303,6 +316,79 @@ def cmd_spill(a) -> int:
     return 0
 
 
+BALANCE_CASES = [  # R1's balance failures (3.341's log): H2's 3 pivots, H8's 3 worst star runs
+    ("H2", {"kind": "shag", "sink_mm": 5.0}, "1aecc2f79f", 0, 0.1, "pivot"),
+    ("H2", {"kind": "shag", "sink_mm": 5.0}, "1aecc2f79f", 3, 0.1, "pivot"),
+    ("H2", {"kind": "shag", "sink_mm": 5.0}, "1aecc2f79f", 4, 0.1, "pivot"),
+    ("H8", {"kind": "star"}, "43207be419", 1, 0.2, "forward"),
+    ("H8", {"kind": "star"}, "8e680eb4db", 3, 0.2, "forward"),
+    ("H8", {"kind": "star"}, "30c1a9b3af", 4, 0.2, "forward"),
+]
+
+
+def cmd_balanceprobe(a) -> int:
+    """J5(a), the second opinion's check: on every sample amendment 9 took
+    (quiet, near-vertical normals), the vertical sum of MuJoCo's FULL contact
+    forces on the Rover (normal and friction, mj_contactForce in the contact
+    frame) against m a_z, beside the normal-only sum the judge sees."""
+    import mujoco
+    import numpy as np
+    Sim = PR.load(ENGINE)
+    out = []
+    for sc, case, pid, seed, v, mode in BALANCE_CASES:
+        rec = json.loads((R1_DIR / f"{sc}-default.json").read_text())
+        pt = {p["id"]: p["point"] for p in rec["points"]}[pid]
+        rows = []
+        orig = PR.Recorder.sample
+
+        def sample(self, sim, ch, wh, _rows=rows):
+            n0 = self.balance_n_a9
+            orig(self, sim, ch, wh)
+            if self.balance_n_a9 == n0:
+                return
+            d, m = sim.d, sim.m
+            f6 = np.zeros(6)
+            full = normal = 0.0
+            for k in range(d.ncon):
+                s0, s1 = sim._side(k, 0), sim._side(k, 1)
+                if s0[4] == "rover" and s1[4] != "rover":
+                    sign = -1.0                    # rover is geom1: the frame's force acts on geom2
+                elif s1[4] == "rover" and s0[4] != "rover":
+                    sign = 1.0
+                else:
+                    continue
+                mujoco.mj_contactForce(m, d, k, f6)
+                fr = np.asarray(d.contact[k].frame).reshape(3, 3)
+                fw = sign * (fr.T @ f6[:3])        # world force on the Rover
+                full += float(fw[2])
+                normal += sign * f6[0] * float(fr[0, 2])
+            target = self.mass * float(sim.imu()["acc"][2])
+            _rows.append({"t": sim.time, "normal_err": abs(normal - target) / target,
+                          "full_err": abs(full - target) / target,
+                          "judge_fz_err": abs(self.fz - target) / target})
+        PR.Recorder.sample = sample
+        try:
+            scene = PR.S.build(sc, PR.P, pt, case)
+            scene = PR._turned(scene, 0.0)
+            run, t_go = PR.phase2(Sim, scene, pt, VARIANT, seed, v, mode, PR._duration(scene, v))
+            if mode == "forward":
+                PR.phase3(run)
+            run.close()
+        finally:
+            PR.Recorder.sample = orig
+        worst = lambda k: max((r[k] for r in rows), default=None)  # noqa: E731
+        res = {"scene": sc, "case": case, "point_id": pid, "seed": seed, "speed": v, "mode": mode,
+               "samples": len(rows), "worst_normal_only_err": worst("normal_err"),
+               "worst_judge_err": worst("judge_fz_err"), "worst_full_force_err": worst("full_err"),
+               "full_within_10pct": all(r["full_err"] <= PR.BALANCE_TOL for r in rows)}
+        out.append(res)
+        print(json.dumps(res), flush=True)
+    doc = {"schema": "r1-3351-balance/1", "prov": _prov(Sim), "cases": out}
+    OUT.mkdir(parents=True, exist_ok=True)
+    _write(OUT / "balance-probe-j5.json", doc)
+    return 0
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser()
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -315,9 +401,10 @@ def main(argv=None) -> int:
     m.add_argument("--only", choices=("compliant", "rigid", "all"), default="all")
     sub.add_parser("h0probe")
     sub.add_parser("spill")
+    sub.add_parser("balanceprobe")
     a = ap.parse_args(argv)
     return {"units": cmd_units, "merge": cmd_merge, "h0probe": cmd_h0probe,
-            "spill": cmd_spill}[a.cmd](a)
+            "spill": cmd_spill, "balanceprobe": cmd_balanceprobe}[a.cmd](a)
 
 
 if __name__ == "__main__":

@@ -681,6 +681,7 @@ def test_compliant_adapter_needs_slopes_and_drop(H, env):
 
     class Spring(F.Sim):
         COMPLIANT = True
+        RIGID_CHASSIS = True            # 3.351 J2
         DROP_ZETA = 0.3
 
         def contact_slopes(self):
@@ -692,6 +693,9 @@ def test_compliant_adapter_needs_slopes_and_drop(H, env):
             p, t = C.drop_peak_model(ds, self.DROP_ZETA, 0.05, 9.81)
             return {"p": p, "wheel": "L0", "peak_t": t, "settle_t": None}
     assert C.check_adapter(Spring, P) == []
+    # 3.351 J2: a compliant adapter that does not declare its chassis rigid is refused
+    Soft = type("Soft", (Spring,), {"RIGID_CHASSIS": False})
+    assert any("3.351 J2" in e for e in C.check_adapter(Soft, P))
     soft = type("Soft", (Spring,), {"drop_peak": lambda self: {"p": 0.06, "wheel": "L0"}})
     assert any("amendment 10" in e for e in C.check_adapter(soft, P))
     res = pr.t_pivot(Spring, "default", pts=[_pt(H, compliance="compliant_1.5mm")])
@@ -1512,21 +1516,29 @@ def _wf(H, depths, forces, scene_name="H1", case=None, normal=(0.0, 0.0, 1.0), s
     sc = S.build(scene_name, pr.P, pt, case or {"kind": "step", "height": 0.012, "top": "hardwood",
                                                 "angle_deg": 0.0})
     rows = [[_cn("rover/L0", "floor", d, f, normal)] for d, f in zip(depths, forces)]
-    rec = _record(H, _Contacts(_seq(rows)), sc, pt, steps=len(rows))
+
+    class Damped(_Contacts):
+        drop_zeta = 0.3                     # the adapter's implied zeta (amendment 10's drop)
+    rec = _record(H, Damped(_seq(rows)), sc, pt, steps=len(rows))
     return pr.h12_depth(rec, sc, speed), pr.C.contact_k(pr.P, pt)
 
 
 def test_j4_damping_credit_clears_an_unloading_tyre(H):
     """3.351 J4(a)'s mechanism: loaded to 5 mm on a linear spring, then
-    unloading at 0.1 m/s with F_n read as 0 (a damped contact): amendment 9
-    reads 4.8 mm of penetration; the damping-aware residual clears it."""
+    unloading at 0.2 m/s with F_n read as 0 (a damped contact at the
+    adapter's zeta 0.3): amendment 9 reads 4.6 mm of penetration; the
+    damping-aware residual clears it. Without a recorded zeta, no credit."""
     k = H.common.contact_k(H.protocol.P, _pt(H, compliance="compliant_3mm"))
     loaded = [(0.005, k * 0.005)] * 10
-    unload = [(0.005 - 0.0002 * (i + 1), 0.0) for i in range(5)]      # 0.2 mm / 2 ms
+    unload = [(0.005 - 0.0004 * (i + 1), 0.0) for i in range(5)]      # 0.4 mm / 2 ms
     d, _ = _wf(H, *zip(*(loaded + unload)))
     assert d["a9"]["wheel_floor_judged_mm"] > 4.0 and d["a9"]["wheel_floor_pass"] is False
     assert d["wheel_floor_judged_mm"] < 3.0 and d["wheel_floor_pass"]
-    assert d["wheel_floor_contact"]["judged_by"] == "J4"
+    assert d["zeta"] == 0.3
+    # at a slower unloading the zeta-0.3 credit is too small, and it fails
+    slow = [(0.005 - 0.0001 * (i + 1), 0.0) for i in range(5)]
+    d, _ = _wf(H, *zip(*(loaded + slow)))
+    assert not d["wheel_floor_pass"]
 
 
 def test_j4_keeps_its_power(H):
@@ -1608,9 +1620,20 @@ def test_j5_balance_only_at_rest(H):
 
         def wheels(self):
             return {n: dict(w, speed=2.0) for n, w in super().wheels().items()}
+    # turning on vertical normals: friction has no vertical part, so a 15 %
+    # deficit still fails the moving check (the second opinion)
     d = pr.h12_depth(_record(H, Turning(floor(0.85)), sc, pt), sc, 0.1)
-    assert d["balance"]["samples"] == 0 and d["balance"]["pass"] is None
-    assert d["a9"]["balance"]["pass"] is False                     # R1's rule failed it
+    assert d["balance"]["samples"] == 0 and d["balance"]["moving"]["pass"] is False
+    assert d["a9"]["balance"]["pass"] is False                     # R1's rule failed it too
+    assert not d["pass"]
+
+    def tilted(scale, nz):                  # normals 18 degrees off: friction may carry load
+        nx = math.sqrt(1 - nz * nz)
+        return [dict(_contact(f"rover/{w}", "floor", 0.003, scale * share / nz), normal=(nx, 0.0, nz))
+                for w in ("L0", "L1", "L2", "R0", "R1", "R2")]
+    d = pr.h12_depth(_record(H, Turning(tilted(0.85, 0.951)), sc, pt), sc, 0.1)
+    assert d["balance"]["moving"]["pass"] is True                  # within 10 % + mu F sqrt(1-nz^2)
+    assert d["a9"]["balance"]["pass"] is False
     d = pr.h12_depth(_record(H, _Contacts(floor(0.8)), sc, pt), sc, 0.1)
     assert d["balance"]["pass"] is False and not d["pass"]          # J5(b): the deficit fails
     settle = _Contacts(floor(1.0))
@@ -1666,16 +1689,24 @@ def test_j1_floor_reduces_to_v2_over_2mug_and_keeps_its_power(H):
     assert bad["com_peak_m"] < (1 - pr.FLOOR_TOL) * bad["floor_measured_m"]
     # the planted-defect floor: the same lawful stop judged at mu / 2 fails
     assert r["com_peak_m"] < (1 - pr.FLOOR_TOL) * r["floor_measured_half_mu_m"]
-    # the summed F_n at 2 m g allows 2 mu g: lawful, passes
+    # a sustained 2 m g normal force lowers the floor, but its impulse is
+    # 2 m g T: the second opinion's impulse gate fails it
     two = _brake(H, mu, 2 * mu * g, fn_scale=2.0)
     assert two["com_peak_m"] >= (1 - pr.FLOOR_TOL) * two["floor_measured_m"]
+    assert two["fn_impulse_over_mgT"] == pytest.approx(2.0)
     runs = [{"phase": "brake", "speed": v0, "point_id": "p",
-             "metrics": dict(m, stop_m=0.0, floor_m=1.0)} for m in (r, two)]
+             "metrics": dict(r, stop_m=0.0, floor_m=1.0)}]
     bars = pr._j_h0(runs + [{"phase": "park", "metrics": {"drift_mm": 0.0}}], {})
     assert bars["H12.friction_floor"]["pass"] is True
-    assert bars["H12.friction_floor"]["detail"]["r1_net_travel_short"] == 2
+    assert bars["H12.friction_floor"]["detail"]["r1_net_travel_short"] == 1
+    imp = runs + [{"phase": "brake", "speed": v0, "point_id": "i", "metrics": dict(two, stop_m=1, floor_m=0)}]
+    b = pr._j_h0(imp, {})["H12.friction_floor"]
+    assert b["pass"] is False and b["detail"]["normal_impulse_off"] == 1
     runs.append({"phase": "brake", "speed": v0, "point_id": "q", "metrics": dict(bad, stop_m=1, floor_m=0)})
     assert pr._j_h0(runs, {})["H12.friction_floor"]["pass"] is False
+    # a brake recorded before J1 (R1's schema) keeps R1's rule, never fails for lack of fields
+    old = [{"phase": "brake", "speed": v0, "point_id": "o", "metrics": {"stop_m": 0.02, "floor_m": 0.01}}]
+    assert pr._j_h0(old, {})["H12.friction_floor"]["pass"] is True
 
 
 def test_j3_seam_check(H):
