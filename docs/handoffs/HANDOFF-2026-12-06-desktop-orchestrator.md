@@ -4,7 +4,7 @@ From local_5f37b690-1b7a-4909-8c3d-6e1e8b734887 (took over 2026-12-03 22:45 from
 
 ## Standing orders in force (the user)
 
-* **1 worker** (2026-12-04). Background Agent workers (isolation worktree, model sonnet; Opus for safety/motion work).
+* **PAUSED: start no workers** (the user, 2026-12-06 ~08:30 UTC: "pause all workers") until the user says to resume. Before that: 1 worker (2026-12-04). Background Agent workers (isolation worktree, model sonnet; Opus for safety/motion work).
 * Ask the user only about spending, their hands or presence, or calls reserved to their word: one pop-up each, recommendation first, a push notification first. Workers never ask the user.
 * **Handover: the user starts the desktop successor** (2026-12-06): push + one pop-up carrying the exact successor prompt; `get_session` reports no `lineage` here.
 * Branch deletes are allowed: `Bash(git push origin --delete:*)` is in `.claude/settings.local.json`. Rule 11 checks before each delete (`git cherry origin/dev <b>` all `-`, or content in dev; claims whose newest subject starts "released").
