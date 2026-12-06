@@ -99,6 +99,12 @@ SCENES = {
     # unverified on amendment 11's push bound like every H9 run
     "H9-compliant": (1104, (370, 734), (358, 746), {"False -> None": 12},
                      {"wheel_floor": 358, "unverified": 746}),
+    # H8: 9 newly failed are J2's different sofa landing (amendment 9 fails
+    # them too); the unverified moves are amendment 11's push bound on legs
+    "H8-compliant": (1822, (180, 1521), (92, 1668),
+                     {"False -> None": 94, "True -> None": 76, "None -> True": 14,
+                      "False -> True": 3, "None -> False": 9},
+                     {"unverified": 1668, "wheel_floor": 82, "body:spoke0:wheel": 10}),
 }
 
 
@@ -112,7 +118,7 @@ def test_rerun_before_and_after(key):
     assert c["matched_runs"] == c["runs"] == runs
     assert c["bars_r1_same_runs"]["H12.depth"]["value"] == "%d failed, %d unverified" % before
     assert c["bars_after"]["H12.depth"]["value"] == "%d failed, %d unverified" % after
-    # every run whose verdict changed, and how; none newly failed
+    # every run whose verdict changed, and how
     tr = {k: v for k, v in c["h12_depth_transitions_j5b"].items() if k.split(" -> ")[0] != k.split(" -> ")[1]}
     assert tr == moved
     assert c["failing_clauses_after_j5b"] == clauses
@@ -127,3 +133,37 @@ def test_h7_under_j5_as_written_fails_the_same_runs_and_leaves_24_unverified():
                                           "False -> False": 311, "False -> True": 46,
                                           "False -> None": 1}
     assert c["failing_clauses_after"]["unverified"] == 24
+
+
+def test_j2a_h8s_chassis_on_the_spoke_is_within_its_cap_and_the_rigid_max():
+    """J2(a): the 10 units of R1's chassis failures on H8's star now read the
+    nose at 0.04-0.05 mm against the 1 mm edge cap, within 0.1 mm of the
+    deepest chassis contact H8's rigid runs recorded under that cap."""
+    c = _load("H8-compliant.compare.json")
+    ten = {x["id"] for x in c["rows"] if any(w.endswith(":chassis") for w in x["before_why"])}
+    assert len(ten) == 10
+    runs = {_rid(r): r for r in _load("H8-compliant.json")["runs"]}
+    rigid_max = 0.042                       # R1's H8 rigid runs, spoke0 under the 1 mm cap
+    for i in ten:
+        b = runs[i]["metrics"]["h12_depth"]["bodies"]["spoke0"]
+        assert b["contact"]["part_kind"] == "chassis" and b["limit_mm"] == 1.0 and b["pass"]
+        assert b["depth_mm"] <= b["limit_mm"] and b["depth_mm"] <= rigid_max + 0.1
+        assert b["depth_mm"] == pytest.approx(0.045, abs=0.006)
+
+
+def test_h8_highcentre_fails_under_the_rigid_chassis_on_20_points():
+    """H8.J.highcentre was met on R1's runs (the compliant nose sank into the
+    spoke); under J2 the rigid nose stops at the spoke's face and 20 of 108
+    points lift no wheel in every seed. Recorded FAILED, not re-scoped."""
+    c = _load("H8-compliant.compare.json")
+    assert c["bars_r1_same_runs"]["H8.J.highcentre"]["pass"] is True
+    assert c["bars_after"]["H8.J.highcentre"]["pass"] is False
+    hc = _load("H8-compliant.json")["bars"]["H8.J.highcentre"]
+    assert len(hc["detail"]["points_failed"]) == 20 and len(hc["points_met"]) == 88
+
+
+def _rid(r):
+    m = r.get("metrics") or {}
+    return json.dumps([r.get("case"), r.get("point_id"), r.get("seed"), r.get("speed"),
+                       r.get("angle_deg"), r.get("phase"), m.get("mode")], sort_keys=True,
+                      default=str)
