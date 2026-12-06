@@ -216,10 +216,20 @@ def b2() -> dict:
                      "yaw_err_deg": abs(math.degrees(wrap(yaw - ref.yaw))),
                      "mock_pos_err_m": math.hypot(x - mx, y - my),
                      "mock_yaw_err_deg": abs(math.degrees(wrap(yaw - myaw)))})
-    ok = [r for r in rows if r["pos_err_m"] <= 0.02 and r["yaw_err_deg"] <= 2.0]
+    def within(r):
+        return r["pos_err_m"] <= 0.02 and r["yaw_err_deg"] <= 2.0
+    ok = [r for r in rows if within(r)]
+    by_kind = {}
+    for name, pick in (("with_pivots", lambda r: r["kinds"]["pivot"] > 0),
+                       ("without_pivots", lambda r: r["kinds"]["pivot"] == 0)):
+        sub = [r for r in rows if pick(r)]
+        by_kind[name] = {"within": sum(within(r) for r in sub), "of": len(sub)}
+    radii = {"failing": sorted(abs(x) for r in rows if not within(r) for x in r["arc_radii_m"]),
+             "passing": sorted(abs(x) for r in rows if within(r) for x in r["arc_radii_m"])}
     return {"friction": B2_FRICTION, "calibration": cal, "track_scrub": float(scrub),
             "scrub_finding": bool(scrub > 3.0), "scrub_ge_1": bool(scrub >= 1.0),
-            "sequences": rows, "within": len(ok), "of": len(rows),
+            "sequences": rows, "within": len(ok), "of": len(rows), "by_kind": by_kind,
+            "arc_radii_m": radii,
             "worst_pos_err_m": max(r["pos_err_m"] for r in rows),
             "worst_yaw_err_deg": max(r["yaw_err_deg"] for r in rows),
             "median_pos_err_m": float(np.median([r["pos_err_m"] for r in rows])),
@@ -258,7 +268,7 @@ def main():
     import subprocess
     sha = subprocess.run(["git", "rev-parse", "--short=9", "HEAD"], cwd=ROOT, capture_output=True,
                          text=True).stdout.strip()
-    dirty = subprocess.run(["git", "status", "--porcelain", "--", "sim/mujoco_body", str(HERE)],
+    dirty = subprocess.run(["git", "status", "--porcelain", "--untracked-files=no", "--", "sim/mujoco_body", str(HERE)],
                            cwd=ROOT, capture_output=True, text=True).stdout.strip()
     res["_commit"] = sha + ("+dirty" if dirty else "")
     for name in a.only:
