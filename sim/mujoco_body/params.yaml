@@ -1,0 +1,49 @@
+# sim/mujoco_body/params.yaml -- the MuJoCo body's own physical values
+# (PLAN-ros-alignment 3.329, design A.1). One owner per value: geometry is
+# NOT here (bodies/rover/body.yaml and the xacro own it; model.py reads them).
+# Every value with no CAD or BOM source is tagged [PLACEHOLDER] with the D
+# item (3.329 D) that settles it. Starting values are 3.247's
+# (sim/chassis_tilt.py BodyParams), so both simulators start from one guess.
+# Units: SI (kg, m, s, N, rad).
+
+mass:
+  whole_kg: 4.0            # [PLACEHOLDER] D7. 3.247 mass_kg
+  wheel_kg: 0.08           # [PLACEHOLDER] not in D (A.7). A1 params.json
+  com_x_m: 0.0             # [PLACEHOLDER] D7. 3.247 com_x_m, ahead of the middle axle
+  com_z_m: 0.10            # [PLACEHOLDER] D7. 3.247 com_z_m, above the floor
+  inertia_box_height_m: 0.12   # [PLACEHOLDER] 3.247 inertia(): a box over the footprint, 0.12 m tall
+
+suspension:
+  travel_m: 0.010          # [PLACEHOLDER] not in D (A.7). 3.247 travel_m: droop = bump travel
+  damping_ratio: 0.3       # [PLACEHOLDER] not in D (A.7). 3.247 damping_ratio
+  stop_solref_s: 0.004     # [PLACEHOLDER] A.1: the bump stop's solreflimit time constant (4 dt)
+  stop_damping_ratio: 1.0  # [PLACEHOLDER] A.1
+
+tyre:
+  friction: 0.7            # [PLACEHOLDER] D1, D2, D3 (E fits). A1 floor.friction
+  middle_free_damping: 0.0005  # [PLACEHOLDER] N m s/rad, the free middle pair. A1 params.json free_damping
+
+motor:
+  stall_torque_n_m: 0.5    # [PLACEHOLDER] not in D (A.7). A1 tau_max, at the wheel
+  no_load_wheel_m_s: 1.3   # [V] Waveshare's rated top speed; sim/fake_esp32.py NO_LOAD_WHEEL_M_S
+  board_loop_s: 0.01       # sim/fake_esp32.py BOARD_LOOP_S (the firmware's ~100 Hz loop)
+  threshold_pwm: 23        # ugv_base_ros @ 2e7df97 THRESHOLD_PWM, as 3.25 records it (of 255)
+  # The speed PID's gains: [PLACEHOLDER]. The firmware source (ugv_base_ros
+  # @ 2e7df97) is not in this repository (firmware/ holds only our patch),
+  # so these are NOT the board's; B's builder reads the real ones (A.1).
+  # Units: PWM counts (of 255) per m/s of speed error, per m (integral), per m/s^2.
+  pid_kp: 200.0            # [PLACEHOLDER] not the firmware's
+  pid_ki: 2000.0           # [PLACEHOLDER] not the firmware's
+  pid_kd: 0.0              # [PLACEHOLDER] not the firmware's
+  encoder_wheel: rear      # [PLACEHOLDER] not in D (A.7): which driven wheel carries a side's encoder
+
+solver:                    # A1 round 2's setup (design A.1)
+  timestep_s: 0.001
+  integrator: implicitfast
+  cone: elliptic
+  impratio: 10
+  settle_s: 1.0            # every run settles this long before it is judged (A.1)
+
+house:
+  wall_height_m: 1.0       # [PLACEHOLDER] A1 export_walls.py's 1.0 m walls
+  tall_object_height_m: 1.0  # [PLACEHOLDER] an object with no 3.74 height is tall (as the grid reads it)

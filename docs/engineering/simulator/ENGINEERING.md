@@ -257,6 +257,58 @@ floor (the sweeps' truth).
 * `[PLACEHOLDER]`s, each a Rover measurement (3.247.B): mass, centre of mass,
   suspension travel and damping, belly clearance, IMU noise.
 
+### The MuJoCo body (3.329.B-1)
+
+`sim/mujoco_body/` is the Rover as a MuJoCo 4.1.0 body (3.329's design A,
+`docs/plans/ros-alignment/3.329-mujoco-contact-body.md`). **A library only:**
+nothing in `robot/` imports it, and `mode: mujoco` is B-2's step. It needs
+`requirements-mujoco.txt`; `tests/test_mujoco_body_3329.py` skips without it.
+
+* **`params.yaml`:** every physical value with no CAD or BOM source, each
+  tagged `[PLACEHOLDER]` and the 3.329 D item that settles it; the starts
+  are 3.247's (`sim/chassis_tilt.py` `BodyParams`). `params.py` loads it and
+  refuses an unknown section or key. Geometry is not there: `model.py` reads
+  `bodies/rover/body.yaml` (`robot.body.nominal()`) and the xacro's
+  `wheel_width` and `deck_height`.
+* **`model.py`:** the MJCF. A chassis box (the xacro's base_link collision:
+  footprint by `deck_height`, one wheel radius up) on a free joint, carrying
+  the mass less the six wheels with its centre of mass placed so the whole
+  Rover's is `params`' (`mass_model()`); massless CAD shapes for the top
+  plate, lidar puck and pan-tilt; six cylinder wheels, each on a vertical
+  slide joint (k = sprung m g / 6 / travel, damping 2 zeta sqrt(k m / 6),
+  `springref` from its static load so it rests mid-travel, the range as the
+  bump stop) and a hinge; the outer four driven by a `general` actuator that
+  is a DC motor (torque tau_s u - tau_s w / w_nl, clamped). The CAD URDF's
+  meshes (`evaluations/rover-cad-sim/drake/`) are visual only (`visuals=`).
+  `house_boxes()` turns a `sim.maps` house into boxes as A1's
+  `export_walls.py` did: each row's run of wall cells, each object one cell
+  (tall unless the house gives it a 3.74 height). A geom with no class
+  (terrain or obstacle) is refused. Geom groups: 0 terrain, 1 Rover visual,
+  2 obstacle, 3 Rover collision.
+* **Frames:** world x east, y north; a grid point (gx, gy) is world
+  (gx * 0.30, -gy * 0.30) and a grid `theta` is yaw `-theta`
+  (`grid_to_world`, `world_to_grid`, the only conversion).
+* **`motor.py`:** the board's speed loop every `board_loop_s` (10 ms, 10
+  physics steps): a side's speed from whole encoder counts (660 a turn) on
+  one wheel (`encoder_wheel`, the rear by default), a PID to a PWM of +/-255,
+  the `THRESHOLD_PWM` deadband, the same PWM to both driven wheels of the
+  side. **Its gains are placeholders, not the firmware's**: `ugv_base_ros`'s
+  source is not in this repository.
+* **`body.py`:** `MujocoBody(house, params=, pose=, visuals=, settle=)`:
+  `set_wheel_velocity()` (a standing setpoint in rad/s), `step()` /
+  `advance()`, and the ground truth: `pose_world()` / `pose_grid()` from the
+  free joint, `wheel_angles()`, `contacts()` (Rover against obstacle geoms,
+  `dist` <= 0), `max_penetration()` (any pair), `state_bytes()` (MuJoCo's
+  full physics state plus the speed loop's, for B5). Every body settles
+  `settle_s` (1 s) at rest before its clock reads 0. Solver: 1 ms,
+  `implicitfast`, elliptic cone, `impratio` 10, Newton, one thread.
+* **Not yet:** sensors (scan, depth grid, floor band, IMU), movers, terrain
+  scenes, the heartbeat, the robot contract. Those are B-2 onwards.
+
+The bars' scripts are `evaluations/mujoco-3329/B/` (`bars.py` for S1, B2,
+B5; `drive.py` the scripted drive and its video; `results_page.py`;
+`upload.py` to the console's shelf). The video is never committed.
+
 ## Interfaces
 
 The simulator implements the body contract (`robot/interface.py`). What
