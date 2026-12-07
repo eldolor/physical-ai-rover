@@ -242,9 +242,14 @@ def house_boxes(world, P: Params, cell_m: float) -> list:
 
 
 def mjcf(P: Params, geo: Geometry, *, boxes=(), floor=(0.0, 0.0, 10.0, 10.0), pose=(0.0, 0.0, 0.0),
-         visuals: bool = True, render_size=(960, 540)) -> str:
+         visuals: bool = True, render_size=(960, 540), scene=None, start_z: float = 0.0) -> str:
     """The whole model as MJCF. `floor` is the floor plane's centre and half
-    extents (x, y, hx, hy); `pose` the chassis' world (x, y, yaw) at start."""
+    extents (x, y, hx, hy); `pose` the chassis' world (x, y, yaw) at start,
+    `start_z` the height of its origin (the wheel bottoms' plane: a start on
+    a layer). `scene` (3.329.C, `sim.mujoco_body.scenes`) adds MJCF text:
+    {"asset": ..., "world": ..., "contact": ...}, each geom in it classed by
+    its group (terrain or obstacle) as `boxes` are."""
+    scene = scene or {}
     mm = mass_model(P, geo)
     S = P.solver
     mu = P.tyre["friction"]
@@ -268,6 +273,8 @@ def mjcf(P: Params, geo: Geometry, *, boxes=(), floor=(0.0, 0.0, 10.0, 10.0), po
     a('<material name="mat_col" rgba="0.3 0.6 0.9 0.4"/>')
     for v in vis:
         a(f'<mesh name="m_{v["link"]}" file={quoteattr(v["file"])}/>')
+    if scene.get("asset"):
+        a(scene["asset"])
     a('</asset>')
     a('<worldbody>')
     a('<light pos="0 0 6" dir="0 0 -1" directional="true" diffuse="0.5 0.5 0.5"/>')
@@ -283,8 +290,10 @@ def mjcf(P: Params, geo: Geometry, *, boxes=(), floor=(0.0, 0.0, 10.0, 10.0), po
         mat = "mat_object" if name.startswith("obj_") else "mat_wall"
         a(f'<geom name="{name}" type="box" pos="{_f(c)}" size="{_f(hs)}" group="{grp}" '
           f'contype="0" conaffinity="1" material="{mat}"/>')
+    if scene.get("world"):
+        a(scene["world"])
     x, y, yaw = pose
-    a(f'<body name="chassis" pos="{x} {y} 0" quat="{math.cos(yaw / 2)} 0 0 {math.sin(yaw / 2)}">')
+    a(f'<body name="chassis" pos="{x} {y} {float(start_z)!r}" quat="{math.cos(yaw / 2)} 0 0 {math.sin(yaw / 2)}">')
     a('<freejoint name="root"/>')
     a(f'<inertial pos="{_f(mm["com"])}" mass="{mm["sprung"]}" diaginertia="{_f(mm["inertia"])}"/>')
     r = geo.wheel_r
@@ -336,6 +345,8 @@ def mjcf(P: Params, geo: Geometry, *, boxes=(), floor=(0.0, 0.0, 10.0, 10.0), po
         a('</body>')
     a('</body>')
     a('</worldbody>')
+    if scene.get("contact"):
+        a(f'<contact>{scene["contact"]}</contact>')
     tau = P.motor["stall_torque_n_m"]
     w_nl = P.motor["no_load_wheel_m_s"] / r
     a('<actuator>')

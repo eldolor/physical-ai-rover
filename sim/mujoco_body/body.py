@@ -28,11 +28,13 @@ class MujocoBody:
     `house`: a `sim.maps` name, or None for an open floor (no walls); `world`
     a GridWorld to build from instead (its walls and objects as they are). `pose`
     is (gx, gy, theta) in the grid's frame; None takes the house's own start.
+    `scene` and `start_z` go to `model.mjcf` (3.329.C: a scene's MJCF, and a
+    start on a layer).
     Every run settles `params.solver.settle_s` at rest before `t` = 0 (A.1)."""
 
     def __init__(self, house: str | None = "scaled_house", *, params: Params | None = None,
                  pose: tuple | None = None, visuals: bool = False, settle: bool = True,
-                 render_size=(960, 540), world=None):
+                 render_size=(960, 540), world=None, scene=None, start_z: float = 0.0):
         self.P = params or load_params()
         self.geo = M.Geometry()
         self.house = house
@@ -60,7 +62,7 @@ class MujocoBody:
         self.start_grid = tuple(pose)
         wpose = M.grid_to_world(*pose, self.cell_m)
         self.xml = M.mjcf(self.P, self.geo, boxes=boxes, floor=floor, pose=wpose,
-                          visuals=visuals, render_size=render_size)
+                          visuals=visuals, render_size=render_size, scene=scene, start_z=start_z)
         self.m = mujoco.MjModel.from_xml_string(self.xml)
         self.d = mujoco.MjData(self.m)
         self._ids()

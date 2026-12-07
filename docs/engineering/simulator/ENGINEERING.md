@@ -303,7 +303,9 @@ needs `requirements-mujoco.txt`; its tests and its contract row skip without it.
   full physics state plus the speed loop's, for B5). Every body settles
   `settle_s` (1 s) at rest before its clock reads 0. Solver: 1 ms,
   `implicitfast`, elliptic cone, `impratio` 10, Newton, one thread.
-  `world=` builds from a GridWorld already made (the backend's own).
+  `world=` builds from a GridWorld already made (the backend's own);
+  `scene=` and `start_z=` (3.329.C) add a scene's MJCF and start the chassis
+  on a layer (`model.mjcf`'s `scene`: asset, world and contact text).
 * **`robot.py` (B-2): `MujocoRobot(MockRobot)`, `mode: mujoco`.** In process
   (3.329.AU): `robot/factory.py` `_mujoco_body()` builds it in the house
   `SIM_MAP` (or `sim_map`) names, with `sim.realtime` and `SIM_BATTERY_V`
@@ -364,7 +366,25 @@ needs `requirements-mujoco.txt`; its tests and its contract row skip without it.
     setpoint whenever the command is zero (only ever toward zero), so no path
     that zeroes the command fields alone, nor a write racing a stop, leaves
     the wheels driving.
-* **Not yet:** movers, terrain scenes, drops, the heartbeat, sensor noise.
+* **Not yet:** movers, drops, the heartbeat, sensor noise; scenes inside
+  `mode: mujoco` (the scenes below are built by the library only).
+* **`scenes/` (3.329.C): the terrain scenes.** `scenes.yaml` holds every
+  physical value of a scene, each a `[PLACEHOLDER]` naming the 3.329 D item
+  that settles it (or "not in D"); the starts are A1's bake-off scenes and
+  3.332's harness. Builders return MJCF fragments for `MujocoBody(scene=)`:
+  `slab()` (an edge: a slab whose near face is the edge, rigid, or soft
+  through `soft_box()`), `corner()` (3.248 S5: a step under the scan plane
+  ahead, a wall alongside), `board()` (the balance board: a free body, a deck
+  on a convex arc rocker as an inline mesh, one density so the mass is the
+  file's, priority 1 so its friction meets the floor and the Rover). Edge
+  slabs and shag are terrain (group 0); the corner and the board are
+  obstacles (group 2). A soft layer is its own static body, excluded from the
+  Rover's bodies, with an explicit `<pair>` per Rover geom carrying its
+  `solref`; `calibrate_sink()` bisects the time constant so the Rover rests
+  the file's sink lower than on a rigid slab of the same height (A1's way).
+  Placement is 3.263's seeded rule (`open_cells()`, `place()`), a lane
+  standing only when A.4's T from the start (`HouseLanes`, on the house's own
+  MuJoCo geometry) covers the run's travel.
 * **`truth.py` (B-3): `Truth(body)`, A.4's ground truth for the footprint
   sweep.** `measure(direction)` gives (T, G, penetration) in cm, as
   `tests/footprint_sweep.py`'s `truth()` does on the grid. Each reading
@@ -384,7 +404,9 @@ B2, B5; `drive.py` the scripted drive and its video; `results_page.py`;
 `bars.py` for B1, B3, B6) and `evaluations/mujoco-3329/B3/` (B-3:
 `b4_sweep.py`, the footprint sweep on this body; `b7_survey.py`, one `explore`
 survey through the brain's HTTP API, which needs nav2: `ROBOT_MODE=mujoco` beside
-the ROS container, `tests.demo_explore.stack()`; `b7_video.py`, its pose replay).
+the ROS container, `tests.demo_explore.stack()`; `b7_video.py`, its pose replay)
+and `evaluations/mujoco-3329/C/` (3.329.C: `runs.py`, C1 at rest and the C2, C3,
+shag and corner tables, driven at the board's T:1 level with no veto).
 Videos are never committed.
 
 ## Interfaces
