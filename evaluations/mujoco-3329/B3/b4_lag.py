@@ -36,10 +36,25 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
 sys.path.insert(0, str(ROOT))
-sys.path.insert(0, str(HERE))
 
-import b4_sweep as b4  # noqa: E402
 from tests import footprint_sweep as fs  # noqa: E402
+
+
+def _load_b4():
+    """B-3's runner by path under its own name: no sys.path entry for this
+    folder (its module names are generic, as the tests load them)."""
+    import importlib.util
+    name = "b3_b4_sweep"
+    if name in sys.modules:
+        return sys.modules[name]
+    spec = importlib.util.spec_from_file_location(name, HERE / "b4_sweep.py")
+    mod = importlib.util.module_from_spec(spec)
+    sys.modules[name] = mod
+    spec.loader.exec_module(mod)
+    return mod
+
+
+b4 = _load_b4()
 
 OUT = HERE / "results" / "b4-lag"
 LAG = b4.LAG                          # 3 periods
