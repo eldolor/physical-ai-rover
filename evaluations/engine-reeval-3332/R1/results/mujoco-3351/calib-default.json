@@ -1,11 +1,144 @@
 {
  "_params": "1e2eba198ae96122",
+ "soft|H2|shag|10.0|compliant_1.5mm|3.9|-0.02|0.1383164218978179": {
+  "measured_m": 0.010043820091588763,
+  "parameter": "solref[0] of shag (time constant, s; dampratio 0.7); solimp width = its thickness",
+  "solver": "868536a4a33e798a",
+  "target_m": 0.01,
+  "value": 0.15374709265326814
+ },
+ "soft|H2|shag|10.0|compliant_1.5mm|3.9|0.0|0.13646282909507565": {
+  "measured_m": 0.010015583836379634,
+  "parameter": "solref[0] of shag (time constant, s; dampratio 0.7); solimp width = its thickness",
+  "solver": "868536a4a33e798a",
+  "target_m": 0.01,
+  "value": 0.15162061702332114
+ },
+ "soft|H2|shag|10.0|compliant_1.5mm|4.4|0.02|0.13463407648289963": {
+  "measured_m": 0.010037985815373407,
+  "parameter": "solref[0] of shag (time constant, s; dampratio 0.7); solimp width = its thickness",
+  "solver": "868536a4a33e798a",
+  "target_m": 0.01,
+  "value": 0.15162061702332114
+ },
+ "soft|H2|shag|10.0|compliant_1.5mm|4.4|0.0|0.13463407648289963": {
+  "measured_m": 0.010004462056274708,
+  "parameter": "solref[0] of shag (time constant, s; dampratio 0.7); solimp width = its thickness",
+  "solver": "868536a4a33e798a",
+  "target_m": 0.01,
+  "value": 0.14952355267216144
+ },
+ "soft|H2|shag|10.0|compliant_3mm|3.9|0.02|0.19643437783760756": {
+  "measured_m": 0.010028410128831346,
+  "parameter": "solref[0] of shag (time constant, s; dampratio 0.7); solimp width = its thickness",
+  "solver": "868536a4a33e798a",
+  "target_m": 0.01,
+  "value": 0.15374709265326814
+ },
+ "soft|H2|shag|10.0|compliant_3mm|3.9|0.0|0.1912047802190615": {
+  "measured_m": 0.010014791601615662,
+  "parameter": "solref[0] of shag (time constant, s; dampratio 0.7); solimp width = its thickness",
+  "solver": "868536a4a33e798a",
+  "target_m": 0.01,
+  "value": 0.15162061702332114
+ },
+ "soft|H2|shag|10.0|compliant_3mm|4.4|-0.02|0.1912047802190615": {
+  "measured_m": 0.010023004358968983,
+  "parameter": "solref[0] of shag (time constant, s; dampratio 0.7); solimp width = its thickness",
+  "solver": "868536a4a33e798a",
+  "target_m": 0.01,
+  "value": 0.15162061702332114
+ },
+ "soft|H2|shag|10.0|compliant_3mm|4.4|0.02|0.1912047802190615": {
+  "measured_m": 0.010023004358079365,
+  "parameter": "solref[0] of shag (time constant, s; dampratio 0.7); solimp width = its thickness",
+  "solver": "868536a4a33e798a",
+  "target_m": 0.01,
+  "value": 0.15162061702332114
+ },
+ "soft|H2|shag|10.0|compliant_3mm|4.4|0.0|0.1912047802190615": {
+  "measured_m": 0.010004462048576355,
+  "parameter": "solref[0] of shag (time constant, s; dampratio 0.7); solimp width = its thickness",
+  "solver": "868536a4a33e798a",
+  "target_m": 0.01,
+  "value": 0.14952355267216144
+ },
+ "soft|H2|shag|15.0|compliant_1.5mm|3.9|-0.02|0.1383164218978179": {
+  "measured_m": 0.01492351652947328,
+  "parameter": "solref[0] of shag (time constant, s; dampratio 0.7); solimp width = its thickness",
+  "solver": "868536a4a33e798a",
+  "target_m": 0.015,
+  "value": 0.19212565006057145
+ },
+ "soft|H2|shag|15.0|compliant_1.5mm|3.9|0.0|0.13646282909507565": {
+  "measured_m": 0.015216038691782152,
+  "parameter": "solref[0] of shag (time constant, s; dampratio 0.7); solimp width = its thickness",
+  "solver": "868536a4a33e798a",
+  "target_m": 0.015,
+  "value": 0.18684782431165187
+ },
+ "soft|H2|shag|5.0|compliant_1.5mm|3.9|-0.02|0.1383164218978179": {
+  "measured_m": 0.00503114303930808,
+  "parameter": "solref[0] of shag (time constant, s; dampratio 0.7); solimp width = its thickness",
+  "solver": "868536a4a33e798a",
+  "target_m": 0.005,
+  "value": 0.10854019633300369
+ },
+ "soft|H2|shag|5.0|compliant_1.5mm|3.9|0.0|0.13646282909507565": {
+  "measured_m": 0.005007975297272621,
+  "parameter": "solref[0] of shag (time constant, s; dampratio 0.7); solimp width = its thickness",
+  "solver": "868536a4a33e798a",
+  "target_m": 0.005,
+  "value": 0.10703897716593745
+ },
  "soft|H2|shag|5.0|compliant_1.5mm|4.4|0.02|0.13463407648289963": {
   "measured_m": 0.005028305526139934,
   "parameter": "solref[0] of shag (time constant, s; dampratio 0.7); solimp width = its thickness",
   "solver": "868536a4a33e798a",
   "target_m": 0.005,
   "value": 0.10703897716593745
+ },
+ "soft|H2|shag|5.0|compliant_1.5mm|4.4|0.0|0.13463407648289963": {
+  "measured_m": 0.005002754390992166,
+  "parameter": "solref[0] of shag (time constant, s; dampratio 0.7); solimp width = its thickness",
+  "solver": "868536a4a33e798a",
+  "target_m": 0.005,
+  "value": 0.10555852135718183
+ },
+ "soft|H2|shag|5.0|compliant_3mm|3.9|0.02|0.19643437783760756": {
+  "measured_m": 0.0050163918533232274,
+  "parameter": "solref[0] of shag (time constant, s; dampratio 0.7); solimp width = its thickness",
+  "solver": "868536a4a33e798a",
+  "target_m": 0.005,
+  "value": 0.10854019633300369
+ },
+ "soft|H2|shag|5.0|compliant_3mm|3.9|0.0|0.1912047802190615": {
+  "measured_m": 0.0049962871189320746,
+  "parameter": "solref[0] of shag (time constant, s; dampratio 0.7); solimp width = its thickness",
+  "solver": "868536a4a33e798a",
+  "target_m": 0.005,
+  "value": 0.10703897716593745
+ },
+ "soft|H2|shag|5.0|compliant_3mm|4.4|-0.02|0.1912047802190615": {
+  "measured_m": 0.005013835440330943,
+  "parameter": "solref[0] of shag (time constant, s; dampratio 0.7); solimp width = its thickness",
+  "solver": "868536a4a33e798a",
+  "target_m": 0.005,
+  "value": 0.10703897716593745
+ },
+ "soft|H2|shag|5.0|compliant_3mm|4.4|0.02|0.1912047802190615": {
+  "measured_m": 0.005013835441366009,
+  "parameter": "solref[0] of shag (time constant, s; dampratio 0.7); solimp width = its thickness",
+  "solver": "868536a4a33e798a",
+  "target_m": 0.005,
+  "value": 0.10703897716593745
+ },
+ "soft|H2|shag|5.0|compliant_3mm|4.4|0.0|0.1912047802190615": {
+  "measured_m": 0.004991287633338186,
+  "parameter": "solref[0] of shag (time constant, s; dampratio 0.7); solimp width = its thickness",
+  "solver": "868536a4a33e798a",
+  "target_m": 0.005,
+  "value": 0.10555852135718183
  },
  "tyre|d0.1|compliant_1.5mm|3.9|-0.02": {
   "measured_m": 0.001511227551897099,
