@@ -11,6 +11,7 @@ no record shows NOT RUN. (B-1's page, `../B/results_page.py`, is the model.)
 
 from __future__ import annotations
 
+import gzip
 import html
 import importlib.util
 import json
@@ -40,7 +41,38 @@ def _cm(v) -> str:
     return "n/a (nothing moved)" if v is None else f"{v:.2f} cm"
 
 
-def build(b4: dict, b7: dict | None) -> str:
+def headline(b4: dict, lag_runs: list | None) -> str:
+    """B4's verdict as the orchestrator worded it (2026-12-07), from the records:
+    bar 1 on the plain sweep, the D500-only and the lagged variant."""
+    def met(key):
+        r = b4.get(f"{key}@{STARTS}")
+        return None if r is None else r["verdicts"]["1 stopping distance"]["met"]
+    names = {"main": "the plain sweep", "lidar": "the D500-only variant", "lag": "the lagged variant"}
+    ok = [names[k] for k in ("main", "lidar", "lag") if met(k) is True]
+    bad = [k for k in ("main", "lidar", "lag") if met(k) is False]
+    parts = []
+    if ok:
+        parts.append("MET on " + " and ".join(ok))
+    for k in bad:
+        r = b4[f"{k}@{STARTS}"]
+        detail = r["verdicts"]["1 stopping distance"]["detail"].split(" runs")[0]
+        extra = ""
+        if k == "lag" and lag_runs:
+            under = [x for x in lag_runs if x["T_after_move"] is not None and x["T_after_move"] < 18.0]
+            rev = all(x["dir"] == -1 for x in under)
+            touch = sum(1 for x in under if x["contact_steps"])
+            extra = (f"{', all reverse' if rev else ''}, {'none' if not touch else touch} touching, "
+                     f"least gap {min(x['min_G'] for x in under):.2f} cm")
+        parts.append(f"NOT MET on {names[k]} ({detail} under 18 cm, worst "
+                     f"{_cm(r['worst_T_after_move_cm'])}{extra})")
+    missing = [names[k] for k in ("main", "lidar", "lag") if met(k) is None]
+    if missing:
+        parts.append("NOT RUN on " + " and ".join(missing))
+    return "B4: " + "; ".join(parts)
+
+
+def build(b4: dict, b7: dict | None, lag_runs: list | None = None,
+          b7_status: dict | None = None) -> str:
     b1p = _b1_page()
     _v, _prov, e = b1p._v, b1p._prov, html.escape
     out = ['<!doctype html><html lang="en"><head><meta charset="utf-8">',
@@ -62,9 +94,16 @@ def build(b4: dict, b7: dict | None) -> str:
                'free joint slid along its heading in a scratch copy of the state, 1 mm at a time, '
                'until the first Rover-obstacle contact (bisected to 0.1 mm). Nothing reads a '
                'contact force.</p>')
+    out.append(f'<p><b>{e(headline(b4, lag_runs))}</b></p>')
+    out.append('<p class="muted">The orchestrator\'s verdict (2026-12-07): A.4 applies the four bars '
+               'to the sweep and to its variants, so B4 is not a bare MET while the lagged variant '
+               'fails. That variant is not like for like with 3.36: it ages a reading by 3 wheel-loop '
+               'periods plus this body\'s own scan age, so the vet saw readings about 250-350 ms old '
+               '(derived from the code, not measured), against 3.36\'s 150 ms bound, where the grid\'s '
+               'readings have no age of their own and the grid held 19.0 cm. 3.329.B-4 takes it up.</p>')
     if main:
         ok = main["verdicts"]["1 stopping distance"]["met"]
-        out.append(f'<p>{_v(ok)}: {main["runs"]:,} runs, {main["runs_that_moved"]:,} of them moved; '
+        out.append(f'<p>The plain sweep, {_v(ok)}: {main["runs"]:,} runs, {main["runs_that_moved"]:,} of them moved; '
                    f'the worst travel-to-contact after a move <b>{_cm(main["worst_T_after_move_cm"])}'
                    f'</b>; Rover-obstacle contact in {main["contact_steps"]} physics steps; deepest '
                    f'penetration {main["deepest_P_cm"]:.3f} cm.</p>')
@@ -103,12 +142,19 @@ def build(b4: dict, b7: dict | None) -> str:
         v = b7["verdict"]
         verdict = (_v(b7["B7_met"]) if b7.get("load_valid")
                    else '<span class="not">INVALID</span> (1-min load above 4, 3.79: recorded, not counted)')
+        limit = (((b7.get("start") or {}).get("body") or {}).get("status") or {}).get(
+            "budget", {}).get("time_limit_s")
+        over = (b7["elapsed_s"] or 0) - (limit or 0) if limit else 0
+        overrun = (f' &mdash; <b>{over:.0f} s past the mission\'s own {limit:.0f} s limit</b>, inside '
+                   f'the harness\'s stated +120 s window' if over > 0 else '')
+        nf = ((b7_status or {}).get("explore") or {}).get("goals_failed")
+        failed = f', <b>{nf} of them failed</b> and set aside (not investigated here)' if nf else ''
         cov = "n/a (map unusable)" if b7["coverage_truth"] is None else f'{b7["coverage_truth"] * 100:.1f}%'
         out.append(f'<p>{verdict}: outcome <b>{e(str(b7["outcome"]))}</b> '
-                   f'({e(str(b7["end_reason"]))}) after {b7["elapsed_s"]} s; '
+                   f'({e(str(b7["end_reason"]))}) after {b7["elapsed_s"]} s{overrun}; '
                    f'ended on its own {"yes" if v["terminal_on_its_own"] else "NO"}; ground-truth path '
                    f'<b>{b7["path_m"]:.1f} m</b>; wheel-loop ticks with the wheels moving '
-                   f'{b7["moving_ticks"]:,}; nav2 goals {b7["goals"]}; coverage of reachable floor '
+                   f'{b7["moving_ticks"]:,}; nav2 goals {b7["goals"]}{failed}; coverage of reachable floor '
                    f'{cov}.</p>')
         out.append(f'<p class="muted">Information: the grid footprint\'s least gap to a wall or object '
                    f'{b7["grid_footprint_min_gap_cm"]} cm ({b7["grid_footprint_contact_samples"]} samples '
@@ -128,7 +174,11 @@ def build(b4: dict, b7: dict | None) -> str:
 def render() -> str:
     b4 = json.loads((RESULTS / "b4.json").read_text())
     b7 = json.loads(B7.read_text()) if B7.exists() else None
-    return build(b4, b7)
+    st = B7.parent / "status.json"
+    status = json.loads(st.read_text()) if st.exists() else None
+    lag = RESULTS / f"b4-runs-lag@{STARTS}.json.gz"
+    lag_runs = json.load(gzip.open(lag, "rt")) if lag.exists() else None
+    return build(b4, b7, lag_runs, status)
 
 
 def main():
