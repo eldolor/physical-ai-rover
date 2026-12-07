@@ -292,8 +292,9 @@ def sections_html(results: Path) -> str:
             for c in rows:
                 def bar(k):
                     b = (c.get(k) or {}).get("H12.depth") or {}
-                    if not b and (c.get(k) or {}):     # a scene judged on other bars (H0)
-                        return "<td>not judged</td>"
+                    if not b and c.get(k) and not any("H12.depth" in (c.get(x) or {}) for x in
+                                                      ("bars_r1_same_runs", "bars_after")):
+                        return "<td>not judged</td>"   # a scene judged on other bars (H0)
                     if not b:          # no matched R1 runs: say so, never a blank "unverified"
                         return "<td>no baseline</td>" if k == "bars_r1_same_runs" else "<td>none</td>"
                     cls = "failed" if b.get("pass") is False else ("met" if b.get("pass") else "unverified")
@@ -302,8 +303,10 @@ def sections_html(results: Path) -> str:
                 tr = c.get("h12_depth_transitions_j5b") or c.get("h12_depth_transitions") or {}
                 fa = c.get("failing_clauses_after_j5b") or c.get("failing_clauses_after") or {}
                 scope = f"{c.get('scene', '?')} ({c.get('only', '?')})" + ("" if c.get("complete") else ", PARTIAL")
-                runs = c.get("runs") or c.get("r1_runs_matched")   # H0's rows are not run-matched
-                out.append(f"<tr><td>{esc(scope)}</td><td>{esc(fmt(runs))}</td>"
+                runs = fmt(c.get("runs"))
+                if not c.get("runs") and c.get("r1_runs_matched"):   # H0's rows are not run-matched
+                    runs = f"{fmt(c.get('r1_runs_matched'))} (R1 matched)"
+                out.append(f"<tr><td>{esc(scope)}</td><td>{esc(runs)}</td>"
                            f"{bar('bars_r1_same_runs')}{bar('bars_after')}"
                            f"<td>{esc(fmt(tr))}</td><td>{esc(fmt(c.get('failing_clauses_before')))}</td>"
                            f"<td>{esc(fmt(fa))}</td><td>{esc(_moved_bars(c))}</td></tr>")
@@ -321,24 +324,27 @@ def _moved_bars(c: dict) -> str:
     """Every bar but H12.depth whose verdict or value differs between R1's
     judge and the re-run's, as 'name: before -> after' (3.351: H0's friction
     floor, E3, H8.J.highcentre). An empty string when none moved."""
+    def subset_miss(b):        # amendment 13: a J miss pending on R1's subset
+        return b.get("pass") is None and str(b.get("value") or "").startswith("NOT MET on R1's subset")
+
     def word(b):
-        if not isinstance(b, dict) or not b:
-            return "absent"
+        if subset_miss(b):
+            return str(b["value"])
         w = "FAILED" if b.get("pass") is False else ("met" if b.get("pass") else "unverified")
         return w if b.get("value") is None else f"{w} {fmt(b.get('value'))}"
+
     def not_met(b):            # R1's judge on the same runs reads a J miss as False; the
         # re-run's record applies amendment 13 (pending on R1's subset): the same miss
-        return isinstance(b, dict) and (b.get("pass") is False or str(b.get("value") or "")
-                                        .startswith("NOT MET on R1's subset"))
+        return b.get("pass") is False or subset_miss(b)
     before, after = c.get("bars_r1_same_runs") or {}, c.get("bars_after") or {}
     out = []
-    for k in sorted(set(before) | set(after)):
-        if k == "H12.depth" or before.get(k) == after.get(k):
+    for k in sorted(set(before) & set(after)):   # no baseline, no move (the code review)
+        b0, b1 = before[k], after[k]
+        if k == "H12.depth" or b0 == b1 or not (isinstance(b0, dict) and isinstance(b1, dict)):
             continue
-        if (not_met(before.get(k)) and not_met(after.get(k)) and before.get(k, {}).get("value") is None
-                and after.get(k, {}).get("pass") is None):
+        if not_met(b0) and not_met(b1) and (subset_miss(b0) or subset_miss(b1)):
             continue
-        out.append(f"{k}: {word(before.get(k))} -> {word(after.get(k))}")
+        out.append(f"{k}: {word(b0)} -> {word(b1)}")
     return "; ".join(out)
 
 

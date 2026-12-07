@@ -664,10 +664,32 @@ def test_a_rerun_shows_every_bar_that_moved_not_only_h12_depth(rp, rd):
                        "H8.J.legs": {"pass": None, "value": "NOT MET on R1's subset (16 of 122)"}}}))
     page = rp.build(rd)
     h0 = page.split("H0 (all)")[1].split("</tr>")[0]
-    assert "<td>1586</td>" in h0 and "no baseline" not in h0
+    assert "<td>1586 (R1 matched)</td>" in h0 and "no baseline" not in h0
     assert "H12.friction_floor: FAILED 1217 -&gt; met 0" in h0 and "H12.blowup" not in h0
     h8 = page.split("H8 (compliant)")[1].split("</tr>")[0]
     assert "H8.J.highcentre: met -&gt; FAILED" in h8
     # R1's judge on the same runs reads the legs miss False, the re-run applies
     # amendment 13's subset reading: the same miss, not a move
     assert "H8.J.legs" not in h8
+
+
+def test_a_rerun_with_no_baseline_moves_no_bar_and_a_lost_depth_bar_is_not_not_judged(rp, rd):
+    """The code review: with no R1 baseline nothing 'moved'; the bug pass: a
+    merge that lost H12.depth while R1 had it reads 'none', not the H0-style
+    'not judged'."""
+    sec = rd / "results" / "mujoco-3351"
+    sec.mkdir()
+    (sec / "H5-compliant.compare.json").write_text(json.dumps({
+        "scene": "H5", "only": "compliant", "complete": True, "runs": 4,
+        "bars_r1_same_runs": {},
+        "bars_after": {"H12.depth": {"pass": True, "value": "0 failed, 0 unverified"},
+                       "E3": {"pass": False, "value": "1/4 freed"}}}))
+    (sec / "H3-compliant.compare.json").write_text(json.dumps({
+        "scene": "H3", "only": "compliant", "complete": True, "runs": 4,
+        "bars_r1_same_runs": {"H12.depth": {"pass": True, "value": "0 failed, 0 unverified"}},
+        "bars_after": {"E3": {"pass": True, "value": "4/4 freed"}}}))
+    page = rp.build(rd)
+    h5 = page.split("H5 (compliant)")[1].split("</tr>")[0]
+    assert "E3" not in h5 and "absent" not in h5
+    h3 = page.split("H3 (compliant)")[1].split("</tr>")[0]
+    assert "<td>none</td>" in h3 and "not judged" not in h3

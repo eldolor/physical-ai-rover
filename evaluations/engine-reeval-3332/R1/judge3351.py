@@ -573,7 +573,8 @@ def _cutoff_case(args) -> dict:
     orig_call, orig_sample = PR.Recorder.__call__, PR.Recorder.sample
 
     def call(self, sim, _acc=acc):
-        orig_call(self, sim)
+        # this step's force first: orig_call ends an interval by calling sample(),
+        # which closes the window, so the step must already be in it (the bug pass)
         d, m = sim.d, sim.m
         f6 = np.zeros(6)
         for k in range(d.ncon):
@@ -588,6 +589,7 @@ def _cutoff_case(args) -> dict:
             fr = np.asarray(d.contact[k].frame).reshape(3, 3)
             _acc["full"] += sign * float((fr.T @ f6[:3])[2]) * sim.dt
             _acc["nz_min"] = min(_acc["nz_min"], abs(float(fr[0, 2])))
+        orig_call(self, sim)
 
     def sample(self, sim, ch, wh, _acc=acc, _rows=rows):
         pre = (self.imp_fz, self.imp_fric, self.imp_t, self.imp_vertical, self.imp_vz0,
@@ -619,6 +621,8 @@ def _cutoff_case(args) -> dict:
             run.close()
     finally:
         PR.Recorder.__call__, PR.Recorder.sample = orig_call, orig_sample
+    if not rows:
+        raise SystemExit(f"{args}: no judged J5b interval")
     over = [r for r in rows if r["judged"] > PR.BALANCE_TOL]
     return {"sink_mm": sink, "point_id": pid, "seed": seed,
             "j5b_phase2": {k: imp2[k] for k in ("pass", "samples", "tilted", "worst_error")},
@@ -635,16 +639,27 @@ def cmd_cutoffprobe(a) -> int:
     FULL contact force (normal and friction, mj_contactForce), and beside the
     verdict the integrated cone bound would give if it applied on every
     interval, not only a tilted one. Wraps the Recorder to read; it changes no
-    verdict. Phase 3's record holds phase 2's intervals too."""
+    verdict. Phase 3's record holds phase 2's intervals too.
+
+    Each case is re-built as a held-block forward run at 0.1 m/s, angle 0,
+    which every failure it found was (checked below, never assumed). Run it
+    from the commit whose harness made the record: protocol.py is in
+    harness_source, and this probe's prov names the code it ran under."""
     from multiprocessing import Pool
     merged = json.loads((OUT / "H2-compliant.json").read_text())
-    cases = sorted({(r["case"]["sink_mm"], r["point_id"], r["seed"]) for r in merged["runs"]
-                    if r["metrics"]["h12_depth"]["balance"]["impulse"]["pass"] is False})
+
+    def imp(r):
+        return (((r.get("metrics") or {}).get("h12_depth") or {}).get("balance") or {}).get("impulse") or {}
+    failing = [r for r in merged["runs"] if imp(r).get("pass") is False]
+    for r in failing:
+        if (r["case"].get("kind") != "shag_block" or r["speed"] != 0.1 or r["angle_deg"]
+                or r["phase"] not in (2, 3) or r["metrics"].get("mode") not in ("forward", None)):
+            raise SystemExit(f"cutoffprobe re-builds held-block forward runs only, not {_run_id(r)}")
+    cases = sorted({(r["case"]["sink_mm"], r["point_id"], r["seed"]) for r in failing})
     with Pool(4) as pool:
         out = pool.map(_cutoff_case, cases)
     doc = {"schema": "r1-3351-cutoff/1", "prov": _prov(PR.load(ENGINE)), "cases": out,
-           "summary": {"runs_failing_j5b": sum(1 for r in merged["runs"] if r["metrics"][
-                           "h12_depth"]["balance"]["impulse"]["pass"] is False),
+           "summary": {"runs_failing_j5b": len(failing),
                        "cases": len(out),
                        "over_intervals": sum(len(c["over"]) for c in out),
                        "over_vertical": sum(r["vertical"] for c in out for r in c["over"]),

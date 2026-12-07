@@ -201,22 +201,30 @@ def test_h2s_j5b_failures_are_the_vertical_cutoff_on_the_held_blocks_edge():
     exactly one interval over 10 %, an interval J5b calls vertical (every
     |n_z| >= 0.95, so no friction allowance) on the held block's edge at n_z
     0.952-0.977. MuJoCo's full contact force, friction included, closes it to
-    0.2 %; the cone bound on every interval would close it to 0.1 %. The probe
-    reproduces each recorded verdict. Recorded FAILED; J5b is not changed."""
+    0.03 %, and so would the cone bound on every interval. The probe
+    reproduces each recorded verdict, phase 2's and phase 3's. Recorded
+    FAILED; J5b is not changed."""
     d = _load("h2-cutoff-j6.json")
     assert d["summary"]["runs_failing_j5b"] == 26 and d["summary"]["cases"] == 13
-    rec = {(r["case"]["sink_mm"], r["point_id"], r["seed"]): r for r in _load("H2-compliant.json")["runs"]
+    runs = _load("H2-compliant.json")["runs"]
+    rec = {(r["case"]["sink_mm"], r["point_id"], r["seed"]): r for r in runs
            if r["phase"] == 3 and r["case"].get("kind") == "shag_block"}
+    rec2 = {(r["case"]["sink_mm"], r["point_id"], r["seed"]): r for r in runs
+            if r["phase"] == 2 and r["metrics"].get("mode") == "forward"
+            and r["case"].get("kind") == "shag_block"}
     for c in d["cases"]:
         assert len(c["over"]) == 1
         o = c["over"][0]
         assert o["vertical"] is True and o["phase"] == 2 and 0.95 <= o["nz_min"] < 0.98
         assert 0.10 < o["normal_only_err"] < 0.125
-        assert abs(o["full_force_err"]) < 0.002 and o["judged_cone_every_interval"] < 0.001
-        assert c["worst_full_force_err"] < 0.002
+        assert abs(o["full_force_err"]) < 0.0005 and o["judged_cone_every_interval"] < 0.0005
+        assert c["worst_full_force_err"] < 0.0005
         r = rec[(c["sink_mm"], c["point_id"], c["seed"])]["metrics"]["h12_depth"]["balance"]["impulse"]
         assert c["j5b_phase3"]["worst_error"] == pytest.approx(r["worst_error"], rel=1e-9)
         assert r["pass"] is False
+        r2 = rec2[(c["sink_mm"], c["point_id"], c["seed"])]["metrics"]["h12_depth"]["balance"]["impulse"]
+        assert c["j5b_phase2"]["worst_error"] == pytest.approx(r2["worst_error"], rel=1e-9)
+        assert r2["pass"] is False and c["j5b_phase2"]["pass"] is False
 
 
 def test_h2_r1s_pivots_pass_j5b_and_e3_frees_more_under_the_rigid_chassis():
