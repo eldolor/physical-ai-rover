@@ -1,0 +1,30 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>3.329.C2 board additions</title>
+<style>
+body{font:15px/1.45 system-ui,sans-serif;margin:0;padding:16px;background:#fafaf7;color:#1d1d1b}
+h1{font-size:20px;margin:0 0 4px}h2{font-size:17px;margin:22px 0 6px}
+p{margin:6px 0}.muted{color:#5d5d58}
+.bar{border:1px solid #d6d5cf;border-radius:8px;padding:10px 12px;margin:8px 0;background:#fff}
+.met{color:#0b6b2f;font-weight:700}.not{color:#a3201b;font-weight:700}.nr{color:#6b5a0b;font-weight:700}
+table{border-collapse:collapse;width:100%;font-size:13px}td,th{border-bottom:1px solid #e4e3dd;padding:3px 4px;text-align:right}
+th:first-child,td:first-child{text-align:left}.scroll{overflow-x:auto}
+code{font-size:13px;background:#efeee9;padding:0 3px;border-radius:3px;word-break:break-all}
+</style></head><body>
+<h1>3.329.C2 &mdash; the balance board rocked back, and on the rug</h1>
+<p class="muted">Two conditions the attended Rover session (D6) may run that C2 did not predict: the board starting rocked back (its far end on the floor, the near end raised over the top plate, as in the 12-02 photo) and the board on the rug. Run exactly as C2 was: the Rover at the board's wheel-command level, friction 1.0, no safety veto. Every scene value is a [PLACEHOLDER] until D; the rocked board's rocker (radius 62.5 mm, width 0.10 m) is invented from the photo and named so.</p>
+<h2>R1 &mdash; sane at rest</h2><div class="bar"><p>Bar (C1's): each new scene, the Rover parked 1 m back for 60 s: nothing moves more than 1 mm, no pair deeper than 2 mm (the rug's own pairs left out: their sink is the calibrated layer).</p>
+<p><b>R1: <span class="met">MET</span></b></p>
+<div class="scroll"><table><tr><th>scene</th><th>house (preferred)</th><th>largest move mm</th><th>deepest pair mm</th><th>met</th></tr><tr><td>rocked</td><td>scaled_house (scaled_house)</td><td>0.116</td><td>0.48</td><td>yes</td></tr><tr><td>rocked</td><td>home_first_floor (home_first_floor)</td><td>0.116</td><td>0.48</td><td>yes</td></tr><tr><td>rug</td><td>home_first_floor (scaled_house)</td><td>0.004</td><td>0.00</td><td>yes</td></tr><tr><td>rug</td><td>home_first_floor (home_first_floor)</td><td>0.004</td><td>0.00</td><td>yes</td></tr></table></div><p class="muted">commit ec5e3b8bf, seed 0, friction 1.0, MuJoCo 4.1.0, 4 rows.</p>
+</div>
+<h2>R2 &mdash; the rocked start is what was built</h2><div class="bar"><p>Bar: every rocked run starts within 1.0&deg; of the computed tilt and with the raised end's underside over the top plate.</p>
+<p><b>R2: <span class="met">MET</span></b></p>
+<p>Computed tilt 12.02&deg;; worst start error 0.22&deg;; least underside over the plate 5.2 mm.</p>
+</div>
+<h2>(1) The board rocked back</h2><div class="bar"><p>Pushed square at 0.1, 0.2, 0.3 m/s, five runs each, the Rover's front 0.32 m short of the deck's near end. Rocks: the board tilts 2&deg; from its start; slides: it travels 10 mm; neither: a wall. "Over plate" is the highest deck corner above the top plate's top.</p>
+<div class="scroll"><table><tr><th>m/s</th><th>runs</th><th>response</th><th>tilt deg</th><th>travel cm</th><th>corner rise mm</th><th>corner over plate at deepest mm</th><th>most over plate mm</th><th>scan saw it</th><th>wheel / body m</th><th>Rover pitch deg</th><th>stalled</th><th>met the house</th></tr><tr><td>0.1</td><td>5</td><td>slides 5</td><td>0.2</td><td>19.7</td><td>1.5</td><td>22.3</td><td>22.9</td><td>5/5</td><td>0.59 / 0.59</td><td>2.2</td><td>0/5</td><td>0/5</td></tr><tr><td>0.2</td><td>5</td><td>slides 5</td><td>0.3</td><td>48.6</td><td>1.8</td><td>21.9</td><td>23.1</td><td>5/5</td><td>0.88 / 0.88</td><td>2.3</td><td>0/5</td><td>0/5</td></tr><tr><td>0.3</td><td>5</td><td>slides 5</td><td>0.3</td><td>77.5</td><td>2.4</td><td>22.1</td><td>23.3</td><td>5/5</td><td>1.18 / 1.17</td><td>3.2</td><td>0/5</td><td>0/5</td></tr></table></div><p class="muted">commit ec5e3b8bf, seed 0, friction 1.0, MuJoCo 4.1.0, 15 rows.</p>
+</div>
+<h2>(2) The board on the rug</h2><div class="bar"><p>Pushed square at 0.1, 0.2, 0.3 m/s, five runs each, the Rover's front 0.32 m short of the deck's near end. Rocks: the board tilts 2&deg; from its start; slides: it travels 10 mm; neither: a wall. "Over plate" is the highest deck corner above the top plate's top.</p>
+<div class="scroll"><table><tr><th>m/s</th><th>runs</th><th>response</th><th>tilt deg</th><th>travel cm</th><th>corner rise mm</th><th>corner over plate at deepest mm</th><th>most over plate mm</th><th>scan saw it</th><th>wheel / body m</th><th>Rover pitch deg</th><th>stalled</th><th>met the house</th></tr><tr><td>0.1</td><td>5</td><td>rocks and slides 2, slides 3</td><td>1.9</td><td>23.8</td><td>10.7</td><td>-68.0</td><td>-62.6</td><td>0/5</td><td>0.58 / 0.56</td><td>4.5</td><td>0/5</td><td>0/5</td></tr><tr><td>0.2</td><td>5</td><td>rocks and slides 5</td><td>2.1</td><td>51.6</td><td>12.2</td><td>-71.8</td><td>-62.4</td><td>0/5</td><td>0.88 / 0.84</td><td>5.1</td><td>0/5</td><td>0/5</td></tr><tr><td>0.3</td><td>5</td><td>rocks and slides 5</td><td>2.1</td><td>79.7</td><td>11.9</td><td>-70.3</td><td>-63.2</td><td>0/5</td><td>1.18 / 1.12</td><td>5.5</td><td>0/5</td><td>0/5</td></tr></table></div><p class="muted">commit ec5e3b8bf, seed 0, friction 1.0, MuJoCo 4.1.0, 15 rows.</p>
+</div>
+<p class="muted">Section file: docs/plans/ros-alignment/3.329-mujoco-contact-body.md (3.329.C2); records: r1_rest.json, c2_board_rocked.json, c2_board_rug.json beside this page; scene values: sim/mujoco_body/scenes/scenes.yaml.</p></body></html>
