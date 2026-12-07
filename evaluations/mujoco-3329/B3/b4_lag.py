@@ -186,14 +186,14 @@ def provenance() -> dict:
 def _save(name, runs, extra):
     import fcntl
     OUT.mkdir(parents=True, exist_ok=True)
-    with gzip.open(OUT / f"runs-{name}.json.gz", "wt") as f:
-        f.write(json.dumps([_clean(r) for r in runs]) + "\n")
     rec_p = OUT / "b4-lag.json"
     prov = provenance()
     # Read-modify-write under an exclusive lock: two invocations may overlap (review).
     import tempfile
     with open(Path(tempfile.gettempdir()) / "vision-picar-3329-b4-lag.lock", "w") as lk:
         fcntl.flock(lk, fcntl.LOCK_EX)
+        with gzip.open(OUT / f"runs-{name}.json.gz", "wt") as f:
+            f.write(json.dumps([_clean(r) for r in runs]) + "\n")
         rec = json.loads(rec_p.read_text()) if rec_p.exists() else {}
         rec[name] = dict(extra, **prov)
         tmp = rec_p.with_suffix(".json.tmp")

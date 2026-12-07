@@ -609,7 +609,8 @@ def test_b4lag_A_worst_run_age_live():
 def test_b4lag_L1_met_recorded():
     """L1 MET: readings exactly 3 periods (150 ms) old with no age of their
     own, the full sweep: 0 of 5,760 under 18 cm, worst 18.01 cm (thin), bars
-    2-4 met. B-3's failure is the scan's own age on top, not the body."""
+    2-4 met. So B-3's failure needs the scan's own age (and its per-point
+    skew) on top; this does not clear the body's real, aged scan."""
     r = _b4lag_record()["instant3@40"]
     assert r["runs"] == 5760 and r["under_18"] == 0
     assert r["verdicts"]["1 stopping distance"]["met"]

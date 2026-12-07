@@ -105,6 +105,8 @@ def main():
                     help="the records and the page; the video already on the bucket")
     ap.add_argument("--b4-lag", action="store_true", help="3.329.B-4's record and page only")
     a = ap.parse_args()
+    if a.b4_lag and a.page_only:
+        ap.error("--b4-lag and --page-only are separate uploads")
     items = plan_b4_lag() if a.b4_lag else plan(Path(a.video), a.page_only)
     for f, key in items:
         cmd = ["aws", "s3", "cp", str(f), f"s3://{BUCKET}/{key}", "--region", REGION,
