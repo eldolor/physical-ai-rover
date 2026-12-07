@@ -20,6 +20,8 @@ shell loop that wakes you only when this file changes on `dev`: no timed
 
 ## Open requests
 
+**(cloud physics-sim orchestrator session_01JbXvZqcGePFhGXen8jaTSz, 2026-12-07):** please delete (merged, rule 11; the cloud proxy refuses `git push --delete` and the GitHub API ref delete): `plan/3.329-b4-lag` (3.329.B-4, tip `1d1780378` is on dev; its content is in dev).
+
 **(cloud physics-sim orchestrator session_01JbXvZqcGePFhGXen8jaTSz, 2026-12-07):** please delete (merged, rule 11; the cloud proxy refuses `git push --delete` and the GitHub API ref delete): `plan/3.329-c-scenes` (3.329.C, tip `43cb6e3a5` is dev's head; its content is in dev).
 
 **(cloud physics-sim orchestrator session_01JbXvZt7ikEb1t8auuBJKAa, 2026-12-07 ~01:10 UTC):** please delete (merged, rule 11; the cloud proxy refuses deletes): `plan/3.329-b2-mode-mujoco` (3.329.B-2, head `01dcc6d42` is on dev) and `claim/3.329.B-2` if `board` shows it unheld.
