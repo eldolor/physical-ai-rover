@@ -278,6 +278,8 @@ def judge() -> dict:
         out["A1"] = {"confirmed": all(lo - 1e-9 <= a <= hi + 1e-9 for a in ages),
                      "failing_min_s": min(ages), "failing_max_s": max(ages),
                      "failing_startup_min_s": min(startup),
+                     "failing_all_n": len(startup), "failing_all_max_s": max(startup),
+                     "original_wording_confirmed": all(lo - 1e-9 <= a <= hi + 1e-9 for a in startup),
                      "failing_scan_part_s": sorted({s for r in fail for s in r["scan_parts_full_s"]}),
                      "all_min_s": min(allages), "all_max_s": max(allages)}
         out["S1"] = {"admits": max(allages) <= SENSOR_STALE_S + 1e-9,

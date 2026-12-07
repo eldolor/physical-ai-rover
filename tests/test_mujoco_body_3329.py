@@ -577,7 +577,9 @@ def test_b4lag_instant_scan_is_the_body_scan_at_rest():
 
 
 def test_b4lag_A_age_at_the_vet_recorded():
-    """A, A1 CONFIRMED (amended before its run: vets with the history full):
+    """A, A1 CONFIRMED as amended (history-full vets: 250-300 ms); NOT
+    CONFIRMED under the original wording (start-up vets included: 100-300 ms,
+    n=93). The amendment, before its run, followed a probe not kept:
     B-3's 4 failing runs reproduce (within 0.025 cm) and their vets read
     readings 250-300 ms old -- 150 ms of periods plus the scan's own 100-150 ms;
     the start-up vets 100-200 ms. The 200 sampled runs: 100-300 ms, none
@@ -591,6 +593,8 @@ def test_b4lag_A_age_at_the_vet_recorded():
     assert a1["confirmed"]
     assert a1["failing_min_s"] == pytest.approx(0.25) and a1["failing_max_s"] == pytest.approx(0.30)
     assert a1["failing_scan_part_s"] == [0.1, 0.15] and a1["failing_startup_min_s"] == pytest.approx(0.1)
+    assert not a1["original_wording_confirmed"] and a1["failing_all_n"] == 93
+    assert a1["failing_all_max_s"] == pytest.approx(0.30)
     assert SENSOR_STALE_S == 0.15
     assert not j["S1"]["admits"] and j["S1"]["max_total_age_s"] == pytest.approx(0.30)
     s = _b4lag_record()["age"]["sample"]

@@ -46,8 +46,13 @@ def build(rec: dict, age_runs: list, verdict: dict) -> str:
     a1, s1, l1, rp = verdict.get("A1"), verdict.get("S1"), verdict.get("L1"), verdict.get("A_reproduced")
     out.append('<h2>A &mdash; the age at the vet</h2><div class="bar">')
     if a1:
-        out.append(f'<p>A1 (B-3\'s ~250-350 ms from code): {_v(a1["confirmed"])} &mdash; on the 4 '
-                   f'failing runs every vet with its history full read a reading '
+        orig = a1["original_wording_confirmed"]
+        out.append(f'<p>A1 (B-3\'s ~250-350 ms from code): {"CONFIRMED" if a1["confirmed"] else "<b>NOT CONFIRMED</b>"} as amended (history-full '
+                   f'vets: {_ms(a1["failing_min_s"])}-{_ms(a1["failing_max_s"])}); '
+                   f'{"CONFIRMED" if orig else "<b>NOT CONFIRMED</b>"} under the original wording (start-up '
+                   f'vets included: {_ms(a1["failing_startup_min_s"])}-{_ms(a1["failing_all_max_s"])}, '
+                   f'n={a1["failing_all_n"]}). The amendment followed a one-run instrument probe that was not '
+                   f'kept. On the 4 failing runs every vet with its history full read a reading '
                    f'<b>{_ms(a1["failing_min_s"])}-{_ms(a1["failing_max_s"])}</b> old (the scan\'s own '
                    f'part {", ".join(_ms(s) for s in a1["failing_scan_part_s"])}); the start-up vets from '
                    f'{_ms(a1["failing_startup_min_s"])}. The 4 reproduce B-3\'s T within '
@@ -72,7 +77,9 @@ def build(rec: dict, age_runs: list, verdict: dict) -> str:
     if l1:
         r = rec["instant3@40"]
         out.append(f'<p>L1 (no run under 18 cm): {_v(l1["met"])} &mdash; {l1["under_18"]} of {l1["runs"]:,} '
-                   f'runs, worst <b>{l1["worst_T_cm"]:.2f} cm</b> at 150 ms; bars 2-4 '
+                   f'runs, worst <b>{l1["worst_T_cm"]:.2f} cm</b> against the 18.0 cm bar (a thin margin); the moving '
+                   f'vets read 0-150 ms (the 0, 50 and 100 ms ones start-up), so 150 ms applies to the '
+                   f'history-full vets; bars 2-4 '
                    f'{"met" if all(v["met"] for k, v in r["verdicts"].items() if not k.startswith("1 ")) else "NOT all met"}. With the '
                    f'scan\'s own age (and its per-point skew across a revolution) removed, the body holds '
                    f'3.36\'s bar, by a thin margin. This does not clear the body\'s real, aged scan: it says '

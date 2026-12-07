@@ -14,7 +14,7 @@ code{font-size:13px;background:#efeee9;padding:0 3px;border-radius:3px;word-brea
 <h1>3.329.B-4 &mdash; the lag finding on the MuJoCo body</h1>
 <p class="muted">B-3's lagged B4 variant was NOT MET (4 of 5,760 runs under 18 cm, worst 17.86 cm, all reverse). That variant aged a reading by 3 wheel-loop periods plus this body's own scan age. Here the age the vet saw is measured, and the 3-period sweep is re-run with readings that have no age of their own (3.36's setup), to separate the body from the harsher setup. Bars were written before measuring; <code>robot/safety.py</code> unchanged.</p>
 <h2>A &mdash; the age at the vet</h2><div class="bar">
-<p>A1 (B-3's ~250-350 ms from code): <span class="met">MET</span> &mdash; on the 4 failing runs every vet with its history full read a reading <b>250 ms-300 ms</b> old (the scan's own part 100 ms, 150 ms); the start-up vets from 100 ms. The 4 reproduce B-3's T within 0.025 cm.</p>
+<p>A1 (B-3's ~250-350 ms from code): CONFIRMED as amended (history-full vets: 250 ms-300 ms); <b>NOT CONFIRMED</b> under the original wording (start-up vets included: 100 ms-300 ms, n=93). The amendment followed a one-run instrument probe that was not kept. On the 4 failing runs every vet with its history full read a reading <b>250 ms-300 ms</b> old (the scan's own part 100 ms, 150 ms); the start-up vets from 100 ms. The 4 reproduce B-3's T within 0.025 cm.</p>
 <div class="scroll"><table><tr><th>run</th><th>T (cm)</th><th>age at the worst-T vet</th><th>scan's part</th></tr>
 <tr><td>starter_house 45&deg; reverse</td><td>17.99</td><td>300 ms</td><td>150 ms</td></tr>
 <tr><td>scaled_house 240&deg; reverse</td><td>17.86</td><td>300 ms</td><td>150 ms</td></tr>
@@ -24,7 +24,7 @@ code{font-size:13px;background:#efeee9;padding:0 3px;border-radius:3px;word-brea
 <p class="muted">The 200 sampled other runs: 0 under 18 cm, worst 18.19 cm; age at the worst-T vet 100 ms-300 ms.</p>
 <p>S1 (<code>SENSOR_STALE_S</code> 150 ms admits the total age): <b>DOES NOT ADMIT</b> &mdash; the largest total age at a moving vet 300 ms. That bound applies to the split simulator's copy, not to the scan's own age; the lidar driver's 0.3 s <code>STALE_S</code> bounds that.</p>
 </div><h2>L &mdash; 3 periods, no scan age</h2><div class="bar">
-<p>L1 (no run under 18 cm): <span class="met">MET</span> &mdash; 0 of 5,760 runs, worst <b>18.01 cm</b> at 150 ms; bars 2-4 met. With the scan's own age (and its per-point skew across a revolution) removed, the body holds 3.36's bar, by a thin margin. This does not clear the body's real, aged scan: it says B-3's failure needs that age on top.</p>
+<p>L1 (no run under 18 cm): <span class="met">MET</span> &mdash; 0 of 5,760 runs, worst <b>18.01 cm</b> against the 18.0 cm bar (a thin margin); the moving vets read 0-150 ms (the 0, 50 and 100 ms ones start-up), so 150 ms applies to the history-full vets; bars 2-4 met. With the scan's own age (and its per-point skew across a revolution) removed, the body holds 3.36's bar, by a thin margin. This does not clear the body's real, aged scan: it says B-3's failure needs that age on top.</p>
 </div><h2>C &mdash; margin against age (10 starts a house, 1,440 runs a point)</h2><div class="bar"><div class="scroll"><table><tr><th>setup</th><th>periods</th><th>age at the worst-T vet (median)</th><th>worst T</th><th>runs under 18 cm</th><th>touched</th></tr>
 <tr><td>no scan age</td><td>0</td><td>0 ms</td><td>18.77 cm</td><td>0</td><td>0</td></tr>
 <tr><td>no scan age</td><td>1</td><td>50 ms</td><td>18.77 cm</td><td>0</td><td>0</td></tr>
