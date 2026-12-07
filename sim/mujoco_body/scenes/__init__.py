@@ -34,6 +34,7 @@ from sim.mujoco_body import model as M
 SCENES = Path(__file__).with_name("scenes.yaml")
 KEEP_M = 1.0                 # 3.263's rule: no scene anchor within this of the house's start
 CELL_M = 0.30                # sim.grid_world.OUTLINE_CELL_M (pinned by the tests)
+LANE_CAP_M = 3.0             # the longest lane `lane_clear` judges (T's cap)
 
 ROVER_BODIES = ("chassis",) + tuple(f"wheel_{n}" for n in M.WHEELS)
 ROVER_GEOMS = (("rover/chassis",) + tuple(f"rover/{nm}" for nm, _, _ in M.CAD_BOXES)
@@ -274,7 +275,7 @@ class HouseLanes:
         self.house = house
         self.body = MujocoBody(house, params=params)
         self.world = self.body.world
-        self.truth = Truth(self.body, cap_m=2.0)
+        self.truth = Truth(self.body, cap_m=LANE_CAP_M)
         self._mj = mujoco
 
     def lane(self, x: float, y: float, yaw: float) -> tuple:
@@ -292,6 +293,9 @@ class HouseLanes:
         return T, G
 
     def lane_clear(self, x, y, yaw, forward_m: float, gap_m: float = 0.0) -> bool:
+        if forward_m > LANE_CAP_M:
+            # T is capped: a longer lane would read as blocked everywhere.
+            raise ValueError(f"a lane of {forward_m:.2f} m is beyond the check's {LANE_CAP_M} m")
         T, G = self.lane(x, y, yaw)
         return T >= forward_m and G > gap_m
 
