@@ -73,12 +73,14 @@ def build(rec: dict, age_runs: list, verdict: dict) -> str:
         r = rec["instant3@40"]
         out.append(f'<p>L1 (no run under 18 cm): {_v(l1["met"])} &mdash; {l1["under_18"]} of {l1["runs"]:,} '
                    f'runs, worst <b>{l1["worst_T_cm"]:.2f} cm</b> at 150 ms; bars 2-4 '
-                   f'{"met" if all(v["met"] for v in r["verdicts"].values()) else "NOT all met"}. With the '
+                   f'{"met" if all(v["met"] for k, v in r["verdicts"].items() if not k.startswith("1 ")) else "NOT all met"}. With the '
                    f'scan\'s own age removed the body holds 3.36\'s bar, by a thin margin.</p>')
     out.append('</div><h2>C &mdash; margin against age (10 starts a house, 1,440 runs a point)</h2>'
                '<div class="bar"><div class="scroll"><table><tr><th>setup</th><th>periods</th>'
                '<th>age at the worst-T vet (median)</th><th>worst T</th><th>runs under 18 cm</th>'
                '<th>touched</th></tr>')
+    if not any(k.startswith("curve-") for k in rec):
+        out.append('<tr><td colspan="6">C not run yet</td></tr>')
     for kind, what in (("instant", "no scan age"), ("aged", "B-3's: plus the scan's own age")):
         pts = sorted((v["lag"], v) for k, v in rec.items() if k.startswith(f"curve-{kind}-"))
         for lag, v in pts:

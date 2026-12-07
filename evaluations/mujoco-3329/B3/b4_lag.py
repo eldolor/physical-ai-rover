@@ -172,16 +172,33 @@ def _clean(r):
     return out
 
 
+def provenance() -> dict:
+    """B-3's provenance, `+dirty` also when this runner is (review)."""
+    import subprocess
+    p = b4.provenance()
+    dirty = subprocess.run(["git", "status", "--porcelain", "--", str(Path(__file__).resolve())],
+                           cwd=ROOT, capture_output=True, text=True, check=True).stdout.strip()
+    if dirty and not p["_commit"].endswith("+dirty"):
+        p["_commit"] += "+dirty"
+    return p
+
+
 def _save(name, runs, extra):
+    import fcntl
     OUT.mkdir(parents=True, exist_ok=True)
     with gzip.open(OUT / f"runs-{name}.json.gz", "wt") as f:
         f.write(json.dumps([_clean(r) for r in runs]) + "\n")
     rec_p = OUT / "b4-lag.json"
-    rec = json.loads(rec_p.read_text()) if rec_p.exists() else {}
-    rec[name] = dict(extra, **b4.provenance())
-    tmp = rec_p.with_suffix(".json.tmp")
-    tmp.write_text(json.dumps(rec, indent=1, sort_keys=True) + "\n")
-    tmp.replace(rec_p)
+    prov = provenance()
+    # Read-modify-write under an exclusive lock: two invocations may overlap (review).
+    import tempfile
+    with open(Path(tempfile.gettempdir()) / "vision-picar-3329-b4-lag.lock", "w") as lk:
+        fcntl.flock(lk, fcntl.LOCK_EX)
+        rec = json.loads(rec_p.read_text()) if rec_p.exists() else {}
+        rec[name] = dict(extra, **prov)
+        tmp = rec_p.with_suffix(".json.tmp")
+        tmp.write_text(json.dumps(rec, indent=1, sort_keys=True) + "\n")
+        tmp.replace(rec_p)
 
 
 def _summary(runs) -> dict:
@@ -251,7 +268,8 @@ def judge() -> dict:
     if "age" in rec:
         runs = load_runs("age")
         fail = [r for r in runs if r["b3_failing"]]
-        repro = max(abs((r["T_after_move"] or math.inf) - r["b3_T_after_move"]) for r in fail)
+        repro = max(abs((math.inf if r["T_after_move"] is None else r["T_after_move"])
+                        - r["b3_T_after_move"]) for r in fail)
         ages = [a for r in fail for a in r["ages_full_s"]]          # amendment: history full
         startup = [a for r in fail for a in r["ages_moving_s"]]
         allages = [a for r in runs for a in r["ages_moving_s"]]

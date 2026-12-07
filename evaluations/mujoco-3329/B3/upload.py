@@ -56,10 +56,11 @@ def plan(video: Path, page_only: bool = False) -> list:
              (HERE / "b7" / "b7.json", f"{PREFIX}/b7.json"),
              (HERE / "results.html", f"{PREFIX}/results.html")]
     if page_only:
-        from control.evaluation_shelf import S3EvaluationShelf
-        listed = {o["key"] for o in S3EvaluationShelf(BUCKET).list()["objects"]}
-        if items[0][1] not in listed:
-            raise ValueError(f"--page-only: the bucket does not list {items[0][1]}")
+        # The key itself, not the shelf's newest-N listing (review).
+        p = subprocess.run(["aws", "s3api", "head-object", "--bucket", BUCKET, "--key", items[0][1],
+                            "--region", REGION], capture_output=True, text=True, timeout=60)
+        if p.returncode != 0:
+            raise ValueError(f"--page-only: the bucket has no {items[0][1]}: {p.stderr.strip()}")
         items = items[1:]
     for f, key in items:
         if not f.exists():
@@ -76,6 +77,25 @@ def plan(video: Path, page_only: bool = False) -> list:
     return items
 
 
+def plan_b4_lag() -> list:
+    """3.329.B-4's record and page (the page last), refused if the page is
+    not what its records build."""
+    from control.evaluation_shelf import check_key
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("b3_b4_lag_page", HERE / "b4_lag_page.py")
+    page = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(page)
+    items = [(HERE / "results" / "b4-lag" / "b4-lag.json", f"{PREFIX}/b4-lag.json"),
+             (page.PAGE, page.KEY)]
+    for f, key in items:
+        if not f.exists() or f.is_symlink():
+            raise ValueError(f"missing or a symlink: {f}")
+        check_key(key)
+    if page.PAGE.read_text() != page.render():
+        raise ValueError("results-b4-lag.html is not what its records build: run b4_lag_page.py")
+    return items
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--dry-run", action="store_true")
@@ -83,8 +103,9 @@ def main():
     ap.add_argument("--video", default=str(HERE / "out" / "survey-scaled_house.mp4"))
     ap.add_argument("--page-only", action="store_true",
                     help="the records and the page; the video already on the bucket")
+    ap.add_argument("--b4-lag", action="store_true", help="3.329.B-4's record and page only")
     a = ap.parse_args()
-    items = plan(Path(a.video), a.page_only)
+    items = plan_b4_lag() if a.b4_lag else plan(Path(a.video), a.page_only)
     for f, key in items:
         cmd = ["aws", "s3", "cp", str(f), f"s3://{BUCKET}/{key}", "--region", REGION,
                "--content-type", TYPES[f.suffix], "--only-show-errors"]

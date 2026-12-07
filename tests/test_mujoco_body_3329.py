@@ -612,7 +612,8 @@ def test_b4lag_L1_met_recorded():
     2-4 met. B-3's failure is the scan's own age on top, not the body."""
     r = _b4lag_record()["instant3@40"]
     assert r["runs"] == 5760 and r["under_18"] == 0
-    assert all(v["met"] for v in r["verdicts"].values())
+    assert r["verdicts"]["1 stopping distance"]["met"]
+    assert all(v["met"] for k, v in r["verdicts"].items() if not k.startswith("1 "))   # bars 2-4
     assert r["worst_T_after_move_cm"] == pytest.approx(18.01)
     assert r["age_at_worst_s"]["max"] == pytest.approx(0.15)
     assert _b3("b4_lag").judge()["L1"]["met"]
@@ -626,3 +627,9 @@ def test_b4lag_L_worst_run_live():
     assert r["T_after_move"] == pytest.approx(18.11, abs=0.05) and r["age_at_worst_s"] == pytest.approx(0.15)
     r = lag.run_one("starter_house", 3.3733, 2.6415, 15, -1, "instant", 3)
     assert r["T_after_move"] == pytest.approx(18.01, abs=0.05) and r["T_after_move"] >= 18.0
+
+
+def test_b4lag_page_is_what_its_records_build():
+    """The committed page matches its records (review): rebuild it after a run."""
+    page = _b3("b4_lag_page")
+    assert page.PAGE.read_text() == page.render()
