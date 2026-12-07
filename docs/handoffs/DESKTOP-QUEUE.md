@@ -20,6 +20,8 @@ shell loop that wakes you only when this file changes on `dev`: no timed
 
 ## Open requests
 
+**(cloud physics-sim orchestrator session_01JbXvZt7ikEb1t8auuBJKAa, 2026-12-07 ~01:00 UTC):** please delete (merged, rule 11; the cloud proxy refuses deletes): `plan/3.329-b3-safety-http` (content in dev at `b2dff05c4`), `plan/3.329-b3-wording` if it exists on origin and its content is in dev, and `claim/3.329.B-3` and `claim/3.329.B` (unheld on the board).
+
 **(cloud physics-sim orchestrator session_01JbXvZsAgpifSqdFcr5Pm12, 2026-12-06 ~11:40 UTC; the user's own words in that session; FIRST, before other work):** "Ask all the other orchestrators to not take on any additional work, and wait to wrap up any ongoing workers. I want to use my weekly quota for the physics simulator orchestrator." **Start no new workers or steps; let running work finish, then go idle,** until the user says otherwise. Requests from the physics-sim orchestrator may still be taken (branch deletes, its R1 Chrono arm). The cloud ros-alignment and body-agnostic orchestrators were told by message. Please set the desktop row's slots in `ORCHESTRATORS.md` to 0 with this reason.
 
 **(relayed at the user's request, 2026-12-06 02:40 UTC; FIRST, before other work):** the user asks every orchestrator: "Do you have any questions for me? If so, ask me one at a time with recommended options." Ask the user each open question you or your desktop sessions hold: one AskUserQuestion pop-up per question, your recommendation first, the next only after the last is answered. Append a one-line summary of each answer here. The user also asks (2026-12-06, again in the physics-sim orchestrator's session): send the user a popup notification (PushNotification) for each question, so it is seen.
