@@ -110,7 +110,13 @@ def params():
 
 @lru_cache(maxsize=None)
 def scene_file():
-    return SC.load_scenes()
+    S = SC.load_scenes()
+    # model.py gives the floor plane, and a hard slab's pair, the tyre's
+    # friction (MuJoCo takes the larger of two): the scene file must agree.
+    for k in ("hardwood", "edge"):
+        if S[k]["friction"] != FRICTION:
+            raise ValueError(f"scenes.yaml {k}.friction {S[k]['friction']} is not the run's tyre {FRICTION}")
+    return S
 
 
 @lru_cache(maxsize=None)
@@ -119,8 +125,8 @@ def lanes(house):
 
 
 @lru_cache(maxsize=None)
-def soft(height: float, sink: float, damping: float) -> dict:
-    return SC.calibrate_sink(params(), height, sink, damping)
+def soft(height: float, sink: float, damping: float, mu: float) -> dict:
+    return SC.calibrate_sink(params(), height, sink, damping, mu=mu)
 
 
 def edge_soft(kind: str, height: float):
@@ -129,10 +135,10 @@ def edge_soft(kind: str, height: float):
         return None
     if kind == "soft":
         E = S["edge"]
-        return soft(height, height * E["soft_sink_fraction"], E["soft_damping_ratio"])
+        return soft(height, height * E["soft_sink_fraction"], E["soft_damping_ratio"], E["friction"])
     if kind == "shag":
         Sh = S["shag"]
-        return soft(Sh["height_m"], Sh["sink_m"], Sh["damping_ratio"])
+        return soft(Sh["height_m"], Sh["sink_m"], Sh["damping_ratio"], Sh["friction"])
     raise ValueError(kind)
 
 
@@ -310,7 +316,8 @@ def scene_at(kind: str, arg, anchor, heading):
     if kind.startswith("edge-"):
         ek, h = arg
         E = S["edge"]
-        return SC.slab("edge", anchor, heading, h, E["depth_m"], E["width_m"], soft=edge_soft(ek, h)), 0.0
+        return SC.slab("edge", anchor, heading, h, E["depth_m"], E["width_m"], soft=edge_soft(ek, h),
+                       friction=E["friction"]), 0.0
     if kind == "shag":
         Sh = S["shag"]
         return SC.slab("shag", anchor, heading, Sh["height_m"], Sh["depth_m"], Sh["width_m"],
@@ -397,7 +404,7 @@ def edge_run(kind: str, height: float, angle: int, v: float, i: int) -> dict:
                        soft=edge_soft("shag", height))
     else:
         frag = SC.slab("edge", pl["anchor"], normal, height, S["edge"]["depth_m"], S["edge"]["width_m"],
-                       soft=edge_soft(kind, height))
+                       soft=edge_soft(kind, height), friction=S["edge"]["friction"])
     body = build(house, pl["start"], frag)
     probe = Probe(body, watch=("edge",))
     n = SC.unit(normal)

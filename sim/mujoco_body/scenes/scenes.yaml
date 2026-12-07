@@ -10,10 +10,12 @@
 # Units: SI (kg, m, s).
 
 hardwood:
-  # The house's floor plane is the hardwood: its friction is the tyre's
-  # (MuJoCo takes the larger of a pair's two), so a hardwood value below the
-  # tyre's would change nothing. [PLACEHOLDER] D1 (E fits it).
-  note: the floor plane, friction per params.yaml tyre.friction
+  # The house's floor plane is the hardwood. model.py gives the plane the
+  # tyre's friction (MuJoCo takes the larger of a pair's two), so a run
+  # states its tyre friction and the hardwood's together: runs.py refuses a
+  # run where they differ. C runs at 1.0 (the user, 2026-12-06); `mode:
+  # mujoco` still runs at params.yaml's 0.7 [PLACEHOLDER] until E fits it.
+  friction: 1.0             # [PLACEHOLDER] D1, D2, D3 (E fits it)
 
 edge:                       # a mat lip, a rug edge or a tile lip: a slab whose near face is the edge
   heights_m: [0.003, 0.006, 0.012, 0.020]   # C's text; each house edge measured at D4 (calipers)
@@ -23,6 +25,7 @@ edge:                       # a mat lip, a rug edge or a tile lip: a slab whose 
   # soft: a compliant slab (a rug edge): the pile gives under the Rover.
   soft_sink_fraction: 0.3   # [PLACEHOLDER] D4/D5: the Rover's rest sink on the slab, a share of its height
   soft_damping_ratio: 0.7   # [PLACEHOLDER] not in D. A1 patch.damping_ratio
+  friction: 1.0             # [PLACEHOLDER] D4: the slab's surface against the tyre (a soft slab's pair carries it)
 
 shag:                       # a patch of pile: a compliant layer (soft contact)
   height_m: 0.020           # [PLACEHOLDER] D5: the pile's height. A1 patch.thickness
@@ -30,6 +33,7 @@ shag:                       # a patch of pile: a compliant layer (soft contact)
   damping_ratio: 0.7        # [PLACEHOLDER] not in D. A1 patch.damping_ratio
   depth_m: 1.8              # [PLACEHOLDER] D5: the patch along the Rover's path
   width_m: 1.4              # [PLACEHOLDER] D5: the patch across it
+  friction: 1.0             # [PLACEHOLDER] D5, D2: the pile against the tyre (its pair carries it)
 
 corner:                     # 3.248's S5: a wall alongside and a step ahead, below the lidar's plane
   step_height_m: 0.10       # [PLACEHOLDER] not in D: S5's bottom stair, below the scan plane (this model's lidar site, xacro laser_z + wheel radius, 0.12 m)

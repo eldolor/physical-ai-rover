@@ -130,14 +130,16 @@ def footprint_clear(world, rects) -> bool:
 # -- the pieces ------------------------------------------------------------------
 
 def box(name: str, cls: str, centre_xy, z_lo: float, z_hi: float, half_xy, yaw: float,
-        material: str = "mat_wall") -> dict:
-    """A static box, yawed, from `z_lo` to `z_hi`: terrain or obstacle."""
+        material: str = "mat_wall", friction: float | None = None) -> dict:
+    """A static box, yawed, from `z_lo` to `z_hi`: terrain or obstacle;
+    `friction` its sliding friction (None: MuJoCo's default, 1)."""
     grp = {"terrain": M.G_TERRAIN, "obstacle": M.G_OBSTACLE}[cls]
     c = (centre_xy[0], centre_xy[1], (z_lo + z_hi) / 2)
     hs = (half_xy[0], half_xy[1], (z_hi - z_lo) / 2)
     return {"world": f'<geom name="{name}" type="box" pos="{_f(c)}" size="{_f(hs)}" '
                      f'quat="{_f(yaw_quat(yaw))}" group="{grp}" contype="0" conaffinity="1" '
-                     f'material="{material}"/>'}
+                     + (f'friction="{float(friction)!r} 0.005 0.0001" ' if friction is not None else '')
+                     + f'material="{material}"/>'}
 
 
 def soft_box(name: str, centre_xy, height: float, half_xy, yaw: float, timeconst: float,
@@ -157,16 +159,18 @@ def soft_box(name: str, centre_xy, height: float, half_xy, yaw: float, timeconst
 
 
 def slab(name: str, anchor, normal_yaw: float, height: float, depth: float, width: float, *,
-         soft: dict | None = None, x0: float = 0.0) -> dict:
+         soft: dict | None = None, x0: float = 0.0, friction: float | None = None) -> dict:
     """A slab whose near face (the edge) is the line through `anchor` square to
     `normal_yaw`, running `depth` past it (from `x0` along the normal) and
-    `width` along it. `soft`: {"timeconst", "damping", "mu"} for a compliant one."""
+    `width` along it. `soft`: {"timeconst", "damping", "mu"} for a compliant one
+    (its pairs carry `mu`); `friction`: a rigid one's surface."""
     centre, half, _ = slab_rect(anchor, normal_yaw, depth, width, x0)
     if soft:
         return soft_box(name, centre, height, half, normal_yaw, soft["timeconst"], soft["damping"],
                         soft["mu"])
     return merge({"asset": _material("mat_scene_hard")},
-                 box(name, "terrain", centre, 0.0, height, half, normal_yaw, material="mat_scene_hard"))
+                 box(name, "terrain", centre, 0.0, height, half, normal_yaw, material="mat_scene_hard",
+                     friction=friction))
 
 
 def corner(anchor, heading: float, S: dict, side: int = +1) -> dict:
@@ -247,12 +251,14 @@ def rest_height(params, scene=None, start_z: float = 0.0, settle_s: float = 1.0)
     return float(b.d.qpos[b.root_qadr + 2])
 
 
-def calibrate_sink(params, height: float, sink: float, damping: float, *, iters: int = 16) -> dict:
+def calibrate_sink(params, height: float, sink: float, damping: float, *, mu: float | None = None,
+                   iters: int = 16) -> dict:
     """The layer's solref time constant at which the Rover, parked on a wide
     patch of it, rests `sink` lower than on a rigid slab of the same height
     (A1's calibration, `evaluations/mujoco-3329/engines/mujoco/SETUP.md`).
-    Bisection in log time constant between 2 steps and 0.5 s."""
-    mu = params.tyre["friction"]
+    Bisection in log time constant between 2 steps and 0.5 s. `mu`: the
+    layer's friction against the tyre (its pairs carry it), else the tyre's."""
+    mu = params.tyre["friction"] if mu is None else float(mu)
     z_rigid = rest_height(params, slab("cal", (-2.0, 0.0), 0.0, height, 4.0, 4.0), start_z=height)
 
     def sink_at(tc):
