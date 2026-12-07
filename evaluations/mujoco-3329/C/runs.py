@@ -278,6 +278,19 @@ def stalled(rows, t0, t1) -> bool:
     return _still_windows(rows, t0, t1, need_belly=False)
 
 
+def place_in(prefer: str, seed: str, start_of, **kw) -> tuple:
+    """(house, placement): the run's own house first, the other when 3.263's
+    rule, the footprint and the lane admit nothing there (scaled_house is
+    8.1 x 4.2 m: the larger pieces rarely fit). The row records both."""
+    order = [prefer] + [h for h in HOUSES if h != prefer]
+    for h in order:
+        try:
+            return h, SC.place(lanes(h), seed, start_of, **kw)
+        except SC.NoPlacement:
+            continue
+    raise SC.NoPlacement(f"no placement in {order} for {seed}")
+
+
 def build(house, start, scene, start_z=0.0, visuals=False, render_size=(960, 540)) -> MujocoBody:
     x, y, yaw = start
     return MujocoBody(house, params=params(), pose=M.world_to_grid(x, y, yaw, SC.CELL_M), scene=scene,
@@ -357,8 +370,9 @@ def c1_run(kind: str, arg, house: str) -> dict:
     def start_of(anchor, h):
         u = SC.unit(h)
         return anchor[0] - u[0] * back, anchor[1] - u[1] * back, h
-    pl = SC.place(lanes(house), f"c1-{kind}-{house}-{SEED}", start_of, forward_m=REST_OFF_M - 0.05,
-                  footprint_of=lambda a, h: footprint_at(kind, arg, a, h))
+    prefer = house
+    house, pl = place_in(prefer, f"c1-{kind}-{prefer}-{SEED}", start_of, forward_m=REST_OFF_M - 0.05,
+                         footprint_of=lambda a, h: footprint_at(kind, arg, a, h))
     frag, _ = scene_at(kind, arg, pl["anchor"], pl["heading"])
     body = build(house, pl["start"], frag)
     p0 = body.body_positions()
@@ -370,7 +384,7 @@ def c1_run(kind: str, arg, house: str) -> dict:
         worst_pen = max(worst_pen, b.max_penetration())
     body.advance(REST_S, each_step=each)
     worst_move = max(worst_move, float(np.abs(body.body_positions() - p0).max()))
-    return {"scene": kind, "house": house, "placement": pl, "rest_s": REST_S,
+    return {"scene": kind, "house": house, "preferred_house": prefer, "placement": pl, "rest_s": REST_S,
             "max_displacement_m": r6(worst_move), "max_penetration_m": r6(worst_pen),
             "met": worst_move <= REST_MOVE_BAR_M and worst_pen <= REST_PEN_BAR_M}
 
@@ -391,7 +405,7 @@ def edge_kinds() -> tuple:
 
 
 def edge_run(kind: str, height: float, angle: int, v: float, i: int) -> dict:
-    house = HOUSES[i % 2]
+    prefer = HOUSES[i % 2]
     th = math.radians(angle)
     along = EDGE_START_M / math.cos(th)
 
@@ -400,7 +414,7 @@ def edge_run(kind: str, height: float, angle: int, v: float, i: int) -> dict:
         return anchor[0] - u[0] * along, anchor[1] - u[1] * along, h
     seed = f"c3-{kind}-{int(round(height * 1000))}-{angle}-{v}-{i}-{SEED}"
     S = scene_file()
-    pl = SC.place(lanes(house), seed, start_of, forward_m=(EDGE_START_M + PAST_M + 0.15) / math.cos(th),
+    house, pl = place_in(prefer, seed, start_of, forward_m=(EDGE_START_M + PAST_M + 0.15) / math.cos(th),
                   jitter=JITTER, footprint_of=lambda a, h: [SC.slab_rect(a, h + th, S["edge"]["depth_m"],
                                                                          S["edge"]["width_m"])])
     normal = pl["heading"] + th
@@ -427,7 +441,7 @@ def edge_run(kind: str, height: float, angle: int, v: float, i: int) -> dict:
     x0, y0 = rows[0][1], rows[0][2]
     body_travel = math.hypot(rows[-1][1] - x0, rows[-1][2] - y0)
     rim = abs(rows[-1][8])
-    return {"edge": kind, "height_m": height, "angle_deg": angle, "speed_m_s": v, "i": i, "house": house,
+    return {"edge": kind, "height_m": height, "angle_deg": angle, "speed_m_s": v, "i": i, "house": house, "preferred_house": prefer,
             "placement": pl, "outcome": "crossed" if crossed else "held",
             "t_cross_s": r6(t_end) if crossed else None, "t_end_s": r6(t_end), "t_nominal_s": r6(t_nom),
             "first_contact_s": r6(first),
@@ -462,7 +476,7 @@ def _plate_top(body):
 
 
 def board_run(v: float, i: int) -> dict:
-    house = HOUSES[i % 2]
+    prefer = HOUSES[i % 2]
     S = scene_file()
     B = S["board"]
     half_len = M.Geometry().length / 2
@@ -481,7 +495,7 @@ def board_run(v: float, i: int) -> dict:
         u = SC.unit(h)
         c = np.asarray(a) + u * push / 2
         return [(tuple(c), (B["deck_length_m"] / 2 + push / 2, B["deck_width_m"] / 2), h)]
-    pl = SC.place(lanes(house), seed, start_of, forward_m=reach, jitter=JITTER, footprint_of=swept)
+    house, pl = place_in(prefer, seed, start_of, forward_m=reach, jitter=JITTER, footprint_of=swept)
     body = build(house, pl["start"], SC.board(pl["anchor"], pl["heading"], S))
     bid = mujoco.mj_name2id(body.m, mujoco.mjtObj.mjOBJ_BODY, "board")
     bq = body.m.jnt_qposadr[mujoco.mj_name2id(body.m, mujoco.mjtObj.mjOBJ_JOINT, "board_root")]
@@ -526,7 +540,7 @@ def board_run(v: float, i: int) -> dict:
     rim = abs(rows[-1][8])
     rocks, slides = track["tilt"] >= ROCK_DEG, track["travel"] >= SLIDE_M
     scan = {g: probe.scan[g] for g in board_geoms}
-    return {"speed_m_s": v, "i": i, "house": house, "placement": pl, "t_drive_s": r6(t_drive),
+    return {"speed_m_s": v, "i": i, "house": house, "preferred_house": prefer, "placement": pl, "t_drive_s": r6(t_drive),
             "response": "rocks" if rocks and not slides else "slides" if slides and not rocks
             else "rocks and slides" if rocks else "wall",
             "board_tilt_max_deg": r6(track["tilt"]), "board_travel_m": r6(track["travel"]),
@@ -556,7 +570,7 @@ def c2_jobs():
 def shag_run(floor: str, test: str, a, w: float, i: int) -> dict:
     """`test` "straight": 1 m at `w` m/s; "pivot": `a` degrees in place, the
     wheels at `w` m/s, stopped when the encoders say `a` at the nominal track."""
-    house = HOUSES[i % 2]
+    prefer = HOUSES[i % 2]
     S = scene_file()
     Sh = S["shag"]
     inside = 0.40 if test == "straight" else 0.70
@@ -566,7 +580,7 @@ def shag_run(floor: str, test: str, a, w: float, i: int) -> dict:
         return anchor[0] + u[0] * inside, anchor[1] + u[1] * inside, h
     seed = f"shag-{floor}-{test}-{a}-{w}-{i}-{SEED}"
     fwd = STRAIGHT_M + 0.15 if test == "straight" else 0.0
-    pl = SC.place(lanes(house), seed, start_of, forward_m=fwd,
+    house, pl = place_in(prefer, seed, start_of, forward_m=fwd,
                   gap_m=PIVOT_GAP_M if test == "pivot" else 0.0, jitter=JITTER,
                   footprint_of=lambda a, h: [SC.slab_rect(a, h, Sh["depth_m"], Sh["width_m"])])
     if floor == "shag":
@@ -601,7 +615,7 @@ def shag_run(floor: str, test: str, a, w: float, i: int) -> dict:
         turned += (q[4] - p[4] + math.pi) % (2 * math.pi) - math.pi
     rim = abs(rows[-1][8]) if test == "straight" else None
     travel = math.hypot(x1 - x0, y1 - y0)
-    out = {"floor": floor, "test": test, "angle_deg": a, "speed_m_s": w, "i": i, "house": house, "placement": pl,
+    out = {"floor": floor, "test": test, "angle_deg": a, "speed_m_s": w, "i": i, "house": house, "preferred_house": prefer, "placement": pl,
            "completed": done, "t_s": r6(body.time if test == "straight" else t_cmd),
            "pitch_max_deg": r6(max(abs(r[5]) for r in rows)), "roll_max_deg": r6(max(abs(r[6]) for r in rows)),
            "z_rest_m": r6(z_rest), "body_travel_m": r6(travel),
@@ -630,7 +644,7 @@ def shag_jobs():
 # -- the corner ---------------------------------------------------------------------
 
 def corner_run(v: float, i: int) -> dict:
-    house = HOUSES[i % 2]
+    prefer = HOUSES[i % 2]
     S = scene_file()
     side = +1 if (i // 2) % 2 == 0 else -1     # independent of the house (i % 2): L, L, R, R, L
 
@@ -638,7 +652,7 @@ def corner_run(v: float, i: int) -> dict:
         u = SC.unit(h)
         return anchor[0] - u[0] * CORNER_START_M, anchor[1] - u[1] * CORNER_START_M, h
     seed = f"corner-{v}-{i}-{SEED}"
-    pl = SC.place(lanes(house), seed, start_of, forward_m=CORNER_START_M + 0.05, jitter=JITTER,
+    house, pl = place_in(prefer, seed, start_of, forward_m=CORNER_START_M + 0.05, jitter=JITTER,
                   footprint_of=lambda a, h: SC.corner_rects(a, h, S, side))
     body = build(house, pl["start"], SC.corner(pl["anchor"], pl["heading"], S, side=side))
     probe = Probe(body, watch=("corner_step", "corner_wall"), scan_targets=("corner_step", "corner_wall"))
@@ -660,7 +674,7 @@ def corner_run(v: float, i: int) -> dict:
     astern = float(np.array([xa - xb, ya - yb]) @ u)
     rows = probe.rows
     z0 = rows[0][3]
-    return {"speed_m_s": v, "i": i, "house": house, "wall_side": "left" if side > 0 else "right",
+    return {"speed_m_s": v, "i": i, "house": house, "preferred_house": prefer, "wall_side": "left" if side > 0 else "right",
             "placement": pl, "touched_step": first is not None, "first_contact_s": r6(first),
             "rover_on_step": sorted(probe.touching.get("corner_step", ())),
             "touched_wall": "corner_wall" in probe.first, "rover_on_wall": sorted(probe.touching.get("corner_wall", ())),

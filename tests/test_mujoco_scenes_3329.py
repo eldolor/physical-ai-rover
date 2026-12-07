@@ -196,7 +196,7 @@ def test_the_records_provenance_is_pinned():
 
 def test_c1_is_met_in_the_record():
     r = _rec("c1.json")
-    assert {(x["scene"], x["house"]) for x in r["rows"]} == {
+    assert {(x["scene"], x["preferred_house"]) for x in r["rows"]} == {
         (k, h) for k, _ in _mod("runs").c1_scenes() for h in ("scaled_house", "home_first_floor")}
     for x in r["rows"]:
         assert x["max_displacement_m"] <= 0.001 and x["max_penetration_m"] <= 0.002 and x["met"], x

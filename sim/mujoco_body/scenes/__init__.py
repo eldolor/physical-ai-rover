@@ -375,6 +375,11 @@ class HouseLanes:
         return T >= forward_m and G > gap_m
 
 
+class NoPlacement(ValueError):
+    """No cell and heading in this house passes the rule, the footprint and
+    the lane (a lane beyond the check's cap is a plain ValueError instead)."""
+
+
 def place(lanes: HouseLanes, seed: str, start_of, forward_m: float, gap_m: float = 0.0,
           jitter: tuple = (0.0, 0.0), footprint_of=None) -> dict:
     """The first (cell, heading) in seeded order whose Rover start
@@ -399,4 +404,4 @@ def place(lanes: HouseLanes, seed: str, start_of, forward_m: float, gap_m: float
             if lanes.lane_clear(x, y, yaw, forward_m, gap_m):
                 return {"cell": list(cell), "anchor": list(anchor), "heading": h,
                         "start": [x, y, yaw], "jitter": [dl, dh]}
-    raise ValueError(f"no placement in {lanes.house} for {seed}")
+    raise NoPlacement(f"no placement in {lanes.house} for {seed}")
