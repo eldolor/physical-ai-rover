@@ -197,7 +197,7 @@ def test_the_records_provenance_is_pinned():
 def test_c1_is_met_in_the_record():
     r = _rec("c1.json")
     assert {(x["scene"], x["house"]) for x in r["rows"]} == {
-        (k, h) for k, _ in _mod("runs").C1_SCENES for h in ("scaled_house", "home_first_floor")}
+        (k, h) for k, _ in _mod("runs").c1_scenes() for h in ("scaled_house", "home_first_floor")}
     for x in r["rows"]:
         assert x["max_displacement_m"] <= 0.001 and x["max_penetration_m"] <= 0.002 and x["met"], x
 
@@ -223,23 +223,43 @@ def _same(row, rec, skip=("placement",)):
             assert w == v, k
 
 
+def _c1_job(x):
+    """A C1 row's job: an edge scene's (kind, height) from its name."""
+    arg = None
+    if x["scene"].startswith("edge-"):
+        _, kind, mm = x["scene"].split("-")
+        arg = (kind, int(mm[:-2]) / 1000)
+    return ("c1", (x["scene"], arg, x["house"]))
+
+
+def _c3_job(x):
+    return ("c3", (x["edge"], x["height_m"], x["angle_deg"], x["speed_m_s"], x["i"]))
+
+
+def _shag_job(x):
+    return ("shag", (x["floor"], x["test"], x["angle_deg"], x["speed_m_s"], x["i"]))
+
+
+# The prefix (review: every kind of piece, the compliant slab and the
+# calibration included): row indices in each record's own order.
 @pytest.mark.parametrize("name,job_of,i", [
-    ("c1.json", lambda x: ("c1", (x["scene"], None, x["house"])), 0),
-    ("c1.json", lambda x: ("c1", (x["scene"], None, x["house"])), 22),          # the board
-    ("c3_edges.json", lambda x: ("c3", (x["edge"], x["height_m"], x["angle_deg"], x["speed_m_s"], x["i"])), 0),
-    ("c3_edges.json", lambda x: ("c3", (x["edge"], x["height_m"], x["angle_deg"], x["speed_m_s"], x["i"])), 535),
+    ("c1.json", _c1_job, 0),                     # hardwood
+    ("c1.json", _c1_job, 15),                    # a soft edge (12 mm), home_first_floor
+    ("c1.json", _c1_job, 22),                    # the board
+    ("c3_edges.json", _c3_job, 0),               # hard 3 mm, square, 0.05 m/s
+    ("c3_edges.json", _c3_job, 387),             # soft 12 mm (block 6 of 60), 30 deg, 0.1 m/s, run 2
+    ("c3_edges.json", _c3_job, 535),             # the shag's edge, 60 deg, 0.3 m/s
     ("c2_board.json", lambda x: ("c2", (x["speed_m_s"], x["i"])), 5),
-    ("shag.json", lambda x: ("shag", (x["floor"], x["test"], x["angle_deg"], x["speed_m_s"], x["i"])), 0),
-    ("shag.json", lambda x: ("shag", (x["floor"], x["test"], x["angle_deg"], x["speed_m_s"], x["i"])), 15),
+    ("shag.json", _shag_job, 0),                 # on the pile, straight
+    ("shag.json", _shag_job, 15),                # on the pile, a pivot
     ("corner.json", lambda x: ("corner", (x["speed_m_s"], x["i"])), 0),
+    ("corner.json", lambda x: ("corner", (x["speed_m_s"], x["i"])), 7),    # the wall on the right
 ])
 def test_a_prefix_of_each_record_reruns(runs, name, job_of, i):
     """The record's rows are this code's: re-run a few (a regression in the
     body or the scenes moves a prediction and fails here)."""
     rec = _rec(name)["rows"][i]
     kind, args = job_of(rec)
-    if kind == "c1" and rec["scene"].startswith("edge-"):
-        pytest.skip("the prefix covers hardwood and the board")
     row = runs.run_job((kind, args))
     _same(row, rec)
     assert row["placement"]["cell"] == rec["placement"]["cell"]

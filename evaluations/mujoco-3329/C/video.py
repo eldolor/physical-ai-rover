@@ -110,8 +110,35 @@ def render(out_dir: Path, clip) -> Path:
         body = state["body"]
         for _ in range(FPS):                     # a second's hold on the end
             frame(body, "  (end)")
+    rec = recorded_row(key, row)
+    diff = [k for k, v in rec.items() if k != "placement" and not _close(row.get(k), v)]
+    if diff:
+        path.unlink(missing_ok=True)
+        raise SystemExit(f"{name}: the re-run differs from its recorded row in {diff}: re-run runs.py first")
     print(name, {k: row.get(k) for k in ("outcome", "response", "slip", "touched_step", "completed")})
     return path
+
+
+def _close(a, b) -> bool:
+    if isinstance(a, float) and isinstance(b, float):
+        return math.isclose(a, b, rel_tol=1e-3, abs_tol=1e-4)
+    return a == b
+
+
+ID_KEYS = {"c3": ("edge", "height_m", "angle_deg", "speed_m_s", "i"), "c2": ("speed_m_s", "i"),
+           "shag": ("floor", "test", "angle_deg", "speed_m_s", "i"), "corner": ("speed_m_s", "i")}
+
+
+def recorded_row(key, row) -> dict:
+    """The committed record's row the clip re-ran (review: a video is a
+    re-simulated row, so it is checked against the record it claims)."""
+    import json
+    rows = json.loads((runs.RESULTS / runs.FILES[key]).read_text())["rows"]
+    ids = ID_KEYS[key]
+    hit = [r for r in rows if all(r[k] == row[k] for k in ids)]
+    if len(hit) != 1:
+        raise SystemExit(f"{key}: {len(hit)} recorded rows match {[row[k] for k in ids]}")
+    return hit[0]
 
 
 def main():
@@ -120,8 +147,16 @@ def main():
     a = ap.parse_args()
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
+    import json
+    stamp = runs.provenance()
+    commits = {json.loads((runs.RESULTS / f).read_text())["_commit"] for f in runs.FILES.values()}
+    if commits != {stamp["_commit"]} or stamp["_commit"].endswith("+dirty"):
+        raise SystemExit(f"render from the records' clean commit {commits}, not {stamp['_commit']}")
     for clip in CLIPS:
         render(out, clip)
+    # The sidecar upload.py checks: the commit the clips were rendered at.
+    (out / "videos.json").write_text(json.dumps({"_commit": stamp["_commit"],
+                                                 "videos": [c[0] for c in CLIPS]}, indent=1) + "\n")
 
 
 if __name__ == "__main__":

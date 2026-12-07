@@ -302,9 +302,10 @@ def r6(x):
 
 # -- C1: at rest ------------------------------------------------------------------
 
-C1_SCENES = (("hardwood", None), *((f"edge-{k}-{int(h * 1000)}mm", (k, h)) for k in ("hard", "soft")
-                                   for h in (0.003, 0.006, 0.012, 0.020)),
-             ("shag", None), ("corner", None), ("board", None))
+def c1_scenes() -> tuple:
+    hs = scene_file()["edge"]["heights_m"]
+    return (("hardwood", None), *((f"edge-{k}-{int(round(h * 1000))}mm", (k, h)) for k in ("hard", "soft")
+                                  for h in hs), ("shag", None), ("corner", None), ("board", None))
 
 
 def scene_at(kind: str, arg, anchor, heading):
@@ -375,13 +376,18 @@ def c1_run(kind: str, arg, house: str) -> dict:
 
 
 def c1_jobs():
-    return [("c1", (kind, arg, house)) for kind, arg in C1_SCENES for house in HOUSES]
+    return [("c1", (kind, arg, house)) for kind, arg in c1_scenes() for house in HOUSES]
 
 
 # -- C3: the edges ----------------------------------------------------------------
 
-EDGE_KINDS = tuple(("hard", h) for h in (0.003, 0.006, 0.012, 0.020)) + \
-    tuple(("soft", h) for h in (0.003, 0.006, 0.012, 0.020)) + (("shag", 0.020),)
+def edge_kinds() -> tuple:
+    """The nine edges: hard and soft at the scene file's heights, and the
+    shag's own edge at its pile height (one source for runs and records)."""
+    S = scene_file()
+    hs = tuple(S["edge"]["heights_m"])
+    return (tuple(("hard", h) for h in hs) + tuple(("soft", h) for h in hs)
+            + (("shag", S["shag"]["height_m"]),))
 
 
 def edge_run(kind: str, height: float, angle: int, v: float, i: int) -> dict:
@@ -435,7 +441,7 @@ def edge_run(kind: str, height: float, angle: int, v: float, i: int) -> dict:
 
 
 def c3_jobs():
-    return [("c3", (k, h, ang, v, i)) for k, h in EDGE_KINDS for ang in EDGE_ANGLES for v in EDGE_SPEEDS
+    return [("c3", (k, h, ang, v, i)) for k, h in edge_kinds() for ang in EDGE_ANGLES for v in EDGE_SPEEDS
             for i in range(N)]
 
 
@@ -699,13 +705,23 @@ def main():
     ap.add_argument("--only", default="c1,c2,c3,shag,corner")
     ap.add_argument("--jobs", type=int, default=4)
     a = ap.parse_args()
+    kinds = a.only.split(",")
+    unknown = [k for k in kinds if k not in JOBS]
+    if unknown:
+        raise SystemExit(f"unknown --only {unknown}: one of {sorted(JOBS)}")
     RESULTS.mkdir(exist_ok=True)
-    stamp = provenance()
     from multiprocessing import Pool
-    for kind in a.only.split(","):
+    for kind in kinds:
+        # The stamp is taken before a kind runs and checked after (review):
+        # the workers read their inputs lazily, so an edit mid-run would
+        # otherwise sit under a clean stamp.
+        stamp = provenance()
         jobs = JOBS[kind]()
         with Pool(a.jobs) as pool:
             rows = pool.map(run_job, jobs, chunksize=1)
+        if provenance() != stamp:
+            raise SystemExit(f"{kind}: an input changed while it ran ({stamp['_commit']} -> "
+                             f"{provenance()['_commit']}); nothing written")
         rec = {**stamp, "_rows": len(rows), "_scenes": str(SC.SCENES.relative_to(ROOT)),
                "_soft_layers": soft_table(), "rows": rows}
         (RESULTS / FILES[kind]).write_text(json.dumps(rec, indent=1) + "\n")

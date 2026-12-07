@@ -55,8 +55,12 @@ def f1(x, unit="", nd=1):
 
 # -- the summaries ------------------------------------------------------------------
 
+C1_ROWS = 24                      # 12 scenes x 2 houses (runs.py c1_jobs)
+
+
 def c1_verdict(rec) -> bool | None:
-    if not rec:
+    """MET only on the whole record: a partial one is NOT RUN (review)."""
+    if not rec or rec.get("_rows") != C1_ROWS or len(rec["rows"]) != C1_ROWS:
         return None
     return all(r["met"] for r in rec["rows"])
 
@@ -95,8 +99,10 @@ C2_HEAD = ["m/s", "runs", "response", "tilt deg", "travel cm", "corner rise mm",
            "corner over plate at deepest mm", "most over plate mm", "scan saw it", "wheel / body m",
            "Rover pitch deg", "stalled", "met the house"]
 
-EDGE_ORDER = [("hard", h) for h in (0.003, 0.006, 0.012, 0.020)] + \
-    [("soft", h) for h in (0.003, 0.006, 0.012, 0.020)] + [("shag", 0.020)]
+def edge_order(rows) -> list:
+    """The record's own (edge, height) pairs: hard, soft, shag, each by height."""
+    rank = {"hard": 0, "soft": 1, "shag": 2}
+    return sorted({(r["edge"], r["height_m"]) for r in rows}, key=lambda k: (rank.get(k[0], 9), k[1]))
 
 
 def c3_cell(rs) -> str:
@@ -113,7 +119,7 @@ def c3_table(rec) -> list:
     rows = rec["rows"]
     speeds = sorted({r["speed_m_s"] for r in rows})
     out = []
-    for kind, h in EDGE_ORDER:
+    for kind, h in edge_order(rows):
         for ang in sorted({r["angle_deg"] for r in rows}):
             line = [kind, f"{h * 1000:.0f}", str(ang)]
             for v in speeds:

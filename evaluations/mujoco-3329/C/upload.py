@@ -9,7 +9,9 @@ where the Lab console's Evaluations tab lists them (3.330).
 the content type set and **no ACL** (the bucket stays private), into the
 existing bucket only; nothing created. Refused before any upload: a video
 git tracks (videos are never committed), a symlink, a key the shelf would
-not list (`control.evaluation_shelf.check_key`), a missing video, a video the page does not name, a page
+not list (`control.evaluation_shelf.check_key`), a missing video, records not all from one
+clean commit in HEAD's history, videos not rendered at that commit (`out/videos.json`), a key
+already on the shelf without `--replace` (C4: the tables are frozen once published), a page
 that differs from what its records build. `--verify` lists the bucket through `control/evaluation_shelf.py`,
 as the console does, and checks every key put there is listed.
 """
@@ -33,7 +35,11 @@ TYPES = {".mp4": "video/mp4", ".html": "text/html", ".json": "application/json",
 
 
 def is_tracked(f: Path) -> bool:
-    p = subprocess.run(["git", "ls-files", "--error-unmatch", str(f.relative_to(ROOT))], cwd=ROOT,
+    try:
+        rel = f.resolve().relative_to(ROOT)
+    except ValueError:
+        return False                       # outside the repository: git cannot track it
+    p = subprocess.run(["git", "ls-files", "--error-unmatch", str(rel)], cwd=ROOT,
                        capture_output=True, text=True, timeout=30)
     if p.returncode not in (0, 1):
         raise ValueError(f"git could not be asked about {f.name}: {p.stderr.strip()}")
@@ -64,6 +70,17 @@ def plan(video_dir: Path) -> list:
         check_key(key)
     if (HERE / "results.html").read_text() != results_page.render():
         raise ValueError("results.html is not what its records build: run results_page.py")
+    import json
+    commits = {json.loads((HERE / "results" / f).read_text())["_commit"] for f in results_page.FILES.values()}
+    if len(commits) != 1 or next(iter(commits)).endswith("+dirty"):
+        raise ValueError(f"the records are not from one clean commit: {commits}")
+    sha = next(iter(commits))
+    anc = subprocess.run(["git", "merge-base", "--is-ancestor", sha, "HEAD"], cwd=ROOT, capture_output=True)
+    if anc.returncode != 0:
+        raise ValueError(f"the records' commit {sha} is not in HEAD's history")
+    side = video_dir / "videos.json"
+    if not side.exists() or json.loads(side.read_text()).get("_commit") != sha:
+        raise ValueError(f"the videos were not rendered at the records' commit {sha}: run video.py")
     return items
 
 
@@ -72,8 +89,16 @@ def main():
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--verify", action="store_true")
     ap.add_argument("--videos", default=str(HERE / "out"))
+    ap.add_argument("--replace", action="store_true", help="overwrite keys already on the shelf")
     a = ap.parse_args()
     items = plan(Path(a.videos))
+    from control.evaluation_shelf import S3EvaluationShelf
+    on_shelf = {o["key"] for o in S3EvaluationShelf(BUCKET).list()["objects"]}
+    there = [k for _, k in items if k in on_shelf]
+    if there and not a.replace:
+        print(f"REFUSED: already on the shelf (C4: frozen once published; --replace to overwrite): {there}",
+              file=sys.stderr)
+        sys.exit(4)
     for f, key in items:
         cmd = ["aws", "s3", "cp", str(f), f"s3://{BUCKET}/{key}", "--region", REGION,
                "--content-type", TYPES[f.suffix], "--only-show-errors"]
