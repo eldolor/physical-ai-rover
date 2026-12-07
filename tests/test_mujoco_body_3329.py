@@ -634,3 +634,32 @@ def test_b4lag_page_is_what_its_records_build():
     """The committed page matches its records (review): rebuild it after a run."""
     page = _b3("b4_lag_page")
     assert page.PAGE.read_text() == page.render()
+
+
+@pytest.mark.parametrize("name,worst,under", [
+    ("curve-instant-0@10", 18.77, 0), ("curve-instant-1@10", 18.77, 0),
+    ("curve-instant-2@10", 18.25, 0), ("curve-instant-3@10", 18.13, 0),
+    ("curve-instant-4@10", 17.70, 17), ("curve-instant-6@10", 17.28, 70),
+    ("curve-instant-8@10", 16.71, 110),
+    ("curve-aged-0@10", 18.84, 0), ("curve-aged-1@10", 18.51, 0), ("curve-aged-2@10", 18.27, 0),
+    ("curve-aged-3@10", 17.90, 1), ("curve-aged-4@10", 17.71, 5)])
+def test_b4lag_C_curve_recorded(name, worst, under):
+    """C: margin against age, 1,440 runs a point: the bar lies between 150
+    and 200 ms of age at the vet; nothing touched at any age."""
+    r = _b4lag_record()[name]
+    assert r["runs"] == 1440 and r["worst_T_after_move_cm"] == pytest.approx(worst)
+    assert r["under_18"] == under and r["runs_with_contact_steps"] == 0
+
+
+def test_b4lag_C_instant3_is_L_prefix():
+    """The curve's 3-period instant point is L's first 10 starts, run for run."""
+    import gzip
+    import json
+
+    def load(n):
+        with gzip.open(B4LAG / f"runs-{n}.json.gz", "rt") as f:
+            return json.load(f)
+    key = lambda r: (r["house"], r["x"], r["y"], r["heading"], r["dir"])  # noqa: E731
+    full = {key(r): r["T_after_move"] for r in load("instant3@40")}
+    part = load("curve-instant-3@10")
+    assert len(part) == 1440 and all(full[key(r)] == r["T_after_move"] for r in part)

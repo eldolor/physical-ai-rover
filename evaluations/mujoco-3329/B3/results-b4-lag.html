@@ -24,8 +24,19 @@ code{font-size:13px;background:#efeee9;padding:0 3px;border-radius:3px;word-brea
 <p class="muted">The 200 sampled other runs: 0 under 18 cm, worst 18.19 cm; age at the worst-T vet 100 ms-300 ms.</p>
 <p>S1 (<code>SENSOR_STALE_S</code> 150 ms admits the total age): <b>DOES NOT ADMIT</b> &mdash; the largest total age at a moving vet 300 ms. That bound applies to the split simulator's copy, not to the scan's own age; the lidar driver's 0.3 s <code>STALE_S</code> bounds that.</p>
 </div><h2>L &mdash; 3 periods, no scan age</h2><div class="bar">
-<p>L1 (no run under 18 cm): <span class="met">MET</span> &mdash; 0 of 5,760 runs, worst <b>18.01 cm</b> at 150 ms; bars 2-4 met. With the scan's own age removed the body holds 3.36's bar, by a thin margin.</p>
+<p>L1 (no run under 18 cm): <span class="met">MET</span> &mdash; 0 of 5,760 runs, worst <b>18.01 cm</b> at 150 ms; bars 2-4 met. With the scan's own age (and its per-point skew across a revolution) removed, the body holds 3.36's bar, by a thin margin. This does not clear the body's real, aged scan: it says B-3's failure needs that age on top.</p>
 </div><h2>C &mdash; margin against age (10 starts a house, 1,440 runs a point)</h2><div class="bar"><div class="scroll"><table><tr><th>setup</th><th>periods</th><th>age at the worst-T vet (median)</th><th>worst T</th><th>runs under 18 cm</th><th>touched</th></tr>
-<tr><td colspan="6">C not run yet</td></tr>
+<tr><td>no scan age</td><td>0</td><td>0 ms</td><td>18.77 cm</td><td>0</td><td>0</td></tr>
+<tr><td>no scan age</td><td>1</td><td>50 ms</td><td>18.77 cm</td><td>0</td><td>0</td></tr>
+<tr><td>no scan age</td><td>2</td><td>100 ms</td><td>18.25 cm</td><td>0</td><td>0</td></tr>
+<tr><td>no scan age</td><td>3</td><td>150 ms</td><td>18.13 cm</td><td>0</td><td>0</td></tr>
+<tr><td>no scan age</td><td>4</td><td>200 ms</td><td>17.70 cm</td><td>17</td><td>0</td></tr>
+<tr><td>no scan age</td><td>6</td><td>300 ms</td><td>17.28 cm</td><td>70</td><td>0</td></tr>
+<tr><td>no scan age</td><td>8</td><td>400 ms</td><td>16.71 cm</td><td>110</td><td>0</td></tr>
+<tr><td>B-3&#x27;s: plus the scan&#x27;s own age</td><td>0</td><td>100 ms</td><td>18.84 cm</td><td>0</td><td>0</td></tr>
+<tr><td>B-3&#x27;s: plus the scan&#x27;s own age</td><td>1</td><td>150 ms</td><td>18.51 cm</td><td>0</td><td>0</td></tr>
+<tr><td>B-3&#x27;s: plus the scan&#x27;s own age</td><td>2</td><td>200 ms</td><td>18.27 cm</td><td>0</td><td>0</td></tr>
+<tr><td>B-3&#x27;s: plus the scan&#x27;s own age</td><td>3</td><td>250 ms</td><td>17.90 cm</td><td>1</td><td>0</td></tr>
+<tr><td>B-3&#x27;s: plus the scan&#x27;s own age</td><td>4</td><td>300 ms</td><td>17.71 cm</td><td>5</td><td>0</td></tr>
 </table></div></div>
 <p class="muted">Section file: docs/plans/ros-alignment/3.329-mujoco-contact-body.md (3.329.B-4); records: results/b4-lag/ beside B-3's.</p></body></html>
