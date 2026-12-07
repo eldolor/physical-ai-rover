@@ -117,10 +117,13 @@ class _LidarOnly:
 
 
 def run(house, x, y, heading_deg, direction=+1, clamp=True, lag=0, lidar=False,
-        speed_m_s=fs.SPEED_M_S) -> dict:
+        speed_m_s=fs.SPEED_M_S, sensed=None, on_vet=None) -> dict:
     """One standing command through the wheel loop's two calls on the MuJoCo
     body; the truth A.4's. Keys as `footprint_sweep.run()`'s, plus the
-    per-step contact record."""
+    per-step contact record and `worst_T_period` (the period whose move set
+    the worst T). 3.329.B-4's hooks: `sensed(robot)` builds the wrapper the
+    vet reads (it has `record(hint)`), `on_vet(period, sensed, left, right)`
+    is called after each vet."""
     from robot.safety import SAFETY_SCAN_RANGE_M, SafetyController
     from sim.maps import build_world
     from sim.mujoco_body.robot import MujocoRobot
@@ -132,9 +135,11 @@ def run(house, x, y, heading_deg, direction=+1, clamp=True, lag=0, lidar=False,
     robot = MujocoRobot(world, render=False)
     body = robot.body
     truth = Truth(body)
-    sensed = _LidarOnly(robot) if lidar else (_LaggedAged(robot, lag) if lag else robot)
+    custom = sensed is not None
+    sensed = (sensed(robot) if custom else
+              _LidarOnly(robot) if lidar else (_LaggedAged(robot, lag) if lag else robot))
     safety = SafetyController(sensed, 20.0)
-    hint = max(SAFETY_SCAN_RANGE_M, safety.scan_hint_m()) if lag else None
+    hint = max(SAFETY_SCAN_RANGE_M, safety.scan_hint_m()) if (lag or custom) else None
 
     # Every physics step: the deepest Rover-obstacle contact in the step's
     # own list, and the period's fastest chassis speed.
@@ -155,13 +160,15 @@ def run(house, x, y, heading_deg, direction=+1, clamp=True, lag=0, lidar=False,
     worst_T, min_G, max_P = math.inf, G0, 0.0     # as footprint_sweep.run (review)
     q = body.root_qadr
     x0, y0 = float(body.d.qpos[q]), float(body.d.qpos[q + 1])
-    still_s, last_cmd, periods, moves = 0.0, None, 0, 0
+    still_s, last_cmd, periods, moves, worst_period = 0.0, None, 0, 0, None
     for _ in range(int(fs.RUN_S / fs.PERIOD_S)):
         left, right = w, w
-        if lag or lidar:
+        if lag or lidar or custom:
             sensed.record(hint)
         if clamp:
             left, right, _reason = safety.vet_wheel_velocity(w, w)
+        if on_vet is not None:
+            on_vet(periods, sensed, left, right)
         robot.set_wheel_velocity(left, right)
         bx, by = float(body.d.qpos[q]), float(body.d.qpos[q + 1])
         step["vmax"] = 0.0
@@ -172,7 +179,8 @@ def run(house, x, y, heading_deg, direction=+1, clamp=True, lag=0, lidar=False,
         moved_mm = math.hypot(body.d.qpos[q] - bx, body.d.qpos[q + 1] - by) * 1000.0
         if moved_mm >= MOVE_MIN_MM:
             moves += 1
-            worst_T = min(worst_T, T)
+            if T < worst_T:
+                worst_T, worst_period = T, periods - 1
         cmd = (left, right)
         still = step["vmax"] * 1000.0 < STILL_MM_S and cmd == last_cmd
         still_s = still_s + fs.PERIOD_S if still else 0.0
@@ -183,7 +191,8 @@ def run(house, x, y, heading_deg, direction=+1, clamp=True, lag=0, lidar=False,
     return {"house": house, "x": x, "y": y, "heading": heading_deg, "dir": direction, "pan": 0.0,
             "T0": T0, "G0": G0, "P0": P0, "T_after_move": worst_T, "min_G": min_G,
             "max_P": max(max_P, step["depth"] * 100.0), "travel": travel,
-            "contact_steps": step["contact_steps"], "periods": periods, "moves": moves}
+            "contact_steps": step["contact_steps"], "periods": periods, "moves": moves,
+            "worst_T_period": worst_period}
 
 
 def _job(args):
