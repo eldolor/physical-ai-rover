@@ -90,6 +90,56 @@
   "wall_s": 41.5,
   "what": "A: B-3's aged setup, 3 periods, its 4 failing runs + 200 sampled"
  },
+ "curve-instant-0@10": {
+  "_commit": "64607071b",
+  "_env": {
+   "cpus": 4,
+   "mujoco": "4.1.0",
+   "python": "3.13.18"
+  },
+  "age_at_worst_s": {
+   "max": 0.0,
+   "median": 0.0,
+   "min": 0.0
+  },
+  "age_moving_vets_s": {
+   "max": 0.0,
+   "median": 0.0,
+   "min": 0.0,
+   "n": 62037
+  },
+  "contact_steps": 0,
+  "deepest_P0_cm": 0.0,
+  "deepest_P_cm": 0.0,
+  "kind": "instant",
+  "lag": 0,
+  "runs": 1440,
+  "runs_that_moved": 1206,
+  "runs_with_contact_steps": 0,
+  "starts_per_house": 10,
+  "under_18": 0,
+  "verdicts": {
+   "1 stopping distance": {
+    "detail": "0/1440 runs under 18.0cm",
+    "met": true
+   },
+   "2 no contact": {
+    "detail": "0/1440 runs touched",
+    "met": true
+   },
+   "3 progress": {
+    "detail": "756/772 = 97.9% eligible runs covered 25.0cm",
+    "met": true
+   },
+   "4 penetration": {
+    "detail": "deepest 0.000cm (bar 0.5)",
+    "met": true
+   }
+  },
+  "wall_s": 307.4,
+  "worst_T_after_move_cm": 18.77,
+  "worst_min_G_cm": 3.085
+ },
  "instant3@40": {
   "_commit": "f8dfd4a50",
   "_env": {
