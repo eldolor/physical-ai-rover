@@ -57,11 +57,25 @@ def unit(yaw: float) -> np.ndarray:
     return np.array([math.cos(yaw), math.sin(yaw)])
 
 
+# Visual only (no mass, no contact): each piece its own colour, so a video shows it.
+MATERIALS = {"mat_scene_hard": "0.55 0.56 0.60 1", "mat_scene_soft": "0.48 0.30 0.52 1",
+             "mat_scene_step": "0.62 0.45 0.25 1"}
+
+
+def _material(name: str) -> str:
+    return f'<material name="{name}" rgba="{MATERIALS[name]}"/>'
+
+
 def merge(*frags) -> dict:
+    """Fragments joined; an asset already present is not repeated (two pieces
+    may share a material)."""
     out = {"asset": "", "world": "", "contact": ""}
     for f in frags:
         for k in out:
-            out[k] += f.get(k, "")
+            v = f.get(k, "")
+            if k == "asset" and v and v in out[k]:
+                continue
+            out[k] += v
     return out
 
 
@@ -86,12 +100,12 @@ def soft_box(name: str, centre_xy, height: float, half_xy, yaw: float, timeconst
     c = (centre_xy[0], centre_xy[1], height / 2)
     world = (f'<body name="{name}_body" pos="{_f(c)}" quat="{_f(yaw_quat(yaw))}">'
              f'<geom name="{name}" type="box" size="{_f((half_xy[0], half_xy[1], height / 2))}" '
-             f'group="{M.G_TERRAIN}" contype="0" conaffinity="1" material="mat_floor"/></body>')
+             f'group="{M.G_TERRAIN}" contype="0" conaffinity="1" material="mat_scene_soft"/></body>')
     contact = "".join(f'<exclude body1="{name}_body" body2="{b}"/>' for b in ROVER_BODIES)
     contact += "".join(f'<pair geom1="{name}" geom2="{g}" condim="3" '
                        f'friction="{mu} {mu} 0.005 0.0001 0.0001" solref="{timeconst!r} {damping!r}" '
                        f'solimp="0.9 0.95 0.001"/>' for g in ROVER_GEOMS)
-    return {"world": world, "contact": contact}
+    return {"asset": _material("mat_scene_soft"), "world": world, "contact": contact}
 
 
 def slab(name: str, anchor, normal_yaw: float, height: float, depth: float, width: float, *,
@@ -105,7 +119,8 @@ def slab(name: str, anchor, normal_yaw: float, height: float, depth: float, widt
     if soft:
         return soft_box(name, centre, height, half, normal_yaw, soft["timeconst"], soft["damping"],
                         soft["mu"])
-    return box(name, "terrain", centre, 0.0, height, half, normal_yaw, material="mat_floor")
+    return merge({"asset": _material("mat_scene_hard")},
+                 box(name, "terrain", centre, 0.0, height, half, normal_yaw, material="mat_scene_hard"))
 
 
 def corner(anchor, heading: float, S: dict, side: int = +1) -> dict:
@@ -120,8 +135,9 @@ def corner(anchor, heading: float, S: dict, side: int = +1) -> dict:
     off = side * (half_w + C["wall_gap_m"] + C["wall_thickness_m"] / 2)
     x_lo, x_hi = -C["wall_length_m"], C["step_depth_m"]
     wall = a + u * (x_lo + x_hi) / 2 + v * off
-    return merge(box("corner_step", "obstacle", step, 0.0, C["step_height_m"],
-                     (C["step_depth_m"] / 2, C["step_width_m"] / 2), heading),
+    return merge({"asset": _material("mat_scene_step")},
+                 box("corner_step", "obstacle", step, 0.0, C["step_height_m"],
+                     (C["step_depth_m"] / 2, C["step_width_m"] / 2), heading, material="mat_scene_step"),
                  box("corner_wall", "obstacle", wall, 0.0, C["wall_height_m"],
                      ((x_hi - x_lo) / 2, C["wall_thickness_m"] / 2), heading))
 

@@ -43,15 +43,20 @@ def _b1_drive():
     return mod
 
 
-def camera(body):
+# (azimuth off the heading, elevation, distance) a clip; the corner's 1 m
+# wall hides a low camera, so that one looks down from above.
+VIEWS = {"corner.mp4": (30.0, -50.0, 1.6)}     # behind and right, away from the wall (left in run 0)
+VIEW = (-135.0, -22.0, 1.3)                    # ahead and to the left, low (the camera sits opposite its azimuth)
+
+
+def camera(body, view=VIEW):
     import mujoco
     x, y, yaw = body.pose_world()
     c = mujoco.MjvCamera()
     c.type = mujoco.mjtCamera.mjCAMERA_FREE
     c.lookat[:] = (x, y, 0.06)
-    c.distance = 1.3
-    c.azimuth = math.degrees(yaw) - 135.0      # behind and to the right
-    c.elevation = -22.0
+    c.azimuth = math.degrees(yaw) + view[0]
+    c.elevation, c.distance = view[1], view[2]
     return c
 
 
@@ -79,7 +84,7 @@ def render(out_dir: Path, clip) -> Path:
     with d1.video_pipe(path, W, H, FPS) as write:
         def frame(body, extra=""):
             r = state["rend"]
-            r.update_scene(body.d, camera=camera(body), scene_option=state["opt"])
+            r.update_scene(body.d, camera=camera(body, VIEWS.get(name, VIEW)), scene_option=state["opt"])
             write(d1.label(r.render(), [f"3.329.C  {text}", f"t {body.time:5.2f} s{extra}",
                                          "every scene value a [PLACEHOLDER] until D"]))
 

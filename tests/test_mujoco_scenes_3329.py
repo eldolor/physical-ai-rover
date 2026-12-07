@@ -1,0 +1,194 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (C) 2026 Anshu Gaind
+"""3.329.C: the scenes on the MuJoCo body (`sim/mujoco_body/scenes/`) and
+their records (`evaluations/mujoco-3329/C/results/`).
+
+C1 is pinned (its bar, from the record, and its first rows re-run); C2, C3,
+the shag and the corner have no bar until E, so their provenance (seed,
+commit, row counts) is pinned and a prefix of each table is re-run against
+its record, so a change to the body or the scenes that moves a prediction
+fails here. Skipped cleanly without MuJoCo.
+"""
+
+from __future__ import annotations
+
+import importlib.util
+import json
+import math
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+mujoco = pytest.importorskip("mujoco", reason="MuJoCo is optional: requirements-mujoco.txt (3.329)")
+
+ROOT = Path(__file__).resolve().parents[1]
+C = ROOT / "evaluations" / "mujoco-3329" / "C"
+
+from sim.mujoco_body import model as M  # noqa: E402
+from sim.mujoco_body import scenes as SC  # noqa: E402
+
+ROWS = {"c1.json": 24, "c2_board.json": 15, "c3_edges.json": 540, "shag.json": 80, "corner.json": 10}
+
+
+def _mod(name):
+    spec = importlib.util.spec_from_file_location(f"c_{name}", C / f"{name}.py")
+    mod = importlib.util.module_from_spec(spec)
+    sys.path.insert(0, str(C))
+    spec.loader.exec_module(mod)
+    return mod
+
+
+@pytest.fixture(scope="module")
+def runs():
+    return _mod("runs")
+
+
+def _rec(name):
+    return json.loads((C / "results" / name).read_text())
+
+
+# -- the scene file and the builders ----------------------------------------------
+
+def test_every_scene_value_is_a_placeholder():
+    """C: every physical parameter of a scene is a [PLACEHOLDER] until D,
+    marked so in the scene file."""
+    for line in SC.SCENES.read_text().splitlines():
+        body = line.split("#", 1)[0].strip()
+        if not body or body.endswith(":") or ":" not in body:
+            continue
+        key = body.split(":")[0].strip()
+        if key in ("heights_m", "note"):      # C's own text; the floor is params.yaml's
+            continue
+        assert "[PLACEHOLDER]" in line, line
+
+
+def test_the_cell_and_the_scan_plane_are_the_houses_and_the_models():
+    from sim.grid_world import OUTLINE_CELL_M
+    assert SC.CELL_M == OUTLINE_CELL_M
+    S = SC.load_scenes()
+    plane = M.xacro_property("laser_z") + M.Geometry().wheel_r
+    assert S["corner"]["step_height_m"] < plane          # S5: a step below the lidar's plane
+    B = S["board"]
+    assert SC.board_sagitta(B) + B["deck_thickness_m"] < plane
+
+
+def test_the_board_weighs_what_the_file_says():
+    from sim.mujoco_body.body import MujocoBody
+    S = SC.load_scenes()
+    b = MujocoBody(None, scene=SC.board((1.0, 0.0), 0.3, S), settle=False)
+    bid = mujoco.mj_name2id(b.m, mujoco.mjtObj.mjOBJ_BODY, "board")
+    assert b.m.body_subtreemass[bid] == pytest.approx(S["board"]["mass_kg"], rel=0.01)
+
+
+def test_merge_does_not_repeat_a_shared_material():
+    S = SC.load_scenes()
+    a = SC.slab("a", (0, 0), 0.0, 0.01, 1, 1)
+    b = SC.slab("b", (3, 0), 0.0, 0.01, 1, 1)
+    m = SC.merge(a, b, SC.corner((6, 0), 0.0, S))
+    assert m["asset"].count('name="mat_scene_hard"') == 1
+    from sim.mujoco_body.body import MujocoBody
+    MujocoBody(None, scene=m, settle=False)               # compiles
+
+
+def test_the_placement_rule_is_3263s():
+    """Open floor only (the cell and its eight neighbours plain), never
+    within 1 m of the start, never cutting off floor; seeded."""
+    from sim.maps import build_world
+    w = build_world("scaled_house")
+    cells = SC.open_cells(w, "t")
+    assert cells and cells == SC.open_cells(w, "t") and cells != SC.open_cells(w, "u")
+    start = (w.robot_x, w.robot_y)
+    for cx, cy in cells[:40]:
+        assert math.dist((cx, cy), start) * SC.CELL_M >= SC.KEEP_M
+        assert all(w.layout[cy + j][cx + i] == "." for i in (-1, 0, 1) for j in (-1, 0, 1))
+
+
+def test_a_lane_beyond_the_checks_cap_is_refused_not_read_as_blocked(runs):
+    lanes = runs.lanes("scaled_house")
+    with pytest.raises(ValueError, match="beyond"):
+        lanes.lane_clear(0.0, 0.0, 0.0, SC.LANE_CAP_M + 0.1)
+
+
+# -- the records ------------------------------------------------------------------
+
+def test_the_records_provenance_is_pinned():
+    """Seed, friction, MuJoCo, row counts, one clean commit for all five
+    tables, and that commit in this branch's history (C4: the tables were
+    frozen there)."""
+    commits = set()
+    for name, n in ROWS.items():
+        r = _rec(name)
+        assert r["_rows"] == n == len(r["rows"]), name
+        assert r["_seed"] == 0 and r["_friction"] == 1.0 and r["_env"]["mujoco"] == "4.1.0"
+        assert not r["_commit"].endswith("+dirty"), name
+        commits.add(r["_commit"])
+    assert len(commits) == 1
+    sha = commits.pop()
+    p = subprocess.run(["git", "merge-base", "--is-ancestor", sha, "HEAD"], cwd=ROOT, capture_output=True)
+    if p.returncode not in (0, 1):
+        pytest.skip(f"git cannot place {sha} here (a shallow clone?)")
+    assert p.returncode == 0, f"{sha} is not in HEAD's history"
+
+
+def test_c1_is_met_in_the_record():
+    r = _rec("c1.json")
+    assert {(x["scene"], x["house"]) for x in r["rows"]} == {
+        (k, h) for k, _ in _mod("runs").C1_SCENES for h in ("scaled_house", "home_first_floor")}
+    for x in r["rows"]:
+        assert x["max_displacement_m"] <= 0.001 and x["max_penetration_m"] <= 0.002 and x["met"], x
+
+
+def test_the_tables_cover_every_condition_five_times(runs):
+    c3 = _rec("c3_edges.json")["rows"]
+    keys = {(x["edge"], x["height_m"], x["angle_deg"], x["speed_m_s"]) for x in c3}
+    assert len(keys) == 9 * 3 * 4 and len(c3) == 5 * len(keys)
+    c2 = _rec("c2_board.json")["rows"]
+    assert sorted({x["speed_m_s"] for x in c2}) == [0.1, 0.2, 0.3] and len(c2) == 15
+    assert len(_rec("shag.json")["rows"]) == 2 * (2 + 3 * 2) * 5
+    assert len(_rec("corner.json")["rows"]) == 2 * 5
+
+
+def _same(row, rec, skip=("placement",)):
+    for k, v in rec.items():
+        if k in skip:
+            continue
+        w = row[k]
+        if isinstance(v, float) and w is not None:
+            assert w == pytest.approx(v, rel=1e-3, abs=1e-4), k
+        else:
+            assert w == v, k
+
+
+@pytest.mark.parametrize("name,job_of,i", [
+    ("c1.json", lambda x: ("c1", (x["scene"], None, x["house"])), 0),
+    ("c1.json", lambda x: ("c1", (x["scene"], None, x["house"])), 22),          # the board
+    ("c3_edges.json", lambda x: ("c3", (x["edge"], x["height_m"], x["angle_deg"], x["speed_m_s"], x["i"])), 0),
+    ("c3_edges.json", lambda x: ("c3", (x["edge"], x["height_m"], x["angle_deg"], x["speed_m_s"], x["i"])), 535),
+    ("c2_board.json", lambda x: ("c2", (x["speed_m_s"], x["i"])), 5),
+    ("shag.json", lambda x: ("shag", (x["floor"], x["test"], x["angle_deg"], x["speed_m_s"], x["i"])), 0),
+    ("shag.json", lambda x: ("shag", (x["floor"], x["test"], x["angle_deg"], x["speed_m_s"], x["i"])), 15),
+    ("corner.json", lambda x: ("corner", (x["speed_m_s"], x["i"])), 0),
+])
+def test_a_prefix_of_each_record_reruns(runs, name, job_of, i):
+    """The record's rows are this code's: re-run a few (a regression in the
+    body or the scenes moves a prediction and fails here)."""
+    rec = _rec(name)["rows"][i]
+    kind, args = job_of(rec)
+    if kind == "c1" and rec["scene"].startswith("edge-"):
+        pytest.skip("the prefix covers hardwood and the board")
+    row = runs.run_job((kind, args))
+    _same(row, rec)
+    assert row["placement"]["cell"] == rec["placement"]["cell"]
+
+
+def test_the_page_is_what_the_records_build():
+    page = _mod("results_page")
+    assert (C / "results.html").read_text() == page.render()
+    assert "C1: <span class=\"met\">MET</span>" in page.render()
+
+
+def test_no_video_is_committed():
+    p = subprocess.run(["git", "ls-files", str(C)], cwd=ROOT, capture_output=True, text=True, check=True)
+    assert not [f for f in p.stdout.split() if f.endswith(".mp4")]
