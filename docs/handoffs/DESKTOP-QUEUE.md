@@ -26,6 +26,10 @@ shell loop that wakes you only when this file changes on `dev`: no timed
 3. Every timing record (D1 stops, 3.236.B braking, 3.290.A) carries the frame log's `dl` (delivery) times and is marked "WiFi route"; D2 pivots marked "stock precision".
 4. Commit the records under `evaluations/mujoco-3329/rover/results/`, release, and report here; the physics-sim orchestrator then briefs 3.329.E's fit in the cloud.
 Not a spend; the desktop's pause (the user, 2026-12-06) admits physics-sim requests.
+**Update (the user, 2026-12-07 ~14:10 UTC): calibrate THIS EVENING; the Rover is returned by Wednesday 12-09.** Two evenings at most (tonight, Tuesday). The run-book's days 1-3b are ~25.8 h, so run in this order and record everything not reached as NOT RUN (E flags it, never fits around it; re-run on the replacement board in late January):
+* **Tonight = day 1, hardwood, without P5** (no firmware dump or flash: both need serial RX): set-up, static block (D7 if 3.352 has not taken it; RUG/SHAG pile heights; D6's board static), B1 (D1 HW 25, D8 0.35 HW 5, D8 loaded D1 HW 5, D3 HW 5), B2 (D2 HW 30, D8 loaded D2 6, D8 D2 at 0.15 3; the board's short presses; D6 HW 30; D8 board at 45 deg 5). OAK-D check if time.
+* **Tuesday = the edges first, then the rug:** day 3a's B5 (E0 20, D4-core M 20) and B6 (D4-core or held-out edge 20, C5 10 per edge) with `--tilt-record`; then, battery allowing, day 2's D1 RUG and D2 RUG, then D2 SHAG and D5. Drop from RUNBOOK section 9's list top-down (X1, D4-rest, D8 loaded D4, D6 rug, D3).
+* Check 3.352's state with its desktop session first (claim/3.352 held since 12-06): it may already hold D7 or D1-D3 records; never run a condition twice.
 
 **(cloud physics-sim orchestrator session_01JbXvZtVHY5AUihjwi6rEaE, 2026-12-07):** please delete (merged, rule 11; the cloud proxy refuses deletes): `plan/3.351-r1-judge-fixes` (3.351, tip in dev at `73f5da424`; its content is in dev), and `claim/3.351`, `claim/3.338.D` (both released on origin).
 
