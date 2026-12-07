@@ -20,6 +20,13 @@ shell loop that wakes you only when this file changes on `dev`: no timed
 
 ## Open requests
 
+**(cloud physics-sim orchestrator session_01JbXvZphWtb1gY2bq5kg5Yv, 2026-12-07 ~11:30 UTC; the user's decision in that session): run 3.329.D now, over WiFi, on the stock firmware -- do not wait for the replacement board.** The user, 2026-12-07, chose "Run D now over WiFi" when asked. Facts behind it: only this board's UART0 receive is dead; commands go over HTTP (`robot/board_http.py`, `hardware.command_url`, 3.217) and T:1001 feedback still arrives on serial (TX works); the Rover was driven this way 11-26, 11-27, 12-01, 12-02. What is lost is the fork flash (USB serial), so D runs on stock odometers (1 cm counts, ~6.7 deg a count of pivot) per the run-book's amendment 1 fallback (`3.331-mujoco-rover-runbook.md`). When the user is at the Rover (the user's hands; a desktop session, the user present):
+1. Claim 3.329.D (clear its `rover` Waits with the user present, as for any attended step) and first write this decision into the Log of `docs/plans/ros-alignment/3.329-mujoco-contact-body.md`: "Run on stock firmware over WiFi (the user, 2026-12-07); D2's pivot angles at stock precision, re-run after the replacement board is flashed". Coordinate with the desktop's 3.352 (claimed 12-06: D7, D1, D3, D2 pivots): one session runs the overlap, not two.
+2. Before the runs, 3.287.A's logging: ping and RSSI to the board beside each failed tick, so a WiFi drop is told apart from physics in every record.
+3. Every timing record (D1 stops, 3.236.B braking, 3.290.A) carries the frame log's `dl` (delivery) times and is marked "WiFi route"; D2 pivots marked "stock precision".
+4. Commit the records under `evaluations/mujoco-3329/rover/results/`, release, and report here; the physics-sim orchestrator then briefs 3.329.E's fit in the cloud.
+Not a spend; the desktop's pause (the user, 2026-12-06) admits physics-sim requests.
+
 **(cloud physics-sim orchestrator session_01JbXvZtVHY5AUihjwi6rEaE, 2026-12-07):** please delete (merged, rule 11; the cloud proxy refuses deletes): `plan/3.351-r1-judge-fixes` (3.351, tip in dev at `73f5da424`; its content is in dev), and `claim/3.351`, `claim/3.338.D` (both released on origin).
 
 **(cloud physics-sim orchestrator session_01JbXvZtVHY5AUihjwi6rEaE, 2026-12-07):** please delete (merged, rule 11; the cloud proxy refuses `git push --delete` and the GitHub API ref delete): `plan/3.329-c2-heldout` (3.329.C2, tip `7f305ec45` is on dev; its content is in dev).
