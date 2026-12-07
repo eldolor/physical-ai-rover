@@ -105,6 +105,26 @@ def test_the_placement_rule_is_3263s():
         assert all(w.layout[cy + j][cx + i] == "." for i in (-1, 0, 1) for j in (-1, 0, 1))
 
 
+def test_a_scene_never_stands_in_the_houses_geometry():
+    """Review: a slab, the corner or the board laid through a wall or under
+    an object is refused by `footprint_clear`, on every row of the records."""
+    from sim.maps import build_world
+    w = build_world("scaled_house")
+    wall = next((x, y) for y, row in enumerate(w.layout) for x, c in enumerate(row) if c == "#")
+    on_wall = SC.cell_centre(wall)
+    assert not SC.footprint_clear(w, [(on_wall, (0.05, 0.05), 0.0)])
+    obj = next(iter(w.objects))
+    assert not SC.footprint_clear(w, [(SC.cell_centre(obj), (0.05, 0.05), 0.7)])
+    free = SC.cell_centre(SC.open_cells(w, "t")[0])
+    assert SC.footprint_clear(w, [(free, (0.10, 0.10), 0.3)])
+
+
+def test_the_corners_wall_side_is_independent_of_the_house():
+    rows = _rec("corner.json")["rows"]
+    pairs = {(x["house"], x["wall_side"]) for x in rows}
+    assert pairs == {(h, s) for h in ("scaled_house", "home_first_floor") for s in ("left", "right")}
+
+
 def test_a_lane_beyond_the_checks_cap_is_refused_not_read_as_blocked(runs):
     lanes = runs.lanes("scaled_house")
     with pytest.raises(ValueError, match="beyond"):

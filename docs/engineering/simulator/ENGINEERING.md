@@ -382,9 +382,17 @@ needs `requirements-mujoco.txt`; its tests and its contract row skip without it.
   Rover's bodies, with an explicit `<pair>` per Rover geom carrying its
   `solref`; `calibrate_sink()` bisects the time constant so the Rover rests
   the file's sink lower than on a rigid slab of the same height (A1's way).
-  Placement is 3.263's seeded rule (`open_cells()`, `place()`), a lane
-  standing only when A.4's T from the start (`HouseLanes`, on the house's own
-  MuJoCo geometry) covers the run's travel.
+  `merge()` joins fragments and does not repeat an asset two pieces share
+  (their materials, visual only). Placement is 3.263's seeded rule
+  (`open_cells()`: the admitted set computed once a house, the seeded order
+  per call), and `place()` takes a cell and heading only when the scene's
+  footprint (`slab_rect`, `corner_rects`, `board_rect`) stands clear of the
+  house's walls and objects (`footprint_clear()`, sampled every 5 cm) and
+  A.4's T from the Rover's start (`HouseLanes`, on the house's own MuJoCo
+  geometry) covers the run's travel; a lane longer than the check's 3 m cap
+  (`LANE_CAP_M`) is refused with a `ValueError`, never read as blocked.
+  `calibrate_sink()` refuses a sink outside what its time-constant range
+  (2 steps to 0.5 s) can give.
 * **`truth.py` (B-3): `Truth(body)`, A.4's ground truth for the footprint
   sweep.** `measure(direction)` gives (T, G, penetration) in cm, as
   `tests/footprint_sweep.py`'s `truth()` does on the grid. Each reading

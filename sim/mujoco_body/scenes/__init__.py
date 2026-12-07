@@ -79,6 +79,54 @@ def merge(*frags) -> dict:
     return out
 
 
+# -- footprints: where a piece stands, as (centre_xy, half_xy, yaw) rectangles --------
+
+def slab_rect(anchor, normal_yaw: float, depth: float, width: float, x0: float = 0.0) -> tuple:
+    c = np.asarray(anchor, float) + unit(normal_yaw) * (x0 + depth / 2)
+    return (tuple(c), (depth / 2, width / 2), normal_yaw)
+
+
+def corner_rects(anchor, heading: float, S: dict, side: int = +1) -> list:
+    """The corner's step and wall (see `corner`)."""
+    C = S["corner"]
+    u, v = unit(heading), unit(heading + math.pi / 2)
+    a = np.asarray(anchor, float)
+    half_w = M.Geometry().width / 2
+    off = side * (half_w + C["wall_gap_m"] + C["wall_thickness_m"] / 2)
+    x_lo, x_hi = -C["wall_length_m"], C["step_depth_m"]
+    return [(tuple(a + u * C["step_depth_m"] / 2), (C["step_depth_m"] / 2, C["step_width_m"] / 2), heading),
+            (tuple(a + u * (x_lo + x_hi) / 2 + v * off), ((x_hi - x_lo) / 2, C["wall_thickness_m"] / 2), heading)]
+
+
+def board_rect(centre_xy, yaw: float, S: dict) -> tuple:
+    B = S["board"]
+    return (tuple(centre_xy), (B["deck_length_m"] / 2, B["deck_width_m"] / 2), yaw)
+
+
+FOOTPRINT_STEP_M = 0.05
+
+
+def footprint_clear(world, rects) -> bool:
+    """No point of any rectangle (sampled every 5 cm, edges included) lies on
+    a house wall, on an object or off the map: a scene piece never stands in
+    the house's own geometry."""
+    from sim.grid_world import CELL_WALL
+    layout = world.layout if isinstance(world.layout, list) else world.layout.splitlines()
+    for (cx, cy), (hx, hy), yaw in rects:
+        u, v = unit(yaw), unit(yaw + math.pi / 2)
+        nx, ny = max(1, math.ceil(2 * hx / FOOTPRINT_STEP_M)), max(1, math.ceil(2 * hy / FOOTPRINT_STEP_M))
+        for i in range(nx + 1):
+            for j in range(ny + 1):
+                a, b = -hx + 2 * hx * i / nx, -hy + 2 * hy * j / ny
+                x, y = cx + u[0] * a + v[0] * b, cy + u[1] * a + v[1] * b
+                gx, gy = math.floor(x / CELL_M), math.floor(-y / CELL_M)
+                if not (0 <= gy < len(layout) and 0 <= gx < len(layout[gy])):
+                    return False
+                if layout[gy][gx] == CELL_WALL or (gx, gy) in world.objects:
+                    return False
+    return True
+
+
 # -- the pieces ------------------------------------------------------------------
 
 def box(name: str, cls: str, centre_xy, z_lo: float, z_hi: float, half_xy, yaw: float,
@@ -113,9 +161,7 @@ def slab(name: str, anchor, normal_yaw: float, height: float, depth: float, widt
     """A slab whose near face (the edge) is the line through `anchor` square to
     `normal_yaw`, running `depth` past it (from `x0` along the normal) and
     `width` along it. `soft`: {"timeconst", "damping", "mu"} for a compliant one."""
-    n = unit(normal_yaw)
-    centre = np.asarray(anchor, float) + n * (x0 + depth / 2)
-    half = (depth / 2, width / 2)
+    centre, half, _ = slab_rect(anchor, normal_yaw, depth, width, x0)
     if soft:
         return soft_box(name, centre, height, half, normal_yaw, soft["timeconst"], soft["damping"],
                         soft["mu"])
@@ -128,18 +174,11 @@ def corner(anchor, heading: float, S: dict, side: int = +1) -> dict:
     `heading`) and a wall alongside on the Rover's `side` (+1 left), from
     `wall_length` back of the face to the step's back."""
     C = S["corner"]
-    u, v = unit(heading), unit(heading + math.pi / 2)
-    a = np.asarray(anchor, float)
-    step = a + u * C["step_depth_m"] / 2
-    half_w = M.Geometry().width / 2
-    off = side * (half_w + C["wall_gap_m"] + C["wall_thickness_m"] / 2)
-    x_lo, x_hi = -C["wall_length_m"], C["step_depth_m"]
-    wall = a + u * (x_lo + x_hi) / 2 + v * off
+    (step, step_half, _), (wall, wall_half, _) = corner_rects(anchor, heading, S, side)
     return merge({"asset": _material("mat_scene_step")},
-                 box("corner_step", "obstacle", step, 0.0, C["step_height_m"],
-                     (C["step_depth_m"] / 2, C["step_width_m"] / 2), heading, material="mat_scene_step"),
-                 box("corner_wall", "obstacle", wall, 0.0, C["wall_height_m"],
-                     ((x_hi - x_lo) / 2, C["wall_thickness_m"] / 2), heading))
+                 box("corner_step", "obstacle", step, 0.0, C["step_height_m"], step_half, heading,
+                     material="mat_scene_step"),
+                 box("corner_wall", "obstacle", wall, 0.0, C["wall_height_m"], wall_half, heading))
 
 
 def board_sagitta(B: dict) -> float:
@@ -221,9 +260,11 @@ def calibrate_sink(params, height: float, sink: float, damping: float, *, iters:
         return z_rigid - rest_height(params, slab("cal", (-2.0, 0.0), 0.0, height, 4.0, 4.0, soft=soft),
                                      start_z=height)
     lo, hi = math.log(2 * params.solver["timestep_s"]), math.log(0.5)
-    s_lo = sink_at(math.exp(lo))
+    s_lo, s_hi = sink_at(math.exp(lo)), sink_at(math.exp(hi))
     if s_lo > sink:
         raise ValueError(f"sink {sink} m is below the stiffest layer's {s_lo:.5f} m")
+    if s_hi < sink:
+        raise ValueError(f"sink {sink} m is beyond the softest layer's {s_hi:.5f} m")
     for _ in range(iters):
         mid = (lo + hi) / 2
         if sink_at(math.exp(mid)) < sink:
@@ -251,17 +292,18 @@ def _reachable(layout, start, blocked) -> set:
     return seen
 
 
-def open_cells(world, seed: str) -> list:
-    """Every cell 3.263's rule admits, in the seeded order it tries them."""
+def _admitted(world) -> tuple:
+    """(every reachable floor cell, sorted; the set 3.263's rule admits).
+    Independent of the seed, so computed once per world."""
+    cached = getattr(world, "_scenes_3329_admitted", None)
+    if cached is not None:
+        return cached
     layout = world.layout if isinstance(world.layout, list) else world.layout.splitlines()
     start = (world.robot_x, world.robot_y)
     objects = dict(world.objects)
     floor = _reachable(layout, start, set(objects))
-    rng = random.Random(f"3329C-cells-{seed}")
-    cells = sorted(floor)
-    rng.shuffle(cells)
-    out = []
-    for cell in cells:
+    ok = set()
+    for cell in floor:
         if math.dist(cell, start) * CELL_M < KEEP_M:
             continue
         if any(not (0 <= cell[1] + j < len(layout) and 0 <= cell[0] + i < len(layout[0]))
@@ -270,8 +312,19 @@ def open_cells(world, seed: str) -> list:
             continue
         if _reachable(layout, start, set(objects) | {cell}) != floor - {cell}:
             continue
-        out.append(cell)
+        ok.add(cell)
+    out = (sorted(floor), ok)
+    world._scenes_3329_admitted = out
     return out
+
+
+def open_cells(world, seed: str) -> list:
+    """Every cell 3.263's rule admits, in the seeded order it tries them (the
+    reachable floor shuffled by the seed, then filtered: `lay_boards`' order)."""
+    floor, ok = _admitted(world)
+    cells = list(floor)
+    random.Random(f"3329C-cells-{seed}").shuffle(cells)
+    return [c for c in cells if c in ok]
 
 
 def cell_centre(cell) -> tuple:
@@ -317,11 +370,13 @@ class HouseLanes:
 
 
 def place(lanes: HouseLanes, seed: str, start_of, forward_m: float, gap_m: float = 0.0,
-          jitter: tuple = (0.0, 0.0)) -> dict:
+          jitter: tuple = (0.0, 0.0), footprint_of=None) -> dict:
     """The first (cell, heading) in seeded order whose Rover start
     `start_of(anchor, heading)` -> (x, y, yaw) has `forward_m` of clear lane
-    and a gap over `gap_m`. `jitter` (lateral m, heading rad) is drawn once
-    per placement from the same seed: a person's aim at D."""
+    and a gap over `gap_m`, and whose scene `footprint_of(anchor, heading)`
+    (rectangles) stands clear of the house (`footprint_clear`). `jitter`
+    (lateral m, heading rad) is drawn once per placement from the same seed:
+    a person's aim at D."""
     rng = random.Random(f"3329C-place-{seed}")
     dl = rng.uniform(-jitter[0], jitter[0])
     dh = rng.uniform(-jitter[1], jitter[1])
@@ -330,6 +385,8 @@ def place(lanes: HouseLanes, seed: str, start_of, forward_m: float, gap_m: float
         rng.shuffle(heads)
         for h in heads:
             anchor = cell_centre(cell)
+            if footprint_of is not None and not footprint_clear(lanes.world, footprint_of(anchor, h)):
+                continue
             x, y, yaw = start_of(anchor, h)
             v = unit(yaw + math.pi / 2)
             x, y, yaw = x + v[0] * dl, y + v[1] * dl, yaw + dh

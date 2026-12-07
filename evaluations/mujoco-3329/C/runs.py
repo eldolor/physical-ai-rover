@@ -322,15 +322,35 @@ def scene_at(kind: str, arg, anchor, heading):
     raise ValueError(kind)
 
 
+def footprint_at(kind: str, arg, anchor, heading) -> list:
+    """The rectangles `scene_at`'s pieces stand on (`SC.footprint_clear`)."""
+    S = scene_file()
+    if kind == "hardwood":
+        return []
+    if kind.startswith("edge-"):
+        return [SC.slab_rect(anchor, heading, S["edge"]["depth_m"], S["edge"]["width_m"])]
+    if kind == "shag":
+        return [SC.slab_rect(anchor, heading, S["shag"]["depth_m"], S["shag"]["width_m"])]
+    if kind == "corner":
+        return SC.corner_rects(anchor, heading, S)
+    if kind == "board":
+        return [SC.board_rect(anchor, heading, S)]
+    raise ValueError(kind)
+
+
 def c1_run(kind: str, arg, house: str) -> dict:
     half_len = M.Geometry().length / 2
-    near = {"board": -scene_file()["board"]["deck_length_m"] / 2}.get(kind, 0.0)
+    # The scene's near side along the approach: the board's near end, the
+    # corner's wall's near end (it runs back alongside), else the anchor.
+    near = {"board": -scene_file()["board"]["deck_length_m"] / 2,
+            "corner": -scene_file()["corner"]["wall_length_m"]}.get(kind, 0.0)
     back = REST_OFF_M + half_len - near
 
     def start_of(anchor, h):
         u = SC.unit(h)
         return anchor[0] - u[0] * back, anchor[1] - u[1] * back, h
-    pl = SC.place(lanes(house), f"c1-{kind}-{house}-{SEED}", start_of, forward_m=REST_OFF_M - 0.05)
+    pl = SC.place(lanes(house), f"c1-{kind}-{house}-{SEED}", start_of, forward_m=REST_OFF_M - 0.05,
+                  footprint_of=lambda a, h: footprint_at(kind, arg, a, h))
     frag, _ = scene_at(kind, arg, pl["anchor"], pl["heading"])
     body = build(house, pl["start"], frag)
     p0 = body.body_positions()
@@ -338,8 +358,7 @@ def c1_run(kind: str, arg, house: str) -> dict:
 
     def each(b):
         nonlocal worst_move, worst_pen
-        if b._step_count % 100 == 0:
-            worst_move = max(worst_move, float(np.abs(b.body_positions() - p0).max()))
+        worst_move = max(worst_move, float(np.abs(b.d.xpos - p0).max()))       # every step
         worst_pen = max(worst_pen, b.max_penetration())
     body.advance(REST_S, each_step=each)
     worst_move = max(worst_move, float(np.abs(body.body_positions() - p0).max()))
@@ -367,10 +386,11 @@ def edge_run(kind: str, height: float, angle: int, v: float, i: int) -> dict:
         u = SC.unit(h)
         return anchor[0] - u[0] * along, anchor[1] - u[1] * along, h
     seed = f"c3-{kind}-{int(round(height * 1000))}-{angle}-{v}-{i}-{SEED}"
-    pl = SC.place(lanes(house), seed, start_of, forward_m=(EDGE_START_M + PAST_M + 0.15) / math.cos(th),
-                  jitter=JITTER)
-    normal = pl["heading"] + th
     S = scene_file()
+    pl = SC.place(lanes(house), seed, start_of, forward_m=(EDGE_START_M + PAST_M + 0.15) / math.cos(th),
+                  jitter=JITTER, footprint_of=lambda a, h: [SC.slab_rect(a, h + th, S["edge"]["depth_m"],
+                                                                         S["edge"]["width_m"])])
+    normal = pl["heading"] + th
     if kind == "shag":
         Sh = S["shag"]
         frag = SC.slab("edge", pl["anchor"], normal, Sh["height_m"], S["edge"]["depth_m"], S["edge"]["width_m"],
@@ -441,7 +461,14 @@ def board_run(v: float, i: int) -> dict:
         return anchor[0] - u[0] * back, anchor[1] - u[1] * back, h
     seed = f"c2-{v}-{i}-{SEED}"
     reach = back + B["deck_length_m"] / 2 + v * BOARD_AFTER_S + 0.10
-    pl = SC.place(lanes(house), seed, start_of, forward_m=reach, jitter=JITTER)
+    push = v * BOARD_AFTER_S
+
+    def swept(a, h):
+        # the deck where it lies, and as far ahead as the push can carry it
+        u = SC.unit(h)
+        c = np.asarray(a) + u * push / 2
+        return [(tuple(c), (B["deck_length_m"] / 2 + push / 2, B["deck_width_m"] / 2), h)]
+    pl = SC.place(lanes(house), seed, start_of, forward_m=reach, jitter=JITTER, footprint_of=swept)
     body = build(house, pl["start"], SC.board(pl["anchor"], pl["heading"], S))
     bid = mujoco.mj_name2id(body.m, mujoco.mjtObj.mjOBJ_BODY, "board")
     bq = body.m.jnt_qposadr[mujoco.mj_name2id(body.m, mujoco.mjtObj.mjOBJ_JOINT, "board_root")]
@@ -527,7 +554,8 @@ def shag_run(floor: str, test: str, a, w: float, i: int) -> dict:
     seed = f"shag-{floor}-{test}-{a}-{w}-{i}-{SEED}"
     fwd = STRAIGHT_M + 0.15 if test == "straight" else 0.0
     pl = SC.place(lanes(house), seed, start_of, forward_m=fwd,
-                  gap_m=PIVOT_GAP_M if test == "pivot" else 0.0, jitter=JITTER)
+                  gap_m=PIVOT_GAP_M if test == "pivot" else 0.0, jitter=JITTER,
+                  footprint_of=lambda a, h: [SC.slab_rect(a, h, Sh["depth_m"], Sh["width_m"])])
     if floor == "shag":
         frag = SC.slab("shag", pl["anchor"], pl["heading"], Sh["height_m"], Sh["depth_m"], Sh["width_m"],
                        soft=edge_soft("shag", Sh["height_m"]))
@@ -591,13 +619,14 @@ def shag_jobs():
 def corner_run(v: float, i: int) -> dict:
     house = HOUSES[i % 2]
     S = scene_file()
-    side = +1 if i % 2 == 0 else -1
+    side = +1 if (i // 2) % 2 == 0 else -1     # independent of the house (i % 2): L, L, R, R, L
 
     def start_of(anchor, h):
         u = SC.unit(h)
         return anchor[0] - u[0] * CORNER_START_M, anchor[1] - u[1] * CORNER_START_M, h
     seed = f"corner-{v}-{i}-{SEED}"
-    pl = SC.place(lanes(house), seed, start_of, forward_m=CORNER_START_M + 0.05, jitter=JITTER)
+    pl = SC.place(lanes(house), seed, start_of, forward_m=CORNER_START_M + 0.05, jitter=JITTER,
+                  footprint_of=lambda a, h: SC.corner_rects(a, h, S, side))
     body = build(house, pl["start"], SC.corner(pl["anchor"], pl["heading"], S, side=side))
     probe = Probe(body, watch=("corner_step", "corner_wall"), scan_targets=("corner_step", "corner_wall"))
     x0, y0, _ = body.pose_world()

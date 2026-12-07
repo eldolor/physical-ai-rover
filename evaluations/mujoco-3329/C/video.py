@@ -79,7 +79,6 @@ def render(out_dir: Path, clip) -> Path:
         state["opt"] = opt
         return b
     plain_drive = runs.drive
-    every = int(round(1.0 / FPS / 0.001))
     path = out_dir / name
     with d1.video_pipe(path, W, H, FPS) as write:
         def frame(body, extra=""):
@@ -92,11 +91,13 @@ def render(out_dir: Path, clip) -> Path:
             r = body.geo.wheel_r
             body.set_wheel_velocity(v_l / r, v_r / r)
             t0 = body.time
+            per = max(1, int(round(1.0 / FPS / body.m.opt.timestep)))
             k = 0
             while body.time - t0 < t_max - 1e-9:
                 body.advance_steps(10, probe)
                 k += 10
-                if k % every == 0:
+                if k >= per:
+                    k -= per
                     frame(body)
                 if until is not None and until(body, probe):
                     return True
