@@ -507,7 +507,9 @@ def board_run(v: float, i: int, variant: str = "level") -> dict:
         u = SC.unit(h)
         return anchor[0] - u[0] * back, anchor[1] - u[1] * back, h
     seed = f"c2-{v}-{i}-{SEED}" if variant == "level" else f"c2{variant}-{v}-{i}-{SEED}"
-    reach = back + near + v * BOARD_AFTER_S + 0.10
+    # the deck's far end ahead of its centre, in plan (the rocked one's top edge leans out)
+    far = SC.board_rocked_rect((0, 0), 0.0, S)[1][0] if variant == "rocked" else near
+    reach = back + far + v * BOARD_AFTER_S + 0.10
     push = v * BOARD_AFTER_S
     rug_x0 = -(back + half_len + RUG_BEHIND_M)
 
@@ -515,7 +517,6 @@ def board_run(v: float, i: int, variant: str = "level") -> dict:
         # the deck where it lies, and as far ahead as the push can carry it
         u = SC.unit(h)
         c = np.asarray(a) + u * push / 2
-        far = SC.board_rocked_rect((0, 0), 0.0, S)[1][0] if variant == "rocked" else near
         out = [(tuple(c), (far + push / 2, B["deck_width_m"] / 2), h)]
         if variant == "rug":
             out.append(SC.slab_rect(a, h, S["rug"]["depth_m"], S["rug"]["width_m"], rug_x0))

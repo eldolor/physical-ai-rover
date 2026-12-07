@@ -249,7 +249,9 @@ def _shag_job(x):
     ("c3_edges.json", _c3_job, 0),               # hard 3 mm, square, 0.05 m/s
     ("c3_edges.json", _c3_job, 387),             # soft 12 mm (block 6 of 60), 30 deg, 0.1 m/s, run 2
     ("c3_edges.json", _c3_job, 535),             # the shag's edge, 60 deg, 0.3 m/s
+    ("c2_board.json", lambda x: ("c2", (x["speed_m_s"], x["i"])), 0),     # 3.329.C2's variant left it so: one a speed
     ("c2_board.json", lambda x: ("c2", (x["speed_m_s"], x["i"])), 5),
+    ("c2_board.json", lambda x: ("c2", (x["speed_m_s"], x["i"])), 13),
     ("shag.json", _shag_job, 0),                 # on the pile, straight
     ("shag.json", _shag_job, 15),                # on the pile, a pivot
     ("corner.json", lambda x: ("corner", (x["speed_m_s"], x["i"])), 0),
