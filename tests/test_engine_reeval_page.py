@@ -639,3 +639,35 @@ def test_a_rerun_with_no_matched_r1_runs_says_no_baseline(rp, rd):
         "bars_after": {"H12.depth": {"pass": True, "value": "0 failed, 0 unverified"}}}))
     page = rp.build(rd)
     assert "<td>no baseline</td>" in page
+
+
+def test_a_rerun_shows_every_bar_that_moved_not_only_h12_depth(rp, rd):
+    """3.351's H0 re-run judges H12.friction_floor, not H12.depth, and its
+    rows are not run-matched (r1_runs_matched carries the count). The page
+    must show the bar that moved and the run count, never "0" runs and "no
+    baseline" for a scene whose baseline exists."""
+    sec = rd / "results" / "mujoco-3351"
+    sec.mkdir()
+    (sec / "H0-all.compare.json").write_text(json.dumps({
+        "scene": "H0", "only": "all", "complete": True, "runs": 0, "r1_runs_matched": 1586,
+        "bars_r1_same_runs": {"H12.friction_floor": {"pass": False, "value": 1217},
+                              "H12.blowup": {"pass": True, "value": 0}},
+        "bars_after": {"H12.friction_floor": {"pass": True, "value": 0},
+                       "H12.blowup": {"pass": True, "value": 0}}}))
+    (sec / "H8-compliant.compare.json").write_text(json.dumps({
+        "scene": "H8", "only": "compliant", "complete": True, "runs": 1822,
+        "bars_r1_same_runs": {"H12.depth": {"pass": False, "value": "180 failed, 1521 unverified"},
+                              "H8.J.highcentre": {"pass": True, "value": None},
+                              "H8.J.legs": {"pass": False, "value": None}},
+        "bars_after": {"H12.depth": {"pass": False, "value": "92 failed, 1668 unverified"},
+                       "H8.J.highcentre": {"pass": False, "value": None},
+                       "H8.J.legs": {"pass": None, "value": "NOT MET on R1's subset (16 of 122)"}}}))
+    page = rp.build(rd)
+    h0 = page.split("H0 (all)")[1].split("</tr>")[0]
+    assert "<td>1586</td>" in h0 and "no baseline" not in h0
+    assert "H12.friction_floor: FAILED 1217 -&gt; met 0" in h0 and "H12.blowup" not in h0
+    h8 = page.split("H8 (compliant)")[1].split("</tr>")[0]
+    assert "H8.J.highcentre: met -&gt; FAILED" in h8
+    # R1's judge on the same runs reads the legs miss False, the re-run applies
+    # amendment 13's subset reading: the same miss, not a move
+    assert "H8.J.legs" not in h8
