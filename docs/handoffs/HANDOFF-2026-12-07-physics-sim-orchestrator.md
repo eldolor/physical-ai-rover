@@ -43,6 +43,7 @@ new row **3.329.B-4** (the lag finding: age at the vet, lag sweep at exactly 3 p
 robot/safety.py change without a second opinion) — free, start it when a slot allows (safety, opus); umbrella closed.
 
 ## Next steps
+* **Owed wording on B-3's record (lost):** my revision (a)-(d) reached the B-3 worker after its push; it made the edits uncommitted on `plan/3.329-b3-wording` and was archived before it could commit (the hook refused a commit on a done step), so they are not on dev. **Put them first in 3.329.B-4's brief** (B-4 touches the same files): (a) the lag headline names the age: "NOT MET at an effective reading age of ~250-350 ms (from code), not 3.36's 150 ms", and the page's variant label no longer reads as 3.36 criterion 8; (b) remove/rewrite any "about a centimetre more" comparison of 19.0 vs 17.86 cm (unlike ages) and bracket it with the grid's curve (3.36 file ~line 210: 150 ms 19.0 cm met; 0.4 s 63/432 under 18 cm); (c) the plain sweep's scan is 100-200 ms old here, the grid's 0; (d) a Log note that the before-measuring entry gave the age rule but no number; B-4's row adds: the age at the vet per run, and a margin-versus-age curve. Then re-upload the B3 page.
 * C lands: check, push, bookkeeping, tell the user C is in (predictions committed) so the rest of the Rover session can
   be scheduled. Then E waits on D's held-out runs; B-4 can run beside C (Touches differ: B3 evals + its test file).
 * 3.351 lands: as above.
