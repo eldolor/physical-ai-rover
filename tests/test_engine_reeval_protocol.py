@@ -330,7 +330,9 @@ def test_h12_residual_and_balance_on_a_compliant_run(H):
     assert d["bodies"]["step"]["contact"]["part_kind"] == "wheel" and "rest" in d["clause"]
     # the edge's horizontal normal leaves the balance without a sample here
     # (friction would carry vertical load): H12 'unverified' (amendment 11)
-    assert d["balance"]["pass"] is None and d["pass_j5"] is None and d["unverified"]
+    assert d["balance"]["pass"] is None and d["pass_j5"] is None and d["unverified_j5"]
+    # the reasons beside the gate are the gate's: J5b judged it, so none
+    assert d["unverified"] == [] and d["a9"]["unverified"]
     # 3.351 J5b (the gate): every interval is judged; this one is tilted (the
     # edge), within its cone allowance, and the floor carries m g: a pass
     assert d["balance"]["impulse"]["tilted"] > 0 and d["pass"] is True

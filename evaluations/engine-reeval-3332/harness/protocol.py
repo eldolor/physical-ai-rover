@@ -706,12 +706,14 @@ def h12_depth(rec: Recorder, scene, speed: float, deflection: float = 0.0) -> di
             # 3.351: the same run judged by R1's rules (amendment 9 alone), for before/after
             "a9": {"pass": (False if not (ok9 and wf9) else (None if unverified9 else True)),
                    "wheel_floor_judged_mm": rec.wheel_floor_judged_a9 * 1000,
-                   "wheel_floor_pass": wf9, "balance": balance9},
+                   "wheel_floor_pass": wf9, "balance": balance9, "unverified": unverified9},
             "wheel_floor_judged_mm": rec.wheel_floor_judged * 1000,
             "wheel_floor_contact": rec.worst.get("floor"), "wheel_floor_pass": wf,
             "compliant_k_n_per_m": rec.kc, "balance": balance, "zeta": rec.zeta,
             "contacts_finite": rec.contacts_finite,
-            "push_bound": push, "unverified": unverified,
+            # the gate's reasons (J5b's), J5's beside them (the reason text named
+            # J5's at-rest sample on runs J5b judged: the code review, 12-06)
+            "push_bound": push, "unverified": unverified_b, "unverified_j5": unverified,
             # False on any failure; None ('unverified') when nothing failed but
             # a check had no evaluable sample; True otherwise
             # the gate (the orchestrator, 17:54Z 12-06): J5b's impulse balance in
