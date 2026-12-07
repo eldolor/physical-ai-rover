@@ -105,6 +105,12 @@ SCENES = {
                      {"False -> None": 94, "True -> None": 76, "None -> True": 14,
                       "False -> True": 3, "None -> False": 9},
                      {"unverified": 1668, "wheel_floor": 82, "body:spoke0:wheel": 10}),
+    # H2: R1's 3 balance failures (the pivots) pass; 26 fail J5b on a "vertical"
+    # interval on the held block's edge (h2-cutoff-j6.json); 2 cushion wheel-floor
+    "H2-compliant": (2168, (3, 1313), (28, 904),
+                     {"False -> True": 3, "None -> True": 382, "True -> None": 1,
+                      "None -> False": 28},
+                     {"unverified": 904, "balance_impulse(J5b)": 26, "wheel_floor": 2}),
 }
 
 
@@ -188,3 +194,38 @@ def test_h0_rerun_is_r1s_runs_and_j1_clears_every_brake():
         assert m["com_peak_m"] >= 0.98 * m["floor_measured_m"]
         assert m["fn_impulse_over_mgT"] == pytest.approx(1.0, abs=1e-3)
         assert m["com_peak_m"] < 0.98 * m["floor_measured_half_mu_m"]     # J1(b) on every brake
+
+
+def test_h2s_j5b_failures_are_the_vertical_cutoff_on_the_held_blocks_edge():
+    """J6 on H2's 26 J5b failures (13 runs, each with its phase 3): each has
+    exactly one interval over 10 %, an interval J5b calls vertical (every
+    |n_z| >= 0.95, so no friction allowance) on the held block's edge at n_z
+    0.952-0.977. MuJoCo's full contact force, friction included, closes it to
+    0.2 %; the cone bound on every interval would close it to 0.1 %. The probe
+    reproduces each recorded verdict. Recorded FAILED; J5b is not changed."""
+    d = _load("h2-cutoff-j6.json")
+    assert d["summary"]["runs_failing_j5b"] == 26 and d["summary"]["cases"] == 13
+    rec = {(r["case"]["sink_mm"], r["point_id"], r["seed"]): r for r in _load("H2-compliant.json")["runs"]
+           if r["phase"] == 3 and r["case"].get("kind") == "shag_block"}
+    for c in d["cases"]:
+        assert len(c["over"]) == 1
+        o = c["over"][0]
+        assert o["vertical"] is True and o["phase"] == 2 and 0.95 <= o["nz_min"] < 0.98
+        assert 0.10 < o["normal_only_err"] < 0.125
+        assert abs(o["full_force_err"]) < 0.002 and o["judged_cone_every_interval"] < 0.001
+        assert c["worst_full_force_err"] < 0.002
+        r = rec[(c["sink_mm"], c["point_id"], c["seed"])]["metrics"]["h12_depth"]["balance"]["impulse"]
+        assert c["j5b_phase3"]["worst_error"] == pytest.approx(r["worst_error"], rel=1e-9)
+        assert r["pass"] is False
+
+
+def test_h2_r1s_pivots_pass_j5b_and_e3_frees_more_under_the_rigid_chassis():
+    """J5b(a) on the recorded runs: R1's three balance failures pass J5b and
+    still fail J5 as written. E3: 413 -> 519 of 1,000 freed, every change on
+    the held block (J2's rigid chassis no longer sinks into it); still FAILED."""
+    c = _load("H2-compliant.compare.json")
+    three = [x for x in c["rows"] if x["before"] is False]
+    assert len(three) == 3 and all(x["after_j5b"] is True and x["after"] is False for x in three)
+    assert all('"pivot"' in x["id"] and '"1aecc2f79f"' in x["id"] for x in three)
+    assert c["bars_r1_same_runs"]["E3"]["value"] == "413/1000 freed"
+    assert c["bars_after"]["E3"] == {"pass": False, "value": "519/1000 freed"}

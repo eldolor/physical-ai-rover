@@ -7,6 +7,13 @@
   "target_m": 0.03,
   "value": 0.43093045445107914
  },
+ "soft|H2|cushion|30.0|compliant_3mm|4.4|0.02|0.1912047802190615": {
+  "measured_m": 0.03046395163230182,
+  "parameter": "solref[0] of cushion (time constant, s; dampratio 0.7); solimp width = its thickness",
+  "solver": "868536a4a33e798a",
+  "target_m": 0.03,
+  "value": 0.481721917409814
+ },
  "soft|H2|shag|10.0|compliant_1.5mm|3.9|-0.02|0.1383164218978179": {
   "measured_m": 0.010043820091588763,
   "parameter": "solref[0] of shag (time constant, s; dampratio 0.7); solimp width = its thickness",

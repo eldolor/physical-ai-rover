@@ -559,6 +559,104 @@ def cmd_dropprobe(a) -> int:
     return 0
 
 
+def _cutoff_case(args) -> dict:
+    """One run of `cutoffprobe`: phase 2 forward then phase 3, every J5b
+    interval with the judge's terms beside MuJoCo's FULL contact force."""
+    import mujoco
+    import numpy as np
+    sink, pid, seed = args
+    Sim = PR.load(ENGINE)
+    rec = json.loads((R1_DIR / "H2-default.json").read_text())
+    pt = {p["id"]: p["point"] for p in rec["points"]}[pid]
+    rows: list = []
+    acc = {"full": 0.0, "nz_min": 1.0, "phase": 2}
+    orig_call, orig_sample = PR.Recorder.__call__, PR.Recorder.sample
+
+    def call(self, sim, _acc=acc):
+        orig_call(self, sim)
+        d, m = sim.d, sim.m
+        f6 = np.zeros(6)
+        for k in range(d.ncon):
+            s0, s1 = sim._side(k, 0), sim._side(k, 1)
+            if s0[4] == "rover" and s1[4] != "rover":
+                sign = -1.0                        # rover is geom1: the frame's force acts on geom2
+            elif s1[4] == "rover" and s0[4] != "rover":
+                sign = 1.0
+            else:
+                continue
+            mujoco.mj_contactForce(m, d, k, f6)
+            fr = np.asarray(d.contact[k].frame).reshape(3, 3)
+            _acc["full"] += sign * float((fr.T @ f6[:3])[2]) * sim.dt
+            _acc["nz_min"] = min(_acc["nz_min"], abs(float(fr[0, 2])))
+
+    def sample(self, sim, ch, wh, _acc=acc, _rows=rows):
+        pre = (self.imp_fz, self.imp_fric, self.imp_t, self.imp_vertical, self.imp_vz0,
+               self.balance_imp_n)
+        orig_sample(self, sim, ch, wh)
+        fz, fric, t, vert, vz0, n0 = pre
+        if self.balance_imp_n > n0:            # a judged interval (not dropped)
+            mgT = self.mass * PR.P["gravity"] * t
+            want = self.mass * (PR.P["gravity"] * t + self.imp_vz0 - vz0)
+            _rows.append({"t": sim.time, "phase": _acc["phase"], "vertical": vert,
+                          "nz_min": _acc["nz_min"],
+                          "judged": max(0.0, abs(fz - want) - (0.0 if vert else fric)) / mgT,
+                          "normal_only_err": (fz - want) / mgT,
+                          "full_force_err": (_acc["full"] - want) / mgT,
+                          "cone_allowance": fric / mgT,
+                          "judged_cone_every_interval": max(0.0, abs(fz - want) - fric) / mgT})
+        _acc["full"], _acc["nz_min"] = 0.0, 1.0
+
+    PR.Recorder.__call__, PR.Recorder.sample = call, sample
+    try:
+        scene = PR._turned(PR.S.build("H2", PR.P, pt, {"kind": "shag_block", "sink_mm": sink}), 0.0)
+        run, _ = PR.phase2(Sim, scene, pt, VARIANT, seed, 0.1, "forward", PR._duration(scene, 0.1))
+        try:
+            imp2 = PR.h12_depth(run.rec, scene, 0.1)["balance"]["impulse"]
+            acc["phase"] = 3
+            PR.phase3(run)
+            imp3 = PR.h12_depth(run.rec, scene, 0.1)["balance"]["impulse"]
+        finally:
+            run.close()
+    finally:
+        PR.Recorder.__call__, PR.Recorder.sample = orig_call, orig_sample
+    over = [r for r in rows if r["judged"] > PR.BALANCE_TOL]
+    return {"sink_mm": sink, "point_id": pid, "seed": seed,
+            "j5b_phase2": {k: imp2[k] for k in ("pass", "samples", "tilted", "worst_error")},
+            "j5b_phase3": {k: imp3[k] for k in ("pass", "samples", "tilted", "worst_error")},
+            "intervals": len(rows), "over": over,
+            "worst_full_force_err": max(abs(r["full_force_err"]) for r in rows),
+            "worst_judged_cone_every_interval": max(r["judged_cone_every_interval"] for r in rows)}
+
+
+def cmd_cutoffprobe(a) -> int:
+    """J6's evidence for H2's J5b failures: every run of H2's merged record
+    that J5b fails on the balance (shag_block, 10 and 15 mm), re-run with each
+    20 Hz interval's normal-only vertical impulse (the judge's) beside MuJoCo's
+    FULL contact force (normal and friction, mj_contactForce), and beside the
+    verdict the integrated cone bound would give if it applied on every
+    interval, not only a tilted one. Wraps the Recorder to read; it changes no
+    verdict. Phase 3's record holds phase 2's intervals too."""
+    from multiprocessing import Pool
+    merged = json.loads((OUT / "H2-compliant.json").read_text())
+    cases = sorted({(r["case"]["sink_mm"], r["point_id"], r["seed"]) for r in merged["runs"]
+                    if r["metrics"]["h12_depth"]["balance"]["impulse"]["pass"] is False})
+    with Pool(4) as pool:
+        out = pool.map(_cutoff_case, cases)
+    doc = {"schema": "r1-3351-cutoff/1", "prov": _prov(PR.load(ENGINE)), "cases": out,
+           "summary": {"runs_failing_j5b": sum(1 for r in merged["runs"] if r["metrics"][
+                           "h12_depth"]["balance"]["impulse"]["pass"] is False),
+                       "cases": len(out),
+                       "over_intervals": sum(len(c["over"]) for c in out),
+                       "over_vertical": sum(r["vertical"] for c in out for r in c["over"]),
+                       "worst_full_force_err": max(c["worst_full_force_err"] for c in out),
+                       "worst_judged_cone_every_interval": max(
+                           c["worst_judged_cone_every_interval"] for c in out)}}
+    OUT.mkdir(parents=True, exist_ok=True)
+    _write(OUT / "h2-cutoff-j6.json", doc)
+    print(json.dumps(doc["summary"], indent=1))
+    return 0
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser()
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -574,10 +672,12 @@ def main(argv=None) -> int:
     sub.add_parser("balanceprobe")
     sub.add_parser("sheetprobe")
     sub.add_parser("dropprobe")
+    sub.add_parser("cutoffprobe")
     a = ap.parse_args(argv)
     return {"units": cmd_units, "merge": cmd_merge, "h0probe": cmd_h0probe,
             "spill": cmd_spill, "balanceprobe": cmd_balanceprobe,
-            "sheetprobe": cmd_sheetprobe, "dropprobe": cmd_dropprobe}[a.cmd](a)
+            "sheetprobe": cmd_sheetprobe, "dropprobe": cmd_dropprobe,
+            "cutoffprobe": cmd_cutoffprobe}[a.cmd](a)
 
 
 if __name__ == "__main__":
