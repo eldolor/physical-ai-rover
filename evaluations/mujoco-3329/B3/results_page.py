@@ -23,6 +23,7 @@ B7 = HERE / "b7" / "b7.json"
 PAGE = HERE / "results.html"
 VIDEO_KEY = "evaluations/mujoco-3329/B3/videos/survey-scaled_house.mp4"
 STARTS = 40
+T_BAR_CM = 18.0           # tests/footprint_sweep.py T_BAR_CM (bar 1), as its verdicts word it
 VARIANTS = (("main", "the sweep (the body's scan, depth grid and distance sensor, fresh)"),
             ("lag", "readings 3 wheel-loop periods old (3.36 criterion 8)"),
             ("lidar", "the D500 scan alone, no depth grid or distance sensor (3.42)"),
@@ -57,8 +58,9 @@ def headline(b4: dict, lag_runs: list | None) -> str:
         r = b4[f"{k}@{STARTS}"]
         detail = r["verdicts"]["1 stopping distance"]["detail"].split(" runs")[0]
         extra = ""
-        if k == "lag" and lag_runs:
-            under = [x for x in lag_runs if x["T_after_move"] is not None and x["T_after_move"] < 18.0]
+        under = ([x for x in lag_runs if x["T_after_move"] is not None
+                  and x["T_after_move"] < T_BAR_CM] if k == "lag" and lag_runs else [])
+        if under:                      # a runs file that matches the record (review)
             rev = all(x["dir"] == -1 for x in under)
             touch = sum(1 for x in under if x["contact_steps"])
             extra = (f"{', all reverse' if rev else ''}, {'none' if not touch else touch} touching, "
@@ -177,7 +179,10 @@ def render() -> str:
     st = B7.parent / "status.json"
     status = json.loads(st.read_text()) if st.exists() else None
     lag = RESULTS / f"b4-runs-lag@{STARTS}.json.gz"
-    lag_runs = json.load(gzip.open(lag, "rt")) if lag.exists() else None
+    lag_runs = None
+    if lag.exists():
+        with gzip.open(lag, "rt") as f:
+            lag_runs = json.load(f)
     return build(b4, b7, lag_runs, status)
 
 
