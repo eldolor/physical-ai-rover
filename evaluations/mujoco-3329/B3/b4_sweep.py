@@ -24,9 +24,9 @@ What differs is the body and the truth, as A.4 says:
 * a run ends early only when the chassis' speed stayed under 1 mm/s for
   0.5 s under an unchanged command (no movers here, A.4); else the full 3 s.
 
-Variants (A.4): `lag` vets on readings 3 periods old (3.36 criterion 8),
-aged by the periods AND the scan's own age when it was read (this body's
-scan has an age; the grid's had none); `lidar` vets on the body's own D500
+Variants (A.4): `lag` vets on readings 3 periods old, aged by the periods
+AND the scan's own age when it was read (this body's scan has an age; the
+grid's had none): ~250-350 ms in all, not 3.36 criterion 8's 150 ms; `lidar` vets on the body's own D500
 scan alone (no depth grid, no distance sensor, as `_LidarTimed`): it is
 already per-point timed on the stepped clock (A.3). `unclamped` is the
 control: no vet, so the instrument must see runs fail.

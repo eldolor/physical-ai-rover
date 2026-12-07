@@ -519,7 +519,8 @@ def test_b4_the_instrument_sees_an_unvetted_run_fail():
 
 
 def test_b4_lag_variant_not_met_recorded():
-    """The lagged variant (readings 3 periods old, 3.36 criterion 8): NOT MET,
+    """The lagged variant (readings 3 periods old plus the scan's own age,
+    ~250-350 ms from code, not 3.36 criterion 8's 150 ms): NOT MET,
     4 of 5,760 runs under 18 cm, all reverse, none touching. Its worst run
     re-run and pinned: 17.86 cm (19.0 cm on fresh readings, the same start)."""
     import tests.footprint_sweep as fs

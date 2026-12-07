@@ -25,7 +25,7 @@ VIDEO_KEY = "evaluations/mujoco-3329/B3/videos/survey-scaled_house.mp4"
 STARTS = 40
 T_BAR_CM = 18.0           # tests/footprint_sweep.py T_BAR_CM (bar 1), as its verdicts word it
 VARIANTS = (("main", "the sweep (the body's scan, depth grid and distance sensor, fresh)"),
-            ("lag", "readings 3 wheel-loop periods old (3.36 criterion 8)"),
+            ("lag", "readings 3 wheel-loop periods old plus the scan's own age: ~250-350 ms (from code), not 3.36's 150 ms"),
             ("lidar", "the D500 scan alone, no depth grid or distance sensor (3.42)"),
             ("unclamped", "the control: no vet, so the instrument must see failures"))
 
@@ -65,7 +65,9 @@ def headline(b4: dict, lag_runs: list | None) -> str:
             touch = sum(1 for x in under if x["contact_steps"])
             extra = (f"{', all reverse' if rev else ''}, {'none' if not touch else touch} touching, "
                      f"least gap {min(x['min_G'] for x in under):.2f} cm")
-        parts.append(f"NOT MET on {names[k]} ({detail} under 18 cm, worst "
+        at_age = (" at an effective reading age of ~250-350 ms (from code), not 3.36's 150 ms"
+                  if k == "lag" else "")
+        parts.append(f"NOT MET on {names[k]}{at_age} ({detail} under 18 cm, worst "
                      f"{_cm(r['worst_T_after_move_cm'])}{extra})")
     missing = [names[k] for k in ("main", "lidar", "lag") if met(k) is None]
     if missing:
@@ -102,7 +104,11 @@ def build(b4: dict, b7: dict | None, lag_runs: list | None = None,
                'fails. That variant is not like for like with 3.36: it ages a reading by 3 wheel-loop '
                'periods plus this body\'s own scan age, so the vet saw readings about 250-350 ms old '
                '(derived from the code, not measured), against 3.36\'s 150 ms bound, where the grid\'s '
-               'readings have no age of their own and the grid held 19.0 cm. 3.329.B-4 takes it up.</p>')
+               'readings have no age of their own and the grid held 19.0 cm. Its 17.86 cm is not to be '
+               'set against that 19.0 cm (unlike ages): 3.36\'s own grid curve brackets the age instead, '
+               '150 ms giving 19.0 cm (met) and 0.4 s giving 63 of 432 runs under 18 cm. In the plain '
+               'sweep, too, this body\'s scan is 100-200 ms old when the vet reads it (from code), while '
+               'the grid\'s is 0. 3.329.B-4 takes it up.</p>')
     if main:
         ok = main["verdicts"]["1 stopping distance"]["met"]
         out.append(f'<p>The plain sweep, {_v(ok)}: {main["runs"]:,} runs, {main["runs_that_moved"]:,} of them moved; '
