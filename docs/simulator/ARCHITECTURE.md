@@ -131,9 +131,9 @@ simulator; contact gets a second body.
 
 ### Contact physics in a second body: MuJoCo beside the grid (3.329)
 
-**Status: approved in principle by the user 2026-12-04; process layout
-pending (3.329.AU).** Nothing is built before B of 3.329, which waits on
-the layout.
+**Status: approved by the user 2026-12-04; in process behind
+`RobotInterface` (3.329.AU, 2026-12-06).** Built: B and C (2026-12-07);
+calibration against the Rover is 3.329.D, then E.
 
 **Decision.** The grid stays the simulator for navigation: the
 1,000-house sweeps, the frozen references, every pinned sweep and the
@@ -194,6 +194,57 @@ are placeholders until 3.329.D. Its camera frame is still the grid's
 picture of the body's pose, with no tilt and no contact scenes. MuJoCo
 is an optional install (`requirements-mujoco.txt`), and the suite runs
 without it. The design is 3.329's section A.
+
+### Two simulators, two jobs; MuJoCo becomes the gym for contact skills once calibrated (2026-12-07)
+
+**Decision (2026-12-07: the user asked for this record; the grid staying
+is 3.329's decision of 2026-12-04).** Neither simulator replaces the other.
+* **The grid is the navigation and decision gym.** It runs a mission in
+  about a second, poses 1,000 imported houses, and carries the frozen
+  references and every pinned sweep. The learned decisions train and are
+  judged here (`docs/policy/ARCHITECTURE.md`): when to call the cloud,
+  which frontier next (the room-feature ranker, 3.125), where to search
+  first. None of their rewards depend on contact physics.
+* **MuJoCo is the contact simulator now, and the contact-skill gym after
+  calibration.** Today it judges the contact sections (3.329.F) and sends
+  braking and scrub constants back to the grid (3.329.E5). Once 3.329.E
+  has fitted it to the Rover's runs (D) and judged it on held-out runs, it
+  becomes where narrow contact skills are learned:
+  * crossing rug and mat edges at the right speed;
+  * backing out of a high-centre;
+  * speed by clearance (3.236.C);
+  * the balance board.
+  Each is learned only in a condition E trusts. Each gets its own section
+  with bars written before training, and is judged on the Rover.
+
+**Why MuJoCo is not the gym yet,** though training is its main use in
+robotics:
+1. What this project learns today is decisions, and the grid scores them
+   about 10x to 100x faster than MuJoCo (real-time factor 11.7, 3.329.B-2).
+2. The driving is deliberately not learned. The board's wheel loop, nav2
+   and `robot/safety.py` keep path following and the veto (3.65; rule 4).
+   A contact skill proposes a speed or a manoeuvre, and the safety layer
+   still vets every move.
+3. Its constants are `[PLACEHOLDER]`s until D. The sim-to-real gap is
+   unmeasured, and the early signs disagree with the Rover:
+   * the model's scan sees the balance board 15 of 15 times, the real
+     scan saw nothing (3.290, 3.329.C2);
+   * the engines high-centre at a 6 mm edge the Rover crossed 7 of 7
+     times (3.230).
+   A policy trained now would learn the model's errors.
+4. Its camera is the grid's picture (3.246 closed realism), so no policy
+   that acts on what the camera sees trains there.
+
+**Why not 100% MuJoCo.**
+* The 1,000-house sweeps would cost days in place of hours.
+* The frozen references would have to be re-derived.
+* No navigation result the project has depends on contact. Where contact
+  does matter, E5 carries MuJoCo's fitted constants into the grid.
+
+**A learned world model** stays deferred: it needs far more Rover logs
+than exist (3.329's alternatives). It is revisited when logged drives
+accumulate (3.335's demonstrations, D's frame logs) and after E has
+measured MuJoCo against the Rover.
 
 ### One geometry for the picture, collision and every range
 
