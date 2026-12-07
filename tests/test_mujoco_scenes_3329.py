@@ -355,6 +355,14 @@ def test_r1_and_r2_are_met_in_the_records():
         (v, h) for v in ("rocked", "rug") for h in ("scaled_house", "home_first_floor")}
     for x in r1["rows"]:
         assert x["max_displacement_m"] <= 0.001 and x["max_penetration_m"] <= 0.002 and x["met"], x
+    # the houses the runs took (review): the rug fell back to home_first_floor
+    # in both, so R1 is NOT RUN for the rug in scaled_house, and says so
+    assert {(x["scene"], x["house"]) for x in r1["rows"]} == {
+        ("rocked", "scaled_house"), ("rocked", "home_first_floor"), ("rug", "home_first_floor")}
+    spec = importlib.util.spec_from_file_location("c2_page_r1", C2 / "results_page.py")
+    page = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(page)
+    assert page.r1_not_run(r1) == [("rug", "scaled_house")]
     q = _rec2("c2_board_rocked.json")["_r2"]
     assert q["met"] and q["worst_tilt_error_deg"] <= 1.0 and q["least_near_underside_over_plate_at_start_m"] > 0
 
@@ -370,7 +378,7 @@ def test_the_c2_tables_cover_every_speed_five_times():
     ("c2_board_rocked.json", 0), ("c2_board_rocked.json", 12),
     ("c2_board_rug.json", 1), ("c2_board_rug.json", 14),
 ])
-def test_a_prefix_of_each_c2_record_reruns(runs2, name, i):
+def test_c2_record_rows_rerun(runs2, name, i):
     rec = _rec2(name)["rows"][i]
     row = runs2.run_job(("c2v", (rec["speed_m_s"], rec["i"], rec["variant"])))
     _same(row, rec)

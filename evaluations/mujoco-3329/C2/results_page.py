@@ -47,6 +47,14 @@ def r1_table(rec) -> list:
              f'{r["max_penetration_m"] * 1000:.2f}', "yes" if r["met"] else "no"] for r in rec["rows"]]
 
 
+def r1_not_run(rec) -> list:
+    """(scene, house) pairs R1's bar names (each scene in both houses) that
+    no run took: a placement that fell back to the other house."""
+    ran = {(r["scene"], r["house"]) for r in rec["rows"]}
+    want = {(r["scene"], r["preferred_house"]) for r in rec["rows"]}
+    return sorted(want - ran)
+
+
 def build(recs: dict) -> str:
     C = _c_page()
     b1 = C._b1_page()
@@ -65,7 +73,11 @@ def build(recs: dict) -> str:
     out.append('<h2>R1 &mdash; sane at rest</h2><div class="bar"><p>Bar (C1\'s): each new scene, the '
                'Rover parked 1 m back for 60 s: nothing moves more than 1 mm, no pair deeper than 2 mm '
                '(the rug\'s own pairs left out: their sink is the calibrated layer).</p>')
-    out.append(f'<p><b>R1: {_v(r1["_r1_met"] if r1 else None)}</b></p>')
+    out.append(f'<p><b>R1: {_v(r1["_r1_met"] if r1 else None)}</b> on the runs that ran.</p>')
+    if r1:
+        for scene, house in r1_not_run(r1):
+            out.append(f'<p><b>{e(scene)} in {e(house)}: {_v(None)}</b> (that house admitted no '
+                       f'placement; the run took the other house, so R1 is not met there, not re-scoped).</p>')
     if r1:
         out.append(C._table(R1_HEAD, r1_table(r1)) + f'<p class="muted">{e(C.prov_line(r1))}.</p>')
     out.append('</div>')

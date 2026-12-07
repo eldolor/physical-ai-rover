@@ -7,8 +7,9 @@ Lab console's Evaluations tab lists them (3.330).
 
 C's `upload.py`, cut to this folder and without videos: `aws s3 cp` with the
 content type set and no ACL (the bucket stays private), into the existing
-bucket only. Refused before any upload: a missing file, a symlink, a key the
-shelf would not list, records not all from one clean commit in HEAD's
+bucket only. Refused before any upload: a key outside the prefix, a suffix
+with no content type, a missing file, a symlink, a key the shelf would not list,
+a truncated shelf listing, records not all from one clean commit in HEAD's
 history, a page that differs from what its records build, a key already on
 the shelf without `--replace` (C4: frozen once published).
 """
@@ -38,6 +39,10 @@ def plan() -> list:
     items = [(HERE / "results" / f, f"{PREFIX}/{f}") for f in results_page.FILES.values()]
     items.append((HERE / "results.html", f"{PREFIX}/results.html"))      # the page last
     for f, key in items:
+        if not key.startswith(PREFIX + "/"):
+            raise ValueError(f"{key} is outside {PREFIX}")
+        if f.suffix not in TYPES:
+            raise ValueError(f"no content type for {f.name}")
         if not f.exists():
             raise ValueError(f"missing: {f}")
         if f.is_symlink():
@@ -63,7 +68,12 @@ def main():
     a = ap.parse_args()
     items = plan()
     from control.evaluation_shelf import S3EvaluationShelf
-    on_shelf = {o["key"] for o in S3EvaluationShelf(BUCKET).list()["objects"]}
+    shelf = S3EvaluationShelf(BUCKET).list()
+    if shelf["truncated"]:
+        # a truncated listing could miss a frozen key and overwrite it unasked
+        print("REFUSED: the shelf's listing is truncated, so a key already there may not show", file=sys.stderr)
+        sys.exit(5)
+    on_shelf = {o["key"] for o in shelf["objects"]}
     there = [k for _, k in items if k in on_shelf]
     if there and not a.replace:
         print(f"REFUSED: already on the shelf (C4: frozen once published; --replace to overwrite): {there}",
@@ -79,9 +89,11 @@ def main():
                 print(f"REFUSED: {key}: {p.stderr.strip()}", file=sys.stderr)
                 sys.exit(2)
     if a.verify:
-        listed = {o["key"] for o in S3EvaluationShelf(BUCKET).list()["objects"]}
+        shelf = S3EvaluationShelf(BUCKET).list()
+        listed = {o["key"] for o in shelf["objects"]}
         missing = [k for _, k in items if k not in listed]
-        print("verify:", "all listed" if not missing else f"NOT LISTED {missing}")
+        print("verify:", "all listed" if not missing else f"NOT LISTED {missing}"
+              + (" (the listing is truncated)" if shelf["truncated"] else ""))
         if missing:
             sys.exit(3)
 
