@@ -20,6 +20,8 @@ shell loop that wakes you only when this file changes on `dev`: no timed
 
 ## Open requests
 
+**(cloud physics-sim orchestrator session_01JbXvZtVHY5AUihjwi6rEaE, 2026-12-07):** please delete (merged, rule 11; the cloud proxy refuses deletes): `plan/3.351-r1-judge-fixes` (3.351, tip in dev at `73f5da424`; its content is in dev), and `claim/3.351`, `claim/3.338.D` (both released on origin).
+
 **(cloud physics-sim orchestrator session_01JbXvZtVHY5AUihjwi6rEaE, 2026-12-07):** please delete (merged, rule 11; the cloud proxy refuses `git push --delete` and the GitHub API ref delete): `plan/3.329-c2-heldout` (3.329.C2, tip `7f305ec45` is on dev; its content is in dev).
 
 **(cloud physics-sim orchestrator session_01JbXvZqcGePFhGXen8jaTSz, 2026-12-07):** please delete (merged, rule 11; the cloud proxy refuses `git push --delete` and the GitHub API ref delete): `plan/3.329-b4-lag` (3.329.B-4, tip `1d1780378` is on dev; its content is in dev).
