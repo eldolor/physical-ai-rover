@@ -175,7 +175,7 @@ board` lists open steps. **Whoever merges moves the section's line to
 * Not built: a Stage 1 vision re-run on the lit renderer.
 
 **The Rover** (in hand; state: 3.140's log: L0 begun, nothing
-met; this unit's board ignores serial: defective; the replacement arrives late January 2027, the user 2026-12-05)
+met; this unit's board: serial RX dead (no fork flash), WiFi drives it (3.217), the user 2026-12-07; replacement late January 2027)
 
 * **Mounting:** the dev kit mounts directly (request 258472 answered,
   3.140). Open: Waveshare 265625.
