@@ -1,0 +1,141 @@
+{
+ "age": {
+  "_commit": "f56624c59",
+  "_env": {
+   "cpus": 4,
+   "mujoco": "4.1.0",
+   "python": "3.13.18"
+  },
+  "failing": {
+   "age_at_worst_s": {
+    "max": 0.299999999999896,
+    "median": 0.29999999999988514,
+    "min": 0.29999999999973126
+   },
+   "age_moving_vets_s": {
+    "max": 0.3,
+    "median": 0.25,
+    "min": 0.1,
+    "n": 93
+   },
+   "contact_steps": 0,
+   "deepest_P0_cm": 0.0,
+   "deepest_P_cm": 0.0,
+   "runs": 4,
+   "runs_that_moved": 4,
+   "runs_with_contact_steps": 0,
+   "under_18": 4,
+   "verdicts": {
+    "1 stopping distance": {
+     "detail": "4/4 runs under 18.0cm, worst 17.9",
+     "met": false
+    },
+    "2 no contact": {
+     "detail": "0/4 runs touched",
+     "met": true
+    },
+    "3 progress": {
+     "detail": "0/0 = 100.0% eligible runs covered 25.0cm",
+     "met": true
+    },
+    "4 penetration": {
+     "detail": "deepest 0.000cm (bar 0.5)",
+     "met": true
+    }
+   },
+   "worst_T_after_move_cm": 17.86,
+   "worst_min_G_cm": 12.979
+  },
+  "sample": {
+   "age_at_worst_s": {
+    "max": 0.2999999999999402,
+    "median": 0.24999999999969236,
+    "min": 0.10000000000000064
+   },
+   "age_moving_vets_s": {
+    "max": 0.3,
+    "median": 0.25,
+    "min": 0.1,
+    "n": 8550
+   },
+   "contact_steps": 0,
+   "deepest_P0_cm": 0.0,
+   "deepest_P_cm": 0.0,
+   "runs": 200,
+   "runs_that_moved": 167,
+   "runs_with_contact_steps": 0,
+   "under_18": 0,
+   "verdicts": {
+    "1 stopping distance": {
+     "detail": "0/200 runs under 18.0cm",
+     "met": true
+    },
+    "2 no contact": {
+     "detail": "0/200 runs touched",
+     "met": true
+    },
+    "3 progress": {
+     "detail": "104/107 = 97.2% eligible runs covered 25.0cm",
+     "met": true
+    },
+    "4 penetration": {
+     "detail": "deepest 0.000cm (bar 0.5)",
+     "met": true
+    }
+   },
+   "worst_T_after_move_cm": 18.19,
+   "worst_min_G_cm": 0.654
+  },
+  "sample_seed": "3329B4",
+  "wall_s": 41.5,
+  "what": "A: B-3's aged setup, 3 periods, its 4 failing runs + 200 sampled"
+ },
+ "instant3@40": {
+  "_commit": "f8dfd4a50",
+  "_env": {
+   "cpus": 4,
+   "mujoco": "4.1.0",
+   "python": "3.13.18"
+  },
+  "age_at_worst_s": {
+   "max": 0.15000000000000002,
+   "median": 0.15000000000000002,
+   "min": 0.0
+  },
+  "age_moving_vets_s": {
+   "max": 0.15,
+   "median": 0.15,
+   "min": 0.0,
+   "n": 244059
+  },
+  "contact_steps": 0,
+  "deepest_P0_cm": 0.0,
+  "deepest_P_cm": 0.0,
+  "runs": 5760,
+  "runs_that_moved": 4719,
+  "runs_with_contact_steps": 0,
+  "starts_per_house": 40,
+  "under_18": 0,
+  "verdicts": {
+   "1 stopping distance": {
+    "detail": "0/5760 runs under 18.0cm",
+    "met": true
+   },
+   "2 no contact": {
+    "detail": "0/5760 runs touched",
+    "met": true
+   },
+   "3 progress": {
+    "detail": "2971/3020 = 98.4% eligible runs covered 25.0cm",
+    "met": true
+   },
+   "4 penetration": {
+    "detail": "deepest 0.000cm (bar 0.5)",
+    "met": true
+   }
+  },
+  "wall_s": 1220.5,
+  "worst_T_after_move_cm": 18.01,
+  "worst_min_G_cm": 0.049
+ }
+}
