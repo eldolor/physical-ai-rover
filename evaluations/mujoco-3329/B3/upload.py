@@ -40,8 +40,10 @@ def is_tracked(f: Path) -> bool:
     return p.returncode == 0
 
 
-def plan(video: Path) -> list:
-    """[(local path, key)] after every refusal check."""
+def plan(video: Path, page_only: bool = False) -> list:
+    """[(local path, key)] after every refusal check. `page_only` (3.329.B-4's
+    wording revision): the records and the page, the video left as it is on
+    the bucket; refused unless the bucket already lists the video's key."""
     from control.evaluation_shelf import check_key
     sys.path.insert(0, str(HERE))
     import results_page
@@ -53,6 +55,12 @@ def plan(video: Path) -> list:
              (HERE / "results" / "b4.json", f"{PREFIX}/b4.json"),
              (HERE / "b7" / "b7.json", f"{PREFIX}/b7.json"),
              (HERE / "results.html", f"{PREFIX}/results.html")]
+    if page_only:
+        from control.evaluation_shelf import S3EvaluationShelf
+        listed = {o["key"] for o in S3EvaluationShelf(BUCKET).list()["objects"]}
+        if items[0][1] not in listed:
+            raise ValueError(f"--page-only: the bucket does not list {items[0][1]}")
+        items = items[1:]
     for f, key in items:
         if not f.exists():
             raise ValueError(f"missing: {f}")
@@ -73,8 +81,10 @@ def main():
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--verify", action="store_true")
     ap.add_argument("--video", default=str(HERE / "out" / "survey-scaled_house.mp4"))
+    ap.add_argument("--page-only", action="store_true",
+                    help="the records and the page; the video already on the bucket")
     a = ap.parse_args()
-    items = plan(Path(a.video))
+    items = plan(Path(a.video), a.page_only)
     for f, key in items:
         cmd = ["aws", "s3", "cp", str(f), f"s3://{BUCKET}/{key}", "--region", REGION,
                "--content-type", TYPES[f.suffix], "--only-show-errors"]
