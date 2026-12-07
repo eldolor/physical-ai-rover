@@ -475,28 +475,54 @@ def _plate_top(body):
     return max(float((p + R @ np.array([x, y, hi[2]]))[2]) for x in (lo[0], hi[0]) for y in (lo[1], hi[1]))
 
 
-def board_run(v: float, i: int) -> dict:
+BOARD_VARIANTS = ("level", "rocked", "rug")   # C2's board; 3.329.C2's (1) rocked back and (2) on the rug
+RUG_BEHIND_M = 0.20               # 3.329.C2 (2): the rug runs this far behind the Rover's rear at the start
+
+
+def board_run(v: float, i: int, variant: str = "level") -> dict:
+    """C2's run; `variant` "rocked" starts the board rocked back (its near
+    end raised, `SC.board_rocked`), "rug" lays it and the Rover on the rug
+    (3.329.C2). Everything else, and every measure, is C2's."""
+    if variant not in BOARD_VARIANTS:
+        raise ValueError(variant)
     prefer = HOUSES[i % 2]
     S = scene_file()
     B = S["board"]
     half_len = M.Geometry().length / 2
-    back = B["deck_length_m"] / 2 + BOARD_SHORT_M + half_len
+    # the deck's near end ahead of its centre, in plan
+    near = SC.board_rocked_rect((0, 0), 0.0, S)[1][0] if variant == "rocked" else B["deck_length_m"] / 2
+    back = near + BOARD_SHORT_M + half_len
     t_drive = BOARD_SHORT_M / v + BOARD_AFTER_S
 
     def start_of(anchor, h):
         u = SC.unit(h)
         return anchor[0] - u[0] * back, anchor[1] - u[1] * back, h
-    seed = f"c2-{v}-{i}-{SEED}"
-    reach = back + B["deck_length_m"] / 2 + v * BOARD_AFTER_S + 0.10
+    seed = f"c2-{v}-{i}-{SEED}" if variant == "level" else f"c2{variant}-{v}-{i}-{SEED}"
+    reach = back + near + v * BOARD_AFTER_S + 0.10
     push = v * BOARD_AFTER_S
+    rug_x0 = -(back + half_len + RUG_BEHIND_M)
 
     def swept(a, h):
         # the deck where it lies, and as far ahead as the push can carry it
         u = SC.unit(h)
         c = np.asarray(a) + u * push / 2
-        return [(tuple(c), (B["deck_length_m"] / 2 + push / 2, B["deck_width_m"] / 2), h)]
+        out = [(tuple(c), (near + push / 2, B["deck_width_m"] / 2), h)]
+        if variant == "rug":
+            out.append(SC.slab_rect(a, h, S["rug"]["depth_m"], S["rug"]["width_m"], rug_x0))
+        return out
     house, pl = place_in(prefer, seed, start_of, forward_m=reach, jitter=JITTER, footprint_of=swept)
-    body = build(house, pl["start"], SC.board(pl["anchor"], pl["heading"], S))
+    if variant == "level":
+        frag, z0 = SC.board(pl["anchor"], pl["heading"], S), 0.0
+    elif variant == "rocked":
+        frag, z0 = SC.board_rocked(pl["anchor"], pl["heading"], S), 0.0
+    else:
+        G = S["rug"]
+        if rug_x0 + G["depth_m"] < near + push + 0.10:
+            raise ValueError("rug.depth_m does not reach past the board's furthest push")
+        frag = SC.merge(SC.board(pl["anchor"], pl["heading"], S, z=G["height_m"]),
+                        SC.rug_under_board(pl["anchor"], pl["heading"], rug_x0, S, rug_soft()))
+        z0 = G["height_m"]
+    body = build(house, pl["start"], frag, start_z=z0)
     bid = mujoco.mj_name2id(body.m, mujoco.mjtObj.mjOBJ_BODY, "board")
     bq = body.m.jnt_qposadr[mujoco.mj_name2id(body.m, mujoco.mjtObj.mjOBJ_JOINT, "board_root")]
     board_geoms = ("board/deck", "board/rocker")
@@ -509,6 +535,7 @@ def board_run(v: float, i: int) -> dict:
     track = {"tilt": 0.0, "travel": 0.0, "corner_over_plate_max": -1.0, "deepest": -1.0,
              "corner_over_plate_at_deepest": None, "corner_rise_max": 0.0, "board_met_house": False}
     corner0 = float(_deck_corners(body, bid, B)[:, 2].max())
+    plate0 = _plate_top(body)
 
     def each(b):
         probe(b)
@@ -540,7 +567,10 @@ def board_run(v: float, i: int) -> dict:
     rim = abs(rows[-1][8])
     rocks, slides = track["tilt"] >= ROCK_DEG, track["travel"] >= SLIDE_M
     scan = {g: probe.scan[g] for g in board_geoms}
-    return {"speed_m_s": v, "i": i, "house": house, "preferred_house": prefer, "placement": pl, "t_drive_s": r6(t_drive),
+    extra = {} if variant == "level" else {
+        "variant": variant, "board_start_tilt_deg": r6(math.degrees(math.acos(max(-1.0, min(1.0, float(z_axis0[2])))))),
+        "deck_corner_over_plate_at_start_m": r6(corner0 - plate0)}
+    return {**extra, "speed_m_s": v, "i": i, "house": house, "preferred_house": prefer, "placement": pl, "t_drive_s": r6(t_drive),
             "response": "rocks" if rocks and not slides else "slides" if slides and not rocks
             else "rocks and slides" if rocks else "wall",
             "board_tilt_max_deg": r6(track["tilt"]), "board_travel_m": r6(track["travel"]),
@@ -563,6 +593,16 @@ def board_run(v: float, i: int) -> dict:
 
 def c2_jobs():
     return [("c2", (v, i)) for v in BOARD_SPEEDS for i in range(N)]
+
+
+def rug_soft() -> dict:
+    """3.329.C2 (2): the rug's layer, calibrated as C's soft slabs are."""
+    G = scene_file()["rug"]
+    return soft(G["height_m"], G["height_m"] * G["sink_fraction"], G["damping_ratio"], G["friction"])
+
+
+def c2v_jobs(variant):
+    return [("c2v", (v, i, variant)) for v in BOARD_SPEEDS for i in range(N)]
 
 
 # -- the shag: straight and pivots, on the pile and on hardwood ---------------------
@@ -697,7 +737,8 @@ def corner_jobs():
 
 # -- driving it -------------------------------------------------------------------
 
-RUNNERS = {"c1": c1_run, "c3": edge_run, "c2": board_run, "shag": shag_run, "corner": corner_run}
+RUNNERS = {"c1": c1_run, "c3": edge_run, "c2": board_run, "shag": shag_run, "corner": corner_run,
+           "c2v": board_run}
 JOBS = {"c1": c1_jobs, "c2": c2_jobs, "c3": c3_jobs, "shag": shag_jobs, "corner": corner_jobs}
 FILES = {"c1": "c1.json", "c2": "c2_board.json", "c3": "c3_edges.json", "shag": "shag.json", "corner": "corner.json"}
 

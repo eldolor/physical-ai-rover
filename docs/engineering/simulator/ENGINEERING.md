@@ -392,7 +392,13 @@ needs `requirements-mujoco.txt`; its tests and its contract row skip without it.
   geometry) covers the run's travel; a lane longer than the check's 3 m cap
   (`LANE_CAP_M`) is refused with a `ValueError`, never read as blocked.
   `calibrate_sink()` refuses a sink outside what its time-constant range
-  (2 steps to 0.5 s) can give.
+  (2 steps to 0.5 s) can give. 3.329.C2 adds `board_rocked()` (C2's deck on a
+  narrow half-cylinder rocker, `board_rocked`'s radius and width, so its centre
+  of mass sits over the rocker's axis and it rests on its far end, tilted
+  asin(2R / L), `board_rocked_tilt()`; `board_rocked_rect()` its plan),
+  `rug_under_board()` (a soft slab, `rug`, whose explicit pairs carry its
+  solref to the Rover's geoms and to the board's, `rug.board_friction`) and
+  `board(z=)` (the board on a layer's top).
 * **`truth.py` (B-3): `Truth(body)`, A.4's ground truth for the footprint
   sweep.** `measure(direction)` gives (T, G, penetration) in cm, as
   `tests/footprint_sweep.py`'s `truth()` does on the grid. Each reading
@@ -414,7 +420,9 @@ B2, B5; `drive.py` the scripted drive and its video; `results_page.py`;
 survey through the brain's HTTP API, which needs nav2: `ROBOT_MODE=mujoco` beside
 the ROS container, `tests.demo_explore.stack()`; `b7_video.py`, its pose replay)
 and `evaluations/mujoco-3329/C/` (3.329.C: `runs.py`, C1 at rest and the C2, C3,
-shag and corner tables, driven at the board's T:1 level with no veto).
+shag and corner tables, driven at the board's T:1 level with no veto;
+`board_run(variant=)`) and `evaluations/mujoco-3329/C2/` (3.329.C2: `runs.py`,
+the board rocked back and on the rug through C's `board_run`, R1 at rest).
 Videos are never committed.
 
 ## Interfaces

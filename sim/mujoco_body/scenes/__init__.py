@@ -214,12 +214,13 @@ def board_volumes(B: dict) -> tuple:
     return deck, rock
 
 
-def board(centre_xy, yaw: float, S: dict) -> dict:
+def board(centre_xy, yaw: float, S: dict, z: float = 0.0) -> dict:
     """The balance board: a free body, the deck on a convex rocker, at rest
     level on its fulcrum, long axis along `yaw`. One density for deck and
     rocker, so the mass is the scene file's and the centre of mass the solid's.
     Its geoms carry priority 1, so its friction is used against the floor and
-    the Rover alike (the floor plane's is the tyre's)."""
+    the Rover alike (the floor plane's is the tyre's). `z`: the floor's
+    height under it (a layer's top, 3.329.C2)."""
     B = S["board"]
     s = board_sagitta(B)
     deck_v, rock_v = board_volumes(B)
@@ -228,7 +229,7 @@ def board(centre_xy, yaw: float, S: dict) -> dict:
     fr = f'{B["friction"]} 0.005 0.0001'
     verts = " ".join(_f(p) for p in rocker_vertices(B))
     asset = f'<mesh name="board_rocker" vertex="{verts}"/>'
-    world = (f'<body name="board" pos="{_f((centre_xy[0], centre_xy[1], s))}" quat="{_f(yaw_quat(yaw))}">'
+    world = (f'<body name="board" pos="{_f((centre_xy[0], centre_xy[1], z + s))}" quat="{_f(yaw_quat(yaw))}">'
              f'<freejoint name="board_root"/>'
              f'<geom name="board/deck" type="box" pos="0 0 {t / 2!r}" '
              f'size="{_f((B["deck_length_m"] / 2, B["deck_width_m"] / 2, t / 2))}" group="{M.G_OBSTACLE}" '
@@ -238,6 +239,77 @@ def board(centre_xy, yaw: float, S: dict) -> dict:
              f'contype="1" conaffinity="1" priority="1" friction="{fr}" density="{dens!r}" '
              f'material="mat_object"/></body>')
     return {"asset": asset, "world": world}
+
+
+# -- 3.329.C2: the board rocked back, and a rug under the board -----------------
+
+def board_rocked_tilt(S: dict) -> float:
+    """The rocked board's rest tilt (rad): the far end's underside and the
+    half-cylinder rocker (its axis on the deck's underside) both on the floor,
+    sin(tilt) = 2 R / deck length."""
+    return math.asin(2 * S["board_rocked"]["rocker_radius_m"] / S["board"]["deck_length_m"])
+
+
+def board_rocked_rect(centre_xy, yaw: float, S: dict) -> tuple:
+    B = S["board"]
+    return (tuple(centre_xy), (B["deck_length_m"] / 2 * math.cos(board_rocked_tilt(S)),
+                               B["deck_width_m"] / 2), yaw)
+
+
+def board_rocked(centre_xy, yaw: float, S: dict) -> dict:
+    """The balance board at rest rocked back (3.290's overhang, 12-02): the
+    deck of `board`, on `board_rocked`'s half-cylinder rocker (radius R,
+    width w, under the deck's centre), tilted about its cross axis so the far
+    end (+x along `yaw`) rests on the floor and the near end is raised 2 R.
+    `centre_xy` is the deck's centre in plan (the rocker's axis); one density
+    so the mass is the file's. A free body as `board()` is, named the same, so
+    C2's measures read it unchanged."""
+    B, K = S["board"], S["board_rocked"]
+    R, w = K["rocker_radius_m"], K["rocker_width_m"]
+    t, L, W = B["deck_thickness_m"], B["deck_length_m"], B["deck_width_m"]
+    if 2 * R >= L:
+        raise ValueError("board_rocked: the rocker is taller than the deck is long")
+    deck_v, rock_v = L * W * t, 0.5 * math.pi * R * R * w
+    dens = B["mass_kg"] / (deck_v + rock_v)
+    tilt = board_rocked_tilt(S)
+    fr = f'{B["friction"]} 0.005 0.0001'
+    # a half-cylinder below the deck, axis along y at z = 0: rocker_vertices
+    # with chord 2R is exactly that (its sagitta R)
+    verts = " ".join(_f(p) for p in rocker_vertices({"arc_radius_m": R, "arc_chord_m": 2 * R,
+                                                     "deck_width_m": w}))
+    asset = f'<mesh name="board_rocker" vertex="{verts}"/>'
+    # yaw about z, then the tilt about the board's own y (far end, +x, down)
+    qy, qt = yaw_quat(yaw), (math.cos(tilt / 2), 0.0, math.sin(tilt / 2), 0.0)
+    q = (qy[0] * qt[0] - qy[3] * qt[3], -qy[3] * qt[2], qy[0] * qt[2], qy[3] * qt[0])
+    world = (f'<body name="board" pos="{_f((centre_xy[0], centre_xy[1], R))}" quat="{_f(q)}">'
+             f'<freejoint name="board_root"/>'
+             f'<geom name="board/deck" type="box" pos="0 0 {t / 2!r}" '
+             f'size="{_f((L / 2, W / 2, t / 2))}" group="{M.G_OBSTACLE}" '
+             f'contype="1" conaffinity="1" priority="1" friction="{fr}" density="{dens!r}" '
+             f'material="mat_object"/>'
+             f'<geom name="board/rocker" type="mesh" mesh="board_rocker" group="{M.G_OBSTACLE}" '
+             f'contype="1" conaffinity="1" priority="1" friction="{fr}" density="{dens!r}" '
+             f'material="mat_object"/></body>')
+    return {"asset": asset, "world": world}
+
+
+BOARD_GEOMS = ("board/deck", "board/rocker")
+
+
+def rug_under_board(anchor, heading: float, x0: float, S: dict, soft: dict) -> dict:
+    """The rug (`rug`): a compliant slab from `x0` along `heading` past
+    `anchor` (its near edge square to the heading), `soft` its calibrated
+    {"timeconst", "damping", "mu"} for the Rover's pairs (`soft_box`). The
+    board on it meets it through explicit pairs too, the same solref, the
+    friction `rug.board_friction` (the board's own pairs, so the board's
+    default contact with the slab is excluded)."""
+    G = S["rug"]
+    frag = slab("rug", anchor, heading, G["height_m"], G["depth_m"], G["width_m"], soft=soft, x0=x0)
+    mu = G["board_friction"]
+    frag["contact"] += '<exclude body1="rug_body" body2="board"/>' + "".join(
+        f'<pair geom1="rug" geom2="{g}" condim="3" friction="{mu} {mu} 0.005 0.0001 0.0001" '
+        f'solref="{soft["timeconst"]!r} {soft["damping"]!r}" solimp="0.9 0.95 0.001"/>' for g in BOARD_GEOMS)
+    return frag
 
 
 # -- soft layers: the Rover's rest sink, calibrated -----------------------------

@@ -52,3 +52,22 @@ board:                      # the balance board: a free body, a deck on a curved
   arc_chord_m: 0.36         # [PLACEHOLDER] D6: the rocker's span along the deck. A1 board.arc_chord
   mass_kg: 1.8              # [PLACEHOLDER] D6 (kitchen scale). A1 board.mass
   friction: 0.6             # [PLACEHOLDER] D6: its surface, against the floor and the Rover. A1 board.friction
+
+board_rocked:               # 3.329.C2 (1): a board that rests rocked back, far end on the floor (3.290, 12-02's photo)
+  # The deck (length, width, thickness, mass, friction) is `board`'s. A.1's
+  # board rests level (its centre of mass under the arc's centre); the user's
+  # board rests on one end, its raised edge at the top plate (3.290). So its
+  # rocker here is a half-cylinder under the deck's centre, narrower than the
+  # deck, and the board rests where the far end and the rocker both touch:
+  # sin(tilt) = 2 R / deck length, the raised end's underside 2 R up.
+  rocker_radius_m: 0.0625   # [PLACEHOLDER] D6 (the deck's height at each end at rest, the rocking radius): the raised underside 125 mm up, just over this model's top plate (119.5 mm), as 12-02's photo shows
+  rocker_width_m: 0.10      # [PLACEHOLDER] not in D: the rocker's width across the deck (narrower than the deck, as the photo's fin; it puts the centre of mass over the arc's centre, so the board rests on an end)
+
+rug:                        # 3.329.C2 (2): the low rug under the board and the Rover (RUNBOOK's RUG)
+  height_m: 0.006           # [PLACEHOLDER] RUNBOOK day 3 static: the RUG's pile height. evaluations/rover-cad-sim's 6 mm rug; C3's soft 6 mm row
+  sink_fraction: 0.3        # [PLACEHOLDER] D4/D5: the Rover's rest sink, a share of the height (edge.soft_sink_fraction's)
+  damping_ratio: 0.7        # [PLACEHOLDER] not in D. A1 patch.damping_ratio (edge.soft_damping_ratio's)
+  friction: 1.0             # [PLACEHOLDER] D1, D2 on RUG: the pile against the tyre (its pairs carry it)
+  board_friction: 0.6       # [PLACEHOLDER] D6 on the rug: the board's rocker and deck against the pile (board.friction's)
+  depth_m: 2.8              # [PLACEHOLDER] not in D: the rug along the approach (the Rover's start and the board's furthest push on it)
+  width_m: 1.2              # [PLACEHOLDER] not in D: the rug across it
