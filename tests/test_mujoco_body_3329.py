@@ -546,3 +546,83 @@ def test_b7_survey_recorded():
     assert r["outcome"] == "exhausted" and r["elapsed_s"] == pytest.approx(1850.0, abs=1.0)
     assert r["path_m"] == pytest.approx(46.95, abs=0.01)
     assert r["moving_ticks"] == 24049 and r["load1_max"] == pytest.approx(3.37)
+
+
+# --- 3.329.B-4: the lag finding taken apart (results/b4-lag/, the section's Log) ---
+
+B4LAG = B3DIR / "results" / "b4-lag"
+
+
+def _b4lag_record():
+    import json
+    return json.loads((B4LAG / "b4-lag.json").read_text())
+
+
+def test_b4lag_instant_scan_is_the_body_scan_at_rest():
+    """The instrument for L: the scan cast whole now equals the body's own
+    revolution when nothing moves (so the instant variant changes only the
+    scan's age, not its geometry or binning)."""
+    import tests.footprint_sweep as fs
+    from sim.maps import build_world
+    from sim.mujoco_body.robot import MujocoRobot
+    lag = _b3("b4_lag")
+    x, y = fs.starts("scaled_house", 1, 0)[0]
+    w = build_world("scaled_house")
+    w.x, w.y, w.theta, w.pan = x, y, 0.3, 0.0
+    r = MujocoRobot(w, render=False)
+    r.advance(0.3)
+    a, b = r.get_scan()["ranges_m"], lag.instant_scan(r)["ranges_m"]
+    assert len(a) == len(b) and [p is None for p in a] == [q is None for q in b]
+    assert max(abs(p - q) for p, q in zip(a, b) if p is not None) == 0.0
+
+
+def test_b4lag_A_age_at_the_vet_recorded():
+    """A, A1 CONFIRMED (amended before its run: vets with the history full):
+    B-3's 4 failing runs reproduce (within 0.025 cm) and their vets read
+    readings 250-300 ms old -- 150 ms of periods plus the scan's own 100-150 ms;
+    the start-up vets 100-200 ms. The 200 sampled runs: 100-300 ms, none
+    under 18 cm (worst 18.19). S1: SENSOR_STALE_S (0.15 s) does NOT admit
+    the 0.30 s total."""
+    from sim.body_client import SENSOR_STALE_S
+    lag = _b3("b4_lag")
+    j = lag.judge()
+    assert j["A_reproduced"]["ok"] and j["A_reproduced"]["max_dT_cm"] <= 0.03
+    a1 = j["A1"]
+    assert a1["confirmed"]
+    assert a1["failing_min_s"] == pytest.approx(0.25) and a1["failing_max_s"] == pytest.approx(0.30)
+    assert a1["failing_scan_part_s"] == [0.1, 0.15] and a1["failing_startup_min_s"] == pytest.approx(0.1)
+    assert SENSOR_STALE_S == 0.15
+    assert not j["S1"]["admits"] and j["S1"]["max_total_age_s"] == pytest.approx(0.30)
+    s = _b4lag_record()["age"]["sample"]
+    assert s["runs"] == 200 and s["under_18"] == 0 and s["worst_T_after_move_cm"] == pytest.approx(18.19)
+
+
+def test_b4lag_A_worst_run_age_live():
+    """B-3's worst lagged run re-run with the age recorded: 17.86 cm, and the
+    vet that set it read a reading 300 ms old (150 ms of it the scan's own)."""
+    lag = _b3("b4_lag")
+    r = lag.run_one("scaled_house", 15.7085, 4.7452, 240, -1, "aged", 3)
+    assert r["T_after_move"] == pytest.approx(17.86, abs=0.05)
+    assert r["age_at_worst_s"] == pytest.approx(0.30) and r["scan_part_at_worst_s"] == pytest.approx(0.15)
+
+
+def test_b4lag_L1_met_recorded():
+    """L1 MET: readings exactly 3 periods (150 ms) old with no age of their
+    own, the full sweep: 0 of 5,760 under 18 cm, worst 18.01 cm (thin), bars
+    2-4 met. B-3's failure is the scan's own age on top, not the body."""
+    r = _b4lag_record()["instant3@40"]
+    assert r["runs"] == 5760 and r["under_18"] == 0
+    assert all(v["met"] for v in r["verdicts"].values())
+    assert r["worst_T_after_move_cm"] == pytest.approx(18.01)
+    assert r["age_at_worst_s"]["max"] == pytest.approx(0.15)
+    assert _b3("b4_lag").judge()["L1"]["met"]
+
+
+def test_b4lag_L_worst_run_live():
+    """L's worst run re-run: the same start B-3's lagged setup took to
+    17.86 cm holds 18.11 cm at 150 ms; L's worst (starter_house) 18.01 cm."""
+    lag = _b3("b4_lag")
+    r = lag.run_one("scaled_house", 15.7085, 4.7452, 240, -1, "instant", 3)
+    assert r["T_after_move"] == pytest.approx(18.11, abs=0.05) and r["age_at_worst_s"] == pytest.approx(0.15)
+    r = lag.run_one("starter_house", 3.3733, 2.6415, 15, -1, "instant", 3)
+    assert r["T_after_move"] == pytest.approx(18.01, abs=0.05) and r["T_after_move"] >= 18.0
