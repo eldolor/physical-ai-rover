@@ -468,6 +468,15 @@ def _deck_corners(body, bid, B):
     return np.array([p + R @ np.array([sx * L, sy * W, t]) for sx in (-1, 1) for sy in (-1, 1)])
 
 
+def _near_underside(body, bid, B):
+    """The lower of the deck's two near-end underside corners (the board's -x
+    end, the one facing the Rover), m above the floor plane."""
+    R = body.d.xmat[bid].reshape(3, 3)
+    p = body.d.xpos[bid]
+    L, W = B["deck_length_m"] / 2, B["deck_width_m"] / 2
+    return min(float((p + R @ np.array([-L, sy * W, 0.0]))[2]) for sy in (-1, 1))
+
+
 def _plate_top(body):
     R = body.d.xmat[body.chassis_id].reshape(3, 3)
     p = body.d.xpos[body.chassis_id]
@@ -490,7 +499,7 @@ def board_run(v: float, i: int, variant: str = "level") -> dict:
     B = S["board"]
     half_len = M.Geometry().length / 2
     # the deck's near end ahead of its centre, in plan
-    near = SC.board_rocked_rect((0, 0), 0.0, S)[1][0] if variant == "rocked" else B["deck_length_m"] / 2
+    near = B["deck_length_m"] / 2 * (math.cos(SC.board_rocked_tilt(S)) if variant == "rocked" else 1.0)
     back = near + BOARD_SHORT_M + half_len
     t_drive = BOARD_SHORT_M / v + BOARD_AFTER_S
 
@@ -506,7 +515,8 @@ def board_run(v: float, i: int, variant: str = "level") -> dict:
         # the deck where it lies, and as far ahead as the push can carry it
         u = SC.unit(h)
         c = np.asarray(a) + u * push / 2
-        out = [(tuple(c), (near + push / 2, B["deck_width_m"] / 2), h)]
+        far = SC.board_rocked_rect((0, 0), 0.0, S)[1][0] if variant == "rocked" else near
+        out = [(tuple(c), (far + push / 2, B["deck_width_m"] / 2), h)]
         if variant == "rug":
             out.append(SC.slab_rect(a, h, S["rug"]["depth_m"], S["rug"]["width_m"], rug_x0))
         return out
@@ -569,7 +579,8 @@ def board_run(v: float, i: int, variant: str = "level") -> dict:
     scan = {g: probe.scan[g] for g in board_geoms}
     extra = {} if variant == "level" else {
         "variant": variant, "board_start_tilt_deg": r6(math.degrees(math.acos(max(-1.0, min(1.0, float(z_axis0[2])))))),
-        "deck_corner_over_plate_at_start_m": r6(corner0 - plate0)}
+        "deck_corner_over_plate_at_start_m": r6(corner0 - plate0),
+        "deck_near_underside_over_plate_at_start_m": r6(_near_underside(body, bid, B) - plate0)}
     return {**extra, "speed_m_s": v, "i": i, "house": house, "preferred_house": prefer, "placement": pl, "t_drive_s": r6(t_drive),
             "response": "rocks" if rocks and not slides else "slides" if slides and not rocks
             else "rocks and slides" if rocks else "wall",
@@ -602,7 +613,8 @@ def rug_soft() -> dict:
 
 
 def c2v_jobs(variant):
-    return [("c2v", (v, i, variant)) for v in BOARD_SPEEDS for i in range(N)]
+    """3.329.C2's board runs (run by `evaluations/mujoco-3329/C2/runs.py`)."""
+    return [(v, i, variant) for v in BOARD_SPEEDS for i in range(N)]
 
 
 # -- the shag: straight and pivots, on the pile and on hardwood ---------------------
@@ -737,8 +749,7 @@ def corner_jobs():
 
 # -- driving it -------------------------------------------------------------------
 
-RUNNERS = {"c1": c1_run, "c3": edge_run, "c2": board_run, "shag": shag_run, "corner": corner_run,
-           "c2v": board_run}
+RUNNERS = {"c1": c1_run, "c3": edge_run, "c2": board_run, "shag": shag_run, "corner": corner_run}
 JOBS = {"c1": c1_jobs, "c2": c2_jobs, "c3": c3_jobs, "shag": shag_jobs, "corner": corner_jobs}
 FILES = {"c1": "c1.json", "c2": "c2_board.json", "c3": "c3_edges.json", "shag": "shag.json", "corner": "corner.json"}
 

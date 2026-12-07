@@ -252,8 +252,21 @@ def board_rocked_tilt(S: dict) -> float:
 
 def board_rocked_rect(centre_xy, yaw: float, S: dict) -> tuple:
     B = S["board"]
-    return (tuple(centre_xy), (B["deck_length_m"] / 2 * math.cos(board_rocked_tilt(S)),
+    th = board_rocked_tilt(S)
+    # the plan half-length, padded by the deck's thickness leaning out at the far end
+    return (tuple(centre_xy), (B["deck_length_m"] / 2 * math.cos(th) + B["deck_thickness_m"] * math.sin(th),
                                B["deck_width_m"] / 2), yaw)
+
+
+def board_rocked_com_over_axis(S: dict) -> float:
+    """How far the rocked board's centre of mass sits over the rocker's axis
+    (m), one density: the deck's centroid t/2 over it, the half-cylinder's
+    4R/(3 pi) under it. Positive: level is unstable and the board rests on
+    an end."""
+    B, K = S["board"], S["board_rocked"]
+    R, w, t = K["rocker_radius_m"], K["rocker_width_m"], B["deck_thickness_m"]
+    deck_v, rock_v = B["deck_length_m"] * B["deck_width_m"] * t, 0.5 * math.pi * R * R * w
+    return (deck_v * t / 2 - rock_v * 4 * R / (3 * math.pi)) / (deck_v + rock_v)
 
 
 def board_rocked(centre_xy, yaw: float, S: dict) -> dict:
@@ -269,6 +282,11 @@ def board_rocked(centre_xy, yaw: float, S: dict) -> dict:
     t, L, W = B["deck_thickness_m"], B["deck_length_m"], B["deck_width_m"]
     if 2 * R >= L:
         raise ValueError("board_rocked: the rocker is taller than the deck is long")
+    if w > W:
+        raise ValueError("board_rocked: the rocker is wider than the deck")
+    if board_rocked_com_over_axis(S) <= 0:
+        raise ValueError("board_rocked: the centre of mass is not over the rocker's axis, "
+                         "so the board would rest level, not rocked back")
     deck_v, rock_v = L * W * t, 0.5 * math.pi * R * R * w
     dens = B["mass_kg"] / (deck_v + rock_v)
     tilt = board_rocked_tilt(S)

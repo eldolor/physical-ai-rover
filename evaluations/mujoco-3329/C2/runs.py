@@ -77,9 +77,11 @@ def rest_run(variant: str, house: str) -> dict:
     both on it."""
     S = C.scene_file()
     half_len = M.Geometry().length / 2
-    near = SC.board_rocked_rect((0, 0), 0.0, S)[1][0] if variant == "rocked" else S["board"]["deck_length_m"] / 2
+    near = S["board"]["deck_length_m"] / 2 * (math.cos(SC.board_rocked_tilt(S)) if variant == "rocked" else 1.0)
     back = C.REST_OFF_M + half_len + near
     rug_x0 = -(back + half_len + C.RUG_BEHIND_M)
+    if variant == "rug" and rug_x0 + S["rug"]["depth_m"] < near + 0.10:
+        raise ValueError("rug.depth_m does not reach past the board's far end")
 
     def start_of(anchor, h):
         u = SC.unit(h)
@@ -118,12 +120,13 @@ def rest_run(variant: str, house: str) -> dict:
 
 def r2(rows) -> dict:
     """R2 over a record's rocked rows: the start's tilt within the tolerance
-    of the computed tilt and the raised corner over the top plate."""
+    of the computed tilt and the raised (near) end's underside over the top
+    plate's top."""
     want = rocked_tilt_deg()
     worst = max(abs(x["board_start_tilt_deg"] - want) for x in rows)
-    least = min(x["deck_corner_over_plate_at_start_m"] for x in rows)
+    least = min(x["deck_near_underside_over_plate_at_start_m"] for x in rows)
     return {"computed_tilt_deg": C.r6(want), "worst_tilt_error_deg": C.r6(worst),
-            "least_corner_over_plate_at_start_m": C.r6(least),
+            "least_near_underside_over_plate_at_start_m": C.r6(least),
             "met": worst <= R2_TILT_TOL_DEG and least > 0.0}
 
 
@@ -137,8 +140,8 @@ def run_job(job):
 
 
 JOBS = {"r1": lambda: [("r1", (v, h)) for v in VARIANTS for h in C.HOUSES],
-        "rocked": lambda: [("c2v", a) for _, a in C.c2v_jobs("rocked")],
-        "rug": lambda: [("c2v", a) for _, a in C.c2v_jobs("rug")]}
+        "rocked": lambda: [("c2v", a) for a in C.c2v_jobs("rocked")],
+        "rug": lambda: [("c2v", a) for a in C.c2v_jobs("rug")]}
 FILES = {"r1": "r1_rest.json", "rocked": "c2_board_rocked.json", "rug": "c2_board_rug.json"}
 
 

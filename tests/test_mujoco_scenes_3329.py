@@ -274,3 +274,41 @@ def test_the_page_is_what_the_records_build():
 def test_no_video_is_committed():
     p = subprocess.run(["git", "ls-files", str(C)], cwd=ROOT, capture_output=True, text=True, check=True)
     assert not [f for f in p.stdout.split() if f.endswith(".mp4")]
+
+
+# -- 3.329.C2: the board rocked back, the board on the rug ------------------------
+
+C2 = ROOT / "evaluations" / "mujoco-3329" / "C2"
+
+
+def test_the_rocked_board_weighs_what_the_file_says_and_rests_far_end_down():
+    """The rocked board's mass is the file's (its mesh a 24-segment half-
+    cylinder, so within 1 %), its centre of mass over the rocker's axis, and,
+    settled, it lies at asin(2R / L) with the near end (-x) raised."""
+    from sim.mujoco_body.body import MujocoBody
+    S = SC.load_scenes()
+    assert SC.board_rocked_com_over_axis(S) > 0
+    b = MujocoBody(None, scene=SC.board_rocked((1.0, 0.0), 0.0, S))
+    bid = mujoco.mj_name2id(b.m, mujoco.mjtObj.mjOBJ_BODY, "board")
+    assert b.m.body_subtreemass[bid] == pytest.approx(S["board"]["mass_kg"], rel=0.01)
+    b.advance(1.0)
+    R = b.d.xmat[bid].reshape(3, 3)
+    assert math.degrees(math.acos(R[2, 2])) == pytest.approx(math.degrees(SC.board_rocked_tilt(S)), abs=1.0)
+    assert R[2, 0] < 0          # the body's x axis (towards the far end) points down
+
+
+def test_a_rocker_that_would_rest_level_is_refused():
+    S = SC.load_scenes()
+    S["board_rocked"] = dict(S["board_rocked"], rocker_width_m=S["board"]["deck_width_m"])
+    with pytest.raises(ValueError, match="centre of mass"):
+        SC.board_rocked((0.0, 0.0), 0.0, S)
+
+
+def test_the_rug_carries_its_solref_to_the_rover_and_the_board():
+    S = SC.load_scenes()
+    soft = {"timeconst": 0.08, "damping": 0.7, "mu": 1.0}
+    frag = SC.rug_under_board((0.0, 0.0), 0.0, -1.0, S, soft)
+    for g in SC.ROVER_GEOMS + SC.BOARD_GEOMS:
+        assert f'geom1="rug" geom2="{g}"' in frag["contact"], g
+    assert '<exclude body1="rug_body" body2="board"/>' in frag["contact"]
+    assert f'friction="{S["rug"]["board_friction"]}' in frag["contact"]
