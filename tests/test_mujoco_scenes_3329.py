@@ -314,3 +314,78 @@ def test_the_rug_carries_its_solref_to_the_rover_and_the_board():
         assert f'geom1="rug" geom2="{g}"' in frag["contact"], g
     assert '<exclude body1="rug_body" body2="board"/>' in frag["contact"]
     assert f'friction="{S["rug"]["board_friction"]}' in frag["contact"]
+
+
+C2_ROWS = {"r1_rest.json": 4, "c2_board_rocked.json": 15, "c2_board_rug.json": 15}
+
+
+def _rec2(name):
+    return json.loads((C2 / "results" / name).read_text())
+
+
+@pytest.fixture(scope="module")
+def runs2():
+    spec = importlib.util.spec_from_file_location("c2_runs", C2 / "runs.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def test_the_c2_records_provenance_is_pinned():
+    """Seed, friction, MuJoCo, row counts, one clean commit for the three
+    records, in this branch's history (C4: frozen after it)."""
+    commits = set()
+    for name, n in C2_ROWS.items():
+        r = _rec2(name)
+        assert r["_rows"] == n == len(r["rows"]), name
+        assert r["_seed"] == 0 and r["_friction"] == 1.0 and r["_env"]["mujoco"] == "4.1.0"
+        assert not r["_commit"].endswith("+dirty"), name
+        commits.add(r["_commit"])
+    assert len(commits) == 1
+    sha = commits.pop()
+    p = subprocess.run(["git", "merge-base", "--is-ancestor", sha, "HEAD"], cwd=ROOT, capture_output=True)
+    if p.returncode not in (0, 1):
+        pytest.skip(f"git cannot place {sha} here (a shallow clone?)")
+    assert p.returncode == 0, f"{sha} is not in HEAD's history"
+
+
+def test_r1_and_r2_are_met_in_the_records():
+    r1 = _rec2("r1_rest.json")
+    assert r1["_r1_met"] and {(x["scene"], x["preferred_house"]) for x in r1["rows"]} == {
+        (v, h) for v in ("rocked", "rug") for h in ("scaled_house", "home_first_floor")}
+    for x in r1["rows"]:
+        assert x["max_displacement_m"] <= 0.001 and x["max_penetration_m"] <= 0.002 and x["met"], x
+    q = _rec2("c2_board_rocked.json")["_r2"]
+    assert q["met"] and q["worst_tilt_error_deg"] <= 1.0 and q["least_near_underside_over_plate_at_start_m"] > 0
+
+
+def test_the_c2_tables_cover_every_speed_five_times():
+    for name in ("c2_board_rocked.json", "c2_board_rug.json"):
+        rows = _rec2(name)["rows"]
+        assert sorted({x["speed_m_s"] for x in rows}) == [0.1, 0.2, 0.3] and len(rows) == 15
+        assert {x["variant"] for x in rows} == {name.split("_")[-1][:-5]}
+
+
+@pytest.mark.parametrize("name,i", [
+    ("c2_board_rocked.json", 0), ("c2_board_rocked.json", 12),
+    ("c2_board_rug.json", 1), ("c2_board_rug.json", 14),
+])
+def test_a_prefix_of_each_c2_record_reruns(runs2, name, i):
+    rec = _rec2(name)["rows"][i]
+    row = runs2.run_job(("c2v", (rec["speed_m_s"], rec["i"], rec["variant"])))
+    _same(row, rec)
+    assert row["placement"]["cell"] == rec["placement"]["cell"]
+
+
+def test_an_r1_row_reruns(runs2):
+    rec = _rec2("r1_rest.json")["rows"][2]
+    row = runs2.run_job(("r1", (rec["scene"], rec["preferred_house"])))
+    _same(row, rec)
+
+
+def test_the_c2_page_is_what_the_records_build():
+    spec = importlib.util.spec_from_file_location("c2_page", C2 / "results_page.py")
+    page = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(page)
+    assert (C2 / "results.html").read_text() == page.render()
+    assert "R1: <span class=\"met\">MET</span>" in page.render()
