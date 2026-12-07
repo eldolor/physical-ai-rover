@@ -293,7 +293,8 @@ def mjcf(P: Params, geo: Geometry, *, boxes=(), floor=(0.0, 0.0, 10.0, 10.0), po
     if scene.get("world"):
         a(scene["world"])
     x, y, yaw = pose
-    a(f'<body name="chassis" pos="{x} {y} {float(start_z)!r}" quat="{math.cos(yaw / 2)} 0 0 {math.sin(yaw / 2)}">')
+    z = "0" if start_z == 0 else repr(float(start_z))      # "0": B's text to the byte (3.329.C)
+    a(f'<body name="chassis" pos="{x} {y} {z}" quat="{math.cos(yaw / 2)} 0 0 {math.sin(yaw / 2)}">')
     a('<freejoint name="root"/>')
     a(f'<inertial pos="{_f(mm["com"])}" mass="{mm["sprung"]}" diaginertia="{_f(mm["inertia"])}"/>')
     r = geo.wheel_r

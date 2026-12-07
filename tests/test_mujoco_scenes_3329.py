@@ -74,6 +74,48 @@ def test_the_cell_and_the_scan_plane_are_the_houses_and_the_models():
     assert SC.board_sagitta(B) + B["deck_thickness_m"] < plane
 
 
+# B's model at the commit C branched from (origin/dev 2026-12-07), and the
+# sha256 of its MJCF for scaled_house's boxes, visuals off (the visual mesh
+# paths are absolute, so they would tie the hash to a checkout's place).
+B_MODEL_COMMIT = "7df03cdba73a"
+B_MJCF_SHA256 = "136c6a45845e1aa1b7c7d3ff8b0fab6bbddb18c4e3d398ebbdd3503cc3b2449b"
+
+
+def _b_case():
+    from sim.maps import build_world
+    from sim.mujoco_body.params import load_params
+    P = load_params()
+    boxes = M.house_boxes(build_world("scaled_house"), P, SC.CELL_M)
+    return P, {"boxes": boxes, "pose": (1.0, -2.0, 0.3), "floor": (3.0, -3.0, 4.0, 4.0), "visuals": False}
+
+
+def test_the_scene_hooks_default_to_bs_mjcf_to_the_byte():
+    """The orchestrator's condition (b), 2026-12-07: `mjcf(scene=, start_z=)`
+    left at their defaults compile exactly B's model text."""
+    import hashlib
+    P, kw = _b_case()
+    text = M.mjcf(P, M.Geometry(), **kw)
+    assert hashlib.sha256(text.encode()).hexdigest() == B_MJCF_SHA256
+    assert M.mjcf(P, M.Geometry(), scene=None, start_z=0.0, **kw) == text
+    assert M.mjcf(P, M.Geometry(), scene={}, **kw) == text
+
+
+def test_the_scene_hooks_default_to_bs_own_code():
+    """The same against B's `model.py` itself, read from git at the commit C
+    branched from (skipped where that commit is not in the clone)."""
+    import types
+    p = subprocess.run(["git", "show", f"{B_MODEL_COMMIT}:sim/mujoco_body/model.py"], cwd=ROOT,
+                       capture_output=True, text=True)
+    if p.returncode != 0:
+        pytest.skip(f"{B_MODEL_COMMIT} is not in this clone")
+    old = types.ModuleType("b_model")
+    exec(compile(p.stdout, "b_model.py", "exec"), old.__dict__)
+    P, kw = _b_case()
+    for extra in ({}, {"visuals": True}):
+        k = dict(kw, **extra)
+        assert M.mjcf(P, M.Geometry(), **k) == old.mjcf(P, old.Geometry(), **k)
+
+
 def test_the_board_weighs_what_the_file_says():
     from sim.mujoco_body.body import MujocoBody
     S = SC.load_scenes()
