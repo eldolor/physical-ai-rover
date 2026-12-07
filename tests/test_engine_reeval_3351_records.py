@@ -167,3 +167,24 @@ def _rid(r):
     return json.dumps([r.get("case"), r.get("point_id"), r.get("seed"), r.get("speed"),
                        r.get("angle_deg"), r.get("phase"), m.get("mode")], sort_keys=True,
                       default=str)
+
+
+def test_h0_rerun_is_r1s_runs_and_j1_clears_every_brake():
+    """H0 under J1: R1's 1,217 friction-floor failures go to 0; every brake's
+    CoM peak is at or over 0.98 of the floor from its measured normal force,
+    and its normal impulse is m g T. The runs themselves are R1's (J2 does
+    not touch a flat floor), so only the judge changed."""
+    c = _load("H0-all.compare.json")
+    assert c["complete"] is True and c["r1_runs_matched"] == 1586
+    assert c["bars_r1_same_runs"]["H12.friction_floor"] == {"pass": False, "value": 1217}
+    assert c["bars_after"]["H12.friction_floor"] == {"pass": True, "value": 0}
+    rec = _load("H0-all.json")
+    assert {p["harness_source"] for p in rec["prov"]} == {HARNESS}
+    assert rec["bars"]["H12.friction_floor"]["detail"]["r1_net_travel_short"] == 1217
+    brakes = [r for r in rec["runs"] if r["phase"] == "brake"]
+    assert len(brakes) == 1464
+    for r in brakes:
+        m = r["metrics"]
+        assert m["com_peak_m"] >= 0.98 * m["floor_measured_m"]
+        assert m["fn_impulse_over_mgT"] == pytest.approx(1.0, abs=1e-3)
+        assert m["com_peak_m"] < 0.98 * m["floor_measured_half_mu_m"]     # J1(b) on every brake
