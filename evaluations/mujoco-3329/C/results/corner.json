@@ -1,0 +1,541 @@
+{
+ "_commit": "98fe2beeb",
+ "_seed": 0,
+ "_friction": 1.0,
+ "_env": {
+  "mujoco": "4.1.0",
+  "python": "3.13.18"
+ },
+ "_rows": 10,
+ "_scenes": "sim/mujoco_body/scenes/scenes.yaml",
+ "_soft_layers": [
+  {
+   "timeconst": 0.061669,
+   "damping": 0.7,
+   "mu": 1.0,
+   "sink_m": 0.0009,
+   "target_sink_m": 0.0009,
+   "height_m": 0.003
+  },
+  {
+   "timeconst": 0.079242,
+   "damping": 0.7,
+   "mu": 1.0,
+   "sink_m": 0.0018,
+   "target_sink_m": 0.0018,
+   "height_m": 0.006
+  },
+  {
+   "timeconst": 0.105981,
+   "damping": 0.7,
+   "mu": 1.0,
+   "sink_m": 0.0036,
+   "target_sink_m": 0.0036,
+   "height_m": 0.012
+  },
+  {
+   "timeconst": 0.133556,
+   "damping": 0.7,
+   "mu": 1.0,
+   "sink_m": 0.006001,
+   "target_sink_m": 0.006,
+   "height_m": 0.02
+  },
+  {
+   "timeconst": 0.169832,
+   "damping": 0.7,
+   "mu": 1.0,
+   "sink_m": 0.01,
+   "target_sink_m": 0.01,
+   "height_m": 0.02,
+   "layer": "shag"
+  }
+ ],
+ "rows": [
+  {
+   "speed_m_s": 0.1,
+   "i": 0,
+   "house": "scaled_house",
+   "preferred_house": "scaled_house",
+   "wall_side": "left",
+   "placement": {
+    "cell": [
+     18,
+     4
+    ],
+    "anchor": [
+     5.55,
+     -1.3499999999999999
+    ],
+    "heading": 1.5707963267948966,
+    "start": [
+     5.535097207881398,
+     -1.8499999999999999,
+     1.5654646075668979
+    ],
+    "jitter": [
+     0.014902792118602366,
+     -0.005331719227998688
+    ]
+   },
+   "touched_step": true,
+   "first_contact_s": 3.871,
+   "rover_on_step": [
+    "rover/chassis"
+   ],
+   "touched_wall": false,
+   "rover_on_wall": [],
+   "pitch_max_deg": 1.162569,
+   "climb_max_m": 0.000114,
+   "stalled_at_step": true,
+   "push_wheel_travel_m": 0.622951,
+   "push_body_travel_m": 0.000989,
+   "push_slip": 0.998413,
+   "advance_m": 0.374511,
+   "rim_travel_m": 0.998684,
+   "astern_m": 0.189784,
+   "astern_commanded_m": 0.30000000000000004,
+   "scan_step_rays_max": 0,
+   "scan_step_min_range_m": null,
+   "scan_wall_min_range_m": 0.130819,
+   "rover_obstacle_pen_m": 0.000774
+  },
+  {
+   "speed_m_s": 0.1,
+   "i": 1,
+   "house": "home_first_floor",
+   "preferred_house": "home_first_floor",
+   "wall_side": "left",
+   "placement": {
+    "cell": [
+     50,
+     29
+    ],
+    "anchor": [
+     15.149999999999999,
+     -8.85
+    ],
+    "heading": 0.0,
+    "start": [
+     14.649999999999999,
+     -8.85004444826924,
+     0.008326477124923494
+    ],
+    "jitter": [
+     -4.444826924056289e-05,
+     0.008326477124923494
+    ]
+   },
+   "touched_step": true,
+   "first_contact_s": 3.868,
+   "rover_on_step": [
+    "rover/chassis"
+   ],
+   "touched_wall": false,
+   "rover_on_wall": [],
+   "pitch_max_deg": 1.148517,
+   "climb_max_m": 0.0001,
+   "stalled_at_step": true,
+   "push_wheel_travel_m": 0.614492,
+   "push_body_travel_m": 0.001774,
+   "push_slip": 0.997113,
+   "advance_m": 0.3745,
+   "rim_travel_m": 0.98945,
+   "astern_m": 0.190996,
+   "astern_commanded_m": 0.30000000000000004,
+   "scan_step_rays_max": 0,
+   "scan_step_min_range_m": null,
+   "scan_wall_min_range_m": 0.141651,
+   "rover_obstacle_pen_m": 0.000785
+  },
+  {
+   "speed_m_s": 0.1,
+   "i": 2,
+   "house": "scaled_house",
+   "preferred_house": "scaled_house",
+   "wall_side": "right",
+   "placement": {
+    "cell": [
+     18,
+     3
+    ],
+    "anchor": [
+     5.55,
+     -1.05
+    ],
+    "heading": -1.5707963267948966,
+    "start": [
+     5.548351969900361,
+     -0.55,
+     -1.5610994926107735
+    ],
+    "jitter": [
+     -0.0016480300996390522,
+     0.00969683418412301
+    ]
+   },
+   "touched_step": true,
+   "first_contact_s": 3.866,
+   "rover_on_step": [
+    "rover/chassis"
+   ],
+   "touched_wall": false,
+   "rover_on_wall": [],
+   "pitch_max_deg": 1.122744,
+   "climb_max_m": 8.4e-05,
+   "stalled_at_step": true,
+   "push_wheel_travel_m": 0.604551,
+   "push_body_travel_m": 0.0019,
+   "push_slip": 0.996857,
+   "advance_m": 0.374475,
+   "rim_travel_m": 0.979435,
+   "astern_m": 0.191469,
+   "astern_commanded_m": 0.30000000000000004,
+   "scan_step_rays_max": 0,
+   "scan_step_min_range_m": null,
+   "scan_wall_min_range_m": 0.144257,
+   "rover_obstacle_pen_m": 0.000744
+  },
+  {
+   "speed_m_s": 0.1,
+   "i": 3,
+   "house": "home_first_floor",
+   "preferred_house": "home_first_floor",
+   "wall_side": "right",
+   "placement": {
+    "cell": [
+     6,
+     22
+    ],
+    "anchor": [
+     1.95,
+     -6.75
+    ],
+    "heading": -1.5707963267948966,
+    "start": [
+     1.9401817978131612,
+     -6.25,
+     -1.5688645741594467
+    ],
+    "jitter": [
+     -0.009818202186838746,
+     0.0019317526354499098
+    ]
+   },
+   "touched_step": true,
+   "first_contact_s": 3.873,
+   "rover_on_step": [
+    "rover/chassis"
+   ],
+   "touched_wall": false,
+   "rover_on_wall": [],
+   "pitch_max_deg": 1.101891,
+   "climb_max_m": 6.9e-05,
+   "stalled_at_step": true,
+   "push_wheel_travel_m": 0.58357,
+   "push_body_travel_m": 0.000841,
+   "push_slip": 0.998559,
+   "advance_m": 0.37442,
+   "rim_travel_m": 0.959318,
+   "astern_m": 0.190813,
+   "astern_commanded_m": 0.30000000000000004,
+   "scan_step_rays_max": 0,
+   "scan_step_min_range_m": null,
+   "scan_wall_min_range_m": 0.135764,
+   "rover_obstacle_pen_m": 0.000623
+  },
+  {
+   "speed_m_s": 0.1,
+   "i": 4,
+   "house": "scaled_house",
+   "preferred_house": "scaled_house",
+   "wall_side": "left",
+   "placement": {
+    "cell": [
+     21,
+     5
+    ],
+    "anchor": [
+     6.45,
+     -1.65
+    ],
+    "heading": 0.0,
+    "start": [
+     5.95,
+     -1.6422300161278145,
+     -0.033052543475162746
+    ],
+    "jitter": [
+     0.0077699838721854465,
+     -0.033052543475162746
+    ]
+   },
+   "touched_step": true,
+   "first_contact_s": 3.84,
+   "rover_on_step": [
+    "rover/chassis"
+   ],
+   "touched_wall": false,
+   "rover_on_wall": [],
+   "pitch_max_deg": 1.135678,
+   "climb_max_m": 0.000131,
+   "stalled_at_step": true,
+   "push_wheel_travel_m": 0.592601,
+   "push_body_travel_m": 0.005828,
+   "push_slip": 0.990165,
+   "advance_m": 0.374497,
+   "rim_travel_m": 0.964824,
+   "astern_m": 0.189903,
+   "astern_commanded_m": 0.30000000000000004,
+   "scan_step_rays_max": 0,
+   "scan_step_min_range_m": null,
+   "scan_wall_min_range_m": 0.139098,
+   "rover_obstacle_pen_m": 0.000789
+  },
+  {
+   "speed_m_s": 0.2,
+   "i": 0,
+   "house": "scaled_house",
+   "preferred_house": "scaled_house",
+   "wall_side": "left",
+   "placement": {
+    "cell": [
+     19,
+     11
+    ],
+    "anchor": [
+     5.85,
+     -3.4499999999999997
+    ],
+    "heading": -1.5707963267948966,
+    "start": [
+     5.8394635124545475,
+     -2.9499999999999997,
+     -1.559936866155249
+    ],
+    "jitter": [
+     -0.010536487545451707,
+     0.010859460639647517
+    ]
+   },
+   "touched_step": true,
+   "first_contact_s": 1.961,
+   "rover_on_step": [
+    "rover/R0",
+    "rover/chassis"
+   ],
+   "touched_wall": false,
+   "rover_on_wall": [],
+   "pitch_max_deg": 2.151847,
+   "climb_max_m": 0.000168,
+   "stalled_at_step": true,
+   "push_wheel_travel_m": 1.030251,
+   "push_body_travel_m": 0.001313,
+   "push_slip": 0.998726,
+   "advance_m": 0.374499,
+   "rim_travel_m": 1.405723,
+   "astern_m": 0.182775,
+   "astern_commanded_m": 0.30000000000000004,
+   "scan_step_rays_max": 0,
+   "scan_step_min_range_m": null,
+   "scan_wall_min_range_m": 0.150787,
+   "rover_obstacle_pen_m": 0.001376
+  },
+  {
+   "speed_m_s": 0.2,
+   "i": 1,
+   "house": "home_first_floor",
+   "preferred_house": "home_first_floor",
+   "wall_side": "left",
+   "placement": {
+    "cell": [
+     38,
+     9
+    ],
+    "anchor": [
+     11.549999999999999,
+     -2.85
+    ],
+    "heading": -1.5707963267948966,
+    "start": [
+     11.5496399678682,
+     -2.35,
+     -1.5985625498155736
+    ],
+    "jitter": [
+     -0.0003600321317987938,
+     -0.027766223020676946
+    ]
+   },
+   "touched_step": true,
+   "first_contact_s": 1.952,
+   "rover_on_step": [
+    "rover/L0",
+    "rover/chassis"
+   ],
+   "touched_wall": false,
+   "rover_on_wall": [],
+   "pitch_max_deg": 2.151847,
+   "climb_max_m": 0.00018,
+   "stalled_at_step": true,
+   "push_wheel_travel_m": 1.012649,
+   "push_body_travel_m": 0.00416,
+   "push_slip": 0.995892,
+   "advance_m": 0.374504,
+   "rim_travel_m": 1.386231,
+   "astern_m": 0.18454,
+   "astern_commanded_m": 0.30000000000000004,
+   "scan_step_rays_max": 0,
+   "scan_step_min_range_m": null,
+   "scan_wall_min_range_m": 0.147107,
+   "rover_obstacle_pen_m": 0.001369
+  },
+  {
+   "speed_m_s": 0.2,
+   "i": 2,
+   "house": "scaled_house",
+   "preferred_house": "scaled_house",
+   "wall_side": "right",
+   "placement": {
+    "cell": [
+     13,
+     9
+    ],
+    "anchor": [
+     4.05,
+     -2.85
+    ],
+    "heading": -1.5707963267948966,
+    "start": [
+     4.0603699741136525,
+     -2.35,
+     -1.5626579450364557
+    ],
+    "jitter": [
+     0.01036997411365305,
+     0.008138381758440907
+    ]
+   },
+   "touched_step": true,
+   "first_contact_s": 1.963,
+   "rover_on_step": [
+    "rover/R0",
+    "rover/chassis"
+   ],
+   "touched_wall": false,
+   "rover_on_wall": [],
+   "pitch_max_deg": 2.136311,
+   "climb_max_m": 0.000193,
+   "stalled_at_step": true,
+   "push_wheel_travel_m": 1.030824,
+   "push_body_travel_m": 0.001023,
+   "push_slip": 0.999007,
+   "advance_m": 0.374537,
+   "rim_travel_m": 1.406525,
+   "astern_m": 0.182172,
+   "astern_commanded_m": 0.30000000000000004,
+   "scan_step_rays_max": 0,
+   "scan_step_min_range_m": null,
+   "scan_wall_min_range_m": 0.156236,
+   "rover_obstacle_pen_m": 0.001447
+  },
+  {
+   "speed_m_s": 0.2,
+   "i": 3,
+   "house": "home_first_floor",
+   "preferred_house": "home_first_floor",
+   "wall_side": "right",
+   "placement": {
+    "cell": [
+     48,
+     42
+    ],
+    "anchor": [
+     14.549999999999999,
+     -12.75
+    ],
+    "heading": 0.0,
+    "start": [
+     14.049999999999999,
+     -12.74250844195195,
+     -0.023887618052324158
+    ],
+    "jitter": [
+     0.00749155804804983,
+     -0.023887618052324158
+    ]
+   },
+   "touched_step": true,
+   "first_contact_s": 1.954,
+   "rover_on_step": [
+    "rover/L0",
+    "rover/chassis"
+   ],
+   "touched_wall": false,
+   "rover_on_wall": [],
+   "pitch_max_deg": 2.136311,
+   "climb_max_m": 0.000181,
+   "stalled_at_step": true,
+   "push_wheel_travel_m": 1.01224,
+   "push_body_travel_m": 0.003615,
+   "push_slip": 0.996429,
+   "advance_m": 0.374474,
+   "rim_travel_m": 1.386036,
+   "astern_m": 0.183767,
+   "astern_commanded_m": 0.30000000000000004,
+   "scan_step_rays_max": 0,
+   "scan_step_min_range_m": null,
+   "scan_wall_min_range_m": 0.141643,
+   "rover_obstacle_pen_m": 0.00137
+  },
+  {
+   "speed_m_s": 0.2,
+   "i": 4,
+   "house": "scaled_house",
+   "preferred_house": "scaled_house",
+   "wall_side": "left",
+   "placement": {
+    "cell": [
+     13,
+     3
+    ],
+    "anchor": [
+     4.05,
+     -1.05
+    ],
+    "heading": -1.5707963267948966,
+    "start": [
+     4.037045763808707,
+     -0.55,
+     -1.5657278203564247
+    ],
+    "jitter": [
+     -0.012954236191292741,
+     0.0050685064384718495
+    ]
+   },
+   "touched_step": true,
+   "first_contact_s": 1.964,
+   "rover_on_step": [
+    "rover/R0",
+    "rover/chassis"
+   ],
+   "touched_wall": false,
+   "rover_on_wall": [],
+   "pitch_max_deg": 2.136311,
+   "climb_max_m": 0.000222,
+   "stalled_at_step": true,
+   "push_wheel_travel_m": 1.04273,
+   "push_body_travel_m": 0.000777,
+   "push_slip": 0.999255,
+   "advance_m": 0.374518,
+   "rim_travel_m": 1.41854,
+   "astern_m": 0.182426,
+   "astern_commanded_m": 0.30000000000000004,
+   "scan_step_rays_max": 0,
+   "scan_step_min_range_m": null,
+   "scan_wall_min_range_m": 0.156007,
+   "rover_obstacle_pen_m": 0.001347
+  }
+ ]
+}

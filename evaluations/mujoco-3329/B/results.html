@@ -1,0 +1,92 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>3.329.B-1 First sight</title>
+<style>
+body{font:15px/1.45 system-ui,sans-serif;margin:0;padding:16px;background:#fafaf7;color:#1d1d1b}
+h1{font-size:20px;margin:0 0 4px}h2{font-size:17px;margin:22px 0 6px}
+p{margin:6px 0}.muted{color:#5d5d58}
+.bar{border:1px solid #d6d5cf;border-radius:8px;padding:10px 12px;margin:8px 0;background:#fff}
+.met{color:#0b6b2f;font-weight:700}.not{color:#a3201b;font-weight:700}.nr{color:#6b5a0b;font-weight:700}
+table{border-collapse:collapse;width:100%;font-size:13px}td,th{border-bottom:1px solid #e4e3dd;padding:3px 4px;text-align:right}
+th:first-child,td:first-child{text-align:left}.scroll{overflow-x:auto}
+code{font-size:13px;background:#efeee9;padding:0 3px;border-radius:3px;word-break:break-all}
+</style></head><body>
+<h1>3.329.B-1 &mdash; first sight: the Rover in MuJoCo</h1>
+<p class="muted">The CAD Rover as a MuJoCo body (<code>sim/mujoco_body/</code>), a library not yet wired to the robot server (that is B-2). Bars were written before measuring; a failed bar is recorded as failed. Every mass, spring, friction and motor value is a [PLACEHOLDER] until the Rover session (D).</p>
+<h2>V1 &mdash; the scripted drive</h2><div class="bar">
+<p>Video: <code>evaluations/mujoco-3329/B/videos/drive-scaled_house.mp4</code> (this folder's <code>videos/</code>).</p>
+<p>Open loop through scaled_house (living room &rarr; hallway &rarr; study &rarr; about &rarr; hallway &rarr; kitchen): a fixed list of wheel setpoints, 61.9 s of sim time, 10.79 m driven. Frames with a Rover-obstacle contact: <b>0</b>; deepest penetration of any pair 0.68 mm. Ended 39.5 cm from the planned cell, in the kitchen.</p>
+<p class="muted">Each pivot's length was scripted from two calibration pivots before the drive, from rest and through the stop (the body turned 47.1&deg;/s with its wheels at 6 rad/s, -6.1&deg; for the spin-up and coast); nothing read the pose during the drive.</p>
+<p class="muted">Run from commit c942db422, MuJoCo 4.1.0.</p>
+</div>
+<h2>S1 &mdash; at rest</h2><div class="bar">
+<p>Bar: parked 60 s, nothing moves more than 1 mm, no interpenetration over 2 mm.</p>
+<p><span class="met">MET</span>: largest displacement of any body 0.000044 mm; deepest interpenetration 0.483 mm.</p>
+<p class="muted">Run from commit c942db422, MuJoCo 4.1.0.</p>
+</div>
+<h2>B2 &mdash; physics reduces to kinematics (amendment 7)</h2><div class="bar">
+<p>Bar: <code>track_scrub</code> fitted once on a calibration pivot not among the 50, at friction high and no edge, then frozen; scrub &ge; 1.0 (above 3 is a finding); 50 seeded open-loop sequences end within 2 cm and 2&deg; of a reference that integrates the true wheel angles.</p>
+<p><span class="not">NOT MET</span>: 12 of 50 within the bar. Worst 17.3 cm and 8.7&deg;; median 3.3 cm and 2.1&deg;.</p>
+<p>Friction 1.0. Calibration pivot at 4.5 rad/s: the body turned 94.6&deg; while its wheels at the nominal track said 404.7&deg;: <b>track_scrub 4.279</b> &mdash; <b>above 3: a finding</b>.</p>
+<p>Where it fails: sequences with a pivot 7 of 43 within; without one 5 of 7. One scrub value does not cover pivots and arcs both: a finding about skid steer on this body, for E against D2. Arc radii in failing sequences: 0.32, 0.32, 0.33, 0.34, 0.34, 0.36, 0.37, 0.37, 0.38, 0.39, 0.42, 0.43 ... m.</p>
+<p class="muted">For information, against MockRobot's kinematic end pose (the bar as first written): median 96.3 cm and 65.9&deg;.</p>
+<div class="scroll"><table><tr><th>seed</th><th>piv/arc/str</th><th>cm</th><th>deg</th><th>Mock cm</th><th>Mock deg</th></tr>
+<tr style="color:#a3201b"><td>3329000</td><td>1/3/2</td><td>11.0</td><td>4.6</td><td>103</td><td>49</td></tr>
+<tr><td>3329001</td><td>0/2/3</td><td>1.7</td><td>1.6</td><td>5</td><td>23</td></tr>
+<tr style="color:#a3201b"><td>3329002</td><td>4/4/2</td><td>4.8</td><td>1.4</td><td>139</td><td>119</td></tr>
+<tr style="color:#a3201b"><td>3329003</td><td>5/1/5</td><td>3.9</td><td>2.5</td><td>252</td><td>156</td></tr>
+<tr style="color:#a3201b"><td>3329004</td><td>9/1/5</td><td>6.6</td><td>2.8</td><td>220</td><td>91</td></tr>
+<tr style="color:#a3201b"><td>3329005</td><td>4/2/3</td><td>7.2</td><td>2.7</td><td>237</td><td>107</td></tr>
+<tr style="color:#a3201b"><td>3329006</td><td>2/5/0</td><td>7.5</td><td>0.2</td><td>112</td><td>136</td></tr>
+<tr><td>3329007</td><td>1/2/4</td><td>0.8</td><td>1.2</td><td>38</td><td>59</td></tr>
+<tr style="color:#a3201b"><td>3329008</td><td>0/3/3</td><td>2.4</td><td>5.2</td><td>66</td><td>63</td></tr>
+<tr style="color:#a3201b"><td>3329009</td><td>8/3/2</td><td>7.7</td><td>0.1</td><td>164</td><td>149</td></tr>
+<tr style="color:#a3201b"><td>3329010</td><td>2/1/4</td><td>3.6</td><td>3.7</td><td>170</td><td>137</td></tr>
+<tr><td>3329011</td><td>4/3/3</td><td>1.1</td><td>0.1</td><td>44</td><td>34</td></tr>
+<tr><td>3329012</td><td>0/3/2</td><td>1.8</td><td>1.4</td><td>43</td><td>6</td></tr>
+<tr><td>3329013</td><td>0/3/2</td><td>0.6</td><td>0.6</td><td>26</td><td>13</td></tr>
+<tr><td>3329014</td><td>1/0/5</td><td>1.5</td><td>0.6</td><td>69</td><td>89</td></tr>
+<tr style="color:#a3201b"><td>3329015</td><td>1/4/1</td><td>2.2</td><td>2.1</td><td>34</td><td>113</td></tr>
+<tr><td>3329016</td><td>0/4/2</td><td>1.7</td><td>0.6</td><td>30</td><td>13</td></tr>
+<tr><td>3329017</td><td>3/3/2</td><td>0.8</td><td>0.6</td><td>102</td><td>49</td></tr>
+<tr style="color:#a3201b"><td>3329018</td><td>4/1/4</td><td>3.2</td><td>0.5</td><td>64</td><td>116</td></tr>
+<tr style="color:#a3201b"><td>3329019</td><td>3/4/2</td><td>16.7</td><td>7.9</td><td>227</td><td>91</td></tr>
+<tr style="color:#a3201b"><td>3329020</td><td>6/4/1</td><td>0.9</td><td>3.5</td><td>172</td><td>139</td></tr>
+<tr style="color:#a3201b"><td>3329021</td><td>4/3/4</td><td>3.5</td><td>1.1</td><td>43</td><td>26</td></tr>
+<tr style="color:#a3201b"><td>3329022</td><td>3/2/3</td><td>3.5</td><td>1.9</td><td>93</td><td>27</td></tr>
+<tr style="color:#a3201b"><td>3329023</td><td>5/4/1</td><td>6.1</td><td>4.3</td><td>201</td><td>117</td></tr>
+<tr style="color:#a3201b"><td>3329024</td><td>4/4/3</td><td>2.3</td><td>1.3</td><td>143</td><td>145</td></tr>
+<tr style="color:#a3201b"><td>3329025</td><td>3/2/4</td><td>3.7</td><td>2.0</td><td>70</td><td>65</td></tr>
+<tr style="color:#a3201b"><td>3329026</td><td>4/1/4</td><td>4.7</td><td>1.9</td><td>88</td><td>10</td></tr>
+<tr><td>3329027</td><td>1/4/1</td><td>1.6</td><td>2.0</td><td>45</td><td>30</td></tr>
+<tr><td>3329028</td><td>7/2/3</td><td>0.6</td><td>0.6</td><td>340</td><td>151</td></tr>
+<tr style="color:#a3201b"><td>3329029</td><td>9/2/4</td><td>1.2</td><td>2.9</td><td>53</td><td>31</td></tr>
+<tr style="color:#a3201b"><td>3329030</td><td>4/2/4</td><td>7.3</td><td>7.7</td><td>303</td><td>66</td></tr>
+<tr style="color:#a3201b"><td>3329031</td><td>6/1/5</td><td>4.2</td><td>3.7</td><td>60</td><td>12</td></tr>
+<tr style="color:#a3201b"><td>3329032</td><td>1/0/6</td><td>2.6</td><td>2.8</td><td>49</td><td>56</td></tr>
+<tr style="color:#a3201b"><td>3329033</td><td>4/2/4</td><td>3.1</td><td>4.2</td><td>145</td><td>158</td></tr>
+<tr style="color:#a3201b"><td>3329034</td><td>4/5/1</td><td>3.9</td><td>5.6</td><td>102</td><td>108</td></tr>
+<tr style="color:#a3201b"><td>3329035</td><td>5/2/4</td><td>14.8</td><td>8.7</td><td>193</td><td>101</td></tr>
+<tr style="color:#a3201b"><td>3329036</td><td>6/2/3</td><td>17.3</td><td>8.2</td><td>225</td><td>112</td></tr>
+<tr><td>3329037</td><td>1/2/3</td><td>1.2</td><td>1.1</td><td>59</td><td>60</td></tr>
+<tr style="color:#a3201b"><td>3329038</td><td>0/2/3</td><td>3.7</td><td>4.5</td><td>80</td><td>50</td></tr>
+<tr style="color:#a3201b"><td>3329039</td><td>1/1/3</td><td>3.2</td><td>4.6</td><td>87</td><td>115</td></tr>
+<tr style="color:#a3201b"><td>3329040</td><td>4/3/2</td><td>13.8</td><td>1.4</td><td>215</td><td>143</td></tr>
+<tr style="color:#a3201b"><td>3329041</td><td>4/6/2</td><td>2.5</td><td>3.2</td><td>152</td><td>41</td></tr>
+<tr style="color:#a3201b"><td>3329042</td><td>6/2/4</td><td>1.6</td><td>3.9</td><td>132</td><td>30</td></tr>
+<tr style="color:#a3201b"><td>3329043</td><td>3/5/1</td><td>2.2</td><td>1.1</td><td>279</td><td>159</td></tr>
+<tr style="color:#a3201b"><td>3329044</td><td>5/1/4</td><td>4.6</td><td>0.3</td><td>75</td><td>1</td></tr>
+<tr style="color:#a3201b"><td>3329045</td><td>7/3/2</td><td>3.6</td><td>7.4</td><td>100</td><td>120</td></tr>
+<tr style="color:#a3201b"><td>3329046</td><td>2/3/2</td><td>2.6</td><td>5.8</td><td>52</td><td>118</td></tr>
+<tr style="color:#a3201b"><td>3329047</td><td>3/4/3</td><td>6.0</td><td>1.3</td><td>153</td><td>16</td></tr>
+<tr><td>3329048</td><td>0/3/3</td><td>1.0</td><td>0.2</td><td>8</td><td>22</td></tr>
+<tr style="color:#a3201b"><td>3329049</td><td>5/5/2</td><td>4.9</td><td>2.9</td><td>64</td><td>0</td></tr>
+</table></div>
+<p class="muted">Run from commit c942db422, MuJoCo 4.1.0.</p>
+</div>
+<h2>B5 &mdash; deterministic</h2><div class="bar">
+<p>Bar: the same seed gives the same trajectory to the bit, 10 of 10.</p>
+<p><span class="met">MET</span>: 10 of 10 runs gave the same SHA-256 of the full physics state every board loop (<code>2d439784612511cf&hellip;</code>).</p>
+<p class="muted">Run from commit c942db422, MuJoCo 4.1.0.</p>
+</div>
+<p class="muted">Section file: docs/plans/ros-alignment/3.329-mujoco-contact-body.md; records: bars.json, drive.json beside this page. B2's red rows are outside the bar.</p></body></html>

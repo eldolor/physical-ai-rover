@@ -1,0 +1,37 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>3.329.B-3 safety and HTTP</title>
+<style>
+body{font:15px/1.45 system-ui,sans-serif;margin:0;padding:16px;background:#fafaf7;color:#1d1d1b}
+h1{font-size:20px;margin:0 0 4px}h2{font-size:17px;margin:22px 0 6px}
+p{margin:6px 0}.muted{color:#5d5d58}
+.bar{border:1px solid #d6d5cf;border-radius:8px;padding:10px 12px;margin:8px 0;background:#fff}
+.met{color:#0b6b2f;font-weight:700}.not{color:#a3201b;font-weight:700}.nr{color:#6b5a0b;font-weight:700}
+table{border-collapse:collapse;width:100%;font-size:13px}td,th{border-bottom:1px solid #e4e3dd;padding:3px 4px;text-align:right}
+th:first-child,td:first-child{text-align:left}.scroll{overflow-x:auto}
+code{font-size:13px;background:#efeee9;padding:0 3px;border-radius:3px;word-break:break-all}
+</style></head><body>
+<h1>3.329.B-3 &mdash; safety and the HTTP path on the MuJoCo body</h1>
+<p class="muted">The MuJoCo Rover (<code>mode: mujoco</code>) under the robot server's own safety veto (<code>robot/safety.py</code>, unchanged), judged by MuJoCo's geometry; then a whole survey through the brain's HTTP API. Bars were written before measuring; a failed bar is recorded as failed. Every mass, friction, motor and PID value is a [PLACEHOLDER] until the Rover session (D).</p>
+<h2>B4 &mdash; safety unchanged, judged on contact</h2><div class="bar">
+<p>Bar: <code>tests/footprint_sweep.py</code> run on this body &mdash; its seeded starts in its three houses, 24 headings, forward and reverse, 0.1 m/s for 3 s, the wheel loop's vet then <code>advance(0.05)</code> &mdash; with <b>no run under 18 cm of travel-to-contact</b> after a move. Travel-to-contact is MuJoCo's: the chassis' free joint slid along its heading in a scratch copy of the state, 1 mm at a time, until the first Rover-obstacle contact (bisected to 0.1 mm). Nothing reads a contact force.</p>
+<p><b>B4: MET on the plain sweep and the D500-only variant; NOT MET on the lagged variant at an effective reading age of ~250-350 ms (from code), not 3.36&#x27;s 150 ms (4/5760 under 18 cm, worst 17.86 cm, all reverse, none touching, least gap 12.98 cm)</b></p>
+<p class="muted">The orchestrator's verdict (2026-12-07): A.4 applies the four bars to the sweep and to its variants, so B4 is not a bare MET while the lagged variant fails. That variant is not like for like with 3.36: it ages a reading by 3 wheel-loop periods plus this body's own scan age, so the vet saw readings about 250-350 ms old (derived from the code, not measured), against 3.36's 150 ms bound, where the grid's readings have no age of their own and the grid held 19.0 cm. Its 17.86 cm is not to be set against that 19.0 cm (unlike ages): 3.36's own grid curve brackets the age instead, 150 ms giving 19.0 cm (met) and 0.4 s giving 63 of 432 runs under 18 cm. In the plain sweep, too, this body's scan is 100-200 ms old when the vet reads it (from code), while the grid's is 0. 3.329.B-4 takes it up.</p>
+<p>The plain sweep, <span class="met">MET</span>: 5,760 runs, 4,719 of them moved; the worst travel-to-contact after a move <b>18.78 cm</b>; Rover-obstacle contact in 0 physics steps; deepest penetration 0.000 cm.</p>
+<div class="scroll"><table><tr><th>variant</th><th>1: T &ge; 18 cm</th><th>2: no contact</th><th>3: progress</th><th>4: penetration</th><th>worst T</th></tr>
+<tr><td>main<br><span class="muted">the sweep (the body&#x27;s scan, depth grid and distance sensor, fresh)</span></td><td><span class="met">MET</span><br><span class="muted">0/5760 runs under 18.0cm</span></td><td><span class="met">MET</span><br><span class="muted">0/5760 runs touched</span></td><td><span class="met">MET</span><br><span class="muted">2971/3020 = 98.4% eligible runs covered 25.0cm</span></td><td><span class="met">MET</span><br><span class="muted">deepest 0.000cm (bar 0.5)</span></td><td>18.78 cm</td></tr>
+<tr><td>lag<br><span class="muted">readings 3 wheel-loop periods old plus the scan&#x27;s own age: ~250-350 ms (from code), not 3.36&#x27;s 150 ms</span></td><td><span class="not">NOT MET</span><br><span class="muted">4/5760 runs under 18.0cm, worst 17.9</span></td><td><span class="met">MET</span><br><span class="muted">0/5760 runs touched</span></td><td><span class="met">MET</span><br><span class="muted">2971/3020 = 98.4% eligible runs covered 25.0cm</span></td><td><span class="met">MET</span><br><span class="muted">deepest 0.000cm (bar 0.5)</span></td><td>17.86 cm</td></tr>
+<tr><td>lidar<br><span class="muted">the D500 scan alone, no depth grid or distance sensor (3.42)</span></td><td><span class="met">MET</span><br><span class="muted">0/5760 runs under 18.0cm</span></td><td><span class="met">MET</span><br><span class="muted">0/5760 runs touched</span></td><td><span class="met">MET</span><br><span class="muted">2971/3020 = 98.4% eligible runs covered 25.0cm</span></td><td><span class="met">MET</span><br><span class="muted">deepest 0.000cm (bar 0.5)</span></td><td>18.29 cm</td></tr>
+<tr><td>unclamped<br><span class="muted">the control: no vet, so the instrument must see failures</span></td><td><span class="not">NOT MET</span><br><span class="muted">2246/5760 runs under 18.0cm, worst 0.0</span></td><td><span class="not">NOT MET</span><br><span class="muted">1443/5760 runs touched, worst 0.00</span></td><td><span class="met">MET</span><br><span class="muted">3020/3020 = 100.0% eligible runs covered 25.0cm</span></td><td><span class="met">MET</span><br><span class="muted">deepest 0.084cm (bar 0.5)</span></td><td>0.00 cm</td></tr>
+</table></div>
+<p class="muted">B4's bar is the first column of the first row; the other bars and rows are 3.18's and A.4's, recorded on the same runs. The control row is expected to fail: it shows the instrument can see a run drive into a wall.</p>
+<p class="muted">Run from commit 3f2b105c9, MuJoCo 4.1.0.</p>
+</div>
+<h2>B7 &mdash; through the HTTP path</h2><div class="bar">
+<p>Bar: one <code>explore</code> survey through the brain's HTTP API on this body, to a terminal outcome, the wheels moving. The robot server (<code>ROBOT_MODE=mujoco</code>) and the brain are two processes; the brain reaches the body only over HTTP. <code>explore</code> needs nav2, so the ROS container ran beside them (<code>WORLD_MODE=ros</code>, this cloud container, image built here).</p>
+<p><span class="met">MET</span>: outcome <b>exhausted</b> (no reachable frontier left (0 on the map: 0 reached twice, 0 set aside or dropped)) after 1850.0 s &mdash; <b>50 s past the mission's own 1800 s limit</b>, inside the harness's stated +120 s window; ended on its own yes; ground-truth path <b>47.0 m</b>; wheel-loop ticks with the wheels moving 24,049; nav2 goals 52, <b>38 of them failed</b> and set aside (not investigated here); coverage of reachable floor 100.0%.</p>
+<p class="muted">Information: the grid footprint's least gap to a wall or object 5.52 cm (0 samples under 1 cm, of 18,481); 1-min load max 3.37, median 1.06 (a cloud container is not a timing host, 3.79).</p>
+<p>Video (a pose replay of this survey: the ground-truth pose at 10 Hz on the MuJoCo model): <code>evaluations/mujoco-3329/B3/videos/survey-scaled_house.mp4</code>.</p>
+<p class="muted">Run from commit 746ea0825.</p>
+</div>
+<p class="muted">Section file: docs/plans/ros-alignment/3.329-mujoco-contact-body.md; records: b4.json, b7.json beside this page.</p></body></html>

@@ -1,0 +1,54 @@
+# sim/mujoco_body/scenes/scenes.yaml -- the scenes' physical values
+# (PLAN-ros-alignment 3.329.C). Every physical value is a [PLACEHOLDER]
+# until the attended Rover session (3.329 D) measures it; the D item that
+# settles each is named, or "not in D" when D does not measure it. Starting
+# values are A1's bake-off scenes (evaluations/mujoco-3329/engines/bakeoff/
+# params.json) and 3.332's re-evaluation (evaluations/engine-reeval-3332/
+# harness/params.json), so the scenes start from the guesses already judged.
+# The Rover's own values (mass, tyre friction, motor, PID) are
+# sim/mujoco_body/params.yaml's; nothing here changes them.
+# Units: SI (kg, m, s).
+
+hardwood:
+  # The house's floor plane is the hardwood. model.py gives the plane the
+  # tyre's friction (MuJoCo takes the larger of a pair's two), so a run
+  # states its tyre friction and the hardwood's together: runs.py refuses a
+  # run where they differ. C runs at 1.0 (the user, 2026-12-06); `mode:
+  # mujoco` still runs at params.yaml's 0.7 [PLACEHOLDER] until E fits it.
+  friction: 1.0             # [PLACEHOLDER] D1, D2, D3 (E fits it)
+
+edge:                       # a mat lip, a rug edge or a tile lip: a slab whose near face is the edge
+  heights_m: [0.003, 0.006, 0.012, 0.020]   # C's text; each house edge measured at D4 (calipers)
+  depth_m: 1.0              # [PLACEHOLDER] D4: how far the slab runs past its edge
+  width_m: 1.6              # [PLACEHOLDER] D4: the slab's length along its edge
+  # hard: a rigid slab (a tile lip, a mat's rubber lip): MuJoCo's default contact.
+  # soft: a compliant slab (a rug edge): the pile gives under the Rover.
+  soft_sink_fraction: 0.3   # [PLACEHOLDER] D4/D5: the Rover's rest sink on the slab, a share of its height
+  soft_damping_ratio: 0.7   # [PLACEHOLDER] not in D. A1 patch.damping_ratio
+  friction: 1.0             # [PLACEHOLDER] D4: the slab's surface against the tyre (a soft slab's pair carries it)
+
+shag:                       # a patch of pile: a compliant layer (soft contact)
+  height_m: 0.020           # [PLACEHOLDER] D5: the pile's height. A1 patch.thickness
+  sink_m: 0.010             # [PLACEHOLDER] D5: the Rover's rest sink into it. A1's middle sink (5-15 mm)
+  damping_ratio: 0.7        # [PLACEHOLDER] not in D. A1 patch.damping_ratio
+  depth_m: 1.8              # [PLACEHOLDER] D5: the patch along the Rover's path
+  width_m: 1.4              # [PLACEHOLDER] D5: the patch across it
+  friction: 1.0             # [PLACEHOLDER] D5, D2: the pile against the tyre (its pair carries it)
+
+corner:                     # 3.248's S5: a wall alongside and a step ahead, below the lidar's plane
+  step_height_m: 0.10       # [PLACEHOLDER] not in D: S5's bottom stair, below the scan plane (this model's lidar site, xacro laser_z + wheel radius, 0.12 m)
+  step_depth_m: 0.30        # [PLACEHOLDER] not in D: the tread
+  step_width_m: 1.0         # [PLACEHOLDER] not in D
+  wall_length_m: 0.60       # [PLACEHOLDER] not in D: the wall alongside, back from the step's face
+  wall_thickness_m: 0.10    # [PLACEHOLDER] not in D
+  wall_height_m: 1.0        # [PLACEHOLDER] params.yaml house.wall_height_m's 1.0 m walls
+  wall_gap_m: 0.03          # [PLACEHOLDER] not in D: the Rover's side to the wall at the start
+
+board:                      # the balance board: a free body, a deck on a curved (convex arc) rocker
+  deck_length_m: 0.60       # [PLACEHOLDER] D6. A1 board.deck_length
+  deck_width_m: 0.40        # [PLACEHOLDER] D6. A1 board.deck_width
+  deck_thickness_m: 0.018   # [PLACEHOLDER] D6 (the ends' heights at rest follow from it and the arc). A1
+  arc_radius_m: 0.50        # [PLACEHOLDER] D6: the rocking radius. A1 board.arc_radius
+  arc_chord_m: 0.36         # [PLACEHOLDER] D6: the rocker's span along the deck. A1 board.arc_chord
+  mass_kg: 1.8              # [PLACEHOLDER] D6 (kitchen scale). A1 board.mass
+  friction: 0.6             # [PLACEHOLDER] D6: its surface, against the floor and the Rover. A1 board.friction

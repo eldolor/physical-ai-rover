@@ -1,0 +1,135 @@
+{
+ "url": "http://127.0.0.1:8000",
+ "house": "scaled_house",
+ "mode": "mujoco",
+ "sim_map": "scaled_house",
+ "page_errors": [],
+ "steps": [
+  {
+   "step": "forward",
+   "held_s": 2.03,
+   "stopped_while_held": false,
+   "pose_before": {
+    "x_m": 1.9499999998859185,
+    "y_m": 1.349999779044184,
+    "heading_deg": 90.0
+   },
+   "pose_at_release": {
+    "x_m": 2.449714491645438,
+    "y_m": 1.349999779044184,
+    "heading_deg": 90.0
+   },
+   "pose_2s_after_release": {
+    "x_m": 2.4818919771641204,
+    "y_m": 1.349999779044184,
+    "heading_deg": 90.0
+   },
+   "odometry_before": {
+    "usable": true,
+    "distance_m": 0.0,
+    "heading_deg": 0.0
+   },
+   "odometry_after": {
+    "usable": true,
+    "distance_m": 0.5368,
+    "heading_deg": 0.0
+   },
+   "last_refusal": {
+    "reason": "watchdog",
+    "detail": "no command for over 1.0s -- motors stopped",
+    "driver": null,
+    "at": 1929.696375577,
+    "seconds_ago": 2.12
+   },
+   "refusal_in_this_step": false
+  },
+  {
+   "step": "left",
+   "held_s": 2.03,
+   "stopped_while_held": false,
+   "pose_before": {
+    "x_m": 2.481891977201052,
+    "y_m": 1.349999779044184,
+    "heading_deg": 90.0
+   },
+   "pose_at_release": {
+    "x_m": 2.477733247554533,
+    "y_m": 1.350022951751569,
+    "heading_deg": 61.3483
+   },
+   "pose_2s_after_release": {
+    "x_m": 2.4776396297040675,
+    "y_m": 1.350078584232808,
+    "heading_deg": 57.4097
+   },
+   "odometry_before": {
+    "usable": true,
+    "distance_m": 0.5368,
+    "heading_deg": 0.0
+   },
+   "odometry_after": {
+    "usable": true,
+    "distance_m": 0.543,
+    "heading_deg": 260.1321
+   },
+   "last_refusal": {
+    "reason": "watchdog",
+    "detail": "no command for over 1.0s -- motors stopped",
+    "driver": "twin-dpad",
+    "at": 1932.825539978,
+    "seconds_ago": 3.26
+   },
+   "refusal_in_this_step": false
+  },
+  {
+   "step": "forward_to_wall",
+   "held_s": 2.38,
+   "stopped_while_held": true,
+   "pose_before": {
+    "x_m": 2.4776357861563194,
+    "y_m": 1.3500810533632484,
+    "heading_deg": 57.3882
+   },
+   "pose_at_release": {
+    "x_m": 2.961611334682431,
+    "y_m": 1.032346867291166,
+    "heading_deg": 56.3835
+   },
+   "pose_2s_after_release": {
+    "x_m": 2.9794487408592665,
+    "y_m": 1.0205144080907544,
+    "heading_deg": 55.6734
+   },
+   "odometry_before": {
+    "usable": true,
+    "distance_m": 0.5431,
+    "heading_deg": 260.0988
+   },
+   "odometry_after": {
+    "usable": true,
+    "distance_m": 1.1479,
+    "heading_deg": 253.1367
+   },
+   "last_refusal": {
+    "reason": "safety_distance",
+    "detail": "forward clamped: 18.9cm <= 20cm (floor_band, aged 175 ms)",
+    "driver": "twin-dpad",
+    "at": 1940.462561241,
+    "seconds_ago": 0.11
+   },
+   "refusal_in_this_step": true
+  }
+ ],
+ "forward_moved_m": 0.532,
+ "left_turned_deg": 32.6,
+ "left_encoder_turned_deg": 99.9,
+ "wall_stop_reason": "safety_distance",
+ "wall_moved_m": 0.6,
+ "met": true,
+ "_commit": "89029504f",
+ "_env": {
+  "mujoco": "4.1.0",
+  "python": "3.13.18",
+  "cpus": 4
+ }
+}

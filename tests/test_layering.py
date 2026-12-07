@@ -59,6 +59,9 @@ DRIVER_MODULES = ("robot.hardware_robot", "robot.lidar_ld19", "robot.ros_drive")
 DRIVER_IMPORTERS = {
     "robot/factory.py",
     "sim/fake_lidar.py",   # fakes the D500's wire format: shares its constants
+    # 3.329.B-2: the MuJoCo body bins its simulated D500 points with the
+    # driver's own bin_scan, as the car's scan is assembled (one binning rule).
+    "sim/mujoco_body/robot.py",
 }
 
 # 4. brain/ and control/ -> robot.safety: ONE edge (Y8, 3.278). brain/agent.py

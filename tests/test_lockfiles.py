@@ -76,8 +76,10 @@ def test_every_pin_carries_hashes(lock):
 def test_every_requirements_file_has_a_lock_or_a_stated_exception():
     covered = {s for srcs in LOCKS.values() for s in srcs}
     # Deleted ECS stacks (kept for B5) and the optional perception install
-    # (torch is a per-machine build; docs/engineering/platform) have none.
-    exempt = {"requirements-perception.txt", "service/admin/requirements.txt",
+    # (torch is a per-machine build; docs/engineering/platform) have none,
+    # nor the optional MuJoCo body (3.329.B-1: one pinned package, nothing
+    # shipped installs it, and its tests skip without it).
+    exempt = {"requirements-perception.txt", "requirements-mujoco.txt", "service/admin/requirements.txt",
               "service/brain/requirements.txt", "service/twin/requirements.txt"}
     files = subprocess.run(["git", "ls-files", "*requirements*.txt"], cwd=ROOT,
                            capture_output=True, text=True, check=True

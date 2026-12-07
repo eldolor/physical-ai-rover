@@ -1,0 +1,901 @@
+{
+ "running": false,
+ "outcome": "exhausted",
+ "end_state": "exhausted",
+ "end_reason": "no reachable frontier left (0 on the map: 0 reached twice, 0 set aside or dropped)",
+ "end_code": null,
+ "cancelled_by": null,
+ "report": {
+  "rooms_entered": [
+   "hallway",
+   "kitchen",
+   "living room"
+  ],
+  "goals_reached": [
+   [
+    1.67,
+    1.33,
+    "frontier"
+   ],
+   [
+    1.37,
+    0.95,
+    "frontier"
+   ],
+   [
+    1.52,
+    1.78,
+    "frontier"
+   ],
+   [
+    2.75,
+    1.54,
+    "frontier"
+   ],
+   [
+    0.81,
+    2.47,
+    "frontier"
+   ],
+   [
+    0.41,
+    2.42,
+    "frontier"
+   ],
+   [
+    0.06,
+    2.03,
+    "view"
+   ],
+   [
+    -0.18,
+    2.03,
+    "view"
+   ],
+   [
+    0.37,
+    2.33,
+    "view"
+   ],
+   [
+    4.77,
+    2.28,
+    "view"
+   ],
+   [
+    5.57,
+    2.98,
+    "view"
+   ],
+   [
+    6.17,
+    1.53,
+    "view"
+   ],
+   [
+    6.67,
+    0.88,
+    "frontier"
+   ],
+   [
+    7.27,
+    1.38,
+    "view"
+   ]
+  ],
+  "coverage": 0.9497,
+  "mapped_free_m2": 99.38,
+  "map_id": "slam-d9c7ddf6",
+  "map_version": 430
+ },
+ "budget": {
+  "time_limit_s": 1800.0,
+  "elapsed_s": 1850.0,
+  "paused_s": 0.0,
+  "battery_floor_v": 10.5,
+  "battery_v": null,
+  "home": {
+   "l_home_m": 6.99,
+   "t_home_s": 117.9,
+   "v_obs_m_s": 0.119,
+   "drain_v_s": 0.0
+  },
+  "cloud_calls": null,
+  "cloud_call_limit": null
+ },
+ "error": null,
+ "paused": null,
+ "holds": {
+  "count": 0,
+  "held_s": 0.0
+ },
+ "held_since_confirm": false,
+ "dock": {
+  "x_m": 1.94999999893745,
+  "y_m": 1.349999779044184,
+  "theta": 90.0,
+  "source": "start"
+ },
+ "saved_map": {
+  "frame_id": "map-4e4f0c44",
+  "map_id": "slam-d9c7ddf6",
+  "reloaded": false
+ },
+ "return": {
+  "state": "failed",
+  "after": "exhausted",
+  "decided_at_s": 1555.5202690059996,
+  "phase": "driving",
+  "actions": 11,
+  "reversals": 8,
+  "metres": 5.3,
+  "elapsed_s": 294.5,
+  "goal_id": "1911f23c3f644e7dba5c594e985e68c3",
+  "direct": false,
+  "fine_goals": 0,
+  "escapes": 0,
+  "holds": 0,
+  "reason": "no_motion: still stalled at one place after 3 shifts (the last: vetoed, refused 3.7 s (scan_footprint))"
+ },
+ "charge": null,
+ "policy": "explore",
+ "job": "survey",
+ "started_by": null,
+ "survey": {
+  "mode": "spacing",
+  "doors": false,
+  "label_calls": 16,
+  "label_call_limit": 60,
+  "capped": false,
+  "no_source": false,
+  "source_error": null,
+  "skipped_for_time": 0,
+  "asks": 0,
+  "unable_asks": 0,
+  "rooms_named": [
+   "hallway",
+   "kitchen",
+   "living room"
+  ],
+  "person_named": [],
+  "seeds": [
+   [
+    1.95,
+    1.35,
+    "living room"
+   ],
+   [
+    2.849,
+    1.659,
+    "hallway"
+   ],
+   [
+    3.471,
+    1.458,
+    "hallway"
+   ],
+   [
+    1.276,
+    1.999,
+    "living room"
+   ],
+   [
+    -0.126,
+    1.879,
+    "living room"
+   ],
+   [
+    4.341,
+    2.534,
+    "kitchen"
+   ],
+   [
+    4.593,
+    3.383,
+    "hallway"
+   ],
+   [
+    5.271,
+    2.966,
+    "hallway"
+   ],
+   [
+    5.317,
+    3.599,
+    "hallway"
+   ],
+   [
+    5.769,
+    3.019,
+    "kitchen"
+   ],
+   [
+    5.711,
+    2.404,
+    "kitchen"
+   ],
+   [
+    6.035,
+    2.204,
+    "kitchen"
+   ],
+   [
+    6.61,
+    2.163,
+    "kitchen"
+   ],
+   [
+    7.046,
+    1.689,
+    "kitchen"
+   ],
+   [
+    6.905,
+    1.292,
+    "kitchen"
+   ],
+   [
+    6.937,
+    1.132,
+    "kitchen"
+   ]
+  ]
+ },
+ "room_labels": null,
+ "request": null,
+ "room_hint": null,
+ "room_prior": null,
+ "planner": null,
+ "mission_id": "20261206t224527.730200z-survey",
+ "mission": "Survey the house.",
+ "target_object": null,
+ "target_room": null,
+ "step": 53,
+ "max_steps": 7200,
+ "found": false,
+ "room_reached": false,
+ "complete": false,
+ "last_action": "STOP",
+ "turns": {
+  "count": 32,
+  "reversals": 15,
+  "last_turn_deg": null,
+  "share": 0.604,
+  "spinning": false
+ },
+ "last_reasoning": "no reachable frontier left (0 on the map: 0 reached twice, 0 set aside or dropped) -- kitchen, facing ?, free space clear, sees nothing of note",
+ "rooms_visited": [
+  "hallway",
+  "kitchen",
+  "living room"
+ ],
+ "rooms_searched": [
+  "hallway",
+  "kitchen",
+  "living room"
+ ],
+ "vision_failures": 0,
+ "camera_failures": 0,
+ "link_failures": 0,
+ "tier": null,
+ "perception": null,
+ "arrival": null,
+ "arrival_verdicts": [],
+ "late_confirmation": null,
+ "last_frame_seq": null,
+ "ticks": 2384,
+ "seconds_since_last_tick": 0.18,
+ "tick_rate_hz": 1.289,
+ "sighting": null,
+ "stuck_episodes": 0,
+ "cooling_down_s": null,
+ "explore": {
+  "goals_sent": 52,
+  "sent": [
+   [
+    1,
+    "5a2b8dca92a045c3b05d87766f8e03e2",
+    "frontier"
+   ],
+   [
+    2,
+    "2ffcd101ff174a2fb8d4e8ad96876180",
+    "frontier"
+   ],
+   [
+    3,
+    "9fae71b540d846d5985a0475df76f9fc",
+    "frontier"
+   ],
+   [
+    4,
+    "09f20c2413904d7c83f8e069d2a05755",
+    "frontier"
+   ],
+   [
+    5,
+    "5d70dbc8e5784587a3a8bb84bb71f43f",
+    "frontier"
+   ],
+   [
+    6,
+    "ef58fe5f5cd04b289298b48d815ebe7f",
+    "frontier"
+   ],
+   [
+    7,
+    "57a8a6cfeeae4bf7aa02829c8f26f1e0",
+    "frontier"
+   ],
+   [
+    8,
+    "6136f7904c704fa68217c2a0fdd0f34d",
+    "frontier"
+   ],
+   [
+    9,
+    "b08b04e82ad2488cb535d4764ec43419",
+    "frontier"
+   ],
+   [
+    10,
+    "d831e2e5d9904e91a17eab238489714d",
+    "small_room"
+   ],
+   [
+    11,
+    "2d66ec36062448188f9c78d4457c46ee",
+    "frontier"
+   ],
+   [
+    12,
+    "1e063a735fb3413f8d894ff56f075af1",
+    "view"
+   ],
+   [
+    13,
+    "bbc7fc7957224bae93e9c938aed59a3b",
+    "frontier"
+   ],
+   [
+    14,
+    "721c99e4e59346ae9ee438f093ee937c",
+    "frontier"
+   ],
+   [
+    15,
+    "3964410eb673475a8460f50c49fad83a",
+    "view"
+   ],
+   [
+    16,
+    "7c31c0c9380e44f39e64cfd1c9a25fe2",
+    "small_room"
+   ],
+   [
+    17,
+    "9914b03437a5434fb9ed16bac768075d",
+    "small_room"
+   ],
+   [
+    18,
+    "62962d523a1340f295b4d3f56525ccd0",
+    "view"
+   ],
+   [
+    19,
+    "dc30e2e255c04fb4954c38e48b2634ac",
+    "view"
+   ],
+   [
+    20,
+    "ae4ed76e297e4834b26b73882e01b768",
+    "view"
+   ],
+   [
+    21,
+    "2ed3e153603e4174b9735ff6dfaaeacd",
+    "view"
+   ],
+   [
+    22,
+    "19add28521e342c1addeb06b874cd9ed",
+    "view"
+   ],
+   [
+    23,
+    "95cfa043adbc48c68101c4144f6a8a7c",
+    "small_room"
+   ],
+   [
+    24,
+    "72e534b894024da19c16bb5afa5642c7",
+    "small_room"
+   ],
+   [
+    25,
+    "51018d24f1d443e39e4db58f5f2e1683",
+    "small_room"
+   ],
+   [
+    26,
+    "5f1d38c8586b4f3f99695dd56568a7a9",
+    "frontier"
+   ],
+   [
+    27,
+    "64df79e717da49dc82b27f1f0bf71030",
+    "small_room"
+   ],
+   [
+    28,
+    "18c835c02e87460bae995a720b9fec8e",
+    "small_room"
+   ],
+   [
+    29,
+    "e3cad8f485bc4947b2c721369a8b9322",
+    "frontier"
+   ],
+   [
+    30,
+    "9500021f5e394a3aa9947f8dd2ed0f57",
+    "small_room"
+   ],
+   [
+    31,
+    "b67dde722d0c4e56a3399a94d39d2c4b",
+    "small_room"
+   ],
+   [
+    32,
+    "ddddd477fc804c3a98eb3c5b62da0839",
+    "view"
+   ],
+   [
+    33,
+    "b94e4431165e448495ffe1fa718d049a",
+    "view"
+   ],
+   [
+    34,
+    "6d46e907ee934be791b2b858d42f4b50",
+    "frontier"
+   ],
+   [
+    35,
+    "21edb4adae0a46ca94b2b2ef3bc9a90c",
+    "view"
+   ],
+   [
+    36,
+    "dc4ff72e6b754cf2aded58512c45d083",
+    "view"
+   ],
+   [
+    37,
+    "2044563b64564ffabc310b9698760eef",
+    "view"
+   ],
+   [
+    38,
+    "5249e266f02f475d82298d70523340d8",
+    "view"
+   ],
+   [
+    39,
+    "c3528c9ea232427c9a1fd0e57bab6619",
+    "small_room"
+   ],
+   [
+    40,
+    "dbe5cfc159784e4dae5d4883c1df035a",
+    "view"
+   ],
+   [
+    41,
+    "4fc98f3a6fa845cc8f1ad8b8427d346d",
+    "small_room"
+   ],
+   [
+    42,
+    "6625fd17de3e459b847ec1ee722d3760",
+    "small_room"
+   ],
+   [
+    43,
+    "a3559d78189e4e3ea65b8e36b9112040",
+    "small_room"
+   ],
+   [
+    44,
+    "70bb59d4f78141859b4fc9fbb6420ad4",
+    "small_room"
+   ],
+   [
+    45,
+    "5f682d06355c4d06b34d8028d9173b99",
+    "view"
+   ],
+   [
+    46,
+    "24c57a1f96a84da389807aa8f2574772",
+    "view"
+   ],
+   [
+    47,
+    "1b795f87bafd4a118ed782e9b305d336",
+    "frontier"
+   ],
+   [
+    48,
+    "291a31ef16d34614b6ff8d37356e70e2",
+    "view"
+   ],
+   [
+    49,
+    "c77a60b08ffa48dea8f94b2ce1a9cbb1",
+    "small_room"
+   ],
+   [
+    50,
+    "a8ae501e9d0e4f4bbb89d8d246317d9e",
+    "view"
+   ],
+   [
+    51,
+    "3b04435770b54b2c8cf150b78f939327",
+    "view"
+   ],
+   [
+    52,
+    "6e5b3aaf4d1c442ababcbb74ad8c79bf",
+    "view"
+   ]
+  ],
+  "cancels": [
+   [
+    1,
+    "ef58fe5f5cd04b289298b48d815ebe7f",
+    1796597272.730607,
+    true
+   ],
+   [
+    2,
+    "ef58fe5f5cd04b289298b48d815ebe7f",
+    1796597272.737481,
+    true
+   ],
+   [
+    3,
+    "57a8a6cfeeae4bf7aa02829c8f26f1e0",
+    1796597315.04211,
+    true
+   ],
+   [
+    4,
+    "57a8a6cfeeae4bf7aa02829c8f26f1e0",
+    1796597315.051621,
+    true
+   ],
+   [
+    5,
+    "6136f7904c704fa68217c2a0fdd0f34d",
+    1796597351.307935,
+    true
+   ],
+   [
+    6,
+    "6136f7904c704fa68217c2a0fdd0f34d",
+    1796597351.317185,
+    true
+   ],
+   [
+    7,
+    "b08b04e82ad2488cb535d4764ec43419",
+    1796597373.200996,
+    true
+   ],
+   [
+    8,
+    "b08b04e82ad2488cb535d4764ec43419",
+    1796597373.208342,
+    true
+   ],
+   [
+    9,
+    "2d66ec36062448188f9c78d4457c46ee",
+    1796597429.714399,
+    true
+   ],
+   [
+    10,
+    "2d66ec36062448188f9c78d4457c46ee",
+    1796597429.721941,
+    true
+   ],
+   [
+    11,
+    "9914b03437a5434fb9ed16bac768075d",
+    1796597584.256098,
+    true
+   ],
+   [
+    12,
+    "9914b03437a5434fb9ed16bac768075d",
+    1796597584.26543,
+    true
+   ],
+   [
+    13,
+    "dc30e2e255c04fb4954c38e48b2634ac",
+    1796597619.062935,
+    true
+   ],
+   [
+    14,
+    "dc30e2e255c04fb4954c38e48b2634ac",
+    1796597619.071114,
+    true
+   ],
+   [
+    15,
+    "ae4ed76e297e4834b26b73882e01b768",
+    1796597637.18704,
+    true
+   ],
+   [
+    16,
+    "ae4ed76e297e4834b26b73882e01b768",
+    1796597637.193725,
+    true
+   ],
+   [
+    17,
+    "95cfa043adbc48c68101c4144f6a8a7c",
+    1796597790.402773,
+    true
+   ],
+   [
+    18,
+    "95cfa043adbc48c68101c4144f6a8a7c",
+    1796597790.409841,
+    true
+   ],
+   [
+    19,
+    "51018d24f1d443e39e4db58f5f2e1683",
+    1796597852.828788,
+    true
+   ],
+   [
+    20,
+    "51018d24f1d443e39e4db58f5f2e1683",
+    1796597852.836189,
+    true
+   ],
+   [
+    21,
+    "64df79e717da49dc82b27f1f0bf71030",
+    1796597904.351088,
+    true
+   ],
+   [
+    22,
+    "64df79e717da49dc82b27f1f0bf71030",
+    1796597904.357542,
+    true
+   ],
+   [
+    23,
+    "e3cad8f485bc4947b2c721369a8b9322",
+    1796597964.117702,
+    true
+   ],
+   [
+    24,
+    "e3cad8f485bc4947b2c721369a8b9322",
+    1796597964.123696,
+    true
+   ],
+   [
+    25,
+    "9500021f5e394a3aa9947f8dd2ed0f57",
+    1796597984.277466,
+    true
+   ],
+   [
+    26,
+    "9500021f5e394a3aa9947f8dd2ed0f57",
+    1796597984.284645,
+    true
+   ],
+   [
+    27,
+    "6d46e907ee934be791b2b858d42f4b50",
+    1796598124.370059,
+    true
+   ],
+   [
+    28,
+    "6d46e907ee934be791b2b858d42f4b50",
+    1796598124.376412,
+    true
+   ],
+   [
+    29,
+    "dc4ff72e6b754cf2aded58512c45d083",
+    1796598164.278988,
+    true
+   ],
+   [
+    30,
+    "dc4ff72e6b754cf2aded58512c45d083",
+    1796598164.285468,
+    true
+   ],
+   [
+    31,
+    "2044563b64564ffabc310b9698760eef",
+    1796598226.0135,
+    true
+   ],
+   [
+    32,
+    "2044563b64564ffabc310b9698760eef",
+    1796598226.020788,
+    true
+   ],
+   [
+    33,
+    "a3559d78189e4e3ea65b8e36b9112040",
+    1796598440.56443,
+    true
+   ],
+   [
+    34,
+    "a3559d78189e4e3ea65b8e36b9112040",
+    1796598440.574972,
+    true
+   ],
+   [
+    35,
+    "5f682d06355c4d06b34d8028d9173b99",
+    1796598491.632659,
+    true
+   ],
+   [
+    36,
+    "5f682d06355c4d06b34d8028d9173b99",
+    1796598491.639182,
+    true
+   ],
+   [
+    37,
+    "291a31ef16d34614b6ff8d37356e70e2",
+    1796598574.431307,
+    true
+   ],
+   [
+    38,
+    "291a31ef16d34614b6ff8d37356e70e2",
+    1796598574.439419,
+    true
+   ],
+   [
+    39,
+    "a8ae501e9d0e4f4bbb89d8d246317d9e",
+    1796598619.634116,
+    true
+   ],
+   [
+    40,
+    "a8ae501e9d0e4f4bbb89d8d246317d9e",
+    1796598619.639235,
+    true
+   ],
+   [
+    41,
+    "6e5b3aaf4d1c442ababcbb74ad8c79bf",
+    1796598653.183164,
+    true
+   ],
+   [
+    42,
+    "6e5b3aaf4d1c442ababcbb74ad8c79bf",
+    1796598653.188918,
+    true
+   ],
+   [
+    43,
+    "d61a29467a364977a878f8d97dc2eb61",
+    1796598729.936078,
+    true
+   ],
+   [
+    44,
+    "77772847d77e40d49e47fd6304347bbb",
+    1796598793.977687,
+    true
+   ],
+   [
+    45,
+    "ef8932f965e74811aa22791bc3d89edd",
+    1796598883.603639,
+    true
+   ],
+   [
+    46,
+    "eb8b909156b94035b9476f7318dc1626",
+    1796598923.35772,
+    true
+   ],
+   [
+    47,
+    "04d0456494a948fea1cc805b146af446",
+    1796598948.29121,
+    true
+   ],
+   [
+    48,
+    "1911f23c3f644e7dba5c594e985e68c3",
+    1796598977.79288,
+    true
+   ]
+  ],
+  "goal_end_done": true,
+  "goals_failed": 38,
+  "last_event": "no reachable frontier left (0 on the map: 0 reached twice, 0 set aside or dropped)",
+  "goal_refused": null,
+  "camera_seen_m2": 29.47,
+  "choice_ms": {
+   "n": 122,
+   "p50_ms": 108.6,
+   "p90_ms": 381.2,
+   "max_ms": 816.9
+  },
+  "asks": false,
+  "ask": null,
+  "choices": 0,
+  "felt": {
+   "events": 4,
+   "marks": 4,
+   "resends_refused": 2
+  }
+ },
+ "tier_search": null,
+ "inventory": {
+  "frames": 2384,
+  "observations": 864,
+  "unplaced": 6,
+  "no_pose": 0,
+  "landmarks": 58,
+  "reported": 5,
+  "carried": 0
+ },
+ "log_tail": [
+  "waiting -- no frontier ready; retrying in 12 s -- kitchen, facing ?, free space clear, sees nothing of note",
+  "waiting -- no frontier ready; retrying in 11 s -- kitchen, facing ?, free space clear, sees nothing of note",
+  "waiting -- no frontier ready; retrying in 10 s -- kitchen, facing ?, free space clear, sees nothing of note",
+  "waiting -- no frontier ready; retrying in 9 s -- kitchen, facing ?, free space clear, sees nothing of note",
+  "waiting -- no frontier ready; retrying in 8 s -- kitchen, facing ?, free space clear, sees nothing of note",
+  "waiting -- no frontier ready; retrying in 7 s -- kitchen, facing ?, free space clear, sees nothing of note",
+  "waiting -- no frontier ready; retrying in 6 s -- kitchen, facing ?, free space clear, sees nothing of note",
+  "waiting -- no frontier ready; retrying in 5 s -- kitchen, facing ?, free space clear, sees nothing of note",
+  "waiting -- no frontier ready; retrying in 4 s -- kitchen, facing ?, free space clear, sees nothing of note",
+  "waiting -- no frontier ready; retrying in 3 s -- kitchen, facing ?, free space clear, sees nothing of note",
+  "waiting -- no frontier ready; retrying in 2 s -- kitchen, facing ?, free space clear, sees nothing of note",
+  "waiting -- no frontier ready; retrying in 1 s -- kitchen, facing ?, free space clear, sees nothing of note",
+  "step 52: STOP (ok) -- no reachable frontier left (0 on the map: 0 reached twice, 0 set aside or dropped) -- kitchen, facing ?, free space clear, sees nothing of note",
+  "exhausted: no reachable frontier left (0 on the map: 0 reached twice, 0 set aside or dropped) -- returning to the dock",
+  "return: vetoed: refused 3.4 s (scan_footprint) at (6.89, 0.62); shifting and trying again",
+  "return: REVERSE refused: Blocked REVERSE: rear clearance=19.9cm < min=20cm (scan_footprint)",
+  "return: goal to (1.65, 1.35) accepted",
+  "return failed: no_motion: still stalled at one place after 3 shifts (the last: vetoed, refused 3.7 s (scan_footprint))",
+  "inventory: 5 reported, 53 candidates from 2384 frames -- red backpack x2, refrigerator x2, sofa",
+  "mission ended (exhausted): no reachable frontier left (0 on the map: 0 reached twice, 0 set aside or dropped)"
+ ],
+ "fault": "none",
+ "cloud": null,
+ "recording": null
+}
