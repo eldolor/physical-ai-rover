@@ -118,8 +118,11 @@ class HttpCommandSender:
         self.expired = 0            # ...and ones that went stale waiting, sent as a zero
         self.dropped = 0            # set-up commands lost to a full queue or a bad status
         self.last_error: Optional[str] = None
-        # 3.353.F: when the board last answered any command 200 (monotonic).
-        self._delivered_at: Optional[float] = None
+        # 3.353.F: when the board last answered any command 200, from the
+        # sender's start (a route dead from the start ages too); and when a
+        # request last failed (None: never).
+        self._delivered_at: float = time.monotonic()
+        self._failed_at: Optional[float] = None
         self._conn: Optional[http.client.HTTPConnection] = None
         self._running = True
         self._thread = threading.Thread(target=self._run, daemon=True)
@@ -218,11 +221,14 @@ class HttpCommandSender:
             age = self._age_locked(time.monotonic())
             return {"url": f"http://{self.host}:{self.port}",
                     "undelivered_age_s": None if age is None else round(age, 3),
-                    # 3.353.F: how long since the board answered ANY command (the
-                    # wheel loop sends every 50 ms, idle or not): the brain's
-                    # route-health gate reads it. None before the first answer.
-                    "last_delivered_age_s": (None if self._delivered_at is None else
-                                             round(time.monotonic() - self._delivered_at, 3)),
+                    # 3.353.F: how long since the board answered ANY command (or
+                    # since the sender started), and since a request last failed
+                    # (None: never). The brain's route-health gate reads a route
+                    # as down only when its latest attempt failed: an idle route
+                    # under drive: direct sends nothing and ages without fault.
+                    "last_delivered_age_s": round(time.monotonic() - self._delivered_at, 3),
+                    "last_failed_age_s": (None if self._failed_at is None else
+                                          round(time.monotonic() - self._failed_at, 3)),
                     "stale_after_s": COMMAND_STALE_S, "timeout_s": self.timeout_s,
                     "sent": self.sent, "failed": self.failed,
                     "coalesced": self.coalesced, "refused": self.refused,
@@ -343,6 +349,7 @@ class HttpCommandSender:
                 else:
                     self.failed += 1
                     self.last_error = error
+                    self._failed_at = answered_at
                     self._reassert = REASSERT_SENDS
                     if kind == "setup" and heard:
                         self.dropped += 1       # refused by the board: never block the wheels on it

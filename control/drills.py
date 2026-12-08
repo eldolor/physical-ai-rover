@@ -100,12 +100,16 @@ class RouteOutageRobot:
     """Drill (3.353.F): the brain's robot client answers as the 12-08 gym's
     route outage did, for `length_s` from `after_s` after it was made.
 
-    In the window every verb comes back blocked "the wheels did not carry
-    it out" after `verb_s` -- nothing is sent to the robot -- and
-    `get_health()`'s `motor_board.command.last_delivered_age_s` is the time
-    since the window opened. Everything else is the real client's. A drill
-    that can only hold the robot still: no verb is ever sent in the window,
-    and outside it the client is unchanged.
+    The window is timed from when the wrapper is made, which is when the
+    brain builds the mission's runner (POST /mission/start). In it every
+    move verb (FORWARD, REVERSE, LEFT, RIGHT) comes back blocked "the wheels
+    did not carry it out" after `verb_s` -- nothing is sent to the robot --
+    and `get_health()`'s `motor_board.command` says the route has answered
+    nothing since the window opened (`last_delivered_age_s`) and its last
+    request just failed (`last_failed_age_s` 0). Every other call (the stop,
+    the camera's looks, reads, a nav2 goal through the world, which a tiered
+    find does not send) is the real client's. Outside the window the client
+    is unchanged.
     """
 
     VERBS = ("drive_forward", "reverse", "turn_left", "turn_right")
@@ -125,6 +129,8 @@ class RouteOutageRobot:
         return self.down_from <= self._clock() < self.down_until
 
     def __getattr__(self, name):
+        if name.startswith("__") or name == "_robot":
+            raise AttributeError(name)      # a copy or pickle before __init__ (review)
         attr = getattr(self._robot, name)
         if name in self.VERBS:
             def verb(*args, **kwargs):
@@ -144,7 +150,8 @@ class RouteOutageRobot:
             return health
         board = dict(health.get("motor_board") or {})
         board["command"] = {**(board.get("command") or {}),
-                            "last_delivered_age_s": round(self._clock() - self.down_from, 3)}
+                            "last_delivered_age_s": round(self._clock() - self.down_from, 3),
+                            "last_failed_age_s": 0.0}
         return {**health, "motor_board": board}
 
 

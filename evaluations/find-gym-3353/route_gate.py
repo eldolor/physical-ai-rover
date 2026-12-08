@@ -82,8 +82,12 @@ class OutageBody(MockRobot):
         self.health_reads += 1
         if not self.route:
             return {"motor_board": None}
-        age = (self.sim_clock() - self.outage_at_s) if self.route_down() else 0.05
-        return {"motor_board": {"command": {"last_delivered_age_s": round(age, 3)}}}
+        if self.route_down():
+            return {"motor_board": {"command": {
+                "last_delivered_age_s": round(self.sim_clock() - self.outage_at_s, 3),
+                "last_failed_age_s": 0.0}}}
+        return {"motor_board": {"command": {"last_delivered_age_s": 0.05,
+                                            "last_failed_age_s": None}}}
 
 
 for _name in OutageBody.VERBS:

@@ -36,7 +36,15 @@ def test_the_signal_is_read_only_where_it_is_given():
     assert route_down_age({"motor_board": {"command": {"last_delivered_age_s": None}}}) is None
     assert route_down_age({"motor_board": {"command": {"last_delivered_age_s": True}}}) is None
     assert route_down_age({"motor_board": {"command": {"last_delivered_age_s": float("nan")}}}) is None
-    assert route_down_age({"motor_board": {"command": {"last_delivered_age_s": 3.5}}}) == 3.5
+    # Down only when the latest attempt failed (review: an idle route under
+    # drive: direct sends nothing and ages without fault).
+    assert route_down_age({"motor_board": {"command": {"last_delivered_age_s": 3.5}}}) == 0.0
+    assert route_down_age({"motor_board": {"command": {"last_delivered_age_s": 3.5,
+                                                       "last_failed_age_s": None}}}) == 0.0
+    assert route_down_age({"motor_board": {"command": {"last_delivered_age_s": 3.5,
+                                                       "last_failed_age_s": 9.0}}}) == 0.0
+    assert route_down_age({"motor_board": {"command": {"last_delivered_age_s": 3.5,
+                                                       "last_failed_age_s": 0.1}}}) == 3.5
 
 
 @pytest.mark.parametrize("seed", [0, 1, 2])
@@ -166,9 +174,10 @@ def test_f6_the_drill_holds_the_client_still_in_its_window():
 
 @pytest.mark.timing        # wall-clock: ready's serial pass, not beside xdist workers
 def test_the_route_says_how_long_it_has_answered_nothing():
-    """robot/board_http.py's `last_delivered_age_s`: None before the first
-    answer, near 0 while the board answers, growing while every request is
-    lost, back near 0 when the route returns."""
+    """robot/board_http.py's `last_delivered_age_s` and `last_failed_age_s`:
+    near 0 while the board answers (no failure yet), growing while every
+    request is lost (the last failure recent), back near 0 when the route
+    returns. An idle route ages with no failure: never read as down."""
     from robot.board_http import HttpCommandSender
     from sim.fake_esp32 import FakeEsp32, FakeEsp32Http
     from sim.maps.scaled_house import build_scaled_world
@@ -187,16 +196,19 @@ def test_the_route_says_how_long_it_has_answered_nothing():
     face = FakeEsp32Http(board)
     sender = HttpCommandSender(face.url)
     try:
-        assert sender.status()["last_delivered_age_s"] is None
         sender.submit(dict(zero))
-        assert wait(lambda: sender.status()["last_delivered_age_s"] is not None)
+        assert wait(lambda: sender.status()["sent"] >= 1)
         assert sender.status()["last_delivered_age_s"] < 0.5
+        assert sender.status()["last_failed_age_s"] is None
+        time.sleep(0.6)                                   # idle: ages, never down
+        assert route_down_age({"motor_board": {"command": sender.status()}}) == 0.0
         face.lose_next(n=10_000, hang_s=0.2)
         lost_from = time.monotonic()
         while time.monotonic() - lost_from < 1.2:      # the wheel loop's zeros, 20 Hz
             sender.submit(dict(zero))
             time.sleep(0.05)
         assert sender.status()["last_delivered_age_s"] >= 1.0
+        assert route_down_age({"motor_board": {"command": sender.status()}}) >= 1.0
         face.lose_next(n=0)
 
         def answered_again():
@@ -207,3 +219,53 @@ def test_the_route_says_how_long_it_has_answered_nothing():
         sender.close()
         face.close()
         board.close()
+
+
+def test_a_stop_during_a_hold_closes_it():
+    """Review (Thermos): an end inside an open route hold closes it, so the
+    ended mission's paused time and `route_hold` stop moving."""
+    grid = rg.build_world("scaled_house")
+    grid.x, grid.y, grid.theta = rg.start_pose(0)
+    robot = _HeldRobot(grid)
+    runner = MissionRunner(robot, target_object=rg.TARGET, max_steps=rg.MAX_STEPS,
+                           policy="tiered",
+                           vision_fn=rg.TieredVision(rg.FrameReportedPipeline(rg.TARGET),
+                                                     rg._quiet_cloud, steer_on_sight=True,
+                                                     hold_goal=True),
+                           world=rg.mock_world_for(robot), mission_time_limit_s=600)
+    runner.start()
+    for _ in range(10):
+        runner.tick()
+        if (runner.status().get("route_hold") or {}).get("holding"):
+            break
+    for _ in range(8):
+        runner.tick()
+    runner.stop()
+    s0 = runner.status()
+    assert s0["route_hold"]["holding"] is False
+    paused0 = runner._paused_s()
+    robot.pass_time(30.0)
+    assert runner._paused_s() == paused0
+    assert runner.status()["route_hold"] == s0["route_hold"]
+
+
+def test_a_flapping_route_ends_on_the_total_held():
+    """Review (Thermos): holds that each end before ROUTE_HOLD_MAX_S still end
+    the mission once their total reaches ROUTE_HELD_TOTAL_MAX_S."""
+    from control.mission_runner import ROUTE_HELD_TOTAL_MAX_S
+    grid = rg.build_world("scaled_house")
+    grid.x, grid.y, grid.theta = rg.start_pose(0)
+    robot = rg.OutageBody(grid, outage_at_s=0.0, outage_s=1e9)
+    runner = MissionRunner(robot, target_object=rg.TARGET, max_steps=rg.MAX_STEPS,
+                           policy="tiered",
+                           vision_fn=rg.TieredVision(rg.FrameReportedPipeline(rg.TARGET),
+                                                     rg._quiet_cloud, steer_on_sight=True,
+                                                     hold_goal=True),
+                           world=rg.mock_world_for(robot))
+    runner._route_held_s = ROUTE_HELD_TOTAL_MAX_S - 5.0      # earlier holds
+    runner.start()
+    while runner.tick():
+        robot.pass_time(0.25)
+    s = runner.status()
+    assert s["outcome"] == FAILED and s["end_code"] == ROUTE_DOWN, s["end_reason"]
+    assert runner._route_held_s < ROUTE_HELD_TOTAL_MAX_S + 2.0
