@@ -94,13 +94,16 @@ answers a frame builds its scene through `_local_scene`.
      (`spin_guard_measured`, on) a turn counts its commanded size only
      until the next frame's odometry reads it back (`_read_turn_back`):
      then it counts the change of `heading_deg` between the two frames,
-     wrapped and rounded to 0.1 deg, so a turn the body under-carries or
-     never carries counts what it did. A turn with no usable heading at
+     wrapped, rounded to 0.1 deg and capped at the commanded size (a
+     heading that jumps on a backend restart must not fire the guard
+     early), so a turn the body under-carries or never carries counts what
+     it did. A turn with no usable heading at
      either end keeps its commanded size (`basis` "commanded (no odometry
      heading)", counted in `fallbacks`). The guard's number is
      `max(measured + pending, commanded / SPIN_GUARD_COMMANDED_CEILING)`
      (2.5): a body whose every turn is held still gets its FORWARD at
-     1,800 deg commanded. Any non-turn clears all four counts. The tier
+     1,800 deg commanded. Any non-turn, the guard firing and
+     `reset_epoch()` (a mission's end) clear the counts (`_clear_turning`). The tier
      status carries `spin_guard` (`turned_deg`, `commanded_deg`,
      `bar_deg`, `basis`, `fallbacks`), and the guard's line names the
      basis. A cloud-answered turn is counted the same way but, as before,
@@ -1682,7 +1685,7 @@ question); review 2026-10-26 (with the cap spent an arrival waits on a held
 cloud no at most `reject_hold_s` from its first wait, on the monotonic clock
 whatever the stamps do, then the local tier; a new no restarts it).
 `tests/test_tier_tree.py` compares the trees with C off |
-| `tests/test_spin_guard_measured.py` (12) | 3.353.C: a 0.45 body (a `MockRobot` double: the sim has no pivot scrub) turns >= 700 deg before the guard, dev's count ~324; an exact body fires where it did; a held turn adds 0 and the 2.5 x ceiling still fires; a part-carried turn adds what it carried; no heading counts commanded exactly as dev and says so; the recorded sweep's numbers |
+| `tests/test_spin_guard_measured.py` (14) | 3.353.C: a 0.45 body (a `MockRobot` double: the sim has no pivot scrub) turns >= 700 deg before the guard, dev's count ~324; an exact body fires where it did; a held turn adds 0 and the 2.5 x ceiling still fires; a part-carried turn adds what it carried; no heading counts commanded exactly as dev and says so; the recorded sweep's numbers |
 | `tests/test_tiered.py` (92) | triggers and hysteresis, call cap, staleness floor, async dispatch and epoch drop, an async failure reaching B3.2, landed verdicts shown once, local bearing beats a stale cloud goal, spin guard never overrides a sighting, timing on the worker |
 | `tests/test_review_376k3.py` (5) | 3.76 K3: a failing cloud (not fatal, explore) hands a frame's question back to the local tier; no frame question goes out beside an arrival identity call still running, and it is asked once that ends (a candidate's edge too); close-in's refusals before an accepted goal do not count after it, and an estimate that flips still trips the bound |
 | `tests/test_vision_policy.py` (39) | visible is not found; absent `obstacle_ahead` is `unknown`; room guess backfill and `searched_rooms`; the policy does not peek; replay missions |

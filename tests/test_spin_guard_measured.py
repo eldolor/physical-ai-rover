@@ -88,7 +88,9 @@ def test_c1_a_body_turning_045_of_commanded_turns_two_rotations_before_the_guard
     turned, step = _spin_on(0.45)
     assert turned >= 700, turned
     assert round(turned, 2) == round(37 * 45 * 0.45, 2), turned
-    assert "by odometry" in step.scene["_navigate"]["reasoning"]
+    # The line carries the count that fired it, read before the reset
+    # (review: it read 0): 37 turns of 20.25 read back, each to 0.1 deg.
+    assert "(turned 747.4 by odometry; 1665 commanded)" in step.scene["_navigate"]["reasoning"]
     assert step.scene["_tier"]["spin_guard"]["basis"] == "odometry"
 
 
@@ -144,6 +146,22 @@ def test_c3_a_heading_that_wraps_counts_the_short_way_round():
     tier = _tier()
     _actions(tier, [350.0, 25.0])
     assert tier._turn_measured_deg == 35.0
+
+
+def test_a_turn_counts_at_most_what_it_was_told():
+    """A heading that jumps (a backend restarted under the mission) must not
+    fire the guard early (review)."""
+    tier = _tier()
+    _actions(tier, [0.0, 170.0])
+    assert tier._turn_measured_deg == 45.0
+
+
+def test_a_missions_end_clears_a_pending_turn():
+    tier = _tier()
+    _actions(tier, [0.0, 20.0])
+    tier.reset_epoch()
+    assert (tier._consecutive_turn_deg, tier._turn_pending_deg,
+            tier._turn_measured_deg, tier._last_heading) == (0.0, 0.0, 0.0, None)
 
 
 def test_a_forward_clears_the_run():

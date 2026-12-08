@@ -2836,6 +2836,12 @@ class TieredVision:
         """Invalidate anything in flight. Called when a mission ends, so a
         late answer cannot be applied to a robot that has stopped."""
         self._epoch += 1
+        # 3.353.C (review): a turn left pending at a mission's end must not
+        # be read back against a later mission's first heading.
+        if self.spin_guard_measured:
+            self._consecutive_turn_deg = 0.0
+            self._clear_turning()
+            self._last_heading = None
         q = self._inflight_question
         if q is not None:
             # A question cancelled before it ran never sets this itself; an
@@ -3446,6 +3452,11 @@ class TieredVision:
                 # sixteen 45.00001s must not miss the 720 by float noise.
                 turned = round(abs((heading - self._turn_from_heading + 180.0)
                                    % 360.0 - 180.0), 1)
+                # At most what it was told (review): the guard is about
+                # turning too LITTLE, and a heading that jumps (a backend
+                # restarted under the mission) must not fire it early. An
+                # over-carried turn so counts as dev counted it.
+                turned = min(turned, self._turn_pending_deg)
                 self._turn_measured_deg += turned
                 self._spin_basis = "odometry"
             else:
@@ -3803,13 +3814,16 @@ class TieredVision:
                      or self._on_probation(bb.perception))
                 and self._consecutive_turn_deg >= self.spin_guard_after * 90):
             bb.direction, bb.rung = "FORWARD", RUNG_SPIN_GUARD
+            # 3.353.C: which count fired it, so a log says whether the body's
+            # own heading or the commands were believed -- read BEFORE the
+            # reset below (review).
+            r = self._spin_readout() if self.spin_guard_measured else None
             self._consecutive_turn_deg = 0.0
+            if self.spin_guard_measured:
+                self._clear_turning()
             bb.why = (f"{bb.why} -- spin guard: {self.spin_guard_after * 90} degrees "
                       "of turning without a detection, forcing FORWARD")
-            if self.spin_guard_measured:
-                # 3.353.C: which count fired it, so a log says whether the
-                # body's own heading or the commands were believed.
-                r = self._spin_readout()
+            if r is not None:
                 bb.why += (f" (turned {r['turned_deg']:g} by {r['basis'] or 'commanded'}; "
                            f"{r['commanded_deg']:g} commanded)")
             bb.rung_turn_deg = None
@@ -3960,9 +3974,14 @@ class TieredVision:
             self._recount_turning()
         else:
             self._consecutive_turn_deg = 0.0
-            self._turn_commanded_deg = self._turn_measured_deg = 0.0
-            self._turn_pending_deg = 0.0
-            self._turn_from_heading = None
+            self._clear_turning()
+
+    def _clear_turning(self) -> None:
+        """3.353.C: end the run of turning (a non-turn, the guard firing, a
+        mission's end)."""
+        self._turn_commanded_deg = self._turn_measured_deg = 0.0
+        self._turn_pending_deg = 0.0
+        self._turn_from_heading = None
 
     def _annotate(self, scene: dict, perception: Perception, trigger: str,
                   executed: bool = True) -> dict:
