@@ -185,7 +185,9 @@ the top of that period (so the travel a sample shows is the last period's
 setpoint's doing), whether the board's route is delivering
 (`route_delivering()`: the body's `feedback_status()` `command`
 `undelivered_age_s` past its `stale_after_s` is not; no route, the serial
-board and the simulator, read as delivered), the driver (`wheel_writer()`,
+board and the simulator, read as delivered; the same `command` carries
+`last_delivered_age_s` since 3.353.F, the seconds since the board last
+answered any command 200, which the brain's route-health gate reads), the driver (`wheel_writer()`,
 3.230.C12: who wrote the command, which the loop's own `safety_distance`
 refusal is labelled with too. Under `drive: ros` the actuator's posts never
 stamp `state["driver"]`, so it is `ros` when the actuator posted within

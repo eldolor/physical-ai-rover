@@ -118,6 +118,8 @@ class HttpCommandSender:
         self.expired = 0            # ...and ones that went stale waiting, sent as a zero
         self.dropped = 0            # set-up commands lost to a full queue or a bad status
         self.last_error: Optional[str] = None
+        # 3.353.F: when the board last answered any command 200 (monotonic).
+        self._delivered_at: Optional[float] = None
         self._conn: Optional[http.client.HTTPConnection] = None
         self._running = True
         self._thread = threading.Thread(target=self._run, daemon=True)
@@ -216,6 +218,11 @@ class HttpCommandSender:
             age = self._age_locked(time.monotonic())
             return {"url": f"http://{self.host}:{self.port}",
                     "undelivered_age_s": None if age is None else round(age, 3),
+                    # 3.353.F: how long since the board answered ANY command (the
+                    # wheel loop sends every 50 ms, idle or not): the brain's
+                    # route-health gate reads it. None before the first answer.
+                    "last_delivered_age_s": (None if self._delivered_at is None else
+                                             round(time.monotonic() - self._delivered_at, 3)),
                     "stale_after_s": COMMAND_STALE_S, "timeout_s": self.timeout_s,
                     "sent": self.sent, "failed": self.failed,
                     "coalesced": self.coalesced, "refused": self.refused,
@@ -332,6 +339,7 @@ class HttpCommandSender:
                     tag.delivered = True
                 if error is None:
                     self.sent += 1
+                    self._delivered_at = answered_at
                 else:
                     self.failed += 1
                     self.last_error = error

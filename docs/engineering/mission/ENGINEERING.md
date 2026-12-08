@@ -24,7 +24,7 @@ threads; where it and this file disagree, check the code.
 | `control/mission_policies.py` | 3.295 (Y16): the `MissionPolicy` protocol, `BuiltinPolicy` (a policy from fields), the four built-ins (`BUILTINS`: `frontier`, `vision`, `tiered`, `explore`) and the registry (`register()`, refusing a taken name or a non-policy; `unregister()`, refusing a built-in; `names()`, `vision_policies()`, `policy_for()`, whose unknown-name `ValueError` is the runner's message from before; `schedule_policy(job, name)`, 3.322: a schedule's policy, a survey's refused without `runs_survey`). |
 | `control/reconfirm.py` | 3.53: `Reconfirmer` (one late identity check for one finished runner, on a daemon thread: free `GET <vision_url>/health` probes, then ONE paid `runner.late_ask()`; bounded by `reconfirm_window_s` and two paid attempts; `cancel(reason)` records `dropped`) and `health_probe()`. 3.56: `CloudWatch` (`status.cloud`: `unknown` / `reachable` / `unreachable` since a time, from the same free probe, only while a cloud-policy mission runs). Never touches the robot. |
 | `control/brain_config.py` | `load_brain_config()`: reads only the `brain:` block of `config/robot.yaml`, merges it over `DEFAULTS`, applies env overrides, and raises `ValueError` on an unknown key. Deliberately does not import `robot/factory.py`. |
-| `control/drills.py` | `FAULTS`, `apply()` (folds a fault into the runner kwargs), `TickHangRunner` (its own tick count, `_drill_ticks`: sharing the runner's `_ticks` skipped the first tick's camera centring and counted every tick twice, 3.76 N1), the stand-in vision functions. 3.268: the robot server's **SIGTERM drill**, not a mission fault, and so not in `FAULTS`. Run it with `python -m control.drills sigterm --runs N [--launcher uvicorn\|locked_serve] [--log F]`; `sigterm_drill()` / `sigterm_run()` are the same in code. It starts the body and sensor programs, then for each run a robot server under `ROBOT_MODE=hardware SIM_MOTOR_BOARD=fake`. It drives by `POST /wheels`, sends SIGTERM, and reads the fake board's setpoint log (`GET /board/setpoints` on the body program, on the host's monotonic clock) for the first zero after the signal. Each run records `latency_ms`, its `cause` (`T:1` is a command, `heartbeat` the board's own stop) and its host. The bar is `SIGTERM_BAR_S` (0.1 s). Every program is a subprocess: the brain server imports this module. |
+| `control/drills.py` | `FAULTS`, `apply()` (folds a fault into the runner kwargs), `RouteOutageRobot` (3.353.F's `route_outage`: from `ROUTE_OUTAGE_AFTER_S` (10 s) for `ROUTE_OUTAGE_S` (20 s) every verb comes back blocked "did not carry it out" after 0.8 s with nothing sent, and `get_health()`'s `last_delivered_age_s` grows; no twin picker entry), `TickHangRunner` (its own tick count, `_drill_ticks`: sharing the runner's `_ticks` skipped the first tick's camera centring and counted every tick twice, 3.76 N1), the stand-in vision functions. 3.268: the robot server's **SIGTERM drill**, not a mission fault, and so not in `FAULTS`. Run it with `python -m control.drills sigterm --runs N [--launcher uvicorn\|locked_serve] [--log F]`; `sigterm_drill()` / `sigterm_run()` are the same in code. It starts the body and sensor programs, then for each run a robot server under `ROBOT_MODE=hardware SIM_MOTOR_BOARD=fake`. It drives by `POST /wheels`, sends SIGTERM, and reads the fake board's setpoint log (`GET /board/setpoints` on the body program, on the host's monotonic clock) for the first zero after the signal. Each run records `latency_ms`, its `cause` (`T:1` is a command, `heartbeat` the board's own stop) and its host. The bar is `SIGTERM_BAR_S` (0.1 s). Every program is a subprocess: the brain server imports this module. |
 | `control/remote_robot.py` | `RemoteRobot`, the body client; sends `x-driver: brain` (`DEFAULT_DRIVER`). Owned by the body domain; listed because the brain builds it. |
 | `control/remote_world.py` | `RemoteWorld`, the world client. Owned by the world domain. |
 
@@ -706,6 +706,29 @@ watchdog trip), `_safe_stop()` (logs, never raises), `vision_fn.close()` if
 present, then ship one metrics row if `metrics_url` is set (kept as
 `_metrics_row`).
 
+### The route-health gate (3.353.F)
+
+The board's Wi-Fi command route (3.217) can stop delivering while the robot
+server still answers every `/action`: the verb moves nothing and comes back
+blocked. After a step that came back not executed, the runner's next tick
+(after the cooldown, before the step) reads the robot's `/health` once
+(`robot.get_health()`, duck-typed: `RemoteRobot` has it; a body without it
+is never gated) through `call_with_timeout` (`ROUTE_PROBE_TIMEOUT_S`, 2 s).
+`route_down_age()` takes `motor_board.command.last_delivered_age_s`
+(robot/board_http.py's `status()`; None for a serial board, the simulator
+or an older server: no hold). Over `ROUTE_DOWN_S` (2.0 s) the mission
+HOLDS (`_route_gate_holds()`): no step, no decision, no vision call; the
+tick returns at once with `_last_tick_at` updated (B3.3 sees a live loop);
+the hold's seconds are paused time (`_route_paused_s()` in `_paused_s()`);
+`/health` is read again every `ROUTE_PROBE_S` (1 s). The route answering
+again (or the read failing: the link's own budget, 3.208, judges a robot
+server that does not answer) ends the hold and the step runs. A hold of
+`ROUTE_HOLD_MAX_S` (300 s) ends the mission `failed`, `end_code`
+`route_down`. Switch: the constructor's `route_gate` (on); no config key
+(3.335 held `config/robot.yaml` and `control/brain_config.py`). The
+runner's own state: `_route_armed`, `_route_hold` (since, probe_at, age),
+`_route_held_s`, `_route_holds`.
+
 ### Schedules (3.163.B)
 
 `control/scheduler.py` decides when; the brain server checks and starts. A
@@ -1264,7 +1287,9 @@ only when given), `mission`, `target_object`,
 `vision_failures`, `camera_failures` (3.153), `link_failures` (3.208), `dock`, `return` and `charge` (3.156), `saved_map` (3.70 M1), `tier`, `perception`, `arrival`, `arrival_verdicts`,
 `late_confirmation`, `last_frame_seq`, `ticks`, `seconds_since_last_tick`, `tick_rate_hz`,
 `sighting`, `stuck_episodes` and `cooling_down_s` (3.31: the stuck rule's
-episodes so far, and the seconds left of a cooldown or null), `tier_search`
+episodes so far, and the seconds left of a cooldown or null), `route_hold`
+(3.353.F: null until the first hold; then `holding`, `held_s` and
+`route_age_s` of the open hold or null, `holds`, `total_held_s`), `tier_search`
 (3.80.G: `cloud` or `explore` under `tiered`, else null), `inventory` (3.46:
 the inventory's counts -- `frames`, `observations`, `unplaced`, `no_pose`,
 `landmarks`, `reported`, `carried` -- or null with none; the list is `GET
@@ -1605,6 +1630,7 @@ tests/test_mission_guarded_verbs.py -q`.
 | `tests/test_resume_recharge.py` (28) | 3.156.D (red first): a battery end charges and resumes with what it kept; time never charges; `no_charge`, `left_dock`, `no_time`, the wall limit, a failed return, the fourth charge; a Stop while charging ends it, a D-pad pauses it (3.288.E); off is off; a never-charged `SimBattery` exact |
 | `tests/test_camera_budget_3153.py` (6) | 3.153: one failed frame read mid-mission keeps the outcome (red before), the car stopped on that tick and the count reset; a camera never back ends `failed` after exactly 3 with no move; only consecutive failures count; any other robot error still ends at once; a Stop during a failed read is unchanged; a read failing at once waits `CAMERA_RETRY_S` between tries |
 | `tests/test_action_budget_3208.py` (22) | 3.208 with amendment 1, over a real `RemoteRobot` and `RemoteWorld` (one `LinkHealth`) against an in-process robot server, faults in the client, the runner on a fake clock: one lost `POST /action` (before the server saw it, and after it ran) keeps `found` (red before: `step failed`), counted and reset, no decision's move reaching the server twice; the POST after a lost one is the stop; a dead link (every request reset) ends `robot link lost` within `LINK_DEAD_S` + one request timeout with no move after; a blackholed one after 3 failed ticks; reads answered and every POST lost ends `robot link failing` after exactly 20; only consecutive failures count; a 503 still ends at once; a lost scan inside vision and a lost frame land in `link_failures`, not vision's or the camera's; a swallowed lost odometry read sends no move that tick (fails without the gate); a Stop during a lost POST is unchanged; the clients' classification and shared link; the brain server shares the link only with a world on the robot's server; 5% loss on all requests and on `/action` still find; review fixes: a request lost on another thread never gates the mission, a lost first centring is sent again, completed ticks on blind sensing spend the budget, a world on its own server is not the robot link, paused time is not silence |
+| `tests/test_route_gate_3353f.py` (8) | 3.353.F: `board_http`'s `last_delivered_age_s` (None, near 0, growing while every request is lost, back; `timing`); `route_down_age()` reads only a finite number where given; the 110 s outage (sweep's body, 3 starts) spends at most 2 steps held against dev's 50+, and the first step after it comes within `ROUTE_PROBE_S` + 0.5 s; a route that never returns ends `failed`/`route_down` after 300-302 s of hold; a hold makes no vision call, counts no failure, sends no verb, and every tick returns; the drill's client in and out of its window. Numbers: `evaluations/find-gym-3353/route_gate.py` |
 | `tests/test_failsafes.py` (15) | B3.2 budget and hang; one failure survivable; no movement after stop; B3.3 dead-man; every drill ends `failed` with the robot stopped; no-fault builds the ordinary mission; drills can be switched off |
 | `tests/test_camera_centred_start.py` (11) | 3.20's four criteria: centred first decision under `frontier` and `vision` (tiered is not parametrised), no step or vision call spent, centred start unchanged against `tests/data/frontier_trace_centred.json`, a refused centring ends the mission like any refused move |
 | `tests/test_mission_guarded_verbs.py` (3) | 3.32: a mission's verbs go through the safety layer's guarded plan; the gate forwards plan and stop count; a finished mission refuses a plan |

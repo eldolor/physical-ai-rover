@@ -20,6 +20,9 @@ is the real failsafe firing, not a simulation of one:
     vision_error   every vision call raises      -> B3.2 failure budget
     vision_hang    every vision call never returns -> B3.2 per-call timeout
     tick_hang      the loop stops returning      -> B3.3 dead-man
+    route_outage   the motor board's command route delivers nothing for a
+                   while (3.353.F, the 12-08 gym's ~110 s Wi-Fi outage)
+                                                  -> the route-health gate
 
 Two deliberate constraints. **Drills are fail-safe by construction**: each
 one can only end a mission with the robot stopped, which is the same thing
@@ -38,6 +41,7 @@ import time
 from typing import Callable
 
 from control.mission_runner import MissionRunner
+from robot.motion import SafetyViolation
 
 logger = logging.getLogger("drills")
 
@@ -45,8 +49,15 @@ NONE = "none"
 VISION_ERROR = "vision_error"
 VISION_HANG = "vision_hang"
 TICK_HANG = "tick_hang"
+ROUTE_OUTAGE = "route_outage"
 
-FAULTS = (NONE, VISION_ERROR, VISION_HANG, TICK_HANG)
+FAULTS = (NONE, VISION_ERROR, VISION_HANG, TICK_HANG, ROUTE_OUTAGE)
+
+# 3.353.F: the route_outage drill's window, from the mission's start, and how
+# long a refused verb takes to come back (the 12-08 stall: 0.6 s + the settle).
+ROUTE_OUTAGE_AFTER_S = 10.0
+ROUTE_OUTAGE_S = 20.0
+ROUTE_OUTAGE_VERB_S = 0.8
 
 # How far past the deadline a drill overshoots. Long enough that the guard
 # is unambiguously what fired, short enough that the abandoned thread is
@@ -85,6 +96,58 @@ class TickHangRunner(MissionRunner):
         return super().tick()
 
 
+class RouteOutageRobot:
+    """Drill (3.353.F): the brain's robot client answers as the 12-08 gym's
+    route outage did, for `length_s` from `after_s` after it was made.
+
+    In the window every verb comes back blocked "the wheels did not carry
+    it out" after `verb_s` -- nothing is sent to the robot -- and
+    `get_health()`'s `motor_board.command.last_delivered_age_s` is the time
+    since the window opened. Everything else is the real client's. A drill
+    that can only hold the robot still: no verb is ever sent in the window,
+    and outside it the client is unchanged.
+    """
+
+    VERBS = ("drive_forward", "reverse", "turn_left", "turn_right")
+
+    def __init__(self, robot, after_s: float = ROUTE_OUTAGE_AFTER_S,
+                 length_s: float = ROUTE_OUTAGE_S, verb_s: float = ROUTE_OUTAGE_VERB_S,
+                 clock: Callable[[], float] = time.monotonic,
+                 sleep: Callable[[float], None] = time.sleep):
+        self._robot = robot
+        self._clock, self._sleep = clock, sleep
+        t0 = clock()
+        self.down_from, self.down_until = t0 + after_s, t0 + after_s + length_s
+        self.verb_s = verb_s
+        self.refused = 0
+
+    def down(self) -> bool:
+        return self.down_from <= self._clock() < self.down_until
+
+    def __getattr__(self, name):
+        attr = getattr(self._robot, name)
+        if name in self.VERBS:
+            def verb(*args, **kwargs):
+                if not self.down():
+                    return attr(*args, **kwargs)
+                self._sleep(self.verb_s)
+                self.refused += 1
+                raise SafetyViolation(
+                    f"Blocked {name}: stopped after 0.0 through ROS -- the wheels did not "
+                    "carry it out (drill: route_outage, nothing was sent)")
+            return verb
+        return attr
+
+    def get_health(self) -> dict:
+        health = self._robot.get_health()
+        if not self.down():
+            return health
+        board = dict(health.get("motor_board") or {})
+        board["command"] = {**(board.get("command") or {}),
+                            "last_delivered_age_s": round(self._clock() - self.down_from, 3)}
+        return {**health, "motor_board": board}
+
+
 def vision_fn_for(fault: str, timeout_s: float) -> Callable[[dict], dict]:
     """The stand-in vision call for a B3.2 drill."""
     if fault == VISION_ERROR:
@@ -118,6 +181,12 @@ def apply(fault: str, kwargs: dict, config: dict) -> tuple:
         return MissionRunner, kwargs, tick_timeout_s
 
     logger.warning(f"starting a {fault} failsafe drill")
+    if fault == ROUTE_OUTAGE:
+        return (
+            lambda robot, *a, **kw: MissionRunner(RouteOutageRobot(robot), *a, **kw),
+            kwargs,
+            tick_timeout_s,
+        )
     if fault == TICK_HANG:
         tick_timeout_s = config["drill_tick_timeout_s"]
         return (

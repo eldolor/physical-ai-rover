@@ -409,6 +409,37 @@ def _caused_by(error: BaseException, kind: type) -> bool:
     return False
 
 
+# 3.353.F: the route-health gate. The board's command route (its Wi-Fi web
+# route, 3.217) delivers nothing: the robot server answers every /action, the
+# verb moves nothing and comes back blocked, and the brain would spend steps
+# on it. After a blocked step the runner reads the robot's /health once; a
+# route that has answered nothing for ROUTE_DOWN_S holds the mission (no step,
+# paused time) until it answers again, read every ROUTE_PROBE_S. In the 12-08
+# gym log the longest gap between two answered commands outside the outage was
+# 1.26 s (start-up), under 1.0 s while missions ran; in the outage, 65.5 s.
+ROUTE_DOWN_S = 2.0
+ROUTE_PROBE_S = 1.0
+ROUTE_PROBE_TIMEOUT_S = 2.0
+# A hold this long ends the mission `failed` (code ROUTE_DOWN): 2.7x the
+# 110 s outage of 12-08, so a long blackout ends cleanly rather than hangs.
+ROUTE_HOLD_MAX_S = 300.0
+ROUTE_DOWN = "route_down"
+
+
+def route_down_age(health) -> Optional[float]:
+    """The seconds the board's command route has answered nothing, from a
+    robot server's /health, or None when it does not say (no command route:
+    a serial board, the simulator; an older robot server)."""
+    if not isinstance(health, dict):
+        return None
+    board = health.get("motor_board")
+    command = board.get("command") if isinstance(board, dict) else None
+    age = command.get("last_delivered_age_s") if isinstance(command, dict) else None
+    if isinstance(age, bool) or not isinstance(age, (int, float)) or not math.isfinite(age):
+        return None
+    return float(age)
+
+
 class VisionUnavailable(RuntimeError):
     """A vision call failed or timed out. Counted against the failure
     budget by tick(); see B3.2 in PLAN-brain-relocation.md."""
@@ -998,6 +1029,7 @@ class MissionRunner:
         room_hint: Optional[dict] = None,
         request: Optional[str] = None,
         room_prior: Optional[dict] = None,
+        route_gate: bool = True,
         planner: str = planner_mod.DEFAULT_MODE,
         planner_executor=None,
         planner_fault: Optional[str] = None,
@@ -1543,6 +1575,15 @@ class MissionRunner:
         self._last_hold_s = 0.0
         self._charge_again = False      # 3.288.E: the next charge is the cycle a hold interrupted
         self._reserve_hold: Optional[dict] = None    # 3.288.E: this hold's Reserve record
+        # 3.353.F: the route-health gate (module constants above). Armed by a
+        # step that came back not executed; `_route_hold` is the open hold
+        # (since, probe_at, age) or None; closed holds add to `_route_held_s`.
+        self.route_gate = bool(route_gate)
+        self._route_get_health = getattr(robot, "get_health", None)
+        self._route_armed = False
+        self._route_hold: Optional[dict] = None
+        self._route_held_s = 0.0
+        self._route_holds = 0
         # 3.288.D: a hold opened once the find was confirmed (any so far, for
         # the status and the report); `_rejudge_due` until its release is
         # handled; `_rejudge` (the confirmed verdict, its place under
@@ -1894,6 +1935,9 @@ class MissionRunner:
             self._cooldown_until = None
             self._log_line(f"retrying after cooldown (episode {self._stuck_episodes} "
                            f"of {self.retry_limit})")
+        if self._route_gate_holds():
+            # 3.353.F: the board's command route delivers nothing: no step.
+            return self._running
 
         try:
             if self._ticks == 0 and not self._camera_centred:
@@ -2037,6 +2081,10 @@ class MissionRunner:
             # Consecutive FORWARDs the safety layer refused. Any move that
             # went through resets it, so a robot that turns away and makes
             # progress is never called stuck.
+            # 3.353.F: a step that did not happen may be the route; the next
+            # tick asks the robot (one /health read) before it decides again.
+            self._route_armed = (self.route_gate and self._route_get_health is not None
+                                 and not result.executed and result.action != "WAIT")
             if result.action == "FORWARD" and not result.executed:
                 # 3.137: a refusal while the robot server reads the battery
                 # again at rest says nothing about the way ahead.
@@ -2213,13 +2261,94 @@ class MissionRunner:
     def _ask(self) -> Optional[GoalAsk]:
         return getattr(self.agent, "ask", None) if self.explores else None
 
+    def _route_paused_s(self) -> float:
+        """3.353.F: seconds held on a dead command route, the open hold included."""
+        hold = self._route_hold
+        open_s = max(0.0, self.clock() - hold["since"]) if hold is not None else 0.0
+        return self._route_held_s + open_s
+
+    def _route_status(self) -> Optional[dict]:
+        hold = self._route_hold
+        if hold is None and not self._route_holds:
+            return None
+        return {"holding": hold is not None,
+                "held_s": (round(max(0.0, self.clock() - hold["since"]), 1)
+                           if hold is not None else None),
+                "route_age_s": hold["age"] if hold is not None else None,
+                "holds": self._route_holds,
+                "total_held_s": round(self._route_paused_s(), 1)}
+
+    def _route_age(self) -> Optional[float]:
+        """The route's no-answer age from the robot's /health, or None (no
+        route described, or the read failed: the link's own budget judges a
+        robot server that does not answer, 3.208)."""
+        try:
+            health = call_with_timeout(self._route_get_health, timeout_s=ROUTE_PROBE_TIMEOUT_S)
+        except Exception:  # noqa: BLE001 -- unknown is never a hold
+            return None
+        return route_down_age(health)
+
+    def _route_gate_holds(self) -> bool:
+        """3.353.F: True while the mission holds for the command route (this
+        tick takes no step). Reads /health only when armed by a blocked step
+        or while a hold is open, and at most every ROUTE_PROBE_S."""
+        if not self.route_gate or self._route_get_health is None:
+            return False
+        hold = self._route_hold
+        if hold is None and not self._route_armed:
+            return False
+        now = self.clock()
+        if hold is not None and now < hold["probe_at"]:
+            with self._lock:
+                self._last_tick_at = time.monotonic()     # M5: a held loop is alive
+            self.idle(min(0.25, hold["probe_at"] - now))
+            return True
+        self._route_armed = False
+        age = self._route_age()
+        now = self.clock()
+        down = age is not None and age > ROUTE_DOWN_S
+        if hold is None:
+            if not down:
+                return False
+            with self._lock:
+                self._route_hold = {"since": now, "probe_at": now + ROUTE_PROBE_S,
+                                    "age": round(age, 1)}
+                self._route_holds += 1
+                self._last_tick_at = time.monotonic()
+            self._log_line(f"holding: the motor board's command route has answered nothing "
+                           f"for {age:.1f} s -- no step until it does (3.353.F)")
+            return True
+        span = max(0.0, now - hold["since"])
+        if down:
+            if span >= ROUTE_HOLD_MAX_S:
+                with self._lock:
+                    self._route_held_s += span
+                    self._route_hold = None
+                self._finish(FAILED, (f"{ROUTE_DOWN}: the motor board's command route answered "
+                                      f"nothing for {age:.0f} s (held {span:.0f} s, the limit "
+                                      f"is {ROUTE_HOLD_MAX_S:g} s)"), code=ROUTE_DOWN)
+                return True
+            with self._lock:
+                hold["probe_at"] = now + ROUTE_PROBE_S
+                hold["age"] = round(age, 1)
+                self._last_tick_at = time.monotonic()
+            self.idle(min(0.25, ROUTE_PROBE_S))
+            return True
+        with self._lock:
+            self._route_held_s += span
+            self._route_hold = None
+        self._log_line(f"resuming: the command route answers again after a {span:.1f} s hold"
+                       + ("" if age is not None else " (no answer age read; the step decides)"))
+        return False
+
     def _paused_s(self) -> float:
         ask = self._ask()
         asked = ask.paused_s() if ask is not None else 0.0
         # 3.156.D7d: time on the charger is not the search's either.
         charging = max(0.0, self.clock() - self._charge_from) if self._charge_from is not None else 0.0
         total = (asked + self._charged_s + charging + self._person_held_s()
-                 - self._held_charging_s - self._open_hold_s(charging_only=True))
+                 - self._held_charging_s - self._open_hold_s(charging_only=True)
+                 + self._route_paused_s())      # 3.353.F
         # 3.288.B: a person's hold while a pick's question is open is both;
         # 3.288.E: one on the charger is the charge's time, counted there;
         # never more paused than elapsed.
@@ -2923,6 +3052,9 @@ class MissionRunner:
                 # 3.31. The retry rule's state, and the explore policy's
                 # goal counts -- absent (None) for a policy with no goals.
                 "stuck_episodes": self._stuck_episodes,
+                # 3.353.F: the route-health gate: the open hold's seconds and
+                # the route's last answer age, or None; holds so far.
+                "route_hold": self._route_status(),
                 "cooling_down_s": (round(max(0.0, self._cooldown_until - self.clock()), 1)
                                    if self._cooldown_until is not None else None),
                 "explore": ({"goals_sent": self.agent.goals_sent,
