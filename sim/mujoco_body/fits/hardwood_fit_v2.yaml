@@ -1,0 +1,24 @@
+# sim/mujoco_body/fits/hardwood_fit_v2.yaml -- 3.355: the MuJoCo body with its
+# pivot structures (S1 + S2 + S3 together), fitted to 3.352's hardwood runs
+# (3.329 section E1, fit-only; no D8, nothing held out). Loaded only by name:
+# `sim.mujoco_body.params.load_fit("hardwood_fit_v2")`. hardwood_fit (3.354)
+# and params.yaml's defaults do not change. Every value's source and the
+# verdicts: docs/plans/ros-alignment/3.355-rover-pivot-structure.md and
+# evaluations/mujoco-3329/fit/results/pivot_structure.json (pivot_structure.py).
+fit: hardwood_fit_v2
+section: "3.355"
+overrides:
+  mass:
+    whole_kg: 2.903        # set: D7, the bathroom scale (3.352)
+  motor:
+    pid_kp: 20.0           # set: the firmware, ugv_config.h:315 @ 2e7df97
+    pid_ki: 2000.0         # set: the firmware, ugv_config.h:316
+    pid_kd: 0.0            # set: the firmware, ugv_config.h:317
+  suspension:
+    middle_load_share: 0.40  # fitted (S1), bounds [0.20, 0.60] step 0.04 in the combination
+  tyre:
+    profile: crowned       # S2: one contact mid-tread
+    lateral_stiffness_n_m: 1000.0  # fitted (S3), AT its soft bound [1000, 50000]; barely matters (7.4 % at 50000)
+    friction: 0.40         # fitted, AT its lower bound [0.40, 1.20]: the physical floor 3.354 stated
+harness:
+  route_latency_s: 0.085   # fitted on D1 HW 0.40 at the point above, bounds [0, 0.200] s

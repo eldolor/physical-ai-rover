@@ -280,7 +280,24 @@ needs `requirements-mujoco.txt`; its tests and its contract row skip without it.
   until both repeat, and failing them: a value the
   body uses to compensate, not hardwood's friction) and a route latency of
   0.055 s (fitted on D1 at 0.40 m/s; the board loop reads a setpoint every
-  10 ms, so latencies inside one loop tie). Geometry is not there: `model.py` reads
+  10 ms, so latencies inside one loop tie). `fits/hardwood_fit_v2.yaml`
+  (3.355) is the same set with the three pivot structures on (middle axle
+  share 0.40, crowned tyre, lateral stiffness 1,000 N/m), friction 0.40 and
+  latency 0.085 s: E1's pivots inside 8 % (worst -7.1 %), at friction's
+  floor and stiffness's soft bound, and by a chassis/wheels ratio (0.49-0.50)
+  above the Rover's (0.44-0.47). **Three options, off by default** (3.355;
+  off, the model's XML is B's to the byte): `suspension.middle_load_share`
+  (null = equal springs; else that share of the sprung weight on the middle
+  axle, the outer two split so the centre of mass still balances,
+  `model.middle_share_loads()`, built as each wheel's `springref` so all
+  rest at mid-travel), `tyre.profile` (`cylinder`, whose MuJoCo contact
+  sits at the two rim edges, or `crowned`: an ellipsoid of the same radius
+  and width, one contact mid-tread) and `tyre.lateral_stiffness_n_m` (null
+  = rigid; else a slide joint `lat_<wheel>` along the axle between hub and
+  tyre, critically damped on the wheel's mass); `model.tyre_shape()` refuses
+  another profile or a stiffness that is not a positive number. A
+  wheel-frame anisotropic friction cannot be expressed: MuJoCo 4.1 frames a
+  plane contact in the world. Geometry is not there: `model.py` reads
   `bodies/rover/body.yaml` (`robot.body.nominal()`) and the xacro's
   `wheel_width` and `deck_height`.
 * **`model.py`:** the MJCF. A chassis box (the xacro's base_link collision:
@@ -440,7 +457,10 @@ the Rover's values and CVs from 3.352's `runs.csv`, the body driven with the
 run-book's commands -- a 1.00 m odometry run-up then a stop, a pivot held by
 the stock rule's time, 2.00 m at 0.2 m/s -- through a `Route` that delays
 each command by the set's latency, the friction and latency grids, E5's
-proposed constants, `evaluations/mujoco-3329/fit/results/fit.json`).
+proposed constants, `evaluations/mujoco-3329/fit/results/fit.json`; 3.355:
+`pivot_structure.py`, `fit.py`'s commands and Rover values reused, each
+structure's joint grid with friction alternating with the latency, run on
+every core, `results/pivot_structure.json` keeping each grid's 25 best rows).
 Videos are never committed.
 
 ## Interfaces

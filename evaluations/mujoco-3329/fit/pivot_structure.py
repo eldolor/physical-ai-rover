@@ -45,6 +45,7 @@ COMBO_SHARE = (0.20, 0.60, 0.04)
 FRICTION_FLOOR = 0.40
 MAX_ROUNDS = 5
 V2_NAME = "hardwood_fit_v2"
+KEEP_ROWS = 25
 WORKERS = max(1, os.cpu_count() or 1)
 
 # Each structure: its grid of option overrides (the friction grid is joined to it).
@@ -96,8 +97,11 @@ def grid_pivots(rover: dict, structure: dict, latency_s: float) -> dict:
     with multiprocessing.get_context("fork").Pool(WORKERS) as pool:
         rows = pool.map(_pivot_point, points, chunksize=8)
     best = min((r for r in rows if not r["capped"]), key=_tie_key)
+    # The record keeps the grid's best rows (its size and capped count whole):
+    # the full grids are megabytes and the script re-makes them.
+    kept = sorted((r for r in rows if not r["capped"]), key=_tie_key)[:KEEP_ROWS]
     return {"on": [k for k, _ in pivots], "latency_s": latency_s, "best": best,
-            "capped_rows": sum(r["capped"] for r in rows), "grid": rows}
+            "grid_points": len(rows), "capped_rows": sum(r["capped"] for r in rows), "grid_best": kept}
 
 
 def grid_latency(rover: dict, option: dict, friction: float) -> dict:
