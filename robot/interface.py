@@ -289,6 +289,13 @@ VERB_TURN_STEP_DEG = 5.0
 # one number. [PLACEHOLDER] on the car: the board's low-speed deadband
 # (stick-slip on slow pivots and settle passes) is unmeasured.
 VERB_STALL_S = 0.6
+# 3.353.H: before a verb's FIRST encoder progress the window is this long,
+# timed from its first command; from the first progress on it is
+# VERB_STALL_S from the last progress. On the Rover's Wi-Fi route a start
+# took up to 0.90 s from the first command to the first odometer pulse
+# (12-08, 123 verbs), so 0.6 s from the command ended slow starts that were
+# about to move. A board that never moves still ends `stalled`, here.
+VERB_START_STALL_S = 1.5
 # 3.89: the most wall-clock time a verb runs before it ends 'timeout',
 # whatever is left of it. Its caller is waiting: the brain's RemoteRobot
 # reads each `/action` for 10 s (`control/remote_robot.py`
@@ -355,11 +362,15 @@ def carry_out_verb(robot: "RobotInterface", plan: dict, limit: Optional[Limit] =
 
     ended, reason = "timeout", None
     periods = int(math.ceil(target / rate / VERB_PERIOD_S)) * 3 + 20 if rate else 0
+    if periods and plan.get("wall_clock"):
+        # 3.353.H: room for the start window before the period count ends it.
+        periods += int(math.ceil(VERB_START_STALL_S / VERB_PERIOD_S))
     # 3.35: on the wall clock a stall is time without progress -- the same
     # rule, and number, as robot/ros_drive.py's. The sim's clock is advance(),
     # which detects it exactly below.
     mark, mark_at = None, time.monotonic()
     started = mark_at
+    moved = False                 # 3.353.H: any encoder progress yet?
     budge = _VERB_STALL_M if straight else _VERB_STALL_DEG
     try:
         for _ in range(periods):
@@ -376,11 +387,17 @@ def carry_out_verb(robot: "RobotInterface", plan: dict, limit: Optional[Limit] =
                 if now - started >= VERB_MAX_S:
                     ended, reason = "timeout", VERB_MAX_REASON
                     break
-                if mark is None or done - mark > budge:
-                    mark, mark_at = done, now
-                elif now - mark_at > VERB_STALL_S:
+                if mark is None:
+                    # The start window is timed from the verb's start, not
+                    # from this first read (3.353.H).
+                    mark = done
+                elif done - mark > budge:
+                    mark, mark_at, moved = done, now, True
+                elif now - mark_at > (VERB_STALL_S if moved else VERB_START_STALL_S):
+                    window = VERB_STALL_S if moved else VERB_START_STALL_S
                     ended, reason = "stalled", (
-                        f"no encoder progress for {VERB_STALL_S}s while commanded")
+                        f"no encoder progress for {window}s while commanded"
+                        + ("" if moved else " (it never started)"))
                     break
             amount = min(remaining, rate * VERB_PERIOD_S)
             if not straight:

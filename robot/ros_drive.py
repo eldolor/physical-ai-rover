@@ -50,7 +50,8 @@ from typing import Optional, Tuple
 
 import httpx
 
-from robot.interface import (DRIVER_MANUAL, VERB_MAX_REASON, VERB_MAX_S, VERB_STALL_S, RobotInterface,
+from robot.interface import (DRIVER_MANUAL, VERB_MAX_REASON, VERB_MAX_S, VERB_STALL_S,
+                             VERB_START_STALL_S, RobotInterface,
                              WheelFeedbackLost, driver_priority, verb_stop_baseline)
 
 logger = logging.getLogger("ros_drive")
@@ -84,6 +85,8 @@ ANGULAR_TOLERANCE_RAD = math.radians(0.5)
 # No encoder progress for VERB_STALL_S while commanding motion: the safety
 # vet (or a wall) has stopped the wheels. End the verb rather than push. The
 # number is robot/interface.py's, shared with direct mode's verbs (3.35).
+# Until the verb's first progress the window is VERB_START_STALL_S from its
+# first twist (3.353.H: a slow start on the Wi-Fi route is not a stall).
 
 
 def _timed_out(timed_out: bool) -> dict:
@@ -305,16 +308,19 @@ class RosDriveRobot(RobotInterface):
         deadline = started + min(3 * expected_s + 3.0, VERB_MAX_S)
         done = progress()
         stalled = False
+        moved = False      # 3.353.H: the start window holds until the first progress
         for _settle in range(3):
-            last_progress, last_change = done, time.monotonic()
+            last_progress = done
+            last_change = started if not moved else time.monotonic()
             while time.monotonic() < deadline and not self._superseded(gen):
                 done = progress()
                 err = target - done
                 if abs(err) <= tolerance:
                     break
                 if abs(done - last_progress) > tolerance / 4:
-                    last_progress, last_change = done, time.monotonic()
-                elif time.monotonic() - last_change > VERB_STALL_S:
+                    last_progress, last_change, moved = done, time.monotonic(), True
+                elif time.monotonic() - last_change > (VERB_STALL_S if moved
+                                                       else VERB_START_STALL_S):
                     logger.info("verb stalled at %.3f of %.3f -- ended", done, target)
                     deadline, stalled = 0.0, True   # a wall is not something to retry into
                     break

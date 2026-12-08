@@ -1,0 +1,124 @@
+{
+ "summary": {
+  "blocks": 7,
+  "start_window_s": 1.5,
+  "stall_window_s": 0.6,
+  "shipped_stalled_by_0.7s": 0,
+  "with_board_motion": 3,
+  "dev_stalled_by_0.8s": 7
+ },
+ "rows": [
+  {
+   "target_rad": -0.7854,
+   "dev_verb_s": 0.78,
+   "window_to_next_verb_s": 1.534,
+   "first_board_motion_s": 0.789,
+   "shipped": {
+    "stalled": true,
+    "stalled_at_s": 1.405,
+    "done_rad": -0.0291
+   },
+   "dev_rule": {
+    "stalled": true,
+    "stalled_at_s": 0.603,
+    "done_rad": 0.0
+   }
+  },
+  {
+   "target_rad": -0.7854,
+   "dev_verb_s": 0.81,
+   "window_to_next_verb_s": 1.712,
+   "first_board_motion_s": 0.707,
+   "shipped": {
+    "stalled": true,
+    "stalled_at_s": 1.356,
+    "done_rad": -0.0291
+   },
+   "dev_rule": {
+    "stalled": true,
+    "stalled_at_s": 0.603,
+    "done_rad": -0.0291
+   }
+  },
+  {
+   "target_rad": -0.1571,
+   "dev_verb_s": 0.82,
+   "window_to_next_verb_s": 1.987,
+   "first_board_motion_s": null,
+   "shipped": {
+    "stalled": true,
+    "stalled_at_s": 1.506,
+    "done_rad": 0.0
+   },
+   "dev_rule": {
+    "stalled": true,
+    "stalled_at_s": 0.602,
+    "done_rad": 0.0
+   }
+  },
+  {
+   "target_rad": -0.192,
+   "dev_verb_s": 0.79,
+   "window_to_next_verb_s": 1.838,
+   "first_board_motion_s": null,
+   "shipped": {
+    "stalled": true,
+    "stalled_at_s": 1.505,
+    "done_rad": 0.0
+   },
+   "dev_rule": {
+    "stalled": true,
+    "stalled_at_s": 0.602,
+    "done_rad": 0.0
+   }
+  },
+  {
+   "target_rad": -0.1571,
+   "dev_verb_s": 0.82,
+   "window_to_next_verb_s": 1.734,
+   "first_board_motion_s": null,
+   "shipped": {
+    "stalled": true,
+    "stalled_at_s": 1.504,
+    "done_rad": 0.0
+   },
+   "dev_rule": {
+    "stalled": true,
+    "stalled_at_s": 0.602,
+    "done_rad": 0.0
+   }
+  },
+  {
+   "target_rad": -0.1571,
+   "dev_verb_s": 0.81,
+   "window_to_next_verb_s": 1.798,
+   "first_board_motion_s": null,
+   "shipped": {
+    "stalled": true,
+    "stalled_at_s": 1.506,
+    "done_rad": 0.0
+   },
+   "dev_rule": {
+    "stalled": true,
+    "stalled_at_s": 0.603,
+    "done_rad": 0.0
+   }
+  },
+  {
+   "target_rad": -0.1222,
+   "dev_verb_s": 0.8,
+   "window_to_next_verb_s": 1.78,
+   "first_board_motion_s": 0.709,
+   "shipped": {
+    "stalled": true,
+    "stalled_at_s": 1.355,
+    "done_rad": -0.0291
+   },
+   "dev_rule": {
+    "stalled": true,
+    "stalled_at_s": 0.602,
+    "done_rad": -0.0291
+   }
+  }
+ ]
+}

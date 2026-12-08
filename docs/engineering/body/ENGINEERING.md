@@ -127,8 +127,12 @@ Since 3.265 `vet_wheel_velocity()` itself refuses a non-zero command
 **Stalls on the wall clock** (3.35): `carry_out_verb()` keeps a progress
 mark; progress beyond `_VERB_STALL_M` (1 mm) or `_VERB_STALL_DEG`
 (0.125 deg) moves it, and `VERB_STALL_S` without that ends the verb
-`stalled`, wheels zeroed. The sim's path (`advance()`) keeps its exact
-check.
+`stalled`, wheels zeroed. Until the verb's first progress the window is
+`VERB_START_STALL_S` (1.5 s) from its first command, so a slow start (the
+Rover's Wi-Fi route took up to 0.9 s to the first pulse, 3.353.H) is not
+a stall and a board that never moves still ends `stalled` ("it never
+started") at 1.5 s; `RosDriveRobot._run()` keeps the same two windows.
+The sim's path (`advance()`) keeps its exact check.
 
 **A wall-clock verb's time is capped** (3.89): `carry_out_verb()` ends a
 wall-clock verb `timeout` (reason "cut at 7s (VERB_MAX_S)") once
@@ -312,6 +316,7 @@ Every key below is checked by `config/schema.py` before it is read (3.269): a ke
 | Hardware verb turn rate | 1.2 rad/s body | `robot/hardware_robot.py` | Same as `TURN_RATE_RAD_S` in `robot/ros_drive.py` |
 | `VERB_MAX_S` | 7.0 s | `robot/interface.py` | 3.89: the most wall-clock time a verb runs before it ends `timeout`; shared by direct mode and `robot/ros_drive.py`. With the settle (0.15 s) and the reply it stays 2 s inside `RemoteRobot`'s 10 s (`tests/test_escape_creep_389.py` pins the sum) |
 | `VERB_STALL_S` | 0.6 s | `robot/interface.py` | No encoder progress this long while commanded: the verb has stalled. Shared by direct mode and `robot/ros_drive.py` (3.35). `[PLACEHOLDER]` until the board's low-speed deadband is measured |
+| `VERB_START_STALL_S` | 1.5 s | `robot/interface.py` | The stall window before a verb's first encoder progress, timed from its first command (3.353.H): 1.7x the largest start lag on the Rover's Wi-Fi route (0.90 s, 12-08); a board that never moves ends `stalled` here. Shared by direct mode and `robot/ros_drive.py` |
 | `HEARTBEAT_MS` | 200 ms | `robot/hardware_robot.py` | Board-side deadman for a dead robot server: four wheel periods (3.216; 1500, above the watchdog, before it). Not ordered against the 1.0 s watchdog, which watches the brain |
 | `FEEDBACK_STALE_S` | 0.25 s | `robot/hardware_robot.py` | No frame for this long and the wheels are not measured (3.34). Five of the board's 50 ms feedback intervals, below the 1 s watchdog, so it acts first; it watches board-to-host and the heartbeat host-to-board, so those two are not ordered (3.216) |
 | `RosDriveRobot` client timeout | 2.0 s | `robot/ros_drive.py` (`timeout_s`) | Every bridge call except the stop's zeroing posts |
@@ -421,6 +426,7 @@ key means the new body returns something the contract does not allow.
 | `tests/test_startup_race.py` (4) | Handoffs 2a-2b: `HardwareRobot` before its first frame answers `awaiting_feedback: true` (a teleop body does not); `POST /wheels` then is refused `no_feedback` and vetted as usual after the first frame; the live half (skips without the stack) starts a container inside `SIM_BOARD_SILENT_S` and drives a LEFT 45 through ROS once frames arrive |
 | `tests/test_blind_reverse.py` (5) | `HardwareRobot` with no sensors refuses reverse, and (3.274) turns; a body without wheels still reverses (rule in [safety engineering](../safety/ENGINEERING.md)) |
 | `tests/test_wheel_feedback.py` (15) | 3.34: silence makes wheels and odometry unusable within 0.35 s; the body zeroes a standing command within 0.4 s; motion refused and stop never raising, on a dead port too; a verb losing feedback ends within 0.5 s; clean recovery; `/action` and `/wheels` answer `no_feedback`, `/health` `motor_board` describes the link, `RemoteRobot` raises; a `timeout` or `stalled` FORWARD is not executed and five end a mission `blocked` |
+| `tests/test_stall_start_3353h.py` (7) | 3.353.H: both wall-clock paths (`carry_out_verb()`, `RosDriveRobot._run()`): a board that never moves ends `stalled` at `VERB_START_STALL_S` (-0.05/+0.2 s), wheels zeroed; a start 1.0 s late completes; a verb that moved and then snagged keeps `VERB_STALL_S` from its last progress |
 | `tests/test_stall_and_scrub.py` (11) | 3.35: a snagged wall-clock verb ends `stalled` within `VERB_STALL_S` + 0.2 s; a pivot blocked by furniture on the fake board ends `stalled` (was `timeout`); clear fake-board verbs complete; one stall constant; the scrub sizes pivots, scales heading and is published; the fake board ignores `TRACK_SCRUB`, a real board reads it |
 | `tests/test_escape_creep_389.py` (16) | 3.89: a creep FORWARD from the 20 cm bar through the ROS chain with nav2's collision_monitor slowdown modelled answers within `VERB_MAX_S` + 0.5 s (it took 11.7 s before 3.89, past `RemoteRobot`'s 10 s), says `stopped_short: "timeout"`, and a second reaches the 3 cm line; a REVERSE creep is not cut; a slow wall-clock verb in direct mode ends `timeout` at the cap; a ROS verb that runs out its own deadline carries no `stopped_short`; the escape's creep pieces, only after the cap's cut and with room past the line (policy engineering spec) |
 | `tests/test_health_sim_map.py` (4) | `/health` `sim_map` names the house the factory built, including `mode: hardware` with the fake board |
@@ -476,7 +482,8 @@ did not measure.
   looks are the `sensors'` (with none, `{"action", "pan": None, "sent": False, "reason"}`, 3.293.B) and the camera is at
   most pointed once, open loop (`ROBOT_CAMERA_TILT_DEG`, 3.239).
 - **Two placeholders the car must replace** (3.35). `VERB_STALL_S` (0.6 s,
-  `robot/interface.py`) ends a verb with no encoder progress while
+  `robot/interface.py`; 1.5 s before the first progress since 3.353.H)
+  ends a verb with no encoder progress while
   commanded -- on the wall clock (`carry_out_verb()`, and
   `RosDriveRobot._run()`, which shares it); the board's low-speed deadband,
   which decides whether a slow pivot or settle pass can stick that long, is
