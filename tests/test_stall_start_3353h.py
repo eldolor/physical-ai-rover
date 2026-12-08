@@ -175,3 +175,48 @@ def test_h1_direct_a_slow_start_backwards_or_turning_is_not_a_stall(left, right)
             "target": 30.0 if turn else 0.10, "wall_clock": True}
     out = carry_out_verb(body, plan)
     assert out["ended"] == "complete", out
+
+
+class _BlipWheels(_SnaggingWheels):
+    """Wheels that slip `blip_rad` the WRONG way at 0.1 s, then never move."""
+
+    def __init__(self, blip_rad):
+        super().__init__(snag_after_s=0.0)
+        self.blip_at = time.monotonic() + 0.1
+        self.blip_rad = blip_rad
+        self.blipped = False
+
+    def _advance(self):
+        super()._advance()
+        if not self.blipped and time.monotonic() >= self.blip_at:
+            self.pos[0] += self.blip_rad
+            self.pos[1] += self.blip_rad
+            self.blipped = True
+
+
+@_timing
+def test_a_blip_the_wrong_way_does_not_end_the_start_window_direct():
+    body = _BlipWheels(blip_rad=-0.1)                   # 4 mm backwards, past the 1 mm budge
+    started = time.monotonic()
+    out = carry_out_verb(body, _straight())             # commanded forwards
+    took = time.monotonic() - started
+    assert body.blipped
+    assert out["ended"] == "stalled" and "never started" in out["reason"], out
+    assert VERB_START_STALL_S - 0.05 <= took <= VERB_START_STALL_S + 0.2, took
+
+
+@_timing
+def test_a_blip_the_wrong_way_does_not_end_the_start_window_ros_reverse():
+    # A reverse (negative target) through `_run(linear=True)`: 1 cm FORWARD
+    # at 0.1 s, then nothing -- still the 1.5 s window.
+    stub, log = _Stub(), []
+    t0 = time.monotonic()
+    with mock.patch.object(ros_drive.logger, "info",
+                           side_effect=lambda msg, *a: log.append((time.monotonic() - t0, msg % a))):
+        ros_drive.RosDriveRobot._run(
+            stub, 1, -0.30, 0.3, ros_drive.MIN_LINEAR_M_S, ros_drive.LINEAR_TOLERANCE_M,
+            lambda: 0.01 if time.monotonic() - t0 > 0.1 else 0.0,
+            linear=True, gain=ros_drive.LINEAR_GAIN_PER_S)
+    stall = next((t for t, m in log if "stalled" in m), None)
+    assert stall is not None
+    assert VERB_START_STALL_S - 0.05 <= stall <= VERB_START_STALL_S + 0.2, stall
