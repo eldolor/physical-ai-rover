@@ -52,7 +52,8 @@ def test_t2_the_gym_trips_peak_under_every_candidate():
 
 
 def _square_edge(trip_m):
-    return ts.run("edge", "nominal", 0.05, 0, 0, 1, True, 1.0, depth_m=0.20, trip_m=trip_m)
+    return ts.run("edge", "nominal", 0.05, 0, 0, 1, True, 1.0, depth_m=0.20, trip_m=trip_m,
+                  axle=True)
 
 
 def test_a_square_edge_at_a_crawl_is_caught_at_0_6_and_goes_over_at_2_0():

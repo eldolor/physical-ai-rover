@@ -81,6 +81,10 @@ def t3(trip):
             c0, c1 = caught(r0, clean, cell), caught(r1, clean, cell)
             out[name]["overrun_base"] = overrun(c0)
             out[name]["overrun"] = overrun(c1)
+            # Reported, not a bar (review): the bar's geometry is a square
+            # approach's; at an angle the axles are closer in y.
+            out[name]["overrun_square_base"] = overrun([r for r in c0 if r["angle"] == 0])
+            out[name]["overrun_square"] = overrun([r for r in c1 if r["angle"] == 0])
             allc = [r for r in r1 if not r["fell"] and r["tripped"]]
             ok = [r for r in allc if not r.get("hub_over_at_end") and (r.get("end_gap_cm") or 0) > 0]
             out[name]["backoff_ok"] = f"{len(ok)}/{len(allc)}"

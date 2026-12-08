@@ -5,7 +5,8 @@ evaluations/tilt-trip-3353D/sweep.py -- 3.353.D's T3 and T4
 (`docs/plans/ros-alignment/3.353-find-gym-tuning.md`, section D, written
 before this ran), on the earlier steps' own instruments unchanged:
 
-* `stairs`: 3.315's C3 rows (`tests/tilt_sweep.py` `stair_args(n=4)`).
+* `stairs`: 3.315's C3 rows (`tests/tilt_sweep.py` `stair_args(n=4)`), with
+  the leading axle's overrun and the hubs after the back-off (`axle=True`).
 * `brake`: 3.276's C4 rows (`evaluations/tilt-brake-3276/brake.py` `edge()`).
 * `steps`: 3.315's C1 rows (`transition_args(n=1)`).
 
@@ -56,6 +57,14 @@ def set_trip(trip_m):
     tg.BRAKE_ALLOW_MAX_M = max(0.0, min(ALLOW_MAX_M, tg.HARD_DROP_M - trip_m))
 
 
+def stair_axle(args):
+    """3.315's `stair_one()` with 3.353.D's ground-truth fields (`axle`)."""
+    depth, body, speed, angle, seed, direction = args
+    r = ts.run("edge", body, speed, angle, seed, direction, True, 1.0, depth_m=depth, axle=True)
+    r["depth_cm"] = round(depth * 100)
+    return r
+
+
 def brake_args():
     cuts = (("slow", 0.05), ("slow", 0.1), ("stop", 0.05), ("stop", 0.1))
     return [(b, vh, cut, g / 100, ang, s, d) for b in ts.BODIES for vh in (0.2, 0.3)
@@ -66,7 +75,7 @@ def brake_args():
 def main(trip_cm: float, what: str):
     t0 = time.time()
     trip_m = trip_cm / 100.0
-    fn, args = {"stairs": (ts.stair_one, ts.stair_args(n=4)),
+    fn, args = {"stairs": (stair_axle, ts.stair_args(n=4)),
                 "brake": (brake.edge, brake_args()),
                 "steps": (ts.transition_one, ts.transition_args(n=1))}[what]
     with Pool(WORKERS, initializer=set_trip, initargs=(trip_m,)) as p:
@@ -75,7 +84,7 @@ def main(trip_cm: float, what: str):
     os.makedirs(out, exist_ok=True)
     with open(os.path.join(out, f"{what}.json"), "w") as fh:
         json.dump({"trip_cm": trip_cm, "rows_kind": what, "runs": len(rows),
-                   "wall_s": round(time.time() - t0, 1), "rows": rows}, fh, indent=0)
+                   "wall_s": round(time.time() - t0, 1), "rows": rows}, fh)
     print(f"{what} at {trip_cm} cm: {len(rows)} runs, {round(time.time() - t0)} s")
 
 
