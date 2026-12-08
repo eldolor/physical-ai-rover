@@ -20,7 +20,7 @@
    },
    "dev_rule": {
     "stalled": true,
-    "stalled_at_s": 0.603,
+    "stalled_at_s": 0.602,
     "done_rad": 0.0
    }
   },
@@ -31,12 +31,12 @@
    "first_board_motion_s": 0.707,
    "shipped": {
     "stalled": true,
-    "stalled_at_s": 1.356,
+    "stalled_at_s": 1.354,
     "done_rad": -0.0291
    },
    "dev_rule": {
     "stalled": true,
-    "stalled_at_s": 0.603,
+    "stalled_at_s": 0.602,
     "done_rad": -0.0291
    }
   },
@@ -47,7 +47,7 @@
    "first_board_motion_s": null,
    "shipped": {
     "stalled": true,
-    "stalled_at_s": 1.506,
+    "stalled_at_s": 1.505,
     "done_rad": 0.0
    },
    "dev_rule": {
@@ -63,7 +63,7 @@
    "first_board_motion_s": null,
    "shipped": {
     "stalled": true,
-    "stalled_at_s": 1.505,
+    "stalled_at_s": 1.504,
     "done_rad": 0.0
    },
    "dev_rule": {
@@ -79,12 +79,12 @@
    "first_board_motion_s": null,
    "shipped": {
     "stalled": true,
-    "stalled_at_s": 1.504,
+    "stalled_at_s": 1.507,
     "done_rad": 0.0
    },
    "dev_rule": {
     "stalled": true,
-    "stalled_at_s": 0.602,
+    "stalled_at_s": 0.603,
     "done_rad": 0.0
    }
   },
@@ -95,7 +95,7 @@
    "first_board_motion_s": null,
    "shipped": {
     "stalled": true,
-    "stalled_at_s": 1.506,
+    "stalled_at_s": 1.507,
     "done_rad": 0.0
    },
    "dev_rule": {
@@ -116,7 +116,7 @@
    },
    "dev_rule": {
     "stalled": true,
-    "stalled_at_s": 0.602,
+    "stalled_at_s": 0.603,
     "done_rad": -0.0291
    }
   }

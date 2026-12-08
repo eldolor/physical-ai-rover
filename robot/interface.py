@@ -346,7 +346,11 @@ def carry_out_verb(robot: "RobotInterface", plan: dict, limit: Optional[Limit] =
     rate = abs(v) if straight else math.degrees(abs((right - left) * radius / track))
     stops0 = verb_stop_baseline(robot)                 # 3.84
 
-    last = {"done": 0.0}
+    last = {"done": 0.0, "along": 0.0}
+    # 3.353.H: the way this plan moves the encoders, so only progress that
+    # way counts as the verb's first motion (a backlash or coast blip
+    # backwards does not end the start window).
+    way = math.copysign(1.0, (left + right) if straight else (right - left))
 
     def achieved() -> float:
         w = robot.get_wheel_state()
@@ -354,17 +358,19 @@ def carry_out_verb(robot: "RobotInterface", plan: dict, limit: Optional[Limit] =
             raise WheelFeedbackLost("the wheels stopped being measured mid-verb")
         dl = w["left"]["position_rad"] - w0["left"]["position_rad"]
         dr = w["right"]["position_rad"] - w0["right"]["position_rad"]
-        if straight:
-            last["done"] = abs((dl + dr) / 2.0 * radius)
-        else:
-            last["done"] = abs(math.degrees((dr - dl) * radius / track))
+        signed = ((dl + dr) / 2.0 * radius if straight
+                  else math.degrees((dr - dl) * radius / track))
+        last["done"], last["along"] = abs(signed), signed * way
         return last["done"]
 
     ended, reason = "timeout", None
     periods = int(math.ceil(target / rate / VERB_PERIOD_S)) * 3 + 20 if rate else 0
+    # 3.353.H: a plan may shorten its start window (the settle's floor-rate
+    # corrections keep VERB_STALL_S: robot/safety.py `_settle`).
+    start_window = float(plan.get("start_stall_s", VERB_START_STALL_S))
     if periods and plan.get("wall_clock"):
-        # 3.353.H: room for the start window before the period count ends it.
-        periods += int(math.ceil(VERB_START_STALL_S / VERB_PERIOD_S))
+        # Room for the start window before the period count ends it.
+        periods += int(math.ceil(start_window / VERB_PERIOD_S))
     # 3.35: on the wall clock a stall is time without progress -- the same
     # rule, and number, as robot/ros_drive.py's. The sim's clock is advance(),
     # which detects it exactly below.
@@ -387,14 +393,19 @@ def carry_out_verb(robot: "RobotInterface", plan: dict, limit: Optional[Limit] =
                 if now - started >= VERB_MAX_S:
                     ended, reason = "timeout", VERB_MAX_REASON
                     break
-                if mark is None:
+                if not moved:
                     # The start window is timed from the verb's start, not
-                    # from this first read (3.353.H).
-                    mark = done
+                    # from a first read, and ends only on progress the
+                    # plan's way (3.353.H).
+                    if last["along"] > budge:
+                        mark, mark_at, moved = done, now, True
                 elif done - mark > budge:
-                    mark, mark_at, moved = done, now, True
-                elif now - mark_at > (VERB_STALL_S if moved else VERB_START_STALL_S):
-                    window = VERB_STALL_S if moved else VERB_START_STALL_S
+                    mark, mark_at = done, now
+                if moved:
+                    window = VERB_STALL_S
+                else:
+                    window = start_window
+                if now - mark_at > window:
                     ended, reason = "stalled", (
                         f"no encoder progress for {window}s while commanded"
                         + ("" if moved else " (it never started)"))

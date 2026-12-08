@@ -309,6 +309,7 @@ class RosDriveRobot(RobotInterface):
         done = progress()
         stalled = False
         moved = False      # 3.353.H: the start window holds until the first progress
+        origin = done      # ... the target's way from here (a blip back does not count)
         for _settle in range(3):
             last_progress = done
             last_change = started if not moved else time.monotonic()
@@ -317,8 +318,10 @@ class RosDriveRobot(RobotInterface):
                 err = target - done
                 if abs(err) <= tolerance:
                     break
-                if abs(done - last_progress) > tolerance / 4:
+                if not moved and math.copysign(1.0, target) * (done - origin) > tolerance / 4:
                     last_progress, last_change, moved = done, time.monotonic(), True
+                elif moved and abs(done - last_progress) > tolerance / 4:
+                    last_progress, last_change = done, time.monotonic()
                 elif time.monotonic() - last_change > (VERB_STALL_S if moved
                                                        else VERB_START_STALL_S):
                     logger.info("verb stalled at %.3f of %.3f -- ended", done, target)

@@ -18,9 +18,14 @@ import threading
 import time
 from unittest import mock
 
+import pytest
+
 from robot import ros_drive
 from robot.interface import VERB_START_STALL_S, VERB_STALL_S, carry_out_verb
 from tests.test_stall_and_scrub import _SnaggingWheels
+
+# Wall-clock bars: run in `ready`'s serial timing pass, not beside xdist workers.
+_timing = pytest.mark.timing
 
 
 def test_the_start_window_is_longer_than_the_stall_window():
@@ -52,6 +57,7 @@ def _straight(target=0.10):
             "target": target, "wall_clock": True}
 
 
+@_timing
 def test_h2_direct_a_board_that_never_moves_ends_stalled_at_the_cap():
     body = _SnaggingWheels(snag_after_s=0.0)          # never advances
     started = time.monotonic()
@@ -63,12 +69,14 @@ def test_h2_direct_a_board_that_never_moves_ends_stalled_at_the_cap():
     assert body.cmd == (0.0, 0.0)
 
 
+@_timing
 def test_h1_direct_a_slow_start_is_not_a_stall():
     body = _LateWheels(start_after_s=1.0)              # past 0.6 s, inside 1.5 s
     out = carry_out_verb(body, _straight())            # 0.5 s of motion once begun
     assert out["ended"] == "complete", out
 
 
+@_timing
 def test_h3_direct_a_verb_that_moved_then_snagged_keeps_the_short_window():
     body = _SnaggingWheels(snag_after_s=0.3)
     out = carry_out_verb(body, _straight(target=0.30))
@@ -110,6 +118,7 @@ def _run_turn(progress_at):
     return stall, done, stub
 
 
+@_timing
 def test_h2_ros_a_board_that_never_moves_ends_stalled_at_the_cap():
     stall, done, stub = _run_turn(lambda t: 0.0)
     assert stall is not None
@@ -118,6 +127,7 @@ def test_h2_ros_a_board_that_never_moves_ends_stalled_at_the_cap():
     assert stub.sent[-1] == (0.0, 0.0)
 
 
+@_timing
 def test_h1_ros_a_slow_start_is_not_a_stall():
     # No motion for 1.0 s, then 1.2 rad/s: the turn completes.
     stall, done, _ = _run_turn(lambda t: -min(0.7854, max(0.0, t - 1.0) * 1.2))
@@ -125,8 +135,30 @@ def test_h1_ros_a_slow_start_is_not_a_stall():
     assert abs(done + 0.7854) <= ros_drive.ANGULAR_TOLERANCE_RAD
 
 
+@_timing
 def test_h3_ros_a_turn_that_moved_then_snagged_keeps_the_short_window():
     # Turns for 0.3 s, then held: the stall is 0.6 s after the last progress.
     stall, done, _ = _run_turn(lambda t: -min(t, 0.3) * 1.2)
     assert stall is not None
     assert 0.3 + VERB_STALL_S - 0.05 <= stall <= 0.3 + VERB_STALL_S + 0.2, stall
+
+
+@_timing
+def test_a_plan_may_keep_the_short_start_window():
+    """The settle's floor-rate corrections (`robot/safety.py` `_settle`) pass
+    `start_stall_s=VERB_STALL_S`: three of them cannot add 3 x 1.5 s."""
+    body = _SnaggingWheels(snag_after_s=0.0)
+    started = time.monotonic()
+    out = carry_out_verb(body, {**_straight(), "start_stall_s": VERB_STALL_S})
+    took = time.monotonic() - started
+    assert out["ended"] == "stalled", out
+    assert VERB_STALL_S - 0.05 <= took <= VERB_STALL_S + 0.2, took
+
+
+@_timing
+def test_a_blip_the_wrong_way_does_not_end_the_start_window():
+    # 0.02 rad the WRONG way (a coast or backlash) at 0.1 s, then nothing:
+    # still the 1.5 s window, not 0.6 s from the blip.
+    stall, _, _ = _run_turn(lambda t: 0.02 if t > 0.1 else 0.0)
+    assert stall is not None
+    assert VERB_START_STALL_S - 0.05 <= stall <= VERB_START_STALL_S + 0.2, stall

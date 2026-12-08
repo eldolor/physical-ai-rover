@@ -44,6 +44,7 @@ from robot.interface import (
     VERB_MAX_REASON,
     VERB_MAX_S,
     VERB_PERIOD_S,
+    VERB_STALL_S,
     WheelFeedbackLost,
     carry_out_verb,
     scan_expected_of,
@@ -2354,7 +2355,10 @@ class SafetyController:
             sl = way * math.copysign(wheel, plan["left_rad_s"])
             sr = way * math.copysign(wheel, plan["right_rad_s"])
             fix = self.run_verb({"kind": plan["kind"], "left_rad_s": sl, "right_rad_s": sr,
-                                 "target": abs(err), "wall_clock": True})
+                                 "target": abs(err), "wall_clock": True,
+                                 # 3.353.H: a correction keeps the short window
+                                 # (3 passes x 1.5 s could outlast the brain's read).
+                                 "start_stall_s": VERB_STALL_S})
             if fix["ended"] == "stopped":
                 ended, reason = "stopped", fix["reason"]
                 break

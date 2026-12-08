@@ -12,10 +12,13 @@ board's `T:1001` frames from the verb's start (its first twist: the `verb
 target=` line's time less its duration) to the next verb's start are turned
 into the encoders' heading, as `robot/hardware_robot.py` makes it from the
 stock firmware: each wheel's measured speed (`L`/`R`, m/s) integrated
-frame to frame (the centimetre odometer's clamp is left out: it only ever
-pulls the integral back inside a centimetre, and it cannot start motion).
+frame to frame and clamped into the centimetre its odometer allows
+(`_anchor()`).
 `_run()` reads that heading at the logged time matching its own elapsed
-time, and holds the last value past the window. It runs twice: as shipped
+time, and holds the last value past the window. It is OPEN LOOP: the
+board's frames are dev's run, whose commands stopped at the old stall, so
+the replay can show whether the start window ends a verb before the board's
+first motion, never that a verb would have completed. It runs twice: as shipped
 (`VERB_START_STALL_S`), and with the start window set to `VERB_STALL_S`,
 which is dev's rule (the window from the first twist).
 
@@ -101,7 +104,9 @@ def slow_starts(tx, dl, rx, verbs, blocks):
         still = (fr and all(abs(r[1]) <= 0.02 and abs(r[2]) <= 0.02 for r in fr)
                  and abs(fr[-1][3] - fr[0][3]) < 5 and abs(fr[-1][4] - fr[0][4]) < 5)
         if len(deliv) >= 3 and still:
-            k = max(i for i, v in enumerate(verbs) if a <= v["end"] <= b + 0.5)
+            k = max((i for i, v in enumerate(verbs) if a <= v["end"] <= b + 0.5), default=None)
+            if k is None:
+                continue
             if any(v is verbs[k] for v, _ in out):
                 continue          # the same block's second log line
             nxt = verbs[k + 1]["start"] if k + 1 < len(verbs) else verbs[k]["end"] + 2.0

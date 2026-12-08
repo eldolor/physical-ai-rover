@@ -256,8 +256,8 @@ Both wrappers are in it, the ROS drive wrapper since 2026-10-03.
   fix-list 7) is closed: the loop re-checks after commanding (handoff 2c,
   2026-10-03), pinned by a test. Listed only so the old finding is not
   re-opened.
-- **Two numbers the car must supply** (3.35). The stall window is 0.6 s, a
-  placeholder until the board's low-speed deadband is measured. The
+- **Two numbers the car must supply** (3.35). The stall window is 0.6 s (1.5 s before
+  a verb's first motion, 3.353.H), a placeholder until the board's low-speed deadband is measured. The
   skid-steer scrub factor is 1.0 until the effective track is measured.
   Both mechanisms exist and are tested; only the values are owed.
 - **Camera pan and tilt in the contract.** A commanded pan angle is in the
