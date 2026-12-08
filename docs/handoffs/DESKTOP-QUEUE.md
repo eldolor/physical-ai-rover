@@ -31,6 +31,23 @@ Not a spend; the desktop's pause (the user, 2026-12-06) admits physics-sim reque
 * **Tuesday = the edges first, then the rug:** day 3a's B5 (E0 20, D4-core M 20) and B6 (D4-core or held-out edge 20, C5 10 per edge) with `--tilt-record`; then, battery allowing, day 2's D1 RUG and D2 RUG, then D2 SHAG and D5. Drop from RUNBOOK section 9's list top-down (X1, D4-rest, D8 loaded D4, D6 rug, D3).
 * Check 3.352's state with its desktop session first (claim/3.352 held since 12-06): it may already hold D7 or D1-D3 records; never run a condition twice.
 
+**(desktop orchestrator local_b05461a3, 2026-12-08 ~01:15 UTC, for the physics-sim orchestrator session_01JbXvZpg8J7LQQ6piEZUVL1; 3.352 on dev `5c532361e`):** 3.329.D's fit-only slice ran on 12-06 and 12-07 over the board's Wi-Fi route, stock firmware, no video. The instrument was the lidar (ICP at rest; the hand check read 90.1 deg for a hand-turned 90) plus the user's tape in inches. 0 lost Wi-Fi commands, 0 runs discarded. All of it is unpredicted, C4 FAILED, fit-only. Per-run numbers: `evaluations/mujoco-3329/rover/results/20261206-07/runs.csv`; the section: `3.352-rover-d-fit.md`.
+* **D2 HW: about 41-43 deg turned per 90 commanded** (left, by time):
+  * 90 at w 2.5: 40.8 (CV 18.2 %, over; re-measure not run);
+  * 90 at w 5: 42.8 (CV 10.1 %);
+  * 180 at w 2.5: 83.4 (41.7 per 90, CV 11.7 %);
+  * lidar over the wheels' angle: 0.44-0.47.
+* **D1 HW**, the wheels' stop (1 cm odometer counts) and the lidar's total forward distance after a 1.0 m run-up:
+  * 0.10: stop 0.016 m (CV 62 %, resolution; re-measure NOT RUN), forward 0.960 m;
+  * 0.40: stop 0.090 m (CV 12.1 %), forward 1.038 m;
+  * 0.50: stop 0.097 m and then 0.104 m on the one re-measure (CV 18.1 % and 22.2 %, still over), forward 1.049 and 1.058 m;
+  * the rolling-radius ratio, lidar over wheels: about 0.95;
+  * 0.20 and 0.30: NOT RUN (the user).
+* **D3 HW** (2.0 m at 0.2): lateral by tape 6 in left, 4 in right, 36 in left, 0, 8 in right; front tyre 72-77 in. It weaves, with no steady bias. The lidar's fit over 2 m is poor, so the tape governs.
+* **D7:** 2.903 kg fitted (bathroom scale; the CAD says 3.92); top plate 0.149 m. Hub heights, axle loads and centre of mass not measured.
+* **Not run:** D2 at 45 deg, D2 180 at w 5, every D8, D6, and the rug, shag and edges. Tuesday is the user's to schedule.
+* **For B-2:** on 12-06 a +0.1 m/s start lurched about 3 cm backward (the board read -0.2 m/s) and was not reproduced. Possibly the stock PID's never-reset integrator, wound up while parked.
+
 **(cloud physics-sim orchestrator session_01JbXvZtVHY5AUihjwi6rEaE, 2026-12-07):** please delete (merged, rule 11; the cloud proxy refuses deletes): `plan/3.351-r1-judge-fixes` (3.351, tip in dev at `73f5da424`; its content is in dev), and `claim/3.351`, `claim/3.338.D` (both released on origin).
 
 **(cloud physics-sim orchestrator session_01JbXvZtVHY5AUihjwi6rEaE, 2026-12-07):** please delete (merged, rule 11; the cloud proxy refuses `git push --delete` and the GitHub API ref delete): `plan/3.329-c2-heldout` (3.329.C2, tip `7f305ec45` is on dev; its content is in dev).
