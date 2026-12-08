@@ -162,3 +162,16 @@ def test_a_blip_the_wrong_way_does_not_end_the_start_window():
     stall, _, _ = _run_turn(lambda t: 0.02 if t > 0.1 else 0.0)
     assert stall is not None
     assert VERB_START_STALL_S - 0.05 <= stall <= VERB_START_STALL_S + 0.2, stall
+
+
+@_timing
+@pytest.mark.parametrize("left,right", [(-5.0, -5.0), (-5.0, 5.0), (5.0, -5.0)])
+def test_h1_direct_a_slow_start_backwards_or_turning_is_not_a_stall(left, right):
+    """The plan's way is signed per kind (reverse, left, right): a late start
+    each way still counts as the first motion."""
+    body = _LateWheels(start_after_s=1.0)
+    turn = left != right
+    plan = {"kind": "turn" if turn else "straight", "left_rad_s": left, "right_rad_s": right,
+            "target": 30.0 if turn else 0.10, "wall_clock": True}
+    out = carry_out_verb(body, plan)
+    assert out["ended"] == "complete", out
