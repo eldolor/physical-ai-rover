@@ -25,6 +25,8 @@ from __future__ import annotations
 import argparse
 import itertools
 import json
+import multiprocessing
+import os
 import sys
 import time
 from pathlib import Path
@@ -43,6 +45,7 @@ COMBO_SHARE = (0.20, 0.60, 0.04)
 FRICTION_FLOOR = 0.40
 MAX_ROUNDS = 5
 V2_NAME = "hardwood_fit_v2"
+WORKERS = max(1, os.cpu_count() or 1)
 
 # Each structure: its grid of option overrides (the friction grid is joined to it).
 STRUCTURES = {
@@ -74,17 +77,24 @@ def _tie_key(row):
     return (row["objective"], -row["friction"], tuple(vals))
 
 
+def _pivot_point(point) -> dict:
+    option, mu, latency_s, pivots = point
+    P = params(option, mu)
+    runs = {k: F.run_pivot(P, c["angle_deg"], c["w_rad_s"], latency_s) for k, c in pivots}
+    errs = {k: (runs[k]["turn_deg"] - c["value"]) / c["value"] for k, c in pivots}
+    return {"option": option, "friction": mu, "rel_err": errs,
+            "objective": max(abs(e) for e in errs.values()),
+            "capped": any(r["capped"] for r in runs.values())}
+
+
 def grid_pivots(rover: dict, structure: dict, latency_s: float) -> dict:
     pivots = [(k, c) for k, c in rover.items() if c["kind"] == "pivot" and c["fit"]]
-    rows = []
-    for option in structure["grid"]:
-        for mu in F._grid(*structure["friction"]):
-            P = params(option, mu)
-            runs = {k: F.run_pivot(P, c["angle_deg"], c["w_rad_s"], latency_s) for k, c in pivots}
-            errs = {k: (runs[k]["turn_deg"] - c["value"]) / c["value"] for k, c in pivots}
-            rows.append({"option": option, "friction": mu, "rel_err": errs,
-                         "objective": max(abs(e) for e in errs.values()),
-                         "capped": any(r["capped"] for r in runs.values())})
+    points = [(option, mu, latency_s, pivots)
+              for option in structure["grid"] for mu in F._grid(*structure["friction"])]
+    # Each point is its own body, so the grid runs on every core; the rows
+    # come back in the grid's order, so the choice is the serial one's.
+    with multiprocessing.get_context("fork").Pool(WORKERS) as pool:
+        rows = pool.map(_pivot_point, points, chunksize=8)
     best = min((r for r in rows if not r["capped"]), key=_tie_key)
     return {"on": [k for k, _ in pivots], "latency_s": latency_s, "best": best,
             "capped_rows": sum(r["capped"] for r in rows), "grid": rows}
@@ -124,6 +134,8 @@ def fit_structure(rover: dict, structure: dict) -> dict:
         b = pv["best"]
         la = grid_latency(rover, b["option"], b["friction"])
         rounds.append({"pivots": pv, "route_latency_s": la})
+        print(f"  {structure['what']}: round {len(rounds)} {b['option']} friction {b['friction']} "
+              f"latency {la['best']} objective {b['objective'] * 100:.1f}%", flush=True)
         latency = la["best"]
         key = (json.dumps(b["option"], sort_keys=True), b["friction"], la["best"])
         if prev == key:
