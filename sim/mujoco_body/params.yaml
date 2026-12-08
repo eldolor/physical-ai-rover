@@ -27,8 +27,9 @@ tyre:
   middle_free_damping: 0.0005  # [PLACEHOLDER] N m s/rad, the free middle pair. A1 params.json free_damping
   # 3.355 options, off by default (S2, S3): the collision profile (cylinder: MuJoCo's
   # cylinder-plane contact at the two rim edges; crowned: an ellipsoid of the same
-  # radius and width, one contact mid-tread) and a lateral spring between hub and
-  # tyre (null = rigid; bounds [1000, 50000] N/m, critically damped on the wheel's mass).
+  # radius and width, one contact mid-tread) and a lateral spring on the wheel's mount
+  # (the whole wheel slides along its axle; null = rigid; bounds [1000, 50000] N/m,
+  # critically damped on the wheel's mass; no range: it stands for small deflections).
   profile: cylinder        # [PLACEHOLDER] 3.355 option S2 (cylinder | crowned): A1's cylinder
   lateral_stiffness_n_m: null  # [PLACEHOLDER] 3.355 option S3, off: rigid
 

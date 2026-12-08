@@ -5,6 +5,9 @@
 # and params.yaml's defaults do not change. Every value's source and the
 # verdicts: docs/plans/ros-alignment/3.355-rover-pivot-structure.md and
 # evaluations/mujoco-3329/fit/results/pivot_structure.json (pivot_structure.py).
+# Hardwood pivots only: the crowned tyre tapers at its edges (a threshold or rug
+# edge meets it differently from the cylinder) and the lateral spring has no
+# range (it moves the whole wheel; small deflections only).
 fit: hardwood_fit_v2
 section: "3.355"
 overrides:

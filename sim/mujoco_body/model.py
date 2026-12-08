@@ -376,7 +376,9 @@ def mjcf(P: Params, geo: Geometry, *, boxes=(), floor=(0.0, 0.0, 10.0, 10.0), po
           f'springref="{mm["springref"][n]}" range="{-stop["travel_m"]} {stop["travel_m"]}" '
           f'solreflimit="{stop["stop_solref_s"]} {stop["stop_damping_ratio"]}"/>')
         if k_lat is not None:
-            # 3.355 S3: the tyre yields sideways on a spring, critically damped.
+            # 3.355 S3: the whole wheel (hub, hinge, tyre) slides along its axle on
+            # a spring, critically damped: a lumped tyre-and-mount compliance, not
+            # a separate carcass. No range: it stands for small deflections only.
             c_lat = 2 * math.sqrt(k_lat * mm["wheel_mass"])
             a(f'<joint name="lat_{n}" type="slide" axis="0 1 0" stiffness="{k_lat}" damping="{c_lat}"/>')
         damp = 0.0 if n in DRIVEN else P.tyre["middle_free_damping"]

@@ -285,7 +285,9 @@ needs `requirements-mujoco.txt`; its tests and its contract row skip without it.
   share 0.40, crowned tyre, lateral stiffness 1,000 N/m), friction 0.40 and
   latency 0.085 s: E1's pivots inside 8 % (worst -7.1 %), at friction's
   floor and stiffness's soft bound, and by a chassis/wheels ratio (0.49-0.50)
-  above the Rover's (0.44-0.47). **Three options, off by default** (3.355;
+  above the Rover's (0.44-0.47); fitted on hardwood pivots only (the crowned
+  tyre's ellipsoid tapers at its edges, so a threshold or rug edge meets it
+  differently from the cylinder). **Three options, off by default** (3.355;
   off, the model's XML is B's to the byte): `suspension.middle_load_share`
   (null = equal springs; else that share of the sprung weight on the middle
   axle, the outer two split so the centre of mass still balances,
@@ -293,8 +295,9 @@ needs `requirements-mujoco.txt`; its tests and its contract row skip without it.
   rest at mid-travel), `tyre.profile` (`cylinder`, whose MuJoCo contact
   sits at the two rim edges, or `crowned`: an ellipsoid of the same radius
   and width, one contact mid-tread) and `tyre.lateral_stiffness_n_m` (null
-  = rigid; else a slide joint `lat_<wheel>` along the axle between hub and
-  tyre, critically damped on the wheel's mass); `model.tyre_shape()` refuses
+  = rigid; else a slide joint `lat_<wheel>` along the axle that moves the
+  whole wheel, a lumped tyre-and-mount compliance critically damped on the
+  wheel's mass, with no range: small deflections only); `model.tyre_shape()` refuses
   another profile or a stiffness that is not a positive number. A
   wheel-frame anisotropic friction cannot be expressed: MuJoCo 4.1 frames a
   plane contact in the world. Geometry is not there: `model.py` reads

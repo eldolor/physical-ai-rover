@@ -2,7 +2,12 @@
 # Copyright (C) 2026 Anshu Gaind
 """3.355: the MuJoCo body's pivot structures, fitted to 3.352's hardwood runs.
 
-    python evaluations/mujoco-3329/fit/pivot_structure.py [--out DIR]
+    python evaluations/mujoco-3329/fit/pivot_structure.py [--out DIR] [--workers N]
+
+On the desktop it is a heavy job: run it under the shared lock (CLAUDE.md
+3c), `python tools/desktop_lock.py shared --why 3.355-fit -- python
+evaluations/mujoco-3329/fit/pivot_structure.py`; it steps aside between
+rounds. It uses every core unless `--workers` says otherwise.
 
 The bars, structures, bounds and order are the section file's
 (docs/plans/ros-alignment/3.355-rover-pivot-structure.md), written before
@@ -23,6 +28,7 @@ Writes pivot_structure.json.
 from __future__ import annotations
 
 import argparse
+import importlib.util
 import itertools
 import json
 import multiprocessing
@@ -32,8 +38,22 @@ import time
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-sys.path.insert(0, str(HERE))
-import fit as F  # noqa: E402  (3.354's harness: the commands, the Rover, E1)
+
+
+def _load_fit_3354():
+    """3.354's harness (the commands, the Rover, E1), loaded by path under its
+    own name: no `sys.path` entry and no bare `fit` module left behind. It is
+    registered in sys.modules so the fork pool's workers resolve it."""
+    name = "fit_3354_harness"
+    if name not in sys.modules:
+        spec = importlib.util.spec_from_file_location(name, HERE / "fit.py")
+        mod = importlib.util.module_from_spec(spec)
+        sys.modules[name] = mod
+        spec.loader.exec_module(mod)
+    return sys.modules[name]
+
+
+F = _load_fit_3354()
 
 from sim.mujoco_body.params import load_fit, load_params  # noqa: E402
 
@@ -46,7 +66,25 @@ FRICTION_FLOOR = 0.40
 MAX_ROUNDS = 5
 V2_NAME = "hardwood_fit_v2"
 KEEP_ROWS = 25
-WORKERS = max(1, os.cpu_count() or 1)
+_WORKERS = [max(1, os.cpu_count() or 1)]
+
+
+def workers() -> int:
+    return _WORKERS[0]
+
+
+def _step_aside() -> None:
+    """Between rounds, yield to an exclusive desktop job (CLAUDE.md 3c); a
+    no-op where the lock tool is absent or no lock is held."""
+    try:
+        sys.path.insert(0, str(F.ROOT / "tools"))
+        import desktop_lock
+        desktop_lock.step_aside()
+    except Exception:          # noqa: BLE001 -- the lock is the desktop's, optional here
+        pass
+    finally:
+        if sys.path and sys.path[0] == str(F.ROOT / "tools"):
+            sys.path.pop(0)
 
 # Each structure: its grid of option overrides (the friction grid is joined to it).
 STRUCTURES = {
@@ -78,6 +116,11 @@ def _tie_key(row):
     return (row["objective"], -row["friction"], tuple(vals))
 
 
+class FitError(RuntimeError):
+    """A structure that cannot be fitted (every grid point capped, or a capped
+    run at its best point): recorded as that structure's FAILED, not a crash."""
+
+
 def _pivot_point(point) -> dict:
     option, mu, latency_s, pivots = point
     P = params(option, mu)
@@ -94,9 +137,12 @@ def grid_pivots(rover: dict, structure: dict, latency_s: float) -> dict:
               for option in structure["grid"] for mu in F._grid(*structure["friction"])]
     # Each point is its own body, so the grid runs on every core; the rows
     # come back in the grid's order, so the choice is the serial one's.
-    with multiprocessing.get_context("fork").Pool(WORKERS) as pool:
+    with multiprocessing.get_context("fork").Pool(workers()) as pool:
         rows = pool.map(_pivot_point, points, chunksize=8)
-    best = min((r for r in rows if not r["capped"]), key=_tie_key)
+    ok = [r for r in rows if not r["capped"]]
+    if not ok:
+        raise FitError(f"{structure['what']}: every pivot grid point hit the cap at latency {latency_s}")
+    best = min(ok, key=_tie_key)
     # The record keeps the grid's best rows (its size and capped count whole):
     # the full grids are megabytes and the script re-makes them.
     kept = sorted((r for r in rows if not r["capped"]), key=_tie_key)[:KEEP_ROWS]
@@ -113,7 +159,10 @@ def grid_latency(rover: dict, option: dict, friction: float) -> dict:
         errs = {k: runs[k]["stop_m"] - c["value"] for k, c in stops}
         rows.append({"latency_s": lat, "err_m": errs, "objective": max(abs(e) for e in errs.values()),
                      "capped": any(r["capped"] for r in runs.values())})
-    best = min((r for r in rows if not r["capped"]), key=lambda r: (r["objective"], r["latency_s"]))
+    ok = [r for r in rows if not r["capped"]]
+    if not ok:
+        raise FitError(f"{option} friction {friction}: every latency grid point hit the cap")
+    best = min(ok, key=lambda r: (r["objective"], r["latency_s"]))
     return {"on": [k for k, _ in stops], "best": best["latency_s"], "objective": best["objective"],
             "capped_rows": sum(r["capped"] for r in rows), "grid": rows}
 
@@ -146,13 +195,20 @@ def fit_structure(rover: dict, structure: dict) -> dict:
             settled = True
             break
         prev = key
+        _step_aside()
     b = rounds[-1]["pivots"]["best"]
     lat = rounds[-1]["route_latency_s"]["best"]
     P = params(b["option"], b["friction"])
+    conditions = measure_detail(P, lat)
+    # The objective as judged: at the latency the record states. (Settled,
+    # it is the last grid's; unsettled, the grid ran at the round before's.)
+    pivots = [(k, c) for k, c in rover.items() if c["kind"] == "pivot" and c["fit"]]
+    objective = max(abs(conditions[k]["value"] - c["value"]) / c["value"] for k, c in pivots)
     return {"what": structure["what"], "rounds": rounds, "settled": settled,
             "option": b["option"], "friction": b["friction"], "route_latency_s": lat,
-            "objective": b["objective"], "at_bound": at_bound(structure, b),
-            "conditions": measure_detail(P, lat)}
+            "objective": objective, "grid_objective": b["objective"],
+            "grid_latency_s": rounds[-1]["pivots"]["latency_s"],
+            "at_bound": at_bound(structure, b), "conditions": conditions}
 
 
 def measure_detail(P, latency_s: float) -> dict:
@@ -170,7 +226,7 @@ def measure_detail(P, latency_s: float) -> dict:
     out["D3 HW 0.20 2.00m"] = {"value": r["lateral_m"], "capped": r["capped"]}
     capped = [k for k, c in out.items() if c["capped"]]
     if capped:
-        raise RuntimeError(f"capped runs at the best point: {capped}")
+        raise FitError(f"capped runs at the best point: {capped}")
     return out
 
 
@@ -201,31 +257,43 @@ def baseline(rover: dict) -> dict:
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--out", default=str(HERE / "results"))
+    ap.add_argument("--workers", type=int, default=workers(), help="processes for the grids (default: every core)")
     a = ap.parse_args(argv)
+    _WORKERS[0] = max(1, a.workers)
     t0 = time.time()
     rover = F.rover_conditions()
     record = {"section": "3.355", "runs_csv": str(F.RUNS_CSV.relative_to(F.ROOT)), "set": F.SET_VALUES,
               "rover": rover, "hardwood_fit": baseline(rover), "structures": {}}
-    for name, s in STRUCTURES.items():
-        res = fit_structure(rover, s)
-        res["verdict"] = verdict(rover, res)
+    out = Path(a.out)
+    out.mkdir(parents=True, exist_ok=True)
+
+    def save(partial: bool) -> None:
+        record["partial"] = partial
+        record["elapsed_s"] = round(time.time() - t0, 1)
+        (out / "pivot_structure.json").write_text(json.dumps(record, indent=1, sort_keys=True) + "\n")
+
+    def run(name, s):
+        try:
+            res = fit_structure(rover, s)
+            res["verdict"] = verdict(rover, res)
+        except FitError as e:
+            res = {"what": s["what"], "error": str(e), "verdict": {"met": False}}
         record["structures"][name] = res
+        save(partial=True)               # a later crash keeps what is done
+        if "error" in res:
+            print(name, s["what"], "FAILED (cannot be fitted):", res["error"], flush=True)
+            return
         print(name, s["what"], res["option"], "friction", res["friction"], "latency", res["route_latency_s"],
               f"objective {res['objective'] * 100:.1f}%", "MET" if res["verdict"]["met"] else "FAILED",
               "at bound", res["at_bound"], flush=True)
+
+    for name, s in STRUCTURES.items():
+        run(name, s)
     if not any(r["verdict"]["met"] for r in record["structures"].values()):
-        res = fit_structure(rover, COMBO)
-        res["verdict"] = verdict(rover, res)
-        record["structures"]["S1+S2+S3"] = res
-        print("S1+S2+S3", res["option"], "friction", res["friction"], "latency", res["route_latency_s"],
-              f"objective {res['objective'] * 100:.1f}%", "MET" if res["verdict"]["met"] else "FAILED",
-              "at bound", res["at_bound"], flush=True)
+        run("S1+S2+S3", COMBO)
     met = {k: r for k, r in record["structures"].items() if r["verdict"]["met"]}
     record["winner"] = min(met, key=lambda k: met[k]["objective"]) if met else None
-    record["elapsed_s"] = round(time.time() - t0, 1)
-    out = Path(a.out)
-    out.mkdir(parents=True, exist_ok=True)
-    (out / "pivot_structure.json").write_text(json.dumps(record, indent=1, sort_keys=True) + "\n")
+    save(partial=False)
     print("winner", record["winner"], "elapsed", record["elapsed_s"])
     return record
 
