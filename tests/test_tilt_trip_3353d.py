@@ -65,3 +65,14 @@ def test_a_square_edge_at_a_crawl_is_caught_at_0_6_and_goes_over_at_2_0():
     assert low["hub_over_at_end"] is False and low["end_gap_cm"] > 0
     high = _square_edge(0.020)
     assert high["fell"]
+
+
+def test_t3_braking_at_an_edge_and_t4_rug_steps_as_recorded():
+    v = _load("verdict.json")["1.5"]
+    b = v["T3"]["brake"]
+    assert (b["falls_base"], b["falls"], b["clean_cells_now_falling"]) == (1467, 2529, 3)
+    assert v["T3"]["T3a"] is False
+    t4 = v["T4"]
+    assert t4["0.6"]["le_1.5_tripped_nominal"] == 253     # the rug-edge stops today
+    assert t4["1.5"]["le_1.5_tripped_nominal"] == 0       # what the raise would have bought
+    assert _load("verdict.json")["2.0"]["T4"]["2.0"]["le_1.5_tripped_nominal"] == 0

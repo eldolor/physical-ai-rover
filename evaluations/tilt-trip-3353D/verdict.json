@@ -51,8 +51,42 @@
    "T3": false
   },
   "T4": {
-   "0.6": "NOT RUN",
-   "2.0": "NOT RUN"
+   "0.6": {
+    "tripped_runs": 1590,
+    "runs": 3840,
+    "le_1.5_tripped_all_bodies": 1012,
+    "le_1.5_tripped_nominal": 253,
+    "by_height": {
+     "0.3cm down": "0/384",
+     "0.3cm up": "0/384",
+     "0.6cm down": "0/384",
+     "0.6cm up": "1/384",
+     "1.0cm down": "357/384",
+     "1.0cm up": "108/384",
+     "1.5cm down": "384/384",
+     "1.5cm up": "162/384",
+     "2.0cm down": "384/384",
+     "2.0cm up": "194/384"
+    }
+   },
+   "2.0": {
+    "tripped_runs": 197,
+    "runs": 3840,
+    "le_1.5_tripped_all_bodies": 1,
+    "le_1.5_tripped_nominal": 0,
+    "by_height": {
+     "0.3cm down": "0/384",
+     "0.3cm up": "0/384",
+     "0.6cm down": "0/384",
+     "0.6cm up": "0/384",
+     "1.0cm down": "0/384",
+     "1.0cm up": "0/384",
+     "1.5cm down": "0/384",
+     "1.5cm up": "1/384",
+     "2.0cm down": "194/384",
+     "2.0cm up": "2/384"
+    }
+   }
   }
  },
  "1.8": {
@@ -107,7 +141,24 @@
    "T3": false
   },
   "T4": {
-   "0.6": "NOT RUN",
+   "0.6": {
+    "tripped_runs": 1590,
+    "runs": 3840,
+    "le_1.5_tripped_all_bodies": 1012,
+    "le_1.5_tripped_nominal": 253,
+    "by_height": {
+     "0.3cm down": "0/384",
+     "0.3cm up": "0/384",
+     "0.6cm down": "0/384",
+     "0.6cm up": "1/384",
+     "1.0cm down": "357/384",
+     "1.0cm up": "108/384",
+     "1.5cm down": "384/384",
+     "1.5cm up": "162/384",
+     "2.0cm down": "384/384",
+     "2.0cm up": "194/384"
+    }
+   },
    "1.8": "NOT RUN"
   }
  },
@@ -163,7 +214,24 @@
    "T3": false
   },
   "T4": {
-   "0.6": "NOT RUN",
+   "0.6": {
+    "tripped_runs": 1590,
+    "runs": 3840,
+    "le_1.5_tripped_all_bodies": 1012,
+    "le_1.5_tripped_nominal": 253,
+    "by_height": {
+     "0.3cm down": "0/384",
+     "0.3cm up": "0/384",
+     "0.6cm down": "0/384",
+     "0.6cm up": "1/384",
+     "1.0cm down": "357/384",
+     "1.0cm up": "108/384",
+     "1.5cm down": "384/384",
+     "1.5cm up": "162/384",
+     "2.0cm down": "384/384",
+     "2.0cm up": "194/384"
+    }
+   },
    "1.6": "NOT RUN"
   }
  },
@@ -214,13 +282,59 @@
     "T3b": false,
     "T3c": true
    },
-   "brake": "NOT RUN",
+   "brake": {
+    "runs": 3584,
+    "falls_base": 1467,
+    "falls": 2529,
+    "clean_cells_base": 5,
+    "clean_cells_now_falling": 3,
+    "falls_in_clean_cells": 82,
+    "examples": [
+     "com_back v0.2 slow0.1 d2.0",
+     "com_back v0.2 stop0.1 d2.0",
+     "com_fwd v0.2 stop0.05 d2.0"
+    ]
+   },
    "T3a": false,
    "T3": false
   },
   "T4": {
-   "0.6": "NOT RUN",
-   "1.5": "NOT RUN"
+   "0.6": {
+    "tripped_runs": 1590,
+    "runs": 3840,
+    "le_1.5_tripped_all_bodies": 1012,
+    "le_1.5_tripped_nominal": 253,
+    "by_height": {
+     "0.3cm down": "0/384",
+     "0.3cm up": "0/384",
+     "0.6cm down": "0/384",
+     "0.6cm up": "1/384",
+     "1.0cm down": "357/384",
+     "1.0cm up": "108/384",
+     "1.5cm down": "384/384",
+     "1.5cm up": "162/384",
+     "2.0cm down": "384/384",
+     "2.0cm up": "194/384"
+    }
+   },
+   "1.5": {
+    "tripped_runs": 219,
+    "runs": 3840,
+    "le_1.5_tripped_all_bodies": 3,
+    "le_1.5_tripped_nominal": 0,
+    "by_height": {
+     "0.3cm down": "0/384",
+     "0.3cm up": "0/384",
+     "0.6cm down": "0/384",
+     "0.6cm up": "0/384",
+     "1.0cm down": "0/384",
+     "1.0cm up": "0/384",
+     "1.5cm down": "1/384",
+     "1.5cm up": "2/384",
+     "2.0cm down": "196/384",
+     "2.0cm up": "20/384"
+    }
+   }
   }
  }
 }
