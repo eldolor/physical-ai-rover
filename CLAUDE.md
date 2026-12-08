@@ -158,6 +158,7 @@ board` lists open steps. **Whoever merges moves the section's line to
 * 3.315.C (C4 NOT MET 12-03; the Rover's rug and carpet crossings); 3.308.B (A1, A2, A3 FAILED 12-04: a 640x480 frame for the VLM).
 * 3.136.B-E, R: the board's steady state, latencies, heat, power; the sudo revert.
 * 3.151 (F2's new record).
+* 3.353: D (tilt), E (explore), and follow-ups F-J (route-health gate, the 110 s outage, stall timer, rover-1 track_scrub, a gym find on the Rover).
 * 3.143: V3's slippers miss; the soak's brain record (3.342) waits on a board run (3.342.B).
 * 3.105.B: measure the Jetson's nav2 lag before its image is rebuilt.
 * The tour's goal 6 (garage exit) fails 0/3 (3.57, 3.67, 3.68).
