@@ -1,5 +1,5 @@
 {
- "elapsed_s": 477.0,
+ "elapsed_s": 479.9,
  "hardwood_fit": {
   "conditions": {
    "D1 HW 0.10": {
@@ -38,6 +38,7 @@
    }
   }
  },
+ "partial": false,
  "rover": {
   "D1 HW 0.10": {
    "attempts": {
@@ -227,6 +228,8 @@
     }
    },
    "friction": 0.4,
+   "grid_latency_s": 0.09,
+   "grid_objective": 0.25515918988146763,
    "objective": 0.25515918988146763,
    "option": {
     "suspension__middle_load_share": 0.2
@@ -1669,6 +1672,8 @@
     }
    },
    "friction": 0.4,
+   "grid_latency_s": 0.085,
+   "grid_objective": 0.07117979603555509,
    "objective": 0.07117979603555509,
    "option": {
     "suspension__middle_load_share": 0.4,
@@ -3216,6 +3221,8 @@
     }
    },
    "friction": 0.4,
+   "grid_latency_s": 0.085,
+   "grid_objective": 0.14468834129976496,
    "objective": 0.14468834129976496,
    "option": {
     "tyre__profile": "crowned"
@@ -4658,6 +4665,8 @@
     }
    },
    "friction": 0.4,
+   "grid_latency_s": 0.085,
+   "grid_objective": 0.2125848739319237,
    "objective": 0.2125848739319237,
    "option": {
     "tyre__lateral_stiffness_n_m": 1000.0
