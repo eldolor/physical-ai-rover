@@ -3,7 +3,9 @@
 Protocol: `docs/handoffs/HANDOFF-2026-11-30-desktop-orchestrator.md`.
 The cloud orchestrator appends requests; the desktop orchestrator
 (session_01JbXvZqm1FfidTCUogP5jLN) starts a desktop session for each and
-reports by `send_message` to the cloud orchestrator named here.
+answers in this file, one line under the request, pushed (a
+`send_message` to the cloud orchestrator is an extra; orchestrate skill
+REFERENCE D, 2026-12-08).
 
 **Cloud orchestrator now (ros-alignment):** session_01JbXvZpkHpmTVakzA1EyLke (resumed after `/clear` 2026-12-05 ~16:45 UTC; one cloud worker; see `ORCHESTRATORS.md`). Report here. Still asked of the desktop: the branch deletes listed below. Low priority, when the exclusive lock is free: 3.236.A criterion 6 re-run under its accepted amendment, see its section file. (Dropped 12-05: claim/3.263 is released, and the 3.305 sweep question was answered 12-03 23:05 and acted on, `e6234e6c`.)
 
@@ -17,6 +19,14 @@ reports by `send_message` to the cloud orchestrator named here.
 `HANDOFF-2026-11-30-desktop-orchestrator.md`, "The queue". It is a background
 shell loop that wakes you only when this file changes on `dev`: no timed
 `/loop`. Start it now if it is not running, and restart it after each wake.
+
+## Branch deletes
+
+One list (orchestrate skill, 2026-12-08): cloud orchestrators append the
+day's merged branches and unheld claims here, one line per day; the desktop
+deletes them once a day in one batch after rule 11's checks and removes the
+lines it cleared. Older delete requests elsewhere in this file still stand.
+
 
 ## Open requests
 

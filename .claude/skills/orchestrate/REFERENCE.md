@@ -37,16 +37,22 @@ The brief is all a worker knows. It states:
    user's hands or presence, a call reserved to the user's word).
 4. **The estimate:** yours, in hours (the ledger records it; the overrun
    rule uses it). The worker writes its own with its bars, and messages you
-   only if it is over twice yours: every message wakes you.
+   only if it is over twice yours: every message wakes you. **Never wait
+   on a timer:** keep working, or push, report and stop (a worker sat idle
+   eight hours on its own timer, 12-04).
 5. **Done means:** criteria met or recorded as failed in the section file;
    the ENGINEERING spec changed in the same commit as its code;
    `/code-review` (plus `/thermos-bug-pass` on a risky change, CLAUDE.md 6)
    recorded with `plan_section.py reviewed [--thermos]`; `ready` passing;
    **its branch pushed to origin for review.**
-6. **The push:** only after your "push to dev" for that step (only the
-   claim holder can push a section to `dev`): rebase on `origin/dev`,
-   `ready`, push `HEAD:dev`, `release <step>`, delete its branch where
-   origin allows (rule 11), report the dev sha.
+6. **The push:** only after your "push to dev" for that step (you give it
+   to one worker at a time; only the claim holder can push a section to
+   `dev`): rebase on `origin/dev`, `ready`, push `HEAD:dev`, `release
+   <step>`, report the dev sha. Its own records name the section, not a
+   sha; a record that needs the dev sha gets it in your bookkeeping push
+   afterwards, never a branch sha. In the cloud it does not try to delete
+   remote branches (the proxy refuses; the cloud exception to rule 11): it
+   names them in the report; on the desktop, rule 11.
 7. **Never:** deploy, spend, force push, skip a failing gate, or start a
    step not in its brief. Before it stops for any reason it pushes its
    commits and releases or parks its claim.
@@ -109,9 +115,12 @@ the week's rows forward. Record each change of worker count and its signal.
 It runs this skill for the home machines. It takes requests from
 `DESKTOP-QUEUE.md` (the cloud orchestrator owns the file; the desktop
 appends only the one-line answers the cloud asks for), starts a fresh
-desktop session for each, deletes the remote branches the cloud asks it to
-(after rule 11's checks), and reports to the cloud orchestrator by
-`send_message`. Its queue watcher (`HANDOFF-2026-11-30-desktop-orchestrator.md`,
+desktop session for each, clears the queue's branch deletes **once a day
+in one batch** (after rule 11's checks), and answers **in the queue**: a
+one-line answer under the request, pushed. A `send_message` to the cloud
+orchestrator is an extra, never the only record (it fails on the trust
+card, and the orchestrator may have handed over). It reads the registry's
+Pause line at every wake (`SKILL.md` section 4). Its queue watcher (`HANDOFF-2026-11-30-desktop-orchestrator.md`,
 "The queue") is an event source, not a timed check. Protocol for writers:
 append under "## Open requests"; move answered requests out of it.
 
@@ -124,30 +133,26 @@ append under "## Open requests"; move answered requests out of it.
   of `docs/plans/PLAN-ros-alignment.md`: `plan_section.py board --all` on
   current `origin/dev`; the counts (free, waiting, blocked, held, done,
   dropped), the cloud-doable free steps, the date and the dev sha.
-* Branch deletes the proxy refused: into `DESKTOP-QUEUE.md`.
+* The day's branch deletes from workers' reports: into `DESKTOP-QUEUE.md`.
 
-Brief the subagent with the exact sections and shas; have it edit, commit
-and push the docs and return one line per change. Its reading never enters
-your context.
+Brief the subagent with the exact sections and shas; have it **make its
+own worktree** (`git worktree add <scratch>/bk origin/dev`), edit, commit
+and push the docs from there, and return one line per change. Two
+subagents in your tree wiped an uncommitted handoff (12-03, 12-05). Its
+reading never enters your context.
 
-## F. The daily check (read only to change it)
+## F. The daily check (retired 2026-12-08)
 
-One scheduled task, "Orchestrator daily check" (12:37 America/Chicago),
-starts a fresh session each day that reads `ORCHESTRATORS.md`, looks at
-each cloud orchestrator with `get_session`, and starts a successor (from
-the newest handoff for that scope) for one that is failed, archived, over
-its hard limit, or whose row is 24 h old. It changes nothing else. There is
-only ever one (`list_triggers` before creating one).
-
-The successor's prompt opens with words, never "/" (`create_session` refuses
-that), and loads the skill through the Skill tool (3.336). The daily check
-builds it from this template, filling in the scope, the dead session's id
-and the newest handoff for that scope:
-
-Successor prompt (exact):
-```
-Run the orchestrate skill (Skill tool, skill "orchestrate", args "<scope>"). Take over from <dead session id>: read <newest handoff for scope> first; confirm to <dead session id> by send_message.
-```
+The scheduled task "Orchestrator daily check" (`trig_019bZHfKofoRsWY2iBmXkDNd`,
+12:37 America/Chicago) was meant to restart dead orchestrators. It never
+could: a session a scheduled task starts has no repository, no skills and
+no `get_session`, `create_session` or `send_message` (tested 2026-12-06),
+and a connector for them cannot be attached from a session ("not
+available for this organization"). It was disabled 2026-12-08, not
+deleted. Re-enable it only if the user attaches the Claude Code Remote
+connector to it in the claude.ai UI and a test run shows those tools.
+Until then each orchestrator hands over before its limits (`SKILL.md`
+section 2), and past depth 6 the user starts the successor.
 
 ## G. History kept for the reasons it gives
 
@@ -169,3 +174,9 @@ Run the orchestrate skill (Skill tool, skill "orchestrate", args "<scope>"). Tak
   is. A handoff costs about 1.3M tokens of cache reads (writing ~107K at
   ~12x a read); a turn adds ~2.5K. Average cost per turn, handoff included:
   ~195K at a 150K limit, ~190K at 200K, ~202K at 250K, ~221K at 300K.
+* Usage review 2026-12-08 (36 handoffs, 12-03 to 12-08; physics-sim 17,
+  median 2.5 h apart, at 195K-420K): hence the size check at every wake,
+  the 400-word handoff with no chained reads and no owed records, the
+  push queue, the Pause line, cloud deletes by queue, no Thermos
+  exemption, the missing-reading rule, re-asking lost pop-ups, and this
+  section F's retirement.

@@ -1,6 +1,6 @@
 ---
 name: orchestrate
-description: "Act as the Orchestrator: read the plan board, pick claimable steps, and run worker agents on them, paced so the weekly usage quota lasts the whole week. Invoke it only when the user asks for an orchestrator (/orchestrate), or when a predecessor orchestrator's handoff prompt or the daily check names it. Never on your own initiative."
+description: "Act as the Orchestrator: read the plan board, pick claimable steps, and run worker agents on them, paced so the weekly usage quota lasts the whole week. Invoke it only when the user asks for an orchestrator (/orchestrate), or when a predecessor orchestrator's handoff prompt names it. Never on your own initiative."
 ---
 
 # Orchestrator (Physical AI Autonomous Rover)
@@ -28,7 +28,8 @@ every later turn. So read exactly this, nothing more:
 1. Your scope's newest handoff (`ls docs/handoffs | grep -i orchestr`) and
    any `HANDOFF-*-standing.md` of this week: standing orders, workers,
    what was learned.
-2. `docs/handoffs/ORCHESTRATORS.md`: who orchestrates what.
+2. `docs/handoffs/ORCHESTRATORS.md`: who orchestrates what, and its
+   **Pause** line (section 4).
 3. The board's actionable lines only (the full board is ~18K characters):
    `python tools/plan_section.py board | grep -E '^(free|claimed|conflict|unknown) '`.
 4. The queue's open requests only:
@@ -76,6 +77,9 @@ when you start, hand over or change your worker count.
     marked "(Recommended)"; the question standing on its own (step, the
     evidence in a line, what each answer leads to). With several waiting,
     ask the most blocking first and the next only after it is answered.
+    Record each answer (section file or handoff) the moment it comes. A
+    pop-up cut off by a restart or an event with no answer recorded is
+    asked again, once, at the next wake (six were lost so, 12-03 to 12-06).
     **Workers never ask the user:** a worker's question comes to you; you
     decide it, or, if it is one of the kinds above, ask it as your own
     pop-up and send the answer back to the worker.
@@ -133,28 +137,48 @@ With none left: handoff, your row's slots to 0, go idle.
 refill no slot. Worse, or any overage: start nothing, hand over, idle
 until `resetsAt`. `five_hour` not `allowed`: start nothing until reset. At
 85% of the week (the user's reading, if given; never ask) start no worker.
+**No `seven_day` entry is not a clear reading** (12-06 to 12-07 none
+showed): run at most half the standing count (at least 1) until one shows
+or the user gives a reading.
 
 **Worker count:** a standing order's count governs (the newest handoff);
-keep that many and refill as one ends. With none: REFERENCE B. Sonnet for
-mechanical steps and all reviewers; the session's model for design or
-safety work.
+keep that many and refill as one ends. With none: REFERENCE B. The count
+is yours to set within that count (or REFERENCE B's): never a pop-up
+(12-05 and 12-06 asked it three times), and never above it, a short
+triage worker included. Sonnet for mechanical steps and all reviewers; the session's
+model for design or safety work.
 
 **Your size:** `get_session` (no id) `context_usage.used_tokens`, checked
-after each batch. Above **200K**, finish what is in flight and hand over;
-never start a batch above **250K** (the user, 2026-12-03: a fresh session
-starts near 107K, and 200K is where a handoff's one-off cost balances the
-cost of re-reading a bigger context every turn; REFERENCE G). If it reads 0, hand over after about
-10 worker reports.
+**at every wake**: after each worker report, before each start, before
+each pop-up. Checked only after batches, orchestrators handed over at
+280K-420K (12-04 to 12-07). Above **200K**, start nothing new, finish
+what is in flight and hand over; above **250K**, hand over now: the
+owed-records subagent still runs first, nothing else starts (the user,
+2026-12-03: a fresh session starts near 107K, and 200K is where a
+handoff's one-off cost balances the cost of re-reading a bigger context
+every turn; REFERENCE G). If it reads 0, hand over after about 10 worker
+reports.
 
 **The handoff** (no owed records):
 
-* First clear your bookkeeping (REFERENCE E, by subagent). A handoff that
-  leaves records owed makes the successor read the same files again.
+* First clear your bookkeeping (REFERENCE E, by subagent in its own
+  worktree) and, if the day has ended, send the day's report (section 5).
+  **Write no handoff while a record is owed**: 12-03 to 12-08, owed
+  MERGED-STATE lines, Steps rows and day's reports rode from one handoff to
+  the next for up to 16 hours, each successor re-reading the same files.
 * Write `docs/handoffs/HANDOFF-<date><letter>-<scope>-orchestrator.md` on
-  `dev`: standing orders in force; each worker's session id, step, model,
-  state and estimate; questions for the user open; the last quota reading; the
-  week's ledger rows (REFERENCE C); what you learned. Short: the successor
-  reads it whole.
+  `dev`, **at most about 400 words, these headings only**:
+  * *Standing orders*: dated, one line each, only those not already in
+    CLAUDE.md or this skill.
+  * *Workers*: session id, step, model, state, estimate, push-queue place.
+  * *Questions open* for the user, each with your recommendation.
+  * *Quota*: the last reading and its time; your next-day wake's time.
+  * *Ledger*: the week's rows (REFERENCE C).
+  * *Learned*: at most five lines.
+
+  Never tell the successor to read another handoff, CLAUDE.md or this
+  skill (it reads section 0's list and nothing more); put the fact in as
+  a line instead. Handoffs that chained reads ran to 1,630 words.
 * **Check your lineage first** (the user, 2026-12-06). Every session
   `create_session` starts is a child of its starter, and `get_session` (no
   id) reports `lineage` (`depth`, `limit`; the limit was 8 on 2026-12-06).
@@ -170,9 +194,9 @@ cost of re-reading a bigger context every turn; REFERENCE G). If it reads 0, han
     recommended option "I started it". A session the user starts is depth
     0, so the chain starts again. Keep working until it confirms; the
     rest of this handoff is the same.
-  * A session started by a scheduled task cannot do this for you: on
-    2026-12-06 one had no repository, no skills and no `create_session` or
-    `send_message`.
+  * A scheduled task is never a successor path: on 2026-12-06 its session
+    had no repository, no skills and no `create_session` or
+    `send_message`, and that day ended with three successors.
 * `create_session` your successor: your `configured_model`, `effort`
   "high", source `dev`, title "Orchestrator (<scope>)". `create_session`
   refuses a prompt that opens with "/", so the prompt opens with words
@@ -183,8 +207,11 @@ cost of re-reading a bigger context every turn; REFERENCE G). If it reads 0, han
   Run the orchestrate skill (Skill tool, skill "orchestrate", args "<scope>"). Take over from <your id>: read <handoff> first; confirm to <your id> by send_message.
   ```
   When it confirms, tell each
-  running worker the new id, then stop. Never two successors; if none
-  confirms by the next event, start one more. One line in the day's report.
+  running worker the new id and delete your own pending wakes
+  (`list_triggers`; a stray `send_later` fires into a handed-over
+  session); the handoff names your next-day wake's time and the successor
+  sets its own. Then stop. Never two successors; if none confirms by the next
+  event, start one more. One line in the day's report.
 
 ## 3. Workers
 
@@ -203,15 +230,34 @@ cost of re-reading a bigger context every turn; REFERENCE G). If it reads 0, han
 * **Idle between events** (2026-12-01): wake only on a worker's report,
   a child-session event, a message, or a PR event. No timed wakes, `sleep`
   or `get_session` polling; a quiet worker is checked once, when another
-  event wakes you.
+  event wakes you (by `get_session`, not `list_events`: ~15K tokens a call).
+* **At every wake, first** your size (section 2) and the pause:
+  `git fetch -q origin dev && git show origin/dev:docs/handoffs/ORCHESTRATORS.md | grep -A2 '^\*\*Pause'`.
+  If it names your scope or "all", start nothing and let running workers
+  finish. **The user's pause or lift, told to any orchestrator, is written
+  by that orchestrator into the Pause line** (dated, docs-only push), not
+  relayed by the user (12-05, 12-06). The desktop reads it the same way.
 * **Check every report** on the pushed branch, not the worker's word:
   `git fetch origin plan/3.N-<slug>`, then `git log --stat` and the diff of
   what matters (a long diff to a subagent); the review record and the
-  `ready` pass; the numbers in the section file and pinned in a test.
-* **Approve** with "push to dev"; sequence branches that build on each
-  other. After the dev sha: bookkeeping (REFERENCE E, by subagent), the
-  twin's deploy and parity check if `web-twin/` changed (CLAUDE.md 6),
-  archive the worker.
+  `ready` pass; the numbers in the section file and pinned in a test. **A
+  risky change (CLAUDE.md 6) with no recorded Thermos pass goes back,
+  whatever its size**, and so does a `reviewed` record whose review was
+  not run (both happened 12-03).
+* **Approve** with "push to dev", **one worker at a time**: the next
+  worker gets it only after the previous reports its dev sha or gives up.
+  A gate run (25-45 min) loses to any push to `dev` (one push took five
+  tries on 12-03); a queue of your own cuts the races you cause. **Hold
+  your own docs pushes** (bookkeeping, registry, queue, handoff) while a
+  worker holds the turn, and push them together right after its dev sha.
+  Tell the waiting workers their place; they keep working meanwhile. Sequence
+  branches that build on each other. After the dev sha: bookkeeping
+  (REFERENCE E, by subagent), the twin's deploy and parity check if
+  `web-twin/` changed (CLAUDE.md 6), archive the worker.
+* **Branch deletes in the cloud** are refused by the proxy, every time
+  (D-16 to D-29 piled up): workers don't try; they name the branch in their
+  report (the cloud exception to PARALLEL-SESSIONS rule 11), and you append the day's list to `DESKTOP-QUEUE.md`'s branch
+  deletes in one docs push. The desktop clears it once a day (REFERENCE D).
 * **Send back** with the specific gap, at most twice; then stop the step
   and have the worker record why and release.
 * **Overrun:** a worker past about 2x its estimate with no pushed commit
@@ -238,7 +284,9 @@ Report to the user, short, also as one push notification (`PushNotification`
 via ToolSearch, one a day): pushed today (step, sha, criteria met or
 failed); stopped, sent back or parked and why; decisions taken under the
 user's approval, one line each; questions for the user open; quota and the
-next batch's first steps; in the cloud, the day's ledger rows. Then ONE
-`send_later` wake for the next day's batch (outside 06:00-09:00 Pacific).
-The scheduled task "Orchestrator daily check" restarts a dead orchestrator
-(REFERENCE F).
+next batch's first steps; in the cloud, the day's ledger rows. The report
+is owed until sent (12-07's never was), and a handoff waits for it. Then
+ONE `send_later` wake for the next day's batch (outside 06:00-09:00
+Pacific). Nothing restarts a dead orchestrator for you: the daily check
+was switched off 2026-12-08 (REFERENCE F), so hand over before your
+limits, not after.
