@@ -5,7 +5,7 @@ automatically. It states what is true now. Every per-phase record lives in
 the plan that built it (`docs/plans/`); the long version of this file is
 `docs/archive/CLAUDE-2026-10-06.md`, older reversals
 `docs/archive/CLAUDE-history-2026-09.md`; the pre-trim copy of 2026-12-01 is
-`docs/archive/CLAUDE-2026-12-01.md`.
+`docs/archive/CLAUDE-2026-12-01.md`; the pre-trim copy of 2026-12-08 is `docs/archive/CLAUDE-2026-12-08.md`.
 **Where an archive disagrees with this file, this file governs.**
 
 **Questions for the user (the user, 2026-11-23), every session and worker:
@@ -142,7 +142,7 @@ board` lists open steps. **Whoever merges moves the section's line to
 
 **Waiting on the user**
 
-* **Deploys:** the twin is live from `dev` `ecba72792` (2026-12-05, 3.331.G; under `v/<VERSION>-<sha12>/` since 3.310). Both Lambda functions from `e3736502c` (2026-12-04, change set `code-only-e3736502c`; 3.267, 3.309). Cloud sessions deploy the
+* **Deploys:** the twin is live from `dev` `f2939cf00` (2026-12-06, 3.105.B; under `v/<VERSION>-<sha12>/` since 3.310). Both Lambda functions from `e3736502c` (2026-12-04, change set `code-only-e3736502c`; 3.267, 3.309). Cloud sessions deploy the
   twin only (IAM `vision-picar-deployer`); the orchestrator does so unasked after a twin change
   lands, others ask (the user, 2026-11-21).
 * **The board's brain is `c1b43d59`** (2026-12-04, D-30): update it only when asked (`tools/jetson/README.md`).
@@ -158,24 +158,25 @@ board` lists open steps. **Whoever merges moves the section's line to
 * 3.315.C (C4 NOT MET 12-03; the Rover's rug and carpet crossings); 3.308.B (A1, A2, A3 FAILED 12-04: a 640x480 frame for the VLM).
 * 3.136.B-E, R: the board's steady state, latencies, heat, power; the sudo revert.
 * 3.151 (F2's new record).
+* 3.353: D (tilt), E (explore), and follow-ups F-J (route-health gate, the 110 s outage, stall timer, rover-1 track_scrub, a gym find on the Rover).
 * 3.143: V3's slippers miss; the soak's brain record (3.342) waits on a board run (3.342.B).
-* 3.105: a nav2 never up holds explore to its limit.
+* 3.105.B: measure the Jetson's nav2 lag before its image is rebuilt.
 * The tour's goal 6 (garage exit) fails 0/3 (3.57, 3.67, 3.68).
-* 3.70: room labels 46 of 90 (bar 95%); S6's tiers R2/R3 FAILED, S7 undid the collapse but FAILED labels 42/90 (12-02); S8, S9 FAILED D1 in the houses (56/57), the door finder's wide tier is OFF (`room_label_doors`); S6J on the Jetson; S4 and M1-M3 wait on a saved map.
+* 3.70: room labels 46 of 90 (bar 95%); S6-S9 FAILED (its file); the door finder's wide tier is OFF (`room_label_doors`); S6J on the Jetson; S4, M1-M3 wait on a saved map.
 * 3.175-3.178 (the user, 2026-11-12): 3.175 a moved target's memory; 3.176
-  a find in plain words (the model arm asks first); 3.178 a watch list (B closed, FAILED bars kept; C, G, H on the Rover).
+  a find in plain words (the model arm asks first); 3.178 a watch list (C, G, H on the Rover).
 * 3.307: B2, B3 done (`planner` key, off; live pair met 12-04); C (the user: spending, `POST /plan`), D (Rover).
 * 3.190: a cloud room prior (off by default); D, F FAILED, nothing ships. E: the Rover.
 * 3.202.C soak: waits on the desktop's exclusive lock.
-* ROS image: 3.211's check is met; the shared `:latest` is `dev` `c1b43d59` (D-30, 12-04); the Jetson's is `0980b3b55900` from `dev` `c1b43d59` (D-30, 12-04).
+* ROS image: 3.211's check is met; the shared `:latest` and the Jetson's (`0980b3b55900`) are from `dev` `c1b43d59` (D-30, 12-04).
 * 3.206 (amendment 4): B2's check, C: the user; D: 3.188.B. 3.234: B2 next, then C.
 * 3.237 (explore on three sensors): sim half done, nothing ships; D waits on the Rover.
 * 3.228.C: C1 not met, C2 FAILED; lidar-only explore is not working (the user): 3.237.
-* 3.244 stairs watch (off): H1-H5 wait on house frames. 3.250.B: the speed cap's live mission (a harness).
+* 3.244 stairs watch (off): H1-H5 wait on house frames.
 * Not built: a Stage 1 vision re-run on the lit renderer.
 
 **The Rover** (in hand; state: 3.140's log: L0 begun, nothing
-met; this unit's board ignores serial: defective; the replacement arrives late January 2027, the user 2026-12-05)
+met; this unit's board: serial RX dead (no fork flash), WiFi drives it (3.217), the user 2026-12-07; returned Sat 2026-12-12, the user 2026-12-08; replacement late January 2027)
 
 * **Mounting:** the dev kit mounts directly (request 258472 answered,
   3.140). Open: Waveshare 265625.
@@ -566,13 +567,7 @@ file has the why)
   a token in `ui.css`. UI tests open in Engineer mode (`open_twin()`;
   operator tests pass `engineer=False`) and seed a saved robot unless
   `first_run=True`.
-- **The shared `vision-picar-ros:latest`** was last rebuilt from `dev`
-  `aebbe919` (3.211.C, 2026-11-23: NavFn on Dijkstra; the board's image
-  owed); a bridge change after that needs your own tag.
-- **Live runs:** on Linux they need `PICAR_ROS_NETWORK=host`; a run at
-  laptop load above ~4 is invalid (3.79). Run the ROS container with
-  `-v picar-maps:/maps`, and start the robot on the dock (3.50.D). Maps
-  are a home's floor plan: never commit or upload one unasked.
+- **ROS image and live runs** (shared `:latest` tag, `PICAR_ROS_NETWORK=host`, load limit, maps are never committed unasked): `docs/guides/MERGED-STATE.md`, ROS and maps, "Carried from CLAUDE.md".
 - **The Jetson:** stop `picar-stack` and `picar-ngrok` before a bench
   (3.71); benches hold the local VLM off with `tools/jetson/vlm_hold.sh`
   and put it back as found (3.80). Its zram is off since 2026-10-17.

@@ -7,6 +7,9 @@
 #               mode pushes frames into this backend.
 # "hardware" -> robot/hardware_robot.py (R7): the UGV Rover's ESP32 motor
 #               board over serial (ROBOT_SERIAL; SIM_MOTOR_BOARD=fake in the sim)
+# "mujoco"   -> sim/mujoco_body/robot.py (3.329.B-2): the Rover as a MuJoCo
+#               contact body in the sim_map house, in process; needs
+#               `pip install -r requirements-mujoco.txt`. world.mode stays sim.
 mode: sim
 
 # How verbs reach the wheels -- PLAN-ros-alignment.md R4 (3.13).

@@ -1,0 +1,111 @@
+{
+ "candidates": [
+  {
+   "belief": 0.701,
+   "carried": false,
+   "disputed": false,
+   "first_step": 0,
+   "hits": 1,
+   "id": 3,
+   "label": "umbrella",
+   "last_step": 2,
+   "misses": 0,
+   "points": 3,
+   "reported": false,
+   "room": "entry",
+   "seen_seq": 0,
+   "votes": {
+    "umbrella": 1
+   },
+   "x_m": 2.771,
+   "y_m": 8.707
+  }
+ ],
+ "carried_from": null,
+ "carry_seq": 0,
+ "counts": {
+  "carried": 0,
+  "frames": 21,
+  "landmarks": 3,
+  "no_pose": 0,
+  "observations": 30,
+  "reported": 2,
+  "unplaced": 0
+ },
+ "frame_id": "map-d97a57b7",
+ "map_id": "slam-887ebe82",
+ "mission": "Find the shoes.",
+ "mission_id": "20261206T010430.597985Z-shoes",
+ "outcome": "found",
+ "params": {
+  "l_hit": 0.85,
+  "l_miss": -0.4,
+  "merge_m": 0.5,
+  "new_view_deg": 30.0,
+  "new_view_m": 0.5,
+  "report_belief": 0.8
+ },
+ "reported": [
+  {
+   "belief": 0.982,
+   "carried": false,
+   "disputed": false,
+   "first_step": 0,
+   "hits": 5,
+   "id": 2,
+   "label": "shoes",
+   "last_step": 20,
+   "misses": 0,
+   "points": 21,
+   "reported": true,
+   "room": "entry",
+   "seen_seq": 0,
+   "votes": {
+    "shoes": 5
+   },
+   "x_m": 1.074,
+   "y_m": 8.104
+  },
+  {
+   "belief": 0.846,
+   "carried": false,
+   "disputed": false,
+   "first_step": 0,
+   "hits": 2,
+   "id": 1,
+   "label": "shoe bench",
+   "last_step": 5,
+   "misses": 0,
+   "points": 6,
+   "reported": true,
+   "room": "entry",
+   "seen_seq": 0,
+   "votes": {
+    "shoe bench": 2
+   },
+   "x_m": 0.929,
+   "y_m": 9.569
+  }
+ ],
+ "set_aside": [],
+ "watch": {
+  "gate": 0.9,
+  "held": 0,
+  "items": [
+   "keys",
+   "wallet",
+   "phone",
+   "glasses",
+   "remote"
+  ],
+  "pinned": 0,
+  "pins": {
+   "glasses": [],
+   "keys": [],
+   "phone": [],
+   "remote": [],
+   "wallet": []
+  },
+  "rule": "label"
+ }
+}

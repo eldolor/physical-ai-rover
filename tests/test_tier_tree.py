@@ -152,7 +152,10 @@ STATE_KEYS = ("_consecutive_turn_deg", "_local_turn", "_dead_reckoned", "_steer_
 # 3.91.C changes behaviour on purpose (a remembered no, the disagreement
 # question): off here, and its counters left out, so the trees are compared
 # with the code they replaced (tests/test_tier_remember_no.py covers it on).
-C_OFF = {"remember_no": False}
+C_OFF = {"remember_no": False,
+         # 3.353.C counts the turn the odometry reports: off here for the
+         # same reason (tests/test_spin_guard_measured.py covers it on).
+         "spin_guard_measured": False}
 C_STATS = ("rejections", "releases", "cannot_tell", "masked_frames")
 
 
@@ -175,7 +178,8 @@ def _scene(scene):
     off)."""
     if isinstance(scene, dict) and isinstance(scene.get("_tier"), dict):
         scene = {**scene, "_tier": {k: v for k, v in scene["_tier"].items()
-                                    if k not in ("rejected", "probation", "candidate_refused")}}
+                                    if k not in ("rejected", "probation", "candidate_refused",
+                                                 "spin_guard")}}
     return scene
 
 

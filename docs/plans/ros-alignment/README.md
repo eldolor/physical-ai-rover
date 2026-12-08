@@ -346,6 +346,15 @@ numbered 3.18 here. New sections: `python tools/plan_section.py new`
 | [3.340](3.340-r1-page-timed.md) | R1 results page, uploads and the serial timed runs (3.332.R1) |
 | [3.341](3.341-r1-mujoco.md) | R1 MuJoCo arm: settings, adapter, untimed sweeps (3.332.R1) |
 | [3.342](3.342-soak-brain-record.md) | The soak keeps a brain record: explore's goals, approaches and arrival inputs (3.143's gap) |
+| [3.343](3.343-r1-drake-hydro-b.md) | R1 Drake hydroelastic a13 sweep, slice B |
+| [3.344](3.344-r1-drake-hydro-a.md) | R1 Drake hydroelastic a13 sweep, slice A |
+| [3.345](3.345-r1-genesis-slice-3.md) | R1 Genesis a13 sweep, slice 3: H5, H6, H2, H8 |
+| [3.346](3.346-r1-genesis-slice-2.md) | R1 Genesis a13 sweep, slice 2: H11, H1, H7 |
 | [3.347](3.347-r1-chrono.md) | R1 Chrono arm: adapter and untimed a13 sweep |
 | [3.348](3.348-gemini-er2-ab.md) | Gemini Robotics-ER 2 against the cloud calls: an A/B on pinned frames |
+| [3.349](3.349-r1-mujoco-h3-shards.md) | R1 MuJoCo H3 in shards (a 3.341 slice; NOT MEASURED, stopped by the user) |
+| [3.350](3.350-contact-runs-c1a-timing.md) | 3.331.C's c1_a test runs in the timing pass (load-flaky under xdist) |
+| [3.351](3.351-r1-judge-fixes.md) | R1's shared judge fixes (carries 3.329.J) |
+| [3.352](3.352-rover-d-fit.md) | 3.329.D early: fit-only Rover runs (D7, D1, D3, D2 on hardwood) |
+| [3.353](3.353-find-gym-tuning.md) | Find missions on the Rover: the 12-08 gym record and the cold search's tuning |
 <!-- /sections -->

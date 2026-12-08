@@ -80,13 +80,16 @@ applied here, except the two this section says why not.
   2026-12-05, after a second-opinion review: the compliant contact is "a
   linear contact of stiffness k = load / deflection, statically AND
   dynamically"). **rigid**: the Rover's geoms carry the default (0.004, 1)
-  and `solimp`. **compliant_1.5mm, compliant_3mm**: the Rover's collision
-  geoms (tyres and chassis boxes: "every Rover-to-scene and Rover-to-floor
-  contact") carry **`solimp` (0.1, 0.1, 0.001, 0.5, 2)** and `solref` (tau,
+  and `solimp`. **compliant_1.5mm, compliant_3mm**: the Rover's tyres
+  (R1: also the chassis boxes, "every Rover-to-scene and Rover-to-floor
+  contact"; since 3.351 J2 the chassis boxes keep the rigid default on
+  every point, the tyre being the Rover's only compliance) carry **`solimp` (0.1, 0.1, 0.001, 0.5, 2)** and `solref` (tau,
   **0.3**), tau **bisected in log space** (from 2 dt) until the Rover's chassis at
   rest on H0's flat floor sinks `common.static_deflection(P, point)` below
   the rigid run's, within 2 %, after **4 s** at rest. Cached in
-  `R1/results/mujoco/calib-default.json` per compliance, mass and centre of
+  `R1/results/mujoco/calib-default.json` (R1's; since 3.351 J2 changed the
+  fingerprint, new entries go to `calib-default-j2.json` beside it, or to
+  `$R1_MUJOCO_CALIB_DIR`, so R1's file is never overwritten) per compliance, mass and centre of
   mass (not by the whole point, as ADAPTER.md's soft-layer row puts it: the
   sink at rest does not depend on the motor or the driven wheels, which hold
   at zero speed). Each entry carries its target and a digest of MuJoCo's
@@ -318,7 +321,7 @@ All run on this container's CPU (no GPU); rendering is EGL with Mesa.
 ## Engine limits found (recorded, as Drake and Genesis did)
 
 Each is a property of MuJoCo 4.1.0 under these settings, found before any
-recorded run; each is carried into R1's results by name, for R2 to judge.
+recorded run unless its entry says otherwise; each is carried into R1's results by name, for R2 to judge.
 
 1. **Soft-constraint stiffness falls at sub-millimetre amplitude** (the
    orchestrator named it, 2026-12-05). The compliant contact's quasi-static
@@ -357,6 +360,30 @@ recorded run; each is carried into R1's results by name, for R2 to judge.
    vertical rays at a face centroid and a vertex, 400 oblique rays at
    11-23 degrees within 0.1 mm of the top, the floor unchanged). **R1 reports MuJoCo as
    needing this correction, not as clean.**
+
+7. **Rigid contact cannot stay under a quarter of a 0.5 mm feature**
+   (found by a recorded run, H7 at e5a3e4db7, 2026-12-05; recorded under the
+   orchestrator's ruling, under the user's approval of 2026-12-03). At
+   solref 0.004 and solimp 0.9/0.95/0.001, a rigid wheel on H7's 0.5 mm sheet
+   sinks up to 0.29 mm. H12's limit there is 0.125 mm at rest and 0.25 mm in
+   impacts, so 40/40 resting runs and 102/122 moving runs fail. R1 changes no
+   setting mid-round; a stiffer thin-body setting is an R2 candidate.
+
+8. **A locked-wheel stop springs back** (found by a recorded run, H0 at
+   e5a3e4db7, 2026-12-06; traced by `h0_probe.py` under the orchestrator's
+   ruling, under the user's approval of 2026-12-03). The friction rows are
+   soft constraints (limit 3), so a braking wheel's contact stores tangential
+   energy and returns it once the rover stops. At 0.5 m/s on mu 1.0 the CoM
+   goes 0.93-0.99 of v^2/2 mu g, then is thrown back 5.8-6.6 mm at up to
+   0.34 v0 on compliant points (2.5 mm on rigid). Friction stays inside the
+   cone on every step (|F_t|/(mu F_n) <= 1.0000) and the whole rover obeys
+   Newton exactly (the contacts' impulse is m v0 horizontally and m g T
+   vertically). The wheels lock within about 10 ms of the cut, and the
+   summed normal force peaks at 2.0-2.3 mg on compliant points and 8.3 mg on
+   rigid ones, so the deceleration is front-loaded. H0's judge, the
+   chassis' net travel against v^2/2 mu g, reads both effects as a stop
+   shorter than friction allows (`probes/h0-probe-default.json`; the
+   section's file has the numbers).
 
 ## Revision
 

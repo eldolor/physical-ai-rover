@@ -1,0 +1,8 @@
+# 3.329: the MuJoCo body (sim/mujoco_body/). Optional, like requirements-perception.txt:
+# nothing else in the repo imports it, and its tests skip without it.
+#
+#   pip install -r requirements-mujoco.txt
+#
+# Pinned to the version 3.329.A1 measured. Rendering a video also needs EGL
+# (apt libegl1 libgles2 libegl-mesa0 libgl1-mesa-dri libgbm1, MUJOCO_GL=egl).
+mujoco==4.1.0

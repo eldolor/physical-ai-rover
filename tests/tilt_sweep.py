@@ -90,6 +90,16 @@ def _wheel_over(robot, world) -> bool:
     return False
 
 
+def _lead_axle_over_m(robot, world, direction: int) -> float:
+    """3.353.D: how far the leading axle's centre (the front axle driving
+    forward, the rear one reversing) is past a straight edge's line
+    (`EDGE_Y_M`, the drops toward +y), metres; negative before it. Ground
+    truth: the sim's pose and the body's axles, never the guard."""
+    axles = robot.chassis.p.axle_x_m
+    ax = max(axles) if direction > 0 else min(axles)
+    return world.y * CELL_M + ax * math.sin(world.theta) - EDGE_Y_M
+
+
 def _edge_gap_m(robot, world) -> float:
     """The centre of mass's distance to the nearest drop cell, metres."""
     x, y = robot.com_xy_m()
@@ -140,13 +150,14 @@ class Car:
 def run(kind: str, body: str, speed: float, angle_deg: float, seed: int,
         direction: int = 1, guard: bool = True, max_travel_m: float = 1.0,
         bump: str = None, trip_m: float = None, decel: float = None,
-        depth_m: float = None, extra: tuple = None) -> dict:
+        depth_m: float = None, extra: tuple = None, axle: bool = False) -> dict:
     """One approach. `kind`: edge, corner, threshold_edge or flat (with
     `bump` laid across the path). The robot starts 0.35-0.55 m (CoM) from
     the edge, heading `angle_deg` off square toward it (`direction` -1:
     backing toward it; `depth_m`: the drop's depth, 3.315's C3, else the
     chassis model's DROP_DEPTH_M; `extra`: 3.315's stress strips,
-    `_lay_extra()`)."""
+    `_lay_extra()`; `axle`: 3.353.D's ground-truth fields, off so the rows
+    other steps pin stay as recorded)."""
     rng = random.Random(seed)
     world = GridWorld(layout_of("flat" if kind == "flat" else kind), {"room": set()})
     world.bumps = []
@@ -189,6 +200,7 @@ def run(kind: str, body: str, speed: float, angle_deg: float, seed: int,
     min_gap = math.inf
     wheel_over = None           # 3.315: None, or whether the guard had tripped when a hub went over
     tripped_gap = None
+    lead_over = -math.inf       # 3.353.D: the leading axle's farthest point past the edge
     ticks = 0
     start = (world.x, world.y)
     held_ticks = 0
@@ -207,6 +219,8 @@ def run(kind: str, body: str, speed: float, angle_deg: float, seed: int,
             tripped_gap = _edge_gap_m(robot, world)
         car.command(left, right)
         car.run_period()
+        if axle and kind == "edge":
+            lead_over = max(lead_over, _lead_axle_over_m(robot, world, direction))
         if kind != "flat":
             min_gap = min(min_gap, _edge_gap_m(robot, world))
             if wheel_over is None and _wheel_over(robot, world):
@@ -231,7 +245,11 @@ def run(kind: str, body: str, speed: float, angle_deg: float, seed: int,
            "min_gap_cm": None if min_gap == math.inf else round(min_gap * 100, 1),
            "hub_over": wheel_over is not None, "tripped_before_hub_over": wheel_over,
            "state": tilt.state if tilt else None}
+    if axle:
+        out["lead_axle_over_cm"] = None if lead_over == -math.inf else round(lead_over * 100, 2)
     if tilt is not None and tilt.trips and not fell:
+        if axle:
+            out["hub_over_at_end"] = _wheel_over(robot, world)     # 3.353.D: after the back-off
         out.update(_after_trip(robot, world, safety, tilt))
     return out
 

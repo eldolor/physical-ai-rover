@@ -1,0 +1,48 @@
+{
+ "frames": 47594,
+ "span_s": 2442.1,
+ "events": [
+  {
+   "at": 6767.916,
+   "end": "rear",
+   "logged_drop_cm": 0.64,
+   "frames_in_window": 78,
+   "replay_peak_cm": 1.16,
+   "replay_at_trip_cm": 0.79
+  },
+  {
+   "at": 6780.165,
+   "end": "front",
+   "logged_drop_cm": 0.67,
+   "frames_in_window": 79,
+   "replay_peak_cm": 0.63,
+   "replay_at_trip_cm": 0.63
+  },
+  {
+   "at": 7286.018,
+   "end": "front",
+   "logged_drop_cm": 1.05,
+   "frames_in_window": 78,
+   "replay_peak_cm": 1.05,
+   "replay_at_trip_cm": 0.95
+  }
+ ],
+ "max_front_cm": 2.56,
+ "max_rear_cm": 2.17,
+ "excursions": {
+  "0.6": 13,
+  "1.0": 11,
+  "1.5": 11,
+  "1.6": 10,
+  "1.8": 5,
+  "2.0": 3
+ },
+ "judged_excursions": {
+  "0.6": 2,
+  "1.0": 1,
+  "1.5": 0,
+  "1.6": 0,
+  "1.8": 0,
+  "2.0": 0
+ }
+}

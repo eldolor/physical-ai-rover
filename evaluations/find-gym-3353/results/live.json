@@ -1,0 +1,1849 @@
+{
+ "target": "red backpack",
+ "max_steps": 120,
+ "status": {
+  "running": false,
+  "outcome": "out_of_budget",
+  "end_state": "out_of_budget",
+  "end_reason": "step backstop of 120 reached (derived from the 1800 s time limit)",
+  "end_code": null,
+  "cancelled_by": null,
+  "report": {
+   "rooms_entered": [
+    "hallway",
+    "kitchen",
+    "living room"
+   ],
+   "goals_reached": [],
+   "coverage": 1.0,
+   "mapped_free_m2": 9.18,
+   "map_id": "sim-grid",
+   "map_version": 1
+  },
+  "budget": {
+   "time_limit_s": 1800.0,
+   "elapsed_s": 37.9,
+   "paused_s": 0.0,
+   "battery_floor_v": 10.5,
+   "battery_v": null,
+   "home": {},
+   "cloud_calls": null,
+   "cloud_call_limit": null
+  },
+  "error": null,
+  "paused": null,
+  "holds": {
+   "count": 0,
+   "held_s": 0.0
+  },
+  "held_since_confirm": false,
+  "dock": {
+   "x_m": 1.95,
+   "y_m": 1.3499999999999999,
+   "theta": 90.0,
+   "source": "start"
+  },
+  "saved_map": {
+   "frame_id": null,
+   "map_id": "sim-grid",
+   "reloaded": false
+  },
+  "return": {
+   "state": "skipped",
+   "reason": "no_nav2"
+  },
+  "charge": null,
+  "policy": "tiered",
+  "job": "find",
+  "started_by": null,
+  "survey": null,
+  "room_labels": null,
+  "request": null,
+  "room_hint": null,
+  "room_prior": null,
+  "planner": null,
+  "mission_id": "20261208t025356.282865z-red-backpack",
+  "mission": "Find the red backpack.",
+  "target_object": "red backpack",
+  "target_room": null,
+  "step": 120,
+  "max_steps": 120,
+  "found": false,
+  "room_reached": false,
+  "complete": false,
+  "last_action": "FORWARD",
+  "turns": {
+   "count": 105,
+   "reversals": 0,
+   "last_turn_deg": 45,
+   "share": 0.875,
+   "spinning": true
+  },
+  "last_reasoning": "[cloud: candidate_sighting] target center -- [reactive tier, cloud call dispatched] dispatched -- steering on local sighting (center)",
+  "rooms_visited": [
+   "hallway",
+   "kitchen",
+   "living room"
+  ],
+  "rooms_searched": [
+   "hallway",
+   "kitchen",
+   "living room"
+  ],
+  "vision_failures": 0,
+  "camera_failures": 0,
+  "link_failures": 0,
+  "tier": {
+   "cloud_called": true,
+   "trigger": "candidate_sighting",
+   "cloud_landed": false,
+   "models": {
+    "detector": "sim ground truth",
+    "scorer": null,
+    "proposer": null,
+    "target": "red backpack",
+    "crop_source": "frame_reported"
+   },
+   "corroboration": null,
+   "in_flight": "candidate_sighting",
+   "in_flight_tier": "cloud",
+   "local_called": null,
+   "local_landed": null,
+   "holding": "RIGHT",
+   "rejected": null,
+   "probation": false,
+   "candidate_refused": false,
+   "vocabulary": null,
+   "pacing": {
+    "rule": "frames",
+    "frames_absent": 0,
+    "frames_bar": 6,
+    "cloud_frames_bar": 6,
+    "cm_since_call": 0.0,
+    "cm_bar": null,
+    "odometry_usable": true,
+    "reason": "cold_search_after_cm is not set"
+   },
+   "spin_guard": {
+    "turned_deg": 0.0,
+    "commanded_deg": 0.0,
+    "bar_deg": 720,
+    "basis": "odometry",
+    "fallbacks": 0
+   },
+   "stats": {
+    "cloud_ms": {
+     "n": 22,
+     "p50": 9,
+     "p90": 18,
+     "p99": 20,
+     "max": 20,
+     "mean": 11
+    },
+    "perception_ms": {
+     "n": 120,
+     "p50": 0,
+     "p90": 0,
+     "p99": 0,
+     "max": 0,
+     "mean": 0
+    },
+    "local_ms": null,
+    "local_calls": 0,
+    "local": {},
+    "escalations": 0,
+    "guarded": 0,
+    "local_triggers": {},
+    "local_frame": {},
+    "local_vlm": {
+     "state": "off"
+    },
+    "local_frame_calls": 0,
+    "local_frame_ms": null,
+    "frame_escalations": {},
+    "local_direction": {},
+    "local_direction_ms": null,
+    "candidate_steers": 0,
+    "cloud_errors": 0,
+    "cloud_answers_dropped": 0,
+    "rejections": {
+     "cloud": 5
+    },
+    "releases": {
+     "turned": 5
+    },
+    "cannot_tell": 0,
+    "masked_frames": 5,
+    "frames": 120,
+    "frames_skipped": 0,
+    "vote": null,
+    "cloud_calls": 23,
+    "claims": 0,
+    "corroborated": 0,
+    "verdicts": {
+     "no_claim": 22
+    },
+    "frames_per_call": 5.22,
+    "triggers": {
+     "mission_start": 1,
+     "cold_search": 16,
+     "candidate_sighting": 6
+    },
+    "perception": {
+     "absent": 103,
+     "detected": 17
+    }
+   }
+  },
+  "perception": {
+   "status": "detected",
+   "crop_source": "frame_reported",
+   "reason": "",
+   "synthesised": true,
+   "pan_deg": 0.0,
+   "tilt_deg": 0.0,
+   "bearing_deg": -2.21,
+   "match_margin": 1.0,
+   "match_probability": 1.0,
+   "similarity": 1.0,
+   "label": "red backpack",
+   "candidates": 1,
+   "box_share": null
+  },
+  "arrival": {
+   "state": "approaching",
+   "streak": 0,
+   "reason": "not yet within the radius",
+   "bearing_deg": -2.2,
+   "range_m": 0.775,
+   "radius_m": 0.4,
+   "source": "perception"
+  },
+  "arrival_verdicts": [],
+  "late_confirmation": null,
+  "last_frame_seq": null,
+  "ticks": 120,
+  "seconds_since_last_tick": 0.08,
+  "tick_rate_hz": 3.156,
+  "sighting": null,
+  "stuck_episodes": 0,
+  "cooling_down_s": null,
+  "explore": null,
+  "tier_search": "cloud",
+  "inventory": {
+   "frames": 120,
+   "observations": 55,
+   "unplaced": 0,
+   "no_pose": 0,
+   "landmarks": 3,
+   "reported": 3,
+   "carried": 0
+  },
+  "log_tail": [
+   "step 102: RIGHT (ok) -- target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT",
+   "step 103: RIGHT (ok) -- target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT",
+   "step 104: RIGHT (ok) -- target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT",
+   "step 105: RIGHT (ok) -- target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT",
+   "step 106: RIGHT (ok) -- [cloud: cold_search] target not visible -- [reactive tier, cloud call dispatched] dispatched -- holding last cloud goal RIGHT",
+   "step 107: RIGHT (ok) -- target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT",
+   "step 108: FORWARD (ok) -- target center -- [reactive tier, no cloud call] no trigger (detected) -- steering on local sighting (center)",
+   "step 109: FORWARD (ok) -- [cloud: candidate_sighting] target center -- [reactive tier, cloud call dispatched] dispatched -- steering on local sighting (center)",
+   "step 110: RIGHT (ok) -- target center -- [reactive tier, no cloud call] no trigger (detected) -- not steering at a candidate the cloud said is not the target -- holding last cloud goal RIGHT",
+   "step 111: RIGHT (ok) -- target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT",
+   "step 112: RIGHT (ok) -- target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT",
+   "step 113: RIGHT (ok) -- target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT",
+   "step 114: RIGHT (ok) -- target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT",
+   "step 115: RIGHT (ok) -- target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT",
+   "step 116: RIGHT (ok) -- [cloud: cold_search] target not visible -- [reactive tier, cloud call dispatched] dispatched -- holding last cloud goal RIGHT",
+   "step 117: RIGHT (ok) -- target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT",
+   "step 118: FORWARD (ok) -- target center -- [reactive tier, no cloud call] no trigger (detected) -- steering on local sighting (center)",
+   "step 119: FORWARD (ok) -- [cloud: candidate_sighting] target center -- [reactive tier, cloud call dispatched] dispatched -- steering on local sighting (center)",
+   "inventory: 3 reported, 0 candidates from 120 frames -- red backpack, refrigerator, sofa",
+   "mission ended (out_of_budget): step backstop of 120 reached (derived from the 1800 s time limit)"
+  ],
+  "fault": "none",
+  "cloud": {
+   "state": "reachable",
+   "since": 1796698436.3309975,
+   "checked_at": 1796698466.3536522,
+   "age_s": 7.992684826022014,
+   "probes": 3,
+   "probe_s": 15.0
+  },
+  "recording": null
+ },
+ "readouts": [
+  {
+   "step": 0,
+   "action": null,
+   "spin_guard": null,
+   "reasoning": null
+  },
+  {
+   "step": 1,
+   "action": "RIGHT",
+   "spin_guard": {
+    "turned_deg": 45.0,
+    "commanded_deg": 45.0,
+    "bar_deg": 720,
+    "basis": null,
+    "fallbacks": 0
+   },
+   "reasoning": "[cloud: mission_start] target not visible -- [reactive tier, cloud call dispatched] dispatched"
+  },
+  {
+   "step": 2,
+   "action": "RIGHT",
+   "spin_guard": {
+    "turned_deg": 90.0,
+    "commanded_deg": 90.0,
+    "bar_deg": 720,
+    "basis": "odometry",
+    "fallbacks": 0
+   },
+   "reasoning": "target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT"
+  },
+  {
+   "step": 3,
+   "action": "RIGHT",
+   "spin_guard": {
+    "turned_deg": 135.0,
+    "commanded_deg": 135.0,
+    "bar_deg": 720,
+    "basis": "odometry",
+    "fallbacks": 0
+   },
+   "reasoning": "target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT"
+  },
+  {
+   "step": 4,
+   "action": "RIGHT",
+   "spin_guard": {
+    "turned_deg": 180.0,
+    "commanded_deg": 180.0,
+    "bar_deg": 720,
+    "basis": "odometry",
+    "fallbacks": 0
+   },
+   "reasoning": "target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT"
+  },
+  {
+   "step": 5,
+   "action": "RIGHT",
+   "spin_guard": {
+    "turned_deg": 225.0,
+    "commanded_deg": 225.0,
+    "bar_deg": 720,
+    "basis": "odometry",
+    "fallbacks": 0
+   },
+   "reasoning": "target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT"
+  },
+  {
+   "step": 6,
+   "action": "RIGHT",
+   "spin_guard": {
+    "turned_deg": 270.0,
+    "commanded_deg": 270.0,
+    "bar_deg": 720,
+    "basis": "odometry",
+    "fallbacks": 0
+   },
+   "reasoning": "target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT"
+  },
+  {
+   "step": 7,
+   "action": "RIGHT",
+   "spin_guard": {
+    "turned_deg": 315.0,
+    "commanded_deg": 315.0,
+    "bar_deg": 720,
+    "basis": "odometry",
+    "fallbacks": 0
+   },
+   "reasoning": "[cloud: cold_search] target not visible -- [reactive tier, cloud call dispatched] dispatched -- holding last cloud goal RIGHT"
+  },
+  {
+   "step": 8,
+   "action": "RIGHT",
+   "spin_guard": {
+    "turned_deg": 360.0,
+    "commanded_deg": 360.0,
+    "bar_deg": 720,
+    "basis": "odometry",
+    "fallbacks": 0
+   },
+   "reasoning": "target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT"
+  },
+  {
+   "step": 9,
+   "action": "RIGHT",
+   "spin_guard": {
+    "turned_deg": 405.0,
+    "commanded_deg": 405.0,
+    "bar_deg": 720,
+    "basis": "odometry",
+    "fallbacks": 0
+   },
+   "reasoning": "target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT"
+  },
+  {
+   "step": 10,
+   "action": "RIGHT",
+   "spin_guard": {
+    "turned_deg": 450.0,
+    "commanded_deg": 450.0,
+    "bar_deg": 720,
+    "basis": "odometry",
+    "fallbacks": 0
+   },
+   "reasoning": "target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT"
+  },
+  {
+   "step": 11,
+   "action": "RIGHT",
+   "spin_guard": {
+    "turned_deg": 495.0,
+    "commanded_deg": 495.0,
+    "bar_deg": 720,
+    "basis": "odometry",
+    "fallbacks": 0
+   },
+   "reasoning": "target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT"
+  },
+  {
+   "step": 12,
+   "action": "RIGHT",
+   "spin_guard": {
+    "turned_deg": 540.0,
+    "commanded_deg": 540.0,
+    "bar_deg": 720,
+    "basis": "odometry",
+    "fallbacks": 0
+   },
+   "reasoning": "target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT"
+  },
+  {
+   "step": 13,
+   "action": "RIGHT",
+   "spin_guard": {
+    "turned_deg": 585.0,
+    "commanded_deg": 585.0,
+    "bar_deg": 720,
+    "basis": "odometry",
+    "fallbacks": 0
+   },
+   "reasoning": "[cloud: cold_search] target not visible -- [reactive tier, cloud call dispatched] dispatched -- holding last cloud goal RIGHT"
+  },
+  {
+   "step": 14,
+   "action": "RIGHT",
+   "spin_guard": {
+    "turned_deg": 630.0,
+    "commanded_deg": 630.0,
+    "bar_deg": 720,
+    "basis": "odometry",
+    "fallbacks": 0
+   },
+   "reasoning": "target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT"
+  },
+  {
+   "step": 15,
+   "action": "RIGHT",
+   "spin_guard": {
+    "turned_deg": 675.0,
+    "commanded_deg": 675.0,
+    "bar_deg": 720,
+    "basis": "odometry",
+    "fallbacks": 0
+   },
+   "reasoning": "target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT"
+  },
+  {
+   "step": 16,
+   "action": "RIGHT",
+   "spin_guard": {
+    "turned_deg": 720.0,
+    "commanded_deg": 720.0,
+    "bar_deg": 720,
+    "basis": "odometry",
+    "fallbacks": 0
+   },
+   "reasoning": "target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT"
+  },
+  {
+   "step": 17,
+   "action": "FORWARD",
+   "spin_guard": {
+    "turned_deg": 0.0,
+    "commanded_deg": 0.0,
+    "bar_deg": 720,
+    "basis": "odometry",
+    "fallbacks": 0
+   },
+   "reasoning": "target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT -- spin guard: 720 degrees of turning without a detection, forcing FORWARD (turned 720 by odometry; 720 commanded)"
+  },
+  {
+   "step": 18,
+   "action": "RIGHT",
+   "spin_guard": {
+    "turned_deg": 45.0,
+    "commanded_deg": 45.0,
+    "bar_deg": 720,
+    "basis": "odometry",
+    "fallbacks": 0
+   },
+   "reasoning": "target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT"
+  },
+  {
+   "step": 19,
+   "action": "RIGHT",
+   "spin_guard": {
+    "turned_deg": 90.0,
+    "commanded_deg": 90.0,
+    "bar_deg": 720,
+    "basis": "odometry",
+    "fallbacks": 0
+   },
+   "reasoning": "[cloud: cold_search] target not visible -- [reactive tier, cloud call dispatched] dispatched -- holding last cloud goal RIGHT"
+  },
+  {
+   "step": 20,
+   "action": "RIGHT",
+   "spin_guard": {
+    "turned_deg": 135.0,
+    "commanded_deg": 135.0,
+    "bar_deg": 720,
+    "basis": "odometry",
+    "fallbacks": 0
+   },
+   "reasoning": "target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT"
+  },
+  {
+   "step": 21,
+   "action": "RIGHT",
+   "spin_guard": {
+    "turned_deg": 180.0,
+    "commanded_deg": 180.0,
+    "bar_deg": 720,
+    "basis": "odometry",
+    "fallbacks": 0
+   },
+   "reasoning": "target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT"
+  },
+  {
+   "step": 22,
+   "action": "RIGHT",
+   "spin_guard": {
+    "turned_deg": 225.0,
+    "commanded_deg": 225.0,
+    "bar_deg": 720,
+    "basis": "odometry",
+    "fallbacks": 0
+   },
+   "reasoning": "target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT"
+  },
+  {
+   "step": 23,
+   "action": "RIGHT",
+   "spin_guard": {
+    "turned_deg": 270.0,
+    "commanded_deg": 270.0,
+    "bar_deg": 720,
+    "basis": "odometry",
+    "fallbacks": 0
+   },
+   "reasoning": "target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT"
+  },
+  {
+   "step": 24,
+   "action": "RIGHT",
+   "spin_guard": {
+    "turned_deg": 315.0,
+    "commanded_deg": 315.0,
+    "bar_deg": 720,
+    "basis": "odometry",
+    "fallbacks": 0
+   },
+   "reasoning": "target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT"
+  },
+  {
+   "step": 25,
+   "action": "RIGHT",
+   "spin_guard": {
+    "turned_deg": 360.0,
+    "commanded_deg": 360.0,
+    "bar_deg": 720,
+    "basis": "odometry",
+    "fallbacks": 0
+   },
+   "reasoning": "[cloud: cold_search] target not visible -- [reactive tier, cloud call dispatched] dispatched -- holding last cloud goal RIGHT"
+  },
+  {
+   "step": 26,
+   "action": "RIGHT",
+   "spin_guard": {
+    "turned_deg": 405.0,
+    "commanded_deg": 405.0,
+    "bar_deg": 720,
+    "basis": "odometry",
+    "fallbacks": 0
+   },
+   "reasoning": "target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT"
+  },
+  {
+   "step": 27,
+   "action": "RIGHT",
+   "spin_guard": {
+    "turned_deg": 450.0,
+    "commanded_deg": 450.0,
+    "bar_deg": 720,
+    "basis": "odometry",
+    "fallbacks": 0
+   },
+   "reasoning": "target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT"
+  },
+  {
+   "step": 28,
+   "action": "RIGHT",
+   "spin_guard": {
+    "turned_deg": 495.0,
+    "commanded_deg": 495.0,
+    "bar_deg": 720,
+    "basis": "odometry",
+    "fallbacks": 0
+   },
+   "reasoning": "target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT"
+  },
+  {
+   "step": 29,
+   "action": "RIGHT",
+   "spin_guard": {
+    "turned_deg": 540.0,
+    "commanded_deg": 540.0,
+    "bar_deg": 720,
+    "basis": "odometry",
+    "fallbacks": 0
+   },
+   "reasoning": "target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT"
+  },
+  {
+   "step": 30,
+   "action": "RIGHT",
+   "spin_guard": {
+    "turned_deg": 585.0,
+    "commanded_deg": 585.0,
+    "bar_deg": 720,
+    "basis": "odometry",
+    "fallbacks": 0
+   },
+   "reasoning": "target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT"
+  },
+  {
+   "step": 31,
+   "action": "RIGHT",
+   "spin_guard": {
+    "turned_deg": 630.0,
+    "commanded_deg": 630.0,
+    "bar_deg": 720,
+    "basis": "odometry",
+    "fallbacks": 0
+   },
+   "reasoning": "[cloud: cold_search] target not visible -- [reactive tier, cloud call dispatched] dispatched -- holding last cloud goal RIGHT"
+  },
+  {
+   "step": 32,
+   "action": "RIGHT",
+   "spin_guard": {
+    "turned_deg": 675.0,
+    "commanded_deg": 675.0,
+    "bar_deg": 720,
+    "basis": "odometry",
+    "fallbacks": 0
+   },
+   "reasoning": "target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT"
+  },
+  {
+   "step": 33,
+   "action": "RIGHT",
+   "spin_guard": {
+    "turned_deg": 720.0,
+    "commanded_deg": 720.0,
+    "bar_deg": 720,
+    "basis": "odometry",
+    "fallbacks": 0
+   },
+   "reasoning": "target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT"
+  },
+  {
+   "step": 34,
+   "action": "FORWARD",
+   "spin_guard": {
+    "turned_deg": 0.0,
+    "commanded_deg": 0.0,
+    "bar_deg": 720,
+    "basis": "odometry",
+    "fallbacks": 0
+   },
+   "reasoning": "target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT -- spin guard: 720 degrees of turning without a detection, forcing FORWARD (turned 720 by odometry; 720 commanded)"
+  },
+  {
+   "step": 35,
+   "action": "RIGHT",
+   "spin_guard": {
+    "turned_deg": 45.0,
+    "commanded_deg": 45.0,
+    "bar_deg": 720,
+    "basis": "odometry",
+    "fallbacks": 0
+   },
+   "reasoning": "target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT"
+  },
+  {
+   "step": 36,
+   "action": "RIGHT",
+   "spin_guard": {
+    "turned_deg": 90.0,
+    "commanded_deg": 90.0,
+    "bar_deg": 720,
+    "basis": "odometry",
+    "fallbacks": 0
+   },
+   "reasoning": "target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT"
+  },
+  {
+   "step": 37,
+   "action": "RIGHT",
+   "spin_guard": {
+    "turned_deg": 135.0,
+    "commanded_deg": 135.0,
+    "bar_deg": 720,
+    "basis": "odometry",
+    "fallbacks": 0
+   },
+   "reasoning": "[cloud: cold_search] target not visible -- [reactive tier, cloud call dispatched] dispatched -- holding last cloud goal RIGHT"
+  },
+  {
+   "step": 38,
+   "action": "RIGHT",
+   "spin_guard": {
+    "turned_deg": 180.0,
+    "commanded_deg": 180.0,
+    "bar_deg": 720,
+    "basis": "odometry",
+    "fallbacks": 0
+   },
+   "reasoning": "target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT"
+  },
+  {
+   "step": 39,
+   "action": "RIGHT",
+   "spin_guard": {
+    "turned_deg": 225.0,
+    "commanded_deg": 225.0,
+    "bar_deg": 720,
+    "basis": "odometry",
+    "fallbacks": 0
+   },
+   "reasoning": "target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT"
+  },
+  {
+   "step": 40,
+   "action": "RIGHT",
+   "spin_guard": {
+    "turned_deg": 270.0,
+    "commanded_deg": 270.0,
+    "bar_deg": 720,
+    "basis": "odometry",
+    "fallbacks": 0
+   },
+   "reasoning": "target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT"
+  },
+  {
+   "step": 41,
+   "action": "RIGHT",
+   "spin_guard": {
+    "turned_deg": 315.0,
+    "commanded_deg": 315.0,
+    "bar_deg": 720,
+    "basis": "odometry",
+    "fallbacks": 0
+   },
+   "reasoning": "target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT"
+  },
+  {
+   "step": 42,
+   "action": "RIGHT",
+   "spin_guard": {
+    "turned_deg": 360.0,
+    "commanded_deg": 360.0,
+    "bar_deg": 720,
+    "basis": "odometry",
+    "fallbacks": 0
+   },
+   "reasoning": "target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT"
+  },
+  {
+   "step": 43,
+   "action": "RIGHT",
+   "spin_guard": {
+    "turned_deg": 405.0,
+    "commanded_deg": 405.0,
+    "bar_deg": 720,
+    "basis": "odometry",
+    "fallbacks": 0
+   },
+   "reasoning": "[cloud: cold_search] target not visible -- [reactive tier, cloud call dispatched] dispatched -- holding last cloud goal RIGHT"
+  },
+  {
+   "step": 44,
+   "action": "RIGHT",
+   "spin_guard": {
+    "turned_deg": 450.0,
+    "commanded_deg": 450.0,
+    "bar_deg": 720,
+    "basis": "odometry",
+    "fallbacks": 0
+   },
+   "reasoning": "target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT"
+  },
+  {
+   "step": 45,
+   "action": "RIGHT",
+   "spin_guard": {
+    "turned_deg": 495.0,
+    "commanded_deg": 495.0,
+    "bar_deg": 720,
+    "basis": "odometry",
+    "fallbacks": 0
+   },
+   "reasoning": "target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT"
+  },
+  {
+   "step": 46,
+   "action": "RIGHT",
+   "spin_guard": {
+    "turned_deg": 540.0,
+    "commanded_deg": 540.0,
+    "bar_deg": 720,
+    "basis": "odometry",
+    "fallbacks": 0
+   },
+   "reasoning": "target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT"
+  },
+  {
+   "step": 47,
+   "action": "RIGHT",
+   "spin_guard": {
+    "turned_deg": 585.0,
+    "commanded_deg": 585.0,
+    "bar_deg": 720,
+    "basis": "odometry",
+    "fallbacks": 0
+   },
+   "reasoning": "target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT"
+  },
+  {
+   "step": 48,
+   "action": "RIGHT",
+   "spin_guard": {
+    "turned_deg": 630.0,
+    "commanded_deg": 630.0,
+    "bar_deg": 720,
+    "basis": "odometry",
+    "fallbacks": 0
+   },
+   "reasoning": "target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT"
+  },
+  {
+   "step": 49,
+   "action": "RIGHT",
+   "spin_guard": {
+    "turned_deg": 675.0,
+    "commanded_deg": 675.0,
+    "bar_deg": 720,
+    "basis": "odometry",
+    "fallbacks": 0
+   },
+   "reasoning": "[cloud: cold_search] target not visible -- [reactive tier, cloud call dispatched] dispatched -- holding last cloud goal RIGHT"
+  },
+  {
+   "step": 50,
+   "action": "RIGHT",
+   "spin_guard": {
+    "turned_deg": 720.0,
+    "commanded_deg": 720.0,
+    "bar_deg": 720,
+    "basis": "odometry",
+    "fallbacks": 0
+   },
+   "reasoning": "target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT"
+  },
+  {
+   "step": 51,
+   "action": "FORWARD",
+   "spin_guard": {
+    "turned_deg": 0.0,
+    "commanded_deg": 0.0,
+    "bar_deg": 720,
+    "basis": "odometry",
+    "fallbacks": 0
+   },
+   "reasoning": "target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT -- spin guard: 720 degrees of turning without a detection, forcing FORWARD (turned 720 by odometry; 720 commanded)"
+  },
+  {
+   "step": 52,
+   "action": "RIGHT",
+   "spin_guard": {
+    "turned_deg": 45.0,
+    "commanded_deg": 45.0,
+    "bar_deg": 720,
+    "basis": "odometry",
+    "fallbacks": 0
+   },
+   "reasoning": "target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT"
+  },
+  {
+   "step": 53,
+   "action": "RIGHT",
+   "spin_guard": {
+    "turned_deg": 90.0,
+    "commanded_deg": 90.0,
+    "bar_deg": 720,
+    "basis": "odometry",
+    "fallbacks": 0
+   },
+   "reasoning": "target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT"
+  },
+  {
+   "step": 54,
+   "action": "RIGHT",
+   "spin_guard": {
+    "turned_deg": 135.0,
+    "commanded_deg": 135.0,
+    "bar_deg": 720,
+    "basis": "odometry",
+    "fallbacks": 0
+   },
+   "reasoning": "target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT"
+  },
+  {
+   "step": 55,
+   "action": "RIGHT",
+   "spin_guard": {
+    "turned_deg": 180.0,
+    "commanded_deg": 180.0,
+    "bar_deg": 720,
+    "basis": "odometry",
+    "fallbacks": 0
+   },
+   "reasoning": "[cloud: cold_search] target not visible -- [reactive tier, cloud call dispatched] dispatched -- holding last cloud goal RIGHT"
+  },
+  {
+   "step": 56,
+   "action": "RIGHT",
+   "spin_guard": {
+    "turned_deg": 225.0,
+    "commanded_deg": 225.0,
+    "bar_deg": 720,
+    "basis": "odometry",
+    "fallbacks": 0
+   },
+   "reasoning": "target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT"
+  },
+  {
+   "step": 57,
+   "action": "RIGHT",
+   "spin_guard": {
+    "turned_deg": 270.0,
+    "commanded_deg": 270.0,
+    "bar_deg": 720,
+    "basis": "odometry",
+    "fallbacks": 0
+   },
+   "reasoning": "target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT"
+  },
+  {
+   "step": 58,
+   "action": "RIGHT",
+   "spin_guard": {
+    "turned_deg": 315.0,
+    "commanded_deg": 315.0,
+    "bar_deg": 720,
+    "basis": "odometry",
+    "fallbacks": 0
+   },
+   "reasoning": "target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT"
+  },
+  {
+   "step": 59,
+   "action": "RIGHT",
+   "spin_guard": {
+    "turned_deg": 360.0,
+    "commanded_deg": 360.0,
+    "bar_deg": 720,
+    "basis": "odometry",
+    "fallbacks": 0
+   },
+   "reasoning": "target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT"
+  },
+  {
+   "step": 60,
+   "action": "RIGHT",
+   "spin_guard": {
+    "turned_deg": 405.0,
+    "commanded_deg": 405.0,
+    "bar_deg": 720,
+    "basis": "odometry",
+    "fallbacks": 0
+   },
+   "reasoning": "target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT"
+  },
+  {
+   "step": 61,
+   "action": "RIGHT",
+   "spin_guard": {
+    "turned_deg": 450.0,
+    "commanded_deg": 450.0,
+    "bar_deg": 720,
+    "basis": "odometry",
+    "fallbacks": 0
+   },
+   "reasoning": "[cloud: cold_search] target not visible -- [reactive tier, cloud call dispatched] dispatched -- holding last cloud goal RIGHT"
+  },
+  {
+   "step": 62,
+   "action": "RIGHT",
+   "spin_guard": {
+    "turned_deg": 495.0,
+    "commanded_deg": 495.0,
+    "bar_deg": 720,
+    "basis": "odometry",
+    "fallbacks": 0
+   },
+   "reasoning": "target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT"
+  },
+  {
+   "step": 63,
+   "action": "RIGHT",
+   "spin_guard": {
+    "turned_deg": 540.0,
+    "commanded_deg": 540.0,
+    "bar_deg": 720,
+    "basis": "odometry",
+    "fallbacks": 0
+   },
+   "reasoning": "target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT"
+  },
+  {
+   "step": 64,
+   "action": "RIGHT",
+   "spin_guard": {
+    "turned_deg": 585.0,
+    "commanded_deg": 585.0,
+    "bar_deg": 720,
+    "basis": "odometry",
+    "fallbacks": 0
+   },
+   "reasoning": "target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT"
+  },
+  {
+   "step": 65,
+   "action": "RIGHT",
+   "spin_guard": {
+    "turned_deg": 630.0,
+    "commanded_deg": 630.0,
+    "bar_deg": 720,
+    "basis": "odometry",
+    "fallbacks": 0
+   },
+   "reasoning": "target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT"
+  },
+  {
+   "step": 66,
+   "action": "RIGHT",
+   "spin_guard": {
+    "turned_deg": 675.0,
+    "commanded_deg": 675.0,
+    "bar_deg": 720,
+    "basis": "odometry",
+    "fallbacks": 0
+   },
+   "reasoning": "target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT"
+  },
+  {
+   "step": 67,
+   "action": "RIGHT",
+   "spin_guard": {
+    "turned_deg": 720.0,
+    "commanded_deg": 720.0,
+    "bar_deg": 720,
+    "basis": "odometry",
+    "fallbacks": 0
+   },
+   "reasoning": "[cloud: cold_search] target not visible -- [reactive tier, cloud call dispatched] dispatched -- holding last cloud goal RIGHT"
+  },
+  {
+   "step": 68,
+   "action": "FORWARD",
+   "spin_guard": {
+    "turned_deg": 0.0,
+    "commanded_deg": 0.0,
+    "bar_deg": 720,
+    "basis": "odometry",
+    "fallbacks": 0
+   },
+   "reasoning": "target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT -- spin guard: 720 degrees of turning without a detection, forcing FORWARD (turned 720 by odometry; 720 commanded)"
+  },
+  {
+   "step": 69,
+   "action": "RIGHT",
+   "spin_guard": {
+    "turned_deg": 5.0,
+    "commanded_deg": 5.0,
+    "bar_deg": 720,
+    "basis": "odometry",
+    "fallbacks": 0
+   },
+   "reasoning": "target center -- [reactive tier, no cloud call] no trigger (detected) -- steering on local sighting (center)"
+  },
+  {
+   "step": 70,
+   "action": "FORWARD",
+   "spin_guard": {
+    "turned_deg": 0.0,
+    "commanded_deg": 0.0,
+    "bar_deg": 720,
+    "basis": "odometry",
+    "fallbacks": 0
+   },
+   "reasoning": "[cloud: candidate_sighting] target center -- [reactive tier, cloud call dispatched] dispatched -- steering on local sighting (center)"
+  },
+  {
+   "step": 71,
+   "action": "RIGHT",
+   "spin_guard": {
+    "turned_deg": 45.0,
+    "commanded_deg": 45.0,
+    "bar_deg": 720,
+    "basis": "odometry",
+    "fallbacks": 0
+   },
+   "reasoning": "target center -- [reactive tier, no cloud call] no trigger (detected) -- not steering at a candidate the cloud said is not the target -- holding last cloud goal RIGHT"
+  },
+  {
+   "step": 72,
+   "action": "RIGHT",
+   "spin_guard": {
+    "turned_deg": 90.0,
+    "commanded_deg": 90.0,
+    "bar_deg": 720,
+    "basis": "odometry",
+    "fallbacks": 0
+   },
+   "reasoning": "target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT"
+  },
+  {
+   "step": 73,
+   "action": "RIGHT",
+   "spin_guard": {
+    "turned_deg": 135.0,
+    "commanded_deg": 135.0,
+    "bar_deg": 720,
+    "basis": "odometry",
+    "fallbacks": 0
+   },
+   "reasoning": "target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT"
+  },
+  {
+   "step": 74,
+   "action": "RIGHT",
+   "spin_guard": {
+    "turned_deg": 180.0,
+    "commanded_deg": 180.0,
+    "bar_deg": 720,
+    "basis": "odometry",
+    "fallbacks": 0
+   },
+   "reasoning": "target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT"
+  },
+  {
+   "step": 75,
+   "action": "RIGHT",
+   "spin_guard": {
+    "turned_deg": 225.0,
+    "commanded_deg": 225.0,
+    "bar_deg": 720,
+    "basis": "odometry",
+    "fallbacks": 0
+   },
+   "reasoning": "target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT"
+  },
+  {
+   "step": 76,
+   "action": "RIGHT",
+   "spin_guard": {
+    "turned_deg": 270.0,
+    "commanded_deg": 270.0,
+    "bar_deg": 720,
+    "basis": "odometry",
+    "fallbacks": 0
+   },
+   "reasoning": "target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT"
+  },
+  {
+   "step": 77,
+   "action": "RIGHT",
+   "spin_guard": {
+    "turned_deg": 315.0,
+    "commanded_deg": 315.0,
+    "bar_deg": 720,
+    "basis": "odometry",
+    "fallbacks": 0
+   },
+   "reasoning": "[cloud: cold_search] target not visible -- [reactive tier, cloud call dispatched] dispatched -- holding last cloud goal RIGHT"
+  },
+  {
+   "step": 78,
+   "action": "RIGHT",
+   "spin_guard": {
+    "turned_deg": 360.0,
+    "commanded_deg": 360.0,
+    "bar_deg": 720,
+    "basis": "odometry",
+    "fallbacks": 0
+   },
+   "reasoning": "target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT"
+  },
+  {
+   "step": 79,
+   "action": "FORWARD",
+   "spin_guard": {
+    "turned_deg": 0.0,
+    "commanded_deg": 0.0,
+    "bar_deg": 720,
+    "basis": "odometry",
+    "fallbacks": 0
+   },
+   "reasoning": "target center -- [reactive tier, no cloud call] no trigger (detected) -- steering on local sighting (center)"
+  },
+  {
+   "step": 80,
+   "action": "FORWARD",
+   "spin_guard": {
+    "turned_deg": 0.0,
+    "commanded_deg": 0.0,
+    "bar_deg": 720,
+    "basis": "odometry",
+    "fallbacks": 0
+   },
+   "reasoning": "[cloud: candidate_sighting] target center -- [reactive tier, cloud call dispatched] dispatched -- steering on local sighting (center)"
+  },
+  {
+   "step": 81,
+   "action": "RIGHT",
+   "spin_guard": {
+    "turned_deg": 45.0,
+    "commanded_deg": 45.0,
+    "bar_deg": 720,
+    "basis": "odometry",
+    "fallbacks": 0
+   },
+   "reasoning": "target center -- [reactive tier, no cloud call] no trigger (detected) -- not steering at a candidate the cloud said is not the target -- holding last cloud goal RIGHT"
+  },
+  {
+   "step": 82,
+   "action": "RIGHT",
+   "spin_guard": {
+    "turned_deg": 90.0,
+    "commanded_deg": 90.0,
+    "bar_deg": 720,
+    "basis": "odometry",
+    "fallbacks": 0
+   },
+   "reasoning": "target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT"
+  },
+  {
+   "step": 83,
+   "action": "RIGHT",
+   "spin_guard": {
+    "turned_deg": 135.0,
+    "commanded_deg": 135.0,
+    "bar_deg": 720,
+    "basis": "odometry",
+    "fallbacks": 0
+   },
+   "reasoning": "target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT"
+  },
+  {
+   "step": 84,
+   "action": "RIGHT",
+   "spin_guard": {
+    "turned_deg": 180.0,
+    "commanded_deg": 180.0,
+    "bar_deg": 720,
+    "basis": "odometry",
+    "fallbacks": 0
+   },
+   "reasoning": "target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT"
+  },
+  {
+   "step": 85,
+   "action": "RIGHT",
+   "spin_guard": {
+    "turned_deg": 225.0,
+    "commanded_deg": 225.0,
+    "bar_deg": 720,
+    "basis": "odometry",
+    "fallbacks": 0
+   },
+   "reasoning": "target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT"
+  },
+  {
+   "step": 86,
+   "action": "RIGHT",
+   "spin_guard": {
+    "turned_deg": 270.0,
+    "commanded_deg": 270.0,
+    "bar_deg": 720,
+    "basis": "odometry",
+    "fallbacks": 0
+   },
+   "reasoning": "target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT"
+  },
+  {
+   "step": 87,
+   "action": "RIGHT",
+   "spin_guard": {
+    "turned_deg": 315.0,
+    "commanded_deg": 315.0,
+    "bar_deg": 720,
+    "basis": "odometry",
+    "fallbacks": 0
+   },
+   "reasoning": "[cloud: cold_search] target not visible -- [reactive tier, cloud call dispatched] dispatched -- holding last cloud goal RIGHT"
+  },
+  {
+   "step": 88,
+   "action": "RIGHT",
+   "spin_guard": {
+    "turned_deg": 360.0,
+    "commanded_deg": 360.0,
+    "bar_deg": 720,
+    "basis": "odometry",
+    "fallbacks": 0
+   },
+   "reasoning": "target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT"
+  },
+  {
+   "step": 89,
+   "action": "FORWARD",
+   "spin_guard": {
+    "turned_deg": 0.0,
+    "commanded_deg": 0.0,
+    "bar_deg": 720,
+    "basis": "odometry",
+    "fallbacks": 0
+   },
+   "reasoning": "target center -- [reactive tier, no cloud call] no trigger (detected) -- steering on local sighting (center)"
+  },
+  {
+   "step": 90,
+   "action": "FORWARD",
+   "spin_guard": {
+    "turned_deg": 0.0,
+    "commanded_deg": 0.0,
+    "bar_deg": 720,
+    "basis": "odometry",
+    "fallbacks": 0
+   },
+   "reasoning": "[cloud: candidate_sighting] target center -- [reactive tier, cloud call dispatched] dispatched -- steering on local sighting (center)"
+  },
+  {
+   "step": 91,
+   "action": "RIGHT",
+   "spin_guard": {
+    "turned_deg": 45.0,
+    "commanded_deg": 45.0,
+    "bar_deg": 720,
+    "basis": "odometry",
+    "fallbacks": 0
+   },
+   "reasoning": "target center -- [reactive tier, no cloud call] no trigger (detected) -- not steering at a candidate the cloud said is not the target -- holding last cloud goal RIGHT"
+  },
+  {
+   "step": 92,
+   "action": "RIGHT",
+   "spin_guard": {
+    "turned_deg": 90.0,
+    "commanded_deg": 90.0,
+    "bar_deg": 720,
+    "basis": "odometry",
+    "fallbacks": 0
+   },
+   "reasoning": "target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT"
+  },
+  {
+   "step": 93,
+   "action": "RIGHT",
+   "spin_guard": {
+    "turned_deg": 135.0,
+    "commanded_deg": 135.0,
+    "bar_deg": 720,
+    "basis": "odometry",
+    "fallbacks": 0
+   },
+   "reasoning": "target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT"
+  },
+  {
+   "step": 94,
+   "action": "RIGHT",
+   "spin_guard": {
+    "turned_deg": 180.0,
+    "commanded_deg": 180.0,
+    "bar_deg": 720,
+    "basis": "odometry",
+    "fallbacks": 0
+   },
+   "reasoning": "target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT"
+  },
+  {
+   "step": 95,
+   "action": "RIGHT",
+   "spin_guard": {
+    "turned_deg": 225.0,
+    "commanded_deg": 225.0,
+    "bar_deg": 720,
+    "basis": "odometry",
+    "fallbacks": 0
+   },
+   "reasoning": "target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT"
+  },
+  {
+   "step": 96,
+   "action": "RIGHT",
+   "spin_guard": {
+    "turned_deg": 270.0,
+    "commanded_deg": 270.0,
+    "bar_deg": 720,
+    "basis": "odometry",
+    "fallbacks": 0
+   },
+   "reasoning": "target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT"
+  },
+  {
+   "step": 97,
+   "action": "RIGHT",
+   "spin_guard": {
+    "turned_deg": 270.0,
+    "commanded_deg": 270.0,
+    "bar_deg": 720,
+    "basis": "odometry",
+    "fallbacks": 0
+   },
+   "reasoning": "target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT"
+  },
+  {
+   "step": 98,
+   "action": "RIGHT",
+   "spin_guard": {
+    "turned_deg": 360.0,
+    "commanded_deg": 360.0,
+    "bar_deg": 720,
+    "basis": "odometry",
+    "fallbacks": 0
+   },
+   "reasoning": "target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT"
+  },
+  {
+   "step": 99,
+   "action": "FORWARD",
+   "spin_guard": {
+    "turned_deg": 0.0,
+    "commanded_deg": 0.0,
+    "bar_deg": 720,
+    "basis": "odometry",
+    "fallbacks": 0
+   },
+   "reasoning": "target center -- [reactive tier, no cloud call] no trigger (detected) -- steering on local sighting (center)"
+  },
+  {
+   "step": 100,
+   "action": "FORWARD",
+   "spin_guard": {
+    "turned_deg": 0.0,
+    "commanded_deg": 0.0,
+    "bar_deg": 720,
+    "basis": "odometry",
+    "fallbacks": 0
+   },
+   "reasoning": "[cloud: candidate_sighting] target center -- [reactive tier, cloud call dispatched] dispatched -- steering on local sighting (center)"
+  },
+  {
+   "step": 101,
+   "action": "RIGHT",
+   "spin_guard": {
+    "turned_deg": 45.0,
+    "commanded_deg": 45.0,
+    "bar_deg": 720,
+    "basis": "odometry",
+    "fallbacks": 0
+   },
+   "reasoning": "target center -- [reactive tier, no cloud call] no trigger (detected) -- not steering at a candidate the cloud said is not the target -- holding last cloud goal RIGHT"
+  },
+  {
+   "step": 102,
+   "action": "RIGHT",
+   "spin_guard": {
+    "turned_deg": 90.0,
+    "commanded_deg": 90.0,
+    "bar_deg": 720,
+    "basis": "odometry",
+    "fallbacks": 0
+   },
+   "reasoning": "target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT"
+  },
+  {
+   "step": 103,
+   "action": "RIGHT",
+   "spin_guard": {
+    "turned_deg": 135.0,
+    "commanded_deg": 135.0,
+    "bar_deg": 720,
+    "basis": "odometry",
+    "fallbacks": 0
+   },
+   "reasoning": "target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT"
+  },
+  {
+   "step": 104,
+   "action": "RIGHT",
+   "spin_guard": {
+    "turned_deg": 180.0,
+    "commanded_deg": 180.0,
+    "bar_deg": 720,
+    "basis": "odometry",
+    "fallbacks": 0
+   },
+   "reasoning": "target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT"
+  },
+  {
+   "step": 105,
+   "action": "RIGHT",
+   "spin_guard": {
+    "turned_deg": 225.0,
+    "commanded_deg": 225.0,
+    "bar_deg": 720,
+    "basis": "odometry",
+    "fallbacks": 0
+   },
+   "reasoning": "target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT"
+  },
+  {
+   "step": 106,
+   "action": "RIGHT",
+   "spin_guard": {
+    "turned_deg": 270.0,
+    "commanded_deg": 270.0,
+    "bar_deg": 720,
+    "basis": "odometry",
+    "fallbacks": 0
+   },
+   "reasoning": "target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT"
+  },
+  {
+   "step": 107,
+   "action": "RIGHT",
+   "spin_guard": {
+    "turned_deg": 315.0,
+    "commanded_deg": 315.0,
+    "bar_deg": 720,
+    "basis": "odometry",
+    "fallbacks": 0
+   },
+   "reasoning": "[cloud: cold_search] target not visible -- [reactive tier, cloud call dispatched] dispatched -- holding last cloud goal RIGHT"
+  },
+  {
+   "step": 108,
+   "action": "RIGHT",
+   "spin_guard": {
+    "turned_deg": 360.0,
+    "commanded_deg": 360.0,
+    "bar_deg": 720,
+    "basis": "odometry",
+    "fallbacks": 0
+   },
+   "reasoning": "target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT"
+  },
+  {
+   "step": 109,
+   "action": "FORWARD",
+   "spin_guard": {
+    "turned_deg": 0.0,
+    "commanded_deg": 0.0,
+    "bar_deg": 720,
+    "basis": "odometry",
+    "fallbacks": 0
+   },
+   "reasoning": "target center -- [reactive tier, no cloud call] no trigger (detected) -- steering on local sighting (center)"
+  },
+  {
+   "step": 110,
+   "action": "FORWARD",
+   "spin_guard": {
+    "turned_deg": 0.0,
+    "commanded_deg": 0.0,
+    "bar_deg": 720,
+    "basis": "odometry",
+    "fallbacks": 0
+   },
+   "reasoning": "[cloud: candidate_sighting] target center -- [reactive tier, cloud call dispatched] dispatched -- steering on local sighting (center)"
+  },
+  {
+   "step": 111,
+   "action": "RIGHT",
+   "spin_guard": {
+    "turned_deg": 45.0,
+    "commanded_deg": 45.0,
+    "bar_deg": 720,
+    "basis": "odometry",
+    "fallbacks": 0
+   },
+   "reasoning": "target center -- [reactive tier, no cloud call] no trigger (detected) -- not steering at a candidate the cloud said is not the target -- holding last cloud goal RIGHT"
+  },
+  {
+   "step": 112,
+   "action": "RIGHT",
+   "spin_guard": {
+    "turned_deg": 90.0,
+    "commanded_deg": 90.0,
+    "bar_deg": 720,
+    "basis": "odometry",
+    "fallbacks": 0
+   },
+   "reasoning": "target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT"
+  },
+  {
+   "step": 113,
+   "action": "RIGHT",
+   "spin_guard": {
+    "turned_deg": 135.0,
+    "commanded_deg": 135.0,
+    "bar_deg": 720,
+    "basis": "odometry",
+    "fallbacks": 0
+   },
+   "reasoning": "target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT"
+  },
+  {
+   "step": 114,
+   "action": "RIGHT",
+   "spin_guard": {
+    "turned_deg": 180.0,
+    "commanded_deg": 180.0,
+    "bar_deg": 720,
+    "basis": "odometry",
+    "fallbacks": 0
+   },
+   "reasoning": "target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT"
+  },
+  {
+   "step": 115,
+   "action": "RIGHT",
+   "spin_guard": {
+    "turned_deg": 225.0,
+    "commanded_deg": 225.0,
+    "bar_deg": 720,
+    "basis": "odometry",
+    "fallbacks": 0
+   },
+   "reasoning": "target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT"
+  },
+  {
+   "step": 116,
+   "action": "RIGHT",
+   "spin_guard": {
+    "turned_deg": 270.0,
+    "commanded_deg": 270.0,
+    "bar_deg": 720,
+    "basis": "odometry",
+    "fallbacks": 0
+   },
+   "reasoning": "target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT"
+  },
+  {
+   "step": 117,
+   "action": "RIGHT",
+   "spin_guard": {
+    "turned_deg": 315.0,
+    "commanded_deg": 315.0,
+    "bar_deg": 720,
+    "basis": "odometry",
+    "fallbacks": 0
+   },
+   "reasoning": "[cloud: cold_search] target not visible -- [reactive tier, cloud call dispatched] dispatched -- holding last cloud goal RIGHT"
+  },
+  {
+   "step": 118,
+   "action": "RIGHT",
+   "spin_guard": {
+    "turned_deg": 360.0,
+    "commanded_deg": 360.0,
+    "bar_deg": 720,
+    "basis": "odometry",
+    "fallbacks": 0
+   },
+   "reasoning": "target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT"
+  },
+  {
+   "step": 119,
+   "action": "FORWARD",
+   "spin_guard": {
+    "turned_deg": 0.0,
+    "commanded_deg": 0.0,
+    "bar_deg": 720,
+    "basis": "odometry",
+    "fallbacks": 0
+   },
+   "reasoning": "target center -- [reactive tier, no cloud call] no trigger (detected) -- steering on local sighting (center)"
+  },
+  {
+   "step": 120,
+   "action": "FORWARD",
+   "spin_guard": {
+    "turned_deg": 0.0,
+    "commanded_deg": 0.0,
+    "bar_deg": 720,
+    "basis": "odometry",
+    "fallbacks": 0
+   },
+   "reasoning": "[cloud: candidate_sighting] target center -- [reactive tier, cloud call dispatched] dispatched -- steering on local sighting (center)"
+  }
+ ],
+ "log": [
+  "mission started: Find the red backpack. (time limit 1800 s, step backstop 120, battery floor 10.5 V)",
+  "map: not on a saved map's frame (none kept, or not anchored on one)",
+  "step 0: RIGHT (ok) -- [cloud: mission_start] target not visible -- [reactive tier, cloud call dispatched] dispatched",
+  "step 1: RIGHT (ok) -- target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT",
+  "step 2: RIGHT (ok) -- target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT",
+  "step 3: RIGHT (ok) -- target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT",
+  "step 4: RIGHT (ok) -- target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT",
+  "step 5: RIGHT (ok) -- target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT",
+  "step 6: RIGHT (ok) -- [cloud: cold_search] target not visible -- [reactive tier, cloud call dispatched] dispatched -- holding last cloud goal RIGHT",
+  "step 7: RIGHT (ok) -- target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT",
+  "step 8: RIGHT (ok) -- target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT",
+  "step 9: RIGHT (ok) -- target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT",
+  "step 10: RIGHT (ok) -- target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT",
+  "step 11: RIGHT (ok) -- target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT",
+  "step 12: RIGHT (ok) -- [cloud: cold_search] target not visible -- [reactive tier, cloud call dispatched] dispatched -- holding last cloud goal RIGHT",
+  "step 13: RIGHT (ok) -- target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT",
+  "step 14: RIGHT (ok) -- target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT",
+  "step 15: RIGHT (ok) -- target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT",
+  "step 16: FORWARD (ok) -- target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT -- spin guard: 720 degrees of turning without a detection, forcing FORWARD (turned 720 by odometry; 720 commanded)",
+  "step 17: RIGHT (ok) -- target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT",
+  "step 18: RIGHT (ok) -- [cloud: cold_search] target not visible -- [reactive tier, cloud call dispatched] dispatched -- holding last cloud goal RIGHT",
+  "step 19: RIGHT (ok) -- target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT",
+  "step 20: RIGHT (ok) -- target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT",
+  "step 21: RIGHT (ok) -- target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT",
+  "step 22: RIGHT (ok) -- target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT",
+  "step 23: RIGHT (ok) -- target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT",
+  "step 24: RIGHT (ok) -- [cloud: cold_search] target not visible -- [reactive tier, cloud call dispatched] dispatched -- holding last cloud goal RIGHT",
+  "step 25: RIGHT (ok) -- target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT",
+  "step 26: RIGHT (ok) -- target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT",
+  "step 27: RIGHT (ok) -- target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT",
+  "step 28: RIGHT (ok) -- target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT",
+  "step 29: RIGHT (ok) -- target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT",
+  "step 30: RIGHT (ok) -- [cloud: cold_search] target not visible -- [reactive tier, cloud call dispatched] dispatched -- holding last cloud goal RIGHT",
+  "step 31: RIGHT (ok) -- target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT",
+  "step 32: RIGHT (ok) -- target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT",
+  "step 33: FORWARD (ok) -- target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT -- spin guard: 720 degrees of turning without a detection, forcing FORWARD (turned 720 by odometry; 720 commanded)",
+  "step 34: RIGHT (ok) -- target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT",
+  "step 35: RIGHT (ok) -- target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT",
+  "step 36: RIGHT (ok) -- [cloud: cold_search] target not visible -- [reactive tier, cloud call dispatched] dispatched -- holding last cloud goal RIGHT",
+  "step 37: RIGHT (ok) -- target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT",
+  "step 38: RIGHT (ok) -- target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT",
+  "step 39: RIGHT (ok) -- target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT",
+  "step 40: RIGHT (ok) -- target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT",
+  "step 41: RIGHT (ok) -- target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT",
+  "step 42: RIGHT (ok) -- [cloud: cold_search] target not visible -- [reactive tier, cloud call dispatched] dispatched -- holding last cloud goal RIGHT",
+  "step 43: RIGHT (ok) -- target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT",
+  "step 44: RIGHT (ok) -- target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT",
+  "step 45: RIGHT (ok) -- target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT",
+  "step 46: RIGHT (ok) -- target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT",
+  "step 47: RIGHT (ok) -- target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT",
+  "step 48: RIGHT (ok) -- [cloud: cold_search] target not visible -- [reactive tier, cloud call dispatched] dispatched -- holding last cloud goal RIGHT",
+  "step 49: RIGHT (ok) -- target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT",
+  "step 50: FORWARD (ok) -- target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT -- spin guard: 720 degrees of turning without a detection, forcing FORWARD (turned 720 by odometry; 720 commanded)",
+  "step 51: RIGHT (ok) -- target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT",
+  "step 52: RIGHT (ok) -- target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT",
+  "step 53: RIGHT (ok) -- target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT",
+  "step 54: RIGHT (ok) -- [cloud: cold_search] target not visible -- [reactive tier, cloud call dispatched] dispatched -- holding last cloud goal RIGHT",
+  "step 55: RIGHT (ok) -- target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT",
+  "step 56: RIGHT (ok) -- target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT",
+  "step 57: RIGHT (ok) -- target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT",
+  "step 58: RIGHT (ok) -- target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT",
+  "step 59: RIGHT (ok) -- target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT",
+  "step 60: RIGHT (ok) -- [cloud: cold_search] target not visible -- [reactive tier, cloud call dispatched] dispatched -- holding last cloud goal RIGHT",
+  "step 61: RIGHT (ok) -- target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT",
+  "step 62: RIGHT (ok) -- target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT",
+  "step 63: RIGHT (ok) -- target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT",
+  "step 64: RIGHT (ok) -- target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT",
+  "step 65: RIGHT (ok) -- target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT",
+  "step 66: RIGHT (ok) -- [cloud: cold_search] target not visible -- [reactive tier, cloud call dispatched] dispatched -- holding last cloud goal RIGHT",
+  "step 67: FORWARD (ok) -- target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT -- spin guard: 720 degrees of turning without a detection, forcing FORWARD (turned 720 by odometry; 720 commanded)",
+  "step 68: RIGHT (ok) -- target center -- [reactive tier, no cloud call] no trigger (detected) -- steering on local sighting (center)",
+  "step 69: FORWARD (ok) -- [cloud: candidate_sighting] target center -- [reactive tier, cloud call dispatched] dispatched -- steering on local sighting (center)",
+  "step 70: RIGHT (ok) -- target center -- [reactive tier, no cloud call] no trigger (detected) -- not steering at a candidate the cloud said is not the target -- holding last cloud goal RIGHT",
+  "step 71: RIGHT (ok) -- target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT",
+  "step 72: RIGHT (ok) -- target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT",
+  "step 73: RIGHT (ok) -- target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT",
+  "step 74: RIGHT (ok) -- target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT",
+  "step 75: RIGHT (ok) -- target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT",
+  "step 76: RIGHT (ok) -- [cloud: cold_search] target not visible -- [reactive tier, cloud call dispatched] dispatched -- holding last cloud goal RIGHT",
+  "step 77: RIGHT (ok) -- target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT",
+  "step 78: FORWARD (ok) -- target center -- [reactive tier, no cloud call] no trigger (detected) -- steering on local sighting (center)",
+  "step 79: FORWARD (ok) -- [cloud: candidate_sighting] target center -- [reactive tier, cloud call dispatched] dispatched -- steering on local sighting (center)",
+  "step 80: RIGHT (ok) -- target center -- [reactive tier, no cloud call] no trigger (detected) -- not steering at a candidate the cloud said is not the target -- holding last cloud goal RIGHT",
+  "step 81: RIGHT (ok) -- target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT",
+  "step 82: RIGHT (ok) -- target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT",
+  "step 83: RIGHT (ok) -- target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT",
+  "step 84: RIGHT (ok) -- target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT",
+  "step 85: RIGHT (ok) -- target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT",
+  "step 86: RIGHT (ok) -- [cloud: cold_search] target not visible -- [reactive tier, cloud call dispatched] dispatched -- holding last cloud goal RIGHT",
+  "step 87: RIGHT (ok) -- target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT",
+  "step 88: FORWARD (ok) -- target center -- [reactive tier, no cloud call] no trigger (detected) -- steering on local sighting (center)",
+  "step 89: FORWARD (ok) -- [cloud: candidate_sighting] target center -- [reactive tier, cloud call dispatched] dispatched -- steering on local sighting (center)",
+  "step 90: RIGHT (ok) -- target center -- [reactive tier, no cloud call] no trigger (detected) -- not steering at a candidate the cloud said is not the target -- holding last cloud goal RIGHT",
+  "step 91: RIGHT (ok) -- target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT",
+  "step 92: RIGHT (ok) -- target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT",
+  "step 93: RIGHT (ok) -- target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT",
+  "step 94: RIGHT (ok) -- target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT",
+  "step 95: RIGHT (ok) -- target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT",
+  "step 96: RIGHT (ok) -- [cloud: cold_search] target not visible -- [reactive tier, cloud call dispatched] dispatched -- holding last cloud goal RIGHT",
+  "step 97: RIGHT (ok) -- target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT",
+  "step 98: FORWARD (ok) -- target center -- [reactive tier, no cloud call] no trigger (detected) -- steering on local sighting (center)",
+  "step 99: FORWARD (ok) -- [cloud: candidate_sighting] target center -- [reactive tier, cloud call dispatched] dispatched -- steering on local sighting (center)",
+  "step 100: RIGHT (ok) -- target center -- [reactive tier, no cloud call] no trigger (detected) -- not steering at a candidate the cloud said is not the target -- holding last cloud goal RIGHT",
+  "step 101: RIGHT (ok) -- target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT",
+  "step 102: RIGHT (ok) -- target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT",
+  "step 103: RIGHT (ok) -- target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT",
+  "step 104: RIGHT (ok) -- target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT",
+  "step 105: RIGHT (ok) -- target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT",
+  "step 106: RIGHT (ok) -- [cloud: cold_search] target not visible -- [reactive tier, cloud call dispatched] dispatched -- holding last cloud goal RIGHT",
+  "step 107: RIGHT (ok) -- target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT",
+  "step 108: FORWARD (ok) -- target center -- [reactive tier, no cloud call] no trigger (detected) -- steering on local sighting (center)",
+  "step 109: FORWARD (ok) -- [cloud: candidate_sighting] target center -- [reactive tier, cloud call dispatched] dispatched -- steering on local sighting (center)",
+  "step 110: RIGHT (ok) -- target center -- [reactive tier, no cloud call] no trigger (detected) -- not steering at a candidate the cloud said is not the target -- holding last cloud goal RIGHT",
+  "step 111: RIGHT (ok) -- target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT",
+  "step 112: RIGHT (ok) -- target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT",
+  "step 113: RIGHT (ok) -- target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT",
+  "step 114: RIGHT (ok) -- target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT",
+  "step 115: RIGHT (ok) -- target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT",
+  "step 116: RIGHT (ok) -- [cloud: cold_search] target not visible -- [reactive tier, cloud call dispatched] dispatched -- holding last cloud goal RIGHT",
+  "step 117: RIGHT (ok) -- target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT",
+  "step 118: FORWARD (ok) -- target center -- [reactive tier, no cloud call] no trigger (detected) -- steering on local sighting (center)",
+  "step 119: FORWARD (ok) -- [cloud: candidate_sighting] target center -- [reactive tier, cloud call dispatched] dispatched -- steering on local sighting (center)",
+  "inventory: 3 reported, 0 candidates from 120 frames -- red backpack, refrigerator, sofa",
+  "mission ended (out_of_budget): step backstop of 120 reached (derived from the 1800 s time limit)"
+ ]
+}

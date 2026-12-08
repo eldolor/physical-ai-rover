@@ -11,7 +11,8 @@ next to this file; in short:
 * the motor (F2): a native `velocity` actuator per driven wheel, gain kv,
   forcerange +/- tau_max, integrated implicitly inside the step;
 * P's compliance axis: "rigid" is solref (0.004, 1) on every geom; a
-  compliant value gives the Rover's geoms impedance 0.1 and bisects their
+  compliant value gives the Rover's WHEELS (3.351 J2: the chassis stays
+  rigid) impedance 0.1 and bisects their
   solref time constant until the Rover at rest sinks params.json's static
   deflection (a linear spring statically and dynamically, amendment 8),
   cached;
@@ -174,7 +175,14 @@ def rover_part_of_link(link: str) -> str:
 # -- the calibration cache ---------------------------------------------------------
 
 def _cal_path(variant: str) -> Path:
-    return C.results_dir(ENGINE) / f"calib-{variant}.json"
+    """R1's cache, or R1_MUJOCO_CALIB_DIR's (3.351's re-runs keep their own,
+    so R1's committed entries are never overwritten)."""
+    alt = os.environ.get("R1_MUJOCO_CALIB_DIR")
+    if alt:
+        return Path(alt) / f"calib-{variant}.json"
+    # since 3.351 J2 the fingerprint differs from R1's: a new file, so R1's
+    # committed calib-<variant>.json is never overwritten
+    return C.results_dir(ENGINE) / f"calib-{variant}-j2.json"
 
 
 class _cal_lock:
@@ -199,7 +207,10 @@ def _solver_fp() -> str:
     covers gravity, the Rover, H2 and the variant): MuJoCo's version and this
     adapter's numerical settings. An entry made under others is not reused."""
     keep = [mujoco.__version__, DT, SOLREF_RIGID, SOLIMP, SOLIMP_ROVER, ROVER_DAMPRATIO, IMPRATIO,
-            ITERATIONS, TOLERANCE, SETTLE_CAL_S]
+            ITERATIONS, TOLERANCE, SETTLE_CAL_S,
+            # 3.351 J2: the chassis rigid (a soft layer the belly touches, the
+            # cushion, calibrates differently): R1's entries are not reused
+            "J2 rigid chassis"]
     return hashlib.sha256(json.dumps(keep).encode()).hexdigest()[:16]
 
 
@@ -339,6 +350,7 @@ def _resample(path, seg):
 
 
 class Sim:
+    RIGID_CHASSIS = True        # 3.351 J2: only the wheels are compliant (ADAPTER.md)
     ENGINE = ENGINE
     VARIANTS = ("default",)
     COMPLIANT = True
@@ -694,18 +706,21 @@ class Sim:
         a(f'<body name="chassis" pos="{_f((x, y, z))}" quat="{_f(_q(C.rpy_to_quat(0, 0, yaw)))}">')
         a('<freejoint name="root"/>')
         a(f'<inertial pos="{_f(ch["com"])}" mass="{ch["mass"]}" diaginertia="{_f(ch["inertia"])}"/>')
+        # 3.351 J2: the chassis is rigid on every point (the tyre is the
+        # Rover's only compliance): its shapes keep the default class's rigid
+        # solref/solimp; only the wheels take the compliant mapping
         for c in R["collision"]:
             nm = c["name"]
             if c["type"] == "box":
                 lo, hi = np.array(c["min"]), np.array(c["max"])
                 a(self._geom(f"rover/{nm}", f"rover/{nm}", None, "box", size=tuple((hi - lo) / 2),
                              pos=tuple((hi + lo) / 2), group=G_ROVER_COL, contype=1, conaffinity=0,
-                             friction=BIG_MU, part=nm, kind="rover", solref=sr, solimp=si, density=0))
+                             friction=BIG_MU, part=nm, kind="rover", density=0))
             elif c["type"] == "cylinder":
                 a(self._geom(f"rover/{nm}", f"rover/{nm}", None, "cylinder",
                              size=(c["radius"], c["length"] / 2), pos=tuple(c["centre"]),
                              group=G_ROVER_COL, contype=1, conaffinity=0, friction=BIG_MU,
-                             part=nm, kind="rover", solref=sr, solimp=si, density=0))
+                             part=nm, kind="rover", density=0))
             else:
                 raise ValueError(c["type"])
         vis = cad_visuals(P)

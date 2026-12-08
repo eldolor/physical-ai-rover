@@ -495,6 +495,14 @@ kinematic, so a learned controller would learn a world without slip. The
 choice of goal is where better data changes the outcome, and it is scored
 by a fast sweep against ground-truth reachability.
 
+**Contact skills are the exception, later and elsewhere (2026-12-07).**
+Narrow contact skills are learned in the calibrated MuJoCo body, not the
+grid, and only after 3.329.E trusts the condition. These skills are an
+edge's crossing speed, backing out of a high-centre, speed by clearance
+and the balance board. Each proposes a speed or a manoeuvre that the
+safety layer still vets. The two simulators' jobs are in
+`docs/simulator/ARCHITECTURE.md`, "Two simulators, two jobs".
+
 **Why evolutionary first, then a network.** With ten weights, a reward
 mostly decided at the mission's end, and missions about a second each,
 scoring whole missions avoids per-step credit assignment, and the result

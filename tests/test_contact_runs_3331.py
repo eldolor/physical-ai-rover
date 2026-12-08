@@ -784,6 +784,7 @@ def pick(block, label, heldout=None):
     raise KeyError(label)
 
 
+@pytest.mark.timing
 def test_c1_a_run_of_every_type_runs_to_its_end_on_the_fork(lane, tmp_path):
     drv, log = fake_driver(lane, tmp_path, "c1")
     assert drv.fork is True

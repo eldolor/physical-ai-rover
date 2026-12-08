@@ -111,18 +111,18 @@ their own variables and are not listed here.
 | `SIM_BODY_URL` | The body server (SIM_MOTOR_BOARD=fake) | no yaml twin | unset | `robot/factory.py` |
 | `SIM_CAMERA` | `fake`: a 30 fps noise camera, for the stream's own measurements (3.90) | no yaml twin | unset | `robot/factory.py` |
 | `SIM_CAMERA_FPS` | The fake camera's frame rate | no yaml twin | unset | `robot/factory.py` |
-| `SIM_DEPTH_PHANTOM` | `<share>[,<near_cm>,<far_cm>]`: phantom floor-band returns | no yaml twin | unset | `sim/mock_robot.py` |
+| `SIM_DEPTH_PHANTOM` | `<share>[,<near_cm>,<far_cm>]`: phantom floor-band returns | no yaml twin | unset | `sim/mock_robot.py`, `sim/mujoco_body/robot.py` |
 | `SIM_DROP` | on/off/evidence: the simulated depth camera's drop block (3.249) | no yaml twin | unset | `robot/factory.py` |
-| `SIM_FLOOR_BAND` | `0` withholds the floor band, as a body with no depth driver (3.237.A) | no yaml twin | unset | `sim/mock_robot.py` |
+| `SIM_FLOOR_BAND` | `0` withholds the floor band, as a body with no depth driver (3.237.A) | no yaml twin | unset | `sim/mock_robot.py`, `sim/mujoco_body/robot.py` |
 | `SIM_HAZARD_FP` | complex_house's low-object detector false-positive rate (0.05) | no yaml twin | unset | `sim/maps/complex_house.py` |
 | `SIM_HAZARD_RECALL` | complex_house's low-object detector recall (0.8) | no yaml twin | unset | `sim/maps/complex_house.py` |
 | `SIM_HAZARD_SEED` | complex_house's low-object detector seed (0) | no yaml twin | unset | `sim/maps/complex_house.py` |
-| `SIM_IMU_NOISE` | `1`: IMU noise on | no yaml twin | unset | `sim/mock_robot.py` |
+| `SIM_IMU_NOISE` | `1`: IMU noise on | no yaml twin | unset | `robot/factory.py`, `sim/mock_robot.py` |
 | `SIM_LIDAR` | `fake`: the D500 faked on a pty (3.42) | no yaml twin | unset | `robot/factory.py` |
 | `SIM_LIDAR_CORRUPT` | The fake lidar's packet corruption rate | no yaml twin | unset | `sim/fake_lidar.py` |
 | `SIM_LIDAR_DROP` | The fake lidar's packet drop rate | no yaml twin | unset | `sim/fake_lidar.py` |
 | `SIM_LOW_SCATTER` | `<n>:<seed>`: low things scattered on the floor (3.237.A) | no yaml twin | unset | `sim/maps/__init__.py` |
-| `SIM_LOW_STEP` | Low things as steps the wheels may stall on: 1/on, a threshold in m/s, inf | no yaml twin | unset | `sim/mock_robot.py` |
+| `SIM_LOW_STEP` | Low things as steps the wheels may stall on: 1/on, a threshold in m/s, inf | no yaml twin | unset | `robot/factory.py`, `sim/mock_robot.py` |
 | `SIM_MAP` | The house: starter_house, scaled_house, home_first_floor, complex_house, procthor:val:<n> | `sim_map` | unset | `robot/factory.py` |
 | `SIM_MOTOR_BOARD` | `fake`: the body runs as its own programs behind a fake board (3.36) | no yaml twin | unset | `robot/factory.py`, `robot/server.py` |
 | `SIM_MOVERS` | People and pets that move (3.30) | no yaml twin | unset | `robot/factory.py` |
@@ -130,7 +130,7 @@ their own variables and are not listed here.
 | `SIM_PERCEPTION_BLIND` | `1`: perception blind to the target, so only the local tier finds it (3.80.O, an evaluation switch) | no yaml twin | unset | `control/brain_server.py` |
 | `SIM_RENDER` | `WIDTHxHEIGHT` of the simulated camera's picture (3.308); unset, 320x200 | no yaml twin | unset | `sim/mock_robot.py` |
 | `SIM_SENSORS_URL` | The sensor server (SIM_MOTOR_BOARD=fake) | no yaml twin | unset | `robot/factory.py` |
-| `SIM_SLIP_LOW` | `1`: wheels slip on low things | no yaml twin | unset | `sim/mock_robot.py` |
+| `SIM_SLIP_LOW` | `1`: wheels slip on low things | no yaml twin | unset | `robot/factory.py`, `sim/mock_robot.py` |
 | `SIM_START_TURN_DEG` | Turn the start pose by this much (against the costmap's lattice) | no yaml twin | unset | `sim/maps/__init__.py` |
 | `STAIRS_WATCH` | off/on: the stairs watch (3.244) | `brain.stairs_watch` | unset | `control/brain_config.py` |
 | `TIER_COLD_SEARCH_AFTER` | Frames before a cold cloud question, a whole number >= 1 (3.80.P) | `brain.tier_cold_search_after` | unset | `control/brain_config.py` |

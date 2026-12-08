@@ -57,6 +57,13 @@ IMAGE_EMBED_MAX = 250_000                         # bytes per embedded still
 IMAGE_EMBED_TOTAL = 2_000_000
 MIN_REASON = 10
 STEP = re.compile(r"^3\.\d+(\.[A-Za-z0-9]+)*$")
+# results/<engine>-<section>/: a later section's re-run of R1's units under a
+# changed judge (3.351: results/mujoco-3351/). Not R1 records: shown in their
+# own block, never on R1's bars.
+# a re-run's shard files: work in progress until merged; the page never reads
+# them, so neither its digest nor the upload carries them (3.351's code review)
+SHARD_SUFFIX = ".shard.json"
+SECTION_DIR = re.compile(r"^(?:mujoco|drake|genesis|chrono)-(\d{4})$")
 
 # The bars by group, as 3.332 words them. `asks` is the plain-words version;
 # `kind` is the bar's usual kind (each record carries its own).
@@ -201,6 +208,8 @@ def read_records(results: Path, validate=None, round_name: str = "R1"):
         return records, errors, invalid, unreadable
     for f in sorted(results.rglob("*.json")):
         rel = f.relative_to(results)
+        if len(rel.parts) > 1 and SECTION_DIR.match(rel.parts[0]):
+            continue                               # a section's re-run: sections_html()
         if f.name.endswith(".error.json"):
             try:
                 eng = rel.parts[0] if len(rel.parts) > 1 and rel.parts[0] != "timed" else f.name.split("-", 1)[0]
@@ -237,13 +246,106 @@ def records_digest(round_dir: Path) -> str:
     was built before the records (or follow-ups) changed."""
     import hashlib
     h = hashlib.sha256()
-    files = sorted((round_dir / "results").rglob("*.json")) if (round_dir / "results").exists() else []
+    files = sorted(f for f in (round_dir / "results").rglob("*.json")
+                   if not f.name.endswith(SHARD_SUFFIX)) if (round_dir / "results").exists() else []
     files += [f for f in [round_dir / "follow-ups.json"] if f.exists()]
     if (round_dir / "frames").exists():              # stills are embedded in the page
         files += sorted(f for f in (round_dir / "frames").rglob("*") if f.is_file())
     for f in files:
         h.update(f.relative_to(round_dir).as_posix().encode() + b"\0" + f.read_bytes() + b"\0")
     return h.hexdigest()[:16]
+
+
+def sections_html(results: Path) -> str:
+    """Later sections' re-runs of R1's units (results/<engine>-<section>/),
+    one row per scene from its `.compare.json`: R1's verdict on the same runs
+    against the re-judged one. A file that cannot be read is listed."""
+    if not results.exists():
+        return ""
+    dirs = sorted(d for d in results.iterdir() if d.is_dir() and SECTION_DIR.match(d.name))
+    if not dirs:
+        return ""
+    out = ["<h2 id='sections'>Re-runs by later sections</h2>"
+           "<p>Not R1's records: a later section re-ran some of R1's units under a changed judge. "
+           "R1's bars above are unchanged by them. \"Before\" is R1's verdict on the same runs; "
+           "\"after\" is the re-judged one. The section's plan file has each change and its evidence.</p>"]
+    for d in dirs:
+        sec = SECTION_DIR.match(d.name).group(1)
+        rows, other, bad = [], [], []
+        for f in sorted(d.glob("*.json")):
+            if not f.name.endswith(".compare.json"):
+                if not f.name.endswith(".shard.json"):
+                    other.append(f.name)
+                continue
+            try:
+                c = json.loads(f.read_text())
+                if not isinstance(c, dict):
+                    raise ValueError("not an object")
+                rows.append(c)
+            except (OSError, ValueError):
+                bad.append(f.name)
+        out.append(f"<h3>Section {esc(sec[0])}.{esc(sec[1:])}: <code>results/{esc(d.name)}/</code></h3>")
+        if rows:
+            out.append("<div class='wrap'><table><tr><th>scene</th><th>runs</th>"
+                       "<th>H12.depth before</th><th>after</th><th>transitions</th>"
+                       "<th>failing clauses before</th><th>after</th><th>other bars that moved</th></tr>")
+            for c in rows:
+                def bar(k):
+                    b = (c.get(k) or {}).get("H12.depth") or {}
+                    if not b and c.get(k) and not any("H12.depth" in (c.get(x) or {}) for x in
+                                                      ("bars_r1_same_runs", "bars_after")):
+                        return "<td>not judged</td>"   # a scene judged on other bars (H0)
+                    if not b:          # no matched R1 runs: say so, never a blank "unverified"
+                        return "<td>no baseline</td>" if k == "bars_r1_same_runs" else "<td>none</td>"
+                    cls = "failed" if b.get("pass") is False else ("met" if b.get("pass") else "unverified")
+                    word = "FAILED: " if b.get("pass") is False else ""
+                    return f"<td class='{cls}'>{esc(word + fmt(b.get('value')))}</td>"
+                tr = c.get("h12_depth_transitions_j5b") or c.get("h12_depth_transitions") or {}
+                fa = c.get("failing_clauses_after_j5b") or c.get("failing_clauses_after") or {}
+                scope = f"{c.get('scene', '?')} ({c.get('only', '?')})" + ("" if c.get("complete") else ", PARTIAL")
+                runs = fmt(c.get("runs"))
+                if not c.get("runs") and c.get("r1_runs_matched"):   # H0's rows are not run-matched
+                    runs = f"{fmt(c.get('r1_runs_matched'))} (R1 matched)"
+                out.append(f"<tr><td>{esc(scope)}</td><td>{esc(runs)}</td>"
+                           f"{bar('bars_r1_same_runs')}{bar('bars_after')}"
+                           f"<td>{esc(fmt(tr))}</td><td>{esc(fmt(c.get('failing_clauses_before')))}</td>"
+                           f"<td>{esc(fmt(fa))}</td><td>{esc(_moved_bars(c))}</td></tr>")
+            out.append("</table></div>")
+        else:
+            out.append("<p>No scene merged yet.</p>")
+        if bad:
+            out.append("<p class='failed'>Unreadable: " + esc(", ".join(bad)) + "</p>")
+        if other:
+            out.append("<p><small>Also here: " + esc(", ".join(other)) + "</small></p>")
+    return "\n".join(out)
+
+
+def _moved_bars(c: dict) -> str:
+    """Every bar but H12.depth whose verdict or value differs between R1's
+    judge and the re-run's, as 'name: before -> after' (3.351: H0's friction
+    floor, E3, H8.J.highcentre). An empty string when none moved."""
+    def subset_miss(b):        # amendment 13: a J miss pending on R1's subset
+        return b.get("pass") is None and str(b.get("value") or "").startswith("NOT MET on R1's subset")
+
+    def word(b):
+        if subset_miss(b):
+            return str(b["value"])
+        w = "FAILED" if b.get("pass") is False else ("met" if b.get("pass") else "unverified")
+        return w if b.get("value") is None else f"{w} {fmt(b.get('value'))}"
+
+    def not_met(b):            # R1's judge on the same runs reads a J miss as False; the
+        # re-run's record applies amendment 13 (pending on R1's subset): the same miss
+        return b.get("pass") is False or subset_miss(b)
+    before, after = c.get("bars_r1_same_runs") or {}, c.get("bars_after") or {}
+    out = []
+    for k in sorted(set(before) & set(after)):   # no baseline, no move (the code review)
+        b0, b1 = before[k], after[k]
+        if k == "H12.depth" or b0 == b1 or not (isinstance(b0, dict) and isinstance(b1, dict)):
+            continue
+        if not_met(b0) and not_met(b1) and (subset_miss(b0) or subset_miss(b1)):
+            continue
+        out.append(f"{k}: {word(b0)} -> {word(b1)}")
+    return "; ".join(out)
 
 
 def read_followups(path: Path):
@@ -808,6 +910,7 @@ def build(round_dir: Path = ROUND, engines=ENGINES, commit: str = "", title: str
                      + "".join(f"<li>{esc(e)}: {esc(b)}</li>" for e, _g, b in unanswered)
                      + "".join(f"<li>{esc(r[0])}: {esc(r[1])} (errored)</li>" for r in err_unanswered)
                      + "</ul>")
+    parts.append(sections_html(results))
     parts.append(stills_html(round_dir))
     runs = sorted({(e, rec.get("variant", "default"), rec.get("test"), rec.get("wall_s"), rec.get("timed"),
                     rec.get("commit")) for e, _r, rec in records}, key=lambda r: tuple(str(x) for x in r))

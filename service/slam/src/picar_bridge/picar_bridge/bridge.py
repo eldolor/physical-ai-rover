@@ -137,6 +137,15 @@ NAV2_ASK_TIMEOUT_S = 2.0
 # names: tests/test_bridge_hold.py pins them equal). `null` is anything else.
 HOLD_NAV2 = "nav2_starting"
 HOLD_SLAM = "slam_not_ready"
+# 3.105.B: a nav2 inactive this long, counted only while slam_state is
+# `ready` (a reload, a re-map or SLAM's own start spends none of it), will
+# not come up by waiting: its refusal names `fault: nav2_stuck` instead of a
+# hold, the robot server passes it on by that name (world/bridge_faults.py
+# `stuck_reason()`, the same name: tests/test_nav2_stuck.py pins them equal)
+# and explore ends its mission on it. 3.105 measured ~13 s to active on the
+# laptop; 120 s is the user's bar (2026-12-06). Any answer of active resets it.
+NAV2_STUCK_S = 120.0
+FAULT_NAV2_STUCK = "nav2_stuck"
 # The slam_state values that pass on their own (`failed` does not; `ready`
 # takes goals). tests/test_bridge_hold.py pins it to every state set below.
 SLAM_PASSING = ("starting", "checking", "remapping")
@@ -310,6 +319,13 @@ class Bridge(Node):
                                            callback_group=ReentrantCallbackGroup())
         self._nav2 = {"active": False, "why": "not asked yet", "answered_at": None}  # monotonic
         self._nav2_inactive_since = time.monotonic()
+        # 3.105.B: seconds nav2 has been inactive while SLAM was `ready`,
+        # tallied by _tally_nav2() at every change of either and on each
+        # ask's tick. A leaf lock of its own: slam_state is set with and
+        # without self.lock held.
+        self._tally_lock = threading.Lock()
+        self._nav2_ready_inactive_s = 0.0
+        self._nav2_tally_at = time.monotonic()
         # 3.133: when this bridge started, for START_HOLD_MAX_S.
         self._started_mono = time.monotonic()
         # 3.133: the manager has replied (success true or false) at least
@@ -782,9 +798,38 @@ class Bridge(Node):
                      or now - self.last_nav_twist_at > CANCEL_RESULT_TIMEOUT_S)
                 and not self._nav_ready)
 
+    @property
+    def slam_state(self):
+        return self._slam_state
+
+    @slam_state.setter
+    def slam_state(self, value):
+        # 3.105.B: the time so far is counted under the state it was spent in.
+        self._tally_nav2()
+        self._slam_state = value
+
+    def _tally_nav2(self, reset=False):
+        """3.105.B: adds the time since the last tally to nav2's SLAM-ready
+        inactive seconds if nav2 was inactive and SLAM `ready` meanwhile.
+        Called before either changes, so each span is counted under the
+        states it was spent in; the ask's 2 Hz tick bounds a read's lag."""
+        with self._tally_lock:
+            now = time.monotonic()
+            if not self._nav2["active"] and getattr(self, "_slam_state", None) == "ready":
+                self._nav2_ready_inactive_s += max(0.0, now - self._nav2_tally_at)
+            if reset:                    # (review) under the same lock as the add
+                self._nav2_ready_inactive_s = 0.0
+            self._nav2_tally_at = now
+
+    def _nav2_stuck(self):
+        """3.105.B: nav2 has been inactive NAV2_STUCK_S of SLAM-ready time."""
+        self._tally_nav2()
+        return not self._nav2["active"] and self._nav2_ready_inactive_s >= NAV2_STUCK_S
+
     def _poll_nav2(self):
         """3.105: asks nav2's lifecycle manager whether its nodes are active,
         one ask at a time; rclpy is called outside bridge.lock."""
+        self._tally_nav2()               # 3.105.B: a tick, so a read lags at most NAV2_ASK_S
         now = time.monotonic()
         with self.lock:
             stale = self._nav2_ask
@@ -825,6 +870,8 @@ class Bridge(Node):
 
     def _set_nav2(self, active, why, answered=False):
         """Under self.lock. Logs a change of state."""
+        # 3.105.B: the span so far, under the old state; an answer of active resets it.
+        self._tally_nav2(reset=active)
         if active != self._nav2["active"]:
             self.get_logger().info("nav2 active: goals taken" if active
                                    else f"nav2 not active, goals held: {why}")
@@ -856,16 +903,26 @@ class Bridge(Node):
         """Under self.lock: /health's `nav2`, ages not clock times (review)."""
         now = time.monotonic()
         at, since = self._nav2["answered_at"], self._nav2_inactive_since
+        stuck = self._nav2_stuck()
         return {"active": self._nav2["active"], "why": self._nav2["why"],
                 "answer_age_s": None if at is None else round(now - at, 1),
-                "inactive_s": None if since is None else round(now - since, 1)}
+                "inactive_s": None if since is None else round(now - since, 1),
+                # 3.105.B: the inactive time SLAM was ready for, and its verdict.
+                "inactive_ready_s": round(self._nav2_ready_inactive_s, 1),
+                "stuck": stuck}
 
     def _nav2_refusal(self):
         """Under self.lock: the 503 body while goals are held."""
         nav2 = self._nav2_view()
+        if nav2["stuck"]:
+            # 3.105.B: no wait mends it, so no hold; the fault by its name.
+            return {"error": f"nav2 is stuck: not active for {NAV2_STUCK_S:.0f} s while SLAM "
+                             f"was ready" + (f": {nav2['why']}" if nav2["why"] else ""),
+                    "nav2": nav2, "hold": None, "fault": FAULT_NAV2_STUCK}
         return {"error": "nav2 is not active" + (f": {nav2['why']}" if nav2["why"] else ""),
                 "nav2": nav2,
-                "hold": HOLD_NAV2 if self._nav2_starting() else None}          # 3.133
+                "hold": HOLD_NAV2 if self._nav2_starting() else None,          # 3.133
+                "fault": None}
 
     def _resend_cancels(self):
         """The bridge's own re-send of every cancel not yet answered by a

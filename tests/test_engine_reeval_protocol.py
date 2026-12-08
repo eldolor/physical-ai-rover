@@ -330,7 +330,12 @@ def test_h12_residual_and_balance_on_a_compliant_run(H):
     assert d["bodies"]["step"]["contact"]["part_kind"] == "wheel" and "rest" in d["clause"]
     # the edge's horizontal normal leaves the balance without a sample here
     # (friction would carry vertical load): H12 'unverified' (amendment 11)
-    assert d["balance"]["pass"] is None and d["pass"] is None and d["unverified"]
+    assert d["balance"]["pass"] is None and d["pass_j5"] is None and d["unverified_j5"]
+    # the reasons beside the gate are the gate's: J5b judged it, so none
+    assert d["unverified"] == [] and d["a9"]["unverified"]
+    # 3.351 J5b (the gate): every interval is judged; this one is tilted (the
+    # edge), within its cone allowance, and the floor carries m g: a pass
+    assert d["balance"]["impulse"]["tilted"] > 0 and d["pass"] is True
     # on flat floor the balance holds ...
     d = pr.h12_depth(_record(H, _Contacts(floor), sc, pt), sc, 0.03)
     assert d["balance"]["pass"] and d["balance"]["samples"] > 0 and d["pass"]
@@ -681,6 +686,7 @@ def test_compliant_adapter_needs_slopes_and_drop(H, env):
 
     class Spring(F.Sim):
         COMPLIANT = True
+        RIGID_CHASSIS = True            # 3.351 J2
         DROP_ZETA = 0.3
 
         def contact_slopes(self):
@@ -692,6 +698,9 @@ def test_compliant_adapter_needs_slopes_and_drop(H, env):
             p, t = C.drop_peak_model(ds, self.DROP_ZETA, 0.05, 9.81)
             return {"p": p, "wheel": "L0", "peak_t": t, "settle_t": None}
     assert C.check_adapter(Spring, P) == []
+    # 3.351 J2: a compliant adapter that does not declare its chassis rigid is refused
+    Soft = type("Soft", (Spring,), {"RIGID_CHASSIS": False})
+    assert any("3.351 J2" in e for e in C.check_adapter(Soft, P))
     soft = type("Soft", (Spring,), {"drop_peak": lambda self: {"p": 0.06, "wheel": "L0"}})
     assert any("amendment 10" in e for e in C.check_adapter(soft, P))
     res = pr.t_pivot(Spring, "default", pts=[_pt(H, compliance="compliant_1.5mm")])
@@ -725,8 +734,8 @@ def test_push_bound_needs_a_contact_against_not_on(H):
     on_slab = [_contact(f"rover/{w}", "slab_near", 0.003, share) for w in ("L0", "L1", "L2", "R0", "R1", "R2")]
 
     class Rolling(_Contacts):
-        def chassis(self):
-            return dict(super().chassis(), vx=0.1)
+        def chassis(self):          # at rest first (3.351 J5's balance sample), then rolling
+            return dict(super().chassis(), vx=0.1 if self.time > 2.05 else 0.0)
     d = pr.h12_depth(_record(H, Rolling(on_slab), sc, pt), sc, 0.1)
     assert d["push_bound"]["applicable"] is False and d["pass"] is True
 
@@ -1486,3 +1495,322 @@ def test_cal_save_is_safe_for_parallel_writers(H, tmp_path):
     plain = C.CalTable({"only": 1})                         # built directly: written whole
     C.cal_save(f, P, plain, None, "default")
     assert set(C.cal_load(f, P, None, "default")) == {"only", "_params"}
+
+
+# -- 3.351: the judge fixes J1-J5, each with its power (a real defect still fails) ---------
+
+def _seq(rows):
+    """A contacts() callable: rows[i] is the list for the i-th step (the last repeats)."""
+    state = {"i": 0}
+
+    def f(sim):
+        i = min(state["i"], len(rows) - 1)
+        state["i"] += 1
+        return rows[i]
+    return f
+
+
+def _cn(a, b, depth, force, normal=(0.0, 0.0, 1.0)):
+    return dict(_contact(a, b, depth, force), normal=tuple(normal))
+
+
+def _wf(H, depths, forces, scene_name="H1", case=None, normal=(0.0, 0.0, 1.0), speed=0.3):
+    """H12 on a compliant run whose only judged pair is L0 on the floor."""
+    pr, S = H.protocol, H.scenes
+    pt = _pt(H, compliance="compliant_3mm")
+    sc = S.build(scene_name, pr.P, pt, case or {"kind": "step", "height": 0.012, "top": "hardwood",
+                                                "angle_deg": 0.0})
+    rows = [[_cn("rover/L0", "floor", d, f, normal)] for d, f in zip(depths, forces)]
+
+    class Damped(_Contacts):
+        drop_zeta = 0.3                     # the adapter's implied zeta (amendment 10's drop)
+    rec = _record(H, Damped(_seq(rows)), sc, pt, steps=len(rows))
+    return pr.h12_depth(rec, sc, speed), pr.C.contact_k(pr.P, pt)
+
+
+def test_j4_damping_credit_clears_an_unloading_tyre(H):
+    """3.351 J4(a)'s mechanism: loaded to 5 mm on a linear spring, then
+    unloading at 0.2 m/s with F_n read as 0 (a damped contact at the
+    adapter's zeta 0.3): amendment 9 reads 4.6 mm of penetration; the
+    damping-aware residual clears it. Without a recorded zeta, no credit."""
+    k = H.common.contact_k(H.protocol.P, _pt(H, compliance="compliant_3mm"))
+    loaded = [(0.005, k * 0.005)] * 10
+    unload = [(0.005 - 0.0004 * (i + 1), 0.0) for i in range(5)]      # 0.4 mm / 2 ms
+    d, _ = _wf(H, *zip(*(loaded + unload)))
+    assert d["a9"]["wheel_floor_judged_mm"] > 4.0 and d["a9"]["wheel_floor_pass"] is False
+    assert d["wheel_floor_judged_mm"] < 3.0 and d["wheel_floor_pass"]
+    assert d["zeta"] == 0.3
+    # at a slower unloading the zeta-0.3 credit is too small, and it fails
+    slow = [(0.005 - 0.0001 * (i + 1), 0.0) for i in range(5)]
+    d, _ = _wf(H, *zip(*(loaded + slow)))
+    assert not d["wheel_floor_pass"]
+
+
+def test_j4_keeps_its_power(H):
+    """3.351 J4(b): a static penetration, a loading one, a side contact and a
+    tunnel being exited each still fail H12's 3 mm wheel-floor clause."""
+    static, _ = _wf(H, [0.005] * 20, [0.0] * 20)
+    assert not static["wheel_floor_pass"]
+    loading, _ = _wf(H, [0.001 + 0.0003 * i for i in range(20)], [0.0] * 20)
+    assert not loading["wheel_floor_pass"]
+    # a side contact (normal along the axle, the chassis' y) at 41 mm, rebounding
+    k = H.common.contact_k(H.protocol.P, _pt(H, compliance="compliant_3mm"))
+    side_d = [0.041] * 5 + [0.041 - 0.001 * i for i in range(1, 6)]
+    side_f = [k * 0.041] * 5 + [0.0] * 5
+    side, _ = _wf(H, side_d, side_f, normal=(0.0, 1.0, 0.0))
+    assert not side["wheel_floor_pass"]
+    assert side["wheel_floor_contact"]["judged_by"].startswith("a9")
+    # a tunnel being exited: deep, unloading fast, never backed by force
+    tunnel, _ = _wf(H, [0.006 - 0.0002 * i for i in range(10)], [0.0] * 10)
+    assert not tunnel["wheel_floor_pass"]
+
+
+def test_j4_a_wheels_patch_shares_one_deflection(H):
+    """3.351 J4: a wheel on a thin sheet touches the sheet and the floor in one
+    patch; the tyre's deflection is its whole load's, not one pair's."""
+    pr, S, C = H.protocol, H.scenes, H.common
+    pt = _pt(H, compliance="compliant_3mm")
+    k = C.contact_k(pr.P, pt)
+    sc = S.build("H7", pr.P, pt, {"kind": "sheet"})
+    both = [_cn("rover/L0", "sheet", 0.0047, 0.0), _cn("rover/L0", "floor", 0.0042, k * 0.0046)]
+    rec = _record(H, _Contacts(both), sc, pt)
+    d = pr.h12_depth(rec, sc, 0.3)
+    assert d["bodies"]["sheet"]["a9_pass"] is False                 # 4.7 mm at 0 N, alone
+    assert d["bodies"]["sheet"]["judged_mm"] == pytest.approx(0.1, abs=1e-6)
+    assert d["bodies"]["sheet"]["pass"]                             # 0.1 < 0.25 mm
+    # a contact at the wheel's side does not share the bottom patch's load
+    side = [_cn("rover/L0", "sheet", 0.0047, 0.0, (0.0, 0.0, 1.0)),
+            _cn("rover/L0", "floor", 0.0042, k * 0.0046, (1.0, 0.0, 0.0))]
+    d = pr.h12_depth(_record(H, _Contacts(side), sc, pt), sc, 0.3)
+    assert not d["bodies"]["sheet"]["pass"]
+
+
+def test_j2_chassis_contact_is_judged_raw(H):
+    """3.351 J2(b): the chassis is rigid on every point, so a chassis contact
+    deeper than its limit fails whatever its force (a residual would clear
+    2 mm at 100 N)."""
+    pr, S = H.protocol, H.scenes
+    pt = _pt(H, compliance="compliant_3mm")
+    sc = S.build("H1", pr.P, pt, {"kind": "step", "height": 0.020, "top": "hardwood",
+                                  "angle_deg": 0.0})
+    class Rigid(_Contacts):
+        RIGID_CHASSIS = True
+    nose = [_contact("rover/nose", "step", 0.002, 100.0, nz=0.0)]
+    d = pr.h12_depth(_record(H, Rigid(nose), sc, pt), sc, 0.03)
+    assert d["bodies"]["step"]["a9_pass"] is True and d["bodies"]["step"]["pass"] is False
+    assert d["bodies"]["step"]["contact"]["judged_by"] == "raw (chassis, J2)"
+    # an adapter that has not declared its chassis rigid keeps amendment 9's residual
+    d = pr.h12_depth(_record(H, _Contacts(nose), sc, pt), sc, 0.03)
+    assert d["bodies"]["step"]["pass"] is True
+    assert d["bodies"]["step"]["contact"]["judged_by"].startswith("a9 (chassis")
+
+
+def test_j5_balance_only_at_rest(H):
+    """3.351 J5: a moving or turning sample is not a balance sample (friction's
+    vertical part is unseen); at rest a 20 % force deficit fails (J5(b)); the
+    settle's second half is admitted."""
+    pr, S = H.protocol, H.scenes
+    pt = _pt(H, compliance="compliant_3mm")
+    sc = S.build("H1", pr.P, pt, {"kind": "step", "height": 0.012, "top": "hardwood",
+                                  "angle_deg": 0.0})
+    share = pt["mass"] * pr.P["gravity"] / 6
+
+    def floor(scale):
+        return [_contact(f"rover/{w}", "floor", 0.003, scale * share)
+                for w in ("L0", "L1", "L2", "R0", "R1", "R2")]
+
+    class Turning(_Contacts):
+        def chassis(self):
+            return dict(super().chassis(), wz=0.5)
+
+        def wheels(self):
+            return {n: dict(w, speed=2.0) for n, w in super().wheels().items()}
+    # turning on vertical normals: friction has no vertical part, so a 15 %
+    # deficit still fails the moving check (the second opinion)
+    d = pr.h12_depth(_record(H, Turning(floor(0.85)), sc, pt), sc, 0.1)
+    assert d["balance"]["samples"] == 0 and d["balance"]["moving"]["pass"] is False
+    assert d["a9"]["balance"]["pass"] is False                     # R1's rule failed it too
+    assert not d["pass"]
+
+    def tilted(scale, nz):                  # normals 18 degrees off: friction may carry load
+        nx = math.sqrt(1 - nz * nz)
+        return [dict(_contact(f"rover/{w}", "floor", 0.003, scale * share / nz), normal=(nx, 0.0, nz))
+                for w in ("L0", "L1", "L2", "R0", "R1", "R2")]
+    d = pr.h12_depth(_record(H, Turning(tilted(0.85, 0.951)), sc, pt), sc, 0.1)
+    assert d["balance"]["moving"]["pass"] is True                  # within 10 % + mu F sqrt(1-nz^2)
+    assert d["a9"]["balance"]["pass"] is False
+    d = pr.h12_depth(_record(H, _Contacts(floor(0.8)), sc, pt), sc, 0.1)
+    assert d["balance"]["pass"] is False and not d["pass"]          # J5(b): the deficit fails
+    settle = _Contacts(floor(1.0))
+    settle.time = pr.SETTLE_S * 0.55                                # the settle's second half
+    d = pr.h12_depth(_record(H, settle, sc, pt, steps=60), sc, 0.1)
+    assert d["balance"]["samples"] > 0 and d["balance"]["pass"] is True
+    assert d["a9"]["balance"]["samples"] == 0
+
+
+class _BrakeRun:
+    """A Run stand-in for BrakeFloor: a chassis braking at `decel` from v0."""
+
+    def __init__(self, H, v0, decel, fn, dt=1e-4):
+        self.H, self.v, self.x, self.decel, self.dt = H, v0, 0.0, decel, dt
+        self.sim = type("S", (), {"dt": dt})()
+        self.rec = type("R", (), {})()
+        self.rec.fn_floor = fn
+        self._ch()
+
+    def _ch(self):
+        self.rec.ch = {"x": self.x, "y": 0.0, "z": 0.0, "roll": 0.0, "pitch": 0.0, "yaw": 0.0,
+                       "quat": (1.0, 0.0, 0.0, 0.0), "vx": self.v, "vy": 0.0, "vz": 0.0,
+                       "wx": 0.0, "wy": 0.0, "wz": 0.0}
+
+    def step(self):
+        self.v = max(0.0, self.v - self.decel * self.dt)
+        self.x += self.v * self.dt
+        self._ch()
+
+
+def _brake(H, mu, decel, fn_scale=1.0, v0=0.5, pt=None):
+    pr = H.protocol
+    pt = pt or _pt(H)
+    g = pr.P["gravity"]
+    run = _BrakeRun(H, v0, decel, fn_scale * pt["mass"] * g)
+    fl = pr.BrakeFloor(run.rec.ch, pt, mu)
+    for _ in range(int(3.0 / run.dt)):
+        run.step()
+        fl(run)
+    return fl.result()
+
+
+def test_j1_floor_reduces_to_v2_over_2mug_and_keeps_its_power(H):
+    """3.351 J1: at F_n = m g the measured-force floor is v^2 / 2 mu g; a stop
+    at the Coulomb limit passes; a stop on twice the friction fails (J1(b));
+    a front-loaded F_n lowers the floor exactly as Coulomb's law does."""
+    pr = H.protocol
+    g, mu, v0 = pr.P["gravity"], 0.5, 0.5
+    r = _brake(H, mu, mu * g)
+    assert r["floor_measured_m"] == pytest.approx(v0 ** 2 / (2 * mu * g), rel=1e-3)
+    assert r["com_peak_m"] >= (1 - pr.FLOOR_TOL) * r["floor_measured_m"]
+    bad = _brake(H, mu, 2 * mu * g)                  # stops on twice the friction the judge allows
+    assert bad["com_peak_m"] < (1 - pr.FLOOR_TOL) * bad["floor_measured_m"]
+    # the planted-defect floor: the same lawful stop judged at mu / 2 fails
+    assert r["com_peak_m"] < (1 - pr.FLOOR_TOL) * r["floor_measured_half_mu_m"]
+    # a sustained 2 m g normal force lowers the floor, but its impulse is
+    # 2 m g T: the second opinion's impulse gate fails it
+    two = _brake(H, mu, 2 * mu * g, fn_scale=2.0)
+    assert two["com_peak_m"] >= (1 - pr.FLOOR_TOL) * two["floor_measured_m"]
+    assert two["fn_impulse_over_mgT"] == pytest.approx(2.0)
+    runs = [{"phase": "brake", "speed": v0, "point_id": "p",
+             "metrics": dict(r, stop_m=0.0, floor_m=1.0)}]
+    bars = pr._j_h0(runs + [{"phase": "park", "metrics": {"drift_mm": 0.0}}], {})
+    assert bars["H12.friction_floor"]["pass"] is True
+    assert bars["H12.friction_floor"]["detail"]["r1_net_travel_short"] == 1
+    imp = runs + [{"phase": "brake", "speed": v0, "point_id": "i", "metrics": dict(two, stop_m=1, floor_m=0)}]
+    b = pr._j_h0(imp, {})["H12.friction_floor"]
+    assert b["pass"] is False and b["detail"]["normal_impulse_off"] == 1
+    runs.append({"phase": "brake", "speed": v0, "point_id": "q", "metrics": dict(bad, stop_m=1, floor_m=0)})
+    assert pr._j_h0(runs, {})["H12.friction_floor"]["pass"] is False
+    # a brake recorded before J1 (R1's schema) keeps R1's rule, never fails for lack of fields
+    old = [{"phase": "brake", "speed": v0, "point_id": "o", "metrics": {"stop_m": 0.02, "floor_m": 0.01}}]
+    assert pr._j_h0(old, {})["H12.friction_floor"]["pass"] is True
+
+
+def test_j3_seam_check(H):
+    """3.351 J3: the fake (no seams) passes; a planted 0.5 mm seam at the
+    patch edge, with its tilted normal and a speed dip, fails (J3(b))."""
+    C, fa = H.common, H.fake_adapter
+    assert C.check_seams(fa.Sim, H.protocol.P)[0] == []
+    x0 = H.protocol.P["scenes"]["H7"]["spill"]["x0"]
+
+    class Seamed(fa.Sim):
+        def _at_seam(self):
+            return bool(self.scene.patches) and abs(self.x + 0.1226 - x0) < 0.01
+
+        def contacts(self):
+            c = list(super().contacts())
+            if self._at_seam():
+                c.append({"a": "rover/L0", "b": "floor", "a_part": "L0", "b_part": "floor",
+                          "pos": (x0, 0.1, 0.0), "normal": (-0.34, 0.0, 0.94), "depth": 0.0005,
+                          "force": 10.0, "rigid": True})
+            return c
+
+        def chassis(self):
+            ch = super().chassis()
+            if self._at_seam():
+                ch = dict(ch, vx=0.9 * ch["vx"])
+            return ch
+    errs = C.check_seams(Seamed, H.protocol.P)[0]
+    assert len(errs) == 3 and all("3.351 J3" in e for e in errs)
+
+
+def test_j4_zeta_comes_from_the_engines_pivot_record(H, tmp_path, monkeypatch):
+    """3.351 J4 (second opinion): the damping credit's zeta is the adapter's
+    implied zeta from its pivot record (amendment 10's drop), per point; a
+    rewritten record is re-read; no record, no zeta."""
+    pr = H.protocol
+    monkeypatch.setenv("R1_RESULTS", str(tmp_path))
+    pt = _pt(H, compliance="compliant_3mm")
+    sim = type("S", (), {"ENGINE": "eng", "variant": "v"})()
+    assert pr.implied_zeta_for(sim, pt) is None
+    (tmp_path / "eng").mkdir()
+    f = tmp_path / "eng" / "pivot-v.json"
+
+    def write(z):
+        f.write_text(json.dumps({"points": [{"id": "p", "point": pt}], "runs": [
+            {"point_id": "p", "metrics": {"drop": {"implied_zeta": z}}},
+            {"point_id": "p", "metrics": {"drop": {"implied_zeta": z + 0.1}}}]}))
+    write(0.25)
+    assert pr.implied_zeta_for(sim, pt) == pytest.approx(0.25)      # the lower of two
+    os.utime(f, ns=(1, 1))
+    write(0.3)
+    assert pr.implied_zeta_for(sim, pt) == pytest.approx(0.3)       # re-read when rewritten
+    assert pr.implied_zeta_for(sim, dict(pt, mass=99.0)) is None
+
+
+def test_j5b_impulse_balance_sees_through_a_per_step_swing(H):
+    """3.351 J5b: a solver whose vertical force dips 25 % on the sampled step
+    (a periodic per-step swing, MuJoCo's on H2's shag) but carries m g on
+    average passes the impulse balance and fails amendment 9's one-step read;
+    a 20 % deficit over every step fails both."""
+    pr, S = H.protocol, H.scenes
+    pt = _pt(H, compliance="compliant_3mm")
+    sc = S.build("H1", pr.P, pt, {"kind": "step", "height": 0.012, "top": "hardwood",
+                                  "angle_deg": 0.0})
+    share = pt["mass"] * pr.P["gravity"] / 6
+    every = 25                                       # 20 Hz at the stub's 2 ms
+
+    def rows(dip_scale, rest_scale):
+        out = []
+        for i in range(200):
+            sc_ = dip_scale if (i + 1) % every == 0 else rest_scale
+            out.append([_contact(f"rover/{w}", "floor", 0.003, sc_ * share)
+                        for w in ("L0", "L1", "L2", "R0", "R1", "R2")])
+        return out
+    swing = _record(H, _Contacts(_seq(rows(0.75, (every - 0.75) / (every - 1)))), sc, pt, steps=200)
+    d = pr.h12_depth(swing, sc, 0.1)
+    assert d["a9"]["balance"]["pass"] is False
+    assert d["balance"]["impulse"]["pass"] is True and d["balance"]["impulse"]["samples"] > 0
+    assert d["pass_j5b"] is True
+    short = _record(H, _Contacts(_seq(rows(0.8, 0.8))), sc, pt, steps=200)
+    d = pr.h12_depth(short, sc, 0.1)
+    assert d["balance"]["impulse"]["pass"] is False and d["balance"]["impulse"]["samples"] > 0
+    assert d["pass_j5b"] is False and d["a9"]["balance"]["pass"] is False
+
+
+def test_j5b_judges_every_interval_and_planted_chatter_fails(H):
+    """3.351 J5b (the orchestrator's second opinion): real chatter whose mean
+    is 20 % low fails; the dropped intervals are counted by cause; the
+    per-step swing is recorded as a finding on every run."""
+    pr, S = H.protocol, H.scenes
+    pt = _pt(H, compliance="compliant_3mm")
+    sc = S.build("H1", pr.P, pt, {"kind": "step", "height": 0.012, "top": "hardwood",
+                                  "angle_deg": 0.0})
+    share = pt["mass"] * pr.P["gravity"] / 6
+    rows = [[_contact(f"rover/{w}", "floor", 0.003, (0.6 if i % 10 < 2 else 0.85) * share)
+             for w in ("L0", "L1", "L2", "R0", "R1", "R2")] for i in range(200)]
+    d = pr.h12_depth(_record(H, _Contacts(_seq(rows)), sc, pt, steps=200), sc, 0.1)
+    assert d["balance"]["impulse"]["pass"] is False and d["pass"] is False      # mean 0.8 m g
+    assert d["balance"]["impulse"]["dropped"] == {"first interval (no start velocity)": 1}
+    assert d["force_swing"]["max_over_mg"] == pytest.approx(0.25, rel=1e-6)
+    ok = [[_contact(f"rover/{w}", "floor", 0.003, share) for w in ("L0", "L1", "L2", "R0", "R1", "R2")]]
+    d = pr.h12_depth(_record(H, _Contacts(ok[0]), sc, pt, steps=200), sc, 0.1)
+    assert d["pass"] is True and d["balance"]["impulse"]["samples"] >= 7

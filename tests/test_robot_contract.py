@@ -88,7 +88,19 @@ PAN_METHODS = ("look_left", "look_right", "look_center")
 # drives -- verbs as twists through a fake ROS chain, reads from the robot
 # underneath. Wrappers are where the interface falls behind silently.
 BACKENDS = ["mock", "replay", "teleop", "remote", "halt_gate", "hardware", "hardware_remote_body",
-            "ros_drive"]
+            "ros_drive", "mujoco"]
+
+# 3.329.B-2's B1, recorded NOT MET on these two (section file, B-2's log):
+# strict, so the day they pass the suite says so and the record is revisited.
+# Their numbers are pinned in tests/test_mujoco_body_3329.py.
+MUJOCO_B1_NOT_MET = {
+    "test_odometry_heading_starts_at_zero_and_turns_clockwise_positive":
+        "3.329.B-2 B1 NOT MET: the placeholder board PID winds up in a pivot; the "
+        "wheels run on after the verb closes, heading 120 for a 90 (bar +-6)",
+    "test_turning_in_place_moves_the_heading_and_not_the_distance":
+        "3.329.B-2 B1 NOT MET: the two 0.1 mm odometers' mean wobbles in a pivot; "
+        "path 1.9 mm, not 0",
+}
 
 
 def _write_walk(tmp_path, count=3):
@@ -188,6 +200,18 @@ def robot(request, tmp_path):
                                  transport=httpx.MockTransport(chain.handler))
         yield bot
         chain.close()
+
+    elif kind == "mujoco":
+        # 3.329.B-2: the Rover as a MuJoCo contact body, as the factory's
+        # `mode: mujoco` builds it. MuJoCo is optional (requirements-mujoco.txt);
+        # without it this backend is skipped, never failed.
+        pytest.importorskip("mujoco", reason="MuJoCo is optional: requirements-mujoco.txt (3.329)")
+        from sim.mujoco_body.robot import MujocoRobot
+
+        why = MUJOCO_B1_NOT_MET.get(request.node.originalname)
+        if why:
+            request.node.add_marker(pytest.mark.xfail(strict=True, reason=why))
+        yield MujocoRobot(build_starter_world())
 
     else:  # pragma: no cover -- guards a typo in BACKENDS above
         raise ValueError(f"unknown backend: {kind!r}")
@@ -613,7 +637,9 @@ def test_a_wrapper_reports_the_wheels_and_scan_of_what_it_WRAPS():
 # backend added to BACKENDS without a row here fails, so its author states it.
 SCAN_EXPECTED = {"mock": True, "replay": False, "teleop": False, "remote": True,
                  "halt_gate": True, "hardware": True, "hardware_remote_body": True,
-                 "ros_drive": True}
+                 "ros_drive": True,
+                 # 3.329.B-2: the D500 is cast from MuJoCo's geometry every step.
+                 "mujoco": True}
 
 
 def test_every_backend_states_whether_it_expects_a_scan(robot, request):

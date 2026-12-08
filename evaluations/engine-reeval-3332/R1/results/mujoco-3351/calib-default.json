@@ -1,0 +1,302 @@
+{
+ "_params": "1e2eba198ae96122",
+ "soft|H2|cushion|30.0|compliant_1.5mm|4.4|0.02|0.13463407648289963": {
+  "measured_m": 0.029583466285399866,
+  "parameter": "solref[0] of cushion (time constant, s; dampratio 0.7); solimp width = its thickness",
+  "solver": "868536a4a33e798a",
+  "target_m": 0.03,
+  "value": 0.43093045445107914
+ },
+ "soft|H2|cushion|30.0|compliant_3mm|4.4|0.02|0.1912047802190615": {
+  "measured_m": 0.03046395163230182,
+  "parameter": "solref[0] of cushion (time constant, s; dampratio 0.7); solimp width = its thickness",
+  "solver": "868536a4a33e798a",
+  "target_m": 0.03,
+  "value": 0.481721917409814
+ },
+ "soft|H2|shag|10.0|compliant_1.5mm|3.9|-0.02|0.1383164218978179": {
+  "measured_m": 0.010043820091588763,
+  "parameter": "solref[0] of shag (time constant, s; dampratio 0.7); solimp width = its thickness",
+  "solver": "868536a4a33e798a",
+  "target_m": 0.01,
+  "value": 0.15374709265326814
+ },
+ "soft|H2|shag|10.0|compliant_1.5mm|3.9|0.0|0.13646282909507565": {
+  "measured_m": 0.010015583836379634,
+  "parameter": "solref[0] of shag (time constant, s; dampratio 0.7); solimp width = its thickness",
+  "solver": "868536a4a33e798a",
+  "target_m": 0.01,
+  "value": 0.15162061702332114
+ },
+ "soft|H2|shag|10.0|compliant_1.5mm|4.4|0.02|0.13463407648289963": {
+  "measured_m": 0.010037985815373407,
+  "parameter": "solref[0] of shag (time constant, s; dampratio 0.7); solimp width = its thickness",
+  "solver": "868536a4a33e798a",
+  "target_m": 0.01,
+  "value": 0.15162061702332114
+ },
+ "soft|H2|shag|10.0|compliant_1.5mm|4.4|0.0|0.13463407648289963": {
+  "measured_m": 0.010004462056274708,
+  "parameter": "solref[0] of shag (time constant, s; dampratio 0.7); solimp width = its thickness",
+  "solver": "868536a4a33e798a",
+  "target_m": 0.01,
+  "value": 0.14952355267216144
+ },
+ "soft|H2|shag|10.0|compliant_3mm|3.9|0.02|0.19643437783760756": {
+  "measured_m": 0.010028410128831346,
+  "parameter": "solref[0] of shag (time constant, s; dampratio 0.7); solimp width = its thickness",
+  "solver": "868536a4a33e798a",
+  "target_m": 0.01,
+  "value": 0.15374709265326814
+ },
+ "soft|H2|shag|10.0|compliant_3mm|3.9|0.0|0.1912047802190615": {
+  "measured_m": 0.010014791601615662,
+  "parameter": "solref[0] of shag (time constant, s; dampratio 0.7); solimp width = its thickness",
+  "solver": "868536a4a33e798a",
+  "target_m": 0.01,
+  "value": 0.15162061702332114
+ },
+ "soft|H2|shag|10.0|compliant_3mm|4.4|-0.02|0.1912047802190615": {
+  "measured_m": 0.010023004358968983,
+  "parameter": "solref[0] of shag (time constant, s; dampratio 0.7); solimp width = its thickness",
+  "solver": "868536a4a33e798a",
+  "target_m": 0.01,
+  "value": 0.15162061702332114
+ },
+ "soft|H2|shag|10.0|compliant_3mm|4.4|0.02|0.1912047802190615": {
+  "measured_m": 0.010023004358079365,
+  "parameter": "solref[0] of shag (time constant, s; dampratio 0.7); solimp width = its thickness",
+  "solver": "868536a4a33e798a",
+  "target_m": 0.01,
+  "value": 0.15162061702332114
+ },
+ "soft|H2|shag|10.0|compliant_3mm|4.4|0.0|0.1912047802190615": {
+  "measured_m": 0.010004462048576355,
+  "parameter": "solref[0] of shag (time constant, s; dampratio 0.7); solimp width = its thickness",
+  "solver": "868536a4a33e798a",
+  "target_m": 0.01,
+  "value": 0.14952355267216144
+ },
+ "soft|H2|shag|15.0|compliant_1.5mm|3.9|-0.02|0.1383164218978179": {
+  "measured_m": 0.01492351652947328,
+  "parameter": "solref[0] of shag (time constant, s; dampratio 0.7); solimp width = its thickness",
+  "solver": "868536a4a33e798a",
+  "target_m": 0.015,
+  "value": 0.19212565006057145
+ },
+ "soft|H2|shag|15.0|compliant_1.5mm|3.9|0.0|0.13646282909507565": {
+  "measured_m": 0.015216038691782152,
+  "parameter": "solref[0] of shag (time constant, s; dampratio 0.7); solimp width = its thickness",
+  "solver": "868536a4a33e798a",
+  "target_m": 0.015,
+  "value": 0.18684782431165187
+ },
+ "soft|H2|shag|15.0|compliant_1.5mm|4.4|0.02|0.13463407648289963": {
+  "measured_m": 0.015207457702261569,
+  "parameter": "solref[0] of shag (time constant, s; dampratio 0.7); solimp width = its thickness",
+  "solver": "868536a4a33e798a",
+  "target_m": 0.015,
+  "value": 0.19212565006057145
+ },
+ "soft|H2|shag|15.0|compliant_1.5mm|4.4|0.0|0.13463407648289963": {
+  "measured_m": 0.014781048469920725,
+  "parameter": "solref[0] of shag (time constant, s; dampratio 0.7); solimp width = its thickness",
+  "solver": "868536a4a33e798a",
+  "target_m": 0.015,
+  "value": 0.18171498412102283
+ },
+ "soft|H2|shag|15.0|compliant_3mm|3.9|0.02|0.19643437783760756": {
+  "measured_m": 0.014989586582960537,
+  "parameter": "solref[0] of shag (time constant, s; dampratio 0.7); solimp width = its thickness",
+  "solver": "868536a4a33e798a",
+  "target_m": 0.015,
+  "value": 0.19755255672460775
+ },
+ "soft|H2|shag|15.0|compliant_3mm|3.9|0.0|0.1912047802190615": {
+  "measured_m": 0.01521524645356191,
+  "parameter": "solref[0] of shag (time constant, s; dampratio 0.7); solimp width = its thickness",
+  "solver": "868536a4a33e798a",
+  "target_m": 0.015,
+  "value": 0.18684782431165187
+ },
+ "soft|H2|shag|15.0|compliant_3mm|4.4|-0.02|0.1912047802190615": {
+  "measured_m": 0.014728319708395629,
+  "parameter": "solref[0] of shag (time constant, s; dampratio 0.7); solimp width = its thickness",
+  "solver": "868536a4a33e798a",
+  "target_m": 0.015,
+  "value": 0.19212565006057145
+ },
+ "soft|H2|shag|15.0|compliant_3mm|4.4|0.02|0.1912047802190615": {
+  "measured_m": 0.014728319715165255,
+  "parameter": "solref[0] of shag (time constant, s; dampratio 0.7); solimp width = its thickness",
+  "solver": "868536a4a33e798a",
+  "target_m": 0.015,
+  "value": 0.19212565006057145
+ },
+ "soft|H2|shag|15.0|compliant_3mm|4.4|0.0|0.1912047802190615": {
+  "measured_m": 0.014781048470736928,
+  "parameter": "solref[0] of shag (time constant, s; dampratio 0.7); solimp width = its thickness",
+  "solver": "868536a4a33e798a",
+  "target_m": 0.015,
+  "value": 0.18171498412102283
+ },
+ "soft|H2|shag|5.0|compliant_1.5mm|3.9|-0.02|0.1383164218978179": {
+  "measured_m": 0.00503114303930808,
+  "parameter": "solref[0] of shag (time constant, s; dampratio 0.7); solimp width = its thickness",
+  "solver": "868536a4a33e798a",
+  "target_m": 0.005,
+  "value": 0.10854019633300369
+ },
+ "soft|H2|shag|5.0|compliant_1.5mm|3.9|0.0|0.13646282909507565": {
+  "measured_m": 0.005007975297272621,
+  "parameter": "solref[0] of shag (time constant, s; dampratio 0.7); solimp width = its thickness",
+  "solver": "868536a4a33e798a",
+  "target_m": 0.005,
+  "value": 0.10703897716593745
+ },
+ "soft|H2|shag|5.0|compliant_1.5mm|4.4|0.02|0.13463407648289963": {
+  "measured_m": 0.005028305526139934,
+  "parameter": "solref[0] of shag (time constant, s; dampratio 0.7); solimp width = its thickness",
+  "solver": "868536a4a33e798a",
+  "target_m": 0.005,
+  "value": 0.10703897716593745
+ },
+ "soft|H2|shag|5.0|compliant_1.5mm|4.4|0.0|0.13463407648289963": {
+  "measured_m": 0.005002754390992166,
+  "parameter": "solref[0] of shag (time constant, s; dampratio 0.7); solimp width = its thickness",
+  "solver": "868536a4a33e798a",
+  "target_m": 0.005,
+  "value": 0.10555852135718183
+ },
+ "soft|H2|shag|5.0|compliant_3mm|3.9|0.02|0.19643437783760756": {
+  "measured_m": 0.0050163918533232274,
+  "parameter": "solref[0] of shag (time constant, s; dampratio 0.7); solimp width = its thickness",
+  "solver": "868536a4a33e798a",
+  "target_m": 0.005,
+  "value": 0.10854019633300369
+ },
+ "soft|H2|shag|5.0|compliant_3mm|3.9|0.0|0.1912047802190615": {
+  "measured_m": 0.0049962871189320746,
+  "parameter": "solref[0] of shag (time constant, s; dampratio 0.7); solimp width = its thickness",
+  "solver": "868536a4a33e798a",
+  "target_m": 0.005,
+  "value": 0.10703897716593745
+ },
+ "soft|H2|shag|5.0|compliant_3mm|4.4|-0.02|0.1912047802190615": {
+  "measured_m": 0.005013835440330943,
+  "parameter": "solref[0] of shag (time constant, s; dampratio 0.7); solimp width = its thickness",
+  "solver": "868536a4a33e798a",
+  "target_m": 0.005,
+  "value": 0.10703897716593745
+ },
+ "soft|H2|shag|5.0|compliant_3mm|4.4|0.02|0.1912047802190615": {
+  "measured_m": 0.005013835441366009,
+  "parameter": "solref[0] of shag (time constant, s; dampratio 0.7); solimp width = its thickness",
+  "solver": "868536a4a33e798a",
+  "target_m": 0.005,
+  "value": 0.10703897716593745
+ },
+ "soft|H2|shag|5.0|compliant_3mm|4.4|0.0|0.1912047802190615": {
+  "measured_m": 0.004991287633338186,
+  "parameter": "solref[0] of shag (time constant, s; dampratio 0.7); solimp width = its thickness",
+  "solver": "868536a4a33e798a",
+  "target_m": 0.005,
+  "value": 0.10555852135718183
+ },
+ "tyre|d0.1|compliant_1.5mm|3.9|-0.02": {
+  "measured_m": 0.001511227551897099,
+  "parameter": "solref[0] of every Rover geom (time constant, s; dampratio 0.3), solimp [0.1, 0.1, 0.001, 0.5, 2.0]",
+  "rigid_rest_z": -3.796966967090867e-06,
+  "solver": "868536a4a33e798a",
+  "target_m": 0.0015,
+  "value": 0.1383164218978179
+ },
+ "tyre|d0.1|compliant_1.5mm|3.9|0.0": {
+  "measured_m": 0.0015030280219033593,
+  "parameter": "solref[0] of every Rover geom (time constant, s; dampratio 0.3), solimp [0.1, 0.1, 0.001, 0.5, 2.0]",
+  "rigid_rest_z": -3.876888102844626e-06,
+  "solver": "868536a4a33e798a",
+  "target_m": 0.0015,
+  "value": 0.13646282909507565
+ },
+ "tyre|d0.1|compliant_1.5mm|3.9|0.02": {
+  "measured_m": 0.0015112275517504589,
+  "parameter": "solref[0] of every Rover geom (time constant, s; dampratio 0.3), solimp [0.1, 0.1, 0.001, 0.5, 2.0]",
+  "rigid_rest_z": -3.7969669585480706e-06,
+  "solver": "868536a4a33e798a",
+  "target_m": 0.0015,
+  "value": 0.1383164218978179
+ },
+ "tyre|d0.1|compliant_1.5mm|4.4|-0.02": {
+  "measured_m": 0.001471969208639564,
+  "parameter": "solref[0] of every Rover geom (time constant, s; dampratio 0.3), solimp [0.1, 0.1, 0.001, 0.5, 2.0]",
+  "rigid_rest_z": -3.901887742859623e-06,
+  "solver": "868536a4a33e798a",
+  "target_m": 0.0015,
+  "value": 0.13463407648289963
+ },
+ "tyre|d0.1|compliant_1.5mm|4.4|0.0": {
+  "measured_m": 0.0015020434064085333,
+  "parameter": "solref[0] of every Rover geom (time constant, s; dampratio 0.3), solimp [0.1, 0.1, 0.001, 0.5, 2.0]",
+  "rigid_rest_z": -3.979559704662594e-06,
+  "solver": "868536a4a33e798a",
+  "target_m": 0.0015,
+  "value": 0.13463407648289963
+ },
+ "tyre|d0.1|compliant_1.5mm|4.4|0.02": {
+  "measured_m": 0.0014719692086348562,
+  "parameter": "solref[0] of every Rover geom (time constant, s; dampratio 0.3), solimp [0.1, 0.1, 0.001, 0.5, 2.0]",
+  "rigid_rest_z": -3.9018877422660756e-06,
+  "solver": "868536a4a33e798a",
+  "target_m": 0.0015,
+  "value": 0.13463407648289963
+ },
+ "tyre|d0.1|compliant_3mm|3.9|-0.02": {
+  "measured_m": 0.0030360133757630714,
+  "parameter": "solref[0] of every Rover geom (time constant, s; dampratio 0.3), solimp [0.1, 0.1, 0.001, 0.5, 2.0]",
+  "rigid_rest_z": -3.796966967090867e-06,
+  "solver": "868536a4a33e798a",
+  "target_m": 0.003,
+  "value": 0.19643437783760756
+ },
+ "tyre|d0.1|compliant_3mm|3.9|0.0": {
+  "measured_m": 0.0029407818121312324,
+  "parameter": "solref[0] of every Rover geom (time constant, s; dampratio 0.3), solimp [0.1, 0.1, 0.001, 0.5, 2.0]",
+  "rigid_rest_z": -3.876888102844626e-06,
+  "solver": "868536a4a33e798a",
+  "target_m": 0.003,
+  "value": 0.1912047802190615
+ },
+ "tyre|d0.1|compliant_3mm|3.9|0.02": {
+  "measured_m": 0.0030360133755132765,
+  "parameter": "solref[0] of every Rover geom (time constant, s; dampratio 0.3), solimp [0.1, 0.1, 0.001, 0.5, 2.0]",
+  "rigid_rest_z": -3.7969669585628932e-06,
+  "solver": "868536a4a33e798a",
+  "target_m": 0.003,
+  "value": 0.19643437783760756
+ },
+ "tyre|d0.1|compliant_3mm|4.4|-0.02": {
+  "measured_m": 0.0029566369968027696,
+  "parameter": "solref[0] of every Rover geom (time constant, s; dampratio 0.3), solimp [0.1, 0.1, 0.001, 0.5, 2.0]",
+  "rigid_rest_z": -3.901887742859623e-06,
+  "solver": "868536a4a33e798a",
+  "target_m": 0.003,
+  "value": 0.1912047802190615
+ },
+ "tyre|d0.1|compliant_3mm|4.4|0.0": {
+  "measured_m": 0.0030186654962170174,
+  "parameter": "solref[0] of every Rover geom (time constant, s; dampratio 0.3), solimp [0.1, 0.1, 0.001, 0.5, 2.0]",
+  "rigid_rest_z": -3.979559704662594e-06,
+  "solver": "868536a4a33e798a",
+  "target_m": 0.003,
+  "value": 0.1912047802190615
+ },
+ "tyre|d0.1|compliant_3mm|4.4|0.02": {
+  "measured_m": 0.002956636996802766,
+  "parameter": "solref[0] of every Rover geom (time constant, s; dampratio 0.3), solimp [0.1, 0.1, 0.001, 0.5, 2.0]",
+  "rigid_rest_z": -3.90188774286243e-06,
+  "solver": "868536a4a33e798a",
+  "target_m": 0.003,
+  "value": 0.1912047802190615
+ }
+}

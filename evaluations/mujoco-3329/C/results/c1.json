@@ -1,0 +1,752 @@
+{
+ "_commit": "98fe2beeb",
+ "_seed": 0,
+ "_friction": 1.0,
+ "_env": {
+  "mujoco": "4.1.0",
+  "python": "3.13.18"
+ },
+ "_rows": 24,
+ "_scenes": "sim/mujoco_body/scenes/scenes.yaml",
+ "_soft_layers": [
+  {
+   "timeconst": 0.061669,
+   "damping": 0.7,
+   "mu": 1.0,
+   "sink_m": 0.0009,
+   "target_sink_m": 0.0009,
+   "height_m": 0.003
+  },
+  {
+   "timeconst": 0.079242,
+   "damping": 0.7,
+   "mu": 1.0,
+   "sink_m": 0.0018,
+   "target_sink_m": 0.0018,
+   "height_m": 0.006
+  },
+  {
+   "timeconst": 0.105981,
+   "damping": 0.7,
+   "mu": 1.0,
+   "sink_m": 0.0036,
+   "target_sink_m": 0.0036,
+   "height_m": 0.012
+  },
+  {
+   "timeconst": 0.133556,
+   "damping": 0.7,
+   "mu": 1.0,
+   "sink_m": 0.006001,
+   "target_sink_m": 0.006,
+   "height_m": 0.02
+  },
+  {
+   "timeconst": 0.169832,
+   "damping": 0.7,
+   "mu": 1.0,
+   "sink_m": 0.01,
+   "target_sink_m": 0.01,
+   "height_m": 0.02,
+   "layer": "shag"
+  }
+ ],
+ "rows": [
+  {
+   "scene": "hardwood",
+   "house": "scaled_house",
+   "preferred_house": "scaled_house",
+   "placement": {
+    "cell": [
+     14,
+     9
+    ],
+    "anchor": [
+     4.35,
+     -2.85
+    ],
+    "heading": 3.141592653589793,
+    "start": [
+     5.4765,
+     -2.85,
+     3.141592653589793
+    ],
+    "jitter": [
+     0.0,
+     0.0
+    ]
+   },
+   "rest_s": 60.0,
+   "max_displacement_m": 0.0,
+   "max_penetration_m": 0.000483,
+   "met": true
+  },
+  {
+   "scene": "hardwood",
+   "house": "home_first_floor",
+   "preferred_house": "home_first_floor",
+   "placement": {
+    "cell": [
+     50,
+     34
+    ],
+    "anchor": [
+     15.149999999999999,
+     -10.35
+    ],
+    "heading": 0.0,
+    "start": [
+     14.023499999999999,
+     -10.35,
+     0.0
+    ],
+    "jitter": [
+     0.0,
+     0.0
+    ]
+   },
+   "rest_s": 60.0,
+   "max_displacement_m": 0.0,
+   "max_penetration_m": 0.000483,
+   "met": true
+  },
+  {
+   "scene": "edge-hard-3mm",
+   "house": "scaled_house",
+   "preferred_house": "scaled_house",
+   "placement": {
+    "cell": [
+     21,
+     4
+    ],
+    "anchor": [
+     6.45,
+     -1.3499999999999999
+    ],
+    "heading": 3.141592653589793,
+    "start": [
+     7.5765,
+     -1.35,
+     3.141592653589793
+    ],
+    "jitter": [
+     0.0,
+     0.0
+    ]
+   },
+   "rest_s": 60.0,
+   "max_displacement_m": 0.0,
+   "max_penetration_m": 0.000483,
+   "met": true
+  },
+  {
+   "scene": "edge-hard-3mm",
+   "house": "home_first_floor",
+   "preferred_house": "home_first_floor",
+   "placement": {
+    "cell": [
+     27,
+     24
+    ],
+    "anchor": [
+     8.25,
+     -7.35
+    ],
+    "heading": -1.5707963267948966,
+    "start": [
+     8.25,
+     -6.2235,
+     -1.5707963267948966
+    ],
+    "jitter": [
+     0.0,
+     0.0
+    ]
+   },
+   "rest_s": 60.0,
+   "max_displacement_m": 0.0,
+   "max_penetration_m": 0.000483,
+   "met": true
+  },
+  {
+   "scene": "edge-hard-6mm",
+   "house": "scaled_house",
+   "preferred_house": "scaled_house",
+   "placement": {
+    "cell": [
+     19,
+     4
+    ],
+    "anchor": [
+     5.85,
+     -1.3499999999999999
+    ],
+    "heading": 0.0,
+    "start": [
+     4.7235,
+     -1.3499999999999999,
+     0.0
+    ],
+    "jitter": [
+     0.0,
+     0.0
+    ]
+   },
+   "rest_s": 60.0,
+   "max_displacement_m": 0.0,
+   "max_penetration_m": 0.000483,
+   "met": true
+  },
+  {
+   "scene": "edge-hard-6mm",
+   "house": "home_first_floor",
+   "preferred_house": "home_first_floor",
+   "placement": {
+    "cell": [
+     16,
+     33
+    ],
+    "anchor": [
+     4.95,
+     -10.049999999999999
+    ],
+    "heading": 1.5707963267948966,
+    "start": [
+     4.95,
+     -11.176499999999999,
+     1.5707963267948966
+    ],
+    "jitter": [
+     0.0,
+     0.0
+    ]
+   },
+   "rest_s": 60.0,
+   "max_displacement_m": 0.0,
+   "max_penetration_m": 0.000483,
+   "met": true
+  },
+  {
+   "scene": "edge-hard-12mm",
+   "house": "scaled_house",
+   "preferred_house": "scaled_house",
+   "placement": {
+    "cell": [
+     21,
+     4
+    ],
+    "anchor": [
+     6.45,
+     -1.3499999999999999
+    ],
+    "heading": 3.141592653589793,
+    "start": [
+     7.5765,
+     -1.35,
+     3.141592653589793
+    ],
+    "jitter": [
+     0.0,
+     0.0
+    ]
+   },
+   "rest_s": 60.0,
+   "max_displacement_m": 0.0,
+   "max_penetration_m": 0.000483,
+   "met": true
+  },
+  {
+   "scene": "edge-hard-12mm",
+   "house": "home_first_floor",
+   "preferred_house": "home_first_floor",
+   "placement": {
+    "cell": [
+     32,
+     21
+    ],
+    "anchor": [
+     9.75,
+     -6.45
+    ],
+    "heading": -1.5707963267948966,
+    "start": [
+     9.75,
+     -5.3235,
+     -1.5707963267948966
+    ],
+    "jitter": [
+     0.0,
+     0.0
+    ]
+   },
+   "rest_s": 60.0,
+   "max_displacement_m": 0.0,
+   "max_penetration_m": 0.000483,
+   "met": true
+  },
+  {
+   "scene": "edge-hard-20mm",
+   "house": "scaled_house",
+   "preferred_house": "scaled_house",
+   "placement": {
+    "cell": [
+     21,
+     4
+    ],
+    "anchor": [
+     6.45,
+     -1.3499999999999999
+    ],
+    "heading": 3.141592653589793,
+    "start": [
+     7.5765,
+     -1.35,
+     3.141592653589793
+    ],
+    "jitter": [
+     0.0,
+     0.0
+    ]
+   },
+   "rest_s": 60.0,
+   "max_displacement_m": 0.0,
+   "max_penetration_m": 0.000483,
+   "met": true
+  },
+  {
+   "scene": "edge-hard-20mm",
+   "house": "home_first_floor",
+   "preferred_house": "home_first_floor",
+   "placement": {
+    "cell": [
+     26,
+     26
+    ],
+    "anchor": [
+     7.949999999999999,
+     -7.949999999999999
+    ],
+    "heading": 1.5707963267948966,
+    "start": [
+     7.949999999999999,
+     -9.0765,
+     1.5707963267948966
+    ],
+    "jitter": [
+     0.0,
+     0.0
+    ]
+   },
+   "rest_s": 60.0,
+   "max_displacement_m": 0.0,
+   "max_penetration_m": 0.000483,
+   "met": true
+  },
+  {
+   "scene": "edge-soft-3mm",
+   "house": "scaled_house",
+   "preferred_house": "scaled_house",
+   "placement": {
+    "cell": [
+     19,
+     4
+    ],
+    "anchor": [
+     5.85,
+     -1.3499999999999999
+    ],
+    "heading": 0.0,
+    "start": [
+     4.7235,
+     -1.3499999999999999,
+     0.0
+    ],
+    "jitter": [
+     0.0,
+     0.0
+    ]
+   },
+   "rest_s": 60.0,
+   "max_displacement_m": 0.0,
+   "max_penetration_m": 0.000483,
+   "met": true
+  },
+  {
+   "scene": "edge-soft-3mm",
+   "house": "home_first_floor",
+   "preferred_house": "home_first_floor",
+   "placement": {
+    "cell": [
+     48,
+     38
+    ],
+    "anchor": [
+     14.549999999999999,
+     -11.549999999999999
+    ],
+    "heading": 1.5707963267948966,
+    "start": [
+     14.549999999999999,
+     -12.676499999999999,
+     1.5707963267948966
+    ],
+    "jitter": [
+     0.0,
+     0.0
+    ]
+   },
+   "rest_s": 60.0,
+   "max_displacement_m": 0.0,
+   "max_penetration_m": 0.000483,
+   "met": true
+  },
+  {
+   "scene": "edge-soft-6mm",
+   "house": "scaled_house",
+   "preferred_house": "scaled_house",
+   "placement": {
+    "cell": [
+     21,
+     4
+    ],
+    "anchor": [
+     6.45,
+     -1.3499999999999999
+    ],
+    "heading": 3.141592653589793,
+    "start": [
+     7.5765,
+     -1.35,
+     3.141592653589793
+    ],
+    "jitter": [
+     0.0,
+     0.0
+    ]
+   },
+   "rest_s": 60.0,
+   "max_displacement_m": 0.0,
+   "max_penetration_m": 0.000483,
+   "met": true
+  },
+  {
+   "scene": "edge-soft-6mm",
+   "house": "home_first_floor",
+   "preferred_house": "home_first_floor",
+   "placement": {
+    "cell": [
+     30,
+     25
+    ],
+    "anchor": [
+     9.15,
+     -7.6499999999999995
+    ],
+    "heading": 3.141592653589793,
+    "start": [
+     10.2765,
+     -7.6499999999999995,
+     3.141592653589793
+    ],
+    "jitter": [
+     0.0,
+     0.0
+    ]
+   },
+   "rest_s": 60.0,
+   "max_displacement_m": 0.0,
+   "max_penetration_m": 0.000483,
+   "met": true
+  },
+  {
+   "scene": "edge-soft-12mm",
+   "house": "scaled_house",
+   "preferred_house": "scaled_house",
+   "placement": {
+    "cell": [
+     20,
+     4
+    ],
+    "anchor": [
+     6.1499999999999995,
+     -1.3499999999999999
+    ],
+    "heading": 3.141592653589793,
+    "start": [
+     7.2764999999999995,
+     -1.35,
+     3.141592653589793
+    ],
+    "jitter": [
+     0.0,
+     0.0
+    ]
+   },
+   "rest_s": 60.0,
+   "max_displacement_m": 0.0,
+   "max_penetration_m": 0.000483,
+   "met": true
+  },
+  {
+   "scene": "edge-soft-12mm",
+   "house": "home_first_floor",
+   "preferred_house": "home_first_floor",
+   "placement": {
+    "cell": [
+     13,
+     34
+    ],
+    "anchor": [
+     4.05,
+     -10.35
+    ],
+    "heading": 1.5707963267948966,
+    "start": [
+     4.05,
+     -11.4765,
+     1.5707963267948966
+    ],
+    "jitter": [
+     0.0,
+     0.0
+    ]
+   },
+   "rest_s": 60.0,
+   "max_displacement_m": 0.0,
+   "max_penetration_m": 0.000483,
+   "met": true
+  },
+  {
+   "scene": "edge-soft-20mm",
+   "house": "scaled_house",
+   "preferred_house": "scaled_house",
+   "placement": {
+    "cell": [
+     18,
+     4
+    ],
+    "anchor": [
+     5.55,
+     -1.3499999999999999
+    ],
+    "heading": 0.0,
+    "start": [
+     4.4235,
+     -1.3499999999999999,
+     0.0
+    ],
+    "jitter": [
+     0.0,
+     0.0
+    ]
+   },
+   "rest_s": 60.0,
+   "max_displacement_m": 0.0,
+   "max_penetration_m": 0.000483,
+   "met": true
+  },
+  {
+   "scene": "edge-soft-20mm",
+   "house": "home_first_floor",
+   "preferred_house": "home_first_floor",
+   "placement": {
+    "cell": [
+     28,
+     16
+    ],
+    "anchor": [
+     8.549999999999999,
+     -4.95
+    ],
+    "heading": -1.5707963267948966,
+    "start": [
+     8.549999999999999,
+     -3.8235,
+     -1.5707963267948966
+    ],
+    "jitter": [
+     0.0,
+     0.0
+    ]
+   },
+   "rest_s": 60.0,
+   "max_displacement_m": 0.0,
+   "max_penetration_m": 0.000483,
+   "met": true
+  },
+  {
+   "scene": "shag",
+   "house": "home_first_floor",
+   "preferred_house": "scaled_house",
+   "placement": {
+    "cell": [
+     30,
+     9
+    ],
+    "anchor": [
+     9.15,
+     -2.85
+    ],
+    "heading": 3.141592653589793,
+    "start": [
+     10.2765,
+     -2.85,
+     3.141592653589793
+    ],
+    "jitter": [
+     0.0,
+     0.0
+    ]
+   },
+   "rest_s": 60.0,
+   "max_displacement_m": 0.0,
+   "max_penetration_m": 0.000483,
+   "met": true
+  },
+  {
+   "scene": "shag",
+   "house": "home_first_floor",
+   "preferred_house": "home_first_floor",
+   "placement": {
+    "cell": [
+     46,
+     34
+    ],
+    "anchor": [
+     13.95,
+     -10.35
+    ],
+    "heading": -1.5707963267948966,
+    "start": [
+     13.95,
+     -9.2235,
+     -1.5707963267948966
+    ],
+    "jitter": [
+     0.0,
+     0.0
+    ]
+   },
+   "rest_s": 60.0,
+   "max_displacement_m": 0.0,
+   "max_penetration_m": 0.000483,
+   "met": true
+  },
+  {
+   "scene": "corner",
+   "house": "scaled_house",
+   "preferred_house": "scaled_house",
+   "placement": {
+    "cell": [
+     18,
+     3
+    ],
+    "anchor": [
+     5.55,
+     -1.05
+    ],
+    "heading": 3.141592653589793,
+    "start": [
+     7.2765,
+     -1.0500000000000003,
+     3.141592653589793
+    ],
+    "jitter": [
+     0.0,
+     0.0
+    ]
+   },
+   "rest_s": 60.0,
+   "max_displacement_m": 0.0,
+   "max_penetration_m": 0.000483,
+   "met": true
+  },
+  {
+   "scene": "corner",
+   "house": "home_first_floor",
+   "preferred_house": "home_first_floor",
+   "placement": {
+    "cell": [
+     32,
+     20
+    ],
+    "anchor": [
+     9.75,
+     -6.1499999999999995
+    ],
+    "heading": 1.5707963267948966,
+    "start": [
+     9.75,
+     -7.8765,
+     1.5707963267948966
+    ],
+    "jitter": [
+     0.0,
+     0.0
+    ]
+   },
+   "rest_s": 60.0,
+   "max_displacement_m": 0.0,
+   "max_penetration_m": 0.000483,
+   "met": true
+  },
+  {
+   "scene": "board",
+   "house": "scaled_house",
+   "preferred_house": "scaled_house",
+   "placement": {
+    "cell": [
+     13,
+     7
+    ],
+    "anchor": [
+     4.05,
+     -2.25
+    ],
+    "heading": -1.5707963267948966,
+    "start": [
+     4.05,
+     -0.8234999999999999,
+     -1.5707963267948966
+    ],
+    "jitter": [
+     0.0,
+     0.0
+    ]
+   },
+   "rest_s": 60.0,
+   "max_displacement_m": 7.4e-05,
+   "max_penetration_m": 0.000483,
+   "met": true
+  },
+  {
+   "scene": "board",
+   "house": "home_first_floor",
+   "preferred_house": "home_first_floor",
+   "placement": {
+    "cell": [
+     44,
+     37
+    ],
+    "anchor": [
+     13.35,
+     -11.25
+    ],
+    "heading": -1.5707963267948966,
+    "start": [
+     13.35,
+     -9.8235,
+     -1.5707963267948966
+    ],
+    "jitter": [
+     0.0,
+     0.0
+    ]
+   },
+   "rest_s": 60.0,
+   "max_displacement_m": 0.0,
+   "max_penetration_m": 0.000483,
+   "met": true
+  }
+ ]
+}

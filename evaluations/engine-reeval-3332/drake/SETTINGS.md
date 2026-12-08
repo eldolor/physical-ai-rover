@@ -252,8 +252,8 @@ are not F1's one revision. The orchestrator was told of each.
 * **Soft layers** (H2's shag, the cushion): ADAPTER.md's "calibrated so the
   Rover at rest on it sinks soft.sink_mm (within 30 %)". Hydroelastic: a
   compliant box twice the layer's thickness, its top the layer's top (A1's
-  slab construction); point: the layer's box with its own
-  `point_stiffness`. Either is bisected to within 2 % of the asked sink,
+  slab construction); point: the same box (since 2026-12-05, the bullet
+  on H2 at the end of this section) with its own `point_stiffness`. Either is bisected to within 2 % of the asked sink,
   measured as the wheel bottoms below the layer's top net of the tyres'
   own deflection on hard floor; Hunt & Crossley dissipation from the
   damping ratio (hydroelastic: A1's 2 zeta / sqrt(1.5 g x0); point, a
@@ -354,8 +354,13 @@ are not F1's one revision. The orchestrator was told of each.
   (`rigid: False`, as a cloth). Cable contacts are `rigid: True` (ADAPTER.md
   exempts only soft layers and cloth). The joints are `BallRpyJoint`s
   (pydrake 1.58 has no `BallQuaternionJoint`), singular at pitch +/-90
-  degrees, so each joint's frames are turned so a piece's main bend is the
-  joint's roll (a cable's twist is its pitch).
+  degrees, so each joint's frames are turned so the rotation a piece can
+  make largest is never the pitch: a cable's twist is the roll, its
+  out-of-plane bend the pitch and its in-plane bend the yaw; a cloth tile's
+  bend is the roll, its normal the pitch axis (in-plane swing) and its
+  strip's twist the yaw (since
+  2026-12-05, the bullet on H6 at the end of this section; until then a
+  cable's twist was its pitch, and a cloth strip's twist too).
 * **Why the cost grows so fast:** SAP factors each articulated tree's mass
   matrix densely, so a jointed cloth or cable costs about the cube of its
   joint count. At the old 1 cm placeholder the towel was 1,500 tiles and
@@ -506,6 +511,67 @@ are not F1's one revision. The orchestrator was told of each.
   the H1 12 mm forward drive (3 s) gives the same state hash and the same
   max depth with and without the cache, in both variants. Phase 2's wall
   time: hydroelastic 8.9 s to 6.0 s, point 2.3 s to 1.6 s.
+
+* **A soft layer's point box is twice its thickness** (2026-12-05, after
+  H2 point's first recorded run, `H2-point.error.json`; the orchestrator's
+  ruling the same day). Point contact measures a box's depth to its nearest
+  face, and the point branch gave H2's 20 mm shag its own 20 mm box: past a
+  10 mm sink the bottom face was nearer, the normal flipped and the wheel
+  fell to the floor. The calibration's bisection traces jump between about
+  10.9 and 19.3-20.0 mm and never settle between, and the run stopped on
+  ADAPTER.md's 30 % bar ("shag: sink 19.76 mm for 15.0 mm") at 4,865 s. Now
+  both variants use the hydroelastic branch's box, 2 x thickness with its
+  top at the layer's top, so a flip could come only at a sink of the full
+  thickness, on the floor. Rest sinks on the 20 mm shag (asked sink 15 mm), nominal point,
+  rigid tyres: old box 700 N/m 9.11 mm, 500 N/m 15.11 mm, 400 N/m 18.74 mm;
+  new box 9.11, 12.75, 14.94 mm (linear in 1 / k up to the floor). The point
+  calibration's cache key carries `|box=2th`, so no earlier point soft entry
+  is reused; the hydroelastic keys are unchanged. H2 is the only scene with
+  a soft body (`grep -rn 'kind="soft"' harness/`: the shag and the cushion,
+  both in `scenes.py`'s `_h2`). Pinned by
+  `test_drake_soft_layer_linear_past_half_its_thickness`, which fails on
+  the old box. Still true of either box (code review, 2026-12-05): a wheel
+  within one sink depth of the layer's side edge is nearer a side face, so
+  driving off or onto a layer under point contact can take a sideways
+  normal there. That was the same with the old box; the edge itself is not
+  moved, because the layer's footprint is the scene's.
+
+* **Chain joints keep twist off the pitch** (2026-12-05, after H6 point's
+  first recorded run, `H6-point.error.json`; the orchestrator's ruling the
+  same day). The cable's joint frames turned a segment's axis onto the
+  joint's y, so its twist was the pitch of the `BallRpyJoint` and of the
+  RPY bushing. A wheel rolling over the cable rolls the segments under it
+  while their neighbours lag, and at 2,996 s two segments reached a pitch
+  of -89.56 degrees: "LinearBushingRollPitchYaw ... within 0.008 degrees of
+  gimbal-lock", and the run stopped (the error record does not name the
+  case). Now the segment's axis is the joint's x: the twist is the roll,
+  which has no singularity; the segment's x (horizontal for a cable on the
+  floor) is the joint's y, so the pitch is the out-of-plane bend, which
+  gravity and the floor resist; the in-plane bend is the yaw. The
+  bushing's gains are `[kt, kb, kb]` (roll, pitch, yaw). The cloth comb had
+  the same exposure (its strips' twist was the pitch); its joints now take
+  the bend as the roll, the tile's normal as the y (the in-plane swing is
+  the pitch) and the strip's twist as the yaw. The lock is not removed,
+  only moved to the axis that turns least, chosen on data: a drive over
+  each, 4 s at 0.25 m/s straight and turning, nominal point, the largest
+  joint angle about each axis. Cable (cord, charger): twist 75-147 degrees,
+  out-of-plane bend 22-25, in-plane bend 24-39. Towel and flat sock: bend
+  up to 14, twist up to 11, in-plane swing up to 3.2 (code review,
+  2026-12-05, proposed the cable's in-plane bend for the pitch at first,
+  and asked whether a comb's ribs swing in plane; the data answered both).
+  Pinned by `test_drake_chain_twist_past_90_degrees`: a 90-degree twist of
+  a cord joint, the towel's spine and a rib, then one step (each raised the
+  gimbal-lock error on the old frames); and the axes left exposed (a cord's
+  out-of-plane bend, a tile's in-plane swing) still raise it, so a change
+  that moves them shows. A drive over each, 3 s at 8 rad/s,
+  old frames against new (not a record, nominal point): the towel the same
+  to 1 mm (Rover x 0.9286 / 0.9292 m), the cord 7 mm apart (0.7549 / 0.7475),
+  the charger loop 0.11 m apart (0.867 / 0.759); this drive was on the
+  first remap (the cable's in-plane bend on the pitch). The joints are the
+  same, but the bushing's torque is computed from roll-pitch-yaw angles, so
+  the axis order changes its coupled torque at large combined rotations: a
+  model change, not only a change of coordinates. A record made on the old
+  frames (H5, if it passes in its lane) is compared with that in mind.
 
 ## Revision
 

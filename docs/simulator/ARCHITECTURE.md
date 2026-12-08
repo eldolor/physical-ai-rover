@@ -2,7 +2,7 @@
 kind: architecture
 domain: simulator
 status: current
-verified: 2026-11-22
+verified: 2026-12-04
 ---
 
 # Simulator -- architecture
@@ -125,6 +125,127 @@ nothing has mass or friction, but for the opt-in slip against a low thing
 (3.263) and the chassis' tilt on its sprung wheels with an IMU reading
 (3.247) (`PLAN-ros-alignment.md` section 4).
 
+**Reversed for contact** by the decision below (3.329, approved in
+principle by the user 2026-12-04): the grid stays the navigation
+simulator; contact gets a second body.
+
+### Contact physics in a second body: MuJoCo beside the grid (3.329)
+
+**Status: approved by the user 2026-12-04; in process behind
+`RobotInterface` (3.329.AU, 2026-12-06).** Built: B and C (2026-12-07);
+calibration against the Rover is 3.329.D, then E.
+
+**Decision.** The grid stays the simulator for navigation: the
+1,000-house sweeps, the frozen references, every pinned sweep and the
+camera picture. Contact gets a second body, built on MuJoCo
+(`mode: mujoco`, one more backend behind `robot/factory.py`):
+* braking and slip on a floor;
+* a skid-steer pivot's scrub;
+* an edge that holds or is crossed;
+* shag;
+* the chassis on its springs;
+* the balance board as a free body that rocks.
+
+The body builds each house from the same map modules, so the two cannot
+disagree about a layout. Collision, the scan, the depth grid, the
+distance and contact all come from MuJoCo's own geometry, by ray and by
+contact. Ground truth for safety is its contacts against obstacles,
+never the readings the veto uses. It passes the body contract, holds no
+ROS and changes nothing in `robot/safety.py`. A result from it counts
+as evidence only in a condition that 3.329.E trusts against the Rover.
+
+**Why reversed.** Each force-carried problem the Rover has hit is, in the
+grid, a hand-written rule on a `[PLACEHOLDER]`, and several of those
+rules carry failed bars:
+* slip against a low thing (3.263);
+* a step that holds a slow push (3.230);
+* the sprung chassis (3.247);
+* the speed ramp (3.261);
+* step edges (3.315);
+* braking (3.44).
+
+The grid cannot pose the balance board at all: a deck that rises over
+the top plate while its fulcrum stays under the lidar's plane (3.290). A
+physics engine produces these from mass, friction and contact, with
+constants the attended Rover session (3.329.D) can measure.
+
+**Alternatives rejected.**
+* Keeping one simulator and fitting the rules offline (3.73's premise,
+  superseded).
+* Moving the navigation sweeps onto the physics body: a separate
+  decision, not taken.
+* Drake and Chrono: in 3.329.A1's bake-off they were 9x and 17x short
+  of the real-time bar.
+* Genesis: it failed the board and the speed bars in round 2.
+* Isaac Sim: it needs an RTX-class GPU, and its extra is the picture,
+  which 3.246 showed does not reproduce the Rover's failures.
+* Gazebo: rejected twice, as above.
+
+MuJoCo (round 2: elliptic cone, `impratio` 10, 1 ms, `implicitfast`)
+was the only engine to meet every bake-off bar
+(`evaluations/mujoco-3329/engines/RESULTS.md`).
+
+**Trade-off.** "A second thing to disagree with the first" is now true
+on purpose. 3.329.F turns each disagreement between the two into a
+recorded finding, with the Rover's data deciding where D measured it.
+The physics body is slower than the grid, so it is used for contact
+scenes and missions, not thousand-house sweeps. Its contact constants
+are placeholders until 3.329.D. Its camera frame is still the grid's
+picture of the body's pose, with no tilt and no contact scenes. MuJoCo
+is an optional install (`requirements-mujoco.txt`), and the suite runs
+without it. The design is 3.329's section A.
+
+### Two simulators, two jobs; MuJoCo becomes the gym for contact skills once calibrated (2026-12-07)
+
+**Decision (2026-12-07: the user asked for this record; the grid staying
+is 3.329's decision of 2026-12-04).** Neither simulator replaces the other.
+* **The grid is the navigation and decision gym.** It runs a mission in
+  about a second, poses 1,000 imported houses, and carries the frozen
+  references and every pinned sweep. The learned decisions train and are
+  judged here (`docs/policy/ARCHITECTURE.md`): when to call the cloud,
+  which frontier next (the room-feature ranker, 3.125), where to search
+  first. None of their rewards depend on contact physics.
+* **MuJoCo is the contact simulator now, and the contact-skill gym after
+  calibration.** Today it judges the contact sections (3.329.F) and sends
+  braking and scrub constants back to the grid (3.329.E5). Once 3.329.E
+  has fitted it to the Rover's runs (D) and judged it on held-out runs, it
+  becomes where narrow contact skills are learned:
+  * crossing rug and mat edges at the right speed;
+  * backing out of a high-centre;
+  * speed by clearance (3.236.C);
+  * the balance board.
+  Each is learned only in a condition E trusts. Each gets its own section
+  with bars written before training, and is judged on the Rover.
+
+**Why MuJoCo is not the gym yet,** though training is its main use in
+robotics:
+1. What this project learns today is decisions, and the grid scores them
+   about 10x to 100x faster than MuJoCo (real-time factor 11.7, 3.329.B-2).
+2. The driving is deliberately not learned. The board's wheel loop, nav2
+   and `robot/safety.py` keep path following and the veto (3.65; rule 4).
+   A contact skill proposes a speed or a manoeuvre, and the safety layer
+   still vets every move.
+3. Its constants are `[PLACEHOLDER]`s until D. The sim-to-real gap is
+   unmeasured, and the early signs disagree with the Rover:
+   * the model's scan sees the balance board 15 of 15 times, the real
+     scan saw nothing (3.290, 3.329.C2);
+   * the engines high-centre at a 6 mm edge the Rover crossed 7 of 7
+     times (3.230).
+   A policy trained now would learn the model's errors.
+4. Its camera is the grid's picture (3.246 closed realism), so no policy
+   that acts on what the camera sees trains there.
+
+**Why not 100% MuJoCo.**
+* The 1,000-house sweeps would cost days in place of hours.
+* The frozen references would have to be re-derived.
+* No navigation result the project has depends on contact. Where contact
+  does matter, E5 carries MuJoCo's fitted constants into the grid.
+
+**A learned world model** stays deferred: it needs far more Rover logs
+than exist (3.329's alternatives). It is revisited when logged drives
+accumulate (3.335's demonstrations, D's frame logs) and after E has
+measured MuJoCo against the Rover.
+
 ### One geometry for the picture, collision and every range
 
 **Decision.** Collision, the distance reading, the depth grid, the lidar
@@ -140,6 +261,11 @@ sweeps. One deliberate exception: the scan the safety layer reads is cast
 more exactly than the picture and the map, which keep the cast their tests
 are pinned to (`PLAN-ros-alignment.md` 3.18). Both still read the same
 house.
+A second, under the MuJoCo body (3.329, above): its collision, scan,
+depth grid and distance come from MuJoCo's geometry, but its discovered
+map and camera picture still come from the grid house it was built from.
+A contact scene or a board that has moved is then in the scan and not in
+the map or the picture. That is recorded as a limit, not hidden.
 
 ### Continuous pose and wheel velocities as the primitive (R0)
 
@@ -301,7 +427,7 @@ note).
 
 | Failure | What the simulator does | Target (the commitment) |
 |---|---|---|
-| A sim result is read as a statement about real rooms | The renderer carries a fidelity note. Detections are marked synthesised. The plans list what the sim cannot show (`PLAN-sim-hardening.md` section 7, `PLAN-ros-alignment.md` section 4) | No claim about detector accuracy, VLM accuracy on photographs, slip, lidar on glass, or stopping distance is ever made from sim data |
+| A sim result is read as a statement about real rooms | The renderer carries a fidelity note. Detections are marked synthesised. The plans list what the sim cannot show (`PLAN-sim-hardening.md` section 7, `PLAN-ros-alignment.md` section 4) | No claim about detector accuracy, VLM accuracy on photographs, slip, lidar on glass, or stopping distance is ever made from sim data; from the MuJoCo body (3.329), slip and stopping distance only in a condition 3.329.E trusts |
 | The robot's body ends up inside a wall or object | Moves are checked against the chassis outline along the way, not only at the end. Pivots stop where a corner would touch | 0 contacts and 0 penetration in the ground-truth sweeps of 3.18, 3.19 and 3.30 |
 | The safety layer lets the robot get too close | Not the simulator's job to prevent. Its job is to measure it honestly on ground truth | Sweeps judge travel-to-contact on truth, never on the readings the veto uses. Accepted bar: 0 runs under 18 cm (3.18, 3.30) |
 | The picture changes silently | A golden image pins the picture | Any render change fails the suite until re-blessed after a person looks at it |
@@ -322,8 +448,8 @@ note).
   floor band in the sim's depth grid). Open: whether flat things (a cable)
   should be invisible to the simulated band, as they may be to the real
   one; decide on the car's numbers (3.74 B3).
-- **Wheel slip.** Not modelled in general, because the coefficient is
-  unknown; it lands at R8 calibration on the car. One opt-in exception
+- **Wheel slip.** Not modelled in general in the grid, because the coefficient is
+  unknown (the MuJoCo body of 3.329 models it, approved in principle); it lands at R8 calibration on the car. One opt-in exception
   (3.263, opt-in): a translation held by a low thing counts all
   of the commanded travel on the encoders, the worst case of the Rover's
   tracks on shag carpet against a balance board. A wall or a tall thing

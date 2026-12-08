@@ -274,6 +274,35 @@ def _sim_world(config: dict):
     return world
 
 
+def _mujoco_body(config: dict) -> RobotInterface:
+    """3.329.B-2: the MuJoCo body (`sim/mujoco_body/`), in process as the
+    user chose at 3.329.AU, in the house SIM_MAP (or `sim_map`) names.
+    MuJoCo is optional (requirements-mujoco.txt): without it this mode
+    refuses by name. The grid's opt-in realism it does not model yet --
+    sensor noise and odometry drift (each needs a named seed, A.3) and
+    movers -- is refused rather than silently dropped; `sim.realtime` and
+    SIM_BATTERY_V are kept, as under `mode: sim`."""
+    import importlib.util
+
+    if importlib.util.find_spec("mujoco") is None:
+        raise ValueError("mode: mujoco needs MuJoCo: pip install -r requirements-mujoco.txt")
+    sim_config = config.get("sim", {}) or {}
+    if (sim_config.get("sensor_noise") or {}).get("enabled", False):
+        raise ValueError("mode: mujoco has no sensor noise yet (sim.sensor_noise.enabled)")
+    if (sim_config.get("odom_drift") or {}).get("enabled", False) or os.environ.get("SIM_ODOM_DRIFT"):
+        raise ValueError("mode: mujoco has no odometry drift yet (sim.odom_drift, SIM_ODOM_DRIFT)")
+    for name in ("SIM_SLIP_LOW", "SIM_LOW_STEP", "SIM_IMU_NOISE"):
+        if os.environ.get(name):
+            raise ValueError(f"mode: mujoco does not model {name} yet: unset it (3.329.C, A.3)")
+    from sim.mujoco_body.robot import MujocoRobot
+
+    body = MujocoRobot(_sim_world(config), realtime=bool(sim_config.get("realtime", False)))
+    if os.environ.get("SIM_BATTERY_V"):
+        from sim.battery import SimBattery
+        body.battery = SimBattery.from_env(clock=lambda: body.world.sim_time)
+    return body
+
+
 def _backend(config) -> RobotInterface:
     # ROBOT_MODE overrides the yaml, the same pattern control/brain_config.py
     # already uses for ROBOT_URL/VISION_URL: a deployed image stays generic
@@ -329,6 +358,9 @@ def _backend(config) -> RobotInterface:
             from sim.battery import SimBattery
             body.battery = SimBattery.from_env(clock=lambda: body.world.sim_time)
         return body
+
+    if mode == "mujoco":
+        return _mujoco_body(config)
 
     if mode == "teleop":
         from sim.teleop_robot import TeleopRobot, DEFAULT_STALL_TIMEOUT_S

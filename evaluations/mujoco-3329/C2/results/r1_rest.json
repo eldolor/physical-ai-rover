@@ -1,0 +1,134 @@
+{
+ "_commit": "ec5e3b8bf",
+ "_seed": 0,
+ "_friction": 1.0,
+ "_env": {
+  "mujoco": "4.1.0",
+  "python": "3.13.18"
+ },
+ "_rows": 4,
+ "_scenes": "sim/mujoco_body/scenes/scenes.yaml",
+ "rows": [
+  {
+   "scene": "rocked",
+   "house": "scaled_house",
+   "preferred_house": "scaled_house",
+   "placement": {
+    "cell": [
+     19,
+     6
+    ],
+    "anchor": [
+     5.85,
+     -1.95
+    ],
+    "heading": 3.141592653589793,
+    "start": [
+     7.269917364857637,
+     -1.9500000000000002,
+     3.141592653589793
+    ],
+    "jitter": [
+     0.0,
+     0.0
+    ]
+   },
+   "rest_s": 60.0,
+   "max_displacement_m": 0.000116,
+   "max_penetration_m": 0.000483,
+   "rug_pairs_left_out": false,
+   "met": true
+  },
+  {
+   "scene": "rocked",
+   "house": "home_first_floor",
+   "preferred_house": "home_first_floor",
+   "placement": {
+    "cell": [
+     13,
+     32
+    ],
+    "anchor": [
+     4.05,
+     -9.75
+    ],
+    "heading": 1.5707963267948966,
+    "start": [
+     4.05,
+     -11.169917364857637,
+     1.5707963267948966
+    ],
+    "jitter": [
+     0.0,
+     0.0
+    ]
+   },
+   "rest_s": 60.0,
+   "max_displacement_m": 0.000116,
+   "max_penetration_m": 0.000483,
+   "rug_pairs_left_out": false,
+   "met": true
+  },
+  {
+   "scene": "rug",
+   "house": "home_first_floor",
+   "preferred_house": "scaled_house",
+   "placement": {
+    "cell": [
+     15,
+     32
+    ],
+    "anchor": [
+     4.6499999999999995,
+     -9.75
+    ],
+    "heading": 0.0,
+    "start": [
+     3.2234999999999996,
+     -9.75,
+     0.0
+    ],
+    "jitter": [
+     0.0,
+     0.0
+    ]
+   },
+   "rest_s": 60.0,
+   "max_displacement_m": 4e-06,
+   "max_penetration_m": 0.0,
+   "rug_pairs_left_out": true,
+   "met": true
+  },
+  {
+   "scene": "rug",
+   "house": "home_first_floor",
+   "preferred_house": "home_first_floor",
+   "placement": {
+    "cell": [
+     30,
+     25
+    ],
+    "anchor": [
+     9.15,
+     -7.6499999999999995
+    ],
+    "heading": -1.5707963267948966,
+    "start": [
+     9.15,
+     -6.2235,
+     -1.5707963267948966
+    ],
+    "jitter": [
+     0.0,
+     0.0
+    ]
+   },
+   "rest_s": 60.0,
+   "max_displacement_m": 4e-06,
+   "max_penetration_m": 0.0,
+   "rug_pairs_left_out": true,
+   "met": true
+  }
+ ],
+ "_r1_met": true
+}

@@ -71,7 +71,8 @@ from robot.interface import (DRIVER_MANUAL, VERB_MAX_TAG, ZONE_UNUSABLE, Autonom
                              BatteryReserve, Preempted, RobotInterface, StoppedByPerson,
                              driver_priority)
 from robot.motion import CREEP_M_S, CREEP_MARGIN_CM, SafetyViolation, verb_speed_m_s
-from world.bridge_faults import fault_from_headers, response_detail, setup_fault_message
+from world.bridge_faults import (NAV2_STUCK, fault_from_headers, response_detail,
+                                 setup_fault_message)
 from world import nogo
 from world.interface import CELL_FREE, CELL_OCCUPIED, CELL_UNKNOWN
 
@@ -365,6 +366,15 @@ def _setup_fault(what: str, reply: dict) -> RuntimeError:
     """3.82: a bridge fault no wait mends, as the error that ends the
     mission `failed` with its status named."""
     return RuntimeError(setup_fault_message(what, reply, reply.get("detail")))
+
+
+class Nav2Stuck(RuntimeError):
+    """3.105.B: the robot server refused a goal `nav2_stuck` -- the bridge
+    has seen nav2 inactive for NAV2_STUCK_S of SLAM-ready time, which no
+    wait mends. MissionRunner ends the mission `failed` with `end_code`
+    `nav2_stuck`; before this explore waited on it to its time limit."""
+
+    code = NAV2_STUCK
 
 
 # 3.180.A: a view goal's spot may be used again only to face more than this
@@ -802,6 +812,10 @@ class ExploreAgent(MissionAgent):
         self.choice_times_ms: collections.deque = collections.deque(maxlen=CHOICE_TIMES_KEPT)
         self.goals_failed = 0
         self.last_event = ""
+        # 3.105.B: the robot server's reason for refusing the last goal sent
+        # (`nav2_starting`, ...), None once one is taken; the twin shows a
+        # mission held on nav2's start by it.
+        self.goal_refused: Optional[str] = None
         # 3.45: every goal, its end and every escape or pan, as structured
         # records -- logged at INFO as `explore {json}` and kept here. 3.44's
         # live runs could not say whether an escape ran, or what explore
@@ -1148,6 +1162,7 @@ class ExploreAgent(MissionAgent):
         # driving; it is still the mission's own, never "someone else's".
         held = list(self._attempts)
         self._attempts.append((x_m, y_m))
+        self.goal_refused = None           # 3.105.B (review): only this send's refusal is kept
         try:
             reply = self.navigator.set_goal(x_m, y_m) or {}
         except Preempted:
@@ -1170,6 +1185,7 @@ class ExploreAgent(MissionAgent):
             # this mission's own last verb (it lapses on silence). Not a
             # failure of the place: wait and ask again.
             self.last_event = f"goal refused: {reply.get('reason')}"
+            self.goal_refused = reply.get("reason")
             self._event("goal_refused", kind=kind, goal=[round(x_m, 2), round(y_m, 2)],
                         reason=reply.get("reason"))
             if reply.get("reason") == "no_go_zone":
@@ -1177,6 +1193,9 @@ class ExploreAgent(MissionAgent):
                 # person's goal for a zone (D5) today; were it to refuse this
                 # mission's, the place counts as failed, or it is chosen again.
                 self.retry.fail(x_m, y_m, now)
+            if reply.get("reason") == NAV2_STUCK:
+                # 3.105.B: no place failed and no wait mends it: the mission ends.
+                raise Nav2Stuck(reply.get("detail") or "nav2 never became active")
             if reply.get("retryable") is False:
                 # 3.82: the robot server says no wait mends it -- its bridge
                 # refused the goal for how the two are set up (a 401 for a

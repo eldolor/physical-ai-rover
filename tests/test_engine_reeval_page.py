@@ -578,3 +578,118 @@ def test_a_scene_with_no_runs_by_design_is_said_so_not_failed_pending_or_met(rp,
     assert "g: no runs by design" in page
     row = page.split("g: no runs by design")[1].split("</tr>")[0]
     assert "class='failed'" not in row and "PENDING" not in row and "class='met'" not in row and "class='pending'" not in row
+
+
+def test_a_sections_rerun_folder_is_its_own_block_not_r1_records(rp, rd):
+    """3.351: results/mujoco-3351/ holds a later section's re-judge of R1's runs.
+    It must not be read as R1 records (they fail r1/1's schema and would mark
+    the round not done), and its verdicts must show, FAILED where they fail,
+    with an unreadable file listed, never dropped."""
+    clean = rp.build(rd)
+    sec = rd / "results" / "mujoco-3351"
+    sec.mkdir()
+    (sec / "H7-compliant.compare.json").write_text(json.dumps({
+        "scene": "H7", "only": "compliant", "complete": True, "units": 160, "runs": 648,
+        "bars_r1_same_runs": {"H12.depth": {"pass": False, "value": "358 failed, 0 unverified"}},
+        "bars_after": {"H12.depth": {"pass": False, "value": "311 failed, 0 unverified"}},
+        "h12_depth_transitions_j5b": {"False -> True": 47},
+        "failing_clauses_before": {"wheel_floor": 66}, "failing_clauses_after_j5b": {"wheel_floor": 64}}))
+    (sec / "H9-compliant.compare.json").write_text("{not json")
+    (sec / "H7-compliant.json").write_text(json.dumps({"schema": "r1-3351/1"}))
+    (sec / "H7-compliant.s0of4.shard.json").write_text(json.dumps({"schema": "r1-3351/1"}))
+    page = rp.build(rd)
+    assert "mujoco-3351/H7-compliant.json" not in page          # not an invalid R1 record
+    assert page.count("does not match schema") == clean.count("does not match schema")
+    assert "Re-runs by later sections" in page and "Section 3.351" in page
+    assert "FAILED: 358 failed" in page and "FAILED: 311 failed" in page
+    assert "Unreadable: H9-compliant.compare.json" in page
+    assert "H7-compliant.s0of4.shard.json" not in page
+    recs, _e, invalid, unreadable = rp.read_records(rd / "results")
+    assert not any("mujoco-3351" in r for _eng, r, _d in recs)
+    assert not any("mujoco-3351" in r for r, _p in invalid) and not unreadable
+
+
+def test_a_reruns_shard_files_are_neither_uploaded_nor_in_the_digest(up, rp, tmp_path):
+    """3.351's code review: a re-run's shards are work in progress (they change
+    while a run goes on). The page never reads them, so they must not make a
+    built page stale, and the upload carries the merged record, not them."""
+    d = _round(tmp_path)
+    sec = d / "results" / "mujoco-3351"
+    sec.mkdir()
+    (sec / "H7-compliant.json").write_text("{}")
+    digest = rp.records_digest(d)
+    (sec / "H7-compliant.s0of4.shard.json").write_text(json.dumps({"done": []}))
+    assert rp.records_digest(d) == digest
+    (sec / "H7-compliant.s0of4.shard.json").write_text(json.dumps({"done": [1]}))
+    assert rp.records_digest(d) == digest
+    _page(d)
+    keys = [k for _g, _f, k in up.plan(d)]
+    assert "evaluations/engine-reeval-3332/R1/results/mujoco-3351/H7-compliant.json" in keys
+    assert not any(k.endswith(".shard.json") for k in keys)
+
+
+def test_a_rerun_with_no_matched_r1_runs_says_no_baseline(rp, rd):
+    """The bug pass: an empty bars_r1_same_runs (no R1 runs matched) must read
+    "no baseline", not a blank "unverified" cell."""
+    sec = rd / "results" / "mujoco-3351"
+    sec.mkdir()
+    (sec / "H5-compliant.compare.json").write_text(json.dumps({
+        "scene": "H5", "only": "compliant", "complete": True, "runs": 4,
+        "bars_r1_same_runs": {},
+        "bars_after": {"H12.depth": {"pass": True, "value": "0 failed, 0 unverified"}}}))
+    page = rp.build(rd)
+    assert "<td>no baseline</td>" in page
+
+
+def test_a_rerun_shows_every_bar_that_moved_not_only_h12_depth(rp, rd):
+    """3.351's H0 re-run judges H12.friction_floor, not H12.depth, and its
+    rows are not run-matched (r1_runs_matched carries the count). The page
+    must show the bar that moved and the run count, never "0" runs and "no
+    baseline" for a scene whose baseline exists."""
+    sec = rd / "results" / "mujoco-3351"
+    sec.mkdir()
+    (sec / "H0-all.compare.json").write_text(json.dumps({
+        "scene": "H0", "only": "all", "complete": True, "runs": 0, "r1_runs_matched": 1586,
+        "bars_r1_same_runs": {"H12.friction_floor": {"pass": False, "value": 1217},
+                              "H12.blowup": {"pass": True, "value": 0}},
+        "bars_after": {"H12.friction_floor": {"pass": True, "value": 0},
+                       "H12.blowup": {"pass": True, "value": 0}}}))
+    (sec / "H8-compliant.compare.json").write_text(json.dumps({
+        "scene": "H8", "only": "compliant", "complete": True, "runs": 1822,
+        "bars_r1_same_runs": {"H12.depth": {"pass": False, "value": "180 failed, 1521 unverified"},
+                              "H8.J.highcentre": {"pass": True, "value": None},
+                              "H8.J.legs": {"pass": False, "value": None}},
+        "bars_after": {"H12.depth": {"pass": False, "value": "92 failed, 1668 unverified"},
+                       "H8.J.highcentre": {"pass": False, "value": None},
+                       "H8.J.legs": {"pass": None, "value": "NOT MET on R1's subset (16 of 122)"}}}))
+    page = rp.build(rd)
+    h0 = page.split("H0 (all)")[1].split("</tr>")[0]
+    assert "<td>1586 (R1 matched)</td>" in h0 and "no baseline" not in h0
+    assert "H12.friction_floor: FAILED 1217 -&gt; met 0" in h0 and "H12.blowup" not in h0
+    h8 = page.split("H8 (compliant)")[1].split("</tr>")[0]
+    assert "H8.J.highcentre: met -&gt; FAILED" in h8
+    # R1's judge on the same runs reads the legs miss False, the re-run applies
+    # amendment 13's subset reading: the same miss, not a move
+    assert "H8.J.legs" not in h8
+
+
+def test_a_rerun_with_no_baseline_moves_no_bar_and_a_lost_depth_bar_is_not_not_judged(rp, rd):
+    """The code review: with no R1 baseline nothing 'moved'; the bug pass: a
+    merge that lost H12.depth while R1 had it reads 'none', not the H0-style
+    'not judged'."""
+    sec = rd / "results" / "mujoco-3351"
+    sec.mkdir()
+    (sec / "H5-compliant.compare.json").write_text(json.dumps({
+        "scene": "H5", "only": "compliant", "complete": True, "runs": 4,
+        "bars_r1_same_runs": {},
+        "bars_after": {"H12.depth": {"pass": True, "value": "0 failed, 0 unverified"},
+                       "E3": {"pass": False, "value": "1/4 freed"}}}))
+    (sec / "H3-compliant.compare.json").write_text(json.dumps({
+        "scene": "H3", "only": "compliant", "complete": True, "runs": 4,
+        "bars_r1_same_runs": {"H12.depth": {"pass": True, "value": "0 failed, 0 unverified"}},
+        "bars_after": {"E3": {"pass": True, "value": "4/4 freed"}}}))
+    page = rp.build(rd)
+    h5 = page.split("H5 (compliant)")[1].split("</tr>")[0]
+    assert "E3" not in h5 and "absent" not in h5
+    h3 = page.split("H3 (compliant)")[1].split("</tr>")[0]
+    assert "<td>none</td>" in h3 and "not judged" not in h3

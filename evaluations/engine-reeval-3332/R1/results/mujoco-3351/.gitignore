@@ -1,0 +1,4 @@
+*.lock
+*.tmp
+# in-progress shards: committed (git add -f) at each milestone
+*.shard.json

@@ -797,6 +797,8 @@ import { createReading, readingView } from "./js/reading.js";
       if (r && r.accepted === false
           && Object.prototype.hasOwnProperty.call(GOAL_HOLDS, r.reason)) {
         showToast(t("goal.hold." + r.reason), "info");
+      } else if (r && r.accepted === false && r.reason === "nav2_stuck") {
+        showToast(t("goal.nav2Stuck"), "warn");     // 3.105.B: no wait mends it
       } else if (r && r.accepted === false && r.reason === "no_go_zone") {
         showToast(t("goal.noGo"), "warn");        // 3.161 D5
       } else if (r && r.accepted === false) {
@@ -4368,6 +4370,22 @@ import { createReading, readingView } from "./js/reading.js";
   // for what, and how far it has got. Operator mode's (.op-only); Engineer
   // mode keeps the telemetry rows below it. Hidden with no autopilot,
   // where the connect hint says what to do.
+  // 3.105.B: a mission held on nav2's start (the robot server refused its
+  // last goal `nav2_starting`), and one that ended because nav2 never came up
+  // (`end_code` `nav2_stuck`): each its own words, never ROS DOWN.
+  function navHeld(status) {
+    return !!(status && status.running && status.explore
+              && status.explore.goal_refused === "nav2_starting");
+  }
+  function navStuck(status) {
+    return !!(status && !status.running && status.end_code === "nav2_stuck");
+  }
+  function navText(status) {
+    if (navHeld(status)) return t("state.navStarting");
+    if (navStuck(status)) return t("state.nav2Stuck");
+    return null;
+  }
+
   function missionCardText(status) {
     if (!status) return { text: t("card.ready"), kind: "idle" };
     const r = readOutcome(status);
@@ -4375,12 +4393,14 @@ import { createReading, readingView } from "./js/reading.js";
     if (status.running) {
       // 3.288.B: a person's D-pad holds the robot; the mission waits for them.
       if (status.paused) return { text: t("card.paused"), kind: "warn" };
+      if (navHeld(status)) return { text: t("card.navStarting"), kind: "warn" };   // 3.105.B
       if (status.job === "survey") return { text: t("card.surveying"), kind: "running" };
       const n = (status.rooms_searched || []).length;
       const key = n === 0 ? "card.searching" : n === 1 ? "card.searchingRoom" : "card.searchingRooms";
       return { text: t(key, {target: target, n: n}), kind: "running" };
     }
     if (r.outcome === "idle") return { text: t("card.ready"), kind: "idle" };
+    if (navStuck(status)) return { text: t("state.nav2Stuck") + ".", kind: "warn" };   // 3.105.B
     if (surveyDone(status)) return { text: surveyStateText(status) + ".", kind: "found" };
     if (r.outcome === "found") return { text: t("card.found", {target: target}), kind: "found" };
     const late = r.outcome === "arrived_unconfirmed" ? lateWords(status) : "";
@@ -4633,10 +4653,12 @@ import { createReading, readingView } from "./js/reading.js";
     document.getElementById("brain-job").value = job;
     renderBrainJob();   // every caller, not only those that also update controls
     setBrainText("brain-tel-outcome",
-      (pausedText(status) || surveyStateText(status) || endStateText(status) || outcomeWords(outcome))
+      (pausedText(status) || navText(status) || surveyStateText(status) || endStateText(status)
+       || outcomeWords(outcome))
         + (status.fault && status.fault !== "none" && engineerMode() ? " (" + status.fault + " drill)" : "")
         + (late ? " — " + late.charAt(0).toLowerCase() + late.slice(1) : ""),
-      pausedText(status) ? "warn" : surveyDone(status) ? "safe" : BRAIN_OUTCOME_CLASS[outcome]);
+      (pausedText(status) || navText(status)) ? "warn"
+        : surveyDone(status) ? "safe" : BRAIN_OUTCOME_CLASS[outcome]);
     // 3.70 E6: where an Out of budget or Cancelled mission looked.
     const report = (outcome === "out_of_budget" || outcome === "cancelled" || outcome === "exhausted")
       ? reportText(status.report) : null;
