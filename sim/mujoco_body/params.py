@@ -67,15 +67,25 @@ def load_fit(name: str, path: Path = PARAMS) -> Fit:
     if not name.replace("_", "").isalnum():
         raise ValueError(f"fit: bad name {name!r}")
     raw = yaml.safe_load((FITS / f"{name}.yaml").read_text())
+    if not isinstance(raw, dict):
+        raise ValueError(f"fit {name}: not a mapping")
     extra = sorted(set(raw) - {"fit", "section", "overrides", "harness"})
     if extra or raw.get("fit") != name:
         raise ValueError(f"fit {name}: unknown {extra} or a 'fit:' that is not its name")
+    overrides = raw.get("overrides") or {}
+    harness = raw.get("harness") or {}
+    if not isinstance(overrides, dict) or not isinstance(harness, dict):
+        raise ValueError(f"fit {name}: overrides and harness must be mappings")
     flat = {}
-    for sec, vals in (raw.get("overrides") or {}).items():
+    for sec, vals in overrides.items():
+        if not isinstance(vals, dict) or not vals:
+            raise ValueError(f"fit {name}: section {sec} must map keys to values")
         for key, v in vals.items():
             flat[f"{sec}__{key}"] = v
-    harness = dict(raw.get("harness") or {})
+    harness = dict(harness)
     unknown = [k for k in harness if k not in HARNESS_KEYS]
-    if unknown:
-        raise ValueError(f"fit {name}: unknown harness {unknown}")
+    bad = [k for k, v in harness.items() if isinstance(v, bool) or not isinstance(v, (int, float))
+           or not v >= 0]
+    if unknown or bad:
+        raise ValueError(f"fit {name}: unknown harness {unknown}, not a number >= 0 {bad}")
     return Fit(name=name, params=load_params(path, **flat), harness=harness, overrides=flat)

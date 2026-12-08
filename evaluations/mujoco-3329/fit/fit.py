@@ -28,6 +28,7 @@ import argparse
 import csv
 import json
 import math
+import re
 import statistics
 import sys
 import time
@@ -79,6 +80,18 @@ def _cv(xs):
     return statistics.stdev(xs) / abs(m) if m else math.inf
 
 
+def tape_lateral_m(note: str) -> float:
+    """A D3 tape note's lateral offset, metres, left +: "6 in left",
+    "4 in right; ...", "centred; ...". A note it cannot read is refused."""
+    head = note.split(";")[0].strip().lower()
+    if head.startswith("centred"):
+        return 0.0
+    m = re.fullmatch(r"(\d+(?:\.\d+)?) in (left|right)", head)
+    if not m:
+        raise ValueError(f"D3 tape note not understood: {note!r}")
+    return float(m.group(1)) * 0.0254 * (1 if m.group(2) == "left" else -1)
+
+
 def rover_conditions(path: Path = RUNS_CSV) -> dict:
     """Per condition: each run's value, the mean, the CV and its status. A
     condition re-measured once is judged on its re-measure (3.329 D)."""
@@ -102,15 +115,15 @@ def rover_conditions(path: Path = RUNS_CSV) -> dict:
                      "cv": last["cv"], "fit": last["cv"] <= CV_BAR}
     for ang, w in PIVOTS:
         name = f"D2 HW {ang}deg w{w:g}"
-        rows = sets[name][1]
+        rows = sets[name][max(sets[name])]
         vals = [float(r["lidar_turn_left_deg"]) for r in rows]
         wheels = [float(r["wheel_angle_left_deg"]) for r in rows]
         out[name] = {"kind": "pivot", "angle_deg": ang, "w_rad_s": w, "values_deg": vals,
                      "value": statistics.mean(vals), "cv": _cv(vals), "fit": _cv(vals) <= CV_BAR,
                      "wheels_angle_mean_deg": statistics.mean(wheels)}
-    # D3: the user's tape, lateral by eye (3.352's table; left +), in metres.
-    lateral_in = (6.0, -4.0, 36.0, 0.0, -8.0)
-    vals = [x * 0.0254 for x in lateral_in]
+    # D3: the user's tape, lateral by eye, from each run's tape note (left +).
+    d3 = sets["D3 HW 0.20 2.00m"]
+    vals = [tape_lateral_m(r["tape_note"]) for r in d3[max(d3)]]
     out["D3 HW 0.20 2.00m"] = {"kind": "drift", "values_m": vals, "value": statistics.mean(vals),
                                "cv": _cv(vals), "fit": _cv(vals) <= CV_BAR}
     return out
@@ -145,7 +158,8 @@ def _odometry_m(body, c0) -> float:
     return ((c[0] - c0[0]) + (c[1] - c0[1])) / 2 * per
 
 
-def _until_rest(route: Route, yaw_track=None) -> None:
+def _until_rest(route: Route, yaw_track=None) -> bool:
+    """Steps until the chassis rests; False if the cap came first."""
     b = route.body
     still = 0
     t_end = b.time + CAP_S
@@ -155,6 +169,7 @@ def _until_rest(route: Route, yaw_track=None) -> None:
             yaw_track(b)
         wz = b.d.qvel[b.root_vadr + 5]
         still = still + 1 if (b.speed() < REST_SPEED_M_S and abs(wz) < REST_YAW_RAD_S) else 0
+    return still >= REST_STEPS
 
 
 def run_stop(P, v: float, latency_s: float) -> dict:
@@ -167,11 +182,13 @@ def run_stop(P, v: float, latency_s: float) -> dict:
     t_end = b.time + CAP_S
     while _odometry_m(b, c0) < RUN_UP_M and b.time < t_end:
         route.step()
+    reached = _odometry_m(b, c0) >= RUN_UP_M
     xs, ys, _ = b.pose_world()
     route.send(0.0, 0.0)
-    _until_rest(route)
+    rested = _until_rest(route)
     x, y, _ = b.pose_world()
-    return {"stop_m": math.hypot(x - xs, y - ys), "total_m": math.hypot(x - x0, y - y0)}
+    return {"stop_m": math.hypot(x - xs, y - ys), "total_m": math.hypot(x - x0, y - y0),
+            "capped": not (reached and rested)}
 
 
 def run_pivot(P, angle_deg: float, w: float, latency_s: float) -> dict:
@@ -194,12 +211,12 @@ def run_pivot(P, angle_deg: float, w: float, latency_s: float) -> dict:
     for _ in range(route.delay):            # the stop's own trip down the route
         route.step()
         track(b)
-    _until_rest(route, track)
+    rested = _until_rest(route, track)
     a1 = b.wheel_angles()
     L, R = b.encoder_wheels
     wheels = ((a1[R] - a0[R]) - (a1[L] - a0[L])) * b.geo.wheel_r / NOMINAL_TRACK_M
     return {"turn_deg": math.degrees(acc["turned"]), "wheels_angle_deg": math.degrees(wheels),
-            "hold_s": hold_s}
+            "hold_s": hold_s, "capped": not rested}
 
 
 def run_drift(P, latency_s: float) -> dict:
@@ -212,22 +229,27 @@ def run_drift(P, latency_s: float) -> dict:
     t_end = b.time + CAP_S
     while _odometry_m(b, c0) < DRIFT_M and b.time < t_end:
         route.step()
+    reached = _odometry_m(b, c0) >= DRIFT_M
     route.send(0.0, 0.0)
-    _until_rest(route)
+    rested = _until_rest(route)
     x, y, _ = b.pose_world()
     dx, dy = x - x0, y - y0
     lateral = -math.sin(yaw0) * dx + math.cos(yaw0) * dy
-    return {"lateral_m": lateral}
+    return {"lateral_m": lateral, "capped": not (reached and rested)}
 
 
 def measure(P, latency_s: float) -> dict:
-    out = {}
+    """Every condition's MuJoCo value; a run that hit its cap is refused."""
+    runs = {}
     for v in STOPS:
-        out[f"D1 HW {v:.2f}"] = run_stop(P, v, latency_s)["stop_m"]
+        runs[f"D1 HW {v:.2f}"] = (run_stop(P, v, latency_s), "stop_m")
     for ang, w in PIVOTS:
-        out[f"D2 HW {ang}deg w{w:g}"] = run_pivot(P, ang, w, latency_s)["turn_deg"]
-    out["D3 HW 0.20 2.00m"] = run_drift(P, latency_s)["lateral_m"]
-    return out
+        runs[f"D2 HW {ang}deg w{w:g}"] = (run_pivot(P, ang, w, latency_s), "turn_deg")
+    runs["D3 HW 0.20 2.00m"] = (run_drift(P, latency_s), "lateral_m")
+    capped = [k for k, (r, _) in runs.items() if r["capped"]]
+    if capped:
+        raise RuntimeError(f"capped runs (never reached the distance or rest): {capped}")
+    return {k: r[key] for k, (r, key) in runs.items()}
 
 
 def bound(cond: dict) -> float:
@@ -246,17 +268,19 @@ def _grid(lo, hi, step):
     return [round(lo + i * step, 6) for i in range(n + 1)]
 
 
-def fit_friction(rover: dict) -> dict:
+def fit_friction(rover: dict, latency_s: float = 0.0) -> dict:
     pivots = [(k, c) for k, c in rover.items() if c["kind"] == "pivot" and c["fit"]]
     rows = []
     for mu in _grid(*FRICTION_BOUNDS):
         P = load_params(**SET_VALUES, tyre__friction=mu)
-        errs = {k: (run_pivot(P, c["angle_deg"], c["w_rad_s"], 0.0)["turn_deg"] - c["value"]) / c["value"]
-                for k, c in pivots}
-        rows.append({"friction": mu, "rel_err": errs, "objective": max(abs(e) for e in errs.values())})
-    best = min(rows, key=lambda r: (r["objective"], r["friction"]))
+        runs = {k: run_pivot(P, c["angle_deg"], c["w_rad_s"], latency_s) for k, c in pivots}
+        errs = {k: (runs[k]["turn_deg"] - c["value"]) / c["value"] for k, c in pivots}
+        rows.append({"friction": mu, "rel_err": errs, "objective": max(abs(e) for e in errs.values()),
+                     "capped": any(r["capped"] for r in runs.values())})
+    best = min((r for r in rows if not r["capped"]), key=lambda r: (r["objective"], r["friction"]))
     lo, hi = FRICTION_BOUNDS[0], FRICTION_BOUNDS[1]
-    return {"on": [k for k, _ in pivots], "best": best["friction"], "objective": best["objective"],
+    return {"on": [k for k, _ in pivots], "latency_s": latency_s, "best": best["friction"],
+            "objective": best["objective"], "capped_rows": sum(r["capped"] for r in rows),
             "at_bound": best["friction"] in (lo, hi),
             "below_physical_floor": best["friction"] < PHYSICAL_FRICTION_FLOOR, "grid": rows}
 
@@ -266,14 +290,37 @@ def fit_latency(rover: dict, friction: float) -> dict:
     P = load_params(**SET_VALUES, tyre__friction=friction)
     rows = []
     for lat in _grid(*LATENCY_BOUNDS):
-        errs = {k: run_stop(P, c["v_m_s"], lat)["stop_m"] - c["value"] for k, c in stops}
-        rows.append({"latency_s": lat, "err_m": errs, "objective": max(abs(e) for e in errs.values())})
-    best = min(rows, key=lambda r: (r["objective"], r["latency_s"]))
-    return {"on": [k for k, _ in stops], "best": best["latency_s"], "objective": best["objective"],
+        runs = {k: run_stop(P, c["v_m_s"], lat) for k, c in stops}
+        errs = {k: runs[k]["stop_m"] - c["value"] for k, c in stops}
+        rows.append({"latency_s": lat, "err_m": errs, "objective": max(abs(e) for e in errs.values()),
+                     "capped": any(r["capped"] for r in runs.values())})
+    best = min((r for r in rows if not r["capped"]), key=lambda r: (r["objective"], r["latency_s"]))
+    return {"on": [k for k, _ in stops], "friction": friction, "best": best["latency_s"],
+            "objective": best["objective"], "capped_rows": sum(r["capped"] for r in rows),
             "at_bound": best["latency_s"] in (LATENCY_BOUNDS[0], LATENCY_BOUNDS[1]), "grid": rows}
 
 
 # -- E5 (a proposal, never written to the grid) ------------------------------------------
+
+MAX_ROUNDS = 5
+
+
+def fit_alternating(rover: dict) -> dict:
+    """Amendment 1: friction at the current latency, then the latency at that
+    friction, until both repeat (at most MAX_ROUNDS)."""
+    latency, rounds, prev, settled = 0.0, [], None, False
+    for _ in range(MAX_ROUNDS):
+        fr = fit_friction(rover, latency)
+        la = fit_latency(rover, fr["best"])
+        rounds.append({"friction": fr, "route_latency_s": la})
+        latency = la["best"]
+        if prev == (fr["best"], la["best"]):
+            settled = True
+            break
+        prev = (fr["best"], la["best"])
+    return {"rounds": rounds, "settled": settled, "friction": rounds[-1]["friction"],
+            "route_latency_s": rounds[-1]["route_latency_s"]}
+
 
 def e5_proposal(rover: dict, latency_s: float) -> dict:
     decel = {}
@@ -286,10 +333,11 @@ def e5_proposal(rover: dict, latency_s: float) -> dict:
                     "net_m_s2": v * v / (2 * net) if net > 0 else None}
     scrub = {k: {"fit": c["fit"], "track_scrub": c["wheels_angle_mean_deg"] / c["value"]}
              for k, c in rover.items() if c["kind"] == "pivot"}
-    fit_stops = [d["net_m_s2"] for d in decel.values() if d["fit"] and d["net_m_s2"]]
+    fit_stops = [d["gross_m_s2"] for d in decel.values() if d["fit"]]
     fit_scrubs = [d["track_scrub"] for d in scrub.values() if d["fit"]]
     return {"DECEL_M_S2": {"per_condition": decel,
                            "proposed": statistics.mean(fit_stops) if fit_stops else None,
+                           "proposed_is": "gross (amendment 1): net depends on the fitted latency",
                            "current": 0.5},
             "track_scrub": {"per_condition": scrub,
                             "proposed": statistics.mean(fit_scrubs) if fit_scrubs else None,
@@ -324,9 +372,7 @@ def main(argv=None):
     before = measure(load_params(), 0.0)
     record = {"section": "3.354", "runs_csv": str(RUNS_CSV.relative_to(ROOT)), "set": SET_VALUES}
     if not a.no_search:
-        fr = fit_friction(rover)
-        la = fit_latency(rover, fr["best"])
-        record["fit"] = {"friction": fr, "route_latency_s": la}
+        record["fit"] = fit_alternating(rover)
         # Information only (not the fit): the latency D1 HW 0.40 would take at
         # the default friction, to show how far step 3 moved step 4.
         default_mu = load_params().tyre["friction"]
@@ -340,7 +386,9 @@ def main(argv=None):
         got = {"tyre__friction": fit.overrides.get("tyre__friction")}
         if got != want or fit.harness.get("route_latency_s") != record["fit"]["route_latency_s"]["best"] \
                 or any(fit.overrides.get(k) != v for k, v in SET_VALUES.items()):
-            raise SystemExit(f"{FIT_NAME}.yaml disagrees with the fit: file {fit.overrides} "
+            Path(a.out).mkdir(parents=True, exist_ok=True)
+            (Path(a.out) / "search.json").write_text(json.dumps(record, indent=1, sort_keys=True) + "\n")
+            raise SystemExit(f"search.json written; {FIT_NAME}.yaml disagrees with the fit: file {fit.overrides} "
                              f"{fit.harness}, fit {want} latency {record['fit']['route_latency_s']['best']}")
     after = measure(fit.params, fit.harness.get("route_latency_s", 0.0))
     record["rover"] = rover

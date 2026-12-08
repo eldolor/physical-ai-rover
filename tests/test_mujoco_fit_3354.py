@@ -66,6 +66,11 @@ def test_the_loader_refuses_what_it_cannot_read(tmp_path, monkeypatch):
         "bad_harness": "fit: bad_harness\nharness:\n  lag_s: 0.1\n",
         "bad_top": "fit: bad_top\nextra: 1\n",
         "bad_name": "fit: other\n",
+        "empty": "",
+        "empty_section": "fit: empty_section\noverrides:\n  tyre:\n",
+        "scalar_section": "fit: scalar_section\noverrides:\n  tyre: 0.5\n",
+        "text_latency": "fit: text_latency\nharness:\n  route_latency_s: '0.05'\n",
+        "negative_latency": "fit: negative_latency\nharness:\n  route_latency_s: -0.01\n",
     }
     for name, text in cases.items():
         (tmp_path / f"{name}.yaml").write_text(text)
@@ -94,13 +99,17 @@ def test_the_recorded_table():
         assert (r["status"] == "fit") is fit, k
         assert r["mujoco_after"] == pytest.approx(AFTER[k], abs=1e-4 if "D2" not in k else 1e-2), k
         assert r["verdict"] == VERDICT.get(k, "data insufficient (not judged)"), k
-    assert RECORD["fit"]["friction"]["below_physical_floor"] is True
-    assert RECORD["fit"]["friction"]["objective"] == pytest.approx(0.2138, abs=1e-3)
+    fit = RECORD["fit"]
+    assert fit["settled"] is True and len(fit["rounds"]) == 2       # amendment 1
+    assert fit["friction"]["latency_s"] == 0.055
+    assert fit["friction"]["below_physical_floor"] is True
+    assert fit["friction"]["objective"] == pytest.approx(0.2270, abs=1e-3)
+    assert fit["friction"]["capped_rows"] == 0 and fit["route_latency_s"]["capped_rows"] == 0
 
 
 def test_the_e5_proposal_is_recorded_not_applied():
     e5 = RECORD["e5"]
-    assert e5["DECEL_M_S2"]["proposed"] == pytest.approx(1.254, abs=1e-3)
+    assert e5["DECEL_M_S2"]["proposed"] == pytest.approx(0.932, abs=1e-3)     # gross (amendment 1)
     assert e5["track_scrub"]["proposed"] == pytest.approx(2.244, abs=1e-3)
     assert e5["HOLD_BELOW_M_S"]["proposed"] is None
     from robot.body import nominal
@@ -108,6 +117,15 @@ def test_the_e5_proposal_is_recorded_not_applied():
     from sim.mock_robot import HOLD_BELOW_M_S
     assert DECEL_M_S2 == 0.5 and HOLD_BELOW_M_S == 0.10
     assert nominal().calibration.track_scrub == 1.0
+
+
+def test_d3_tape_notes_are_read_not_guessed():
+    f = _fit_module()
+    assert f.tape_lateral_m("6 in left") == pytest.approx(6 * 0.0254)
+    assert f.tape_lateral_m("4 in right; wove left then right") == pytest.approx(-4 * 0.0254)
+    assert f.tape_lateral_m("centred; wove") == 0.0
+    with pytest.raises(ValueError):
+        f.tape_lateral_m("about a foot left")
 
 
 def test_the_rover_values_come_from_the_csv():
@@ -126,21 +144,24 @@ def test_the_fitted_set_reproduces_the_record():
     after = f.measure(fit.params, fit.harness["route_latency_s"])
     rows = {r["condition"]: r for r in RECORD["table"]}
     for k, v in after.items():
-        assert v == pytest.approx(rows[k]["mujoco_after"], abs=1e-9), k
+        # MuJoCo is bit-for-bit on one build (B5); across builds a contact-rich
+        # run may drift in its last digits, so the siblings' tolerances.
+        assert v == pytest.approx(rows[k]["mujoco_after"], abs=1e-4 if "D2" not in k else 1e-2), k
 
 
 def test_the_fit_is_the_grid_optimum_locally():
-    """Step 3's friction and step 4's latency each beat their grid neighbours."""
+    """Step 3's friction (at step 4's latency, amendment 1) and step 4's
+    latency each beat their grid neighbours."""
     f = _fit_module()
     rover = f.rover_conditions()
     pivots = [c for c in rover.values() if c["kind"] == "pivot" and c["fit"]]
 
     def friction_objective(mu):
         P = load_params(**f.SET_VALUES, tyre__friction=mu)
-        return max(abs(f.run_pivot(P, c["angle_deg"], c["w_rad_s"], 0.0)["turn_deg"] - c["value"]) / c["value"]
+        return max(abs(f.run_pivot(P, c["angle_deg"], c["w_rad_s"], 0.055)["turn_deg"] - c["value"]) / c["value"]
                    for c in pivots)
     best = friction_objective(0.21)
-    assert best == pytest.approx(RECORD["fit"]["friction"]["objective"], abs=1e-9)
+    assert best == pytest.approx(RECORD["fit"]["friction"]["objective"], abs=1e-6)
     assert friction_objective(0.20) > best and friction_objective(0.22) > best
     stop = rover["D1 HW 0.40"]
     P = load_params(**f.SET_VALUES, tyre__friction=0.21)
@@ -150,5 +171,6 @@ def test_the_fit_is_the_grid_optimum_locally():
     # The setpoint is read by the board loop every 10 ms, so latencies inside
     # one loop tie; the grid's tie-break takes the lower (0.055 = 0.060).
     best = latency_objective(0.055)
-    assert latency_objective(0.050) > best and latency_objective(0.060) >= best
+    assert latency_objective(0.050) > best
+    assert latency_objective(0.060) == pytest.approx(best, abs=1e-6)
     assert latency_objective(0.045) > best and latency_objective(0.065) > best

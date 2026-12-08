@@ -276,7 +276,8 @@ needs `requirements-mujoco.txt`; its tests and its contract row skip without it.
   section, key or harness value, or a `fit:` that is not the file's name, is
   refused. `sim/mujoco_body/fits/hardwood_fit.yaml` is 3.329 E1's fit-only slice on 3.352's
   hardwood runs: mass 2.903 kg (D7), the firmware's PID (kp 20, ki 2000,
-  kd 0), friction 0.21 (fitted on the pivots, and failing them: a value the
+  kd 0), friction 0.21 (fitted on the pivots alternately with the latency
+  until both repeat, and failing them: a value the
   body uses to compensate, not hardwood's friction) and a route latency of
   0.055 s (fitted on D1 at 0.40 m/s; the board loop reads a setpoint every
   10 ms, so latencies inside one loop tie). Geometry is not there: `model.py` reads
