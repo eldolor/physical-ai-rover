@@ -338,9 +338,11 @@ def e5_proposal(rover: dict, latency_s: float) -> dict:
     return {"DECEL_M_S2": {"per_condition": decel,
                            "proposed": statistics.mean(fit_stops) if fit_stops else None,
                            "proposed_is": "gross (amendment 1): net depends on the fitted latency",
+                           "n_conditions": len(fit_stops),
                            "current": 0.5},
             "track_scrub": {"per_condition": scrub,
                             "proposed": statistics.mean(fit_scrubs) if fit_scrubs else None,
+                            "n_conditions": len(fit_scrubs),
                             "current": 1.0},
             "HOLD_BELOW_M_S": {"proposed": None, "current": 0.10,
                                "why": "D4 (edges, 3.230.E0) has not run: no data measures it"}}

@@ -71,6 +71,9 @@ def test_the_loader_refuses_what_it_cannot_read(tmp_path, monkeypatch):
         "scalar_section": "fit: scalar_section\noverrides:\n  tyre: 0.5\n",
         "text_latency": "fit: text_latency\nharness:\n  route_latency_s: '0.05'\n",
         "negative_latency": "fit: negative_latency\nharness:\n  route_latency_s: -0.01\n",
+        "inf_latency": "fit: inf_latency\nharness:\n  route_latency_s: .inf\n",
+        "inf_value": "fit: inf_value\noverrides:\n  tyre:\n    friction: .inf\n",
+        "list_value": "fit: list_value\noverrides:\n  tyre:\n    friction: [1]\n",
     }
     for name, text in cases.items():
         (tmp_path / f"{name}.yaml").write_text(text)
@@ -112,6 +115,7 @@ def test_the_e5_proposal_is_recorded_not_applied():
     assert e5["DECEL_M_S2"]["proposed"] == pytest.approx(0.932, abs=1e-3)     # gross (amendment 1)
     assert e5["track_scrub"]["proposed"] == pytest.approx(2.244, abs=1e-3)
     assert e5["HOLD_BELOW_M_S"]["proposed"] is None
+    assert e5["DECEL_M_S2"]["n_conditions"] == 1 and e5["track_scrub"]["n_conditions"] == 2
     from robot.body import nominal
     from robot.safety import DECEL_M_S2
     from sim.mock_robot import HOLD_BELOW_M_S

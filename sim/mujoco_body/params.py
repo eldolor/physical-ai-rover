@@ -4,6 +4,7 @@
 
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -81,11 +82,14 @@ def load_fit(name: str, path: Path = PARAMS) -> Fit:
         if not isinstance(vals, dict) or not vals:
             raise ValueError(f"fit {name}: section {sec} must map keys to values")
         for key, v in vals.items():
+            if isinstance(v, bool) or not isinstance(v, (int, float, str)) \
+                    or (isinstance(v, float) and not math.isfinite(v)):
+                raise ValueError(f"fit {name}: {sec}.{key} is not a finite value")
             flat[f"{sec}__{key}"] = v
     harness = dict(harness)
     unknown = [k for k in harness if k not in HARNESS_KEYS]
     bad = [k for k, v in harness.items() if isinstance(v, bool) or not isinstance(v, (int, float))
-           or not v >= 0]
+           or not 0 <= v < math.inf]
     if unknown or bad:
         raise ValueError(f"fit {name}: unknown harness {unknown}, not a number >= 0 {bad}")
     return Fit(name=name, params=load_params(path, **flat), harness=harness, overrides=flat)

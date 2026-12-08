@@ -11,6 +11,7 @@
  "e5": {
   "DECEL_M_S2": {
    "current": 0.5,
+   "n_conditions": 1,
    "per_condition": {
     "D1 HW 0.10": {
      "fit": false,
@@ -38,6 +39,7 @@
   },
   "track_scrub": {
    "current": 1.0,
+   "n_conditions": 2,
    "per_condition": {
     "D2 HW 180deg w2.5": {
      "fit": true,
@@ -55,7 +57,7 @@
    "proposed": 2.244226865618789
   }
  },
- "elapsed_s": 34.2,
+ "elapsed_s": 35.1,
  "fit": {
   "friction": {
    "at_bound": false,
