@@ -3,7 +3,8 @@
 Two blocks, seen 2026-12-04: `disable-model-invocation: true` made the Skill
 tool refuse the skill from any session, and `create_session` refuses a prompt
 that opens with "/". So the skill must be model-invocable, and no successor
-prompt it (or the daily check) hands out may open with "/".
+prompt it hands out may open with "/". (The daily check that also handed
+one out was retired 2026-12-08: REFERENCE F.)
 """
 import re
 from pathlib import Path
@@ -27,7 +28,7 @@ def test_skill_is_model_invocable():
 def test_description_names_who_may_invoke_it():
     fm = _frontmatter(SKILL.read_text())
     desc = next(l for l in fm.splitlines() if l.startswith("description:"))
-    assert "handoff" in desc and "daily check" in desc and "user" in desc
+    assert "handoff" in desc and "user" in desc
     assert "Never on your own initiative" in desc
 
 
@@ -42,7 +43,7 @@ def test_successor_prompts_do_not_open_with_a_slash():
         for p in _prompt_templates(path.read_text()):
             found += 1
             assert not p.lstrip().startswith("/"), f"{path.name}: {p[:60]!r}"
-    assert found >= 2, "expected the handoff prompt (SKILL) and the daily check's (REFERENCE F)"
+    assert found >= 1, "expected the handoff prompt (SKILL)"
 
 
 def test_every_take_over_prompt_is_a_checked_template():
