@@ -358,4 +358,5 @@ numbered 3.18 here. New sections: `python tools/plan_section.py new`
 | [3.352](3.352-rover-d-fit.md) | 3.329.D early: fit-only Rover runs (D7, D1, D3, D2 on hardwood) |
 | [3.353](3.353-find-gym-tuning.md) | Find missions on the Rover: the 12-08 gym record and the cold search's tuning |
 | [3.354](3.354-rover-e-fit.md) | 3.329.E's fit-only slice: MuJoCo fitted to 3.352's hardwood runs |
+| [3.355](3.355-rover-pivot-structure.md) | The MuJoCo body's pivot structure: close 3.354's FAILED pivots without a non-physical friction |
 <!-- /sections -->
