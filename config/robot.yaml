@@ -322,11 +322,6 @@ brain:
   # is the same spin by another route. 0 disables. The collar still owns
   # safety -- a FORWARD it refuses is the correct outcome, not a bug.
   tier_spin_guard_after: 8
-  # 3.353.C: the guard counts the turn the body REPORTS (the odometry
-  # heading), not the turn commanded: the Rover pivots ~0.45 of what it is
-  # told on hardwood (3.352), and a held turn reports 0. No usable heading:
-  # the commanded count, as before. Also fires at 2.5 x the bar commanded.
-  tier_spin_guard_measured: true
 
   # Phase G. Whoever can SEE the target, steers. Measured on the newest
   # rig walk: on the 37 frames the local tier called the basket DETECTED,

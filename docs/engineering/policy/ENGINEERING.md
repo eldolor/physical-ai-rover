@@ -91,7 +91,9 @@ answers a frame builds its scene through `_local_scene`.
      and the rung is not a bearing from this frame (`RUNGS_THIS_FRAME`).
   4. The turn's size: a bearing rung's own, else `SCAN_TURN_DEG`.
   5. The turn counted for the guard (`_note_action`). Since 3.353.C
-     (`spin_guard_measured`, on) a turn counts its commanded size only
+     (the constructor's `spin_guard_measured`, on; no config key yet,
+     because `config/robot.yaml` and `control/brain_config.py` were inside
+     3.335's claim) a turn counts its commanded size only
      until the next frame's odometry reads it back (`_read_turn_back`):
      then it counts the change of `heading_deg` between the two frames,
      wrapped, rounded to 0.1 deg and capped at the commanded size (a
@@ -665,7 +667,6 @@ with `close()`, `reset_epoch()`, `set_searched_rooms()`, `confirm_arrival(frame,
 | `tier_hold_goal` | true | -- | Phase F: on five rig walks the per-frame scan outvoted the cloud 5:1 |
 | `tier_steer_on_sight` | true | -- | Phase G: 28 RIGHT / 4 FORWARD on 37 locally-detected frames before it |
 | `tier_spin_guard_after` | 8 | quarter turns (x 90 degrees) | 720 degrees; counted in degrees since R1c (84.5% -> 98.3-98.6% arrival at 90% detection, starter house, 2026-09-25) |
-| `tier_spin_guard_measured` | true | -- | 3.353.C: the guard counts the turn the odometry heading reports, not the turn commanded (a 0.45 pivot ratio, 3.352, fired it at ~330 deg turned); no usable heading falls back to commanded; also fires at 2.5 x the bar commanded |
 | `tier_tree` | `{}`: today's values (`TIER_TREE_DEFAULTS`) | a mapping | 3.94.D: `what_rungs` (the steering rungs' order; `scan` last; only `reckoned`, `candidate`, `held` may be left out), `absent_events` (the order of `band`, `oov`, `cold_frames`, `cold_metres`; any may be left out), `steer_band_deg` 3.0 (at most the arrival's `ARRIVAL_CENTRE_DEG`, or the robot stops turning toward a target the arrival never counts centred), `min_turn_deg` 5 and `max_turn_deg` 90 (whole, at most 90), `scan_turn_deg` 45 (whole, inside the bounds), `local_yes_at` 0.5 (frame questions only; the arrival keeps `LOCAL_YES_AT`). Under `tier_search: explore` the band and bounds keep their defaults, because explore steers with the module's. Validated in `load_brain_config`, and the policy checks its names itself. An unknown key is refused, including any naming who-to-ask's order, when-to-ask's head or the arrival. The metrics row carries it as one compact JSON string |
 | `tier_remember_no` | true | -- | 3.91.C (the user, 2026-10-23): a no about a detected candidate is remembered; B6: perception steered at a bag Qwen refused on 54 of 54 frames. Replay (amendment 2-3): taupe walk reversals 16 -> 0 cloud only, steers after the first no 53 -> 0 |
 | `tier_reject_hold_s` | 20.0 | s | without odometry, how long a no holds while the candidate stays in view; the proposal's number |

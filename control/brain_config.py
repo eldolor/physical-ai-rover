@@ -144,9 +144,6 @@ DEFAULTS = {
     "metrics_url": "",
     "metrics_secret": "",
     "tier_spin_guard_after": 8,
-    # 3.353.C: the guard counts the turn the odometry heading reports, not
-    # the turn commanded (brain/tiered.py DEFAULT_SPIN_GUARD_MEASURED).
-    "tier_spin_guard_measured": True,
     # 2.4's staleness trigger: call out if nothing else has in this many
     # frames. 0 disables the floor. Without it a robot that can see its
     # target continuously stops deliberating entirely -- and arrival is the

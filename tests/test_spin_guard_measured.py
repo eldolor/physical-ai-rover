@@ -18,7 +18,6 @@ from pathlib import Path
 from brain.perceive import FrameReportedPipeline
 from brain.tiered import (DEFAULT_SPIN_GUARD_AFTER, SPIN_GUARD_COMMANDED_CEILING,
                           TieredVision)
-from control.brain_config import DEFAULTS
 from control.mission_runner import MissionRunner
 from sim.maps import build_world
 from sim.mock_robot import MockRobot
@@ -205,8 +204,9 @@ def test_c4_the_guards_line_names_its_basis():
 
 # -- the switch -----------------------------------------------------------------
 
-def test_the_switch_is_on_by_default_and_reaches_the_policy():
-    assert DEFAULTS["tier_spin_guard_measured"] is True
+def test_the_switch_is_on_by_default():
+    # No `tier_spin_guard_measured` config key yet: config/robot.yaml and
+    # control/brain_config.py are inside 3.335's claim (3.353.C's results).
     assert _tier().spin_guard_measured is True
     assert "measured=True" in _tier().describe_tree()
 
