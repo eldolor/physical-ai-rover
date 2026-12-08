@@ -4,10 +4,7 @@ From local_b05461a3 (took over 2026-12-06 from local_5f37b690). The user clears 
 
 ## Standing orders in force (the user)
 
-* **Workers: ONE, for 3.353 only** (the user, 2026-12-08 ~01:50 UTC: "one worker on B then C"). Every other worker stays paused (12-06) until the user says.
-* **Start the 3.353 worker first thing.**
-  * `start_session` is refused on Remote Control turns. Use it if the user is on the desktop app; otherwise a background Agent (worktree isolation, the session's model; C touches the mission loop).
-  * Its brief is below.
+* **3.353.B and C are DONE (below); no worker is running.** The user's last word on workers: one, for 3.353 only (the user, 2026-12-08 ~01:50 UTC: "one worker on B then C"). Every other worker stays paused (12-06) until the user says.
 * Ask the user only about spending, their hands or presence, or calls reserved to their word: one pop-up each, recommendation first. Workers never ask the user.
 * Never: a force push, `PICAR_CLAIM_BYPASS`, `PICAR_SKIP_GATE`, `release --force`, `allow`. Do NOT approve the `confirm_repository_trust` card.
 * A second opinion before any safety or motion change (3.353.D's tilt threshold, if it comes to that).
@@ -30,7 +27,22 @@ From local_b05461a3 (took over 2026-12-06 from local_5f37b690). The user clears 
 * **Owed:** MERGED-STATE and CLAUDE.md 3b lines for 3.352 (bookkeeping subagent).
 * **Owed:** delete the local branches `desktop-queue-3352` and `plan/3.353-find-gym-tuning` once the worker has its own branch.
 
-## The 3.353 worker's brief (paste as its prompt)
+
+## 3.353 results (landed 2026-12-08, background Agents)
+
+* **3.353.B** `5f31ec620`: 44 of 51 "not carried out" blocks were the Wi-Fi route, in one outage of about 110 s (every command refused stale, across missions 2 and 3); 7 were slow starts (delivered, no motion within the 0.8 s stall timer); 0 the safety vet.
+* **3.353.C** `683af486d`: the spin guard counts the odometry heading's turn (fallback: commanded, logged), with a 1,800 deg commanded ceiling.
+  * C1 FAILED as written (749 deg against a bar under 740: one step late, on a cloud frame); C2-C7 met.
+  * The switch is the policy's default (`spin_guard_measured`, on). The `tier_spin_guard_measured` config key could not ship: `config/robot.yaml` and `brain_config.py` are inside 3.335's claim. It waits on 3.335's release.
+* **Open follow-ups (new steps, not yet written into the Steps table):**
+  * (1) A route-health gate: the brain holds while motor commands are not being delivered, instead of spending steps.
+  * (2) The 110 s outage's cause: a Rover run watching signal and ping, or moot on the replacement board's serial.
+  * (3) Start the stall timer at the first board motion, not the first command.
+  * (4) Set rover-1's `track_scrub` from 3.352's D2 (about 2.2; `rover-1.yaml` and the container's `TRACK_SCRUB`). Until then the guard sees held turns but not the 0.45 pivot scrub. It is a motion-model value: get a second opinion.
+  * (5) Then a gym find on the Rover: the guard's lines read "turned N by odometry", with N within 15 % of the lidar's turn.
+  * 3.353.D (tilt) and E (explore) are unchanged.
+
+## The 3.353 worker's brief (kept for reference; B and C are done)
 
 You are a worker for the desktop orchestrator, on plan section 3.353 (`docs/plans/ros-alignment/3.353-find-gym-tuning.md`). Start with `git fetch -q origin && git checkout -B plan/3.353-b origin/dev`, then read the section file whole.
 
