@@ -45,6 +45,10 @@ def test_the_signal_is_read_only_where_it_is_given():
                                                        "last_failed_age_s": 9.0}}}) == 0.0
     assert route_down_age({"motor_board": {"command": {"last_delivered_age_s": 3.5,
                                                        "last_failed_age_s": 0.1}}}) == 3.5
+    # ...and only while the failures are recent: a sender that stopped trying
+    # says nothing about the route now (review).
+    assert route_down_age({"motor_board": {"command": {"last_delivered_age_s": 9.0,
+                                                       "last_failed_age_s": 1.5}}}) == 0.0
 
 
 @pytest.mark.parametrize("seed", [0, 1, 2])

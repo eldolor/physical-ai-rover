@@ -717,8 +717,12 @@ is never gated) through `call_with_timeout` (`ROUTE_PROBE_TIMEOUT_S`, 2 s).
 `route_down_age()` takes `motor_board.command.last_delivered_age_s`
 (robot/board_http.py's `status()`; None for a serial board, the simulator
 or an older server: no hold), and reads it as 0 unless the route's latest
-attempt failed (`last_failed_age_s` at or under it): an idle route under
-`drive: direct` sends nothing and ages without fault (review). Over `ROUTE_DOWN_S` (2.0 s) the mission
+attempt failed, within `ROUTE_FAIL_RECENT_S` (1 s) (`last_failed_age_s` at
+or under both): an idle route under `drive: direct` sends nothing and ages
+without fault, and a sender that stopped trying says nothing of the route
+now, so a route back during a hold is not read down for good (review).
+Under `drive: ros` the controller posts zeros at 20 Hz, so a dead route
+fails every 0.1-0.2 s. Over `ROUTE_DOWN_S` (2.0 s) the mission
 HOLDS (`_route_gate_holds()`): no step, no decision, no vision call; the
 tick returns at once with `_last_tick_at` updated (B3.3 sees a live loop);
 the hold's seconds are paused time (`_route_paused_s()` in `_paused_s()`);

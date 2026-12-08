@@ -427,6 +427,12 @@ ROUTE_HOLD_MAX_S = 300.0
 # a route that flaps never reaches one hold's limit, and held time is paused).
 ROUTE_HELD_TOTAL_MAX_S = 2 * ROUTE_HOLD_MAX_S
 ROUTE_DOWN = "route_down"
+# A route is down only while its failures are this recent (review): a sender
+# that stopped trying (an idle robot under drive: direct sends nothing once its
+# repeats are spent, ~0.3 s) would otherwise read down for good, and a route
+# that came back during a hold would never be seen to. Under drive: ros the
+# controller posts zeros at 20 Hz, so a dead route fails every ~0.1-0.2 s.
+ROUTE_FAIL_RECENT_S = 1.0
 
 
 def _finite(v) -> Optional[float]:
@@ -440,7 +446,9 @@ def route_down_age(health) -> Optional[float]:
     robot server's /health -- 0 when its latest attempt was answered (an
     idle route under drive: direct sends nothing and ages without fault) --
     or None when it does not say (no command route: a serial board, the
-    simulator; an older robot server)."""
+    simulator; an older robot server). A failure older than
+    ROUTE_FAIL_RECENT_S is not read as a dead route: nothing has been tried
+    since, so nothing says the route is still down."""
     if not isinstance(health, dict):
         return None
     board = health.get("motor_board")
@@ -451,7 +459,7 @@ def route_down_age(health) -> Optional[float]:
     if age is None:
         return None
     failed = _finite(command.get("last_failed_age_s"))
-    return age if failed is not None and failed <= age else 0.0
+    return age if failed is not None and failed <= min(age, ROUTE_FAIL_RECENT_S) else 0.0
 
 
 class VisionUnavailable(RuntimeError):
