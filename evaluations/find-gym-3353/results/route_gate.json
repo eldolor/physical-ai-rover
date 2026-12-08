@@ -1,0 +1,1235 @@
+{
+ "summary": {
+  "starts": 20,
+  "outage": {
+   "at_s": 30.0,
+   "length_s": 110.0,
+   "verb_s": 0.8
+  },
+  "dev_steps_while_down": [
+   105,
+   105,
+   105,
+   105,
+   15,
+   0,
+   88,
+   105,
+   105,
+   107,
+   105,
+   105,
+   0,
+   105,
+   105,
+   0,
+   0,
+   0,
+   105,
+   105
+  ],
+  "gate_steps_while_down": [
+   2,
+   2,
+   2,
+   2,
+   2,
+   0,
+   2,
+   2,
+   2,
+   2,
+   2,
+   2,
+   0,
+   2,
+   2,
+   0,
+   0,
+   0,
+   2,
+   2
+  ],
+  "gate_first_step_after_s": [
+   0.514,
+   0.368,
+   0.602,
+   0.368,
+   0.516,
+   null,
+   0.589,
+   0.368,
+   0.426,
+   0.53,
+   0.602,
+   0.426,
+   null,
+   0.514,
+   0.368,
+   null,
+   null,
+   null,
+   0.368,
+   0.368
+  ],
+  "found_rate": {
+   "clear": 30.0,
+   "dev": 25.0,
+   "gate": 30.0
+  },
+  "identical_no_route": 20,
+  "identical_clear": 20
+ },
+ "rows": [
+  {
+   "seed": 0,
+   "clear": {
+    "seed": 0,
+    "outcome": "out_of_budget",
+    "steps": 200,
+    "steps_while_down": null,
+    "first_step_after_s": null,
+    "route_hold": null,
+    "health_reads": 1,
+    "sim_s": 79.4
+   },
+   "clear_no_route": {
+    "seed": 0,
+    "outcome": "out_of_budget",
+    "steps": 200,
+    "steps_while_down": null,
+    "first_step_after_s": null,
+    "route_hold": null,
+    "health_reads": 1,
+    "sim_s": 79.4
+   },
+   "clear_gate_off": {
+    "seed": 0,
+    "outcome": "out_of_budget",
+    "steps": 200,
+    "steps_while_down": null,
+    "first_step_after_s": null,
+    "route_hold": null,
+    "health_reads": 0,
+    "sim_s": 79.4
+   },
+   "dev": {
+    "seed": 0,
+    "outcome": "out_of_budget",
+    "steps": 200,
+    "steps_while_down": 105,
+    "first_step_after_s": 0.414,
+    "route_hold": null,
+    "health_reads": 0,
+    "sim_s": 147.2
+   },
+   "gate": {
+    "seed": 0,
+    "outcome": "out_of_budget",
+    "steps": 200,
+    "steps_while_down": 2,
+    "first_step_after_s": 0.514,
+    "route_hold": {
+     "holding": false,
+     "held_s": null,
+     "route_age_s": null,
+     "holds": 1,
+     "total_held_s": 108.2
+    },
+    "health_reads": 113,
+    "sim_s": 187.1
+   }
+  },
+  {
+   "seed": 1,
+   "clear": {
+    "seed": 1,
+    "outcome": "out_of_budget",
+    "steps": 200,
+    "steps_while_down": null,
+    "first_step_after_s": null,
+    "route_hold": null,
+    "health_reads": 0,
+    "sim_s": 82.0
+   },
+   "clear_no_route": {
+    "seed": 1,
+    "outcome": "out_of_budget",
+    "steps": 200,
+    "steps_while_down": null,
+    "first_step_after_s": null,
+    "route_hold": null,
+    "health_reads": 0,
+    "sim_s": 82.0
+   },
+   "clear_gate_off": {
+    "seed": 1,
+    "outcome": "out_of_budget",
+    "steps": 200,
+    "steps_while_down": null,
+    "first_step_after_s": null,
+    "route_hold": null,
+    "health_reads": 0,
+    "sim_s": 82.0
+   },
+   "dev": {
+    "seed": 1,
+    "outcome": "out_of_budget",
+    "steps": 200,
+    "steps_while_down": 105,
+    "first_step_after_s": 0.268,
+    "route_hold": null,
+    "health_reads": 0,
+    "sim_s": 148.9
+   },
+   "gate": {
+    "seed": 1,
+    "outcome": "out_of_budget",
+    "steps": 200,
+    "steps_while_down": 2,
+    "first_step_after_s": 0.368,
+    "route_hold": {
+     "holding": false,
+     "held_s": null,
+     "route_age_s": null,
+     "holds": 1,
+     "total_held_s": 108.3
+    },
+    "health_reads": 110,
+    "sim_s": 191.6
+   }
+  },
+  {
+   "seed": 2,
+   "clear": {
+    "seed": 2,
+    "outcome": "out_of_budget",
+    "steps": 200,
+    "steps_while_down": null,
+    "first_step_after_s": null,
+    "route_hold": null,
+    "health_reads": 2,
+    "sim_s": 76.8
+   },
+   "clear_no_route": {
+    "seed": 2,
+    "outcome": "out_of_budget",
+    "steps": 200,
+    "steps_while_down": null,
+    "first_step_after_s": null,
+    "route_hold": null,
+    "health_reads": 2,
+    "sim_s": 76.8
+   },
+   "clear_gate_off": {
+    "seed": 2,
+    "outcome": "out_of_budget",
+    "steps": 200,
+    "steps_while_down": null,
+    "first_step_after_s": null,
+    "route_hold": null,
+    "health_reads": 0,
+    "sim_s": 76.8
+   },
+   "dev": {
+    "seed": 2,
+    "outcome": "out_of_budget",
+    "steps": 200,
+    "steps_while_down": 105,
+    "first_step_after_s": 0.502,
+    "route_hold": null,
+    "health_reads": 0,
+    "sim_s": 146.2
+   },
+   "gate": {
+    "seed": 2,
+    "outcome": "out_of_budget",
+    "steps": 200,
+    "steps_while_down": 2,
+    "first_step_after_s": 0.602,
+    "route_hold": {
+     "holding": false,
+     "held_s": null,
+     "route_age_s": null,
+     "holds": 1,
+     "total_held_s": 108.2
+    },
+    "health_reads": 114,
+    "sim_s": 184.4
+   }
+  },
+  {
+   "seed": 3,
+   "clear": {
+    "seed": 3,
+    "outcome": "out_of_budget",
+    "steps": 200,
+    "steps_while_down": null,
+    "first_step_after_s": null,
+    "route_hold": null,
+    "health_reads": 0,
+    "sim_s": 79.8
+   },
+   "clear_no_route": {
+    "seed": 3,
+    "outcome": "out_of_budget",
+    "steps": 200,
+    "steps_while_down": null,
+    "first_step_after_s": null,
+    "route_hold": null,
+    "health_reads": 0,
+    "sim_s": 79.8
+   },
+   "clear_gate_off": {
+    "seed": 3,
+    "outcome": "out_of_budget",
+    "steps": 200,
+    "steps_while_down": null,
+    "first_step_after_s": null,
+    "route_hold": null,
+    "health_reads": 0,
+    "sim_s": 79.8
+   },
+   "dev": {
+    "seed": 3,
+    "outcome": "out_of_budget",
+    "steps": 200,
+    "steps_while_down": 105,
+    "first_step_after_s": 0.268,
+    "route_hold": null,
+    "health_reads": 0,
+    "sim_s": 148.9
+   },
+   "gate": {
+    "seed": 3,
+    "outcome": "out_of_budget",
+    "steps": 200,
+    "steps_while_down": 2,
+    "first_step_after_s": 0.368,
+    "route_hold": {
+     "holding": false,
+     "held_s": null,
+     "route_age_s": null,
+     "holds": 1,
+     "total_held_s": 108.3
+    },
+    "health_reads": 110,
+    "sim_s": 190.4
+   }
+  },
+  {
+   "seed": 4,
+   "clear": {
+    "seed": 4,
+    "outcome": "found",
+    "steps": 67,
+    "steps_while_down": null,
+    "first_step_after_s": null,
+    "route_hold": null,
+    "health_reads": 1,
+    "sim_s": 36.3
+   },
+   "clear_no_route": {
+    "seed": 4,
+    "outcome": "found",
+    "steps": 67,
+    "steps_while_down": null,
+    "first_step_after_s": null,
+    "route_hold": null,
+    "health_reads": 1,
+    "sim_s": 36.3
+   },
+   "clear_gate_off": {
+    "seed": 4,
+    "outcome": "found",
+    "steps": 67,
+    "steps_while_down": null,
+    "first_step_after_s": null,
+    "route_hold": null,
+    "health_reads": 0,
+    "sim_s": 36.3
+   },
+   "dev": {
+    "seed": 4,
+    "outcome": "blocked",
+    "steps": 74,
+    "steps_while_down": 15,
+    "first_step_after_s": null,
+    "route_hold": null,
+    "health_reads": 0,
+    "sim_s": 107.3
+   },
+   "gate": {
+    "seed": 4,
+    "outcome": "found",
+    "steps": 69,
+    "steps_while_down": 2,
+    "first_step_after_s": 0.516,
+    "route_hold": {
+     "holding": false,
+     "held_s": null,
+     "route_age_s": null,
+     "holds": 1,
+     "total_held_s": 108.3
+    },
+    "health_reads": 111,
+    "sim_s": 146.6
+   }
+  },
+  {
+   "seed": 5,
+   "clear": {
+    "seed": 5,
+    "outcome": "found",
+    "steps": 10,
+    "steps_while_down": null,
+    "first_step_after_s": null,
+    "route_hold": null,
+    "health_reads": 1,
+    "sim_s": 5.2
+   },
+   "clear_no_route": {
+    "seed": 5,
+    "outcome": "found",
+    "steps": 10,
+    "steps_while_down": null,
+    "first_step_after_s": null,
+    "route_hold": null,
+    "health_reads": 1,
+    "sim_s": 5.2
+   },
+   "clear_gate_off": {
+    "seed": 5,
+    "outcome": "found",
+    "steps": 10,
+    "steps_while_down": null,
+    "first_step_after_s": null,
+    "route_hold": null,
+    "health_reads": 0,
+    "sim_s": 5.2
+   },
+   "dev": {
+    "seed": 5,
+    "outcome": "found",
+    "steps": 10,
+    "steps_while_down": 0,
+    "first_step_after_s": null,
+    "route_hold": null,
+    "health_reads": 0,
+    "sim_s": 5.2
+   },
+   "gate": {
+    "seed": 5,
+    "outcome": "found",
+    "steps": 10,
+    "steps_while_down": 0,
+    "first_step_after_s": null,
+    "route_hold": null,
+    "health_reads": 1,
+    "sim_s": 5.2
+   }
+  },
+  {
+   "seed": 6,
+   "clear": {
+    "seed": 6,
+    "outcome": "out_of_budget",
+    "steps": 200,
+    "steps_while_down": null,
+    "first_step_after_s": null,
+    "route_hold": null,
+    "health_reads": 181,
+    "sim_s": 52.0
+   },
+   "clear_no_route": {
+    "seed": 6,
+    "outcome": "out_of_budget",
+    "steps": 200,
+    "steps_while_down": null,
+    "first_step_after_s": null,
+    "route_hold": null,
+    "health_reads": 181,
+    "sim_s": 52.0
+   },
+   "clear_gate_off": {
+    "seed": 6,
+    "outcome": "out_of_budget",
+    "steps": 200,
+    "steps_while_down": null,
+    "first_step_after_s": null,
+    "route_hold": null,
+    "health_reads": 0,
+    "sim_s": 52.0
+   },
+   "dev": {
+    "seed": 6,
+    "outcome": "out_of_budget",
+    "steps": 200,
+    "steps_while_down": 88,
+    "first_step_after_s": null,
+    "route_hold": null,
+    "health_reads": 0,
+    "sim_s": 120.8
+   },
+   "gate": {
+    "seed": 6,
+    "outcome": "out_of_budget",
+    "steps": 200,
+    "steps_while_down": 2,
+    "first_step_after_s": 0.589,
+    "route_hold": {
+     "holding": false,
+     "held_s": null,
+     "route_age_s": null,
+     "holds": 1,
+     "total_held_s": 108.2
+    },
+    "health_reads": 289,
+    "sim_s": 161.8
+   }
+  },
+  {
+   "seed": 7,
+   "clear": {
+    "seed": 7,
+    "outcome": "out_of_budget",
+    "steps": 200,
+    "steps_while_down": null,
+    "first_step_after_s": null,
+    "route_hold": null,
+    "health_reads": 3,
+    "sim_s": 79.0
+   },
+   "clear_no_route": {
+    "seed": 7,
+    "outcome": "out_of_budget",
+    "steps": 200,
+    "steps_while_down": null,
+    "first_step_after_s": null,
+    "route_hold": null,
+    "health_reads": 3,
+    "sim_s": 79.0
+   },
+   "clear_gate_off": {
+    "seed": 7,
+    "outcome": "out_of_budget",
+    "steps": 200,
+    "steps_while_down": null,
+    "first_step_after_s": null,
+    "route_hold": null,
+    "health_reads": 0,
+    "sim_s": 79.0
+   },
+   "dev": {
+    "seed": 7,
+    "outcome": "out_of_budget",
+    "steps": 200,
+    "steps_while_down": 105,
+    "first_step_after_s": 0.268,
+    "route_hold": null,
+    "health_reads": 0,
+    "sim_s": 148.9
+   },
+   "gate": {
+    "seed": 7,
+    "outcome": "out_of_budget",
+    "steps": 200,
+    "steps_while_down": 2,
+    "first_step_after_s": 0.368,
+    "route_hold": {
+     "holding": false,
+     "held_s": null,
+     "route_age_s": null,
+     "holds": 1,
+     "total_held_s": 108.3
+    },
+    "health_reads": 110,
+    "sim_s": 190.3
+   }
+  },
+  {
+   "seed": 8,
+   "clear": {
+    "seed": 8,
+    "outcome": "out_of_budget",
+    "steps": 200,
+    "steps_while_down": null,
+    "first_step_after_s": null,
+    "route_hold": null,
+    "health_reads": 0,
+    "sim_s": 80.4
+   },
+   "clear_no_route": {
+    "seed": 8,
+    "outcome": "out_of_budget",
+    "steps": 200,
+    "steps_while_down": null,
+    "first_step_after_s": null,
+    "route_hold": null,
+    "health_reads": 0,
+    "sim_s": 80.4
+   },
+   "clear_gate_off": {
+    "seed": 8,
+    "outcome": "out_of_budget",
+    "steps": 200,
+    "steps_while_down": null,
+    "first_step_after_s": null,
+    "route_hold": null,
+    "health_reads": 0,
+    "sim_s": 80.4
+   },
+   "dev": {
+    "seed": 8,
+    "outcome": "out_of_budget",
+    "steps": 200,
+    "steps_while_down": 105,
+    "first_step_after_s": 0.326,
+    "route_hold": null,
+    "health_reads": 0,
+    "sim_s": 148.2
+   },
+   "gate": {
+    "seed": 8,
+    "outcome": "out_of_budget",
+    "steps": 200,
+    "steps_while_down": 2,
+    "first_step_after_s": 0.426,
+    "route_hold": {
+     "holding": false,
+     "held_s": null,
+     "route_age_s": null,
+     "holds": 1,
+     "total_held_s": 108.3
+    },
+    "health_reads": 112,
+    "sim_s": 188.1
+   }
+  },
+  {
+   "seed": 9,
+   "clear": {
+    "seed": 9,
+    "outcome": "out_of_budget",
+    "steps": 200,
+    "steps_while_down": null,
+    "first_step_after_s": null,
+    "route_hold": null,
+    "health_reads": 147,
+    "sim_s": 58.2
+   },
+   "clear_no_route": {
+    "seed": 9,
+    "outcome": "out_of_budget",
+    "steps": 200,
+    "steps_while_down": null,
+    "first_step_after_s": null,
+    "route_hold": null,
+    "health_reads": 147,
+    "sim_s": 58.2
+   },
+   "clear_gate_off": {
+    "seed": 9,
+    "outcome": "out_of_budget",
+    "steps": 200,
+    "steps_while_down": null,
+    "first_step_after_s": null,
+    "route_hold": null,
+    "health_reads": 0,
+    "sim_s": 58.2
+   },
+   "dev": {
+    "seed": 9,
+    "outcome": "out_of_budget",
+    "steps": 200,
+    "steps_while_down": 107,
+    "first_step_after_s": 0.13,
+    "route_hold": null,
+    "health_reads": 0,
+    "sim_s": 141.4
+   },
+   "gate": {
+    "seed": 9,
+    "outcome": "out_of_budget",
+    "steps": 200,
+    "steps_while_down": 2,
+    "first_step_after_s": 0.53,
+    "route_hold": {
+     "holding": false,
+     "held_s": null,
+     "route_age_s": null,
+     "holds": 1,
+     "total_held_s": 108.2
+    },
+    "health_reads": 255,
+    "sim_s": 168.0
+   }
+  },
+  {
+   "seed": 10,
+   "clear": {
+    "seed": 10,
+    "outcome": "out_of_budget",
+    "steps": 200,
+    "steps_while_down": null,
+    "first_step_after_s": null,
+    "route_hold": null,
+    "health_reads": 2,
+    "sim_s": 77.5
+   },
+   "clear_no_route": {
+    "seed": 10,
+    "outcome": "out_of_budget",
+    "steps": 200,
+    "steps_while_down": null,
+    "first_step_after_s": null,
+    "route_hold": null,
+    "health_reads": 2,
+    "sim_s": 77.5
+   },
+   "clear_gate_off": {
+    "seed": 10,
+    "outcome": "out_of_budget",
+    "steps": 200,
+    "steps_while_down": null,
+    "first_step_after_s": null,
+    "route_hold": null,
+    "health_reads": 0,
+    "sim_s": 77.5
+   },
+   "dev": {
+    "seed": 10,
+    "outcome": "out_of_budget",
+    "steps": 200,
+    "steps_while_down": 105,
+    "first_step_after_s": 0.502,
+    "route_hold": null,
+    "health_reads": 0,
+    "sim_s": 146.2
+   },
+   "gate": {
+    "seed": 10,
+    "outcome": "out_of_budget",
+    "steps": 200,
+    "steps_while_down": 2,
+    "first_step_after_s": 0.602,
+    "route_hold": {
+     "holding": false,
+     "held_s": null,
+     "route_age_s": null,
+     "holds": 1,
+     "total_held_s": 108.2
+    },
+    "health_reads": 114,
+    "sim_s": 185.2
+   }
+  },
+  {
+   "seed": 11,
+   "clear": {
+    "seed": 11,
+    "outcome": "out_of_budget",
+    "steps": 200,
+    "steps_while_down": null,
+    "first_step_after_s": null,
+    "route_hold": null,
+    "health_reads": 0,
+    "sim_s": 80.4
+   },
+   "clear_no_route": {
+    "seed": 11,
+    "outcome": "out_of_budget",
+    "steps": 200,
+    "steps_while_down": null,
+    "first_step_after_s": null,
+    "route_hold": null,
+    "health_reads": 0,
+    "sim_s": 80.4
+   },
+   "clear_gate_off": {
+    "seed": 11,
+    "outcome": "out_of_budget",
+    "steps": 200,
+    "steps_while_down": null,
+    "first_step_after_s": null,
+    "route_hold": null,
+    "health_reads": 0,
+    "sim_s": 80.4
+   },
+   "dev": {
+    "seed": 11,
+    "outcome": "out_of_budget",
+    "steps": 200,
+    "steps_while_down": 105,
+    "first_step_after_s": 0.326,
+    "route_hold": null,
+    "health_reads": 0,
+    "sim_s": 148.2
+   },
+   "gate": {
+    "seed": 11,
+    "outcome": "out_of_budget",
+    "steps": 200,
+    "steps_while_down": 2,
+    "first_step_after_s": 0.426,
+    "route_hold": {
+     "holding": false,
+     "held_s": null,
+     "route_age_s": null,
+     "holds": 1,
+     "total_held_s": 108.3
+    },
+    "health_reads": 112,
+    "sim_s": 188.1
+   }
+  },
+  {
+   "seed": 12,
+   "clear": {
+    "seed": 12,
+    "outcome": "found",
+    "steps": 14,
+    "steps_while_down": null,
+    "first_step_after_s": null,
+    "route_hold": null,
+    "health_reads": 1,
+    "sim_s": 10.1
+   },
+   "clear_no_route": {
+    "seed": 12,
+    "outcome": "found",
+    "steps": 14,
+    "steps_while_down": null,
+    "first_step_after_s": null,
+    "route_hold": null,
+    "health_reads": 1,
+    "sim_s": 10.1
+   },
+   "clear_gate_off": {
+    "seed": 12,
+    "outcome": "found",
+    "steps": 14,
+    "steps_while_down": null,
+    "first_step_after_s": null,
+    "route_hold": null,
+    "health_reads": 0,
+    "sim_s": 10.1
+   },
+   "dev": {
+    "seed": 12,
+    "outcome": "found",
+    "steps": 14,
+    "steps_while_down": 0,
+    "first_step_after_s": null,
+    "route_hold": null,
+    "health_reads": 0,
+    "sim_s": 10.1
+   },
+   "gate": {
+    "seed": 12,
+    "outcome": "found",
+    "steps": 14,
+    "steps_while_down": 0,
+    "first_step_after_s": null,
+    "route_hold": null,
+    "health_reads": 1,
+    "sim_s": 10.1
+   }
+  },
+  {
+   "seed": 13,
+   "clear": {
+    "seed": 13,
+    "outcome": "out_of_budget",
+    "steps": 200,
+    "steps_while_down": null,
+    "first_step_after_s": null,
+    "route_hold": null,
+    "health_reads": 1,
+    "sim_s": 79.4
+   },
+   "clear_no_route": {
+    "seed": 13,
+    "outcome": "out_of_budget",
+    "steps": 200,
+    "steps_while_down": null,
+    "first_step_after_s": null,
+    "route_hold": null,
+    "health_reads": 1,
+    "sim_s": 79.4
+   },
+   "clear_gate_off": {
+    "seed": 13,
+    "outcome": "out_of_budget",
+    "steps": 200,
+    "steps_while_down": null,
+    "first_step_after_s": null,
+    "route_hold": null,
+    "health_reads": 0,
+    "sim_s": 79.4
+   },
+   "dev": {
+    "seed": 13,
+    "outcome": "out_of_budget",
+    "steps": 200,
+    "steps_while_down": 105,
+    "first_step_after_s": 0.414,
+    "route_hold": null,
+    "health_reads": 0,
+    "sim_s": 147.2
+   },
+   "gate": {
+    "seed": 13,
+    "outcome": "out_of_budget",
+    "steps": 200,
+    "steps_while_down": 2,
+    "first_step_after_s": 0.514,
+    "route_hold": {
+     "holding": false,
+     "held_s": null,
+     "route_age_s": null,
+     "holds": 1,
+     "total_held_s": 108.2
+    },
+    "health_reads": 113,
+    "sim_s": 187.1
+   }
+  },
+  {
+   "seed": 14,
+   "clear": {
+    "seed": 14,
+    "outcome": "out_of_budget",
+    "steps": 200,
+    "steps_while_down": null,
+    "first_step_after_s": null,
+    "route_hold": null,
+    "health_reads": 1,
+    "sim_s": 80.6
+   },
+   "clear_no_route": {
+    "seed": 14,
+    "outcome": "out_of_budget",
+    "steps": 200,
+    "steps_while_down": null,
+    "first_step_after_s": null,
+    "route_hold": null,
+    "health_reads": 1,
+    "sim_s": 80.6
+   },
+   "clear_gate_off": {
+    "seed": 14,
+    "outcome": "out_of_budget",
+    "steps": 200,
+    "steps_while_down": null,
+    "first_step_after_s": null,
+    "route_hold": null,
+    "health_reads": 0,
+    "sim_s": 80.6
+   },
+   "dev": {
+    "seed": 14,
+    "outcome": "out_of_budget",
+    "steps": 200,
+    "steps_while_down": 105,
+    "first_step_after_s": 0.268,
+    "route_hold": null,
+    "health_reads": 0,
+    "sim_s": 148.9
+   },
+   "gate": {
+    "seed": 14,
+    "outcome": "out_of_budget",
+    "steps": 200,
+    "steps_while_down": 2,
+    "first_step_after_s": 0.368,
+    "route_hold": {
+     "holding": false,
+     "held_s": null,
+     "route_age_s": null,
+     "holds": 1,
+     "total_held_s": 108.3
+    },
+    "health_reads": 110,
+    "sim_s": 188.4
+   }
+  },
+  {
+   "seed": 15,
+   "clear": {
+    "seed": 15,
+    "outcome": "found",
+    "steps": 10,
+    "steps_while_down": null,
+    "first_step_after_s": null,
+    "route_hold": null,
+    "health_reads": 1,
+    "sim_s": 4.6
+   },
+   "clear_no_route": {
+    "seed": 15,
+    "outcome": "found",
+    "steps": 10,
+    "steps_while_down": null,
+    "first_step_after_s": null,
+    "route_hold": null,
+    "health_reads": 1,
+    "sim_s": 4.6
+   },
+   "clear_gate_off": {
+    "seed": 15,
+    "outcome": "found",
+    "steps": 10,
+    "steps_while_down": null,
+    "first_step_after_s": null,
+    "route_hold": null,
+    "health_reads": 0,
+    "sim_s": 4.6
+   },
+   "dev": {
+    "seed": 15,
+    "outcome": "found",
+    "steps": 10,
+    "steps_while_down": 0,
+    "first_step_after_s": null,
+    "route_hold": null,
+    "health_reads": 0,
+    "sim_s": 4.6
+   },
+   "gate": {
+    "seed": 15,
+    "outcome": "found",
+    "steps": 10,
+    "steps_while_down": 0,
+    "first_step_after_s": null,
+    "route_hold": null,
+    "health_reads": 1,
+    "sim_s": 4.6
+   }
+  },
+  {
+   "seed": 16,
+   "clear": {
+    "seed": 16,
+    "outcome": "found",
+    "steps": 12,
+    "steps_while_down": null,
+    "first_step_after_s": null,
+    "route_hold": null,
+    "health_reads": 1,
+    "sim_s": 9.4
+   },
+   "clear_no_route": {
+    "seed": 16,
+    "outcome": "found",
+    "steps": 12,
+    "steps_while_down": null,
+    "first_step_after_s": null,
+    "route_hold": null,
+    "health_reads": 1,
+    "sim_s": 9.4
+   },
+   "clear_gate_off": {
+    "seed": 16,
+    "outcome": "found",
+    "steps": 12,
+    "steps_while_down": null,
+    "first_step_after_s": null,
+    "route_hold": null,
+    "health_reads": 0,
+    "sim_s": 9.4
+   },
+   "dev": {
+    "seed": 16,
+    "outcome": "found",
+    "steps": 12,
+    "steps_while_down": 0,
+    "first_step_after_s": null,
+    "route_hold": null,
+    "health_reads": 0,
+    "sim_s": 9.4
+   },
+   "gate": {
+    "seed": 16,
+    "outcome": "found",
+    "steps": 12,
+    "steps_while_down": 0,
+    "first_step_after_s": null,
+    "route_hold": null,
+    "health_reads": 1,
+    "sim_s": 9.4
+   }
+  },
+  {
+   "seed": 17,
+   "clear": {
+    "seed": 17,
+    "outcome": "found",
+    "steps": 20,
+    "steps_while_down": null,
+    "first_step_after_s": null,
+    "route_hold": null,
+    "health_reads": 1,
+    "sim_s": 15.8
+   },
+   "clear_no_route": {
+    "seed": 17,
+    "outcome": "found",
+    "steps": 20,
+    "steps_while_down": null,
+    "first_step_after_s": null,
+    "route_hold": null,
+    "health_reads": 1,
+    "sim_s": 15.8
+   },
+   "clear_gate_off": {
+    "seed": 17,
+    "outcome": "found",
+    "steps": 20,
+    "steps_while_down": null,
+    "first_step_after_s": null,
+    "route_hold": null,
+    "health_reads": 0,
+    "sim_s": 15.8
+   },
+   "dev": {
+    "seed": 17,
+    "outcome": "found",
+    "steps": 20,
+    "steps_while_down": 0,
+    "first_step_after_s": null,
+    "route_hold": null,
+    "health_reads": 0,
+    "sim_s": 15.8
+   },
+   "gate": {
+    "seed": 17,
+    "outcome": "found",
+    "steps": 20,
+    "steps_while_down": 0,
+    "first_step_after_s": null,
+    "route_hold": null,
+    "health_reads": 1,
+    "sim_s": 15.8
+   }
+  },
+  {
+   "seed": 18,
+   "clear": {
+    "seed": 18,
+    "outcome": "out_of_budget",
+    "steps": 200,
+    "steps_while_down": null,
+    "first_step_after_s": null,
+    "route_hold": null,
+    "health_reads": 0,
+    "sim_s": 80.6
+   },
+   "clear_no_route": {
+    "seed": 18,
+    "outcome": "out_of_budget",
+    "steps": 200,
+    "steps_while_down": null,
+    "first_step_after_s": null,
+    "route_hold": null,
+    "health_reads": 0,
+    "sim_s": 80.6
+   },
+   "clear_gate_off": {
+    "seed": 18,
+    "outcome": "out_of_budget",
+    "steps": 200,
+    "steps_while_down": null,
+    "first_step_after_s": null,
+    "route_hold": null,
+    "health_reads": 0,
+    "sim_s": 80.6
+   },
+   "dev": {
+    "seed": 18,
+    "outcome": "out_of_budget",
+    "steps": 200,
+    "steps_while_down": 105,
+    "first_step_after_s": 0.268,
+    "route_hold": null,
+    "health_reads": 0,
+    "sim_s": 148.9
+   },
+   "gate": {
+    "seed": 18,
+    "outcome": "out_of_budget",
+    "steps": 200,
+    "steps_while_down": 2,
+    "first_step_after_s": 0.368,
+    "route_hold": {
+     "holding": false,
+     "held_s": null,
+     "route_age_s": null,
+     "holds": 1,
+     "total_held_s": 108.3
+    },
+    "health_reads": 204,
+    "sim_s": 176.4
+   }
+  },
+  {
+   "seed": 19,
+   "clear": {
+    "seed": 19,
+    "outcome": "out_of_budget",
+    "steps": 200,
+    "steps_while_down": null,
+    "first_step_after_s": null,
+    "route_hold": null,
+    "health_reads": 0,
+    "sim_s": 81.6
+   },
+   "clear_no_route": {
+    "seed": 19,
+    "outcome": "out_of_budget",
+    "steps": 200,
+    "steps_while_down": null,
+    "first_step_after_s": null,
+    "route_hold": null,
+    "health_reads": 0,
+    "sim_s": 81.6
+   },
+   "clear_gate_off": {
+    "seed": 19,
+    "outcome": "out_of_budget",
+    "steps": 200,
+    "steps_while_down": null,
+    "first_step_after_s": null,
+    "route_hold": null,
+    "health_reads": 0,
+    "sim_s": 81.6
+   },
+   "dev": {
+    "seed": 19,
+    "outcome": "out_of_budget",
+    "steps": 200,
+    "steps_while_down": 105,
+    "first_step_after_s": 0.268,
+    "route_hold": null,
+    "health_reads": 0,
+    "sim_s": 148.9
+   },
+   "gate": {
+    "seed": 19,
+    "outcome": "out_of_budget",
+    "steps": 200,
+    "steps_while_down": 2,
+    "first_step_after_s": 0.368,
+    "route_hold": {
+     "holding": false,
+     "held_s": null,
+     "route_age_s": null,
+     "holds": 1,
+     "total_held_s": 108.3
+    },
+    "health_reads": 111,
+    "sim_s": 189.1
+   }
+  }
+ ]
+}

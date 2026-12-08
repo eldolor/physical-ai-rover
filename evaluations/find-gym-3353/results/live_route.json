@@ -1,0 +1,3835 @@
+[
+ {
+  "fault": "route_outage",
+  "outcome": "out_of_budget",
+  "end_code": null,
+  "steps": 60,
+  "steps_in_outage": 3,
+  "first_step_after_outage_s": 1.08,
+  "route_hold": {
+   "holding": false,
+   "held_s": null,
+   "route_age_s": null,
+   "holds": 1,
+   "total_held_s": 18.5
+  },
+  "held_ever": true,
+  "log": [
+   "mission started: Find the red backpack. (time limit 1800 s, step backstop 60, battery floor 10.5 V)",
+   "map: not on a saved map's frame (none kept, or not anchored on one)",
+   "step 0: RIGHT (ok) -- [cloud: mission_start] target not visible -- [reactive tier, cloud call dispatched] dispatched",
+   "step 1: RIGHT (ok) -- target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT",
+   "step 2: RIGHT (ok) -- target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT",
+   "step 3: RIGHT (ok) -- target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT",
+   "step 4: RIGHT (ok) -- target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT",
+   "step 5: RIGHT (ok) -- target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT",
+   "step 6: RIGHT (ok) -- [cloud: cold_search] target not visible -- [reactive tier, cloud call dispatched] dispatched -- holding last cloud goal RIGHT",
+   "step 7: RIGHT (ok) -- target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT",
+   "step 8: RIGHT (ok) -- target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT",
+   "step 9: RIGHT (ok) -- target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT",
+   "step 10: RIGHT (ok) -- target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT",
+   "step 11: RIGHT (ok) -- target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT",
+   "step 12: RIGHT (ok) -- [cloud: cold_search] target not visible -- [reactive tier, cloud call dispatched] dispatched -- holding last cloud goal RIGHT",
+   "step 13: RIGHT (ok) -- target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT",
+   "step 14: RIGHT (ok) -- target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT",
+   "step 15: RIGHT (ok) -- target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT",
+   "step 16: FORWARD (ok) -- target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT -- spin guard: 720 degrees of turning without a detection, forcing FORWARD (turned 720 by odometry; 720 commanded)",
+   "step 17: RIGHT (ok) -- target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT",
+   "step 18: RIGHT (ok) -- [cloud: cold_search] target not visible -- [reactive tier, cloud call dispatched] dispatched -- holding last cloud goal RIGHT",
+   "step 19: RIGHT (ok) -- target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT",
+   "step 20: RIGHT (ok) -- target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT",
+   "step 21: RIGHT (ok) -- target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT",
+   "step 22: RIGHT (ok) -- target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT",
+   "step 23: RIGHT (ok) -- target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT",
+   "step 24: RIGHT (ok) -- [cloud: cold_search] target not visible -- [reactive tier, cloud call dispatched] dispatched -- holding last cloud goal RIGHT",
+   "step 25: RIGHT (ok) -- target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT",
+   "step 26: RIGHT (ok) -- target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT",
+   "step 27: RIGHT (ok) -- target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT",
+   "step 28: RIGHT (ok) -- target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT",
+   "step 29: RIGHT (ok) -- target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT",
+   "step 30: RIGHT (ok) -- [cloud: cold_search] target not visible -- [reactive tier, cloud call dispatched] dispatched -- holding last cloud goal RIGHT",
+   "step 31: RIGHT (ok) -- target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT",
+   "step 32: RIGHT (ok) -- target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT",
+   "step 33: FORWARD (blocked) -- target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT -- spin guard: 720 degrees of turning without a detection, forcing FORWARD (turned 720 by odometry; 720 commanded)",
+   "step 34: RIGHT (blocked) -- target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT",
+   "holding: the motor board's command route has answered nothing for 2.5 s -- no step until it does (3.353.F)",
+   "resuming: the command route answers again after a 18.5 s hold (no answer age read; the step decides)",
+   "step 35: RIGHT (ok) -- target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT",
+   "step 36: RIGHT (ok) -- [cloud: cold_search] target not visible -- [reactive tier, cloud call dispatched] dispatched -- holding last cloud goal RIGHT",
+   "step 37: RIGHT (ok) -- target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT",
+   "step 38: RIGHT (ok) -- target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT",
+   "step 39: RIGHT (ok) -- target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT",
+   "step 40: RIGHT (ok) -- target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT",
+   "step 41: RIGHT (ok) -- target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT",
+   "step 42: RIGHT (ok) -- [cloud: cold_search] target not visible -- [reactive tier, cloud call dispatched] dispatched -- holding last cloud goal RIGHT",
+   "step 43: RIGHT (ok) -- target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT",
+   "step 44: RIGHT (ok) -- target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT",
+   "step 45: RIGHT (ok) -- target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT",
+   "step 46: RIGHT (ok) -- target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT",
+   "step 47: RIGHT (ok) -- target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT",
+   "step 48: RIGHT (ok) -- [cloud: cold_search] target not visible -- [reactive tier, cloud call dispatched] dispatched -- holding last cloud goal RIGHT",
+   "step 49: RIGHT (ok) -- target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT",
+   "step 50: RIGHT (ok) -- target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT",
+   "step 51: FORWARD (ok) -- target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT -- spin guard: 720 degrees of turning without a detection, forcing FORWARD (turned 720 by odometry; 765 commanded)",
+   "step 52: RIGHT (ok) -- target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT",
+   "step 53: RIGHT (ok) -- target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT",
+   "step 54: RIGHT (ok) -- [cloud: cold_search] target not visible -- [reactive tier, cloud call dispatched] dispatched -- holding last cloud goal RIGHT",
+   "step 55: RIGHT (ok) -- target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT",
+   "step 56: RIGHT (ok) -- target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT",
+   "step 57: RIGHT (ok) -- target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT",
+   "step 58: RIGHT (ok) -- target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT",
+   "step 59: RIGHT (ok) -- target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT",
+   "inventory: 1 reported, 0 candidates from 60 frames -- sofa",
+   "mission ended (out_of_budget): step backstop of 60 reached (derived from the 1800 s time limit)"
+  ],
+  "samples": [
+   {
+    "t": 0.01,
+    "step": 0,
+    "route_hold": null
+   },
+   {
+    "t": 0.12,
+    "step": 1,
+    "route_hold": null
+   },
+   {
+    "t": 0.25,
+    "step": 1,
+    "route_hold": null
+   },
+   {
+    "t": 0.37,
+    "step": 1,
+    "route_hold": null
+   },
+   {
+    "t": 0.49,
+    "step": 2,
+    "route_hold": null
+   },
+   {
+    "t": 0.62,
+    "step": 2,
+    "route_hold": null
+   },
+   {
+    "t": 0.75,
+    "step": 3,
+    "route_hold": null
+   },
+   {
+    "t": 0.88,
+    "step": 3,
+    "route_hold": null
+   },
+   {
+    "t": 0.98,
+    "step": 4,
+    "route_hold": null
+   },
+   {
+    "t": 1.09,
+    "step": 4,
+    "route_hold": null
+   },
+   {
+    "t": 1.2,
+    "step": 4,
+    "route_hold": null
+   },
+   {
+    "t": 1.3,
+    "step": 5,
+    "route_hold": null
+   },
+   {
+    "t": 1.41,
+    "step": 5,
+    "route_hold": null
+   },
+   {
+    "t": 1.52,
+    "step": 5,
+    "route_hold": null
+   },
+   {
+    "t": 1.63,
+    "step": 6,
+    "route_hold": null
+   },
+   {
+    "t": 1.73,
+    "step": 6,
+    "route_hold": null
+   },
+   {
+    "t": 1.85,
+    "step": 7,
+    "route_hold": null
+   },
+   {
+    "t": 1.98,
+    "step": 7,
+    "route_hold": null
+   },
+   {
+    "t": 2.09,
+    "step": 8,
+    "route_hold": null
+   },
+   {
+    "t": 2.2,
+    "step": 8,
+    "route_hold": null
+   },
+   {
+    "t": 2.33,
+    "step": 8,
+    "route_hold": null
+   },
+   {
+    "t": 2.44,
+    "step": 9,
+    "route_hold": null
+   },
+   {
+    "t": 2.57,
+    "step": 9,
+    "route_hold": null
+   },
+   {
+    "t": 2.68,
+    "step": 9,
+    "route_hold": null
+   },
+   {
+    "t": 2.82,
+    "step": 10,
+    "route_hold": null
+   },
+   {
+    "t": 2.95,
+    "step": 10,
+    "route_hold": null
+   },
+   {
+    "t": 3.06,
+    "step": 11,
+    "route_hold": null
+   },
+   {
+    "t": 3.19,
+    "step": 11,
+    "route_hold": null
+   },
+   {
+    "t": 3.29,
+    "step": 12,
+    "route_hold": null
+   },
+   {
+    "t": 3.4,
+    "step": 12,
+    "route_hold": null
+   },
+   {
+    "t": 3.51,
+    "step": 12,
+    "route_hold": null
+   },
+   {
+    "t": 3.61,
+    "step": 13,
+    "route_hold": null
+   },
+   {
+    "t": 3.72,
+    "step": 13,
+    "route_hold": null
+   },
+   {
+    "t": 3.83,
+    "step": 13,
+    "route_hold": null
+   },
+   {
+    "t": 3.94,
+    "step": 14,
+    "route_hold": null
+   },
+   {
+    "t": 4.04,
+    "step": 14,
+    "route_hold": null
+   },
+   {
+    "t": 4.15,
+    "step": 15,
+    "route_hold": null
+   },
+   {
+    "t": 4.28,
+    "step": 15,
+    "route_hold": null
+   },
+   {
+    "t": 4.39,
+    "step": 16,
+    "route_hold": null
+   },
+   {
+    "t": 4.52,
+    "step": 16,
+    "route_hold": null
+   },
+   {
+    "t": 4.65,
+    "step": 16,
+    "route_hold": null
+   },
+   {
+    "t": 4.77,
+    "step": 16,
+    "route_hold": null
+   },
+   {
+    "t": 4.88,
+    "step": 17,
+    "route_hold": null
+   },
+   {
+    "t": 5.01,
+    "step": 17,
+    "route_hold": null
+   },
+   {
+    "t": 5.12,
+    "step": 18,
+    "route_hold": null
+   },
+   {
+    "t": 5.25,
+    "step": 18,
+    "route_hold": null
+   },
+   {
+    "t": 5.38,
+    "step": 18,
+    "route_hold": null
+   },
+   {
+    "t": 5.51,
+    "step": 19,
+    "route_hold": null
+   },
+   {
+    "t": 5.64,
+    "step": 19,
+    "route_hold": null
+   },
+   {
+    "t": 5.76,
+    "step": 20,
+    "route_hold": null
+   },
+   {
+    "t": 5.87,
+    "step": 20,
+    "route_hold": null
+   },
+   {
+    "t": 6.01,
+    "step": 20,
+    "route_hold": null
+   },
+   {
+    "t": 6.12,
+    "step": 21,
+    "route_hold": null
+   },
+   {
+    "t": 6.25,
+    "step": 21,
+    "route_hold": null
+   },
+   {
+    "t": 6.36,
+    "step": 22,
+    "route_hold": null
+   },
+   {
+    "t": 6.49,
+    "step": 22,
+    "route_hold": null
+   },
+   {
+    "t": 6.69,
+    "step": 23,
+    "route_hold": null
+   },
+   {
+    "t": 6.8,
+    "step": 23,
+    "route_hold": null
+   },
+   {
+    "t": 6.92,
+    "step": 23,
+    "route_hold": null
+   },
+   {
+    "t": 7.04,
+    "step": 24,
+    "route_hold": null
+   },
+   {
+    "t": 7.15,
+    "step": 24,
+    "route_hold": null
+   },
+   {
+    "t": 7.28,
+    "step": 24,
+    "route_hold": null
+   },
+   {
+    "t": 7.38,
+    "step": 25,
+    "route_hold": null
+   },
+   {
+    "t": 7.51,
+    "step": 25,
+    "route_hold": null
+   },
+   {
+    "t": 7.63,
+    "step": 25,
+    "route_hold": null
+   },
+   {
+    "t": 7.74,
+    "step": 26,
+    "route_hold": null
+   },
+   {
+    "t": 7.85,
+    "step": 26,
+    "route_hold": null
+   },
+   {
+    "t": 7.98,
+    "step": 26,
+    "route_hold": null
+   },
+   {
+    "t": 8.11,
+    "step": 27,
+    "route_hold": null
+   },
+   {
+    "t": 8.24,
+    "step": 27,
+    "route_hold": null
+   },
+   {
+    "t": 8.35,
+    "step": 28,
+    "route_hold": null
+   },
+   {
+    "t": 8.48,
+    "step": 28,
+    "route_hold": null
+   },
+   {
+    "t": 8.61,
+    "step": 28,
+    "route_hold": null
+   },
+   {
+    "t": 8.73,
+    "step": 29,
+    "route_hold": null
+   },
+   {
+    "t": 8.84,
+    "step": 29,
+    "route_hold": null
+   },
+   {
+    "t": 8.95,
+    "step": 30,
+    "route_hold": null
+   },
+   {
+    "t": 9.08,
+    "step": 30,
+    "route_hold": null
+   },
+   {
+    "t": 9.21,
+    "step": 30,
+    "route_hold": null
+   },
+   {
+    "t": 9.33,
+    "step": 31,
+    "route_hold": null
+   },
+   {
+    "t": 9.46,
+    "step": 31,
+    "route_hold": null
+   },
+   {
+    "t": 9.58,
+    "step": 31,
+    "route_hold": null
+   },
+   {
+    "t": 9.69,
+    "step": 32,
+    "route_hold": null
+   },
+   {
+    "t": 9.82,
+    "step": 32,
+    "route_hold": null
+   },
+   {
+    "t": 9.95,
+    "step": 32,
+    "route_hold": null
+   },
+   {
+    "t": 10.08,
+    "step": 33,
+    "route_hold": null
+   },
+   {
+    "t": 10.21,
+    "step": 33,
+    "route_hold": null
+   },
+   {
+    "t": 10.33,
+    "step": 33,
+    "route_hold": null
+   },
+   {
+    "t": 10.46,
+    "step": 33,
+    "route_hold": null
+   },
+   {
+    "t": 10.59,
+    "step": 33,
+    "route_hold": null
+   },
+   {
+    "t": 10.71,
+    "step": 33,
+    "route_hold": null
+   },
+   {
+    "t": 10.82,
+    "step": 33,
+    "route_hold": null
+   },
+   {
+    "t": 10.95,
+    "step": 33,
+    "route_hold": null
+   },
+   {
+    "t": 11.08,
+    "step": 34,
+    "route_hold": null
+   },
+   {
+    "t": 11.21,
+    "step": 34,
+    "route_hold": null
+   },
+   {
+    "t": 11.34,
+    "step": 34,
+    "route_hold": null
+   },
+   {
+    "t": 11.46,
+    "step": 34,
+    "route_hold": null
+   },
+   {
+    "t": 11.59,
+    "step": 34,
+    "route_hold": null
+   },
+   {
+    "t": 11.7,
+    "step": 34,
+    "route_hold": null
+   },
+   {
+    "t": 11.81,
+    "step": 34,
+    "route_hold": null
+   },
+   {
+    "t": 11.93,
+    "step": 34,
+    "route_hold": null
+   },
+   {
+    "t": 12.06,
+    "step": 34,
+    "route_hold": null
+   },
+   {
+    "t": 12.19,
+    "step": 34,
+    "route_hold": null
+   },
+   {
+    "t": 12.32,
+    "step": 35,
+    "route_hold": null
+   },
+   {
+    "t": 12.45,
+    "step": 35,
+    "route_hold": null
+   },
+   {
+    "t": 12.56,
+    "step": 35,
+    "route_hold": {
+     "holding": true,
+     "held_s": 0.1,
+     "route_age_s": 2.5,
+     "holds": 1,
+     "total_held_s": 0.1
+    }
+   },
+   {
+    "t": 12.68,
+    "step": 35,
+    "route_hold": {
+     "holding": true,
+     "held_s": 0.2,
+     "route_age_s": 2.5,
+     "holds": 1,
+     "total_held_s": 0.2
+    }
+   },
+   {
+    "t": 12.79,
+    "step": 35,
+    "route_hold": {
+     "holding": true,
+     "held_s": 0.3,
+     "route_age_s": 2.5,
+     "holds": 1,
+     "total_held_s": 0.3
+    }
+   },
+   {
+    "t": 12.92,
+    "step": 35,
+    "route_hold": {
+     "holding": true,
+     "held_s": 0.5,
+     "route_age_s": 2.5,
+     "holds": 1,
+     "total_held_s": 0.5
+    }
+   },
+   {
+    "t": 13.05,
+    "step": 35,
+    "route_hold": {
+     "holding": true,
+     "held_s": 0.6,
+     "route_age_s": 2.5,
+     "holds": 1,
+     "total_held_s": 0.6
+    }
+   },
+   {
+    "t": 13.16,
+    "step": 35,
+    "route_hold": {
+     "holding": true,
+     "held_s": 0.7,
+     "route_age_s": 2.5,
+     "holds": 1,
+     "total_held_s": 0.7
+    }
+   },
+   {
+    "t": 13.29,
+    "step": 35,
+    "route_hold": {
+     "holding": true,
+     "held_s": 0.8,
+     "route_age_s": 2.5,
+     "holds": 1,
+     "total_held_s": 0.8
+    }
+   },
+   {
+    "t": 13.42,
+    "step": 35,
+    "route_hold": {
+     "holding": true,
+     "held_s": 1.0,
+     "route_age_s": 2.5,
+     "holds": 1,
+     "total_held_s": 1.0
+    }
+   },
+   {
+    "t": 13.55,
+    "step": 35,
+    "route_hold": {
+     "holding": true,
+     "held_s": 1.1,
+     "route_age_s": 2.5,
+     "holds": 1,
+     "total_held_s": 1.1
+    }
+   },
+   {
+    "t": 13.67,
+    "step": 35,
+    "route_hold": {
+     "holding": true,
+     "held_s": 1.2,
+     "route_age_s": 2.5,
+     "holds": 1,
+     "total_held_s": 1.2
+    }
+   },
+   {
+    "t": 13.78,
+    "step": 35,
+    "route_hold": {
+     "holding": true,
+     "held_s": 1.3,
+     "route_age_s": 3.7,
+     "holds": 1,
+     "total_held_s": 1.3
+    }
+   },
+   {
+    "t": 13.89,
+    "step": 35,
+    "route_hold": {
+     "holding": true,
+     "held_s": 1.4,
+     "route_age_s": 3.7,
+     "holds": 1,
+     "total_held_s": 1.4
+    }
+   },
+   {
+    "t": 14.02,
+    "step": 35,
+    "route_hold": {
+     "holding": true,
+     "held_s": 1.6,
+     "route_age_s": 3.7,
+     "holds": 1,
+     "total_held_s": 1.6
+    }
+   },
+   {
+    "t": 14.14,
+    "step": 35,
+    "route_hold": {
+     "holding": true,
+     "held_s": 1.7,
+     "route_age_s": 3.7,
+     "holds": 1,
+     "total_held_s": 1.7
+    }
+   },
+   {
+    "t": 14.28,
+    "step": 35,
+    "route_hold": {
+     "holding": true,
+     "held_s": 1.8,
+     "route_age_s": 3.7,
+     "holds": 1,
+     "total_held_s": 1.8
+    }
+   },
+   {
+    "t": 14.41,
+    "step": 35,
+    "route_hold": {
+     "holding": true,
+     "held_s": 1.9,
+     "route_age_s": 3.7,
+     "holds": 1,
+     "total_held_s": 1.9
+    }
+   },
+   {
+    "t": 14.54,
+    "step": 35,
+    "route_hold": {
+     "holding": true,
+     "held_s": 2.1,
+     "route_age_s": 3.7,
+     "holds": 1,
+     "total_held_s": 2.1
+    }
+   },
+   {
+    "t": 14.66,
+    "step": 35,
+    "route_hold": {
+     "holding": true,
+     "held_s": 2.2,
+     "route_age_s": 3.7,
+     "holds": 1,
+     "total_held_s": 2.2
+    }
+   },
+   {
+    "t": 14.77,
+    "step": 35,
+    "route_hold": {
+     "holding": true,
+     "held_s": 2.3,
+     "route_age_s": 4.7,
+     "holds": 1,
+     "total_held_s": 2.3
+    }
+   },
+   {
+    "t": 14.88,
+    "step": 35,
+    "route_hold": {
+     "holding": true,
+     "held_s": 2.4,
+     "route_age_s": 4.7,
+     "holds": 1,
+     "total_held_s": 2.4
+    }
+   },
+   {
+    "t": 15.01,
+    "step": 35,
+    "route_hold": {
+     "holding": true,
+     "held_s": 2.5,
+     "route_age_s": 4.7,
+     "holds": 1,
+     "total_held_s": 2.5
+    }
+   },
+   {
+    "t": 15.12,
+    "step": 35,
+    "route_hold": {
+     "holding": true,
+     "held_s": 2.7,
+     "route_age_s": 4.7,
+     "holds": 1,
+     "total_held_s": 2.7
+    }
+   },
+   {
+    "t": 15.25,
+    "step": 35,
+    "route_hold": {
+     "holding": true,
+     "held_s": 2.8,
+     "route_age_s": 4.7,
+     "holds": 1,
+     "total_held_s": 2.8
+    }
+   },
+   {
+    "t": 15.36,
+    "step": 35,
+    "route_hold": {
+     "holding": true,
+     "held_s": 2.9,
+     "route_age_s": 4.7,
+     "holds": 1,
+     "total_held_s": 2.9
+    }
+   },
+   {
+    "t": 15.49,
+    "step": 35,
+    "route_hold": {
+     "holding": true,
+     "held_s": 3.0,
+     "route_age_s": 4.7,
+     "holds": 1,
+     "total_held_s": 3.0
+    }
+   },
+   {
+    "t": 15.62,
+    "step": 35,
+    "route_hold": {
+     "holding": true,
+     "held_s": 3.2,
+     "route_age_s": 4.7,
+     "holds": 1,
+     "total_held_s": 3.2
+    }
+   },
+   {
+    "t": 15.74,
+    "step": 35,
+    "route_hold": {
+     "holding": true,
+     "held_s": 3.3,
+     "route_age_s": 4.7,
+     "holds": 1,
+     "total_held_s": 3.3
+    }
+   },
+   {
+    "t": 15.85,
+    "step": 35,
+    "route_hold": {
+     "holding": true,
+     "held_s": 3.4,
+     "route_age_s": 5.8,
+     "holds": 1,
+     "total_held_s": 3.4
+    }
+   },
+   {
+    "t": 15.96,
+    "step": 35,
+    "route_hold": {
+     "holding": true,
+     "held_s": 3.5,
+     "route_age_s": 5.8,
+     "holds": 1,
+     "total_held_s": 3.5
+    }
+   },
+   {
+    "t": 16.06,
+    "step": 35,
+    "route_hold": {
+     "holding": true,
+     "held_s": 3.6,
+     "route_age_s": 5.8,
+     "holds": 1,
+     "total_held_s": 3.6
+    }
+   },
+   {
+    "t": 16.17,
+    "step": 35,
+    "route_hold": {
+     "holding": true,
+     "held_s": 3.7,
+     "route_age_s": 5.8,
+     "holds": 1,
+     "total_held_s": 3.7
+    }
+   },
+   {
+    "t": 16.28,
+    "step": 35,
+    "route_hold": {
+     "holding": true,
+     "held_s": 3.8,
+     "route_age_s": 5.8,
+     "holds": 1,
+     "total_held_s": 3.8
+    }
+   },
+   {
+    "t": 16.39,
+    "step": 35,
+    "route_hold": {
+     "holding": true,
+     "held_s": 3.9,
+     "route_age_s": 5.8,
+     "holds": 1,
+     "total_held_s": 3.9
+    }
+   },
+   {
+    "t": 16.49,
+    "step": 35,
+    "route_hold": {
+     "holding": true,
+     "held_s": 4.0,
+     "route_age_s": 5.8,
+     "holds": 1,
+     "total_held_s": 4.0
+    }
+   },
+   {
+    "t": 16.6,
+    "step": 35,
+    "route_hold": {
+     "holding": true,
+     "held_s": 4.1,
+     "route_age_s": 5.8,
+     "holds": 1,
+     "total_held_s": 4.1
+    }
+   },
+   {
+    "t": 16.72,
+    "step": 35,
+    "route_hold": {
+     "holding": true,
+     "held_s": 4.2,
+     "route_age_s": 5.8,
+     "holds": 1,
+     "total_held_s": 4.2
+    }
+   },
+   {
+    "t": 16.83,
+    "step": 35,
+    "route_hold": {
+     "holding": true,
+     "held_s": 4.4,
+     "route_age_s": 6.8,
+     "holds": 1,
+     "total_held_s": 4.4
+    }
+   },
+   {
+    "t": 16.94,
+    "step": 35,
+    "route_hold": {
+     "holding": true,
+     "held_s": 4.5,
+     "route_age_s": 6.8,
+     "holds": 1,
+     "total_held_s": 4.5
+    }
+   },
+   {
+    "t": 17.07,
+    "step": 35,
+    "route_hold": {
+     "holding": true,
+     "held_s": 4.6,
+     "route_age_s": 6.8,
+     "holds": 1,
+     "total_held_s": 4.6
+    }
+   },
+   {
+    "t": 17.18,
+    "step": 35,
+    "route_hold": {
+     "holding": true,
+     "held_s": 4.7,
+     "route_age_s": 6.8,
+     "holds": 1,
+     "total_held_s": 4.7
+    }
+   },
+   {
+    "t": 17.31,
+    "step": 35,
+    "route_hold": {
+     "holding": true,
+     "held_s": 4.8,
+     "route_age_s": 6.8,
+     "holds": 1,
+     "total_held_s": 4.8
+    }
+   },
+   {
+    "t": 17.44,
+    "step": 35,
+    "route_hold": {
+     "holding": true,
+     "held_s": 5.0,
+     "route_age_s": 6.8,
+     "holds": 1,
+     "total_held_s": 5.0
+    }
+   },
+   {
+    "t": 17.57,
+    "step": 35,
+    "route_hold": {
+     "holding": true,
+     "held_s": 5.1,
+     "route_age_s": 6.8,
+     "holds": 1,
+     "total_held_s": 5.1
+    }
+   },
+   {
+    "t": 17.68,
+    "step": 35,
+    "route_hold": {
+     "holding": true,
+     "held_s": 5.2,
+     "route_age_s": 6.8,
+     "holds": 1,
+     "total_held_s": 5.2
+    }
+   },
+   {
+    "t": 17.79,
+    "step": 35,
+    "route_hold": {
+     "holding": true,
+     "held_s": 5.3,
+     "route_age_s": 7.8,
+     "holds": 1,
+     "total_held_s": 5.3
+    }
+   },
+   {
+    "t": 17.92,
+    "step": 35,
+    "route_hold": {
+     "holding": true,
+     "held_s": 5.5,
+     "route_age_s": 7.8,
+     "holds": 1,
+     "total_held_s": 5.5
+    }
+   },
+   {
+    "t": 18.03,
+    "step": 35,
+    "route_hold": {
+     "holding": true,
+     "held_s": 5.6,
+     "route_age_s": 7.8,
+     "holds": 1,
+     "total_held_s": 5.6
+    }
+   },
+   {
+    "t": 18.14,
+    "step": 35,
+    "route_hold": {
+     "holding": true,
+     "held_s": 5.7,
+     "route_age_s": 7.8,
+     "holds": 1,
+     "total_held_s": 5.7
+    }
+   },
+   {
+    "t": 18.25,
+    "step": 35,
+    "route_hold": {
+     "holding": true,
+     "held_s": 5.8,
+     "route_age_s": 7.8,
+     "holds": 1,
+     "total_held_s": 5.8
+    }
+   },
+   {
+    "t": 18.35,
+    "step": 35,
+    "route_hold": {
+     "holding": true,
+     "held_s": 5.9,
+     "route_age_s": 7.8,
+     "holds": 1,
+     "total_held_s": 5.9
+    }
+   },
+   {
+    "t": 18.46,
+    "step": 35,
+    "route_hold": {
+     "holding": true,
+     "held_s": 6.0,
+     "route_age_s": 7.8,
+     "holds": 1,
+     "total_held_s": 6.0
+    }
+   },
+   {
+    "t": 18.57,
+    "step": 35,
+    "route_hold": {
+     "holding": true,
+     "held_s": 6.1,
+     "route_age_s": 7.8,
+     "holds": 1,
+     "total_held_s": 6.1
+    }
+   },
+   {
+    "t": 18.68,
+    "step": 35,
+    "route_hold": {
+     "holding": true,
+     "held_s": 6.2,
+     "route_age_s": 7.8,
+     "holds": 1,
+     "total_held_s": 6.2
+    }
+   },
+   {
+    "t": 18.78,
+    "step": 35,
+    "route_hold": {
+     "holding": true,
+     "held_s": 6.3,
+     "route_age_s": 8.8,
+     "holds": 1,
+     "total_held_s": 6.3
+    }
+   },
+   {
+    "t": 18.91,
+    "step": 35,
+    "route_hold": {
+     "holding": true,
+     "held_s": 6.4,
+     "route_age_s": 8.8,
+     "holds": 1,
+     "total_held_s": 6.4
+    }
+   },
+   {
+    "t": 19.03,
+    "step": 35,
+    "route_hold": {
+     "holding": true,
+     "held_s": 6.6,
+     "route_age_s": 8.8,
+     "holds": 1,
+     "total_held_s": 6.6
+    }
+   },
+   {
+    "t": 19.15,
+    "step": 35,
+    "route_hold": {
+     "holding": true,
+     "held_s": 6.7,
+     "route_age_s": 8.8,
+     "holds": 1,
+     "total_held_s": 6.7
+    }
+   },
+   {
+    "t": 19.28,
+    "step": 35,
+    "route_hold": {
+     "holding": true,
+     "held_s": 6.8,
+     "route_age_s": 8.8,
+     "holds": 1,
+     "total_held_s": 6.8
+    }
+   },
+   {
+    "t": 19.41,
+    "step": 35,
+    "route_hold": {
+     "holding": true,
+     "held_s": 6.9,
+     "route_age_s": 8.8,
+     "holds": 1,
+     "total_held_s": 6.9
+    }
+   },
+   {
+    "t": 19.54,
+    "step": 35,
+    "route_hold": {
+     "holding": true,
+     "held_s": 7.1,
+     "route_age_s": 8.8,
+     "holds": 1,
+     "total_held_s": 7.1
+    }
+   },
+   {
+    "t": 19.66,
+    "step": 35,
+    "route_hold": {
+     "holding": true,
+     "held_s": 7.2,
+     "route_age_s": 8.8,
+     "holds": 1,
+     "total_held_s": 7.2
+    }
+   },
+   {
+    "t": 19.77,
+    "step": 35,
+    "route_hold": {
+     "holding": true,
+     "held_s": 7.3,
+     "route_age_s": 8.8,
+     "holds": 1,
+     "total_held_s": 7.3
+    }
+   },
+   {
+    "t": 19.88,
+    "step": 35,
+    "route_hold": {
+     "holding": true,
+     "held_s": 7.4,
+     "route_age_s": 9.8,
+     "holds": 1,
+     "total_held_s": 7.4
+    }
+   },
+   {
+    "t": 20.01,
+    "step": 35,
+    "route_hold": {
+     "holding": true,
+     "held_s": 7.5,
+     "route_age_s": 9.8,
+     "holds": 1,
+     "total_held_s": 7.5
+    }
+   },
+   {
+    "t": 20.12,
+    "step": 35,
+    "route_hold": {
+     "holding": true,
+     "held_s": 7.7,
+     "route_age_s": 9.8,
+     "holds": 1,
+     "total_held_s": 7.7
+    }
+   },
+   {
+    "t": 20.25,
+    "step": 35,
+    "route_hold": {
+     "holding": true,
+     "held_s": 7.8,
+     "route_age_s": 9.8,
+     "holds": 1,
+     "total_held_s": 7.8
+    }
+   },
+   {
+    "t": 20.38,
+    "step": 35,
+    "route_hold": {
+     "holding": true,
+     "held_s": 7.9,
+     "route_age_s": 9.8,
+     "holds": 1,
+     "total_held_s": 7.9
+    }
+   },
+   {
+    "t": 20.51,
+    "step": 35,
+    "route_hold": {
+     "holding": true,
+     "held_s": 8.0,
+     "route_age_s": 9.8,
+     "holds": 1,
+     "total_held_s": 8.0
+    }
+   },
+   {
+    "t": 20.63,
+    "step": 35,
+    "route_hold": {
+     "holding": true,
+     "held_s": 8.2,
+     "route_age_s": 9.8,
+     "holds": 1,
+     "total_held_s": 8.2
+    }
+   },
+   {
+    "t": 20.74,
+    "step": 35,
+    "route_hold": {
+     "holding": true,
+     "held_s": 8.3,
+     "route_age_s": 9.8,
+     "holds": 1,
+     "total_held_s": 8.3
+    }
+   },
+   {
+    "t": 20.85,
+    "step": 35,
+    "route_hold": {
+     "holding": true,
+     "held_s": 8.4,
+     "route_age_s": 10.8,
+     "holds": 1,
+     "total_held_s": 8.4
+    }
+   },
+   {
+    "t": 20.98,
+    "step": 35,
+    "route_hold": {
+     "holding": true,
+     "held_s": 8.5,
+     "route_age_s": 10.8,
+     "holds": 1,
+     "total_held_s": 8.5
+    }
+   },
+   {
+    "t": 21.11,
+    "step": 35,
+    "route_hold": {
+     "holding": true,
+     "held_s": 8.6,
+     "route_age_s": 10.8,
+     "holds": 1,
+     "total_held_s": 8.6
+    }
+   },
+   {
+    "t": 21.24,
+    "step": 35,
+    "route_hold": {
+     "holding": true,
+     "held_s": 8.8,
+     "route_age_s": 10.8,
+     "holds": 1,
+     "total_held_s": 8.8
+    }
+   },
+   {
+    "t": 21.37,
+    "step": 35,
+    "route_hold": {
+     "holding": true,
+     "held_s": 8.9,
+     "route_age_s": 10.8,
+     "holds": 1,
+     "total_held_s": 8.9
+    }
+   },
+   {
+    "t": 21.5,
+    "step": 35,
+    "route_hold": {
+     "holding": true,
+     "held_s": 9.0,
+     "route_age_s": 10.8,
+     "holds": 1,
+     "total_held_s": 9.0
+    }
+   },
+   {
+    "t": 21.62,
+    "step": 35,
+    "route_hold": {
+     "holding": true,
+     "held_s": 9.2,
+     "route_age_s": 10.8,
+     "holds": 1,
+     "total_held_s": 9.2
+    }
+   },
+   {
+    "t": 21.74,
+    "step": 35,
+    "route_hold": {
+     "holding": true,
+     "held_s": 9.3,
+     "route_age_s": 10.8,
+     "holds": 1,
+     "total_held_s": 9.3
+    }
+   },
+   {
+    "t": 21.85,
+    "step": 35,
+    "route_hold": {
+     "holding": true,
+     "held_s": 9.4,
+     "route_age_s": 11.8,
+     "holds": 1,
+     "total_held_s": 9.4
+    }
+   },
+   {
+    "t": 21.98,
+    "step": 35,
+    "route_hold": {
+     "holding": true,
+     "held_s": 9.5,
+     "route_age_s": 11.8,
+     "holds": 1,
+     "total_held_s": 9.5
+    }
+   },
+   {
+    "t": 22.11,
+    "step": 35,
+    "route_hold": {
+     "holding": true,
+     "held_s": 9.6,
+     "route_age_s": 11.8,
+     "holds": 1,
+     "total_held_s": 9.6
+    }
+   },
+   {
+    "t": 22.24,
+    "step": 35,
+    "route_hold": {
+     "holding": true,
+     "held_s": 9.8,
+     "route_age_s": 11.8,
+     "holds": 1,
+     "total_held_s": 9.8
+    }
+   },
+   {
+    "t": 22.37,
+    "step": 35,
+    "route_hold": {
+     "holding": true,
+     "held_s": 9.9,
+     "route_age_s": 11.8,
+     "holds": 1,
+     "total_held_s": 9.9
+    }
+   },
+   {
+    "t": 22.5,
+    "step": 35,
+    "route_hold": {
+     "holding": true,
+     "held_s": 10.0,
+     "route_age_s": 11.8,
+     "holds": 1,
+     "total_held_s": 10.0
+    }
+   },
+   {
+    "t": 22.62,
+    "step": 35,
+    "route_hold": {
+     "holding": true,
+     "held_s": 10.2,
+     "route_age_s": 11.8,
+     "holds": 1,
+     "total_held_s": 10.2
+    }
+   },
+   {
+    "t": 22.74,
+    "step": 35,
+    "route_hold": {
+     "holding": true,
+     "held_s": 10.3,
+     "route_age_s": 11.8,
+     "holds": 1,
+     "total_held_s": 10.3
+    }
+   },
+   {
+    "t": 22.84,
+    "step": 35,
+    "route_hold": {
+     "holding": true,
+     "held_s": 10.4,
+     "route_age_s": 12.8,
+     "holds": 1,
+     "total_held_s": 10.4
+    }
+   },
+   {
+    "t": 22.97,
+    "step": 35,
+    "route_hold": {
+     "holding": true,
+     "held_s": 10.5,
+     "route_age_s": 12.8,
+     "holds": 1,
+     "total_held_s": 10.5
+    }
+   },
+   {
+    "t": 23.11,
+    "step": 35,
+    "route_hold": {
+     "holding": true,
+     "held_s": 10.6,
+     "route_age_s": 12.8,
+     "holds": 1,
+     "total_held_s": 10.6
+    }
+   },
+   {
+    "t": 23.24,
+    "step": 35,
+    "route_hold": {
+     "holding": true,
+     "held_s": 10.8,
+     "route_age_s": 12.8,
+     "holds": 1,
+     "total_held_s": 10.8
+    }
+   },
+   {
+    "t": 23.37,
+    "step": 35,
+    "route_hold": {
+     "holding": true,
+     "held_s": 10.9,
+     "route_age_s": 12.8,
+     "holds": 1,
+     "total_held_s": 10.9
+    }
+   },
+   {
+    "t": 23.5,
+    "step": 35,
+    "route_hold": {
+     "holding": true,
+     "held_s": 11.0,
+     "route_age_s": 12.8,
+     "holds": 1,
+     "total_held_s": 11.0
+    }
+   },
+   {
+    "t": 23.62,
+    "step": 35,
+    "route_hold": {
+     "holding": true,
+     "held_s": 11.2,
+     "route_age_s": 12.8,
+     "holds": 1,
+     "total_held_s": 11.2
+    }
+   },
+   {
+    "t": 23.74,
+    "step": 35,
+    "route_hold": {
+     "holding": true,
+     "held_s": 11.3,
+     "route_age_s": 12.8,
+     "holds": 1,
+     "total_held_s": 11.3
+    }
+   },
+   {
+    "t": 23.84,
+    "step": 35,
+    "route_hold": {
+     "holding": true,
+     "held_s": 11.4,
+     "route_age_s": 12.8,
+     "holds": 1,
+     "total_held_s": 11.4
+    }
+   },
+   {
+    "t": 23.97,
+    "step": 35,
+    "route_hold": {
+     "holding": true,
+     "held_s": 11.5,
+     "route_age_s": 13.9,
+     "holds": 1,
+     "total_held_s": 11.5
+    }
+   },
+   {
+    "t": 24.11,
+    "step": 35,
+    "route_hold": {
+     "holding": true,
+     "held_s": 11.6,
+     "route_age_s": 13.9,
+     "holds": 1,
+     "total_held_s": 11.6
+    }
+   },
+   {
+    "t": 24.24,
+    "step": 35,
+    "route_hold": {
+     "holding": true,
+     "held_s": 11.8,
+     "route_age_s": 13.9,
+     "holds": 1,
+     "total_held_s": 11.8
+    }
+   },
+   {
+    "t": 24.37,
+    "step": 35,
+    "route_hold": {
+     "holding": true,
+     "held_s": 11.9,
+     "route_age_s": 13.9,
+     "holds": 1,
+     "total_held_s": 11.9
+    }
+   },
+   {
+    "t": 24.5,
+    "step": 35,
+    "route_hold": {
+     "holding": true,
+     "held_s": 12.0,
+     "route_age_s": 13.9,
+     "holds": 1,
+     "total_held_s": 12.0
+    }
+   },
+   {
+    "t": 24.62,
+    "step": 35,
+    "route_hold": {
+     "holding": true,
+     "held_s": 12.2,
+     "route_age_s": 13.9,
+     "holds": 1,
+     "total_held_s": 12.2
+    }
+   },
+   {
+    "t": 24.86,
+    "step": 35,
+    "route_hold": {
+     "holding": true,
+     "held_s": 12.3,
+     "route_age_s": 13.9,
+     "holds": 1,
+     "total_held_s": 12.3
+    }
+   },
+   {
+    "t": 24.99,
+    "step": 35,
+    "route_hold": {
+     "holding": true,
+     "held_s": 12.5,
+     "route_age_s": 14.9,
+     "holds": 1,
+     "total_held_s": 12.5
+    }
+   },
+   {
+    "t": 25.11,
+    "step": 35,
+    "route_hold": {
+     "holding": true,
+     "held_s": 12.6,
+     "route_age_s": 14.9,
+     "holds": 1,
+     "total_held_s": 12.6
+    }
+   },
+   {
+    "t": 25.24,
+    "step": 35,
+    "route_hold": {
+     "holding": true,
+     "held_s": 12.8,
+     "route_age_s": 14.9,
+     "holds": 1,
+     "total_held_s": 12.8
+    }
+   },
+   {
+    "t": 25.37,
+    "step": 35,
+    "route_hold": {
+     "holding": true,
+     "held_s": 12.9,
+     "route_age_s": 14.9,
+     "holds": 1,
+     "total_held_s": 12.9
+    }
+   },
+   {
+    "t": 25.5,
+    "step": 35,
+    "route_hold": {
+     "holding": true,
+     "held_s": 13.0,
+     "route_age_s": 14.9,
+     "holds": 1,
+     "total_held_s": 13.0
+    }
+   },
+   {
+    "t": 25.62,
+    "step": 35,
+    "route_hold": {
+     "holding": true,
+     "held_s": 13.2,
+     "route_age_s": 14.9,
+     "holds": 1,
+     "total_held_s": 13.2
+    }
+   },
+   {
+    "t": 25.75,
+    "step": 35,
+    "route_hold": {
+     "holding": true,
+     "held_s": 13.3,
+     "route_age_s": 14.9,
+     "holds": 1,
+     "total_held_s": 13.3
+    }
+   },
+   {
+    "t": 25.88,
+    "step": 35,
+    "route_hold": {
+     "holding": true,
+     "held_s": 13.4,
+     "route_age_s": 14.9,
+     "holds": 1,
+     "total_held_s": 13.4
+    }
+   },
+   {
+    "t": 26.01,
+    "step": 35,
+    "route_hold": {
+     "holding": true,
+     "held_s": 13.5,
+     "route_age_s": 15.9,
+     "holds": 1,
+     "total_held_s": 13.5
+    }
+   },
+   {
+    "t": 26.12,
+    "step": 35,
+    "route_hold": {
+     "holding": true,
+     "held_s": 13.7,
+     "route_age_s": 15.9,
+     "holds": 1,
+     "total_held_s": 13.7
+    }
+   },
+   {
+    "t": 26.25,
+    "step": 35,
+    "route_hold": {
+     "holding": true,
+     "held_s": 13.8,
+     "route_age_s": 15.9,
+     "holds": 1,
+     "total_held_s": 13.8
+    }
+   },
+   {
+    "t": 26.38,
+    "step": 35,
+    "route_hold": {
+     "holding": true,
+     "held_s": 13.9,
+     "route_age_s": 15.9,
+     "holds": 1,
+     "total_held_s": 13.9
+    }
+   },
+   {
+    "t": 26.52,
+    "step": 35,
+    "route_hold": {
+     "holding": true,
+     "held_s": 14.0,
+     "route_age_s": 15.9,
+     "holds": 1,
+     "total_held_s": 14.0
+    }
+   },
+   {
+    "t": 26.62,
+    "step": 35,
+    "route_hold": {
+     "holding": true,
+     "held_s": 14.2,
+     "route_age_s": 15.9,
+     "holds": 1,
+     "total_held_s": 14.2
+    }
+   },
+   {
+    "t": 26.74,
+    "step": 35,
+    "route_hold": {
+     "holding": true,
+     "held_s": 14.3,
+     "route_age_s": 15.9,
+     "holds": 1,
+     "total_held_s": 14.3
+    }
+   },
+   {
+    "t": 26.84,
+    "step": 35,
+    "route_hold": {
+     "holding": true,
+     "held_s": 14.4,
+     "route_age_s": 15.9,
+     "holds": 1,
+     "total_held_s": 14.4
+    }
+   },
+   {
+    "t": 26.97,
+    "step": 35,
+    "route_hold": {
+     "holding": true,
+     "held_s": 14.5,
+     "route_age_s": 16.9,
+     "holds": 1,
+     "total_held_s": 14.5
+    }
+   },
+   {
+    "t": 27.1,
+    "step": 35,
+    "route_hold": {
+     "holding": true,
+     "held_s": 14.6,
+     "route_age_s": 16.9,
+     "holds": 1,
+     "total_held_s": 14.6
+    }
+   },
+   {
+    "t": 27.23,
+    "step": 35,
+    "route_hold": {
+     "holding": true,
+     "held_s": 14.8,
+     "route_age_s": 16.9,
+     "holds": 1,
+     "total_held_s": 14.8
+    }
+   },
+   {
+    "t": 27.36,
+    "step": 35,
+    "route_hold": {
+     "holding": true,
+     "held_s": 14.9,
+     "route_age_s": 16.9,
+     "holds": 1,
+     "total_held_s": 14.9
+    }
+   },
+   {
+    "t": 27.49,
+    "step": 35,
+    "route_hold": {
+     "holding": true,
+     "held_s": 15.0,
+     "route_age_s": 16.9,
+     "holds": 1,
+     "total_held_s": 15.0
+    }
+   },
+   {
+    "t": 27.61,
+    "step": 35,
+    "route_hold": {
+     "holding": true,
+     "held_s": 15.1,
+     "route_age_s": 16.9,
+     "holds": 1,
+     "total_held_s": 15.1
+    }
+   },
+   {
+    "t": 27.72,
+    "step": 35,
+    "route_hold": {
+     "holding": true,
+     "held_s": 15.3,
+     "route_age_s": 16.9,
+     "holds": 1,
+     "total_held_s": 15.3
+    }
+   },
+   {
+    "t": 27.83,
+    "step": 35,
+    "route_hold": {
+     "holding": true,
+     "held_s": 15.4,
+     "route_age_s": 16.9,
+     "holds": 1,
+     "total_held_s": 15.4
+    }
+   },
+   {
+    "t": 27.96,
+    "step": 35,
+    "route_hold": {
+     "holding": true,
+     "held_s": 15.5,
+     "route_age_s": 17.9,
+     "holds": 1,
+     "total_held_s": 15.5
+    }
+   },
+   {
+    "t": 28.09,
+    "step": 35,
+    "route_hold": {
+     "holding": true,
+     "held_s": 15.6,
+     "route_age_s": 17.9,
+     "holds": 1,
+     "total_held_s": 15.6
+    }
+   },
+   {
+    "t": 28.22,
+    "step": 35,
+    "route_hold": {
+     "holding": true,
+     "held_s": 15.8,
+     "route_age_s": 17.9,
+     "holds": 1,
+     "total_held_s": 15.8
+    }
+   },
+   {
+    "t": 28.35,
+    "step": 35,
+    "route_hold": {
+     "holding": true,
+     "held_s": 15.9,
+     "route_age_s": 17.9,
+     "holds": 1,
+     "total_held_s": 15.9
+    }
+   },
+   {
+    "t": 28.48,
+    "step": 35,
+    "route_hold": {
+     "holding": true,
+     "held_s": 16.0,
+     "route_age_s": 17.9,
+     "holds": 1,
+     "total_held_s": 16.0
+    }
+   },
+   {
+    "t": 28.6,
+    "step": 35,
+    "route_hold": {
+     "holding": true,
+     "held_s": 16.1,
+     "route_age_s": 17.9,
+     "holds": 1,
+     "total_held_s": 16.1
+    }
+   },
+   {
+    "t": 28.71,
+    "step": 35,
+    "route_hold": {
+     "holding": true,
+     "held_s": 16.2,
+     "route_age_s": 17.9,
+     "holds": 1,
+     "total_held_s": 16.2
+    }
+   },
+   {
+    "t": 28.82,
+    "step": 35,
+    "route_hold": {
+     "holding": true,
+     "held_s": 16.4,
+     "route_age_s": 17.9,
+     "holds": 1,
+     "total_held_s": 16.4
+    }
+   },
+   {
+    "t": 28.95,
+    "step": 35,
+    "route_hold": {
+     "holding": true,
+     "held_s": 16.5,
+     "route_age_s": 17.9,
+     "holds": 1,
+     "total_held_s": 16.5
+    }
+   },
+   {
+    "t": 29.08,
+    "step": 35,
+    "route_hold": {
+     "holding": true,
+     "held_s": 16.6,
+     "route_age_s": 19.0,
+     "holds": 1,
+     "total_held_s": 16.6
+    }
+   },
+   {
+    "t": 29.22,
+    "step": 35,
+    "route_hold": {
+     "holding": true,
+     "held_s": 16.7,
+     "route_age_s": 19.0,
+     "holds": 1,
+     "total_held_s": 16.7
+    }
+   },
+   {
+    "t": 29.35,
+    "step": 35,
+    "route_hold": {
+     "holding": true,
+     "held_s": 16.9,
+     "route_age_s": 19.0,
+     "holds": 1,
+     "total_held_s": 16.9
+    }
+   },
+   {
+    "t": 29.48,
+    "step": 35,
+    "route_hold": {
+     "holding": true,
+     "held_s": 17.0,
+     "route_age_s": 19.0,
+     "holds": 1,
+     "total_held_s": 17.0
+    }
+   },
+   {
+    "t": 29.6,
+    "step": 35,
+    "route_hold": {
+     "holding": true,
+     "held_s": 17.1,
+     "route_age_s": 19.0,
+     "holds": 1,
+     "total_held_s": 17.1
+    }
+   },
+   {
+    "t": 29.72,
+    "step": 35,
+    "route_hold": {
+     "holding": true,
+     "held_s": 17.2,
+     "route_age_s": 19.0,
+     "holds": 1,
+     "total_held_s": 17.2
+    }
+   },
+   {
+    "t": 29.83,
+    "step": 35,
+    "route_hold": {
+     "holding": true,
+     "held_s": 17.4,
+     "route_age_s": 19.0,
+     "holds": 1,
+     "total_held_s": 17.4
+    }
+   },
+   {
+    "t": 29.96,
+    "step": 35,
+    "route_hold": {
+     "holding": true,
+     "held_s": 17.5,
+     "route_age_s": 19.0,
+     "holds": 1,
+     "total_held_s": 17.5
+    }
+   },
+   {
+    "t": 30.07,
+    "step": 35,
+    "route_hold": {
+     "holding": true,
+     "held_s": 17.6,
+     "route_age_s": 20.0,
+     "holds": 1,
+     "total_held_s": 17.6
+    }
+   },
+   {
+    "t": 30.2,
+    "step": 35,
+    "route_hold": {
+     "holding": true,
+     "held_s": 17.7,
+     "route_age_s": 20.0,
+     "holds": 1,
+     "total_held_s": 17.7
+    }
+   },
+   {
+    "t": 30.33,
+    "step": 35,
+    "route_hold": {
+     "holding": true,
+     "held_s": 17.9,
+     "route_age_s": 20.0,
+     "holds": 1,
+     "total_held_s": 17.9
+    }
+   },
+   {
+    "t": 30.44,
+    "step": 35,
+    "route_hold": {
+     "holding": true,
+     "held_s": 18.0,
+     "route_age_s": 20.0,
+     "holds": 1,
+     "total_held_s": 18.0
+    }
+   },
+   {
+    "t": 30.54,
+    "step": 35,
+    "route_hold": {
+     "holding": true,
+     "held_s": 18.1,
+     "route_age_s": 20.0,
+     "holds": 1,
+     "total_held_s": 18.1
+    }
+   },
+   {
+    "t": 30.65,
+    "step": 35,
+    "route_hold": {
+     "holding": true,
+     "held_s": 18.2,
+     "route_age_s": 20.0,
+     "holds": 1,
+     "total_held_s": 18.2
+    }
+   },
+   {
+    "t": 30.76,
+    "step": 35,
+    "route_hold": {
+     "holding": true,
+     "held_s": 18.3,
+     "route_age_s": 20.0,
+     "holds": 1,
+     "total_held_s": 18.3
+    }
+   },
+   {
+    "t": 30.86,
+    "step": 35,
+    "route_hold": {
+     "holding": true,
+     "held_s": 18.4,
+     "route_age_s": 20.0,
+     "holds": 1,
+     "total_held_s": 18.4
+    }
+   },
+   {
+    "t": 30.97,
+    "step": 35,
+    "route_hold": {
+     "holding": true,
+     "held_s": 18.5,
+     "route_age_s": 20.0,
+     "holds": 1,
+     "total_held_s": 18.5
+    }
+   },
+   {
+    "t": 31.08,
+    "step": 36,
+    "route_hold": {
+     "holding": false,
+     "held_s": null,
+     "route_age_s": null,
+     "holds": 1,
+     "total_held_s": 18.5
+    }
+   },
+   {
+    "t": 31.18,
+    "step": 36,
+    "route_hold": {
+     "holding": false,
+     "held_s": null,
+     "route_age_s": null,
+     "holds": 1,
+     "total_held_s": 18.5
+    }
+   },
+   {
+    "t": 31.31,
+    "step": 36,
+    "route_hold": {
+     "holding": false,
+     "held_s": null,
+     "route_age_s": null,
+     "holds": 1,
+     "total_held_s": 18.5
+    }
+   },
+   {
+    "t": 31.44,
+    "step": 37,
+    "route_hold": {
+     "holding": false,
+     "held_s": null,
+     "route_age_s": null,
+     "holds": 1,
+     "total_held_s": 18.5
+    }
+   },
+   {
+    "t": 31.58,
+    "step": 37,
+    "route_hold": {
+     "holding": false,
+     "held_s": null,
+     "route_age_s": null,
+     "holds": 1,
+     "total_held_s": 18.5
+    }
+   },
+   {
+    "t": 31.7,
+    "step": 38,
+    "route_hold": {
+     "holding": false,
+     "held_s": null,
+     "route_age_s": null,
+     "holds": 1,
+     "total_held_s": 18.5
+    }
+   },
+   {
+    "t": 31.83,
+    "step": 38,
+    "route_hold": {
+     "holding": false,
+     "held_s": null,
+     "route_age_s": null,
+     "holds": 1,
+     "total_held_s": 18.5
+    }
+   },
+   {
+    "t": 31.93,
+    "step": 39,
+    "route_hold": {
+     "holding": false,
+     "held_s": null,
+     "route_age_s": null,
+     "holds": 1,
+     "total_held_s": 18.5
+    }
+   },
+   {
+    "t": 32.06,
+    "step": 39,
+    "route_hold": {
+     "holding": false,
+     "held_s": null,
+     "route_age_s": null,
+     "holds": 1,
+     "total_held_s": 18.5
+    }
+   },
+   {
+    "t": 32.19,
+    "step": 39,
+    "route_hold": {
+     "holding": false,
+     "held_s": null,
+     "route_age_s": null,
+     "holds": 1,
+     "total_held_s": 18.5
+    }
+   },
+   {
+    "t": 32.31,
+    "step": 40,
+    "route_hold": {
+     "holding": false,
+     "held_s": null,
+     "route_age_s": null,
+     "holds": 1,
+     "total_held_s": 18.5
+    }
+   },
+   {
+    "t": 32.42,
+    "step": 40,
+    "route_hold": {
+     "holding": false,
+     "held_s": null,
+     "route_age_s": null,
+     "holds": 1,
+     "total_held_s": 18.5
+    }
+   },
+   {
+    "t": 32.55,
+    "step": 41,
+    "route_hold": {
+     "holding": false,
+     "held_s": null,
+     "route_age_s": null,
+     "holds": 1,
+     "total_held_s": 18.5
+    }
+   },
+   {
+    "t": 32.66,
+    "step": 41,
+    "route_hold": {
+     "holding": false,
+     "held_s": null,
+     "route_age_s": null,
+     "holds": 1,
+     "total_held_s": 18.5
+    }
+   },
+   {
+    "t": 32.78,
+    "step": 41,
+    "route_hold": {
+     "holding": false,
+     "held_s": null,
+     "route_age_s": null,
+     "holds": 1,
+     "total_held_s": 18.5
+    }
+   },
+   {
+    "t": 32.88,
+    "step": 42,
+    "route_hold": {
+     "holding": false,
+     "held_s": null,
+     "route_age_s": null,
+     "holds": 1,
+     "total_held_s": 18.5
+    }
+   },
+   {
+    "t": 32.99,
+    "step": 42,
+    "route_hold": {
+     "holding": false,
+     "held_s": null,
+     "route_age_s": null,
+     "holds": 1,
+     "total_held_s": 18.5
+    }
+   },
+   {
+    "t": 33.1,
+    "step": 43,
+    "route_hold": {
+     "holding": false,
+     "held_s": null,
+     "route_age_s": null,
+     "holds": 1,
+     "total_held_s": 18.5
+    }
+   },
+   {
+    "t": 33.2,
+    "step": 43,
+    "route_hold": {
+     "holding": false,
+     "held_s": null,
+     "route_age_s": null,
+     "holds": 1,
+     "total_held_s": 18.5
+    }
+   },
+   {
+    "t": 33.31,
+    "step": 43,
+    "route_hold": {
+     "holding": false,
+     "held_s": null,
+     "route_age_s": null,
+     "holds": 1,
+     "total_held_s": 18.5
+    }
+   },
+   {
+    "t": 33.42,
+    "step": 44,
+    "route_hold": {
+     "holding": false,
+     "held_s": null,
+     "route_age_s": null,
+     "holds": 1,
+     "total_held_s": 18.5
+    }
+   },
+   {
+    "t": 33.52,
+    "step": 44,
+    "route_hold": {
+     "holding": false,
+     "held_s": null,
+     "route_age_s": null,
+     "holds": 1,
+     "total_held_s": 18.5
+    }
+   },
+   {
+    "t": 33.64,
+    "step": 44,
+    "route_hold": {
+     "holding": false,
+     "held_s": null,
+     "route_age_s": null,
+     "holds": 1,
+     "total_held_s": 18.5
+    }
+   },
+   {
+    "t": 33.77,
+    "step": 45,
+    "route_hold": {
+     "holding": false,
+     "held_s": null,
+     "route_age_s": null,
+     "holds": 1,
+     "total_held_s": 18.5
+    }
+   },
+   {
+    "t": 33.88,
+    "step": 45,
+    "route_hold": {
+     "holding": false,
+     "held_s": null,
+     "route_age_s": null,
+     "holds": 1,
+     "total_held_s": 18.5
+    }
+   },
+   {
+    "t": 34.0,
+    "step": 46,
+    "route_hold": {
+     "holding": false,
+     "held_s": null,
+     "route_age_s": null,
+     "holds": 1,
+     "total_held_s": 18.5
+    }
+   },
+   {
+    "t": 34.11,
+    "step": 46,
+    "route_hold": {
+     "holding": false,
+     "held_s": null,
+     "route_age_s": null,
+     "holds": 1,
+     "total_held_s": 18.5
+    }
+   },
+   {
+    "t": 34.22,
+    "step": 47,
+    "route_hold": {
+     "holding": false,
+     "held_s": null,
+     "route_age_s": null,
+     "holds": 1,
+     "total_held_s": 18.5
+    }
+   },
+   {
+    "t": 34.35,
+    "step": 47,
+    "route_hold": {
+     "holding": false,
+     "held_s": null,
+     "route_age_s": null,
+     "holds": 1,
+     "total_held_s": 18.5
+    }
+   },
+   {
+    "t": 34.47,
+    "step": 47,
+    "route_hold": {
+     "holding": false,
+     "held_s": null,
+     "route_age_s": null,
+     "holds": 1,
+     "total_held_s": 18.5
+    }
+   },
+   {
+    "t": 34.59,
+    "step": 48,
+    "route_hold": {
+     "holding": false,
+     "held_s": null,
+     "route_age_s": null,
+     "holds": 1,
+     "total_held_s": 18.5
+    }
+   },
+   {
+    "t": 34.71,
+    "step": 48,
+    "route_hold": {
+     "holding": false,
+     "held_s": null,
+     "route_age_s": null,
+     "holds": 1,
+     "total_held_s": 18.5
+    }
+   },
+   {
+    "t": 34.82,
+    "step": 49,
+    "route_hold": {
+     "holding": false,
+     "held_s": null,
+     "route_age_s": null,
+     "holds": 1,
+     "total_held_s": 18.5
+    }
+   },
+   {
+    "t": 34.95,
+    "step": 49,
+    "route_hold": {
+     "holding": false,
+     "held_s": null,
+     "route_age_s": null,
+     "holds": 1,
+     "total_held_s": 18.5
+    }
+   },
+   {
+    "t": 35.09,
+    "step": 49,
+    "route_hold": {
+     "holding": false,
+     "held_s": null,
+     "route_age_s": null,
+     "holds": 1,
+     "total_held_s": 18.5
+    }
+   },
+   {
+    "t": 35.22,
+    "step": 50,
+    "route_hold": {
+     "holding": false,
+     "held_s": null,
+     "route_age_s": null,
+     "holds": 1,
+     "total_held_s": 18.5
+    }
+   },
+   {
+    "t": 35.35,
+    "step": 50,
+    "route_hold": {
+     "holding": false,
+     "held_s": null,
+     "route_age_s": null,
+     "holds": 1,
+     "total_held_s": 18.5
+    }
+   },
+   {
+    "t": 35.48,
+    "step": 50,
+    "route_hold": {
+     "holding": false,
+     "held_s": null,
+     "route_age_s": null,
+     "holds": 1,
+     "total_held_s": 18.5
+    }
+   },
+   {
+    "t": 35.6,
+    "step": 51,
+    "route_hold": {
+     "holding": false,
+     "held_s": null,
+     "route_age_s": null,
+     "holds": 1,
+     "total_held_s": 18.5
+    }
+   },
+   {
+    "t": 35.71,
+    "step": 51,
+    "route_hold": {
+     "holding": false,
+     "held_s": null,
+     "route_age_s": null,
+     "holds": 1,
+     "total_held_s": 18.5
+    }
+   },
+   {
+    "t": 35.82,
+    "step": 51,
+    "route_hold": {
+     "holding": false,
+     "held_s": null,
+     "route_age_s": null,
+     "holds": 1,
+     "total_held_s": 18.5
+    }
+   },
+   {
+    "t": 35.95,
+    "step": 52,
+    "route_hold": {
+     "holding": false,
+     "held_s": null,
+     "route_age_s": null,
+     "holds": 1,
+     "total_held_s": 18.5
+    }
+   },
+   {
+    "t": 36.08,
+    "step": 52,
+    "route_hold": {
+     "holding": false,
+     "held_s": null,
+     "route_age_s": null,
+     "holds": 1,
+     "total_held_s": 18.5
+    }
+   },
+   {
+    "t": 36.19,
+    "step": 53,
+    "route_hold": {
+     "holding": false,
+     "held_s": null,
+     "route_age_s": null,
+     "holds": 1,
+     "total_held_s": 18.5
+    }
+   },
+   {
+    "t": 36.32,
+    "step": 53,
+    "route_hold": {
+     "holding": false,
+     "held_s": null,
+     "route_age_s": null,
+     "holds": 1,
+     "total_held_s": 18.5
+    }
+   },
+   {
+    "t": 36.44,
+    "step": 53,
+    "route_hold": {
+     "holding": false,
+     "held_s": null,
+     "route_age_s": null,
+     "holds": 1,
+     "total_held_s": 18.5
+    }
+   },
+   {
+    "t": 36.57,
+    "step": 54,
+    "route_hold": {
+     "holding": false,
+     "held_s": null,
+     "route_age_s": null,
+     "holds": 1,
+     "total_held_s": 18.5
+    }
+   },
+   {
+    "t": 36.69,
+    "step": 54,
+    "route_hold": {
+     "holding": false,
+     "held_s": null,
+     "route_age_s": null,
+     "holds": 1,
+     "total_held_s": 18.5
+    }
+   },
+   {
+    "t": 36.79,
+    "step": 55,
+    "route_hold": {
+     "holding": false,
+     "held_s": null,
+     "route_age_s": null,
+     "holds": 1,
+     "total_held_s": 18.5
+    }
+   },
+   {
+    "t": 36.92,
+    "step": 55,
+    "route_hold": {
+     "holding": false,
+     "held_s": null,
+     "route_age_s": null,
+     "holds": 1,
+     "total_held_s": 18.5
+    }
+   },
+   {
+    "t": 37.05,
+    "step": 55,
+    "route_hold": {
+     "holding": false,
+     "held_s": null,
+     "route_age_s": null,
+     "holds": 1,
+     "total_held_s": 18.5
+    }
+   },
+   {
+    "t": 37.18,
+    "step": 56,
+    "route_hold": {
+     "holding": false,
+     "held_s": null,
+     "route_age_s": null,
+     "holds": 1,
+     "total_held_s": 18.5
+    }
+   },
+   {
+    "t": 37.31,
+    "step": 56,
+    "route_hold": {
+     "holding": false,
+     "held_s": null,
+     "route_age_s": null,
+     "holds": 1,
+     "total_held_s": 18.5
+    }
+   },
+   {
+    "t": 37.42,
+    "step": 57,
+    "route_hold": {
+     "holding": false,
+     "held_s": null,
+     "route_age_s": null,
+     "holds": 1,
+     "total_held_s": 18.5
+    }
+   },
+   {
+    "t": 37.55,
+    "step": 57,
+    "route_hold": {
+     "holding": false,
+     "held_s": null,
+     "route_age_s": null,
+     "holds": 1,
+     "total_held_s": 18.5
+    }
+   },
+   {
+    "t": 37.66,
+    "step": 57,
+    "route_hold": {
+     "holding": false,
+     "held_s": null,
+     "route_age_s": null,
+     "holds": 1,
+     "total_held_s": 18.5
+    }
+   },
+   {
+    "t": 37.79,
+    "step": 58,
+    "route_hold": {
+     "holding": false,
+     "held_s": null,
+     "route_age_s": null,
+     "holds": 1,
+     "total_held_s": 18.5
+    }
+   },
+   {
+    "t": 37.92,
+    "step": 58,
+    "route_hold": {
+     "holding": false,
+     "held_s": null,
+     "route_age_s": null,
+     "holds": 1,
+     "total_held_s": 18.5
+    }
+   },
+   {
+    "t": 38.04,
+    "step": 58,
+    "route_hold": {
+     "holding": false,
+     "held_s": null,
+     "route_age_s": null,
+     "holds": 1,
+     "total_held_s": 18.5
+    }
+   },
+   {
+    "t": 38.17,
+    "step": 59,
+    "route_hold": {
+     "holding": false,
+     "held_s": null,
+     "route_age_s": null,
+     "holds": 1,
+     "total_held_s": 18.5
+    }
+   },
+   {
+    "t": 38.38,
+    "step": 59,
+    "route_hold": {
+     "holding": false,
+     "held_s": null,
+     "route_age_s": null,
+     "holds": 1,
+     "total_held_s": 18.5
+    }
+   },
+   {
+    "t": 38.51,
+    "step": 60,
+    "route_hold": {
+     "holding": false,
+     "held_s": null,
+     "route_age_s": null,
+     "holds": 1,
+     "total_held_s": 18.5
+    }
+   }
+  ]
+ },
+ {
+  "fault": "none",
+  "outcome": "out_of_budget",
+  "end_code": null,
+  "steps": 60,
+  "steps_in_outage": 27,
+  "first_step_after_outage_s": null,
+  "route_hold": null,
+  "held_ever": false,
+  "log": [
+   "mission started: Find the red backpack. (time limit 1800 s, step backstop 60, battery floor 10.5 V)",
+   "map: not on a saved map's frame (none kept, or not anchored on one)",
+   "step 0: RIGHT (ok) -- [cloud: mission_start] target not visible -- [reactive tier, cloud call dispatched] dispatched",
+   "step 1: RIGHT (ok) -- target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT",
+   "step 2: RIGHT (ok) -- target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT",
+   "step 3: RIGHT (ok) -- target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT",
+   "step 4: RIGHT (ok) -- target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT",
+   "step 5: RIGHT (ok) -- target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT",
+   "step 6: RIGHT (ok) -- [cloud: cold_search] target not visible -- [reactive tier, cloud call dispatched] dispatched -- holding last cloud goal RIGHT",
+   "step 7: RIGHT (ok) -- target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT",
+   "step 8: RIGHT (ok) -- target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT",
+   "step 9: RIGHT (ok) -- target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT",
+   "step 10: RIGHT (ok) -- target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT",
+   "step 11: RIGHT (ok) -- target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT",
+   "step 12: RIGHT (ok) -- [cloud: cold_search] target not visible -- [reactive tier, cloud call dispatched] dispatched -- holding last cloud goal RIGHT",
+   "step 13: RIGHT (ok) -- target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT",
+   "step 14: RIGHT (ok) -- target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT",
+   "step 15: RIGHT (ok) -- target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT",
+   "step 16: FORWARD (ok) -- target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT -- spin guard: 720 degrees of turning without a detection, forcing FORWARD (turned 720 by odometry; 720 commanded)",
+   "step 17: RIGHT (ok) -- target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT",
+   "step 18: RIGHT (ok) -- [cloud: cold_search] target not visible -- [reactive tier, cloud call dispatched] dispatched -- holding last cloud goal RIGHT",
+   "step 19: RIGHT (ok) -- target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT",
+   "step 20: RIGHT (ok) -- target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT",
+   "step 21: RIGHT (ok) -- target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT",
+   "step 22: RIGHT (ok) -- target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT",
+   "step 23: RIGHT (ok) -- target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT",
+   "step 24: RIGHT (ok) -- [cloud: cold_search] target not visible -- [reactive tier, cloud call dispatched] dispatched -- holding last cloud goal RIGHT",
+   "step 25: RIGHT (ok) -- target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT",
+   "step 26: RIGHT (ok) -- target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT",
+   "step 27: RIGHT (ok) -- target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT",
+   "step 28: RIGHT (ok) -- target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT",
+   "step 29: RIGHT (ok) -- target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT",
+   "step 30: RIGHT (ok) -- [cloud: cold_search] target not visible -- [reactive tier, cloud call dispatched] dispatched -- holding last cloud goal RIGHT",
+   "step 31: RIGHT (ok) -- target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT",
+   "step 32: RIGHT (ok) -- target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT",
+   "step 33: FORWARD (ok) -- target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT -- spin guard: 720 degrees of turning without a detection, forcing FORWARD (turned 720 by odometry; 720 commanded)",
+   "step 34: RIGHT (ok) -- target center -- [reactive tier, no cloud call] no trigger (detected) -- steering on local sighting (center)",
+   "step 35: FORWARD (ok) -- [cloud: candidate_sighting] target center -- [reactive tier, cloud call dispatched] dispatched -- steering on local sighting (center)",
+   "step 36: RIGHT (ok) -- target center -- [reactive tier, no cloud call] no trigger (detected) -- not steering at a candidate the cloud said is not the target -- holding last cloud goal RIGHT",
+   "step 37: RIGHT (ok) -- target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT",
+   "step 38: RIGHT (ok) -- target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT",
+   "step 39: RIGHT (ok) -- target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT",
+   "step 40: RIGHT (ok) -- target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT",
+   "step 41: RIGHT (ok) -- target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT",
+   "step 42: RIGHT (ok) -- [cloud: cold_search] target not visible -- [reactive tier, cloud call dispatched] dispatched -- holding last cloud goal RIGHT",
+   "step 43: RIGHT (ok) -- target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT",
+   "step 44: FORWARD (ok) -- target center -- [reactive tier, no cloud call] no trigger (detected) -- steering on local sighting (center)",
+   "step 45: FORWARD (ok) -- [cloud: candidate_sighting] target center -- [reactive tier, cloud call dispatched] dispatched -- steering on local sighting (center)",
+   "step 46: RIGHT (ok) -- target center -- [reactive tier, no cloud call] no trigger (detected) -- not steering at a candidate the cloud said is not the target -- holding last cloud goal RIGHT",
+   "step 47: RIGHT (ok) -- target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT",
+   "step 48: RIGHT (ok) -- target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT",
+   "step 49: RIGHT (ok) -- target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT",
+   "step 50: RIGHT (ok) -- target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT",
+   "step 51: RIGHT (ok) -- target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT",
+   "step 52: RIGHT (ok) -- [cloud: cold_search] target not visible -- [reactive tier, cloud call dispatched] dispatched -- holding last cloud goal RIGHT",
+   "step 53: RIGHT (ok) -- target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT",
+   "step 54: FORWARD (ok) -- target center -- [reactive tier, no cloud call] no trigger (detected) -- steering on local sighting (center)",
+   "step 55: FORWARD (ok) -- [cloud: candidate_sighting] target center -- [reactive tier, cloud call dispatched] dispatched -- steering on local sighting (center)",
+   "step 56: RIGHT (ok) -- target center -- [reactive tier, no cloud call] no trigger (detected) -- not steering at a candidate the cloud said is not the target -- holding last cloud goal RIGHT",
+   "step 57: RIGHT (ok) -- target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT",
+   "step 58: RIGHT (ok) -- target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT",
+   "step 59: RIGHT (ok) -- target not visible -- [reactive tier, no cloud call] no trigger (absent) -- holding last cloud goal RIGHT",
+   "inventory: 3 reported, 0 candidates from 60 frames -- refrigerator, sofa, red backpack",
+   "mission ended (out_of_budget): step backstop of 60 reached (derived from the 1800 s time limit)"
+  ],
+  "samples": [
+   {
+    "t": 0.01,
+    "step": 0,
+    "route_hold": null
+   },
+   {
+    "t": 0.12,
+    "step": 1,
+    "route_hold": null
+   },
+   {
+    "t": 0.25,
+    "step": 1,
+    "route_hold": null
+   },
+   {
+    "t": 0.36,
+    "step": 2,
+    "route_hold": null
+   },
+   {
+    "t": 0.48,
+    "step": 2,
+    "route_hold": null
+   },
+   {
+    "t": 0.61,
+    "step": 2,
+    "route_hold": null
+   },
+   {
+    "t": 0.74,
+    "step": 3,
+    "route_hold": null
+   },
+   {
+    "t": 0.87,
+    "step": 3,
+    "route_hold": null
+   },
+   {
+    "t": 0.98,
+    "step": 4,
+    "route_hold": null
+   },
+   {
+    "t": 1.09,
+    "step": 4,
+    "route_hold": null
+   },
+   {
+    "t": 1.23,
+    "step": 4,
+    "route_hold": null
+   },
+   {
+    "t": 1.33,
+    "step": 5,
+    "route_hold": null
+   },
+   {
+    "t": 1.46,
+    "step": 5,
+    "route_hold": null
+   },
+   {
+    "t": 1.57,
+    "step": 5,
+    "route_hold": null
+   },
+   {
+    "t": 1.7,
+    "step": 6,
+    "route_hold": null
+   },
+   {
+    "t": 1.83,
+    "step": 6,
+    "route_hold": null
+   },
+   {
+    "t": 1.94,
+    "step": 7,
+    "route_hold": null
+   },
+   {
+    "t": 2.06,
+    "step": 7,
+    "route_hold": null
+   },
+   {
+    "t": 2.17,
+    "step": 7,
+    "route_hold": null
+   },
+   {
+    "t": 2.3,
+    "step": 8,
+    "route_hold": null
+   },
+   {
+    "t": 2.43,
+    "step": 8,
+    "route_hold": null
+   },
+   {
+    "t": 2.54,
+    "step": 9,
+    "route_hold": null
+   },
+   {
+    "t": 2.66,
+    "step": 9,
+    "route_hold": null
+   },
+   {
+    "t": 2.8,
+    "step": 9,
+    "route_hold": null
+   },
+   {
+    "t": 2.92,
+    "step": 10,
+    "route_hold": null
+   },
+   {
+    "t": 3.04,
+    "step": 10,
+    "route_hold": null
+   },
+   {
+    "t": 3.15,
+    "step": 11,
+    "route_hold": null
+   },
+   {
+    "t": 3.26,
+    "step": 11,
+    "route_hold": null
+   },
+   {
+    "t": 3.4,
+    "step": 11,
+    "route_hold": null
+   },
+   {
+    "t": 3.53,
+    "step": 12,
+    "route_hold": null
+   },
+   {
+    "t": 3.66,
+    "step": 12,
+    "route_hold": null
+   },
+   {
+    "t": 3.77,
+    "step": 12,
+    "route_hold": null
+   },
+   {
+    "t": 3.9,
+    "step": 13,
+    "route_hold": null
+   },
+   {
+    "t": 4.02,
+    "step": 13,
+    "route_hold": null
+   },
+   {
+    "t": 4.13,
+    "step": 14,
+    "route_hold": null
+   },
+   {
+    "t": 4.25,
+    "step": 14,
+    "route_hold": null
+   },
+   {
+    "t": 4.38,
+    "step": 14,
+    "route_hold": null
+   },
+   {
+    "t": 4.51,
+    "step": 15,
+    "route_hold": null
+   },
+   {
+    "t": 4.64,
+    "step": 15,
+    "route_hold": null
+   },
+   {
+    "t": 4.75,
+    "step": 16,
+    "route_hold": null
+   },
+   {
+    "t": 4.87,
+    "step": 16,
+    "route_hold": null
+   },
+   {
+    "t": 5.0,
+    "step": 16,
+    "route_hold": null
+   },
+   {
+    "t": 5.12,
+    "step": 16,
+    "route_hold": null
+   },
+   {
+    "t": 5.23,
+    "step": 17,
+    "route_hold": null
+   },
+   {
+    "t": 5.36,
+    "step": 17,
+    "route_hold": null
+   },
+   {
+    "t": 5.46,
+    "step": 18,
+    "route_hold": null
+   },
+   {
+    "t": 5.57,
+    "step": 18,
+    "route_hold": null
+   },
+   {
+    "t": 5.69,
+    "step": 18,
+    "route_hold": null
+   },
+   {
+    "t": 5.82,
+    "step": 19,
+    "route_hold": null
+   },
+   {
+    "t": 5.95,
+    "step": 19,
+    "route_hold": null
+   },
+   {
+    "t": 6.06,
+    "step": 20,
+    "route_hold": null
+   },
+   {
+    "t": 6.18,
+    "step": 20,
+    "route_hold": null
+   },
+   {
+    "t": 6.28,
+    "step": 20,
+    "route_hold": null
+   },
+   {
+    "t": 6.41,
+    "step": 21,
+    "route_hold": null
+   },
+   {
+    "t": 6.52,
+    "step": 21,
+    "route_hold": null
+   },
+   {
+    "t": 6.63,
+    "step": 22,
+    "route_hold": null
+   },
+   {
+    "t": 6.73,
+    "step": 22,
+    "route_hold": null
+   },
+   {
+    "t": 6.84,
+    "step": 22,
+    "route_hold": null
+   },
+   {
+    "t": 6.95,
+    "step": 23,
+    "route_hold": null
+   },
+   {
+    "t": 7.05,
+    "step": 23,
+    "route_hold": null
+   },
+   {
+    "t": 7.16,
+    "step": 24,
+    "route_hold": null
+   },
+   {
+    "t": 7.27,
+    "step": 24,
+    "route_hold": null
+   },
+   {
+    "t": 7.38,
+    "step": 24,
+    "route_hold": null
+   },
+   {
+    "t": 7.48,
+    "step": 25,
+    "route_hold": null
+   },
+   {
+    "t": 7.62,
+    "step": 25,
+    "route_hold": null
+   },
+   {
+    "t": 7.73,
+    "step": 25,
+    "route_hold": null
+   },
+   {
+    "t": 7.84,
+    "step": 26,
+    "route_hold": null
+   },
+   {
+    "t": 7.96,
+    "step": 26,
+    "route_hold": null
+   },
+   {
+    "t": 8.08,
+    "step": 27,
+    "route_hold": null
+   },
+   {
+    "t": 8.19,
+    "step": 27,
+    "route_hold": null
+   },
+   {
+    "t": 8.32,
+    "step": 27,
+    "route_hold": null
+   },
+   {
+    "t": 8.43,
+    "step": 28,
+    "route_hold": null
+   },
+   {
+    "t": 8.54,
+    "step": 28,
+    "route_hold": null
+   },
+   {
+    "t": 8.69,
+    "step": 29,
+    "route_hold": null
+   },
+   {
+    "t": 8.8,
+    "step": 29,
+    "route_hold": null
+   },
+   {
+    "t": 8.91,
+    "step": 30,
+    "route_hold": null
+   },
+   {
+    "t": 9.02,
+    "step": 30,
+    "route_hold": null
+   },
+   {
+    "t": 9.13,
+    "step": 30,
+    "route_hold": null
+   },
+   {
+    "t": 9.23,
+    "step": 31,
+    "route_hold": null
+   },
+   {
+    "t": 9.34,
+    "step": 31,
+    "route_hold": null
+   },
+   {
+    "t": 9.45,
+    "step": 31,
+    "route_hold": null
+   },
+   {
+    "t": 9.55,
+    "step": 32,
+    "route_hold": null
+   },
+   {
+    "t": 9.68,
+    "step": 32,
+    "route_hold": null
+   },
+   {
+    "t": 9.81,
+    "step": 33,
+    "route_hold": null
+   },
+   {
+    "t": 9.94,
+    "step": 33,
+    "route_hold": null
+   },
+   {
+    "t": 10.06,
+    "step": 33,
+    "route_hold": null
+   },
+   {
+    "t": 10.17,
+    "step": 33,
+    "route_hold": null
+   },
+   {
+    "t": 10.28,
+    "step": 34,
+    "route_hold": null
+   },
+   {
+    "t": 10.4,
+    "step": 34,
+    "route_hold": null
+   },
+   {
+    "t": 10.52,
+    "step": 34,
+    "route_hold": null
+   },
+   {
+    "t": 10.65,
+    "step": 35,
+    "route_hold": null
+   },
+   {
+    "t": 10.78,
+    "step": 35,
+    "route_hold": null
+   },
+   {
+    "t": 10.89,
+    "step": 35,
+    "route_hold": null
+   },
+   {
+    "t": 11.0,
+    "step": 36,
+    "route_hold": null
+   },
+   {
+    "t": 11.11,
+    "step": 36,
+    "route_hold": null
+   },
+   {
+    "t": 11.22,
+    "step": 36,
+    "route_hold": null
+   },
+   {
+    "t": 11.35,
+    "step": 37,
+    "route_hold": null
+   },
+   {
+    "t": 11.48,
+    "step": 37,
+    "route_hold": null
+   },
+   {
+    "t": 11.59,
+    "step": 38,
+    "route_hold": null
+   },
+   {
+    "t": 11.72,
+    "step": 38,
+    "route_hold": null
+   },
+   {
+    "t": 11.84,
+    "step": 38,
+    "route_hold": null
+   },
+   {
+    "t": 11.97,
+    "step": 39,
+    "route_hold": null
+   },
+   {
+    "t": 12.08,
+    "step": 39,
+    "route_hold": null
+   },
+   {
+    "t": 12.2,
+    "step": 40,
+    "route_hold": null
+   },
+   {
+    "t": 12.32,
+    "step": 40,
+    "route_hold": null
+   },
+   {
+    "t": 12.45,
+    "step": 40,
+    "route_hold": null
+   },
+   {
+    "t": 12.56,
+    "step": 41,
+    "route_hold": null
+   },
+   {
+    "t": 12.69,
+    "step": 41,
+    "route_hold": null
+   },
+   {
+    "t": 12.8,
+    "step": 41,
+    "route_hold": null
+   },
+   {
+    "t": 12.93,
+    "step": 42,
+    "route_hold": null
+   },
+   {
+    "t": 13.05,
+    "step": 42,
+    "route_hold": null
+   },
+   {
+    "t": 13.16,
+    "step": 43,
+    "route_hold": null
+   },
+   {
+    "t": 13.29,
+    "step": 43,
+    "route_hold": null
+   },
+   {
+    "t": 13.41,
+    "step": 43,
+    "route_hold": null
+   },
+   {
+    "t": 13.54,
+    "step": 44,
+    "route_hold": null
+   },
+   {
+    "t": 13.67,
+    "step": 44,
+    "route_hold": null
+   },
+   {
+    "t": 13.78,
+    "step": 45,
+    "route_hold": null
+   },
+   {
+    "t": 13.91,
+    "step": 45,
+    "route_hold": null
+   },
+   {
+    "t": 14.02,
+    "step": 45,
+    "route_hold": null
+   },
+   {
+    "t": 14.2,
+    "step": 45,
+    "route_hold": null
+   },
+   {
+    "t": 14.32,
+    "step": 46,
+    "route_hold": null
+   },
+   {
+    "t": 14.45,
+    "step": 46,
+    "route_hold": null
+   },
+   {
+    "t": 14.56,
+    "step": 46,
+    "route_hold": null
+   },
+   {
+    "t": 14.69,
+    "step": 47,
+    "route_hold": null
+   },
+   {
+    "t": 14.82,
+    "step": 47,
+    "route_hold": null
+   },
+   {
+    "t": 14.93,
+    "step": 48,
+    "route_hold": null
+   },
+   {
+    "t": 15.05,
+    "step": 48,
+    "route_hold": null
+   },
+   {
+    "t": 15.18,
+    "step": 48,
+    "route_hold": null
+   },
+   {
+    "t": 15.31,
+    "step": 49,
+    "route_hold": null
+   },
+   {
+    "t": 15.44,
+    "step": 49,
+    "route_hold": null
+   },
+   {
+    "t": 15.55,
+    "step": 49,
+    "route_hold": null
+   },
+   {
+    "t": 15.68,
+    "step": 50,
+    "route_hold": null
+   },
+   {
+    "t": 15.81,
+    "step": 50,
+    "route_hold": null
+   },
+   {
+    "t": 15.92,
+    "step": 51,
+    "route_hold": null
+   },
+   {
+    "t": 16.03,
+    "step": 51,
+    "route_hold": null
+   },
+   {
+    "t": 16.16,
+    "step": 51,
+    "route_hold": null
+   },
+   {
+    "t": 16.28,
+    "step": 52,
+    "route_hold": null
+   },
+   {
+    "t": 16.38,
+    "step": 52,
+    "route_hold": null
+   },
+   {
+    "t": 16.52,
+    "step": 52,
+    "route_hold": null
+   },
+   {
+    "t": 16.63,
+    "step": 53,
+    "route_hold": null
+   },
+   {
+    "t": 16.76,
+    "step": 53,
+    "route_hold": null
+   },
+   {
+    "t": 16.88,
+    "step": 53,
+    "route_hold": null
+   },
+   {
+    "t": 16.99,
+    "step": 54,
+    "route_hold": null
+   },
+   {
+    "t": 17.11,
+    "step": 54,
+    "route_hold": null
+   },
+   {
+    "t": 17.22,
+    "step": 54,
+    "route_hold": null
+   },
+   {
+    "t": 17.35,
+    "step": 55,
+    "route_hold": null
+   },
+   {
+    "t": 17.47,
+    "step": 55,
+    "route_hold": null
+   },
+   {
+    "t": 17.58,
+    "step": 55,
+    "route_hold": null
+   },
+   {
+    "t": 17.71,
+    "step": 56,
+    "route_hold": null
+   },
+   {
+    "t": 17.89,
+    "step": 56,
+    "route_hold": null
+   },
+   {
+    "t": 18.01,
+    "step": 57,
+    "route_hold": null
+   },
+   {
+    "t": 18.14,
+    "step": 57,
+    "route_hold": null
+   },
+   {
+    "t": 18.25,
+    "step": 58,
+    "route_hold": null
+   },
+   {
+    "t": 18.38,
+    "step": 58,
+    "route_hold": null
+   },
+   {
+    "t": 18.52,
+    "step": 58,
+    "route_hold": null
+   },
+   {
+    "t": 18.63,
+    "step": 59,
+    "route_hold": null
+   },
+   {
+    "t": 18.76,
+    "step": 59,
+    "route_hold": null
+   },
+   {
+    "t": 18.88,
+    "step": 59,
+    "route_hold": null
+   },
+   {
+    "t": 19.0,
+    "step": 60,
+    "route_hold": null
+   }
+  ]
+ }
+]
