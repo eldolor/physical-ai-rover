@@ -37,7 +37,7 @@
     "T3c": true
    },
    "brake": "NOT RUN",
-   "T3a": null,
+   "T3a": false,
    "T3": false
   },
   "T4": {
@@ -83,7 +83,7 @@
     "T3c": true
    },
    "brake": "NOT RUN",
-   "T3a": null,
+   "T3a": false,
    "T3": false
   },
   "T4": {
@@ -129,7 +129,7 @@
     "T3c": true
    },
    "brake": "NOT RUN",
-   "T3a": null,
+   "T3a": false,
    "T3": false
   },
   "T4": {
@@ -175,7 +175,7 @@
     "T3c": true
    },
    "brake": "NOT RUN",
-   "T3a": null,
+   "T3a": false,
    "T3": false
   },
   "T4": {

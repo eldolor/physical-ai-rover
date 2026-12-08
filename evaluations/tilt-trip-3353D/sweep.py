@@ -10,16 +10,17 @@ before this ran), on the earlier steps' own instruments unchanged:
 * `steps`: 3.315's C1 rows (`transition_args(n=1)`).
 
 The trip under test is set as `TiltGuard`'s default in every worker, so
-the instruments run as written. The recorded runs (2026-12-08) had the
-braking allowance capped at `HARD_DROP_M` (T1's design: an end tripped at
-`max(trip, min(trip + allow, HARD_DROP_M))`); T3 failed at every candidate,
-so the cap did not ship and a re-run on dev's guard differs from the record
-where a braking allowance would have lifted a trip past 2.0 cm (none at
-0.6 cm: 0.6 + 0.9 < 2.0). Writes `<trip_cm>/<rows>.json`.
+the instruments run as written. T1's braking-allowance cap (an end trips at
+`max(trip, min(trip + allow, HARD_DROP_M))`; it did not ship, T3 having
+failed at every candidate) is applied here exactly, as
+`BRAKE_ALLOW_MAX_M = min(0.009, HARD_DROP_M - trip)`: the allowance is
+read from that module constant at every trip test. At 0.6 cm it changes
+nothing (0.6 + 0.9 < 2.0). Writes `<trip_cm>/<rows>.json`.
 
     python evaluations/tilt-trip-3353D/sweep.py TRIP_CM stairs|brake|steps
 """
 
+import inspect
 import json
 import logging
 import os
@@ -32,20 +33,27 @@ ROOT = os.path.dirname(os.path.dirname(HERE))
 sys.path.insert(0, ROOT)
 sys.path.insert(0, os.path.join(ROOT, "evaluations", "tilt-brake-3276"))
 
+import robot.tilt_guard as tg  # noqa: E402
 from robot.tilt_guard import TiltGuard  # noqa: E402
 from tests import tilt_sweep as ts  # noqa: E402
 import brake  # noqa: E402
 
+ALLOW_MAX_M = tg.BRAKE_ALLOW_MAX_M      # dev's, 0.9 cm
 WORKERS = max(1, (os.cpu_count() or 2) - 2)
 
 
 def set_trip(trip_m):
     """The trip every `TiltGuard()` built without one gets (the instruments
-    build theirs so)."""
+    build theirs so), and T1's cap on the braking allowance."""
     logging.disable(logging.WARNING)
+    params = [p for p in inspect.signature(TiltGuard.__init__).parameters.values()
+              if p.default is not inspect.Parameter.empty]
+    names = [p.name for p in params]
+    assert len(names) == len(TiltGuard.__init__.__defaults__) and "trip_drop_m" in names
     d = list(TiltGuard.__init__.__defaults__)
-    d[0] = trip_m                    # (trip_drop_m, clock, record, record_gate)
+    d[names.index("trip_drop_m")] = trip_m
     TiltGuard.__init__.__defaults__ = tuple(d)
+    tg.BRAKE_ALLOW_MAX_M = max(0.0, min(ALLOW_MAX_M, tg.HARD_DROP_M - trip_m))
 
 
 def brake_args():

@@ -87,7 +87,9 @@ def t3(trip):
             out[name]["T3b"] = (out[name]["overrun"]["max_cm"] is not None
                                 and out[name]["overrun"]["max_cm"] <= OVERRUN_BAR_CM)
             out[name]["T3c"] = len(ok) == len(allc)
-    out["T3a"] = not new_falls if "NOT RUN" not in (out.get("stairs"), out.get("brake")) else None
+    # A new fall fails it whatever was not run; passing needs both row sets.
+    out["T3a"] = (False if new_falls
+                  else None if "NOT RUN" in (out.get("stairs"), out.get("brake")) else True)
     out["T3"] = bool(out["T3a"] and isinstance(out.get("stairs"), dict)
                      and out["stairs"]["T3b"] and out["stairs"]["T3c"])
     return out
