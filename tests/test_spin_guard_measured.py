@@ -13,7 +13,6 @@ scaled, whose odometry then reports the turn it really made.
 """
 
 import json
-import math
 from pathlib import Path
 
 from brain.perceive import FrameReportedPipeline
@@ -227,6 +226,15 @@ def test_c2_and_c6_the_recorded_sweep():
     # C2: not below dev's by more than 0.5 points, >= 95 %; steps not up > 0.5.
     assert new["rate"] >= dev["rate"] - 0.005 and new["rate"] >= 0.95
     assert new["mean_steps_to_arrive"] <= dev["mean_steps_to_arrive"] + 0.5
-    scrub_new = _summary("measured-0.45-120.json")
-    assert scrub_new["missions"] == 690
-    assert math.isfinite(_summary("dev-0.45-120.json")["rate"])
+    # Measured 2026-12-08: every one of the 690 missions identical to dev's.
+    assert (new["arrived"], new["mean_steps_to_arrive"], new["spin_guard_fires"]) == (
+        dev["arrived"], dev["mean_steps_to_arrive"], dev["spin_guard_fires"]) == (689, 15.41, 25)
+    # C6: the 0.45 body at 120 steps arrives >= 95 %. Dev's arrived as often
+    # (690/690): these starts all see the target within one rotation, so the
+    # sweep does not tell the two counts apart; what changed is the guard's
+    # 13 early FORWARDs, now 0.
+    scrub_dev, scrub_new = _summary("dev-0.45-120.json"), _summary("measured-0.45-120.json")
+    assert scrub_new["missions"] == scrub_dev["missions"] == 690
+    assert scrub_new["rate"] >= 0.95
+    assert (scrub_dev["rate"], scrub_dev["spin_guard_fires"]) == (1.0, 13)
+    assert scrub_new["spin_guard_fires"] == 0
