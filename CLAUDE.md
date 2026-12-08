@@ -5,7 +5,7 @@ automatically. It states what is true now. Every per-phase record lives in
 the plan that built it (`docs/plans/`); the long version of this file is
 `docs/archive/CLAUDE-2026-10-06.md`, older reversals
 `docs/archive/CLAUDE-history-2026-09.md`; the pre-trim copy of 2026-12-01 is
-`docs/archive/CLAUDE-2026-12-01.md`.
+`docs/archive/CLAUDE-2026-12-01.md`; the pre-trim copy of 2026-12-08 is `docs/archive/CLAUDE-2026-12-08.md`.
 **Where an archive disagrees with this file, this file governs.**
 
 **Questions for the user (the user, 2026-11-23), every session and worker:
@@ -567,13 +567,7 @@ file has the why)
   a token in `ui.css`. UI tests open in Engineer mode (`open_twin()`;
   operator tests pass `engineer=False`) and seed a saved robot unless
   `first_run=True`.
-- **The shared `vision-picar-ros:latest`** was last rebuilt from `dev`
-  `aebbe919` (3.211.C, 2026-11-23: NavFn on Dijkstra; the board's image
-  owed); a bridge change after that needs your own tag.
-- **Live runs:** on Linux they need `PICAR_ROS_NETWORK=host`; a run at
-  laptop load above ~4 is invalid (3.79). Run the ROS container with
-  `-v picar-maps:/maps`, and start the robot on the dock (3.50.D). Maps
-  are a home's floor plan: never commit or upload one unasked.
+- **ROS image and live runs** (shared `:latest` tag, `PICAR_ROS_NETWORK=host`, load limit, maps are never committed unasked): `docs/guides/MERGED-STATE.md`, ROS and maps, "Carried from CLAUDE.md".
 - **The Jetson:** stop `picar-stack` and `picar-ngrok` before a bench
   (3.71); benches hold the local VLM off with `tools/jetson/vlm_hold.sh`
   and put it back as found (3.80). Its zram is off since 2026-10-17.

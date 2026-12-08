@@ -256,6 +256,16 @@ section's own file has the numbers, failed criteria and review rounds.
 * 3.105.B (`5cc4af3b3`, review fixes `1930b9026`, tip `f2939cf00`, 2026-12-06): nav2 inactive for 120 s of SLAM-ready time makes the bridge refuse goals with `fault: nav2_stuck` (after 3.133's `nav2_starting` hold); the robot server passes it on, explore ends `failed` with end_code `nav2_stuck`, and the twin says "nav2 starting" or "nav2 stuck", not ROS DOWN. It takes effect only on a ROS image rebuilt from `dev`: the shared `:latest` and the Jetson's predate it; measure nav2's lag behind SLAM-ready on a Jetson cold start first (over 120 s goes to the user).
 * 3.189: a cloud session builds the ROS image with `service/slam/build-cloud.sh` (`ARG BASE_IMAGE` in the Dockerfile, default unchanged; a local base trusts the HTTPS proxy CA and takes ROS apt from the OSUOSL mirror) in ~7 min (398 s, 3.95 GB), and nav2 reached a goal on `scaled_house` (13.7 s, 0.096 m). Outcome-judged live runs are valid there; timing-judged ones are not (load peaked 4.68 on 4 cores, bar 4: FAILED). A cloud session exports `APP_SHARED_SECRET`, which fails ~40 tests: run `ready` and pushes with `env -u APP_SHARED_SECRET -u LOCAL_SECRET` (~17 min there).
 
+### Carried from CLAUDE.md (trimmed 2026-12-08)
+
+- **The shared `vision-picar-ros:latest`** was last rebuilt from `dev`
+  `aebbe919` (3.211.C, 2026-11-23: NavFn on Dijkstra; the board's image
+  owed); a bridge change after that needs your own tag.
+- **Live runs:** on Linux they need `PICAR_ROS_NETWORK=host`; a run at
+  laptop load above ~4 is invalid (3.79). Run the ROS container with
+  `-v picar-maps:/maps`, and start the robot on the dock (3.50.D). Maps
+  are a home's floor plan: never commit or upload one unasked.
+
 ## The twin, consoles and tooling
 
 * 3.275 (the user, 2026-12-01): the Drive tab shows "What the robot read" under the camera: `GET /mission/reading?have=<picture_id>`
