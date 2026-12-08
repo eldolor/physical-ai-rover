@@ -90,7 +90,23 @@ answers a frame builds its scene through `_local_scene`.
      one a no or a probation holds, 3.91.C: `_masked`, `_on_probation()`),
      and the rung is not a bearing from this frame (`RUNGS_THIS_FRAME`).
   4. The turn's size: a bearing rung's own, else `SCAN_TURN_DEG`.
-  5. The turn counted for the guard.
+  5. The turn counted for the guard (`_note_action`). Since 3.353.C
+     (`spin_guard_measured`, on) a turn counts its commanded size only
+     until the next frame's odometry reads it back (`_read_turn_back`):
+     then it counts the change of `heading_deg` between the two frames,
+     wrapped and rounded to 0.1 deg, so a turn the body under-carries or
+     never carries counts what it did. A turn with no usable heading at
+     either end keeps its commanded size (`basis` "commanded (no odometry
+     heading)", counted in `fallbacks`). The guard's number is
+     `max(measured + pending, commanded / SPIN_GUARD_COMMANDED_CEILING)`
+     (2.5): a body whose every turn is held still gets its FORWARD at
+     1,800 deg commanded. Any non-turn clears all four counts. The tier
+     status carries `spin_guard` (`turned_deg`, `commanded_deg`,
+     `bar_deg`, `basis`, `fallbacks`), and the guard's line names the
+     basis. A cloud-answered turn is counted the same way but, as before,
+     never replaced by the guard. On the Rover the odometry heading is the
+     wheels' angle over `track * track_scrub`, so it shows the pivot scrub
+     only once `track_scrub` is calibrated (3.353 C).
 * **The reference.** `tests/tiered_reference.py` freezes the code the tree
   replaced. `tests/test_tier_tree.py` checks that the two make the same
   decision on 10,000 random states. A cloud turn is sized from the local
@@ -622,7 +638,7 @@ runner: `usable`, `distance_m`, `heading_deg`).
 
 **Signatures:**
 `vision_fn_for(target_object, vision_url=None, secret=None, timeout_s=60.0, client=None, model_id=None, prompt_variant=None)`;
-`TieredVision(pipeline, cloud_vision_fn, *, consecutive_frames=2, sighting_span_s=0.25, frame_vote=None, cold_search_after=6, cold_search_after_cm=None, stale_after=8, max_calls=None, corroboration_bar=0.5, oov_cold_search_after=None, local_cold_search_after=None, async_cloud=False, hold_goal=True, steer_on_sight=True, spin_guard_after=8, hold_bearing=False, hold_bearing_max_m=1.0, confirm_vision_fn=None, sim_identity_fn=None, local_identity_fn=None, local_no_below=0.1, local_max_unable=2, local_sighting_fn=None, local_band_low=0.5, local_direction_fn=None, steer_on_candidate=False, cloud_errors_fatal=True, tree=None, remember_no=True, reject_hold_s=20.0, reject_move_m=0.5, reject_turn_deg=30.0, no_box_range=(0.15, 0.95), local_health_fn=None, local_probe_s=5.0)`
+`TieredVision(pipeline, cloud_vision_fn, *, consecutive_frames=2, sighting_span_s=0.25, frame_vote=None, cold_search_after=6, cold_search_after_cm=None, stale_after=8, max_calls=None, corroboration_bar=0.5, oov_cold_search_after=None, local_cold_search_after=None, async_cloud=False, hold_goal=True, steer_on_sight=True, spin_guard_after=8, spin_guard_measured=True, hold_bearing=False, hold_bearing_max_m=1.0, confirm_vision_fn=None, sim_identity_fn=None, local_identity_fn=None, local_no_below=0.1, local_max_unable=2, local_sighting_fn=None, local_band_low=0.5, local_direction_fn=None, steer_on_candidate=False, cloud_errors_fatal=True, tree=None, remember_no=True, reject_hold_s=20.0, reject_move_m=0.5, reject_turn_deg=30.0, no_box_range=(0.15, 0.95), local_health_fn=None, local_probe_s=5.0)`
 with `close()`, `reset_epoch()`, `set_searched_rooms()`, `confirm_arrival(frame, local_ok=True) -> {confirmed, cloud_called, reason, cloud_reasoning, stats}` (3.80.C/O: `local_ok=False` skips the local VLM; `MissionRunner` calls its halves `confirm_local(frame, call_id=None)` and `confirm_cloud(frame, guarded=False)` itself, each with its own deadline; an undecided answer carries `undecided`);
 `ArrivalCheck(radius_m=0.40, centre_deg=3.0, frames=2, clock=None, local_fresh_s=3.0, span_s=0.25)`;
 `MissionAgent(robot, memory, side_clearance_cm=30.0, world=None, arrival_confirm_fn=None, **kwargs)` (the keywords go to `ConstrainedAgent(robot, min_distance_cm=20.0, vision_fn=None, max_consecutive_stops=3)`).
@@ -646,6 +662,7 @@ with `close()`, `reset_epoch()`, `set_searched_rooms()`, `confirm_arrival(frame,
 | `tier_hold_goal` | true | -- | Phase F: on five rig walks the per-frame scan outvoted the cloud 5:1 |
 | `tier_steer_on_sight` | true | -- | Phase G: 28 RIGHT / 4 FORWARD on 37 locally-detected frames before it |
 | `tier_spin_guard_after` | 8 | quarter turns (x 90 degrees) | 720 degrees; counted in degrees since R1c (84.5% -> 98.3-98.6% arrival at 90% detection, starter house, 2026-09-25) |
+| `tier_spin_guard_measured` | true | -- | 3.353.C: the guard counts the turn the odometry heading reports, not the turn commanded (a 0.45 pivot ratio, 3.352, fired it at ~330 deg turned); no usable heading falls back to commanded; also fires at 2.5 x the bar commanded |
 | `tier_tree` | `{}`: today's values (`TIER_TREE_DEFAULTS`) | a mapping | 3.94.D: `what_rungs` (the steering rungs' order; `scan` last; only `reckoned`, `candidate`, `held` may be left out), `absent_events` (the order of `band`, `oov`, `cold_frames`, `cold_metres`; any may be left out), `steer_band_deg` 3.0 (at most the arrival's `ARRIVAL_CENTRE_DEG`, or the robot stops turning toward a target the arrival never counts centred), `min_turn_deg` 5 and `max_turn_deg` 90 (whole, at most 90), `scan_turn_deg` 45 (whole, inside the bounds), `local_yes_at` 0.5 (frame questions only; the arrival keeps `LOCAL_YES_AT`). Under `tier_search: explore` the band and bounds keep their defaults, because explore steers with the module's. Validated in `load_brain_config`, and the policy checks its names itself. An unknown key is refused, including any naming who-to-ask's order, when-to-ask's head or the arrival. The metrics row carries it as one compact JSON string |
 | `tier_remember_no` | true | -- | 3.91.C (the user, 2026-10-23): a no about a detected candidate is remembered; B6: perception steered at a bag Qwen refused on 54 of 54 frames. Replay (amendment 2-3): taupe walk reversals 16 -> 0 cloud only, steers after the first no 53 -> 0 |
 | `tier_reject_hold_s` | 20.0 | s | without odometry, how long a no holds while the candidate stays in view; the proposal's number |
@@ -1665,6 +1682,7 @@ question); review 2026-10-26 (with the cap spent an arrival waits on a held
 cloud no at most `reject_hold_s` from its first wait, on the monotonic clock
 whatever the stamps do, then the local tier; a new no restarts it).
 `tests/test_tier_tree.py` compares the trees with C off |
+| `tests/test_spin_guard_measured.py` (12) | 3.353.C: a 0.45 body (a `MockRobot` double: the sim has no pivot scrub) turns >= 700 deg before the guard, dev's count ~324; an exact body fires where it did; a held turn adds 0 and the 2.5 x ceiling still fires; a part-carried turn adds what it carried; no heading counts commanded exactly as dev and says so; the recorded sweep's numbers |
 | `tests/test_tiered.py` (92) | triggers and hysteresis, call cap, staleness floor, async dispatch and epoch drop, an async failure reaching B3.2, landed verdicts shown once, local bearing beats a stale cloud goal, spin guard never overrides a sighting, timing on the worker |
 | `tests/test_review_376k3.py` (5) | 3.76 K3: a failing cloud (not fatal, explore) hands a frame's question back to the local tier; no frame question goes out beside an arrival identity call still running, and it is asked once that ends (a candidate's edge too); close-in's refusals before an accepted goal do not count after it, and an estimate that flips still trips the bound |
 | `tests/test_vision_policy.py` (39) | visible is not found; absent `obstacle_ahead` is `unknown`; room guess backfill and `searched_rooms`; the policy does not peek; replay missions |

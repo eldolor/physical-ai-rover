@@ -354,6 +354,36 @@ DEFAULT_HOLD_GOAL = True
 # make, and that refusal is the correct outcome rather than a bug.
 DEFAULT_SPIN_GUARD_AFTER = 8
 
+# 3.353.C (2026-12-08). **The guard counts the turn the body REPORTS, not
+# the turn it was told.** In three find missions on the Rover the cold
+# search turned until the guard fired, took one FORWARD and turned again
+# (80 % of the steps were turns). The guard summed COMMANDED degrees, and
+# on hardwood the Rover pivots about 0.45 of what it is told (3.352's D2,
+# lidar-measured), so "720 degrees" was about 330 turned and the target may
+# never have crossed the camera; a turn the chassis refused outright
+# (3.353.A: "not carried out", 0.0 deg) counted in full too.
+#
+# So each turn now counts the change of the odometry heading (body state,
+# `get_odometry()`, attached to the frame by `MissionRunner`) from the frame
+# it was decided on to the next. A turn either end of which has no usable
+# heading counts its commanded size, as before (a phone has no encoders),
+# and the tier status says which basis is in force. Until a turn is read
+# back it counts its commanded size, so a caller that never reads odometry
+# keeps the old count exactly.
+#
+# **A ceiling**, because a body whose every turn is held reports 0 deg for
+# ever, and a guard that never fires leaves the robot asking for a turn it
+# cannot make: the guard also fires once the COMMANDED turning reaches
+# SPIN_GUARD_COMMANDED_CEILING x the bar. 2.5 sits above 1/0.45 = 2.22, so a
+# 0.45 body reaches the measured bar first.
+#
+# **On the Rover today** the odometry heading is the wheels' angle over
+# `track * track_scrub`, with `rover-1`'s `track_scrub` still the 1.0
+# placeholder: a held turn reads 0 (counted right) but the scrub does not
+# show until `track_scrub` is set from D2. Measured: 3.353.C.
+DEFAULT_SPIN_GUARD_MEASURED = True
+SPIN_GUARD_COMMANDED_CEILING = 2.5
+
 TURN_ACTIONS = ("LEFT", "RIGHT")
 
 # Phase G (2026-09-12). **Whoever can see the target, steers.**
@@ -989,6 +1019,7 @@ class TieredVision:
         hold_goal: bool = DEFAULT_HOLD_GOAL,
         steer_on_sight: bool = DEFAULT_STEER_ON_SIGHT,
         spin_guard_after: int = DEFAULT_SPIN_GUARD_AFTER,
+        spin_guard_measured: bool = DEFAULT_SPIN_GUARD_MEASURED,
         hold_bearing: bool = DEFAULT_HOLD_BEARING,
         hold_bearing_max_m: float = DEFAULT_HOLD_BEARING_MAX_M,
         confirm_vision_fn: Optional[Callable[[dict], dict]] = None,
@@ -1224,6 +1255,18 @@ class TieredVision:
         self._reckoned_turn_deg = None
         self.spin_guard_after = max(0, int(spin_guard_after))
         self._consecutive_turn_deg = 0.0
+        # 3.353.C: the run of turning, as told and as the body reported it
+        # (DEFAULT_SPIN_GUARD_MEASURED). `_consecutive_turn_deg` stays the
+        # number the guard compares; with the switch on it is
+        # `_recount_turning()`'s, otherwise dev's commanded sum.
+        self.spin_guard_measured = bool(spin_guard_measured)
+        self._turn_commanded_deg = 0.0
+        self._turn_measured_deg = 0.0
+        self._turn_pending_deg = 0.0
+        self._turn_from_heading: Optional[float] = None
+        self._last_heading: Optional[float] = None
+        self._spin_basis: Optional[str] = None
+        self._spin_fallbacks = 0
         self._executor = None
         self._collect_lock = threading.Lock()
         # 3.56 follow-up: the last call taken by a collector, and the one the
@@ -3374,6 +3417,7 @@ class TieredVision:
         # the tracker rather than treated as standing still, which is the
         # case every real-pixels walk takes -- a phone has no encoders.
         self._odom.update(odo)
+        self._read_turn_back(odo)
         usable = bool(odo.get("usable")) and odo.get("distance_m") is not None
         self._odometry_usable = usable
         if not usable:
@@ -3383,6 +3427,56 @@ class TieredVision:
         if self._odometry_at_call is None:
             self._odometry_at_call = travelled_cm
         self._distance_since_call = max(0.0, travelled_cm - self._odometry_at_call)
+
+    def _read_turn_back(self, odo: dict) -> None:
+        """3.353.C: count the turn decided on the last frame by what the
+        body reports it turned since (the heading's change, wrapped), or by
+        its commanded size when either end has no usable heading."""
+        heading = None
+        if odo.get("usable") and odo.get("heading_deg") is not None:
+            try:
+                heading = float(odo["heading_deg"])
+            except (TypeError, ValueError):
+                heading = None
+            if heading is not None and not math.isfinite(heading):
+                heading = None
+        if self.spin_guard_measured and self._turn_pending_deg > 0:
+            if heading is not None and self._turn_from_heading is not None:
+                # To 0.1 deg: no heading here resolves finer, and a sum of
+                # sixteen 45.00001s must not miss the 720 by float noise.
+                turned = round(abs((heading - self._turn_from_heading + 180.0)
+                                   % 360.0 - 180.0), 1)
+                self._turn_measured_deg += turned
+                self._spin_basis = "odometry"
+            else:
+                self._turn_measured_deg += self._turn_pending_deg
+                self._spin_basis = "commanded"
+                self._spin_fallbacks += 1
+            self._turn_pending_deg = 0.0
+            self._turn_from_heading = None
+            self._recount_turning()
+        self._last_heading = heading
+
+    def _recount_turning(self) -> None:
+        """The guard's number: what the body reported, plus what is not yet
+        read back at its commanded size -- or the commanded run over the
+        ceiling, whichever is larger (DEFAULT_SPIN_GUARD_MEASURED)."""
+        self._consecutive_turn_deg = max(
+            self._turn_measured_deg + self._turn_pending_deg,
+            self._turn_commanded_deg / SPIN_GUARD_COMMANDED_CEILING)
+
+    def _spin_readout(self) -> dict:
+        """What the spin guard is counting, and on what basis (3.353.C)."""
+        return {
+            "turned_deg": round(self._consecutive_turn_deg, 1),
+            "commanded_deg": round(self._turn_commanded_deg, 1),
+            "bar_deg": self.spin_guard_after * 90,
+            "basis": (("odometry" if self._spin_basis == "odometry"
+                       else "commanded (no odometry heading)" if self._spin_basis
+                       else None)
+                      if self.spin_guard_measured else "commanded (measured count off)"),
+            "fallbacks": self._spin_fallbacks,
+        }
 
     def _mark_odometry_call(self) -> None:
         """Reset the distance baseline to here, because the cloud just
@@ -3570,6 +3664,7 @@ class TieredVision:
                       "candidate_refused": self._refused_in_view(perception),
                       "vocabulary": self._vocabulary_readout(),
                       "pacing": self._pacing_readout(),
+                      "spin_guard": self._spin_readout(),
                       "stats": self.stats.as_dict()},
         }
 
@@ -3611,7 +3706,8 @@ class TieredVision:
         return Sequence("what to do this frame", [
             Action("take this frame's evidence", self._take_evidence),
             Decorator("spin guard", rungs, self._spin_guard,
-                      lambda: {"after_quarter_turns": self.spin_guard_after}),
+                      lambda: {"after_quarter_turns": self.spin_guard_after,
+                               "measured": self.spin_guard_measured}),
             Action("size the turn", self._size_turn,
                    lambda: {"min_deg": self.min_turn_deg, "max_deg": self.max_turn_deg,
                             "scan_deg": self.scan_turn_deg}),
@@ -3710,6 +3806,12 @@ class TieredVision:
             self._consecutive_turn_deg = 0.0
             bb.why = (f"{bb.why} -- spin guard: {self.spin_guard_after * 90} degrees "
                       "of turning without a detection, forcing FORWARD")
+            if self.spin_guard_measured:
+                # 3.353.C: which count fired it, so a log says whether the
+                # body's own heading or the commands were believed.
+                r = self._spin_readout()
+                bb.why += (f" (turned {r['turned_deg']:g} by {r['basis'] or 'commanded'}; "
+                           f"{r['commanded_deg']:g} commanded)")
             bb.rung_turn_deg = None
         return SUCCESS
 
@@ -3841,10 +3943,26 @@ class TieredVision:
         """Track consecutive TURNING, in degrees, over cloud and local steps
         alike. A turn with no size is counted at the executor's default
         quarter turn, which is what it will actually do."""
+        if not self.spin_guard_measured:
+            if direction in TURN_ACTIONS:
+                self._consecutive_turn_deg += float(turn_deg or 90)
+            else:
+                self._consecutive_turn_deg = 0.0
+            return
+        # 3.353.C: counted at its commanded size until the next frame's
+        # odometry reads it back (`_read_turn_back`).
         if direction in TURN_ACTIONS:
-            self._consecutive_turn_deg += float(turn_deg or 90)
+            commanded = float(turn_deg or 90)
+            if self._turn_pending_deg <= 0:
+                self._turn_from_heading = self._last_heading
+            self._turn_pending_deg += commanded
+            self._turn_commanded_deg += commanded
+            self._recount_turning()
         else:
             self._consecutive_turn_deg = 0.0
+            self._turn_commanded_deg = self._turn_measured_deg = 0.0
+            self._turn_pending_deg = 0.0
+            self._turn_from_heading = None
 
     def _annotate(self, scene: dict, perception: Perception, trigger: str,
                   executed: bool = True) -> dict:
@@ -3901,6 +4019,7 @@ class TieredVision:
                         "corroboration": corroboration,
                         "vocabulary": self._vocabulary_readout(),
                         "pacing": self._pacing_readout(),
+                        "spin_guard": self._spin_readout(),
                         # 3.91.C (round 5): on the frame a sync cloud no lands
                         # too, or explore sights the candidate it refused.
                         "candidate_refused": self._refused_in_view(perception),
