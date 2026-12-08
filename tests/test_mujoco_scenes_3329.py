@@ -175,6 +175,17 @@ def test_a_lane_beyond_the_checks_cap_is_refused_not_read_as_blocked(runs):
 
 # -- the records ------------------------------------------------------------------
 
+def _assert_in_history(sha, repo=ROOT):
+    """3.356: `sha` must be an ancestor of HEAD; a shallow clone that cannot say skips."""
+    p = subprocess.run(["git", "merge-base", "--is-ancestor", sha, "HEAD"], cwd=repo, capture_output=True)
+    if p.returncode == 0:
+        return
+    shallow = subprocess.run(["git", "rev-parse", "--is-shallow-repository"], cwd=repo, capture_output=True, text=True)
+    if shallow.stdout.strip() == "true":
+        pytest.skip(f"{sha} is not reachable in this shallow clone (rc {p.returncode}); `git fetch --deepen=400 origin dev` to check")
+    pytest.fail(f"{sha} is not in HEAD's history")
+
+
 def test_the_records_provenance_is_pinned():
     """Seed, friction, MuJoCo, row counts, one clean commit for all five
     tables, and that commit in this branch's history (C4: the tables were
@@ -188,10 +199,7 @@ def test_the_records_provenance_is_pinned():
         commits.add(r["_commit"])
     assert len(commits) == 1
     sha = commits.pop()
-    p = subprocess.run(["git", "merge-base", "--is-ancestor", sha, "HEAD"], cwd=ROOT, capture_output=True)
-    if p.returncode not in (0, 1):
-        pytest.skip(f"git cannot place {sha} here (a shallow clone?)")
-    assert p.returncode == 0, f"{sha} is not in HEAD's history"
+    _assert_in_history(sha)
 
 
 def test_c1_is_met_in_the_record():
@@ -343,10 +351,7 @@ def test_the_c2_records_provenance_is_pinned():
         commits.add(r["_commit"])
     assert len(commits) == 1
     sha = commits.pop()
-    p = subprocess.run(["git", "merge-base", "--is-ancestor", sha, "HEAD"], cwd=ROOT, capture_output=True)
-    if p.returncode not in (0, 1):
-        pytest.skip(f"git cannot place {sha} here (a shallow clone?)")
-    assert p.returncode == 0, f"{sha} is not in HEAD's history"
+    _assert_in_history(sha)
 
 
 def test_r1_and_r2_are_met_in_the_records():
@@ -397,3 +402,36 @@ def test_the_c2_page_is_what_the_records_build():
     spec.loader.exec_module(page)
     assert (C2 / "results.html").read_text() == page.render()
     assert "R1: <span class=\"met\">MET</span>" in page.render()
+
+
+def test_the_history_guard_fails_in_a_full_repo_and_skips_in_a_shallow_one(tmp_path):
+    """3.356 B3: a sha off the branch fails in full history; the same miss in a shallow clone skips."""
+    def git(*a, cwd):
+        return subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", *a], cwd=cwd, check=True,
+                              capture_output=True, text=True).stdout.strip()
+    full = tmp_path / "full"
+    full.mkdir()
+    git("init", "-q", "-b", "main", cwd=full)
+    for n in "abc":
+        (full / n).write_text(n)
+        git("add", ".", cwd=full)
+        git("commit", "-qm", n, cwd=full)
+    head = git("rev-parse", "HEAD", cwd=full)
+    first = git("rev-list", "--max-parents=0", "HEAD", cwd=full)
+    git("checkout", "-q", "-b", "side", first, cwd=full)
+    (full / "s").write_text("s")
+    git("add", ".", cwd=full)
+    git("commit", "-qm", "s", cwd=full)
+    off = git("rev-parse", "HEAD", cwd=full)
+    git("checkout", "-q", "main", cwd=full)
+    _assert_in_history(first, full)
+    with pytest.raises(pytest.fail.Exception):
+        _assert_in_history(off, full)
+    with pytest.raises(pytest.fail.Exception):
+        _assert_in_history("1234567", full)
+    shallow = tmp_path / "shallow"
+    git("clone", "-q", "--depth=1", full.as_uri(), str(shallow), cwd=tmp_path)
+    assert git("rev-parse", "--is-shallow-repository", cwd=shallow) == "true"
+    with pytest.raises(pytest.skip.Exception):
+        _assert_in_history(first, shallow)
+    _assert_in_history(head, shallow)
