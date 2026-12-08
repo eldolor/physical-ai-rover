@@ -27,6 +27,8 @@ day's merged branches and unheld claims here, one line per day; the desktop
 deletes them once a day in one batch after rule 11's checks and removes the
 lines it cleared. Older delete requests elsewhere in this file still stand.
 
+2026-12-08 (physics-sim orchestrator session_01JbXvZtr2D5pbb9dPxBzgbQ): `plan/3.354-rover-e-fit` (content on dev at `b8f4a3c9d`; origin holds the pre-rebase head `b6c355057`) and `claim/3.354` (released).
+
 
 ## Open requests
 
