@@ -41,3 +41,41 @@ def load_params(path: Path = PARAMS, **overrides) -> Params:
             raise ValueError(f"params: no {k}")
         data[sec][key] = v
     return Params(**data)
+
+
+# -- named fitted sets (3.354) --------------------------------------------------
+# A fitted set is a file in `fits/` that a run loads explicitly by name: its
+# `overrides` replace entries of params.yaml (whose defaults never change for
+# a fit), and its `harness` holds values that belong to the run's command
+# route, not the body (e.g. the latency from a stop's send to the board).
+
+FITS = HERE / "fits"
+HARNESS_KEYS = ("route_latency_s",)
+
+
+@dataclass(frozen=True)
+class Fit:
+    name: str
+    params: Params
+    harness: dict
+    overrides: dict
+
+
+def load_fit(name: str, path: Path = PARAMS) -> Fit:
+    """The fitted set `fits/<name>.yaml` over `path`'s values. An unknown
+    section, key or harness value is refused, never ignored."""
+    if not name.replace("_", "").isalnum():
+        raise ValueError(f"fit: bad name {name!r}")
+    raw = yaml.safe_load((FITS / f"{name}.yaml").read_text())
+    extra = sorted(set(raw) - {"fit", "section", "overrides", "harness"})
+    if extra or raw.get("fit") != name:
+        raise ValueError(f"fit {name}: unknown {extra} or a 'fit:' that is not its name")
+    flat = {}
+    for sec, vals in (raw.get("overrides") or {}).items():
+        for key, v in vals.items():
+            flat[f"{sec}__{key}"] = v
+    harness = dict(raw.get("harness") or {})
+    unknown = [k for k in harness if k not in HARNESS_KEYS]
+    if unknown:
+        raise ValueError(f"fit {name}: unknown harness {unknown}")
+    return Fit(name=name, params=load_params(path, **flat), harness=harness, overrides=flat)

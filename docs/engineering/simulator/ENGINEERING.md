@@ -268,7 +268,18 @@ needs `requirements-mujoco.txt`; its tests and its contract row skip without it.
 * **`params.yaml`:** every physical value with no CAD or BOM source, each
   tagged `[PLACEHOLDER]` and the 3.329 D item that settles it; the starts
   are 3.247's (`sim/chassis_tilt.py` `BodyParams`). `params.py` loads it and
-  refuses an unknown section or key. Geometry is not there: `model.py` reads
+  refuses an unknown section or key. **A named fitted set** (3.354) is a file
+  in `fits/` that a run loads explicitly, `params.load_fit(name)`: its
+  `overrides` replace params.yaml entries (whose defaults a fit never
+  changes) and its `harness` holds the command route's values
+  (`route_latency_s`), which are the run's, not the body's; an unknown
+  section, key or harness value, or a `fit:` that is not the file's name, is
+  refused. `sim/mujoco_body/fits/hardwood_fit.yaml` is 3.329 E1's fit-only slice on 3.352's
+  hardwood runs: mass 2.903 kg (D7), the firmware's PID (kp 20, ki 2000,
+  kd 0), friction 0.21 (fitted on the pivots, and failing them: a value the
+  body uses to compensate, not hardwood's friction) and a route latency of
+  0.055 s (fitted on D1 at 0.40 m/s; the board loop reads a setpoint every
+  10 ms, so latencies inside one loop tie). Geometry is not there: `model.py` reads
   `bodies/rover/body.yaml` (`robot.body.nominal()`) and the xacro's
   `wheel_width` and `deck_height`.
 * **`model.py`:** the MJCF. A chassis box (the xacro's base_link collision:
@@ -422,7 +433,13 @@ the ROS container, `tests.demo_explore.stack()`; `b7_video.py`, its pose replay)
 and `evaluations/mujoco-3329/C/` (3.329.C: `runs.py`, C1 at rest and the C2, C3,
 shag and corner tables, driven at the board's T:1 level with no veto;
 `board_run(variant=)`) and `evaluations/mujoco-3329/C2/` (3.329.C2: `runs.py`,
-the board rocked back and on the rug through C's `board_run`, R1 at rest).
+the board rocked back and on the rug through C's `board_run`, R1 at rest)
+and `evaluations/mujoco-3329/fit/` (3.354: `fit.py`, E1's fit-only slice:
+the Rover's values and CVs from 3.352's `runs.csv`, the body driven with the
+run-book's commands -- a 1.00 m odometry run-up then a stop, a pivot held by
+the stock rule's time, 2.00 m at 0.2 m/s -- through a `Route` that delays
+each command by the set's latency, the friction and latency grids, E5's
+proposed constants, `evaluations/mujoco-3329/fit/results/fit.json`).
 Videos are never committed.
 
 ## Interfaces

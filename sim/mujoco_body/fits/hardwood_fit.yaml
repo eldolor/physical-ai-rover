@@ -1,0 +1,20 @@
+# sim/mujoco_body/fits/hardwood_fit.yaml -- 3.354: the MuJoCo body fitted to
+# 3.352's hardwood runs (3.329 section E1, fit-only; no D8, nothing held out).
+# Loaded only by name: `sim.mujoco_body.params.load_fit("hardwood_fit")`.
+# params.yaml's defaults do not change. Every value's source and the fit's
+# verdicts: docs/plans/ros-alignment/3.354-rover-e-fit.md and
+# evaluations/mujoco-3329/fit/results/fit.json (evaluations/mujoco-3329/fit/fit.py).
+fit: hardwood_fit
+section: "3.354"
+overrides:
+  mass:
+    whole_kg: 2.903        # set: D7, the bathroom scale (3.352)
+  motor:
+    pid_kp: 20.0           # set: the firmware, ugv_config.h:315 @ 2e7df97 (DESKTOP-QUEUE.md, 2026-12-06)
+    pid_ki: 2000.0         # set: the firmware, ugv_config.h:316
+    pid_kd: 0.0            # set: the firmware, ugv_config.h:317
+  tyre:
+    friction: 0.21         # fitted on D2 HW 90 w5 and 180 w2.5, bounds [0.10, 1.20]: E1 FAILED
+                           # (best -21.4 %), and below 0.40: the body compensating, not hardwood's friction
+harness:
+  route_latency_s: 0.055   # fitted on D1 HW 0.40 at friction 0.21, bounds [0, 0.200] s: the stop's send to the board
