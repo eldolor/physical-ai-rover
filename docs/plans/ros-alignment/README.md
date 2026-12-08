@@ -357,4 +357,5 @@ numbered 3.18 here. New sections: `python tools/plan_section.py new`
 | [3.351](3.351-r1-judge-fixes.md) | R1's shared judge fixes (carries 3.329.J) |
 | [3.352](3.352-rover-d-fit.md) | 3.329.D early: fit-only Rover runs (D7, D1, D3, D2 on hardwood) |
 | [3.353](3.353-find-gym-tuning.md) | Find missions on the Rover: the 12-08 gym record and the cold search's tuning |
+| [3.354](3.354-rover-e-fit.md) | 3.329.E's fit-only slice: MuJoCo fitted to 3.352's hardwood runs |
 <!-- /sections -->
