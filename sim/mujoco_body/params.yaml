@@ -18,10 +18,19 @@ suspension:
   damping_ratio: 0.3       # [PLACEHOLDER] not in D (A.7). 3.247 damping_ratio
   stop_solref_s: 0.004     # [PLACEHOLDER] A.1: the bump stop's solreflimit time constant (4 dt)
   stop_damping_ratio: 1.0  # [PLACEHOLDER] A.1
+  # 3.355 S1, an option, off (null = equal springs, ~1/3 of the sprung weight on
+  # the middle axle): the middle axle's static share, bounds [0.20, 0.60].
+  middle_load_share: null  # [PLACEHOLDER] 3.355 option, off. D7 did not measure per-axle loads
 
 tyre:
   friction: 0.7            # [PLACEHOLDER] D1, D2, D3 (E fits). A1 floor.friction
   middle_free_damping: 0.0005  # [PLACEHOLDER] N m s/rad, the free middle pair. A1 params.json free_damping
+  # 3.355 options, off by default (S2, S3): the collision profile (cylinder: MuJoCo's
+  # cylinder-plane contact at the two rim edges; crowned: an ellipsoid of the same
+  # radius and width, one contact mid-tread) and a lateral spring between hub and
+  # tyre (null = rigid; bounds [1000, 50000] N/m, critically damped on the wheel's mass).
+  profile: cylinder        # [PLACEHOLDER] 3.355 option S2 (cylinder | crowned): A1's cylinder
+  lateral_stiffness_n_m: null  # [PLACEHOLDER] 3.355 option S3, off: rigid
 
 motor:
   stall_torque_n_m: 0.5    # [PLACEHOLDER] not in D (A.7). A1 tau_max, at the wheel

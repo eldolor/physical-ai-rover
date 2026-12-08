@@ -125,12 +125,38 @@ def mass_model(P: Params, geo: Geometry) -> dict:
     sxx = sum(x * x for x in xs)
     b = sprung * g * (ch_com[0]) / sxx if sxx else 0.0
     loads = {n: a + b * wp[n][0] for n in WHEELS}
+    share = P.suspension.get("middle_load_share")
+    if share is not None:
+        loads = middle_share_loads(float(share), sprung * g, ch_com[0], geo)
     r = geo.wheel_r
     spin = wm * r * r / 2
     radial = wm * (3 * r * r + geo.wheel_w ** 2) / 12
     return {"sprung": sprung, "com": tuple(ch_com), "inertia": inertia, "k": k, "c": c,
             "springref": {n: -loads[n] / k for n in WHEELS}, "wheel_mass": wm,
             "wheel_inertia": (radial, spin, radial)}
+
+
+def middle_share_loads(share: float, weight_n: float, com_x: float, geo: Geometry) -> dict:
+    """3.355 S1: each wheel's static load with `share` of `weight_n` on the
+    middle axle and the rest on the outer two, split front/rear so the loads'
+    moment still balances the centre of mass at `com_x` (as the equal-spring
+    split does). Needs the outer axles symmetric about the middle one; a
+    share that leaves an outer wheel unloaded is refused."""
+    front, mid, rear = geo.axle_x
+    if mid != 0.0 or abs(front + rear) > 1e-12:
+        raise ValueError("middle_load_share needs axles at +x, 0, -x")
+    if not 0.0 <= share < 1.0:
+        raise ValueError(f"middle_load_share {share} not in [0, 1)")
+    per_mid = share * weight_n / 2
+    outer = (1 - share) * weight_n / 2               # front + rear, one side
+    diff = weight_n * com_x / (2 * front)            # front - rear, one side
+    f, r = (outer + diff) / 2, (outer - diff) / 2
+    if f <= 0 or r <= 0:
+        raise ValueError(f"middle_load_share {share}: an outer wheel would carry no load")
+    loads = {}
+    for side in "LR":
+        loads[f"{side}0"], loads[f"{side}1"], loads[f"{side}2"] = f, per_mid, r
+    return loads
 
 
 def _rpy_mat(r, p, y):
@@ -241,6 +267,26 @@ def house_boxes(world, P: Params, cell_m: float) -> list:
     return out
 
 
+def tyre_shape(P: Params, geo: Geometry) -> tuple:
+    """The tyre's collision geom and lateral spring (3.355 options S2, S3):
+    (MJCF type, size, lateral stiffness or None). Off by default: a cylinder
+    whose size text is B's to the byte, and no lateral joint."""
+    r = geo.wheel_r
+    profile = P.tyre.get("profile", "cylinder")
+    if profile == "cylinder":
+        kind, size = "cylinder", (r, geo.wheel_w / 2)
+    elif profile == "crowned":
+        kind, size = "ellipsoid", (r, r, geo.wheel_w / 2)
+    else:
+        raise ValueError(f"tyre.profile {profile!r}: cylinder or crowned")
+    k = P.tyre.get("lateral_stiffness_n_m")
+    if k is not None:
+        k = float(k)
+        if not (math.isfinite(k) and k > 0):
+            raise ValueError(f"tyre.lateral_stiffness_n_m {k}: a positive number or null")
+    return kind, size, k
+
+
 def mjcf(P: Params, geo: Geometry, *, boxes=(), floor=(0.0, 0.0, 10.0, 10.0), pose=(0.0, 0.0, 0.0),
          visuals: bool = True, render_size=(960, 540), scene=None, start_z: float = 0.0) -> str:
     """The whole model as MJCF. `floor` is the floor plane's centre and half
@@ -323,15 +369,20 @@ def mjcf(P: Params, geo: Geometry, *, boxes=(), floor=(0.0, 0.0, 10.0, 10.0), po
     a(f'<site name="imu" pos="{sen["imu_x_m"]} 0 {sen["imu_z_m"]}" size="0.004"/>')
     stop = P.suspension
     axis_q = (math.cos(math.pi / 4), math.sin(math.pi / 4), 0.0, 0.0)   # cylinder z along body y
+    tyre_type, tyre_size, k_lat = tyre_shape(P, geo)
     for n, (wx, wy, wz) in geo.wheel_pos().items():
         a(f'<body name="wheel_{n}" pos="{wx} {wy} {wz}">')
         a(f'<joint name="susp_{n}" type="slide" axis="0 0 1" stiffness="{mm["k"]}" damping="{mm["c"]}" '
           f'springref="{mm["springref"][n]}" range="{-stop["travel_m"]} {stop["travel_m"]}" '
           f'solreflimit="{stop["stop_solref_s"]} {stop["stop_damping_ratio"]}"/>')
+        if k_lat is not None:
+            # 3.355 S3: the tyre yields sideways on a spring, critically damped.
+            c_lat = 2 * math.sqrt(k_lat * mm["wheel_mass"])
+            a(f'<joint name="lat_{n}" type="slide" axis="0 1 0" stiffness="{k_lat}" damping="{c_lat}"/>')
         damp = 0.0 if n in DRIVEN else P.tyre["middle_free_damping"]
         a(f'<joint name="wheel_{n}" type="hinge" axis="0 1 0" damping="{damp}"/>')
         a(f'<inertial pos="0 0 0" mass="{mm["wheel_mass"]}" diaginertia="{_f(mm["wheel_inertia"])}"/>')
-        a(f'<geom name="rover/{n}" type="cylinder" size="{r} {geo.wheel_w / 2}" quat="{_f(axis_q)}" '
+        a(f'<geom name="rover/{n}" type="{tyre_type}" size="{_f(tyre_size)}" quat="{_f(axis_q)}" '
           f'group="{G_ROVER_COL}" contype="1" conaffinity="0" density="0" friction="{mu} 0.005 0.0001" '
           f'material="mat_col"/>')
         mesh = [v for v in vis if v["wheel"] == n]
