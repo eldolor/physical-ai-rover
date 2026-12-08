@@ -1,0 +1,6063 @@
+{
+ "elapsed_s": 477.0,
+ "hardwood_fit": {
+  "conditions": {
+   "D1 HW 0.10": {
+    "capped": false,
+    "value": 0.015469091927838297
+   },
+   "D1 HW 0.40": {
+    "capped": false,
+    "value": 0.08609443856082777
+   },
+   "D1 HW 0.50": {
+    "capped": false,
+    "value": 0.12113028755648714
+   },
+   "D2 HW 180deg w2.5": {
+    "capped": false,
+    "ratio": 0.4267136565896097,
+    "value": 73.56503731284602,
+    "wheels_angle_deg": 172.39906943872884
+   },
+   "D2 HW 90deg w2.5": {
+    "capped": false,
+    "ratio": 0.42446426189017933,
+    "value": 35.03157253830015,
+    "wheels_angle_deg": 82.53126513478723
+   },
+   "D2 HW 90deg w5": {
+    "capped": false,
+    "ratio": 0.4034316539926269,
+    "value": 33.09985671487978,
+    "wheels_angle_deg": 82.04576013632462
+   },
+   "D3 HW 0.20 2.00m": {
+    "capped": false,
+    "value": 3.3546522995269397e-12
+   }
+  }
+ },
+ "rover": {
+  "D1 HW 0.10": {
+   "attempts": {
+    "1": {
+     "cv": 0.6269686335089378,
+     "mean_m": 0.014876296934280919,
+     "values_m": [
+      0.00559402985074627,
+      0.013317361727299614,
+      0.029790724750169792,
+      0.00905530227948464,
+      0.01662406606370428
+     ],
+     "wheels_stop_mean_m": 0.01572
+    }
+   },
+   "cv": 0.6269686335089378,
+   "fit": false,
+   "kind": "stop",
+   "v_m_s": 0.1,
+   "value": 0.014876296934280919
+  },
+  "D1 HW 0.40": {
+   "attempts": {
+    "1": {
+     "cv": 0.11569852253950244,
+     "mean_m": 0.08581157119458067,
+     "values_m": [
+      0.08794368284549835,
+      0.09247787610619468,
+      0.08256603071195906,
+      0.09567131274483012,
+      0.07039895356442119
+     ],
+     "wheels_stop_mean_m": 0.0896
+    }
+   },
+   "cv": 0.11569852253950244,
+   "fit": true,
+   "kind": "stop",
+   "v_m_s": 0.4,
+   "value": 0.08581157119458067
+  },
+  "D1 HW 0.50": {
+   "attempts": {
+    "1": {
+     "cv": 0.18029263533936515,
+     "mean_m": 0.0921221901116813,
+     "values_m": [
+      0.08105821570255559,
+      0.11986676141410552,
+      0.09405182149362475,
+      0.07867203911626221,
+      0.0869621128318584
+     ],
+     "wheels_stop_mean_m": 0.09654
+    },
+    "2": {
+     "cv": 0.21875799164246115,
+     "mean_m": 0.0999600540889482,
+     "values_m": [
+      0.08057115153753809,
+      0.12078544061302679,
+      0.08922263738266654,
+      0.12634184936350779,
+      0.08287919154800183
+     ],
+     "wheels_stop_mean_m": 0.10438
+    }
+   },
+   "cv": 0.21875799164246115,
+   "fit": false,
+   "kind": "stop",
+   "v_m_s": 0.5,
+   "value": 0.0999600540889482
+  },
+  "D2 HW 180deg w2.5": {
+   "angle_deg": 180,
+   "cv": 0.1165746680473596,
+   "fit": true,
+   "kind": "pivot",
+   "value": 83.36,
+   "values_deg": [
+    83.1,
+    74.4,
+    96.6,
+    88.9,
+    73.8
+   ],
+   "w_rad_s": 2.5,
+   "wheels_angle_mean_deg": 188.52439999999999
+  },
+  "D2 HW 90deg w2.5": {
+   "angle_deg": 90,
+   "cv": 0.182469311917886,
+   "fit": false,
+   "kind": "pivot",
+   "value": 40.839999999999996,
+   "values_deg": [
+    29.6,
+    38.8,
+    45.1,
+    49.4,
+    41.3
+   ],
+   "w_rad_s": 2.5,
+   "wheels_angle_mean_deg": 86.8274
+  },
+  "D2 HW 90deg w5": {
+   "angle_deg": 90,
+   "cv": 0.10092689127625737,
+   "fit": true,
+   "kind": "pivot",
+   "value": 42.82,
+   "values_deg": [
+    41.7,
+    48.6,
+    45.9,
+    39.5,
+    38.4
+   ],
+   "w_rad_s": 5.0,
+   "wheels_angle_mean_deg": 95.3552
+  },
+  "D3 HW 0.20 2.00m": {
+   "cv": 2.9249881291307074,
+   "fit": false,
+   "kind": "drift",
+   "value": 0.1524,
+   "values_m": [
+    0.15239999999999998,
+    -0.1016,
+    0.9144,
+    0.0,
+    -0.2032
+   ]
+  }
+ },
+ "runs_csv": "evaluations/mujoco-3329/rover/results/20261206-07/runs.csv",
+ "section": "3.355",
+ "set": {
+  "mass__whole_kg": 2.903,
+  "motor__pid_kd": 0.0,
+  "motor__pid_ki": 2000.0,
+  "motor__pid_kp": 20.0
+ },
+ "structures": {
+  "S1": {
+   "at_bound": [
+    "friction",
+    "suspension__middle_load_share"
+   ],
+   "conditions": {
+    "D1 HW 0.10": {
+     "capped": false,
+     "value": 0.01795019145917287
+    },
+    "D1 HW 0.40": {
+     "capped": false,
+     "value": 0.08540861766947849
+    },
+    "D1 HW 0.50": {
+     "capped": false,
+     "value": 0.10780022590575666
+    },
+    "D2 HW 180deg w2.5": {
+     "capped": false,
+     "ratio": 0.4132801371099857,
+     "value": 70.03282658363555,
+     "wheels_angle_deg": 169.45606695101782
+    },
+    "D2 HW 90deg w2.5": {
+     "capped": false,
+     "ratio": 0.4142770919614654,
+     "value": 32.97102319944805,
+     "wheels_angle_deg": 79.58688481504282
+    },
+    "D2 HW 90deg w5": {
+     "capped": false,
+     "ratio": 0.400690100978685,
+     "value": 31.894083489275555,
+     "wheels_angle_deg": 79.59788228202868
+    },
+    "D3 HW 0.20 2.00m": {
+     "capped": false,
+     "value": -3.325000413827895e-13
+    }
+   },
+   "friction": 0.4,
+   "objective": 0.25515918988146763,
+   "option": {
+    "suspension__middle_load_share": 0.2
+   },
+   "rounds": [
+    {
+     "pivots": {
+      "best": {
+       "capped": false,
+       "friction": 0.4,
+       "objective": 0.25515917846612346,
+       "option": {
+        "suspension__middle_load_share": 0.2
+       },
+       "rel_err": {
+        "D2 HW 180deg w2.5": -0.1598749323023961,
+        "D2 HW 90deg w5": -0.25515917846612346
+       }
+      },
+      "capped_rows": 0,
+      "grid_best": [
+       {
+        "capped": false,
+        "friction": 0.4,
+        "objective": 0.25515917846612346,
+        "option": {
+         "suspension__middle_load_share": 0.2
+        },
+        "rel_err": {
+         "D2 HW 180deg w2.5": -0.1598749323023961,
+         "D2 HW 90deg w5": -0.25515917846612346
+        }
+       },
+       {
+        "capped": false,
+        "friction": 0.4,
+        "objective": 0.25719245902379567,
+        "option": {
+         "suspension__middle_load_share": 0.22
+        },
+        "rel_err": {
+         "D2 HW 180deg w2.5": -0.16521795874183257,
+         "D2 HW 90deg w5": -0.25719245902379567
+        }
+       },
+       {
+        "capped": false,
+        "friction": 0.4,
+        "objective": 0.2626207379725526,
+        "option": {
+         "suspension__middle_load_share": 0.24
+        },
+        "rel_err": {
+         "D2 HW 180deg w2.5": -0.17026734625582782,
+         "D2 HW 90deg w5": -0.2626207379725526
+        }
+       },
+       {
+        "capped": false,
+        "friction": 0.42,
+        "objective": 0.2663766091071518,
+        "option": {
+         "suspension__middle_load_share": 0.2
+        },
+        "rel_err": {
+         "D2 HW 180deg w2.5": -0.17292080649020083,
+         "D2 HW 90deg w5": -0.2663766091071518
+        }
+       },
+       {
+        "capped": false,
+        "friction": 0.4,
+        "objective": 0.26784625763977044,
+        "option": {
+         "suspension__middle_load_share": 0.26
+        },
+        "rel_err": {
+         "D2 HW 180deg w2.5": -0.1734556225836041,
+         "D2 HW 90deg w5": -0.26784625763977044
+        }
+       },
+       {
+        "capped": false,
+        "friction": 0.42,
+        "objective": 0.27145167774628604,
+        "option": {
+         "suspension__middle_load_share": 0.22
+        },
+        "rel_err": {
+         "D2 HW 180deg w2.5": -0.17595597116745232,
+         "D2 HW 90deg w5": -0.27145167774628604
+        }
+       },
+       {
+        "capped": false,
+        "friction": 0.4,
+        "objective": 0.27211465638297844,
+        "option": {
+         "suspension__middle_load_share": 0.28
+        },
+        "rel_err": {
+         "D2 HW 180deg w2.5": -0.17941660850212937,
+         "D2 HW 90deg w5": -0.27211465638297844
+        }
+       },
+       {
+        "capped": false,
+        "friction": 0.42,
+        "objective": 0.2743946613477557,
+        "option": {
+         "suspension__middle_load_share": 0.24
+        },
+        "rel_err": {
+         "D2 HW 180deg w2.5": -0.18122146411698226,
+         "D2 HW 90deg w5": -0.2743946613477557
+        }
+       },
+       {
+        "capped": false,
+        "friction": 0.4,
+        "objective": 0.2778049845912926,
+        "option": {
+         "suspension__middle_load_share": 0.3
+        },
+        "rel_err": {
+         "D2 HW 180deg w2.5": -0.18358713582857328,
+         "D2 HW 90deg w5": -0.2778049845912926
+        }
+       },
+       {
+        "capped": false,
+        "friction": 0.44,
+        "objective": 0.28106494590687037,
+        "option": {
+         "suspension__middle_load_share": 0.2
+        },
+        "rel_err": {
+         "D2 HW 180deg w2.5": -0.18440049118585164,
+         "D2 HW 90deg w5": -0.28106494590687037
+        }
+       },
+       {
+        "capped": false,
+        "friction": 0.4,
+        "objective": 0.28158749138553607,
+        "option": {
+         "suspension__middle_load_share": 0.32
+        },
+        "rel_err": {
+         "D2 HW 180deg w2.5": -0.19059966126293745,
+         "D2 HW 90deg w5": -0.28158749138553607
+        }
+       },
+       {
+        "capped": false,
+        "friction": 0.42,
+        "objective": 0.28187829501283795,
+        "option": {
+         "suspension__middle_load_share": 0.26
+        },
+        "rel_err": {
+         "D2 HW 180deg w2.5": -0.18488180573281726,
+         "D2 HW 90deg w5": -0.28187829501283795
+        }
+       },
+       {
+        "capped": false,
+        "friction": 0.42,
+        "objective": 0.2859485470827324,
+        "option": {
+         "suspension__middle_load_share": 0.28
+        },
+        "rel_err": {
+         "D2 HW 180deg w2.5": -0.18993265055806452,
+         "D2 HW 90deg w5": -0.2859485470827324
+        }
+       },
+       {
+        "capped": false,
+        "friction": 0.44,
+        "objective": 0.28595355670039585,
+        "option": {
+         "suspension__middle_load_share": 0.22
+        },
+        "rel_err": {
+         "D2 HW 180deg w2.5": -0.18938286467704454,
+         "D2 HW 90deg w5": -0.28595355670039585
+        }
+       },
+       {
+        "capped": false,
+        "friction": 0.4,
+        "objective": 0.2861184191655637,
+        "option": {
+         "suspension__middle_load_share": 0.34
+        },
+        "rel_err": {
+         "D2 HW 180deg w2.5": -0.19601073305707106,
+         "D2 HW 90deg w5": -0.2861184191655637
+        }
+       },
+       {
+        "capped": false,
+        "friction": 0.44,
+        "objective": 0.2890729549769394,
+        "option": {
+         "suspension__middle_load_share": 0.24
+        },
+        "rel_err": {
+         "D2 HW 180deg w2.5": -0.19414581587380655,
+         "D2 HW 90deg w5": -0.2890729549769394
+        }
+       },
+       {
+        "capped": false,
+        "friction": 0.42,
+        "objective": 0.29012975176931316,
+        "option": {
+         "suspension__middle_load_share": 0.3
+        },
+        "rel_err": {
+         "D2 HW 180deg w2.5": -0.1939272798309523,
+         "D2 HW 90deg w5": -0.29012975176931316
+        }
+       },
+       {
+        "capped": false,
+        "friction": 0.4,
+        "objective": 0.2926532235017586,
+        "option": {
+         "suspension__middle_load_share": 0.36
+        },
+        "rel_err": {
+         "D2 HW 180deg w2.5": -0.2036696543033068,
+         "D2 HW 90deg w5": -0.2926532235017586
+        }
+       },
+       {
+        "capped": false,
+        "friction": 0.44,
+        "objective": 0.29365965928701415,
+        "option": {
+         "suspension__middle_load_share": 0.26
+        },
+        "rel_err": {
+         "D2 HW 180deg w2.5": -0.1982947416415479,
+         "D2 HW 90deg w5": -0.29365965928701415
+        }
+       },
+       {
+        "capped": false,
+        "friction": 0.42,
+        "objective": 0.29380520243386254,
+        "option": {
+         "suspension__middle_load_share": 0.32
+        },
+        "rel_err": {
+         "D2 HW 180deg w2.5": -0.2013511492832619,
+         "D2 HW 90deg w5": -0.29380520243386254
+        }
+       },
+       {
+        "capped": false,
+        "friction": 0.46,
+        "objective": 0.2944119165996067,
+        "option": {
+         "suspension__middle_load_share": 0.2
+        },
+        "rel_err": {
+         "D2 HW 180deg w2.5": -0.1966344936596914,
+         "D2 HW 90deg w5": -0.2944119165996067
+        }
+       },
+       {
+        "capped": false,
+        "friction": 0.46,
+        "objective": 0.2980496902151125,
+        "option": {
+         "suspension__middle_load_share": 0.22
+        },
+        "rel_err": {
+         "D2 HW 180deg w2.5": -0.20097450102658787,
+         "D2 HW 90deg w5": -0.2980496902151125
+        }
+       },
+       {
+        "capped": false,
+        "friction": 0.44,
+        "objective": 0.29870025317058635,
+        "option": {
+         "suspension__middle_load_share": 0.28
+        },
+        "rel_err": {
+         "D2 HW 180deg w2.5": -0.20114668998095303,
+         "D2 HW 90deg w5": -0.29870025317058635
+        }
+       },
+       {
+        "capped": false,
+        "friction": 0.4,
+        "objective": 0.2989857105461458,
+        "option": {
+         "suspension__middle_load_share": 0.38
+        },
+        "rel_err": {
+         "D2 HW 180deg w2.5": -0.21072190681194614,
+         "D2 HW 90deg w5": -0.2989857105461458
+        }
+       },
+       {
+        "capped": false,
+        "friction": 0.42,
+        "objective": 0.29958048206748916,
+        "option": {
+         "suspension__middle_load_share": 0.34
+        },
+        "rel_err": {
+         "D2 HW 180deg w2.5": -0.2084186734014679,
+         "D2 HW 90deg w5": -0.29958048206748916
+        }
+       }
+      ],
+      "grid_points": 861,
+      "latency_s": 0.0,
+      "on": [
+       "D2 HW 90deg w5",
+       "D2 HW 180deg w2.5"
+      ]
+     },
+     "route_latency_s": {
+      "best": 0.09,
+      "capped_rows": 0,
+      "grid": [
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": -0.03737436252068645
+        },
+        "latency_s": 0.0,
+        "objective": 0.03737436252068645
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": -0.03737436252068678
+        },
+        "latency_s": 0.005,
+        "objective": 0.03737436252068678
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": -0.03338358894605205
+        },
+        "latency_s": 0.01,
+        "objective": 0.03338358894605205
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": -0.03338358894605238
+        },
+        "latency_s": 0.015,
+        "objective": 0.03338358894605238
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": -0.02822462551108458
+        },
+        "latency_s": 0.02,
+        "objective": 0.02822462551108458
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": -0.02822462551108447
+        },
+        "latency_s": 0.025,
+        "objective": 0.02822462551108447
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": -0.025453682842038153
+        },
+        "latency_s": 0.03,
+        "objective": 0.025453682842038153
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": -0.025453682842038264
+        },
+        "latency_s": 0.035,
+        "objective": 0.025453682842038264
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": -0.020296076610395522
+        },
+        "latency_s": 0.04,
+        "objective": 0.020296076610395522
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": -0.020296076610395633
+        },
+        "latency_s": 0.045,
+        "objective": 0.020296076610395633
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": -0.016302259424431934
+        },
+        "latency_s": 0.05,
+        "objective": 0.016302259424431934
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": -0.01630225942443171
+        },
+        "latency_s": 0.055,
+        "objective": 0.01630225942443171
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": -0.012325122079739084
+        },
+        "latency_s": 0.06,
+        "objective": 0.012325122079739084
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": -0.012325122079739417
+        },
+        "latency_s": 0.065,
+        "objective": 0.012325122079739417
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": -0.009554018502171926
+        },
+        "latency_s": 0.07,
+        "objective": 0.009554018502171926
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": -0.009554018502171926
+        },
+        "latency_s": 0.075,
+        "objective": 0.009554018502171926
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": -0.004397060770758257
+        },
+        "latency_s": 0.08,
+        "objective": 0.004397060770758257
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": -0.004397060770758146
+        },
+        "latency_s": 0.085,
+        "objective": 0.004397060770758146
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": -0.0004029535251021815
+        },
+        "latency_s": 0.09,
+        "objective": 0.0004029535251021815
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": -0.0004029535251021815
+        },
+        "latency_s": 0.095,
+        "objective": 0.0004029535251021815
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": 0.0024243282666183558
+        },
+        "latency_s": 0.1,
+        "objective": 0.0024243282666183558
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": 0.0024243282666182447
+        },
+        "latency_s": 0.105,
+        "objective": 0.0024243282666182447
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": 0.007526991834545457
+        },
+        "latency_s": 0.11,
+        "objective": 0.007526991834545457
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": 0.007526991834545457
+        },
+        "latency_s": 0.115,
+        "objective": 0.007526991834545457
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": 0.011504344001567565
+        },
+        "latency_s": 0.12,
+        "objective": 0.011504344001567565
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": 0.011504344001567343
+        },
+        "latency_s": 0.125,
+        "objective": 0.011504344001567343
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": 0.015456386602504299
+        },
+        "latency_s": 0.13,
+        "objective": 0.015456386602504299
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": 0.015456386602504521
+        },
+        "latency_s": 0.135,
+        "objective": 0.015456386602504521
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": 0.019433729521326645
+        },
+        "latency_s": 0.14,
+        "objective": 0.019433729521326645
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": 0.019433729521326312
+        },
+        "latency_s": 0.145,
+        "objective": 0.019433729521326312
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": 0.02220670737180068
+        },
+        "latency_s": 0.15,
+        "objective": 0.02220670737180068
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": 0.02220670737180057
+        },
+        "latency_s": 0.155,
+        "objective": 0.02220670737180057
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": 0.027362885017154934
+        },
+        "latency_s": 0.16,
+        "objective": 0.027362885017154934
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": 0.02736288501715449
+        },
+        "latency_s": 0.165,
+        "objective": 0.02736288501715449
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": 0.03135929566303723
+        },
+        "latency_s": 0.17,
+        "objective": 0.03135929566303723
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": 0.03135929566303723
+        },
+        "latency_s": 0.175,
+        "objective": 0.03135929566303723
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": 0.034189815871892446
+        },
+        "latency_s": 0.18,
+        "objective": 0.034189815871892446
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": 0.03418981587189256
+        },
+        "latency_s": 0.185,
+        "objective": 0.03418981587189256
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": 0.03929356230896745
+        },
+        "latency_s": 0.19,
+        "objective": 0.03929356230896745
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": 0.03929356230896734
+        },
+        "latency_s": 0.195,
+        "objective": 0.03929356230896734
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": 0.04327366228026046
+        },
+        "latency_s": 0.2,
+        "objective": 0.04327366228026046
+       }
+      ],
+      "objective": 0.0004029535251021815,
+      "on": [
+       "D1 HW 0.40"
+      ]
+     }
+    },
+    {
+     "pivots": {
+      "best": {
+       "capped": false,
+       "friction": 0.4,
+       "objective": 0.25515918988146763,
+       "option": {
+        "suspension__middle_load_share": 0.2
+       },
+       "rel_err": {
+        "D2 HW 180deg w2.5": -0.1598749210216464,
+        "D2 HW 90deg w5": -0.25515918988146763
+       }
+      },
+      "capped_rows": 0,
+      "grid_best": [
+       {
+        "capped": false,
+        "friction": 0.4,
+        "objective": 0.25515918988146763,
+        "option": {
+         "suspension__middle_load_share": 0.2
+        },
+        "rel_err": {
+         "D2 HW 180deg w2.5": -0.1598749210216464,
+         "D2 HW 90deg w5": -0.25515918988146763
+        }
+       },
+       {
+        "capped": false,
+        "friction": 0.4,
+        "objective": 0.25754485445680014,
+        "option": {
+         "suspension__middle_load_share": 0.22
+        },
+        "rel_err": {
+         "D2 HW 180deg w2.5": -0.16524273712306448,
+         "D2 HW 90deg w5": -0.25754485445680014
+        }
+       },
+       {
+        "capped": false,
+        "friction": 0.4,
+        "objective": 0.2624726838338904,
+        "option": {
+         "suspension__middle_load_share": 0.24
+        },
+        "rel_err": {
+         "D2 HW 180deg w2.5": -0.17026732970934447,
+         "D2 HW 90deg w5": -0.2624726838338904
+        }
+       },
+       {
+        "capped": false,
+        "friction": 0.42,
+        "objective": 0.2663766056007529,
+        "option": {
+         "suspension__middle_load_share": 0.2
+        },
+        "rel_err": {
+         "D2 HW 180deg w2.5": -0.17292079696067236,
+         "D2 HW 90deg w5": -0.2663766056007529
+        }
+       },
+       {
+        "capped": false,
+        "friction": 0.4,
+        "objective": 0.2670694881098367,
+        "option": {
+         "suspension__middle_load_share": 0.26
+        },
+        "rel_err": {
+         "D2 HW 180deg w2.5": -0.17345560594576573,
+         "D2 HW 90deg w5": -0.2670694881098367
+        }
+       },
+       {
+        "capped": false,
+        "friction": 0.42,
+        "objective": 0.271056804360837,
+        "option": {
+         "suspension__middle_load_share": 0.22
+        },
+        "rel_err": {
+         "D2 HW 180deg w2.5": -0.17667511307989814,
+         "D2 HW 90deg w5": -0.271056804360837
+        }
+       },
+       {
+        "capped": false,
+        "friction": 0.4,
+        "objective": 0.27205788774866124,
+        "option": {
+         "suspension__middle_load_share": 0.28
+        },
+        "rel_err": {
+         "D2 HW 180deg w2.5": -0.1785789121900709,
+         "D2 HW 90deg w5": -0.27205788774866124
+        }
+       },
+       {
+        "capped": false,
+        "friction": 0.42,
+        "objective": 0.27447919820597894,
+        "option": {
+         "suspension__middle_load_share": 0.24
+        },
+        "rel_err": {
+         "D2 HW 180deg w2.5": -0.18122145224474137,
+         "D2 HW 90deg w5": -0.27447919820597894
+        }
+       },
+       {
+        "capped": false,
+        "friction": 0.4,
+        "objective": 0.2769279195360595,
+        "option": {
+         "suspension__middle_load_share": 0.3
+        },
+        "rel_err": {
+         "D2 HW 180deg w2.5": -0.1848264788308062,
+         "D2 HW 90deg w5": -0.2769279195360595
+        }
+       },
+       {
+        "capped": false,
+        "friction": 0.44,
+        "objective": 0.28007786882430397,
+        "option": {
+         "suspension__middle_load_share": 0.2
+        },
+        "rel_err": {
+         "D2 HW 180deg w2.5": -0.18440073159768164,
+         "D2 HW 90deg w5": -0.28007786882430397
+        }
+       },
+       {
+        "capped": false,
+        "friction": 0.42,
+        "objective": 0.28147912633604494,
+        "option": {
+         "suspension__middle_load_share": 0.26
+        },
+        "rel_err": {
+         "D2 HW 180deg w2.5": -0.18482919376779167,
+         "D2 HW 90deg w5": -0.28147912633604494
+        }
+       },
+       {
+        "capped": false,
+        "friction": 0.4,
+        "objective": 0.28209428572915785,
+        "option": {
+         "suspension__middle_load_share": 0.32
+        },
+        "rel_err": {
+         "D2 HW 180deg w2.5": -0.19059964030499735,
+         "D2 HW 90deg w5": -0.28209428572915785
+        }
+       },
+       {
+        "capped": false,
+        "friction": 0.44,
+        "objective": 0.28528813969664846,
+        "option": {
+         "suspension__middle_load_share": 0.22
+        },
+        "rel_err": {
+         "D2 HW 180deg w2.5": -0.19084368867887627,
+         "D2 HW 90deg w5": -0.28528813969664846
+        }
+       },
+       {
+        "capped": false,
+        "friction": 0.42,
+        "objective": 0.2859485723773847,
+        "option": {
+         "suspension__middle_load_share": 0.28
+        },
+        "rel_err": {
+         "D2 HW 180deg w2.5": -0.1899326337386187,
+         "D2 HW 90deg w5": -0.2859485723773847
+        }
+       },
+       {
+        "capped": false,
+        "friction": 0.4,
+        "objective": 0.2870590497293624,
+        "option": {
+         "suspension__middle_load_share": 0.34
+        },
+        "rel_err": {
+         "D2 HW 180deg w2.5": -0.1959205134779977,
+         "D2 HW 90deg w5": -0.2870590497293624
+        }
+       },
+       {
+        "capped": false,
+        "friction": 0.44,
+        "objective": 0.28718233718170555,
+        "option": {
+         "suspension__middle_load_share": 0.24
+        },
+        "rel_err": {
+         "D2 HW 180deg w2.5": -0.19414702319353797,
+         "D2 HW 90deg w5": -0.28718233718170555
+        }
+       },
+       {
+        "capped": false,
+        "friction": 0.42,
+        "objective": 0.2901297763664801,
+        "option": {
+         "suspension__middle_load_share": 0.3
+        },
+        "rel_err": {
+         "D2 HW 180deg w2.5": -0.19564129868075808,
+         "D2 HW 90deg w5": -0.2901297763664801
+        }
+       },
+       {
+        "capped": false,
+        "friction": 0.4,
+        "objective": 0.2922193306675492,
+        "option": {
+         "suspension__middle_load_share": 0.36
+        },
+        "rel_err": {
+         "D2 HW 180deg w2.5": -0.20412834420517353,
+         "D2 HW 90deg w5": -0.2922193306675492
+        }
+       },
+       {
+        "capped": false,
+        "friction": 0.44,
+        "objective": 0.29362110101518346,
+        "option": {
+         "suspension__middle_load_share": 0.26
+        },
+        "rel_err": {
+         "D2 HW 180deg w2.5": -0.1982947293939219,
+         "D2 HW 90deg w5": -0.29362110101518346
+        }
+       },
+       {
+        "capped": false,
+        "friction": 0.42,
+        "objective": 0.2940520609127837,
+        "option": {
+         "suspension__middle_load_share": 0.32
+        },
+        "rel_err": {
+         "D2 HW 180deg w2.5": -0.20135113211631245,
+         "D2 HW 90deg w5": -0.2940520609127837
+        }
+       },
+       {
+        "capped": false,
+        "friction": 0.46,
+        "objective": 0.2944734167462567,
+        "option": {
+         "suspension__middle_load_share": 0.2
+        },
+        "rel_err": {
+         "D2 HW 180deg w2.5": -0.19663446710923632,
+         "D2 HW 90deg w5": -0.2944734167462567
+        }
+       },
+       {
+        "capped": false,
+        "friction": 0.46,
+        "objective": 0.297770668989852,
+        "option": {
+         "suspension__middle_load_share": 0.22
+        },
+        "rel_err": {
+         "D2 HW 180deg w2.5": -0.2009745189997713,
+         "D2 HW 90deg w5": -0.297770668989852
+        }
+       },
+       {
+        "capped": false,
+        "friction": 0.4,
+        "objective": 0.2978713314881751,
+        "option": {
+         "suspension__middle_load_share": 0.38
+        },
+        "rel_err": {
+         "D2 HW 180deg w2.5": -0.21072188364670622,
+         "D2 HW 90deg w5": -0.2978713314881751
+        }
+       },
+       {
+        "capped": false,
+        "friction": 0.44,
+        "objective": 0.29796729888703183,
+        "option": {
+         "suspension__middle_load_share": 0.28
+        },
+        "rel_err": {
+         "D2 HW 180deg w2.5": -0.20291876337175027,
+         "D2 HW 90deg w5": -0.29796729888703183
+        }
+       },
+       {
+        "capped": false,
+        "friction": 0.42,
+        "objective": 0.30061036819715126,
+        "option": {
+         "suspension__middle_load_share": 0.34
+        },
+        "rel_err": {
+         "D2 HW 180deg w2.5": -0.2084186552653709,
+         "D2 HW 90deg w5": -0.30061036819715126
+        }
+       }
+      ],
+      "grid_points": 861,
+      "latency_s": 0.09,
+      "on": [
+       "D2 HW 90deg w5",
+       "D2 HW 180deg w2.5"
+      ]
+     },
+     "route_latency_s": {
+      "best": 0.09,
+      "capped_rows": 0,
+      "grid": [
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": -0.03737436252068645
+        },
+        "latency_s": 0.0,
+        "objective": 0.03737436252068645
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": -0.03737436252068678
+        },
+        "latency_s": 0.005,
+        "objective": 0.03737436252068678
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": -0.03338358894605205
+        },
+        "latency_s": 0.01,
+        "objective": 0.03338358894605205
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": -0.03338358894605238
+        },
+        "latency_s": 0.015,
+        "objective": 0.03338358894605238
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": -0.02822462551108458
+        },
+        "latency_s": 0.02,
+        "objective": 0.02822462551108458
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": -0.02822462551108447
+        },
+        "latency_s": 0.025,
+        "objective": 0.02822462551108447
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": -0.025453682842038153
+        },
+        "latency_s": 0.03,
+        "objective": 0.025453682842038153
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": -0.025453682842038264
+        },
+        "latency_s": 0.035,
+        "objective": 0.025453682842038264
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": -0.020296076610395522
+        },
+        "latency_s": 0.04,
+        "objective": 0.020296076610395522
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": -0.020296076610395633
+        },
+        "latency_s": 0.045,
+        "objective": 0.020296076610395633
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": -0.016302259424431934
+        },
+        "latency_s": 0.05,
+        "objective": 0.016302259424431934
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": -0.01630225942443171
+        },
+        "latency_s": 0.055,
+        "objective": 0.01630225942443171
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": -0.012325122079739084
+        },
+        "latency_s": 0.06,
+        "objective": 0.012325122079739084
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": -0.012325122079739417
+        },
+        "latency_s": 0.065,
+        "objective": 0.012325122079739417
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": -0.009554018502171926
+        },
+        "latency_s": 0.07,
+        "objective": 0.009554018502171926
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": -0.009554018502171926
+        },
+        "latency_s": 0.075,
+        "objective": 0.009554018502171926
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": -0.004397060770758257
+        },
+        "latency_s": 0.08,
+        "objective": 0.004397060770758257
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": -0.004397060770758146
+        },
+        "latency_s": 0.085,
+        "objective": 0.004397060770758146
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": -0.0004029535251021815
+        },
+        "latency_s": 0.09,
+        "objective": 0.0004029535251021815
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": -0.0004029535251021815
+        },
+        "latency_s": 0.095,
+        "objective": 0.0004029535251021815
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": 0.0024243282666183558
+        },
+        "latency_s": 0.1,
+        "objective": 0.0024243282666183558
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": 0.0024243282666182447
+        },
+        "latency_s": 0.105,
+        "objective": 0.0024243282666182447
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": 0.007526991834545457
+        },
+        "latency_s": 0.11,
+        "objective": 0.007526991834545457
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": 0.007526991834545457
+        },
+        "latency_s": 0.115,
+        "objective": 0.007526991834545457
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": 0.011504344001567565
+        },
+        "latency_s": 0.12,
+        "objective": 0.011504344001567565
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": 0.011504344001567343
+        },
+        "latency_s": 0.125,
+        "objective": 0.011504344001567343
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": 0.015456386602504299
+        },
+        "latency_s": 0.13,
+        "objective": 0.015456386602504299
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": 0.015456386602504521
+        },
+        "latency_s": 0.135,
+        "objective": 0.015456386602504521
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": 0.019433729521326645
+        },
+        "latency_s": 0.14,
+        "objective": 0.019433729521326645
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": 0.019433729521326312
+        },
+        "latency_s": 0.145,
+        "objective": 0.019433729521326312
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": 0.02220670737180068
+        },
+        "latency_s": 0.15,
+        "objective": 0.02220670737180068
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": 0.02220670737180057
+        },
+        "latency_s": 0.155,
+        "objective": 0.02220670737180057
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": 0.027362885017154934
+        },
+        "latency_s": 0.16,
+        "objective": 0.027362885017154934
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": 0.02736288501715449
+        },
+        "latency_s": 0.165,
+        "objective": 0.02736288501715449
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": 0.03135929566303723
+        },
+        "latency_s": 0.17,
+        "objective": 0.03135929566303723
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": 0.03135929566303723
+        },
+        "latency_s": 0.175,
+        "objective": 0.03135929566303723
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": 0.034189815871892446
+        },
+        "latency_s": 0.18,
+        "objective": 0.034189815871892446
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": 0.03418981587189256
+        },
+        "latency_s": 0.185,
+        "objective": 0.03418981587189256
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": 0.03929356230896745
+        },
+        "latency_s": 0.19,
+        "objective": 0.03929356230896745
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": 0.03929356230896734
+        },
+        "latency_s": 0.195,
+        "objective": 0.03929356230896734
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": 0.04327366228026046
+        },
+        "latency_s": 0.2,
+        "objective": 0.04327366228026046
+       }
+      ],
+      "objective": 0.0004029535251021815,
+      "on": [
+       "D1 HW 0.40"
+      ]
+     }
+    }
+   ],
+   "route_latency_s": 0.09,
+   "settled": true,
+   "verdict": {
+    "T1": false,
+    "T2": true,
+    "T3": true,
+    "met": false,
+    "table": [
+     {
+      "bound": 0.03,
+      "condition": "D1 HW 0.10",
+      "inside": true,
+      "mujoco": 0.01795019145917287,
+      "rover": 0.014876296934280919,
+      "status": "data insufficient"
+     },
+     {
+      "bound": 0.03,
+      "condition": "D1 HW 0.40",
+      "inside": true,
+      "mujoco": 0.08540861766947849,
+      "rover": 0.08581157119458067,
+      "status": "fit"
+     },
+     {
+      "bound": 0.03,
+      "condition": "D1 HW 0.50",
+      "inside": true,
+      "mujoco": 0.10780022590575666,
+      "rover": 0.0999600540889482,
+      "status": "data insufficient"
+     },
+     {
+      "bound": 3.2672,
+      "condition": "D2 HW 90deg w2.5",
+      "inside": false,
+      "mujoco": 32.97102319944805,
+      "rover": 40.839999999999996,
+      "status": "data insufficient"
+     },
+     {
+      "bound": 3.4256,
+      "condition": "D2 HW 90deg w5",
+      "inside": false,
+      "mujoco": 31.894083489275555,
+      "rover": 42.82,
+      "status": "fit"
+     },
+     {
+      "bound": 6.6688,
+      "condition": "D2 HW 180deg w2.5",
+      "inside": false,
+      "mujoco": 70.03282658363555,
+      "rover": 83.36,
+      "status": "fit"
+     },
+     {
+      "bound": 0.03,
+      "condition": "D3 HW 0.20 2.00m",
+      "inside": false,
+      "mujoco": -3.325000413827895e-13,
+      "rover": 0.1524,
+      "status": "data insufficient"
+     }
+    ]
+   },
+   "what": "the middle axle's load share"
+  },
+  "S1+S2+S3": {
+   "at_bound": [
+    "friction",
+    "tyre__lateral_stiffness_n_m"
+   ],
+   "conditions": {
+    "D1 HW 0.10": {
+     "capped": false,
+     "value": 0.016930774352987177
+    },
+    "D1 HW 0.40": {
+     "capped": false,
+     "value": 0.08555419776989792
+    },
+    "D1 HW 0.50": {
+     "capped": false,
+     "value": 0.11280382957754276
+    },
+    "D2 HW 180deg w2.5": {
+     "capped": false,
+     "ratio": 0.501370400604724,
+     "value": 86.016046493935,
+     "wheels_angle_deg": 171.5618759906596
+    },
+    "D2 HW 90deg w2.5": {
+     "capped": false,
+     "ratio": 0.5038562590099228,
+     "value": 41.134074321314365,
+     "wheels_angle_deg": 81.63851016189179
+    },
+    "D2 HW 90deg w5": {
+     "capped": false,
+     "ratio": 0.4907767513567774,
+     "value": 39.77208113375753,
+     "wheels_angle_deg": 81.03904886245239
+    },
+    "D3 HW 0.20 2.00m": {
+     "capped": false,
+     "value": -8.609409460154817e-18
+    }
+   },
+   "friction": 0.4,
+   "objective": 0.07117979603555509,
+   "option": {
+    "suspension__middle_load_share": 0.4,
+    "tyre__lateral_stiffness_n_m": 1000.0,
+    "tyre__profile": "crowned"
+   },
+   "rounds": [
+    {
+     "pivots": {
+      "best": {
+       "capped": false,
+       "friction": 0.4,
+       "objective": 0.0560712511160893,
+       "option": {
+        "suspension__middle_load_share": 0.4,
+        "tyre__lateral_stiffness_n_m": 1000.0,
+        "tyre__profile": "crowned"
+       },
+       "rel_err": {
+        "D2 HW 180deg w2.5": 0.03584729188185874,
+        "D2 HW 90deg w5": -0.0560712511160893
+       }
+      },
+      "capped_rows": 0,
+      "grid_best": [
+       {
+        "capped": false,
+        "friction": 0.4,
+        "objective": 0.0560712511160893,
+        "option": {
+         "suspension__middle_load_share": 0.4,
+         "tyre__lateral_stiffness_n_m": 1000.0,
+         "tyre__profile": "crowned"
+        },
+        "rel_err": {
+         "D2 HW 180deg w2.5": 0.03584729188185874,
+         "D2 HW 90deg w5": -0.0560712511160893
+        }
+       },
+       {
+        "capped": false,
+        "friction": 0.4,
+        "objective": 0.05807034852963043,
+        "option": {
+         "suspension__middle_load_share": 0.36,
+         "tyre__lateral_stiffness_n_m": 1000.0,
+         "tyre__profile": "crowned"
+        },
+        "rel_err": {
+         "D2 HW 180deg w2.5": 0.03333298468000004,
+         "D2 HW 90deg w5": -0.05807034852963043
+        }
+       },
+       {
+        "capped": false,
+        "friction": 0.4,
+        "objective": 0.061174118874187465,
+        "option": {
+         "suspension__middle_load_share": 0.32,
+         "tyre__lateral_stiffness_n_m": 1000.0,
+         "tyre__profile": "crowned"
+        },
+        "rel_err": {
+         "D2 HW 180deg w2.5": 0.03084616223754469,
+         "D2 HW 90deg w5": -0.061174118874187465
+        }
+       },
+       {
+        "capped": false,
+        "friction": 0.4,
+        "objective": 0.06146063595851667,
+        "option": {
+         "suspension__middle_load_share": 0.4,
+         "tyre__lateral_stiffness_n_m": 1630.0,
+         "tyre__profile": "crowned"
+        },
+        "rel_err": {
+         "D2 HW 180deg w2.5": 0.033565203610981496,
+         "D2 HW 90deg w5": -0.06146063595851667
+        }
+       },
+       {
+        "capped": false,
+        "friction": 0.4,
+        "objective": 0.062125192402244823,
+        "option": {
+         "suspension__middle_load_share": 0.48,
+         "tyre__lateral_stiffness_n_m": 1000.0,
+         "tyre__profile": "crowned"
+        },
+        "rel_err": {
+         "D2 HW 180deg w2.5": 0.03539459447154666,
+         "D2 HW 90deg w5": -0.062125192402244823
+        }
+       },
+       {
+        "capped": false,
+        "friction": 0.4,
+        "objective": 0.06213153006156128,
+        "option": {
+         "suspension__middle_load_share": 0.44,
+         "tyre__lateral_stiffness_n_m": 50000.0,
+         "tyre__profile": "crowned"
+        },
+        "rel_err": {
+         "D2 HW 180deg w2.5": 0.03326424831777684,
+         "D2 HW 90deg w5": -0.06213153006156128
+        }
+       },
+       {
+        "capped": false,
+        "friction": 0.4,
+        "objective": 0.0626592082054684,
+        "option": {
+         "suspension__middle_load_share": 0.44,
+         "tyre__lateral_stiffness_n_m": 1000.0,
+         "tyre__profile": "crowned"
+        },
+        "rel_err": {
+         "D2 HW 180deg w2.5": 0.03728683359735501,
+         "D2 HW 90deg w5": -0.0626592082054684
+        }
+       },
+       {
+        "capped": false,
+        "friction": 0.4,
+        "objective": 0.06330260396373755,
+        "option": {
+         "suspension__middle_load_share": 0.28,
+         "tyre__lateral_stiffness_n_m": 1000.0,
+         "tyre__profile": "crowned"
+        },
+        "rel_err": {
+         "D2 HW 180deg w2.5": 0.02812388807052359,
+         "D2 HW 90deg w5": -0.06330260396373755
+        }
+       },
+       {
+        "capped": false,
+        "friction": 0.4,
+        "objective": 0.06353774343901529,
+        "option": {
+         "suspension__middle_load_share": 0.44,
+         "tyre__lateral_stiffness_n_m": 30600.0,
+         "tyre__profile": "crowned"
+        },
+        "rel_err": {
+         "D2 HW 180deg w2.5": 0.03473180874210044,
+         "D2 HW 90deg w5": -0.06353774343901529
+        }
+       },
+       {
+        "capped": false,
+        "friction": 0.4,
+        "objective": 0.06378289554531807,
+        "option": {
+         "suspension__middle_load_share": 0.44,
+         "tyre__lateral_stiffness_n_m": 1630.0,
+         "tyre__profile": "crowned"
+        },
+        "rel_err": {
+         "D2 HW 180deg w2.5": 0.03595218645919948,
+         "D2 HW 90deg w5": -0.06378289554531807
+        }
+       },
+       {
+        "capped": false,
+        "friction": 0.44,
+        "objective": 0.0639438570312698,
+        "option": {
+         "suspension__middle_load_share": 0.48,
+         "tyre__lateral_stiffness_n_m": 1000.0,
+         "tyre__profile": "crowned"
+        },
+        "rel_err": {
+         "D2 HW 180deg w2.5": 0.03824892833614629,
+         "D2 HW 90deg w5": -0.0639438570312698
+        }
+       },
+       {
+        "capped": false,
+        "friction": 0.4,
+        "objective": 0.064303301922709,
+        "option": {
+         "suspension__middle_load_share": 0.4,
+         "tyre__lateral_stiffness_n_m": 2660.0,
+         "tyre__profile": "crowned"
+        },
+        "rel_err": {
+         "D2 HW 180deg w2.5": 0.03218974277620282,
+         "D2 HW 90deg w5": -0.064303301922709
+        }
+       },
+       {
+        "capped": false,
+        "friction": 0.4,
+        "objective": 0.06431735673960567,
+        "option": {
+         "suspension__middle_load_share": 0.36,
+         "tyre__lateral_stiffness_n_m": 1630.0,
+         "tyre__profile": "crowned"
+        },
+        "rel_err": {
+         "D2 HW 180deg w2.5": 0.030916641792644434,
+         "D2 HW 90deg w5": -0.06431735673960567
+        }
+       },
+       {
+        "capped": false,
+        "friction": 0.4,
+        "objective": 0.06472630670879848,
+        "option": {
+         "suspension__middle_load_share": 0.44,
+         "tyre__lateral_stiffness_n_m": 18800.0,
+         "tyre__profile": "crowned"
+        },
+        "rel_err": {
+         "D2 HW 180deg w2.5": 0.03384712729779509,
+         "D2 HW 90deg w5": -0.06472630670879848
+        }
+       },
+       {
+        "capped": false,
+        "friction": 0.4,
+        "objective": 0.06534226583256603,
+        "option": {
+         "suspension__middle_load_share": 0.44,
+         "tyre__lateral_stiffness_n_m": 7070.0,
+         "tyre__profile": "crowned"
+        },
+        "rel_err": {
+         "D2 HW 180deg w2.5": 0.03435231677532642,
+         "D2 HW 90deg w5": -0.06534226583256603
+        }
+       },
+       {
+        "capped": false,
+        "friction": 0.4,
+        "objective": 0.06543203858701134,
+        "option": {
+         "suspension__middle_load_share": 0.44,
+         "tyre__lateral_stiffness_n_m": 11500.0,
+         "tyre__profile": "crowned"
+        },
+        "rel_err": {
+         "D2 HW 180deg w2.5": 0.034080364881202425,
+         "D2 HW 90deg w5": -0.06543203858701134
+        }
+       },
+       {
+        "capped": false,
+        "friction": 0.4,
+        "objective": 0.0656553122693867,
+        "option": {
+         "suspension__middle_load_share": 0.24,
+         "tyre__lateral_stiffness_n_m": 1000.0,
+         "tyre__profile": "crowned"
+        },
+        "rel_err": {
+         "D2 HW 180deg w2.5": 0.02556513973361567,
+         "D2 HW 90deg w5": -0.0656553122693867
+        }
+       },
+       {
+        "capped": false,
+        "friction": 0.4,
+        "objective": 0.0657925670003282,
+        "option": {
+         "suspension__middle_load_share": 0.44,
+         "tyre__lateral_stiffness_n_m": 4330.0,
+         "tyre__profile": "crowned"
+        },
+        "rel_err": {
+         "D2 HW 180deg w2.5": 0.03502148623353821,
+         "D2 HW 90deg w5": -0.0657925670003282
+        }
+       },
+       {
+        "capped": false,
+        "friction": 0.4,
+        "objective": 0.0658660205875456,
+        "option": {
+         "suspension__middle_load_share": 0.44,
+         "tyre__lateral_stiffness_n_m": 2660.0,
+         "tyre__profile": "crowned"
+        },
+        "rel_err": {
+         "D2 HW 180deg w2.5": 0.03491038440073458,
+         "D2 HW 90deg w5": -0.0658660205875456
+        }
+       },
+       {
+        "capped": false,
+        "friction": 0.4,
+        "objective": 0.06592661128860125,
+        "option": {
+         "suspension__middle_load_share": 0.48,
+         "tyre__lateral_stiffness_n_m": 50000.0,
+         "tyre__profile": "crowned"
+        },
+        "rel_err": {
+         "D2 HW 180deg w2.5": 0.034635622821973445,
+         "D2 HW 90deg w5": -0.06592661128860125
+        }
+       },
+       {
+        "capped": false,
+        "friction": 0.4,
+        "objective": 0.0663787637440313,
+        "option": {
+         "suspension__middle_load_share": 0.4,
+         "tyre__lateral_stiffness_n_m": 4330.0,
+         "tyre__profile": "crowned"
+        },
+        "rel_err": {
+         "D2 HW 180deg w2.5": 0.03129069207988562,
+         "D2 HW 90deg w5": -0.0663787637440313
+        }
+       },
+       {
+        "capped": false,
+        "friction": 0.44,
+        "objective": 0.06646745250045052,
+        "option": {
+         "suspension__middle_load_share": 0.44,
+         "tyre__lateral_stiffness_n_m": 1000.0,
+         "tyre__profile": "crowned"
+        },
+        "rel_err": {
+         "D2 HW 180deg w2.5": 0.03539394052485007,
+         "D2 HW 90deg w5": -0.06646745250045052
+        }
+       },
+       {
+        "capped": false,
+        "friction": 0.4,
+        "objective": 0.0665356842030592,
+        "option": {
+         "suspension__middle_load_share": 0.4,
+         "tyre__lateral_stiffness_n_m": 50000.0,
+         "tyre__profile": "crowned"
+        },
+        "rel_err": {
+         "D2 HW 180deg w2.5": 0.030161064658706577,
+         "D2 HW 90deg w5": -0.0665356842030592
+        }
+       },
+       {
+        "capped": false,
+        "friction": 0.4,
+        "objective": 0.06691523225469652,
+        "option": {
+         "suspension__middle_load_share": 0.48,
+         "tyre__lateral_stiffness_n_m": 1630.0,
+         "tyre__profile": "crowned"
+        },
+        "rel_err": {
+         "D2 HW 180deg w2.5": 0.03548819963581162,
+         "D2 HW 90deg w5": -0.06691523225469652
+        }
+       },
+       {
+        "capped": false,
+        "friction": 0.4,
+        "objective": 0.06697341334349707,
+        "option": {
+         "suspension__middle_load_share": 0.32,
+         "tyre__lateral_stiffness_n_m": 1630.0,
+         "tyre__profile": "crowned"
+        },
+        "rel_err": {
+         "D2 HW 180deg w2.5": 0.028498438976056917,
+         "D2 HW 90deg w5": -0.06697341334349707
+        }
+       }
+      ],
+      "grid_points": 2079,
+      "latency_s": 0.0,
+      "on": [
+       "D2 HW 90deg w5",
+       "D2 HW 180deg w2.5"
+      ]
+     },
+     "route_latency_s": {
+      "best": 0.085,
+      "capped_rows": 0,
+      "grid": [
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": -0.03199770692123789
+        },
+        "latency_s": 0.0,
+        "objective": 0.03199770692123789
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": -0.031997706921238
+        },
+        "latency_s": 0.005,
+        "objective": 0.031997706921238
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": -0.028043206864844364
+        },
+        "latency_s": 0.01,
+        "objective": 0.028043206864844364
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": -0.028043206864844475
+        },
+        "latency_s": 0.015,
+        "objective": 0.028043206864844475
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": -0.024063502553870977
+        },
+        "latency_s": 0.02,
+        "objective": 0.024063502553870977
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": -0.024063502553870977
+        },
+        "latency_s": 0.025,
+        "objective": 0.024063502553870977
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": -0.020148977361947942
+        },
+        "latency_s": 0.03,
+        "objective": 0.020148977361947942
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": -0.020148977361947942
+        },
+        "latency_s": 0.035,
+        "objective": 0.020148977361947942
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": -0.016128716607833507
+        },
+        "latency_s": 0.04,
+        "objective": 0.016128716607833507
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": -0.016128716607833507
+        },
+        "latency_s": 0.045,
+        "objective": 0.016128716607833507
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": -0.012213898456208863
+        },
+        "latency_s": 0.05,
+        "objective": 0.012213898456208863
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": -0.012213898456208974
+        },
+        "latency_s": 0.055,
+        "objective": 0.012213898456208974
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": -0.008193343020893765
+        },
+        "latency_s": 0.06,
+        "objective": 0.008193343020893765
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": -0.008193343020894209
+        },
+        "latency_s": 0.065,
+        "objective": 0.008193343020894209
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": -0.004278227936830928
+        },
+        "latency_s": 0.07,
+        "objective": 0.004278227936830928
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": -0.004278227936830928
+        },
+        "latency_s": 0.075,
+        "objective": 0.004278227936830928
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": -0.0002573734246828635
+        },
+        "latency_s": 0.08,
+        "objective": 0.0002573734246828635
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": -0.0002573734246827525
+        },
+        "latency_s": 0.085,
+        "objective": 0.0002573734246827525
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": 0.0036128754778161215
+        },
+        "latency_s": 0.09,
+        "objective": 0.0036128754778161215
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": 0.0036128754778162325
+        },
+        "latency_s": 0.095,
+        "objective": 0.0036128754778162325
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": 0.0076320839184996075
+        },
+        "latency_s": 0.1,
+        "objective": 0.0076320839184996075
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": 0.007632083918499719
+        },
+        "latency_s": 0.105,
+        "objective": 0.007632083918499719
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": 0.011501399481498906
+        },
+        "latency_s": 0.11,
+        "objective": 0.011501399481498906
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": 0.011501399481499017
+        },
+        "latency_s": 0.115,
+        "objective": 0.011501399481499017
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": 0.015521160578598578
+        },
+        "latency_s": 0.12,
+        "objective": 0.015521160578598578
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": 0.015521160578598578
+        },
+        "latency_s": 0.125,
+        "objective": 0.015521160578598578
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": 0.019435753386157814
+        },
+        "latency_s": 0.13,
+        "objective": 0.019435753386157814
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": 0.019435753386157814
+        },
+        "latency_s": 0.135,
+        "objective": 0.019435753386157814
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": 0.02345696477019081
+        },
+        "latency_s": 0.14,
+        "objective": 0.02345696477019081
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": 0.02345696477019059
+        },
+        "latency_s": 0.145,
+        "objective": 0.02345696477019059
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": 0.027327330484046494
+        },
+        "latency_s": 0.15,
+        "objective": 0.027327330484046494
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": 0.027327330484046716
+        },
+        "latency_s": 0.155,
+        "objective": 0.027327330484046716
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": 0.03134718867918167
+        },
+        "latency_s": 0.16,
+        "objective": 0.03134718867918167
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": 0.03134718867918178
+        },
+        "latency_s": 0.165,
+        "objective": 0.03134718867918178
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": 0.035217962255489274
+        },
+        "latency_s": 0.17,
+        "objective": 0.035217962255489274
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": 0.035217962255489274
+        },
+        "latency_s": 0.175,
+        "objective": 0.035217962255489274
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": 0.03923808912217368
+        },
+        "latency_s": 0.18,
+        "objective": 0.03923808912217368
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": 0.03923808912217379
+        },
+        "latency_s": 0.185,
+        "objective": 0.03923808912217379
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": 0.043108985566540345
+        },
+        "latency_s": 0.19,
+        "objective": 0.043108985566540345
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": 0.043108985566540345
+        },
+        "latency_s": 0.195,
+        "objective": 0.043108985566540345
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": 0.047130872651469466
+        },
+        "latency_s": 0.2,
+        "objective": 0.047130872651469466
+       }
+      ],
+      "objective": 0.0002573734246827525,
+      "on": [
+       "D1 HW 0.40"
+      ]
+     }
+    },
+    {
+     "pivots": {
+      "best": {
+       "capped": false,
+       "friction": 0.4,
+       "objective": 0.07117979603555509,
+       "option": {
+        "suspension__middle_load_share": 0.4,
+        "tyre__lateral_stiffness_n_m": 1000.0,
+        "tyre__profile": "crowned"
+       },
+       "rel_err": {
+        "D2 HW 180deg w2.5": 0.031862361971389086,
+        "D2 HW 90deg w5": -0.07117979603555509
+       }
+      },
+      "capped_rows": 0,
+      "grid_best": [
+       {
+        "capped": false,
+        "friction": 0.4,
+        "objective": 0.07117979603555509,
+        "option": {
+         "suspension__middle_load_share": 0.4,
+         "tyre__lateral_stiffness_n_m": 1000.0,
+         "tyre__profile": "crowned"
+        },
+        "rel_err": {
+         "D2 HW 180deg w2.5": 0.031862361971389086,
+         "D2 HW 90deg w5": -0.07117979603555509
+        }
+       },
+       {
+        "capped": false,
+        "friction": 0.4,
+        "objective": 0.07296028836810545,
+        "option": {
+         "suspension__middle_load_share": 0.44,
+         "tyre__lateral_stiffness_n_m": 1000.0,
+         "tyre__profile": "crowned"
+        },
+        "rel_err": {
+         "D2 HW 180deg w2.5": 0.032332042656167,
+         "D2 HW 90deg w5": -0.07296028836810545
+        }
+       },
+       {
+        "capped": false,
+        "friction": 0.4,
+        "objective": 0.07351312814041214,
+        "option": {
+         "suspension__middle_load_share": 0.36,
+         "tyre__lateral_stiffness_n_m": 1000.0,
+         "tyre__profile": "crowned"
+        },
+        "rel_err": {
+         "D2 HW 180deg w2.5": 0.029354473062015034,
+         "D2 HW 90deg w5": -0.07351312814041214
+        }
+       },
+       {
+        "capped": false,
+        "friction": 0.4,
+        "objective": 0.07422579260012249,
+        "option": {
+         "suspension__middle_load_share": 0.44,
+         "tyre__lateral_stiffness_n_m": 50000.0,
+         "tyre__profile": "crowned"
+        },
+        "rel_err": {
+         "D2 HW 180deg w2.5": 0.03019181660569093,
+         "D2 HW 90deg w5": -0.07422579260012249
+        }
+       },
+       {
+        "capped": false,
+        "friction": 0.4,
+        "objective": 0.07513161449897368,
+        "option": {
+         "suspension__middle_load_share": 0.44,
+         "tyre__lateral_stiffness_n_m": 1630.0,
+         "tyre__profile": "crowned"
+        },
+        "rel_err": {
+         "D2 HW 180deg w2.5": 0.03213012317531175,
+         "D2 HW 90deg w5": -0.07513161449897368
+        }
+       },
+       {
+        "capped": false,
+        "friction": 0.4,
+        "objective": 0.07663013477245768,
+        "option": {
+         "suspension__middle_load_share": 0.4,
+         "tyre__lateral_stiffness_n_m": 1630.0,
+         "tyre__profile": "crowned"
+        },
+        "rel_err": {
+         "D2 HW 180deg w2.5": 0.029724305957202213,
+         "D2 HW 90deg w5": -0.07663013477245768
+        }
+       },
+       {
+        "capped": false,
+        "friction": 0.4,
+        "objective": 0.07673657903307249,
+        "option": {
+         "suspension__middle_load_share": 0.32,
+         "tyre__lateral_stiffness_n_m": 1000.0,
+         "tyre__profile": "crowned"
+        },
+        "rel_err": {
+         "D2 HW 180deg w2.5": 0.02664457907057942,
+         "D2 HW 90deg w5": -0.07673657903307249
+        }
+       },
+       {
+        "capped": false,
+        "friction": 0.4,
+        "objective": 0.07684212402668168,
+        "option": {
+         "suspension__middle_load_share": 0.48,
+         "tyre__lateral_stiffness_n_m": 1000.0,
+         "tyre__profile": "crowned"
+        },
+        "rel_err": {
+         "D2 HW 180deg w2.5": 0.03189726269965272,
+         "D2 HW 90deg w5": -0.07684212402668168
+        }
+       },
+       {
+        "capped": false,
+        "friction": 0.4,
+        "objective": 0.07792496985131742,
+        "option": {
+         "suspension__middle_load_share": 0.44,
+         "tyre__lateral_stiffness_n_m": 30600.0,
+         "tyre__profile": "crowned"
+        },
+        "rel_err": {
+         "D2 HW 180deg w2.5": 0.03036341194565948,
+         "D2 HW 90deg w5": -0.07792496985131742
+        }
+       },
+       {
+        "capped": false,
+        "friction": 0.4,
+        "objective": 0.0786775275015566,
+        "option": {
+         "suspension__middle_load_share": 0.28,
+         "tyre__lateral_stiffness_n_m": 1000.0,
+         "tyre__profile": "crowned"
+        },
+        "rel_err": {
+         "D2 HW 180deg w2.5": 0.024150327686978303,
+         "D2 HW 90deg w5": -0.0786775275015566
+        }
+       },
+       {
+        "capped": false,
+        "friction": 0.4,
+        "objective": 0.07878213810543075,
+        "option": {
+         "suspension__middle_load_share": 0.44,
+         "tyre__lateral_stiffness_n_m": 18800.0,
+         "tyre__profile": "crowned"
+        },
+        "rel_err": {
+         "D2 HW 180deg w2.5": 0.030086479401221635,
+         "D2 HW 90deg w5": -0.07878213810543075
+        }
+       },
+       {
+        "capped": false,
+        "friction": 0.4,
+        "objective": 0.07888413819830471,
+        "option": {
+         "suspension__middle_load_share": 0.36,
+         "tyre__lateral_stiffness_n_m": 1630.0,
+         "tyre__profile": "crowned"
+        },
+        "rel_err": {
+         "D2 HW 180deg w2.5": 0.027127273142096276,
+         "D2 HW 90deg w5": -0.07888413819830471
+        }
+       },
+       {
+        "capped": false,
+        "friction": 0.44,
+        "objective": 0.07939530389548118,
+        "option": {
+         "suspension__middle_load_share": 0.48,
+         "tyre__lateral_stiffness_n_m": 1000.0,
+         "tyre__profile": "crowned"
+        },
+        "rel_err": {
+         "D2 HW 180deg w2.5": 0.034220280683629645,
+         "D2 HW 90deg w5": -0.07939530389548118
+        }
+       },
+       {
+        "capped": false,
+        "friction": 0.4,
+        "objective": 0.07969551403569566,
+        "option": {
+         "suspension__middle_load_share": 0.44,
+         "tyre__lateral_stiffness_n_m": 2660.0,
+         "tyre__profile": "crowned"
+        },
+        "rel_err": {
+         "D2 HW 180deg w2.5": 0.031664836547079876,
+         "D2 HW 90deg w5": -0.07969551403569566
+        }
+       },
+       {
+        "capped": false,
+        "friction": 0.4,
+        "objective": 0.07972230939142808,
+        "option": {
+         "suspension__middle_load_share": 0.44,
+         "tyre__lateral_stiffness_n_m": 7070.0,
+         "tyre__profile": "crowned"
+        },
+        "rel_err": {
+         "D2 HW 180deg w2.5": 0.030656488155661243,
+         "D2 HW 90deg w5": -0.07972230939142808
+        }
+       },
+       {
+        "capped": false,
+        "friction": 0.4,
+        "objective": 0.07991044923397354,
+        "option": {
+         "suspension__middle_load_share": 0.48,
+         "tyre__lateral_stiffness_n_m": 50000.0,
+         "tyre__profile": "crowned"
+        },
+        "rel_err": {
+         "D2 HW 180deg w2.5": 0.030146405630562614,
+         "D2 HW 90deg w5": -0.07991044923397354
+        }
+       },
+       {
+        "capped": false,
+        "friction": 0.4,
+        "objective": 0.07999382066731991,
+        "option": {
+         "suspension__middle_load_share": 0.52,
+         "tyre__lateral_stiffness_n_m": 1000.0,
+         "tyre__profile": "crowned"
+        },
+        "rel_err": {
+         "D2 HW 180deg w2.5": 0.03251404758820501,
+         "D2 HW 90deg w5": -0.07999382066731991
+        }
+       },
+       {
+        "capped": false,
+        "friction": 0.4,
+        "objective": 0.08006836816336466,
+        "option": {
+         "suspension__middle_load_share": 0.44,
+         "tyre__lateral_stiffness_n_m": 11500.0,
+         "tyre__profile": "crowned"
+        },
+        "rel_err": {
+         "D2 HW 180deg w2.5": 0.029987797406472578,
+         "D2 HW 90deg w5": -0.08006836816336466
+        }
+       },
+       {
+        "capped": false,
+        "friction": 0.4,
+        "objective": 0.08012055649938205,
+        "option": {
+         "suspension__middle_load_share": 0.4,
+         "tyre__lateral_stiffness_n_m": 2660.0,
+         "tyre__profile": "crowned"
+        },
+        "rel_err": {
+         "D2 HW 180deg w2.5": 0.028347828226414462,
+         "D2 HW 90deg w5": -0.08012055649938205
+        }
+       },
+       {
+        "capped": false,
+        "friction": 0.4,
+        "objective": 0.08012940427525872,
+        "option": {
+         "suspension__middle_load_share": 0.44,
+         "tyre__lateral_stiffness_n_m": 4330.0,
+         "tyre__profile": "crowned"
+        },
+        "rel_err": {
+         "D2 HW 180deg w2.5": 0.030946345142856484,
+         "D2 HW 90deg w5": -0.08012940427525872
+        }
+       },
+       {
+        "capped": false,
+        "friction": 0.4,
+        "objective": 0.08109215088884002,
+        "option": {
+         "suspension__middle_load_share": 0.24,
+         "tyre__lateral_stiffness_n_m": 1000.0,
+         "tyre__profile": "crowned"
+        },
+        "rel_err": {
+         "D2 HW 180deg w2.5": 0.021792260030691395,
+         "D2 HW 90deg w5": -0.08109215088884002
+        }
+       },
+       {
+        "capped": false,
+        "friction": 0.44,
+        "objective": 0.08141210027518855,
+        "option": {
+         "suspension__middle_load_share": 0.44,
+         "tyre__lateral_stiffness_n_m": 1000.0,
+         "tyre__profile": "crowned"
+        },
+        "rel_err": {
+         "D2 HW 180deg w2.5": 0.031138266414963298,
+         "D2 HW 90deg w5": -0.08141210027518855
+        }
+       },
+       {
+        "capped": false,
+        "friction": 0.4,
+        "objective": 0.08154827844859454,
+        "option": {
+         "suspension__middle_load_share": 0.48,
+         "tyre__lateral_stiffness_n_m": 30600.0,
+         "tyre__profile": "crowned"
+        },
+        "rel_err": {
+         "D2 HW 180deg w2.5": 0.03038863825732051,
+         "D2 HW 90deg w5": -0.08154827844859454
+        }
+       },
+       {
+        "capped": false,
+        "friction": 0.4,
+        "objective": 0.08155559420520245,
+        "option": {
+         "suspension__middle_load_share": 0.4,
+         "tyre__lateral_stiffness_n_m": 50000.0,
+         "tyre__profile": "crowned"
+        },
+        "rel_err": {
+         "D2 HW 180deg w2.5": 0.02622805488714127,
+         "D2 HW 90deg w5": -0.08155559420520245
+        }
+       },
+       {
+        "capped": false,
+        "friction": 0.4,
+        "objective": 0.08160829045195385,
+        "option": {
+         "suspension__middle_load_share": 0.48,
+         "tyre__lateral_stiffness_n_m": 1630.0,
+         "tyre__profile": "crowned"
+        },
+        "rel_err": {
+         "D2 HW 180deg w2.5": 0.03227374437141463,
+         "D2 HW 90deg w5": -0.08160829045195385
+        }
+       }
+      ],
+      "grid_points": 2079,
+      "latency_s": 0.085,
+      "on": [
+       "D2 HW 90deg w5",
+       "D2 HW 180deg w2.5"
+      ]
+     },
+     "route_latency_s": {
+      "best": 0.085,
+      "capped_rows": 0,
+      "grid": [
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": -0.03199770692123789
+        },
+        "latency_s": 0.0,
+        "objective": 0.03199770692123789
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": -0.031997706921238
+        },
+        "latency_s": 0.005,
+        "objective": 0.031997706921238
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": -0.028043206864844364
+        },
+        "latency_s": 0.01,
+        "objective": 0.028043206864844364
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": -0.028043206864844475
+        },
+        "latency_s": 0.015,
+        "objective": 0.028043206864844475
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": -0.024063502553870977
+        },
+        "latency_s": 0.02,
+        "objective": 0.024063502553870977
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": -0.024063502553870977
+        },
+        "latency_s": 0.025,
+        "objective": 0.024063502553870977
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": -0.020148977361947942
+        },
+        "latency_s": 0.03,
+        "objective": 0.020148977361947942
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": -0.020148977361947942
+        },
+        "latency_s": 0.035,
+        "objective": 0.020148977361947942
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": -0.016128716607833507
+        },
+        "latency_s": 0.04,
+        "objective": 0.016128716607833507
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": -0.016128716607833507
+        },
+        "latency_s": 0.045,
+        "objective": 0.016128716607833507
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": -0.012213898456208863
+        },
+        "latency_s": 0.05,
+        "objective": 0.012213898456208863
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": -0.012213898456208974
+        },
+        "latency_s": 0.055,
+        "objective": 0.012213898456208974
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": -0.008193343020893765
+        },
+        "latency_s": 0.06,
+        "objective": 0.008193343020893765
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": -0.008193343020894209
+        },
+        "latency_s": 0.065,
+        "objective": 0.008193343020894209
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": -0.004278227936830928
+        },
+        "latency_s": 0.07,
+        "objective": 0.004278227936830928
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": -0.004278227936830928
+        },
+        "latency_s": 0.075,
+        "objective": 0.004278227936830928
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": -0.0002573734246828635
+        },
+        "latency_s": 0.08,
+        "objective": 0.0002573734246828635
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": -0.0002573734246827525
+        },
+        "latency_s": 0.085,
+        "objective": 0.0002573734246827525
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": 0.0036128754778161215
+        },
+        "latency_s": 0.09,
+        "objective": 0.0036128754778161215
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": 0.0036128754778162325
+        },
+        "latency_s": 0.095,
+        "objective": 0.0036128754778162325
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": 0.0076320839184996075
+        },
+        "latency_s": 0.1,
+        "objective": 0.0076320839184996075
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": 0.007632083918499719
+        },
+        "latency_s": 0.105,
+        "objective": 0.007632083918499719
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": 0.011501399481498906
+        },
+        "latency_s": 0.11,
+        "objective": 0.011501399481498906
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": 0.011501399481499017
+        },
+        "latency_s": 0.115,
+        "objective": 0.011501399481499017
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": 0.015521160578598578
+        },
+        "latency_s": 0.12,
+        "objective": 0.015521160578598578
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": 0.015521160578598578
+        },
+        "latency_s": 0.125,
+        "objective": 0.015521160578598578
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": 0.019435753386157814
+        },
+        "latency_s": 0.13,
+        "objective": 0.019435753386157814
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": 0.019435753386157814
+        },
+        "latency_s": 0.135,
+        "objective": 0.019435753386157814
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": 0.02345696477019081
+        },
+        "latency_s": 0.14,
+        "objective": 0.02345696477019081
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": 0.02345696477019059
+        },
+        "latency_s": 0.145,
+        "objective": 0.02345696477019059
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": 0.027327330484046494
+        },
+        "latency_s": 0.15,
+        "objective": 0.027327330484046494
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": 0.027327330484046716
+        },
+        "latency_s": 0.155,
+        "objective": 0.027327330484046716
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": 0.03134718867918167
+        },
+        "latency_s": 0.16,
+        "objective": 0.03134718867918167
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": 0.03134718867918178
+        },
+        "latency_s": 0.165,
+        "objective": 0.03134718867918178
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": 0.035217962255489274
+        },
+        "latency_s": 0.17,
+        "objective": 0.035217962255489274
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": 0.035217962255489274
+        },
+        "latency_s": 0.175,
+        "objective": 0.035217962255489274
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": 0.03923808912217368
+        },
+        "latency_s": 0.18,
+        "objective": 0.03923808912217368
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": 0.03923808912217379
+        },
+        "latency_s": 0.185,
+        "objective": 0.03923808912217379
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": 0.043108985566540345
+        },
+        "latency_s": 0.19,
+        "objective": 0.043108985566540345
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": 0.043108985566540345
+        },
+        "latency_s": 0.195,
+        "objective": 0.043108985566540345
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": 0.047130872651469466
+        },
+        "latency_s": 0.2,
+        "objective": 0.047130872651469466
+       }
+      ],
+      "objective": 0.0002573734246827525,
+      "on": [
+       "D1 HW 0.40"
+      ]
+     }
+    }
+   ],
+   "route_latency_s": 0.085,
+   "settled": true,
+   "verdict": {
+    "T1": true,
+    "T2": true,
+    "T3": true,
+    "met": true,
+    "table": [
+     {
+      "bound": 0.03,
+      "condition": "D1 HW 0.10",
+      "inside": true,
+      "mujoco": 0.016930774352987177,
+      "rover": 0.014876296934280919,
+      "status": "data insufficient"
+     },
+     {
+      "bound": 0.03,
+      "condition": "D1 HW 0.40",
+      "inside": true,
+      "mujoco": 0.08555419776989792,
+      "rover": 0.08581157119458067,
+      "status": "fit"
+     },
+     {
+      "bound": 0.03,
+      "condition": "D1 HW 0.50",
+      "inside": true,
+      "mujoco": 0.11280382957754276,
+      "rover": 0.0999600540889482,
+      "status": "data insufficient"
+     },
+     {
+      "bound": 3.2672,
+      "condition": "D2 HW 90deg w2.5",
+      "inside": true,
+      "mujoco": 41.134074321314365,
+      "rover": 40.839999999999996,
+      "status": "data insufficient"
+     },
+     {
+      "bound": 3.4256,
+      "condition": "D2 HW 90deg w5",
+      "inside": true,
+      "mujoco": 39.77208113375753,
+      "rover": 42.82,
+      "status": "fit"
+     },
+     {
+      "bound": 6.6688,
+      "condition": "D2 HW 180deg w2.5",
+      "inside": true,
+      "mujoco": 86.016046493935,
+      "rover": 83.36,
+      "status": "fit"
+     },
+     {
+      "bound": 0.03,
+      "condition": "D3 HW 0.20 2.00m",
+      "inside": false,
+      "mujoco": -8.609409460154817e-18,
+      "rover": 0.1524,
+      "status": "data insufficient"
+     }
+    ]
+   },
+   "what": "S1 + S2 + S3 together"
+  },
+  "S2": {
+   "at_bound": [
+    "friction"
+   ],
+   "conditions": {
+    "D1 HW 0.10": {
+     "capped": false,
+     "value": 0.016574263280437318
+    },
+    "D1 HW 0.40": {
+     "capped": false,
+     "value": 0.08503124939459838
+    },
+    "D1 HW 0.50": {
+     "capped": false,
+     "value": 0.11224043381262638
+    },
+    "D2 HW 180deg w2.5": {
+     "capped": false,
+     "ratio": 0.4765409362532501,
+     "value": 81.44448194774516,
+     "wheels_angle_deg": 170.90762986301513
+    },
+    "D2 HW 90deg w2.5": {
+     "capped": false,
+     "ratio": 0.4780152481976317,
+     "value": 38.66500417386326,
+     "wheels_angle_deg": 80.88654979030609
+    },
+    "D2 HW 90deg w5": {
+     "capped": false,
+     "ratio": 0.45640381215341164,
+     "value": 36.624445225544065,
+     "wheels_angle_deg": 80.24570402412292
+    },
+    "D3 HW 0.20 2.00m": {
+     "capped": false,
+     "value": -8.592062473545136e-10
+    }
+   },
+   "friction": 0.4,
+   "objective": 0.14468834129976496,
+   "option": {
+    "tyre__profile": "crowned"
+   },
+   "rounds": [
+    {
+     "pivots": {
+      "best": {
+       "capped": false,
+       "friction": 0.4,
+       "objective": 0.13141296947505737,
+       "option": {
+        "tyre__profile": "crowned"
+       },
+       "rel_err": {
+        "D2 HW 180deg w2.5": -0.019718680767242775,
+        "D2 HW 90deg w5": -0.13141296947505737
+       }
+      },
+      "capped_rows": 0,
+      "grid_best": [
+       {
+        "capped": false,
+        "friction": 0.4,
+        "objective": 0.13141296947505737,
+        "option": {
+         "tyre__profile": "crowned"
+        },
+        "rel_err": {
+         "D2 HW 180deg w2.5": -0.019718680767242775,
+         "D2 HW 90deg w5": -0.13141296947505737
+        }
+       },
+       {
+        "capped": false,
+        "friction": 0.42,
+        "objective": 0.14175629454247515,
+        "option": {
+         "tyre__profile": "crowned"
+        },
+        "rel_err": {
+         "D2 HW 180deg w2.5": -0.029934496754478672,
+         "D2 HW 90deg w5": -0.14175629454247515
+        }
+       },
+       {
+        "capped": false,
+        "friction": 0.44,
+        "objective": 0.1572204229515602,
+        "option": {
+         "tyre__profile": "crowned"
+        },
+        "rel_err": {
+         "D2 HW 180deg w2.5": -0.04040766276964698,
+         "D2 HW 90deg w5": -0.1572204229515602
+        }
+       },
+       {
+        "capped": false,
+        "friction": 0.46,
+        "objective": 0.16784490753380996,
+        "option": {
+         "tyre__profile": "crowned"
+        },
+        "rel_err": {
+         "D2 HW 180deg w2.5": -0.05165495690862906,
+         "D2 HW 90deg w5": -0.16784490753380996
+        }
+       },
+       {
+        "capped": false,
+        "friction": 0.48,
+        "objective": 0.17888262190548337,
+        "option": {
+         "tyre__profile": "crowned"
+        },
+        "rel_err": {
+         "D2 HW 180deg w2.5": -0.06179647024637768,
+         "D2 HW 90deg w5": -0.17888262190548337
+        }
+       },
+       {
+        "capped": false,
+        "friction": 0.5,
+        "objective": 0.1928671164720308,
+        "option": {
+         "tyre__profile": "crowned"
+        },
+        "rel_err": {
+         "D2 HW 180deg w2.5": -0.07473847083349887,
+         "D2 HW 90deg w5": -0.1928671164720308
+        }
+       },
+       {
+        "capped": false,
+        "friction": 0.52,
+        "objective": 0.20687833545460754,
+        "option": {
+         "tyre__profile": "crowned"
+        },
+        "rel_err": {
+         "D2 HW 180deg w2.5": -0.08274471897564968,
+         "D2 HW 90deg w5": -0.20687833545460754
+        }
+       },
+       {
+        "capped": false,
+        "friction": 0.54,
+        "objective": 0.2205266440479193,
+        "option": {
+         "tyre__profile": "crowned"
+        },
+        "rel_err": {
+         "D2 HW 180deg w2.5": -0.09504780448680734,
+         "D2 HW 90deg w5": -0.2205266440479193
+        }
+       },
+       {
+        "capped": false,
+        "friction": 0.56,
+        "objective": 0.23446760082903115,
+        "option": {
+         "tyre__profile": "crowned"
+        },
+        "rel_err": {
+         "D2 HW 180deg w2.5": -0.10601608224786893,
+         "D2 HW 90deg w5": -0.23446760082903115
+        }
+       },
+       {
+        "capped": false,
+        "friction": 0.58,
+        "objective": 0.2448705328399416,
+        "option": {
+         "tyre__profile": "crowned"
+        },
+        "rel_err": {
+         "D2 HW 180deg w2.5": -0.11810967324909781,
+         "D2 HW 90deg w5": -0.2448705328399416
+        }
+       },
+       {
+        "capped": false,
+        "friction": 0.6,
+        "objective": 0.2600743927808717,
+        "option": {
+         "tyre__profile": "crowned"
+        },
+        "rel_err": {
+         "D2 HW 180deg w2.5": -0.12877966929054876,
+         "D2 HW 90deg w5": -0.2600743927808717
+        }
+       },
+       {
+        "capped": false,
+        "friction": 0.62,
+        "objective": 0.2751091449401375,
+        "option": {
+         "tyre__profile": "crowned"
+        },
+        "rel_err": {
+         "D2 HW 180deg w2.5": -0.14220086639437735,
+         "D2 HW 90deg w5": -0.2751091449401375
+        }
+       },
+       {
+        "capped": false,
+        "friction": 0.64,
+        "objective": 0.2862844063537711,
+        "option": {
+         "tyre__profile": "crowned"
+        },
+        "rel_err": {
+         "D2 HW 180deg w2.5": -0.1521771331737418,
+         "D2 HW 90deg w5": -0.2862844063537711
+        }
+       },
+       {
+        "capped": false,
+        "friction": 0.66,
+        "objective": 0.2994137706732777,
+        "option": {
+         "tyre__profile": "crowned"
+        },
+        "rel_err": {
+         "D2 HW 180deg w2.5": -0.16398873582400947,
+         "D2 HW 90deg w5": -0.2994137706732777
+        }
+       },
+       {
+        "capped": false,
+        "friction": 0.68,
+        "objective": 0.3125968452602983,
+        "option": {
+         "tyre__profile": "crowned"
+        },
+        "rel_err": {
+         "D2 HW 180deg w2.5": -0.17654442325313907,
+         "D2 HW 90deg w5": -0.3125968452602983
+        }
+       },
+       {
+        "capped": false,
+        "friction": 0.7,
+        "objective": 0.32698847420656185,
+        "option": {
+         "tyre__profile": "crowned"
+        },
+        "rel_err": {
+         "D2 HW 180deg w2.5": -0.1885065768551718,
+         "D2 HW 90deg w5": -0.32698847420656185
+        }
+       },
+       {
+        "capped": false,
+        "friction": 0.72,
+        "objective": 0.34005031619244414,
+        "option": {
+         "tyre__profile": "crowned"
+        },
+        "rel_err": {
+         "D2 HW 180deg w2.5": -0.1996253190311141,
+         "D2 HW 90deg w5": -0.34005031619244414
+        }
+       },
+       {
+        "capped": false,
+        "friction": 0.74,
+        "objective": 0.35512653601776945,
+        "option": {
+         "tyre__profile": "crowned"
+        },
+        "rel_err": {
+         "D2 HW 180deg w2.5": -0.2123181121682516,
+         "D2 HW 90deg w5": -0.35512653601776945
+        }
+       },
+       {
+        "capped": false,
+        "friction": 0.76,
+        "objective": 0.36622798041795757,
+        "option": {
+         "tyre__profile": "crowned"
+        },
+        "rel_err": {
+         "D2 HW 180deg w2.5": -0.22305853075689214,
+         "D2 HW 90deg w5": -0.36622798041795757
+        }
+       },
+       {
+        "capped": false,
+        "friction": 0.78,
+        "objective": 0.3777309679377735,
+        "option": {
+         "tyre__profile": "crowned"
+        },
+        "rel_err": {
+         "D2 HW 180deg w2.5": -0.23627374510943397,
+         "D2 HW 90deg w5": -0.3777309679377735
+        }
+       },
+       {
+        "capped": false,
+        "friction": 0.8,
+        "objective": 0.39239254440796706,
+        "option": {
+         "tyre__profile": "crowned"
+        },
+        "rel_err": {
+         "D2 HW 180deg w2.5": -0.2469312102444835,
+         "D2 HW 90deg w5": -0.39239254440796706
+        }
+       },
+       {
+        "capped": false,
+        "friction": 0.82,
+        "objective": 0.4023319722086124,
+        "option": {
+         "tyre__profile": "crowned"
+        },
+        "rel_err": {
+         "D2 HW 180deg w2.5": -0.2576355728795565,
+         "D2 HW 90deg w5": -0.4023319722086124
+        }
+       },
+       {
+        "capped": false,
+        "friction": 0.84,
+        "objective": 0.4084062111266038,
+        "option": {
+         "tyre__profile": "crowned"
+        },
+        "rel_err": {
+         "D2 HW 180deg w2.5": -0.2665800355762511,
+         "D2 HW 90deg w5": -0.4084062111266038
+        }
+       },
+       {
+        "capped": false,
+        "friction": 0.86,
+        "objective": 0.4138664863979688,
+        "option": {
+         "tyre__profile": "crowned"
+        },
+        "rel_err": {
+         "D2 HW 180deg w2.5": -0.27538120052132337,
+         "D2 HW 90deg w5": -0.4138664863979688
+        }
+       },
+       {
+        "capped": false,
+        "friction": 0.88,
+        "objective": 0.42161473342135986,
+        "option": {
+         "tyre__profile": "crowned"
+        },
+        "rel_err": {
+         "D2 HW 180deg w2.5": -0.2839427578397612,
+         "D2 HW 90deg w5": -0.42161473342135986
+        }
+       }
+      ],
+      "grid_points": 41,
+      "latency_s": 0.0,
+      "on": [
+       "D2 HW 90deg w5",
+       "D2 HW 180deg w2.5"
+      ]
+     },
+     "route_latency_s": {
+      "best": 0.085,
+      "capped_rows": 0,
+      "grid": [
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": -0.036547858196251684
+        },
+        "latency_s": 0.0,
+        "objective": 0.036547858196251684
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": -0.032559071971860656
+        },
+        "latency_s": 0.005,
+        "objective": 0.032559071971860656
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": -0.032559071971860656
+        },
+        "latency_s": 0.01,
+        "objective": 0.032559071971860656
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": -0.028632188505569325
+        },
+        "latency_s": 0.015,
+        "objective": 0.028632188505569325
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": -0.028632188505569325
+        },
+        "latency_s": 0.02,
+        "objective": 0.028632188505569325
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": -0.0246038254954319
+        },
+        "latency_s": 0.025,
+        "objective": 0.0246038254954319
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": -0.0246038254954319
+        },
+        "latency_s": 0.03,
+        "objective": 0.0246038254954319
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": -0.020676625003217722
+        },
+        "latency_s": 0.035,
+        "objective": 0.020676625003217722
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": -0.020676625003217722
+        },
+        "latency_s": 0.04,
+        "objective": 0.020676625003217722
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": -0.016647945744352424
+        },
+        "latency_s": 0.045,
+        "objective": 0.016647945744352424
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": -0.016647945744352424
+        },
+        "latency_s": 0.05,
+        "objective": 0.016647945744352424
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": -0.01281323719571581
+        },
+        "latency_s": 0.055,
+        "objective": 0.01281323719571581
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": -0.01281323719571581
+        },
+        "latency_s": 0.06,
+        "objective": 0.01281323719571581
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": -0.008692154733486904
+        },
+        "latency_s": 0.065,
+        "objective": 0.008692154733486904
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": -0.008692154733486904
+        },
+        "latency_s": 0.07,
+        "objective": 0.008692154733486904
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": -0.004808142370857096
+        },
+        "latency_s": 0.075,
+        "objective": 0.004808142370857096
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": -0.004808142370857096
+        },
+        "latency_s": 0.08,
+        "objective": 0.004808142370857096
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": -0.0007803217999822892
+        },
+        "latency_s": 0.085,
+        "objective": 0.0007803217999822892
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": -0.0007803217999822892
+        },
+        "latency_s": 0.09,
+        "objective": 0.0007803217999822892
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": 0.003101804579622322
+        },
+        "latency_s": 0.095,
+        "objective": 0.003101804579622322
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": 0.003101804579622322
+        },
+        "latency_s": 0.1,
+        "objective": 0.003101804579622322
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": 0.007078982110546167
+        },
+        "latency_s": 0.105,
+        "objective": 0.007078982110546167
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": 0.007078982110546167
+        },
+        "latency_s": 0.11,
+        "objective": 0.007078982110546167
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": 0.011080723327720504
+        },
+        "latency_s": 0.115,
+        "objective": 0.011080723327720504
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": 0.011080723327720504
+        },
+        "latency_s": 0.12,
+        "objective": 0.011080723327720504
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": 0.015037343532984221
+        },
+        "latency_s": 0.125,
+        "objective": 0.015037343532984221
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": 0.015037343532984221
+        },
+        "latency_s": 0.13,
+        "objective": 0.015037343532984221
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": 0.018970064904718684
+        },
+        "latency_s": 0.135,
+        "objective": 0.018970064904718684
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": 0.018970064904718684
+        },
+        "latency_s": 0.14,
+        "objective": 0.018970064904718684
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": 0.02299737932929273
+        },
+        "latency_s": 0.145,
+        "objective": 0.02299737932929273
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": 0.02299737932929273
+        },
+        "latency_s": 0.15,
+        "objective": 0.02299737932929273
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": 0.02692533851011307
+        },
+        "latency_s": 0.155,
+        "objective": 0.02692533851011307
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": 0.02692533851011307
+        },
+        "latency_s": 0.16,
+        "objective": 0.02692533851011307
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": 0.030956203441935212
+        },
+        "latency_s": 0.165,
+        "objective": 0.030956203441935212
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": 0.030956203441935212
+        },
+        "latency_s": 0.17,
+        "objective": 0.030956203441935212
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": 0.034839446115212544
+        },
+        "latency_s": 0.175,
+        "objective": 0.034839446115212544
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": 0.034839446115212544
+        },
+        "latency_s": 0.18,
+        "objective": 0.034839446115212544
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": 0.038869712549974664
+        },
+        "latency_s": 0.185,
+        "objective": 0.038869712549974664
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": 0.038869712549974664
+        },
+        "latency_s": 0.19,
+        "objective": 0.038869712549974664
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": 0.042753341679776555
+        },
+        "latency_s": 0.195,
+        "objective": 0.042753341679776555
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": 0.042753341679776555
+        },
+        "latency_s": 0.2,
+        "objective": 0.042753341679776555
+       }
+      ],
+      "objective": 0.0007803217999822892,
+      "on": [
+       "D1 HW 0.40"
+      ]
+     }
+    },
+    {
+     "pivots": {
+      "best": {
+       "capped": false,
+       "friction": 0.4,
+       "objective": 0.14468834129976496,
+       "option": {
+        "tyre__profile": "crowned"
+       },
+       "rel_err": {
+        "D2 HW 180deg w2.5": -0.022978863390773024,
+        "D2 HW 90deg w5": -0.14468834129976496
+       }
+      },
+      "capped_rows": 0,
+      "grid_best": [
+       {
+        "capped": false,
+        "friction": 0.4,
+        "objective": 0.14468834129976496,
+        "option": {
+         "tyre__profile": "crowned"
+        },
+        "rel_err": {
+         "D2 HW 180deg w2.5": -0.022978863390773024,
+         "D2 HW 90deg w5": -0.14468834129976496
+        }
+       },
+       {
+        "capped": false,
+        "friction": 0.42,
+        "objective": 0.15613951711792293,
+        "option": {
+         "tyre__profile": "crowned"
+        },
+        "rel_err": {
+         "D2 HW 180deg w2.5": -0.033631832534715335,
+         "D2 HW 90deg w5": -0.15613951711792293
+        }
+       },
+       {
+        "capped": false,
+        "friction": 0.44,
+        "objective": 0.16916018633435412,
+        "option": {
+         "tyre__profile": "crowned"
+        },
+        "rel_err": {
+         "D2 HW 180deg w2.5": -0.04432867768016196,
+         "D2 HW 90deg w5": -0.16916018633435412
+        }
+       },
+       {
+        "capped": false,
+        "friction": 0.46,
+        "objective": 0.18297381310618335,
+        "option": {
+         "tyre__profile": "crowned"
+        },
+        "rel_err": {
+         "D2 HW 180deg w2.5": -0.05503387623418807,
+         "D2 HW 90deg w5": -0.18297381310618335
+        }
+       },
+       {
+        "capped": false,
+        "friction": 0.48,
+        "objective": 0.19599107317191908,
+        "option": {
+         "tyre__profile": "crowned"
+        },
+        "rel_err": {
+         "D2 HW 180deg w2.5": -0.06673620690996553,
+         "D2 HW 90deg w5": -0.19599107317191908
+        }
+       },
+       {
+        "capped": false,
+        "friction": 0.5,
+        "objective": 0.2090202068781373,
+        "option": {
+         "tyre__profile": "crowned"
+        },
+        "rel_err": {
+         "D2 HW 180deg w2.5": -0.07624214379985764,
+         "D2 HW 90deg w5": -0.2090202068781373
+        }
+       },
+       {
+        "capped": false,
+        "friction": 0.52,
+        "objective": 0.22196356373812468,
+        "option": {
+         "tyre__profile": "crowned"
+        },
+        "rel_err": {
+         "D2 HW 180deg w2.5": -0.08697330426419335,
+         "D2 HW 90deg w5": -0.22196356373812468
+        }
+       },
+       {
+        "capped": false,
+        "friction": 0.54,
+        "objective": 0.23426933229302133,
+        "option": {
+         "tyre__profile": "crowned"
+        },
+        "rel_err": {
+         "D2 HW 180deg w2.5": -0.09954267411574905,
+         "D2 HW 90deg w5": -0.23426933229302133
+        }
+       },
+       {
+        "capped": false,
+        "friction": 0.56,
+        "objective": 0.24770101958339796,
+        "option": {
+         "tyre__profile": "crowned"
+        },
+        "rel_err": {
+         "D2 HW 180deg w2.5": -0.1099731570979884,
+         "D2 HW 90deg w5": -0.24770101958339796
+        }
+       },
+       {
+        "capped": false,
+        "friction": 0.58,
+        "objective": 0.26139520629129726,
+        "option": {
+         "tyre__profile": "crowned"
+        },
+        "rel_err": {
+         "D2 HW 180deg w2.5": -0.12153429332123632,
+         "D2 HW 90deg w5": -0.26139520629129726
+        }
+       },
+       {
+        "capped": false,
+        "friction": 0.6,
+        "objective": 0.2713888682086007,
+        "option": {
+         "tyre__profile": "crowned"
+        },
+        "rel_err": {
+         "D2 HW 180deg w2.5": -0.13291492662764004,
+         "D2 HW 90deg w5": -0.2713888682086007
+        }
+       },
+       {
+        "capped": false,
+        "friction": 0.62,
+        "objective": 0.28529014030705396,
+        "option": {
+         "tyre__profile": "crowned"
+        },
+        "rel_err": {
+         "D2 HW 180deg w2.5": -0.14623326453005148,
+         "D2 HW 90deg w5": -0.28529014030705396
+        }
+       },
+       {
+        "capped": false,
+        "friction": 0.64,
+        "objective": 0.3010993503707759,
+        "option": {
+         "tyre__profile": "crowned"
+        },
+        "rel_err": {
+         "D2 HW 180deg w2.5": -0.15666470928063325,
+         "D2 HW 90deg w5": -0.3010993503707759
+        }
+       },
+       {
+        "capped": false,
+        "friction": 0.66,
+        "objective": 0.31181159740691555,
+        "option": {
+         "tyre__profile": "crowned"
+        },
+        "rel_err": {
+         "D2 HW 180deg w2.5": -0.1683633581061262,
+         "D2 HW 90deg w5": -0.31181159740691555
+        }
+       },
+       {
+        "capped": false,
+        "friction": 0.68,
+        "objective": 0.3293019521945815,
+        "option": {
+         "tyre__profile": "crowned"
+        },
+        "rel_err": {
+         "D2 HW 180deg w2.5": -0.17982989257175272,
+         "D2 HW 90deg w5": -0.3293019521945815
+        }
+       },
+       {
+        "capped": false,
+        "friction": 0.7,
+        "objective": 0.3366972409772618,
+        "option": {
+         "tyre__profile": "crowned"
+        },
+        "rel_err": {
+         "D2 HW 180deg w2.5": -0.19195198199713956,
+         "D2 HW 90deg w5": -0.3366972409772618
+        }
+       },
+       {
+        "capped": false,
+        "friction": 0.72,
+        "objective": 0.354683859178317,
+        "option": {
+         "tyre__profile": "crowned"
+        },
+        "rel_err": {
+         "D2 HW 180deg w2.5": -0.2042090448560867,
+         "D2 HW 90deg w5": -0.354683859178317
+        }
+       },
+       {
+        "capped": false,
+        "friction": 0.74,
+        "objective": 0.3654577114259794,
+        "option": {
+         "tyre__profile": "crowned"
+        },
+        "rel_err": {
+         "D2 HW 180deg w2.5": -0.21642058797110317,
+         "D2 HW 90deg w5": -0.3654577114259794
+        }
+       },
+       {
+        "capped": false,
+        "friction": 0.76,
+        "objective": 0.3773868544944182,
+        "option": {
+         "tyre__profile": "crowned"
+        },
+        "rel_err": {
+         "D2 HW 180deg w2.5": -0.22654749105405284,
+         "D2 HW 90deg w5": -0.3773868544944182
+        }
+       },
+       {
+        "capped": false,
+        "friction": 0.78,
+        "objective": 0.38852780619179217,
+        "option": {
+         "tyre__profile": "crowned"
+        },
+        "rel_err": {
+         "D2 HW 180deg w2.5": -0.23947834426264403,
+         "D2 HW 90deg w5": -0.38852780619179217
+        }
+       },
+       {
+        "capped": false,
+        "friction": 0.8,
+        "objective": 0.4015840143663256,
+        "option": {
+         "tyre__profile": "crowned"
+        },
+        "rel_err": {
+         "D2 HW 180deg w2.5": -0.2511516674102566,
+         "D2 HW 90deg w5": -0.4015840143663256
+        }
+       },
+       {
+        "capped": false,
+        "friction": 0.82,
+        "objective": 0.41159195862838266,
+        "option": {
+         "tyre__profile": "crowned"
+        },
+        "rel_err": {
+         "D2 HW 180deg w2.5": -0.26031429253385063,
+         "D2 HW 90deg w5": -0.41159195862838266
+        }
+       },
+       {
+        "capped": false,
+        "friction": 0.84,
+        "objective": 0.4171385980739268,
+        "option": {
+         "tyre__profile": "crowned"
+        },
+        "rel_err": {
+         "D2 HW 180deg w2.5": -0.271031571479349,
+         "D2 HW 90deg w5": -0.4171385980739268
+        }
+       },
+       {
+        "capped": false,
+        "friction": 0.86,
+        "objective": 0.4225978549388861,
+        "option": {
+         "tyre__profile": "crowned"
+        },
+        "rel_err": {
+         "D2 HW 180deg w2.5": -0.2783094874010496,
+         "D2 HW 90deg w5": -0.4225978549388861
+        }
+       },
+       {
+        "capped": false,
+        "friction": 0.88,
+        "objective": 0.4303010398633997,
+        "option": {
+         "tyre__profile": "crowned"
+        },
+        "rel_err": {
+         "D2 HW 180deg w2.5": -0.28636858051624153,
+         "D2 HW 90deg w5": -0.4303010398633997
+        }
+       }
+      ],
+      "grid_points": 41,
+      "latency_s": 0.085,
+      "on": [
+       "D2 HW 90deg w5",
+       "D2 HW 180deg w2.5"
+      ]
+     },
+     "route_latency_s": {
+      "best": 0.085,
+      "capped_rows": 0,
+      "grid": [
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": -0.036547858196251684
+        },
+        "latency_s": 0.0,
+        "objective": 0.036547858196251684
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": -0.032559071971860656
+        },
+        "latency_s": 0.005,
+        "objective": 0.032559071971860656
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": -0.032559071971860656
+        },
+        "latency_s": 0.01,
+        "objective": 0.032559071971860656
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": -0.028632188505569325
+        },
+        "latency_s": 0.015,
+        "objective": 0.028632188505569325
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": -0.028632188505569325
+        },
+        "latency_s": 0.02,
+        "objective": 0.028632188505569325
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": -0.0246038254954319
+        },
+        "latency_s": 0.025,
+        "objective": 0.0246038254954319
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": -0.0246038254954319
+        },
+        "latency_s": 0.03,
+        "objective": 0.0246038254954319
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": -0.020676625003217722
+        },
+        "latency_s": 0.035,
+        "objective": 0.020676625003217722
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": -0.020676625003217722
+        },
+        "latency_s": 0.04,
+        "objective": 0.020676625003217722
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": -0.016647945744352424
+        },
+        "latency_s": 0.045,
+        "objective": 0.016647945744352424
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": -0.016647945744352424
+        },
+        "latency_s": 0.05,
+        "objective": 0.016647945744352424
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": -0.01281323719571581
+        },
+        "latency_s": 0.055,
+        "objective": 0.01281323719571581
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": -0.01281323719571581
+        },
+        "latency_s": 0.06,
+        "objective": 0.01281323719571581
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": -0.008692154733486904
+        },
+        "latency_s": 0.065,
+        "objective": 0.008692154733486904
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": -0.008692154733486904
+        },
+        "latency_s": 0.07,
+        "objective": 0.008692154733486904
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": -0.004808142370857096
+        },
+        "latency_s": 0.075,
+        "objective": 0.004808142370857096
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": -0.004808142370857096
+        },
+        "latency_s": 0.08,
+        "objective": 0.004808142370857096
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": -0.0007803217999822892
+        },
+        "latency_s": 0.085,
+        "objective": 0.0007803217999822892
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": -0.0007803217999822892
+        },
+        "latency_s": 0.09,
+        "objective": 0.0007803217999822892
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": 0.003101804579622322
+        },
+        "latency_s": 0.095,
+        "objective": 0.003101804579622322
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": 0.003101804579622322
+        },
+        "latency_s": 0.1,
+        "objective": 0.003101804579622322
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": 0.007078982110546167
+        },
+        "latency_s": 0.105,
+        "objective": 0.007078982110546167
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": 0.007078982110546167
+        },
+        "latency_s": 0.11,
+        "objective": 0.007078982110546167
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": 0.011080723327720504
+        },
+        "latency_s": 0.115,
+        "objective": 0.011080723327720504
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": 0.011080723327720504
+        },
+        "latency_s": 0.12,
+        "objective": 0.011080723327720504
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": 0.015037343532984221
+        },
+        "latency_s": 0.125,
+        "objective": 0.015037343532984221
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": 0.015037343532984221
+        },
+        "latency_s": 0.13,
+        "objective": 0.015037343532984221
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": 0.018970064904718684
+        },
+        "latency_s": 0.135,
+        "objective": 0.018970064904718684
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": 0.018970064904718684
+        },
+        "latency_s": 0.14,
+        "objective": 0.018970064904718684
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": 0.02299737932929273
+        },
+        "latency_s": 0.145,
+        "objective": 0.02299737932929273
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": 0.02299737932929273
+        },
+        "latency_s": 0.15,
+        "objective": 0.02299737932929273
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": 0.02692533851011307
+        },
+        "latency_s": 0.155,
+        "objective": 0.02692533851011307
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": 0.02692533851011307
+        },
+        "latency_s": 0.16,
+        "objective": 0.02692533851011307
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": 0.030956203441935212
+        },
+        "latency_s": 0.165,
+        "objective": 0.030956203441935212
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": 0.030956203441935212
+        },
+        "latency_s": 0.17,
+        "objective": 0.030956203441935212
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": 0.034839446115212544
+        },
+        "latency_s": 0.175,
+        "objective": 0.034839446115212544
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": 0.034839446115212544
+        },
+        "latency_s": 0.18,
+        "objective": 0.034839446115212544
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": 0.038869712549974664
+        },
+        "latency_s": 0.185,
+        "objective": 0.038869712549974664
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": 0.038869712549974664
+        },
+        "latency_s": 0.19,
+        "objective": 0.038869712549974664
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": 0.042753341679776555
+        },
+        "latency_s": 0.195,
+        "objective": 0.042753341679776555
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": 0.042753341679776555
+        },
+        "latency_s": 0.2,
+        "objective": 0.042753341679776555
+       }
+      ],
+      "objective": 0.0007803217999822892,
+      "on": [
+       "D1 HW 0.40"
+      ]
+     }
+    }
+   ],
+   "route_latency_s": 0.085,
+   "settled": true,
+   "verdict": {
+    "T1": false,
+    "T2": true,
+    "T3": true,
+    "met": false,
+    "table": [
+     {
+      "bound": 0.03,
+      "condition": "D1 HW 0.10",
+      "inside": true,
+      "mujoco": 0.016574263280437318,
+      "rover": 0.014876296934280919,
+      "status": "data insufficient"
+     },
+     {
+      "bound": 0.03,
+      "condition": "D1 HW 0.40",
+      "inside": true,
+      "mujoco": 0.08503124939459838,
+      "rover": 0.08581157119458067,
+      "status": "fit"
+     },
+     {
+      "bound": 0.03,
+      "condition": "D1 HW 0.50",
+      "inside": true,
+      "mujoco": 0.11224043381262638,
+      "rover": 0.0999600540889482,
+      "status": "data insufficient"
+     },
+     {
+      "bound": 3.2672,
+      "condition": "D2 HW 90deg w2.5",
+      "inside": true,
+      "mujoco": 38.66500417386326,
+      "rover": 40.839999999999996,
+      "status": "data insufficient"
+     },
+     {
+      "bound": 3.4256,
+      "condition": "D2 HW 90deg w5",
+      "inside": false,
+      "mujoco": 36.624445225544065,
+      "rover": 42.82,
+      "status": "fit"
+     },
+     {
+      "bound": 6.6688,
+      "condition": "D2 HW 180deg w2.5",
+      "inside": true,
+      "mujoco": 81.44448194774516,
+      "rover": 83.36,
+      "status": "fit"
+     },
+     {
+      "bound": 0.03,
+      "condition": "D3 HW 0.20 2.00m",
+      "inside": false,
+      "mujoco": -8.592062473545136e-10,
+      "rover": 0.1524,
+      "status": "data insufficient"
+     }
+    ]
+   },
+   "what": "the crowned tyre contact"
+  },
+  "S3": {
+   "at_bound": [
+    "friction",
+    "tyre__lateral_stiffness_n_m"
+   ],
+   "conditions": {
+    "D1 HW 0.10": {
+     "capped": false,
+     "value": 0.0170697626166596
+    },
+    "D1 HW 0.40": {
+     "capped": false,
+     "value": 0.08510180248075416
+    },
+    "D1 HW 0.50": {
+     "capped": false,
+     "value": 0.11237659931359727
+    },
+    "D2 HW 180deg w2.5": {
+     "capped": false,
+     "ratio": 0.43143690699748366,
+     "value": 73.53102738198207,
+     "wheels_angle_deg": 170.43286327474746
+    },
+    "D2 HW 90deg w2.5": {
+     "capped": false,
+     "ratio": 0.43557706529848794,
+     "value": 35.099371881106265,
+     "wheels_angle_deg": 80.58131310713918
+    },
+    "D2 HW 90deg w5": {
+     "capped": false,
+     "ratio": 0.4222267506906681,
+     "value": 33.71711569823503,
+     "wheels_angle_deg": 79.85547017824285
+    },
+    "D3 HW 0.20 2.00m": {
+     "capped": false,
+     "value": -1.710709449932221e-09
+    }
+   },
+   "friction": 0.4,
+   "objective": 0.2125848739319237,
+   "option": {
+    "tyre__lateral_stiffness_n_m": 1000.0
+   },
+   "rounds": [
+    {
+     "pivots": {
+      "best": {
+       "capped": false,
+       "friction": 0.4,
+       "objective": 0.20141263008364904,
+       "option": {
+        "tyre__lateral_stiffness_n_m": 1000.0
+       },
+       "rel_err": {
+        "D2 HW 180deg w2.5": -0.11471895142153898,
+        "D2 HW 90deg w5": -0.20141263008364904
+       }
+      },
+      "capped_rows": 0,
+      "grid_best": [
+       {
+        "capped": false,
+        "friction": 0.4,
+        "objective": 0.20141263008364904,
+        "option": {
+         "tyre__lateral_stiffness_n_m": 1000.0
+        },
+        "rel_err": {
+         "D2 HW 180deg w2.5": -0.11471895142153898,
+         "D2 HW 90deg w5": -0.20141263008364904
+        }
+       },
+       {
+        "capped": false,
+        "friction": 0.4,
+        "objective": 0.20614882552628785,
+        "option": {
+         "tyre__lateral_stiffness_n_m": 50000.0
+        },
+        "rel_err": {
+         "D2 HW 180deg w2.5": -0.11498297537689514,
+         "D2 HW 90deg w5": -0.20614882552628785
+        }
+       },
+       {
+        "capped": false,
+        "friction": 0.4,
+        "objective": 0.20649020696158793,
+        "option": {
+         "tyre__lateral_stiffness_n_m": 1630.0
+        },
+        "rel_err": {
+         "D2 HW 180deg w2.5": -0.11813303135397699,
+         "D2 HW 90deg w5": -0.20649020696158793
+        }
+       },
+       {
+        "capped": false,
+        "friction": 0.4,
+        "objective": 0.2087420910501078,
+        "option": {
+         "tyre__lateral_stiffness_n_m": 30600.0
+        },
+        "rel_err": {
+         "D2 HW 180deg w2.5": -0.11720364063740292,
+         "D2 HW 90deg w5": -0.2087420910501078
+        }
+       },
+       {
+        "capped": false,
+        "friction": 0.4,
+        "objective": 0.20882128216706664,
+        "option": {
+         "tyre__lateral_stiffness_n_m": 2660.0
+        },
+        "rel_err": {
+         "D2 HW 180deg w2.5": -0.12005943187746135,
+         "D2 HW 90deg w5": -0.20882128216706664
+        }
+       },
+       {
+        "capped": false,
+        "friction": 0.42,
+        "objective": 0.20887438175997178,
+        "option": {
+         "tyre__lateral_stiffness_n_m": 1000.0
+        },
+        "rel_err": {
+         "D2 HW 180deg w2.5": -0.12247504869201115,
+         "D2 HW 90deg w5": -0.20887438175997178
+        }
+       },
+       {
+        "capped": false,
+        "friction": 0.4,
+        "objective": 0.2094331581813778,
+        "option": {
+         "tyre__lateral_stiffness_n_m": 18800.0
+        },
+        "rel_err": {
+         "D2 HW 180deg w2.5": -0.11854567667366073,
+         "D2 HW 90deg w5": -0.2094331581813778
+        }
+       },
+       {
+        "capped": false,
+        "friction": 0.4,
+        "objective": 0.21054752706713067,
+        "option": {
+         "tyre__lateral_stiffness_n_m": 7070.0
+        },
+        "rel_err": {
+         "D2 HW 180deg w2.5": -0.12013354474789874,
+         "D2 HW 90deg w5": -0.21054752706713067
+        }
+       },
+       {
+        "capped": false,
+        "friction": 0.4,
+        "objective": 0.21099625571709457,
+        "option": {
+         "tyre__lateral_stiffness_n_m": 11500.0
+        },
+        "rel_err": {
+         "D2 HW 180deg w2.5": -0.12005578769203192,
+         "D2 HW 90deg w5": -0.21099625571709457
+        }
+       },
+       {
+        "capped": false,
+        "friction": 0.4,
+        "objective": 0.21120107628915985,
+        "option": {
+         "tyre__lateral_stiffness_n_m": 4330.0
+        },
+        "rel_err": {
+         "D2 HW 180deg w2.5": -0.12039615019739226,
+         "D2 HW 90deg w5": -0.21120107628915985
+        }
+       },
+       {
+        "capped": false,
+        "friction": 0.42,
+        "objective": 0.21328172256678282,
+        "option": {
+         "tyre__lateral_stiffness_n_m": 50000.0
+        },
+        "rel_err": {
+         "D2 HW 180deg w2.5": -0.12112323798629562,
+         "D2 HW 90deg w5": -0.21328172256678282
+        }
+       },
+       {
+        "capped": false,
+        "friction": 0.42,
+        "objective": 0.21388892296078307,
+        "option": {
+         "tyre__lateral_stiffness_n_m": 1630.0
+        },
+        "rel_err": {
+         "D2 HW 180deg w2.5": -0.1244153162986018,
+         "D2 HW 90deg w5": -0.21388892296078307
+        }
+       },
+       {
+        "capped": false,
+        "friction": 0.44,
+        "objective": 0.21487578138387833,
+        "option": {
+         "tyre__lateral_stiffness_n_m": 1000.0
+        },
+        "rel_err": {
+         "D2 HW 180deg w2.5": -0.12957894993603822,
+         "D2 HW 90deg w5": -0.21487578138387833
+        }
+       },
+       {
+        "capped": false,
+        "friction": 0.42,
+        "objective": 0.21635157887382597,
+        "option": {
+         "tyre__lateral_stiffness_n_m": 30600.0
+        },
+        "rel_err": {
+         "D2 HW 180deg w2.5": -0.12367899631996192,
+         "D2 HW 90deg w5": -0.21635157887382597
+        }
+       },
+       {
+        "capped": false,
+        "friction": 0.42,
+        "objective": 0.21688348701128374,
+        "option": {
+         "tyre__lateral_stiffness_n_m": 2660.0
+        },
+        "rel_err": {
+         "D2 HW 180deg w2.5": -0.12659139127833613,
+         "D2 HW 90deg w5": -0.21688348701128374
+        }
+       },
+       {
+        "capped": false,
+        "friction": 0.42,
+        "objective": 0.2173199503042399,
+        "option": {
+         "tyre__lateral_stiffness_n_m": 18800.0
+        },
+        "rel_err": {
+         "D2 HW 180deg w2.5": -0.12492189167809131,
+         "D2 HW 90deg w5": -0.2173199503042399
+        }
+       },
+       {
+        "capped": false,
+        "friction": 0.42,
+        "objective": 0.21828660807426173,
+        "option": {
+         "tyre__lateral_stiffness_n_m": 11500.0
+        },
+        "rel_err": {
+         "D2 HW 180deg w2.5": -0.12694742151061647,
+         "D2 HW 90deg w5": -0.21828660807426173
+        }
+       },
+       {
+        "capped": false,
+        "friction": 0.42,
+        "objective": 0.21845920346757813,
+        "option": {
+         "tyre__lateral_stiffness_n_m": 4330.0
+        },
+        "rel_err": {
+         "D2 HW 180deg w2.5": -0.12729637291096507,
+         "D2 HW 90deg w5": -0.21845920346757813
+        }
+       },
+       {
+        "capped": false,
+        "friction": 0.42,
+        "objective": 0.21860697025378692,
+        "option": {
+         "tyre__lateral_stiffness_n_m": 7070.0
+        },
+        "rel_err": {
+         "D2 HW 180deg w2.5": -0.12750104019004832,
+         "D2 HW 90deg w5": -0.21860697025378692
+        }
+       },
+       {
+        "capped": false,
+        "friction": 0.44,
+        "objective": 0.21947607370840486,
+        "option": {
+         "tyre__lateral_stiffness_n_m": 1630.0
+        },
+        "rel_err": {
+         "D2 HW 180deg w2.5": -0.1309688037895056,
+         "D2 HW 90deg w5": -0.21947607370840486
+        }
+       },
+       {
+        "capped": false,
+        "friction": 0.44,
+        "objective": 0.2202002638426826,
+        "option": {
+         "tyre__lateral_stiffness_n_m": 50000.0
+        },
+        "rel_err": {
+         "D2 HW 180deg w2.5": -0.12669559052430718,
+         "D2 HW 90deg w5": -0.2202002638426826
+        }
+       },
+       {
+        "capped": false,
+        "friction": 0.44,
+        "objective": 0.2221207606292853,
+        "option": {
+         "tyre__lateral_stiffness_n_m": 2660.0
+        },
+        "rel_err": {
+         "D2 HW 180deg w2.5": -0.13277435416522682,
+         "D2 HW 90deg w5": -0.2221207606292853
+        }
+       },
+       {
+        "capped": false,
+        "friction": 0.46,
+        "objective": 0.22240813092605224,
+        "option": {
+         "tyre__lateral_stiffness_n_m": 1000.0
+        },
+        "rel_err": {
+         "D2 HW 180deg w2.5": -0.13543085098032334,
+         "D2 HW 90deg w5": -0.22240813092605224
+        }
+       },
+       {
+        "capped": false,
+        "friction": 0.44,
+        "objective": 0.22266276382778058,
+        "option": {
+         "tyre__lateral_stiffness_n_m": 30600.0
+        },
+        "rel_err": {
+         "D2 HW 180deg w2.5": -0.13050798779239584,
+         "D2 HW 90deg w5": -0.22266276382778058
+        }
+       },
+       {
+        "capped": false,
+        "friction": 0.44,
+        "objective": 0.2231557096756822,
+        "option": {
+         "tyre__lateral_stiffness_n_m": 18800.0
+        },
+        "rel_err": {
+         "D2 HW 180deg w2.5": -0.1315022903754477,
+         "D2 HW 90deg w5": -0.2231557096756822
+        }
+       }
+      ],
+      "grid_points": 369,
+      "latency_s": 0.0,
+      "on": [
+       "D2 HW 90deg w5",
+       "D2 HW 180deg w2.5"
+      ]
+     },
+     "route_latency_s": {
+      "best": 0.085,
+      "capped_rows": 0,
+      "grid": [
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": -0.036480317768220256
+        },
+        "latency_s": 0.0,
+        "objective": 0.036480317768220256
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": -0.032450062259152576
+        },
+        "latency_s": 0.005,
+        "objective": 0.032450062259152576
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": -0.032450062259152576
+        },
+        "latency_s": 0.01,
+        "objective": 0.032450062259152576
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": -0.0285222682502407
+        },
+        "latency_s": 0.015,
+        "objective": 0.0285222682502407
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": -0.0285222682502407
+        },
+        "latency_s": 0.02,
+        "objective": 0.0285222682502407
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": -0.02449171956361501
+        },
+        "latency_s": 0.025,
+        "objective": 0.02449171956361501
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": -0.02449171956361501
+        },
+        "latency_s": 0.03,
+        "objective": 0.02449171956361501
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": -0.02060846367421125
+        },
+        "latency_s": 0.035,
+        "objective": 0.02060846367421125
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": -0.02060846367421125
+        },
+        "latency_s": 0.04,
+        "objective": 0.02060846367421125
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": -0.01657921458385682
+        },
+        "latency_s": 0.045,
+        "objective": 0.01657921458385682
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": -0.01657921458385682
+        },
+        "latency_s": 0.05,
+        "objective": 0.01657921458385682
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": -0.012652063629247645
+        },
+        "latency_s": 0.055,
+        "objective": 0.012652063629247645
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": -0.012652063629247645
+        },
+        "latency_s": 0.06,
+        "objective": 0.012652063629247645
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": -0.008621816929862067
+        },
+        "latency_s": 0.065,
+        "objective": 0.008621816929862067
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": -0.008621816929862067
+        },
+        "latency_s": 0.07,
+        "objective": 0.008621816929862067
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": -0.00473884411326328
+        },
+        "latency_s": 0.075,
+        "objective": 0.00473884411326328
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": -0.00473884411326328
+        },
+        "latency_s": 0.08,
+        "objective": 0.00473884411326328
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": -0.0007097687138265113
+        },
+        "latency_s": 0.085,
+        "objective": 0.0007097687138265113
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": -0.0007097687138265113
+        },
+        "latency_s": 0.09,
+        "objective": 0.0007097687138265113
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": 0.003172982051706963
+        },
+        "latency_s": 0.095,
+        "objective": 0.003172982051706963
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": 0.003172982051706963
+        },
+        "latency_s": 0.1,
+        "objective": 0.003172982051706963
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": 0.007202888611728436
+        },
+        "latency_s": 0.105,
+        "objective": 0.007202888611728436
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": 0.007202888611728436
+        },
+        "latency_s": 0.11,
+        "objective": 0.007202888611728436
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": 0.01113073966107335
+        },
+        "latency_s": 0.115,
+        "objective": 0.01113073966107335
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": 0.01113073966107335
+        },
+        "latency_s": 0.12,
+        "objective": 0.01113073966107335
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": 0.015162298181098266
+        },
+        "latency_s": 0.125,
+        "objective": 0.015162298181098266
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": 0.015162298181098266
+        },
+        "latency_s": 0.13,
+        "objective": 0.015162298181098266
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": 0.019046754419793102
+        },
+        "latency_s": 0.135,
+        "objective": 0.019046754419793102
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": 0.019046754419793102
+        },
+        "latency_s": 0.14,
+        "objective": 0.019046754419793102
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": 0.02307750467017193
+        },
+        "latency_s": 0.145,
+        "objective": 0.02307750467017193
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": 0.02307750467017193
+        },
+        "latency_s": 0.15,
+        "objective": 0.02307750467017193
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": 0.026962198910665813
+        },
+        "latency_s": 0.155,
+        "objective": 0.026962198910665813
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": 0.026962198910665813
+        },
+        "latency_s": 0.16,
+        "objective": 0.026962198910665813
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": 0.030993736080294182
+        },
+        "latency_s": 0.165,
+        "objective": 0.030993736080294182
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": 0.030993736080294182
+        },
+        "latency_s": 0.17,
+        "objective": 0.030993736080294182
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": 0.034924568357789884
+        },
+        "latency_s": 0.175,
+        "objective": 0.034924568357789884
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": 0.034924568357789884
+        },
+        "latency_s": 0.18,
+        "objective": 0.034924568357789884
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": 0.03895750343746475
+        },
+        "latency_s": 0.185,
+        "objective": 0.03895750343746475
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": 0.03895750343746475
+        },
+        "latency_s": 0.19,
+        "objective": 0.03895750343746475
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": 0.04284542417912911
+        },
+        "latency_s": 0.195,
+        "objective": 0.04284542417912911
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": 0.04284542417912911
+        },
+        "latency_s": 0.2,
+        "objective": 0.04284542417912911
+       }
+      ],
+      "objective": 0.0007097687138265113,
+      "on": [
+       "D1 HW 0.40"
+      ]
+     }
+    },
+    {
+     "pivots": {
+      "best": {
+       "capped": false,
+       "friction": 0.4,
+       "objective": 0.2125848739319237,
+       "option": {
+        "tyre__lateral_stiffness_n_m": 1000.0
+       },
+       "rel_err": {
+        "D2 HW 180deg w2.5": -0.11790994023533984,
+        "D2 HW 90deg w5": -0.2125848739319237
+       }
+      },
+      "capped_rows": 0,
+      "grid_best": [
+       {
+        "capped": false,
+        "friction": 0.4,
+        "objective": 0.2125848739319237,
+        "option": {
+         "tyre__lateral_stiffness_n_m": 1000.0
+        },
+        "rel_err": {
+         "D2 HW 180deg w2.5": -0.11790994023533984,
+         "D2 HW 90deg w5": -0.2125848739319237
+        }
+       },
+       {
+        "capped": false,
+        "friction": 0.4,
+        "objective": 0.21785902666630586,
+        "option": {
+         "tyre__lateral_stiffness_n_m": 1630.0
+        },
+        "rel_err": {
+         "D2 HW 180deg w2.5": -0.12213143334336625,
+         "D2 HW 90deg w5": -0.21785902666630586
+        }
+       },
+       {
+        "capped": false,
+        "friction": 0.4,
+        "objective": 0.2193777323280263,
+        "option": {
+         "tyre__lateral_stiffness_n_m": 50000.0
+        },
+        "rel_err": {
+         "D2 HW 180deg w2.5": -0.11896557900634362,
+         "D2 HW 90deg w5": -0.2193777323280263
+        }
+       },
+       {
+        "capped": false,
+        "friction": 0.4,
+        "objective": 0.22100357989498637,
+        "option": {
+         "tyre__lateral_stiffness_n_m": 2660.0
+        },
+        "rel_err": {
+         "D2 HW 180deg w2.5": -0.12394179047221991,
+         "D2 HW 90deg w5": -0.22100357989498637
+        }
+       },
+       {
+        "capped": false,
+        "friction": 0.42,
+        "objective": 0.22102873641715604,
+        "option": {
+         "tyre__lateral_stiffness_n_m": 1000.0
+        },
+        "rel_err": {
+         "D2 HW 180deg w2.5": -0.1265385288540227,
+         "D2 HW 90deg w5": -0.22102873641715604
+        }
+       },
+       {
+        "capped": false,
+        "friction": 0.4,
+        "objective": 0.2223659049115103,
+        "option": {
+         "tyre__lateral_stiffness_n_m": 30600.0
+        },
+        "rel_err": {
+         "D2 HW 180deg w2.5": -0.12081006550186606,
+         "D2 HW 90deg w5": -0.2223659049115103
+        }
+       },
+       {
+        "capped": false,
+        "friction": 0.4,
+        "objective": 0.22300293874311106,
+        "option": {
+         "tyre__lateral_stiffness_n_m": 7070.0
+        },
+        "rel_err": {
+         "D2 HW 180deg w2.5": -0.12417784687730936,
+         "D2 HW 90deg w5": -0.22300293874311106
+        }
+       },
+       {
+        "capped": false,
+        "friction": 0.4,
+        "objective": 0.22335470143981512,
+        "option": {
+         "tyre__lateral_stiffness_n_m": 18800.0
+        },
+        "rel_err": {
+         "D2 HW 180deg w2.5": -0.12244889501758227,
+         "D2 HW 90deg w5": -0.22335470143981512
+        }
+       },
+       {
+        "capped": false,
+        "friction": 0.4,
+        "objective": 0.22395494829745913,
+        "option": {
+         "tyre__lateral_stiffness_n_m": 4330.0
+        },
+        "rel_err": {
+         "D2 HW 180deg w2.5": -0.12399446277701127,
+         "D2 HW 90deg w5": -0.22395494829745913
+        }
+       },
+       {
+        "capped": false,
+        "friction": 0.4,
+        "objective": 0.22396059499174015,
+        "option": {
+         "tyre__lateral_stiffness_n_m": 11500.0
+        },
+        "rel_err": {
+         "D2 HW 180deg w2.5": -0.12356698910338318,
+         "D2 HW 90deg w5": -0.22396059499174015
+        }
+       },
+       {
+        "capped": false,
+        "friction": 0.42,
+        "objective": 0.22668885725935867,
+        "option": {
+         "tyre__lateral_stiffness_n_m": 50000.0
+        },
+        "rel_err": {
+         "D2 HW 180deg w2.5": -0.1253573717663132,
+         "D2 HW 90deg w5": -0.22668885725935867
+        }
+       },
+       {
+        "capped": false,
+        "friction": 0.42,
+        "objective": 0.2268604899471826,
+        "option": {
+         "tyre__lateral_stiffness_n_m": 1630.0
+        },
+        "rel_err": {
+         "D2 HW 180deg w2.5": -0.12841173755072405,
+         "D2 HW 90deg w5": -0.2268604899471826
+        }
+       },
+       {
+        "capped": false,
+        "friction": 0.44,
+        "objective": 0.22900011909698972,
+        "option": {
+         "tyre__lateral_stiffness_n_m": 1000.0
+        },
+        "rel_err": {
+         "D2 HW 180deg w2.5": -0.13248527409392807,
+         "D2 HW 90deg w5": -0.22900011909698972
+        }
+       },
+       {
+        "capped": false,
+        "friction": 0.42,
+        "objective": 0.22939731804268665,
+        "option": {
+         "tyre__lateral_stiffness_n_m": 30600.0
+        },
+        "rel_err": {
+         "D2 HW 180deg w2.5": -0.12654881928246398,
+         "D2 HW 90deg w5": -0.22939731804268665
+        }
+       },
+       {
+        "capped": false,
+        "friction": 0.42,
+        "objective": 0.2299200972418134,
+        "option": {
+         "tyre__lateral_stiffness_n_m": 2660.0
+        },
+        "rel_err": {
+         "D2 HW 180deg w2.5": -0.1304549525826201,
+         "D2 HW 90deg w5": -0.2299200972418134
+        }
+       },
+       {
+        "capped": false,
+        "friction": 0.42,
+        "objective": 0.23048455235912796,
+        "option": {
+         "tyre__lateral_stiffness_n_m": 18800.0
+        },
+        "rel_err": {
+         "D2 HW 180deg w2.5": -0.1301845439407084,
+         "D2 HW 90deg w5": -0.23048455235912796
+        }
+       },
+       {
+        "capped": false,
+        "friction": 0.42,
+        "objective": 0.23124470715784323,
+        "option": {
+         "tyre__lateral_stiffness_n_m": 11500.0
+        },
+        "rel_err": {
+         "D2 HW 180deg w2.5": -0.13096427408253974,
+         "D2 HW 90deg w5": -0.23124470715784323
+        }
+       },
+       {
+        "capped": false,
+        "friction": 0.42,
+        "objective": 0.23150325288648527,
+        "option": {
+         "tyre__lateral_stiffness_n_m": 4330.0
+        },
+        "rel_err": {
+         "D2 HW 180deg w2.5": -0.13129049556588684,
+         "D2 HW 90deg w5": -0.23150325288648527
+        }
+       },
+       {
+        "capped": false,
+        "friction": 0.42,
+        "objective": 0.2317572215053172,
+        "option": {
+         "tyre__lateral_stiffness_n_m": 7070.0
+        },
+        "rel_err": {
+         "D2 HW 180deg w2.5": -0.13155143000919925,
+         "D2 HW 90deg w5": -0.2317572215053172
+        }
+       },
+       {
+        "capped": false,
+        "friction": 0.46,
+        "objective": 0.2340693164805346,
+        "option": {
+         "tyre__lateral_stiffness_n_m": 1000.0
+        },
+        "rel_err": {
+         "D2 HW 180deg w2.5": -0.13794768239766333,
+         "D2 HW 90deg w5": -0.2340693164805346
+        }
+       },
+       {
+        "capped": false,
+        "friction": 0.44,
+        "objective": 0.23456192010484228,
+        "option": {
+         "tyre__lateral_stiffness_n_m": 50000.0
+        },
+        "rel_err": {
+         "D2 HW 180deg w2.5": -0.13064847126751067,
+         "D2 HW 90deg w5": -0.23456192010484228
+        }
+       },
+       {
+        "capped": false,
+        "friction": 0.44,
+        "objective": 0.23460025343458937,
+        "option": {
+         "tyre__lateral_stiffness_n_m": 1630.0
+        },
+        "rel_err": {
+         "D2 HW 180deg w2.5": -0.13459100363884266,
+         "D2 HW 90deg w5": -0.23460025343458937
+        }
+       },
+       {
+        "capped": false,
+        "friction": 0.44,
+        "objective": 0.23657401185440735,
+        "option": {
+         "tyre__lateral_stiffness_n_m": 30600.0
+        },
+        "rel_err": {
+         "D2 HW 180deg w2.5": -0.13451885491944865,
+         "D2 HW 90deg w5": -0.23657401185440735
+        }
+       },
+       {
+        "capped": false,
+        "friction": 0.44,
+        "objective": 0.23731597044578387,
+        "option": {
+         "tyre__lateral_stiffness_n_m": 2660.0
+        },
+        "rel_err": {
+         "D2 HW 180deg w2.5": -0.13602637715885463,
+         "D2 HW 90deg w5": -0.23731597044578387
+        }
+       },
+       {
+        "capped": false,
+        "friction": 0.44,
+        "objective": 0.23778294832769245,
+        "option": {
+         "tyre__lateral_stiffness_n_m": 18800.0
+        },
+        "rel_err": {
+         "D2 HW 180deg w2.5": -0.13484722133293361,
+         "D2 HW 90deg w5": -0.23778294832769245
+        }
+       }
+      ],
+      "grid_points": 369,
+      "latency_s": 0.085,
+      "on": [
+       "D2 HW 90deg w5",
+       "D2 HW 180deg w2.5"
+      ]
+     },
+     "route_latency_s": {
+      "best": 0.085,
+      "capped_rows": 0,
+      "grid": [
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": -0.036480317768220256
+        },
+        "latency_s": 0.0,
+        "objective": 0.036480317768220256
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": -0.032450062259152576
+        },
+        "latency_s": 0.005,
+        "objective": 0.032450062259152576
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": -0.032450062259152576
+        },
+        "latency_s": 0.01,
+        "objective": 0.032450062259152576
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": -0.0285222682502407
+        },
+        "latency_s": 0.015,
+        "objective": 0.0285222682502407
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": -0.0285222682502407
+        },
+        "latency_s": 0.02,
+        "objective": 0.0285222682502407
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": -0.02449171956361501
+        },
+        "latency_s": 0.025,
+        "objective": 0.02449171956361501
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": -0.02449171956361501
+        },
+        "latency_s": 0.03,
+        "objective": 0.02449171956361501
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": -0.02060846367421125
+        },
+        "latency_s": 0.035,
+        "objective": 0.02060846367421125
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": -0.02060846367421125
+        },
+        "latency_s": 0.04,
+        "objective": 0.02060846367421125
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": -0.01657921458385682
+        },
+        "latency_s": 0.045,
+        "objective": 0.01657921458385682
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": -0.01657921458385682
+        },
+        "latency_s": 0.05,
+        "objective": 0.01657921458385682
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": -0.012652063629247645
+        },
+        "latency_s": 0.055,
+        "objective": 0.012652063629247645
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": -0.012652063629247645
+        },
+        "latency_s": 0.06,
+        "objective": 0.012652063629247645
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": -0.008621816929862067
+        },
+        "latency_s": 0.065,
+        "objective": 0.008621816929862067
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": -0.008621816929862067
+        },
+        "latency_s": 0.07,
+        "objective": 0.008621816929862067
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": -0.00473884411326328
+        },
+        "latency_s": 0.075,
+        "objective": 0.00473884411326328
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": -0.00473884411326328
+        },
+        "latency_s": 0.08,
+        "objective": 0.00473884411326328
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": -0.0007097687138265113
+        },
+        "latency_s": 0.085,
+        "objective": 0.0007097687138265113
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": -0.0007097687138265113
+        },
+        "latency_s": 0.09,
+        "objective": 0.0007097687138265113
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": 0.003172982051706963
+        },
+        "latency_s": 0.095,
+        "objective": 0.003172982051706963
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": 0.003172982051706963
+        },
+        "latency_s": 0.1,
+        "objective": 0.003172982051706963
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": 0.007202888611728436
+        },
+        "latency_s": 0.105,
+        "objective": 0.007202888611728436
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": 0.007202888611728436
+        },
+        "latency_s": 0.11,
+        "objective": 0.007202888611728436
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": 0.01113073966107335
+        },
+        "latency_s": 0.115,
+        "objective": 0.01113073966107335
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": 0.01113073966107335
+        },
+        "latency_s": 0.12,
+        "objective": 0.01113073966107335
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": 0.015162298181098266
+        },
+        "latency_s": 0.125,
+        "objective": 0.015162298181098266
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": 0.015162298181098266
+        },
+        "latency_s": 0.13,
+        "objective": 0.015162298181098266
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": 0.019046754419793102
+        },
+        "latency_s": 0.135,
+        "objective": 0.019046754419793102
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": 0.019046754419793102
+        },
+        "latency_s": 0.14,
+        "objective": 0.019046754419793102
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": 0.02307750467017193
+        },
+        "latency_s": 0.145,
+        "objective": 0.02307750467017193
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": 0.02307750467017193
+        },
+        "latency_s": 0.15,
+        "objective": 0.02307750467017193
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": 0.026962198910665813
+        },
+        "latency_s": 0.155,
+        "objective": 0.026962198910665813
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": 0.026962198910665813
+        },
+        "latency_s": 0.16,
+        "objective": 0.026962198910665813
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": 0.030993736080294182
+        },
+        "latency_s": 0.165,
+        "objective": 0.030993736080294182
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": 0.030993736080294182
+        },
+        "latency_s": 0.17,
+        "objective": 0.030993736080294182
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": 0.034924568357789884
+        },
+        "latency_s": 0.175,
+        "objective": 0.034924568357789884
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": 0.034924568357789884
+        },
+        "latency_s": 0.18,
+        "objective": 0.034924568357789884
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": 0.03895750343746475
+        },
+        "latency_s": 0.185,
+        "objective": 0.03895750343746475
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": 0.03895750343746475
+        },
+        "latency_s": 0.19,
+        "objective": 0.03895750343746475
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": 0.04284542417912911
+        },
+        "latency_s": 0.195,
+        "objective": 0.04284542417912911
+       },
+       {
+        "capped": false,
+        "err_m": {
+         "D1 HW 0.40": 0.04284542417912911
+        },
+        "latency_s": 0.2,
+        "objective": 0.04284542417912911
+       }
+      ],
+      "objective": 0.0007097687138265113,
+      "on": [
+       "D1 HW 0.40"
+      ]
+     }
+    }
+   ],
+   "route_latency_s": 0.085,
+   "settled": true,
+   "verdict": {
+    "T1": false,
+    "T2": true,
+    "T3": true,
+    "met": false,
+    "table": [
+     {
+      "bound": 0.03,
+      "condition": "D1 HW 0.10",
+      "inside": true,
+      "mujoco": 0.0170697626166596,
+      "rover": 0.014876296934280919,
+      "status": "data insufficient"
+     },
+     {
+      "bound": 0.03,
+      "condition": "D1 HW 0.40",
+      "inside": true,
+      "mujoco": 0.08510180248075416,
+      "rover": 0.08581157119458067,
+      "status": "fit"
+     },
+     {
+      "bound": 0.03,
+      "condition": "D1 HW 0.50",
+      "inside": true,
+      "mujoco": 0.11237659931359727,
+      "rover": 0.0999600540889482,
+      "status": "data insufficient"
+     },
+     {
+      "bound": 3.2672,
+      "condition": "D2 HW 90deg w2.5",
+      "inside": false,
+      "mujoco": 35.099371881106265,
+      "rover": 40.839999999999996,
+      "status": "data insufficient"
+     },
+     {
+      "bound": 3.4256,
+      "condition": "D2 HW 90deg w5",
+      "inside": false,
+      "mujoco": 33.71711569823503,
+      "rover": 42.82,
+      "status": "fit"
+     },
+     {
+      "bound": 6.6688,
+      "condition": "D2 HW 180deg w2.5",
+      "inside": false,
+      "mujoco": 73.53102738198207,
+      "rover": 83.36,
+      "status": "fit"
+     },
+     {
+      "bound": 0.03,
+      "condition": "D3 HW 0.20 2.00m",
+      "inside": false,
+      "mujoco": -1.710709449932221e-09,
+      "rover": 0.1524,
+      "status": "data insufficient"
+     }
+    ]
+   },
+   "what": "lateral tyre compliance"
+  }
+ },
+ "winner": "S1+S2+S3"
+}

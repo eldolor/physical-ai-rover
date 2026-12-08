@@ -280,7 +280,7 @@ needs `requirements-mujoco.txt`; its tests and its contract row skip without it.
   until both repeat, and failing them: a value the
   body uses to compensate, not hardwood's friction) and a route latency of
   0.055 s (fitted on D1 at 0.40 m/s; the board loop reads a setpoint every
-  10 ms, so latencies inside one loop tie). `fits/hardwood_fit_v2.yaml`
+  10 ms, so latencies inside one loop tie). `sim/mujoco_body/fits/hardwood_fit_v2.yaml`
   (3.355) is the same set with the three pivot structures on (middle axle
   share 0.40, crowned tyre, lateral stiffness 1,000 N/m), friction 0.40 and
   latency 0.085 s: E1's pivots inside 8 % (worst -7.1 %), at friction's
@@ -460,7 +460,7 @@ each command by the set's latency, the friction and latency grids, E5's
 proposed constants, `evaluations/mujoco-3329/fit/results/fit.json`; 3.355:
 `pivot_structure.py`, `fit.py`'s commands and Rover values reused, each
 structure's joint grid with friction alternating with the latency, run on
-every core, `results/pivot_structure.json` keeping each grid's 25 best rows).
+every core, `evaluations/mujoco-3329/fit/results/pivot_structure.json` keeping each grid's 25 best rows).
 Videos are never committed.
 
 ## Interfaces

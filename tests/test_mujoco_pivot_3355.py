@@ -81,3 +81,68 @@ def test_options_refuse_what_they_cannot_build():
     for k in (0.0, -5.0, math.inf):
         with pytest.raises(ValueError):
             M.tyre_shape(load_params(tyre__lateral_stiffness_n_m=k), geo)
+
+
+# -- the record (pivot_structure.json) ------------------------------------------------
+
+@pytest.fixture(scope="module")
+def record():
+    return json.loads(RECORD_PATH.read_text())
+
+
+def _cond(s, name):
+    return next(r for r in s["verdict"]["table"] if r["condition"] == name)
+
+
+def test_each_structure_alone_failed_and_the_combination_met(record):
+    S = record["structures"]
+    expect = {"S1": (False, 0.255), "S2": (False, 0.145), "S3": (False, 0.213), "S1+S2+S3": (True, 0.071)}
+    assert set(S) == set(expect)
+    for k, (met, obj) in expect.items():
+        assert S[k]["verdict"]["met"] is met, k
+        assert S[k]["objective"] == pytest.approx(obj, abs=0.0006), k
+        assert S[k]["settled"] is True, k
+        assert S[k]["friction"] == 0.40, k                 # every one presses the floor
+        assert S[k]["verdict"]["T2"] and S[k]["verdict"]["T3"], k
+    assert S["S1"]["option"] == {"suspension__middle_load_share": 0.20}
+    assert S["S3"]["option"] == {"tyre__lateral_stiffness_n_m": 1000.0}
+    assert record["winner"] == "S1+S2+S3"
+    combo = S["S1+S2+S3"]
+    assert combo["option"] == {"suspension__middle_load_share": 0.40, "tyre__profile": "crowned",
+                               "tyre__lateral_stiffness_n_m": 1000.0}
+    assert combo["route_latency_s"] == 0.085
+    assert sorted(combo["at_bound"]) == ["friction", "tyre__lateral_stiffness_n_m"]
+
+
+def test_the_combination_per_condition(record):
+    s = record["structures"]["S1+S2+S3"]
+    want = {"D1 HW 0.40": (0.0856, True), "D2 HW 90deg w5": (39.77, True), "D2 HW 180deg w2.5": (86.02, True)}
+    for k, (v, inside) in want.items():
+        r = _cond(s, k)
+        assert r["status"] == "fit" and r["mujoco"] == pytest.approx(v, rel=1e-3) and r["inside"] is inside, k
+    # The turn is matched by a chassis/wheels ratio above the Rover's (0.44-0.47).
+    for k in ("D2 HW 90deg w5", "D2 HW 180deg w2.5"):
+        assert 0.48 < s["conditions"][k]["ratio"] < 0.51
+
+
+def test_the_v2_set_is_the_winner_and_reproduces_its_record(record):
+    import sys
+    fit = load_fit("hardwood_fit_v2")
+    combo = record["structures"]["S1+S2+S3"]
+    for k, v in combo["option"].items():
+        assert fit.overrides[k] == v
+    assert fit.overrides["tyre__friction"] == combo["friction"]
+    assert fit.harness["route_latency_s"] == combo["route_latency_s"]
+    sys.path.insert(0, str(FIT_DIR))
+    try:
+        got = _harness().measure_detail(fit.params, fit.harness["route_latency_s"])
+    finally:
+        sys.path.remove(str(FIT_DIR))
+    for k, c in combo["conditions"].items():
+        assert got[k]["value"] == pytest.approx(c["value"], abs=1e-9), k
+
+
+def test_hardwood_fit_is_unchanged():
+    fit = load_fit("hardwood_fit")
+    assert fit.overrides["tyre__friction"] == 0.21 and fit.harness["route_latency_s"] == 0.055
+    assert "suspension__middle_load_share" not in fit.overrides
