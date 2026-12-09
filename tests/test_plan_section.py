@@ -513,7 +513,7 @@ def _stacked_rebase(tmp_path):
 
 
 def _fresh(d):
-    return ps.render_index(ps.sections(str(d)))
+    return ps.render_index(ps.sections(str(d)), ps.categories(str(d)))
 
 
 def test_the_stacked_rebase_really_duplicates_rows(tmp_path):

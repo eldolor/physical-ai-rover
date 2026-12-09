@@ -689,13 +689,18 @@ def _no_entry(cell: str, words: bool = True) -> bool:
                         cell, re.IGNORECASE) is not None
 
 
-def _category(text: str) -> str:
-    """The section's primary category (3.362), parsed by plan_section."""
+def _plan_section():
+    """tools/plan_section.py, imported from beside this file (3.362)."""
     here = os.path.dirname(os.path.abspath(__file__))
     if here not in sys.path:
         sys.path.append(here)
     import plan_section
-    return plan_section.parse_category(text)[0]
+    return plan_section
+
+
+def _category(text: str) -> str:
+    """The section's primary category (3.362), parsed by plan_section."""
+    return _plan_section().parse_category(text)[0]
 
 
 def parse_steps(text: str, section: str) -> list:
@@ -1108,10 +1113,17 @@ def cmd_board(show_all=False, short=False, cwd=None, b=None, category=None) -> s
     rows = _rows(b, show_all)
     if short:
         rows = [r for r in rows if r[0] in ("mine", "claimed", "active", "free", "unknown")]
+    hidden = 0
     if category:                       # 3.362: one category's rows; a claim row by its section's
+        plan_section = _plan_section()
         of = {s["section"]: s.get("category", "") for s in b.steps}
-        rows = [r for r in rows if (r[1].get("category") or of.get(section_of(r[1]["id"]), ""))
-                == category]
+
+        def cat(step):
+            c = step.get("category") or of.get(section_of(step["id"]), "")
+            return c if c in plan_section.CATEGORIES else plan_section.UNCATEGORISED
+        hidden = sum(1 for r in rows if cat(r[1]) == plan_section.UNCATEGORISED
+                     and category != plan_section.UNCATEGORISED)
+        rows = [r for r in rows if cat(r[1]) == category]
     lines = []
     if b.remote_err:
         lines.append(f"WARNING: origin unreachable ({b.remote_err}): claims on origin are not "
@@ -1121,6 +1133,8 @@ def cmd_board(show_all=False, short=False, cwd=None, b=None, category=None) -> s
         lines.append(f"{label:9} {s['id']:10} {s['title'][:60]}" + (f"\n{'':20} {why}" if why else ""))
     if len(lines) == (1 if b.remote_err else 0):
         lines.append("no open steps")
+    if hidden:                         # never let a filter hide a row silently
+        lines.append(f"({hidden} row(s) with no category: board --category uncategorised)")
     return "\n".join(lines)
 
 
@@ -1888,10 +1902,10 @@ def main(argv):
         if "--category" in args:
             i = args.index("--category")
             category = args[i + 1] if i + 1 < len(args) else ""
-            sys.path.append(os.path.dirname(os.path.abspath(__file__)))
-            import plan_section
-            if category not in plan_section.CATEGORIES:
-                raise SystemExit(f"board --category: one of {', '.join(plan_section.CATEGORIES)}")
+            plan_section = _plan_section()
+            names = [*plan_section.CATEGORIES, plan_section.UNCATEGORISED]
+            if category not in names:
+                raise SystemExit(f"board --category: one of {', '.join(names)}")
         print(cmd_board(show_all="--all" in args, short="--short" in args, category=category))
     elif cmd == "next":
         print(cmd_next())

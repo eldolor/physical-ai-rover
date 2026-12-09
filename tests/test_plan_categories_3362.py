@@ -31,6 +31,22 @@ def test_the_category_line_is_parsed_with_and_without_a_second_name():
     assert ps.parse_category("# 3.1 x\n\nno line\n") == ("", "")
     late = "\n" * ps.CATEGORY_LINES + "*Category: safety.*\n"
     assert ps.parse_category(late) == ("", ""), "only the first lines are read"
+    for nl in ("\r\n", "\r"):
+        assert ps.parse_category(f"# 3.1 x{nl}{nl}*Category: twin.*{nl}") == ("twin", "")
+
+
+def test_the_tree_and_a_commit_read_the_same_category(tmp_path):
+    """index (the tree) and the gate (a blob) parse a CR file alike."""
+    for k in ("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE"):
+        os.environ.pop(k, None)
+    d = tmp_path / ps.DIR
+    d.mkdir(parents=True)
+    (d / "3.1-a.md").write_bytes("# 3.1 \u00e9\r\r*Category: rover.*\r".encode())
+    _git(tmp_path, "init", "-q", "-b", "dev")
+    _git(tmp_path, "add", "-A")
+    _git(tmp_path, "commit", "-q", "-m", "a")
+    assert ps.categories(str(tmp_path)) == ps.categories_at(str(tmp_path), "HEAD") == {
+        "3.1-a.md": "rover"}
 
 
 def test_a_missing_or_unknown_category_is_named(tmp_path):
@@ -119,6 +135,7 @@ def test_board_by_category_lists_only_that_category(repo, owners):  # noqa: F811
     assert ids(twin) == {i for i in ids(whole) if i.startswith("3.91.")} != set()
     assert sorted(rows(safety) + rows(twin)) == rows(whole)
     assert pc.cmd_board(cwd=repo, category="rover") == "no open steps"
+    assert pc.cmd_board(cwd=repo, category="uncategorised") == "no open steps"
     _, a = owners()
     pc.claim("3.90.A", cwd=repo, me=a)
     assert "3.90.A" in pc.cmd_board(cwd=repo, category="safety"), "a claimed step stays"
@@ -177,3 +194,18 @@ def test_two_sections_landing_in_categories_rebase_to_a_fresh_index(plan, monkey
     assert r.returncode == 0, r.stderr
     assert _out(mine, "status", "--porcelain") == ""
     assert ps.index_fresh_at(str(mine), "HEAD"), (mine / ps.INDEX).read_text()
+
+
+def test_a_section_with_no_category_is_never_hidden_silently(repo):  # noqa: F811
+    _categorise(repo, "3.90-test.md", "safety")      # 3.91 keeps no category
+    _git(repo, "commit", "-qam", "one category")
+    _git(repo, "push", "-q", "origin", "dev")
+    _git(repo, "fetch", "-q", "origin")
+    ids = lambda t: {l.split()[1] for l in t.splitlines()  # noqa: E731
+                     if l[:1] not in (" ", "(")}
+    safety = pc.cmd_board(cwd=repo, category="safety")
+    assert ids(safety) and all(i.startswith("3.90.") for i in ids(safety))
+    assert "row(s) with no category: board --category uncategorised" in safety
+    rest = pc.cmd_board(cwd=repo, category="uncategorised")
+    assert ids(rest) and all(i.startswith("3.91.") for i in ids(rest))
+    assert "no category:" not in rest
