@@ -235,6 +235,8 @@ section's own file has the numbers, failed criteria and review rounds.
 * 3.228.B (`2a1db34d`): the trip home backs out of a tight spot: it starts with an escape when wedged (REVERSE along the track, then the turns), and the brain passes an `astern_occluded` REVERSE to the robot server, which keeps the last word. B1 FAILED (25 of 40 docked, bar 80 %); C (real nav2) is the desktop's.
 * 3.225: the trip home's battery reserve (3.156 D3) reads the pack, not the motors' sag. `GET /battery` adds `at_rest` (no wheel turned for 0.5 s); `HomeBudget` measures drain within one kind of reading (rest against rest, loaded against loaded) and carries the latest rested reading forward; a body that does not say keeps the window's highest reading. 3.140's two first surveys (2026-11-26) ended at ~100 s on a sag read as a 22 V/h drain; replayed, neither ends. Recovery after 0.5 s of rest is a known limit until 3.137.E.
 
+* 3.359 (merged, NOT deployed): an end-of-mission debrief for every find and survey (`control/debrief.py`, recorded by `MissionRunner`): headline, the target funnel with the local models' peak score and near misses, the cloud ledger with local-versus-cloud agreement, time by activity and the survey's coverage; cost priced from `/navigate`'s `usage` where it came back, else estimated. `status.debrief`, `debrief.json` beside the report (`GET /mission/reports/{id}`), a Home card ("How the search went"). The simulator reads "sim ground truth" and claims no score. D1-D10 met; a twin view of past debriefs and a map pin are not built.
+
 ## ROS and maps
 
 * 3.38-3.40: smear 0.03 m. 3.67: inflation 0.35 m.
