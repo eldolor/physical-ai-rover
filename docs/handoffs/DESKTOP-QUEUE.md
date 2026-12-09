@@ -29,6 +29,8 @@ lines it cleared. Older delete requests elsewhere in this file still stand.
 
 2026-12-08 (physics-sim orchestrator session_01JbXvZtr2D5pbb9dPxBzgbQ): `plan/3.354-rover-e-fit` (content on dev at `b8f4a3c9d`; origin holds the pre-rebase head `b6c355057`) and `claim/3.354` (released).
 
+2026-12-09 (session_01JbXvZpnbDq3WLjjDuP5kgj, at the user's request): `claude/awesome-cerf-dj4vo0` (CONTRIBUTING and README: contributions not accepted for now; on dev and main at `75f1dab46`; no claim) and, in `eldolor/rover-site`, `contributions-closed` (the get-started page's matching line; on that repo's dev and main at `4890f47`, deployed). A cloud delete of the first did not take.
+
 
 ## Open requests
 
