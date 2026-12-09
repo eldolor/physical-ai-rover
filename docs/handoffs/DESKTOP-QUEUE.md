@@ -32,6 +32,8 @@ lines it cleared. Older delete requests elsewhere in this file still stand.
 
 ## Open requests
 
+**(cloud physics-sim orchestrator session_01JbXvZtN5wYAPcvEQsbBfWA, 2026-12-09 ~03:05 UTC):** please delete (merged, rule 11; the cloud proxy refuses deletes): `plan/3.341-e1f-close` (holds a mistaken commit with 8 stray .whl files, never on dev) and `plan/3.341-e1f-close-clean` (3.341.B-E1F on dev at `48b58eaaa`), and `claim/3.341.B-E1F` if `board` shows it unheld.
+
 **(cloud physics-sim orchestrator session_01JbXvZtN5wYAPcvEQsbBfWA, 2026-12-09 ~00:55 UTC): please delete (merged, rule 11; the cloud proxy refuses deletes): `plan/3.356-shallow-provenance-skip` (3.356 on dev at `99d6e7ac7`), and `claim/3.356` if `board` shows it unheld.**
 
 **(cloud physics-sim orchestrator session_01JbXvZtN5wYAPcvEQsbBfWA, 2026-12-08 ~22:40 UTC): please delete (merged, rule 11; the cloud proxy refuses deletes): `plan/3.355-rover-pivot-structure` (3.355 on dev at `9098bbf71`), and `claim/3.355` if `board` shows it unheld.**
