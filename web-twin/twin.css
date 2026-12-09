@@ -333,6 +333,38 @@ button.is-busy { pointer-events: none; opacity: 0.8; }
 .stairs-state { font-size: var(--fs-body); color: var(--text); margin: 6px 0;
   padding: 6px 10px; border-left: 4px solid var(--map-stairs); text-align: left; }
 #world-map.drawing { touch-action: none; cursor: crosshair; }
+/* 3.359: the end-of-mission debrief. */
+.debrief { margin-top: var(--space-2); padding: var(--space-3); border: 1px solid var(--border-strong);
+  border-radius: var(--radius-lg); background: var(--surface-raised); display: flex; flex-direction: column;
+  gap: var(--space-2); }
+.debrief[hidden], .debrief-more[hidden] { display: none; }
+.debrief-title { margin: 0; font-size: var(--fs-md); font-weight: 700; color: var(--text); }
+.debrief-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2); }
+.debrief-tile { padding: var(--space-2); border-radius: var(--radius-md); background: var(--surface); }
+.debrief-tile .k { display: block; font-size: var(--fs-small); color: var(--text-dim); }
+.debrief-tile .v { display: block; font-size: var(--fs-md); font-weight: 700; color: var(--text);
+  font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.debrief-lines { margin: 0; padding-left: var(--space-4); font-size: var(--fs-body); line-height: var(--lh-body);
+  color: var(--text); display: flex; flex-direction: column; gap: var(--space-1); }
+.debrief-toggle { min-height: var(--target); }
+.debrief-more { display: flex; flex-direction: column; gap: var(--space-3); font-size: var(--fs-body); }
+.debrief-more h4 { margin: 0 0 var(--space-1); font-size: var(--fs-small); color: var(--text-dim);
+  text-transform: uppercase; letter-spacing: 0.06em; }
+.debrief-miss { display: flex; align-items: center; gap: var(--space-2); margin: 0 0 var(--space-1); }
+.debrief-miss img { width: 64px; height: 48px; object-fit: cover; border-radius: var(--radius-sm); flex: none; }
+.debrief-miss img[hidden] { display: none; }
+.debrief-calls { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.debrief-calls th, .debrief-calls td { text-align: left; padding: 2px 4px; border-bottom: 1px solid var(--border-strong); }
+.debrief-calls .reason { color: var(--text-dim); font-size: var(--fs-small); }
+.debrief-bar { display: flex; height: 12px; border-radius: var(--radius-pill); overflow: hidden; background: var(--surface); }
+.debrief-bar span { display: block; height: 100%; }
+.debrief-legend { list-style: none; margin: var(--space-1) 0 0; padding: 0; display: flex; flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3); font-size: var(--fs-small); color: var(--text-dim); }
+.debrief-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 4px;
+  vertical-align: -1px; }
+.debrief-curve { color: var(--accent-primary); display: block; }
+.debrief-notes { margin: 0; padding-left: var(--space-4); font-size: var(--fs-small); color: var(--text-dim); }
+
 /* 3.162: what the last mission saw. */
 .saw { margin-top: 8px; display: flex; flex-direction: column; gap: 6px; }
 .saw[hidden], .saw-found[hidden], .saw-items[hidden], .saw-box[hidden], #saw-open[hidden] { display: none; }

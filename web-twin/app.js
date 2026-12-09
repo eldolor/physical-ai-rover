@@ -37,6 +37,7 @@ import { state } from "./js/state.js";
 import { redrawVoicedStatus, setVoicedConnStatus, setConnStatus } from "./js/connstatus.js";
 import { createFindReader, renderFindReading } from "./js/request.js";
 import { createLastSeen, lastSeenView } from "./js/last_seen.js";
+import { debriefView, curveSvg } from "./js/debrief.js";
 import { createReading, readingView } from "./js/reading.js";
 
 (function () {
@@ -3808,6 +3809,7 @@ import { createReading, readingView } from "./js/reading.js";
   document.getElementById("btn-rooms").onclick = openRooms;
   document.getElementById("saw-found").onclick = showSawFound;
   document.getElementById("saw-open").onclick = openSawList;
+  document.getElementById("debrief-toggle").onclick = function () { setDebriefOpen(!state.debriefOpen); };   // 3.359
   document.getElementById("saw-delete").onclick = deleteSaw;
   document.getElementById("saw-close").onclick = closeSaw;
   document.addEventListener("keydown", function (ev) {
@@ -4409,6 +4411,107 @@ import { createReading, readingView } from "./js/reading.js";
     const cls = BRAIN_OUTCOME_CLASS[r.outcome];
     return { text: words + ".", kind: cls === "safe" ? "found" : cls ? "warn" : "idle" };
   }
+  // ---------- 3.359: the end-of-mission debrief ----------
+  // Shown once a mission has ended and its status carries `debrief` (or the
+  // saved report does, after a brain restart). Redrawn only when the debrief
+  // or the voice changes: it is read on every poll.
+  var DEBRIEF_COLOURS = {
+    driving: "var(--accent-safe)", turning: "var(--accent-primary)", navigating: "var(--accent-safe)",
+    waiting: "var(--text-dim)", blocked: "var(--accent-alert)", held_by_person: "var(--accent-warn)",
+    cooldown: "var(--accent-warn)", returning: "var(--accent-primary)", charging: "var(--accent-warn)",
+    other: "var(--border-strong)"
+  };
+
+  function debriefOf(status) {
+    if (!status || status.running) return null;
+    if (status.debrief) return status.debrief;
+    var rep = state.sawReport;
+    return rep && rep.debrief && sawMatches(rep, status) ? rep.debrief : null;
+  }
+
+  function renderDebrief(status) {
+    var el = document.getElementById("debrief");
+    if (!el) return;
+    var d = debriefOf(status);
+    var key = d ? JSON.stringify([d.mission_id, d.headline, engineerMode()]) : null;
+    if (key === state.debriefKey) return;
+    state.debriefKey = key;
+    var view = d ? debriefView(d, t, escapeHtml, engineerMode()) : null;
+    el.hidden = !view;
+    if (!view) { state.debriefOpen = false; return; }
+    state.debriefFor = d;
+    document.getElementById("debrief-title").textContent = view.title;
+    var tiles = document.getElementById("debrief-tiles");
+    tiles.innerHTML = view.tiles.map(function (x) {
+      return '<div class="debrief-tile"><span class="k">' + escapeHtml(x.label) + '</span><span class="v">'
+        + escapeHtml(x.value) + "</span></div>";
+    }).join("");
+    document.getElementById("debrief-lines").innerHTML =
+      view.lines.map(function (l) { return "<li>" + l + "</li>"; }).join("");
+    var more = document.getElementById("debrief-more");
+    var parts = [];
+    if (view.misses.length) {
+      parts.push("<div><h4>" + escapeHtml(t("debrief.missesTitle")) + "</h4>" + view.misses.map(function (m, i) {
+        return '<p class="debrief-miss"><img hidden alt="" data-frame="' + escapeHtml(m.frame || "") + '">'
+          + "<span>" + m.text + "</span></p>";
+      }).join("") + "</div>");
+    }
+    if (view.calls.length) {
+      parts.push("<div><h4>" + escapeHtml(t("debrief.callsTitle")) + '</h4><table class="debrief-calls"><thead><tr>'
+        + ["headStep", "headWhy", "headLocal", "headCloud", "headFollowed"].map(function (k) {
+          return "<th>" + escapeHtml(t("debrief." + k)) + "</th>"; }).join("") + "</tr></thead><tbody>"
+        + view.calls.map(function (c) {
+          return "<tr><td>" + escapeHtml(c.step) + "</td><td>" + c.why + "</td><td>" + c.local + "</td><td>"
+            + c.cloud + "</td><td>" + escapeHtml(c.followed) + "</td></tr>"
+            + (c.reason ? '<tr><td></td><td class="reason" colspan="4">' + c.reason + "</td></tr>" : "");
+        }).join("") + "</tbody></table></div>");
+    }
+    if (view.time.length) {
+      parts.push("<div><h4>" + escapeHtml(t("debrief.timeTitle")) + '</h4><div class="debrief-bar">'
+        + view.time.map(function (b) {
+          return '<span style="width:' + (b.share * 100).toFixed(1) + "%;background:" + DEBRIEF_COLOURS[b.key]
+            + '"></span>'; }).join("") + '</div><ul class="debrief-legend">'
+        + view.time.map(function (b) {
+          return '<li><i style="background:' + DEBRIEF_COLOURS[b.key] + '"></i>' + escapeHtml(b.label) + " "
+            + escapeHtml(Math.round(b.s) + " s") + "</li>"; }).join("") + "</ul></div>");
+    }
+    if (view.curve) {
+      parts.push("<div><h4>" + escapeHtml(t("debrief.curveTitle")) + "</h4>" + curveSvg(view.curve, 300, 48) + "</div>");
+    }
+    if (view.notes.length) {
+      parts.push('<ul class="debrief-notes">' + view.notes.map(function (n) { return "<li>" + n + "</li>"; }).join("")
+        + "</ul>");
+    }
+    more.innerHTML = parts.join("");
+    setDebriefOpen(!!state.debriefOpen);
+  }
+
+  function setDebriefOpen(open) {
+    state.debriefOpen = open;
+    var more = document.getElementById("debrief-more");
+    var btn = document.getElementById("debrief-toggle");
+    more.hidden = !open;
+    btn.textContent = t(open ? "debrief.hide" : "debrief.details");
+    btn.setAttribute("aria-expanded", open ? "true" : "false");
+    if (open) loadDebriefFrames();
+  }
+
+  // The pictures the debrief cites, from the brain's report store; one that
+  // is not there (yet) stays hidden and is asked again on the next open.
+  function loadDebriefFrames() {
+    var d = state.debriefFor;
+    if (!d || !d.mission_id) return;
+    document.querySelectorAll("#debrief-more img[data-frame]").forEach(function (img) {
+      var name = img.getAttribute("data-frame");
+      if (!name || !img.hidden) return;
+      sawImage(d.mission_id, name).then(function (url) {
+        if (state.debriefFor !== d) return;
+        img.src = url;
+        img.hidden = false;
+      }, function () {});
+    });
+  }
+
   // ---------- 3.162: what the last mission saw ----------
   // After a mission ends, the brain's newest report (GET /mission/reports):
   // the frame its identity check judged, shown on the card (1 tap opens it,
@@ -4633,6 +4736,7 @@ import { createReading, readingView } from "./js/reading.js";
       return;
     }
     const card = missionCardText(state.lastBrainStatus);
+    renderDebrief(state.lastBrainStatus);   // 3.359
     loadSaw(state.lastBrainStatus);      // 3.162: once per ended mission
     loadSchedules(false);                // 3.163.B: at most every 20 s
     // Only on a change: the card is read on every poll.

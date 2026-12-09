@@ -1059,6 +1059,26 @@ uploaded. On a real robot schedules stay off until the unattended checks pass
 (3.158.D), on the user's word; the panel says so. Screenshots:
 `docs/evaluations/twin-3.163-*.png`.
 
+**How the search went** (3.359). When a find or a survey ends, a debrief
+card shows under the mission card, in both voices: time taken, distance
+driven, floor seen (or steps), and cloud checks with their cost (measured
+from the tokens the cloud reported, `~` where estimated, "price unknown" for
+a model with no price). Its lines say how close the robot came -- the best
+score its own camera check gave the target, with the models' names, the
+step and the time; on the simulator, plainly that the simulator said what
+was in view and there is no camera score -- the funnel from pictures looked
+at to a confirmed find, the first glimpse, why the cloud was asked and how
+often it agreed with the robot's camera; a survey adds the rooms named,
+when 90% of the floor it would see had been seen, and what it noticed.
+**Details** opens the closest calls (each sighting that did not become the
+find, with its picture, score and what stopped it), the last 12 cloud
+checks (step, why, what the robot's camera said, what the cloud said,
+whether the robot did what it said), where the time went as a bar, and a
+survey's floor-seen curve. Engineer mode adds latencies, the model priced
+and the agreement table. The debrief is also saved beside the report
+(`GET /mission/reports/{id}`'s `debrief`), so it is shown again after a
+brain restart.
+
 **What it saw** (3.162).
 After a mission ends, Home shows the picture the robot judged to be the
 target, under the one-sentence card: one tap opens it full size and says

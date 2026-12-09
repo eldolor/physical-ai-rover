@@ -273,8 +273,24 @@ def to_scene(result: dict, target_object: str) -> dict:
                if "action" in result else {}),
             **({"model_id": str(result["model_id"])[:100]}
                if result.get("model_id") else {}),
+            # 3.359: the tokens the service reports for this call (its
+            # Converse `usage`), so a mission's debrief prices what was
+            # billed rather than an estimate. Numbers only; absent when the
+            # service sent none.
+            **({"usage": usage} if (usage := _usage_of(result)) else {}),
         },
     }
+
+
+def _usage_of(result: dict) -> Optional[dict]:
+    """3.359: `{"input_tokens", "output_tokens"}` as integers, or None."""
+    usage = result.get("usage")
+    if not isinstance(usage, dict):
+        return None
+    out = {k: int(usage[k]) for k in ("input_tokens", "output_tokens")
+           if isinstance(usage.get(k), (int, float)) and not isinstance(usage.get(k), bool)
+           and usage[k] >= 0}
+    return out or None
 
 
 def vision_fn_for(

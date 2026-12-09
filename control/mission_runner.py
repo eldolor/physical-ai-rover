@@ -84,6 +84,7 @@ from brain.watch_list import normalise as watch_list_normalise
 from brain.watch_list import watch_block
 from brain.memory import MissionMemory
 from brain.mission_report import map_coverage
+from control import debrief as debrief_mod     # 3.359
 from brain.navigate import CloudUnavailable
 from brain import room_names
 from brain import room_labels as room_labels_mod
@@ -97,7 +98,7 @@ from robot.interface import (AUTONOMY_LAPSED, BATTERY_CHECK, BATTERY_POWEROFF, B
                              driver_priority)
 from robot.motion import SafetyViolation
 from world import nogo
-from world.interface import NullWorld, WorldInterface
+from world.interface import CELL_FREE, NullWorld, WorldInterface
 
 logger = logging.getLogger("mission_runner")
 
@@ -286,6 +287,9 @@ ARRIVED_UNCONFIRMED = "arrived_unconfirmed"
 END_STATES = (FOUND, EXHAUSTED, OUT_OF_BUDGET, CANCELLED)
 # The end states that carry a "where it looked" report (E3-E5).
 REPORTED = (EXHAUSTED, OUT_OF_BUDGET, CANCELLED)
+# 3.359: how long the debrief waits on the report's map read before it is
+# built without the coverage figure.
+DEBRIEF_REPORT_WAIT_S = 2.0
 
 # 3.70 E1: the names written before 3.70, and what each is read as. Old
 # records (mission logs, metrics rows, run JSON under `evaluations/`) are
@@ -1636,6 +1640,18 @@ class MissionRunner:
         self.finished = threading.Event()
         # 3.70: set once `status.report` is final (built, or none is due).
         self.report_done = threading.Event()
+        # 3.359: the end-of-mission debrief. The recorder is built at start;
+        # `debrief_done` is set once `status.debrief` is final (built, or the
+        # mission never started); `debrief_sink(debrief, frames)` saves it.
+        self._db: Optional[debrief_mod.DebriefRecorder] = None
+        self._db_lock = threading.Lock()
+        self._db_closed = False
+        self._db_step: Optional[tuple] = None
+        self._db_phase: Optional[str] = None
+        self._db_error_logged = False
+        self._debrief: Optional[dict] = None
+        self.debrief_done = threading.Event()
+        self.debrief_sink: Optional[Callable] = None
         self._last_action: Optional[str] = None
         # R1's readout (PLAN-ros-alignment.md). How many turns the mission
         # has made, how many REVERSED the one before (LEFT straight after
@@ -1844,6 +1860,7 @@ class MissionRunner:
             self._outcome = RUNNING
             self._started_at = time.monotonic()
             self._started_clock = self.clock()
+            self._db_begin()
             # 3.208: the link's silence is counted from here at the latest.
             self._link_answered_at = self._started_clock
             self._link_paused_at = 0.0
@@ -1881,6 +1898,18 @@ class MissionRunner:
         if not self._running:
             return False
         self._tick_began = time.monotonic()
+        # 3.359: what this tick is, read before it runs, for the time buckets.
+        phase = (debrief_mod.CHARGING if self._charging is not None
+                 else debrief_mod.RETURNING if self._pending_end is not None
+                 else debrief_mod.HELD if self._held is not None
+                 else debrief_mod.COOLDOWN if self._cooldown_until is not None else None)
+        self._db_step = None
+        try:
+            return self._tick_body()
+        finally:
+            self._db_spend(phase)
+
+    def _tick_body(self) -> bool:
         if self._charging is not None:
             return self._charge_tick()
         if self._pending_end is not None:
@@ -2085,6 +2114,7 @@ class MissionRunner:
             # a recorder reading between the two filed it as unperceived).
             self._note_decision(result)
             self._file_reading(result)
+            self._db_note_step(result)
             self._last_frame_seq = (
                 (result.frame or {}).get("metadata", {}).get("seq")
                 if isinstance(result.frame, dict) else None
@@ -2852,7 +2882,10 @@ class MissionRunner:
         if take is None:
             return []
         try:
-            return list((take(final=True) if final else take()) or [])
+            answers = list((take(final=True) if final else take()) or [])
+            if answers:
+                self._db_call("cloud", answers)      # 3.359: the ledger
+            return answers
         except (Exception, CancelledError) as e:  # noqa: BLE001 -- a record never
             # costs a tick, nor the stop `_finish` runs it before (3.55); a
             # cancelled future's CancelledError is a BaseException (round 3)
@@ -2991,6 +3024,8 @@ class MissionRunner:
                 # Where it looked (E3-E5): set once the robot has stopped, so
                 # None for a moment after `running` turns False.
                 "report": dict(self._report) if self._report else None,
+                # 3.359: the end-of-mission debrief, once built (control/debrief.py).
+                "debrief": self._debrief,
                 "budget": {
                     "time_limit_s": self.mission_time_limit_s,
                     "elapsed_s": (round(elapsed, 1) if elapsed is not None else None),
@@ -3203,17 +3238,21 @@ class MissionRunner:
         # paced itself on frame count for a while.
         try:
             frame = {**frame, "odometry": self.robot.get_odometry()}
+            self._db_call("odometry", frame["odometry"])     # 3.359: distance driven
         except Exception as e:  # noqa: BLE001
             logger.debug("odometry unavailable this frame: %s", e)
         if self.mission_policy.paid_call_per_step:
             with self._lock:
                 self._cloud_calls += 1
+        began = time.monotonic()
         try:
             return call_with_timeout(self.vision_fn, frame, timeout_s=self.vision_timeout_s)
         except TimeoutError as e:
             raise VisionUnavailable(f"vision timed out after {self.vision_timeout_s}s") from e
         except Exception as e:  # noqa: BLE001
             raise VisionUnavailable(f"vision call failed: {e}") from e
+        finally:
+            self._db_call("vision_wall", time.monotonic() - began)   # 3.359
 
     def confirm_timeout_s(self) -> float:
         """3.56: the arrival confirmation's own deadline, never longer than
@@ -3595,6 +3634,140 @@ class MissionRunner:
             return False
         self.idle(LINK_RETRY_S)
         return self._running
+
+    # ---------- 3.359: the end-of-mission debrief ----------
+
+    def _db_begin(self) -> None:
+        """At start, under `_lock`: the recorder, its clock mark set."""
+        try:
+            self._db = debrief_mod.DebriefRecorder(
+                target=self.memory.target_object, job=self.job, policy=self.policy,
+                explores=bool(self.explores))
+            self._db.start(self.clock())
+        except Exception as e:  # noqa: BLE001 -- a debrief never stops a mission
+            logger.warning("debrief: recorder not started: %s", e)
+            self._db = None
+
+    def _db_call(self, name: str, *args) -> None:
+        """One recorder call, timed and guarded: it never raises, and after
+        the end only the build reads the recorder (3.359 D7)."""
+        db = self._db
+        if db is None:
+            return
+        t0 = time.perf_counter()
+        try:
+            with self._db_lock:
+                if self._db_closed and name != "cloud":
+                    return
+                getattr(db, name)(*args)
+                db.own_cost((time.perf_counter() - t0) * 1000.0)
+        except Exception as e:  # noqa: BLE001
+            if not self._db_error_logged:
+                self._db_error_logged = True
+                logger.warning("debrief: %s not recorded: %s", name, e)
+
+    def _db_at(self) -> float:
+        try:
+            return float(self.clock() - (self._started_clock or 0.0))
+        except Exception:  # noqa: BLE001
+            return 0.0
+
+    def _db_note_step(self, result) -> None:
+        """The step hook, on the tick thread under `_lock`: the step, and a
+        coverage sample from the explore agent's own map (no read)."""
+        self._db_step = (result.action, bool(result.executed))
+        self._db_call("step", result, self._db_at())
+        if self.explores:
+            try:
+                seen = getattr(self.agent, "seen", None)
+                res = getattr(self.agent, "seen_res", None) or 0
+                seen_m2 = len(seen) * res * res if seen is not None else None
+                m = getattr(self.agent, "_last_map", None)
+                free = None
+                if isinstance(m, dict) and m.get("cells") is not None and m.get("resolution_m"):
+                    cells = m["cells"]
+                    n = cells.count(CELL_FREE) if hasattr(cells, "count") else \
+                        sum(1 for c in cells if c == CELL_FREE)
+                    free = n * float(m["resolution_m"]) ** 2
+                self._db_call("coverage_sample", self._db_at(), seen_m2, free)
+            except Exception as e:  # noqa: BLE001
+                if not self._db_error_logged:
+                    self._db_error_logged = True
+                    logger.warning("debrief: coverage not sampled: %s", e)
+
+    def _db_bucket(self, phase: Optional[str]) -> str:
+        if phase in (debrief_mod.CHARGING, debrief_mod.RETURNING, debrief_mod.HELD):
+            return phase
+        if self._db_step is not None:
+            action, executed = self._db_step
+            return debrief_mod.bucket_for(action, executed, bool(self.explores))
+        return phase or debrief_mod.OTHER
+
+    def _db_spend(self, phase: Optional[str]) -> None:
+        self._db_phase = phase
+        self._db_call("spend", self._db_bucket(phase), self.clock())
+
+    def _db_close(self, outcome: str) -> None:
+        """At the end, with no I/O: the last tick's time, the find marked,
+        and the recorder closed to every feed but late cloud answers."""
+        if self._db is None:
+            return
+        try:
+            end = self._ended_clock if self._ended_clock is not None else self.clock()
+            self._db_call("spend", self._db_bucket(self._db_phase), end)
+            if outcome == FOUND:
+                self._db_call("found", float(end - (self._started_clock or 0.0)))
+        finally:
+            with self._db_lock:
+                self._db_closed = True
+
+    def _debrief_in_background(self, outcome: str, note: str) -> None:
+        """Build the debrief once the report (its map read) has landed, or
+        DEBRIEF_REPORT_WAIT_S has passed; then `status.debrief` and the sink."""
+        try:
+            self.report_done.wait(DEBRIEF_REPORT_WAIT_S)
+            with self._lock:
+                report = dict(self._report) if self._report else {}
+                rooms = set(self.memory.visited_rooms)
+                rooms.update(getattr(self.agent, "rooms_entered", ()) or ())
+                report.setdefault("rooms_entered", sorted(rooms))
+                elapsed = self._elapsed_s()
+                paused = self._paused_s()
+                stats = self._policy_stats()
+                if stats is None and self._tier:
+                    stats = (self._tier or {}).get("stats")
+                verdicts = list(getattr(self.agent, "arrival_verdicts", ()) or ())
+                survey = (self.room_labeller.status()
+                          if self.room_labeller and not self.find_room_labels else None)
+                explore = ({"goals_sent": getattr(self.agent, "goals_sent", None),
+                            "goals_failed": getattr(self.agent, "goals_failed", None),
+                            "last_event": getattr(self.agent, "last_event", None)}
+                           if self.explores else None)
+                inv = None
+                if self.inventory is not None:
+                    rows = (self.inventory_report() or {}).get("reported") or []
+                    inv = [{"label": r.get("label"), "belief": round(float(r.get("belief") or 0), 2),
+                            "looks": r.get("hits"), "room": r.get("room")}
+                           for r in sorted(rows, key=lambda r: -float(r.get("belief") or 0))[:12]]
+                label_calls = getattr(self.room_labeller, "calls", None) if self.room_labeller else None
+                vision_calls = self._cloud_calls if self.mission_policy.paid_call_per_step else None
+                holds = {"count": self._holds, "held_s": round(self._person_held_s(), 1)}
+            with self._db_lock:
+                debrief = self._db.build(
+                    outcome=outcome, end_reason=note, elapsed_s=elapsed, paused_s=paused,
+                    tier_stats=stats, arrival_verdicts=verdicts, report=report,
+                    vision_cloud_calls=vision_calls, survey=survey, explore=explore,
+                    inventory=inv, room_label_calls=label_calls, holds=holds)
+                frames = self._db.frames()
+            debrief["mission_id"] = self.report_id
+            with self._lock:
+                self._debrief = debrief
+            if self.debrief_sink is not None:
+                self.debrief_sink(debrief, frames)
+        except Exception as e:  # noqa: BLE001 -- a debrief lost, never the mission
+            logger.warning("debrief not built: %s", e)
+        finally:
+            self.debrief_done.set()
 
     def _policy_stats(self) -> Optional[dict]:
         """The policy's own counters, or None. The held `_tier` is the last
@@ -4153,6 +4326,7 @@ class MissionRunner:
                 except Exception as e:  # noqa: BLE001
                     logger.warning("inventory summary failed: %s", e)
             self._log_line(f"mission ended ({outcome}): {note}")
+        self._db_close(outcome)     # 3.359: no I/O; the build runs on its own thread below
         if self._navigator is not None:
             # 3.76 C1: the mission's own nav2 goal, which the brain's stop
             # spares, is cancelled too -- started first, beside the stop, and
@@ -4205,6 +4379,13 @@ class MissionRunner:
         _close_quietly(self.stairs)          # 3.244: its VLM worker and client
         self._finish_inventory()
         self._finish_saw(outcome, note)
+        # 3.359: after the saw's save is queued, so the debrief lands in its
+        # directory; on a thread: it waits on the report's map read.
+        if self._db is not None:
+            threading.Thread(target=self._debrief_in_background, args=(outcome, note),
+                             daemon=True, name="mission-debrief").start()
+        else:
+            self.debrief_done.set()
         # One metrics row per mission, on a daemon thread. Last, and
         # after the policy is closed, so the latency samples are complete.
         # It can never fail a mission -- control/metrics_client.py holds

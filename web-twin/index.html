@@ -32,6 +32,7 @@
 <link rel="modulepreload" href="js/connstatus.js">
 <link rel="modulepreload" href="js/request.js">
 <link rel="modulepreload" href="js/last_seen.js">
+<link rel="modulepreload" href="js/debrief.js">
 <link rel="modulepreload" href="js/reading.js">
 </head>
 <body>
@@ -234,6 +235,15 @@
       <!-- 3.132 Stage 3: the mission in one sentence, for a person at home.
            The telemetry rows below are Engineer mode's. -->
       <div class="mission-card op-only" id="mission-card" data-state="none" hidden></div>
+      <!-- 3.359: the end-of-mission debrief -- how close it came, what it asked
+           the cloud, where the time went. Both voices; drawn by js/debrief.js. -->
+      <section class="debrief" id="debrief" aria-label="Mission debrief" hidden>
+        <h3 class="debrief-title" id="debrief-title"></h3>
+        <div class="debrief-tiles" id="debrief-tiles"></div>
+        <ul class="debrief-lines" id="debrief-lines"></ul>
+        <button class="debrief-toggle" id="debrief-toggle" type="button" aria-expanded="false" aria-controls="debrief-more"></button>
+        <div class="debrief-more" id="debrief-more" hidden></div>
+      </section>
       <!-- 3.156.E (D6): the trip home after the mission's end, or its
            charge, in plain words; Engineer mode's row is "Return" below. -->
       <div class="mission-return op-only" id="mission-return" data-state="none" hidden></div>

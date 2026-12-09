@@ -22,7 +22,12 @@ ignored by git):
   frame's);
 * `thumbs/<n>.jpg` -- the best look of each landmark, cropped to its box,
   THUMB_PX on the long side, at most THUMB_MAX_BYTES; at most MAX_THUMBS,
-  the highest belief kept.
+  the highest belief kept;
+* `debrief.json` and `debrief/<n>.jpg` -- 3.359's end-of-mission debrief
+  (`control/debrief.py`) and the frames it cites (the peak sighting and the
+  near misses), at most DEBRIEF_MAX_BYTES and DEBRIEF_FRAMES. Attached on
+  their own (`attach_debrief`), after the report: built later, they wait on
+  the report's map read. A report saved again keeps them.
 
 Bounded: a mission at most MISSION_MAX_BYTES, the store at most KEEP
 missions and STORE_MAX_BYTES, the oldest deleted first. A mission is written
@@ -66,6 +71,11 @@ REPORT_MAX_BYTES = 20_000        # report.json's share of a mission's bytes
 ORPHAN_S = 600.0                 # a hidden temp or half-deleted directory older than this is swept
 ID_RE = re.compile(r"[A-Za-z0-9_.-]{1,80}")
 THUMB_RE = re.compile(r"thumbs/([0-9]{1,3})\.jpg")
+DEBRIEF_FILE = "debrief.json"
+DEBRIEF_DIR = "debrief"
+DEBRIEF_MAX_BYTES = 16_384
+DEBRIEF_FRAMES = 4
+DEBRIEF_RE = re.compile(r"debrief/([0-9])\.jpg")
 
 
 class ReportRefused(ValueError):
@@ -143,6 +153,24 @@ def _write(path: Path, data: bytes) -> None:
         fh.write(data)
         fh.flush()
         os.fsync(fh.fileno())
+
+
+def _write_whole(path: Path, data: bytes) -> None:
+    """A file a reader sees whole or not at all: written aside, then renamed."""
+    tmp = path.with_name(f".{path.name}.{os.getpid()}.{time.monotonic_ns()}")
+    try:
+        _write(tmp, data)
+        os.replace(tmp, path)
+    finally:
+        tmp.unlink(missing_ok=True)
+
+
+def _carry_debrief(old: Path, new: Path) -> None:
+    """3.359: the debrief files of `old` into `new` (a report saved again)."""
+    if (old / DEBRIEF_FILE).is_file():
+        shutil.copy2(old / DEBRIEF_FILE, new / DEBRIEF_FILE)
+    if (old / DEBRIEF_DIR).is_dir():
+        shutil.copytree(old / DEBRIEF_DIR, new / DEBRIEF_DIR, dirs_exist_ok=True)
 
 
 def _found_bytes(jpeg: bytes) -> tuple:
@@ -272,6 +300,10 @@ class ReportStore:
                         (tmp / gone["thumb"]).unlink(missing_ok=True)
                     body = json.dumps(rep, separators=(",", ":"), allow_nan=False).encode()
                 _write(tmp / "report.json", body)
+                if final.is_dir():
+                    # 3.359: a debrief attached before this save (its thread
+                    # won the race) stays with the mission.
+                    _carry_debrief(final, tmp)
                 _fsync_dir(tmp / "thumbs")
                 _fsync_dir(tmp)
                 aside = None
@@ -299,6 +331,44 @@ class ReportStore:
             shutil.rmtree(tmp, ignore_errors=True)
             raise
         return rep
+
+    def attach_debrief(self, mission_id: str, debrief: dict, frames=()) -> dict:
+        """3.359: `debrief.json` and its frames (`[(name, jpeg bytes)]`,
+        names `debrief/<n>.jpg`) into the mission's directory, each file
+        written whole (a temporary name, then renamed in). A debrief over
+        DEBRIEF_MAX_BYTES is refused. Made before its report (the threads
+        race), the directory is the report's to fill: `save` keeps them."""
+        final = self._mission_dir(mission_id)
+        body = json.dumps(_clean(debrief or {}), separators=(",", ":"), allow_nan=False).encode()
+        if len(body) > DEBRIEF_MAX_BYTES:
+            raise ReportRefused(f"debrief {mission_id!r}: {len(body)} bytes, over {DEBRIEF_MAX_BYTES}")
+        kept = []
+        for name, data in list(frames or ())[:DEBRIEF_FRAMES]:
+            if not DEBRIEF_RE.fullmatch(name or "") or not data:
+                continue
+            try:
+                kept.append((name, thumbnail(data)))
+            except Exception as e:  # noqa: BLE001 -- a bad frame loses itself only
+                logger.warning("debrief %s: %s not kept (%s)", mission_id, name, e)
+        with self._lock:
+            self.dir.mkdir(parents=True, exist_ok=True)
+            final.mkdir(exist_ok=True)
+            (final / DEBRIEF_DIR).mkdir(exist_ok=True)
+            for old in (final / DEBRIEF_DIR).glob("*.jpg"):
+                old.unlink(missing_ok=True)
+            for name, jpg in kept:
+                _write_whole(final / name, jpg)
+            _write_whole(final / DEBRIEF_FILE, body)
+            _fsync_dir(final / DEBRIEF_DIR)
+            _fsync_dir(final)
+        return json.loads(body)
+
+    def debrief(self, mission_id: str) -> Optional[dict]:
+        """The mission's saved debrief, or None."""
+        try:
+            return json.loads((self._mission_dir(mission_id) / DEBRIEF_FILE).read_text())
+        except (OSError, ValueError):
+            return None
 
     def _remove(self, d: Path, strict: bool = False) -> None:
         """Whole or not at all: renamed aside first, so no reader sees half.
@@ -365,13 +435,17 @@ class ReportStore:
 
     def get(self, mission_id: str) -> dict:
         try:
-            return json.loads((self._mission_dir(mission_id) / "report.json").read_text())
+            rep = json.loads((self._mission_dir(mission_id) / "report.json").read_text())
         except (OSError, ValueError):
             raise ReportRefused(f"no report {mission_id!r}")
+        if isinstance(rep, dict):
+            rep["debrief"] = self.debrief(mission_id)      # 3.359, None if none
+        return rep
 
     def image(self, mission_id: str, name: str) -> bytes:
         """`found.jpg` or `thumbs/<n>.jpg` of a report, and nothing else."""
-        if name != "found.jpg" and not THUMB_RE.fullmatch(name or ""):
+        if (name != "found.jpg" and not THUMB_RE.fullmatch(name or "")
+                and not DEBRIEF_RE.fullmatch(name or "")):
             raise ReportRefused(f"no image {name!r}")
         p = self._mission_dir(mission_id) / name
         try:
@@ -395,8 +469,17 @@ class ReportWriter:
         self.failed = 0
 
     def submit(self, mission_id: str, report: dict, found=None, looks=None) -> bool:
+        return self._put("save", (mission_id, report, found, looks))
+
+    def submit_debrief(self, mission_id: str, debrief: dict, frames=()) -> bool:
+        """3.359: the debrief, in the same queue, so it is written after a
+        report submitted before it."""
+        return self._put("attach_debrief", (mission_id, debrief, frames))
+
+    def _put(self, kind: str, args: tuple) -> bool:
+        mission_id = args[0]
         try:
-            self._q.put_nowait((mission_id, report, found, looks))
+            self._q.put_nowait((kind, args))
             return True
         except queue.Full:
             logger.warning("report %s not saved: the writer is behind", mission_id)
@@ -408,12 +491,13 @@ class ReportWriter:
             item = self._q.get()
             if item is None:
                 return
+            kind, args = item
             try:
-                self.store.save(*item)
+                getattr(self.store, kind)(*args)
                 self.saved += 1
             except Exception as e:  # noqa: BLE001 -- never the mission's failure
                 self.failed += 1
-                logger.warning("report %s not saved: %s", item[0], e)
+                logger.warning("report %s not saved (%s): %s", args[0], kind, e)
             finally:
                 self._q.task_done()
 

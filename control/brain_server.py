@@ -861,6 +861,22 @@ def _write_saw(writer, mission_id: str, payload: dict) -> None:
         logger.warning("report %s not handed to the writer: %s", mission_id, e)
 
 
+def _write_debrief(writer, mission_id: str, debrief: dict, frames) -> None:
+    """3.359, on the runner's debrief thread: its frames decoded, the debrief
+    handed to the writer (after the report: one queue). Logged, never a
+    mission's fault."""
+    try:
+        decoded = []
+        for name, b64 in frames or ():
+            try:
+                decoded.append((name, base64.b64decode(b64, validate=True)))
+            except (binascii.Error, TypeError, ValueError):
+                continue
+        writer().submit_debrief(mission_id, debrief, decoded)
+    except Exception as e:  # noqa: BLE001
+        logger.warning("debrief %s not handed to the writer: %s", mission_id, e)
+
+
 def remote_world_for(robot: RobotInterface, config: dict,
                      secret: Optional[str]) -> WorldInterface:
     """The brain's default world client (see `default_world_factory` in
@@ -1409,6 +1425,8 @@ def create_app(
         # 3.162: the frames and the list stay on this disk (local only).
         runner.report_id = _slug(mission_id)
         runner.saw_sink = functools.partial(_hand_saw, runner.report_id)
+        # 3.359: the debrief, saved beside the report.
+        runner.debrief_sink = functools.partial(_write_debrief, _saw_writer, runner.report_id)
         # 3.99: one log, one file, for every mission's end line.
         runner.intervention_log = intervention_log
         if asks:
@@ -2449,6 +2467,11 @@ def create_app(
     @app.get(prefix + "/mission/reports/{mission_id}/thumbs/{name}", dependencies=[Depends(require_secret)])
     def mission_report_thumb(mission_id: str, name: str):
         return saw_image(mission_id, f"thumbs/{name}")
+
+    @app.get(prefix + "/mission/reports/{mission_id}/debrief/{name}", dependencies=[Depends(require_secret)])
+    def mission_report_debrief_frame(mission_id: str, name: str):
+        """3.359: a frame the debrief cites (the peak sighting, a near miss)."""
+        return saw_image(mission_id, f"debrief/{name}")
 
     @app.delete(prefix + "/mission/reports/{mission_id}", dependencies=[Depends(require_secret)])
     def mission_report_delete(mission_id: str):
