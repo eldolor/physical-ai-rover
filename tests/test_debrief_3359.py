@@ -48,11 +48,16 @@ def _jpeg(color=(200, 30, 30)) -> str:
 
 def _step(p=None, status=None, synth=False, label=TARGET, cloud=None, local=None,
           seq=None, image=None, action="FORWARD", executed=True, models=None):
-    perception = {"status": status or ("detected" if p is not None and p >= 0.8
-                                       else "uncertain" if p is not None else "absent"),
-                  "match_probability": p, "label": label if p is not None else None,
-                  "synthesised": synth, "bearing_deg": 4.0 if p is not None else None,
-                  "box_share": 0.1 if p is not None else None}
+    # As `Perception.as_dict()` says it: a crop past the gate is `best`
+    # (detected); one under it leaves `best` empty (absent) and its P only in
+    # `best_probability` (3.359).
+    passed = p is not None and p >= 0.8
+    perception = {"status": status or ("detected" if passed else "absent"),
+                  "match_probability": p if passed else None,
+                  "label": label if passed else None,
+                  "best_probability": p, "best_label": label if p is not None else None,
+                  "synthesised": synth, "bearing_deg": 4.0 if passed else None,
+                  "box_share": 0.1 if passed else None}
     tier = {"cloud_called": cloud is not None, "trigger": cloud,
             "models": models if models is not None else
             {"detector": "yoloe-11s-seg.pt", "scorer": "RN50"},
@@ -461,3 +466,104 @@ def test_d5_a_surveys_room_labels_are_cloud_calls_too():
     assert d["headline"]["cloud_calls"] == 6
     assert c["room_label_calls"] == 6 and c["estimated_calls"] == 6
     assert c["label"] == "estimate" and c["usd"] > 0
+
+
+# ---------- review round 1 (code-review) ----------
+
+def test_review_a_real_absent_frame_with_crops_is_a_below_gate_sighting():
+    from brain.perceive import ABSENT, Box, Candidate, Detection
+    crop = Candidate(detection=Detection(label="slipper", confidence=0.5, box=Box(0, 0, 10, 10)),
+                     similarity=0.30, best_distractor=0.29)
+    d = Perception(status=ABSENT, candidates=[crop]).as_dict()
+    assert d["match_probability"] is None and 0 < d["best_probability"] < 0.8
+    assert d["best_label"] == "slipper"
+    rec = db.DebriefRecorder(target="slippers")
+    rec.step(_Step(scene={"_perception": {**d, "synthesised": False}, "_tier": {}}), 1.0)
+    rec.step(_step(None), 2.0)
+    got = rec.build(outcome=OUT_OF_BUDGET, end_reason="x", elapsed_s=2)
+    assert got["funnel"]["with_candidate"] == 1 and got["funnel"]["passed_gate"] == 0
+    assert got["near_misses"][0]["ended"] == db.BELOW_GATE
+    assert got["near_misses"][0]["label"] == "slipper"
+
+
+def test_review_the_find_is_kept_and_cited_even_below_four_better_sightings():
+    rec = db.DebriefRecorder(target=TARGET)
+    img = _jpeg()
+    steps = []
+    for p in (0.92, 0.93, 0.94, 0.95):
+        steps += [_step(p, image=img), _step(None)]
+    steps += [_step(0.85, image=img)]
+    _feed(rec, steps)
+    rec.found(20.0)
+    d = rec.build(outcome=FOUND, end_reason="x", elapsed_s=20)
+    assert d["found"] is not None and d["found"]["peak_p"] == 0.85
+    assert d["found"]["frame"] is not None
+    assert len(d["near_misses"]) == 3 and all(m["ended"] != db.FOUND_HERE for m in d["near_misses"])
+
+
+def test_review_an_old_sighting_is_not_called_the_find():
+    rec = db.DebriefRecorder(target=TARGET)
+    _feed(rec, [_step(0.9), _step(None)] + [_step(None)] * 10)
+    rec.found(12.0)
+    d = rec.build(outcome=FOUND, end_reason="x", elapsed_s=12)
+    assert d["found"] is None and d["near_misses"][0]["ended"] != db.FOUND_HERE
+
+
+def test_review_counts_past_the_ledger_cap_stay_whole():
+    rec = db.DebriefRecorder(target=TARGET)
+    for i in range(150):
+        rec.step(_step(None, cloud="cold_search"), float(i))
+        rec.cloud([_answer("cold_search", i >= 100)])
+    rec.step(_step(None), 151.0)
+    d = rec.build(outcome=OUT_OF_BUDGET, end_reason="x", elapsed_s=151, tier_stats={"cloud_calls": 150})
+    assert d["funnel"]["cloud_said_visible"] == 50
+    assert d["escalations"]["by_trigger"] == {"cold_search": 150}
+    assert sum(d["escalations"]["agreement"].values()) == 150
+
+
+def test_review_an_unmatched_answer_keeps_no_step_and_no_agreement_and_pending_is_bounded():
+    rec = db.DebriefRecorder(target=TARGET)
+    rec.step(_step(None, cloud="mission_start"), 1.0)          # its answer is never seen
+    for i in range(2, 60):
+        rec.step(_step(None), float(i))
+    assert len(rec._pending) == 0                                 # dropped past PENDING_STEPS
+    rec.cloud([_answer("candidate_sighting", True)])              # no dispatch of its trigger
+    rec.step(_step(None), 61.0)
+    d = rec.build(outcome=OUT_OF_BUDGET, end_reason="x", elapsed_s=61, tier_stats={"cloud_calls": 2})
+    row = d["escalations"]["ledger"][0]
+    assert row["step"] is None and d["escalations"]["agreement"] == {}
+
+
+def test_review_a_non_finite_usage_never_fails_the_navigation_answer():
+    from brain.navigate import to_scene
+    scene = to_scene({"action": "FORWARD", "target_visible": False,
+                      "usage": {"input_tokens": float("inf"), "output_tokens": 90}}, TARGET)
+    assert scene["_navigate"]["usage"] == {"output_tokens": 90}
+    scene = to_scene({"action": "FORWARD", "usage": {"input_tokens": float("nan")}}, TARGET)
+    assert "usage" not in scene["_navigate"]
+
+
+def test_review_a_clock_that_fails_at_the_end_still_stops_the_robot():
+    x, y, off = CLEAR_STARTS[0]
+    grid = _build()
+    grid.x, grid.y = x, y
+    robot = MockRobot(grid, render=False)
+    calls = {"n": 0, "fail": False}
+
+    def clock():
+        if calls["fail"]:
+            raise RuntimeError("clock gone")
+        calls["n"] += 1
+        return calls["n"] * 0.1
+    runner = MissionRunner(robot, target_object=TARGET, max_steps=50, policy="tiered",
+                           vision_fn=TieredVision(FrameReportedPipeline(TARGET), _quiet_cloud),
+                           world=mock_world_for(robot), clock=clock)
+    stops = []
+    real_stop = runner._safe_stop
+    runner._safe_stop = lambda: (stops.append(1), real_stop())
+    runner.start()
+    runner.tick()
+    calls["fail"] = True
+    runner.stop("stopped by operator")
+    assert stops, "the end skipped the stop"
+    assert runner.debrief_done.wait(5)

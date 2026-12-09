@@ -1076,8 +1076,8 @@ checks (step, why, what the robot's camera said, what the cloud said,
 whether the robot did what it said), where the time went as a bar, and a
 survey's floor-seen curve. Engineer mode adds latencies, the model priced
 and the agreement table. The debrief is also saved beside the report
-(`GET /mission/reports/{id}`'s `debrief`), so it is shown again after a
-brain restart.
+(`GET /mission/reports/{id}`'s `debrief`) for reading a past mission back;
+the card itself shows the mission that just ended.
 
 **What it saw** (3.162).
 After a mission ends, Home shows the picture the robot judged to be the

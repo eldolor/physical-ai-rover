@@ -629,9 +629,28 @@ class Perception:
                                   if self.best else None),
             "similarity": round(self.best.similarity, 4) if self.best else None,
             "label": self.best.detection.label if self.best else None,
+            # 3.359: the strongest crop's P even under the gate (an ABSENT
+            # frame keeps its crops but has no `best`), so a mission's
+            # debrief can say how close it came; None with no crop.
+            **_strongest(self.candidates),
             "candidates": len(self.candidates),
             "box_share": None if share is None else round(share, 3),
         }
+
+
+def _strongest(candidates) -> dict:
+    """3.359: `{"best_probability", "best_label"}` over the crops scored for
+    the target, None for both when there is none or a score will not read."""
+    try:
+        best = max((c for c in candidates if getattr(c, "for_target", True)),
+                   key=lambda c: float(c.probability), default=None)
+        if best is None:
+            return {"best_probability": None, "best_label": None}
+        p = float(best.probability)
+        return {"best_probability": round(p, 4) if math.isfinite(p) else None,
+                "best_label": best.detection.label}
+    except (AttributeError, TypeError, ValueError, OverflowError):
+        return {"best_probability": None, "best_label": None}
 
 
 class Detector(Protocol):

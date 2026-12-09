@@ -64,6 +64,7 @@ other side; `brain/agent.py:MissionAgent.step()` uses it to backfill
 lets `MissionMemory` track rooms at all under this policy.
 """
 
+import math
 import logging
 import os
 import threading
@@ -289,7 +290,7 @@ def _usage_of(result: dict) -> Optional[dict]:
         return None
     out = {k: int(usage[k]) for k in ("input_tokens", "output_tokens")
            if isinstance(usage.get(k), (int, float)) and not isinstance(usage.get(k), bool)
-           and usage[k] >= 0}
+           and math.isfinite(usage[k]) and usage[k] >= 0}
     return out or None
 
 

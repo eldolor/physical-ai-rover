@@ -268,7 +268,7 @@ thresholds are the policy's
 `GET /mission/status` as `perception`): `status`, `crop_source`, `reason`,
 `synthesised`, `pan_deg`, `tilt_deg`, `bearing_deg` (degrees, negative left,
 null when unmeasurable), `match_margin`, `match_probability`, `similarity`,
-`label`, `candidates`, `box_share` (3.91.C: the best box's area as a share of the frame, null with no best box or no frame size).
+`label`, `candidates`, `box_share` (3.91.C: the best box's area as a share of the frame, null with no best box or no frame size), `best_probability` and `best_label` (3.359: the strongest crop scored for the target, by P, even on an `absent` frame, whose crops are kept but has no `best`; null with no crop -- the mission debrief's "how close it came").
 
 **Protocols:**
 `Detector.detect(image: bytes, confidence: float) -> Sequence[Detection]`;

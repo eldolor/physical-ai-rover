@@ -98,7 +98,7 @@ from robot.interface import (AUTONOMY_LAPSED, BATTERY_CHECK, BATTERY_POWEROFF, B
                              driver_priority)
 from robot.motion import SafetyViolation
 from world import nogo
-from world.interface import CELL_FREE, NullWorld, WorldInterface
+from world.interface import NullWorld, WorldInterface
 
 logger = logging.getLogger("mission_runner")
 
@@ -3676,24 +3676,10 @@ class MissionRunner:
         """The step hook, on the tick thread under `_lock`: the step, and a
         coverage sample from the explore agent's own map (no read)."""
         self._db_step = (result.action, bool(result.executed))
-        self._db_call("step", result, self._db_at())
+        at = self._db_at()
+        self._db_call("step", result, at)
         if self.explores:
-            try:
-                seen = getattr(self.agent, "seen", None)
-                res = getattr(self.agent, "seen_res", None) or 0
-                seen_m2 = len(seen) * res * res if seen is not None else None
-                m = getattr(self.agent, "_last_map", None)
-                free = None
-                if isinstance(m, dict) and m.get("cells") is not None and m.get("resolution_m"):
-                    cells = m["cells"]
-                    n = cells.count(CELL_FREE) if hasattr(cells, "count") else \
-                        sum(1 for c in cells if c == CELL_FREE)
-                    free = n * float(m["resolution_m"]) ** 2
-                self._db_call("coverage_sample", self._db_at(), seen_m2, free)
-            except Exception as e:  # noqa: BLE001
-                if not self._db_error_logged:
-                    self._db_error_logged = True
-                    logger.warning("debrief: coverage not sampled: %s", e)
+            self._db_call("coverage_from", at, self.agent)
 
     def _db_bucket(self, phase: Optional[str]) -> str:
         if phase in (debrief_mod.CHARGING, debrief_mod.RETURNING, debrief_mod.HELD):
@@ -3705,6 +3691,8 @@ class MissionRunner:
 
     def _db_spend(self, phase: Optional[str]) -> None:
         self._db_phase = phase
+        if self._ended():
+            return              # `_db_close` spends the last tick, to the end's clock
         self._db_call("spend", self._db_bucket(phase), self.clock())
 
     def _db_close(self, outcome: str) -> None:
@@ -3717,6 +3705,8 @@ class MissionRunner:
             self._db_call("spend", self._db_bucket(self._db_phase), end)
             if outcome == FOUND:
                 self._db_call("found", float(end - (self._started_clock or 0.0)))
+        except Exception as e:  # noqa: BLE001 -- a debrief never costs the end
+            logger.warning("debrief: the end not recorded: %s", e)
         finally:
             with self._db_lock:
                 self._db_closed = True
@@ -4326,7 +4316,6 @@ class MissionRunner:
                 except Exception as e:  # noqa: BLE001
                     logger.warning("inventory summary failed: %s", e)
             self._log_line(f"mission ended ({outcome}): {note}")
-        self._db_close(outcome)     # 3.359: no I/O; the build runs on its own thread below
         if self._navigator is not None:
             # 3.76 C1: the mission's own nav2 goal, which the brain's stop
             # spares, is cancelled too -- started first, beside the stop, and
@@ -4339,6 +4328,7 @@ class MissionRunner:
         self._close_mission()
         # Outside the lock: this is an HTTP call when the robot is remote.
         self._safe_stop()
+        self._db_close(outcome)     # 3.359: after the stop; no I/O, never raises
         # 3.99: on a thread of its own, like the report below: the pose is an
         # HTTP read, and a Stop runs this on the brain's event loop.
         if line is not None and self.intervention_log is not None:
@@ -4382,8 +4372,10 @@ class MissionRunner:
         # 3.359: after the saw's save is queued, so the debrief lands in its
         # directory; on a thread: it waits on the report's map read.
         if self._db is not None:
+            # Not a daemon: a restart straight after an end still saves it
+            # (at most DEBRIEF_REPORT_WAIT_S and a build), as the saw's.
             threading.Thread(target=self._debrief_in_background, args=(outcome, note),
-                             daemon=True, name="mission-debrief").start()
+                             daemon=False, name="mission-debrief").start()
         else:
             self.debrief_done.set()
         # One metrics row per mission, on a daemon thread. Last, and

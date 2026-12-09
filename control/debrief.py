@@ -44,6 +44,7 @@ from dataclasses import dataclass, field
 from typing import Optional
 
 from control import admin_prices
+from world.interface import CELL_FREE
 
 VERSION = 1
 
@@ -59,6 +60,9 @@ DEBRIEF_MAX_BYTES = 16_000
 # within this many steps of the episode's end still belongs to it (a call
 # takes ~3 s, a step ~1 s).
 LATE_ANSWER_STEPS = 4
+# A dispatch no answer has matched in this many steps is dropped: its answer
+# was lost (the policy's queue is bounded) or the call was given up (D8).
+PENDING_STEPS = 30
 # The recorder's own cost, sampled (D7).
 COST_SAMPLES = 2000
 
@@ -183,6 +187,9 @@ class DebriefRecorder:
     not_followed: int = 0
     _pending: deque = field(default_factory=deque)        # dispatched, unanswered
     _inbox: list = field(default_factory=list)
+    said_visible: int = 0
+    said_error: int = 0
+    by_trigger: Counter = field(default_factory=Counter)
     _past_cap: dict = field(default_factory=lambda: {"rows": 0, "tokens_in": [], "tokens_out": [],
                                                       "models": Counter()})
 
@@ -280,12 +287,18 @@ class DebriefRecorder:
                 self.synthesised += 1
             status = perception.get("status")
             p = _num(perception.get("match_probability"))
+            if p is None:
+                # Under the gate: the frame keeps its crops but no `best`;
+                # the strongest crop's P says how close it came (3.359).
+                p = _num(perception.get("best_probability"))
         if tier.get("cloud_called"):
             self._pending.append({
                 "step": step_no, "at_s": round(at_s, 1), "trigger": tier.get("trigger"),
                 "local_p": None if p is None else round(p, 3),
                 "local_status": status,
                 "local_vlm": (local or {}).get("answer") if isinstance(local, dict) else None})
+        while self._pending and step_no - self._pending[0]["step"] > PENDING_STEPS:
+            self._pending.popleft()
         if p is None or status == "unavailable":
             self._close(step_no)
             self._file_answers(action)
@@ -321,18 +334,27 @@ class DebriefRecorder:
             ep.cloud_asked += 1
         if p > ep.peak_p:
             ep.peak_p, ep.peak_step, ep.peak_s = p, step_no, at_s
-            ep.peak_label = perception.get("label")
+            ep.peak_label = perception.get("label") or perception.get("best_label")
             ep.peak_bearing = _num(perception.get("bearing_deg"))
             ep.peak_box_share = _num(perception.get("box_share"))
             img = frame.get("image_base64")
             ep.peak_image = img if isinstance(img, str) and img else None
 
     def found(self, at_s: float) -> None:
-        """The mission ended found: the open episode (or the last one) is the find."""
+        """The mission ended found: the open episode is the find, or one that
+        closed within LATE_ANSWER_STEPS (the target too close to frame); an
+        older sighting is not."""
         self.found_s = at_s
-        ep = self._open or self._last_closed
+        ep = self._open
+        last = self._last_closed
+        if ep is None and last is not None and self.steps - last.end_step <= LATE_ANSWER_STEPS:
+            ep = last
         if ep is not None:
             ep.found = True
+            if ep is not self._open:
+                if ep not in self.episodes:
+                    self.episodes.append(ep)
+                self._keep(ep)
 
     def _close(self, step_no: int) -> None:
         ep, self._open = self._open, None
@@ -343,9 +365,8 @@ class DebriefRecorder:
         self._keep(ep)
 
     def _keep(self, ep: Episode) -> None:
-        if ep in self.episodes:
-            return
-        self.episodes.append(ep)
+        if ep not in self.episodes:
+            self.episodes.append(ep)
         # The best by peak, and always the found one.
         self.episodes.sort(key=lambda e: (not e.found, -e.peak_p))
         for dropped in self.episodes[KEEP_EPISODES:]:
@@ -377,14 +398,16 @@ class DebriefRecorder:
         answers, self._inbox = self._inbox, []
         for a in answers:
             trigger = a.get("trigger")
+            # The dispatch this answers: the oldest one of its trigger. One
+            # with no match (its dispatch frame was never noted) keeps no
+            # step and enters no agreement count.
             asked = None
             for i, d in enumerate(self._pending):
                 if d.get("trigger") == trigger:
                     asked = d
                     del self._pending[i]
                     break
-            if asked is None and self._pending:
-                asked = self._pending.popleft()
+            matched = asked is not None
             asked = asked or {}
             reply = a.get("reply") if isinstance(a.get("reply"), dict) else {}
             usage = reply.get("usage") if isinstance(reply.get("usage"), dict) else {}
@@ -413,11 +436,18 @@ class DebriefRecorder:
                 "followed": None,
             }
             self.ledger_total += 1
-            if said != "error":
+            if trigger:
+                self.by_trigger[str(trigger)] += 1
+            if said == "visible":
+                self.said_visible += 1
+            elif said == "error":
+                self.said_error += 1
+            if said != "error" and matched:
                 local_yes = asked.get("local_status") == "detected"
                 key = ("local_yes" if local_yes else "local_no") + "/" + \
                       ("cloud_yes" if said == "visible" else "cloud_no")
                 self.agreement[key] += 1
+            if said != "error":
                 said_dir = row.get("direction")
                 if said_dir and action:
                     row["followed"] = said_dir == action
@@ -447,6 +477,24 @@ class DebriefRecorder:
         if row["model_id"]:
             pc["models"][row["model_id"]] += 1
 
+    def coverage_from(self, at_s: float, agent) -> None:
+        """A coverage sample from the explore agent's own state, no read: the
+        floor its camera has seen (`seen`, `seen_res`) and the free floor of
+        its last map. Throttled BEFORE the map is counted (D7)."""
+        if at_s < self._next_cov:
+            return
+        seen = getattr(agent, "seen", None)
+        res = getattr(agent, "seen_res", None) or 0
+        seen_m2 = len(seen) * res * res if seen is not None else None
+        m = getattr(agent, "_last_map", None)
+        free = None
+        if isinstance(m, dict) and m.get("cells") is not None and m.get("resolution_m"):
+            cells = m["cells"]
+            n = cells.count(CELL_FREE) if hasattr(cells, "count") else \
+                sum(1 for c in cells if c == CELL_FREE)
+            free = n * float(m["resolution_m"]) ** 2
+        self.coverage_sample(at_s, seen_m2, free)
+
     def coverage_sample(self, at_s: float, seen_m2: Optional[float],
                         free_m2: Optional[float]) -> None:
         if at_s < self._next_cov:
@@ -471,7 +519,7 @@ class DebriefRecorder:
         eps = list(self.episodes)
         if self._open is not None and self._open not in eps:
             eps.append(self._open)
-        eps.sort(key=lambda e: -e.peak_p)
+        eps.sort(key=lambda e: (not e.found, -e.peak_p))
         return eps[:KEEP_EPISODES]
 
     def build(self, *, outcome: Optional[str], end_reason: Optional[str],
@@ -528,7 +576,7 @@ class DebriefRecorder:
                 + int(stats.get("local_calls") or 0),
                 "local_vlm_answers": dict(self.local_answers),
                 "cloud_asked": cloud_calls,
-                "cloud_said_visible": sum(1 for r in self.ledger if r["cloud_said"] == "visible"),
+                "cloud_said_visible": self.said_visible,
                 "arrivals_judged": len(verdicts),
                 "confirmed": sum(1 for v in verdicts if v.get("confirmed")),
                 "sightings": self.episodes_total + (1 if self._open is not None else 0),
@@ -561,15 +609,14 @@ class DebriefRecorder:
                 "answered": answered,
                 "unanswered": max(0, cloud_calls - answered),
                 "rows_kept": len(ledger_rows),
-                "by_trigger": dict(stats.get("triggers") or Counter(
-                    r["trigger"] for r in ledger_rows if r["trigger"])),
+                "by_trigger": dict(stats.get("triggers") or self.by_trigger),
                 "local_to_cloud": {
                     "arrival": int(stats.get("escalations") or 0),
                     "frames": dict(stats.get("frame_escalations") or {})},
                 "local_vlm_questions": dict(stats.get("local_triggers") or {}),
                 "agreement": dict(self.agreement),
                 "followed": self.followed, "not_followed": self.not_followed,
-                "errors": sum(1 for r in ledger_rows if r["cloud_said"] == "error"),
+                "errors": self.said_error,
                 "errors_logged": int(stats.get("cloud_errors") or 0),
                 "rejections": dict(stats.get("rejections") or {}),
                 "cloud_ms": stats.get("cloud_ms"),

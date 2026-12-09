@@ -4412,9 +4412,10 @@ import { createReading, readingView } from "./js/reading.js";
     return { text: words + ".", kind: cls === "safe" ? "found" : cls ? "warn" : "idle" };
   }
   // ---------- 3.359: the end-of-mission debrief ----------
-  // Shown once a mission has ended and its status carries `debrief` (or the
-  // saved report does, after a brain restart). Redrawn only when the debrief
-  // or the voice changes: it is read on every poll.
+  // Shown once a mission has ended and its status carries `debrief`. The
+  // saved copy (GET /mission/reports/{id}'s `debrief`) is for reading a past
+  // mission back; a brain restarted since reads idle, and shows none. Redrawn
+  // only when the debrief or the voice changes: it is read on every poll.
   var DEBRIEF_COLOURS = {
     driving: "var(--accent-safe)", turning: "var(--accent-primary)", navigating: "var(--accent-safe)",
     waiting: "var(--text-dim)", blocked: "var(--accent-alert)", held_by_person: "var(--accent-warn)",
@@ -4423,10 +4424,7 @@ import { createReading, readingView } from "./js/reading.js";
   };
 
   function debriefOf(status) {
-    if (!status || status.running) return null;
-    if (status.debrief) return status.debrief;
-    var rep = state.sawReport;
-    return rep && rep.debrief && sawMatches(rep, status) ? rep.debrief : null;
+    return status && !status.running && status.debrief ? status.debrief : null;
   }
 
   function renderDebrief(status) {

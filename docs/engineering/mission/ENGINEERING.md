@@ -1207,17 +1207,26 @@ mission.
   phase first (charging, returning, held, cooldown) and, after it, spends
   the time since the last tick into a bucket (`bucket_for`: driving,
   turning, navigating -- explore's WAIT --, waiting, blocked); `_end` spends
-  the last tick's (`_db_close`, no I/O) and marks a `found`, after which only
+  the last tick's (`_db_close`, after the safe stop, no I/O, never raising) and marks a `found`, after which only
   late cloud answers are taken.
 * **Episodes.** A run of consecutive steps whose `_perception` has a
-  `match_probability` (and is not `unavailable`). Each keeps its peak (P,
+  `match_probability`, or under the gate a `best_probability` (the
+  strongest crop, perception spec), and is not `unavailable`. Each keeps its peak (P,
   step, time, label, bearing, box share and the frame's base64, a reference
   only), frames past the gate (`status` detected), the local VLM's yes/no
   landed on it and the cloud's answers (by `asked_seq`, else the open
   episode, else one closed within `LATE_ANSWER_STEPS`). Why one ended:
   `found`, `cloud_no`, `local_no`, `below_gate`, else `lost`. The best
-  `KEEP_EPISODES` (4) by peak are kept; the found one always.
-* **The build.** `_end` starts the `mission-debrief` thread after
+  `KEEP_EPISODES` (4) by peak are kept, and the found one always (ranked
+  first). The find is the episode open at a `found` end, else one closed
+  within `LATE_ANSWER_STEPS`; an older sighting is not.
+* **Pairing.** An answer pairs with the oldest dispatch of its trigger
+  (`_tier.cloud_called` on the asking step); one with none keeps no step and
+  enters no agreement count. A dispatch unmatched for `PENDING_STEPS` (30)
+  steps is dropped. Visible, error and per-trigger counts run over every
+  answer, past the ledger's cap too.
+* **The build.** `_end` starts the `mission-debrief` thread (not a daemon:
+  a restart straight after an end still saves it) after
   `_finish_saw`; it waits up to `DEBRIEF_REPORT_WAIT_S` (2 s) on
   `report_done` (the coverage), reads the counters under `_lock`
   (`_policy_stats()`, `arrival_verdicts`, the survey's labeller, explore's
