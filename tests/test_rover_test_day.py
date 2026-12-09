@@ -480,6 +480,14 @@ def test_axes_measured_reads_the_revision():
     assert td.axes_measured("no-such-revision") is False
 
 
+def test_the_imu_axis_map_is_the_measured_one():
+    """3.247.B (2026-11-30, 2026-12-08): nose down moved ax negative, left up ay
+    positive, level read +1 g on z. A later edit of the map must fail here."""
+    from robot import attitude
+    assert attitude.IMU_AXES == {"forward": ("x", 1.0), "left": ("y", 1.0), "up": ("z", 1.0)}
+    assert attitude.IMU_AXES_MEASURED is True
+
+
 def test_the_token_and_key_are_the_servers():
     from robot import tilt_guard
     assert td.TILT_RECORD == tilt_guard.RECORD_KEY

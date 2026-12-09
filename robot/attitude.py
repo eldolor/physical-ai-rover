@@ -20,8 +20,8 @@ measured wheel speeds), so braking does not read as the nose lifting.
 **Conventions** (the project's, said once): pitch is positive NOSE UP, roll
 positive LEFT SIDE UP, in degrees; rates in degrees per second. The body
 axes are forward, left, up. How the board's axes map onto them is
-`IMU_AXES`, a `[PLACEHOLDER]` until the Rover's board is read by hand
-(3.247 step B). The simulator's fake board writes its readings through the
+`IMU_AXES`, measured on the Rover's board by hand tilts (3.247.B,
+2026-11-30 and 2026-12-08). The simulator's fake board writes its readings through the
 same map, so the sim and this module can never disagree about it.
 
 Pure Python, no I/O: `robot/hardware_robot.py` feeds it from the frames and
