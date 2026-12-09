@@ -154,8 +154,11 @@ def _shot(page, name):
     if d:
         page.wait_for_function("() => document.getAnimations().every(a => a.playState !== 'running')",
                                timeout=8000)
+        # The connect toasts gone, so the card is not drawn under them.
+        page.wait_for_function("() => !document.querySelector('.toast')", timeout=15000)
         Path(d).mkdir(parents=True, exist_ok=True)
-        page.locator("#home-mission-panel").screenshot(path=str(Path(d) / f"twin-3.359-{name}.png"))
+        page.locator("#debrief").scroll_into_view_if_needed()
+        page.screenshot(path=str(Path(d) / f"twin-3.359-{name}.png"), full_page=True)
 
 
 @pytest.fixture
