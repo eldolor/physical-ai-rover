@@ -439,9 +439,11 @@ motor board's IMU on the car, the sprung chassis in the sim).
   later (3.276 C4). A robot parked on a slope steeper than about 4 deg off
   its baseline never re-learns level (the baseline follows only within
   1 deg), so its next move trips and a person clears it. On the car the
-  board's axis map (`IMU_AXES`) is unmeasured until 3.247.B: a wrong sign
+  board's axis map (`IMU_AXES`) was measured by hand tilts in 3.247.B
+  (2026-11-30 signs, 2026-12-08 against a phone level; the left pose 0.2 deg
+  past its 1 deg bar, marked measured on the user's word). A wrong sign
   would miss a dip (no worse than no guard) or stop on a climb (a safe
-  stop); `/health` says `imu_axes_measured: false` until then.
+  stop); `/health` reports `imu_axes_measured`.
 * `/health` carries `tilt` (`status()`): `state`, `unusable`, `imu_axes_measured`,
   `trip_drop_cm`, `front_drop_cm`, `rear_drop_cm`, `front_allow_cm` and
   `rear_allow_cm` (3.276), the baseline, `trips`, `clears`, `backoff_left_cm`,

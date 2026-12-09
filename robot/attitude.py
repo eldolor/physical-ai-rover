@@ -44,11 +44,12 @@ GYRO_LSB_PER_DPS = 16.4
 G_M_S2 = 9.80665
 
 # Which board axis is each body axis, and its sign: (key suffix, sign).
-# [PLACEHOLDER] until the Rover's board is tilted by hand (step B, item 1).
+# Measured on the Rover's board by hand tilts (3.247.B): 2026-11-30 (signs, raw
+# serial) and 2026-12-08 against a phone level (nose down 6.6 vs 6 deg, left up
+# 6.2 vs 5 deg; the left pose 0.2 deg past the 1 deg bar, the user's call to
+# mark it measured). /health's `tilt.imu_axes_measured` reports this flag.
 IMU_AXES = {"forward": ("x", 1.0), "left": ("y", 1.0), "up": ("z", 1.0)}
-# Flipped to True by the commit that writes IMU_AXES from the board (3.247.B);
-# /health's `tilt.imu_axes_measured` says it until then.
-IMU_AXES_MEASURED = False
+IMU_AXES_MEASURED = True
 
 # How fast the angle follows the accelerometer: a time constant. Shorter
 # lets bumps and braking in; longer lets the gyro's bias drift further.

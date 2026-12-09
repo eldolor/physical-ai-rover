@@ -476,7 +476,7 @@ def test_tilt_record_is_refused_at_a_revision_without_the_key(monkeypatch):
 
 def test_axes_measured_reads_the_revision():
     from robot import attitude
-    assert td.axes_measured("HEAD") is attitude.IMU_AXES_MEASURED is False   # until 3.247.B
+    assert td.axes_measured("HEAD") is attitude.IMU_AXES_MEASURED is True   # since 3.247.B (2026-12-08)
     assert td.axes_measured("no-such-revision") is False
 
 
