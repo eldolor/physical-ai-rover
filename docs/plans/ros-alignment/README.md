@@ -364,4 +364,5 @@ numbered 3.18 here. New sections: `python tools/plan_section.py new`
 | [3.358](3.358-hazard-course.md) | Through a course of low hazards: name, size and place camera hazards honestly so the find passes 50-70 cm gaps |
 | [3.359](3.359-mission-debrief.md) | End-of-mission debrief: key statistics after every find and survey |
 | [3.360](3.360-rover-localization-soak.md) | Localisation over long sessions on the Rover: drift, relocalisation, a changing room |
+| [3.361](3.361-veto-trip-log.md) | A durable log of every safety veto trip |
 <!-- /sections -->
