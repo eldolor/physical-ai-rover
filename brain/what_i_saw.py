@@ -75,6 +75,7 @@ DEBRIEF_FILE = "debrief.json"
 DEBRIEF_DIR = "debrief"
 DEBRIEF_MAX_BYTES = 16_384
 DEBRIEF_FRAMES = 4
+DEBRIEF_PUT_WAIT_S = 5.0
 DEBRIEF_RE = re.compile(r"debrief/([0-9])\.jpg")
 
 
@@ -336,8 +337,9 @@ class ReportStore:
         """3.359: `debrief.json` and its frames (`[(name, jpeg bytes)]`,
         names `debrief/<n>.jpg`) into the mission's directory, each file
         written whole (a temporary name, then renamed in). A debrief over
-        DEBRIEF_MAX_BYTES is refused. Made before its report (the threads
-        race), the directory is the report's to fill: `save` keeps them."""
+        DEBRIEF_MAX_BYTES is refused, and so is one with no report saved
+        (the writer's one queue puts the report first). A later `save` of
+        the same id keeps them."""
         final = self._mission_dir(mission_id)
         body = json.dumps(_clean(debrief or {}), separators=(",", ":"), allow_nan=False).encode()
         if len(body) > DEBRIEF_MAX_BYTES:
@@ -351,8 +353,10 @@ class ReportStore:
             except Exception as e:  # noqa: BLE001 -- a bad frame loses itself only
                 logger.warning("debrief %s: %s not kept (%s)", mission_id, name, e)
         with self._lock:
-            self.dir.mkdir(parents=True, exist_ok=True)
-            final.mkdir(exist_ok=True)
+            # Only beside its report: a debrief alone would be a directory
+            # `get` refuses, `list` skips and `_prune` never budgets.
+            if not (final / "report.json").is_file():
+                raise ReportRefused(f"debrief {mission_id!r}: no report to attach it to")
             (final / DEBRIEF_DIR).mkdir(exist_ok=True)
             for old in (final / DEBRIEF_DIR).glob("*.jpg"):
                 old.unlink(missing_ok=True)
@@ -473,13 +477,17 @@ class ReportWriter:
 
     def submit_debrief(self, mission_id: str, debrief: dict, frames=()) -> bool:
         """3.359: the debrief, in the same queue, so it is written after a
-        report submitted before it."""
-        return self._put("attach_debrief", (mission_id, debrief, frames))
+        report submitted before it. Called on its own thread, so it waits (DEBRIEF_PUT_WAIT_S) for room
+        behind a report rather than being dropped from a full queue."""
+        return self._put("attach_debrief", (mission_id, debrief, frames), DEBRIEF_PUT_WAIT_S)
 
-    def _put(self, kind: str, args: tuple) -> bool:
+    def _put(self, kind: str, args: tuple, wait: float = 0.0) -> bool:
         mission_id = args[0]
         try:
-            self._q.put_nowait((kind, args))
+            if wait > 0:
+                self._q.put((kind, args), timeout=wait)
+            else:
+                self._q.put_nowait((kind, args))
             return True
         except queue.Full:
             logger.warning("report %s not saved: the writer is behind", mission_id)

@@ -4558,6 +4558,12 @@ import { createReading, readingView } from "./js/reading.js";
     var cache = state.sawCache || {};
     Object.keys(cache).forEach(function (k) { URL.revokeObjectURL(cache[k]); });
     state.sawCache = {};
+    // 3.359: the debrief's pictures used those URLs; hidden, they load again.
+    document.querySelectorAll("#debrief-more img[data-frame]").forEach(function (img) {
+      img.hidden = true;
+      img.removeAttribute("src");
+    });
+    if (state.debriefOpen) loadDebriefFrames();
     state.sawReport = null;
     state.sawListing = false;
     var el = document.getElementById("saw");

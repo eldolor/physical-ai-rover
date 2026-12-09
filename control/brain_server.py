@@ -148,6 +148,9 @@ from world.interface import NullWorld, WorldInterface
 logger = logging.getLogger("brain_server")
 # 3.81.E: how long a start waits for the ended mission to finish closing.
 PREVIOUS_CLOSE_WAIT_S = 10.0
+# 3.359: a restart waits this long for an ended mission's debrief to be queued
+# (its report wait, DEBRIEF_REPORT_WAIT_S, plus a build and the hand's join).
+DEBRIEF_SHUTDOWN_WAIT_S = 8.0
 # 3.161.B K2: the no-go keeper's poll, its backoff after a failed send (the
 # last step repeats for ever), and how often a repeated failure at the cap is
 # logged again.
@@ -861,7 +864,7 @@ def _write_saw(writer, mission_id: str, payload: dict) -> None:
         logger.warning("report %s not handed to the writer: %s", mission_id, e)
 
 
-def _write_debrief(writer, mission_id: str, debrief: dict, frames) -> None:
+def _write_debrief(writer, saw: dict, mission_id: str, debrief: dict, frames) -> None:
     """3.359, on the runner's debrief thread: its frames decoded, the debrief
     handed to the writer (after the report: one queue). Logged, never a
     mission's fault."""
@@ -872,6 +875,9 @@ def _write_debrief(writer, mission_id: str, debrief: dict, frames) -> None:
                 decoded.append((name, base64.b64decode(b64, validate=True)))
             except (binascii.Error, TypeError, ValueError):
                 continue
+        hand = saw.get("hand")
+        if hand is not None and hand is not threading.current_thread():
+            hand.join(5.0)            # the report queued first: one directory, report then debrief
         writer().submit_debrief(mission_id, debrief, decoded)
     except Exception as e:  # noqa: BLE001
         logger.warning("debrief %s not handed to the writer: %s", mission_id, e)
@@ -1426,7 +1432,7 @@ def create_app(
         runner.report_id = _slug(mission_id)
         runner.saw_sink = functools.partial(_hand_saw, runner.report_id)
         # 3.359: the debrief, saved beside the report.
-        runner.debrief_sink = functools.partial(_write_debrief, _saw_writer, runner.report_id)
+        runner.debrief_sink = functools.partial(_write_debrief, _saw_writer, saw, runner.report_id)
         # 3.99: one log, one file, for every mission's end line.
         runner.intervention_log = intervention_log
         if asks:
@@ -1636,6 +1642,13 @@ def create_app(
         """3.162: a report handed over just before a restart is still written."""
         if "hand" in saw:
             saw["hand"].join(5.0)
+        # 3.359: the debrief is built after the report (it waits on the map
+        # read) and queued after it; the writer's thread is a daemon.
+        runner = state.get("runner")
+        done = getattr(runner, "debrief_done", None)
+        ended = getattr(runner, "finished", None)
+        if done is not None and ended is not None and ended.is_set():
+            done.wait(DEBRIEF_SHUTDOWN_WAIT_S)
         if "writer" in saw:
             saw["writer"].flush(5.0)
 

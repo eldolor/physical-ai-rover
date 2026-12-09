@@ -4,6 +4,7 @@
 and D10 of docs/plans/ros-alignment/3.359-mission-debrief.md."""
 
 import base64
+import time
 import io
 import json
 import logging
@@ -261,16 +262,21 @@ def test_bucket_for(action, executed, explores, bucket):
 
 # ---------- the report store (D1's saved half) ----------
 
-def test_d1_the_store_keeps_a_debrief_beside_the_report_whichever_lands_first(tmp_path):
+def test_d1_the_store_keeps_a_debrief_beside_its_report_and_never_alone(tmp_path):
     store = saw.ReportStore(tmp_path)
     raw = base64.b64decode(_jpeg())
-    # The debrief's thread won the race: attached before the report is saved.
-    store.attach_debrief("m1", {"headline": {"outcome": "found"}}, [("debrief/0.jpg", raw)])
+    # No report saved: a lone debrief would be a directory nothing lists.
+    with pytest.raises(saw.ReportRefused):
+        store.attach_debrief("m0", {"headline": {"outcome": "found"}})
+    assert not (tmp_path / "m0").exists()
     store.save("m1", {"outcome": "found", "job": "find"})
+    store.attach_debrief("m1", {"headline": {"outcome": "found"}}, [("debrief/0.jpg", raw)])
     got = store.get("m1")
     assert got["outcome"] == "found" and got["debrief"]["headline"]["outcome"] == "found"
     assert store.image("m1", "debrief/0.jpg")[:3] == b"\xff\xd8\xff"
-    # And the usual order: report, then debrief.
+    # A later save of the same id keeps it.
+    store.save("m1", {"outcome": "found", "job": "find", "note": "again"})
+    assert store.get("m1")["debrief"]["headline"]["outcome"] == "found"
     store.save("m2", {"outcome": "exhausted", "job": "survey"})
     assert store.get("m2")["debrief"] is None
     store.attach_debrief("m2", {"headline": {"outcome": "exhausted"}})
@@ -283,6 +289,7 @@ def test_d8_the_store_refuses_an_oversized_debrief_and_odd_frame_names(tmp_path)
     with pytest.raises(saw.ReportRefused):
         store.attach_debrief("m1", {"x": "y" * (saw.DEBRIEF_MAX_BYTES + 10)})
     raw = base64.b64decode(_jpeg())
+    store.save("m1", {"outcome": "found", "job": "find"})
     store.attach_debrief("m1", {"ok": 1}, [("../evil.jpg", raw), ("debrief/9.jpg", raw)])
     assert not (tmp_path / "evil.jpg").exists()
     with pytest.raises(saw.ReportRefused):
@@ -295,6 +302,67 @@ def test_d1_the_writer_writes_the_debrief_after_the_report(tmp_path):
     assert w.submit_debrief("m1", {"headline": {"outcome": "found"}})
     assert w.flush()
     assert w.store.get("m1")["debrief"]["headline"]["outcome"] == "found"
+
+
+def test_the_writer_makes_room_for_a_debrief_rather_than_dropping_it(tmp_path, monkeypatch):
+    """Thermos 3: two items a mission share a two-slot queue; the debrief,
+    on its own thread, waits behind a slow write instead of being lost."""
+    gate = threading.Event()
+    store = saw.ReportStore(tmp_path)
+    real = store.save
+    monkeypatch.setattr(store, "save", lambda *a: (gate.wait(5), real(*a)))
+    w = saw.ReportWriter(store)
+    assert w.submit("m1", {"outcome": "found"})
+    end = time.monotonic() + 5
+    while w._q.qsize() and time.monotonic() < end:     # the writer holds m1
+        time.sleep(0.01)
+    assert w.submit("m2", {"outcome": "found"}) and w.submit("m3", {"outcome": "found"})
+    assert not w.submit("m4", {"outcome": "found"})     # full: a report is never waited for
+    threading.Timer(0.3, gate.set).start()
+    assert w.submit_debrief("m3", {"headline": {"outcome": "found"}})
+    assert w.flush()
+    assert w.store.get("m3")["debrief"]["headline"]["outcome"] == "found"
+
+
+def test_write_debrief_waits_for_the_reports_hand(tmp_path):
+    """Thermos 4: the report's hand-off thread runs first, so the debrief
+    finds its directory."""
+    from control import brain_server
+    w = saw.ReportWriter(saw.ReportStore(tmp_path))
+    hand = threading.Thread(target=lambda: (time.sleep(0.3), w.submit("m1", {"outcome": "found"})))
+    hand.start()
+    brain_server._write_debrief(lambda: w, {"hand": hand}, "m1", {"headline": {"outcome": "found"}}, [])
+    assert w.flush()
+    assert w.store.get("m1")["debrief"]["headline"]["outcome"] == "found" and w.failed == 0
+
+
+def test_a_simulated_frame_never_puts_a_score_in_the_ledger():
+    """Thermos 1: the sim's P is no model's; it stays out of `local_p`."""
+    rec = db.DebriefRecorder(target=TARGET)
+    rec.step(_step(1.0, synth=True, cloud="target_seen"), 1.0)
+    rec.cloud([_answer("target_seen", False)])
+    rec.step(_step(None, synth=True), 2.0)
+    d = rec.build(outcome=OUT_OF_BUDGET, end_reason="x", elapsed_s=3)
+    rows = d["escalations"]["ledger"]
+    assert rows and all(r["local_p"] is None for r in rows)
+
+
+def test_a_crop_under_the_sighting_floor_is_not_a_sighting():
+    """Thermos 6: any object's crop is not the target."""
+    rec = db.DebriefRecorder(target=TARGET)
+    rec.step(_step(db.SIGHTING_FLOOR / 2), 1.0)
+    rec.step(_step(None), 2.0)
+    d = rec.build(outcome=OUT_OF_BUDGET, end_reason="x", elapsed_s=2)
+    assert d["funnel"]["with_candidate"] == 0 and d["near_misses"] == []
+
+
+def test_a_nan_in_the_policys_counters_never_costs_the_debrief():
+    rec = db.DebriefRecorder(target=TARGET)
+    rec.step(_step(None), 1.0)
+    d = rec.build(outcome=OUT_OF_BUDGET, end_reason="x", elapsed_s=1,
+                  tier_stats={"cloud_ms": float("nan"), "frames_per_call": float("inf")})
+    assert d["escalations"]["cloud_ms"] is None
+    assert db.size_of(d) <= db.DEBRIEF_MAX_BYTES
 
 
 # ---------- real missions through MissionRunner (D1, D2, D6, D7) ----------

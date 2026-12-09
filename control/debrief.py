@@ -37,6 +37,7 @@ model produced must never read as one.
 from __future__ import annotations
 
 import json
+import math
 import random
 import time
 from collections import Counter, deque
@@ -52,6 +53,9 @@ VERSION = 1
 MAX_LEDGER = 60
 KEEP_EPISODES = 4                 # the peak's episode and three near misses
 NEAR_MISSES = 3
+# The weakest under-gate crop that still counts as a sighting of the target:
+# below it, P says only that some object was in frame (the gate is 0.8).
+SIGHTING_FLOOR = 0.1
 COVERAGE_EVERY_S = 5.0
 MAX_COVERAGE = 120
 REASON_CHARS = 140
@@ -290,11 +294,18 @@ class DebriefRecorder:
             if p is None:
                 # Under the gate: the frame keeps its crops but no `best`;
                 # the strongest crop's P says how close it came (3.359).
+                # Under SIGHTING_FLOOR it is any object's crop, not a sighting.
                 p = _num(perception.get("best_probability"))
+                if p is not None and p < SIGHTING_FLOOR:
+                    p = None
+        # A simulated frame's P is no model's (similarity 1.0, no scores):
+        # never one in the ledger either.
+        asked_p = None if p is None or (isinstance(perception, dict)
+                                        and perception.get("synthesised")) else round(p, 3)
         if tier.get("cloud_called"):
             self._pending.append({
                 "step": step_no, "at_s": round(at_s, 1), "trigger": tier.get("trigger"),
-                "local_p": None if p is None else round(p, 3),
+                "local_p": asked_p,
                 "local_status": status,
                 "local_vlm": (local or {}).get("answer") if isinstance(local, dict) else None})
         while self._pending and step_no - self._pending[0]["step"] > PENDING_STEPS:
@@ -679,7 +690,7 @@ class DebriefRecorder:
                "found": ep_dict(found_ep) if found_ep is not None else None,
                "escalations": escalations, "time": time_block, "survey": survey_block,
                "recorder_ms": _pcts(self._cost_ms)}
-        return fit(out)
+        return fit(_json_safe(out))
 
     def _cost(self, cloud_calls: int, room_calls: int = 0) -> dict:
         """D5: the cost of the cloud calls -- real where a reply carried its
@@ -790,7 +801,23 @@ def fit(d: dict, limit: int = DEBRIEF_MAX_BYTES) -> dict:
         d["truncated"] = True
         for k in ("near_misses",):
             d[k] = d.get(k, [])[:1]
+    # The policy's own counters are not ours to bound: last, they go whole.
+    for k in ("arrival_verdicts", "rejections", "by_trigger"):
+        if size_of(d) > limit and k in esc:
+            esc[k] = [] if k == "arrival_verdicts" else {}
     return d
+
+
+def _json_safe(v):
+    """NaN and infinities (a policy's timing counter) as None, so one bad
+    number never costs the whole debrief at `size_of`."""
+    if isinstance(v, dict):
+        return {k: _json_safe(x) for k, x in v.items()}
+    if isinstance(v, (list, tuple)):
+        return [_json_safe(x) for x in v]
+    if isinstance(v, float) and not math.isfinite(v):
+        return None
+    return v
 
 
 def now_ms() -> float:
