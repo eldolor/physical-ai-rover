@@ -360,4 +360,5 @@ numbered 3.18 here. New sections: `python tools/plan_section.py new`
 | [3.354](3.354-rover-e-fit.md) | 3.329.E's fit-only slice: MuJoCo fitted to 3.352's hardwood runs |
 | [3.355](3.355-rover-pivot-structure.md) | The MuJoCo body's pivot structure: close 3.354's FAILED pivots without a non-physical friction |
 | [3.356](3.356-shallow-provenance-skip.md) | Provenance tests skip, not fail, in a shallow clone |
+| [3.357](3.357-rover-mission-frames.md) | Record the Rover's missions and surveys: the hardware body keeps its camera frames as a walk |
 <!-- /sections -->
