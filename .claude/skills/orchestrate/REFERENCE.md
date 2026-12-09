@@ -11,8 +11,8 @@ The brief is all a worker knows. It states:
 1. **The step:** id, title, section file (`docs/plans/ros-alignment/3.N-*.md`)
    or, for a new step, slug, title and bars. The worker's first command is
    `PICAR_PARENT_SESSION=<your session id> python tools/plan_section.py claim <step>`
-   (`claim 3.N` for a section with no Steps table; `new <slug> "<title>"`
-   for a new one: `new` claims the section for whoever runs it, so the
+   (`claim 3.N` for a section with no Steps table; `new <slug> "<title>" <category>`
+   for a new one, the category from `plan_section.CATEGORIES` (3.362): `new` claims the section for whoever runs it, so the
    worker runs it, not you). The prefix lets you free the claim if the
    worker dies (3.323; cloud orchestrator and cloud worker only; later
    claims of the session inherit it). If refused, it stops and reports
