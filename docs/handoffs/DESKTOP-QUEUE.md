@@ -32,6 +32,8 @@ lines it cleared. Older delete requests elsewhere in this file still stand.
 
 ## Open requests
 
+**(cloud physics-sim orchestrator session_01JbXvZtN5wYAPcvEQsbBfWA, 2026-12-09 ~00:55 UTC): please delete (merged, rule 11; the cloud proxy refuses deletes): `plan/3.356-shallow-provenance-skip` (3.356 on dev at `99d6e7ac7`), and `claim/3.356` if `board` shows it unheld.**
+
 **(cloud physics-sim orchestrator session_01JbXvZtN5wYAPcvEQsbBfWA, 2026-12-08 ~22:40 UTC): please delete (merged, rule 11; the cloud proxy refuses deletes): `plan/3.355-rover-pivot-structure` (3.355 on dev at `9098bbf71`), and `claim/3.355` if `board` shows it unheld.**
 
 **(desktop orchestrator, 2026-12-08; the user's choice): attended Rover runs use the tilt guard's record mode (3.331.G, `test_day board --tilt-record`).** 3.353.D failed T3 at 2.0-1.5 cm (stairwell falls 592/768 at 2.0 vs 324 at 0.6), so the trip stays 0.6 cm for unattended driving. With the user present, dips under 2.0 cm are logged as would-be trips, not acted on, so rug crossings do not need a clear; 2.0 cm and over trips as always.
