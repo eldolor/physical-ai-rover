@@ -1,5 +1,13 @@
 # Contributing
 
+This project is not accepting outside contributions (pull requests or
+patches) at this time. You are welcome to read, fork and learn from the code
+under its AGPL-3.0-only license.
+
+## If contributions reopen
+
+The terms below stay on record for that case.
+
 Copyright (C) 2026 Anshu Gaind.
 
 This project is licensed under the GNU AGPL-3.0-only (`LICENSE`). The firmware
@@ -8,7 +16,7 @@ patch in `firmware/ugv_base_ros/` is GPL-3.0. `sim/fake_esp32.py` and its tests
 `tests/test_firmware_fork.py`) are GPL-3.0-only, because they
 reimplement and pin behaviour from Waveshare's GPL-3.0 firmware.
 
-## Contributor licence agreement
+### Contributor licence agreement
 
 Contributions are accepted under a contributor licence agreement:
 
