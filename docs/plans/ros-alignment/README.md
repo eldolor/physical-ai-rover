@@ -361,4 +361,5 @@ numbered 3.18 here. New sections: `python tools/plan_section.py new`
 | [3.355](3.355-rover-pivot-structure.md) | The MuJoCo body's pivot structure: close 3.354's FAILED pivots without a non-physical friction |
 | [3.356](3.356-shallow-provenance-skip.md) | Provenance tests skip, not fail, in a shallow clone |
 | [3.357](3.357-rover-mission-frames.md) | Record the Rover's missions and surveys: the hardware body keeps its camera frames as a walk |
+| [3.358](3.358-hazard-course.md) | Through a course of low hazards: name, size and place camera hazards honestly so the find passes 50-70 cm gaps |
 <!-- /sections -->
