@@ -140,7 +140,8 @@ def test_frames_stay_local_no_upload_path_reads_the_store():
     out = [p for p in out if p != "tools/env_registry.py"]
     assert sorted(out) == ["brain/last_seen.py", "brain/what_i_saw.py", "control/brain_server.py",
                            "control/mission_runner.py", "evaluations/last-seen-3175c/measure.py",
-                           "tests/test_last_seen.py", "tests/test_ui_last_seen.py",
+                           "tests/test_debrief_3359.py", "tests/test_last_seen.py",
+                           "tests/test_ui_debrief_3359.py", "tests/test_ui_last_seen.py",
                            "tests/test_ui_what_i_saw.py", "tests/test_what_i_saw.py",
                            "tests/test_what_i_saw_live.py", "tests/test_what_i_saw_sweep.py"]
     assert "jpeg" not in (ROOT / "control" / "inventory_store.py").read_text().lower()
