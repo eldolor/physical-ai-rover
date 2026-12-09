@@ -224,7 +224,8 @@ Since 2026-10-07 each `3.N` section is its own file in
 [`ros-alignment/README.md`](ros-alignment/README.md), so parallel sessions
 never edit the same file (`docs/guides/PARALLEL-SESSIONS.md`). A citation
 "`PLAN-ros-alignment.md` 3.18" means `ros-alignment/3.18-*.md`. Start a
-new section with `python tools/plan_section.py new <slug> "<title>"`.
+new section with `python tools/plan_section.py new <slug> "<title>" <category>`;
+the index also groups the sections by category (3.362).
 
 ## 4. Honest residue -- what the twin cannot tell you
 

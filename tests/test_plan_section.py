@@ -521,7 +521,8 @@ def test_the_stacked_rebase_really_duplicates_rows(tmp_path):
     one section, so the committed index is not what `index` writes."""
     d = _stacked_rebase(tmp_path)
     text = (d / ps.INDEX).read_text()
-    assert text.count("[3.4]") == 2, text
+    rows = text.split(ps.SECTIONS_START, 1)[1].split(ps.SECTIONS_END, 1)[0]
+    assert rows.count("[3.4]") == 2, text
     assert text != _fresh(d)
 
 

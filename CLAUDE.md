@@ -230,8 +230,8 @@ merges adds the section's line there, not here.
   own commits. **Read `docs/guides/PARALLEL-SESSIONS.md` before working on
   the plan** (the user, 2026-10-07). In short:
   * One branch and worktree per plan section:
-    `python tools/plan_section.py new <slug> "<title>"` reserves the next
-    number.
+    `python tools/plan_section.py new <slug> "<title>" <category>`
+    reserves the next number.
   * Each section is its own file in `docs/plans/ros-alignment/`.
   * Your own ports, ROS domain, container and image:
     `eval "$(python tools/plan_section.py env)"`. Never rebuild

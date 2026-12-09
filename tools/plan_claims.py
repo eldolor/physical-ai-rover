@@ -5,7 +5,8 @@ tools/plan_claims.py -- discrete plan steps and live claims, so parallel
 Claude Code sessions never work on the same thing (PLAN 3.75 and 3.139,
 docs/guides/PARALLEL-SESSIONS.md rules 8 and 12).
 
-    python tools/plan_section.py board [--all]     every open step: claimed, active, waiting, blocked or free
+    python tools/plan_section.py board [--all] [--category <name>]
+                                                   every open step: claimed, active, waiting, blocked or free
     python tools/plan_section.py next              the first step this session may claim
     python tools/plan_section.py claim <step> [--accept-overlap]
                                                    take a step (refused if it would collide; a whole
@@ -688,9 +689,18 @@ def _no_entry(cell: str, words: bool = True) -> bool:
                         cell, re.IGNORECASE) is not None
 
 
+def _category(text: str) -> str:
+    """The section's primary category (3.362), parsed by plan_section."""
+    here = os.path.dirname(os.path.abspath(__file__))
+    if here not in sys.path:
+        sys.path.append(here)
+    import plan_section
+    return plan_section.parse_category(text)[0]
+
+
 def parse_steps(text: str, section: str) -> list:
     """The rows of a section file's `## Steps` table."""
-    steps, inside = [], False
+    steps, inside, category = [], False, _category(text)
     for line in text.split("\n"):
         if line.startswith("## "):
             inside = line.strip().lower() == "## steps"
@@ -703,7 +713,7 @@ def parse_steps(text: str, section: str) -> list:
         waits = _waits(c[3])
         touches, stray = _items(c[4])
         steps.append({
-            "id": c[0], "section": section, "title": c[1],
+            "id": c[0], "section": section, "title": c[1], "category": category,
             "needs": STEP_ID_RE.findall(c[2]),
             "waits": waits,
             "touches": touches,
@@ -841,7 +851,7 @@ def load_steps(root: str, branches=None) -> list:
         elif sec in branches:                          # a section with no table yet
             bs = branches[sec]
             steps.append({
-                "id": sec, "section": sec, "implicit": True,
+                "id": sec, "section": sec, "implicit": True, "category": _category(text),
                 "title": (re.sub(r"^#+\s*3\.\d+[a-z]?\s*", "", text.split("\n", 1)[0])
                           or bs[0][0])[:70],
                 "needs": [], "waits": "", "state": "open",
@@ -1093,11 +1103,15 @@ def _rows(b, show_all=False) -> list:
     return rows
 
 
-def cmd_board(show_all=False, short=False, cwd=None, b=None) -> str:
+def cmd_board(show_all=False, short=False, cwd=None, b=None, category=None) -> str:
     b = b or Board(cwd)
     rows = _rows(b, show_all)
     if short:
         rows = [r for r in rows if r[0] in ("mine", "claimed", "active", "free", "unknown")]
+    if category:                       # 3.362: one category's rows; a claim row by its section's
+        of = {s["section"]: s.get("category", "") for s in b.steps}
+        rows = [r for r in rows if (r[1].get("category") or of.get(section_of(r[1]["id"]), ""))
+                == category]
     lines = []
     if b.remote_err:
         lines.append(f"WARNING: origin unreachable ({b.remote_err}): claims on origin are not "
@@ -1870,7 +1884,15 @@ def main(argv):
         raise SystemExit(__doc__)
     cmd, args = argv[0], argv[1:]
     if cmd == "board":
-        print(cmd_board(show_all="--all" in args, short="--short" in args))
+        category = None
+        if "--category" in args:
+            i = args.index("--category")
+            category = args[i + 1] if i + 1 < len(args) else ""
+            sys.path.append(os.path.dirname(os.path.abspath(__file__)))
+            import plan_section
+            if category not in plan_section.CATEGORIES:
+                raise SystemExit(f"board --category: one of {', '.join(plan_section.CATEGORIES)}")
+        print(cmd_board(show_all="--all" in args, short="--short" in args, category=category))
     elif cmd == "next":
         print(cmd_next())
     elif cmd == "claim" and len([a for a in args if a != "--accept-overlap"]) == 1:
