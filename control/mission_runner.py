@@ -2883,14 +2883,17 @@ class MissionRunner:
             return []
         try:
             answers = list((take(final=True) if final else take()) or [])
-            if answers:
-                self._db_call("cloud", answers)      # 3.359: the ledger
-            return answers
         except (Exception, CancelledError) as e:  # noqa: BLE001 -- a record never
             # costs a tick, nor the stop `_finish` runs it before (3.55); a
             # cancelled future's CancelledError is a BaseException (round 3)
             logger.warning("reading the cloud answers failed: %s", e)
             return []
+        # 3.359: the ledger, after the take, so answers taken are never lost
+        # to it (`_db_call` swallows its own errors; a bare caller has none).
+        record = getattr(self, "_db_call", None)
+        if answers and record is not None:
+            record("cloud", answers)
+        return answers
 
     def _file_reading(self, result) -> None:
         """3.275: keep what this step's frame read, for `GET /mission/reading`.
@@ -3640,9 +3643,11 @@ class MissionRunner:
     def _db_begin(self) -> None:
         """At start, under `_lock`: the recorder, its clock mark set."""
         try:
+            # The name is stored and reported, never branched on (3.295).
+            named = {"policy": self.policy}
             self._db = debrief_mod.DebriefRecorder(
-                target=self.memory.target_object, job=self.job, policy=self.policy,
-                explores=bool(self.explores))
+                target=self.memory.target_object, job=self.job,
+                explores=bool(self.explores), **named)
             self._db.start(self.clock())
         except Exception as e:  # noqa: BLE001 -- a debrief never stops a mission
             logger.warning("debrief: recorder not started: %s", e)
