@@ -85,8 +85,8 @@ repository to see it when it lands.
 * **Try it** with the five-minute start above, and tell us how it went.
 * **Star the repository** to follow along.
 * **Open an issue** with a question, a bug or an idea.
-* **Send a fix.** [`CONTRIBUTING.md`](CONTRIBUTING.md) says how contributions
-  are licensed.
+* **Contributions:** not accepted for now; see
+  [`CONTRIBUTING.md`](CONTRIBUTING.md).
 
 Rover's full name is the Physical AI Autonomous Rover, which is where the
 repository's name comes from.
@@ -351,5 +351,5 @@ reimplements behaviour from Waveshare's GPL-3.0 firmware, and so are its
 tests (`tests/test_fake_esp32.py`, `tests/test_ros_driver_board.py` and
 `tests/test_firmware_fork.py`), which pin that behaviour. Third-party
 parts keep their own licences, listed in
-[`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md). How contributions are
-licensed: [`CONTRIBUTING.md`](CONTRIBUTING.md).
+[`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md). Contribution terms,
+should contributions reopen: [`CONTRIBUTING.md`](CONTRIBUTING.md).
