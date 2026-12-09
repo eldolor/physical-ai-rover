@@ -365,4 +365,5 @@ numbered 3.18 here. New sections: `python tools/plan_section.py new`
 | [3.359](3.359-mission-debrief.md) | End-of-mission debrief: key statistics after every find and survey |
 | [3.360](3.360-rover-localization-soak.md) | Localisation over long sessions on the Rover: drift, relocalisation, a changing room |
 | [3.361](3.361-veto-trip-log.md) | A durable log of every safety veto trip |
+| [3.362](3.362-plan-categories.md) | Plan sections by category: a tag per section and grouped views |
 <!-- /sections -->
