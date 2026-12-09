@@ -362,4 +362,5 @@ numbered 3.18 here. New sections: `python tools/plan_section.py new`
 | [3.356](3.356-shallow-provenance-skip.md) | Provenance tests skip, not fail, in a shallow clone |
 | [3.357](3.357-rover-mission-frames.md) | Record the Rover's missions and surveys: the hardware body keeps its camera frames as a walk |
 | [3.358](3.358-hazard-course.md) | Through a course of low hazards: name, size and place camera hazards honestly so the find passes 50-70 cm gaps |
+| [3.359](3.359-mission-debrief.md) | End-of-mission debrief: key statistics after every find and survey |
 <!-- /sections -->
