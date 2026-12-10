@@ -104,8 +104,10 @@ def target_floor_range(perception: dict, camera: dict) -> Optional[float]:
     box, size = perception.get("box"), perception.get("image_size")
     if not box or not size or len(box) != 4 or len(size) != 2:
         return None
+    if perception.get("tilt_deg") is None:
+        return None             # review: an unknown tilt is no range, never level
     try:
-        tilt = float(perception.get("tilt_deg") or 0.0)
+        tilt = float(perception["tilt_deg"])
         hit = floor_contact(tuple(float(v) for v in box), float(size[0]), float(size[1]),
                             hfov_deg=camera["hfov_deg"],
                             pitch_down_deg=camera["mount_pitch_deg"] - tilt,

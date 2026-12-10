@@ -240,11 +240,14 @@ class ArrivalCheck:
         edge = self._is_edge(window)
         floor = (target_floor_range(perception, self.floor_camera)
                  if self.floor_camera is not None and source == SOURCE_PERCEPTION else None)
-        on_floor = floor is not None and (range_m is None or range_m > floor + FLOOR_PAST_M)
+        # Every beam of the window past the floor contact (review: a window
+        # half on a jamb is still an edge, and stays one).
+        on_floor = floor is not None and all(
+            r > floor + FLOOR_PAST_M for r in window if not math.isinf(r))
         if on_floor:
             # 3.365: the target is under the lidar's plane (its beams pass
             # over it to what stands behind): the camera's floor contact is
-            # the range, and the beams' edge says nothing about the target.
+            # the range, and the beams' spread says nothing about the target.
             range_m, edge = floor, False
         centred = abs(bearing) <= self.centre_deg
         close = range_m is not None and range_m <= self.radius_m

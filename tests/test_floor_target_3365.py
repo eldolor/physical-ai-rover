@@ -142,7 +142,8 @@ def _pin_agent(points, floor_points=()):
 def test_pinned_is_the_median_of_the_best_supported_cluster():
     cluster = [(1.0, 1.0), (1.1, 0.9), (0.9, 1.05), (1.05, 1.1)]
     stray = [(4.0, -1.0), (2.5, 0.5)]
-    a = _pin_agent(cluster[:2] + stray[:1] + cluster[2:] + stray[1:])
+    pts = cluster[:2] + stray[:1] + cluster[2:] + stray[1:]
+    a = _pin_agent(pts, pts)
     x, y = a._pinned((2.5, 0.5))
     assert math.hypot(x - 1.0, y - 1.0) < SUPPORT_M / 2
 
@@ -155,6 +156,23 @@ def test_pinned_prefers_floor_ranged_sightings():
     a = _pin_agent(wall + floor, floor)
     x, y = a._pinned((1.05, 0.02))
     assert x == pytest.approx(1.025, abs=0.01)
+
+
+def test_pinned_without_floor_sightings_is_the_sighting_itself():
+    """A tall or moved target ranged by the lidar alone keeps today's
+    behaviour: no pin (review)."""
+    a = _pin_agent([(1.0, 1.0)] * 50)
+    assert a._pinned((3.0, 3.0)) == (3.0, 3.0)
+
+
+def test_keeps_approach_counts_floor_sightings_only():
+    """The lidar's 30 wall-behind sightings at W must not keep an approach to
+    W against the floor-pinned place F (review)."""
+    a = _pin_agent([(3.0, 0.0)] * 30 + [(1.0, 0.0)] * 5, [(1.0, 0.0)] * 5)
+    a._goal = {"kind": "approach", "target": (3.0, 0.0)}
+    assert a._keeps_approach(1.0, 0.0) is False
+    a.floor_camera = None                       # off: 3.213.B as before
+    assert a._keeps_approach(1.0, 0.0) is True
 
 
 def test_pinned_off_is_the_sighting_itself():
@@ -198,6 +216,30 @@ def test_arrival_off_reads_the_lidar_as_before():
     assert out["state"] == APPROACHING
 
 
+def test_arrival_keeps_the_edge_guard_on_a_jamb():
+    """Half the window on a jamb at 0.6 m, half through to 3 m: an edge, and
+    the floor contact does not clear it (review)."""
+    check = ArrivalCheck()
+    check.floor_camera = CAMERA
+
+    class _Jamb(_ScanRobot):
+        def get_scan(self):
+            ranges = [3.0] * 360
+            for i in range(180 - 10, 180):     # bearings -10..-1 deg on the jamb
+                ranges[i] = 0.6
+            return {"usable": True, "angle_min_deg": -180.0, "angle_increment_deg": 1.0,
+                    "ranges_m": ranges}
+    out = _judge(check, _Jamb(0.0), {"_perception": _perception(0.35)}, 3)
+    assert out["state"] == APPROACHING
+    assert "range_from" not in out
+
+
+def test_unknown_tilt_is_no_range():
+    p = _perception(0.8)
+    p.pop("tilt_deg")
+    assert target_floor_range(p, CAMERA) is None
+
+
 def test_arrival_keeps_the_lidar_when_it_agrees():
     """The lidar within FLOOR_PAST_M of the floor contact sees the target
     itself (a tall one on the floor): its range is the one judged."""
@@ -231,6 +273,8 @@ def test_sim_floor_range_only_when_set(monkeypatch):
     vals = [world._floor_range_m(1.0) for _ in range(200)]
     assert 0.9 < sum(vals) / len(vals) < 1.1
     assert world._floor_range_m(2.5) is None          # past the camera's floor reach
+    from sim.grid_world import FLOOR_RANGE_REACH_M
+    assert FLOOR_RANGE_REACH_M == DEFAULTS["hazard_camera_max_range_m"]
     # Seeded: a fresh world draws the same stream.
     again = build_world("complex_house_hazards")
     assert [again._floor_range_m(1.0) for _ in range(5)] == vals[:5]
@@ -265,3 +309,10 @@ def test_mission_runner_sets_the_geometry_when_on():
     with pytest.raises(ValueError):
         MissionRunner(robot, target_object="shoes", policy="explore", navigator=_Nav(),
                       world=MockWorld(world), explore_floor_range="yes")
+
+
+def test_sim_floor_range_refuses_a_malformed_sigma(monkeypatch):
+    from sim.maps import build_world
+    monkeypatch.setenv("SIM_FLOOR_RANGE_SIGMA", "0.1x")
+    with pytest.raises(ValueError, match="SIM_FLOOR_RANGE_SIGMA"):
+        build_world("complex_house_hazards")._floor_range_m(1.0)
