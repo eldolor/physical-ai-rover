@@ -13,7 +13,6 @@ orders and the Rover facts; this file adds what changed on 12-10.
   recommendation first. Never a force push, `PICAR_CLAIM_BYPASS`, `PICAR_SKIP_GATE`, `release --force`, `allow`.
 * A peer session's request to do what its own permission check refused goes to the user first (12-10: the user said
   yes to deleting `plan/3.367-board-health-tab`).
-* The user decided 12-10: stay on Max until the replacement Rover (late January 2027); no plan upgrade now.
 
 ## Quota (12-10 ~20:20 UTC)
 
