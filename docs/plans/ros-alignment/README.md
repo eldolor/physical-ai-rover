@@ -370,8 +370,8 @@ numbered 3.18 here. New sections: `python tools/plan_section.py new`
 | [3.364](3.364-find-explore-default.md) | Find defaults to the explore policy on the twin |
 | [3.366](3.366-hw-metrics.md) | Hardware metrics logger on the board |
 | [3.367](3.367-board-health-tab.md) | Board health tab in the Lab console: rollup trends, KPIs, flags and on-demand summaries |
-| [3.371](3.371-theme-toggle-lab-link.md) | A light/dark toggle on the twin and the Lab; a Lab link from the twin |
 | [3.370](3.370-mission-backlog.md) | Rover find missions: the backlog from the 12-06 to 12-10 runs, in order |
+| [3.371](3.371-theme-toggle-lab-link.md) | A light/dark toggle on the twin and the Lab; a Lab link from the twin |
 <!-- /sections -->
 
 ## By category
