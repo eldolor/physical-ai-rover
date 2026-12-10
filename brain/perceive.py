@@ -635,6 +635,13 @@ class Perception:
             **_strongest(self.candidates),
             "candidates": len(self.candidates),
             "box_share": None if share is None else round(share, 3),
+            # 3.365: the best box in pixels and the frame's size, for the
+            # floor-contact range of a target under the lidar's plane.
+            "box": (None if self.best is None else
+                    [round(float(v), 1) for v in (self.best.detection.box.x1, self.best.detection.box.y1,
+                                                  self.best.detection.box.x2, self.best.detection.box.y2)]),
+            "image_size": (None if not self.image_size else
+                           [float(self.image_size[0]), float(self.image_size[1])]),
         }
 
 
