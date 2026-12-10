@@ -1206,3 +1206,7 @@ checkout on the board (`~/bench-dev`). The board was left as found.
   has not been tried. Next run: confirm the suite is clean on the board.
 * My first suite run was invalid (the driver exported the board's secrets
   into it: hundreds of 401s) and was replaced by the run above.
+
+### 2026-12-10, 3.367.G on the board
+
+The metrics logger with open rollups (`tools/jetson/hw_rollup.py` from `dev` `9be68bf31`), restarted 18:41:07 UTC. First open snapshot in S3 and on the live tab by 18:53 UTC; marks equal to `open.json`. Logger 1.5% CPU (ps average since restart), 22 MB RSS (3.366's bar: 2%). Source: the Jetson board on the bench.
