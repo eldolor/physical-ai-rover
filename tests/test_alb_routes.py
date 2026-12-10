@@ -144,6 +144,7 @@ INTENTIONALLY_UNROUTED = {
     # deleted 2026-09-05; the walks Lambda carries them under /recording/*
     # (tests/test_serverless_routes.py is the live guard).
     ("admin.yaml", "/evaluations.js"),
+    ("admin.yaml", "/board_health_lab.js"),
     ("admin.yaml", "/recording/evaluations"),
     ("admin.yaml", "/recording/evaluations/url"),
     ("admin.yaml", "/recording/evaluations/file"),

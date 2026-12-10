@@ -1,0 +1,332 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 Anshu Gaind
+/* control/board_health_lab.js -- the Lab console's Board health tab (3.367).
+ *
+ * Reads GET /metrics/hw-trends (control/hw_trends.py): the board's metrics
+ * rollups (3.366) as days, weeks and missions, each metric's low and high
+ * with their times and a mean weighted by count; KPI tiles; rule-based
+ * flags. Draws a range chart of one metric, the flags, and a table of the
+ * periods. "Summary" reads a saved written analysis (GET /metrics/hw-summary)
+ * and, only when none is saved and the person confirms, asks for one (POST:
+ * one paid model call; the user, 2026-12-10).
+ *
+ * Every stored string (a mission id carries a person's target) is escaped
+ * on its way into innerHTML. Colours are ui.css tokens.
+ */
+(function () {
+  "use strict";
+
+  var Lab = window.Lab;
+  var $ = function (id) { return document.getElementById(id); };
+  var esc = Lab.escapeHtml;
+  var data = null;
+  var loadSeq = 0;
+  var stale = true;
+
+  var CHART_METRICS = [
+    ["temp.tj", "tj temperature"], ["power.VDD_IN", "VDD_IN power"],
+    ["mem.available", "Memory available"], ["proc.brain.rss", "Brain RSS"],
+    ["proc.robot.rss", "Robot RSS"], ["proc.ros.rss", "ROS RSS"],
+    ["proc.brain.cpu", "Brain CPU"], ["proc.robot.cpu", "Robot CPU"],
+    ["cpu.busy_avg", "CPU busy (mean of cores)"], ["gpu.load", "GPU load"],
+    ["fan.rpm", "Fan"], ["robot.wheel.max_dt", "Wheel loop max period"],
+  ];
+  // The table's columns: [metric, mark, heading].
+  var COLS = [["temp.tj", "hi", "tj high"], ["power.VDD_IN", "hi", "VDD_IN high"],
+              ["mem.available", "lo", "Memory low"], ["proc.brain.rss", "hi", "Brain RSS high"],
+              ["robot.wheel.late_ticks", "rise", "Late ticks"]];
+  var UNIT = { C: "°C", mW: "mW", MB: "MB", "%": "%", ms: "ms", s: "s", V: "V",
+               MHz: "MHz", rpm: "rpm", count: "", state: "" };
+
+  function fmt(v, unit) {
+    if (v == null || typeof v !== "number") return "–";
+    var u = UNIT[unit] !== undefined ? UNIT[unit] : (unit || "");
+    var n = Math.abs(v) >= 100 ? Math.round(v).toLocaleString("en-US") : (Math.round(v * 10) / 10).toString();
+    return u ? n + " " + u : n;
+  }
+  function when(t) {
+    if (typeof t !== "number") return "";
+    var d = new Date(t * 1000);
+    function p(x) { return (x < 10 ? "0" : "") + x; }
+    return p(d.getUTCMonth() + 1) + "-" + p(d.getUTCDate()) + " " + p(d.getUTCHours()) + ":" + p(d.getUTCMinutes()) + " UTC";
+  }
+  function length(r) {
+    if (typeof r.start_wall !== "number" || typeof r.end_wall !== "number") return "";
+    var s = Math.round(r.end_wall - r.start_wall);
+    return s >= 3600 ? (s / 3600).toFixed(1) + " h" : s >= 60 ? Math.round(s / 60) + " min" : s + " s";
+  }
+  function mark(r, metric, m) {
+    var x = (r.metrics || {})[metric];
+    if (!x) return null;
+    return m === "rise" ? x.rise : x[m];
+  }
+  function unitOf(metric) {
+    var all = (data && [].concat(data.days, data.missions)) || [];
+    for (var i = 0; i < all.length; i++) {
+      var x = (all[i].metrics || {})[metric];
+      if (x) return x.unit;
+    }
+    return "";
+  }
+  function label(r, group) {
+    if (group === "day") return r.id.slice(0, 4) + "-" + r.id.slice(4, 6) + "-" + r.id.slice(6, 8);
+    return r.id;
+  }
+
+  // ---------- KPIs ----------
+  function renderKpis() {
+    $("bh-kpis").innerHTML = (data.kpis || []).map(function (k) {
+      var foot = k.at ? when(k.at) : (k.key === "late_ticks_rise" ? "rise, summed over days" : "");
+      return '<div class="card"><div class="label">' + esc(k.label) + '</div><div class="value">'
+        + esc(fmt(k.value, k.unit)) + '</div><div class="foot">' + esc(foot) + '</div></div>';
+    }).join("");
+  }
+
+  // ---------- the range chart ----------
+  function rows(group) {
+    return (group === "week" ? data.weeks : group === "mission" ? data.missions : data.days) || [];
+  }
+
+  function renderChart() {
+    var metric = $("bh-metric").value, group = $("bh-group").value;
+    var list = rows(group).slice().reverse();                 // oldest on the left
+    var pts = list.map(function (r) {
+      return { r: r, lo: mark(r, metric, "lo"), hi: mark(r, metric, "hi"), mean: mark(r, metric, "mean") };
+    }).filter(function (p) { return typeof p.lo === "number" && typeof p.hi === "number"; });
+    var unit = unitOf(metric);
+    if (!pts.length) {
+      $("bh-chart").innerHTML = '<p class="empty">No ' + esc(metric) + ' in this window.</p>';
+      return;
+    }
+    var lo = Math.min.apply(null, pts.map(function (p) { return p.lo; }));
+    var hi = Math.max.apply(null, pts.map(function (p) { return p.hi; }));
+    if (hi === lo) { hi += 1; lo -= 1; }
+    // Drawn at the panel's own width, so its text stays 11 px on a phone
+    // and on a wide screen alike (a fixed frame scaled it to 6 px and 22 px).
+    var W = Math.max(280, Math.round($("bh-chart").clientWidth || 640));
+    var H = W < 500 ? 200 : 240, L = 64, R = 12, T = 12, B = 34;
+    var step = (W - L - R) / pts.length;
+    var bw = Math.max(3, Math.min(28, step * 0.55));
+    function y(v) { return T + (H - T - B) * (1 - (v - lo) / (hi - lo)); }
+    var svg = ['<svg class="bh-svg" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="'
+      + esc(metric + " low to high per " + group) + '">'];
+    [lo, (lo + hi) / 2, hi].forEach(function (v) {
+      svg.push('<line class="bh-grid" x1="' + L + '" x2="' + (W - R) + '" y1="' + y(v) + '" y2="' + y(v) + '"/>');
+      svg.push('<text class="bh-axis" x="' + (L - 6) + '" y="' + (y(v) + 4) + '" text-anchor="end">'
+        + esc(fmt(v, unit)) + '</text>');
+    });
+    pts.forEach(function (p, i) {
+      var cx = L + step * (i + 0.5);
+      var title = label(p.r, group) + ": " + fmt(p.lo, unit) + " to " + fmt(p.hi, unit)
+        + (typeof p.mean === "number" ? ", mean " + fmt(p.mean, unit) : "");
+      svg.push('<g class="bh-bar" data-id="' + esc(p.r.id) + '"><title>' + esc(title) + '</title>'
+        + '<rect x="' + (cx - bw / 2) + '" y="' + y(p.hi) + '" width="' + bw + '" height="'
+        + Math.max(1.5, y(p.lo) - y(p.hi)) + '" rx="2"/>'
+        + (typeof p.mean === "number" ? '<circle cx="' + cx + '" cy="' + y(p.mean) + '" r="3"/>' : "")
+        + '</g>');
+    });
+    var first = pts[0].r, last = pts[pts.length - 1].r;
+    svg.push('<text class="bh-axis" x="' + L + '" y="' + (H - 10) + '">' + esc(label(first, group)) + '</text>');
+    if (pts.length > 1) {
+      svg.push('<text class="bh-axis" x="' + (W - R) + '" y="' + (H - 10) + '" text-anchor="end">'
+        + esc(label(last, group)) + '</text>');
+    }
+    svg.push("</svg>");
+    $("bh-chart").innerHTML = svg.join("");
+  }
+
+  // ---------- flags ----------
+  var FLAG_TEXT = { mem_low: "Memory available low", late_ticks: "Late wheel ticks",
+                    throttled: "Throttled", tj_hot: "tj hot", rss_growth: "RSS grew" };
+  function renderFlags() {
+    var f = data.flags || [];
+    $("bh-flags").innerHTML = f.length ? '<ul class="bh-flag-list">' + f.map(function (x) {
+      return '<li><b>' + esc(FLAG_TEXT[x.flag] || x.flag) + '</b> ' + esc(x.scope + " " + label(x, x.scope))
+        + ': ' + esc(x.metric + " " + x.mark + " " + fmt(x.value, unitOf(x.metric)) + " "
+        + x.test + " " + fmt(x.threshold, unitOf(x.metric)))
+        + (x.at ? ' <span class="foot">' + esc(when(x.at)) + '</span>' : "")
+        + '<div class="foot">' + esc(x.source) + '</div></li>';
+    }).join("") + '</ul>' : '<p class="empty">No flags in this window.</p>';
+  }
+
+  // ---------- the periods table ----------
+  function renderTable() {
+    var group = $("bh-group").value;
+    var list = rows(group);
+    var flagged = {};
+    (data.flags || []).forEach(function (f) { flagged[f.id] = (flagged[f.id] || 0) + 1; });
+    if (!list.length) {
+      $("bh-table").innerHTML = '<tbody><tr><td class="empty">No ' + esc(group) + 's in this window.</td></tr></tbody>';
+      return;
+    }
+    var heads = [group === "mission" ? "Mission or survey" : group === "week" ? "Week" : "Day",
+                 group === "mission" ? "Job, length" : "Rows"];
+    var head = '<thead><tr><th>' + esc(heads[0]) + '</th><th>' + esc(heads[1]) + '</th>'
+      + COLS.map(function (c) { return '<th>' + esc(c[2]) + '</th>'; }).join("")
+      + '<th>Flags</th><th></th></tr></thead>';
+    var body = list.map(function (r) {
+      var id = esc(r.id);
+      var nflags = group === "week"
+        ? (r.days || []).reduce(function (a, d) { return a + (flagged[d] || 0); }, 0) : (flagged[r.id] || 0);
+      // data-label: the heading each cell shows on a phone, where the
+      // table reads as one card per period (lab.css, as #runs does).
+      return '<tr data-id="' + id + '"><td data-label="' + esc(heads[0]) + '"><button type="button" class="link bh-marks" data-id="' + id
+        + '" aria-expanded="false">' + esc(label(r, group)) + '</button></td><td data-label="' + esc(heads[1]) + '">'
+        + esc(group === "mission" ? (r.job || "") + (r.parts > 1 ? ", " + r.parts + " parts" : "") + ", " + length(r)
+                                   : String(r.rows))
+        + '</td>' + COLS.map(function (c) {
+          return '<td data-label="' + esc(c[2]) + '">' + esc(fmt(mark(r, c[0], c[1]), unitOf(c[0]))) + '</td>';
+        }).join("") + '<td data-label="Flags">' + (nflags || "0") + '</td><td class="bh-actions"><button type="button" class="bh-sum" data-id="'
+        + id + '">Summary</button></td></tr>';
+    }).join("");
+    $("bh-table").innerHTML = head + '<tbody>' + body + '</tbody>';
+  }
+
+  function find(group, id) {
+    var list = rows(group);
+    for (var i = 0; i < list.length; i++) if (list[i].id === id) return list[i];
+    return null;
+  }
+
+  function detailRow(tr, cls, html) {
+    var next = tr.nextElementSibling;
+    if (next && next.classList.contains(cls)) { next.remove(); return null; }
+    var row = document.createElement("tr");
+    row.className = "bh-detail " + cls;
+    row.innerHTML = '<td colspan="' + (COLS.length + 4) + '">' + html + '</td>';
+    tr.after(row);
+    return row;
+  }
+
+  function showMarks(btn) {
+    var r = find($("bh-group").value, btn.dataset.id);
+    if (!r) return;
+    var names = Object.keys(r.metrics || {}).sort();
+    var row = detailRow(btn.closest("tr"), "bh-marks-row", '<div class="bh-marks-wrap"><table class="bh-marks-table"><thead><tr>'
+      + '<th>Metric</th><th>Low</th><th>High</th><th>Mean</th><th>n</th></tr></thead><tbody>'
+      + names.map(function (n) {
+        var m = r.metrics[n];
+        return '<tr><td>' + esc(n) + '</td><td>' + esc(fmt(m.lo, m.unit)) + ' <span class="foot">'
+          + esc(when(m.lo_at)) + '</span></td><td>' + esc(fmt(m.hi, m.unit)) + ' <span class="foot">'
+          + esc(when(m.hi_at)) + '</span></td><td>' + esc(fmt(m.mean, m.unit)) + '</td><td>'
+          + esc(String(m.n)) + '</td></tr>';
+      }).join("") + '</tbody></table></div>');
+    btn.setAttribute("aria-expanded", row ? "true" : "false");
+  }
+
+  function summaryHtml(s) {
+    var foot = [s.model_id ? "Model " + s.model_id : "", s.tokens ? s.tokens.input + " in / " + s.tokens.output + " out tokens" : "",
+                typeof s.cost_usd === "number" ? "$" + s.cost_usd.toFixed(4) : "",
+                s.written_at ? "written " + when(s.written_at) : ""].filter(Boolean).join(" · ");
+    return '<div class="bh-summary-text">' + esc(s.text || "").replace(/\n/g, "<br>") + '</div>'
+      + '<p class="foot">' + esc(foot) + '</p>';
+  }
+
+  function summaryUrl(group, id) {
+    return "metrics/hw-summary?scope=" + encodeURIComponent(group) + "&id=" + encodeURIComponent(id);
+  }
+
+  function showSummary(btn) {
+    var group = $("bh-group").value, id = btn.dataset.id;
+    var tr = btn.closest("tr");
+    var row = detailRow(tr, "bh-sum-row", '<p class="status" role="status">Reading the saved summary…</p>');
+    if (!row) return;
+    var cell = row.firstElementChild;
+    fetch(summaryUrl(group, id), { headers: Lab.headers() }).then(function (r) {
+      if (r.ok) return r.json().then(function (s) { cell.innerHTML = summaryHtml(s); });
+      if (r.status !== 404) throw new Error("HTTP " + r.status);
+      return Lab.confirm("Write a summary of " + group + " " + id + "?", [
+        "One paid call to the walks service's judge model, on this period's metrics and the one before it.",
+        "The answer is saved, so this period is not paid for again."], "Write it").then(function (yes) {
+        if (!yes) { row.remove(); return; }
+        cell.innerHTML = '<p class="status" role="status">Writing… (up to a minute)</p>';
+        return fetch("metrics/hw-summary", {
+          method: "POST", headers: Lab.headers({ "content-type": "application/json" }),
+          body: JSON.stringify({ scope: group, id: id }),
+        }).then(function (p) {
+          if (p.ok) return p.json().then(function (s) { cell.innerHTML = summaryHtml(s); });
+          // The gateway gives up at 30 s; the service still saves the answer.
+          if (p.status === 504) {
+            cell.innerHTML = '<p class="status">Still writing. Open Summary again in a minute: it is saved when done.</p>';
+            return;
+          }
+          throw new Error("HTTP " + p.status);
+        });
+      });
+    }).catch(function (e) {
+      cell.innerHTML = '<p class="err">Could not get a summary: ' + esc(e.message) + '</p>';
+    });
+  }
+
+  $("bh-table").addEventListener("click", function (e) {
+    var b = e.target.closest("button");
+    if (!b) return;
+    if (b.classList.contains("bh-marks")) showMarks(b);
+    else if (b.classList.contains("bh-sum")) showSummary(b);
+  });
+
+  function renderAll() {
+    renderKpis();
+    renderChart();
+    renderFlags();
+    renderTable();
+    $("bh-foot").textContent = (data.days || []).length + " day(s), " + (data.missions || []).length
+      + " mission(s) and survey(s) since " + label({ id: data.first_day }, "day")
+      + " (UTC). A week combines its days: its low is the lowest daily low, its high the highest daily high,"
+      + " its mean the days' means weighted by their rows.";
+  }
+
+  function clearView() {
+    data = null;
+    ["bh-kpis", "bh-chart", "bh-flags", "bh-table"].forEach(function (id) { $(id).innerHTML = ""; });
+    $("bh-foot").textContent = "";
+  }
+
+  function load() {
+    var seq = ++loadSeq;
+    stale = false;
+    $("bh-error").hidden = true;
+    $("bh-prompt").hidden = Lab.connected;
+    if (!Lab.connected) { clearView(); return; }
+    fetch("metrics/hw-trends?days=" + $("bh-days").value, { headers: Lab.headers() })
+      .then(function (r) {
+        if (!r.ok) {
+          throw new Error("HTTP " + r.status
+            + (r.status === 401 || r.status === 403 ? " -- the secret was refused." : ""));
+        }
+        return r.json();
+      })
+      .then(function (d) {
+        if (seq !== loadSeq) return;
+        data = d;
+        renderAll();
+      })
+      .catch(function (e) {
+        if (seq !== loadSeq) return;
+        clearView();
+        $("bh-error").hidden = false;
+        $("bh-error").textContent = "Could not load the board's metrics: " + e.message;
+      });
+  }
+
+  $("bh-metric").innerHTML = CHART_METRICS.map(function (m) {
+    return '<option value="' + esc(m[0]) + '">' + esc(m[1]) + '</option>';
+  }).join("");
+  var resizeTimer = null;
+  window.addEventListener("resize", function () {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(function () { if (data && Lab.tab === "board") renderChart(); }, 150);
+  });
+  Lab.onTab(function (name) { if (name === "board" && data) renderChart(); });
+  $("bh-reload").onclick = load;
+  $("bh-days").onchange = load;
+  $("bh-metric").onchange = function () { if (data) renderChart(); };
+  $("bh-group").onchange = function () { if (data) { renderChart(); renderTable(); } };
+  Lab.onConnect(function () {
+    stale = true;
+    if (Lab.tab === "board") load();
+  });
+  Lab.onTab(function (name) {
+    if (name === "board" && stale) load();
+  });
+})();

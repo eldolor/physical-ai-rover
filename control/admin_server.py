@@ -269,6 +269,7 @@ _LAB_FILES = {
     "metrics.js": (_CONTROL_DIR / "metrics.js", "application/javascript"),
     "lab.js": (_CONTROL_DIR / "lab.js", "application/javascript"),
     "evaluations.js": (_CONTROL_DIR / "evaluations.js", "application/javascript"),
+    "board_health_lab.js": (_CONTROL_DIR / "board_health_lab.js", "application/javascript"),
     "lab.css": (_CONTROL_DIR / "lab.css", "text/css"),
     "ui.css": (_CONTROL_DIR.parent / "web-shared" / "ui.css", "text/css"),
 }

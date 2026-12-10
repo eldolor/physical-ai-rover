@@ -46,6 +46,8 @@
        aria-selected="false" tabindex="-1">Metrics</a>
     <a class="tab" role="tab" id="tab-evaluations" href="#evaluations" aria-controls="panel-evaluations"
        aria-selected="false" tabindex="-1">Evaluations</a>
+    <a class="tab" role="tab" id="tab-board" href="#board" aria-controls="panel-board"
+       aria-selected="false" tabindex="-1">Board health</a>
   </nav>
 
   <!-- ---------------- Walks ---------------- -->
@@ -183,6 +185,67 @@
       <div id="ev-list"></div>
     </section>
   </div>
+  <!-- ---------------- Board health (3.367) ---------------- -->
+  <div class="tab-panel" role="tabpanel" id="panel-board" aria-labelledby="tab-board" hidden>
+    <section class="panel">
+      <div class="row toolbar">
+        <h2 class="section-label">The board's metrics</h2>
+        <label class="filter filter-inline">
+          <span class="field-label">Window</span>
+          <select class="select-input" id="bh-days">
+            <option value="7">7 days</option>
+            <option value="14" selected>14 days</option>
+            <option value="30">30 days</option>
+            <option value="90">90 days</option>
+          </select>
+        </label>
+        <button type="button" id="bh-reload">Refresh</button>
+      </div>
+      <p class="hint">The Jetson's hardware and software metrics, kept by
+        <code>picar-metrics</code> on the board: each metric's low and high per
+        mission or survey and per UTC day, backed up after each one closes.</p>
+      <p class="prompt" id="bh-prompt">Connect above to see the board's metrics.</p>
+      <div id="bh-error" class="err" role="alert" hidden></div>
+    </section>
+
+    <div class="kpis" id="bh-kpis"></div>
+
+    <section class="panel">
+      <div class="row toolbar">
+        <h2 class="section-label">Low to high</h2>
+        <label class="filter filter-inline">
+          <span class="field-label">Metric</span>
+          <select class="select-input" id="bh-metric"></select>
+        </label>
+        <label class="filter filter-inline">
+          <span class="field-label">Per</span>
+          <select class="select-input" id="bh-group">
+            <option value="day" selected>day</option>
+            <option value="week">week</option>
+            <option value="mission">mission or survey</option>
+          </select>
+        </label>
+      </div>
+      <p class="hint">Each bar runs from the period's low to its high; the dot is its mean. Oldest on the left.</p>
+      <div id="bh-chart"></div>
+    </section>
+
+    <section class="panel">
+      <h2 class="section-label">Flags</h2>
+      <p class="hint">Rule-based checks on each day and mission, each with where its threshold came from.</p>
+      <div id="bh-flags"></div>
+    </section>
+
+    <section class="panel">
+      <h2 class="section-label">Periods</h2>
+      <p class="hint">Newest first, by the grouping above. A name opens every metric's marks;
+        Summary shows the written analysis, and asks before paying for a new one.</p>
+      <div class="runs-wrap" tabindex="0" role="region" aria-label="Board periods table">
+        <table id="bh-table"></table>
+      </div>
+      <p class="note" id="bh-foot"></p>
+    </section>
+  </div>
 </main>
 
 <!-- The slideshow: a modal dialog over the walk's frames. lab.js keeps the
@@ -218,5 +281,6 @@
 <script src="admin.js"></script>
 <script src="metrics.js"></script>
 <script src="evaluations.js"></script>
+<script src="board_health_lab.js"></script>
 </body>
 </html>

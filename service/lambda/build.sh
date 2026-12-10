@@ -86,6 +86,7 @@ cp "$ROOT/control/"*.py                            "$BUILD/walks/control/"
 mkdir -p "$BUILD/walks/web-shared"
 cp "$ROOT/control/lab.html" "$ROOT/control/lab.css" "$ROOT/control/lab.js" \
    "$ROOT/control/admin.js" "$ROOT/control/metrics.js" "$ROOT/control/evaluations.js" \
+   "$ROOT/control/board_health_lab.js" \
    "$BUILD/walks/control/"
 cp "$ROOT/web-shared/ui.css"                       "$BUILD/walks/web-shared/"
 cp "$ROOT/config/robot.yaml"                       "$BUILD/walks/config/"

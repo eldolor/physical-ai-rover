@@ -1094,6 +1094,21 @@ numbers come from `picar-metrics` on the robot (`tools/jetson/hw_metrics.py`),
 which keeps every row on the robot and the high and low water marks per
 mission, per survey and per day. Operator mode does not show it.
 
+**The board over time** (3.367, the Lab console's Board health tab). The
+same metrics after the robot has backed them up: for a window of 7 to 90
+days, tiles for the hottest temperature, the peak and mean power, the
+lowest free memory, the robot's and brain's peak memory, late wheel ticks,
+throttling and how many missions ran; a chart of one chosen metric with a
+bar from low to high for each day, week, or mission and survey, and a dot
+at its mean; flags raised by fixed rules (memory under 500 MB, a late
+wheel tick, any throttling, tj at 80 C or above, a service's memory 20%
+over its week before), each naming where its threshold came from; and a
+table of the periods, newest first, where a name opens every metric's
+marks. Summary shows a written analysis of that period against the one
+before it: if one is saved it is shown at once; if not, the page asks
+before writing one, since each is one paid model call, and saves it so
+the period is never paid for twice.
+
 **What it saw** (3.162).
 After a mission ends, Home shows the picture the robot judged to be the
 target, under the one-sentence card: one tap opens it full size and says

@@ -143,7 +143,7 @@
 
   // ---------- the tabs ----------
 
-  var TABS = ["walks", "metrics", "evaluations"];
+  var TABS = ["walks", "metrics", "evaluations", "board"];
   var tabListeners = [];
   Lab.onTab = function (fn) { tabListeners.push(fn); };
   Lab.tab = null;

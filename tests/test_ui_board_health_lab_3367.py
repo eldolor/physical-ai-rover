@@ -1,0 +1,149 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (C) 2026 Anshu Gaind
+"""3.367 criterion 4: the Lab console's Board health tab in a real browser,
+at a 390 px phone width and at desktop width. The walks API is stubbed with
+the answer `control/hw_trends.py` gives for fixed rollups, so nothing here
+makes a paid call."""
+
+import calendar
+import json
+import os
+
+import pytest
+
+from control import hw_trends
+from tests.test_hw_trends_3367 import _m, day, mission
+from tests.test_ui_admin import DESKTOP, PHONE, admin_server, browser, confirm  # noqa: F401
+
+sync_api = pytest.importorskip("playwright.sync_api")
+
+SHOTS = os.environ.get("PICAR_SHOTS_DIR")
+NOW = float(calendar.timegm((2026, 12, 10, 12, 0, 0)))
+
+
+def _rollups():
+    out = []
+    for i, (d, tj, mem) in enumerate((("20261206", 49.0, 1800), ("20261207", 50.5, 1700),
+                                      ("20261208", 52.0, 1650), ("20261209", 55.4, 480),
+                                      ("20261210", 51.1, 1500))):
+        start = NOW - (4 - i) * 86400 - 43200
+        out.append(day(d, start, **{
+            "temp.tj": _m(tj - 3, tj, tj - 1.5, 3600, start + 10, start + 20),
+            "power.VDD_IN": _m(5000, 5300 + 100 * i, 5150, 3600, start, start + 30, "mW"),
+            "mem.available": _m(mem, mem + 500, mem + 250, 3600, start + 40, start, "MB"),
+            "proc.brain.rss": _m(990, 1020 + i, 1000, 3600, start, start, "MB"),
+            "robot.wheel.late_ticks": _m(0, 0, 0, 3600, start, start, "count")}))
+    m = "20261210t050211.219164z-running-shoes"
+    out.append(mission(m, NOW - 25000, **{"temp.tj": _m(48.7, 49.4, 49.0, 120, NOW - 24990, NOW - 24960)}))
+    return out
+
+
+TRENDS = hw_trends.trends(_rollups(), NOW, 14)
+SAVED = {"text": "tj peaked at 55.4 C on 12-09.\nMemory available fell to 480 MB.",
+         "model_id": "us.anthropic.claude-opus-4-5-20251101-v1:0",
+         "tokens": {"input": 1800, "output": 120}, "cost_usd": 0.018, "written_at": NOW}
+
+
+def _json(route, body, status=200):
+    route.fulfill(status=status, content_type="application/json", body=json.dumps(body))
+
+
+def _open(browser, admin_server, viewport=PHONE, summary=None, post=None):
+    context = browser.new_context(viewport=viewport)
+    context.add_init_script('(() => { localStorage.setItem("vp_admin_secret", "test"); })();')
+    page = context.new_page()
+    requests = []
+    page.on("request", lambda r: requests.append(r.method + " " + r.url))
+    errors = []
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    page.route("**/recording/**", lambda r: _json(r, {"walks": [], "models": [], "rows": []}))
+    page.route("**/stats", lambda r: _json(r, {"walks": 0, "frames": 0, "bytes": 0}))
+    page.route("**/metrics/hw-trends*", lambda r: _json(r, TRENDS))
+
+    def hw_summary(route):
+        if route.request.method == "GET":
+            return _json(route, summary) if summary else _json(route, {"detail": "none"}, 404)
+        return _json(route, *post) if post else _json(route, {**SAVED, "saved": False})
+    page.route("**/metrics/hw-summary*", hw_summary)
+    page.goto(admin_server + "/lab#board", wait_until="load")
+    page.wait_for_selector("#bh-kpis .card", timeout=10_000)
+    return page, requests, errors
+
+
+def _posts(requests):
+    return [r for r in requests if r.startswith("POST ") and "hw-summary" in r]
+
+
+def test_the_tab_shows_tiles_chart_flags_and_days(browser, admin_server):
+    page, requests, errors = _open(browser, admin_server)
+    assert page.locator("#bh-kpis .card").count() == len(TRENDS["kpis"])
+    sync_api.expect(page.locator("#bh-kpis")).to_contain_text("55.4 °C")         # hottest tj
+    assert page.locator("#bh-chart .bh-bar").count() == 5                          # one per day
+    sync_api.expect(page.locator("#bh-flags")).to_contain_text("Memory available low")
+    sync_api.expect(page.locator("#bh-flags")).to_contain_text("day 2026-12-09")
+    # Drawn at its own width, so 11 px text is 11 px (a fixed 640-wide frame
+    # scaled it to 6 px on a phone).
+    vb, shown = page.evaluate("""(() => { const s = document.querySelector('.bh-svg');
+        return [s.viewBox.baseVal.width, s.getBoundingClientRect().width]; })()""")
+    assert abs(vb - shown) <= 2, (vb, shown)
+    assert page.locator("#bh-table tbody tr").count() == 5
+    sync_api.expect(page.locator("#bh-table tbody tr").first).to_contain_text("2026-12-10")
+    assert _posts(requests) == [] and errors == []
+    # The page fits the phone: nothing wider than the viewport but the table's own scroller.
+    assert page.evaluate("document.documentElement.scrollWidth") <= PHONE["width"]
+    if SHOTS:
+        page.screenshot(path=os.path.join(SHOTS, "lab-board-health-390.png"), full_page=True)
+    page.context.close()
+
+
+def test_per_mission_and_its_marks(browser, admin_server):
+    page, requests, errors = _open(browser, admin_server, viewport=DESKTOP)
+    page.select_option("#bh-group", "mission")
+    assert page.locator("#bh-table tbody tr").count() == 1
+    assert page.locator("#bh-chart .bh-bar").count() == 1
+    page.click("#bh-table .bh-marks")
+    sync_api.expect(page.locator(".bh-marks-table")).to_contain_text("temp.tj")
+    sync_api.expect(page.locator(".bh-marks-table")).to_contain_text("49.4 °C")
+    page.select_option("#bh-group", "week")
+    assert page.locator("#bh-table tbody tr").count() == len(TRENDS["weeks"])
+    page.select_option("#bh-group", "day")
+    page.select_option("#bh-metric", "mem.available")
+    assert page.locator("#bh-chart .bh-bar").count() == 5
+    if SHOTS:
+        page.screenshot(path=os.path.join(SHOTS, "lab-board-health-desktop.png"), full_page=True)
+    assert _posts(requests) == [] and errors == []
+    page.context.close()
+
+
+def test_a_saved_summary_is_read_with_no_post(browser, admin_server):
+    page, requests, errors = _open(browser, admin_server, summary=SAVED)
+    page.locator("#bh-table .bh-sum").first.click()
+    sync_api.expect(page.locator(".bh-summary-text")).to_contain_text("tj peaked at 55.4 C")
+    sync_api.expect(page.locator(".bh-sum-row")).to_contain_text("$0.0180")
+    assert not page.locator("#confirm").is_visible()
+    assert _posts(requests) == [] and errors == []
+    page.context.close()
+
+
+def test_a_new_summary_asks_first_and_posts_once(browser, admin_server):
+    page, requests, errors = _open(browser, admin_server)
+    page.locator("#bh-table .bh-sum").first.click()
+    sync_api.expect(page.locator("#confirm-body")).to_contain_text("One paid call")
+    page.click("#confirm-cancel")
+    page.wait_for_timeout(300)
+    assert _posts(requests) == []
+    page.locator("#bh-table .bh-sum").first.click()
+    confirm(page)
+    sync_api.expect(page.locator(".bh-summary-text")).to_contain_text("Memory available fell to 480 MB")
+    posts = _posts(requests)
+    assert len(posts) == 1 and errors == []
+    page.context.close()
+
+
+def test_a_gateway_timeout_says_it_is_still_writing(browser, admin_server):
+    page, requests, errors = _open(browser, admin_server, post=({"message": "timeout"}, 504))
+    page.locator("#bh-table .bh-sum").first.click()
+    confirm(page)
+    sync_api.expect(page.locator(".bh-sum-row")).to_contain_text("Still writing")
+    assert len(_posts(requests)) == 1 and errors == []
+    page.context.close()
