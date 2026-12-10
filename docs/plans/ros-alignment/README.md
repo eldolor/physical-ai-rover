@@ -803,3 +803,5 @@ board --category <name>` lists one category's open steps.
 | [3.356](3.356-shallow-provenance-skip.md) | Provenance tests skip, not fail, in a shallow clone |
 | [3.362](3.362-plan-categories.md) | Plan sections by category: a tag per section and grouped views |
 <!-- /categories -->
+| [3.365](3.365-floor-target-range.md) | Range a floor target from the camera and pin one estimate |
+<!-- /sections -->
