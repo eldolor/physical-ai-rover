@@ -725,6 +725,7 @@ board --category <name>` lists one category's open steps.
 | [3.141](3.141-wheel-loop-full-stack.md) | The wheel loop late under the full mission stack (3.136.B P4) |
 | [3.142](3.142-soak-memory-trend.md) | The soak's per-mission memory minimum falls 21 MB/h (3.135.C (b)) |
 | [3.342](3.342-soak-brain-record.md) | The soak keeps a brain record: explore's goals, approaches and arrival inputs (3.143's gap) |
+| [3.366](3.366-hw-metrics.md) | Hardware metrics logger on the board |
 
 ### `rover`: live sessions on the Rover and what they found
 
@@ -801,10 +802,4 @@ board --category <name>` lists one category's open steps.
 | [3.350](3.350-contact-runs-c1a-timing.md) | 3.331.C's c1_a test runs in the timing pass (load-flaky under xdist) |
 | [3.356](3.356-shallow-provenance-skip.md) | Provenance tests skip, not fail, in a shallow clone |
 | [3.362](3.362-plan-categories.md) | Plan sections by category: a tag per section and grouped views |
-
-### `uncategorised`
-
-| Section | Title |
-|---|---|
-| [3.366](3.366-hw-metrics.md) | Hardware metrics logger on the board |
 <!-- /categories -->
