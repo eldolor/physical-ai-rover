@@ -184,6 +184,7 @@ NOT_PUBLIC = {
     ("walks", "GET", "/board_health_lab.js"),   # 3.367: the Board health tab
     ("walks", "GET", "/lab.css"),
     ("walks", "GET", "/ui.css"),
+    ("walks", "GET", "/theme.js"),   # 3.371: the theme control
 }
 
 

@@ -138,6 +138,7 @@ INTENTIONALLY_UNROUTED = {
     ("admin.yaml", "/lab.js"),
     ("admin.yaml", "/lab.css"),
     ("admin.yaml", "/ui.css"),
+    ("admin.yaml", "/theme.js"),     # 3.371
     ("admin.yaml", "/metrics"),
     ("admin.yaml", "/metrics.js"),
     # 3.330: the Evaluations tab's script and its routes. These stacks were

@@ -92,18 +92,15 @@ def test_the_lab_link_is_the_deployed_site_s_in_engineer_mode(browser, twin_serv
     page.context.close()
 
 
-def _between(text, start, end):
-    i = text.index(start)
-    return text[i:text.index(end, i)]
-
-
-def test_the_two_pages_theme_code_is_one_copy():
-    """Review of A: the head script and the control are written twice; they
-    must not drift, or the shared key means different things on each page."""
+def test_both_pages_load_the_one_theme_script_in_the_head():
+    """Review of A: one copy, not two (an inline script per page also broke
+    the rule that a page carries no inline script), and in the head, so the
+    choice is on <html> before first paint."""
     root = UI_CSS.parent.parent
-    heads = [_between((root / p).read_text(), "<script>/* 3.371", "</script>")
-             for p in ("web-twin/index.html", "control/lab.html")]
-    assert heads[0] == heads[1]
-    blocks = [_between((root / p).read_text(), "  // 3.371: System / Light / Dark", "    show();\n  })();")
-              for p in ("web-twin/app.js", "control/lab.js")]
-    assert blocks[0] == blocks[1]
+    for p in ("web-twin/index.html", "control/lab.html"):
+        html = (root / p).read_text()
+        head = html[:html.index("</head>")]
+        assert head.count('<script src="%s"></script>' % ("js/theme.js" if "twin" in p else "theme.js")) == 1, p
+        assert "<script>" not in html, p
+    for p in ("web-twin/app.js", "control/lab.js"):
+        assert "vp_theme" not in (root / p).read_text(), p

@@ -56,6 +56,7 @@ frames it already holds on local disk over HTTP to have them read back.
     GET    /admin.js, /metrics.js, /lab.js,        its scripts
            /evaluations.js
     GET    /ui.css, /lab.css                       its stylesheets
+    GET    /theme.js                               the theme control (3.371)
     GET    /recording/walks                        list saved walks (label, model, score)
     GET    /recording/walks/{walk}                  one walk's frames + navigate log
     GET    /recording/walks/{walk}/frames/{file}    one frame's image bytes
@@ -276,6 +277,7 @@ _LAB_FILES = {
     "board_health_lab.js": (_CONTROL_DIR / "board_health_lab.js", "application/javascript"),
     "lab.css": (_CONTROL_DIR / "lab.css", "text/css"),
     "ui.css": (_CONTROL_DIR.parent / "web-shared" / "ui.css", "text/css"),
+    "theme.js": (_CONTROL_DIR.parent / "web-twin" / "js" / "theme.js", "application/javascript"),   # 3.371
 }
 
 # Same patterns control/brain_server.py's record_frame() validates against

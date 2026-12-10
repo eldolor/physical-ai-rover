@@ -89,6 +89,8 @@ cp "$ROOT/control/lab.html" "$ROOT/control/lab.css" "$ROOT/control/lab.js" \
    "$ROOT/control/board_health_lab.js" \
    "$BUILD/walks/control/"
 cp "$ROOT/web-shared/ui.css"                       "$BUILD/walks/web-shared/"
+mkdir -p "$BUILD/walks/web-twin/js"                # 3.371: the theme control, the Lab's too
+cp "$ROOT/web-twin/js/theme.js"                    "$BUILD/walks/web-twin/js/"
 cp "$ROOT/config/robot.yaml"                       "$BUILD/walks/config/"
 # admin_prices.py reads the prices and the judge's model from here (Y17).
 cp "$ROOT/config/models.json"                      "$BUILD/walks/config/"
