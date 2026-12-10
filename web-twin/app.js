@@ -5878,17 +5878,26 @@ import { createReading, readingView } from "./js/reading.js";
 
   // 3.364: the policy a Find starts under. The default is explore; a phone
   // that never picked one falls back to the rule-based search only when the
-  // robot answers that it takes no nav2 goals (404 or 501 on GET
-  // /world/goal), and says so. Any other answer -- a ROS hiccup's 503, no
-  // robot connected -- sends explore and leaves the decision to the brain.
+  // robot server itself answers 501 on GET /world/goal (its "this world
+  // takes no goals"). Anything else -- a 404 from a tunnel or a prefix, a
+  // ROS hiccup's 503, no answer within FIND_PROBE_MS, no robot connected --
+  // sends explore and leaves the decision to the brain.
+  const FIND_PROBE_MS = 2000;
   async function findPolicy() {
-    if (state.brainPolicy !== "explore" || state.brainPolicyChosen) return state.brainPolicy;
-    try {
-      await apiGet("/world/goal");
-    } catch (err) {
-      if (err.status === 404 || err.status === 501) return "frontier";   // said at the start's toast
+    if (state.brainPolicy !== "explore" || state.brainPolicyChosen || !state.serverUrl) {
+      return state.brainPolicy;
     }
-    return "explore";
+    const ctl = new AbortController();
+    const timer = setTimeout(function () { ctl.abort(); }, FIND_PROBE_MS);
+    try {
+      const res = await fetch(state.serverUrl + "/world/goal",
+                              { headers: authHeaders(), signal: ctl.signal });
+      return res.status === 501 ? "frontier" : "explore";     // said at the start's toast
+    } catch (e) {
+      return "explore";
+    } finally {
+      clearTimeout(timer);
+    }
   }
 
   async function startBrainMissionWith(survey, typed, fields) {
@@ -5922,7 +5931,16 @@ import { createReading, readingView } from "./js/reading.js";
     if (!survey) saveTargetToHistory(target);
     setButtonBusy(btn, true, "Starting\u2026");
     brainStartStopBusy = true;
+    const stops = state.personStops;
     const policy = survey ? "explore" : await findPolicy();
+    if (state.personStops !== stops || startWaitCancelled) {
+      // A STOP while the robot was asked: the start is cancelled (F2's rule).
+      brainStartStopBusy = false;
+      setButtonBusy(btn, false);
+      updateBrainControls();
+      showToast(t("mission.startCancelled"), "info");
+      return;
+    }
     const body = survey ? { job: "survey", policy: "explore" }
       : Object.assign({}, fields, { fault: fault, policy: policy });
     if (policy !== state.brainPolicy) delete body.room_hint;   // the rule-based search reads none

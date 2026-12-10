@@ -117,3 +117,29 @@ def test_e6_a_picked_explore_is_sent_even_without_nav2(browser, twin_server):
     page.wait_for_timeout(1000)
     assert box["start"] and box["start"][0]["policy"] == "explore", box["start"]
     page.context.close()
+
+
+def test_e6_a_stop_during_the_robots_check_cancels_the_start(browser, twin_server):
+    """Review: the check may hang (a stalled bridge); a STOP meanwhile starts nothing."""
+    page, errors, box = _open(browser, twin_server, engineer=False, goals=False)
+    page.route("**/world/goal", lambda route: None)        # never answered: the 2 s timeout ends it
+    page.fill("#brain-target", "red backpack")
+    page.click(START)
+    page.wait_for_timeout(300)
+    # The STOP bar shows only once something moves; in this window a person's
+    # STOP is the D-pad's (the same `personStops` count F2's wait reads).
+    page.evaluate("() => document.getElementById('btn-stop').click()")
+    page.wait_for_timeout(2500)
+    assert box["start"] == [], box["start"]
+    sync_api.expect(page.locator(START)).to_have_text("Start")
+    page.context.close()
+
+
+def test_e6_no_answer_from_the_robot_sends_explore(browser, twin_server):
+    page, errors, box = _open(browser, twin_server, engineer=False, goals=False)
+    page.route("**/world/goal", lambda route: None)
+    page.fill("#brain-target", "red backpack")
+    page.click(START)
+    sync_api.expect(page.locator(START)).to_have_text("Stop", timeout=6000)
+    assert box["start"][0]["policy"] == "explore", box["start"]
+    page.context.close()
