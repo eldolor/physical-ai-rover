@@ -5,8 +5,10 @@ The registry the orchestrate skill reads at every start
 edits its own row only**, in a docs-only push to `dev`: when it starts,
 hands over, or changes its worker count. Nothing restarts a dead
 orchestrator (the daily check was switched off 2026-12-08, skill REFERENCE
-F). Session ids are cloud session ids (`get_session`); the model is
-`configured_model`, kept out of this file's prose by name.
+F). Session ids are cloud (`session_...`, from `get_session`) or desktop
+(`local_...`); the model is `configured_model`, kept out of this file's
+prose by name. Rows compacted and the missions row added 2026-12-10 (the
+user); each orchestrator keeps its own row this way from now on.
 
 **Pause:** ros-alignment, body-agnostic (the user, 2026-12-06 ~11:40 UTC:
 the week's quota goes to physics-sim; until the user lifts it).
@@ -15,18 +17,22 @@ Every orchestrator, the desktop's too, reads the line above at every wake
 (skill section 4). Whoever the user tells of a pause or a lift edits it,
 dated, in a docs-only push; "none" when nothing is paused.
 
-| Scope | Plan | Kind | Session | Worker slots | Running workers | Last update (UTC) |
+| Scope | Kind | Session | Current handoff | Worker slots | Running workers | Last update (UTC) |
 |---|---|---|---|---|---|---|
-| ros-alignment | `PLAN-ros-alignment.md` | cloud | session_01JbXvZpkHpmTVakzA1EyLke (resumed again 2026-12-07 ~13:40 after `/clear`, the user's prompt: context ~102K, lineage 7 of 8; `HANDOFF-2026-12-06-ros-alignment-orchestrator.md` still current) | 0 (the user, 2026-12-06 ~11:40 UTC, relayed by the physics-sim orchestrator and repeated in its 12-07 handoffs: no new work, the week's quota goes to physics-sim; until the user says otherwise; the user, 2026-12-07: no scheduled check-ins while paused, the user will say when it lifts) | none running. Landed 12-06: 3.105.B `f2939cf00`, twin deployed; 3.105.BL done on the desktop (`f0f8601e8`); 3.307.C waits on 3.329.B and the pause | 2026-12-07 13:45 |
-| body-agnostic | `PLAN-body-agnostic.md` (Y steps, 3.266 on) | cloud | session_01JbXvZrwULCJ5kDjuKEZFh8 (idle from 20:35; `HANDOFF-2026-12-03e-body-agnostic-orchestrator.md`) | 0: start no work; the user, 2026-12-06 ~11:40 UTC (via the physics-sim orchestrator): the week's quota goes to physics-sim, until the user says otherwise | none; 3.267 ow7 `27a18c1d5`, 3.320 F-1 `e0954e2b`, 3.267 ow8 `29dd08f23` landed 12-03 | 2026-12-06 12:15 |
-| desktop | home machines, `DESKTOP-QUEUE.md`; queue below, "### desktop" | desktop | local_b05461a3-3bbb-45f1-b9b8-2c2bf462e586, resumed after `/clear` 2026-12-10 ~21:00 UTC (~122K; the user's prompt); `HANDOFF-2026-12-10-desktop-orchestrator.md` current. Rover work: the Rover session local_c4a9813d and the missions session local_65acc19e | 0 (the user: no workers until asked; then one at a time; seven_day 91 %) | none | 2026-12-10 21:00 |
-| physics-sim | 3.329 (D attended on the desktop's Rover session this week); 3.354, 3.355, 3.356, 3.341.B-E1F done 12-08/09; next: the E slice on D's records (rug/carpet fits, D8 held-out judging of 3.354/3.355's fits) | cloud | session_01JbXvZqC8KkRbPiAa3BHePM (since 2026-12-09 ~03:10 UTC; lineage 3 of 8; `HANDOFF-2026-12-09-physics-sim-orchestrator.md`) | 0 until the weekly reset (seven_day `allowed_warning` at 18:25 UTC 12-09; resets 2026-12-12 13:00 UTC), then 1 | none; no D records beyond `20261206-07` yet; next wake 2026-12-12 13:20 UTC | 2026-12-09 18:30 |
+| ros-alignment | cloud | session_01JbXvZpkHpmTVakzA1EyLke (lineage 7 of 8) | `HANDOFF-2026-12-06-ros-alignment-orchestrator.md` | 0: paused (Pause line) | none | 2026-12-07 13:45 |
+| body-agnostic | cloud | session_01JbXvZrwULCJ5kDjuKEZFh8 | `HANDOFF-2026-12-03e-body-agnostic-orchestrator.md` | 0: paused (Pause line) | none | 2026-12-06 12:15 |
+| physics-sim | cloud | session_01JbXvZqC8KkRbPiAa3BHePM (lineage 3 of 8) | `HANDOFF-2026-12-09-physics-sim-orchestrator.md` | 0 until the weekly reset (2026-12-12 13:00 UTC), then 1 | none; next wake 2026-12-12 13:20 UTC | 2026-12-09 18:30 |
+| desktop | desktop | local_b05461a3-3bbb-45f1-b9b8-2c2bf462e586 | `HANDOFF-2026-12-10-desktop-orchestrator.md` | 0: no workers until the user asks, then one at a time | none | 2026-12-10 21:00 |
+| missions | desktop | local_65acc19e (the Rover Missions session) | none; its plan is `ros-alignment/3.370-mission-backlog.md` | 0: plan-only until 2026-12-12 06:00 Central (the user) | none | 2026-12-10 21:00 |
 
-Rows seeded 2026-12-03 from the newest handoffs by the session that wrote
-3.323; each orchestrator corrects its own on its next start. At 12:20 UTC
-both cloud rows' sessions were idle over the 200K limit (239K and 289K),
-waiting for a restart (the daily check then meant to restart them never
-could; retired 2026-12-08).
+**One row per scope, one line per cell.** A row says who holds the scope
+now and what it may run; history (what landed, why a count changed, past
+resumes) goes in the scope's handoff, never here. `lineage` is the cloud
+session's `depth of limit` from `get_session` (skill section 2).
+
+Not an orchestrator: the Rover session (local_c4a9813d, desktop) runs the
+Rover's calibration and fixes; the desktop orchestrator asks it before it
+takes the board lock (skill REFERENCE D).
 
 ## Queues, per scope
 
