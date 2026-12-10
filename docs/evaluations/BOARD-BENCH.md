@@ -293,6 +293,16 @@ minutes from charger-out; volts are the board's `v` at rest.
 
 ## Runs
 
+### 2026-12-09, a heat spot reading on the Rover during a hardware-mode run, `dev` `2837edec` (3.140.B; information, no bar)
+
+Read at the user's request while the Rover was running. Not a 3.136.D heat row: one reading, no window, no load script.
+
+* Conditions: 20:51:26 CST, hardware mode through `tools/rover/test_day.py board` (`drive: ros`, the Wi-Fi command route, D500 lidar, `/dev/video0`, `ROBOT_CAMERA_TILT_DEG=-15`, the OAK-D depth driver off, `ROBOT_GIMBAL=0`). The board up 33 min, `picar-stack` up 8 min since its last restart; the stack had run in hardware mode on and off since 20:25. 15 W.
+* Temperatures (`/sys/class/thermal`, `tegrastats`): tj 52.6 °C, GPU 52.6 °C, CPU 51.6 °C, SoC 0/1/2 50.5 / 51.1 / 51.2 °C. No throttling.
+* Load: CPU 40-60% on all six cores at 0.9-1.3 GHz, GPU 0%; `VDD_IN` 5,952-6,196 mW.
+* Memory: RAM 6,525 of 7,620 MB used, swap 1,209 of 3,810 MB.
+* Not read: the motor board reports no temperature (not in `/health`, not in the frame log).
+
 ### 2026-12-04, 3.272.BJ B4 day 2: 3.136.C's P7 row after 3.272.B, `dev` `749c64a0` (VALID; P7 met; B4 MET)
 
 The same command as day 1 (`run.py lat --label lat-3272bj-b4d2`), 16:32-19:04 CST, 25 stacks, 20 verdicts (all `found`); the board in sim mode on its wall supply (the Rover's board never opened), the board's brain updated the same day to `dev` `c1b43d59` (D-30) and the bench checkout at `749c64a0`; the exclusive desktop lock (desktop load <= 1.24); 15 W; 0 OOM kills; max 64.0 C; `MemAvailable` minimum 496 MB; 0 late wheel ticks in 118,818 moving (max 93.0 ms); nav2 297 goals succeeded, 0 aborts outside amendments 5, 9, 11; image `:latest` now `0980b3b5` (day 1: `8bb47dc8`). Left as found (0 differences, the lease released, desktop and VLM active). Record: `evaluations/jetson-perf-3136/board/lat-3272bj-b4d2-20261204-1632/`.
