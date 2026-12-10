@@ -971,12 +971,16 @@ class GridWorld:
         raw = os.environ.get("SIM_FLOOR_RANGE_SIGMA") or None
         if raw is None or true_m > FLOOR_RANGE_REACH_M:
             return None
-        rng = getattr(self, "_floor_rng", None)
-        if rng is None:
+        held = getattr(self, "_floor_rng", None)
+        if held is None or held[0] != raw:
             import random
-            rng = self._floor_rng = random.Random(
-                f"floor-range-{os.environ.get('SIM_FLOOR_RANGE_SEED') or '0'}")
-        return round(max(0.0, true_m * (1.0 + rng.gauss(0.0, float(raw)))), 3)
+            try:
+                sigma = float(raw)
+            except ValueError:
+                raise ValueError(f"SIM_FLOOR_RANGE_SIGMA must be a number; got {raw!r}") from None
+            held = self._floor_rng = (raw, sigma, random.Random(
+                f"floor-range-{os.environ.get('SIM_FLOOR_RANGE_SEED') or '0'}"))
+        return round(max(0.0, true_m * (1.0 + held[2].gauss(0.0, held[1]))), 3)
 
     def _detections(self) -> list:
         """What a detector would report on this frame -- PLAN 3.32. Every

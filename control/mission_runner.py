@@ -1543,6 +1543,8 @@ class MissionRunner:
         self.explore_floor_range = explore_floor_range if self.explores else "off"
         if self.explore_floor_range == "on":
             camera = dict(floor_camera) if floor_camera else floor_camera_of(BRAIN_DEFAULTS)
+            logger.info("explore_floor_range on: camera geometry %s (%s)", camera,
+                        "given" if floor_camera else "the brain's defaults")
             self.agent.floor_camera = camera
             if getattr(self.agent, "arrival", None) is not None:
                 self.agent.arrival.floor_camera = camera

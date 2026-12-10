@@ -51,7 +51,7 @@ import time
 from typing import Callable, Optional, Protocol, Union
 
 from brain.agent import MissionAgent, StepResult
-from brain.arrival import ARRIVED, CHECKING, LOCAL_FRESH_S, REFUSED, ArrivalCheck
+from brain.arrival import ARRIVED, CHECKING, FLOOR_PAST_M, LOCAL_FRESH_S, REFUSED, ArrivalCheck
 from brain.floor_eye import target_floor_range
 from brain.perceive import DETECTED
 from brain.tiered import STEER_BAND_DEG, located_local_bearing, turn_for
@@ -1690,6 +1690,8 @@ class ExploreAgent(MissionAgent):
         # 3.213.B review: a refused place supports nothing (a sighting near it
         # must not out-vote a live approach on the refused object's ticks).
         self._sighted = collections.deque((p for p in self._sighted if far(p)), maxlen=SIGHTED_MAX)
+        self._floor_sighted = collections.deque((p for p in self._floor_sighted if far(p)),
+                                                maxlen=PIN_WINDOW)     # 3.365 review
         if self._reseen:
             self.recall = [p for p in self.recall if far(p) or p in self._carried]
         self._last_seen = None
@@ -1831,8 +1833,13 @@ class ExploreAgent(MissionAgent):
         if g is None or g.get("kind") != "approach" or not g.get("target"):
             return False
 
+        # 3.365 review: with floor-ranged sightings, support is counted over
+        # those alone, as `_pinned` does -- the lidar's wall-behind sightings
+        # from before the first floor reading would outvote the pinned place.
+        pts = self._floor_sighted if (self.floor_camera is not None and self._floor_sighted) else self._sighted
+
         def support(p):
-            return sum(1 for q in self._sighted
+            return sum(1 for q in pts
                        if math.hypot(q[0] - p[0], q[1] - p[1]) <= SUPPORT_M)
         return support((tx, ty)) <= support(g["target"])
 
@@ -4358,11 +4365,12 @@ class ExploreAgent(MissionAgent):
             return None     # faced first (`_glimpse`), ranged once centred
         r = self._lidar_range(bearing)
         floor = self._floor_range(hits[0])
-        self._floor_ranged = floor is not None and (r is None or floor <= r)
+        self._floor_ranged = floor is not None and (r is None or r > floor + FLOOR_PAST_M)
         if self._floor_ranged:
-            # 3.365: the shorter of the two. A lidar range past the floor
-            # contact's is the wall behind a target under its plane; a shorter
-            # one is something in front of it, as before.
+            # 3.365: a lidar range well past the floor contact's (arrival's
+            # FLOOR_PAST_M) is the wall behind a target under its plane. One
+            # near it is the target itself, a shorter one something in front:
+            # the lidar's, as before.
             r = floor
         pose = self._pose()
         if r is None or not pose.get("usable"):
@@ -4388,16 +4396,15 @@ class ExploreAgent(MissionAgent):
     def _pinned(self, sighting: tuple) -> tuple:
         """3.365: with the floor range on, the target's one estimate -- the
         median of the sightings near the best-supported one of the latest
-        PIN_WINDOW (SUPPORT_M; ties to the newest) -- rather than this tick's
-        sighting. Once any sighting was floor-ranged, only those count: a
-        lidar range at a low target's bearing (past the camera's reach) is
-        the wall behind it, and would outvote the true place. Off: the
-        sighting itself, as before."""
-        if self.floor_camera is None:
+        PIN_WINDOW floor-ranged sightings (SUPPORT_M; ties to the newest) --
+        rather than this tick's sighting. Floor-ranged ones only: a lidar
+        range at a low target's bearing (past the camera's reach) is the wall
+        behind it and would outvote the true place, and a tall or moved
+        target ranged by the lidar keeps today's behaviour (review). No
+        floor-ranged sighting yet, or off: the sighting itself, as before."""
+        if self.floor_camera is None or not self._floor_sighted:
             return sighting
-        pts = list(self._floor_sighted or self._sighted)[-PIN_WINDOW:]
-        if len(pts) < 2:
-            return sighting
+        pts = list(self._floor_sighted)
         best, best_n = None, -1
         for p in pts:                                   # oldest first: ties go to the newest
             n = sum(1 for q in pts if math.hypot(q[0] - p[0], q[1] - p[1]) <= SUPPORT_M)
