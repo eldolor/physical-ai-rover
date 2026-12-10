@@ -58,7 +58,7 @@ policy plus on-board perception) and a ROS 2 container (SLAM, nav2,
 The Jetson is in hand and measured; the Rover is in hand, on L0 bring-up
 (3.140's log; 3b).
 `docs/ARCHITECTURE.md` is the system on one page; `docs/plans/ROADMAP.md` is
-what is next, by owner and by what it waits on.
+where it is heading and what each piece of work waits on.
 
 **Development is simulation-first:** build it, prove it with data in the
 simulator, then put it on the car. The simulator drives the same API the
@@ -153,8 +153,8 @@ board` lists open steps. **Whoever merges moves the section's line to
 * **3.236:** B braking on the Rover; C speed by clearance after B.
 * **3.56:** re-check the 8 s arrival deadline after 500+ real calls.
 
-**Open now** (claim first): each owner's ordered queue is `docs/plans/ROADMAP.md`
-"Next, per owner"; failed criteria are in its "Tried, failed" table.
+**Open now** (claim first): each scope's ordered queue is `docs/handoffs/ORCHESTRATORS.md`
+"Queues, per scope"; failed criteria are in ROADMAP.md's "Tried, failed".
 
 **The Rover** (in hand; state: 3.140's log: L0 begun, nothing
 met; returned Sat 2026-12-12, the user 2026-12-08; the replacement is due late January 2027)
@@ -208,7 +208,7 @@ merges adds the section's line there, not here.
   `control/perception_eval.py` is the scorer; do not rewrite it in a
   scratchpad.
 * **Who works on what:** orchestrators and their scopes in
-  `docs/handoffs/ORCHESTRATORS.md`, each scope's queue in `docs/plans/ROADMAP.md`.
+  `docs/handoffs/ORCHESTRATORS.md`, each scope's queue there too.
   Rover work runs only in the Rover and missions desktop sessions (the user,
   2026-12-09, 2026-12-10); others ask them before taking the board lock.
 * **Parallel sessions** share this repo and the Jetson. Each manages its
