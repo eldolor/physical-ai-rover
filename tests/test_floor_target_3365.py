@@ -238,6 +238,19 @@ def test_unknown_tilt_is_no_range():
     p = _perception(0.8)
     p.pop("tilt_deg")
     assert target_floor_range(p, CAMERA) is None
+    # The Rover with the gimbal off and no commanded tilt: the frame has no
+    # tilt, perception reads 0.0 and says it did not know.
+    assert target_floor_range({**_perception(0.8), "tilt_known": False}, CAMERA) is None
+
+
+def test_perception_says_whether_the_frame_carried_a_tilt():
+    from brain.perceive import ABSENT, Perception, PerceptionPipeline
+    pipe = PerceptionPipeline.__new__(PerceptionPipeline)
+    pipe._busy = __import__("threading").Lock()
+    pipe._busy_since = None
+    pipe._perceive_counted = lambda frame: Perception(status=ABSENT)
+    assert pipe.perceive({"pan_deg": 0.0}).as_dict()["tilt_known"] is False
+    assert pipe.perceive({"pan_deg": 0.0, "tilt_deg": -10.0}).as_dict()["tilt_known"] is True
 
 
 def test_arrival_keeps_the_lidar_when_it_agrees():

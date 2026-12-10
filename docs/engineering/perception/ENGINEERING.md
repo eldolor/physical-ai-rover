@@ -266,7 +266,7 @@ thresholds are the policy's
 
 **`Perception.as_dict()`** (published as the scene's `_perception` and on
 `GET /mission/status` as `perception`): `status`, `crop_source`, `reason`,
-`synthesised`, `pan_deg`, `tilt_deg`, `bearing_deg` (degrees, negative left,
+`synthesised`, `pan_deg`, `tilt_deg`, `tilt_known` (3.365: false when the frame carried no tilt and `tilt_deg` reads 0.0 for it), `bearing_deg` (degrees, negative left,
 null when unmeasurable), `match_margin`, `match_probability`, `similarity`,
 `label`, `candidates`, `box_share` (3.91.C: the best box's area as a share of the frame, null with no best box or no frame size), `best_probability` and `best_label` (3.359: the strongest crop scored for the target, by P, even on an `absent` frame, whose crops are kept but has no `best`; null with no crop -- the mission debrief's "how close it came"), `box` and `image_size` (3.365: the best box in pixels `[x1, y1, x2, y2]` and the frame's `[width, height]`, null with no best box or no frame size; `brain/floor_eye.py` `target_floor_range` casts the box's bottom-centre onto the floor for a target under the lidar's plane).
 

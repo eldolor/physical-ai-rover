@@ -578,6 +578,9 @@ class Perception:
     reason: str = ""
     pan_deg: float = 0.0
     tilt_deg: float = 0.0
+    # 3.365: whether the frame carried its tilt (`tilt_deg` above reads 0.0
+    # when it did not): a floor-contact range needs a known one.
+    tilt_known: bool = True
     # True when no model produced this -- the simulator reported what its
     # geometry says is visible (`FrameReportedPipeline`, 1.12). Carried on
     # every tier frame so a recorded walk can never be scored as though the
@@ -623,6 +626,7 @@ class Perception:
             "synthesised": self.synthesised,
             "pan_deg": self.pan_deg,
             "tilt_deg": self.tilt_deg,
+            "tilt_known": self.tilt_known,
             "bearing_deg": self.bearing_deg,
             "match_margin": round(self.best.margin, 4) if self.best else None,
             "match_probability": (round(self.best.probability, 4)
@@ -995,7 +999,9 @@ class PerceptionPipeline:
                               tilt_deg=float(frame.get("tilt_deg") or 0.0))
         self._busy_since = time.monotonic()
         try:
-            return self._perceive_counted(frame)
+            out = self._perceive_counted(frame)
+            out.tilt_known = frame.get("tilt_deg") is not None     # 3.365
+            return out
         finally:
             self._busy_since = None     # before the release: never read stale
             self._busy.release()
