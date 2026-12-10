@@ -1108,6 +1108,14 @@ marks. Summary shows a written analysis of that period against the one
 before it: if one is saved it is shown at once; if not, the page asks
 before writing one, since each is one paid model call, and saves it so
 the period is never paid for twice.
+Missions show their outcome; a period rebuilt from logs kept before the
+logger ran (3.367.E: the nine finds of 2026-12-09, from their reports and
+the motor board's frame logs) reads "rebuilt", or "part rebuilt" when a
+day holds both. The chart can also show the board link's round trip, the
+gap between board lines, wheel commands answered, stale-route stops and
+failed sends. "Times in" shows every clock time in UTC, US Central,
+Eastern or Pacific, or the browser's own zone, and is remembered; days
+and weeks stay UTC days.
 
 **What it saw** (3.162).
 After a mission ends, Home shows the picture the robot judged to be the

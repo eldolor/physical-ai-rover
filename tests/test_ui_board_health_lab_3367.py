@@ -34,7 +34,17 @@ def _rollups():
             "proc.brain.rss": _m(990, 1020 + i, 1000, 3600, start, start, "MB"),
             "robot.wheel.late_ticks": _m(0, 0, 0, 3600, start, start, "count")}))
     m = "20261210t050211.219164z-running-shoes"
-    out.append(mission(m, NOW - 25000, **{"temp.tj": _m(48.7, 49.4, 49.0, 120, NOW - 24990, NOW - 24960)}))
+    out.append({**mission(m, NOW - 25000, **{"temp.tj": _m(48.7, 49.4, 49.0, 120, NOW - 24990, NOW - 24960)}),
+                "outcome": "found"})
+    # 3.367.E/F: a mission rebuilt from the frame log, and a rebuilt part of the 9th.
+    r = "20261210t020635.298338z-running-shoes"
+    out.append({**mission(r, NOW - 35000, **{
+        "robot.link.cmd_rtt": _m(5, 118.1, 27.6, 3493, NOW - 34990, NOW - 34950, "ms"),
+        "robot.link.stale_stops": _m(0, 0, 0, 1, NOW - 34940, NOW - 34940, "count")}),
+        "outcome": "cancelled", "source": "reconstructed"})
+    start = NOW - 86400 - 43200
+    out.append({**day("20261209", start + 3600, **{"temp.tj": _m(48.3, 51.6, 50.0, 6461, start + 4000, start + 5000)}),
+                "part": 900, "source": "reconstructed"})
     return out
 
 
@@ -101,8 +111,8 @@ def test_the_tab_shows_tiles_chart_flags_and_days(browser, admin_server):
 def test_per_mission_and_its_marks(browser, admin_server):
     page, requests, errors = _open(browser, admin_server, viewport=DESKTOP)
     page.select_option("#bh-group", "mission")
-    assert page.locator("#bh-table tbody tr").count() == 1
-    assert page.locator("#bh-chart .bh-bar").count() == 1
+    assert page.locator("#bh-table tbody tr").count() == 2
+    assert page.locator("#bh-chart .bh-bar").count() == 1                 # only one has tj
     page.click("#bh-table .bh-marks")
     sync_api.expect(page.locator(".bh-marks-table")).to_contain_text("temp.tj")
     sync_api.expect(page.locator(".bh-marks-table")).to_contain_text("49.4 °C")
@@ -185,3 +195,49 @@ def test_an_error_says_the_service_reason(browser, admin_server):
     assert errors == []
     page.context.close()
 
+
+
+# ---------- 3.367.F ----------
+
+
+def test_missions_show_outcome_and_which_were_rebuilt(browser, admin_server):
+    page, requests, errors = _open(browser, admin_server, viewport=DESKTOP)
+    page.select_option("#bh-group", "mission")
+    rows = page.locator("#bh-table tbody tr")
+    sync_api.expect(page.locator("#bh-table thead")).to_contain_text("Outcome")
+    sync_api.expect(rows.nth(0)).to_contain_text("found")
+    sync_api.expect(rows.nth(0).locator(".bh-src")).to_have_count(0)
+    sync_api.expect(rows.nth(1)).to_contain_text("cancelled")
+    sync_api.expect(rows.nth(1).locator(".bh-src")).to_have_text("rebuilt")
+    page.select_option("#bh-metric", "robot.link.cmd_rtt")
+    assert page.locator("#bh-chart .bh-bar").count() == 1
+    sync_api.expect(page.locator("#bh-chart title")).to_contain_text("118 ms")
+    page.select_option("#bh-group", "day")
+    day9 = page.locator("#bh-table tbody tr", has_text="2026-12-09")
+    sync_api.expect(day9.locator(".bh-src")).to_have_text("part rebuilt")
+    assert page.locator("#bh-table tbody tr").count() == 5                  # its two parts are one day
+    if SHOTS:
+        page.select_option("#bh-group", "mission")
+        page.screenshot(path=os.path.join(SHOTS, "lab-board-health-missions-desktop.png"), full_page=True)
+    assert errors == []
+    page.context.close()
+
+
+def test_the_time_zone_moves_clock_times_not_days_and_is_kept(browser, admin_server):
+    page, requests, errors = _open(browser, admin_server)
+    tile = page.locator("#bh-kpis .card", has_text="Hottest tj").locator(".foot")
+    sync_api.expect(tile).to_contain_text("UTC")
+    utc = tile.inner_text()
+    page.select_option("#bh-tz", "America/Chicago")
+    sync_api.expect(tile).to_contain_text("CST")
+    assert tile.inner_text() != utc
+    # Days stay UTC days.
+    sync_api.expect(page.locator("#bh-table tbody tr").first).to_contain_text("2026-12-10")
+    page.reload(wait_until="load")
+    page.wait_for_selector("#bh-kpis .card")
+    assert page.locator("#bh-tz").input_value() == "America/Chicago"
+    sync_api.expect(page.locator("#bh-kpis .card", has_text="Hottest tj").locator(".foot")).to_contain_text("CST")
+    if SHOTS:
+        page.screenshot(path=os.path.join(SHOTS, "lab-board-health-tz-390.png"), full_page=True)
+    assert errors == []
+    page.context.close()

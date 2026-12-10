@@ -30,6 +30,10 @@
     ["proc.brain.cpu", "Brain CPU"], ["proc.robot.cpu", "Robot CPU"],
     ["cpu.busy_avg", "CPU busy (mean of cores)"], ["gpu.load", "GPU load"],
     ["fan.rpm", "Fan"], ["robot.wheel.max_dt", "Wheel loop max period"],
+    // 3.367.E: from the motor board's frame log, rebuilt missions so far.
+    ["robot.link.cmd_rtt", "Board command round trip"], ["robot.link.rx_gap", "Gap between board lines"],
+    ["robot.link.wheel_delivered", "Wheel commands answered"], ["robot.link.stale_stops", "Stale-route stops"],
+    ["robot.link.send_errors", "Failed sends"], ["mem.ram_used", "RAM used (tegrastats)"],
   ];
   // The table's columns: [metric, mark, heading].
   var COLS = [["temp.tj", "hi", "tj high"], ["power.VDD_IN", "hi", "VDD_IN high"],
@@ -44,11 +48,30 @@
     var n = Math.abs(v) >= 100 ? Math.round(v).toLocaleString("en-US") : (Math.round(v * 10) / 10).toString();
     return u ? n + " " + u : n;
   }
+  // 3.367.F: the zone times are shown in (the user's pick, kept in this
+  // browser). Days and weeks stay UTC days: only the clock times move.
+  var TZ_KEY = "vp_bh_tz";
+  var tz = "UTC";
+  try { tz = localStorage.getItem(TZ_KEY) || "UTC"; } catch (e) { /* private mode: UTC */ }
+  var fmtCache = {};
+  function formatter(zone) {
+    if (!fmtCache[zone]) {
+      fmtCache[zone] = new Intl.DateTimeFormat("en-US", {
+        timeZone: zone === "local" ? undefined : zone, month: "2-digit", day: "2-digit",
+        hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZoneName: "short" });
+    }
+    return fmtCache[zone];
+  }
   function when(t) {
     if (typeof t !== "number") return "";
-    var d = new Date(t * 1000);
-    function p(x) { return (x < 10 ? "0" : "") + x; }
-    return p(d.getUTCMonth() + 1) + "-" + p(d.getUTCDate()) + " " + p(d.getUTCHours()) + ":" + p(d.getUTCMinutes()) + " UTC";
+    var parts = {};
+    formatter(tz).formatToParts(new Date(t * 1000)).forEach(function (x) { parts[x.type] = x.value; });
+    return parts.month + "-" + parts.day + " " + parts.hour + ":" + parts.minute + " " + (parts.timeZoneName || "");
+  }
+  function badge(r) {
+    if (r.source === "reconstructed") return ' <span class="bh-src" title="Rebuilt from older logs (3.367.E)">rebuilt</span>';
+    if (r.source === "mixed") return ' <span class="bh-src" title="Part rebuilt from older logs (3.367.E)">part rebuilt</span>';
+    return "";
   }
   function length(r) {
     if (typeof r.start_wall !== "number" || typeof r.end_wall !== "number") return "";
@@ -163,7 +186,9 @@
     }
     var heads = [group === "mission" ? "Mission or survey" : group === "week" ? "Week" : "Day",
                  group === "mission" ? "Job, length" : "Rows"];
+    var withOutcome = group === "mission";
     var head = '<thead><tr><th>' + esc(heads[0]) + '</th><th>' + esc(heads[1]) + '</th>'
+      + (withOutcome ? '<th>Outcome</th>' : "")
       + COLS.map(function (c) { return '<th>' + esc(c[2]) + '</th>'; }).join("")
       + '<th>Flags</th><th></th></tr></thead>';
     var body = list.map(function (r) {
@@ -173,10 +198,11 @@
       // data-label: the heading each cell shows on a phone, where the
       // table reads as one card per period (lab.css, as #runs does).
       return '<tr data-id="' + id + '"><td data-label="' + esc(heads[0]) + '"><button type="button" class="link bh-marks" data-id="' + id
-        + '" aria-expanded="false">' + esc(label(r, group)) + '</button></td><td data-label="' + esc(heads[1]) + '">'
+        + '" aria-expanded="false">' + esc(label(r, group)) + '</button>' + badge(r) + '</td><td data-label="' + esc(heads[1]) + '">'
         + esc(group === "mission" ? (r.job || "") + (r.parts > 1 ? ", " + r.parts + " parts" : "") + ", " + length(r)
                                    : String(r.rows))
-        + '</td>' + COLS.map(function (c) {
+        + '</td>' + (withOutcome ? '<td data-label="Outcome">' + esc(r.outcome || "–") + '</td>' : "")
+        + COLS.map(function (c) {
           return '<td data-label="' + esc(c[2]) + '">' + esc(fmt(mark(r, c[0], c[1]), unitOf(c[0]))) + '</td>';
         }).join("") + '<td data-label="Flags">' + (nflags || "0") + '</td><td class="bh-actions"><button type="button" class="bh-sum" data-id="'
         + id + '">Summary</button></td></tr>';
@@ -195,7 +221,7 @@
     if (next && next.classList.contains(cls)) { next.remove(); return null; }
     var row = document.createElement("tr");
     row.className = "bh-detail " + cls;
-    row.innerHTML = '<td colspan="' + (COLS.length + 4) + '">' + html + '</td>';
+    row.innerHTML = '<td colspan="' + (tr.children.length) + '">' + html + '</td>';
     tr.after(row);
     return row;
   }
@@ -354,6 +380,16 @@
     resizeTimer = setTimeout(function () { if (data && Lab.tab === "board") renderChart(); }, 150);
   });
   Lab.onTab(function (name) { if (name === "board" && data) renderChart(); });
+  var tzSel = $("bh-tz");
+  if (tzSel) {
+    if (!Array.prototype.some.call(tzSel.options, function (o) { return o.value === tz; })) tz = "UTC";
+    tzSel.value = tz;
+    tzSel.onchange = function () {
+      tz = tzSel.value;
+      try { localStorage.setItem(TZ_KEY, tz); } catch (e) { /* not kept: still shown */ }
+      if (data) renderAll();
+    };
+  }
   $("bh-reload").onclick = load;
   $("bh-days").onchange = load;
   $("bh-metric").onchange = function () { if (data) renderChart(); };

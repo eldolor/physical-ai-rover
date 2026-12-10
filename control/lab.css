@@ -391,3 +391,5 @@ tr:last-child td { border-bottom: none; }
 .bh-marks-table { margin: var(--space-2) 0; }
 button.link { background: none; border: 0; padding: 0; color: var(--accent-primary); cursor: pointer; text-align: left; font: inherit; }
 .bh-marks-wrap { overflow-x: auto; max-width: 100%; }
+.bh-src { font-size: var(--fs-small); color: var(--text-dim); border: 1px solid var(--border-strong); border-radius: var(--radius-sm); padding: 0 var(--space-1); margin-left: var(--space-1); white-space: nowrap; }
+#panel-board .field-label { white-space: nowrap; }

@@ -72,15 +72,27 @@ def _rise(m: dict, lo: float, hi: float) -> Optional[float]:
     return hi - lo
 
 
+def source_of(rollups: list) -> str:
+    """`logger`, `reconstructed` (every part rebuilt from older logs, 3.367.E)
+    or `mixed`. A rollup with no `source`, as the logger writes, is the logger's;
+    a combined one (a week's days) carries its own."""
+    kinds = {r.get("source") or "logger" for r in rollups}
+    if not kinds:
+        return "logger"
+    return kinds.pop() if len(kinds) == 1 else "mixed"
+
+
 def combine(rollups: list, kind: str, rid: str) -> dict:
     """One rollup from several (a mission's parts, a week's days): lowest
     low and highest high with their times, means weighted by count. `rise`
     sums each part's known rise; `resets` counts the parts whose counter
     went back, whose rise is left out."""
     out = {"kind": kind, "id": rid, "parts": len(rollups), "job": None,
-           "start_wall": None, "end_wall": None, "rows": 0, "metrics": {}}
+           "start_wall": None, "end_wall": None, "rows": 0, "metrics": {},
+           "source": source_of(rollups), "outcome": None}
     for r in rollups:
         out["job"] = out["job"] or r.get("job")
+        out["outcome"] = r.get("outcome") or out["outcome"]    # the last part's
         s, e = _num(r.get("start_wall")), _num(r.get("end_wall"))
         if s is not None and (out["start_wall"] is None or s < out["start_wall"]):
             out["start_wall"] = s
@@ -200,7 +212,7 @@ def trends(rollups: Iterable[dict], now: float, days: int) -> dict:
     today = dt.datetime.fromtimestamp(now, tz=dt.timezone.utc).date()
     first = (today - dt.timedelta(days=days - 1)).strftime("%Y%m%d")
     base_first = (today - dt.timedelta(days=days - 1 + BASELINE_DAYS)).strftime("%Y%m%d")
-    day_list, baseline, parts = [], [], {}
+    day_parts, base_parts, parts = {}, {}, {}
     for r in rollups:
         if not isinstance(r, dict) or not isinstance(r.get("metrics"), dict):
             continue
@@ -211,14 +223,19 @@ def trends(rollups: Iterable[dict], now: float, days: int) -> dict:
             continue
         if d < first:
             if r.get("kind") == "day":
-                baseline.append(combine([r], "day", r["id"]))
+                base_parts.setdefault(r["id"], []).append(r)
             continue
         if r.get("kind") == "day":
-            day_list.append(combine([r], "day", r["id"]))
+            # A day's parts (the logger's reopens, a rebuilt stretch, 3.367.F)
+            # are one day, as a mission's are one mission.
+            day_parts.setdefault(r["id"], []).append(r)
         elif r.get("kind") == "mission":
             parts.setdefault(str(r.get("id")), []).append(r)
-    missions = [combine(sorted(p, key=lambda r: r.get("part") or 1), "mission", rid)
-                for rid, p in parts.items()]
+    def by_part(p):
+        return sorted(p, key=lambda r: r.get("part") or 1)
+    day_list = [combine(by_part(p), "day", rid) for rid, p in day_parts.items()]
+    baseline = [combine(by_part(p), "day", rid) for rid, p in base_parts.items()]
+    missions = [combine(by_part(p), "mission", rid) for rid, p in parts.items()]
     missions.sort(key=lambda r: r.get("start_wall") or 0, reverse=True)
     day_list.sort(key=lambda r: r["id"], reverse=True)
     by_week: dict = {}

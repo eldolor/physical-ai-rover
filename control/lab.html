@@ -199,11 +199,23 @@
             <option value="90">90 days</option>
           </select>
         </label>
+        <label class="filter filter-inline">
+          <span class="field-label">Times in</span>
+          <select class="select-input" id="bh-tz">
+            <option value="UTC">UTC</option>
+            <option value="America/Chicago">US Central</option>
+            <option value="America/New_York">US Eastern</option>
+            <option value="America/Los_Angeles">US Pacific</option>
+            <option value="local">This browser's zone</option>
+          </select>
+        </label>
         <button type="button" id="bh-reload">Refresh</button>
       </div>
       <p class="hint">The Jetson's hardware and software metrics, kept by
         <code>picar-metrics</code> on the board: each metric's low and high per
-        mission or survey and per UTC day, backed up after each one closes.</p>
+        mission or survey and per UTC day, backed up after each one closes.
+        Days and weeks are UTC days; "Times in" moves only the clock times.
+        "rebuilt" marks a period rebuilt from logs kept before the logger ran.</p>
       <p class="prompt" id="bh-prompt">Connect above to see the board's metrics.</p>
       <div id="bh-error" class="err" role="alert" hidden></div>
     </section>

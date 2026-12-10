@@ -184,3 +184,30 @@ def test_a_week_cut_by_the_window_is_marked_partial():
     assert [(w["id"], w["partial"]) for w in t["weeks"]] == [("2026-W50", True)]
     t = ht.trends(days, DEC9 + 3600, 7)                       # from the 3rd: W50 (Mon the 7th) whole
     assert [(w["id"], w["partial"]) for w in t["weeks"]] == [("2026-W50", False)]
+
+
+# ---------- 3.367.F ----------
+
+
+def test_a_day_in_parts_is_one_day_and_says_its_source():
+    """A rebuilt stretch (part 900) and the logger's own part of one UTC day
+    are one day; before F they were two rows with one id."""
+    logger = day("20261209", DEC9, **{"temp.tj": _m(45, 50, 47, 100, DEC9 + 10, DEC9 + 20)})
+    rebuilt = {**day("20261209", DEC9 + 3600, **{"temp.tj": _m(44, 52, 48, 300, DEC9 + 3700, DEC9 + 3800)}),
+               "part": 900, "source": "reconstructed"}
+    t = ht.trends([logger, rebuilt], DEC9 + 7200, 7)
+    (d,) = t["days"]
+    assert d["parts"] == 2 and d["source"] == "mixed"
+    assert (d["metrics"]["temp.tj"]["lo"], d["metrics"]["temp.tj"]["hi"]) == (44, 52)
+    assert d["metrics"]["temp.tj"]["n"] == 400 and d["rows"] == 200
+    (w,) = t["weeks"]
+    assert w["source"] == "mixed" and w["days"] == ["20261209"]
+    only = ht.trends([rebuilt], DEC9 + 7200, 7)
+    assert only["days"][0]["source"] == "reconstructed"
+    assert ht.trends([logger], DEC9 + 7200, 7)["days"][0]["source"] == "logger"
+
+
+def test_a_mission_carries_its_outcome():
+    m = {**mission("20261209t000100.000000z-shoes", DEC9 + 60), "outcome": "cancelled", "source": "reconstructed"}
+    (r,) = ht.trends([m], DEC9 + 3600, 7)["missions"]
+    assert r["outcome"] == "cancelled" and r["source"] == "reconstructed"
