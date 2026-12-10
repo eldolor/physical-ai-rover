@@ -114,6 +114,10 @@ logger = logging.getLogger("admin_server")
 # "" is unset for each of these (3.273): it once crashed this module at import.
 JUDGE_MODEL_ID = (os.environ.get("BEDROCK_JUDGE_MODEL_ID")
                   or admin_prices.MODELS["bedrock"]["routes"]["judge"])
+# 3.367.I: the Board health summaries have their own route (the user,
+# 2026-12-10: Opus 5.5, current and confirmed on this account by the room route).
+BOARD_SUMMARY_MODEL_ID = (os.environ.get("BEDROCK_BOARD_SUMMARY_MODEL_ID")
+                          or admin_prices.MODELS["bedrock"]["routes"]["board_summary"])
 JUDGE_SAMPLE_FRAMES = int(os.environ.get("JUDGE_SAMPLE_FRAMES") or "8")
 # The collision check looks at FORWARD frames only, from the end backwards --
 # see control/walk_eval.check_collisions for why that is where they hide.
@@ -543,7 +547,7 @@ def create_app(config_path=None, store=None, shelf=None) -> FastAPI:
     # 3.367.C: on-demand written summaries on the judge model.
     from control import hw_summary
     register_hw_rollup_routes(app, store, require_secret,
-                              summary_client=hw_summary.default_client, model_id=JUDGE_MODEL_ID)
+                              summary_client=hw_summary.default_client, model_id=BOARD_SUMMARY_MODEL_ID)
 
     # ---------- 3.330: evaluation media (control/evaluation_shelf.py) ----------
     # Read only, behind the secret like every walks route, under /recording/
