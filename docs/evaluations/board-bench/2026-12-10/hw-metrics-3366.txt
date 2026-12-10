@@ -1,0 +1,64 @@
+# 3.366.B on the board, 2026-12-10 UTC: the summaries tools printed (scripts: c2check.py, c3.sh, c8check.py in this directory)
+## criterion 2, run 1, c0517d087, 05:06:30-05:36:30 UTC
+{
+ "window_s": 1800.0,
+ "rows": 1800,
+ "seconds_covered": 1800,
+ "coverage_pct": 100.0,
+ "logger_cpu_mean": 2.02,
+ "logger_cpu_max": 5.0,
+ "logger_cpu_n": 1800,
+ "logger_rss_max_mb": 20.8,
+ "late_ticks_first": 0,
+ "late_ticks_last": 0,
+ "late_ticks_max": 0,
+ "robot_error_rows": 0,
+ "growth_mb_per_h": 17.16,
+ "tj_lo_hi": [
+  49.38,
+  50.69
+ ],
+ "vdd_in_mw_lo_hi": [
+  5096.0,
+  5372.9
+ ],
+ "mode": "hardware"
+}
+
+## run 1, /proc: lifetime 1.94%, a 10-min window 2.1%
+## criterion 2, run 2, fbec094f8, 05:52:00-06:22:00 UTC
+proc cpu pct 1.54
+{
+ "window_s": 1800.0,
+ "rows": 1793,
+ "seconds_covered": 1793,
+ "coverage_pct": 99.61,
+ "logger_cpu_mean": 1.54,
+ "logger_cpu_max": 5.0,
+ "logger_cpu_n": 1793,
+ "logger_rss_max_mb": 20.0,
+ "late_ticks_first": 0,
+ "late_ticks_last": 0,
+ "late_ticks_max": 0,
+ "robot_error_rows": 0,
+ "growth_mb_per_h": 16.29,
+ "tj_lo_hi": [
+  49.75,
+  50.47
+ ],
+ "vdd_in_mw_lo_hi": [
+  5096.0,
+  5299.8
+ ],
+ "mode": "hardware"
+}
+
+## confirmation, 17800afe1, 10 min
+proc cpu pct 1.54
+{ "window_s": 600.0, "rows": 600, "seconds_covered": 600, "coverage_pct": 100.0, "logger_cpu_mean": 1.54, "logger_cpu_max": 5.0, "logger_cpu_n": 600, "logger_rss_max_mb": 20.0, "late_ticks_first": 0, "late_ticks_last": 0, "late_ticks_max": 0, "robot_error_rows": 0, "growth_mb_per_h": 16.36, "tj_lo_hi": [ 49.69, 50.41 ], "vdd_in_mw_lo_hi": [ 5096.0, 5299.8 ], "mode": "hardware"}
+## criterion 3, c0517d087 stack, fbec094f8 logger, about 05:49 UTC (c3.sh)
+{"restart_to_answer_s": 3.5, "rows": 28, "gaps_over_1s": [], "rows_robot_unreachable": 2,
+ "first_error": "ConnectionRefusedError: [Errno 111] Connection refused", "back_in_rows_after_answer_s": 0.05}
+## criterion 8, c0517d087, sim mode (starter_house), a frontier find, 120 s limit, 05:02:11-05:04:10 UTC (c8check.py)
+rollup 20261210t050211.219164z-running-shoes part 1 rows 120 rows in window 120 metrics 34 mismatch [] end_wall 1796879050.74
+S3 recordings/metrics-hw-mission/20261210t050211.219164z-running-shoes.json LastModified 05:04:15, stored_at 05:04:14; identical to the board copy apart from stored_at

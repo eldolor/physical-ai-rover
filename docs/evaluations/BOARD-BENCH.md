@@ -291,7 +291,25 @@ minutes from charger-out; volts are the board's `v` at rest.
 | 2026-12-01 | not logged | 3.137.D partial (1 plug, 1 unplug; the 10 cycles skipped) | -- | -- | -- | -- | -- | -- | 5,255 mW | IN (11.38 -> 12.00 V in 69 min) | -- | cycles owed |
 | 2026-12-01 | not logged | 3.137.E run 1 (power-off disabled, the user's word) | 11.66 | 52.4, 10.48 | 70.9, 10.18 | 77.8, 9.99 (no-op) | 95.8, 8.49 (brownout under a burst) | 0.12 V (a lower bound: 10 s refresh) | 6,286 mW | -- | ~1.7 h to Power-off from 12.2 V (98.9-103.0 min; Low 76, brownout 119), EXTRAPOLATED; ~~2.0 h (12.6 V generic)~~ superseded 2026-12-01 | recorded; power-off-before-UPS not tested |
 
+### The metrics logger (3.366, `picar-metrics`)
+
+From 2026-12-10. 30 minutes beside the stack, hardware mode, idle (no mission). Logger CPU from its own `/proc/<pid>/stat` over the window; RSS its peak in the rows.
+
+| Date | Rev (logger) | Mode | Rows / seconds | Logger CPU (bar 2%) | Logger RSS max (bar 60 MB) | Late wheel ticks | Growth (bar 30 MB/h) | tj lo-hi | `VDD_IN` lo-hi (mW) | Verdict |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 2026-12-10 | `c0517d08` | hardware, idle | 1,800 / 1,800 | 2.1% (10 min), 2.02% (rows) | 20.8 MB | 0 | 17.2 MB/h | 49.4-50.7 C | 5,096-5,373 | NOT MET (CPU) |
+| 2026-12-10 | `fbec094f` | hardware, idle | 1,793 / 1,800 (99.6%) | 1.54% | 20.0 MB | 0 | 16.3 MB/h | 49.8-50.5 C | 5,096-5,300 | MET |
+| 2026-12-10 | `17800afe` (10 min) | hardware, idle | 600 / 600 | 1.54% | 20.0 MB | 0 | 16.4 MB/h | 49.7-50.4 C | 5,096-5,300 | confirms |
+
 ## Runs
+
+### 2026-12-10, the metrics logger on the board (3.366.B), `dev` `c0517d08` stack (criteria 2 MET on the second logger, 3 MET, 8 MET)
+
+`picar-metrics` installed by `install_services.sh` at `c0517d08` (the user's yes, 2026-12-09: "proceed with any options that you recommend"); the walks Lambda and the twin deployed the same night. Times UTC (CST is 6 h behind). Raw summaries and the scripts: `board-bench/2026-12-10/`.
+* Criterion 8, sim mode (`starter_house`), a `frontier` find of 120 s, 05:02:11-05:04:10: the mission rollup (120 rows, 34 metrics) closed on the board, and its every low and high equals the rows' own extremes; the S3 copy (`recordings/metrics-hw-mission/<id>.json`) stored at 05:04:14, 4 s after its last row (bar 60 s), identical to the board's. No motion off the simulator.
+* Criterion 2, hardware mode through `test_day.py board`, idle, no mission (nothing moved): run 1 at `c0517d08`, 05:06:30-05:36:30, met every bar but the CPU (2.1% of a core over a clean 10 min; 2.02% mean in the rows): NOT MET. A profile on the board (120 rows): `json.dump` to `latest.json` and `open.json` through the pure-Python encoder, 1.2 s a 120 rows, and about 123 sysfs reads a row, half of them names. Fixed (`fbec094f`, then review fixes `17800afe`): names found once a minute, `json.dumps`. Run 2 at `fbec094f`, 05:52-06:22: 1.54%, MET; `17800afe` for 10 min: 1.54%.
+* Criterion 3, about 05:49: `systemctl restart picar-stack` answered in 3.5 s; the rows went on with no gap, 2 rows record the robot as unreachable (connection refused), and the robot is back in the rows 0.05 s after its `/health` answered (bar 10 s).
+* The `tegrastats` stopgap log (2026-12-09 21:07-22:57 CST, `~/hw-metrics/tegrastats-20261209T210746.log` on the board) stopped once the logger ran.
 
 ### 2026-12-09, a heat spot reading on the Rover during a hardware-mode run, `dev` `2837edec` (3.140.B; information, no bar)
 
