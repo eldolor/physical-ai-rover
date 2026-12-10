@@ -370,6 +370,7 @@ numbered 3.18 here. New sections: `python tools/plan_section.py new`
 | [3.364](3.364-find-explore-default.md) | Find defaults to the explore policy on the twin |
 | [3.366](3.366-hw-metrics.md) | Hardware metrics logger on the board |
 | [3.367](3.367-board-health-tab.md) | Board health tab in the Lab console: rollup trends, KPIs, flags and on-demand summaries |
+| [3.369](3.369-clutter-threader.md) | Through clutter: a scenario generator, an MPPI baseline, then a clutter threader |
 <!-- /sections -->
 
 ## By category
@@ -504,6 +505,7 @@ board --category <name>` lists one category's open steps.
 | [3.245](3.245-fast-stall.md) | Explore gives up on a refused goal in seconds, not a minute |
 | [3.291](3.291-veto-stall-source.md) | Explore's veto_stall source text is truncated |
 | [3.335](3.335-teleop-demos.md) | Teleop demonstrations: record what a person drives, for learning |
+| [3.369](3.369-clutter-threader.md) | Through clutter: a scenario generator, an MPPI baseline, then a clutter threader |
 
 ### `find`: find missions and surveys: search, arrival, inventory, memory, dock, schedules
 
