@@ -105,7 +105,7 @@
   function mark(r, metric, m) {
     var x = (r.metrics || {})[metric];
     if (!x) return null;
-    if (m === "sum") return typeof x.mean === "number" && typeof x.n === "number" ? x.mean * x.n : null;
+    if (m === "sum") return typeof x.mean === "number" && typeof x.n === "number" ? Math.round(x.mean * x.n) : null;
     return m === "rise" ? x.rise : x[m];
   }
   function unitOf(metric) {

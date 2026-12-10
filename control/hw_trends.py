@@ -260,7 +260,7 @@ def checks(days: list, missions: list, flagged: list, baseline: list = ()) -> li
         if any(_mark(r, m, "hi") is not None and any(_mark(b, m, "hi") is not None for b in before)
                for m in RSS_METRICS):
             checked += 1
-    top = max(growth, key=lambda f: f["value"] - f["threshold"]) if growth else None   # never / 0
+    top = max(growth, key=lambda f: f["value"] / f["threshold"] if f["threshold"] > 0 else float("inf")) if growth else None
     failed = _failed(growth)
     out.append({"key": "rss_growth", "label": _check_label("rss_growth", None), "metric": "proc.*.rss",
                 "mark": "hi", "test": ">", "threshold": None,
