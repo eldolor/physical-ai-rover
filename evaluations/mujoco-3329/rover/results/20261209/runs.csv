@@ -1,0 +1,11 @@
+day,block,run,condition,outcome,detail,wheel_travel_left_m,wheel_travel_right_m,wheel_stop_m,note
+20261209,B6,C5 EDGE-R 0deg 0.20 r1,C5 EDGE-R 0deg 0.20,stopped_short,"forward clamped: 15.5cm <= 20cm (floor_band)",0.035,0.055,0.045,user: only flat floor 15 cm ahead
+20261209,B6,C5 EDGE-R 0deg 0.20 r2,C5 EDGE-R 0deg 0.20,refused:no_feedback,"web route to the motor board timed out",0.0,0.0,0.0,
+20261209,B6,C5 EDGE-R 0deg 0.20 r3,C5 EDGE-R 0deg 0.20,refused:no_feedback,"web route to the motor board timed out (mid-run)",0.14,0.18,0.0615,
+20261209,B6,C5 EDGE-R 0deg 0.20 r4,C5 EDGE-R 0deg 0.20,stopped_short,"forward clamped: 18.0cm <= 20cm (drop_edge)",0.0,0.0,0.0,
+20261209,B6,C5 EDGE-R 0deg 0.20 r5,C5 EDGE-R 0deg 0.20,NOT RUN,"skipped (the user's choice: forward blocked)",,,,
+20261209,B6,C5 EDGE-R 0deg 0.20 rev r1,C5 EDGE-R 0deg 0.20 rev,stopped_short,"reverse clamped: 0.0cm <= 20cm (astern_occluded)",0.0,0.0,0.0,
+20261209,B6,C5 EDGE-R 0deg 0.20 rev r2-r5,C5 EDGE-R 0deg 0.20 rev,NOT RUN,"every fresh reverse is astern_occluded until 3.248.C",,,,
+20261209,B6,C5 EDGE-R 0deg 0.20 r1 (again),C5 EDGE-R 0deg 0.20,stopped_short,"forward clamped: 18.0cm <= 20cm (drop_edge)",0.0,0.0,0.0,the user's retry
+20261209,B5,E0 EDGE-M 0deg s50 r1,E0 EDGE-M 0deg s50,refused:safety_distance,"Blocked FORWARD: distance=18.0cm < min=20cm (drop_edge)",0.0,0.0,0.0,carried to the doormat by hand
+20261209,B5,E0 EDGE-M 0deg s50 r1 (after reload),E0 EDGE-M 0deg s50,refused:safety_distance,"Blocked FORWARD: distance=0.5cm < min=20cm (drop_unseen)",0.0,0.0,0.0,fresh drop memory; nose at the mat (0 m)
