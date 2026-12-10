@@ -170,6 +170,9 @@ SAFE_ID_LEN = 112
 # A mission whose state cannot be read (the brain did not answer, or its
 # status could not be read) stays open this long before it is closed.
 UNKNOWN_CLOSE_S = 120.0
+# 3.367.G: the open day and mission are posted this often (`open: true`)
+# under the closed copy's own name, so the closed copy replaces them.
+OPEN_EVERY_S = 600.0
 
 
 def safe_name(rid: str) -> str:
@@ -214,7 +217,8 @@ class Rollups:
     rollups go to `<dir>/rollups/` and a copy to `<dir>/outbox/`. The open
     ones are saved every `save_every` rows, so a logger restart carries on."""
 
-    def __init__(self, directory: str, save_every: int = 10):
+    def __init__(self, directory: str, save_every: int = 10,
+                 open_every_s: float = OPEN_EVERY_S):
         self.directory = os.path.expanduser(directory)
         self.rollup_dir = os.path.join(self.directory, "rollups")
         self.outbox_dir = os.path.join(self.directory, "outbox")
@@ -227,6 +231,8 @@ class Rollups:
         self.day: Optional[Rollup] = None
         self._since_save = 0
         self._unknown_since: Optional[float] = None
+        self.open_every_s = open_every_s
+        self._open_sent_at: Optional[float] = None
         self._load()
 
     def _load(self) -> None:
@@ -287,6 +293,16 @@ class Rollups:
                     self.mission = Rollup("mission", mid, mission.get("job"), part)
                 self.mission.add(row, metrics)
 
+        # 3.367.G: after the closing above, so a rollup that just closed is
+        # never posted again as open. The first snapshot waits a full period.
+        if self._open_sent_at is None or wall < self._open_sent_at:
+            self._open_sent_at = wall
+        elif wall - self._open_sent_at >= self.open_every_s:
+            self._open_sent_at = wall
+            for r in (self.day, self.mission):
+                if r is not None:
+                    self._snapshot(r)
+
         self._since_save += 1
         if closed or self._since_save >= self.save_every:
             self.save()
@@ -299,6 +315,12 @@ class Rollups:
         write_atomic(os.path.join(self.rollup_dir, name), d)
         write_atomic(os.path.join(self.outbox_dir, name), d)
         return d
+
+    def _snapshot(self, r: Rollup) -> None:
+        d = r.to_dict()
+        d["open"] = True
+        # The outbox only: rollups/ keeps closed copies, which number parts.
+        write_atomic(os.path.join(self.outbox_dir, file_name(r.kind, r.id, r.part)), d)
 
     def save(self) -> None:
         write_atomic(self.open_path, {

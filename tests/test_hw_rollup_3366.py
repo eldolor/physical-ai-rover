@@ -354,3 +354,51 @@ def test_the_outbox_never_removes_a_newer_copy_than_it_sent(tmp_path):
         hr.write_atomic(str(path), {"v": 2})
     assert hr.Outbox(str(tmp_path), send).tick() == 1
     assert json.loads(path.read_text()) == {"v": 2}
+
+
+# --- 3.367.G: the open day and mission, posted every 10 minutes ------------
+
+def _outbox(tmp_path):
+    return sorted(os.listdir(tmp_path / "outbox"))
+
+
+def _read(tmp_path, name):
+    with open(tmp_path / "outbox" / name) as f:
+        return json.load(f)
+
+
+def test_open_rollups_are_posted_after_ten_minutes_not_before(tmp_path):
+    r = hr.Rollups(str(tmp_path))
+    run = {"mission_id": "m1", "job": "find", "running": True}
+    t0 = 1796900000.0                                   # 2026-12-10, mid-day UTC
+    for i in range(0, 600, 10):
+        r.add(_row(t0 + i, mission=run))
+    assert _outbox(tmp_path) == []                      # 590 s: nothing yet
+    r.add(_row(t0 + 600, mission=run))
+    names = _outbox(tmp_path)
+    assert names == sorted([hr.file_name("day", "20261210", 1), hr.file_name("mission", "m1", 1)])
+    for n in names:
+        assert _read(tmp_path, n)["open"] is True
+    assert sorted(os.listdir(tmp_path / "rollups")) == ["open.json"]   # parts count closed copies only
+    for i in range(610, 1200, 10):
+        r.add(_row(t0 + i, mission=run))
+    assert _read(tmp_path, hr.file_name("mission", "m1", 1))["rows"] == 61   # not rewritten before 1200 s
+    r.add(_row(t0 + 1200, mission=run))
+    assert _read(tmp_path, hr.file_name("mission", "m1", 1))["rows"] == 121
+
+
+def test_the_closed_copy_replaces_the_open_one_and_none_follows_it(tmp_path):
+    r = hr.Rollups(str(tmp_path), open_every_s=30)
+    run = {"mission_id": "m1", "job": "find", "running": True}
+    t0 = 1796900000.0
+    for i in range(0, 40, 10):
+        r.add(_row(t0 + i, mission=run))
+    name = hr.file_name("mission", "m1", 1)
+    assert _read(tmp_path, name)["open"] is True
+    (closed,) = r.add(_row(t0 + 40))                    # the mission ends
+    assert "open" not in _read(tmp_path, name) and closed["rows"] == 4
+    for i in range(50, 200, 10):
+        r.add(_row(t0 + i))                             # later snapshots: the day only
+    assert "open" not in _read(tmp_path, name)
+    r.add(_row(t0 + 210, mission=run))                  # the same id again: part 2, as before
+    assert r.mission.part == 2

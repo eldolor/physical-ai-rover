@@ -94,6 +94,9 @@ class HwRollup(BaseModel):
     source: Optional[Literal["logger", "reconstructed"]] = None
     outcome: Optional[str] = Field(default=None, max_length=40)
     provenance: Optional[Provenance] = None
+    # 3.367.G: the logger's open day or mission, so far; its closed copy,
+    # under the same name, replaces it and is never replaced by one.
+    open: Optional[bool] = None
 
 
 def safe_id(rid: str) -> str:
@@ -205,6 +208,13 @@ def register_hw_rollup_routes(app, store, require_secret,
         row = rollup.model_dump(by_alias=True)
         row["stored_at"] = time.time()
         container = CONTAINER + rollup.kind
+        if rollup.open:
+            try:
+                there = store.read_json(container, name)
+            except Exception as e:                # noqa: BLE001 -- S3 errors are not OSError
+                raise HTTPException(503, f"rollup store unreadable: {type(e).__name__}")
+            if isinstance(there, dict) and not there.get("open"):
+                return {"stored": None, "kept": f"{container}/{name}"}   # closed wins; 200, so not resent
         try:
             store.write_json(container, name, row)
         except (WalkStoreError, OSError) as e:    # review: the name was checked; this is the store

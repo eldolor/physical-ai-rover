@@ -224,3 +224,14 @@ def test_a_week_keeps_each_day_s_rise_across_its_parts():
     assert t["weeks"][0]["metrics"]["robot.wheel.late_ticks"]["rise"] == 150
     (k,) = [k for k in t["kpis"] if k["key"] == "late_ticks_rise"]
     assert k["value"] == 150 and k["resets"] == 0
+
+
+def test_an_open_rollup_is_marked_open_in_its_period():
+    """3.367.G: today's day, still being written, reads as open; a week holding it too."""
+    closed = day("20261209", DEC9, **{"temp.tj": _m(40, 50, 45, 10, DEC9 + 1, DEC9 + 2, "C")})
+    today = {**day("20261210", DEC9 + 86400, **{"temp.tj": _m(41, 52, 46, 10, DEC9 + 86401, DEC9 + 86402, "C")}),
+             "open": True}
+    t = ht.trends([closed, today], DEC9 + 86400 + 3600, 7)
+    by = {d["id"]: d["open"] for d in t["days"]}
+    assert by == {"20261209": False, "20261210": True}
+    assert t["weeks"][-1]["open"] is True

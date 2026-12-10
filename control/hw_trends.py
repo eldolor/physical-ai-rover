@@ -89,7 +89,8 @@ def combine(rollups: list, kind: str, rid: str) -> dict:
     went back, whose rise is left out."""
     out = {"kind": kind, "id": rid, "parts": len(rollups), "job": None,
            "start_wall": None, "end_wall": None, "rows": 0, "metrics": {},
-           "source": source_of(rollups), "outcome": None}
+           "source": source_of(rollups), "outcome": None,
+           "open": any(r.get("open") is True for r in rollups)}   # 3.367.G: still being written
     for r in rollups:
         out["job"] = out["job"] or r.get("job")
         out["outcome"] = r.get("outcome") or out["outcome"]    # the last part's

@@ -49,6 +49,7 @@ def _compact(r: Optional[dict]) -> Optional[dict]:
     return {"kind": r.get("kind"), "id": r.get("id"), "job": r.get("job"),
             # 3.367.F: a rebuilt period says so, and a mission how it ended.
             "source": r.get("source"), "outcome": r.get("outcome"),
+            "open": r.get("open"),          # 3.367.G: a day or mission still going
             "start": _iso(r.get("start_wall")), "end": _iso(r.get("end_wall")),
             "rows": r.get("rows"),
             "metrics": {n: {"unit": m.get("unit"), "lo": round(m["lo"], 2), "lo_at": _iso(m.get("lo_at")),
