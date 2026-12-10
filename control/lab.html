@@ -11,7 +11,8 @@
      Published at /admin, /metrics and /lab (service/static/assets.json);
      lab.js opens the tab the path names. ui.css is the project's tokens and
      shared components, lab.css this page's own rules (tokens only). -->
-<script>/* 3.371: the theme the person chose, applied before first paint. */
+<script>/* 3.371: the theme the person chose, applied before first paint (the
+   same script in web-twin/index.html and control/lab.html: tests/test_ui_theme_3371.py). */
 (function () { try { var t = localStorage.getItem("vp_theme");
   if (t === "light" || t === "dark") document.documentElement.setAttribute("data-theme", t); } catch (e) {} })();</script>
 <link rel="stylesheet" href="ui.css">

@@ -17,7 +17,8 @@
 <meta name="theme-color" content="#F2F4F7" media="(prefers-color-scheme: light)">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<script>/* 3.371: the theme the person chose, applied before first paint. */
+<script>/* 3.371: the theme the person chose, applied before first paint (the
+   same script in web-twin/index.html and control/lab.html: tests/test_ui_theme_3371.py). */
 (function () { try { var t = localStorage.getItem("vp_theme");
   if (t === "light" || t === "dark") document.documentElement.setAttribute("data-theme", t); } catch (e) {} })();</script>
 <link rel="stylesheet" href="ui.css">
@@ -931,7 +932,8 @@
         </span>
         <input type="checkbox" id="cfg-debug-readouts" class="switch">
       </label>
-      <!-- 3.371: the Lab console (recorded walks, metrics, board health), Engineer mode only. -->
+      <!-- 3.371: the Lab console (recorded walks, metrics, board health), Engineer mode
+           only, and on the deployed site only (app.js hides it on a robot-served page). -->
       <div class="btn-row eng-only" style="margin-top:8px;">
         <a class="ghost lab-link" id="lab-link" href="/lab" target="_blank" rel="noopener">Lab console</a>
       </div>

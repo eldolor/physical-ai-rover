@@ -9034,9 +9034,12 @@ import { createReading, readingView } from "./js/reading.js";
     if (fpvShowingPlaceholder) renderFpvPlaceholder(fpvPlaceholderMessage);
   });
 
-  // 3.371: System / Light / Dark, kept in this browser (`vp_theme`, shared
-  // with the Lab console on one origin); the head's inline script applies it before
-  // first paint. System removes data-theme, so prefers-color-scheme decides.
+  // 3.371: System / Light / Dark, kept in this browser (`vp_theme`; one key
+  // for the twin and the Lab, so the choice carries between them where they
+  // share an origin: the deployed site, not two local ports). The head's
+  // inline script applies it before first paint. System removes data-theme,
+  // so prefers-color-scheme decides. This block is the same in
+  // web-twin/app.js and control/lab.js (tests/test_ui_theme_3371.py).
   (function () {
     var btn = document.getElementById("theme-toggle");
     if (!btn) return;
@@ -9044,7 +9047,18 @@ import { createReading, readingView } from "./js/reading.js";
     var now = "system";
     try { now = localStorage.getItem("vp_theme") || "system"; } catch (e) { /* private mode */ }
     if (ORDER.indexOf(now) < 0) now = "system";
+    // The browser's own bar follows a forced theme too (review of A).
+    var metas = Array.prototype.slice.call(document.querySelectorAll('meta[name="theme-color"]'));
+    metas.forEach(function (m) { m.dataset.content = m.content; m.dataset.media = m.media; });
+    function bar() {
+      metas.forEach(function (m) {
+        if (now === "system") { m.content = m.dataset.content; m.media = m.dataset.media; return; }
+        m.media = "";
+        m.content = getComputedStyle(document.documentElement).getPropertyValue("--bg").trim();
+      });
+    }
     function show() {
+      bar();
       btn.textContent = "Theme: " + NAMES[now];
       btn.setAttribute("aria-label", "Theme: " + NAMES[now] + ". Change theme");
     }
@@ -9059,12 +9073,13 @@ import { createReading, readingView } from "./js/reading.js";
     show();
   })();
 
-  // 3.371: the Lab console. The deployed site serves it at /lab; a twin
-  // served by a local robot server (a port in the address) reaches the
-  // local admin server on 8002, the port its spec names.
+  // 3.371: the Lab console, published at /lab on the deployed site. A twin
+  // a robot server served (its picar-robot-origin marker) cannot know where
+  // a Lab runs -- through the tunnel /lab is the robot's, and locally 8002
+  // may be the simulated body -- so the link is the deployed site's only.
   (function () {
     var a = document.getElementById("lab-link");
-    if (a && location.port) a.href = location.protocol + "//" + location.hostname + ":8002/lab";
+    if (a && document.querySelector('meta[name="picar-robot-origin"]')) a.parentNode.style.display = "none";   // .btn-row is flex: [hidden] alone would lose
   })();
   setEmptyState(document.getElementById("brain-log"), BRAIN_EMPTY[0], BRAIN_EMPTY[1]);
   setEmptyState(document.getElementById("log"), LOG_EMPTY[0], LOG_EMPTY[1]);

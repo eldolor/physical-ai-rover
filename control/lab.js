@@ -314,9 +314,12 @@
     return out;
   };
 
-  // 3.371: System / Light / Dark, kept in this browser (`vp_theme`, shared
-  // with the twin on one origin); the head's inline script applies it before
-  // first paint. System removes data-theme, so prefers-color-scheme decides.
+  // 3.371: System / Light / Dark, kept in this browser (`vp_theme`; one key
+  // for the twin and the Lab, so the choice carries between them where they
+  // share an origin: the deployed site, not two local ports). The head's
+  // inline script applies it before first paint. System removes data-theme,
+  // so prefers-color-scheme decides. This block is the same in
+  // web-twin/app.js and control/lab.js (tests/test_ui_theme_3371.py).
   (function () {
     var btn = document.getElementById("theme-toggle");
     if (!btn) return;
@@ -324,7 +327,18 @@
     var now = "system";
     try { now = localStorage.getItem("vp_theme") || "system"; } catch (e) { /* private mode */ }
     if (ORDER.indexOf(now) < 0) now = "system";
+    // The browser's own bar follows a forced theme too (review of A).
+    var metas = Array.prototype.slice.call(document.querySelectorAll('meta[name="theme-color"]'));
+    metas.forEach(function (m) { m.dataset.content = m.content; m.dataset.media = m.media; });
+    function bar() {
+      metas.forEach(function (m) {
+        if (now === "system") { m.content = m.dataset.content; m.media = m.dataset.media; return; }
+        m.media = "";
+        m.content = getComputedStyle(document.documentElement).getPropertyValue("--bg").trim();
+      });
+    }
     function show() {
+      bar();
       btn.textContent = "Theme: " + NAMES[now];
       btn.setAttribute("aria-label", "Theme: " + NAMES[now] + ". Change theme");
     }

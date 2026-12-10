@@ -183,9 +183,10 @@ def test_the_sync_script_reads_the_same_manifest():
         "mapfile/readarray need bash 4; macOS has 3.2 and fails silently")
 
 
-def test_the_twin_s_root_absolute_links_are_published_at_the_root():
+def test_root_absolute_links_are_published_at_the_root():
     keys = {a["key"] for a in manifest() if a["publish"] in ("root", "both")}
-    refs = root_paths(REPO_ROOT / "web-twin" / "index.html")
-    assert "lab" in refs                                       # 3.371's Lab link
+    twin = root_paths(REPO_ROOT / "web-twin" / "index.html")
+    assert "lab" in twin                                       # 3.371's Lab link
+    refs = twin | root_paths(REPO_ROOT / "control" / "lab.html")
     missing = sorted(r for r in refs if r not in keys)
-    assert not missing, f"twin root-absolute links not published at the root: {missing}"
+    assert not missing, f"root-absolute links not published at the root: {missing}"
