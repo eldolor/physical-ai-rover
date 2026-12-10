@@ -83,6 +83,39 @@ def floor_contact(box: tuple, width: float, height: float, *, hfov_deg: float,
     return math.degrees(math.atan2(right, ahead)), math.hypot(ahead, right)
 
 
+def floor_camera_of(config: dict) -> dict:
+    """3.365: the pan-tilt camera's floor-contact geometry from the brain's
+    config (the `hazard_camera_*` keys, 3.239), as `target_floor_range`
+    takes it."""
+    return {"height_m": float(config["hazard_camera_height_m"]),
+            "ahead_m": float(config["hazard_camera_ahead_m"]),
+            "mount_pitch_deg": float(config["hazard_camera_mount_pitch_deg"]),
+            "hfov_deg": float(config["hazard_camera_hfov_deg"]),
+            "max_range_m": float(config["hazard_camera_max_range_m"])}
+
+
+def target_floor_range(perception: dict, camera: dict) -> Optional[float]:
+    """3.365: the distance from the robot's centre to the floor under the
+    bottom-centre of perception's best box (its `box`, `image_size` and
+    `tilt_deg`, up positive), or None when perception has no box or the ray
+    meets no floor within reach. For a target standing on the floor this is
+    its range; one on furniture casts past it or to no floor, and callers
+    take the shorter of this and the lidar's."""
+    box, size = perception.get("box"), perception.get("image_size")
+    if not box or not size or len(box) != 4 or len(size) != 2:
+        return None
+    try:
+        tilt = float(perception.get("tilt_deg") or 0.0)
+        hit = floor_contact(tuple(float(v) for v in box), float(size[0]), float(size[1]),
+                            hfov_deg=camera["hfov_deg"],
+                            pitch_down_deg=camera["mount_pitch_deg"] - tilt,
+                            height_m=camera["height_m"], ahead_m=camera["ahead_m"],
+                            max_range_m=camera["max_range_m"])
+    except (TypeError, ValueError, KeyError):
+        return None
+    return None if hit is None else round(hit[1], 4)
+
+
 def _image(frame: dict) -> Optional[bytes]:
     b64 = frame.get("image_base64")
     if not b64:

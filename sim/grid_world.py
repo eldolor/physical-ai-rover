@@ -218,6 +218,9 @@ CAMERA_PAN_X_M = -0.009
 CAMERA_LENS_X_M = 0.048
 CAMERA_MOUNT_PITCH_DEG = 15.0
 CAMERA_VFOV_DEG = 2.0 * math.degrees(math.atan(math.tan(math.radians(30.0)) * 3.0 / 4.0))
+# 3.365: the camera's floor-contact range reaches this far (config/robot.yaml
+# `hazard_camera_max_range_m`, the brain's floor eye).
+FLOOR_RANGE_REACH_M = 1.8
 
 
 class LowObjectDetector:
@@ -957,6 +960,24 @@ class GridWorld:
         self._record(f"FRAME {frame}")
         return frame
 
+    def _floor_range_m(self, true_m: float) -> Optional[float]:
+        """3.365: a stand-in for the camera's floor-contact range
+        (`brain/floor_eye.py` `floor_contact`) of a thing under the lidar's
+        plane: the true range times (1 + N(0, sigma)), seeded, nothing past
+        the camera's floor reach. Off (None) unless `SIM_FLOOR_RANGE_SIGMA`
+        is set, so every other run's frames are as before. The sigma is a
+        stand-in, not the Rover's (3.365 known limits)."""
+        import os
+        raw = os.environ.get("SIM_FLOOR_RANGE_SIGMA") or None
+        if raw is None or true_m > FLOOR_RANGE_REACH_M:
+            return None
+        rng = getattr(self, "_floor_rng", None)
+        if rng is None:
+            import random
+            rng = self._floor_rng = random.Random(
+                f"floor-range-{os.environ.get('SIM_FLOOR_RANGE_SEED') or '0'}")
+        return round(max(0.0, true_m * (1.0 + rng.gauss(0.0, float(raw)))), 3)
+
     def _detections(self) -> list:
         """What a detector would report on this frame -- PLAN 3.32. Every
         object in range whose face some ray reaches past the walls, at the
@@ -983,8 +1004,13 @@ class GridWorld:
                 # `+ 0.0`: a bearing that rounds to zero is 0.0, never -0.0.
                 # ARM's libm lands a hair below zero where x86 lands above,
                 # and -0.0 changed the sim's fingerprint on the Jetson.
-                out.append((dist, {"label": name, "bearing_deg": round(math.degrees(b), 2) + 0.0,
-                                   "distance_m": round(dist * 0.30, 3)}))
+                det = {"label": name, "bearing_deg": round(math.degrees(b), 2) + 0.0,
+                       "distance_m": round(dist * 0.30, 3)}
+                if cell in low:
+                    floor = self._floor_range_m(dist * 0.30)
+                    if floor is not None:
+                        det["floor_range_m"] = floor
+                out.append((dist, det))
         if self.low_detector is not None:
             extra = self.low_detector.spurious_detection(renderer.FPV_FOV)
             if extra is not None:

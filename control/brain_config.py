@@ -259,6 +259,11 @@ DEFAULTS = {
     # that explore and nav2 plan around, and the goal is not sent straight
     # across it again while it is fresh. `on` (default) | `off`. Steers only.
     "explore_felt": "on",
+    # 3.365: a target under the lidar's plane ranged by the camera's floor
+    # contact (the box's bottom edge), sightings pinned to one estimate, and
+    # arrival judged on that range. `off` (default until 3.365's criteria are
+    # all met) | `on`.
+    "explore_floor_range": "off",
     # 3.230.C: driven and held -- the robot server reports a delivered
     # setpoint whose wheels do not turn (a low step's lip) -- ends the goal at
     # once and marks a felt obstacle; explore's own held straight moves too.
@@ -477,6 +482,8 @@ STAIRS_WATCH = ("off", "on")
 EXPLORE_DROPS = ("off", "on")
 # 3.263: felt obstacles (`explore_felt`).
 EXPLORE_FELT = ("off", "on")
+# 3.365: the floor-contact range of a low target (`explore_floor_range`).
+EXPLORE_FLOOR_RANGE = ("off", "on")
 # 3.230.C: driven and held (`explore_held`).
 EXPLORE_HELD = ("off", "on")
 EXPLORE_CLIMB = ("off", "on")
@@ -620,6 +627,8 @@ def load_brain_config(config_path=None) -> dict:
         merged["explore_drops"] = os.environ["EXPLORE_DROPS"].strip().lower()
     if os.environ.get("EXPLORE_FELT", "").strip():
         merged["explore_felt"] = os.environ["EXPLORE_FELT"].strip().lower()
+    if os.environ.get("EXPLORE_FLOOR_RANGE", "").strip():
+        merged["explore_floor_range"] = os.environ["EXPLORE_FLOOR_RANGE"].strip().lower()
     if os.environ.get("EXPLORE_HELD", "").strip():
         merged["explore_held"] = os.environ["EXPLORE_HELD"].strip().lower()
     if os.environ.get("EXPLORE_CLIMB", "").strip():
@@ -801,6 +810,13 @@ def load_brain_config(config_path=None) -> dict:
     if merged["explore_felt"] not in EXPLORE_FELT:
         raise ValueError(f"brain.explore_felt must be one of {EXPLORE_FELT}; "
                          f"got {merged['explore_felt']!r}")
+    if isinstance(merged["explore_floor_range"], bool):
+        merged["explore_floor_range"] = "on" if merged["explore_floor_range"] else "off"
+    if isinstance(merged["explore_floor_range"], str):
+        merged["explore_floor_range"] = merged["explore_floor_range"].strip().lower()
+    if merged["explore_floor_range"] not in EXPLORE_FLOOR_RANGE:
+        raise ValueError(f"brain.explore_floor_range must be one of {EXPLORE_FLOOR_RANGE}; "
+                         f"got {merged['explore_floor_range']!r}")
     # 3.230.C: the same on/off reading.
     if isinstance(merged["explore_held"], bool):
         merged["explore_held"] = "on" if merged["explore_held"] else "off"
