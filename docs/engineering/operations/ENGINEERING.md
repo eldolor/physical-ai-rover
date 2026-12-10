@@ -381,7 +381,7 @@ each, the low and high water marks with their times, the mean and the count,
 in two rollups: one per mission or survey (by `mission_id`, closed when the
 id goes, changes or reports `running: false`) and one per UTC day. Closed
 rollups are written to `~/hw-metrics/rollups/<kind>-<id>.json` and copied
-to `~/hw-metrics/outbox/`; the open ones are saved to `rollups/open.json`
+to `~/hw-metrics/outbox/`; the open ones are saved to `~/hw-metrics/rollups/open.json`
 every 10 rows, so a restart carries on. Each row also replaces
 `~/hw-metrics/latest.json` atomically: the metrics now, their units, and
 both open rollups' marks. A counter's rise in a rollup is `hi - lo` while
