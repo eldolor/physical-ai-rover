@@ -7,7 +7,8 @@ User=picar
 WorkingDirectory=/home/picar/vision-picar-service
 # Standard library only: the system python, so a broken .venv cannot stop it.
 # Not part of picar-stack (3.366): it keeps writing while the stack is down.
-ExecStart=/usr/bin/python3 -m tools.jetson.hw_metrics --dir /home/picar/hw-metrics --secrets /home/picar/.vision-picar-local-secrets
+# 3.366.E: closed rollups backed up through the walks API (no AWS key on the board).
+ExecStart=/usr/bin/python3 -m tools.jetson.hw_metrics --dir /home/picar/hw-metrics --secrets /home/picar/.vision-picar-local-secrets --rollup-url https://d114x92g7i4syl.cloudfront.net/metrics/hw-rollups --rollup-secrets /home/picar/.vision-picar-serverless-secrets
 Restart=always
 RestartSec=5
 Nice=10

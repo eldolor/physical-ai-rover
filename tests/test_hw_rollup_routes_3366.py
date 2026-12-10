@@ -1,0 +1,166 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (C) 2026 Anshu Gaind
+"""3.366 criterion 7: the walks API's rollup backup route, and the board's
+sender that posts to it."""
+
+import json
+import threading
+from http.server import BaseHTTPRequestHandler, HTTPServer
+
+import pytest
+from fastapi.testclient import TestClient
+
+from control.walk_store import LocalWalkStore
+from tests.test_hw_rollup_3366 import DEC9, _row
+from tools.jetson import hw_metrics as hm
+from tools.jetson import hw_rollup as hr
+
+SECRET = "walks-s3cret-for-the-rollup-test"
+
+
+@pytest.fixture
+def admin(tmp_path, monkeypatch):
+    monkeypatch.setenv("APP_SHARED_SECRET", SECRET)
+    from control.admin_server import create_app
+    store = LocalWalkStore(tmp_path / "walks")
+    return TestClient(create_app(store=store)), store
+
+
+def _closed(tmp_path, job="find"):
+    """A mission rollup exactly as the board closes it."""
+    r = hr.Rollups(str(tmp_path / "board"))
+    run = {"mission_id": "20261210T024355.812267Z-Running shoes", "job": job, "running": True}
+    r.add(_row(DEC9 + 1, tj=55.0, mission=run))
+    r.add(_row(DEC9 + 2, tj=51.0, mission=run))
+    (closed,) = r.add(_row(DEC9 + 3))
+    return closed
+
+
+def _post(client, body, secret=SECRET, raw=None):
+    return client.post("/metrics/hw-rollups", content=raw if raw is not None else json.dumps(body),
+                       headers={"x-app-secret": secret, "content-type": "application/json"})
+
+
+def test_a_boards_rollup_is_stored_beside_the_mission_metrics(admin, tmp_path):
+    client, store = admin
+    closed = _closed(tmp_path)
+    r = _post(client, closed)
+    assert r.status_code == 200, r.text
+    name = "20261210T024355.812267Z-Running_shoes.json"
+    assert r.json() == {"stored": f"metrics-hw-mission/{name}"}
+    kept = store.read_json("metrics-hw-mission", name)
+    assert kept["metrics"]["temp.tj"]["hi"] == 55.0 and kept["metrics"]["temp.tj"]["lo"] == 51.0
+    assert kept["schema"] == 1 and kept["job"] == "find" and kept["stored_at"] > 0
+    # A retry replaces it; it is never listed as a walk.
+    assert _post(client, closed).status_code == 200
+    assert "metrics-hw-mission" not in [w["name"] if isinstance(w, dict) else w
+                                         for w in store.list_walks()]
+
+
+def test_a_day_rollup_goes_to_its_own_container(admin, tmp_path):
+    client, store = admin
+    r = hr.Rollups(str(tmp_path / "board"))
+    r.add(_row(DEC9 + 86399))
+    (day,) = r.add(_row(DEC9 + 86400))
+    assert _post(client, day).json() == {"stored": "metrics-hw-day/20261209.json"}
+
+
+def test_the_secret_gates_it(admin, tmp_path):
+    client, _ = admin
+    assert _post(client, _closed(tmp_path), secret="wrong").status_code == 401
+
+
+def test_bad_bodies_are_refused(admin, tmp_path):
+    client, store = admin
+    closed = _closed(tmp_path)
+    assert _post(client, None, raw=b"{cut").status_code == 400
+    assert _post(client, None, raw=b"[1, 2]").status_code == 400
+    assert _post(client, {**closed, "extra": 1}).status_code == 422
+    assert _post(client, {**closed, "kind": "week"}).status_code == 422
+    assert _post(client, {**closed, "schema": 2}).status_code == 422
+    bad_mark = json.loads(json.dumps(closed))
+    bad_mark["metrics"]["temp.tj"]["hi"] = "hot"
+    assert _post(client, bad_mark).status_code == 422
+    assert _post(client, {**closed, "id": "..."}).status_code == 400
+    assert _post(client, {**closed, "id": ""}).status_code == 400
+    big = {**closed, "revisions": ["x" * 70000]}
+    assert _post(client, big).status_code == 413
+    assert store.list_names("metrics-hw-mission") == []
+
+
+class _Sink(BaseHTTPRequestHandler):
+    """Answers with the status the test sets; keeps what it got."""
+    status = 200
+    got = []
+
+    def do_POST(self):
+        body = self.rfile.read(int(self.headers["Content-Length"]))
+        type(self).got.append((self.path, self.headers.get("x-app-secret"), json.loads(body)))
+        self.send_response(type(self).status)
+        self.send_header("Content-Length", "2")
+        self.end_headers()
+        self.wfile.write(b"{}")
+
+    def log_message(self, *a):
+        pass
+
+
+@pytest.fixture
+def sink():
+    _Sink.got, _Sink.status = [], 200
+    srv = HTTPServer(("127.0.0.1", 0), _Sink)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    yield f"http://127.0.0.1:{srv.server_port}/metrics/hw-rollups"
+    srv.shutdown()
+
+
+def test_the_sender_posts_with_the_walks_secret(sink):
+    hm.rollup_sender(sink, "w" * 20)("day-20261209.json", {"kind": "day"})
+    assert _Sink.got == [("/metrics/hw-rollups", "w" * 20, {"kind": "day"})]
+
+
+@pytest.mark.parametrize("code", [400, 413, 422])
+def test_a_refused_rollup_is_rejected_not_retried(sink, code, tmp_path):
+    _Sink.status = code
+    with pytest.raises(hr.Rejected):
+        hm.rollup_sender(sink, "w" * 20)("x.json", {})
+    (tmp_path / "outbox").mkdir()
+    (tmp_path / "outbox" / "x.json").write_text("{}")
+    ob = hr.Outbox(str(tmp_path), hm.rollup_sender(sink, "w" * 20))
+    assert ob.tick() == 0
+    assert sorted(p.name for p in (tmp_path / "outbox").iterdir()) == ["x.json.rejected"]
+    assert ob.last_error.startswith("rejected: HTTP")
+
+
+@pytest.mark.parametrize("code", [401, 404, 500, 503])
+def test_a_failed_send_is_kept_for_later(sink, code, tmp_path):
+    _Sink.status = code
+    (tmp_path / "outbox").mkdir()
+    (tmp_path / "outbox" / "x.json").write_text("{}")
+    ob = hr.Outbox(str(tmp_path), hm.rollup_sender(sink, "w" * 20))
+    assert ob.tick() == 0
+    assert [p.name for p in (tmp_path / "outbox").iterdir()] == ["x.json"]
+
+
+def test_the_walks_secret_is_read_by_name(tmp_path):
+    p = tmp_path / "s"
+    p.write_text("VISION_SECRET=vvvvvvvvvvvvvvvv\nWALKS_SECRET=wwwwwwwwwwwwwwww\n")
+    p.chmod(0o600)
+    assert hm.read_secret(str(p), "WALKS_SECRET") == "w" * 16
+    assert hm.read_secret(str(p)) is None                       # no LOCAL_SECRET there
+
+
+def test_the_board_to_the_route_end_to_end(admin, tmp_path):
+    """What the board closes, its outbox sends and the route accepts."""
+    client, store = admin
+    _closed(tmp_path)
+
+    def send(name, body):
+        r = _post(client, body)
+        if r.status_code in (400, 413, 422):
+            raise hr.Rejected(str(r.status_code))
+        r.raise_for_status()
+
+    ob = hr.Outbox(str(tmp_path / "board"), send)
+    assert ob.tick() == 1 and ob.pending() == []
+    assert store.list_names("metrics-hw-mission") == ["20261210T024355.812267Z-Running_shoes.json"]

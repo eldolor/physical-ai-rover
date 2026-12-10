@@ -283,9 +283,15 @@ class Rollups:
             "mission": marks(self.mission), "day": marks(self.day)})
 
 
+class Rejected(Exception):
+    """The backup refused the rollup itself (400, 413, 422): sending it
+    again cannot help, so it is set aside, not retried."""
+
+
 class Outbox:
     """Closed rollups waiting to be backed up. `send(name, body) -> None`
-    raises on failure; a file is removed only after its send returns. Tried
+    raises on failure (`Rejected` sets the file aside as `.rejected`); a
+    file is removed only after its send returns. Tried
     at most every `backoff` seconds, the wait doubling on failure up to
     `max_backoff`."""
 
@@ -310,6 +316,7 @@ class Outbox:
         if self.send is None or self.clock() < self.next_try:
             return 0
         sent = 0
+        rejected = False
         for name in self.pending():
             path = os.path.join(self.dir, name)
             try:
@@ -323,6 +330,14 @@ class Outbox:
                 continue
             try:
                 self.send(name, body)
+            except Rejected as e:
+                rejected = True
+                self.last_error = f"rejected: {e}"[:200]
+                try:
+                    os.replace(path, path + ".rejected")  # kept to look at, never resent
+                except OSError:
+                    pass
+                continue
             except Exception as e:                        # noqa: BLE001 -- kept, retried later
                 self.last_error = f"{type(e).__name__}: {e}"[:200]
                 self.wait = min(self.max, max(self.base, self.wait * 2))
@@ -334,5 +349,6 @@ class Outbox:
                 pass
             sent += 1
         self.wait = 0.0
-        self.last_error = None
+        if not rejected:                                  # a rejection stays said
+            self.last_error = None
         return sent

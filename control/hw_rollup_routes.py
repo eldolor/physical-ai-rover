@@ -1,0 +1,118 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (C) 2026 Anshu Gaind
+"""
+hw_rollup_routes.py
+
+3.366.E (docs/plans/ros-alignment/3.366-hw-metrics.md): the backup of the
+board's hardware and software metrics rollups, mounted by the walks service
+(`control/admin_server.py`, and therefore the walks Lambda).
+
+The board's logger (`tools/jetson/hw_metrics.py`) closes a rollup at the end
+of each mission or survey and at each UTC midnight: for every named metric,
+its low and high water marks with their times, the mean and the count. It
+posts each one here, behind the walks secret, from its outbox, and retries
+until this answers. The full per-second logs never leave the board.
+
+Same argument as `control/metrics_routes.py`: the write path follows the
+storage, and the board carries no AWS key (the user's choice, 2026-12-09).
+
+One object per rollup, beside the mission metrics, in a container per kind:
+
+    metrics-hw-mission/<id>.json
+    metrics-hw-day/<YYYYMMDD>.json
+
+The `metrics-` prefix keeps them out of the walks listing (`walk_store.py`'s
+filter) and no walk may take it. A rollup posted twice (a retry after a lost
+answer) replaces itself: the board's copy is the same file.
+"""
+
+from __future__ import annotations
+
+import json
+import re
+import time
+from typing import Literal, Optional
+
+from fastapi import APIRouter, Depends, HTTPException, Request
+from pydantic import BaseModel, Field, ValidationError
+
+from control.walk_store import METRICS_PREFIX, WalkStoreError
+
+MAX_BODY_BYTES = 64 * 1024
+# The board's `safe_name` (tools/jetson/hw_rollup.py), restated here: the
+# walks Lambda's bundle does not carry tools/.
+ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,159}$")
+CONTAINER = METRICS_PREFIX + "hw-"
+
+
+class Mark(BaseModel):
+    model_config = {"extra": "forbid"}
+    unit: str
+    lo: float
+    lo_at: Optional[float] = None
+    hi: float
+    hi_at: Optional[float] = None
+    mean: float
+    n: int
+
+
+class HwRollup(BaseModel):
+    """One closed rollup. Extra keys are refused, as `MetricsRun`'s are."""
+
+    model_config = {"extra": "forbid", "populate_by_name": True}
+
+    # `schema` would shadow BaseModel's own attribute: aliased.
+    schema_version: Literal[1] = Field(alias="schema")
+    kind: Literal["mission", "day"]
+    id: str
+    job: Optional[str] = None
+    start_wall: Optional[float] = None
+    end_wall: Optional[float] = None
+    rows: int
+    boot_ids: list[str] = []
+    revisions: list[str] = []
+    metrics: dict[str, Mark]
+
+
+def object_name(rid: str) -> str:
+    """The board's file name for a rollup id: the same rule as its
+    `safe_name`, refused here if what is left is not a short safe name."""
+    name = re.sub(r"[^A-Za-z0-9._-]", "_", rid)[:160]
+    if not ID_RE.match(name) or ".." in name:
+        raise HTTPException(400, "id must be a short safe name")
+    return name + ".json"
+
+
+def register_hw_rollup_routes(app, store, require_secret) -> APIRouter:
+    """Mount POST /metrics/hw-rollups on `app`. `store` is the walks'
+    `control/walk_store.py` backend: a local directory in development, the
+    recordings bucket in Lambda."""
+    router = APIRouter()
+
+    @router.post("/metrics/hw-rollups", dependencies=[Depends(require_secret)])
+    async def put_rollup(request: Request):
+        raw = await request.body()
+        if len(raw) > MAX_BODY_BYTES:
+            raise HTTPException(413, f"a rollup is at most {MAX_BODY_BYTES} bytes")
+        try:
+            body = json.loads(raw.decode("utf-8"))
+        except (UnicodeDecodeError, ValueError):
+            raise HTTPException(400, "not JSON")
+        if not isinstance(body, dict):
+            raise HTTPException(400, "not a rollup")
+        try:
+            rollup = HwRollup.model_validate(body)
+        except ValidationError as e:
+            raise HTTPException(422, f"not a rollup: {e.error_count()} error(s)")
+        name = object_name(rollup.id)
+        row = rollup.model_dump(by_alias=True)
+        row["stored_at"] = time.time()
+        container = CONTAINER + rollup.kind
+        try:
+            store.write_json(container, name, row)
+        except WalkStoreError:
+            raise HTTPException(400, "id must be a short safe name")
+        return {"stored": f"{container}/{name}"}
+
+    app.include_router(router)
+    return router

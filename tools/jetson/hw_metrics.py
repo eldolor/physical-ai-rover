@@ -47,9 +47,30 @@ import urllib.request
 from typing import Callable, Optional
 
 try:                                              # run as a module (the unit) or a file
-    from tools.jetson.hw_rollup import Outbox, Rollups
+    from tools.jetson.hw_rollup import Outbox, Rejected, Rollups
 except ImportError:                               # pragma: no cover
-    from hw_rollup import Outbox, Rollups
+    from hw_rollup import Outbox, Rejected, Rollups
+
+OUTBOX_EVERY_S = 5.0
+SEND_TIMEOUT_S = 10.0
+
+
+def rollup_sender(url: str, secret: str, timeout: float = SEND_TIMEOUT_S) -> Callable:
+    """3.366.E: POST a closed rollup to the walks API's /metrics/hw-rollups
+    (control/hw_rollup_routes.py) with the walks secret. Raises on any
+    failure; `Rejected` when the service refused the rollup itself."""
+    def send(name: str, body: dict) -> None:
+        data = json.dumps(body, separators=(",", ":"), allow_nan=False).encode("utf-8")
+        req = urllib.request.Request(url, data=data, method="POST", headers={
+            "content-type": "application/json", "x-app-secret": secret})
+        try:
+            with urllib.request.urlopen(req, timeout=timeout) as resp:
+                resp.read()
+        except urllib.error.HTTPError as e:
+            if e.code in (400, 413, 422):
+                raise Rejected(f"HTTP {e.code} for {name}") from None
+            raise
+    return send
 
 SCHEMA = 1
 # Per socket operation (urllib's timeout), up to three calls a row: a hung server
@@ -319,17 +340,17 @@ def http_json(url: str, headers: Optional[dict] = None,
     return answer, None
 
 
-def read_secret(path: Optional[str]) -> Optional[str]:
-    """LOCAL_SECRET from a file `run.sh` sources (KEY=value lines, quotes
-    and `export` allowed). None when the file or the key is missing, or the
-    file is readable by anyone but its owner."""
+def read_secret(path: Optional[str], key: str = "LOCAL_SECRET") -> Optional[str]:
+    """`key` (LOCAL_SECRET by default) from a file `run.sh` sources
+    (KEY=value lines, quotes and `export` allowed). None when the file or
+    the key is missing, or the file is readable by anyone but its owner."""
     if not path:
         return None
     path = os.path.expanduser(path)
     try:
         if os.stat(path).st_mode & 0o077:
             # run.sh refuses a secrets file others can read (Y19 item 5); so does this.
-            print(f"hw_metrics: {path} is readable by others: no mission ids",
+            print(f"hw_metrics: {path} is readable by others: {key} not read",
                   file=sys.stderr, flush=True)
             return None
     except OSError:
@@ -339,7 +360,7 @@ def read_secret(path: Optional[str]) -> Optional[str]:
         return None
     found = None
     for line in text.splitlines():                # the last one wins, as in bash
-        m = re.match(r"^\s*(?:export\s+)?LOCAL_SECRET=(.*)$", line)
+        m = re.match(r"^\s*(?:export\s+)?" + re.escape(key) + r"=(.*)$", line)
         if m:
             value = m.group(1).strip()
             if len(value) >= 2 and value[0] == value[-1] and value[0] in "'\"":
@@ -548,6 +569,10 @@ def main(argv=None) -> int:
                     help="a file holding LOCAL_SECRET, for the running mission's id")
     ap.add_argument("--root", default="/", help=argparse.SUPPRESS)
     ap.add_argument("--no-rollups", action="store_true", help=argparse.SUPPRESS)
+    ap.add_argument("--rollup-url", default=None,
+                    help="the walks API's /metrics/hw-rollups, where closed rollups are backed up")
+    ap.add_argument("--rollup-secrets", default=None,
+                    help="a file holding WALKS_SECRET for --rollup-url")
     ap.add_argument("--count", type=int, default=0, help=argparse.SUPPRESS)
     a = ap.parse_args(argv)
     if not a.interval > 0 or not a.cap_mb > 0:
@@ -576,7 +601,15 @@ def main(argv=None) -> int:
             rollups = Rollups(a.dir)
         except Exception as e:                    # noqa: BLE001 -- rows matter more than marks
             print(f"hw_metrics: rollups off: {e}", file=sys.stderr, flush=True)
-    outbox = Outbox(a.dir, send=None)             # 3.366.E gives it a sender
+    send = None
+    if a.rollup_url:
+        walks_secret = read_secret(a.rollup_secrets, "WALKS_SECRET")
+        if walks_secret:
+            send = rollup_sender(a.rollup_url, walks_secret)
+        else:
+            print("hw_metrics: no WALKS_SECRET: rollups stay in the outbox",
+                  file=sys.stderr, flush=True)
+    outbox = Outbox(a.dir, send=send)
 
     def sample() -> dict:
         row = sampler.row()
@@ -586,11 +619,24 @@ def main(argv=None) -> int:
             except Exception as e:                # noqa: BLE001
                 print(f"hw_metrics: rollup failed: {type(e).__name__}: {e}",
                       file=sys.stderr, flush=True)
-        try:
-            outbox.tick()
-        except Exception as e:                    # noqa: BLE001
-            print(f"hw_metrics: outbox failed: {e}", file=sys.stderr, flush=True)
         return row
+
+    def ship() -> None:
+        """The outbox on its own thread: a slow network never delays a row."""
+        while not stop["now"]:
+            try:
+                outbox.tick()
+            except Exception as e:                # noqa: BLE001
+                print(f"hw_metrics: outbox failed: {e}", file=sys.stderr, flush=True)
+            for _ in range(int(OUTBOX_EVERY_S * 10)):
+                if stop["now"]:
+                    return
+                time.sleep(0.1)
+
+    shipper = None
+    if send is not None:
+        shipper = threading.Thread(target=ship, name="hw-metrics-outbox", daemon=True)
+        shipper.start()
 
     write(lambda: start_row(board, checkout))
     for baseline in (board.cpu, board.procs):     # the first deltas' baselines
