@@ -119,8 +119,8 @@ desktop session for each, clears the queue's branch deletes **once a day
 in one batch** (after rule 11's checks), and answers **in the queue**: a
 one-line answer under the request, pushed. A `send_message` to the cloud
 orchestrator is an extra, never the only record (it fails on the trust
-card, and the orchestrator may have handed over). It reads the registry's
-Pause line at every wake (`SKILL.md` section 4). Its queue watcher (`HANDOFF-2026-11-30-desktop-orchestrator.md`,
+card, and the orchestrator may have handed over). It reads the Pause all
+line and its scope file's `paused` field at every wake (`SKILL.md` section 4). Its queue watcher (`HANDOFF-2026-11-30-desktop-orchestrator.md`,
 "The queue") is an event source, not a timed check. Protocol for writers:
 append under "## Open requests"; move answered requests out of it.
 

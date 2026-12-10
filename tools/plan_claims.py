@@ -5,7 +5,7 @@ tools/plan_claims.py -- discrete plan steps and live claims, so parallel
 Claude Code sessions never work on the same thing (PLAN 3.75 and 3.139,
 docs/guides/PARALLEL-SESSIONS.md rules 8 and 12).
 
-    python tools/plan_section.py board [--all] [--category <name>]
+    python tools/plan_section.py board [--all] [--category <name>] [--owner <scope>]
                                                    every open step: claimed, active, waiting, blocked or free
     python tools/plan_section.py next              the first step this session may claim
     python tools/plan_section.py claim <step> [--accept-overlap]
@@ -706,6 +706,7 @@ def _category(text: str) -> str:
 def parse_steps(text: str, section: str) -> list:
     """The rows of a section file's `## Steps` table."""
     steps, inside, category = [], False, _category(text)
+    owner = _plan_section().parse_owner(text)             # 3.372
     for line in text.split("\n"):
         if line.startswith("## "):
             inside = line.strip().lower() == "## steps"
@@ -719,6 +720,7 @@ def parse_steps(text: str, section: str) -> list:
         touches, stray = _items(c[4])
         steps.append({
             "id": c[0], "section": section, "title": c[1], "category": category,
+            "owner": _plan_section().owner_of(c[0], owner), "section_owner": owner[0],
             "needs": STEP_ID_RE.findall(c[2]),
             "waits": waits,
             "touches": touches,
@@ -857,6 +859,8 @@ def load_steps(root: str, branches=None) -> list:
             bs = branches[sec]
             steps.append({
                 "id": sec, "section": sec, "implicit": True, "category": _category(text),
+                "owner": _plan_section().parse_owner(text)[0],
+                "section_owner": _plan_section().parse_owner(text)[0],
                 "title": (re.sub(r"^#+\s*3\.\d+[a-z]?\s*", "", text.split("\n", 1)[0])
                           or bs[0][0])[:70],
                 "needs": [], "waits": "", "state": "open",
@@ -1111,7 +1115,7 @@ def _rows(b, show_all=False) -> list:
     return rows
 
 
-def cmd_board(show_all=False, short=False, cwd=None, b=None, category=None) -> str:
+def cmd_board(show_all=False, short=False, cwd=None, b=None, category=None, owner=None) -> str:
     b = b or Board(cwd)
     rows = _rows(b, show_all)
     if short:
@@ -1127,6 +1131,16 @@ def cmd_board(show_all=False, short=False, cwd=None, b=None, category=None) -> s
         hidden = sum(1 for r in rows if cat(r[1]) == plan_section.UNCATEGORISED
                      and category != plan_section.UNCATEGORISED)
         rows = [r for r in rows if cat(r[1]) == category]
+    unowned = 0
+    if owner:                          # 3.372: one scope's rows; a claim row by its section's owner
+        of_sec = {s["section"]: s.get("section_owner", "") for s in b.steps}
+
+        def own(step):                 # a board step carries its owner; a claim row has none
+            if "owner" in step:
+                return step["owner"]
+            return of_sec.get(section_of(step["id"]), "")
+        unowned = sum(1 for r in rows if not own(r[1]))
+        rows = [r for r in rows if own(r[1]) == owner]
     lines = []
     if b.remote_err:
         lines.append(f"WARNING: origin unreachable ({b.remote_err}): claims on origin are not "
@@ -1138,6 +1152,8 @@ def cmd_board(show_all=False, short=False, cwd=None, b=None, category=None) -> s
         lines.append("no open steps")
     if hidden:                         # never let a filter hide a row silently
         lines.append(f"({hidden} row(s) with no category: board --category uncategorised)")
+    if unowned:                        # 3.372: likewise for owners
+        lines.append(f"({unowned} row(s) with no owner: no `*Owner: <scope>.*` line covers them)")
     return "\n".join(lines)
 
 
@@ -1929,7 +1945,16 @@ def main(argv):
             names = [*plan_section.CATEGORIES, plan_section.UNCATEGORISED]
             if category not in names:
                 raise SystemExit(f"board --category: one of {', '.join(names)}")
-        print(cmd_board(show_all="--all" in args, short="--short" in args, category=category))
+        owner = None
+        if "--owner" in args:          # 3.372
+            i = args.index("--owner")
+            owner = args[i + 1] if i + 1 < len(args) else ""
+            plan_section = _plan_section()
+            names = list(plan_section.scopes((repo() or (os.getcwd(),))[0]))
+            if owner not in names:
+                raise SystemExit(f"board --owner: one of {', '.join(names)}")
+        print(cmd_board(show_all="--all" in args, short="--short" in args, category=category,
+                        owner=owner))
     elif cmd == "next":
         print(cmd_next())
     elif cmd == "claim" and len([a for a in args if a != "--accept-overlap"]) == 1:

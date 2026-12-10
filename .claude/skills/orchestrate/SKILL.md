@@ -28,10 +28,10 @@ every later turn. So read exactly this, nothing more:
 1. Your scope's newest handoff (`ls docs/handoffs | grep -i orchestr`) and
    any `HANDOFF-*-standing.md` of this week: standing orders, workers,
    what was learned.
-2. `docs/handoffs/ORCHESTRATORS.md`: who orchestrates what, and its
-   **Pause** line (section 4).
-3. Your scope's queue only: `sed -n -E '/^### <scope>$/,/^##/p' docs/handoffs/ORCHESTRATORS.md`
-   (inside "Queues, per scope").
+2. `docs/handoffs/ORCHESTRATORS.md`: the rules, the **Pause all** line
+   and the table of scopes (section 4).
+3. Your scope file, `docs/handoffs/orchestrators/<scope>.md`: its header (your
+   session, slots, `paused`) and your queue, in order.
 4. The board's actionable lines only (the full board is ~18K characters):
    `python tools/plan_section.py board | grep -E '^(free|claimed|conflict|unknown) '`.
 5. The queue's open requests only:
@@ -45,8 +45,8 @@ a long report) goes to one Sonnet subagent (Agent tool) that edits or
 answers and returns a few lines; its reading never enters your context.
 
 **Taking over** from a predecessor named in your prompt: read its handoff,
-confirm to it by `send_message`, put your id in its row of
-`ORCHESTRATORS.md`, and once your first batch runs, `archive_session` it.
+confirm to it by `send_message`, put your id in the `session` field of
+your scope file (then `plan_section.py scopes`), and once your first batch runs, `archive_session` it.
 Owed records the handoff lists go to one subagent (REFERENCE E).
 
 **Precedence:** the user's word in this conversation; the newest dated
@@ -54,12 +54,15 @@ standing order (a handoff or standing file); CLAUDE.md and
 PARALLEL-SESSIONS.md; this skill. A brief may narrow a rule for a worker,
 never widen one.
 
-**Scopes** are the queues in `ORCHESTRATORS.md` "Queues, per scope" (2026-12-10):
-ros-alignment, body-agnostic (Y steps, 3.266 on) and physics-sim (cloud);
-desktop (home machines, REFERENCE D); missions (the Rover Missions desktop
-session). One per scope, code and docs together. Take only your scope's steps. The weekly quota is shared. The
-registry `ORCHESTRATORS.md`: update **your own row only** (docs-only push)
-when you start, hand over or change your worker count.
+**Scopes** are the files in `docs/handoffs/orchestrators/` (3.372); the args name
+yours. A step is yours when its section's `*Owner: ...*` line names your
+scope (`plan_section.py board --owner <scope>`). One orchestrator per scope,
+code and docs together. Take only your scope's steps. The weekly quota is
+shared. Edit **your own scope file only** (docs-only push) when you start,
+hand over, change your worker count, or start, park or land a step; run
+`python tools/plan_section.py scopes` in the same commit, which rewrites the
+table in `ORCHESTRATORS.md` (the suite fails on a stale one). A step that
+changes hands moves its owner line (both scopes' queues in the commit).
 
 ## Standing decisions (the user)
 
@@ -120,19 +123,18 @@ when you start, hand over or change your worker count.
 
 ## 1. Choose the work
 
-Keep a step from the board only if it is `free` and in your scope, can be
+Keep a step from `board --owner <scope>` only if it is `free`, can be
 finished without the user (no unapproved spend), needs no machine a cloud
 worker can't reach (else split it or queue the desktop half, REFERENCE A),
 and its Touches overlap no running step's, whichever orchestrator started
-it. Order by your scope's queue in `ORCHESTRATORS.md`, then the user's
-dated asks; edit your own queue (docs-only push) when you start, park or
-land a step. `docs/plans/ROADMAP.md` is the reader's view, no queue: when a
+it. Order by your scope file's queue, then the user's dated asks; edit
+your queue (docs-only push) when you start, park or land a step. `docs/plans/ROADMAP.md` is the reader's view, no queue: when a
 step you land or park moves between its groups, move its line there too.
 
 **New steps** only for: an item in your queue or your plan file; a follow-up a
 section file names (a failed criterion's next step, an open review
 finding); a bug with evidence. Never an unasked feature, refactor or tool.
-With none left: handoff, your row's slots to 0, go idle.
+With none left: handoff, your file's `slots` to 0, go idle.
 
 ## 2. Pacing and your own size
 
@@ -237,11 +239,12 @@ reports.
   or `get_session` polling; a quiet worker is checked once, when another
   event wakes you (by `get_session`, not `list_events`: ~15K tokens a call).
 * **At every wake, first** your size (section 2) and the pause:
-  `git fetch -q origin dev && git show origin/dev:docs/handoffs/ORCHESTRATORS.md | grep -A2 '^\*\*Pause'`.
-  If it names your scope or "all", start nothing and let running workers
-  finish. **The user's pause or lift, told to any orchestrator, is written
-  by that orchestrator into the Pause line** (dated, docs-only push), not
-  relayed by the user (12-05, 12-06). The desktop reads it the same way.
+  `git fetch -q origin dev && git show origin/dev:docs/handoffs/ORCHESTRATORS.md | grep '^\*\*Pause all' && git show origin/dev:docs/handoffs/orchestrators/<scope>.md | grep '^paused:'`.
+  If either is not `no`, start nothing and let running workers finish.
+  **The user's pause or lift, told to any orchestrator, is written by that
+  orchestrator** (dated, docs-only push): a whole-project one on the Pause
+  all line, a scope's in that scope's `paused` field, not relayed by the
+  user (12-05, 12-06). The desktop reads it the same way.
 * **Check every report** on the pushed branch, not the worker's word:
   `git fetch origin plan/3.N-<slug>`, then `git log --stat` and the diff of
   what matters (a long diff to a subagent); the review record and the

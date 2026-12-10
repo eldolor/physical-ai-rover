@@ -9,9 +9,11 @@ collision this project has already had.
 ```bash
 # 1. Reserve a section: the next free number, its own branch and worktree,
 #    and its claim on origin (rule 12).
-python tools/plan_section.py new <slug> "<title>" <category>
+python tools/plan_section.py new <slug> "<title>" <category> [<owner>]
 #    (3.362: one of the categories `plan_section.py` lists; the suite and the
-#    push gate refuse a section file without a `*Category: <name>.*` line)
+#    push gate refuse a section file without a `*Category: <name>.*` line.
+#    3.372: the owner is a scope in docs/handoffs/orchestrators/; once the
+#    Steps table has an open row, the suite refuses it with no `*Owner: <scope>.*`)
 #    -> branch plan/3.N-<slug>, worktree .claude/worktrees/plan-3.N,
 #       claim/3.N on origin, docs/plans/ros-alignment/3.N-<slug>.md, committed.
 cd .claude/worktrees/plan-3.N
@@ -19,7 +21,7 @@ cd .claude/worktrees/plan-3.N
 #    Or continue one: `board` shows every open step and who holds it; `next`
 #    names the first step you may take. Then claim it (rules 8 and 12) --
 #    FIRST, before reading further or editing; if refused, stop and report:
-python tools/plan_section.py board                    # or: board --category <name>
+python tools/plan_section.py board                    # or: board --category <name> | --owner <scope>
 python tools/plan_section.py claim 3.N.X     # pushes claim/3.N.X to origin; refused if taken
 
 # 2. Your own ports, ROS domain, container, image tag and log directory.
