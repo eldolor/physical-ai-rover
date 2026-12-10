@@ -369,6 +369,7 @@ numbered 3.18 here. New sections: `python tools/plan_section.py new`
 | [3.363](3.363-mission-frame-recorder.md) | A find on the Rover records every frame its perception tier took, beside the decision |
 | [3.364](3.364-find-explore-default.md) | Find defaults to the explore policy on the twin |
 | [3.366](3.366-hw-metrics.md) | Hardware metrics logger on the board |
+| [3.365](3.365-floor-target-range.md) | Range a floor target from the camera and pin one estimate |
 <!-- /sections -->
 
 ## By category
@@ -553,6 +554,7 @@ board --category <name>` lists one category's open steps.
 | [3.357](3.357-rover-mission-frames.md) | Record the Rover's missions and surveys: the hardware body keeps its camera frames as a walk |
 | [3.359](3.359-mission-debrief.md) | End-of-mission debrief: key statistics after every find and survey |
 | [3.364](3.364-find-explore-default.md) | Find defaults to the explore policy on the twin |
+| [3.365](3.365-floor-target-range.md) | Range a floor target from the camera and pin one estimate |
 
 ### `perception`: tiers, the local VLM, cloud calls, privacy
 
@@ -803,5 +805,3 @@ board --category <name>` lists one category's open steps.
 | [3.356](3.356-shallow-provenance-skip.md) | Provenance tests skip, not fail, in a shallow clone |
 | [3.362](3.362-plan-categories.md) | Plan sections by category: a tag per section and grouped views |
 <!-- /categories -->
-| [3.365](3.365-floor-target-range.md) | Range a floor target from the camera and pin one estimate |
-<!-- /sections -->
