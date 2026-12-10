@@ -169,7 +169,7 @@ SCOPE_NAME_RE = re.compile(r"[a-z][a-z0-9-]*")
 SCOPE_KEYS = ("scope", "kind", "session", "handoff", "slots", "running", "paused", "updated")
 SCOPE_KINDS = ("cloud", "desktop")
 OWNER_RE = re.compile(r"^\*Owner: ([a-z][a-z0-9-]*)(?:; (.+?))?\.\*\s*$")
-OWNER_PAIR_RE = re.compile(r"(3\.\d+[a-z]?\.[A-Za-z0-9-]+) ([a-z][a-z0-9-]*)")
+OWNER_PAIR_RE = re.compile(r"(3\.\d+[a-z]?\.[A-Za-z0-9_-]+) ([a-z][a-z0-9-]*)")   # ids as STEP_ID_RE
 
 
 def parse_owner(text: str) -> tuple:
@@ -202,7 +202,7 @@ def owner_of(step_id: str, owner: tuple) -> str:
 def parse_scope(text: str) -> tuple:
     """({key: value} from a scope file's header, the body after it). A file
     with no header gives ({}, text)."""
-    lines = text.replace("\r\n", "\n").split("\n")
+    lines = text.replace("\r\n", "\n").replace("\r", "\n").split("\n")
     if not lines or lines[0].strip() != "---":
         return {}, text
     head = {}
@@ -226,6 +226,14 @@ def scopes(root: str) -> dict:
             with open(os.path.join(d, f), encoding="utf-8") as fh:
                 out[f[:-3]] = parse_scope(fh.read())[0]
     return out
+
+
+def known_scopes(root: str) -> set:
+    """Scope names in this tree or on origin/dev: a scope added on dev is
+    known to an older worktree too (3.372 review)."""
+    on_dev = git("ls-tree", "--name-only", f"origin/dev:{SCOPES_DIR}", cwd=root, check=False)
+    return set(scopes(root)) | {f[:-3] for f in map(os.path.basename, on_dev.splitlines())
+                                if f.endswith(".md") and f != "README.md"}
 
 
 def bad_scopes(root: str) -> list:
@@ -288,9 +296,10 @@ def render_scopes(heads: dict) -> list:
             "| Paused | Last update (UTC) |",
             "|---|---|---|---|---|---|---|---|"]
     for name, h in heads.items():
-        rows.append(f"| [{name}](orchestrators/{name}.md) | {h.get('kind', '')} "
-                    f"| {h.get('session', '')} | {h.get('handoff', '')} | {h.get('slots', '')} "
-                    f"| {h.get('running', '')} | {h.get('paused', '')} | {h.get('updated', '')} |")
+        cell = {k: h.get(k, "").replace("|", "\\|") for k in SCOPE_KEYS}
+        rows.append(f"| [{name}](orchestrators/{name}.md) | {cell['kind']} "
+                    f"| {cell['session']} | {cell['handoff']} | {cell['slots']} "
+                    f"| {cell['running']} | {cell['paused']} | {cell['updated']} |")
     return rows
 
 
@@ -546,8 +555,11 @@ def _claims():
 def cmd_new(slug: str, title: str, category: str = "", owner: str = "") -> None:
     if category and category not in CATEGORIES:     # 3.362: before a number is reserved
         raise SystemExit(f"new: `{category}` is not a category: one of {', '.join(CATEGORIES)}")
-    if owner and owner not in scopes(top()):        # 3.372: likewise
-        raise SystemExit(f"new: `{owner}` is not a scope: one of {', '.join(scopes(top()))}")
+    if owner:                                       # 3.372: likewise
+        git("fetch", "-q", "origin", cwd=top())
+        if owner not in known_scopes(top()):
+            raise SystemExit(f"new: `{owner}` is not a scope: one of "
+                             f"{', '.join(sorted(known_scopes(top())))}")
     root = top()
     slug = slugify(slug)
     git("fetch", "-q", "origin", cwd=root)
@@ -812,7 +824,8 @@ DOC_IMAGES = (".png", ".jpg", ".jpeg", ".gif", ".svg", ".pdf")
 # What a docs-only push runs: the spec lint, and the tests that read the
 # real section files, index and plan (3.76 I4).
 DOCS_TESTS = ["tests/test_spec_lint.py", "tests/test_plan_section.py",
-              "tests/test_plan_categories_3362.py"]   # 3.362: a section with no category
+              "tests/test_plan_categories_3362.py",   # 3.362: a section with no category
+              "tests/test_plan_owners_3372.py"]       # 3.372: an open step with no owner
 
 
 def docs_only(paths) -> bool:

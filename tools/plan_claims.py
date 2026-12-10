@@ -720,7 +720,7 @@ def parse_steps(text: str, section: str) -> list:
         touches, stray = _items(c[4])
         steps.append({
             "id": c[0], "section": section, "title": c[1], "category": category,
-            "owner": _plan_section().owner_of(c[0], owner), "section_owner": owner[0],
+            "owner": _plan_section().owner_of(c[0], owner), "owner_line": owner,
             "needs": STEP_ID_RE.findall(c[2]),
             "waits": waits,
             "touches": touches,
@@ -860,7 +860,7 @@ def load_steps(root: str, branches=None) -> list:
             steps.append({
                 "id": sec, "section": sec, "implicit": True, "category": _category(text),
                 "owner": _plan_section().parse_owner(text)[0],
-                "section_owner": _plan_section().parse_owner(text)[0],
+                "owner_line": _plan_section().parse_owner(text),
                 "title": (re.sub(r"^#+\s*3\.\d+[a-z]?\s*", "", text.split("\n", 1)[0])
                           or bs[0][0])[:70],
                 "needs": [], "waits": "", "state": "open",
@@ -1133,13 +1133,16 @@ def cmd_board(show_all=False, short=False, cwd=None, b=None, category=None, owne
         rows = [r for r in rows if cat(r[1]) == category]
     unowned = 0
     if owner:                          # 3.372: one scope's rows; a claim row by its section's owner
-        of_sec = {s["section"]: s.get("section_owner", "") for s in b.steps}
+        plan_section = _plan_section()
+        lines_of = {s["section"]: s.get("owner_line", ("", {}, [])) for s in b.steps}
+        known = plan_section.known_scopes(b.top)
 
-        def own(step):                 # a board step carries its owner; a claim row has none
+        def own(step):                 # a board step carries its owner; a claim row, its line's
             if "owner" in step:
                 return step["owner"]
-            return of_sec.get(section_of(step["id"]), "")
-        unowned = sum(1 for r in rows if not own(r[1]))
+            return plan_section.owner_of(step["id"],
+                                         lines_of.get(section_of(step["id"]), ("", {}, [])))
+        unowned = sum(1 for r in rows if own(r[1]) not in known)   # none, or no scope file
         rows = [r for r in rows if own(r[1]) == owner]
     lines = []
     if b.remote_err:
@@ -1153,7 +1156,7 @@ def cmd_board(show_all=False, short=False, cwd=None, b=None, category=None, owne
     if hidden:                         # never let a filter hide a row silently
         lines.append(f"({hidden} row(s) with no category: board --category uncategorised)")
     if unowned:                        # 3.372: likewise for owners
-        lines.append(f"({unowned} row(s) with no owner: no `*Owner: <scope>.*` line covers them)")
+        lines.append(f"({unowned} row(s) with no owner, or an owner with no scope file)")
     return "\n".join(lines)
 
 
@@ -1950,7 +1953,7 @@ def main(argv):
             i = args.index("--owner")
             owner = args[i + 1] if i + 1 < len(args) else ""
             plan_section = _plan_section()
-            names = list(plan_section.scopes((repo() or (os.getcwd(),))[0]))
+            names = sorted(plan_section.known_scopes((repo() or (os.getcwd(),))[0]))
             if owner not in names:
                 raise SystemExit(f"board --owner: one of {', '.join(names)}")
         print(cmd_board(show_all="--all" in args, short="--short" in args, category=category,

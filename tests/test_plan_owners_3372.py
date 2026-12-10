@@ -41,6 +41,7 @@ def test_the_owner_line_is_parsed_with_and_without_overrides():
     assert ps.parse_owner("\n" * ps.CATEGORY_LINES + "*Owner: a.*") == ("", {}, []), \
         "only the first lines are read"
     assert ps.parse_owner("# 3.1 x\r\n\r\n*Owner: a.*\r\n")[0] == "a"
+    assert ps.parse_owner("*Owner: a; 3.2.D_live b.*")[1] == {"3.2.D_live": "b"}, "ids as STEP_ID_RE"
 
 
 def _section(root, name, owner_line, rows):
@@ -100,6 +101,7 @@ def test_the_header_and_body_split():
     assert head["scope"] == "x" and head["paused"] == "no"
     assert body.strip().endswith("1. 3.1.A")
     assert ps.parse_scope("---\nscope: x\n")[0] == {}, "an unclosed header is no header"
+    assert ps.parse_scope("---\rscope: x\r---\rbody")[0] == {"scope": "x"}, "a bare CR file"
 
 
 # ---------- criterion 3: the registry's table is generated ----------
@@ -121,6 +123,9 @@ def test_the_table_has_one_row_per_scope_file(tmp_path):
     assert "| [alpha](orchestrators/alpha.md) | cloud |" in out
     assert "| [beta](orchestrators/beta.md) |" in out
     assert ps.registry_text(root, out) == out
+    _scope(root, "gamma", SCOPE.format(name="gamma").replace("running: none", "running: a | b"))
+    row = next(l for l in ps.registry_text(root, text).splitlines() if "[gamma]" in l)
+    assert "a \\| b" in row and row.count(" | ") == 7, "a pipe in a value stays in its cell"
 
 
 # ---------- criterion 4: board --owner ----------
@@ -134,6 +139,9 @@ def _own(repo, sec, line):
 def test_board_by_owner_lists_only_that_scope(repo, owners):  # noqa: F811
     _own(repo, "3.90-test.md", "*Owner: alpha; 3.90.B beta.*")
     _own(repo, "3.91-other.md", "*Owner: beta.*")
+    _scope(repo, "alpha")
+    _scope(repo, "beta")
+    _git(repo, "add", "-A")
     _git(repo, "commit", "-qam", "owners")
     _git(repo, "push", "-q", "origin", "dev")
     _git(repo, "fetch", "-q", "origin")
@@ -144,6 +152,8 @@ def test_board_by_owner_lists_only_that_scope(repo, owners):  # noqa: F811
     ids = lambda t: {l.split()[1] for l in rows(t)}  # noqa: E731
     assert "3.90.B" in ids(beta) and "3.90.B" not in ids(alpha)
     assert ids(alpha) and all(i.startswith("3.90.") for i in ids(alpha))
+    # A claim row for a step this board cannot read takes its line's override.
+    assert ps.owner_of("3.90.B", ps.parse_owner("*Owner: alpha; 3.90.B beta.*")) == "beta"
     assert sorted(rows(alpha) + rows(beta)) == rows(whole)
     assert pc.cmd_board(cwd=repo, owner="gamma") == "no open steps"
     _, a = owners()
@@ -153,11 +163,19 @@ def test_board_by_owner_lists_only_that_scope(repo, owners):  # noqa: F811
 
 def test_a_row_with_no_owner_is_never_hidden_silently(repo):  # noqa: F811
     _own(repo, "3.90-test.md", "*Owner: alpha.*")    # 3.91 has none
+    _scope(repo, "alpha")
+    _git(repo, "add", "-A")
     _git(repo, "commit", "-qam", "one owner")
     _git(repo, "push", "-q", "origin", "dev")
     _git(repo, "fetch", "-q", "origin")
     alpha = pc.cmd_board(cwd=repo, owner="alpha")
     assert "row(s) with no owner" in alpha
+    _own(repo, "3.91-other.md", "*Owner: ghost.*")   # a scope with no file is not hidden either
+    _git(repo, "commit", "-qam", "a ghost owner")
+    _git(repo, "push", "-q", "origin", "dev")
+    _git(repo, "fetch", "-q", "origin")
+    assert "row(s) with no owner, or an owner with no scope file" in pc.cmd_board(
+        cwd=repo, owner="alpha")
 
 
 def test_board_refuses_an_unknown_owner():
