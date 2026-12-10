@@ -415,8 +415,6 @@ button.link { background: none; border: 0; padding: 0; color: var(--accent-prima
   #bh-checks tr { display: block; padding: 8px 0; border-bottom: 1px solid var(--border); }
   #bh-checks td { display: flex; justify-content: space-between; gap: 12px; border: 0; padding: 2px 0; }
   #bh-checks td::before { content: attr(data-label); color: var(--text-dim); flex: 0 0 auto; }
-}
-@media (max-width: 600px) {
   #bh-checks td:first-child { display: block; font-weight: 600; }
   #bh-checks td:first-child::before { content: none; }
   #bh-checks td:first-child .foot { font-weight: 400; }

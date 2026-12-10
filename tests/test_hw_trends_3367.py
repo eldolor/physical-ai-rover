@@ -259,3 +259,20 @@ def test_every_check_shows_passed_failed_or_no_data():
     assert by["mem_low"]["status"] == "pass" and by["mem_low"]["worst"]["value"] == 900   # the lowest
     assert by["throttled"]["status"] == "no_data" and by["throttled"]["worst"] is None
     assert by["rss_growth"]["status"] == "no_data"
+    assert by["tj_hot"]["failed"] == {"mission": 0, "day": 1}
+    assert by["tj_hot"]["label"] == "tj stays under 80 C"
+
+
+def test_rss_growth_passes_only_where_it_could_compare():
+    """Review of H: a lone day was "Passed" though nothing came before it."""
+    rss = lambda hi, t: {"proc.robot.rss": _m(hi - 10, hi, hi - 5, 10, t, t, "MB")}
+    one = day("20261209", DEC9, **rss(300, DEC9))
+    t = ht.trends([one], DEC9 + 86400, 7)
+    assert {c["key"]: c["status"] for c in t["checks"]}["rss_growth"] == "no_data"
+    two = [day("20261208", DEC9 - 86400, **rss(300, DEC9 - 86400)), one]
+    t = ht.trends(two, DEC9 + 86400, 7)
+    c = {c["key"]: c for c in t["checks"]}["rss_growth"]
+    assert c["status"] == "pass" and c["checked"] == 1
+    tiny = [day("20261208", DEC9 - 86400, **rss(0.03, DEC9 - 86400)), day("20261209", DEC9, **rss(5, DEC9))]
+    t = ht.trends(tiny, DEC9 + 86400, 7)                 # a 0.0 threshold once divided by zero
+    assert {c["key"]: c["status"] for c in t["checks"]}["rss_growth"] == "fail"

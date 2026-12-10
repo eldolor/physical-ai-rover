@@ -306,6 +306,11 @@ def test_several_metrics_line_up_and_counts_are_plain_bars(browser, admin_server
     page.wait_for_selector("#bh-kpis .card")
     sync_api.expect(page.locator("#bh-pick-count")).to_have_text("3 chosen")   # kept in the browser
     assert page.locator('#bh-chart .bh-strip[data-metric="robot.wheel.late_ticks"]').count() == 1
+    _pick(page, [])                                                       # none: a message, kept
+    sync_api.expect(page.locator("#bh-chart")).to_contain_text("Choose a metric")
+    page.reload()
+    page.wait_for_selector("#bh-kpis .card")
+    sync_api.expect(page.locator("#bh-pick-count")).to_have_text("0 chosen")
     if SHOTS:
         page.screenshot(path=os.path.join(SHOTS, "lab-board-health-H-desktop.png"), full_page=True)
     assert errors == []
@@ -318,6 +323,7 @@ def test_every_check_shows_its_result_on_a_phone(browser, admin_server):
     assert rows.count() == 5
     sync_api.expect(page.locator("#bh-checks tr.bh-check-fail")).to_contain_text("Memory available stays at or above 500 MB")
     sync_api.expect(page.locator("#bh-checks tr.bh-check-fail")).to_contain_text("480 MB")
+    sync_api.expect(page.locator("#bh-checks tr.bh-check-fail")).to_contain_text("Failed (1 day)")
     sync_api.expect(page.locator("#bh-checks tr", has_text="tj stays under 80 C")).to_contain_text("Passed")
     sync_api.expect(page.locator("#bh-checks tr", has_text="No throttling")).to_contain_text("No data")
     sync_api.expect(page.locator("#bh-flags")).to_contain_text("Where a check failed")

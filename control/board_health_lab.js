@@ -39,20 +39,21 @@
     ["throttle.max", "Throttle state"], ["temp.gpu", "GPU temperature"],
   ];
   // 3.367.H: counts are drawn as plain bars from 0. A counter that only
-  // grows (the logger's) is drawn by its rise; the frame-log counts (n = 1,
-  // low = high) by their value.
+  // grows (the logger's) is drawn by its rise, summed over parts; a
+  // frame-log count (one per part, n = 1) by its sum, mean x n, so a week
+  // is its days added up, not its busiest day (review of H).
   var COUNTS = { "robot.wheel.late_ticks": "rise", "robot.board.cmd_failed": "rise",
-                 "robot.link.wheel_delivered": "hi", "robot.link.stale_stops": "hi",
-                 "robot.link.send_errors": "hi", "robot.link.wheel_queued": "hi" };
+                 "robot.link.wheel_delivered": "sum", "robot.link.stale_stops": "sum",
+                 "robot.link.send_errors": "sum", "robot.link.wheel_queued": "sum" };
   var PICK_KEY = "vp_bh_metrics";
   var DEFAULT_PICK = ["temp.tj", "power.VDD_IN", "mem.available"];
   var picked = DEFAULT_PICK.slice();
   try {
     var kept = JSON.parse(localStorage.getItem(PICK_KEY) || "null");
-    if (Array.isArray(kept) && kept.length) picked = kept;
+    if (Array.isArray(kept)) picked = kept;          // none chosen stays none chosen
   } catch (e) { /* private mode or junk: the default */ }
-  picked = picked.filter(function (m) { return CHART_METRICS.some(function (c) { return c[0] === m; }); });
-  if (!picked.length) picked = DEFAULT_PICK.slice();
+  picked = CHART_METRICS.map(function (c) { return c[0]; })
+    .filter(function (m) { return picked.indexOf(m) >= 0; });   // known ones, once each, in list order
   // The table's columns: [metric, mark, heading].
   var COLS = [["temp.tj", "hi", "tj high"], ["power.VDD_IN", "hi", "VDD_IN high"],
               ["mem.available", "lo", "Memory low"], ["proc.brain.rss", "hi", "Brain RSS high"],
@@ -104,6 +105,7 @@
   function mark(r, metric, m) {
     var x = (r.metrics || {})[metric];
     if (!x) return null;
+    if (m === "sum") return typeof x.mean === "number" && typeof x.n === "number" ? x.mean * x.n : null;
     return m === "rise" ? x.rise : x[m];
   }
   function unitOf(metric) {
@@ -147,6 +149,7 @@
     var list = rows(group).slice().reverse();                 // oldest on the left
     var box = $("bh-chart");
     if (!list.length) { box.innerHTML = '<p class="empty">No periods in this window.</p>'; return; }
+    if (!picked.length) { box.innerHTML = '<p class="empty">Choose a metric under Metrics.</p>'; return; }
     var W = Math.max(280, Math.round(box.clientWidth || 640));
     box.innerHTML = picked.map(function (metric) { return strip(metric, list, group, W); }).join("")
       + axisRow(list, group, W);
@@ -218,6 +221,11 @@
   var FLAG_TEXT = { mem_low: "Memory available low", late_ticks: "Late wheel ticks",
                     throttled: "Throttled", tj_hot: "tj hot", rss_growth: "RSS grew" };
   var RESULT = { pass: "Passed", fail: "Failed", no_data: "No data" };
+  function failedText(f) {
+    f = f || {};
+    return [[f.mission, "mission"], [f.day, "day"]].filter(function (x) { return x[0]; })
+      .map(function (x) { return x[0] + " " + x[1] + (x[0] === 1 ? "" : "s"); }).join(", ");
+  }
   function renderFlags() {
     var f = data.flags || [];
     var rowsHtml = (data.checks || []).map(function (c) {
@@ -231,7 +239,7 @@
         + '<td data-label="Rule">' + esc(limit) + '</td>'
         + '<td data-label="Worst">' + esc(worst) + '</td>'
         + '<td data-label="Result"><span class="bh-result">' + esc(RESULT[c.status] || c.status)
-        + (c.status === "fail" ? " (" + c.failed + ")" : "") + '</span></td></tr>';
+        + (c.status === "fail" ? " (" + failedText(c.failed) + ")" : "") + '</span></td></tr>';
     }).join("");
     var table = '<div class="runs-wrap"><table id="bh-checks"><thead><tr><th>Check</th><th>Rule</th>'
       + '<th>Worst in window</th><th>Result</th></tr></thead><tbody>' + rowsHtml + '</tbody></table></div>';
@@ -439,7 +447,7 @@
     stale = false;
     $("bh-error").hidden = true;
     $("bh-prompt").hidden = Lab.connected;
-    if (!Lab.connected) { clearView(); return; }
+    if (!Lab.connected) { clearView(); updatedAt = null; renderUpdated(); return; }
     busy(true);
     fetch("metrics/hw-trends?days=" + $("bh-days").value, { headers: Lab.headers() })
       .then(function (r) {
@@ -459,6 +467,8 @@
       .catch(function (e) {
         if (seq !== loadSeq) return;
         clearView();
+        updatedAt = null;                                 // review of H: no "Updated" beside an error
+        renderUpdated();
         $("bh-error").hidden = false;
         $("bh-error").textContent = "Could not load the board's metrics: " + e.message;
       })
