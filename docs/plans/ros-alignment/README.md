@@ -366,6 +366,7 @@ numbered 3.18 here. New sections: `python tools/plan_section.py new`
 | [3.360](3.360-rover-localization-soak.md) | Localisation over long sessions on the Rover: drift, relocalisation, a changing room |
 | [3.361](3.361-veto-trip-log.md) | A durable log of every safety veto trip |
 | [3.362](3.362-plan-categories.md) | Plan sections by category: a tag per section and grouped views |
+| [3.363](3.363-mission-frame-recorder.md) | A find on the Rover records every frame its perception tier took, beside the decision |
 <!-- /sections -->
 
 ## By category
@@ -574,6 +575,7 @@ board --category <name>` lists one category's open steps.
 | [3.272](3.272-local-vlm-latency.md) | The local VLM's arrival verdict latency on the board (P7's slow tail, P8) |
 | [3.308](3.308-vlm-frame-size.md) | The local VLM on the Rover's frames: latency at 480 image tokens, frame size, pace and crops |
 | [3.348](3.348-gemini-er2-ab.md) | Gemini Robotics-ER 2 against the cloud calls: an A/B on pinned frames |
+| [3.363](3.363-mission-frame-recorder.md) | A find on the Rover records every frame its perception tier took, beside the decision |
 
 ### `maps`: SLAM, saved maps, room labels, no-go zones
 
