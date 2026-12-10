@@ -10,8 +10,9 @@ F). Session ids are cloud (`session_...`, from `get_session`) or desktop
 prose by name. Rows compacted and the missions row added 2026-12-10 (the
 user); each orchestrator keeps its own row this way from now on.
 
-**Pause:** ros-alignment, body-agnostic (the user, 2026-12-06 ~11:40 UTC:
-the week's quota goes to physics-sim; until the user lifts it).
+**Pause:** ros-alignment, body-agnostic (the user, 2026-12-06 ~11:40 UTC;
+until the user lifts it); physics-sim (the user, 2026-12-10: no Rover data
+to calibrate on until the replacement Rover, due late January 2027).
 
 Every orchestrator, the desktop's too, reads the line above at every wake
 (skill section 4). Whoever the user tells of a pause or a lift edits it,
@@ -21,7 +22,7 @@ dated, in a docs-only push; "none" when nothing is paused.
 |---|---|---|---|---|---|---|
 | ros-alignment | cloud | session_01JbXvZpkHpmTVakzA1EyLke (lineage 7 of 8) | `HANDOFF-2026-12-06-ros-alignment-orchestrator.md` | 0: paused (Pause line) | none | 2026-12-07 13:45 |
 | body-agnostic | cloud | session_01JbXvZrwULCJ5kDjuKEZFh8 | `HANDOFF-2026-12-03e-body-agnostic-orchestrator.md` | 0: paused (Pause line) | none | 2026-12-06 12:15 |
-| physics-sim | cloud | session_01JbXvZqC8KkRbPiAa3BHePM (lineage 3 of 8) | `HANDOFF-2026-12-09-physics-sim-orchestrator.md` | 0 until the weekly reset (2026-12-12 13:00 UTC), then 1 | none; next wake 2026-12-12 13:20 UTC | 2026-12-09 18:30 |
+| physics-sim | cloud | session_01JbXvZqC8KkRbPiAa3BHePM (lineage 3 of 8) | `HANDOFF-2026-12-09-physics-sim-orchestrator.md` | 0: paused (Pause line) | none; its 12-12 wake disabled 2026-12-10 | 2026-12-10 21:35 |
 | desktop | desktop | local_b05461a3-3bbb-45f1-b9b8-2c2bf462e586 | `HANDOFF-2026-12-10-desktop-orchestrator.md` | 0: no workers until the user asks, then one at a time | none | 2026-12-10 21:00 |
 | missions | desktop | local_65acc19e (the Rover Missions session) | none; its plan is `ros-alignment/3.370-mission-backlog.md` | 0: plan-only until 2026-12-12 06:00 Central (the user) | none | 2026-12-10 21:00 |
 
@@ -81,8 +82,11 @@ Blocked by another owner: 3.136.D, 3.136.E and 3.136.R wait on the Rover;
 
 ### physics-sim
 
-Paused until the weekly reset (2026-12-12 13:00 UTC), then one worker. The R1
-engine sweeps stay stopped until the user says so.
+Paused until the replacement Rover (due late January 2027; the user,
+2026-12-10). The simulator body is built (3.329 A to C); calibration needs
+D's attended Rover runs, and D so far holds only fit-only hardwood runs (D1,
+D2, D3, part of D7) and no edge or held-out runs. The R1 engine sweeps stay
+stopped until the user says so.
 
 1. 3.329.E (blocked by 3.329.D, the Rover's records): the next real step.
 2. 3.329.F, after 3.329.E.
