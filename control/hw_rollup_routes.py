@@ -33,9 +33,13 @@ import re
 import time
 from typing import Literal, Optional
 
-from fastapi import APIRouter, Depends, HTTPException, Request
+from concurrent.futures import ThreadPoolExecutor
+
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field, ValidationError
 
+from control import hw_trends
 from control.walk_store import METRICS_PREFIX, WalkStoreError
 
 MAX_BODY_BYTES = 64 * 1024
@@ -92,8 +96,45 @@ def object_name(rid: str, part: int = 1) -> str:
     return name + (f".p{part}" if part > 1 else "") + ".json"
 
 
+READ_WORKERS = 16
+
+
+def _first_day(now: float, days: int) -> str:
+    import datetime as dt
+    return (dt.datetime.fromtimestamp(now, tz=dt.timezone.utc).date()
+            - dt.timedelta(days=days - 1)).strftime("%Y%m%d")
+
+
+def read_window(store, now: float, days: int) -> list:
+    """Every stored rollup that may fall in the window. The day is read off
+    the object's name where it has one (a day's id, a mission id's start),
+    so older objects are never fetched; any other name is read and left to
+    `hw_trends` to place."""
+    first = _first_day(now, days)
+    wanted = []
+    for kind in ("day", "mission"):
+        container = CONTAINER + kind
+        try:
+            names = store.list_names(container, suffix=".json")
+        except FileNotFoundError:
+            continue
+        for name in names:
+            m = re.match(r"^(\d{8})", name)
+            if m and m.group(1) < first:
+                continue
+            wanted.append((container, name))
+
+    def read(item):
+        try:
+            return store.read_json(*item)
+        except (FileNotFoundError, ValueError):
+            return None
+    with ThreadPoolExecutor(max_workers=READ_WORKERS) as pool:
+        return [r for r in pool.map(read, wanted) if isinstance(r, dict)]
+
+
 def register_hw_rollup_routes(app, store, require_secret) -> APIRouter:
-    """Mount POST /metrics/hw-rollups on `app`. `store` is the walks'
+    """Mount POST /metrics/hw-rollups and GET /metrics/hw-trends on `app`. `store` is the walks'
     `control/walk_store.py` backend: a local directory in development, the
     recordings bucket in Lambda."""
     router = APIRouter()
@@ -122,6 +163,17 @@ def register_hw_rollup_routes(app, store, require_secret) -> APIRouter:
         except (WalkStoreError, OSError) as e:    # review: the name was checked; this is the store
             raise HTTPException(503, f"rollup store unwritable: {type(e).__name__}")
         return {"stored": f"{container}/{name}"}
+
+    @router.get("/metrics/hw-trends", dependencies=[Depends(require_secret)])
+    def get_trends(days: int = Query(14, ge=1, le=90)):
+        """3.367: the window's days, missions, weeks, KPIs and flags
+        (`control/hw_trends.py`), for the Lab console's Board health tab."""
+        now = time.time()
+        try:
+            rollups = read_window(store, now, days)
+        except (WalkStoreError, OSError) as e:
+            raise HTTPException(503, f"rollup store unreadable: {type(e).__name__}")
+        return JSONResponse(hw_trends.trends(rollups, now, days))
 
     app.include_router(router)
     return router
