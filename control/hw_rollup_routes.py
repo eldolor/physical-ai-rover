@@ -31,7 +31,7 @@ from __future__ import annotations
 import json
 import re
 import time
-from typing import Literal, Optional
+from typing import Callable, Literal, Optional
 
 from concurrent.futures import ThreadPoolExecutor
 
@@ -39,7 +39,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field, ValidationError
 
-from control import hw_trends
+from control import hw_summary, hw_trends
 from control.walk_store import METRICS_PREFIX, WalkStoreError
 
 MAX_BODY_BYTES = 64 * 1024
@@ -133,8 +133,28 @@ def read_window(store, now: float, days: int) -> list:
         return [r for r in pool.map(read, wanted) if isinstance(r, dict)]
 
 
-def register_hw_rollup_routes(app, store, require_secret) -> APIRouter:
-    """Mount POST /metrics/hw-rollups and GET /metrics/hw-trends on `app`. `store` is the walks'
+SUMMARY_CONTAINER = METRICS_PREFIX + "hw-summary"
+SUMMARY_DAYS = 90
+
+
+class SummaryRequest(BaseModel):
+    model_config = {"extra": "forbid"}
+    scope: Literal["mission", "day", "week"]
+    id: str = Field(min_length=1, max_length=160)
+    again: bool = False
+
+
+def summary_name(scope: str, rid: str) -> str:
+    return f"{scope}-{safe_id(rid)}.json"
+
+
+def register_hw_rollup_routes(app, store, require_secret,
+                              summary_client: Optional[Callable] = None,
+                              model_id: Optional[str] = None) -> APIRouter:
+    """Mount POST /metrics/hw-rollups, GET /metrics/hw-trends and
+    POST/GET /metrics/hw-summary on `app`. `summary_client()` makes the
+    Bedrock client for a summary (a test passes a fake); `model_id` is the
+    walks service's judge model. `store` is the walks'
     `control/walk_store.py` backend: a local directory in development, the
     recordings bucket in Lambda."""
     router = APIRouter()
@@ -174,6 +194,49 @@ def register_hw_rollup_routes(app, store, require_secret) -> APIRouter:
         except (WalkStoreError, OSError) as e:
             raise HTTPException(503, f"rollup store unreadable: {type(e).__name__}")
         return JSONResponse(hw_trends.trends(rollups, now, days))
+
+    @router.get("/metrics/hw-summary", dependencies=[Depends(require_secret)])
+    def get_summary(scope: Literal["mission", "day", "week"], id: str = Query(min_length=1, max_length=160)):
+        saved = store.read_json(SUMMARY_CONTAINER, summary_name(scope, id))
+        if not isinstance(saved, dict):
+            raise HTTPException(404, "no summary saved for that period")
+        return saved
+
+    @router.post("/metrics/hw-summary", dependencies=[Depends(require_secret)])
+    def post_summary(req: SummaryRequest):
+        """3.367.C: one paid call for a period with no saved summary (or
+        `again`), never on its own; the answer is saved before it is
+        returned, so a gateway timeout loses nothing a GET cannot read."""
+        name = summary_name(req.scope, req.id)
+        saved = store.read_json(SUMMARY_CONTAINER, name)
+        if isinstance(saved, dict) and not req.again:
+            return {**saved, "saved": True}
+        now = time.time()
+        try:
+            rollups = read_window(store, now, SUMMARY_DAYS)
+        except (WalkStoreError, OSError) as e:
+            raise HTTPException(503, f"rollup store unreadable: {type(e).__name__}")
+        trends = hw_trends.trends(rollups, now, SUMMARY_DAYS)
+        scope_rollup, previous, flags = hw_summary.pick(trends, req.scope, req.id)
+        if scope_rollup is None:
+            raise HTTPException(404, f"no {req.scope} {req.id!r} in the last {SUMMARY_DAYS} days")
+        data = hw_summary.build_input(scope_rollup, previous, flags)
+        if len(data.encode("utf-8")) > hw_summary.MAX_INPUT_BYTES:
+            raise HTTPException(413, "that period's metrics are too large to summarise")
+        if summary_client is None or not model_id:
+            raise HTTPException(503, "summaries are not configured here")
+        try:
+            out = hw_summary.summarise(summary_client(), model_id, data, time.time)
+        except Exception as e:                    # noqa: BLE001 -- named in the answer, nothing saved
+            raise HTTPException(502, f"the model call failed: {type(e).__name__}")
+        out.update({"scope": req.scope, "id": req.id, "input_bytes": len(data),
+                    "previous_id": previous.get("id") if previous else None,
+                    "flags": len(flags)})
+        try:
+            store.write_json(SUMMARY_CONTAINER, name, out)
+        except (WalkStoreError, OSError):
+            out["save_error"] = "not saved"       # the call was paid: still shown
+        return {**out, "saved": False}
 
     app.include_router(router)
     return router

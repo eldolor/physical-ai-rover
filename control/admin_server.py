@@ -539,7 +539,10 @@ def create_app(config_path=None, store=None, shelf=None) -> FastAPI:
     # recording write path makes -- the write follows the storage.
     register_metrics_routes(app, store, require_secret)
     # 3.366.E: the board's metrics rollups, backed up beside the mission metrics.
-    register_hw_rollup_routes(app, store, require_secret)
+    # 3.367.C: on-demand written summaries on the judge model.
+    from control import hw_summary
+    register_hw_rollup_routes(app, store, require_secret,
+                              summary_client=hw_summary.default_client, model_id=JUDGE_MODEL_ID)
 
     # ---------- 3.330: evaluation media (control/evaluation_shelf.py) ----------
     # Read only, behind the secret like every walks route, under /recording/
