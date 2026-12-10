@@ -103,12 +103,18 @@ def combine(rollups: list, kind: str, rid: str) -> dict:
             lo, hi, mean, n = _num(m.get("lo")), _num(m.get("hi")), _num(m.get("mean")), m.get("n")
             if lo is None or hi is None or mean is None or not isinstance(n, int) or n <= 0:
                 continue
-            rise = _rise(m, lo, hi)
+            if "rise" in m:
+                # Already combined (a day of parts inside a week): keep its
+                # rise and resets; hi - lo across parts would misread them (review of F).
+                rise, resets = _num(m.get("rise")) or 0.0, int(m.get("resets") or 0)
+            else:
+                one = _rise(m, lo, hi)
+                rise, resets = one or 0.0, int(one is None)
             c = out["metrics"].get(name)
             if c is None:
                 out["metrics"][name] = {"unit": m.get("unit"), "lo": lo, "lo_at": m.get("lo_at"),
                                         "hi": hi, "hi_at": m.get("hi_at"), "mean": mean, "n": n,
-                                        "rise": rise or 0.0, "resets": int(rise is None)}
+                                        "rise": rise, "resets": resets}
                 continue
             if lo < c["lo"]:
                 c["lo"], c["lo_at"] = lo, m.get("lo_at")
@@ -116,8 +122,8 @@ def combine(rollups: list, kind: str, rid: str) -> dict:
                 c["hi"], c["hi_at"] = hi, m.get("hi_at")
             c["mean"] = (c["mean"] * c["n"] + mean * n) / (c["n"] + n)
             c["n"] += n
-            c["rise"] += rise or 0.0
-            c["resets"] += int(rise is None)
+            c["rise"] += rise
+            c["resets"] += resets
     for c in out["metrics"].values():
         c["mean"] = round(c["mean"], 3)
         c["rise"] = round(c["rise"], 3)
@@ -226,7 +232,7 @@ def trends(rollups: Iterable[dict], now: float, days: int) -> dict:
                 base_parts.setdefault(r["id"], []).append(r)
             continue
         if r.get("kind") == "day":
-            # A day's parts (the logger's reopens, a rebuilt stretch, 3.367.F)
+            # A day's parts (the logger's part 1, a rebuilt stretch's 900, 3.367.F)
             # are one day, as a mission's are one mission.
             day_parts.setdefault(r["id"], []).append(r)
         elif r.get("kind") == "mission":

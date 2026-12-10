@@ -198,7 +198,9 @@
       // data-label: the heading each cell shows on a phone, where the
       // table reads as one card per period (lab.css, as #runs does).
       return '<tr data-id="' + id + '"><td data-label="' + esc(heads[0]) + '"><button type="button" class="link bh-marks" data-id="' + id
-        + '" aria-expanded="false">' + esc(label(r, group)) + '</button>' + badge(r) + '</td><td data-label="' + esc(heads[1]) + '">'
+        + '" aria-expanded="false">' + esc(label(r, group)) + '</button>' + badge(r)
+        + (group === "mission" ? ' <span class="foot bh-start" data-t="' + esc(String(r.start_wall)) + '">'
+           + esc(when(r.start_wall)) + '</span>' : "") + '</td><td data-label="' + esc(heads[1]) + '">'
         + esc(group === "mission" ? (r.job || "") + (r.parts > 1 ? ", " + r.parts + " parts" : "") + ", " + length(r)
                                    : String(r.rows))
         + '</td>' + (withOutcome ? '<td data-label="Outcome">' + esc(r.outcome || "–") + '</td>' : "")
@@ -327,6 +329,13 @@
     else if (b.classList.contains("bh-again")) again(b);
   });
 
+  // A mission's id holds its UTC start; this shows it in the picked zone too.
+  function renderMissionStarts() {
+    Array.prototype.forEach.call(document.querySelectorAll("#bh-table .bh-start"), function (el) {
+      el.textContent = when(Number(el.dataset.t));
+    });
+  }
+
   function renderAll() {
     renderKpis();
     renderChart();
@@ -387,7 +396,9 @@
     tzSel.onchange = function () {
       tz = tzSel.value;
       try { localStorage.setItem(TZ_KEY, tz); } catch (e) { /* not kept: still shown */ }
-      if (data) renderAll();
+      // Only what shows a time: the table is left as it is, so an open
+      // summary (perhaps a paid call in flight) is not closed (review of F).
+      if (data) { renderKpis(); renderFlags(); renderMissionStarts(); }
     };
   }
   $("bh-reload").onclick = load;

@@ -206,3 +206,9 @@ def test_a_failed_save_after_a_paid_call_says_so(setup, monkeypatch):
     assert len(fake.calls) == 1
     # The marker is cleared, so the page's "Summary will ask again" holds.
     assert c.get("/metrics/hw-summary", params={"scope": "day", "id": today}).status_code == 404
+
+
+def test_the_model_is_told_a_period_was_rebuilt_and_how_it_ended():
+    r = {"kind": "mission", "id": "m", "source": "reconstructed", "outcome": "cancelled", "metrics": {}}
+    data = json.loads(hw_summary.build_input(r, None, []))
+    assert data["scope"]["source"] == "reconstructed" and data["scope"]["outcome"] == "cancelled"

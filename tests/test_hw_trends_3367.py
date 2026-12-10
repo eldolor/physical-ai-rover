@@ -211,3 +211,16 @@ def test_a_mission_carries_its_outcome():
     m = {**mission("20261209t000100.000000z-shoes", DEC9 + 60), "outcome": "cancelled", "source": "reconstructed"}
     (r,) = ht.trends([m], DEC9 + 3600, 7)["missions"]
     assert r["outcome"] == "cancelled" and r["source"] == "reconstructed"
+
+
+def test_a_week_keeps_each_day_s_rise_across_its_parts():
+    """Review of F: part 1 rose 100 -> 200, a restart, part 900 rose 0 -> 50.
+    The day's rise is 150; the week and the window must say 150, not 0."""
+    p1 = day("20261209", DEC9, **{"robot.wheel.late_ticks": _m(100, 200, 150, 10, DEC9 + 10, DEC9 + 20, "count")})
+    p2 = {**day("20261209", DEC9 + 100, **{"robot.wheel.late_ticks": _m(0, 50, 25, 10, DEC9 + 30, DEC9 + 40, "count")}),
+          "part": 900}
+    t = ht.trends([p1, p2], DEC9 + 3600, 7)
+    assert t["days"][0]["metrics"]["robot.wheel.late_ticks"]["rise"] == 150
+    assert t["weeks"][0]["metrics"]["robot.wheel.late_ticks"]["rise"] == 150
+    (k,) = [k for k in t["kpis"] if k["key"] == "late_ticks_rise"]
+    assert k["value"] == 150 and k["resets"] == 0

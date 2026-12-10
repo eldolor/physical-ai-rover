@@ -241,3 +241,17 @@ def test_the_time_zone_moves_clock_times_not_days_and_is_kept(browser, admin_ser
         page.screenshot(path=os.path.join(SHOTS, "lab-board-health-tz-390.png"), full_page=True)
     assert errors == []
     page.context.close()
+
+
+def test_a_zone_change_keeps_an_open_summary_and_moves_mission_starts(browser, admin_server):
+    page, requests, errors = _open(browser, admin_server, viewport=DESKTOP, summary=SAVED)
+    page.select_option("#bh-group", "mission")
+    start = page.locator("#bh-table tbody tr").first.locator(".bh-start")
+    sync_api.expect(start).to_contain_text("05:03 UTC")                  # the fixture start, NOW - 25000
+    page.locator("#bh-table .bh-sum").first.click()
+    sync_api.expect(page.locator(".bh-summary-text")).to_be_visible()
+    page.select_option("#bh-tz", "America/Chicago")
+    sync_api.expect(start).to_contain_text("23:03 CST")
+    sync_api.expect(page.locator(".bh-summary-text")).to_be_visible()   # not closed
+    assert errors == []
+    page.context.close()
