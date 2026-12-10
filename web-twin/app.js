@@ -5933,7 +5933,7 @@ import { createReading, readingView } from "./js/reading.js";
     brainStartStopBusy = true;
     const stops = state.personStops;
     const policy = survey ? "explore" : await findPolicy();
-    if (state.personStops !== stops || startWaitCancelled) {
+    if (state.personStops !== stops) {
       // A STOP while the robot was asked: the start is cancelled (F2's rule).
       brainStartStopBusy = false;
       setButtonBusy(btn, false);
