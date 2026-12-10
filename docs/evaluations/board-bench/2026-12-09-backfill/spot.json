@@ -1,0 +1,4 @@
+[{"wall": 1796871086.0,
+  "source": "BOARD-BENCH.md 2026-12-09 heat spot reading, 20:51:26 CST (/sys/class/thermal and tegrastats, read by hand)",
+  "metrics": {"temp.tj": [52.6, "C"], "temp.gpu": [52.6, "C"], "temp.cpu": [51.6, "C"],
+              "temp.soc0": [50.5, "C"], "temp.soc1": [51.1, "C"], "temp.soc2": [51.2, "C"]}}]

@@ -303,6 +303,10 @@ From 2026-12-10. 30 minutes beside the stack, hardware mode, idle (no mission). 
 
 ## Runs
 
+### 2026-12-09 (rebuilt 2026-12-10), the evening's nine hardware-mode finds and the stack after them, as metrics rollups (3.367.E; reconstructed, information)
+
+Nine `running shoes` finds on the Rover, 20:06-20:51 CST, all `cancelled`; no hardware sample in any of them but one reading by hand at 20:51:26 (tj 52.6 C, the entry below). From the robot server's frame logs, each mission 100% covered: 33,296 wheel commands, 315 sent as stops because the command route was stale (0 in the first three missions, then 18-198 a mission), 405 deliveries that ended in an error, the command round trip's mean 23-28 ms in the first three missions and 44-47 ms in the six after, its max 108-221 ms; the longest gap between lines read off the board 69-91 ms. The stack after them, 21:07-22:57 CST (`tegrastats`, 1 s): tj 48.3-51.6 C, `VDD_IN` 4,443-7,599 mW (mean 4,896), RAM used up to 6,673 MB, swap up to 1,371 MB. Per mission and the method: `board-bench/2026-12-09-backfill/README.md`; the rollups are in S3 beside the logger's, each `source: "reconstructed"`.
+
 ### 2026-12-10, the metrics logger on the board (3.366.B), `dev` `c0517d08` stack (criteria 2 MET on the second logger, 3 MET, 8 MET)
 
 `picar-metrics` installed by `install_services.sh` at `c0517d08` (the user's yes, 2026-12-09: "proceed with any options that you recommend"); the walks Lambda and the twin deployed the same night. Times UTC (CST is 6 h behind). Raw summaries and the scripts: `board-bench/2026-12-10/`.

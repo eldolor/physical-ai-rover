@@ -1,0 +1,73 @@
+{
+ "boot_ids": [],
+ "end_wall": 1796870396.705,
+ "id": "20261210t023800.557839z-running-shoes",
+ "job": "find",
+ "kind": "mission",
+ "metrics": {
+  "robot.link.cmd_errors": {
+   "hi": 63,
+   "hi_at": 1796870396.705,
+   "lo": 63,
+   "lo_at": 1796870396.705,
+   "mean": 63,
+   "n": 1,
+   "unit": "count"
+  },
+  "robot.link.cmd_rtt": {
+   "hi": 189.473,
+   "hi_at": 1796870322.011,
+   "lo": 18.614,
+   "lo_at": 1796870293.793,
+   "mean": 44.512,
+   "n": 2075,
+   "unit": "ms"
+  },
+  "robot.link.rx_gap": {
+   "hi": 91.346,
+   "hi_at": 1796870334.831,
+   "lo": 9.582,
+   "lo_at": 1796870334.84,
+   "mean": 51.033,
+   "n": 2275,
+   "unit": "ms"
+  },
+  "robot.link.stale_stops": {
+   "hi": 30,
+   "hi_at": 1796870396.705,
+   "lo": 30,
+   "lo_at": 1796870396.705,
+   "mean": 30,
+   "n": 1,
+   "unit": "count"
+  },
+  "robot.link.wheel_cmds": {
+   "hi": 3127,
+   "hi_at": 1796870396.705,
+   "lo": 3127,
+   "lo_at": 1796870396.705,
+   "mean": 3127,
+   "n": 1,
+   "unit": "count"
+  }
+ },
+ "outcome": "cancelled",
+ "part": 1,
+ "provenance": {
+  "frame_coverage": 1.0,
+  "frames": [
+   "frames-20261210T020241Z-89944.jsonl sha256 7abf233e7c169a36",
+   "frames-20261210T022617Z-3932.jsonl sha256 8e2ec2cd76e704c6",
+   "frames-20261210T023132Z-8598.jsonl sha256 8e063b16cc872a69",
+   "frames-20261210T024316Z-16410.jsonl sha256 52b9a4c9e073d369"
+  ],
+  "report": "recordings/what-i-saw/20261210t023800.557839z-running-shoes/report.json sha256 b6d4e23a7f599a44",
+  "spot": [],
+  "tool": "tools/jetson/hw_backfill.py (3.367.E)"
+ },
+ "revisions": [],
+ "rows": 8600,
+ "schema": 1,
+ "source": "reconstructed",
+ "start_wall": 1796870280.558
+}

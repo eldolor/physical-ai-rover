@@ -1,0 +1,129 @@
+{
+ "boot_ids": [],
+ "end_wall": 1796871093.963,
+ "id": "20261210t024355.812267z-running-shoes",
+ "job": "find",
+ "kind": "mission",
+ "metrics": {
+  "robot.link.cmd_errors": {
+   "hi": 173,
+   "hi_at": 1796871093.963,
+   "lo": 173,
+   "lo_at": 1796871093.963,
+   "mean": 173,
+   "n": 1,
+   "unit": "count"
+  },
+  "robot.link.cmd_rtt": {
+   "hi": 200.085,
+   "hi_at": 1796871038.769,
+   "lo": 21.208,
+   "lo_at": 1796870982.22,
+   "mean": 46.262,
+   "n": 8738,
+   "unit": "ms"
+  },
+  "robot.link.rx_gap": {
+   "hi": 80.365,
+   "hi_at": 1796871089.118,
+   "lo": 20.526,
+   "lo_at": 1796870681.492,
+   "mean": 51.231,
+   "n": 8942,
+   "unit": "ms"
+  },
+  "robot.link.stale_stops": {
+   "hi": 198,
+   "hi_at": 1796871093.963,
+   "lo": 198,
+   "lo_at": 1796871093.963,
+   "mean": 198,
+   "n": 1,
+   "unit": "count"
+  },
+  "robot.link.wheel_cmds": {
+   "hi": 13898,
+   "hi_at": 1796871093.963,
+   "lo": 13898,
+   "lo_at": 1796871093.963,
+   "mean": 13898,
+   "n": 1,
+   "unit": "count"
+  },
+  "temp.cpu": {
+   "hi": 51.6,
+   "hi_at": 1796871086.0,
+   "lo": 51.6,
+   "lo_at": 1796871086.0,
+   "mean": 51.6,
+   "n": 1,
+   "unit": "C"
+  },
+  "temp.gpu": {
+   "hi": 52.6,
+   "hi_at": 1796871086.0,
+   "lo": 52.6,
+   "lo_at": 1796871086.0,
+   "mean": 52.6,
+   "n": 1,
+   "unit": "C"
+  },
+  "temp.soc0": {
+   "hi": 50.5,
+   "hi_at": 1796871086.0,
+   "lo": 50.5,
+   "lo_at": 1796871086.0,
+   "mean": 50.5,
+   "n": 1,
+   "unit": "C"
+  },
+  "temp.soc1": {
+   "hi": 51.1,
+   "hi_at": 1796871086.0,
+   "lo": 51.1,
+   "lo_at": 1796871086.0,
+   "mean": 51.1,
+   "n": 1,
+   "unit": "C"
+  },
+  "temp.soc2": {
+   "hi": 51.2,
+   "hi_at": 1796871086.0,
+   "lo": 51.2,
+   "lo_at": 1796871086.0,
+   "mean": 51.2,
+   "n": 1,
+   "unit": "C"
+  },
+  "temp.tj": {
+   "hi": 52.6,
+   "hi_at": 1796871086.0,
+   "lo": 52.6,
+   "lo_at": 1796871086.0,
+   "mean": 52.6,
+   "n": 1,
+   "unit": "C"
+  }
+ },
+ "outcome": "cancelled",
+ "part": 1,
+ "provenance": {
+  "frame_coverage": 1.0,
+  "frames": [
+   "frames-20261210T020241Z-89944.jsonl sha256 7abf233e7c169a36",
+   "frames-20261210T022617Z-3932.jsonl sha256 8e2ec2cd76e704c6",
+   "frames-20261210T023132Z-8598.jsonl sha256 8e063b16cc872a69",
+   "frames-20261210T024316Z-16410.jsonl sha256 52b9a4c9e073d369"
+  ],
+  "report": "recordings/what-i-saw/20261210t024355.812267z-running-shoes/report.json sha256 365e5d06e1b75e99",
+  "spot": [
+   "BOARD-BENCH.md 2026-12-09 heat spot reading, 20:51:26 CST (/sys/class/thermal and tegrastats, read by hand)"
+  ],
+  "tool": "tools/jetson/hw_backfill.py (3.367.E)"
+ },
+ "revisions": [],
+ "rows": 36919,
+ "schema": 1,
+ "source": "reconstructed",
+ "start_wall": 1796870635.812
+}

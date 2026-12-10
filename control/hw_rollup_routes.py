@@ -77,6 +77,11 @@ class HwRollup(BaseModel):
     boot_ids: list[str] = []
     revisions: list[str] = []
     metrics: dict[str, Mark]
+    # 3.367.E: a rollup rebuilt from older logs says so (`tools/jetson/
+    # hw_backfill.py`); the logger leaves these out.
+    source: Optional[Literal["logger", "reconstructed"]] = None
+    outcome: Optional[str] = Field(default=None, max_length=40)
+    provenance: Optional[dict] = None
 
 
 def safe_id(rid: str) -> str:
