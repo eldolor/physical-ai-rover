@@ -837,7 +837,9 @@ finished map at mission start; N1's discovered map replaced it.)
   paid `/navigate` call per step), or the **tiered policy** (below). The two
   paid ones state the model and wording they will ask with before anything
   is spent, and validate both at start. **Explore policy** (free): nav2's
-  frontier search (`brain/explore.py`, `WORLD_MODE=ros`).
+  frontier search (`brain/explore.py`, `WORLD_MODE=ros`). Explore is the
+  default for Find since 3.364, and the picker is Engineer mode's only: an
+  operator's Find runs explore, or a policy this phone saved earlier.
 - **Ask me at each goal** (3.88 A) -- shown for the explore policy and a
   survey. Explore then pauses at each goal choice: the candidates it may
   send are drawn on the map as numbered yellow circles (1, ringed bold, is

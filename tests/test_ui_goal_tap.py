@@ -156,6 +156,10 @@ def test_the_switch_sends_explore_ask_only_for_explore(browser, twin_server):
                       body=_json({"started": True, "status": {"running": True,
                                                               "outcome": "running"}}))
     page.route("**/brain-stub/mission/start", capture)
+    # 3.364: explore is the default, so the switch shows at once; another
+    # policy hides it.
+    sync_api.expect(page.locator("#brain-ask-row")).to_be_visible()
+    page.select_option("#brain-policy", "frontier")
     sync_api.expect(page.locator("#brain-ask-row")).to_be_hidden()
     page.select_option("#brain-policy", "explore")
     sync_api.expect(page.locator("#brain-ask-row")).to_be_visible()

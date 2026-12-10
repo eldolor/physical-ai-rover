@@ -5876,6 +5876,21 @@ import { createReading, readingView } from "./js/reading.js";
     }
   }
 
+  // 3.364: the policy a Find starts under. The default is explore; a phone
+  // that never picked one falls back to the rule-based search only when the
+  // robot answers that it takes no nav2 goals (404 or 501 on GET
+  // /world/goal), and says so. Any other answer -- a ROS hiccup's 503, no
+  // robot connected -- sends explore and leaves the decision to the brain.
+  async function findPolicy() {
+    if (state.brainPolicy !== "explore" || state.brainPolicyChosen) return state.brainPolicy;
+    try {
+      await apiGet("/world/goal");
+    } catch (err) {
+      if (err.status === 404 || err.status === 501) return "frontier";   // said at the start's toast
+    }
+    return "explore";
+  }
+
   async function startBrainMissionWith(survey, typed, fields) {
     const target = survey ? null : fields.target_object;
     // A survey sends no drill: its picker is hidden, and may still hold one.
@@ -5907,15 +5922,17 @@ import { createReading, readingView } from "./js/reading.js";
     if (!survey) saveTargetToHistory(target);
     setButtonBusy(btn, true, "Starting\u2026");
     brainStartStopBusy = true;
+    const policy = survey ? "explore" : await findPolicy();
     const body = survey ? { job: "survey", policy: "explore" }
-      : Object.assign({}, fields, { fault: fault, policy: state.brainPolicy });
+      : Object.assign({}, fields, { fault: fault, policy: policy });
+    if (policy !== state.brainPolicy) delete body.room_hint;   // the rule-based search reads none
     // 3.88 A: sent only when switched on, and only for explore's search.
-    if (state.brainAsk && engineerMode() && (survey || state.brainPolicy === "explore")) body.explore_ask = true;
+    if (state.brainAsk && engineerMode() && (survey || policy === "explore")) body.explore_ask = true;
     // Sent only on the policy that reads them, and only when actually
     // picked: an absent field means "whatever the brain, and then the vision
     // service, defaults to". Sending null instead would be the same value
     // with a worse story about where it came from.
-    if (!survey && isCloudPolicy(state.brainPolicy)) {
+    if (!survey && isCloudPolicy(policy)) {
       if (state.navigateModelId) body.model_id = state.navigateModelId;
       if (state.navigatePromptVariant) body.prompt_variant = state.navigatePromptVariant;
     }
@@ -5930,8 +5947,10 @@ import { createReading, readingView } from "./js/reading.js";
       brainRunIsOurs = true;
       state.brainLogSignature = "";
       const drill = fault !== "none";
-      const key = survey ? "mission.surveyStarted" : drill ? "mission.drillStarted" : "mission.started";
-      showToast(t(key, {fault: fault}), drill ? "info" : "ok");
+      const fellBack = !survey && policy !== state.brainPolicy;      // 3.364
+      const key = survey ? "mission.surveyStarted" : drill ? "mission.drillStarted"
+        : fellBack ? "mission.noGoalsFallback" : "mission.started";
+      showToast(t(key, {fault: fault}), drill || fellBack ? "info" : "ok");
       startBrainPolling();
     } catch (e) {
       brainRunIsOurs = false;          // 3.201: nothing of ours is running
@@ -6033,6 +6052,7 @@ import { createReading, readingView } from "./js/reading.js";
 
   document.getElementById("brain-policy").addEventListener("change", function () {
     state.brainPolicy = this.value;
+    state.brainPolicyChosen = true;
     prefSet(PREF.brainPolicy, this.value);
     renderFindBox();   // 3.176.C: whether the room is sent depends on it
     // The model and wording pickers live on the Guide tab and were
@@ -9380,11 +9400,15 @@ import { createReading, readingView } from "./js/reading.js";
   if (savedPolicy === "vision" || savedPolicy === "frontier" || savedPolicy === "tiered"
       || savedPolicy === "explore") {
     state.brainPolicy = savedPolicy;
+    state.brainPolicyChosen = true;
     brainPolicyEl.value = savedPolicy;
     // A remembered "vision" has to bring the Guide tab's pickers back with
     // it, or the panel names a model nobody can see or change.
     updateModelPickerRow();
   }
+  // 3.364: the dropdown shows the policy a Find will run, saved or default
+  // (its first option is not the default).
+  brainPolicyEl.value = state.brainPolicy;
   updateBrainControls();
   const recordToggleEl = document.getElementById("cfg-record-walk");
   state.recordWalk = prefGet(PREF.recordWalk) === "1";

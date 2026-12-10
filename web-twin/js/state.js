@@ -101,7 +101,14 @@ export const state = {
   // and is the one on the hardware path (PLAN-sim-hardening.md 2.2);
   // "tiered" runs YOLO + CLIP inside the brain process on every frame and
   // spends a call only on a trigger (PLAN-onboard-perception.md 2.4, P2).
-  brainPolicy: "frontier",
+  // "explore" (nav2's frontier search) is the default since 3.364: on the
+  // Rover a find under "frontier" spun in place, and Operator mode has no
+  // picker, so the default is what an operator's Find runs.
+  brainPolicy: "explore",
+  // 3.364: true once this phone picked a policy (saved, or the dropdown
+  // changed). Only the unpicked default falls back to "frontier" at Start,
+  // and only on a robot that says it takes no nav2 goals.
+  brainPolicyChosen: false,
   // 3.88 A: start explore in ask mode, and the choice it has open now
   // (`status.explore.ask`), drawn on the map and answered by a tap.
   brainAsk: false,
