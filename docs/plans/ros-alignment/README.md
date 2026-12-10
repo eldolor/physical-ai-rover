@@ -370,6 +370,7 @@ numbered 3.18 here. New sections: `python tools/plan_section.py new`
 | [3.364](3.364-find-explore-default.md) | Find defaults to the explore policy on the twin |
 | [3.366](3.366-hw-metrics.md) | Hardware metrics logger on the board |
 | [3.367](3.367-board-health-tab.md) | Board health tab in the Lab console: rollup trends, KPIs, flags and on-demand summaries |
+| [3.371](3.371-theme-toggle-lab-link.md) | A light/dark toggle on the twin and the Lab; a Lab link from the twin |
 <!-- /sections -->
 
 ## By category
@@ -713,6 +714,7 @@ board --category <name>` lists one category's open steps.
 | [3.292](3.292-followups-twin-words-pan-race.md) | Follow-ups: twin refusal words, sim-body pan race |
 | [3.330](3.330-lab-evaluations-tab.md) | The Lab console's Evaluations tab: evaluation media in S3, viewable any time |
 | [3.367](3.367-board-health-tab.md) | Board health tab in the Lab console: rollup trends, KPIs, flags and on-demand summaries |
+| [3.371](3.371-theme-toggle-lab-link.md) | A light/dark toggle on the twin and the Lab; a Lab link from the twin |
 
 ### `jetson`: the board: bring-up, services, performance, FMEA, soak
 
