@@ -373,6 +373,7 @@ numbered 3.18 here. New sections: `python tools/plan_section.py new`
 | [3.370](3.370-mission-backlog.md) | Rover find missions: the backlog from the 12-06 to 12-10 runs, in order |
 | [3.371](3.371-theme-toggle-lab-link.md) | A light/dark toggle on the twin and the Lab; a Lab link from the twin |
 | [3.372](3.372-orchestrator-scopes.md) | Orchestrator scopes as files, and an owner on every open section |
+| [3.373](3.373-mission-recording.md) | Missions and surveys recorded and evaluated like walks |
 <!-- /sections -->
 
 ## By category
@@ -558,6 +559,7 @@ board --category <name>` lists one category's open steps.
 | [3.359](3.359-mission-debrief.md) | End-of-mission debrief: key statistics after every find and survey |
 | [3.364](3.364-find-explore-default.md) | Find defaults to the explore policy on the twin |
 | [3.370](3.370-mission-backlog.md) | Rover find missions: the backlog from the 12-06 to 12-10 runs, in order |
+| [3.373](3.373-mission-recording.md) | Missions and surveys recorded and evaluated like walks |
 
 ### `perception`: tiers, the local VLM, cloud calls, privacy
 
