@@ -34,6 +34,8 @@ there.
    one page: the six processes (four on the Jetson, one in the cloud, and the phone;
    the local VLM is the one the rest can lose), the four walls, the ROS container, and
    one command traced end to end. Start there, then read the specs below.
+   **[Roadmap](plans/ROADMAP.md)** is what is next across every engineering plan,
+   grouped by what it waits on, in the same shape as the project site's roadmap page.
 1. **[Decision 0001](decisions/0001-architecture-vs-engineering-specs.md)**
    explains why there are two documents per component.
 2. **The two interfaces everything else is built around.** Read
