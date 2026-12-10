@@ -22,6 +22,7 @@ their own variables and are not listed here.
 | `BATTERY_RESERVE_MAX_S` | The longest Reserve may last | `battery.reserve_max_s` | unset | `robot/server.py` |
 | `BATTERY_RESERVE_V` | The ladder's Reserve level | `battery.reserve_v` | unset | `robot/server.py` |
 | `BATTERY_SHUTDOWN_CMDS` | The shutdown steps, as JSON [[name, cmd], ...] | `battery.shutdown_steps` | unset | `robot/server.py` |
+| `BEDROCK_BOARD_SUMMARY_MODEL_ID` | The Board health summaries' Bedrock model (3.367.I) | no yaml twin | unset | `control/admin_server.py` |
 | `BEDROCK_JUDGE_MODEL_ID` | The walk judge's Bedrock model | no yaml twin | unset | `control/admin_server.py` |
 | `COLLISION_MAX_CHECKS` | FORWARD frames the collision check reads (12) | no yaml twin | unset | `control/admin_server.py` |
 | `DEPTH_HEIGHT_CM` | The depth camera's mount height | `hardware.depth_mount.height_cm` | unset | `robot/factory.py` |

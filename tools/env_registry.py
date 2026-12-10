@@ -486,6 +486,7 @@ ROWS = {
                    NO_YAML_TWIN),
     # the walks service (control/admin_server.py)
     "BEDROCK_JUDGE_MODEL_ID": ("The walk judge's Bedrock model", NO_YAML_TWIN),
+    "BEDROCK_BOARD_SUMMARY_MODEL_ID": ("The Board health summaries' Bedrock model (3.367.I)", NO_YAML_TWIN),
     "JUDGE_SAMPLE_FRAMES": ("Frames the walk judge samples (8)", NO_YAML_TWIN),
     "COLLISION_MAX_CHECKS": ("FORWARD frames the collision check reads (12)", NO_YAML_TWIN),
     "WALK_JUDGE_ENABLED": ("1/true/yes: run the walk judge (Bedrock)", NO_YAML_TWIN),
