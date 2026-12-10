@@ -32,8 +32,9 @@ every later turn. So read exactly this, nothing more:
    and the table of scopes (section 4).
 3. Your scope file, `docs/handoffs/orchestrators/<scope>.md`: its header (your
    session, slots, `paused`) and your queue, in order.
-4. The board's actionable lines only (the full board is ~18K characters):
-   `python tools/plan_section.py board | grep -E '^(free|claimed|conflict|unknown) '`.
+4. Your scope's actionable board lines only (the full board is ~18K characters):
+   `python tools/plan_section.py board --owner <scope> | grep -E '^(free|claimed|conflict|unknown) |^\('`;
+   a `(N row(s) with no owner ...)` line means a section lacks its owner line: say so in your report.
 5. The queue's open requests only:
    `sed -n '/^## Open requests/,/^### /p' docs/handoffs/DESKTOP-QUEUE.md`.
 
