@@ -14,15 +14,24 @@ Inputs (copies off the board; nothing here touches the board):
   The mission's start is its id's UTC time; its end is the report's
   `ended`; its outcome and target are the report's.
 * `--frames FILE...`: the robot server's motor-board frame logs
-  (`robot/frame_log.py`, 3.331.B). Per mission, the rows inside its window:
-  `robot.link.wheel_cmds` (wheel commands sent), `robot.link.stale_stops`
-  (wheel commands replaced by a stop because the command route was stale,
-  `robot/board_http.py` `refused`), `robot.link.cmd_errors` (deliveries
-  that ended in an error), `robot.link.cmd_rtt` (sent to answered, for
-  answered deliveries) and `robot.link.rx_gap` (the time between two lines
-  read off the board, within one file: a robot server restart between
-  files is not a gap). `coverage` is the share of the window the files
-  span.
+  (`robot/frame_log.py`, 3.331.B; the rows are `robot/board_http.py`'s).
+  Per mission, the rows inside its window:
+  - `robot.link.wheel_queued`: `tx` wheel rows, written when a command is
+    queued, before a newer one may replace it unsent (review: never call
+    these "sent");
+  - `robot.link.wheel_delivered`: `dl` rows of kind `wheel`, not a repeat,
+    with no error: distinct wheel commands the board answered;
+  - `robot.link.stale_stops`: wheel commands queued as a stop because the
+    command route was stale (`refused`);
+  - `robot.link.send_errors`: `dl` rows with an error, of any kind,
+    retries and re-asserts included: failed send attempts, not commands;
+  - `robot.link.cmd_rtt`: sent to answered, for the delivered wheel
+    commands above;
+  - `robot.link.rx_gap`: the time between two lines read off the board,
+    within one file (a robot server restart between files is not a gap).
+  `frame_coverage` is the share of the window with a row within
+  `COVER_GAP_S` (any file), so a hole or a file stopped at its size cap
+  shows.
 * `--tegrastats FILE`: a `tegrastats` log (local time, `--tz`). One day
   part (`--day-part`, default 900, so it never takes the logger's own part
   numbers) of the UTC day it falls in: temperatures, rails, CPU and GPU
@@ -43,6 +52,7 @@ never reads them.
 from __future__ import annotations
 
 import argparse
+import bisect
 import datetime as dt
 import hashlib
 import json
@@ -52,7 +62,8 @@ import sys
 from typing import Optional
 from zoneinfo import ZoneInfo
 
-MISSION_RE = re.compile(r"^(\d{8})t(\d{6})(?:\.(\d+))?z-")
+MISSION_RE = re.compile(r"^(\d{8})t(\d{6})(?:\.(\d+))?z-", re.IGNORECASE)
+COVER_GAP_S = 2.0       # rows further apart than this leave the time between them uncovered
 SOURCE = "reconstructed"
 
 
@@ -108,53 +119,71 @@ def read_frames(paths: list) -> list:
         with open(p) as f:
             for line in f:
                 try:
-                    rows.append(json.loads(line))
+                    row = json.loads(line)
                 except ValueError:
                     continue
-        out.append((p, rows))
+                if isinstance(row, dict) and isinstance(row.get("wall"), (int, float)):
+                    rows.append(row)
+        rows.sort(key=lambda r: r["wall"])
+        out.append((p, rows, [r["wall"] for r in rows]))
     return out
 
 
-def link_metrics(files: list, start: float, end: float):
-    """The link metrics of one window, and the share of it the files span."""
-    sent = stale = errors = 0
-    rtt, gap = Marks("ms"), Marks("ms")
-    covered = 0.0
-    used = 0
-    for _, rows in files:
-        walls = [r["wall"] for r in rows if isinstance(r.get("wall"), (int, float))]
-        if not walls:
+def _window(rows: list, walls: list, start: float, end: float) -> list:
+    return rows[bisect.bisect_left(walls, start):bisect.bisect_right(walls, end)]
+
+
+def coverage(walls: list, start: float, end: float) -> float:
+    """The share of [start, end] within COVER_GAP_S of some row."""
+    if end <= start:
+        return 0.0
+    covered, edge = 0.0, start
+    for w in walls:
+        if w < start - COVER_GAP_S or w > end + COVER_GAP_S:
             continue
-        lo, hi = max(start, min(walls)), min(end, max(walls))
+        lo, hi = max(edge, w - COVER_GAP_S / 2), min(end, w + COVER_GAP_S / 2)
         if hi > lo:
             covered += hi - lo
+            edge = hi
+    return round(min(1.0, covered / (end - start)), 4)
+
+
+def link_metrics(files: list, start: float, end: float):
+    """The link metrics of one window, its coverage and the rows used."""
+    queued = delivered = stale = errors = 0
+    rtt, gap = Marks("ms"), Marks("ms")
+    used, all_walls = 0, []
+    for _, rows, walls in files:
         prev_rx = None
-        for r in rows:
-            w = r.get("wall")
-            if not isinstance(w, (int, float)) or w < start or w > end:
-                continue
+        for r in _window(rows, walls, start, end):
+            w = r["wall"]
             used += 1
+            all_walls.append(w)
             d = r.get("dir")
             if d == "tx" and isinstance(r.get("cmd"), dict) and r["cmd"].get("T") == 1:
-                sent += 1
+                queued += 1
                 if r.get("refused") is True:
                     stale += 1
             elif d == "dl":
                 if r.get("error"):
                     errors += 1
-                elif isinstance(r.get("answered"), (int, float)) and isinstance(r.get("sent"), (int, float)):
+                elif (r.get("kind") == "wheel" and r.get("repeat") is False
+                      and isinstance(r.get("answered"), (int, float))
+                      and isinstance(r.get("sent"), (int, float))):
+                    delivered += 1
                     rtt.add((r["answered"] - r["sent"]) * 1000.0, w)
             elif d == "rx":
                 if prev_rx is not None:
                     gap.add((w - prev_rx) * 1000.0, w)
                 prev_rx = w
-    metrics = {"robot.link.wheel_cmds": count(sent, end), "robot.link.stale_stops": count(stale, end),
-               "robot.link.cmd_errors": count(errors, end)}
+    metrics = {"robot.link.wheel_queued": count(queued, end),
+               "robot.link.wheel_delivered": count(delivered, end),
+               "robot.link.stale_stops": count(stale, end),
+               "robot.link.send_errors": count(errors, end)}
     for name, m in (("robot.link.cmd_rtt", rtt), ("robot.link.rx_gap", gap)):
         if m.out():
             metrics[name] = m.out()
-    share = covered / (end - start) if end > start else 0.0
-    return metrics, round(min(1.0, share), 4), used
+    return metrics, coverage(sorted(all_walls), start, end), used
 
 
 def missions(mdir: str, files: list, spots: list, frame_prov: list) -> list:
@@ -167,16 +196,19 @@ def missions(mdir: str, files: list, spots: list, frame_prov: list) -> list:
             report = json.load(f)
         start, end = mission_start(mid), report.get("ended")
         if start is None or not isinstance(end, (int, float)):
+            print(f"skipped {mid}: no start in its id or no numeric `ended`", file=sys.stderr)
             continue
         metrics, coverage, used = link_metrics(files, start, end) if files else ({}, 0.0, 0)
-        spot_src = []
+        spot_src, spot_marks = [], {}
         for s in spots:
             if start <= s["wall"] <= end:
                 for name, (value, unit) in s["metrics"].items():
-                    m = Marks(unit)
-                    m.add(float(value), s["wall"])
-                    metrics[name] = m.out()
+                    spot_marks.setdefault(name, Marks(unit)).add(float(value), s["wall"])
                 spot_src.append(s["source"])
+        for name, m in spot_marks.items():
+            if name in metrics:
+                raise ValueError(f"{mid}: a reading by hand names {name}, which the logs give")
+            metrics[name] = m.out()
         out.append({
             "schema": 1, "kind": "mission", "id": mid, "part": 1, "job": report.get("job"),
             "start_wall": round(start, 3), "end_wall": round(end, 3), "rows": used,
@@ -211,12 +243,18 @@ def tegrastats_day(path: str, tz: str, part: int) -> list:
     """One day part per UTC day the log touches."""
     zone = ZoneInfo(tz)
     days: dict = {}
+    prev = None
     with open(path) as f:
         for line in f:
             m = TEG_TIME.match(line)
             if not m:
                 continue
-            t = dt.datetime.strptime(m.group(1), "%m-%d-%Y %H:%M:%S").replace(tzinfo=zone).timestamp()
+            local = dt.datetime.strptime(m.group(1), "%m-%d-%Y %H:%M:%S")
+            t = local.replace(tzinfo=zone).timestamp()
+            if prev is not None and t < prev:
+                # The repeated hour after a fall-back: the second pass.
+                t = local.replace(tzinfo=zone, fold=1).timestamp()
+            prev = t
             day = dt.datetime.fromtimestamp(t, tz=dt.timezone.utc).strftime("%Y%m%d")
             d = days.setdefault(day, {"rows": 0, "start": t, "end": t, "marks": {}})
             d["rows"] += 1
@@ -251,7 +289,7 @@ def safe_name(rid: str, part: int) -> str:
     return object_name(rid, part)
 
 
-def write(out_dir: str, rollups: list) -> list:
+def write(out_dir: str, rollups: list, force: bool = False) -> list:
     from control.hw_rollup_routes import HwRollup
     paths = []
     for r in rollups:
@@ -259,6 +297,8 @@ def write(out_dir: str, rollups: list) -> list:
         sub = os.path.join(out_dir, "metrics-hw-" + r["kind"])
         os.makedirs(sub, exist_ok=True)
         p = os.path.join(sub, safe_name(r["id"], r["part"]))
+        if r["kind"] == "day" and os.path.exists(p) and not force:
+            raise FileExistsError(f"{p} exists: another stretch of that day? pass --day-part, or --force")
         with open(p, "w") as f:
             f.write(json.dumps(r, indent=1, sort_keys=True) + "\n")
         paths.append(p)
@@ -274,16 +314,20 @@ def main(argv=None) -> int:
     ap.add_argument("--day-part", type=int, default=900)
     ap.add_argument("--spot")
     ap.add_argument("--out", required=True)
+    ap.add_argument("--force", action="store_true", help="write over an existing day part")
     a = ap.parse_args(argv)
     files = read_frames(a.frames)
     frame_prov = [f"{os.path.basename(p)} sha256 {sha(p)[:16]}" for p in a.frames]
-    spots = json.load(open(a.spot)) if a.spot else []
+    spots = []
+    if a.spot:
+        with open(a.spot) as f:
+            spots = json.load(f)
     rollups = []
     if a.missions:
         rollups += missions(a.missions, files, spots, frame_prov)
     if a.tegrastats:
         rollups += tegrastats_day(a.tegrastats, a.tz, a.day_part)
-    for p in write(a.out, rollups):
+    for p in write(a.out, rollups, force=a.force):
         print(p)
     return 0
 

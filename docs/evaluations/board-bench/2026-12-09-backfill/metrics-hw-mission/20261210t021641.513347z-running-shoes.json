@@ -5,22 +5,13 @@
  "job": "find",
  "kind": "mission",
  "metrics": {
-  "robot.link.cmd_errors": {
-   "hi": 3,
-   "hi_at": 1796869036.738,
-   "lo": 3,
-   "lo_at": 1796869036.738,
-   "mean": 3,
-   "n": 1,
-   "unit": "count"
-  },
   "robot.link.cmd_rtt": {
    "hi": 107.666,
    "hi_at": 1796869002.81,
    "lo": 13.708,
    "lo_at": 1796869036.65,
-   "mean": 22.927,
-   "n": 685,
+   "mean": 22.786,
+   "n": 676,
    "unit": "ms"
   },
   "robot.link.rx_gap": {
@@ -32,6 +23,15 @@
    "n": 689,
    "unit": "ms"
   },
+  "robot.link.send_errors": {
+   "hi": 3,
+   "hi_at": 1796869036.738,
+   "lo": 3,
+   "lo_at": 1796869036.738,
+   "mean": 3,
+   "n": 1,
+   "unit": "count"
+  },
   "robot.link.stale_stops": {
    "hi": 0,
    "hi_at": 1796869036.738,
@@ -41,7 +41,16 @@
    "n": 1,
    "unit": "count"
   },
-  "robot.link.wheel_cmds": {
+  "robot.link.wheel_delivered": {
+   "hi": 676,
+   "hi_at": 1796869036.738,
+   "lo": 676,
+   "lo_at": 1796869036.738,
+   "mean": 676,
+   "n": 1,
+   "unit": "count"
+  },
+  "robot.link.wheel_queued": {
    "hi": 712,
    "hi_at": 1796869036.738,
    "lo": 712,

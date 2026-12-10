@@ -32,7 +32,7 @@ import hashlib
 import json
 import re
 import time
-from typing import Callable, Literal, Optional
+from typing import Annotated, Callable, Literal, Optional
 
 from concurrent.futures import ThreadPoolExecutor
 
@@ -60,6 +60,18 @@ class Mark(BaseModel):
     n: int
 
 
+class Provenance(BaseModel):
+    """3.367.E: where a rebuilt rollup came from (`tools/jetson/hw_backfill.py`)."""
+    model_config = {"extra": "forbid"}
+    report: Optional[str] = Field(default=None, max_length=300)
+    frames: list[Annotated[str, Field(max_length=300)]] = Field(default=[], max_length=50)
+    frame_coverage: Optional[float] = Field(default=None, ge=0, le=1, allow_inf_nan=False)
+    spot: list[Annotated[str, Field(max_length=300)]] = Field(default=[], max_length=50)
+    tegrastats: Optional[str] = Field(default=None, max_length=300)
+    tz: Optional[str] = Field(default=None, max_length=60)
+    tool: Optional[str] = Field(default=None, max_length=120)
+
+
 class HwRollup(BaseModel):
     """One closed rollup. Extra keys are refused, as `MetricsRun`'s are."""
 
@@ -81,7 +93,7 @@ class HwRollup(BaseModel):
     # hw_backfill.py`); the logger leaves these out.
     source: Optional[Literal["logger", "reconstructed"]] = None
     outcome: Optional[str] = Field(default=None, max_length=40)
-    provenance: Optional[dict] = None
+    provenance: Optional[Provenance] = None
 
 
 def safe_id(rid: str) -> str:

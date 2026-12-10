@@ -397,10 +397,12 @@ the robot server did not restart.
 `tools/jetson/hw_backfill.py` (3.367.E) writes rollups of the same format
 for runs from before the logger, off copies of what they left: a
 mission's `report.json` (start from its id, end and outcome from the
-report), the robot server's frame logs (`robot.link.wheel_cmds`,
-`.stale_stops`, `.cmd_errors` as one count each, n = 1, so `rise` is 0;
-`robot.link.cmd_rtt` and `.rx_gap` as marks, a gap never spanning two
-files), a `tegrastats` log as a day part (900 by default, local time
+report), the robot server's frame logs (`robot.link.wheel_queued`,
+`.wheel_delivered` (answered wheel commands, not repeats), `.stale_stops`,
+`.send_errors` (failed attempts, retries included) as one count each,
+n = 1, so `rise` is 0; `robot.link.cmd_rtt` (answered wheel commands) and
+`.rx_gap` as marks, a gap never spanning two files; `frame_coverage`
+counts only time within 2 s of a row), a `tegrastats` log as a day part (900 by default, local time
 `--tz`; RAM used is `mem.ram_used`, never `mem.available`) and readings by
 hand (`--spot`). Each carries `source: "reconstructed"` and a
 `provenance` of its inputs' sha256; each is checked against `HwRollup`
