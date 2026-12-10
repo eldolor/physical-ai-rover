@@ -799,3 +799,5 @@ board --category <name>` lists one category's open steps.
 | [3.356](3.356-shallow-provenance-skip.md) | Provenance tests skip, not fail, in a shallow clone |
 | [3.362](3.362-plan-categories.md) | Plan sections by category: a tag per section and grouped views |
 <!-- /categories -->
+| [3.364](3.364-find-explore-default.md) | Find defaults to the explore policy on the twin |
+<!-- /sections -->
