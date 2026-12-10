@@ -370,6 +370,7 @@ numbered 3.18 here. New sections: `python tools/plan_section.py new`
 | [3.364](3.364-find-explore-default.md) | Find defaults to the explore policy on the twin |
 | [3.366](3.366-hw-metrics.md) | Hardware metrics logger on the board |
 | [3.367](3.367-board-health-tab.md) | Board health tab in the Lab console: rollup trends, KPIs, flags and on-demand summaries |
+| [3.368](3.368-mission-trace.md) | A per-mission step trace on disk |
 <!-- /sections -->
 
 ## By category
@@ -804,4 +805,5 @@ board --category <name>` lists one category's open steps.
 | [3.350](3.350-contact-runs-c1a-timing.md) | 3.331.C's c1_a test runs in the timing pass (load-flaky under xdist) |
 | [3.356](3.356-shallow-provenance-skip.md) | Provenance tests skip, not fail, in a shallow clone |
 | [3.362](3.362-plan-categories.md) | Plan sections by category: a tag per section and grouped views |
+| [3.368](3.368-mission-trace.md) | A per-mission step trace on disk |
 <!-- /categories -->
