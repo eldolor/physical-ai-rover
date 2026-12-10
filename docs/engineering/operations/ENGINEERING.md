@@ -354,7 +354,21 @@ systemd units from `tools/jetson/systemd/`, installed by
 robot server, brain and proxy, in simulator mode, `Restart=on-failure`) and
 `picar-ngrok`, and since 3.108 (2026-10-26) `picar-local-vlm`, enabled only
 where its `~/.vision-picar-local-vlm.env` exists (`tools/jetson/README.md`
-section 5).
+section 5), and since 3.366 `picar-metrics`.
+`picar-metrics` (`tools/jetson/hw_metrics.py`, the system `python3`, standard
+library only) writes one JSON row a second to `~/hw-metrics/hw-<UTC
+date>.jsonl`: every thermal zone (°C, `null` where the zone cannot be read),
+the INA3221 rails (mV, mA, mW), CPU busy and MHz per core, GPU load,
+`MemAvailable` and swap, the fan, the throttle-alert cooling devices, the
+robot server's whole `/health`, the brain's `/health` status, and with the
+board's `LOCAL_SECRET` the running mission's id from `/brain/mission/status`.
+A source or server that fails is its error string and the row is still
+written. A new file at UTC midnight and at each start; closed files are
+gzipped and the directory held under 2,048 MB, oldest closed file first,
+never the open one. It is its own unit, not part of `picar-stack`, so it
+writes while the stack is down, and it only reads (`Restart=always`,
+`Nice=10`, `OOMScoreAdjust=500`, `MemoryMax=200M`).
+`tests/test_hw_metrics_3366.py`.
 The rest is not built. `PLAN-brain-relocation.md` B5 lists what the units
 must cover: the robot server first, and the ROS
 container started only after `GET /wheels` reports `usable: true` (the

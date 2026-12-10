@@ -1,0 +1,424 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (C) 2026 Anshu Gaind
+"""3.366 (docs/plans/ros-alignment/3.366-hw-metrics.md): the board's
+hardware metrics, one JSON row a second, for diagnosis after the fact.
+
+    python3 -m tools.jetson.hw_metrics [--dir ~/hw-metrics] [--interval 1]
+        [--cap-mb 2048] [--robot-url http://127.0.0.1:8000]
+        [--brain-url http://127.0.0.1:8001/brain] [--secrets FILE]
+
+Runs as its own unit, `picar-metrics` (tools/jetson/systemd/), beside
+`picar-stack` and never inside it: it keeps writing while the stack is down
+or restarting, and it shares no event loop with the robot server.
+
+Each row: the time, boot id, uptime and load; every thermal zone (°C,
+`null` when the zone cannot be read); the INA3221 rails; CPU busy and
+frequency per core; GPU load; memory and swap; the fan; the throttle-alert
+cooling devices; the robot server's whole `/health`; the brain's `/health`
+summary; and, with `--secrets`, the running mission's id from
+`/brain/mission/status`. A server that does not answer is its error string,
+and the row is written all the same.
+
+Files are `<dir>/hw-<UTC date>.jsonl`, a new one at UTC midnight and at each
+start, every row flushed. A closed file is gzipped, and the directory is held
+under `--cap-mb` by deleting the oldest closed files; the open file is never
+deleted. Standard library only. Reads files and two open `/health` routes
+(plus the status route with the secret); never moves or changes the robot.
+"""
+
+from __future__ import annotations
+
+import argparse
+import datetime as dt
+import glob
+import gzip
+import json
+import os
+import re
+import shutil
+import signal
+import subprocess
+import sys
+import time
+import urllib.error
+import urllib.request
+from typing import Callable, Optional
+
+SCHEMA = 1
+HTTP_TIMEOUT_S = 0.4          # two calls inside a 1 s period, with room to write
+BRAIN_KEYS = ("status", "mission_running", "seconds_since_last_tick")
+FILE_RE = re.compile(r"^hw-(\d{8})(?:-(\d+))?\.jsonl(\.gz)?$")
+
+
+def _read(path: str, limit: int = 1 << 20) -> Optional[str]:
+    """A small file's text, or None. `os.read`, not a text-mode `open`: on
+    this board the cv* thermal zones fail their read with EAGAIN, which a
+    text-mode read turns into a TypeError (found on the board, 2026-12-09)."""
+    try:
+        fd = os.open(path, os.O_RDONLY)
+    except OSError:
+        return None
+    try:
+        chunks = []
+        size = 0
+        while size < limit:
+            chunk = os.read(fd, 65536)
+            if not chunk:
+                break
+            chunks.append(chunk)
+            size += len(chunk)
+        return b"".join(chunks).decode("utf-8").strip()
+    except (OSError, UnicodeDecodeError):
+        return None
+    finally:
+        os.close(fd)
+
+
+def _num(text: Optional[str]) -> Optional[float]:
+    try:
+        return float(text) if text is not None else None
+    except ValueError:
+        return None
+
+
+class Board:
+    """The board's files, under `root` so the tests can fake them."""
+
+    def __init__(self, root: str = "/"):
+        self.root = root
+        self._prev_cpu: Optional[dict] = None
+
+    def p(self, *parts: str) -> str:
+        return os.path.join(self.root, *parts)
+
+    def boot_id(self) -> Optional[str]:
+        return _read(self.p("proc/sys/kernel/random/boot_id"))
+
+    def uptime_s(self) -> Optional[float]:
+        text = _read(self.p("proc/uptime"))
+        return _num(text.split()[0]) if text else None
+
+    def load(self) -> Optional[list]:
+        text = _read(self.p("proc/loadavg"))
+        if not text:
+            return None
+        return [_num(x) for x in text.split()[:3]]
+
+    def temps_c(self) -> dict:
+        """Every thermal zone by type. A zone that cannot be read is None:
+        this board's cv* zones answer EAGAIN."""
+        out = {}
+        for zone in sorted(glob.glob(self.p("sys/class/thermal/thermal_zone*"))):
+            kind = _read(os.path.join(zone, "type")) or os.path.basename(zone)
+            milli = _num(_read(os.path.join(zone, "temp")))
+            out[kind] = round(milli / 1000.0, 2) if milli is not None else None
+        return out
+
+    def rails(self) -> dict:
+        """The INA3221 channels that carry a label (VDD_IN and friends):
+        volts in mV, current in mA, power in mW."""
+        out = {}
+        for hw in sorted(glob.glob(self.p("sys/bus/i2c/drivers/ina3221/*/hwmon/hwmon*"))):
+            for label_path in sorted(glob.glob(os.path.join(hw, "in*_label"))):
+                n = re.search(r"in(\d+)_label$", label_path).group(1)
+                label = _read(label_path)
+                if not label or label.startswith("sum of"):
+                    continue
+                mv = _num(_read(os.path.join(hw, f"in{n}_input")))
+                ma = _num(_read(os.path.join(hw, f"curr{n}_input")))
+                mw = round(mv * ma / 1000.0, 1) if mv is not None and ma is not None else None
+                out[label] = {"mv": mv, "ma": ma, "mw": mw}
+        return out
+
+    def cpu(self) -> dict:
+        """Busy % per core since the last call (None on the first), and each
+        core's frequency in MHz."""
+        text = _read(self.p("proc/stat")) or ""
+        now = {}
+        for line in text.splitlines():
+            m = re.match(r"^cpu(\d+)\s+(.*)$", line)
+            if not m:
+                continue
+            vals = [int(x) for x in m.group(2).split()]
+            idle = vals[3] + (vals[4] if len(vals) > 4 else 0)       # idle + iowait
+            now[int(m.group(1))] = (sum(vals), idle)
+        busy = {}
+        for core, (total, idle) in now.items():
+            prev = (self._prev_cpu or {}).get(core)
+            if prev is None or total <= prev[0]:
+                busy[core] = None
+            else:
+                busy[core] = round(100.0 * (1 - (idle - prev[1]) / (total - prev[0])), 1)
+        self._prev_cpu = now
+        freq = {}
+        for core in sorted(now):
+            khz = _num(_read(self.p(f"sys/devices/system/cpu/cpu{core}/cpufreq/scaling_cur_freq")))
+            freq[core] = round(khz / 1000.0) if khz is not None else None
+        return {"busy_pct": [busy[c] for c in sorted(busy)],
+                "mhz": [freq[c] for c in sorted(freq)]}
+
+    def gpu_load_pct(self) -> Optional[float]:
+        """The GPU's load file counts in tenths of a percent."""
+        for path in (glob.glob(self.p("sys/devices/platform/*/17000000.gpu/load"))
+                     + glob.glob(self.p("sys/devices/platform/17000000.gpu/load"))):
+            v = _num(_read(path))
+            if v is not None:
+                return round(v / 10.0, 1)
+        return None
+
+    def memory_mb(self) -> dict:
+        info = {}
+        for line in (_read(self.p("proc/meminfo")) or "").splitlines():
+            m = re.match(r"^(\w+):\s+(\d+)\s*kB", line)
+            if m:
+                info[m.group(1)] = int(m.group(2))
+
+        def mb(key):
+            return round(info[key] / 1024) if key in info else None
+
+        swap_used = (round((info["SwapTotal"] - info["SwapFree"]) / 1024)
+                     if "SwapTotal" in info and "SwapFree" in info else None)
+        return {"total": mb("MemTotal"), "available": mb("MemAvailable"),
+                "swap_total": mb("SwapTotal"), "swap_used": swap_used}
+
+    def fan(self) -> dict:
+        out = {"pwm": None, "rpm": None}
+        for hw in glob.glob(self.p("sys/class/hwmon/hwmon*")):
+            name = _read(os.path.join(hw, "name"))
+            if name == "pwmfan":
+                out["pwm"] = _num(_read(os.path.join(hw, "pwm1")))
+            elif name == "pwm_tach":
+                out["rpm"] = _num(_read(os.path.join(hw, "rpm")))
+        return out
+
+    def throttle(self) -> dict:
+        """Each throttle or alert cooling device's state, and the fan's."""
+        out = {}
+        for dev in sorted(glob.glob(self.p("sys/class/thermal/cooling_device*"))):
+            kind = _read(os.path.join(dev, "type"))
+            if not kind or not ("throttle" in kind or "alert" in kind or kind == "pwm-fan"):
+                continue
+            out[kind] = _num(_read(os.path.join(dev, "cur_state")))
+        return out
+
+
+def http_json(url: str, headers: Optional[dict] = None,
+              timeout: float = HTTP_TIMEOUT_S) -> tuple[Optional[dict], Optional[str]]:
+    """(the answer, None) or (None, the error as a short string)."""
+    req = urllib.request.Request(url, headers=headers or {})
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            return json.loads(resp.read().decode("utf-8")), None
+    except urllib.error.HTTPError as e:
+        return None, f"HTTP {e.code}"
+    except (urllib.error.URLError, OSError, ValueError) as e:
+        reason = getattr(e, "reason", e)
+        return None, f"{type(reason).__name__}: {reason}"[:200]
+
+
+def read_secret(path: Optional[str]) -> Optional[str]:
+    """LOCAL_SECRET from a file `run.sh` sources (KEY=value lines, quotes
+    and `export` allowed). None when the file or the key is missing, or the
+    file is readable by anyone but its owner."""
+    if not path:
+        return None
+    path = os.path.expanduser(path)
+    try:
+        if os.stat(path).st_mode & 0o077:
+            # run.sh refuses a secrets file others can read (Y19 item 5); so does this.
+            print(f"hw_metrics: {path} is readable by others: no mission ids",
+                  file=sys.stderr, flush=True)
+            return None
+    except OSError:
+        return None
+    text = _read(path)
+    if not text:
+        return None
+    for line in text.splitlines():
+        m = re.match(r"^\s*(?:export\s+)?LOCAL_SECRET=(.*)$", line)
+        if m:
+            value = m.group(1).strip()
+            if len(value) >= 2 and value[0] == value[-1] and value[0] in "'\"":
+                value = value[1:-1]
+            return value or None
+    return None
+
+
+class Sampler:
+    def __init__(self, board: Board, robot_url: str, brain_url: str,
+                 secret: Optional[str] = None, fetch: Callable = http_json):
+        self.board = board
+        self.robot_url = robot_url.rstrip("/")
+        self.brain_url = brain_url.rstrip("/")
+        self.secret = secret
+        self.fetch = fetch
+
+    def row(self) -> dict:
+        b = self.board
+        row = {"kind": "sample", "schema": SCHEMA,
+               "wall": round(time.time(), 3), "mono": round(time.monotonic(), 3)}
+        # Each source on its own: one that fails is its error, never a lost row.
+        for key, read in (("boot_id", b.boot_id), ("uptime_s", b.uptime_s), ("load", b.load),
+                          ("temp_c", b.temps_c), ("rails", b.rails), ("cpu", b.cpu),
+                          ("gpu_load_pct", b.gpu_load_pct), ("mem_mb", b.memory_mb),
+                          ("fan", b.fan), ("throttle", b.throttle)):
+            try:
+                row[key] = read()
+            except Exception as e:                # noqa: BLE001 -- recorded, not raised
+                row[key] = {"error": f"{type(e).__name__}: {e}"[:200]}
+        robot, err = self.fetch(self.robot_url + "/health")
+        row["robot"] = robot if robot is not None else {"error": err}
+        brain, err = self.fetch(self.brain_url + "/health")
+        if brain is None:
+            row["brain"] = {"error": err}
+        else:
+            row["brain"] = {k: brain.get(k) for k in BRAIN_KEYS}
+            row["brain"]["git_revision"] = (brain.get("identity") or {}).get("git_revision")
+            if self.secret and brain.get("mission_running"):
+                status, err = self.fetch(self.brain_url + "/mission/status",
+                                         {"x-app-secret": self.secret})
+                row["mission"] = ({k: status.get(k) for k in ("mission_id", "running", "outcome")}
+                                  if status is not None else {"error": err})
+        return row
+
+
+class Writer:
+    """Daily JSONL files under `directory`, gzipped once closed, the whole
+    directory held under `cap_bytes` (oldest closed files first)."""
+
+    def __init__(self, directory: str, cap_bytes: int,
+                 utcnow: Callable[[], dt.datetime] = lambda: dt.datetime.now(dt.timezone.utc)):
+        self.directory = os.path.expanduser(directory)
+        self.cap_bytes = int(cap_bytes)
+        self.utcnow = utcnow
+        os.makedirs(self.directory, exist_ok=True)
+        self._f = None
+        self._day = None
+        self.path: Optional[str] = None
+
+    def _open(self, day: str) -> None:
+        self.close()
+        # A new file at every start: a second start the same day gets -2, -3...
+        n = 1
+        while True:
+            name = f"hw-{day}.jsonl" if n == 1 else f"hw-{day}-{n}.jsonl"
+            path = os.path.join(self.directory, name)
+            if not os.path.exists(path) and not os.path.exists(path + ".gz"):
+                break
+            n += 1
+        self._f = open(path, "a", encoding="utf-8")
+        self._day = day
+        self.path = path
+        self._compress_closed()
+        self._prune()
+
+    def write(self, row: dict) -> None:
+        day = self.utcnow().strftime("%Y%m%d")
+        if self._f is None or day != self._day:
+            self._open(day)
+        self._f.write(json.dumps(row, separators=(",", ":"), allow_nan=False) + "\n")
+        self._f.flush()
+
+    def close(self) -> None:
+        if self._f is not None:
+            self._f.close()
+            self._f = None
+
+    def _files(self) -> list:
+        return sorted(n for n in os.listdir(self.directory) if FILE_RE.match(n))
+
+    def _compress_closed(self) -> None:
+        for name in self._files():
+            path = os.path.join(self.directory, name)
+            if name.endswith(".gz") or path == self.path:
+                continue
+            tmp = path + ".gz.tmp"
+            with open(path, "rb") as src, gzip.open(tmp, "wb") as dst:
+                shutil.copyfileobj(src, dst)
+            os.replace(tmp, path + ".gz")
+            os.remove(path)
+
+    def _prune(self) -> None:
+        def key(name):
+            m = FILE_RE.match(name)
+            return (m.group(1), int(m.group(2) or 1))
+
+        closed = sorted((n for n in self._files()
+                         if os.path.join(self.directory, n) != self.path), key=key)
+        sizes = {n: os.path.getsize(os.path.join(self.directory, n)) for n in self._files()}
+        total = sum(sizes.values())
+        while total > self.cap_bytes and closed:
+            oldest = closed.pop(0)
+            os.remove(os.path.join(self.directory, oldest))
+            total -= sizes[oldest]
+
+
+def start_row(board: Board, checkout: str) -> dict:
+    def run(cmd):
+        try:
+            return subprocess.run(cmd, capture_output=True, text=True, timeout=5).stdout.strip()
+        except (OSError, subprocess.SubprocessError):
+            return None
+
+    mode = run(["nvpmodel", "-q"])
+    return {"kind": "start", "schema": SCHEMA, "wall": round(time.time(), 3),
+            "mono": round(time.monotonic(), 3), "boot_id": board.boot_id(),
+            "power_mode": mode.splitlines()[0] if mode else None,
+            "revision": run(["git", "-C", checkout, "rev-parse", "--short=10", "HEAD"]) or None,
+            "rails": sorted(board.rails()), "pid": os.getpid()}
+
+
+def main(argv=None) -> int:
+    ap = argparse.ArgumentParser(description="3.366: the board's hardware metrics, a row a second")
+    ap.add_argument("--dir", default="~/hw-metrics")
+    ap.add_argument("--interval", type=float, default=1.0)
+    ap.add_argument("--cap-mb", type=float, default=2048)
+    ap.add_argument("--robot-url", default="http://127.0.0.1:8000")
+    ap.add_argument("--brain-url", default="http://127.0.0.1:8001/brain")
+    ap.add_argument("--secrets", default=None,
+                    help="a file holding LOCAL_SECRET, for the running mission's id")
+    ap.add_argument("--root", default="/", help=argparse.SUPPRESS)
+    ap.add_argument("--count", type=int, default=0, help=argparse.SUPPRESS)
+    a = ap.parse_args(argv)
+    if not a.interval > 0 or not a.cap_mb > 0:
+        ap.error("--interval and --cap-mb must be positive")
+
+    board = Board(a.root)
+    sampler = Sampler(board, a.robot_url, a.brain_url, read_secret(a.secrets))
+    writer = Writer(a.dir, int(a.cap_mb * 1024 * 1024))
+    stop = {"now": False}
+
+    def _stop(*_):
+        stop["now"] = True
+
+    signal.signal(signal.SIGTERM, _stop)
+    signal.signal(signal.SIGINT, _stop)
+    checkout = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    writer.write(start_row(board, checkout))
+    board.cpu()                                   # the first delta's baseline
+    n = 0
+    next_t = time.monotonic()
+    try:
+        while not stop["now"]:
+            next_t += a.interval
+            delay = next_t - time.monotonic()
+            if delay > 0:
+                time.sleep(delay)
+            else:
+                next_t = time.monotonic()          # behind: skip, never burst
+            if stop["now"]:
+                break
+            try:
+                writer.write(sampler.row())
+            except (OSError, ValueError) as e:    # a full disk, a non-finite value: say so, keep going
+                print(f"hw_metrics: write failed: {e}", file=sys.stderr, flush=True)
+            n += 1
+            if a.count and n >= a.count:
+                break
+    finally:
+        writer.close()
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

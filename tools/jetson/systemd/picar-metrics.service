@@ -1,0 +1,22 @@
+[Unit]
+Description=vision-picar hardware metrics, a row a second (tools/jetson/hw_metrics.py, 3.366)
+After=local-fs.target
+
+[Service]
+User=picar
+WorkingDirectory=/home/picar/vision-picar-service
+# Standard library only: the system python, so a broken .venv cannot stop it.
+# Not part of picar-stack (3.366): it keeps writing while the stack is down.
+ExecStart=/usr/bin/python3 -m tools.jetson.hw_metrics --dir /home/picar/hw-metrics --secrets /home/picar/.vision-picar-local-secrets
+Restart=always
+RestartSec=5
+Nice=10
+# Killed before the stack when memory runs out, after the local VLM (+1000).
+OOMScoreAdjust=500
+MemoryMax=200M
+TimeoutStopSec=5
+StandardOutput=append:/home/picar/.vision-picar-metrics.log
+StandardError=append:/home/picar/.vision-picar-metrics.log
+
+[Install]
+WantedBy=multi-user.target
