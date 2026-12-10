@@ -298,7 +298,10 @@ def write(out_dir: str, rollups: list, force: bool = False) -> list:
         os.makedirs(sub, exist_ok=True)
         p = os.path.join(sub, safe_name(r["id"], r["part"]))
         if r["kind"] == "day" and os.path.exists(p) and not force:
-            raise FileExistsError(f"{p} exists: another stretch of that day? pass --day-part, or --force")
+            with open(p) as f:
+                old = (json.load(f).get("provenance") or {}).get("tegrastats")
+            if old != (r.get("provenance") or {}).get("tegrastats"):    # a re-run of the same log is fine
+                raise FileExistsError(f"{p} holds another log: pass --day-part, or --force")
         with open(p, "w") as f:
             f.write(json.dumps(r, indent=1, sort_keys=True) + "\n")
         paths.append(p)

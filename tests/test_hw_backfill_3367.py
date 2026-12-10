@@ -140,10 +140,12 @@ def test_a_day_part_is_not_written_over(tmp_path):
     p.write_text(LINE)
     (d,) = bf.tegrastats_day(str(p), "America/Chicago", 900)
     bf.write(str(tmp_path / "o"), [d])
+    bf.write(str(tmp_path / "o"), [d])                      # the same log again: a re-run
+    other = {**d, "provenance": {**d["provenance"], "tegrastats": "another.log sha256 0"}}
     import pytest
     with pytest.raises(FileExistsError):
-        bf.write(str(tmp_path / "o"), [d])
-    bf.write(str(tmp_path / "o"), [d], force=True)
+        bf.write(str(tmp_path / "o"), [other])
+    bf.write(str(tmp_path / "o"), [other], force=True)
 
 
 def test_the_repeated_hour_of_a_fall_back_is_the_second_pass(tmp_path):
