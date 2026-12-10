@@ -25,8 +25,9 @@ DAY_RE = re.compile(r"^\d{8}$")
 MISSION_DAY_RE = re.compile(r"^(\d{8})t", re.IGNORECASE)
 
 # The KPI tiles: (key, metric, mark, label). `rise` is a counter's growth
-# within each rollup (hi - lo), summed; the robot server restarting resets
-# the counter, which only makes the sum an undercount.
+# within each rollup (hi - lo), summed. A rollup in which the counter went
+# back (a robot server restart) has no known rise: it is left out and
+# counted in `resets`, never read as hi - lo (`_rise`).
 KPIS = (
     ("tj_hi", "temp.tj", "hi", "Hottest tj"),
     ("vdd_in_hi", "power.VDD_IN", "hi", "Peak VDD_IN"),
@@ -58,9 +59,24 @@ def _num(v) -> Optional[float]:
     return float(v) if isinstance(v, (int, float)) and not isinstance(v, bool) else None
 
 
+def _rise(m: dict, lo: float, hi: float) -> Optional[float]:
+    """A counter's rise over one rollup: high minus low, when the low came
+    no later than the high. A low after the high means the counter went
+    back (the robot server restarted): its rise is unknown, and hi - lo
+    would count the old run's total as new (review of 3.367)."""
+    if hi == lo:
+        return 0.0
+    lo_at, hi_at = _num(m.get("lo_at")), _num(m.get("hi_at"))
+    if lo_at is not None and hi_at is not None and lo_at > hi_at:
+        return None
+    return hi - lo
+
+
 def combine(rollups: list, kind: str, rid: str) -> dict:
     """One rollup from several (a mission's parts, a week's days): lowest
-    low and highest high with their times, means weighted by count."""
+    low and highest high with their times, means weighted by count. `rise`
+    sums each part's known rise; `resets` counts the parts whose counter
+    went back, whose rise is left out."""
     out = {"kind": kind, "id": rid, "parts": len(rollups), "job": None,
            "start_wall": None, "end_wall": None, "rows": 0, "metrics": {}}
     for r in rollups:
@@ -75,11 +91,12 @@ def combine(rollups: list, kind: str, rid: str) -> dict:
             lo, hi, mean, n = _num(m.get("lo")), _num(m.get("hi")), _num(m.get("mean")), m.get("n")
             if lo is None or hi is None or mean is None or not isinstance(n, int) or n <= 0:
                 continue
+            rise = _rise(m, lo, hi)
             c = out["metrics"].get(name)
             if c is None:
                 out["metrics"][name] = {"unit": m.get("unit"), "lo": lo, "lo_at": m.get("lo_at"),
                                         "hi": hi, "hi_at": m.get("hi_at"), "mean": mean, "n": n,
-                                        "rise": hi - lo}
+                                        "rise": rise or 0.0, "resets": int(rise is None)}
                 continue
             if lo < c["lo"]:
                 c["lo"], c["lo_at"] = lo, m.get("lo_at")
@@ -87,7 +104,8 @@ def combine(rollups: list, kind: str, rid: str) -> dict:
                 c["hi"], c["hi_at"] = hi, m.get("hi_at")
             c["mean"] = (c["mean"] * c["n"] + mean * n) / (c["n"] + n)
             c["n"] += n
-            c["rise"] += hi - lo
+            c["rise"] += rise or 0.0
+            c["resets"] += int(rise is None)
     for c in out["metrics"].values():
         c["mean"] = round(c["mean"], 3)
         c["rise"] = round(c["rise"], 3)
@@ -126,7 +144,8 @@ def kpis(rollup: dict, missions: int) -> list:
         m = (rollup.get("metrics") or {}).get(metric) or {}
         out.append({"key": key, "label": label, "metric": metric, "mark": mark,
                     "value": _mark(rollup, metric, mark), "unit": m.get("unit"),
-                    "at": m.get(f"{mark}_at") if mark in ("lo", "hi") else None})
+                    "at": m.get(f"{mark}_at") if mark in ("lo", "hi") else None,
+                    "resets": m.get("resets", 0) if mark == "rise" else 0})
     out.append({"key": "missions", "label": "Missions and surveys", "metric": None,
                 "mark": None, "value": missions, "unit": "count", "at": None})
     return out
@@ -170,16 +189,29 @@ def flags(days: list, missions: list) -> list:
     return out
 
 
+BASELINE_DAYS = 7               # rss_growth's look-back, read before the window
+
+
 def trends(rollups: Iterable[dict], now: float, days: int) -> dict:
-    """The tab's whole answer for the last `days` UTC days up to `now`."""
-    first = (dt.datetime.fromtimestamp(now, tz=dt.timezone.utc).date()
-             - dt.timedelta(days=days - 1)).strftime("%Y%m%d")
-    day_list, parts = [], {}
+    """The tab's whole answer for the last `days` UTC days up to `now`.
+    Pass the BASELINE_DAYS before the window too: they are never listed,
+    only used so a window's first days get rss_growth's full look-back, the
+    same in a 14-day view as in a 90-day one (review of 3.367)."""
+    today = dt.datetime.fromtimestamp(now, tz=dt.timezone.utc).date()
+    first = (today - dt.timedelta(days=days - 1)).strftime("%Y%m%d")
+    base_first = (today - dt.timedelta(days=days - 1 + BASELINE_DAYS)).strftime("%Y%m%d")
+    day_list, baseline, parts = [], [], {}
     for r in rollups:
         if not isinstance(r, dict) or not isinstance(r.get("metrics"), dict):
             continue
+        if r.get("kind") == "day" and not DAY_RE.match(str(r.get("id"))):
+            continue                              # review: a bad id took the whole tab down
         d = day_of(r)
-        if d is None or d < first:
+        if d is None or d < base_first:
+            continue
+        if d < first:
+            if r.get("kind") == "day":
+                baseline.append(combine([r], "day", r["id"]))
             continue
         if r.get("kind") == "day":
             day_list.append(combine([r], "day", r["id"]))
@@ -193,8 +225,15 @@ def trends(rollups: Iterable[dict], now: float, days: int) -> dict:
     for d in day_list:
         by_week.setdefault(iso_week(d["id"]), []).append(d)
     weeks = [combine(v, "week", k) for k, v in sorted(by_week.items(), reverse=True)]
+    first_date = dt.date(int(first[:4]), int(first[4:6]), int(first[6:8]))
     for w, k in zip(weeks, sorted(by_week, reverse=True)):
         w["days"] = sorted(d["id"] for d in by_week[k])
+        # The window cut this week's start: its marks are of the days shown.
+        monday = dt.date.fromisocalendar(int(k[:4]), int(k[6:]), 1)
+        w["partial"] = monday < first_date
     period = combine(day_list, "period", f"{first}-")
+    in_window = {d["id"] for d in day_list}
+    flagged = [f for f in flags(day_list + baseline, missions)
+               if f["scope"] == "mission" or f["id"] in in_window]
     return {"days_asked": days, "first_day": first, "days": day_list, "missions": missions,
-            "weeks": weeks, "kpis": kpis(period, len(missions)), "flags": flags(day_list, missions)}
+            "weeks": weeks, "kpis": kpis(period, len(missions)), "flags": flagged}

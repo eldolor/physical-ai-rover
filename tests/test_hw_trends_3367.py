@@ -143,3 +143,44 @@ def test_the_route_refuses(client, monkeypatch):
         raise WalkStoreError("bucket unreachable")
     monkeypatch.setattr(store, "list_names", boom)
     assert _get(c).status_code == 503
+
+
+# ---------- the review of 3.367 ----------
+
+
+def test_a_counter_that_went_back_is_not_counted_as_a_rise():
+    """Review: a robot server restart (1,000 late ticks, then 0) read as a
+    rise of 1,000 on a day with none."""
+    ok = day("20261208", DEC9 - 86400, **{"robot.wheel.late_ticks": _m(2, 5, 3, 10, 10, 20, "count")})
+    reset = day("20261209", DEC9, **{"robot.wheel.late_ticks": _m(0, 1000, 400, 10, 50, 20, "count")})
+    t = ht.trends([ok, reset], DEC9 + 3600, 7)
+    (k,) = [k for k in t["kpis"] if k["key"] == "late_ticks_rise"]
+    assert k["value"] == 3 and k["resets"] == 1
+    assert [(f["id"], f["value"]) for f in t["flags"] if f["flag"] == "late_ticks"] == [("20261208", 3)]
+
+
+def test_a_day_with_a_bad_id_is_skipped_not_a_crash():
+    bad = day("today", DEC9, **{"temp.tj": _m(40, 50, 45, 10, 0, 0)})
+    good = day("20261209", DEC9, **{"temp.tj": _m(40, 50, 45, 10, 0, 0)})
+    t = ht.trends([bad, good], DEC9 + 3600, 7)
+    assert [d["id"] for d in t["days"]] == ["20261209"]
+
+
+def test_the_first_day_of_a_window_gets_its_full_baseline():
+    """Review: rss_growth on a window's first day depended on the window."""
+    days = [day("20261201", DEC9 - 8 * 86400, **{"proc.brain.rss": _m(900, 1000, 950, 10, 0, 1, "MB")}),
+            day("20261203", DEC9 - 6 * 86400, **{"proc.brain.rss": _m(900, 1300, 950, 10, 0, 1, "MB")})]
+    for window in (7, 14):
+        t = ht.trends(days, DEC9 + 3600, window)
+        fired = [f["id"] for f in t["flags"] if f["flag"] == "rss_growth"]
+        assert fired == ["20261203"], window
+        assert ("20261201" in [d["id"] for d in t["days"]]) == (window == 14)
+
+
+def test_a_week_cut_by_the_window_is_marked_partial():
+    days = [day(f"202612{d:02d}", DEC9 + (d - 9) * 86400, **{"temp.tj": _m(40, 50, 45, 10, 0, 0)})
+            for d in (7, 8, 9)]
+    t = ht.trends(days, DEC9 + 3600, 2)                       # the 8th and 9th: Tue, Wed of W50
+    assert [(w["id"], w["partial"]) for w in t["weeks"]] == [("2026-W50", True)]
+    t = ht.trends(days, DEC9 + 3600, 7)                       # from the 3rd: W50 (Mon the 7th) whole
+    assert [(w["id"], w["partial"]) for w in t["weeks"]] == [("2026-W50", False)]

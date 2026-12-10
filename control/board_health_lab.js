@@ -70,13 +70,15 @@
   }
   function label(r, group) {
     if (group === "day") return r.id.slice(0, 4) + "-" + r.id.slice(4, 6) + "-" + r.id.slice(6, 8);
+    if (group === "week" && r.partial) return r.id + " (part)";
     return r.id;
   }
 
   // ---------- KPIs ----------
   function renderKpis() {
     $("bh-kpis").innerHTML = (data.kpis || []).map(function (k) {
-      var foot = k.at ? when(k.at) : (k.key === "late_ticks_rise" ? "rise, summed over days" : "");
+      var foot = k.at ? when(k.at) : (k.key === "late_ticks_rise" ? "rise, summed over days"
+        + (k.resets ? "; " + k.resets + " day(s) with a counter reset not counted" : "") : "");
       return '<div class="card"><div class="label">' + esc(k.label) + '</div><div class="value">'
         + esc(fmt(k.value, k.unit)) + '</div><div class="foot">' + esc(foot) + '</div></div>';
     }).join("");
@@ -219,11 +221,50 @@
                 typeof s.cost_usd === "number" ? "$" + s.cost_usd.toFixed(4) : "",
                 s.written_at ? "written " + when(s.written_at) : ""].filter(Boolean).join(" · ");
     return '<div class="bh-summary-text">' + esc(s.text || "").replace(/\n/g, "<br>") + '</div>'
-      + '<p class="foot">' + esc(foot) + '</p>';
+      + '<p class="foot">' + esc(foot) + '</p>'
+      + (s.save_error ? '<p class="err">This summary was paid for but ' + esc(s.save_error)
+         + '. It is shown here once; Summary will ask to write it again.</p>' : "")
+      + (s.stale ? '<p class="status">The period\'s metrics have changed since this was written. '
+         + '<button type="button" class="bh-again">Write it again</button></p>' : "");
   }
 
   function summaryUrl(group, id) {
     return "metrics/hw-summary?scope=" + encodeURIComponent(group) + "&id=" + encodeURIComponent(id);
+  }
+
+  // The server's own reason, not a bare status (413, 502 and 503 each mean
+  // something different to the person reading it).
+  function failure(r) {
+    return r.json().then(function (b) { return new Error((b && b.detail) || "HTTP " + r.status); },
+                         function () { return new Error("HTTP " + r.status); });
+  }
+
+  var STILL = '<p class="status" role="status">Still writing. Open Summary again in a minute: '
+    + 'it is saved when done, and nothing more is paid.</p>';
+  var inFlight = {};     // scope + id: a POST this page has made and not heard back from
+
+  function write(group, id, again, cell) {
+    var key = group + " " + id;
+    if (inFlight[key]) { cell.innerHTML = STILL; return Promise.resolve(); }
+    var title = (again ? "Write the summary of " : "Write a summary of ") + group + " " + id + (again ? " again?" : "?");
+    return Lab.confirm(title, [
+      "One paid call to the walks service's judge model, on this period's metrics and the one before it.",
+      "The answer is saved, so this period is not paid for again."], "Write it").then(function (yes) {
+      if (!yes) return false;
+      if (inFlight[key]) { cell.innerHTML = STILL; return true; }
+      inFlight[key] = true;
+      cell.innerHTML = '<p class="status" role="status">Writing… (up to a minute)</p>';
+      return fetch("metrics/hw-summary", {
+        method: "POST", headers: Lab.headers({ "content-type": "application/json" }),
+        body: JSON.stringify({ scope: group, id: id, again: !!again }),
+      }).then(function (p) {
+        // 202: another tab or click is writing it; 504: the gateway gave up
+        // at 30 s while the service goes on and saves the answer.
+        if (p.status === 202 || p.status === 504) { cell.innerHTML = STILL; return true; }
+        if (!p.ok) return failure(p).then(function (e) { throw e; });
+        return p.json().then(function (s) { cell.innerHTML = summaryHtml(s); return true; });
+      }).finally(function () { delete inFlight[key]; });
+    });
   }
 
   function showSummary(btn) {
@@ -232,28 +273,22 @@
     var row = detailRow(tr, "bh-sum-row", '<p class="status" role="status">Reading the saved summary…</p>');
     if (!row) return;
     var cell = row.firstElementChild;
+    cell.dataset.scope = group;
+    cell.dataset.id = id;
+    if (inFlight[group + " " + id]) { cell.innerHTML = STILL; return; }
     fetch(summaryUrl(group, id), { headers: Lab.headers() }).then(function (r) {
+      if (r.status === 202) { cell.innerHTML = STILL; return; }
       if (r.ok) return r.json().then(function (s) { cell.innerHTML = summaryHtml(s); });
-      if (r.status !== 404) throw new Error("HTTP " + r.status);
-      return Lab.confirm("Write a summary of " + group + " " + id + "?", [
-        "One paid call to the walks service's judge model, on this period's metrics and the one before it.",
-        "The answer is saved, so this period is not paid for again."], "Write it").then(function (yes) {
-        if (!yes) { row.remove(); return; }
-        cell.innerHTML = '<p class="status" role="status">Writing… (up to a minute)</p>';
-        return fetch("metrics/hw-summary", {
-          method: "POST", headers: Lab.headers({ "content-type": "application/json" }),
-          body: JSON.stringify({ scope: group, id: id }),
-        }).then(function (p) {
-          if (p.ok) return p.json().then(function (s) { cell.innerHTML = summaryHtml(s); });
-          // The gateway gives up at 30 s; the service still saves the answer.
-          if (p.status === 504) {
-            cell.innerHTML = '<p class="status">Still writing. Open Summary again in a minute: it is saved when done.</p>';
-            return;
-          }
-          throw new Error("HTTP " + p.status);
-        });
-      });
+      if (r.status !== 404) return failure(r).then(function (e) { throw e; });
+      return write(group, id, false, cell).then(function (done) { if (done === false) row.remove(); });
     }).catch(function (e) {
+      cell.innerHTML = '<p class="err">Could not get a summary: ' + esc(e.message) + '</p>';
+    });
+  }
+
+  function again(btn) {
+    var cell = btn.closest("td");
+    write(cell.dataset.scope, cell.dataset.id, true, cell).catch(function (e) {
       cell.innerHTML = '<p class="err">Could not get a summary: ' + esc(e.message) + '</p>';
     });
   }
@@ -263,6 +298,7 @@
     if (!b) return;
     if (b.classList.contains("bh-marks")) showMarks(b);
     else if (b.classList.contains("bh-sum")) showSummary(b);
+    else if (b.classList.contains("bh-again")) again(b);
   });
 
   function renderAll() {

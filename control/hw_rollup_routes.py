@@ -28,6 +28,7 @@ answer) replaces itself: the board's copy is the same file.
 
 from __future__ import annotations
 
+import hashlib
 import json
 import re
 import time
@@ -144,8 +145,17 @@ class SummaryRequest(BaseModel):
     again: bool = False
 
 
+PENDING_S = 180                 # a marker older than this is a call that died
+
+
+def _sha(text: str) -> str:
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
 def summary_name(scope: str, rid: str) -> str:
-    return f"{scope}-{safe_id(rid)}.json"
+    """A readable name plus a hash of the whole id: `safe_id` alone maps
+    "a b" and "a_b" (and two ids sharing 112 characters) to one file."""
+    return f"{scope}-{safe_id(rid)[:80]}-{_sha(rid)[:12]}.json"
 
 
 def register_hw_rollup_routes(app, store, require_secret,
@@ -189,54 +199,108 @@ def register_hw_rollup_routes(app, store, require_secret,
         """3.367: the window's days, missions, weeks, KPIs and flags
         (`control/hw_trends.py`), for the Lab console's Board health tab."""
         now = time.time()
-        try:
-            rollups = read_window(store, now, days)
-        except (WalkStoreError, OSError) as e:
-            raise HTTPException(503, f"rollup store unreadable: {type(e).__name__}")
+        rollups = _read_or_503(now, days)
         return JSONResponse(hw_trends.trends(rollups, now, days))
+
+    def _read_or_503(now, days):
+        # The baseline days too (hw_trends.BASELINE_DAYS). Any store failure,
+        # botocore's included, is the store's: 503, never a bare 500.
+        try:
+            return read_window(store, now, days + hw_trends.BASELINE_DAYS)
+        except Exception as e:                    # noqa: BLE001 -- named in the answer
+            raise HTTPException(503, f"rollup store unreadable: {type(e).__name__}")
+
+    def _saved(name, rid):
+        """The saved object for this exact id, or None. A file whose `id` is
+        another period's is not this one's (two ids sharing a safe name)."""
+        try:
+            saved = store.read_json(SUMMARY_CONTAINER, name)
+        except Exception as e:                    # noqa: BLE001
+            raise HTTPException(503, f"summary store unreadable: {type(e).__name__}")
+        if not isinstance(saved, dict) or saved.get("id") != rid:
+            return None
+        return saved
+
+    def _pending(saved, now):
+        return bool(saved and saved.get("pending")
+                    and isinstance(saved.get("started_at"), (int, float))
+                    and now - saved["started_at"] < PENDING_S)
+
+    def _period_input(scope, rid, now):
+        """The model's input for a period as of now: (data, previous, flags)."""
+        trends = hw_trends.trends(_read_or_503(now, SUMMARY_DAYS), now, SUMMARY_DAYS)
+        rollup, previous, flags = hw_summary.pick(trends, scope, rid)
+        if rollup is None:
+            raise HTTPException(404, f"no {scope} {rid!r} in the last {SUMMARY_DAYS} days")
+        return hw_summary.build_input(rollup, previous, flags), previous, flags
 
     @router.get("/metrics/hw-summary", dependencies=[Depends(require_secret)])
     def get_summary(scope: Literal["mission", "day", "week"], id: str = Query(min_length=1, max_length=160)):
-        saved = store.read_json(SUMMARY_CONTAINER, summary_name(scope, id))
-        if not isinstance(saved, dict):
+        """The saved summary (200, with `stale` when the period's metrics
+        have changed since it was written), one being written (202), or
+        none (404). Never a model call."""
+        now = time.time()
+        saved = _saved(summary_name(scope, id), id)
+        if _pending(saved, now):
+            return JSONResponse({"pending": True, "started_at": saved["started_at"]}, status_code=202)
+        if not saved or not saved.get("text"):
             raise HTTPException(404, "no summary saved for that period")
-        return saved
+        try:
+            data, _, _ = _period_input(scope, id, now)
+            stale = _sha(data) != saved.get("input_sha")
+        except HTTPException:
+            stale = None                          # cannot tell; the text still stands
+        return {**saved, "saved": True, "stale": stale}
 
     @router.post("/metrics/hw-summary", dependencies=[Depends(require_secret)])
     def post_summary(req: SummaryRequest):
-        """3.367.C: one paid call for a period with no saved summary (or
-        `again`), never on its own; the answer is saved before it is
+        """3.367.C: one paid call for a period with no saved summary, or with
+        `again` when the saved one is stale; never on its own. A marker is
+        written before the call, so a second click or tab while it runs
+        gets 202, not a second call; the answer is saved before it is
         returned, so a gateway timeout loses nothing a GET cannot read."""
         name = summary_name(req.scope, req.id)
-        saved = store.read_json(SUMMARY_CONTAINER, name)
-        if isinstance(saved, dict) and not req.again:
-            return {**saved, "saved": True}
         now = time.time()
-        try:
-            rollups = read_window(store, now, SUMMARY_DAYS)
-        except (WalkStoreError, OSError) as e:
-            raise HTTPException(503, f"rollup store unreadable: {type(e).__name__}")
-        trends = hw_trends.trends(rollups, now, SUMMARY_DAYS)
-        scope_rollup, previous, flags = hw_summary.pick(trends, req.scope, req.id)
-        if scope_rollup is None:
-            raise HTTPException(404, f"no {req.scope} {req.id!r} in the last {SUMMARY_DAYS} days")
-        data = hw_summary.build_input(scope_rollup, previous, flags)
-        if len(data.encode("utf-8")) > hw_summary.MAX_INPUT_BYTES:
+        saved = _saved(name, req.id)
+        if _pending(saved, now):
+            return JSONResponse({"pending": True, "started_at": saved["started_at"]}, status_code=202)
+        data, previous, flags = _period_input(req.scope, req.id, now)
+        sha = _sha(data)
+        if saved and saved.get("text") and (not req.again or saved.get("input_sha") == sha):
+            return {**saved, "saved": True, "stale": saved.get("input_sha") != sha}
+        size = len(data.encode("utf-8"))
+        if size > hw_summary.MAX_INPUT_BYTES:
             raise HTTPException(413, "that period's metrics are too large to summarise")
         if summary_client is None or not model_id:
             raise HTTPException(503, "summaries are not configured here")
         try:
+            store.write_json(SUMMARY_CONTAINER, name, {"pending": True, "started_at": now,
+                                                       "scope": req.scope, "id": req.id})
+        except Exception as e:                    # noqa: BLE001 -- no marker, no call
+            raise HTTPException(503, f"summary store unwritable: {type(e).__name__}")
+        try:
             out = hw_summary.summarise(summary_client(), model_id, data, time.time)
         except Exception as e:                    # noqa: BLE001 -- named in the answer, nothing saved
+            _restore(name, saved, req)
             raise HTTPException(502, f"the model call failed: {type(e).__name__}")
-        out.update({"scope": req.scope, "id": req.id, "input_bytes": len(data),
+        out.update({"scope": req.scope, "id": req.id, "input_bytes": size, "input_sha": sha,
                     "previous_id": previous.get("id") if previous else None,
                     "flags": len(flags)})
         try:
             store.write_json(SUMMARY_CONTAINER, name, out)
-        except (WalkStoreError, OSError):
-            out["save_error"] = "not saved"       # the call was paid: still shown
-        return {**out, "saved": False}
+        except Exception as e:                    # noqa: BLE001 -- the call was paid: still shown
+            out["save_error"] = f"not saved: {type(e).__name__}"
+            _restore(name, saved, req)            # else the marker says "writing" for PENDING_S
+        return {**out, "saved": False, "stale": False}
+
+    def _restore(name, saved, req):
+        """Put back what was there before the marker (an older summary, or a
+        cleared marker), so a failed call neither blocks nor loses one."""
+        try:
+            store.write_json(SUMMARY_CONTAINER, name, saved or {"pending": False, "scope": req.scope,
+                                                                "id": req.id})
+        except Exception:                         # noqa: BLE001 -- the marker expires (PENDING_S)
+            pass
 
     app.include_router(router)
     return router

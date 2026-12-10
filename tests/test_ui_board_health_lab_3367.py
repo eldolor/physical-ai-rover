@@ -48,7 +48,7 @@ def _json(route, body, status=200):
     route.fulfill(status=status, content_type="application/json", body=json.dumps(body))
 
 
-def _open(browser, admin_server, viewport=PHONE, summary=None, post=None):
+def _open(browser, admin_server, viewport=PHONE, summary=None, post=None, get_status=None):
     context = browser.new_context(viewport=viewport)
     context.add_init_script('(() => { localStorage.setItem("vp_admin_secret", "test"); })();')
     page = context.new_page()
@@ -62,6 +62,8 @@ def _open(browser, admin_server, viewport=PHONE, summary=None, post=None):
 
     def hw_summary(route):
         if route.request.method == "GET":
+            if get_status:
+                return _json(route, *get_status)
             return _json(route, summary) if summary else _json(route, {"detail": "none"}, 404)
         return _json(route, *post) if post else _json(route, {**SAVED, "saved": False})
     page.route("**/metrics/hw-summary*", hw_summary)
@@ -147,3 +149,39 @@ def test_a_gateway_timeout_says_it_is_still_writing(browser, admin_server):
     sync_api.expect(page.locator(".bh-sum-row")).to_contain_text("Still writing")
     assert len(_posts(requests)) == 1 and errors == []
     page.context.close()
+
+
+# ---------- the review of 3.367 ----------
+
+
+def test_one_being_written_is_shown_as_writing_with_no_ask(browser, admin_server):
+    """Review: after a 504, Summary asked to pay again while the first call ran."""
+    page, requests, errors = _open(browser, admin_server, get_status=({"pending": True}, 202))
+    page.locator("#bh-table .bh-sum").first.click()
+    sync_api.expect(page.locator(".bh-sum-row")).to_contain_text("Still writing")
+    assert not page.locator("#confirm").is_visible()
+    assert _posts(requests) == [] and errors == []
+    page.context.close()
+
+
+def test_a_stale_summary_offers_to_write_it_again(browser, admin_server):
+    page, requests, errors = _open(browser, admin_server, summary={**SAVED, "stale": True})
+    page.locator("#bh-table .bh-sum").first.click()
+    sync_api.expect(page.locator(".bh-sum-row")).to_contain_text("have changed since this was written")
+    assert _posts(requests) == []
+    page.click(".bh-again")
+    confirm(page)
+    sync_api.expect(page.locator(".bh-summary-text")).to_contain_text("tj peaked")
+    assert len(_posts(requests)) == 1 and errors == []
+    page.context.close()
+
+
+def test_an_error_says_the_service_reason(browser, admin_server):
+    page, requests, errors = _open(browser, admin_server,
+                                   post=({"detail": "that period's metrics are too large to summarise"}, 413))
+    page.locator("#bh-table .bh-sum").first.click()
+    confirm(page)
+    sync_api.expect(page.locator(".bh-sum-row")).to_contain_text("too large to summarise")
+    assert errors == []
+    page.context.close()
+

@@ -68,9 +68,11 @@ def test_one_call_then_saved(setup):
     assert _post(c, scope="day", id=today).json()["saved"] is True
     assert c.get("/metrics/hw-summary", params={"scope": "day", "id": today}).json()["text"]
     assert len(fake.calls) == 1
-    # `again` asks once more.
-    assert _post(c, scope="day", id=today, again=True).json()["saved"] is False
-    assert len(fake.calls) == 2
+    # `again` on metrics that have not changed makes no call either.
+    assert _post(c, scope="day", id=today, again=True).json()["saved"] is True
+    assert len(fake.calls) == 1
+    sent = fake.calls[0]["messages"][0]["content"][0]["text"].split("\n\n")[-1]
+    assert out["input_bytes"] == len(sent.encode("utf-8"))         # bytes, not characters
 
 
 def test_the_prompt_holds_only_numbers_and_flags(setup):
@@ -111,7 +113,11 @@ def test_a_failed_call_saves_nothing(setup):
     fake.fail = True
     r = _post(c, scope="day", id=today)
     assert r.status_code == 502 and "RuntimeError" in r.text
-    assert store.list_names("metrics-hw-summary") == []
+    # The marker is cleared, not left to block: GET says none, a new POST calls.
+    assert c.get("/metrics/hw-summary", params={"scope": "day", "id": today}).status_code == 404
+    fake.fail = False
+    assert _post(c, scope="day", id=today).json()["saved"] is False
+    assert len(fake.calls) == 2
 
 
 def test_not_configured_is_503_with_no_call(tmp_path):
@@ -130,3 +136,73 @@ def test_the_secret_gates_both(tmp_path, monkeypatch):
     c = TestClient(create_app(store=LocalWalkStore(tmp_path / "w")))
     assert c.post("/metrics/hw-summary", json={"scope": "day", "id": "x"}).status_code == 401
     assert c.get("/metrics/hw-summary", params={"scope": "day", "id": "x"}).status_code == 401
+
+
+# ---------- the review of 3.367 ----------
+
+
+def test_a_call_in_flight_is_202_not_a_second_call(setup):
+    """Review: a 504 told the person to open Summary again; GET answered 404
+    and the page offered a second paid call while the first still ran."""
+    c, store, fake, today, _, _ = setup
+    from control.hw_rollup_routes import SUMMARY_CONTAINER, summary_name
+    store.write_json(SUMMARY_CONTAINER, summary_name("day", today),
+                     {"pending": True, "started_at": time.time() - 5, "scope": "day", "id": today})
+    assert c.get("/metrics/hw-summary", params={"scope": "day", "id": today}).status_code == 202
+    assert _post(c, scope="day", id=today).status_code == 202
+    assert fake.calls == []
+    # A marker older than PENDING_S is a call that died: no longer blocks.
+    store.write_json(SUMMARY_CONTAINER, summary_name("day", today),
+                     {"pending": True, "started_at": time.time() - 600, "scope": "day", "id": today})
+    assert _post(c, scope="day", id=today).json()["saved"] is False
+    assert len(fake.calls) == 1
+
+
+def test_a_summary_goes_stale_when_its_period_changes(setup):
+    """Review: a week summarised on Wednesday was shown on Sunday as if whole."""
+    c, store, fake, today, _, _ = setup
+    _post(c, scope="day", id=today)
+    q = {"scope": "day", "id": today}
+    assert c.get("/metrics/hw-summary", params=q).json()["stale"] is False
+    now = time.time()
+    store.write_json("metrics-hw-day", f"{today}.json",
+                     day(today, now - 60, **{"temp.tj": _m(41, 63, 50, 20, now - 50, now - 10)}))
+    got = c.get("/metrics/hw-summary", params=q).json()
+    assert got["stale"] is True and got["text"]
+    assert _post(c, scope="day", id=today).json()["stale"] is True          # shown, not paid
+    assert len(fake.calls) == 1
+    assert _post(c, scope="day", id=today, again=True).json()["saved"] is False
+    assert len(fake.calls) == 2
+
+
+def test_two_ids_with_one_safe_name_do_not_share_a_summary(setup):
+    from control.hw_rollup_routes import summary_name
+    assert summary_name("mission", "a b") != summary_name("mission", "a_b")
+    assert summary_name("mission", "x" * 150 + "1") != summary_name("mission", "x" * 150 + "2")
+
+
+def test_a_store_failure_is_503(setup, monkeypatch):
+    c, store, fake, today, _, _ = setup
+
+    def boom(*a, **k):
+        raise RuntimeError("SlowDown")          # botocore's ClientError is not an OSError
+    monkeypatch.setattr(store, "list_names", boom)
+    assert c.get("/metrics/hw-trends").status_code == 503
+    assert _post(c, scope="day", id=today).status_code == 503
+    assert fake.calls == []
+
+
+def test_a_failed_save_after_a_paid_call_says_so(setup, monkeypatch):
+    c, store, fake, today, _, _ = setup
+    real = store.write_json
+
+    def write(container, name, obj):
+        if obj.get("text"):
+            raise RuntimeError("AccessDenied")
+        return real(container, name, obj)
+    monkeypatch.setattr(store, "write_json", write)
+    out = _post(c, scope="day", id=today).json()
+    assert out["text"] and "not saved" in out["save_error"]
+    assert len(fake.calls) == 1
+    # The marker is cleared, so the page's "Summary will ask again" holds.
+    assert c.get("/metrics/hw-summary", params={"scope": "day", "id": today}).status_code == 404
