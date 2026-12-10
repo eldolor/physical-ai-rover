@@ -54,10 +54,10 @@ standing order (a handoff or standing file); CLAUDE.md and
 PARALLEL-SESSIONS.md; this skill. A brief may narrow a rule for a worker,
 never widen one.
 
-**Scopes.** As of 2026-12-03 three orchestrators run: ros-alignment
-(cloud), body-agnostic (cloud; Y steps, 3.266 on, also on the board), and
-desktop (home machines, REFERENCE D). One per scope, code and docs
-together. Take only your scope's steps. The weekly quota is shared. The
+**Scopes** are the Owner values in `docs/plans/ROADMAP.md` (2026-12-10):
+ros-alignment, body-agnostic (Y steps, 3.266 on) and physics-sim (cloud);
+desktop (home machines, REFERENCE D); missions (the Rover Missions desktop
+session). One per scope, code and docs together. Take only your scope's steps. The weekly quota is shared. The
 registry `ORCHESTRATORS.md`: update **your own row only** (docs-only push)
 when you start, hand over or change your worker count.
 
@@ -128,7 +128,7 @@ it. Order by your scope's list in ROADMAP.md "Next, per owner", then the
 user's dated asks; edit your own list (docs-only push) when you start, park
 or land a step, and your rows' Owner cells if a step changes hands.
 
-**New steps** only for: an item in 3b or your plan file; a follow-up a
+**New steps** only for: an item in your ROADMAP.md queue or your plan file; a follow-up a
 section file names (a failed criterion's next step, an open review
 finding); a bug with evidence. Never an unasked feature, refactor or tool.
 With none left: handoff, your row's slots to 0, go idle.

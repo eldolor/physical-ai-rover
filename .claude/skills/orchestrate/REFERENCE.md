@@ -124,6 +124,13 @@ Pause line at every wake (`SKILL.md` section 4). Its queue watcher (`HANDOFF-202
 "The queue") is an event source, not a timed check. Protocol for writers:
 append under "## Open requests"; move answered requests out of it.
 
+Since 2026-12-09 (the user) Rover work runs in its own desktop sessions:
+calibration and fixes in the Rover session, find missions in the missions
+session (2026-12-10). The desktop orchestrator runs no Rover step and asks
+those sessions before it takes the board lock. Desktop sessions report no
+`lineage`: the user starts the desktop successor (push the handoff, then one
+pop-up with the successor prompt).
+
 ## E. Bookkeeping after a merge (give it to a Sonnet subagent)
 
 * Move the section's line from CLAUDE.md 3b to `docs/guides/MERGED-STATE.md`
