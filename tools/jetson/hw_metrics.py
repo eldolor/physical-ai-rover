@@ -46,6 +46,11 @@ import urllib.error
 import urllib.request
 from typing import Callable, Optional
 
+try:                                              # run as a module (the unit) or a file
+    from tools.jetson.hw_rollup import Outbox, Rollups
+except ImportError:                               # pragma: no cover
+    from hw_rollup import Outbox, Rollups
+
 SCHEMA = 1
 # Per socket operation (urllib's timeout), up to three calls a row: a hung server
 # can stretch a row past its second, and the loop then skips, never bursts.
@@ -85,12 +90,33 @@ def _num(text: Optional[str]) -> Optional[float]:
         return None
 
 
+# 3.366.C: which service a process belongs to, by its command line. The ROS
+# container's processes are found by their cgroup instead (one container on
+# the board); dockerd's own `docker.service` cgroup does not match.
+SERVICES = (("robot", "robot.server:app"), ("brain", "control.brain_server:app"),
+            ("proxy", "service.tunnel.proxy:app"), ("local_vlm", "service.local_vlm"),
+            ("ngrok", "ngrok start"))
+CONTAINER_RE = re.compile(r"docker[-/][0-9a-f]{12,}")
+CLK_TCK = os.sysconf("SC_CLK_TCK") if hasattr(os, "sysconf") else 100
+PAGE = os.sysconf("SC_PAGE_SIZE") if hasattr(os, "sysconf") else 4096
+
+
 class Board:
     """The board's files, under `root` so the tests can fake them."""
 
-    def __init__(self, root: str = "/"):
+    def __init__(self, root: str = "/", self_pid: Optional[int] = None):
         self.root = root
         self._prev_cpu: Optional[dict] = None
+        self.self_pid = os.getpid() if self_pid is None else self_pid
+        self._prev_proc: dict = {}             # pid -> (starttime, cpu ticks, mono)
+        self.clock = time.monotonic
+        # pid -> service or None. Reading every process's command line each
+        # second cost the logger 5% of a core on the board (3.366.C); the
+        # cache is dropped every CLASSIFY_EVERY_S, so a reused pid is found.
+        self._svc: dict = {}
+        self._svc_at = None
+
+    CLASSIFY_EVERY_S = 60.0
 
     def p(self, *parts: str) -> str:
         return os.path.join(self.root, *parts)
@@ -196,6 +222,67 @@ class Board:
                 out["rpm"] = _num(_read(os.path.join(hw, "rpm")))
         return out
 
+    def _service(self, pid: int) -> Optional[str]:
+        if pid == self.self_pid:
+            return "metrics"
+        cmd = _read(self.p(f"proc/{pid}/cmdline"))
+        if cmd:
+            cmd = cmd.replace("\0", " ")
+            for name, needle in SERVICES:
+                if needle in cmd:
+                    return name
+        if CONTAINER_RE.search(_read(self.p(f"proc/{pid}/cgroup")) or ""):
+            return "ros"
+        return None
+
+    def procs(self) -> dict:
+        """CPU % (of one core, since the last call) and RSS (MB) summed per
+        service. A service's CPU is None until one of its processes has two
+        readings; a service with no process is left out."""
+        now = self.clock()
+        if self._svc_at is None or now - self._svc_at >= self.CLASSIFY_EVERY_S:
+            self._svc, self._svc_at = {}, now
+        out: dict = {}
+        seen = {}
+        live = set()
+        for entry in os.listdir(self.p("proc")):
+            if not entry.isdigit():
+                continue
+            pid = int(entry)
+            live.add(pid)
+            if pid not in self._svc:
+                self._svc[pid] = self._service(pid)
+            svc = self._svc[pid]
+            if svc is None:
+                continue
+            stat = _read(self.p(f"proc/{pid}/stat"))
+            statm = _read(self.p(f"proc/{pid}/statm"))
+            if not stat or not statm:
+                continue                          # gone between the listing and the read
+            try:
+                fields = stat[stat.rindex(")") + 2:].split()
+                ticks = int(fields[11]) + int(fields[12])          # utime + stime
+                start = int(fields[19])
+                rss_mb = int(statm.split()[1]) * PAGE / 1048576.0
+            except (ValueError, IndexError):
+                continue
+            seen[pid] = (start, ticks, now)
+            agg = out.setdefault(svc, {"cpu_pct": None, "rss_mb": 0.0, "pids": 0})
+            agg["rss_mb"] += rss_mb
+            agg["pids"] += 1
+            prev = self._prev_proc.get(pid)
+            if prev is not None and prev[0] == start and now > prev[2]:
+                pct = 100.0 * (ticks - prev[1]) / CLK_TCK / (now - prev[2])
+                agg["cpu_pct"] = (agg["cpu_pct"] or 0.0) + max(0.0, pct)
+        self._prev_proc = seen
+        for pid in [p for p in self._svc if p not in live]:
+            del self._svc[pid]
+        for agg in out.values():
+            agg["rss_mb"] = round(agg["rss_mb"], 1)
+            if agg["cpu_pct"] is not None:
+                agg["cpu_pct"] = round(agg["cpu_pct"], 1)
+        return out
+
     def throttle(self) -> dict:
         """Each throttle or alert cooling device's state, and the fan's."""
         out = {}
@@ -285,7 +372,7 @@ class Sampler:
         for key, read in (("boot_id", b.boot_id), ("uptime_s", b.uptime_s), ("load", b.load),
                           ("temp_c", b.temps_c), ("rails", b.rails), ("cpu", b.cpu),
                           ("gpu_load_pct", b.gpu_load_pct), ("mem_mb", b.memory_mb),
-                          ("fan", b.fan), ("throttle", b.throttle)):
+                          ("fan", b.fan), ("throttle", b.throttle), ("procs", b.procs)):
             try:
                 row[key] = read()
             except Exception as e:                # noqa: BLE001 -- recorded, not raised
@@ -460,6 +547,7 @@ def main(argv=None) -> int:
     ap.add_argument("--secrets", default=None,
                     help="a file holding LOCAL_SECRET, for the running mission's id")
     ap.add_argument("--root", default="/", help=argparse.SUPPRESS)
+    ap.add_argument("--no-rollups", action="store_true", help=argparse.SUPPRESS)
     ap.add_argument("--count", type=int, default=0, help=argparse.SUPPRESS)
     a = ap.parse_args(argv)
     if not a.interval > 0 or not a.cap_mb > 0:
@@ -482,11 +570,34 @@ def main(argv=None) -> int:
         except Exception as e:                    # noqa: BLE001 -- a full disk, a bad value: say so, keep going
             print(f"hw_metrics: row lost: {type(e).__name__}: {e}", file=sys.stderr, flush=True)
 
+    rollups = None
+    if not a.no_rollups:
+        try:
+            rollups = Rollups(a.dir)
+        except Exception as e:                    # noqa: BLE001 -- rows matter more than marks
+            print(f"hw_metrics: rollups off: {e}", file=sys.stderr, flush=True)
+    outbox = Outbox(a.dir, send=None)             # 3.366.E gives it a sender
+
+    def sample() -> dict:
+        row = sampler.row()
+        if rollups is not None:
+            try:
+                rollups.add(row)
+            except Exception as e:                # noqa: BLE001
+                print(f"hw_metrics: rollup failed: {type(e).__name__}: {e}",
+                      file=sys.stderr, flush=True)
+        try:
+            outbox.tick()
+        except Exception as e:                    # noqa: BLE001
+            print(f"hw_metrics: outbox failed: {e}", file=sys.stderr, flush=True)
+        return row
+
     write(lambda: start_row(board, checkout))
-    try:
-        board.cpu()                               # the first delta's baseline
-    except Exception:                             # noqa: BLE001
-        pass
+    for baseline in (board.cpu, board.procs):     # the first deltas' baselines
+        try:
+            baseline()
+        except Exception:                         # noqa: BLE001
+            pass
     n = 0
     next_t = time.monotonic()
     try:
@@ -499,13 +610,18 @@ def main(argv=None) -> int:
                 next_t = time.monotonic()          # behind: skip, never burst
             if stop["now"]:
                 break
-            write(sampler.row)
+            write(sample)
             n += 1
             if a.count and n >= a.count:
                 break
     finally:
         writer.close()
         writer.wait(3)
+        if rollups is not None:
+            try:
+                rollups.save()                    # carried on at the next start
+            except Exception:                     # noqa: BLE001
+                pass
     return 0
 
 

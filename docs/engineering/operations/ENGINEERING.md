@@ -368,7 +368,25 @@ gzipped and the directory held under 2,048 MB, oldest closed file first,
 never the open one. It is its own unit, not part of `picar-stack`, so it
 writes while the stack is down, and it only reads (`Restart=always`,
 `Nice=10`, `OOMScoreAdjust=500`, `MemoryMax=200M`).
-`tests/test_hw_metrics_3366.py`.
+Since 3.366.C each row also carries `procs`: CPU % (of one core) and RSS
+(MB) summed per service, matched by command line (`robot`, `brain`, `proxy`,
+`local_vlm`, `ngrok`, the logger as `metrics`) or, for the ROS container, by
+its `docker-<id>` cgroup; the classification is cached per pid for 60 s.
+`tools/jetson/hw_rollup.py` names about 40 metrics in a row (`temp.*`,
+`power.*`, `cpu.*`, `gpu.load`, `mem.*`, `fan.rpm`, `throttle.max`,
+`proc.<service>.cpu|rss`, `robot.wheel.*`, `robot.board.*`, `robot.lidar.*`,
+`robot.camera.age`, `robot.depth.*`, `robot.battery`, `brain.tick_age`,
+`mission.*`; a metric the row lacks is left out, never 0) and keeps, for
+each, the low and high water marks with their times, the mean and the count,
+in two rollups: one per mission or survey (by `mission_id`, closed when the
+id goes, changes or reports `running: false`) and one per UTC day. Closed
+rollups are written to `~/hw-metrics/rollups/<kind>-<id>.json` and copied
+to `~/hw-metrics/outbox/`; the open ones are saved to `rollups/open.json`
+every 10 rows, so a restart carries on. Each row also replaces
+`~/hw-metrics/latest.json` atomically: the metrics now, their units, and
+both open rollups' marks. A counter's rise in a rollup is `hi - lo` while
+the robot server did not restart.
+`tests/test_hw_metrics_3366.py`, `tests/test_hw_rollup_3366.py`.
 The rest is not built. `PLAN-brain-relocation.md` B5 lists what the units
 must cover: the robot server first, and the ROS
 container started only after `GET /wheels` reports `usable: true` (the
