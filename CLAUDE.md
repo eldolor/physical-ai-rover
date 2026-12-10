@@ -57,7 +57,8 @@ policy plus on-board perception) and a ROS 2 container (SLAM, nav2,
 `ros2_control`). A vision LLM on Amazon Bedrock is called only on triggers.
 The Jetson is in hand and measured; the Rover is in hand, on L0 bring-up
 (3.140's log; 3b).
-`docs/ARCHITECTURE.md` is the system on one page.
+`docs/ARCHITECTURE.md` is the system on one page; `docs/plans/ROADMAP.md` is
+what is next, by owner and by what it waits on.
 
 **Development is simulation-first:** build it, prove it with data in the
 simulator, then put it on the car. The simulator drives the same API the
@@ -206,6 +207,10 @@ merges adds the section's line there, not here.
   frame set before comparing configs, because the labelled corpus grows.
   `control/perception_eval.py` is the scorer; do not rewrite it in a
   scratchpad.
+* **Who works on what:** orchestrators and their scopes in
+  `docs/handoffs/ORCHESTRATORS.md`, each scope's queue in `docs/plans/ROADMAP.md`.
+  Rover work runs only in the Rover and missions desktop sessions (the user,
+  2026-12-09, 2026-12-10); others ask them before taking the board lock.
 * **Parallel sessions** share this repo and the Jetson. Each manages its
   own commits. **Read `docs/guides/PARALLEL-SESSIONS.md` before working on
   the plan** (the user, 2026-10-07). In short:
