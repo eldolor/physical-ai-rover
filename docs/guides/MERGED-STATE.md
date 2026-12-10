@@ -237,6 +237,8 @@ section's own file has the numbers, failed criteria and review rounds.
 
 * 3.359 (merged, NOT deployed): an end-of-mission debrief for every find and survey (`control/debrief.py`, recorded by `MissionRunner`): headline, the target funnel with the local models' peak score and near misses, the cloud ledger with local-versus-cloud agreement, time by activity and the survey's coverage; cost priced from `/navigate`'s `usage` where it came back, else estimated. `status.debrief`, `debrief.json` beside the report (`GET /mission/reports/{id}`), a Home card ("How the search went"). The simulator reads "sim ground truth" and claims no score. D1-D10 met; a twin view of past debriefs and a map pin are not built.
 
+* 3.364 (deployed, `d39bc03fe`): the twin's Find runs the explore policy by default (the picker stays in Engineer mode, Explore selected); a phone that never picked a policy gets the rule-based search only when the robot server answers 501 on `GET /world/goal`, and the start's toast says so. A saved policy is kept.
+
 ## ROS and maps
 
 * 3.38-3.40: smear 0.03 m. 3.67: inflation 0.35 m.
