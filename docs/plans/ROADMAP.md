@@ -99,8 +99,7 @@ lifts, all free on the board:
 2. 3.260.J, the dock return gives up a vetoed goal.
 3. 3.308.C, the search question every Nth free tick.
 4. 3.360.A, the localisation scorer.
-5. 3.248.C's simulator half (trust the lidar astern; shared with missions'
-   item 7, agree who takes it first).
+3.248.C (reversing on a clear lidar astern) is the missions queue's (item 7; the orchestrator, 2026-12-10).
 
 3.361.B to C are claimed by their own session. 3.307.C waits on the user's
 go-ahead on spending only (3.329.B is done).
