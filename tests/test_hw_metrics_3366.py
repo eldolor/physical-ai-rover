@@ -424,3 +424,19 @@ def test_main_survives_a_sampler_that_raises(board, tmp_path, monkeypatch, capsy
                     "--root", board.root, "--robot-url", "http://127.0.0.1:9",
                     "--brain-url", "http://127.0.0.1:9/brain"]) == 0
     assert capsys.readouterr().err.count("row lost: RuntimeError: bad") == 3
+
+
+def test_the_file_layout_is_found_once_a_minute(board):
+    """3.366.B: names and globs are read once and refreshed every
+    LAYOUT_EVERY_S (the logger's CPU on the board); values every row."""
+    now = [100.0]
+    board.clock = lambda: now[0]
+    assert board.temps_c()["tj-thermal"] == 52.62
+    _w(board.root, "sys/class/thermal/thermal_zone1/temp", "60000\n")
+    _w(board.root, "sys/class/thermal/thermal_zone9/type", "new-thermal\n")
+    _w(board.root, "sys/class/thermal/thermal_zone9/temp", "40000\n")
+    now[0] += 30
+    t = board.temps_c()
+    assert t["tj-thermal"] == 60.0 and "new-thermal" not in t      # a value now, a zone later
+    now[0] += hm.Board.LAYOUT_EVERY_S
+    assert board.temps_c()["new-thermal"] == 40.0

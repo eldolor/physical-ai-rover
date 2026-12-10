@@ -190,8 +190,11 @@ def write_atomic(path: str, data: dict) -> None:
     directory = os.path.dirname(path) or "."
     fd, tmp = tempfile.mkstemp(prefix=".tmp-", dir=directory)
     try:
+        # json.dumps, not json.dump: dump streams through the pure-Python
+        # encoder, and these files are written every second (3.366.B profile).
+        text = json.dumps(data, separators=(",", ":"), allow_nan=False)
         with os.fdopen(fd, "w", encoding="utf-8") as f:
-            json.dump(data, f, separators=(",", ":"), allow_nan=False)
+            f.write(text)
         os.replace(tmp, path)
     except BaseException:
         try:
