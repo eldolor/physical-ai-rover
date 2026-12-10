@@ -146,13 +146,21 @@ class Board:
     CLASSIFY_EVERY_S = 60.0
     LAYOUT_EVERY_S = 60.0
 
-    def _paths(self, key: str, find: Callable[[], list]) -> list:
+    def _paths(self, key: str, find: Callable[[], tuple]) -> list:
+        """`find() -> (paths, whole)`: kept for LAYOUT_EVERY_S only when
+        `whole` (every name read, review), else found again next row."""
         now = self.clock()
         at = self._layout_at.get(key)
         if at is None or now - at >= self.LAYOUT_EVERY_S:
-            self._layout[key] = find()
-            self._layout_at[key] = now
+            paths, whole = find()
+            self._layout[key] = paths
+            self._layout_at[key] = now if whole else None
         return self._layout[key]
+
+    def _refind(self, key: str) -> None:
+        """A value that could not be read: the next row finds the files
+        again (a driver rebound, its hwmon renumbered; review)."""
+        self._layout_at[key] = None
 
     def p(self, *parts: str) -> str:
         return os.path.join(self.root, *parts)
@@ -174,8 +182,12 @@ class Board:
         """Every thermal zone by type. A zone that cannot be read is None:
         this board's cv* zones answer EAGAIN."""
         def find():
-            return [(_read(os.path.join(z, "type")) or os.path.basename(z), os.path.join(z, "temp"))
-                    for z in sorted(glob.glob(self.p("sys/class/thermal/thermal_zone*")))]
+            found, whole = [], True
+            for z in sorted(glob.glob(self.p("sys/class/thermal/thermal_zone*"))):
+                kind = _read(os.path.join(z, "type"))
+                whole = whole and bool(kind)
+                found.append((kind or os.path.basename(z), os.path.join(z, "temp")))
+            return found, whole
         out = {}
         for kind, path in self._paths("temps", find):
             milli = _num(_read(path))
@@ -186,19 +198,24 @@ class Board:
         """The INA3221 channels that carry a label (VDD_IN and friends):
         volts in mV, current in mA, power in mW."""
         def find():
-            found = []
+            found, whole = [], True
             for hw in sorted(glob.glob(self.p("sys/bus/i2c/drivers/ina3221/*/hwmon/hwmon*"))):
                 for label_path in sorted(glob.glob(os.path.join(hw, "in*_label"))):
-                    n = re.search(r"in(\d+)_label$", label_path).group(1)
+                    m = re.search(r"in(\d+)_label$", label_path)
+                    if not m:
+                        continue
                     label = _read(label_path)
+                    whole = whole and label is not None
                     if label and not label.startswith("sum of"):
-                        found.append((label, os.path.join(hw, f"in{n}_input"),
-                                      os.path.join(hw, f"curr{n}_input")))
-            return found
+                        found.append((label, os.path.join(hw, f"in{m.group(1)}_input"),
+                                      os.path.join(hw, f"curr{m.group(1)}_input")))
+            return found, whole and bool(found)
         out = {}
         for label, in_path, curr_path in self._paths("rails", find):
             mv = _num(_read(in_path))
             ma = _num(_read(curr_path))
+            if mv is None or ma is None:
+                self._refind("rails")
             mw = round(mv * ma / 1000.0, 1) if mv is not None and ma is not None else None
             out[label] = {"mv": mv, "ma": ma, "mw": mw}
         return out
@@ -233,12 +250,15 @@ class Board:
 
     def gpu_load_pct(self) -> Optional[float]:
         """The GPU's load file counts in tenths of a percent."""
-        for path in self._paths("gpu", lambda: (
-                glob.glob(self.p("sys/devices/platform/*/17000000.gpu/load"))
-                + glob.glob(self.p("sys/devices/platform/17000000.gpu/load")))):
+        def find():
+            found = (glob.glob(self.p("sys/devices/platform/*/17000000.gpu/load"))
+                     + glob.glob(self.p("sys/devices/platform/17000000.gpu/load")))
+            return found, bool(found)
+        for path in self._paths("gpu", find):
             v = _num(_read(path))
             if v is not None:
                 return round(v / 10.0, 1)
+        self._refind("gpu")
         return None
 
     def memory_mb(self) -> dict:
@@ -258,17 +278,20 @@ class Board:
 
     def fan(self) -> dict:
         def find():
-            found = []
+            found, whole = [], True
             for hw in sorted(glob.glob(self.p("sys/class/hwmon/hwmon*"))):
                 name = _read(os.path.join(hw, "name"))
+                whole = whole and name is not None
                 if name == "pwmfan":
                     found.append(("pwm", os.path.join(hw, "pwm1")))
                 elif name == "pwm_tach":
                     found.append(("rpm", os.path.join(hw, "rpm")))
-            return found
+            return found, whole
         out = {"pwm": None, "rpm": None}
         for key, path in self._paths("fan", find):
             out[key] = _num(_read(path))
+            if out[key] is None:
+                self._refind("fan")
         return out
 
     def _service(self, pid: int) -> Optional[str]:
@@ -335,12 +358,13 @@ class Board:
     def throttle(self) -> dict:
         """Each throttle or alert cooling device's state, and the fan's."""
         def find():
-            found = []
+            found, whole = [], True
             for dev in sorted(glob.glob(self.p("sys/class/thermal/cooling_device*"))):
                 kind = _read(os.path.join(dev, "type"))
+                whole = whole and bool(kind)
                 if kind and ("throttle" in kind or "alert" in kind or kind == "pwm-fan"):
                     found.append((kind, os.path.join(dev, "cur_state")))
-            return found
+            return found, whole
         out = {}
         for kind, path in self._paths("throttle", find):
             out[kind] = _num(_read(path))

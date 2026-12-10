@@ -440,3 +440,25 @@ def test_the_file_layout_is_found_once_a_minute(board):
     assert t["tj-thermal"] == 60.0 and "new-thermal" not in t      # a value now, a zone later
     now[0] += hm.Board.LAYOUT_EVERY_S
     assert board.temps_c()["new-thermal"] == 40.0
+
+
+def test_a_name_that_could_not_be_read_is_not_kept(board):
+    """Review: a layout with a failed name read is found again next row."""
+    now = [100.0]
+    board.clock = lambda: now[0]
+    typ = os.path.join(board.root, "sys/class/thermal/thermal_zone1/type")
+    os.remove(typ)
+    assert "thermal_zone1" in board.temps_c()
+    _w(board.root, "sys/class/thermal/thermal_zone1/type", "tj-thermal\n")
+    now[0] += 1
+    assert "tj-thermal" in board.temps_c()
+
+
+def test_write_atomic_leaks_nothing_on_a_value_it_refuses(tmp_path):
+    from tools.jetson import hw_rollup as hr
+    before = len(os.listdir("/proc/self/fd"))
+    for _ in range(50):
+        with pytest.raises(ValueError):
+            hr.write_atomic(str(tmp_path / "x.json"), {"v": float("nan")})
+    assert len(os.listdir("/proc/self/fd")) <= before + 1
+    assert os.listdir(tmp_path) == []

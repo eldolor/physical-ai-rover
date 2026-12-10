@@ -188,11 +188,12 @@ def write_atomic(path: str, data: dict) -> None:
     """Replace `path` whole: a reader sees the old file or the new, never a
     part (criterion 4)."""
     directory = os.path.dirname(path) or "."
+    # json.dumps, not json.dump: dump streams through the pure-Python
+    # encoder, and these files are written every second (3.366.B profile).
+    # Encoded before the file is made, so a value it refuses leaks nothing.
+    text = json.dumps(data, separators=(",", ":"), allow_nan=False)
     fd, tmp = tempfile.mkstemp(prefix=".tmp-", dir=directory)
     try:
-        # json.dumps, not json.dump: dump streams through the pure-Python
-        # encoder, and these files are written every second (3.366.B profile).
-        text = json.dumps(data, separators=(",", ":"), allow_nan=False)
         with os.fdopen(fd, "w", encoding="utf-8") as f:
             f.write(text)
         os.replace(tmp, path)

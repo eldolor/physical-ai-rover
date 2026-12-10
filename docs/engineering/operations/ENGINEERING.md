@@ -369,7 +369,7 @@ gzipped and the directory held under 2,048 MB, oldest closed file first,
 never the open one. It is its own unit, not part of `picar-stack`, so it
 writes while the stack is down, and it only reads (`Restart=always`,
 `Nice=10`, `OOMScoreAdjust=500`, `MemoryMax=200M`).
-Since 3.366.C each row also carries `procs`: CPU % (of one core) and RSS
+Since 3.366.B the sysfs files each source reads (zone types, rail labels, the fan's and cooling devices' names, the GPU load file) are found once and found again every 60 s (`LAYOUT_EVERY_S`), at once after a name or a rail or fan value could not be read; values are read every row, so a new zone or rail can take up to 60 s to appear. Since 3.366.C each row also carries `procs`: CPU % (of one core) and RSS
 (MB) summed per service, matched by command line (`robot`, `brain`, `proxy`,
 `local_vlm`, `ngrok`, the logger as `metrics`) or, for the ROS container, by
 its `docker-<id>` cgroup; the classification is cached per pid for 60 s.
