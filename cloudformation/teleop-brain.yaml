@@ -212,6 +212,8 @@ Resources:
             - /teleop-brain/health
             # 3.163.B: the schedules (GET, PUT).
             - /teleop-brain/schedules
+            # 3.366.D: the board's metrics for the twin's Board health card.
+            - /teleop-brain/metrics
       Actions:
         - Type: forward
           TargetGroupArn: !Ref AlbTargetGroup
