@@ -141,7 +141,7 @@ required):
 | Method, path | Request | Response |
 |---|---|---|
 | `POST /metrics/runs` | `MetricsRun`: `run_id` (matches `^[A-Za-z0-9][A-Za-z0-9._-]{0,120}$`), `started_at`, `finished_at`, `git_revision`, `policy`, `config`, `outcome`, `cancelled_by` (`stop` or `dpad` when `outcome` is `cancelled`, else null; 3.76 C9 -- deploy the walks function before any brain sends it; a walks function that does not know the field (422, `extra_forbidden` on `cancelled_by`) gets the row again without it, so only the label is lost, never the run; a refused value is not retried), `steps`, `target_object`, `walk`, `stats` (the tier's stats verbatim; since `50b2293` `cloud_calls` includes one `arrival_confirmation` call per arrival the cloud decides, so a release comparison across that commit shows the step; since 3.80.C a clear local VLM answer, and since 3.98 a simulator arrival, make none). Extra fields are refused (422); a `run_id` that fails the pattern, or that the store refuses (`x..y`, 3.76 F7), is a 400 | `{stored, day}`. Stored in the walk store as container `metrics-YYYY-MM-DD` (one per UTC day, beside the walks), object `<run_id>.json` |
-| `POST /metrics/hw-rollups` | 3.366.E: one closed hardware/software metrics rollup from the board (`tools/jetson/hw_rollup.py`), behind the walks secret: `HwRollup` -- `schema` 1, `kind` `mission` or `day`, `id`, `job`, `start_wall`, `end_wall`, `rows`, `boot_ids`, `revisions`, `metrics` (name -> `unit`, `lo`, `lo_at`, `hi`, `hi_at`, `mean`, `n`). At most 64 KB (413); not JSON or not an object 400; extra fields or a wrong type 422; an `id` that is not a short safe name after the board's own `safe_name` rule 400. The board sets a 400, 413 or 422 aside as `.rejected` and retries anything else | `{stored}`. Container `metrics-hw-mission` or `metrics-hw-day` (the `metrics-` prefix keeps it out of the walks listing), object `<safe id>.json`; a repeat replaces it |
+| `POST /metrics/hw-rollups` | 3.366.E: one closed hardware/software metrics rollup from the board (`tools/jetson/hw_rollup.py`), behind the walks secret: `HwRollup` -- `schema` 1, `kind` `mission` or `day`, `id`, `part`, `job`, `start_wall`, `end_wall`, `rows`, `boot_ids`, `revisions`, `metrics` (name -> `unit`, `lo`, `lo_at`, `hi`, `hi_at`, `mean`, `n`). At most 64 KB (413); not JSON or not an object 400; extra fields or a wrong type 422; `part` 1-999, `lo`/`hi`/`mean` and their times finite (NaN or infinity 422). The id is made safe by the board's own rule (`safe_id` = `hw_rollup.safe_name`: other characters to `_`, `..` to `__`, an `x` before a first character that is not a letter or digit, at most 112, no trailing dot), so every id is stored; a store that fails is a 503. The board sets a 400, 413 or 422 aside as `.rejected` and retries anything else | `{stored}`. Container `metrics-hw-mission` or `metrics-hw-day` (the `metrics-` prefix keeps it out of the walks listing), object `<safe id>[.pN].json`; a repeat replaces it |
 | `GET /metrics/summary?days=14` | `days` clamped to 1..90 | `{days, runs, count}`, newest first, rows whole, never aggregated. A store that cannot be listed is a 503 naming the error, never "no runs" (3.76 F12) |
 
 **Health routes** (unauthenticated on both servers):
@@ -380,8 +380,13 @@ its `docker-<id>` cgroup; the classification is cached per pid for 60 s.
 `mission.*`; a metric the row lacks is left out, never 0) and keeps, for
 each, the low and high water marks with their times, the mean and the count,
 in two rollups: one per mission or survey (by `mission_id`, closed when the
-id goes, changes or reports `running: false`) and one per UTC day. Closed
-rollups are written to `~/hw-metrics/rollups/<kind>-<id>.json` and copied
+brain answers with no mission, another id or `running: false`; a row where
+the brain did not answer or its status could not be read stays in the open
+mission, which closes only after 120 s of that, `UNKNOWN_CLOSE_S`) and one
+per UTC day. Closed rollups are written to
+`~/hw-metrics/rollups/<kind>-<id>[.pN].json` (the id made safe and at most
+112 characters, the same rule as the route's; a mission id reopened after a
+close is part 2, never a replacement) and copied
 to `~/hw-metrics/outbox/`; the open ones are saved to `~/hw-metrics/rollups/open.json`
 every 10 rows, so a restart carries on. Each row also replaces
 `~/hw-metrics/latest.json` atomically: the metrics now, their units, and
@@ -390,7 +395,7 @@ the robot server did not restart. Since 3.366.E the unit passes
 `--rollup-url` (the walks API's `POST /metrics/hw-rollups` through CloudFront)
 and `--rollup-secrets` (`~/.vision-picar-serverless-secrets`, its
 `WALKS_SECRET`): a thread sends the outbox every 5 s, deletes a file only
-once it was stored, sets a 400/413/422 aside as `.rejected`, and backs off
+once it was stored (and only the copy it sent), sets a 400/413/422 aside as `.rejected`, and backs off
 from 30 s to 30 min on any other failure. No AWS key is on the board.
 `tests/test_hw_metrics_3366.py`, `tests/test_hw_rollup_3366.py`.
 The rest is not built. `PLAN-brain-relocation.md` B5 lists what the units

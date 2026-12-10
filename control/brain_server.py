@@ -2945,7 +2945,7 @@ def create_app(
             return JSONResponse({"configured": True, "stale": True, "age_s": None,
                                  "error": error})
         wall = latest.get("wall")
-        age = (time.time() - wall) if isinstance(wall, (int, float)) else None
+        age = (time.time() - wall) if isinstance(wall, (int, float)) and not isinstance(wall, bool) else None
         stale = age is None or not (-1.0 <= age <= METRICS_STALE_S)
         return JSONResponse({**latest, "configured": True, "stale": stale,
                              "age_s": round(age, 1) if age is not None else None})

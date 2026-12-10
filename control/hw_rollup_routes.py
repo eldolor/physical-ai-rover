@@ -39,20 +39,19 @@ from pydantic import BaseModel, Field, ValidationError
 from control.walk_store import METRICS_PREFIX, WalkStoreError
 
 MAX_BODY_BYTES = 64 * 1024
-# The board's `safe_name` (tools/jetson/hw_rollup.py), restated here: the
-# walks Lambda's bundle does not carry tools/.
-ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,159}$")
+ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,111}$")
+FINITE = Field(allow_inf_nan=False)
 CONTAINER = METRICS_PREFIX + "hw-"
 
 
 class Mark(BaseModel):
     model_config = {"extra": "forbid"}
     unit: str
-    lo: float
-    lo_at: Optional[float] = None
-    hi: float
-    hi_at: Optional[float] = None
-    mean: float
+    lo: float = FINITE
+    lo_at: Optional[float] = Field(default=None, allow_inf_nan=False)
+    hi: float = FINITE
+    hi_at: Optional[float] = Field(default=None, allow_inf_nan=False)
+    mean: float = FINITE
     n: int
 
 
@@ -65,6 +64,7 @@ class HwRollup(BaseModel):
     schema_version: Literal[1] = Field(alias="schema")
     kind: Literal["mission", "day"]
     id: str
+    part: int = Field(default=1, ge=1, le=999)
     job: Optional[str] = None
     start_wall: Optional[float] = None
     end_wall: Optional[float] = None
@@ -74,13 +74,22 @@ class HwRollup(BaseModel):
     metrics: dict[str, Mark]
 
 
-def object_name(rid: str) -> str:
-    """The board's file name for a rollup id: the same rule as its
-    `safe_name`, refused here if what is left is not a short safe name."""
-    name = re.sub(r"[^A-Za-z0-9._-]", "_", rid)[:160]
-    if not ID_RE.match(name) or ".." in name:
+def safe_id(rid: str) -> str:
+    """The board's `safe_name` (tools/jetson/hw_rollup.py), restated: the
+    walks Lambda's bundle does not carry tools/."""
+    name = re.sub(r"[^A-Za-z0-9._-]", "_", rid).replace("..", "__")
+    if not name[:1].isalnum():
+        name = "x" + name
+    return name[:112].rstrip(".") or "x"
+
+
+def object_name(rid: str, part: int = 1) -> str:
+    """The board's file name for a rollup, without the kind; always a name
+    the store takes, so a store error later is the store's, not the name's."""
+    name = safe_id(rid)
+    if not ID_RE.match(name) or ".." in name:     # pragma: no cover -- safe_id makes it so
         raise HTTPException(400, "id must be a short safe name")
-    return name + ".json"
+    return name + (f".p{part}" if part > 1 else "") + ".json"
 
 
 def register_hw_rollup_routes(app, store, require_secret) -> APIRouter:
@@ -104,14 +113,14 @@ def register_hw_rollup_routes(app, store, require_secret) -> APIRouter:
             rollup = HwRollup.model_validate(body)
         except ValidationError as e:
             raise HTTPException(422, f"not a rollup: {e.error_count()} error(s)")
-        name = object_name(rollup.id)
+        name = object_name(rollup.id, rollup.part)
         row = rollup.model_dump(by_alias=True)
         row["stored_at"] = time.time()
         container = CONTAINER + rollup.kind
         try:
             store.write_json(container, name, row)
-        except WalkStoreError:
-            raise HTTPException(400, "id must be a short safe name")
+        except (WalkStoreError, OSError) as e:    # review: the name was checked; this is the store
+            raise HTTPException(503, f"rollup store unwritable: {type(e).__name__}")
         return {"stored": f"{container}/{name}"}
 
     app.include_router(router)

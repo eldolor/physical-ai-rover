@@ -65,6 +65,34 @@ def test_a_day_rollup_goes_to_its_own_container(admin, tmp_path):
     assert _post(client, day).json() == {"stored": "metrics-hw-day/20261209.json"}
 
 
+def test_odd_ids_get_the_boards_own_safe_name(admin, tmp_path):
+    """Review: the route and the board name an id the same way, within the
+    store's 128 characters, so a long or odd id is stored, never refused."""
+    client, store = admin
+    closed = _closed(tmp_path)
+    for rid, want in (("...", "x__.json"), ("", "x.json"), ("_a", "x_a.json"),
+                      ("a" * 300, "a" * 112 + ".json")):
+        r = _post(client, {**closed, "id": rid})
+        assert r.json() == {"stored": f"metrics-hw-mission/{want}"}, (rid, r.text)
+        assert hr.safe_name(rid) + ".json" == want
+    assert _post(client, {**closed, "part": 2}).json() == {
+        "stored": "metrics-hw-mission/20261210T024355.812267Z-Running_shoes.p2.json"}
+
+
+def test_a_store_failure_is_retried_not_rejected(tmp_path, monkeypatch):
+    """Review: a store that fails answers 503, which the board retries."""
+    from control.walk_store import WalkStoreError
+    monkeypatch.setenv("APP_SHARED_SECRET", SECRET)
+    from control.admin_server import create_app
+    store = LocalWalkStore(tmp_path / "walks")
+
+    def boom(*a, **k):
+        raise WalkStoreError("bucket unreachable")
+    monkeypatch.setattr(store, "write_json", boom)
+    client = TestClient(create_app(store=store))
+    assert _post(client, _closed(tmp_path)).status_code == 503
+
+
 def test_the_secret_gates_it(admin, tmp_path):
     client, _ = admin
     assert _post(client, _closed(tmp_path), secret="wrong").status_code == 401
@@ -81,8 +109,10 @@ def test_bad_bodies_are_refused(admin, tmp_path):
     bad_mark = json.loads(json.dumps(closed))
     bad_mark["metrics"]["temp.tj"]["hi"] = "hot"
     assert _post(client, bad_mark).status_code == 422
-    assert _post(client, {**closed, "id": "..."}).status_code == 400
-    assert _post(client, {**closed, "id": ""}).status_code == 400
+    assert _post(client, {**closed, "part": 0}).status_code == 422
+    nan = json.loads(json.dumps(closed))
+    nan["metrics"]["temp.tj"]["hi"] = float("nan")
+    assert _post(client, None, raw=json.dumps(nan).encode()).status_code == 422
     big = {**closed, "revisions": ["x" * 70000]}
     assert _post(client, big).status_code == 413
     assert store.list_names("metrics-hw-mission") == []

@@ -434,6 +434,8 @@ class Writer:
         self._rows = 0
         self._torn = False
         self._gz: Optional[threading.Thread] = None
+        self._gz_lock = threading.Lock()
+        self._gz_again = False
         self.path: Optional[str] = None
         for name in os.listdir(self.directory):   # a gzip a kill cut short (review)
             if name.endswith(".gz.tmp"):
@@ -453,9 +455,9 @@ class Writer:
         n = max(taken, default=0) + 1
         name = f"hw-{day}.jsonl" if n == 1 else f"hw-{day}-{n}.jsonl"
         path = os.path.join(self.directory, name)
+        self.path = path                          # review: before it exists, so the gzip thread never takes it
         self._f = open(path, "a", encoding="utf-8")
         self._day = day
-        self.path = path
         self._rows = 0
         self._housekeep()
 
@@ -486,18 +488,29 @@ class Writer:
         """Prune now, then gzip the closed files on a thread (review: a big
         day's gzip inside the loop left a gap at every midnight), pruning
         again once it is done. Failures are said, never raised."""
+        with self._gz_lock:
+            if self._gz is not None and self._gz.is_alive():
+                self._gz_again = True             # review: it goes round once more, then prunes
+                return
         self._safe(self._prune)
-        if self._gz is not None and self._gz.is_alive():
-            return
+
         def job():
-            self._safe(self._compress_closed)
-            self._safe(self._prune)
-        self._gz = threading.Thread(target=job, name="hw-metrics-gzip", daemon=True)
-        self._gz.start()
+            while True:
+                self._safe(self._compress_closed)
+                self._safe(self._prune)
+                with self._gz_lock:
+                    if not self._gz_again:
+                        self._gz = None
+                        return
+                    self._gz_again = False
+        with self._gz_lock:
+            self._gz = threading.Thread(target=job, name="hw-metrics-gzip", daemon=True)
+            self._gz.start()
 
     def wait(self, timeout: Optional[float] = None) -> None:
-        if self._gz is not None:
-            self._gz.join(timeout)
+        gz = self._gz
+        if gz is not None:
+            gz.join(timeout)
 
     @staticmethod
     def _safe(fn) -> None:
@@ -526,7 +539,10 @@ class Writer:
             return (m.group(1), int(m.group(2) or 1))
 
         sizes = {}
-        for n in self._files():
+        names = set(self._files())
+        for n in names:
+            if n + ".gz" in names:                # a gzip mid-way: the day once, not twice
+                continue
             try:
                 sizes[n] = os.path.getsize(os.path.join(self.directory, n))
             except OSError:                       # the gzip thread moved it meanwhile
@@ -609,7 +625,11 @@ def main(argv=None) -> int:
         else:
             print("hw_metrics: no WALKS_SECRET: rollups stay in the outbox",
                   file=sys.stderr, flush=True)
-    outbox = Outbox(a.dir, send=send)
+    try:
+        outbox = Outbox(a.dir, send=send)
+    except Exception as e:                        # noqa: BLE001 -- rows matter more than the backup
+        print(f"hw_metrics: no outbox: {e}", file=sys.stderr, flush=True)
+        send = None
 
     def sample() -> dict:
         row = sampler.row()

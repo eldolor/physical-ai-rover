@@ -5390,17 +5390,23 @@ import { createReading, readingView } from "./js/reading.js";
   }
   async function pollBoardHealth() {
     if (!engineerMode() || !state.brainConnected || document.hidden) {
-      if (!state.brainConnected) hideBoardHealth();
+      if (!state.brainConnected || !engineerMode()) hideBoardHealth();
       return;
     }
     const now = Date.now();
     if (boardInFlight || now < boardNextAt) return;
     boardInFlight = true;
     boardNextAt = now + (state.brainMissionRunning ? BOARD_MISSION_MS : BOARD_IDLE_MS);
+    const asked = state.brainUrl;
+    // Thermos: an answer that lands after a disconnect, a new brain or
+    // operator mode is dropped, never drawn.
+    const current = () => state.brainConnected && state.brainUrl === asked && engineerMode();
     try {
-      renderBoardHealth(await brainApi("GET", "/metrics"));
+      const m = await brainApi("GET", "/metrics");
+      if (current()) renderBoardHealth(m); else hideBoardHealth();
     } catch (e) {
-      if (e.status === 404) { hideBoardHealth(); boardNextAt = Date.now() + BOARD_MISSING_MS; }
+      if (!current()) hideBoardHealth();
+      else if (e.status === 404) { hideBoardHealth(); boardNextAt = Date.now() + BOARD_MISSING_MS; }
       else if (!brainGone(e)) renderBoardHealth({ configured: true, stale: true, error: e.message });
     } finally {
       boardInFlight = false;

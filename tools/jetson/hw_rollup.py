@@ -109,8 +109,8 @@ def metrics_of(row: dict) -> dict:
 
 
 class Rollup:
-    def __init__(self, kind: str, rid: str, job: Optional[str] = None):
-        self.kind, self.id, self.job = kind, rid, job
+    def __init__(self, kind: str, rid: str, job: Optional[str] = None, part: int = 1):
+        self.kind, self.id, self.job, self.part = kind, rid, job, part
         self.start_wall: Optional[float] = None
         self.end_wall: Optional[float] = None
         self.rows = 0
@@ -143,7 +143,8 @@ class Rollup:
             s["n"] += 1
 
     def to_dict(self) -> dict:
-        return {"schema": SCHEMA, "kind": self.kind, "id": self.id, "job": self.job,
+        return {"schema": SCHEMA, "kind": self.kind, "id": self.id, "part": self.part,
+                "job": self.job,
                 "start_wall": self.start_wall, "end_wall": self.end_wall, "rows": self.rows,
                 "boot_ids": list(self.boot_ids), "revisions": list(self.revisions),
                 "metrics": {name: {"unit": s["unit"], "lo": s["lo"], "lo_at": s["lo_at"],
@@ -153,7 +154,7 @@ class Rollup:
 
     @classmethod
     def from_dict(cls, d: dict) -> "Rollup":
-        r = cls(d["kind"], d["id"], d.get("job"))
+        r = cls(d["kind"], d["id"], d.get("job"), int(d.get("part") or 1))
         r.start_wall, r.end_wall, r.rows = d.get("start_wall"), d.get("end_wall"), d.get("rows", 0)
         r.boot_ids = list(d.get("boot_ids") or [])
         r.revisions = list(d.get("revisions") or [])
@@ -163,8 +164,24 @@ class Rollup:
         return r
 
 
+# The walk store takes a name of at most 128 characters (`SAFE_NAME`), and
+# the object is `<safe id>[.pN].json`: 112 leaves room (review).
+SAFE_ID_LEN = 112
+# A mission whose state cannot be read (the brain did not answer, or its
+# status could not be read) stays open this long before it is closed.
+UNKNOWN_CLOSE_S = 120.0
+
+
 def safe_name(rid: str) -> str:
-    return re.sub(r"[^A-Za-z0-9._-]", "_", rid)[:160] or "_"
+    """Same rule as `control/hw_rollup_routes.py` `safe_id`."""
+    name = re.sub(r"[^A-Za-z0-9._-]", "_", rid).replace("..", "__")
+    if not name[:1].isalnum():
+        name = "x" + name
+    return name[:SAFE_ID_LEN].rstrip(".") or "x"   # never ".." before ".json"
+
+
+def file_name(kind: str, rid: str, part: int) -> str:
+    return f"{kind}-{safe_name(rid)}" + (f".p{part}" if part > 1 else "") + ".json"
 
 
 def write_atomic(path: str, data: dict) -> None:
@@ -205,6 +222,7 @@ class Rollups:
         self.mission: Optional[Rollup] = None
         self.day: Optional[Rollup] = None
         self._since_save = 0
+        self._unknown_since: Optional[float] = None
         self._load()
 
     def _load(self) -> None:
@@ -233,17 +251,37 @@ class Rollups:
             self.day = Rollup("day", day)
         self.day.add(row, metrics)
 
-        mission = row.get("mission") if isinstance(row.get("mission"), dict) else {}
+        # Review (both): only a mission the brain said ended, or another
+        # mission, closes the open one. A row where the brain did not answer,
+        # or its status could not be read, is unknown: it stays in the open
+        # mission, which closes only after UNKNOWN_CLOSE_S of nothing else.
+        brain = row.get("brain") if isinstance(row.get("brain"), dict) else {"error": "none"}
+        mission = row.get("mission")
+        unknown = "error" in brain or (isinstance(mission, dict) and "error" in mission)
+        mission = mission if isinstance(mission, dict) and not unknown else {}
         mid = mission.get("mission_id") if isinstance(mission.get("mission_id"), str) else None
         if mission.get("running") is False:
             mid = None
-        if self.mission is not None and self.mission.id != mid:
-            closed.append(self._close(self.mission))
-            self.mission = None
-        if mid is not None:
-            if self.mission is None:
-                self.mission = Rollup("mission", mid, mission.get("job"))
-            self.mission.add(row, metrics)
+        if unknown:
+            if self._unknown_since is None:
+                self._unknown_since = wall
+            if self.mission is not None and wall - self._unknown_since > UNKNOWN_CLOSE_S:
+                closed.append(self._close(self.mission))
+                self.mission = None
+            if self.mission is not None:
+                self.mission.add(row, metrics)
+        else:
+            self._unknown_since = None
+            if self.mission is not None and self.mission.id != mid:
+                closed.append(self._close(self.mission))
+                self.mission = None
+            if mid is not None:
+                if self.mission is None:
+                    part = 1
+                    while os.path.exists(os.path.join(self.rollup_dir, file_name("mission", mid, part))):
+                        part += 1                 # a reopened id never replaces its first part
+                    self.mission = Rollup("mission", mid, mission.get("job"), part)
+                self.mission.add(row, metrics)
 
         self._since_save += 1
         if closed or self._since_save >= self.save_every:
@@ -253,7 +291,7 @@ class Rollups:
 
     def _close(self, r: Rollup) -> dict:
         d = r.to_dict()
-        name = f"{r.kind}-{safe_name(r.id)}.json"
+        name = file_name(r.kind, r.id, r.part)
         write_atomic(os.path.join(self.rollup_dir, name), d)
         write_atomic(os.path.join(self.outbox_dir, name), d)
         return d
@@ -269,7 +307,7 @@ class Rollups:
             if r is None:
                 return None
             d = r.to_dict()
-            return {"id": d["id"], "job": d["job"], "start_wall": d["start_wall"],
+            return {"id": d["id"], "part": d["part"], "job": d["job"], "start_wall": d["start_wall"],
                     "rows": d["rows"],
                     "metrics": {n: {"lo": s["lo"], "hi": s["hi"], "lo_at": s["lo_at"],
                                     "hi_at": s["hi_at"]} for n, s in d["metrics"].items()}}
@@ -321,6 +359,7 @@ class Outbox:
             path = os.path.join(self.dir, name)
             try:
                 with open(path, encoding="utf-8") as f:
+                    seen = os.fstat(f.fileno())
                     body = json.load(f)
             except (OSError, ValueError):
                 try:
@@ -343,8 +382,10 @@ class Outbox:
                 self.wait = min(self.max, max(self.base, self.wait * 2))
                 self.next_try = self.clock() + self.wait
                 return sent
-            try:
-                os.remove(path)
+            try:                                          # review: never a newer copy than was sent
+                now = os.stat(path)
+                if (now.st_ino, now.st_mtime_ns) == (seen.st_ino, seen.st_mtime_ns):
+                    os.remove(path)
             except OSError:
                 pass
             sent += 1

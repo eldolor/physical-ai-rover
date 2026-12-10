@@ -313,3 +313,44 @@ def test_procs_classifies_a_pid_once_until_the_cache_expires(tmp_path, monkeypat
     t["now"] = 1.0 + hm.Board.CLASSIFY_EVERY_S
     b.procs()
     assert calls == [10, 10]
+
+
+def test_a_missed_brain_poll_keeps_the_mission_open(tmp_path):
+    """Review (both reviewers): a row where the brain did not answer, or
+    its status could not be read, is unknown; the mission stays open, and
+    its peak survives."""
+    r = hr.Rollups(str(tmp_path))
+    run = {"mission_id": "m1", "job": "find", "running": True}
+    assert r.add(_row(DEC9 + 1, tj=60.0, mission=run)) == []
+    assert r.add(_row(DEC9 + 2, tj=58.0, brain={"error": "timed out"})) == []
+    assert r.add(_row(DEC9 + 3, tj=57.0, mission={"error": "HTTP 401"})) == []
+    assert r.add(_row(DEC9 + 4, tj=51.0, mission=run)) == []
+    (closed,) = r.add(_row(DEC9 + 5))                 # the brain says no mission
+    assert closed["metrics"]["temp.tj"]["hi"] == 60.0 and closed["rows"] == 4
+    assert closed["part"] == 1
+    assert sorted(os.listdir(tmp_path / "outbox")) == ["mission-m1.json"]
+
+
+def test_a_long_silence_closes_and_a_reopen_is_part_two(tmp_path):
+    r = hr.Rollups(str(tmp_path))
+    run = {"mission_id": "m1", "job": "find", "running": True}
+    r.add(_row(DEC9 + 1, tj=60.0, mission=run))
+    assert r.add(_row(DEC9 + 2, brain={"error": "down"})) == []
+    (closed,) = r.add(_row(DEC9 + 2 + hr.UNKNOWN_CLOSE_S + 1, brain={"error": "down"}))
+    assert closed["metrics"]["temp.tj"]["hi"] == 60.0
+    r.add(_row(DEC9 + 300, tj=40.0, mission=run))     # the brain is back, same mission
+    (again,) = r.add(_row(DEC9 + 301))
+    assert again["part"] == 2 and again["metrics"]["temp.tj"]["hi"] == 40.0
+    assert sorted(os.listdir(tmp_path / "rollups")) == [
+        "mission-m1.json", "mission-m1.p2.json", "open.json"]
+
+
+def test_the_outbox_never_removes_a_newer_copy_than_it_sent(tmp_path):
+    (tmp_path / "outbox").mkdir()
+    path = tmp_path / "outbox" / "x.json"
+    path.write_text('{"v": 1}')
+
+    def send(name, body):                             # the main thread replaces it meanwhile
+        hr.write_atomic(str(path), {"v": 2})
+    assert hr.Outbox(str(tmp_path), send).tick() == 1
+    assert json.loads(path.read_text()) == {"v": 2}
