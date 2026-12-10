@@ -370,6 +370,7 @@ numbered 3.18 here. New sections: `python tools/plan_section.py new`
 | [3.364](3.364-find-explore-default.md) | Find defaults to the explore policy on the twin |
 | [3.366](3.366-hw-metrics.md) | Hardware metrics logger on the board |
 | [3.367](3.367-board-health-tab.md) | Board health tab in the Lab console: rollup trends, KPIs, flags and on-demand summaries |
+| [3.370](3.370-mission-backlog.md) | Rover find missions: the backlog from the 12-06 to 12-10 runs, in order |
 <!-- /sections -->
 
 ## By category
@@ -554,6 +555,7 @@ board --category <name>` lists one category's open steps.
 | [3.357](3.357-rover-mission-frames.md) | Record the Rover's missions and surveys: the hardware body keeps its camera frames as a walk |
 | [3.359](3.359-mission-debrief.md) | End-of-mission debrief: key statistics after every find and survey |
 | [3.364](3.364-find-explore-default.md) | Find defaults to the explore policy on the twin |
+| [3.370](3.370-mission-backlog.md) | Rover find missions: the backlog from the 12-06 to 12-10 runs, in order |
 
 ### `perception`: tiers, the local VLM, cloud calls, privacy
 
