@@ -11,6 +11,9 @@
      Published at /admin, /metrics and /lab (service/static/assets.json);
      lab.js opens the tab the path names. ui.css is the project's tokens and
      shared components, lab.css this page's own rules (tokens only). -->
+<script>/* 3.371: the theme the person chose, applied before first paint. */
+(function () { try { var t = localStorage.getItem("vp_theme");
+  if (t === "light" || t === "dark") document.documentElement.setAttribute("data-theme", t); } catch (e) {} })();</script>
 <link rel="stylesheet" href="ui.css">
 <link rel="stylesheet" href="lab.css">
 </head>
@@ -19,7 +22,10 @@
 
 <main class="lab">
   <header class="lab-head">
-    <h1>Lab</h1>
+    <div class="lab-head-row">
+      <h1>Lab</h1>
+      <button type="button" class="theme-toggle" id="theme-toggle">Theme: System</button>
+    </div>
     <p class="lab-sub">Recorded walks, their scores and replays, every mission's metrics, and evaluation media.</p>
   </header>
 

@@ -17,6 +17,9 @@
 <meta name="theme-color" content="#F2F4F7" media="(prefers-color-scheme: light)">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<script>/* 3.371: the theme the person chose, applied before first paint. */
+(function () { try { var t = localStorage.getItem("vp_theme");
+  if (t === "light" || t === "dark") document.documentElement.setAttribute("data-theme", t); } catch (e) {} })();</script>
 <link rel="stylesheet" href="ui.css">
 <link rel="stylesheet" href="twin.css">
 <!-- 3.132 Stage 2B: app.js's modules, fetched beside it rather than after
@@ -69,6 +72,7 @@
       <div class="mission-summary" id="mission-summary">No rooms searched yet.</div>
     </div>
     <div class="header-actions">
+      <button type="button" class="theme-toggle" id="theme-toggle">Theme: System</button>
       <button class="conn-dot" id="header-conn-dot"><span class="dot"></span><span id="header-conn-text">Not connected</span></button>
     </div>
   </header>
@@ -927,6 +931,10 @@
         </span>
         <input type="checkbox" id="cfg-debug-readouts" class="switch">
       </label>
+      <!-- 3.371: the Lab console (recorded walks, metrics, board health), Engineer mode only. -->
+      <div class="btn-row eng-only" style="margin-top:8px;">
+        <a class="ghost lab-link" id="lab-link" href="/lab" target="_blank" rel="noopener">Lab console</a>
+      </div>
     </div>
 
     <div class="panel">

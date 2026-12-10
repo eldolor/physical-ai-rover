@@ -419,3 +419,6 @@ button.link { background: none; border: 0; padding: 0; color: var(--accent-prima
   #bh-checks td:first-child::before { content: none; }
   #bh-checks td:first-child .foot { font-weight: 400; }
 }
+
+/* 3.371 */
+.lab-head-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }

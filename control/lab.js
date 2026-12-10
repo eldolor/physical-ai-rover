@@ -314,6 +314,31 @@
     return out;
   };
 
+  // 3.371: System / Light / Dark, kept in this browser (`vp_theme`, shared
+  // with the twin on one origin); the head's inline script applies it before
+  // first paint. System removes data-theme, so prefers-color-scheme decides.
+  (function () {
+    var btn = document.getElementById("theme-toggle");
+    if (!btn) return;
+    var ORDER = ["system", "light", "dark"], NAMES = { system: "System", light: "Light", dark: "Dark" };
+    var now = "system";
+    try { now = localStorage.getItem("vp_theme") || "system"; } catch (e) { /* private mode */ }
+    if (ORDER.indexOf(now) < 0) now = "system";
+    function show() {
+      btn.textContent = "Theme: " + NAMES[now];
+      btn.setAttribute("aria-label", "Theme: " + NAMES[now] + ". Change theme");
+    }
+    btn.addEventListener("click", function () {
+      now = ORDER[(ORDER.indexOf(now) + 1) % ORDER.length];
+      if (now === "system") document.documentElement.removeAttribute("data-theme");
+      else document.documentElement.setAttribute("data-theme", now);
+      try { localStorage.setItem("vp_theme", now); } catch (e) { /* shown, not kept */ }
+      show();
+      window.dispatchEvent(new Event("vp-theme"));
+    });
+    show();
+  })();
+
   window.Lab = Lab;
 
   // The page opens on the tab its address names, then connects with whatever

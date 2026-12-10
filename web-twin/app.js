@@ -9029,6 +9029,43 @@ import { createReading, readingView } from "./js/reading.js";
       if (fpvShowingPlaceholder) renderFpvPlaceholder(fpvPlaceholderMessage);
     });
   } catch (e) { /* an old browser without addEventListener on MediaQueryList */ }
+  // 3.371: so does the page's own theme control.
+  window.addEventListener("vp-theme", function () {
+    if (fpvShowingPlaceholder) renderFpvPlaceholder(fpvPlaceholderMessage);
+  });
+
+  // 3.371: System / Light / Dark, kept in this browser (`vp_theme`, shared
+  // with the Lab console on one origin); the head's inline script applies it before
+  // first paint. System removes data-theme, so prefers-color-scheme decides.
+  (function () {
+    var btn = document.getElementById("theme-toggle");
+    if (!btn) return;
+    var ORDER = ["system", "light", "dark"], NAMES = { system: "System", light: "Light", dark: "Dark" };
+    var now = "system";
+    try { now = localStorage.getItem("vp_theme") || "system"; } catch (e) { /* private mode */ }
+    if (ORDER.indexOf(now) < 0) now = "system";
+    function show() {
+      btn.textContent = "Theme: " + NAMES[now];
+      btn.setAttribute("aria-label", "Theme: " + NAMES[now] + ". Change theme");
+    }
+    btn.addEventListener("click", function () {
+      now = ORDER[(ORDER.indexOf(now) + 1) % ORDER.length];
+      if (now === "system") document.documentElement.removeAttribute("data-theme");
+      else document.documentElement.setAttribute("data-theme", now);
+      try { localStorage.setItem("vp_theme", now); } catch (e) { /* shown, not kept */ }
+      show();
+      window.dispatchEvent(new Event("vp-theme"));
+    });
+    show();
+  })();
+
+  // 3.371: the Lab console. The deployed site serves it at /lab; a twin
+  // served by a local robot server (a port in the address) reaches the
+  // local admin server on 8002, the port its spec names.
+  (function () {
+    var a = document.getElementById("lab-link");
+    if (a && location.port) a.href = location.protocol + "//" + location.hostname + ":8002/lab";
+  })();
   setEmptyState(document.getElementById("brain-log"), BRAIN_EMPTY[0], BRAIN_EMPTY[1]);
   setEmptyState(document.getElementById("log"), LOG_EMPTY[0], LOG_EMPTY[1]);
 

@@ -1151,6 +1151,12 @@ any mission.
 
 ## 4. Settings tab
 
+- **Theme** (3.371) -- the header's "Theme" button, on every tab and on
+  the Lab console, cycles System (the phone's or computer's own setting),
+  Light and Dark; the choice is kept in this browser and shared by the twin
+  and the Lab when they come from one site.
+- **Lab console** (3.371, Engineer mode) -- under Engineering: opens the
+  Lab (recorded walks, metrics, evaluations, board health) in a new tab.
 - **Robot server connection** -- `serverUrl` + optional secret. Auto-fills
   to the page's own origin only when `robot/server.py` served the page (it
   injects `<meta name="picar-robot-origin">`, 3.203). The deployed page,
