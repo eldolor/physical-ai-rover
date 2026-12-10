@@ -1000,9 +1000,11 @@ def assess(step: dict, steps: list, live: list, me, branches: dict, here_branch:
     unmet = [n for n in step["needs"] if state.get(n) != "done"]
     if unmet:
         return "blocked", "needs " + ", ".join(unmet)
+    let_in = [y for y in live if any(same_owner(a, me) for a in y.get("allowed") or [])]
     for c in live:
-        if same_owner(c, me) or any(same_owner(a, me) for a in c.get("allowed") or []):
-            continue                     # 3.370: the user let this session in (`allow`)
+        if same_owner(c, me) or any(y["step"] == c["step"] and same_owner(y, c) for y in let_in):
+            continue                     # 3.370: the user let this session in (`allow`), on
+                                         # either copy of the claim (local file or origin)
         hits = overlap(step["touches"], c.get("touches", []))
         if hits:
             return "conflict", (f"touches {hits[0][0]} -- claimed by {c['step']} ({who(c)}); "
@@ -1210,6 +1212,9 @@ def claim(sid: str, cwd=None, me=None, accept_overlap=False) -> dict:
                 back.append({k: x.get(k) for k in ("session", "pid", "start", "host")})
         if back:
             c["allowed"] = back
+            if not all(allowed_token(a) for a in back):
+                print(f"claim: warning: a holder that allowed this session is not named by its "
+                      f"digest; it is let back in on this host only, not on origin", file=sys.stderr)
         ours = next((x for x in b.remote if x["step"] == sid and same_owner(x, b.me)), None)
         _link_parent(c, ours, [x for x in b.claims if same_owner(x, b.me)])
         if ours:                                      # already published: the file follows origin
@@ -1222,8 +1227,9 @@ def claim(sid: str, cwd=None, me=None, accept_overlap=False) -> dict:
                     if k in local:
                         c[k] = local[k]
                 allowed = list(local.get("allowed") or [])
-                allowed += [a for a in ours.get("allowed") or []
-                            if not any(same_owner(x, a) or same_owner(a, x) for x in allowed)]
+                for a in (ours.get("allowed") or []) + back:
+                    if not any(same_owner(x, a) or same_owner(a, x) for x in allowed):
+                        allowed.append(a)
                 if allowed:
                     c["allowed"] = allowed
             _write_claim(path, c)
@@ -1268,11 +1274,13 @@ def claim(sid: str, cwd=None, me=None, accept_overlap=False) -> dict:
         # then holds twice) (review: two machines both won one section).
         after, err2 = remote_claims(b.top)
         procs = processes()
+        let_in = [y for y in b.live if any(same_owner(a, b.me) for a in y.get("allowed") or [])]
         rivals = [x for x in after if x["sha"] != sha and not same_owner(x, b.me)
                   and held(x, procs, b.me)
                   and (claim_section(x) == c["section"]
                        or (overlap(c["touches"], (b.find(x["step"]) or {}).get("touches", []))
-                           and not any(same_owner(a, b.me) for a in x.get("allowed") or [])))]
+                           and not any(same_owner(a, b.me) for a in x.get("allowed") or [])
+                           and not any(y["step"] == x["step"] and same_owner(y, x) for y in let_in)))]
         if rivals:
             done, rejected, e = _withdraw(b.top, sid, sha, b.me)
             if not done and not rejected:

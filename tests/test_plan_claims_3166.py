@@ -242,3 +242,17 @@ def test_3370_an_allow_lets_a_claim_overlap_the_allowing_claims_touches(repo, ow
     _, d = owners()
     with pytest.raises(pc.ClaimRefused, match="conflict"):
         pc.claim("3.91.B", cwd=repo, me=d)
+
+
+def test_3370_review_an_allow_on_this_host_only_still_lets_the_claim_stand(repo, owners):
+    # Both reviewers: an allow that could not reach origin (a session not
+    # named by its digest) passed the board but the recheck against origin
+    # withdrew the claim as "claimed on origin meanwhile".
+    _, a = owners()
+    _, b = owners()
+    b = {**b, "session": "not-a-digest"}
+    pc.claim("3.90.A", cwd=repo, me=a)
+    out = pc.allow("3.90.A", cwd=repo, me=b)
+    assert "warning" in out
+    c = pc.claim("3.91.B", cwd=repo, me=b)
+    assert c["step"] == "3.91.B"
