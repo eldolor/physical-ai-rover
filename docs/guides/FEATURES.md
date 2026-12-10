@@ -1081,6 +1081,19 @@ and the agreement table. The debrief is also saved beside the report
 (`GET /mission/reports/{id}`'s `debrief`) for reading a past mission back;
 the card itself shows the mission that just ended.
 
+**Board health** (3.366, Engineer mode). Under the mission card, a card
+that opens to the robot's hardware and software readings: temperatures,
+power, CPU, GPU and fan, memory, each service's CPU and memory, the wheel
+loop, the motor board, lidar, camera and depth ages, the battery, and the
+brain's tick and the mission's cloud calls. Each row shows the value now
+and its low-to-high span for the mission or survey running and for today.
+Its closed line names the warmest temperature, the power drawn, the memory
+free and the run's high. It refreshes every 2 s during a mission or survey
+and every 10 s otherwise; a reading more than 5 s old is marked STALE. The
+numbers come from `picar-metrics` on the robot (`tools/jetson/hw_metrics.py`),
+which keeps every row on the robot and the high and low water marks per
+mission, per survey and per day. Operator mode does not show it.
+
 **What it saw** (3.162).
 After a mission ends, Home shows the picture the robot judged to be the
 target, under the one-sentence card: one tap opens it full size and says

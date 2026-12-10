@@ -396,6 +396,9 @@ ROWS = {
                    "by brain/navigate.py's direct client", "brain.vision_url"),
     "LOCAL_VLM_URL": ("The local VLM tier's service (3.80.B)", "brain.tier_local_vlm_url"),
     "LOCAL_VLM_SECRET": ("The secret sent to the local VLM", NO_YAML_TWIN),
+    "HW_METRICS_LATEST": ("The board metrics file `GET /brain/metrics` serves to the twin "
+                          "(3.366.D; written by tools/jetson/hw_metrics.py); unset or \"\": "
+                          "no logger, `configured: false`", NO_YAML_TWIN),
     "RECHARGE_RESUME": ("`1`: resume a mission after a recharge (3.156.D)",
                         "brain.recharge_resume"),
     "TIER_SEARCH": ("The tiered policy's search when nothing is seen", "brain.tier_search"),

@@ -42,6 +42,7 @@ their own variables and are not listed here.
 | `FIND_PRIOR_SOURCE` | off/cloud: a find's cloud room prior (3.190.C) | `brain.find_prior_source` | unset | `control/brain_config.py` |
 | `FIND_ROOM_LABELS` | off/frame/cloud: a find's own room labels (3.116.B) | `brain.find_room_labels` | unset | `control/brain_config.py` |
 | `GIT_REVISION` | The build's revision, for the identity line (images have no .git) | no yaml twin | unset | `robot/identity.py` |
+| `HW_METRICS_LATEST` | The board metrics file `GET /brain/metrics` serves to the twin (3.366.D; written by tools/jetson/hw_metrics.py); unset or "": no logger, `configured: false` | no yaml twin | unset | `control/brain_server.py` |
 | `INTERVENTION_DIR` | Where every mission's intervention line goes (3.99) | `brain.intervention_dir` | unset | `control/brain_config.py` |
 | `INVENTORY_BUCKET` | The private bucket a mission's inventory is uploaded to (3.46) | `brain.inventory_bucket` | *exception* | `control/brain_config.py` |
 | `INVENTORY_DIR` | Where a mission's inventory is written locally | `brain.inventory_dir` | unset | `control/brain_config.py` |

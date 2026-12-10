@@ -38,6 +38,7 @@ import { redrawVoicedStatus, setVoicedConnStatus, setConnStatus } from "./js/con
 import { createFindReader, renderFindReading } from "./js/request.js";
 import { createLastSeen, lastSeenView } from "./js/last_seen.js";
 import { debriefView, curveSvg } from "./js/debrief.js";
+import { boardHealthView } from "./js/board_health.js";
 import { createReading, readingView } from "./js/reading.js";
 
 (function () {
@@ -5354,6 +5355,64 @@ import { createReading, readingView } from "./js/reading.js";
     showToast(t("brain.lost"), "err");
   }
 
+  // 3.366.D: the Board health card. Engineer mode only (the user,
+  // 2026-12-09), and only while a brain is connected: every 2 s while a
+  // mission or survey runs, every 10 s otherwise. One request at a time; a
+  // brain without the route (404) is not asked again for a minute.
+  const BOARD_MISSION_MS = 2000, BOARD_IDLE_MS = 10000, BOARD_MISSING_MS = 60000;
+  let boardNextAt = 0, boardInFlight = false;
+  function boardHealthCard() { return document.getElementById("board-health"); }
+  function hideBoardHealth() {
+    const card = boardHealthCard();
+    if (card) card.hidden = true;
+  }
+  function renderBoardHealth(m) {
+    const card = boardHealthCard();
+    if (!card) return;
+    const view = boardHealthView(m, t, escapeHtml);
+    if (!view) { card.hidden = true; return; }
+    card.hidden = false;
+    card.dataset.state = view.state;
+    document.getElementById("board-health-title").textContent = t("board.title");
+    document.getElementById("board-health-line").innerHTML = view.summary;
+    const head = "<tr><th></th><th>" + escapeHtml(t("board.colNow")) + "</th>"
+      + (view.inMission ? "<th>" + view.missionLabel + "</th>" : "")
+      + "<th>" + escapeHtml(t("board.colDay")) + "</th></tr>";
+    document.getElementById("board-health-body").innerHTML = view.groups.map(function (g) {
+      const rows = g.rows.map(function (r) {
+        return "<tr data-metric=\"" + r.name + "\"><td>" + r.label + "</td><td>" + r.now + "</td>"
+          + (view.inMission ? "<td>" + r.mission + "</td>" : "") + "<td>" + r.day + "</td></tr>";
+      }).join("");
+      return "<div class=\"board-health-group\" data-group=\"" + g.key + "\"><h4>"
+        + escapeHtml(t("board.group." + g.key)) + "</h4><table class=\"board-health-table\"><thead>"
+        + head + "</thead><tbody>" + rows + "</tbody></table></div>";
+    }).join("");
+  }
+  async function pollBoardHealth() {
+    if (!engineerMode() || !state.brainConnected || document.hidden) {
+      if (!state.brainConnected) hideBoardHealth();
+      return;
+    }
+    const now = Date.now();
+    if (boardInFlight || now < boardNextAt) return;
+    boardInFlight = true;
+    boardNextAt = now + (state.brainMissionRunning ? BOARD_MISSION_MS : BOARD_IDLE_MS);
+    try {
+      renderBoardHealth(await brainApi("GET", "/metrics"));
+    } catch (e) {
+      if (e.status === 404) { hideBoardHealth(); boardNextAt = Date.now() + BOARD_MISSING_MS; }
+      else if (!brainGone(e)) renderBoardHealth({ configured: true, stale: true, error: e.message });
+    } finally {
+      boardInFlight = false;
+    }
+  }
+  function startBoardHealth() {
+    if (state.boardHealthTimerId) return;
+    state.boardHealthTimerId = setInterval(pollBoardHealth, 500);
+  }
+  // A mission's start asks at once, not at the idle period's end.
+  function boardHealthSoon() { boardNextAt = 0; }
+
   function startBrainLiveness() {
     if (state.brainLivenessTimerId) return;
     state.brainLivenessTimerId = setInterval(async function () {
@@ -5412,6 +5471,7 @@ import { createReading, readingView } from "./js/reading.js";
 
     const wasRunning = state.brainMissionRunning;
     state.brainMissionRunning = !!status.running;
+    if (state.brainMissionRunning && !wasRunning) boardHealthSoon();
     setBrainAsk(status.running && status.explore ? status.explore.ask : null);
     showRunningTarget(status);
     renderBrainStatus(status);
@@ -9458,6 +9518,7 @@ import { createReading, readingView } from "./js/reading.js";
     connectBrain({ silent: true });
   }
   startBrainLiveness();
+  startBoardHealth();
   renderEnvBanner();
   renderEndpointNote();
 })();

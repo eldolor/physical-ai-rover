@@ -203,6 +203,35 @@ def refuse_unusable_secret(environ=None) -> None:
         logger.warning("APP_SHARED_SECRET is blank: every gated route answers 401 until it is set")
 
 
+# 3.366.D: the board metrics file is replaced each second; older than this
+# and the twin is told it is stale (the logger is down or stuck).
+METRICS_STALE_S = 5.0
+METRICS_MAX_BYTES = 1 << 20
+
+
+def _read_metrics(path: str):
+    """(the latest metrics dict, None) or (None, why). Never raises."""
+    try:
+        with open(path, "rb") as f:
+            raw = f.read(METRICS_MAX_BYTES + 1)
+    except FileNotFoundError:
+        return None, "no metrics file yet"
+    except OSError as e:
+        return None, f"{type(e).__name__}: {e}"[:200]
+    if len(raw) > METRICS_MAX_BYTES:
+        return None, "metrics file too large"
+    try:
+        latest = json.loads(raw.decode("utf-8"), parse_constant=lambda _: None)
+    except (UnicodeDecodeError, ValueError) as e:
+        return None, f"unreadable metrics file: {type(e).__name__}"
+    if not isinstance(latest, dict):
+        return None, "metrics file is not an object"
+    # The answer's own keys win over the file's (configured/stale/age_s).
+    for key in ("configured", "stale", "age_s", "error"):
+        latest.pop(key, None)
+    return latest, None
+
+
 def require_secret(x_app_secret: str = Header(default="")):
     """Same gate, same env var as robot/server.py's (a blank secret admits
     no one at both, 3.267 open work 7 here, open work 8 there) --
@@ -2897,6 +2926,29 @@ def create_app(
         allow_recording=lambda: bool(config["allow_recording"]),
         proxy=_proxy_recording if config["recording_proxy_url"] else None,
     )
+
+    @app.get(prefix + "/metrics", dependencies=[Depends(require_secret)])
+    async def board_metrics():
+        """3.366.D: the board's hardware and software metrics for the twin's
+        Board health card -- now, and the high and low water marks of the
+        mission or survey running and of the UTC day. Read from the
+        `latest.json` that `tools/jetson/hw_metrics.py` (unit
+        `picar-metrics`) replaces each second; this route only reads it.
+        `HW_METRICS_LATEST` names the file; unset or "" means no logger here
+        (`configured: false`). A file older than `METRICS_STALE_S` (or one
+        whose clock is ahead) is answered `stale: true`, never as fresh."""
+        path = os.environ.get("HW_METRICS_LATEST", "").strip()
+        if not path:
+            return JSONResponse({"configured": False, "stale": True, "age_s": None})
+        latest, error = await asyncio.to_thread(_read_metrics, path)
+        if latest is None:
+            return JSONResponse({"configured": True, "stale": True, "age_s": None,
+                                 "error": error})
+        wall = latest.get("wall")
+        age = (time.time() - wall) if isinstance(wall, (int, float)) else None
+        stale = age is None or not (-1.0 <= age <= METRICS_STALE_S)
+        return JSONResponse({**latest, "configured": True, "stale": stale,
+                             "age_s": round(age, 1) if age is not None else None})
 
     @app.get(prefix + "/health")
     async def health():

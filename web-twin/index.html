@@ -235,6 +235,13 @@
       <!-- 3.132 Stage 3: the mission in one sentence, for a person at home.
            The telemetry rows below are Engineer mode's. -->
       <div class="mission-card op-only" id="mission-card" data-state="none" hidden></div>
+      <!-- 3.366.D: the robot's hardware and software metrics, now and their
+           low-to-high span this mission or survey and today (GET /brain/metrics,
+           written by picar-metrics on the board). Engineer mode only. -->
+      <details class="board-health eng-only" id="board-health" data-state="none" hidden>
+        <summary class="board-health-summary"><span class="board-health-title" id="board-health-title"></span><span class="board-health-line" id="board-health-line"></span></summary>
+        <div class="board-health-body" id="board-health-body"></div>
+      </details>
       <!-- 3.359: the end-of-mission debrief -- how close it came, what it asked
            the cloud, where the time went. Both voices; drawn by js/debrief.js. -->
       <section class="debrief" id="debrief" aria-label="Mission debrief" hidden>

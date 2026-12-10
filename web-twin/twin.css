@@ -338,6 +338,25 @@ button.is-busy { pointer-events: none; opacity: 0.8; }
   border-radius: var(--radius-lg); background: var(--surface-raised); display: flex; flex-direction: column;
   gap: var(--space-2); }
 .debrief[hidden], .debrief-more[hidden] { display: none; }
+/* 3.366.D: the Board health card (Engineer mode). */
+.board-health { margin-top: var(--space-2); padding: var(--space-2) var(--space-3); border: 1px solid var(--border-strong);
+  border-radius: var(--radius-lg); background: var(--surface-raised); }
+.board-health[hidden] { display: none; }
+.board-health-summary { min-height: var(--target); display: flex; flex-wrap: wrap; align-items: center;
+  gap: var(--space-1) var(--space-2); cursor: pointer; font-size: var(--fs-small); color: var(--text-dim);
+  font-variant-numeric: tabular-nums; }
+.board-health-title { font-size: var(--fs-body); font-weight: 700; color: var(--text); }
+.board-health[data-state="stale"] .board-health-line { color: var(--accent-warn); }
+.board-health-body { display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-2) 0; }
+.board-health-table th:first-child { width: 30%; }
+.board-health-group h4 { margin: 0 0 var(--space-1); font-size: var(--fs-small); color: var(--text-dim);
+  font-weight: 600; }
+.board-health-table { width: 100%; border-collapse: collapse; table-layout: fixed;
+  font-size: var(--fs-small); font-variant-numeric: tabular-nums; color: var(--text); }
+.board-health-table th { text-align: right; font-weight: 600; color: var(--text-dim); padding: 2px 0 2px var(--space-1); }
+.board-health-table th:first-child, .board-health-table td:first-child { text-align: left; padding-left: 0;
+  overflow-wrap: anywhere; }
+.board-health-table td { text-align: right; padding: 2px 0 2px var(--space-1); border-top: 1px solid var(--border); }
 .debrief-title { margin: 0; font-size: var(--fs-md); font-weight: 700; color: var(--text); }
 .debrief-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2); }
 .debrief-tile { padding: var(--space-2); border-radius: var(--radius-md); background: var(--surface); }
