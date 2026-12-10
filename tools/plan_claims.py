@@ -1001,11 +1001,12 @@ def assess(step: dict, steps: list, live: list, me, branches: dict, here_branch:
     if unmet:
         return "blocked", "needs " + ", ".join(unmet)
     for c in live:
-        if same_owner(c, me):
-            continue
+        if same_owner(c, me) or any(same_owner(a, me) for a in c.get("allowed") or []):
+            continue                     # 3.370: the user let this session in (`allow`)
         hits = overlap(step["touches"], c.get("touches", []))
         if hits:
-            return "conflict", f"touches {hits[0][0]} -- claimed by {c['step']} ({who(c)})"
+            return "conflict", (f"touches {hits[0][0]} -- claimed by {c['step']} ({who(c)}); "
+                                f"the user's allow lets it in: {allow_cmd(c['step'], me)}")
     for sec, bs in act.items():
         if (sec == step["section"] or here_branch in bs
                 or any(claim_section(c) == sec for c in live)):
@@ -1198,6 +1199,17 @@ def claim(sid: str, cwd=None, me=None, accept_overlap=False) -> dict:
              "session": b.me.get("session") or "", "host": b.me.get("host") or host(),
              "worktree": b.top, "branch": b.here, "accepted_overlap": accepted or [],
              "claimed_at": time.strftime("%Y-%m-%dT%H:%M:%S"), "at": _utc()}
+        # 3.370: a claim taken through an allow lets the allowing holders back
+        # in, so they keep editing, pushing and claiming their own Touches.
+        back = []
+        for x in b.live:
+            if (not same_owner(x, b.me) and any(same_owner(a, b.me) for a in x.get("allowed") or [])
+                    and overlap(c["touches"], x.get("touches")
+                                or (b.find(x["step"]) or {}).get("touches", []))
+                    and not any(same_owner(x, y) or same_owner(y, x) for y in back)):
+                back.append({k: x.get(k) for k in ("session", "pid", "start", "host")})
+        if back:
+            c["allowed"] = back
         ours = next((x for x in b.remote if x["step"] == sid and same_owner(x, b.me)), None)
         _link_parent(c, ours, [x for x in b.claims if same_owner(x, b.me)])
         if ours:                                      # already published: the file follows origin
@@ -1259,7 +1271,8 @@ def claim(sid: str, cwd=None, me=None, accept_overlap=False) -> dict:
         rivals = [x for x in after if x["sha"] != sha and not same_owner(x, b.me)
                   and held(x, procs, b.me)
                   and (claim_section(x) == c["section"]
-                       or overlap(c["touches"], (b.find(x["step"]) or {}).get("touches", [])))]
+                       or (overlap(c["touches"], (b.find(x["step"]) or {}).get("touches", []))
+                           and not any(same_owner(a, b.me) for a in x.get("allowed") or [])))]
         if rivals:
             done, rejected, e = _withdraw(b.top, sid, sha, b.me)
             if not done and not rejected:
@@ -1555,7 +1568,9 @@ def _refusal(rel: str, secs: set, hint: str) -> str:
 
 def allow(sid: str, cwd=None, me=None, session: str = "") -> dict:
     """The user agreed this session may edit inside another session's claim:
-    recorded in that claim, for as long as it lives. `session` (3.166 F5)
+    recorded in that claim, for as long as it lives. Since 3.370 it also
+    lets this session claim a step whose Touches overlap that claim (the
+    new claim lets the holder back in). `session` (3.166 F5)
     names the session to let in -- its id, or `pid:<n>` -- so the user can
     run this from any shell; without it, the Claude process above.
 

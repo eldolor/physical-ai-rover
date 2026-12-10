@@ -282,7 +282,8 @@ Continuing an existing section: work in its worktree
      bypass mode no one would see that question, so the edit is denied with
      the reason. Since 3.139 the hooks also refuse unclaimed section work (rule 12). Only if the user agrees, `python3 tools/plan_claims.py
      allow <step> --session <id>` lets the named session edit (and push)
-     inside that claim; the claim records it, locally and (since 3.320)
+     inside that claim, and claim a step whose Touches overlap it (3.370;
+     the one-session-per-section rule still holds); the claim records it, locally and (since 3.320)
      on origin's `claim/<step>`, so the push gate on any host sees it,
      and a claim held on another machine can be allowed from this one.
      The edit hook reads local claim files only: on the holder's machine

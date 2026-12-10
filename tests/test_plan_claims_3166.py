@@ -218,3 +218,27 @@ def test_review_allow_refuses_a_non_ascii_pid(repo, owners):
     pc.claim("3.90.A", cwd=repo, me=a)
     with pytest.raises(SystemExit, match="no process"):
         pc.allow("3.90.A", cwd=repo, session="pid:\u00b2")
+
+
+# ---------- 3.370: a claim whose holder allowed this session does not refuse its claim ----------
+
+def test_3370_an_allow_lets_a_claim_overlap_the_allowing_claims_touches(repo, owners):
+    _, a = owners()
+    _, b = owners()
+    pc.claim("3.90.A", cwd=repo, me=a)
+    with pytest.raises(pc.ClaimRefused, match="conflict"):
+        pc.claim("3.91.B", cwd=repo, me=b)                      # brain/a.py: held by a
+    pc.allow("3.90.A", cwd=repo, me=b)                          # the user lets b in
+    c = pc.claim("3.91.B", cwd=repo, me=b)
+    assert c["step"] == "3.91.B"
+    # Review: the allowing holder is let back in by the new claim, so it
+    # keeps editing its own Touches, and still reads as holding its step.
+    common = pc.repo(repo)[1]
+    assert any(pc.same_owner(x, a) for x in c["allowed"])
+    assert pc.foreign_claims_on("brain/a.py", common, pc.processes(), a) == []
+    assert pc.foreign_claims_on("brain/a.py", common, pc.processes(), b) == []
+    # The allow reaches only its own claim: a third session is still refused.
+    pc.release("3.91.B", cwd=repo, me=b)
+    _, d = owners()
+    with pytest.raises(pc.ClaimRefused, match="conflict"):
+        pc.claim("3.91.B", cwd=repo, me=d)
