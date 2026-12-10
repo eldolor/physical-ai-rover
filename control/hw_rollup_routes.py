@@ -94,8 +94,9 @@ class HwRollup(BaseModel):
     source: Optional[Literal["logger", "reconstructed"]] = None
     outcome: Optional[str] = Field(default=None, max_length=40)
     provenance: Optional[Provenance] = None
-    # 3.367.G: the logger's open day or mission, so far; its closed copy,
-    # under the same name, replaces it and is never replaced by one.
+    # 3.367.G: the logger's open day or mission so far. Stored under its own
+    # name (`<name>.open.json`), so it never overwrites a closed copy; the
+    # trends read prefers the closed one (review of G).
     open: Optional[bool] = None
 
 
@@ -118,6 +119,7 @@ def object_name(rid: str, part: int = 1) -> str:
 
 
 READ_WORKERS = 16
+OPEN_SUFFIX = ".open.json"      # 3.367.G
 
 
 def _first_day(now: float, days: int) -> str:
@@ -205,16 +207,13 @@ def register_hw_rollup_routes(app, store, require_secret,
         except ValidationError as e:
             raise HTTPException(422, f"not a rollup: {e.error_count()} error(s)")
         name = object_name(rollup.id, rollup.part)
+        if rollup.open:
+            name = name[:-len(".json")] + OPEN_SUFFIX
         row = rollup.model_dump(by_alias=True)
+        if not rollup.open:
+            row.pop("open", None)                 # a closed copy has no `open` key at all
         row["stored_at"] = time.time()
         container = CONTAINER + rollup.kind
-        if rollup.open:
-            try:
-                there = store.read_json(container, name)
-            except Exception as e:                # noqa: BLE001 -- S3 errors are not OSError
-                raise HTTPException(503, f"rollup store unreadable: {type(e).__name__}")
-            if isinstance(there, dict) and not there.get("open"):
-                return {"stored": None, "kept": f"{container}/{name}"}   # closed wins; 200, so not resent
         try:
             store.write_json(container, name, row)
         except (WalkStoreError, OSError) as e:    # review: the name was checked; this is the store

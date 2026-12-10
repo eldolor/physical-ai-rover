@@ -544,7 +544,7 @@ def create_app(config_path=None, store=None, shelf=None) -> FastAPI:
     # recording write path makes -- the write follows the storage.
     register_metrics_routes(app, store, require_secret)
     # 3.366.E: the board's metrics rollups, backed up beside the mission metrics.
-    # 3.367.C: on-demand written summaries on the judge model.
+    # 3.367.C: on-demand written summaries; since 3.367.I on their own route (board_summary).
     from control import hw_summary
     register_hw_rollup_routes(app, store, require_secret,
                               summary_client=hw_summary.default_client, model_id=BOARD_SUMMARY_MODEL_ID)

@@ -212,3 +212,10 @@ def test_the_model_is_told_a_period_was_rebuilt_and_how_it_ended():
     r = {"kind": "mission", "id": "m", "source": "reconstructed", "outcome": "cancelled", "metrics": {}}
     data = json.loads(hw_summary.build_input(r, None, []))
     assert data["scope"]["source"] == "reconstructed" and data["scope"]["outcome"] == "cancelled"
+
+
+def test_a_closed_period_hashes_as_it_did_before_open_existed():
+    """Review of G: an `open: null` key would have made every saved summary stale."""
+    r = {"kind": "day", "id": "20261209", "metrics": {}}
+    assert "open" not in json.loads(hw_summary.build_input(r, None, []))["scope"]
+    assert json.loads(hw_summary.build_input({**r, "open": True}, None, []))["scope"]["open"] is True

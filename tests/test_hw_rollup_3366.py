@@ -375,30 +375,53 @@ def test_open_rollups_are_posted_after_ten_minutes_not_before(tmp_path):
         r.add(_row(t0 + i, mission=run))
     assert _outbox(tmp_path) == []                      # 590 s: nothing yet
     r.add(_row(t0 + 600, mission=run))
-    names = _outbox(tmp_path)
-    assert names == sorted([hr.file_name("day", "20261210", 1), hr.file_name("mission", "m1", 1)])
-    for n in names:
-        assert _read(tmp_path, n)["open"] is True
+    day, mission = "open-" + hr.file_name("day", "20261210", 1), "open-" + hr.file_name("mission", "m1", 1)
+    assert _outbox(tmp_path) == sorted([day, mission])
+    assert _read(tmp_path, day)["open"] is True and _read(tmp_path, mission)["open"] is True
     assert sorted(os.listdir(tmp_path / "rollups")) == ["open.json"]   # parts count closed copies only
     for i in range(610, 1200, 10):
         r.add(_row(t0 + i, mission=run))
-    assert _read(tmp_path, hr.file_name("mission", "m1", 1))["rows"] == 61   # not rewritten before 1200 s
+    assert _read(tmp_path, mission)["rows"] == 61       # not rewritten before 1200 s
     r.add(_row(t0 + 1200, mission=run))
-    assert _read(tmp_path, hr.file_name("mission", "m1", 1))["rows"] == 121
+    assert _read(tmp_path, mission)["rows"] == 121
 
 
-def test_the_closed_copy_replaces_the_open_one_and_none_follows_it(tmp_path):
+def test_a_closed_copy_never_shares_a_name_with_a_snapshot(tmp_path):
+    """Review of G: one name for both let the outbox thread delete or set
+    aside a closed copy that replaced the snapshot it had just sent."""
     r = hr.Rollups(str(tmp_path), open_every_s=30)
     run = {"mission_id": "m1", "job": "find", "running": True}
     t0 = 1796900000.0
     for i in range(0, 40, 10):
         r.add(_row(t0 + i, mission=run))
     name = hr.file_name("mission", "m1", 1)
-    assert _read(tmp_path, name)["open"] is True
+    assert "open-" + name in _outbox(tmp_path) and name not in _outbox(tmp_path)
     (closed,) = r.add(_row(t0 + 40))                    # the mission ends
+    assert name in _outbox(tmp_path) and "open-" + name not in _outbox(tmp_path)
     assert "open" not in _read(tmp_path, name) and closed["rows"] == 4
     for i in range(50, 200, 10):
         r.add(_row(t0 + i))                             # later snapshots: the day only
-    assert "open" not in _read(tmp_path, name)
+    assert "open-" + name not in _outbox(tmp_path)
     r.add(_row(t0 + 210, mission=run))                  # the same id again: part 2, as before
     assert r.mission.part == 2
+
+
+def test_a_sent_snapshot_s_removal_cannot_touch_the_closed_copy(tmp_path):
+    """The outbox sends a snapshot; the mission closes while the send is in flight."""
+    r = hr.Rollups(str(tmp_path), open_every_s=30)
+    run = {"mission_id": "m1", "job": "find", "running": True}
+    t0 = 1796900000.0
+    for i in range(0, 40, 10):
+        r.add(_row(t0 + i, mission=run))
+    sent = []
+
+    def send(name, body):
+        sent.append((name, body.get("open")))
+        if body.get("open") and body["kind"] == "mission":
+            r.add(_row(t0 + 40))                        # closes m1 mid-send
+    box = hr.Outbox(str(tmp_path), send=send)
+    box.tick()
+    box.tick()
+    assert (hr.file_name("mission", "m1", 1), None) in sent           # the closed copy went too
+    assert hr.file_name("mission", "m1", 1) not in _outbox(tmp_path)   # sent, then removed
+    assert not [n for n in _outbox(tmp_path) if n.endswith(".rejected") or n.endswith(".bad")]

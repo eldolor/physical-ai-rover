@@ -196,18 +196,15 @@ def test_the_board_to_the_route_end_to_end(admin, tmp_path):
     assert store.list_names("metrics-hw-mission") == ["20261210T024355.812267Z-Running_shoes.json"]
 
 
-def test_an_open_rollup_never_replaces_a_closed_one(admin, tmp_path):
-    """3.367.G: the logger posts its open copy under the closed copy's name;
-    once the closed one is stored, a late open one is answered 200 and dropped."""
+def test_an_open_rollup_is_stored_apart_from_the_closed_one(admin, tmp_path):
+    """3.367.G, review: an open copy has its own name, so no order of
+    requests can put it over the closed copy."""
     client, store = admin
     closed = _closed(tmp_path)
-    name = "20261210T024355.812267Z-Running_shoes.json"
-    early = {**closed, "open": True, "rows": 1}
-    assert _post(client, early).json() == {"stored": f"metrics-hw-mission/{name}"}
-    assert store.read_json("metrics-hw-mission", name)["open"] is True
-    assert _post(client, closed).status_code == 200                  # the closed one replaces it
-    late = _post(client, early)
-    assert late.status_code == 200 and late.json()["stored"] is None
-    kept = store.read_json("metrics-hw-mission", name)
-    assert "open" not in kept or kept["open"] is None
-    assert kept["rows"] == closed["rows"]
+    name = "20261210T024355.812267Z-Running_shoes"
+    assert _post(client, closed).json() == {"stored": f"metrics-hw-mission/{name}.json"}
+    late = _post(client, {**closed, "open": True, "rows": 1})
+    assert late.json() == {"stored": f"metrics-hw-mission/{name}.open.json"}
+    kept = store.read_json("metrics-hw-mission", name + ".json")
+    assert "open" not in kept and kept["rows"] == closed["rows"]
+    assert store.read_json("metrics-hw-mission", name + ".open.json")["open"] is True

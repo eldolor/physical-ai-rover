@@ -211,6 +211,28 @@ def flags(days: list, missions: list) -> list:
 BASELINE_DAYS = 7               # rss_growth's look-back, read before the window
 
 
+OPEN_STALE_S = 1800     # 3.367.G: three of the logger's 600 s periods with no newer copy
+
+
+def closed_first(rollups: Iterable[dict], now: float) -> list:
+    """An open copy (`open: true`, 3.367.G) is dropped where the closed copy
+    of the same kind, id and part exists. One not refreshed for OPEN_STALE_S
+    (a logger that stopped) is kept, its data as it was, but no longer open."""
+    rollups = [r for r in rollups if isinstance(r, dict)]
+    closed = {(r.get("kind"), str(r.get("id")), r.get("part") or 1)
+              for r in rollups if r.get("open") is not True}
+    out = []
+    for r in rollups:
+        if r.get("open") is True:
+            if (r.get("kind"), str(r.get("id")), r.get("part") or 1) in closed:
+                continue
+            end = _num(r.get("end_wall"))
+            if end is None or now - end > OPEN_STALE_S:
+                r = {**r, "open": False, "unfinished": True}
+        out.append(r)
+    return out
+
+
 def trends(rollups: Iterable[dict], now: float, days: int) -> dict:
     """The tab's whole answer for the last `days` UTC days up to `now`.
     Pass the BASELINE_DAYS before the window too: they are never listed,
@@ -220,6 +242,7 @@ def trends(rollups: Iterable[dict], now: float, days: int) -> dict:
     first = (today - dt.timedelta(days=days - 1)).strftime("%Y%m%d")
     base_first = (today - dt.timedelta(days=days - 1 + BASELINE_DAYS)).strftime("%Y%m%d")
     day_parts, base_parts, parts = {}, {}, {}
+    rollups = closed_first(rollups, now)
     for r in rollups:
         if not isinstance(r, dict) or not isinstance(r.get("metrics"), dict):
             continue

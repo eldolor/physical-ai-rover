@@ -170,9 +170,12 @@ SAFE_ID_LEN = 112
 # A mission whose state cannot be read (the brain did not answer, or its
 # status could not be read) stays open this long before it is closed.
 UNKNOWN_CLOSE_S = 120.0
-# 3.367.G: the open day and mission are posted this often (`open: true`)
-# under the closed copy's own name, so the closed copy replaces them.
+# 3.367.G: the open day and mission are posted this often (`open: true`).
+# Their outbox files are `open-<name>`, never the closed copy's name, so the
+# outbox thread can never send, set aside or delete a closed copy in their
+# place (review of G: both reviewers).
 OPEN_EVERY_S = 600.0
+OPEN_PREFIX = "open-"
 
 
 def safe_name(rid: str) -> str:
@@ -215,7 +218,9 @@ def _day(wall: float) -> str:
 class Rollups:
     """The open mission and day rollups, fed one row at a time. Closed
     rollups go to `<dir>/rollups/` and a copy to `<dir>/outbox/`. The open
-    ones are saved every `save_every` rows, so a logger restart carries on."""
+    ones are saved every `save_every` rows, so a logger restart carries on,
+    and every `open_every_s` a snapshot goes to `<dir>/outbox/open-<name>`
+    (3.367.G)."""
 
     def __init__(self, directory: str, save_every: int = 10,
                  open_every_s: float = OPEN_EVERY_S):
@@ -314,13 +319,17 @@ class Rollups:
         name = file_name(r.kind, r.id, r.part)
         write_atomic(os.path.join(self.rollup_dir, name), d)
         write_atomic(os.path.join(self.outbox_dir, name), d)
+        try:                                      # its snapshot is moot now; the server
+            os.remove(os.path.join(self.outbox_dir, OPEN_PREFIX + name))   # drops one anyway
+        except OSError:
+            pass
         return d
 
     def _snapshot(self, r: Rollup) -> None:
         d = r.to_dict()
         d["open"] = True
         # The outbox only: rollups/ keeps closed copies, which number parts.
-        write_atomic(os.path.join(self.outbox_dir, file_name(r.kind, r.id, r.part)), d)
+        write_atomic(os.path.join(self.outbox_dir, OPEN_PREFIX + file_name(r.kind, r.id, r.part)), d)
 
     def save(self) -> None:
         write_atomic(self.open_path, {
@@ -353,7 +362,8 @@ class Rejected(Exception):
 
 
 class Outbox:
-    """Closed rollups waiting to be backed up. `send(name, body) -> None`
+    """Rollups waiting to be backed up: closed ones, and the open
+    snapshots (`open-<name>`, rewritten in place each period). `send(name, body) -> None`
     raises on failure (`Rejected` sets the file aside as `.rejected`); a
     file is removed only after its send returns. Tried
     at most every `backoff` seconds, the wait doubling on failure up to
