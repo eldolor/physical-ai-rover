@@ -152,28 +152,8 @@ board` lists open steps. **Whoever merges moves the section's line to
 * **3.236:** B braking on the Rover; C speed by clearance after B.
 * **3.56:** re-check the 8 s arrival deadline after 500+ real calls.
 
-**Open now** (claim first)
-
-* 3.288 (the D-pad pauses the mission; B, D, E, G, H done): C on the Rover.
-* 3.315.C (C4 NOT MET 12-03; the Rover's rug and carpet crossings); 3.308.B (A1, A2, A3 FAILED 12-04: a 640x480 frame for the VLM).
-* 3.136.B-E, R: the board's steady state, latencies, heat, power; the sudo revert.
-* 3.151 (F2's new record).
-* 3.353: D (tilt), E (explore), and follow-ups F-J (route-health gate, the 110 s outage, stall timer, rover-1 track_scrub, a gym find on the Rover).
-* 3.143: V3's slippers miss; the soak's brain record (3.342) waits on a board run (3.342.B).
-* 3.105.B: measure the Jetson's nav2 lag before its image is rebuilt.
-* The tour's goal 6 (garage exit) fails 0/3 (3.57, 3.67, 3.68).
-* 3.70: room labels 46 of 90 (bar 95%); S6-S9 FAILED (its file); the door finder's wide tier is OFF (`room_label_doors`); S6J on the Jetson; S4, M1-M3 wait on a saved map.
-* 3.175-3.178 (the user, 2026-11-12): 3.175 a moved target's memory; 3.176
-  a find in plain words (the model arm asks first); 3.178 a watch list (C, G, H on the Rover).
-* 3.307: B2, B3 done (`planner` key, off; live pair met 12-04); C (the user: spending, `POST /plan`), D (Rover).
-* 3.190: a cloud room prior (off by default); D, F FAILED, nothing ships. E: the Rover.
-* 3.202.C soak: waits on the desktop's exclusive lock.
-* ROS image: 3.211's check is met; the shared `:latest` and the Jetson's (`0980b3b55900`) are from `dev` `c1b43d59` (D-30, 12-04).
-* 3.206 (amendment 4): B2's check, C: the user; D: 3.188.B. 3.234: B2 next, then C.
-* 3.237 (explore on three sensors): sim half done, nothing ships; D waits on the Rover.
-* 3.228.C: C1 not met, C2 FAILED; lidar-only explore is not working (the user): 3.237.
-* 3.244 stairs watch (off): H1-H5 wait on house frames.
-* Not built: a Stage 1 vision re-run on the lit renderer.
+**Open now** (claim first): each owner's ordered queue is `docs/plans/ROADMAP.md`
+"Next, per owner"; failed criteria are in its "Tried, failed" table.
 
 **The Rover** (in hand; state: 3.140's log: L0 begun, nothing
 met; this unit's board: serial RX dead (no fork flash), WiFi drives it (3.217), the user 2026-12-07; returned Sat 2026-12-12, the user 2026-12-08; replacement late January 2027)

@@ -30,9 +30,11 @@ every later turn. So read exactly this, nothing more:
    what was learned.
 2. `docs/handoffs/ORCHESTRATORS.md`: who orchestrates what, and its
    **Pause** line (section 4).
-3. The board's actionable lines only (the full board is ~18K characters):
+3. Your scope's queue only: `sed -n '/^### <scope>/,/^###/p' docs/plans/ROADMAP.md`
+   (inside "Next, per owner").
+4. The board's actionable lines only (the full board is ~18K characters):
    `python tools/plan_section.py board | grep -E '^(free|claimed|conflict|unknown) '`.
-4. The queue's open requests only:
+5. The queue's open requests only:
    `sed -n '/^## Open requests/,/^### /p' docs/handoffs/DESKTOP-QUEUE.md`.
 
 Do not re-read CLAUDE.md (it is loaded) or PARALLEL-SESSIONS.md (open a
@@ -122,7 +124,9 @@ Keep a step from the board only if it is `free` and in your scope, can be
 finished without the user (no unapproved spend), needs no machine a cloud
 worker can't reach (else split it or queue the desktop half, REFERENCE A),
 and its Touches overlap no running step's, whichever orchestrator started
-it. Order by CLAUDE.md 3b's "Open now", then the user's dated asks.
+it. Order by your scope's list in ROADMAP.md "Next, per owner", then the
+user's dated asks; edit your own list (docs-only push) when you start, park
+or land a step, and your rows' Owner cells if a step changes hands.
 
 **New steps** only for: an item in 3b or your plan file; a follow-up a
 section file names (a failed criterion's next step, an open review
