@@ -76,10 +76,16 @@ def test_board_fields_and_units(board):
 
 def test_cpu_busy_is_a_delta(board):
     first = board.cpu()
-    assert first == {"busy_pct": [None, None], "mhz": [1498, 730]}
+    assert first == {"busy_pct": {"0": None, "1": None}, "mhz": {"0": 1498, "1": 730}}
     _w(board.root, "proc/stat", "cpu0 150 0 150 900 0\ncpu1 50 0 50 1000 0\n")
     # core 0: total +200, idle +100 -> 50 %; core 1: total +100, idle +100 -> 0 %
-    assert board.cpu()["busy_pct"] == [50.0, 0.0]
+    assert board.cpu()["busy_pct"] == {"0": 50.0, "1": 0.0}
+
+
+def test_cpu_an_offline_core_does_not_shift_the_rest(board):
+    board.cpu()
+    _w(board.root, "proc/stat", "cpu1 50 0 50 1000 0\n")    # cpu0 gone
+    assert board.cpu()["busy_pct"] == {"1": 0.0}
 
 
 class _Fetch:
@@ -124,14 +130,17 @@ def test_servers_down_still_give_a_row(board):
 
 def test_mission_id_only_with_a_secret_and_a_running_mission(board):
     brain = {"status": "ok", "mission_running": True, "identity": {}}
-    status = {"mission_id": "20261210T024355Z-Running_shoes", "running": True,
-              "outcome": None, "report": {"big": 1}}
+    status = {"mission_id": "20261210T024355Z-Running_shoes", "running": True, "job": "find",
+              "outcome": None, "report": {"big": 1},
+              "budget": {"elapsed_s": 42.5, "cloud_calls": 3, "time_limit_s": 1200}}
     f = _Fetch({"status": "ok"}, brain, status)
-    assert "mission" not in _sampler(board, f).row()          # no secret: never asked
+    # No secret: never asked, and said, so it never reads as "no mission".
+    assert _sampler(board, f).row()["mission"] == {"error": "no secret: mission id not read"}
     assert not any(u.endswith("/mission/status") for u, _ in f.calls)
     row = _sampler(board, f, secret="s" * 20).row()
-    assert row["mission"] == {"mission_id": "20261210T024355Z-Running_shoes",
-                              "running": True, "outcome": None}
+    assert row["mission"] == {"mission_id": "20261210T024355Z-Running_shoes", "job": "find",
+                              "running": True, "outcome": None, "elapsed_s": 42.5,
+                              "cloud_calls": 3}
     assert f.calls[-1] == ("http://127.0.0.1:8001/brain/mission/status",
                            {"x-app-secret": "s" * 20})
     idle = _Fetch({"status": "ok"}, {"status": "ok", "mission_running": False}, status)
@@ -144,6 +153,7 @@ def test_mission_id_only_with_a_secret_and_a_running_mission(board):
     ("LOCAL_SECRET='q'\n", "q"),
     ("OTHER=1\n", None),
     ("LOCAL_SECRET=\n", None),
+    ("LOCAL_SECRET=oldoldoldoldold1\nLOCAL_SECRET=newnewnewnewnew2\n", "newnewnewnewnew2"),
 ])
 def test_read_secret(tmp_path, text, want):
     p = tmp_path / "s"
@@ -187,6 +197,7 @@ def test_writer_rolls_at_utc_midnight_and_gzips_the_closed_file(tmp_path):
     clock.when = dt.datetime(2026, 12, 10, 0, 0, 0, tzinfo=dt.timezone.utc)
     w.write({"n": 2})
     w.close()
+    w.wait(5)
     assert sorted(os.listdir(d)) == ["hw-20261209.jsonl.gz", "hw-20261210.jsonl"]
     assert _rows(str(d / "hw-20261209.jsonl.gz")) == [{"n": 1}]
     assert _rows(str(d / "hw-20261210.jsonl")) == [{"n": 2}]
@@ -199,6 +210,7 @@ def test_writer_a_new_file_at_each_start(tmp_path):
         w = hm.Writer(str(d), 10**9, utcnow=clock)
         w.write({"start": n})
         w.close()
+        w.wait(5)
     assert sorted(os.listdir(d)) == ["hw-20261209-2.jsonl.gz", "hw-20261209-3.jsonl",
                                      "hw-20261209.jsonl.gz"]
 
@@ -225,8 +237,11 @@ def test_cap_deletes_oldest_closed_never_the_open_file(tmp_path):
     assert sum(os.path.getsize(d / n) for n in left) <= 9000
     # A cap below the open file alone deletes every closed file and keeps the open one.
     w.close()
+    w.wait(5)
     w2 = hm.Writer(str(d), 1, utcnow=_Clock(dt.datetime(2026, 12, 9, tzinfo=dt.timezone.utc)))
     w2.write({"n": 2})
+    w2.wait(5)
+    w2._prune()
     assert os.listdir(d) == [os.path.basename(w2.path)]
     w2.close()
 
@@ -238,6 +253,7 @@ def test_a_crashed_runs_open_file_is_gzipped_at_the_next_start(tmp_path):
     w = hm.Writer(str(d), 10**9, utcnow=_Clock(dt.datetime(2026, 12, 9, tzinfo=dt.timezone.utc)))
     w.write({"n": 1})
     w.close()
+    w.wait(5)
     assert _rows(str(d / "hw-20261208.jsonl.gz")) == [{"n": 0}]
 
 
@@ -265,13 +281,13 @@ def test_main_end_to_end_on_a_fake_board(board, tmp_path):
                         "--brain-url", "http://127.0.0.1:9/brain"]) == 0
     finally:
         srv.shutdown()
-    (name,) = os.listdir(out)
+    (name,) = [n for n in os.listdir(out) if n.endswith(".jsonl")]
     rows = _rows(str(out / name))
     assert [r["kind"] for r in rows] == ["start", "sample", "sample", "sample"]
     assert rows[0]["rails"] == ["VDD_IN", "VDD_SOC"]
     assert all(r["robot"] == {"status": "ok", "mode": "sim"} for r in rows[1:])
     assert all("error" in r["brain"] for r in rows[1:])        # nothing on port 9
-    assert rows[1]["cpu"]["busy_pct"] == [None, None]          # stat unchanged: no delta
+    assert rows[1]["cpu"]["busy_pct"] == {"0": None, "1": None}   # stat unchanged: no delta
 
 
 def test_http_json_reports_an_error_string():
@@ -299,3 +315,112 @@ def test_read_survives_eagain(monkeypatch, tmp_path):
     assert hm._read(str(p)) is None
     monkeypatch.setattr(hm.os, "read", real)
     assert hm._read(str(p)) == "1"
+
+
+class _Raw(BaseHTTPRequestHandler):
+    """Answers chosen per path: a list, a NaN, a cut-off body."""
+    def do_GET(self):
+        if self.path == "/list":
+            body = b"[1, 2]"
+        elif self.path == "/nan":
+            body = b'{"status": "ok", "x": NaN, "y": Infinity}'
+        else:                                      # /cut: promises more than it sends
+            self.send_response(200)
+            self.send_header("Content-Length", "1000")
+            self.end_headers()
+            self.wfile.write(b'{"status": ')
+            self.wfile.flush()
+            self.close_connection = True
+            return
+        self.send_response(200)
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def log_message(self, *a):
+        pass
+
+
+@pytest.fixture
+def raw_server():
+    srv = HTTPServer(("127.0.0.1", 0), _Raw)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    yield f"http://127.0.0.1:{srv.server_port}"
+    srv.shutdown()
+
+
+def test_http_json_never_raises_on_bad_answers(raw_server):
+    answer, err = hm.http_json(raw_server + "/list", timeout=2)
+    assert answer is None and err == "not a JSON object: list"
+    answer, err = hm.http_json(raw_server + "/nan", timeout=2)
+    assert err is None and answer == {"status": "ok", "x": None, "y": None}
+    answer, err = hm.http_json(raw_server + "/cut", timeout=2)
+    assert answer is None and "IncompleteRead" in err
+
+
+def test_a_non_object_identity_does_not_break_the_row(board):
+    row = _sampler(board, _Fetch({"status": "ok"}, {"status": "ok", "identity": "x"})).row()
+    assert row["brain"]["git_revision"] is None
+
+
+def test_a_torn_line_is_ended_before_the_next_row(tmp_path):
+    d = tmp_path / "m"
+    w = hm.Writer(str(d), 10**9, utcnow=_Clock(dt.datetime(2026, 12, 9, tzinfo=dt.timezone.utc)))
+    w.write({"n": 1})
+    real = w._f
+
+    class Full:
+        def write(self, text):
+            real.write(text[:5])                  # half a line, then the disk is full
+            raise OSError(28, "No space left on device")
+
+        def flush(self):
+            real.flush()
+
+        def close(self):
+            real.close()
+
+    w._f = Full()
+    with pytest.raises(OSError):
+        w.write({"n": 2})
+    w._f = real
+    w.write({"n": 3})
+    w.close()
+    lines = open(w.path).read().splitlines()
+    assert json.loads(lines[0]) == {"n": 1} and json.loads(lines[-1]) == {"n": 3}
+    assert len(lines) == 3                         # the torn half stands alone
+
+
+def test_a_stale_gzip_temp_is_removed_at_start(tmp_path):
+    d = tmp_path / "m"
+    d.mkdir()
+    (d / "hw-20261208.jsonl.gz.tmp").write_bytes(b"partial")
+    hm.Writer(str(d), 10**9)
+    assert os.listdir(d) == []
+
+
+def test_the_cap_is_checked_as_the_open_file_grows(tmp_path, monkeypatch):
+    d = tmp_path / "m"
+    d.mkdir()
+    with gzip.open(d / "hw-20261201.jsonl.gz", "wb", compresslevel=0) as f:
+        f.write(os.urandom(3000))
+    monkeypatch.setattr(hm.Writer, "PRUNE_EVERY", 10)
+    w = hm.Writer(str(d), 4000, utcnow=_Clock(dt.datetime(2026, 12, 9, tzinfo=dt.timezone.utc)))
+    w.write({"pad": "x" * 10})
+    assert "hw-20261201.jsonl.gz" in os.listdir(d)   # under the cap at open
+    for _ in range(9):
+        w.write({"pad": "x" * 200})                  # ~2 KB more: over the cap
+    w.wait(5)
+    assert "hw-20261201.jsonl.gz" not in os.listdir(d)
+    w.close()
+
+
+def test_main_survives_a_sampler_that_raises(board, tmp_path, monkeypatch, capsys):
+    def boom(self):
+        raise RuntimeError("bad")
+    monkeypatch.setattr(hm.Sampler, "row", boom)
+    out = tmp_path / "out"
+    assert hm.main(["--dir", str(out), "--interval", "0.02", "--count", "3",
+                    "--root", board.root, "--robot-url", "http://127.0.0.1:9",
+                    "--brain-url", "http://127.0.0.1:9/brain"]) == 0
+    assert capsys.readouterr().err.count("row lost: RuntimeError: bad") == 3

@@ -32,6 +32,7 @@ import argparse
 import datetime as dt
 import glob
 import gzip
+import http.client
 import json
 import os
 import re
@@ -39,13 +40,16 @@ import shutil
 import signal
 import subprocess
 import sys
+import threading
 import time
 import urllib.error
 import urllib.request
 from typing import Callable, Optional
 
 SCHEMA = 1
-HTTP_TIMEOUT_S = 0.4          # two calls inside a 1 s period, with room to write
+# Per socket operation (urllib's timeout), up to three calls a row: a hung server
+# can stretch a row past its second, and the loop then skips, never bursts.
+HTTP_TIMEOUT_S = 0.25
 BRAIN_KEYS = ("status", "mission_running", "seconds_since_last_tick")
 FILE_RE = re.compile(r"^hw-(\d{8})(?:-(\d+))?\.jsonl(\.gz)?$")
 
@@ -154,8 +158,9 @@ class Board:
         for core in sorted(now):
             khz = _num(_read(self.p(f"sys/devices/system/cpu/cpu{core}/cpufreq/scaling_cur_freq")))
             freq[core] = round(khz / 1000.0) if khz is not None else None
-        return {"busy_pct": [busy[c] for c in sorted(busy)],
-                "mhz": [freq[c] for c in sorted(freq)]}
+        # Keyed by core number (review): an offline core must not shift the rest.
+        return {"busy_pct": {str(c): busy[c] for c in sorted(busy)},
+                "mhz": {str(c): freq[c] for c in sorted(freq)}}
 
     def gpu_load_pct(self) -> Optional[float]:
         """The GPU's load file counts in tenths of a percent."""
@@ -202,18 +207,29 @@ class Board:
         return out
 
 
+def _finite(text: str):
+    """JSON's NaN and Infinity, which `json.loads` accepts, read as None:
+    the brain's /health is not sanitised, and a row must stay writable."""
+    return None
+
+
 def http_json(url: str, headers: Optional[dict] = None,
               timeout: float = HTTP_TIMEOUT_S) -> tuple[Optional[dict], Optional[str]]:
-    """(the answer, None) or (None, the error as a short string)."""
+    """(the answer, None) or (None, the error as a short string). Never
+    raises: a cut-off reply, a bad status line or an answer that is not a
+    JSON object is an error string (review)."""
     req = urllib.request.Request(url, headers=headers or {})
     try:
         with urllib.request.urlopen(req, timeout=timeout) as resp:
-            return json.loads(resp.read().decode("utf-8")), None
+            answer = json.loads(resp.read().decode("utf-8"), parse_constant=_finite)
     except urllib.error.HTTPError as e:
         return None, f"HTTP {e.code}"
-    except (urllib.error.URLError, OSError, ValueError) as e:
+    except Exception as e:                        # noqa: BLE001 -- recorded, not raised
         reason = getattr(e, "reason", e)
         return None, f"{type(reason).__name__}: {reason}"[:200]
+    if not isinstance(answer, dict):
+        return None, f"not a JSON object: {type(answer).__name__}"
+    return answer, None
 
 
 def read_secret(path: Optional[str]) -> Optional[str]:
@@ -234,14 +250,22 @@ def read_secret(path: Optional[str]) -> Optional[str]:
     text = _read(path)
     if not text:
         return None
-    for line in text.splitlines():
+    found = None
+    for line in text.splitlines():                # the last one wins, as in bash
         m = re.match(r"^\s*(?:export\s+)?LOCAL_SECRET=(.*)$", line)
         if m:
             value = m.group(1).strip()
             if len(value) >= 2 and value[0] == value[-1] and value[0] in "'\"":
                 value = value[1:-1]
-            return value or None
-    return None
+            found = value or None
+    return found
+
+
+def mission_fields(status: dict) -> dict:
+    budget = status.get("budget") if isinstance(status.get("budget"), dict) else {}
+    return {"mission_id": status.get("mission_id"), "job": status.get("job"),
+            "running": status.get("running"), "outcome": status.get("outcome"),
+            "elapsed_s": budget.get("elapsed_s"), "cloud_calls": budget.get("cloud_calls")}
 
 
 class Sampler:
@@ -272,13 +296,18 @@ class Sampler:
         if brain is None:
             row["brain"] = {"error": err}
         else:
+            identity = brain.get("identity")
             row["brain"] = {k: brain.get(k) for k in BRAIN_KEYS}
-            row["brain"]["git_revision"] = (brain.get("identity") or {}).get("git_revision")
-            if self.secret and brain.get("mission_running"):
-                status, err = self.fetch(self.brain_url + "/mission/status",
-                                         {"x-app-secret": self.secret})
-                row["mission"] = ({k: status.get(k) for k in ("mission_id", "running", "outcome")}
-                                  if status is not None else {"error": err})
+            row["brain"]["git_revision"] = (identity.get("git_revision")
+                                            if isinstance(identity, dict) else None)
+            if brain.get("mission_running"):
+                if not self.secret:               # said, so it never reads as "no mission"
+                    row["mission"] = {"error": "no secret: mission id not read"}
+                else:
+                    status, err = self.fetch(self.brain_url + "/mission/status",
+                                             {"x-app-secret": self.secret})
+                    row["mission"] = (mission_fields(status) if status is not None
+                                      else {"error": err})
         return row
 
 
@@ -294,35 +323,80 @@ class Writer:
         os.makedirs(self.directory, exist_ok=True)
         self._f = None
         self._day = None
+        self._rows = 0
+        self._torn = False
+        self._gz: Optional[threading.Thread] = None
         self.path: Optional[str] = None
+        for name in os.listdir(self.directory):   # a gzip a kill cut short (review)
+            if name.endswith(".gz.tmp"):
+                try:
+                    os.remove(os.path.join(self.directory, name))
+                except OSError:
+                    pass
+
+    PRUNE_EVERY = 600            # rows: the cap is checked as the open file grows too
 
     def _open(self, day: str) -> None:
         self.close()
-        # A new file at every start: a second start the same day gets -2, -3...
-        n = 1
-        while True:
-            name = f"hw-{day}.jsonl" if n == 1 else f"hw-{day}-{n}.jsonl"
-            path = os.path.join(self.directory, name)
-            if not os.path.exists(path) and not os.path.exists(path + ".gz"):
-                break
-            n += 1
+        # A new file at every start, numbered past the day's highest (review:
+        # never the lowest free number, which would sort a new file as old).
+        taken = [int(m.group(2) or 1) for m in map(FILE_RE.match, self._files())
+                 if m and m.group(1) == day]
+        n = max(taken, default=0) + 1
+        name = f"hw-{day}.jsonl" if n == 1 else f"hw-{day}-{n}.jsonl"
+        path = os.path.join(self.directory, name)
         self._f = open(path, "a", encoding="utf-8")
         self._day = day
         self.path = path
-        self._compress_closed()
-        self._prune()
+        self._rows = 0
+        self._housekeep()
 
     def write(self, row: dict) -> None:
         day = self.utcnow().strftime("%Y%m%d")
         if self._f is None or day != self._day:
             self._open(day)
-        self._f.write(json.dumps(row, separators=(",", ":"), allow_nan=False) + "\n")
+        line = json.dumps(row, separators=(",", ":"), allow_nan=False) + "\n"
+        if self._torn:
+            line = "\n" + line                    # end the line a failed write cut short
+        self._torn = True
+        self._f.write(line)
         self._f.flush()
+        self._torn = False
+        self._rows += 1
+        if self._rows % self.PRUNE_EVERY == 0:
+            self._housekeep()
 
     def close(self) -> None:
         if self._f is not None:
-            self._f.close()
+            try:
+                self._f.close()
+            except OSError:
+                pass
             self._f = None
+
+    def _housekeep(self) -> None:
+        """Prune now, then gzip the closed files on a thread (review: a big
+        day's gzip inside the loop left a gap at every midnight), pruning
+        again once it is done. Failures are said, never raised."""
+        self._safe(self._prune)
+        if self._gz is not None and self._gz.is_alive():
+            return
+        def job():
+            self._safe(self._compress_closed)
+            self._safe(self._prune)
+        self._gz = threading.Thread(target=job, name="hw-metrics-gzip", daemon=True)
+        self._gz.start()
+
+    def wait(self, timeout: Optional[float] = None) -> None:
+        if self._gz is not None:
+            self._gz.join(timeout)
+
+    @staticmethod
+    def _safe(fn) -> None:
+        try:
+            fn()
+        except Exception as e:                    # noqa: BLE001 -- housekeeping must not stop rows
+            print(f"hw_metrics: {fn.__name__} failed: {e}", file=sys.stderr, flush=True)
 
     def _files(self) -> list:
         return sorted(n for n in os.listdir(self.directory) if FILE_RE.match(n))
@@ -330,7 +404,7 @@ class Writer:
     def _compress_closed(self) -> None:
         for name in self._files():
             path = os.path.join(self.directory, name)
-            if name.endswith(".gz") or path == self.path:
+            if name.endswith(".gz") or path == self.path or not os.path.exists(path):
                 continue
             tmp = path + ".gz.tmp"
             with open(path, "rb") as src, gzip.open(tmp, "wb") as dst:
@@ -343,13 +417,21 @@ class Writer:
             m = FILE_RE.match(name)
             return (m.group(1), int(m.group(2) or 1))
 
-        closed = sorted((n for n in self._files()
-                         if os.path.join(self.directory, n) != self.path), key=key)
-        sizes = {n: os.path.getsize(os.path.join(self.directory, n)) for n in self._files()}
+        sizes = {}
+        for n in self._files():
+            try:
+                sizes[n] = os.path.getsize(os.path.join(self.directory, n))
+            except OSError:                       # the gzip thread moved it meanwhile
+                pass
+        closed = sorted((n for n in sizes if os.path.join(self.directory, n) != self.path),
+                        key=key)
         total = sum(sizes.values())
         while total > self.cap_bytes and closed:
             oldest = closed.pop(0)
-            os.remove(os.path.join(self.directory, oldest))
+            try:
+                os.remove(os.path.join(self.directory, oldest))
+            except OSError:
+                continue
             total -= sizes[oldest]
 
 
@@ -394,8 +476,17 @@ def main(argv=None) -> int:
     signal.signal(signal.SIGTERM, _stop)
     signal.signal(signal.SIGINT, _stop)
     checkout = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-    writer.write(start_row(board, checkout))
-    board.cpu()                                   # the first delta's baseline
+    def write(make_row) -> None:
+        try:
+            writer.write(make_row())
+        except Exception as e:                    # noqa: BLE001 -- a full disk, a bad value: say so, keep going
+            print(f"hw_metrics: row lost: {type(e).__name__}: {e}", file=sys.stderr, flush=True)
+
+    write(lambda: start_row(board, checkout))
+    try:
+        board.cpu()                               # the first delta's baseline
+    except Exception:                             # noqa: BLE001
+        pass
     n = 0
     next_t = time.monotonic()
     try:
@@ -408,15 +499,13 @@ def main(argv=None) -> int:
                 next_t = time.monotonic()          # behind: skip, never burst
             if stop["now"]:
                 break
-            try:
-                writer.write(sampler.row())
-            except (OSError, ValueError) as e:    # a full disk, a non-finite value: say so, keep going
-                print(f"hw_metrics: write failed: {e}", file=sys.stderr, flush=True)
+            write(sampler.row)
             n += 1
             if a.count and n >= a.count:
                 break
     finally:
         writer.close()
+        writer.wait(3)
     return 0
 
 
