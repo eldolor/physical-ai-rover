@@ -1116,6 +1116,17 @@ gap between board lines, wheel commands answered, stale-route stops and
 failed sends. "Times in" shows every clock time in UTC, US Central,
 Eastern or Pacific, or the browser's own zone, and is remembered; days
 and weeks stay UTC days.
+Refresh says "Refreshing…" while it reads and then when it last updated.
+"Over time" draws one strip per metric chosen under Metrics (several at
+once, remembered in the browser), every strip over the same days, weeks
+or missions so a rise in one lines up with the others: a measurement as a
+low-to-high bar with its mean, a count (late wheel ticks, failed sends) as
+a plain bar. "Checks" lists every rule (memory available at or above
+500 MB, no late wheel ticks, no throttling, tj under 80 C, no service's
+memory up 20% in a week) with its source, the worst value in the window
+and Passed, Failed or No data, then where any failed. Today's day and a
+running mission read "so far": the logger posts them every 10 minutes
+(3.367.G); summaries are written by Claude Opus 5.5 (3.367.I).
 
 **What it saw** (3.162).
 After a mission ends, Home shows the picture the robot judged to be the

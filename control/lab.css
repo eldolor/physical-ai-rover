@@ -393,3 +393,31 @@ button.link { background: none; border: 0; padding: 0; color: var(--accent-prima
 .bh-marks-wrap { overflow-x: auto; max-width: 100%; }
 .bh-src { font-size: var(--fs-small); color: var(--text-dim); border: 1px solid var(--border-strong); border-radius: var(--radius-sm); padding: 0 var(--space-1); margin-left: var(--space-1); white-space: nowrap; }
 #panel-board .field-label { white-space: nowrap; }
+
+/* 3.367.H: small multiples, the metric picker, the checks table */
+.bh-strip { margin-top: 10px; }
+.bh-strip-head { font-size: var(--fs-small); color: var(--text); margin-bottom: 2px; }
+.bh-xaxis { display: block; }
+.bh-bar.bh-count rect { fill: var(--accent-warn); }
+.bh-picker { position: relative; }
+.bh-picker summary { cursor: pointer; min-height: 32px; display: flex; align-items: center; gap: 6px; }
+.bh-pick { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 4px 12px;
+           padding: 8px 0; }
+.bh-pick-item { display: flex; align-items: center; gap: 6px; font-size: var(--fs-small); min-height: 28px; }
+#bh-checks .bh-result { font-weight: 600; }
+.bh-check-pass .bh-result { color: var(--accent-safe); }
+.bh-check-fail .bh-result { color: var(--accent-alert); }
+.bh-check-no_data .bh-result { color: var(--text-dim); }
+.bh-open { border-color: var(--accent-primary); color: var(--accent-primary); }
+#bh-updated { margin-left: 4px; }
+@media (max-width: 600px) {
+  #bh-checks thead { display: none; }
+  #bh-checks tr { display: block; padding: 8px 0; border-bottom: 1px solid var(--border); }
+  #bh-checks td { display: flex; justify-content: space-between; gap: 12px; border: 0; padding: 2px 0; }
+  #bh-checks td::before { content: attr(data-label); color: var(--text-dim); flex: 0 0 auto; }
+}
+@media (max-width: 600px) {
+  #bh-checks td:first-child { display: block; font-weight: 600; }
+  #bh-checks td:first-child::before { content: none; }
+  #bh-checks td:first-child .foot { font-weight: 400; }
+}

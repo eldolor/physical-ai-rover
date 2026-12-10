@@ -5,8 +5,9 @@
  * Reads GET /metrics/hw-trends (control/hw_trends.py): the board's metrics
  * rollups (3.366) as days, weeks and missions, each metric's low and high
  * with their times and a mean weighted by count; KPI tiles; rule-based
- * flags. Draws a range chart of one metric, the flags, and a table of the
- * periods. "Summary" reads a saved written analysis (GET /metrics/hw-summary)
+ * flags. Draws one strip per chosen metric over the same periods (3.367.H:
+ * gauges as low-to-high bars, counts as plain bars), a table of every check,
+ * and a table of the periods. "Summary" reads a saved written analysis (GET /metrics/hw-summary)
  * and, only when none is saved and the person confirms, asks for one (POST:
  * one paid model call; the user, 2026-12-10).
  *
@@ -34,7 +35,24 @@
     ["robot.link.cmd_rtt", "Board command round trip"], ["robot.link.rx_gap", "Gap between board lines"],
     ["robot.link.wheel_delivered", "Wheel commands answered"], ["robot.link.stale_stops", "Stale-route stops"],
     ["robot.link.send_errors", "Failed sends"], ["mem.ram_used", "RAM used (tegrastats)"],
+    ["robot.wheel.late_ticks", "Late wheel ticks"], ["robot.board.cmd_failed", "Board commands failed"],
+    ["throttle.max", "Throttle state"], ["temp.gpu", "GPU temperature"],
   ];
+  // 3.367.H: counts are drawn as plain bars from 0. A counter that only
+  // grows (the logger's) is drawn by its rise; the frame-log counts (n = 1,
+  // low = high) by their value.
+  var COUNTS = { "robot.wheel.late_ticks": "rise", "robot.board.cmd_failed": "rise",
+                 "robot.link.wheel_delivered": "hi", "robot.link.stale_stops": "hi",
+                 "robot.link.send_errors": "hi", "robot.link.wheel_queued": "hi" };
+  var PICK_KEY = "vp_bh_metrics";
+  var DEFAULT_PICK = ["temp.tj", "power.VDD_IN", "mem.available"];
+  var picked = DEFAULT_PICK.slice();
+  try {
+    var kept = JSON.parse(localStorage.getItem(PICK_KEY) || "null");
+    if (Array.isArray(kept) && kept.length) picked = kept;
+  } catch (e) { /* private mode or junk: the default */ }
+  picked = picked.filter(function (m) { return CHART_METRICS.some(function (c) { return c[0] === m; }); });
+  if (!picked.length) picked = DEFAULT_PICK.slice();
   // The table's columns: [metric, mark, heading].
   var COLS = [["temp.tj", "hi", "tj high"], ["power.VDD_IN", "hi", "VDD_IN high"],
               ["mem.available", "lo", "Memory low"], ["proc.brain.rss", "hi", "Brain RSS high"],
@@ -69,6 +87,11 @@
     return parts.month + "-" + parts.day + " " + parts.hour + ":" + parts.minute + " " + (parts.timeZoneName || "");
   }
   function badge(r) {
+    if (r.open) return ' <span class="bh-src bh-open" title="Still being written: posted every 10 minutes (3.367.G)">so far</span>' + srcBadge(r);
+    if (r.unfinished) return ' <span class="bh-src" title="The logger stopped before it closed">unfinished</span>' + srcBadge(r);
+    return srcBadge(r);
+  }
+  function srcBadge(r) {
     if (r.source === "reconstructed") return ' <span class="bh-src" title="Rebuilt from older logs (3.367.E)">rebuilt</span>';
     if (r.source === "mixed") return ' <span class="bh-src" title="Part rebuilt from older logs (3.367.E)">part rebuilt</span>';
     return "";
@@ -112,66 +135,113 @@
     return (group === "week" ? data.weeks : group === "mission" ? data.missions : data.days) || [];
   }
 
+  function metricName(metric) {
+    for (var i = 0; i < CHART_METRICS.length; i++) if (CHART_METRICS[i][0] === metric) return CHART_METRICS[i][1];
+    return metric;
+  }
+
+  // One strip per chosen metric, every strip over the same periods in the
+  // same slots, so a rise in one lines up with the others (3.367.H).
   function renderChart() {
-    var metric = $("bh-metric").value, group = $("bh-group").value;
+    var group = $("bh-group").value;
     var list = rows(group).slice().reverse();                 // oldest on the left
-    var pts = list.map(function (r) {
-      return { r: r, lo: mark(r, metric, "lo"), hi: mark(r, metric, "hi"), mean: mark(r, metric, "mean") };
-    }).filter(function (p) { return typeof p.lo === "number" && typeof p.hi === "number"; });
-    var unit = unitOf(metric);
-    if (!pts.length) {
-      $("bh-chart").innerHTML = '<p class="empty">No ' + esc(metric) + ' in this window.</p>';
-      return;
-    }
+    var box = $("bh-chart");
+    if (!list.length) { box.innerHTML = '<p class="empty">No periods in this window.</p>'; return; }
+    var W = Math.max(280, Math.round(box.clientWidth || 640));
+    box.innerHTML = picked.map(function (metric) { return strip(metric, list, group, W); }).join("")
+      + axisRow(list, group, W);
+  }
+
+  function frame(W) {
+    return { W: W, H: W < 500 ? 96 : 110, L: 64, R: 12, T: 8, B: 8 };
+  }
+
+  function strip(metric, list, group, W) {
+    var f = frame(W), unit = unitOf(metric), count = COUNTS[metric];
+    var step = (f.W - f.L - f.R) / list.length;
+    var bw = Math.max(3, Math.min(28, step * 0.55));
+    var pts = [];
+    list.forEach(function (r, i) {
+      var p = count ? { i: i, r: r, lo: 0, hi: mark(r, metric, count) }
+        : { i: i, r: r, lo: mark(r, metric, "lo"), hi: mark(r, metric, "hi"), mean: mark(r, metric, "mean") };
+      if (typeof p.lo === "number" && typeof p.hi === "number") pts.push(p);
+    });
+    var head = '<div class="bh-strip" data-metric="' + esc(metric) + '"><div class="bh-strip-head">'
+      + esc(metricName(metric)) + ' <span class="foot">' + esc(count ? "count per " + group : "low to high, dot = mean")
+      + '</span></div>';
+    if (!pts.length) return head + '<p class="empty">No data for this metric in this window.</p></div>';
     var lo = Math.min.apply(null, pts.map(function (p) { return p.lo; }));
     var hi = Math.max.apply(null, pts.map(function (p) { return p.hi; }));
-    if (hi === lo) { hi += 1; lo -= 1; }
-    // Drawn at the panel's own width, so its text stays 11 px on a phone
-    // and on a wide screen alike (a fixed frame scaled it to 6 px and 22 px).
-    var W = Math.max(280, Math.round($("bh-chart").clientWidth || 640));
-    var H = W < 500 ? 200 : 240, L = 64, R = 12, T = 12, B = 34;
-    var step = (W - L - R) / pts.length;
-    var bw = Math.max(3, Math.min(28, step * 0.55));
-    function y(v) { return T + (H - T - B) * (1 - (v - lo) / (hi - lo)); }
-    var svg = ['<svg class="bh-svg" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="'
-      + esc(metric + " low to high per " + group) + '">'];
-    [lo, (lo + hi) / 2, hi].forEach(function (v) {
-      svg.push('<line class="bh-grid" x1="' + L + '" x2="' + (W - R) + '" y1="' + y(v) + '" y2="' + y(v) + '"/>');
-      svg.push('<text class="bh-axis" x="' + (L - 6) + '" y="' + (y(v) + 4) + '" text-anchor="end">'
+    if (count) lo = 0;
+    if (hi === lo) { hi += 1; if (!count) lo -= 1; }
+    function y(v) { return f.T + (f.H - f.T - f.B) * (1 - (v - lo) / (hi - lo)); }
+    var svg = ['<svg class="bh-svg" viewBox="0 0 ' + f.W + ' ' + f.H + '" role="img" aria-label="'
+      + esc(metricName(metric) + (count ? " per " : " low to high per ") + group) + '">'];
+    [lo, hi].forEach(function (v) {
+      svg.push('<line class="bh-grid" x1="' + f.L + '" x2="' + (f.W - f.R) + '" y1="' + y(v) + '" y2="' + y(v) + '"/>');
+      svg.push('<text class="bh-axis" x="' + (f.L - 6) + '" y="' + (y(v) + 4) + '" text-anchor="end">'
         + esc(fmt(v, unit)) + '</text>');
     });
-    pts.forEach(function (p, i) {
-      var cx = L + step * (i + 0.5);
-      var title = label(p.r, group) + ": " + fmt(p.lo, unit) + " to " + fmt(p.hi, unit)
-        + (typeof p.mean === "number" ? ", mean " + fmt(p.mean, unit) : "");
-      svg.push('<g class="bh-bar" data-id="' + esc(p.r.id) + '"><title>' + esc(title) + '</title>'
+    pts.forEach(function (p) {
+      var cx = f.L + step * (p.i + 0.5);
+      var title = label(p.r, group) + ": " + (count ? fmt(p.hi, unit)
+        : fmt(p.lo, unit) + " to " + fmt(p.hi, unit) + (typeof p.mean === "number" ? ", mean " + fmt(p.mean, unit) : ""));
+      svg.push('<g class="bh-bar' + (count ? " bh-count" : "") + '" data-id="' + esc(p.r.id) + '"><title>' + esc(title) + '</title>'
         + '<rect x="' + (cx - bw / 2) + '" y="' + y(p.hi) + '" width="' + bw + '" height="'
         + Math.max(1.5, y(p.lo) - y(p.hi)) + '" rx="2"/>'
-        + (typeof p.mean === "number" ? '<circle cx="' + cx + '" cy="' + y(p.mean) + '" r="3"/>' : "")
+        + (!count && typeof p.mean === "number" ? '<circle cx="' + cx + '" cy="' + y(p.mean) + '" r="3"/>' : "")
         + '</g>');
     });
-    var first = pts[0].r, last = pts[pts.length - 1].r;
-    svg.push('<text class="bh-axis" x="' + L + '" y="' + (H - 10) + '">' + esc(label(first, group)) + '</text>');
-    if (pts.length > 1) {
-      svg.push('<text class="bh-axis" x="' + (W - R) + '" y="' + (H - 10) + '" text-anchor="end">'
-        + esc(label(last, group)) + '</text>');
-    }
     svg.push("</svg>");
-    $("bh-chart").innerHTML = svg.join("");
+    return head + svg.join("") + "</div>";
+  }
+
+  // The periods' names once, under the last strip.
+  function axisRow(list, group, W) {
+    var f = frame(W);
+    var first = list[0], last = list[list.length - 1];
+    return '<svg class="bh-svg bh-xaxis" viewBox="0 0 ' + f.W + ' 22" aria-hidden="true">'
+      + '<text class="bh-axis" x="' + f.L + '" y="15">' + esc(label(first, group)) + '</text>'
+      + (list.length > 1 ? '<text class="bh-axis" x="' + (f.W - f.R) + '" y="15" text-anchor="end">'
+         + esc(label(last, group)) + '</text>' : "") + '</svg>';
+  }
+
+  function renderPicker() {
+    $("bh-pick-count").textContent = picked.length + " chosen";
+    $("bh-pick").innerHTML = CHART_METRICS.map(function (m) {
+      return '<label class="bh-pick-item"><input type="checkbox" value="' + esc(m[0]) + '"'
+        + (picked.indexOf(m[0]) >= 0 ? " checked" : "") + '> ' + esc(m[1]) + '</label>';
+    }).join("");
   }
 
   // ---------- flags ----------
   var FLAG_TEXT = { mem_low: "Memory available low", late_ticks: "Late wheel ticks",
                     throttled: "Throttled", tj_hot: "tj hot", rss_growth: "RSS grew" };
+  var RESULT = { pass: "Passed", fail: "Failed", no_data: "No data" };
   function renderFlags() {
     var f = data.flags || [];
-    $("bh-flags").innerHTML = f.length ? '<ul class="bh-flag-list">' + f.map(function (x) {
+    var rowsHtml = (data.checks || []).map(function (c) {
+      var u = unitOf(c.metric);
+      var limit = c.threshold == null ? "20% over the week before"
+        : c.test + " " + fmt(c.threshold, u) + " fails";
+      var worst = c.worst ? fmt(c.worst.value, unitOf(c.worst.metric || c.metric)) + " · "
+        + c.worst.scope + " " + label(c.worst, c.worst.scope) : "–";
+      return '<tr class="bh-check-' + esc(c.status) + '"><td data-label="Check">' + esc(c.label)
+        + '<div class="foot">' + esc(c.source) + '</div></td>'
+        + '<td data-label="Rule">' + esc(limit) + '</td>'
+        + '<td data-label="Worst">' + esc(worst) + '</td>'
+        + '<td data-label="Result"><span class="bh-result">' + esc(RESULT[c.status] || c.status)
+        + (c.status === "fail" ? " (" + c.failed + ")" : "") + '</span></td></tr>';
+    }).join("");
+    var table = '<div class="runs-wrap"><table id="bh-checks"><thead><tr><th>Check</th><th>Rule</th>'
+      + '<th>Worst in window</th><th>Result</th></tr></thead><tbody>' + rowsHtml + '</tbody></table></div>';
+    var failures = f.length ? '<h3 class="field-label">Where a check failed</h3><ul class="bh-flag-list">' + f.map(function (x) {
       return '<li><b>' + esc(FLAG_TEXT[x.flag] || x.flag) + '</b> ' + esc(x.scope + " " + label(x, x.scope))
         + ': ' + esc(x.metric + " " + x.mark + " " + fmt(x.value, unitOf(x.metric)) + " "
         + x.test + " " + fmt(x.threshold, unitOf(x.metric)))
-        + (x.at ? ' <span class="foot">' + esc(when(x.at)) + '</span>' : "")
-        + '<div class="foot">' + esc(x.source) + '</div></li>';
-    }).join("") + '</ul>' : '<p class="empty">No flags in this window.</p>';
+        + (x.at ? ' <span class="foot">' + esc(when(x.at)) + '</span>' : "") + '</li>';
+    }).join("") + '</ul>' : "";
+    $("bh-flags").innerHTML = table + failures;
   }
 
   // ---------- the periods table ----------
@@ -353,12 +423,24 @@
     $("bh-foot").textContent = "";
   }
 
+  var updatedAt = null;
+  function renderUpdated() {
+    $("bh-updated").textContent = updatedAt ? "Updated " + when(updatedAt) : "";
+  }
+  function busy(on) {
+    var b = $("bh-reload");
+    b.disabled = on;
+    b.textContent = on ? "Refreshing…" : "Refresh";
+    b.setAttribute("aria-busy", on ? "true" : "false");
+  }
+
   function load() {
     var seq = ++loadSeq;
     stale = false;
     $("bh-error").hidden = true;
     $("bh-prompt").hidden = Lab.connected;
     if (!Lab.connected) { clearView(); return; }
+    busy(true);
     fetch("metrics/hw-trends?days=" + $("bh-days").value, { headers: Lab.headers() })
       .then(function (r) {
         if (!r.ok) {
@@ -370,19 +452,27 @@
       .then(function (d) {
         if (seq !== loadSeq) return;
         data = d;
+        updatedAt = Date.now() / 1000;
         renderAll();
+        renderUpdated();
       })
       .catch(function (e) {
         if (seq !== loadSeq) return;
         clearView();
         $("bh-error").hidden = false;
         $("bh-error").textContent = "Could not load the board's metrics: " + e.message;
-      });
+      })
+      .finally(function () { if (seq === loadSeq) busy(false); });
   }
 
-  $("bh-metric").innerHTML = CHART_METRICS.map(function (m) {
-    return '<option value="' + esc(m[0]) + '">' + esc(m[1]) + '</option>';
-  }).join("");
+  renderPicker();
+  $("bh-pick").onchange = function () {
+    picked = Array.prototype.filter.call($("bh-pick").querySelectorAll("input"), function (i) { return i.checked; })
+      .map(function (i) { return i.value; });
+    try { localStorage.setItem(PICK_KEY, JSON.stringify(picked)); } catch (e) { /* not kept */ }
+    $("bh-pick-count").textContent = picked.length + " chosen";
+    if (data) renderChart();
+  };
   var resizeTimer = null;
   window.addEventListener("resize", function () {
     clearTimeout(resizeTimer);
@@ -398,12 +488,11 @@
       try { localStorage.setItem(TZ_KEY, tz); } catch (e) { /* not kept: still shown */ }
       // Only what shows a time: the table is left as it is, so an open
       // summary (perhaps a paid call in flight) is not closed (review of F).
-      if (data) { renderKpis(); renderFlags(); renderMissionStarts(); }
+      if (data) { renderKpis(); renderFlags(); renderMissionStarts(); renderUpdated(); }
     };
   }
   $("bh-reload").onclick = load;
   $("bh-days").onchange = load;
-  $("bh-metric").onchange = function () { if (data) renderChart(); };
   $("bh-group").onchange = function () { if (data) { renderChart(); renderTable(); } };
   Lab.onConnect(function () {
     stale = true;

@@ -210,12 +210,14 @@
           </select>
         </label>
         <button type="button" id="bh-reload">Refresh</button>
+        <span class="foot" id="bh-updated" aria-live="polite"></span>
       </div>
       <p class="hint">The Jetson's hardware and software metrics, kept by
         <code>picar-metrics</code> on the board: each metric's low and high per
         mission or survey and per UTC day, backed up after each one closes.
         Days and weeks are UTC days; "Times in" moves only the clock times.
-        "rebuilt" marks a period rebuilt from logs kept before the logger ran.</p>
+        "rebuilt" marks a period rebuilt from logs kept before the logger ran;
+        "so far" a day or mission still going (posted every 10 minutes).</p>
       <p class="prompt" id="bh-prompt">Connect above to see the board's metrics.</p>
       <div id="bh-error" class="err" role="alert" hidden></div>
     </section>
@@ -224,11 +226,11 @@
 
     <section class="panel">
       <div class="row toolbar">
-        <h2 class="section-label">Low to high</h2>
-        <label class="filter filter-inline">
-          <span class="field-label">Metric</span>
-          <select class="select-input" id="bh-metric"></select>
-        </label>
+        <h2 class="section-label">Over time</h2>
+        <details class="bh-picker">
+          <summary>Metrics <span class="foot" id="bh-pick-count"></span></summary>
+          <div id="bh-pick" class="bh-pick"></div>
+        </details>
         <label class="filter filter-inline">
           <span class="field-label">Per</span>
           <select class="select-input" id="bh-group">
@@ -238,13 +240,16 @@
           </select>
         </label>
       </div>
-      <p class="hint">Each bar runs from the period's low to its high; the dot is its mean. Oldest on the left.</p>
+      <p class="hint">One strip per metric, every strip over the same periods, oldest on the left,
+        so they can be read against each other. A measurement's bar runs from the period's low to
+        its high, the dot its mean; a count's bar is the count. Each strip has its own scale.</p>
       <div id="bh-chart"></div>
     </section>
 
     <section class="panel">
-      <h2 class="section-label">Flags</h2>
-      <p class="hint">Rule-based checks on each day and mission, each with where its threshold came from.</p>
+      <h2 class="section-label">Checks</h2>
+      <p class="hint">Each rule run on every day and mission in the window: the worst value seen,
+        and whether it passed. "No data" means nothing in the window reports that metric.</p>
       <div id="bh-flags"></div>
     </section>
 

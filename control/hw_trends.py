@@ -210,6 +210,44 @@ def flags(days: list, missions: list) -> list:
 
 BASELINE_DAYS = 7               # rss_growth's look-back, read before the window
 
+CHECK_LABELS = {"mem_low": "Memory available stays at or above 500 MB",
+                "late_ticks": "No late wheel ticks",
+                "throttled": "No throttling",
+                "tj_hot": "tj stays under 80 C",
+                "rss_growth": "No service's memory grows over 20% in a week"}
+
+
+def checks(days: list, missions: list, flagged: list) -> list:
+    """3.367.H: every rule, passed or not, over the window's days and
+    missions: its threshold and source, the worst value seen (lowest for a
+    `<` rule, highest otherwise) and where, and `pass`, `fail` or `no_data`."""
+    out = []
+    for key, metric, mark, op, threshold, source in FLAGS:
+        seen = []
+        for scope, rollups in (("mission", missions), ("day", days)):
+            for r in rollups:
+                v = _mark(r, metric, mark)
+                if v is not None:
+                    seen.append((v, scope, r["id"]))
+        worst = (min if op == "<" else max)(seen, key=lambda s: s[0]) if seen else None
+        fails = sum(1 for f in flagged if f["flag"] == key)
+        out.append({"key": key, "label": CHECK_LABELS[key], "metric": metric, "mark": mark,
+                    "test": op, "threshold": threshold, "source": source,
+                    "worst": None if worst is None else {"value": worst[0], "scope": worst[1], "id": worst[2]},
+                    "checked": len(seen), "failed": fails,
+                    "status": "no_data" if not seen else "fail" if fails else "pass"})
+    growth = [f for f in flagged if f["flag"] == "rss_growth"]
+    has_rss = any(_mark(r, m, "hi") is not None for r in days for m in RSS_METRICS)
+    top = max(growth, key=lambda f: f["value"] / f["threshold"]) if growth else None
+    out.append({"key": "rss_growth", "label": CHECK_LABELS["rss_growth"], "metric": "proc.*.rss",
+                "mark": "hi", "test": ">", "threshold": None,
+                "source": "20% over the 7 days before (chosen in 3.367)",
+                "worst": None if top is None else {"value": top["value"], "scope": "day", "id": top["id"],
+                                                   "metric": top["metric"]},
+                "checked": len(days) if has_rss else 0, "failed": len(growth),
+                "status": "fail" if growth else "pass" if has_rss else "no_data"})
+    return out
+
 
 OPEN_STALE_S = 1800     # 3.367.G: three of the logger's 600 s periods with no newer copy
 
@@ -283,4 +321,5 @@ def trends(rollups: Iterable[dict], now: float, days: int) -> dict:
     flagged = [f for f in flags(day_list + baseline, missions)
                if f["scope"] == "mission" or f["id"] in in_window]
     return {"days_asked": days, "first_day": first, "days": day_list, "missions": missions,
-            "weeks": weeks, "kpis": kpis(period, len(missions)), "flags": flagged}
+            "weeks": weeks, "kpis": kpis(period, len(missions)), "flags": flagged,
+            "checks": checks(day_list, missions, flagged)}

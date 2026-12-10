@@ -246,3 +246,16 @@ def test_a_closed_copy_wins_and_an_old_open_copy_is_no_longer_open():
     stopped = {**early, "end_wall": DEC9 + 100}         # the logger stopped; nothing closed it
     t = ht.trends([stopped], DEC9 + 100 + ht.OPEN_STALE_S + 1, 7)
     assert t["days"][0]["open"] is False
+
+
+def test_every_check_shows_passed_failed_or_no_data():
+    """3.367.H: an empty flag list no longer reads as blank."""
+    hot = day("20261209", DEC9, **{"temp.tj": _m(40, 85, 50, 10, DEC9 + 1, DEC9 + 2, "C"),
+                                   "mem.available": _m(900, 2000, 1500, 10, DEC9 + 3, DEC9 + 4, "MB")})
+    t = ht.trends([hot], DEC9 + 86400, 7)
+    by = {c["key"]: c for c in t["checks"]}
+    assert [c["key"] for c in t["checks"]] == ["mem_low", "late_ticks", "throttled", "tj_hot", "rss_growth"]
+    assert by["tj_hot"]["status"] == "fail" and by["tj_hot"]["worst"] == {"value": 85, "scope": "day", "id": "20261209"}
+    assert by["mem_low"]["status"] == "pass" and by["mem_low"]["worst"]["value"] == 900   # the lowest
+    assert by["throttled"]["status"] == "no_data" and by["throttled"]["worst"] is None
+    assert by["rss_growth"]["status"] == "no_data"
