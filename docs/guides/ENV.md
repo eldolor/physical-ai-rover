@@ -35,6 +35,7 @@ their own variables and are not listed here.
 | `EXPLORE_CLIMB` | off/on: one bounded climb at a hold (3.230.C) | `brain.explore_climb` | unset | `control/brain_config.py` |
 | `EXPLORE_DROPS` | off/on: drop evidence as hazards (3.249) | `brain.explore_drops` | unset | `control/brain_config.py` |
 | `EXPLORE_FELT` | off/on: felt obstacles (3.263) | `brain.explore_felt` | unset | `control/brain_config.py` |
+| `EXPLORE_FLOOR_RANGE` | off/on: a low target ranged by the camera's floor contact, pinned, arrival on it (3.365) | `brain.explore_floor_range` | unset | `control/brain_config.py` |
 | `EXPLORE_GOAL_POLICY` | rule/learned/network/rooms: explore's goal choice (3.65) | `brain.explore_goal_policy` | unset | `control/brain_config.py` |
 | `EXPLORE_HAZARDS` | off/depth/camera/both: what feeds explore's hazard list (3.239) | `brain.explore_hazards` | unset | `control/brain_config.py` |
 | `EXPLORE_HELD` | off/on: driven and held, marked (3.230.C) | `brain.explore_held` | unset | `control/brain_config.py` |
@@ -115,6 +116,8 @@ their own variables and are not listed here.
 | `SIM_DEPTH_PHANTOM` | `<share>[,<near_cm>,<far_cm>]`: phantom floor-band returns | no yaml twin | unset | `sim/mock_robot.py`, `sim/mujoco_body/robot.py` |
 | `SIM_DROP` | on/off/evidence: the simulated depth camera's drop block (3.249) | no yaml twin | unset | `robot/factory.py` |
 | `SIM_FLOOR_BAND` | `0` withholds the floor band, as a body with no depth driver (3.237.A) | no yaml twin | unset | `sim/mock_robot.py`, `sim/mujoco_body/robot.py` |
+| `SIM_FLOOR_RANGE_SEED` | the floor-contact stand-in's noise seed (0, 3.365) | no yaml twin | unset | `sim/grid_world.py` |
+| `SIM_FLOOR_RANGE_SIGMA` | the camera floor-contact stand-in's relative noise on low things; unset: none (3.365) | no yaml twin | unset | `sim/grid_world.py` |
 | `SIM_HAZARD_FP` | complex_house's low-object detector false-positive rate (0.05) | no yaml twin | unset | `sim/maps/complex_house.py` |
 | `SIM_HAZARD_RECALL` | complex_house's low-object detector recall (0.8) | no yaml twin | unset | `sim/maps/complex_house.py` |
 | `SIM_HAZARD_SEED` | complex_house's low-object detector seed (0) | no yaml twin | unset | `sim/maps/complex_house.py` |
