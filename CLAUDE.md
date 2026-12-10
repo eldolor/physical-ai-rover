@@ -157,7 +157,7 @@ board` lists open steps. **Whoever merges moves the section's line to
 "Next, per owner"; failed criteria are in its "Tried, failed" table.
 
 **The Rover** (in hand; state: 3.140's log: L0 begun, nothing
-met; this unit's board: serial RX dead (no fork flash), WiFi drives it (3.217), the user 2026-12-07; returned Sat 2026-12-12, the user 2026-12-08; replacement late January 2027)
+met; returned Sat 2026-12-12, the user 2026-12-08; the replacement is due late January 2027)
 
 * **Mounting:** the dev kit mounts directly (request 258472 answered,
   3.140). Open: Waveshare 265625.
