@@ -63,6 +63,7 @@ tests/test_survey_sweep.py::test_label_calls_and_where_labels_land_do_not_regres
 tests/test_survey_sweep.py::test_label_calls_and_where_labels_land_do_not_regress[spacing]
 tests/test_tight_home_3228.py::test_the_sweep_one_nook_before_and_after
 tests/test_walk_dist_sweep.py::test_every_walk_of_the_sim_surveys_gives_the_old_distances
+tests/test_wheels_command.py::test_criterion_1_a_standing_forward_command_stops_short_of_the_wall
 tests/test_wheels_command.py::test_criterion_3_reverse_is_checked_against_the_rear_beams
 """.split("\n")) - {""}
 
