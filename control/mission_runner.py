@@ -129,7 +129,7 @@ NOTE_GIVE_UP_S = 120.0
 # safety.min_distance_cm, which robot/server.py has always used -- so the
 # brain-side pre-check and the robot-side veto now agree on one number
 # instead of two. tests/test_sensors.py pins the property.
-DEFAULT_MIN_DISTANCE_CM = 20.0
+DEFAULT_MIN_DISTANCE_CM = 5.0
 # 3.176: the sentence a find was asked in, kept for the record (at most).
 MAX_REQUEST_CHARS = 500
 # The reference backpack hunt (tests/demo_active_search.py) takes 83 steps

@@ -368,9 +368,9 @@ DEFAULTS = {
     # Five because a policy that is merely unlucky gets one or two refusals
     # and then turns; the first watched R1 run spent nineteen on one jamb.
     "stuck_after": 5,
-    # The same number as config/robot.yaml's safety.min_distance_cm (20)
+    # The same number as config/robot.yaml's safety.min_distance_cm (5 since 3.370, 2026-12-10)
     # since S5; this default only applies when the yaml omits the key.
-    "min_distance_cm": 20.0,
+    "min_distance_cm": 5.0,
     "request_timeout_s": 10.0,
     # B3.2 -- the AWS link failsafe.
     "vision_timeout_s": 20.0,

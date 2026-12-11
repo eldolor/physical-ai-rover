@@ -116,7 +116,10 @@ world:
 # Safety thresholds (used identically in sim and hardware phases --
 # see robot/safety.py)
 safety:
-  min_distance_cm: 20 # ultrasonic/simulated-distance floor before forced STOP
+  # 5 since 2026-12-10 (3.370, the user's call after the Rover's runs that
+  # evening; was 20). Set without the footprint sweep or a simulator run, by
+  # the user's decision: judge it there before trusting it (CLAUDE.md 6).
+  min_distance_cm: 5 # ultrasonic/simulated-distance floor before forced STOP
   watchdog_timeout_s: 1.0 # max silence from MacBook before Pi stops motors
   # How far the range sensor sits BEHIND the leading edge of the chassis,
   # subtracted from every measured clearance so min_distance_cm above is
@@ -597,7 +600,7 @@ brain:
   # NOT 30.0: that is exactly one grid cell, so with sim.sensor_noise on it
   # vetoes about half of the legal one-cell moves. See
   # control/mission_runner.py's DEFAULT_MIN_DISTANCE_CM for the full note.
-  min_distance_cm: 20.0
+  min_distance_cm: 5.0
   # End a mission `blocked` after this many FORWARDs in a row refused by
   # the safety layer (0 disables).
   stuck_after: 5
