@@ -26,7 +26,7 @@ container, desktop); 3.308.C is not triggered, because A2 was met with B
 (p90 1.78 s on the board), and E waits on the Rover.
 3.248.C (reversing on a clear lidar astern) is the missions queue's (item 7; the orchestrator, 2026-12-10).
 
-3.361.B to C are claimed by their own session. 3.307.C waits on the user's
+3.361.B to C are claimed by their own session. 3.307.C is HELD by the user (2026-12-12: "Hold 3.307.C for now"); do not ask about it again until the user raises it. It waits on the user's
 go-ahead on spending only (3.329.B is done).
 
 Blocked by another owner: 3.236.C waits on 3.236.B (rover); 3.360.B to E
