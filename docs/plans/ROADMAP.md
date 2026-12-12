@@ -35,7 +35,7 @@ As of 2026-12-10.
 | Safe motion in a real home | Never hit a person, pet, wall or step, on any path the robot can move by | Built in the simulator; checks on the Rover under way | 3.140, 3.236, 3.247, 3.248, 3.252, 3.358 |
 | Finding what you ask for | Name an object; the robot searches until it can confirm it | Partly built; the rest waits on the Rover | 3.91, 3.176, 3.308, 3.353, 3.370 |
 | Knowing the house over time | A map and room names that stay right across days | Planned; measured on the Rover | 3.50, 3.160, 3.360 |
-| Learning from people | Record how a person drives, then learn from it | Recorder in development | 3.335, 3.112 |
+| Learning from people | Record how a person drives, then learn from it | Recorder built in the simulator; the rest in development | 3.335, 3.112 |
 | Running on its own | Docks, recharges and runs missions without a person | Waits on the Rover | 3.156, 3.158, 3.163 |
 | Honest records | Every mission and every safety stop kept, so a result can be checked | In development | 3.174, 3.357, 3.359, 3.361, 3.363 |
 | A simulator that matches the robot | A physics simulator calibrated against the real chassis | Engine comparison stopped; calibration waits on the Rover | 3.329, 3.332 |
@@ -49,7 +49,6 @@ None of this needs the Rover.
 
 | Area | Work | Sections |
 |---|---|---|
-| Simulators | Recording what a person drives | 3.335.B |
 | Simulators | The doormat edge on the simulated navigation stack | 3.230.D-live |
 | Simulators | A course of low hazards: the search passes 50-70 cm gaps | 3.358.A, then B to E |
 | Simulators | The physics-engine comparison, round 1 (paused since 2026-12-06) | 3.332.R1, 3.337, 3.338.E, 3.340, 3.343 to 3.347 |
