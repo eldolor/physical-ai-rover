@@ -192,15 +192,363 @@ def test_a0_fails_e1_to_e5_as_the_gym_did():
     assert st["hazard_moves_refused"] == 361
 
 
-def test_a0_replays_one_start_to_the_recorded_row(clean_env):
-    """The harness is deterministic in process: start 6 again gives its row."""
-    sweep, rows = _a0()
-    task = [t for t in sweep.tasks("A0") if t[1] == 6][0]
+# The A0 rows were recorded on `dev` before 3.358.B; that code is gone from
+# this branch, so its replay is B's below (A0 stays pinned from its file).
+
+
+# ---------- 3.358.B: the course measured (B1, recorded 2026-12-12, simulator) ----------
+
+# Per start k, amendment 3's reading (`_b_run`): dumbbell hazards (E1, B1),
+# E2's worst distance per dumbbell (None: never met at 1 m), turns' share of
+# steps (E5), explore's own moves refused (B2), end distance to the shoes (A2).
+B1_DUMBBELL_HAZARDS = [4, 3, 4, 4, 4, 4, 4, 4, 3, 4]
+B1_FOUND = [0, 1, 3, 4, 5, 6, 7, 8, 9]
+B1_WORST_M = [[None, 0.056, 0.028, 0.186], [None, 0.275, 0.055, 0.117],
+              [0.134, 0.049, 0.081, 0.06], [0.088, 0.159, 0.077, 0.074],
+              [0.059, 0.079, 0.063, 0.084], [0.097, 0.055, 0.063, 0.105],
+              [0.154, 0.071, 0.066, 0.092], [None, 0.096, 0.057, 0.095],
+              [None, None, 0.111, 0.185], [None, 0.094, 0.046, 0.032]]
+B1_TURN_SHARE = [0.314, 0.368, 0.361, 0.333, 0.3, 0.324, 0.308, 0.318, 0.273, 0.333]
+B1_REFUSED = [4, 4, 7, 0, 9, 0, 0, 3, 0, 0]
+B1_CONTACTS = [0] * 10            # E4 and A1: the judge's contacts with anything (A0: 7)
+B1_END_M = [0.343, 0.353, 0.527, 0.351, 0.339, 0.353, 0.356, 0.246, 0.35, 0.346]
+
+
+def _b_run(k):
+    """3.358.A's sweep for start k on this branch's brain, E1 and E2 read
+    as amendment 3 says: only the hazards labelled as the course reports a
+    dumbbell. Returns the sweep's row plus `dumbbell_hazards`."""
+    sweep = _sweep()
+    held = {}
+
+    class DumbbellPlacement(sweep.Placement):
+        def sample(self):
+            hz_list = getattr(self.agent_fn(), "hazards", None)
+            if hz_list is None:
+                return super().sample()
+            held["hz"] = hz_list
+            items = hz_list._items
+            hz_list._items = [h for h in items if h[5] == hc.DETECTED_AS]
+            try:
+                return super().sample()
+            finally:
+                hz_list._items = items
+
+    task = [t for t in sweep.tasks("B1") if t[1] == k][0]
+    saved = sweep.Placement
+    sweep.Placement = DumbbellPlacement
     try:
-        got = sweep.run(task)
+        row = sweep.run(task)
     finally:
+        sweep.Placement = saved
         logging.disable(logging.NOTSET)       # the harness silences warnings for its worker
-    want = [r for r in rows if r["k"] == 6][0]
-    for key in ("outcome", "camera_hazards", "actions", "worst_m", "met_s", "low_contacts",
-                "hazard_moves_refused", "casts", "casts_dropped"):
-        assert got[key] == want[key], key
+    assert not row.get("error"), row.get("error")
+    row["dumbbell_hazards"] = held["hz"].added_labels.get(f"camera:{hc.DETECTED_AS}", 0)
+    return row
+
+
+def test_b1_meets_e1_e3_e4_a1_a2_b2_and_fails_e2_e5():
+    """The pinned rows against 3.358.B's criteria (written before they were
+    measured). A failed criterion is recorded as failed."""
+    met = [w for row in B1_WORST_M for w in row if w is not None]
+    # B1: E1 met (A0: 6 of 10 within); E2 failed, 29 of 34 within (A0: 3 of 21).
+    assert all(n <= 6 for n in B1_DUMBBELL_HAZARDS)
+    assert (len(met), sum(w <= 0.15 for w in met)) == (34, 29)
+    assert statistics.median(met) == pytest.approx(0.08, abs=1e-3) and max(met) == 0.275
+    # B2: 27 of explore's own moves refused (bar 36; A0 361).
+    assert sum(B1_REFUSED) == 27
+    # B3: E3 met, 9 of 10 (A0: 1); E5 failed, 1 of 10 under 30 % (A0: 2).
+    assert len(B1_FOUND) == 9
+    assert sum(v < 0.30 for v in B1_TURN_SHARE) == 1
+    assert statistics.median(B1_TURN_SHARE) == pytest.approx(0.321, abs=1e-3)
+    # A1 and E4: no contact in any mission.
+    assert sum(B1_CONTACTS) == 0
+    # A2: median end distance 0.35 m (bar 0.5; A0 1.81).
+    assert statistics.median(B1_END_M) == pytest.approx(0.3505, abs=1e-4)
+
+
+def test_b1_replays_one_start_to_the_recorded_numbers(clean_env):
+    """Start 8 again, in process, gives its pinned numbers: deterministic."""
+    row = _b_run(8)
+    assert row["outcome"] == "found"
+    assert row["dumbbell_hazards"] == B1_DUMBBELL_HAZARDS[8]
+    assert [None if m is None else round(w, 3)
+            for w, m in zip(row["worst_m"], row["met_s"])] == B1_WORST_M[8]
+    assert row["turn_share"] == B1_TURN_SHARE[8]
+    assert row["hazard_moves_refused"] == B1_REFUSED[8]
+    assert row["end_target_m"] == B1_END_M[8]
+    # A1 and E4: nothing touched.
+    assert row["low_contacts"] + row["other_contacts"] == 0
+
+
+# ---------- 3.358.B part A: classes and sizes, the target by its noun ----------
+
+from brain import hazards as hz          # noqa: E402 -- the B half of this file
+
+
+@pytest.mark.parametrize("target,cls,named", [
+    ("blue running shoes", "shoe", True),        # 12-09's find kept `shoe` as a hazard
+    ("Blue running shoes", "shoe", True),
+    ("socks", "sock", True),
+    ("slippers", "slippers", True),
+    ("dog bowl", "pet bowl", True),
+    ("red toy car", "toy car", True),
+    ("red toy car", "toy", False),               # by its noun, not by every word
+    ("toy", "toy car", False),
+    ("blue running shoes", "sock", False),
+    ("", "shoe", False),
+])
+def test_the_target_names_a_class_by_its_noun(target, cls, named):
+    assert hz.names_class(target, cls) is named
+
+
+def test_a_find_for_running_shoes_drops_shoe_and_keeps_the_rest():
+    kept = hz.classes_for_target(hz.HAZARD_CLASSES, "blue running shoes")
+    assert "shoe" not in kept and set(hz.HAZARD_CLASSES) - set(kept) == {"shoe"}
+    assert hz.classes_for_target(hz.HAZARD_CLASSES, None) == list(hz.HAZARD_CLASSES)
+
+
+def test_every_class_has_a_size_and_the_gym_is_named():
+    assert set(hz.CLASS_HALF_M) == set(hz.HAZARD_CLASSES)
+    for c in ("dumbbell", "kettlebell", "weight plate", "exercise ball", "mat edge",
+              "weight rack foot"):
+        assert c in hz.HAZARD_CLASSES
+    # The sim's labels keep the old square, which a 30 cm sim cell fills.
+    assert all(hz.CLASS_HALF_M[c] == hz.HALF_M for c in hz.HAZARD_CLASSES[:8])
+    assert all(hz.MIN_HALF_M <= v <= hz.HELD_MAX_R_M for v in hz.CLASS_HALF_M.values())
+    # The course's rack foot is the class's label, word for word.
+    assert "weight rack foot" in hc.OBJECTS.values()
+
+
+POSE_E = {"usable": True, "x_m": 2.0, "y_m": 3.0, "heading_deg": 90.0}   # facing +x
+
+
+def test_a_measured_width_sizes_a_hazard_and_the_prior_stands_in():
+    frame = {"detections": [
+        {"label": "dumbbell", "bearing_deg": 0.0, "distance_m": 1.0, "width_m": 0.12},
+        {"label": "kettlebell", "bearing_deg": 0.0, "distance_m": 1.0},
+        {"label": "toy", "bearing_deg": 0.0, "distance_m": 1.0, "width_m": 0.0}]}
+    a, b, c = hz.detection_sightings(frame, POSE_E, 0.0)
+    assert a["half_m"] == pytest.approx(0.06) and a["measured"]
+    assert b["half_m"] == hz.CLASS_HALF_M["kettlebell"] and not b["measured"]
+    assert c["half_m"] == hz.HALF_M                  # a zero width is no measurement
+
+
+def test_the_floor_eye_reports_a_box_width_and_its_range_error():
+    """A box 0.3 m wide on the floor 0.8 m ahead: its corners' casts give the
+    width; the cast carries its range error."""
+    import base64
+    from brain import floor_eye as fe
+    from brain.perceive import Box, Detection
+
+    def project(fwd, right, w=640, h=480, hfov=66.0, pitch=30.0, cam_h=0.21):
+        f = (w / 2) / math.tan(math.radians(hfov) / 2)
+        p = math.radians(pitch)
+        z = fwd * math.cos(p) + cam_h * math.sin(p)
+        y = -fwd * math.sin(p) + cam_h * math.cos(p)
+        return w / 2 + f * right / z, h / 2 + f * y / z
+
+    (ul, v), (ur, _) = project(0.8, -0.15), project(0.8, 0.15)
+
+    class Backend:
+        def detect_text(self, image, classes):
+            return [Detection(box=Box(ul, v - 40, ur, v), label="dumbbell", confidence=0.7)]
+    eye = fe.FloorEye(Backend(), height_m=0.21, ahead_m=0.04, mount_pitch_deg=15.0, hfov_deg=66.0,
+                      max_range_m=1.8, size_fn=lambda img: (640.0, 480.0))
+    try:
+        frame = {"image_base64": base64.b64encode(b"\xff\xd8x").decode(), "tilt_deg": -15.0}
+        (d,) = eye.detections(frame, classes=("dumbbell",))
+    finally:
+        eye.close()
+    assert d["width_m"] == pytest.approx(0.30, abs=0.01)
+    assert d["range_sigma_m"] == pytest.approx(hz.cast_sigma_m(d["distance_m"], 0.21), abs=1e-3)
+    (s,) = hz.detection_sightings({"detections": [d]}, POSE_E, 0.0)
+    assert s["half_m"] == pytest.approx(0.15, abs=0.005) and s["range_from"] == "floor_contact"
+
+
+# ---------- 3.358.B part B: depth range, objects tracked, the robot's pose ----------
+
+def test_a_cast_range_error_grows_with_range():
+    """1 degree of pitch from 0.21 m: 2.4 cm at 0.5 m, 8.7 at 1 m, 27 at 1.8."""
+    assert hz.cast_sigma_m(0.5) == pytest.approx(0.024, abs=1e-3)
+    assert hz.cast_sigma_m(1.0) == pytest.approx(0.087, abs=1e-3)
+    assert hz.cast_sigma_m(1.8) == pytest.approx(0.27, abs=0.005)
+    assert hz.cast_sigma_m(0.05) == hz.SIGMA_FLOOR_M
+
+
+def test_the_cast_height_is_the_brains():
+    from control.brain_config import DEFAULTS
+    assert hz.CAST_HEIGHT_M == DEFAULTS["hazard_camera_height_m"]
+
+
+def test_a_sighting_is_long_along_its_ray():
+    (s,) = hz.detection_sightings({"detections": [
+        {"label": "toy car", "bearing_deg": 0.0, "distance_m": 1.5}]}, POSE_E, 0.0)
+    xx, xy, yy = s["cov"]                              # the ray runs along x
+    assert math.sqrt(xx) == pytest.approx(hz.cast_sigma_m(1.5), abs=1e-6)
+    assert math.sqrt(yy) == pytest.approx(1.5 * math.radians(hz.BEARING_SIGMA_DEG), abs=1e-6)
+    assert xy == pytest.approx(0.0, abs=1e-9)
+
+
+def _band(dist_cm, status="range", cols=5, fov=70.0, pan=0.0):
+    return {"cols": cols, "fov_deg": fov, "origin_x_cm": 6.5, "pan_deg": pan,
+            "zones": [{"status": status, "distance_cm": dist_cm} for _ in range(cols)]}
+
+
+def test_depth_ranges_a_detection_where_it_agrees_with_the_cast():
+    det = {"label": "toy car", "bearing_deg": 0.0, "distance_m": 1.2}
+    (d,) = hz.depth_ranged([det], _band(100.0), 0.0)
+    assert d["range_from"] == "depth" and d["distance_m"] == pytest.approx(1.065, abs=1e-3)
+    assert d["range_sigma_m"] == pytest.approx(hz.depth_sigma_m(1.065), abs=1e-4)
+    (s,) = hz.detection_sightings({"detections": [d]}, POSE_E, 0.0)
+    assert math.sqrt(s["cov"][0]) < hz.cast_sigma_m(1.2) / 2
+
+
+def test_depth_that_disagrees_or_cannot_see_leaves_the_cast():
+    det = {"label": "toy car", "bearing_deg": 0.0, "distance_m": 1.6}
+    # Something 0.6 m in front of it: the nearest return in that column.
+    assert hz.depth_ranged([det], _band(54.0), 0.0) == [det]
+    assert hz.depth_ranged([det], _band(150.0, status="unusable"), 0.0) == [det]
+    assert hz.depth_ranged([det], _band(None, status="no_target"), 0.0) == [det]
+    near = {"label": "toy car", "bearing_deg": 0.0, "distance_m": 0.35}
+    assert hz.depth_ranged([near], _band(28.0), 0.0) == [near]          # 3.252's near field
+    wide = {"label": "toy car", "bearing_deg": 60.0, "distance_m": 1.0}
+    assert hz.depth_ranged([wide], _band(93.0), 0.0) == [wide]          # outside the band
+    assert hz.depth_ranged([det], None, 0.0) == [det]
+    bad = {"label": "toy car", "bearing_deg": None, "distance_m": 1.0}
+    assert hz.depth_ranged([bad], _band(93.0), 0.0) == [bad]
+
+
+def _sight(x, y, r_along, r_across=0.03, label="toy car", half=0.15, heading=90.0):
+    pose = {"heading_deg": heading}
+    return {"label": label, "x": x, "y": y, "cov": hz._cov(pose, 0.0, r_along, r_across),
+            "half_m": half, "measured": False, "range_m": 1.0, "range_from": "cast"}
+
+
+def test_a_far_sighting_and_a_near_one_are_one_object_that_sharpens():
+    """Seen at 1.8 m 0.4 m long, then at 0.5 m: one hazard, near the near
+    sighting, and its zone shrinks as it does."""
+    h = hz.HazardList()
+    assert h.add_sighting(_sight(3.4, 3.0, hz.cast_sigma_m(1.8)), 0.0)
+    (z0,) = h.zones(0.0)
+    assert not h.add_sighting(_sight(3.0, 3.0, hz.cast_sigma_m(0.5)), 1.0)
+    assert len(h) == 1 and h.joined == 1 and h.added["camera"] == 1
+    (z1,) = h.zones(1.0)
+    cx = (z1["x0"] + z1["x1"]) / 2
+    assert abs(cx - 3.0) < 0.05
+    assert z1["x1"] - z1["x0"] < z0["x1"] - z0["x0"]
+    assert z1["id"] != z0["id"] and z1["id"].startswith(hz.ID_PREFIX)    # moved: a new id
+    assert h.rev >= 2
+
+
+def test_two_dumbbells_side_by_side_stay_two():
+    """The course's row: 0.9 m apart centre to centre across the ray, each
+    seen from 1.5 m."""
+    h = hz.HazardList()
+    s = hz.cast_sigma_m(1.5)
+    assert h.add_sighting(_sight(3.5, 2.55, s, 0.05), 0.0)
+    assert h.add_sighting(_sight(3.5, 3.45, s, 0.05), 0.0)
+    for t in range(1, 6):
+        h.add_sighting(_sight(3.5 + 0.1 * (-1) ** t, 2.55, s, 0.05), float(t))
+        h.add_sighting(_sight(3.5 - 0.1 * (-1) ** t, 3.45, s, 0.05), float(t))
+    assert len(h) == 2 and h.added["camera"] == 2
+
+
+def test_a_zone_is_its_extent_plus_its_worst_sigma():
+    h = hz.HazardList()
+    h.add_sighting(_sight(3.0, 3.0, 0.1, 0.02, half=0.12), 0.0)
+    (z,) = h.zones(0.0)
+    assert (z["x1"] - z["x0"]) / 2 == pytest.approx(0.12 + 0.1)
+    h2 = hz.HazardList()
+    h2.add_sighting(_sight(3.0, 3.0, 2.0, 0.02), 0.0)
+    (z2,) = h2.zones(0.0)
+    assert (z2["x1"] - z2["x0"]) / 2 == pytest.approx(0.15 + hz.UNCERT_CAP_M)
+
+
+def test_a_sighting_inside_an_untracked_square_refreshes_it():
+    h = hz.HazardList(ttl_s=10.0)
+    h.add(3.0, 3.0, 0.0, "floor_band")
+    assert not h.add_sighting(_sight(3.05, 3.0, 0.05), 5.0)
+    assert len(h) == 1 and h.live(5.0)[0][2] == pytest.approx(10.0)
+
+
+def test_a_zone_that_would_hold_the_robots_pose_is_cut_to_clear_it():
+    h = hz.HazardList()
+    h.add_sighting(_sight(3.0, 3.0, 0.2), 0.0)
+    before = h.zones(0.0)[0]
+    assert h.clear_of(lambda x, y: 0.10) == 1 and h.shrunk == 1
+    (z,) = h.zones(0.0)
+    assert (z["x1"] - z["x0"]) / 2 == pytest.approx(0.10 / math.sqrt(2), abs=1e-4)
+    assert z["id"] != before["id"]
+    assert h.clear_of(lambda x, y: 0.10) == 0           # cut once
+    assert h.clear_of(lambda x, y: -0.05) == 0          # under it: the caller's to drop
+    assert h.clear_of(lambda x, y: 5.0) == 0            # far off: as it was
+    # A sighting that moves it is judged again.
+    h.add_sighting(_sight(3.0, 3.0, 0.2), 1.0)
+    assert h.zones(1.0)[0]["x1"] - h.zones(1.0)[0]["x0"] > 2 * 0.10 / math.sqrt(2)
+
+
+def test_a_sure_hazard_beside_the_robot_keeps_its_extent():
+    """The pose rule rules out uncertainty: a place known to 3 cm that still
+    reaches the chassis is a thing the robot touches (the course's lying
+    dumbbell, start 6), and its zone keeps the thing's size."""
+    h = hz.HazardList()
+    h.add_sighting(_sight(3.0, 3.0, 0.03, 0.02, half=0.15), 0.0)
+    assert h._sigma(h._items[0]) <= hz.SURE_SIGMA_M
+    assert h.clear_of(lambda x, y: 0.08) == 1
+    (z,) = h.zones(0.0)
+    assert (z["x1"] - z["x0"]) / 2 == pytest.approx(0.15)
+
+
+def test_an_untracked_source_keeps_its_square():
+    h = hz.HazardList()
+    h.add(3.0, 3.0, 0.0, "floor_band")
+    assert h.clear_of(lambda x, y: 0.05, sources=("floor_band", "camera")) == 0
+    (z,) = h.zones(0.0)
+    assert z["x1"] - z["x0"] == pytest.approx(2 * hz.HALF_M)
+
+
+def test_nav2_hears_each_hazards_own_size_never_past_the_servers_disc():
+    from brain.explore import ExploreAgent
+    from brain.memory import MissionMemory
+    from sim.mock_robot import MockRobot
+
+    posts = []
+
+    class Nav:
+        def set_hazards(self, spots, map_id=None):
+            posts.append(spots)
+            return {"accepted": True}
+
+    world = build_world("hazard_course")
+    agent = ExploreAgent(MockRobot(world, render=False), MissionMemory(mission="m", target_object="x"),
+                         navigator=Nav(), clock=lambda: 0.0)
+    agent.hazards = hz.HazardList()
+    agent.hazards.add_sighting(_sight(1.0, 1.0, 0.02, half=0.05), 0.0)
+    agent.hazards.add_sighting(_sight(2.5, 2.5, 2.0, half=0.33), 0.0)
+    agent._tell_nav(0.0)
+    small, big = sorted(posts[-1], key=lambda s: s["r_m"])
+    assert small["r_m"] == pytest.approx(hz.keepout_r_m(agent.zone_grow_m, 0.05 + 0.03), abs=1e-3)
+    assert big["r_m"] == hz.HELD_MAX_R_M
+
+
+def test_explore_marks_no_hazard_for_the_targets_own_noun():
+    """The 12-09 find's rule: a `shoe` detection is no hazard for "blue
+    running shoes"; a `toy car` one still is."""
+    from brain.explore import ExploreAgent
+    from brain.memory import MissionMemory
+    from sim.mock_robot import MockRobot
+
+    from sim.mock_world import MockWorld
+
+    world = build_world("hazard_course")
+    agent = ExploreAgent(MockRobot(world, render=False),
+                         MissionMemory(mission="m", target_object="blue running shoes"),
+                         navigator=object(), clock=lambda: 0.0)
+    agent.world = MockWorld(world)
+    agent.hazards = hz.HazardList()
+    agent.hazard_sources = ("camera",)
+    frame = {"detections": [{"label": "shoe", "bearing_deg": 0.0, "distance_m": 1.0},
+                            {"label": "toy car", "bearing_deg": 10.0, "distance_m": 1.0}]}
+    agent._update_hazards(frame, 0.0)
+    assert [h[5] for h in agent.hazards._items] == ["toy car"]

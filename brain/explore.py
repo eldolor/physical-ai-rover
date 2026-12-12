@@ -240,6 +240,9 @@ OPEN_ANGLES = (90, 45, 20, 10, 5)
 # `verbs.step_m`, Y8), at least one, a creep
 # and a nudge included (both bodies' `verb_plan`).
 HAZARD_MARGIN_M = 0.15            # a listed point may sit anywhere in its thing's zone (val:4: 15 cm off)
+# 3.358.B: a camera hazard's zone is its extent plus its place's sigma
+# (`hazards.HazardList`), so its margin is amendment 1's 3 cm alone.
+TRACKED_MARGIN_M = 0.03
 HAZARD_STEP_DEG = 5.0
 # 3.252: a body cannot overlap a real obstacle. A low thing whose point lies
 # this far inside the chassis outline is not there (a phantom of the sensor's,
@@ -587,6 +590,7 @@ class ExploreAgent(MissionAgent):
         self.hazard_moves_refused = 0      # 3.237.E: own moves refused onto a known hazard
         self.hazards_inside = 0            # 3.252: points refused inside the chassis outline
         self.hazards_swept = 0             # 3.252: live hazards dropped under the chassis
+        self.hazards_depth_ranged = 0      # 3.358.B: camera sightings the OAK-D's depth ranged
         self._hazard_failed = False
         self._hazard_blind = False
         # 3.239: a real camera's eye (brain/floor_eye.py), set by MissionRunner
@@ -1329,15 +1333,21 @@ class ExploreAgent(MissionAgent):
                 if swept:
                     self.hazards_swept += len(swept)
                     self._event("hazards_swept", ids=swept[:16], n=len(swept))
+                # 3.358.B: a camera hazard whose zone would reach the chassis
+                # is cut to clear it (the robot stands there touching nothing).
+                # Counted (`hazards.shrunk`), not logged: it repeats each tick
+                # a dumbbell beside the robot is seen again.
+                self.hazards.clear_of(lambda hx, hy: _point_gap((hx, hy), body))
                 want_stairs = self.stairs is not None
                 if "camera" in self.hazard_sources or want_stairs:
                     # The target is never its own hazard (review: a find for
-                    # slippers would wall off what it came for).
+                    # slippers would wall off what it came for). 3.358.B: by
+                    # its noun, so "blue running shoes" leaves out "shoe".
                     target = (self.memory.target_object or "").strip().lower()
-                    classes = ([c for c in self.hazard_classes if c.lower() != target]
+                    classes = (hazards_mod.classes_for_target(self.hazard_classes, target)
                                if "camera" in self.hazard_sources else [])
                     # 3.244: the stairs prompts ride in the same call.
-                    stairs_cls = [c for c in self.stairs_classes if c.lower() != target]
+                    stairs_cls = hazards_mod.classes_for_target(self.stairs_classes, target)
                     seen = frame
                     if self.hazard_eye is not None:
                         # 3.239: a real camera -- YOLOE's boxes, floor-placed;
@@ -1349,12 +1359,22 @@ class ExploreAgent(MissionAgent):
                         # perception frames) feeds no camera hazard; said once.
                         self._hazard_blind = True
                         self._event("hazard_camera_blind", sight_from=self.sight_from)
-                    for label, x, y in hazards_mod.detection_points(seen, pose, self._pan(),
-                                                                    classes):
+                    pan = self._pan()
+                    band = self._grid().get("floor") if "camera" in self.hazard_sources else None
+                    if isinstance(band, dict) and seen.get("detections"):
+                        # 3.358.B: the OAK-D's depth ranges a detection where
+                        # it reaches and agrees with the cast.
+                        seen = {**seen, "detections": hazards_mod.depth_ranged(
+                            seen["detections"], band, pan, height_m=self._cast_height_m())}
+                    for s in hazards_mod.detection_sightings(seen, pose, pan, classes,
+                                                             height_m=self._cast_height_m()):
+                        x, y, label = s["x"], s["y"], s["label"]
                         if self._under_body(x, y, body):
                             self.hazards_inside += 1
                             continue
-                        if self.hazards.add(x, y, now, "camera", label):
+                        if s["range_from"] == "depth":
+                            self.hazards_depth_ranged += 1
+                        if self.hazards.add_sighting(s, now, "camera"):
                             new.append(("camera", label, x, y))
                     if want_stairs:
                         stairs_dets = [d for d in seen.get("detections") or ()
@@ -1419,6 +1439,12 @@ class ExploreAgent(MissionAgent):
     def _under_body(x: float, y: float, body: tuple) -> bool:
         """3.252: (x, y) lies more than SELF_INSET_M inside the outline."""
         return _point_gap((x, y), body) < -SELF_INSET_M
+
+    def _cast_height_m(self) -> float:
+        """3.358.B: the pan-tilt lens over the floor, for a cast's range
+        error: the floor camera's (3.365) when given, else the Rover's."""
+        cam = self.floor_camera
+        return float(cam["height_m"]) if cam else hazards_mod.CAST_HEIGHT_M
 
     def _update_drops(self, now: float) -> None:
         """3.249: the depth camera's drop evidence, confirmed from a second
@@ -1546,11 +1572,13 @@ class ExploreAgent(MissionAgent):
         self._nav_told_at = now
         # 3.230.D: a held mark (under `held_on`) with a turning chassis' reach
         # and its core (`robot/wedge_watch.py` `drawn_r`); every other as before.
-        r_m = hazards_mod.keepout_r_m(self.zone_grow_m, self.hazards.half_m)     # 3.312: the body's
         held = self._keeping()
         spots = []
         inside = []
-        for x, y, left, label in self.hazards.live_labelled(now):
+        for x, y, left, label, half in self.hazards.live_sized(now):
+            # 3.312: the body's grow; 3.358.B: each zone's own half, never
+            # past the disc the robot server takes (a wider one refuses the post).
+            r_m = min(hazards_mod.keepout_r_m(self.zone_grow_m, half), hazards_mod.HELD_MAX_R_M)
             spot = {"x_m": round(x, 3), "y_m": round(y, 3), "r_m": r_m,
                     "ttl_s": min(max(round(left, 1), 0.1), hazards_mod.NAV_MAX_TTL_S)}
             if held and label == hazards_mod.HELD_LABEL:
@@ -4246,7 +4274,10 @@ class ExploreAgent(MissionAgent):
             # reach: the chassis may come no nearer than half + margin, nor
             # nearer than it is.
             cx, cy = (z["x0"] + z["x1"]) / 2.0, (z["y0"] + z["y1"]) / 2.0
-            reach = (z["x1"] - z["x0"]) / 2.0 + HAZARD_MARGIN_M
+            # 3.358.B: a camera hazard's zone already holds its place's
+            # uncertainty, so it keeps TRACKED_MARGIN_M (amendment 1's 3 cm).
+            margin = TRACKED_MARGIN_M if z.get("source") == "camera" else HAZARD_MARGIN_M
+            reach = (z["x1"] - z["x0"]) / 2.0 + margin
             now = _point_gap((cx, cy), here)
             worst = min(_point_gap((cx, cy), _chassis(*p, footprint)) for p in path)
             if worst < reach and worst < now - 1e-3:

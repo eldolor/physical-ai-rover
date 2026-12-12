@@ -34,12 +34,50 @@ import math
 from typing import Iterable, Optional
 
 
-# The sim's low labels (`sim/maps/complex_house.py` HAZARDS_FT and
-# `sim/maps/__init__.py` SCATTER_LABELS): 3.74 C's five classes and the
-# scatter's three more. The Rover's list is 3.231.B's to decide.
-HAZARD_CLASSES = ("cable", "sock", "shoe", "toy", "pet bowl", "slippers", "towel", "toy car")
 TTL_S = 300.0              # a hazard not seen again for this long is dropped
 HALF_M = 0.15              # a hazard's zone: a square this far each way (one sim cell)
+
+# 3.358.B (part A): each class and its half-extent prior, metres each way
+# from its place. The first eight are the sim's low labels
+# (`sim/maps/complex_house.py` HAZARDS_FT, `sim/maps/__init__.py`
+# SCATTER_LABELS) at the old square, HALF_M, which every sim object fills
+# (one 30 cm cell). The rest are a gym's (3.358's course, 2026-12-09): a
+# dumbbell about 30 cm long lies either way; a kettlebell's base about 24
+# cm; a weight plate about 45 cm across; an exercise ball 65 cm (the lidar
+# meets it below its widest); a mat's edge and a rack's bar foot, priors
+# only. A measured box width replaces the prior (`floor_eye`'s `width_m`).
+# Priors, not measurements: 3.357's gym frames measure them.
+CLASS_HALF_M = {
+    "cable": HALF_M, "sock": HALF_M, "shoe": HALF_M, "toy": HALF_M, "pet bowl": HALF_M,
+    "slippers": HALF_M, "towel": HALF_M, "toy car": HALF_M,
+    "dumbbell": 0.15, "kettlebell": 0.12, "weight plate": 0.23, "exercise ball": 0.33,
+    "mat edge": 0.15, "weight rack foot": 0.20,
+}
+HAZARD_CLASSES = tuple(CLASS_HALF_M)
+MIN_HALF_M = 0.03          # a measured width never shrinks a zone below this
+# 3.358.B (part B): a camera hazard's place carries its uncertainty.
+# A floor cast's range error from a pitch error (`floor_eye.floor_contact`):
+# r = h / tan(d), so dr = (h^2 + r^2) / h * dd -- 2.4 cm at 0.5 m, 8.7 cm at
+# 1 m and 27 cm at 1.8 m for 1 degree from 0.21 m. Stated, not measured
+# (3.358.A's stand-in, until 3.357's gym frames).
+CAST_PITCH_SIGMA_DEG = 1.0
+CAST_HEIGHT_M = 0.210      # the pan-tilt lens over the floor (brain_config's hazard_camera_height_m)
+BEARING_SIGMA_DEG = 2.0    # across the ray: the pan's and the box centre's error, stated
+SIGMA_FLOOR_M = 0.02       # no sighting is surer than this either way
+# The OAK-D's depth at the box's bottom: stereo error grows with the square
+# of the range (2 cm + 2 cm per m^2, stated; 3.74 C).
+DEPTH_SIGMA_BASE_M, DEPTH_SIGMA_PER_M2 = 0.02, 0.02
+DEPTH_AGREE_SIGMAS = 3.0   # depth replaces a cast only within this many sigmas of it
+# A sighting joins the live hazard it is likeliest to be, when within this
+# Mahalanobis distance squared (chi-square, 2 degrees of freedom, 99.9 %: a
+# dumbbell is seen hundreds of times a mission, and at 99 % one look in a
+# hundred made a second hazard of it).
+GATE_D2 = 13.82
+# The pose rule cuts an unsure place only: a hazard this sure (its worst-axis
+# sigma) that still reaches the chassis is touching it, and keeps its extent.
+SURE_SIGMA_M = 0.05
+UNCERT_CAP_M = 0.30        # a zone grows by its worst-axis sigma, at most this
+MOVE_REID_M = 0.02         # a zone moved or resized this much takes a new id
 # A point inside a live hazard's zone refreshes it; any other point is a new
 # hazard (3.237 (a): refreshing within 0.25 m of zones 0.15 m each way dropped
 # points no zone covered). MERGE_M is only how near a second look must land.
@@ -137,13 +175,153 @@ def detection_points(frame: dict, pose: dict, pan_deg: float,
     """(label, x, y) for each detection of a hazard class with a bearing and
     a range: bearing off the camera axis plus the pan, range from the centre
     (the simulator's report)."""
+    return [(s["label"], s["x"], s["y"]) for s in detection_sightings(frame, pose, pan_deg, classes)]
+
+
+def _forms(word: str) -> set:
+    w = word.strip().lower()
+    out = {w}
+    if len(w) > 3 and w.endswith("es"):
+        out.add(w[:-2])
+    if len(w) > 2 and w.endswith("s"):
+        out.add(w[:-1])
+    return out
+
+
+def names_class(target: str, cls: str) -> bool:
+    """3.358.B (part A): the target names the class when they share a head
+    noun, plural or not ("blue running shoes" names "shoe", "socks" names
+    "sock"), or are the same words. "red toy car" names "toy car" and not
+    "toy": a target is named by its noun, not by every word in it."""
+    t, c = target.strip().lower().split(), cls.strip().lower().split()
+    if not t or not c:
+        return False
+    return t == c or bool(_forms(t[-1]) & _forms(c[-1]))
+
+
+def classes_for_target(classes: Iterable[str], target: Optional[str]) -> list:
+    """The hazard classes less those the target names (the target is never
+    its own hazard: a find for shoes must not wall off the shoes)."""
+    return [c for c in classes if not (target and names_class(target, c))]
+
+
+def cast_sigma_m(range_m: float, height_m: float = CAST_HEIGHT_M,
+                 pitch_sigma_deg: float = CAST_PITCH_SIGMA_DEG) -> float:
+    """A floor cast's range error at `range_m` (one sigma), from the pitch's."""
+    h = max(float(height_m), 1e-3)
+    return max(SIGMA_FLOOR_M, (h * h + range_m * range_m) / h * math.radians(pitch_sigma_deg))
+
+
+def depth_sigma_m(range_m: float) -> float:
+    """The OAK-D depth's range error at `range_m` (one sigma, stated)."""
+    return DEPTH_SIGMA_BASE_M + DEPTH_SIGMA_PER_M2 * range_m * range_m
+
+
+def _cov(pose: dict, bearing_deg: float, along: float, across: float) -> tuple:
+    """(xx, xy, yy) in the house frame for errors `along` and `across` a
+    ray at compass `heading + bearing`."""
+    a = math.radians(pose["heading_deg"] + bearing_deg)
+    ux, uy = math.sin(a), -math.cos(a)
+    vx, vy = -uy, ux
+    sa, sc = along * along, across * across
+    return (sa * ux * ux + sc * vx * vx, sa * ux * uy + sc * vx * vy, sa * uy * uy + sc * vy * vy)
+
+
+def detection_sightings(frame: dict, pose: dict, pan_deg: float,
+                        classes: Iterable[str] = HAZARD_CLASSES,
+                        height_m: float = CAST_HEIGHT_M) -> list:
+    """3.358.B: each detection of a hazard class with a bearing and a range,
+    as a sighting: {label, x, y, cov (xx, xy, yy), half_m, range_m,
+    range_from}. Its range error is the detection's own `range_sigma_m`
+    when it carries one, else a floor cast's (`cast_sigma_m`: the
+    simulator's ranges stand in for one); across the ray, BEARING_SIGMA_DEG.
+    Its half-extent is half the detection's `width_m` when measured, else
+    the class's prior."""
     classes = set(classes)
     out = []
     for d in frame.get("detections") or ():
         if (d.get("label") in classes and d.get("bearing_deg") is not None
                 and d.get("distance_m") is not None):
-            x, y = _point(pose, float(pan_deg) + float(d["bearing_deg"]), float(d["distance_m"]))
-            out.append((d["label"], x, y))
+            b = float(pan_deg) + float(d["bearing_deg"])
+            r = float(d["distance_m"])
+            x, y = _point(pose, b, r)
+            along = d.get("range_sigma_m")
+            along = (float(along) if isinstance(along, (int, float)) and math.isfinite(along)
+                     and along > 0 else cast_sigma_m(r, height_m))
+            across = max(SIGMA_FLOOR_M, r * math.radians(BEARING_SIGMA_DEG))
+            width = d.get("width_m")
+            half = (max(MIN_HALF_M, min(float(width) / 2.0, HELD_MAX_R_M))
+                    if isinstance(width, (int, float)) and math.isfinite(width) and width > 0
+                    else CLASS_HALF_M.get(d["label"], HALF_M))
+            out.append({"label": d["label"], "x": x, "y": y,
+                        "cov": _cov(pose, b, max(along, SIGMA_FLOOR_M), across),
+                        "half_m": half, "measured": half != CLASS_HALF_M.get(d["label"], HALF_M),
+                        "range_m": r, "range_from": d.get("range_from") or "cast"})
+    return out
+
+
+def _band_zone_at(band: dict, bearing_deg: float) -> Optional[tuple]:
+    """(zone, its bearing off the body, its half-width in degrees) of the
+    floor band's column holding `bearing_deg` (off the body), or None."""
+    fov, cols = float(band.get("fov_deg") or 0.0), int(band.get("cols") or 0)
+    zones = band.get("zones") or []
+    if fov <= 0 or not cols or len(zones) != cols:
+        return None
+    pan = float(band.get("pan_deg") or 0.0)
+    k = int(math.floor((bearing_deg - pan + fov / 2.0) / (fov / cols)))
+    if not 0 <= k < cols:
+        return None
+    z = zones[k]
+    b = z.get("bearing_deg")
+    b = (-fov / 2.0 + fov * (k + 0.5) / cols) if b is None else float(b)
+    return z, pan + b, fov / cols / 2.0
+
+
+def depth_ranged(detections: Iterable, band: Optional[dict], pan_deg: float,
+                 near_cm: float = BAND_NEAR_CM, height_m: float = CAST_HEIGHT_M) -> list:
+    """3.358.B (part B): the detections, each re-ranged from the OAK-D's
+    floor band where depth reaches its bearing and agrees with its cast
+    within DEPTH_AGREE_SIGMAS (the band's range is the nearest thing in that
+    column: something nearer in front of it disagrees and leaves the cast).
+    A zone nearer than `near_cm` (3.252's phantoms), unusable or empty
+    re-ranges nothing (M3). A re-ranged one carries `range_from: depth` and
+    its `range_sigma_m`; every other is returned as it came."""
+    dets = list(detections or ())
+    if not isinstance(band, dict):
+        return dets
+    ahead = float(band.get("origin_x_cm") or 0.0) / 100.0
+    out = []
+    for d in dets:
+        try:
+            b = float(pan_deg) + float(d["bearing_deg"])
+            r = float(d["distance_m"])
+            hit = _band_zone_at(band, b)
+        except (TypeError, ValueError, KeyError):
+            out.append(d)
+            continue
+        if hit is None or d.get("range_from") == "depth":
+            out.append(d)
+            continue
+        z, zb, half_deg = hit
+        dist = z.get("distance_cm")
+        if (z.get("status") != "range" or not isinstance(dist, (int, float))
+                or not math.isfinite(dist) or dist < near_cm):
+            out.append(d)
+            continue
+        # The band's point, ranged from the robot's centre along the
+        # detection's bearing (the zone is a column, not a ray).
+        lens = dist / 100.0
+        fwd = ahead + lens * math.cos(math.radians(zb))
+        side = lens * math.sin(math.radians(zb))
+        rd = math.hypot(fwd, side)
+        cast_s = d.get("range_sigma_m")
+        cast_s = (float(cast_s) if isinstance(cast_s, (int, float)) and cast_s > 0
+                  else cast_sigma_m(r, height_m))
+        if abs(rd - r) > DEPTH_AGREE_SIGMAS * math.hypot(cast_s, depth_sigma_m(rd)):
+            out.append(d)
+            continue
+        out.append({**d, "distance_m": round(rd, 3), "range_from": "depth",
+                    "range_sigma_m": round(depth_sigma_m(rd), 4)})
     return out
 
 
@@ -276,22 +454,94 @@ class HazardList:
     dropped after `ttl_s`, at most `cap`. `zones(now)` gives them as no-go
     zones (`world/nogo.py`'s shape), with a revision that changes only when
     the set does. 3.244: a hazard may carry its own `ttl_s` (a confirmed
-    stairs strip lives far longer than a sock); a refresh never shortens it."""
+    stairs strip lives far longer than a sock); a refresh never shortens it.
+
+    3.358.B: a camera hazard is a tracked object (`add_sighting`): its place
+    carries a covariance, a sighting joins the live hazard it is likeliest to
+    be (GATE_D2) and moves it by their weights, so nearer sightings count for
+    more and a hazard sharpens as the robot closes. Its zone is its extent
+    plus its worst-axis sigma (UNCERT_CAP_M at most), and never more than
+    the robot's own pose allows (`clear_of`). A zone that moves or resizes by
+    MOVE_REID_M takes a new id: a consumer caching zones by id sees a new
+    one. Every other source keeps the fixed square and `add`."""
 
     def __init__(self, ttl_s: float = TTL_S, half_m: float = HALF_M,
                  merge_m: float = MERGE_M, cap: int = CAP):
         self.ttl_s, self.half_m, self.merge_m, self.cap = ttl_s, half_m, merge_m, cap
-        self._items: list = []            # [id, x, y, last_seen, source, label, ttl_s]
+        # [id, x, y, last_seen, source, label, ttl_s, meta]; meta: "cov"
+        # (None: an untracked square), "ext", "cap" (the pose rule's), "n",
+        # "base" (the first id), "k" (its re-ids), "pub" (x, y, half last given out).
+        self._items: list = []
         self._pending: list = []          # [x, y, first_seen] awaiting a second look
         self._next = 0
         self.rev = 0
         self.added = {"camera": 0, "floor_band": 0}
+        self.added_labels: dict = {}      # 3.358.B: new hazards by "source:label"
+        self.sightings = 0                # 3.358.B: camera sightings taken
+        self.joined = 0                   # ... that joined a live hazard
+        self.shrunk = 0                   # zones cut to clear the robot's own pose
 
     def _expire(self, now: float) -> None:
         keep = [h for h in self._items if now - h[3] <= h[6]]
         if len(keep) != len(self._items):
             self._items = keep
             self.rev += 1
+
+    @staticmethod
+    def _sigma(h: list) -> float:
+        """A tracked hazard's worst-axis sigma (its covariance's larger axis)."""
+        xx, xy, yy = h[7]["cov"]
+        return math.sqrt(max(0.0, (xx + yy) / 2.0 + math.hypot((xx - yy) / 2.0, xy)))
+
+    def _half(self, h: list) -> float:
+        m = h[7]
+        if m["cov"] is None:
+            return self.half_m
+        half = m["ext"] + min(self._sigma(h), UNCERT_CAP_M)
+        return half if m["cap"] is None else min(half, m["cap"])
+
+    def _touch(self, h: list) -> None:
+        """The set changed when this hazard's zone moved or resized by
+        MOVE_REID_M since it was last given out; it then takes a new id."""
+        half = self._half(h)
+        px, py, ph = h[7]["pub"]
+        if max(abs(h[1] - px), abs(h[2] - py), abs(half - ph)) >= MOVE_REID_M:
+            h[7]["k"] += 1
+            h[0] = f"{h[7]['base']}.{h[7]['k']}"
+            h[7]["pub"] = (h[1], h[2], half)
+            self.rev += 1
+
+    def _refresh(self, h: list, now: float, ttl: float) -> None:
+        # The life left after this refresh is the longer of the two (a sock
+        # seen beside a confirmed strip never shortens it).
+        life = max(h[6] - (now - h[3]), ttl)
+        if life > h[6]:
+            # A longer life than it had (3.244: a strip confirmed): the set
+            # changed, so nav2 hears the new expiry now.
+            self.rev += 1
+        h[6] = life
+        h[3] = now
+
+    def _new(self, x: float, y: float, now: float, source: str, label: str, ttl: float,
+             cov=None, ext: Optional[float] = None) -> None:
+        if len(self._items) >= self.cap:
+            # The one due to lapse first goes (the oldest, while every hazard
+            # has the list's life; 3.244: a confirmed strip outlives socks).
+            # Never the one being added (review: it was dropped as it was
+            # counted and logged).
+            self._items.sort(key=lambda h: h[3] + h[6])
+            del self._items[0]
+        hid = f"{ID_PREFIX}{self._next}"
+        meta = {"cov": cov, "ext": self.half_m if ext is None else float(ext), "cap": None,
+                "n": 1, "base": hid, "k": 0, "pub": (x, y, 0.0)}
+        item = [hid, x, y, now, source, label, ttl, meta]
+        meta["pub"] = (x, y, self._half(item))
+        self._items.append(item)
+        self._next += 1
+        self.added[source] = self.added.get(source, 0) + 1
+        key = f"{source}:{label}"
+        self.added_labels[key] = self.added_labels.get(key, 0) + 1
+        self.rev += 1
 
     def add(self, x: float, y: float, now: float, source: str, label: str = "",
             confirm: bool = False, ttl_s: Optional[float] = None) -> bool:
@@ -302,16 +552,9 @@ class HazardList:
         self._expire(now)
         ttl = self.ttl_s if ttl_s is None else float(ttl_s)
         for h in self._items:
-            if abs(h[1] - x) <= self.half_m and abs(h[2] - y) <= self.half_m:
-                # The life left after this refresh is the longer of the two
-                # (a sock seen beside a confirmed strip never shortens it).
-                life = max(h[6] - (now - h[3]), ttl)
-                if life > h[6]:
-                    # A longer life than it had (3.244: a strip confirmed):
-                    # the set changed, so nav2 hears the new expiry now.
-                    self.rev += 1
-                h[6] = life
-                h[3] = now
+            half = self._half(h)
+            if abs(h[1] - x) <= half and abs(h[2] - y) <= half:
+                self._refresh(h, now, ttl)
                 return False
         if confirm:
             self._pending = [p for p in self._pending if now - p[2] <= CONFIRM_S]
@@ -322,18 +565,101 @@ class HazardList:
                     self._pending.append([x, y, now])
                 return False
             self._pending = [p for p in self._pending if p not in seen]
-        if len(self._items) >= self.cap:
-            # The one due to lapse first goes (the oldest, while every hazard
-            # has the list's life; 3.244: a confirmed strip outlives socks).
-            # Never the one being added (review: it was dropped as it was
-            # counted and logged).
-            self._items.sort(key=lambda h: h[3] + h[6])
-            del self._items[0]
-        self._items.append([f"{ID_PREFIX}{self._next}", x, y, now, source, label, ttl])
-        self._next += 1
-        self.added[source] = self.added.get(source, 0) + 1
-        self.rev += 1
+        self._new(x, y, now, source, label, ttl)
         return True
+
+    def add_sighting(self, s: dict, now: float, source: str = "camera",
+                     ttl_s: Optional[float] = None) -> bool:
+        """3.358.B: take one sighting (`detection_sightings`' shape); True if
+        it is a new hazard. Inside an untracked hazard's square (a band
+        point, a drop, a felt mark) it refreshes that one, as `add`. Else it
+        joins the tracked hazard it is likeliest to be within GATE_D2 -- the
+        two covariances plus each one's half-extent, since two looks at one
+        thing see different parts of it -- and moves it by their weights;
+        else it is a new hazard."""
+        self._expire(now)
+        ttl = self.ttl_s if ttl_s is None else float(ttl_s)
+        x, y, label = float(s["x"]), float(s["y"]), s.get("label", "")
+        ext = float(s.get("half_m") or self.half_m)
+        e2 = (ext / 2.0) ** 2
+        rxx, rxy, ryy = s["cov"]
+        self.sightings += 1
+        best, best_d2 = None, GATE_D2
+        for h in self._items:
+            m = h[7]
+            if m["cov"] is None:
+                half = self._half(h)
+                if abs(h[1] - x) <= half and abs(h[2] - y) <= half:
+                    self._refresh(h, now, ttl)
+                    return False
+                continue
+            if h[4] != source:
+                continue
+            pxx, pxy, pyy = m["cov"]
+            g = e2 + (m["ext"] / 2.0) ** 2
+            a, b, c = pxx + rxx + g, pxy + rxy, pyy + ryy + g
+            det = a * c - b * b
+            if det <= 0:
+                continue
+            dx, dy = x - h[1], y - h[2]
+            d2 = (c * dx * dx - 2 * b * dx * dy + a * dy * dy) / det
+            if d2 <= best_d2:
+                best, best_d2 = h, d2
+        if best is None:
+            self._new(x, y, now, source, label, ttl, cov=(rxx, rxy, ryy), ext=ext)
+            return True
+        m = best[7]
+        pxx, pxy, pyy = m["cov"]
+        # Fuse: K = P (P + R')^-1, R' the sighting's with its half-extent.
+        a, b, c = pxx + rxx + e2, pxy + rxy, pyy + ryy + e2
+        det = a * c - b * b
+        ia, ib, ic = c / det, -b / det, a / det
+        kxx, kxy = pxx * ia + pxy * ib, pxx * ib + pxy * ic
+        kyx, kyy = pxy * ia + pyy * ib, pxy * ib + pyy * ic
+        dx, dy = x - best[1], y - best[2]
+        best[1] += kxx * dx + kxy * dy
+        best[2] += kyx * dx + kyy * dy
+        # P' = (I - K) P, kept symmetric.
+        nxx = (1 - kxx) * pxx - kxy * pxy
+        nxy = (1 - kxx) * pxy - kxy * pyy
+        nyy = -kyx * pxy + (1 - kyy) * pyy
+        m["cov"] = (max(nxx, 1e-8), nxy, max(nyy, 1e-8))
+        if s.get("measured"):
+            m["ext"] = ext                # a measured width replaces the prior
+        m["n"] += 1
+        m["cap"] = None                   # a moved place is judged again (`clear_of`)
+        self.joined += 1
+        self._refresh(best, now, ttl)
+        self._touch(best)
+        return False
+
+    def clear_of(self, gap_fn, sources: Iterable[str] = ("camera",)) -> int:
+        """3.358.B: a zone that would hold the robot's own pose is wrong --
+        the robot stands there touching nothing -- so each tracked hazard of
+        `sources` whose square reaches the chassis is cut to clear it.
+        `gap_fn(x, y)` is the gap from a place to the chassis; the square's
+        half becomes gap / sqrt(2), so its corner clears too, but a hazard
+        sure of its place (SURE_SIGMA_M) keeps its extent: the uncertainty
+        is what the pose rules out, and a sure one that reaches the chassis
+        is one the robot touches. One whose place lies under the chassis
+        (gap 0) is the caller's to drop (3.252). The number cut this time."""
+        n = 0
+        sources = set(sources)
+        for h in self._items:
+            if h[4] not in sources or h[7]["cov"] is None:
+                continue
+            gap = float(gap_fn(h[1], h[2]))
+            if gap <= 0:
+                continue
+            fit = gap / math.sqrt(2.0)
+            if self._sigma(h) <= SURE_SIGMA_M:
+                fit = max(fit, h[7]["ext"])     # sure of its place: never below its extent
+            if self._half(h) > fit + 1e-6:
+                h[7]["cap"] = round(fit, 4)
+                n += 1
+                self._touch(h)
+        self.shrunk += n
+        return n
 
     def drop_where(self, keep_out) -> list:
         """3.252: remove each live hazard for which `keep_out(x, y, source)`
@@ -351,7 +677,8 @@ class HazardList:
         only, when given -- takes `label` (a held verdict on a slip mark);
         True if one changed (the set did)."""
         for h in self._items:
-            if (abs(h[1] - x) <= self.half_m and abs(h[2] - y) <= self.half_m and h[5] != label
+            half = self._half(h)
+            if (abs(h[1] - x) <= half and abs(h[2] - y) <= half and h[5] != label
                     and (source is None or h[4] == source)):
                 h[5] = label
                 self.rev += 1
@@ -363,11 +690,20 @@ class HazardList:
         self._expire(now)
         return [(h[1], h[2], h[6] - (now - h[3]), h[5]) for h in self._items]
 
+    def live_sized(self, now: float) -> list:
+        """3.358.B: (x, y, seconds left, label, half) for each live hazard,
+        its zone's half-size (its extent and uncertainty, cut by the pose rule)."""
+        self._expire(now)
+        return [(h[1], h[2], h[6] - (now - h[3]), h[5], self._half(h)) for h in self._items]
+
     def zones(self, now: float) -> list:
         self._expire(now)
-        r = self.half_m
-        return [{"id": h[0], "x0": h[1] - r, "x1": h[1] + r, "y0": h[2] - r, "y1": h[2] + r,
-                 "source": h[4], "label": h[5]} for h in self._items]
+        out = []
+        for h in self._items:
+            r = self._half(h)
+            out.append({"id": h[0], "x0": h[1] - r, "x1": h[1] + r, "y0": h[2] - r, "y1": h[2] + r,
+                        "source": h[4], "label": h[5]})
+        return out
 
     def live(self, now: float) -> list:
         """(x, y, seconds left) for each live hazard (3.239: nav2's keepouts)."""
