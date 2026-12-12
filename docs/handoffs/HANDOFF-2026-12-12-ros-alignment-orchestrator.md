@@ -16,9 +16,10 @@ successor. No worker running, no claim held, no record owed.
 
 ## Workers
 
-None. The first worker takes the queue's item 1 in `docs/handoffs/orchestrators/ros-alignment.md`:
-3.91.C (combine answers over time), then 3.260.J, 3.308.C, 3.360.A. Check each is still `free` and
-its Touches overlap nothing the missions orchestrator runs (3.370, 3.373, 3.374.A on 12-12).
+* session_01JbXvZsYH6Tyd4MM66YucC8: 3.175.I, opus, started 2026-12-12 14:43 UTC, estimate 6 h,
+  first in the push queue. The user said "Start the 3.91.C worker from here"; 3.91.C has only a
+  Rover run left, so the slot went to 3.175.I, the first cloud step in the queue. Thermos is required
+  (it writes the stored inventory). Its `mission_runner.py` edit may meet 3.373.B's.
 
 ## Questions open
 
@@ -32,7 +33,7 @@ No timed wake is scheduled.
 
 ## Ledger
 
-No rows this week. Last row: 12-06, 3.105.B, opus, `f2939cf00` (B1-B4 met).
+| 12-12 | ...pkHpmTVak | ...sYH6Tyd4MM66YucC8 | 3.175.I | opus | 6 h | 14:43 | | running | |
 
 ## Learned
 
