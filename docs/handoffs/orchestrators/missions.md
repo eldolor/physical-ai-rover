@@ -1,31 +1,29 @@
 ---
 scope: missions
 kind: desktop
-session: local_65acc19e (the Rover Missions session)
+session: relaxed-solomon-7d2456 (the missions orchestrator, from 2026-12-12)
 handoff: none; its plan is `ros-alignment/3.370-mission-backlog.md`
-slots: 0: plan-only until 2026-12-12 06:00 Central (the user)
-running: none
+slots: 1 (the user, 2026-12-12)
+running: 3.374.A
 paused: no
-updated: 2026-12-10 21:00
+updated: 2026-12-12 07:50
 ---
 
 # missions
 
 ## Queue
 
-Running; plan-only until Sat 2026-12-12 06:00 Central (the user). Order from
-`ros-alignment/3.370-mission-backlog.md`; 3.370 is claimed. No Rover until
-the replacement (late January 2027), so every step is simulator or desk work.
+One worker (the user, 2026-12-12). Order from
+`ros-alignment/3.370-mission-backlog.md`. No Rover until the replacement
+(late January 2027): simulator and desk work only. Step 0 landed on `dev`
+2026-12-12 (`f07395b9e`: 3.365 off by default, the 3.368, 3.369 and 3.370
+plans; 3.335 and 3.361 freed by the user).
 
-1. Unblock and land: the stale 3.335 claim and 3.361 (another host) hold
-   `config/robot.yaml`, `control/brain_config.py` and `tests/` (the user's
-   allow, or a release); then 3.365, 3.368, 3.369 and 3.370 to `dev`.
-2. Item 7, reversing refused (relate to 3.248.C; free to take after the
-   claims clear).
-3. Item 9, the turn ratio: 3.353.C (unknown on the board), then 3.353.I.
-4. Item 29, simulator fidelity; then 3.358.A (free), then 3.369.A.
-5. Before the replacement: recording design (22), then 3.368 (21), the
-   scorecard (1) and the data store (32).
-
-Blocked by another owner: 3.358.F and 3.357.C, 3.363.B wait on the Rover;
-3.358.B to E wait on 3.358.A (own list).
+1. 3.374.A, the simulator repro of arrival on a lidar-height target (C1);
+   then 3.374.B, which carries 3.365's five open Thermos findings.
+2. 3.373.A, the record design (needs the user's agreement), with item 43.
+3. Item 7, reversing refused (order 1c), then items 41 and 42.
+4. Items 35-38 (1b) after 3.374.A; then items 9, 29, 3.358.A, 3.369.A.
+5. Beside, when a slot allows: the 56 tests at 5 cm
+   (`tests/remeasure_5cm.py`); the stale 20 cm defaults (3.370's Thermos
+   tidy-ups); `test_day.py putback` when the board is next on.
