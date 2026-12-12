@@ -259,3 +259,26 @@ def test_the_drives_background_threads_carry_the_process_mission():
     t.start()
     t.join()
     assert rec.requests[0].headers["x-mission-id"] == "m9"
+
+
+def test_a_failing_log_call_never_stops_the_request():
+    class H(http.server.BaseHTTPRequestHandler):
+        @trace.traced(lambda text: 1 / 0)
+        def do_GET(self):  # noqa: N802
+            self.send_response(200)
+            self.send_header("content-length", "2")
+            self.end_headers()
+            self.wfile.write(b"ok")
+
+        def log_message(self, *a):
+            pass
+
+    srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), H)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    try:
+        c = http.client.HTTPConnection("127.0.0.1", srv.server_port, timeout=5)
+        c.request("GET", "/x", headers={"x-mission-id": "m1"})
+        assert c.getresponse().read() == b"ok"
+    finally:
+        srv.shutdown()
+        srv.server_close()
