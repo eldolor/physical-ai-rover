@@ -378,9 +378,9 @@ numbered 3.18 here. New sections: `python tools/plan_section.py new`
 | [3.372](3.372-orchestrator-scopes.md) | Orchestrator scopes as files, and an owner on every open section |
 | [3.373](3.373-mission-recording.md) | Missions and surveys recorded and evaluated like walks |
 | [3.375](3.375-y18-ros-mission-id.md) | Y18 follow-up: the mission id through the ROS bridge |
+| [3.376](3.376-reverse-refused.md) | Reversing refused: the stall in simulation |
 | [3.377](3.377-jetson-ve-p90.md) | Vision-encoder p90 over 1.5 s on the Jetson under steady load |
 | [3.378](3.378-jetson-late-ticks.md) | Late wheel-loop ticks under the 3.136 steady-state load |
-| [3.376](3.376-reverse-refused.md) | Reversing refused: the stall in simulation |
 <!-- /sections -->
 
 ## By category
