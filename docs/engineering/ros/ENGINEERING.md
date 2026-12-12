@@ -243,14 +243,14 @@ REP-117 (`+inf` means no return). The project side is clockwise, and uses
 The robot server sends `x-mission-id` on every call to the bridge while a
 mission is current (`robot/identity.py` `mission_headers()`, 3.309): an
 httpx request hook on `RosDriveRobot`'s client and on `RosWorld`'s (an
-injected client gets it too), read when the call is sent, never at build.
+injected client gets it too), read when the call is sent, never at build. A call from a thread with no request context (`stop()`'s zeroing thread, the bridge probe) carries the mission the robot adopted at `/autonomy/resume`, else none.
 Headers only: a call's body, route, timeout and handling are unchanged.
 
 The bridge's three `do_*` handlers are wrapped by `trace.traced()`. It holds
 the cleaned id (`robot/identity.py`'s rule, copied: letters, digits, `-._:`,
 160 characters) in a thread-local for that call only and puts it back after,
 and logs one `mission=<id> <METHOD> <path>` line per (id, method, path) every
-30 s, so the 20 Hz `/cmd_vel` stream leaves one line, not twenty a second. A
+30 s (at most 512 keys, the least recently seen dropped first), so the 20 Hz `/cmd_vel` stream leaves one line, not twenty a second. A
 request with no id logs no request line. Every `get_logger()` call in
 `bridge.py` is `mission_trace.tag(message)`: `mission=<id> <message>`, `-`
 when the thread serves no mission request, as the executor's, the timers' and
