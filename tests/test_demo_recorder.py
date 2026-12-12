@@ -683,3 +683,18 @@ def test_collapsed_counts_by_seq():
          "commands": [{"seq": 5, "kind": "wheels", "driver": "twin-dpad"}]}
     chosen, source = demo_export.choose_action(s)
     assert source == 2 and chosen["seq"] == 5
+
+
+def test_a_failed_start_closes_cleanly(tmp_path, monkeypatch):
+    rec = _recorder(tmp_path)
+
+    def refuse(self):
+        raise RuntimeError("can't start new thread")
+
+    monkeypatch.setattr(threading.Thread, "start", refuse)
+    with pytest.raises(RuntimeError):
+        rec.start(Streams().table())
+    monkeypatch.undo()
+    rec.close()                                  # never joins the unstarted thread
+    _send(rec, "twin-dpad")
+    assert rec._pending == [] and rec.counts["start_failed"] == 1

@@ -431,6 +431,7 @@ class DemoRecorder:
             self._thread.start()
         except BaseException:
             self._closed = True       # nothing samples: the routes stop noting
+            self._thread = None       # never started: close() must not join it
             self.counts["start_failed"] += 1
             raise
 
