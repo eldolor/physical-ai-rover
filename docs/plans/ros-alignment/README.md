@@ -371,11 +371,11 @@ numbered 3.18 here. New sections: `python tools/plan_section.py new`
 | [3.365](3.365-floor-target-range.md) | Range a floor target from the camera and pin one estimate |
 | [3.366](3.366-hw-metrics.md) | Hardware metrics logger on the board |
 | [3.367](3.367-board-health-tab.md) | Board health tab in the Lab console: rollup trends, KPIs, flags and on-demand summaries |
+| [3.368](3.368-mission-trace.md) | A per-mission step trace on disk |
+| [3.369](3.369-clutter-threader.md) | Through clutter: a scenario generator, an MPPI baseline, then a clutter threader |
 | [3.370](3.370-mission-backlog.md) | Rover find missions: the backlog from the 12-06 to 12-10 runs, in order |
 | [3.371](3.371-theme-toggle-lab-link.md) | A light/dark toggle on the twin and the Lab; a Lab link from the twin |
 | [3.372](3.372-orchestrator-scopes.md) | Orchestrator scopes as files, and an owner on every open section |
-| [3.368](3.368-mission-trace.md) | A per-mission step trace on disk |
-| [3.369](3.369-clutter-threader.md) | Through clutter: a scenario generator, an MPPI baseline, then a clutter threader |
 <!-- /sections -->
 
 ## By category
@@ -561,8 +561,8 @@ board --category <name>` lists one category's open steps.
 | [3.357](3.357-rover-mission-frames.md) | Record the Rover's missions and surveys: the hardware body keeps its camera frames as a walk |
 | [3.359](3.359-mission-debrief.md) | End-of-mission debrief: key statistics after every find and survey |
 | [3.364](3.364-find-explore-default.md) | Find defaults to the explore policy on the twin |
-| [3.370](3.370-mission-backlog.md) | Rover find missions: the backlog from the 12-06 to 12-10 runs, in order |
 | [3.365](3.365-floor-target-range.md) | Range a floor target from the camera and pin one estimate |
+| [3.370](3.370-mission-backlog.md) | Rover find missions: the backlog from the 12-06 to 12-10 runs, in order |
 
 ### `perception`: tiers, the local VLM, cloud calls, privacy
 
@@ -814,6 +814,6 @@ board --category <name>` lists one category's open steps.
 | [3.350](3.350-contact-runs-c1a-timing.md) | 3.331.C's c1_a test runs in the timing pass (load-flaky under xdist) |
 | [3.356](3.356-shallow-provenance-skip.md) | Provenance tests skip, not fail, in a shallow clone |
 | [3.362](3.362-plan-categories.md) | Plan sections by category: a tag per section and grouped views |
-| [3.372](3.372-orchestrator-scopes.md) | Orchestrator scopes as files, and an owner on every open section |
 | [3.368](3.368-mission-trace.md) | A per-mission step trace on disk |
+| [3.372](3.372-orchestrator-scopes.md) | Orchestrator scopes as files, and an owner on every open section |
 <!-- /categories -->
