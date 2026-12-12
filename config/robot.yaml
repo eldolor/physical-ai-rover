@@ -153,6 +153,21 @@ battery:
   # in every other mode. BATTERY_POWEROFF_CMD overrides; "" is the stub.
   poweroff_cmd: null
 
+# 3.335.B: teleop demonstrations for imitation learning
+# (robot/demo_recorder.py). Off by default; DEMO_RECORD=1 turns it on and
+# DEMO_DIR moves it. An episode runs from a person's first move to `pause_s`
+# without a person's command. Episodes are a home's interior: they stay on
+# the machine that recorded them, never committed and never uploaded unasked.
+demo:
+  record: false
+  dir: recordings/demos     # gitignored
+  rate_hz: 5.0
+  pause_s: 10.0
+  # The brain's driving kept before a person's takeover (DAgger's lead-in).
+  lead_in_s: 10.0
+  # No episode starts, and an open one ends, below this free space.
+  min_free_mb: 2000
+
 server:
   # Origins allowed to call robot/server.py's and control/brain_server.py's
   # HTTP APIs (both read this list since Y19 S3; e.g. the web

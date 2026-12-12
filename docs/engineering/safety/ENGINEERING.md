@@ -517,6 +517,43 @@ on the speed path every move already takes (rule 4). It only ever lowers a speed
 * A callable that raises is no cap (logged): it is speed control, never a
   veto, and no bar depends on it.
 
+### The demonstration recorder (3.335.B; it only watches)
+
+`robot/demo_recorder.py`'s `DemoRecorder` keeps what a person drives as
+(observation, action) samples for imitation learning. It sits beside the
+safety path, never in it: rule 4 holds because nothing here decides,
+delays or skips a move.
+
+* **Off by default** (`demo.record`, env `DEMO_RECORD`). Off, the robot
+  server builds no recorder, starts no thread and creates no directory, and
+  `demo_watch` returns each route unchanged.
+* **The routes only note.** `/action`, `/wheels` and `/stop` are wrapped by
+  `DemoRecorder.watch()`: after the handler has answered, one append to a
+  list under the recorder's own lock. The outermost watched call on a thread
+  is the one noted (`/action`'s STOP runs `/stop`'s handler inside it). A
+  route that raises is noted with its status and re-raised. `/action` adds
+  its `verb_seq` through `demo_recorder.annotate()`, a no-op unless watched.
+  The note takes no robot lock and reads no sensor.
+* **One thread samples** (`demo-recorder`, started in the lifespan, closed
+  after the shutdown's stop). It calls the routes' own functions (`frame`,
+  `scan`, `depth`, `odometry`, `world_pose`), so a sample holds what the
+  twin is served; it never takes `motion_lock` and never runs on the event
+  loop or in the wheel loop. Every write (a JPEG, then its JSON line) is
+  flushed and fsynced on that thread.
+* **What a sample keeps of the veto.** Each command carries the answer the
+  route gave (`outcome`) and its `fate`: `executed`, `clamped` (`clamped`,
+  `speed_cap`, or a result that `ended` clamped or stopped), `refused`
+  (`executed: false`, with its `reason`) or `error` (a 4xx or 5xx). A refused
+  command is a label too.
+* **Episodes** open on a person's move (MANUAL rank: a verb other than STOP,
+  or a non-zero `/wheels`) and end after `pause_s` without a person's
+  command, at the free-space floor, or at shutdown. While an autonomous
+  driver has commanded within `lead_in_s`, samples are held in memory and
+  written at the head of a person's episode (step A1's takeover).
+* **Disk.** `min_free_mb` is checked before an episode opens (below it, no
+  episode: `refused_low_disk`) and every `FREE_CHECK_S` during one (below
+  it, the episode ends `low_disk`).
+
 ### Driving without a lidar
 
 The canonical statement of what a body that moves but has no usable scan
@@ -899,6 +936,7 @@ robot, so `/health` also carries:
 | `PIVOT_AGE_SAMPLES` | 4 | | `robot/safety.py` | Rotations checked across the turn a scan has missed (3.42) |
 | `PIVOT_NEAR_CM` | 21.3 | cm | `robot/safety.py` | `PIVOT_MARGIN_CM` + 20: a return farther from the chassis now is never looked ahead for (as before 3.141) |
 | `PIVOT_FILTER_SLACK_CM` | 1e-9 | cm | `robot/safety.py` | 3.141: the numpy pre-filter's slack; rounding is ~1e-15 cm, so it never hides a blocking return |
+| `demo.record`, `demo.dir`, `demo.rate_hz`, `demo.pause_s`, `demo.lead_in_s`, `demo.min_free_mb`; `FREE_CHECK_S` | false, `recordings/demos`, 5.0, 10.0, 10.0, 2000; 1.0 | -, path, Hz, s, s, MB; s | `robot/demo_recorder.py` (`settings()`; env `DEMO_RECORD`, `DEMO_DIR`) | 3.335.B: the demonstration recorder (above). Defaults and bounds in `settings()`; `config/schema.py` checks names and types. It only watches: no value here changes what the veto allows |
 | `SAFETY_SCAN_RANGE_M` | 0.6 | m | `robot/safety.py` | Scan hint floor. Effective `max(0.6, scan_hint_m())`, about 0.94 m since 3.216 (0.85 m from 3.44): the sim reports beams past the hint as nothing there, so a hint under the top speed's bar made the SIMULATOR blind where the car sees. A real lidar ignores it. Without a hint the sim cast 360 rays to 12 m, about 13 ms a period |
 | `CREEP_M_S` / `CREEP_MARGIN_CM` | 0.03 / 3.0 | m/s / cm | `robot/safety.py` | 3.44: a verb asked this slowly keeps only the corridor's side margin. 3.43's wedged robot stood 19.3 cm from what was behind it |
 | `T_REACT_S` | 0.25 | s | `robot/safety.py` | The longer of two blind times: the live veto's (`LIVE_REACT_S`, 0.15: one control period plus the R4 actuator chain, 40-150 ms) and a dead robot server's (`BOARD_HEARTBEAT_S` + one period: 0.25; 3.216). Excludes the sensor's age, which `_aged()` already subtracts. 0.3 m/s still keeps exactly 20 cm; 0.4/0.5/0.6 m/s keep 29/40.5/54 cm (25/35.5/48 under 3.44) |
@@ -995,6 +1033,7 @@ recorded as such (3.27 did this for `PIVOT_MARGIN_CM`).
 | `tests/test_footprint_safety.py` (12) | 3.18: seeded sample of the oblique-approach sweep over three houses. 3.36: the same bars hold on readings `SENSOR_STALE_S` old, and `_aged()` subtracts `v x age` closing and nothing moving away or with no age |
 | `tests/test_pan_safety.py` (6) | 3.18 part 2: zones by body bearing; `path_not_observed` |
 | `tests/test_stale_scan_forward.py` (8) | 3.144 (FMEA F9): `ahead_not_observed` with the cone seeing open floor; a verb under way stops within 2 cm of true path once the scan goes; through the wheel loop, a standing `/wheels` stops and stays stopped when the scan returns; 3.274: a standing turn is refused too |
+| `tests/test_demo_recorder.py` (23) | 3.335.B: off, no thread and no directory; on, every person command through `/action` and `/stop` in exactly one sample with the answer it got (a refused FORWARD kept as refused, a route's 400 as `error`, a 422 never reaches it); the brain alone opens no episode, its lead-in heads a takeover; a stream that fails is marked, never filled; the disk floor refuses a start and ends an episode; a cut last line is skipped; the export's rows and its parquet read back. The criteria's numbers: `tests/demo_record_sweep.py` on the fake body |
 | `tests/test_pivot_safety.py` (4) | 3.19: no contact from turning; turns with room complete |
 | `tests/test_body_geometry_conformance.py` (20) | 3.294 (Y9): per body, on its true outline (432 runs, 120 pivots each; pivot progress not judged on fewer than 20 with room): the Rover and a correctly described 320 x 270 mm body pass 3.18's criteria 1-3 and 3.19's 1-2; a body described 3 cm short per dimension and one 3 cm short per face are caught on a safety criterion; the suite's Rover runs are footprint_sweep's own; the sim collides a test body at its size; a test body differing from the simulated Rover in anything but its footprint is refused, as is a fixture that is not a body; the full record (`evaluations/body-y9-3294/*.json`, 5,760 runs and 600 pivots a body) pinned |
 | `tests/test_blind_pivot_sweep.py` (7) | 3.271 / 3.274: pivots with the scan dropped part-way, on ground truth (`tests/blind_pivot_sweep.py`): the dropout arm 0 of 600 touching, `min(G0, 1.0 cm)` kept on 600 (518 touched before 3.274), no turn in a blind period, never closer than its never-blind twin; control and blind-throughout arms; the progress pair (criterion-3 starts freed once the scan is back as often as never blind, 91 of 100; all held while blind). `SLOW_FILES` |

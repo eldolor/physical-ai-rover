@@ -1,0 +1,9 @@
+# Optional -- 3.335.B, tools/demo_export.py only (teleop demonstrations as a
+# LeRobot dataset, whose files are parquet).
+#
+# Deliberately NOT in requirements.txt: requirements.txt also installs on the
+# board, and the export runs on the desktop only. The robot server's recorder
+# (robot/demo_recorder.py) writes JSON lines and JPEGs and needs nothing here.
+# The suite's parquet round-trip test skips without it; the rows the export
+# builds are tested without it.
+pyarrow>=14

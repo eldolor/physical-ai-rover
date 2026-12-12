@@ -770,6 +770,22 @@ finished map at mission start; N1's discovered map replaced it.)
   the twin does not know is shown by its own name). The Safety line flashes
   VETOED only for a safety veto (or a server too old to name its refusals),
   never for a preemption, a Stop or a fault (3.86).
+- **Demonstration recording** (3.335.B; no button yet) -- with
+  `DEMO_RECORD=1` (or `demo.record: true`) the robot server keeps what a
+  person drives as training data for imitation learning. A person's first
+  D-pad move opens an episode; 10 s without a person's command ends it.
+  Five times a second it keeps the camera frame, the scan, the depth
+  reduction, odometry, pose when there is one, and every command since the
+  last sample with the answer the robot gave it: executed, clamped or
+  refused, with the reason. If the brain was driving just before, its last
+  10 s head the episode, so a takeover keeps the robot's approach and the
+  person's correction together. Episodes go to `recordings/demos/`
+  (`DEMO_DIR`), one directory each, and stay on the machine that recorded
+  them. It only watches: the D-pad, Stop and the safety veto behave the same
+  with it on. Below 2,000 MB free it does not record.
+  `python tools/demo_export.py --out DATASET --root recordings/demos` turns
+  episodes into a LeRobot dataset on the desktop (`pip install -r
+  requirements-demos.txt` first). The Record switch on the twin is not built.
 
 ### Remote brain
 

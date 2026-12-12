@@ -124,6 +124,7 @@ from robot.identity import (
     MissionTraceMiddleware, clear_mission_id, configure_logging, log_identity, request_mission_id,
     set_mission_id,
 )
+from robot import demo_recorder
 from robot.battery_ladder import CHECK, CLEAR, POWEROFF, RESERVE, BatteryLadder
 from robot.interface import (
     BATTERY_CHECK, BATTERY_POWEROFF, BATTERY_RESERVE, DRIVER_AUTONOMOUS, DRIVER_MANUAL,
@@ -673,6 +674,9 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
     mode = robot_mode(cfg)
     refuse_unusable_secret()            # 3.267 open work 8: no UTF-8 bytes; warns on a blank one
     refuse_open_hardware(mode)          # Y19 S2: before any backend is built
+    # 3.335.B: the demonstration recorder's settings, checked before any
+    # backend is built (a bad DEMO_RECORD refuses the start).
+    demo_cfg = demo_recorder.settings(config)
 
     robot = get_robot(cfg)
     # The WORLD model -- the map and the robot's pose on it (N1). Its own
@@ -684,6 +688,14 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
     # inside it, and only in its sim branch, where the map and the body
     # have to be two views of ONE GridWorld.
     world_model = get_world(cfg, robot=robot)
+    # 3.335.B: off by default. It only WATCHES: /action, /wheels and /stop
+    # note what they answered after they answer, and its own thread samples
+    # the streams (robot/demo_recorder.py). Never in the safety path or the
+    # wheel loop. Off, `demo_watch` leaves the routes as they are.
+    demo = (demo_recorder.DemoRecorder(
+        demo_cfg, house=getattr(getattr(robot, "world", None), "map_name", None) or "rover",
+        meta={"mode": mode, "identity": ident}) if demo_cfg["record"] else None)
+    demo_watch = demo.watch if demo is not None else (lambda kind: (lambda fn: fn))
     # Y7 (3.277): the body this server drives, described once at start
     # (robot/body.py): `GET /body` serves it, and its calibration holds the
     # lidar self box (3.218: the part of the car its own lidar sees, the
@@ -1974,6 +1986,9 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
         gc.freeze()
         # 3.268: a shutdown signal stops the wheels at once, not 100-200 ms on.
         signals = install_signal_stop()
+        if demo is not None:
+            demo.start({"frame": frame, "scan": scan, "depth": depth,
+                        "odometry": odometry, "pose": world_pose})
         try:
             yield
         finally:
@@ -1989,6 +2004,8 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
             shutdown_stop(close_body=settled,
                           after_stop=lambda: goal_end.update(h=start_shutdown_goal_end()))
             wait_shutdown_goal_end(goal_end.get("h"))
+            if demo is not None:
+                demo.close()        # after the stop: it only closes files
             task.cancel()
             wheels_task.cancel()
             battery_task.cancel()
@@ -2124,6 +2141,7 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
         return FileResponse(_TWIN_ICONS_DIR / "apple-touch-icon.png")
 
     @app.post(prefix + "/action", dependencies=[Depends(require_secret)])
+    @demo_watch("verb")
     def do_action(req: ActionRequest, x_driver: str = Header(default="")):
         now = time.monotonic()
         driver = (x_driver or "").strip() or DRIVER_UNKNOWN
@@ -2141,7 +2159,10 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
         if ladder.level == POWEROFF or (batt["requested"] and not is_autonomy(driver)):
             return battery_refusal(driver)
         if ladder.level == RESERVE and driver_priority(driver) == DRIVER_MANUAL:
+            asked = req.speed
             req = req.model_copy(update={"speed": min(req.speed, battery_cfg["reserve_speed"])})
+            if req.speed != asked:
+                demo_recorder.annotate(speed=req.speed, asked_speed=asked)   # 3.335.B
         # 3.97 (the user, 2026-10-24): a person's MOVE ends a nav2 goal under
         # every drive, as a Stop does, so the robot never sets off on its own
         # once they let go. (`drive: ros`'s bridge already cancelled on a
@@ -2181,6 +2202,7 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
         with verbs_lock:
             state["verb_seq"] += 1          # 3.147
             seq = state["verb_seq"]
+        demo_recorder.annotate(verb_seq=seq)    # 3.335.B: a no-op unless watched
         if driver_priority(driver) == DRIVER_AUTONOMOUS:
             state["autonomous_at"] = now
         with goal_gen_lock:
@@ -2471,6 +2493,7 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
             raise HTTPException(status_code=400, detail=str(e))
 
     @app.post(prefix + "/wheels", dependencies=[Depends(require_secret)])
+    @demo_watch("wheels")
     def set_wheels(req: WheelsRequest, x_driver: str = Header(default="")):
         """A STANDING wheel-velocity command -- phase R2b, what
         `picar_sim_hardware.write()` sends at R4.
@@ -2641,6 +2664,7 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
                 "clamped": reason}
 
     @app.post(prefix + "/stop", dependencies=[Depends(require_secret)])
+    @demo_watch("stop")
     def stop(x_driver: str = Header(default="")):
         """Always allowed, from anyone, and it neither claims authority nor
         releases it -- phase M4.

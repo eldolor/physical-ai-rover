@@ -510,6 +510,9 @@ ROWS = {
                         "command sent, as JSONL (3.331.B); unset, no log", NO_YAML_TWIN),
     "ROBOT_FRAME_LOG_MAX_MB": ("The frame log's size cap, MB (default 2048; 3.331.B)",
                                NO_YAML_TWIN),
+    "DEMO_RECORD": ("1 records teleop demonstrations, 0 does not (3.335.B; "
+                    "robot/demo_recorder.py)", "demo.record"),
+    "DEMO_DIR": ("Where demonstration episodes are written (3.335.B)", "demo.dir"),
     "ROBOT_LIDAR": ("The D500's serial device (the fake lidar's pty link too)",
                     "hardware.lidar_port"),
     "LIDAR_YAW_DEG": ("The lidar's mounting yaw; wins over the unit's calibration file "

@@ -25,6 +25,8 @@ their own variables and are not listed here.
 | `BEDROCK_BOARD_SUMMARY_MODEL_ID` | The Board health summaries' Bedrock model (3.367.I) | no yaml twin | unset | `control/admin_server.py` |
 | `BEDROCK_JUDGE_MODEL_ID` | The walk judge's Bedrock model | no yaml twin | unset | `control/admin_server.py` |
 | `COLLISION_MAX_CHECKS` | FORWARD frames the collision check reads (12) | no yaml twin | unset | `control/admin_server.py` |
+| `DEMO_DIR` | Where demonstration episodes are written (3.335.B) | `demo.dir` | unset | `robot/demo_recorder.py` |
+| `DEMO_RECORD` | 1 records teleop demonstrations, 0 does not (3.335.B; robot/demo_recorder.py) | `demo.record` | unset | `robot/demo_recorder.py` |
 | `DEPTH_HEIGHT_CM` | The depth camera's mount height | `hardware.depth_mount.height_cm` | unset | `robot/factory.py` |
 | `DEPTH_LATERAL_CM` | The depth camera's mount, to the side | `hardware.depth_mount.lateral_cm` | unset | `robot/factory.py` |
 | `DEPTH_PITCH_DEG` | The depth camera's mount pitch | `hardware.depth_mount.pitch_deg` | unset | `robot/factory.py` |
