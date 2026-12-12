@@ -284,10 +284,13 @@ class CameraRangeError:
     gets its true range re-cast through a pitch error drawn from N(0,
     `pitch_sigma_deg`): r' = h / tan(atan(h / r) - e). A cast that meets no
     floor (at or above the horizon) or lands past `max_range_m` is not
-    reported, as the floor eye reports none. Seeded; drawn in call order.
+    reported, as the floor eye reports none. Seeded; drawn in call order, so
+    an in-process sweep repeats and a live robot server, whose frames are
+    asked for by more than one caller, does not (as `lidar_beam_solid`).
 
-    The sigma is a stand-in, not the Rover's: 3.357's recorded gym frames
-    measure it once they exist (3.358 part E)."""
+    Simplified: the range is cast from the robot's centre, not the lens a
+    few centimetres ahead of it. The sigma is a stand-in, not the Rover's:
+    3.357's recorded gym frames measure it once they exist (3.358 part E)."""
 
     def __init__(self, labels, pitch_sigma_deg: float = 1.0, height_m: float = None,
                  max_range_m: float = None, seed: int = 0):
@@ -1155,17 +1158,21 @@ class GridWorld:
                        "bearing_deg": round(math.degrees(b), 2) + 0.0,
                        "distance_m": round(dist * 0.30, 3)}
                 err = self.camera_range_error
+                key = dist
                 if err is not None and name in err.labels:
-                    # 3.358.A: placed by a floor cast with a pitch error.
+                    # 3.358.A: placed by a floor cast with a pitch error; the
+                    # one range it reports (nearest first by it, and no
+                    # second floor range beside it: review).
                     cast = err.cast(dist * 0.30)
                     if cast is None:
                         continue
                     det["distance_m"] = cast
-                if cell in low:
+                    key = cast / 0.30
+                elif cell in low:
                     floor = self._floor_range_m(dist * 0.30)
                     if floor is not None:
                         det["floor_range_m"] = floor
-                out.append((dist, det))
+                out.append((key, det))
         if self.low_detector is not None:
             extra = self.low_detector.spurious_detection(renderer.FPV_FOV)
             if extra is not None:

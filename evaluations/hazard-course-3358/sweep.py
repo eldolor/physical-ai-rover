@@ -69,6 +69,7 @@ JITTER_DEG = 20
 TILT_DEG = -15.0                  # ROBOT_CAMERA_TILT_DEG on 12-09
 LIMIT_S = 1200.0
 TICK_CAP = 5000
+PITCH_SIGMA_DEG = 1.0              # the course's stand-in (sim/maps/hazard_course.py)
 WORKERS = int(os.environ.get("SWEEP_WORKERS", "4"))
 CELL_M = 0.30
 # The criteria's bars (3.358, written 2026-12-09).
@@ -107,7 +108,7 @@ def world_for(k):
     from sim.maps.hazard_course import build_hazard_course_world
     for var in ("SIM_LIDAR_GRAZE", "SIM_FLOOR_RANGE_SIGMA", "SIM_LOW_SCATTER", "SIM_START_TURN_DEG"):
         os.environ.pop(var, None)
-    world = build_hazard_course_world(seed=k)
+    world = build_hazard_course_world(pitch_sigma_deg=PITCH_SIGMA_DEG, seed=k)
     world.map_name = HOUSE
     return world
 
@@ -135,7 +136,10 @@ class Placement:
         hz = getattr(agent, "hazards", None)
         if hz is None:
             return
-        points = [(h[1], h[2]) for h in hz._items if h[4] == "camera"]
+        now = w.sim_time
+        # Lapsed hazards are not live (review); filtered here, never expired
+        # through the list, which would move its revision under the agent.
+        points = [(h[1], h[2]) for h in hz._items if h[4] == "camera" and now - h[3] <= h[6]]
         mine = [[] for _ in self.centres]
         for p in points:
             i = min(range(len(self.centres)), key=lambda k: math.dist(p, self.centres[k]))
@@ -220,10 +224,13 @@ def _run(args):
     actions = {}
     ticks = 0
     while ticks < TICK_CAP:
+        done = runner._ticks
         more = runner.tick()
         ticks += 1
         a = getattr(runner, "_last_action", None)
-        if a:
+        # Only a tick that completed a step sets `_last_action` (review): an
+        # early return keeps the last one, which must not count again.
+        if a and runner._ticks != done:
             actions[str(a)] = actions.get(str(a), 0) + 1
         place.sample()
         if not more:
@@ -247,6 +254,7 @@ def _run(args):
             "hazards_live_end": len(hz) if hz is not None else None,
             "hazards_inside": getattr(agent, "hazards_inside", None),
             "hazards_swept": getattr(agent, "hazards_swept", None),
+            "pitch_sigma_deg": world.camera_range_error.pitch_sigma_deg,
             "casts": world.camera_range_error.cast_n, "casts_dropped": world.camera_range_error.dropped,
             # E2
             "met_s": place.met_s, "worst_m": [round(v, 3) for v in place.worst_m],
