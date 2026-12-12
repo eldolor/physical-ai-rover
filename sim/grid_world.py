@@ -275,6 +275,48 @@ class LowObjectDetector:
                 "distance_m": round(self._rng.uniform(0.5, 1.5), 3)}
 
 
+class CameraRangeError:
+    """3.358.A: the camera's floor-cast range error, as a stated model. On
+    the Rover a hazard's place is its box's bottom cast onto the floor plane
+    from the commanded, unmeasured pitch (`brain/floor_eye.py`), so an error
+    of a degree in pitch moves a point at 2-3 m by tens of centimetres and a
+    point at 0.5 m by a few. Here each frame's detection of a named label
+    gets its true range re-cast through a pitch error drawn from N(0,
+    `pitch_sigma_deg`): r' = h / tan(atan(h / r) - e). A cast that meets no
+    floor (at or above the horizon) or lands past `max_range_m` is not
+    reported, as the floor eye reports none. Seeded; drawn in call order.
+
+    The sigma is a stand-in, not the Rover's: 3.357's recorded gym frames
+    measure it once they exist (3.358 part E)."""
+
+    def __init__(self, labels, pitch_sigma_deg: float = 1.0, height_m: float = None,
+                 max_range_m: float = None, seed: int = 0):
+        import random
+        sigma = float(pitch_sigma_deg)
+        if not (math.isfinite(sigma) and sigma >= 0.0):
+            raise ValueError(f"pitch_sigma_deg must be finite and >= 0; got {pitch_sigma_deg!r}")
+        self.labels = frozenset(labels)
+        self.pitch_sigma_deg = sigma
+        self.height_m = CAMERA_Z_M if height_m is None else float(height_m)
+        self.max_range_m = FLOOR_RANGE_REACH_M if max_range_m is None else float(max_range_m)
+        self._rng = random.Random(f"camera-range-{seed}")
+        self.cast_n = self.dropped = 0
+
+    def cast(self, true_m: float) -> Optional[float]:
+        """The range a floor cast reports for a thing `true_m` away, or None."""
+        e = math.radians(self._rng.gauss(0.0, self.pitch_sigma_deg)) if self.pitch_sigma_deg else 0.0
+        depression = math.atan2(self.height_m, max(true_m, 1e-6)) - e
+        self.cast_n += 1
+        if depression <= 0.0:
+            self.dropped += 1
+            return None
+        r = self.height_m / math.tan(depression)
+        if r > self.max_range_m:
+            self.dropped += 1
+            return None
+        return round(r, 3)
+
+
 def _nearest_cardinal(angle_rad: float) -> Heading:
     """The cardinal `Heading` closest to a `theta`.
 
@@ -344,6 +386,11 @@ class GridWorld:
         self.object_heights = dict(object_heights or {})
         # 3.74: a `LowObjectDetector`, or None for ground truth (the default).
         self.low_detector = None
+        # 3.358.A: label -> the label the detector reports for it (the gym's
+        # dumbbells read as "toy car"), and a `CameraRangeError` for the
+        # labels it names. Empty and None (the default): detections as before.
+        self.detect_as = {}
+        self.camera_range_error = None
         # 3.30: the sim's own clock, in seconds, advanced by whoever lets
         # time pass (`MockRobot.step()`, the robot server's idle ticks).
         # Nothing reads it but the movers, so a world without movers is
@@ -1104,8 +1151,16 @@ class GridWorld:
                 # `+ 0.0`: a bearing that rounds to zero is 0.0, never -0.0.
                 # ARM's libm lands a hair below zero where x86 lands above,
                 # and -0.0 changed the sim's fingerprint on the Jetson.
-                det = {"label": name, "bearing_deg": round(math.degrees(b), 2) + 0.0,
+                det = {"label": self.detect_as.get(name, name),
+                       "bearing_deg": round(math.degrees(b), 2) + 0.0,
                        "distance_m": round(dist * 0.30, 3)}
+                err = self.camera_range_error
+                if err is not None and name in err.labels:
+                    # 3.358.A: placed by a floor cast with a pitch error.
+                    cast = err.cast(dist * 0.30)
+                    if cast is None:
+                        continue
+                    det["distance_m"] = cast
                 if cell in low:
                     floor = self._floor_range_m(dist * 0.30)
                     if floor is not None:
