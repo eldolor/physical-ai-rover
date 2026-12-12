@@ -2,7 +2,7 @@
 scope: body-agnostic
 kind: cloud
 session: session_01JbXvZrE1xgipAdhPtsDsWq (lineage 3 of 8)
-handoff: HANDOFF-2026-12-12a-body-agnostic-orchestrator.md
+handoff: HANDOFF-2026-12-12b-body-agnostic-orchestrator.md
 slots: 0
 running: none
 paused: no (lifted by the user 2026-12-12 with one agent for this plan; relayed by handoff 12-12a)
