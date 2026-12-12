@@ -20,7 +20,18 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 EVAL = ROOT / "evaluations" / "reverse-refused-376"
-sys.path.insert(0, str(EVAL))
+
+
+def _sweep():
+    """The harness under a name of its own: many evaluation folders ship a
+    `sweep.py` (review)."""
+    import importlib.util
+    if "sweep_376" not in sys.modules:
+        spec = importlib.util.spec_from_file_location("sweep_376", EVAL / "sweep.py")
+        mod = importlib.util.module_from_spec(spec)
+        sys.modules["sweep_376"] = mod
+        spec.loader.exec_module(mod)
+    return sys.modules["sweep_376"]
 
 PERIOD_S = 0.05
 TRACK_M = 0.172
@@ -78,7 +89,10 @@ def _true_free_cm(world):
     return truth(world, -1)[0]
 
 
+@pytest.mark.timing
 def test_backup_straight_back_after_a_straight_drive_moves():
+    # Timing: the retrace track is timed on the wall clock (GAP_S 0.5 s), so a
+    # stall between samples under load drops it (review).
     # The control: nav2 drove 40 cm straight, then backs up. The retrace
     # track (3.224) gives room straight back, and the reverse runs.
     world = _open_floor()
@@ -127,27 +141,29 @@ def test_the_recorded_sweep_reproduces_the_stall():
     # Results). Criteria 1-4 met; the numbers as recorded.
     v = _recorded()["verdict"]
     assert v["runs"] == 40 and v["capped"] == 0 and v["contacts"] == 0
-    assert (v["c1_backup_twists"], v["c1_astern_refused"]) == (23661, 22530)
+    assert v["track_drops"] == {} and v["episodes_without_twists"] == 0
+    assert (v["c1_backup_twists"], v["c1_astern_refused"]) == (23801, 22726)
     assert v["c1_share"] >= 0.80 and v["c1_met"]
-    assert (v["c2_episodes"], v["c2_under_2cm"]) == (459, 435)
+    assert (v["c2_episodes"], v["c2_under_2cm"]) == (460, 437)
     assert v["c2_share"] >= 0.80 and v["c2_met"]
     assert v["c3_runs_with_backup"] == 37 and v["c3_met"]
-    assert (v["c4_reverse_verbs"], v["c4_refused_astern"]) == (586, 315)
+    assert (v["c4_reverse_verbs"], v["c4_refused_astern"]) == (575, 324)
     assert v["c4_met"] and v["reproduced"]
     # Criterion 5, the cause: most refusals held a robot with clear floor
     # behind it, right after a turn.
-    assert (v["c5_refused_episodes"], v["c5_true_free_ge_20cm"], v["c5_turned_ge_10deg"]) == (771, 668, 725)
+    assert (v["c5_refused_episodes"], v["c5_true_free_ge_20cm"], v["c5_turned_ge_10deg"]) == (782, 694, 726)
     # Criterion 6, the progress pair.
-    assert v["c6_found"] == 6 and v["c6_stalled_goals"] == 245
+    assert v["c6_found"] == 6 and v["c6_stalled_goals"] == 277
 
 
+@pytest.mark.timing
 def test_one_run_of_the_sweep_still_reproduces_it(monkeypatch):
     # The recorded run 0, re-run in process for its first 60 s of simulated
     # time (the whole 300 s takes about a minute), so a change in the vet or
     # the harness shows here. The retrace track times itself on the wall clock, so the counts
     # vary a little between runs; the shape is pinned, not the numbers.
     import logging
-    import sweep
+    sweep = _sweep()
     monkeypatch.setattr(sweep, "LIMIT_S", 60.0)
     logging.disable(logging.WARNING)
     try:
@@ -155,5 +171,6 @@ def test_one_run_of_the_sweep_still_reproduces_it(monkeypatch):
     finally:
         logging.disable(logging.NOTSET)
     assert row["episodes"], "no BackUp episode: the harness no longer provokes nav2's recovery"
+    assert row["twists"] > 0, "BackUp episodes opened but no reverse twist was ever sent"
     assert row["twists_astern"] / row["twists"] >= 0.80
     assert sum(e["moved_cm"] < 2.0 for e in row["episodes"]) / len(row["episodes"]) >= 0.80

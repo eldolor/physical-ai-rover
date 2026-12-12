@@ -29,9 +29,10 @@ server's `robot/safety.py` -> the body. Nothing under test is changed.
 
 The retrace track times itself on the wall clock (`time.monotonic()`), and
 in process the simulator runs about 15 times faster than real time, so the
-track's 120 s window spans more simulated driving than on the Rover and a
-sample gap never drops it: the room read here is if anything larger than
-the Rover's, never smaller.
+track's 120 s window spans more simulated driving than on the Rover. A
+wall-clock gap over `GAP_S` between two samples would drop the track, which
+would be the harness's doing: every run counts its drops by reason
+(`track_drops`), and a result is read only with none (review).
 
 Every reverse is logged: nav2's BackUp twists one by one and as episodes,
 explore's REVERSE verbs, each with the room the server read, the ground
@@ -43,6 +44,7 @@ import json
 import math
 import random
 import sys
+import threading
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -111,10 +113,11 @@ def recovery_nav_class():
                 self._end_backup("goal " + how)
 
         def set_goal(self, x_m, y_m):
-            self._close_goal("replaced")
             reply = super().set_goal(x_m, y_m)
-            self._reset()
             if reply.get("accepted"):
+                # Only once the new goal took its place (review), as VettedNav.
+                self._close_goal("replaced")
+                self._reset()
                 d0 = math.hypot(x_m - self.grid.x * CELL, y_m - self.grid.y * CELL)
                 self.goals.append({"goal": (x_m, y_m), "d0": round(d0, 3), "end": None,
                                    "sent_t": round(self.grid.sim_time, 2), "backups": 0})
@@ -137,8 +140,11 @@ def recovery_nav_class():
             return v_out, (right - left) * WHEEL_RADIUS_M / 0.172, reason
 
         def _fail_follow(self):
-            """FollowPath failed: the inner clear first, then the round robin."""
+            """FollowPath failed: the inner clear first, then the round robin.
+            A retried FollowPath is a new controller action, with a fresh
+            progress checker (review)."""
             self.blocked_s = 0.0
+            self.follow_t0 = None
             if not self.inner_used:
                 self.inner_used = True            # ClearLocalCostmap, then FollowPath again
                 return
@@ -231,6 +237,8 @@ def recovery_nav_class():
                     self._finish(False)
 
         def get_goal(self):
+            if (held := self._end_poll()) is not None:
+                return held                   # 3.327: the end thread drives nothing (review)
             self.calls.append(("get",))
             if not (self.goal and self.goal["state"] == "active"):
                 return {"goal": self.goal, "plan": []}
@@ -303,13 +311,15 @@ def starts(n, seed=0):
             if c == "." and (x, y) not in w.objects]
     out, seen = [], set()
     while len(out) < n:
+        if len(seen) >= len(free):
+            raise ValueError(f"{HOUSE} has fewer than {n} start cells")
         c = rng.choice(free)
         if c in seen:
             continue
+        seen.add(c)
         w.x, w.y = c[0] + 0.5, c[1] + 0.5
         if not can_spin(w):
             continue
-        seen.add(c)
         out.append((c[0] + 0.5, c[1] + 0.5, rng.randrange(0, 360, 90), targets[len(out) % len(targets)]))
     return out
 
@@ -332,7 +342,8 @@ def run_one(args):
     grid.theta = math.radians(heading - 90)
     robot = rover_mock_class()(grid, render=False, exact_verbs=True)
     headings = []                                   # (t, theta)
-    state = {"metres": 0.0, "last": (grid.x, grid.y), "min_gap_cm": math.inf}
+    state = {"metres": 0.0, "last": (grid.x, grid.y), "min_gap_cm": math.inf,
+             "drops": {}, "drops_seen": 0}
 
     def turned_deg(window=TURN_WINDOW_S):
         t = grid.sim_time
@@ -351,6 +362,16 @@ def run_one(args):
                 "turned_10s_deg": round(turned_deg(), 1)}
 
     nav = recovery_nav_class()(robot, probe)
+
+    def _count_drops():
+        """The server's retrace track drops, by reason (review: a wall-clock
+        gap over GAP_S between samples drops it, which would be the
+        harness's doing, not the Rover's)."""
+        track = nav.safety._retrace
+        if track is not None and track.drops != state["drops_seen"]:
+            why = str(track.last_drop[1] if track.last_drop else "?").split(" (")[0]
+            state["drops"][why] = state["drops"].get(why, 0) + track.drops - state["drops_seen"]
+            state["drops_seen"] = track.drops
     step = robot.step
 
     def watched(dt):
@@ -363,6 +384,7 @@ def run_one(args):
         state["metres"] += math.hypot(grid.x - lx, grid.y - ly) * CELL
         state["last"] = (grid.x, grid.y)
         state["min_gap_cm"] = min(state["min_gap_cm"], truth(grid)[1])
+        _count_drops()
         return r
     robot.step = watched
 
@@ -370,9 +392,10 @@ def run_one(args):
         verbs = []
 
         def reverse(self, speed=50, duration=0.5):
+            _count_drops()
             ctx = probe()
             x0, y0 = grid.x, grid.y
-            row = {"t": round(grid.sim_time, 2), **ctx}
+            row = {"t": round(grid.sim_time, 2), **ctx, "executed": False}
             from robot.retrace import LINE_UP_LEGS
             try:
                 # As robot/server.py's /action: a REVERSE may line up first,
@@ -397,12 +420,18 @@ def run_one(args):
     ticks = 0
     while runner.tick() and ticks < TICK_CAP:
         ticks += 1
+    for t in threading.enumerate():          # the runner's end thread (review)
+        if t.name == "mission-goal-end":
+            t.join(5.0)
+    _count_drops()
     nav._close_goal("mission end")
     s = runner.status()
     return {"seed": seed, "start": [x, y, heading], "target": target,
             "outcome": s.get("outcome"), "end_reason": (s.get("end_reason") or "")[:120],
             "sim_s": round(grid.sim_time, 1), "ticks": ticks, "capped": ticks >= TICK_CAP,
-            "metres": round(state["metres"], 2), "min_gap_cm": round(state["min_gap_cm"], 2),
+            "metres": round(state["metres"], 2),
+            "min_gap_cm": round(state["min_gap_cm"], 2) if math.isfinite(state["min_gap_cm"]) else None,
+            "track_drops": state["drops"],
             "twists": len(nav.twists), "twists_refused": sum(r for r, _ in nav.twists),
             "twists_astern": sum(t for _, t in nav.twists),
             "episodes": nav.episodes, "recoveries": nav.recoveries, "goals": nav.goals,
@@ -416,7 +445,9 @@ def verdict(rows):
     def med(xs):
         xs = sorted(xs)
         return xs[len(xs) // 2] if xs else None
-    eps = [e for r in rows for e in r["episodes"]]
+    # Only episodes that sent a twist: one opened as its goal was cancelled
+    # asked nothing (review).
+    eps = [e for r in rows for e in r["episodes"] if e["twists"]]
     verbs = [v for r in rows for v in r["reverse_verbs"]]
     twists = sum(r["twists"] for r in rows)
     astern = sum(r["twists_astern"] for r in rows)
@@ -456,8 +487,10 @@ def verdict(rows):
         "c6_goal_closed_m_median": med([g["closed_m"] for g in goals]),
         "c6_stalled_goals": len(stalled),
         "c6_stalled_with_backup": sum(g["backups"] > 0 for g in stalled),
-        "contacts": sum(r["min_gap_cm"] <= 0.0 for r in rows),
-        "min_gap_cm": min(r["min_gap_cm"] for r in rows),
+        "contacts": sum(r["min_gap_cm"] is not None and r["min_gap_cm"] <= 0.0 for r in rows),
+        "min_gap_cm": min(r["min_gap_cm"] for r in rows if r["min_gap_cm"] is not None),
+        "episodes_without_twists": sum(1 for r in rows for e in r["episodes"] if not e["twists"]),
+        "track_drops": _count(k for r in rows for k, n in r["track_drops"].items() for _ in range(n)),
         "capped": sum(r["capped"] for r in rows),
     }
 
