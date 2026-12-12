@@ -375,6 +375,7 @@ numbered 3.18 here. New sections: `python tools/plan_section.py new`
 | [3.371](3.371-theme-toggle-lab-link.md) | A light/dark toggle on the twin and the Lab; a Lab link from the twin |
 | [3.372](3.372-orchestrator-scopes.md) | Orchestrator scopes as files, and an owner on every open section |
 | [3.368](3.368-mission-trace.md) | A per-mission step trace on disk |
+| [3.369](3.369-clutter-threader.md) | Through clutter: a scenario generator, an MPPI baseline, then a clutter threader |
 <!-- /sections -->
 
 ## By category
@@ -509,6 +510,7 @@ board --category <name>` lists one category's open steps.
 | [3.245](3.245-fast-stall.md) | Explore gives up on a refused goal in seconds, not a minute |
 | [3.291](3.291-veto-stall-source.md) | Explore's veto_stall source text is truncated |
 | [3.335](3.335-teleop-demos.md) | Teleop demonstrations: record what a person drives, for learning |
+| [3.369](3.369-clutter-threader.md) | Through clutter: a scenario generator, an MPPI baseline, then a clutter threader |
 
 ### `find`: find missions and surveys: search, arrival, inventory, memory, dock, schedules
 
