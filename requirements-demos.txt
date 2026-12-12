@@ -6,4 +6,4 @@
 # (robot/demo_recorder.py) writes JSON lines and JPEGs and needs nothing here.
 # The suite's parquet round-trip test skips without it; the rows the export
 # builds are tested without it.
-pyarrow>=14
+pyarrow==26.0.1
