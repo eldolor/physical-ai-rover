@@ -16,10 +16,16 @@ thread of its own samples the streams at `rate_hz` (default 5) and writes.
 It never takes `motion_lock`, never touches the wheel loop, and a fault in it
 is logged and counted, never raised into a route.
 
-**An episode** opens on a person's first move (a verb other than STOP, or a
-non-zero `/wheels`, from a driver of the MANUAL rank) and ends after
-`pause_s` (default 10) without a person's command, when the free disk falls
-below `min_free_mb`, or at shutdown. It is one directory,
+**An episode** opens on a person's first move (a FORWARD, REVERSE, LEFT or
+RIGHT verb, or a non-zero `/wheels`, from a driver of the MANUAL rank; a
+camera step or a STOP does not) and ends after `pause_s` (default 10)
+without a person's command or a person's verb still running, when the free
+disk falls below `min_free_mb`, or at shutdown. Below the floor, or after a
+write that failed, no episode opens for `LOW_DISK_RETRY_S` or
+`ERROR_BACKOFF_S` (5 s each): a person's commands meanwhile are counted
+(`commands_while_low_disk`, `commands_while_error`), and a sample whose
+write failed has its commands counted (`commands_unwritten`), never queued
+again. It is one directory,
 `<dir>/<UTC start>-<house or "rover">/`:
 
 * `meta.json`, written at the start and again at the end (atomically), with
@@ -37,7 +43,8 @@ previous sample, each in exactly one sample; `command` is the one in force.
 The scan keeps 3.373's row shape (`mono`, `wall`, `a0`, `da`, `r`, `usable`).
 
 **The autonomous lead-in (step A1, DAgger's data).** While an autonomous
-driver has commanded within `lead_in_s`, samples are kept in memory; a
+driver has MOVED the body within `lead_in_s` (ros's idle zero twists do not
+count), samples are kept in memory; a
 person's takeover writes them at the head of its episode, so the brain's
 approach and the person's correction share one episode, labelled by driver.
 """
@@ -304,6 +311,7 @@ class DemoRecorder:
         self._running: dict = {}      # seq -> a command whose route has not answered
         self._hold_until = -math.inf  # no episode opens before this (low disk, a failed write)
         self._hold_reason = ""
+        self._warned_low_disk = False
         self._last_person = -math.inf
         self._last_auto = -math.inf
         self._open_wanted = False
@@ -429,9 +437,13 @@ class DemoRecorder:
                 last_person, last_auto = self._last_person, self._last_auto
             try:
                 if ep is None and open_wanted and now < self._hold_until:
-                    with self._lock:      # held: these belong to no episode, counted
-                        self.counts[f"commands_while_{self._hold_reason}"] += len(self._pending)
-                        self._pending.clear()
+                    with self._lock:
+                        # Held: a person's commands belong to no episode and are
+                        # counted; autonomy's stay for the lead-in.
+                        people = [n for n in self._pending if is_person(n["driver"])]
+                        self.counts[f"commands_while_{self._hold_reason}"] += len(people)
+                        self._pending = [n for n in self._pending
+                                         if not is_person(n["driver"])]
                     open_wanted = False
                 if ep is None and open_wanted:
                     ep = self._open(now)
@@ -480,15 +492,17 @@ class DemoRecorder:
                     self._wake.clear()
                     continue
             except LowDisk as e:
-                if not self.low_disk:      # said once, not on every press
+                if not self._warned_low_disk:      # said once, not on every press
+                    self._warned_low_disk = True
                     log.warning("demo: %s under %s, below the floor of %s MB: not recording",
                                 e, self.root, self.cfg["min_free_mb"])
                 self.low_disk = True
                 self._hold_until, self._hold_reason = now + LOW_DISK_RETRY_S, "low_disk"
                 with self._lock:
                     self.counts["refused_low_disk"] += 1
-                    self.counts["commands_while_low_disk"] += len(self._pending)
-                    self._pending.clear()
+                    people = [n for n in self._pending if is_person(n["driver"])]
+                    self.counts["commands_while_low_disk"] += len(people)
+                    self._pending = [n for n in self._pending if not is_person(n["driver"])]
             except Exception:  # noqa: BLE001 -- the thread outlives one bad pass
                 self.counts["errors"] += 1
                 log.exception("demo: a sampling pass failed")
@@ -512,7 +526,7 @@ class DemoRecorder:
         free = free_mb(self.root)
         if free < self.cfg["min_free_mb"]:
             raise LowDisk(f"{free:.0f} MB free")
-        self.low_disk = False
+        self.low_disk = self._warned_low_disk = False
         ep = Episode(self.root, self.house, self.base_meta, self.wall())
         with self._lock:
             # Before the lead-in is written: a write that fails closes it

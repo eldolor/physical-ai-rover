@@ -545,14 +545,24 @@ delays or skips a move.
   `speed_cap`, or a result that `ended` clamped or stopped), `refused`
   (`executed: false`, with its `reason`) or `error` (a 4xx or 5xx). A refused
   command is a label too.
-* **Episodes** open on a person's move (MANUAL rank: a verb other than STOP,
-  or a non-zero `/wheels`) and end after `pause_s` without a person's
-  command, at the free-space floor, or at shutdown. While an autonomous
-  driver has commanded within `lead_in_s`, samples are held in memory and
-  written at the head of a person's episode (step A1's takeover).
+* **Episodes** open on a person's move (MANUAL rank: a FORWARD, REVERSE,
+  LEFT or RIGHT verb, `MOVES`, equal to the server's `BODY_MOVES`, or a
+  non-zero `/wheels`; a camera step or a STOP does not) and end after
+  `pause_s` without a person's command or a person's verb still running, at
+  the free-space floor, or at shutdown. While an autonomous driver has MOVED
+  the body within `lead_in_s` (ros's idle zero twists do not count), samples
+  are held in memory and written at the head of a person's episode (step
+  A1's takeover).
 * **Disk.** `min_free_mb` is checked before an episode opens (below it, no
-  episode: `refused_low_disk`) and every `FREE_CHECK_S` during one (below
-  it, the episode ends `low_disk`).
+  episode: `refused_low_disk`, one warning, the next try after
+  `LOW_DISK_RETRY_S`) and every `FREE_CHECK_S` during one (below it, the
+  episode ends `low_disk`).
+* **A failed write** (a full or read-only disk) ends the episode `error`
+  and holds new ones off for `ERROR_BACKOFF_S`. Its sample's commands are
+  counted (`commands_unwritten`), never queued again: a line whose fsync
+  failed may already be on disk. A person's commands during either hold are
+  counted (`commands_while_low_disk`, `commands_while_error`); autonomy's
+  stay for the lead-in. A NaN or infinity in a reading is written as null.
 
 ### Driving without a lidar
 
@@ -936,7 +946,7 @@ robot, so `/health` also carries:
 | `PIVOT_AGE_SAMPLES` | 4 | | `robot/safety.py` | Rotations checked across the turn a scan has missed (3.42) |
 | `PIVOT_NEAR_CM` | 21.3 | cm | `robot/safety.py` | `PIVOT_MARGIN_CM` + 20: a return farther from the chassis now is never looked ahead for (as before 3.141) |
 | `PIVOT_FILTER_SLACK_CM` | 1e-9 | cm | `robot/safety.py` | 3.141: the numpy pre-filter's slack; rounding is ~1e-15 cm, so it never hides a blocking return |
-| `demo.record`, `demo.dir`, `demo.rate_hz`, `demo.pause_s`, `demo.lead_in_s`, `demo.min_free_mb`; `FREE_CHECK_S` | false, `recordings/demos`, 5.0, 10.0, 10.0, 2000; 1.0 | -, path, Hz, s, s, MB; s | `robot/demo_recorder.py` (`settings()`; env `DEMO_RECORD`, `DEMO_DIR`) | 3.335.B: the demonstration recorder (above). Defaults and bounds in `settings()`; `config/schema.py` checks names and types. It only watches: no value here changes what the veto allows |
+| `demo.record`, `demo.dir`, `demo.rate_hz`, `demo.pause_s`, `demo.lead_in_s`, `demo.min_free_mb`; `FREE_CHECK_S`, `LOW_DISK_RETRY_S`, `ERROR_BACKOFF_S` | false, `recordings/demos`, 5.0, 10.0, 10.0, 2000; 1.0, 5.0, 5.0 | -, path, Hz, s, s, MB; s, s, s | `robot/demo_recorder.py` (`settings()`; env `DEMO_RECORD`, `DEMO_DIR`) | 3.335.B: the demonstration recorder (above). Defaults and bounds in `settings()`; `config/schema.py` checks names and types. It only watches: no value here changes what the veto allows |
 | `SAFETY_SCAN_RANGE_M` | 0.6 | m | `robot/safety.py` | Scan hint floor. Effective `max(0.6, scan_hint_m())`, about 0.94 m since 3.216 (0.85 m from 3.44): the sim reports beams past the hint as nothing there, so a hint under the top speed's bar made the SIMULATOR blind where the car sees. A real lidar ignores it. Without a hint the sim cast 360 rays to 12 m, about 13 ms a period |
 | `CREEP_M_S` / `CREEP_MARGIN_CM` | 0.03 / 3.0 | m/s / cm | `robot/safety.py` | 3.44: a verb asked this slowly keeps only the corridor's side margin. 3.43's wedged robot stood 19.3 cm from what was behind it |
 | `T_REACT_S` | 0.25 | s | `robot/safety.py` | The longer of two blind times: the live veto's (`LIVE_REACT_S`, 0.15: one control period plus the R4 actuator chain, 40-150 ms) and a dead robot server's (`BOARD_HEARTBEAT_S` + one period: 0.25; 3.216). Excludes the sensor's age, which `_aged()` already subtracts. 0.3 m/s still keeps exactly 20 cm; 0.4/0.5/0.6 m/s keep 29/40.5/54 cm (25/35.5/48 under 3.44) |

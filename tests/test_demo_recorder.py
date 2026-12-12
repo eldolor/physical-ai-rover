@@ -583,3 +583,40 @@ def test_the_export_refuses_a_file_and_dedupes(tmp_path):
     pytest.importorskip("pyarrow")
     info = demo_export.export([ep, ep], tmp_path / "ds")
     assert info["total_episodes"] == 1 and info["total_frames"] == info_rows
+
+
+def test_a_hold_keeps_autonomys_commands_for_the_lead_in(tmp_path, monkeypatch):
+    monkeypatch.setattr(dr, "free_mb", lambda path: 100.0)
+    rec = _recorder(tmp_path, min_free_mb=2000, lead_in_s=5.0)
+    rec.start(Streams().table())
+    try:
+        _send(rec, "twin-dpad")
+        assert _wait(lambda: rec.counts["refused_low_disk"] == 1)
+        _send(rec, "brain")
+        _send(rec, "twin-dpad", action="LEFT")
+        assert _wait(lambda: rec.counts["commands_while_low_disk"] >= 2)
+        time.sleep(0.2)
+    finally:
+        rec.close()
+    kept = [c["driver"] for x, _ in rec._lead for c in x["commands"]]
+    assert kept == ["brain"]
+
+
+def test_a_failed_export_into_an_empty_directory_leaves_it_empty(tmp_path, monkeypatch):
+    pytest.importorskip("pyarrow")
+    eps = _three_episodes(tmp_path)
+    out = tmp_path / "ds"
+    out.mkdir()
+    real = demo_export.build_episode
+    calls = {"n": 0}
+
+    def second_fails(*a, **k):
+        calls["n"] += 1
+        if calls["n"] == 2:
+            raise SystemExit("frames differ")
+        return real(*a, **k)
+
+    monkeypatch.setattr(demo_export, "build_episode", second_fails)
+    with pytest.raises(SystemExit):
+        demo_export.export(eps, out)
+    assert out.is_dir() and list(out.iterdir()) == []

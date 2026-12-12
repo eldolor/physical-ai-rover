@@ -280,22 +280,25 @@ def export(episode_dirs, out, robot_type: str = "waveshare_ugv_rover") -> dict:
     if len(rates) != 1:
         raise SystemExit(f"episodes recorded at different rates {sorted(rates)}; export them apart")
     fps = rates.pop()
-    tasks = sorted({json.loads((d / "meta.json").read_text()).get("task") or DEFAULT_TASK
-                    for d in dirs})
     created = not out.exists()
     try:
-        return _export(dirs, out, fps, tasks, robot_type)
+        return _export(dirs, out, fps, robot_type)
     except BaseException:
-        if created:              # a failed export leaves no half dataset behind
+        # A failed export leaves no half dataset: the directory it made, or
+        # what it wrote into the empty one it was given.
+        if created:
             shutil.rmtree(out, ignore_errors=True)
+        else:
+            for name in ("meta", "data"):
+                shutil.rmtree(out / name, ignore_errors=True)
         raise
 
 
-def _export(dirs, out, fps, tasks, robot_type) -> dict:
+def _export(dirs, out, fps, robot_type) -> dict:
     """One episode in memory at a time: built, written, dropped."""
     (out / "meta").mkdir(parents=True, exist_ok=True)
     shape, feats = None, None
-    done, total = [], 0
+    done, total, tasks = [], 0, []      # tasks: of the episodes written, first seen first
     totals = {"dropped_no_frame": 0, "commands_in_dropped": 0, "commands_collapsed": 0,
               "skipped_lines": 0}
     with open(out / "meta" / "episodes.jsonl", "w") as ef, \
@@ -313,6 +316,8 @@ def _export(dirs, out, fps, tasks, robot_type) -> dict:
             elif b["image_shape"] != shape:
                 raise SystemExit(f"{d}: frames {b['image_shape']} differ from {shape}; "
                                  "export them separately")
+            if b["task"] not in tasks:
+                tasks.append(b["task"])
             for r in b["rows"]:
                 r["task_index"] = tasks.index(b["task"])
             chunk = e // CHUNKS_SIZE
