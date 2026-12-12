@@ -35,6 +35,7 @@ from typing import NamedTuple, Optional, Tuple
 import httpx
 import numpy as np
 
+from robot.identity import mission_headers
 from world.bridge_faults import classify
 
 from world.interface import (
@@ -214,12 +215,19 @@ def _json_object(r: httpx.Response, body=_UNPARSED) -> dict:
     return body
 
 
+def _stamp_mission(request: httpx.Request) -> None:
+    for name, value in mission_headers().items():
+        request.headers[name] = value
+
+
 class RosWorld(WorldInterface):
     def __init__(self, bridge_url: str, secret: str = "", truth: Optional[WorldInterface] = None,
                  timeout_s: float = 2.0, client: Optional[httpx.Client] = None):
         headers = {"x-app-secret": secret.encode("utf-8")} if secret else {}
         self._http = client or httpx.Client(base_url=bridge_url.rstrip("/"), headers=headers,
                                             timeout=timeout_s)
+        # 3.375: the current mission's id on each call, read at send time.
+        self._http.event_hooks.setdefault("request", []).append(_stamp_mission)
         self._truth = truth
         # The anchor, replaced whole under _lock and never mutated, so a
         # reader on FastAPI's threadpool converts with one consistent anchor

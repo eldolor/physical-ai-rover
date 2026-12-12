@@ -1,0 +1,95 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (C) 2026 Anshu Gaind
+"""3.375: the mission id through the ROS bridge. Pure Python, no rclpy, so the
+suite tests it outside the container (as `auth.py` and `keepalive.py` are).
+
+The robot server sends `x-mission-id` on its calls (`robot/identity.py`,
+3.309). The bridge holds it for the request's own thread only, never for the
+process: a request's id must not stamp the executor's lines after it. Lines
+logged from any other thread read `-`. `tag()` is applied at each log call
+site, not through a logger wrapper: rclpy keys a logger's severity check and
+its throttle state by the call site, so a wrapper would give every line one
+site and raise "severity cannot be changed between calls". A copy of the cleaning rule in
+`robot/identity.py`: the ROS image ships no `robot/`.
+"""
+
+import functools
+import threading
+import time
+from typing import Optional
+
+MISSION_HEADER = "x-mission-id"
+NO_MISSION = "-"
+MISSION_ID_MAX = 160
+_ID_CHARS = frozenset("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._:")
+# One line per (id, method, route) this often: /cmd_vel is 20 Hz.
+REQUEST_LOG_EVERY_S = 30.0
+
+_local = threading.local()
+
+
+def clean_mission_id(value) -> Optional[str]:
+    """Letters, digits and `-._:` kept, anything else `_`, no `_` at either
+    end, at most 160 characters; None or blank is None."""
+    if value is None:
+        return None
+    text = "".join(c if c in _ID_CHARS else "_" for c in str(value))
+    return text.strip("_")[:MISSION_ID_MAX] or None
+
+
+def current() -> str:
+    """This thread's request mission, or `-`."""
+    return getattr(_local, "mission", None) or NO_MISSION
+
+
+def tag(message: str) -> str:
+    return f"mission={current()} {message}"
+
+
+class RequestLog:
+    """Decides which requests leave a line: each one that carries an id, once
+    per (id, method, route) every `every_s`."""
+
+    def __init__(self, every_s: float = REQUEST_LOG_EVERY_S, clock=time.monotonic):
+        self.every_s = every_s
+        self._clock = clock
+        self._last: dict = {}
+        self._lock = threading.Lock()
+
+    def due(self, mission: str, method: str, path: str) -> bool:
+        if mission == NO_MISSION:
+            return False
+        key = (mission, method, path)
+        now = self._clock()
+        with self._lock:
+            last = self._last.get(key)
+            if last is not None and now - last < self.every_s:
+                return False
+            if len(self._last) > 512:        # bounded: ids come from the wire
+                self._last.clear()
+            self._last[key] = now
+            return True
+
+
+def traced(log_line, request_log: Optional[RequestLog] = None):
+    """Decorates a handler's `do_*`: binds the request's `x-mission-id` to the
+    thread for the call and unbinds it after, and sends `log_line("METHOD /path")` (untagged: the logger call tags it) for
+    a request that is due. The handler's replies are not touched."""
+    rlog = request_log or RequestLog()
+
+    def deco(fn):
+        @functools.wraps(fn)
+        def wrapper(self, *args, **kwargs):
+            prev = getattr(_local, "mission", None)
+            mid = clean_mission_id(self.headers.get(MISSION_HEADER))
+            _local.mission = mid
+            try:
+                if mid is not None:
+                    path = self.path.split("?", 1)[0]
+                    if rlog.due(mid, self.command, path):
+                        log_line(f"{self.command} {path}")
+                return fn(self, *args, **kwargs)
+            finally:
+                _local.mission = prev
+        return wrapper
+    return deco

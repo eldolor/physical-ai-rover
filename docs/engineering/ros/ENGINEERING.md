@@ -31,7 +31,7 @@ tf2_ros and slam_toolbox, built from source), then `/ws/install`. It then
 |---|---|---|
 | `picar_description` | xacro | `service/slam/src/picar_description/urdf/picar.urdf.xacro`. Every dimension sits in one block at the top, tagged `[BOM]`, `[CAD]` or `[PLACEHOLDER]`. It declares the `ros2_control` system `picar`, whose plugin is `picar_sim_hardware/PicarSimHardware`, with velocity command and position/velocity state interfaces on `left_wheel_joint` and `right_wheel_joint`. |
 | `picar_sim_hardware` | C++ | `service/slam/src/picar_sim_hardware/src/picar_sim_hardware.cpp`, a `hardware_interface::SystemInterface`. `write()` sends `POST /wheels {left_rad_s, right_rad_s}` with `x-driver: ros` on every cycle, zeros included, because those posts are ROS's heartbeat to the robot server. `read()` does `GET /wheels` and reads `left` and `right` `position_rad` and `velocity_rad_s`. libcurl keeps one connection open. |
-| `picar_bridge` | Python | `bridge.py` is the `Bridge` node plus a `ThreadingHTTPServer` on `BRIDGE_PORT`. `convert.py` holds the wall's conversions (scan, quaternion, since `PLAN-ros-alignment.md` 3.36 `odometry_zero_in_house()`, since 3.76 H1-4 `odometry_at()`, and since 3.221 the self box and `same_revolution()`) and imports no rclpy. The node runs on a `MultiThreadedExecutor`; the 10 Hz scan poll (a blocking HTTP read of the robot's `/scan`) has its own `MutuallyExclusiveCallbackGroup` (3.36), because in the node's default group it starved every subscription on the Jetson: a full scan took about one timer period, the timer was always due, rclpy serves due timers first, and `/odom` went unread for minutes (nav2's odom TF went stale and every goal stalled). The start truth is recorded by its own thread from node start (next paragraph). The HTTP handlers copy what they answer under the node's lock and serialise and write it outside (3.76 H1-6): every subscription callback, the scan poll and `/cmd_vel` take that lock, and a slow reader once held it for the whole write. `brain_view.py` maps brain status to diagnostics and markers, with no rclpy. `keepalive.py` holds one kept-open HTTP connection per thread, with no rclpy. `mapstore.py` is the saved-map store (3.50.D2, "The saved map" below), with no rclpy. `slam_process.py` starts and stops slam_toolbox, and `relocalise.py` judges a reloaded map (3.50.D3, "Reloading the map" below), both with no rclpy. `remap.py` judges when a reloaded map needs re-mapping (3.50.D4, "Re-mapping a reloaded map" below), numpy and no rclpy. `keepout.py` draws the no-go mask from the spots and zones (`POST /nav/keepout`, `POST /nav/zones`) and decides which zones are left out or vented (3.68, 3.161-3.197), plain Python. `mapversion.py` says when the map's `version` moves and answers the `ETag` rule (3.124, 3.126), no rclpy. `auth.py` is the HTTP server's `x-app-secret` gate and the secret's client form (3.267 open work 7), no rclpy. |
+| `picar_bridge` | Python | `bridge.py` is the `Bridge` node plus a `ThreadingHTTPServer` on `BRIDGE_PORT`. `convert.py` holds the wall's conversions (scan, quaternion, since `PLAN-ros-alignment.md` 3.36 `odometry_zero_in_house()`, since 3.76 H1-4 `odometry_at()`, and since 3.221 the self box and `same_revolution()`) and imports no rclpy. The node runs on a `MultiThreadedExecutor`; the 10 Hz scan poll (a blocking HTTP read of the robot's `/scan`) has its own `MutuallyExclusiveCallbackGroup` (3.36), because in the node's default group it starved every subscription on the Jetson: a full scan took about one timer period, the timer was always due, rclpy serves due timers first, and `/odom` went unread for minutes (nav2's odom TF went stale and every goal stalled). The start truth is recorded by its own thread from node start (next paragraph). The HTTP handlers copy what they answer under the node's lock and serialise and write it outside (3.76 H1-6): every subscription callback, the scan poll and `/cmd_vel` take that lock, and a slow reader once held it for the whole write. `brain_view.py` maps brain status to diagnostics and markers, with no rclpy. `keepalive.py` holds one kept-open HTTP connection per thread, with no rclpy. `mapstore.py` is the saved-map store (3.50.D2, "The saved map" below), with no rclpy. `slam_process.py` starts and stops slam_toolbox, and `relocalise.py` judges a reloaded map (3.50.D3, "Reloading the map" below), both with no rclpy. `remap.py` judges when a reloaded map needs re-mapping (3.50.D4, "Re-mapping a reloaded map" below), numpy and no rclpy. `keepout.py` draws the no-go mask from the spots and zones (`POST /nav/keepout`, `POST /nav/zones`) and decides which zones are left out or vented (3.68, 3.161-3.197), plain Python. `mapversion.py` says when the map's `version` moves and answers the `ETag` rule (3.124, 3.126), no rclpy. `auth.py` is the HTTP server's `x-app-secret` gate and the secret's client form (3.267 open work 7), no rclpy. `trace.py` holds a request's `x-mission-id` for its own thread and tags the bridge's log lines (3.375, "The mission id" below), no rclpy. |
 | `picar_bringup` | launch + yaml | `service/slam/src/picar_bringup/launch/picar.launch.py` starts everything (next table). Its `config/` directory holds `controllers.yaml`, `twist_mux.yaml`, `slam.yaml` and `nav2.yaml`. |
 
 **The start truth** (`GET /slam/pose`'s `start_truth`, what
@@ -237,6 +237,30 @@ veto still reads the mast, and REVERSE stays `astern_occluded` except back along
 **Conventions.** The ROS side follows REP-103 (counter-clockwise yaw) and
 REP-117 (`+inf` means no return). The project side is clockwise, and uses
 `None` for no return. `convert.ros_ranges()` maps beam i to beam j.
+
+### The mission id (3.375, Y18 follow-up)
+
+The robot server sends `x-mission-id` on every call to the bridge while a
+mission is current (`robot/identity.py` `mission_headers()`, 3.309): an
+httpx request hook on `RosDriveRobot`'s client and on `RosWorld`'s (an
+injected client gets it too), read when the call is sent, never at build.
+Headers only: a call's body, route, timeout and handling are unchanged.
+
+The bridge's three `do_*` handlers are wrapped by `trace.traced()`. It holds
+the cleaned id (`robot/identity.py`'s rule, copied: letters, digits, `-._:`,
+160 characters) in a thread-local for that call only and puts it back after,
+and logs one `mission=<id> <METHOD> <path>` line per (id, method, path) every
+30 s, so the 20 Hz `/cmd_vel` stream leaves one line, not twenty a second. A
+request with no id logs no request line. Every `get_logger()` call in
+`bridge.py` is `mission_trace.tag(message)`: `mission=<id> <message>`, `-`
+when the thread serves no mission request, as the executor's, the timers' and
+the start-up threads' lines do. The bridge never adopts an id for the
+process: the robot server's mission ends without telling it, so a held id
+would stamp lines after its mission. Tag at the call, not through a logger
+wrapper: rclpy keys a logger's severity check and throttle state by call site,
+so a wrapper would give every line one site (`tests/test_bridge_trace.py`
+pins every call site as tagged). Not live-checked on the stack: a desktop
+item in the section file.
 
 ### The robot server's side
 
