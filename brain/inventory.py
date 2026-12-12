@@ -178,6 +178,9 @@ EDGE_GAP_M = 1.0       # chosen on seed 3462 (3.204.B amendment 1)
 HISTORY_N = 8
 # First match wins; `unknown` is a row saved before the history.
 OUTCOMES = ("seen", "missed", "not_reached", "unvisited", "unknown")
+# Which entry a merge keeps for one mission: `unknown` may have been a
+# sighting, so it outranks all but `seen` (it stops `not_reached_cost`).
+MERGE_ORDER = ("seen", "unknown", "missed", "not_reached", "unvisited")
 # A recall's place this close to a carried landmark's saved point (an anchor,
 # never moved by a merge) is that landmark's place.
 NOT_REACHED_M = 0.05
@@ -294,8 +297,8 @@ def _merged_history(a: list, b: list) -> list:
     for e in list(a) + list(b):
         k = (e["seq"], e["mission_id"]) if e["seq"] is not None else ("x", id(e))
         have = by.get(k)
-        if have is None or (OUTCOMES.index(e["outcome"]), -e["belief"]) < \
-                (OUTCOMES.index(have["outcome"]), -have["belief"]):
+        if have is None or (MERGE_ORDER.index(e["outcome"]), -e["belief"]) < \
+                (MERGE_ORDER.index(have["outcome"]), -have["belief"]):
             by[k] = e
     out = sorted(by.values(), key=lambda e: -1 if e["seq"] is None else e["seq"])
     return out[-HISTORY_N:]
@@ -917,12 +920,18 @@ class Inventory:
     def history_of(self, lm: Landmark, now: Optional[float] = None,
                    mission_id: Optional[str] = None) -> list:
         """3.175.I: `lm`'s carried history with this mission's entry added,
-        newest `HISTORY_N`."""
+        newest `HISTORY_N`. An `unvisited` entry right after another
+        replaces it (the newer kept): missions that never went there do not
+        push a sighting or a not-reached entry out of the window (bug pass:
+        six finds elsewhere would have ended a skip)."""
         entry = {"seq": self.carry_seq, "mission_id": mission_id,
                  "t": None if now is None else round(float(now), 3),
                  "room": lm._seen_room or lm.room, "outcome": lm.outcome(self.carry_seq),
                  "belief": round(lm.belief, 3)}
-        return (list(lm.history) + [entry])[-HISTORY_N:]
+        kept = list(lm.history)
+        if entry["outcome"] == "unvisited" and kept and kept[-1]["outcome"] == "unvisited":
+            kept.pop()
+        return (kept + [entry])[-HISTORY_N:]
 
     # ---------- reading ----------
 

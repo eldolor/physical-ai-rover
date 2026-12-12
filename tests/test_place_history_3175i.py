@@ -150,6 +150,34 @@ def test_belief_is_the_histories_not_the_rows():
     assert belief_from(_stool(inv).history) == pytest.approx(0.85)
 
 
+def test_bug_pass_missions_that_never_went_there_keep_one_unvisited_entry():
+    """Two not-reached, then six finds elsewhere: the skip still holds."""
+    saved = _session_one()
+    saved["carry_seq"] = 2
+    stool_row = next(d for d in saved["reported"] if d["label"] == "stool")
+    stool_row["history"] = [_entry(0, "seen"), _entry(1, "not_reached"), _entry(2, "not_reached")]
+    for seq in range(3, 9):
+        inv = Inventory()
+        inv.seed(SAVED, saved)
+        saved = dict(inv.report(), carry_seq=seq)
+        stool_row = next(d for d in saved["reported"] if d["label"] == "stool")
+    assert [e["outcome"] for e in stool_row["history"]] == ["seen", "not_reached", "not_reached",
+                                                            "unvisited"]
+    assert stool_row["history"][-1]["seq"] == 8
+    assert not_reached_cost(stool_row["history"]) == RECALL_SKIP
+
+
+def test_bug_pass_a_merge_keeps_unknown_over_unvisited():
+    rows = [dict(_row("stool", 0.0, -2.0), history=[_entry(1, "not_reached"), _entry(2, "unknown")]),
+            dict(_row("stool", 0.3, -2.0), history=[_entry(1, "not_reached"), _entry(2, "unvisited")])]
+    inv = Inventory()
+    inv.seed(SAVED, dict(_report(rows, SAVED), carry_seq=2))
+    inv.observe([{"label": "stool", "bearing_deg": 0.0}], _pose(x=0.15), _scan({0: 2.0}))
+    lm = inv.landmarks[0]
+    assert [e["outcome"] for e in lm.history] == ["not_reached", "unknown"]
+    assert lm.recall_cost == 0
+
+
 def test_a_merge_of_two_carried_parts_keeps_one_entry_per_mission():
     rows = [dict(_row("stool", 0.0, -2.0), history=[_entry(1, "seen", 0.9), _entry(2, "not_reached")]),
             dict(_row("stool", 0.3, -2.0), history=[_entry(1, "missed", 0.7), _entry(2, "seen")])]
@@ -280,6 +308,21 @@ def test_review_released_places_go_ahead_of_a_head_with_no_floor_yet():
             out = list(runner.agent.recall)
             break
     assert out is not None and out[0] == (1.0, 1.0)
+
+
+def test_bug_pass_a_recall_end_in_a_step_a_stop_overtook_is_still_read():
+    runner = _carried_runner()
+    step = runner.agent.step
+
+    def overtaken():
+        out = step()
+        runner.agent.events.extend([{"event": "goal_sent", "kind": "recall", "at": [1.0, 1.0]},
+                                    {"event": "goal_ended", "kind": "recall", "state": "aborted"}])
+        runner._running = False                   # stop() landed while the step was in flight
+        return out
+    runner.agent.step = overtaken
+    assert runner.tick() is False
+    assert runner.inventory.landmarks[0]._not_reached
 
 
 class _AbortRecalls:

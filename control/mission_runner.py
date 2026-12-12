@@ -2066,6 +2066,10 @@ class MissionRunner:
             return False
 
         with self._lock:
+            # 3.175.I (bug pass): read before the stop check, so a recall
+            # that ended in a step a stop overtook is still recorded when
+            # its save has not run yet.
+            self._note_not_reached()
             if not self._running:
                 # stop()/abort() landed while the step was in flight.
                 return False
@@ -2076,7 +2080,6 @@ class MissionRunner:
             # check can compare against a deadline it already has.
             self._last_tick_at = time.monotonic()
             self._ticks += 1
-            self._note_not_reached()        # 3.175.I: before anything can end and save
             self._vision_failures = 0
             self._camera_failures = 0
             link_end = self._link_tick_done()
