@@ -244,7 +244,7 @@ The robot server sends `x-mission-id` on every call to the bridge while a
 mission is current (`robot/identity.py` `mission_headers()`, 3.309): an
 httpx request hook on `RosDriveRobot`'s client and on `RosWorld`'s (an
 injected client gets it too), read when the call is sent, never at build. A call from a thread with no request context (`stop()`'s zeroing thread, the bridge probe) carries the mission the robot adopted at `/autonomy/resume`, else none.
-Headers only: a call's body, route, timeout and handling are unchanged.
+`world/ros_world.py` imports `robot.identity` (stdlib-only) through one file-only edge in `tests/test_layering.py`. Headers only: a call's body, route, timeout and handling are unchanged.
 
 The bridge's three `do_*` handlers are wrapped by `trace.traced()`. It holds
 the cleaned id (`robot/identity.py`'s rule, copied: letters, digits, `-._:`,
