@@ -768,6 +768,7 @@ class ExploreAgent(MissionAgent):
         self._reseen = 0                    # 3.192.B: rounds of looking at them again
         self._left_out: list = []           # 3.210: places a round did not hand up; the next one's first
         self._carried: list = []            # 3.192.B: the recall's carried places (`recall_from`)
+        self._recall_later: list = []       # 3.175.I: carried places held until frontiers are spent
         self._refused_at: list = []         # 3.192.B: places whose identity the cloud refused
         self._recall_refused = 0            # refusals in a row of recall[0]
         self._recall_refused_at = None      # when that row began
@@ -1949,14 +1950,20 @@ class ExploreAgent(MissionAgent):
             out = (out[0], out[1], f"back to the last sighting; {out[2]}")
         return out
 
-    def recall_from(self, places) -> None:
+    def recall_from(self, places, later=()) -> None:
         """3.172 F5: where earlier missions on this saved map put the target
-        (the runner's carried landmarks of its name, best first)."""
+        (the runner's carried landmarks of its name, best first). 3.175.I:
+        `later`, places a recall did not reach last time, are held until no
+        frontier, view gap or room goal is left (`_next_frontier`); together
+        at most RECALL_MAX."""
         self.recall = [(float(x), float(y)) for x, y in places][:RECALL_MAX]
-        self._carried = list(self.recall)
-        self._recalled = bool(self.recall)
-        if self.recall:
-            self._event("recall_set", places=[[round(x, 2), round(y, 2)] for x, y in self.recall])
+        self._recall_later = [(float(x), float(y)) for x, y in later][:RECALL_MAX - len(self.recall)]
+        self._carried = self.recall + self._recall_later
+        self._recalled = bool(self._carried)
+        if self._carried:
+            self._event("recall_set", places=[[round(x, 2), round(y, 2)] for x, y in self.recall],
+                        **({"later": [[round(x, 2), round(y, 2)] for x, y in self._recall_later]}
+                           if self._recall_later else {}))
 
     def carried_map(self) -> None:
         """3.205: the runner seeded this mission's inventory with landmarks
@@ -2214,6 +2221,17 @@ class ExploreAgent(MissionAgent):
         if self.retry.cooling(now):
             return "WAIT", True, (f"no frontier ready; retrying in "
                                   f"{self.retry.next_ready_in(now):.0f} s")
+        if self._recall_later and not self._survey():
+            # 3.175.I: carried places a recall did not reach last time, now
+            # that frontiers are spent: before the places set aside and the
+            # search by sight, one try each as `_recall_goal` gives.
+            # First: what is left on the recall now has no floor beside it
+            # yet (`_recall_goal` keeps such a place at the head).
+            later, self._recall_later = self._recall_later, []
+            self.recall = later + [p for p in self.recall if p not in later]
+            self._event("recall_later", places=[[round(x, 2), round(y, 2)] for x, y in later])
+            self.last_event = "frontiers spent; trying a remembered place not reached last time"
+            return "WAIT", True, self.last_event
         if self.retry.set_aside:
             # 3.172 F3 review: tried last, not never. Nothing else is left, and a
             # place set aside may have cleared since (a person in a doorway).

@@ -117,7 +117,7 @@ def mission(trial, where, store_dir, name, cells=None):
     (the row, the map the mission ended with)."""
     import logging
     logging.disable(logging.WARNING)
-    from brain.inventory import REPORT_BELIEF
+    from brain.inventory import RECALL_SKIP, REPORT_BELIEF, not_reached_cost
     from control.inventory_store import InventoryStore
     from control.mission_runner import MissionRunner
     from sim.maps import build_world
@@ -174,6 +174,10 @@ def mission(trial, where, store_dir, name, cells=None):
     while runner.tick() and ticks < TICK_CAP:
         ticks += 1
     s = runner.status()
+    # 3.175.I: whether the next mission would recall the target's place at
+    # P0 (first or after frontiers), read from the report it would seed from.
+    rows = [d for key in ("reported", "candidates")
+            for d in (runner.inventory_report() or {}).get(key) or []]
     goals = [e for e in events if e["event"] == "goal_sent"]
     queued = [p for e in events if e["event"] == "recall_set" for p in e.get("places") or []]
     # A recall acted on: a goal sent for a carried place, or a place close
@@ -202,7 +206,14 @@ def mission(trial, where, store_dir, name, cells=None):
             # in rows-f.jsonl only, its rule not shipped).
             "p0_reported": any(lm.belief >= REPORT_BELIEF and runner.memory.names_target(lm.label)
                                and math.dist((lm.x, lm.y), old) <= RECALL_NEAR_M
-                               for lm in runner.inventory.landmarks)}, list(world._cells)
+                               for lm in runner.inventory.landmarks),
+            # 3.175.I: landmarks a recall did not reach this mission, and P0
+            # recallable by the next one (I3's measure).
+            "not_reached": sum(lm._not_reached for lm in runner.inventory.landmarks),
+            "p0_recallable": any(d["belief"] >= REPORT_BELIEF and runner.memory.names_target(d["label"])
+                                 and math.dist((d["x_m"], d["y_m"]), old) <= RECALL_NEAR_M
+                                 and not_reached_cost(d.get("history")) < RECALL_SKIP
+                                 for d in rows)}, list(world._cells)
 
 
 def run_trial(args):

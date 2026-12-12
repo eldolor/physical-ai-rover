@@ -68,6 +68,26 @@ one look at 0.98 left it recalled again), and one later sighting from a new
 view reports it again. Each landmark also keeps `seen_seq`, the `carry_seq` of
 the mission that last saw it under its own label, so the runner can recall the newest first.
 
+## A history per place (3.175.I)
+
+Each landmark keeps one entry per mission that carried or made it, newest
+`HISTORY_N`: the mission's `carry_seq` and id, the report's wall-clock time,
+the room, the outcome there and the belief at that mission's end. The
+outcome is the first of `seen` (under its own label), `missed` (looked at
+from a new view and not seen), `not_reached` (a recall goal for its place
+ended without arriving: `not_reached()`, which the runner calls) and
+`unvisited`. A row saved before the history reads as one entry, `unknown`,
+at the row's belief.
+
+A carried landmark starts from its history (`belief_from()`: the newest
+entry's belief; 3.175.J adds a fade with time there). Within a mission the
+score runs as above. A recall that does not arrive changes no score: "could
+not get there" is not "looked and it was not there" (3.175.F's F4 forgot 11
+of 23 unmoved targets that way). It is a cost on the recall order instead,
+`not_reached_cost()`: the `not_reached` entries since the newest sighting.
+The runner recalls a place of cost 0 first, one of `RECALL_LATER` after
+frontiers, and none of `RECALL_SKIP` or more until it is seen there again.
+
 ## The class is a vote
 
 Repetition shows the detector is consistent, not that it is right; a mug
@@ -153,6 +173,20 @@ MAX_RANGE_M = 4.0
 # 3.204.B: with the edge gate on (`inventory_edge_gate`, OFF by default), a
 # gate holding two adjacent returns farther apart than this is a depth edge.
 EDGE_GAP_M = 1.0       # chosen on seed 3462 (3.204.B amendment 1)
+# 3.175.I: a landmark's history, its newest entries (holds the not-reached
+# count back to the newest sighting, and that sighting's time for 3.175.J).
+HISTORY_N = 8
+# First match wins; `unknown` is a row saved before the history.
+OUTCOMES = ("seen", "missed", "not_reached", "unvisited", "unknown")
+# A recall's place this close to a carried landmark's saved point (an anchor,
+# never moved by a merge) is that landmark's place.
+NOT_REACHED_M = 0.05
+RECALL_LATER = 1        # not reached once since the newest sighting: after frontiers
+RECALL_SKIP = 2         # twice: not recalled until seen there again
+# The ends of a recall goal that did not arrive (explore's goal states): the
+# navigator's failure, a refusal of the goal, explore's own stall, its
+# timeout. `canceled` (another hand) and `lost` (an outage) are not the place's.
+NOT_REACHED_STATES = ("aborted", "rejected", "stalled", "timeout")
 MISS_RANGE_M = 3.0
 MISS_FOV_MARGIN_DEG = 5.0
 OCCLUSION_M = 0.3
@@ -204,6 +238,67 @@ def _logit(p: float) -> float:
 
 
 STALE_SCORE = _logit(STALE_BELIEF)
+
+
+def belief_from(history: list, now: Optional[float] = None) -> float:
+    """3.175.I: a carried landmark's belief, read from its history (oldest
+    first, never empty): the newest entry's. 3.175.J adds the fade with the
+    time since the newest sighting (`now`, epoch seconds)."""
+    return float(history[-1]["belief"])
+
+
+def not_reached_cost(history) -> int:
+    """3.175.I: the `not_reached` entries since the newest `seen` (an
+    `unknown` row, saved before the history, may have been a sighting and
+    stops the count too); `missed` and `unvisited` are passed over. Not a
+    list: 0."""
+    n = 0
+    for e in reversed(history if isinstance(history, list) else []):
+        o = e.get("outcome") if isinstance(e, dict) else None
+        if o in ("seen", "unknown"):
+            break
+        if o == "not_reached":
+            n += 1
+    return n
+
+
+def _history_rows(raw, head: int) -> list:
+    """3.175.I: a carried row's `history`, read back: entries with a known
+    outcome and a finite belief in (0, 1); `seq` as `_seen_seq` reads it,
+    `t` a finite number or None, the room and mission id strings or
+    unknown. Ordered by `seq` (None first), newest `HISTORY_N` kept."""
+    out = []
+    for e in raw if isinstance(raw, list) else []:
+        if not isinstance(e, dict) or e.get("outcome") not in OUTCOMES:
+            continue
+        b = e.get("belief")
+        if isinstance(b, bool) or not isinstance(b, (int, float)) or not (0.0 < b < 1.0):
+            continue
+        t = e.get("t")
+        t = float(t) if (isinstance(t, (int, float)) and not isinstance(t, bool)
+                         and math.isfinite(t)) else None
+        mid = e.get("mission_id")
+        out.append({"seq": _seen_seq(e.get("seq"), head),
+                    "mission_id": mid if isinstance(mid, str) else None,
+                    "t": t, "room": str(e.get("room") or "unknown"),
+                    "outcome": e["outcome"], "belief": float(b)})
+    out.sort(key=lambda e: -1 if e["seq"] is None else e["seq"])
+    return out[-HISTORY_N:]
+
+
+def _merged_history(a: list, b: list) -> list:
+    """3.175.I: two carried parts' histories as one: an entry per mission
+    (by `seq` and id), the stronger outcome (`OUTCOMES`' order, then the
+    higher belief) where both hold one."""
+    by = {}
+    for e in list(a) + list(b):
+        k = (e["seq"], e["mission_id"]) if e["seq"] is not None else ("x", id(e))
+        have = by.get(k)
+        if have is None or (OUTCOMES.index(e["outcome"]), -e["belief"]) < \
+                (OUTCOMES.index(have["outcome"]), -have["belief"]):
+            by[k] = e
+    out = sorted(by.values(), key=lambda e: -1 if e["seq"] is None else e["seq"])
+    return out[-HISTORY_N:]
 
 
 def _seen_seq(value, head: int) -> Optional[int]:
@@ -326,6 +421,12 @@ class Landmark:
     # 3.175.B: the `carry_seq` of the mission that last saw it (None: a
     # carried report that did not say).
     seen_seq: Optional[int] = None
+    # 3.175.I: the carried entries, oldest first (this mission's is added
+    # by `Inventory.report()`); a recall goal for its place that ended
+    # without arriving this mission; the room it was last seen in here.
+    history: list = field(default_factory=list)
+    _not_reached: bool = False
+    _seen_room: Optional[str] = None
     # 3.50.D5: carried from an earlier mission on the same saved map, with
     # the votes it had there -- weights beside this mission's looks, scaled to
     # total at most CARRY_WEIGHT, never rounded in memory (review 4; a report
@@ -469,6 +570,22 @@ class Landmark:
     def near(self, x: float, y: float, within: float) -> bool:
         return any(math.hypot(p[0] - x, p[1] - y) <= within for p in self.points)
 
+    @property
+    def recall_cost(self) -> int:
+        """3.175.I: `not_reached_cost` of the carried history (this mission's
+        own entry is not in it until the report)."""
+        return not_reached_cost(self.history)
+
+    def outcome(self, seq: int) -> str:
+        """3.175.I: what happened at this landmark in the mission `seq`."""
+        if self.seen_seq is not None and self.seen_seq == seq:
+            return "seen"
+        if self._miss_pose is not None:
+            return "missed"
+        if self._not_reached:
+            return "not_reached"
+        return "unvisited"
+
     def as_dict(self) -> dict:
         return {"id": self.id, "label": self.label, "x_m": round(self.x, 3),
                 "y_m": round(self.y, 3), "belief": round(self.belief, 3),
@@ -579,6 +696,7 @@ class Inventory:
                 # 3.175.B: seen as itself. A vote under another name (another
                 # object where it was, within RELABEL_M) is not a sighting.
                 lm.seen_seq = self.carry_seq
+                lm._seen_room = room          # 3.175.I: where this mission saw it
             # 3.60: seen again, from anywhere, so the last miss was the
             # detector dropping it -- not only when this look counted.
             lm._pending_miss = None
@@ -642,12 +760,22 @@ class Inventory:
                 continue
             if not label or not all(map(math.isfinite, (x, y, belief))):
                 continue
+            head = carry_seq_of(report)
+            seen = _seen_seq(d.get("seen_seq"), head)                         # 3.175.B
+            # 3.175.I: the belief is the history's; a row saved before it
+            # is one entry at the row's belief.
+            history = _history_rows(d.get("history"), head) or [
+                {"seq": seen, "mission_id": None, "t": None,
+                 "room": str(d.get("room") or "unknown"), "outcome": "unknown",
+                 "belief": belief}]
+            belief = belief_from(history)
             if belief < CARRY_MIN_BELIEF:
                 continue                  # more evidence it is gone: not carried
             b = min(max(belief, 1e-6), 1 - 1e-6)
             lm = Landmark(id=self._next_id, room=str(d.get("room") or "unknown"),
                           first_step=None, points=[(x, y, label)],
-                          score=min(hi, max(lo, math.log(b / (1 - b)))), carried=True)
+                          score=min(hi, max(lo, math.log(b / (1 - b)))), carried=True,
+                          history=history)
             raw = d.get("votes") if isinstance(d.get("votes"), dict) else {}
             # Names as labels are (lower case, stripped); the saved label's
             # weight first, so a tie keeps the name it had (the store writes
@@ -660,7 +788,7 @@ class Inventory:
                 if name and math.isfinite(n) and n > 0:
                     votes[name] += n
             lm._carried_votes, lm._votes = _bounded(votes), None
-            lm.seen_seq = _seen_seq(d.get("seen_seq"), carry_seq_of(report))   # 3.175.B
+            lm.seen_seq = seen
             self._next_id += 1
             self.landmarks.append(lm)
             carried += 1
@@ -728,6 +856,10 @@ class Inventory:
             keep.carried = keep.carried or other.carried
             seqs = [q for q in (keep.seen_seq, other.seen_seq) if q is not None]
             keep.seen_seq = max(seqs) if seqs else None     # 3.175.B: the newer sighting
+            # 3.175.I: one place's history, and what this mission did there.
+            keep.history = _merged_history(keep.history, other.history)
+            keep._not_reached = keep._not_reached or other._not_reached
+            keep._seen_room = keep._seen_room or other._seen_room
             keep._missed |= other._missed
             keep._missed -= keep._looks.keys()   # a frame that saw a part did not miss it
             keep.score = max(keep.score, other.score)
@@ -767,11 +899,42 @@ class Inventory:
                 lm._missed |= {lm._pending_miss, self.frames}
                 lm._pending_miss = None
 
+    def not_reached(self, x: float, y: float) -> int:
+        """3.175.I: a recall goal sent for the carried place (x, y) ended
+        without arriving. Every carried landmark there (a saved point, an
+        anchor, within `NOT_REACHED_M`; never a point this mission added)
+        takes `not_reached` for this mission; no score changes. Returns how
+        many."""
+        n = 0
+        for lm in self.landmarks:
+            if lm.carried and any(id(m) in lm._anchors
+                                  and math.hypot(m[0] - x, m[1] - y) <= NOT_REACHED_M
+                                  for m in lm.points):
+                lm._not_reached = True
+                n += 1
+        return n
+
+    def history_of(self, lm: Landmark, now: Optional[float] = None,
+                   mission_id: Optional[str] = None) -> list:
+        """3.175.I: `lm`'s carried history with this mission's entry added,
+        newest `HISTORY_N`."""
+        entry = {"seq": self.carry_seq, "mission_id": mission_id,
+                 "t": None if now is None else round(float(now), 3),
+                 "room": lm._seen_room or lm.room, "outcome": lm.outcome(self.carry_seq),
+                 "belief": round(lm.belief, 3)}
+        return (list(lm.history) + [entry])[-HISTORY_N:]
+
     # ---------- reading ----------
 
-    def report(self) -> dict:
-        items = sorted((lm.as_dict() for lm in self.landmarks),
-                       key=lambda d: (-d["belief"], d["label"]))
+    def report(self, now: Optional[float] = None, mission_id: Optional[str] = None) -> dict:
+        """`now` (epoch seconds) and `mission_id` stamp this mission's
+        history entry (3.175.I); a caller without them leaves them None."""
+        items = []
+        for lm in self.landmarks:
+            d = lm.as_dict()
+            d["history"] = self.history_of(lm, now, mission_id)
+            items.append(d)
+        items.sort(key=lambda d: (-d["belief"], d["label"]))
         return {
             "map_id": self.map_id,
             "frame_id": self.frame_id,               # 3.50.D5

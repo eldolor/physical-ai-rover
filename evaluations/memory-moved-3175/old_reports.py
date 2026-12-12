@@ -94,6 +94,6 @@ def answer(report):
 if __name__ == "__main__":
     a = sys.argv[1:]
     if a and a[0] == "freeze":
-        Path(a[1]).write_text(json.dumps([answer(r) for r in draw()], indent=0) + "\n")
+        Path(a[1]).write_text("[\n" + ",\n".join(json.dumps(answer(r), separators=(",", ":")) for r in draw()) + "\n]\n")
     else:
         sys.exit(__doc__)

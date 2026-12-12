@@ -102,8 +102,9 @@ def _sweep_stale_tmp(directory: Path) -> None:
 _LOCAL_ONLY_KEYS = ("frame_id", "carried_from", "carry_seq", "mission_id", "set_aside",
                     "room_labels")
 # A row's chain fields: carried from an earlier mission, and (3.175.B) the
-# `carry_seq` of the mission that last saw it.
-_LOCAL_ONLY_ROW_KEYS = ("carried", "seen_seq")
+# `carry_seq` of the mission that last saw it; (3.175.I) its history, which the
+# S3 copy keeps no more of than it did before (the scope).
+_LOCAL_ONLY_ROW_KEYS = ("carried", "seen_seq", "history")
 
 
 def _for_s3(report: dict) -> dict:
