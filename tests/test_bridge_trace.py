@@ -231,3 +231,31 @@ def test_the_world_sends_none_outside_a_mission():
 def test_a_world_built_without_a_client_gets_the_hook_too():
     world = RosWorld("http://bridge")
     assert world._http.event_hooks["request"]
+
+
+def test_a_flood_of_ids_does_not_reset_a_live_streams_window():
+    now = [0.0]
+    rlog = trace.RequestLog(30.0, lambda: now[0])
+    assert rlog.due("live", "POST", "/cmd_vel")
+    for i in range(2000):
+        now[0] += 0.001
+        rlog.due(f"junk{i}", "GET", "/odom")
+        assert not rlog.due("live", "POST", "/cmd_vel")     # the stream keeps its window
+    assert len(rlog._last) <= trace.RequestLog.MAX_KEYS
+
+
+def test_an_id_of_a_single_dash_is_still_an_id():
+    rlog = trace.RequestLog()
+    assert rlog.due("-", "GET", "/x")           # not "no mission": that is None
+    assert not rlog.due(None, "GET", "/x")
+
+
+def test_the_drives_background_threads_carry_the_process_mission():
+    # `stop()`'s zeroing thread and the probe thread have no request context:
+    # they fall back to the mission the robot adopted at /autonomy/resume.
+    robot, rec = _drive()
+    identity.set_mission_id("m9")
+    t = threading.Thread(target=robot._send, args=(0.0, 0.0))
+    t.start()
+    t.join()
+    assert rec.requests[0].headers["x-mission-id"] == "m9"

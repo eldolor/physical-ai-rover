@@ -13,6 +13,7 @@ site and raise "severity cannot be changed between calls". A copy of the cleanin
 `robot/identity.py`: the ROS image ships no `robot/`.
 """
 
+import collections
 import functools
 import threading
 import time
@@ -48,26 +49,33 @@ def tag(message: str) -> str:
 
 class RequestLog:
     """Decides which requests leave a line: each one that carries an id, once
-    per (id, method, route) every `every_s`."""
+    per (id, method, route) every `every_s`. Bounded: ids come from the wire,
+    so past MAX_KEYS the least recently SEEN key goes (a live 20 Hz stream is
+    seen every call and is never the one dropped)."""
+
+    MAX_KEYS = 512
 
     def __init__(self, every_s: float = REQUEST_LOG_EVERY_S, clock=time.monotonic):
         self.every_s = every_s
         self._clock = clock
-        self._last: dict = {}
+        self._last: "collections.OrderedDict" = collections.OrderedDict()
         self._lock = threading.Lock()
 
-    def due(self, mission: str, method: str, path: str) -> bool:
-        if mission == NO_MISSION:
+    def due(self, mission: Optional[str], method: str, path: str) -> bool:
+        if mission is None:
             return False
         key = (mission, method, path)
         now = self._clock()
         with self._lock:
             last = self._last.get(key)
-            if last is not None and now - last < self.every_s:
-                return False
-            if len(self._last) > 512:        # bounded: ids come from the wire
-                self._last.clear()
+            if last is not None:
+                self._last.move_to_end(key)
+                if now - last < self.every_s:
+                    return False
             self._last[key] = now
+            self._last.move_to_end(key)
+            while len(self._last) > self.MAX_KEYS:
+                self._last.popitem(last=False)
             return True
 
 
