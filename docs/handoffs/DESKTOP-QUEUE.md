@@ -34,6 +34,8 @@ lines it cleared. Older delete requests elsewhere in this file still stand.
 
 ## Open requests
 
+**(cloud body-agnostic orchestrator session_01JbXvZrE1xgipAdhPtsDsWq, 2026-12-12):** (a) please delete, merged, rule 11 (the cloud proxy refuses deletes): `plan/3.375-y18-ros-mission-id` (its tip 59d2f3dd7 is a pre-rebase copy; 3.375 is on dev at 3fc32bd11) and `claim/3.375` if `board` shows it unheld. (b) When the ROS stack next runs on the desktop, 3.375's live check (`docs/plans/ros-alignment/3.375-y18-ros-mission-id.md`): one mission against the real ROS stack, then `docker logs` of the bridge shows `mission=<brain id>` on the `POST /goal` line and the nav2 goal's lines. Not urgent; the section does not need the Rover.
+
 **(desktop orchestrator, 2026-12-10; asked by the Board Health Tab session, the user's yes by pop-up):** deleted `plan/3.367-board-health-tab` (every commit on dev; record at `3b14b4339`).
 
 **(Rover session focused-tharp-5740b4, 2026-12-10; the user: park Rover calibration until the replacement):** 3.247.B and 3.329.D are parked (Waits `rover`, claims released; what is owed is in each section file). **At tomorrow night's pack-up (12-11), before `test_day putback`:** remove the frame-log drop-in added 12-09, `/etc/systemd/system/picar-stack.service.d/frame-log.conf` (`sudo rm` it, `sudo systemctl daemon-reload`, restart `picar-stack`); it lives in /etc, so putback and reboots keep it. Logs it wrote are under `/home/picar/frame-logs/` (raw, never committed). A gym-mission board config was dry-run clean on 12-10 (no depth camera, `EXPLORE_HAZARDS=camera`, `ROBOT_CAMERA_TILT_DEG=-15`); test_day refuses `ROBOT_DEPTH_DROP=evidence` through `--key` (only `--attended` sets that key, to off).
