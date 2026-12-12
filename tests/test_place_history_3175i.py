@@ -168,14 +168,32 @@ def test_bug_pass_missions_that_never_went_there_keep_one_unvisited_entry():
 
 
 def test_bug_pass_a_merge_keeps_unknown_over_unvisited():
-    rows = [dict(_row("stool", 0.0, -2.0), history=[_entry(1, "not_reached"), _entry(2, "unknown")]),
-            dict(_row("stool", 0.3, -2.0), history=[_entry(1, "not_reached"), _entry(2, "unvisited")])]
+    """As real data has it: the legacy entry has no mission id, the other part's has."""
+    rows = [dict(_row("stool", 0.0, -2.0), history=[_entry(1, "not_reached", mission_id="m1"),
+                                                     _entry(2, "unknown")]),
+            dict(_row("stool", 0.3, -2.0), history=[_entry(1, "not_reached", mission_id="m1"),
+                                                     _entry(2, "unvisited", mission_id="m2")])]
     inv = Inventory()
     inv.seed(SAVED, dict(_report(rows, SAVED), carry_seq=2))
     inv.observe([{"label": "stool", "bearing_deg": 0.0}], _pose(x=0.15), _scan({0: 2.0}))
     lm = inv.landmarks[0]
     assert [e["outcome"] for e in lm.history] == ["not_reached", "unknown"]
     assert lm.recall_cost == 0
+
+
+def test_review_every_run_of_unvisited_folds_on_read_and_merge():
+    saved = _session_one()
+    saved["carry_seq"] = 9
+    stool_row = next(d for d in saved["reported"] if d["label"] == "stool")
+    outs = ["seen", "not_reached", "unvisited", "unvisited", "not_reached", "unvisited",
+            "unvisited", "unvisited", "missed"]
+    stool_row["history"] = [_entry(i, o) for i, o in enumerate(outs)]
+    inv = Inventory()
+    inv.seed(SAVED, saved)
+    # Nine entries fold to six, so the sighting stays in the window.
+    assert [(e["seq"], e["outcome"]) for e in _stool(inv).history] == [
+        (0, "seen"), (1, "not_reached"), (3, "unvisited"), (4, "not_reached"), (7, "unvisited"),
+        (8, "missed")]
 
 
 def test_a_merge_of_two_carried_parts_keeps_one_entry_per_mission():
@@ -310,7 +328,9 @@ def test_review_released_places_go_ahead_of_a_head_with_no_floor_yet():
     assert out is not None and out[0] == (1.0, 1.0)
 
 
-def test_bug_pass_a_recall_end_in_a_step_a_stop_overtook_is_still_read():
+def test_review_nothing_is_marked_once_the_mission_ended():
+    """3.55's rule: once ended, the report is saved; a recall end a Stop
+    overtook is not counted (a limit recorded in the plan)."""
     runner = _carried_runner()
     step = runner.agent.step
 
@@ -318,11 +338,11 @@ def test_bug_pass_a_recall_end_in_a_step_a_stop_overtook_is_still_read():
         out = step()
         runner.agent.events.extend([{"event": "goal_sent", "kind": "recall", "at": [1.0, 1.0]},
                                     {"event": "goal_ended", "kind": "recall", "state": "aborted"}])
-        runner._running = False                   # stop() landed while the step was in flight
+        runner.stop()                             # landed while the step was in flight
         return out
     runner.agent.step = overtaken
     assert runner.tick() is False
-    assert runner.inventory.landmarks[0]._not_reached
+    assert not runner.inventory.landmarks[0]._not_reached
 
 
 class _AbortRecalls:

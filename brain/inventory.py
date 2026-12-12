@@ -286,22 +286,37 @@ def _history_rows(raw, head: int) -> list:
                     "t": t, "room": str(e.get("room") or "unknown"),
                     "outcome": e["outcome"], "belief": float(b)})
     out.sort(key=lambda e: -1 if e["seq"] is None else e["seq"])
-    return out[-HISTORY_N:]
+    return _folded(out)[-HISTORY_N:]
+
+
+def _folded(history: list) -> list:
+    """3.175.I: every run of `unvisited` entries as its newest, so missions
+    that never went there do not push a sighting or a not-reached entry out
+    of the window (bug pass). `unvisited` counts toward neither the cost nor
+    the belief (only an older one of a run goes, never the newest entry)."""
+    out = []
+    for e in history:
+        if out and e["outcome"] == "unvisited" and out[-1]["outcome"] == "unvisited":
+            out[-1] = e
+        else:
+            out.append(e)
+    return out
 
 
 def _merged_history(a: list, b: list) -> list:
     """3.175.I: two carried parts' histories as one: an entry per mission
-    (by `seq` and id), the stronger outcome (`OUTCOMES`' order, then the
-    higher belief) where both hold one."""
+    (by `seq`: one chain gives each mission its own; an entry with none is
+    kept apart), the one first in `MERGE_ORDER`, then the higher belief,
+    where both hold one; runs of `unvisited` folded."""
     by = {}
     for e in list(a) + list(b):
-        k = (e["seq"], e["mission_id"]) if e["seq"] is not None else ("x", id(e))
+        k = e["seq"] if e["seq"] is not None else ("x", id(e))
         have = by.get(k)
         if have is None or (MERGE_ORDER.index(e["outcome"]), -e["belief"]) < \
                 (MERGE_ORDER.index(have["outcome"]), -have["belief"]):
             by[k] = e
     out = sorted(by.values(), key=lambda e: -1 if e["seq"] is None else e["seq"])
-    return out[-HISTORY_N:]
+    return _folded(out)[-HISTORY_N:]
 
 
 def _seen_seq(value, head: int) -> Optional[int]:
@@ -920,18 +935,13 @@ class Inventory:
     def history_of(self, lm: Landmark, now: Optional[float] = None,
                    mission_id: Optional[str] = None) -> list:
         """3.175.I: `lm`'s carried history with this mission's entry added,
-        newest `HISTORY_N`. An `unvisited` entry right after another
-        replaces it (the newer kept): missions that never went there do not
-        push a sighting or a not-reached entry out of the window (bug pass:
-        six finds elsewhere would have ended a skip)."""
+        newest `HISTORY_N`, runs of `unvisited` folded (`_folded`: six finds
+        elsewhere would otherwise have ended a skip)."""
         entry = {"seq": self.carry_seq, "mission_id": mission_id,
                  "t": None if now is None else round(float(now), 3),
                  "room": lm._seen_room or lm.room, "outcome": lm.outcome(self.carry_seq),
                  "belief": round(lm.belief, 3)}
-        kept = list(lm.history)
-        if entry["outcome"] == "unvisited" and kept and kept[-1]["outcome"] == "unvisited":
-            kept.pop()
-        return (kept + [entry])[-HISTORY_N:]
+        return _folded(list(lm.history) + [entry])[-HISTORY_N:]
 
     # ---------- reading ----------
 

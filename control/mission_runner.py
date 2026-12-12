@@ -2066,10 +2066,7 @@ class MissionRunner:
             return False
 
         with self._lock:
-            # 3.175.I (bug pass): read before the stop check, so a recall
-            # that ended in a step a stop overtook is still recorded when
-            # its save has not run yet.
-            self._note_not_reached()
+            self._note_not_reached()        # 3.175.I
             if not self._running:
                 # stop()/abort() landed while the step was in flight.
                 return False
@@ -5074,7 +5071,10 @@ class MissionRunner:
         or one the bridge lost (an outage), is not the place's failure. One
         in flight when the mission ends is not counted."""
         events = getattr(self.agent, "events", None)
-        if self.inventory is None or not isinstance(events, list) or not events:
+        if (self.inventory is None or not isinstance(events, list) or not events
+                or self._ended()):
+            # Ended: the report it would change is saved (3.55's rule), so a
+            # recall end in a step a Stop overtook is not counted (a limit).
             return
         new = []
         for rec in reversed(events):
