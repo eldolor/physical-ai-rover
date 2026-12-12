@@ -95,7 +95,10 @@ def traced(log_line, request_log: Optional[RequestLog] = None):
                 if mid is not None:
                     path = self.path.split("?", 1)[0]
                     if rlog.due(mid, self.command, path):
-                        log_line(f"{self.command} {path}")
+                        try:
+                            log_line(f"{self.command} {path}")
+                        except Exception:   # a log failure never stops a request
+                            pass
                 return fn(self, *args, **kwargs)
             finally:
                 _local.mission = prev
