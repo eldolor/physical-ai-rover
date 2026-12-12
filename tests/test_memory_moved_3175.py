@@ -93,3 +93,44 @@ def test_f_scores_as_the_plan_records():
     seed_found = [v for v in by.values() if v["seed"]["outcome"] == "found"]
     risk = [v for v in seed_found if v["fresh"]["abort_misses"] and not v["fresh"]["p0_reported"]]
     assert (len(seed_found), sum(v["fresh"]["outcome"] == "found" for v in seed_found), len(risk)) == (23, 12, 11)
+
+
+def test_i_scores_as_the_plan_records():
+    """3.175.I: a history per place; a recall that does not arrive is a cost
+    on the recall order, not a miss. I1 and I4 FAILED, as recorded."""
+    s = sweep.score(ROOT / "evaluations/memory-moved-3175/rows-i.jsonl")
+    assert (s["trials"], s["moved"], s["gone"]) == (75, 56, 19)
+    assert (s["A1"]["stale_found"], s["A1"]["cold_found"], s["A1"]["met"]) == (23, 35, False)
+    assert round(s["A2"]["p90_s"], 1) == 1025.9 and not s["A2"]["met"]
+    assert (s["A3"]["recalled_old_again"], s["A3"]["met"]) == (15, False)
+    assert (s["A4"]["after_found"], s["A4"]["after_median_s"], s["A4"]["cold_median_s"],
+            s["A4"]["met"]) == (26, 1088.45, 779.75, False)
+    assert (s["A5"]["fresh_found"], s["A5"]["seed_found"], s["A5"]["first_recall"],
+            s["A5"]["fresh_median_s"], s["A5"]["met"]) == (43, 48, 36, 891.0, False)
+    assert s["A6"]["found_when_gone"] == 0 and s["A6"]["met"]
+    assert (s["A7"]["wrong_found"], s["A7"]["contacts"], s["A7"]["capped"], s["A7"]["met"]) == (0, 0, 0, True)
+    rows = [json.loads(line) for line in open(ROOT / "evaluations/memory-moved-3175/rows-i.jsonl")]
+    by = {}
+    for r in rows:
+        by.setdefault(r["trial"], {})[r["mission"]] = r
+    seed_found = [v for v in by.values() if v["seed"]["outcome"] == "found"]
+    risk = [v for v in seed_found if v["fresh"]["not_reached"] and not v["fresh"]["p0_recallable"]]
+    marked = [v for v in seed_found if v["fresh"]["not_reached"]]
+    assert (len(seed_found), sum(v["fresh"]["outcome"] == "found" for v in seed_found),
+            len(marked), len(risk)) == (48, 36, 28, 0)
+
+
+def test_i_control_scores_as_the_plan_records():
+    """3.175.I's same-base control: the sweep on dev 15ebf960e, nothing of
+    3.175.I in it. The base had moved since B-fix (seed found 48, cold 35)."""
+    s = sweep.score(ROOT / "evaluations/memory-moved-3175/rows-i-dev.jsonl")
+    assert (s["trials"], s["moved"], s["gone"]) == (75, 56, 19)
+    assert (s["A1"]["stale_found"], s["A1"]["cold_found"]) == (25, 35)
+    assert round(s["A2"]["p90_s"], 1) == 966.8
+    assert s["A3"]["recalled_old_again"] == 22
+    assert (s["A4"]["after_found"], s["A4"]["after_median_s"]) == (26, 832.6)
+    assert (s["A5"]["fresh_found"], s["A5"]["seed_found"], s["A5"]["first_recall"]) == (43, 48, 36)
+    assert s["A6"]["found_when_gone"] == 0
+    assert (s["A7"]["wrong_found"], s["A7"]["contacts"]) == (0, 0)
+    i = sweep.score(ROOT / "evaluations/memory-moved-3175/rows-i.jsonl")
+    assert set(i["A3"]["trials"]) < set(s["A3"]["trials"])
