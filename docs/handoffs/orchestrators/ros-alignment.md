@@ -2,19 +2,19 @@
 scope: ros-alignment
 kind: cloud
 session: session_01JbXvZpkHpmTVakzA1EyLke (lineage 7 of 8)
-handoff: HANDOFF-2026-12-06-ros-alignment-orchestrator.md
-slots: 0
+handoff: HANDOFF-2026-12-12-ros-alignment-orchestrator.md
+slots: 1 (the user, 2026-12-12: "You get one agent")
 running: none
-paused: the user, 2026-12-06 ~11:40 UTC; until the user lifts it
-updated: 2026-12-07 13:45
+paused: no (lifted by the user, 2026-12-12 ~14:40 UTC, one worker)
+updated: 2026-12-12 14:45
 ---
 
 # ros-alignment
 
 ## Queue
 
-Paused since 2026-12-06 (the user; until lifted). Steps to start when it
-lifts, all free on the board:
+Running with one worker (the user, 2026-12-12). Steps in order, all free on
+the board on 2026-12-12:
 
 1. 3.91.C, combining answers over time.
 2. 3.260.J, the dock return gives up a vetoed goal.

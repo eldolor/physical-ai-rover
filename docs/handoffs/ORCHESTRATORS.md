@@ -28,7 +28,7 @@ in a docs-only push.
 | [desktop](orchestrators/desktop.md) | desktop | local_b05461a3-3bbb-45f1-b9b8-2c2bf462e586 | HANDOFF-2026-12-10-desktop-orchestrator.md | 0: no workers until the user asks, then one at a time | none | no | 2026-12-10 21:00 |
 | [missions](orchestrators/missions.md) | desktop | relaxed-solomon-7d2456 (the missions orchestrator, from 2026-12-12) | none; its plan is `ros-alignment/3.370-mission-backlog.md` | 2 (the user, 2026-12-12) | 3.374.A (background agent), 3.373.A (local_17aa8b37) | no | 2026-12-12 07:50 |
 | [physics-sim](orchestrators/physics-sim.md) | cloud | session_01JbXvZqC8KkRbPiAa3BHePM (lineage 3 of 8) | HANDOFF-2026-12-09-physics-sim-orchestrator.md | 0 | none; its 12-12 wake disabled 2026-12-10 | the user, 2026-12-10: no Rover data to calibrate on until the replacement Rover, due late January 2027 | 2026-12-10 21:35 |
-| [ros-alignment](orchestrators/ros-alignment.md) | cloud | session_01JbXvZpkHpmTVakzA1EyLke (lineage 7 of 8) | HANDOFF-2026-12-06-ros-alignment-orchestrator.md | 0 | none | the user, 2026-12-06 ~11:40 UTC; until the user lifts it | 2026-12-07 13:45 |
+| [ros-alignment](orchestrators/ros-alignment.md) | cloud | session_01JbXvZpkHpmTVakzA1EyLke (lineage 7 of 8) | HANDOFF-2026-12-12-ros-alignment-orchestrator.md | 1 (the user, 2026-12-12: "You get one agent") | none | no (lifted by the user, 2026-12-12 ~14:40 UTC, one worker) | 2026-12-12 14:45 |
 <!-- /scopes -->
 
 **Who owns a step.** Every section with an open step names its scope on a
