@@ -42,9 +42,9 @@ def _brain_events(run_dir):
 def main(out):
     from sim.maps import hazard_course as hc
     os.environ.update(EXPLORE_HAZARDS="camera", EXPLORE_SIGHT="perception",
-                      SIM_OBJECTS_VISIBLE="off", SIM_CAMERA_PITCH_SEED="0")
+                      SIM_OBJECTS_VISIBLE="off")
     for var in ("SIM_LIDAR_GRAZE", "SIM_FLOOR_RANGE_SIGMA", "SIM_LOW_SCATTER",
-                "SIM_START_TURN_DEG", "SIM_CAMERA_PITCH_SIGMA_DEG"):
+                "SIM_START_TURN_DEG"):
         os.environ.pop(var, None)
     from tests import demo_explore as de
     robot = de.stack(HOUSE)

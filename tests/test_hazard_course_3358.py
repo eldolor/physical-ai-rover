@@ -44,7 +44,7 @@ def _sweep():
 
 @pytest.fixture
 def clean_env(monkeypatch):
-    for var in ("SIM_CAMERA_PITCH_SIGMA_DEG", "SIM_CAMERA_PITCH_SEED", "SIM_LIDAR_GRAZE",
+    for var in ("SIM_LIDAR_GRAZE",
                 "SIM_LOW_SCATTER", "SIM_START_TURN_DEG", "SIM_FLOOR_RANGE_SIGMA",
                 "SIM_OBJECTS_VISIBLE"):
         monkeypatch.delenv(var, raising=False)
@@ -137,20 +137,16 @@ def test_a_cast_past_the_reach_or_the_horizon_is_not_reported():
     assert None in got and tilted.dropped == got.count(None)
 
 
-def test_the_error_is_seeded(clean_env, monkeypatch):
+def test_the_error_is_seeded(clean_env):
     def draws(seed):
-        monkeypatch.setenv("SIM_CAMERA_PITCH_SEED", seed)
-        err = build_world("hazard_course").camera_range_error
+        err = hc.build_hazard_course_world(seed=seed).camera_range_error
         return [err.cast(1.2) for _ in range(5)]
-    assert draws("4") == draws("4") != draws("5")
+    assert draws(4) == draws(4) != draws(5)
 
 
-def test_a_bad_sigma_is_refused(clean_env, monkeypatch):
+def test_a_bad_sigma_is_refused():
     with pytest.raises(ValueError):
         CameraRangeError({"x"}, pitch_sigma_deg=-1.0)
-    monkeypatch.setenv("SIM_CAMERA_PITCH_SIGMA_DEG", "one")
-    with pytest.raises(ValueError, match="SIM_CAMERA_PITCH_SIGMA_DEG"):
-        build_world("hazard_course")
 
 
 def test_only_the_named_labels_carry_the_error(clean_env):

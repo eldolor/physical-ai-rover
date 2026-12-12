@@ -23,16 +23,14 @@ Two things the Rover's camera did on 2026-12-09 are modelled on the world:
 the detector reports a dumbbell as "toy car" (`GridWorld.detect_as`; 17 of
 the 19 hazards that run were toy cars), and a dumbbell's range is a floor
 cast with a pitch error (`GridWorld.camera_range_error`,
-`sim.grid_world.CameraRangeError`): N(0, `SIM_CAMERA_PITCH_SIGMA_DEG`,
-default 1.0) degrees a frame, seeded by `SIM_CAMERA_PITCH_SEED` (default 0).
+`sim.grid_world.CameraRangeError`): N(0, 1.0) degrees a frame, seed 0
+under SIM_MAP; a sweep builds the world itself with its own seed.
 Both are stand-ins until 3.357's gym frames measure them.
 
 Known limits: every object is one or more whole 30 cm cells, so a dumbbell
 (about 10 cm across) is three times its size here and the 60 cm gaps are
 between cell edges; its true place is its cell's centre.
 """
-
-import os
 
 from sim.grid_world import CameraRangeError, GridWorld, Heading
 
@@ -101,21 +99,8 @@ def dumbbell_cells() -> list:
     return [(x, ROW_Y) for x in DUMBBELL_X]
 
 
-def build_hazard_course_world(pitch_sigma_deg: float = None, seed: int = None) -> GridWorld:
-    """The course, its camera model on. `pitch_sigma_deg` and `seed` default
-    to SIM_CAMERA_PITCH_SIGMA_DEG and SIM_CAMERA_PITCH_SEED ("" is unset)."""
-    if pitch_sigma_deg is None:
-        raw = os.environ.get("SIM_CAMERA_PITCH_SIGMA_DEG") or None
-        try:
-            pitch_sigma_deg = PITCH_SIGMA_DEG if raw is None else float(raw)
-        except ValueError:
-            raise ValueError(f"SIM_CAMERA_PITCH_SIGMA_DEG must be a number; got {raw!r}") from None
-    if seed is None:
-        raw = os.environ.get("SIM_CAMERA_PITCH_SEED") or "0"
-        try:
-            seed = int(raw)
-        except ValueError:
-            raise ValueError(f"SIM_CAMERA_PITCH_SEED must be an integer; got {raw!r}") from None
+def build_hazard_course_world(pitch_sigma_deg: float = PITCH_SIGMA_DEG, seed: int = 0) -> GridWorld:
+    """The course, its camera model on."""
     world = GridWorld(layout=list(LAYOUT), rooms=ROOMS, objects=dict(OBJECTS),
                       heading=START_HEADING, x=START[0], y=START[1],
                       object_heights=dict(HEIGHTS_M))
