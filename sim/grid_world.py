@@ -320,6 +320,41 @@ class CameraRangeError:
         return round(r, 3)
 
 
+class CommandDrop:
+    """3.369.A: lost motion commands, as a stated model. Sim time is cut into
+    `period_s` windows (the robot server's 20 Hz wheel loop); in a window
+    drawn as dropped, with probability `p`, the body neither drives nor
+    turns, as if that period's command never reached the board. Each
+    window's draw is seeded by its index, so it is the same however often,
+    and by whom, the world is moved within it.
+
+    A stand-in: the rate is not the Rover's (nothing has measured it), and
+    a lost frame on the Rover leaves the previous setpoint running until the
+    next frame or the 200 ms heartbeat, where here the body holds still."""
+
+    def __init__(self, p: float, period_s: float = 0.05, seed: int = 0):
+        p, period_s = float(p), float(period_s)
+        if not (math.isfinite(p) and 0.0 <= p <= 1.0):
+            raise ValueError(f"a drop probability is in [0, 1]; got {p!r}")
+        if not (math.isfinite(period_s) and period_s > 0.0):
+            raise ValueError(f"a drop period is finite and > 0; got {period_s!r}")
+        self.p, self.period_s, self.seed = p, period_s, seed
+        self._last = None             # (window, dropped)
+        self.dropped_windows = 0
+
+    def dropped(self, sim_time: float) -> bool:
+        window = int(math.floor(sim_time / self.period_s + 1e-9))
+        last = self._last
+        if last is not None and last[0] == window:
+            return last[1]
+        import random
+        out = self.p > 0.0 and random.Random(f"command-drop-{self.seed}-{window}").random() < self.p
+        self._last = (window, out)
+        if out:
+            self.dropped_windows += 1
+        return out
+
+
 def _nearest_cardinal(angle_rad: float) -> Heading:
     """The cardinal `Heading` closest to a `theta`.
 
@@ -394,6 +429,12 @@ class GridWorld:
         # labels it names. Empty and None (the default): detections as before.
         self.detect_as = {}
         self.camera_range_error = None
+        # 3.369.A: the body turns `turn_shortfall` of what its wheels count
+        # (1.0, the default: all of it), and a `CommandDrop` loses whole
+        # command periods (None, the default: none). Both off: motion as
+        # before, to the bit.
+        self.turn_shortfall = 1.0
+        self.command_drop = None
         # 3.30: the sim's own clock, in seconds, advanced by whoever lets
         # time pass (`MockRobot.step()`, the robot server's idle ticks).
         # Nothing reads it but the movers, so a world without movers is
@@ -825,6 +866,8 @@ class GridWorld:
         """
         if cells == 0:
             return 0.0
+        if self.command_drop is not None and self.command_drop.dropped(self.sim_time):
+            return 0.0                     # 3.369.A: this period's command was lost
         sign = 1.0 if cells > 0 else -1.0
         angle = self.theta if sign > 0 else renderer.normalize_angle(self.theta + math.pi)
         want = abs(cells)
@@ -928,6 +971,18 @@ class GridWorld:
         """
         if delta_rad == 0:
             return 0.0
+        if self.command_drop is not None and self.command_drop.dropped(self.sim_time):
+            return 0.0                     # 3.369.A: this period's command was lost
+        k = self.turn_shortfall
+        if k != 1.0:
+            # 3.369.A: the body turns k of the asked turn; the wheels count
+            # all of it (the Rover turns about 0.45 of what they report).
+            return self._turn(delta_rad * k, solid) / k
+        return self._turn(delta_rad, solid)
+
+    def _turn(self, delta_rad: float, solid: Optional[frozenset]) -> float:
+        """`rotate()`'s pivot itself: turn the body by `delta_rad`, stopped
+        where the chassis would first touch; return what it turned."""
         # 3.19: the rectangle's corners reach past its sides, so a pivot
         # CAN hit something. From a clean pose, stop where it would first
         # touch; a pose already in contact is exempt, as in translate().
