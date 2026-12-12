@@ -156,6 +156,11 @@ def test_objects_visible_off_empties_the_found_list(monkeypatch):
     monkeypatch.setenv("SIM_OBJECTS_VISIBLE", "off")
     frame = w.frame_description()
     assert frame["objects_visible"] == [] and frame["detections"]
+    monkeypatch.setenv("SIM_OBJECTS_VISIBLE", " OFF ")
+    assert w.frame_description()["objects_visible"] == []
+    monkeypatch.setenv("SIM_OBJECTS_VISIBLE", "no")
+    with pytest.raises(ValueError, match="SIM_OBJECTS_VISIBLE"):
+        w.frame_description()
 
 
 # ---------- C1, pinned from the recorded sweep ----------

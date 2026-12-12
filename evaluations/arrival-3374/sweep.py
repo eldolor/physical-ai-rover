@@ -252,7 +252,8 @@ def _run(args):
             "first_near_s": near[0]["t"] if near else None,
             "frames_arrived": len(arrived),
             "first_arrived_s": arrived[0]["t"] if arrived else None,
-            "arrivals_judged": len(verdicts),
+            # The running number, not the kept list (50 at most; review).
+            "arrivals_judged": verdicts[-1].get("n", len(verdicts)) if verdicts else 0,
             "verdicts": [{k: v.get(k) for k in ("tier", "confirmed")} for v in verdicts],
             "near_reasons": reasons,
             "closest_m": round(min((r["truth_m"] for r in rows), default=math.inf), 3),

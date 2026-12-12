@@ -5,12 +5,14 @@ on the live local stack through the brain's HTTP API -- `tests/demo_explore.py`'
 full stack (robot server, brain, ROS container with nav2), complex_house_hazards,
 target `shoes` at the lidar's plane (`SIM_LIDAR_GRAZE=shoes`), policy explore
 with perception's sightings (`EXPLORE_SIGHT=perception`), identity by the
-geometry (`sim_arrival_confirm: geometry`, the default).
+geometry (`sim_arrival_confirm: geometry`, the default), and no 0.9 m found
+list on the frames (`SIM_OBJECTS_VISIBLE=off`, amendment 1). main() sets all
+three.
 
     eval "$(python tools/plan_section.py env)"
     PICAR_ROS_NETWORK=host ROS_IMAGE=vision-picar-ros:latest \\
         python tools/desktop_lock.py exclusive --why 3.374.A -- \\
-        python evaluations/arrival-3374/live.py results/live-A0.json
+        python evaluations/arrival-3374/live.py evaluations/arrival-3374/results/live-A0.json
 
 Records numbers only (outcome, arrivals judged, closest approach); the
 mission's own status file (with its map) stays in EXPLORE_LOGDIR, out of Git.
@@ -39,6 +41,9 @@ def main(out):
                      if o["name"] == TARGET]
         t0 = time.time()
         res = de.run_mission(robot, HOUSE, policy="explore", target=TARGET, max_steps=2000)
+        if "status_file" not in res:
+            # The start was refused: keep the brain's reason (review).
+            raise RuntimeError(f"mission start refused: {res}")
         with open(os.path.join(de.RUN_DIR or de.LOGDIR, res["status_file"])) as f:
             status = json.load(f)
         verdicts = status.get("arrival_verdicts") or []
@@ -49,9 +54,13 @@ def main(out):
                      * 0.3 for c in target_at), default=None)
         rec = {"house": HOUSE, "target": TARGET, "outcome": res.get("outcome"),
                "seconds": res.get("seconds"), "steps": res.get("steps"),
-               "arrivals_judged": len(verdicts),
+               # The running number, not the kept list (50 at most; review).
+               "arrivals_judged": verdicts[-1].get("n", len(verdicts)) if verdicts else 0,
                "verdicts": [{k: v.get(k) for k in ("tier", "confirmed")} for v in verdicts],
-               "sight_from": (status.get("explore") or {}).get("sight_from"),
+               # Perception's sightings were in use: only `PerceptionSight` over
+               # `FrameReportedPipeline` reports this (review: the status
+               # carries no `sight_from`).
+               "perception_source": (status.get("perception") or {}).get("crop_source"),
                "goals_sent": (status.get("explore") or {}).get("goals_sent"),
                "end_target_m": None if end_m is None else round(end_m, 3),
                "min_gap_cm": res.get("min_gap_cm"), "contact_samples": res.get("contact_samples"),
@@ -59,6 +68,8 @@ def main(out):
                "wall_s": round(time.time() - t0)}
     finally:
         de._kill_ports()
+    if rec["perception_source"] != "frame_reported":
+        raise RuntimeError(f"not perception's sightings: {rec['perception_source']!r}")
     os.makedirs(os.path.dirname(os.path.abspath(out)), exist_ok=True)
     with open(out, "w") as f:
         json.dump(rec, f, indent=1)

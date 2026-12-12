@@ -6,7 +6,7 @@
  "steps": 65,
  "arrivals_judged": 0,
  "verdicts": [],
- "sight_from": null,
+ "perception_source": "frame_reported",
  "goals_sent": 65,
  "end_target_m": 10.293,
  "min_gap_cm": 2.2,

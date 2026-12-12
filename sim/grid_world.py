@@ -1047,8 +1047,12 @@ class GridWorld:
         # 3.374.A: `SIM_OBJECTS_VISIBLE=off` empties the 0.9 m "found" list,
         # as a real camera has none, so a live find ends `found` only by
         # arrival (the first live run ended `found` 3.2 m off by it).
-        if os.environ.get("SIM_OBJECTS_VISIBLE") == "off":
+        shown = (os.environ.get("SIM_OBJECTS_VISIBLE") or "").strip().lower()
+        if shown == "off":
             frame["objects_visible"] = []
+        elif shown not in ("", "on"):
+            # Review: a misspelt value would silently keep the 0.9 m rule.
+            raise ValueError(f"SIM_OBJECTS_VISIBLE must be 'on' or 'off'; got {shown!r}")
         self._record(f"FRAME {frame}")
         return frame
 
