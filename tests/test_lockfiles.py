@@ -78,8 +78,11 @@ def test_every_requirements_file_has_a_lock_or_a_stated_exception():
     # Deleted ECS stacks (kept for B5) and the optional perception install
     # (torch is a per-machine build; docs/engineering/platform) have none,
     # nor the optional MuJoCo body (3.329.B-1: one pinned package, nothing
-    # shipped installs it, and its tests skip without it).
-    exempt = {"requirements-perception.txt", "requirements-mujoco.txt", "service/admin/requirements.txt",
+    # shipped installs it, and its tests skip without it), nor the optional
+    # demonstration export (3.335.B: pyarrow alone, desktop only, its round
+    # trip skips without it).
+    exempt = {"requirements-perception.txt", "requirements-mujoco.txt", "requirements-demos.txt",
+              "service/admin/requirements.txt",
               "service/brain/requirements.txt", "service/twin/requirements.txt"}
     files = subprocess.run(["git", "ls-files", "*requirements*.txt"], cwd=ROOT,
                            capture_output=True, text=True, check=True
