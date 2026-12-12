@@ -1,0 +1,200 @@
+{
+ "sha": "1cb77eecbd418316aaca3fd1c3a90799b64e3087",
+ "stamps": {
+  "window_start": 1797090313.8639944,
+  "window_end": 1797092113.9725485,
+  "p1_start": 1797090313.8726306,
+  "p1_end": 1797090913.8862736,
+  "p8_start": 1797090913.894615,
+  "p8_end": 1797091377.2228792,
+  "p2_start": 1797091418.8970108,
+  "p2_end": 1797092018.9068964
+ },
+ "window_s": 1800.1,
+ "uptime_at_start_s": 53313.8,
+ "wheel": {
+  "moving": 26810,
+  "late": 0,
+  "max_dt_s": 0.0949,
+  "max_dt_s_before": 0.0706
+ },
+ "nav2_goals": {
+  "n": 48,
+  "succeeded": 27,
+  "canceled": 15,
+  "aborted": 6,
+  "aborted_frontier": 6,
+  "aborted_other": 0,
+  "aborted_cancelled": 0,
+  "unmatched": 5,
+  "aborted_by_kind": {
+   "recall": 2,
+   "frontier": 4
+  },
+  "cancels_missing": 0,
+  "sends_missing": 0,
+  "aborted_approach": 0,
+  "amendment_11": true,
+  "aborted_recall": 2
+ },
+ "nav2_rule": "amendments 5, 9 and 11, by goal id",
+ "amendment_9": true,
+ "amendment_11": true,
+ "desktop_lock": "exclusive",
+ "telemetry": {
+  "samples": 1549,
+  "temps": 1549,
+  "clocks": 1549,
+  "max_temp_c": 64.156,
+  "oom_kills": 0,
+  "mem_available_min_mb": 573,
+  "cpu_below_max_samples": 517,
+  "gpu_below_max_samples": 332
+ },
+ "dmesg_oom_kills": 0,
+ "power_mode": "NV Power Mode: 15W",
+ "validity": {
+  "valid": true,
+  "reasons": []
+ },
+ "desktop_load_max": 1.34,
+ "missions": {
+  "n": 5,
+  "refused_starts": 0,
+  "outcomes": {
+   "cancelled": 1,
+   "found": 4
+  },
+  "label_calls": 54
+ },
+ "cloud_calls": 0,
+ "rows": {
+  "P1": {
+   "n": 2396,
+   "p50_ms": 94,
+   "p90_ms": 152,
+   "mem_available_min_mb": 622,
+   "valid": true,
+   "reasons": [],
+   "met": true
+  },
+  "P2": {
+   "n": 2395,
+   "p50_ms": 102,
+   "p90_ms": 147,
+   "mem_available_min_mb": 823,
+   "valid": true,
+   "reasons": [],
+   "hazard_boxes_per_frame": 1.079,
+   "added_mem_mb": -201,
+   "met": true
+  },
+  "P8": {
+   "n": 299,
+   "p50": 1659.3393050061422,
+   "p90": 1942.4447909987066,
+   "max": 2133.219850999012,
+   "statuses": {
+    "answered": 299
+   },
+   "answers_identical": true,
+   "flips": [],
+   "off": 0,
+   "missing": 0,
+   "valid": true,
+   "reasons": [],
+   "met": false
+  },
+  "P4": {
+   "late_ticks": 0,
+   "moving_ticks": 26810,
+   "max_dt_s_since_start": 0.0949,
+   "window_s": 1800.1,
+   "overlap": {
+    "all_spans": 0,
+    "all_s": 0,
+    "all_with_map_update": 0,
+    "per_group": {
+     "map_fetch": 1736,
+     "ve_question": 1267,
+     "perception": 7087,
+     "room_cut": 205
+    }
+   },
+   "valid": true,
+   "reasons": [],
+   "met": true
+  },
+  "P11": {
+   "controller": {
+    "spans": 110,
+    "intervals": 24875,
+    "executing_s": 1239.1,
+    "rate_hz": 20.075,
+    "mean_period_ms": 49.81,
+    "period_p50_ms": 49.989938735961914,
+    "period_p90_ms": 51.8190860748291
+   },
+   "ratio": 1.004,
+   "scan_lag": {
+    "n": 18002,
+    "p50_ms": 7.528066635131836,
+    "p90_ms": 13.550519943237305,
+    "max_ms": 186.26785278320312
+   },
+   "valid": true,
+   "reasons": [],
+   "met": true
+  },
+  "P12": {
+   "segment_by_caller": {
+    "goal_policy.py": {
+     "n": 70,
+     "p50_ms": 7.776021957397461,
+     "p90_ms": 9.456157684326172,
+     "max_ms": 15.837907791137695
+    },
+    "room_labels.py": {
+     "n": 205,
+     "p50_ms": 9.088993072509766,
+     "p90_ms": 13.888835906982422,
+     "max_ms": 26.430130004882812
+    }
+   },
+   "segment": {
+    "n": 275,
+    "p50_ms": 8.54802131652832,
+    "p90_ms": 13.17596435546875,
+    "max_ms": 26.430130004882812
+   },
+   "walk": {
+    "n": 241,
+    "p50_ms": 8.221864700317383,
+    "p90_ms": 12.166023254394531,
+    "max_ms": 28.831005096435547
+   },
+   "pause_share": 0.0026,
+   "map_reply": {
+    "n": 1711,
+    "ok": 1711,
+    "p50_ms": 25.073040000279434,
+    "p90_ms": 136.76291899901116,
+    "full_replies": 830,
+    "bytes_max": 248288
+   },
+   "mappoll_on": true,
+   "explore_map_fetch": {
+    "n": 1736,
+    "p50_ms": 24.773120880126953,
+    "p90_ms": 142.1060562133789
+   },
+   "valid": true,
+   "reasons": [],
+   "met": true
+  }
+ },
+ "cmd_exit": 0,
+ "restore_actions": [],
+ "as_found_differences": [],
+ "left_as_found": true
+}
