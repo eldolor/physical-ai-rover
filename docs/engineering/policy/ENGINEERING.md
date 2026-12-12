@@ -1170,40 +1170,50 @@ half-extent prior (`hazards.CLASS_HALF_M`; `HAZARD_CLASSES` is its keys):
 the sim's eight low labels at the old `HALF_M` square, and a gym's six
 (dumbbell 0.15, kettlebell 0.12, weight plate 0.23, exercise ball 0.33, mat
 edge 0.15, weight rack foot 0.20 m), priors until 3.357's frames measure
-them. The target leaves the classes by its noun
-(`classes_for_target()`, `names_class()`: a shared head noun, plural or
-not, so "blue running shoes" drops `shoe` and "red toy car" drops `toy car`
-and keeps `toy`); the stairs prompts follow the same rule. A camera
+them. The target leaves a class when the class's words end the target's, the
+last plural or not (`classes_for_target()`, `names_class()`: "blue running
+shoes" drops `shoe`, "red toy car" drops `toy car` and keeps `toy`, "tennis
+ball" keeps `exercise ball`); the stairs prompts follow the same rule. A camera
 detection becomes a sighting (`detection_sightings()`): its place, a
 covariance long along its ray (the detection's own `range_sigma_m`, else a
 floor cast's, `cast_sigma_m()`: 1 deg of pitch from `CAST_HEIGHT_M` 0.21 m,
 2.4 cm at 0.5 m, 27 cm at 1.8 m) and `BEARING_SIGMA_DEG` (2 deg) across it,
-and its half-extent (half its `width_m` when measured, else the prior).
+and its half-extent (the prior, or half its `width_m` when that is wider:
+a box is narrow at the frame's edge or half hidden, so a width never
+shrinks a zone).
 Where this tick's grid has a `floor` band, `depth_ranged()` re-ranges a
 detection from the OAK-D's column at its bearing when that range agrees with
-the cast within 3 sigmas (`range_from: depth`, sigma 2 cm + 2 cm/m^2,
+the cast within 3 sigmas and `DEPTH_AGREE_MAX_M` (20 cm; the column's
+range is its nearest thing) (`range_from: depth`, sigma 2 cm + 2 cm/m^2,
 `hazards_depth_ranged`); a nearer return, a zone under `BAND_NEAR_CM`, or
 `unusable` or `no_target` leaves the cast. `HazardList.add_sighting()`
 refreshes an untracked square that holds it (band, drop, felt, stairs, which
-keep `add()` and `HALF_M`); else it joins the tracked hazard it is likeliest
-to be (Mahalanobis distance squared within `GATE_D2` 9.21, over both
+keep `add()` and `HALF_M`; their `add()` never refreshes a camera zone, so
+a drop inside one is its own hazard); else it joins the tracked hazard of
+its label it is likeliest to be (Mahalanobis distance squared within `GATE_D2` 9.21, over both
 covariances plus each half-extent halved, squared) and moves it by their
-weights, so nearer sightings count for more; else it is new (`added`,
-`added_labels` by `source:label`, `sightings`, `joined`). A tracked zone is
+weights, so nearer sightings count for more, and its extent is the
+widest seen; else it is new (`added`,
+`added_labels` by `source:label`, `sightings`, `joined`). A tracked zone (`tracked: true`) is
 its extent plus its worst-axis sigma (at most `UNCERT_CAP_M` 0.30 m); one
 that moves or resizes by `MOVE_REID_M` (2 cm) takes a new id
 (`hazard-<n>.<k>`) and moves `rev`, so a consumer caching zones by id (3.237's
-sim planner) sees it. **The robot's own pose:** each tick
-`HazardList.clear_of()` cuts a tracked zone that reaches the chassis to
-gap / sqrt(2) (its corner clears too; `shrunk`); a new sighting of it lifts
-the cut and it is judged again. `_onto_hazard()` keeps a camera zone at
-`TRACKED_MARGIN_M` (3 cm, amendment 1), every other source at
-`HAZARD_MARGIN_M`; `_tell_nav()` posts each hazard's own half
+sim planner) sees it. **The robot's own pose:** each tick, after the
+sightings, `HazardList.clear_of()` works out each tracked zone's cut from
+this pose: one that reaches the chassis is cut to gap / sqrt(2) (its corner
+clears too; a place at or just inside the outline to `MIN_HALF_M`), unless
+it is sure of its place (`SURE_SIGMA_M`, 5 cm), when it keeps its extent;
+the cut goes as the robot leaves (`shrunk` counts hazard-ticks cut).
+`_onto_hazard()` keeps a tracked zone at
+`TRACKED_MARGIN_M` (3 cm, amendment 1), every other at
+`HAZARD_MARGIN_M`; a new map carries `added_labels`, `sightings`, `joined`
+and `shrunk` on with `added`; `_tell_nav()` posts each hazard's own half
 (`live_sized()`) plus `zone_grow_m`, at most `HELD_MAX_R_M` (the robot
 server refuses a post with a wider disc). `floor_eye` reports `width_m`
 (the bottom corners' casts, `box_width_m()`) and `range_sigma_m` with each
 box. Known limits: the sigmas and priors are stated, not measured; a far
-sighting can join a near thing on its ray; on the course (3.358's sweep) no
+sighting can join a near thing of its label on its ray; the filter has no
+process noise, so a moved thing is followed slowly; on the course (3.358's sweep) no
 detection has depth, so the depth range is checked by unit tests only.
 
 **Stairs strips (3.244).** `ExploreAgent.stairs` (`brain/stairs.py`

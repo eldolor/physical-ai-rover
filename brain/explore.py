@@ -1313,6 +1313,9 @@ class ExploreAgent(MissionAgent):
                     ttl_s=old_list.ttl_s, half_m=old_list.half_m,
                     merge_m=old_list.merge_m, cap=old_list.cap)
                 self.hazards.added = dict(old_list.added)     # the report's counts carry on
+                self.hazards.added_labels = dict(old_list.added_labels)
+                for k in ("sightings", "joined", "shrunk"):
+                    setattr(self.hazards, k, getattr(old_list, k))
                 self.hazards.rev = old_list.rev + 1           # the set changed: zones and nav2 follow
                 self._event("hazards_reset", map_id=pose.get("map_id"), dropped=len(old_list))
                 if self.stairs is not None:
@@ -1333,11 +1336,6 @@ class ExploreAgent(MissionAgent):
                 if swept:
                     self.hazards_swept += len(swept)
                     self._event("hazards_swept", ids=swept[:16], n=len(swept))
-                # 3.358.B: a camera hazard whose zone would reach the chassis
-                # is cut to clear it (the robot stands there touching nothing).
-                # Counted (`hazards.shrunk`), not logged: it repeats each tick
-                # a dumbbell beside the robot is seen again.
-                self.hazards.clear_of(lambda hx, hy: _point_gap((hx, hy), body))
                 want_stairs = self.stairs is not None
                 if "camera" in self.hazard_sources or want_stairs:
                     # The target is never its own hazard (review: a find for
@@ -1394,6 +1392,11 @@ class ExploreAgent(MissionAgent):
                             continue
                         if self.hazards.add(x, y, now, "floor_band", confirm=True):
                             new.append(("floor_band", "", x, y))
+                # 3.358.B: a camera hazard whose zone would reach the chassis
+                # is cut to clear it (the robot stands there touching
+                # nothing); after the sightings, so the zones given out this
+                # tick are the cut ones (review). Counted, not logged.
+                self.hazards.clear_of(lambda hx, hy: _point_gap((hx, hy), body))
             except Exception as exc:  # noqa: BLE001 -- steering only: no mark this tick
                 if not self._hazard_failed:
                     self._hazard_failed = True
@@ -4276,7 +4279,7 @@ class ExploreAgent(MissionAgent):
             cx, cy = (z["x0"] + z["x1"]) / 2.0, (z["y0"] + z["y1"]) / 2.0
             # 3.358.B: a camera hazard's zone already holds its place's
             # uncertainty, so it keeps TRACKED_MARGIN_M (amendment 1's 3 cm).
-            margin = TRACKED_MARGIN_M if z.get("source") == "camera" else HAZARD_MARGIN_M
+            margin = TRACKED_MARGIN_M if z.get("tracked") else HAZARD_MARGIN_M
             reach = (z["x1"] - z["x0"]) / 2.0 + margin
             now = _point_gap((cx, cy), here)
             worst = min(_point_gap((cx, cy), _chassis(*p, footprint)) for p in path)

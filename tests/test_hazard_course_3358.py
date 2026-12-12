@@ -201,17 +201,17 @@ def test_a0_fails_e1_to_e5_as_the_gym_did():
 # Per start k, amendment 3's reading (`_b_run`): dumbbell hazards (E1, B1),
 # E2's worst distance per dumbbell (None: never met at 1 m), turns' share of
 # steps (E5), explore's own moves refused (B2), end distance to the shoes (A2).
-B1_DUMBBELL_HAZARDS = [4, 3, 4, 4, 4, 4, 4, 4, 3, 4]
-B1_FOUND = [0, 1, 3, 4, 5, 6, 7, 8, 9]
-B1_WORST_M = [[None, 0.056, 0.028, 0.186], [None, 0.275, 0.055, 0.117],
-              [0.134, 0.049, 0.081, 0.06], [0.088, 0.159, 0.077, 0.074],
-              [0.059, 0.079, 0.063, 0.084], [0.097, 0.055, 0.063, 0.105],
-              [0.154, 0.071, 0.066, 0.092], [None, 0.096, 0.057, 0.095],
-              [None, None, 0.111, 0.185], [None, 0.094, 0.046, 0.032]]
-B1_TURN_SHARE = [0.314, 0.368, 0.361, 0.333, 0.3, 0.324, 0.308, 0.318, 0.273, 0.333]
-B1_REFUSED = [4, 4, 7, 0, 9, 0, 0, 3, 0, 0]
-B1_CONTACTS = [0] * 10            # E4 and A1: the judge's contacts with anything (A0: 7)
-B1_END_M = [0.343, 0.353, 0.527, 0.351, 0.339, 0.353, 0.356, 0.246, 0.35, 0.346]
+B1_DUMBBELL_HAZARDS = [4, 4, 4, 4, 3, 3, 3, 4, 3, 4]
+B1_FOUND = [3, 4, 5, 6, 8]
+B1_WORST_M = [[0.137, 0.152, 0.106, 0.186], [0.091, 0.112, 0.136, 0.117],
+              [0.134, 0.049, 0.081, 0.06], [None, 0.072, 0.064, 0.074],
+              [None, None, 0.063, 0.084], [None, None, 0.034, 0.105],
+              [None, None, 0.066, 0.092], [None, 0.095, 0.057, 0.095],
+              [None, None, 0.111, 0.185], [0.066, 0.094, 0.046, 0.037]]
+B1_TURN_SHARE = [0.255, 0.312, 0.356, 0.333, 0.326, 0.222, 0.278, 0.362, 0.273, 0.282]
+B1_REFUSED = [2, 1, 7, 3, 7, 0, 0, 6, 0, 0]
+B1_CONTACTS = [1, 0, 0, 0, 0, 0, 0, 0, 0, 1]   # E4 and A1: all the lying dumbbell (A0: 7, rack feet)
+B1_END_M = [1.751, 2.058, 0.842, 0.348, 0.351, 0.347, 0.348, 0.581, 0.35, 0.243]
 
 
 def _b_run(k):
@@ -247,23 +247,23 @@ def _b_run(k):
     return row
 
 
-def test_b1_meets_e1_e3_e4_a1_a2_b2_and_fails_e2_e5():
+def test_b1_meets_e1_a2_b2_and_fails_a1_e2_e3_e4_e5():
     """The pinned rows against 3.358.B's criteria (written before they were
     measured). A failed criterion is recorded as failed."""
     met = [w for row in B1_WORST_M for w in row if w is not None]
-    # B1: E1 met (A0: 6 of 10 within); E2 failed, 29 of 34 within (A0: 3 of 21).
+    # B1: E1 met (A0: 6 of 10 within); E2 failed, 27 of 30 within (A0: 3 of 21).
     assert all(n <= 6 for n in B1_DUMBBELL_HAZARDS)
-    assert (len(met), sum(w <= 0.15 for w in met)) == (34, 29)
-    assert statistics.median(met) == pytest.approx(0.08, abs=1e-3) and max(met) == 0.275
-    # B2: 27 of explore's own moves refused (bar 36; A0 361).
-    assert sum(B1_REFUSED) == 27
-    # B3: E3 met, 9 of 10 (A0: 1); E5 failed, 1 of 10 under 30 % (A0: 2).
-    assert len(B1_FOUND) == 9
-    assert sum(v < 0.30 for v in B1_TURN_SHARE) == 1
-    assert statistics.median(B1_TURN_SHARE) == pytest.approx(0.321, abs=1e-3)
-    # A1 and E4: no contact in any mission.
-    assert sum(B1_CONTACTS) == 0
-    # A2: median end distance 0.35 m (bar 0.5; A0 1.81).
+    assert (len(met), sum(w <= 0.15 for w in met)) == (30, 27)
+    assert statistics.median(met) == pytest.approx(0.0915, abs=1e-3) and max(met) == 0.186
+    # B2: 26 of explore's own moves refused (bar 36; A0 361).
+    assert sum(B1_REFUSED) == 26
+    # B3: E3 failed, 5 of 10 (A0: 1); E5 failed, 5 of 10 under 30 % (A0: 2).
+    assert len(B1_FOUND) == 5
+    assert sum(v < 0.30 for v in B1_TURN_SHARE) == 5
+    assert statistics.median(B1_TURN_SHARE) == pytest.approx(0.297, abs=1e-3)
+    # A1 and E4 failed: 2 contacts, both the lying dumbbell (A0: 7, rack feet).
+    assert sum(B1_CONTACTS) == 2
+    # A2 met: median end distance 0.35 m (bar 0.5; A0 1.81).
     assert statistics.median(B1_END_M) == pytest.approx(0.3505, abs=1e-4)
 
 
@@ -277,8 +277,7 @@ def test_b1_replays_one_start_to_the_recorded_numbers(clean_env):
     assert row["turn_share"] == B1_TURN_SHARE[8]
     assert row["hazard_moves_refused"] == B1_REFUSED[8]
     assert row["end_target_m"] == B1_END_M[8]
-    # A1 and E4: nothing touched.
-    assert row["low_contacts"] + row["other_contacts"] == 0
+    assert row["low_contacts"] + row["other_contacts"] == B1_CONTACTS[8]
 
 
 # ---------- 3.358.B part A: classes and sizes, the target by its noun ----------
@@ -291,7 +290,10 @@ from brain import hazards as hz          # noqa: E402 -- the B half of this file
     ("Blue running shoes", "shoe", True),
     ("socks", "sock", True),
     ("slippers", "slippers", True),
-    ("dog bowl", "pet bowl", True),
+    ("dog bowl", "pet bowl", False),            # review: a shared head noun is not enough
+    ("tennis ball", "exercise ball", False),
+    ("paper plate", "weight plate", False),
+    ("old weight plate", "weight plate", True),
     ("red toy car", "toy car", True),
     ("red toy car", "toy", False),               # by its noun, not by every word
     ("toy", "toy car", False),
@@ -328,10 +330,15 @@ def test_a_measured_width_sizes_a_hazard_and_the_prior_stands_in():
         {"label": "dumbbell", "bearing_deg": 0.0, "distance_m": 1.0, "width_m": 0.12},
         {"label": "kettlebell", "bearing_deg": 0.0, "distance_m": 1.0},
         {"label": "toy", "bearing_deg": 0.0, "distance_m": 1.0, "width_m": 0.0}]}
-    a, b, c = hz.detection_sightings(frame, POSE_E, 0.0)
-    assert a["half_m"] == pytest.approx(0.06) and a["measured"]
+    frame["detections"].append({"label": "kettlebell", "bearing_deg": 0.0, "distance_m": 1.0,
+                                "width_m": 0.40})
+    a, b, c, d = hz.detection_sightings(frame, POSE_E, 0.0)
+    # A narrow box never shrinks a zone below its prior (review: an edge or
+    # a half-hidden box reads narrow); a wide one grows it.
+    assert a["half_m"] == hz.CLASS_HALF_M["dumbbell"] and a["measured"]
     assert b["half_m"] == hz.CLASS_HALF_M["kettlebell"] and not b["measured"]
-    assert c["half_m"] == hz.HALF_M                  # a zero width is no measurement
+    assert c["half_m"] == hz.HALF_M and not c["measured"]    # a zero width is no measurement
+    assert d["half_m"] == pytest.approx(0.20)
 
 
 def test_the_floor_eye_reports_a_box_width_and_its_range_error():
@@ -480,12 +487,18 @@ def test_a_zone_that_would_hold_the_robots_pose_is_cut_to_clear_it():
     (z,) = h.zones(0.0)
     assert (z["x1"] - z["x0"]) / 2 == pytest.approx(0.10 / math.sqrt(2), abs=1e-4)
     assert z["id"] != before["id"]
-    assert h.clear_of(lambda x, y: 0.10) == 0           # cut once
-    assert h.clear_of(lambda x, y: -0.05) == 0          # under it: the caller's to drop
-    assert h.clear_of(lambda x, y: 5.0) == 0            # far off: as it was
-    # A sighting that moves it is judged again.
+    # A sighting keeps the cut (review: it was lifted, so the zone given out
+    # held the robot again every tick the thing was in view).
     h.add_sighting(_sight(3.0, 3.0, 0.2), 1.0)
-    assert h.zones(1.0)[0]["x1"] - h.zones(1.0)[0]["x0"] > 2 * 0.10 / math.sqrt(2)
+    assert h.clear_of(lambda x, y: 0.10) == 1
+    assert (h.zones(1.0)[0]["x1"] - h.zones(1.0)[0]["x0"]) / 2 == pytest.approx(0.10 / math.sqrt(2),
+                                                                              abs=1e-4)
+    # At or just inside the outline: cut to the least half.
+    assert h.clear_of(lambda x, y: -0.01) == 1
+    assert (h.zones(1.0)[0]["x1"] - h.zones(1.0)[0]["x0"]) / 2 == pytest.approx(hz.MIN_HALF_M)
+    # The robot leaves: the cut is worked out from the new pose and goes.
+    assert h.clear_of(lambda x, y: 5.0) == 0
+    assert (h.zones(1.0)[0]["x1"] - h.zones(1.0)[0]["x0"]) / 2 > 0.25
 
 
 def test_a_sure_hazard_beside_the_robot_keeps_its_extent():
@@ -498,6 +511,30 @@ def test_a_sure_hazard_beside_the_robot_keeps_its_extent():
     assert h.clear_of(lambda x, y: 0.08) == 1
     (z,) = h.zones(0.0)
     assert (z["x1"] - z["x0"]) / 2 == pytest.approx(0.15)
+
+
+def test_a_sighting_of_another_label_is_its_own_hazard():
+    """Review: a sock 25 cm from a tracked dumbbell joined it."""
+    h = hz.HazardList()
+    h.add_sighting(_sight(3.0, 3.0, 0.05, label="dumbbell"), 0.0)
+    assert h.add_sighting(_sight(3.25, 3.0, 0.05, label="sock"), 0.0)
+    assert sorted(x[5] for x in h._items) == ["dumbbell", "sock"]
+
+
+def test_a_drop_inside_a_camera_zone_is_its_own_hazard():
+    """Review: a confirmed drop inside a far camera zone only refreshed it."""
+    h = hz.HazardList()
+    h.add_sighting(_sight(3.0, 3.0, 0.3), 0.0)
+    assert h.add(3.2, 3.0, 0.0, "drop", ttl_s=hz.DROP_TTL_S)
+    assert sorted(x[4] for x in h._items) == ["camera", "drop"]
+    assert [z.get("tracked", False) for z in h.zones(0.0)] == [True, False]
+
+
+def test_depth_far_off_the_cast_never_agrees():
+    """Review: at 1.5 m three sigmas is 0.6 m, so a chair leg at 1.0 m in the
+    same column re-ranged a plate; DEPTH_AGREE_MAX_M bounds it."""
+    det = {"label": "weight plate", "bearing_deg": 0.0, "distance_m": 1.5}
+    assert hz.depth_ranged([det], _band(93.5), 0.0) == [det]
 
 
 def test_an_untracked_source_keeps_its_square():

@@ -67,7 +67,9 @@ SIGMA_FLOOR_M = 0.02       # no sighting is surer than this either way
 # The OAK-D's depth at the box's bottom: stereo error grows with the square
 # of the range (2 cm + 2 cm per m^2, stated; 3.74 C).
 DEPTH_SIGMA_BASE_M, DEPTH_SIGMA_PER_M2 = 0.02, 0.02
-DEPTH_AGREE_SIGMAS = 3.0   # depth replaces a cast only within this many sigmas of it
+DEPTH_AGREE_SIGMAS = 3.0   # depth replaces a cast only within this many sigmas of it,
+DEPTH_AGREE_MAX_M = 0.20   # and never further off than this (review: at 1.5 m 3 sigmas is 0.6 m,
+                           # which let a nearer thing in the column "agree")
 # A sighting joins the live hazard it is likeliest to be, when within this
 # Mahalanobis distance squared (chi-square, 2 degrees of freedom, 99.9 %: a
 # dumbbell is seen hundreds of times a mission, and at 99 % one look in a
@@ -189,14 +191,15 @@ def _forms(word: str) -> set:
 
 
 def names_class(target: str, cls: str) -> bool:
-    """3.358.B (part A): the target names the class when they share a head
-    noun, plural or not ("blue running shoes" names "shoe", "socks" names
-    "sock"), or are the same words. "red toy car" names "toy car" and not
-    "toy": a target is named by its noun, not by every word in it."""
+    """3.358.B (part A): the target names the class when the class's words
+    end the target's, the last plural or not: "blue running shoes" names
+    "shoe", "socks" names "sock", "red toy car" names "toy car" and not
+    "toy". A shared head noun alone is not enough (review): "tennis ball"
+    does not name "exercise ball", nor "paper plate" "weight plate"."""
     t, c = target.strip().lower().split(), cls.strip().lower().split()
-    if not t or not c:
+    if not t or not c or len(c) > len(t):
         return False
-    return t == c or bool(_forms(t[-1]) & _forms(c[-1]))
+    return t[len(t) - len(c):-1] == c[:-1] and bool(_forms(t[-1]) & _forms(c[-1]))
 
 
 def classes_for_target(classes: Iterable[str], target: Optional[str]) -> list:
@@ -250,12 +253,15 @@ def detection_sightings(frame: dict, pose: dict, pan_deg: float,
                      and along > 0 else cast_sigma_m(r, height_m))
             across = max(SIGMA_FLOOR_M, r * math.radians(BEARING_SIGMA_DEG))
             width = d.get("width_m")
-            half = (max(MIN_HALF_M, min(float(width) / 2.0, HELD_MAX_R_M))
-                    if isinstance(width, (int, float)) and math.isfinite(width) and width > 0
-                    else CLASS_HALF_M.get(d["label"], HALF_M))
+            prior = CLASS_HALF_M.get(d["label"], HALF_M)
+            measured = isinstance(width, (int, float)) and math.isfinite(width) and width > 0
+            # A box's width is its extent across the view only, and a box at
+            # the frame's edge or half hidden reads narrow (review): it may
+            # grow a zone past the prior, never shrink it below.
+            half = max(prior, min(float(width) / 2.0, HELD_MAX_R_M)) if measured else prior
             out.append({"label": d["label"], "x": x, "y": y,
                         "cov": _cov(pose, b, max(along, SIGMA_FLOOR_M), across),
-                        "half_m": half, "measured": half != CLASS_HALF_M.get(d["label"], HALF_M),
+                        "half_m": half, "measured": measured,
                         "range_m": r, "range_from": d.get("range_from") or "cast"})
     return out
 
@@ -317,7 +323,8 @@ def depth_ranged(detections: Iterable, band: Optional[dict], pan_deg: float,
         cast_s = d.get("range_sigma_m")
         cast_s = (float(cast_s) if isinstance(cast_s, (int, float)) and cast_s > 0
                   else cast_sigma_m(r, height_m))
-        if abs(rd - r) > DEPTH_AGREE_SIGMAS * math.hypot(cast_s, depth_sigma_m(rd)):
+        if abs(rd - r) > min(DEPTH_AGREE_SIGMAS * math.hypot(cast_s, depth_sigma_m(rd)),
+                             DEPTH_AGREE_MAX_M):
             out.append(d)
             continue
         out.append({**d, "distance_m": round(rd, 3), "range_from": "depth",
@@ -552,6 +559,10 @@ class HazardList:
         self._expire(now)
         ttl = self.ttl_s if ttl_s is None else float(ttl_s)
         for h in self._items:
+            if h[7]["cov"] is not None and h[4] != source:
+                # Review: a drop, a stairs strip or a band point inside a
+                # camera zone grown by its uncertainty is its own hazard.
+                continue
             half = self._half(h)
             if abs(h[1] - x) <= half and abs(h[2] - y) <= half:
                 self._refresh(h, now, ttl)
@@ -593,8 +604,8 @@ class HazardList:
                     self._refresh(h, now, ttl)
                     return False
                 continue
-            if h[4] != source:
-                continue
+            if h[4] != source or h[5] != label:
+                continue                  # review: a sock beside a dumbbell is its own
             pxx, pxy, pyy = m["cov"]
             g = e2 + (m["ext"] / 2.0) ** 2
             a, b, c = pxx + rxx + g, pxy + rxy, pyy + ryy + g
@@ -624,10 +635,8 @@ class HazardList:
         nxy = (1 - kxx) * pxy - kxy * pyy
         nyy = -kyx * pxy + (1 - kyy) * pyy
         m["cov"] = (max(nxx, 1e-8), nxy, max(nyy, 1e-8))
-        if s.get("measured"):
-            m["ext"] = ext                # a measured width replaces the prior
+        m["ext"] = max(m["ext"], ext)     # a wider look grows it; a narrow one never shrinks it
         m["n"] += 1
-        m["cap"] = None                   # a moved place is judged again (`clear_of`)
         self.joined += 1
         self._refresh(best, now, ttl)
         self._touch(best)
@@ -636,28 +645,33 @@ class HazardList:
     def clear_of(self, gap_fn, sources: Iterable[str] = ("camera",)) -> int:
         """3.358.B: a zone that would hold the robot's own pose is wrong --
         the robot stands there touching nothing -- so each tracked hazard of
-        `sources` whose square reaches the chassis is cut to clear it.
-        `gap_fn(x, y)` is the gap from a place to the chassis; the square's
-        half becomes gap / sqrt(2), so its corner clears too, but a hazard
-        sure of its place (SURE_SIGMA_M) keeps its extent: the uncertainty
-        is what the pose rules out, and a sure one that reaches the chassis
-        is one the robot touches. One whose place lies under the chassis
-        (gap 0) is the caller's to drop (3.252). The number cut this time."""
+        `sources` whose square reaches the chassis is cut to clear it, from
+        this pose: the cut is worked out again each call, so it grows back
+        as the robot leaves (review). `gap_fn(x, y)` is the gap from a place
+        to the chassis; the square's half becomes gap / sqrt(2), so its
+        corner clears too, but a hazard sure of its place (SURE_SIGMA_M)
+        keeps its extent: the uncertainty is what the pose rules out, and a
+        sure one that reaches the chassis is one the robot touches. A place
+        at or just inside the outline (the caller drops one deeper, 3.252)
+        is cut to MIN_HALF_M unless sure. Run after the tick's sightings, so
+        the zone given out is the cut one. The number cut this call."""
         n = 0
         sources = set(sources)
         for h in self._items:
-            if h[4] not in sources or h[7]["cov"] is None:
+            m = h[7]
+            if h[4] not in sources or m["cov"] is None:
                 continue
             gap = float(gap_fn(h[1], h[2]))
-            if gap <= 0:
-                continue
-            fit = gap / math.sqrt(2.0)
+            fit = gap / math.sqrt(2.0) if gap > 0 else MIN_HALF_M
             if self._sigma(h) <= SURE_SIGMA_M:
-                fit = max(fit, h[7]["ext"])     # sure of its place: never below its extent
-            if self._half(h) > fit + 1e-6:
-                h[7]["cap"] = round(fit, 4)
+                fit = max(fit, m["ext"])        # sure of its place: never below its extent
+            whole = m["ext"] + min(self._sigma(h), UNCERT_CAP_M)
+            cap = round(fit, 4) if whole > fit + 1e-6 else None
+            if cap != m["cap"]:
+                m["cap"] = cap
+                self._touch(h)                  # a new id only past MOVE_REID_M
+            if cap is not None:
                 n += 1
-                self._touch(h)
         self.shrunk += n
         return n
 
@@ -701,8 +715,11 @@ class HazardList:
         out = []
         for h in self._items:
             r = self._half(h)
-            out.append({"id": h[0], "x0": h[1] - r, "x1": h[1] + r, "y0": h[2] - r, "y1": h[2] + r,
-                        "source": h[4], "label": h[5]})
+            z = {"id": h[0], "x0": h[1] - r, "x1": h[1] + r, "y0": h[2] - r, "y1": h[2] + r,
+                 "source": h[4], "label": h[5]}
+            if h[7]["cov"] is not None:
+                z["tracked"] = True           # its half holds its place's uncertainty
+            out.append(z)
         return out
 
     def live(self, now: float) -> list:
