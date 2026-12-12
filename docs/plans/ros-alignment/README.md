@@ -379,6 +379,9 @@ numbered 3.18 here. New sections: `python tools/plan_section.py new`
 | [3.373](3.373-mission-recording.md) | Missions and surveys recorded and evaluated like walks |
 | [3.374](3.374-arrival-low-target.md) | Arrival on a target at or under the lidar's height |
 | [3.375](3.375-y18-ros-mission-id.md) | Y18 follow-up: the mission id through the ROS bridge |
+| [3.377](3.377-jetson-ve-p90.md) | Vision-encoder p90 over 1.5 s on the Jetson under steady load |
+| [3.378](3.378-jetson-late-ticks.md) | Late wheel-loop ticks under the 3.136 steady-state load |
+| [3.379](3.379-jetson-p7-arrival-verdict.md) | Arrival-to-verdict p90 over 2.0 s on the Jetson |
 <!-- /sections -->
 
 ## By category
@@ -744,6 +747,9 @@ board --category <name>` lists one category's open steps.
 | [3.142](3.142-soak-memory-trend.md) | The soak's per-mission memory minimum falls 21 MB/h (3.135.C (b)) |
 | [3.342](3.342-soak-brain-record.md) | The soak keeps a brain record: explore's goals, approaches and arrival inputs (3.143's gap) |
 | [3.366](3.366-hw-metrics.md) | Hardware metrics logger on the board |
+| [3.377](3.377-jetson-ve-p90.md) | Vision-encoder p90 over 1.5 s on the Jetson under steady load |
+| [3.378](3.378-jetson-late-ticks.md) | Late wheel-loop ticks under the 3.136 steady-state load |
+| [3.379](3.379-jetson-p7-arrival-verdict.md) | Arrival-to-verdict p90 over 2.0 s on the Jetson |
 
 ### `rover`: live sessions on the Rover and what they found
 
