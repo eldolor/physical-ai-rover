@@ -3,8 +3,8 @@ scope: missions
 kind: desktop
 session: relaxed-solomon-7d2456 (the missions orchestrator, from 2026-12-12)
 handoff: none; its plan is `ros-alignment/3.370-mission-backlog.md`
-slots: 1 (the user, 2026-12-12)
-running: 3.374.A
+slots: 2 (the user, 2026-12-12)
+running: 3.374.A (background agent), 3.373.A (local_17aa8b37)
 paused: no
 updated: 2026-12-12 07:50
 ---
@@ -13,7 +13,7 @@ updated: 2026-12-12 07:50
 
 ## Queue
 
-One worker (the user, 2026-12-12). Order from
+Two workers (the user, 2026-12-12). Order from
 `ros-alignment/3.370-mission-backlog.md`. No Rover until the replacement
 (late January 2027): simulator and desk work only. Step 0 landed on `dev`
 2026-12-12 (`f07395b9e`: 3.365 off by default, the 3.368, 3.369 and 3.370
