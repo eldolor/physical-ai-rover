@@ -43,6 +43,9 @@ ALLOWED_PACKAGE_EDGES = {
 FILE_ONLY_EDGES = {
     ("robot", "sim"): {"robot/factory.py"},
     ("world", "sim"): {"world/factory.py"},
+    # 3.375: the mission id on the world's calls to the ROS bridge. robot/identity.py
+    # is stdlib-only (no cycle); one file, so no other world module reaches robot/.
+    ("world", "robot"): {"world/ros_world.py"},
     # Y2 (3.269): `load(brain=True)` hands the brain block to load_brain_config().
     # LAZY ONLY, and never in the robot server's process (tests/test_offline_mode.py
     # forbids `control` there); test_config_reaches_control_only_lazily pins it.

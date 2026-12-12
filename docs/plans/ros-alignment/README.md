@@ -378,6 +378,7 @@ numbered 3.18 here. New sections: `python tools/plan_section.py new`
 | [3.372](3.372-orchestrator-scopes.md) | Orchestrator scopes as files, and an owner on every open section |
 | [3.373](3.373-mission-recording.md) | Missions and surveys recorded and evaluated like walks |
 | [3.374](3.374-arrival-low-target.md) | Arrival on a target at or under the lidar's height |
+| [3.375](3.375-y18-ros-mission-id.md) | Y18 follow-up: the mission id through the ROS bridge |
 <!-- /sections -->
 
 ## By category
@@ -704,6 +705,7 @@ board --category <name>` lists one category's open steps.
 | [3.317](3.317-y16-server-policies.md) | Y16 follow-up: the brain server asks the policy registry |
 | [3.324](3.324-y4-shutdown-goal-wait.md) | 3.268 follow-up 1: the nav2 goal end waited for at shutdown |
 | [3.325](3.325-y8-round3-outline.md) | Y8 round 3: small-room clearance and wedge spot ahead read the body |
+| [3.375](3.375-y18-ros-mission-id.md) | Y18 follow-up: the mission id through the ROS bridge |
 
 ### `twin`: the twin and the consoles
 
