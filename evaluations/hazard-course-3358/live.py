@@ -30,6 +30,15 @@ sys.path.insert(0, ROOT)
 HOUSE = "hazard_course"
 
 
+def _brain_events(run_dir):
+    """Camera hazards and explore's own refusals, counted in the brain's log."""
+    path = os.path.join(run_dir, "explore_brain.log")
+    text = open(path).read() if os.path.exists(path) else ""
+    return {"camera_hazards": sum(1 for line in text.splitlines()
+                                  if '"event": "hazard"' in line and '"source": "camera"' in line),
+            "hazard_moves_refused": text.count('"event": "hazard_move_refused"')}
+
+
 def main(out):
     from sim.maps import hazard_course as hc
     os.environ.update(EXPLORE_HAZARDS="camera", EXPLORE_SIGHT="perception",
@@ -46,7 +55,6 @@ def main(out):
             raise RuntimeError(f"mission start refused: {res}")
         with open(os.path.join(de.RUN_DIR or de.LOGDIR, res["status_file"])) as f:
             status = json.load(f)
-        lines = [str(line) for line in status.get("full_log") or []]
         verdicts = status.get("arrival_verdicts") or []
         truth = robot.get("/world/truth").json()
         x, y = truth["x_m"] / 0.3, truth["y_m"] / 0.3
@@ -60,11 +68,11 @@ def main(out):
                "seconds": res.get("seconds"), "steps": res.get("steps"),
                "arrivals_judged": verdicts[-1].get("n", len(verdicts)) if verdicts else 0,
                "perception_source": (status.get("perception") or {}).get("crop_source"),
-               "explore": {k: (status.get("explore") or {}).get(k)
-                           for k in ("goals_sent", "hazards", "hazard_moves_refused")},
-               "hazard_lines": sum(1 for line in lines if " hazard " in line or "hazard:" in line),
-               "toy_car_lines": sum(1 for line in lines if "toy car" in line),
-               "refused_lines": sum(1 for line in lines if "refused by explore" in line),
+               "goals_sent": (status.get("explore") or {}).get("goals_sent"),
+               # Explore's events are in the brain's log, not the status (review
+               # of the first live run, whose status carried none of them).
+               **_brain_events(de.RUN_DIR or de.LOGDIR),
+               "return": (status.get("return") or {}).get("state"),
                "end_target_m": round(end_m, 3),
                "min_gap_cm": res.get("min_gap_cm"), "contact_samples": res.get("contact_samples"),
                "wall_s": round(time.time() - t0)}

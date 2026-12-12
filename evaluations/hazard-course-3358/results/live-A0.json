@@ -1,0 +1,20 @@
+{
+ "house": "hazard_course",
+ "target": "blue running shoes",
+ "pitch_seed": 0,
+ "pitch_seed_fixes_run": false,
+ "outcome": "found",
+ "seconds": 89,
+ "steps": 3,
+ "arrivals_judged": 1,
+ "perception_source": "frame_reported",
+ "end_target_m": 2.44,
+ "min_gap_cm": 7.0,
+ "contact_samples": 0,
+ "wall_s": 89,
+ "goals_sent": 3,
+ "camera_hazards": 7,
+ "hazard_moves_refused": 0,
+ "return": "docked",
+ "end_target_m_note": "after the trip home: the arrival was at 0.22 m"
+}
