@@ -262,6 +262,8 @@ def _run(args):
             # E4
             "low_contacts": judge.low_events, "other_contacts": judge.other_events,
             "low_by_motion": judge.by_motion,
+            # What was touched, by label (a wall: "wall").
+            "touched": sorted({world.objects.get(c, "wall") for c in judge.touching}),
             # E5
             "actions": actions, "acted": acted, "turns": turns,
             "turn_share": round(turns / acted, 3) if acted else None,

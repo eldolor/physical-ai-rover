@@ -52,7 +52,11 @@ def main(out):
         x, y = truth["x_m"] / 0.3, truth["y_m"] / 0.3
         c = hc.SHOES
         end_m = math.hypot(max(c[0] - x, 0, x - c[0] - 1), max(c[1] - y, 0, y - c[1] - 1)) * 0.3
-        rec = {"house": HOUSE, "target": hc.TARGET, "outcome": res.get("outcome"),
+        rec = {"house": HOUSE, "target": hc.TARGET,
+               # Seed 0 starts the draws; it does not fix them on a live
+               # server, whose frames more than one caller asks for (review).
+               "pitch_seed": 0, "pitch_seed_fixes_run": False,
+               "outcome": res.get("outcome"),
                "seconds": res.get("seconds"), "steps": res.get("steps"),
                "arrivals_judged": verdicts[-1].get("n", len(verdicts)) if verdicts else 0,
                "perception_source": (status.get("perception") or {}).get("crop_source"),

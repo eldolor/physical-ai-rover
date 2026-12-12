@@ -14,7 +14,7 @@ E1-E5 pinned from the recorded sweep (`evaluations/hazard-course-3358/`).
 """
 
 import importlib.util
-import json
+import logging
 import math
 import statistics
 import sys
@@ -160,3 +160,51 @@ def test_only_the_named_labels_carry_the_error(clean_env):
     w.camera_range_error = CameraRangeError(hc.DUMBBELL_LABELS, pitch_sigma_deg=5.0, seed=2)
     shoes = [d for d in w.frame_description()["detections"] if d["label"] == hc.TARGET]
     assert shoes and shoes[0]["distance_m"] == pytest.approx(0.9, abs=1e-3)
+
+
+# ---------- the baseline (A0, recorded 2026-12-12, simulator) ----------
+
+# Per start k: camera hazards (E1), and the starts that ended found (E3).
+A0_HAZARDS = [17, 18, 5, 7, 4, 5, 6, 5, 5, 24]
+A0_FOUND = [6]
+
+
+def _a0():
+    sweep = _sweep()
+    rows = sweep.rows_of("A0")
+    assert rows is not None, "results/A0.jsonl is the recorded baseline"
+    return sweep, rows
+
+
+def test_a0_fails_e1_to_e5_as_the_gym_did():
+    """`dev` on the course: every criterion fails (simulator, 10 starts).
+    A failed criterion is recorded as failed (CLAUDE.md section 7)."""
+    sweep, rows = _a0()
+    st, verdict = sweep.stats(rows)
+    assert verdict == {"E1": False, "E2": False, "E3": False, "E4": False, "E5": False}
+    assert st["n"] == 10 and st["errors"] == 0
+    assert [r["camera_hazards"] for r in rows] == A0_HAZARDS
+    assert st["camera_hazards"]["missions_within"] == 6
+    assert (st["e2_pairs_met"], st["e2_pairs_within"]) == (21, 3)
+    assert st["e2_worst_m_median"] == pytest.approx(0.222, abs=1e-3)
+    assert [r["k"] for r in rows if r["outcome"] == "found"] == A0_FOUND
+    assert st["outcomes"] == {"exhausted": 9, "found": 1}
+    assert (st["contacts"], st["low_contacts"]) == (7, 7)
+    assert {t for r in rows for t in r["touched"]} == {"weight rack foot"}
+    assert st["turn_share"]["median"] == pytest.approx(0.455, abs=1e-3)
+    assert st["turn_share"]["missions_under"] == 2
+    assert st["hazard_moves_refused"] == 361
+
+
+def test_a0_replays_one_start_to_the_recorded_row(clean_env):
+    """The harness is deterministic in process: start 6 again gives its row."""
+    sweep, rows = _a0()
+    task = [t for t in sweep.tasks("A0") if t[1] == 6][0]
+    try:
+        got = sweep.run(task)
+    finally:
+        logging.disable(logging.NOTSET)       # the harness silences warnings for its worker
+    want = [r for r in rows if r["k"] == 6][0]
+    for key in ("outcome", "camera_hazards", "actions", "worst_m", "met_s", "low_contacts",
+                "hazard_moves_refused", "casts", "casts_dropped"):
+        assert got[key] == want[key], key
