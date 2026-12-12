@@ -4,9 +4,9 @@ kind: desktop
 session: local_b05461a3-3bbb-45f1-b9b8-2c2bf462e586
 handoff: HANDOFF-2026-12-10-desktop-orchestrator.md
 slots: 0: no workers until the user asks, then one at a time
-running: none
+running: 3.136.B (local_709da867, run 9)
 paused: no
-updated: 2026-12-10 21:00
+updated: 2026-12-12 15:00
 ---
 
 # desktop
