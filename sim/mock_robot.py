@@ -1142,8 +1142,9 @@ class MockRobot(RobotInterface):
         px, py = self.world.x, self.world.y
 
         # The level row sees what the lidar's plane sees: a camera looking
-        # level from above a sock does not range it (3.74).
-        level = self.world.lidar_solid_cells
+        # level from above a sock does not range it (3.74), nor the top of
+        # a thing at the plane (3.374.A, `SIM_LIDAR_GRAZE`).
+        level = self.world.camera_level_cells
         zones = []
         for i in range(cols):
             t = (i + 0.5) / cols
@@ -1417,6 +1418,9 @@ class MockRobot(RobotInterface):
         cast = renderer.cast_ray if max_range_m is None else renderer.cast_ray_exact
         # The lidar's plane only: a sock is under every beam (3.74).
         solid = self.world.lidar_solid_cells
+        # 3.374.A: a thing whose top meets the plane returns on some beams
+        # of some scans (`SIM_LIDAR_GRAZE`); None: every beam sees `solid`.
+        beam_solid = self.world.lidar_beam_solid()
         # Cast from the LIDAR, not the centre: it sits `LIDAR_OFFSET_M` ahead of
         # the rotation centre on the Rover (3.27), which is where the URDF's
         # `laser` frame puts every beam SLAM and the safety layer read.
@@ -1425,8 +1429,9 @@ class MockRobot(RobotInterface):
         ranges = []
         for i in range(rays):
             rel = math.radians(-180 + i)
-            dist = cast(self.world.layout, ox, oy,
-                        self.world.theta + rel, solid=solid, max_dist=max_cells)
+            dist = cast(self.world.layout, ox, oy, self.world.theta + rel,
+                        solid=solid if beam_solid is None else beam_solid(),
+                        max_dist=max_cells)
             ranges.append(None if dist >= max_cells
                           else round(dist * DEFAULT_CELL_M, 4))
         return {"usable": True, "angle_min_deg": -180.0, "angle_increment_deg": 1.0,

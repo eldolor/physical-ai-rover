@@ -1,0 +1,16 @@
+{
+ "house": "complex_house_hazards",
+ "target": "shoes",
+ "outcome": "out_of_budget",
+ "seconds": 1672,
+ "steps": 65,
+ "arrivals_judged": 0,
+ "verdicts": [],
+ "sight_from": null,
+ "goals_sent": 65,
+ "end_target_m": 10.293,
+ "min_gap_cm": 2.2,
+ "contact_samples": 0,
+ "arrival_lines": 0,
+ "wall_s": 1672
+}
