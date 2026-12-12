@@ -380,6 +380,7 @@ numbered 3.18 here. New sections: `python tools/plan_section.py new`
 | [3.375](3.375-y18-ros-mission-id.md) | Y18 follow-up: the mission id through the ROS bridge |
 | [3.377](3.377-jetson-ve-p90.md) | Vision-encoder p90 over 1.5 s on the Jetson under steady load |
 | [3.378](3.378-jetson-late-ticks.md) | Late wheel-loop ticks under the 3.136 steady-state load |
+| [3.376](3.376-reverse-refused.md) | Reversing refused: the stall in simulation |
 <!-- /sections -->
 
 ## By category
@@ -436,6 +437,7 @@ board --category <name>` lists one category's open steps.
 | [3.315](3.315-tilt-floor-edges.md) | The tilt guard on floor edges: carpet, rugs and tile lips pass, a real drop still trips |
 | [3.358](3.358-hazard-course.md) | Through a course of low hazards: name, size and place camera hazards honestly so the find passes 50-70 cm gaps |
 | [3.361](3.361-veto-trip-log.md) | A durable log of every safety veto trip |
+| [3.376](3.376-reverse-refused.md) | Reversing refused: the stall in simulation |
 
 ### `body`: motor board, wheels, sensor drivers, battery, the robot server
 
