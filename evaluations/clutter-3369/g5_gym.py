@@ -45,7 +45,8 @@ CELL_M = 0.30
 G5_PER_DUMBBELL = 2.0          # more than
 G5_OWN_SHARE = 0.5             # at least
 
-_COUNT = {"blocked": 0, "hazards": []}
+_COUNT = {"blocked": 0, "why": {}, "hazards": []}
+_LAST_WORLD = {}
 
 
 def _load_3358():
@@ -69,6 +70,8 @@ def _hooks():
     def counted_event(self, name, pose=None, **fields):
         if name == "verb" and not fields.get("executed") and not fields.get("waited"):
             _COUNT["blocked"] += 1
+            why = str(fields.get("detail", ""))[:48]
+            _COUNT["why"][why] = _COUNT["why"].get(why, 0) + 1
         return event(self, name, pose, **fields)
     explore.ExploreAgent._event = counted_event
     explore.ExploreAgent._g5_hooked = True
@@ -96,6 +99,7 @@ def world_for_arm(arm):
             from sim.grid_world import CameraRangeError
             world.camera_range_error = CameraRangeError((), pitch_sigma_deg=0.0)
         world.map_name = "gym-1209"
+        _LAST_WORLD["w"] = world
         return world
     return world_for
 
@@ -108,12 +112,16 @@ def job(args):
     _hooks()
     s58.world_for = world_for_arm(arm)
     _COUNT["blocked"] = 0
+    _COUNT["why"] = {}
     _COUNT["hazards"] = []
     row = s58.run((arm, k, x, y, heading))
     meter = RunMeter(gym_1209())
     for hx, hy in _COUNT["hazards"]:
         meter.hazard(hx - CELL_M, hy - CELL_M)      # the house frame has the wall cell
     row["blocked_verbs"] = _COUNT["blocked"]
+    row["blocked_why"] = dict(sorted(_COUNT["why"].items(), key=lambda kv: -kv[1]))
+    drop = getattr(_LAST_WORLD.get("w"), "command_drop", None)
+    row["dropped_windows"] = drop.dropped_windows if drop is not None else 0
     row["hazards_by"] = dict(sorted(meter.hazards_by.items()))
     print(f"{arm} k={k} {row.get('outcome')!s:12} hazards {row.get('camera_hazards')} "
           f"{row['hazards_by']} refused {row.get('hazard_moves_refused')}/{row['blocked_verbs']} "

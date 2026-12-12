@@ -55,11 +55,12 @@ def one(args):
     path = Planner(lay).solve()                   # G3: a fresh planner, again
     return {"tier": tier, "seed": seed, "sha256": hashlib.sha256(js.encode()).hexdigest(),
             "draws": lay.draws, "unsolved": lay.unsolved, "rebuilds": lay.dials.get("rebuilds", 0),
+            "budget": lay.dials.get("budget", 0),
             "objects": len(lay.objects),
             "crossable": sum(1 for p in lay.objects if p.spec.crossable),
             "shortest_m": lay.shortest_m, "resolved": path is not None,
             "resolved_m": round(path_length_m(path), 3) if path else None,
-            "dials": {k: v for k, v in lay.dials.items() if k != "free"},
+            "dials": {k: v for k, v in lay.dials.items() if k not in ("free", "rebuilds", "budget")},
             "wall_s": round(time.time() - t0, 2)}
 
 
@@ -126,6 +127,7 @@ def tier_stats(rows) -> dict:
     return {"layouts": len(rows), "draws": draws, "unsolved": unsolved,
             "redraw_rate": round(unsolved / draws, 3) if draws else None,
             "rebuilds": sum(r["rebuilds"] for r in rows),
+            "budget": sum(r["budget"] for r in rows),
             "objects": [min(r["objects"] for r in rows), max(r["objects"] for r in rows)],
             "shortest_m_median": round(statistics.median(r["shortest_m"] for r in rows), 3),
             "resolved": sum(1 for r in rows if r["resolved"]),

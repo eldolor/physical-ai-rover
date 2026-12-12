@@ -16,7 +16,7 @@ zone above it; the target stands in the strip beyond the clutter.
 How a tier's gaps are drawn (3.369's tier table; "edge to edge", the
 chassis width CHASSIS_W = 0.231 m):
 * T1 sparse: 3-5 objects anywhere in the zone, every two at least
-  chassis + 40 cm apart, and as far from the side walls.
+  chassis + 40 cm apart.
 * T2 gym-like: 4-8 gym objects grown as clusters: each new one 50-70 cm
   from one already placed, never under 50 cm from any.
 * T3 dense: 10-20 objects grown the same way at chassis + 10 to + 30 cm.
@@ -26,8 +26,9 @@ chassis width CHASSIS_W = 0.231 m):
   dead-end corridor of the same width may open off the bottom (a pocket
   that needs a reverse).
 * T5 stretch: T4 at chassis + 6 cm.
-In T1-T3 a crossable object (a cable, a towel) keeps no gap; it only never
-overlaps another.
+In T1-T3 every object keeps its tier's least gap from the side walls too
+(so no tier pins clutter to a wall), and a crossable object (a cable, a
+towel) keeps no gap; it only never overlaps another.
 """
 
 import json
@@ -365,20 +366,27 @@ def generate(tier: str, seed: int) -> Layout:
     first are redrawn too and counted in `dials["rebuilds"]`."""
     spec = TIERS[tier]
     rng = random.Random(f"3369:{tier}:{seed}")
-    judged = rebuilds = 0
+    judged = rebuilds = budget = 0
     for _ in range(MAX_DRAWS):
         try:
             layout = _draw(spec, rng, seed)
         except Rebuild:
             rebuilds += 1
             continue
+        planner = Planner(layout)
+        path = planner.solve()
+        if path is None and planner.exhausted:
+            # Out of search budget is not "unsolvable" (review): redrawn,
+            # but counted apart, never in the redraw rate.
+            budget += 1
+            continue
         judged += 1
-        path = Planner(layout).solve()
         if path is not None:
             layout.draws = judged
             layout.unsolved = judged - 1
             layout.shortest_m = _r(path_length_m(path))
             layout.dials["rebuilds"] = rebuilds
+            layout.dials["budget"] = budget
             return layout
     raise RuntimeError(f"{tier} seed {seed}: nothing solvable in {MAX_DRAWS} draws")
 

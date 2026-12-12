@@ -234,6 +234,8 @@ class Planner:
                 out.append((samples[-1][0], samples[-1][1], k2, STEP, samples))
         return out
 
+    exhausted = False                 # the last solve ran out of MAX_EXPANSIONS
+
     def solve(self, start=None):
         """The cheapest path, as a list of (x, y, theta) poses, or None. Its
         cost is its translation plus PIVOT_COST a bin pivoted, so a pivot is
@@ -264,26 +266,33 @@ class Planner:
         def key(x, y, k):
             return (int(round(x / KEY_M)), int(round(y / KEY_M)), k)
 
-        start_key = key(sx, sy, k0)
-        best = {start_key: 0.0}
-        parent = {start_key: None}
-        pose_of = {start_key: (sx, sy, k0)}
+        # Every node keeps the exact pose it was reached at and its parent
+        # node, so each edge of a returned path is the move that was checked
+        # from that pose (review: overwriting a key's pose stitched a path
+        # from moves checked elsewhere). A key is expanded once, by its
+        # cheapest node.
+        nodes = [(sx, sy, k0, -1)]
+        best = {key(sx, sy, k0): 0.0}
+        closed = set()
         # Ties go to the deeper state (-g), which keeps a plateau of equal f
         # from being expanded wide; the cheapest path is unchanged.
-        heap = [(h(sx, sy), 0.0, 0, 0.0, start_key)]
-        tie = 1
+        heap = [(h(sx, sy), 0.0, 0, 0.0)]
         expanded = 0
+        self.exhausted = False
         free, W, pad = self.free, self.W, self.pad
         inv = 1.0 / RES
         while heap:
-            f, _, _, g, kk = heapq.heappop(heap)
-            if g > best.get(kk, math.inf) + 1e-12:
+            f, _, nid, g = heapq.heappop(heap)
+            x, y, k, _ = nodes[nid]
+            kk = key(x, y, k)
+            if kk in closed:
                 continue
-            x, y, k = pose_of[kk]
+            closed.add(kk)
             if self.at_goal(x, y, k):
-                return self._path(kk, parent, pose_of)
+                return self._path(nid, nodes)
             expanded += 1
             if expanded > MAX_EXPANSIONS:
+                self.exhausted = True       # out of budget: not "no path"
                 return None
             moves = []
             for dx, dy, k2, cost, samples in self._prims[k]:
@@ -299,25 +308,27 @@ class Planner:
             if self.can_pivot(x, y):
                 for dk in (1, -1):
                     k2 = (k + dk) % N_HEAD
-                    moves.append((x, y, k2, PIVOT_COST))
+                    # The grown box's corners reach a little past the grown
+                    # circle (review): the new heading must be free too.
+                    if self.pose_free(x, y, k2):
+                        moves.append((x, y, k2, PIVOT_COST))
             for nx_, ny_, k2, cost in moves:
                 nk = key(nx_, ny_, k2)
+                if nk in closed:
+                    continue
                 ng = g + cost
                 if ng < best.get(nk, math.inf) - 1e-12:
                     best[nk] = ng
-                    parent[nk] = kk
-                    pose_of[nk] = (nx_, ny_, k2)
-                    heapq.heappush(heap, (round(ng + h(nx_, ny_), 9), -ng, tie, ng, nk))
-                    tie += 1
+                    nodes.append((nx_, ny_, k2, nid))
+                    heapq.heappush(heap, (round(ng + h(nx_, ny_), 9), -ng, len(nodes) - 1, ng))
         return None
 
     @staticmethod
-    def _path(kk, parent, pose_of) -> list:
+    def _path(nid, nodes) -> list:
         out = []
-        while kk is not None:
-            x, y, k = pose_of[kk]
+        while nid >= 0:
+            x, y, k, nid = nodes[nid]
             out.append((x, y, head_angle(k)))
-            kk = parent[kk]
         return out[::-1]
 
 
