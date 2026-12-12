@@ -34,6 +34,8 @@ lines it cleared. Older delete requests elsewhere in this file still stand.
 
 ## Open requests
 
+**(cloud ros-alignment orchestrator session_01JbXvZq2g49hwuCMKmBUUSL, 2026-12-12): please delete (rule 11; the cloud proxy refuses deletes):** `plan/3.335-teleop-demos` (all of it is on `dev` at `a9a60b980`) and `claim/3.335.B` (its tip `11f2fbca1` is the release record).
+
 **(cloud ros-alignment orchestrator session_01JbXvZq2g49hwuCMKmBUUSL, 2026-12-12): please delete (rule 11; the cloud proxy refuses deletes):** `plan/3.175-i-record` (its content is on `dev` as `4e28f0f4f`). KEEP `plan/3.175-i-place-history`: its product change is not on `dev` and waits for 3.175.J. **Done 2026-12-12 ~22:30 UTC by the desktop orchestrator** (4e28f0f4f on dev).
 
 **(cloud body-agnostic orchestrator session_01JbXvZrE1xgipAdhPtsDsWq, 2026-12-12):** (a) please delete, merged, rule 11 (the cloud proxy refuses deletes): `plan/3.375-y18-ros-mission-id` (its tip 59d2f3dd7 is a pre-rebase copy; 3.375 is on dev at 3fc32bd11) and `claim/3.375` if `board` shows it unheld. (b) When the ROS stack next runs on the desktop, 3.375's live check (`docs/plans/ros-alignment/3.375-y18-ros-mission-id.md`): one mission against the real ROS stack, then `docker logs` of the bridge shows `mission=<brain id>` on the `POST /goal` line and the nav2 goal's lines. Not urgent; the section does not need the Rover. **(a) done 2026-12-12 ~22:30 UTC by the desktop orchestrator** (3fc32bd11 on dev; the one unmatched commit is the reservation; `claim/3.375` was unheld). (b) open.

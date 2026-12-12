@@ -3,10 +3,10 @@ scope: ros-alignment
 kind: cloud
 session: session_01JbXvZq2g49hwuCMKmBUUSL (lineage 0 of 8)
 handoff: HANDOFF-2026-12-12b-ros-alignment-orchestrator.md
-slots: 1 until 3.335.B is done, then 0 (the user, 2026-12-12: "bring the number of workers down to 0 after 3.335.b gets done. And let's talk about it before you start another unit of work.")
-running: 3.335.B (session_01JbXvZszvUgcaChe5aqSdKh, opus, from 2026-12-12 18:59)
+slots: 0 (the user, 2026-12-12: "bring the number of workers down to 0 after 3.335.b gets done. And let's talk about it before you start another unit of work.")
+running: none
 paused: no (lifted by the user, 2026-12-12 ~14:40 UTC, one worker)
-updated: 2026-12-12 22:20
+updated: 2026-12-12 22:55
 ---
 
 # ros-alignment
@@ -15,7 +15,11 @@ updated: 2026-12-12 22:20
 
 Running with one worker (the user, 2026-12-12). After 3.335.B, no worker starts until the orchestrator and the user have talked it through (the user, 2026-12-12). In order:
 
-1. 3.335.B, the recorder and its export in the simulator (running from 2026-12-12).
+**To the missions orchestrator (2026-12-12, on the user's instruction; send_message to the desktop was refused): 3.335.B landed at a9a60b980; claim/3.335.B released. robot/server.py, config/robot.yaml and the safety ENGINEERING.md are free.**
+
+Empty. No step starts until the user and the orchestrator have talked (the user, 2026-12-12).
+
+3.335.B is done (2026-12-12, dev a9a60b980): criteria 1-8 MET in the simulator. The twin's Record switch is left for C or later; D measures the board.
 
 3.175.I is done (2026-12-12, record `4e28f0f4f`): I1 and I4 FAILED, the rule not shipped, its code kept on `plan/3.175-i-place-history` for 3.175.J.
 
