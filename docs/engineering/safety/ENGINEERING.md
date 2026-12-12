@@ -561,8 +561,18 @@ delays or skips a move.
   and holds new ones off for `ERROR_BACKOFF_S`. Its sample's commands are
   counted (`commands_unwritten`), never queued again: a line whose fsync
   failed may already be on disk. A person's commands during either hold are
-  counted (`commands_while_low_disk`, `commands_while_error`); autonomy's
-  stay for the lead-in. A NaN or infinity in a reading is written as null.
+  counted (`commands_while_low_disk`, `commands_while_error`), judged when
+  each command ends; autonomy's stay for the lead-in. A NaN or infinity in
+  a reading is written as null.
+* **The command in force** is the newest move, `/wheels` command or STOP; a
+  camera step (LOOK, TILT) never replaces it.
+* **Nothing is lost uncounted.** A row that cannot be built counts its
+  sample's commands `commands_unwritten`; at shutdown the lead-in's
+  commands count `lead_commands_trimmed` and the unsampled ones, and any
+  that end after `close()`, `commands_outside`.
+* **A recorder that cannot start** (its thread refused) is logged; the robot
+  server runs on without it, and the routes pass straight through, as after
+  `close()`.
 
 ### Driving without a lidar
 
@@ -1043,7 +1053,7 @@ recorded as such (3.27 did this for `PIVOT_MARGIN_CM`).
 | `tests/test_footprint_safety.py` (12) | 3.18: seeded sample of the oblique-approach sweep over three houses. 3.36: the same bars hold on readings `SENSOR_STALE_S` old, and `_aged()` subtracts `v x age` closing and nothing moving away or with no age |
 | `tests/test_pan_safety.py` (6) | 3.18 part 2: zones by body bearing; `path_not_observed` |
 | `tests/test_stale_scan_forward.py` (8) | 3.144 (FMEA F9): `ahead_not_observed` with the cone seeing open floor; a verb under way stops within 2 cm of true path once the scan goes; through the wheel loop, a standing `/wheels` stops and stays stopped when the scan returns; 3.274: a standing turn is refused too |
-| `tests/test_demo_recorder.py` (23) | 3.335.B: off, no thread and no directory; on, every person command through `/action` and `/stop` in exactly one sample with the answer it got (a refused FORWARD kept as refused, a route's 400 as `error`, a 422 never reaches it); the brain alone opens no episode, its lead-in heads a takeover; a stream that fails is marked, never filled; the disk floor refuses a start and ends an episode; a cut last line is skipped; the export's rows and its parquet read back. The criteria's numbers: `tests/demo_record_sweep.py` on the fake body |
+| `tests/test_demo_recorder.py` (40) | 3.335.B: off, no thread and no directory; on, every person command through `/action` and `/stop` in exactly one sample with the answer it got (a refused FORWARD kept as refused, a route's 400 as `error`, a 422 never reaches it); the brain alone opens no episode, its lead-in heads a takeover; a stream that fails is marked, never filled; the disk floor refuses a start and ends an episode; a cut last line is skipped; the export's rows and its parquet read back. The criteria's numbers: `tests/demo_record_sweep.py` on the fake body |
 | `tests/test_pivot_safety.py` (4) | 3.19: no contact from turning; turns with room complete |
 | `tests/test_body_geometry_conformance.py` (20) | 3.294 (Y9): per body, on its true outline (432 runs, 120 pivots each; pivot progress not judged on fewer than 20 with room): the Rover and a correctly described 320 x 270 mm body pass 3.18's criteria 1-3 and 3.19's 1-2; a body described 3 cm short per dimension and one 3 cm short per face are caught on a safety criterion; the suite's Rover runs are footprint_sweep's own; the sim collides a test body at its size; a test body differing from the simulated Rover in anything but its footprint is refused, as is a fixture that is not a body; the full record (`evaluations/body-y9-3294/*.json`, 5,760 runs and 600 pivots a body) pinned |
 | `tests/test_blind_pivot_sweep.py` (7) | 3.271 / 3.274: pivots with the scan dropped part-way, on ground truth (`tests/blind_pivot_sweep.py`): the dropout arm 0 of 600 touching, `min(G0, 1.0 cm)` kept on 600 (518 touched before 3.274), no turn in a blind period, never closer than its never-blind twin; control and blind-throughout arms; the progress pair (criterion-3 starts freed once the scan is back as often as never blind, 91 of 100; all held while blind). `SLOW_FILES` |

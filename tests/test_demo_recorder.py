@@ -605,7 +605,7 @@ def test_a_hold_keeps_autonomys_commands_for_the_lead_in(tmp_path, monkeypatch):
     assert rec.counts["lead_commands_trimmed"] >= 1          # counted at shutdown
 
 
-def test_a_person_verb_running_when_the_hold_began_is_counted(tmp_path):
+def test_a_person_verb_running_when_the_hold_began_is_kept(tmp_path):
     rec = _recorder(tmp_path)
 
     @rec.watch("verb")
@@ -616,7 +616,29 @@ def test_a_person_verb_running_when_the_hold_began_is_counted(tmp_path):
         return {"executed": True}
 
     verb(req=Req(action="FORWARD"), x_driver="twin-dpad")
+    # It ended after the hold: queued as any command, never lost.
+    assert rec.counts["commands_while_error"] == 0
+    assert [n["action"] for n in rec._pending] == ["FORWARD"]
+
+
+def test_a_person_verb_ending_inside_a_hold_is_counted(tmp_path):
+    rec = _recorder(tmp_path)
+
+    @rec.watch("verb")
+    def verb(req, x_driver=""):
+        with rec._lock:
+            rec._hold(rec.clock() + 5.0, "error")
+        return {"executed": True}
+
+    verb(req=Req(action="FORWARD"), x_driver="twin-dpad")
     assert rec.counts["commands_while_error"] == 1 and rec._pending == []
+
+
+def test_after_close_the_routes_pass_straight_through(tmp_path):
+    rec = _recorder(tmp_path)
+    rec.close()
+    _send(rec, "twin-dpad")
+    assert rec._pending == [] and rec._in_force is None
 
 
 def test_a_failed_export_into_an_empty_directory_leaves_it_empty(tmp_path, monkeypatch):

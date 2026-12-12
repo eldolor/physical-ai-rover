@@ -52,7 +52,6 @@ import argparse
 import io
 import json
 import math
-import os
 import shutil
 import sys
 from pathlib import Path
@@ -282,18 +281,21 @@ def export(episode_dirs, out, robot_type: str = "waveshare_ugv_rover") -> dict:
     if len(rates) != 1:
         raise SystemExit(f"episodes recorded at different rates {sorted(rates)}; export them apart")
     fps = rates.pop()
-    # Written beside `out` and renamed on success: a failed export leaves
-    # no half dataset, whatever it had written.
-    tmp = out.parent / f".{out.name}.partial-{os.getpid()}"
-    shutil.rmtree(tmp, ignore_errors=True)
+    # Written in place; a failure removes everything it wrote (the
+    # directory it made, or every entry of the empty one it was given).
+    created = not out.exists()
     try:
-        info = _export(dirs, tmp, fps, robot_type)
-        if out.exists():
-            out.rmdir()              # empty, checked above
-        os.replace(tmp, out)
-        return info
-    finally:
-        shutil.rmtree(tmp, ignore_errors=True)
+        return _export(dirs, out, fps, robot_type)
+    except BaseException:
+        if created:
+            shutil.rmtree(out, ignore_errors=True)
+        elif out.is_dir():
+            for child in out.iterdir():
+                if child.is_dir() and not child.is_symlink():
+                    shutil.rmtree(child, ignore_errors=True)
+                else:
+                    child.unlink(missing_ok=True)
+        raise
 
 
 def _export(dirs, out, fps, robot_type) -> dict:

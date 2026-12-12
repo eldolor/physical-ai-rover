@@ -311,6 +311,7 @@ class DemoRecorder:
         self._running: dict = {}      # seq -> a command whose route has not answered
         self._hold_until = -math.inf  # no episode opens before this (low disk, a failed write)
         self._hold_reason = ""
+        self._closed = False          # set by close() or a failed start: routes pass straight through
         self._warned_low_disk = False
         self._last_person = -math.inf
         self._last_auto = -math.inf
@@ -333,7 +334,7 @@ class DemoRecorder:
         def wrap(fn):
             @functools.wraps(fn)
             def watched(*args, **kwargs):
-                if getattr(_local, "note", None) is not None:
+                if self._closed or getattr(_local, "note", None) is not None:
                     return fn(*args, **kwargs)
                 note = None
                 try:
@@ -396,9 +397,6 @@ class DemoRecorder:
         people = [n for n in self._pending if is_person(n["driver"])]
         self.counts[f"commands_while_{reason}"] += len(people)
         self._pending = [n for n in self._pending if not is_person(n["driver"])]
-        for n in self._running.values():
-            if is_person(n["driver"]):
-                n["held"] = reason
 
     def _finish(self, note: dict, outcome) -> None:
         mono = self.clock()
@@ -408,11 +406,12 @@ class DemoRecorder:
             self._running.pop(note["seq"], None)
             if is_person(note["driver"]):
                 self._last_person = mono
-                held = note.get("held") or (self._hold_reason if mono < self._hold_until
-                                            else None)
-                if held:          # it began or ended in a hold: no episode is its
-                    self.counts[f"commands_while_{held}"] += 1
+                if mono < self._hold_until:     # it ended in a hold: no episode is its
+                    self.counts[f"commands_while_{self._hold_reason}"] += 1
                     return
+            if self._closed:                    # ended after the recorder closed
+                self.counts["commands_outside"] += 1
+                return
             if len(self._pending) >= MAX_NOTES:
                 self.counts["notes_dropped"] += 1
                 return
@@ -428,13 +427,22 @@ class DemoRecorder:
     def start(self, streams: dict) -> None:
         self.streams = dict(streams)
         self._thread = threading.Thread(target=self._run, daemon=True, name="demo-recorder")
-        self._thread.start()
+        try:
+            self._thread.start()
+        except BaseException:
+            self._closed = True       # nothing samples: the routes stop noting
+            self.counts["start_failed"] += 1
+            raise
 
     def close(self, timeout: float = 5.0) -> None:
         self._stop.set()
         self._wake.set()
         if self._thread is not None:
             self._thread.join(timeout)
+        with self._lock:
+            self._closed = True
+            self.counts["commands_outside"] += len(self._pending)
+            self._pending.clear()
 
     def status(self) -> dict:
         with self._lock:
@@ -513,7 +521,8 @@ class DemoRecorder:
                     self.counts["refused_low_disk"] += 1
                     self._hold(now + LOW_DISK_RETRY_S, "low_disk")
             except Exception:  # noqa: BLE001 -- the thread outlives one bad pass
-                self.counts["errors"] += 1
+                with self._lock:
+                    self.counts["errors"] += 1
                 log.exception("demo: a sampling pass failed")
                 # Backed off: a write that fails once (a full or read-only
                 # disk) would fail again on the next pass's new episode.
